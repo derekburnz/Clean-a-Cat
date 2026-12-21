@@ -7,6 +7,7 @@
 -- UI/PauseSummary draws it and LeaveLinesController feeds it.
 local CheckinRules = require(script.Parent:WaitForChild("CheckinRules"))
 local HelperAwayRules = require(script.Parent:WaitForChild("HelperAwayRules"))
+local PawLess = require(script.Parent:WaitForChild("PawLess"))
 local QuestViewRules = require(script.Parent:WaitForChild("QuestViewRules"))
 local Wallet = require(script.Parent:WaitForChild("Wallet"))
 local WindowRules = require(script.Parent:WaitForChild("WindowRules"))
@@ -126,7 +127,7 @@ function PauseSummaryRules.rows(input: Input, isOn: ((flag: string) -> boolean)?
 	if away > 0 then
 		table.insert(out, {
 			key = "away",
-			icon = "Paw",
+			icon = PawLess.icon("away"),
 			big = `+{Wallet.format(away)}`,
 			small = "window cats, while you're away",
 		})

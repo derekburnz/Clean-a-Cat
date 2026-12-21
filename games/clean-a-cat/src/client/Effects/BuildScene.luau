@@ -31,6 +31,21 @@
 --   comfort  Reduced Motion: no camera scene; the ghost stands still and the build just appears (a level gets its
 --            outline only)
 --   never    during a wash, before the tutorial is done, while another shot has the camera
+--   walk     (switch sceneWalk, issue 3725; Derek, 2026-12-21: "the builder animation when finishing looks a little bit
+--            buggy when hes teleporting around to complete build") he went round the build in fixed 0.35 s legs
+--            whatever their length, facing the build all the while, so a long leg looked like a jump; and a builder
+--            far off crossed the room in 0.8 s. Now he walks at SPEED studs a second, facing the way he walks, and
+--            turns to the build to hammer; a round that does not fit the scene drops its last spots (BuildScene.route).
+--            A builder further off than he can walk in WALK_IN_MAX starts nearer, at the camera's cut.
+--   fit      (switch siteFit) a build with a copy at several places (a Rinser on every tub, the seats) is worked at
+--            the copy nearest the camera, not round one box over all of them
+--   ground   (switch builderGround) he stands on the ground under each spot (BuilderRounds.groundAt), never at a
+--            hanging build's floor in the air; out of reach he hammers the air
+--   clear    (switch sceneClear; Derek: "certain build completions show your camera in wall instead of showing the
+--            animation like wood sign") the shot came from the player's side of the build, and a build on a wall (a
+--            sign) put a wall between. Now the shot is tried from that side and then turned round the build
+--            (VIEW_TURNS) until the line to it is clear, else the clearest one, pulled in short of what it hits
+--            (BuildScene.pickView)
 -- Camera type, subject and CFrame, walking and every moved or hidden part always come back: at the end, on a skip, on
 -- a respawn and on an error.
 --
@@ -51,10 +66,15 @@
 --   BuildScene.start(onStart)                          binds once; onStart closes open windows (EffectsController)
 --   BuildScene.owns(id) -> boolean                     a scene took this build's finish just now: BuildMoment stands down
 --   BuildScene.boxAround(points) -> (Vector3?, Vector3?) pure: centre and size of the box round world points
---   BuildScene.spotOf(id) -> (Vector3?, Vector3?)      where build `id` will stand in the player's plot (the same
+--   BuildScene.spotOf(id, near?) -> (Vector3?, Vector3?)  where build `id` will stand in the player's plot (the same
 --                                                      placement the ghost uses): its box's centre and size, or nil
 --                                                      for a build with no model of its own (builderKit, issue 3349:
---                                                      BuilderRounds sends the builder there)
+--                                                      BuilderRounds sends the builder there); with `near`, only the
+--                                                      copy nearest it (siteFit)
+--   BuildScene.route(start, stops, workFrom, workTo) -> { Leg }   pure: (sceneWalk) the builder's walk in and round
+--   BuildScene.routeAt(legs, t) -> (Vector3, boolean, Vector3)    pure: where he is t seconds in, whether he walks,
+--                                                      and the way he walks
+--   BuildScene.pickView(usable) -> (number, number)    pure: (sceneClear) which tried shot to use and how far out
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -62,6 +82,7 @@ local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local BuildMoment = require(script.Parent:WaitForChild("BuildMoment"))
+local BuilderRounds = require(script.Parent:WaitForChild("BuilderRounds"))
 local Effects = require(script.Parent)
 
 local BuildScene = {}
@@ -100,6 +121,20 @@ BuildScene.LEVEL_LIFT_H = 8
 BuildScene.LEVEL_PUSH = 0.12 -- share of the distance the camera pushes in over the scene
 BuildScene.LEVEL_SPARKLES = 5 -- bursts climbing the front
 BuildScene.LEVEL_WAIT = 1.2 -- seconds the new pieces have to arrive before they start falling
+
+BuildScene.WALK_FLAG = "sceneWalk"
+BuildScene.FIT_FLAG = "siteFit"
+BuildScene.GROUND_FLAG = "builderGround"
+BuildScene.CLEAR_FLAG = "sceneClear"
+BuildScene.SPEED = 8 -- (sceneWalk) studs a second: a brisk walk, still a walk
+BuildScene.MIN_LEG = 0.35 -- seconds the shortest walk between spots takes
+BuildScene.MIN_DWELL = 0.6 -- seconds he works at each spot at least; fewer spots when the round can't give that
+BuildScene.WALK_IN_MAX = 0.8 -- seconds his walk to the first spot may take
+BuildScene.TURN = 12 -- how fast he turns (share of the way per second, eased)
+BuildScene.VIEW_TURNS = table.freeze({ 0, 30, -30, 60, -60, 90, -90, 135, -135, 180 }) :: { number } -- degrees
+BuildScene.VIEW_GAP = 1.2 -- studs the camera stays short of what it would hit
+BuildScene.ROOF_LOOK = 40 -- studs looked up for a roof: under one, the build is inside and so is the camera
+BuildScene.WAIST = 1.5 -- studs over his feet the line from the build to a spot of his runs
 
 BuildScene.DUST = BuildMoment.DUST
 BuildScene.SPARKLE = BuildMoment.SPARKLE
@@ -167,6 +202,108 @@ function BuildScene.ghostFade(landed: number, n: number): number
 	end
 	local share = math.clamp(landed / n, 0, 1)
 	return BuildScene.GHOST_SEE + (1 - BuildScene.GHOST_SEE) * share
+end
+
+export type Leg = { from: Vector3, to: Vector3, at: number, walk: number }
+
+local function legSeconds(a: Vector3, b: Vector3): number
+	local d = (b - a).Magnitude
+	if d < 0.05 then
+		return 0
+	end
+	return math.max(d / BuildScene.SPEED, BuildScene.MIN_LEG)
+end
+
+-- (sceneWalk) The builder's walk: from `start` (where a borrowed builder stands; nil for one that starts at the first
+-- spot) to the first of `stops`, then on round them, working at each for the same while, all inside workTo. A start
+-- further than WALK_IN_MAX of walking is moved nearer on the same line. Spots are dropped from the end until each
+-- gets MIN_DWELL of work; the first is always kept.
+function BuildScene.route(
+	start: Vector3?,
+	stops: { Vector3 },
+	workFrom: number,
+	workTo: number
+): { Leg }
+	local legs: { Leg } = {}
+	if #stops == 0 then
+		return legs
+	end
+	local first = stops[1]
+	local from = start or first
+	local reach = BuildScene.SPEED * BuildScene.WALK_IN_MAX
+	local gap = from - first
+	if gap.Magnitude > reach then
+		from = first + gap.Unit * reach
+	end
+	local walkIn = legSeconds(from, first)
+	table.insert(legs, { from = from, to = first, at = 0, walk = walkIn })
+	local arrive = math.max(walkIn, workFrom)
+	local window = workTo - arrive
+	local count = #stops
+	local dwell = window
+	while count > 1 do
+		local walking = 0
+		for i = 2, count do
+			walking += legSeconds(stops[i - 1], stops[i])
+		end
+		dwell = (window - walking) / count
+		if dwell >= BuildScene.MIN_DWELL then
+			break
+		end
+		count -= 1
+	end
+	if count == 1 then
+		return legs
+	end
+	local t = arrive
+	for i = 2, count do
+		t += dwell
+		local walk = legSeconds(stops[i - 1], stops[i])
+		table.insert(legs, { from = stops[i - 1], to = stops[i], at = t, walk = walk })
+		t += walk
+	end
+	return legs
+end
+
+-- (sceneWalk) Where the builder is t seconds in, whether he is walking, and the way he walks (zero when he stands).
+function BuildScene.routeAt(legs: { Leg }, t: number): (Vector3, boolean, Vector3)
+	if #legs == 0 then
+		return Vector3.zero, false, Vector3.zero
+	end
+	local leg = legs[1]
+	for _, each in legs do
+		if each.at <= t then
+			leg = each
+		end
+	end
+	local into = t - leg.at
+	if leg.walk > 0 and into >= 0 and into < leg.walk then
+		local flat = Vector3.new(leg.to.X - leg.from.X, 0, leg.to.Z - leg.from.Z)
+		return leg.from:Lerp(leg.to, smooth(into / leg.walk)), true, flat
+	end
+	if into < 0 then
+		return leg.from, false, Vector3.zero
+	end
+	return leg.to, false, Vector3.zero
+end
+
+-- (sceneClear) Of the shots tried in VIEW_TURNS order, each with how much of its distance is clear (1 = all of it):
+-- the first that is all clear at full distance, else the clearest. Returns its index and the share of the distance to
+-- use (at most 1, at least 0.2 so the camera never sits inside the build).
+function BuildScene.pickView(usable: { number }): (number, number)
+	local best, most = 1, -math.huge
+	for i, u in usable do
+		if u >= 1 then
+			return i, 1
+		end
+		if u > most then
+			best, most = i, u
+		end
+	end
+	if #usable == 0 then
+		return 1, 1
+	end
+	return best, math.clamp(most, 0.2, 1)
 end
 
 export type LevelBeat = {
@@ -472,7 +609,7 @@ function BuildScene.boxAround(points: { Vector3 }): (Vector3?, Vector3?)
 	return (a + b) / 2, b - a
 end
 
-function BuildScene.spotOf(id: string): (Vector3?, Vector3?)
+function BuildScene.spotOf(id: string, near: Vector3?): (Vector3?, Vector3?)
 	local plot, slot = myPlot()
 	if plot == nil or slot == nil then
 		return nil, nil
@@ -480,6 +617,17 @@ function BuildScene.spotOf(id: string): (Vector3?, Vector3?)
 	local ok, sources = pcall(sourcesFor, id, plot :: Model, slot :: number)
 	if not ok or type(sources) ~= "table" then
 		return nil, nil
+	end
+	if near ~= nil and #sources > 1 then
+		-- (siteFit) only the copy nearest `near`
+		local best, bestD = sources[1], math.huge
+		for _, source in sources do
+			local d = (source.at.Position - near).Magnitude
+			if d < bestD then
+				best, bestD = source, d
+			end
+		end
+		sources = { best }
 	end
 	local points: { Vector3 } = {}
 	for _, source in sources do
@@ -723,6 +871,98 @@ local function fadeOut(model: Model, seconds: number)
 end
 
 -- The build scene on the finish of ghosted build `ghost`.
+-- (siteFit) Of the copies in `solid` (one per place the build stands), the box of the one nearest `near`.
+local function nearestBox(solid: Model, near: Vector3): (CFrame, Vector3)
+	local box, size = solid:GetBoundingBox()
+	local bestD = math.huge
+	local found = false
+	for _, child in solid:GetChildren() do
+		if child:IsA("Model") then
+			local b, sz = (child :: Model):GetBoundingBox()
+			local d = (b.Position - near).Magnitude
+			if d < bestD then
+				box, size, bestD, found = b, sz, d, true
+			end
+		end
+	end
+	if not found then
+		return solid:GetBoundingBox()
+	end
+	return box, size
+end
+
+-- (sceneClear) How far along from `from` toward `way` is clear, in studs: invisible parts, hidden ones and everything
+-- in `skip` are looked past. Glass counts as solid, so the camera never looks in through a window (Derek, 2026-12-21:
+-- "camera angle would be better from inside spa to see").
+local function clearFor(from: Vector3, way: Vector3, skip: { Instance }): number
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.IgnoreWater = true
+	local list = table.clone(skip)
+	for _ = 1, 10 do
+		params.FilterDescendantsInstances = list
+		local hit = Workspace:Raycast(from, way, params)
+		if hit == nil then
+			return way.Magnitude
+		end
+		local part = hit.Instance
+		if
+			part:IsA("BasePart")
+			and (
+				(part :: BasePart).Transparency >= 0.98
+				or (part :: BasePart).LocalTransparencyModifier >= 0.9
+			)
+		then
+			table.insert(list, part)
+		else
+			return (hit.Position - from).Magnitude
+		end
+	end
+	return way.Magnitude
+end
+
+local function turned(v: Vector3, degrees: number): Vector3
+	local out: Vector3 = CFrame.Angles(0, math.rad(degrees), 0) * v
+	return out
+end
+
+-- (sceneClear) The way out from the build to shoot from, and the share of `dist` to stand at, so that nothing
+-- stands between the camera and the build.
+local function clearView(
+	focus: Vector3,
+	toward: Vector3,
+	dist: number,
+	skip: { Instance }
+): (Vector3, number, number)
+	local usable: { number } = {}
+	local ways: { Vector3 } = {}
+	local inside = clearFor(focus, Vector3.new(0, BuildScene.ROOF_LOOK, 0), skip)
+		< BuildScene.ROOF_LOOK
+	for i, degrees in BuildScene.VIEW_TURNS do
+		local way = turned(toward, degrees)
+		local side = Vector3.new(0, 1, 0):Cross(way)
+		local offset = way * dist + side * 3 + Vector3.yAxis * (dist * 0.15)
+		local reach = offset.Magnitude
+		local clear = clearFor(focus, offset * (1 + BuildScene.CUT_BACK), skip)
+		ways[i] = way
+		usable[i] = if reach > 0 then (clear - BuildScene.VIEW_GAP) / reach else 1
+		-- a build under the spa's roof is shot from under the roof too, never from the street through a window
+		local at = focus + offset * math.clamp(usable[i], 0.2, 1)
+		if
+			inside
+			and clearFor(at, Vector3.new(0, BuildScene.ROOF_LOOK, 0), skip)
+				>= BuildScene.ROOF_LOOK
+		then
+			usable[i] = -1
+		end
+		if usable[i] >= 1 then
+			break -- the first clear one is taken; no need to look further
+		end
+	end
+	local index, share = BuildScene.pickView(usable)
+	return ways[index], share, usable[index] or share
+end
+
 local function playBuild(ghost: Ghost)
 	local camera = cameraFree()
 	if camera == nil then
@@ -776,27 +1016,101 @@ local function playBuild(ghost: Ghost)
 	local dist, lookUp =
 		BuildMoment.dropFrame(size.X, size.Y, size.Z, dropH, camera.FieldOfView, aspect)
 	local focus = Vector3.new(box.Position.X, floor + lookUp, box.Position.Z)
-	local shot =
-		CFrame.lookAt(focus + toward * dist + side * 3 + Vector3.yAxis * (dist * 0.15), focus)
-	local cutFrom = CFrame.lookAt(
-		focus
-			+ (toward * dist + side * 3 + Vector3.yAxis * (dist * 0.15))
-				* (1 + BuildScene.CUT_BACK),
-		focus
-	)
-	local builderOut = select(1, BuildMoment.standOff(size.X, size.Y, size.Z))
-	local stand = Vector3.new(box.Position.X, floor, box.Position.Z)
+	local shotOut, cutOut = 1, 1 + BuildScene.CUT_BACK
+	if isOn(BuildScene.CLEAR_FLAG) then
+		local skip: { Instance } = { folder, sceneFolder() }
+		for part in hidden do
+			table.insert(skip, part)
+		end
+		for _, other in Players:GetPlayers() do
+			if other.Character then
+				table.insert(skip, other.Character)
+			end
+		end
+		local fx = Workspace:FindFirstChild(BuilderRounds.FOLDER_NAME)
+		if fx then
+			table.insert(skip, fx)
+		end
+		local way, share, room = clearView(focus, toward, dist, skip)
+		toward = way
+		side = Vector3.new(0, 1, 0):Cross(toward)
+		shotOut = share
+		cutOut = math.clamp(room, share, 1 + BuildScene.CUT_BACK) -- the ease in starts no further out than is clear
+	end
+	local offset = toward * dist + side * 3 + Vector3.yAxis * (dist * 0.15)
+	local shot = CFrame.lookAt(focus + offset * shotOut, focus)
+	local cutFrom = CFrame.lookAt(focus + offset * cutOut, focus)
+	-- (siteFit) the builder works at the copy nearest the camera
+	local workBox, workSize = box, size
+	if isOn(BuildScene.FIT_FLAG) then
+		workBox, workSize = nearestBox(solid, from.Position)
+	end
+	local workFloor = workBox.Position.Y - workSize.Y / 2
+	local builderOut = select(1, BuildMoment.standOff(workSize.X, workSize.Y, workSize.Z))
+	local stand = Vector3.new(workBox.Position.X, workFloor, workBox.Position.Z)
 		+ toward * builderOut
 		+ side * 1.5
-	local facing = Vector3.new(box.Position.X, floor, box.Position.Z)
+	local facing = Vector3.new(workBox.Position.X, workFloor, workBox.Position.Z)
 	local builder, borrowedAt = BuildMoment.borrow(ghost.plot, CFrame.lookAt(stand, facing))
 	if builder and borrowedAt == nil then
 		builder.Parent = folder
 	end
-	local spots: { Vector3 } = BuildMoment.roundSpots(box, size, shot.Position)
+	local spots: { Vector3 } = BuildMoment.roundSpots(workBox, workSize, shot.Position)
 	if #spots == 0 then
 		spots = { stand }
 	end
+	-- (sceneWalk, builderGround) his walk, planned once
+	local legs: { Leg }? = nil
+	local lift = 0
+	local ground = isOn(BuildScene.GROUND_FLAG)
+	local turn: CFrame? = nil
+	if builder and isOn(BuildScene.WALK_FLAG) then
+		local stops = BuilderRounds.spots(workBox.Position, workSize, shot.Position)
+		local ignore: { Instance? } = { folder, sceneFolder(), builder }
+		if ground then
+			for i, stop in stops do
+				local y = BuilderRounds.groundAt(stop, ignore)
+				if y then
+					stops[i] = Vector3.new(stop.X, y, stop.Z)
+				end
+			end
+		end
+		stops = BuilderRounds.clearOf(stops, ignore)
+		if isOn(BuildScene.CLEAR_FLAG) then
+			-- (sceneClear) no spot past a wall from the build (outside the spa, in the wall): Derek, 2026-12-21,
+			-- "builder not standing in wall outside"
+			local skip: { Instance } = { folder, sceneFolder(), builder }
+			for part in hidden do
+				table.insert(skip, part)
+			end
+			local middle =
+				Vector3.new(workBox.Position.X, workFloor + BuildScene.WAIST, workBox.Position.Z)
+			local kept: { Vector3 } = {}
+			for _, stop in stops do
+				local way = stop + Vector3.yAxis * BuildScene.WAIST - middle
+				if way.Magnitude < 0.05 or clearFor(middle, way, skip) >= way.Magnitude - 0.05 then
+					table.insert(kept, stop)
+				end
+			end
+			if #kept > 0 then
+				stops = kept
+			end
+		end
+		if #stops == 0 then
+			stops = { stand }
+		end
+		local boxCf, boxSize = builder:GetBoundingBox()
+		lift = builder:GetPivot().Position.Y - (boxCf.Position.Y - boxSize.Y / 2)
+		local start = if borrowedAt then borrowedAt.Position - Vector3.yAxis * lift else nil
+		legs = BuildScene.route(
+			start,
+			stops,
+			BuildScene.IN + BuildScene.HOLD_GHOST,
+			BuildScene.IN + BuildScene.HOLD_GHOST + BuildScene.WORK
+		)
+		turn = (if borrowedAt then borrowedAt else builder:GetPivot()).Rotation
+	end
+	local lastT = 0
 
 	local began = os.clock()
 	local sparkled = false
@@ -897,7 +1211,29 @@ local function playBuild(ghost: Ghost)
 				gp.Transparency = see
 			end
 		end
-		if builder then
+		local dt = math.max(t - lastT, 0)
+		lastT = t
+		if builder and legs then
+			-- (sceneWalk) he walks at a walking pace, facing the way he goes, and turns to the build to work
+			local feet, walking, heading = BuildScene.routeAt(legs, t)
+			local y = if ground or borrowedAt == nil
+				then feet.Y + (if ground then lift else 0)
+				else (borrowedAt :: CFrame).Position.Y
+			local at = Vector3.new(feet.X, y, feet.Z)
+			local look = if walking and heading.Magnitude > 0.05
+				then heading.Unit
+				else Vector3.new(facing.X - at.X, 0, facing.Z - at.Z)
+			local want = if look.Magnitude > 0.05
+				then CFrame.lookAt(Vector3.zero, look.Unit)
+				else (turn or CFrame.identity)
+			local now = (turn or want):Lerp(want, 1 - math.exp(-BuildScene.TURN * dt))
+			turn = now
+			builder:PivotTo(CFrame.new(at) * now)
+			local hammer = beat.working and not walking
+			if (builder:GetAttribute("Building") == true) ~= hammer then
+				builder:SetAttribute("Building", hammer)
+			end
+		elseif builder then
 			local count = #spots
 			local per = BuildScene.WORK / count
 			local into = math.max(t - BuildScene.IN - BuildScene.HOLD_GHOST, 0)

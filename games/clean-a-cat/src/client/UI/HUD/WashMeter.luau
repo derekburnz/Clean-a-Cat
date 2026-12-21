@@ -97,7 +97,16 @@ local drawnIcon: string? = nil
 local cheered: { [number]: boolean } = {} -- which cheers this step has shown (index into CHEERS, or 0 for full)
 local cheerToken = 0
 
+-- (switch dryBadge, issue 3736; Derek, 2026-12-21: "blow dryer shows water symbol in top bar which is odd") the dry's
+-- badge shows the dryer, the picture its side list row shows (KidWordsRules.DRY_ICON), not the rinse's water drop
+WashMeter.DRY_BADGE_FLAG = "dryBadge"
+local DRY_BADGE: Look =
+	{ fill = WashMeter.LOOKS.dry.fill, icon = "ShopBuildDryer", done = WashMeter.LOOKS.dry.done }
+
 local function look(): Look
+	if step == "dry" and LiveFlags.isOn(WashMeter.DRY_BADGE_FLAG) then
+		return DRY_BADGE
+	end
 	local found: Look? = if step then WashMeter.LOOKS[step] else nil
 	return found or FALLBACK
 end

@@ -5,6 +5,7 @@
 -- again, then hands DataService a new save to store as it lets go of this one and kicks the player with the rejoin
 -- line; the rejoin starts at the opening. Nothing here takes a value from the client. (starterAfterReset, issue 2780)
 -- The fresh save is marked StarterRules.RESET_ASK, so StarterService knows it came from a reset.
+-- (resetAnyone, issue 3783) while that switch is on every player may reset (ResetRules.may); the request is the same.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -25,6 +26,15 @@ local ResetService = {}
 
 local mayReset: { [Player]: boolean } = {}
 
+-- Whether `player` may reset now: who they are (mayReset) and the two switches (ResetRules.may).
+local function may(player: Player): boolean
+	return ResetRules.may(
+		mayReset[player] == true,
+		LiveFlags.isOn(ResetRules.FLAG),
+		LiveFlags.isOn(ResetRules.ANYONE_FLAG)
+	)
+end
+
 local function check(player: Player)
 	local rank = 0
 	if not RunService:IsStudio() and game.GameId ~= Products.DEV_GAME_ID then
@@ -39,11 +49,11 @@ local function check(player: Player)
 		return
 	end
 	mayReset[player] = allowed
-	player:SetAttribute(ResetRules.ATTRIBUTE, allowed and LiveFlags.isOn(ResetRules.FLAG))
+	player:SetAttribute(ResetRules.ATTRIBUTE, may(player))
 end
 
 local function onReset(player: Player)
-	if not LiveFlags.isOn(ResetRules.FLAG) or mayReset[player] ~= true then
+	if not may(player) then
 		return
 	end
 	local save = DataService.get(player)
@@ -74,15 +84,14 @@ function ResetService.Start()
 	Players.PlayerRemoving:Connect(function(player: Player)
 		mayReset[player] = nil
 	end)
-	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. ResetRules.FLAG)
-		:Connect(function()
-			for player, allowed in mayReset do
-				player:SetAttribute(
-					ResetRules.ATTRIBUTE,
-					allowed and LiveFlags.isOn(ResetRules.FLAG)
-				)
-			end
-		end)
+	for _, flag in { ResetRules.FLAG, ResetRules.ANYONE_FLAG } do
+		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
+			:Connect(function()
+				for player in mayReset do
+					player:SetAttribute(ResetRules.ATTRIBUTE, may(player))
+				end
+			end)
+	end
 end
 
 return ResetService

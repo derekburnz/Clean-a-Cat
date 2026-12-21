@@ -56,8 +56,8 @@ return function()
 		end)
 
 		it("says when the sure Legendary comes", function()
-			expect(GachaViewRules.sureText(7)).to.equal("Legendary sure in 7")
-			expect(GachaViewRules.sureText(nil)).to.equal("Legendary sure in 20")
+			expect(GachaViewRules.sureText(7)).to.equal("Legendary pity in 7")
+			expect(GachaViewRules.sureText(nil)).to.equal("Legendary pity in 20")
 		end)
 
 		it("marks featured items owned or within reach", function()

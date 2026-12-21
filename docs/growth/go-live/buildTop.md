@@ -1,0 +1,1 @@
+- `buildTop` (issue 3764): the Build window lists its rows from the top, under the tabs, so a tab with one or two upgrades left shows no blank band over them. Client only. Check on dev: Build window, a tab with few rows left, on a phone and PC. May go live once seen on dev.

@@ -281,13 +281,24 @@ function WalkRules.point(value: unknown): Vector3?
 	return if typeof(value) == "Vector3" then value :: Vector3 else nil
 end
 
+-- (switch doorWalk, issue 3739; Derek 2026-12-21: "customers still coming in through wall and not through doors
+-- correctly sometimes") A walk through the doorway also gets the way into the room as INTO_ATTRIBUTE: it then steps
+-- DOOR_STEP studs square to the wall before the doorway and after it, so a customer coming along the pavement at a
+-- slant never cuts the door's side through the wall.
+WalkRules.DOOR_FLAG = "doorWalk"
+WalkRules.INTO_ATTRIBUTE = "WalkViaInto" -- Vector3: the way into the room through VIA_ATTRIBUTE's doorway, or none
+WalkRules.DOOR_STEP = 2.5
+
 -- The points of a walk from `from` to `to` through `join`, `kerb` and `via`, in that order, leaving out what is nil.
+-- (doorWalk) With `into` (the way into the room at the doorway `via`) the doorway is three points: DOOR_STEP before
+-- it on the side the walk comes from, the doorway, and DOOR_STEP after it.
 function WalkRules.route(
 	from: Vector3,
 	join: Vector3?,
 	kerb: Vector3?,
 	via: Vector3?,
-	to: Vector3
+	to: Vector3,
+	into: Vector3?
 ): { Vector3 }
 	local points = { from }
 	if join then
@@ -297,7 +308,18 @@ function WalkRules.route(
 		table.insert(points, kerb)
 	end
 	if via then
-		table.insert(points, via)
+		local flatInto = if into then Vector3.new(into.X, 0, into.Z) else nil
+		if flatInto and flatInto.Magnitude > 1e-4 then
+			local last = points[#points]
+			local inward = flatInto.Unit
+			-- the side the walk comes from: outside (behind the doorway) walks in, inside walks out
+			local coming = if (last - via):Dot(inward) > 0 then inward else -inward
+			table.insert(points, via + coming * WalkRules.DOOR_STEP)
+			table.insert(points, via)
+			table.insert(points, via - coming * WalkRules.DOOR_STEP)
+		else
+			table.insert(points, via)
+		end
 	end
 	table.insert(points, to)
 	return points

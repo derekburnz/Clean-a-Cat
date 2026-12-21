@@ -110,6 +110,7 @@ local quicker = false -- (quickerPrint) read at each tap
 local loopQuick = false
 -- (switch washFinal, issue 3214) read at each tap too: the short lead-in, quickerPrint's ticks and the upright card
 local final = false
+local beat = false -- (switch photoBeat, issue 3736) read at each tap too
 
 local function finalRules(): any
 	return require(
@@ -135,7 +136,11 @@ function PhotoFx.tickSeconds(quick: boolean?): number
 		game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("LoopQuickRules")
 	) :: any
 	local full = PhotoFx.TICK_SECONDS * share
-	return finalRules().printSeconds(final, full, LoopQuickRules.printSeconds(loopQuick, full))
+	local was = finalRules().printSeconds(final, full, LoopQuickRules.printSeconds(loopQuick, full))
+	-- (switch photoBeat, issue 3736) a longer print, so the big print is seen before the recap card
+	return require(
+		game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("PhotoBeatRules")
+	).printSeconds(beat, was)
 end
 
 local function printTimes(slow: boolean?, tick: boolean?, quick: boolean?): (number, number)
@@ -237,6 +242,7 @@ local function play(source: Model, still: boolean, sameBack: () -> boolean)
 	quicker = LiveFlags.isOn(PhotoFx.QUICKER_FLAG) == true
 	loopQuick = LiveFlags.isOn("loopQuick") == true
 	final = LiveFlags.isOn(finalRules().FLAG) == true
+	beat = LiveFlags.isOn("photoBeat") == true
 	local blinks, _, flashAt, printAt = lead()
 	local done = PhotoFx.done(slow, tick, quick)
 	local tickOut = PhotoFx.tickSeconds(quick)
@@ -249,7 +255,12 @@ local function play(source: Model, still: boolean, sameBack: () -> boolean)
 	for _, d in copy:GetDescendants() do
 		if d:IsA("BasePart") then
 			quiet(d :: BasePart)
-		elseif d:IsA("Script") or d:IsA("LocalScript") then
+		elseif
+			d:IsA("Script")
+			or d:IsA("LocalScript")
+			-- (photoBeat) the tapped camera's yellow outline does not stay on its stand-in
+			or (beat and d.Name == "PH_PhotoTapOutline")
+		then
 			d:Destroy()
 		end
 	end

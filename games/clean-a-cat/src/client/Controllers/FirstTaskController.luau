@@ -17,6 +17,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CarryRules = require(Shared:WaitForChild("CarryRules"))
 local FirstTaskRules = require(Shared:WaitForChild("FirstTaskRules"))
+local GuideRules = require(Shared:WaitForChild("GuideRules"))
+local HireLeadRules = require(Shared:WaitForChild("HireLeadRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 
 local Client = script.Parent.Parent
@@ -34,6 +36,18 @@ local lastCarry: any = nil
 local function spot(id: string): Vector3?
 	if FloorTrail.target() ~= nil then
 		return nil -- the trail's own arrow points the way
+	end
+	-- (hireLead, issue 3798) on a hire a helper step the arrow leads to Hire; no "Take the cat" meanwhile
+	local step = GuideRules.stepNow(player:GetAttribute(GuideRules.AT_ATTRIBUTE), LiveFlags.isOn)
+	if
+		step ~= nil
+		and HireLeadRules.leads(
+			step.id,
+			player:GetAttribute(GuideRules.READY_ATTRIBUTE),
+			LiveFlags.isOn
+		)
+	then
+		return nil
 	end
 	if id == FirstTaskRules.TAKE then
 		return if carry then carry.takePoint() else nil

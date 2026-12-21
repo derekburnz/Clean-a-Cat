@@ -1,0 +1,1 @@
+- `giftLand` (issue 3810): client only. The town gift roll eases in and stops right on the prize, like the pet roll, and a tap speeds it up without a jump. Needs `townGifts`. Live only on Derek's word after he picked up a town gift on dev.

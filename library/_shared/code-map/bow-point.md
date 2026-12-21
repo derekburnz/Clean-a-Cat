@@ -1,0 +1,1 @@
+- Bow glow in place of the rim, bigger arrow (bowPoint, issue 3736): `src/shared/BowRimRules.luau` (`POINT_*`), `src/client/Spa/BowTable.luau` (`hold`, `makeOutline`); spec `tests/specs/BowRimRules.spec.luau`.

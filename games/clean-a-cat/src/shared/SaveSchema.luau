@@ -116,6 +116,10 @@ export type Save = {
 	-- (switch eventGacha, issue 2194; EventGachaRules) the snow globe rolls: { rolls, pity (rolls since the last
 	-- Legendary), shards }. Nil in a save that never rolled; an old server keeps it untouched.
 	bellsGacha: { [string]: any }?,
+	-- (switch globeGift, issue 3752; EventGachaRules.giveWelcome) true once the one free welcome Snow Globe roll was
+	-- given. Top level, not in bellsGacha, because an old server rewrites bellsGacha without unknown keys on every roll.
+	-- Nil in a save that never got it; an old server keeps it untouched (and gives no welcome roll itself).
+	bellsGlobeGift: boolean?,
 	-- (issue 2235; ChristmasRules.cleanSources) where each owned Winter Bells item came from, by item id: "bells",
 	-- "present", "shards" or "robux". Nil in a save that never got one after this field; an item with no entry counts
 	-- as "bells". Only the server writes it. Robux items add no collection luck.

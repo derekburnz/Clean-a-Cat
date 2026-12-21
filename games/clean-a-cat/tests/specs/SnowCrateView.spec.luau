@@ -88,6 +88,17 @@ return function()
 				BellViewRules.snow(true, true, 4, 9000, "Crate", "12%") :: BellViewRules.SnowRow
 			expect(all.full).to.equal(true)
 			expect(all.afford).to.equal(false)
+			expect(all.capped).to.equal(true)
+		end)
+
+		it("is never full and shows no count with snowNoCap (issue 3751)", function()
+			local r =
+				BellViewRules.snow(true, true, 7, 900, "Crate", "12%", true) :: BellViewRules.SnowRow
+			expect(r.capped).to.equal(false)
+			expect(r.full).to.equal(false)
+			expect(r.afford).to.equal(true)
+			expect(r.bought).to.equal(7)
+			expect(r.say).to.equal("Snow Crate")
 		end)
 	end)
 end

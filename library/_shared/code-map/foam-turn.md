@@ -1,0 +1,1 @@
+- Foam up turns the cat, coat grows on the seen side (foamTurn, issue 3736): `src/shared/FoamTurnRules.luau`, `src/client/Controllers/ScrubController.luau` (`turnSide`), `src/client/Effects/FoamCoat.luau` (`reveal`); spec `tests/specs/FoamTurnRules.spec.luau`.

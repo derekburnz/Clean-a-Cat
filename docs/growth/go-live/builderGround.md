@@ -1,0 +1,1 @@
+- `builderGround` (issue 3725): needs builderRounds or buildScene. The builder always stands on the ground, hammering the air when out of reach; no post frame round a build that hangs over something. Client only, cosmetic. May go live after Derek has seen a Hand Jug build on dev.

@@ -45,6 +45,7 @@ local CatPassViewRules = require(Shared:WaitForChild("CatPassViewRules"))
 local CrateRules = require(Shared:WaitForChild("CrateRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local PassWearRules = require(Shared:WaitForChild("PassWearRules"))
+local PawLess = require(Shared:WaitForChild("PawLess"))
 local RoundFill = require(script.Parent:WaitForChild("RoundFill"))
 local ShopViewRules = require(Shared:WaitForChild("ShopViewRules"))
 
@@ -109,6 +110,8 @@ local SMOOTH_BATCH = 6 -- columns filled per frame after it
 -- (passSteady) the window's own pictures outside the track, fetched with the track's before the first open
 local STEADY_PICTURES = {
 	"Paw",
+	"PassStar", -- (pawLess) the points and the pass in place of the paw
+	"CatPassTicket",
 	"Calendar",
 	"Bow",
 	"Crown",
@@ -231,7 +234,7 @@ local fillGrow = 0 -- (windowBig, issue 2861) design px each tile grows to fill 
 local drawnGrow = 0 -- the grow the window was last drawn with
 local fillTries = 0 -- fill passes since the window opened
 local fillQueued = false
-local ticketDrawn = false -- (passBanner) the ticket is drawn in the badge and head in place of the paw
+local ticketDrawn = "" -- (passBanner) the ticket is drawn in the badge and head in place of the paw
 local warmed = false -- (passOpenFast) the reward pictures were asked for
 local fillCheck: (() -> ())? = nil -- set once redraw exists: measures the drawn card and draws again to fill
 local drawRound = 0 -- (passOpenSmooth) track draws so far: a later draw stops an earlier one's batches
@@ -956,11 +959,14 @@ local function drawNow()
 		)
 	end
 	-- (passBanner) the CatPass ticket in the badge and the head in place of the old paw
+	-- (pawLess) the head beside "40 / 100" is a pass star, a point; the badge and band stay the pass itself
 	local ticket = PassBanner.on()
-	if ticket ~= ticketDrawn then
-		ticketDrawn = ticket
-		local name = if ticket then PassBanner.TICKET else "Paw"
-		Icons.draw(name, p.paw)
+	local pawLess = LiveFlags.isOn(PawLess.FLAG)
+	local drawnKey = `{ticket}{pawLess}`
+	if drawnKey ~= ticketDrawn then
+		ticketDrawn = drawnKey
+		local name = if ticket then PassBanner.TICKET else PawLess.icon("pass")
+		Icons.draw(if pawLess then PawLess.icon("passPoint") else name, p.paw)
 		local box = p.window.badge:FindFirstChild("IconBox")
 		if box and box:IsA("GuiObject") then
 			Icons.draw(name, box :: GuiObject)
@@ -1005,7 +1011,7 @@ local function drawNow()
 		"Says",
 		if wardrobe then CatPassViewRules.WEAR_BACK else CatPassViewRules.WEAR_OPEN
 	)
-	local pageIcon = if wardrobe then "Paw" else "Bow"
+	local pageIcon = if wardrobe then PawLess.icon("pass") else "Bow" -- (pawLess)
 	-- (passSteady, issue 3762) drawn again only when it changes: a new image on every draw stood empty on open
 	if
 		not (
@@ -1410,7 +1416,8 @@ function CatPassWindow.onChances(fn: (kind: string) -> ())
 end
 
 function CatPassWindow.build(root: Instance): Frame
-	local window = Window.new(CatPassViewRules.WINDOW, CatPassViewRules.TITLE, "Paw", root)
+	local window =
+		Window.new(CatPassViewRules.WINDOW, CatPassViewRules.TITLE, PawLess.icon("pass"), root)
 	window.close.Activated:Connect(function()
 		window.layer.Visible = false
 	end)
@@ -1451,7 +1458,7 @@ function CatPassWindow.build(root: Instance): Frame
 	headList.VerticalAlignment = Enum.VerticalAlignment.Center
 	local paw = frame("Paw", head)
 	paw.LayoutOrder = 1
-	Icons.draw("Paw", paw)
+	Icons.draw(PawLess.icon("passPoint"), paw)
 	local level = words("Level", head, 26)
 	level.LayoutOrder = 2
 	level.TextXAlignment = Enum.TextXAlignment.Left

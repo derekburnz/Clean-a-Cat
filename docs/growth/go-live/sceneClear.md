@@ -1,0 +1,1 @@
+- `sceneClear` (issue 3725): needs buildScene. The finish scene camera never sits behind a wall; it turns round the build to a clear side. Client only, cosmetic. May go live with buildScene, after Derek has finished a wood sign on dev.

@@ -226,7 +226,8 @@ local function begin(instance: Instance)
 		WalkRules.point(figure:GetAttribute(WalkRules.JOIN_ATTRIBUTE)),
 		WalkRules.point(figure:GetAttribute(WalkRules.KERB_ATTRIBUTE)),
 		WalkRules.point(figure:GetAttribute(WalkRules.VIA_ATTRIBUTE)),
-		mat.Position
+		mat.Position,
+		WalkRules.point(figure:GetAttribute(WalkRules.INTO_ATTRIBUTE)) -- (doorWalk) square through the doorway
 	)
 	local route: { Vector3 }? = if #points > 2 then points else nil
 	local heads = points[2]

@@ -37,7 +37,8 @@ local function snowRow(shown: boolean): BellViewRules.SnowRow?
 		player:GetAttribute(ChristmasRules.SNOW_ATTRIBUTE),
 		player:GetAttribute(ChristmasRules.BELLS_ATTRIBUTE),
 		CrateRules.icon(kind),
-		CrateShelfRules.rareText(kind)
+		CrateShelfRules.rareText(kind),
+		LiveFlags.isOn(ChristmasRules.SNOW_NO_CAP_FLAG) -- (snowNoCap, issue 3751)
 	)
 end
 
@@ -127,7 +128,14 @@ function BellController.Start()
 	end
 	Workspace:GetAttributeChangedSignal(ChristmasRules.ON_ATTRIBUTE):Connect(refresh)
 	for _, flag in
-		{ BellViewRules.FLAG, CollectionRules.FLAG, CrateRules.SNOW_FLAG, CrateRules.PICS_FLAG }
+		{
+			BellViewRules.FLAG,
+			CollectionRules.FLAG,
+			CrateRules.SNOW_FLAG,
+			CrateRules.PICS_FLAG,
+			ChristmasRules.SNOW_NO_CAP_FLAG,
+			"giftGreen",
+		}
 	do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
 			:Connect(refresh)

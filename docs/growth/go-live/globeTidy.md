@@ -1,0 +1,1 @@
+- `globeTidy` (issue 3753): client only, no result tile row in the Snow Globe window. Best with `globeOpen` on, which shows each item. May go live once Derek has rolled on dev.

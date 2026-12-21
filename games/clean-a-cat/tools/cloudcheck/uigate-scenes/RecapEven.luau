@@ -3,7 +3,8 @@
 -- / miscentered", with a picture of an eight row recap whose last line had a short "Spa stations bonus" box beside a
 -- wide "4x Coins and Golden Sponge" one. Each scene fails (a script error, which the gate counts) when two coin row
 -- boxes differ in width by more than 1 px, when the grid's middle is more than 2 px from the row column's middle,
--- when a lone last row is off the middle, or when a row's words come within 8 px of its amount or run out of it.
+-- when a lone last row is off the middle (RecapLoneLeft, switch recapLoneLeft, issue 3735: off the left column), or
+-- when a row's words come within 8 px of its amount or run out of it.
 local h = ...
 
 local NEEDS = { "customerCarry", "nextCatCarry", "queuePick", "counterLine", "recapControls" }
@@ -39,7 +40,8 @@ local function find(name, under)
 	return nil
 end
 
-local function switches()
+local function switches(side)
+	h.flag("recapLoneLeft", side == true)
 	for _, name in
 		{
 			"recapCard",
@@ -108,7 +110,7 @@ local CARDS = {
 	},
 }
 
-local function check(what)
+local function check(what, side)
 	h.UI.showRecap(CARDS[what])
 	h.UIShim.advance(1.5) -- past the pop-in
 	local card = find("Card", "Recap")
@@ -117,7 +119,11 @@ local function check(what)
 	end
 	local rows = {}
 	for _, row in card:GetDescendants() do
-		if row:IsA("GuiObject") and string.sub(row.Name, 1, 4) == "Row_" and shownIn(row, playerGui()) then
+		if
+			row:IsA("GuiObject")
+			and string.sub(row.Name, 1, 4) == "Row_"
+			and shownIn(row, playerGui())
+		then
 			table.insert(rows, row)
 		end
 	end
@@ -136,9 +142,15 @@ local function check(what)
 		if say and value then
 			local gap = value.AbsolutePosition.X - (say.AbsolutePosition.X + say.AbsoluteSize.X)
 			if gap < 8 then
-				table.insert(fails, string.format("%s: words %.1f px from the amount", row.Name, gap))
+				table.insert(
+					fails,
+					string.format("%s: words %.1f px from the amount", row.Name, gap)
+				)
 			end
-			if value.AbsolutePosition.X + value.AbsoluteSize.X > row.AbsolutePosition.X + row.AbsoluteSize.X + 0.5 then
+			if
+				value.AbsolutePosition.X + value.AbsoluteSize.X
+				> row.AbsolutePosition.X + row.AbsoluteSize.X + 0.5
+			then
 				table.insert(fails, `{row.Name}: the amount runs out of its row`)
 			end
 		end
@@ -160,9 +172,27 @@ local function check(what)
 					last = row
 				end
 			end
-			local lone = last.AbsolutePosition.X + last.AbsoluteSize.X / 2 - mid
-			if math.abs(lone) > 2 then
-				table.insert(fails, string.format("the lone last row stands %.1f px off the middle", lone))
+			-- in dev's switch state (--devstate) recapLoneLeft is pinned on: the lone row keeps to the left there
+			if
+				side
+				or game:GetService("ReplicatedStorage"):GetAttribute("LiveFlag_recapLoneLeft") == true
+			then
+				-- (recapLoneLeft, issue 3735) the lone last row keeps to the left column
+				local off = last.AbsolutePosition.X - left
+				if math.abs(off) > 2 then
+					table.insert(
+						fails,
+						string.format("the lone last row stands %.1f px off the left column", off)
+					)
+				end
+			else
+				local lone = last.AbsolutePosition.X + last.AbsoluteSize.X / 2 - mid
+				if math.abs(lone) > 2 then
+					table.insert(
+						fails,
+						string.format("the lone last row stands %.1f px off the middle", lone)
+					)
+				end
 			end
 		end
 	end
@@ -187,8 +217,16 @@ return {
 				check("lone")
 			end,
 		},
+		{
+			"RecapLoneLeft",
+			function()
+				switches(true)
+				check("lone", true)
+			end,
+		},
 	},
 	close = function()
+		h.flag("recapLoneLeft", false) -- the RecapLoneLeft scene turns it on; put it back for the scenes after
 		h.UI.closeAll()
 	end,
 }

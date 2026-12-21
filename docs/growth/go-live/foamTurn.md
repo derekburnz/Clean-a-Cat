@@ -1,0 +1,1 @@
+- `foamTurn` Foam up turns the cat to foam each side (issue 3736). Needs washSides, washMeter and foamCoat. Client only; may go live once Derek has foamed a few cats on dev.

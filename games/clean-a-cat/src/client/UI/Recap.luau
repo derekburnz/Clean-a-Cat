@@ -43,6 +43,7 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local FiveStarRules = require(Shared:WaitForChild("FiveStarRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+local PawLess = require(Shared:WaitForChild("PawLess"))
 local RecapCalmRules = require(Shared:WaitForChild("RecapCalmRules"))
 local RecapClaimRules = require(Shared:WaitForChild("RecapClaimRules"))
 local RecapEvenRules = require(Shared:WaitForChild("RecapEvenRules"))
@@ -338,6 +339,9 @@ local hidden = false -- a window is open over it (Recap.setHidden)
 local waiting = false -- recapAfterWalk: open, but not drawn until the cat's walk-out has played (Recap.show)
 local wasShown: string? = nil -- what onShownChanged last told: nil, "card", "side" or "strip"
 local shownListeners: { () -> () } = {}
+-- (switch claimCoins, issue 3770) told as a card closes, while its total still shows: how, the recap, the total's
+-- middle in real px (nil when the full card is not what shows)
+local closingListeners: { (how: string?, recap: RecapRules.Recap, from: Vector2?) -> () } = {}
 local wipedFor: RecapRules.Recap? = nil -- (recapBeforeAfter) the recap whose wipe has played: once per show
 -- (switch recapPick, issue 3195) the waiting cats as UI.setQueue last gave them, and the pill as it is drawn now
 local pickCards: { RecapPickRules.Card } = {}
@@ -544,7 +548,7 @@ local function drawStars(
 			else
 				box.Name = `Missed{index}`
 				box:SetAttribute("Says", star.say)
-				Icons.draw(if plain then "Star" else star.icon, box, true)
+				Icons.draw(if plain then "Star" else PawLess.swap(star.icon, "wash"), box, true)
 			end
 		end
 		if pill then
@@ -586,7 +590,8 @@ local function drawRows(
 	paired: boolean,
 	column: number?,
 	tidy: number?,
-	even: boolean?
+	even: boolean?,
+	loneLeft: boolean?
 )
 	for _, child in holder:GetChildren() do
 		if child:IsA("GuiObject") then
@@ -668,7 +673,13 @@ local function drawRows(
 				local newPair = frame(`Pair_{(index + 1) // 2}`, holder)
 				newPair.LayoutOrder = index
 				newPair.Size = UDim2.new(1, 0, 0, s.row)
-				list(newPair, true, PAIR_GAP, even) -- (recapEven) a lone last row stands centred
+				-- (recapEven) a lone last row stands centred; (recapLoneLeft, issue 3735) it keeps to the left column
+				list(
+					newPair,
+					true,
+					PAIR_GAP,
+					RecapEvenRules.centreLines(even == true, loneLeft == true)
+				)
 				pair = newPair
 			end
 			parent = pair :: Frame
@@ -694,7 +705,7 @@ local function drawRows(
 		icon.AnchorPoint = Vector2.new(0, 0.5)
 		icon.Position = UDim2.fromScale(0, 0.5)
 		icon.Size = UDim2.fromOffset(rowIcon, rowIcon)
-		Icons.draw(ROW_ICONS[row.key] or "Paw", icon)
+		Icons.draw(PawLess.swap(ROW_ICONS[row.key] or "Paw", "wash"), icon) -- (pawLess)
 		local say = words("Say", line, Kit.FONT, Kit.INK)
 		say.FontFace = Kit.BODY_FACE
 		say.AnchorPoint = Vector2.new(0, 0.5)
@@ -1590,7 +1601,8 @@ local function redraw()
 		paired,
 		if mid then s.width - 2 * s.pad - s.who - BODY_GAP else nil,
 		if tidy then scale else nil,
-		tidy and RecapEvenRules.on(LiveFlags.isOn)
+		tidy and RecapEvenRules.on(LiveFlags.isOn),
+		tidy and RecapEvenRules.loneLeftOn(LiveFlags.isOn)
 	)
 	if p.rows.Size.Y.Offset ~= rowsMin then
 		p.rows.Size = UDim2.new(1, 0, 0, rowsMin)
@@ -1660,6 +1672,11 @@ function Recap.stripTop(): number
 	return p.strip.AbsoluteSize.Y + STRIP_LIFT * scale
 end
 
+-- (switch claimCoins, issue 3770) fn(how, recap, from) as a card closes; `from` is the total's middle in real px
+function Recap.onClosing(fn: (how: string?, recap: RecapRules.Recap, from: Vector2?) -> ())
+	table.insert(closingListeners, fn)
+end
+
 function Recap.onShownChanged(fn: () -> ())
 	table.insert(shownListeners, fn)
 end
@@ -1680,8 +1697,19 @@ function Recap.padNext(): (GuiObject?, GuiObject?)
 end
 
 function Recap.close(how: string?, pick: RecapPickRules.Pick?)
-	if shown == nil then
+	local was = shown
+	if was == nil then
 		return
+	end
+	-- (claimCoins, issue 3770) the coins fly from the total as it still shows
+	local p = parts
+	local as = shownAs()
+	local from: Vector2? = nil
+	if p and (as == "card" or as == "side") and p.total.AbsoluteSize.X > 0 then
+		from = p.total.AbsolutePosition + p.total.AbsoluteSize / 2
+	end
+	for _, fn in closingListeners do
+		task.spawn(fn, how, was, from)
 	end
 	shown = nil
 	waiting = false

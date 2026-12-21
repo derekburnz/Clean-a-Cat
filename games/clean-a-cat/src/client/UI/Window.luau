@@ -183,6 +183,11 @@ Window.FILL_FLAG = "tabFill"
 -- Switch roomFill (issue 3646): the other windows the UI gate found with a big empty band fill their frame too
 -- (UI/RoomFill); here, a fill never sets a window's scale.
 Window.ROOM_FILL_FLAG = "roomFill"
+-- Switch fillNoLift: a tab's fill is drawn for the frame as it was, so when the tab's own list grows (Play gifts' rows
+-- arriving a pass after its first, empty one) the old fill is still under it for one pass. That pass read the card as
+-- taller than the room and raised it for good: on an iPad mini, Free cat first then Play gifts moved the tab row
+-- 96 px (TabRowStillGiftFirst). With this on, the room check counts what the card holds without its fill.
+Window.FILL_LIFT_FLAG = "fillNoLift"
 -- Switch padRoom (issue 3679): with a gamepad a window is never wider than its room (Window.wide), so on a sideways
 -- notch phone it stays out of the notch strips.
 Window.PAD_ROOM_FLAG = "padRoom"
@@ -1172,6 +1177,10 @@ local function keepOnScreen(w: Window)
 		-- (windowRoom) still past the bottom at the smallest scale: the window's list gives up the rows that do not fit
 		local cardH = (designH - overhangNow) * scale
 		local over = layerTop + layerH / 2 + shift * scale + cardH / 2 - bottom
+		if fillUsed > 0 and LiveFlags.isOn(Window.FILL_LIFT_FLAG) then
+			-- (fillNoLift) the fill gives way, so only what the card holds can run it past the bottom
+			over -= fillUsed * scale
+		end
 		local firstOn = LiveFlags.isOn(Window.FIRST_FLAG)
 		local before = squeezedAt[w]
 		local futile = firstOn

@@ -25,6 +25,27 @@ return function()
 			expect(RecapEvenRules.on(only("recapTidy", "recapMiddle", "recapCalm"))).to.equal(false)
 		end)
 
+		it("keeps a lone last row to its side with recapLoneLeft on (issue 3735)", function()
+			expect(LiveFlags.OFF_BY_DEFAULT[RecapEvenRules.LONE_LEFT_FLAG]).to.equal(true)
+			local function only(...: string): (string) -> boolean
+				local names = { ... }
+				return function(name: string): boolean
+					return table.find(names, name) ~= nil
+				end
+			end
+			expect(
+				RecapEvenRules.loneLeftOn(
+					only("recapLoneLeft", "recapEven", "recapTidy", "recapMiddle", "recapCalm")
+				)
+			).to.equal(true)
+			expect(
+				RecapEvenRules.loneLeftOn(only("recapLoneLeft", "recapTidy", "recapMiddle", "recapCalm"))
+			).to.equal(false)
+			expect(RecapEvenRules.centreLines(true, false)).to.equal(true)
+			expect(RecapEvenRules.centreLines(true, true)).to.equal(false)
+			expect(RecapEvenRules.centreLines(false, false)).to.equal(false)
+		end)
+
 		it("gives every row box half the line less the gap", function()
 			expect(RecapEvenRules.width(406, 6)).to.equal(200)
 			expect(RecapEvenRules.width(0, 6)).to.equal(0)

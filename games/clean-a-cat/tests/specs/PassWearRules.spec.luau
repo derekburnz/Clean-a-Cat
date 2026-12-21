@@ -301,35 +301,38 @@ return function()
 			end
 		end)
 
-		it("keeps owned built, pack and pattern looks off the CatPass page with passPageOwn (issue 3762)", function()
-			local wear: PassWearRules.State = {
-				owned = { outfit = { "BowTie" }, theme = { "Mint", "BubbleWallpaper" } },
-				wear = { theme = "BubbleWallpaper" },
-			}
-			local function has(page: { CatPassViewRules.WearColumn }): boolean
+		it(
+			"keeps owned built, pack and pattern looks off the CatPass page with passPageOwn (issue 3762)",
+			function()
+				local wear: PassWearRules.State = {
+					owned = { outfit = { "BowTie" }, theme = { "Mint", "BubbleWallpaper" } },
+					wear = { theme = "BubbleWallpaper" },
+				}
+				local function has(page: { CatPassViewRules.WearColumn }): boolean
+					for _, column in page do
+						if column.bottom and column.bottom.wearItem == "BubbleWallpaper" then
+							return true
+						end
+					end
+					return false
+				end
+				-- switch off: listed once owned, as before
+				expect(has(CatPassViewRules.wardrobe(wear))).to.equal(true)
+				local on = function(flag: string): boolean
+					return flag == CatPassViewRules.PAGE_OWN_FLAG
+				end
+				local page = CatPassViewRules.wardrobe(wear, on)
+				expect(has(page)).to.equal(false)
+				-- no tile on the page falls back to the stand-in hammer
 				for _, column in page do
-					if column.bottom and column.bottom.wearItem == "BubbleWallpaper" then
-						return true
-					end
-				end
-				return false
-			end
-			-- switch off: listed once owned, as before
-			expect(has(CatPassViewRules.wardrobe(wear))).to.equal(true)
-			local on = function(flag: string): boolean
-				return flag == CatPassViewRules.PAGE_OWN_FLAG
-			end
-			local page = CatPassViewRules.wardrobe(wear, on)
-			expect(has(page)).to.equal(false)
-			-- no tile on the page falls back to the stand-in hammer
-			for _, column in page do
-				for _, cell in { column.top, column.bottom } do
-					if cell then
-						expect(cell.icon ~= "Build").to.equal(true)
+					for _, cell in { column.top, column.bottom } do
+						if cell then
+							expect(cell.icon ~= "Build").to.equal(true)
+						end
 					end
 				end
 			end
-		end)
+		)
 
 		it("tells the client which Winter Bells items came from Robux (issue 2258)", function()
 			local paid = PassWearRules.paidOf(
@@ -468,7 +471,11 @@ return function()
 			expect(CatPassViewRules.wearWords(bow, CatPassViewRules.WORN)).to.equal("On")
 			expect(CatPassViewRules.wearWords(crown, CatPassViewRules.OWNED)).to.equal("Wear")
 			expect(CatPassViewRules.wearWords(mint, CatPassViewRules.OWNED)).to.equal("Use")
-			expect(CatPassViewRules.wearAsk(bow, CatPassViewRules.WORN)).to.equal(
+			-- (wearSlots) a bow tie is worn round the neck: its take-off names that slot, which a server with the
+			-- switch off reads as NONE
+			expect(CatPassViewRules.wearAsk(bow, CatPassViewRules.WORN)).to.equal("none_neck")
+			expect(PassWearRules.offSlot("outfit", "none_neck", false)).to.equal("outfit")
+			expect(CatPassViewRules.wearAsk(mint, CatPassViewRules.WORN)).to.equal(
 				PassWearRules.NONE
 			)
 			expect(CatPassViewRules.wearAsk(crown, CatPassViewRules.OWNED)).to.equal("FlowerCrown")
@@ -535,5 +542,136 @@ return function()
 				expect(PassWearRules.scaleOf(-2)).to.equal(1)
 			end
 		)
+
+		describe("(wearSlots) one look per slot", function()
+			local items = {
+				"theme:Mint",
+				"theme:Peach",
+				"theme:GingerbreadCounter",
+				"theme:StringLights",
+				"theme:Wreath",
+				"theme:LitTree",
+				"outfit:Crown",
+				"outfit:TopHat",
+				"outfit:BowTie",
+				"outfit:Bandana",
+			}
+
+			it("keeps a wall look and a counter look on together", function()
+				local pass = passWith(items)
+				expect(PassWearRules.set(pass, "theme", "GingerbreadCounter", true)).to.equal(true)
+				expect(PassWearRules.set(pass, "theme", "Mint", true)).to.equal(true)
+				expect(PassWearRules.set(pass, "theme", "StringLights", true)).to.equal(true)
+				local on = PassWearRules.wornAll(pass, "theme", true)
+				expect(on.theme).to.equal("Mint")
+				expect(on.themeCounter).to.equal("GingerbreadCounter")
+				expect(on.themeLights).to.equal("StringLights")
+				-- one per slot: a second holiday look takes the first off, the walls stay
+				expect(PassWearRules.set(pass, "theme", "Wreath", true)).to.equal(true)
+				expect(PassWearRules.set(pass, "theme", "LitTree", true)).to.equal(true)
+				on = PassWearRules.wornAll(pass, "theme", true)
+				expect(on.themeHoliday).to.equal("LitTree")
+				expect(on.theme).to.equal("Mint")
+				expect(PassWearRules.set(pass, "theme", "Peach", true)).to.equal(true)
+				expect(PassWearRules.wornAll(pass, "theme", true).themeCounter).to.equal(
+					"GingerbreadCounter"
+				)
+			end)
+
+			it("takes off only the slot a take-off names", function()
+				local pass = passWith(items)
+				PassWearRules.set(pass, "theme", "Mint", true)
+				PassWearRules.set(pass, "theme", "GingerbreadCounter", true)
+				local ask = PassWearRules.offAsk("theme", "GingerbreadCounter")
+				expect(ask).to.equal("none_counter")
+				expect(PassWearRules.offAsk("theme", "Mint")).to.equal(PassWearRules.NONE)
+				expect(PassWearRules.set(pass, "theme", ask, true)).to.equal(true)
+				local on = PassWearRules.wornAll(pass, "theme", true)
+				expect(on.theme).to.equal("Mint")
+				expect(on.themeCounter).to.equal(nil)
+				expect(PassWearRules.set(pass, "theme", ask, true)).to.equal(false) -- nothing there now
+				-- a slot of another kind, or a made-up group, is no take-off
+				expect(PassWearRules.offSlot("theme", "none_neck", true)).to.equal(nil)
+				expect(PassWearRules.offSlot("theme", "none_attic", true)).to.equal(nil)
+				expect(PassWearRules.set(pass, "theme", "none_neck", true)).to.equal(false)
+				-- with the switch off a slot's take-off is the kind's
+				expect(PassWearRules.offSlot("theme", "none_counter", false)).to.equal("theme")
+			end)
+
+			it("keeps a hat and a collar on together", function()
+				local pass = passWith(items)
+				expect(PassWearRules.set(pass, "outfit", "Crown", true)).to.equal(true)
+				expect(PassWearRules.set(pass, "outfit", "Bandana", true)).to.equal(true)
+				expect(PassWearRules.worn(pass, "outfit", true)).to.equal("Crown")
+				expect(PassWearRules.wornIn(pass, "outfit", "outfitNeck", true)).to.equal("Bandana")
+				expect(PassWearRules.set(pass, "outfit", "BowTie", true)).to.equal(true)
+				expect(PassWearRules.set(pass, "outfit", "TopHat", true)).to.equal(true)
+				local on = PassWearRules.wornAll(pass, "outfit", true)
+				expect(on.outfit).to.equal("TopHat")
+				expect(on.outfitNeck).to.equal("BowTie")
+				expect(PassWearRules.offAsk("outfit", "BowTie")).to.equal("none_neck")
+				expect(PassWearRules.offAsk("outfit", "TopHat")).to.equal(PassWearRules.NONE)
+			end)
+
+			it("keeps an old save's one look on, in its slot", function()
+				local pass = passWith(items)
+				pass.wear.theme = "GingerbreadCounter" -- saved before the switch
+				expect(PassWearRules.worn(pass, "theme", true)).to.equal(nil) -- not a wall look
+				expect(PassWearRules.wornAll(pass, "theme", true).themeCounter).to.equal(
+					"GingerbreadCounter"
+				)
+				expect(PassWearRules.worn(pass, "theme", false)).to.equal("GingerbreadCounter") -- switch off: as before
+				-- the next pick moves it to its slot, so a wallpaper does not take it off
+				expect(PassWearRules.set(pass, "theme", "Mint", true)).to.equal(true)
+				expect(pass.wear.theme).to.equal("Mint")
+				expect(pass.wear.themeCounter).to.equal("GingerbreadCounter")
+				-- an old collar the same
+				pass.wear.outfit = "Bandana"
+				expect(PassWearRules.set(pass, "outfit", "Crown", true)).to.equal(true)
+				expect(pass.wear.outfitNeck).to.equal("Bandana")
+				-- every slot key fits the save's short text keys
+				for _, keys in PassWearRules.SLOT_KEYS do
+					for _, key in keys do
+						expect(#key <= 16).to.equal(true)
+					end
+				end
+			end)
+
+			it("puts a new look on by itself only while its slot is empty", function()
+				local pass = passWith(items)
+				PassWearRules.set(pass, "theme", "Mint", true)
+				expect(PassWearRules.putOn(pass, "theme", "GingerbreadCounter", true)).to.equal(
+					true
+				)
+				expect(PassWearRules.putOn(pass, "theme", "Peach", true)).to.equal(false)
+				expect(PassWearRules.worn(pass, "theme", true)).to.equal("Mint")
+			end)
+
+			it("sends every slot's look and reads them back", function()
+				local pass = passWith(items)
+				PassWearRules.set(pass, "theme", "Mint", true)
+				PassWearRules.set(pass, "theme", "GingerbreadCounter", true)
+				PassWearRules.set(pass, "outfit", "Bandana", true)
+				local state = PassWearRules.state(pass, nil, true)
+				expect(state.wear.theme).to.equal("Mint")
+				expect(PassWearRules.isOn(state, "theme", "GingerbreadCounter")).to.equal(true)
+				expect(PassWearRules.isOn(state, "theme", "Mint")).to.equal(true)
+				expect(PassWearRules.isOn(state, "theme", "Peach")).to.equal(false)
+				expect(PassWearRules.isOn(state, "outfit", "Bandana")).to.equal(true)
+				local clean = PassWearRules.cleanState(state)
+				expect(PassWearRules.isOn(clean, "theme", "GingerbreadCounter")).to.equal(true)
+				expect(PassWearRules.isOn(clean, "outfit", "Bandana")).to.equal(true)
+				-- a look in a slot it does not belong to is dropped
+				local bad = PassWearRules.cleanState({
+					owned = { theme = { "Mint" } },
+					wear = {},
+					more = { themeCounter = "Mint" },
+				})
+				expect(PassWearRules.isOn(bad, "theme", "Mint")).to.equal(false)
+				-- switch off: one look, sent as before
+				local off = PassWearRules.state(pass, nil, false)
+				expect(next(off.more :: any)).to.equal(nil)
+			end)
+		end)
 	end)
 end

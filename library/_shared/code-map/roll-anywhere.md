@@ -1,0 +1,1 @@
+- Booth buys work from an open window anywhere (rollAnywhere, issue 3774): `server/Services/BellService.luau` (buyReach, used by onBuySnow), `server/Services/EventGachaService.luau` (onRoll, onShardBuy); switch file `shared/LiveFlagSwitches/rollAnywhere.luau`.
