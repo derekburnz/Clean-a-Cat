@@ -1,0 +1,1 @@
+- `doorWalk` (issue 3739): needs `spaInside`. New customers walk square through the front doorway, and one still walking in when the line moves up keeps going through the door instead of the front wall. Live after Derek watches on dev several customers arrive while cats are taken (the line moving up mid walk) and none crosses the wall.
