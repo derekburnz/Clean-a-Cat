@@ -44,8 +44,8 @@ ResetConfirm.BACK = "Keep playing"
 ResetConfirm.GO = "Reset"
 ResetConfirm.SURE = "Tap again"
 ResetConfirm.BUSY = "Resetting..."
-local GOES_PICTURES = { "Coins", "Pets", "Build" }
-local KEEP_PICTURES = { "ShopCatPass", "ShopEveryPass", "ShopPackRoyal" }
+local GOES_PICTURES: { string } = { "Coins", "Pets", "Build" }
+local KEEP_PICTURES: { string } = { "ShopCatPass", "ShopEveryPass", "ShopPackRoyal" }
 
 type Sizes = {
 	pad: number,
@@ -86,6 +86,8 @@ local SHORT: Sizes = {
 
 type Side = {
 	card: Frame,
+	headRow: Frame,
+	picRow: Frame,
 	badge: Frame,
 	head: TextLabel,
 	pics: { Frame },
@@ -264,7 +266,8 @@ local function side(parent: Instance, goes: boolean, order: number): Side
 	picList.Padding = UDim.new(0, 10)
 	picList.Parent = picRow
 	local pics: { Frame } = {}
-	for index, name in if goes then GOES_PICTURES else KEEP_PICTURES do
+	local names: { string } = if goes then GOES_PICTURES else KEEP_PICTURES
+	for index, name in names do
 		local pic = frame(`Pic{index}`, picRow)
 		pic.LayoutOrder = index
 		Icons.draw(name, pic)
@@ -277,7 +280,7 @@ local function side(parent: Instance, goes: boolean, order: number): Side
 	line.TextColor3 = Kit.INK_SOFT
 	line.Size = UDim2.new(1, -16, 0, 0)
 	line.Text = if goes then ResetConfirm.GOES_LINE else ResetConfirm.KEEP_LINE
-	return { card = card, badge = mark, head = head, pics = pics, line = line }
+	return { card = card, headRow = headRow, picRow = picRow, badge = mark, head = head, pics = pics, line = line }
 end
 
 local function disarm()
@@ -296,12 +299,11 @@ local function drawSide(one: Side, s: Sizes)
 	one.badge.Size = UDim2.fromOffset(s.badge, s.badge)
 	one.head.TextSize = s.head
 	one.head.Size = UDim2.fromOffset(0, headH)
-	one.head.Parent.Size = UDim2.fromOffset(0, headH) -- the head row
+	one.headRow.Size = UDim2.fromOffset(0, headH)
 	for _, pic in one.pics do
 		pic.Size = UDim2.fromOffset(s.pic, s.pic)
 	end
-	local picRow = one.pics[1].Parent :: Frame
-	picRow.Size = UDim2.new(1, 0, 0, s.pic)
+	one.picRow.Size = UDim2.new(1, 0, 0, s.pic)
 	one.line.TextSize = s.line
 	one.line.Size = UDim2.new(1, -16, 0, s.line + 6)
 	Kit.shrinkToFit(one.line, s.line)
