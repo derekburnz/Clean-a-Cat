@@ -1260,10 +1260,7 @@ local function buildCat(asset: Model, parent: Instance, seat: CFrame, dirt: numb
 	local model = asset:Clone() :: Model
 	if dirt then
 		for _, piece in model:GetDescendants() do
-			if
-				piece:IsA("Model")
-				and not DirtRules.keeps(piece:GetAttribute(DirtRules.ATTRIBUTE), dirt)
-			then
+			if piece:IsA("Model") and not DirtRules.keeps(DirtRules.pieceLevel(piece), dirt) then
 				piece:Destroy()
 			end
 		end
@@ -4207,6 +4204,42 @@ local function turnWhenClean(v: Visit?)
 	end
 end
 
+-- (turnClean, issue 3788) From the Heartbeat: every ScrubRules.CLEAN_EVERY of the scrub, finger down or not, he turns
+-- to show mud left round the back once no mud the player can reach is left on the side in view. Before, that turn was
+-- tried only on a pointer move and dropped for good inside SIGHT_GAP of the last turn. A field: near 200 locals.
+ScrubController.cleanLookAt = -math.huge
+function ScrubController.cleanTurnTick(v: Visit?)
+	local cat = if v then v.cat else nil
+	local camera = Workspace.CurrentCamera
+	if
+		v == nil
+		or cat == nil
+		or camera == nil
+		or v.stage ~= "dirty"
+		or v.scrub.revealed
+		or v.shaking ~= nil
+		or turningCat ~= nil
+		or not LiveFlags.isOn(ScrubRules.CLEAN_FLAG)
+	then
+		return
+	end
+	local now = os.clock()
+	if not ScrubRules.cleanTurnDue(now, ScrubController.cleanLookAt, v.sight.turnAt) then
+		return
+	end
+	ScrubController.cleanLookAt = now
+	local centre = cat.model:GetPivot().Position
+	local offsets, _, blocked = ScrubController.mudLeft(v, cat)
+	local toCamera = camera.CFrame.Position - centre
+	if not ScrubRules.sideClean(offsets, toCamera, blocked) then
+		return
+	end
+	local yaw = ScrubRules.turnToShow(offsets, toCamera, #offsets, blocked)
+	if yaw then
+		turnBy(v, cat, yaw)
+	end
+end
+
 -- Studio only, for Sync-Agent's runs: a test sets the Workspace attribute TEST_STEP_ATTRIBUTE (from the server or the
 -- client) and the drag the current step needs is finished through the same paths a finger takes: every mud patch is
 -- rubbed off, the brush strokes run out, the Bubble Bath's swirl ends or each long-clawed paw is clipped. Taps (a bow,
@@ -5247,6 +5280,7 @@ local function enable()
 		ScrubController.padTick(dt) -- (padWash) the gamepad's wash hand follows the left stick
 		ScrubController.clawFollow(visit) -- (stepsFinish) the claw close-up follows a cat that moved
 		ScrubController.clipKeep(visit) -- (clipStay, issue 3325) the clipper stays under the next claw
+		ScrubController.cleanTurnTick(visit) -- (turnClean, issue 3788) he turns once the side in view is clean
 		-- (rinseSlow, issue 1313) a finger held still on him keeps the shower spraying there
 		local hold = rinseHold
 		if hold then
