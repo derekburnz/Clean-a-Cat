@@ -536,6 +536,14 @@ function BuildViewRules.builds(
 			if oneBuilder and running == nil then
 				running = anyRunning
 			end
+			-- (tubNow, issue 3729) an instant step neither waits for the builder nor shows a time
+			local instant = BuildRules.instant(id, isOn)
+			if instant and running and running.item ~= id then
+				running = nil
+			end
+			local cost = if instant
+				then `{item.price} coins`
+				else `{item.price} coins · {BuildViewRules.time(item.seconds)}`
 			local row: Row = {
 				kind = "build",
 				id = id,
@@ -585,7 +593,7 @@ function BuildViewRules.builds(
 				row.lockIcons = icons
 			elseif running and (builders or 1) < 2 and isOn(BuildViewRules.BUSY_ROWS_FLAG) then
 				-- (busyRows) the row as if the builder were free; its tap offers the second builder
-				row.say = `{item.price} coins · {BuildViewRules.time(item.seconds)}`
+				row.say = cost
 				row.action = "Build"
 				row.price = item.price
 				row.busy = true
@@ -594,7 +602,7 @@ function BuildViewRules.builds(
 				row.state, row.say =
 					"locked", `Wait for the {if busy then busy.name else "build"} to finish`
 			else
-				row.say = `{item.price} coins · {BuildViewRules.time(item.seconds)}`
+				row.say = cost
 				row.action = "Build"
 				row.price = item.price
 			end

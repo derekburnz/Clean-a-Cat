@@ -276,13 +276,16 @@ local function finishFor(player: Player)
 	local now = os.time()
 	local done: { string }
 	local held = 0
+	-- (tubNow, issue 3729) a tub look that was building when the switch went on is built now
+	local instant = BuildRules.endInstant(state, LiveFlags.isOn)
 	if trackOn() then
 		-- time up: the build leaves its slot and waits for the player's tap. One whose item has left the game while
 		-- it waited (a switch) is built by itself, so nothing waits that the player cannot see.
 		local ready = readyOf(save)
 		held = #BuildReadyRules.hold(state, ready, now)
 		done = BuildReadyRules.drain(state, ready, function(id: string): boolean
-			return BuildRules.shown(id, LiveFlags.isOn)
+			-- (tubNow) a tub look waiting for its tap is built too
+			return BuildRules.shown(id, LiveFlags.isOn) and not BuildRules.instant(id, LiveFlags.isOn)
 		end)
 		keepReady(save, ready)
 	else
@@ -295,6 +298,9 @@ local function finishFor(player: Player)
 			end
 			keepReady(save, ready)
 		end
+	end
+	for _, id in instant do
+		table.insert(done, id)
 	end
 	logOffers(player, state, now)
 	if #done == 0 then
@@ -343,6 +349,19 @@ local function onBuild(player: Player, rawId: unknown)
 	end
 	local now = os.time()
 	local spent = BuildRules.start(state, id, now, LiveFlags.isOn, builders)
+	-- (tubNow, issue 3729) a tub look is built on purchase: no slot, no timer, no tap to collect
+	if BuildRules.instant(id, LiveFlags.isOn) then
+		if state.stations[id] ~= true then
+			return
+		end
+		WalletService.show(player)
+		finishedEarly(player, id)
+		if spent > 0 then
+			Telemetry.economy(player, "coins", "sink", spent, state.coins, "Shop", id)
+		end
+		Telemetry.onboarding(player, "first_upgrade")
+		return
+	end
 	-- (spaTiersFree) a free tier up spends 0, so a start shows in the slot and not in the coins
 	local began = BuildRules.item(id, LiveFlags.isOn)
 	local running = if began then state.builds[began.slot] else nil

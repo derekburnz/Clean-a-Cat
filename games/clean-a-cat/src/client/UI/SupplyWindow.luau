@@ -288,7 +288,10 @@ local function redraw()
 		row.use.TextSize = 22
 		-- (supplyShop) Use always shows; with none left a tap says "Out of stock"
 		row.use.Visible = held > 0 or shop
-		row.use.Text = if isReady then "✓ Ready" else "Use" -- a tick, so a child who cannot read sees it is on
+		-- a tick, so a child who cannot read sees it is on; (supplyUsing, issue 3729, Derek 2026-12-21: "instead of
+		-- ready for supply show using") the word says it is in use
+		local onWord = if LiveFlags.isOn("supplyUsing") then "✓ Using" else "✓ Ready"
+		row.use.Text = if isReady then onWord else "Use"
 		if isReady then
 			paint(row.use, GREEN_TOP, GREEN_BOTTOM)
 			row.use.TextColor3 = Kit.WHITE

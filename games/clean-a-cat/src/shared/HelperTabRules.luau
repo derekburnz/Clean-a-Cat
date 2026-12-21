@@ -275,6 +275,9 @@ function HelperTabRules.thenLine(button: Button): string?
 	if pay == nil or seconds == nil then
 		return nil
 	end
+	if seconds <= 0 then
+		return `{HelperTabRules.percent(pay)}.` -- (tubNow) bought at once: no time to say
+	end
 	return `{HelperTabRules.percent(pay)}. Takes {BuildViewRules.time(seconds)} to build.`
 end
 
