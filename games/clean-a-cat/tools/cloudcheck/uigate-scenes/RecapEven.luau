@@ -3,7 +3,7 @@
 -- / miscentered", with a picture of an eight row recap whose last line had a short "Spa stations bonus" box beside a
 -- wide "4x Coins and Golden Sponge" one. Each scene fails (a script error, which the gate counts) when two coin row
 -- boxes differ in width by more than 1 px, when the grid's middle is more than 2 px from the row column's middle,
--- when a lone last row is off the middle (RecapSideLone, switch recapSide, issue 3735: off the left column), or
+-- when a lone last row is off the middle (RecapLoneLeft, switch recapLoneLeft, issue 3735: off the left column), or
 -- when a row's words come within 8 px of its amount or run out of it.
 local h = ...
 
@@ -41,7 +41,7 @@ local function find(name, under)
 end
 
 local function switches(side)
-	h.flag("recapSide", side == true)
+	h.flag("recapLoneLeft", side == true)
 	for _, name in
 		{
 			"recapCard",
@@ -173,7 +173,7 @@ local function check(what, side)
 				end
 			end
 			if side then
-				-- (recapSide, issue 3735) the lone last row keeps to the left column
+				-- (recapLoneLeft, issue 3735) the lone last row keeps to the left column
 				local off = last.AbsolutePosition.X - left
 				if math.abs(off) > 2 then
 					table.insert(
@@ -214,7 +214,7 @@ return {
 			end,
 		},
 		{
-			"RecapSideLone",
+			"RecapLoneLeft",
 			function()
 				switches(true)
 				check("lone", true)
