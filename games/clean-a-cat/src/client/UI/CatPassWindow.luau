@@ -1306,6 +1306,12 @@ fillCheck = function()
 	if steady() and popNow(p.window.layer) < 0.999 then
 		return
 	end
+	-- (issue 3856) no track shown yet (the pass has not loaded): the short card would measure as spare room, and the
+	-- grow kept from it (passKeep) drew the track past the bottom of a phone on the next open
+	if not p.middle.Visible then
+		return
+	end
+	grownFor = camera.ViewportSize
 	local inset = GuiService:GetGuiInset().Y
 	local room = (camera.ViewportSize.Y - inset - FILL_EDGE) / asked - FILL_SPARE
 	-- the card less its track, both as last laid out (they may lag the last draw together), plus the track as drawn
@@ -1440,7 +1446,6 @@ function CatPassWindow.build(root: Instance): Frame
 				if grownFor == camera.ViewportSize then
 					fillTries = FILL_TRIES
 				end
-				grownFor = camera.ViewportSize
 			end
 			drawQueued = false
 			drawNow() -- (passOpenFast) shown at once; later asks in this frame join the next draw
