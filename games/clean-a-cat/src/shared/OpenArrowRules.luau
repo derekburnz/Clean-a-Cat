@@ -39,7 +39,12 @@ end
 -- through a camera whose view is `size` px with a vertical field of view `fov` degrees. `touch` keeps the bottom
 -- third clear. Gives nil while the target is on the screen, else the arrow's middle in px from the view's top left
 -- and its pointing angle in degrees (0 points right, 90 down).
-function OpenArrowRules.place(target: Vector3, size: Vector2, fov: number, touch: boolean): (Vector2?, number?)
+function OpenArrowRules.place(
+	target: Vector3,
+	size: Vector2,
+	fov: number,
+	touch: boolean
+): (Vector2?, number?)
 	if size.X <= 0 or size.Y <= 0 or fov <= 0 then
 		return nil, nil
 	end
@@ -71,11 +76,18 @@ function OpenArrowRules.place(target: Vector3, size: Vector2, fov: number, touch
 	local left = size.X * OpenArrowRules.SIDE
 	local right = size.X * (1 - OpenArrowRules.SIDE)
 	local top = size.Y * OpenArrowRules.TOP
-	local bottom = size.Y * (1 - (if touch then OpenArrowRules.BOTTOM else OpenArrowRules.BOTTOM_PAD))
+	local bottom = size.Y
+		* (1 - (if touch then OpenArrowRules.BOTTOM else OpenArrowRules.BOTTOM_PAD))
 	-- from the middle of the room along dir to the room's edge
 	local middle = Vector2.new((left + right) / 2, (top + bottom) / 2)
-	local reachX = if dir.X > 0 then (right - middle.X) / dir.X elseif dir.X < 0 then (left - middle.X) / dir.X else math.huge
-	local reachY = if dir.Y > 0 then (bottom - middle.Y) / dir.Y elseif dir.Y < 0 then (top - middle.Y) / dir.Y else math.huge
+	local reachX = if dir.X > 0
+		then (right - middle.X) / dir.X
+		elseif dir.X < 0 then (left - middle.X) / dir.X
+		else math.huge
+	local reachY = if dir.Y > 0
+		then (bottom - middle.Y) / dir.Y
+		elseif dir.Y < 0 then (top - middle.Y) / dir.Y
+		else math.huge
 	local at = middle + dir * math.min(reachX, reachY)
 	return at, math.deg(math.atan2(dir.Y, dir.X))
 end

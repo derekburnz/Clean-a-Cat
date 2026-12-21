@@ -98,8 +98,12 @@ local function place()
 		return
 	end
 	local view = camera.ViewportSize
-	local at, angle =
-		OpenArrowRules.place(camera.CFrame:PointToObjectSpace(spot), view, camera.FieldOfView, UserInputService.TouchEnabled)
+	local at, angle = OpenArrowRules.place(
+		camera.CFrame:PointToObjectSpace(spot),
+		view,
+		camera.FieldOfView,
+		UserInputService.TouchEnabled
+	)
 	if at == nil or angle == nil then
 		p.holder.Visible = false
 		return
@@ -145,7 +149,8 @@ function OpenArrowController.Init(controllers: { [string]: any })
 end
 
 function OpenArrowController.Start()
-	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. OpenArrowRules.FLAG):Connect(refresh)
+	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. OpenArrowRules.FLAG)
+		:Connect(refresh)
 	refresh()
 end
 
