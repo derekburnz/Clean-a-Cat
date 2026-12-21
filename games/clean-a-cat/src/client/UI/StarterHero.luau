@@ -131,7 +131,14 @@ end
 
 -- Draws the tiles and the saving into `middle` (a vertical list under the name, LayoutOrder 2 and 3): `wide` and
 -- `tall` from StarterHero.size, `room` the column's width.
-function StarterHero.draw(middle: Instance, plan: Plan, wide: number, tall: number, room: number, tag: number)
+function StarterHero.draw(
+	middle: Instance,
+	plan: Plan,
+	wide: number,
+	tall: number,
+	room: number,
+	tag: number
+)
 	local row = frame("Inside", middle)
 	row.LayoutOrder = 2
 	-- room above for the stickers, which stand out over the tiles' top edge
