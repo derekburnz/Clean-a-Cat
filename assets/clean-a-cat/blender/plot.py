@@ -448,14 +448,17 @@ def _roof(b):
     cx, cy, w, d, top = roof_numbers()
     # the ceiling's top: a slab on the walls inside their outer faces, low enough to stay under the slopes
     b.box_base((cx, cy, top - 0.03), (w - 1.8, d - 1.8, 0.23), "spa_mint", bevel=False)
-    # the gable: two cream wedges back to back on the walls' tops, 0.02 in from the walls' outer faces, the back one
-    # 0.04 narrower each end and 0.04 lower (the ceiling slab's underside is 0.03 under the walls' top), each 0.15 past the ridge, so no two faces share a plane
-    half = d / 2 - 0.02
-    for k, s in enumerate((-1, 1)):
-        foot = top - 0.01 - 0.04 * k
-        deep = half + 0.15
-        h = deep * ROOF_PITCH + 0.04 * k
-        b.wedge((cx, cy + s * (half - deep / 2), foot + h / 2), (w - 0.04 - 0.08 * k, deep, h), "spa_cream",
+    # the gable: two cream wedges back to back, each from its wall to the ridge and no further, standing on the side
+    # walls' tops (0.02 over `top`) as wide as their outer faces, so each gable end is one flat face with the wall
+    # under it. Issue 3727 (Derek, 2026-12-21, of the gable end: "you can seeing it being off the lines"): they stood
+    # 0.02 in from the walls' faces and 0.03 down into them, the back one 0.04 narrower and lower and both 0.15 past
+    # the ridge, which drew a ledge along the wall's top and a seam up the ridge. Meeting edge to edge they share no
+    # face: the wall's top is under the wedge's bottom, and the two wedges' upright backs meet inside, out of sight.
+    half = d / 2 - 0.01                                # the side walls' ends (they are 0.02 shorter than d)
+    foot = top + 0.02                                  # the side walls' top (`_walls`: hz + 0.05 from z - 0.03)
+    h = half * ROOF_PITCH
+    for s in (-1, 1):
+        b.wedge((cx, cy + s * half / 2, foot + h / 2), (w, half, h), "spa_cream",
                 bevel=False, rot=None if s < 0 else (math.pi, "Z"))
     for k, (s, rot, c, length, width, _eave, _n) in enumerate(roof_slopes()):
         b.box(tuple(c), (width + 0.06 * k, length, ROOF_T), "spa_mint", bevel=False, rot=rot)
