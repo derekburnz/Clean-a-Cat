@@ -216,7 +216,8 @@ local function drawPresent(model: Model, ready: number?)
 	if LiveFlags.isOn(TreatsBoardRules.TIDY_FLAG) then
 		-- Out from the wall along the board's front (the Prompt attachment faces the room), so the camera-facing
 		-- picture never cuts into the wall behind it.
-		gui.StudsOffsetWorldSpace = (anchor :: Attachment).WorldCFrame.LookVector * TreatsBoardRules.PRESENT_OUT
+		gui.StudsOffsetWorldSpace = (anchor :: Attachment).WorldCFrame.LookVector
+				* TreatsBoardRules.PRESENT_OUT
 			+ Vector3.new(0, TreatsBoardRules.PRESENT_UP, 0)
 	else
 		gui.StudsOffset = Vector3.new(0, 3.2, 0)
