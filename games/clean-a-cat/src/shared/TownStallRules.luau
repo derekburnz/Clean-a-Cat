@@ -60,6 +60,7 @@ export type Bundle = {
 	name: string,
 	icon: string, -- the bundle's picture (Icons): its main supply's
 	does: string, -- (stallStock) what the kit is for, one short line
+	short: string, -- (stallTrim) the same in two or three words, for the trimmed card
 	uses: { { item: string, uses: number } },
 }
 
@@ -71,6 +72,7 @@ TownStallRules.BUNDLES = table.freeze({
 		name = "Wash Kit",
 		icon = "SupplyShampoo",
 		does = "More coins, quicker washes",
+		short = "Coins and speed",
 		uses = table.freeze({
 			table.freeze({ item = SupplyRules.SHAMPOO, uses = 20 }),
 			table.freeze({ item = SupplyRules.SOAP, uses = 20 }),
@@ -81,6 +83,7 @@ TownStallRules.BUNDLES = table.freeze({
 		name = "Lucky Kit",
 		icon = "SupplyBomb",
 		does = "Rare cats, bows pay twice",
+		short = "Rare cats and bows",
 		uses = table.freeze({
 			table.freeze({ item = SupplyRules.BOMB, uses = 3 }),
 			table.freeze({ item = SupplyRules.RIBBON, uses = 5 }),
@@ -91,6 +94,7 @@ TownStallRules.BUNDLES = table.freeze({
 		name = "Spa Kit",
 		icon = "SupplyRibbon",
 		does = "A bit of every supply",
+		short = "Every supply",
 		uses = table.freeze({
 			table.freeze({ item = SupplyRules.SHAMPOO, uses = 10 }),
 			table.freeze({ item = SupplyRules.SOAP, uses = 10 }),
@@ -691,6 +695,75 @@ end
 function TownStallRules.leftText(seconds: number): string
 	local s = math.max(0, math.floor(seconds))
 	return string.format("New stock %d:%02d", s // 60, s % 60)
+end
+
+-- (switch stallTrim, issue 3757; Derek 2026-12-21: "way 2 much text and 2 big of text in traveling stall items and
+-- odds don't need to be shown") The trimmed card: picture, name, this one short line and the price. The chances move
+-- behind the card's Odds button (rule 9: one tap away, before any buy).
+TownStallRules.TRIM_FLAG = "stallTrim"
+TownStallRules.OFF_LEAST = 5 -- percent: a smaller saving shows no "off" badge
+
+local function pct(share: number): string
+	return `{math.floor(share * 100 + 0.5)}%`
+end
+
+-- The card's one short line, a few words: "+20% tips", "Random pet", "Every supply".
+function TownStallRules.short(offer: Offer, big: boolean?): string
+	local kind = TownStallRules.kindOf(offer)
+	if kind == TownStallRules.PET then
+		local lines = PerkRules.lines(offer.id, 1, big)
+		return if #lines > 0 then lines[1] else "Pet helper"
+	elseif kind == TownStallRules.CRATE then
+		return "Random pet"
+	elseif kind == TownStallRules.DECOR_CRATE then
+		return "Random decor"
+	elseif kind == TownStallRules.SUPPLY then
+		local bundle = TownStallRules.bundle(offer.id)
+		return if bundle then bundle.short else "Spa supplies"
+	end
+	-- decor: its bonus in the fewest words, the same perk TownStallRules.does reads
+	local perk: any = CatalogueRules.PERKS[offer.id]
+	if perk then
+		if type(perk.tips) == "number" and perk.tips > 0 then
+			return `+{pct(perk.tips)} tips`
+		elseif type(perk.patience) == "number" and perk.patience > 0 then
+			return `+{pct(perk.patience)} patience`
+		end
+	end
+	return "Spa decor"
+end
+
+-- (Derek 2026-12-21: "things like lucky kit that gives items cheaper show the % off like 30% off!") A supply kit's
+-- true saving against buying the same uses in packs at the Shop's prices (SupplyRules.info with the supplyShop switch
+-- as `bigShop`), rounded down so it never claims more than it saves: "29% off!". Nil when the kit saves under
+-- OFF_LEAST percent, costs more, or holds an item the Shop does not sell (no honest price to compare).
+function TownStallRules.offPercent(offer: Offer, bigShop: boolean?): number?
+	if TownStallRules.kindOf(offer) ~= TownStallRules.SUPPLY or offer.price <= 0 then
+		return nil
+	end
+	local bundle = TownStallRules.bundle(offer.id)
+	if bundle == nil then
+		return nil
+	end
+	local worth = 0
+	for _, entry in bundle.uses do
+		local info = SupplyRules.info(entry.item, bigShop)
+		local packPrice, pack = if info then info.price else nil, if info then info.pack else nil
+		if packPrice == nil or pack == nil or pack <= 0 then
+			return nil
+		end
+		worth += entry.uses * packPrice / pack
+	end
+	if worth <= offer.price then
+		return nil
+	end
+	local off = math.floor((1 - offer.price / worth) * 100)
+	return if off >= TownStallRules.OFF_LEAST then off else nil
+end
+
+function TownStallRules.offText(offer: Offer, bigShop: boolean?): string?
+	local off = TownStallRules.offPercent(offer, bigShop)
+	return if off then `{off}% off!` else nil
 end
 
 return table.freeze(TownStallRules)
