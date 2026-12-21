@@ -793,7 +793,9 @@ local function dress(entry: Button, look: string, size: number)
 	if (polish or roundRow) and look == "pill" then
 		word = "" -- (hudPolish, topIconRow) the picture alone
 	end
-	local icon = if quick and spec.quickIcon ~= nil then spec.quickIcon :: string else PawLess.swap(spec.icon, "pass")
+	local icon = if quick and spec.quickIcon ~= nil
+		then spec.quickIcon :: string
+		else PawLess.swap(spec.icon, "pass")
 	local swap = spec.quickSwap
 	if quick and swap and LiveFlags.isOn(swap.flag) then
 		icon = swap.icon

@@ -220,7 +220,10 @@ function BuildViewRules.bitsOf(id: string, perk: CatalogueRules.Perk?, places: n
 		)
 	end
 	if places then
-		table.insert(out, { icon = PawLess.icon("places"), text = `{places - 1} {BuildViewRules.ARROW} {places}` })
+		table.insert(
+			out,
+			{ icon = PawLess.icon("places"), text = `{places - 1} {BuildViewRules.ARROW} {places}` }
+		)
 	end
 	if DOES[id] == TUB_DOES then
 		table.insert(out, { icon = "Coins", text = `+{TUB_COINS}` })

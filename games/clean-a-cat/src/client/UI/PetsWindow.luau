@@ -711,7 +711,10 @@ local function drawSlot(
 			end
 		end
 	else
-		Icons.draw(if row.locked then "Lock" elseif row.helper then "Helper" else PawLess.icon("pet"), whoIcon)
+		Icons.draw(
+			if row.locked then "Lock" elseif row.helper then "Helper" else PawLess.icon("pet"),
+			whoIcon
+		)
 	end
 
 	local text = frame("Text", card)

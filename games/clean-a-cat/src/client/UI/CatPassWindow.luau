@@ -44,8 +44,8 @@ local CatPassRules = require(Shared:WaitForChild("CatPassRules"))
 local CatPassViewRules = require(Shared:WaitForChild("CatPassViewRules"))
 local CrateRules = require(Shared:WaitForChild("CrateRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
-local PawLess = require(Shared:WaitForChild("PawLess"))
 local PassWearRules = require(Shared:WaitForChild("PassWearRules"))
+local PawLess = require(Shared:WaitForChild("PawLess"))
 local ShopViewRules = require(Shared:WaitForChild("ShopViewRules"))
 
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
@@ -1359,7 +1359,8 @@ function CatPassWindow.onChances(fn: (kind: string) -> ())
 end
 
 function CatPassWindow.build(root: Instance): Frame
-	local window = Window.new(CatPassViewRules.WINDOW, CatPassViewRules.TITLE, PawLess.icon("pass"), root)
+	local window =
+		Window.new(CatPassViewRules.WINDOW, CatPassViewRules.TITLE, PawLess.icon("pass"), root)
 	window.close.Activated:Connect(function()
 		window.layer.Visible = false
 	end)

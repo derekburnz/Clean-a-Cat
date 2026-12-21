@@ -49,7 +49,13 @@ function CatPassInfoViewRules.steps(paidOn: boolean): { Step }
 	local out = {
 		step("Quests", `+{daily}`, `A quest done gives {daily} {points}`, false, false),
 		step("QuestWash", `+{wash}`, `A cat washed gives {wash} {points}`, true, false),
-		step(PawLess.icon("passPoint"), tostring(level), `{level} {points} fill a level`, true, false),
+		step(
+			PawLess.icon("passPoint"),
+			tostring(level),
+			`{level} {points} fill a level`,
+			true,
+			false
+		),
 		step("Gift", "Reward", "Every level gives a reward", false, false),
 	}
 	if paidOn then

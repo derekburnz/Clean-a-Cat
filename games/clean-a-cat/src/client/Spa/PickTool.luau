@@ -728,7 +728,10 @@ function choose(step: unknown)
 			if right then
 				local icons: { string } = {}
 				for _, name in shown do
-					table.insert(icons, PickToolRules.icon(name, LiveFlags.isOn) or PawLess.icon("tool"))
+					table.insert(
+						icons,
+						PickToolRules.icon(name, LiveFlags.isOn) or PawLess.icon("tool")
+					)
 				end
 				taken = { icons = icons, index = right, untilAt = now + PickToolRules.POP_SECONDS }
 			end

@@ -4,8 +4,8 @@
 -- crate is taken. A finished quest pays at once, so the book has no Claim button: it shows each quest's progress, a
 -- tick once paid, and the weekly crate's pips. Resets are said in plain words, never a clock or "hurry", and nothing is
 -- lost by missing a day. Pure, so tests/specs/QuestViewRules.spec.luau covers it.
-local QuestRules = require(script.Parent:WaitForChild("QuestRules"))
 local PawLess = require(script.Parent:WaitForChild("PawLess"))
+local QuestRules = require(script.Parent:WaitForChild("QuestRules"))
 
 local QuestViewRules = {}
 
