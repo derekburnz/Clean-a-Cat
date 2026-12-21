@@ -161,6 +161,74 @@ return function()
 		end)
 	end)
 
+	describe("stallTrim (issue 3757)", function()
+		it("ships behind a switch that starts off", function()
+			expect(table.find(LiveFlags.KEYS, TownStallRules.TRIM_FLAG)).to.be.ok()
+			expect(LiveFlags.OFF_BY_DEFAULT[TownStallRules.TRIM_FLAG]).to.equal(true)
+		end)
+
+		it("gives every item a short line of a few words", function()
+			local offers: { TownStallRules.Offer } = {
+				{ slot = "s1", id = "normal", price = 3000, kind = TownStallRules.CRATE },
+				{
+					slot = "s2",
+					id = TownStallRules.DECOR_CRATE,
+					price = 2500,
+					kind = TownStallRules.DECOR_CRATE,
+				},
+				{ slot = "s4", id = "LuckyKit", price = 1500, kind = TownStallRules.SUPPLY },
+				{ slot = "s6", id = "Chandelier", price = 8000, kind = TownStallRules.DECOR },
+				{ slot = "s6", id = "FishTank", price = 3000, kind = TownStallRules.DECOR },
+			}
+			for _, offer in offers do
+				local line = TownStallRules.short(offer)
+				expect(#line > 0).to.equal(true)
+				expect(#line <= 20).to.equal(true)
+			end
+			expect(TownStallRules.short(offers[1])).to.equal("Random pet")
+			expect(TownStallRules.short(offers[4])).to.equal("+3% tips")
+			for _, bundle in TownStallRules.BUNDLES do
+				expect(#bundle.short <= 20).to.equal(true)
+			end
+		end)
+
+		it(
+			"shows a kit's % off only when it truly costs less than its items at Shop prices",
+			function()
+				for _, big in { true, false } do
+					for _, bundle in TownStallRules.BUNDLES do
+						local offer: TownStallRules.Offer = {
+							slot = "s4",
+							id = bundle.id,
+							price = TownStallRules.BUNDLE_PRICE,
+							kind = TownStallRules.SUPPLY,
+						}
+						local off = TownStallRules.offPercent(offer, big)
+						if off then
+							local worth = 0
+							for _, entry in bundle.uses do
+								local info = SupplyRules.info(entry.item, big)
+								worth += entry.uses * (info :: any).price / (info :: any).pack
+							end
+							-- never more than the true saving
+							expect(offer.price <= worth * (1 - off / 100) + 0.001).to.equal(true)
+							expect(off >= TownStallRules.OFF_LEAST).to.equal(true)
+							expect(TownStallRules.offText(offer, big)).to.equal(`{off}% off!`)
+						end
+					end
+				end
+				-- at the Shop's supplyShop prices: Lucky Kit 3 Bombs (600 each) and 5 Ribbons (60 each) are 2,100 coins
+				local lucky: TownStallRules.Offer =
+					{ slot = "s4", id = "LuckyKit", price = 1500, kind = TownStallRules.SUPPLY }
+				expect(TownStallRules.offPercent(lucky, true)).to.equal(28)
+				-- not a kit: no badge
+				local crate: TownStallRules.Offer =
+					{ slot = "s1", id = "normal", price = 3000, kind = TownStallRules.CRATE }
+				expect(TownStallRules.offText(crate, true)).to.equal(nil)
+			end
+		)
+	end)
+
 	describe("washKitMore (issue 3820)", function()
 		it("ships behind a switch that starts off", function()
 			expect(table.find(LiveFlags.KEYS, TownStallRules.WASH_KIT_FLAG)).to.be.ok()
