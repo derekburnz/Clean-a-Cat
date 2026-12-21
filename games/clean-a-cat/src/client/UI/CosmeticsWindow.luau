@@ -30,6 +30,7 @@
 -- picture and name and "3 / 12" owned; All and Mine chips at its right narrow the grid to the looks the player has
 -- (CosmeticsViewRules.action, status, filter). The grid keeps its height for every chip, so the window stays still.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local GuiService = game:GetService("GuiService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -72,6 +73,12 @@ local CLEAR_FLAG = "looksClear"
 -- its holder follows), so windowBig grows it down to the card's frame on every tab and more rows show before any
 -- scrolling. Client only; off by default.
 local FILL_FLAG = "looksFill"
+-- Switch looksSwap (issue 3723, Derek 2026-12-21: "little lag spikje when switching between these tabs"): a tab tap
+-- drew the whole window twice. The grid's set height came from the open tab's own count, so a tab with fewer looks
+-- left its group's frame more room under the card, that change fired Window.onFill, and the window drew every piece
+-- again a frame later (about 1,900 pieces built per tap, the grid jumping once in between). With it on the grid's set
+-- height comes from the fullest tab, the card holds the same on every tab and a tap draws once.
+local SWAP_FLAG = "looksSwap"
 local TAB_WORDS: { [string]: string } =
 	{ outfit = "Pet outfits", theme = "Spa decor", accessory = "Accessories" } -- (looksClear) by kind
 local BAR_TRACK = Color3.fromHex("F3E6FF")
@@ -123,6 +130,8 @@ local state: State = {
 	tiles = {},
 }
 local tab = CosmeticsViewRules.TABS[1].kind
+-- (looksSwap) a tab or chip tap: the tab row, the status line and the tiles drawn again in the grid already placed
+local swap: (kind: string) -> ()
 local filter = CosmeticsViewRules.FILTERS[1] -- (looksEasy) "all" or "mine", kept across tabs
 -- (looksEasy) a short screen: the tab row holds the chips too, so its pills are tighter and the pills' tick goes
 local tight = false
@@ -254,7 +263,7 @@ local function filterChips(s: Sizes, parent: Instance, owned: number, order: num
 		b.Activated:Connect(function()
 			if filter ~= key then
 				filter = key
-				CosmeticsWindow.refresh()
+				swap(tab)
 			end
 		end)
 	end
@@ -442,8 +451,7 @@ local function clearTabs(s: Sizes, parent: Instance)
 		end
 		b.Activated:Connect(function()
 			if tab ~= each.kind then
-				tab = each.kind
-				CosmeticsWindow.refresh()
+				swap(each.kind)
 			end
 		end)
 	end
@@ -645,8 +653,46 @@ local function gridHeight(s: Sizes, short: boolean, width: number, count: number
 	return whole
 end
 
+-- (looksClear) the tab row, and (looksEasy) the status line or, on a short screen, the chips at the tab row's end
+local function heads(s: Sizes, holder: Frame, all: { CosmeticsViewRules.Tile }, easy: boolean, short: boolean)
+	clearTabs(s, holder)
+	if easy and short then
+		-- (looksEasy) a short screen has no room for one more line: the chips end the tab row
+		local tabsLine = holder:FindFirstChild("Tabs") :: Frame?
+		if tabsLine then
+			local status = CosmeticsViewRules.status(all)
+			tabsLine:SetAttribute("Says", status.say)
+			filterChips(s, tabsLine, status.owned, 10)
+			fitTabRow(tabsLine)
+		end
+	elseif easy then
+		statusRow(s, holder, all)
+	end
+end
+
+-- (looksSwap) the count of looks on the fullest tab shown: every tab's grid asks for the same height
+local function fullest(): number
+	local most = 0
+	for _, each in CosmeticsViewRules.tabsNow(LiveFlags.isOn(CosmeticsViewRules.ACCESSORY_FLAG)) do
+		most = math.max(most, #(state.tiles[each.kind] or {}))
+	end
+	return most
+end
+
+-- (looksSwap) what the last whole redraw drew, for a tap that only swaps the tiles
+type Drawn = {
+	s: Sizes,
+	short: boolean,
+	easy: boolean,
+	scroll: ScrollingFrame,
+	grid: Frame,
+	note: boolean,
+}
+local drawn: Drawn? = nil
+
 function CosmeticsWindow.refresh()
 	local w, holder = window, content
+	drawn = nil
 	if w == nil or holder == nil or not w.layer.Visible then
 		return
 	end
@@ -685,19 +731,7 @@ function CosmeticsWindow.refresh()
 	local all: { CosmeticsViewRules.Tile } = state.tiles[tab] or {}
 	if LiveFlags.isOn(CLEAR_FLAG) then
 		collectionBar(s, holder)
-		clearTabs(s, holder)
-		if easy and short then
-			-- (looksEasy) a short screen has no room for one more line: the chips end the tab row
-			local tabsLine = holder:FindFirstChild("Tabs") :: Frame?
-			if tabsLine then
-				local status = CosmeticsViewRules.status(all)
-				tabsLine:SetAttribute("Says", status.say)
-				filterChips(s, tabsLine, status.owned, 10)
-				fitTabRow(tabsLine)
-			end
-		elseif easy then
-			statusRow(s, holder, all)
-		end
+		heads(s, holder, all, easy, short)
 	else
 		topLine(s, holder)
 		tabs(s, holder)
@@ -717,7 +751,7 @@ function CosmeticsWindow.refresh()
 	local fill = LiveFlags.isOn(FILL_FLAG)
 	local gridHolder = MoreBelow.wrap(scroll, "GridHolder", holder, 12, fill)
 	-- (looksEasy) the height of every tile of the tab, whatever the chip: the window stays still on a chip tap
-	local gridH = gridHeight(s, short, width, #all)
+	local gridH = gridHeight(s, short, width, if LiveFlags.isOn(SWAP_FLAG) then fullest() else #all)
 	if fill then
 		-- (looksFill) a set height windowBig can grow into the card's frame (the holder follows it)
 		scroll.Size = UDim2.new(1, 0, 0, gridH)
@@ -778,6 +812,9 @@ function CosmeticsWindow.refresh()
 	if roomFill then
 		RoomFill.spread(scroll, grid)
 	end
+	if LiveFlags.isOn(CLEAR_FLAG) then
+		drawn = { s = s, short = short, easy = easy, scroll = scroll, grid = grid, note = easy and #shown == 0 }
+	end
 	if easy and #shown == 0 and roomFill then
 		-- (roomFill) Mine with none owned yet: the CatPass's picture big in the middle of the grid's room
 		RoomFill.note(
@@ -795,6 +832,63 @@ function CosmeticsWindow.refresh()
 		empty.Position = UDim2.new(0.5, 0, 0, s.gap)
 		icon(CosmeticsViewRules.PASS_ICON, s.icon, empty, 1)
 		words("None yet: get looks from the CatPass", s.small, empty, 2)
+	end
+end
+
+-- (looksSwap) A tab or chip tap. Before, it drew the whole window again, and the card's new height (its grid's set
+-- height came from the tab's own count) changed the room its group's frame left under it, so Window.onFill drew it all
+-- once more a frame later. Now the card keeps its place and size: the tab row and status line (each one row high) and
+-- the tiles inside the grid already placed are drawn again. An empty Mine (its note takes the grid's room) and any
+-- tap before a whole redraw still draw the whole window.
+swap = function(kind: string)
+	tab = kind
+	local w, holder, d = window, content, drawn
+	if
+		not LiveFlags.isOn(SWAP_FLAG)
+		or w == nil
+		or holder == nil
+		or d == nil
+		or not w.layer.Visible
+		or d.scroll.Parent == nil
+		or d.easy ~= easyOn()
+	then
+		CosmeticsWindow.refresh()
+		return
+	end
+	local all: { CosmeticsViewRules.Tile } = state.tiles[tab] or {}
+	local shown: { CosmeticsViewRules.Tile } = if d.easy
+		then CosmeticsViewRules.filter(all, filter)
+		else all
+	if d.note or #shown == 0 then
+		CosmeticsWindow.refresh()
+		return
+	end
+	-- a gamepad's pick on the tapped tab or chip stays on it once it is drawn again
+	local picked = GuiService.SelectedObject
+	local pickedName = if picked ~= nil and picked:IsDescendantOf(holder) then picked.Name else nil
+	for _, name in { "Tabs", "Status" } do
+		local old = holder:FindFirstChild(name)
+		if old then
+			old:Destroy()
+		end
+	end
+	heads(d.s, holder, all, d.easy, d.short)
+	for _, child in d.grid:GetChildren() do
+		if child:IsA("GuiObject") then
+			child:Destroy()
+		end
+	end
+	d.scroll.CanvasPosition = Vector2.zero
+	for index, t in shown do
+		tile(t, d.s, d.grid, index)
+	end
+	if pickedName then
+		local again = holder:FindFirstChild(pickedName, true)
+		if again and again:IsA("GuiObject") then
+			pcall(function()
+				GuiService.SelectedObject = again
+			end)
+		end
 	end
 end
 
