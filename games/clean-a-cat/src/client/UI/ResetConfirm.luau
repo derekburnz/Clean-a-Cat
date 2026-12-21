@@ -280,7 +280,15 @@ local function side(parent: Instance, goes: boolean, order: number): Side
 	line.TextColor3 = Kit.INK_SOFT
 	line.Size = UDim2.new(1, -16, 0, 0)
 	line.Text = if goes then ResetConfirm.GOES_LINE else ResetConfirm.KEEP_LINE
-	return { card = card, headRow = headRow, picRow = picRow, badge = mark, head = head, pics = pics, line = line }
+	return {
+		card = card,
+		headRow = headRow,
+		picRow = picRow,
+		badge = mark,
+		head = head,
+		pics = pics,
+		line = line,
+	}
 end
 
 local function disarm()

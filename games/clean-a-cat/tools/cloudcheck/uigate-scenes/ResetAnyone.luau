@@ -60,11 +60,18 @@ local function rowAtBottomRight()
 	end
 	local column = row.Parent
 	if column == nil or column.Name ~= "Column2" then
-		error(`ResetAnyone: the Reset save row is in {column and column.Name or "nothing"}, not the right column`)
+		error(
+			`ResetAnyone: the Reset save row is in {column and column.Name or "nothing"}, not the right column`
+		)
 	end
 	local bottom = row.AbsolutePosition.Y + row.AbsoluteSize.Y
 	for _, other in column.Parent:GetDescendants() do
-		if other:IsA("GuiObject") and other.Visible and other.Parent and other.Parent.Name:match("^Column") then
+		if
+			other:IsA("GuiObject")
+			and other.Visible
+			and other.Parent
+			and other.Parent.Name:match("^Column")
+		then
 			if other.AbsolutePosition.Y + other.AbsoluteSize.Y > bottom + 2 then
 				error(`ResetAnyone: {other.Name} sits lower than the Reset save row`)
 			end
@@ -72,7 +79,9 @@ local function rowAtBottomRight()
 	end
 	-- the whole row is the button (as a switch row is): 44 px to tap, with its red Reset pill
 	if row:FindFirstChild("Pill") == nil or row.AbsoluteSize.Y < 44 then
-		error(`ResetAnyone: the Reset save row is {row.AbsoluteSize.Y} px tall or has no Reset pill`)
+		error(
+			`ResetAnyone: the Reset save row is {row.AbsoluteSize.Y} px tall or has no Reset pill`
+		)
 	end
 end
 
@@ -89,13 +98,20 @@ local function confirmInside()
 			error(`ResetAnyone: the confirm has no {name}`)
 		end
 		local x, y = piece.AbsolutePosition.X, piece.AbsolutePosition.Y
-		if x < left or y < top or x + piece.AbsoluteSize.X > right + 1 or y + piece.AbsoluteSize.Y > bottom + 1 then
+		if
+			x < left
+			or y < top
+			or x + piece.AbsoluteSize.X > right + 1
+			or y + piece.AbsoluteSize.Y > bottom + 1
+		then
 			error(`ResetAnyone: the confirm's {name} runs past the card`)
 		end
 	end
 	local back = panel:FindFirstChild("Back", true)
 	if back.AbsoluteSize.Y < 44 then
-		error(`ResetAnyone: Keep playing is {back.AbsoluteSize.Y} px tall, under the 44 px tap size`)
+		error(
+			`ResetAnyone: Keep playing is {back.AbsoluteSize.Y} px tall, under the 44 px tap size`
+		)
 	end
 end
 
