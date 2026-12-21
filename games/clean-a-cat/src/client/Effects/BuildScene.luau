@@ -216,7 +216,12 @@ end
 -- spot) to the first of `stops`, then on round them, working at each for the same while, all inside workTo. A start
 -- further than WALK_IN_MAX of walking is moved nearer on the same line. Spots are dropped from the end until each
 -- gets MIN_DWELL of work; the first is always kept.
-function BuildScene.route(start: Vector3?, stops: { Vector3 }, workFrom: number, workTo: number): { Leg }
+function BuildScene.route(
+	start: Vector3?,
+	stops: { Vector3 },
+	workFrom: number,
+	workTo: number
+): { Leg }
 	local legs: { Leg } = {}
 	if #stops == 0 then
 		return legs
@@ -900,7 +905,10 @@ local function clearFor(from: Vector3, way: Vector3, skip: { Instance }): number
 		local part = hit.Instance
 		if
 			part:IsA("BasePart")
-			and ((part :: BasePart).Transparency >= 0.9 or (part :: BasePart).LocalTransparencyModifier >= 0.9)
+			and (
+				(part :: BasePart).Transparency >= 0.9
+				or (part :: BasePart).LocalTransparencyModifier >= 0.9
+			)
 		then
 			table.insert(list, part)
 		else

@@ -498,7 +498,8 @@ end
 -- (builderGround) The spa floor's height in the player's plot (the doorway's floor), or nil.
 local function floorY(): number?
 	local ok, y = pcall(function(): number?
-		local SpaLayout = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("SpaLayout")) :: any
+		local SpaLayout =
+			require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("SpaLayout")) :: any
 		local slot = SpaLayout.slotOf(Players.LocalPlayer)
 		if slot == nil then
 			return nil
@@ -538,7 +539,10 @@ function BuilderRounds.groundAt(at: Vector3, ignore: { Instance? }): number?
 		end
 		local part = hit.Instance
 		-- see-through or walk-through parts (a ghost, a ring, a glow) are not ground
-		if part:IsA("BasePart") and ((part :: BasePart).Transparency >= 0.9 or not (part :: BasePart).CanCollide) then
+		if
+			part:IsA("BasePart")
+			and ((part :: BasePart).Transparency >= 0.9 or not (part :: BasePart).CanCollide)
+		then
 			table.insert(skip, part)
 		else
 			return hit.Position.Y

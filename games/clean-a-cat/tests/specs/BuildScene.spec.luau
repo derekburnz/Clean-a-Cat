@@ -166,9 +166,12 @@ return function()
 			expect(walking).to.equal(false)
 		end)
 		it("starts a far off builder no further than he can walk in before the work", function()
-			local legs = BuildScene.route(Vector3.new(0, 0, 100), { Vector3.zero }, workFrom, workTo)
+			local legs =
+				BuildScene.route(Vector3.new(0, 0, 100), { Vector3.zero }, workFrom, workTo)
 			expect(legs[1].walk <= BuildScene.WALK_IN_MAX + 1e-3).to.equal(true)
-			expect(legs[1].from.Magnitude <= BuildScene.SPEED * BuildScene.WALK_IN_MAX + 1e-3).to.equal(true)
+			expect(legs[1].from.Magnitude <= BuildScene.SPEED * BuildScene.WALK_IN_MAX + 1e-3).to.equal(
+				true
+			)
 		end)
 		it("walks facing the way he goes, then stands still to work", function()
 			local legs = BuildScene.route(Vector3.new(0, 0, 4), { Vector3.zero }, workFrom, workTo)
