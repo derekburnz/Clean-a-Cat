@@ -115,6 +115,12 @@ local function tidyOn(): boolean
 	return LiveFlags.isOn("globeTidy")
 end
 
+-- (shardFit, issue 3852) A shard tile's "Buy?" confirm drops its word when a larger text size would push it past
+-- the tile; at the normal size the word stays.
+local function shardFitOn(): boolean
+	return LiveFlags.isOn("shardFit")
+end
+
 local function isClear(): boolean
 	return LiveFlags.isOn(CLEAR_FLAG)
 end
@@ -217,11 +223,12 @@ local function sureButton(
 	kind: "buy" | "roll",
 	s: Sizes,
 	parent: Instance,
-	room: number?
+	room: number?,
+	snug: boolean?
 ): TextButton
 	local b = picButton("Sure", "Check", SureButton.word(kind), s, parent, GREEN_TOP, GREEN_BOTTOM)
 	if SureButton.isOn() then
-		SureButton.dress(b, room)
+		SureButton.dress(b, room, snug)
 	end
 	return b
 end
@@ -705,7 +712,9 @@ local function shardTile(
 	end
 	local key = `shard{f.id}`
 	local b = if isArmed(key)
-		then sureButton("buy", s, t)
+		then (if shardFitOn()
+			then sureButton("buy", s, t, c.tile, true)
+			else sureButton("buy", s, t))
 		else picButton(
 			"Price",
 			GachaViewRules.SHARD_ICON,

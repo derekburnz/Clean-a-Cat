@@ -330,6 +330,9 @@ return {
 				local player = game:GetService("Players").LocalPlayer
 				player:SetAttribute("GiftLit", true)
 				player:SetAttribute("GiftClaimed", false)
+				-- (issue 3852) a gift no one has claimed yet, as the attributes say: an earlier scene's card
+				-- (GiftVerifyOwned's owned gift, when a picked subset runs it just before) left a 57 px band
+				h.UI.setGift({ lit = true, favourite = false, group = false, claimed = false })
 				still({ { open = "Gift" }, { open = "PlayGifts" }, { open = "Gift" } })
 			end,
 		},

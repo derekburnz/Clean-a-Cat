@@ -1,0 +1,1 @@
+- `shardFit` (issue 3852): client only, the Snow Globe shard shop's "Buy?" confirm drops its word at a larger text size so it stays inside its tile. Needs `sureClean` and `eventGacha`. May go live with `sureClean` once Derek has seen the shard shop on dev.
