@@ -14,6 +14,10 @@
 -- off (CatMotion.rest), so a loaf, a sleep or a stretch no longer drags them down and up; a walk along the counter
 -- still carries them.
 --
+-- (switch quietHints, issue 3840) heartLow was sound only: with the switch on, when a waiting cat's heart bar falls to
+-- the grumpy line (HeartController fires Moments.HeartLow for the player's own line) that cat's card heart beats
+-- with a soft glow behind it (CounterCard.pulse), so the moment shows with the sound off.
+--
 -- A card goes when its cat leaves the counter (packed back into the carrier, taken, or the figure goes) or the switch
 -- goes off, and the mats go back to their own colour then.
 local CollectionService = game:GetService("CollectionService")
@@ -68,6 +72,7 @@ local guiParent: Instance? = nil
 local RETRY_SECONDS = { 0.25, 1, 3 } -- timed tries for a newcomer's card that could not show at once (issue 853)
 
 local STEADY_FLAG = "tagSteady"
+local QUIET_FLAG = "quietHints"
 -- (tagSteady) Each counter cat's steady part and the Body it follows. One per cat for as long as the cat lives, so a
 -- card made again (a redraw, a fade out) hangs from the same part. Moved every frame by moveSteady.
 type Steady = { part: BasePart, body: BasePart, offAt: number? } -- offAt: when its card went
@@ -595,6 +600,28 @@ function CounterCardController.Start()
 			:Connect(rebuild)
 	end
 	player:GetAttributeChangedSignal(SpaLayout.SLOT_ATTRIBUTE):Connect(rebuild)
+	-- (quietHints) the heartLow moment as a picture: the card of the customer's cat beats. Hooked only while the
+	-- switch is on.
+	local Moments = require(Shared:WaitForChild("Moments"))
+	local quietHook: any = nil
+	local function quietWatch()
+		local on = LiveFlags.isOn(QUIET_FLAG)
+		if on and quietHook == nil then
+			quietHook = Moments.HeartLow:Connect(function(figure: Model)
+				for _, entry in shown do
+					if entry.figure == figure then
+						entry.card.pulse()
+					end
+				end
+			end)
+		elseif not on and quietHook ~= nil then
+			quietHook:Disconnect()
+			quietHook = nil
+		end
+	end
+	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. QUIET_FLAG)
+		:Connect(quietWatch)
+	quietWatch()
 	RunService.Heartbeat:Connect(function(dt: number)
 		if next(steadies) ~= nil then
 			moveSteady()

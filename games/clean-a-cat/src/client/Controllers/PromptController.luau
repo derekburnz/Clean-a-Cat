@@ -17,6 +17,7 @@
 --
 -- It sets the style on this device only, for every prompt in Workspace (the game's own: the opening, the spa and the
 -- boards make theirs there; Roblox's core prompts live elsewhere and are left alone) and every one added later.
+local ContentProvider = game:GetService("ContentProvider")
 local Players = game:GetService("Players")
 local ProximityPromptService = game:GetService("ProximityPromptService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -31,6 +32,8 @@ local Kit = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("Kit"))
 local LiveFlags = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LiveFlags"))
 local PawLess = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("PawLess"))
 local PillLayout = require(script.Parent.Parent:WaitForChild("Spa"):WaitForChild("PillLayout"))
+local PromptIconRules =
+	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("PromptIconRules"))
 local UI = require(script.Parent.Parent:WaitForChild("UI"))
 local WashScreenRules =
 	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("WashScreenRules"))
@@ -74,6 +77,9 @@ local THEME_ICON = "Paw" -- the cat's paw (UI/HUD/Icons)
 -- (switch catBack, issue 1930) A prompt with this attribute (the name of a UI/HUD/Icons picture) has that picture in a
 -- white round badge in front of its words, so the step reads without them. Not on the take pill, which has its own.
 local ICON_ATTRIBUTE = "PillIcon" -- PromptController.ICON_ATTRIBUTE
+-- (switch promptIcons, issue 3839) a pill with no PillIcon of its own gets the picture PromptIconRules picks for its
+-- words, in the same white badge, so the opening's "Open!", "Pick up", "Wash him" and the rest read without words.
+local ICONS_FLAG = PromptIconRules.FLAG
 local HIDDEN_ATTRIBUTE = "PillHidden" -- CarryRules.PILL_HIDDEN: a prompt that works but is never drawn
 local SETTLE_SECONDS = 0.1 -- how often overlapping pills are sorted out
 local GAMEPAD_NAMES: { [Enum.KeyCode]: string } = {
@@ -172,6 +178,9 @@ local function show(prompt: ProximityPrompt, input: Enum.ProximityPromptInputTyp
 	-- picture in front, so it reads as "take" without words (Review-QA on 1582, Derek's images rule)
 	local take = prompt:GetAttribute(TAKE_ATTRIBUTE) == true and LiveFlags.isOn(TAKE_FLAG)
 	local iconName = prompt:GetAttribute(ICON_ATTRIBUTE)
+	if iconName == nil and LiveFlags.isOn(ICONS_FLAG) then
+		iconName = PromptIconRules.pick(prompt.ActionText) -- (promptIcons)
+	end
 	local icon: string? = if not take
 			and type(iconName) == "string"
 			and Icons.IMAGES[iconName] ~= nil
@@ -474,6 +483,32 @@ function PromptController.Start()
 		end
 	end)
 	restyleAll()
+	-- (promptIcons) fetch the pills' pictures once, so the opening's first pill never draws a blank badge
+	if LiveFlags.isOn(ICONS_FLAG) then
+		task.spawn(function()
+			local labels = {}
+			local seen: { [string]: boolean } = {}
+			local names = {}
+			for _, name in PromptIconRules.PICKS do
+				table.insert(names, name)
+			end
+			for _, start in PromptIconRules.STARTS do
+				table.insert(names, start[2])
+			end
+			for _, name in names do
+				local image = Icons.IMAGES[name]
+				if type(image) == "string" and image ~= "" and not seen[image] then
+					seen[image] = true
+					local label = Instance.new("ImageLabel")
+					label.Image = image
+					table.insert(labels, label)
+				end
+			end
+			pcall(function()
+				ContentProvider:PreloadAsync(labels)
+			end)
+		end)
+	end
 end
 
 return PromptController
