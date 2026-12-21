@@ -39,6 +39,8 @@ local StallCard = {}
 StallCard.WINDOW = TownStallRules.WINDOW
 StallCard.TITLE = "Travelling Stall"
 
+export type Odd = { icon: string, text: string, say: string }
+
 export type Tile = {
 	slot: string,
 	pet: string?, -- a pet's kind: its portrait is the picture
@@ -54,7 +56,7 @@ export type Tile = {
 	extra: string?, -- a kit's contents
 	left: number?, -- how many this player may still buy this window
 	crate: string?, -- a pet crate's kind: its chances strip
-	pool: { string }?, -- the Decor Crate's pieces, each the same chance
+	pool: { Odd }?, -- the Decor Crate's outcomes, each a picture over its chance (DecorCrateRules.stallOdds)
 	corner: string?, -- a small picture on the big picture's corner (the Decor Crate's decor)
 }
 export type State = { next: string, tiles: { Tile }, grid: boolean? }
@@ -347,24 +349,18 @@ local function smallWords(
 	return label
 end
 
--- The Decor Crate's pieces, each a small picture over its chance, in one row as wide as the card.
-local function poolRow(
-	pool: { string },
-	width: number,
-	height: number,
-	size: number,
-	parent: Instance,
-	order: number
-)
+-- The Decor Crate's outcomes, each a small picture over its chance, in one row as wide as the card (issue 3708: the
+-- coins an open pays when every piece is built show here too, so the card never goes without odds).
+local function poolRow(pool: { Odd }, width: number, height: number, size: number, parent: Instance, order: number)
 	local strip = box("Odds", parent)
 	strip.LayoutOrder = order
 	strip.Size = UDim2.fromOffset(width, height)
 	row(strip, true, 2)
 	local n = math.max(1, #pool)
-	local percent = `{math.floor(100 / n + 0.5)}%`
 	local each = math.floor((width - (n - 1) * 2) / n)
-	for index, id in pool do
-		local piece = box(id, strip)
+	local says: { string } = {}
+	for index, odd in pool do
+		local piece = box(`Piece{index}`, strip)
 		piece.LayoutOrder = index
 		piece.Size = UDim2.fromOffset(each, height)
 		local pic = box("Pic", piece)
@@ -372,7 +368,7 @@ local function poolRow(
 		pic.Size = UDim2.fromOffset(side, side)
 		pic.AnchorPoint = Vector2.new(0.5, 0)
 		pic.Position = UDim2.fromScale(0.5, 0)
-		Icons.draw(`ShopBuild{id}`, pic)
+		Icons.draw(odd.icon, pic)
 		local label = Instance.new("TextLabel")
 		label.Name = "Percent"
 		label.BackgroundTransparency = 1
@@ -381,11 +377,12 @@ local function poolRow(
 		label.Size = UDim2.new(1, 0, 0, size)
 		label.Font = Kit.FONT
 		label.TextColor3 = Kit.INK
-		label.Text = percent
+		label.Text = odd.text
 		label.Parent = piece
 		Kit.shrinkToFit(label, size)
+		table.insert(says, odd.say)
 	end
-	strip:SetAttribute("Says", `Chances: each of {#pool} decor {percent}`)
+	strip:SetAttribute("Says", `Chances: {table.concat(says, ", ")}`)
 	return strip
 end
 

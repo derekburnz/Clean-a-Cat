@@ -39,6 +39,24 @@ function DecorCrateRules.chanceText(n: number): string
 	return `{math.floor(100 / n + 0.5)}%`
 end
 
+-- (issue 3708) One outcome on the Travelling Stall's Decor Crate card: a picture over its chance.
+export type Odd = { icon: string, text: string, say: string }
+
+-- The Decor Crate's outcomes for the stall card, so its odds always show before a buy (rule 9): each piece the player
+-- can still get (`pool`) at the same chance; with none left and the crate held (`held`, this switch) the REFUND coins
+-- at 100%, which is what an open then pays. Empty only when the crate can not be bought (no pool, not held).
+function DecorCrateRules.stallOdds(pool: { string }, held: boolean?): { Odd }
+	local out: { Odd } = {}
+	local chance = DecorCrateRules.chanceText(#pool)
+	for _, id in pool do
+		table.insert(out, { icon = `ShopBuild{id}`, text = chance, say = `{id} {chance}` })
+	end
+	if #out == 0 and held then
+		table.insert(out, { icon = "Coins", text = "100%", say = `{DecorCrateRules.REFUND} coins 100%` })
+	end
+	return out
+end
+
 export type Piece = { id: string, icon: string, open: boolean }
 
 -- The POOL_ATTRIBUTE's ids: known pieces only, at most the pool's length.
