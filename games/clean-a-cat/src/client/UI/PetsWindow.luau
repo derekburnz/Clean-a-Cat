@@ -914,7 +914,13 @@ local EMPTY_FILL = Color3.fromHex("FFF7FA")
 local EMPTY_EDGE = Color3.fromHex("F2C9D8")
 
 -- (petsFill) Lays the empty slots in what is left of `scroll`'s view under `count` pet tiles, in `cols` columns.
-local function fillSlots(scroll: ScrollingFrame, grid: UIGridLayout, count: number, cols: number, on: boolean)
+local function fillSlots(
+	scroll: ScrollingFrame,
+	grid: UIGridLayout,
+	count: number,
+	cols: number,
+	on: boolean
+)
 	for _, child in scroll:GetChildren() do
 		if child.Name == EMPTY_SLOT then
 			child:Destroy()
@@ -927,7 +933,8 @@ local function fillSlots(scroll: ScrollingFrame, grid: UIGridLayout, count: numb
 	local pad = scroll:FindFirstChildOfClass("UIPadding") :: UIPadding?
 	local inside = scroll.Size.Y.Offset
 		- (if pad then pad.PaddingTop.Offset + pad.PaddingBottom.Offset else 0)
-	local rows = math.max(math.floor((inside + gap) / math.max(tileH + gap, 1)), math.ceil(count / cols))
+	local rows =
+		math.max(math.floor((inside + gap) / math.max(tileH + gap, 1)), math.ceil(count / cols))
 	local corner = math.max(8, math.floor(tileH / 10))
 	for index = count + 1, rows * cols do
 		local slot = Instance.new("Frame")

@@ -45,12 +45,23 @@ end
 local function crosses(a, b)
 	local a0, a1 = a.AbsolutePosition, a.AbsolutePosition + a.AbsoluteSize
 	local b0, b1 = b.AbsolutePosition, b.AbsolutePosition + b.AbsoluteSize
-	return math.min(a1.X, b1.X) - math.max(a0.X, b0.X) > 0.5 and math.min(a1.Y, b1.Y) - math.max(a0.Y, b0.Y) > 0.5
+	return math.min(a1.X, b1.X) - math.max(a0.X, b0.X) > 0.5
+		and math.min(a1.Y, b1.Y) - math.max(a0.Y, b0.Y) > 0.5
 end
 
 local function ask(pad)
 	h.hud(true)
-	for _, name in { "sudsBubble", "bubblePad", "calmCards", "questTracker", "guideQuest", "goalCardPanel", "likeOneX" } do
+	for _, name in
+		{
+			"sudsBubble",
+			"bubblePad",
+			"calmCards",
+			"questTracker",
+			"guideQuest",
+			"goalCardPanel",
+			"likeOneX",
+		}
+	do
 		h.flag(name, true)
 	end
 	gamepad(pad)

@@ -369,7 +369,11 @@ local function buttonZones(p: Parts): { ShowHowRules.Zone }
 			end
 			local button = piece :: GuiButton
 			local size = button.AbsoluteSize
-			if size.X <= 0 or size.Y <= 0 or (size.X > screen.X * 0.4 and size.Y > screen.Y * 0.4) then
+			if
+				size.X <= 0
+				or size.Y <= 0
+				or (size.X > screen.X * 0.4 and size.Y > screen.Y * 0.4)
+			then
 				continue
 			end
 			local seen = true

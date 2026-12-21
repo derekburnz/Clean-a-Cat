@@ -47,14 +47,26 @@ local function check()
 	for _, piece in { was, buy } do
 		local a, b = piece.AbsolutePosition.X, piece.AbsolutePosition.X + piece.AbsoluteSize.X
 		if a < left - 1 or b > right + 1 then
-			error(string.format("starterFit: %s runs from %.0f to %.0f, past the window's %.0f to %.0f", piece.Name, a, b, left, right))
+			error(
+				string.format(
+					"starterFit: %s runs from %.0f to %.0f, past the window's %.0f to %.0f",
+					piece.Name,
+					a,
+					b,
+					left,
+					right
+				)
+			)
 		end
 	end
 	local side = math.abs(was.AbsolutePosition.Y - buy.AbsolutePosition.Y) < buy.AbsoluteSize.Y / 2
 	if side then
 		-- words drawn 15% wider grow each piece by a tenth of its width at each end of the centred row
 		local grow = (was.AbsoluteSize.X + buy.AbsoluteSize.X) * 0.1
-		if was.AbsolutePosition.X - grow < left or buy.AbsolutePosition.X + buy.AbsoluteSize.X + grow > right then
+		if
+			was.AbsolutePosition.X - grow < left
+			or buy.AbsolutePosition.X + buy.AbsoluteSize.X + grow > right
+		then
 			error("starterFit: side by side with no room for words drawn 15% wider")
 		end
 	end
@@ -66,9 +78,16 @@ return {
 			"StarterFitOpen",
 			function()
 				h.hud(true)
-				local StarterViewRules = h.UIShim.require("ReplicatedStorage.Shared.StarterViewRules")
+				local StarterViewRules =
+					h.UIShim.require("ReplicatedStorage.Shared.StarterViewRules")
 				local LiveFlags = h.UIShim.require("ReplicatedStorage.Shared.LiveFlags")
-				local prices = { SecondPetSlot = 99, DoubleCoins = 5, TripleCoins = 20, SecondBuilder = 99, GoldenSponge = 25 }
+				local prices = {
+					SecondPetSlot = 99,
+					DoubleCoins = 5,
+					TripleCoins = 20,
+					SecondBuilder = 99,
+					GoldenSponge = 25,
+				}
 				h.UI.setStarter(
 					StarterViewRules.items(function(key)
 						return prices[key]

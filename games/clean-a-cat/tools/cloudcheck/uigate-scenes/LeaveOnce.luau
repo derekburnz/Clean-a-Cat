@@ -31,7 +31,8 @@ return {
 				h.UI.setPauseSummary("+1,284", {})
 				h.UI.setLeaveSell(hooks)
 				h.UI.showPauseSummary(true)
-				local gui = game:GetService("Players").LocalPlayer.PlayerGui:FindFirstChild("LeaveSell")
+				local gui = game:GetService("Players").LocalPlayer.PlayerGui
+					:FindFirstChild("LeaveSell")
 				if not (gui and gui.Enabled) then
 					error("leaveOnce: the leave screen did not show")
 				end

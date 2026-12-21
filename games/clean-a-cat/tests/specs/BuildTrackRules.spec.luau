@@ -44,7 +44,9 @@ return function()
 		it("names a spa tier up with the Level word with levelEvery on (issue 3706)", function()
 			local function isOn(on: boolean): (string) -> boolean
 				return function(flag: string): boolean
-					return flag == "spaTiers" or flag == "buildLines" or (on and flag == "levelEvery")
+					return flag == "spaTiers"
+						or flag == "buildLines"
+						or (on and flag == "levelEvery")
 				end
 			end
 			local builds = { station = { item = "SpaTier2", endsAt = 1000 + 60 } }

@@ -40,7 +40,11 @@ local function hudButtons()
 	for _, piece in hud:GetDescendants() do
 		if piece:IsA("GuiButton") and seen(piece, hud) then
 			local size = piece.AbsoluteSize
-			if size.X > 0 and size.Y > 0 and not (size.X > view.X * 0.4 and size.Y > view.Y * 0.4) then
+			if
+				size.X > 0
+				and size.Y > 0
+				and not (size.X > view.X * 0.4 and size.Y > view.Y * 0.4)
+			then
 				table.insert(out, piece)
 			end
 		end
@@ -63,7 +67,15 @@ return {
 				h.allButtons(true)
 				h.UIShim.setProjecting(true)
 				for _, name in
-					{ "washShowHow", "stepHint", "firstPointer", "hintOnCat", "showHand", "hintClearControls", "hintClear" }
+					{
+						"washShowHow",
+						"stepHint",
+						"firstPointer",
+						"hintOnCat",
+						"showHand",
+						"hintClearControls",
+						"hintClear",
+					}
 				do
 					h.flag(name, true)
 				end
@@ -91,14 +103,20 @@ return {
 						return point
 					end)
 					h.UIShim.advance(2)
-					local layer = game:GetService("Players").LocalPlayer.PlayerGui:FindFirstChild("ShowHow")
+					local layer = game:GetService("Players").LocalPlayer.PlayerGui
+						:FindFirstChild("ShowHow")
 					local words = layer and layer:FindFirstChild("Words", true)
 					if words and words.Visible then
 						shown += 1
 						for _, button in hudButtons() do
-							local a, b = button.AbsolutePosition, button.AbsolutePosition + button.AbsoluteSize
+							local a, b =
+								button.AbsolutePosition,
+								button.AbsolutePosition + button.AbsoluteSize
 							if cross(words, a.X, a.Y, b.X, b.Y) then
-								table.insert(misses, `aimed at {spot[1]}: the words cross {button:GetFullName()}`)
+								table.insert(
+									misses,
+									`aimed at {spot[1]}: the words cross {button:GetFullName()}`
+								)
 							end
 						end
 					end

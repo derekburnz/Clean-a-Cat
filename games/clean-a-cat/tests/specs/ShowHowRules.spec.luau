@@ -331,7 +331,9 @@ return function()
 
 		it("leaves words that cross nothing where they are", function()
 			local at = Vector2.new(400, 200)
-			expect(ShowHowRules.clearAll(at, SIZE, { JUMP, HELPERS, PETS }, AREA, 10, 8)).to.equal(at)
+			expect(ShowHowRules.clearAll(at, SIZE, { JUMP, HELPERS, PETS }, AREA, 10, 8)).to.equal(
+				at
+			)
 		end)
 
 		it("moves words off a column of buttons onto a spot that crosses none of them", function()
@@ -345,8 +347,14 @@ return function()
 		end)
 
 		it("moves words off the jump button", function()
-			local moved =
-				ShowHowRules.clearAll(Vector2.new(659, 261), SIZE, { JUMP, HELPERS, PETS }, AREA, 10, 8)
+			local moved = ShowHowRules.clearAll(
+				Vector2.new(659, 261),
+				SIZE,
+				{ JUMP, HELPERS, PETS },
+				AREA,
+				10,
+				8
+			)
 			expect(crosses(moved, JUMP)).to.equal(false)
 		end)
 	end)

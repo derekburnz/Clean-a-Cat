@@ -52,7 +52,8 @@ return {
 				if not line or not button then
 					error("sudsFill: no line or no button on Suds's card")
 				end
-				local gap = button.AbsolutePosition.Y - (line.AbsolutePosition.Y + line.AbsoluteSize.Y)
+				local gap = button.AbsolutePosition.Y
+					- (line.AbsolutePosition.Y + line.AbsoluteSize.Y)
 				if gap > 2 * button.AbsoluteSize.Y then
 					error(string.format("sudsFill: %.0f px of empty card under Suds's line", gap))
 				end

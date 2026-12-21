@@ -22,7 +22,12 @@ end
 local function rowOf()
 	local gui = game:GetService("Players").LocalPlayer:FindFirstChildOfClass("PlayerGui")
 	for _, piece in gui:GetDescendants() do
-		if piece.Name == "Tabs" and piece:IsA("Frame") and shownIn(piece, gui) and piece:FindFirstChild("Cosmetics") then
+		if
+			piece.Name == "Tabs"
+			and piece:IsA("Frame")
+			and shownIn(piece, gui)
+			and piece:FindFirstChild("Cosmetics")
+		then
 			return piece
 		end
 	end
@@ -53,7 +58,8 @@ return {
 			"PetsTabsSteadyPets",
 			function()
 				pets()
-				local gui = game:GetService("Players").LocalPlayer:FindFirstChildOfClass("PlayerGui")
+				local gui = game:GetService("Players").LocalPlayer
+					:FindFirstChildOfClass("PlayerGui")
 				local empty = 0
 				for _, piece in gui:GetDescendants() do
 					if piece.Name == "EmptySlot" and shownIn(piece, gui) then
@@ -83,7 +89,13 @@ return {
 					error("petsFill: no tab row on the Pets or the Looks tab")
 				end
 				if math.abs(x1 - x2) > 1 then
-					error(string.format("petsFill: the tab row moved from x %.0f to %.0f on Looks", x1, x2))
+					error(
+						string.format(
+							"petsFill: the tab row moved from x %.0f to %.0f on Looks",
+							x1,
+							x2
+						)
+					)
 				end
 			end,
 		},

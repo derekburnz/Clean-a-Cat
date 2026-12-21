@@ -41,7 +41,8 @@ return {
 				h.UI.setWashPlan({ "bath", "claws" })
 				h.UI.setWashStage("fluffed")
 				h.UI.setWashMeter(0.4, "dry")
-				local Icons = h.UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.HUD.Icons")
+				local Icons =
+					h.UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.HUD.Icons")
 				local images = shownImages()
 				if not images[Icons.IMAGES.ShopBuildDryer] then
 					error("dryIcon: no step row shows the dryer while the cat dries")

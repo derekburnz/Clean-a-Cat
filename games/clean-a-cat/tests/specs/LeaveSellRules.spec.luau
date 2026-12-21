@@ -172,7 +172,16 @@ return function()
 		)
 
 		it("shows the cards or the banner, never both, with leaveOnce (issue 3706)", function()
-			for _, size in { { 1180, 820 }, { 1280, 720 }, { 1920, 1080 }, { 1024, 600 }, { 844, 390 }, { 667, 375 } } do
+			for _, size in
+				{
+					{ 1180, 820 },
+					{ 1280, 720 },
+					{ 1920, 1080 },
+					{ 1024, 600 },
+					{ 844, 390 },
+					{ 667, 375 },
+				}
+			do
 				local layout = LeaveSellRules.layout(size[1], size[2], 58, true)
 				expect(layout.cards ~= nil and layout.banner ~= nil).to.equal(false)
 				expect(layout.cards ~= nil or layout.banner ~= nil).to.equal(true)
@@ -189,11 +198,14 @@ return function()
 			local function once(flag: string): boolean
 				return flag == LeaveSellRules.ONCE_FLAG
 			end
-			local now = LeaveSellRules.reward(input({ checkin = true, ready = 1, days = 0 }), once) :: LeaveSellRules.Hook
+			local now =
+				LeaveSellRules.reward(input({ checkin = true, ready = 1, days = 0 }), once) :: LeaveSellRules.Hook
 			expect(now.line).to.equal(`{now.big}, ready now!`)
-			local later = LeaveSellRules.reward(input({ checkin = true, days = 2 }), once) :: LeaveSellRules.Hook
+			local later =
+				LeaveSellRules.reward(input({ checkin = true, days = 2 }), once) :: LeaveSellRules.Hook
 			expect(later.line).to.equal(`{later.big} tomorrow`)
-			local old = LeaveSellRules.reward(input({ checkin = true, ready = 1, days = 0 })) :: LeaveSellRules.Hook
+			local old =
+				LeaveSellRules.reward(input({ checkin = true, ready = 1, days = 0 })) :: LeaveSellRules.Hook
 			expect(old.line).to.equal(`Ready now!: {old.big}`)
 		end)
 
