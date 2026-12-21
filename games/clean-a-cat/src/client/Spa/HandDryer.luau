@@ -20,6 +20,7 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Comfort = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("Comfort"))
 local DryStepRules = require(Shared:WaitForChild("DryStepRules"))
+local ToolSideRules = require(Shared:WaitForChild("ToolSideRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local Moments = require(Shared:WaitForChild("Moments"))
 local WashScreenRules = require(Shared:WaitForChild("WashScreenRules"))
@@ -33,6 +34,7 @@ type Held = {
 	blowing: boolean, -- DryStart has fired and DryStop has not
 	spot: Vector3?, -- (dryHold) where the player's press is, while it blows
 	at: Vector3?, -- (dryHold) the mouth now, eased toward where it should be
+	side: number, -- (toolSides, issue 3736) 1 on the screen's right of the spot, -1 on its left
 }
 
 local held: Held? = nil
@@ -131,15 +133,20 @@ local function show(cat: Model): Held?
 		end
 		local now = held
 		local spot = if now and now.model == model then now.spot else nil
+		-- (switch toolSides, issue 3736) held on the side of him the press is on, not always on his right
+		local right = camera.CFrame.RightVector
+		if now and now.model == model and LiveFlags.isOn(ToolSideRules.FLAG) then
+			if spot then
+				now.side = ToolSideRules.side((spot - middle):Dot(right), half, now.side)
+			end
+			right = ToolSideRules.right(right, now.side)
+		end
 		local mouth = if spot
-			then DryStepRules.blowMouth(spot, half, camera.CFrame.RightVector, toCamera.Unit) + wobble(
-				camera,
-				half
-			)
+			then DryStepRules.blowMouth(spot, half, right, toCamera.Unit) + wobble(camera, half)
 			else DryStepRules.mouth(
 				middle,
 				half,
-				camera.CFrame.RightVector,
+				right,
 				toCamera.Unit,
 				os.clock() - began,
 				-- (dryHold) it waits still, and waves only while it blows by itself
@@ -155,7 +162,7 @@ local function show(cat: Model): Held?
 	place()
 	model.Parent = Workspace
 	local now: Held =
-		{ model = model, follow = nil, cat = cat, blowing = false, spot = nil, at = nil }
+		{ model = model, follow = nil, cat = cat, blowing = false, spot = nil, at = nil, side = 1 }
 	held = now
 	-- after the camera each frame, so the dryer keeps its place on the screen while the wash view eases
 	now.follow = RunService.RenderStepped:Connect(place)

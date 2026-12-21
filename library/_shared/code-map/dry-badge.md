@@ -1,0 +1,1 @@
+- Dryer picture on the dry bar badge (dryBadge, issue 3736): `src/client/UI/HUD/WashMeter.luau` (`lookOf`), `src/shared/KidWordsRules.luau` (`DRY_ICON`).

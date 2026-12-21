@@ -1,0 +1,1 @@
+- `toolSides` both hand tools on either side (issue 3736). Needs handDryer and dryHold for the dryer, perfumeNear for the perfume. Client only, cosmetic; may go live once Derek has dried and perfumed a cat from both sides on dev.
