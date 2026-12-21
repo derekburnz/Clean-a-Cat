@@ -56,8 +56,15 @@ local function run(scene, petCount, owned, forced)
 				local card = layer:FindFirstChild("Card", true)
 				local close = card:FindFirstChild("Close")
 				local top = card.AbsolutePosition.Y - layer.AbsolutePosition.Y
-				if close and close.Visible then
-					top = math.min(top, close.AbsolutePosition.Y - layer.AbsolutePosition.Y)
+				-- the X, the corner badge and the band's tabs may stand out above the card
+				for _, piece in card:GetDescendants() do
+					if
+						piece:IsA("GuiObject")
+						and piece.Visible
+						and (piece == close or piece.Name == "Badge" or piece.Parent.Name == "Tabs")
+					then
+						top = math.min(top, piece.AbsolutePosition.Y - layer.AbsolutePosition.Y)
+					end
 				end
 				if top < worst then
 					worst = top

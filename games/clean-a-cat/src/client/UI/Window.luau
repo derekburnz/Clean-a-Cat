@@ -1565,7 +1565,12 @@ function Window.new(name: string, title: string, badgeIcon: string, root: Instan
 		-- as it stands once the open's pop settles: the pop draws the layer smaller about its middle
 		local layerMid = layer.AbsolutePosition.Y + layer.AbsoluteSize.Y / 2
 		local roomTop = layerMid - layer.AbsoluteSize.Y / pop / 2 + EDGE
-		local cardTop = layerMid + (card.AbsolutePosition.Y - layerMid) / pop
+		-- the card's top, or what stands out above it: the band's tabs (menuEdgeFit) and the corner badge
+		local highest = card.AbsolutePosition.Y - tabsAbove(w) * read
+		if badge.Visible then
+			highest = math.min(highest, badge.AbsolutePosition.Y)
+		end
+		local cardTop = layerMid + (highest - layerMid) / pop
 		local raised = roomTop - cardTop
 		if raised <= 0.5 then
 			return
