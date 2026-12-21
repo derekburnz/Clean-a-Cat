@@ -123,19 +123,51 @@ local SIZES = {
 }
 type Sizes = typeof(SIZES.full)
 
-local window: Window.Window? = nil
-local content: Frame? = nil
 local state: State = {
 	top = CosmeticsViewRules.top(false, nil, nil),
 	tiles = {},
 }
-local tab = CosmeticsViewRules.TABS[1].kind
+-- (spaDecorTab, issue 3724) A window this module draws: the Looks window, or the Spa decor window (a tab of
+-- Upgrades). Each keeps its own open tab, chip and drawing; both draw from the one State.
+type View = {
+	name: string, -- the window's name: CosmeticsViewRules.WINDOW or SPA_WINDOW
+	window: Window.Window?,
+	content: Frame?,
+	tab: string,
+	filter: string, -- (looksEasy) "all" or "mine", kept across tabs
+	drawn: Drawn?,
+}
+local looksView: View = {
+	name = CosmeticsViewRules.WINDOW,
+	tab = CosmeticsViewRules.TABS[1].kind,
+	filter = CosmeticsViewRules.FILTERS[1],
+}
+local spaView: View = {
+	name = CosmeticsViewRules.SPA_WINDOW,
+	tab = "",
+	filter = CosmeticsViewRules.FILTERS[1],
+}
 -- (looksSwap) a tab or chip tap: the tab row, the status line and the tiles drawn again in the grid already placed
-local swap: (kind: string) -> ()
-local filter = CosmeticsViewRules.FILTERS[1] -- (looksEasy) "all" or "mine", kept across tabs
+local swap: (view: View, kind: string) -> ()
+local draw: (view: View, keep: boolean?) -> ()
 -- (looksEasy) a short screen: the tab row holds the chips too, so its pills are tighter and the pills' tick goes
 local tight = false
 local wearListeners: { (kind: string, item: string) -> () } = {}
+
+-- The tabs `view` shows now: the Looks window's kinds, or (spaDecorTab) the Spa decor window's groups.
+local function tabsOf(view: View): { CosmeticsViewRules.Tab }
+	return CosmeticsViewRules.tabsIn(
+		view.name,
+		LiveFlags.isOn(CosmeticsViewRules.ACCESSORY_FLAG),
+		LiveFlags.isOn(CosmeticsViewRules.SPA_FLAG),
+		state.tiles
+	)
+end
+
+-- The tiles of `view`'s tab `kind`
+local function tilesOf(kind: string): { CosmeticsViewRules.Tile }
+	return CosmeticsViewRules.tilesOf(state.tiles, kind)
+end
 
 local function box(name: string, parent: Instance): Frame
 	local f = Instance.new("Frame")
@@ -231,10 +263,10 @@ local function actionPill(t: CosmeticsViewRules.Tile, s: Sizes, parent: Instance
 end
 
 -- (looksEasy) the All and Mine chips ("Mine 3": the looks of the tab the player has), the picked one gold
-local function filterChips(s: Sizes, parent: Instance, owned: number, order: number): Frame
+local function filterChips(view: View, s: Sizes, parent: Instance, owned: number, order: number): Frame
 	local chips = strip("Filters", parent, s.tab, order)
 	for index, key in CosmeticsViewRules.FILTERS do
-		local open = key == filter
+		local open = key == view.filter
 		local b = Window.button(
 			`Filter_{key}`,
 			"",
@@ -261,9 +293,9 @@ local function filterChips(s: Sizes, parent: Instance, owned: number, order: num
 		words(if key == "mine" then `{word} {owned}` else word, s.small + 2, b, 2).TextColor3 =
 			Kit.WHITE
 		b.Activated:Connect(function()
-			if filter ~= key then
-				filter = key
-				swap(tab)
+			if view.filter ~= key then
+				view.filter = key
+				swap(view, view.tab)
 			end
 		end)
 	end
@@ -272,7 +304,7 @@ end
 
 -- (looksEasy) the line under the tabs: the worn look's picture and name and the count owned at the left, the All and
 -- Mine chips at the right
-local function statusRow(s: Sizes, parent: Instance, all: { CosmeticsViewRules.Tile })
+local function statusRow(view: View, s: Sizes, parent: Instance, all: { CosmeticsViewRules.Tile })
 	local status = CosmeticsViewRules.status(all)
 	local line = box("Status", parent)
 	line.LayoutOrder = 3
@@ -312,7 +344,7 @@ local function statusRow(s: Sizes, parent: Instance, all: { CosmeticsViewRules.T
 	local owned = strip("Owned", left, s.tab, 2)
 	icon(CosmeticsViewRules.ICON, s.icon - 4, owned, 1)
 	words(`{status.owned} / {status.total}`, s.small, owned, 2).TextColor3 = Kit.GOLD_TEXT
-	local chips = filterChips(s, line, status.owned, 2)
+	local chips = filterChips(view, s, line, status.owned, 2)
 	chips.AnchorPoint = Vector2.new(1, 0.5)
 	chips.Position = UDim2.fromScale(1, 0.5)
 end
@@ -417,13 +449,14 @@ local function collectionBar(s: Sizes, parent: Instance)
 end
 
 -- (looksClear) a tab pill: its picture and its word, the open one gold.
-local function clearTabs(s: Sizes, parent: Instance)
+-- (spaDecorTab) `pills` false: a row with no tab pills (one tab only), for the chips at its end
+local function clearTabs(view: View, s: Sizes, parent: Instance, pills: boolean)
 	local line = box("Tabs", parent)
 	line.LayoutOrder = 2
 	line.Size = UDim2.new(1, 0, 0, s.tab)
 	row(line, true, s.gap)
-	for index, each in CosmeticsViewRules.tabsNow(LiveFlags.isOn(CosmeticsViewRules.ACCESSORY_FLAG)) do
-		local open = each.kind == tab
+	for index, each in if pills then tabsOf(view) else {} do
+		local open = each.kind == view.tab
 		local b = Window.button(
 			`Tab_{each.kind}`,
 			"",
@@ -450,8 +483,8 @@ local function clearTabs(s: Sizes, parent: Instance)
 			wide.Parent = b
 		end
 		b.Activated:Connect(function()
-			if tab ~= each.kind then
-				swap(each.kind)
+			if view.tab ~= each.kind then
+				swap(view, each.kind)
 			end
 		end)
 	end
@@ -489,13 +522,13 @@ local function fitTabRow(line: Frame)
 	fit()
 end
 
-local function tabs(s: Sizes, parent: Instance)
+local function tabs(view: View, s: Sizes, parent: Instance)
 	local line = box("Tabs", parent)
 	line.LayoutOrder = 2
 	line.Size = UDim2.new(1, 0, 0, s.tab)
 	row(line, true, s.gap)
-	for index, each in CosmeticsViewRules.tabsNow(LiveFlags.isOn(CosmeticsViewRules.ACCESSORY_FLAG)) do
-		local open = each.kind == tab
+	for index, each in tabsOf(view) do
+		local open = each.kind == view.tab
 		local b = Window.button(
 			`Tab_{each.kind}`,
 			"",
@@ -509,9 +542,9 @@ local function tabs(s: Sizes, parent: Instance)
 		row(b, true, 4)
 		icon(each.icon, s.tab - 12, b, 1)
 		b.Activated:Connect(function()
-			if tab ~= each.kind then
-				tab = each.kind
-				CosmeticsWindow.refresh()
+			if view.tab ~= each.kind then
+				view.tab = each.kind
+				draw(view)
 			end
 		end)
 	end
@@ -655,32 +688,42 @@ end
 
 -- (looksClear) the tab row, and (looksEasy) the status line or, on a short screen, the chips at the tab row's end
 local function heads(
+	view: View,
 	s: Sizes,
 	holder: Frame,
 	all: { CosmeticsViewRules.Tile },
 	easy: boolean,
 	short: boolean
 )
-	clearTabs(s, holder)
-	if easy and short then
+	-- (spaDecorTab, issue 3768; Derek 2026-12-21 on the Spa decor tab: "remove the thing showing check mark beside
+	-- ginger bread counter +2 and remove that line and the 8/14 also it just adds bloat and confusion") the Spa decor
+	-- window has no status line: the chips end its tab row on every screen, as on a short one. Looks keeps it for now:
+	-- with it gone the pets' grid leaves a blank band under its rows on a tablet (its fill and windowBig's growth
+	-- disagree; UI gate LooksEasyOutfits at ipadminidev)
+	local inRow = short or view.name == CosmeticsViewRules.SPA_WINDOW
+	local pills = #tabsOf(view) > 1
+	if pills or (easy and inRow) then
+		clearTabs(view, s, holder, pills)
+	end
+	if easy and inRow then
 		-- (looksEasy) a short screen has no room for one more line: the chips end the tab row
 		local tabsLine = holder:FindFirstChild("Tabs") :: Frame?
 		if tabsLine then
 			local status = CosmeticsViewRules.status(all)
 			tabsLine:SetAttribute("Says", status.say)
-			filterChips(s, tabsLine, status.owned, 10)
+			filterChips(view, s, tabsLine, status.owned, 10)
 			fitTabRow(tabsLine)
 		end
 	elseif easy then
-		statusRow(s, holder, all)
+		statusRow(view, s, holder, all)
 	end
 end
 
 -- (looksSwap) the count of looks on the fullest tab shown: every tab's grid asks for the same height
-local function fullest(): number
+local function fullest(view: View): number
 	local most = 0
-	for _, each in CosmeticsViewRules.tabsNow(LiveFlags.isOn(CosmeticsViewRules.ACCESSORY_FLAG)) do
-		most = math.max(most, #(state.tiles[each.kind] or {}))
+	for _, each in tabsOf(view) do
+		most = math.max(most, #tilesOf(each.kind))
 	end
 	return most
 end
@@ -704,6 +747,7 @@ type Drawn = {
 	-- the grid's rows run past its set height, so the fill is not used (windowBig grows the grid instead, and the
 	-- room read flips with that growth: 9 then 67 design px on a Pets tab tap, each a whole drawing)
 	overflow: boolean,
+	need: number, -- design px the tab's rows ask for
 	gridH: number,
 	cols: number,
 }
@@ -716,13 +760,23 @@ end
 
 -- `keep` (looksSwap): the window opened again or its room fill changed; a drawing made for the same looks, tab, chip,
 -- screen and room stays as it is. Before, a Pets tab tap to Looks built its about 500 pieces two or three times over.
-function CosmeticsWindow.refresh(keep: boolean?)
-	local w, holder = window, content
-	local was = drawn
+draw = function(view: View, keep: boolean?)
+	local w, holder = view.window, view.content
+	local was = view.drawn
 	if w == nil or holder == nil or not w.layer.Visible then
 		return -- (looksSwap) a shut window keeps its drawing for the next open
 	end
-	drawn = nil
+	view.drawn = nil
+	-- (spaDecorTab) a tab that moved to the other window, or a Spa decor group with nothing in it: the first tab
+	-- shown here opens instead
+	local shownTabs = tabsOf(view)
+	local here = false
+	for _, each in shownTabs do
+		here = here or each.kind == view.tab
+	end
+	if not here and shownTabs[1] then
+		view.tab = shownTabs[1].kind
+	end
 	local scale, short = Kit.screenScale()
 	local s: Sizes = table.clone(if short then SIZES.short else SIZES.full)
 	s.tab = math.max(s.tab, math.ceil(MIN_TAP / scale))
@@ -750,6 +804,7 @@ function CosmeticsWindow.refresh(keep: boolean?)
 		tostring(LiveFlags.isOn(FILL_FLAG)),
 		tostring(RoomFill.on()),
 		tostring(LiveFlags.isOn(CosmeticsViewRules.ACCESSORY_FLAG)),
+		tostring(LiveFlags.isOn(CosmeticsViewRules.SPA_FLAG)),
 	}, " ")
 	local spareRead = spareNow(w)
 	if
@@ -759,11 +814,15 @@ function CosmeticsWindow.refresh(keep: boolean?)
 		and was.scroll.Parent ~= nil
 		and was.base == base
 		and was.state == state
-		and was.tab == tab
-		and was.filter == filter
-		and (was.overflow or was.spare == spareRead)
+		and was.tab == view.tab
+		and was.filter == view.filter
+		and (
+			was.spare == spareRead
+			-- rows past the grid: the fill is not drawn, so a new read changes nothing
+			or was.overflow
+		)
 	then
-		drawn = was
+		view.drawn = was
 		Window.filled(w, was.used)
 		return
 	end
@@ -781,13 +840,19 @@ function CosmeticsWindow.refresh(keep: boolean?)
 	end
 	local easy = easyOn()
 	tight = easy and short
-	local all: { CosmeticsViewRules.Tile } = state.tiles[tab] or {}
+	local all: { CosmeticsViewRules.Tile } = tilesOf(view.tab)
+	-- (spaDecorTab) the collection bar is the pets' luck: the Looks window's alone
+	local bar = view.name == CosmeticsViewRules.WINDOW
 	if LiveFlags.isOn(CLEAR_FLAG) then
-		collectionBar(s, holder)
-		heads(s, holder, all, easy, short)
+		if bar then
+			collectionBar(s, holder)
+		end
+		heads(view, s, holder, all, easy, short)
 	else
-		topLine(s, holder)
-		tabs(s, holder)
+		if bar then
+			topLine(s, holder)
+		end
+		tabs(view, s, holder)
 	end
 	local scroll = Instance.new("ScrollingFrame")
 	scroll.Name = "Grid"
@@ -804,7 +869,7 @@ function CosmeticsWindow.refresh(keep: boolean?)
 	local fill = LiveFlags.isOn(FILL_FLAG)
 	local gridHolder = MoreBelow.wrap(scroll, "GridHolder", holder, 12, fill)
 	-- (looksEasy) the height of every tile of the tab, whatever the chip: the window stays still on a chip tap
-	local gridH = gridHeight(s, short, width, if LiveFlags.isOn(SWAP_FLAG) then fullest() else #all)
+	local gridH = gridHeight(s, short, width, if LiveFlags.isOn(SWAP_FLAG) then fullest(view) else #all)
 	if fill then
 		-- (looksFill) a set height windowBig can grow into the card's frame (the holder follows it)
 		scroll.Size = UDim2.new(1, 0, 0, gridH)
@@ -839,7 +904,7 @@ function CosmeticsWindow.refresh(keep: boolean?)
 	layout.SortOrder = Enum.SortOrder.LayoutOrder
 	layout.Parent = grid
 	local shown: { CosmeticsViewRules.Tile } = if easy
-		then CosmeticsViewRules.filter(all, filter)
+		then CosmeticsViewRules.filter(all, view.filter)
 		else all
 	for index, t in shown do
 		tile(t, s, grid, index)
@@ -855,7 +920,9 @@ function CosmeticsWindow.refresh(keep: boolean?)
 		then SHORT_COLUMNS
 		else math.max(1, math.floor((inner + s.gap) / (s.tile.X + s.gap)))
 	local rows = math.ceil(#all / cols) -- every tile of the tab, as gridH: a chip tap keeps the grid still
-	if 12 + rows * s.tile.Y + math.max(rows - 1, 0) * s.gap > gridH and #shown > 0 then
+	local need = 12 + rows * s.tile.Y + math.max(rows - 1, 0) * s.gap
+	local over = need > gridH
+	if over and #shown > 0 then
 		spare = 0 -- (an empty Mine keeps it: its picture takes the room)
 	end
 	if spare > 0 then
@@ -866,7 +933,7 @@ function CosmeticsWindow.refresh(keep: boolean?)
 		RoomFill.spread(scroll, grid)
 	end
 	if LiveFlags.isOn(CLEAR_FLAG) then
-		drawn = {
+		view.drawn = {
 			s = s,
 			short = short,
 			easy = easy,
@@ -875,11 +942,12 @@ function CosmeticsWindow.refresh(keep: boolean?)
 			note = easy and #shown == 0,
 			base = base,
 			state = state,
-			tab = tab,
-			filter = filter,
+			tab = view.tab,
+			filter = view.filter,
 			spare = spareRead,
 			used = spare,
-			overflow = spare == 0 and 12 + rows * s.tile.Y + math.max(rows - 1, 0) * s.gap > gridH,
+			overflow = spare == 0 and over,
+			need = need,
 			gridH = gridH,
 			cols = cols,
 		}
@@ -909,9 +977,9 @@ end
 -- once more a frame later. Now the card keeps its place and size: the tab row and status line (each one row high) and
 -- the tiles inside the grid already placed are drawn again. An empty Mine (its note takes the grid's room) and any
 -- tap before a whole redraw still draw the whole window.
-swap = function(kind: string)
-	tab = kind
-	local w, holder, d = window, content, drawn
+swap = function(view: View, kind: string)
+	view.tab = kind
+	local w, holder, d = view.window, view.content, view.drawn
 	if
 		not LiveFlags.isOn(SWAP_FLAG)
 		or w == nil
@@ -921,15 +989,15 @@ swap = function(kind: string)
 		or d.scroll.Parent == nil
 		or d.easy ~= easyOn()
 	then
-		CosmeticsWindow.refresh()
+		draw(view)
 		return
 	end
-	local all: { CosmeticsViewRules.Tile } = state.tiles[tab] or {}
+	local all: { CosmeticsViewRules.Tile } = tilesOf(view.tab)
 	local shown: { CosmeticsViewRules.Tile } = if d.easy
-		then CosmeticsViewRules.filter(all, filter)
+		then CosmeticsViewRules.filter(all, view.filter)
 		else all
 	if d.note or #shown == 0 then
-		CosmeticsWindow.refresh()
+		draw(view)
 		return
 	end
 	-- a gamepad's pick on the tapped tab or chip stays on it once it is drawn again
@@ -941,7 +1009,7 @@ swap = function(kind: string)
 			old:Destroy()
 		end
 	end
-	heads(d.s, holder, all, d.easy, d.short)
+	heads(view, d.s, holder, all, d.easy, d.short)
 	for _, child in d.grid:GetChildren() do
 		if child:IsA("GuiObject") then
 			child:Destroy()
@@ -951,9 +1019,10 @@ swap = function(kind: string)
 	for index, t in shown do
 		tile(t, d.s, d.grid, index)
 	end
-	d.tab, d.filter = tab, filter
+	d.tab, d.filter = view.tab, view.filter
 	local rows = math.ceil(#all / d.cols)
-	d.overflow = 12 + rows * d.s.tile.Y + math.max(rows - 1, 0) * d.s.gap > d.gridH
+	d.need = 12 + rows * d.s.tile.Y + math.max(rows - 1, 0) * d.s.gap
+	d.overflow = d.need > d.gridH
 	if pickedName then
 		local found = holder:FindFirstChild(pickedName, true)
 		if found and found:IsA("GuiObject") then
@@ -965,21 +1034,38 @@ swap = function(kind: string)
 	end
 end
 
+-- Draws both windows again (each only while open).
+function CosmeticsWindow.refresh()
+	draw(looksView)
+	draw(spaView)
+end
+
 function CosmeticsWindow.set(new: State)
 	state = new
 	CosmeticsWindow.refresh()
 end
 
+-- Opens tab `kind` in the window that shows it (the UI gate's scene): a Spa decor group goes to that window
 function CosmeticsWindow.showTab(kind: string)
-	tab = kind
+	local spaHas = false
+	for _, each in tabsOf(spaView) do
+		spaHas = spaHas or each.kind == kind
+	end
+	if spaHas then
+		spaView.tab = kind
+	else
+		looksView.tab = kind
+	end
 	CosmeticsWindow.refresh()
 end
 
--- (looksEasy) picks the All or Mine chip (the UI gate's scene)
+-- (looksEasy) picks the All or Mine chip in both windows (the UI gate's scene)
 function CosmeticsWindow.showFilter(key: string)
-	filter = if table.find(CosmeticsViewRules.FILTERS, key)
+	local pick = if table.find(CosmeticsViewRules.FILTERS, key)
 		then key
 		else CosmeticsViewRules.FILTERS[1]
+	looksView.filter = pick
+	spaView.filter = pick
 	CosmeticsWindow.refresh()
 end
 
@@ -987,24 +1073,19 @@ function CosmeticsWindow.onWear(fn: (kind: string, item: string) -> ())
 	table.insert(wearListeners, fn)
 end
 
-function CosmeticsWindow.build(root: Instance): Frame
-	local w = Window.new(
-		CosmeticsViewRules.WINDOW,
-		CosmeticsViewRules.TITLE,
-		CosmeticsViewRules.ICON,
-		root
-	)
-	window = w
+local function build(view: View, title: string, badge: string, root: Instance): Frame
+	local w = Window.new(view.name, title, badge, root)
+	view.window = w
 	w.close.Activated:Connect(function()
 		w.layer.Visible = false
 	end)
 	w.layer:GetPropertyChangedSignal("Visible"):Connect(function()
-		CosmeticsWindow.refresh(true)
+		draw(view, true)
 	end)
 	-- (roomFill) the room its tab group's frame leaves changed: the grid takes it
 	RoomFill.onFill(w, function()
 		if RoomFill.on() then
-			CosmeticsWindow.refresh(true)
+			draw(view, true)
 		end
 	end)
 	local holder = box("Looks", w.body)
@@ -1013,12 +1094,24 @@ function CosmeticsWindow.build(root: Instance): Frame
 	local pad = Instance.new("UIPadding")
 	pad.Parent = holder
 	row(holder, false, 10)
-	content = holder
+	view.content = holder
 	local camera = Workspace.CurrentCamera
 	if camera then
-		camera:GetPropertyChangedSignal("ViewportSize"):Connect(CosmeticsWindow.refresh)
+		camera:GetPropertyChangedSignal("ViewportSize"):Connect(function()
+			draw(view)
+		end)
 	end
 	return w.layer
+end
+
+-- The Looks window
+function CosmeticsWindow.build(root: Instance): Frame
+	return build(looksView, CosmeticsViewRules.TITLE, CosmeticsViewRules.ICON, root)
+end
+
+-- (spaDecorTab, issue 3724) The Spa decor window, a tab of Upgrades
+function CosmeticsWindow.buildSpa(root: Instance): Frame
+	return build(spaView, CosmeticsViewRules.SPA_TITLE, CosmeticsViewRules.SPA_ICON, root)
 end
 
 return CosmeticsWindow

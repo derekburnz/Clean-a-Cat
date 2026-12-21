@@ -14,6 +14,7 @@
 -- (patternLooks, issue 2997) The pattern looks are the one thing this window sells: a locked one shows the coin and
 -- its coin price, and a tap on it asks to buy it (`buy`, PatternLookRules.REMOTE through CosmeticsController). With
 -- the switch off they are not listed at all.
+local AdventRules = require(script.Parent:WaitForChild("AdventRules"))
 local ChristmasRules = require(script.Parent:WaitForChild("ChristmasRules"))
 local CollectionRules = require(script.Parent:WaitForChild("CollectionRules"))
 local PassWearRules = require(script.Parent:WaitForChild("PassWearRules"))
@@ -58,6 +59,93 @@ CosmeticsViewRules.TABS_ACCESSORIES = table.freeze({
 -- The window's tabs now: `accessories` is the switch petAccessories.
 function CosmeticsViewRules.tabsNow(accessories: boolean): { Tab }
 	return if accessories then CosmeticsViewRules.TABS_ACCESSORIES else CosmeticsViewRules.TABS
+end
+
+-- (spaDecorTab, issue 3724; Derek 2026-12-21: "spa decor tab maybe should be moved to its own tab in upgrades instead
+-- of pet menu doesnt really fit") The spa looks leave the Looks window for a Spa decor window of their own, a tab of
+-- Upgrades; Looks keeps the pets' tabs, so each has one way in. (issue 3768: "certain decor should have its own tabs
+-- like lights/wallpaper/roof/counter") The Spa decor window's tabs are groups of the spa looks (and the sign trims
+-- the Looks window listed with them), each tab kind DECOR_PREFIX .. group, shown only while it has a look in it.
+CosmeticsViewRules.SPA_FLAG = "spaDecorTab"
+CosmeticsViewRules.SPA_WINDOW = "SpaDecor"
+CosmeticsViewRules.SPA_TITLE = "Spa decor"
+CosmeticsViewRules.SPA_ICON = CosmeticsViewRules.TABS[2].icon
+CosmeticsViewRules.DECOR_PREFIX = "decor:"
+CosmeticsViewRules.DECOR_GROUPS = table.freeze({
+	table.freeze({ key = "walls", say = "Walls" }),
+	table.freeze({ key = "counter", say = "Counter" }),
+	table.freeze({ key = "lights", say = "Lights" }),
+	table.freeze({ key = "roof", say = "Roof" }),
+	table.freeze({ key = "holiday", say = "Holiday" }),
+	table.freeze({ key = "sign", say = "Sign" }),
+}) :: { { key: string, say: string } }
+-- A spa look's group by id; any other spa look is a wall look (colours, wallpapers, the pack spas)
+local DECOR_GROUP: { [string]: string } = {
+	GingerbreadCounter = "counter",
+	StringLights = "lights",
+	SnowyRoof = "roof",
+	Wreath = "holiday",
+	LitTree = "holiday",
+	[AdventRules.STAR] = "holiday",
+}
+
+-- The Spa decor group of `tile`: a sign trim (a tile of another kind among the spa looks) is "sign"
+function CosmeticsViewRules.groupOf(tile: Tile): string
+	if tile.kind ~= PassWearRules.THEME then
+		return "sign"
+	end
+	return DECOR_GROUP[tile.id] or "walls"
+end
+
+-- The tiles of tab `kind` from the window's tiles by kind: a Spa decor group's are its spa looks
+function CosmeticsViewRules.tilesOf(tiles: { [string]: { Tile } }, kind: string): { Tile }
+	if string.sub(kind, 1, #CosmeticsViewRules.DECOR_PREFIX) ~= CosmeticsViewRules.DECOR_PREFIX then
+		return tiles[kind] or {}
+	end
+	local group = string.sub(kind, #CosmeticsViewRules.DECOR_PREFIX + 1)
+	local out: { Tile } = {}
+	for _, each in tiles[PassWearRules.THEME] or {} do
+		if CosmeticsViewRules.groupOf(each) == group then
+			table.insert(out, each)
+		end
+	end
+	return out
+end
+
+-- The tabs window `window` shows now (Looks or Spa decor): `accessories` is the switch petAccessories, `spaOut` the
+-- switch spaDecorTab, `tiles` the window's tiles by kind (a group tab shows only with a look in it, its picture the
+-- first look's). With spaOut off Looks keeps every tab and Spa decor shows none (it has no way in then).
+function CosmeticsViewRules.tabsIn(
+	window: string,
+	accessories: boolean,
+	spaOut: boolean,
+	tiles: { [string]: { Tile } }
+): { Tab }
+	if window == CosmeticsViewRules.SPA_WINDOW then
+		local out: { Tab } = {}
+		if not spaOut then
+			return out
+		end
+		for _, group in CosmeticsViewRules.DECOR_GROUPS do
+			local kind = CosmeticsViewRules.DECOR_PREFIX .. group.key
+			local first = CosmeticsViewRules.tilesOf(tiles, kind)[1]
+			if first then
+				table.insert(out, { kind = kind, icon = first.icon, say = group.say })
+			end
+		end
+		return out
+	end
+	local all = CosmeticsViewRules.tabsNow(accessories)
+	if not spaOut then
+		return all
+	end
+	local kept: { Tab } = {}
+	for _, each in all do
+		if each.kind ~= PassWearRules.THEME then
+			table.insert(kept, each)
+		end
+	end
+	return kept
 end
 
 -- The tiles of `tab`: its kind's, or each of its kinds' in turn.
