@@ -1,0 +1,1 @@
+- `emptyWalls` (issue 3727): every spa nobody has shows a whole back wall, with the two old back doorways closed by wall pieces, instead of two open holes. Client only, a look; needs the new model `CleanACat_Area_BackDoorFill` (Rojo model file, no upload). May go live with the next live publish after Derek has walked round an empty spa on dev.

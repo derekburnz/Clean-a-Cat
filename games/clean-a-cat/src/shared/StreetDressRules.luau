@@ -10,6 +10,9 @@
 --               with a small Empty sign hung on them; the closed spa keeps its drawn curtains but leaves out its
 --               entrance pieces (the half shutter, the mat and the cat: its child Model ending in _Step), and the
 --               waiting signpost is not placed (WaitingSignRules.YIELDS_TO)
+--   emptyWalls  (issue 3727, Derek 2026-12-21: "empty spa's still have the 2 old entrance format at back of spa") every
+--               plot nobody has gets the wall pieces that close its two back doorways: the VIP door's fill at
+--               SpotVipDoor (as a player's plot has it) and the back door's at SpotGardenDoor
 --   codeStall   (with codes and storeTabs) a small booth at the street's CodeStallSpot whose hand prompt opens the
 --               store on its Codes tab; walking up opens nothing
 -- A piece whose model or spot is missing is not placed. Pure, so tests/specs/StreetDressRules.spec.luau covers it.
@@ -24,6 +27,13 @@ StreetDressRules.EMPTY_DOORS_ASSET = "CleanACat_Prop_GlassDoors" -- Effects/Glas
 StreetDressRules.EMPTY_SIGN_ASSET = "CleanACat_Prop_EmptySign"
 StreetDressRules.EMPTY_SCREEN = "Screen" -- the sign's face, front toward the street
 StreetDressRules.EMPTY_TEXT = "Empty"
+StreetDressRules.WALLS_FLAG = "emptyWalls"
+-- The wall pieces in a free plot's back doorways, each at the plot's spot of that name (SpaLayout.slotSpot), in the
+-- order their copies are numbered (EmptyWall_<slot>_<n>).
+StreetDressRules.WALL_FILLS = table.freeze({
+	table.freeze({ spot = "SpotVipDoor", asset = "CleanACat_Area_VipDoorFill" }), -- SpaLayout.VIP_SPOT, VIP_FILL_ASSET
+	table.freeze({ spot = "SpotGardenDoor", asset = "CleanACat_Area_BackDoorFill" }), -- ExpansionRules.SPOT
+}) :: { { spot: string, asset: string } }
 StreetDressRules.CLOSED_STEP = "_Step" -- the end of the name of the closed spa's child Model with its entrance pieces
 StreetDressRules.STALL_NEEDS = table.freeze({ "codes", "storeTabs" })
 StreetDressRules.ARCH_ASSET = "CleanACat_Prop_StreetArch"
@@ -60,7 +70,7 @@ function StreetDressRules.stallOn(isOn: (string) -> boolean): boolean
 end
 
 -- What should stand now, by the name its copy has in the folder: the arches, a closed spa per free slot, shut doors
--- and an Empty sign per free slot and the stall. `free` lists the slots nobody has.
+-- and an Empty sign per free slot, the back doorways' wall pieces per free slot and the stall. `free` lists the slots nobody has.
 function StreetDressRules.wanted(isOn: (string) -> boolean, free: { number }): { string }
 	local out: { string } = {}
 	if isOn(StreetDressRules.ARCH_FLAG) then
@@ -77,6 +87,13 @@ function StreetDressRules.wanted(isOn: (string) -> boolean, free: { number }): {
 		for _, slot in free do
 			table.insert(out, `EmptyDoors_{slot}`)
 			table.insert(out, `EmptySign_{slot}`)
+		end
+	end
+	if isOn(StreetDressRules.WALLS_FLAG) then
+		for _, slot in free do
+			for n in StreetDressRules.WALL_FILLS do
+				table.insert(out, `EmptyWall_{slot}_{n}`)
+			end
 		end
 	end
 	if StreetDressRules.stallOn(isOn) then

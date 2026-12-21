@@ -158,17 +158,7 @@ def _slab(b, x, y, top, w, d, swatch, rot=None, depth=0.6):
     b.box_base((x, y, top - depth), (w, d, depth), swatch, bevel=False, rot=rot)
 
 
-BANK = 1.6                        # how far a lawn bank runs out from a slab's edge (issue 3608)
-
-
-def _bank(b, x, y, top, length, sx, brg):
-    """A lawn bank against a slab's side edge: a wedge whose high side (just under `top`) leans on the slab and whose
-    slope runs down `BANK` studs to below the grass, so the paving meets the lawn without a raised edge. `sx` is the
-    side (+1 the plot's local +X), `length` along the plot's depth."""
-    h = top - Z_GRASS + 0.05
-    turn = facing(brg) + (math.pi / 2 if sx > 0 else -math.pi / 2)
-    b.wedge((x, y, Z_GRASS - 0.06 + h / 2), (length, BANK, h), "leaf_green", bevel=False,
-            rot=Matrix.Rotation(turn, 3, "Z"))
+BANK = 1.6                        # how far the promenade's lawn bank runs out from its rim (issue 3608)
 
 
 def _band(b, r0, r1, z, swatch, n):
@@ -216,15 +206,11 @@ def _ground(b):
         # the forecourt: from the promenade to under the plot's front slab. Derek, 2026-12-19 (issue 3608): "make the
         # front of spa platform to mesh into the map better and blend in well with path not just a clear rectangle
         # front area". It is the promenade's own sand, as wide as the plot, so the promenade widens in front of the
-        # spa instead of a pale box standing across it; the cream walk runs on over it to the spa's apron, and a
-        # lawn bank slopes up to its sides past the promenade (`_bank`), so no slab edge stands over the grass.
+        # spa instead of a pale box standing across it; the cream walk runs on over it to the spa's apron. Its side
+        # lawn banks went with the plot's in issue 3727 (Derek: "remove this side lawn area from both sides of spa").
         fy0, fy1 = RING_R + PLOT_Y[0] - FORE, RING_R + PLOT_Y[0] + 2.0
         x, y = at((fy0 + fy1) / 2, brg)
         _slab(b, x, y, Z_FORE, 2 * PLOT_HALF_W, fy1 - fy0, "paving_sand", rz(brg))
-        for sx in (1, -1):                              # to the plot's front edge, where its own banks go on
-            r0b, r1b = PROM[1] - 0.2, RING_R + PLOT_Y[0]
-            x, y = at((r0b + r1b) / 2, brg, sx * (PLOT_HALF_W + BANK / 2 - 0.02))
-            _bank(b, x, y, Z_FORE, r1b - r0b, sx, brg)
         # the front walk: from under the square to the spa's apron, big cream slabs with sand joints between tan
         # edge bands (Cat Cafe's kerbed walks)
         r0, r1 = SQUARE_R - 4.0, RING_R + PLOT_Y[0] + 0.5

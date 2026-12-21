@@ -524,8 +524,9 @@ def _canopy(b):
 def _yard(b):
     """Grass in the back yard, from just behind the back wall to the plot's back edge, inside the side alleys. On the
     walk-in plot (issue 3608) only behind the building, where the Cat Hotel stands once it is built: the side alleys
-    stay paved all the way back, as the walks beside the spa are, and a lawn bank slopes from the plot's edges down to
-    the town's grass (`_banks`)."""
+    stay paved all the way back, as the walks beside the spa are. Issue 3608 also laid lawn banks along the plot's
+    sides and back; they went in issue 3727 (Derek, 2026-12-21: "remove this side lawn area from both sides of spa"):
+    a green strip beside the paving that read as a stray lawn."""
     y0 = ROOM_Y[1] + WALL_T + 0.02
     y1 = PLOT_Y[1] - 0.1
     if LOBBY:
@@ -533,26 +534,6 @@ def _yard(b):
     else:
         xa, xb = PLOT_X[0] + 0.1, PLOT_X[1] - 0.1
     b.box_base(((xa + xb) / 2, (y0 + y1) / 2, FLOOR - 0.03), (xb - xa, y1 - y0, 0.07), "leaf_green", bevel=False)
-    if LOBBY:
-        _banks(b)
-
-
-BANK = 1.6                        # how far the walk-in plot's lawn banks run out from its edges (town.BANK)
-
-
-def _banks(b):
-    """(issue 3608) Lawn banks against the walk-in plot's sides and back: wedges whose high side leans on the slab just
-    under its top and whose slope runs BANK studs out to under the town's grass (its top -0.03), so the plot meets the
-    lawn without a 0.5 stud box edge. The front has the town's forecourt under it."""
-    h = FLOOR - 0.01 + 0.09
-    z = -0.09 + h / 2
-    y0, y1 = PLOT_Y
-    for sx, x in ((-1, PLOT_X[0]), (1, PLOT_X[1])):
-        b.wedge((x + sx * (BANK / 2 - 0.02), (y0 + y1) / 2, z), (y1 - y0, BANK, h), "leaf_green", bevel=False,
-                rot=Matrix.Rotation(math.pi / 2 if sx > 0 else -math.pi / 2, 3, "Z"))
-    b.wedge(((PLOT_X[0] + PLOT_X[1]) / 2, y1 + BANK / 2 - 0.02, z - 0.004),
-            (PLOT_X[1] - PLOT_X[0] + 2 * BANK, BANK, h - 0.008), "leaf_green", bevel=False,
-            rot=Matrix.Rotation(math.pi, 3, "Z"))
 
 
 GROOVE = 4.0                      # the wainscot's planks: a groove about every this many studs
