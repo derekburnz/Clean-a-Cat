@@ -1,0 +1,1 @@
+- Pictures on world prompt pills (switch promptIcons, issue 3839): `src/client/Controllers/PromptController.luau` (ICONS_FLAG, show's icon pick, preload), rules `src/shared/PromptIconRules.luau` (PICKS), spec `tests/specs/PromptIconRules.spec.luau`
