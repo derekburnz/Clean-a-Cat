@@ -285,7 +285,8 @@ local function finishFor(player: Player)
 		held = #BuildReadyRules.hold(state, ready, now)
 		done = BuildReadyRules.drain(state, ready, function(id: string): boolean
 			-- (tubNow) a tub look waiting for its tap is built too
-			return BuildRules.shown(id, LiveFlags.isOn) and not BuildRules.instant(id, LiveFlags.isOn)
+			return BuildRules.shown(id, LiveFlags.isOn)
+				and not BuildRules.instant(id, LiveFlags.isOn)
 		end)
 		keepReady(save, ready)
 	else
