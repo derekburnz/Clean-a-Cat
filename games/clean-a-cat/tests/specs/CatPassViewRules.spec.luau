@@ -209,11 +209,10 @@ return function()
 					wear = {},
 				}
 				local seen = 0
-				for _, column in
-					CatPassViewRules.wardrobe(state, function(key: string): boolean
-						return key == CatPassViewRules.WEAR_PICTURES_FLAG
-					end)
-				do
+				local function wearOn(key: string): boolean
+					return key == CatPassViewRules.WEAR_PICTURES_FLAG
+				end
+				for _, column in CatPassViewRules.wardrobe(state, wearOn) do
 					for _, tile in { column.top, column.bottom } do
 						if tile then
 							seen += 1
