@@ -81,10 +81,7 @@ local function swap(scene)
 			if bar == nil or find("Collection", layer) ~= bar then
 				error(scene .. ": " .. step[1] .. " drew the whole window again")
 			end
-			if
-				(card.AbsolutePosition - at).Magnitude > 1
-				or (card.AbsoluteSize - size).Magnitude > 1
-			then
+			if (card.AbsolutePosition - at).Magnitude > 1 or (card.AbsoluteSize - size).Magnitude > 1 then
 				error(
 					string.format(
 						"%s: %s moved the card (%.0f,%.0f %.0fx%.0f, was %.0f,%.0f %.0fx%.0f)",
@@ -113,16 +110,7 @@ local function swap(scene)
 				end
 			end
 			if count ~= #want then
-				error(
-					string.format(
-						"%s: %s shows %d tiles, %s has %d",
-						scene,
-						step[1],
-						count,
-						step[2],
-						#want
-					)
-				)
+				error(string.format("%s: %s shows %d tiles, %s has %d", scene, step[1], count, step[2], #want))
 			end
 			local open = find("Tab_" .. step[2], layer)
 			if not open or open:GetAttribute("Open") ~= true then
@@ -162,9 +150,17 @@ local function keep(scene)
 	h.UI.setCosmetics({ top = Rules.top(true, 5, wear), tiles = tiles })
 	h.UI.open("Cosmetics")
 	h.UIShim.advance(1)
-	local layer = game:GetService("Players").LocalPlayer
-		:FindFirstChildOfClass("PlayerGui").HUD.Root.Cosmetics
+	local layer = game:GetService("Players").LocalPlayer:FindFirstChildOfClass("PlayerGui").HUD.Root.Cosmetics
+	-- Looks opens on the tab it was left on; an earlier scene in a full run can leave it on another (issue 3830)
+	local outfitTab = find("Tab_outfit", layer)
+	if outfitTab then
+		h.UIShim.fire(h.UIShim.eventOf(outfitTab, "Activated"))
+		h.UIShim.advance(1)
+	end
 	local first = find("Item_BowTie", layer)
+	if first == nil then
+		error(scene .. ": Looks shows no BowTie tile on its outfit tab")
+	end
 	h.UI.open("Pets")
 	h.UIShim.advance(1)
 	h.UI.open("Cosmetics")
@@ -191,9 +187,7 @@ return {
 		},
 	},
 	close = function()
-		h.UIShim
-			.require("StarterPlayer.StarterPlayerScripts.Client.UI.CosmeticsWindow")
-			.showFilter("all")
+		h.UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.CosmeticsWindow").showFilter("all")
 		h.flag("looksSwap", false)
 	end,
 }

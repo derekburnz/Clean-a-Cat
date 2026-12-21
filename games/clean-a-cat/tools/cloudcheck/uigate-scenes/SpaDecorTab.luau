@@ -77,9 +77,13 @@ local scenes = {
 			if not (layer and layer.Visible) then
 				error("SpaDecorTab: the Spa decor window did not open")
 			end
+			-- (decorOwned, issue 3835; on in dev's switch state) the window lists only owned decor and has no
+			-- All and Mine chips: read it the way the window does
+			local owned =
+				h.UIShim.require("ReplicatedStorage.Shared.LiveFlags").isOn(Rules.OWNED_FLAG)
 			-- every group tab shows its own looks, each with its pill
-			local shown = Rules.tabsIn(Rules.SPA_WINDOW, true, true, tiles)
-			if #shown < 3 then
+			local shown = Rules.tabsIn(Rules.SPA_WINDOW, true, true, tiles, owned)
+			if #shown < (if owned then 2 else 3) then
 				error(
 					"SpaDecorTab: " .. #shown .. " group tabs, want walls, counter, lights and more"
 				)
@@ -101,7 +105,7 @@ local scenes = {
 						end
 					end
 				end
-				local want = #Rules.tilesOf(tiles, group.kind)
+				local want = #Rules.tilesOf(tiles, group.kind, owned)
 				if count ~= want then
 					error(
 						string.format(
@@ -120,7 +124,7 @@ local scenes = {
 			if find("Status", layer) then
 				error("SpaDecorTab: the status line still shows")
 			end
-			if not find("Filter_mine", layer) then
+			if not owned and not find("Filter_mine", layer) then
 				error("SpaDecorTab: no Mine chip")
 			end
 			if find("Tab_outfit", layer) or find("Tab_theme", layer) then

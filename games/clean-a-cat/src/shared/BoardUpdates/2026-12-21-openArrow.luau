@@ -7,4 +7,5 @@ return {
 	flag = "openArrow",
 	line = "New players see an arrow to the cat and the tub.",
 	more = "When the cat or the tub is behind you, an arrow at the screen's edge shows which way to turn.",
+	small = true,
 }
