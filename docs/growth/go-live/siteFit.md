@@ -1,0 +1,1 @@
+- `siteFit` (issue 3725): needs builderKit (rounds) or buildScene (finish scene). A build with copies at several places (Rinser on every tub, seats) is worked at the nearest copy, so the site is one jug, not the whole room. Client only, cosmetic. May go live after Derek has seen a Hand Jug build on dev.
