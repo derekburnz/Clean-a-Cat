@@ -6,8 +6,9 @@
 --
 --   SureButton.isOn()            the switch
 --   SureButton.word(kind)        the word beside the badge while the switch is on, "" while off
---   SureButton.dress(button, room?)   swaps the button's tick picture for the badge; in a tile `room` design px
---                                wide the word goes when the two would not fit (a larger text size)
+--   SureButton.dress(button, room?, snug?)   swaps the button's tick picture for the badge; in a tile `room` design
+--                                px wide the word goes when the two would not fit (a larger text size); `snug` as
+--                                SureButtonRules.keepsWord
 --   SureButton.badge(holder)     draws the badge into a square holder
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TextService = game:GetService("TextService")
@@ -64,7 +65,7 @@ local function wordWidth(words: TextLabel): number
 end
 
 -- The button's picture holder is the child that Icons.draw drew into.
-function SureButton.dress(button: GuiObject, room: number?)
+function SureButton.dress(button: GuiObject, room: number?, snug: boolean?)
 	for _, child in button:GetChildren() do
 		local old = child:FindFirstChild(ICON)
 		if old and child:IsA("GuiObject") then
@@ -75,7 +76,7 @@ function SureButton.dress(button: GuiObject, room: number?)
 			if found and found:IsA("TextLabel") then
 				local words = found :: TextLabel
 				local side = holder.Size.X.Offset
-				if not SureButtonRules.keepsWord(side, wordWidth(words), room) then
+				if not SureButtonRules.keepsWord(side, wordWidth(words), room, snug) then
 					words:Destroy()
 				end
 			end
