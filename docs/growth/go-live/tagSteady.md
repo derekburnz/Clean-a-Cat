@@ -1,0 +1,1 @@
+- `tagSteady` (issue 3743): needs `counterCards` (and `rarityMark` for the face bubble). The face bubble and heart bar over each waiting counter cat stay at one height while the cat loafs, sleeps or stands up. May go live once Derek has watched a counter cat change pose on dev and seen the bubble hold still.

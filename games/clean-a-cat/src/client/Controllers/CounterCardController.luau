@@ -9,6 +9,11 @@
 -- face and a gem in its rarity's colour and shape (shared/RarityMarkRules). The cat's kind (CatKind) gives the
 -- rarity and its dirt level picks the face; nothing is asked of the server.
 --
+-- (switch tagSteady, issue 3743, Derek 2026-12-21: "dont move the circles up and down when cat stands/lies down")
+-- With it on the card and tag hang from a small invisible part that follows the cat's Body with its idle pose taken
+-- off (CatMotion.rest), so a loaf, a sleep or a stretch no longer drags them down and up; a walk along the counter
+-- still carries them.
+--
 -- A card goes when its cat leaves the counter (packed back into the carrier, taken, or the figure goes) or the switch
 -- goes off, and the mats go back to their own colour then.
 local CollectionService = game:GetService("CollectionService")
@@ -34,6 +39,8 @@ local CounterCard = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild
 local CounterCrate =
 	require(script.Parent.Parent:WaitForChild("Effects"):WaitForChild("CounterCrate")) :: any
 local RarityTag = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("RarityTag"))
+-- (tagSteady) the cat's rest frame, its idle pose taken off
+local CatMotion = require(script.Parent.Parent:WaitForChild("Effects"):WaitForChild("CatMotion")) :: any
 
 local CounterCardController = {}
 
@@ -58,6 +65,13 @@ local FX_FLAG = "counterCardFx"
 local matColors: { [BasePart]: Color3 } = {} -- each tinted mat's own colour, to put back
 local guiParent: Instance? = nil
 local RETRY_SECONDS = { 0.25, 1, 3 } -- timed tries for a newcomer's card that could not show at once (issue 853)
+
+local STEADY_FLAG = "tagSteady"
+-- (tagSteady) Each counter cat's steady part and the Body it follows. One per cat for as long as the cat lives, so a
+-- card made again (a redraw, a fade out) hangs from the same part. Moved every frame by moveSteady.
+type Steady = { part: BasePart, body: BasePart, offAt: number? } -- offAt: when its card went
+local STEADY_KEEP = 3 -- seconds a part outlives its card, for the card's fade out and a quick redraw
+local steadies: { [Model]: Steady } = {}
 
 local function on(): boolean
 	return CounterCardRules.on(LiveFlags.isOn)
@@ -257,6 +271,62 @@ local function fitTags()
 	end
 end
 
+-- (tagSteady) Where the Body of `cat` would be with no idle pose: its lift and tilt taken off, its walk kept.
+local function restOf(cat: Model, body: BasePart): CFrame
+	local pivot = cat:GetPivot()
+	local rest: CFrame = CatMotion.rest(cat, pivot)
+	-- body = pivot * k^-1 with k the pivot in the Body's frame, so the Body at rest is rest * k^-1
+	return rest * body.CFrame:ToObjectSpace(pivot):Inverse()
+end
+
+-- (tagSteady) The part the card and tag of `cat` hang from: a small invisible one at the Body's rest place.
+local function steadyFor(cat: Model, body: BasePart): BasePart
+	local had = steadies[cat]
+	if had and had.part.Parent ~= nil then
+		had.body = body
+		had.offAt = nil
+		return had.part
+	end
+	local part = Instance.new("Part")
+	part.Name = "TagSteady"
+	part.Anchored = true
+	part.CanCollide = false
+	part.CanQuery = false
+	part.CanTouch = false
+	part.CastShadow = false
+	part.Transparency = 1
+	part.Size = Vector3.new(0.2, 0.2, 0.2)
+	part.CFrame = restOf(cat, body)
+	part.Parent = Workspace
+	steadies[cat] = { part = part, body = body }
+	return part
+end
+
+-- (tagSteady) Every steady part to its Body's rest place; gone once its cat is.
+local function moveSteady()
+	local now = os.clock()
+	for cat, steady in steadies do
+		if shown[cat] == nil and steady.offAt == nil then
+			steady.offAt = now
+		end
+		local offAt = steady.offAt
+		if
+			cat.Parent == nil
+			or steady.body.Parent == nil
+			or steady.part.Parent == nil
+			or (offAt ~= nil and now - offAt > STEADY_KEEP)
+		then
+			steadies[cat] = nil
+			steady.part:Destroy()
+		else
+			local at = restOf(cat, steady.body)
+			if steady.part.CFrame ~= at then
+				steady.part.CFrame = at
+			end
+		end
+	end
+end
+
 local function drop(cat: Model)
 	local entry = shown[cat]
 	if entry == nil then
@@ -303,10 +373,11 @@ local function add(cat: Instance, figure: Model)
 		return
 	end
 	local model = cat :: Model
-	local adornee = model.PrimaryPart or model:FindFirstChildWhichIsA("BasePart", true)
-	if adornee == nil then
+	local body = model.PrimaryPart or model:FindFirstChildWhichIsA("BasePart", true)
+	if body == nil then
 		return
 	end
+	local adornee: BasePart = if LiveFlags.isOn(STEADY_FLAG) then steadyFor(model, body :: BasePart) else body :: BasePart
 	local motion: CounterCard.Motion? = nil
 	if LiveFlags.isOn(FX_FLAG) then
 		for old in grown do
@@ -324,9 +395,9 @@ local function add(cat: Instance, figure: Model)
 	end
 	local slim = LiveFlags.isOn(CounterCardRules.SLIM_FLAG)
 	local entry: Shown = {
-		card = CounterCard.new(adornee :: BasePart, guiParent :: Instance, motion, slim),
-		tag = tagFor(model, figure, adornee :: BasePart),
-		adornee = adornee :: BasePart,
+		card = CounterCard.new(adornee, guiParent :: Instance, motion, slim),
+		tag = tagFor(model, figure, adornee),
+		adornee = adornee,
 		slim = slim,
 		ring = RarityMarkRules.ring(LiveFlags.isOn),
 		scale = 1,
@@ -511,6 +582,7 @@ function CounterCardController.Start()
 		RarityMarkRules.RING_FLAG,
 		RarityMarkRules.ALWAYS_FLAG,
 		CounterCrate.CARD_FLAG :: string,
+		STEADY_FLAG,
 	}
 	for _, flag in CounterCardRules.NEEDS do
 		table.insert(flags, flag)
@@ -521,6 +593,9 @@ function CounterCardController.Start()
 	end
 	player:GetAttributeChangedSignal(SpaLayout.SLOT_ATTRIBUTE):Connect(rebuild)
 	RunService.Heartbeat:Connect(function(dt: number)
+		if next(steadies) ~= nil then
+			moveSteady()
+		end
 		if next(shown) ~= nil then
 			sizeTags()
 		end
