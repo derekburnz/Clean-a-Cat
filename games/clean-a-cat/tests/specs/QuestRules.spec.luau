@@ -59,28 +59,31 @@ return function()
 			expect(QuestRules.dailyCount(allOn)).to.equal(2)
 		end)
 
-		it("draws five different daily quests with dailyFive on, topping up a day already drawn", function()
-			local b = book()
-			QuestRules.refresh(b, 10, 2, withThree, seq({ 0, 0, 0 }))
-			expect(#b.daily).to.equal(3)
-			local first = b.daily[1]
-			b.progress[first] = 2
-			-- the switch goes on mid day: the day keeps its three and their progress, and gets two more at once
-			expect(QuestRules.refresh(b, 10, 2, withFive, seq({ 0.99, 0.5 }))).to.equal(true)
-			expect(#b.daily).to.equal(5)
-			expect(b.daily[1]).to.equal(first)
-			expect(b.progress[first]).to.equal(2)
-			expect(QuestRules.refresh(b, 10, 2, withFive, seq({ 0 }))).to.equal(false) -- full: kept
-			QuestRules.refresh(b, 11, 2, withFive, seq({ 0.3, 0.7, 0.1, 0.9, 0.5 }))
-			expect(#b.daily).to.equal(5)
-			local seen: { [string]: boolean } = {}
-			for _, id in b.daily do
-				expect(seen[id]).to.equal(nil)
-				expect(QuestRules.get(id) ~= nil).to.equal(true)
-				seen[id] = true
+		it(
+			"draws five different daily quests with dailyFive on, topping up a day already drawn",
+			function()
+				local b = book()
+				QuestRules.refresh(b, 10, 2, withThree, seq({ 0, 0, 0 }))
+				expect(#b.daily).to.equal(3)
+				local first = b.daily[1]
+				b.progress[first] = 2
+				-- the switch goes on mid day: the day keeps its three and their progress, and gets two more at once
+				expect(QuestRules.refresh(b, 10, 2, withFive, seq({ 0.99, 0.5 }))).to.equal(true)
+				expect(#b.daily).to.equal(5)
+				expect(b.daily[1]).to.equal(first)
+				expect(b.progress[first]).to.equal(2)
+				expect(QuestRules.refresh(b, 10, 2, withFive, seq({ 0 }))).to.equal(false) -- full: kept
+				QuestRules.refresh(b, 11, 2, withFive, seq({ 0.3, 0.7, 0.1, 0.9, 0.5 }))
+				expect(#b.daily).to.equal(5)
+				local seen: { [string]: boolean } = {}
+				for _, id in b.daily do
+					expect(seen[id]).to.equal(nil)
+					expect(QuestRules.get(id) ~= nil).to.equal(true)
+					seen[id] = true
+				end
+				expect(QuestRules.dailyCount(withFive)).to.equal(5)
 			end
-			expect(QuestRules.dailyCount(withFive)).to.equal(5)
-		end)
+		)
 
 		it("keeps the extra daily quests out of the pool with dailyFive off", function()
 			for day = 1, 30 do

@@ -126,8 +126,7 @@ end
 function QuestRules.dailyCount(isOn: IsOn): number
 	return if isOn(QuestRules.FIVE_FLAG)
 		then QuestRules.DAILY_COUNT_FIVE
-		elseif isOn(QuestRules.THREE_FLAG)
-		then QuestRules.DAILY_COUNT_THREE
+		elseif isOn(QuestRules.THREE_FLAG) then QuestRules.DAILY_COUNT_THREE
 		else QuestRules.DAILY_COUNT
 end
 
