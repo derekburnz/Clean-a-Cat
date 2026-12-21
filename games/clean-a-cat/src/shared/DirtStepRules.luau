@@ -37,7 +37,12 @@ end
 
 -- Does this wash get the perfume for its dirt alone? `rare` is LaterStepRules.perfumed's answer (the rarity's
 -- perfume), which always wins. Never the kitten (`mascot`).
-function DirtStepRules.perfumes(level: unknown, rare: boolean, mascot: boolean, on: boolean): boolean
+function DirtStepRules.perfumes(
+	level: unknown,
+	rare: boolean,
+	mascot: boolean,
+	on: boolean
+): boolean
 	if rare then
 		return true
 	end
