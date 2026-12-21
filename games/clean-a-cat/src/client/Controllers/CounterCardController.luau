@@ -40,7 +40,8 @@ local CounterCrate =
 	require(script.Parent.Parent:WaitForChild("Effects"):WaitForChild("CounterCrate")) :: any
 local RarityTag = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("RarityTag"))
 -- (tagSteady) the cat's rest frame, its idle pose taken off
-local CatMotion = require(script.Parent.Parent:WaitForChild("Effects"):WaitForChild("CatMotion")) :: any
+local CatMotion =
+	require(script.Parent.Parent:WaitForChild("Effects"):WaitForChild("CatMotion")) :: any
 
 local CounterCardController = {}
 
@@ -377,7 +378,9 @@ local function add(cat: Instance, figure: Model)
 	if body == nil then
 		return
 	end
-	local adornee: BasePart = if LiveFlags.isOn(STEADY_FLAG) then steadyFor(model, body :: BasePart) else body :: BasePart
+	local adornee: BasePart = if LiveFlags.isOn(STEADY_FLAG)
+		then steadyFor(model, body :: BasePart)
+		else body :: BasePart
 	local motion: CounterCard.Motion? = nil
 	if LiveFlags.isOn(FX_FLAG) then
 		for old in grown do
