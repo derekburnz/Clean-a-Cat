@@ -21,7 +21,7 @@ local GuideRules = require(Shared:WaitForChild("GuideRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local OpenArrowRules = require(Shared:WaitForChild("OpenArrowRules"))
 
-local Client = script.Parent.Parent
+local Client = (script.Parent :: Instance).Parent :: Instance
 local UIFolder = Client:WaitForChild("UI")
 local Comfort = require(UIFolder:WaitForChild("Comfort"))
 local Icons = require(UIFolder:WaitForChild("HUD"):WaitForChild("Icons"))
