@@ -12,7 +12,7 @@ areas: [gameplay, model, design, vfx]
 - **Walls read as one smooth surface:** no patch of another room's colours or trim left where a doorway was walled in. "back of store still shows a little bit of the wall miss designed and not smooth all across like cat hotel colors sneaking in" (2026-12-20, issue 3665, switch `wallFill`)
 - **The spa ceiling sits high enough** that roof decorations never flash into the camera; a height change must not break any decoration or build. (2026-12-19, issue 3607)
 - **Things line up:** helper tubs sit in line with the other tubs, not parked at the back. (2026-12-10)
-- **No pointless parts:** a roof starts at the rim; trim that reads as a pointless extension goes. (2026-12-10)
+- **No pointless parts:** a roof starts at the rim; trim that reads as a pointless extension goes. (2026-12-10) No green lawn strip down the sides of the spa: "remove this side lawn area from both sides of spa" (2026-12-21, issue 3727). An empty spa shows a whole back wall, not the old doorways (2026-12-21, issue 3727, switch `emptyWalls`).
 - **Nothing floats,** effects included (no Z's hanging in the air). Check: [floating-model-parts](../recurring/floating-model-parts.md)
 - **Cat hotel:** a roomy play space, never rows of stalls. (2026-12-09) Its back windows are real see-through windows (2026-12-19, issue 3575); no old door leaf left on a wall (2026-12-19, issue 3574). Its guests walk on their legs between spots (never slide, pop or bounce in place) and do different things at once, such as one in the tunnel, one on a cat tree and one at a food bowl: "not exactly like that but that sort of vibe" (2026-12-20, issue 3688).
 
