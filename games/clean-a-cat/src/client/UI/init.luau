@@ -620,6 +620,11 @@ function UI.init()
 		WindowTabs.add("Shop", "Supplies", "SupplyShampoo", shopOnly(false, has("Supplies")))
 		WindowTabs.add("Build", "Build", "Build", always)
 		WindowTabs.add("Build", "Supplies", "SupplyShampoo", shopOnly(true, has("Supplies")))
+		-- (spaDecorTab, issue 3724; Derek 2026-12-21: "spa decor tab maybe should be moved to its own tab in upgrades
+		-- instead of pet menu doesnt really fit") the spa looks: a tab of Upgrades, no longer of Looks
+		WindowTabs.add("Build", "SpaDecor", "ThemeMint", function()
+			return LiveFlags.isOn("spaDecorTab") and looksShown()
+		end)
 		WindowTabs.add("Quests", "Quests", "Quests", always)
 		-- (questPassAwards off) the CatPass and Trophies have no other way in once the tray is gone, so they are
 		-- Quests tabs until the Quests window's own Pass and Awards tabs take over
@@ -816,6 +821,8 @@ function UI.init()
 	end)
 	-- (cosmeticsMenu, issue 2195) the Looks window, from its own HUD button; required here to spare a local
 	windows.Cosmetics = require(script:WaitForChild("CosmeticsWindow")).build(root)
+	-- (spaDecorTab, issue 3724) the Spa decor window, a tab of Upgrades (the spa looks left Looks for it)
+	windows.SpaDecor = require(script:WaitForChild("CosmeticsWindow")).buildSpa(root)
 	SupplyWindow.onEmpty(function()
 		UI.toast("Out of stock", "warning") -- (supplyShop, issue 1884) Use pressed with none left
 	end)
