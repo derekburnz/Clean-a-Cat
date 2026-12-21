@@ -958,8 +958,9 @@ def _facade(b):
 # relatively plain and blank when you first start and you should upgrade it overtime"), named for the spa tier that
 # brings them (#1989, Design-Agent): `_Show_Tier2_Floor_Decor` the tub rug and the plants, `_Show_Tier2_Outside_Decor`
 # the flower box, the pots and the lamp posts (with `_Show_Tier2_Outside_Flowers` and `_Show_Tier2_Outside_Glow`),
-# `_Show_Tier3_Walls_WallArt` the wall pieces' solid plates and `_Show_Tier3_Walls_Decor` their relief and the towel shelf,
-# `_Show_Tier2_Walls_Decor` the pennants along the side walls (issue 2325).
+# `_Show_Tier3_Walls_WallArt` the wall pieces' solid plates and `_Show_Tier3_Walls_Decor` their relief and the towel shelf.
+# No pennants along the side walls any more (issue 3700, Derek 2026-12-20: "this does not fit a lot of cosmetic themes
+# so remove them"): tier 2's string of pastel diamonds (issue 2325) clashed with the wall looks drawn over the walls.
 # The game leaves out the ones whose tier is not built. What stays in `_Decor`, `_WallArt` and `_Glow` does a job:
 # the pendant lamps, the yard fence and the clock.
 def _decor(b):
@@ -1023,42 +1024,6 @@ def _show_floor(b):
         b.cyl_base((x, y, F - 0.006), 0.7 * k, 1.4 * k, "terracotta", segments=10, bevel=False, radius2=0.85 * k)
         b.sphere((x, y, F + 2.2 * k), 1.1 * k, "leaf_green", segments=8, rings=6)
         b.sphere((x + 0.3 * k, y - 0.2 * k, F + 3.0 * k), 0.7 * k, "leaf_dark", segments=8, rings=5)
-
-
-BUNTING = ("spa_bubblegum", "spa_sky", "pastel_butter", "spa_mint")
-
-
-def _bunting(b, wall, ya, yb, z, sag, k0=0):
-    """A string of pennants along a side wall from ya to yb, as Catch a Cat Cafe strings them along its shop's
-    walls (its plot.py `_string_lights`): a cord in straight pieces that sags `sag`, hung on a peg at each end that
-    goes back into the wall, a flag on the middle of each piece. A flag hangs from the piece itself, never from the
-    curve the pieces follow, and every other piece is slimmer, so no two share a side plane at a joint."""
-    sx = 1 if wall == "left" else -1
-    xw = ROOM_X[0] if wall == "left" else ROOM_X[1]
-    x = xw + sx * 0.3
-    n = max(3, round((yb - ya) / 2.2))
-    pts = [(ya + (yb - ya) * i / n, z - sag * 4 * (i / n) * (1 - i / n)) for i in range(n + 1)]
-    for y in (ya, yb):                                 # the pegs: from inside the wall out past the cord
-        b.box((xw + sx * 0.16, y, z), (0.38, 0.12, 0.12), "caramel_wood", bevel=False)
-    for i, ((y1_, z1_), (y2_, z2_)) in enumerate(zip(pts, pts[1:])):
-        ln = math.hypot(y2_ - y1_, z2_ - z1_)
-        ang = math.atan2(z2_ - z1_, y2_ - y1_)
-        t = 0.07 - 0.015 * (i % 2)
-        ym, zm = (y1_ + y2_) / 2, (z1_ + z2_) / 2
-        b.box((x, ym, zm), (t, ln + 0.06, t), "fur_charcoal", bevel=False, rot=Matrix.Rotation(ang, 3, "X"))
-        # the flag: a square stood on its corner, its top corner inside the cord; each a hair thinner than the last
-        f = 0.74
-        b.box((x + sx * 0.002 * (i % 3), ym, zm - f * 0.707 + 0.06), (0.05 - 0.004 * (i % 3), f, f),
-              BUNTING[(k0 + i) % len(BUNTING)], bevel=False, rot=Matrix.Rotation(math.radians(45) + ang * 0.0, 3, "X"))
-
-
-def _show_walls2(b):
-    """Tier 2's wall pieces (issue 2325): one string of pennants along each side wall at the front of the room,
-    from the front wall to the first ceiling beam, and in the walk-in lobby on under it to the beam over the
-    counter. High over anything that stands or hangs on those walls, and over a resting camera (SHELF_MIN)."""
-    yb = beam_rows()[1 if LOBBY else 0] - 0.45
-    for k, wall in enumerate(("left", "right")):
-        _bunting(b, wall, ROOM_Y[0] + 0.75, yb, FLOOR + 10.95, 1.2 if LOBBY else 0.75, k0=k)
 
 
 def _show_walls_decor(b):
@@ -1233,7 +1198,7 @@ def build_plot(mat):
              ("_Facade_Decor", _facade), ("_WallArt", _wall_art), ("_Glow", _glow),
              ("_Show_Tier2_Floor_Decor", _show_floor), ("_Show_Tier2_Outside_Decor", _show_outside),
              ("_Show_Tier2_Outside_Flowers", _flowers), ("_Show_Tier2_Outside_Glow", _show_outside_glow),
-             ("_Show_Tier2_Walls_Decor", _show_walls2), ("_Show_Tier2_Outside_Canopy", _canopy), ("_Show_Tier2_Outside_Trim_Decor", lambda b: _trim(b, wood=True)),
+             ("_Show_Tier2_Outside_Canopy", _canopy), ("_Show_Tier2_Outside_Trim_Decor", lambda b: _trim(b, wood=True)),
              ("_Show_Tier3_Walls_WallArt", lambda b: _wall_art(b, show=True)), ("_Show_Tier3_Walls_Decor", _show_walls_decor),
              ("_Show_Tier3_Outside_Decor", _show_front3)]
     if COUNTER and LOBBY:                              # the walk-in counter, a place at a time (#2000)
