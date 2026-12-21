@@ -312,7 +312,14 @@ function EventGachaService.Start()
 			send(player, save, nil)
 		end
 	end)
-	for _, flag in { EventGachaRules.FLAG, EventGachaRules.ROBUX_FLAG, ChristmasRules.FLAG, EventGachaRules.GIFT_FLAG } do
+	for _, flag in
+		{
+			EventGachaRules.FLAG,
+			EventGachaRules.ROBUX_FLAG,
+			ChristmasRules.FLAG,
+			EventGachaRules.GIFT_FLAG,
+		}
+	do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
 			:Connect(sendAll)
 	end

@@ -275,7 +275,12 @@ end
 
 -- Whether a Snow Crate buy may go ahead: the event running, fewer than SNOW_MAX bought (no count limit with `noCap`,
 -- switch snowNoCap) and bells enough.
-function ChristmasRules.canBuySnow(running: boolean, bells: number, bought: number, noCap: boolean?): boolean
+function ChristmasRules.canBuySnow(
+	running: boolean,
+	bells: number,
+	bought: number,
+	noCap: boolean?
+): boolean
 	local room = noCap == true or bought < ChristmasRules.SNOW_MAX
 	return running and room and bells >= ChristmasRules.SNOW_PRICE
 end

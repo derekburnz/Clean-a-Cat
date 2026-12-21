@@ -221,7 +221,9 @@ function BellViewRules.snow(
 		priceText = BellViewRules.format(ChristmasRules.SNOW_PRICE),
 		afford = not full and have >= ChristmasRules.SNOW_PRICE,
 		rare = `Epic+ {rare}`,
-		say = if noCap then "Snow Crate" else `Snow Crate, {count} of {ChristmasRules.SNOW_MAX} bought`,
+		say = if noCap
+			then "Snow Crate"
+			else `Snow Crate, {count} of {ChristmasRules.SNOW_MAX} bought`,
 	}
 end
 

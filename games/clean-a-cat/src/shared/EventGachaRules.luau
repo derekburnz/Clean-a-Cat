@@ -108,7 +108,14 @@ end
 -- (issue 2243) `free` counts the free roll tokens from the Christmas Pass's free track: an x1 roll spends one before
 -- any bells, with the same rollOne; left at the event's end, each turns into FREE_BELLS bells' worth of coins.
 -- (globeGift, issue 3752) `gift` is true once the one welcome free roll was given, so it never comes twice.
-export type State = { rolls: number, pity: number, shards: number, paid: number, free: number, gift: boolean }
+export type State = {
+	rolls: number,
+	pity: number,
+	shards: number,
+	paid: number,
+	free: number,
+	gift: boolean,
+}
 
 EventGachaRules.FREE_MAX = 10 -- the free tokens a save may hold (the pass gives 3 in all)
 EventGachaRules.FREE_BELLS = EventGachaRules.BELLS[1] -- a token's worth at the event's end, in bells

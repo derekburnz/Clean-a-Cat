@@ -97,7 +97,10 @@ local function show(player: Player)
 	player:SetAttribute(
 		ChristmasRules.SNOW_ATTRIBUTE,
 		if LiveFlags.isOn(CrateRules.SNOW_FLAG)
-			then ChristmasRules.snowBought(save.bellsSnow, LiveFlags.isOn(ChristmasRules.SNOW_NO_CAP_FLAG))
+			then ChristmasRules.snowBought(
+				save.bellsSnow,
+				LiveFlags.isOn(ChristmasRules.SNOW_NO_CAP_FLAG)
+			)
 			else nil
 	)
 	player:SetAttribute(ChristmasRules.BELLS_ATTRIBUTE, bellsOf(save))

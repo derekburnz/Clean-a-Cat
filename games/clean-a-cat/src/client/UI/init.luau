@@ -1179,7 +1179,10 @@ end
 function UI.setGacha(open: boolean, globe: any)
 	-- (globeGift, issue 3752) the free rolls waiting, for the red "!" on the booth's Snow Globe Open
 	local free = if type(globe) == "table" then globe.freeWaiting else nil
-	require(script:WaitForChild("EventBoothWindow")).setGacha(open, if type(free) == "number" then free else 0)
+	require(script:WaitForChild("EventBoothWindow")).setGacha(
+		open,
+		if type(free) == "number" then free else 0
+	)
 	require(script:WaitForChild("GachaWindow")).set(globe)
 	local frame = windows.SnowGlobe
 	if frame and frame.Visible and not open then
