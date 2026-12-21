@@ -39,6 +39,7 @@ local spreads: { [GuiObject]: Spread } = setmetatable({}, { __mode = "k" }) :: a
 local inners: { [GuiObject]: GuiObject } = setmetatable({}, { __mode = "k" }) :: any
 local watched: { [GuiObject]: boolean } = setmetatable({}, { __mode = "k" }) :: any
 local waiting: { [GuiObject]: boolean } = setmetatable({}, { __mode = "k" }) :: any
+local tops: { [GuiObject]: boolean } = setmetatable({}, { __mode = "k" }) :: any -- lists kept at the top
 
 function RoomFill.on(): boolean
 	return LiveFlags.isOn(RoomFill.FLAG)
@@ -272,7 +273,13 @@ local function apply(list: GuiObject)
 	local per = screenPer(list)
 	local perRows = screenPer(rowsFrame)
 	local rows = rowsOf(rowsFrame, layout)
-	if RoomFill.on() and list.Visible and list.AbsoluteSize.Y > 0 and rows > 0 then
+	if
+		RoomFill.on()
+		and not tops[list]
+		and list.Visible
+		and list.AbsoluteSize.Y > 0
+		and rows > 0
+	then
 		local box = list.AbsoluteSize.Y / per
 		local listPad = if rowsFrame ~= list then list:FindFirstChildOfClass("UIPadding") else nil
 		if listPad then
@@ -336,7 +343,14 @@ end
 -- now and whenever the box, its rows or its layout change. The rows are laid out top to bottom by a UIListLayout or
 -- a UIGridLayout in `list` itself, or in `inner` (a frame at the list's top that grows with its rows: a grid inside
 -- a scrolling list). Call it after each redraw: a list already watched is spread again.
-function RoomFill.spread(list: GuiObject, inner: GuiObject?)
+-- With `top` (buildTop, issue 3764) the rows keep the window's own gaps from the top and the room left stays under
+-- them; a share added before is taken back.
+function RoomFill.spread(list: GuiObject, inner: GuiObject?, top: boolean?)
+	if top == true then
+		tops[list] = true
+	else
+		tops[list] = nil
+	end
 	if not watched[list] then
 		watched[list] = true
 		list:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()

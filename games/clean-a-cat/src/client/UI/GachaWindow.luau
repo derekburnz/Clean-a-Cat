@@ -27,6 +27,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local EventGachaRules = require(Shared:WaitForChild("EventGachaRules"))
 local GachaViewRules = require(Shared:WaitForChild("GachaViewRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+local RoundFill = require(script.Parent:WaitForChild("RoundFill"))
 
 local BuyGuard = require(script.Parent:WaitForChild("BuyGuard"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
@@ -666,7 +667,7 @@ local function clearPity(c: typeof(CLEAR.full), parent: Instance, order: number)
 	local fill = box("Fill", bar)
 	fill.BackgroundTransparency = 0
 	fill.BackgroundColor3 = Color3.fromHex(GachaViewRules.COLOUR.Legendary)
-	fill.Size = UDim2.fromScale(done / EventGachaRules.PITY, 1)
+	RoundFill.set(fill, done / EventGachaRules.PITY) -- (barRound) inside the round ends
 	Kit.corner(fill, UDim.new(0.5, 0))
 	local count = ink(`{done}/{EventGachaRules.PITY}`, c.line, bar, 1)
 	count.AnchorPoint = Vector2.new(0.5, 0.5)

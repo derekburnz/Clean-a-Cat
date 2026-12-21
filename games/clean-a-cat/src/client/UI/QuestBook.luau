@@ -20,7 +20,9 @@ local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local QuestRules = require(Shared:WaitForChild("QuestRules"))
 local QuestTabsViewRules = require(Shared:WaitForChild("QuestTabsViewRules"))
 local QuestViewRules = require(Shared:WaitForChild("QuestViewRules"))
+local RoundFill = require(script.Parent:WaitForChild("RoundFill"))
 
+local ClaimAllButton = require(script.Parent:WaitForChild("ClaimAllButton"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
 local OddsBadge = require(script.Parent:WaitForChild("OddsBadge"))
@@ -142,6 +144,10 @@ local CRATE_ROW_FLAG = "crateRow"
 -- bar: the card has three clean slots, the crate picture, the words and bar, and the chances button at the right,
 -- which opens the crate's list of what is inside.
 local WEEK_CARD_FLAG = "weekCrateCard"
+-- (questTight, issue 3780) Derek 2026-12-21: "too much space between today's quests"; "put it closer together not
+-- so spaced"; "awards section of quest menu is a good example of what looks good". Today and This week rows stack
+-- from the top with the row gap, as the Awards tab does, in place of RoomFill spreading them over the list.
+local TIGHT_FLAG = "questTight"
 local TAB_SLACK = 8 -- design px: room in a fixed tab pill for the chosen pill's outlined words (crateWeek)
 local redrawNow: () -> () = function() end -- set to redraw below (a tab tap redraws)
 
@@ -376,7 +382,7 @@ local function drawQuest(
 		local fill = frame("Fill", bar)
 		fill.BackgroundTransparency = 0
 		fill.BackgroundColor3 = accent or BAR_FILL
-		fill.Size = UDim2.fromScale(QuestViewRules.fill(entry), 1)
+		RoundFill.set(fill, QuestViewRules.fill(entry)) -- (barRound) inside the round ends
 		Kit.corner(fill, UDim.new(0.5, 0))
 		local count = Kit.outlined("Count", bar)
 		count.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -407,7 +413,7 @@ local function drawQuest(
 	local fill = frame("Fill", track)
 	fill.BackgroundTransparency = 0
 	fill.BackgroundColor3 = accent or BAR_FILL
-	fill.Size = UDim2.fromScale(QuestViewRules.fill(entry), 1)
+	RoundFill.set(fill, QuestViewRules.fill(entry)) -- (barRound) inside the round ends
 	Kit.corner(fill, UDim.new(0.5, 0))
 end
 
@@ -519,7 +525,7 @@ local function drawCrate(parent: Frame, order: number, s: Sizes, weekly: { Quest
 		local fill = frame("Fill", bar)
 		fill.BackgroundTransparency = 0
 		fill.BackgroundColor3 = WEEK_ACCENT
-		fill.Size = UDim2.fromScale(if total > 0 then done / total else 0, 1)
+		RoundFill.set(fill, if total > 0 then done / total else 0) -- (barRound) inside the round ends
 		Kit.corner(fill, UDim.new(0.5, 0))
 		local count = words("Count", mid, s.count)
 		count.LayoutOrder = 4
@@ -605,7 +611,7 @@ local function drawCrateBanner(
 	local fill = frame("Fill", bar)
 	fill.BackgroundTransparency = 0
 	fill.BackgroundColor3 = if crateTaken then BAR_FILL else WEEK_ACCENT
-	fill.Size = UDim2.fromScale(if total > 0 then done / total else 0, 1)
+	RoundFill.set(fill, if total > 0 then done / total else 0) -- (barRound) inside the round ends
 	Kit.corner(fill, UDim.new(0.5, 0))
 	local count = words("Count", mid, s.count)
 	count.LayoutOrder = 2
@@ -778,6 +784,39 @@ local function redrawTabs(p: Parts, s: Sizes, scale: number, short: boolean)
 			extraPill(tabs, key, 2 + index, scale)
 		end
 	end
+	-- (questClaimRow, issue 3780) the Claim all at the right end of the tab row, on every tab, while two or more
+	-- award stars wait: a spacer pushes it right; where the row is too short for its words it is the gift and count
+	local rowAll = QuestTabs.rowClaimAll()
+	if rowAll then
+		local tabH = math.max(TAB_H, math.ceil(MIN_TAP / scale))
+		local used = 0
+		local pills = 0
+		for _, child in tabs:GetChildren() do
+			if child:IsA("TextButton") then
+				pills += 1
+				used += if child.AutomaticSize == Enum.AutomaticSize.X
+					then measureTab(child.Text) + 36
+					else child.Size.X.Offset
+			end
+		end
+		-- the list's gaps (the spacer adds one), the pills' outlines and room for words drawn wider than measured
+		local gaps = pills * 10 + 6 + 12
+		local bare = colW - used - gaps < ClaimAllButton.topWidth(tabH)
+		local claimW = if bare
+			then ClaimAllButton.bareWidth(tabH)
+			else ClaimAllButton.topWidth(tabH)
+		local fits = colW - used - gaps - claimW - 10 >= 0
+		QuestTabs.setRowFits(fits)
+		if fits then
+			local push = frame("Push", tabs)
+			push.LayoutOrder = 90
+			push.Size = UDim2.fromOffset(colW - used - gaps - claimW - 10, 1)
+			-- the holder 6 px taller than the row, so the button is the full tap height (its outline draws outside)
+			ClaimAllButton.drawTop(tabs, 91, tabH, tabH + 6, rowAll, QuestTabs.claimAll, bare)
+		end
+	else
+		QuestTabs.setRowFits(true)
+	end
 	-- (crateBanner) the weekly crate in the tab row's right end; the reset line then has a line of its own.
 	-- (questPassAwards) with four tabs the row has no room for it: the crate is the This week card (crateRow).
 	local crateRow = LiveFlags.isOn(CRATE_ROW_FLAG) or extra
@@ -888,8 +927,16 @@ local function redrawTabs(p: Parts, s: Sizes, scale: number, short: boolean)
 	-- issue 2735: the list is as tall as the tallest tab's (up to the room), so the window keeps one height and the
 	-- tab row stays under the finger from tab to tab
 	local tallest = contentH
+	-- (questTight) the Today and This week lists set the height, close rows with no band under them; the Awards and
+	-- Pass tabs scroll inside that height
+	local tight = LiveFlags.isOn(TIGHT_FLAG)
+	if tight then
+		tallest = 0
+	end
 	for _, key in shownTabs do
-		tallest = math.max(tallest, contentOf(key :: Tab))
+		if not tight or key == "today" or key == "week" then
+			tallest = math.max(tallest, contentOf(key :: Tab))
+		end
 	end
 	local rowH = if tab == "week" and short then s.rowH - 12 else s.rowH
 	cards.Size = UDim2.new(1, 0, 0, math.max(rowH + 6, math.min(tallest, room)))
@@ -900,12 +947,17 @@ local function redrawTabs(p: Parts, s: Sizes, scale: number, short: boolean)
 	local holder: Frame = cards :: any
 	-- (roomFill, issue 3646) the list grows into the room its tab group's frame leaves under it, and its rows spread
 	-- over a list taller than they are (the tallest tab's, the frame's), so no blank band shows under the last row
-	local fill = RoomFill.spare(p.window)
+	-- (questTight) no growing into the frame's room either: the rows would sit over a blank band
+	local fill = if tight then 0 else RoomFill.spare(p.window)
 	if fill > 0 then
 		cards.Size = UDim2.new(1, 0, 0, cards.Size.Y.Offset + fill)
 	end
 	Window.filled(p.window, fill)
-	RoomFill.spread(cards)
+	if tight then
+		cards.ScrollingEnabled = contentH > cards.Size.Y.Offset
+	else
+		RoomFill.spread(cards)
+	end
 	if other then
 		QuestTabs.draw(tab, holder, s)
 	elseif tab == "today" then

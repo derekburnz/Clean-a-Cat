@@ -120,8 +120,30 @@ function PerkRules.power(kind: string): (string?, number)
 	return PerkRules.POWER_PERK[power], PerkRules.POWER[power][rarity] or 0
 end
 
--- A pet's extra perks at one star, as the switch makes them; nil for a kind with no entry.
-function PerkRules.petExtra(kind: string, big: boolean?): { [string]: number }?
+-- (switch rarityLadder, issue 3761; Derek 2026-12-21: "make legendary pets much better ... almost always better
+-- rarities should have better stats then previous") With the switch on every pet has all four extra perks at least
+-- LADDER_FLOOR[rarity], so each rarity's every line is at least the best of the rarity below at one star (Common's
+-- best is Ghost's 10% patience, Uncommon's 10%, Rare's Nebula 15% patience, Epic's 20%). A Legendary's own perks
+-- (Blaze's rare cats and helpers, King's and Queen's luck, Bloom's and Solstice's speed) are its signature: twice
+-- its old share, at least LADDER_SIGNATURE. Tips are CrateRules.LADDER_BOOST. The caps make room (LADDER_CAPS; hand
+-- speed stays lower so mud still takes real scrubbing). tests/specs/RarityLadder.spec.luau proves the ladder.
+PerkRules.LADDER_FLOOR = table.freeze({
+	Common = 0,
+	Uncommon = 0.1,
+	Rare = 0.12,
+	Epic = 0.2,
+	Legendary = 0.3,
+}) :: { [string]: number }
+PerkRules.LADDER_SIGNATURE = 0.45
+PerkRules.LADDER_CAPS = table.freeze({
+	rarer = 0.6,
+	patience = 0.6,
+	speed = 0.4,
+	helperSpeed = 0.6,
+}) :: { [string]: number }
+
+-- A pet's extra perks at one star before the ladder, as the switches make them; nil for a kind with no entry.
+local function ownExtra(kind: string, big: boolean?): { [string]: number }?
 	local perk, share = PerkRules.power(kind)
 	if perk then
 		return { [perk] = share }
@@ -129,9 +151,34 @@ function PerkRules.petExtra(kind: string, big: boolean?): { [string]: number }?
 	return (if CrateRules.bigOn(big) then PerkRules.BIG_PETS else PerkRules.PETS)[kind]
 end
 
+-- A pet's extra perks at one star, as the switches make them; nil for a kind with no entry. `ladder` is for tests.
+function PerkRules.petExtra(kind: string, big: boolean?, ladder: boolean?): { [string]: number }?
+	local own = ownExtra(kind, big)
+	local rarity = CrateRules.rarityOf(kind)
+	if not CrateRules.ladderOn(ladder) or rarity == nil then
+		return own
+	end
+	local floor = PerkRules.LADDER_FLOOR[rarity] or 0
+	local out: { [string]: number } = {}
+	for _, perk in PerkRules.EXTRA do
+		local mine = if own then own[perk] or 0 else 0
+		if rarity == "Legendary" and mine > 0 then
+			mine = math.max(mine * 2, PerkRules.LADDER_SIGNATURE)
+		end
+		local share = math.max(mine, floor)
+		if share > 0 then
+			out[perk] = share
+		end
+	end
+	return out
+end
+
 -- The most `perk` gives from pets and the Cat Index together, as the switch makes it. (crateKinds) The two speeds
--- may reach POWER_SPEED_CAP; `kinds` is for tests.
-function PerkRules.cap(perk: string, big: boolean?, kinds: boolean?): number
+-- may reach POWER_SPEED_CAP; `kinds` is for tests. (rarityLadder) LADDER_CAPS; `ladder` is for tests.
+function PerkRules.cap(perk: string, big: boolean?, kinds: boolean?, ladder: boolean?): number
+	if CrateRules.ladderOn(ladder) then
+		return PerkRules.LADDER_CAPS[perk] or 0
+	end
 	local cap = (if CrateRules.bigOn(big) then PerkRules.BIG_CAPS else PerkRules.CAPS)[perk] or 0
 	local power = if kinds ~= nil then kinds else CrateRules.kindsOn()
 	if (perk == "speed" or perk == "helperSpeed") and power then
@@ -149,10 +196,10 @@ function PerkRules.none(): Perks
 end
 
 -- One pet's perks at `star`: its tips (CrateRules.boost) and its extra lines times the star.
-function PerkRules.ofPet(kind: string, star: number, big: boolean?): Perks
+function PerkRules.ofPet(kind: string, star: number, big: boolean?, ladder: boolean?): Perks
 	local out = PerkRules.none()
-	out.tips = CrateRules.boost(kind, star, big)
-	local extra = PerkRules.petExtra(kind, big)
+	out.tips = CrateRules.boost(kind, star, big, nil, ladder)
+	local extra = PerkRules.petExtra(kind, big, ladder)
 	if extra == nil then
 		return out
 	end

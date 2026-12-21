@@ -1,0 +1,1 @@
+- `takeQuiet` (issue 3806): "Take the cat" and "Put the cat in the tub" point again on standing still only while the guide is on its first goal; after that only the first time ever. Client only. Check on dev past the first goal: stand still with a cat waiting, in the spa and in town: no finger. Live on Derek's word.

@@ -30,3 +30,4 @@ areas: [gameplay, design, growth, tools, sound, qa]
 - **Store page video:** follow the repo steps ([gameplay-take](../../areas/motion-fx/video-tools/page-video/gameplay-take.md): HUD on, game camera, 1x, real 1920x1080, under 45 s) and record only after the in-shot fixes are in. "make sure next time pc is online that it is recorded properly" (2026-12-19, issue 3567)
 - **No caps on bells buys:** players buy as many event items as their bells pay for. "don't put a cap on buying" (2026-12-21, Snow Crate, issue 3751, switch `snowNoCap`)
 - **A free first taste:** one free Snow Globe roll the first time, with a red "!" on Open until it is used (2026-12-21, issue 3752, switch `globeGift`)
+- **Tub look upgrades are instant**, no timer or bar, and **construction never shows in the wash view**: "make these type of tub upgrades no timer", "make sure construction areas never ruin minigame scene" (2026-12-21, issue 3729, `tubNow`, `washNoSite`)

@@ -1,0 +1,1 @@
+- `dailyFive` (issue 3780): needs `quests`. Five daily quests a day (weekly stays three); a day already drawn is topped up. May go live once Derek has seen five dailies on dev.

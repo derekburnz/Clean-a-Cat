@@ -392,6 +392,17 @@ GuideRules.LOUD_FIRST = step(
 	"wash"
 )
 
+-- Switch goalEnd (issue 3734; Derek 2026-12-21: "just remove next goal after all tutorial goals are done no need to
+-- reptitively show wash 9 cats and an arrow its annoying"). Past its fixed list the guide has nothing left: the endless
+-- "Wash N cats" step (MORE_ID) never counts, so it never pays or toasts, and GuideViewRules gives the card no line.
+GuideRules.END_FLAG = "goalEnd"
+GuideRules.MORE_ID = "washMore"
+
+-- Whether `which` is the endless step that goalEnd ends, under the switches `isOn`.
+function GuideRules.ended(which: Step?, isOn: (flag: string) -> boolean): boolean
+	return which ~= nil and which.id == GuideRules.MORE_ID and isOn(GuideRules.END_FLAG)
+end
+
 -- Switch dirtyGoal (issue 3369): "Wash a dirty cat" counts a dirt level 3 or 4 cat washed by hand, which a common cat
 -- is only now and then, so the goal sat for many washes. While it is current the server makes sure a muddy cat is
 -- in the line (SpaService.newOrder). The step's id is DIRTY_STEP.
@@ -542,7 +553,7 @@ local function stepOf(
 	end
 	local goal = GuideRules.moreGoal(place - #list, small, pace)
 	return {
-		id = "washMore",
+		id = GuideRules.MORE_ID,
 		text = `Wash {goal} cats`,
 		goal = goal,
 		coins = goal * (if pace then GuideRules.PACE_MORE_PAY else GuideRules.MORE_PAY),
@@ -714,6 +725,7 @@ function GuideRules.count(guide: Guide, facts: Facts, isOn: IsOn, offered: Offer
 		current == nil
 		or current.counts == nil
 		or not GuideRules.available(current, isOn, offered)
+		or GuideRules.ended(current, isOn) -- (goalEnd) nothing past the fixed list counts
 	then
 		return false
 	end

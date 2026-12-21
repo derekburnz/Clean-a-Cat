@@ -30,12 +30,20 @@ local AchievementController = {}
 
 local player = Players.LocalPlayer
 
+-- (questClaimRow, issue 3780) Derek 2026-12-21: "put a small red exclamation mark on the actual quests symbol if
+-- their are stuff to claim": with that switch the Quests button's "!" also follows the Awards list itself (a star
+-- shown with its Claim), not only the server's waiting count, so the two can never disagree.
+local ROW_FLAG = "questClaimRow" -- QuestTabs.ROW_FLAG
+
 local function alert()
 	local waiting = player:GetAttribute(AchievementRules.WAITING_ATTRIBUTE)
 	local any = LiveFlags.isOn(AchievementRules.FLAG) and type(waiting) == "number" and waiting > 0
 	local inQuests = LiveFlags.isOn(AWARDS_FLAG)
+	local listed = LiveFlags.isOn(AchievementRules.FLAG)
+		and LiveFlags.isOn(ROW_FLAG)
+		and QuestTabs.waiting("awards") > 0
 	SideButtons.setAlert(AchievementRules.WINDOW, any and not inQuests)
-	SideButtons.setAlert("Quests", any and inQuests)
+	SideButtons.setAlert("Quests", (any or listed) and inQuests)
 end
 
 function AchievementController.Init(_controllers: { [string]: any }) end
@@ -74,11 +82,14 @@ function AchievementController.Start()
 					then { rows = rows, titleEntries = cleanTitles }
 					else nil
 			)
+			alert() -- (questClaimRow) the "!" follows the list just drawn
 		end)
 	player:GetAttributeChangedSignal(AchievementRules.WAITING_ATTRIBUTE):Connect(alert)
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. AchievementRules.FLAG)
 		:Connect(alert)
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. AWARDS_FLAG)
+		:Connect(alert)
+	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. ROW_FLAG)
 		:Connect(alert)
 	alert()
 end

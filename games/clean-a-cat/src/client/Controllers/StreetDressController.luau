@@ -5,7 +5,8 @@
 -- the moment a player takes it) and the code stall, whose hand prompt opens the store on its Codes tab. Nothing opens
 -- by itself and nothing goes over the network. A piece whose model or spot is missing is left out. With emptyDoors
 -- (issue 3317) a plot nobody has also gets the spa's glass doors, shut and still, and a small Empty sign on them, and
--- its closed spa leaves out its entrance pieces; none of it collides, takes a tap or stops the camera.
+-- its closed spa leaves out its entrance pieces; none of it collides, takes a tap or stops the camera. With emptyWalls
+-- (issue 3727) its old VIP doorway is walled in and the hotel's doorway gets a shut door, solid like the wall.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
@@ -78,6 +79,14 @@ local function plan(name: string): (string?, CFrame?, string?)
 	local sign = tonumber(string.match(name, "^EmptySign_(%d+)$"))
 	if sign then
 		return StreetDressRules.EMPTY_SIGN_ASSET, SpaLayout.slotFrame(sign), nil
+	end
+	local wallSlot, wallN = string.match(name, "^EmptyWall_(%d+)_(%d+)$")
+	if wallSlot and wallN then
+		local fill = StreetDressRules.WALL_FILLS[tonumber(wallN) :: number]
+		if fill == nil then
+			return nil, nil, nil
+		end
+		return fill.asset, SpaLayout.slotSpot(fill.spot, tonumber(wallSlot) :: number), nil
 	end
 	if name == "Stall" then
 		return StreetDressRules.STALL_ASSET, streetSpot(StreetDressRules.STALL_SPOT), nil

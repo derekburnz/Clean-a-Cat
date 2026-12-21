@@ -8,7 +8,7 @@ areas: [ui, design]
 
 Size, place and opening rules: [menus-and-windows](menus-and-windows.md). Single screens: [menu-screens](menu-screens.md).
 
-- **Claim buttons never take their own row:** the button sits on the card it claims. (2026-12-16) A Claim all has no card: it sits at the top right of its window, beside the tabs, never a row of its own: "add claim all to top right of index instead of in its own row" (2026-12-19, issue 3597, switch `claimAllTop`).
+- **Claim buttons never take their own row:** the button sits on the card it claims. (2026-12-16) A Claim all has no card: it sits at the top right of its window, beside the tabs, never a row of its own: "add claim all to top right of index instead of in its own row" (2026-12-19, issue 3597, switch `claimAllTop`). Said again for Quests: "move claim all for quests menu to be in line with the today/thisweek/awards just on the right of it not its own claim all row" (2026-12-21, issue 3780, switch `questClaimRow`); the window's button then shows a small red "!" while anything waits to claim.
 - **The recap button is Claim!** for the reward card; it never walks off to grab the next cat by itself (the "our pick" faces may). (2026-12-16, issue 3333)
 - **The step list stays short:** done steps fade out and the rest move up, so it never covers the scene. (2026-12-16, issue 3361)
 - **Reward pictures fill their card,** big enough to sell the reward, never a small icon in a big box. (2026-12-16)
@@ -25,3 +25,4 @@ Size, place and opening rules: [menus-and-windows](menus-and-windows.md). Single
 - Pick-one choices (HUD size, songs) are dropdowns with text options, not rows of little picture boxes. (2026-12-09)
 - No coin count in a menu's corner (2026-12-09), except a window that spends its own currency, which shows that balance top right (2026-12-19, below). Volume sliders start at 50%. (2026-12-09)
 - No pop-up over a full-screen menu except a warning or a purchase confirmation.
+- **A button works on the first tap.** No hidden second-tap step on Finish now: "sometimes top finish button ... doesn't always work right away" (2026-12-21, issue 3808, `finishOneTap`)

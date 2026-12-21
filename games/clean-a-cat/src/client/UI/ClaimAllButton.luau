@@ -10,8 +10,11 @@
 --   ClaimAllButton.draw(parent, order, tap, waiting, fn)   draws the row (a Frame named ClaimAllRow) and returns it
 --   ClaimAllButton.topOn()                                 (claimAllTop) the Index's Claim all sits in its top row
 --   ClaimAllButton.topWidth(tap)                           the compact button's width, its contents measured
---   ClaimAllButton.drawTop(parent, order, tap, h, waiting, fn)  the compact button (a Frame named ClaimAllTop,
---                                                          topWidth(tap) wide and h tall) with its red count inside
+--   ClaimAllButton.drawTop(parent, order, tap, h, waiting, fn, bare)  the compact button (a Frame named ClaimAllTop,
+--                                                          topWidth(tap) wide and h tall) with its red count inside;
+--                                                          `bare` (questClaimRow) leaves the words out where a row
+--                                                          has no room for them: the gift and the count, bareWidth wide
+--   ClaimAllButton.bareWidth(tap)                          the bare compact button's width
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -34,6 +37,7 @@ ClaimAllButton.TEXT = 24
 -- (claimAllTop, issue 3597) Derek, 2026-12-19: "add claim all to top right of index instead of in its own row"
 ClaimAllButton.TOP_FLAG = "claimAllTop"
 ClaimAllButton.TOP_EDGE = 12 -- design px: room each side of the top button's contents (and its outline)
+ClaimAllButton.BARE_EDGE = 7 -- design px: the same for the bare button (questClaimRow), which fits a phone's tab row
 
 function ClaimAllButton.isOn(): boolean
 	return LiveFlags.isOn(ClaimAllButton.FLAG) and LiveFlags.isOn(ClaimAllRules.FLAG)
@@ -65,6 +69,11 @@ function ClaimAllButton.topWidth(tap: number): number
 	)
 end
 
+-- (questClaimRow, issue 3780) the compact button with no words: the gift picture and the red count
+function ClaimAllButton.bareWidth(tap: number): number
+	return math.ceil(picSize(tap) + ClaimAllButton.DOT + 6 + ClaimAllButton.BARE_EDGE * 2)
+end
+
 local function frame(name: string, parent: Instance): Frame
 	local f = Instance.new("Frame")
 	f.Name = name
@@ -74,7 +83,13 @@ local function frame(name: string, parent: Instance): Frame
 	return f
 end
 
-local function button(parent: Instance, tap: number, waiting: number, inline: boolean): TextButton
+local function button(
+	parent: Instance,
+	tap: number,
+	waiting: number,
+	inline: boolean,
+	bare: boolean?
+): TextButton
 	local b = Instance.new("TextButton")
 	b.Name = "ClaimAll"
 	b.AutoButtonColor = true
@@ -104,6 +119,7 @@ local function button(parent: Instance, tap: number, waiting: number, inline: bo
 	label.LayoutOrder = 2
 	label.TextSize = ClaimAllButton.TEXT
 	label.Text = ClaimAllRules.LABEL
+	label.Visible = bare ~= true
 
 	-- the red count, half over the button's top right corner, inside the row's ROOM; (claimAllTop) inline after the
 	-- words, so nothing pokes out of a row that has no room above it
@@ -163,12 +179,16 @@ function ClaimAllButton.drawTop(
 	tap: number,
 	h: number,
 	waiting: number,
-	fn: () -> ()
+	fn: () -> (),
+	bare: boolean?
 ): Frame
 	local holder = frame("ClaimAllTop", parent)
 	holder.LayoutOrder = order
-	holder.Size = UDim2.fromOffset(ClaimAllButton.topWidth(tap), h)
-	local b = button(holder, tap, waiting, true)
+	holder.Size = UDim2.fromOffset(
+		if bare then ClaimAllButton.bareWidth(tap) else ClaimAllButton.topWidth(tap),
+		h
+	)
+	local b = button(holder, tap, waiting, true, bare)
 	b.AnchorPoint = Vector2.new(0.5, 0.5)
 	b.Position = UDim2.fromScale(0.5, 0.5)
 	-- the outline draws outside the button: leave it room inside the holder

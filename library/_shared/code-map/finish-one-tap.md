@@ -1,0 +1,1 @@
+- Top Finish now on one tap (finishOneTap, issue 3808): `src/client/UI/HUD/BuildTracker.luau` (`drawFinish`'s press).

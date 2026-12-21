@@ -23,6 +23,7 @@ Windows and menus have their own page: [menus-and-windows](menus-and-windows.md)
 - **Left quick menu:** Shop, Build, Cats, Helpers, Claim, then Pets as the sixth. Looks is a tab of Pets. (2026-12-08, 2026-12-16)
 - Nothing sits in the middle of the screen: ads and offers go to a side or the quick menu. (2026-12-03, said again 2026-12-15)
 - Bonuses live in the money boosts card, not as HUD chips. Bells are not in the money display: a small gentle side pop, total in the event shop. (2026-12-09)
+- The bells "+N" pop sits right beside the coin amount (just left of the coin pill), slightly bigger than the first side pop: "make the +# bells pop up slightly bigger and move it to be beside the money amount". (2026-12-21, issue 3759, switch bellBeside)
 - No cat face bubbles on the HUD. (2026-11-26)
 - Prompts are small buttons in our own look, never big black ones that block the view. (2026-11-24)
 

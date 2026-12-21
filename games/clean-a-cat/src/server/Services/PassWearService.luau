@@ -36,6 +36,7 @@ local CatPassRules = require(Shared:WaitForChild("CatPassRules"))
 local CatalogueRules = require(Shared:WaitForChild("CatalogueRules"))
 local ChristmasRules = require(Shared:WaitForChild("ChristmasRules"))
 local CollectionRules = require(Shared:WaitForChild("CollectionRules"))
+local CounterLookRules = require(Shared:WaitForChild("CounterLookRules"))
 local Guard = require(Shared:WaitForChild("Guard"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local LooksPackRules = require(Shared:WaitForChild("LooksPackRules"))
@@ -46,6 +47,7 @@ local SolidWallRules = require(Shared:WaitForChild("SolidWallRules"))
 local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
 local ThemeInsideRules = require(Shared:WaitForChild("ThemeInsideRules"))
 local ThemeOutsideRules = require(Shared:WaitForChild("ThemeOutsideRules"))
+local WallPatternRules = require(Shared:WaitForChild("WallPatternRules"))
 
 local AssetStashService = require(script.Parent:WaitForChild("AssetStashService"))
 local CounterGrowService = require(script.Parent:WaitForChild("CounterGrowService"))
@@ -54,6 +56,7 @@ local NetService = require(script.Parent:WaitForChild("NetService"))
 local StationService = require(script.Parent:WaitForChild("StationService"))
 local Telemetry = require(script.Parent:WaitForChild("Telemetry"))
 
+local CounterLook = require(script.Parent.Parent.Util.CounterLook)
 local SpaInside = require(script.Parent.Parent.Util.SpaInside)
 local SpaOutside = require(script.Parent.Parent.Util.SpaOutside)
 local SpaPlain = require(script.Parent.Parent.Util.SpaPlain)
@@ -88,6 +91,7 @@ local function clearTheme(player: Player)
 	if standing then
 		SpaOutside.undress(standing) -- (outsideLooks) the plot's trim and bands get their own colours back
 		SpaInside.undress(standing) -- (insideLooks, issue 2824) and the inside bands, pilasters and posts
+		CounterLook.undress(standing) -- (counterLooks, issue 3769) and the counter
 		standing:Destroy()
 	end
 end
@@ -167,6 +171,7 @@ local function drawTheme(player: Player, item: string?)
 		if inside then
 			SpaInside.dress(plot, standing, item)
 		end
+		CounterLook.dress(plot, standing, item) -- (counterLooks, issue 3769) a new build or place takes it too
 		return
 	end
 	clearTheme(player)
@@ -238,6 +243,8 @@ local function drawTheme(player: Player, item: string?)
 	if inside then
 		SpaInside.dress(plot, clone, item)
 	end
+	-- (counterLooks, issue 3769) a counter look dresses the whole counter, not only its fronts
+	CounterLook.dress(plot, clone, item)
 	if wallTwin then
 		CounterGrowService.refresh(player) -- its fronts of places not bought yet go away with those places
 	end
@@ -463,6 +470,8 @@ function PassWearService.Start()
 			ThemeOutsideRules.FRONT_FLAG, -- (frontLooks, issue 3033)
 			ThemeInsideRules.OVERHEAD_FLAG, -- (overheadLooks, issue 3073)
 			SolidWallRules.FILL_FLAG, -- (wallFill, issue 3665)
+			WallPatternRules.BEHIND_FLAG, -- (paperBehind, issue 3745)
+			CounterLookRules.FLAG, -- (counterLooks, issue 3769)
 		}
 	do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)

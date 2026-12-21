@@ -196,5 +196,36 @@ return function()
 				seen[key] = true
 			end
 		end)
+		it(
+			"gives every outfits and themes tile its own picture with wearPictures on (issue 3778)",
+			function()
+				local ReplicatedStorage = game:GetService("ReplicatedStorage")
+				local LiveFlags = require(ReplicatedStorage.Shared.LiveFlags)
+				local PassWearRules = require(ReplicatedStorage.Shared.PassWearRules)
+				local CosmeticsViewRules = require(ReplicatedStorage.Shared.CosmeticsViewRules)
+				expect(LiveFlags.OFF_BY_DEFAULT[CatPassViewRules.WEAR_PICTURES_FLAG]).to.equal(true)
+				local state: PassWearRules.State = {
+					owned = { outfit = { "BowTie", "CoolCap" }, theme = { "Mint", "Disco" } },
+					wear = {},
+				}
+				local seen = 0
+				local function wearOn(key: string): boolean
+					return key == CatPassViewRules.WEAR_PICTURES_FLAG
+				end
+				for _, column in CatPassViewRules.wardrobe(state, wearOn) do
+					for _, tile in { column.top, column.bottom } do
+						if tile then
+							seen += 1
+							local kind = tile.wearKind or ""
+							expect(tile.icon).to.equal(
+								CosmeticsViewRules.icon(kind, tile.wearItem or "")
+							)
+							expect(tile.icon ~= "Pets" and tile.icon ~= "Build").to.equal(true)
+						end
+					end
+				end
+				expect(seen >= 9).to.equal(true)
+			end
+		)
 	end)
 end
