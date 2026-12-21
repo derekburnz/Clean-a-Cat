@@ -1,6 +1,6 @@
 --!strict
--- QuestRules: the quest book (issue 516; tuning section 11). Two daily quests (three with dailyThree) drawn from the pool each day of the
--- player's own calendar (SaveSchema.day) and three weekly quests from Monday 00:00 UTC. Each pays its coins once,
+-- QuestRules: the quest book (issue 516; tuning section 11). Two daily quests (three with dailyThree, five with
+-- dailyFive) drawn from the pool each day of the player's own calendar (SaveSchema.day) and three weekly quests from Monday 00:00 UTC. Each pays its coins once,
 -- as soon as it is done; finishing all three weekly quests gives one normal crate, earned and never sold. Quests count
 -- what the player already does with a customer's cat washed by hand: each wash brings its facts (Facts) and every
 -- open quest of that kind moves on. A quest whose switch is off (its facts never come) is not drawn.
@@ -16,6 +16,12 @@ QuestRules.DAILY_COUNT = 2
 -- Design-Agent's, under the same switch.
 QuestRules.THREE_FLAG = "dailyThree"
 QuestRules.DAILY_COUNT_THREE = 3
+-- (switch dailyFive, issue 3780, Derek 2026-12-21: "too much space between today's quests and make it 5 not 3";
+-- "weekly being 3 is fine") a day has DAILY_COUNT_FIVE daily quests, drawn from DAILY and DAILY_MORE, so days still
+-- differ. Unlike dailyThree, a day already drawn with fewer is topped up at once (its drawn quests and their progress
+-- kept), so the player sees five the moment the switch goes on. Wins over dailyThree.
+QuestRules.FIVE_FLAG = "dailyFive"
+QuestRules.DAILY_COUNT_FIVE = 5
 QuestRules.WEEK_CRATE = "normal" -- quest.weeklyCrate
 QuestRules.OPEN_AT = 360 -- seconds of play before the book opens (the Quests button at about 6:00 of the first session)
 QuestRules.OPEN_ATTRIBUTE = "QuestsOpen" -- Player attribute: true once the book is open (QuestViewRules.OPEN_ATTRIBUTE)
@@ -59,6 +65,14 @@ QuestRules.DAILY = table.freeze({
 	quest("early2", "Take 2 cats early", 2, 40, "early", "heartBar"),
 }) :: { Quest }
 
+-- (dailyFive) three more daily quests, in the pool only with that switch on. They count facts every wash already
+-- sends (SpaService's washed facts), so no server change beyond the draw.
+QuestRules.DAILY_MORE = table.freeze({
+	quest("wash10", "Wash 10 customer cats", 10, 90, "wash"),
+	quest("special1", "Wash a special visitor's cat", 1, 60, "special", "specialVisitors"),
+	quest("dirt4x2", "Wash 2 cats at dirt level 4", 2, 70, "dirt4", "dirtLevels"),
+}) :: { Quest }
+
 -- quest.weekly
 QuestRules.WEEKLY = table.freeze({
 	quest("wStars20", "Get 3 stars on 20 cats", 20, 300, "threeStars", "heartBar"),
@@ -67,7 +81,7 @@ QuestRules.WEEKLY = table.freeze({
 }) :: { Quest }
 
 local BY_ID: { [string]: Quest } = {}
-for _, list in { QuestRules.DAILY, QuestRules.WEEKLY } do
+for _, list in { QuestRules.DAILY, QuestRules.DAILY_MORE, QuestRules.WEEKLY } do
 	for _, q in list do
 		BY_ID[q.id] = q
 	end
@@ -110,7 +124,9 @@ end
 
 -- How many daily quests a new day draws under the switches `isOn`.
 function QuestRules.dailyCount(isOn: IsOn): number
-	return if isOn(QuestRules.THREE_FLAG)
+	return if isOn(QuestRules.FIVE_FLAG)
+		then QuestRules.DAILY_COUNT_FIVE
+		elseif isOn(QuestRules.THREE_FLAG)
 		then QuestRules.DAILY_COUNT_THREE
 		else QuestRules.DAILY_COUNT
 end
@@ -130,8 +146,35 @@ function QuestRules.weekly(isOn: IsOn): { Quest }
 	return out
 end
 
+-- The daily quests a day may draw under `isOn`: DAILY, and DAILY_MORE with dailyFive on.
+local function dailyPool(isOn: IsOn): { Quest }
+	local out: { Quest } = table.clone(QuestRules.DAILY)
+	if isOn(QuestRules.FIVE_FLAG) then
+		for _, q in QuestRules.DAILY_MORE do
+			table.insert(out, q)
+		end
+	end
+	return out
+end
+
+-- Draws daily quests into `daily` until it holds dailyCount, never one it holds already.
+local function draw(daily: { string }, isOn: IsOn, random: () -> number)
+	local pool: { string } = {}
+	for _, q in dailyPool(isOn) do
+		if available(q, isOn) and table.find(daily, q.id) == nil then
+			table.insert(pool, q.id)
+		end
+	end
+	local count = QuestRules.dailyCount(isOn)
+	while #daily < count and #pool > 0 do
+		local pick = math.clamp(math.floor(random() * #pool) + 1, 1, #pool)
+		table.insert(daily, table.remove(pool, pick) :: string)
+	end
+end
+
 -- Brings `book` to `today` and `week`: a new day draws dailyCount different daily quests (`random` gives 0 to 1)
 -- and clears their progress; a new week clears the weekly quests and the crate. True when anything changed.
+-- (dailyFive) a day already drawn with fewer than dailyCount is topped up, keeping what it has.
 function QuestRules.refresh(
 	book: Book,
 	today: number,
@@ -142,24 +185,20 @@ function QuestRules.refresh(
 	local changed = false
 	if book.day ~= today then
 		book.day = today
-		for _, q in QuestRules.DAILY do
-			book.progress[q.id] = nil
-			book.claimed[q.id] = nil
-		end
-		local pool: { string } = {}
-		for _, q in QuestRules.DAILY do
-			if available(q, isOn) then
-				table.insert(pool, q.id)
+		for _, list in { QuestRules.DAILY, QuestRules.DAILY_MORE } do
+			for _, q in list do
+				book.progress[q.id] = nil
+				book.claimed[q.id] = nil
 			end
 		end
 		local daily: { string } = {}
-		local count = QuestRules.dailyCount(isOn)
-		while #daily < count and #pool > 0 do
-			local pick = math.clamp(math.floor(random() * #pool) + 1, 1, #pool)
-			table.insert(daily, table.remove(pool, pick) :: string)
-		end
+		draw(daily, isOn, random)
 		book.daily = daily
 		changed = true
+	elseif isOn(QuestRules.FIVE_FLAG) and #book.daily < QuestRules.dailyCount(isOn) then
+		local before = #book.daily
+		draw(book.daily, isOn, random)
+		changed = #book.daily > before
 	end
 	if book.week ~= week then
 		book.week = week

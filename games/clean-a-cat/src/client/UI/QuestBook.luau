@@ -21,6 +21,7 @@ local QuestRules = require(Shared:WaitForChild("QuestRules"))
 local QuestTabsViewRules = require(Shared:WaitForChild("QuestTabsViewRules"))
 local QuestViewRules = require(Shared:WaitForChild("QuestViewRules"))
 
+local ClaimAllButton = require(script.Parent:WaitForChild("ClaimAllButton"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
 local OddsBadge = require(script.Parent:WaitForChild("OddsBadge"))
@@ -142,6 +143,10 @@ local CRATE_ROW_FLAG = "crateRow"
 -- bar: the card has three clean slots, the crate picture, the words and bar, and the chances button at the right,
 -- which opens the crate's list of what is inside.
 local WEEK_CARD_FLAG = "weekCrateCard"
+-- (questTight, issue 3780) Derek 2026-12-21: "too much space between today's quests"; "put it closer together not
+-- so spaced"; "awards section of quest menu is a good example of what looks good". Today and This week rows stack
+-- from the top with the row gap, as the Awards tab does, in place of RoomFill spreading them over the list.
+local TIGHT_FLAG = "questTight"
 local TAB_SLACK = 8 -- design px: room in a fixed tab pill for the chosen pill's outlined words (crateWeek)
 local redrawNow: () -> () = function() end -- set to redraw below (a tab tap redraws)
 
@@ -778,6 +783,31 @@ local function redrawTabs(p: Parts, s: Sizes, scale: number, short: boolean)
 			extraPill(tabs, key, 2 + index, scale)
 		end
 	end
+	-- (questClaimRow, issue 3780) the Claim all at the right end of the tab row, on every tab, while two or more
+	-- award stars wait: a spacer pushes it right; where the row is too short for its words it is the gift and count
+	local rowAll = QuestTabs.rowClaimAll()
+	if rowAll then
+		local tabH = math.max(TAB_H, math.ceil(MIN_TAP / scale))
+		local used = 0
+		local pills = 0
+		for _, child in tabs:GetChildren() do
+			if child:IsA("TextButton") then
+				pills += 1
+				used += if child.AutomaticSize == Enum.AutomaticSize.X
+					then measureTab(child.Text) + 36
+					else child.Size.X.Offset
+			end
+		end
+		local gaps = pills * 10 + 6 -- the list's gaps (the spacer adds one) and the pills' outlines
+		local bare = colW - used - gaps < ClaimAllButton.topWidth(tabH)
+		local claimW = if bare
+			then ClaimAllButton.bareWidth(tabH)
+			else ClaimAllButton.topWidth(tabH)
+		local push = frame("Push", tabs)
+		push.LayoutOrder = 90
+		push.Size = UDim2.fromOffset(math.max(0, colW - used - gaps - claimW - 10), 1)
+		ClaimAllButton.drawTop(tabs, 91, tabH, tabH, rowAll, QuestTabs.claimAll, bare)
+	end
 	-- (crateBanner) the weekly crate in the tab row's right end; the reset line then has a line of its own.
 	-- (questPassAwards) with four tabs the row has no room for it: the crate is the This week card (crateRow).
 	local crateRow = LiveFlags.isOn(CRATE_ROW_FLAG) or extra
@@ -905,7 +935,9 @@ local function redrawTabs(p: Parts, s: Sizes, scale: number, short: boolean)
 		cards.Size = UDim2.new(1, 0, 0, cards.Size.Y.Offset + fill)
 	end
 	Window.filled(p.window, fill)
-	RoomFill.spread(cards)
+	if not (LiveFlags.isOn(TIGHT_FLAG) and not other) then
+		RoomFill.spread(cards)
+	end
 	if other then
 		QuestTabs.draw(tab, holder, s)
 	elseif tab == "today" then

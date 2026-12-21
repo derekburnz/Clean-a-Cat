@@ -9,6 +9,9 @@
 --   QuestTabs.onWear(fn)          fn(titleId) on a title's Wear (the server checks it is owned)
 --   QuestTabs.onClaimAll(fn)      (claimAll, issue 2549) fn() on the Awards tab's Claim all, shown over the tracks
 --                                 while two or more stars wait; the server pays each that is won
+--   QuestTabs.rowClaimAll()       (questClaimRow, issue 3780) the stars waiting while the Claim all sits in QuestBook's
+--                                 tab row (two or more, switches on), else nil; the Awards tab then draws no row
+--   QuestTabs.claimAll()          the Claim all press, sent to the onClaimAll listeners
 --   QuestTabs.height(tab, s)      the tab's content height in design px, for QuestBook's scroller
 --   QuestTabs.draw(tab, holder, s) draws the tab's cards into `holder` (a vertical list)
 --
@@ -541,9 +544,29 @@ local function claimAll()
 	end
 end
 
+-- (questClaimRow, issue 3780) Derek 2026-12-21: "move claim all for quests menu to be in line with the
+-- today/thisweek/awards just on the right of it not its own claim all row"
+QuestTabs.ROW_FLAG = "questClaimRow"
+local function inTabRow(): boolean
+	return LiveFlags.isOn(QuestTabs.ROW_FLAG) and ClaimAllButton.isOn()
+end
+
+function QuestTabs.rowClaimAll(): number?
+	return if inTabRow() then awardsAll() else nil
+end
+
+function QuestTabs.claimAll()
+	claimAll()
+end
+
+-- the Awards tab's own Claim all row: its stars waiting, nil with none or while it sits in the tab row
+local function rowAll(): number?
+	return if inTabRow() then nil else awardsAll()
+end
+
 local function drawAwards(holder: Instance, s: Sizes)
 	local order = 0
-	local waiting = awardsAll()
+	local waiting = rowAll()
 	if waiting and ClaimAllButton.isOn() then
 		-- (claimAllMiddle, issue 3512) centred, its red count inside the row
 		order += 1
@@ -638,7 +661,7 @@ function QuestTabs.height(tab: QuestTabsViewRules.Tab, s: Sizes): number
 	end
 	local rows = #awards.tracks
 	local total = rows * trackH(s)
-	if awardsAll() then
+	if rowAll() then
 		total += allH()
 		rows += 1
 	end
