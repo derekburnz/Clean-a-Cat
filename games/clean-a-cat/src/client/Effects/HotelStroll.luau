@@ -47,6 +47,8 @@ local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 
 local CatMotion = require(script.Parent:WaitForChild("CatMotion"))
 local Effects = require(script.Parent)
+local SleepZ = require(script.Parent:WaitForChild("SleepZ"))
+local ZCloud = require(script.Parent:WaitForChild("ZCloud"))
 
 local HotelStroll = {}
 
@@ -111,6 +113,9 @@ type Stay = {
 	tunnel: { HotelLifeRules.Step }?,
 	tunnelTotal: number,
 	gone: RBXScriptConnection,
+	z: BillboardGui?, -- (zRest) the Z's over a guest dozing in a bed
+	zLabels: { TextLabel }?,
+	zSeen: number?, -- their fade, 0 to 1
 }
 
 local strolls: { [Model]: Stroll } = {}
@@ -120,6 +125,8 @@ local stayCount = 0
 local lastSeen: { [number]: { frame: CFrame, at: number } } = {} -- (hotelLife) by room
 local saved: { [Instance]: number } = {}
 local stepper: RBXScriptConnection? = nil
+local lastStep = os.clock()
+local Z_NAME = "CleanACat_Fx_DozeZ"
 
 local function folder(): Folder
 	local found = Workspace:FindFirstChild(FOLDER_NAME)
@@ -381,6 +388,11 @@ local function endStay(stay: Stay, keep: boolean?)
 	stays[stay.cat] = nil
 	stayCount -= 1
 	stay.gone:Disconnect()
+	local z = stay.z
+	if z then -- a kept copy walks off: no Z's ride along
+		stay.z, stay.zLabels, stay.zSeen = nil, nil, nil
+		z:Destroy()
+	end
 	if keep then
 		return
 	end
@@ -479,8 +491,44 @@ local function stepStrolls(clock: number)
 	end
 end
 
+-- (zRest, issue 3698) The Z's over a guest dozing in a bed (SleepZ.dozing): they fade in once it has settled, out
+-- when the switch goes off, and go at once when it gets up (endStay).
+local function stayZzz(stay: Stay, t: number, dt: number, on: boolean)
+	local want = on and stay.tunnel == nil and SleepZ.dozing(stay.activity, t)
+	local seen = SleepZ.seen(stay.zSeen or 0, want, dt)
+	stay.zSeen = seen
+	local gui = stay.z
+	if seen <= 0 then
+		if gui then
+			stay.z, stay.zLabels = nil, nil
+			gui:Destroy()
+		end
+		return
+	end
+	local labels = stay.zLabels
+	if gui == nil or gui.Parent == nil or labels == nil then
+		local head = stay.copy:FindFirstChild("Head", true)
+		local headGroup = stay.rig.head
+		local fallback: BasePart? = if headGroup then headGroup.parts[1] else stay.rig.body.parts[1]
+		if fallback == nil then
+			return
+		end
+		local over = ZCloud.anchor(head, fallback :: BasePart)
+		local reach = if head and head:IsA("Model")
+			then (head :: Model):GetExtentsSize()
+			else over.Size
+		local madeGui, madeLabels = ZCloud.build(over, reach.Magnitude / 2, Z_NAME)
+		stay.z, stay.zLabels = madeGui, madeLabels
+		gui, labels = madeGui, madeLabels
+	end
+	ZCloud.draw(gui :: BillboardGui, labels :: { TextLabel }, seen, t - SleepZ.DOZE_AFTER)
+end
+
 -- (hotelLife) The guests on their spots, each doing its activity.
 local function stepStays(clock: number)
+	local dt = math.min(clock - lastStep, 0.1)
+	lastStep = clock
+	local zOn = stayCount > 0 and LiveFlags.isOn(SleepZ.REST_FLAG)
 	for _, stay in stays do
 		if stay.cat.Parent == nil then
 			endStay(stay)
@@ -512,6 +560,7 @@ local function stepStays(clock: number)
 			stay.cat:PivotTo(guest) -- the bubble and the check-out prompt ride on the hidden guest
 		end
 		write(stay.rig, guest * stay.align, pose, stay.scale)
+		stayZzz(stay, t, dt, zOn)
 	end
 end
 
@@ -602,6 +651,9 @@ startStay = function(
 		frame = spot,
 		tunnel = tunnel,
 		tunnelTotal = total,
+		z = nil :: BillboardGui?,
+		zLabels = nil :: { TextLabel }?,
+		zSeen = nil :: number?,
 		gone = cat.Destroying:Once(function()
 			rememberSeen(cat, stay.frame)
 			endStay(stay)

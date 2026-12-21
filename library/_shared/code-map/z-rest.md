@@ -1,0 +1,1 @@
+- Sleep Z's on resting cats only, never in crates; dozing hotel guests get them (zRest, issue 3698): rules in `client/Effects/SleepZ.luau` (`crated`, `dozing`); shared Z cloud `client/Effects/ZCloud.luau`; `client/Effects/CatMotion.luau` (`crated`, `zStill`); `client/Effects/HotelStroll.luau` (`stayZzz`); spec `tests/specs/SleepZ.spec.luau`.
