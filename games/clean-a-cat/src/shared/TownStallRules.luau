@@ -214,13 +214,13 @@ end
 TownStallRules.WASH_KIT_FLAG = "washKitMore"
 TownStallRules.WASH_KIT_MORE = (function(): Bundle
 	-- the Wash Kit itself with more uses, so every other field stays the kit's own
-	local more = table.clone(TownStallRules.BUNDLES[1])
+	local more: any = table.clone(TownStallRules.BUNDLES[1] :: any)
 	assert(more.id == "WashKit", "TownStallRules: BUNDLES[1] is the Wash Kit")
 	more.uses = table.freeze({
 		table.freeze({ item = SupplyRules.SHAMPOO, uses = 25 }),
 		table.freeze({ item = SupplyRules.SOAP, uses = 25 }),
 	})
-	return table.freeze(more)
+	return table.freeze(more) :: any
 end)()
 
 function TownStallRules.bundle(id: string): Bundle?
