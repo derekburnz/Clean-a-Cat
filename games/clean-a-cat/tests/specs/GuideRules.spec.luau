@@ -2,15 +2,16 @@
 return function()
 	local GuideRules = require(game:GetService("ReplicatedStorage").Shared.GuideRules)
 
-	-- every switch on but guideSmall, goalPace and goalLevelWord, which have their own cases below
+	-- every switch on but guideSmall, goalPace, goalLevelWord and goalEnd, which have their own cases below
 	local function allOn(flag: string): boolean
 		return flag ~= GuideRules.SMALL_FLAG
 			and flag ~= GuideRules.PACE_FLAG
 			and flag ~= GuideRules.WORD_FLAG
+			and flag ~= GuideRules.END_FLAG
 	end
 
 	local function paced(flag: string): boolean
-		return flag ~= GuideRules.SMALL_FLAG
+		return flag ~= GuideRules.SMALL_FLAG and flag ~= GuideRules.END_FLAG
 	end
 
 	local function allSmall(_flag: string): boolean
@@ -258,6 +259,25 @@ return function()
 				expect(#GuideRules.settle(guide, state, allSmall)).to.equal(0)
 			end
 		)
+
+		it("ends with the fixed goals under goalEnd: Wash N cats never counts or pays (issue 3734)", function()
+			local function ending(flag: string): boolean
+				return allOn(flag) or flag == GuideRules.END_FLAG
+			end
+			local n = #GuideRules.STEPS
+			local guide = { at = n + 1, count = 0 }
+			expect(GuideRules.ended(GuideRules.stepAt(guide.at), ending)).to.equal(true)
+			expect(GuideRules.ended(GuideRules.stepAt(guide.at), allOn)).to.equal(false)
+			expect(GuideRules.ended(GuideRules.stepAt(1), ending)).to.equal(false)
+			expect(GuideRules.count(guide, { wash = 500, any = 500 }, ending)).to.equal(false)
+			expect(guide.count).to.equal(0)
+			expect(#GuideRules.settle(guide, {}, ending)).to.equal(0)
+			expect(GuideRules.ready(guide, {}, ending)).to.equal(false)
+			expect(guide.at).to.equal(n + 1)
+			-- a fixed wash goal still counts
+			local early = { at = 16, count = 0 }
+			expect(GuideRules.count(early, { any = 1 }, ending)).to.equal(true)
+		end)
 
 		it("counts a helper's wash for Wash 50 cats, and never past the goal", function()
 			local guide = { at = 16, count = 49 }
