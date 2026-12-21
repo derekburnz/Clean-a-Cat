@@ -25,6 +25,10 @@
 -- theme model stands, and the pattern is built on the walls (Util/SpaInside, WallPatternRules). PatternLookService
 -- calls `bought` after a buy, which puts the look on. The worn look's sign skin goes on the Player attribute
 -- PatternLookRules.SIGN_ATTRIBUTE, which every client draws on that spa's name signs.
+-- (wearSlots, issue 3768) With that switch on, each slot of PassWearRules.SLOT_KEYS keeps its own pick: one theme
+-- model stands per theme slot (walls, counter, lights, roof, holiday), each dressed on its own, so a wallpaper no
+-- longer takes the counter look off; and the pets' neck slot goes on the Player attribute PassWearRules.NECK_ATTRIBUTE
+-- beside the head outfit. A take-off names its slot (PassWearRules.offAsk).
 -- (collectionBonus, issue 2191) It also keeps the Player attribute CollectionRules.COUNT_ATTRIBUTE: how many cosmetics
 -- count toward the collection bonus (PetService.perks adds the luck), sent again on join, a claim and a bells item.
 local Players = game:GetService("Players")
@@ -65,10 +69,17 @@ local PassWearService = {}
 
 local FLOOR_FLAG = "themeFloor"
 
-local themes: { [Player]: Model } = {} -- the theme model standing in each player's plot
+-- the theme models standing in each player's plot, by Pass.wear slot key (wearSlots: one per theme slot; with the
+-- switch off only the kind's own key, "theme")
+local themes: { [Player]: { [string]: Model } } = {}
 
 local function on(): boolean
 	return LiveFlags.isOn(PassWearRules.FLAG) and LiveFlags.isOn(CatPassRules.FLAG)
+end
+
+-- (wearSlots) one look per slot
+local function slotsOn(): boolean
+	return LiveFlags.isOn(PassWearRules.SLOT_FLAG)
 end
 
 -- (collectionBonus) The count of cosmetics that count, with `pass` when the caller holds a newer one than the save.
@@ -85,14 +96,23 @@ local function showCollection(player: Player, pass: CatPassRules.Pass?)
 	)
 end
 
-local function clearTheme(player: Player)
-	local standing = themes[player]
-	themes[player] = nil
-	if standing then
-		SpaOutside.undress(standing) -- (outsideLooks) the plot's trim and bands get their own colours back
-		SpaInside.undress(standing) -- (insideLooks, issue 2824) and the inside bands, pilasters and posts
-		CounterLook.undress(standing) -- (counterLooks, issue 3769) and the counter
-		standing:Destroy()
+-- Takes out the theme standing in slot `slot` of the player's plot, or (nil) every slot's.
+local function clearTheme(player: Player, slot: string?)
+	local standingBy = themes[player]
+	if standingBy == nil then
+		return
+	end
+	for key, standing in table.clone(standingBy) do
+		if slot == nil or key == slot then
+			standingBy[key] = nil
+			SpaOutside.undress(standing) -- (outsideLooks) the plot's trim and bands get their own colours back
+			SpaInside.undress(standing) -- (insideLooks, issue 2824) and the inside bands, pilasters and posts
+			CounterLook.undress(standing) -- (counterLooks, issue 3769) and the counter
+			standing:Destroy()
+		end
+	end
+	if next(standingBy) == nil then
+		themes[player] = nil
 	end
 end
 
@@ -136,21 +156,19 @@ local function solidFree()
 	end
 end
 
--- Stands `item`'s theme in the player's plot, or takes the theme out for nil.
-local function drawTheme(player: Player, item: string?)
+-- Stands `item`'s theme in slot `wearSlot` (a Pass.wear key) of the player's plot, or takes that slot's theme out
+-- for nil. The plot's walls were made ready first (solidPlot, in drawThemes).
+local function drawTheme(player: Player, wearSlot: string, item: string?)
 	local slot = SpaLayout.slotOf(player)
 	local plot = if slot then SpaLayout.plotModel(slot) else nil
-	if plot then
-		solidPlot(player, plot)
-	end
 	local name: string? = if item then PassWearRules.asset(PassWearRules.THEME, item) else nil
 	if slot == nil or plot == nil or name == nil then
-		clearTheme(player)
+		clearTheme(player, wearSlot)
 		return
 	end
 	-- (wallLooks) a built look's model is the build's: the walk-in room has its own
 	local model = CatalogueRules.modelFor(name :: string, SpaLayout.inside())
-	local standing = themes[player]
+	local standing = if themes[player] then themes[player][wearSlot] else nil
 	local outside = LiveFlags.isOn(ThemeOutsideRules.FLAG)
 	local inside = LiveFlags.isOn(ThemeInsideRules.FLAG)
 	local roof = outside and LiveFlags.isOn(ThemeOutsideRules.ROOF_FLAG) -- (roofLooks, issue 2998)
@@ -174,7 +192,7 @@ local function drawTheme(player: Player, item: string?)
 		CounterLook.dress(plot, standing, item) -- (counterLooks, issue 3769) a new build or place takes it too
 		return
 	end
-	clearTheme(player)
+	clearTheme(player, wearSlot)
 	-- in Assets, or (catStash) a Build piece still kept in ServerStorage
 	local asset = AssetStashService.find(model)
 	local assets = ReplicatedStorage:FindFirstChild("Assets")
@@ -232,9 +250,12 @@ local function drawTheme(player: Player, item: string?)
 			base.CanQuery = false
 		end
 	end
+	clone:SetAttribute("PassThemeSlot", wearSlot) -- (wearSlots) which slot it stands for
 	clone:PivotTo(at)
 	clone.Parent = plot
-	themes[player] = clone
+	local standingBy = themes[player] or {}
+	themes[player] = standingBy
+	standingBy[wearSlot] = clone
 	-- (switch outsideLooks, issue 2798) a wall look dresses the spa's outside too: skins in the theme, trim recoloured
 	if outside then
 		SpaOutside.dress(plot, clone, item, inside, roof)
@@ -250,16 +271,39 @@ local function drawTheme(player: Player, item: string?)
 	end
 end
 
+-- Stands every theme slot's pick (`worn`, by Pass.wear key) in the player's plot, and takes out the slots with none.
+-- The walls (the kind's own slot) go first: the other slots' pieces stand over them.
+local function drawThemes(player: Player, worn: { [string]: string })
+	local slot = SpaLayout.slotOf(player)
+	local plot = if slot then SpaLayout.plotModel(slot) else nil
+	if plot then
+		solidPlot(player, plot)
+	end
+	for _, wearSlot in PassWearRules.SLOT_KEYS[PassWearRules.THEME] do
+		drawTheme(player, wearSlot, worn[wearSlot])
+	end
+end
+
 -- Shows what `pass` has on: the pets' outfit, the plot's theme and the window's state. Nothing with the switch off.
 local function apply(player: Player, pass: CatPassRules.Pass?)
+	local slots = slotsOn()
 	local outfit: string? = nil
-	local theme: string? = nil
+	local neck: string? = nil
+	local themesOn: { [string]: string } = {}
 	if pass and on() then
-		outfit = PassWearRules.worn(pass, PassWearRules.OUTFIT)
-		theme = PassWearRules.worn(pass, PassWearRules.THEME)
+		outfit = PassWearRules.worn(pass, PassWearRules.OUTFIT, slots)
+		-- (wearSlots) the neck slot beside the head; nil with the switch off (the outfit slot holds both then)
+		neck = if slots
+			then PassWearRules.wornIn(pass, PassWearRules.OUTFIT, "outfitNeck", true)
+			else nil
+		themesOn = PassWearRules.wornAll(pass, PassWearRules.THEME, slots)
 	end
+	local theme: string? = themesOn[PassWearRules.THEME]
 	if player:GetAttribute(PassWearRules.OUTFIT_ATTRIBUTE) ~= outfit then
 		player:SetAttribute(PassWearRules.OUTFIT_ATTRIBUTE, outfit)
+	end
+	if player:GetAttribute(PassWearRules.NECK_ATTRIBUTE) ~= neck then
+		player:SetAttribute(PassWearRules.NECK_ATTRIBUTE, neck)
 	end
 	-- (petAccessories, issue 2995) the face and back accessories, each in its own attribute
 	for _, kind in { PassWearRules.FACE, PassWearRules.BACK } do
@@ -269,7 +313,7 @@ local function apply(player: Player, pass: CatPassRules.Pass?)
 			player:SetAttribute(attribute, id)
 		end
 	end
-	drawTheme(player, theme)
+	drawThemes(player, themesOn)
 	-- (patternLooks) the worn look's sign skin, for every client to draw on this spa's name signs
 	local sign: string? = nil
 	local patternSkin = LiveFlags.isOn(PatternLookRules.FLAG)
@@ -291,7 +335,11 @@ local function apply(player: Player, pass: CatPassRules.Pass?)
 		player,
 		PassWearRules.STATE_REMOTE,
 		if pass and on()
-			then PassWearRules.state(pass, PassWearRules.paidOf(data.bellsItems, data.bellsSource))
+			then PassWearRules.state(
+				pass,
+				PassWearRules.paidOf(data.bellsItems, data.bellsSource),
+				slots
+			)
 			else nil
 	)
 end
@@ -354,7 +402,7 @@ function PassWearService.given(player: Player, pass: CatPassRules.Pass, reward: 
 		return
 	end
 	local view = viewOf(DataService.get(player), pass)
-	if PassWearRules.onGiven(view, reward) then
+	if PassWearRules.onGiven(view, reward, slotsOn()) then
 		Telemetry.event(player, "pass_wear", 1, { reward.kind, reward.item or "", "claim" })
 	end
 	apply(player, view)
@@ -374,7 +422,7 @@ function PassWearService.gotten(player: Player, kind: string, id: string)
 	end
 	local pass = passOf(save)
 	local view = viewOf(save, pass)
-	if PassWearRules.putOn(view, kind, id) then
+	if PassWearRules.putOn(view, kind, id, slotsOn()) then
 		local data = save :: any
 		data.catPass = pass
 		Telemetry.event(player, "pass_wear", 1, { kind, id, "bells" })
@@ -394,7 +442,7 @@ function PassWearService.bought(player: Player, id: string)
 	end
 	local pass = passOf(save)
 	local view = viewOf(save, pass)
-	if PassWearRules.set(view, PassWearRules.THEME, id) then
+	if PassWearRules.set(view, PassWearRules.THEME, id, slotsOn()) then
 		local data = save :: any
 		data.catPass = pass
 		Telemetry.event(player, "pass_wear", 1, { PassWearRules.THEME, id, "coins" })
@@ -412,12 +460,13 @@ local function onWear(player: Player, rawKind: unknown, rawItem: unknown, ...: u
 	if kind == nil or item == nil or save == nil then
 		return
 	end
-	if item ~= PassWearRules.NONE and not PassWearRules.known(kind, item) then
+	-- a take-off (NONE, or wearSlots' NONE with a slot) or an item of that kind the game has
+	if PassWearRules.offSlot(kind, item, true) == nil and not PassWearRules.known(kind, item) then
 		return
 	end
 	local pass = passOf(save)
 	local view = viewOf(save, pass) -- (christmasEvent) Winter Bells items count as owned only through this view
-	if not PassWearRules.set(view, kind, item) then
+	if not PassWearRules.set(view, kind, item, slotsOn()) then
 		return -- not owned, or no change
 	end
 	local data = save :: any
@@ -444,7 +493,9 @@ function PassWearService.Start()
 			end
 		end)
 	end)
-	Players.PlayerRemoving:Connect(clearTheme)
+	Players.PlayerRemoving:Connect(function(player: Player)
+		clearTheme(player)
+	end)
 	-- (solidWalls) plots with no owner, and plots placed anew when the street changes
 	SpaLayout.changed(function()
 		task.defer(solidFree)
@@ -472,6 +523,7 @@ function PassWearService.Start()
 			SolidWallRules.FILL_FLAG, -- (wallFill, issue 3665)
 			WallPatternRules.BEHIND_FLAG, -- (paperBehind, issue 3745)
 			CounterLookRules.FLAG, -- (counterLooks, issue 3769)
+			PassWearRules.SLOT_FLAG, -- (wearSlots, issue 3768)
 		}
 	do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)

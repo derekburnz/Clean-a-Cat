@@ -142,7 +142,10 @@ function CatPassViewRules.wearOf(tile: Cell, wear: PassWearRules.State?): string
 	if table.find(wear.owned[kind] or {}, item) == nil then
 		return nil
 	end
-	return if wear.wear[kind] == item then CatPassViewRules.WORN else CatPassViewRules.OWNED
+	-- (wearSlots, issue 3768) on in any of the kind's slots
+	return if PassWearRules.isOn(wear, kind, item)
+		then CatPassViewRules.WORN
+		else CatPassViewRules.OWNED
 end
 
 -- The pill's words on such a tile, and what a tap asks for: the item, or NONE to take the worn one off.
@@ -154,8 +157,11 @@ function CatPassViewRules.wearWords(tile: Cell, how: string): string
 end
 
 function CatPassViewRules.wearAsk(tile: Cell, how: string): string
+	-- (wearSlots) a take-off names its slot: NONE for the kind's own
 	return if how == CatPassViewRules.WORN
-		then PassWearRules.NONE
+		then (if tile.wearKind and tile.wearItem
+			then PassWearRules.offAsk(tile.wearKind, tile.wearItem)
+			else PassWearRules.NONE)
 		else tile.wearItem or PassWearRules.NONE
 end
 
