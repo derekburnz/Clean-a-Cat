@@ -28,7 +28,15 @@
 -- picture the cards draw is fetched and drawn at 1 px, all but see-through, under everything (as Preload does), so it
 -- is ready to draw when the window opens; and a picture still not loaded on open keeps the body covered in the card's
 -- colour, band and X showing, until all are in or READY_WAIT has passed, then the whole body fades in at once.
+--
+-- (shelfShow, issue 3722; Derek 2026-12-21: "crates not just shows this for a second fix that", a screenshot of the
+-- window empty under its band) That cover showed on every open, not just the first: the shelf was rebuilt on each
+-- open, so every picture was a new label not yet drawn. With the switch on there is no cover: the cards are kept
+-- between opens and rebuilt only when the crates or the screen change, so a reopen shows them at once; and on an
+-- open where a picture is still coming down, the cards show at once and only that picture fades in when ready
+-- (READY_WAIT at most), never a blank window.
 local ContentProvider = game:GetService("ContentProvider")
+local TweenService = game:GetService("TweenService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
@@ -39,6 +47,7 @@ local CrateViewRules = require(Shared:WaitForChild("CrateViewRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local MoreBelowRules = require(Shared:WaitForChild("MoreBelowRules"))
 
+local Comfort = require(script.Parent:WaitForChild("Comfort"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
 local Motion = require(script.Parent:WaitForChild("Motion"))
@@ -68,6 +77,8 @@ local CARD_FILL = Color3.fromHex("FFFBF3")
 local SHADE = 0.45 -- how far a card with none held fades its picture and band
 local READY_FLAG = "shelfReady"
 local READY_WAIT = 0.6 -- (shelfReady) seconds at most the body stays covered for pictures still coming down
+local SHOW_FLAG = "shelfShow"
+local SHOW_FADE = 0.16 -- (shelfShow) seconds a picture that came down after the window opened takes to fade in
 
 -- Design px: full, then compact for a short screen (a phone held sideways).
 local SIZES = {
@@ -155,6 +166,8 @@ end
 local window: Window.Window? = nil
 local content: Frame? = nil
 local cards: { CrateShelfRules.Card } = {}
+local cardsVersion = 0 -- (shelfShow) counts set() calls, so a reopen knows whether its cards changed
+local builtKey: string? = nil -- (shelfShow) what the shelf on screen was built for
 local openListeners: { (kind: string) -> () } = {}
 local oddsListeners: { (kind: string) -> () } = {}
 
@@ -573,12 +586,79 @@ local function holdUntilReady()
 	end)
 end
 
+-- (shelfShow) On open: a picture not drawn yet is held clear and fades in when it is (READY_WAIT at most); the card
+-- round it, its words and buttons show at once.
+local function fadeInCold()
+	local w, holder = window, content
+	if w == nil or holder == nil or not w.layer.Visible then
+		return
+	end
+	local waiting: { { label: ImageLabel, see: number } } = {}
+	for _, d in holder:GetDescendants() do
+		-- read as any: a picture reports false until Roblox can draw it (nil where IsLoaded is not known)
+		if d:IsA("ImageLabel") and d.Image ~= "" and (d :: any).IsLoaded == false and d.ImageTransparency < 1 then
+			table.insert(waiting, { label = d, see = d.ImageTransparency })
+			d.ImageTransparency = 1
+		end
+	end
+	if #waiting == 0 then
+		return
+	end
+	local info = TweenInfo.new(SHOW_FADE, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+	local function show(entry: { label: ImageLabel, see: number })
+		if entry.label.Parent == nil then
+			return
+		end
+		if Comfort.reducedMotion() then
+			entry.label.ImageTransparency = entry.see
+		else
+			TweenService:Create(entry.label, info, { ImageTransparency = entry.see }):Play()
+		end
+	end
+	local started = os.clock()
+	task.spawn(function()
+		while #waiting > 0 and os.clock() - started < READY_WAIT do
+			for i = #waiting, 1, -1 do
+				local entry = waiting[i]
+				if entry.label.Parent == nil or (entry.label :: any).IsLoaded ~= false then
+					show(entry)
+					table.remove(waiting, i)
+				end
+			end
+			task.wait()
+		end
+		for _, entry in waiting do
+			show(entry)
+		end
+	end)
+end
+
 function CrateShelf.refresh()
 	local w, holder = window, content
 	if w == nil or holder == nil or not w.layer.Visible then
 		return
 	end
 	local scale, short, tiny = Kit.screenScale()
+	if LiveFlags.isOn(SHOW_FLAG) then
+		-- (shelfShow) the same crates on the same screen: keep the cards already drawn
+		local size = w.layer.AbsoluteSize
+		local key = table.concat({
+			tostring(cardsVersion),
+			tostring(size.X),
+			tostring(size.Y),
+			tostring(scale),
+			tostring(short),
+			tostring(tiny),
+			tostring(LiveFlags.isOn(TEXT_SIZE_FLAG)),
+			tostring(LiveFlags.isOn(MoreBelowRules.FLAG)),
+		}, " ")
+		if key == builtKey and holder:FindFirstChild("Shelf") ~= nil then
+			return
+		end
+		builtKey = key
+	else
+		builtKey = nil
+	end
 	local s: Sizes = table.clone(if short then SIZES.short else SIZES.full)
 	if tiny then
 		-- (issue 2712) a very short screen (a Galaxy A06 held sideways): slimmer lines, pets and gaps, so the three
@@ -691,6 +771,7 @@ end
 
 function CrateShelf.set(new: { CrateShelfRules.Card })
 	cards = new
+	cardsVersion += 1
 	CrateShelf.refresh()
 	local check = warmCheck
 	if check then
@@ -739,7 +820,9 @@ function CrateShelf.build(root: Instance): Frame
 	end)
 	w.layer:GetPropertyChangedSignal("Visible"):Connect(function()
 		CrateShelf.refresh()
-		if w.layer.Visible and LiveFlags.isOn(READY_FLAG) then
+		if w.layer.Visible and LiveFlags.isOn(SHOW_FLAG) then
+			fadeInCold() -- (shelfShow) the cards at once, a picture still coming down fades in, never a blank body
+		elseif w.layer.Visible and LiveFlags.isOn(READY_FLAG) then
 			holdUntilReady() -- (shelfReady) the body shows whole, never its pictures one by one
 		end
 	end)
