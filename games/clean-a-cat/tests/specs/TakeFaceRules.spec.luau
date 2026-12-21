@@ -29,18 +29,34 @@ return function()
 			local from = Vector3.new(4, 0, 3)
 			local oldLeft = (left - from).Magnitude
 			local oldRight = (right - from).Magnitude
-			expect(TakeSteadyRules.pick({ left = oldLeft, right = oldRight }, order, "left", nil, TakeSteadyRules.MARGIN)).to.equal(
-				"left"
+			expect(
+				TakeSteadyRules.pick(
+					{ left = oldLeft, right = oldRight },
+					order,
+					"left",
+					nil,
+					TakeSteadyRules.MARGIN
+				)
+			).to.equal("left")
+			expect(TakeSteadyRules.pick(scores(from), order, "left", nil, TakeFaceRules.MARGIN)).to.equal(
+				"right"
 			)
-			expect(TakeSteadyRules.pick(scores(from), order, "left", nil, TakeFaceRules.MARGIN)).to.equal("right")
 		end)
 
 		it("does not flick between two cats when the player stands between them", function()
 			local middle = Vector3.new(2.2, 0, 3)
-			expect(TakeSteadyRules.pick(scores(middle), order, "left", nil, TakeFaceRules.MARGIN)).to.equal("left")
-			expect(TakeSteadyRules.pick(scores(Vector3.new(1.8, 0, 3)), order, "right", nil, TakeFaceRules.MARGIN)).to.equal(
-				"right"
+			expect(TakeSteadyRules.pick(scores(middle), order, "left", nil, TakeFaceRules.MARGIN)).to.equal(
+				"left"
 			)
+			expect(
+				TakeSteadyRules.pick(
+					scores(Vector3.new(1.8, 0, 3)),
+					order,
+					"right",
+					nil,
+					TakeFaceRules.MARGIN
+				)
+			).to.equal("right")
 		end)
 
 		it("prefers the cat ahead over one the same distance behind", function()
@@ -51,7 +67,10 @@ return function()
 		end)
 
 		it("is the flat distance with no facing", function()
-			expect(TakeFaceRules.score(Vector3.new(3, 5, 4), Vector3.new(0, 0, 0), nil)).to.be.near(5, 1e-6)
+			expect(TakeFaceRules.score(Vector3.new(3, 5, 4), Vector3.new(0, 0, 0), nil)).to.be.near(
+				5,
+				1e-6
+			)
 		end)
 	end)
 end

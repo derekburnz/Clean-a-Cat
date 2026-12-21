@@ -657,7 +657,9 @@ local function steadyPick()
 	local from = (root :: BasePart).Position
 	-- (switch takeFace, issue 3732; Derek 2026-12-21: "too sticky to last cat") along the floor, toward the cat the
 	-- player faces, with a small margin (TakeFaceRules, required here: this file is near Luau's 200 locals)
-	local face: any = if LiveFlags.isOn("takeFace") then require(Shared:WaitForChild("TakeFaceRules")) else nil
+	local face: any = if LiveFlags.isOn("takeFace")
+		then require(Shared:WaitForChild("TakeFaceRules"))
+		else nil
 	local facing = (root :: BasePart).CFrame.LookVector
 	local away: { [Model]: number } = {}
 	local order: { Model } = {}
