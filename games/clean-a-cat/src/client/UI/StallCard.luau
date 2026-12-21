@@ -460,7 +460,10 @@ local function cornerPill(
 		local centre = row(hit, true, 0)
 		centre.VerticalAlignment = Enum.VerticalAlignment.Center
 		pill.Parent = hit
-		hit.Activated:Connect(tap)
+		local press: () -> () = tap
+		hit.Activated:Connect(function()
+			press()
+		end)
 		holder = hit
 	else
 		pill.Name = name
@@ -471,7 +474,7 @@ local function cornerPill(
 	holder.ZIndex = pic.ZIndex + 3
 	for _, child in holder:GetDescendants() do
 		if child:IsA("GuiObject") then
-			child.ZIndex = holder.ZIndex + 1
+			(child :: GuiObject).ZIndex = holder.ZIndex + 1
 		end
 	end
 	return holder
@@ -547,8 +550,9 @@ local function trimTile(t: Tile, s: Sizes, parent: Instance, order: number, heig
 		local words = button:FindFirstChild("Words", true)
 		if words and words:IsA("TextLabel") then
 			-- dark words on the cream pill, no white outline
-			words.TextColor3 = Kit.INK
-			local edge = words:FindFirstChildOfClass("UIStroke")
+			local label = words :: TextLabel
+			label.TextColor3 = Kit.INK
+			local edge = label:FindFirstChildOfClass("UIStroke") :: UIStroke?
 			if edge then
 				edge.Enabled = false
 			end

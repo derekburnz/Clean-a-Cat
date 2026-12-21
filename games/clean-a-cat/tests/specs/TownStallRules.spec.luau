@@ -168,7 +168,7 @@ return function()
 		end)
 
 		it("gives every item a short line of a few words", function()
-			local offers = {
+			local offers: { TownStallRules.Offer } = {
 				{ slot = "s1", id = "normal", price = 3000, kind = TownStallRules.CRATE },
 				{
 					slot = "s2",
@@ -197,7 +197,7 @@ return function()
 			function()
 				for _, big in { true, false } do
 					for _, bundle in TownStallRules.BUNDLES do
-						local offer = {
+						local offer: TownStallRules.Offer = {
 							slot = "s4",
 							id = bundle.id,
 							price = TownStallRules.BUNDLE_PRICE,
@@ -218,16 +218,13 @@ return function()
 					end
 				end
 				-- at the Shop's supplyShop prices: Lucky Kit 3 Bombs (600 each) and 5 Ribbons (60 each) are 2,100 coins
-				local lucky =
+				local lucky: TownStallRules.Offer =
 					{ slot = "s4", id = "LuckyKit", price = 1500, kind = TownStallRules.SUPPLY }
 				expect(TownStallRules.offPercent(lucky, true)).to.equal(28)
 				-- not a kit: no badge
-				expect(
-					TownStallRules.offText(
-						{ slot = "s1", id = "normal", price = 3000, kind = TownStallRules.CRATE },
-						true
-					)
-				).to.equal(nil)
+				local crate: TownStallRules.Offer =
+					{ slot = "s1", id = "normal", price = 3000, kind = TownStallRules.CRATE }
+				expect(TownStallRules.offText(crate, true)).to.equal(nil)
 			end
 		)
 	end)
