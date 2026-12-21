@@ -132,7 +132,8 @@ local scenes = {
 			if not layer then
 				return
 			end
-			if not find("EmptyDecor", layer) then
+			-- the picture note fills the grid's room (RoomFill.note) where roomFill is on, a picture row where it is off
+			if not (find("EmptyNote", layer) or find("EmptyDecor", layer)) then
 				error("DecorOwnedEmpty: no picture card with no decor owned")
 			end
 			if find("Filter_mine", layer) then

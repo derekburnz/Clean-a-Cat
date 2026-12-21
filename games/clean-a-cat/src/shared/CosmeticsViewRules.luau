@@ -111,9 +111,10 @@ end
 CosmeticsViewRules.OWNED_FLAG = "decorOwned"
 CosmeticsViewRules.SHOP_GROUP = table.freeze({ key = "shop", say = "Shop" })
 CosmeticsViewRules.SHOP_ICON = PatternLookRules.COIN_ICON
-CosmeticsViewRules.EMPTY_SAY = "No decor yet"
+CosmeticsViewRules.EMPTY_SAY = "No decor yet: get it from the CatPass and Decor Crates"
 
--- (decorOwned) The pictures of the empty Spa decor window: where decor comes from (the CatPass, a Decor Crate)
+-- (decorOwned) The pictures of the empty Spa decor window: where decor comes from (the CatPass first, the big one when
+-- the window fills its room, then a Decor Crate)
 function CosmeticsViewRules.emptyPictures(): { string }
 	return { CosmeticsViewRules.passIcon(), DecorCrateRules.ICON }
 end

@@ -685,19 +685,27 @@ end
 -- top (its picture, not its name) peeks in under the last whole one, and the scroll bar shows; a short screen with
 -- room for less than one whole row still shows that one row whole.
 local PEEK = 0.4 -- the share of a tile that peeks in: its picture's top
--- (decorOwned) The Spa decor window with no decor at all: where decor comes from as big pictures (the CatPass, a Decor
--- Crate) over one short line, in the middle of the grid's room. Kids read it from the pictures alone.
-local function emptyDecor(s: Sizes, scroll: ScrollingFrame, height: number)
-	local card = box("EmptyDecor", scroll)
-	card.Size = UDim2.new(1, 0, 0, height)
-	row(card, false, 8)
-	local pictures = strip("Pictures", card, 0, 1)
-	local side = math.clamp(math.floor(height - s.small - 24), s.icon, s.icon * 3)
-	pictures.Size = UDim2.fromOffset(0, side)
-	for index, name in CosmeticsViewRules.emptyPictures() do
-		icon(name, side, pictures, index)
+-- (decorOwned) The Spa decor window with no decor at all: where decor comes from as a big picture over one short line,
+-- grown into the grid's room as the empty Mine note is (RoomFill.note). Kids read it from the picture alone.
+local function emptyDecor(
+	s: Sizes,
+	scroll: ScrollingFrame,
+	width: number,
+	height: number,
+	fillRoom: boolean
+)
+	local pictures = CosmeticsViewRules.emptyPictures()
+	if fillRoom then
+		RoomFill.note(scroll, pictures[1], CosmeticsViewRules.EMPTY_SAY, width, height, s.small)
+		return
 	end
-	words(CosmeticsViewRules.EMPTY_SAY, s.small + 2, card, 2)
+	local card = strip("EmptyDecor", scroll, s.tab, 0)
+	card.AnchorPoint = Vector2.new(0.5, 0)
+	card.Position = UDim2.new(0.5, 0, 0, s.gap)
+	for index, name in pictures do
+		icon(name, s.icon, card, index)
+	end
+	words(CosmeticsViewRules.EMPTY_SAY, s.small, card, #pictures + 1)
 end
 
 local function gridHeight(s: Sizes, short: boolean, width: number, count: number): number
@@ -731,11 +739,12 @@ local function heads(
 	-- disagree; UI gate LooksEasyOutfits at ipadminidev)
 	local inRow = short or view.name == CosmeticsViewRules.SPA_WINDOW
 	local pills = #tabsOf(view) > 1
-	if pills or (easy and inRow) then
+	-- (decorOwned) every look the Spa decor window shows is the player's: All and Mine would be the same, so no chips,
+	-- and with one group or none no tab row either (an empty row was a blank band over the empty note)
+	local chips = not (ownedOn() and view.name == CosmeticsViewRules.SPA_WINDOW)
+	if pills or (easy and inRow and chips) then
 		clearTabs(view, s, holder, pills)
 	end
-	-- (decorOwned) every look the Spa decor window shows is the player's: All and Mine would be the same, so no chips
-	local chips = not (ownedOn() and view.name == CosmeticsViewRules.SPA_WINDOW)
 	if easy and inRow and not chips then
 		local tabsLine = holder:FindFirstChild("Tabs") :: Frame?
 		if tabsLine then
@@ -991,7 +1000,7 @@ draw = function(view: View, keep: boolean?)
 		}
 	end
 	if spaOwned and #shown == 0 then
-		emptyDecor(s, scroll, gridH + spare)
+		emptyDecor(s, scroll, width - 2 * s.pad, gridH + spare, roomFill)
 	elseif easy and #shown == 0 and roomFill then
 		-- (roomFill) Mine with none owned yet: the CatPass's picture big in the middle of the grid's room
 		RoomFill.note(
