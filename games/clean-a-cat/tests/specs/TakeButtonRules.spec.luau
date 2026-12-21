@@ -139,26 +139,12 @@ return function()
 			local close = TakeButtonRules.reach(true, false, true)
 			expect(TakeButtonRules.shows(true, 6, true, false, true, close)).to.equal(true)
 			expect(TakeButtonRules.shows(true, 8, true, false, true, close)).to.equal(false)
-			expect(
-				TakeButtonRules.shows(
-					true,
-					8,
-					true,
-					false,
-					true,
-					TakeButtonRules.reach(true, true, true)
-				)
-			).to.equal(true)
-			expect(
-				TakeButtonRules.shows(
-					true,
-					10,
-					true,
-					false,
-					true,
-					TakeButtonRules.reach(true, true, true)
-				)
-			).to.equal(false)
+			expect(TakeButtonRules.shows(true, 8, true, false, true, TakeButtonRules.reach(true, true, true))).to.equal(
+				true
+			)
+			expect(TakeButtonRules.shows(true, 10, true, false, true, TakeButtonRules.reach(true, true, true))).to.equal(
+				false
+			)
 		end)
 		it("(takeNear) shows only close by, with a little give once shown", function()
 			expect(TakeButtonRules.reach(false, false)).to.equal(TakeButtonRules.REACH)
