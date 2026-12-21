@@ -595,15 +595,18 @@ local function fadeInCold()
 	end
 	local waiting: { { label: ImageLabel, see: number } } = {}
 	for _, d in holder:GetDescendants() do
+		if not d:IsA("ImageLabel") then
+			continue
+		end
+		local label = d :: ImageLabel
 		-- read as any: a picture reports false until Roblox can draw it (nil where IsLoaded is not known)
 		if
-			d:IsA("ImageLabel")
-			and d.Image ~= ""
-			and (d :: any).IsLoaded == false
-			and d.ImageTransparency < 1
+			label.Image ~= ""
+			and (label :: any).IsLoaded == false
+			and label.ImageTransparency < 1
 		then
-			table.insert(waiting, { label = d, see = d.ImageTransparency })
-			d.ImageTransparency = 1
+			table.insert(waiting, { label = label, see = label.ImageTransparency })
+			label.ImageTransparency = 1
 		end
 	end
 	if #waiting == 0 then
