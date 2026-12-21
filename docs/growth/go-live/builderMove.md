@@ -1,0 +1,1 @@
+- `builderMove` (issue 3725): needs builderRounds. With two builds running, the builder moves to the build still running when his one finishes, and the finished one's site goes. Client only, cosmetic. May go live after Derek has run two builds at once on dev and finished one.

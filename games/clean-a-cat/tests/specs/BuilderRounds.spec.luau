@@ -131,6 +131,23 @@ return function()
 			expect(BuilderRounds.kitHidden(false, false, false)).to.equal(true) -- no builder at all
 		end)
 	end)
+	describe("move (builderMove, issue 3725)", function()
+		it(
+			"works at the station build first, then the room build once the station one is done",
+			function()
+				expect(
+					BuilderRounds.itemOf({
+						station = { item = "SecondTub" },
+						room = { item = "HotelRoom3" },
+					})
+				).to.equal("SecondTub")
+				expect(BuilderRounds.itemOf({ room = { item = "HotelRoom3" } })).to.equal(
+					"HotelRoom3"
+				)
+				expect(BuilderRounds.itemOf({})).to.equal(nil)
+			end
+		)
+	end)
 	describe("ground (builderGround, issue 3725)", function()
 		it(
 			"starts the ground ray just over the spa floor, never at a hanging build's height",

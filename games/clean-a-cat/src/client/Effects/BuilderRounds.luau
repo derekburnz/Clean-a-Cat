@@ -79,6 +79,12 @@
 --   BuilderRounds.rayTop(spotY, floorY) -> number            pure: the height the ground ray starts from
 --   BuilderRounds.groundAt(at, ignore) -> number?            the ground's height under `at`, nil when none is near
 --   BuilderRounds.clearOf(spots, ignore) -> { Vector3 }      the walls check, for BuildScene's own round
+--   (switch builderMove) Derek, 2026-12-21: "i finished the tubs and not the hotel but hes still working on tubs".
+--            With two builds running (the extra builder), the round worked at the station build first; when that one
+--            finished the builder still had a build (the hotel room), so the round never ended and he went on at the
+--            finished tubs with the site still up. Now a round remembers its build, and when the build he should work
+--            on changes, the round ends (he walks off, BuilderPuff) and a new one starts at the new build.
+--   BuilderRounds.itemOf(builds) -> string?                  pure: the build the builder works on now
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -113,6 +119,7 @@ BuilderRounds.KIT_BACK = 1.3 -- studs from his first spot away from the build
 BuilderRounds.KIT_SIDE = 1.1 -- studs to his right
 BuilderRounds.KIT_EVERY = 0.2 -- seconds between toolbox looks (BuilderPuff looks as often)
 BuilderRounds.GROUND_FLAG = "builderGround"
+BuilderRounds.MOVE_FLAG = "builderMove"
 BuilderRounds.FIT_FLAG = "siteFit"
 BuilderRounds.GROUND_UP = 1.5 -- studs over the spa's floor (or the spot, if lower) the ground ray starts
 BuilderRounds.GROUND_DOWN = 14 -- studs the ground ray looks down
@@ -198,6 +205,12 @@ function BuilderRounds.kitAt(work: Vector3, center: Vector3): (Vector3, Vector3)
 	return work - toward * BuilderRounds.KIT_BACK + side * BuilderRounds.KIT_SIDE, side
 end
 
+function BuilderRounds.itemOf(builds: { [string]: any }): string?
+	local build = builds.station or builds.room
+	local item = if type(build) == "table" then build.item else nil
+	return if type(item) == "string" then item else nil
+end
+
 function BuilderRounds.rayTop(spotY: number, floorY: number?): number
 	return math.min(spotY, floorY or spotY) + BuilderRounds.GROUND_UP
 end
@@ -226,6 +239,7 @@ type Round = {
 	site: Folder?,
 	tools: { [string]: { [BasePart]: number } }?,
 	kit: Model?, -- (builderKit) the toolbox copy beside where he works
+	item: string?, -- (builderMove) the build this round works on
 }
 
 local round: Round? = nil
@@ -799,6 +813,7 @@ local function begin(real: Model)
 		legAt = os.clock(),
 		walk = 0,
 		lift = lift,
+		item = BuilderRounds.itemOf(running),
 	}
 	local r = round :: Round
 	r.walk = BuilderRounds.walkSeconds((r.spots[1] - (r.from - Vector3.new(0, lift, 0))).Magnitude)
@@ -952,7 +967,18 @@ function BuilderRounds.start(isOn: () -> boolean)
 			and real ~= nil
 			and real:IsA("Model")
 			and real:GetAttribute("Building") == true
-		if r and want and r.real ~= real and BuilderPuff.on() then
+		local moved = r ~= nil
+			and want
+			and LiveFlags.isOn(BuilderRounds.MOVE_FLAG) == true
+			and r.item ~= BuilderRounds.itemOf(running)
+		if moved then
+			-- (builderMove) his build changed under him: this round ends, the next starts at the new build
+			if BuilderPuff.on() then
+				finish()
+			else
+				stop()
+			end
+		elseif r and want and r.real ~= real and BuilderPuff.on() then
 			adopt(r, real :: Model)
 		elseif r and (not want or r.real ~= real) then
 			-- his build ended (or he is gone): with builderAway he walks home; switch off or Reduced Motion: he goes
