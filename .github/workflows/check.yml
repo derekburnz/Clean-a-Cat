@@ -392,6 +392,7 @@ jobs:
   # the six dev-state machines took 20 to 34 minutes that way instead of 38 to 86. The 90 minute limit stays.
   # The five two-size machines got 50 minutes (issue 3695): on 2026-12-20 they took 33 to 35 minutes and were
   # cancelled at the 35 minute default three times, blocking the live push. One-size machines keep 35.
+  # The console got 50 too (issue 3830): on 2026-12-21 its 1920 x 1080 run was cancelled at 35 minutes twice.
   ui:
     name: UI gate, ${{ matrix.machine.name }}
     needs: plan
@@ -415,7 +416,7 @@ jobs:
           - { id: fire7dev, name: "Fire tablet in dev's switch state", sizes: 'fire7dev', minutes: 90 }
           - { id: notchdev, name: "phone with a notch in dev's switch state", sizes: 'notchdev', minutes: 90 }
           - { id: notchphone, name: 'phone with a notch', sizes: 'notchphone' }
-          - { id: console, name: 'console on a TV', sizes: 'console' }
+          - { id: console, name: 'console on a TV', sizes: 'console', minutes: 50 }
           # sizes-end
     defaults:
       run:
