@@ -202,9 +202,9 @@ return function()
 			local PassWearRules = require(ReplicatedStorage.Shared.PassWearRules)
 			local CosmeticsViewRules = require(ReplicatedStorage.Shared.CosmeticsViewRules)
 			expect(LiveFlags.OFF_BY_DEFAULT[CatPassViewRules.WEAR_PICTURES_FLAG]).to.equal(true)
-			local attribute = LiveFlags.ATTRIBUTE_PREFIX .. CatPassViewRules.WEAR_PICTURES_FLAG
-			local before = ReplicatedStorage:GetAttribute(attribute)
-			ReplicatedStorage:SetAttribute(attribute, true)
+			LiveFlags.setOverride(function(key: string, on: boolean): boolean
+				return key == CatPassViewRules.WEAR_PICTURES_FLAG or on
+			end)
 			local state: PassWearRules.State = {
 				owned = { outfit = { "BowTie", "CoolCap" }, theme = { "Mint", "Disco" } },
 				wear = {},
@@ -220,7 +220,7 @@ return function()
 					end
 				end
 			end
-			ReplicatedStorage:SetAttribute(attribute, before)
+			LiveFlags.setOverride(nil)
 			expect(seen >= 9).to.equal(true)
 		end)
 	end)
