@@ -227,6 +227,8 @@ return function()
 				expect(TownStallRules.offText(crate, true)).to.equal(nil)
 			end
 		)
+	end)
+
 	describe("washKitMore (issue 3820)", function()
 		it("ships behind a switch that starts off", function()
 			expect(table.find(LiveFlags.KEYS, TownStallRules.WASH_KIT_FLAG)).to.be.ok()

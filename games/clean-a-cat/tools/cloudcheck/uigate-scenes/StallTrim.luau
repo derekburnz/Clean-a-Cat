@@ -184,4 +184,8 @@ return {
 			end,
 		},
 	},
+	close = function()
+		-- Scenes.close runs this after every scene in the gate: put the switch these scenes turn on back off
+		h.flag("stallTrim", false)
+	end,
 }
