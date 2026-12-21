@@ -172,14 +172,11 @@ function CosmeticsViewRules.tabsIn(
 		end
 		local shopKind = CosmeticsViewRules.DECOR_PREFIX .. CosmeticsViewRules.SHOP_GROUP.key
 		if CosmeticsViewRules.tilesOf(tiles, shopKind, ownedOnly)[1] then
-			table.insert(
-				out,
-				{
-					kind = shopKind,
-					icon = CosmeticsViewRules.SHOP_ICON,
-					say = CosmeticsViewRules.SHOP_GROUP.say,
-				}
-			)
+			table.insert(out, {
+				kind = shopKind,
+				icon = CosmeticsViewRules.SHOP_ICON,
+				say = CosmeticsViewRules.SHOP_GROUP.say,
+			})
 		end
 		return out
 	end
