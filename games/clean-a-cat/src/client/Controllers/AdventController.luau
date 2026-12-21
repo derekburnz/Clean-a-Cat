@@ -43,6 +43,14 @@ local function running(at: number): boolean
 		)
 end
 
+-- how long each door stays open: adventToday (one US Eastern day, issue 3802) wins over adventTwoDays
+local function span(): AdventRules.Span
+	return AdventRules.span(
+		LiveFlags.isOn(AdventRules.LONG_FLAG),
+		LiveFlags.isOn(AdventRules.TODAY_FLAG)
+	)
+end
+
 -- "7:00 PM" in the player's own clock and language; with `day`, "Dec 12, 10:00 AM" (the date, not only the weekday,
 -- so "Sat" is never read as a day that already passed; issue 2484).
 local function clock(at: number, day: boolean?): string
@@ -91,7 +99,7 @@ function AdventController.view(): View
 		running = on,
 		opened = opened,
 		today = if on
-			then AdventRules.today(opened, at, on, LiveFlags.isOn(AdventRules.LONG_FLAG))
+			then AdventRules.today(opened, at, on, span())
 			else nil,
 	}
 end
@@ -106,14 +114,14 @@ end
 local function refresh()
 	local at = now()
 	local view = AdventController.view()
-	local nextAt = if view.running and view.today == nil then AdventRules.nextAt(at) else nil
+	local nextAt = if view.running and view.today == nil then AdventRules.nextAt(at, span()) else nil
 	UI.setAdvent(view.offered, view.today ~= nil, {
 		doors = if view.offered
 			then AdventRules.doors(
 				view.opened,
 				at,
 				view.running,
-				LiveFlags.isOn(AdventRules.LONG_FLAG)
+				span()
 			)
 			else {},
 		nextText = if nextAt then clock(nextAt) else nil,
@@ -134,7 +142,7 @@ function AdventController.Start()
 		local on = running(at)
 		local opened = AdventRules.decode(player:GetAttribute(AdventRules.OPENED_ATTRIBUTE))
 		if
-			AdventRules.canOpen(door, opened, at, on, LiveFlags.isOn(AdventRules.LONG_FLAG)) ~= nil
+			AdventRules.canOpen(door, opened, at, on, span()) ~= nil
 		then
 			Remotes.event(AdventRules.REMOTE):FireServer(door)
 			if LiveFlags.isOn(AdventViewRules.SNAPPY_FLAG) and pending[door] == nil then
@@ -153,7 +161,7 @@ function AdventController.Start()
 	end)
 	player:GetAttributeChangedSignal(AdventRules.OPENED_ATTRIBUTE):Connect(refresh)
 	Workspace:GetAttributeChangedSignal(ChristmasRules.SHIFT_ATTRIBUTE):Connect(refresh)
-	for _, flag in { AdventRules.FLAG, AdventRules.EVENT_FLAG, AdventRules.LONG_FLAG } do
+	for _, flag in { AdventRules.FLAG, AdventRules.EVENT_FLAG, AdventRules.LONG_FLAG, AdventRules.TODAY_FLAG } do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
 			:Connect(refresh)
 	end

@@ -146,6 +146,49 @@ return function()
 			end
 		)
 
+		it("opens only today's door by the Eastern date with adventToday (issue 3802)", function()
+			expect(table.find(LiveFlags.KEYS, AdventRules.TODAY_FLAG)).to.be.ok()
+			expect(LiveFlags.OFF_BY_DEFAULT[AdventRules.TODAY_FLAG]).to.equal(true)
+			expect(AdventRules.span(false, false)).to.equal(false)
+			expect(AdventRules.span(true, false)).to.equal(true)
+			expect(AdventRules.span(true, true)).to.equal("eastern")
+			expect(AdventRules.span(false, true)).to.equal("eastern")
+			local from, to = AdventRules.window(21, "eastern")
+			expect(os.date("!%Y-%m-%d %H:%M", from)).to.equal("2026-12-21 05:00")
+			expect(to - from).to.equal(DAY)
+			-- every moment of the event after the first door has at most one door to open
+			for hour = 0, 15 * 24 do
+				local at = dec(10, 0) + hour * 3600
+				local open = 0
+				for door = 1, 24 do
+					if AdventRules.state(door, {}, at, true, "eastern") == "today" then
+						open += 1
+					end
+				end
+				expect(open <= 1).to.equal(true)
+			end
+			-- Dec 21, 10 AM ET (15:00 UTC): door 21 only; door 20, open there under adventTwoDays, is refused
+			local at = dec(21, 15)
+			expect(AdventRules.canOpen(20, {}, at, true, true)).to.equal(20)
+			expect(AdventRules.canOpen(20, {}, at, true, "eastern")).to.equal(nil)
+			expect(AdventRules.state(20, {}, at, true, "eastern")).to.equal("missed")
+			expect(AdventRules.canOpen(21, {}, at, true, "eastern")).to.equal(21)
+			expect(AdventRules.state(22, {}, at, true, "eastern")).to.equal("later")
+			expect(AdventRules.today({}, at, true, "eastern")).to.equal(21)
+			expect(AdventRules.today({ 21 }, at, true, "eastern")).to.equal(nil)
+			expect(AdventRules.nextAt(at, "eastern")).to.equal(dec(22, 5))
+			-- Dec 21, 11 PM ET (Dec 22 04:00 UTC) is still the 21st in the US: door 22 waits
+			local late = dec(22, 4)
+			expect(AdventRules.canOpen(21, {}, late, true, "eastern")).to.equal(21)
+			expect(AdventRules.canOpen(22, {}, late, true, "eastern")).to.equal(nil)
+			-- the star door lasts all of Christmas Eve in the US, then is gone at midnight ET
+			expect(AdventRules.canOpen(24, {}, dec(25, 1), true, "eastern")).to.equal(24)
+			expect(AdventRules.canOpen(23, {}, dec(25, 1), true, "eastern")).to.equal(nil)
+			expect(AdventRules.state(24, {}, dec(25, 5), true, "eastern")).to.equal("missed")
+			local _, last = AdventRules.window(24, "eastern")
+			expect(last <= ChristmasRules.FINISH).to.equal(true)
+		end)
+
 		it("misses every door left once 24 December is over", function()
 			local at = dec(26, 5)
 			for door = 1, 24 do
