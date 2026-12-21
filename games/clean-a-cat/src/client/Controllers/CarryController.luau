@@ -655,12 +655,17 @@ local function steadyPick()
 		return
 	end
 	local from = (root :: BasePart).Position
+	-- (switch takeFace, issue 3732; Derek 2026-12-21: "too sticky to last cat") along the floor, toward the cat the
+	-- player faces, with a small margin (TakeFaceRules, required here: this file is near Luau's 200 locals)
+	local face: any = if LiveFlags.isOn("takeFace") then require(Shared:WaitForChild("TakeFaceRules")) else nil
+	local facing = (root :: BasePart).CFrame.LookVector
 	local away: { [Model]: number } = {}
 	local order: { Model } = {}
 	for cat, counterPrompt in counterPrompts do
 		local anchor = counterPrompt.Parent
 		if anchor and anchor:IsA("BasePart") then
-			away[cat] = ((anchor :: BasePart).Position - from).Magnitude
+			local at = (anchor :: BasePart).Position
+			away[cat] = if face then face.score(at, from, facing) else (at - from).Magnitude
 			table.insert(order, cat)
 		end
 	end
@@ -671,7 +676,13 @@ local function steadyPick()
 		local nb = if type(pb) == "number" then pb else math.huge
 		return na < nb
 	end)
-	local pick = TakeSteadyRules.pick(away, order, steady.shown, steady.aim, TakeSteadyRules.MARGIN)
+	local pick = TakeSteadyRules.pick(
+		away,
+		order,
+		steady.shown,
+		steady.aim,
+		if face then face.MARGIN else TakeSteadyRules.MARGIN
+	)
 	steady.shown = pick
 	local button = takeButtonOn()
 	for cat, counterPrompt in counterPrompts do
