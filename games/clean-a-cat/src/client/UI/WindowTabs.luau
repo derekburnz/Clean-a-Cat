@@ -158,6 +158,7 @@ local WORDS: { [string]: string } = {
 	CatIndex = "Index",
 	Pets = "Pets",
 	Cosmetics = "Looks",
+	SpaDecor = "Spa decor", -- (spaDecorTab, issue 3724)
 	Shop = "Shop",
 	Supplies = "Supplies",
 	Build = "Build",

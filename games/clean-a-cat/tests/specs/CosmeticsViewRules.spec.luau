@@ -226,4 +226,63 @@ return function()
 			end
 		)
 	end)
+	describe("Spa decor window (spaDecorTab, issues 3724 and 3768)", function()
+		local tiles = {
+			outfit = CosmeticsViewRules.tiles("outfit", wear, false),
+			theme = CosmeticsViewRules.tiles("theme", wear, false),
+		}
+		it("ships behind a switch that starts off", function()
+			expect(table.find(LiveFlags.KEYS, CosmeticsViewRules.SPA_FLAG)).to.be.ok()
+			expect(LiveFlags.OFF_BY_DEFAULT[CosmeticsViewRules.SPA_FLAG]).to.equal(true)
+		end)
+
+		it("takes the spa looks out of Looks only with the switch on", function()
+			local off = CosmeticsViewRules.tabsIn(CosmeticsViewRules.WINDOW, true, false, tiles)
+			expect(#off).to.equal(#CosmeticsViewRules.tabsNow(true))
+			expect(#CosmeticsViewRules.tabsIn(CosmeticsViewRules.SPA_WINDOW, true, false, tiles)).to.equal(
+				0
+			)
+			local on = CosmeticsViewRules.tabsIn(CosmeticsViewRules.WINDOW, true, true, tiles)
+			for _, tab in on do
+				expect(tab.kind).never.to.equal(PassWearRules.THEME)
+			end
+			expect(#on).to.equal(#off - 1)
+		end)
+
+		it("groups every spa look into exactly one group tab, empty groups left out", function()
+			local groups =
+				CosmeticsViewRules.tabsIn(CosmeticsViewRules.SPA_WINDOW, true, true, tiles)
+			expect(#groups > 0).to.equal(true)
+			local total = 0
+			for _, group in groups do
+				local inGroup = CosmeticsViewRules.tilesOf(tiles, group.kind)
+				expect(#inGroup > 0).to.equal(true)
+				expect(group.icon).to.equal(inGroup[1].icon)
+				total += #inGroup
+			end
+			expect(total).to.equal(#tiles.theme)
+			expect(#CosmeticsViewRules.tilesOf(tiles, "outfit")).to.equal(#tiles.outfit)
+		end)
+
+		it(
+			"puts the counter, lights, roof and holiday looks in their own groups and sign trims in Sign",
+			function()
+				local function tileOf(kind: string, id: string): CosmeticsViewRules.Tile
+					return { kind = kind, id = id, icon = "", say = id, state = "owned", from = "" }
+				end
+				expect(CosmeticsViewRules.groupOf(tileOf("theme", "GingerbreadCounter"))).to.equal(
+					"counter"
+				)
+				expect(CosmeticsViewRules.groupOf(tileOf("theme", "StringLights"))).to.equal(
+					"lights"
+				)
+				expect(CosmeticsViewRules.groupOf(tileOf("theme", "SnowyRoof"))).to.equal("roof")
+				expect(CosmeticsViewRules.groupOf(tileOf("theme", "Wreath"))).to.equal("holiday")
+				expect(CosmeticsViewRules.groupOf(tileOf("theme", "Mint"))).to.equal("walls")
+				expect(CosmeticsViewRules.groupOf(tileOf("signFlowers", "signFlowers"))).to.equal(
+					"sign"
+				)
+			end
+		)
+	end)
 end

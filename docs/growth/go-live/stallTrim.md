@@ -1,0 +1,1 @@
+- `stallTrim` (issue 3757) needs stallStock on and Derek's look at the stall on dev (short cards, the Odds button and list on a crate and the Decor Crate, the "% off!" on the Lucky and Spa Kits); may go live with his OK.

@@ -15,11 +15,14 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local BuildRules = require(Shared:WaitForChild("BuildRules"))
 local CrateRules = require(Shared:WaitForChild("CrateRules"))
+local CrateViewRules = require(Shared:WaitForChild("CrateViewRules"))
 local DecorCrateRules = require(Shared:WaitForChild("DecorCrateRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
 local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
+local SupplyRules = require(Shared:WaitForChild("SupplyRules"))
 local TownPropRules = require(Shared:WaitForChild("TownPropRules"))
 local TownStallRules = require(Shared:WaitForChild("TownStallRules"))
 local WalkUpRules = require(Shared:WaitForChild("WalkUpRules"))
@@ -78,6 +81,45 @@ local function offerOf(item: TownStallRules.Item): TownStallRules.Offer
 	}
 end
 
+-- (stallTrim, issue 3757) The odds list behind a random item's Odds button: every prize with its picture, name and
+-- chance, from the very lists the server rolls from (CrateRules.odds through CrateViewRules.rows; the Decor Crate's
+-- pool). Nil for anything that is not random.
+type OddRow = { pet: string?, rarity: string?, icon: string?, name: string, chance: string }
+local function oddsOf(item: TownStallRules.Item, held: boolean): { OddRow }?
+	local kind = TownStallRules.kindOf(item)
+	if kind == TownStallRules.CRATE then
+		local out: { OddRow } = {}
+		for _, row in CrateViewRules.rows(item.id, {}) do
+			table.insert(
+				out,
+				{ pet = row.pet, rarity = row.rarity, name = row.pet, chance = row.chance }
+			)
+		end
+		return out
+	elseif kind == TownStallRules.DECOR_CRATE then
+		local out: { OddRow } = {}
+		local pool: { string } = item.pool or {}
+		local chance = DecorCrateRules.chanceText(#pool)
+		for _, id in pool do
+			local build = BuildRules.ITEMS[id]
+			table.insert(
+				out,
+				{ icon = `ShopBuild{id}`, name = if build then build.name else id, chance = chance }
+			)
+		end
+		if #out == 0 and held then
+			-- every piece built: an open pays coins, its one outcome (issue 3708)
+			table.insert(out, {
+				icon = "Coins",
+				name = `{Wallet.format(DecorCrateRules.REFUND)} coins`,
+				chance = "100%",
+			})
+		end
+		return out
+	end
+	return nil
+end
+
 -- (stallStock) The top line: the time to the next stock, by the server's clock.
 local function nextLine(): string
 	if stock.nextAt <= 0 then
@@ -94,6 +136,8 @@ local function show()
 	local have = coins()
 	local big = LiveFlags.isOn(CrateRules.BIG_FLAG)
 	local held = LiveFlags.isOn(DecorCrateRules.FLAG)
+	local trim = stock.stock == true and LiveFlags.isOn(TownStallRules.TRIM_FLAG)
+	local bigShop = LiveFlags.isOn(SupplyRules.SHOP_FLAG)
 	for _, item in stock.items do
 		local pic = pictureOf(item)
 		local offer = offerOf(item)
@@ -122,12 +166,17 @@ local function show()
 					and #pool > 0
 				then `ShopBuild{pool[#pool]}`
 				else nil,
+			-- (stallTrim) the trimmed card's short line, its "% off!" and the odds behind its Odds button
+			short = if trim then TownStallRules.short(offer, big) else nil,
+			off = if trim then TownStallRules.offText(offer, bigShop) else nil,
+			odds = if trim then oddsOf(item, held) else nil,
 		})
 	end
 	UI.setStall({
 		next = nextLine(),
 		tiles = tiles,
 		grid = stock.stock == true,
+		trim = trim,
 	})
 end
 

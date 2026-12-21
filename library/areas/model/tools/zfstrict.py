@@ -1,13 +1,14 @@
-"""Flicker pairs that rbx_zfight.py misses (issue 3760). Run from assets/clean-a-cat/blender:
+"""Every flicker pair with any uncovered spot, with no minimum (issues 3760, 3766). Run from assets/clean-a-cat/blender:
 
     python3 ../../../library/areas/model/tools/zfstrict.py [name fragment]
 
-rbx_zfight.find drops a pair when one point just in front of the overlap's middle is inside a third part. When that
-third part covers only the middle (the gold ribbon down a crate's side), the rest of the overlap still flickers in game:
-the free pet stand's crate slats lay in the plane of the wall behind them on all four sides and passed for days. This
-runs the same pair search but tests a 12 by 12 grid over each overlap and reports the uncovered area. Report only: it
-moves nothing, and a full run over every model takes about two minutes. Many tiny hits (under 0.05 square studs) are
-hidden faces such as a closed lid's underside; look at the big ones.
+rbx_zfight.find used to drop a pair when one point just in front of the overlap's middle was inside a third part, so a
+part covering only the middle (the gold ribbon down a crate's side) hid the slats flickering either side of it: the free
+pet stand's crate passed for days. Since issue 3766 find tests a grid over such an overlap too and keeps the pair when
+rbx_zfight.COVER_MIN or more is uncovered, and the export settles it. This runs the same pair search with a 12 by 12
+grid over every overlap and reports any uncovered area at all, so it also lists the slivers under COVER_MIN. Report
+only: it moves nothing, and a full run over every model takes about two minutes. Tiny hits (under 0.05 square studs)
+are mostly hidden faces such as a closed lid's underside.
 """
 
 import glob

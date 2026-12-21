@@ -56,34 +56,30 @@ local function swap(scene)
 	local layer = gui.HUD.Root.Cosmetics
 	local card = find("Card", layer)
 	local at, size = card.AbsolutePosition, card.AbsoluteSize
-	local redraws = 0
-	local real = window.refresh
-	window.refresh = function(...)
-		redraws += 1
-		return real(...)
-	end
+	-- a whole drawing builds the collection bar again: the same bar after a tap means only the tiles were drawn
+	local bar = find("Collection", layer)
 	local ok, problem = pcall(function()
-		for _, step in
-			{
-				{ "Tab_accessory", "accessory", "all" },
-				{ "Tab_theme", "theme", "all" },
-				{
-					"Filter_mine",
-					"theme",
-					"mine",
-				},
-				{ "Filter_all", "theme", "all" },
-				{ "Tab_outfit", "outfit", "all" },
-			}
-		do
+		-- the Looks window's tabs as they show now (spaDecorTab moves Spa decor to Upgrades), then the chips on the
+		-- last one, then back to the first
+		local LiveFlags = h.UIShim.require("ReplicatedStorage.Shared.LiveFlags")
+		local shownTabs = Rules.tabsIn("Cosmetics", true, LiveFlags.isOn("spaDecorTab"), tiles)
+		local steps = {}
+		for index = 2, #shownTabs do
+			table.insert(steps, { "Tab_" .. shownTabs[index].kind, shownTabs[index].kind, "all" })
+		end
+		local last = shownTabs[#shownTabs].kind
+		table.insert(steps, { "Filter_mine", last, "mine" })
+		table.insert(steps, { "Filter_all", last, "all" })
+		table.insert(steps, { "Tab_" .. shownTabs[1].kind, shownTabs[1].kind, "all" })
+		for _, step in steps do
 			local button = find(step[1], layer)
 			if not button then
 				error(scene .. ": no " .. step[1])
 			end
 			h.UIShim.fire(h.UIShim.eventOf(button, "Activated"))
 			h.UIShim.advance(0.5)
-			if redraws > 0 then
-				error(scene .. ": " .. step[1] .. " drew the whole window " .. redraws .. " times")
+			if bar == nil or find("Collection", layer) ~= bar then
+				error(scene .. ": " .. step[1] .. " drew the whole window again")
 			end
 			if
 				(card.AbsolutePosition - at).Magnitude > 1
@@ -134,7 +130,6 @@ local function swap(scene)
 			end
 		end
 	end)
-	window.refresh = real
 	if not ok then
 		error(problem)
 	end
