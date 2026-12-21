@@ -95,19 +95,14 @@ return function()
 				}
 				local list = Preload.windowList(all, { suds = true, inky = true })
 				expect(table.concat(list, ",")).to.equal("abby,clover,want,wclover")
-				expect(
-					#Preload.windowList(
-						all,
-						{
-							abby = true,
-							clover = true,
-							want = true,
-							wclover = true,
-							suds = true,
-							inky = true,
-						}
-					)
-				).to.equal(0)
+				expect(#Preload.windowList(all, {
+					abby = true,
+					clover = true,
+					want = true,
+					wclover = true,
+					suds = true,
+					inky = true,
+				})).to.equal(0)
 			end
 		)
 

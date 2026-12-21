@@ -403,8 +403,13 @@ function SpaInside.dress(plot: Model, theme: Model, item: string?)
 				pieces = ThemeInsideRules.bubbles(inners, room :: ThemeInsideRules.Box, blockers)
 			elseif decor == "pattern" then
 				-- (patternLooks, issue 2997) the pattern looks' stripes, plaid, diamonds or paws
-				pieces =
-					WallPatternRules.pieces(item, inners, room :: ThemeInsideRules.Box, blockers, behind)
+				pieces = WallPatternRules.pieces(
+					item,
+					inners,
+					room :: ThemeInsideRules.Box,
+					blockers,
+					behind
+				)
 			else
 				pieces = ThemeInsideRules.icicles(room :: ThemeInsideRules.Box, blockers)
 			end
