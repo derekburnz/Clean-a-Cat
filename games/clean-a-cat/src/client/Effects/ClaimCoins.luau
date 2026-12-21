@@ -22,9 +22,9 @@ local RunService = game:GetService("RunService")
 
 local Client = script.Parent.Parent
 local Audio = require(Client:WaitForChild("Audio"))
+local CoinBump = require(script.Parent:WaitForChild("CoinBump"))
 local Comfort = require(Client:WaitForChild("UI"):WaitForChild("Comfort"))
 local Icons = require(Client:WaitForChild("UI"):WaitForChild("HUD"):WaitForChild("Icons"))
-local CoinBump = require(script.Parent:WaitForChild("CoinBump"))
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local R = require(Shared:WaitForChild("ClaimCoinsRules"))
