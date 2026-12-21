@@ -599,7 +599,8 @@ local function oddsSheet(t: Tile, s: Sizes, holder: Instance, height: number)
 	local layout = row(inside, false, 6)
 	layout.VerticalAlignment = Enum.VerticalAlignment.Top
 	local says: { string } = {}
-	for index, odd in t.odds or {} do
+	local rows: { OddRow } = t.odds or {}
+	for index, odd in rows do
 		local line = box(`Row{index}`, inside)
 		line.LayoutOrder = index
 		line.BackgroundTransparency = 0

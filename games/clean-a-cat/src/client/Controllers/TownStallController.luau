@@ -98,7 +98,7 @@ local function oddsOf(item: TownStallRules.Item, held: boolean): { OddRow }?
 		return out
 	elseif kind == TownStallRules.DECOR_CRATE then
 		local out: { OddRow } = {}
-		local pool = item.pool or {}
+		local pool: { string } = item.pool or {}
 		local chance = DecorCrateRules.chanceText(#pool)
 		for _, id in pool do
 			local build = BuildRules.ITEMS[id]
