@@ -7,7 +7,9 @@
 local BellViewRules = require(script.Parent:WaitForChild("BellViewRules"))
 local CatPassRules = require(script.Parent:WaitForChild("CatPassRules"))
 local ChristmasRules = require(script.Parent:WaitForChild("ChristmasRules"))
+local CosmeticsViewRules = require(script.Parent:WaitForChild("CosmeticsViewRules"))
 local CrateRules = require(script.Parent:WaitForChild("CrateRules"))
+local LiveFlags = require(script.Parent:WaitForChild("LiveFlags"))
 local PassWearRules = require(script.Parent:WaitForChild("PassWearRules"))
 
 local CatPassViewRules = {}
@@ -181,7 +183,17 @@ export type WearColumn = {
 -- The picture a reward of this item has on a track, so the page and the track show the same one.
 -- (christmasEvent, issue 2149) a Winter Bells item has the Christmas Shop's picture.
 -- (adventStar, issue 2225) a kept look has the advent card's own picture (AdventRules.iconOf: the star).
+-- (switch wearPictures, issue 3778) Derek on dev, 2026-12-21: "lots of decor images missing". The season lookup below
+-- reads the tracks as they are now, and while the Christmas Pass runs its Bow tie, Mint walls and the paid outfits and
+-- walls are swapped for Winter Bells items, so none was found and every tile drew the page's row picture (the cat
+-- head, the hammer). An owned pack or coin look is never on a track either. With the switch on the page uses the
+-- Looks window's own picture for each item (CosmeticsViewRules.icon), which never depends on the tracks.
+CatPassViewRules.WEAR_PICTURES_FLAG = "wearPictures"
+
 local function iconOf(kind: string, item: string): string
+	if LiveFlags.isOn(CatPassViewRules.WEAR_PICTURES_FLAG) then
+		return CosmeticsViewRules.icon(kind, item)
+	end
 	if PassWearRules.isChristmas(kind, item) then
 		return BellViewRules.icon(item)
 	end
