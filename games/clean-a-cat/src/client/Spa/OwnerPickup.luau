@@ -273,7 +273,8 @@ local function doorOut(copy: Model, sat: boolean?): boolean
 	local seated = sat == true or copy:GetAttribute(WaitAreaRules.SEAT_ATTRIBUTE) ~= nil
 	copy:SetAttribute(WaitAreaRules.SEAT_ATTRIBUTE, nil) -- (ownerSit) they stand up to go
 	local still = Effects.reducedMotion()
-	local points = DoorLeaveRules.path(from, SpaLayout.spot(SpaLayout.DOOR_SPOT, player))
+	local door = SpaLayout.spot(SpaLayout.DOOR_SPOT, player)
+	local points = DoorLeaveRules.path(from, door.Position, door.LookVector)
 	local seconds = if still then CustomerLeave.STILL_FADE else DoorLeaveRules.seconds(from, points)
 	local wait = if seated and not still then DoorLeaveRules.STAND_SECONDS else 0
 	local began = os.clock()

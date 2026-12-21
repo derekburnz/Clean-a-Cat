@@ -6,7 +6,8 @@ return function()
 
 	describe("DoorLeaveRules", function()
 		-- the walk-in room's doorway: z -17, facing into the room (+Z)
-		local door = CFrame.lookAt(Vector3.new(-5, 0.5, -17), Vector3.new(-5, 0.5, -16))
+		local door = Vector3.new(-5, 0.5, -17)
+		local into = Vector3.new(0, 0, 1)
 
 		it("is behind its own switch, off by default", function()
 			expect(LiveFlags.OFF_BY_DEFAULT[DoorLeaveRules.FLAG]).to.equal(true)
@@ -16,7 +17,7 @@ return function()
 			"walks a seated owner out along the lane, through the doorway and onto the street",
 			function()
 				local seat = Vector3.new(12, 0.5, -12.8) -- in front of the lobby seats, near the front wall
-				local points = DoorLeaveRules.path(seat, door)
+				local points = DoorLeaveRules.path(seat, door, into)
 				expect(#points).to.equal(4)
 				-- out from the wall to the lane first, then along it, never closer to the wall than the lane
 				expect(math.abs(points[1].Z - (-17 + DoorLeaveRules.LANE)) < 1e-3).to.equal(true)
@@ -36,7 +37,7 @@ return function()
 
 		it("keeps the depth of an owner deeper in the room", function()
 			local stand = Vector3.new(-12, 0.5, -9.5)
-			local points = DoorLeaveRules.path(stand, door)
+			local points = DoorLeaveRules.path(stand, door, into)
 			expect(math.abs(points[1].Z - -9.5) < 1e-3).to.equal(true)
 			expect(math.abs(points[1].X - -5) < 1e-3).to.equal(true)
 			expect(#points).to.equal(3)
@@ -44,7 +45,7 @@ return function()
 
 		it("fades only past the doorway and is gone at the end", function()
 			local from = Vector3.new(12, 0.5, -12.8)
-			local points = DoorLeaveRules.path(from, door)
+			local points = DoorLeaveRules.path(from, door, into)
 			local seconds = DoorLeaveRules.seconds(from, points)
 			local _, _, seenStart = DoorLeaveRules.at(from, points, 0)
 			expect(seenStart).to.equal(0)

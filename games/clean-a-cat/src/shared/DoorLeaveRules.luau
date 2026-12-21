@@ -14,7 +14,7 @@
 --
 -- API
 --   DoorLeaveRules.FLAG
---   DoorLeaveRules.path(from, door) -> { Vector3 }   the points to walk through, all at `from`'s height
+--   DoorLeaveRules.path(from, door, inward) -> { Vector3 }   the points to walk through, all at `from`'s height
 --   DoorLeaveRules.seconds(from, points) -> number    how long the walk takes
 --   DoorLeaveRules.at(from, points, t) -> (Vector3, Vector3?, number)   where the walker is `t` seconds in, the
 --                                                     way they face (flat unit, nil with no length) and how
@@ -32,13 +32,13 @@ local function flat(v: Vector3): Vector3
 	return Vector3.new(v.X, 0, v.Z)
 end
 
--- The walk from `from` out through the doorway `door` (its LookVector points into the room). The last point is OUT
--- studs outside; the one before it the doorway. All at `from`'s height.
-function DoorLeaveRules.path(from: Vector3, door: CFrame): { Vector3 }
-	local inward = flat(door.LookVector)
+-- The walk from `from` out through the doorway at `door` (`into`: the way into the room, the doorway spot's
+-- LookVector). The last point is OUT studs outside; the one before it the doorway. All at `from`'s height.
+function DoorLeaveRules.path(from: Vector3, door: Vector3, into: Vector3): { Vector3 }
+	local inward = flat(into)
 	inward = if inward.Magnitude > 1e-4 then inward.Unit else Vector3.new(0, 0, 1)
 	local height = from.Y
-	local doorway = Vector3.new(door.Position.X, height, door.Position.Z)
+	local doorway = Vector3.new(door.X, height, door.Z)
 	local offset = flat(from - doorway)
 	local depth = offset:Dot(inward)
 	local along = offset - inward * depth -- sideways from the doorway, along the wall
