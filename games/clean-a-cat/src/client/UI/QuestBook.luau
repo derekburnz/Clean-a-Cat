@@ -15,6 +15,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local BarRoundRules = require(Shared:WaitForChild("BarRoundRules"))
 local CrateRules = require(Shared:WaitForChild("CrateRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local QuestRules = require(Shared:WaitForChild("QuestRules"))
@@ -376,7 +377,12 @@ local function drawQuest(
 		local fill = frame("Fill", bar)
 		fill.BackgroundTransparency = 0
 		fill.BackgroundColor3 = accent or BAR_FILL
-		fill.Size = UDim2.fromScale(QuestViewRules.fill(entry), 1)
+		-- (barRound) never a sliver past the bar's round end
+		fill.Size, fill.Visible = BarRoundRules.size(
+			QuestViewRules.fill(entry),
+			math.max(s.bar, s.count + 2),
+			LiveFlags.isOn(BarRoundRules.FLAG)
+		)
 		Kit.corner(fill, UDim.new(0.5, 0))
 		local count = Kit.outlined("Count", bar)
 		count.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -407,7 +413,8 @@ local function drawQuest(
 	local fill = frame("Fill", track)
 	fill.BackgroundTransparency = 0
 	fill.BackgroundColor3 = accent or BAR_FILL
-	fill.Size = UDim2.fromScale(QuestViewRules.fill(entry), 1)
+	fill.Size, fill.Visible =
+		BarRoundRules.size(QuestViewRules.fill(entry), s.bar, LiveFlags.isOn(BarRoundRules.FLAG))
 	Kit.corner(fill, UDim.new(0.5, 0))
 end
 

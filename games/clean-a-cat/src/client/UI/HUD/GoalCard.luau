@@ -16,9 +16,11 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local BarRoundRules = require(Shared:WaitForChild("BarRoundRules"))
 local GoalAutoRules = require(Shared:WaitForChild("GoalAutoRules"))
 local GoalCardRules = require(Shared:WaitForChild("GoalCardRules"))
 local GuideViewRules = require(Shared:WaitForChild("GuideViewRules"))
+local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 
 local Icons = require(script.Parent:WaitForChild("Icons"))
 local Kit = require(script.Parent.Parent:WaitForChild("Kit"))
@@ -262,7 +264,9 @@ function GoalCard.draw(p: Pieces, view: View)
 	p.bar.Visible = barWide > 0
 	p.bar.Size = UDim2.fromOffset(barWide, R.BAR)
 	local fill = R.fill(view.progress, view.ready)
-	p.barFill.Size = UDim2.fromScale(fill, 1)
+	-- (barRound) never a sliver past the bar's round end
+	p.barFill.Size, p.barFill.Visible =
+		BarRoundRules.size(fill, R.BAR, LiveFlags.isOn(BarRoundRules.FLAG))
 	p.barFill.BackgroundColor3 = if view.ready then Kit.tick() else Kit.GOLD
 	p.count.Visible = says ~= ""
 	p.count.Size = UDim2.fromOffset(countWide, R.FOOT)

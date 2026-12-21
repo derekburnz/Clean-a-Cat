@@ -18,6 +18,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local BarRoundRules = require(Shared:WaitForChild("BarRoundRules"))
 local CatPassRules = require(Shared:WaitForChild("CatPassRules"))
 local CatPassViewRules = require(Shared:WaitForChild("CatPassViewRules"))
 local ClaimAllRules = require(Shared:WaitForChild("ClaimAllRules"))
@@ -132,8 +133,10 @@ local function bar(
 	local inside = frame("Fill", track)
 	inside.BackgroundTransparency = 0
 	inside.BackgroundColor3 = colour
-	inside.Size = UDim2.fromScale(math.clamp(fill, 0, 1), 1)
-	inside.Visible = fill > 0
+	-- (barRound) never a sliver past the bar's round end
+	local size, shown = BarRoundRules.size(fill, height, LiveFlags.isOn(BarRoundRules.FLAG))
+	inside.Size = size
+	inside.Visible = fill > 0 and shown
 	Kit.corner(inside, UDim.new(0.5, 0))
 	return track
 end

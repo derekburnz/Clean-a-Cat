@@ -1,0 +1,1 @@
+- `barRound` (issue 3734 batch): a rounded progress bar's fill never pokes out past the bar's round end; a small fill is the circle that fits the end cap and grows from there. Goal card bar, Quests window rows. Client only. Check on dev: goal card at 1 / 10 shows a gold dot inside the bar's left end, nothing over the outline. Live on Derek's word.
