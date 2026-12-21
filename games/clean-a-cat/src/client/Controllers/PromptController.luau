@@ -488,7 +488,14 @@ function PromptController.Start()
 		task.spawn(function()
 			local labels = {}
 			local seen: { [string]: boolean } = {}
+			local names = {}
 			for _, name in PromptIconRules.PICKS do
+				table.insert(names, name)
+			end
+			for _, start in PromptIconRules.STARTS do
+				table.insert(names, start[2])
+			end
+			for _, name in names do
 				local image = Icons.IMAGES[name]
 				if type(image) == "string" and image ~= "" and not seen[image] then
 					seen[image] = true
