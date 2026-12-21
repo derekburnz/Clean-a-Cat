@@ -340,7 +340,11 @@ end
 -- With `top` (buildTop, issue 3764) the rows keep the window's own gaps from the top and the room left stays under
 -- them; a share added before is taken back.
 function RoomFill.spread(list: GuiObject, inner: GuiObject?, top: boolean?)
-	tops[list] = if top then true else nil
+	if top == true then
+		tops[list] = true
+	else
+		tops[list] = nil
+	end
 	if not watched[list] then
 		watched[list] = true
 		list:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
