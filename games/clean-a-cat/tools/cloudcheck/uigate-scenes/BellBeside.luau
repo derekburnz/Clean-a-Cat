@@ -3,8 +3,9 @@
 -- to be beside the money amount up here"). The Winter Bells "+N" chip shows just left of the coin pill, a quarter
 -- bigger, over the busiest top right a player has (every button, the friend chip, the goal card). Each scene fails
 -- (a script error, which the gate counts) when the chip is not left of the coin pill with its middle on the pill's
--- height, or overlaps it. As in BellPop the picture's two gains come 1.4 s in, so the chip is fresh when it is taken.
--- bellWait is off here: no recap is drawn, and BellWait covers that wait.
+-- height, or overlaps it. bellWait is on in dev's state (it pins dev switches on), so a chip shows BellWaitRules.BEAT
+-- (0.6 s) after its gains: the check looks 1 s in, and the picture's two gains come 0.8 s after, so the chip is fresh
+-- when the picture is taken.
 local h = ...
 
 local BellViewRules = h.UIShim.require("ReplicatedStorage.Shared.BellViewRules")
@@ -32,7 +33,6 @@ local function beside(goal: boolean)
 	for _, name in { "christmasEvent", "hudDeclutter", "bellBeside" } do
 		h.flag(name, true)
 	end
-	h.flag("bellWait", false)
 	workspace:SetAttribute("ChristmasOn", true)
 	h.UI.setFriends(2)
 	if goal then
@@ -46,11 +46,11 @@ local function beside(goal: boolean)
 	bells(20000)
 	bells(20450)
 	bells(20900)
-	h.UIShim.advance(0.2)
+	h.UIShim.advance(1)
 	local chip = find("BellPop", "Frame")
 	local coins = find("Coins", "Frame")
 	if chip == nil or coins == nil then
-		error("BellBeside: no bells chip or no coin pill")
+		error(`BellBeside: chip {chip ~= nil}, coin pill {coins ~= nil}`)
 	end
 	if not chip:GetAttribute("Beside") then
 		error("BellBeside: the bells chip is not beside the coin pill")
@@ -66,7 +66,7 @@ local function beside(goal: boolean)
 			`BellBeside: chip middle {middle}, coin pill middle {pillMiddle}, left {chip.AbsolutePosition.X}`
 		)
 	end
-	task.delay(1.4, function()
+	task.delay(0.8, function()
 		bells(21350)
 		bells(29999) -- the second gain: the chip shows its widest likely number
 	end)
