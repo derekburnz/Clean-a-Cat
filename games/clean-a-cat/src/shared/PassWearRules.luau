@@ -500,14 +500,27 @@ end
 
 -- What is on now in Pass.wear key `slot` of `kind`: the save's pick while the save still owns it and it belongs there,
 -- else nil. (wearSlots) An old save's one pick kept under the kind's own key is read in the slot it belongs to.
-function PassWearRules.wornIn(pass: CatPassRules.Pass, kind: string, slot: string, slots: boolean?): string?
+function PassWearRules.wornIn(
+	pass: CatPassRules.Pass,
+	kind: string,
+	slot: string,
+	slots: boolean?
+): string?
 	local item = pass.wear[slot]
-	if item ~= nil and PassWearRules.owns(pass, kind, item) and PassWearRules.slotOf(kind, item, slots) == slot then
+	if
+		item ~= nil
+		and PassWearRules.owns(pass, kind, item)
+		and PassWearRules.slotOf(kind, item, slots) == slot
+	then
 		return item
 	end
 	if slots and slot ~= kind and item == nil then
 		local old = pass.wear[kind]
-		if old ~= nil and PassWearRules.owns(pass, kind, old) and PassWearRules.slotOf(kind, old, true) == slot then
+		if
+			old ~= nil
+			and PassWearRules.owns(pass, kind, old)
+			and PassWearRules.slotOf(kind, old, true) == slot
+		then
 			return old
 		end
 	end
@@ -521,7 +534,11 @@ function PassWearRules.worn(pass: CatPassRules.Pass, kind: string, slots: boolea
 end
 
 -- (wearSlots) What is on in each slot of `kind`, by Pass.wear key. With `slots` off only the kind's own key.
-function PassWearRules.wornAll(pass: CatPassRules.Pass, kind: string, slots: boolean?): { [string]: string }
+function PassWearRules.wornAll(
+	pass: CatPassRules.Pass,
+	kind: string,
+	slots: boolean?
+): { [string]: string }
 	local out: { [string]: string } = {}
 	local keys: { string } = if slots then PassWearRules.SLOT_KEYS[kind] or { kind } else { kind }
 	for _, slot in keys do
@@ -552,7 +569,12 @@ end
 
 -- Puts `item` on, or takes a slot off for NONE (the kind's own) or an offAsk. False (and nothing changes) for a kind
 -- or an item the game does not have, an item the save does not own, or no change. `slots` is the switch wearSlots.
-function PassWearRules.set(pass: CatPassRules.Pass, kind: string, item: string, slots: boolean?): boolean
+function PassWearRules.set(
+	pass: CatPassRules.Pass,
+	kind: string,
+	item: string,
+	slots: boolean?
+): boolean
 	if table.find(PassWearRules.KINDS, kind) == nil then
 		return false
 	end
@@ -577,7 +599,12 @@ end
 
 -- An item just gotten (a claim, or a Christmas buy or present): it goes on by itself while nothing of its kind is
 -- on (wearSlots: nothing in its slot). True when it did.
-function PassWearRules.putOn(pass: CatPassRules.Pass, kind: string, item: string?, slots: boolean?): boolean
+function PassWearRules.putOn(
+	pass: CatPassRules.Pass,
+	kind: string,
+	item: string?,
+	slots: boolean?
+): boolean
 	if item == nil or table.find(PassWearRules.KINDS, kind) == nil then
 		return false
 	end
@@ -589,7 +616,11 @@ function PassWearRules.putOn(pass: CatPassRules.Pass, kind: string, item: string
 end
 
 -- A reward just given: an outfit or theme goes on by itself while nothing of its kind is on. True when it did.
-function PassWearRules.onGiven(pass: CatPassRules.Pass, reward: CatPassRules.Reward, slots: boolean?): boolean
+function PassWearRules.onGiven(
+	pass: CatPassRules.Pass,
+	reward: CatPassRules.Reward,
+	slots: boolean?
+): boolean
 	return PassWearRules.putOn(pass, reward.kind, reward.item, slots)
 end
 

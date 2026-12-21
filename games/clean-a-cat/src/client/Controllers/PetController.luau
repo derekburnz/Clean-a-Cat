@@ -403,7 +403,8 @@ function PetController.Start()
 		:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. PassWearRules.ACCESSORY_FLAG)
 		:Connect(setOn)
 	-- (wearSlots) and the neck slot with its own
-	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. PassWearRules.SLOT_FLAG)
+	ReplicatedStorage
+		:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. PassWearRules.SLOT_FLAG)
 		:Connect(setOn)
 	Players.PlayerAdded:Connect(watch)
 	Players.PlayerRemoving:Connect(function(owner: Player)

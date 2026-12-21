@@ -293,7 +293,9 @@ local function apply(player: Player, pass: CatPassRules.Pass?)
 	if pass and on() then
 		outfit = PassWearRules.worn(pass, PassWearRules.OUTFIT, slots)
 		-- (wearSlots) the neck slot beside the head; nil with the switch off (the outfit slot holds both then)
-		neck = if slots then PassWearRules.wornIn(pass, PassWearRules.OUTFIT, "outfitNeck", true) else nil
+		neck = if slots
+			then PassWearRules.wornIn(pass, PassWearRules.OUTFIT, "outfitNeck", true)
+			else nil
 		themesOn = PassWearRules.wornAll(pass, PassWearRules.THEME, slots)
 	end
 	local theme: string? = themesOn[PassWearRules.THEME]
@@ -333,7 +335,11 @@ local function apply(player: Player, pass: CatPassRules.Pass?)
 		player,
 		PassWearRules.STATE_REMOTE,
 		if pass and on()
-			then PassWearRules.state(pass, PassWearRules.paidOf(data.bellsItems, data.bellsSource), slots)
+			then PassWearRules.state(
+				pass,
+				PassWearRules.paidOf(data.bellsItems, data.bellsSource),
+				slots
+			)
 			else nil
 	)
 end

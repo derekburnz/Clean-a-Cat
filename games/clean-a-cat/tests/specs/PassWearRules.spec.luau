@@ -301,35 +301,38 @@ return function()
 			end
 		end)
 
-		it("keeps owned built, pack and pattern looks off the CatPass page with passPageOwn (issue 3762)", function()
-			local wear: PassWearRules.State = {
-				owned = { outfit = { "BowTie" }, theme = { "Mint", "BubbleWallpaper" } },
-				wear = { theme = "BubbleWallpaper" },
-			}
-			local function has(page: { CatPassViewRules.WearColumn }): boolean
+		it(
+			"keeps owned built, pack and pattern looks off the CatPass page with passPageOwn (issue 3762)",
+			function()
+				local wear: PassWearRules.State = {
+					owned = { outfit = { "BowTie" }, theme = { "Mint", "BubbleWallpaper" } },
+					wear = { theme = "BubbleWallpaper" },
+				}
+				local function has(page: { CatPassViewRules.WearColumn }): boolean
+					for _, column in page do
+						if column.bottom and column.bottom.wearItem == "BubbleWallpaper" then
+							return true
+						end
+					end
+					return false
+				end
+				-- switch off: listed once owned, as before
+				expect(has(CatPassViewRules.wardrobe(wear))).to.equal(true)
+				local on = function(flag: string): boolean
+					return flag == CatPassViewRules.PAGE_OWN_FLAG
+				end
+				local page = CatPassViewRules.wardrobe(wear, on)
+				expect(has(page)).to.equal(false)
+				-- no tile on the page falls back to the stand-in hammer
 				for _, column in page do
-					if column.bottom and column.bottom.wearItem == "BubbleWallpaper" then
-						return true
-					end
-				end
-				return false
-			end
-			-- switch off: listed once owned, as before
-			expect(has(CatPassViewRules.wardrobe(wear))).to.equal(true)
-			local on = function(flag: string): boolean
-				return flag == CatPassViewRules.PAGE_OWN_FLAG
-			end
-			local page = CatPassViewRules.wardrobe(wear, on)
-			expect(has(page)).to.equal(false)
-			-- no tile on the page falls back to the stand-in hammer
-			for _, column in page do
-				for _, cell in { column.top, column.bottom } do
-					if cell then
-						expect(cell.icon ~= "Build").to.equal(true)
+					for _, cell in { column.top, column.bottom } do
+						if cell then
+							expect(cell.icon ~= "Build").to.equal(true)
+						end
 					end
 				end
 			end
-		end)
+		)
 
 		it("tells the client which Winter Bells items came from Robux (issue 2258)", function()
 			local paid = PassWearRules.paidOf(
@@ -566,7 +569,9 @@ return function()
 				expect(on.themeHoliday).to.equal("LitTree")
 				expect(on.theme).to.equal("Mint")
 				expect(PassWearRules.set(pass, "theme", "Peach", true)).to.equal(true)
-				expect(PassWearRules.wornAll(pass, "theme", true).themeCounter).to.equal("GingerbreadCounter")
+				expect(PassWearRules.wornAll(pass, "theme", true).themeCounter).to.equal(
+					"GingerbreadCounter"
+				)
 			end)
 
 			it("takes off only the slot a take-off names", function()
@@ -608,7 +613,9 @@ return function()
 				local pass = passWith(items)
 				pass.wear.theme = "GingerbreadCounter" -- saved before the switch
 				expect(PassWearRules.worn(pass, "theme", true)).to.equal(nil) -- not a wall look
-				expect(PassWearRules.wornAll(pass, "theme", true).themeCounter).to.equal("GingerbreadCounter")
+				expect(PassWearRules.wornAll(pass, "theme", true).themeCounter).to.equal(
+					"GingerbreadCounter"
+				)
 				expect(PassWearRules.worn(pass, "theme", false)).to.equal("GingerbreadCounter") -- switch off: as before
 				-- the next pick moves it to its slot, so a wallpaper does not take it off
 				expect(PassWearRules.set(pass, "theme", "Mint", true)).to.equal(true)
@@ -629,7 +636,9 @@ return function()
 			it("puts a new look on by itself only while its slot is empty", function()
 				local pass = passWith(items)
 				PassWearRules.set(pass, "theme", "Mint", true)
-				expect(PassWearRules.putOn(pass, "theme", "GingerbreadCounter", true)).to.equal(true)
+				expect(PassWearRules.putOn(pass, "theme", "GingerbreadCounter", true)).to.equal(
+					true
+				)
 				expect(PassWearRules.putOn(pass, "theme", "Peach", true)).to.equal(false)
 				expect(PassWearRules.worn(pass, "theme", true)).to.equal("Mint")
 			end)
@@ -657,7 +666,7 @@ return function()
 				expect(PassWearRules.isOn(bad, "theme", "Mint")).to.equal(false)
 				-- switch off: one look, sent as before
 				local off = PassWearRules.state(pass, nil, false)
-				expect(next((off.more :: any))).to.equal(nil)
+				expect(next(off.more :: any)).to.equal(nil)
 			end)
 		end)
 	end)
