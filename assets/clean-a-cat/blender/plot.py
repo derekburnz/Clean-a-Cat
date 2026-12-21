@@ -448,14 +448,17 @@ def _roof(b):
     cx, cy, w, d, top = roof_numbers()
     # the ceiling's top: a slab on the walls inside their outer faces, low enough to stay under the slopes
     b.box_base((cx, cy, top - 0.03), (w - 1.8, d - 1.8, 0.23), "spa_mint", bevel=False)
-    # the gable: two cream wedges back to back on the walls' tops, 0.02 in from the walls' outer faces, the back one
-    # 0.04 narrower each end and 0.04 lower (the ceiling slab's underside is 0.03 under the walls' top), each 0.15 past the ridge, so no two faces share a plane
-    half = d / 2 - 0.02
-    for k, s in enumerate((-1, 1)):
-        foot = top - 0.01 - 0.04 * k
-        deep = half + 0.15
-        h = deep * ROOF_PITCH + 0.04 * k
-        b.wedge((cx, cy + s * (half - deep / 2), foot + h / 2), (w - 0.04 - 0.08 * k, deep, h), "spa_cream",
+    # the gable: two cream wedges back to back, each from its wall to the ridge and no further, standing on the side
+    # walls' tops (0.02 over `top`) as wide as their outer faces, so each gable end is one flat face with the wall
+    # under it. Issue 3727 (Derek, 2026-12-21, of the gable end: "you can seeing it being off the lines"): they stood
+    # 0.02 in from the walls' faces and 0.03 down into them, the back one 0.04 narrower and lower and both 0.15 past
+    # the ridge, which drew a ledge along the wall's top and a seam up the ridge. Meeting edge to edge they share no
+    # face: the wall's top is under the wedge's bottom, and the two wedges' upright backs meet inside, out of sight.
+    half = d / 2 - 0.01                                # the side walls' ends (they are 0.02 shorter than d)
+    foot = top + 0.02                                  # the side walls' top (`_walls`: hz + 0.05 from z - 0.03)
+    h = half * ROOF_PITCH
+    for s in (-1, 1):
+        b.wedge((cx, cy + s * half / 2, foot + h / 2), (w, half, h), "spa_cream",
                 bevel=False, rot=None if s < 0 else (math.pi, "Z"))
     for k, (s, rot, c, length, width, _eave, _n) in enumerate(roof_slopes()):
         b.box(tuple(c), (width + 0.06 * k, length, ROOF_T), "spa_mint", bevel=False, rot=rot)
@@ -522,37 +525,19 @@ def _canopy(b):
 
 
 def _yard(b):
-    """Grass in the back yard, from just behind the back wall to the plot's back edge, inside the side alleys. On the
+    """The back yard, from just behind the back wall to the plot's back edge, inside the side alleys: grass until
+    issue 3727 (Derek, 2026-12-21: "just remove all lawns its not needed in this game"), paved now. On the
     walk-in plot (issue 3608) only behind the building, where the Cat Hotel stands once it is built: the side alleys
-    stay paved all the way back, as the walks beside the spa are, and a lawn bank slopes from the plot's edges down to
-    the town's grass (`_banks`)."""
+    stay paved all the way back, as the walks beside the spa are. Issue 3608 also laid lawn banks along the plot's
+    sides and back; they went in issue 3727 (Derek, 2026-12-21: "remove this side lawn area from both sides of spa"):
+    a green strip beside the paving that read as a stray lawn."""
     y0 = ROOM_Y[1] + WALL_T + 0.02
     y1 = PLOT_Y[1] - 0.1
     if LOBBY:
         xa, xb = ROOM_X[0] - WALL_T + 0.02, ROOM_X[1] + WALL_T - 0.02
     else:
         xa, xb = PLOT_X[0] + 0.1, PLOT_X[1] - 0.1
-    b.box_base(((xa + xb) / 2, (y0 + y1) / 2, FLOOR - 0.03), (xb - xa, y1 - y0, 0.07), "leaf_green", bevel=False)
-    if LOBBY:
-        _banks(b)
-
-
-BANK = 1.6                        # how far the walk-in plot's lawn banks run out from its edges (town.BANK)
-
-
-def _banks(b):
-    """(issue 3608) Lawn banks against the walk-in plot's sides and back: wedges whose high side leans on the slab just
-    under its top and whose slope runs BANK studs out to under the town's grass (its top -0.03), so the plot meets the
-    lawn without a 0.5 stud box edge. The front has the town's forecourt under it."""
-    h = FLOOR - 0.01 + 0.09
-    z = -0.09 + h / 2
-    y0, y1 = PLOT_Y
-    for sx, x in ((-1, PLOT_X[0]), (1, PLOT_X[1])):
-        b.wedge((x + sx * (BANK / 2 - 0.02), (y0 + y1) / 2, z), (y1 - y0, BANK, h), "leaf_green", bevel=False,
-                rot=Matrix.Rotation(math.pi / 2 if sx > 0 else -math.pi / 2, 3, "Z"))
-    b.wedge(((PLOT_X[0] + PLOT_X[1]) / 2, y1 + BANK / 2 - 0.02, z - 0.004),
-            (PLOT_X[1] - PLOT_X[0] + 2 * BANK, BANK, h - 0.008), "leaf_green", bevel=False,
-            rot=Matrix.Rotation(math.pi, 3, "Z"))
+    b.box_base(((xa + xb) / 2, (y0 + y1) / 2, FLOOR - 0.03), (xb - xa, y1 - y0, 0.07), "paving_light", bevel=False)
 
 
 GROOVE = 4.0                      # the wainscot's planks: a groove about every this many studs
