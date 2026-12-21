@@ -37,6 +37,7 @@ ClaimAllButton.TEXT = 24
 -- (claimAllTop, issue 3597) Derek, 2026-12-19: "add claim all to top right of index instead of in its own row"
 ClaimAllButton.TOP_FLAG = "claimAllTop"
 ClaimAllButton.TOP_EDGE = 12 -- design px: room each side of the top button's contents (and its outline)
+ClaimAllButton.BARE_EDGE = 7 -- design px: the same for the bare button (questClaimRow), which fits a phone's tab row
 
 function ClaimAllButton.isOn(): boolean
 	return LiveFlags.isOn(ClaimAllButton.FLAG) and LiveFlags.isOn(ClaimAllRules.FLAG)
@@ -70,7 +71,7 @@ end
 
 -- (questClaimRow, issue 3780) the compact button with no words: the gift picture and the red count
 function ClaimAllButton.bareWidth(tap: number): number
-	return math.ceil(picSize(tap) + ClaimAllButton.DOT + 6 + ClaimAllButton.TOP_EDGE * 2)
+	return math.ceil(picSize(tap) + ClaimAllButton.DOT + 6 + ClaimAllButton.BARE_EDGE * 2)
 end
 
 local function frame(name: string, parent: Instance): Frame

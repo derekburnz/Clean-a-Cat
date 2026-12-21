@@ -798,15 +798,23 @@ local function redrawTabs(p: Parts, s: Sizes, scale: number, short: boolean)
 					else child.Size.X.Offset
 			end
 		end
-		local gaps = pills * 10 + 6 -- the list's gaps (the spacer adds one) and the pills' outlines
+		-- the list's gaps (the spacer adds one), the pills' outlines and room for words drawn wider than measured
+		local gaps = pills * 10 + 6 + 12
 		local bare = colW - used - gaps < ClaimAllButton.topWidth(tabH)
 		local claimW = if bare
 			then ClaimAllButton.bareWidth(tabH)
 			else ClaimAllButton.topWidth(tabH)
-		local push = frame("Push", tabs)
-		push.LayoutOrder = 90
-		push.Size = UDim2.fromOffset(math.max(0, colW - used - gaps - claimW - 10), 1)
-		ClaimAllButton.drawTop(tabs, 91, tabH, tabH, rowAll, QuestTabs.claimAll, bare)
+		local fits = colW - used - gaps - claimW - 10 >= 0
+		QuestTabs.setRowFits(fits)
+		if fits then
+			local push = frame("Push", tabs)
+			push.LayoutOrder = 90
+			push.Size = UDim2.fromOffset(colW - used - gaps - claimW - 10, 1)
+			-- the holder 6 px taller than the row, so the button is the full tap height (its outline draws outside)
+			ClaimAllButton.drawTop(tabs, 91, tabH, tabH + 6, rowAll, QuestTabs.claimAll, bare)
+		end
+	else
+		QuestTabs.setRowFits(true)
 	end
 	-- (crateBanner) the weekly crate in the tab row's right end; the reset line then has a line of its own.
 	-- (questPassAwards) with four tabs the row has no room for it: the crate is the This week card (crateRow).
@@ -918,8 +926,16 @@ local function redrawTabs(p: Parts, s: Sizes, scale: number, short: boolean)
 	-- issue 2735: the list is as tall as the tallest tab's (up to the room), so the window keeps one height and the
 	-- tab row stays under the finger from tab to tab
 	local tallest = contentH
+	-- (questTight) the Today and This week lists set the height, close rows with no band under them; the Awards and
+	-- Pass tabs scroll inside that height
+	local tight = LiveFlags.isOn(TIGHT_FLAG)
+	if tight then
+		tallest = 0
+	end
 	for _, key in shownTabs do
-		tallest = math.max(tallest, contentOf(key :: Tab))
+		if not tight or key == "today" or key == "week" then
+			tallest = math.max(tallest, contentOf(key :: Tab))
+		end
 	end
 	local rowH = if tab == "week" and short then s.rowH - 12 else s.rowH
 	cards.Size = UDim2.new(1, 0, 0, math.max(rowH + 6, math.min(tallest, room)))
@@ -930,12 +946,15 @@ local function redrawTabs(p: Parts, s: Sizes, scale: number, short: boolean)
 	local holder: Frame = cards :: any
 	-- (roomFill, issue 3646) the list grows into the room its tab group's frame leaves under it, and its rows spread
 	-- over a list taller than they are (the tallest tab's, the frame's), so no blank band shows under the last row
-	local fill = RoomFill.spare(p.window)
+	-- (questTight) no growing into the frame's room either: the rows would sit over a blank band
+	local fill = if tight then 0 else RoomFill.spare(p.window)
 	if fill > 0 then
 		cards.Size = UDim2.new(1, 0, 0, cards.Size.Y.Offset + fill)
 	end
 	Window.filled(p.window, fill)
-	if not (LiveFlags.isOn(TIGHT_FLAG) and not other) then
+	if tight then
+		cards.ScrollingEnabled = contentH > cards.Size.Y.Offset
+	else
 		RoomFill.spread(cards)
 	end
 	if other then

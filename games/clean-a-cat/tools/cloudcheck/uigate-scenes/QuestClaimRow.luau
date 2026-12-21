@@ -108,17 +108,38 @@ local function inside(a, b, where, what)
 	local a1, a2 = a.AbsolutePosition, a.AbsolutePosition + a.AbsoluteSize
 	local b1, b2 = b.AbsolutePosition, b.AbsolutePosition + b.AbsoluteSize
 	if a1.X < b1.X - 1 or a1.Y < b1.Y - 1 or a2.X > b2.X + 1 or a2.Y > b2.Y + 1 then
-		error(`{where}: {what} leaves {b.Name}`)
+		error(`{where}: {what} leaves {b.Name} ({math.floor(a1.X)},{math.floor(a1.Y)} to {math.floor(a2.X)},{math.floor(a2.Y)} in {math.floor(b1.X)},{math.floor(b1.Y)} to {math.floor(b2.X)},{math.floor(b2.Y)})`)
 	end
 end
 
-local function wantRow(where)
-	if find("ClaimAllRow") then
-		error(`{where}: Claim all still has its own row`)
+-- the right end of the last tab pill in `tabs`
+local function pillsRight(tabs)
+	local right = 0
+	for _, child in tabs:GetChildren() do
+		if child:IsA("TextButton") then
+			right = math.max(right, child.AbsolutePosition.X + child.AbsoluteSize.X)
+		end
 	end
+	return right
+end
+
+local function wantRow(where, awards)
 	local top = find("ClaimAllTop")
 	if top == nil then
-		error(`{where}: no Claim all in the tab row`)
+		-- a tab row with no room even for the gift and count (big text on a small phone): the Awards tab keeps
+		-- its own row, and only then
+		local tabs = find("Tabs")
+		local room = if tabs then tabs.AbsolutePosition.X + tabs.AbsoluteSize.X - pillsRight(tabs) else 999
+		if room > 70 then
+			error(`{where}: no Claim all in the tab row ({math.floor(room)} px free)`)
+		end
+		if awards and find("ClaimAllRow") == nil then
+			error(`{where}: no room in the tab row and no Claim all row either`)
+		end
+		return
+	end
+	if find("ClaimAllRow") then
+		error(`{where}: Claim all still has its own row`)
 	end
 	local tabs = top.Parent
 	if tabs == nil or tabs.Name ~= "Tabs" then
@@ -129,13 +150,7 @@ local function wantRow(where)
 		error(`{where}: Claim all or its red count is missing`)
 	end
 	inside(button, tabs, where, "Claim all")
-	local right = 0
-	for _, child in tabs:GetChildren() do
-		if child:IsA("TextButton") then
-			right = math.max(right, child.AbsolutePosition.X + child.AbsoluteSize.X)
-		end
-	end
-	if button.AbsolutePosition.X < right + 4 then
+	if button.AbsolutePosition.X < pillsRight(tabs) + 4 then
 		error(`{where}: Claim all overlaps the tab pills`)
 	end
 	local node = tabs.Parent
@@ -184,7 +199,7 @@ return {
 			"QuestClaimRowToday",
 			function()
 				open("today")
-				wantRow("QuestClaimRowToday")
+				wantRow("QuestClaimRowToday", false)
 				wantTight("QuestClaimRowToday", 5, true)
 			end,
 		},
@@ -192,7 +207,7 @@ return {
 			"QuestClaimRowWeek",
 			function()
 				open("week")
-				wantRow("QuestClaimRowWeek")
+				wantRow("QuestClaimRowWeek", false)
 				wantTight("QuestClaimRowWeek", 3, false)
 			end,
 		},
@@ -200,7 +215,7 @@ return {
 			"QuestClaimRowAwards",
 			function()
 				open("awards")
-				wantRow("QuestClaimRowAwards")
+				wantRow("QuestClaimRowAwards", true)
 			end,
 		},
 	},

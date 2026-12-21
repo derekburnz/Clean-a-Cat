@@ -11,6 +11,7 @@
 --                                 while two or more stars wait; the server pays each that is won
 --   QuestTabs.rowClaimAll()       (questClaimRow, issue 3780) the stars waiting while the Claim all sits in QuestBook's
 --                                 tab row (two or more, switches on), else nil; the Awards tab then draws no row
+--   QuestTabs.setRowFits(fits)   (questClaimRow) false when the tab row has no room for it: the Awards row comes back
 --   QuestTabs.claimAll()          the Claim all press, sent to the onClaimAll listeners
 --   QuestTabs.height(tab, s)      the tab's content height in design px, for QuestBook's scroller
 --   QuestTabs.draw(tab, holder, s) draws the tab's cards into `holder` (a vertical list)
@@ -550,9 +551,16 @@ QuestTabs.ROW_FLAG = "questClaimRow"
 local function inTabRow(): boolean
 	return LiveFlags.isOn(QuestTabs.ROW_FLAG) and ClaimAllButton.isOn()
 end
+-- false while QuestBook's tab row has no room even for the bare button (big text on a small phone): the Awards tab
+-- then keeps its own Claim all row
+local rowFits = true
 
 function QuestTabs.rowClaimAll(): number?
 	return if inTabRow() then awardsAll() else nil
+end
+
+function QuestTabs.setRowFits(fits: boolean)
+	rowFits = fits
 end
 
 function QuestTabs.claimAll()
@@ -561,7 +569,7 @@ end
 
 -- the Awards tab's own Claim all row: its stars waiting, nil with none or while it sits in the tab row
 local function rowAll(): number?
-	return if inTabRow() then nil else awardsAll()
+	return if inTabRow() and rowFits then nil else awardsAll()
 end
 
 local function drawAwards(holder: Instance, s: Sizes)
