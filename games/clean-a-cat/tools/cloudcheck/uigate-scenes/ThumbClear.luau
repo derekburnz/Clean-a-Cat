@@ -17,6 +17,14 @@ local function side()
 	return h.UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.HUD.SideButtons")
 end
 
+-- (phoneMenu, issue 3834) on a phone the coin boost button is an offer tile at the right, not in the quick menu
+local function seven()
+	local _, short =
+		h.UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.Kit").screenScale()
+	local on = h.UIShim.require("ReplicatedStorage.Shared.LiveFlags").isOn("phoneMenu")
+	return if short and on then 6 else 7
+end
+
 local function hudSize()
 	return h.UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.HudSize")
 end
@@ -157,7 +165,7 @@ return {
 				offer()
 				side().setOffered("PlayGifts", true)
 				side().setOffered("CoinBoost", true)
-				check("seven buttons", 7)
+				check("seven buttons", seven())
 			end,
 		},
 		{
@@ -167,7 +175,7 @@ return {
 				side().setOffered("PlayGifts", true)
 				side().setOffered("CoinBoost", true)
 				hudSize().set("large")
-				check("seven buttons, Large HUD", 7)
+				check("seven buttons, Large HUD", seven())
 			end,
 		},
 	},

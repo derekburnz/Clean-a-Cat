@@ -22,6 +22,7 @@ local QuestTracker = require(script.Parent:WaitForChild("QuestTracker"))
 local OfferStack = {}
 
 local EDGE = 14 -- design px from the root's right edge when no goal card shows, as the compact goal card
+local SCREEN_CLEAR = 4 -- real px kept between the words and the screen's right edge
 local CAPTION_HANG = 14 -- design px the words under the tiles hang below them
 
 local root: GuiObject? = nil
@@ -94,6 +95,18 @@ function OfferStack.place()
 	local under, right = anchor(r, scale)
 	local height = f.AbsoluteSize.Y + CAPTION_HANG * scale
 	local jumpTop, jumpLeft = jump()
+	-- a word under the corner tile may be wider than its tile (the largest text size): keep it on the screen
+	local holderRight = f.AbsolutePosition.X + f.AbsoluteSize.X
+	local reach = holderRight
+	for _, piece in f:GetDescendants() do
+		if piece:IsA("TextLabel") and piece.Visible and piece.Text ~= "" then
+			reach = math.max(reach, piece.AbsolutePosition.X + piece.AbsoluteSize.X)
+		end
+	end
+	right = math.min(
+		right,
+		r.AbsolutePosition.X + r.AbsoluteSize.X - SCREEN_CLEAR - (reach - holderRight)
+	)
 	local x, y =
 		PhoneMenuRules.spot(under, right, PhoneMenuRules.GAP * scale, height, jumpTop, jumpLeft)
 	f.Position = UDim2.fromOffset(
