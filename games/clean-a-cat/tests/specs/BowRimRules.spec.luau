@@ -49,4 +49,27 @@ return function()
 			expect(BowRimRules.PERIOD >= 1).to.equal(true)
 		end)
 	end)
+	describe("BowRimRules bowPoint (issue 3736)", function()
+		it("ships behind a switch that starts off", function()
+			local LiveFlags = require(
+				game:GetService("ReplicatedStorage")
+					:WaitForChild("Shared")
+					:WaitForChild("LiveFlags")
+			) :: any
+			expect(LiveFlags.OFF_BY_DEFAULT[BowRimRules.POINT_FLAG]).to.equal(true)
+		end)
+		it("grows the rim and the arrow only with the switch on", function()
+			expect(BowRimRules.scale(false)).to.equal(BowRimRules.SCALE)
+			expect(BowRimRules.scale(true) > BowRimRules.SCALE).to.equal(true)
+			expect(BowRimRules.POINT_ARROW_PX > 34).to.equal(true)
+			expect(BowRimRules.POINT_LIFT > 0).to.equal(true)
+		end)
+		it("pushes a bigger rim further back, and the old push stays as it was", function()
+			expect(BowRimRules.push(1, BowRimRules.POINT_SCALE) > BowRimRules.push(1)).to.equal(
+				true
+			)
+			expect(BowRimRules.push(1)).to.equal(BowRimRules.push(1, BowRimRules.SCALE))
+			expect(BowRimRules.push(0 / 0, BowRimRules.POINT_SCALE)).to.equal(0)
+		end)
+	end)
 end

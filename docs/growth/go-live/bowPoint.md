@@ -1,0 +1,1 @@
+- `bowPoint` the visible bow rim and bigger bow arrow (issue 3736). Needs bowTable, bowRim and bowShow. Client only, cosmetic; may go live once Derek has seen the yellow edge round the bow and the arrow on dev.

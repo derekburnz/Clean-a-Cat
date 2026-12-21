@@ -38,6 +38,7 @@ local OUTLINE_NAME = "PH_BowTableOutline"
 local ARROW_NAME = "PH_BowShowArrow"
 local BowRimRules = require(Shared:WaitForChild("BowRimRules"))
 local BowShowRules = require(Shared:WaitForChild("BowShowRules"))
+local WashScreenRules = require(Shared:WaitForChild("WashScreenRules"))
 local RIM_NAME = "PH_BowRim"
 local YELLOW = Color3.fromRGB(255, 214, 51)
 
@@ -250,13 +251,16 @@ local function makeOutline(look: Model): Highlight
 	if LiveFlags.isOn(BowShowRules.FLAG) then
 		light.FillColor = YELLOW
 		local _, size = look:GetBoundingBox()
+		-- (bowPoint, issue 3736) a bigger arrow, higher over the bow, clear of the show-how finger's ring
+		local point = LiveFlags.isOn(BowRimRules.POINT_FLAG)
+		local lift = size.Y / 2 + 0.15 + (if point then BowRimRules.POINT_LIFT else 0)
 		local arrow = require(script.Parent:WaitForChild("TapArrow")).make(
-			BowShowRules.ARROW_PX,
+			if point then BowRimRules.POINT_ARROW_PX else BowShowRules.ARROW_PX,
 			look,
-			size.Y / 2 + 0.15
+			lift
 		)
 		arrow.Name = ARROW_NAME
-		arrow:SetAttribute("Lift", size.Y / 2 + 0.15)
+		arrow:SetAttribute("Lift", lift)
 		arrow.Parent = look
 		require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("Hints")).mark(arrow)
 	end
@@ -308,16 +312,24 @@ local function makeRim(item: Held, look: Model)
 		rim:Destroy()
 		return
 	end
-	rim:ScaleTo(look:GetScale() * BowRimRules.SCALE)
+	local point = LiveFlags.isOn(BowRimRules.POINT_FLAG)
+	local grow = BowRimRules.scale(point)
+	rim:ScaleTo(look:GetScale() * grow)
 	local box, size = look:GetBoundingBox()
 	rim:PivotTo(look:GetPivot())
 	local rimBox = rim:GetBoundingBox()
 	rim:PivotTo(rim:GetPivot() + (box.Position - rimBox.Position))
 	item.rimAt = look:GetPivot():ToObjectSpace(rim:GetPivot())
-	item.rimPush = BowRimRules.push(math.max(size.X, size.Y, size.Z))
+	item.rimPush = BowRimRules.push(math.max(size.X, size.Y, size.Z), grow)
 	item.rimParts = parts
 	item.rim = rim
-	rim.Parent = Workspace
+	if point and look.Parent then
+		-- (bowPoint) in the bow's button, inside the wash's folder: the wash screen never hides it as clutter
+		rim:SetAttribute(WashScreenRules.OWN_ATTRIBUTE, true)
+		rim.Parent = look.Parent
+	else
+		rim.Parent = Workspace
+	end
 	require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("Hints")).mark(rim) -- (hintsToggle) off with Hints off
 end
 
