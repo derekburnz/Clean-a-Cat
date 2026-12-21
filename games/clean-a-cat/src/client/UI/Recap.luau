@@ -2079,6 +2079,13 @@ function Recap.build(root: Frame)
 	close.Activated:Connect(function()
 		Recap.close("close")
 	end)
+	-- (padGaps, issue 3707) on a gamepad the X wears B's picture and B closes the card, as every window's X
+	require(script.Parent:WaitForChild("RecapPad")).attach(close, function(): boolean
+		local q = parts
+		return q ~= nil and shown ~= nil and q.layer.Visible and q.card.Visible
+	end, function()
+		Recap.close("close")
+	end)
 	stripNext.Activated:Connect(function()
 		Recap.close(nextHow())
 	end)

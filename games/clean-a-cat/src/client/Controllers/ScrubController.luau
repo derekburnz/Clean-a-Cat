@@ -4108,10 +4108,27 @@ function ScrubController.padTick(dt: number)
 	local want = ScrubController.pad.wants(closeUp, v ~= nil and v.steppedOut)
 	local active = activeInput
 	ScrubController.pad.pressed(active ~= nil and ScrubController.pad.key(active))
+	-- (padGaps, issue 3707) the part of the wash for the hand's guide, and the next claw for the hand to ease onto
+	local phase: string? = nil
+	local aim: Vector2? = nil
+	local aimWorld: Vector3? = nil
+	if want and v ~= nil and LiveFlags.isOn("padGaps") then
+		phase = ScrubController.pad.phase(v.step, v.stage)
+		if phase == "claws" then
+			local claw = ScrubController.nextClaw()
+			if claw then
+				aimWorld = claw
+				aim = onScreen(claw)
+			end
+		end
+	end
 	ScrubController.pad.tick(
 		dt,
 		want,
-		if want and cat then onScreen(cat.model:GetPivot().Position) else nil
+		if want and cat then onScreen(cat.model:GetPivot().Position) else nil,
+		phase,
+		aim,
+		aimWorld
 	)
 end
 
