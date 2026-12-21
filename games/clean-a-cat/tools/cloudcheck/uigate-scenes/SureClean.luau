@@ -3,15 +3,17 @@
 -- bad"): every price tapped once, with its clean confirm button (a white tick badge and "Buy?" or "Roll?" on green).
 -- The Town Stall's wash kit, the Event Booth's Knit Scarf, the booth's Snow Crate, and the Snow Globe's x1 roll and a
 -- featured item's shard price. Each scene fails when its confirm button is missing or has no badge, and when its
--- word is neither there as asked nor dropped for room (a tile too narrow at the largest text size).
+-- word is neither there as asked nor dropped for room (a tile too narrow at the largest text size). The shard tile
+-- (switch shardFit, issue 3852) may drop its word only at a larger text size; at the normal size it must stay.
 local h = ...
 
 local function path(name)
 	return h.UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI." .. name)
 end
 
--- The armed button under the open window `layer`, checked: one "Sure" button with the badge and the word.
-local function check(scene, word, tiled)
+-- The armed button under the open window `layer`, checked: one "Sure" button with the badge and the word. `snug`: a
+-- tile that holds the word at the normal text size, so only a larger one may drop it.
+local function check(scene, word, tiled, snug)
 	local Players = game:GetService("Players")
 	local gui = Players.LocalPlayer:WaitForChild("PlayerGui")
 	local found = 0
@@ -42,6 +44,9 @@ local function check(scene, word, tiled)
 				end
 				if not words and not tiled then
 					error(scene .. ": the confirm button lost its word in a row with room")
+				end
+				if not words and snug and path("Comfort").textScale() <= 1 then
+					error(scene .. ": the confirm button lost its word at the normal text size")
 				end
 				local tile = piece.Parent
 				if tile.AbsoluteSize.X > 0 and piece.AbsoluteSize.X > tile.AbsoluteSize.X then
@@ -120,8 +125,9 @@ local function booth(snow)
 	check(if snow then "SureCleanSnowCrate" else "SureCleanBooth", "Buy?", not snow)
 end
 
-local function globe(key, word)
+local function globe(key, word, tiled)
 	h.flag("sureClean", true)
+	h.flag("shardFit", tiled == true)
 	h.flag("christmasEvent", true)
 	h.flag("eventGacha", true)
 	h.allButtons(true)
@@ -140,7 +146,7 @@ local function globe(key, word)
 	})
 	h.UI.open("SnowGlobe")
 	path("GachaWindow").arm(key)
-	check("SureCleanGlobe " .. key, word)
+	check("SureCleanGlobe " .. key, word, tiled, tiled)
 end
 
 return {
@@ -179,7 +185,7 @@ return {
 				if not pick then
 					error("SureCleanGlobeShard: no featured item the shards cover")
 				end
-				globe("shard" .. pick, "Buy?")
+				globe("shard" .. pick, "Buy?", true)
 			end,
 		},
 	},
