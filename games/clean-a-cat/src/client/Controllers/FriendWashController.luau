@@ -225,7 +225,7 @@ local function setCat(spot: Spot, kind: unknown, dirtRaw: unknown, progress: num
 		for _, piece in cat:GetDescendants() do
 			if
 				piece:IsA("Model")
-				and not DirtRules.keeps(piece:GetAttribute(DirtRules.ATTRIBUTE), dirt)
+				and not DirtRules.keeps(DirtRules.pieceLevel(piece), dirt)
 			then
 				piece:Destroy()
 			end
@@ -246,7 +246,7 @@ local function setCat(spot: Spot, kind: unknown, dirtRaw: unknown, progress: num
 	local gone: { Model } = {}
 	for _, item in cat:GetDescendants() do
 		if
-			item:IsA("Model") and not DirtRules.keeps(item:GetAttribute(DirtRules.ATTRIBUTE), level)
+			item:IsA("Model") and not DirtRules.keeps(DirtRules.pieceLevel(item), level)
 		then
 			table.insert(gone, item :: Model)
 		end

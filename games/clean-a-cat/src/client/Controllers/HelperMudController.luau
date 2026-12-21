@@ -72,7 +72,7 @@ local function apply(model: Model)
 		local piece = item :: Model
 		if
 			not cat.gone[piece]
-			and not DirtRules.keeps(piece:GetAttribute(DirtRules.ATTRIBUTE), level)
+			and not DirtRules.keeps(DirtRules.pieceLevel(piece), level)
 		then
 			cat.gone[piece] = true
 			fadeOut(piece)
