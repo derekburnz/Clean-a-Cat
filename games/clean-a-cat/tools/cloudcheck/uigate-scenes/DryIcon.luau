@@ -89,4 +89,8 @@ return {
 			end,
 		},
 	},
+	close = function()
+		-- runs after every gate scene: the switch this file turns on goes back off (vault gate-scene-switch-leak)
+		h.flag("dryBadge", false)
+	end,
 }
