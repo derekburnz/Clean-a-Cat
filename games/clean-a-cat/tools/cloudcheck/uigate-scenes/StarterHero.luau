@@ -39,4 +39,13 @@ return {
 			end,
 		},
 	},
+	-- runs after every gate scene (Scenes.add chains each file's close): the switch and the made-up pass prices go
+	-- back, so later scenes draw the Shop as before
+	close = function()
+		h.flag("starterHero", false)
+		local rs = game:GetService("ReplicatedStorage")
+		rs:SetAttribute("PassPrice_SecondPetSlot", nil)
+		rs:SetAttribute("PassPrice_SecondBuilder", nil)
+		rs:SetAttribute("PassPrice_TripleCoins", nil)
+	end,
 }
