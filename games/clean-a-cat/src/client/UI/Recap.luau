@@ -43,6 +43,7 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local FiveStarRules = require(Shared:WaitForChild("FiveStarRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+local PawLess = require(Shared:WaitForChild("PawLess"))
 local RecapCalmRules = require(Shared:WaitForChild("RecapCalmRules"))
 local RecapClaimRules = require(Shared:WaitForChild("RecapClaimRules"))
 local RecapEvenRules = require(Shared:WaitForChild("RecapEvenRules"))
@@ -544,7 +545,7 @@ local function drawStars(
 			else
 				box.Name = `Missed{index}`
 				box:SetAttribute("Says", star.say)
-				Icons.draw(if plain then "Star" else star.icon, box, true)
+				Icons.draw(if plain then "Star" else PawLess.swap(star.icon, "wash"), box, true)
 			end
 		end
 		if pill then
@@ -694,7 +695,7 @@ local function drawRows(
 		icon.AnchorPoint = Vector2.new(0, 0.5)
 		icon.Position = UDim2.fromScale(0, 0.5)
 		icon.Size = UDim2.fromOffset(rowIcon, rowIcon)
-		Icons.draw(ROW_ICONS[row.key] or "Paw", icon)
+		Icons.draw(PawLess.swap(ROW_ICONS[row.key] or "Paw", "wash"), icon) -- (pawLess)
 		local say = words("Say", line, Kit.FONT, Kit.INK)
 		say.FontFace = Kit.BODY_FACE
 		say.AnchorPoint = Vector2.new(0, 0.5)

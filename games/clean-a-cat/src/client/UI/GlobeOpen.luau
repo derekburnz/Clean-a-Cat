@@ -25,6 +25,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local GiftRevealRules = require(Shared:WaitForChild("GiftRevealRules"))
 local GlobeOpenRules = require(Shared:WaitForChild("GlobeOpenRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+local PawLess = require(Shared:WaitForChild("PawLess"))
 
 local Comfort = require(script.Parent:WaitForChild("Comfort"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
@@ -383,7 +384,7 @@ local function itemView(
 	local kindRow = frame("Kind", column, UDim2.fromOffset(TEXT_W, 36), UDim2.fromOffset(0, 152))
 	if kind then
 		local kindPic = frame("Pic", kindRow, UDim2.fromOffset(34, 34), UDim2.fromOffset(0, 1))
-		Icons.draw(kind.icon, kindPic)
+		Icons.draw(PawLess.swap(kind.icon, "outfit"), kindPic) -- (pawLess)
 		local kindWords = words("Words", kindRow, kind.text, 26, BERRY)
 		kindWords.TextXAlignment = Enum.TextXAlignment.Left
 		kindWords.Size = UDim2.fromOffset(TEXT_W - 42, 36)

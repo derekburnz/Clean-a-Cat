@@ -34,6 +34,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local LeaderboardRules = require(Shared:WaitForChild("LeaderboardRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+local PawLess = require(Shared:WaitForChild("PawLess"))
 
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
@@ -162,7 +163,7 @@ local function picture(
 	local holder = frame(name, parent)
 	holder.Size = UDim2.fromOffset(size, size)
 	holder.Position = UDim2.fromOffset(x, y)
-	Icons.draw(icon, holder)
+	Icons.draw(PawLess.swap(icon, "cat"), holder) -- (pawLess) an update or idea drawn with the paw
 	return holder
 end
 
@@ -187,7 +188,7 @@ local function face(parent: Instance, image: string?, size: number, x: number, y
 		inner.AnchorPoint = Vector2.new(0.5, 0.5)
 		inner.Position = UDim2.fromScale(0.5, 0.5)
 		inner.Size = UDim2.fromScale(0.72, 0.72)
-		Icons.draw("Paw", inner)
+		Icons.draw(PawLess.icon("face"), inner)
 	end
 end
 
@@ -454,7 +455,7 @@ local function tidyPieces(pill: Frame, row: CleanRow): number
 		paw.AnchorPoint = Vector2.new(0.5, 0.5)
 		paw.Position = UDim2.fromScale(0.5, 0.5)
 		paw.Size = UDim2.fromScale(0.72, 0.72)
-		Icons.draw("Paw", paw)
+		Icons.draw(PawLess.icon("face"), paw)
 	end
 	return faceX + T_ROUND + 6
 end

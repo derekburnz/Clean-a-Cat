@@ -89,6 +89,9 @@ Icons.IMAGES = {
 	Crate = "rbxassetid://79856687835511", -- the pet crate with cat ears and a paw latch
 	-- (passButton, issue 2565) the CatPass top bar button: a mint ticket with cat ears, a gold star and a pink stub;
 	-- "" until its group upload, so its stand-in (a ticket) draws
+	-- (pawLess, issue 3777) a CatPass point: a mint token with cat ears and a gold star (hud_icons.py pass_star);
+	-- "" until the image gate passes it and the group upload lands, so it draws its stand-in
+	PassStar = "",
 	CatPassTicket = "rbxassetid://123377600699263", -- (passButton) gate PR 2582; group upload run 48457279447 (issue 2713)
 	-- (issue 2464) Finish now on the CatPass credits and a build's pill: a little house under a scaffold with a gold
 	-- fast-forward badge; group upload run 49146328867 (issue 3050)
@@ -385,6 +388,7 @@ local STAND_INS: { [string]: StandIn } = {
 	Camera = { glyph = "📷", fill = Color3.fromHex("8FD3FE"), round = false },
 	Star = { glyph = "⭐", fill = Color3.fromHex("FFC94D"), round = true, bare = true },
 	Paw = { glyph = "🐾", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
+	PassStar = { glyph = "⭐", fill = Color3.fromHex("BFF5E6"), round = true }, -- (pawLess) until its upload lands
 	Heart = { glyph = "💗", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	-- (thankYouItem, issue 2426) the Thank You card's gold heart: a glyph only, nothing to upload
 	ThankYouHeart = { glyph = "💛", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },

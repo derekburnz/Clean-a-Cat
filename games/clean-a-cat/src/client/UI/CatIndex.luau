@@ -25,6 +25,7 @@ local IndexRules = require(Shared:WaitForChild("IndexRules"))
 local IndexScrollRules = require(Shared:WaitForChild("IndexScrollRules"))
 local IndexViewRules = require(Shared:WaitForChild("IndexViewRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+local PawLess = require(Shared:WaitForChild("PawLess"))
 
 local ClaimAllButton = require(script.Parent:WaitForChild("ClaimAllButton"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
@@ -1293,7 +1294,7 @@ function CatIndex.build(root: Instance): Frame
 	local markChip, markText = chip("Mark", stampRow, Kit.CREAM, 3)
 	markChip.Visible = false
 	local chanceValue = infoRow("Chance", right, 3, Icons.oddsIcon(), "Chance")
-	local fromValue = infoRow("ComesFrom", right, 4, "Paw", "Comes from")
+	local fromValue = infoRow("ComesFrom", right, 4, PawLess.icon("from"), "Comes from")
 	local markValue = infoRow("HiddenMark", right, 5, "Sparkle", "Hidden mark")
 	local markRow = markValue.Parent :: GuiObject
 	markRow.Visible = false

@@ -888,7 +888,7 @@ function CosmeticsWindow.refresh(keep: boolean?)
 		-- (roomFill) Mine with none owned yet: the CatPass's picture big in the middle of the grid's room
 		RoomFill.note(
 			scroll,
-			CosmeticsViewRules.PASS_ICON,
+			CosmeticsViewRules.passIcon(),
 			"None yet: get looks from the CatPass",
 			width - 2 * s.pad,
 			gridH + spare,
@@ -899,7 +899,7 @@ function CosmeticsWindow.refresh(keep: boolean?)
 		local empty = strip("Empty", scroll, s.tab, 0)
 		empty.AnchorPoint = Vector2.new(0.5, 0)
 		empty.Position = UDim2.new(0.5, 0, 0, s.gap)
-		icon(CosmeticsViewRules.PASS_ICON, s.icon, empty, 1)
+		icon(CosmeticsViewRules.passIcon(), s.icon, empty, 1)
 		words("None yet: get looks from the CatPass", s.small, empty, 2)
 	end
 end

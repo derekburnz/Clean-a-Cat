@@ -777,6 +777,25 @@ def catpass_ticket(mat):
     return _fin(b, "CatPassTicket", mat, tilt=-8.0)
 
 
+def pass_star(mat):
+    """A CatPass point (#3777, Derek 2026-12-21: the paw "doesn't really explain stuff well"): a fat mint token in
+    the CatPass ticket's colours with two cat ears on its rim, so it reads as the cats' pass, and a big gold star on
+    its face, the star the ticket wears. Quests and washes give these; 100 fill a level. Round where the ticket is
+    wide, so the two never pass for each other. No hand, no money sign, no words. Checked at 48 and 24 px."""
+    b = Builder()
+    r, depth = 1.25, 0.42
+    b.cyl((0, 0, 0), r, depth, "spa_mint", segments=40, bevel=True, rot=X)                    # the token
+    b.cyl((0, -depth / 2 - 0.01, 0), r * 0.8, 0.05, "spa_cream", segments=40, bevel=False, rot=X)   # its face
+    for sx in (-1, 1):                                                                        # the ears
+        cx = sx * 0.62
+        b.prism((cx, 0, r * 0.86), [(-0.34, -0.3), (0.34, -0.3), (sx * 0.1, 0.42)], depth * 0.9, "spa_mint",
+                bevel=True, rot=X)
+        b.prism((cx + sx * 0.02, -depth * 0.45 - 0.02, r * 0.84), [(-0.16, -0.15), (0.16, -0.15),
+                (sx * 0.05, 0.2)], 0.06, "spa_bubblegum", bevel=False, rot=X)                # pink inside each ear
+    _gold_star(b, 0, -depth / 2 - 0.12, -0.04, 0.86, 0.26)                                    # the star
+    return _fin(b, "PassStar", mat, tilt=-6.0)
+
+
 def finish(mat):
     """Finish now (#2464): a build done at once, for the CatPass credit tiles and a build's Finish now pill. A little
     cream house under its pink roof with a sky-blue scaffold pole still at one corner (a build site, not the Home or
@@ -1608,6 +1627,7 @@ BUILDERS = {                                       # name -> (builder, (yaw, pit
     "Drop": (drop, (-14.0, 20.0)),                    # the Drop pill (#2494), in place of the crate
     "Calendar": (calendar, (-12.0, 8.0)),            # the CatPass days left (#1883)
     "CatPassTicket": (catpass_ticket, (-14.0, 8.0)),  # the CatPass top bar button (#2565), in place of the paw
+    "PassStar": (pass_star, (-12.0, 8.0)),            # a CatPass point (#3777, pawLess), in place of the paw
     "Finish": (finish, (-14.0, 8.0)),                # Finish now on CatPass credits and the build pill (#2464)
     "Bow": (bow, (-10.0, 6.0)),
     "Helpers": (helpers, (-18.0, 10.0)),
