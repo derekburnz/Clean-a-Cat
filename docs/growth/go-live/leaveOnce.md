@@ -1,0 +1,1 @@
+- `leaveOnce` (issue 3706): the leave screen shows its big cards or its top banner, never both saying the same thing, and the banner names the gift first (Royal Crate, ready now!). Client only, no remote or save field. Needs `leaveSell`; a dev look at Roblox's menu on PC, tablet and phone. May go live once seen on dev.

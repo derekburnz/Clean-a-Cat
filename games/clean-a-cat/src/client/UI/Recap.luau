@@ -116,6 +116,8 @@ Recap.WALK_FLAG = "recapAfterWalk" -- the card waits for the cat's walk-out (iss
 -- card and the screen) Next cat beside the total gets a width measured from its words, not AutomaticSize: Studio grew
 -- the button around its full-size ink words (ButtonInk) as it did the Build tabs (issue 2836)
 Recap.NEXT_FIT_FLAG = "recapNextFit"
+-- (switch sudsFill, issue 3706) the "Meet Suds!" card has no rows, so it does not keep the four row card's height
+Recap.SUDS_FILL_FLAG = "sudsFill"
 local NEXT_PAD = 28 -- design px each side of Next cat's words (its UIPadding)
 local NEXT_SLACK = 1.2 -- a phone draws the words about 15% wider than TextService measures (issue 2483)
 local NEXT_FLOOR = 19 -- design px: Kit's text floor, the least the words draw at
@@ -942,6 +944,15 @@ local function steady(p: Parts, scale: number, popScale: number)
 	if mid and size.Y > mid.height * scale + 1 and RecapTidyRules.on(LiveFlags.isOn) then
 		-- (recapTidy) a card taller than the frame (more rows than the frame can squeeze in) keeps the middle too
 		spot += Vector2.new(0, (size.Y - mid.height * scale) / 2)
+	elseif
+		mid
+		and shown ~= nil
+		and shown.mascot
+		and size.Y < mid.height * scale
+		and LiveFlags.isOn(Recap.SUDS_FILL_FLAG)
+	then
+		-- (sudsFill) Suds's shorter card stands in the frame's middle, not at its foot
+		spot -= Vector2.new(0, (mid.height * scale - size.Y) / 2)
 	end
 	local shift = RecapCalmRules.cardShift(
 		corner,
@@ -1540,7 +1551,11 @@ local function redraw()
 			s.button
 		)
 		else 0
-	if mid and short and s.row < 28 then
+	if recap.mascot and LiveFlags.isOn(Recap.SUDS_FILL_FLAG) then
+		-- (sudsFill, issue 3706; live bug hunt 2026-12-20: "the lower half is a big empty space") his card pays
+		-- nothing and has no rows: it is as tall as his name, stars and line, its button right under them
+		rowsMin = 0
+	elseif mid and short and s.row < 28 then
 		rowsMin += 2 * (8 - 4) -- the very short screen's tighter gaps in the column (arrange): the frame keeps its height
 	end
 	if tidy then

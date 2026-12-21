@@ -1,0 +1,1 @@
+- `petsFill` (issue 3706): the Pets tab's pets start at the top and soft empty paw slots fill the rest of the list's view, so there is no big empty middle with few pets. Client only, no remote or save field. Needs `petsWindow`; a dev look with one pet and with many (the slots never make the list scroll). May go live once seen on dev.

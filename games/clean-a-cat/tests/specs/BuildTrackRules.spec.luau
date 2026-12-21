@@ -41,6 +41,23 @@ return function()
 			expect(pills[2].ready).to.equal(false)
 		end)
 
+		it("names a spa tier up with the Level word with levelEvery on (issue 3706)", function()
+			local function isOn(on: boolean): (string) -> boolean
+				return function(flag: string): boolean
+					return flag == "spaTiers" or flag == "buildLines" or (on and flag == "levelEvery")
+				end
+			end
+			local builds = { station = { item = "SpaTier2", endsAt = 1000 + 60 } }
+			local on = BuildTrackRules.pills(builds, 1000, isOn(true))
+			expect(#on).to.equal(1)
+			expect(on[1].name).to.equal("Spa Level 2")
+			local off = BuildTrackRules.pills(builds, 1000, isOn(false))
+			expect(off[1].name).to.equal("Spa Tier 2")
+			expect(BuildTrackRules.pills({}, 1000, isOn(true), { "SpaTier2" })[1].name).to.equal(
+				"Spa Level 2"
+			)
+		end)
+
 		it("skips an item it does not know", function()
 			expect(#BuildTrackRules.pills({ station = { item = "Nope", endsAt = 5 } }, 1)).to.equal(
 				0

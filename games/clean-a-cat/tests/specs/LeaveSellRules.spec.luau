@@ -171,6 +171,32 @@ return function()
 			end
 		)
 
+		it("shows the cards or the banner, never both, with leaveOnce (issue 3706)", function()
+			for _, size in { { 1180, 820 }, { 1280, 720 }, { 1920, 1080 }, { 1024, 600 }, { 844, 390 }, { 667, 375 } } do
+				local layout = LeaveSellRules.layout(size[1], size[2], 58, true)
+				expect(layout.cards ~= nil and layout.banner ~= nil).to.equal(false)
+				expect(layout.cards ~= nil or layout.banner ~= nil).to.equal(true)
+			end
+			local tablet = LeaveSellRules.layout(1180, 820, 58, true)
+			assert(tablet.cards)
+			expect(tablet.banner).to.equal(nil)
+			local phone = LeaveSellRules.layout(844, 390, 58, true)
+			expect(phone.cards).to.equal(nil)
+			assert(phone.banner)
+		end)
+
+		it("names the gift first on the banner with leaveOnce (issue 3706)", function()
+			local function once(flag: string): boolean
+				return flag == LeaveSellRules.ONCE_FLAG
+			end
+			local now = LeaveSellRules.reward(input({ checkin = true, ready = 1, days = 0 }), once) :: LeaveSellRules.Hook
+			expect(now.line).to.equal(`{now.big}, ready now!`)
+			local later = LeaveSellRules.reward(input({ checkin = true, days = 2 }), once) :: LeaveSellRules.Hook
+			expect(later.line).to.equal(`{later.big} tomorrow`)
+			local old = LeaveSellRules.reward(input({ checkin = true, ready = 1, days = 0 })) :: LeaveSellRules.Hook
+			expect(old.line).to.equal(`Ready now!: {old.big}`)
+		end)
+
 		it("fits words to their box, never under the floor", function()
 			expect(LeaveSellRules.fitSize(500, 100, 250, 76, 14, 1)).to.equal(50)
 			expect(LeaveSellRules.fitSize(500, 100, 250, 40, 14, 1)).to.equal(40)

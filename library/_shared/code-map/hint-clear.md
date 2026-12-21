@@ -1,0 +1,1 @@
+- Show-how words clear of HUD buttons (hintClear, issue 3706): `src/shared/ShowHowRules.luau` (`clearAll`), `src/client/UI/HUD/ShowHow.luau` (`buttonZones`); spec `tests/specs/ShowHowRules.spec.luau`; gate scene `tools/cloudcheck/uigate-scenes/HintClear.luau`.

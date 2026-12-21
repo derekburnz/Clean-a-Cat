@@ -904,6 +904,51 @@ end
 -- its portrait and words are the costly part of opening the window. `tileCache` holds each tile by its group, with the
 -- signature of what it was drawn from.
 local PETS_QUICK_FLAG = "petsQuick"
+-- (switch petsFill, issue 3706; live bug hunt 2026-12-20: "The Pets tab has a big empty middle") with few pets the
+-- grid's one row sat spread into the middle of a tall list. With the switch on the rows start at the top, and the room
+-- left in the list's view is laid with soft empty slots, each a faint paw: places for more pets, from the picture alone.
+-- They are only pictures (no tap, never selected by a gamepad) and never make the list scroll.
+local PETS_FILL_FLAG = "petsFill"
+local EMPTY_SLOT = "EmptySlot"
+local EMPTY_FILL = Color3.fromHex("FFF7FA")
+local EMPTY_EDGE = Color3.fromHex("F2C9D8")
+
+-- (petsFill) Lays the empty slots in what is left of `scroll`'s view under `count` pet tiles, in `cols` columns.
+local function fillSlots(scroll: ScrollingFrame, grid: UIGridLayout, count: number, cols: number, on: boolean)
+	for _, child in scroll:GetChildren() do
+		if child.Name == EMPTY_SLOT then
+			child:Destroy()
+		end
+	end
+	if not on or count <= 0 or cols <= 0 then
+		return
+	end
+	local tileH, gap = grid.CellSize.Y.Offset, grid.CellPadding.Y.Offset
+	local pad = scroll:FindFirstChildOfClass("UIPadding") :: UIPadding?
+	local inside = scroll.Size.Y.Offset
+		- (if pad then pad.PaddingTop.Offset + pad.PaddingBottom.Offset else 0)
+	local rows = math.max(math.floor((inside + gap) / math.max(tileH + gap, 1)), math.ceil(count / cols))
+	local corner = math.max(8, math.floor(tileH / 10))
+	for index = count + 1, rows * cols do
+		local slot = Instance.new("Frame")
+		slot.Name = EMPTY_SLOT
+		slot.LayoutOrder = 100000 + index -- after every tile
+		slot.BackgroundColor3 = EMPTY_FILL
+		slot.BackgroundTransparency = 0.2
+		slot.Selectable = false
+		Kit.corner(slot, UDim.new(0, corner))
+		local edge = Kit.stroke(slot, 2)
+		edge.Color = EMPTY_EDGE
+		local paw = frame("Paw", slot)
+		paw.AnchorPoint = Vector2.new(0.5, 0.5)
+		paw.Position = UDim2.fromScale(0.5, 0.5)
+		paw.Size = UDim2.fromScale(0.4, 0.4)
+		local ratio = Instance.new("UIAspectRatioConstraint")
+		ratio.Parent = paw
+		Icons.draw("Paw", paw, true)
+		slot.Parent = scroll
+	end
+end
 local tileCache: { [string]: { tile: Frame, sig: string } } = {}
 
 local function tileSig(group: CrateViewRules.Group, ctx: string): string
@@ -1311,10 +1356,14 @@ function PetsWindow.redraw()
 		p.slots.Size = UDim2.new(1, 0, 0, shownH + fill)
 	end
 	Window.filled(p.window, fill)
+	local fillOn = LiveFlags.isOn(PETS_FILL_FLAG)
 	if RoomFill.on() then
-		RoomFill.spread(p.scroll)
+		if not fillOn then
+			RoomFill.spread(p.scroll)
+		end
 		RoomFill.spread(p.slots)
 	end
+	fillSlots(p.scroll, p.grid, #groups, s.cols, fillOn)
 end
 
 -- (crateMenu, issue 1518) The crate kind the player holds and how many crates in all (nil or 0 hides the row).

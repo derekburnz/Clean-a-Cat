@@ -1,0 +1,1 @@
+- `likeOneX` (issue 3706): on a controller the like card shows one close X (the X key's letter sits inside the Sure! button), and a calm card at the top right sits under the goal card. Client only, no remote or save field. Needs `sudsBubble`, `bubblePad` and `calmCards`; a dev look with a controller (or Studio's emulator). May go live once seen on dev.
