@@ -48,6 +48,7 @@ SudsBubble.PAD_FLAG = "bubblePad"
 SudsBubble.PAD_ACTION = "CleanACat_BubblePad"
 SudsBubble.PAD_PRESS = Enum.KeyCode.ButtonX
 SudsBubble.PAD_CLOSE = Enum.KeyCode.ButtonB
+SudsBubble.ONE_X_FLAG = "likeOneX" -- (issue 3706) the X key's letter inside the mint button; the card under the goal card
 -- ContextActionService.High is 2000: above movement and the default binds, below GamepadNav's High + 10
 local PAD_PRIORITY = Enum.ContextActionPriority.High.Value + 5
 local PAD_INK = Color3.fromHex("2E2A33") -- the button letters' dark disc, as a controller's own buttons
@@ -218,6 +219,12 @@ local function redraw()
 		and Comfort.input() == Enum.PreferredInput.Gamepad
 	p.padPress.Visible = pad
 	p.padClose.Visible = pad
+	-- (switch likeOneX, issue 3706; live bug hunt 2026-12-20 with a controller: "shows two close X buttons") the
+	-- controller's X letter for the mint button sat on its top left corner, a dark disc like a second close X. With
+	-- the switch on it stands inside the button, left of its word, so it reads as the button's own key.
+	local inline = pad and LiveFlags.isOn(SudsBubble.ONE_X_FLAG)
+	p.padPress.AnchorPoint = if inline then Vector2.new(0, 0.5) else Vector2.new(0.5, 0.5)
+	p.padPress.Position = UDim2.fromOffset(4, 4) -- inline: placed with the button's padding below
 	bindPad(pad)
 	if not on or current == nil then
 		return
@@ -346,6 +353,11 @@ local function redraw()
 	end
 	p.icon.Size = UDim2.fromOffset(iconSize, iconSize)
 	local padLeft = if p.icon.Visible then iconSize + 6 else 0
+	if inline then
+		-- (likeOneX) the key's letter left of the word (after the picture when there is one)
+		p.padPress.Position = UDim2.new(0, 8 + padLeft - (padLeft + PAD_DOT + 4), 0.5, 0)
+		padLeft += PAD_DOT + 4
+	end
 	p.pad.PaddingLeft = UDim.new(0, padLeft)
 	p.icon.Position = UDim2.new(0, 8 - padLeft, 0.5, 0) -- the padding moves children too: put it back at 8 px
 end

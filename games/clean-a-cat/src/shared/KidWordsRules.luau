@@ -53,6 +53,19 @@ function KidWordsRules.say(stage: string?, meterStep: string?): string?
 	return KidWordsRules.WORD[stage]
 end
 
+-- (switch dryIcon, issue 3706; live bug hunt 2026-12-20: the list row says "Dry!" but keeps the bow picture) while
+-- the hand dry runs in the bow's stage, the step's picture is the dryer's, as its word is Dry!
+KidWordsRules.DRY_ICON_FLAG = "dryIcon"
+KidWordsRules.DRY_ICON = "ShopBuildDryer"
+
+-- The step's picture for the wash meter's step `meterStep`: the dryer's while it dries, else `icon` as it is.
+function KidWordsRules.icon(icon: string, meterStep: string?): string
+	if meterStep == "dry" then
+		return KidWordsRules.DRY_ICON
+	end
+	return icon
+end
+
 -- The minigame of the show-how hint with the switch on: the perfume step (by the step bar's stage or the meter's
 -- step) is "perfume"; anything else is nil and the caller keeps ShowHowRules.game.
 function KidWordsRules.game(stage: string?, meterStep: string?): string?
