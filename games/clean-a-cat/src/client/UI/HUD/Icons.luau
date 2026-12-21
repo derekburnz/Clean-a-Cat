@@ -1058,6 +1058,67 @@ local function drawPeople(parent: GuiObject, fade: number): GuiObject
 	return box
 end
 
+-- (phoneMenu, issue 3834; Derek 2026-12-21: "move 2x money (and change image)") the HUD's 2x money button picture:
+-- the coin players know from the coin pill, with a big bold "x2" (x3, x4) in green with the ink outline across its
+-- bottom right, slightly tilted, so it reads as "double coins" at 45 px. Drawn in code over the coin's own picture (no
+-- upload, so no image gate); PhoneMenuRules.BOOST_WORDS names them. The word is sized from the box, so it draws at
+-- any size; nothing is clipped, so Roblox draws it as the gate does.
+local BOOST_WORDS: { [string]: string } = {
+	Boost2x = "x2",
+	Boost3x = "x3",
+	Boost4x = "x4",
+}
+local BOOST_GREEN = Color3.fromHex("7BE85A")
+local BOOST = table.freeze({
+	coin = 0.8, -- the coin's side, of the box's
+	word = 0.5, -- the word's letter height, of the box's side
+	line = 0.07, -- its outline, of the box's side
+	tilt = -10, -- degrees
+})
+local function drawBoost(parent: GuiObject, word: string, fade: number): GuiObject
+	local box = Instance.new("Frame")
+	box.Name = "Icon"
+	box.BackgroundTransparency = 1
+	box.Size = UDim2.fromScale(1, 1)
+	local coinBox = Instance.new("Frame")
+	coinBox.Name = "Coin"
+	coinBox.BackgroundTransparency = 1
+	coinBox.Size = UDim2.fromScale(BOOST.coin, BOOST.coin)
+	coinBox.Parent = box
+	local mark = Instance.new("TextLabel")
+	mark.Name = "Word"
+	mark.BackgroundTransparency = 1
+	mark.AnchorPoint = Vector2.new(1, 1)
+	mark.Position = UDim2.fromScale(1.02, 0.9) -- clear of the caption that hangs on the bottom edge
+	mark.Size = UDim2.fromScale(0.78, BOOST.word + 0.08)
+	mark.Rotation = BOOST.tilt
+	mark.Font = Enum.Font.FredokaOne -- Kit.FONT
+	mark.Text = word
+	mark.TextColor3 = BOOST_GREEN
+	mark.TextTransparency = fade
+	mark.TextXAlignment = Enum.TextXAlignment.Center
+	mark.ZIndex = 2
+	local edge = Instance.new("UIStroke")
+	edge.Color = INK
+	edge.LineJoinMode = Enum.LineJoinMode.Round
+	edge.Transparency = fade
+	edge.Parent = mark
+	mark.Parent = box
+	local function fit()
+		local side = box.AbsoluteSize.X
+		if side <= 0 then
+			return
+		end
+		mark.TextSize = math.max(12, math.floor(side * BOOST.word + 0.5))
+		edge.Thickness = math.max(2, math.floor(side * BOOST.line + 0.5))
+	end
+	box:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
+	box.Parent = parent
+	Icons.draw("Coins", coinBox, fade > 0)
+	fit()
+	return box
+end
+
 function Icons.draw(name: string, parent: GuiObject, faded: boolean?): GuiObject
 	local old = parent:FindFirstChild("Icon")
 	if old then
@@ -1072,6 +1133,10 @@ function Icons.draw(name: string, parent: GuiObject, faded: boolean?): GuiObject
 	end
 	if name == PEOPLE_MARK then
 		return drawPeople(parent, fade)
+	end
+	local boostWord = BOOST_WORDS[name]
+	if boostWord then
+		return drawBoost(parent, boostWord, fade)
 	end
 	local image = Icons.IMAGES[name] or ""
 	if name == "Profile" then
