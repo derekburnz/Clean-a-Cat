@@ -45,6 +45,7 @@ local CatPassViewRules = require(Shared:WaitForChild("CatPassViewRules"))
 local CrateRules = require(Shared:WaitForChild("CrateRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local PassWearRules = require(Shared:WaitForChild("PassWearRules"))
+local RoundFill = require(script.Parent:WaitForChild("RoundFill"))
 local ShopViewRules = require(Shared:WaitForChild("ShopViewRules"))
 
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
@@ -1082,7 +1083,7 @@ local function drawNow()
 	p.pageRoom.Size = UDim2.fromOffset(held, 1)
 	local barW = math.max(inner - taken, FIT_BAR_MIN)
 	p.bar.Size = UDim2.fromOffset(barW, s.head - 12)
-	p.fill.Size = UDim2.fromScale(CatPassViewRules.fill(now), 1)
+	RoundFill.set(p.fill, CatPassViewRules.fill(now)) -- (barRound) inside the round ends
 	p.fill.Visible = CatPassViewRules.fill(now) > 0
 	p.points.Text = if inScene
 		then CatPassViewRules.toNext(now) -- (christmasEvent) the short bar keeps the plain digits

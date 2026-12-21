@@ -165,7 +165,8 @@ end
 
 -- `small` is whether the switch guideSmall is on (GuideRules.SMALL_FLAG): the step's smaller goal and pay.
 -- `levels` is whether toolLevels is on (GuideRules.LEVELS_FLAG): PATH's swapped steps. `pace` is goalPace and `word`
--- goalLevelWord (GuideRules.PACE_FLAG, WORD_FLAG), `loud` firstLoud (GuideRules.LOUD_FLAG).
+-- goalLevelWord (GuideRules.PACE_FLAG, WORD_FLAG), `loud` firstLoud (GuideRules.LOUD_FLAG). `ended` is goalEnd
+-- (GuideRules.END_FLAG): past the fixed list there is no line, so no card, Go or arrow.
 function GuideViewRules.line(
 	at: unknown,
 	count: unknown,
@@ -174,10 +175,11 @@ function GuideViewRules.line(
 	levels: boolean?,
 	pace: boolean?,
 	word: boolean?,
-	loud: boolean?
+	loud: boolean?,
+	ended: boolean?
 ): Line?
 	local current = GuideRules.stepAt(at, small, levels, pace, word, loud)
-	if current == nil then
+	if current == nil or (ended and current.id == GuideRules.MORE_ID) then
 		return nil
 	end
 	-- (gettingStarted) where the step sits in its fixed list: PATH (goalPath) or STEPS; nil for a "Wash N cats" past it

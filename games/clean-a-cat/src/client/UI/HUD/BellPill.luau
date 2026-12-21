@@ -35,6 +35,7 @@ local BellViewRules =
 local BellWaitRules =
 	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("BellWaitRules"))
 local LiveFlags = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LiveFlags"))
+local RoundFill = require(script.Parent.Parent:WaitForChild("RoundFill"))
 
 local Icons = require(script.Parent:WaitForChild("Icons"))
 local Kit = require(script.Parent.Parent:WaitForChild("Kit"))
@@ -235,7 +236,7 @@ local function redraw()
 	p.amount.Position = UDim2.fromOffset(left, -2 + math.max(0, edge - OUTLINE / 2))
 	p.bar.Position = UDim2.fromOffset(left, height - BAR.Y - 2)
 	p.bar.Size = UDim2.fromOffset(BAR.X, BAR.Y)
-	p.fill.Size = UDim2.fromScale(state.fill, 1)
+	RoundFill.set(p.fill, state.fill) -- (barRound) inside the round ends
 	p.fill.Visible = state.fill > 0
 	p.fill.BackgroundColor3 = if state.full then BAR_FULL else BAR_FILL
 	p.moon.Visible = state.full

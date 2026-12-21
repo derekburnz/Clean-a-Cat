@@ -22,6 +22,7 @@ local FreePetViewRules = require(Shared:WaitForChild("FreePetViewRules"))
 local GiftViewRules = require(Shared:WaitForChild("GiftViewRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local PlainWordsRules = require(Shared:WaitForChild("PlainWordsRules"))
+local RoundFill = require(script.Parent:WaitForChild("RoundFill"))
 
 local DeviceWords = require(script.Parent:WaitForChild("DeviceWords"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
@@ -545,7 +546,7 @@ local function drawCard(
 	local bar = gift.bar
 	if bar then
 		card.bar.Size = UDim2.new(1, -8, 0, s.bar)
-		card.fill.Size = UDim2.fromScale(bar.fill, 1)
+		RoundFill.set(card.fill, bar.fill) -- (barRound) inside the round ends
 		card.fill.Visible = bar.fill > 0
 		card.count.TextSize = s.barText
 		card.count.Text = bar.text
