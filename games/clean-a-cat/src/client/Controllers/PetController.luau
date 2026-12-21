@@ -84,12 +84,25 @@ end
 
 -- (petAccessories, issue 2995) Everything `owner`'s pets wear, by pet kind (outfit, face, back), and one key for it
 -- (nil for nothing) that tells when a pet must be made again. Face and back only with that switch on.
+-- (wearSlots, issue 3768) and the outfit round the neck (PassWearRules.NECK) beside the hat, with that switch on.
 type Dress = { [string]: string }
+local DRESS_KEYS = table.freeze({
+	PassWearRules.OUTFIT,
+	PassWearRules.NECK,
+	PassWearRules.FACE,
+	PassWearRules.BACK,
+}) :: { string }
 local function dressOf(owner: Player): (Dress, string?)
 	local dress: Dress = {}
 	local outfit = outfitOf(owner)
 	if outfit then
 		dress[PassWearRules.OUTFIT] = outfit
+	end
+	if LiveFlags.isOn(PassWearRules.FLAG) and LiveFlags.isOn(PassWearRules.SLOT_FLAG) then
+		local neck = PassWearRules.outfitOf(owner:GetAttribute(PassWearRules.NECK_ATTRIBUTE))
+		if neck then
+			dress[PassWearRules.NECK] = neck
+		end
 	end
 	if LiveFlags.isOn(PassWearRules.FLAG) and LiveFlags.isOn(PassWearRules.ACCESSORY_FLAG) then
 		for _, kind in { PassWearRules.FACE, PassWearRules.BACK } do
@@ -101,11 +114,10 @@ local function dressOf(owner: Player): (Dress, string?)
 		end
 	end
 	local parts: { string } = {}
-	for _, kind in PassWearRules.PET_KINDS do
+	for _, kind in DRESS_KEYS do
 		table.insert(parts, dress[kind] or "")
 	end
-	local key = table.concat(parts, "|")
-	return dress, if key == "||" then nil else key
+	return dress, if next(dress) == nil then nil else table.concat(parts, "|")
 end
 
 local function make(kind: string, star: number, dress: Dress): Model?
@@ -129,7 +141,7 @@ local function make(kind: string, star: number, dress: Dress): Model?
 		end
 	end
 	-- before the scale, so the outfit and the accessories are sized with the pet
-	for _, wearKind in PassWearRules.PET_KINDS do
+	for _, wearKind in DRESS_KEYS do
 		local id = dress[wearKind]
 		if id then
 			PetOutfit.put(pet, id, wearKind)
@@ -328,6 +340,7 @@ local function watch(owner: Player)
 			or name == PassWearRules.OUTFIT_ATTRIBUTE
 			or name == PassWearRules.FACE_ATTRIBUTE -- (petAccessories)
 			or name == PassWearRules.BACK_ATTRIBUTE
+			or name == PassWearRules.NECK_ATTRIBUTE -- (wearSlots)
 		then
 			refresh(owner)
 		end
@@ -388,6 +401,10 @@ function PetController.Start()
 	-- (petAccessories) and the accessories with theirs
 	ReplicatedStorage
 		:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. PassWearRules.ACCESSORY_FLAG)
+		:Connect(setOn)
+	-- (wearSlots) and the neck slot with its own
+	ReplicatedStorage
+		:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. PassWearRules.SLOT_FLAG)
 		:Connect(setOn)
 	Players.PlayerAdded:Connect(watch)
 	Players.PlayerRemoving:Connect(function(owner: Player)

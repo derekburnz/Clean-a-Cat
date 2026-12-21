@@ -133,7 +133,6 @@ function CosmeticsViewRules.tiles(
 ): { Tile }
 	local items: { string } = PassWearRules.ITEMS[kind] or {}
 	local owned: { string } = if wear then wear.owned[kind] or {} else {}
-	local on: string? = if wear then wear.wear[kind] else nil
 	local out: { Tile } = {}
 	for _, id in items do
 		-- (adventStar) a kept look shows only once owned: no locked tile for a star that can no longer be gotten
@@ -152,7 +151,8 @@ function CosmeticsViewRules.tiles(
 		if pattern and not patterns then
 			continue
 		end
-		local state: "on" | "owned" | "locked" = if id == on
+		-- (wearSlots, issue 3768) on in any of the kind's slots
+		local state: "on" | "owned" | "locked" = if PassWearRules.isOn(wear, kind, id)
 			then "on"
 			elseif table.find(owned, id) then "owned"
 			else "locked"
@@ -204,7 +204,7 @@ end
 -- nil for a locked one (nothing is sent).
 function CosmeticsViewRules.ask(tile: Tile): string?
 	if tile.state == "on" then
-		return PassWearRules.NONE
+		return PassWearRules.offAsk(tile.kind, tile.id) -- (wearSlots) names its slot: NONE for the kind's own
 	elseif tile.state == "owned" then
 		return tile.id
 	end
