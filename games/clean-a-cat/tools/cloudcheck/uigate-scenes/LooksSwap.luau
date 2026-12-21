@@ -199,5 +199,6 @@ return {
 		h.UIShim
 			.require("StarterPlayer.StarterPlayerScripts.Client.UI.CosmeticsWindow")
 			.showFilter("all")
+		h.flag("looksSwap", false)
 	end,
 }
