@@ -273,7 +273,13 @@ local function apply(list: GuiObject)
 	local per = screenPer(list)
 	local perRows = screenPer(rowsFrame)
 	local rows = rowsOf(rowsFrame, layout)
-	if RoomFill.on() and not tops[list] and list.Visible and list.AbsoluteSize.Y > 0 and rows > 0 then
+	if
+		RoomFill.on()
+		and not tops[list]
+		and list.Visible
+		and list.AbsoluteSize.Y > 0
+		and rows > 0
+	then
 		local box = list.AbsoluteSize.Y / per
 		local listPad = if rowsFrame ~= list then list:FindFirstChildOfClass("UIPadding") else nil
 		if listPad then
