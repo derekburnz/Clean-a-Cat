@@ -175,7 +175,8 @@ local function skipButton(
 	-- grows to fit a child that is sized from it
 	local width = 0
 	if steady then
-		local wide = TextService:GetTextSize(word.Text, word.TextSize, Kit.FONT, Vector2.new(10000, 1000)).X
+		local wide =
+			TextService:GetTextSize(word.Text, word.TextSize, Kit.FONT, Vector2.new(10000, 1000)).X
 		local wordWidth = math.ceil(wide * 1.2)
 		width = 18 + wordWidth + 8 + DISC + 8
 		skip.AutomaticSize = Enum.AutomaticSize.None
