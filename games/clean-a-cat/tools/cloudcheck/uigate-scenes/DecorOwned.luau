@@ -106,7 +106,14 @@ local scenes = {
 				end
 				local want = #Rules.tilesOf(tiles, group.kind, true)
 				if count ~= want then
-					error(string.format("DecorOwned: %s shows %d looks, has %d", group.kind, count, want))
+					error(
+						string.format(
+							"DecorOwned: %s shows %d looks, has %d",
+							group.kind,
+							count,
+							want
+						)
+					)
 				end
 			end
 			h.UIShim.fire(h.UIShim.eventOf(find("Tab_" .. shown[1].kind, layer), "Activated"))
@@ -119,7 +126,8 @@ local scenes = {
 	{
 		"DecorOwnedEmpty",
 		function()
-			local Rules = setup({ owned = { outfit = { "BowTie" } }, wear = { outfit = "BowTie" } }, false)
+			local Rules =
+				setup({ owned = { outfit = { "BowTie" } }, wear = { outfit = "BowTie" } }, false)
 			local layer = openSpa(Rules)
 			if not layer then
 				return

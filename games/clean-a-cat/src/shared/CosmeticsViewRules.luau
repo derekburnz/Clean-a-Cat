@@ -120,7 +120,11 @@ end
 
 -- The tiles of tab `kind` from the window's tiles by kind: a Spa decor group's are its spa looks. `ownedOnly` is the
 -- switch decorOwned: a group keeps only the looks on or owned, and the Shop group holds the coin looks not bought yet.
-function CosmeticsViewRules.tilesOf(tiles: { [string]: { Tile } }, kind: string, ownedOnly: boolean?): { Tile }
+function CosmeticsViewRules.tilesOf(
+	tiles: { [string]: { Tile } },
+	kind: string,
+	ownedOnly: boolean?
+): { Tile }
 	if string.sub(kind, 1, #CosmeticsViewRules.DECOR_PREFIX) ~= CosmeticsViewRules.DECOR_PREFIX then
 		return tiles[kind] or {}
 	end
@@ -170,7 +174,11 @@ function CosmeticsViewRules.tabsIn(
 		if CosmeticsViewRules.tilesOf(tiles, shopKind, ownedOnly)[1] then
 			table.insert(
 				out,
-				{ kind = shopKind, icon = CosmeticsViewRules.SHOP_ICON, say = CosmeticsViewRules.SHOP_GROUP.say }
+				{
+					kind = shopKind,
+					icon = CosmeticsViewRules.SHOP_ICON,
+					say = CosmeticsViewRules.SHOP_GROUP.say,
+				}
 			)
 		end
 		return out

@@ -156,7 +156,8 @@ local wearListeners: { (kind: string, item: string) -> () } = {}
 
 -- (decorOwned, issue 3835) the Spa decor window lists only the decor the player has
 local function ownedOn(): boolean
-	return LiveFlags.isOn(CosmeticsViewRules.OWNED_FLAG) and LiveFlags.isOn(CosmeticsViewRules.SPA_FLAG)
+	return LiveFlags.isOn(CosmeticsViewRules.OWNED_FLAG)
+		and LiveFlags.isOn(CosmeticsViewRules.SPA_FLAG)
 end
 
 -- The tabs `view` shows now: the Looks window's kinds, or (spaDecorTab) the Spa decor window's groups.

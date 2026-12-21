@@ -286,14 +286,21 @@ return function()
 		)
 	end)
 	describe("Spa decor owned only (decorOwned, issue 3835)", function()
-		local PatternLookRules = require(game:GetService("ReplicatedStorage").Shared.PatternLookRules)
+		local PatternLookRules =
+			require(game:GetService("ReplicatedStorage").Shared.PatternLookRules)
 		local mine: PassWearRules.State = {
 			owned = { theme = { "Mint", "SnowyRoof" } },
 			wear = { theme = "Mint" },
 		}
 		local tiles = { theme = CosmeticsViewRules.tiles("theme", mine, false, nil, true) }
 		local function spaTabs(ownedOnly: boolean?)
-			return CosmeticsViewRules.tabsIn(CosmeticsViewRules.SPA_WINDOW, true, true, tiles, ownedOnly)
+			return CosmeticsViewRules.tabsIn(
+				CosmeticsViewRules.SPA_WINDOW,
+				true,
+				true,
+				tiles,
+				ownedOnly
+			)
 		end
 
 		it("ships behind a switch that starts off", function()
@@ -301,44 +308,65 @@ return function()
 			expect(LiveFlags.OFF_BY_DEFAULT[CosmeticsViewRules.OWNED_FLAG]).to.equal(true)
 		end)
 
-		it("lists no locked look outside the Shop tab, and hides groups with nothing owned", function()
-			local shopKind = CosmeticsViewRules.DECOR_PREFIX .. CosmeticsViewRules.SHOP_GROUP.key
-			local count = 0
-			for _, tab in spaTabs(true) do
-				local inTab = CosmeticsViewRules.tilesOf(tiles, tab.kind, true)
-				expect(#inTab > 0).to.equal(true)
-				for _, tile in inTab do
-					if tab.kind == shopKind then
-						expect(tile.state).to.equal("locked")
-						expect(tile.from).to.equal(PatternLookRules.COIN_ICON)
-					else
-						expect(tile.state).never.to.equal("locked")
-						count += 1
+		it(
+			"lists no locked look outside the Shop tab, and hides groups with nothing owned",
+			function()
+				local shopKind = CosmeticsViewRules.DECOR_PREFIX
+					.. CosmeticsViewRules.SHOP_GROUP.key
+				local count = 0
+				for _, tab in spaTabs(true) do
+					local inTab = CosmeticsViewRules.tilesOf(tiles, tab.kind, true)
+					expect(#inTab > 0).to.equal(true)
+					for _, tile in inTab do
+						if tab.kind == shopKind then
+							expect(tile.state).to.equal("locked")
+							expect(tile.from).to.equal(PatternLookRules.COIN_ICON)
+						else
+							expect(tile.state).never.to.equal("locked")
+							count += 1
+						end
 					end
 				end
+				expect(count).to.equal(2) -- Mint (walls) and the Snowy roof (roof)
+				for _, tab in spaTabs(true) do
+					expect(tab.kind).never.to.equal(CosmeticsViewRules.DECOR_PREFIX .. "counter")
+				end
 			end
-			expect(count).to.equal(2) -- Mint (walls) and the Snowy roof (roof)
-			for _, tab in spaTabs(true) do
-				expect(tab.kind).never.to.equal(CosmeticsViewRules.DECOR_PREFIX .. "counter")
-			end
-		end)
+		)
 
-		it("puts the coin wallpapers not bought yet in a last Shop tab, only with the switch on", function()
-			local on = spaTabs(true)
-			local shopKind = CosmeticsViewRules.DECOR_PREFIX .. CosmeticsViewRules.SHOP_GROUP.key
-			expect(on[#on].kind).to.equal(shopKind)
-			expect(on[#on].icon).to.equal(CosmeticsViewRules.SHOP_ICON)
-			expect(#CosmeticsViewRules.tilesOf(tiles, shopKind, true)).to.equal(#PatternLookRules.IDS)
-			for _, tab in spaTabs(false) do
-				expect(tab.kind).never.to.equal(shopKind)
+		it(
+			"puts the coin wallpapers not bought yet in a last Shop tab, only with the switch on",
+			function()
+				local on = spaTabs(true)
+				local shopKind = CosmeticsViewRules.DECOR_PREFIX
+					.. CosmeticsViewRules.SHOP_GROUP.key
+				expect(on[#on].kind).to.equal(shopKind)
+				expect(on[#on].icon).to.equal(CosmeticsViewRules.SHOP_ICON)
+				expect(#CosmeticsViewRules.tilesOf(tiles, shopKind, true)).to.equal(
+					#PatternLookRules.IDS
+				)
+				for _, tab in spaTabs(false) do
+					expect(tab.kind).never.to.equal(shopKind)
+				end
+				expect(#CosmeticsViewRules.tilesOf(tiles, shopKind, false)).to.equal(0)
 			end
-			expect(#CosmeticsViewRules.tilesOf(tiles, shopKind, false)).to.equal(0)
-		end)
+		)
 
-		it("shows no tab at all with nothing owned and no shop, and has pictures for that", function()
-			local none = { theme = CosmeticsViewRules.tiles("theme", nil, false, nil, false) }
-			expect(#CosmeticsViewRules.tabsIn(CosmeticsViewRules.SPA_WINDOW, true, true, none, true)).to.equal(0)
-			expect(#CosmeticsViewRules.emptyPictures() >= 2).to.equal(true)
-		end)
+		it(
+			"shows no tab at all with nothing owned and no shop, and has pictures for that",
+			function()
+				local none = { theme = CosmeticsViewRules.tiles("theme", nil, false, nil, false) }
+				expect(
+					#CosmeticsViewRules.tabsIn(
+						CosmeticsViewRules.SPA_WINDOW,
+						true,
+						true,
+						none,
+						true
+					)
+				).to.equal(0)
+				expect(#CosmeticsViewRules.emptyPictures() >= 2).to.equal(true)
+			end
+		)
 	end)
 end
