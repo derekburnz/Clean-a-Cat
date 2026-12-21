@@ -974,22 +974,23 @@ def _play_room(b, d, g=None):
     g = g if g is not None else Builder()
     PLAY_SPOTS.clear()
     PLAY_BLOCKS.clear()
-    x, y = WING_DESK
-    _block_box(x, y + 0.05, 2.3, 0.95)                              # the front desk (built by _wing_desk)
+    # (issue 3721) no old front desk, mat or check-out rug in the playroom hotel: the Expedition check-in is the
+    # lobby's one desk (Derek 2026-12-21: "also remove the old desk area"). Their spots stay for the game's code.
     _block_box(EXPEDITION_AT[0], EXPEDITION_AT[1] + 1.9, 3.3, 1.9)  # the Expedition check-in (issue 3573)
     xa, xb = WING_X[0] + WING_SIDE_T, WING_X[1] - WING_SIDE_T     # -12 to 36
     # play rugs first: the beds and toys stand on top of them
     _rug(d, 11.0, 15.0, 4.6, ("pastel_lilac", "offwhite", "spa_bubblegum"), 1)
-    _rug(d, -7.4, 12.2, 2.4, ("spa_mint", "offwhite"), 2)              # each in front of a side bed (issue 2990)
+    # (issue 3721) no rug, bed or scratching post on the left side any more: they stood right in front of the
+    # Expedition check-in (Derek 2026-12-21: "remove the decorations like bed and stand from right in front of
+    # expeditions")
     _rug(d, 31.4, 11.9, 2.0, ("pastel_sky", "offwhite"), 3)
     # cat trees: two tall ones in the back corners and a small one in the middle
     _cat_tree(b, d, xa + 3.6, PLAY_YI - 3.6, (2.2, 4.5, 6.8), "spa_bubblegum", 0.0)
     _cat_tree(b, d, xb - 3.6, PLAY_YI - 3.6, (2.3, 4.6, 6.9), "pastel_sky", 0.0)
     _cat_tree(b, d, 19.5, 12.2, (2.2, 4.5), "spa_mint", 0.0)
-    # beds in quiet nooks by the walls, out of the lanes (issue 2990), each turned with its rim to the wall: under
-    # the shelf steps, by the back wall between the corner tree and the first window, between the second window and
+    # beds in quiet nooks by the walls, out of the lanes (issue 2990), each turned with its rim to the wall:
+    # by the back wall between the corner tree and the first window, between the second window and
     # the feeding station, and by the right wall between the scratching post and the condo
-    _bed(b, d, -9.6, 11.8, "spa_mint", 1, 90.0)
     _bed(b, d, 34.0, 11.7, "pastel_sky", 2, -90.0)
     _bed(b, d, -5.0, 23.0, "spa_bubblegum", 3, 0.0)
     _bed(b, d, 13.0, 23.0, "pastel_butter", 4, 0.0)
@@ -1001,7 +1002,6 @@ def _play_room(b, d, g=None):
     for px in PERCH_X:
         _perch(b, d, g, px, PLAY_YI)
     _condo(b, d, xb - 2.2, 15.0, 270.0)
-    _scratcher(b, d, -9.0, 9.0, "pastel_butter")
     _scratcher(b, d, 33.5, 9.2, "spa_mint")
     # toys
     _yarn(d, 12.4, 13.0, 0.4, "spa_bubblegum")
@@ -1045,8 +1045,6 @@ def build_hotel_play(mat):
     w, n, r = Builder(), Builder(), Builder()
     _play_shell(b, a, w, n, r)
     _play_room(b, d, g)
-    _wing_desk(b, d)
-    _checkout(b, d)
     _paw_art(a, d)
     return [_tris(b.finalize(PLAY_NAME, mat)), _tris(a.finalize(PLAY_NAME + "_WallArt", mat)),
             _tris(d.finalize(PLAY_NAME + "_Decor", mat)), _tris(g.finalize(PLAY_NAME + "_Glass", mat))] + _play_lamps(mat) + \

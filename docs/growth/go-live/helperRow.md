@@ -1,1 +1,1 @@
-- `helperRow` (issue 2839): helpers' wash stands in one row with the player's tub. Needs spaTidy, menuOnly and buildWindow on. May go live once Derek has looked at the row on dev (walk around it, watch a helper fetch a cat).
+- `helperRow` (issue 2839): helpers' wash stands in one row with the player's tub. Needs spaTidy, menuOnly and buildWindow on. Stays OFF on dev and live since issue 3730 (Derek 2026-12-21: the row makes the player's tub feel crowded; the stands go back along the back wall). Turn it off on live with Derek's word; never back on unless he asks.
