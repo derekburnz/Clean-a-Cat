@@ -55,58 +55,52 @@ return function()
 			end
 		end)
 
-		it(
-			"makes each rarity at least the best of the one below on every line, and better in tips and total",
-			function()
-				local pets = byRarity()
-				for index = 2, #ORDER do
-					local below, here = pets[ORDER[index - 1]], pets[ORDER[index]]
-					expect(below).to.be.ok()
-					expect(here).to.be.ok()
-					local best: { [string]: number } = {}
-					local bestScore = 0
-					for _, kind in below do
-						local perks = PerkRules.ofPet(kind, 1, true, true) :: any
-						for key, share in perks do
-							best[key] = math.max(best[key] or 0, share)
-						end
-						bestScore = math.max(bestScore, score(perks))
+		it("makes each rarity at least the best of the one below on every line, and better in tips and total", function()
+			local pets = byRarity()
+			for index = 2, #ORDER do
+				local below, here = pets[ORDER[index - 1]], pets[ORDER[index]]
+				expect(below).to.be.ok()
+				expect(here).to.be.ok()
+				local best: { [string]: number } = {}
+				local bestScore = 0
+				for _, kind in below do
+					local perks = PerkRules.ofPet(kind, 1, true, true) :: any
+					for key, share in perks do
+						best[key] = math.max(best[key] or 0, share)
 					end
-					for _, kind in here do
-						local perks = PerkRules.ofPet(kind, 1, true, true) :: any
-						for _, key in PerkRules.EXTRA do
-							expect(perks[key] >= (best[key] or 0) - 1e-9).to.equal(true)
-						end
-						expect(perks.tips > best.tips).to.equal(true)
-						expect(score(perks) > bestScore).to.equal(true)
+					bestScore = math.max(bestScore, score(perks))
+				end
+				for _, kind in here do
+					local perks = PerkRules.ofPet(kind, 1, true, true) :: any
+					for _, key in PerkRules.EXTRA do
+						expect(perks[key] >= (best[key] or 0) - 1e-9).to.equal(true)
 					end
+					expect(perks.tips > best.tips).to.equal(true)
+					expect(score(perks) > bestScore).to.equal(true)
 				end
 			end
-		)
+		end)
 
-		it(
-			"ranks every pet above every pet of a lower rarity at the same stars, for Equip best",
-			function()
-				-- Derek 2026-12-21: a Rare Knight (+4% rare only) ranked below an Uncommon Glitch and a Common Clover
-				local pets = byRarity()
-				for star = 1, CrateRules.MAX_STAR do
-					for low = 1, #ORDER - 1 do
-						for high = low + 1, #ORDER do
-							for _, a in pets[ORDER[high]] do
-								for _, b in pets[ORDER[low]] do
-									local up = score(PerkRules.ofPet(a, star, true, true))
-									local down = score(PerkRules.ofPet(b, star, true, true))
-									expect(up > down).to.equal(true)
-								end
+		it("ranks every pet above every pet of a lower rarity at the same stars, for Equip best", function()
+			-- Derek 2026-12-21: a Rare Knight (+4% rare only) ranked below an Uncommon Glitch and a Common Clover
+			local pets = byRarity()
+			for star = 1, CrateRules.MAX_STAR do
+				for low = 1, #ORDER - 1 do
+					for high = low + 1, #ORDER do
+						for _, a in pets[ORDER[high]] do
+							for _, b in pets[ORDER[low]] do
+								local up = score(PerkRules.ofPet(a, star, true, true))
+								local down = score(PerkRules.ofPet(b, star, true, true))
+								expect(up > down).to.equal(true)
 							end
 						end
 					end
 				end
-				local knight = PerkRules.ofPet("Knight", 1, true, true)
-				expect(knight.tips).to.be.near(0.2, 1e-9)
-				expect(knight.rarer).to.be.near(0.12, 1e-9)
 			end
-		)
+			local knight = PerkRules.ofPet("Knight", 1, true, true)
+			expect(knight.tips).to.be.near(0.2, 1e-9)
+			expect(knight.rarer).to.be.near(0.12, 1e-9)
+		end)
 
 		it("gives the King tips and all four perks, rare cats the biggest", function()
 			local king = PerkRules.ofPet("King", 1, true, true)

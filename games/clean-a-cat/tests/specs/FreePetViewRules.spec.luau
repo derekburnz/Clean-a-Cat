@@ -153,46 +153,42 @@ return function()
 			expect(FreePetViewRules.footer(early)).to.equal(GiftViewRules.LIKE_ASK)
 		end)
 
-		it(
-			"(freePetSolo) shows only the group gift crate until it is taken, then the next gift",
-			function()
-				expect(LiveFlags.OFF_BY_DEFAULT[FreePetViewRules.SOLO_FLAG]).to.equal(true)
-				local join = FreePetViewRules.gifts(state(1, false, false, false, 600, false), solo)
-				expect(#join).to.equal(1)
-				expect(join[1].key).to.equal("group")
-				local joinAction = join[1].action
-				expect(joinAction and joinAction.text).to.equal("Join")
-				expect(join[1].pets).to.be.ok()
-				-- no like ask beside the Join
-				expect(FreePetViewRules.footer(join, true)).to.equal("")
-				local joined =
-					FreePetViewRules.gifts(state(1, true, false, false, 1900, false), solo)
-				expect(#joined).to.equal(1)
-				local claimAction = joined[1].action
-				expect(claimAction and claimAction.text).to.equal("Claim")
-				-- the coins-only save still has its group step first
-				local coins = FreePetViewRules.gifts(state(1, false, true, false, 0, false), solo)
-				expect(#coins).to.equal(1)
-				expect(coins[1].key).to.equal("group")
-				-- gift 1 taken: the playtime crate alone, never locked
-				local play = FreePetViewRules.gifts(state(2, true, true, true, 1260, false), solo)
-				expect(#play).to.equal(1)
-				expect(play[1].key).to.equal("play")
-				expect(play[1].locked).to.equal(false)
-				-- all taken: the last gift as yours, with thanks
-				local done = FreePetViewRules.gifts(state(3, true, true, true, 4000, true), solo)
-				expect(#done).to.equal(1)
-				expect(done[1].key).to.equal("play")
-				expect(done[1].done).to.equal(true)
-				expect(FreePetViewRules.footer(done, true)).to.equal(FreePetViewRules.THANKS)
-				-- no playtime gift in the state: the group gift alone, done or not
-				local noFree = state(3, true, true, true, 0, true)
-				noFree.free = nil
-				local only = FreePetViewRules.gifts(noFree, solo)
-				expect(#only).to.equal(1)
-				expect(only[1].key).to.equal("group")
-			end
-		)
+		it("(freePetSolo) shows only the group gift crate until it is taken, then the next gift", function()
+			expect(LiveFlags.OFF_BY_DEFAULT[FreePetViewRules.SOLO_FLAG]).to.equal(true)
+			local join = FreePetViewRules.gifts(state(1, false, false, false, 600, false), solo)
+			expect(#join).to.equal(1)
+			expect(join[1].key).to.equal("group")
+			local joinAction = join[1].action
+			expect(joinAction and joinAction.text).to.equal("Join")
+			expect(join[1].pets).to.be.ok()
+			-- no like ask beside the Join
+			expect(FreePetViewRules.footer(join, true)).to.equal("")
+			local joined = FreePetViewRules.gifts(state(1, true, false, false, 1900, false), solo)
+			expect(#joined).to.equal(1)
+			local claimAction = joined[1].action
+			expect(claimAction and claimAction.text).to.equal("Claim")
+			-- the coins-only save still has its group step first
+			local coins = FreePetViewRules.gifts(state(1, false, true, false, 0, false), solo)
+			expect(#coins).to.equal(1)
+			expect(coins[1].key).to.equal("group")
+			-- gift 1 taken: the playtime crate alone, never locked
+			local play = FreePetViewRules.gifts(state(2, true, true, true, 1260, false), solo)
+			expect(#play).to.equal(1)
+			expect(play[1].key).to.equal("play")
+			expect(play[1].locked).to.equal(false)
+			-- all taken: the last gift as yours, with thanks
+			local done = FreePetViewRules.gifts(state(3, true, true, true, 4000, true), solo)
+			expect(#done).to.equal(1)
+			expect(done[1].key).to.equal("play")
+			expect(done[1].done).to.equal(true)
+			expect(FreePetViewRules.footer(done, true)).to.equal(FreePetViewRules.THANKS)
+			-- no playtime gift in the state: the group gift alone, done or not
+			local noFree = state(3, true, true, true, 0, true)
+			noFree.free = nil
+			local only = FreePetViewRules.gifts(noFree, solo)
+			expect(#only).to.equal(1)
+			expect(only[1].key).to.equal("group")
+		end)
 
 		it("reads a missing stage as the first, and a NaN playtime as none", function()
 			local gifts = FreePetViewRules.gifts(state(nil, false, false, false, 0 / 0, false), all)

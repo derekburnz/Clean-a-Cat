@@ -471,7 +471,11 @@ return function()
 			expect(CatPassViewRules.wearWords(bow, CatPassViewRules.WORN)).to.equal("On")
 			expect(CatPassViewRules.wearWords(crown, CatPassViewRules.OWNED)).to.equal("Wear")
 			expect(CatPassViewRules.wearWords(mint, CatPassViewRules.OWNED)).to.equal("Use")
-			expect(CatPassViewRules.wearAsk(bow, CatPassViewRules.WORN)).to.equal(
+			-- (wearSlots) a bow tie is worn round the neck: its take-off names that slot, which a server with the
+			-- switch off reads as NONE
+			expect(CatPassViewRules.wearAsk(bow, CatPassViewRules.WORN)).to.equal("none_neck")
+			expect(PassWearRules.offSlot("outfit", "none_neck", false)).to.equal("outfit")
+			expect(CatPassViewRules.wearAsk(mint, CatPassViewRules.WORN)).to.equal(
 				PassWearRules.NONE
 			)
 			expect(CatPassViewRules.wearAsk(crown, CatPassViewRules.OWNED)).to.equal("FlowerCrown")
