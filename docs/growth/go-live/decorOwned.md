@@ -1,0 +1,1 @@
+- `decorOwned` (issue 3835): the Spa decor window shows only owned decor, groups with none owned hidden, coin wallpapers not bought yet in a last Shop tab, a picture card when nothing is owned. Client only, needs spaDecorTab. No upload, remote or save change. May go live with spaDecorTab once Derek has seen it on dev.

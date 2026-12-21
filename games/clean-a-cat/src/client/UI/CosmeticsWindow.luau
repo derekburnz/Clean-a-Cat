@@ -154,19 +154,26 @@ local draw: (view: View, keep: boolean?) -> ()
 local tight = false
 local wearListeners: { (kind: string, item: string) -> () } = {}
 
+-- (decorOwned, issue 3835) the Spa decor window lists only the decor the player has
+local function ownedOn(): boolean
+	return LiveFlags.isOn(CosmeticsViewRules.OWNED_FLAG)
+		and LiveFlags.isOn(CosmeticsViewRules.SPA_FLAG)
+end
+
 -- The tabs `view` shows now: the Looks window's kinds, or (spaDecorTab) the Spa decor window's groups.
 local function tabsOf(view: View): { CosmeticsViewRules.Tab }
 	return CosmeticsViewRules.tabsIn(
 		view.name,
 		LiveFlags.isOn(CosmeticsViewRules.ACCESSORY_FLAG),
 		LiveFlags.isOn(CosmeticsViewRules.SPA_FLAG),
-		state.tiles
+		state.tiles,
+		ownedOn()
 	)
 end
 
 -- The tiles of `view`'s tab `kind`
 local function tilesOf(kind: string): { CosmeticsViewRules.Tile }
-	return CosmeticsViewRules.tilesOf(state.tiles, kind)
+	return CosmeticsViewRules.tilesOf(state.tiles, kind, ownedOn())
 end
 
 local function box(name: string, parent: Instance): Frame
@@ -678,6 +685,29 @@ end
 -- top (its picture, not its name) peeks in under the last whole one, and the scroll bar shows; a short screen with
 -- room for less than one whole row still shows that one row whole.
 local PEEK = 0.4 -- the share of a tile that peeks in: its picture's top
+-- (decorOwned) The Spa decor window with no decor at all: where decor comes from as a big picture over one short line,
+-- grown into the grid's room as the empty Mine note is (RoomFill.note). Kids read it from the picture alone.
+local function emptyDecor(
+	s: Sizes,
+	scroll: ScrollingFrame,
+	width: number,
+	height: number,
+	fillRoom: boolean
+)
+	local pictures = CosmeticsViewRules.emptyPictures()
+	if fillRoom then
+		RoomFill.note(scroll, pictures[1], CosmeticsViewRules.EMPTY_SAY, width, height, s.small)
+		return
+	end
+	local card = strip("EmptyDecor", scroll, s.tab, 0)
+	card.AnchorPoint = Vector2.new(0.5, 0)
+	card.Position = UDim2.new(0.5, 0, 0, s.gap)
+	for index, name in pictures do
+		icon(name, s.icon, card, index)
+	end
+	words(CosmeticsViewRules.EMPTY_SAY, s.small, card, #pictures + 1)
+end
+
 local function gridHeight(s: Sizes, short: boolean, width: number, count: number): number
 	local inner = width - 2 * s.pad - 10
 	local cols = if short
@@ -709,10 +739,18 @@ local function heads(
 	-- disagree; UI gate LooksEasyOutfits at ipadminidev)
 	local inRow = short or view.name == CosmeticsViewRules.SPA_WINDOW
 	local pills = #tabsOf(view) > 1
-	if pills or (easy and inRow) then
+	-- (decorOwned) every look the Spa decor window shows is the player's: All and Mine would be the same, so no chips,
+	-- and with one group or none no tab row either (an empty row was a blank band over the empty note)
+	local chips = not (ownedOn() and view.name == CosmeticsViewRules.SPA_WINDOW)
+	if pills or (easy and inRow and chips) then
 		clearTabs(view, s, holder, pills)
 	end
-	if easy and inRow then
+	if easy and inRow and not chips then
+		local tabsLine = holder:FindFirstChild("Tabs") :: Frame?
+		if tabsLine then
+			fitTabRow(tabsLine)
+		end
+	elseif easy and inRow then
 		-- (looksEasy) a short screen has no room for one more line: the chips end the tab row
 		local tabsLine = holder:FindFirstChild("Tabs") :: Frame?
 		if tabsLine then
@@ -811,6 +849,7 @@ draw = function(view: View, keep: boolean?)
 		tostring(RoomFill.on()),
 		tostring(LiveFlags.isOn(CosmeticsViewRules.ACCESSORY_FLAG)),
 		tostring(LiveFlags.isOn(CosmeticsViewRules.SPA_FLAG)),
+		tostring(ownedOn()),
 	}, " ")
 	local spareRead = spareNow(w)
 	if
@@ -910,7 +949,8 @@ draw = function(view: View, keep: boolean?)
 	layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
 	layout.SortOrder = Enum.SortOrder.LayoutOrder
 	layout.Parent = grid
-	local shown: { CosmeticsViewRules.Tile } = if easy
+	local spaOwned = ownedOn() and view.name == CosmeticsViewRules.SPA_WINDOW
+	local shown: { CosmeticsViewRules.Tile } = if easy and not spaOwned
 		then CosmeticsViewRules.filter(all, view.filter)
 		else all
 	for index, t in shown do
@@ -959,7 +999,9 @@ draw = function(view: View, keep: boolean?)
 			cols = cols,
 		}
 	end
-	if easy and #shown == 0 and roomFill then
+	if spaOwned and #shown == 0 then
+		emptyDecor(s, scroll, width - 2 * s.pad, gridH + spare, roomFill)
+	elseif easy and #shown == 0 and roomFill then
 		-- (roomFill) Mine with none owned yet: the CatPass's picture big in the middle of the grid's room
 		RoomFill.note(
 			scroll,
@@ -1001,6 +1043,7 @@ swap = function(view: View, kind: string)
 	end
 	local all: { CosmeticsViewRules.Tile } = tilesOf(view.tab)
 	local shown: { CosmeticsViewRules.Tile } = if d.easy
+			and not (ownedOn() and view.name == CosmeticsViewRules.SPA_WINDOW)
 		then CosmeticsViewRules.filter(all, view.filter)
 		else all
 	if d.note or #shown == 0 then
