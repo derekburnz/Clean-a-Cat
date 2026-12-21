@@ -1006,7 +1006,13 @@ local function drawNow()
 	)
 	local pageIcon = if wardrobe then "Paw" else "Bow"
 	-- (passSteady, issue 3762) drawn again only when it changes: a new image on every draw stood empty on open
-	if not (steady() and p.wearPic:GetAttribute("PassIcon") == pageIcon and p.wearPic:FindFirstChild("Icon")) then
+	if
+		not (
+			steady()
+			and p.wearPic:GetAttribute("PassIcon") == pageIcon
+			and p.wearPic:FindFirstChild("Icon")
+		)
+	then
 		clear(p.wearPic)
 		p.wearPic:SetAttribute("PassIcon", pageIcon)
 		Icons.draw(pageIcon, p.wearPic)
@@ -1164,7 +1170,7 @@ local function drawNow()
 	p.track.Size = UDim2.new(1, -s.label, 0, trackH)
 	local step = s.tileW + s.gap
 	if wardrobe and wear then
-		local page = CatPassViewRules.wardrobe(wear)
+		local page = CatPassViewRules.wardrobe(wear, LiveFlags.isOn)
 		p.track.CanvasSize = UDim2.fromOffset(#page * step + s.gap, 0)
 		p.track.CanvasPosition = Vector2.zero
 		clear(p.track)
