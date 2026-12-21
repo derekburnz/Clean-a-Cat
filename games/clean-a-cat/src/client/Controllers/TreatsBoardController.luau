@@ -180,6 +180,19 @@ local function drawCard(part: BasePart, tile: CheckinViewRules.Tile, look: strin
 	digit.Parent = card
 	Kit.corner(digit, UDim.new(0.5, 0))
 
+	if look == "got" and LiveFlags.isOn(TreatsBoardRules.TIDY_FLAG) then
+		local paw = Instance.new("Frame")
+		paw.Name = "Paw"
+		paw.BackgroundTransparency = 1
+		paw.AnchorPoint = Vector2.new(1, 0)
+		paw.Position = UDim2.new(1, -4, 0, 4)
+		paw.Size = UDim2.fromScale(0.3, 0.3)
+		paw.Parent = card
+		local pawRatio = Instance.new("UIAspectRatioConstraint")
+		pawRatio.Parent = paw
+		Icons.draw("Paw", paw)
+	end
+
 	if look == "today" then
 		bob(card, 6)
 	end
@@ -200,7 +213,15 @@ local function drawPresent(model: Model, ready: number?)
 	local gui = Instance.new("BillboardGui")
 	gui.Name = "Present"
 	gui.Size = UDim2.fromScale(2.4, 2.4)
-	gui.StudsOffset = Vector3.new(0, 3.2, 0)
+	if LiveFlags.isOn(TreatsBoardRules.TIDY_FLAG) then
+		-- Out from the wall along the board's front (the Prompt attachment faces the room), so the camera-facing
+		-- picture never cuts into the wall behind it.
+		gui.StudsOffsetWorldSpace = (anchor :: Attachment).WorldCFrame.LookVector
+				* TreatsBoardRules.PRESENT_OUT
+			+ Vector3.new(0, TreatsBoardRules.PRESENT_UP, 0)
+	else
+		gui.StudsOffset = Vector3.new(0, 3.2, 0)
+	end
 	gui.MaxDistance = 80
 	gui.LightInfluence = 0
 	gui.Adornee = anchor
@@ -248,7 +269,8 @@ local function sync()
 	local plus = CheckinRules.plusOn(LiveFlags.isOn)
 	local best = LiveFlags.isOn(CheckinRules.BEST_FLAG)
 	local week = CheckinViewRules.week(player:GetAttribute(CheckinRules.WEEK_ATTRIBUTE))
-	local key = `{ready}/{days}/{plus}/{best}/{week}/{Comfort.reducedMotion()}`
+	local tidy = LiveFlags.isOn(TreatsBoardRules.TIDY_FLAG)
+	local key = `{ready}/{days}/{plus}/{best}/{week}/{Comfort.reducedMotion()}/{tidy}`
 	if key == drawnKey then
 		return
 	end
@@ -268,7 +290,7 @@ local function sync()
 		end
 		local stamp = model:FindFirstChild(`{TreatsBoardRules.STAMP}{tile.day}`, true)
 		if stamp and stamp:IsA("BasePart") then
-			(stamp :: BasePart).Transparency = if look == "got" then 0 else 1
+			(stamp :: BasePart).Transparency = if look == "got" and not tidy then 0 else 1
 		end
 	end
 	drawPresent(model, ready)
