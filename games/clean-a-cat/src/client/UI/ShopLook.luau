@@ -466,20 +466,20 @@ local function hero(entry: StoreTabRules.Entry, page: Instance, ctx: Ctx, s: Siz
 			and ctx.isOn(StarterViewRules.HERO_FLAG)
 		then StarterHero.plan(entry.price, ctx.isOn)
 		else nil
-	local showPic, tileSide, midRoom, withLine = true, 0, 0, false
+	local showPic, tileW, tileH, midRoom = true, 0, 0, 0
 	if starter then
 		local function room(pic: boolean): number
-			return width - (if pic then inset + picSide + 14 else 2 * inset) - buyW - 2 * inset
+			-- 14 px clear of the price button, for the last tile's sticker
+			return width - (if pic then inset + picSide + 14 else 2 * inset) - buyW - 2 * inset - 14
 		end
-		local function high(line: boolean): number
-			-- the column's rows and its three gaps, 4 px clear at the top and foot
-			return s.heroH - 8 - (s.heroName + 6) - 3 * 6 - 6 - StarterHero.rest(s.tag, line)
-		end
-		withLine = s.line > 0 and high(true) >= StarterHero.LEAST
-		tileSide = StarterHero.side(#starter.items, room(true), high(withLine))
-		local without = StarterHero.side(#starter.items, room(false), high(withLine))
-		if tileSide < math.min(StarterHero.LEAST, without) then
-			showPic, tileSide = false, without
+		-- the column's name, tile row (6 px over it for the stickers) and value row with two gaps, 4 px clear at
+		-- the top and foot
+		local high = s.heroH - 8 - (s.heroName + 6) - 2 * 6 - 6 - StarterHero.rest(s.tag)
+		tileW, tileH = StarterHero.size(#starter.items, room(true), high)
+		if tileW < tileH then
+			-- squeezed beside the big picture (a phone): the picture gives way, Midas is a tile too
+			showPic = false
+			tileW, tileH = StarterHero.size(#starter.items, room(false), high)
 		end
 		midRoom = room(showPic)
 	end
@@ -504,8 +504,8 @@ local function hero(entry: StoreTabRules.Entry, page: Instance, ctx: Ctx, s: Siz
 	name.Size = UDim2.new(1, 0, 0, s.heroName + 6)
 	name.Text = entry.name
 	Kit.shrinkToFit(name, s.heroName)
-	if starter and tileSide > 0 then
-		StarterHero.draw(middle, starter, tileSide, midRoom, s.tag, withLine)
+	if starter and tileH > 0 then
+		StarterHero.draw(middle, starter, tileW, tileH, midRoom, s.tag)
 	else
 		starter = nil
 	end

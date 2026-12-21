@@ -18,7 +18,8 @@ local Kit = require(script.Parent:WaitForChild("Kit"))
 local StarterHero = {}
 
 StarterHero.GAP = 8 -- design px between tiles
-StarterHero.MOST = 72 -- the largest tile
+StarterHero.MOST = 84 -- the tallest tile
+StarterHero.WIDE = 1.5 -- a tile may grow this many times wider than tall, so the row fills the card
 StarterHero.LEAST = 40 -- below this beside the big picture, the big picture gives way (a phone)
 local WORDS = 19 -- design px: the screens' text floor (Kit MIN_TEXT)
 
@@ -64,33 +65,43 @@ function StarterHero.plan(pack: number?, isOn: (flag: string) -> boolean): Plan
 	return { items = shown, total = total, saved = saved }
 end
 
--- A tile's side for `count` tiles across `room` design px, at most `high` tall.
-function StarterHero.side(count: number, room: number, high: number): number
-	local across = math.floor((room - (math.max(count, 1) - 1) * StarterHero.GAP) / math.max(count, 1))
-	return math.max(0, math.min(StarterHero.MOST, across, high))
+-- A tile's width and height for `count` tiles across `room` design px, at most `high` tall: square where room is
+-- short, up to WIDE times wider than tall where it is not.
+function StarterHero.size(count: number, room: number, high: number): (number, number)
+	local n = math.max(count, 1)
+	local across = math.max(0, math.floor((room - (n - 1) * StarterHero.GAP) / n))
+	local tall = math.max(0, math.min(StarterHero.MOST, across, high))
+	return math.min(across, math.floor(tall * StarterHero.WIDE)), tall
 end
 
--- Height the rows under the tiles need: the chip, and the plain line with its gap when `withLine`.
-function StarterHero.rest(tag: number, withLine: boolean): number
-	return (tag + 8) + (if withLine then 6 + WORDS + 6 else 0)
+-- Height of the row under the tiles: the chip, with the plain line beside it where it fits.
+function StarterHero.rest(tag: number): number
+	return math.max(tag + 8, WORDS + 6)
 end
 
-local function tileOf(item: StarterViewRules.Item, parent: Instance, side: number, order: number, tag: number)
+local function tileOf(
+	item: StarterViewRules.Item,
+	parent: Instance,
+	wide: number,
+	tall: number,
+	order: number,
+	tag: number
+)
 	local pic = frame(item.key, parent)
 	pic.LayoutOrder = order
-	pic.Size = UDim2.fromOffset(side, side)
+	pic.Size = UDim2.fromOffset(wide, tall)
 	pic.BackgroundTransparency = 0
 	pic.BackgroundColor3 = Kit.WHITE
 	local tint = Instance.new("UIGradient")
 	tint.Rotation = 90
 	tint.Color = ColorSequence.new(TILE_TOP, TILE_BOTTOM)
 	tint.Parent = pic
-	Kit.corner(pic, UDim.new(0.22, 0))
+	Kit.corner(pic, UDim.new(0, math.floor(tall * 0.22)))
 	Kit.stroke(pic, 3).Color = TILE_EDGE
 	local icon = frame("Icon", pic)
 	icon.AnchorPoint = Vector2.new(0.5, 0.5)
 	icon.Position = UDim2.fromScale(0.5, 0.5)
-	icon.Size = UDim2.fromScale(0.86, 0.86)
+	icon.Size = UDim2.fromOffset(math.floor(tall * 0.86), math.floor(tall * 0.86))
 	Icons.draw(item.icon, icon)
 	local badge = item.badge or EXTRA_BADGES[item.key]
 	if badge then
@@ -118,13 +129,13 @@ local function tileOf(item: StarterViewRules.Item, parent: Instance, side: numbe
 	end
 end
 
--- Draws the tiles and the saving into `middle` (a vertical list under the name, LayoutOrder 2 on): `side` from
--- StarterHero.side, `room` the column's width, `withLine` whether the plain worth line fits under the chip.
-function StarterHero.draw(middle: Instance, plan: Plan, side: number, room: number, tag: number, withLine: boolean)
+-- Draws the tiles and the saving into `middle` (a vertical list under the name, LayoutOrder 2 and 3): `wide` and
+-- `tall` from StarterHero.size, `room` the column's width.
+function StarterHero.draw(middle: Instance, plan: Plan, wide: number, tall: number, room: number, tag: number)
 	local row = frame("Inside", middle)
 	row.LayoutOrder = 2
 	-- room above for the stickers, which stand out over the tiles' top edge
-	row.Size = UDim2.new(1, 0, 0, side + 6)
+	row.Size = UDim2.new(1, 0, 0, tall + 6)
 	local layout = Instance.new("UIListLayout")
 	layout.FillDirection = Enum.FillDirection.Horizontal
 	layout.SortOrder = Enum.SortOrder.LayoutOrder
@@ -132,14 +143,23 @@ function StarterHero.draw(middle: Instance, plan: Plan, side: number, room: numb
 	layout.Padding = UDim.new(0, StarterHero.GAP)
 	layout.Parent = row
 	for index, item in plan.items do
-		tileOf(item, row, side, index, tag)
+		tileOf(item, row, wide, tall, index, tag)
 	end
 	local saved, total = plan.saved, plan.total
 	if saved == nil or total == nil then
 		return
 	end
-	local chip = frame("Save", middle)
-	chip.LayoutOrder = 3
+	local value = frame("Value", middle)
+	value.LayoutOrder = 3
+	value.Size = UDim2.new(1, 0, 0, StarterHero.rest(tag))
+	local across = Instance.new("UIListLayout")
+	across.FillDirection = Enum.FillDirection.Horizontal
+	across.SortOrder = Enum.SortOrder.LayoutOrder
+	across.VerticalAlignment = Enum.VerticalAlignment.Center
+	across.Padding = UDim.new(0, 10)
+	across.Parent = value
+	local chip = frame("Save", value)
+	chip.LayoutOrder = 1
 	chip.AutomaticSize = Enum.AutomaticSize.X
 	chip.Size = UDim2.fromOffset(0, tag + 8)
 	chip.BackgroundTransparency = 0
@@ -154,23 +174,22 @@ function StarterHero.draw(middle: Instance, plan: Plan, side: number, room: numb
 	says.Size = UDim2.fromScale(0, 1)
 	says.TextSize = tag
 	says.Text = StarterViewRules.savedText(saved)
-	if withLine then
-		local text = StarterViewRules.aloneText(total)
-		if measure(text, WORDS) <= room then
-			local line = Instance.new("TextLabel")
-			line.Name = "Alone"
-			line.LayoutOrder = 4
-			line.BackgroundTransparency = 1
-			line.FontFace = Kit.BODY_FACE
-			line.TextColor3 = Kit.INK_SOFT
-			line.TextXAlignment = Enum.TextXAlignment.Left
-			line.Size = UDim2.new(1, 0, 0, WORDS + 6)
-			line.TextSize = WORDS
-			line.Text = text
-			Kit.minText(line)
-			line.Parent = middle
-			Kit.shrinkToFit(line, WORDS)
-		end
+	-- the parts' own prices beside the chip, only where the whole line fits
+	local text = StarterViewRules.aloneText(total)
+	local chipW = measure(says.Text, tag) + 20
+	local textW = measure(text, WORDS) + 4
+	if chipW + 10 + textW <= room then
+		local line = Instance.new("TextLabel")
+		line.Name = "Alone"
+		line.LayoutOrder = 2
+		line.BackgroundTransparency = 1
+		line.FontFace = Kit.BODY_FACE
+		line.TextColor3 = Kit.INK_SOFT
+		line.TextXAlignment = Enum.TextXAlignment.Left
+		line.Size = UDim2.fromOffset(textW, WORDS + 6)
+		line.TextSize = WORDS
+		line.Text = text
+		line.Parent = value
 	end
 end
 

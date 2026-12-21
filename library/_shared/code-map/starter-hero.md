@@ -1,0 +1,1 @@
+- Starter Pack Featured card with its items and the saving (starterHero, issue 3803): `src/client/UI/StarterHero.luau`, `src/client/UI/ShopLook.luau` (`hero`), `src/shared/StarterViewRules.luau` (`saved`, `savedText`, `aloneText`); gate scene `tools/cloudcheck/uigate-scenes/StarterHero.luau`.
