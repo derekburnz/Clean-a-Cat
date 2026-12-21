@@ -1106,7 +1106,10 @@ function HUD.coinSpot(): Vector2?
 		return nil
 	end
 	local icon = p.coins:FindFirstChild("CoinIcon")
-	local at: GuiObject = if icon and icon:IsA("GuiObject") then icon else p.coins
+	local at: GuiObject = p.coins
+	if icon and icon:IsA("GuiObject") then
+		at = icon
+	end
 	if at.AbsoluteSize.X <= 0 then
 		return nil
 	end
