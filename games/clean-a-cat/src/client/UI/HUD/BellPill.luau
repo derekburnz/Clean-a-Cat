@@ -132,9 +132,9 @@ local function pop(bells: number)
 		return
 	end
 	local pill = besidePill()
-	local size: { read height: number, read pic: number, read text: number } = if pill
-		then BESIDE
-		else POP
+	local height = if pill then BESIDE.height else POP.height
+	local pic = if pill then BESIDE.pic else POP.pic
+	local textSize = if pill then BESIDE.text else POP.text
 	local old = popNow
 	if old then
 		old:Destroy()
@@ -144,7 +144,7 @@ local function pop(bells: number)
 	chip.AnchorPoint = Vector2.new(1, 0.5)
 	chip.Position = UDim2.new(1, -POP.edge * scale, POP.at, 0)
 	chip.AutomaticSize = Enum.AutomaticSize.X
-	chip.Size = UDim2.fromOffset(0, size.height)
+	chip.Size = UDim2.fromOffset(0, height)
 	chip.BackgroundColor3 = POP.fill
 	chip.BackgroundTransparency = POP.see
 	chip.Active = false
@@ -164,7 +164,7 @@ local function pop(bells: number)
 	local bell = Instance.new("Frame")
 	bell.Name = "Bell"
 	bell.BackgroundTransparency = 1
-	bell.Size = UDim2.fromOffset(size.pic, size.pic)
+	bell.Size = UDim2.fromOffset(pic, pic)
 	bell.LayoutOrder = 1
 	bell.Parent = chip
 	Icons.draw(BellViewRules.BELL_ICON, bell)
@@ -172,9 +172,9 @@ local function pop(bells: number)
 	words.Name = "Gain"
 	words.BackgroundTransparency = 1
 	words.AutomaticSize = Enum.AutomaticSize.X
-	words.Size = UDim2.fromOffset(0, size.height)
+	words.Size = UDim2.fromOffset(0, height)
 	words.Font = Kit.FONT
-	words.TextSize = size.text
+	words.TextSize = textSize
 	words.TextColor3 = Kit.WHITE
 	words.Text = `+{bells}`
 	words.LayoutOrder = 2
