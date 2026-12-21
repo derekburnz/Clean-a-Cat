@@ -347,6 +347,21 @@ ScrubRules.QUARTER_TURN = math.pi / 2
 ScrubRules.STALL_STUDS = 4 -- studs of rubbing that reaches no mud, about half a scrub's worth
 ScrubRules.STALL_POPS = 3 -- that many stalls in a row and the rest comes off
 
+-- (switch turnClean, issue 3788; Derek 2026-12-21: "cat not always turning even tho done all dirt on front side") The
+-- turn for a clean side (mudTurnNow) was tried only on a pointer move, and both it and the lift's turn were refused
+-- within SIGHT_GAP of the last turn and never tried again. A front cleared fast after a turn, then a lift or a still
+-- finger, left him facing clean fur. With the switch on ScrubController looks every CLEAN_EVERY, finger down or not,
+-- and turns once the side in view is clean (sideClean), CLEAN_GAP after his last turn.
+ScrubRules.CLEAN_FLAG = "turnClean"
+ScrubRules.CLEAN_EVERY = 0.25 -- seconds between two looks
+ScrubRules.CLEAN_GAP = 1 -- seconds after his last turn (the turn itself takes 0.5)
+
+-- Whether the clean side look may run at `now`: CLEAN_EVERY since the last look (`lookedAt`) and CLEAN_GAP since his
+-- last turn (`turnAt`). Pure.
+function ScrubRules.cleanTurnDue(now: number, lookedAt: number, turnAt: number): boolean
+	return now - lookedAt >= ScrubRules.CLEAN_EVERY and now - turnAt >= ScrubRules.CLEAN_GAP
+end
+
 -- Whether a press on the patch at `position` could rub it: the ray from the camera to it hit the patch itself
 -- (`onPatch`), or hit the cat at `hit` within SIGHT_SHARE of `radius` of it (scrubReach's low band counts when
 -- `baseY` is given). A ray that hit nothing is no proof either way, so the patch stays in sight.

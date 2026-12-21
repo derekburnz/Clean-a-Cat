@@ -274,7 +274,7 @@ function ExpeditionRules.canStart(
 		running += 1
 	end
 	if running >= ExpeditionRules.SLOTS then
-		return false, "Both crews are away", nil
+		return false, "Expeditions full", nil
 	end
 	if #ids < 1 or #ids > ExpeditionRules.MAX_CREW then
 		return false, "Send 1 to 4 pets", nil

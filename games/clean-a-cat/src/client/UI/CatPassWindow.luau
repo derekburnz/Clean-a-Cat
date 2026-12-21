@@ -45,6 +45,7 @@ local CatPassViewRules = require(Shared:WaitForChild("CatPassViewRules"))
 local CrateRules = require(Shared:WaitForChild("CrateRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local PassWearRules = require(Shared:WaitForChild("PassWearRules"))
+local RoundFill = require(script.Parent:WaitForChild("RoundFill"))
 local ShopViewRules = require(Shared:WaitForChild("ShopViewRules"))
 
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
@@ -105,6 +106,20 @@ local BANNER_MIN_LINE = 380 -- design px of banner width under which its second 
 local SMOOTH_FLAG = "passOpenSmooth" -- (issue 3520) the columns in view drawn on open, the rest a few a frame after
 local SMOOTH_EDGE = 2 -- columns past each side of the view filled in the open frame
 local SMOOTH_BATCH = 6 -- columns filled per frame after it
+-- (passSteady) the window's own pictures outside the track, fetched with the track's before the first open
+local STEADY_PICTURES = {
+	"Paw",
+	"Calendar",
+	"Bow",
+	"Crown",
+	"Gift",
+	"Pets",
+	"Build",
+	"Moon",
+	"BellsLitTree",
+	"BellsSnowyRoof",
+	"BellsWreath",
+}
 local FILL_TRIES = 3 -- passes per open, so a card that cannot settle never keeps redrawing
 
 -- Sizes in design pixels: full, then compact for a short screen (a phone held sideways).
@@ -294,6 +309,21 @@ end
 
 local function described(): boolean
 	return LiveFlags.isOn(CatPassInfoViewRules.FLAG)
+end
+
+-- (passSteady, issue 3762) one draw per open, pieces drawn again only when they change, every picture warmed
+local function steady(): boolean
+	return LiveFlags.isOn(CatPassKeepRules.STEADY_FLAG)
+end
+
+-- (passSteady) How far the open's pop (Motion.popIn's MotionScale on the layer) draws the window below its settled
+-- size now; 1 once settled
+local function popNow(layer: Instance): number
+	local found = layer:FindFirstChild("MotionScale")
+	if found and found:IsA("UIScale") and (found :: UIScale).Scale > 0 then
+		return (found :: UIScale).Scale
+	end
+	return 1
 end
 
 local function hasPicture(name: string): boolean
@@ -975,8 +1005,19 @@ local function drawNow()
 		"Says",
 		if wardrobe then CatPassViewRules.WEAR_BACK else CatPassViewRules.WEAR_OPEN
 	)
-	clear(p.wearPic)
-	Icons.draw(if wardrobe then "Paw" else "Bow", p.wearPic)
+	local pageIcon = if wardrobe then "Paw" else "Bow"
+	-- (passSteady, issue 3762) drawn again only when it changes: a new image on every draw stood empty on open
+	if
+		not (
+			steady()
+			and p.wearPic:GetAttribute("PassIcon") == pageIcon
+			and p.wearPic:FindFirstChild("Icon")
+		)
+	then
+		clear(p.wearPic)
+		p.wearPic:SetAttribute("PassIcon", pageIcon)
+		Icons.draw(pageIcon, p.wearPic)
+	end
 	p.freeLabel.Text = if wardrobe then CatPassViewRules.WEAR_TOP else CatPassViewRules.FREE_LABEL
 	p.paidLabel.Text = if wardrobe
 		then CatPassViewRules.WEAR_BOTTOM
@@ -1042,7 +1083,7 @@ local function drawNow()
 	p.pageRoom.Size = UDim2.fromOffset(held, 1)
 	local barW = math.max(inner - taken, FIT_BAR_MIN)
 	p.bar.Size = UDim2.fromOffset(barW, s.head - 12)
-	p.fill.Size = UDim2.fromScale(CatPassViewRules.fill(now), 1)
+	RoundFill.set(p.fill, CatPassViewRules.fill(now)) -- (barRound) inside the round ends
 	p.fill.Visible = CatPassViewRules.fill(now) > 0
 	p.points.Text = if inScene
 		then CatPassViewRules.toNext(now) -- (christmasEvent) the short bar keeps the plain digits
@@ -1130,7 +1171,7 @@ local function drawNow()
 	p.track.Size = UDim2.new(1, -s.label, 0, trackH)
 	local step = s.tileW + s.gap
 	if wardrobe and wear then
-		local page = CatPassViewRules.wardrobe(wear)
+		local page = CatPassViewRules.wardrobe(wear, LiveFlags.isOn)
 		p.track.CanvasSize = UDim2.fromOffset(#page * step + s.gap, 0)
 		p.track.CanvasPosition = Vector2.zero
 		clear(p.track)
@@ -1254,6 +1295,11 @@ fillCheck = function()
 	if scale <= 0 or tiny or fillTries >= FILL_TRIES then
 		return
 	end
+	-- (passSteady, issue 3762) not measured while the open's pop still shrinks the card: every frame of it measured a
+	-- smaller card, grew the tiles and drew the window again (the shake); the pop's last frame measures it settled
+	if steady() and popNow(p.window.layer) < 0.999 then
+		return
+	end
 	local inset = GuiService:GetGuiInset().Y
 	local room = (camera.ViewportSize.Y - inset - FILL_EDGE) / asked - FILL_SPARE
 	-- the card less its track, both as last laid out (they may lag the last draw together), plus the track as drawn
@@ -1284,6 +1330,15 @@ local function warm(now: CatPassRules.State)
 			end
 		end
 		add(PassBanner.TICKET)
+		if steady() then
+			-- (passSteady, issue 3762) the head, the page button, the how-it-works row and the winter scene too
+			for _, name in STEADY_PICTURES do
+				add(name)
+			end
+			for _, step in CatPassInfoViewRules.steps(true) do
+				add(step.icon)
+			end
+		end
 		for _, column in CatPassViewRules.columns(now, LiveFlags.isOn) do
 			for _, cell in { column.free, column.paid } do
 				add(CatPassLayout.picture(cell.icon, cell.wearKind, cell.crate, hasPicture))
@@ -1574,7 +1629,9 @@ function CatPassWindow.build(root: Instance): Frame
 	-- first tap never finds it wider
 	local laidWidth = window.layer.AbsoluteSize.X
 	window.layer:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
-		local now = window.layer.AbsoluteSize.X
+		-- (passSteady, issue 3762) the width as it is once the open's pop settles: read under the pop, every frame of
+		-- it was a new width and a whole new draw
+		local now = window.layer.AbsoluteSize.X / (if steady() then popNow(window.layer) else 1)
 		if math.abs(now - laidWidth) > 0.01 then
 			laidWidth = now
 			if window.layer.Visible then

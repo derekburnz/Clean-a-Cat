@@ -1,0 +1,1 @@
+- `passPageOwn` (issue 3762): the CatPass outfits and themes page lists only CatPass and Winter Bells looks; built, pack and pattern looks (they showed a hammer with Use and On) stay in the Looks window. Needs nothing else. Goes live with Derek's word after he sees the CatPass decor row on dev with no hammer tiles.

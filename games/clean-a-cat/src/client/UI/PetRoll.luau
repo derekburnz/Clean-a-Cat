@@ -8,12 +8,19 @@
 --                                        done() once it is gone; `heading` (crateShelf, issue 2622) names the crate
 --                                        opening, "Opening Garden Crate", in place of "Opening your crate..."
 --   PetRoll.isPlaying() -> boolean
+--   PetRoll.justRolled() -> boolean      (crateFlow) a roll is playing or landed in the last few seconds: the pet card
+--                                        that follows it shows the pet at once, with no second crate opening
+-- (crateFlow, issue 3741; CrateFlowRules) with the switch on, the roll starts smooth from still once its strip has
+-- drawn, ticks as cards pass the marker, lands bigger for a rarer pet and fades out into the pet card.
+local ContentProvider = game:GetService("ContentProvider")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local CrateFlowRules = require(Shared:WaitForChild("CrateFlowRules"))
 local CrateRules = require(Shared:WaitForChild("CrateRules"))
+local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local Moments = require(Shared:WaitForChild("Moments"))
 local RollRules = require(Shared:WaitForChild("RollRules"))
 local SceneSkips = require(Shared:WaitForChild("SceneSkips"))
@@ -32,9 +39,39 @@ local HOLD = 0.9 -- seconds the won card stays big before the reveal
 local DIM = 0.4
 
 local playing = false
+local landedAt = -math.huge -- (crateFlow) os.clock() of the last landing
 
 function PetRoll.isPlaying(): boolean
 	return playing
+end
+
+function PetRoll.justRolled(): boolean
+	return playing or os.clock() - landedAt < CrateFlowRules.ROLLED_FOR
+end
+
+-- (crateFlow) one of the roll's sounds through client/Audio, required on the first sound (as GlobeOpen's chime)
+local function sound(cue: string, pitch: number?)
+	local client = (script.Parent :: Instance).Parent
+	local audio = if client then client:FindFirstChild("Audio") else nil
+	if audio == nil or not audio:IsA("ModuleScript") then
+		return
+	end
+	local ok, Audio = pcall(require, audio)
+	if ok and type(Audio) == "table" and type((Audio :: any).play) == "function" then
+		(Audio :: any).play(cue, if pitch then { pitch = pitch } else nil)
+	end
+end
+
+-- (crateFlow) whether the pictures of cards `first` to `last` have loaded; a picture the gate cannot tell is loaded
+local function picturesIn(cards: { Frame }, first: number, last: number): boolean
+	for index = math.max(first, 1), math.min(last, #cards) do
+		for _, piece in cards[index]:GetDescendants() do
+			if piece:IsA("ImageLabel") and (piece :: any).IsLoaded == false then
+				return false
+			end
+		end
+	end
+	return true
 end
 
 local function card(kind: string, parent: Instance, index: number): Frame
@@ -73,6 +110,12 @@ end
 
 function PetRoll.play(strip: { string }, canSkip: boolean, done: () -> (), heading: string?)
 	playing = true
+	local flow = LiveFlags.isOn(CrateFlowRules.FLAG)
+	if flow then
+		-- (crateFlow) Derek, 2026-12-21: "cant click to skip pet crate opening for first crate fix that": a tap skips
+		-- every opening, the first included
+		canSkip = true
+	end
 	local screen = Instance.new("ScreenGui")
 	screen.Name = "CleanACat_PetRoll"
 	screen.DisplayOrder = 50
@@ -176,6 +219,39 @@ function PetRoll.play(strip: { string }, canSkip: boolean, done: () -> (), headi
 		skipHint = hint
 	end
 
+	-- (crateFlow) the band's words and cards seen (0) to gone (1), for the grow in and the fade out
+	local function fadeOut(k: number)
+		title.TextTransparency = k
+		title.TextStrokeTransparency = 0.3 + 0.7 * k
+		band.BackgroundTransparency = k
+		ring.Transparency = k
+		for _, box in cards do
+			box.BackgroundTransparency = k
+		end
+		for _, piece in row:GetDescendants() do
+			if piece:IsA("ImageLabel") then
+				(piece :: ImageLabel).ImageTransparency = k
+			elseif piece:IsA("TextLabel") then
+				(piece :: TextLabel).TextTransparency = k
+			elseif piece:IsA("UIStroke") then
+				(piece :: UIStroke).Transparency = k
+			elseif piece:IsA("Frame") then
+				local frame = piece :: Frame
+				if frame.Name == "Portrait" then
+					frame.BackgroundTransparency = k
+				elseif k > 0 and (frame.Name:sub(1, 4) == "Glow" or frame.Name == "Beam") then
+					-- RollBurst's glow and rays fade with the rest
+					frame.BackgroundTransparency = math.max(frame.BackgroundTransparency, k)
+				end
+			end
+		end
+		local hint = skipHint
+		if hint then
+			hint.TextTransparency = k
+			hint.TextStrokeTransparency = 0.4 + 0.6 * k
+		end
+	end
+
 	-- where the row sits so card `at` (a float) is in the middle of the band
 	local step = (CARD.X + GAP) * scale
 	local function place(at: number)
@@ -213,6 +289,54 @@ function PetRoll.play(strip: { string }, canSkip: boolean, done: () -> (), headi
 		-- the card slid down and right out of the gold frame and the band cut off its outline's bottom
 		won.AnchorPoint = Vector2.new(0.5, 0.5)
 		won.Position = UDim2.fromOffset((to - 1) * (CARD.X + GAP) + CARD.X / 2, CARD.Y / 2)
+		if flow then
+			landedAt = os.clock()
+			local rarity = CrateRules.rarityOf(strip[to]) or "Common"
+			local burst = CrateFlowRules.burst(rarity)
+			-- Effects/RollBurst reads these (it cannot require Kit): the pet's colour and its tier
+			won:SetAttribute("BurstTier", CrateFlowRules.tier(rarity))
+			won:SetAttribute("BurstColour", Kit.RARITY[rarity] or Kit.GOLD)
+			sound(burst.chime, burst.pitch)
+			local extra = burst.extra
+			if extra then
+				sound(extra)
+			end
+			if not Comfort.reducedMotion() and (burst.flash or burst.shake) then
+				local flash: Frame? = nil
+				if burst.flash and not Comfort.lessSparkle() then
+					local white = Instance.new("Frame")
+					white.Name = "Flash"
+					white.Size = UDim2.fromScale(1, 1)
+					white.BackgroundColor3 = Color3.new(1, 1, 1)
+					white.BackgroundTransparency = 1
+					white.BorderSizePixel = 0
+					white.ZIndex = 54
+					white.Parent = band
+					flash = white
+				end
+				local lit = os.clock()
+				local wobble: RBXScriptConnection
+				wobble = RunService.RenderStepped:Connect(function()
+					local t = os.clock() - lit
+					if flash then
+						flash.BackgroundTransparency = 1 - CrateFlowRules.flash(t)
+					end
+					if burst.shake then
+						band.Position = UDim2.new(0.5, CrateFlowRules.shake(t) * scale, 0.5, 0)
+					end
+					if
+						t >= math.max(CrateFlowRules.FLASH, CrateFlowRules.SHAKE)
+						or band.Parent == nil
+					then
+						wobble:Disconnect()
+						band.Position = UDim2.fromScale(0.5, 0.5)
+						if flash then
+							flash:Destroy()
+						end
+					end
+				end)
+			end
+		end
 		Moments.PetRollLanded:Fire(won, strip[to])
 		local grow = Instance.new("UIScale")
 		grow.Parent = won
@@ -228,6 +352,27 @@ function PetRoll.play(strip: { string }, canSkip: boolean, done: () -> (), headi
 				pop:Disconnect()
 			end
 		end)
+		if flow then
+			-- (crateFlow) the roll fades out as the pet card comes up over it: one moment, not two
+			task.delay(CrateFlowRules.HOLD, function()
+				playing = false
+				landedAt = os.clock()
+				done()
+				local fading = os.clock()
+				local fade: RBXScriptConnection
+				fade = RunService.RenderStepped:Connect(function()
+					local k = math.clamp((os.clock() - fading) / CrateFlowRules.FADE, 0, 1)
+					gui.BackgroundTransparency = DIM + (1 - DIM) * k
+					bandScale.Scale = 1 - 0.08 * k
+					fadeOut(k)
+					if k >= 1 or screen.Parent == nil then
+						fade:Disconnect()
+						screen:Destroy()
+					end
+				end)
+			end)
+			return
+		end
 		task.delay(HOLD, function()
 			screen:Destroy()
 			playing = false
@@ -235,6 +380,79 @@ function PetRoll.play(strip: { string }, canSkip: boolean, done: () -> (), headi
 		end)
 	end
 	place(from)
+	if flow then
+		-- (crateFlow) warm the strip's pictures now, so they are in by the time their cards pass
+		local pictures: { Instance } = {}
+		for _, piece in row:GetDescendants() do
+			if piece:IsA("ImageLabel") then
+				table.insert(pictures, piece)
+			end
+		end
+		task.spawn(function()
+			pcall(function()
+				ContentProvider:PreloadAsync(pictures)
+			end)
+		end)
+		sound("crateOpen")
+		local still = Comfort.reducedMotion()
+		local opened = os.clock()
+		local clock = 0
+		local running = false
+		local passed = from
+		if not still then
+			bandScale.Scale = 0.6
+			fadeOut(1)
+		end
+		local move: RBXScriptConnection
+		move = RunService.RenderStepped:Connect(function(dt: number)
+			if screen.Parent == nil then
+				move:Disconnect()
+				return
+			end
+			if skipped then
+				move:Disconnect()
+				bandScale.Scale = 1
+				fadeOut(0)
+				finish()
+				return
+			end
+			if not running then
+				-- the band grows in while the strip draws and its first pictures come in; the clock waits
+				local u = math.clamp((os.clock() - opened) / CrateFlowRules.INTRO, 0, 1)
+				local e = 1 - (1 - u) * (1 - u)
+				if not still then
+					bandScale.Scale = 0.6 + 0.4 * e
+					fadeOut(1 - e)
+				end
+				local waited = os.clock() - opened
+				if
+					u >= 1
+					and (
+						waited >= CrateFlowRules.WAIT_MAX
+						or picturesIn(cards, from - 3, from + CrateFlowRules.FIRST_CARDS - 3)
+					)
+				then
+					running = true
+					started = os.clock()
+				end
+				return
+			end
+			clock += CrateFlowRules.step(dt)
+			local share = CrateFlowRules.at(clock, RollRules.SECONDS)
+			local at = from + (to - from) * share
+			place(at)
+			local card = CrateFlowRules.cardAt(at)
+			if card ~= passed then
+				passed = card
+				sound("tapClick", CrateFlowRules.TICK_PITCH)
+			end
+			if share >= 1 then
+				move:Disconnect()
+				finish()
+			end
+		end)
+		return
+	end
 	local move: RBXScriptConnection
 	move = RunService.RenderStepped:Connect(function()
 		if skipped then

@@ -1,0 +1,1 @@
+- Take button picks the counter cat the player stands in front of and faces (takeFace, issue 3732, needs takeSteady): `shared/TakeFaceRules.luau` (`score`, `MARGIN`, `FACE`), `client/Controllers/CarryController.luau` (`steadyPick`, feeding `TakeSteadyRules.pick`), spec `tests/specs/TakeFaceRules.spec.luau`.
