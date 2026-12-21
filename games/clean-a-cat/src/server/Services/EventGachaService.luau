@@ -16,8 +16,8 @@
 -- (issue 2243) Free rolls from the Christmas Pass's free track (EventGachaService.fromPass) wait in bellsGacha.free; an
 -- x1 roll at the booth spends one before any bells, through the same roll, with source "pass". Never sold: the paid
 -- track has none. BellService turns those left at the event's end into coins.
--- (globeGift, issue 3752) One more free roll, once per player ever (bellsGacha.gift), the first time the globe is open
--- for them; it is spent and cashed the same way.
+-- (globeGift, issue 3752) One more free roll, once per player ever, the first time the globe is open
+-- for them (marked in save.bellsGlobeGift); it is spent and cashed the same way.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
@@ -276,7 +276,9 @@ local function welcome(player: Player, save: any)
 		return
 	end
 	local state = EventGachaRules.clean(save.bellsGacha)
-	if EventGachaRules.giveWelcome(state) then
+	if EventGachaRules.giveWelcome(state, save.bellsGlobeGift) then
+		-- the mark is a top-level field: an old server writes bellsGacha back without unknown keys, never this one
+		save.bellsGlobeGift = true
 		save.bellsGacha = state
 		Telemetry.event(player, "gacha_free_earned", 1, { "welcome" })
 	end
