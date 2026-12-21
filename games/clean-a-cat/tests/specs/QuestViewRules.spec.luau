@@ -116,7 +116,7 @@ return function()
 		it("has a picture for every quest in the book", function()
 			local QuestRules = require(Shared:WaitForChild("QuestRules"))
 			local missing: { string } = {}
-			for _, list in { QuestRules.DAILY, QuestRules.WEEKLY } do
+			for _, list in { QuestRules.DAILY, QuestRules.DAILY_MORE, QuestRules.WEEKLY } do
 				for _, q in list do
 					if QuestViewRules.PICTURES[q.counts] == nil then
 						table.insert(missing, q.id)
