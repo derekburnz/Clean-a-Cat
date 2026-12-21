@@ -291,7 +291,14 @@ local function hide()
 	end
 end
 
-function PadCursor.tick(dt: number, want: boolean, home: Vector2?, phase: string?, aim: Vector2?, aimWorld: Vector3?)
+function PadCursor.tick(
+	dt: number,
+	want: boolean,
+	home: Vector2?,
+	phase: string?,
+	aim: Vector2?,
+	aimWorld: Vector3?
+)
 	if not want then
 		if at ~= nil then
 			hide()

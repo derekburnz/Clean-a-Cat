@@ -71,7 +71,8 @@ function RecapPad.attach(close: GuiObject, isOpen: () -> boolean, onBack: () -> 
 	end
 	UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(sync)
 	for _, flag in { RecapPad.FLAG, RecapPad.NAV_FLAG } do
-		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag):Connect(sync)
+		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
+			:Connect(sync)
 	end
 	sync()
 end
