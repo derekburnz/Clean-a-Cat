@@ -193,7 +193,7 @@ function ExpeditionViewRules.summary(
 	if not ExpeditionRules.unlocked(state, expedition.key) then
 		can, startText = false, "Locked"
 	elseif ExpeditionRules.freeSlot(state) == nil then
-		can, startText = false, "Crews are away"
+		can, startText = false, "Expeditions full"
 	elseif #crew == 0 then
 		startText = "Pick pets"
 	elseif requirement then

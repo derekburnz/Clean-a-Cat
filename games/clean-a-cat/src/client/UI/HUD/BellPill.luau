@@ -22,6 +22,10 @@
 -- collect, and one chip with every held bell shows a moment after the recap closes (BellWaitRules).
 --
 --   BellPill.recapComing(seconds)   (bellWait) a recap is on its way and shows within `seconds` (RecapController)
+--
+-- Switch bellBeside (issue 3759, Derek 2026-12-21: "make the +# bells pop up slightly bigger and move it to be beside
+-- the money amount up here"): the chip sits just left of the coin pill, its middle on the pill's middle, and follows
+-- the pill on every HUD redraw; drawn a quarter bigger (BESIDE). While the coin pill is hidden it keeps the side place.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TextService = game:GetService("TextService")
 local TweenService = game:GetService("TweenService")
@@ -63,6 +67,13 @@ local POP = table.freeze({
 	fill = Color3.fromRGB(18, 18, 21), -- the round icon row's dark
 	see = 0.3,
 })
+local BESIDE = table.freeze({
+	flag = "bellBeside",
+	gap = 10, -- design px between the chip's right end and the coin pill
+	height = 42, -- design px: a quarter bigger than POP's
+	pic = 34,
+	text = 25,
+})
 
 type Parts = {
 	frame: Frame,
@@ -83,6 +94,7 @@ local scale = 1
 local listeners: { () -> () } = {}
 local popGains, popBells = 0, 0 -- (hudDeclutter) gains and bells since the last chip
 local popRoot: Instance? = nil -- the coin pill's ScreenGui, where the chip goes
+local coinPill: Frame? = nil -- (bellBeside) the coin pill the chip sits beside
 local popNow: Frame? = nil
 local recapDue = -math.huge -- (bellWait) os.clock() until which a recap is on its way
 local waiting = false -- (bellWait) a gain is looking for, or waiting out, a recap
@@ -92,12 +104,37 @@ local function count(text: string): number?
 	return tonumber((string.gsub(text, ",", "")))
 end
 
+-- (bellBeside) the coin pill, when the chip goes beside it: the switch on and the pill shown
+local function besidePill(): Frame?
+	local pill = coinPill
+	if pill == nil or not LiveFlags.isOn(BESIDE.flag) or not pill.Visible then
+		return nil
+	end
+	local holder = pill.Parent
+	if holder == nil or not holder:IsA("GuiObject") then
+		return nil
+	end
+	return pill
+end
+
+-- (bellBeside) the chip just left of the coin pill, middles level; placed in the pill's own holder from the two
+-- AbsolutePositions, so the top inset and the TV inset count the same for both
+local function placeBeside(chip: Frame, pill: Frame)
+	local holder = pill.Parent :: GuiObject
+	local at = pill.AbsolutePosition - holder.AbsolutePosition
+	chip.Position = UDim2.fromOffset(at.X - BESIDE.gap * scale, at.Y + pill.AbsoluteSize.Y / 2)
+end
+
 -- (hudDeclutter) the gentle "+N" chip at the right side, gone in about two seconds
 local function pop(bells: number)
 	local gui = popRoot
 	if gui == nil then
 		return
 	end
+	local pill = besidePill()
+	local height = if pill then BESIDE.height else POP.height
+	local pic = if pill then BESIDE.pic else POP.pic
+	local textSize = if pill then BESIDE.text else POP.text
 	local old = popNow
 	if old then
 		old:Destroy()
@@ -107,7 +144,7 @@ local function pop(bells: number)
 	chip.AnchorPoint = Vector2.new(1, 0.5)
 	chip.Position = UDim2.new(1, -POP.edge * scale, POP.at, 0)
 	chip.AutomaticSize = Enum.AutomaticSize.X
-	chip.Size = UDim2.fromOffset(0, POP.height)
+	chip.Size = UDim2.fromOffset(0, height)
 	chip.BackgroundColor3 = POP.fill
 	chip.BackgroundTransparency = POP.see
 	chip.Active = false
@@ -127,7 +164,7 @@ local function pop(bells: number)
 	local bell = Instance.new("Frame")
 	bell.Name = "Bell"
 	bell.BackgroundTransparency = 1
-	bell.Size = UDim2.fromOffset(POP.pic, POP.pic)
+	bell.Size = UDim2.fromOffset(pic, pic)
 	bell.LayoutOrder = 1
 	bell.Parent = chip
 	Icons.draw(BellViewRules.BELL_ICON, bell)
@@ -135,14 +172,20 @@ local function pop(bells: number)
 	words.Name = "Gain"
 	words.BackgroundTransparency = 1
 	words.AutomaticSize = Enum.AutomaticSize.X
-	words.Size = UDim2.fromOffset(0, POP.height)
+	words.Size = UDim2.fromOffset(0, height)
 	words.Font = Kit.FONT
-	words.TextSize = POP.text
+	words.TextSize = textSize
 	words.TextColor3 = Kit.WHITE
 	words.Text = `+{bells}`
 	words.LayoutOrder = 2
 	words.Parent = chip
-	chip.Parent = gui
+	if pill then
+		chip:SetAttribute("Beside", true)
+		placeBeside(chip, pill)
+		chip.Parent = pill.Parent
+	else
+		chip.Parent = gui
+	end
 	popNow = chip
 	task.delay(POP.hold, function()
 		if popNow ~= chip then
@@ -263,6 +306,15 @@ end
 function BellPill.fit(icon: number, screenScale: number)
 	iconSize, scale = icon, screenScale
 	redraw()
+	-- (bellBeside) a live chip follows the pill as the HUD lays out again
+	local chip, pill = popNow, coinPill
+	if chip and pill and chip:GetAttribute("Beside") and chip.Parent == pill.Parent then
+		local scaler = chip:FindFirstChildOfClass("UIScale") :: UIScale?
+		if scaler then
+			scaler.Scale = scale
+		end
+		placeBeside(chip, pill)
+	end
 end
 
 function BellPill.onPress(fn: () -> ())
@@ -273,6 +325,7 @@ function BellPill.build(pill: Frame, order: number)
 	local frame = Instance.new("Frame")
 	frame.Name = "Bells"
 	popRoot = pill:FindFirstAncestorOfClass("ScreenGui")
+	coinPill = pill
 	frame.BackgroundTransparency = 1
 	frame.LayoutOrder = order
 	frame.Visible = false

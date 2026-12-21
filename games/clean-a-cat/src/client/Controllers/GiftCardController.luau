@@ -19,6 +19,7 @@
 --     player lands on its chances and its Open button (CrateWindowController.show; the card's button says "Open your
 --     gift crate", Design-Agent).
 --   * (groupStand, issue 2341) GiftCardController.open(): the group reward stand's walk-up ring opens the card.
+--     (freePetSolo, issue 3765) with no tab row (WindowTabs.solo), so the Join is the only thing to tap.
 --   * (freePetOpen, issue 3592) the state's playAfter: the board locks the playtime gift's row until the group gift
 --     is taken (giftFlow takes no claim for it before), and the ring opens the card after the claim too.
 local Players = game:GetService("Players")
@@ -27,6 +28,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local BubbleRules = require(Shared:WaitForChild("BubbleRules"))
 local CrateRules = require(Shared:WaitForChild("CrateRules"))
+local FreePetViewRules = require(Shared:WaitForChild("FreePetViewRules"))
 local FreeRewardRules = require(Shared:WaitForChild("FreeRewardRules"))
 local GiftRules = require(Shared:WaitForChild("GiftRules"))
 local GiftViewRules = require(Shared:WaitForChild("GiftViewRules"))
@@ -36,6 +38,7 @@ local Remotes = require(Shared:WaitForChild("Remotes"))
 local WalkUpRules = require(Shared:WaitForChild("WalkUpRules"))
 
 local UI = require(script.Parent.Parent:WaitForChild("UI"))
+local WindowTabs = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("WindowTabs"))
 
 local GiftCardController = {}
 
@@ -140,7 +143,11 @@ local function open()
 end
 
 -- (groupStand, issue 2341) the group reward stand's walk-up ring opens the card the same way (WalkUpController).
+-- (freePetSolo, issue 3765) on its own, with no Rewards tab row: the stand asks only for the group Join.
 function GiftCardController.open()
+	if LiveFlags.isOn(FreePetViewRules.SOLO_FLAG) and FreePetViewRules.on(LiveFlags.isOn) then
+		WindowTabs.solo(GiftViewRules.WINDOW)
+	end
 	open()
 end
 

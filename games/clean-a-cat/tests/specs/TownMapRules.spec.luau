@@ -121,5 +121,25 @@ return function()
 			expect(TownMapRules.away(Vector3.new(38, 50, 0), size)).to.equal(false)
 			expect(TownMapRules.away(Vector3.new(0, 0, -45), size)).to.equal(true)
 		end)
+
+		it("shows the Spa pill only far from the spa and keeps it until back near (homeFar, issue 3767)", function()
+			local size = Vector3.new(70, 20, 70)
+			expect(TownMapRules.FAR_FLAG).to.equal("homeFar")
+			expect(TownMapRules.NEAR < TownMapRules.FAR).to.equal(true)
+			-- inside the box, and height not counted
+			expect(TownMapRules.homeGap(Vector3.new(10, 90, -20), size)).to.equal(0)
+			-- straight out the front, and out past a corner along the floor
+			expect(TownMapRules.homeGap(Vector3.new(0, 0, -60), size)).to.equal(25)
+			expect(TownMapRules.homeGap(Vector3.new(38, 0, 39), size)).to.equal(5)
+			-- the spa's own front step (about 10 out) never shows it
+			expect(TownMapRules.farFromHome(10, false)).to.equal(false)
+			expect(TownMapRules.farFromHome(TownMapRules.FAR, false)).to.equal(false)
+			expect(TownMapRules.farFromHome(TownMapRules.FAR + 1, false)).to.equal(true)
+			-- between NEAR and FAR it keeps what it was
+			local middle = (TownMapRules.NEAR + TownMapRules.FAR) / 2
+			expect(TownMapRules.farFromHome(middle, true)).to.equal(true)
+			expect(TownMapRules.farFromHome(middle, false)).to.equal(false)
+			expect(TownMapRules.farFromHome(TownMapRules.NEAR, true)).to.equal(false)
+		end)
 	end)
 end
