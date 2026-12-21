@@ -158,13 +158,15 @@ return function()
 			local join = FreePetViewRules.gifts(state(1, false, false, false, 600, false), solo)
 			expect(#join).to.equal(1)
 			expect(join[1].key).to.equal("group")
-			expect(join[1].action and join[1].action.text).to.equal("Join")
+			local joinAction = join[1].action
+			expect(joinAction and joinAction.text).to.equal("Join")
 			expect(join[1].pets).to.be.ok()
 			-- no like ask beside the Join
 			expect(FreePetViewRules.footer(join, true)).to.equal("")
 			local joined = FreePetViewRules.gifts(state(1, true, false, false, 1900, false), solo)
 			expect(#joined).to.equal(1)
-			expect(joined[1].action and joined[1].action.text).to.equal("Claim")
+			local claimAction = joined[1].action
+			expect(claimAction and claimAction.text).to.equal("Claim")
 			-- the coins-only save still has its group step first
 			local coins = FreePetViewRules.gifts(state(1, false, true, false, 0, false), solo)
 			expect(#coins).to.equal(1)
