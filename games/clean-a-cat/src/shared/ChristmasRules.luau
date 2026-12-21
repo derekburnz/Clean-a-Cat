@@ -260,17 +260,29 @@ ChristmasRules.SNOW_MAX = 4
 ChristmasRules.SNOW_REMOTE = "BuySnowCrate"
 ChristmasRules.SNOW_ATTRIBUTE = "BellsSnow" -- Player attribute: Snow Crates bought this event, nil while none can be
 
--- The save's Snow Crates bought this event, cleaned: a whole number 0 to SNOW_MAX.
-function ChristmasRules.snowBought(raw: unknown): number
+ChristmasRules.SNOW_NO_CAP_FLAG = "snowNoCap" -- (issue 3751) no cap on Snow Crate buys: as many as the bells pay for
+ChristmasRules.SNOW_COUNT_MAX = 1000000 -- with no cap, a sanity bound on the saved count only
+
+-- The save's Snow Crates bought this event, cleaned: a whole number 0 to SNOW_MAX, or to SNOW_COUNT_MAX with
+-- `noCap` (switch snowNoCap), so a count past 4 is kept.
+function ChristmasRules.snowBought(raw: unknown, noCap: boolean?): number
 	if type(raw) ~= "number" or raw ~= raw then
 		return 0
 	end
-	return math.clamp(math.floor(raw), 0, ChristmasRules.SNOW_MAX)
+	local top = if noCap then ChristmasRules.SNOW_COUNT_MAX else ChristmasRules.SNOW_MAX
+	return math.clamp(math.floor(raw), 0, top)
 end
 
--- Whether a Snow Crate buy may go ahead: the event running, fewer than SNOW_MAX bought and bells enough.
-function ChristmasRules.canBuySnow(running: boolean, bells: number, bought: number): boolean
-	return running and bought < ChristmasRules.SNOW_MAX and bells >= ChristmasRules.SNOW_PRICE
+-- Whether a Snow Crate buy may go ahead: the event running, fewer than SNOW_MAX bought (no count limit with `noCap`,
+-- switch snowNoCap) and bells enough.
+function ChristmasRules.canBuySnow(
+	running: boolean,
+	bells: number,
+	bought: number,
+	noCap: boolean?
+): boolean
+	local room = noCap == true or bought < ChristmasRules.SNOW_MAX
+	return running and room and bells >= ChristmasRules.SNOW_PRICE
 end
 
 -- How many presents a bells day has earned in all (days 7, 14 and 21 of play), less those given: waiting ones.

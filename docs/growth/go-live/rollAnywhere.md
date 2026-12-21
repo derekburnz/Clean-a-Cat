@@ -1,0 +1,1 @@
+- `rollAnywhere` (issue 3774): server, Snow Globe rolls, shard buys and Snow Crate buys work away from the Event Booth once the window is open. May go live once Derek has rolled on dev after walking away with the window open.

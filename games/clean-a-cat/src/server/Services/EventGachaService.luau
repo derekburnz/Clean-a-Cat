@@ -16,6 +16,8 @@
 -- (issue 2243) Free rolls from the Christmas Pass's free track (EventGachaService.fromPass) wait in bellsGacha.free; an
 -- x1 roll at the booth spends one before any bells, through the same roll, with source "pass". Never sold: the paid
 -- track has none. BellService turns those left at the event's end into coins.
+-- (globeGift, issue 3752) One more free roll, once per player ever, the first time the globe is open
+-- for them (marked in save.bellsGlobeGift); it is spent and cashed the same way.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
@@ -143,7 +145,7 @@ end
 
 local function onRoll(player: Player, rawSize: unknown)
 	local size = EventGachaRules.size(rawSize)
-	if size == nil or not on() or not BellService.atBooth(player) then
+	if size == nil or not on() or not BellService.buyReach(player) then
 		return
 	end
 	local save = DataService.get(player)
@@ -188,7 +190,7 @@ local function onRoll(player: Player, rawSize: unknown)
 end
 
 local function onShardBuy(player: Player, rawId: unknown)
-	if not on() or not BellService.atBooth(player) then
+	if not on() or not BellService.buyReach(player) then
 		return
 	end
 	local save = DataService.get(player)
@@ -267,10 +269,26 @@ function EventGachaService.fromPass(player: Player, save: any, count: number): b
 	return true
 end
 
+-- (globeGift, issue 3752) The one welcome free roll, given the first time the snow globe is open for this player (on
+-- join, or when the event or a switch opens it while they play). The save marks it, so it never comes twice.
+local function welcome(player: Player, save: any)
+	if not (on() and LiveFlags.isOn(EventGachaRules.GIFT_FLAG)) then
+		return
+	end
+	local state = EventGachaRules.clean(save.bellsGacha)
+	if EventGachaRules.giveWelcome(state, save.bellsGlobeGift) then
+		-- the mark is a top-level field: an old server writes bellsGacha back without unknown keys, never this one
+		save.bellsGlobeGift = true
+		save.bellsGacha = state
+		Telemetry.event(player, "gacha_free_earned", 1, { "welcome" })
+	end
+end
+
 local function sendAll()
 	for _, player in Players:GetPlayers() do
 		local save = DataService.get(player)
 		if save ~= nil then
+			welcome(player, save)
 			send(player, save, nil)
 		end
 	end
@@ -287,6 +305,7 @@ function EventGachaService.Start()
 	NetService.on("BuyGachaShardItem", { perSecond = 1, burst = 2 }, onShardBuy)
 	NetService.on("RequestBuyGachaRoll", { perSecond = 1, burst = 2 }, onRobux)
 	DataService.onLoaded:Connect(function(player: Player, save: any)
+		welcome(player, save)
 		send(player, save, nil)
 	end)
 	CrateShopService.onPolicy(function(player: Player)
@@ -295,7 +314,14 @@ function EventGachaService.Start()
 			send(player, save, nil)
 		end
 	end)
-	for _, flag in { EventGachaRules.FLAG, EventGachaRules.ROBUX_FLAG, ChristmasRules.FLAG } do
+	for _, flag in
+		{
+			EventGachaRules.FLAG,
+			EventGachaRules.ROBUX_FLAG,
+			ChristmasRules.FLAG,
+			EventGachaRules.GIFT_FLAG,
+		}
+	do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
 			:Connect(sendAll)
 	end
