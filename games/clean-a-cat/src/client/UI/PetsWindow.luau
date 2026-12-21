@@ -968,19 +968,28 @@ local function fillSlots(
 		local slot = Instance.new("Frame")
 		slot.Name = EMPTY_SLOT
 		slot.LayoutOrder = 100000 + index -- after every tile
-		slot.BackgroundColor3 = EMPTY_FILL
-		slot.BackgroundTransparency = 0.2
+		slot.BackgroundTransparency = 1
 		slot.Selectable = false
-		Kit.corner(slot, UDim.new(0, corner))
-		local edge = Kit.stroke(slot, 2)
+		-- (issue 3856) the drawn card sits inside its cell by its outline: the window can take a few px off the list
+		-- after this, which left the last row flush with the list's edge and its outline cut
+		local card = Instance.new("Frame")
+		card.Name = "Card"
+		card.Position = UDim2.fromOffset(2, 2)
+		card.Size = UDim2.new(1, -4, 1, -4)
+		card.BackgroundColor3 = EMPTY_FILL
+		card.BackgroundTransparency = 0.2
+		card.Selectable = false
+		Kit.corner(card, UDim.new(0, corner))
+		local edge = Kit.stroke(card, 2)
 		edge.Color = EMPTY_EDGE
-		local paw = frame("Paw", slot)
+		local paw = frame("Paw", card)
 		paw.AnchorPoint = Vector2.new(0.5, 0.5)
 		paw.Position = UDim2.fromScale(0.5, 0.5)
 		paw.Size = UDim2.fromScale(0.4, 0.4)
 		local ratio = Instance.new("UIAspectRatioConstraint")
 		ratio.Parent = paw
 		Icons.draw(PawLess.icon("pet"), paw, true)
+		card.Parent = slot
 		slot.Parent = scroll
 	end
 end
