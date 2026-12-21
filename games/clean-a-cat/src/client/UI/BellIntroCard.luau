@@ -11,12 +11,20 @@
 --   card.setFill(share)                            the Skip bar, 0 to 1
 --   card.destroy()                                 takes it away
 --   BellIntroCard.show(playerGui, share?)          frozen for the UI gate; nil share takes it away
+--
+-- Steady Skip (switch skipSteady, issue 3785; Derek, 2026-12-21: "skip button keep stretching and teleporting across
+-- screen"): the bar along Skip's foot was sized as a share of a lip that grew to fit its children, so each frame the
+-- lip grew to the bar and the bar to the lip, and Skip, held by its right edge, stretched left over the card. With the
+-- switch on Skip's pieces get fixed sizes measured from the word, and the card moves left (or up, on a narrow screen)
+-- so it never sits under Skip.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TextService = game:GetService("TextService")
 local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local BellIntroRules = require(Shared:WaitForChild("BellIntroRules"))
 local BellViewRules = require(Shared:WaitForChild("BellViewRules"))
+local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local LoadingScreenRules = require(Shared:WaitForChild("LoadingScreenRules"))
 
 local Comfort = require(script.Parent:WaitForChild("Comfort"))
@@ -45,6 +53,8 @@ local PIC = 44
 local LINE_WORD = 24
 local CARD_W = 400
 local NAME = "BellIntro"
+local STEADY_FLAG = "skipSteady"
+local GAP = 12 -- (skipSteady) design px between the card and Skip
 
 local function frame(name: string, parent: Instance, colour: Color3): Frame
 	local f = Instance.new("Frame")
@@ -110,7 +120,8 @@ end
 local function skipButton(
 	root: Frame,
 	onSkip: () -> ()
-): ((share: number) -> (), { RBXScriptConnection })
+): ((share: number) -> (), { RBXScriptConnection }, number)
+	local steady = LiveFlags.isOn(STEADY_FLAG)
 	local skip = Instance.new("TextButton")
 	skip.Name = "Skip"
 	skip.Text = ""
@@ -160,6 +171,22 @@ local function skipButton(
 	word.Active = false
 	word.Parent = pill
 	disc(pill)
+	-- (skipSteady) fixed sizes from the word's width (with room for a real phone's wider letters), so nothing below
+	-- grows to fit a child that is sized from it
+	local width = 0
+	if steady then
+		local wide = TextService:GetTextSize(word.Text, word.TextSize, Kit.FONT, Vector2.new(10000, 1000)).X
+		local wordWidth = math.ceil(wide * 1.2)
+		width = 18 + wordWidth + 8 + DISC + 8
+		skip.AutomaticSize = Enum.AutomaticSize.None
+		skip.Size = UDim2.fromOffset(width, TAP)
+		lip.AutomaticSize = Enum.AutomaticSize.None
+		lip.Size = UDim2.fromOffset(width, pillHeight + LIP)
+		pill.AutomaticSize = Enum.AutomaticSize.None
+		pill.Size = UDim2.fromOffset(width, pillHeight)
+		word.AutomaticSize = Enum.AutomaticSize.None
+		word.Size = UDim2.new(0, wordWidth, 1, -10)
+	end
 	-- the bar: along the pill's foot, inside its round ends
 	local track = frame("Track", lip, PINK_SOFT)
 	track.AnchorPoint = Vector2.new(0.5, 0)
@@ -196,7 +223,7 @@ local function skipButton(
 	local function setFill(share: number)
 		fill.Size = UDim2.fromScale(math.clamp(share, 0, 1), 1)
 	end
-	return setFill, hooks
+	return setFill, hooks, width
 end
 
 function BellIntroCard.new(playerGui: Instance, onSkip: () -> ()): Card
@@ -221,11 +248,8 @@ function BellIntroCard.new(playerGui: Instance, onSkip: () -> ()): Card
 		root.Size = UDim2.fromScale(1 / s, 1 / s)
 	end
 	scale.Parent = root
-	fit()
 	local camera = workspace.CurrentCamera
-	local resized = if camera
-		then camera:GetPropertyChangedSignal("ViewportSize"):Connect(fit)
-		else nil
+	local resized: RBXScriptConnection? = nil
 
 	-- the card, bottom centre, clear of Skip on the right
 	local card = frame("Card", root, PAPER)
@@ -251,7 +275,36 @@ function BellIntroCard.new(playerGui: Instance, onSkip: () -> ()): Card
 	line(card, 1, BellViewRules.BELL_ICON, BellIntroRules.LINE_BELLS)
 	line(card, 2, "GachaGlobe", BellIntroRules.LINE_GLOBE)
 
-	local setFill, hooks = skipButton(root, onSkip)
+	local setFill, hooks, skipWidth = skipButton(root, onSkip)
+	-- (skipSteady) the card's place: centred when it clears Skip, else moved left, else lifted over Skip's row
+	local function place()
+		if skipWidth <= 0 then
+			return
+		end
+		local s = scale.Scale
+		local view = if gui.AbsoluteSize.X > 0
+			then gui.AbsoluteSize.X
+			elseif camera then camera.ViewportSize.X
+			else 0
+		local wide = view / math.max(s, 0.01)
+		local limit = wide - EDGE - skipWidth - GAP -- the card's right edge must stay left of this
+		local x = math.min(wide / 2, limit - CARD_W / 2)
+		if x - CARD_W / 2 >= EDGE then
+			card.AnchorPoint = Vector2.new(0.5, 1)
+			card.Position = UDim2.new(0, x, 1, -EDGE)
+		else
+			card.AnchorPoint = Vector2.new(0.5, 1)
+			card.Position = UDim2.new(0.5, 0, 1, -(EDGE + TAP + GAP))
+		end
+	end
+	local function refit()
+		fit()
+		place()
+	end
+	refit()
+	if camera then
+		resized = camera:GetPropertyChangedSignal("ViewportSize"):Connect(refit)
+	end
 	local handle: Card = {
 		setFill = setFill,
 		destroy = function()
