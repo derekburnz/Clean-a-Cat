@@ -65,6 +65,12 @@
 --   BuilderRounds.kitAt(work, center) -> (Vector3, Vector3)  pure: where the toolbox copy stands beside his first
 --                                                            spot, and the way it faces
 --   BuilderRounds.kitHidden(real, rounding, puffOn) -> boolean   pure: whether the board's toolbox is hidden
+--
+-- Wash clear (switch washNoSite, issue 3729). Derek, 2026-12-21: "make sure construction areas never ruin minigame
+-- scene" (the site's frame stood round the tub and the builder copy in front of the camera while a cat was washed).
+-- With it on, while the close-up wash view is up (Spa/WashView.active) everything in this effect's folder (the
+-- working copy, his site, his toolbox copy, a copy walking home) is hidden on this device with
+-- LocalTransparencyModifier, and shown again when the view goes down. The round itself goes on unseen.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -98,6 +104,7 @@ BuilderRounds.TOOLBOX = "Toolbox" -- StationService's toolbox by the board
 BuilderRounds.KIT_BACK = 1.3 -- studs from his first spot away from the build
 BuilderRounds.KIT_SIDE = 1.1 -- studs to his right
 BuilderRounds.KIT_EVERY = 0.2 -- seconds between toolbox looks (BuilderPuff looks as often)
+BuilderRounds.CLEAR_FLAG = "washNoSite"
 local FOLDER = BuilderPuff.FOLDER -- "CleanACat_Fx_BuilderRounds"
 local WOOD = Color3.fromRGB(196, 150, 98)
 local siteOn: () -> boolean = function()
@@ -418,6 +425,22 @@ local function folderOut(): Folder
 	made.Name = FOLDER
 	made.Parent = Workspace
 	return made
+end
+
+-- (washNoSite) Is the close-up wash view up? Spa/WashView is found when asked (Effects loads before Spa).
+local function inWash(): boolean
+	local client = script.Parent.Parent
+	local spa = if client then client:FindFirstChild("Spa") else nil
+	local module = if spa then spa:FindFirstChild("WashView") else nil
+	if not (module and module:IsA("ModuleScript")) then
+		return false
+	end
+	local ok, WashView = pcall(require, module)
+	if not ok or type(WashView) ~= "table" or type(WashView.active) ~= "function" then
+		return false
+	end
+	local okActive, active = pcall(WashView.active)
+	return okActive and active == true
 end
 
 -- (walls) The spots whose straight walk from the near side (the first spot) is clear at waist height.
@@ -869,6 +892,30 @@ function BuilderRounds.start(isOn: () -> boolean)
 			task.defer(check)
 		end
 	end)
+	-- (washNoSite) the folder hidden on this device while the wash view is up, looked at every frame so a part made
+	-- meanwhile or a fade from BuilderPuff never shows
+	local cleared = false
+	local function clearLook()
+		local want = LiveFlags.isOn(BuilderRounds.CLEAR_FLAG) == true and inWash()
+		if not want and not cleared then
+			return
+		end
+		cleared = want
+		local folder = Workspace:FindFirstChild(FOLDER)
+		if folder == nil then
+			return
+		end
+		local modifier = if want then 1 else 0
+		for _, d in folder:GetDescendants() do
+			if d:IsA("BasePart") then
+				local part = d :: BasePart
+				if part.LocalTransparencyModifier ~= modifier then
+					part.LocalTransparencyModifier = modifier
+				end
+			end
+		end
+	end
+
 	local looked = 0
 	local kitLooked = 0
 	RunService.PreRender:Connect(function()
@@ -882,6 +929,7 @@ function BuilderRounds.start(isOn: () -> boolean)
 			kitLook()
 		end
 		step()
+		clearLook() -- after step: BuilderPuff's fade sets the same modifier
 	end)
 end
 

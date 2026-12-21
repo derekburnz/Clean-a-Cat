@@ -13,6 +13,7 @@
 local BuildRules = require(script.Parent:WaitForChild("BuildRules"))
 local CatalogueRules = require(script.Parent:WaitForChild("CatalogueRules"))
 local CrateRules = require(script.Parent:WaitForChild("CrateRules"))
+local LiveFlags = require(script.Parent:WaitForChild("LiveFlags"))
 local PerkRules = require(script.Parent:WaitForChild("PerkRules"))
 local SupplyRules = require(script.Parent:WaitForChild("SupplyRules"))
 
@@ -211,7 +212,25 @@ function TownStallRules.offers(window: number, isOn: (string) -> boolean): { Off
 	return out
 end
 
+-- (switch washKitMore, issue 3820) The Wash Kit with 25 Shampoo and 25 Soap: 1,650 coins of items at the Shop's
+-- supplyShop prices for its 1,500, a real deal (the 20 and 20 kit was 1,320 of items). TownStallRules.bundle gives it
+-- in place of the Wash Kit while the switch is on, so the card, its words and the server's grant always agree.
+TownStallRules.WASH_KIT_FLAG = "washKitMore"
+TownStallRules.WASH_KIT_MORE = (function(): Bundle
+	-- the Wash Kit itself with more uses, so every other field stays the kit's own
+	local more: any = table.clone(TownStallRules.BUNDLES[1] :: any)
+	assert(more.id == "WashKit", "TownStallRules: BUNDLES[1] is the Wash Kit")
+	more.uses = table.freeze({
+		table.freeze({ item = SupplyRules.SHAMPOO, uses = 25 }),
+		table.freeze({ item = SupplyRules.SOAP, uses = 25 }),
+	})
+	return table.freeze(more) :: any
+end)()
+
 function TownStallRules.bundle(id: string): Bundle?
+	if id == TownStallRules.WASH_KIT_MORE.id and LiveFlags.isOn(TownStallRules.WASH_KIT_FLAG) then
+		return TownStallRules.WASH_KIT_MORE
+	end
 	for _, bundle in TownStallRules.BUNDLES do
 		if bundle.id == id then
 			return bundle

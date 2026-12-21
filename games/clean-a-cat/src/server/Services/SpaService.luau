@@ -1269,7 +1269,7 @@ local function payPhoto(player: Player, cat: SpaRules.Cat)
 		sendStage(player, cat, lastSeq[player] or 0)
 		return
 	end
-	local coins = SpaRules.photo(cat, os.clock())
+	local coins = SpaRules.photo(cat, os.clock(), LiveFlags.isOn("photoBeat"))
 	if coins <= 0 then
 		return
 	end
@@ -1780,7 +1780,7 @@ end
 
 local function onPhoto(player: Player, rawId: unknown, rawSeq: unknown)
 	withCat(player, rawId, rawSeq, function(cat)
-		local wait = SpaRules.askPhoto(cat, os.clock())
+		local wait = SpaRules.askPhoto(cat, os.clock(), LiveFlags.isOn("photoBeat")) -- (photoBeat, issue 3736)
 		if wait == nil then
 			return
 		end

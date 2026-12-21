@@ -22,6 +22,12 @@ TreatsBoardRules.CARD = "Card" -- Card1 to Card7: the parts the day cards are dr
 TreatsBoardRules.STAMP = "Stamp" -- Stamp1 to Stamp7: the paw stamp parts, shown on a taken day
 TreatsBoardRules.PROMPT = "Prompt" -- the Attachment the hand prompt sits on
 TreatsBoardRules.REACH = 10 -- studs
+-- treatsTidy (issue 3726, Derek 2026-12-21: "present symbol but inside wall", "buggy pink squares"): the present floats
+-- PRESENT_OUT studs out from the board's front so its picture never dips into the wall from a side or low angle, and a
+-- taken day draws a paw in its card's corner while the bare pink Stamp parts stay hidden.
+TreatsBoardRules.TIDY_FLAG = "treatsTidy"
+TreatsBoardRules.PRESENT_OUT = 1.6 -- studs out from the board's front, more than half the 2.4 stud present
+TreatsBoardRules.PRESENT_UP = 3.2 -- studs over the board's middle
 
 export type Look = "today" | "next" | "got" | "plain"
 

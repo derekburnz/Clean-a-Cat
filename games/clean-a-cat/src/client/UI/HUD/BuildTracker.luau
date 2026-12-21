@@ -399,7 +399,9 @@ local function drawFinish(
 	button.Activated:Connect(function()
 		local at = os.clock()
 		local firstAt = if confirmSlot == slot then confirmAt else nil
-		if FinishPillRules.spends(offer, firstAt, at) then
+		-- (finishOneTap, issue 3808, Derek 2026-12-21: "top finish button ... doesn't always work right away") a
+		-- saved finish spends on its first press too: the "Tap again" step read as a button that did nothing
+		if LiveFlags.isOn("finishOneTap") or FinishPillRules.spends(offer, firstAt, at) then
 			confirmSlot = nil
 			local fn = onFinish
 			if fn then

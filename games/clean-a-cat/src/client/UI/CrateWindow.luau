@@ -26,7 +26,9 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CrateRules = require(Shared:WaitForChild("CrateRules"))
 local CrateViewRules = require(Shared:WaitForChild("CrateViewRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+local PawLess = require(Shared:WaitForChild("PawLess"))
 local PlainWordsRules = require(Shared:WaitForChild("PlainWordsRules"))
+local RoundFill = require(script.Parent:WaitForChild("RoundFill"))
 
 local BonusPic = require(script.Parent:WaitForChild("BonusPic"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
@@ -665,7 +667,7 @@ local function drawLuckBar(p: Parts, s: Sizes, marks: CrateViewRules.LuckMarks)
 	local fill = frame("Fill", track)
 	fill.BackgroundTransparency = 0
 	fill.BackgroundColor3 = if marks.sure then Kit.GOLD else Kit.RARITY.Epic
-	fill.Size = UDim2.fromScale(CrateViewRules.luckFill(marks), 1)
+	RoundFill.set(fill, CrateViewRules.luckFill(marks)) -- (barRound) inside the round ends
 	fill.Visible = CrateViewRules.luckFill(marks) > 0
 	Kit.corner(fill, UDim.new(0.5, 0))
 	local gem = frame("Prize", row)
@@ -722,7 +724,7 @@ local function drawLuck(p: Parts, s: Sizes, marks: CrateViewRules.LuckMarks?)
 		mark.LayoutOrder = index
 		mark.Size = UDim2.fromOffset(size, size)
 		-- an unopened crate's paw stays faint, so the row reads as how far along it is
-		Icons.draw("Paw", mark, index > marks.filled)
+		Icons.draw(PawLess.icon("crate"), mark, index > marks.filled)
 	end
 	local gem = rarityGem(p.luck, "Epic", gemSize, marks.total + 1)
 	gem.BackgroundTransparency = if marks.sure then 0 else 0.45

@@ -1,0 +1,1 @@
+- Roblox player list off (listOff, issue 3746): `client/Controllers/PlayerListController.luau` (StarterGui:SetCoreGuiEnabled PlayerList off while the switch is on, back on when it goes off); `client/Controllers/WashScreenController.luau` and `client/UI/CameraMode.luau` also hide it and restore what they found; switch file `shared/LiveFlagSwitches/listOff.luau`.

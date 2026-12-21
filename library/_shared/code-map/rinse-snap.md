@@ -1,0 +1,1 @@
+- Foam under the stream pops at once (rinseSnap, issue 3736): `src/shared/RinseRules.luau` (`SNAP_*`), `src/client/Controllers/ScrubController.luau` (`rinseAt`).

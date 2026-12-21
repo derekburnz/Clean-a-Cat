@@ -365,12 +365,14 @@ end
 
 -- (switch spaInside, issue 1890) The doorway a walk from `from` to `to` in plot `slot` goes through, or nil when
 -- both ends are the same side of the walk-in room's front wall (and always without that room).
-local function doorVia(from: CFrame, to: CFrame, slot: number): Vector3?
+-- The second value is the way into the room there (the doorway spot's LookVector), with the doorway only.
+local function doorVia(from: CFrame, to: CFrame, slot: number): (Vector3?, Vector3?)
 	if not SpaLayout.inside() then
-		return nil
+		return nil, nil
 	end
 	local door = SpaLayout.slotSpot(SpaLayout.DOOR_SPOT, slot)
-	return WalkRules.doorVia(from.Position, to.Position, door.Position, door.LookVector)
+	local via = WalkRules.doorVia(from.Position, to.Position, door.Position, door.LookVector)
+	return via, if via then door.LookVector else nil
 end
 
 -- (townRing, issue 2127) Where a new customer for plot `slot` starts, and the path's end and the pavement their walk
@@ -417,7 +419,13 @@ local function sendWalk(
 	figure:SetAttribute(WalkRules.TO_ATTRIBUTE, to)
 	figure:SetAttribute(WalkRules.JOIN_ATTRIBUTE, join)
 	figure:SetAttribute(WalkRules.KERB_ATTRIBUTE, kerb)
-	figure:SetAttribute(WalkRules.VIA_ATTRIBUTE, doorVia(from, to, slot))
+	local via, into = doorVia(from, to, slot)
+	figure:SetAttribute(WalkRules.VIA_ATTRIBUTE, via)
+	-- (doorWalk) square through the doorway
+	figure:SetAttribute(
+		WalkRules.INTO_ATTRIBUTE,
+		if LiveFlags.isOn(WalkRules.DOOR_FLAG) then into else nil
+	)
 	figure:SetAttribute(WalkRules.AT_ATTRIBUTE, at)
 end
 
@@ -428,7 +436,8 @@ local function routeOf(figure: Instance, from: Vector3, mat: Vector3): { Vector3
 		WalkRules.point(figure:GetAttribute(WalkRules.JOIN_ATTRIBUTE)),
 		WalkRules.point(figure:GetAttribute(WalkRules.KERB_ATTRIBUTE)),
 		WalkRules.point(figure:GetAttribute(WalkRules.VIA_ATTRIBUTE)),
-		mat
+		mat,
+		WalkRules.point(figure:GetAttribute(WalkRules.INTO_ATTRIBUTE))
 	)
 end
 
@@ -1119,6 +1128,12 @@ local function redrawInPlace(player: Player, slot: number, line: LineLooks.Line,
 		local standing = if step.figure:IsA("Model")
 			then (step.figure :: Model):GetPivot()
 			else step.mat
+		if LiveFlags.isOn(WalkRules.DOOR_FLAG) then
+			-- (doorWalk) a customer still walking in steps up from where they are on that walk, maybe still outside:
+			-- a device-built one's record has no pivot, so this was their new place, inside, and the doorway was
+			-- left off: they walked straight through the front wall
+			standing = CFrame.new(here) * step.mat.Rotation
+		end
 		sendWalk(step.figure, standing, step.mat, stepAt, slot)
 	end
 	local back, at = backFigure, backMat

@@ -141,6 +141,18 @@ function EventGachaRules.addFree(state: State, tokens: number): number
 	return added
 end
 
+EventGachaRules.GIFT_FLAG = "globeGift" -- (issue 3752) one free roll per player, once
+
+-- (globeGift, issue 3752) The welcome free roll: one free token into `state` unless `given` (the save's top-level
+-- bellsGlobeGift, which old servers never rewrite, unlike bellsGacha). Returns whether it was given, so the caller
+-- marks the save; not when already given or when the save holds FREE_MAX tokens (it waits until there is room).
+function EventGachaRules.giveWelcome(state: State, given: unknown): boolean
+	if given == true then
+		return false
+	end
+	return EventGachaRules.addFree(state, 1) > 0
+end
+
 -- Spends one free roll when there is one. Returns whether it did.
 function EventGachaRules.takeFree(state: State): boolean
 	if state.free <= 0 then

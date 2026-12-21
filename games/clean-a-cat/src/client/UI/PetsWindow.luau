@@ -23,6 +23,7 @@
 -- ... its hard to see in bottom right"): the tiles keep room for Fuse only while some pet can fuse, so the empty
 -- strip under every tile's lines is gone; and Equip Best sits at the top right, in the "Who has a pet" heading row,
 -- where the slots used to give up its height at the bottom.
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TextService = game:GetService("TextService")
 local Workspace = game:GetService("Workspace")
@@ -35,6 +36,7 @@ local EquipBestRules = require(Shared:WaitForChild("EquipBestRules"))
 local FuseAllRules = require(Shared:WaitForChild("FuseAllRules"))
 local HotelViewRules = require(Shared:WaitForChild("HotelViewRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+local PawLess = require(Shared:WaitForChild("PawLess"))
 local PlainWordsRules = require(Shared:WaitForChild("PlainWordsRules"))
 
 local BonusPic = require(script.Parent:WaitForChild("BonusPic"))
@@ -200,6 +202,12 @@ local secondSlot = false -- the Second pet slot pass (Pass_SecondPetSlot): two s
 local placeListeners: { (id: number, slot: string?) -> () } = {}
 local bestListeners: { (moves: { EquipBestRules.Move }) -> () } = {} -- (equipBest)
 local bestMoves: { EquipBestRules.Move } = {}
+-- (bestAlways, issue 3773; Derek 2026-12-21: "always show equip best and just have it swap to best on temporarily if
+-- clicked with best on") the button always reads Equip Best; a tap shows "Best on" with a tick until this clock time
+local BEST_ALWAYS_FLAG = "bestAlways"
+local YOU_FACE_FLAG = "youFace" -- (issue 3793) the You row's circle shows the player's own headshot
+local BEST_FLASH_SECONDS = 1.5
+local bestFlashUntil = 0
 local names: { [string]: string } = {} -- helper id -> the name the server showed; the default when missing
 local renamable = false
 local renameListeners: { (id: string) -> () } = {}
@@ -709,8 +717,28 @@ local function drawSlot(
 				Kit.corner(piece, UDim.new(0.5, 0)) -- the square picture stays inside the ring
 			end
 		end
+	elseif
+		row.helper == nil
+		and LiveFlags.isOn(YOU_FACE_FLAG)
+		and Players.LocalPlayer ~= nil
+		and Players.LocalPlayer.UserId > 0
+	then
+		-- (youFace, issue 3793; Derek 2026-12-21: "in the "you" icon put the players character") the player's own
+		-- Roblox headshot fills the You circle; a test player with no real id keeps the paw
+		whoIcon.Size = UDim2.fromScale(1, 1)
+		local face = Instance.new("ImageLabel")
+		face.Name = "Face"
+		face.BackgroundTransparency = 1
+		face.Size = UDim2.fromScale(1, 1)
+		face.Image = `rbxthumb://type=AvatarHeadShot&id={Players.LocalPlayer.UserId}&w=150&h=150`
+		face.ScaleType = Enum.ScaleType.Crop
+		Kit.corner(face, UDim.new(0.5, 0))
+		face.Parent = whoIcon
 	else
-		Icons.draw(if row.locked then "Lock" elseif row.helper then "Helper" else "Paw", whoIcon)
+		Icons.draw(
+			if row.locked then "Lock" elseif row.helper then "Helper" else PawLess.icon("pet"),
+			whoIcon
+		)
 	end
 
 	local text = frame("Text", card)
@@ -774,7 +802,7 @@ local function drawSlot(
 			icon.AnchorPoint = Vector2.new(0.5, 0.5)
 			icon.Position = UDim2.fromScale(0.5, 0.5)
 			icon.Size = UDim2.fromScale(0.6, 0.6)
-			Icons.draw(if row.locked then "Lock" else "Paw", icon, true)
+			Icons.draw(if row.locked then "Lock" else PawLess.icon("pet"), icon, true)
 			if not row.locked then
 				Kit.plusBadge(box)
 			end
@@ -952,7 +980,7 @@ local function fillSlots(
 		paw.Size = UDim2.fromScale(0.4, 0.4)
 		local ratio = Instance.new("UIAspectRatioConstraint")
 		ratio.Parent = paw
-		Icons.draw("Paw", paw, true)
+		Icons.draw(PawLess.icon("pet"), paw, true)
 		slot.Parent = scroll
 	end
 end
@@ -1336,6 +1364,9 @@ function PetsWindow.redraw()
 		end
 		bestMoves = EquipBestRules.plan(pets, open)
 		local ready = #bestMoves > 0
+		if LiveFlags.isOn(BEST_ALWAYS_FLAG) then
+			ready = os.clock() >= bestFlashUntil -- (bestAlways) Equip Best unless a tap's "Best on" is showing
+		end
 		if not bestTop then
 			p.best.Size = UDim2.new(1, -8, 0, bestH)
 		end
@@ -1680,7 +1711,25 @@ function PetsWindow.build(root: Instance): Frame
 	local bestWords = Kit.outlined("Words", best)
 	bestWords.LayoutOrder = 2
 	bestWords.Text = "Equip Best"
+	-- (bestAlways) the look of the button: Equip Best with its star, or "Best on" with a tick
+	local function bestLook(ready: boolean)
+		best.AutoButtonColor = ready
+		best.BackgroundTransparency = if ready then 0 else 0.45
+		Icons.draw(if ready then "Star" else "Check", bestPic)
+		bestWords.Text = if ready then "Equip Best" else "Best on"
+	end
 	best.Activated:Connect(function()
+		if LiveFlags.isOn(BEST_ALWAYS_FLAG) then
+			-- (bestAlways) every tap answers at once: "Best on" for a moment, then Equip Best again
+			local until_ = os.clock() + BEST_FLASH_SECONDS
+			bestFlashUntil = until_
+			bestLook(false)
+			task.delay(BEST_FLASH_SECONDS, function()
+				if bestFlashUntil == until_ and best.Parent ~= nil then
+					bestLook(true)
+				end
+			end)
+		end
 		if #bestMoves == 0 then
 			return
 		end

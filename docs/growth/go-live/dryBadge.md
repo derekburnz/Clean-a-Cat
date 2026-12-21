@@ -1,0 +1,1 @@
+- `dryBadge` the dryer picture on the dry bar's badge (issue 3736). Needs dryHold. Client only; may go live with the next push once seen on dev.

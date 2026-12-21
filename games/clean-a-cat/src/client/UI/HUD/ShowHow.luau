@@ -58,11 +58,13 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ClawSnipRules = require(Shared:WaitForChild("ClawSnipRules"))
 local EveryTipRules = require(Shared:WaitForChild("EveryTipRules"))
+local GuideRules = require(Shared:WaitForChild("GuideRules"))
 local KidWordsRules = require(Shared:WaitForChild("KidWordsRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
 local ShowHowRules = require(Shared:WaitForChild("ShowHowRules"))
 local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
+local TakeQuietRules = require(Shared:WaitForChild("TakeQuietRules"))
 local WashUiFixesRules = require(Shared:WaitForChild("WashUiFixesRules"))
 
 local Comfort = require(script.Parent.Parent:WaitForChild("Comfort"))
@@ -556,7 +558,15 @@ local function step(dt: number)
 			local first = ShowHowRules.taskDue(taskId, saved(), now - taskSince)
 			if
 				first
-				or (every and EveryTipRules.taskDue(taskId, first, now - taskSince, now - movedAt))
+				or (
+					every
+					-- (takeQuiet, issue 3806) the idle repeat only on the guide's first goal
+					and TakeQuietRules.repeats(
+						Players.LocalPlayer:GetAttribute(GuideRules.AT_ATTRIBUTE),
+						LiveFlags.isOn
+					)
+					and EveryTipRules.taskDue(taskId, first, now - taskSince, now - movedAt)
+				)
 			then
 				local ok, at = pcall(taskAt)
 				taskSpot = if ok and typeof(at) == "Vector3" then at else nil

@@ -1,0 +1,1 @@
+- Hire step leads to Hire (switch `hireLead`, issue 3798): rules `src/shared/HireLeadRules.luau` (spec `tests/specs/HireLeadRules.spec.luau`); the arrow `src/client/Controllers/GuideController.luau` (`lead`, then `checkGuide`); no Take the cat finger `src/client/Controllers/FirstTaskController.luau` (`spot`).

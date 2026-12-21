@@ -23,6 +23,7 @@
 -- shows until the picture has loaded; a touch screen shows neither. UI never fires remotes: press() is
 -- CarryController's take, which walks up and asks the server as a tap on the cat does.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local PawLess = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("PawLess"))
 local TextService = game:GetService("TextService")
 local UserInputService = game:GetService("UserInputService")
 
@@ -283,7 +284,7 @@ function TakeButton.build(playerGui: Instance, pressed: () -> ())
 	paw.Position = UDim2.fromScale(0.5, 0.5)
 	paw.Size = UDim2.fromScale(0.8, 0.8)
 	paw.Parent = badge
-	Icons.draw(TakeButton.ICON, paw)
+	Icons.draw(PawLess.swap(TakeButton.ICON, "take"), paw) -- (pawLess)
 	badge.Parent = pill
 
 	local label = Instance.new("TextLabel")

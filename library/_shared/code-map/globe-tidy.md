@@ -1,0 +1,1 @@
+- Snow Globe window tidy (globeTidy, issue 3753): `client/UI/GachaWindow.luau` (tidyOn: no resultsRow, clearShards above clearPity on CARD_FILL with white tiles); the word "Legendary pity" in `shared/GachaViewRules.luau` sureText (no switch); switch file `shared/LiveFlagSwitches/globeTidy.luau`.

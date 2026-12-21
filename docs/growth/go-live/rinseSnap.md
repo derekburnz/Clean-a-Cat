@@ -1,0 +1,1 @@
+- `rinseSnap` foam under the shower falls off at once (issue 3736). Needs rinseLocal, foamTidy and rinseNow. Client only; may go live once Derek has rinsed a few cats on dev.

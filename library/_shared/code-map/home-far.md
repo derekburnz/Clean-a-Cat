@@ -1,0 +1,1 @@
+- Spa pill home when far from the spa (homeFar, issue 3767, needs townMap): `shared/TownMapRules.luau` (`FAR`, `NEAR`, `homeGap`, `farFromHome`), `client/Controllers/TownMapController.luau` (`away`), `client/UI/TownMapCard.luau` (`redrawSpa`, the `HomeSpa` pill), gate scene `tools/cloudcheck/uigate-scenes/HomeFar.luau`, spec `tests/specs/TownMapRules.spec.luau`.

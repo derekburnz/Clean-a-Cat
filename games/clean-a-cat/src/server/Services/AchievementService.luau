@@ -31,6 +31,7 @@ local Telemetry = require(script.Parent:WaitForChild("Telemetry"))
 local WalletService = require(script.Parent:WaitForChild("WalletService"))
 
 local OPEN_CHECK_SECONDS = 5 -- how often a closed card looks at the play time again
+local AWARDS_FULL_FLAG = "awardsFull" -- (issue 3790) the rows are sent again once the switches are read
 local SKU = "achievement" -- the economy sku of these rewards, never counted as coins earned
 
 local AchievementService = {}
@@ -347,6 +348,35 @@ function AchievementService.Start()
 				end
 			end
 		end)
+	-- (awardsFull, issue 3790, Derek 2026-12-21: "quests seem to have achivements missing at start for some reason")
+	-- the rows went out as the save loaded, which can be before this server read the switches: a track behind one
+	-- (crates, dirty, bows) read as off and was left out until the next wash or claim sent the list again. Send it
+	-- again to every open player once the switches are read and whenever a track's switch changes.
+	local function resendAll()
+		if not (LiveFlags.isOn(AWARDS_FULL_FLAG) and on()) then
+			return
+		end
+		for _, player in Players:GetPlayers() do
+			local save = DataService.get(player)
+			if save and isOpen(player) then
+				send(player, (recordOf(save)))
+			end
+		end
+	end
+	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.READ_ATTRIBUTE):Connect(function()
+		task.defer(resendAll)
+	end)
+	local watched: { [string]: boolean } = {}
+	for _, t in AchievementRules.TRACKS do
+		local flag = t.flag
+		if flag and not watched[flag] then
+			watched[flag] = true
+			ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
+				:Connect(function()
+					task.defer(resendAll)
+				end)
+		end
+	end
 	task.spawn(function()
 		while true do
 			task.wait(OPEN_CHECK_SECONDS)

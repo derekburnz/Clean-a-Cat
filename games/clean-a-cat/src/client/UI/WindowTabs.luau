@@ -14,6 +14,9 @@
 --                                         advent calendar in Daily or Profile in Settings); shown() says if it may show
 --   WindowTabs.show(window, frame)        a window opened (UI.onOpened): the column shows while `frame` stays visible
 --   WindowTabs.waitingFrom(fn)            fn(window) -> boolean: a tab's red "!" (SideButtons.waiting); returns the old fn
+--   WindowTabs.solo(window)               (freePetSolo, issue 3765) the next open of `window` shows no tab row, until it
+--                                         closes or another window opens: the free pet stand's ring opens the Gift
+--                                         window on its own, with nothing beside the group Join to tap instead
 --
 -- Switch windowTabRow (issue 2551, Derek 2026-12-09: "make the tabs a little more obvious as to what they actually
 -- are ... they're kind of colliding with each other and going out almost out of the menu"): the tabs stand in the
@@ -25,6 +28,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TextService = game:GetService("TextService")
 
 local LiveFlags = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LiveFlags"))
+local PawLess = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("PawLess"))
 
 local Comfort = require(script.Parent:WaitForChild("Comfort"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
@@ -53,6 +57,8 @@ local groups: { [string]: { Tab } } = {} -- by lead window, in order
 local leadsOf: { [string]: { string } } = {}
 
 local row: Frame? = nil -- the tabs now, in the open window's band
+local soloWindow: string? = nil -- (freePetSolo) the window opened on its own, with no tab row
+local soloWatch: RBXScriptConnection? = nil -- its Visible, to end the solo open when it closes
 local openFn: ((window: string) -> ())? = nil
 local waitingFn: ((window: string) -> boolean)? = nil
 local watching: { RBXScriptConnection } = {} -- the open window's Visible, X and title, while the row shows
@@ -269,7 +275,7 @@ local function tabButton(
 	pic.Size = UDim2.fromScale(0.74, 0.74)
 	pic.ZIndex = 22
 	pic.Parent = face
-	local icon = MenuIcons.icon(tab.window, tab.icon) -- (menuIcons) a merged menu's own picture
+	local icon = PawLess.swap(MenuIcons.icon(tab.window, tab.icon), "pass") -- (menuIcons) a merged menu's own picture
 	roundPhoto(Icons.draw(icon, pic), icon)
 	local check = waitingFn
 	if check and not lit and check(tab.window) then
@@ -366,7 +372,7 @@ local function rowPill(
 	pic.Size = UDim2.fromOffset(high - 8, high - 8)
 	pic.ZIndex = 22
 	pic.Parent = face
-	local icon = MenuIcons.icon(tab.window, tab.icon) -- (menuIcons) a merged menu's own picture
+	local icon = PawLess.swap(MenuIcons.icon(tab.window, tab.icon), "pass") -- (pawLess) the CatPass tab's paw
 	roundPhoto(Icons.draw(icon, pic), icon)
 	if word then
 		local label = Instance.new("TextLabel")
@@ -600,16 +606,40 @@ local function rowShow(
 	end
 end
 
+local function endSolo()
+	soloWindow = nil
+	local watch = soloWatch
+	if watch then
+		watch:Disconnect()
+		soloWatch = nil
+	end
+end
+
+-- (freePetSolo) The next open of `window` shows no tab row; the window's close, or another window's open, ends it.
+function WindowTabs.solo(window: string)
+	endSolo()
+	soloWindow = window
+end
+
 function WindowTabs.show(window: string, frame: GuiObject)
 	-- a window opened: a fresh count of rows laid again (tabRowWide)
 	table.clear(laidFor)
 	laidAgain = 0
+	if soloWindow ~= nil and soloWindow ~= window then
+		endSolo()
+	elseif soloWindow == window and soloWatch == nil then
+		soloWatch = frame:GetPropertyChangedSignal("Visible"):Connect(function()
+			if not frame.Visible then
+				endSolo()
+			end
+		end)
+	end
 	showAgain(window, frame)
 end
 
 function showAgain(window: string, frame: GuiObject)
 	hide()
-	if not LiveFlags.isOn(WindowTabs.FLAG) then
+	if not LiveFlags.isOn(WindowTabs.FLAG) or soloWindow == window then
 		return
 	end
 	local lead = leadNow(window)

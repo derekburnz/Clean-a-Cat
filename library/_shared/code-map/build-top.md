@@ -1,0 +1,1 @@
+- Build window rows at the top (buildTop, issue 3764): `src/client/UI/BuildWindow.luau` (the rows list's `RoomFill.spread` call), `src/client/UI/RoomFill.luau` (`spread`'s `top`, `tops`).

@@ -297,6 +297,23 @@ return function()
 			end
 		)
 
+		it("(doorWalk) steps square through the doorway, in and out", function()
+			local LiveFlags = require(game:GetService("ReplicatedStorage").Shared.LiveFlags)
+			expect(LiveFlags.OFF_BY_DEFAULT[WalkRules.DOOR_FLAG]).to.equal(true)
+			local door, into = Vector3.new(-5, 0.5, -17), Vector3.new(0, 0, 1)
+			local kerb, mat = Vector3.new(20, 0.5, -19), Vector3.new(19, 0.5, -3.4)
+			local points = WalkRules.route(kerb, nil, nil, door, mat, into)
+			expect(#points).to.equal(5)
+			expect(points[2]).to.equal(door - into * WalkRules.DOOR_STEP)
+			expect(points[3]).to.equal(door)
+			expect(points[4]).to.equal(door + into * WalkRules.DOOR_STEP)
+			local out = WalkRules.route(mat, nil, nil, door, kerb, into)
+			expect(out[2]).to.equal(door + into * WalkRules.DOOR_STEP)
+			expect(out[4]).to.equal(door - into * WalkRules.DOOR_STEP)
+			-- without the way in, the doorway alone as before
+			expect(#WalkRules.route(kerb, nil, nil, door, mat)).to.equal(3)
+		end)
+
 		it("walks every leg at one pace", function()
 			local points = { Vector3.new(0, 0, 0), Vector3.new(10, 0, 0), Vector3.new(10, 0, 30) }
 			expect(near(WalkRules.routeDistance(points), 40)).to.equal(true)

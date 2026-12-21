@@ -1,0 +1,1 @@
+- Dry, claws and perfume as extras by dirt level (dirtSteps, issue 3804): rules in `shared/DirtStepRules.luau` (`dries`, `perfumes`); read in `client/Controllers/ScrubController.luau` (`driesForDirt`, `slowDry`, `dryThenBows`, the perfume pick in the cat's start); claws by level stay in `shared/DirtRules.luau` (`EXTRA_NEEDS`); spec `tests/specs/DirtStepRules.spec.luau`.

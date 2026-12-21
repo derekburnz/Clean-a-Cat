@@ -1,0 +1,1 @@
+- `turnClean` (issue 3788): in the scrub the cat always turns to show the mud left on his other side once the side in view is clean, finger down or lifted. First wash, so live only on Derek's words. Needs a dev scrub: clear the front fast right after a turn, then lift or hold still; he turns within about a second, never while visible mud is left.

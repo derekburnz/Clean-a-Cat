@@ -1,0 +1,1 @@
+- `bellBeside` (issue 3759): needs hudDeclutter and christmasEvent on. The Winter Bells "+N" pop shows just left of the coin pill, a little bigger. May go live after Derek has seen it on dev.
