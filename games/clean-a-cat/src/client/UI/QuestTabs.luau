@@ -24,6 +24,7 @@ local ClaimAllRules = require(Shared:WaitForChild("ClaimAllRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local PawLess = require(Shared:WaitForChild("PawLess"))
 local QuestTabsViewRules = require(Shared:WaitForChild("QuestTabsViewRules"))
+local RoundFill = require(script.Parent:WaitForChild("RoundFill"))
 
 local ClaimAllButton = require(script.Parent:WaitForChild("ClaimAllButton"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
@@ -133,7 +134,7 @@ local function bar(
 	local inside = frame("Fill", track)
 	inside.BackgroundTransparency = 0
 	inside.BackgroundColor3 = colour
-	inside.Size = UDim2.fromScale(math.clamp(fill, 0, 1), 1)
+	RoundFill.set(inside, math.clamp(fill, 0, 1)) -- (barRound) inside the round ends
 	inside.Visible = fill > 0
 	Kit.corner(inside, UDim.new(0.5, 0))
 	return track
