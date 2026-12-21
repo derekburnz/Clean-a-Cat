@@ -467,7 +467,7 @@ local function cornerPill(
 	end
 	holder.AnchorPoint = Vector2.new(0, 0)
 	-- from the card's own left edge (the picture sits centred, `leftRoom` design px in), clear of the count badge
-	holder.Position = UDim2.new(0, -math.max(0, leftRoom - 4), 0, -8)
+	holder.Position = UDim2.fromOffset(-math.max(0, leftRoom - 4), -8)
 	holder.ZIndex = pic.ZIndex + 3
 	for _, child in holder:GetDescendants() do
 		if child:IsA("GuiObject") then
@@ -530,10 +530,19 @@ local function trimTile(t: Tile, s: Sizes, parent: Instance, order: number, heig
 	local leftRoom = math.floor((s.tileWidth - s.gridPic) / 2)
 	if odds and #odds > 0 then
 		local slot = t.slot
-		local button = cornerPill(pic, "OddsButton", "Odds", Icons.oddsIcon(), s.trimLine, Kit.CREAM, leftRoom, function()
-			oddsFor = slot
-			StallCard.refresh()
-		end)
+		local button = cornerPill(
+			pic,
+			"OddsButton",
+			"Odds",
+			Icons.oddsIcon(),
+			s.trimLine,
+			Kit.CREAM,
+			leftRoom,
+			function()
+				oddsFor = slot
+				StallCard.refresh()
+			end
+		)
 		button:SetAttribute("Says", `{t.name or t.say}: see the odds`)
 		local words = button:FindFirstChild("Words", true)
 		if words and words:IsA("TextLabel") then

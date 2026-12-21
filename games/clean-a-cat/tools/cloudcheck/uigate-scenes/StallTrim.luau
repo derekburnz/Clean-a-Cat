@@ -122,12 +122,21 @@ local function stall(decorOdds)
 		local does = card:FindFirstChild("Does")
 		assert(name and name.Text ~= "", `StallTrim: card s{i} has no name`)
 		assert(does and does.Text ~= "", `StallTrim: card s{i} has no short line`)
-		assert(card:FindFirstChild("Odds") == nil, `StallTrim: card s{i} still shows a chance strip`)
-		assert(card:FindFirstChild("Extra") == nil, `StallTrim: card s{i} still shows a contents line`)
+		assert(
+			card:FindFirstChild("Odds") == nil,
+			`StallTrim: card s{i} still shows a chance strip`
+		)
+		assert(
+			card:FindFirstChild("Extra") == nil,
+			`StallTrim: card s{i} still shows a contents line`
+		)
 	end
 	for _, i in { 1, 2 } do
 		local card = g:FindFirstChild(`Slot_s{i}`, true)
-		assert(card:FindFirstChild("OddsButton", true), `StallTrim: random card s{i} has no Odds button`)
+		assert(
+			card:FindFirstChild("OddsButton", true),
+			`StallTrim: random card s{i} has no Odds button`
+		)
 	end
 	for _, i in { 4, 5 } do
 		local card = g:FindFirstChild(`Slot_s{i}`, true)
@@ -141,8 +150,14 @@ local function showOdds(slot: string, rows: number)
 	local sheet = gui():FindFirstChild("OddsSheet", true)
 	assert(sheet, "StallTrim: the Odds button shows no odds list")
 	local said = sheet:GetAttribute("Says")
-	assert(type(said) == "string" and string.find(said, "%", 1, true), "StallTrim: the odds list says no percent")
-	assert(sheet:FindFirstChild(`Row{rows}`, true), `StallTrim: the odds list has fewer than {rows} rows`)
+	assert(
+		type(said) == "string" and string.find(said, "%", 1, true),
+		"StallTrim: the odds list says no percent"
+	)
+	assert(
+		sheet:FindFirstChild(`Row{rows}`, true),
+		`StallTrim: the odds list has fewer than {rows} rows`
+	)
 	assert(sheet:FindFirstChild("Back", true), "StallTrim: the odds list has no Back")
 end
 

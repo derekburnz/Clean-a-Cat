@@ -170,7 +170,12 @@ return function()
 		it("gives every item a short line of a few words", function()
 			local offers = {
 				{ slot = "s1", id = "normal", price = 3000, kind = TownStallRules.CRATE },
-				{ slot = "s2", id = TownStallRules.DECOR_CRATE, price = 2500, kind = TownStallRules.DECOR_CRATE },
+				{
+					slot = "s2",
+					id = TownStallRules.DECOR_CRATE,
+					price = 2500,
+					kind = TownStallRules.DECOR_CRATE,
+				},
 				{ slot = "s4", id = "LuckyKit", price = 1500, kind = TownStallRules.SUPPLY },
 				{ slot = "s6", id = "Chandelier", price = 8000, kind = TownStallRules.DECOR },
 				{ slot = "s6", id = "FishTank", price = 3000, kind = TownStallRules.DECOR },
@@ -187,34 +192,43 @@ return function()
 			end
 		end)
 
-		it("shows a kit's % off only when it truly costs less than its items at Shop prices", function()
-			for _, big in { true, false } do
-				for _, bundle in TownStallRules.BUNDLES do
-					local offer = {
-						slot = "s4",
-						id = bundle.id,
-						price = TownStallRules.BUNDLE_PRICE,
-						kind = TownStallRules.SUPPLY,
-					}
-					local off = TownStallRules.offPercent(offer, big)
-					if off then
-						local worth = 0
-						for _, entry in bundle.uses do
-							local info = SupplyRules.info(entry.item, big)
-							worth += entry.uses * (info :: any).price / (info :: any).pack
+		it(
+			"shows a kit's % off only when it truly costs less than its items at Shop prices",
+			function()
+				for _, big in { true, false } do
+					for _, bundle in TownStallRules.BUNDLES do
+						local offer = {
+							slot = "s4",
+							id = bundle.id,
+							price = TownStallRules.BUNDLE_PRICE,
+							kind = TownStallRules.SUPPLY,
+						}
+						local off = TownStallRules.offPercent(offer, big)
+						if off then
+							local worth = 0
+							for _, entry in bundle.uses do
+								local info = SupplyRules.info(entry.item, big)
+								worth += entry.uses * (info :: any).price / (info :: any).pack
+							end
+							-- never more than the true saving
+							expect(offer.price <= worth * (1 - off / 100) + 0.001).to.equal(true)
+							expect(off >= TownStallRules.OFF_LEAST).to.equal(true)
+							expect(TownStallRules.offText(offer, big)).to.equal(`{off}% off!`)
 						end
-						-- never more than the true saving
-						expect(offer.price <= worth * (1 - off / 100) + 0.001).to.equal(true)
-						expect(off >= TownStallRules.OFF_LEAST).to.equal(true)
-						expect(TownStallRules.offText(offer, big)).to.equal(`{off}% off!`)
 					end
 				end
+				-- at the Shop's supplyShop prices: Lucky Kit 3 Bombs (600 each) and 5 Ribbons (60 each) are 2,100 coins
+				local lucky =
+					{ slot = "s4", id = "LuckyKit", price = 1500, kind = TownStallRules.SUPPLY }
+				expect(TownStallRules.offPercent(lucky, true)).to.equal(28)
+				-- not a kit: no badge
+				expect(
+					TownStallRules.offText(
+						{ slot = "s1", id = "normal", price = 3000, kind = TownStallRules.CRATE },
+						true
+					)
+				).to.equal(nil)
 			end
-			-- at the Shop's supplyShop prices: Lucky Kit 3 Bombs (600 each) and 5 Ribbons (60 each) are 2,100 coins
-			local lucky = { slot = "s4", id = "LuckyKit", price = 1500, kind = TownStallRules.SUPPLY }
-			expect(TownStallRules.offPercent(lucky, true)).to.equal(28)
-			-- not a kit: no badge
-			expect(TownStallRules.offText({ slot = "s1", id = "normal", price = 3000, kind = TownStallRules.CRATE }, true)).to.equal(nil)
-		end)
+		)
 	end)
 end
