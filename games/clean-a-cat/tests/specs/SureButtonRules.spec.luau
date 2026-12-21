@@ -49,15 +49,18 @@ return function()
 			expect(SureButtonRules.keepsWord(34, 72, 128)).to.equal(false)
 		end)
 
-		it("keeps the word in a snug tile at the normal text size, not at a larger one (shardFit)", function()
-			-- the Snow Globe's 140 px shard tile on a phone: badge 48, "Buy?" measures 52 at the normal size
-			expect(SureButtonRules.keepsWord(48, 52, 140)).to.equal(false)
-			-- 22 + 48 + 6 + ceil(52 * 1.1) = 134
-			expect(SureButtonRules.faceWidth(48, 52)).to.equal(134)
-			expect(SureButtonRules.keepsWord(48, 52, 140, true)).to.equal(true)
-			expect(SureButtonRules.keepsWord(48, 60, 140, true)).to.equal(false) -- Large, 1.15
-			expect(SureButtonRules.keepsWord(48, 78, 140, true)).to.equal(false) -- Largest, 1.5
-		end)
+		it(
+			"keeps the word in a snug tile at the normal text size, not at a larger one (shardFit)",
+			function()
+				-- the Snow Globe's 140 px shard tile on a phone: badge 48, "Buy?" measures 52 at the normal size
+				expect(SureButtonRules.keepsWord(48, 52, 140)).to.equal(false)
+				-- 22 + 48 + 6 + ceil(52 * 1.1) = 134
+				expect(SureButtonRules.faceWidth(48, 52)).to.equal(134)
+				expect(SureButtonRules.keepsWord(48, 52, 140, true)).to.equal(true)
+				expect(SureButtonRules.keepsWord(48, 60, 140, true)).to.equal(false) -- Large, 1.15
+				expect(SureButtonRules.keepsWord(48, 78, 140, true)).to.equal(false) -- Largest, 1.5
+			end
+		)
 
 		it("joins the two bars at the tick's corner", function()
 			local short, long = SureButtonRules.BARS[1], SureButtonRules.BARS[2]

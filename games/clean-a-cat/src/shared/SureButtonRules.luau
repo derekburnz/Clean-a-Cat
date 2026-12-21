@@ -48,18 +48,30 @@ end
 
 -- The button's face across with its word, its ink border and the words' outline left out (they draw outside it).
 function SureButtonRules.faceWidth(badge: number, words: number): number
-	return SureButtonRules.PAD + badge + SureButtonRules.GAP + math.ceil(words * SureButtonRules.TILE_SLACK)
+	return SureButtonRules.PAD
+		+ badge
+		+ SureButtonRules.GAP
+		+ math.ceil(words * SureButtonRules.TILE_SLACK)
 end
 
 -- Whether the word stays beside the badge in a tile `room` design px wide (nil: a row with room to spare). A
 -- player's larger text size can make "Buy?" wider than the price it took the place of; the badge alone still says
 -- yes, and the button never spills over the next tile. `snug`: a tile that only just holds the word, measured by
 -- the face (faceWidth).
-function SureButtonRules.keepsWord(badge: number, words: number, room: number?, snug: boolean?): boolean
+function SureButtonRules.keepsWord(
+	badge: number,
+	words: number,
+	room: number?,
+	snug: boolean?
+): boolean
 	if room == nil then
 		return true
 	end
-	return (if snug then SureButtonRules.faceWidth(badge, words) else SureButtonRules.width(badge, words)) <= room
+	return (
+		if snug
+			then SureButtonRules.faceWidth(badge, words)
+			else SureButtonRules.width(badge, words)
+	) <= room
 end
 
 SureButtonRules.BADGE_FILL = Color3.new(1, 1, 1)
