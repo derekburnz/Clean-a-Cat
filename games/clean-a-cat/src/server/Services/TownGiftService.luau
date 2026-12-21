@@ -472,6 +472,44 @@ local function step(clock: number)
 	end
 end
 
+-- (goalGiftOpen, issue 3810; Derek 2026-12-21: "on the \"you found your gift\" make it actually open a gift") The
+-- "Find your gift" goal's own gift, reached at `at` (GoalVarietyService checked the distance on the server): rolled
+-- from the same table, paid here and sent to that player for the gift roll pop-up, like a town gift. It does not
+-- count toward the daily town gift limit; a player's first gift still rolls a crate or better. Needs townGifts, so
+-- the client has the pop-up: false (nothing paid) when that is off, and the caller keeps its plain notice.
+function TownGiftService.openFor(player: Player, at: Vector3): boolean
+	if not LiveFlags.isOn(TownGiftRules.FLAG) then
+		return false
+	end
+	local save = DataService.get(player)
+	if save == nil then
+		return false
+	end
+	local day = TownGiftRules.today(save.townGifts, ChristmasRules.now())
+	local first = TownGiftRules.isFirst(save.townGifts)
+		and TownGiftRules.firstOn(
+			LiveFlags.isOn(TownGiftRules.FIRST_FLAG),
+			LiveFlags.isOn(CrateRules.FLAG)
+		)
+	if first then
+		-- saved before it pays: no longer a first gift, today's count as it was
+		save.townGifts = { day = day.day, count = day.count }
+	end
+	local roll = random:NextNumber()
+	local entry = if first then TownGiftRules.pickFirst(roll) else TownGiftRules.pick(roll)
+	pay(player, save, entry)
+	NetService.fire(
+		player,
+		TownGiftRules.REMOTE,
+		entry.id,
+		at,
+		TownGiftRules.DAILY_CAP - day.count,
+		first
+	)
+	Telemetry.event(player, "town_gift", TownGiftRules.rank(entry.rarity), { entry.id, "goal" })
+	return true
+end
+
 function TownGiftService.Init(_services: { [string]: any }) end
 
 function TownGiftService.Start()
