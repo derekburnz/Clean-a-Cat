@@ -434,7 +434,8 @@ local function cornerPill(
 	Kit.corner(pill, UDim.new(0.5, 0))
 	Kit.stroke(pill, 2).ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 	local pad = Instance.new("UIPadding")
-	pad.PaddingLeft, pad.PaddingRight = UDim.new(0, 6), UDim.new(0, 8)
+	-- room for the words' outline each side, which the label's own width leaves out (UI gate pillfit)
+	pad.PaddingLeft, pad.PaddingRight = UDim.new(0, 12), UDim.new(0, 14)
 	pad.Parent = pill
 	row(pill, true, 3)
 	if iconName then
@@ -609,6 +610,11 @@ local function oddsSheet(t: Tile, s: Sizes, holder: Instance, height: number)
 	local inside = box("Inside", scroll)
 	inside.AutomaticSize = Enum.AutomaticSize.Y
 	inside.Size = UDim2.new(1, -12, 0, 0)
+	local edge = Instance.new("UIPadding")
+	-- room for each row's rim inside the list's clip (UI gate strokeclip)
+	edge.PaddingLeft, edge.PaddingRight = UDim.new(0, 4), UDim.new(0, 4)
+	edge.PaddingTop, edge.PaddingBottom = UDim.new(0, 4), UDim.new(0, 4)
+	edge.Parent = inside
 	local layout = row(inside, false, 6)
 	layout.VerticalAlignment = Enum.VerticalAlignment.Top
 	local says: { string } = {}
@@ -722,14 +728,23 @@ local function gridTile(t: Tile, s: Sizes, parent: Instance, order: number, heig
 	local inner = s.tileWidth - 16
 	local crate = t.crate
 	local pool = t.pool
+	local used: number
 	if crate then
 		CrateOddsStrip.draw(card, inner, s.odds, s.small, crate).LayoutOrder = 4
+		used = s.odds
 	elseif pool and #pool > 0 then
 		poolRow(pool, inner, s.odds + s.small, s.small, card, 4)
+		used = s.odds + s.small
 	else
 		smallWords(t.extra or "", s.small - 2, 1, card, 4, "Extra")
+		used = s.small
 	end
-	buyButton(t, s, card, 5)
+	-- (issue 3757, Derek 2026-12-21: "certain money bubbles not in line fix that") the row above the price is as tall
+	-- on every card, so every price button sits on one line
+	local spacer = box("Spacer", card)
+	spacer.LayoutOrder = 5
+	spacer.Size = UDim2.fromOffset(1, math.max(0, s.odds + s.small - used))
+	buyButton(t, s, card, 6)
 end
 
 -- The grid card's height: picture, name, two lines, the chances row and the button.
@@ -740,7 +755,7 @@ local function gridHeightOf(s: Sizes): number
 		+ s.doesLines * (s.small + 2)
 		+ (s.odds + s.small)
 		+ s.button
-		+ 5 * 4
+		+ 6 * 4
 end
 
 -- (stallTrim) The trimmed card's height: picture, name, one short line and the button.
@@ -823,8 +838,10 @@ local function refreshGrid(
 		end
 	end
 	if shown then
-		-- at least two cards' room, so the list shows a few rows even when the grid needs only one row
-		oddsSheet(shown, s, holder, math.max(height, math.min(room, 2 * cardHeight)))
+		-- as tall as its rows need (no empty band under a short list), at most the screen's room: the rest scrolls
+		local prizes = #(shown.odds or {})
+		local need = s.button + 8 + prizes * (s.oddsRow + 6) + 10
+		oddsSheet(shown, s, holder, math.max(math.min(need, room), s.button + 8 + s.oddsRow + 12))
 		return
 	end
 	oddsFor = nil
