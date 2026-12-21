@@ -190,8 +190,8 @@ export type WearColumn = {
 -- Looks window's own picture for each item (CosmeticsViewRules.icon), which never depends on the tracks.
 CatPassViewRules.WEAR_PICTURES_FLAG = "wearPictures"
 
-local function iconOf(kind: string, item: string): string
-	if LiveFlags.isOn(CatPassViewRules.WEAR_PICTURES_FLAG) then
+local function iconOf(kind: string, item: string, isOn: IsOn): string
+	if isOn(CatPassViewRules.WEAR_PICTURES_FLAG) then
 		return CosmeticsViewRules.icon(kind, item)
 	end
 	if PassWearRules.isChristmas(kind, item) then
@@ -212,13 +212,13 @@ local function iconOf(kind: string, item: string): string
 	return WEAR_ICONS[kind] or "Pets"
 end
 
-local function wearCell(kind: string, item: string?, wear: PassWearRules.State): Cell?
+local function wearCell(kind: string, item: string?, wear: PassWearRules.State, isOn: IsOn): Cell?
 	if item == nil then
 		return nil
 	end
 	local name = PassWearRules.NAMES[item] or item
 	return {
-		icon = iconOf(kind, item),
+		icon = iconOf(kind, item, isOn),
 		words = name,
 		state = if table.find(wear.owned[kind] or {}, item)
 			then CatPassViewRules.GOT
@@ -247,14 +247,16 @@ local function shown(kind: string, wear: PassWearRules.State): { string }
 	return out
 end
 
-function CatPassViewRules.wardrobe(wear: PassWearRules.State): { WearColumn }
+-- `isOn` reads a switch (LiveFlags.isOn when nil), for tests.
+function CatPassViewRules.wardrobe(wear: PassWearRules.State, isOn: IsOn?): { WearColumn }
+	local read: IsOn = isOn or LiveFlags.isOn
 	local outfits = shown(PassWearRules.OUTFIT, wear)
 	local themes = shown(PassWearRules.THEME, wear)
 	local out: { WearColumn } = {}
 	for index = 1, math.max(#outfits, #themes) do
 		table.insert(out, {
-			top = wearCell(PassWearRules.OUTFIT, outfits[index], wear),
-			bottom = wearCell(PassWearRules.THEME, themes[index], wear),
+			top = wearCell(PassWearRules.OUTFIT, outfits[index], wear, read),
+			bottom = wearCell(PassWearRules.THEME, themes[index], wear, read),
 		})
 	end
 	return out

@@ -196,32 +196,37 @@ return function()
 				seen[key] = true
 			end
 		end)
-		it("gives every outfits and themes tile its own picture with wearPictures on (issue 3778)", function()
-			local ReplicatedStorage = game:GetService("ReplicatedStorage")
-			local LiveFlags = require(ReplicatedStorage.Shared.LiveFlags)
-			local PassWearRules = require(ReplicatedStorage.Shared.PassWearRules)
-			local CosmeticsViewRules = require(ReplicatedStorage.Shared.CosmeticsViewRules)
-			expect(LiveFlags.OFF_BY_DEFAULT[CatPassViewRules.WEAR_PICTURES_FLAG]).to.equal(true)
-			LiveFlags.setOverride(function(key: string, on: boolean): boolean
-				return key == CatPassViewRules.WEAR_PICTURES_FLAG or on
-			end)
-			local state: PassWearRules.State = {
-				owned = { outfit = { "BowTie", "CoolCap" }, theme = { "Mint", "Disco" } },
-				wear = {},
-			}
-			local seen = 0
-			for _, column in CatPassViewRules.wardrobe(state) do
-				for _, tile in { column.top, column.bottom } do
-					if tile then
-						seen += 1
-						local kind = tile.wearKind or ""
-						expect(tile.icon).to.equal(CosmeticsViewRules.icon(kind, tile.wearItem or ""))
-						expect(tile.icon ~= "Pets" and tile.icon ~= "Build").to.equal(true)
+		it(
+			"gives every outfits and themes tile its own picture with wearPictures on (issue 3778)",
+			function()
+				local ReplicatedStorage = game:GetService("ReplicatedStorage")
+				local LiveFlags = require(ReplicatedStorage.Shared.LiveFlags)
+				local PassWearRules = require(ReplicatedStorage.Shared.PassWearRules)
+				local CosmeticsViewRules = require(ReplicatedStorage.Shared.CosmeticsViewRules)
+				expect(LiveFlags.OFF_BY_DEFAULT[CatPassViewRules.WEAR_PICTURES_FLAG]).to.equal(true)
+				local state: PassWearRules.State = {
+					owned = { outfit = { "BowTie", "CoolCap" }, theme = { "Mint", "Disco" } },
+					wear = {},
+				}
+				local seen = 0
+				for _, column in
+					CatPassViewRules.wardrobe(state, function(key: string): boolean
+						return key == CatPassViewRules.WEAR_PICTURES_FLAG
+					end)
+				do
+					for _, tile in { column.top, column.bottom } do
+						if tile then
+							seen += 1
+							local kind = tile.wearKind or ""
+							expect(tile.icon).to.equal(
+								CosmeticsViewRules.icon(kind, tile.wearItem or "")
+							)
+							expect(tile.icon ~= "Pets" and tile.icon ~= "Build").to.equal(true)
+						end
 					end
 				end
+				expect(seen >= 9).to.equal(true)
 			end
-			LiveFlags.setOverride(nil)
-			expect(seen >= 9).to.equal(true)
-		end)
+		)
 	end)
 end
