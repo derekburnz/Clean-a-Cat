@@ -150,7 +150,8 @@ async function runProfile(profile, shard = parseShard(args.shard)) {
   }
   // (issue 2855) Every switch as it stands before a scene file's first scene, put back after its last one, so a
   // file that turns a switch on and leaves it on can no longer change the scene files after it. Scenes in one file
-  // still share their switches, in order, as the file wrote them.
+  // still share their switches, in order, as the file wrote them. Since issue 3822 uigate-scenes.luau's own list is
+  // put back the same way before the first scene file.
   const saveSwitches = lua.load(SAVE_SWITCHES, { name: 'uigate-save-switches', environment: env }).call()[0];
   const fn = (name) => ui.rawGet(name);
   const run = (f, settle) => fn('run').call(f, settle);
@@ -235,10 +236,13 @@ async function runProfile(profile, shard = parseShard(args.shard)) {
   };
   for (const name of names) {
     if (args.scene && !args.scene.split(',').includes(name)) continue; // one scene, or several in list order: A,B,C
-    const file = fileOf.get(name) ?? null;
+    // (issue 3822) the scenes of uigate-scenes.luau count as one file: they share their switches in order, as the
+    // file wrote them (about 50 of them leave one on for the scenes after), and the scene files after them start
+    // from the switches as setup left them
+    const file = fileOf.get(name) ?? 'uigate-scenes.luau';
     if (file !== fileOpen) {
       leaveFile();
-      if (file) restore = saveSwitches.call()[0];
+      restore = saveSwitches.call()[0];
       fileOpen = file;
     }
     // a Lua closure, not a host function: a pcall under a JS callback fails in luau-rs ("invalid async callback

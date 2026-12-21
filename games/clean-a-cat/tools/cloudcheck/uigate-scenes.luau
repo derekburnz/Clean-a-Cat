@@ -4889,7 +4889,8 @@ local SCENES = {
 -- with what it returns, so its scenes come after every scene here (the switches they turn on reach no older scene)
 -- and get none of the variant loops below. A file is called with the helpers table `h` and returns
 --   { scenes = { { "Name", function() ... end }, ... }, close = function() ... end }
--- `close` is optional: it puts back what its scenes changed, after the Scenes.close below. Read the UI as h.UI inside
+-- `close` is optional: it puts back what its scenes changed, after the Scenes.close below. Switches need none: uigate.mjs
+-- puts every switch back after each file's last scene, and after this file's list (issues 2855, 3822). Read the UI as h.UI inside
 -- a scene (it exists once setup has run). Copy uigate-scenes/Example.luau.
 local addedCloses = {}
 function Scenes.helpers()
