@@ -19,7 +19,15 @@ end
 local function swap(scene)
 	h.hud(true)
 	for _, key in
-		{ "cosmeticsMenu", "passWear", "collectionBonus", "looksClear", "looksEasy", "petAccessories", "windowFit" }
+		{
+			"cosmeticsMenu",
+			"passWear",
+			"collectionBonus",
+			"looksClear",
+			"looksEasy",
+			"petAccessories",
+			"windowFit",
+		}
 	do
 		h.flag(key, true)
 	end
@@ -27,7 +35,11 @@ local function swap(scene)
 	h.UI.setCoins(4987)
 	local Rules = h.UIShim.require("ReplicatedStorage.Shared.CosmeticsViewRules")
 	local wear = {
-		owned = { outfit = { "BowTie", "SantaHat", "ReindeerAntlers" }, theme = { "Mint" }, face = { "RoundSpecs" } },
+		owned = {
+			outfit = { "BowTie", "SantaHat", "ReindeerAntlers" },
+			theme = { "Mint" },
+			face = { "RoundSpecs" },
+		},
 		wear = { outfit = "SantaHat", theme = "Mint", face = "RoundSpecs" },
 	}
 	local tiles = {}
@@ -51,11 +63,19 @@ local function swap(scene)
 		return real(...)
 	end
 	local ok, problem = pcall(function()
-		for _, step in { { "Tab_accessory", "accessory", "all" }, { "Tab_theme", "theme", "all" }, {
-			"Filter_mine",
-			"theme",
-			"mine",
-		}, { "Filter_all", "theme", "all" }, { "Tab_outfit", "outfit", "all" } } do
+		for _, step in
+			{
+				{ "Tab_accessory", "accessory", "all" },
+				{ "Tab_theme", "theme", "all" },
+				{
+					"Filter_mine",
+					"theme",
+					"mine",
+				},
+				{ "Filter_all", "theme", "all" },
+				{ "Tab_outfit", "outfit", "all" },
+			}
+		do
 			local button = find(step[1], layer)
 			if not button then
 				error(scene .. ": no " .. step[1])
@@ -65,7 +85,10 @@ local function swap(scene)
 			if redraws > 0 then
 				error(scene .. ": " .. step[1] .. " drew the whole window " .. redraws .. " times")
 			end
-			if (card.AbsolutePosition - at).Magnitude > 1 or (card.AbsoluteSize - size).Magnitude > 1 then
+			if
+				(card.AbsolutePosition - at).Magnitude > 1
+				or (card.AbsoluteSize - size).Magnitude > 1
+			then
 				error(
 					string.format(
 						"%s: %s moved the card (%.0f,%.0f %.0fx%.0f, was %.0f,%.0f %.0fx%.0f)",
@@ -94,7 +117,16 @@ local function swap(scene)
 				end
 			end
 			if count ~= #want then
-				error(string.format("%s: %s shows %d tiles, %s has %d", scene, step[1], count, step[2], #want))
+				error(
+					string.format(
+						"%s: %s shows %d tiles, %s has %d",
+						scene,
+						step[1],
+						count,
+						step[2],
+						#want
+					)
+				)
 			end
 			local open = find("Tab_" .. step[2], layer)
 			if not open or open:GetAttribute("Open") ~= true then
@@ -118,6 +150,8 @@ return {
 		},
 	},
 	close = function()
-		h.UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.CosmeticsWindow").showFilter("all")
+		h.UIShim
+			.require("StarterPlayer.StarterPlayerScripts.Client.UI.CosmeticsWindow")
+			.showFilter("all")
 	end,
 }

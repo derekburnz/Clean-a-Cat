@@ -29,8 +29,8 @@
 -- locked look comes from (the CatPass paw, a bell, shard or coin price); a line under the tabs shows the worn look's
 -- picture and name and "3 / 12" owned; All and Mine chips at its right narrow the grid to the looks the player has
 -- (CosmeticsViewRules.action, status, filter). The grid keeps its height for every chip, so the window stays still.
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local GuiService = game:GetService("GuiService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -654,7 +654,13 @@ local function gridHeight(s: Sizes, short: boolean, width: number, count: number
 end
 
 -- (looksClear) the tab row, and (looksEasy) the status line or, on a short screen, the chips at the tab row's end
-local function heads(s: Sizes, holder: Frame, all: { CosmeticsViewRules.Tile }, easy: boolean, short: boolean)
+local function heads(
+	s: Sizes,
+	holder: Frame,
+	all: { CosmeticsViewRules.Tile },
+	easy: boolean,
+	short: boolean
+)
 	clearTabs(s, holder)
 	if easy and short then
 		-- (looksEasy) a short screen has no room for one more line: the chips end the tab row
@@ -813,7 +819,14 @@ function CosmeticsWindow.refresh()
 		RoomFill.spread(scroll, grid)
 	end
 	if LiveFlags.isOn(CLEAR_FLAG) then
-		drawn = { s = s, short = short, easy = easy, scroll = scroll, grid = grid, note = easy and #shown == 0 }
+		drawn = {
+			s = s,
+			short = short,
+			easy = easy,
+			scroll = scroll,
+			grid = grid,
+			note = easy and #shown == 0,
+		}
 	end
 	if easy and #shown == 0 and roomFill then
 		-- (roomFill) Mine with none owned yet: the CatPass's picture big in the middle of the grid's room
