@@ -140,12 +140,58 @@ local function swap(scene)
 	end
 end
 
+-- LooksKeep: Looks opened, then Pets, then Looks again with nothing changed keeps the drawing it had (the same grid
+-- and tiles): before, each Pets tab tap back to Looks built its about 500 pieces two or three times over.
+local function keep(scene)
+	h.hud(true)
+	for _, key in
+		{
+			"cosmeticsMenu",
+			"passWear",
+			"collectionBonus",
+			"looksClear",
+			"looksEasy",
+			"petAccessories",
+			"windowFit",
+		}
+	do
+		h.flag(key, true)
+	end
+	h.flag("looksSwap", true)
+	local Rules = h.UIShim.require("ReplicatedStorage.Shared.CosmeticsViewRules")
+	local wear = { owned = { outfit = { "BowTie" } }, wear = { outfit = "BowTie" } }
+	local tiles = {}
+	for _, tab in Rules.tabsNow(true) do
+		tiles[tab.kind] = Rules.tabTiles(tab, wear, true, nil)
+	end
+	h.UI.setCosmetics({ top = Rules.top(true, 5, wear), tiles = tiles })
+	h.UI.open("Cosmetics")
+	h.UIShim.advance(1)
+	local layer = game:GetService("Players").LocalPlayer
+		:FindFirstChildOfClass("PlayerGui").HUD.Root.Cosmetics
+	local first = find("Item_BowTie", layer)
+	h.UI.open("Pets")
+	h.UIShim.advance(1)
+	h.UI.open("Cosmetics")
+	h.UIShim.advance(1)
+	local again = find("Item_BowTie", layer)
+	if first == nil or again ~= first then
+		error(scene .. ": Looks drew its tiles again on a reopen with nothing changed")
+	end
+end
+
 return {
 	scenes = {
 		{
 			"LooksSwap",
 			function()
 				swap("LooksSwap")
+			end,
+		},
+		{
+			"LooksKeep",
+			function()
+				keep("LooksKeep")
 			end,
 		},
 	},

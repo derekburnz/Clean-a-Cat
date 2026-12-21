@@ -693,15 +693,36 @@ type Drawn = {
 	scroll: ScrollingFrame,
 	grid: Frame,
 	note: boolean,
+	-- (looksSwap) what the drawing was made for: a reopen (a Pets tab tap back to Looks) or a fill change that finds
+	-- them all the same keeps it as it is
+	base: string, -- the screen, the window's width and the switches it read
+	state: State,
+	tab: string,
+	filter: string,
+	spare: number, -- RoomFill.spare as it was read
+	used: number, -- the fill it drew (Window.filled)
+	-- the grid's rows run past its set height, so the fill is not used (windowBig grows the grid instead, and the
+	-- room read flips with that growth: 9 then 67 design px on a Pets tab tap, each a whole drawing)
+	overflow: boolean,
+	gridH: number,
+	cols: number,
 }
 local drawn: Drawn? = nil
 
-function CosmeticsWindow.refresh()
+-- (looksSwap) the room fill as the drawing reads it (0 with its switches off)
+local function spareNow(w: Window.Window): number
+	return if LiveFlags.isOn(FILL_FLAG) and RoomFill.on() then RoomFill.spare(w) else 0
+end
+
+-- `keep` (looksSwap): the window opened again or its room fill changed; a drawing made for the same looks, tab, chip,
+-- screen and room stays as it is. Before, a Pets tab tap to Looks built its about 500 pieces two or three times over.
+function CosmeticsWindow.refresh(keep: boolean?)
 	local w, holder = window, content
-	drawn = nil
+	local was = drawn
 	if w == nil or holder == nil or not w.layer.Visible then
-		return
+		return -- (looksSwap) a shut window keeps its drawing for the next open
 	end
+	drawn = nil
 	local scale, short = Kit.screenScale()
 	local s: Sizes = table.clone(if short then SIZES.short else SIZES.full)
 	s.tab = math.max(s.tab, math.ceil(MIN_TAP / scale))
@@ -720,6 +741,32 @@ function CosmeticsWindow.refresh()
 	-- empty card read as no height asked for the whole frame as fill, and the window shrank to hold it)
 	Window.fillPause(w)
 	Window.fit(w, width, s.band, s.title, s.badge)
+	local base = table.concat({
+		tostring(scale),
+		tostring(short),
+		tostring(width),
+		tostring(easyOn()),
+		tostring(LiveFlags.isOn(CLEAR_FLAG)),
+		tostring(LiveFlags.isOn(FILL_FLAG)),
+		tostring(RoomFill.on()),
+		tostring(LiveFlags.isOn(CosmeticsViewRules.ACCESSORY_FLAG)),
+	}, " ")
+	local spareRead = spareNow(w)
+	if
+		keep
+		and was
+		and LiveFlags.isOn(SWAP_FLAG)
+		and was.scroll.Parent ~= nil
+		and was.base == base
+		and was.state == state
+		and was.tab == tab
+		and was.filter == filter
+		and (was.overflow or was.spare == spareRead)
+	then
+		drawn = was
+		Window.filled(w, was.used)
+		return
+	end
 	for _, child in holder:GetChildren() do
 		if child:IsA("GuiObject") then
 			child:Destroy()
@@ -826,6 +873,15 @@ function CosmeticsWindow.refresh()
 			scroll = scroll,
 			grid = grid,
 			note = easy and #shown == 0,
+			base = base,
+			state = state,
+			tab = tab,
+			filter = filter,
+			spare = spareRead,
+			used = spare,
+			overflow = spare == 0 and 12 + rows * s.tile.Y + math.max(rows - 1, 0) * s.gap > gridH,
+			gridH = gridH,
+			cols = cols,
 		}
 	end
 	if easy and #shown == 0 and roomFill then
@@ -895,6 +951,9 @@ swap = function(kind: string)
 	for index, t in shown do
 		tile(t, d.s, d.grid, index)
 	end
+	d.tab, d.filter = tab, filter
+	local rows = math.ceil(#all / d.cols)
+	d.overflow = 12 + rows * d.s.tile.Y + math.max(rows - 1, 0) * d.s.gap > d.gridH
 	if pickedName then
 		local found = holder:FindFirstChild(pickedName, true)
 		if found and found:IsA("GuiObject") then
@@ -939,11 +998,13 @@ function CosmeticsWindow.build(root: Instance): Frame
 	w.close.Activated:Connect(function()
 		w.layer.Visible = false
 	end)
-	w.layer:GetPropertyChangedSignal("Visible"):Connect(CosmeticsWindow.refresh)
+	w.layer:GetPropertyChangedSignal("Visible"):Connect(function()
+		CosmeticsWindow.refresh(true)
+	end)
 	-- (roomFill) the room its tab group's frame leaves changed: the grid takes it
 	RoomFill.onFill(w, function()
 		if RoomFill.on() then
-			CosmeticsWindow.refresh()
+			CosmeticsWindow.refresh(true)
 		end
 	end)
 	local holder = box("Looks", w.body)
