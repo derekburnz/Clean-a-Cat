@@ -1,0 +1,1 @@
+- `wearPictures` (issue 3778): the CatPass Outfits and themes page shows each outfit and wall look's own picture, not the cat head or hammer stand-in. Client view only, no remote or save field. Needs a dev look at the page with Christmas on. May go live any time.

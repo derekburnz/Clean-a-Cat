@@ -22,6 +22,15 @@ return function()
 			expect(ResetRules.allowed(1, 2, false, 0)).to.equal(false)
 		end)
 
+		it("lets anyone reset while resetAnyone is on (issue 3783)", function()
+			expect(LiveFlags.OFF_BY_DEFAULT[ResetRules.ANYONE_FLAG]).to.equal(true)
+			expect(ResetRules.may(false, false, true)).to.equal(true)
+			expect(ResetRules.may(false, true, true)).to.equal(true)
+			expect(ResetRules.may(false, true, false)).to.equal(false)
+			expect(ResetRules.may(true, true, false)).to.equal(true)
+			expect(ResetRules.may(true, false, false)).to.equal(false)
+		end)
+
 		it("starts a new save and keeps the receipts and the passes", function()
 			local save = SaveSchema.template(100)
 			save.coins = 5000

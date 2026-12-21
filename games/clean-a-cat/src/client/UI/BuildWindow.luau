@@ -28,6 +28,7 @@ local HelperTabRules = require(Shared:WaitForChild("HelperTabRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local Passes = require(Shared:WaitForChild("Passes"))
 local PlainWordsRules = require(Shared:WaitForChild("PlainWordsRules"))
+local RoundFill = require(script.Parent:WaitForChild("RoundFill"))
 local TierBarRules = require(Shared:WaitForChild("TierBarRules"))
 local TierClearRules = require(Shared:WaitForChild("TierClearRules"))
 
@@ -943,7 +944,7 @@ local function drawTierBar(row: BuildViewRules.Row, s: Sizes, holder: Frame, wid
 		Kit.corner(track, UDim.new(0.5, 0))
 		Kit.stroke(track, 2)
 		local fill = frame("Fill", track)
-		fill.Size = UDim2.fromScale(if total > 0 then done / total else 0, 1)
+		RoundFill.set(fill, if total > 0 then done / total else 0) -- (barRound) inside the round ends
 		fill.BackgroundTransparency = 0
 		fill.BackgroundColor3 = BAR_GREEN
 		fill.Visible = done > 0
@@ -1540,7 +1541,10 @@ function redraw()
 		end
 		RoomFill.spread(tub)
 	end
-	RoomFill.spread(p.scroller)
+	-- (buildTop, issue 3764, Derek 2026-12-21: "if not many ugprades left bring them to the top no need for so much
+	-- blank space") the rows sit at the top of the list, under the tabs, and are not spread to its middle
+	-- The Tub tab's block keeps its spread over the whole list (it is one block, already as tall as the room).
+	RoomFill.spread(p.scroller, nil, LiveFlags.isOn("buildTop") and tub == nil)
 	local at = litAt
 	if at ~= nil then
 		-- the lit row in view: at the top of the list, or as far down as the list scrolls

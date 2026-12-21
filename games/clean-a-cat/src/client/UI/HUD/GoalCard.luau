@@ -19,6 +19,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local GoalAutoRules = require(Shared:WaitForChild("GoalAutoRules"))
 local GoalCardRules = require(Shared:WaitForChild("GoalCardRules"))
 local GuideViewRules = require(Shared:WaitForChild("GuideViewRules"))
+local RoundFill = require(script.Parent.Parent:WaitForChild("RoundFill"))
 
 local Icons = require(script.Parent:WaitForChild("Icons"))
 local Kit = require(script.Parent.Parent:WaitForChild("Kit"))
@@ -262,7 +263,7 @@ function GoalCard.draw(p: Pieces, view: View)
 	p.bar.Visible = barWide > 0
 	p.bar.Size = UDim2.fromOffset(barWide, R.BAR)
 	local fill = R.fill(view.progress, view.ready)
-	p.barFill.Size = UDim2.fromScale(fill, 1)
+	RoundFill.set(p.barFill, fill) -- (barRound) inside the round ends
 	p.barFill.BackgroundColor3 = if view.ready then Kit.tick() else Kit.GOLD
 	p.count.Visible = says ~= ""
 	p.count.Size = UDim2.fromOffset(countWide, R.FOOT)

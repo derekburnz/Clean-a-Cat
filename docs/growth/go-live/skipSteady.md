@@ -1,0 +1,1 @@
+- `skipSteady` (the Event Booth intro's Skip stays one size in the corner and clear of the card, issue 3785): client only, needs `bellIntro` on to be seen. May go live with `bellIntro`, once Derek has watched the intro on dev on a phone and a PC and seen Skip stay still while its bar fills.

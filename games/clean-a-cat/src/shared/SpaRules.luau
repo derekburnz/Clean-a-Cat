@@ -121,22 +121,28 @@ end
 
 -- The player asked for the photo of a styled cat. Returns the seconds until it may pay (0 means now), or nil
 -- when the cat is not ready for a photo or one is already waiting.
-function SpaRules.askPhoto(cat: Cat, now: number): number?
+-- (switch photoBeat, issue 3736) `beat`: a tutorial customer or Suds waits PhotoBeatRules' shorter visit.
+local function minVisit(cat: Cat, beat: boolean?): number
+	local PhotoBeatRules = require(script.Parent:WaitForChild("PhotoBeatRules"))
+	return PhotoBeatRules.minVisit(
+		beat == true,
+		cat.tutorial == true or cat.mascot == true,
+		SpaRules.MIN_VISIT_SECONDS
+	)
+end
+
+function SpaRules.askPhoto(cat: Cat, now: number, beat: boolean?): number?
 	if cat.stage ~= "styled" or cat.photoTaken then
 		return nil
 	end
 	cat.photoTaken = true
-	return math.max(0, cat.arrivedAt + SpaRules.MIN_VISIT_SECONDS - now)
+	return math.max(0, cat.arrivedAt + minVisit(cat, beat) - now)
 end
 
 -- Pays the photo. Returns PHOTO_COINS once, for a styled cat whose photo was asked for and that arrived at least
 -- MIN_VISIT_SECONDS ago; 0 otherwise.
-function SpaRules.photo(cat: Cat, now: number): number
-	if
-		cat.stage ~= "styled"
-		or not cat.photoTaken
-		or now - cat.arrivedAt < SpaRules.MIN_VISIT_SECONDS
-	then
+function SpaRules.photo(cat: Cat, now: number, beat: boolean?): number
+	if cat.stage ~= "styled" or not cat.photoTaken or now - cat.arrivedAt < minVisit(cat, beat) then
 		return 0
 	end
 	cat.stage = "done"

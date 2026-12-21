@@ -9,6 +9,10 @@
 --   QuestTabs.onWear(fn)          fn(titleId) on a title's Wear (the server checks it is owned)
 --   QuestTabs.onClaimAll(fn)      (claimAll, issue 2549) fn() on the Awards tab's Claim all, shown over the tracks
 --                                 while two or more stars wait; the server pays each that is won
+--   QuestTabs.rowClaimAll()       (questClaimRow, issue 3780) the stars waiting while the Claim all sits in QuestBook's
+--                                 tab row (two or more, switches on), else nil; the Awards tab then draws no row
+--   QuestTabs.setRowFits(fits)   (questClaimRow) false when the tab row has no room for it: the Awards row comes back
+--   QuestTabs.claimAll()          the Claim all press, sent to the onClaimAll listeners
 --   QuestTabs.height(tab, s)      the tab's content height in design px, for QuestBook's scroller
 --   QuestTabs.draw(tab, holder, s) draws the tab's cards into `holder` (a vertical list)
 --
@@ -22,7 +26,9 @@ local CatPassRules = require(Shared:WaitForChild("CatPassRules"))
 local CatPassViewRules = require(Shared:WaitForChild("CatPassViewRules"))
 local ClaimAllRules = require(Shared:WaitForChild("ClaimAllRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+local PawLess = require(Shared:WaitForChild("PawLess"))
 local QuestTabsViewRules = require(Shared:WaitForChild("QuestTabsViewRules"))
+local RoundFill = require(script.Parent:WaitForChild("RoundFill"))
 
 local ClaimAllButton = require(script.Parent:WaitForChild("ClaimAllButton"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
@@ -132,7 +138,7 @@ local function bar(
 	local inside = frame("Fill", track)
 	inside.BackgroundTransparency = 0
 	inside.BackgroundColor3 = colour
-	inside.Size = UDim2.fromScale(math.clamp(fill, 0, 1), 1)
+	RoundFill.set(inside, math.clamp(fill, 0, 1)) -- (barRound) inside the round ends
 	inside.Visible = fill > 0
 	Kit.corner(inside, UDim.new(0.5, 0))
 	return track
@@ -438,7 +444,7 @@ local function drawPass(holder: Instance, s: Sizes)
 	local top = card("PassLevel", holder, 1, passCardH(s))
 	top:SetAttribute("Says", `CatPass {view.level}, {view.points}, {view.days} left`)
 	local picSize = passCardH(s) - 24
-	local pic = tile(top, "Paw", picSize, QuestTabs.PASS_ACCENT)
+	local pic = tile(top, PawLess.icon("passPoint"), picSize, QuestTabs.PASS_ACCENT)
 	pic.AnchorPoint = Vector2.new(0, 0.5)
 	pic.Position = UDim2.new(0, inset, 0.5, 0)
 	local left = inset + picSize + 14
@@ -507,7 +513,7 @@ local function drawPass(holder: Instance, s: Sizes)
 		220,
 		high,
 		GO_FILL,
-		"Paw",
+		PawLess.icon("pass"),
 		QuestTabsViewRules.OPEN_PASS,
 		s.say + 2,
 		function()
@@ -541,9 +547,36 @@ local function claimAll()
 	end
 end
 
+-- (questClaimRow, issue 3780) Derek 2026-12-21: "move claim all for quests menu to be in line with the
+-- today/thisweek/awards just on the right of it not its own claim all row"
+QuestTabs.ROW_FLAG = "questClaimRow"
+local function inTabRow(): boolean
+	return LiveFlags.isOn(QuestTabs.ROW_FLAG) and ClaimAllButton.isOn()
+end
+-- false while QuestBook's tab row has no room even for the bare button (big text on a small phone): the Awards tab
+-- then keeps its own Claim all row
+local rowFits = true
+
+function QuestTabs.rowClaimAll(): number?
+	return if inTabRow() then awardsAll() else nil
+end
+
+function QuestTabs.setRowFits(fits: boolean)
+	rowFits = fits
+end
+
+function QuestTabs.claimAll()
+	claimAll()
+end
+
+-- the Awards tab's own Claim all row: its stars waiting, nil with none or while it sits in the tab row
+local function rowAll(): number?
+	return if inTabRow() and rowFits then nil else awardsAll()
+end
+
 local function drawAwards(holder: Instance, s: Sizes)
 	local order = 0
-	local waiting = awardsAll()
+	local waiting = rowAll()
 	if waiting and ClaimAllButton.isOn() then
 		-- (claimAllMiddle, issue 3512) centred, its red count inside the row
 		order += 1
@@ -638,7 +671,7 @@ function QuestTabs.height(tab: QuestTabsViewRules.Tab, s: Sizes): number
 	end
 	local rows = #awards.tracks
 	local total = rows * trackH(s)
-	if awardsAll() then
+	if rowAll() then
 		total += allH()
 		rows += 1
 	end

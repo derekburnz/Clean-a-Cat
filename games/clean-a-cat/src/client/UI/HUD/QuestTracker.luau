@@ -244,7 +244,11 @@ function QuestTracker.isShown(): boolean
 	if TipLine.isShown() and LiveFlags.isOn(QuestTracker.ONE_FLAG) then
 		return false
 	end
-	return guiding() or (flagsOn() and QuestViewRules.tracker(entries).mode ~= "none")
+	-- (goalEnd, issue 3734) with the guide on, the card is the guide's alone: once its fixed goals are done it has no
+	-- line, and the card goes rather than turning into the quest list
+	local guideOnly = LiveFlags.isOn(GuideRules.FLAG) and LiveFlags.isOn(GuideRules.END_FLAG)
+	return guiding()
+		or (flagsOn() and not guideOnly and QuestViewRules.tracker(entries).mode ~= "none")
 end
 
 function QuestTracker.startedShown(): boolean

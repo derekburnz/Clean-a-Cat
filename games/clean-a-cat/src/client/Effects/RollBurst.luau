@@ -14,12 +14,21 @@
 --
 --   RollBurst.at(t) -> (glow, reach, rays, degrees)   pure: at t seconds, the glow's and the rays' seen (0 to 1), the
 --                                                     rays' length (0 to 1) and their turn in degrees
+-- (crateFlow, issue 3741) when the won card carries BurstTier (1 Common to 5 Legendary) and BurstColour, set by
+-- UI/PetRoll with that switch on, the burst takes the pet's colour and grows with its tier (CrateFlowRules.burst):
+-- more rays, longer, a wider glow and more sparkles round the card. Without them it is the gold burst as before.
+--
+--   RollBurst.spots(n) -> { Vector2 }               pure: where n sparkles pop round the card (SPOTS for 3 or fewer)
 --   RollBurst.play(card, isOn?)                       plays it on `card` (does nothing if it is not in a row); when
 --                                                     isOn() turns false mid-roll the burst goes at once
 local RunService = game:GetService("RunService")
 
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
 local Client = script.Parent.Parent
 local Comfort = require(Client:WaitForChild("UI"):WaitForChild("Comfort"))
+local CrateFlowRules =
+	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("CrateFlowRules"))
 local Icons = require(Client:WaitForChild("UI"):WaitForChild("HUD"):WaitForChild("Icons"))
 
 local RollBurst = {}
@@ -71,6 +80,19 @@ function RollBurst.sparkle(t: number, i: number): (number, number)
 	return 1.1 - 0.5 * k, 1 - k
 end
 
+function RollBurst.spots(n: number): { Vector2 }
+	if n <= #RollBurst.SPOTS then
+		return table.move(RollBurst.SPOTS, 1, math.max(n, 0), 1, {})
+	end
+	local out: { Vector2 } = {}
+	for i = 1, n do
+		-- round the card, starting top left as SPOTS does, a little past its edges
+		local a = math.rad(-130 + (i - 1) * 360 / n)
+		table.insert(out, Vector2.new(0.62 * math.cos(a), 0.62 * math.sin(a)))
+	end
+	return out
+end
+
 local function corner(frame: GuiObject, radius: UDim)
 	local c = Instance.new("UICorner")
 	c.CornerRadius = radius
@@ -85,6 +107,20 @@ function RollBurst.play(card: GuiObject, isOn: (() -> boolean)?)
 	local screen = card:FindFirstAncestorOfClass("ScreenGui")
 	local still = Comfort.reducedMotion()
 	local quiet = still or Comfort.lessSparkle()
+	-- (crateFlow) the pet's colour and tier, when PetRoll set them
+	local tierValue = card:GetAttribute("BurstTier")
+	local colourValue = card:GetAttribute("BurstColour")
+	local tiered = type(tierValue) == "number" and typeof(colourValue) == "Color3"
+	local colour = if tiered
+		then (colourValue :: Color3):Lerp(Color3.new(1, 1, 1), 0.15)
+		else RollBurst.GOLD
+	local burstOf: CrateFlowRules.Burst? = if tiered
+		then CrateFlowRules.burstAt(tierValue :: number)
+		else nil
+	local rayCount = if burstOf then burstOf.rays else RollBurst.RAYS
+	local rayLength = if burstOf then RollBurst.RAY_LENGTH * burstOf.reach else RollBurst.RAY_LENGTH
+	local glowReach = if burstOf then burstOf.glow else 1
+	local spots = RollBurst.spots(if burstOf then burstOf.sparkles else #RollBurst.SPOTS)
 	local size = card.Size
 	local w, h = size.X.Offset, size.Y.Offset
 	-- the card's middle whatever its anchor (PetRoll centres the won card's anchor so it grows in place, issue 2275)
@@ -111,12 +147,12 @@ function RollBurst.play(card: GuiObject, isOn: (() -> boolean)?)
 		ring.Name = "Glow" .. i
 		ring.AnchorPoint = Vector2.new(0.5, 0.5)
 		ring.Position = UDim2.fromScale(0.5, 0.5)
-		ring.Size = UDim2.fromOffset(w + out * 2, h + out * 2)
-		ring.BackgroundColor3 = RollBurst.GOLD
+		ring.Size = UDim2.fromOffset(w + out * glowReach * 2, h + out * glowReach * 2)
+		ring.BackgroundColor3 = colour
 		ring.BackgroundTransparency = 1
 		ring.BorderSizePixel = 0
 		ring.ZIndex = #RollBurst.RINGS - i + 2
-		corner(ring, UDim.new(0, 16 + out))
+		corner(ring, UDim.new(0, 16 + out * glowReach))
 		ring.Parent = burst
 		table.insert(rings, { frame = ring, see = see })
 	end
@@ -134,19 +170,19 @@ function RollBurst.play(card: GuiObject, isOn: (() -> boolean)?)
 		turn.ZIndex = 1
 		turn.Parent = burst
 		spin = turn
-		for i = 1, RollBurst.RAYS do
+		for i = 1, rayCount do
 			local holder = Instance.new("Frame")
 			holder.Name = "Ray" .. i
 			holder.BackgroundTransparency = 1
 			holder.AnchorPoint = Vector2.new(0.5, 0.5)
 			holder.Position = UDim2.fromScale(0.5, 0.5)
 			holder.Size = UDim2.fromOffset(RollBurst.RAY_WIDTH, 0)
-			holder.Rotation = (i - 1) * 360 / RollBurst.RAYS
+			holder.Rotation = (i - 1) * 360 / rayCount
 			holder.ZIndex = 1
 			holder.Parent = turn
 			local ray = Instance.new("Frame")
 			ray.Name = "Beam"
-			ray.BackgroundColor3 = RollBurst.GOLD
+			ray.BackgroundColor3 = colour
 			ray.BackgroundTransparency = 1
 			ray.BorderSizePixel = 0
 			ray.Size = UDim2.fromScale(1, 0.5)
@@ -166,7 +202,7 @@ function RollBurst.play(card: GuiObject, isOn: (() -> boolean)?)
 	local top = if screen then screen:FindFirstChildWhichIsA("GuiObject") else nil
 	if not quiet and top then
 		local at = card.AbsolutePosition + card.AbsoluteSize / 2 - top.AbsolutePosition
-		for i, spot in RollBurst.SPOTS do
+		for i, spot in spots do
 			local star = Instance.new("ImageLabel")
 			star.Name = "CleanACat_Fx_RollSparkle" .. i
 			star.BackgroundTransparency = 1
@@ -196,7 +232,7 @@ function RollBurst.play(card: GuiObject, isOn: (() -> boolean)?)
 		if spin then
 			spin.Rotation = degrees
 		end
-		local length = math.floor(RollBurst.RAY_LENGTH * reach * 2 + 0.5)
+		local length = math.floor(rayLength * reach * 2 + 0.5)
 		for _, holder in rays do
 			holder.Size = UDim2.fromOffset(RollBurst.RAY_WIDTH, length)
 			local beam = holder:FindFirstChild("Beam") :: Frame?
@@ -234,7 +270,11 @@ function RollBurst.play(card: GuiObject, isOn: (() -> boolean)?)
 		end
 		local t = step()
 		if
-			t >= math.max(RollBurst.SECONDS, RollBurst.SPARKLE_SECONDS + 2 * RollBurst.SPARKLE_GAP)
+			t
+			>= math.max(
+				RollBurst.SECONDS,
+				RollBurst.SPARKLE_SECONDS + (#stars - 1) * RollBurst.SPARKLE_GAP
+			)
 		then
 			-- the rays and stars are done
 			done = true

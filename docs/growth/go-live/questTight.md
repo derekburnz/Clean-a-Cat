@@ -1,0 +1,1 @@
+- `questTight` (issue 3780): needs nothing. Today and This week quest rows stack close from the top, like Awards. May go live once Derek has seen it on dev.

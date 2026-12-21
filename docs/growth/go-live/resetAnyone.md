@@ -1,0 +1,1 @@
+- `resetAnyone` (Reset save row and confirm for every player in Settings, issue 3783): needs nothing else (reuses RequestResetSave and ResetRules.keep). May go live once Derek has tried the confirm on dev and checked a pass is still owned after a reset.

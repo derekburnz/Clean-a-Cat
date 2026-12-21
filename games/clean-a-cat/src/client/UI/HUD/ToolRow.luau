@@ -16,6 +16,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local PawLess = require(Shared:WaitForChild("PawLess"))
 local PickToolRules = require(Shared:WaitForChild("PickToolRules"))
 
 local Comfort = require(script.Parent.Parent:WaitForChild("Comfort"))
@@ -208,7 +209,7 @@ function ToolRow.build(root: Frame, changed: () -> ()): UIScale
 	pointer.Size = UDim2.fromOffset(PAW, PAW)
 	pointer.ZIndex = 3
 	pointer.Visible = false
-	Icons.draw("Paw", pointer)
+	Icons.draw(PawLess.icon("point"), pointer) -- (pawLess) the show-how finger
 	paw = pointer
 	frame.Parent = root
 	holder = frame

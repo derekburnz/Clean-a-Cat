@@ -410,6 +410,9 @@ function ToolOnCat.clip(name: string?, at: Vector3, biting: boolean): boolean
 	return true
 end
 
+local perfumeSide = 1 -- (toolSides) 1 on the screen's right of the spot, -1 on its left
+local PERFUME_HALF = 1 -- (toolSides) studs: the dead band is a share of this round his middle
+
 -- (switch perfumeNear, issue 3328) The perfume bottle for the pointer's ray: upright beside the spot the pointer is
 -- on (on the cat's fur at `hit`, else at his depth), its nozzle at that spot, in one pose all over the screen
 -- (PerfumeNearRules.pose). False when `name` is not the perfume or it could not show; the caller then carries on.
@@ -438,7 +441,14 @@ function ToolOnCat.perfume(
 		return false
 	end
 	setFaint(copy, false)
-	local pose = PerfumeNearRules.pose(spot, look, camera.CFrame.RightVector)
+	local right = camera.CFrame.RightVector
+	-- (switch toolSides, issue 3736) the bottle is held on the side of him the spot is on, its nozzle at the spot
+	local sides = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ToolSideRules"))
+	if LiveFlags.isOn(sides.FLAG) then
+		perfumeSide = sides.side((spot - centre):Dot(right), PERFUME_HALF, perfumeSide)
+		right = sides.right(right, perfumeSide)
+	end
+	local pose = PerfumeNearRules.pose(spot, look, right)
 	place(copy, CFrame.fromMatrix(pose.at, pose.x, pose.y, pose.z), mouse)
 	return true
 end

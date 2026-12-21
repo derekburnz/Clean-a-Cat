@@ -1,0 +1,1 @@
+- `expeditionRing` (issue 3720): needs `expeditionDesk` (and its `hotelExpeditions`). Walking onto the Expedition Desk's half ring in the Cat Hotel lobby opens the Expeditions window; walking off closes it; no hand prompt while it works. Client only. Live together with `expeditionDesk`, or any time after, once Derek has walked onto the ring on dev.

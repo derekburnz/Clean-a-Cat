@@ -28,7 +28,9 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CatRules = require(Shared:WaitForChild("CatRules"))
 local HeartRules = require(Shared:WaitForChild("HeartRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+local PawLess = require(Shared:WaitForChild("PawLess"))
 local QueueViewRules = require(Shared:WaitForChild("QueueViewRules"))
+local RoundFill = require(script.Parent:WaitForChild("RoundFill"))
 local SpaRules = require(Shared:WaitForChild("SpaRules"))
 
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
@@ -279,7 +281,7 @@ local function drawNeeds(
 		box.Position = UDim2.fromScale(0.5, 0.5)
 		box.Size = UDim2.fromScale(0.74, 0.74)
 		local locked = card.locked[need] == true
-		Icons.draw(NEED_ICON[need] or "Paw", box, locked)
+		Icons.draw(NEED_ICON[need] or PawLess.icon("wash"), box, locked)
 		if locked then
 			local lock = frame("Lock", dot)
 			lock.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -400,7 +402,7 @@ end
 
 local function showBar(entry: Bar)
 	local fill, colour, quick = barLook(entry.heart)
-	entry.fill.Size = UDim2.fromScale(math.clamp(fill, 0, 1), 1)
+	RoundFill.set(entry.fill, math.clamp(fill, 0, 1)) -- (barRound) inside the round ends
 	entry.fill.BackgroundColor3 = colour
 	local tag = entry.quick
 	if tag then
@@ -697,7 +699,7 @@ function QueueWindow.onPick(fn: (place: number) -> ())
 end
 
 function QueueWindow.build(root: Instance): Frame
-	local window = Window.new("Queue", "Who's next?", "Paw", root)
+	local window = Window.new("Queue", "Who's next?", PawLess.icon("wash"), root)
 	window.close.Activated:Connect(function()
 		window.layer.Visible = false
 	end)

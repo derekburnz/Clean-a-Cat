@@ -1,0 +1,1 @@
+- You row avatar face (youFace, issue 3793): `client/UI/PetsWindow.luau` (the who circle in drawSlot: rbxthumb headshot for the You row).

@@ -1,0 +1,1 @@
+- Take the cat tip repeats only on the first goal (switch `takeQuiet`, issue 3806): rules `src/shared/TakeQuietRules.luau` (spec `tests/specs/TakeQuietRules.spec.luau`); `src/client/UI/HUD/ShowHow.luau` (`step`, the everyTip task repeat).

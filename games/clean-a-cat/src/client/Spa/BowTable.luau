@@ -250,13 +250,16 @@ local function makeOutline(look: Model): Highlight
 	if LiveFlags.isOn(BowShowRules.FLAG) then
 		light.FillColor = YELLOW
 		local _, size = look:GetBoundingBox()
+		-- (bowPoint, issue 3736) a bigger arrow, higher over the bow, clear of the show-how finger's ring
+		local point = LiveFlags.isOn(BowRimRules.POINT_FLAG)
+		local lift = size.Y / 2 + 0.15 + (if point then BowRimRules.POINT_LIFT else 0)
 		local arrow = require(script.Parent:WaitForChild("TapArrow")).make(
-			BowShowRules.ARROW_PX,
+			if point then BowRimRules.POINT_ARROW_PX else BowShowRules.ARROW_PX,
 			look,
-			size.Y / 2 + 0.15
+			lift
 		)
 		arrow.Name = ARROW_NAME
-		arrow:SetAttribute("Lift", size.Y / 2 + 0.15)
+		arrow:SetAttribute("Lift", lift)
 		arrow.Parent = look
 		require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("Hints")).mark(arrow)
 	end
@@ -485,7 +488,8 @@ function BowTable.hold(
 		item.look = bow
 		item.was = bow:GetScale()
 		bow:ScaleTo(BowTableRules.BOW_SCALE)
-		if LiveFlags.isOn(BowRimRules.FLAG) then
+		-- (bowPoint, issue 3736) no rim: it showed as a blob beside the bow; the bow's own Highlight shows instead
+		if LiveFlags.isOn(BowRimRules.FLAG) and not LiveFlags.isOn(BowRimRules.POINT_FLAG) then
 			makeRim(item, bow) -- (bowRim) before the outline and arrow are added, so the copy carries neither
 		end
 		if LiveFlags.isOn(BowTableRules.SEEN_FLAG) then

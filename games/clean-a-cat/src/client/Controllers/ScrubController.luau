@@ -730,6 +730,11 @@ local function turnSide()
 	local step, fill = workOf(v)
 	-- (starterSlow) two turns a step, at a third and two thirds, until Bubble Soap is owned
 	local turns = WashPace.turns(v.slow, ScrubController.ownsSoap())
+	if step == "lather" then
+		-- (switch foamTurn, issue 3736) a quarter turn at a quarter, a half and three quarters: every side is foamed
+		local rules = require(Shared:WaitForChild("FoamTurnRules"))
+		turns = rules.turns(LiveFlags.isOn(rules.FLAG), turns)
+	end
 	if step == nil or not WashSidesRules.dueOf(step, fill, v.sides[step] or 0, turns) then
 		return
 	end
@@ -1260,10 +1265,7 @@ local function buildCat(asset: Model, parent: Instance, seat: CFrame, dirt: numb
 	local model = asset:Clone() :: Model
 	if dirt then
 		for _, piece in model:GetDescendants() do
-			if
-				piece:IsA("Model")
-				and not DirtRules.keeps(piece:GetAttribute(DirtRules.ATTRIBUTE), dirt)
-			then
+			if piece:IsA("Model") and not DirtRules.keeps(DirtRules.pieceLevel(piece), dirt) then
 				piece:Destroy()
 			end
 		end
@@ -2467,6 +2469,14 @@ end
 function ScrubController.snap(v: Visit)
 	showCamera(v, false)
 	report("RequestPhoto", v)
+	-- (switch photoBeat, issue 3736) the show-how hint on the camera goes with the tap, not when the pay lands
+	if LiveFlags.isOn("photoBeat") then
+		local rules = require(Shared:WaitForChild("PhotoBeatRules"))
+		local ShowHow = require(
+			script.Parent.Parent:WaitForChild("UI"):WaitForChild("HUD"):WaitForChild("ShowHow")
+		) :: any
+		ShowHow.setStage(rules.HINT_STAGE, nil)
+	end
 end
 
 -- (switch washNoWait, issue 3126) The camera has just come up for the photo: it snaps by itself
@@ -2684,6 +2694,7 @@ local function rinseAt(v: Visit, cat: Cat, point: Vector3, normal: Vector3)
 	local count = #v.suds
 	local soak = 0
 	local shareOf: { [Model]: number } = {}
+	local snapPuff: Model? = nil -- (rinseSnap) the puff nearest the aim
 	if slow then
 		local now = os.clock()
 		local last = sprayedAt[v]
@@ -2706,6 +2717,17 @@ local function rinseAt(v: Visit, cat: Cat, point: Vector3, normal: Vector3)
 		-- a puff the aim can never get close enough to would strand the bar one puff short of full, so when not one
 		-- puff is in reach the spray reaches the nearest (RinseRules.reachFor, Sync-Agent's 92% rinse)
 		reach = RinseRules.reachFor(reach, dists)
+		-- (switch rinseSnap, issue 3736) the puff nearest the aim pops after RinseRules.SNAP_SOAK of water, every
+		-- time, so the foam under the stream falls off at once wherever the player aims next
+		if nowOn and LiveFlags.isOn(RinseRules.SNAP_FLAG) then
+			local best = math.huge
+			for i, dist in dists do
+				if dist < best and dist <= reach then
+					best = dist
+					snapPuff = near[i]
+				end
+			end
+		end
 		local within = 0
 		for _, dist in dists do
 			if dist <= reach then
@@ -2738,7 +2760,14 @@ local function rinseAt(v: Visit, cat: Cat, point: Vector3, normal: Vector3)
 				soaked[puff] = wet
 				local own = soakScale[puff] or puff:GetScale()
 				soakScale[puff] = own
-				if wet < popNeed then
+				if
+					wet
+					< (
+						if puff == snapPuff
+							then math.min(popNeed, RinseRules.SNAP_SOAK)
+							else popNeed
+					)
+				then
 					puff:ScaleTo(own * (1 - RINSE_SHRINK * wet / soakNeed))
 					continue
 				end
@@ -3507,6 +3536,18 @@ function ScrubController.dryDone(v: Visit, cat: Cat)
 	v.dryAt = nil
 	v.dried = true
 	setWet(cat, 0)
+	-- (switch dryShake, issue 3736; Derek, 2026-12-21: "inbetween the blow dryer and putting bow on it doesn't feel
+	-- very fluid make it like shake or something after blow dryer done") a full bar's shake-off, as the other steps
+	-- have: the dry bar stays full while he shakes his dry fur out with a sparkle, then the bows come
+	if LiveFlags.isOn("dryShake") then
+		BrushShine.done(cat.model)
+		endStroke()
+		shakeOff(v, cat, "dry", function()
+			setStep(v, nil)
+			nextLater(v, cat)
+		end)
+		return
+	end
 	if LiveFlags.isOn(require(Shared:WaitForChild("DryStepRules")).SLOW_FLAG) then
 		-- (drySlow, issue 3495) dry at last: a shine and sparkle over the coat and a happy shake
 		BrushShine.done(cat.model)
@@ -4207,6 +4248,42 @@ local function turnWhenClean(v: Visit?)
 	end
 end
 
+-- (turnClean, issue 3788) From the Heartbeat: every ScrubRules.CLEAN_EVERY of the scrub, finger down or not, he turns
+-- to show mud left round the back once no mud the player can reach is left on the side in view. Before, that turn was
+-- tried only on a pointer move and dropped for good inside SIGHT_GAP of the last turn. A field: near 200 locals.
+ScrubController.cleanLookAt = -math.huge
+function ScrubController.cleanTurnTick(v: Visit?)
+	local cat = if v then v.cat else nil
+	local camera = Workspace.CurrentCamera
+	if
+		v == nil
+		or cat == nil
+		or camera == nil
+		or v.stage ~= "dirty"
+		or v.scrub.revealed
+		or v.shaking ~= nil
+		or turningCat ~= nil
+		or not LiveFlags.isOn(ScrubRules.CLEAN_FLAG)
+	then
+		return
+	end
+	local now = os.clock()
+	if not ScrubRules.cleanTurnDue(now, ScrubController.cleanLookAt, v.sight.turnAt) then
+		return
+	end
+	ScrubController.cleanLookAt = now
+	local centre = cat.model:GetPivot().Position
+	local offsets, _, blocked = ScrubController.mudLeft(v, cat)
+	local toCamera = camera.CFrame.Position - centre
+	if not ScrubRules.sideClean(offsets, toCamera, blocked) then
+		return
+	end
+	local yaw = ScrubRules.turnToShow(offsets, toCamera, #offsets, blocked)
+	if yaw then
+		turnBy(v, cat, yaw)
+	end
+end
+
 -- Studio only, for Sync-Agent's runs: a test sets the Workspace attribute TEST_STEP_ATTRIBUTE (from the server or the
 -- client) and the drag the current step needs is finished through the same paths a finger takes: every mud patch is
 -- rubbed off, the brush strokes run out, the Bubble Bath's swirl ends or each long-clawed paw is clipped. Taps (a bow,
@@ -4837,7 +4914,7 @@ local function buildMarker(v: Visit): BasePart
 	box.BackgroundTransparency = 1
 	box.Size = UDim2.fromScale(1, 1)
 	box.Parent = board
-	Icons.draw("Paw", box)
+	Icons.draw(require(Shared:WaitForChild("PawLess")).icon("washMarker"), box) -- (pawLess) required here: no top level room
 	TweenService:Create(board, MARKER_BOB, { StudsOffset = Vector3.new(0, MARKER_UP + 0.5, 0) })
 		:Play()
 	local prompt = Instance.new("ProximityPrompt")
@@ -5247,6 +5324,7 @@ local function enable()
 		ScrubController.padTick(dt) -- (padWash) the gamepad's wash hand follows the left stick
 		ScrubController.clawFollow(visit) -- (stepsFinish) the claw close-up follows a cat that moved
 		ScrubController.clipKeep(visit) -- (clipStay, issue 3325) the clipper stays under the next claw
+		ScrubController.cleanTurnTick(visit) -- (turnClean, issue 3788) he turns once the side in view is clean
 		-- (rinseSlow, issue 1313) a finger held still on him keeps the shower spraying there
 		local hold = rinseHold
 		if hold then

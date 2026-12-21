@@ -1,0 +1,1 @@
+- Awards rows sent again once the switches are read (issue 3790; switch `awardsFull`): `src/server/Services/AchievementService.luau` (resendAll in Start).

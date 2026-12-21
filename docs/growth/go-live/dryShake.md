@@ -1,0 +1,1 @@
+- `dryShake` the shake after the blow dry (issue 3736). Needs dryHold and washMeter. Client only; may go live once Derek has seen the dry run into the bows on dev.

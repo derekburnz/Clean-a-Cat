@@ -49,4 +49,18 @@ return function()
 			expect(BowRimRules.PERIOD >= 1).to.equal(true)
 		end)
 	end)
+	describe("BowRimRules bowPoint (issue 3736)", function()
+		it("ships behind a switch that starts off", function()
+			local LiveFlags = require(
+				game:GetService("ReplicatedStorage")
+					:WaitForChild("Shared")
+					:WaitForChild("LiveFlags")
+			) :: any
+			expect(LiveFlags.OFF_BY_DEFAULT[BowRimRules.POINT_FLAG]).to.equal(true)
+		end)
+		it("makes the arrow bigger and higher than bowShow's", function()
+			expect(BowRimRules.POINT_ARROW_PX > 34).to.equal(true)
+			expect(BowRimRules.POINT_LIFT > 0).to.equal(true)
+		end)
+	end)
 end

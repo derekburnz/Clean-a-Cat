@@ -76,6 +76,12 @@ local function refresh()
 	marked = desk
 end
 
+-- (expeditionRing, issue 3720) the check-in on the player's own plot, for WalkUpController's ring; nil while the switch
+-- is off or the desk is not standing
+function ExpeditionDeskController.desk(): Model?
+	return if ExpeditionDeskRules.on(LiveFlags.isOn) then deskModel() else nil
+end
+
 function ExpeditionDeskController.Init(_controllers: { [string]: any }) end
 
 function ExpeditionDeskController.Start()

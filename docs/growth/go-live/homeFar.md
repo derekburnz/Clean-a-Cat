@@ -1,0 +1,1 @@
+- `homeFar` (issue 3767, Derek 2026-12-21: a back to spa button at the bottom of the screen that shows only when far from the spa): needs `townMap` and `townRing` on. Client only, no save or remote change. May go live once Derek has seen on dev that the Spa pill shows only out in the town, not on his own forecourt, takes him home on a tap and goes when he walks back near the spa.
