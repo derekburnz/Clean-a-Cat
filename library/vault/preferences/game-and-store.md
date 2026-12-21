@@ -28,3 +28,4 @@ areas: [gameplay, design, growth, tools, sound, qa]
 - **After launch:** update every week; every trial runs one week, then ask keep or remove. (2026-12-05)
 - **Public repo:** no money figures, sales numbers or account status in docs, issues or the library. Check: [public-repo-leaks](../recurring/public-repo-leaks.md)
 - **Store page video:** follow the repo steps ([gameplay-take](../../areas/motion-fx/video-tools/page-video/gameplay-take.md): HUD on, game camera, 1x, real 1920x1080, under 45 s) and record only after the in-shot fixes are in. "make sure next time pc is online that it is recorded properly" (2026-12-19, issue 3567)
+- **Tub look upgrades are instant**, no timer or bar, and **construction never shows in the wash view**: "make these type of tub upgrades no timer", "make sure construction areas never ruin minigame scene" (2026-12-21, issue 3729, `tubNow`, `washNoSite`)

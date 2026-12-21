@@ -1,0 +1,1 @@
+- `supplyUsing` (issue 3729): the Supplies window's green chip on an item in use says Using in place of Ready. Client only, words only. Check on dev: Supplies tab, tap Use on an item. May go live once seen on dev.

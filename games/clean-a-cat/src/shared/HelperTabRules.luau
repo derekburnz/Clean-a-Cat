@@ -169,6 +169,18 @@ function HelperTabRules.view(
 	now: number,
 	isOn: IsOn
 ): View
+	-- (tubNow, issue 3729) a tub look still running from before the switch is built by the server at once: drawn
+	-- as built, never as a bar
+	local seen = built
+	for _, build in builds do
+		if not built[build.item] and BuildRules.instant(build.item, isOn) then
+			if seen == built then
+				seen = table.clone(built)
+			end
+			seen[build.item] = true
+		end
+	end
+	built = seen
 	local look = TubLookRules.look(built)
 	local best = 0
 	for step, id in HelperTabRules.IDS do
@@ -274,6 +286,9 @@ function HelperTabRules.thenLine(button: Button): string?
 	end
 	if pay == nil or seconds == nil then
 		return nil
+	end
+	if seconds <= 0 then
+		return `{HelperTabRules.percent(pay)}.` -- (tubNow) bought at once: no time to say
 	end
 	return `{HelperTabRules.percent(pay)}. Takes {BuildViewRules.time(seconds)} to build.`
 end

@@ -497,6 +497,29 @@ local function withoutPrice(item: Item): Item
 	return made
 end
 
+-- (switch tubNow, issue 3729, Derek 2026-12-21: "make these type of tub upgrades no timer and remove the timer bar")
+-- A tub look step (Wood, Porcelain, Marble, Gold Tubs) is bought, not built: no time, built on purchase, and it neither
+-- waits for nor holds the builder.
+BuildRules.NOW_FLAG = "tubNow"
+
+function BuildRules.instant(id: string, isOn: IsOn?): boolean
+	local base = BuildRules.ITEMS[id]
+	return base ~= nil and base.alsoFlag == "tubLook" and isOn ~= nil and isOn(BuildRules.NOW_FLAG)
+end
+
+-- (tubNow) an item as it is with no time: one frozen copy of each, made the first time.
+local noTime: { [Item]: Item } = {}
+local function withoutTime(item: Item): Item
+	local made = noTime[item]
+	if made == nil then
+		local copy = table.clone(item)
+		copy.seconds = 0
+		made = table.freeze(copy) :: Item
+		noTime[item] = made
+	end
+	return made
+end
+
 function BuildRules.item(id: string, isOn: IsOn?): Item?
 	local item = tuned(id, isOn)
 	if item and isOn and isOn(BuildLineRules.FLAG) then
@@ -505,7 +528,25 @@ function BuildRules.item(id: string, isOn: IsOn?): Item?
 	if item and isOn and isOn(SpaTierRules.FREE_FLAG) and SpaTierRules.up(id) then
 		return withoutPrice(item)
 	end
+	if item and BuildRules.instant(id, isOn) then
+		return withoutTime(item)
+	end
 	return item
+end
+
+-- (tubNow) Running builds of instant items end now: each counts as built, so a tub look started before the switch
+-- went on stops holding the builder. Gives the ids it ended.
+function BuildRules.endInstant(state: State, isOn: IsOn): { string }
+	local ended: { string } = {}
+	for _, slot in BuildRules.SLOTS do
+		local build = state.builds[slot]
+		if build and BuildRules.instant(build.item, isOn) then
+			state.stations[build.item] = true
+			state.builds[slot] = nil
+			table.insert(ended, build.item)
+		end
+	end
+	return ended
 end
 
 -- Whether item `id` is in the game under the switches `isOn`: its own switches on and not hidden by others.
@@ -631,7 +672,8 @@ function BuildRules.canStart(
 			running = running or state.builds[slot]
 		end
 	end
-	if running ~= nil then
+	-- (tubNow) an instant step takes no builder, so a running build does not hold it back
+	if running ~= nil and not BuildRules.instant(id, isOn) then
 		local busy = BuildRules.ITEMS[running.item]
 		return false, `Wait for the {if busy then busy.name else "build"} to finish`
 	end
@@ -672,7 +714,12 @@ function BuildRules.start(
 	end
 	local item = BuildRules.item(id, isOn) :: Item
 	state.coins -= item.price
-	state.builds[item.slot] = { item = id, endsAt = now + item.seconds }
+	if BuildRules.instant(id, isOn) then
+		-- (tubNow) built on purchase: the slot stays as it is, so a build running there goes on
+		state.stations[id] = true
+	else
+		state.builds[item.slot] = { item = id, endsAt = now + item.seconds }
+	end
 	return item.price
 end
 
