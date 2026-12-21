@@ -54,6 +54,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CarryRules = require(Shared:WaitForChild("CarryRules"))
 local CatalogueRules = require(Shared:WaitForChild("CatalogueRules"))
 local CounterRules = require(Shared:WaitForChild("CounterRules"))
+local DoorLeaveRules = require(Shared:WaitForChild("DoorLeaveRules"))
 local HelperReturnRules = require(Shared:WaitForChild("HelperReturnRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
@@ -252,8 +253,88 @@ local function put(copy: Model, ground: CFrame)
 	end
 end
 
--- The copy walks off happy and is gone: a flat one itself, another as a copy of it (CustomerLeave).
-local function walkOff(copy: Model)
+-- (switch doorLeave, issue 3739) In the walk-in room a flat owner leaves through the door: they stand up from their
+-- seat, walk across the lobby and out of the doorway (DoorLeaveRules.path), fade over the last leg on the street and
+-- are gone. Reduced Motion: they fade where they stand. False when this does not apply (switch off, not the walk-in
+-- room or not on the player's plot, or not a flat figure): the caller walks them off as before.
+local function doorOut(copy: Model, sat: boolean?): boolean
+	if
+		not LiveFlags.isOn(DoorLeaveRules.FLAG)
+		or not SpaLayout.inside()
+		or not SpaLayout.onPlot(player)
+	then
+		return false
+	end
+	local ground = FlatFigures.groundOf(copy)
+	if ground == nil then
+		return false
+	end
+	local from = (ground :: CFrame).Position
+	local seated = sat == true or copy:GetAttribute(WaitAreaRules.SEAT_ATTRIBUTE) ~= nil
+	copy:SetAttribute(WaitAreaRules.SEAT_ATTRIBUTE, nil) -- (ownerSit) they stand up to go
+	local still = Effects.reducedMotion()
+	local door = SpaLayout.spot(SpaLayout.DOOR_SPOT, player)
+	local points = DoorLeaveRules.path(from, door.Position, door.LookVector)
+	local seconds = if still then CustomerLeave.STILL_FADE else DoorLeaveRules.seconds(from, points)
+	local wait = if seated and not still then DoorLeaveRules.STAND_SECONDS else 0
+	local began = os.clock()
+	local looks: { Instance }? = nil
+	local connection: RBXScriptConnection? = nil
+	connection = RunService.PreRender:Connect(function()
+		local t = os.clock() - began - wait
+		if t >= seconds or copy.Parent == nil then
+			if connection then
+				connection:Disconnect()
+				connection = nil
+			end
+			if not FlatFigures.destroy(copy) then
+				copy:Destroy()
+			end
+			return
+		end
+		if t < 0 then
+			return -- standing up from the seat
+		end
+		local seen = 0
+		if still then
+			seen = t / seconds
+		else
+			local spot, facing, fade = DoorLeaveRules.at(from, points, t)
+			seen = fade
+			put(
+				copy,
+				if facing
+					then CFrame.lookAt(spot, spot + facing)
+					else CFrame.new(spot) * ground.Rotation
+			)
+		end
+		if seen > 0 then
+			-- the figure, its carrier and the clean cat in it, gathered once as the fade starts
+			local list = looks
+			if list == nil then
+				local made: { Instance } = {}
+				for _, d in copy:GetDescendants() do
+					if d:IsA("BasePart") or d:IsA("Decal") then
+						table.insert(made, d)
+					end
+				end
+				looks = made
+				list = made
+			end
+			for _, item in list :: { Instance } do
+				(item :: any).LocalTransparencyModifier = seen
+			end
+		end
+	end)
+	return true
+end
+
+-- The copy walks off happy and is gone: (doorLeave) out of the door in the walk-in room, else a flat one itself and
+-- another as a copy of it (CustomerLeave). `sat`: they were on their seat until just now (its mark already gone).
+local function walkOff(copy: Model, sat: boolean?)
+	if doorOut(copy, sat) then
+		return
+	end
 	if not FlatFigures.walkOff(copy, true) then
 		pcall(CustomerLeave.leave, copy, true)
 	end
@@ -680,8 +761,9 @@ local function meetAtCarrier(owner: Owner, carrier: Model, cat: Model, kind: str
 			end
 			pickUp(owner)
 			seatCat(copy, owner.kind or kind)
+			local sat = copy:GetAttribute(WaitAreaRules.SEAT_ATTRIBUTE) ~= nil
 			copy:SetAttribute(WaitAreaRules.SEAT_ATTRIBUTE, nil) -- (ownerSit) they stand up to go
-			walkOff(copy)
+			walkOff(copy, sat)
 		end)
 	end
 	CatWalkOut.play(cat, to, curl)
@@ -840,8 +922,9 @@ function OwnerPickup.helperBack(id: string, seconds: number, kind: string?)
 				end
 				pickUp(owner)
 				seatCat(copy, owner.kind or kind)
+				local sat = copy:GetAttribute(WaitAreaRules.SEAT_ATTRIBUTE) ~= nil
 				copy:SetAttribute(WaitAreaRules.SEAT_ATTRIBUTE, nil) -- (ownerSit) they stand up to go
-				walkOff(copy)
+				walkOff(copy, sat)
 			end)
 			return
 		end
@@ -852,8 +935,9 @@ function OwnerPickup.helperBack(id: string, seconds: number, kind: string?)
 		task.delay(OwnerPickup.HAND_PAUSE, function()
 			release()
 			if copy:IsDescendantOf(Workspace) then
+				local sat = copy:GetAttribute(WaitAreaRules.SEAT_ATTRIBUTE) ~= nil
 				copy:SetAttribute(WaitAreaRules.SEAT_ATTRIBUTE, nil)
-				walkOff(copy)
+				walkOff(copy, sat)
 			end
 		end)
 	end)
