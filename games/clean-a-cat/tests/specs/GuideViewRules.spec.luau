@@ -71,12 +71,21 @@ return function()
 			expect(line and line.progress).to.equal(`12 / {GuideRules.MORE_FIRST}`)
 		end)
 
-		it("has no line past the chain under goalEnd, and keeps the fixed goals (issue 3734)", function()
-			local n = #GuideRules.STEPS
-			expect(GuideViewRules.line(n + 1, 12, nil, nil, nil, nil, nil, nil, true)).to.equal(nil)
-			expect(GuideViewRules.line(n + 1, 12, nil, nil, nil, nil, nil, nil, false)).never.to.equal(nil)
-			expect(GuideViewRules.line(n, 0, nil, nil, nil, nil, nil, nil, true)).never.to.equal(nil)
-		end)
+		it(
+			"has no line past the chain under goalEnd, and keeps the fixed goals (issue 3734)",
+			function()
+				local n = #GuideRules.STEPS
+				expect(GuideViewRules.line(n + 1, 12, nil, nil, nil, nil, nil, nil, true)).to.equal(
+					nil
+				)
+				expect(GuideViewRules.line(n + 1, 12, nil, nil, nil, nil, nil, nil, false)).never.to.equal(
+					nil
+				)
+				expect(GuideViewRules.line(n, 0, nil, nil, nil, nil, nil, nil, true)).never.to.equal(
+					nil
+				)
+			end
+		)
 
 		it("is nil with no step", function()
 			expect(GuideViewRules.line(nil, 0)).to.equal(nil)
