@@ -14,6 +14,8 @@
 --           sparkles for a rarer pet; from Epic up the band flashes once and from Legendary up it gives a small
 --           shake. All of it after the stop: nothing rarer shows or sounds before it (monetization-policy, no
 --           near-miss build-up; RollRules keeps the roll the same length for every pet)
+--   skip     a tap skips every opening, the first included (Derek: "cant click to skip pet crate opening for first
+--           crate fix that")
 --   hand-off the roll fades out into the pet card, and the card after a roll shows the pet at once: no crate shake,
 --           no burst and no second pop (Effects/CrateReveal.wordOnly), only the rarity word lands
 -- Pure, so tests/specs/CrateFlowRules.spec.luau covers it.

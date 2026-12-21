@@ -111,6 +111,11 @@ end
 function PetRoll.play(strip: { string }, canSkip: boolean, done: () -> (), heading: string?)
 	playing = true
 	local flow = LiveFlags.isOn(CrateFlowRules.FLAG)
+	if flow then
+		-- (crateFlow) Derek, 2026-12-21: "cant click to skip pet crate opening for first crate fix that": a tap skips
+		-- every opening, the first included
+		canSkip = true
+	end
 	local screen = Instance.new("ScreenGui")
 	screen.Name = "CleanACat_PetRoll"
 	screen.DisplayOrder = 50
