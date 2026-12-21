@@ -1,0 +1,1 @@
+- Waiting owners leave through the door (doorLeave, issue 3739): `shared/DoorLeaveRules.luau` (lane path to the doorway and out, timing, fade), `client/Spa/OwnerPickup.luau` (`doorOut`, called from `walkOff`), spec `tests/specs/DoorLeaveRules.spec.luau`.
