@@ -69,7 +69,7 @@ function CounterLook.dress(plot: Model, theme: Model, item: string?)
 		CounterLook.undress(theme)
 		return
 	end
-	local list = painted[theme] or {}
+	local list: { [BasePart]: Color3 } = painted[theme] or {}
 	painted[theme] = list
 	for _, child in plot:GetChildren() do
 		if CounterLookRules.isCounter(child.Name, SpaLayout.COUNTER_WALL_ASSET) then
