@@ -502,6 +502,8 @@ local function drawCard(
 	card.numberPill.Size = UDim2.fromOffset(numberH + 8, numberH)
 	card.number.TextSize = s.number
 	card.number.Text = tostring(gift.number)
+	-- (freePetSolo, issue 3800; Derek 2026-12-21: "not sure what the 1/2 are ... remove it not needed") no step number
+	card.numberPill.Visible = not LiveFlags.isOn(FreePetViewRules.SOLO_FLAG)
 	local coins = gift.coins
 	card.chip.Visible = coins ~= nil
 	if coins then
