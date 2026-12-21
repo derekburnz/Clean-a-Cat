@@ -10,6 +10,8 @@ areas: [ui, design]
 - **A window fills a phone:** centred left to right and top to bottom, using most of the screen, never hanging low, little scrolling. (2026-12-09; said again 2026-12-15: "the menus are off centred and not using the entire screen still") Check: [menus-not-filling-phone](../recurring/menus-not-filling-phone.md)
 - **Nothing cut off** at the sides, no control outside its box. (2026-12-16)
 - **Nothing resizes, stretches or flashes while a window is open:** a tab switch or a toggle keeps the frame still and changes smoothly. (2026-12-16, said twice that morning; issues 3280 and 3322, switches windowSteady and tabFade)
+- **A tab switch has no lag spike:** "little lag spikje when switching between these tabs" (Looks tabs), then "switching between looks/pets tab is slightly laggy". Redraw only what changes; reopening a window with nothing changed keeps its drawing. (2026-12-21; issue 3723, switch looksSwap)
+- **Spa decor is its own tab of Upgrades, not part of the pets' Looks,** split by part ("lights/wallpaper/roof/counter"), with no line of worn looks and counts ("it just adds bloat and confusion"). Pieces of different parts, and cat accessories of different types, wear together. (2026-12-21; issues 3724, 3768, switch spaDecorTab)
 - **Phone and PC layouts may differ.** Build the phone layout for the phone; do not shrink the PC one. (2026-12-16)
 - **Every menu is checked on every device** (phones, tablet, PC, TV), and with a controller: B goes back, bumpers change tabs. (2026-12-15, 2026-12-16)
 - Windows close on a tap outside or on the X; a popout too. (2026-12-09, 2026-12-16)

@@ -17,23 +17,29 @@ end
 
 local function setup()
 	h.hud(true)
-	for _, key in {
-		"cosmeticsMenu",
-		"passWear",
-		"collectionBonus",
-		"looksClear",
-		"looksEasy",
-		"petAccessories",
-		"windowFit",
-		"looksSwap",
-		"spaDecorTab",
-	} do
+	for _, key in
+		{
+			"cosmeticsMenu",
+			"passWear",
+			"collectionBonus",
+			"looksClear",
+			"looksEasy",
+			"petAccessories",
+			"windowFit",
+			"looksSwap",
+			"spaDecorTab",
+		}
+	do
 		h.flag(key, true)
 	end
 	h.UI.setCoins(4987)
 	local Rules = h.UIShim.require("ReplicatedStorage.Shared.CosmeticsViewRules")
 	local wear = {
-		owned = { outfit = { "BowTie", "SantaHat" }, theme = { "Mint", "SnowyRoof" }, face = { "RoundSpecs" } },
+		owned = {
+			outfit = { "BowTie", "SantaHat" },
+			theme = { "Mint", "SnowyRoof" },
+			face = { "RoundSpecs" },
+		},
 		wear = { outfit = "SantaHat", theme = "Mint", face = "RoundSpecs" },
 	}
 	local tiles = {}
@@ -74,7 +80,9 @@ local scenes = {
 			-- every group tab shows its own looks, each with its pill
 			local shown = Rules.tabsIn(Rules.SPA_WINDOW, true, true, tiles)
 			if #shown < 3 then
-				error("SpaDecorTab: " .. #shown .. " group tabs, want walls, counter, lights and more")
+				error(
+					"SpaDecorTab: " .. #shown .. " group tabs, want walls, counter, lights and more"
+				)
 			end
 			for _, group in shown do
 				local button = find("Tab_" .. group.kind, layer)
@@ -95,7 +103,14 @@ local scenes = {
 				end
 				local want = #Rules.tilesOf(tiles, group.kind)
 				if count ~= want then
-					error(string.format("SpaDecorTab: %s shows %d looks, has %d", group.kind, count, want))
+					error(
+						string.format(
+							"SpaDecorTab: %s shows %d looks, has %d",
+							group.kind,
+							count,
+							want
+						)
+					)
 				end
 			end
 			-- back on the first group (the walls, the fullest): the window is checked as a player first sees it

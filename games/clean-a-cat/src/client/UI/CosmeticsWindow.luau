@@ -263,7 +263,13 @@ local function actionPill(t: CosmeticsViewRules.Tile, s: Sizes, parent: Instance
 end
 
 -- (looksEasy) the All and Mine chips ("Mine 3": the looks of the tab the player has), the picked one gold
-local function filterChips(view: View, s: Sizes, parent: Instance, owned: number, order: number): Frame
+local function filterChips(
+	view: View,
+	s: Sizes,
+	parent: Instance,
+	owned: number,
+	order: number
+): Frame
 	local chips = strip("Filters", parent, s.tab, order)
 	for index, key in CosmeticsViewRules.FILTERS do
 		local open = key == view.filter
@@ -869,7 +875,8 @@ draw = function(view: View, keep: boolean?)
 	local fill = LiveFlags.isOn(FILL_FLAG)
 	local gridHolder = MoreBelow.wrap(scroll, "GridHolder", holder, 12, fill)
 	-- (looksEasy) the height of every tile of the tab, whatever the chip: the window stays still on a chip tap
-	local gridH = gridHeight(s, short, width, if LiveFlags.isOn(SWAP_FLAG) then fullest(view) else #all)
+	local gridH =
+		gridHeight(s, short, width, if LiveFlags.isOn(SWAP_FLAG) then fullest(view) else #all)
 	if fill then
 		-- (looksFill) a set height windowBig can grow into the card's frame (the holder follows it)
 		scroll.Size = UDim2.new(1, 0, 0, gridH)
