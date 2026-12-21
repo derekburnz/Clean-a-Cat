@@ -1,0 +1,1 @@
+- Hand tools on both sides (toolSides, issue 3736): `src/shared/ToolSideRules.luau`, `src/client/Spa/HandDryer.luau` (`place`), `src/client/Spa/ToolOnCat.luau` (`perfume`); spec `tests/specs/ToolSideRules.spec.luau`.

@@ -53,6 +53,7 @@ local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local FoamTurnRules = require(Shared:WaitForChild("FoamTurnRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 
 local FoamWrap = require(script.Parent:WaitForChild("FoamWrap"))
@@ -940,9 +941,26 @@ local function reveal(cat: Model, coat: Coat, at: Vector3, want: number)
 	for i = near + 1, #hidden do
 		table.insert(rest, hidden[i])
 	end
-	table.sort(rest, function(a: Spot, b: Spot): boolean
-		return a.order < b.order
-	end)
+	local camera = Workspace.CurrentCamera
+	if LiveFlags.isOn(FoamTurnRules.FLAG) and camera then
+		-- (switch foamTurn, issue 3736) the side facing the camera first, so no foam pops in where he is not seen
+		local middle = cat:GetPivot().Position
+		local toCamera = camera.CFrame.Position - middle
+		local face: { [Spot]: number } = {}
+		for _, spot in rest do
+			face[spot] = FoamTurnRules.facing(spotAt(spot) - middle, toCamera)
+		end
+		table.sort(rest, function(a: Spot, b: Spot): boolean
+			if face[a] ~= face[b] then
+				return face[a] > face[b]
+			end
+			return a.order < b.order
+		end)
+	else
+		table.sort(rest, function(a: Spot, b: Spot): boolean
+			return a.order < b.order
+		end)
+	end
 	for i = 1, math.min(need - near, #rest) do
 		show(rest[i], delay)
 		delay += 0.012

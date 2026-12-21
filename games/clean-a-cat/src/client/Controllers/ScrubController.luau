@@ -730,6 +730,11 @@ local function turnSide()
 	local step, fill = workOf(v)
 	-- (starterSlow) two turns a step, at a third and two thirds, until Bubble Soap is owned
 	local turns = WashPace.turns(v.slow, ScrubController.ownsSoap())
+	if step == "lather" then
+		-- (switch foamTurn, issue 3736) a quarter turn at a quarter, a half and three quarters: every side is foamed
+		local rules = require(Shared:WaitForChild("FoamTurnRules"))
+		turns = rules.turns(LiveFlags.isOn(rules.FLAG), turns)
+	end
 	if step == nil or not WashSidesRules.dueOf(step, fill, v.sides[step] or 0, turns) then
 		return
 	end
@@ -2464,6 +2469,14 @@ end
 function ScrubController.snap(v: Visit)
 	showCamera(v, false)
 	report("RequestPhoto", v)
+	-- (switch photoBeat, issue 3736) the show-how hint on the camera goes with the tap, not when the pay lands
+	if LiveFlags.isOn("photoBeat") then
+		local rules = require(Shared:WaitForChild("PhotoBeatRules"))
+		local ShowHow = require(
+			script.Parent.Parent:WaitForChild("UI"):WaitForChild("HUD"):WaitForChild("ShowHow")
+		) :: any
+		ShowHow.setStage(rules.HINT_STAGE, nil)
+	end
 end
 
 -- (switch washNoWait, issue 3126) The camera has just come up for the photo: it snaps by itself
@@ -2681,6 +2694,7 @@ local function rinseAt(v: Visit, cat: Cat, point: Vector3, normal: Vector3)
 	local count = #v.suds
 	local soak = 0
 	local shareOf: { [Model]: number } = {}
+	local snapPuff: Model? = nil -- (rinseSnap) the puff nearest the aim
 	if slow then
 		local now = os.clock()
 		local last = sprayedAt[v]
@@ -2703,6 +2717,17 @@ local function rinseAt(v: Visit, cat: Cat, point: Vector3, normal: Vector3)
 		-- a puff the aim can never get close enough to would strand the bar one puff short of full, so when not one
 		-- puff is in reach the spray reaches the nearest (RinseRules.reachFor, Sync-Agent's 92% rinse)
 		reach = RinseRules.reachFor(reach, dists)
+		-- (switch rinseSnap, issue 3736) the puff nearest the aim pops after RinseRules.SNAP_SOAK of water, every
+		-- time, so the foam under the stream falls off at once wherever the player aims next
+		if nowOn and LiveFlags.isOn(RinseRules.SNAP_FLAG) then
+			local best = math.huge
+			for i, dist in dists do
+				if dist < best and dist <= reach then
+					best = dist
+					snapPuff = near[i]
+				end
+			end
+		end
 		local within = 0
 		for _, dist in dists do
 			if dist <= reach then
@@ -2735,7 +2760,14 @@ local function rinseAt(v: Visit, cat: Cat, point: Vector3, normal: Vector3)
 				soaked[puff] = wet
 				local own = soakScale[puff] or puff:GetScale()
 				soakScale[puff] = own
-				if wet < popNeed then
+				if
+					wet
+					< (
+						if puff == snapPuff
+							then math.min(popNeed, RinseRules.SNAP_SOAK)
+							else popNeed
+					)
+				then
 					puff:ScaleTo(own * (1 - RINSE_SHRINK * wet / soakNeed))
 					continue
 				end
@@ -3504,6 +3536,18 @@ function ScrubController.dryDone(v: Visit, cat: Cat)
 	v.dryAt = nil
 	v.dried = true
 	setWet(cat, 0)
+	-- (switch dryShake, issue 3736; Derek, 2026-12-21: "inbetween the blow dryer and putting bow on it doesn't feel
+	-- very fluid make it like shake or something after blow dryer done") a full bar's shake-off, as the other steps
+	-- have: the dry bar stays full while he shakes his dry fur out with a sparkle, then the bows come
+	if LiveFlags.isOn("dryShake") then
+		BrushShine.done(cat.model)
+		endStroke()
+		shakeOff(v, cat, "dry", function()
+			setStep(v, nil)
+			nextLater(v, cat)
+		end)
+		return
+	end
 	if LiveFlags.isOn(require(Shared:WaitForChild("DryStepRules")).SLOW_FLAG) then
 		-- (drySlow, issue 3495) dry at last: a shine and sparkle over the coat and a happy shake
 		BrushShine.done(cat.model)
