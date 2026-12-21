@@ -164,9 +164,7 @@ end
 
 local function list(parent: Instance, horizontal: boolean, gap: number): UIListLayout
 	local layout = Instance.new("UIListLayout")
-	layout.FillDirection = if horizontal
-		then Enum.FillDirection.Horizontal
-		else Enum.FillDirection.Vertical
+	layout.FillDirection = if horizontal then Enum.FillDirection.Horizontal else Enum.FillDirection.Vertical
 	layout.SortOrder = Enum.SortOrder.LayoutOrder
 	layout.Padding = UDim.new(0, gap)
 	layout.Parent = parent
@@ -246,16 +244,9 @@ end
 
 -- The tag under a card's name: on the launch sale a red "80% off" that pulses (a small card's picture is too small to
 -- carry it), else the gold tag with a real number ("+100% coins"), or nil.
-local function tag(
-	entry: StoreTabRules.Entry,
-	parent: Instance,
-	size: number,
-	sale: boolean?
-): Frame?
+local function tag(entry: StoreTabRules.Entry, parent: Instance, size: number, sale: boolean?): Frame?
 	local onSale = sale == true and entry.was ~= nil and not entry.owned and not entry.locked
-	local found: string? = if onSale
-		then saleWords(entry)
-		else entry.save or StoreTabRules.tagOf(entry.key, nil)
+	local found: string? = if onSale then saleWords(entry) else entry.save or StoreTabRules.tagOf(entry.key, nil)
 	if found == nil or entry.owned then
 		return nil
 	end
@@ -392,9 +383,7 @@ local function tabButton(
 	icon.AnchorPoint = Vector2.new(0, 0.5)
 	local iconSide = math.floor(size * (if wide then 0.66 else 0.7))
 	icon.Size = UDim2.fromOffset(iconSide, iconSide)
-	icon.Position = if wide
-		then UDim2.new(0, 10, 0.5, 0)
-		else UDim2.new(0.5, -iconSide // 2, 0.5, 0)
+	icon.Position = if wide then UDim2.new(0, 10, 0.5, 0) else UDim2.new(0.5, -iconSide // 2, 0.5, 0)
 	Icons.draw(tab.icon, icon)
 	if wide then
 		local word = words("Word", face, s.tabWord)
@@ -466,15 +455,16 @@ local function hero(entry: StoreTabRules.Entry, page: Instance, ctx: Ctx, s: Siz
 			and ctx.isOn(StarterViewRules.HERO_FLAG)
 		then StarterHero.plan(entry.price, ctx.isOn)
 		else nil
-	local showPic, tileW, tileH, midRoom = true, 0, 0, 0
+	local showPic, tileW, tileH, midRoom, withLine = true, 0, 0, 0, false
 	if starter then
 		local function room(pic: boolean): number
 			-- 14 px clear of the price button, for the last tile's sticker
 			return width - (if pic then inset + picSide + 14 else 2 * inset) - buyW - 2 * inset - 14
 		end
-		-- the column's name, tile row (6 px over it for the stickers) and value row with two gaps, 4 px clear at
-		-- the top and foot
-		local high = s.heroH - 8 - (s.heroName + 6) - 2 * 6 - 6 - StarterHero.rest(s.tag)
+		-- the column's name and tile row (half a sticker over it) with their gap, and the worth line where the card
+		-- has a line (a wide screen), 4 px clear at the top and foot; the saving stands on the price button
+		withLine = s.line > 0
+		local high = s.heroH - 8 - (s.heroName + 6) - 6 - (s.tag + 8) // 2 - (if withLine then StarterHero.LINE else 0)
 		tileW, tileH = StarterHero.size(#starter.items, room(true), high)
 		if tileW < tileH then
 			-- squeezed beside the big picture (a phone): the picture gives way, Midas is a tile too
@@ -505,7 +495,7 @@ local function hero(entry: StoreTabRules.Entry, page: Instance, ctx: Ctx, s: Siz
 	name.Text = entry.name
 	Kit.shrinkToFit(name, s.heroName)
 	if starter and tileH > 0 then
-		StarterHero.draw(middle, starter, tileW, tileH, midRoom, s.tag)
+		StarterHero.draw(middle, starter, tileW, tileH, midRoom, s.tag, withLine)
 	else
 		starter = nil
 	end
@@ -528,6 +518,9 @@ local function hero(entry: StoreTabRules.Entry, page: Instance, ctx: Ctx, s: Siz
 	holder.Position = UDim2.new(1, -inset - 4, 0.5, 0)
 	holder.Size = UDim2.fromOffset(buyW, buyH)
 	ctx.button(entry, holder, buyH, s.buyText + 2, buyW)
+	if starter then
+		StarterHero.saveChip(holder, starter, s.tag)
+	end
 	if not entry.owned and not entry.locked then
 		ShopMotion.breathe(holder)
 	end
@@ -566,10 +559,8 @@ local function small(
 		if tagWords then measure(tagWords, s.tag) + 16 else 0,
 		if crate and not oddsBelow then CrateOddsStrip.need() else 0
 	) + 10
-	local picSide = math.max(
-		40,
-		math.min(math.floor(inner * 0.4), height - 16 - buyH - 8 - lineH - 4, inner - 8 - textNeed)
-	)
+	local picSide =
+		math.max(40, math.min(math.floor(inner * 0.4), height - 16 - buyH - 8 - lineH - 4, inner - 8 - textNeed))
 	local top = frame("Top", c)
 	top.Size = UDim2.new(1, 0, 0, picSide)
 	tile(entry, top, picSide, s.tag - 2, false)
@@ -635,13 +626,7 @@ end
 -- (shopCards) The Crates tab as one wide row: the crate's picture with its chances "i", its name and chances, and
 -- each pack's buy button side by side with its count over it. Every button still opens the crate window with the
 -- full chance list first (rule 9), as the pack cards did.
-local function crateRow(
-	entries: { StoreTabRules.Entry },
-	page: Instance,
-	ctx: Ctx,
-	s: Sizes,
-	width: number
-)
+local function crateRow(entries: { StoreTabRules.Entry }, page: Instance, ctx: Ctx, s: Sizes, width: number)
 	local high = s.cardH
 	local c = card("CrateRow", page, UDim2.fromOffset(width - 14, high), nil)
 	c.LayoutOrder = 1
@@ -664,8 +649,7 @@ local function crateRow(
 	name.Size = UDim2.new(1, 0, 0, s.name + 10)
 	name.Text = CrateRules.nameOf(CrateRules.SHOP_KIND)
 	Kit.shrinkToFit(name, s.name + 4)
-	CrateOddsStrip.draw(right, math.min(roomW, CrateOddsStrip.need() * 2), s.tag + 12, s.tag + 2).LayoutOrder =
-		2
+	CrateOddsStrip.draw(right, math.min(roomW, CrateOddsStrip.need() * 2), s.tag + 12, s.tag + 2).LayoutOrder = 2
 	local gap = s.gap + 4
 	local buyH = ctx.tap(s.buy)
 	local buys = frame("Buys", right)

@@ -74,10 +74,8 @@ function StarterHero.size(count: number, room: number, high: number): (number, n
 	return math.min(across, math.floor(tall * StarterHero.WIDE)), tall
 end
 
--- Height of the row under the tiles: the chip, with the plain line beside it where it fits.
-function StarterHero.rest(tag: number): number
-	return math.max(tag + 8, WORDS + 6)
-end
+-- Height the plain worth line under the tiles needs, its gap included.
+StarterHero.LINE = 6 + WORDS + 6
 
 local function tileOf(
 	item: StarterViewRules.Item,
@@ -98,27 +96,29 @@ local function tileOf(
 	tint.Parent = pic
 	Kit.corner(pic, UDim.new(0, math.floor(tall * 0.22)))
 	Kit.stroke(pic, 3).Color = TILE_EDGE
-	local icon = frame("Icon", pic)
-	icon.AnchorPoint = Vector2.new(0.5, 0.5)
-	icon.Position = UDim2.fromScale(0.5, 0.5)
-	icon.Size = UDim2.fromOffset(math.floor(tall * 0.86), math.floor(tall * 0.86))
-	Icons.draw(item.icon, icon)
 	local badge = item.badge or EXTRA_BADGES[item.key]
+	-- the sticker sits on the tile's top edge, so the picture keeps to the part under it (no word over a picture)
+	local band = if badge then (tag + 8) // 2 + 2 else 0
+	local side = math.max(0, math.min(math.floor(tall * 0.86), tall - band - 3, wide - 6))
+	local icon = frame("Icon", pic)
+	icon.AnchorPoint = Vector2.new(0.5, 1)
+	icon.Position = UDim2.new(0.5, 0, 1, -3)
+	icon.Size = UDim2.fromOffset(side, side)
+	Icons.draw(item.icon, icon)
 	if badge then
-		-- a sticker over the tile's top right corner, as on the Starter Pack window's cards
+		-- a sticker across the tile's top right edge, as on the Starter Pack window's cards, shaped like the Shop's tags
 		local sticker = frame("Tag", pic)
-		sticker.AnchorPoint = Vector2.new(1, 0.4)
-		sticker.Position = UDim2.new(1, 6, 0, 0)
+		sticker.AnchorPoint = Vector2.new(1, 0.5)
+		sticker.Position = UDim2.new(1, 4, 0, 0)
 		sticker.AutomaticSize = Enum.AutomaticSize.X
-		sticker.Size = UDim2.fromOffset(0, tag + 4)
-		sticker.Rotation = -8
+		sticker.Size = UDim2.fromOffset(0, tag + 8)
 		sticker.BackgroundTransparency = 0
 		sticker.BackgroundColor3 = if badge == "+1" then BADGE_GREEN else BADGE_PINK
 		sticker.ZIndex = 3
-		Kit.corner(sticker, UDim.new(0, 10))
+		Kit.corner(sticker, UDim.new(0, 8))
 		Kit.stroke(sticker, 2).ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 		local inset = Instance.new("UIPadding")
-		inset.PaddingLeft, inset.PaddingRight = UDim.new(0, 5), UDim.new(0, 5)
+		inset.PaddingLeft, inset.PaddingRight = UDim.new(0, 8), UDim.new(0, 8)
 		inset.Parent = sticker
 		local label = Kit.outlined("Text", sticker)
 		label.AnchorPoint = Vector2.new(0, 0.5)
@@ -129,20 +129,21 @@ local function tileOf(
 	end
 end
 
--- Draws the tiles and the saving into `middle` (a vertical list under the name, LayoutOrder 2 and 3): `wide` and
--- `tall` from StarterHero.size, `room` the column's width.
+-- Draws the tiles into `middle` (a vertical list under the name, LayoutOrder 2), and under them the parts' own prices
+-- in plain words when `withLine` and the line fits `room`: `wide` and `tall` from StarterHero.size.
 function StarterHero.draw(
 	middle: Instance,
 	plan: Plan,
 	wide: number,
 	tall: number,
 	room: number,
-	tag: number
+	tag: number,
+	withLine: boolean
 )
 	local row = frame("Inside", middle)
 	row.LayoutOrder = 2
-	-- room above for the stickers, which stand out over the tiles' top edge
-	row.Size = UDim2.new(1, 0, 0, tall + 6)
+	-- room above for the stickers, which sit across the tiles' top edge
+	row.Size = UDim2.new(1, 0, 0, tall + (tag + 8) // 2)
 	local layout = Instance.new("UIListLayout")
 	layout.FillDirection = Enum.FillDirection.Horizontal
 	layout.SortOrder = Enum.SortOrder.LayoutOrder
@@ -152,25 +153,42 @@ function StarterHero.draw(
 	for index, item in plan.items do
 		tileOf(item, row, wide, tall, index, tag)
 	end
-	local saved, total = plan.saved, plan.total
-	if saved == nil or total == nil then
+	local total = plan.total
+	if not withLine or plan.saved == nil or total == nil then
 		return
 	end
-	local value = frame("Value", middle)
-	value.LayoutOrder = 3
-	value.Size = UDim2.new(1, 0, 0, StarterHero.rest(tag))
-	local across = Instance.new("UIListLayout")
-	across.FillDirection = Enum.FillDirection.Horizontal
-	across.SortOrder = Enum.SortOrder.LayoutOrder
-	across.VerticalAlignment = Enum.VerticalAlignment.Center
-	across.Padding = UDim.new(0, 10)
-	across.Parent = value
-	local chip = frame("Save", value)
-	chip.LayoutOrder = 1
+	local text = StarterViewRules.aloneText(total)
+	if measure(text, WORDS) + 4 > room then
+		return
+	end
+	local line = Instance.new("TextLabel")
+	line.Name = "Alone"
+	line.LayoutOrder = 3
+	line.BackgroundTransparency = 1
+	line.FontFace = Kit.BODY_FACE
+	line.TextColor3 = Kit.INK_SOFT
+	line.TextXAlignment = Enum.TextXAlignment.Left
+	line.Size = UDim2.new(1, 0, 0, WORDS + 6)
+	line.TextSize = WORDS
+	line.Text = text
+	line.Parent = middle
+end
+
+-- The green "Save N Robux" chip standing on the price button's top edge, in `holder` (the button's box), so the
+-- saving sits where the player decides. Nothing while the saving is unknown.
+function StarterHero.saveChip(holder: Instance, plan: Plan, tag: number)
+	local saved = plan.saved
+	if saved == nil then
+		return
+	end
+	local chip = frame("Save", holder)
+	chip.AnchorPoint = Vector2.new(0.5, 1)
+	chip.Position = UDim2.new(0.5, 0, 0, 8)
 	chip.AutomaticSize = Enum.AutomaticSize.X
 	chip.Size = UDim2.fromOffset(0, tag + 8)
 	chip.BackgroundTransparency = 0
 	chip.BackgroundColor3 = SAVE_FILL
+	chip.ZIndex = 5
 	Kit.corner(chip, UDim.new(0, 8))
 	Kit.stroke(chip, 2).ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 	local inset = Instance.new("UIPadding")
@@ -180,24 +198,8 @@ function StarterHero.draw(
 	says.AutomaticSize = Enum.AutomaticSize.X
 	says.Size = UDim2.fromScale(0, 1)
 	says.TextSize = tag
+	says.ZIndex = 5
 	says.Text = StarterViewRules.savedText(saved)
-	-- the parts' own prices beside the chip, only where the whole line fits
-	local text = StarterViewRules.aloneText(total)
-	local chipW = measure(says.Text, tag) + 20
-	local textW = measure(text, WORDS) + 4
-	if chipW + 10 + textW <= room then
-		local line = Instance.new("TextLabel")
-		line.Name = "Alone"
-		line.LayoutOrder = 2
-		line.BackgroundTransparency = 1
-		line.FontFace = Kit.BODY_FACE
-		line.TextColor3 = Kit.INK_SOFT
-		line.TextXAlignment = Enum.TextXAlignment.Left
-		line.Size = UDim2.fromOffset(textW, WORDS + 6)
-		line.TextSize = WORDS
-		line.Text = text
-		line.Parent = value
-	end
 end
 
 return table.freeze(StarterHero)
