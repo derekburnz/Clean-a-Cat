@@ -84,6 +84,7 @@ end
 local function show(recap: any, nextCat: () -> ())
 	UI.showRecap(recap, function(how: string?, pick: { place: number, cat: string }?)
 		RecapController.closed:Fire()
+		UI.recapClosed(recap.mascot == true) -- (hudStaged, issue 3838) the HUD's staged arrival
 		-- (switch recapPickWide, issue 3212) the bubbles hear of every card closing at once: a customer's is a finished
 		-- wash, and Suds's naming card brings his tub guide now, not after the view's ease and the cat's walk in
 		if bubbles then

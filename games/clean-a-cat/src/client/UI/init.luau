@@ -996,6 +996,16 @@ end
 -- UI.onDrop(fn) runs fn when it is pressed.
 -- (switch firstCalm, issue 2005; SettledRules) true until the first cat is washed: the side buttons but Settings,
 -- the More badge, the goal card and both event lines wait. FirstCalmController sets it from the server's mark.
+-- (hudStaged, issue 3838) A recap card closed: Suds's naming card (`mascot`) starts the buttons arriving one at a
+-- time, a customer's lets the 2x money and Starter Pack offers show. Nothing opens and nothing is sent.
+function UI.recapClosed(mascot: boolean)
+	if mascot then
+		SideButtons.stageGo()
+	else
+		SideButtons.customerDone()
+	end
+end
+
 function UI.setFirstCalm(on: boolean)
 	if firstCalm == on then
 		return
