@@ -48,6 +48,11 @@
 -- a toggle setting will be good for experienced players and videos"): a saved switch row, on by default; off, the
 -- yellow guides, outlines, hands and pointers go (UI/Hints). Hidden while the switch is off.
 --
+-- "Reset save" (issue 3783, switch resetAnyone; Derek 2026-12-21: "add a reset save button in settings to bottom right
+-- and make players confirm it"): while the server says CanResetSave and the switch is on, the last row of the grid, so
+-- it sits at the bottom right under Odds on boards. The whole row and its red Reset pill open UI/ResetConfirm over the
+-- card; the old "Reset my game" footer button hides then (one way in).
+--
 -- "Tips on screen" from the draft waits until the game has tips to turn off: a switch that does nothing would mislead.
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
@@ -74,13 +79,14 @@ local HudSize = require(script.Parent:WaitForChild("HudSize"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
 local PadKey = require(script.Parent:WaitForChild("PadKey"))
+local ResetConfirm = require(script.Parent:WaitForChild("ResetConfirm"))
 local RoomFill = require(script.Parent:WaitForChild("RoomFill"))
 local Window = require(script.Parent:WaitForChild("Window"))
 
 local SettingsCard = {}
 
 type Settings = SettingsRules.Settings
-type RowKind = "slider" | "toggle" | "info" | "choice" | "player" | "pick"
+type RowKind = "slider" | "toggle" | "info" | "choice" | "player" | "pick" | "action"
 type RowSpec = { key: string, kind: RowKind, icon: string, say: string, detail: string? }
 
 local ROWS: { RowSpec } = {
@@ -150,7 +156,15 @@ local ROWS: { RowSpec } = {
 		say = "Odds on boards",
 		detail = "Always shown, for every cat",
 	},
+	{
+		key = "resetSave", -- (resetAnyone, issue 3783) last, so it sits at the bottom right; opens UI/ResetConfirm
+		kind = "action",
+		icon = "ResetMark",
+		say = "Reset save",
+		detail = "Start over",
+	},
 }
+local ANYONE_FLAG = "resetAnyone" -- ResetRules.ANYONE_FLAG: the Reset save row (issue 3783)
 local HINTS_FLAG = "hintsToggle" -- UI/Hints.FLAG: the Hints row (issue 2777)
 local MUSIC_FLAG = "musicPlayer" -- the Songs row (issue 2514)
 local DROP_FLAG = "settingsDropdowns" -- HUD size and Songs as dropdowns (issue 2716)
@@ -270,6 +284,9 @@ type Row = {
 	knob: Frame?,
 	-- info rows
 	check: Frame?,
+	-- action rows (resetAnyone): the red Reset pill and its words
+	pill: Frame?,
+	pillWords: TextLabel?,
 	-- choice rows (hudSize): a button per size, smallest first, with its gradient
 	choices: { TextButton }?,
 	choiceGradients: { UIGradient }?,
@@ -329,6 +346,16 @@ local FEEDBACK_TEXT = "Send feedback"
 local FEEDBACK_MORE = "Sent, thank you! Send more"
 local FEEDBACK_DONE = "Sent, thank you!"
 
+-- (resetAnyone) Whether the Reset save row stands in for the footer's Reset my game.
+local function resetRow(): boolean
+	return canReset and LiveFlags.isOn(ANYONE_FLAG)
+end
+
+-- The footer's Reset my game: the server says CanResetSave and the Reset save row is not shown.
+local function footReset(): boolean
+	return canReset and not LiveFlags.isOn(ANYONE_FLAG)
+end
+
 -- A switch row's value: the visitors row reads the server's, the others the saved settings.
 local function toggleOn(key: string): boolean
 	if key == "visitors" then
@@ -373,6 +400,9 @@ local function rowShown(key: string): boolean
 			else OwnerModeRules.SPECTATE_FLAG
 		return Players.LocalPlayer:GetAttribute(OwnerModeRules.OWNER_ATTRIBUTE) == true
 			and LiveFlags.isOn(flag)
+	end
+	if key == "resetSave" then
+		return resetRow()
 	end
 	if key == "song" then
 		local view = music
@@ -579,8 +609,8 @@ end
 
 local function buildRow(spec: RowSpec, parent: Instance, order: number): Row
 	local holder: GuiObject
-	if spec.kind == "toggle" then
-		-- A switch row is pressable anywhere along its length.
+	if spec.kind == "toggle" or spec.kind == "action" then
+		-- A switch row is pressable anywhere along its length (and the Reset save row, resetAnyone).
 		local button = Instance.new("TextButton")
 		button.Name = spec.key
 		button.Text = ""
@@ -611,7 +641,11 @@ local function buildRow(spec: RowSpec, parent: Instance, order: number): Row
 
 	local iconBox = frame("IconBox", holder)
 	iconBox.AnchorPoint = Vector2.new(0, 0.5)
-	Icons.draw(if spec.icon == "Dice" then Icons.oddsIcon() else spec.icon, iconBox) -- the odds sign (oddsLook)
+	if spec.icon == "ResetMark" then
+		ResetConfirm.mark(iconBox) -- (resetAnyone) drawn in code, as on its confirm
+	else
+		Icons.draw(if spec.icon == "Dice" then Icons.oddsIcon() else spec.icon, iconBox) -- the odds sign (oddsLook)
+	end
 
 	local block = frame("Words", holder)
 	block.AnchorPoint = Vector2.new(0, 0.5)
@@ -791,6 +825,29 @@ local function buildRow(spec: RowSpec, parent: Instance, order: number): Row
 			fireMusic("skip", nil)
 		end)
 		row.player, row.playerGradients = buttons, gradients
+	elseif spec.kind == "action" then
+		-- (resetAnyone) a red pill that says Reset; the whole row opens the confirm, never a reset by itself
+		local pill = frame("Pill", holder)
+		pill.AnchorPoint = Vector2.new(1, 0.5)
+		pill.BackgroundTransparency = 0
+		pill.BackgroundColor3 = Kit.WHITE
+		Kit.corner(pill, UDim.new(0.5, 0))
+		Kit.stroke(pill, 4)
+		gradient(pill, ResetConfirm.RED_TOP, ResetConfirm.RED_BOTTOM)
+		local pillWords = Kit.outlined("Word", pill)
+		pillWords.AutomaticSize = Enum.AutomaticSize.None
+		pillWords.AnchorPoint = Vector2.new(0.5, 0.5)
+		pillWords.Position = UDim2.fromScale(0.5, 0.5)
+		pillWords.Size = UDim2.fromScale(1, 1)
+		pillWords.Text = ResetConfirm.GO
+		row.pill, row.pillWords = pill, pillWords
+		local button = holder :: TextButton
+		button:SetAttribute("Says", "Reset save: opens a check before anything is reset")
+		button.Activated:Connect(function()
+			if resetRow() then
+				ResetConfirm.show()
+			end
+		end)
 	elseif spec.kind == "info" then
 		local check = frame("Check", holder)
 		check.AnchorPoint = Vector2.new(1, 0.5)
@@ -974,7 +1031,7 @@ redraw = function()
 		screenWidth(scale) - SCREEN_MARGIN
 	)
 	-- with the reset button on a short screen the card is taller: it sits a little higher, as the Helpers window does
-	local extra = canReset or feedbackOn
+	local extra = footReset() or feedbackOn
 	Window.fit(p.window, width, s.band, s.title, s.badge, if short and extra then 8 else nil)
 
 	local padding = p.pad
@@ -1016,6 +1073,10 @@ redraw = function()
 		end
 	end
 	local firstColumn = if grid and two then math.ceil(rowCount / 2) else SHORT_FIRST_COLUMN
+	-- (resetAnyone) with an odd count the right column takes the extra row, so Reset save is the bottom right one
+	if grid and two and resetRow() then
+		firstColumn = math.floor(rowCount / 2)
+	end
 	-- (rareShout, issue 2057) a fourth row in a column on a short screen pushed Reset and Send feedback off a phone:
 	-- the rows tighten to fit what three took
 	local tallest = if two then math.max(firstColumn, rowCount - firstColumn) else rowCount
@@ -1050,7 +1111,7 @@ redraw = function()
 			local _, _, tiny = Kit.screenScale()
 			local room = (camera.ViewportSize.Y - GuiService:GetGuiInset().Y - 8) / scale
 			local band = if tiny then math.min(s.band, FIT_TINY_BAND) else s.band
-			local buttons = if canReset or feedbackOn then FIT_BUTTON + GRID_ROW_GAP + 4 else 0
+			local buttons = if footReset() or feedbackOn then FIT_BUTTON + GRID_ROW_GAP + 4 else 0
 			local taken = band + 2 * s.padY + 6 + buttons + FIT_OVERHANG
 			listH = math.min(listH, math.max(rowHeight + 2 * FIT_EDGE, math.floor(room - taken)))
 		end
@@ -1168,6 +1229,12 @@ redraw = function()
 				end
 			end
 		end
+		local pill, pillWords = row.pill, row.pillWords
+		if pill and pillWords then
+			pill.Size = UDim2.fromOffset(s.switchW + 18, s.switchH)
+			pill.Position = UDim2.new(1, -4, 0.5, 0)
+			pillWords.TextSize = Kit.pillText(21, s.switchH, 3)
+		end
 		local check = row.check
 		if check then
 			check.Size = UDim2.fromOffset(s.icon, s.icon)
@@ -1179,10 +1246,15 @@ redraw = function()
 	end
 	drawSongs(p, s)
 	local buttonH = if short then 60 else 64 -- 44 real px at the smallest scale
-	p.footer.Visible = grid and (canReset or feedbackOn)
+	local foot = footReset()
+	p.footer.Visible = grid and (foot or feedbackOn)
+	ResetConfirm.layout(short)
+	if not resetRow() and ResetConfirm.isOpen() then
+		ResetConfirm.hide() -- (resetAnyone) the switch or the server's say went off with the confirm open
+	end
 	if grid then
 		-- settingsGrid: one row along the bottom, each button half of it (all of it when it is alone)
-		local both = canReset and feedbackOn
+		local both = foot and feedbackOn
 		local half = if both then (inner - s.gap) / 2 else inner
 		p.feedback.Parent = p.footer
 		p.reset.Parent = p.footer
@@ -1194,10 +1266,10 @@ redraw = function()
 		p.reset.Size = UDim2.new(1, 0, 0, buttonH)
 		-- with both buttons on a short screen, feedback goes under the first column and reset under the second, so
 		-- neither column runs off a small phone (Visitors, Send feedback and Reset all shown on a dev server)
-		p.feedback.Parent = p.columns[if short and not canReset then 2 else 1]
+		p.feedback.Parent = p.columns[if short and not foot then 2 else 1]
 		p.feedback.Size = UDim2.new(1, 0, 0, buttonH)
 	end
-	p.reset.Visible = canReset
+	p.reset.Visible = foot
 	p.feedback.Visible = feedbackOn
 	local done = feedbackSent >= feedbackMax
 	p.feedback.Text = if done
@@ -1232,9 +1304,19 @@ function SettingsCard.onFeedback(fn: () -> ())
 	table.insert(feedbackListeners, fn)
 end
 
--- fn() when "Reset my game" is pressed twice.
+-- fn() when "Reset my game" is pressed twice, or (resetAnyone) the confirm's Reset is.
 function SettingsCard.onReset(fn: () -> ())
 	table.insert(resetListeners, fn)
+end
+
+-- (resetAnyone) Opens or closes the Reset save confirm (its row does this; the UI gate's ResetAnyone scene too).
+function SettingsCard.showResetConfirm(open: boolean)
+	if open and resetRow() then
+		redraw()
+		ResetConfirm.show()
+	else
+		ResetConfirm.hide()
+	end
 end
 
 -- The server's VisitorsAllowed (nil hides the row).
@@ -1355,6 +1437,15 @@ function SettingsCard.build(root: Instance, onChange: (Settings) -> ()): Frame
 		window.layer.Visible = false
 		songList.Visible = false
 	end)
+	-- (resetAnyone) the Reset save confirm, over the whole card like the song list; hidden until its row is tapped
+	ResetConfirm.build(window.card)
+	ResetConfirm.onConfirm(function()
+		if resetRow() then
+			for _, listener in resetListeners do
+				task.spawn(listener)
+			end
+		end
+	end)
 	-- (roomFill) the room its tab group's frame leaves changed: the rows spread over it
 	RoomFill.onFill(window, function()
 		if window.layer.Visible and RoomFill.on() then
@@ -1363,6 +1454,9 @@ function SettingsCard.build(root: Instance, onChange: (Settings) -> ()): Frame
 	end)
 	window.layer:GetPropertyChangedSignal("Visible"):Connect(function()
 		local p = parts
+		if not window.layer.Visible then
+			ResetConfirm.hide() -- (resetAnyone) the confirm never waits behind a closed window
+		end
 		if p and not window.layer.Visible then
 			for _, row in p.rows do
 				local drop = row.drop
@@ -1587,6 +1681,8 @@ function SettingsCard.build(root: Instance, onChange: (Settings) -> ()): Frame
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. FIT_FLAG)
 		:Connect(redraw)
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. EDGE_FLAG)
+		:Connect(redraw)
+	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. ANYONE_FLAG)
 		:Connect(redraw)
 	-- (settingsEdges) a second line that loses or gets back its words (the switch shortText) moves its row's name
 	for _, row in rows do

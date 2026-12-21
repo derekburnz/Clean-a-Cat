@@ -12,6 +12,9 @@
 -- claimed paid levels, things owned and worn) and the Winter Bells items whose source is Robux (ChristmasRules.PAID).
 -- `keep` runs again on the last save as the server lets go of it, so a receipt granted after the request still lands.
 -- How: the server stores the new save as it lets go of the old one and kicks with KICK_TEXT; the rejoin loads it.
+-- Everyone (switch resetAnyone, issue 3783, Derek 2026-12-21: "add a reset save button in settings to bottom right and
+-- make players confirm it"): while it is on any player may reset, on any game, with or without resetSave; Settings shows
+-- the Reset save row at the bottom right and its confirm (UI/ResetConfirm). What is kept is the same.
 -- Pure, so tests/specs/ResetRules.spec.luau covers it.
 local ChristmasRules = require(script.Parent:WaitForChild("ChristmasRules"))
 local SaveSchema = require(script.Parent:WaitForChild("SaveSchema"))
@@ -19,6 +22,7 @@ local SaveSchema = require(script.Parent:WaitForChild("SaveSchema"))
 local ResetRules = {}
 
 ResetRules.FLAG = "resetSave"
+ResetRules.ANYONE_FLAG = "resetAnyone"
 ResetRules.REMOTE = "RequestResetSave"
 ResetRules.ATTRIBUTE = "CanResetSave"
 ResetRules.OWNER_RANK = 255 -- a Roblox group's owner rank
@@ -36,6 +40,12 @@ function ResetRules.allowed(
 	rank: number
 ): boolean
 	return isStudio or gameId == devGameId or rank >= ResetRules.OWNER_RANK
+end
+
+-- Whether a player may reset now: anyone while resetAnyone is on (anyoneOn), else one `allowed` says may while
+-- resetSave is on (saveOn).
+function ResetRules.may(allowed: boolean, saveOn: boolean, anyoneOn: boolean): boolean
+	return anyoneOn or (allowed and saveOn)
 end
 
 local function copy(value: any): any
