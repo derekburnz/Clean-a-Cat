@@ -1,0 +1,29 @@
+--!strict
+return function()
+	local DoneCloseRules = require(game:GetService("ReplicatedStorage").Shared.DoneCloseRules)
+
+	local function on(_flag: string): boolean
+		return true
+	end
+	local function off(flag: string): boolean
+		return flag ~= DoneCloseRules.FLAG
+	end
+
+	describe("DoneCloseRules (doneClose)", function()
+		it("closes the Build window after Upgrade the Brush", function()
+			expect(DoneCloseRules.closes("brush2", "wash10", on)).to.equal("Build")
+			expect(DoneCloseRules.closes("sponge2", nil, on)).to.equal("Build")
+		end)
+
+		it("keeps the window open when the next goal is in it", function()
+			expect(DoneCloseRules.closes("hireJo", "joLevel2", on)).to.equal(nil)
+			expect(DoneCloseRules.closes("hireJo", "wash10", on)).to.equal("Helpers")
+		end)
+
+		it("closes nothing for goals with no button in a window, or with the switch off", function()
+			expect(DoneCloseRules.closes("wash3", "hireJo", on)).to.equal(nil)
+			expect(DoneCloseRules.closes(nil, nil, on)).to.equal(nil)
+			expect(DoneCloseRules.closes("brush2", "wash10", off)).to.equal(nil)
+		end)
+	end)
+end
