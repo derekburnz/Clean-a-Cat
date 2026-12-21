@@ -1,0 +1,1 @@
+- `youFace` (issue 3793) Pets window You circle shows the player's own avatar face. Needs Review-QA's pass and Derek's look on dev. May go live with the next live publish once Derek says so.

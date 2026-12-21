@@ -23,6 +23,7 @@
 -- ... its hard to see in bottom right"): the tiles keep room for Fuse only while some pet can fuse, so the empty
 -- strip under every tile's lines is gone; and Equip Best sits at the top right, in the "Who has a pet" heading row,
 -- where the slots used to give up its height at the bottom.
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TextService = game:GetService("TextService")
 local Workspace = game:GetService("Workspace")
@@ -203,6 +204,7 @@ local bestMoves: { EquipBestRules.Move } = {}
 -- (bestAlways, issue 3773; Derek 2026-12-21: "always show equip best and just have it swap to best on temporarily if
 -- clicked with best on") the button always reads Equip Best; a tap shows "Best on" with a tick until this clock time
 local BEST_ALWAYS_FLAG = "bestAlways"
+local YOU_FACE_FLAG = "youFace" -- (issue 3793) the You row's circle shows the player's own headshot
 local BEST_FLASH_SECONDS = 1.5
 local bestFlashUntil = 0
 local names: { [string]: string } = {} -- helper id -> the name the server showed; the default when missing
@@ -714,6 +716,23 @@ local function drawSlot(
 				Kit.corner(piece, UDim.new(0.5, 0)) -- the square picture stays inside the ring
 			end
 		end
+	elseif
+		row.helper == nil
+		and LiveFlags.isOn(YOU_FACE_FLAG)
+		and Players.LocalPlayer ~= nil
+		and Players.LocalPlayer.UserId > 0
+	then
+		-- (youFace, issue 3793; Derek 2026-12-21: "in the "you" icon put the players character") the player's own
+		-- Roblox headshot fills the You circle; a test player with no real id keeps the paw
+		whoIcon.Size = UDim2.fromScale(1, 1)
+		local face = Instance.new("ImageLabel")
+		face.Name = "Face"
+		face.BackgroundTransparency = 1
+		face.Size = UDim2.fromScale(1, 1)
+		face.Image = `rbxthumb://type=AvatarHeadShot&id={Players.LocalPlayer.UserId}&w=150&h=150`
+		face.ScaleType = Enum.ScaleType.Crop
+		Kit.corner(face, UDim.new(0.5, 0))
+		face.Parent = whoIcon
 	else
 		Icons.draw(if row.locked then "Lock" elseif row.helper then "Helper" else "Paw", whoIcon)
 	end

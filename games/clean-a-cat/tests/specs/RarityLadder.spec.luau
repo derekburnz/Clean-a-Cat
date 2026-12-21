@@ -81,6 +81,27 @@ return function()
 			end
 		end)
 
+		it("ranks every pet above every pet of a lower rarity at the same stars, for Equip best", function()
+			-- Derek 2026-12-21: a Rare Knight (+4% rare only) ranked below an Uncommon Glitch and a Common Clover
+			local pets = byRarity()
+			for star = 1, CrateRules.MAX_STAR do
+				for low = 1, #ORDER - 1 do
+					for high = low + 1, #ORDER do
+						for _, a in pets[ORDER[high]] do
+							for _, b in pets[ORDER[low]] do
+								local up = score(PerkRules.ofPet(a, star, true, true))
+								local down = score(PerkRules.ofPet(b, star, true, true))
+								expect(up > down).to.equal(true)
+							end
+						end
+					end
+				end
+			end
+			local knight = PerkRules.ofPet("Knight", 1, true, true)
+			expect(knight.tips).to.be.near(0.2, 1e-9)
+			expect(knight.rarer).to.be.near(0.12, 1e-9)
+		end)
+
 		it("gives the King tips and all four perks, rare cats the biggest", function()
 			local king = PerkRules.ofPet("King", 1, true, true)
 			expect(king.tips).to.be.near(0.6, 1e-9)
