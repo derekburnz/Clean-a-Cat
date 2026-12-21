@@ -292,7 +292,7 @@ local function onBuySnow(player: Player, ...: unknown)
 		return
 	end
 	local save = DataService.get(player)
-	if save == nil or not running() or not atBooth(player) then
+	if save == nil or not running() or not BellService.buyReach(player) then
 		return
 	end
 	local bells = bellsOf(save)
@@ -384,6 +384,14 @@ end
 
 -- For EventGachaService (issue 2194): the same booth, clock, bells, give and attributes as the shop.
 BellService.atBooth = atBooth
+
+-- (rollAnywhere, issue 3774) Whether a bells buy from an open window may go ahead where the player stands: the Snow
+-- Globe rolls, its shard shop and the Snow Crate. With the switch on anywhere (a window opened at the booth stays
+-- usable after walking away: "make it always work", Derek 2026-12-21); the bells, the event, the arguments and the
+-- rate limits are still checked by each handler. Off: at the booth only.
+function BellService.buyReach(player: Player): boolean
+	return LiveFlags.isOn("rollAnywhere") or atBooth(player)
+end
 BellService.running = running
 BellService.bellsOf = bellsOf
 BellService.give = give

@@ -145,7 +145,7 @@ end
 
 local function onRoll(player: Player, rawSize: unknown)
 	local size = EventGachaRules.size(rawSize)
-	if size == nil or not on() or not BellService.atBooth(player) then
+	if size == nil or not on() or not BellService.buyReach(player) then
 		return
 	end
 	local save = DataService.get(player)
@@ -190,7 +190,7 @@ local function onRoll(player: Player, rawSize: unknown)
 end
 
 local function onShardBuy(player: Player, rawId: unknown)
-	if not on() or not BellService.atBooth(player) then
+	if not on() or not BellService.buyReach(player) then
 		return
 	end
 	local save = DataService.get(player)
