@@ -132,7 +132,9 @@ local function pop(bells: number)
 		return
 	end
 	local pill = besidePill()
-	local size: { height: number, pic: number, text: number } = if pill then BESIDE else POP
+	local size: { read height: number, read pic: number, read text: number } = if pill
+		then BESIDE
+		else POP
 	local old = popNow
 	if old then
 		old:Destroy()
@@ -307,7 +309,7 @@ function BellPill.fit(icon: number, screenScale: number)
 	-- (bellBeside) a live chip follows the pill as the HUD lays out again
 	local chip, pill = popNow, coinPill
 	if chip and pill and chip:GetAttribute("Beside") and chip.Parent == pill.Parent then
-		local scaler = chip:FindFirstChildOfClass("UIScale")
+		local scaler = chip:FindFirstChildOfClass("UIScale") :: UIScale?
 		if scaler then
 			scaler.Scale = scale
 		end
