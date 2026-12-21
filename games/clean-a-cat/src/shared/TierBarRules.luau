@@ -4,6 +4,7 @@
 -- building/upgrade"). Pure rules for the Build window's tier bar: which row is the next spa tier up, how far along
 -- it is, and the list without it. UI/BuildWindow draws the bar; nothing here fires a remote or decides an outcome.
 local BuildViewRules = require(script.Parent:WaitForChild("BuildViewRules"))
+local SpaTierRules = require(script.Parent:WaitForChild("SpaTierRules"))
 
 local TierBarRules = {}
 
@@ -21,10 +22,16 @@ end
 
 -- How many of the tier up's pieces are built, of how many. Ready, building or waiting for its tap: all of them.
 -- Waiting with no piece list (buildPieces off): what it still needs counts as not done, of that many plus none done.
-function TierBarRules.progress(row: BuildViewRules.Row): (number, number)
+-- `whole` (switch levelEvery, issue 3706): once its pieces stand the row has no piece list, so "all of them" is the
+-- tier up's own needs (SpaTierRules), "3/3", not "1/1".
+function TierBarRules.progress(row: BuildViewRules.Row, whole: boolean?): (number, number)
 	local pieces: { BuildViewRules.Piece } = row.pieces or {}
 	if row.state ~= "locked" then
 		local total = math.max(#pieces, 1)
+		local up = if whole and #pieces == 0 then SpaTierRules.up(row.id) else nil
+		if up then
+			total = math.max(#up.needs, 1)
+		end
 		return total, total
 	end
 	if #pieces > 0 then

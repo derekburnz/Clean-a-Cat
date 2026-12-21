@@ -38,6 +38,7 @@ local ChristmasRules = require(Shared:WaitForChild("ChristmasRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 
 local BuyGuard = require(script.Parent:WaitForChild("BuyGuard"))
+local DeviceWords = require(script.Parent:WaitForChild("DeviceWords"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
 local RoomFill = require(script.Parent:WaitForChild("RoomFill"))
@@ -690,7 +691,13 @@ local function clearGlobe(s: Sizes, c: typeof(CLEAR.full), parent: Instance, ord
 		PRESENT_FILL,
 		"GachaGlobe",
 		"Snow Globe",
-		{ "Roll for winter items", "Tap Open to see them all" },
+		{
+			"Roll for winter items",
+			-- (padGaps, issue 3707) Press Open on a controller, Click Open with a mouse (deviceWords)
+			if LiveFlags.isOn("padGaps")
+				then DeviceWords.say("Tap Open to see them all")
+				else "Tap Open to see them all",
+		},
 		c.line,
 		s.text + 6
 	)

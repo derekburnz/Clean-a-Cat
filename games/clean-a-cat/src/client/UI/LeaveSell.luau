@@ -22,6 +22,8 @@ local Kit = require(script.Parent:WaitForChild("Kit"))
 local LeaveSellRules = require(
 	game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("LeaveSellRules")
 )
+local LiveFlags =
+	require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("LiveFlags"))
 
 local LeaveSell = {}
 
@@ -268,7 +270,12 @@ local function redraw()
 		return
 	end
 	local size = p.gui.AbsoluteSize
-	local layout = LeaveSellRules.layout(size.X, size.Y, GuiService:GetGuiInset().Y)
+	local layout = LeaveSellRules.layout(
+		size.X,
+		size.Y,
+		GuiService:GetGuiInset().Y,
+		LiveFlags.isOn(LeaveSellRules.ONCE_FLAG) -- (leaveOnce, issue 3706) the cards or the banner, never both
+	)
 	local cards = layout.cards
 	-- the reward takes the left side and what is earned the right; one hook alone keeps its own side
 	for i, c in p.cards do

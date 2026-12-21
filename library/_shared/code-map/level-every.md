@@ -1,0 +1,1 @@
+- Spa Level word and x/3 count everywhere (levelEvery, issue 3706): `src/shared/BuildTrackRules.luau` (pill names), `src/shared/TierBarRules.luau` (`progress` whole), `src/shared/TierClearRules.luau` (`EVERY_FLAG`), `src/client/UI/BuildWindow.luau` (spa bar count); specs `tests/specs/BuildTrackRules.spec.luau`, `tests/specs/TierBarRules.spec.luau`.

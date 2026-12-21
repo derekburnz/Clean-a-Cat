@@ -1,0 +1,1 @@
+- `sudsFill` (issue 3706): the Meet Suds! card is as tall as what it holds and sits in the middle, with no big empty lower half. First session change: client only, no remote or save field. Needs `recapCard` and `recapMiddle`; a dev look at the opening on a phone and PC on a fresh save. May go live once seen on dev.

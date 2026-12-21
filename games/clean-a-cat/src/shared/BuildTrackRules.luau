@@ -15,6 +15,7 @@
 -- Build window instead.
 local BuildRules = require(script.Parent:WaitForChild("BuildRules"))
 local BuildViewRules = require(script.Parent:WaitForChild("BuildViewRules"))
+local TierClearRules = require(script.Parent:WaitForChild("TierClearRules"))
 
 local BuildTrackRules = {}
 
@@ -47,6 +48,15 @@ function BuildTrackRules.done(left: number, total: number): number
 end
 
 type IsOn = (flag: string) -> boolean
+
+-- (switch levelEvery, issue 3706; live bug hunt 2026-12-20: the running build's pill read "Spa Tier 2" where the Build
+-- window says "Spa Level 2") a pill names a spa tier up with the Level word, as tierClear does in the Build window
+local function nameOf(name: string, isOn: IsOn?): string
+	if isOn and isOn(TierClearRules.EVERY_FLAG) then
+		return TierClearRules.level(name)
+	end
+	return name
+end
 
 -- A build's name cut to `max` characters at a word break where one is near, with "…" when cut.
 function BuildTrackRules.shortName(name: string, max: number?): string
@@ -95,7 +105,7 @@ function BuildTrackRules.pills(
 				slot = item.slot,
 				key = id,
 				item = id,
-				name = BuildTrackRules.shortName(item.name),
+				name = BuildTrackRules.shortName(nameOf(item.name, isOn)),
 				icon = BuildViewRules.buildIcon(id),
 				endsAt = index - 1e9, -- first ready first, ahead of every running build
 				ready = true,
@@ -113,7 +123,7 @@ function BuildTrackRules.pills(
 				slot = slot,
 				key = if ready then running.item else slot,
 				item = running.item,
-				name = BuildTrackRules.shortName(item.name),
+				name = BuildTrackRules.shortName(nameOf(item.name, isOn)),
 				icon = BuildViewRules.buildIcon(running.item),
 				endsAt = running.endsAt,
 				ready = ready,

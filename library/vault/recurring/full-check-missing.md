@@ -3,7 +3,7 @@ name: full-check-missing
 description: UI, effects or customer-motion PRs opened with only the quick prepush set
 tags: [vault, recurring, ui, motion-fx]
 areas: [ui, vfx, animation]
-match: ["--full", "full pass", "full check", "full set"]
+match: ["--full", "--screens", "full pass", "full check", "full set", "screen check"]
 ---
 # UI, effects or customer-motion PRs opened with only the quick prepush set
 
@@ -13,7 +13,7 @@ match: ["--full", "full pass", "full check", "full set"]
 
 **Seen:** PRs 2281, 2447, 2450, 2456, 2476, 2479, 2498, 2499, 2518, 2519, 2554, 2582, 2586, 2588, 2593, 2596 (2026-12-09 alone).
 
-**Check:** Any PR that touches `src/client/UI/`, `src/client/Effects/`, client audio, customer or owner motion, or adds a gate scene: merge newest main, run `bash games/clean-a-cat/tools/prepush.sh --full` on the head you push, and write "prepush --full passed at <sha>" in the PR body. Locally the phonedev size can run out of memory (2026-12-10); then run `check.yml` by hand with `commit=<sha>` and link the run.
+**Check:** Any PR that touches `src/client/UI/`, `src/client/Effects/`, client audio, customer or owner motion, or adds a gate scene: merge newest main, run `bash games/clean-a-cat/tools/prepush.sh --screens` on the head you push (about 8 minutes; issue 3702), and write "prepush --screens passed at <sha>" in the PR body, with any order notes it printed. `--full` (55 to 75 minutes in the cloud, often hung) was the old ask; it stays for the nightly run and live, or when Review-QA asks for it on a wide change.
 
 **Who checks:** Author before the PR; Review-QA fails a UI or effects PR without it.
 

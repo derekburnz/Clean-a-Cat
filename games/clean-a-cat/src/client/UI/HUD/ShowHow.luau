@@ -346,6 +346,55 @@ local function controlZones(p: Parts): { ShowHowRules.Zone }
 	return zones
 end
 
+-- (hintClear, issue 3706) every HUD button shown now, as zones in the layer's space, read at most twice a second (the
+-- buttons stand still while a hint shows). A piece as big as a good part of the screen (a tap-out sink) is no zone.
+local HUD_ZONES_EVERY = 0.5
+local hudZones: { ShowHowRules.Zone } = {}
+local hudZonesAt = -math.huge
+local function buttonZones(p: Parts): { ShowHowRules.Zone }
+	local now = os.clock()
+	if now - hudZonesAt < HUD_ZONES_EVERY then
+		return hudZones
+	end
+	hudZonesAt = now
+	local out: { ShowHowRules.Zone } = {}
+	local playerGui = p.layer.Parent
+	local hud = if playerGui then playerGui:FindFirstChild("HUD") else nil
+	if hud and hud:IsA("ScreenGui") and hud.Enabled then
+		local origin = p.layer.AbsolutePosition
+		local screen = p.layer.AbsoluteSize
+		for _, piece in hud:GetDescendants() do
+			if not piece:IsA("GuiButton") then
+				continue
+			end
+			local button = piece :: GuiButton
+			local size = button.AbsoluteSize
+			if
+				size.X <= 0
+				or size.Y <= 0
+				or (size.X > screen.X * 0.4 and size.Y > screen.Y * 0.4)
+			then
+				continue
+			end
+			local seen = true
+			local up: Instance? = button
+			while up and up ~= hud do
+				if up:IsA("GuiObject") and not (up :: GuiObject).Visible then
+					seen = false
+					break
+				end
+				up = up.Parent
+			end
+			if seen then
+				local at = button.AbsolutePosition - origin
+				table.insert(out, { min = at, max = at + size })
+			end
+		end
+	end
+	hudZones = out
+	return out
+end
+
 local function hide(p: Parts)
 	p.holder.Visible = false
 	p.words.Visible = false
@@ -429,8 +478,10 @@ local function step(dt: number)
 		hide(p)
 		return
 	end
-	-- (padGuides) the gamepad's wash hand and its guide show the step instead; the wait starts again when it goes
-	if PadCursor.active() and LiveFlags.isOn(PAD_FLAG) then
+	-- (padGuides) the gamepad's wash hand and its guide show the step instead; the wait starts again when it goes.
+	-- (padGaps, issue 3707) not any more: on a controller the claws and the bow had no tip at all, and the bow no drag
+	-- to the cat, so the tip comes back after its wait; its words say Press and Move there (deviceWords)
+	if PadCursor.active() and LiveFlags.isOn(PAD_FLAG) and not LiveFlags.isOn("padGaps") then
 		since = now
 		hide(p)
 		return
@@ -776,7 +827,20 @@ local function step(dt: number)
 			p.layer.AbsoluteSize,
 			WORDS_MARGIN * scale
 		)
-	if LiveFlags.isOn(ShowHowRules.CLEAR_CONTROLS_FLAG) then
+	if LiveFlags.isOn(ShowHowRules.HINT_CLEAR_FLAG) then
+		local zones = controlZones(p)
+		for _, zone in buttonZones(p) do
+			table.insert(zones, zone)
+		end
+		where = ShowHowRules.clearAll(
+			where,
+			p.words.AbsoluteSize,
+			zones,
+			p.layer.AbsoluteSize,
+			WORDS_MARGIN * scale,
+			CONTROLS_GAP * scale
+		)
+	elseif LiveFlags.isOn(ShowHowRules.CLEAR_CONTROLS_FLAG) then
 		where = ShowHowRules.clearOf(
 			where,
 			p.words.AbsoluteSize,

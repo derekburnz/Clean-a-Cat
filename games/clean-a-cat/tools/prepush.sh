@@ -5,6 +5,9 @@
 #   2. the gate job: check.sh with the exact tool versions pinned in rokit.toml (rojo, luau-lsp, selene, stylua)
 #   3. the tests GitHub runs on a pull request (the quick set, issue 2095): strict types, unit tests, the rule checks.
 #      --full adds what the nightly and pre-live runs add: the map check, the line checks and the UI gate.
+#      --screens (issue 3702) adds the quick screen check instead: the UI gate scenes the change reaches, picked from the
+#      diff (tools/cloudcheck/uigate-pick.mjs), at every gated size in about 8 minutes, and the line checks when the
+#      change touches effects or customers. What UI, effects and customer motion pull requests run.
 #
 # Works on a cloud thread with no Rokit: missing tools are fetched once from their GitHub release pages at the
 # rokit.toml versions into ~/.cache/cleanacat-tools/<tool>-<version>. On a PC with Rokit, Rokit's own tools are used.
@@ -13,19 +16,22 @@
 #
 #   bash games/clean-a-cat/tools/prepush.sh            # from anywhere in the repo
 #   bash games/clean-a-cat/tools/prepush.sh --no-merge # skip step 1 (only when main was merged a moment ago)
-#   bash games/clean-a-cat/tools/prepush.sh --full     # also the map check, line checks and UI gate (UI or motion work)
+#   bash games/clean-a-cat/tools/prepush.sh --screens  # also the quick screen check (UI, effects or customer motion work)
+#   bash games/clean-a-cat/tools/prepush.sh --full     # also the map check, line checks and the whole UI gate (nightly, live)
 #   bash games/clean-a-cat/tools/prepush.sh --quick    # the default since issue 2095; kept so old notes still work
 set -euo pipefail
 
 MERGE=1
 FULL=0
+SCREENS=0
 for arg in "$@"; do
 	case "$arg" in
 	--no-merge) MERGE=0 ;;
 	--quick) FULL=0 ;;
 	--full) FULL=1 ;;
+	--screens) SCREENS=1 ;;
 	*)
-		echo "unknown option $arg" >&2
+		echo "unknown option $arg (--no-merge, --quick, --screens, --full)" >&2
 		exit 2
 		;;
 	esac
@@ -206,6 +212,18 @@ node ringcheck.mjs
 need_python "The flat model gate"
 # shellcheck disable=SC2086
 $PY "$ROOT/assets/clean-a-cat/blender/flat_gate.py"
+if [ "$FULL" = 0 ] && [ "$SCREENS" = 1 ]; then
+	# (issue 3702) the scenes this change reaches at every gated size; the whole gate stays nightly and before live
+	echo "== screen check (UI gate scenes picked from the diff)"
+	node uigate-pick.mjs --out "${TMPDIR:-/tmp}/uigate-pick"
+	# the line checks read effects and the customers each device builds: only a change there needs them (about 4 min)
+	if git -C "$ROOT" diff --name-only origin/main HEAD | grep -qE '^games/clean-a-cat/src/client/Effects/|Customer'; then
+		echo "== line checks (the change touches effects or customers)"
+		node linechecks.mjs
+	fi
+	echo "Pre-push check passed (quick set and the screen check; the whole UI gate runs nightly, or here with --full). Push now, before main moves again."
+	exit 0
+fi
 if [ "$FULL" = 0 ]; then
 	echo "Pre-push check passed (quick set, as GitHub runs on a pull request; the UI gate and line checks run nightly, or here with --full). Push now, before main moves again."
 	exit 0

@@ -1,0 +1,1 @@
+- Meet Suds! card with no empty half (sudsFill, issue 3706): `src/client/UI/Recap.luau` (`SUDS_FILL_FLAG`: rowsMin 0 for the mascot, steady's spot in the middle); gate scene `tools/cloudcheck/uigate-scenes/SudsFill.luau`.

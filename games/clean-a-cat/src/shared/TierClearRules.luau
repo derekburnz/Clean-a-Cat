@@ -6,6 +6,9 @@
 local TierClearRules = {}
 
 TierClearRules.FLAG = "tierClear"
+-- (switch levelEvery, issue 3706; live bug hunt 2026-12-20) "Level" on the running build's pill too, and the bar
+-- counts a tier up's own pieces (x/3) while it is built or waits for its tap, not "1/1"
+TierClearRules.EVERY_FLAG = "levelEvery"
 
 -- "Spa Tier 2" and "Tier 3" read "Spa Level 2" and "Level 3".
 function TierClearRules.level(text: string): string

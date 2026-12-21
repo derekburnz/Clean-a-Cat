@@ -9,10 +9,12 @@ areas: [gameplay, model, design, vfx]
 ## Placement
 - **Props never stand in a walkway.** A board, stand or decoration goes beside the path. (2026-12-16: the advent board and the feedback stand both had to move)
 - **Nothing clips through a wall** or sticks into the next room. (2026-12-11)
+- **Walls read as one smooth surface:** no patch of another room's colours or trim left where a doorway was walled in. "back of store still shows a little bit of the wall miss designed and not smooth all across like cat hotel colors sneaking in" (2026-12-20, issue 3665, switch `wallFill`)
+- **The spa ceiling sits high enough** that roof decorations never flash into the camera; a height change must not break any decoration or build. (2026-12-19, issue 3607)
 - **Things line up:** helper tubs sit in line with the other tubs, not parked at the back. (2026-12-10)
 - **No pointless parts:** a roof starts at the rim; trim that reads as a pointless extension goes. (2026-12-10)
 - **Nothing floats,** effects included (no Z's hanging in the air). Check: [floating-model-parts](../recurring/floating-model-parts.md)
-- **Cat hotel:** a roomy play space, never rows of stalls. (2026-12-09) Its back windows are real see-through windows (2026-12-19, issue 3575); no old door leaf left on a wall (2026-12-19, issue 3574).
+- **Cat hotel:** a roomy play space, never rows of stalls. (2026-12-09) Its back windows are real see-through windows (2026-12-19, issue 3575); no old door leaf left on a wall (2026-12-19, issue 3574). Its guests walk on their legs between spots (never slide, pop or bounce in place) and do different things at once, such as one in the tunnel, one on a cat tree and one at a food bowl: "not exactly like that but that sort of vibe" (2026-12-20, issue 3688).
 
 ## Signs and marks
 - **No repeated signage on every plot.** An empty spa has shut doors and one small Empty sign. (2026-12-16)
@@ -22,11 +24,12 @@ areas: [gameplay, model, design, vfx]
 - **The builder works at the thing he builds** and never swings at nothing; his toolbox goes with him. A finished build drops into place in a short builder scene, never cones. (2026-12-16, issues 3349, 3329)
 - **Cat face bubbles** always show over the cats in the spa, smaller the further away, and not too big up close. (2026-12-16)
 - Station name signs: short text with a picture. (2026-12-09)
-- **Every station works the same way:** a sign, a semicircle ring in front, its window opens on walk-up and closes on walk-off, and a small red "!" when something is ready or a slot is free. "make a clear check in area with sign and maybe a semi circle outline like the other stations ... and red exclamation mark if they are ready to be claimed or slots open to be used" (2026-12-19, hotel Expedition Desk, issue 3573). "free pet circle doesn't work and the station/pet for it kind of sucks" (2026-12-19). Check: [station-ring-broken](../recurring/station-ring-broken.md)
+- **Every station works the same way:** a sign, a semicircle ring in front, its window opens on walk-up and closes on walk-off, and a small red "!" when something is ready or a slot is free. "make a clear check in area with sign and maybe a semi circle outline like the other stations ... and red exclamation mark if they are ready to be claimed or slots open to be used" (2026-12-19, hotel Expedition Desk, issue 3573). "free pet circle doesn't work and the station/pet for it kind of sucks" (2026-12-19, issue 3592). Rings stay off the tan road round the fountain: "station circles are just creeping onto the middle road" (2026-12-19, issue 3598, switch `ringBack`). Check: [station-ring-broken](../recurring/station-ring-broken.md)
 
 ## Town
 - The player lives at the spa; the town holds stations to visit (leaderboards, limited stock, event booth, free cat stand). (2026-12-08)
 - **Leaderboards:** a playtime board, in place of Top Washers. (2026-12-16)
 - **First town gift** is scripted to be a crate or better. Reveal endings feel good. (2026-12-16)
 - Snowy town look is for the event only. (2026-12-08)
+- **Day and night change slowly,** over several seconds, never a quick flash between spa and town. "the night to day switch too fast" (2026-12-19, issue 3605, switch `skySlow`)
 - More patterned wallpapers and sign skins, not only solid colours. (2026-12-12)

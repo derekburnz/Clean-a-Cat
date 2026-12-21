@@ -18,5 +18,7 @@ Rules for every window are on [menus-and-windows](menus-and-windows.md); this pa
 - **Index:** a small rarity legend that jumps the list, and a cat details popout on tap. (2026-12-16)
 - **What's new board:** readable without pressing Look; Look only adds detail. More text is fine here; an event shows small pictures. (2026-12-16)
 - **Settings** is the gear, last in the top row. (2026-12-09)
+- **Looks window is easy to find your way in:** action words on each item, a line saying what is in use, All and Mine chips (Cat-Cafe's decor menu as the model). (2026-12-19, issue 3602, switch `looksEasy`)
+- **Quests rows** are a soft tint that meshes with the pink window, never stark white on light pink. (2026-12-19, issue 3591, switch `questTint`)
 - **Sale tags** show the real % off and keep the crossed out price. (2026-12-10)
 - **On-screen buttons tied to a world thing** sit just below it and show only when the player is close; never left floating mid-screen. (2026-12-17, issue 3491; said again 2026-12-19: "take button sticks on to screen too far away", issue 3568, switch `takeClose`: a few steps, measured flat) Check: [world-button-reach](../recurring/world-button-reach.md)

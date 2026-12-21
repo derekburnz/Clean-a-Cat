@@ -1,0 +1,1 @@
+- One close X on the like card (likeOneX, issue 3706): `src/client/UI/SudsBubble.luau` (`ONE_X_FLAG`: the pad letter inside the mint button), `src/client/UI/init.luau` (calm top under the goal card), `src/client/UI/HUD/QuestTracker.luau` (`box`); gate scene `tools/cloudcheck/uigate-scenes/LikeOneX.luau`.

@@ -1,0 +1,1 @@
+- Dryer picture on the dry step (dryIcon, issue 3706): `src/shared/KidWordsRules.luau` (`icon`, `DRY_ICON`), `src/client/UI/HUD/init.luau` (`iconOf`); spec `tests/specs/KidWordsRules.spec.luau`; gate scene `tools/cloudcheck/uigate-scenes/DryIcon.luau`.

@@ -2,10 +2,24 @@
 -- StallStock (issue 3576, switch stallStock): the Travelling Stall as a shop stock. Six cards in a grid of three: a
 -- Bubble Crate with its chances strip and an "x2" count, the Decor Crate with its pieces' chances, a pet bought up (a
 -- tick), two supply kits and a decor piece the coins do not cover (grey price), under the "New stock 4:05" line. Fails
--- when a card has no name or "what it does" line, or the crate cards have no chances.
+-- when a card has no name or "what it does" line, or the crate cards have no chances. StallDecorAllBuilt (issue 3708):
+-- the same stall for a player with every decor piece built, whose held Decor Crate pays coins: its card still shows
+-- that outcome's chance.
 local h = ...
 
-local function stall()
+local function odd(id: string, text: string)
+	return { icon = `ShopBuild{id}`, text = text, say = `{id} {text}` }
+end
+
+local PIECES = {
+	odd("PottedPlants", "25%"),
+	odd("RugSet", "25%"),
+	odd("BubbleWallpaper", "25%"),
+	odd("FishTank", "25%"),
+}
+local ALL_BUILT = { { icon = "Coins", text = "100%", say = "1250 coins 100%" } }
+
+local function stall(pool)
 	h.flag("townStall", true)
 	h.flag("stallStock", true)
 	-- the coin pill steps aside for a tall window on a short phone, as it does on dev and live (the dev sizes run with
@@ -40,7 +54,7 @@ local function stall()
 				name = "Decor Crate",
 				does = "A surprise decor, built at once",
 				left = 1,
-				pool = { "PottedPlants", "RugSet", "BubbleWallpaper", "FishTank" },
+				pool = pool,
 				corner = "ShopBuildFishTank",
 			},
 			{
@@ -104,7 +118,13 @@ local function stall()
 	end
 	for _, i in { 1, 2 } do
 		local card = gui:FindFirstChild(`Slot_s{i}`, true)
-		assert(card:FindFirstChild("Odds"), `StallStock: crate card s{i} shows no chances`)
+		local odds = card:FindFirstChild("Odds")
+		assert(odds, `StallStock: crate card s{i} shows no chances`)
+		local said = odds:GetAttribute("Says")
+		assert(
+			type(said) == "string" and string.find(said, "%", 1, true),
+			`StallStock: crate card s{i} chances say no percent`
+		)
 	end
 end
 
@@ -113,7 +133,13 @@ return {
 		{
 			"StallStock",
 			function()
-				stall()
+				stall(PIECES)
+			end,
+		},
+		{
+			"StallDecorAllBuilt",
+			function()
+				stall(ALL_BUILT)
 			end,
 		},
 	},
