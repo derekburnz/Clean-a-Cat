@@ -1,0 +1,1 @@
+- `bestAlways` (issue 3773) Pets window Equip best button always says Equip Best; a tap flashes "Best on" for a moment. Needs equipBest on, Review-QA's pass and Derek's look on dev. May go live with the next live publish once Derek says so.

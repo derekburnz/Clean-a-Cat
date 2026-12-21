@@ -1,0 +1,1 @@
+- Goal done in a window closes it (switch `doneClose`, issue 3807): rules `src/shared/DoneCloseRules.luau` (spec `tests/specs/DoneCloseRules.spec.luau`); `src/client/Controllers/GuideController.luau` (`closeDone`, from `refresh`).

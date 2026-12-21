@@ -10,7 +10,7 @@
 --           what opens it with a bar (1/3)
 --   crew    the chosen expedition: on the left every reward in full words with its picture and percent and what a
 --           miss pays; on the right the chance bar, the spare pets (each with the "+%" it adds), the four crew
---           slots, Best crew and Send
+--           slots, Auto fill and Send
 --   result  what a crew brought home, big pictures, then Send again or Done
 -- UI never fires remotes: Start and Collect go to ExpeditionWindow's listeners, which the controller wires.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -645,7 +645,7 @@ local function drawPicker(
 	scroll.ScrollBarThickness = if content > h then SCROLL_BAR else 0
 end
 
--- The crew page's foot: the four crew slots (a tap takes a pet out), Best crew and Send.
+-- The crew page's foot: the four crew slots (a tap takes a pet out), Auto fill and Send.
 local function drawFoot(
 	parent: Instance,
 	expedition: ExpeditionRules.Expedition,
@@ -689,7 +689,7 @@ local function drawFoot(
 		end
 	end
 	local rest = w - 4 * h - 6 * s.gap
-	local best = Window.button("Best", "Best crew", foot, PINK_TOP, PINK_BOTTOM)
+	local best = Window.button("Best", "Auto fill", foot, PINK_TOP, PINK_BOTTOM)
 	best.LayoutOrder = 10
 	best.Size = UDim2.fromOffset(math.floor(rest * 0.45), h)
 	best.TextSize = s.line

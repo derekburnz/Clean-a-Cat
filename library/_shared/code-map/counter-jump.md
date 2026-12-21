@@ -1,0 +1,1 @@
+- Jump over the counter (issue 3771, switch `counterJump`): `server/Services/CounterJumpService.luau` turns off `CanCollide` on the counter barrier boxes in the plots (`shared/CounterRules.luau` `isBarrier`, `JUMP_FLAG`), and back on when the switch goes off; test `tests/specs/CounterJump.spec.luau`.
