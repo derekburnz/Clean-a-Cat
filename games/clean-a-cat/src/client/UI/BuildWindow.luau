@@ -28,6 +28,7 @@ local HelperTabRules = require(Shared:WaitForChild("HelperTabRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local Passes = require(Shared:WaitForChild("Passes"))
 local PlainWordsRules = require(Shared:WaitForChild("PlainWordsRules"))
+local RoundFill = require(script.Parent:WaitForChild("RoundFill"))
 local TierBarRules = require(Shared:WaitForChild("TierBarRules"))
 local TierClearRules = require(Shared:WaitForChild("TierClearRules"))
 
@@ -943,7 +944,7 @@ local function drawTierBar(row: BuildViewRules.Row, s: Sizes, holder: Frame, wid
 		Kit.corner(track, UDim.new(0.5, 0))
 		Kit.stroke(track, 2)
 		local fill = frame("Fill", track)
-		fill.Size = UDim2.fromScale(if total > 0 then done / total else 0, 1)
+		RoundFill.set(fill, if total > 0 then done / total else 0) -- (barRound) inside the round ends
 		fill.BackgroundTransparency = 0
 		fill.BackgroundColor3 = BAR_GREEN
 		fill.Visible = done > 0

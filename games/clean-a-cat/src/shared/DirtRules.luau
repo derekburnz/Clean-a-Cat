@@ -11,6 +11,7 @@
 -- station. The numbers are Design-Agent's starting values in docs/design/clean-a-cat/tuning.md, section 1 and
 -- pay.dirt; change them there and here together. Pure, so tests/specs/DirtRules.spec.luau covers it.
 local CatRules = require(script.Parent:WaitForChild("CatRules"))
+local LiveFlags = require(script.Parent:WaitForChild("LiveFlags"))
 
 local DirtRules = {}
 
@@ -172,14 +173,54 @@ function DirtRules.levelOf(value: unknown): number?
 	return value
 end
 
+-- (switch lowDirt, issue 3787; Derek 2026-12-21: "on the lower dirt levels its not showing as much so fix that") A
+-- level 1 cat kept only its paw mud and one brow corner smudge, and the paws sit under the tub's water or behind
+-- the counter, so it read as nearly clean; level 2 added only a cheek, the bib and one leg. With the switch on, a few
+-- front facing patches show one level sooner, in the same patch style as every tier (Derek 2026-12-16: dirt comes
+-- off in patches): the right cheek and the bib or chest join level 1, the brow splat and the right side or flank join
+-- level 2. Level 3 and 4 keep every piece they had, so they stay dirtier. By the piece's number (`_MudNN`), the same
+-- on the sitting and the walking coat (assets/clean-a-cat/blender/dirt.py HEAD_COAT and COAT, MUD_LEVEL). The scrub
+-- counts the pieces a cat keeps, so a level 1 wash has two more patches and a level 2 wash two more.
+DirtRules.LOW_FLAG = "lowDirt"
+DirtRules.LOW_PIECES = table.freeze({
+	[1] = 1, -- the right cheek and its jaw drip (level 2 before)
+	[7] = 1, -- the bib (sitting) or the dripping chest (walking) (level 2 before)
+	[3] = 2, -- the splat on the brow (level 3 before)
+	[10] = 2, -- the right side (sitting) or the right flank (walking) (level 3 before)
+}) :: { [number]: number }
+-- (lowDirt) how many more mud pieces a cat of each level keeps with the switch on than its MudAtLevel1 .. 4 say
+DirtRules.LOW_EXTRA = table.freeze({ 2, 2, 0, 0 }) :: { number }
+
+-- The level at which a piece named `name` with DirtLevel `pieceLevel` shows: `pieceLevel` as it is, or with `low`
+-- (the switch lowDirt) the lower level LOW_PIECES gives a mud piece. A value that is not a level is returned as it
+-- is (DirtRules.keeps keeps a piece with no level). Pure.
+function DirtRules.lowLevel(name: string, pieceLevel: unknown, low: boolean): unknown
+	if not low or type(pieceLevel) ~= "number" then
+		return pieceLevel
+	end
+	local digits = string.match(name, "_Mud(%d+)$")
+	local sooner = if digits then DirtRules.LOW_PIECES[tonumber(digits) :: number] else nil
+	if sooner == nil then
+		return pieceLevel
+	end
+	return math.min(pieceLevel, sooner)
+end
+
+-- The level at which `piece` (a mud or tangle Model of a dirty cat) shows, with the switch lowDirt as it is now.
+-- Every trim of a dirty cat reads it, so the line, the counter, the carrier, a helper's stand and the tub agree.
+function DirtRules.pieceLevel(piece: Instance): unknown
+	return DirtRules.lowLevel(
+		piece.Name,
+		piece:GetAttribute(DirtRules.ATTRIBUTE),
+		LiveFlags.isOn(DirtRules.LOW_FLAG)
+	)
+end
+
 -- Takes the mud and tangle pieces above `level` off a fresh copy of a dirty model (as the tub and stand cats do).
 -- A model without levels (Suds's loaf) is left as it is.
 function DirtRules.trim(model: Instance, level: number)
 	for _, piece in model:GetDescendants() do
-		if
-			piece:IsA("Model")
-			and not DirtRules.keeps(piece:GetAttribute(DirtRules.ATTRIBUTE), level)
-		then
+		if piece:IsA("Model") and not DirtRules.keeps(DirtRules.pieceLevel(piece), level) then
 			piece:Destroy()
 		end
 	end

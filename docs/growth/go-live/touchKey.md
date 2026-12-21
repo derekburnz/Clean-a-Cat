@@ -1,0 +1,1 @@
+- `touchKey` (issue 3742): prompt pills show no "E" key on a phone or tablet with no keyboard. Needs smallPrompts on. May go live once Derek has seen the box's "Open!" pill on a phone in dev.

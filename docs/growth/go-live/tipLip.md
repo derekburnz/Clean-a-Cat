@@ -1,0 +1,1 @@
+- `tipLip` (issue 3742): the opening's tip pill ("Open the box") draws its dark lip as the pill's own shape, not the oversized block seen on a phone. Needs tutorialTip on. May go live once Derek has seen the pill on a phone in dev.
