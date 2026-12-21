@@ -16,6 +16,8 @@
 --                              1568); `helpers` puts the helpers' picture in front (helperAway, issue 2785)
 --                              With awayTop (issue 3490) it is its own pill at the top middle instead
 --   UI.setCoinBump(k, n)      the coin pill's bump and the number it counts up through (Effects/CoinBump, #826)
+--   UI.coinSpot()             the coin pill's coin in real px while it shows (Effects/ClaimCoins, #3770)
+--   UI.onRecapClosing(fn)     fn(how, recap, from) as a recap card closes (Effects/ClaimCoins, #3770)
 --   UI.setBells(pill, booth)  Winter Bells: the bell pill in the coin pill and the Event Booth window it opens
 --                             (HUD/BellPill, EventBoothWindow, switch christmasEvent, issue 2051)
 --   UI.setAdvent(shown, ready, card) / UI.onAdventOpen(fn)  the advent calendar from the Event Booth window
@@ -1091,6 +1093,21 @@ end
 
 function UI.setCoinBump(k: number, shown: number?)
 	HUD.setCoinBump(k, shown)
+end
+
+-- (switch claimCoins, issue 3770) the coin pill's coin in real px while the pill shows, else nil
+function UI.coinSpot(): Vector2?
+	return HUD.coinSpot()
+end
+
+-- (switch claimCoins, issue 3770) fn(how, recap, from) as a recap card closes, `from` the total's middle in real px
+-- (switch claimCoins, issue 3770) true while a recap card or strip is open
+function UI.recapOpen(): boolean
+	return Recap.isOpen()
+end
+
+function UI.onRecapClosing(fn: (how: string?, recap: RecapRules.Recap, from: Vector2?) -> ())
+	Recap.onClosing(fn)
 end
 
 -- (christmasEvent, issue 2051) Winter Bells: the HUD pill (a BellViewRules.Pill) and the Event Booth window's state
