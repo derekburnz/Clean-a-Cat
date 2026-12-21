@@ -19,4 +19,6 @@ areas: [ui, design]
 
 - **Window layout follows his reference pictures** (layout only, the white and pink stays): the title in the middle of a title bar with the window's picture on both sides, the body on its own panel, shop cards with a big picture, name and one line, crates as one row with the pack buttons side by side, quest rows with the count inside a thick bar and the reward in a framed chip. "update game menu ui designs (as in layout not theme) here are some clean designs" (2026-12-18, issue 3557, switches `menuFrame`, `shopCards`, `questRows`; pictures in the shared folder work/3557-menu-layouts/)
 
+- **Snow Globe window:** "Legendary pity" (not "sure"), no row of result tiles after a roll (the opening pop-up shows them), the shard shop right under the roll cards on their beige so it reads apart from the white pity bar. (2026-12-21, issue 3753, switch `globeTidy`)
+
 What goes inside a window (claims, buttons, rewards, odds, arrows): [window-parts](window-parts.md). Calls on single screens (Rewards, Daily, advent, shop, expeditions, stall, leave, Index, What's new, Settings): [menu-screens](menu-screens.md).

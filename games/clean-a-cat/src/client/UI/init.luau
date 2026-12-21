@@ -1177,7 +1177,9 @@ end
 -- (eventGacha, issue 2194) The snow globe rolls: whether they are open (the switch, the event running and the server's
 -- state) and the window's state (a GachaWindow.State). The window closes by itself when they stop.
 function UI.setGacha(open: boolean, globe: any)
-	require(script:WaitForChild("EventBoothWindow")).setGacha(open)
+	-- (globeGift, issue 3752) the free rolls waiting, for the red "!" on the booth's Snow Globe Open
+	local free = if type(globe) == "table" then globe.freeWaiting else nil
+	require(script:WaitForChild("EventBoothWindow")).setGacha(open, if type(free) == "number" then free else 0)
 	require(script:WaitForChild("GachaWindow")).set(globe)
 	local frame = windows.SnowGlobe
 	if frame and frame.Visible and not open then

@@ -107,7 +107,8 @@ end
 -- needs paid shards gives an item recorded as from Robux, so the collection luck never comes from Robux this way either.
 -- (issue 2243) `free` counts the free roll tokens from the Christmas Pass's free track: an x1 roll spends one before
 -- any bells, with the same rollOne; left at the event's end, each turns into FREE_BELLS bells' worth of coins.
-export type State = { rolls: number, pity: number, shards: number, paid: number, free: number }
+-- (globeGift, issue 3752) `gift` is true once the one welcome free roll was given, so it never comes twice.
+export type State = { rolls: number, pity: number, shards: number, paid: number, free: number, gift: boolean }
 
 EventGachaRules.FREE_MAX = 10 -- the free tokens a save may hold (the pass gives 3 in all)
 EventGachaRules.FREE_BELLS = EventGachaRules.BELLS[1] -- a token's worth at the event's end, in bells
@@ -131,6 +132,7 @@ function EventGachaRules.clean(raw: unknown): State
 		shards = shards,
 		paid = math.min(count(old.paid), shards),
 		free = math.min(count(old.free), EventGachaRules.FREE_MAX),
+		gift = old.gift == true,
 	}
 end
 
@@ -139,6 +141,18 @@ function EventGachaRules.addFree(state: State, tokens: number): number
 	local added = math.clamp(math.floor(tokens), 0, EventGachaRules.FREE_MAX - state.free)
 	state.free += added
 	return added
+end
+
+EventGachaRules.GIFT_FLAG = "globeGift" -- (issue 3752) one free roll per player, once
+
+-- (globeGift, issue 3752) The welcome free roll: one free token and `gift` set, once per save. Returns whether it was
+-- given; not when already given or when the save holds FREE_MAX tokens (it waits, and comes once there is room).
+function EventGachaRules.giveWelcome(state: State): boolean
+	if state.gift or EventGachaRules.addFree(state, 1) <= 0 then
+		return false
+	end
+	state.gift = true
+	return true
 end
 
 -- Spends one free roll when there is one. Returns whether it did.

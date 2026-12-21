@@ -1,0 +1,1 @@
+- `snowNoCap` (issue 3751): no cap on Snow Crate buys (server and booth row). Needs `snowCrate` and `christmasEvent`. May go live once Derek has bought a 5th Snow Crate on dev. Off brings the 4 an event cap back (saves keep their count).

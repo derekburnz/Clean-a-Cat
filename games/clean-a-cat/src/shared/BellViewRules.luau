@@ -187,6 +187,7 @@ export type SnowRow = {
 	bought: number, -- this event, 0 to max
 	max: number,
 	full: boolean, -- all bought: a tick, no price
+	capped: boolean, -- (snowNoCap, issue 3751) false: no "N of 4" line, never full
 	priceText: string, -- "500"
 	afford: boolean,
 	rare: string, -- "Epic+ 12%"
@@ -202,23 +203,25 @@ function BellViewRules.snow(
 	bought: unknown,
 	bells: unknown,
 	icon: string,
-	rare: string
+	rare: string,
+	noCap: boolean?
 ): SnowRow?
 	if not (on and shown and type(bought) == "number") then
 		return nil
 	end
-	local count = ChristmasRules.snowBought(bought)
+	local count = ChristmasRules.snowBought(bought, noCap)
 	local have = if type(bells) == "number" then bells else 0
-	local full = count >= ChristmasRules.SNOW_MAX
+	local full = not noCap and count >= ChristmasRules.SNOW_MAX
 	return {
 		icon = icon,
 		bought = count,
 		max = ChristmasRules.SNOW_MAX,
 		full = full,
+		capped = not noCap,
 		priceText = BellViewRules.format(ChristmasRules.SNOW_PRICE),
 		afford = not full and have >= ChristmasRules.SNOW_PRICE,
 		rare = `Epic+ {rare}`,
-		say = `Snow Crate, {count} of {ChristmasRules.SNOW_MAX} bought`,
+		say = if noCap then "Snow Crate" else `Snow Crate, {count} of {ChristmasRules.SNOW_MAX} bought`,
 	}
 end
 

@@ -5,7 +5,7 @@
 --   the rolls:    x1, x5 and x10, each with its globes, its bell price (a first tap turns it into a green tick, a
 --                 second rolls) and, where Robux rolls are allowed, its Robux price (Roblox's own prompt confirms);
 --                 while the Christmas Pass's free rolls wait, x1's bell price is a green "Free x2" (issue 2243)
---   the pity:     "Legendary sure in N"
+--   the pity:     "Legendary pity in N"
 --   the shards:   the shards held and the featured items they buy (the same two taps)
 --   the results:  after a roll, each item with a sparkle when new or "+N" shards when a duplicate
 -- The odds page lists every item with its own chance under its rarity, and the notes. No timers, no hurry words.
@@ -41,7 +41,7 @@ GachaWindow.WINDOW = GachaViewRules.WINDOW
 
 export type State = {
 	bells: string, -- "1,240"
-	sure: string, -- "Legendary sure in 7"
+	sure: string, -- "Legendary pity in 7"
 	shards: string, -- "45"
 	rolls: { GachaViewRules.Roll },
 	featured: { GachaViewRules.Featured },
@@ -108,6 +108,11 @@ local robuxListeners: { (size: number) -> () } = {}
 local shardListeners: { (id: string) -> () } = {}
 
 local CLEAR_FLAG = "eventClear" -- (issue 3587) the clear layout: see clearTop and the pieces after it
+
+-- (globeTidy, issue 3753) no result tile row; the shard shop sits above the pity bar on the roll cards' beige
+local function tidyOn(): boolean
+	return LiveFlags.isOn("globeTidy")
+end
 
 local function isClear(): boolean
 	return LiveFlags.isOn(CLEAR_FLAG)
@@ -632,7 +637,7 @@ local function clearTop(s: Sizes, parent: Instance)
 	)
 end
 
--- The pity: "Legendary sure in 7 rolls" beside a bar that fills as rolls go by without one.
+-- The pity: "Legendary pity in 7 rolls" beside a bar that fills as rolls go by without one.
 local function clearPity(c: typeof(CLEAR.full), parent: Instance, order: number)
 	local holder = box("SureRow", parent, order)
 	holder.Size = UDim2.new(1, 0, 0, c.pity + 6)
@@ -677,7 +682,8 @@ local function shardTile(
 	parent: Instance,
 	order: number
 )
-	local t = card(`Featured_{f.id}`, parent, Kit.CREAM, order)
+	-- (globeTidy) white tiles on the beige shop card, so each item still stands out
+	local t = card(`Featured_{f.id}`, parent, if tidyOn() then Kit.WHITE else Kit.CREAM, order)
 	t:SetAttribute("Says", f.say)
 	local pad = Instance.new("UIPadding")
 	pad.PaddingTop, pad.PaddingBottom = UDim.new(0, 6), UDim.new(0, 6)
@@ -724,7 +730,8 @@ local function clearShards(s: Sizes, c: typeof(CLEAR.full), parent: Instance, or
 	room.PaddingLeft, room.PaddingRight = UDim.new(0, 3), UDim.new(0, 3)
 	room.PaddingTop, room.PaddingBottom = UDim.new(0, 3), UDim.new(0, 3)
 	room.Parent = holder
-	local f = card("Shards", holder, Kit.WHITE, 1)
+	-- (globeTidy) the roll cards' beige, so the shop reads apart from the white pity bar
+	local f = card("Shards", holder, if tidyOn() then CARD_FILL else Kit.WHITE, 1)
 	f.AutomaticSize = Enum.AutomaticSize.Y
 	f.Size = UDim2.fromScale(1, 0)
 	local pad = Instance.new("UIPadding")
@@ -920,6 +927,12 @@ function GachaWindow.refresh()
 		rollCard(roll, s, rolls, index)
 	end
 	if clear then
+		if tidyOn() then
+			-- (globeTidy) the shard shop right under the rolls, the pity after it, no result row
+			clearShards(s, c, body, 3)
+			clearPity(c, body, 4)
+			return
+		end
 		clearPity(c, body, 3)
 		resultsRow(s, body)
 		clearShards(s, c, body, 6)
@@ -930,7 +943,9 @@ function GachaWindow.refresh()
 	words(state.sure, s.small, sure, 2).TextColor3 = Kit.WHITE
 	sure:SetAttribute("Says", state.sure)
 	shardsRow(s, body)
-	resultsRow(s, body)
+	if not tidyOn() then
+		resultsRow(s, body)
+	end
 end
 
 function GachaWindow.set(new: State)

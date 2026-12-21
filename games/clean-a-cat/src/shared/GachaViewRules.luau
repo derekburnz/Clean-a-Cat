@@ -1,7 +1,7 @@
 --!strict
 -- GachaViewRules: what the snow globe window shows (switch eventGacha, issue 2194, event-gacha spec). The card: the
 -- rarity chances in a row at the top, three roll cards (x1, x5, x10) each with its bell price and, where Robux rolls
--- are allowed, its Robux price, "Legendary sure in N" and the shards with the featured items they buy. The odds page:
+-- are allowed, its Robux price, "Legendary pity in N" and the shards with the featured items they buy. The odds page:
 -- every item with its own chance, under its rarity's heading, and the notes on pity, duplicates and equal odds.
 -- Pure, so tests/specs/GachaViewRules.spec.luau covers it.
 local BellViewRules = require(script.Parent:WaitForChild("BellViewRules"))
@@ -141,12 +141,12 @@ function GachaViewRules.freeText(free: number): string
 	return `Free x{free}`
 end
 
--- "Legendary sure in 7"
+-- "Legendary pity in 7" (issue 3753: Derek's word, was "sure")
 function GachaViewRules.sureText(sureIn: unknown): string
 	local n = if type(sureIn) == "number"
 		then math.clamp(math.floor(sureIn), 1, EventGachaRules.PITY)
 		else EventGachaRules.PITY
-	return `Legendary sure in {n}`
+	return `Legendary pity in {n}`
 end
 
 -- The featured items shards buy, each with whether it is owned and whether the shards cover it.
