@@ -1,0 +1,1 @@
+- `washKitMore` (issue 3820) needs townStall on; buy a Wash Kit on dev and see 25 Shampoo and 25 Soap (and "9% off!" with stallTrim); may go live with Derek's OK.
