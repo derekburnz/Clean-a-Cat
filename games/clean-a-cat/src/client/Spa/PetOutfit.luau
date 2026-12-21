@@ -21,7 +21,8 @@ local PassWearRules = require(Shared:WaitForChild("PassWearRules"))
 local PetOutfit = {}
 
 PetOutfit.NAME = "Outfit" -- the outfit's name inside the pet
-PetOutfit.NAMES = table.freeze({ outfit = "Outfit", face = "OutfitFace", back = "OutfitBack" }) :: {
+-- (wearSlots, issue 3768) `neck` is the outfit worn round the neck beside a hat: an outfit, named apart
+PetOutfit.NAMES = table.freeze({ outfit = "Outfit", face = "OutfitFace", back = "OutfitBack", neck = "OutfitNeck" }) :: {
 	[string]: string,
 }
 
@@ -50,7 +51,8 @@ end
 
 function PetOutfit.put(pet: Model, id: string, kind: string?): Model?
 	local wearKind = kind or PassWearRules.OUTFIT
-	local name = PassWearRules.asset(wearKind, id)
+	-- (wearSlots) the neck slot holds outfits
+	local name = PassWearRules.asset(if wearKind == PassWearRules.NECK then PassWearRules.OUTFIT else wearKind, id)
 	local assets = ReplicatedStorage:FindFirstChild("Assets")
 	local asset = if assets and name then assets:FindFirstChild(name) else nil
 	local headJoint = jointOf(pet, "Head")
