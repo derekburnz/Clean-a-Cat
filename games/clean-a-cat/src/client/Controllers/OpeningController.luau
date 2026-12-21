@@ -627,6 +627,15 @@ local function onStage()
 	end
 end
 
+-- (switch openArrow, issue 3837) Where the kitten is being led while he is in the player's arms ("Take him to the
+-- tub"), else nil: OpenArrowController's edge arrow points there while it is off the screen.
+function OpeningController.leadSpot(): Vector3?
+	if not leading then
+		return nil
+	end
+	return (if scrub then scrub.seatSpot() else SpaLayout.tubSpot()).Position
+end
+
 function OpeningController.Init(controllers: { [string]: any })
 	scrub = controllers.ScrubController
 end

@@ -1,0 +1,1 @@
+- Opening edge arrow to the counter cat and the tub (switch `openArrow`, issue 3837): rules `src/shared/OpenArrowRules.luau` (spec `tests/specs/OpenArrowRules.spec.luau`); `src/client/Controllers/OpenArrowController.luau` draws it; `src/client/Controllers/OpeningController.luau` (`leadSpot`) and `CarryController.takePoint`/`tubPoint` give the target.
