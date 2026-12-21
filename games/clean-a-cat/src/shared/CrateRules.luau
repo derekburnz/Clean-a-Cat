@@ -529,8 +529,8 @@ function CrateRules.cleanKind(raw: unknown): string?
 end
 
 -- The chance list of crate `kind`: every pet with its percent and its boost at star 1, rarest last. The roll uses this
--- very list.
-function CrateRules.odds(kind: string, types: boolean?, kinds: boolean?): { Odds }
+-- very list. `ladder` is for tests.
+function CrateRules.odds(kind: string, types: boolean?, kinds: boolean?, ladder: boolean?): { Odds }
 	local clean = CrateRules.cleanKind(kind) or "normal"
 	local typed = CrateRules.typed(clean, types, kinds)
 	local chances = if typed then CrateRules.TYPE_CHANCES[clean] else CrateRules.CHANCES[clean]
@@ -578,8 +578,11 @@ function CrateRules.odds(kind: string, types: boolean?, kinds: boolean?): { Odds
 				pet = pet,
 				rarity = rarity,
 				percent = chances[rarity] / #pets,
-				-- (crateKinds) a Garden or Royal pet gives no tips: its line is PerkRules'
-				boost = if CrateRules.POWERS[pet] then 0 else CrateRules.boostFor(rarity),
+				-- (crateKinds) a Garden or Royal pet gives no tips: its line is PerkRules'. (rarityLadder) every pet
+				-- gives its rarity's tips, so the chance list never reads "+0% tips"
+				boost = if CrateRules.POWERS[pet] and not CrateRules.ladderOn(ladder)
+					then 0
+					else CrateRules.boostFor(rarity, nil, ladder),
 			})
 		end
 	end

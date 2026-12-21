@@ -197,6 +197,13 @@ return function()
 			for _, entry in CrateRules.odds("garden", true, true) do
 				expect(entry.boost).to.equal(0)
 			end
+			-- (rarityLadder, issue 3761) every pet gives its rarity's tips, so no chance row reads "+0% tips"
+			for _, crate in { "garden", "good" } do
+				for _, entry in CrateRules.odds(crate, true, true, true) do
+					expect(entry.boost).to.equal(CrateRules.LADDER_BOOST[entry.rarity])
+					expect(entry.boost).to.equal(CrateRules.boost(entry.pet, 1, nil, false, true))
+				end
+			end
 		end)
 
 		it("have Design's numbers by rarity, times the stars", function()
