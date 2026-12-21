@@ -600,18 +600,27 @@ function CounterCardController.Start()
 			:Connect(rebuild)
 	end
 	player:GetAttributeChangedSignal(SpaLayout.SLOT_ATTRIBUTE):Connect(rebuild)
-	-- (quietHints) the heartLow moment as a picture: the card of the customer's cat beats
+	-- (quietHints) the heartLow moment as a picture: the card of the customer's cat beats. Hooked only while the
+	-- switch is on.
 	local Moments = require(Shared:WaitForChild("Moments"))
-	Moments.HeartLow:Connect(function(figure: Model)
-		if not LiveFlags.isOn(QUIET_FLAG) then
-			return
+	local quietHook: any = nil
+	local function quietWatch()
+		local on = LiveFlags.isOn(QUIET_FLAG)
+		if on and quietHook == nil then
+			quietHook = Moments.HeartLow:Connect(function(figure: Model)
+				for _, entry in shown do
+					if entry.figure == figure then
+						entry.card.pulse()
+					end
+				end
+			end)
+		elseif not on and quietHook ~= nil then
+			quietHook:Disconnect()
+			quietHook = nil
 		end
-		for _, entry in shown do
-			if entry.figure == figure then
-				entry.card.pulse()
-			end
-		end
-	end)
+	end
+	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. QUIET_FLAG):Connect(quietWatch)
+	quietWatch()
 	RunService.Heartbeat:Connect(function(dt: number)
 		if next(steadies) ~= nil then
 			moveSteady()
