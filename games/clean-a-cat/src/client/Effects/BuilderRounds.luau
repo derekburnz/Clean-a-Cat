@@ -907,8 +907,11 @@ function BuilderRounds.start(isOn: () -> boolean)
 		end
 		local modifier = if want then 1 else 0
 		for _, d in folder:GetDescendants() do
-			if d:IsA("BasePart") and d.LocalTransparencyModifier ~= modifier then
-				d.LocalTransparencyModifier = modifier
+			if d:IsA("BasePart") then
+				local part = d :: BasePart
+				if part.LocalTransparencyModifier ~= modifier then
+					part.LocalTransparencyModifier = modifier
+				end
 			end
 		end
 	end
