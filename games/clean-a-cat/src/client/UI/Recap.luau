@@ -339,6 +339,9 @@ local hidden = false -- a window is open over it (Recap.setHidden)
 local waiting = false -- recapAfterWalk: open, but not drawn until the cat's walk-out has played (Recap.show)
 local wasShown: string? = nil -- what onShownChanged last told: nil, "card", "side" or "strip"
 local shownListeners: { () -> () } = {}
+-- (switch claimCoins, issue 3770) told as a card closes, while its total still shows: how, the recap, the total's
+-- middle in real px (nil when the full card is not what shows)
+local closingListeners: { (how: string?, recap: RecapRules.Recap, from: Vector2?) -> () } = {}
 local wipedFor: RecapRules.Recap? = nil -- (recapBeforeAfter) the recap whose wipe has played: once per show
 -- (switch recapPick, issue 3195) the waiting cats as UI.setQueue last gave them, and the pill as it is drawn now
 local pickCards: { RecapPickRules.Card } = {}
@@ -1661,6 +1664,11 @@ function Recap.stripTop(): number
 	return p.strip.AbsoluteSize.Y + STRIP_LIFT * scale
 end
 
+-- (switch claimCoins, issue 3770) fn(how, recap, from) as a card closes; `from` is the total's middle in real px
+function Recap.onClosing(fn: (how: string?, recap: RecapRules.Recap, from: Vector2?) -> ())
+	table.insert(closingListeners, fn)
+end
+
 function Recap.onShownChanged(fn: () -> ())
 	table.insert(shownListeners, fn)
 end
@@ -1681,8 +1689,19 @@ function Recap.padNext(): (GuiObject?, GuiObject?)
 end
 
 function Recap.close(how: string?, pick: RecapPickRules.Pick?)
-	if shown == nil then
+	local was = shown
+	if was == nil then
 		return
+	end
+	-- (claimCoins, issue 3770) the coins fly from the total as it still shows
+	local p = parts
+	local as = shownAs()
+	local from: Vector2? = nil
+	if p and (as == "card" or as == "side") and p.total.AbsoluteSize.X > 0 then
+		from = p.total.AbsolutePosition + p.total.AbsoluteSize / 2
+	end
+	for _, fn in closingListeners do
+		task.spawn(fn, how, was, from)
 	end
 	shown = nil
 	waiting = false
