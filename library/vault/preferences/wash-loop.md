@@ -27,6 +27,7 @@ areas: [gameplay, ui, vfx, animation, design]
 - **A goal done in a window closes it,** so the goal card shows it done and the next goal at once. (2026-12-21, issue 3807)
 - **Tap targets are easy, not just bigger:** put the button by the thing it acts on (Take sits on or right under the cat) and make it easy to see. (2026-12-16)
 - **Take shows only when close:** the Take button comes only a few steps from the counter cat and goes when the player walks away; never from across the spa. "it then sticks on screen from far away even if you walk away which it shouldnt should only show when close enough" (2026-12-17, issue 3491); again "take button sticks on to screen too far away" (2026-12-19, issue 3568)
+- **Take goes to the cat in front of the player:** the Take button moves to the counter cat the player steps in front of and faces, not the last one. "the take button feels too sticky to last cat I am clearly infront of the one on the right but its still hovering the left" (2026-12-21, issue 3732, switch `takeFace`)
 - **The patience bar stops when the wash starts;** waiting cats do not leave while the player washes or reads a card. (issue 1247, 2026-12-15)
 - **No unskippable cutscene, no camera or cat turning by itself** against the player. (2026-11-23)
 - **Rarer cats pay more, but no tier dwarfs the rest.** (2026-12-09)

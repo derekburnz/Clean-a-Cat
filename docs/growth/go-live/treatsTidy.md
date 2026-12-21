@@ -1,0 +1,1 @@
+- `treatsTidy` (issue 3726): the 7 day treats board's present floats clear of the wall and taken days show a paw, not pink squares. Client only, no remote or save field. Needs a dev look at the board in the spa from the side and from below with a day waiting and some days taken. May go live with or after `treatsBoard`; it changes nothing while that is off.

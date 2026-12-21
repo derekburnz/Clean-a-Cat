@@ -112,8 +112,19 @@ local function restyleAll()
 end
 
 -- The key shown on the pill for how the player is playing, or nil on a touch screen (the pill itself is tapped).
+-- (switch touchKey, issue 3742; Derek's Studio phone test 2026-12-21) the box's "Open!" pill showed a keyboard "E" on a
+-- phone: Roblox passes the last input's type, and a keyboard press (in Studio's phone view, or a phone with a keyboard
+-- once used) makes it Keyboard. With the switch on a device with touch and no keyboard never shows a keyboard key.
+local TOUCH_KEY_FLAG = "touchKey"
 local function keyText(prompt: ProximityPrompt, input: Enum.ProximityPromptInputType): string?
 	if input == Enum.ProximityPromptInputType.Touch then
+		return nil
+	elseif
+		input == Enum.ProximityPromptInputType.Keyboard
+		and UserInputService.TouchEnabled
+		and not UserInputService.KeyboardEnabled
+		and LiveFlags.isOn(TOUCH_KEY_FLAG)
+	then
 		return nil
 	elseif input == Enum.ProximityPromptInputType.Gamepad then
 		local code = prompt.GamepadKeyCode

@@ -1,0 +1,1 @@
+- Event Booth intro Skip stays still and clear of the card (skipSteady, issue 3785): `client/UI/BellIntroCard.luau` (skipButton's fixed sizes, new's place); gate scene `tools/cloudcheck/uigate-scenes/BellIntro.luau`.

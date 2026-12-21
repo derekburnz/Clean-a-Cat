@@ -1,0 +1,1 @@
+- `freePetSolo` (issue 3765): needs freePetCard (and what it needs). Client only, no save or remote change. May go live with or after freePetCard, once Derek has walked into the free pet stand ring on dev on a fresh save and seen only the gift crate card with Join and no tab row.

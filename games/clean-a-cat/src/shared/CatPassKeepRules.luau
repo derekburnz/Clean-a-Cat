@@ -12,6 +12,8 @@ local PassWearRules = require(script.Parent:WaitForChild("PassWearRules"))
 local CatPassKeepRules = {}
 
 CatPassKeepRules.FLAG = "passKeep"
+-- (passSteady, issue 3762) one draw per open, pieces built again only when they change, every picture warmed
+CatPassKeepRules.STEADY_FLAG = "passSteady"
 
 local function cellKey(
 	cell: CatPassViewRules.Cell,

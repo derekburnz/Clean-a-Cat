@@ -301,6 +301,36 @@ return function()
 			end
 		end)
 
+		it("keeps owned built, pack and pattern looks off the CatPass page with passPageOwn (issue 3762)", function()
+			local wear: PassWearRules.State = {
+				owned = { outfit = { "BowTie" }, theme = { "Mint", "BubbleWallpaper" } },
+				wear = { theme = "BubbleWallpaper" },
+			}
+			local function has(page: { CatPassViewRules.WearColumn }): boolean
+				for _, column in page do
+					if column.bottom and column.bottom.wearItem == "BubbleWallpaper" then
+						return true
+					end
+				end
+				return false
+			end
+			-- switch off: listed once owned, as before
+			expect(has(CatPassViewRules.wardrobe(wear))).to.equal(true)
+			local on = function(flag: string): boolean
+				return flag == CatPassViewRules.PAGE_OWN_FLAG
+			end
+			local page = CatPassViewRules.wardrobe(wear, on)
+			expect(has(page)).to.equal(false)
+			-- no tile on the page falls back to the stand-in hammer
+			for _, column in page do
+				for _, cell in { column.top, column.bottom } do
+					if cell then
+						expect(cell.icon ~= "Build").to.equal(true)
+					end
+				end
+			end
+		end)
+
 		it("tells the client which Winter Bells items came from Robux (issue 2258)", function()
 			local paid = PassWearRules.paidOf(
 				{ "SantaHat", "ElfHat", "Nope" },

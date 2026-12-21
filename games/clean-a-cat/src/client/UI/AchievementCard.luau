@@ -22,6 +22,7 @@ local Workspace = game:GetService("Workspace")
 
 local AchievementRules =
 	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("AchievementRules"))
+local RoundFill = require(script.Parent:WaitForChild("RoundFill"))
 local TitleRules = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("TitleRules"))
 
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
@@ -214,7 +215,7 @@ local function drawTile(row: AchievementRules.Row, order: number, s: Sizes, pare
 	local fill = frame("Fill", bar)
 	fill.BackgroundTransparency = 0
 	fill.BackgroundColor3 = BAR_FILL
-	fill.Size = UDim2.fromScale(AchievementRules.fill(row), 1)
+	RoundFill.set(fill, AchievementRules.fill(row)) -- (barRound) inside the round ends
 	Kit.corner(fill, UDim.new(0.5, 0))
 	local digits = words("Digits", bar, s.n)
 	digits.Size = UDim2.fromScale(1, 1)

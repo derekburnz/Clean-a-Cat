@@ -20,6 +20,27 @@ return function()
 			end)).to.equal(false)
 		end)
 
+		it("opens on the ring only with its own switch and the desk's", function()
+			local function only(...: string): (flag: string) -> boolean
+				local set = {}
+				for _, flag in { ... } do
+					set[flag] = true
+				end
+				return function(flag: string): boolean
+					return set[flag] == true
+				end
+			end
+			expect(ExpeditionDeskRules.ringOn(function(): boolean
+				return true
+			end)).to.equal(true)
+			expect(ExpeditionDeskRules.ringOn(only("hotelExpeditions", "catHotel", "expansionDoor", "expeditionDesk"))).to.equal(false)
+			expect(ExpeditionDeskRules.ringOn(only("hotelExpeditions", "catHotel", "expansionDoor", "expeditionRing"))).to.equal(false)
+			expect(ExpeditionDeskRules.ringOn(only("hotelExpeditions", "catHotel", "expansionDoor", "expeditionDesk", "expeditionRing"))).to.equal(
+				true
+			)
+			expect(ExpeditionDeskRules.RING_RADIUS > 0).to.equal(true)
+		end)
+
 		it("shows no mark while the expeditions are closed", function()
 			local view = ExpeditionViewRules.clean({ open = false, wins = {}, crews = {}, now = 0 })
 			expect(ExpeditionDeskRules.markShown(view, { pet(1, kind) }, 100)).to.equal(false)
