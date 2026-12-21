@@ -116,7 +116,11 @@ export type Span = boolean | "eastern"
 
 -- The span the two switches give: adventToday wins over adventTwoDays.
 function AdventRules.span(long: boolean, today: boolean): Span
-	return if today then "eastern" else long
+	if today then
+		local eastern: Span = "eastern"
+		return eastern
+	end
+	return long
 end
 
 -- Whether the calendar runs at `now`: both switches on and inside the event's dates.

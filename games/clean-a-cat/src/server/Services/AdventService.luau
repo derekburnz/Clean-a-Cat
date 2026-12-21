@@ -65,7 +65,7 @@ local function onOpen(player: Player, rawDoor: unknown, ...: unknown)
 		return
 	end
 	local opened = AdventRules.clean(save.adventOpened)
-	local span = AdventRules.span(
+	local span: AdventRules.Span = AdventRules.span(
 		LiveFlags.isOn(AdventRules.LONG_FLAG),
 		LiveFlags.isOn(AdventRules.TODAY_FLAG)
 	)
