@@ -637,9 +637,11 @@ function FreePetCard.draw(
 	end
 	local s = FreePetCard.sizes(short)
 	-- the shortest screens (a small Android phone) leave the like ask out, for a bigger picture
-	local footer = not tiny
-	local picH = pictureHeight(s, scale, if tiny then math.min(s.band, 46) else s.band, footer)
 	local gifts = FreePetViewRules.gifts(state, LiveFlags.isOn)
+	local footerText = FreePetViewRules.footer(gifts, LiveFlags.isOn(FreePetViewRules.SOLO_FLAG))
+	-- (freePetSolo) no line at all while it has nothing to say
+	local footer = not tiny and footerText ~= ""
+	local picH = pictureHeight(s, scale, if tiny then math.min(s.band, 46) else s.band, footer)
 	local shown = #gifts
 	local cardW = if shown > 1 then math.floor((width - s.gap) / 2) else math.floor(width * 0.6)
 	-- (roomFill, issue 3646) room the tab group's frame leaves under the cards goes to the pictures, up to square
@@ -661,7 +663,7 @@ function FreePetCard.draw(
 	p.footerIcon.Size = UDim2.fromOffset(s.footer + 4, s.footer + 4)
 	p.footerText.TextSize = s.footer
 	p.footerText.Size = UDim2.fromOffset(0, s.footer + 6)
-	p.footerText.Text = FreePetViewRules.footer(gifts)
+	p.footerText.Text = footerText
 	return grow
 end
 
