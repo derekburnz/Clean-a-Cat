@@ -225,19 +225,19 @@ function PetRoll.play(strip: { string }, canSkip: boolean, done: () -> (), headi
 		end
 		for _, piece in row:GetDescendants() do
 			if piece:IsA("ImageLabel") then
-				piece.ImageTransparency = k
+				(piece :: ImageLabel).ImageTransparency = k
 			elseif piece:IsA("TextLabel") then
-				piece.TextTransparency = k
+				(piece :: TextLabel).TextTransparency = k
 			elseif piece:IsA("UIStroke") then
-				piece.Transparency = k
-			elseif piece:IsA("Frame") and piece.Name == "Portrait" then
-				piece.BackgroundTransparency = k
-			elseif
-				piece:IsA("Frame")
-				and k > 0
-				and (piece.Name:sub(1, 4) == "Glow" or piece.Name == "Beam")
-			then
-				piece.BackgroundTransparency = math.max(piece.BackgroundTransparency, k) -- RollBurst's glow fades too
+				(piece :: UIStroke).Transparency = k
+			elseif piece:IsA("Frame") then
+				local frame = piece :: Frame
+				if frame.Name == "Portrait" then
+					frame.BackgroundTransparency = k
+				elseif k > 0 and (frame.Name:sub(1, 4) == "Glow" or frame.Name == "Beam") then
+					-- RollBurst's glow and rays fade with the rest
+					frame.BackgroundTransparency = math.max(frame.BackgroundTransparency, k)
+				end
 			end
 		end
 		local hint = skipHint
@@ -319,10 +319,7 @@ function PetRoll.play(strip: { string }, canSkip: boolean, done: () -> (), headi
 					if burst.shake then
 						band.Position = UDim2.new(0.5, CrateFlowRules.shake(t) * scale, 0.5, 0)
 					end
-					if
-						t >= math.max(CrateFlowRules.FLASH, CrateFlowRules.SHAKE)
-						or band.Parent == nil
-					then
+					if t >= math.max(CrateFlowRules.FLASH, CrateFlowRules.SHAKE) or band.Parent == nil then
 						wobble:Disconnect()
 						band.Position = UDim2.fromScale(0.5, 0.5)
 						if flash then
@@ -339,10 +336,7 @@ function PetRoll.play(strip: { string }, canSkip: boolean, done: () -> (), headi
 		local pop: RBXScriptConnection
 		pop = RunService.RenderStepped:Connect(function()
 			local t = os.clock() - popAt
-			grow.Scale = if t < 0.15
-				then 1 + 0.2 * t / 0.15
-				elseif t < 0.3 then 1.2 - 0.08 * (t - 0.15) / 0.15
-				else 1.12
+			grow.Scale = if t < 0.15 then 1 + 0.2 * t / 0.15 elseif t < 0.3 then 1.2 - 0.08 * (t - 0.15) / 0.15 else 1.12
 			if t >= 0.3 then
 				pop:Disconnect()
 			end
