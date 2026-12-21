@@ -23,7 +23,8 @@ local Workspace = game:GetService("Workspace")
 
 local LiveFlags = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LiveFlags"))
 local PawLess = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("PawLess"))
-local PhoneMenuRules = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("PhoneMenuRules"))
+local PhoneMenuRules =
+	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("PhoneMenuRules"))
 local QuickFitViewRules =
 	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("QuickFitViewRules"))
 local RewardsOneRules =
@@ -1287,7 +1288,12 @@ local function redrawQuick(r: Frame, scale: UIScale, screenScale: number, short:
 			if not label.Visible or label.Text == "" then
 				return 0
 			end
-			return TextService:GetTextSize(label.Text, label.TextSize, Kit.FONT, Vector2.new(1000, 100)).X * wider
+			return TextService:GetTextSize(
+				label.Text,
+				label.TextSize,
+				Kit.FONT,
+				Vector2.new(1000, 100)
+			).X * wider
 		end
 		offerGap = math.max(base, math.ceil((wide(a) + wide(b)) / 2 + clear - size))
 	end

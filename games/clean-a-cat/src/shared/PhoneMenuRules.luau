@@ -36,7 +36,12 @@ PhoneMenuRules.BOOST_WORDS = table.freeze({
 
 -- Whether button `window` is an offer tile now: the switch on, a short screen, and one of the two offers. The
 -- Starter Pack only while starterTile made it a button (`starterTiled`); otherwise its own ad stays as it was.
-function PhoneMenuRules.offer(on: boolean, short: boolean, window: string, starterTiled: boolean): boolean
+function PhoneMenuRules.offer(
+	on: boolean,
+	short: boolean,
+	window: string,
+	starterTiled: boolean
+): boolean
 	if not on or not short then
 		return false
 	end

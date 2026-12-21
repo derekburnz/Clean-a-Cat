@@ -1,7 +1,8 @@
 --!strict
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local PhoneMenuRules = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("PhoneMenuRules"))
+local PhoneMenuRules =
+	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("PhoneMenuRules"))
 
 return function()
 	describe("PhoneMenuRules (phoneMenu, issue 3834)", function()
@@ -38,18 +39,21 @@ return function()
 			expect(PhoneMenuRules.lineGap({ 3 }, 8)).to.equal(8)
 		end)
 
-		it("stands under the goal card, and steps left of the jump button when it would reach it", function()
-			-- iPhone sized: room above the jump button
-			local right, top = PhoneMenuRules.spot(202, 822, 6, 60, 300, 749)
-			expect(right).to.equal(822)
-			expect(top).to.equal(208)
-			-- Galaxy A06: the tiles would come down beside the jump button, so they step left of it
-			right, top = PhoneMenuRules.spot(200, 683, 6, 60, 248, 610)
-			expect(right).to.equal(610 - PhoneMenuRules.JUMP_CLEAR)
-			expect(top).to.equal(206)
-			-- no jump button: no step
-			right = PhoneMenuRules.spot(200, 683, 6, 60, nil, nil)
-			expect(right).to.equal(683)
-		end)
+		it(
+			"stands under the goal card, and steps left of the jump button when it would reach it",
+			function()
+				-- iPhone sized: room above the jump button
+				local right, top = PhoneMenuRules.spot(202, 822, 6, 60, 300, 749)
+				expect(right).to.equal(822)
+				expect(top).to.equal(208)
+				-- Galaxy A06: the tiles would come down beside the jump button, so they step left of it
+				right, top = PhoneMenuRules.spot(200, 683, 6, 60, 248, 610)
+				expect(right).to.equal(610 - PhoneMenuRules.JUMP_CLEAR)
+				expect(top).to.equal(206)
+				-- no jump button: no step
+				right = PhoneMenuRules.spot(200, 683, 6, 60, nil, nil)
+				expect(right).to.equal(683)
+			end
+		)
 	end)
 end

@@ -102,13 +102,30 @@ local function check(what)
 		local at, size = button.AbsolutePosition, button.AbsoluteSize
 		local middle = at.X + size.X / 2
 		if middle < wide * 2 / 3 then
-			error(string.format("phoneMenu: %s: %s's middle is at x %.1f of %d px", what, window, middle, wide))
+			error(
+				string.format(
+					"phoneMenu: %s: %s's middle is at x %.1f of %d px",
+					what,
+					window,
+					middle,
+					wide
+				)
+			)
 		end
 		if at.Y < cardBottom then
-			error(string.format("phoneMenu: %s: %s comes up %.1f px over the goal card", what, window, cardBottom - at.Y))
+			error(
+				string.format(
+					"phoneMenu: %s: %s comes up %.1f px over the goal card",
+					what,
+					window,
+					cardBottom - at.Y
+				)
+			)
 		end
 		if size.X < 44 or size.Y < 44 then
-			error(string.format("phoneMenu: %s: %s is %.1f x %.1f px", what, window, size.X, size.Y))
+			error(
+				string.format("phoneMenu: %s: %s is %.1f x %.1f px", what, window, size.X, size.Y)
+			)
 		end
 		if game:GetService("UserInputService").TouchEnabled then
 			local small = math.min(area.X, area.Y) <= 500
@@ -146,7 +163,12 @@ local function check(what)
 					end
 					if not found then
 						error(
-							string.format("phoneMenu: %s: %s at x %.1f is in no column of the first line", what, button.Name, x)
+							string.format(
+								"phoneMenu: %s: %s at x %.1f is in no column of the first line",
+								what,
+								button.Name,
+								x
+							)
 						)
 					end
 				end

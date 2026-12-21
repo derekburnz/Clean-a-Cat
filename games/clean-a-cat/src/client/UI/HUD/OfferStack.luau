@@ -35,7 +35,8 @@ local watching: { RBXScriptConnection } = {}
 local function anchor(r: GuiObject, scale: number): (number, number)
 	local card = QuestTracker.box()
 	if card and card.Visible and card.AbsoluteSize.Y > 0 then
-		return card.AbsolutePosition.Y + card.AbsoluteSize.Y, card.AbsolutePosition.X + card.AbsoluteSize.X
+		return card.AbsolutePosition.Y + card.AbsoluteSize.Y,
+			card.AbsolutePosition.X + card.AbsoluteSize.X
 	end
 	local right = r.AbsolutePosition.X + r.AbsoluteSize.X - EDGE * scale
 	local bottom = r.AbsolutePosition.Y
