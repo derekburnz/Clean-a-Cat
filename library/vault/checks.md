@@ -5,7 +5,7 @@ tags: [vault, checks]
 ---
 # Checks from recurring issues
 
-Run the lines for your kind of work. **fail** means Review-QA writes CHANGES NEEDED on a miss; **should** means it is a should-fix. Each line links its page (why, past cases).
+Run the lines for your kind of work. **fail** means Review-QA writes CHANGES NEEDED on a miss; **should** means it is a should-fix. **note** is not a check: it says what not to ask for. Each line links its page (why, past cases).
 
 A line that ends with **Scripted** is caught by the script it names (issue 3257): `prepush.sh` and the pull request check run it, and a miss fails there with the fix in the message. Still read the rest of such a line: a script catches only the part it says.
 
@@ -23,7 +23,7 @@ A line that ends with **Scripted** is caught by the script it names (issue 3257)
 ## UI, effects, customer motion
 - [ ] **fail** `bash games/clean-a-cat/tools/prepush.sh --screens` (or `--full`) passed on the pushed head, noted in the PR body (issue 3702). [full-check-missing](recurring/full-check-missing.md)
 - [ ] **fail** A new window, card or full screen has a UI gate scene (`tools/cloudcheck/uigate-scenes/<Name>.luau`) at phone, tablet and desktop. [new-screen-no-gate-scene](recurring/new-screen-no-gate-scene.md) **Scripted** in part: `games/clean-a-cat/tools/vault-checks.sh` fails a new file under `src/client/UI/` when the change touches no scene file; that the scene draws all three sizes with real data is yours.
-- [ ] **should** A gate scene file that turns switches on puts each back in its `close` (the harness also restores them since issue 2855). [gate-scene-switch-leak](recurring/gate-scene-switch-leak.md) **Scripted:** the UI gate puts switches back after each scene file, proven by `tools/cloudcheck/uigate-switch-test.mjs`.
+- [ ] **note** A gate scene needs no `close` for switches: `uigate.mjs` puts every switch back after each scene file and after each scene in `uigate-scenes.luau` (issues 2855, 3822). Never send a PR back for a missing switch close. [gate-scene-switch-leak](recurring/gate-scene-switch-leak.md) **Scripted:** proven by `tools/cloudcheck/uigate-switch-test.mjs` on every PR.
 - [ ] **fail** Nothing overlaps, clips or cuts off at the smallest phone (iPhone 7 size), with the chat open, in landscape; tap targets 44 px or more. [phone-overlap-and-clipping](recurring/phone-overlap-and-clipping.md) **Scripted** in part: the UI gate (`tools/cloudcheck/uigate.mjs`, in `prepush.sh --full` and nightly) checks what the scenes draw; chat open and anything no scene draws are yours.
 - [ ] **fail** On a phone a window is centred, fills most of the screen, cuts nothing at the sides and keeps one frame size on every tab and toggle (no resize, stretch or flash). [menus-not-filling-phone](recurring/menus-not-filling-phone.md)
 - [ ] **fail** No window, card or pop-up opens by itself; nothing new covers play or a full-screen menu (warnings and purchase confirmations only). News a small mark can carry (an arrival, a gift) gets a gentle mark over the thing, never a pop-up, and no big or aggressive "!". [menu-opens-by-itself](recurring/menu-opens-by-itself.md)

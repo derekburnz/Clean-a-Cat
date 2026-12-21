@@ -3,8 +3,10 @@
 //
 //   node uigate-switch-test.mjs
 //
-// Runs the real gate on the desktop size with three probe scene files in place of uigate-scenes/ (UIGATE_SCENE_DIR):
-//   A_Leak.luau   turns the switch uigateProbe on in its first scene and leaves it on; its second scene must still
+// Runs the real gate on the desktop size with three probe scene files in place of uigate-scenes/ (UIGATE_SCENE_DIR),
+// after the scene SettingsGrid of uigate-scenes.luau, which turns settingsGrid on and leaves it on (issue 3822: that
+// file's own list is put back before the first scene file too):
+//   A_Leak.luau   must see settingsGrid off; turns the switch uigateProbe on in its first scene and leaves it on; its second scene must still
 //                 see it on (scenes in one file share their switches)
 //   B_Check.luau  must see it off again (uigate.mjs put back what A found), turns on uigateProbeTwo and turns off
 //                 uigateProbeOff, which was on before any scene file ran
@@ -21,7 +23,7 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'uigate-switch-test-'));
 const sceneDir = path.join(dir, 'scenes');
 fs.mkdirSync(sceneDir);
-const scenes = 'ProbeLeakOn,ProbeLeakSameFile,ProbeLeakCheckB,ProbeLeakCheckC';
+const scenes = 'SettingsGrid,ProbeLeakOn,ProbeLeakSameFile,ProbeLeakCheckB,ProbeLeakCheckC';
 
 const probe = (name, body) => `--!nocheck
 local h = ...
@@ -56,7 +58,7 @@ function gate(label) {
 const leakFiles = {
   'A_Leak.luau': probe(
     'A_Leak',
-    `{ "ProbeLeakOn", function() want("uigateProbe", false) h.flag("uigateProbe", true) end },
+    `{ "ProbeLeakOn", function() want("settingsGrid", false) want("uigateProbe", false) h.flag("uigateProbe", true) end },
 	{ "ProbeLeakSameFile", function() want("uigateProbe", true) end }`,
   ),
   'B_Check.luau': probe(
@@ -81,7 +83,7 @@ const leakFiles = {
 let failed = 0;
 try {
   write(leakFiles);
-  const pass = gate('switches put back between scene files');
+  const pass = gate('switches put back between scene files and after uigate-scenes.luau');
   const ok = pass.status === 0 && !/uigate-switch-test:/.test(pass.text);
   console.log(`${ok ? 'ok  ' : 'FAIL'} ${pass.label}`);
   if (!ok) {
