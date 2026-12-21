@@ -1,0 +1,1 @@
+- A window card never stays above the room (underBar, issue 3809): `client/UI/Window.luau` (`underBar`, `watchBar` in `Window.new`), gate scene `tools/cloudcheck/uigate-scenes/LooksUnderBar.luau`.
