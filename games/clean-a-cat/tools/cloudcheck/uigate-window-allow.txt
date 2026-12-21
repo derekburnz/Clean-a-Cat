@@ -8,6 +8,10 @@ loadsin      QueueHearts      Queue        # issue 3649: dirt level faces are fe
 emptyspace   StoreTabsCatPass Shop         # issue 3646: one CatPass card alone on its tab, centred in the Shop's one steady page height (windowSteady)
 emptyspace   PassSalesNoSeason Shop        # issue 3646: one CatPass card alone on its tab, centred in the Shop's one steady page height (windowSteady)
 emptyspace   CrateBangPets    Pets         # issue 3646: two pets spread over the frame the Pets group keeps for its taller tab; the bands left sit just over 18% at ipadminidev
+emptyspace   QuestsContrast   Quests       # issue 3830: questTight stacks rows from the top (as the Quests line below); the scene has two dailies, a day has five with dailyFive
+emptyspace   QuestsContrast2  Quests       # issue 3830: as QuestsContrast
+emptyspace   CrateTopQuestsTabs Quests     # issue 3830: as QuestsContrast, three rows stacked from the top
+emptyspace   GiftVerifyOwned  Gift         # issue 3830: Free cat card on a phone, its Join button kept at the card foot; the gap above it is 57 px against a 56 px floor
 emptyspace   QuestsPassAwards_today Quests # issue 3646: two quests spread over the Quests frame; the bands left sit just over 18% at ipadminidev
 emptyspace   TabFrameFirstUpgrade Build    # issues 3646, 3663: the scene sets no build rows; the caught-up note fills the list, but a first open on a tablet frames the whole room and Build does not grow into it (a redraw on the frame lost a controller's selection)
 emptyspace   CatPassNone      CatPass      # issue 3646: between seasons right after the pass was shown, the window keeps the size it had (windowSteady); a fresh open is small with the picture

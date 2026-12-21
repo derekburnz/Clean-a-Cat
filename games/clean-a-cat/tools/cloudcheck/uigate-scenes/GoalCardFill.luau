@@ -227,7 +227,13 @@ return {
 				check("wash5", 2, nil, false, "Go", false)
 				local bar = piece("Bar")
 				local fill = bar and bar:FindFirstChild("Fill")
-				if bar and math.abs(fill.Size.X.Scale - 0.4) > 0.01 then
+				-- (barRound) the drawn width starts at the round end's circle; the share set is on the fill
+				local share = fill and fill:GetAttribute("RoundFillShare")
+				local done = if type(share) == "number"
+					then share
+					elseif fill then fill.Size.X.Scale
+					else 0
+				if bar and math.abs(done - 0.4) > 0.01 then
 					error("goalCardFill: 2 of 5 does not fill the bar to 40%")
 				end
 				local count = piece("Count")

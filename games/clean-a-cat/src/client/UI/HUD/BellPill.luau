@@ -119,10 +119,19 @@ local function besidePill(): Frame?
 end
 
 -- (bellBeside) the chip just left of the coin pill, middles level; placed in the pill's own holder from the two
--- AbsolutePositions, so the top inset and the TV inset count the same for both
+-- AbsolutePositions, so the top inset and the TV inset count the same for both. A child's Position starts inside
+-- the holder's UIPadding (the HUD Root's 96 px sides on a TV, issue 3830), so that padding comes off first.
 local function placeBeside(chip: Frame, pill: Frame)
 	local holder = pill.Parent :: GuiObject
 	local at = pill.AbsolutePosition - holder.AbsolutePosition
+	local pad = holder:FindFirstChildOfClass("UIPadding")
+	if pad then
+		local size = holder.AbsoluteSize
+		at -= Vector2.new(
+			pad.PaddingLeft.Offset + pad.PaddingLeft.Scale * size.X,
+			pad.PaddingTop.Offset + pad.PaddingTop.Scale * size.Y
+		)
+	end
 	chip.Position = UDim2.fromOffset(at.X - BESIDE.gap * scale, at.Y + pill.AbsoluteSize.Y / 2)
 end
 

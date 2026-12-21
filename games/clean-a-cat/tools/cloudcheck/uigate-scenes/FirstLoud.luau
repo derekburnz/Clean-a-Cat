@@ -225,7 +225,9 @@ return {
 				if not fill then
 					error("firstLoud: the first goal's bar does not show")
 				end
-				local share = fill.Size.X.Scale
+				-- (barRound) the drawn width starts at the round end's circle; the share set is on the fill
+				local set = fill:GetAttribute("RoundFillShare")
+				local share = if type(set) == "number" then set else fill.Size.X.Scale
 				if share < 0.25 - 0.001 or share > 0.3 + 0.001 then
 					error(
 						string.format(
