@@ -1,0 +1,1 @@
+- `starterHero` (issue 3803): needs nothing (client look only; with `shopLook`). The Shop's Featured Starter Pack card shows its items as pictures and "Save N Robux" against the passes' own prices. May go live once Derek has seen it in the dev Shop.
