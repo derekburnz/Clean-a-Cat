@@ -12,6 +12,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CoinBoostViewRules = require(Shared:WaitForChild("CoinBoostViewRules"))
 local CoinOfferRules = require(Shared:WaitForChild("CoinOfferRules"))
+local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+local PhoneMenuRules = require(Shared:WaitForChild("PhoneMenuRules"))
 local ShopViewRules = require(Shared:WaitForChild("ShopViewRules"))
 
 local SideButtons = require(script.Parent:WaitForChild("SideButtons"))
@@ -24,18 +26,23 @@ local boost: CoinBoostViewRules.Boost? = nil
 local tap: (() -> ())? = nil
 local hooked = false
 
+-- (phoneMenu, issue 3834) the coin with its big "x2" in place of the Shop card's picture
+local function icon(name: string): string
+	return PhoneMenuRules.boostIcon(LiveFlags.isOn(PhoneMenuRules.FLAG), name)
+end
+
 local function sync()
 	local offer = StarterAd.coinTiled()
 	local own = boost
 	if offer then
 		SideButtons.setLook(
 			WINDOW,
-			offer.icon,
+			icon(offer.icon),
 			ShopViewRules.priceText(offer.price),
 			CoinOfferRules.tileSays(offer)
 		)
 	elseif own then
-		SideButtons.setLook(WINDOW, own.icon, own.caption, own.says)
+		SideButtons.setLook(WINDOW, icon(own.icon), own.caption, own.says)
 	end
 	SideButtons.setOffered(WINDOW, offer ~= nil or own ~= nil)
 end
@@ -46,6 +53,7 @@ local function hook()
 	end
 	hooked = true
 	StarterAd.onTile(sync) -- the offer came, went or changed, or the screen turned
+	SideButtons.onChanged(sync) -- (phoneMenu) its switch flipped: the picture changes
 	SideButtons.onTap(WINDOW, function()
 		local offer = StarterAd.coinTiled()
 		if offer then

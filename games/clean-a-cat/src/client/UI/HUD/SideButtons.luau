@@ -23,6 +23,7 @@ local Workspace = game:GetService("Workspace")
 
 local LiveFlags = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LiveFlags"))
 local PawLess = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("PawLess"))
+local PhoneMenuRules = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("PhoneMenuRules"))
 local QuickFitViewRules =
 	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("QuickFitViewRules"))
 local RewardsOneRules =
@@ -39,6 +40,7 @@ local Icons = require(script.Parent:WaitForChild("Icons"))
 local Kit = require(script.Parent.Parent:WaitForChild("Kit"))
 local MenuIcons = require(script.Parent.Parent:WaitForChild("MenuIcons"))
 local Motion = require(script.Parent.Parent:WaitForChild("Motion"))
+local OfferStack = require(script.Parent:WaitForChild("OfferStack"))
 local TipLine = require(script.Parent:WaitForChild("TipLine"))
 
 local SideButtons = {}
@@ -573,6 +575,17 @@ local function starterTiled(): boolean
 	return starterAd ~= nil and starterAd.tiled() == true
 end
 
+-- (phoneMenu, issue 3834) on a phone the 2x money and Starter Pack buttons are offer tiles (HUD/OfferStack), and
+-- the quick menu's lines share one gap (PhoneMenuRules)
+local function phoneMenuOn(): boolean
+	local _, short = Kit.screenScale()
+	return short and LiveFlags.isOn(PhoneMenuRules.FLAG)
+end
+
+local function phoneOffer(window: string): boolean
+	return PhoneMenuRules.offer(phoneMenuOn(), true, window, starterTiled())
+end
+
 local function shown(spec: Spec): boolean
 	if calm and not SettledRules.calmKeeps(spec.window) then
 		return false -- (firstCalm) held back until the first cat is washed
@@ -640,6 +653,9 @@ local function place(spec: Spec): string
 		then
 			return "top" -- (topIconRow) the round icon row
 		end
+		if phoneOffer(spec.window) then
+			return "offer" -- (phoneMenu) an offer tile on the right under the goal card (HUD/OfferStack)
+		end
 		if spec.window == "Starter" and starterTiled() then
 			return "left" -- (starterTile) the quick menu's last button
 		end
@@ -700,6 +716,7 @@ function SideButtons.onChanged(fn: () -> ())
 	table.insert(changedListeners, fn)
 	local names = {
 		StarterViewRules.TILE_FLAG, -- (starterTile) a flip moves the offer between the ad and the quick menu
+		PhoneMenuRules.FLAG, -- (phoneMenu) a flip moves the offers between the quick menu and the right side
 		HUD_FLAG,
 		TIDY_FLAG,
 		ARROW_FLAG,
@@ -1092,15 +1109,28 @@ local function redrawQuick(r: Frame, scale: UIScale, screenScale: number, short:
 	local seated: { Button } = {} -- the left buttons showing, in order
 	local count = 0
 	local pillCount = 0
+	local offerCount = 0 -- (phoneMenu) the offer tiles showing
+	local offerWords: { TextLabel } = {}
 	local holder = pills
+	local offers = OfferStack.holder()
 	for _, entry in entries do
 		local at = place(entry.spec)
 		local quickFlag = entry.spec.quickFlag -- (passButton) a quick place that waits for its own switch
 		local on = shown(entry.spec)
-			and (at == "left" or at == "top")
+			and (at == "left" or at == "top" or (at == "offer" and offers ~= nil))
 			and (quickFlag == nil or LiveFlags.isOn(quickFlag))
 		entry.button.Visible = on
-		if at == "top" and holder then
+		if at == "offer" and offers then
+			dress(entry, "bare", size)
+			if entry.button.Parent ~= offers then
+				entry.button.Parent = offers
+			end
+			entry.button.LayoutOrder = PhoneMenuRules.order(entry.spec.window) or 9
+			if on then
+				offerCount += 1
+				table.insert(offerWords, entry.caption)
+			end
+		elseif at == "top" and holder then
 			dress(entry, "pill", size)
 			if entry.button.Parent ~= holder then
 				entry.button.Parent = holder
@@ -1155,8 +1185,10 @@ local function redrawQuick(r: Frame, scale: UIScale, screenScale: number, short:
 	local wider = if declutter then DECLUTTER.wider else CAPTION_WIDER
 	local clear = if declutter then DECLUTTER.clear else QUICK_CAPTION_CLEAR
 	-- Sets each line's gap for the buttons it holds now, `per` to a line; returns the widest line in design px.
+	local unify = short and LiveFlags.isOn(PhoneMenuRules.FLAG)
 	local function spreadLines(per: number): number
 		local widest = 0
+		local gaps: { number } = {}
 		for index, line in lines do
 			line.Visible = count > (index - 1) * per
 			local row: { { width: number, size: number, order: number } } = {}
@@ -1187,6 +1219,12 @@ local function redrawQuick(r: Frame, scale: UIScale, screenScale: number, short:
 				local need = (left.width + right.width) / 2 + clear - (left.size + right.size) / 2
 				gap = math.max(gap, math.ceil(need))
 			end
+			gaps[index] = gap
+		end
+		-- (phoneMenu) every line the widest gap, so the buttons stand in lined-up columns
+		local shared = PhoneMenuRules.lineGap(gaps, base)
+		for index, line in lines do
+			local gap = if unify then shared else gaps[index] or base
 			local list = line:FindFirstChildOfClass("UIListLayout") :: UIListLayout?
 			if list then
 				list.Padding = UDim.new(0, gap)
@@ -1241,6 +1279,19 @@ local function redrawQuick(r: Frame, scale: UIScale, screenScale: number, short:
 		button.NextSelectionRight = visible[index + 1]
 	end
 	r.Visible = count > 0 and not aside
+	-- (phoneMenu) the offer tiles stand far enough apart for their two words, as the menu's neighbours do
+	local offerGap = base
+	if #offerWords == 2 then
+		local a, b = offerWords[1], offerWords[2]
+		local function wide(label: TextLabel): number
+			if not label.Visible or label.Text == "" then
+				return 0
+			end
+			return TextService:GetTextSize(label.Text, label.TextSize, Kit.FONT, Vector2.new(1000, 100)).X * wider
+		end
+		offerGap = math.max(base, math.ceil((wide(a) + wide(b)) / 2 + clear - size))
+	end
+	OfferStack.layout(screenScale, offerGap, offerCount > 0 and not aside)
 	if r.Visible then
 		for window, button in pending do
 			pending[window] = nil
@@ -1266,6 +1317,7 @@ local function redraw()
 		redrawQuick(r, scale, screenScale, short)
 		return
 	end
+	OfferStack.layout(screenScale, 0, false) -- (phoneMenu) offer tiles only with the quick menu
 	scale.Scale = screenScale
 	local size = if short then SIZE_SHORT else SIZE_FULL
 	for _, line in lines do
@@ -1942,6 +1994,9 @@ function SideButtons.build(root: Instance, open: (window: string) -> ())
 	pad.Parent = frame
 	captionRoom = pad
 	frame.Parent = root
+	if root:IsA("GuiObject") then
+		OfferStack.build(root :: GuiObject) -- (phoneMenu) the offer tiles' holder at the right
+	end
 	lines = { line("Top", frame, 1), line("Bottom", frame, 2), line("Third", frame, 3) }
 	lines[3].Visible = false
 	-- (hudQuick) the pills in Roblox's top bar row: their own ScreenGui that ignores the top inset, as HUD/WalkButton
