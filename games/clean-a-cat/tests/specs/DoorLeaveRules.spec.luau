@@ -1,9 +1,8 @@
 --!strict
 return function()
-	local Shared = game:GetService("ReplicatedStorage").Shared
-	local DoorLeaveRules = require(Shared.DoorLeaveRules)
-	local LiveFlags = require(Shared.LiveFlags)
-	local SpaLayout = require(Shared.SpaLayout)
+	local DoorLeaveRules = require(game:GetService("ReplicatedStorage").Shared.DoorLeaveRules)
+	local LiveFlags = require(game:GetService("ReplicatedStorage").Shared.LiveFlags)
+	local SpaLayout = require(game:GetService("ReplicatedStorage").Shared.SpaLayout)
 
 	describe("DoorLeaveRules", function()
 		-- the walk-in room's doorway: z -17, facing into the room (+Z)
