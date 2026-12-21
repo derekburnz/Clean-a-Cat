@@ -898,7 +898,7 @@ swap = function(kind: string)
 	if pickedName then
 		local found = holder:FindFirstChild(pickedName, true)
 		if found and found:IsA("GuiObject") then
-			local again: GuiObject = found
+			local again = (found :: any) :: GuiObject
 			pcall(function()
 				GuiService.SelectedObject = again
 			end)
