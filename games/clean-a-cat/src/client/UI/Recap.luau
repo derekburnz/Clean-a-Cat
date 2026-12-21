@@ -1553,8 +1553,12 @@ local function redraw()
 		else 0
 	if recap.mascot and LiveFlags.isOn(Recap.SUDS_FILL_FLAG) then
 		-- (sudsFill, issue 3706; live bug hunt 2026-12-20: "the lower half is a big empty space") his card pays
-		-- nothing and has no rows: it is as tall as his name, stars and line, its button right under them
-		rowsMin = 0
+		-- nothing and has no rows: it is as tall as his name, stars and line, its button right under them. Rows he
+		-- does get keep their own height (issue 3715: a 0 floor counted them as over the frame, and recapTidy then
+		-- scaled the whole card down until Claim was under the 44 px tap on a short phone)
+		local count = #RecapRules.rows(recap)
+		local lines = if paired then (count + 1) // 2 else count
+		rowsMin = if lines > 0 then lines * s.row + (lines - 1) * p.rowsList.Padding.Offset else 0
 	elseif mid and short and s.row < 28 then
 		rowsMin += 2 * (8 - 4) -- the very short screen's tighter gaps in the column (arrange): the frame keeps its height
 	end
