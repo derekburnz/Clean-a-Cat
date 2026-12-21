@@ -36,9 +36,9 @@
 -- open where a picture is still coming down, the cards show at once and only that picture fades in when ready
 -- (READY_WAIT at most), never a blank window.
 local ContentProvider = game:GetService("ContentProvider")
-local TweenService = game:GetService("TweenService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -596,7 +596,12 @@ local function fadeInCold()
 	local waiting: { { label: ImageLabel, see: number } } = {}
 	for _, d in holder:GetDescendants() do
 		-- read as any: a picture reports false until Roblox can draw it (nil where IsLoaded is not known)
-		if d:IsA("ImageLabel") and d.Image ~= "" and (d :: any).IsLoaded == false and d.ImageTransparency < 1 then
+		if
+			d:IsA("ImageLabel")
+			and d.Image ~= ""
+			and (d :: any).IsLoaded == false
+			and d.ImageTransparency < 1
+		then
 			table.insert(waiting, { label = d, see = d.ImageTransparency })
 			d.ImageTransparency = 1
 		end
