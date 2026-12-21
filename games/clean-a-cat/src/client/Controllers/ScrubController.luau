@@ -730,6 +730,11 @@ local function turnSide()
 	local step, fill = workOf(v)
 	-- (starterSlow) two turns a step, at a third and two thirds, until Bubble Soap is owned
 	local turns = WashPace.turns(v.slow, ScrubController.ownsSoap())
+	if step == "lather" then
+		-- (switch foamTurn, issue 3736) a quarter turn at a quarter, a half and three quarters: every side is foamed
+		local rules = require(Shared:WaitForChild("FoamTurnRules"))
+		turns = rules.turns(LiveFlags.isOn(rules.FLAG), turns)
+	end
 	if step == nil or not WashSidesRules.dueOf(step, fill, v.sides[step] or 0, turns) then
 		return
 	end
@@ -2467,6 +2472,14 @@ end
 function ScrubController.snap(v: Visit)
 	showCamera(v, false)
 	report("RequestPhoto", v)
+	-- (switch photoBeat, issue 3736) the show-how hint on the camera goes with the tap, not when the pay lands
+	if LiveFlags.isOn("photoBeat") then
+		local rules = require(Shared:WaitForChild("PhotoBeatRules"))
+		local ShowHow = require(
+			script.Parent.Parent:WaitForChild("UI"):WaitForChild("HUD"):WaitForChild("ShowHow")
+		) :: any
+		ShowHow.setStage(rules.HINT_STAGE, nil)
+	end
 end
 
 -- (switch washNoWait, issue 3126) The camera has just come up for the photo: it snaps by itself
