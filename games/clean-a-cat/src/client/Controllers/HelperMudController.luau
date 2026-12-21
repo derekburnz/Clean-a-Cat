@@ -70,10 +70,7 @@ local function apply(model: Model)
 			continue
 		end
 		local piece = item :: Model
-		if
-			not cat.gone[piece]
-			and not DirtRules.keeps(DirtRules.pieceLevel(piece), level)
-		then
+		if not cat.gone[piece] and not DirtRules.keeps(DirtRules.pieceLevel(piece), level) then
 			cat.gone[piece] = true
 			fadeOut(piece)
 			table.insert(faded, piece)

@@ -1260,10 +1260,7 @@ local function buildCat(asset: Model, parent: Instance, seat: CFrame, dirt: numb
 	local model = asset:Clone() :: Model
 	if dirt then
 		for _, piece in model:GetDescendants() do
-			if
-				piece:IsA("Model")
-				and not DirtRules.keeps(DirtRules.pieceLevel(piece), dirt)
-			then
+			if piece:IsA("Model") and not DirtRules.keeps(DirtRules.pieceLevel(piece), dirt) then
 				piece:Destroy()
 			end
 		end

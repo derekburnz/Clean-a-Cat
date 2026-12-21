@@ -255,9 +255,15 @@ return function()
 			it("leaves every other piece, and every piece with the switch off, as it is", function()
 				expect(DirtRules.lowLevel("CleanACat_Cat_A_Dirty_Sit_Mud01", 2, false)).to.equal(2)
 				expect(DirtRules.lowLevel("CleanACat_Cat_A_Dirty_Sit_Mud02", 4, true)).to.equal(4)
-				expect(DirtRules.lowLevel("CleanACat_Cat_A_Dirty_Sit_Mud01_Cake", 4, true)).to.equal(4)
-				expect(DirtRules.lowLevel("CleanACat_Cat_A_Dirty_Sit_Tangle01", 2, true)).to.equal(2)
-				expect(DirtRules.lowLevel("CleanACat_Cat_A_Dirty_Sit_Mud01", nil, true)).to.equal(nil)
+				expect(DirtRules.lowLevel("CleanACat_Cat_A_Dirty_Sit_Mud01_Cake", 4, true)).to.equal(
+					4
+				)
+				expect(DirtRules.lowLevel("CleanACat_Cat_A_Dirty_Sit_Tangle01", 2, true)).to.equal(
+					2
+				)
+				expect(DirtRules.lowLevel("CleanACat_Cat_A_Dirty_Sit_Mud01", nil, true)).to.equal(
+					nil
+				)
 			end)
 			it("never raises a piece's level", function()
 				for index, sooner in DirtRules.LOW_PIECES do
