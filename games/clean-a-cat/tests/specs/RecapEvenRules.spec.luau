@@ -33,10 +33,14 @@ return function()
 					return table.find(names, name) ~= nil
 				end
 			end
-			expect(RecapEvenRules.sideOn(only("recapSide", "recapEven", "recapTidy", "recapMiddle", "recapCalm"))).to.equal(
-				true
-			)
-			expect(RecapEvenRules.sideOn(only("recapSide", "recapTidy", "recapMiddle", "recapCalm"))).to.equal(false)
+			expect(
+				RecapEvenRules.sideOn(
+					only("recapSide", "recapEven", "recapTidy", "recapMiddle", "recapCalm")
+				)
+			).to.equal(true)
+			expect(
+				RecapEvenRules.sideOn(only("recapSide", "recapTidy", "recapMiddle", "recapCalm"))
+			).to.equal(false)
 			expect(RecapEvenRules.centreLines(true, false)).to.equal(true)
 			expect(RecapEvenRules.centreLines(true, true)).to.equal(false)
 			expect(RecapEvenRules.centreLines(false, false)).to.equal(false)

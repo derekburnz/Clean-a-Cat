@@ -119,7 +119,11 @@ local function check(what, side)
 	end
 	local rows = {}
 	for _, row in card:GetDescendants() do
-		if row:IsA("GuiObject") and string.sub(row.Name, 1, 4) == "Row_" and shownIn(row, playerGui()) then
+		if
+			row:IsA("GuiObject")
+			and string.sub(row.Name, 1, 4) == "Row_"
+			and shownIn(row, playerGui())
+		then
 			table.insert(rows, row)
 		end
 	end
@@ -138,9 +142,15 @@ local function check(what, side)
 		if say and value then
 			local gap = value.AbsolutePosition.X - (say.AbsolutePosition.X + say.AbsoluteSize.X)
 			if gap < 8 then
-				table.insert(fails, string.format("%s: words %.1f px from the amount", row.Name, gap))
+				table.insert(
+					fails,
+					string.format("%s: words %.1f px from the amount", row.Name, gap)
+				)
 			end
-			if value.AbsolutePosition.X + value.AbsoluteSize.X > row.AbsolutePosition.X + row.AbsoluteSize.X + 0.5 then
+			if
+				value.AbsolutePosition.X + value.AbsoluteSize.X
+				> row.AbsolutePosition.X + row.AbsoluteSize.X + 0.5
+			then
 				table.insert(fails, `{row.Name}: the amount runs out of its row`)
 			end
 		end
@@ -166,12 +176,18 @@ local function check(what, side)
 				-- (recapSide, issue 3735) the lone last row keeps to the left column
 				local off = last.AbsolutePosition.X - left
 				if math.abs(off) > 2 then
-					table.insert(fails, string.format("the lone last row stands %.1f px off the left column", off))
+					table.insert(
+						fails,
+						string.format("the lone last row stands %.1f px off the left column", off)
+					)
 				end
 			else
 				local lone = last.AbsolutePosition.X + last.AbsoluteSize.X / 2 - mid
 				if math.abs(lone) > 2 then
-					table.insert(fails, string.format("the lone last row stands %.1f px off the middle", lone))
+					table.insert(
+						fails,
+						string.format("the lone last row stands %.1f px off the middle", lone)
+					)
 				end
 			end
 		end

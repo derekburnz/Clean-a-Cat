@@ -670,7 +670,12 @@ local function drawRows(
 				newPair.LayoutOrder = index
 				newPair.Size = UDim2.new(1, 0, 0, s.row)
 				-- (recapEven) a lone last row stands centred; (recapSide, issue 3735) it keeps to the left column
-				list(newPair, true, PAIR_GAP, RecapEvenRules.centreLines(even == true, side == true))
+				list(
+					newPair,
+					true,
+					PAIR_GAP,
+					RecapEvenRules.centreLines(even == true, side == true)
+				)
 				pair = newPair
 			end
 			parent = pair :: Frame
