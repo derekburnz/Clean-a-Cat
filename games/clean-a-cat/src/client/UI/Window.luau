@@ -162,6 +162,13 @@ Window.EDGE_FLAG = "menuEdgeFit"
 -- the top bar and the screen's bottom; and on any screen an X that would stand out above the room tucks into the
 -- card's corner instead. Phones (scale 1 or less) keep the whole room, as Derek asked menus to fill a phone.
 Window.ROOM_EDGE_FLAG = "roomEdge"
+-- Switch underBar (issue 3809, Derek 2026-12-21 on a PC: "sometimes when swapping to looks tab it brings it too high
+-- overlapping buttons from roblox"; his 1859 x 969 picture: the Looks card's top 26 px above the room, under Roblox's
+-- menu buttons). The UI gate never placed it there at any PC size, frame by frame, so the cause is a pass on the
+-- device that left the card where it was drawn a moment before. With this on, an open window's card is checked
+-- where it really stands each time it moves or changes size: one above the room's top is moved down to it, its X
+-- tucked into the card's corner, whatever placed it there.
+Window.UNDER_BAR_FLAG = "underBar"
 -- Switch tallTuck (issue 3561): a tab group's tallest window that fits the room but not with its X standing out above
 -- it hangs from the room's top with its X tucked into the card's corner, at the scale it asks for, as it does on its
 -- first open (tabRowWide). Before, once a shorter tab of its group had been drawn, it shrank to fit its X instead: the
@@ -1542,6 +1549,47 @@ function Window.new(name: string, title: string, badgeIcon: string, root: Instan
 			keepOnScreen(w)
 		end
 	end)
+	-- (underBar, issue 3809) the card as it really stands, after every pass that placed it: one above the room's top
+	-- (the layer's top edge, which is under Roblox's top bar) moves down to it. Measured, not worked out from the
+	-- placement's own numbers, so it holds whatever pass left it high. Hooked on the first open with the switch on.
+	local barWatched = false
+	local function underBar()
+		if not layer.Visible or not LiveFlags.isOn(Window.UNDER_BAR_FLAG) then
+			return
+		end
+		local pop = popOf(w)
+		local read = scale.Scale * pop
+		if read <= 0 then
+			return
+		end
+		-- as it stands once the open's pop settles: the pop draws the layer smaller about its middle
+		local layerMid = layer.AbsolutePosition.Y + layer.AbsoluteSize.Y / 2
+		local roomTop = layerMid - layer.AbsoluteSize.Y / pop / 2 + EDGE
+		-- the card's top, or what stands out above it: the band's tabs (menuEdgeFit) and the corner badge
+		local highest = card.AbsolutePosition.Y - tabsAbove(w) * read
+		if badge.Visible then
+			highest = math.min(highest, badge.AbsolutePosition.Y)
+		end
+		local cardTop = layerMid + (highest - layerMid) / pop
+		local raised = roomTop - cardTop
+		if raised <= 0.5 then
+			return
+		end
+		local at = card.Position
+		card.Position = UDim2.new(at.X.Scale, at.X.Offset, at.Y.Scale, at.Y.Offset + raised / read)
+		local tuckedAt = UDim2.new(1, -6, 0, 0)
+		if close.Position ~= tuckedAt then
+			close.Position = tuckedAt -- no room above the card for the X to stand out
+		end
+	end
+	local function watchBar()
+		if barWatched or not LiveFlags.isOn(Window.UNDER_BAR_FLAG) then
+			return
+		end
+		barWatched = true
+		card:GetPropertyChangedSignal("AbsolutePosition"):Connect(underBar)
+		card:GetPropertyChangedSignal("AbsoluteSize"):Connect(underBar)
+	end
 	-- (tabFrameFirst) a card padded to its group's frame keeps its size when what it holds grows or shrinks (a list
 	-- trimmed to the room, a tab of its own tapped), so nothing placed it again: Upgrade's own tabs left the card
 	-- where Window.fit put it, 5 px low. What it holds is watched too.
@@ -1575,6 +1623,10 @@ function Window.new(name: string, title: string, badgeIcon: string, root: Instan
 			draw()
 		end
 		keepOnScreen(w)
+		if layer.Visible then
+			watchBar()
+			underBar()
+		end
 	end)
 	local fromHeading = false -- (tabRowCalm) a heading resize placing the window now
 	heading:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()

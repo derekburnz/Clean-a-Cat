@@ -12,6 +12,7 @@ areas: [ui, design]
 - **Nothing resizes, stretches or flashes while a window is open:** a tab switch or a toggle keeps the frame still and changes smoothly. (2026-12-16, said twice that morning; issues 3280 and 3322, switches windowSteady and tabFade)
 - **A tab switch has no lag spike:** "little lag spikje when switching between these tabs" (Looks tabs), then "switching between looks/pets tab is slightly laggy". Redraw only what changes; reopening a window with nothing changed keeps its drawing. (2026-12-21; issue 3723, switch looksSwap)
 - **Spa decor is its own tab of Upgrades, not part of the pets' Looks,** split by part ("lights/wallpaper/roof/counter"), with no line of worn looks and counts ("it just adds bloat and confusion"). Pieces of different parts, and cat accessories of different types, wear together. (2026-12-21; issues 3724, 3768, switch spaDecorTab)
+- **A window never covers Roblox's own top bar buttons,** on any tab switch: "sometimes when swapping to looks tab it brings it too high overlapping buttons from roblox" (2026-12-21, PC; issue 3809, switch `underBar`).
 - **Phone and PC layouts may differ.** Build the phone layout for the phone; do not shrink the PC one. (2026-12-16)
 - **Every menu is checked on every device** (phones, tablet, PC, TV), and with a controller: B goes back, bumpers change tabs. (2026-12-15, 2026-12-16)
 - Windows close on a tap outside or on the X; a popout too. (2026-12-09, 2026-12-16)
