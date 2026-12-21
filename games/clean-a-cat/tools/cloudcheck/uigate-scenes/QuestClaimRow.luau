@@ -220,6 +220,10 @@ return {
 		},
 	},
 	close = function()
+		-- this file's own new switches off again, so no later scene draws the Quests window with them
+		h.flag("questClaimRow", false)
+		h.flag("questTight", false)
+		h.flag("dailyFive", false)
 		h.UI.setAwards(nil)
 		h.UI.close("Quests")
 	end,
