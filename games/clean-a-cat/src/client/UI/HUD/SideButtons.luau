@@ -22,6 +22,7 @@ local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local LiveFlags = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LiveFlags"))
+local PawLess = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("PawLess"))
 local QuickFitViewRules =
 	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("QuickFitViewRules"))
 local RewardsOneRules =
@@ -792,7 +793,7 @@ local function dress(entry: Button, look: string, size: number)
 	if (polish or roundRow) and look == "pill" then
 		word = "" -- (hudPolish, topIconRow) the picture alone
 	end
-	local icon = if quick and spec.quickIcon ~= nil then spec.quickIcon :: string else spec.icon
+	local icon = if quick and spec.quickIcon ~= nil then spec.quickIcon :: string else PawLess.swap(spec.icon, "pass")
 	local swap = spec.quickSwap
 	if quick and swap and LiveFlags.isOn(swap.flag) then
 		icon = swap.icon
@@ -1784,7 +1785,7 @@ local function tile(spec: Spec, parent: Instance, index: number): Button
 	iconBox.Position = UDim2.fromScale(0.5, 0.5)
 	iconBox.Parent = button
 	if spec.icon ~= "" then
-		drawIcon(iconBox, spec.icon)
+		drawIcon(iconBox, PawLess.swap(spec.icon, "pass")) -- (pawLess) the CatPass button's paw
 	end
 	-- (switch inkHoles, issue 1986, Derek 2026-12-07: "lots of the letters in the ui menu have random color showing
 	-- through ... maybe just fill them with black") the same word's thick ink outline sits right behind

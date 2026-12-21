@@ -35,6 +35,7 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local BowTableRules = require(Shared:WaitForChild("BowTableRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+local PawLess = require(Shared:WaitForChild("PawLess"))
 local PickToolRules = require(Shared:WaitForChild("PickToolRules"))
 local Signal = require(Shared:WaitForChild("Signal"))
 
@@ -277,7 +278,7 @@ local function makeTool(state: State, step: string, spot: Attachment): Tool
 	else
 		-- no model in the place: the step's picture, so there is always something to tap
 		local gui, holder = board(box, "Picture", PickToolRules.TOOL_SIZE)
-		Icons.draw(PickToolRules.icon(step, LiveFlags.isOn) or "Paw", holder)
+		Icons.draw(PickToolRules.icon(step, LiveFlags.isOn) or PawLess.icon("tool"), holder)
 		gui.Enabled = true
 	end
 
@@ -300,7 +301,7 @@ local function makeTool(state: State, step: string, spot: Attachment): Tool
 	edge.Parent = glow
 	glow.Parent = ringHolder
 
-	local paw, pawHolder = board(box, "Paw", PAW)
+	local paw, pawHolder = board(box, PawLess.icon("point"), PAW) -- (pawLess) the show-how finger
 	paw.AlwaysOnTop = true -- the paw is the hint: the table's edge never hides it
 	Icons.draw("Hand", pawHolder)
 
@@ -596,7 +597,7 @@ local function rowFor(state: State, now: number): PickToolRules.Row?
 	end
 	local icons: { string } = {}
 	for _, name in shown do
-		table.insert(icons, PickToolRules.icon(name, LiveFlags.isOn) or "Paw")
+		table.insert(icons, PickToolRules.icon(name, LiveFlags.isOn) or PawLess.icon("tool"))
 	end
 	return {
 		icons = icons,
@@ -727,7 +728,7 @@ function choose(step: unknown)
 			if right then
 				local icons: { string } = {}
 				for _, name in shown do
-					table.insert(icons, PickToolRules.icon(name, LiveFlags.isOn) or "Paw")
+					table.insert(icons, PickToolRules.icon(name, LiveFlags.isOn) or PawLess.icon("tool"))
 				end
 				taken = { icons = icons, index = right, untilAt = now + PickToolRules.POP_SECONDS }
 			end

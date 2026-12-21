@@ -5,6 +5,7 @@
 -- tick once paid, and the weekly crate's pips. Resets are said in plain words, never a clock or "hurry", and nothing is
 -- lost by missing a day. Pure, so tests/specs/QuestViewRules.spec.luau covers it.
 local QuestRules = require(script.Parent:WaitForChild("QuestRules"))
+local PawLess = require(script.Parent:WaitForChild("PawLess"))
 
 local QuestViewRules = {}
 
@@ -103,7 +104,7 @@ end
 
 function QuestViewRules.icon(id: string): string
 	local q = QuestRules.get(id)
-	return if q then ICONS[q.counts] or "Star" else "Star"
+	return if q then PawLess.swap(ICONS[q.counts] or "Star", "wash") else "Star" -- (pawLess)
 end
 
 -- (questPictures) The Icons name a quest's row draws: the quest's own picture when the switch is `on` and

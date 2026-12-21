@@ -22,6 +22,7 @@ local CatPassRules = require(Shared:WaitForChild("CatPassRules"))
 local CatPassViewRules = require(Shared:WaitForChild("CatPassViewRules"))
 local ClaimAllRules = require(Shared:WaitForChild("ClaimAllRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+local PawLess = require(Shared:WaitForChild("PawLess"))
 local QuestTabsViewRules = require(Shared:WaitForChild("QuestTabsViewRules"))
 
 local ClaimAllButton = require(script.Parent:WaitForChild("ClaimAllButton"))
@@ -438,7 +439,7 @@ local function drawPass(holder: Instance, s: Sizes)
 	local top = card("PassLevel", holder, 1, passCardH(s))
 	top:SetAttribute("Says", `CatPass {view.level}, {view.points}, {view.days} left`)
 	local picSize = passCardH(s) - 24
-	local pic = tile(top, "Paw", picSize, QuestTabs.PASS_ACCENT)
+	local pic = tile(top, PawLess.icon("passPoint"), picSize, QuestTabs.PASS_ACCENT)
 	pic.AnchorPoint = Vector2.new(0, 0.5)
 	pic.Position = UDim2.new(0, inset, 0.5, 0)
 	local left = inset + picSize + 14
@@ -507,7 +508,7 @@ local function drawPass(holder: Instance, s: Sizes)
 		220,
 		high,
 		GO_FILL,
-		"Paw",
+		PawLess.icon("pass"),
 		QuestTabsViewRules.OPEN_PASS,
 		s.say + 2,
 		function()

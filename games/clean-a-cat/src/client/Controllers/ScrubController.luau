@@ -4837,7 +4837,7 @@ local function buildMarker(v: Visit): BasePart
 	box.BackgroundTransparency = 1
 	box.Size = UDim2.fromScale(1, 1)
 	box.Parent = board
-	Icons.draw("Paw", box)
+	Icons.draw(require(Shared:WaitForChild("PawLess")).icon("washMarker"), box) -- (pawLess) required here: no top level room
 	TweenService:Create(board, MARKER_BOB, { StudsOffset = Vector3.new(0, MARKER_UP + 0.5, 0) })
 		:Play()
 	local prompt = Instance.new("ProximityPrompt")

@@ -10,6 +10,7 @@ local BuildLineRules = require(script.Parent:WaitForChild("BuildLineRules"))
 local BuildRules = require(script.Parent:WaitForChild("BuildRules"))
 local CatalogueRules = require(script.Parent:WaitForChild("CatalogueRules"))
 local LockWordsRules = require(script.Parent:WaitForChild("LockWordsRules"))
+local PawLess = require(script.Parent:WaitForChild("PawLess"))
 local SpaTierRules = require(script.Parent:WaitForChild("SpaTierRules"))
 local ToolRules = require(script.Parent:WaitForChild("ToolRules"))
 local WaitWindowRules = require(script.Parent:WaitForChild("WaitWindowRules"))
@@ -219,7 +220,7 @@ function BuildViewRules.bitsOf(id: string, perk: CatalogueRules.Perk?, places: n
 		)
 	end
 	if places then
-		table.insert(out, { icon = "Paw", text = `{places - 1} {BuildViewRules.ARROW} {places}` })
+		table.insert(out, { icon = PawLess.icon("places"), text = `{places - 1} {BuildViewRules.ARROW} {places}` })
 	end
 	if DOES[id] == TUB_DOES then
 		table.insert(out, { icon = "Coins", text = `+{TUB_COINS}` })

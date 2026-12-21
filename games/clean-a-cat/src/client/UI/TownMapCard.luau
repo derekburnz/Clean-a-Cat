@@ -21,6 +21,7 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+local PawLess = require(Shared:WaitForChild("PawLess"))
 local PreloadRules = require(Shared:WaitForChild("PreloadRules"))
 local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
 local TownMapRules = require(Shared:WaitForChild("TownMapRules"))
@@ -232,7 +233,7 @@ local function drawPick(map: Frame, side: number, tap: number)
 	goButton:SetAttribute("Says", if spot == TownMapRules.HOME then "Go home" else "Go there")
 	goButton.AutoButtonColor = not carrying
 	-- a paw for go (the house for home); with a cat in arms the same picture, dimmed (issue 2557: no crate)
-	local icon = if spot == TownMapRules.HOME then "Home" else "Paw"
+	local icon = if spot == TownMapRules.HOME then "Home" else PawLess.icon("go")
 	local mark = Instance.new("Frame")
 	mark.Name = "Mark"
 	mark.BackgroundTransparency = 1

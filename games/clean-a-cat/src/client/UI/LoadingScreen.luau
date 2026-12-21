@@ -34,6 +34,7 @@ local UserInputService = game:GetService("UserInputService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local AdHold = require(Shared:WaitForChild("AdHold"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+local PawLess = require(Shared:WaitForChild("PawLess"))
 local LoadingScreenRules = require(Shared:WaitForChild("LoadingScreenRules"))
 local LoadingTipRules = require(Shared:WaitForChild("LoadingTipRules"))
 local StarterRules = require(Shared:WaitForChild("StarterRules"))
@@ -564,7 +565,7 @@ local function tipLine(column: Instance): (elapsed: number) -> ()
 		line.Text = item.say
 		line.TextSize = Kit.fitWide(item.say, TIP_WORD, TIP_ROOM)
 		bubble.Visible = true
-		local icon = Icons.draw(item.icon, picture)
+		local icon = Icons.draw(PawLess.swap(item.icon, "cat"), picture) -- (pawLess)
 		if icon:IsA("ImageLabel") then
 			local image = icon :: ImageLabel
 			local function loaded()

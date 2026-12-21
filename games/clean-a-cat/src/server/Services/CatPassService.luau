@@ -19,6 +19,7 @@ local ChristmasRules = require(Shared:WaitForChild("ChristmasRules"))
 local ClaimAllRules = require(Shared:WaitForChild("ClaimAllRules"))
 local Guard = require(Shared:WaitForChild("Guard"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+local PawLess = require(Shared:WaitForChild("PawLess"))
 local QuestRules = require(Shared:WaitForChild("QuestRules"))
 local SaveSchema = require(Shared:WaitForChild("SaveSchema"))
 
@@ -264,7 +265,7 @@ local function add(player: Player, source: string, count: number)
 	end
 	local level = CatPassRules.level(pass.points)
 	if level > before then
-		NetService.notice(player, `CatPass level {level}! A reward waits.`, "info", "Paw")
+		NetService.notice(player, `CatPass level {level}! A reward waits.`, "info", PawLess.icon("pass"))
 		Telemetry.event(player, "catpass_level", level)
 	end
 	show(player, pass, season)
@@ -384,9 +385,9 @@ local function grantPaid(season: CatPassRules.Season): PurchaseService.Grant
 			warn(`CatPassService: a season {season.number} receipt was honoured as "{how}"`)
 		end
 		if #rewards > 0 then
-			NetService.notice(player, `CatPass: {#rewards} more rewards are yours!`, "info", "Paw")
+			NetService.notice(player, `CatPass: {#rewards} more rewards are yours!`, "info", PawLess.icon("pass"))
 		elseif pass.credit then
-			NetService.notice(player, "Your CatPass is saved for the next season", "info", "Paw")
+			NetService.notice(player, "Your CatPass is saved for the next season", "info", PawLess.icon("pass"))
 		end
 		local current = CatPassRules.seasonAt(now)
 		if current then
