@@ -18,10 +18,11 @@ local CounterJumpService = {}
 
 local watched: { [Instance]: RBXScriptConnection } = {}
 
-local function apply(part: Instance)
-	if not part:IsA("BasePart") or not CounterRules.isBarrier(part.Name) then
+local function apply(instance: Instance)
+	if not instance:IsA("BasePart") or not CounterRules.isBarrier(instance.Name) then
 		return
 	end
+	local part = instance :: BasePart
 	if LiveFlags.isOn(CounterRules.JUMP_FLAG) then
 		if part.CanCollide then
 			part.CanCollide = false
