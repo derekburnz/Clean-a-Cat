@@ -144,5 +144,6 @@ return {
 		settingsCard().showResetConfirm(false)
 		settingsCard().setMusic(nil)
 		h.UI.setCanReset(false)
+		h.flag("resetAnyone", false)
 	end,
 }
