@@ -154,19 +154,25 @@ local draw: (view: View, keep: boolean?) -> ()
 local tight = false
 local wearListeners: { (kind: string, item: string) -> () } = {}
 
+-- (decorOwned, issue 3835) the Spa decor window lists only the decor the player has
+local function ownedOn(): boolean
+	return LiveFlags.isOn(CosmeticsViewRules.OWNED_FLAG) and LiveFlags.isOn(CosmeticsViewRules.SPA_FLAG)
+end
+
 -- The tabs `view` shows now: the Looks window's kinds, or (spaDecorTab) the Spa decor window's groups.
 local function tabsOf(view: View): { CosmeticsViewRules.Tab }
 	return CosmeticsViewRules.tabsIn(
 		view.name,
 		LiveFlags.isOn(CosmeticsViewRules.ACCESSORY_FLAG),
 		LiveFlags.isOn(CosmeticsViewRules.SPA_FLAG),
-		state.tiles
+		state.tiles,
+		ownedOn()
 	)
 end
 
 -- The tiles of `view`'s tab `kind`
 local function tilesOf(kind: string): { CosmeticsViewRules.Tile }
-	return CosmeticsViewRules.tilesOf(state.tiles, kind)
+	return CosmeticsViewRules.tilesOf(state.tiles, kind, ownedOn())
 end
 
 local function box(name: string, parent: Instance): Frame
@@ -678,6 +684,21 @@ end
 -- top (its picture, not its name) peeks in under the last whole one, and the scroll bar shows; a short screen with
 -- room for less than one whole row still shows that one row whole.
 local PEEK = 0.4 -- the share of a tile that peeks in: its picture's top
+-- (decorOwned) The Spa decor window with no decor at all: where decor comes from as big pictures (the CatPass, a Decor
+-- Crate) over one short line, in the middle of the grid's room. Kids read it from the pictures alone.
+local function emptyDecor(s: Sizes, scroll: ScrollingFrame, height: number)
+	local card = box("EmptyDecor", scroll)
+	card.Size = UDim2.new(1, 0, 0, height)
+	row(card, false, 8)
+	local pictures = strip("Pictures", card, 0, 1)
+	local side = math.clamp(math.floor(height - s.small - 24), s.icon, s.icon * 3)
+	pictures.Size = UDim2.fromOffset(0, side)
+	for index, name in CosmeticsViewRules.emptyPictures() do
+		icon(name, side, pictures, index)
+	end
+	words(CosmeticsViewRules.EMPTY_SAY, s.small + 2, card, 2)
+end
+
 local function gridHeight(s: Sizes, short: boolean, width: number, count: number): number
 	local inner = width - 2 * s.pad - 10
 	local cols = if short
@@ -712,7 +733,14 @@ local function heads(
 	if pills or (easy and inRow) then
 		clearTabs(view, s, holder, pills)
 	end
-	if easy and inRow then
+	-- (decorOwned) every look the Spa decor window shows is the player's: All and Mine would be the same, so no chips
+	local chips = not (ownedOn() and view.name == CosmeticsViewRules.SPA_WINDOW)
+	if easy and inRow and not chips then
+		local tabsLine = holder:FindFirstChild("Tabs") :: Frame?
+		if tabsLine then
+			fitTabRow(tabsLine)
+		end
+	elseif easy and inRow then
 		-- (looksEasy) a short screen has no room for one more line: the chips end the tab row
 		local tabsLine = holder:FindFirstChild("Tabs") :: Frame?
 		if tabsLine then
@@ -811,6 +839,7 @@ draw = function(view: View, keep: boolean?)
 		tostring(RoomFill.on()),
 		tostring(LiveFlags.isOn(CosmeticsViewRules.ACCESSORY_FLAG)),
 		tostring(LiveFlags.isOn(CosmeticsViewRules.SPA_FLAG)),
+		tostring(ownedOn()),
 	}, " ")
 	local spareRead = spareNow(w)
 	if
@@ -910,7 +939,8 @@ draw = function(view: View, keep: boolean?)
 	layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
 	layout.SortOrder = Enum.SortOrder.LayoutOrder
 	layout.Parent = grid
-	local shown: { CosmeticsViewRules.Tile } = if easy
+	local spaOwned = ownedOn() and view.name == CosmeticsViewRules.SPA_WINDOW
+	local shown: { CosmeticsViewRules.Tile } = if easy and not spaOwned
 		then CosmeticsViewRules.filter(all, view.filter)
 		else all
 	for index, t in shown do
@@ -959,7 +989,9 @@ draw = function(view: View, keep: boolean?)
 			cols = cols,
 		}
 	end
-	if easy and #shown == 0 and roomFill then
+	if spaOwned and #shown == 0 then
+		emptyDecor(s, scroll, gridH + spare)
+	elseif easy and #shown == 0 and roomFill then
 		-- (roomFill) Mine with none owned yet: the CatPass's picture big in the middle of the grid's room
 		RoomFill.note(
 			scroll,
@@ -1001,6 +1033,7 @@ swap = function(view: View, kind: string)
 	end
 	local all: { CosmeticsViewRules.Tile } = tilesOf(view.tab)
 	local shown: { CosmeticsViewRules.Tile } = if d.easy
+			and not (ownedOn() and view.name == CosmeticsViewRules.SPA_WINDOW)
 		then CosmeticsViewRules.filter(all, view.filter)
 		else all
 	if d.note or #shown == 0 then

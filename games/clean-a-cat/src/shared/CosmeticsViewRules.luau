@@ -17,6 +17,7 @@
 local AdventRules = require(script.Parent:WaitForChild("AdventRules"))
 local ChristmasRules = require(script.Parent:WaitForChild("ChristmasRules"))
 local CollectionRules = require(script.Parent:WaitForChild("CollectionRules"))
+local DecorCrateRules = require(script.Parent:WaitForChild("DecorCrateRules"))
 local PassWearRules = require(script.Parent:WaitForChild("PassWearRules"))
 local PatternLookRules = require(script.Parent:WaitForChild("PatternLookRules"))
 local PawLess = require(script.Parent:WaitForChild("PawLess"))
@@ -102,16 +103,41 @@ function CosmeticsViewRules.groupOf(tile: Tile): string
 	return DECOR_GROUP[tile.id] or "walls"
 end
 
--- The tiles of tab `kind` from the window's tiles by kind: a Spa decor group's are its spa looks
-function CosmeticsViewRules.tilesOf(tiles: { [string]: { Tile } }, kind: string): { Tile }
+-- (decorOwned, issue 3835; Derek 2026-12-21: "i think using a decor system closer to catchacatcafe is good don't show
+-- locked decor items players dont have and only show ones you have") With the switch on a Spa decor group lists only
+-- the looks the player has (on or owned) and a group with none is not shown. The coin wallpapers (patternLooks) were
+-- sold only from this window, so the ones not bought yet move to a last Shop tab, each with its coin price: a shop, not
+-- a locked look. With nothing at all the window shows where decor comes from, as pictures (EMPTY).
+CosmeticsViewRules.OWNED_FLAG = "decorOwned"
+CosmeticsViewRules.SHOP_GROUP = table.freeze({ key = "shop", say = "Shop" })
+CosmeticsViewRules.SHOP_ICON = PatternLookRules.COIN_ICON
+CosmeticsViewRules.EMPTY_SAY = "No decor yet"
+
+-- (decorOwned) The pictures of the empty Spa decor window: where decor comes from (the CatPass, a Decor Crate)
+function CosmeticsViewRules.emptyPictures(): { string }
+	return { CosmeticsViewRules.passIcon(), DecorCrateRules.ICON }
+end
+
+-- The tiles of tab `kind` from the window's tiles by kind: a Spa decor group's are its spa looks. `ownedOnly` is the
+-- switch decorOwned: a group keeps only the looks on or owned, and the Shop group holds the coin looks not bought yet.
+function CosmeticsViewRules.tilesOf(tiles: { [string]: { Tile } }, kind: string, ownedOnly: boolean?): { Tile }
 	if string.sub(kind, 1, #CosmeticsViewRules.DECOR_PREFIX) ~= CosmeticsViewRules.DECOR_PREFIX then
 		return tiles[kind] or {}
 	end
 	local group = string.sub(kind, #CosmeticsViewRules.DECOR_PREFIX + 1)
+	local shop = group == CosmeticsViewRules.SHOP_GROUP.key
 	local out: { Tile } = {}
+	if shop and not ownedOnly then
+		return out
+	end
 	local looks: { Tile } = tiles[PassWearRules.THEME] or {}
 	for _, each in looks do
-		if CosmeticsViewRules.groupOf(each) == group then
+		local locked = each.state == "locked"
+		if shop then
+			if locked and each.from == PatternLookRules.COIN_ICON then
+				table.insert(out, each)
+			end
+		elseif CosmeticsViewRules.groupOf(each) == group and not (ownedOnly and locked) then
 			table.insert(out, each)
 		end
 	end
@@ -125,7 +151,8 @@ function CosmeticsViewRules.tabsIn(
 	window: string,
 	accessories: boolean,
 	spaOut: boolean,
-	tiles: { [string]: { Tile } }
+	tiles: { [string]: { Tile } },
+	ownedOnly: boolean? -- (decorOwned) the switch: only owned looks, and the Shop tab last
 ): { Tab }
 	if window == CosmeticsViewRules.SPA_WINDOW then
 		local out: { Tab } = {}
@@ -134,10 +161,17 @@ function CosmeticsViewRules.tabsIn(
 		end
 		for _, group in CosmeticsViewRules.DECOR_GROUPS do
 			local kind = CosmeticsViewRules.DECOR_PREFIX .. group.key
-			local first = CosmeticsViewRules.tilesOf(tiles, kind)[1]
+			local first = CosmeticsViewRules.tilesOf(tiles, kind, ownedOnly)[1]
 			if first then
 				table.insert(out, { kind = kind, icon = first.icon, say = group.say })
 			end
+		end
+		local shopKind = CosmeticsViewRules.DECOR_PREFIX .. CosmeticsViewRules.SHOP_GROUP.key
+		if CosmeticsViewRules.tilesOf(tiles, shopKind, ownedOnly)[1] then
+			table.insert(
+				out,
+				{ kind = shopKind, icon = CosmeticsViewRules.SHOP_ICON, say = CosmeticsViewRules.SHOP_GROUP.say }
+			)
 		end
 		return out
 	end
