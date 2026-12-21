@@ -90,6 +90,7 @@ CounterCrate.EMPTY_HAND_ATTRIBUTE = "CarrierHidden"
 CounterCrate.OUT_ATTRIBUTE = "CounterCatOut"
 CounterCrate.CARD_FLAG = "cardAfterCrate"
 CounterCrate.CARD_LATEST = 20 -- seconds past CounterReadyAt: the card shows by then even if no crate scene ran here
+CounterCrate.LATE_OUT_FLAG = "crateLateOut" -- (issue 3784) the cat comes out by then too, never a bubble alone
 -- WalkRules.TO_ATTRIBUTE (copied): the mat the customer's walk ends on. Issue 871: a newcomer's CounterCat rode along
 -- at counter height while they were still walking in (Sync, main 792d2dd: 5 to 6.5 studs off the carrier, over the
 -- street), so the counter cat stays hidden until the customer stands on their mat, and a set-down that came due on the
@@ -514,6 +515,18 @@ local function step()
 			continue -- the crate switch is off: Gameplay's counter as it was
 		end
 		if entry.phase == "after" then
+			continue
+		end
+		-- (switch crateLateOut, issue 3784, Derek 2026-12-21: "missing cats but floating symbols at start sometimes")
+		-- The card shows CARD_LATEST past CounterReadyAt whatever happened here (cardShows). A customer standing a
+		-- little off a stale WalkTo counted as walking for good (seen right after join, when every cat starts
+		-- "before"), so the cat stayed hidden under its own bubble. By then the cat comes out too.
+		if
+			entry.phase == "before"
+			and now >= serverReady + CounterCrate.CARD_LATEST
+			and sounds().LiveFlags.isOn(CounterCrate.LATE_OUT_FLAG)
+		then
+			settle(entry)
 			continue
 		end
 		-- still walking in: the cat is in the crate on their arm, not on the counter beside them (issue 871)
