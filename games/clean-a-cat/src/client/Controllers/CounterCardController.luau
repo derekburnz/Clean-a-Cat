@@ -619,7 +619,8 @@ function CounterCardController.Start()
 			quietHook = nil
 		end
 	end
-	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. QUIET_FLAG):Connect(quietWatch)
+	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. QUIET_FLAG)
+		:Connect(quietWatch)
 	quietWatch()
 	RunService.Heartbeat:Connect(function(dt: number)
 		if next(steadies) ~= nil then
