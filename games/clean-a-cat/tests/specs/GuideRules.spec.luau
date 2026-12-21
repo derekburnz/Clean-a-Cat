@@ -368,13 +368,17 @@ return function()
 		end)
 
 		it("pays Wash a cat, then Hire Jo once he is hired", function()
+			-- (firstLoud makes the first goal Wash 4 cats: FirstLoudRules.spec.luau)
+			local function on(flag: string): boolean
+				return flag ~= GuideRules.LOUD_FLAG and allOn(flag)
+			end
 			local guide = GuideRules.new(true)
 			local save = owned()
-			GuideRules.settle(guide, GuideRules.state(save), allOn, true)
-			GuideRules.count(guide, { wash = 1, any = 1 }, allOn)
-			expect(ids(GuideRules.settle(guide, GuideRules.state(save), allOn))).to.equal("wash1")
+			GuideRules.settle(guide, GuideRules.state(save), on, true)
+			GuideRules.count(guide, { wash = 1, any = 1 }, on)
+			expect(ids(GuideRules.settle(guide, GuideRules.state(save), on))).to.equal("wash1")
 			save.workers.Jo = { level = 1 }
-			expect(ids(GuideRules.settle(guide, GuideRules.state(save), allOn))).to.equal("hireJo")
+			expect(ids(GuideRules.settle(guide, GuideRules.state(save), on))).to.equal("hireJo")
 			expect(guide.at).to.equal(base + place("playGift"))
 		end)
 

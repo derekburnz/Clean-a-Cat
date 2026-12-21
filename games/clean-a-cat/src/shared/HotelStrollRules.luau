@@ -111,6 +111,8 @@ export type Frame = { along: number, up: number, arc: number, heading: number, p
 
 export type Plan = {
 	sits: boolean,
+	rises: boolean, -- (hotelLife) it starts sitting and gets up first
+	settles: boolean, -- (hotelLife) it sits back down at the end
 	flat: number, -- cat units along the ground
 	rise: number, -- cat units up (negative down)
 	hop: boolean,
@@ -249,15 +251,21 @@ end
 
 -- The plan for a stroll over `flat` cat units of ground and `rise` up, for a cat that `sits` on its spots, with or
 -- without the stretch, to end within `budget` seconds where it can: past the budget it first drops the stretch, then
--- walks faster, up to FAST_WALK times.
+-- walks faster, up to FAST_WALK times. (switch hotelLife, issue 3688) `rises` and `settles` say apart whether it
+-- starts sitting and whether it sits down at the end (a cat leaving the food bowl is standing already, and one going
+-- to the tunnel walks on); both default to `sits`.
 function HotelStrollRules.plan(
 	flat: number,
 	rise: number,
 	sits: boolean,
 	stretch: boolean,
-	budget: number
+	budget: number,
+	rises: boolean?,
+	settles: boolean?
 ): Plan
 	local R = HotelStrollRules
+	local up: boolean = if rises == nil then sits else rises
+	local down: boolean = if settles == nil then sits else settles
 	flat = math.max(flat, 0)
 	local hop = math.abs(rise) >= R.HOP_MIN
 	local leap = if hop then math.min(flat, R.LEAP_REACH) else 0
@@ -266,7 +274,7 @@ function HotelStrollRules.plan(
 	local after = walking - before
 	local air = if hop then R.AIR + R.AIR_PER_UNIT * math.abs(rise) else 0
 	local hopTime = if hop then R.CROUCH + air + R.LAND else 0
-	local ends = if sits then R.RISE + R.SETTLE else 0
+	local ends = (if up then R.RISE else 0) + (if down then R.SETTLE else 0)
 	local fixed = ends + 2 * R.TURN + hopTime
 	local speed = R.WALK_SPEED
 	local stretchTime = if stretch then R.STRETCH else 0
@@ -281,7 +289,7 @@ function HotelStrollRules.plan(
 	end
 	local t = 0
 	local rise0 = t
-	t += if sits then R.RISE else 0
+	t += if up then R.RISE else 0
 	local stretch0 = t
 	t += stretchTime
 	local turn0 = t
@@ -299,9 +307,11 @@ function HotelStrollRules.plan(
 	local face0 = t
 	t += R.TURN
 	local settle0 = t
-	t += if sits then R.SETTLE else 0
+	t += if down then R.SETTLE else 0
 	return {
 		sits = sits,
+		rises = up,
+		settles = down,
 		flat = flat,
 		rise = rise,
 		hop = hop,
@@ -406,7 +416,7 @@ function HotelStrollRules.at(plan: Plan, t: number): Frame
 		R.gait(o, u * R.TURN_STEPS, R.TURN_SWING * math.sin(math.pi * u))
 	else
 		along, up, heading = 1, 1, 2
-		if plan.sits then
+		if plan.settles then
 			R.sit(o, smooth((t - plan.settle0) / R.SETTLE))
 		end
 	end

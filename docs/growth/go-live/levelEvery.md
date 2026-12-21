@@ -1,0 +1,1 @@
+- `levelEvery` (issue 3706): the running build pill says Spa Level 2, not Spa Tier 2, and the Build window's spa bar counts the tier up's own pieces (3/3 built) once they stand, not 1/1. Client only, no remote or save field. Needs `spaTiers` and `tierBar` (as live has them) and a dev look while a Spa Level build runs. May go live once seen on dev.

@@ -1,0 +1,330 @@
+#!/usr/bin/env node
+// The quick screen check (issue 3702): the UI gate scenes a change can reach, picked from its diff against main, plus
+// a small smoke set, built at every gated size with the same checks and baseline as the full gate. About 2 minutes of
+// set-up and 15 to 20 seconds a scene on a 4 core cloud box, so the default cap of 20 scenes ends in about 8 minutes (9.3 for 24, measured
+// 2026-12-21). A new finding is built again on its own before it fails the check (see the end of this file).
+// The full gate (prepush.sh --full, about 55 to 75 minutes in the cloud) still runs every night on GitHub and on the
+// commit of a live publish; this is what a UI, effects or customer motion pull request runs before it opens.
+//
+//   node uigate-pick.mjs                 pick and run (prepush.sh --screens calls this)
+//   node uigate-pick.mjs --dry           print the picked scenes and why, run nothing
+//   node uigate-pick.mjs --base <ref>    compare with another commit than origin/main (the merge base is used)
+//   node uigate-pick.mjs --max 40        a bigger cap (each scene adds about 20 s)
+//   node uigate-pick.mjs --add A,B       scenes of your own on top of the picked ones (not counted in the cap)
+//   node uigate-pick.mjs --out dir       report folder (default <temp>/uigate-pick)
+//   node uigate-pick.mjs --jobs 3        sizes built at once (default one per core; more runs out of memory)
+//
+// What picks a scene, strongest first (a scene is listed once, with its first reason):
+//   1. file     a scene file under uigate-scenes/ the change adds or edits: all its scenes
+//   2. switch   a live switch key on a changed line of src/ (or a new LiveFlagSwitches file): scenes naming "key"
+//   3. module   a changed module under src/client/UI (or a src/ module one of them requires): scenes naming the module,
+//               its window ("ShopWindow" -> "Shop"), or a UI.<function> whose body in UI/init.luau names it
+//   4. smoke    SMOKE below, always: the HUD (always built) and the busiest windows
+// Past the cap the strongest reasons are kept whole where they fit and the rest of a reason's scenes are taken evenly
+// spread, and the run says what was left out. A change to the gate itself, the shims or a module most windows use
+// (Window, Kit, init) reaches every scene: the run says so, and the nightly full gate is the real check there.
+// No change under src/ or the gate: nothing to build, it passes at once.
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { execFileSync, spawn } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { switchKeys } from './switch-list.mjs';
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const gameRoot = path.resolve(here, '..', '..');
+const repoRoot = path.resolve(gameRoot, '..', '..');
+const GAME_REL = 'games/clean-a-cat/';
+const CLOUD_REL = `${GAME_REL}tools/cloudcheck/`;
+
+// The smoke set: windows with the most pieces, drawn on every run so a change that reaches them by a path the picker
+// cannot read still shows. Keep it short: each adds 15 to 20 s.
+const SMOKE = ['Shop', 'Pets', 'Settings', 'Quests'];
+// Files of the gate itself: a change here reaches every scene.
+const GATE_FILES = /^games\/clean-a-cat\/(tools\/cloudcheck\/(uigate\.mjs|uigate-checks\.mjs|uigate-scenes\.luau|ui-shim\.luau|world-shim\.luau|rojo-tree\.mjs|uigate-baseline\.json|uigate-window-allow\.txt)|default\.project\.json)$/;
+// A window module's name without these ends is the window's own name ("ShopWindow" opens as "Shop").
+const WINDOW_ENDS = /(Window|Card|View|Panel|Screen|Page|Board)$/;
+
+const args = parseArgs(process.argv.slice(2));
+const git = (...a) => execFileSync('git', a, { cwd: repoRoot, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+
+const baseRef = args.base || 'origin/main';
+let base;
+try {
+  base = git('merge-base', baseRef, 'HEAD').trim();
+} catch {
+  console.error(`uigate-pick: no merge base with ${baseRef} (git fetch origin main first)`);
+  process.exit(2);
+}
+// the working tree against the merge base: committed and uncommitted changes alike
+const changed = git('diff', '--name-only', base).split('\n').filter(Boolean);
+const added = git('ls-files', '--others', '--exclude-standard').split('\n').filter(Boolean);
+const files = [...new Set([...changed, ...added])];
+const srcFiles = files.filter((f) => f.startsWith(`${GAME_REL}src/`) && f.endsWith('.luau'));
+const sceneFiles = files.filter((f) => f.startsWith(`${CLOUD_REL}uigate-scenes/`) && f.endsWith('.luau'));
+const gateFiles = files.filter((f) => GATE_FILES.test(f));
+
+if (srcFiles.length === 0 && sceneFiles.length === 0 && gateFiles.length === 0) {
+  console.log('Screen check: no change under src/ or the UI gate, nothing on screen to build. Passed.');
+  process.exit(0);
+}
+
+// every scene in run order, with the file that adds it
+const names = execFileSync(process.execPath, [path.join(here, 'uigate.mjs'), '--names'], { cwd: here, encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 })
+  .split('\n')
+  .filter(Boolean)
+  .map((line) => {
+    const [name, file] = line.split('\t');
+    return { name, file };
+  });
+const order = new Map(names.map((s, i) => [s.name, i]));
+
+// each scene's text: its whole file for a scene file, its own entry for a scene of uigate-scenes.luau (from its name
+// line to the next scene's), nothing for one made in a loop (the Contrast copies)
+const fileText = new Map();
+const readCloud = (file) => {
+  if (!fileText.has(file)) {
+    const full = path.join(here, file);
+    fileText.set(file, fs.existsSync(full) ? fs.readFileSync(full, 'utf8') : '');
+  }
+  return fileText.get(file);
+};
+const coreText = readCloud('uigate-scenes.luau');
+const coreEntries = new Map();
+{
+  const marks = [...coreText.matchAll(/^\t\t"([A-Za-z0-9_]+)",\s*$/gm)];
+  marks.forEach((m, i) => coreEntries.set(m[1], coreText.slice(m.index, i + 1 < marks.length ? marks[i + 1].index : coreText.length)));
+}
+const textOf = (scene) => (scene.file === 'uigate-scenes.luau' ? coreEntries.get(scene.name) || '' : readCloud(scene.file));
+
+const picked = new Map(); // name -> reason
+const tiers = { file: [], switch: [], module: [], call: [] };
+const why = { file: new Set(), switch: new Set(), module: new Set() };
+const want = (tier, scene, reason) => {
+  if (picked.has(scene)) return;
+  tiers[tier].push(scene);
+  picked.set(scene, reason);
+};
+
+// 1. changed scene files
+for (const f of sceneFiles) {
+  const rel = f.slice(CLOUD_REL.length);
+  for (const s of names.filter((n) => n.file === rel)) want('file', s.name, `scene file ${path.basename(f)}`);
+  why.file.add(path.basename(f));
+}
+
+// 2. switch keys on changed lines of src/
+const keys = new Set(switchKeys(gameRoot, 'uigate-pick'));
+const touchedKeys = new Set();
+if (srcFiles.length > 0) {
+  const diff = git('diff', '-U0', base, '--', ...srcFiles.filter((f) => !added.includes(f)));
+  for (const line of diff.split('\n')) {
+    if (!/^[+-]/.test(line) || /^(\+\+\+|---) /.test(line)) continue;
+    for (const m of line.matchAll(/"([A-Za-z0-9]+)"/g)) if (keys.has(m[1])) touchedKeys.add(m[1]);
+  }
+  for (const f of srcFiles) {
+    const m = /src\/shared\/LiveFlagSwitches\/([A-Za-z0-9]+)\.luau$/.exec(f);
+    if (m) touchedKeys.add(m[1]);
+    if (added.includes(f)) {
+      const text = fs.readFileSync(path.join(repoRoot, f), 'utf8');
+      for (const k of text.matchAll(/"([A-Za-z0-9]+)"/g)) if (keys.has(k[1])) touchedKeys.add(k[1]);
+    }
+  }
+}
+for (const key of touchedKeys) {
+  why.switch.add(key);
+  for (const s of names) if (textOf(s).includes(`"${key}"`)) want('switch', s.name, `switch ${key}`);
+}
+
+// 3. changed modules: those under src/client/UI, and the UI modules that require any other changed src/ module
+const uiDir = path.join(gameRoot, 'src', 'client', 'UI');
+const uiModules = listLuau(uiDir);
+const moduleName = (file) => {
+  const base = path.basename(file, '.luau');
+  return base === 'init' ? path.basename(path.dirname(file)) : base;
+};
+const tokens = new Set();
+for (const f of srcFiles) {
+  const name = moduleName(f);
+  if (f.startsWith(`${GAME_REL}src/client/UI/`)) {
+    tokens.add(name);
+    continue;
+  }
+  // one step back along require: the UI modules that name this one
+  const word = new RegExp(`\\b${name}\\b`);
+  for (const m of uiModules) if (word.test(fs.readFileSync(m, 'utf8'))) tokens.add(moduleName(m));
+}
+const initText = fs.existsSync(path.join(uiDir, 'init.luau')) ? fs.readFileSync(path.join(uiDir, 'init.luau'), 'utf8') : '';
+const uiFunctions = [...initText.matchAll(/^function UI\.([A-Za-z0-9_]+)\(/gm)].map((m, i, all) => ({
+  name: m[1],
+  body: initText.slice(m.index, i + 1 < all.length ? all[i + 1].index : initText.length),
+}));
+// modules most windows use: a change there reaches every scene (HUD is UI/HUD/init.luau, whose name is in every path)
+const WIDE = new Set(['UI', 'HUD', 'Window', 'Kit', 'WindowTabs', 'MenuFrame', 'WarmTheme', 'TextInk', 'Motion']);
+const wideTokens = [...tokens].filter((t) => WIDE.has(t));
+// a UI.<function> that most scenes call (open, closeAll, setCoins) says nothing about which window a module draws
+const GENERIC = 40;
+const callers = (fn) => new RegExp(`UI\\.${fn.name}\\(`);
+const usedBy = new Map(uiFunctions.map((fn) => [fn.name, names.filter((s) => callers(fn).test(textOf(s))).length]));
+for (const token of [...tokens].filter((t) => !WIDE.has(t))) {
+  why.module.add(token);
+  const word = new RegExp(`\\b${token}\\b`);
+  const direct = [word];
+  const stem = token.replace(WINDOW_ENDS, '');
+  if (stem && stem !== token) direct.push(new RegExp(`"${stem}"`));
+  const calls = uiFunctions.filter((fn) => usedBy.get(fn.name) <= GENERIC && word.test(fn.body)).map(callers);
+  for (const s of names) if (direct.some((p) => p.test(textOf(s)))) want('module', s.name, `module ${token}`);
+  for (const s of names) if (calls.some((p) => p.test(textOf(s)))) want('call', s.name, `module ${token}, through UI`);
+}
+
+// the cap: the strongest tiers whole where they fit, the rest of a tier evenly spread
+const max = args.max !== undefined && Number(args.max) >= 0 ? Number(args.max) : 20;
+const smoke = SMOKE.filter((n) => order.has(n));
+const room = Math.max(0, max - smoke.length);
+const chosen = [];
+const left = [];
+for (const tier of ['file', 'switch', 'module', 'call']) {
+  const list = tiers[tier].filter((n) => !smoke.includes(n));
+  const space = room - chosen.length;
+  if (list.length <= space) chosen.push(...list);
+  else {
+    const take = spread(list, space);
+    chosen.push(...take);
+    left.push(...list.filter((n) => !take.includes(n)));
+  }
+}
+for (const n of smoke) if (!picked.has(n)) picked.set(n, 'smoke');
+const extra = (args.add || '').split(',').filter(Boolean);
+for (const n of extra) {
+  if (!order.has(n)) {
+    console.error(`uigate-pick --add: no scene named ${n} (node uigate.mjs --names lists them)`);
+    process.exit(2);
+  }
+  if (!picked.has(n)) picked.set(n, 'asked');
+}
+const run = [...new Set([...chosen, ...smoke, ...extra])].sort((a, b) => order.get(a) - order.get(b));
+
+console.log(`Screen check (issue 3702): ${files.length} file(s) differ from ${baseRef}; ${run.length} of ${names.length} scenes at every gated size`);
+if (why.file.size) console.log(`  scene files: ${[...why.file].join(', ')}`);
+if (why.switch.size) console.log(`  switches: ${[...why.switch].join(', ')}`);
+if (why.module.size) console.log(`  modules: ${[...why.module].join(', ')}`);
+for (const n of run) console.log(`  ${n}  (${picked.get(n)})`);
+const wide = gateFiles.length > 0 || wideTokens.length > 0;
+if (wide) {
+  console.log(
+    `  WIDE: ${[...gateFiles.map((f) => path.basename(f)), ...wideTokens].join(', ')} reach every scene; this run is a sample. The nightly full gate is the real check (prepush.sh --full to run it here).`,
+  );
+}
+if (left.length > 0) {
+  const all = run.length + left.length;
+  console.log(
+    `  ${left.length} more picked scene(s) past the cap of ${max} left out: --max ${all} runs them all (about ${Math.ceil((120 + all * 18) / 60)} min), or --add names the ones you want`,
+  );
+}
+if (args.dry) process.exit(0);
+
+const sizes = execFileSync(process.execPath, [path.join(here, 'uigate.mjs'), '--gated', '--list'], { cwd: here, encoding: 'utf8' })
+  .split('\n')
+  .filter(Boolean)
+  .join(',');
+const started = Date.now();
+const out = path.resolve(args.out || path.join(os.tmpdir(), 'uigate-pick'));
+// one size per core: all 18 at once ran a 4 core, 16 GB cloud box out of memory (each size's state holds about 1 GB)
+const jobs = Number(args.jobs) > 0 ? Number(args.jobs) : os.availableParallelism();
+const first = await gate(['--sizes', sizes, '--scene', run.join(','), '--jobs', String(jobs), '--out', out], true);
+const minutes = () => ((Date.now() - started) / 60000).toFixed(1);
+if (first.status === 0) {
+  console.log(`Screen check passed in ${minutes()} min (${run.length} scenes at every gated size${wide ? ', a sample of a wide change' : ''}).`);
+  process.exit(0);
+}
+// A picked list is a scene order the full gate never runs, and some scenes read state an earlier one left (the order
+// leaks of issues 3270 and 3561). Each new finding is built again on its own, after only the scenes before it in its
+// own file (a file's scenes share their switches), at its own size: one that holds there fails the check; one that
+// goes away is an order note, left to the nightly full gate.
+const failed = new Map(); // "size scene" -> lines
+const cut = first.text.indexOf('new finding(s):');
+const tail = cut < 0 ? '' : first.text.slice(cut);
+for (const m of tail.matchAll(/^ {2}(\S+) (\S+) [a-z]+: .*$/gm)) {
+  const key = `${m[1]} ${m[2]}`;
+  if (!failed.has(key)) failed.set(key, []);
+  failed.get(key).push(m[0].trim());
+}
+if (failed.size === 0 || /^ {2}\.\.\. and \d+ more/m.test(tail) || failed.size > 12) {
+  console.log(`Screen check FAILED in ${minutes()} min (${run.length} scenes at every gated size). Report: ${path.join(out, 'index.html')}`);
+  process.exit(1);
+}
+console.log(`\nScreen check: ${failed.size} size and scene pair(s) with new findings; each is built again on its own`);
+const held = [];
+const queue = [...failed.keys()];
+await Promise.all(
+  Array.from({ length: Math.min(jobs, queue.length) }, async () => {
+    for (let key = queue.shift(); key; key = queue.shift()) {
+      const [size, scene] = key.split(' ');
+      const file = names.find((n) => n.name === scene)?.file;
+      const before = file && file !== 'uigate-scenes.luau' ? names.filter((n) => n.file === file).map((n) => n.name) : [scene];
+      const alone = before.slice(0, before.indexOf(scene) + 1);
+      const res = await gate(['--sizes', size, '--scene', alone.join(','), '--out', path.join(out, 'alone', `${size}-${scene}`)], false);
+      const at = res.text.indexOf('new finding(s):');
+      if (res.status !== 0 && (at < 0 || res.text.slice(at).includes(` ${scene} `))) held.push(key);
+    }
+  }),
+);
+for (const key of failed.keys()) {
+  const tag = held.includes(key) ? 'FAIL (holds on its own)' : 'order note (gone on its own; the nightly full gate has the real order)';
+  console.log(`  ${tag}: ${key}`);
+  for (const line of failed.get(key)) console.log(`      ${line}`);
+}
+if (held.length > 0) {
+  console.log(`Screen check FAILED in ${minutes()} min: ${held.length} finding(s) hold on their own. Report: ${path.join(out, 'index.html')}`);
+  process.exit(1);
+}
+console.log(`Screen check passed in ${minutes()} min with order notes only (${run.length} scenes at every gated size${wide ? ', a sample of a wide change' : ''}).`);
+process.exit(0);
+
+// uigate.mjs with these arguments, its lines shown as they come (show) and kept for reading back
+function gate(gateArgs, show) {
+  return new Promise((resolve, reject) => {
+    const child = spawn(process.execPath, [path.join(here, 'uigate.mjs'), ...gateArgs], { cwd: here, stdio: ['ignore', 'pipe', 'inherit'] });
+    let text = '';
+    child.stdout.on('data', (chunk) => {
+      text += chunk;
+      if (show) process.stdout.write(chunk);
+    });
+    child.on('error', reject);
+    child.on('exit', (status) => resolve({ status, text }));
+  });
+}
+
+function spread(list, count) {
+  if (count <= 0) return [];
+  if (count >= list.length) return list.slice();
+  const step = list.length / count;
+  return Array.from({ length: count }, (_, i) => list[Math.floor(i * step)]);
+}
+
+function listLuau(dir) {
+  if (!fs.existsSync(dir)) return [];
+  return fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) return listLuau(full);
+    return entry.name.endsWith('.luau') ? [full] : [];
+  });
+}
+
+function parseArgs(argv) {
+  const out = {};
+  for (let i = 0; i < argv.length; i++) {
+    const arg = argv[i];
+    if (arg === '--dry') out.dry = true;
+    else if (arg === '--base') out.base = argv[++i];
+    else if (arg === '--max') out.max = argv[++i];
+    else if (arg === '--add') out.add = argv[++i];
+    else if (arg === '--out') out.out = argv[++i];
+    else if (arg === '--jobs') out.jobs = argv[++i];
+    else if (arg === '--help' || arg === '-h') {
+      console.log('usage: node uigate-pick.mjs [--dry] [--base origin/main] [--max 24] [--add SceneA,SceneB] [--jobs n] [--out dir]');
+      process.exit(0);
+    } else throw new Error(`unknown argument ${arg}`);
+  }
+  return out;
+}

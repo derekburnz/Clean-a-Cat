@@ -28420,7 +28420,7 @@
       "CastShadow": false,
       "TopSurface": "Smooth",
       "BottomSurface": "Smooth",
-      "Transparency": 0.6,
+      "Transparency": 0.85,
       "PivotOffset": {
        "CFrame": {
         "position": [
@@ -28499,7 +28499,7 @@
       "CastShadow": false,
       "TopSurface": "Smooth",
       "BottomSurface": "Smooth",
-      "Transparency": 0.6
+      "Transparency": 0.85
      }
     }
    ],

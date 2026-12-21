@@ -25,6 +25,7 @@ local CrateRules = require(Shared:WaitForChild("CrateRules"))
 local ExpansionRules = require(Shared:WaitForChild("ExpansionRules"))
 local ExpeditionRules = require(Shared:WaitForChild("ExpeditionRules"))
 local Guard = require(Shared:WaitForChild("Guard"))
+local HotelLifeRules = require(Shared:WaitForChild("HotelLifeRules"))
 local HotelPathRules = require(Shared:WaitForChild("HotelPathRules"))
 local HotelPlayRules = require(Shared:WaitForChild("HotelPlayRules"))
 local HotelRules = require(Shared:WaitForChild("HotelRules"))
@@ -85,6 +86,22 @@ local function staysOf(save: any): { [string]: HotelRules.Stay }
 end
 
 -- (switch hotelPets, issue 2001) are the rooms for the player's own pets here?
+-- (hotelLife, issue 3688) A guest's next spot: one doing something no other guest does when the switch is on.
+local function claimSpot(claims: HotelPlayRules.Claims, kinds: { string }, key: string): number?
+	if LiveFlags.isOn(HotelLifeRules.FLAG) then
+		return HotelLifeRules.claim(claims, kinds, key, random:NextNumber())
+	end
+	return HotelPlayRules.claim(claims, #kinds, key, random:NextNumber())
+end
+
+-- (hotelLife) How long a guest stays on a spot of `kind`: longer with the switch on, so its activity shows.
+local function dwellOn(kind: string?): number
+	if LiveFlags.isOn(HotelLifeRules.FLAG) then
+		return HotelLifeRules.dwell(kind, random:NextNumber())
+	end
+	return HotelPlayRules.dwell(kind, random:NextNumber())
+end
+
 local function petsOn(): boolean
 	return HotelRules.petsHere(LiveFlags.isOn)
 end
@@ -193,14 +210,13 @@ local function drawGuests(player: Player, hotel: Model)
 			else
 				at = HotelPlayRules.spotOf(play.claims, key)
 				if at == nil then
-					at = HotelPlayRules.claim(play.claims, #kinds, key, random:NextNumber())
+					at = claimSpot(play.claims, kinds, key)
 				end
 				if at then
 					spot = hotel:FindFirstChild(HotelPlayRules.PLAY_PREFIX .. at, true)
 					kind = kinds[at]
 					if play.nextAt[key] == nil then
-						play.nextAt[key] = os.clock()
-							+ HotelPlayRules.dwell(kind, random:NextNumber())
+						play.nextAt[key] = os.clock() + dwellOn(kind)
 					end
 				else
 					spot = nil
@@ -353,13 +369,13 @@ local function wander(player: Player)
 		if due ~= nil and clock < due then
 			continue
 		end
-		local at = HotelPlayRules.claim(play.claims, #kinds, key, random:NextNumber())
+		local at = claimSpot(play.claims, kinds, key)
 		local spot = if at
 			then hotel:FindFirstChild(HotelPlayRules.PLAY_PREFIX .. at, true)
 			else nil
 		local kind = if at then kinds[at] else nil
 		if spot == nil or not spot:IsA("Attachment") then
-			play.nextAt[key] = clock + HotelPlayRules.dwell(nil, random:NextNumber())
+			play.nextAt[key] = clock + dwellOn(nil)
 			continue
 		end
 		local from = cat:GetPivot()
@@ -385,7 +401,7 @@ local function wander(player: Player)
 			HotelPlayRules.MOVE_ATTRIBUTE,
 			(if type(count) == "number" then count else 0) + 1
 		)
-		play.nextAt[key] = clock + walk + HotelPlayRules.dwell(kind, random:NextNumber())
+		play.nextAt[key] = clock + walk + dwellOn(kind)
 	end
 end
 

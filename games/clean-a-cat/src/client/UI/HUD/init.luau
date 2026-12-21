@@ -137,9 +137,13 @@ local function sayOf(step: Step): string
 end
 -- A step's picture now: the Bubble Bath shows the soap bar while Foam up is its own step (switch foamSplit, issue
 -- 2074; WashDraft.bathIcon).
-local function iconOf(step: Step): string
+local function iconOf(step: Step, meterStep: string?): string
 	if step.stage == "bath" then
 		return WashDraft.bathIcon(LiveFlags.isOn)
+	end
+	-- (dryIcon, issue 3706) the step drying the cat shows the dryer, as its word says Dry!
+	if meterStep ~= nil and LiveFlags.isOn(KidWordsRules.DRY_ICON_FLAG) then
+		return KidWordsRules.icon(step.icon, meterStep)
 	end
 	return step.icon
 end
@@ -600,7 +604,10 @@ local function redraw()
 					then KidWordsRules.say(step.stage, meterStep) or word
 					else StepWords.say(step.stage, meterStep, word, LiveFlags.isOn)
 			end
-			table.insert(listSteps, { icon = iconOf(step), say = word })
+			table.insert(listSteps, {
+				icon = iconOf(step, if place == current then meterStep else nil),
+				say = word,
+			})
 		end
 	end
 	StepList.set(listSteps, current or 0)
@@ -682,7 +689,7 @@ local function redraw()
 		else StepWords.say(step.stage, meterStep, sayOf(step), LiveFlags.isOn)
 	-- (kidWords) the word alone, its picture at its left: the pips and the tick list show the count
 	p.stepText.Text = if quiet or kid then say else `Step {current} of {#shown} · {say}`
-	local stepIcon = if kid then iconOf(step) else nil
+	local stepIcon = if kid then iconOf(step, meterStep) else nil
 	-- (stepLineRow, issue 3226) the picture in the row's own place: no padding on the words
 	local inRow = LiveFlags.isOn(LINE_ROW_FLAG)
 	local lineIcon = if inRow then nil else stepIcon

@@ -165,7 +165,7 @@ end
 
 -- `small` is whether the switch guideSmall is on (GuideRules.SMALL_FLAG): the step's smaller goal and pay.
 -- `levels` is whether toolLevels is on (GuideRules.LEVELS_FLAG): PATH's swapped steps. `pace` is goalPace and `word`
--- goalLevelWord (GuideRules.PACE_FLAG, WORD_FLAG).
+-- goalLevelWord (GuideRules.PACE_FLAG, WORD_FLAG), `loud` firstLoud (GuideRules.LOUD_FLAG).
 function GuideViewRules.line(
 	at: unknown,
 	count: unknown,
@@ -173,9 +173,10 @@ function GuideViewRules.line(
 	ready: unknown?,
 	levels: boolean?,
 	pace: boolean?,
-	word: boolean?
+	word: boolean?,
+	loud: boolean?
 ): Line?
-	local current = GuideRules.stepAt(at, small, levels, pace, word)
+	local current = GuideRules.stepAt(at, small, levels, pace, word, loud)
 	if current == nil then
 		return nil
 	end

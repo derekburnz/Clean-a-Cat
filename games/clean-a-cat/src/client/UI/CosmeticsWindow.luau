@@ -736,8 +736,13 @@ function CosmeticsWindow.refresh()
 	room.PaddingTop, room.PaddingBottom = UDim.new(0, 6), UDim.new(0, 6)
 	if fill then
 		-- (looksFill) a grid grown to the frame's edge by a hair less than its foot room still shows its "more below"
-		-- mark with every row whole (6 px over MoreBelowRules.SLACK): the foot keeps just the worn tile's 3 px edge
+		-- mark with every row whole (6 px over MoreBelowRules.SLACK): the foot keeps just the worn tile's edge.
+		-- (issue 3713) A worn tile's gold edge is 5 px and draws outside the tile: on a short screen windowRoom
+		-- squeezes the list (2 px at 667 x 375) and the foot cut that edge, so there the rows start 1 px higher
 		room.PaddingBottom = UDim.new(0, 4)
+		if short then
+			room.PaddingTop = UDim.new(0, 5)
+		end
 	end
 	room.Parent = grid
 	local layout = Instance.new("UIGridLayout")

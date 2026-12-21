@@ -1,0 +1,1 @@
+- One message on the leave screen (leaveOnce, issue 3706): `src/shared/LeaveSellRules.luau` (`ONCE_FLAG`, `layout` once, `reward` line), `src/client/UI/LeaveSell.luau`; spec `tests/specs/LeaveSellRules.spec.luau`; gate scene `tools/cloudcheck/uigate-scenes/LeaveOnce.luau`.

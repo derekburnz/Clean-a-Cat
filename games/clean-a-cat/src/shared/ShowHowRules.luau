@@ -274,6 +274,60 @@ function ShowHowRules.clearOf(
 	return best or at
 end
 
+-- (switch hintClear, issue 3706; live bug hunt 2026-12-20: "Take the cat" sat on the jump button, the Helpers and Pets
+-- buttons and the starter ad's price) as clearOf, with every HUD button a zone too: a pill that crosses any zone moves
+-- to the nearest spot beside a zone (above, below, left or right of it, keeping its other axis) that crosses none and
+-- stays `margin` inside `viewport`; with no such spot it stays.
+ShowHowRules.HINT_CLEAR_FLAG = "hintClear"
+function ShowHowRules.clearAll(
+	at: Vector2,
+	size: Vector2,
+	zones: { Zone },
+	viewport: Vector2,
+	margin: number,
+	gap: number
+): Vector2
+	local half = size / 2
+	local function inside(p: Vector2): boolean
+		return p.X - half.X >= margin - 0.5
+			and p.X + half.X <= viewport.X - margin + 0.5
+			and p.Y - half.Y >= margin - 0.5
+			and p.Y + half.Y <= viewport.Y - margin + 0.5
+	end
+	local function clear(p: Vector2): boolean
+		for _, zone in zones do
+			if crosses(p, size, zone, gap) then
+				return false
+			end
+		end
+		return true
+	end
+	if clear(at) then
+		return at
+	end
+	local best: Vector2? = nil
+	for _, zone in zones do
+		for _, try in
+			{
+				Vector2.new(at.X, zone.min.Y - gap - half.Y),
+				Vector2.new(at.X, zone.max.Y + gap + half.Y),
+				Vector2.new(zone.min.X - gap - half.X, at.Y),
+				Vector2.new(zone.max.X + gap + half.X, at.Y),
+			}
+		do
+			local current = best
+			if
+				inside(try)
+				and clear(try)
+				and (current == nil or (try - at).Magnitude < (current - at).Magnitude)
+			then
+				best = try
+			end
+		end
+	end
+	return best or at
+end
+
 -- (hintClearControls) Roblox's own touch controls in an area of `viewport` px (the screen under the top bar) when they
 -- cannot be read: the
 -- thumbstick at the bottom left and the jump button at the bottom right, 70 px on a small screen (short side 500 or

@@ -1,0 +1,1 @@
+- `hintClear` (issue 3706): a show-how hint's words (Take the cat) never sit on a HUD button (Helpers, Pets, the starter ad) or a touch control. Client only, no remote or save field. Needs `washShowHow` and `stepHint`; a dev look at the Take the cat hint on a phone and tablet on a fresh save. May go live once seen on dev.

@@ -1778,6 +1778,10 @@ local function rubAt(v: Visit, cat: Cat, point: Vector3, travel: number, hit: In
 	local spot = LiveFlags.isOn(Spot.FLAG)
 	local margin = Spot.margin(radius)
 	local allNeed = toClear
+	-- (firstLoud, issue 3684) Suds' mud takes a third of the rubbing, so the first scrub lands at once
+	local Loud = require(Shared:WaitForChild("FirstLoudRules"))
+	local loud = LiveFlags.isOn(Loud.FLAG)
+	toClear = Loud.scrubNeed(toClear, loud, v.mascot)
 	for index, piece in cat.mud do
 		local touched = hit ~= nil and hit:IsDescendantOf(piece.model)
 		local near: boolean
@@ -1800,7 +1804,8 @@ local function rubAt(v: Visit, cat: Cat, point: Vector3, travel: number, hit: In
 			near = (piece.position - point).Magnitude <= radius
 		end
 		if near then
-			toClear = Spot.toClear(allNeed, radius, piece.wide or 0, spot)
+			toClear =
+				Loud.scrubNeed(Spot.toClear(allNeed, radius, piece.wide or 0, spot), loud, v.mascot)
 			if not reportedScrub then
 				-- The funnel's first_scrub: only the client sees the first rub. Once a session; the server keeps it
 				-- once per save.
@@ -4103,10 +4108,27 @@ function ScrubController.padTick(dt: number)
 	local want = ScrubController.pad.wants(closeUp, v ~= nil and v.steppedOut)
 	local active = activeInput
 	ScrubController.pad.pressed(active ~= nil and ScrubController.pad.key(active))
+	-- (padGaps, issue 3707) the part of the wash for the hand's guide, and the next claw for the hand to ease onto
+	local phase: string? = nil
+	local aim: Vector2? = nil
+	local aimWorld: Vector3? = nil
+	if want and v ~= nil and LiveFlags.isOn("padGaps") then
+		phase = ScrubController.pad.phase(v.step, v.stage)
+		if phase == "claws" then
+			local claw = ScrubController.nextClaw()
+			if claw then
+				aimWorld = claw
+				aim = onScreen(claw)
+			end
+		end
+	end
 	ScrubController.pad.tick(
 		dt,
 		want,
-		if want and cat then onScreen(cat.model:GetPivot().Position) else nil
+		if want and cat then onScreen(cat.model:GetPivot().Position) else nil,
+		phase,
+		aim,
+		aimWorld
 	)
 end
 

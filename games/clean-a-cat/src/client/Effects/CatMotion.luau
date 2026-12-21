@@ -39,6 +39,7 @@ local Comfort = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("Co
 local IdleRules = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("IdleRules"))
 local LiveFlags = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LiveFlags"))
 local SleepZ = require(script.Parent:WaitForChild("SleepZ"))
+local ZCloud = require(script.Parent:WaitForChild("ZCloud"))
 
 type EyePart = { part: BasePart, offset: CFrame, size: Vector3 }
 -- (jointWrite) a joint's parts and each one's frame in the joint's rest frame
@@ -114,6 +115,7 @@ local jointOn = false -- the jointWrite switch, read once a second (a rig keeps 
 local flowOn = false -- the idleFlow switch, read once a second
 local smoothOn = false -- the sleepSmooth switch, read once a second
 local stillOn = false -- the sleepStill switch, read once a second
+local restOn = false -- the zRest switch, read once a second
 -- Late parts (switch catLate, issue 1595, Derek 2026-12-03: "cat models still bugging out on table"): a cat's parts
 -- do not all reach a device in the same moment. A part that arrives while an idle pose holds the whole cat lifted or
 -- tilted comes in where the SERVER has it, so it stood apart from the cat by the pose's move, and when the pose ended
@@ -612,24 +614,7 @@ CatMotion.Z_SECONDS = 2.4
 -- The part the Z's float over: the head's own biggest part, never a dirt piece (Mud01, Tangle06: Models inside the
 -- head), an ear or an eye, so the Z's sit over the head on every cat look (issue 1277).
 local function zAnchor(rig: Rig): BasePart
-	local head = rig.head
-	if head and head:IsA("BasePart") then
-		return head :: BasePart
-	end
-	local best: BasePart? = nil
-	local size = 0
-	if head then
-		for _, child in head:GetChildren() do
-			if child:IsA("BasePart") then
-				local part = child :: BasePart
-				local volume = part.Size.X * part.Size.Y * part.Size.Z
-				if volume > size then
-					best, size = part, volume
-				end
-			end
-		end
-	end
-	return best or rig.body
+	return ZCloud.anchor(rig.head, rig.body)
 end
 
 local function setZzz(rig: Rig, on: boolean)
@@ -704,33 +689,7 @@ local function buildZzz(rig: Rig): (BillboardGui, { TextLabel })
 	local over = zAnchor(rig)
 	local head = rig.head
 	local reach = if head and head:IsA("Model") then (head :: Model):GetExtentsSize() else over.Size
-	local w, h, side, up = SleepZ.place(reach.Magnitude / 2)
-	local gui = Instance.new("BillboardGui")
-	gui.Name = CatMotion.Z_NAME
-	gui.Size = UDim2.fromScale(w, h) -- studs
-	gui.StudsOffset = Vector3.new(side, up, 0)
-	gui.LightInfluence = 0
-	gui.AlwaysOnTop = true
-	gui.MaxDistance = SleepZ.MAX_DISTANCE
-	gui.Adornee = over
-	local labels: { TextLabel } = {}
-	for i = 1, SleepZ.COUNT do
-		local z = Instance.new("TextLabel")
-		z.Name = "Z" .. i
-		z.BackgroundTransparency = 1
-		z.AnchorPoint = Vector2.new(0.5, 0.5)
-		z.Text = if i == SleepZ.COUNT then "Z" else "z"
-		z.Font = Enum.Font.FredokaOne
-		z.TextColor3 = Color3.fromHex("FFFFFF")
-		z.TextStrokeColor3 = Color3.fromHex("5B6B9A")
-		z.TextScaled = true
-		z.TextTransparency = 1
-		z.TextStrokeTransparency = 1
-		z.Parent = gui
-		labels[i] = z
-	end
-	gui.Parent = over
-	return gui, labels
+	return ZCloud.build(over, reach.Magnitude / 2, CatMotion.Z_NAME)
 end
 
 -- (sleepSmooth) Fades the cloud in or out by rig.zWant and moves each Z up its path; gone once faded out.
@@ -751,26 +710,28 @@ local function drawZzz(rig: Rig, now: number, dt: number)
 		rig.zzz, rig.zLabels, rig.zBorn = made, list, now
 		gui, labels = made, list
 	end
-	local box = (gui :: BillboardGui).Size
-	local aspect = box.X.Scale / math.max(box.Y.Scale, 1e-3)
-	local t = now - (rig.zBorn or now)
-	for i, z in labels :: { TextLabel } do
-		local x, y, size, fade, tilt = SleepZ.at(i, SleepZ.COUNT, t)
-		local a = SleepZ.Z_SIZE * size
-		z.Position = UDim2.fromScale(x, y)
-		z.Size = UDim2.fromScale(a, a * aspect)
-		z.Rotation = tilt
-		local clear = 1 - (1 - fade) * seen
-		z.TextTransparency = clear
-		z.TextStrokeTransparency = 0.2 + 0.8 * clear
-	end
+	ZCloud.draw(gui :: BillboardGui, labels :: { TextLabel }, seen, now - (rig.zBorn or now))
 end
 
 -- (sleepStill, issue 3279) May this cat show Z's now: not while it is hidden (CounterCrate hides the real crate and its
 -- cat by Transparency, which a BillboardGui ignores) and not while it is moved (a carried crate, a set down, a line
 -- shift), nor for STILL_SECONDS after. Notes where the Body is, so each call measures the move since the last one; a
 -- cat not looked at before waits for its next look.
+-- (zRest, issue 3698) Is this cat in a crate: marked as a carrier cat, or inside a carrier or the counter crate.
+local function crated(rig: Rig): boolean
+	local names: { string } = {}
+	local at = rig.model.Parent
+	while at and at ~= (Workspace :: Instance) and #names < 8 do
+		table.insert(names, at.Name)
+		at = at.Parent
+	end
+	return SleepZ.crated(rig.model:GetAttribute(IdleRules.ATTRIBUTE), names)
+end
+
 local function zStill(rig: Rig, now: number): boolean
+	if restOn and crated(rig) then
+		return false
+	end
 	local body = rig.body
 	local at = body.Position
 	local was, wasAt = rig.zPos, rig.zPosAt
@@ -790,7 +751,7 @@ end
 -- Whether the Z's show over a cat whose idle mix is `mix`. (sleepSmooth) Only notes it, with hysteresis; drawZzz
 -- fades them.
 local function wantZzz(rig: Rig, allowed: boolean, mix: CatIdle.Mix?, now: number)
-	if stillOn and allowed and mix ~= nil and not zStill(rig, now) then
+	if (stillOn or restOn) and allowed and mix ~= nil and not zStill(rig, now) then
 		dropZzz(rig) -- gone at once: a fade would ride along with the crate
 		return
 	end
@@ -983,7 +944,7 @@ local function step()
 	local dt = math.min(now - lastStep, 0.1)
 	lastStep = now
 	-- (sleepStill) a cat that shows Z's is watched every frame, so they go the moment it is moved or hidden
-	if stillOn then
+	if stillOn or restOn then
 		for _, rig in rigs do
 			if (rig.zzz or rig.zWant) and not zStill(rig, now) then
 				dropZzz(rig)
@@ -1165,6 +1126,7 @@ function CatMotion.start(deviceTier: "low" | "high", isOn: () -> boolean)
 				tuckOn = LiveFlags.isOn(CatIdle.TUCK_FLAG)
 				lateOn = LiveFlags.isOn(CatMotion.LATE_FLAG)
 				stillOn = LiveFlags.isOn(SleepZ.STILL_FLAG)
+				restOn = LiveFlags.isOn(SleepZ.REST_FLAG)
 				local wasSmooth = smoothOn
 				smoothOn = LiveFlags.isOn(SleepZ.FLAG)
 				if smoothOn ~= wasSmooth then

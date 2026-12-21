@@ -390,6 +390,8 @@ jobs:
   # Split since issue 3311: uigate.mjs builds every dev-state size in four contiguous parts of the scene list, one
   # per core of the machine, each in a fresh state, here and on a PC alike (DEV_PARTS in uigate.mjs). On 2026-12-16
   # the six dev-state machines took 20 to 34 minutes that way instead of 38 to 86. The 90 minute limit stays.
+  # The five two-size machines got 50 minutes (issue 3695): on 2026-12-20 they took 33 to 35 minutes and were
+  # cancelled at the 35 minute default three times, blocking the live push. One-size machines keep 35.
   ui:
     name: UI gate, ${{ matrix.machine.name }}
     needs: plan
@@ -401,11 +403,11 @@ jobs:
       matrix:
         machine:
           # sizes-begin (tools/check-sizes-test.sh: these are the gated sizes, each exactly once)
-          - { id: desktop, name: 'desktop and laptop', sizes: 'desktop,laptop' }
-          - { id: phone, name: 'phone, and phone at the largest text size', sizes: 'phone,phonecomfort' }
-          - { id: ipads, name: 'iPad mini and iPad', sizes: 'ipadmini,ipad43' }
-          - { id: bigtablets, name: 'iPad Pro and Android tablet', sizes: 'ipadpro,tab1610' }
-          - { id: small, name: 'Fire tablet and small phone', sizes: 'fire7,smallphone' }
+          - { id: desktop, name: 'desktop and laptop', sizes: 'desktop,laptop', minutes: 50 }
+          - { id: phone, name: 'phone, and phone at the largest text size', sizes: 'phone,phonecomfort', minutes: 50 }
+          - { id: ipads, name: 'iPad mini and iPad', sizes: 'ipadmini,ipad43', minutes: 50 }
+          - { id: bigtablets, name: 'iPad Pro and Android tablet', sizes: 'ipadpro,tab1610', minutes: 50 }
+          - { id: small, name: 'Fire tablet and small phone', sizes: 'fire7,smallphone', minutes: 50 }
           - { id: phonedev, name: "phone in dev's switch state", sizes: 'phonedev', minutes: 90 }
           - { id: smallphonedev, name: "small phone in dev's switch state", sizes: 'smallphonedev', minutes: 90 }
           - { id: a06dev, name: "shortest phone in dev's switch state", sizes: 'a06dev', minutes: 90 }
