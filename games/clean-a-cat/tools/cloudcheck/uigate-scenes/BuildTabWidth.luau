@@ -125,8 +125,10 @@ local function tabsInside(tab)
 			end
 		end
 	end
-	if seen < 4 then
-		error(`tabWidth: {seen} tabs drawn, wanted Buildings, Tub, Decor and Tools`)
+	-- (decorInBuild, issue 3940) the decor rows are in Buildings while that switch is on: no Decor tab then
+	local want = if isOn(BuildTabRules.MERGE_FLAG) then 3 else 4
+	if seen ~= want then
+		error(`tabWidth: {seen} tabs drawn, wanted {want} (Buildings, Tub, Tools and, with decorInBuild off, Decor)`)
 	end
 end
 

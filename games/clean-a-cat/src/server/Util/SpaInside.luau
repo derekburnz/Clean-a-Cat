@@ -289,13 +289,14 @@ end
 -- Dresses `plot`'s inside for the worn look `item`, in a model inside `theme` (already standing in the plot).
 -- Nothing for a look that adds nothing inside. Called again when the plot is drawn again: the pieces are built anew
 -- only when what stands near the walls changed, so an outfit pick or a switch flip costs nothing here.
-function SpaInside.dress(plot: Model, theme: Model, item: string?)
+-- `split` is the switch roofSplit (issue 3924): only a roof look hangs an overhead model.
+function SpaInside.dress(plot: Model, theme: Model, item: string?, split: boolean?)
 	local colour = ThemeInsideRules.wallColor(item)
 	local decor = ThemeInsideRules.decor(item)
 	-- (overheadLooks, issue 3073) the look's own overhead model, while the switch is on; built for the walk-in
 	-- room's beams, so on that plot only
 	local overhead = if LiveFlags.isOn(ThemeInsideRules.OVERHEAD_FLAG) and SpaLayout.inside()
-		then ThemeInsideRules.overhead(item)
+		then ThemeInsideRules.overhead(item, split)
 		else nil
 	if colour == nil and decor == nil and overhead == nil then
 		SpaInside.undress(theme)

@@ -1,0 +1,1 @@
+- The Build window's decor rows in Buildings, no Decor section (switch `decorInBuild`, issue 3940): `src/shared/BuildTabRules.luau` (`tabOf`, `tabs`), `src/client/UI/BuildWindow.luau`; switch file `src/shared/LiveFlagSwitches/decorInBuild.luau`; spec `tests/specs/BuildTabRules.spec.luau`; gate scene `tools/cloudcheck/uigate-scenes/BuildName.luau`.
