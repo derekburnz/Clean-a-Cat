@@ -51,7 +51,9 @@ end
 -- between two frames. The card's place follows what it holds, and words drawn smaller under the pop round to whole
 -- screen px, so it may move by under a screen px (Gift: 253.6 to 254.3 design px tall), and the group frame's least
 -- height is a whole number floored from such a height (tabFrame), so it may differ by 1 (Settings 413 then 414 once
--- the tabs settle, after earlier scenes left their heights); the rest may not move at all.
+-- the tabs settle, after earlier scenes left their heights). A list trimmed or grown to that same frame rounds with it,
+-- so it may differ by 1 too (Pets at 705 x 338: 294 then 293, issue 3865); the rest may not move at all. Which way it
+-- rounds hangs on the moment the window opens, so a list can still fail here by 2 or 3 px on another day: issue 3868.
 local function placed(name)
 	local layer = layerOf(name)
 	if layer == nil then
@@ -74,7 +76,7 @@ local function placed(name)
 		local lists = {}
 		for _, item in body:GetDescendants() do
 			if item:IsA("ScrollingFrame") and item.Visible and item.Size.Y.Scale == 0 then
-				table.insert(lists, { item.Name, item.Size.Y.Offset, 0.5 })
+				table.insert(lists, { item.Name, item.Size.Y.Offset, 1.01 })
 			end
 		end
 		table.sort(lists, function(a, b)
