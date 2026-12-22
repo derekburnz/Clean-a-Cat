@@ -32,6 +32,7 @@ local RoundFill = require(script.Parent:WaitForChild("RoundFill"))
 local TierBarRules = require(Shared:WaitForChild("TierBarRules"))
 local TierClearRules = require(Shared:WaitForChild("TierClearRules"))
 
+local BuildNow = require(script.Parent:WaitForChild("BuildNow"))
 local BuyGuard = require(script.Parent:WaitForChild("BuyGuard"))
 local HelperTubTab = require(script.Parent:WaitForChild("HelperTubTab"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
@@ -271,13 +272,16 @@ end
 
 -- A row's line as drawn: with the switch plainWords "Tier 2 to 3" reads "Level 2 to 3" (issue 1445).
 local function sayOf(row: BuildViewRules.Row): string
-	if LiveFlags.isOn(BuildViewRules.READ_FLAG) then
+	local say = if LiveFlags.isOn(BuildViewRules.READ_FLAG)
 		-- (buildRead) what it does has its own line, so this line keeps the rest: price, time, tier
-		return PlainWordsRules.wordsNow(
+		then PlainWordsRules.wordsNow(
 			withoutPrice(row, BuildViewRules.restOf(row, BuildViewRules.doesOf(row)))
 		)
+		else PlainWordsRules.wordsNow(withoutPrice(row, row.say))
+	if row.state == "running" and BuildNow.shows(row.id) then
+		return BuildNow.rowSay(say) -- (buildNow, issue 4023) the row's bar carries the time
 	end
-	return PlainWordsRules.wordsNow(withoutPrice(row, row.say))
+	return say
 end
 
 -- (buildRead, issue 1508) bigger pictures on a strong tile, and a "what it does" line
@@ -313,6 +317,7 @@ local function bigOf(
 end
 
 local FINISH_BADGE = 0.62 -- the tick's white badge, of the button's height
+local NOW_BAR = 190 -- (buildNow) design px: a running row's bar is never narrower, so its time reads big
 
 -- (rowFinish, issue 3355; Derek 2026-12-16: "also put the tap to finish on the right of wood counter bar") A ready
 -- build's own green Finish button: a tick on a white badge (never green on green) and the word. A press goes the
@@ -602,6 +607,15 @@ local function drawRow(
 			end
 		end)
 		used = width + 8
+	elseif row.state == "running" and BuildNow.shows(row.id) then
+		-- (buildNow, issue 4023) where its button was: the hammer, "Building" and a thick bar with the time left
+		local big = bigOf(s, height, buttonH, "Build")
+		local width = math.max(
+			math.ceil(measure("Building", s.buttonText)) + BUTTON_PAD + s.buttonText,
+			if big then big.width else buttonH + 24,
+			NOW_BAR
+		)
+		used = BuildNow.column(card, row.id, width, height - 8, s.buttonText, s.buttonText)
 	elseif row.state == "ready" and LiveFlags.isOn(BuildViewRules.FINISH_FLAG) then
 		used = drawFinish(row, card, s, height, buttonH)
 	elseif row.state == "done" and row.maxed then
@@ -653,6 +667,9 @@ local function drawRow(
 	say.Size = UDim2.new(1, 0, 0, s.say + 6)
 	Kit.shrinkToFit(say, s.say)
 	say.Text = sayOf(row)
+	if say.Text == "" and row.state == "running" and BuildNow.shows(row.id) then
+		say.Visible = false -- (buildNow) the bar says the time, so the name sits in the row's middle
+	end
 	drawnSays[card.Name] = say
 	local pieces = row.pieces
 	if pieces and #pieces > 0 then
@@ -880,7 +897,8 @@ local function drawTierBar(row: BuildViewRules.Row, s: Sizes, holder: Frame, wid
 			picture.AnchorPoint = Vector2.new(0.5, 0.5)
 			picture.Position = UDim2.fromScale(0.5, 0.5)
 			picture.Size = UDim2.fromScale(0.86, 0.86)
-			Icons.draw(each.icon, picture, not each.done)
+			local building = not each.done and BuildNow.building(each.icon)
+			Icons.draw(each.icon, picture, not each.done and not building)
 			if each.done then
 				local tick = frame("Done", tile)
 				tick.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -888,6 +906,8 @@ local function drawTierBar(row: BuildViewRules.Row, s: Sizes, holder: Frame, wid
 				tick.Size = UDim2.fromOffset(math.floor(side * 0.5), math.floor(side * 0.5))
 				tick.ZIndex = tile.ZIndex + 3
 				Icons.draw("Check", tick)
+			elseif building then
+				BuildNow.mark(tile, side) -- (buildNow, issue 4023) the piece being built wears the hammer
 			end
 			right += side + 6
 		end
@@ -935,8 +955,33 @@ local function drawTierBar(row: BuildViewRules.Row, s: Sizes, holder: Frame, wid
 		say.Text = nextLine
 		say.TextColor3 = DOES_GREEN
 		say.Visible = true
+		if BuildNow.on() then
+			-- (buildNow, issue 4023) "Building: Third Tub" while that piece is built. The line is not the row's own
+			-- words, so a tick leaves it alone (retext).
+			for _, piece in row.pieces or {} do
+				if not piece.done then
+					say.Text = BuildNow.nextSay(nextLine, piece.icon)
+					break
+				end
+			end
+		end
 	end
-	drawnSays[card.Name] = say -- the countdown ticks in place (retext)
+	if not (nextLine and BuildNow.on()) then
+		drawnSays[card.Name] = say -- the countdown ticks in place (retext)
+	end
+	if row.state == "running" and BuildNow.shows(row.id) then
+		-- (buildNow) the level itself is built: the hammer on its picture and the thick bar with the time left
+		local side = math.max(math.floor(s.icon * 0.42), 20)
+		local hammer = BuildNow.badge(icon, side)
+		hammer.AnchorPoint = Vector2.new(1, 1)
+		hammer.Position = UDim2.new(1, 4, 1, 4)
+		hammer.ZIndex = icon.ZIndex + 3
+		say.Visible = false
+		local wide = math.max(60, width - 18 - (s.icon + 12 + right + 4) - 4)
+		local bar = BuildNow.bar(middle, row.id, wide, s.say + 14, s.say + 2)
+		bar.LayoutOrder = 2
+		bar.Size = UDim2.new(1, -4, 0, s.say + 14) -- the card's own width, as its progress bar has
+	end
 	if row.state == "locked" or row.state == "buy" then
 		local done, total = TierBarRules.progress(row, LiveFlags.isOn(TierClearRules.EVERY_FLAG))
 		local barH = s.say + 8
@@ -1569,6 +1614,12 @@ local function retext(rows: { BuildViewRules.Row }): boolean
 		end
 		local key = `{row.kind}_{row.id}`
 		local say: TextLabel? = drawnSays[key]
+		if say == nil and BuildNow.on() then
+			-- (buildNow, issue 4023) a row on another tab, or the Spa Level card's "Next:" line: nothing of it is
+			-- drawn, so nothing changes. Without this every tick drew the whole window again once it had tabs, and a
+			-- bar could never glide.
+			continue
+		end
 		if say == nil or say.Parent == nil then
 			return false
 		end
@@ -1718,6 +1769,8 @@ end
 
 function BuildWindow.build(root: Instance): Frame
 	local window = Window.new(BuildViewRules.WINDOW, BuildViewRules.TITLE, "Build", root)
+	-- (buildNow, issue 4023) a build that starts or ends changes which row and piece wear the hammer
+	BuildNow.onChanged(BuildWindow.refresh)
 	window.close.Activated:Connect(function()
 		window.layer.Visible = false
 	end)
