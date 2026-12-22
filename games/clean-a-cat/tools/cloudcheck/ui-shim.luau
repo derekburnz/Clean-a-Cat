@@ -387,7 +387,11 @@ local function fire(signal, ...)
 	signal.handlers = live
 	for _, conn in live do
 		if conn.Connected then
-			task.spawn(conn.fn, ...)
+			if UIShim.deferSignals then -- (tabWords) as with SignalBehavior Deferred; a scene turns it on
+				task.defer(conn.fn, ...)
+			else
+				task.spawn(conn.fn, ...)
+			end
 		end
 	end
 	local waiting = signal.waiting

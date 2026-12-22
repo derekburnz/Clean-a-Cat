@@ -25,5 +25,8 @@ areas: [ui, design]
 - **A short list sits at the top**, under the tabs, not spread to the middle with blank space over it: "if not many ugprades left bring them to the top no need for so much blank space" (2026-12-21, Build window, issue 3764, switch `buildTop`)
 
 - **Snow Globe window:** "Legendary pity" (not "sure"), no row of result tiles after a roll (the opening pop-up shows them), the shard shop right under the roll cards on their beige so it reads apart from the white pity bar. (2026-12-21, issue 3753, switch `globeTidy`)
+- **Every tab at the top has a quick word** with its picture, never a picture alone: "can put quick text with these tabs inside upgrades menu" (2026-12-22, issue 3922, switch `tabWords`)
+- **The Upgrades button and window are called Build** (house and hammer picture): "maybe change upgrade icon/menu to be "build" becaues it fits more of what it is now" (2026-12-22, issue 3939, switch `buildName`)
+- **No section for one plain row:** "maybe add the decor section into buildings its too plain to have its own section" (2026-12-22, issue 3940, switch `decorInBuild`)
 
 What goes inside a window (claims, buttons, rewards, odds, arrows): [window-parts](window-parts.md). Calls on single screens (Rewards, Daily, advent, shop, expeditions, stall, leave, Index, What's new, Settings): [menu-screens](menu-screens.md).

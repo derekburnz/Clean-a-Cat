@@ -8,6 +8,9 @@
 --            own Upgrades tab reads "Tools" then (BuildTabRules.label), so two words never say the same.
 --   Checkin -> "Daily" and the calendar everywhere: the top bar's Daily pill showed the calendar while the window it
 --            opens showed a present (the Claim button's picture).
+-- Switch buildName (issue 3939; Derek 2026-12-22: "maybe change upgrade icon/menu to be "build" becaues it fits more of
+-- what it is now"), with menuIcons on: Build's button, tab and title all read "Build", with a house and a hammer in
+-- front of it (Icons' BuildHouse) in place of the green arrow.
 -- Off: every word and picture as before. Pictures only from Icons (the one place an id is set).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -18,6 +21,7 @@ local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local MenuIcons = {}
 
 MenuIcons.FLAG = "menuIcons"
+MenuIcons.NAME_FLAG = "buildName"
 
 export type Swap = { icon: string, caption: string, title: string }
 
@@ -27,10 +31,17 @@ MenuIcons.SWAPS = table.freeze({
 	Checkin = table.freeze({ icon = "Calendar", caption = "Daily", title = "Daily" }),
 }) :: { [string]: Swap }
 
+-- (buildName) Build's swap while that switch is on too
+MenuIcons.BUILD =
+	table.freeze({ icon = "BuildHouse", caption = "Build", title = "Build" }) :: Swap
+
 -- The swap for `window` while the switch is on, else nil.
 function MenuIcons.of(window: string): Swap?
 	if not LiveFlags.isOn(MenuIcons.FLAG) then
 		return nil
+	end
+	if window == "Build" and LiveFlags.isOn(MenuIcons.NAME_FLAG) then
+		return MenuIcons.BUILD
 	end
 	return MenuIcons.SWAPS[window]
 end

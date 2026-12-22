@@ -1,0 +1,1 @@
+- `decorInBuild` (issue 3940): client only, no save or remote change; needs `buildTabs`. May go live with the next live push once Derek has seen on dev that the Build window has no Decor section and Bubble Wallpaper is a row in Buildings.

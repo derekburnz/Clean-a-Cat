@@ -182,6 +182,25 @@ local ROW_TEXT = 22
 local ROW_ICON_PAD = 8 -- design px between the pill's edge and its picture
 local ROW_WORD_PAD = 16 -- design px after the word
 
+-- Switch tabWords (issues 3922 and 3883; Derek 2026-12-22, over the Upgrades window's three round pictures: "can put
+-- quick text with these tabs inside upgrades menu"): every tab keeps its word. The row starts beside the window's round
+-- badge as that is drawn, never at a title standing in the band's middle, where half the room was gone and the words
+-- were dropped; a band still too narrow for the full pills gets tighter ones with smaller words before any picture
+-- stands alone; and the row is laid again when what it was measured from changes, not only when the X moves.
+WindowTabs.WORDS_FLAG = "tabWords"
+type Fit = { gap: number, iconPad: number, wordPad: number, between: number, text: number }
+local FULL: Fit = table.freeze({
+	gap = GAP,
+	iconPad = ROW_ICON_PAD,
+	wordPad = ROW_WORD_PAD,
+	between = 6,
+	text = ROW_TEXT,
+})
+local TIGHT: Fit = table.freeze({ gap = 5, iconPad = 5, wordPad = 9, between = 3, text = 19 })
+local BADGE_AFTER = 10 -- design px from the badge to the row, as UI/Window puts the title
+local REFIT_MAX = 8 -- times a row is laid again per open for a changed measure
+local refits = 0
+
 local hiddenTitle: GuiObject? = nil -- (windowTabRow) the title the tabs stand in for
 
 -- (switch padWindow, issue 3263) On a gamepad the two bumpers step through the open window's tabs (WindowTabs.step,
@@ -328,7 +347,8 @@ local function rowPill(
 	high: number,
 	reach: number,
 	word: string?,
-	parent: Instance
+	parent: Instance,
+	fit: Fit
 )
 	local button = Instance.new("TextButton")
 	button.Name = tab.window
@@ -364,15 +384,15 @@ local function rowPill(
 		edge.Color = LIT_EDGE
 	end
 	local pad = Instance.new("UIPadding")
-	pad.PaddingLeft = UDim.new(0, if word then ROW_ICON_PAD else 4)
-	pad.PaddingRight = UDim.new(0, if word then ROW_WORD_PAD else 4)
+	pad.PaddingLeft = UDim.new(0, if word then fit.iconPad else 4)
+	pad.PaddingRight = UDim.new(0, if word then fit.wordPad else 4)
 	pad.Parent = face
 	local list = Instance.new("UIListLayout")
 	list.FillDirection = Enum.FillDirection.Horizontal
 	list.HorizontalAlignment = Enum.HorizontalAlignment.Center
 	list.VerticalAlignment = Enum.VerticalAlignment.Center
 	list.SortOrder = Enum.SortOrder.LayoutOrder
-	list.Padding = UDim.new(0, 6)
+	list.Padding = UDim.new(0, fit.between)
 	list.Parent = face
 	local pic = Instance.new("Frame")
 	pic.Name = "Pic"
@@ -391,7 +411,7 @@ local function rowPill(
 		label.AutomaticSize = Enum.AutomaticSize.X
 		label.Size = UDim2.fromOffset(0, high)
 		label.Font = Kit.FONT
-		label.TextSize = ROW_TEXT
+		label.TextSize = fit.text
 		label.TextColor3 = Kit.INK
 		label.Text = word
 		label.ZIndex = 22
@@ -475,13 +495,25 @@ local function rowReach(scale: number): number
 	return math.ceil((MIN_TAP + 2) / scale)
 end
 
-local function rowShow(
+-- What a row is drawn from: its left edge in the band, the pills' face and tap height, their paddings and whether the
+-- words fit, all in the window's design px.
+type Plan = {
+	left: number,
+	face: number,
+	reach: number,
+	fit: Fit,
+	words: boolean,
+	keys: boolean,
+	keyHigh: number,
+}
+
+local function rowPlan(
 	window: string,
 	tabs: { Tab },
 	bandBox: GuiObject,
 	titleBox: GuiObject,
 	frame: GuiObject
-)
+): Plan
 	local high = bandBox.Size.Y.Offset
 	local scale = if high > 0 and bandBox.AbsoluteSize.Y > 0
 		then bandBox.AbsoluteSize.Y / high / popNow(bandBox)
@@ -491,6 +523,17 @@ local function rowShow(
 	-- (menuFrame) a title in the band's middle keeps its old left place as an attribute: the row starts there
 	local home = titleBox:GetAttribute("HomeX")
 	local left = if typeof(home) == "number" then home else titleBox.Position.X.Offset
+	local wordsOn = LiveFlags.isOn(WindowTabs.WORDS_FLAG)
+	local stack = bandBox.Parent
+	local card = if stack then stack.Parent else nil
+	local badge = if wordsOn and card then card:FindFirstChild("Badge") else nil
+	if badge and badge:IsA("GuiObject") then
+		-- (tabWords) beside the badge as it stands in the band (windowClear puts it there; without it, it hangs outside)
+		local at, wide = (badge :: GuiObject).Position.X.Offset, (badge :: GuiObject).Size.X.Offset
+		if at >= 0 and wide > 0 then
+			left = at + wide + BADGE_AFTER
+		end
+	end
 	-- the room before the coins (when shown) and the X
 	local right = bandBox.AbsoluteSize.X / scale
 	for _, name in { "Coins" } do
@@ -510,28 +553,67 @@ local function rowShow(
 		)
 	end
 	local room = right - left - CLOSE_GAP
-	local wide = 0
-	for _, tab in tabs do
-		local say = WindowTabs.wordOf(tab.window)
-		local textW = TextService:GetTextSize(say, ROW_TEXT, Kit.FONT, Vector2.new(1000, 100)).X
-		wide += ROW_ICON_PAD + (face - 8) + 6 + math.ceil(textW) + 6 + ROW_WORD_PAD + GAP
-		local check = waitingFn
-		if
-			check
-			and tab.window ~= window
-			and check(tab.window)
-			and not LiveFlags.isOn(CALM_FLAG)
-		then
-			wide += 28 -- its red "!" (tabRowCalm: a corner dot on the picture, no width)
-		end
-	end
 	-- (padWindow) the bumpers' pictures at the row's two ends take room too
 	local keys = padKeys()
 	local keyHigh = math.min(PAD_KEY, face)
-	if keys then
-		wide += 2 * (math.round(keyHigh * PadKey.WIDE) + GAP)
+	local function across(fit: Fit): number
+		local wide = 0
+		for _, tab in tabs do
+			local say = WindowTabs.wordOf(tab.window)
+			local textW = TextService:GetTextSize(say, fit.text, Kit.FONT, Vector2.new(1000, 100)).X
+			wide += fit.iconPad + (face - 8) + fit.between + math.ceil(textW) + 6 + fit.wordPad + fit.gap
+			local check = waitingFn
+			if
+				check
+				and tab.window ~= window
+				and check(tab.window)
+				and not LiveFlags.isOn(CALM_FLAG)
+			then
+				wide += 28 -- its red "!" (tabRowCalm: a corner dot on the picture, no width)
+			end
+		end
+		if keys then
+			wide += 2 * (math.round(keyHigh * PadKey.WIDE) + fit.gap)
+		end
+		return wide - fit.gap
 	end
-	local withWords = wide - GAP <= room
+	local fit = FULL
+	local withWords = across(FULL) <= room
+	if wordsOn and not withWords then
+		fit = TIGHT
+		withWords = across(TIGHT) <= room
+	end
+	return {
+		left = left,
+		face = face,
+		reach = reach,
+		fit = fit,
+		words = withWords,
+		keys = keys,
+		keyHigh = keyHigh,
+	}
+end
+
+-- (tabWords) True when a row drawn from `a` would look different drawn from `b` (a tap height rounds by 1 px while the
+-- window pops in, and has 2 to spare).
+local function planMoved(a: Plan, b: Plan): boolean
+	return a.words ~= b.words
+		or a.fit ~= b.fit
+		or a.face ~= b.face
+		or math.abs(a.left - b.left) > 0.5
+		or math.abs(a.reach - b.reach) > 1
+end
+
+local function rowShow(
+	window: string,
+	tabs: { Tab },
+	bandBox: GuiObject,
+	titleBox: GuiObject,
+	frame: GuiObject
+)
+	local plan = rowPlan(window, tabs, bandBox, titleBox, frame)
+	local left, face, reach, fit = plan.left, plan.face, plan.reach, plan.fit
+	local withWords, keys, keyHigh = plan.words, plan.keys, plan.keyHigh
 	local holder = Instance.new("Frame")
 	holder.Name = "Tabs"
 	holder.BackgroundTransparency = 1
@@ -544,7 +626,7 @@ local function rowShow(
 	list.FillDirection = Enum.FillDirection.Horizontal
 	list.VerticalAlignment = Enum.VerticalAlignment.Center
 	list.SortOrder = Enum.SortOrder.LayoutOrder
-	list.Padding = UDim.new(0, GAP)
+	list.Padding = UDim.new(0, fit.gap)
 	list.Parent = holder
 	for index, tab in tabs do
 		rowPill(
@@ -554,7 +636,8 @@ local function rowShow(
 			face,
 			reach,
 			if withWords then WindowTabs.wordOf(tab.window) else nil,
-			holder
+			holder,
+			fit
 		)
 	end
 	if keys then
@@ -579,6 +662,43 @@ local function rowShow(
 			end
 		end)
 	)
+	local close = frame:FindFirstChild("Close", true)
+	if LiveFlags.isOn(WindowTabs.WORDS_FLAG) then
+		-- (tabWords) laid again when a row drawn now would look different: the badge got its place, the band its size,
+		-- or the coins or the X took or gave room
+		local pending = false
+		local function look()
+			if pending or not frame.Visible or refits >= REFIT_MAX then
+				return
+			end
+			pending = true
+			task.defer(function()
+				pending = false
+				if
+					row == holder
+					and frame.Visible
+					and planMoved(plan, rowPlan(window, tabs, bandBox, titleBox, frame))
+				then
+					refits += 1
+					showAgain(window, frame)
+				end
+			end)
+		end
+		local function watch(piece: Instance?, props: { string })
+			if piece and piece:IsA("GuiObject") then
+				for _, prop in props do
+					table.insert(watching, piece:GetPropertyChangedSignal(prop):Connect(look))
+				end
+			end
+		end
+		local stack = bandBox.Parent
+		local card = if stack then stack.Parent else nil
+		watch(bandBox, { "AbsoluteSize" })
+		watch(close, { "AbsolutePosition" })
+		watch(bandBox:FindFirstChild("Coins"), { "AbsolutePosition", "Visible" })
+		watch(if card then card:FindFirstChild("Badge") else nil, { "Position", "Size" })
+		return
+	end
 	-- a window can fit its width after it opened (issue 2636): the X moved, so the pills are laid out again
 	if close and close:IsA("GuiObject") and LiveFlags.isOn(WIDE_FLAG) then
 		-- (tabRowWide) only when the X stands somewhere across the screen no row of this open was laid out for (a
@@ -639,6 +759,7 @@ function WindowTabs.show(window: string, frame: GuiObject)
 	-- a window opened: a fresh count of rows laid again (tabRowWide)
 	table.clear(laidFor)
 	laidAgain = 0
+	refits = 0
 	if soloWindow ~= nil and soloWindow ~= window then
 		endSolo()
 	elseif soloWindow == window and soloWatch == nil then

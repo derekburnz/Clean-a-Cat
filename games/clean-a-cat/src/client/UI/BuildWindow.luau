@@ -1344,7 +1344,12 @@ function redraw()
 	if tabbed then
 		local view = tubView
 		local tubbed = view ~= nil and HelperTabRules.inBuild(LiveFlags.isOn)
-		local tabs = BuildTabRules.tabs(listRows, upgradeRows, tubbed)
+		local tabs = BuildTabRules.tabs(
+			listRows,
+			upgradeRows,
+			tubbed,
+			LiveFlags.isOn(BuildTabRules.MERGE_FLAG)
+		)
 		local shownTab = BuildTabRules.pick(tabs, chosenTab)
 		local chosen = if shownTab then shownTab.name else chosenTab
 		onBuildTab = chosen == BuildTabRules.BUILD

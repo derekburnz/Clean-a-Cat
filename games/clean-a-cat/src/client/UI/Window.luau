@@ -1880,18 +1880,20 @@ function Window.fit(
 	byName[w.layer.Name] = w
 	w.band.Size = UDim2.new(1, 0, 0, band)
 	w.title.TextSize = title
+	local left = badge + 4
 	if LiveFlags.isOn(Window.CLEAR_FLAG) then
 		-- the badge inside the band, never over the first row or the HUD
 		local side = math.max(band - 2 * BADGE_INSET, 24)
 		w.badge.Position = UDim2.fromOffset(BADGE_INSET * 2, (band - side) / 2)
 		w.badge.Size = UDim2.fromOffset(side, side)
-		w.title.Position = UDim2.new(0, BADGE_INSET * 2 + side + 10, 0.5, 0)
+		left = BADGE_INSET * 2 + side + 10
+		w.title.Position = UDim2.new(0, left, 0.5, 0)
 	else
 		w.badge.Position = UDim2.fromOffset(-6, -14)
-		w.title.Position = UDim2.new(0, badge + 4, 0.5, 0)
+		w.title.Position = UDim2.new(0, left, 0.5, 0)
 		w.badge.Size = UDim2.fromOffset(badge, badge)
 	end
-	MenuFrame.home(w)
+	MenuFrame.home(w, left)
 	keepOnScreen(w)
 	MenuFrame.place(w)
 	if kept[w.card] and LiveFlags.isOn(Window.STEADY_FLAG) then
