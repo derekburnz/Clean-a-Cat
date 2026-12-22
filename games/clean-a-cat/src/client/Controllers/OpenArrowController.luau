@@ -8,7 +8,10 @@
 --   * "Put the cat in the tub" with a cat in the arms: the tub (CarryController.tubPoint)
 -- The last two only while the guide is on its list's first goal (OpenArrowRules.early). The moment the target is on
 -- the screen the arrow goes and the show-how finger or the floor trail takes over. It hides while a window is open.
+-- (switch arrowClear, issue 3884) It keeps off every HUD button and word, never lies on a paid offer
+-- (ArrowClearRules.nudge), and waits while the guide's arrow shows; the task finger waits for it (UI/ArrowRoom).
 -- It only shows: no remote, no touch taken, and it never turns the camera or moves the player.
+local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -16,11 +19,13 @@ local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local ArrowClearRules = require(Shared:WaitForChild("ArrowClearRules"))
 local CarryRules = require(Shared:WaitForChild("CarryRules"))
 local GuideRules = require(Shared:WaitForChild("GuideRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local OpenArrowRules = require(Shared:WaitForChild("OpenArrowRules"))
 
+local ArrowRoom = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("ArrowRoom"))
 local Comfort = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("Comfort"))
 local Icons =
 	require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("HUD"):WaitForChild("Icons"))
@@ -85,14 +90,61 @@ local function target(): Vector3?
 	return if typeof(spot) == "Vector3" then spot else nil
 end
 
-local function place()
+-- (arrowClear) what the arrow keeps off, read every ArrowRoom.EVERY seconds
+local zones: { ArrowClearRules.Zone } = {}
+local zonesAt = -math.huge
+
+-- (arrowClear) The arrow's middle, wanted at `middle` (viewport px), in the layer's own px and clear of the HUD; nil
+-- when only a paid offer is left to stand on. `swing`: how far it nudges.
+local function clearSpot(
+	p: Parts,
+	middle: Vector2,
+	view: Vector2,
+	box: number,
+	swing: number,
+	gap: number
+): Vector2?
+	local origin = ArrowRoom.origin(p.layer)
+	local now = os.clock()
+	if now - zonesAt >= ArrowRoom.EVERY then
+		zonesAt = now
+		zones = ArrowRoom.hud()
+		for _, zone in zones do
+			zone.min -= origin
+			zone.max -= origin
+		end
+	end
+	-- a notch moves the layer in from the screen's corner
+	local corner = origin + GuiService:GetGuiInset()
+	local half = Vector2.one * (box / 2 + swing)
+	local room = p.layer.AbsoluteSize
+	local low = if UserInputService.TouchEnabled
+		then OpenArrowRules.BOTTOM
+		else OpenArrowRules.BOTTOM_PAD
+	return ArrowClearRules.nudge(
+		middle - corner,
+		half,
+		zones,
+		Vector2.new(half.X, view.Y * OpenArrowRules.TOP),
+		Vector2.new(room.X - half.X, view.Y * (1 - low)),
+		gap
+	)
+end
+
+local function draw()
 	local p = parts
 	if p == nil then
 		return
 	end
 	local camera = Workspace.CurrentCamera
 	local ok, spot = pcall(target)
-	if not ok or spot == nil or camera == nil or UI.anyWindowOpen() then
+	if
+		not ok
+		or spot == nil
+		or camera == nil
+		or UI.anyWindowOpen()
+		or not ArrowRoom.free("edge")
+	then
 		p.holder.Visible = false
 		return
 	end
@@ -118,12 +170,27 @@ local function place()
 	local toward = Vector2.new(math.cos(rad), math.sin(rad))
 	-- the tip sits on the edge point; the box's middle half a box back from it, nudging toward the target
 	local middle = at - toward * (box / 2 - nudge)
+	if ArrowRoom.on() then
+		local swing = OpenArrowRules.NUDGE * scale
+		local rest =
+			clearSpot(p, at - toward * (box / 2), view, box, swing, ArrowClearRules.GAP * scale)
+		if rest == nil then
+			p.holder.Visible = false
+			return
+		end
+		middle = rest + toward * nudge
+	end
 	p.holder.Size = UDim2.fromOffset(box, box)
 	p.holder.Position = UDim2.fromOffset(middle.X, middle.Y)
 	if p.picture then
 		p.picture.Rotation = angle - 180 -- the Pointer picture points left
 	end
 	p.holder.Visible = true
+end
+
+local function place()
+	draw()
+	ArrowRoom.take("edge", parts ~= nil and parts.holder.Visible)
 end
 
 local function refresh()
@@ -139,6 +206,7 @@ local function refresh()
 		if parts then
 			parts.holder.Visible = false
 		end
+		ArrowRoom.take("edge", false)
 	end
 end
 
