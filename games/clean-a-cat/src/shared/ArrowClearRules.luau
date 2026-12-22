@@ -3,7 +3,8 @@
 -- findings 8 and 25: the edge arrow lay on the Starter Pack's "99 Robux", so it seemed to point kids at a paid pack;
 -- the finger lay on the word Take; two arrows showed at once; the Upgrade arrow lay on Index). With the switch on:
 --   * an arrow stands beside the thing it points at, clear of every other button and word, and never on a paid one:
---     with no clear spot it takes the least bad unpaid one, and with none of those it does not show
+--     with no clear spot it leans over its own target's picture, or on a small target takes the least bad unpaid
+--     spot, and with none of those it does not show
 --   * one arrow shows at a time (ORDER): the guide's (UI/GuideArrow), then the screen edge's
 --     (OpenArrowController), then the task finger (UI/HUD/ShowHow), then the one over the cat (Effects/PickupPointer)
 -- Pure, so tests/specs/ArrowClearRules.spec.luau covers it; UI/ArrowRoom reads the screen for it.
@@ -135,10 +136,11 @@ function ArrowClearRules.nudge(
 	return ArrowClearRules.clearOf(from, half, paid, least, most, gap)
 end
 
--- The side of the target (`min` to `max`) an arrow `box` px big stands on, and its share of that size. It takes `reach`
--- px between the target and its own near edge (its gap and nudge). `first` is tried first, then below, the other
--- side and above; the first with no zone under it wins, else the one that covers least. Never on a paid zone or off
--- a screen of `screen` px: nil then.
+-- The side of the target (`min` to `max`) an arrow `box` px big stands on, its share of that size, and how far (px) it
+-- leans in over the target. It takes `reach` px between the target and its own near edge (its gap and nudge). `first`
+-- is tried first, then below, the other side and above; the first with no zone under it wins. A target walled in on
+-- every side but bigger than the arrow gets it over its own picture, from the right or the left, off its own `words`. A small one gets the
+-- side that covers least. Never on a paid zone or off a screen of `screen` px: nil then.
 function ArrowClearRules.side(
 	min: Vector2,
 	max: Vector2,
@@ -146,42 +148,63 @@ function ArrowClearRules.side(
 	box: number,
 	reach: number,
 	zones: { Zone },
-	first: Side
-): (Side?, number)
+	first: Side,
+	words: { Zone }?
+): (Side?, number, number)
 	local order: { Side } = { first, "below", if first == "left" then "right" else "left", "above" }
 	if first == "below" then
 		order = { "below", "right", "left", "above" }
 	end
 	local middle = (min + max) / 2
+	-- what an arrow of `share` on `side`, leaning in `lean` px, covers of the zones; nil on a paid one or off the screen
+	local function covers(side: Side, share: number, lean: number, over: { Zone }): number?
+		local size = box * share
+		local away = ArrowClearRules.AWAY[side]
+		local across = Vector2.new(math.abs(away.Y), math.abs(away.X)) * size / 2
+		local edge = middle + away * (max - min) / 2
+		local near = edge - away * lean
+		local far = near + away * (reach + size)
+		local from = ArrowClearRules.low(near, far) - across
+		local to = ArrowClearRules.high(near, far) + across
+		if from.X < 0 or from.Y < 0 or to.X > screen.X or to.Y > screen.Y then
+			return nil
+		end
+		local covered = 0
+		for _, zone in over do
+			local area = ArrowClearRules.shared(from, to, zone)
+			if area > 0 and zone.paid then
+				return nil
+			end
+			covered += area
+		end
+		return covered
+	end
 	local best: Side? = nil
 	local bestShare, least = 1, math.huge
 	for _, share in ArrowClearRules.SHARES do
-		local size = box * share
 		for _, side in order do
-			local away = ArrowClearRules.AWAY[side]
-			local across = Vector2.new(math.abs(away.Y), math.abs(away.X)) * size / 2
-			local near = middle + away * (max - min) / 2
-			local far = near + away * (reach + size)
-			local from = ArrowClearRules.low(near, far) - across
-			local to = ArrowClearRules.high(near, far) + across
-			if from.X < 0 or from.Y < 0 or to.X > screen.X or to.Y > screen.Y then
-				continue
-			end
-			local covered, paid = 0, false
-			for _, zone in zones do
-				local area = ArrowClearRules.shared(from, to, zone)
-				covered += area
-				paid = paid or (area > 0 and zone.paid)
-			end
-			if not paid and covered < least then
+			local covered = covers(side, share, 0, zones)
+			if covered and covered < least then
 				best, bestShare, least = side, share, covered
 				if covered == 0 then
-					return best, bestShare
+					return best, bestShare, 0
 				end
 			end
 		end
 	end
-	return best, bestShare
+	local share = ArrowClearRules.SHARES[#ArrowClearRules.SHARES]
+	local size = box * share
+	if max.X - min.X >= size + reach and max.Y - min.Y >= size then
+		for _, side in { "right", "left" } do
+			if
+				covers(side, share, reach + size, zones) == 0
+				and covers(side, share, reach + size, words or {}) == 0
+			then
+				return side, share, reach + size
+			end
+		end
+	end
+	return best, bestShare, 0
 end
 
 return table.freeze(ArrowClearRules)

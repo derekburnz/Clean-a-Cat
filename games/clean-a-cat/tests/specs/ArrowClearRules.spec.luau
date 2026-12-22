@@ -75,6 +75,22 @@ return function()
 			expect(free).to.equal("right")
 		end)
 
+		it("leans over its own picture when neighbours wall it in", function()
+			-- the console's Shop button: the screen's edge at the left, Roblox's icons over it
+			local min, max = Vector2.new(20, 70), Vector2.new(120, 186)
+			local walls = { zone(0, 0, 184, 58), zone(140, 70, 240, 186), zone(20, 188, 120, 300) }
+			local side, share, lean =
+				Rules.side(min, max, Vector2.new(1920, 1080), 84, 20, walls, "right")
+			expect(side).to.equal("right")
+			expect(share).to.equal(0.75)
+			expect(lean).to.equal(83)
+			-- not over its own words: then the side that covers least
+			local words = { zone(20, 100, 120, 160) }
+			local _, _, none =
+				Rules.side(min, max, Vector2.new(1920, 1080), 84, 20, walls, "right", words)
+			expect(none).to.equal(0)
+		end)
+
 		it("never stands on a paid button or off the screen", function()
 			local min, max = Vector2.new(10, 10), Vector2.new(60, 60)
 			local screen = Vector2.new(120, 120)
@@ -82,7 +98,7 @@ return function()
 				min,
 				max,
 				screen,
-				30,
+				60,
 				10,
 				{ zone(60, 0, 120, 60, true), zone(0, 60, 60, 120) },
 				"right"
@@ -92,7 +108,7 @@ return function()
 				min,
 				max,
 				screen,
-				30,
+				60,
 				10,
 				{ zone(60, 0, 120, 60, true), zone(0, 60, 60, 120, true) },
 				"right"

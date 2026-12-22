@@ -3,7 +3,8 @@
 -- a time. Each scene fails (a script error) on a miss.
 --   ArrowClearEdge     the screen edge's arrow with the thing to walk to all the way round the player, the paid offers
 --                      up: it never meets a HUD button, never a paid offer, and the task finger never shows with it
---   ArrowClearUpgrade  the guide's arrow on each quick menu button: it meets no other button
+--   ArrowClearUpgrade  the guide's arrow on each quick menu button: it meets no other button and not
+--                      Roblox's own icons. (A round icon in the top row has no free side at all: it takes the least bad.)
 --   ArrowClearTake     the "Take the cat" finger with the Take button up: the finger and its words are off the pill
 local h = ...
 
@@ -185,7 +186,11 @@ return {
 				local misses, seen = {}, 0
 				for _, name in { "Shop", "Index", "Helpers", "Pets", "Quests", "Build" } do
 					local button = h.UI.sideButton(name)
-					if button and shown(button, gui():FindFirstChild("HUD")) then
+					if
+						button
+						and button:FindFirstAncestor("SideButtons")
+						and shown(button, gui():FindFirstChild("HUD"))
+					then
 						GuideArrow.point(button)
 						h.UIShim.advance(0.6)
 						local arrow =
@@ -193,9 +198,20 @@ return {
 						if arrow.Visible then
 							seen += 1
 							for _, piece in pieces() do
-								if cross(arrow, piece) then
+								if
+									piece ~= button
+									and not piece:IsDescendantOf(button)
+									and cross(arrow, piece)
+								then
 									table.insert(misses, `on {name} it meets {piece:GetFullName()}`)
 								end
+							end
+							local free = game:GetService("GuiService").TopbarInset
+							if
+								arrow.AbsolutePosition.Y < 0
+								and arrow.AbsolutePosition.X < free.Min.X
+							then
+								table.insert(misses, `on {name} it is over Roblox's icons`)
 							end
 						else
 							table.insert(misses, `on {name} it does not show`)

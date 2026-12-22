@@ -436,7 +436,7 @@ local function besideTake(p: Parts, scale: number): Beside?
 	local min = pill.AbsolutePosition - p.layer.AbsolutePosition
 	local max = min + pill.AbsoluteSize
 	local gap = ArrowClearRules.GAP * scale
-	local side = ArrowClearRules.side(
+	local side, _, lean = ArrowClearRules.side(
 		min,
 		max,
 		p.full.AbsoluteSize,
@@ -445,7 +445,7 @@ local function besideTake(p: Parts, scale: number): Beside?
 		zones,
 		besideSide or "below"
 	)
-	if side == nil then
+	if side == nil or lean > 0 then
 		return nil
 	end
 	besideSide = side

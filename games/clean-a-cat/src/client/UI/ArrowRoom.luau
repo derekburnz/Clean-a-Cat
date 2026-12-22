@@ -8,9 +8,10 @@
 --   ArrowRoom.origin(layer)             a layer's top left corner in AbsolutePosition's own space
 --   ArrowRoom.hud()                     every button and every piece of words the HUD shows now
 --   ArrowRoom.around(target)            the same for the screen `target` is on, without the target and what holds it,
---                                       and the target's own box with its words
+--                                       the target's own box with its words and pictures, and each of its words
 -- Zones are in AbsolutePosition's space (0 down is under Roblox's top bar). Reading them walks a screen's pieces, so
 -- the callers keep what they get for ArrowRoom.EVERY seconds.
+local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -73,12 +74,13 @@ local function read(
 	screen: Vector2,
 	out: { Zone },
 	target: GuiObject?,
-	own: Zone?
+	own: Zone?,
+	mine: { Zone }?
 )
 	for _, child in node:GetChildren() do
 		if not child:IsA("GuiObject") then
 			if child:IsA("Folder") then
-				read(child, clip, inside, screen, out, target, own)
+				read(child, clip, inside, screen, out, target, own, mine)
 			end
 			continue
 		end
@@ -124,6 +126,9 @@ local function read(
 				elseif piece:IsA("TextButton") then (piece :: TextButton).Text
 				else ""
 			if words ~= "" then
+				if holds and holds == own and mine then
+					table.insert(mine, { min = box.min, max = box.max, paid = false })
+				end
 				if holds then
 					grow(holds, box)
 					holds.paid = holds.paid or ArrowClearRules.isPrice(words)
@@ -142,7 +147,7 @@ local function read(
 		if piece.ClipsDescendants or piece:IsA("ScrollingFrame") then
 			within = box
 		end
-		read(piece, within, holds, screen, out, target, own)
+		read(piece, within, holds, screen, out, target, own, mine)
 	end
 end
 
@@ -160,16 +165,17 @@ function ArrowRoom.hud(): { Zone }
 	return out
 end
 
-function ArrowRoom.around(target: GuiObject): ({ Zone }, Zone)
+function ArrowRoom.around(target: GuiObject): ({ Zone }, Zone, { Zone })
 	local own: Zone = {
 		min = target.AbsolutePosition,
 		max = target.AbsolutePosition + target.AbsoluteSize,
 		paid = false,
 	}
 	local all: { Zone } = {}
+	local mine: { Zone } = {}
 	local layer = target:FindFirstAncestorWhichIsA("ScreenGui")
 	if layer then
-		read(layer, nil, nil, layer.AbsoluteSize, all, target, own)
+		read(layer, nil, nil, layer.AbsoluteSize, all, target, own, mine)
 		if table.find(HUD_LAYERS, layer.Name) then
 			for _, name in HUD_LAYERS do
 				local other = if name ~= layer.Name and layer.Parent
@@ -178,6 +184,15 @@ function ArrowRoom.around(target: GuiObject): ({ Zone }, Zone)
 				if other and other:IsA("ScreenGui") and other.Enabled then
 					read(other, nil, nil, other.AbsoluteSize, all)
 				end
+			end
+			-- Roblox's own icons at the top left, in the bar over the HUD's space
+			local free = GuiService.TopbarInset
+			if free.Min.X > 0 then
+				table.insert(all, {
+					min = Vector2.new(0, -GuiService:GetGuiInset().Y),
+					max = Vector2.new(free.Min.X, 0),
+					paid = false,
+				})
 			end
 		end
 	end
@@ -193,7 +208,7 @@ function ArrowRoom.around(target: GuiObject): ({ Zone }, Zone)
 			table.insert(out, zone)
 		end
 	end
-	return out, own
+	return out, own, mine
 end
 
 return ArrowRoom
