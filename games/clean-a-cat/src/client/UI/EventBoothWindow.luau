@@ -1304,8 +1304,8 @@ function EventBoothWindow.build(root: Instance): Frame
 		armed = nil
 		if w.layer.Visible and drawnKey ~= nil then
 			-- (boothKeep) a kept list opens at its top, as a fresh one does
-			local scroll = w.body:FindFirstChild("Shop", true)
-			if scroll and scroll:IsA("ScrollingFrame") then
+			local scroll = w.body:FindFirstChild("Shop", true) :: ScrollingFrame?
+			if scroll then
 				scroll.CanvasPosition = Vector2.zero
 			end
 		end
