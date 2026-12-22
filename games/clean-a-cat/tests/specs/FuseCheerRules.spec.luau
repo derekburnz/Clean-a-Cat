@@ -121,7 +121,7 @@ return function()
 			seen = FuseCheerRules.ringAt(-1)
 			expect(seen).to.equal(0)
 		end)
-		it("swells MARK_BEATS times, under three a second", function()
+		it("beats MARK_BEATS times, under three a second", function()
 			local beats, rising, last = 0, false, 0
 			for step = 0, 1000 do
 				local _, swell = FuseCheerRules.ringAt(step / 1000 * FuseCheerRules.MARK)

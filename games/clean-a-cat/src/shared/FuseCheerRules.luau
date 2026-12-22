@@ -19,7 +19,7 @@ FuseCheerRules.STAR_OVER = 1.6 -- the size the star lands from
 FuseCheerRules.HOLD = 1.15 -- seconds the last card stands, from its start, before the moment fades
 FuseCheerRules.OUT = 0.2 -- seconds of the fade
 FuseCheerRules.MARK = 2.6 -- seconds the new pet's tile keeps its gold ring after the moment
-FuseCheerRules.MARK_BEATS = 2 -- times the ring swells in that time
+FuseCheerRules.MARK_BEATS = 2 -- times the ring beats (its gold deepens) in that time
 FuseCheerRules.SCROLL = 0.25 -- seconds the list takes to reach the new pet's tile
 
 export type Pet = { id: number, kind: string, star: number }
@@ -109,9 +109,9 @@ function FuseCheerRules.seenAt(t: number, count: number): number
 	return math.clamp(1 - (t - from) / FuseCheerRules.OUT, 0, 1)
 end
 
--- The gold ring on the new pet's tile `t` seconds after it was put on: how much of it is seen (0 to 1) and how many
--- px thicker than its rest it is drawn (0 to 1 of the swell). It swells MARK_BEATS times, then fades over the last
--- fifth of MARK. `still` (Reduced Motion): no swell, only the fade.
+-- The gold ring on the new pet's tile `t` seconds after it was put on: how much of it is seen (0 to 1) and how deep
+-- its gold is drawn (0 at rest to 1 at the top of a beat). It beats MARK_BEATS times, then fades over the last
+-- fifth of MARK. `still` (Reduced Motion): no beat, only the fade.
 function FuseCheerRules.ringAt(t: number, still: boolean?): (number, number)
 	if t < 0 or t >= FuseCheerRules.MARK then
 		return 0, 0

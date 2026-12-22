@@ -12,9 +12,9 @@
 --   burst    Effects/FuseBurst behind the first picture: a soft round gold glow, thin rays and three sparkles
 --   star     the new star lands from big onto the end of the row (FuseCheerRules.starAt)
 --   ring     after the moment the list stands at the new pet's tile (FuseCheerRules.scrollFor) and the tile wears a
---            gold ring that swells twice and fades (FuseCheerRules.ringAt), so the pet is found again in the list
+--            gold ring that deepens twice and fades (FuseCheerRules.ringAt), so the pet is found again in the list
 --   comfort  Reduced Motion: everything stands still at full size, glow only, then goes; the list is set at the
---            tile with no glide and the ring does not swell. Less sparkle: the glow only
+--            tile with no glide and the ring does not beat. Less sparkle: the glow only
 --
 --   FuseCheer.show(body, pets)     plays one moment for `pets` (best first) over the window's `body` (made on the
 --                                  first call); one still showing is replaced
@@ -45,8 +45,9 @@ local VEIL = Color3.fromHex("FFF8EC") -- the sheet's colour where the window's o
 local PAD = 12 -- design px kept clear inside the stage
 local LEAST = 40 -- design px: no picture is drawn smaller
 local RING = Color3.fromHex("FFC94D") -- Kit.GOLD, the Fuse pill's own gold
-local RING_EDGE = 4 -- design px: the ring at rest, drawn inside the tile's own edge
-local RING_SWELL = 3 -- design px more at the top of a swell
+local RING_DEEP = RING:Lerp(Color3.fromHex("8F5A00"), 0.4) -- at the top of a beat: toward Kit.GOLD_INK
+local RING_EDGE = 4 -- design px: the ring's line, one width all its time (a line that changes width shimmers)
+local RING_IN = 7 -- design px from the tile's own edge to the ring's frame, so its line stays inside the tile
 
 type Sizes = { pic: number, star: number, name: number, gap: number }
 local FULL: Sizes = { pic = 150, star = 34, name = 26, gap = 26 }
@@ -273,7 +274,7 @@ local function putRing()
 	ring.AnchorPoint = Vector2.new(0.5, 0.5)
 	ring.Position = UDim2.fromScale(0.5, 0.5)
 	-- inside the tile's own edge: a ring round the tile would run over its neighbours and be cut by the list
-	ring.Size = UDim2.new(1, -2 * (RING_EDGE + RING_SWELL), 1, -2 * (RING_EDGE + RING_SWELL))
+	ring.Size = UDim2.new(1, -2 * RING_IN, 1, -2 * RING_IN)
 	ring.ZIndex = 0 -- under the tile's own picture and words (its stack is 1): the ring never covers them
 	ring:SetAttribute("Says", "The pet your fuse made")
 	Kit.corner(ring, UDim.new(0, 10))
@@ -285,13 +286,13 @@ local function putRing()
 	markRing = ring
 	local still = Comfort.reducedMotion()
 	local function step()
-		local seen, swell = FuseCheerRules.ringAt(os.clock() - from, still)
+		local seen, beat = FuseCheerRules.ringAt(os.clock() - from, still)
 		if seen <= 0 or ring.Parent == nil or not LiveFlags.isOn(FuseCheerRules.FLAG) then
 			FuseCheer.unmark()
 			return
 		end
 		stroke.Transparency = 1 - seen
-		stroke.Thickness = RING_EDGE + RING_SWELL * swell
+		stroke.Color = RING:Lerp(RING_DEEP, beat)
 	end
 	step()
 	if markRing == ring then
