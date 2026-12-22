@@ -295,7 +295,7 @@ return function()
 			end)
 
 			it("sends from the start to an hour after, never before or much later", function()
-				local entry = { id = "e", startsAt = 5000 }
+				local entry: NotifyRules.EventDue = { id = "e", startsAt = 5000 }
 				expect(NotifyRules.eventSendable(entry, 4999)).to.equal(false)
 				expect(NotifyRules.eventSendable(entry, 5000)).to.equal(true)
 				expect(NotifyRules.eventSendable(entry, 5000 + NotifyRules.EVENT_GRACE_SECONDS)).to.equal(
@@ -304,6 +304,110 @@ return function()
 				expect(NotifyRules.eventSendable(entry, 5001 + NotifyRules.EVENT_GRACE_SECONDS)).to.equal(
 					false
 				)
+			end)
+		end)
+
+		describe("the events players see (eventDing, issue 4028)", function()
+			local LiveFlags = require(game:GetService("ReplicatedStorage").Shared.LiveFlags)
+			local DAY = NotifyRules.DAY_SECONDS
+			local HOUR = 3600
+			local NOON = 20000 * DAY + 12 * HOUR
+			-- a day event at every full hour, 15 minutes long
+			local function hourly(after: number): NotifyRules.EventStart?
+				local start = (math.floor(after / HOUR) + 1) * HOUR
+				return { id = "LuckyDay", start = start, ends = start + 900 }
+			end
+			local function none(_after: number): NotifyRules.EventStart?
+				return nil
+			end
+
+			it("is off by default", function()
+				expect(LiveFlags.OFF_BY_DEFAULT[NotifyRules.DING_FLAG]).to.equal(true)
+			end)
+
+			it("picks the next day event to start, with its end", function()
+				local entry =
+					NotifyRules.eventPick(NOON, NOON, hourly, nil, nil) :: NotifyRules.EventDue
+				expect(entry.id).to.equal("LuckyDay")
+				expect(entry.startsAt).to.equal(NOON + HOUR)
+				expect(entry.endsAt).to.equal(NOON + HOUR + 900)
+				expect(entry.leftAt).to.equal(NOON)
+				expect(NotifyRules.eventPick(NOON, NOON, none, nil, nil)).to.equal(nil)
+			end)
+
+			it("leaves the day's one message to a build done that day", function()
+				local nextDay = 20001 * DAY
+				local entry = NotifyRules.eventPick(NOON, NOON, hourly, nil, NOON + 3 * HOUR)
+				expect((entry :: NotifyRules.EventDue).startsAt).to.equal(nextDay)
+				-- a build done tomorrow is no reason to wait
+				entry = NotifyRules.eventPick(NOON, NOON, hourly, nil, nextDay + HOUR)
+				expect((entry :: NotifyRules.EventDue).startsAt).to.equal(NOON + HOUR)
+			end)
+
+			it("picks a dated event over a day event on its day, and alone", function()
+				local dated: NotifyRules.EventStart =
+					{ id = "WinterBells", start = NOON + 5 * HOUR }
+				local entry = NotifyRules.eventPick(NOON, NOON, hourly, dated, nil)
+				expect((entry :: NotifyRules.EventDue).id).to.equal("WinterBells")
+				local far: NotifyRules.EventStart = { id = "WinterBells", start = NOON + 5 * DAY }
+				entry = NotifyRules.eventPick(NOON, NOON, hourly, far, nil)
+				expect((entry :: NotifyRules.EventDue).id).to.equal("LuckyDay")
+				entry = NotifyRules.eventPick(NOON, NOON, none, far, nil)
+				expect((entry :: NotifyRules.EventDue).id).to.equal("WinterBells")
+				local past: NotifyRules.EventStart = { id = "WinterBells", start = NOON }
+				expect(NotifyRules.eventPick(NOON, NOON, none, past, nil)).to.equal(nil)
+			end)
+
+			it("moves a late message to a later event for two days, then stops", function()
+				local keep = NotifyRules.EVENT_KEEP_SECONDS
+				local late = NOON + DAY
+				local entry = NotifyRules.eventPick(late, NOON, hourly, nil, nil)
+				expect((entry :: NotifyRules.EventDue).startsAt).to.equal(late + HOUR)
+				expect((entry :: NotifyRules.EventDue).leftAt).to.equal(NOON)
+				expect(NotifyRules.eventPick(NOON + keep, NOON, hourly, nil, nil)).to.equal(nil)
+			end)
+
+			it("sends only while a day event runs", function()
+				local entry: NotifyRules.EventDue =
+					{ id = "LuckyDay", startsAt = NOON, endsAt = NOON + 900 }
+				expect(NotifyRules.eventSendable(entry, NOON - 1)).to.equal(false)
+				expect(NotifyRules.eventSendable(entry, NOON)).to.equal(true)
+				expect(NotifyRules.eventSendable(entry, NOON + 899)).to.equal(true)
+				expect(NotifyRules.eventSendable(entry, NOON + 900)).to.equal(false)
+			end)
+
+			it(
+				"keeps a message long enough to move it, and reads its times back checked",
+				function()
+					local grace = NotifyRules.EVENT_GRACE_SECONDS
+					expect(NotifyRules.eventKeep({ id = "e", startsAt = 5000 }, 1000)).to.equal(
+						4000 + grace
+					)
+					expect(
+						NotifyRules.eventKeep({ id = "e", startsAt = 5000, leftAt = 1000 }, 1000)
+					).to.equal(NotifyRules.EVENT_KEEP_SECONDS)
+					local raw = { id = "LuckyDay", startsAt = 5000, endsAt = 5900, leftAt = 1000 }
+					local entry = NotifyRules.cleanEvent(raw) :: NotifyRules.EventDue
+					expect(entry.endsAt).to.equal(5900)
+					expect(entry.leftAt).to.equal(1000)
+					local odd = { id = "LuckyDay", startsAt = 5000, endsAt = 0 / 0, leftAt = "x" }
+					entry = NotifyRules.cleanEvent(odd) :: NotifyRules.EventDue
+					expect(entry.endsAt).to.equal(nil)
+					expect(entry.leftAt).to.equal(nil)
+				end
+			)
+
+			it("says an event message can come only with a list of events on", function()
+				local function coming(list: { string }): boolean
+					return NotifyRules.eventComing(function(flag: string): boolean
+						return table.find(list, flag) ~= nil
+					end)
+				end
+				expect(coming({ "eventNotify", "eventDing", "dayEvents" })).to.equal(true)
+				expect(coming({ "eventNotify", "liveEvents" })).to.equal(true)
+				expect(coming({ "eventNotify", "dayEvents" })).to.equal(false)
+				expect(coming({ "eventNotify", "eventDing" })).to.equal(false)
+				expect(coming({ "eventDing", "dayEvents" })).to.equal(false)
 			end)
 		end)
 	end)
