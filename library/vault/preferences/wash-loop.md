@@ -40,6 +40,7 @@ areas: [gameplay, ui, vfx, animation, design]
 - **Rarer cats pay more, but no tier dwarfs the rest.** (2026-12-09)
 - **Cleaner cats get a shorter wash, dirtier and rarer cats more steps.** Scrub, bow and photo are on every wash; the dry, the claws and the perfume are extras that come with dirt. "don't always give the full minigames for less dirty cats ... make the drying/perfume/nail clipping steps not mandatory" (2026-12-21, issue 3804, switch `dirtSteps`)
 - **The perfume comes before the bow, and it is plain that it has started:** the bottle floats beside the cat and puffs until the first press, as the blow dryer waits. "the spray step should come before the bow and its also not obvious its started", "have the perfume bottle like floating in air waiting for start of step ... like how blow dryer does" (2026-12-22, issue 3905, switch `sprayFirst`)
+- **The wash has its own upbeat song,** like the store page video's, not the calm spa music. "make a different music track play during the washing minigame not the same spa chill music make it more upbeat like the homepage video" (2026-12-22, issue 4021, switch `washMusic`)
 - **Hints are on by default.** They already are (`SettingsRules.DEFAULTS`); a guide mark missing for him means his own Hints setting is off, so ask that first. (2026-12-22, issue 3904)
 - **More than one customer,** so the player picks who is next. (2026-11-23, his lean, built)
 - **A cat picked from the recap's waiting faces is only picked up,** never walked to the tub by itself; the player carries it there. (2026-12-17, issue 3503)

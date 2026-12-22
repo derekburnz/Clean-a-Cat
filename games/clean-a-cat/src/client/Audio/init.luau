@@ -19,6 +19,8 @@
 --   Audio.setZone(zone)                   "spa" or "outdoor" (AudioController reads where the player stands)
 --   Audio.allowOutdoor(on), Audio.allowPlayer(on)   the xmasMusic and musicPlayer switches
 --   Audio.allowSpaXmas(on)                the holiday spa list (xmasSpaMusic on and inside the season)
+--   Audio.setWash(on)                     the player is washing a cat (Audio/WashMusic, switch washMusic, issue 4021): the
+--                                         wash song fades in over the song playing, which pauses and carries on after
 --   Audio.skip(), Audio.pickTrack(cueId), Audio.setShuffle(on)   the music player's three buttons
 --   Audio.music()                         { track, shuffle, tracks } for the music player
 --   Audio.onMusicChanged(fn)              fn() when the song or shuffle changes; returns a function that stops it
@@ -44,6 +46,9 @@ local function musicEase(): TweenInfo
 	return TweenInfo.new(MUSIC_FADE, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
 end
 
+-- The wash song comes in and goes out quicker, so the change lands with the wash and not halfway through it.
+local WASH_FADE = 1.2
+
 local Audio = {}
 
 local started = false
@@ -65,6 +70,11 @@ local playerAllowed = false -- the musicPlayer switch
 local spaXmas = false -- the holiday spa list (xmasSpaMusic, in the season)
 local shuffle = true -- the default; a pick turns it off
 local picked: string? = nil -- the song the player picked, repeated while shuffle is off
+local washing = false -- the player is washing a cat (with the washMusic switch on)
+local washSound: Sound? = nil -- made at the first wash and kept, so each wash goes on where the last one stopped
+local washUp = false -- the wash song is wanted (it may still be loading)
+local washTaken = false -- the wash song is the one heard; until it has loaded the zone's song still is
+local washTurn = 0 -- bumped on every change, so a stale fade or load does nothing
 -- music player listeners (a plain list: no Instance at load, so pure specs can require this module)
 local musicListeners: { () -> () } = {}
 local changed = {
@@ -208,6 +218,89 @@ local function chooseNext(): string?
 	return Playlist.shuffleNext(zoneList(), musicTrack, rng:NextNumber(), hasIds)
 end
 
+local function fadeTo(sound: Sound, volume: number, seconds: number)
+	local info = TweenInfo.new(seconds, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
+	TweenService:Create(sound, info, { Volume = volume }):Play()
+end
+
+local function cueVolume(track: string?): number
+	local cue = if track then Cues[track] else nil
+	return if cue then cue.volume else 0
+end
+
+-- Fades `sound` out and pauses it there, unless the music changed hands again in the meantime.
+local function fadeAndPause(sound: Sound)
+	local turn = washTurn
+	fadeTo(sound, 0, WASH_FADE)
+	task.delay(WASH_FADE, function()
+		if turn == washTurn and sound.Parent then
+			sound:Pause()
+		end
+	end)
+end
+
+-- Plays a paused song on from where it stopped, or a new one from its start.
+local function carryOn(sound: Sound)
+	if not sound.Playing then
+		sound:Resume()
+	end
+	if not sound.Playing then
+		sound:Play()
+	end
+end
+
+-- The wash song and the zone's song change places. The zone's song keeps playing until the wash song has loaded, so a
+-- slow phone (or a song Roblox took down) never leaves the wash silent.
+local function followWash()
+	local playing = musicSound
+	local want = playing ~= nil and Playlist.washPlays(washing, shuffle, picked, hasIds)
+	if want == washUp then
+		return
+	end
+	washUp = want
+	washTurn += 1
+	local turn = washTurn
+	local song = washSound
+	if not want then
+		washTaken = false
+		if song then
+			fadeAndPause(song)
+		end
+		if playing then
+			carryOn(playing)
+			fadeTo(playing, cueVolume(musicTrack), WASH_FADE)
+		end
+		return
+	end
+	if song == nil then
+		local made = Instance.new("Sound")
+		made.Name = Playlist.WASH_TRACK
+		made.SoundId = Cues[Playlist.WASH_TRACK].ids[1]
+		made.SoundGroup = groups.Music
+		made.Volume = 0
+		made.Looped = true
+		made.Parent = SoundService
+		washSound = made
+		song = made
+	end
+	local ready = song :: Sound
+	task.spawn(function()
+		while turn == washTurn and not ready.IsLoaded do
+			task.wait(0.2)
+		end
+		if turn ~= washTurn then
+			return
+		end
+		washTaken = true
+		carryOn(ready)
+		fadeTo(ready, cueVolume(Playlist.WASH_TRACK), WASH_FADE)
+		local now = musicSound
+		if now then
+			fadeAndPause(now)
+		end
+	end)
+end
+
 local playTrack: (track: string?) -> ()
 
 local function playNextTrack()
@@ -245,8 +338,13 @@ playTrack = function(track: string?)
 	musicTrack = track
 	musicEnded = sound.Ended:Connect(playNextTrack)
 	sound:Play()
-	TweenService:Create(sound, musicEase(), { Volume = cue.volume }):Play()
+	if washTaken then
+		sound:Pause() -- a new song in the middle of a wash waits, silent, until the wash is over
+	else
+		TweenService:Create(sound, musicEase(), { Volume = cue.volume }):Play()
+	end
 	changed:Fire()
+	followWash()
 end
 
 -- With shuffle on, a song from the wrong list (the zone changed, or a switch) gives way to one from the right one.
@@ -291,6 +389,7 @@ function Audio.applySettings(settings: Settings)
 		playNextTrack()
 	elseif playing and not wanted then
 		stopMusic()
+		followWash()
 	end
 end
 
@@ -334,6 +433,15 @@ function Audio.allowSpaXmas(on: boolean)
 	followZone()
 end
 
+-- The player started or ended a wash: the wash song comes in, or the song from before carries on.
+function Audio.setWash(on: boolean)
+	if washing == on then
+		return
+	end
+	washing = on
+	followWash()
+end
+
 -- The musicPlayer switch. Turning it off forgets a pick, so the next song is a shuffled one again.
 function Audio.allowPlayer(on: boolean)
 	if playerAllowed == on then
@@ -345,6 +453,7 @@ function Audio.allowPlayer(on: boolean)
 		picked = nil
 	end
 	changed:Fire()
+	followWash()
 end
 
 -- The next song now: a random one with shuffle on, else the next in the list (and that one is then kept).
@@ -372,6 +481,7 @@ function Audio.pickTrack(track: string)
 		playTrack(track)
 	else
 		changed:Fire()
+		followWash()
 	end
 end
 
@@ -387,6 +497,7 @@ function Audio.setShuffle(on: boolean)
 	end
 	changed:Fire()
 	followZone()
+	followWash()
 end
 
 function Audio.onMusicChanged(listener: () -> ()): () -> ()

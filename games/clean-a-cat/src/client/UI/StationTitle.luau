@@ -5,6 +5,7 @@
 --
 --   StationTitle.set(model, text)   shows `text` over `model`, or takes it away with nil
 --   StationTitle.hudBoxes()         (switch signClear, issue 3894) the boxes of the HUD pieces a name keeps off
+--   StationTitle.hide(model)        (switch teleportSpa, issue 4005) hides the model's name while a menu is open
 --   StationTitle.keepClear(model, blocks)  hides or shows the model's name by where it stands on the screen
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -112,6 +113,14 @@ function StationTitle.hudBoxes(): { StationTitleViewRules.Box }
 		table.insert(boxes, { l = at.X, t = at.Y, r = at.X + size.X, b = at.Y + size.Y })
 	end
 	return boxes
+end
+
+-- (teleportSpa, issue 4005) Hides the model's name while a menu is open; keepClear shows it again.
+function StationTitle.hide(model: Model)
+	local gui = model:FindFirstChild(StationTitleViewRules.NAME, true)
+	if gui and gui:IsA("BillboardGui") then
+		(gui :: BillboardGui).Enabled = false
+	end
 end
 
 -- (signClear) Hides the model's name while it stands over one of `blocks` or the top bar; nil `blocks` shows it.

@@ -6,6 +6,8 @@
 -- Pure, so tests/specs/NotifyRules.spec.luau covers it; NotifyService and BuildBoardController use it.
 -- (switch comeBackNotify, issue 2298) The daily come back message: see COMEBACK_FLAG below.
 local BuildRules = require(script.Parent.BuildRules)
+local DayRules = require(script.Parent.DayRules)
+local EventRules = require(script.Parent.EventRules)
 local ExpeditionRules = require(script.Parent.ExpeditionRules)
 local Wallet = require(script.Parent.Wallet)
 local WindowRules = require(script.Parent.WindowRules)
@@ -93,11 +95,21 @@ NotifyRules.EVENT_READY_ATTRIBUTE = "NotifyEventReady"
 -- (switch eventNotify, issue 3407) "A new event is starting": queued for a player who saw the event ask when they
 -- leave, due when the next event starts. Its own queue (NotifyService), the same claim and once a day cap as the other
 -- messages. Roblox delivers only to opted in players; for anyone else the call is refused and the entry dropped.
--- Needs liveEvents (the event list) too. An event that started more than EVENT_GRACE_SECONDS ago is dropped unsent.
+-- Needs liveEvents (the event list) or eventDing (below) too. An event that started more than EVENT_GRACE_SECONDS ago is dropped unsent.
 NotifyRules.EVENT_FLAG = "eventNotify"
 NotifyRules.EVENT_KIND = "event" -- also the launch data, the analytics category is event_next
 NotifyRules.EVENT_GRACE_SECONDS = 3600
-export type EventDue = { id: string, startsAt: number }
+-- (eventDing) `endsAt`: when a day event is over; `leftAt`: when the player left. Neither is set with eventDing off.
+export type EventDue = { id: string, startsAt: number, endsAt: number?, leftAt: number? }
+
+-- (switch eventDing, issue 4028) The events players really see. eventNotify read only the parked live events list
+-- (liveEvents), so nothing was ever queued. With eventDing on the message is for the next day event (DayRules) or
+-- dated event (Winter Bells, the live events list) to start: see eventPick. One message per visit, sent only while
+-- that event runs. A message found too late (no server was open), or on a day that already had one, moves to a later
+-- event instead of being lost, until EVENT_KEEP_SECONDS after the player left.
+NotifyRules.DING_FLAG = "eventDing"
+NotifyRules.EVENT_KEEP_SECONDS = 2 * 86400
+export type EventStart = { id: string, start: number, ends: number? }
 
 -- (switch bellReal, issue 3052) The bell on a long build's pill promises the build finished message, so it shows only
 -- where this server can send one. NotifyService sets the ReplicatedStorage attribute READY_ATTRIBUTE once at start:
@@ -111,6 +123,13 @@ NotifyRules.READY_ATTRIBUTE = "NotifyBuildReady"
 function NotifyRules.canSendEvent(gameId: number, hasKey: boolean): boolean
 	local id = NotifyRules.EVENT_MESSAGE_IDS[gameId]
 	return hasKey and type(id) == "string" and id ~= ""
+end
+
+-- Whether an event message can come at all with the switches as they are: the sender on, and a list of events on that
+-- it reads. Suds's event ask needs it (NotifyAskRules.offered), so turning eventDing off also takes back the ask.
+function NotifyRules.eventComing(isOn: (flag: string) -> boolean): boolean
+	return isOn(NotifyRules.EVENT_FLAG)
+		and (isOn(EventRules.FLAG) or (isOn(NotifyRules.DING_FLAG) and isOn(DayRules.FLAG)))
 end
 
 -- Whether the server can send a build finished message: a message id and the key both found.
@@ -153,6 +172,62 @@ function NotifyRules.eventAtLeave(
 	return { id = next.id, startsAt = next.start }
 end
 
+local function utcDay(at: number): number
+	return math.floor(at / NotifyRules.DAY_SECONDS)
+end
+
+-- (eventDing) The event a player who left at `leftAt` is told about, picked at `now`; nil when none is coming or it
+-- starts too long after they left. `dayAfter(at)` is the first day event to start after `at` (DayService.nextStart),
+-- `dated` the next dated event, `otherAt` when the player's one other message of the day goes out or went out (a
+-- finished build, or the last one sent).
+--   A player gets one message a day, so a day event on the same UTC day as `otherAt` gives way: the first day event of
+--   the day after is picked instead, and both messages arrive.
+--   A dated event is the bigger news: it is picked over a day event on its own UTC day.
+function NotifyRules.eventPick(
+	now: number,
+	leftAt: number,
+	dayAfter: (after: number) -> EventStart?,
+	dated: EventStart?,
+	otherAt: number?
+): EventDue?
+	local found = dayAfter(now)
+	if found ~= nil and otherAt ~= nil and utcDay(found.start) == utcDay(otherAt) then
+		found = dayAfter((utcDay(otherAt) + 1) * NotifyRules.DAY_SECONDS - 1)
+	end
+	if found ~= nil and found.start > leftAt + NotifyRules.EVENT_KEEP_SECONDS then
+		found = nil
+	end
+	if
+		dated ~= nil
+		and dated.start > now
+		and (found == nil or utcDay(dated.start) <= utcDay(found.start))
+	then
+		found = dated
+	end
+	if found == nil or not (found.start > now) then
+		return nil
+	end
+	return { id = found.id, startsAt = found.start, endsAt = found.ends, leftAt = leftAt }
+end
+
+-- How long a queued event message is kept in the MemoryStore from `now`: with `leftAt` long enough to move to a later
+-- event, else until the grace after its start is over.
+function NotifyRules.eventKeep(entry: EventDue, now: number): number
+	local last = entry.startsAt + NotifyRules.EVENT_GRACE_SECONDS
+	if entry.leftAt ~= nil then
+		last = math.max(last, entry.leftAt + NotifyRules.EVENT_KEEP_SECONDS)
+	end
+	return math.clamp(last - now, 60, NotifyRules.MAX_WAIT_SECONDS)
+end
+
+-- A finite number, or nil.
+function NotifyRules.cleanTime(raw: unknown): number?
+	if type(raw) ~= "number" or raw ~= raw or math.abs(raw) == math.huge then
+		return nil
+	end
+	return raw
+end
+
 -- A queued event message read back from the MemoryStore, checked: a plain event id and a real start time.
 function NotifyRules.cleanEvent(raw: unknown): EventDue?
 	if type(raw) ~= "table" then
@@ -166,12 +241,19 @@ function NotifyRules.cleanEvent(raw: unknown): EventDue?
 	if type(startsAt) ~= "number" or startsAt ~= startsAt or math.abs(startsAt) == math.huge then
 		return nil
 	end
-	return { id = id, startsAt = startsAt }
+	return {
+		id = id,
+		startsAt = startsAt,
+		endsAt = NotifyRules.cleanTime(entry.endsAt),
+		leftAt = NotifyRules.cleanTime(entry.leftAt),
+	}
 end
 
--- Whether a queued event message is sent at `now`: it has started and not more than the grace ago.
+-- Whether a queued event message is sent at `now`: it has started, not more than the grace ago, and is not over.
 function NotifyRules.eventSendable(entry: EventDue, now: number): boolean
-	return entry.startsAt <= now and now - entry.startsAt <= NotifyRules.EVENT_GRACE_SECONDS
+	return entry.startsAt <= now
+		and now - entry.startsAt <= NotifyRules.EVENT_GRACE_SECONDS
+		and (entry.endsAt == nil or now < entry.endsAt)
 end
 
 -- The first come back message for a player leaving at `now` with `residents` window cats, or nil when the spa earns

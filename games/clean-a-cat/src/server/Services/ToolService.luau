@@ -106,12 +106,12 @@ local function onBuyBow(player: Player, rawTier: unknown)
 	if tier == nil or save == nil or not inReach(player) then
 		return
 	end
-	local ok, reason = BowRules.canBuy(save, tier)
+	local ok, reason = BowRules.canBuy(save, tier, LiveFlags.isOn)
 	if not ok then
 		NetService.notice(player, reason or "Can't buy that yet", "warning")
 		return
 	end
-	local spent = BowRules.buy(save, tier)
+	local spent = BowRules.buy(save, tier, LiveFlags.isOn)
 	if spent <= 0 then
 		return
 	end

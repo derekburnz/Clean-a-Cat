@@ -279,6 +279,10 @@ function AudioController.Start()
 	SpaXmas.start(Audio, function(): boolean
 		return LiveFlags.isOn(SpaXmas.FLAG)
 	end)
+	-- issue 4021: an upbeat song while the player washes a cat (switch washMusic)
+	local WashMusic =
+		require(script.Parent.Parent:WaitForChild("Audio"):WaitForChild("WashMusic")) :: any
+	WashMusic.start(Audio)
 	-- required here, not at the top, to stay clear of the 200 local limit and of UI load order
 	local UiSounds =
 		require(script.Parent.Parent:WaitForChild("Audio"):WaitForChild("UiSounds")) :: any

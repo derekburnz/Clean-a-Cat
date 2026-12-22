@@ -9,6 +9,11 @@ local function gui()
 	return game:GetService("Players").LocalPlayer:WaitForChild("PlayerGui")
 end
 
+-- a switch as this run has it (dev's switch state keeps every switch on, whatever the scene asks)
+local function isOn(name)
+	return game:GetService("ReplicatedStorage"):GetAttribute("LiveFlag_" .. name) == true
+end
+
 -- the goal boxes shown are exactly `want` (the first word of each)
 local function wantGoals(where, want)
 	local goals = gui():FindFirstChild("Goals", true)
@@ -26,6 +31,9 @@ local function wantGoals(where, want)
 		end
 	end
 	table.sort(seen)
+	if isOn("indexNoGoals") then
+		want = { "" } -- (issue 4001) dev's switch state: no box at all
+	end
 	local got = table.concat(seen, " ")
 	if not table.find(want, got) then
 		error(`{where}: goals shown "{got}", wanted "{table.concat(want, '" or "')}"`)
@@ -52,6 +60,7 @@ local function index(rarity, claimed)
 	do
 		h.flag(name, true)
 	end
+	h.flag("indexNoGoals", false) -- (issue 4001) no box at all with it on
 	local entries = h.indexMilestoneEntries(1000)
 	local rows = h.indexMilestoneRows(entries, {})
 	for _, row in rows do

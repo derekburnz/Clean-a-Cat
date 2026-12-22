@@ -1,0 +1,1 @@
+- Plain scroll bar in the Index (indexPlainBar, issue 4003): `redraw` in `client/UI/IndexTabs.luau` (`Polish.PLAIN_BAR`, `Polish.barRoom`), in place of `client/UI/ScrollTrack.luau`; gate scene `tools/cloudcheck/uigate-scenes/IndexNoGoals.luau`.

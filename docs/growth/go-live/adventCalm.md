@@ -1,0 +1,1 @@
+- `adventCalm` (issue 4008): needs `advent` and `christmasEvent`. On the advent card only the door that can be opened now is gold; the days still to come, 24 too, are plain with a small clock. Look only, nothing paid changes. May go live with the next live publish once Derek has seen it on dev; it only matters until the calendar ends after 24 December.
