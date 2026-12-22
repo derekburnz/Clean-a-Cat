@@ -52,7 +52,8 @@ local function redraw()
 	local scale = Kit.screenScale()
 	b.Size = UDim2.fromOffset(0, GiveUpRules.height(scale))
 	local touch = UserInputService.TouchEnabled
-	b.Position = UDim2.new(0, GiveUpRules.left(touch, scale, still), 1, -math.floor(BOTTOM * scale + 0.5))
+	b.Position =
+		UDim2.new(0, GiveUpRules.left(touch, scale, still), 1, -math.floor(BOTTOM * scale + 0.5))
 	l.TextSize = math.floor(TEXT * scale + 0.5)
 	local asking = surePressedAt ~= nil
 	l.Text = GiveUpRules.word(asking)
