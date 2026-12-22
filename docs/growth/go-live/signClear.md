@@ -1,0 +1,1 @@
+- `signClear` (issue 3894) needs stationLayout on and Derek's look at the town on dev on a phone (no name over a HUD button, each name the same as its window); may go live with his OK.
