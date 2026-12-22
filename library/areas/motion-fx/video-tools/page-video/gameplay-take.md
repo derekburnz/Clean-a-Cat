@@ -35,7 +35,7 @@ Record each part as its own continuous take with 2 s spare at each end. Record t
 ## Setup (Sync-Agent, PC)
 - Newest main, a local scratch place (`library/areas/sync/studio-pc.md`), never the live place, never saved.
 - Seeds: a pale cat with the level 4 filthy coat, Gold Spa Sign built, some coins. `_QATestName = "Tester Mia"` so the spa sign shows no real name.
-- Switches as live has them (read `docs/growth/go-live/` and the live switch list in issue 3254); hints off (hintsToggle) so no tip card covers the cat.
+- Switches as live has them (read `docs/growth/go-live/` and the live switch list in issue 3254); hints off (hintsToggle) so no tip card covers the cat. Turn Hints back on after the last take: the setting is saved, and with it off the bow marks are gone (issue 3904).
 - Desktop view, no device simulator. Graphics quality at its top level.
 - Close the Starter Pack offer and any pop-up before the take starts.
 - Input: real mouse drags and keys, as in the wash loop playtests (`docs/playtests/2026-12-16-wash-loop-final.md`). Walking with qaWalk is fine. Never the Studio test step hook: it skips the scrub on screen.

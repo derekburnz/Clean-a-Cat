@@ -99,9 +99,11 @@ function PhotoTap.show(target: BasePart, model: Model?)
 		local waited = os.clock() - now.began
 		local wave = PhotoTapRules.wave(waited, still)
 		TapArrow.bob(arrow, lift, PhotoTapRules.ARROW_BOB * wave)
+		local mayShow = TapArrow.mayShow() -- (tapArrow, issue 3918) none while the player is out of the wash view
+		arrow.Enabled = mayShow
 		local made = now.light
 		if made then
-			made.Enabled = PhotoTapRules.outlined(now.first, waited)
+			made.Enabled = mayShow and PhotoTapRules.outlined(now.first, waited)
 			made.FillTransparency = 0.55 + 0.3 * wave
 		end
 	end)

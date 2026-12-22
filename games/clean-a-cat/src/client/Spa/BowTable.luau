@@ -28,6 +28,7 @@ local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 
 local BowDrag = require(script.Parent:WaitForChild("BowDrag"))
 local Comfort = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("Comfort"))
+local TapArrow = require(script.Parent:WaitForChild("TapArrow"))
 local WashView = require(script.Parent:WaitForChild("WashView"))
 
 local BowTable = {}
@@ -253,7 +254,7 @@ local function makeOutline(look: Model): Highlight
 		-- (bowPoint, issue 3736) a bigger arrow, higher over the bow, clear of the show-how finger's ring
 		local point = LiveFlags.isOn(BowRimRules.POINT_FLAG)
 		local lift = size.Y / 2 + 0.15 + (if point then BowRimRules.POINT_LIFT else 0)
-		local arrow = require(script.Parent:WaitForChild("TapArrow")).make(
+		local arrow = TapArrow.make(
 			if point then BowRimRules.POINT_ARROW_PX else BowShowRules.ARROW_PX,
 			look,
 			lift
@@ -368,6 +369,12 @@ local function drop(item: Held)
 		item.button.Size = item.size
 	end
 	local look = item.look
+	-- (switch tapArrow, issue 3918) the arrow hangs on the bow, not on its outline, so it stayed over the tub when the
+	-- step ended with no drag
+	local arrow = if look then look:FindFirstChild(ARROW_NAME) else nil
+	if arrow and LiveFlags.isOn(TapArrow.FLAG) then
+		arrow:Destroy()
+	end
 	if look and look.Parent and item.was then
 		look:ScaleTo(item.was :: number)
 	end
@@ -430,7 +437,7 @@ local function step()
 				outline.OutlineTransparency = look.edge
 				if arrow then
 					local lift = arrow:GetAttribute("Lift")
-					arrow.Enabled = look.mark
+					arrow.Enabled = look.mark and TapArrow.mayShow()
 					arrow.StudsOffsetWorldSpace = Vector3.new(
 						0,
 						(if type(lift) == "number" then lift else 0.5)
