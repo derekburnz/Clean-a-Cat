@@ -7,7 +7,7 @@ areas: [gameplay, model, design, vfx]
 # World and town
 
 ## Placement
-- **Props never stand in a walkway.** A board, stand or decoration goes beside the path. (2026-12-16: the advent board and the feedback stand both had to move)
+- **Props never stand in a walkway.** A board, stand or decoration goes beside the path. (2026-12-16: the advent board and the feedback stand both had to move; 2026-12-22, issue 3900: "christmas tree feels a little too in the middle of spa", switch `treeAside`)
 - **Nothing clips through a wall** or sticks into the next room. (2026-12-11)
 - **Walls read as one smooth surface:** no patch of another room's colours or trim left where a doorway was walled in. "back of store still shows a little bit of the wall miss designed and not smooth all across like cat hotel colors sneaking in" (2026-12-20, issue 3665, switch `wallFill`)
 - **The spa ceiling sits high enough** that roof decorations never flash into the camera; a height change must not break any decoration or build. (2026-12-19, issue 3607)
