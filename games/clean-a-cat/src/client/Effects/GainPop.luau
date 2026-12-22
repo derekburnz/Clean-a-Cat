@@ -5,7 +5,8 @@
 -- Reduced Motion: no pop, it just shows and fades.
 --
 --   GainPop.size(text) -> (number, number)        pure: the pill's width and height in pixels for `text`
---   GainPop.show(at, icon, text, parent)          the pill over world point `at`; icon is an Icons.IMAGES key
+--   GainPop.show(at, icon, text, parent)          the pill over world point `at`; icon is an Icons.IMAGES key (an
+--                                                 icon with no picture shows nothing: words never stand alone)
 local RunService = game:GetService("RunService")
 
 local BowPop = require(script.Parent:WaitForChild("BowPop"))
@@ -31,6 +32,10 @@ function GainPop.show(at: Vector3, icon: string, text: string, parent: Instance)
 	local Effects = require(script.Parent) :: any
 	local Icons =
 		require(Client:WaitForChild("UI"):WaitForChild("HUD"):WaitForChild("Icons")) :: any
+	local image = Icons.IMAGES[icon]
+	if type(image) ~= "string" or image == "" then
+		return -- words are never shown alone: no picture, no pill
+	end
 	local still = Effects.reducedMotion()
 	local anchor = Instance.new("Part")
 	anchor.Name = NAME
@@ -68,7 +73,7 @@ function GainPop.show(at: Vector3, icon: string, text: string, parent: Instance)
 	picture.BackgroundTransparency = 1
 	picture.Size = UDim2.fromScale(share * 0.9, 0.9)
 	picture.Position = UDim2.fromScale(share * 0.12, 0.05)
-	picture.Image = Icons.IMAGES[icon] or ""
+	picture.Image = image
 	picture.ScaleType = Enum.ScaleType.Fit
 	picture.Parent = pill
 	local words = Instance.new("TextLabel")

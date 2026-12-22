@@ -653,6 +653,20 @@ if opts.screens and opts.screens ~= "" then
 end
 
 local summary: { string } = {}
+
+-- Why a build with no model plays no finish scene, for the few that need none.
+local function noSceneWhy(id: string): string?
+	if BuildRules.instant(id, isOn) then
+		return "built at once on purchase, the new tub's own reveal is Effects/LaunchFx"
+	end
+	if
+		CatalogueRules.LOOK_ONLY[id]
+		and (isOn(CatalogueRules.LOOKS_FLAG) or isOn(CatalogueRules.PLAIN_FLAG))
+	then
+		return "a wall look the player picks in Looks, nothing in the spa changes when it finishes"
+	end
+	return nil
+end
 local function sideOf(i: number): Vector3
 	local a = (i - 1) / DIRECTIONS * math.pi * 2
 	return Vector3.new(math.sin(a), 0, math.cos(a))
@@ -795,7 +809,7 @@ for _, id in offered do
 		elseif subject then
 			kind = "scene on the real thing"
 			box, size = subject.box, subject.size
-			if subject.model == nil then
+			if subject.model == nil and not subject.place then
 				tally(
 					`{id}:{spa}`,
 					refuse(`{id}:{spa}`, "the real thing this build is finished at does not stand")
@@ -805,7 +819,21 @@ for _, id in offered do
 			kind = if isOn(BuildMoment.DROP_FLAG) then "drop moment" else "moment"
 			box, size = models[1]:GetBoundingBox() -- CelebrateController fires the moment on one model
 		else
-			out(`NOTE {id} {spa}: no model of its own (no camera scene)`)
+			-- a build left with no scene is no payoff (sceneEach, issue 3980): it fails, unless it is one that needs
+			-- none, with its reason
+			local why = noSceneWhy(id)
+			if why or not isOn(BuildScene.EACH_FLAG) then
+				out(`NOTE {id} {spa}: no camera scene ({why or "no model of its own"})`)
+			else
+				tally(
+					`{id}:{spa}`,
+					refuse(
+						`{id}:{spa}`,
+						"no finish scene: the build has no model and no real thing to play it on"
+					)
+				)
+				table.insert(summary, `SUMMARY {id} {spa} no scene: 1 of 1 bad`)
+			end
 			continue
 		end
 		local list = seenParts(skip)
