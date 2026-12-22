@@ -281,11 +281,11 @@ local function barStart(now: number, lasts: number, orders: { Order }): number
 end
 
 -- (switch dirtyGoal, issue 3369) Whether the save's current goal is "Wash a dirty cat" (a dirt level 3 or 4 cat
--- washed by hand), so a muddy cat must come up for it to finish.
-local function goalWantsMud(save: SaveSchema.Save): boolean
+-- washed by hand), so a muddy cat must come up for it to finish. `flag` is the asking switch: dirtyGoal, or mudSure.
+local function goalWantsMud(save: SaveSchema.Save, flag: string?): boolean
 	local GuideRules = require(Shared:WaitForChild("GuideRules")) -- here: this module is near the local limit
 	local guide = save.guide
-	if not LiveFlags.isOn(GuideRules.MUD_FLAG) or not LiveFlags.isOn(GuideRules.FLAG) then
+	if not LiveFlags.isOn(flag or GuideRules.MUD_FLAG) or not LiveFlags.isOn(GuideRules.FLAG) then
 		return false
 	end
 	if type(guide) ~= "table" then
@@ -1648,8 +1648,15 @@ local function payPhoto(player: Player, cat: SpaRules.Cat)
 		"wash_pay"
 	)
 	local dirt = if dirtOn then cat.dirt else nil
+	local MudGoalRules = require(Shared:WaitForChild("MudGoalRules"))
 	SpaService.washed:Fire(player, {
 		wash = 1,
+		-- (mudSure, issue 4009) what the goal "Wash 2 muddy cats" counts; the quests and awards read `dirty`
+		mud = MudGoalRules.counts(
+			dirt,
+			if dirt and dirt >= 3 then 1 else 0,
+			LiveFlags.isOn(MudGoalRules.FLAG)
+		),
 		bow = if LiveFlags.isOn(BowRules.FLAG) and cat.bow ~= nil then 1 else 0,
 		dirty = if dirt and dirt >= 3 then 1 else 0,
 		dirt4 = if dirt == 4 then 1 else 0,
@@ -2114,6 +2121,18 @@ function SpaService.lineForWorkers(player: Player): { WorkerRules.Entry }
 			or (order.reservedUntil ~= nil and os.clock() < (order.reservedUntil :: number))
 			or (settle and not FigureService.counterSettled(player, place + door))
 		table.insert(out, { kind = kind, dirt = order.dirt, left = left, reserved = reserved })
+	end
+	-- (mudSure, issue 4009) the goal asks for a muddy cat washed by hand: helpers leave the muddiest one waiting
+	local MudGoalRules = require(Shared:WaitForChild("MudGoalRules"))
+	if goalWantsMud(save, MudGoalRules.FLAG) then
+		local dirts: { number } = {}
+		for place, entry in out do
+			dirts[place] = entry.dirt
+		end
+		local kept = MudGoalRules.pick(dirts)
+		if kept then
+			out[kept].reserved = true
+		end
 	end
 	return out
 end
