@@ -183,6 +183,7 @@ local function market(decorOdds)
 	h.flag("phoneFill", true)
 	h.flag("windowFit", true)
 	h.flag("edgeRoom", true)
+	h.flag("textSizeFit", true) -- as on dev and live
 	stall(decorOdds)
 	h.UIShim.advance(1.5) -- past the pop-in
 end
