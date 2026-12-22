@@ -36,6 +36,14 @@ function IndexRules.isStranger(
 	return type(entry) == "table" and not isCat(name)
 end
 
+-- (switch stampQuiet, issue 4022; Derek, 2026-12-22: "no need for index stamp popups") Whether a new stamp shows its
+-- notice card. Quiet, the wash result's New! chip and the New! tag in the Index say it.
+IndexRules.QUIET_FLAG = "stampQuiet"
+
+function IndexRules.announces(quiet: boolean): boolean
+	return not quiet
+end
+
 -- Stamps `cat` in `index`. True only when the stamp is new.
 function IndexRules.stamp(index: { [string]: Entry }, cat: string, stamp: Stamp): boolean
 	local entry = index[cat]
