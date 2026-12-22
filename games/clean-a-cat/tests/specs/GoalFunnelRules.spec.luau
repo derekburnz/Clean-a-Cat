@@ -1,9 +1,8 @@
 --!strict
 return function()
-	local Shared = game:GetService("ReplicatedStorage").Shared
-	local GoalFunnelRules = require(Shared.GoalFunnelRules)
-	local GuideRules = require(Shared.GuideRules)
-	local TelemetryRules = require(Shared.TelemetryRules)
+	local GoalFunnelRules = require(game:GetService("ReplicatedStorage").Shared.GoalFunnelRules)
+	local GuideRules = require(game:GetService("ReplicatedStorage").Shared.GuideRules)
+	local TelemetryRules = require(game:GetService("ReplicatedStorage").Shared.TelemetryRules)
 
 	local BASE = GuideRules.VARIETY_BASE
 
