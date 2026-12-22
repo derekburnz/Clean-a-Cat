@@ -18,6 +18,10 @@
 -- the grumpy line (HeartController fires Moments.HeartLow for the player's own line) that cat's card heart beats
 -- with a soft glow behind it (CounterCard.pulse), so the moment shows with the sound off.
 --
+-- (switch tagLevel, issue 3911) every card and tag hangs in one row, whatever its counter place (rowOf, fitBars).
+--
+-- (switch tagInside, issue 3875) the face tags show only while the player is under their own spa's roof (outside below).
+--
 -- A card goes when its cat leaves the counter (packed back into the carrier, taken, or the figure goes) or the switch
 -- goes off, and the mats go back to their own colour then.
 local CollectionService = game:GetService("CollectionService")
@@ -43,6 +47,8 @@ local CounterCard = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild
 local CounterCrate =
 	require(script.Parent.Parent:WaitForChild("Effects"):WaitForChild("CounterCrate")) :: any
 local RarityTag = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("RarityTag"))
+-- (tagInside) whether the own spa's roof is over the player
+local OwnRoof = require(script.Parent.Parent:WaitForChild("Spa"):WaitForChild("OwnRoof"))
 -- (tagSteady) the cat's rest frame, its idle pose taken off
 local CatMotion =
 	require(script.Parent.Parent:WaitForChild("Effects"):WaitForChild("CatMotion")) :: any
@@ -202,11 +208,20 @@ end
 local tagMode: RarityMarkRules.Mode = "full"
 local tagClock = 0
 
+-- The counter place whose row `cat`'s card and tag hang in: its own, where every second one is lifted, or with
+-- tagLevel none, which is the one unlifted row for all.
+local function rowOf(cat: Model): unknown
+	if LiveFlags.isOn(CounterCardRules.LEVEL_FLAG) then
+		return nil
+	end
+	return cat:GetAttribute(CounterRules.PLACE_ATTRIBUTE)
+end
+
 -- (issue 1922) Tells the Take pill where the top of this cat's heart bar and tag is (RarityMarkRules.over), on the
 -- cat itself: CarryController reads it for its prompt. Set on this device only.
 local function markTop(cat: Model, entry: Shown)
 	local over = RarityMarkRules.over(
-		cat:GetAttribute(CounterRules.PLACE_ATTRIBUTE),
+		rowOf(cat),
 		entry.slim,
 		if entry.tag then tagMode else nil,
 		entry.ring,
@@ -240,6 +255,47 @@ local function sizeTags()
 	end
 end
 
+-- (switch tagLevel, issue 3911) The slim bars hang in one row, so where the cats are close on screen they are all drawn
+-- narrower rather than over each other (CounterCardRules.slimPx). Measured with the tags, a few times a second.
+local function fitBars()
+	local camera = Workspace.CurrentCamera
+	if camera == nil or not LiveFlags.isOn(CounterCardRules.LEVEL_FLAG) then
+		return
+	end
+	local points: { Vector2 } = {}
+	local perStud = 0 -- px a stud is wide at the nearest bar
+	local halfTall = math.tan(math.rad(camera.FieldOfView) / 2)
+	for _, entry in shown do
+		local at, onScreen = camera:WorldToViewportPoint(entry.adornee.Position)
+		if entry.slim and onScreen and at.Z > 0 then
+			table.insert(points, Vector2.new(at.X, at.Y))
+			perStud = math.max(perStud, camera.ViewportSize.Y / (2 * halfTall * at.Z))
+		end
+	end
+	local tall = CounterCardRules.SLIM_SIZE.Y * perStud + CounterCardRules.SLIM_PX.Y
+	local px = CounterCardRules.slimPx(CounterCardRules.barRoom(points, tall), perStud)
+	for _, entry in shown do
+		entry.card.wide(px)
+	end
+end
+
+-- (switch tagInside, issue 3875) Whether the player is outside their own walk-in spa, where no tag shows. False with
+-- the switch off, in the older spas (their counter is out in the open) and with no character to ask about.
+local roofedAt = 0 -- os.clock() when the own roof was last over the player
+local function outside(): boolean
+	if not RarityMarkRules.insideOnly(LiveFlags.isOn) or not SpaLayout.inside() then
+		return false
+	end
+	local character = Players.LocalPlayer.Character
+	local root = if character then character:FindFirstChild("HumanoidRootPart") else nil
+	local now = os.clock()
+	if root == nil or not root:IsA("BasePart") or OwnRoof.over((root :: BasePart).Position) then
+		roofedAt = now
+		return false
+	end
+	return RarityMarkRules.hiddenOutside(now - roofedAt)
+end
+
 local function fitTags()
 	local camera = Workspace.CurrentCamera
 	if camera == nil then
@@ -261,13 +317,15 @@ local function fitTags()
 	if not any then
 		return
 	end
-	tagMode = RarityMarkRules.mode(
-		RarityMarkRules.room(points),
-		tagMode,
-		RarityMarkRules.ring(LiveFlags.isOn),
-		RarityMarkRules.always(LiveFlags.isOn),
-		largest
-	)
+	tagMode = if outside()
+		then "none"
+		else RarityMarkRules.mode(
+			RarityMarkRules.room(points),
+			tagMode,
+			RarityMarkRules.ring(LiveFlags.isOn),
+			RarityMarkRules.always(LiveFlags.isOn),
+			largest
+		)
 	for cat, entry in shown do
 		local tag = entry.tag
 		if tag then
@@ -416,7 +474,7 @@ local function add(cat: Instance, figure: Model)
 	local function placeTag()
 		local tag = entry.tag
 		if tag then
-			tag.place(model:GetAttribute(CounterRules.PLACE_ATTRIBUTE), slim)
+			tag.place(rowOf(model), slim)
 		end
 		markTop(model, entry)
 	end
@@ -428,7 +486,7 @@ local function add(cat: Instance, figure: Model)
 	end
 	local function check()
 		if onCounter(model, figure) and on() then
-			entry.card.place(model:GetAttribute(CounterRules.PLACE_ATTRIBUTE))
+			entry.card.place(rowOf(model))
 			placeTag()
 			redraw(model)
 			tintMats()
@@ -459,10 +517,11 @@ local function add(cat: Instance, figure: Model)
 			figure:GetAttributeChangedSignal(LineRecord.DIRT):Connect(faceTag)
 		)
 	end
-	entry.card.place(model:GetAttribute(CounterRules.PLACE_ATTRIBUTE))
+	entry.card.place(rowOf(model))
 	placeTag()
 	redraw(model)
 	tintMats()
+	fitBars()
 	if entry.tag then
 		sizeTags()
 		fitTags()
@@ -586,6 +645,7 @@ function CounterCardController.Start()
 	local flags: { string } = {
 		CounterCardRules.FLAG,
 		CounterCardRules.SLIM_FLAG,
+		CounterCardRules.LEVEL_FLAG,
 		RarityMarkRules.FLAG,
 		RarityMarkRules.RING_FLAG,
 		RarityMarkRules.ALWAYS_FLAG,
@@ -633,6 +693,7 @@ function CounterCardController.Start()
 		if tagClock >= RarityMarkRules.ROOM_SECONDS then
 			tagClock = 0
 			if next(shown) ~= nil then
+				fitBars()
 				fitTags()
 			end
 		end

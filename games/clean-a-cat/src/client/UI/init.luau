@@ -1241,9 +1241,13 @@ end
 -- (crateShelf, issue 2622) The Crates window's cards (CrateShelfRules.cards); `show` opens it (the player's own tap on
 -- the Pets window's crates row), else it is only drawn again.
 function UI.setCrateShelf(cards: { any }, show: boolean?)
-	require(script:WaitForChild("CrateShelf")).set(cards)
+	local shelf = require(script:WaitForChild("CrateShelf"))
+	shelf.set(cards)
 	if show and not windows.CrateShelf.Visible then
-		UI.open("CrateShelf")
+		-- (shelfWhole, issue 3874) once its pictures are in; at once with the switch off
+		shelf.whenReady(function()
+			UI.open("CrateShelf")
+		end)
 	end
 end
 
