@@ -46,7 +46,7 @@ end
 function SmallFit.keep(label: TextLabel, size: number)
 	local limit = label:FindFirstChildOfClass("UITextSizeConstraint")
 	if limit then
-		limit.MinTextSize = LEAST_REAL
+		(limit :: UITextSizeConstraint).MinTextSize = LEAST_REAL
 	end
 	label.TextSize = size
 end
