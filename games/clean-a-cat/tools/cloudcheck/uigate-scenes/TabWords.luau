@@ -56,10 +56,33 @@ local function right(piece)
 	return piece.AbsolutePosition.X + piece.AbsoluteSize.X
 end
 
+-- The Build window with rows in it, as a new player has: with none it is the "All caught up!" note (TabWordsCaughtUp),
+-- and what it showed hung on the scenes run before.
+local function seedBuild()
+	local BuildViewRules = h.UIShim.require("ReplicatedStorage.Shared.BuildViewRules")
+	local function isOn(name)
+		return game:GetService("ReplicatedStorage"):GetAttribute("LiveFlag_" .. name) == true
+	end
+	for _, name in { "buildWindow", "builds", "buildTabs", "tubBuilds", "dirtLevels", "buildCatalogue" } do
+		turnOn(name)
+	end
+	h.UI.setBuildOld(nil)
+	h.UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.BuildWindow").choose("Build")
+	h.UI.setBuild(
+		BuildViewRules.builds({}, { SecondTub = true }, 1000, isOn),
+		BuildViewRules.upgrades(isOn, function(id)
+			return id == "BubbleSoap"
+		end, "Ribbon")
+	)
+end
+
 local function check(windows)
 	local WindowTabs = h.UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.WindowTabs")
 	local LiveFlags = h.UIShim.require("ReplicatedStorage.Shared.LiveFlags")
 	rowOn()
+	if windows[1] == "Build" then
+		seedBuild()
+	end
 	h.UI.setCoins(1234567)
 	h.UI.closeAll()
 	h.UIShim.advance(1.5)
@@ -189,6 +212,24 @@ return {
 				local now = title:GetAttribute("HomeX")
 				if now == 367 or now ~= home then
 					error(string.format("TabWords: the title's left place is %s, was %s", tostring(now), tostring(home)))
+				end
+			end,
+		},
+		{
+			-- nothing left to build: the note's picture and line fill a tablet's tall room, no blank band (emptyspace)
+			"TabWordsCaughtUp",
+			function()
+				h.hud(true)
+				check({ "Build" })
+				h.UI.closeAll()
+				h.UIShim.advance(1.5)
+				h.UI.setHelperTub(nil)
+				h.UI.setBuild({}, {})
+				h.UI.open("Build")
+				h.UIShim.advance(1)
+				local layer = rowOf("Build")
+				if layer and not layer:FindFirstChild("EmptyNote", true) then
+					error("TabWords: no caught up note with nothing to build")
 				end
 			end,
 		},
