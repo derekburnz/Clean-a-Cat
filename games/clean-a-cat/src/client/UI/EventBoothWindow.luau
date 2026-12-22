@@ -1138,7 +1138,7 @@ function EventBoothWindow.draw()
 	-- (boothKeep) what every piece reads: the screen, the looks behind a switch and the device's words
 	local key: string? = nil
 	if keepOn() then
-		key = keyOf({
+		local reads: { any } = {
 			short,
 			scale,
 			tap,
@@ -1148,7 +1148,8 @@ function EventBoothWindow.draw()
 			LiveFlags.isOn(GLOBE_GIFT_FLAG),
 			LiveFlags.isOn(REWARDS_ONE),
 			if LiveFlags.isOn("padGaps") then DeviceWords.say("Tap") else "",
-		})
+		}
+		key = keyOf(reads)
 		if key == drawnKey then
 			clearRefresh(s, short, holder)
 			return

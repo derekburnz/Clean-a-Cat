@@ -83,7 +83,12 @@ return {
 				set(1240, true)
 				h.UIShim.advance(0.5)
 				local shut = pieces()
-				same({}, shut, { Top = true, DailyGiftRow = true, SnowGlobeRow = true, SnowCrateRow = true }, "shut")
+				same(
+					{},
+					shut,
+					{ Top = true, DailyGiftRow = true, SnowGlobeRow = true, SnowCrateRow = true },
+					"shut"
+				)
 
 				h.UI.open("EventBooth")
 				same(shut, pieces(), {}, "on the open's own step")
