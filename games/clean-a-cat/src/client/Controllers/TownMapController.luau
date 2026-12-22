@@ -188,8 +188,15 @@ function TownMapController.Start()
 	refreshSpas()
 	task.spawn(function()
 		while true do
-			UI.setTownCarrying(carrying()) -- does nothing unless it changed: the switch homeDoorCat can turn any time
-			UI.setTownHome(usable() and away())
+			-- (issue 4005) an error here must not end the looks: the button would stay up over every menu
+			local ok, problem = pcall(function()
+				UI.setTownCarrying(carrying()) -- does nothing unless it changed: the switch homeDoorCat can turn any time
+				UI.setTownHome(usable() and away())
+				return nil :: any
+			end)
+			if not ok then
+				warn(`[TownMap] {problem}`)
+			end
 			task.wait(CHECK_SECONDS)
 		end
 	end)

@@ -2,7 +2,8 @@
 -- StationTitleController: hangs the short name (UI/StationTitle) over every station prop standing on Bubble Square
 -- while stationLayout is on, and takes them away when it goes off (issue 2567). Looks once a second, like the walk-up
 -- rings; client only, fires nothing. With signClear (issue 3894) each name is its window's, and ten times a second a
--- name that stands over a HUD piece or the top bar is hidden until it is clear.
+-- name that stands over a HUD piece or the top bar is hidden until it is clear. With teleportSpa (issue 4005) every
+-- name is hidden from the moment a window opens until the last one closes.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
@@ -10,8 +11,10 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
 local StationTitleViewRules = require(Shared:WaitForChild("StationTitleViewRules"))
+local TownMapRules = require(Shared:WaitForChild("TownMapRules"))
 local TownPropRules = require(Shared:WaitForChild("TownPropRules"))
 
+local UI = require(script.Parent.Parent:WaitForChild("UI"))
 local StationTitle = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("StationTitle"))
 
 local StationTitleController = {}
@@ -20,8 +23,9 @@ local LOOK_SECONDS = 1
 local CLEAR_SECONDS = 0.1
 local EVENT_FLAG = "christmasEvent" -- Winter Bells runs (BoothSignController)
 
-local named: { Model } = {} -- the stands that carry a name now
+local named: { Model } = {} -- the stands whose name steps away at times (signClear, teleportSpa)
 local cleared = false -- signClear was on at the last look
+local covered = false -- (teleportSpa) the names are hidden behind an open window now
 
 local function look()
 	local plots = Workspace:FindFirstChild(SpaLayout.PLOTS_FOLDER)
@@ -33,6 +37,7 @@ local function look()
 	local on = LiveFlags.isOn(TownPropRules.LAYOUT_FLAG)
 	local clear = LiveFlags.isOn(StationTitleViewRules.CLEAR_FLAG)
 	local winter = LiveFlags.isOn(EVENT_FLAG)
+	local kept = clear or covered or LiveFlags.isOn(TownMapRules.TELEPORT_FLAG)
 	local found: { Model } = {}
 	local prefix = TownPropRules.NAME_PREFIX
 	for _, child in stations:GetChildren() do
@@ -45,9 +50,13 @@ local function look()
 			model,
 			if on then StationTitleViewRules.text(station, clear, winter) else nil
 		)
-		if on and clear then
+		if on and kept then
 			table.insert(found, model)
-		elseif cleared then
+			if covered then
+				StationTitle.hide(model) -- (teleportSpa) one hung while a window is open
+			end
+		end
+		if cleared and not (on and clear) and not covered then
 			StationTitle.keepClear(model, nil) -- the switch went off: every name shows again
 		end
 	end
@@ -55,10 +64,10 @@ local function look()
 end
 
 local function keepClear()
-	if #named == 0 then
+	if #named == 0 or covered then
 		return
 	end
-	local blocks = StationTitle.hudBoxes()
+	local blocks = if cleared then StationTitle.hudBoxes() else nil
 	for _, model in named do
 		if model.Parent then
 			StationTitle.keepClear(model, blocks)
@@ -66,9 +75,27 @@ local function keepClear()
 	end
 end
 
+-- (teleportSpa, issue 4005) The names go the moment a window opens and come back when the last one closes.
+local function cover(open: boolean)
+	local hide = open and LiveFlags.isOn(TownMapRules.TELEPORT_FLAG)
+	if hide == covered then
+		return
+	end
+	covered = hide
+	for _, model in named do
+		if model.Parent and hide then
+			StationTitle.hide(model)
+		elseif model.Parent then
+			StationTitle.keepClear(model, nil) -- back on show, then the look below hides one over a HUD piece
+		end
+	end
+	keepClear()
+end
+
 function StationTitleController.Init(_controllers: { [string]: any }) end
 
 function StationTitleController.Start()
+	UI.onWindowsChanged(cover)
 	task.spawn(function()
 		while true do
 			local ok, problem = pcall(function()
