@@ -58,7 +58,7 @@ local HUD_FLAG = "gameHud"
 
 export type Step = { icon: string, say: string }
 
-local MAX_STEPS = 7 -- HUD.STEPS' length: one row each at most
+local MAX_STEPS = 8 -- HUD.STEPS' length and the dry's own row (washTidy): one row each at most
 local EDGE = Vector2.new(16, 14) -- real px from the root's top left, as the HUD's button row
 local DONE_FILL = Color3.fromHex("E7F6EF")
 -- Design px. Model icons are never drawn under 48 (Design-Agent).
@@ -83,6 +83,9 @@ local PHONE = {
 	corner = 12,
 	edge = 3,
 	space = 8,
+	-- (switch washTidy, issue 3893) a row's height while Give up has the corner under the list: a seven step wash still
+	-- ends above it on the shortest phone (705 x 338)
+	tidyRow = 36,
 }
 
 type Row = {
@@ -214,6 +217,7 @@ redraw = function()
 	local small = StepList.isCompact()
 	local phone = StepList.isPhone()
 	local tight = small or phone
+	local phoneRow = if LiveFlags.isOn("washTidy") then PHONE.tidyRow else PHONE.row
 	local pad = UDim.new(0, if small then SMALL.pad elseif phone then PHONE.pad else PAD)
 	p.padding.PaddingLeft, p.padding.PaddingRight = pad, pad
 	p.padding.PaddingTop, p.padding.PaddingBottom = pad, pad
@@ -259,7 +263,7 @@ redraw = function()
 		local read = LiveFlags.isOn(Kit.HUD_READ_FLAG)
 		row.frame.Size = if small
 			then UDim2.fromOffset(SMALL.width, SMALL.row)
-			elseif phone then UDim2.fromOffset(PHONE.width, PHONE.row)
+			elseif phone then UDim2.fromOffset(PHONE.width, phoneRow)
 			else UDim2.fromOffset(if read then WIDTH_READ else WIDTH, ROW)
 		local iconSide = if small then SMALL.icon elseif phone then PHONE.icon else ICON
 		local tickSide = if small then SMALL.tick elseif phone then PHONE.tick else TICK
@@ -303,6 +307,7 @@ function StepList.onFlagsChanged(fn: () -> ())
 			StepList.TRIM_FLAG,
 			StepList.ONE_FLAG,
 			"listStays",
+			"washTidy",
 			HUD_FLAG,
 			Kit.HUD_READ_FLAG,
 		}

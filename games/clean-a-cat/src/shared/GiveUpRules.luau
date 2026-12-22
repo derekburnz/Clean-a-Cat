@@ -56,10 +56,12 @@ function GiveUpRules.word(sure: boolean): string
 end
 
 -- Px from the screen's left edge to the button: the corner, or on a touch screen just right of the thumbstick's zone
--- so a thumb on the stick never presses it.
-function GiveUpRules.left(touch: boolean, scale: number): number
+-- so a thumb on the stick never presses it. `still` (switch washTidy, issue 3893): walking is paused in the wash's
+-- close-up view, so there is no stick to keep clear of and the corner itself is free; beside the zone the button stood
+-- over the tub on a small phone.
+function GiveUpRules.left(touch: boolean, scale: number, still: boolean?): number
 	local edge = math.floor(GiveUpRules.EDGE * scale + 0.5)
-	if touch then
+	if touch and not still then
 		return math.max(edge, GiveUpRules.ZONE_WIDE + GiveUpRules.CLEAR)
 	end
 	return edge

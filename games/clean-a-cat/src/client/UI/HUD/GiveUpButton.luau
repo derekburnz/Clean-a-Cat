@@ -4,11 +4,13 @@
 -- stuck and it will just make the cat go back to owner in waiting area". One small cream pill in the bottom left: a
 -- left pointing arrow (the cat goes back) and the word "Give up". The first tap turns it gold and asks "Sure?" for
 -- GiveUpRules.CONFIRM_SECONDS; a second tap in that time gives up, and it goes back to cream by itself if none comes.
--- On a touch screen it stands just right of the thumbstick's zone, so a thumb on the stick never presses it. It is a
+-- On a touch screen it stands just right of the thumbstick's zone, so a thumb on the stick never presses it; (switch
+-- washTidy, issue 3893) in the wash's close-up view walking is paused, so there it has the corner itself. It is a
 -- quiet pill, 44 design px tall (never under 44 real px), with the same thin edge as the Drop button.
 --
 --   GiveUpButton.build(playerGui, press)   makes it once, hidden; press() runs on the confirming tap
---   GiveUpButton.set(shown)                shows or hides it (ScrubController.giveUpChanged, via HudController)
+--   GiveUpButton.set(shown, still)         shows or hides it (ScrubController.giveUpChanged, via HudController);
+--                                          `still`: walking is paused (the close-up view)
 --
 -- UI never fires remotes: press() is ScrubController.giveUp, which asks the server.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -33,6 +35,7 @@ local button: TextButton? = nil
 local label: TextLabel? = nil
 local gradient: UIGradient? = nil
 local shown = false
+local still = false
 local surePressedAt: number? = nil
 local onPress: (() -> ())? = nil
 local turn = 0 -- bumped on each tap, so an old "Sure?" timeout does nothing
@@ -49,7 +52,7 @@ local function redraw()
 	local scale = Kit.screenScale()
 	b.Size = UDim2.fromOffset(0, GiveUpRules.height(scale))
 	local touch = UserInputService.TouchEnabled
-	b.Position = UDim2.new(0, GiveUpRules.left(touch, scale), 1, -math.floor(BOTTOM * scale + 0.5))
+	b.Position = UDim2.new(0, GiveUpRules.left(touch, scale, still), 1, -math.floor(BOTTOM * scale + 0.5))
 	l.TextSize = math.floor(TEXT * scale + 0.5)
 	local asking = surePressedAt ~= nil
 	l.Text = GiveUpRules.word(asking)
@@ -88,9 +91,10 @@ local function press()
 	end)
 end
 
-function GiveUpButton.set(on: boolean)
-	if shown ~= on then
-		shown = on
+function GiveUpButton.set(on: boolean, walkPaused: boolean?)
+	local paused = walkPaused == true
+	if shown ~= on or still ~= paused then
+		shown, still = on, paused
 		reset()
 	end
 end
