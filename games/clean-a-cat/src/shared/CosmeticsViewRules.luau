@@ -117,6 +117,14 @@ CosmeticsViewRules.SHOP_GROUP = table.freeze({ key = "shop", say = "Shop" })
 CosmeticsViewRules.SHOP_ICON = PatternLookRules.COIN_ICON
 CosmeticsViewRules.EMPTY_SAY = "No decor yet: get it from the CatPass and Decor Crates"
 
+-- (looksBare, issue 3920; Derek 2026-12-22 on the worn looks and "8 / 14" under the Looks tabs: "i said to remove this
+-- area from looks juts adds bloat") The Looks window has no status line.
+CosmeticsViewRules.BARE_FLAG = "looksBare"
+-- (looksOwned, issue 3921; Derek 2026-12-22: "remove being able to see locked (not owned) styles from the looks area")
+-- The Looks window lists only the looks the player has. A coin wallpaper on sale stays while Looks still has the spa
+-- looks (spaDecorTab off): this window is the only place that sells it.
+CosmeticsViewRules.LOOKS_OWNED_FLAG = "looksOwned"
+
 -- (decorOwned) The pictures of the empty Spa decor window: where decor comes from (the CatPass first, the big one when
 -- the window fills its room, then a Decor Crate)
 function CosmeticsViewRules.emptyPictures(): { string }
@@ -125,13 +133,25 @@ end
 
 -- The tiles of tab `kind` from the window's tiles by kind: a Spa decor group's are its spa looks. `ownedOnly` is the
 -- switch decorOwned: a group keeps only the looks on or owned, and the Shop group holds the coin looks not bought yet.
+-- `looksOwned` is the switch of that name: a Looks tab keeps only the looks on or owned.
 function CosmeticsViewRules.tilesOf(
 	tiles: { [string]: { Tile } },
 	kind: string,
-	ownedOnly: boolean?
+	ownedOnly: boolean?,
+	looksOwned: boolean?
 ): { Tile }
 	if string.sub(kind, 1, #CosmeticsViewRules.DECOR_PREFIX) ~= CosmeticsViewRules.DECOR_PREFIX then
-		return tiles[kind] or {}
+		local looks: { Tile } = tiles[kind] or {}
+		if not looksOwned then
+			return looks
+		end
+		local kept: { Tile } = {}
+		for _, each in looks do
+			if each.state ~= "locked" or each.from == PatternLookRules.COIN_ICON then
+				table.insert(kept, each)
+			end
+		end
+		return kept
 	end
 	local group = string.sub(kind, #CosmeticsViewRules.DECOR_PREFIX + 1)
 	local shop = group == CosmeticsViewRules.SHOP_GROUP.key

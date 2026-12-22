@@ -24,6 +24,7 @@ Derek asked on 2026-12-16 (issue 3323) for his preferences to be written down fo
 | [menus-and-windows](preferences/menus-and-windows.md) | window size, place, opening and closing | ui, design |
 | [window-parts](preferences/window-parts.md) | inside a window: claims, buttons, rewards, odds, arrows | ui, design |
 | [menu-screens](preferences/menu-screens.md) | single screens: Rewards, advent, shop, expeditions, stall, leave, Index | ui, design |
+| [pets-and-crates](preferences/pets-and-crates.md) | pets, rarity, Equip best, crate and gift rolls | gameplay, ui, vfx, animation, design |
 | [wash-loop](preferences/wash-loop.md) | the core wash loop, guides, tap targets, game feel | gameplay, ui, vfx, animation, design |
 | [world-and-town](preferences/world-and-town.md) | props, signs, marks, gifts, the town | gameplay, model, design, vfx |
 | [models-and-art](preferences/models-and-art.md) | cats, models, pictures, store art | model, store-art |
@@ -54,7 +55,7 @@ Derek asked on 2026-12-16 (issue 3323) for his preferences to be written down fo
 | [off-switch-still-costs](recurring/off-switch-still-costs.md) | ui, motion-fx | 3+ PRs |
 | [stray-or-cut-files](recurring/stray-or-cut-files.md) | all | 6+ PRs |
 | [threads-stop-early](recurring/threads-stop-early.md) | coordinator, all | repeated asks |
-| [window-loads-in-view](recurring/window-loads-in-view.md) | ui | 2 asks from Derek |
+| [window-loads-in-view](recurring/window-loads-in-view.md) | ui | 7 asks from Derek |
 | [window-empty-space](recurring/window-empty-space.md) | ui | 2 issues |
 | [unclear-menu-parts](recurring/unclear-menu-parts.md) | ui, design, gameplay | 5 asks from Derek |
 | [tap-answers-late](recurring/tap-answers-late.md) | ui, gameplay | 3 issues |

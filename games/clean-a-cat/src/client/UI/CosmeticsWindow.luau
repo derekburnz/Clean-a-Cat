@@ -38,6 +38,7 @@ local CosmeticsViewRules = require(Shared:WaitForChild("CosmeticsViewRules"))
 local GapTidyRules = require(Shared:WaitForChild("GapTidyRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local PatternLookRules = require(Shared:WaitForChild("PatternLookRules"))
+local RoomFillRules = require(Shared:WaitForChild("RoomFillRules"))
 
 local BuyGuard = require(script.Parent:WaitForChild("BuyGuard"))
 local DeviceWords = require(script.Parent:WaitForChild("DeviceWords"))
@@ -163,6 +164,21 @@ local function ownedOn(): boolean
 		and LiveFlags.isOn(CosmeticsViewRules.SPA_FLAG)
 end
 
+-- (looksBare, issue 3920) no line of the worn looks and counts under the Looks tabs
+local function bareOn(): boolean
+	return LiveFlags.isOn(CosmeticsViewRules.BARE_FLAG)
+end
+
+-- (looksOwned, issue 3921) the Looks window lists only the looks the player has
+local function looksOwnedOn(): boolean
+	return LiveFlags.isOn(CosmeticsViewRules.LOOKS_OWNED_FLAG)
+end
+
+-- Whether `view` lists only owned looks: All and Mine would show the same tiles, so it has no chips
+local function onlyOwned(view: View): boolean
+	return if view.name == CosmeticsViewRules.SPA_WINDOW then ownedOn() else looksOwnedOn()
+end
+
 -- The tabs `view` shows now: the Looks window's kinds, or (spaDecorTab) the Spa decor window's groups.
 local function tabsOf(view: View): { CosmeticsViewRules.Tab }
 	return CosmeticsViewRules.tabsIn(
@@ -176,7 +192,7 @@ end
 
 -- The tiles of `view`'s tab `kind`
 local function tilesOf(kind: string): { CosmeticsViewRules.Tile }
-	return CosmeticsViewRules.tilesOf(state.tiles, kind, ownedOn())
+	return CosmeticsViewRules.tilesOf(state.tiles, kind, ownedOn(), looksOwnedOn())
 end
 
 local function box(name: string, parent: Instance): Frame
@@ -319,8 +335,14 @@ local function filterChips(
 end
 
 -- (looksEasy) the line under the tabs: the worn look's picture and name and the count owned at the left, the All and
--- Mine chips at the right
-local function statusRow(view: View, s: Sizes, parent: Instance, all: { CosmeticsViewRules.Tile })
+-- Mine chips at the right (`withChips` false: none, looksOwned)
+local function statusRow(
+	view: View,
+	s: Sizes,
+	parent: Instance,
+	all: { CosmeticsViewRules.Tile },
+	withChips: boolean
+)
 	local status = CosmeticsViewRules.status(all)
 	local line = box("Status", parent)
 	line.LayoutOrder = 3
@@ -360,6 +382,9 @@ local function statusRow(view: View, s: Sizes, parent: Instance, all: { Cosmetic
 	local owned = strip("Owned", left, s.tab, 2)
 	icon(CosmeticsViewRules.ICON, s.icon - 4, owned, 1)
 	words(`{status.owned} / {status.total}`, s.small, owned, 2).TextColor3 = Kit.GOLD_TEXT
+	if not withChips then
+		return
+	end
 	local chips = filterChips(view, s, line, status.owned, 2)
 	chips.AnchorPoint = Vector2.new(1, 0.5)
 	chips.Position = UDim2.fromScale(1, 0.5)
@@ -760,14 +785,13 @@ local function heads(
 )
 	-- (spaDecorTab, issue 3768; Derek 2026-12-21 on the Spa decor tab: "remove the thing showing check mark beside
 	-- ginger bread counter +2 and remove that line and the 8/14 also it just adds bloat and confusion") the Spa decor
-	-- window has no status line: the chips end its tab row on every screen, as on a short one. Looks keeps it for now:
-	-- with it gone the pets' grid leaves a blank band under its rows on a tablet (its fill and windowBig's growth
-	-- disagree; UI gate LooksEasyOutfits at ipadminidev)
-	local inRow = short or view.name == CosmeticsViewRules.SPA_WINDOW
+	-- window has no status line: the chips end its tab row on every screen, as on a short one.
+	-- (looksBare, issue 3920; Derek 2026-12-22: "i said to remove this area from looks juts adds bloat") nor has Looks
+	local inRow = short or view.name == CosmeticsViewRules.SPA_WINDOW or bareOn()
 	local pills = #tabsOf(view) > 1
-	-- (decorOwned) every look the Spa decor window shows is the player's: All and Mine would be the same, so no chips,
+	-- (decorOwned, looksOwned) every look the window shows is the player's: All and Mine would be the same, so no chips,
 	-- and with one group or none no tab row either (an empty row was a blank band over the empty note)
-	local chips = not (ownedOn() and view.name == CosmeticsViewRules.SPA_WINDOW)
+	local chips = not onlyOwned(view)
 	if pills or (easy and inRow and chips) then
 		clearTabs(view, s, holder, pills)
 	end
@@ -786,7 +810,7 @@ local function heads(
 			fitTabRow(tabsLine)
 		end
 	elseif easy then
-		statusRow(view, s, holder, all)
+		statusRow(view, s, holder, all, chips)
 	end
 end
 
@@ -879,6 +903,8 @@ draw = function(view: View, keep: boolean?)
 		tostring(LiveFlags.isOn(CosmeticsViewRules.ACCESSORY_FLAG)),
 		tostring(LiveFlags.isOn(CosmeticsViewRules.SPA_FLAG)),
 		tostring(ownedOn()),
+		tostring(bareOn()),
+		tostring(looksOwnedOn()),
 	}, " ")
 	local spareRead = spareNow(w)
 	if
@@ -1000,7 +1026,8 @@ draw = function(view: View, keep: boolean?)
 	layout.SortOrder = Enum.SortOrder.LayoutOrder
 	layout.Parent = grid
 	local spaOwned = ownedOn() and view.name == CosmeticsViewRules.SPA_WINDOW
-	local shown: { CosmeticsViewRules.Tile } = if easy and not spaOwned
+	local owned = onlyOwned(view)
+	local shown: { CosmeticsViewRules.Tile } = if easy and not owned
 		then CosmeticsViewRules.filter(all, view.filter)
 		else all
 	-- (gapTidy) four looks as two rows of two wide cards in the grid's room, fewer as one row of larger ones (one row
@@ -1053,6 +1080,9 @@ draw = function(view: View, keep: boolean?)
 	end
 	Window.filled(w, spare + took)
 	if roomFill then
+		if looksOwnedOn() and view.name == CosmeticsViewRules.WINDOW then
+			grid:SetAttribute(RoomFill.MOST_ATTR, RoomFillRules.FEW_ZOOM) -- a few owned looks show bigger
+		end
 		RoomFill.spread(scroll, grid, tidy)
 	end
 	if LiveFlags.isOn(CLEAR_FLAG) then
@@ -1062,7 +1092,7 @@ draw = function(view: View, keep: boolean?)
 			easy = easy,
 			scroll = scroll,
 			grid = grid,
-			note = easy and #shown == 0,
+			note = (easy or owned) and #shown == 0,
 			base = base,
 			state = state,
 			tab = view.tab,
@@ -1079,7 +1109,7 @@ draw = function(view: View, keep: boolean?)
 	end
 	if spaOwned and #shown == 0 then
 		emptyDecor(s, scroll, width - 2 * s.pad, gridH + spare, roomFill)
-	elseif easy and #shown == 0 and roomFill then
+	elseif (easy or owned) and #shown == 0 and roomFill then
 		-- (roomFill) Mine with none owned yet: the CatPass's picture big in the middle of the grid's room
 		RoomFill.note(
 			scroll,
@@ -1089,7 +1119,7 @@ draw = function(view: View, keep: boolean?)
 			gridH + spare,
 			s.small
 		)
-	elseif easy and #shown == 0 then
+	elseif (easy or owned) and #shown == 0 then
 		-- (looksEasy) Mine with none owned yet: where looks come from, as a picture
 		local empty = strip("Empty", scroll, s.tab, 0)
 		empty.AnchorPoint = Vector2.new(0.5, 0)
@@ -1120,8 +1150,7 @@ swap = function(view: View, kind: string)
 		return
 	end
 	local all: { CosmeticsViewRules.Tile } = tilesOf(view.tab)
-	local shown: { CosmeticsViewRules.Tile } = if d.easy
-			and not (ownedOn() and view.name == CosmeticsViewRules.SPA_WINDOW)
+	local shown: { CosmeticsViewRules.Tile } = if d.easy and not onlyOwned(view)
 		then CosmeticsViewRules.filter(all, view.filter)
 		else all
 	-- (gapTidy) a tab of few looks is a drawing of its own
