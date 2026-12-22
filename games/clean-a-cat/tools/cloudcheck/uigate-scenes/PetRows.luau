@@ -6,7 +6,9 @@
 --   PetsRowsFew: two pets: one row, and the empty slots under it take the list's view down to its foot.
 --   PetsRowsMany: thirty-two pets: the list scrolls and its last row ends at the canvas's end.
 --   PetsRowsFollow: two pets, and the list made shorter and taller after the window drew it, as the window's
---     placement does: the empty rows still end at the list's foot.
+--     placement does: the empty rows still end at the list's foot. Outside dev's switch state only, with the
+--     window's fill (tabFill, roomFill) off: a list's height changed by hand sets that loop off, and the room it
+--     then kept on the card changed the next file's Pets scene (PetsSlotsFillPop at desktop).
 -- Each fails (a script error, which the gate counts) when, on a screen that is not short, a row's tiles differ in top
 -- or height, a row has more than 24 design px of blank under the lowest piece of EVERY one of its tiles (the blank
 -- area of the finding: a row as tall as some other row's pet), two rows or a tile and an empty slot overlap, or a
@@ -91,13 +93,17 @@ local function listOf()
 	return nil
 end
 
-local function open(pets)
-	local devState = game:GetService("ReplicatedStorage"):GetAttribute("UIGatePin_windowRoom")
-		== true
+-- dev's switch state (every switch pinned on), where a scene's own switches do nothing
+local function devState()
+	return game:GetService("ReplicatedStorage"):GetAttribute("UIGatePin_windowRoom") == true
+end
+
+-- `without`: switches of the chain this scene leaves off
+local function open(pets, without)
 	h.hud(true)
-	if not devState then
+	if not devState() then
 		for _, name in CHAIN do
-			h.flag(name, true)
+			h.flag(name, not (without and without[name]))
 		end
 	end
 	h.UI.closeAll()
@@ -352,13 +358,13 @@ return {
 				local list = open({
 					{ id = 1, kind = "Icicle", star = 1, slot = "player" },
 					{ id = 2, kind = "Ghost", star = 1 },
-				})
+				}, { tabFill = true, roomFill = true })
 				if list == nil then
 					return
 				end
 				local rows = check("two pets", list)
 				local scale, short = Kit.screenScale()
-				if rows == nil or short then
+				if rows == nil or short or devState() then
 					return
 				end
 				-- The window's placement trims or grows the list after the Pets window drew it. Seen at the tablet dev
