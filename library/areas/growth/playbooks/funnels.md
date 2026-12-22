@@ -140,3 +140,12 @@ Answers "do players in the Winter Bells event find it and use it". Rules in `Eve
 | 5 | third_bell_buy | the third |
 
 How to read it: event_seen to first_bells is players who never did a task during the event; first_bells to booth_opened is the booth not found (or not tapped); booth_opened to first_bell_buy is price or the items. Bells by source and sink are on the Economy page, advent doors in the custom event `advent_door`. A player who buys before the booth report arrives fills in booth_opened, so with `leaveTrack` off step 3 equals step 4.
+
+## The goals funnel: goals_v1 (switch goalFunnel, issue 4010)
+Derek, 2026-12-22: "make a funnel that follows the goals to see what goal people stop at". Rules in `GoalFunnelRules`, sent by `GoalFunnelService`. One run per save, no fields: read by Roblox's platform filter. Eight funnels of Roblox's ten with it.
+
+Step 1 is the goal card showing its first goal (Suds is named). Each step after it is one goal **done**, in the order of the goal card: 1 first_goal_shown, 2 wash_first_cats, 3 hire_jo, 4 open_play_gift, 5 buy_bubble_soap, 6 build_second_tub, 7 claim_check_in_gift, 8 find_your_gift, 9 wash_special_visitor, 10 open_a_crate, 11 give_jo_a_pet, 12 visit_market, 13 build_waiting_chairs, 14 build_wood_counter, 15 upgrade_brush, 16 wash_muddy_cats, 17 open_3_crates, 18 claim_index_reward, 19 level_up_jo, 20 visit_top_players, 21 reach_spa_level_2, 22 open_cat_hotel, 23 build_third_tub, 24 visit_whats_new, 25 hire_sam, 26 fuse_pets, 27 wash_10_cats, 28 upgrade_counter, 29 upgrade_seats, 30 reach_spa_level_3, 31 build_fourth_tub, 32 start_garden.
+
+How to read it: the drop from one step to the next is the players who stopped on the next step's goal. A drop at open_play_gift means they hired Jo and never opened a play gift. The biggest drop is the goal to fix first. Players still working on a goal look like a drop too, so read a day's new players a few days later, and expect the late builds (from reach_spa_level_2 on) to fill slowly.
+
+What counts: a goal is done when the card moves past it. A goal passed without being asked (its switch off) counts with the next goal done, so it shows no drop of its own. Only saves still on their first goal when the switch goes on start the funnel. What happens before the goal card is `onboarding_v3`. A goal added, removed or moved turns the spec red: give the new list a new name (`goals_v2`) once this one has sent on live.
