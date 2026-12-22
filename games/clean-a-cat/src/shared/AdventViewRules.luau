@@ -295,4 +295,24 @@ function AdventViewRules.hides(d: AdventRules.Door, hiddenOn: boolean): boolean
 	return hiddenOn and d.state ~= "open"
 end
 
+-- (switch adventCalm, issue 4008; Derek 2026-12-22: "the advent days are highlighted weirdly like 24 is highlighted
+-- when its not 23 yet") What a door is painted as. Before it, door 24 was gold from the first day and the doors to
+-- come had bright festive colours, so days nobody can open yet looked ready. With `calm` only a door to tap now is
+-- gold ("ready"), door 24 too, and every door still to come is the same plain "later" with a small clock.
+AdventViewRules.CALM_FLAG = "adventCalm"
+AdventViewRules.LATER_ICON = "Clock"
+
+export type Paint = "open" | "missed" | "ready" | "later" | "star" | "shut"
+
+function AdventViewRules.paint(d: AdventRules.Door, calm: boolean): Paint
+	if d.state == "open" then
+		return "open"
+	elseif d.state == "missed" then
+		return "missed"
+	elseif calm then
+		return if d.state == "today" then "ready" else "later"
+	end
+	return if d.big then "star" else "shut" -- star: always gold; shut: its festive colour (adventLook) or cream
+end
+
 return table.freeze(AdventViewRules)

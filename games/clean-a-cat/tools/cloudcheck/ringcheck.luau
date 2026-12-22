@@ -5,7 +5,8 @@
 --   for every station that still shows a hand prompt: press it, then walk away (a window it opened must close);
 --   with ringBack on, every ring of a stand that steps back keeps its inner rim off the tan road round the fountain
 --   (TownPropRules.ROAD_EDGE studs out or more; issue 3600: the free pet stand stepped back with a full size ring).
---   the Spa button in town (homeFar): shown far out, also with a cat waiting at the counter, hidden with one in the arms.
+--   the Spa button in town (homeFar): shown far out, also with a cat waiting at the counter, hidden with one in the arms;
+--   with teleportSpa, the button and the stands' names go at once when a menu opens and come back when it closes.
 -- Prints one line per finding: "RING <key>", "CHECK <key>" and "FAIL <key> <what>", key = <station>:<state>:<step>.
 local h, UIShim = ...
 local UI = h.UI
@@ -325,6 +326,63 @@ do
 		look("far", far, nil, true)
 		look("far-cat-waiting", far, CarryRules.DOOR, true)
 		look("far-cat-in-arms", far, CarryRules.ARMS, false)
+		-- (teleportSpa, issue 4005) a menu opened far from home: the button and the stands' names go within a frame or two,
+		-- not at the controller's next look, stay away while it is open, and come back once it closes
+		if LiveFlags.isOn(TownMapRules.TELEPORT_FLAG) then
+			local StationTitleViewRules = need("ReplicatedStorage.Shared.StationTitleViewRules")
+			local titles = need(CONTROLLERS .. "StationTitleController")
+			titles.Init(all)
+			titles.Start()
+			look("far-again", far, nil, true)
+			local pill = player.PlayerGui:FindFirstChild("HomeBar"):FindFirstChild("HomeSpa")
+			local function namesShown(): (number, number)
+				local shown, count = 0, 0
+				for _, model in stations:GetChildren() do
+					local name = model:FindFirstChild(StationTitleViewRules.NAME, true)
+					if name then
+						count += 1
+						shown += if name.Enabled then 1 else 0
+					end
+				end
+				return shown, count
+			end
+			local before, count = namesShown()
+			out(`CHECK SpaButton:menu ({before} of {count} stand names shown before)`)
+			if count == 0 or before == 0 then
+				out("FAIL SpaButton:menu no stand name shows with no menu open, so hiding them proves nothing")
+			end
+			local function expectHidden(step: string)
+				local shown = namesShown()
+				if pill.Visible then
+					out(`FAIL SpaButton:{step} the Spa button shows over the open menu`)
+				end
+				if shown > 0 then
+					out(`FAIL SpaButton:{step} {shown} stand names show over the open menu`)
+				end
+			end
+			for _, window in { "Shop", "CatPass", "Pets" } do
+				UI.open(window)
+				UIShim.advance(0.05)
+				if not UI.isOpen(window) then
+					out(`FAIL SpaButton:menu-{window} the window did not open`)
+				end
+				expectHidden(`menu-{window}-opens`)
+				UIShim.advance(1)
+				expectHidden(`menu-{window}-open`)
+				UI.closeAll()
+				UIShim.advance(1.2)
+				if not pill.Visible then
+					out(`FAIL SpaButton:menu-{window}-closed the Spa button did not come back`)
+				end
+				if namesShown() < before then
+					out(`FAIL SpaButton:menu-{window}-closed the stand names did not come back`)
+				end
+			end
+			local words = pill:FindFirstChild("Label")
+			if words == nil or words.Text ~= TownMapRules.TELEPORT_WORD then
+				out("FAIL SpaButton:word the button does not read Teleport Spa")
+			end
+		end
 		look("back-home", home, CarryRules.DOOR, false)
 	end
 end

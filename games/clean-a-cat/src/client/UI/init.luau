@@ -267,6 +267,8 @@ local function syncControls()
 			break
 		end
 	end
+	-- (teleportSpa, issue 4005) the town's Teleport Spa button goes the moment a menu opens
+	require(script:WaitForChild("TownMapCard")).setCovered(anyOpen or popShown)
 	-- with windowClear (issue 1038) the HUD's buttons step aside while a window is open, so the window never sits
 	-- over them
 	if anyOpen ~= windowOpen then
@@ -344,6 +346,8 @@ function UI.init()
 	require(script:WaitForChild("HUD"):WaitForChild("PictureReady")).start(playerGui)
 	-- (rewardBurst, issue 2568) when the player last tapped a Claim button, so its reward shows as the lively pop
 	require(script:WaitForChild("ClaimTap")).start(playerGui)
+	-- switch joinFast (issue 3997): one output line with how long each step of the join took
+	require(script:WaitForChild("JoinTimes")).start()
 	local hud = Instance.new("ScreenGui")
 	hud.Name = "HUD"
 	hud.ResetOnSpawn = false
@@ -1902,8 +1906,8 @@ function UI.setTownNew(station: string, on: boolean)
 	SideButtons.setAlert(card.WINDOW, card.anyNew())
 end
 
--- (townMap) The Home button while the player is away from their spa; it waits while a window is open, during a wash
--- and while the game HUD is off.
+-- (townMap) The Home button while the player is away from their spa; it waits while a window is open (with teleportSpa
+-- syncControls hides it the moment one opens), during a wash and while the game HUD is off.
 function UI.setTownHome(away: boolean)
 	local shown = away
 		and LiveFlags.isOn("gameHud")

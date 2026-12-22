@@ -462,6 +462,15 @@ local Cues: { [string]: Cue } = {
 		volume = 0.5,
 		voices = 1,
 	},
+	-- synth: assets/clean-a-cat/audio/synth/wash_music.py, the store page video's tune as a whole song (issue 4021). Plays
+	-- only during a wash (Audio/WashMusic, switch washMusic). Uploaded under the group 2026-12-22 (upload-asset run
+	-- 51193518392); an empty ids list would keep the spa songs on.
+	washMusicA = {
+		ids = { "rbxassetid://96107591440578" },
+		group = "Music",
+		volume = 0.5,
+		voices = 1,
+	}, -- CleanACat_Music_WashA, Bubble Rush
 	-- synth: assets/clean-a-cat/audio/synth/xmas_music.py, public domain carols in new arrangements (issue 2513).
 	-- The "outdoor" playlist (Playlist.luau, switch xmasMusic). Uploaded under the group 2026-12-09 (upload-asset run
 	-- 48371647852); an empty ids list would fall back to the spa songs.

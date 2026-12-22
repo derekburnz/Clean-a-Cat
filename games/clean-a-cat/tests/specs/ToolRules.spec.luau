@@ -240,5 +240,29 @@ return function()
 				expect(why).to.equal("Needs 3000 coins")
 			end
 		)
+
+		it("goes up again with toolSteep, level 3 the most (issue 4014)", function()
+			local function steep(flag: string): boolean
+				return on(flag) or flag == "toolSteep"
+			end
+			expect(ToolRules.priceOf("BubbleSoap", steep)).to.equal(30)
+			for _, kind in ToolRules.KINDS do
+				local second = ToolRules.idAt(kind, 2) :: string
+				local third = ToolRules.idAt(kind, 3) :: string
+				expect(ToolRules.priceOf(second, steep) >= ToolRules.priceOf(second, on)).to.equal(
+					true
+				)
+				expect(ToolRules.priceOf(third, steep) >= 4 * ToolRules.priceOf(third, on)).to.equal(
+					true
+				)
+			end
+			-- nothing without toolRows under it
+			expect(ToolRules.priceOf("ClipperL3", function(flag: string): boolean
+				return flag == "toolSteep"
+			end)).to.equal(1500)
+			local w: ToolRules.Wallet = { coins = 12000, tools = { ShowerL2 = true } }
+			expect(ToolRules.buy(w, "ShowerL3", steep)).to.equal(12000)
+			expect(w.coins).to.equal(0)
+		end)
 	end)
 end

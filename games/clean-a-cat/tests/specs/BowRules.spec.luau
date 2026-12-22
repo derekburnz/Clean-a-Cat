@@ -48,6 +48,25 @@ return function()
 			expect(save.bows.Silk).to.equal(nil)
 		end)
 
+		it("costs more with toolSteep, the check and the buy alike (issue 4014)", function()
+			local function steep(flag: string): boolean
+				return flag == "toolSteep"
+			end
+			expect(BowRules.priceOf("Silk")).to.equal(150)
+			for _, tier in BowRules.TIERS do
+				expect(BowRules.priceOf(tier, steep) >= BowRules.priceOf(tier)).to.equal(true)
+			end
+			local save = newSave(299)
+			local ok, reason = BowRules.canBuy(save, "Silk", steep)
+			expect(ok).to.equal(false)
+			expect(reason).to.equal("1 more coins for the Silk bow")
+			save.coins = 12_800
+			expect(BowRules.buy(save, "Silk", steep)).to.equal(300)
+			expect(BowRules.buy(save, "Satin", steep)).to.equal(2500)
+			expect(BowRules.buy(save, "Golden", steep)).to.equal(10_000)
+			expect(save.coins).to.equal(0)
+		end)
+
 		it("refuses a made up tier", function()
 			expect(BowRules.clean("Diamond")).to.equal(nil)
 			expect(BowRules.clean(3)).to.equal(nil)

@@ -2,12 +2,13 @@
 
 Written by `.claude/skills/audio-pipeline/scripts/audio_gate.py` for `assets/clean-a-cat/audio`. Do not edit by hand; rerun the script. Budgets: audio-pipeline section 5. PASS means measured clean, not that it sounds right: a person still listens.
 
-55 files: 50 PASS, 5 WARN, 0 FAIL.
+56 files: 50 PASS, 6 WARN, 0 FAIL.
 
 | file | kind | s | ch | Hz | KB | LUFS | peak dBTP | lead ms | seam | verdict | notes |
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | `music/CleanACat_Music_SpaA.ogg` | music | 83.48 | 2 | 48000 | 1615 | -18.0 | -3.2 | - | listen | WARN | level changes -16 -> -29 dB across the seam (fade or gap) |
 | `music/CleanACat_Music_SpaB.ogg` | music | 96.00 | 2 | 48000 | 1577 | -18.0 | -5.2 | - | ok | PASS |  |
+| `music/CleanACat_Music_WashA.ogg` | music | 94.43 | 2 | 48000 | 1829 | -18.0 | -2.7 | - | listen | WARN | level changes -15 -> -23 dB across the seam (fade or gap) |
 | `music/CleanACat_Music_XmasBells.ogg` | music | 130.91 | 2 | 48000 | 2289 | -18.0 | -4.5 | - | listen | WARN | level changes -15 -> -32 dB across the seam (fade or gap) |
 | `music/CleanACat_Music_XmasHalls.ogg` | music | 137.14 | 2 | 48000 | 2298 | -18.0 | -3.6 | - | listen | WARN | level changes -13 -> -27 dB across the seam (fade or gap) |
 | `music/CleanACat_Music_XmasNight.ogg` | music | 130.91 | 2 | 48000 | 1890 | -18.0 | -5.2 | - | listen | WARN | level changes -17 -> -26 dB across the seam (fade or gap) |
