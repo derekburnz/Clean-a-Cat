@@ -11,6 +11,9 @@
 --                                                   Expeditions window on walk-up, as every town stand's ring does:
 --                                                   its own switch with expeditionDesk. WalkUpController measures it
 --                                                   from the desk's PromptSpot, out to RING_RADIUS studs.
+--   ExpeditionDeskRules.guideOn(isOn)               (expeditionGuide, issue 3909) the check-in's cat is the adventurer
+--                                                   (GUIDE_ASSET) in place of the plain Marble cat: its own switch
+--                                                   with expeditionDesk, since it is sized for the check-in's counter.
 local CrateRules = require(script.Parent:WaitForChild("CrateRules"))
 local ExpeditionRules = require(script.Parent:WaitForChild("ExpeditionRules"))
 local ExpeditionViewRules = require(script.Parent:WaitForChild("ExpeditionViewRules"))
@@ -25,6 +28,8 @@ ExpeditionDeskRules.SIGN_ENDING = "_SignFace" -- the sign board's face part, whe
 ExpeditionDeskRules.SIGN_WORD = "Expeditions"
 ExpeditionDeskRules.PROMPT_SPOT = "PromptSpot"
 ExpeditionDeskRules.PROMPT_NAME = "CleanACat_ExpeditionPrompt" -- ExpeditionController's hand prompt on the spot
+ExpeditionDeskRules.GUIDE_FLAG = "expeditionGuide"
+ExpeditionDeskRules.GUIDE_ASSET = "CleanACat_Prop_ExpeditionGuide" -- pivot between its feet: it stands on GuideSpot
 ExpeditionDeskRules.RING_FLAG = "expeditionRing"
 -- Studs from the PromptSpot (the middle of the mint half ring, 1.7 in front of the counter) that count as on the ring:
 -- the mat's half disc reaches about 3.2 from the counter's front, so this covers the mat and a step past its rim.
@@ -36,6 +41,10 @@ end
 
 function ExpeditionDeskRules.ringOn(isOn: (flag: string) -> boolean): boolean
 	return isOn(ExpeditionDeskRules.RING_FLAG) and ExpeditionDeskRules.on(isOn)
+end
+
+function ExpeditionDeskRules.guideOn(isOn: (flag: string) -> boolean): boolean
+	return isOn(ExpeditionDeskRules.GUIDE_FLAG) and ExpeditionDeskRules.on(isOn)
 end
 
 function ExpeditionDeskRules.markShown(
