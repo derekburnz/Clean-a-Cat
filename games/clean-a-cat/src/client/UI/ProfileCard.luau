@@ -15,7 +15,10 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
-local ProfileRules = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ProfileRules"))
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local GapTidyRules = require(Shared:WaitForChild("GapTidyRules"))
+local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+local ProfileRules = require(Shared:WaitForChild("ProfileRules"))
 
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
@@ -140,7 +143,14 @@ local function tapSize(size: number): number
 	return math.max(size, math.ceil(MIN_TAP / scale))
 end
 
-local function drawTile(t: ProfileRules.Tile, index: number, s: Sizes, parent: Instance)
+-- `drop`: (gapTidy) design px a tile taller than what it holds keeps over and under it
+local function drawTile(
+	t: ProfileRules.Tile,
+	index: number,
+	s: Sizes,
+	parent: Instance,
+	drop: number
+)
 	local tile = frame(`Tile_{t.key}`, parent)
 	tile.LayoutOrder = index
 	tile.BackgroundTransparency = 0
@@ -152,7 +162,7 @@ local function drawTile(t: ProfileRules.Tile, index: number, s: Sizes, parent: I
 	-- the round picture at the top middle, on a white disc with an ink rim
 	local disc = frame("Disc", tile)
 	disc.AnchorPoint = Vector2.new(0.5, 0)
-	disc.Position = UDim2.new(0.5, 0, 0, 6)
+	disc.Position = UDim2.new(0.5, 0, 0, 6 + drop)
 	disc.Size = UDim2.fromOffset(s.icon, s.icon)
 	disc.BackgroundTransparency = 0
 	disc.BackgroundColor3 = Kit.WHITE
@@ -172,7 +182,7 @@ local function drawTile(t: ProfileRules.Tile, index: number, s: Sizes, parent: I
 	label.TextYAlignment = Enum.TextYAlignment.Center
 	label.Text = t.label
 	label.AnchorPoint = Vector2.new(0.5, 1)
-	label.Position = UDim2.new(0.5, 0, 1, -2)
+	label.Position = UDim2.new(0.5, 0, 1, -2 - drop)
 	label.Size = UDim2.new(1, -10, 0, s.label + 6)
 	Kit.stroke(label, 2).Color = Kit.INK
 	label.Parent = tile
@@ -186,8 +196,8 @@ local function drawTile(t: ProfileRules.Tile, index: number, s: Sizes, parent: I
 	local shown = view
 	number.Text = if shown then ProfileRules.text(t.key, (shown :: any)[tab][t.key] or 0) else "..."
 	number.AnchorPoint = Vector2.new(0.5, 0)
-	number.Position = UDim2.new(0.5, 0, 0, 6 + s.icon + 2)
-	number.Size = UDim2.new(1, -12, 0, s.number + 2)
+	number.Position = UDim2.new(0.5, 0, 0, 6 + drop + s.icon + 2)
+	number.Size = UDim2.new(1, if drop > 0 then -28 else -12, 0, s.number + 2) -- (gapTidy) clear of the rim
 	Kit.stroke(number, 3).Color = Kit.INK
 	number.Parent = tile
 	Kit.shrinkToFit(number, s.number)
@@ -252,19 +262,39 @@ local function draw(p: Parts)
 			child:Destroy()
 		end
 	end
+	-- (gapTidy, issue 3895) on a tablet or a PC: four tiles across the card's real width (its tab group's, wider than
+	-- this window asks for: five small ones fit and the last row stood three to the left), taller into the room left
+	local tidy = LiveFlags.isOn(GapTidyRules.FLAG) and not short
+	if tidy then
+		width = math.max(width, p.window.card.Size.X.Offset)
+	end
+	p.layout.FillDirectionMaxCells = if tidy then COLUMNS else 0
 	local inner = width - 2 * s.pad
 	local cellW = math.floor((inner - (COLUMNS - 1) * s.gap) / COLUMNS)
-	p.layout.CellSize = UDim2.fromOffset(cellW, s.tileH)
 	p.layout.CellPadding = UDim2.fromOffset(s.gap, s.gap)
 	local rows = math.ceil(#ProfileRules.TILES / COLUMNS)
 	-- (roomFill, issue 3646) the tiles' rows spread over the room the tab group's frame (Settings') leaves under them
 	local fill = RoomFill.spare(p.window)
+	local t: Sizes = s
+	local tileH, drop = s.tileH, 0
+	if tidy then
+		local grow = GapTidyRules.grow(fill, rows * s.tileH, GapTidyRules.TILE_MOST)
+		local inside = math.min(grow, GapTidyRules.INSIDE_MOST)
+		tileH = math.floor(s.tileH * grow)
+		t = table.clone(s)
+		t.icon = math.floor(s.icon * inside)
+		t.number = math.floor(s.number * math.min(inside, GapTidyRules.NUMBER_MOST))
+		t.label = math.floor(s.label * inside)
+		drop = math.max(0, math.floor((tileH - (t.icon + t.number + t.label + 18)) / 2))
+		fill = rows * (tileH - s.tileH)
+	end
+	p.layout.CellSize = UDim2.fromOffset(cellW, tileH)
 	p.grid.Size = UDim2.new(1, 0, 0, rows * s.tileH + (rows - 1) * s.gap + fill)
-	for index, t in ProfileRules.TILES do
-		drawTile(t, index, s, p.grid)
+	for index, each in ProfileRules.TILES do
+		drawTile(each, index, t, p.grid, drop)
 	end
 	Window.filled(p.window, fill)
-	RoomFill.spread(p.grid)
+	RoomFill.spread(p.grid, nil, tidy)
 end
 
 function ProfileCard.set(newView: ProfileRules.View?)

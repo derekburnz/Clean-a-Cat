@@ -244,7 +244,7 @@ SpaLayout.VIP_SPOT = "SpotVipDoor"
 SpaLayout.VIP_LOCKED_ASSET = "CleanACat_Area_VipLocked"
 SpaLayout.VIP_BUILDING_ASSET = "CleanACat_Area_VipBuilding"
 -- noVipRoom (issue 1063): that doorway is wall in the plot models themselves (issue 3962); the separate wall piece
--- the game laid in it (CleanACat_Area_VipDoorFill and its hotel wing twin) is gone.
+-- the game laid in it, its hotel wing twin and the code that painted them (issue 3970) are gone.
 -- The builder kitten (#20) stands beside the builder board at SpotBuilder, the toolbox beside it.
 SpaLayout.BUILDER_SPOT = "SpotBuilder"
 SpaLayout.KITTEN_OFFSET = Vector3.new(4, 0, 0) -- in the spot's frame

@@ -12,9 +12,18 @@
 -- still works. It sits on the side of the button with more room (left of a button on the right half of the screen,
 -- pointing right; right of one on the left half, pointing left) and hides while the button is off screen or scrolled
 -- out of its list. Reduced Motion: the arrow holds still.
+--
+-- (switch arrowClear, issue 3884) It stands on the side of the button where it covers no other button and no words,
+-- the button's own caption too, never on a paid button (ArrowClearRules.side), and the other yellow arrows wait while
+-- it shows (UI/ArrowRoom).
 local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
+local ArrowClearRules =
+	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ArrowClearRules"))
+
+local ArrowRoom = require(script.Parent:WaitForChild("ArrowRoom"))
 local Comfort = require(script.Parent:WaitForChild("Comfort"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
@@ -32,6 +41,18 @@ type Parts = { layer: ScreenGui, holder: Frame, picture: GuiObject? }
 local parts: Parts? = nil
 local target: GuiObject? = nil
 local stepping: RBXScriptConnection? = nil
+
+-- (arrowClear) the side picked for the target, kept until the screen is read again
+type Pick = {
+	side: ArrowClearRules.Side?,
+	share: number,
+	lift: number, -- and how far over its middle it then stands, clear of the caption
+	lean: number, -- how far it leans in over the target, walled in on every side
+	before: Vector2, -- how far the target's words reach past its own box, up and left
+	after: Vector2, -- and down and right
+	readAt: number,
+}
+local pick: Pick? = nil
 
 local function build(): Parts?
 	if parts then
@@ -95,7 +116,62 @@ local function onScreen(gui: GuiObject): boolean
 	return item ~= nil
 end
 
-local function place()
+-- (arrowClear) The arrow on the side of `lit` that covers nothing else; `nudge` px nearer than it rests.
+local function placeClear(p: Parts, lit: GuiObject, scale: number, box: number, nudge: number)
+	local origin = ArrowRoom.origin(p.layer)
+	local at, size = lit.AbsolutePosition - origin, lit.AbsoluteSize
+	local gap = ArrowClearRules.GAP * scale
+	local reach = gap + NUDGE * scale
+	local now = os.clock()
+	local kept = pick
+	if kept == nil or now - kept.readAt >= ArrowRoom.EVERY then
+		local zones, own, words = ArrowRoom.around(lit)
+		for _, list in { zones, words } do
+			for _, zone in list do
+				zone.min -= origin
+				zone.max -= origin
+			end
+		end
+		local min, max = own.min - origin, own.max - origin
+		local screen = p.layer.AbsoluteSize
+		local first: ArrowClearRules.Side = if kept and kept.side
+			then kept.side
+			elseif at.X + size.X / 2 > screen.X / 2 then "left"
+			else "right"
+		local side, share, lean, lift =
+			ArrowClearRules.side(min, max, screen, box, reach, zones, first, words)
+		kept = {
+			side = side,
+			share = share,
+			lean = lean,
+			lift = lift,
+			before = at - min,
+			after = max - (at + size),
+			readAt = now,
+		}
+		pick = kept
+	end
+	local chosen = kept :: Pick
+	if chosen.side == nil then
+		p.holder.Visible = false
+		return
+	end
+	local side = chosen.side :: string
+	local min, max = at - chosen.before, at + size + chosen.after
+	local away = ArrowClearRules.AWAY[side]
+	local drawn = box * chosen.share
+	local spot = (min + max) / 2
+		- Vector2.new(0, chosen.lift)
+		+ away * ((max - min) / 2 + Vector2.one * (reach - chosen.lean - nudge + drawn / 2))
+	p.holder.Size = UDim2.fromOffset(drawn, drawn)
+	p.holder.Position = UDim2.fromOffset(spot.X, spot.Y)
+	if p.picture then
+		p.picture.Rotation = ArrowClearRules.TURN[side]
+	end
+	p.holder.Visible = true
+end
+
+local function draw()
 	local p, lit = parts, target
 	if p == nil then
 		return
@@ -106,6 +182,14 @@ local function place()
 	end
 	local scale = Kit.screenScale()
 	local box = SIZE * scale
+	if ArrowRoom.on() then
+		local wave = 0
+		if not Comfort.reducedMotion() then
+			wave = 0.5 - 0.5 * math.cos(os.clock() / NUDGE_SECONDS * 2 * math.pi)
+		end
+		placeClear(p, lit, scale, box, wave * NUDGE * scale)
+		return
+	end
 	local screen = p.layer.AbsoluteSize
 	local at, size = lit.AbsolutePosition, lit.AbsoluteSize
 	-- the button's own ScreenGui may keep the top inset; this layer ignores it, so add it back
@@ -129,6 +213,12 @@ local function place()
 	p.holder.Visible = true
 end
 
+local function place()
+	draw()
+	local p = parts
+	ArrowRoom.take("guide", p ~= nil and target ~= nil and p.holder.Visible)
+end
+
 -- (readyArrow, issue 3356) the button the arrow points at now, or nil. A second caller checks it is still its own
 -- target before moving or clearing the arrow, so it never takes the tutorial's.
 function GuideArrow.pointed(): GuiObject?
@@ -144,6 +234,7 @@ function GuideArrow.point(lit: GuiObject?)
 		return
 	end
 	target = lit
+	pick = nil
 	local p = if lit then build() else parts
 	if p == nil then
 		return

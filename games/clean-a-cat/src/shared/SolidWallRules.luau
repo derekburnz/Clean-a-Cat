@@ -31,23 +31,6 @@ SolidWallRules.PAINTED = table.freeze({
 	"_Show_Tier3_Outside_Decor",
 }) :: { string }
 
--- (switch wallFill, issue 3665) The wall piece that closed the old VIP doorway: StationService's name for it in the
--- plot's Stations folder. Its wall took the plot walls' colour, its wainscot was painted as the plot's (fillPaint).
--- Since issue 3962 that doorway is wall in the plot models and the piece is no longer drawn, so nothing carries this
--- name; this and SpaFill go with issue 3970.
-SolidWallRules.FILL_FLAG = "wallFill"
-SolidWallRules.FILL = "VipDoorFill"
-
--- (wallFill) The colour a piece of the fill (`box`, in the plot's pivot frame) takes: the plot wainscot's colours for
--- a piece flat on the room's inner wall, nil for one that is not (its hotel side, its pink outside band) or with no
--- closed room.
-function SolidWallRules.fillPaint(box: ThemeOutsideRules.Box, room: ThemeOutsideRules.Box?): Color3?
-	if room == nil then
-		return nil
-	end
-	return ThemeInsideRules.paintWith(box, room, SolidWallRules.WALL, SolidWallRules.STRIP)
-end
-
 -- The colour the plot piece `box` takes, or nil to keep its own. `tail` is its model's name ending, `shell` the box
 -- round the shell walls, `room` the room inside them (nil for a plot with no closed room).
 function SolidWallRules.paint(
