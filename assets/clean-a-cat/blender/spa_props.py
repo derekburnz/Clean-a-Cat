@@ -59,7 +59,7 @@ import math
 
 from mathutils import Matrix, Vector
 
-from common import Builder
+from common import Builder, _mat
 from stations import _tris
 
 BOW_TABLE = "CleanACat_Prop_BowTable"
@@ -142,7 +142,16 @@ def _carrier(name, mat):
     z0, zs, z1 = TRAY_H - 0.06, ROOF_FROM, h - 0.06
     zm = (z0 + z1) / 2
     back = [(x0, z0 - zm), (x0, zs - zm), (x1, z1 - zm), (-x1, z1 - zm), (-x0, zs - zm), (-x0, z0 - zm)]
-    b.prism((0, ln / 2 - wt / 2 - 0.02, zm), [(-x, z) for x, z in reversed(back)], wt, shell, rot=_FRONT)
+    at = (0, ln / 2 - wt / 2 - 0.02, zm)
+    b.prism(at, [(-x, z) for x, z in reversed(back)], wt, shell, rot=_FRONT, log=False)
+    # its Parts by hand (issue 3913): the wide block, the narrower one between the slopes and a wedge a side, four
+    # where a fan of triangles from the middle costs twelve. Each a touch thinner than the last: no shared plane
+    m = _mat(at, (1, 1, 1), _FRONT)
+    for hx, a0, a1, t in ((x0, z0, zs, 1.0), (x1, zs - 0.05, z1, 0.985)):
+        b._log("box", m @ Matrix.Translation((0, (a0 + a1) / 2 - zm, 0)) @ Matrix.Diagonal((2 * hx, a1 - a0, wt * t, 1.0)),
+               shell)
+    for sx, t in ((1, 0.97), (-1, 0.955)):
+        b._log("tri", m, shell, (((sx * x1, zs - zm), (sx * x0, zs - zm), (sx * x1, z1 - zm)), wt * t))
     # the handle: two posts and a chunky grip
     if roof == "open":                     # the hoop's top bar: the same grip, as wide as the carrier
         b.box((0, 0.06, GRIP_H), (w + 0.06, 0.26, 0.16), trim)
@@ -180,7 +189,7 @@ def _carrier(name, mat):
             _heart(b, x, 0.12, zc, 0.52, accent, sx)
             _heart(b, x, -0.5, zc + 0.17, 0.26, "spa_mint", sx)
         elif side == "star":
-            b.star((x, 0.0, zc), 0.36, 0.17, 0.05, accent, rot=_on_side(sx))
+            b.star((x, 0.0, zc), 0.36, 0.17, 0.05, accent, rot=_on_side(sx), light=True)
         else:                                                                      # a round badge with a paw print
             b.cyl((x, 0.1, zc), 0.36, 0.05, accent, segments=14, bevel=False, rot=_on_side(sx))
             px = sx * (w / 2 - 0.02 + 0.06)

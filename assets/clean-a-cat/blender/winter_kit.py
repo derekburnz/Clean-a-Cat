@@ -158,11 +158,9 @@ def walk_post(b, g, x, y, z, bearing, side):
 
 def twin_lamp(b, g, x, y, z, bearing, side=1):
     f = Frame(x, y, z, town.facing(bearing) + math.pi / 2)               # the lamp's own frame: its arm along x
-    for sx in (1, -1):
-        f.base(b, (sx * 1.5, 0, 9.13), (1.0, 1.0, 0.2), SNOW)             # the lantern's roof, either side of the arm
-    f.base(b, (0, 0, 9.47), (3.5, 0.52, 0.17), SNOW)                      # along the arm, 0.05 proud of the 0.42 post
+    f.base(b, (0, 0, 9.13), (3.96, 1.0, 0.5), SNOW)                       # over the arm and both lanterns' roofs
     w = Frame(x, y, z, _toward_walk(bearing, side))
-    wreath(b, g, w, (0, -0.33, 5.3), r=0.85, berries=False)
+    wreath(b, None, w, (0, -0.33, 5.3), r=0.85, berries=False)
 
 
 def path_lamp(b, g, x, y, z, turn):
@@ -227,7 +225,7 @@ def tower(b, g, x, y, z, turn):
 
 
 LAWN_SNOW = 0.2                     # the top of the winter town's snow plate over the lawns (xmas._snow)
-WALK_LIGHTS = 8                     # bulbs in the string between a walk's two posts on one side
+WALK_LIGHTS = 6                     # bulbs in the string between a walk's two posts on one side
 BANK = ((63.6, 78.2), (81.8, 98.2), (101.8, 108.6))   # the snow banks beside a walk: from and to radius
 
 
@@ -242,7 +240,7 @@ def walk(b, g, k, n0=0):
         a = town.at(r0, brg, sx * dx)
         c = town.at(r1, brg, sx * dx)
         n = swag(b, g, (a[0], a[1], town.lawn_z(r0) + town.POST_H - 0.3), (c[0], c[1], town.lawn_z(r1) + town.POST_H - 0.3),
-                 1.1, WALK_LIGHTS, n, pieces=WALK_LIGHTS // 2)
+                 1.1, WALK_LIGHTS, n, pieces=3)
         for j, (ra, rb) in enumerate(BANK):
             rm = (ra + rb) / 2
             x, y = town.at(rm, brg, sx * (dx + 0.1))

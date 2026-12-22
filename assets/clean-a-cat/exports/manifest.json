@@ -8,18 +8,18 @@
    "CleanACat_Area_BackDoorBuilding_Decor",
    "CleanACat_Area_BackDoorBuilding_Barrier"
   ],
-  "triangles": 2536,
+  "triangles": 1964,
   "budget": 3200,
-  "parts": 105,
+  "parts": 82,
   "size_studs": {
    "x": 7.2,
-   "y": 3.79,
+   "y": 3.77,
    "z": 12.0
   },
   "size_roblox": [
    7.2,
    12.0,
-   3.79
+   3.77
   ],
   "pivot": "base center (floor contact)",
   "front": "-Z in Roblox, the LookVector (Blender -Y)",
@@ -35,10 +35,10 @@
     "pivot off the floor": 1
    },
    "checks": {
-    "budget": "2536/3200 tris",
+    "budget": "1964/3200 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "1498 faces on swatch centers",
+    "uv": "1168 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=-0.05 (want 0)",
     "centered": "footprint center x=0.00 y=-1.06",
@@ -57,18 +57,18 @@
    "CleanACat_Area_BackDoorLocked_Decor",
    "CleanACat_Area_BackDoorLocked_Barrier"
   ],
-  "triangles": 3036,
+  "triangles": 2416,
   "budget": 3200,
-  "parts": 121,
+  "parts": 94,
   "size_studs": {
    "x": 7.2,
-   "y": 3.78,
+   "y": 3.76,
    "z": 12.0
   },
   "size_roblox": [
    7.2,
    12.0,
-   3.78
+   3.76
   ],
   "pivot": "base center (floor contact)",
   "front": "-Z in Roblox, the LookVector (Blender -Y)",
@@ -83,13 +83,13 @@
     "pivot off the floor": 1
    },
    "checks": {
-    "budget": "3036/3200 tris",
+    "budget": "2416/3200 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "1806 faces on swatch centers",
+    "uv": "1452 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=-0.05 (want 0)",
-    "centered": "footprint center x=0.00 y=-1.05",
+    "centered": "footprint center x=0.00 y=-1.06",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
    }
@@ -140,6 +140,51 @@
    }
   },
   "preview": "docs/concepts/clean-a-cat/previews/CleanACat_Area_BackDoorOpen.png"
+ },
+ {
+  "name": "CleanACat_Area_BackDoorShut",
+  "category": "Area",
+  "module": "backdoor",
+  "objects": [
+   "CleanACat_Area_BackDoorShut"
+  ],
+  "triangles": 284,
+  "budget": 1200,
+  "parts": 9,
+  "size_studs": {
+   "x": 7.2,
+   "y": 1.38,
+   "z": 9.62
+  },
+  "size_roblox": [
+   7.2,
+   9.62,
+   1.38
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [
+    "centered"
+   ],
+   "qa_accepted": {
+    "pivot off the floor": 1
+   },
+   "checks": {
+    "budget": "284/1200 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "174 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=-0.02 (want 0)",
+    "centered": "footprint center x=0.00 y=-0.16",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  },
+  "preview": "docs/concepts/clean-a-cat/previews/CleanACat_Area_BackDoorShut.png"
  },
  {
   "name": "CleanACat_Area_Backdrop",
@@ -869,9 +914,9 @@
    "CleanACat_Area_SpaCounterWall_CounterPlace6_Barrier",
    "CleanACat_Area_SpaCounterWall_CounterMat6"
   ],
-  "triangles": 1100,
+  "triangles": 848,
   "budget": 2500,
-  "parts": 74,
+  "parts": 53,
   "size_studs": {
    "x": 29.43,
    "y": 4.1,
@@ -896,17 +941,18 @@
     "pivot off the floor": 1
    },
    "checks": {
-    "budget": "1100/2500 tris",
+    "budget": "848/2500 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "596 faces on swatch centers",
+    "uv": "470 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=0.48 (want 0)",
     "centered": "footprint center x=-9.32 y=0.35",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
    }
-  }
+  },
+  "preview": "docs/concepts/clean-a-cat/previews/CleanACat_Area_SpaCounterWall.png"
  },
  {
   "name": "CleanACat_Area_SpaFrontWinter",
@@ -966,7 +1012,7 @@
    "CleanACat_Area_SpaPlot_WindowSeat",
    "CleanACat_Area_SpaPlot_Glass",
    "CleanACat_Area_SpaPlot_Roof",
-   "CleanACat_Area_SpaPlot_Trim",
+   "CleanACat_Area_SpaPlot_Show_TierOnly1_Trim",
    "CleanACat_Area_SpaPlot_Bands",
    "CleanACat_Area_SpaPlot_Tiles",
    "CleanACat_Area_SpaPlot_Decor",
@@ -985,9 +1031,9 @@
    "CleanACat_Area_SpaPlot_Show_Tier3_Walls_Decor",
    "CleanACat_Area_SpaPlot_Show_Tier3_Outside_Decor"
   ],
-  "triangles": 4828,
+  "triangles": 4672,
   "budget": 25000,
-  "parts": 325,
+  "parts": 298,
   "size_studs": {
    "x": 44.0,
    "y": 48.0,
@@ -1005,20 +1051,22 @@
    "failed": [],
    "warnings": [],
    "qa_accepted": {
-    "back to back": 9
+    "shared corners": 1,
+    "back to back": 8
    },
    "checks": {
-    "budget": "4828/25000 tris",
+    "budget": "4672/25000 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "2684 faces on swatch centers",
+    "uv": "2636 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=0.00 (want 0)",
     "centered": "footprint center x=0.00 y=0.00",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
    }
-  }
+  },
+  "preview": "docs/concepts/clean-a-cat/previews/CleanACat_Area_SpaPlot.png"
  },
  {
   "name": "CleanACat_Area_SpaPlotBig",
@@ -1030,7 +1078,7 @@
    "CleanACat_Area_SpaPlotBig_WindowSeat",
    "CleanACat_Area_SpaPlotBig_Glass",
    "CleanACat_Area_SpaPlotBig_Roof",
-   "CleanACat_Area_SpaPlotBig_Trim",
+   "CleanACat_Area_SpaPlotBig_Show_TierOnly1_Trim",
    "CleanACat_Area_SpaPlotBig_Bands",
    "CleanACat_Area_SpaPlotBig_Tiles",
    "CleanACat_Area_SpaPlotBig_Decor",
@@ -1058,9 +1106,9 @@
    "CleanACat_Area_SpaPlotBig_CounterMat5",
    "CleanACat_Area_SpaPlotBig_CounterMat6"
   ],
-  "triangles": 5876,
+  "triangles": 5688,
   "budget": 25000,
-  "parts": 405,
+  "parts": 366,
   "size_studs": {
    "x": 56.0,
    "y": 54.0,
@@ -1080,20 +1128,22 @@
     "centered"
    ],
    "qa_accepted": {
+    "shared corners": 1,
     "back to back": 9
    },
    "checks": {
-    "budget": "5876/25000 tris",
+    "budget": "5688/25000 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "3252 faces on swatch centers",
+    "uv": "3208 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=0.00 (want 0)",
     "centered": "footprint center x=0.00 y=3.00",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
    }
-  }
+  },
+  "preview": "docs/concepts/clean-a-cat/previews/CleanACat_Area_SpaPlotBig.png"
  },
  {
   "name": "CleanACat_Area_SpaPlotInside",
@@ -1105,7 +1155,7 @@
    "CleanACat_Area_SpaPlotInside_WindowSeat",
    "CleanACat_Area_SpaPlotInside_Glass",
    "CleanACat_Area_SpaPlotInside_Roof",
-   "CleanACat_Area_SpaPlotInside_Trim",
+   "CleanACat_Area_SpaPlotInside_Show_TierOnly1_Trim",
    "CleanACat_Area_SpaPlotInside_Bands",
    "CleanACat_Area_SpaPlotInside_Tiles",
    "CleanACat_Area_SpaPlotInside_Decor",
@@ -1145,18 +1195,18 @@
    "CleanACat_Area_SpaPlotInside_CounterMat5",
    "CleanACat_Area_SpaPlotInside_CounterMat6"
   ],
-  "triangles": 6864,
+  "triangles": 6692,
   "budget": 27000,
-  "parts": 487,
+  "parts": 439,
   "size_studs": {
-   "x": 59.2,
-   "y": 71.58,
-   "z": 24.47
+   "x": 56.0,
+   "y": 70.0,
+   "z": 24.38
   },
   "size_roblox": [
-   59.2,
-   24.47,
-   71.58
+   56.0,
+   24.38,
+   70.0
   ],
   "pivot": "base center (floor contact)",
   "front": "-Z in Roblox, the LookVector (Blender -Y)",
@@ -1164,25 +1214,25 @@
    "pass": true,
    "failed": [],
    "warnings": [
-    "pivot",
     "centered"
    ],
    "qa_accepted": {
-    "back to back": 16,
-    "pivot off the floor": 1
+    "shared corners": 1,
+    "back to back": 16
    },
    "checks": {
-    "budget": "6864/27000 tris",
+    "budget": "6692/27000 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "3769 faces on swatch centers",
+    "uv": "3750 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
-    "pivot": "floor at z=-0.09 (want 0)",
-    "centered": "footprint center x=0.00 y=11.79",
+    "pivot": "floor at z=0.00 (want 0)",
+    "centered": "footprint center x=0.00 y=11.00",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
    }
-  }
+  },
+  "preview": "docs/concepts/clean-a-cat/previews/CleanACat_Area_SpaPlotInside.png"
  },
  {
   "name": "CleanACat_Area_Street",
@@ -142049,7 +142099,7 @@
   ],
   "triangles": 900,
   "budget": 950,
-  "parts": 47,
+  "parts": 39,
   "size_studs": {
    "x": 1.44,
    "y": 2.08,
@@ -142094,7 +142144,7 @@
   ],
   "triangles": 712,
   "budget": 950,
-  "parts": 44,
+  "parts": 36,
   "size_studs": {
    "x": 1.47,
    "y": 2.08,
@@ -142139,7 +142189,7 @@
   ],
   "triangles": 630,
   "budget": 950,
-  "parts": 62,
+  "parts": 46,
   "size_studs": {
    "x": 1.46,
    "y": 2.08,
@@ -142184,7 +142234,7 @@
   ],
   "triangles": 592,
   "budget": 950,
-  "parts": 64,
+  "parts": 48,
   "size_studs": {
    "x": 1.44,
    "y": 2.08,
@@ -147524,7 +147574,6 @@
   "objects": [
    "CleanACat_Area_TownRing",
    "CleanACat_Area_TownRing_Square",
-   "CleanACat_Area_TownRing_Hills",
    "CleanACat_Area_TownRing_HillsFar_Decor",
    "CleanACat_Area_TownRing_Peaks_Decor",
    "CleanACat_Area_TownRing_Fountain",
@@ -147546,9 +147595,9 @@
    "CleanACat_Area_TownRing_Gate6_Screen",
    "CleanACat_Area_TownRing_Barrier"
   ],
-  "triangles": 39656,
+  "triangles": 37036,
   "budget": 40000,
-  "parts": 1808,
+  "parts": 1671,
   "size_studs": {
    "x": 1603.55,
    "y": 1600.36,
@@ -147573,10 +147622,10 @@
     "pivot off the floor": 1
    },
    "checks": {
-    "budget": "39656/40000 tris",
+    "budget": "37036/40000 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "22984 faces on swatch centers",
+    "uv": "21552 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=-387.23 (want 0)",
     "centered": "footprint center x=0.00 y=-0.00",
@@ -148087,9 +148136,9 @@
    "CleanACat_Area_TownWinter_Street_Glow",
    "CleanACat_Area_TownWinter_Windows_Glow"
   ],
-  "triangles": 28468,
+  "triangles": 24940,
   "budget": 33000,
-  "parts": 1698,
+  "parts": 1488,
   "size_studs": {
    "x": 1282.0,
    "y": 1282.0,
@@ -148110,14 +148159,14 @@
    ],
    "qa_accepted": {
     "shared corners": 1,
-    "back to back": 11,
+    "back to back": 12,
     "pivot off the floor": 1
    },
    "checks": {
-    "budget": "28468/33000 tris",
+    "budget": "24940/33000 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "15740 faces on swatch centers",
+    "uv": "13832 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=-140.29 (want 0)",
     "centered": "footprint center x=0.00 y=0.00",
