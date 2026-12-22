@@ -72,13 +72,19 @@ return function()
 			expect(height).to.equal(200)
 		end)
 
-		it("lays one shorter row in half a row's room or more, and none in less", function()
+		it("lays one shorter row in LEAST of a row's room or more, and none in less", function()
 			local rows, height = PetRowsRules.spare(270, 412, 187, 10)
 			expect(rows).to.equal(1)
 			expect(height).to.equal(132)
-			rows, height = PetRowsRules.spare(270, 370, 187, 10)
+			-- a laptop with two pets: 122 px left under them was a blank band while LEAST was a half
+			rows, height = PetRowsRules.spare(270, 402, 250, 10)
+			expect(rows).to.equal(1)
+			expect(height).to.equal(122)
+			rows, height = PetRowsRules.spare(270, 330, 187, 10)
 			expect(rows).to.equal(0)
 			expect(height).to.equal(0)
+			-- what stays blank is never a wide band
+			expect(PetRowsRules.LEAST <= 0.3).to.equal(true)
 		end)
 
 		it(

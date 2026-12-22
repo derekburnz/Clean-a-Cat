@@ -36,7 +36,9 @@ function PetRowsRules.cell(index: number, cols: number): (number, number)
 	return at // per + 1, at % per
 end
 
-PetRowsRules.LEAST = 0.5 -- of an empty row's own height: with less room than that under the pets, no empty row
+-- Of an empty row's own height: with less room than that under the pets, no empty row. Three tenths, not half: half
+-- left a blank band of up to 125 px under two pets on a laptop (1366 x 768), which is the finding all over again.
+PetRowsRules.LEAST = 0.3
 
 -- The rows of empty slots under the pets' rows: how many, and how tall each, so they end at the foot of a view
 -- `view` px tall whose pets' rows take `total` px (`gap` px before each row; an empty row is `blank` px tall by
