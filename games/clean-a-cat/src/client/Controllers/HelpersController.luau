@@ -5,6 +5,9 @@
 -- RequestWorkerMode(id, the next mode), Level up RequestWorkerLevel(id). The server checks the helper is hired, the
 -- level and the coins, and says why when it refuses; the row changes only when its attributes come back. Hiring
 -- stays at the helper's pad. Rename opens the Rename card through StaffNameController.
+-- (switch levelSnappy, issue 4012) A Level up the player can pay shows on the row at the tap (HelperViewRules
+-- .applyPending) and goes back if the server's level has not followed in PENDING_SECONDS; changes that come in the same
+-- moment (the coins, then the level) make one refresh.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -24,6 +27,11 @@ local HelpersController = {}
 local player = Players.LocalPlayer
 
 local shown: { HelperViewRules.Row } = {} -- the rows drawn last
+local pending: { [string]: number } = {} -- (levelSnappy) helper id -> the level asked for, until the server has it
+local pendingCost = 0 -- (levelSnappy) the coins those levels cost, not taken by the server yet
+local taps = 0 -- (levelSnappy) counts the taps shown, so an old tap's give up never ends a newer one
+local tapOf: { [string]: number } = {}
+local queued = false -- (levelSnappy) a refresh is on its way
 local shortKey = "" -- (helperShort) which rows were short when drawn: a coin change redraws only when this moves
 
 -- (helperShort, issue 3003) the player's coins, as the server mirrors them
@@ -68,6 +76,10 @@ local function on(): boolean
 	return LiveFlags.isOn(HelperViewRules.FLAG) and LiveFlags.isOn(WorkerRules.FLAG)
 end
 
+local function snappy(): boolean
+	return LiveFlags.isOn(HelperViewRules.SNAPPY_FLAG)
+end
+
 local function attribute(name: string): unknown
 	return player:GetAttribute(name)
 end
@@ -92,11 +104,52 @@ local function refresh()
 	local price = ReplicatedStorage:GetAttribute(Passes.PRICE_PREFIX .. "Lou")
 	local shop = LiveFlags.isOn(Passes.FLAG) and type(price) == "number" and price > 0
 	local rows = HelperViewRules.rows(attribute, names, LiveFlags.isOn)
+	pendingCost = if snappy()
+		then HelperViewRules.applyPending(rows, pending, LiveFlags.isOn)
+		else 0
 	if LiveFlags.isOn(HelperViewRules.SHORT_FLAG) then
-		HelperViewRules.markShort(rows, coins())
+		HelperViewRules.markShort(rows, coins() - pendingCost)
 	end
 	shown, shortKey = rows, keyOf(rows)
 	UI.setHelpers(rows, renaming, shop)
+end
+
+-- A server value changed. With levelSnappy the refresh waits for the rest of what came with it: one level up brings
+-- the coins and then the level, and between the two the row would count its price twice.
+local function changed()
+	if not snappy() then
+		refresh()
+		return
+	end
+	if queued then
+		return
+	end
+	queued = true
+	task.defer(function()
+		queued = false
+		refresh()
+	end)
+end
+
+-- (levelSnappy) Shows helper `id` a level up now, when the coins the player has left can pay it.
+local function showAhead(id: string)
+	local row = rowOf(id)
+	local level: number? = if row then row.level else nil
+	local cost: number? = if row then row.nextCost else nil
+	if level == nil or cost == nil or coins() - pendingCost < cost then
+		return
+	end
+	taps += 1
+	local tap = taps
+	tapOf[id] = tap
+	pending[id] = level + 1
+	refresh()
+	task.delay(HelperViewRules.PENDING_SECONDS, function()
+		if tapOf[id] == tap and pending[id] ~= nil then
+			pending[id] = nil
+			refresh()
+		end
+	end)
 end
 
 function HelpersController.Init(_controllers: { [string]: any }) end
@@ -118,6 +171,9 @@ function HelpersController.Start()
 	UI.onHelperLevel(function(id: string)
 		if on() and hired(id) and not saidShort(id) then
 			Remotes.event("RequestWorkerLevel"):FireServer(id)
+			if snappy() then
+				showAhead(id)
+			end
 		end
 	end)
 	for _, id in WorkerRules.IDS do
@@ -128,7 +184,7 @@ function HelpersController.Start()
 				StaffNameRules.NAME_PREFIX,
 			}
 		do
-			player:GetAttributeChangedSignal(prefix .. id):Connect(refresh)
+			player:GetAttributeChangedSignal(prefix .. id):Connect(changed)
 		end
 	end
 	-- WorkerRules.PRICE_FLAG: the rows show Jo's price (switch joPrice, issue 841)
@@ -151,6 +207,10 @@ function HelpersController.Start()
 	-- (helperShort) coins come and go all the time: redraw only when a row turns short or affordable
 	player:GetAttributeChangedSignal(Wallet.ATTRIBUTE):Connect(function()
 		if not LiveFlags.isOn(HelperViewRules.SHORT_FLAG) then
+			return
+		end
+		if snappy() then
+			changed() -- draws only a row that turns short or affordable
 			return
 		end
 		local rows = HelperViewRules.markShort(table.clone(shown), coins())

@@ -119,6 +119,48 @@ return function()
 			expect(HelperViewRules.secondPetOf("Lou", pets, true)).to.equal(nil)
 		end)
 
+		it("shows a level still on its way to the server (levelSnappy)", function()
+			local function drawn(level: number, pending: { [string]: number })
+				local rows = HelperViewRules.rows(
+					reader({ WorkerLevel_Jo = level, WorkerLevel_Sam = 1 }),
+					{}
+				)
+				return rows, HelperViewRules.applyPending(rows, pending)
+			end
+			-- one tap: the next level, its price, and the coins still to be taken
+			local pending = { Jo = 2 }
+			local rows, spent = drawn(1, pending)
+			expect(rows[1].level).to.equal(2)
+			expect(rows[1].nextCost).to.equal(WorkerRules.LEVEL_COST[3])
+			expect(spent).to.equal(WorkerRules.LEVEL_COST[2])
+			expect(rows[2].level).to.equal(1)
+			expect(pending.Jo).to.equal(2)
+			-- two taps before the first answer, and the answer to the first
+			pending = { Jo = 3 }
+			rows, spent = drawn(1, pending)
+			expect(rows[1].level).to.equal(3)
+			expect(spent).to.equal(WorkerRules.LEVEL_COST[2] + WorkerRules.LEVEL_COST[3])
+			rows, spent = drawn(2, pending)
+			expect(rows[1].level).to.equal(3)
+			expect(spent).to.equal(WorkerRules.LEVEL_COST[3])
+			-- the server has caught up: nothing pending any more
+			rows, spent = drawn(3, pending)
+			expect(rows[1].level).to.equal(3)
+			expect(spent).to.equal(0)
+			expect(pending.Jo).to.equal(nil)
+		end)
+
+		it("never shows a pending level past the top or for one not hired (levelSnappy)", function()
+			local rows =
+				HelperViewRules.rows(reader({ WorkerLevel_Jo = WorkerRules.MAX_LEVEL }), {})
+			local pending = { Jo = WorkerRules.MAX_LEVEL + 1, Sam = 2 }
+			expect(HelperViewRules.applyPending(rows, pending)).to.equal(0)
+			expect(rows[1].level).to.equal(WorkerRules.MAX_LEVEL)
+			expect(rows[1].nextCost).to.equal(nil)
+			expect(rows[2].level).to.equal(nil)
+			expect(pending.Sam).to.equal(nil)
+		end)
+
 		it("says what a level gives and what the next adds (helperStats, issue 1248)", function()
 			local faster, share = HelperViewRules.stats(1)
 			expect(faster).to.equal(0)

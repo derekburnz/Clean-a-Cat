@@ -1,0 +1,1 @@
+- `levelSnappy` (issue 4012): Level up in the Helpers window shows the new level at the tap, and only what changed is drawn again, so there is no hitch. Client only, needs nothing. Check on dev: with two or three helpers hired, tap Level up several times on a phone and on PC, then until the coins run out (the button turns to the can't afford look). May go live once seen on dev.
