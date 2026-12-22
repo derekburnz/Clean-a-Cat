@@ -254,6 +254,9 @@ local GROUP_KEEP = 1 -- seconds after a group's window closes that the next one 
 -- WindowTabs) and each window's last card height in design px
 Window.membersOf = nil :: ((group: string) -> { string })?
 local byName: { [string]: Window } = {}
+-- (windowSteady, issue 3868) design px the tab row a window is about to get stands out above its band, for the band's
+-- height and the window's scale; 0 for a window that gets none (UI sets it from WindowTabs)
+Window.tabsComing = nil :: ((window: string, bandHigh: number, scale: number) -> number)?
 local cardHeight: { [string]: number } = {}
 local frameHeight: { [string]: number } = {} -- (tabFrame) what each window's card held when last placed, design px
 local UNKNOWN_ROOM = 0.75 -- (tabRowWide) a group's first card this share of the room or more hangs from its top
@@ -433,6 +436,9 @@ end
 -- other room starts the book again. A window closing forgets its book.
 type Kept = { from: number, to: number, rows: number }
 local kept: { [Frame]: { room: string, items: { [string]: Kept } } } = {}
+-- (windowSteady, issue 3868) What each card held (design px, without its fill) while its lists stood as its window drew
+-- them (`bare`), and once placement had grown or trimmed one (`placed`; nil until measured after that change).
+local holds: { [Frame]: { bare: number, placed: number? } } = {}
 
 local function rowsOf(item: Instance): number
 	local rows = 0
@@ -501,6 +507,48 @@ local function setHeight(w: Window, item: GuiObject, height: number)
 		end
 	end
 	item.Size = UDim2.new(size.X.Scale, size.X.Offset, 0, height)
+	local hold = holds[w.card]
+	if hold then
+		hold.placed = nil
+	end
+end
+
+-- (windowSteady, issue 3868) True while a list or box in `w`'s body stands at a height placement gave it, not at the
+-- one its window drew.
+local function listPlaced(w: Window): boolean
+	local book = kept[w.card]
+	if book == nil then
+		return false
+	end
+	for path, entry in book.items do
+		local item = findPath(w.body, path)
+		if
+			item
+			and math.abs(entry.to - entry.from) >= 0.05
+			and math.abs(item.Size.Y.Offset - entry.to) < 0.05
+		then
+			return true
+		end
+	end
+	return false
+end
+
+-- (windowSteady, issue 3868) What `w`'s card holds without its fill (`now`, design px), with its lists as the window
+-- drew them. The fill is drawn under the lists as drawn, so room windowBig already gave a list still counts as room:
+-- counted as held, the fill crept up by the few px windowBig leaves clear on every redraw, until the redraws ran out
+-- (FILL_BURST) at a height that hung on the moment the window opened (the Pets list 282, 283 or 285 at 705 x 338).
+local function heldBare(w: Window, now: number): number
+	if not LiveFlags.isOn(Window.STEADY_FLAG) then
+		return now
+	end
+	local hold = holds[w.card]
+	if hold == nil or not listPlaced(w) then
+		holds[w.card] = { bare = now, placed = nil }
+		return now
+	end
+	local at = hold.placed or now
+	hold.placed = at
+	return hold.bare + now - at
 end
 
 -- (windowSteady) Right after `w` drew itself again (Window.fit, then the rest of its redraw): every list or box it
@@ -780,6 +828,14 @@ end
 local function tabsAbove(w: Window): number
 	local tabs = w.band:FindFirstChild("Tabs")
 	local scale = w.scale.Scale * popOf(w) -- (windowSteady) as drawn now, under the open's pop too
+	local coming = Window.tabsComing
+	if tabs == nil and coming and w.layer.Visible and LiveFlags.isOn(Window.STEADY_FLAG) then
+		-- (windowSteady, issue 3868) a window is placed as it opens, a moment before its tab row is built: it keeps the
+		-- row's room from that first pass, or its list was drawn a few px too tall for one frame
+		return math.ceil(
+			coming(w.layer.Name, w.band.Size.Y.Offset, w.scale.Scale) - WIDE_NOISE
+		)
+	end
 	if tabs == nil or not tabs:IsA("GuiObject") or scale <= 0 then
 		return 0
 	end
@@ -790,7 +846,9 @@ local function tabsAbove(w: Window): number
 			above = math.max(above, cardTop - item.AbsolutePosition.Y)
 		end
 	end
-	return math.ceil(above / scale)
+	-- the size over the pop comes back a hair over the whole number at some steps of the pop, and the taps counted a px
+	-- taller: the room under them, and the list in it, moved by a px or two while the window popped in (issue 3868)
+	return math.ceil(above / scale - WIDE_NOISE)
 end
 
 -- (phoneFill) The rule for `w` on this screen: nil with the switch off, off a phone, or for a window not listed.
@@ -848,6 +906,7 @@ local function keepOnScreen(w: Window)
 	if not w.layer.Visible then
 		squeezedAt[w] = nil -- (tabRowFirst) a window that opens again may trim again
 		kept[w.card] = nil -- (windowSteady) and is drawn and placed afresh
+		holds[w.card] = nil
 		fillChanges[w.card] = nil -- (tabFill) and its room may change again
 		fillHeld[w.card] = nil
 	end
@@ -904,6 +963,10 @@ local function keepOnScreen(w: Window)
 		end
 	end
 	local frameGoal: number? = nil
+	local bareH = 0 -- (tabFill) what the card holds without its fill, its lists as drawn
+	if fillOn and w.layer.Visible and not fillPaused[w.card] then
+		bareH = heldBare(w, designH - overhangNow - fillUsed)
+	end
 	if fillCards[w.card] and w.layer.Visible then
 		-- (phoneFill, issue 3239) a small window on a phone is drawn larger, as far as the room allows both ways
 		local rule = phoneRule(w)
@@ -1306,7 +1369,7 @@ local function keepOnScreen(w: Window)
 			local heldH = (designH - overhangNow) * scale
 			local cardTop = layerTop + layerH / 2 + shift * scale - heldH / 2
 			goal = math.min(goal, math.floor((bottom - cardTop) / scale))
-			spare = math.max(0, math.floor(goal - (designH - overhangNow - fillUsed)))
+			spare = math.max(0, math.floor(goal - bareH))
 		end
 		local was = w.card:GetAttribute(FILL_SPARE)
 		local before = if type(was) == "number" then was else 0
