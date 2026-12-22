@@ -16,6 +16,7 @@
 -- The numbers are Design-Agent's (issue 1503; tuning section 10, rows pet.perks, pet.perkKinds, perk.caps); change
 -- them there and here together. Pure, so tests/specs/PerkRules.spec.luau covers it.
 local CrateRules = require(script.Parent:WaitForChild("CrateRules"))
+local LiveFlags = require(script.Parent:WaitForChild("LiveFlags"))
 
 local PerkRules = {}
 
@@ -142,6 +143,57 @@ PerkRules.LADDER_CAPS = table.freeze({
 	helperSpeed = 0.6,
 }) :: { [string]: number }
 
+-- (switch petTrim, issue 3873; Derek 2026-12-22: "not every pet has to give like all 5 buffs save that for mainly
+-- legendary", "tone down uncommon->epic pets to only be like 2-3 buffs max") With the ladder on, a pet below
+-- Legendary gives its tips and only the perks named here, each TRIM_SHARE[rarity]: a Common its tips alone, an
+-- Uncommon or Rare one perk (2 buffs), an Epic two (3 buffs). Each pet keeps the perk it had before the ladder, a
+-- Garden pet speed and a Royal pet rare cats (CrateRules.POWERS). Legendaries keep all five. The total still climbs
+-- with every rarity (tests/specs/PetTrim.spec.luau). A new pet needs a line here, which the spec checks.
+PerkRules.TRIM_FLAG = "petTrim"
+PerkRules.TRIM_SHARE = table.freeze({ Common = 0, Uncommon = 0.1, Rare = 0.15, Epic = 0.2 }) :: {
+	[string]: number,
+}
+PerkRules.TRIM_PERKS = table.freeze({
+	-- Uncommon
+	Ooze = table.freeze({ "speed" }),
+	Glitch = table.freeze({ "rarer" }),
+	Starcoat = table.freeze({ "patience" }),
+	Petal = table.freeze({ "speed" }),
+	Bumble = table.freeze({ "speed" }),
+	Page = table.freeze({ "rarer" }),
+	Duchess = table.freeze({ "rarer" }),
+	Pom = table.freeze({ "helperSpeed" }),
+	Tassel = table.freeze({ "patience" }),
+	-- Rare
+	Angler = table.freeze({ "rarer" }),
+	Nebula = table.freeze({ "patience" }),
+	Fern = table.freeze({ "speed" }),
+	Finn = table.freeze({ "speed" }),
+	Knight = table.freeze({ "rarer" }),
+	Jester = table.freeze({ "rarer" }),
+	Frost = table.freeze({ "helperSpeed" }),
+	Sleet = table.freeze({ "patience" }),
+	-- Epic
+	Dragon = table.freeze({ "rarer", "helperSpeed" }),
+	Pearl = table.freeze({ "patience", "speed" }),
+	Midas = table.freeze({ "rarer", "helperSpeed" }),
+	Pompom = table.freeze({ "patience", "speed" }),
+	Jingle = table.freeze({ "patience", "helperSpeed" }),
+	Thorn = table.freeze({ "speed", "helperSpeed" }),
+	Lotus = table.freeze({ "patience", "speed" }),
+	Prince = table.freeze({ "rarer", "helperSpeed" }),
+	Princess = table.freeze({ "rarer", "patience" }),
+	Icicle = table.freeze({ "patience", "helperSpeed" }),
+}) :: { [string]: { string } }
+
+-- Whether pets below Legendary keep only their own perks: `on` when given (a test), the switch otherwise.
+function PerkRules.trimOn(on: boolean?): boolean
+	if on ~= nil then
+		return on
+	end
+	return LiveFlags.isOn(PerkRules.TRIM_FLAG)
+end
+
 -- A pet's extra perks at one star before the ladder, as the switches make them; nil for a kind with no entry.
 local function ownExtra(kind: string, big: boolean?): { [string]: number }?
 	local perk, share = PerkRules.power(kind)
@@ -151,15 +203,28 @@ local function ownExtra(kind: string, big: boolean?): { [string]: number }?
 	return (if CrateRules.bigOn(big) then PerkRules.BIG_PETS else PerkRules.PETS)[kind]
 end
 
--- A pet's extra perks at one star, as the switches make them; nil for a kind with no entry. `ladder` is for tests.
-function PerkRules.petExtra(kind: string, big: boolean?, ladder: boolean?): { [string]: number }?
+-- A pet's extra perks at one star, as the switches make them; nil for a kind with no entry. `ladder` and `trim` are
+-- for tests.
+function PerkRules.petExtra(
+	kind: string,
+	big: boolean?,
+	ladder: boolean?,
+	trim: boolean?
+): { [string]: number }?
 	local own = ownExtra(kind, big)
 	local rarity = CrateRules.rarityOf(kind)
 	if not CrateRules.ladderOn(ladder) or rarity == nil then
 		return own
 	end
-	local floor = PerkRules.LADDER_FLOOR[rarity] or 0
 	local out: { [string]: number } = {}
+	if rarity ~= "Legendary" and PerkRules.trimOn(trim) then
+		local perks: { string } = PerkRules.TRIM_PERKS[kind] or {}
+		for _, perk in perks do
+			out[perk] = PerkRules.TRIM_SHARE[rarity] or 0
+		end
+		return out
+	end
+	local floor = PerkRules.LADDER_FLOOR[rarity] or 0
 	for _, perk in PerkRules.EXTRA do
 		local mine = if own then own[perk] or 0 else 0
 		if rarity == "Legendary" and mine > 0 then
@@ -196,10 +261,16 @@ function PerkRules.none(): Perks
 end
 
 -- One pet's perks at `star`: its tips (CrateRules.boost) and its extra lines times the star.
-function PerkRules.ofPet(kind: string, star: number, big: boolean?, ladder: boolean?): Perks
+function PerkRules.ofPet(
+	kind: string,
+	star: number,
+	big: boolean?,
+	ladder: boolean?,
+	trim: boolean?
+): Perks
 	local out = PerkRules.none()
 	out.tips = CrateRules.boost(kind, star, big, nil, ladder)
-	local extra = PerkRules.petExtra(kind, big, ladder)
+	local extra = PerkRules.petExtra(kind, big, ladder, trim)
 	if extra == nil then
 		return out
 	end
@@ -272,6 +343,16 @@ function PerkRules.workerSpeed(pets: { CrateRules.Pet }, slots: { string }): num
 	return total
 end
 
+-- One Snow pet's share of more bells at `star` while a winter event runs; 0 for any other pet or time. `on` as below.
+function PerkRules.bellsOf(kind: string, star: number, on: boolean?): number
+	local rarity = CrateRules.rarityOf(kind)
+	if rarity == nil or not CrateRules.isBellsPet(kind) or not CrateRules.bellsOn(on) then
+		return 0
+	end
+	local times = CrateRules.STAR_TIMES[math.clamp(math.floor(star), 1, CrateRules.MAX_STAR)] or 1
+	return (CrateRules.BELLS[rarity] or 0) * times
+end
+
 -- (switch snowCrate, issue 2673; spec features/snow-crate.md) The Snow pets' Bells bonus: while a winter event runs
 -- each adds CrateRules.BELLS[rarity] times its star to the bells of every task, from any slot that counts (`every`,
 -- like a Royal pet's luck), all together at most CrateRules.BELLS_CAP. `on` (tests; CrateRules.bellsOn when nil)
@@ -282,19 +363,8 @@ function PerkRules.bells(pets: { CrateRules.Pet }, every: { string }, on: boolea
 	end
 	local total = 0
 	for _, pet in pets do
-		local rarity = CrateRules.rarityOf(pet.kind)
-		if
-			pet.slot ~= nil
-			and table.find(every, pet.slot)
-			and rarity ~= nil
-			and CrateRules.isBellsPet(pet.kind)
-		then
-			local times = CrateRules.STAR_TIMES[math.clamp(
-				math.floor(pet.star),
-				1,
-				CrateRules.MAX_STAR
-			)] or 1
-			total += (CrateRules.BELLS[rarity] or 0) * times
+		if pet.slot ~= nil and table.find(every, pet.slot) then
+			total += PerkRules.bellsOf(pet.kind, pet.star, on)
 		end
 	end
 	return math.min(total, CrateRules.BELLS_CAP)
@@ -313,15 +383,10 @@ end
 function PerkRules.lines(kind: string, star: number, big: boolean?): { string }
 	local perks = PerkRules.ofPet(kind, star, big) :: any
 	local out: { string } = {}
-	local rarity = CrateRules.rarityOf(kind)
-	if rarity and CrateRules.isBellsPet(kind) and CrateRules.bellsOn() then
+	local bells = PerkRules.bellsOf(kind, star)
+	if bells > 0 then
 		-- (snowCrate) during a winter event a Snow pet's line is its bells
-		local times = CrateRules.STAR_TIMES[math.clamp(math.floor(star), 1, CrateRules.MAX_STAR)]
-			or 1
-		table.insert(
-			out,
-			`+{percentText((CrateRules.BELLS[rarity] or 0) * times)} {PerkRules.SAY.bells}`
-		)
+		table.insert(out, `+{percentText(bells)} {PerkRules.SAY.bells}`)
 	end
 	if perks.tips > 0 then
 		table.insert(out, `+{percentText(perks.tips)} {PerkRules.SAY.tips}`)

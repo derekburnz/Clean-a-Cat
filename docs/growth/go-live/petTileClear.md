@@ -1,0 +1,1 @@
+- `petTileClear` (issue 3873) Fuse sits under the buff lines on a pet tile, and a Snow pet in a winter event says its bells, never "+0% tip money". Needs petsWindow. Works with or without petTrim. May go live with the next live publish once Derek says so.

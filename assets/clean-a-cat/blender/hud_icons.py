@@ -1594,6 +1594,68 @@ def shuffle(mat):
     return _fin(b, "Shuffle", mat)
 
 
+def stuck(mat):
+    """Feedback: something is hard (#3889). The quest cat's head having a hard time: brows up in the middle, a small
+    frown and a big blue drop of sweat at its temple. No question mark (the image gate fails words and signs).
+    Checked at 48, 28 and 24 px."""
+    b, k = Builder(), Builder()
+    _quest_cat(b, k)
+    for sx in (-1, 1):                                                                   # the worried brows
+        k.box((sx * 0.42, -0.86, 1.42), (0.44, 0.05, 0.12), "coat_inky", bevel=False, rot=(math.radians(sx * 24), "Y"))
+        k.box((sx * 0.13, -0.9, 0.46), (0.3, 0.05, 0.11), "coat_inky", bevel=False,      # the frown, two strokes
+              rot=(math.radians(sx * 32), "Y"))
+    r, cx, cz = 0.38, 1.36, 1.02
+    pts = [(0.0, 0.92)]
+    for i in range(17):                                                                  # the drop, as the Wet need's
+        t = math.radians(152 + (388 - 152) * i / 16)
+        pts.append((r * math.cos(t), r * math.sin(t)))
+    b.prism((cx, -0.62, cz), pts, 0.36, "water", bevel=True, rot=X)
+    b.cyl((cx - 0.14, -0.83, cz - 0.04), 0.08, 0.04, "foam", segments=10, bevel=False, rot=X, scale=(1, 1, 1.7))
+    return _fin(b, "Stuck", mat, ink=k)
+
+
+def bug(mat):
+    """Feedback: I found a bug (#3889). A red ladybug walking, seen from the side: a low wide dome with ink spots, a
+    dark head with one big eye, two feelers and three short feet. Low and wide on purpose: from above it is a round
+    body with a knob on top, a shape the image gate fails. Checked at 48, 28 and 24 px."""
+    b, k = Builder(), Builder()
+    n, rx, rz = 20, 1.4, 1.42
+    dome = [(rx * math.cos(math.pi * i / n), rz * math.sin(math.pi * i / n)) for i in range(n + 1)]
+    b.prism((0.2, 0, 0.3), dome, 1.0, "shirt_red", bevel=True, rot=X)                    # the wing case
+    b.box((0.2, 0, 0.32), (2.56, 0.86, 0.16), "fur_indigo")                              # its belly
+    b.sphere((-1.18, -0.05, 0.72), 0.66, "fur_indigo", segments=18, rings=12, scale=(1.0, 0.8, 1.0))   # the head
+    b.cyl((-1.36, -0.6, 0.84), 0.27, 0.08, "foam", segments=16, bevel=False, rot=X)      # its eye
+    k.cyl((-1.42, -0.66, 0.82), 0.14, 0.05, "coat_inky", segments=14, bevel=False, rot=X)
+    for x, z, r in ((-0.22, 1.2, 0.24), (0.5, 1.12, 0.29), (0.18, 0.62, 0.22), (1.06, 0.66, 0.22)):      # the spots
+        k.cyl((x, -0.53, z), r, 0.05, "coat_inky", segments=18, bevel=False, rot=X)
+    for x in (-0.6, 0.2, 1.0):                                                           # the feet
+        b.box((x, -0.1, 0.12), (0.3, 0.6, 0.46), "fur_indigo")
+    for x, lean in ((-1.3, -30), (-0.98, 4)):                                            # the feelers
+        a = math.radians(lean)
+        b.box((x + 0.3 * math.sin(a), -0.1, 1.36 + 0.3 * math.cos(a)), (0.13, 0.13, 0.7), "fur_indigo",
+              bevel=False, rot=(a, "Y"))
+        b.sphere((x + 0.66 * math.sin(a), -0.1, 1.36 + 0.66 * math.cos(a)), 0.15, "fur_indigo", segments=10, rings=8)
+    return _fin(b, "Bug", mat, ink=k)
+
+
+def idea(mat):
+    """Feedback: I have an idea (#3889). A fat gold light bulb, lit, on a grey blue screw cap, with five short rays
+    round its top. The rays keep it from reading as a balloon and break up its outline. Checked at 48, 28 and
+    24 px."""
+    b = Builder()
+    cz, r = 1.5, 0.98
+    b.sphere((0, 0, cz), r, "coat_star", segments=24, rings=16, scale=(1.0, 0.8, 1.0))   # the glass
+    b.prism((0, 0, 0.72), [(-0.74, 0.3), (-0.46, -0.3), (0.46, -0.3), (0.74, 0.3)], 0.8, "coat_star", bevel=True,
+            rot=X)                                                                       # down to its neck
+    for z, w in ((0.28, 1.06), (0.0, 0.94)):                                             # the screw cap, two bands
+        b.box((0, 0, z), (w, 0.8, 0.25), "fur_blue")
+    b.cyl((-0.38, -0.7, cz + 0.32), 0.17, 0.05, "foam", segments=12, bevel=False, rot=X, scale=(1, 1, 1.6))
+    for deg in (-84, -42, 0, 42, 84):                                                    # the rays
+        a = math.radians(deg)
+        b.box((1.5 * math.sin(a), 0, cz + 1.5 * math.cos(a)), (0.26, 0.3, 0.5), "eye_amber", rot=(a, "Y"))
+    return _fin(b, "Idea", mat, tilt=8)
+
+
 BUILDERS = {                                       # name -> (builder, (yaw, pitch)[, outline px])
     "Sun": (sky_sun, (-10.0, 6.0)),                  # camera mode's Time of day and Zoom rows (#2795)
     "Dusk": (sky_dusk, (-10.0, 6.0)),
@@ -1672,6 +1734,9 @@ BUILDERS = {                                       # name -> (builder, (yaw, pit
     "Pencil": (pencil, (-12.0, 8.0)),
     "Skip": (skip, (-10.0, 6.0)),
     "Shuffle": (shuffle, (-10.0, 6.0)),
+    "Stuck": (stuck, (-14.0, 8.0)),                  # the feedback choices (#3889); I love it is the Heart
+    "Bug": (bug, (-10.0, 6.0)),
+    "Idea": (idea, (-10.0, 6.0)),
 }
 
 

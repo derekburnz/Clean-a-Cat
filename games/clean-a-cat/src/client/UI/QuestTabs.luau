@@ -528,10 +528,11 @@ local function drawPass(holder: Instance, s: Sizes)
 	dot(open, view.waiting, 26)
 end
 
--- (claimAll) the Awards tab's Claim all: how many stars wait, when it shows (two or more, switch on), and its height
+-- (claimAll) the Awards tab's Claim all: how many stars wait, when it shows (two or more, or from
+-- one with questClaimOne), and its height
 local function awardsAll(): number?
 	local waiting = QuestTabsViewRules.waiting(awards)
-	return if ClaimAllRules.offer(waiting, LiveFlags.isOn) then waiting else nil
+	return if ClaimAllRules.questOffer(waiting, LiveFlags.isOn) then waiting else nil
 end
 
 local function allH(): number

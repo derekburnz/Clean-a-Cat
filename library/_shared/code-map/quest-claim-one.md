@@ -1,0 +1,1 @@
+- Quests Claim all from one reward (issue 3910, switch `questClaimOne`): `src/shared/ClaimAllRules.luau` (questOffer), `src/client/UI/QuestTabs.luau` (awardsAll), gate scene `tools/cloudcheck/uigate-scenes/QuestClaimOne.luau`.

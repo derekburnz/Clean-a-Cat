@@ -84,7 +84,16 @@ end
 
 -- The picture for a notice (issue 1024): the portrait of the cat or pet it names, else the icon of what it gives.
 function ToastCard.pictureOf(text: string, icon: string?): ToastRules.Picture?
-	return ToastRules.pictureOf(text, icon, ToastCard.isPortrait)
+	local picture = ToastRules.pictureOf(text, icon, ToastCard.isPortrait, LiveFlags.isOn)
+	if
+		picture
+		and picture.kind == "icon"
+		and picture.name == icon
+		and not Icons.has(picture.name)
+	then
+		return nil -- (popRight) a cat or pet with no portrait yet: no picture, never a "?" stand-in
+	end
+	return picture
 end
 
 local function child<T>(parent: Instance, name: string, class: string): T

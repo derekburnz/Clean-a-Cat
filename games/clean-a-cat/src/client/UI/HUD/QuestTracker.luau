@@ -133,6 +133,12 @@ QuestTracker.DECLUTTER = table.freeze({
 	go = 28, -- design px tall
 	share = 0.3, -- of the card's width
 })
+-- (switch goalTouch, issue 3877) on a phone or tablet a tap on the card did nothing: the active card, drawn over the
+-- tap button, took the touch for itself (a mouse click still got through). With the switch the tap button lies on top
+-- of the card and takes the press itself, and the card is active only while it shows no goal, so nothing in the world
+-- behind it is ever pressed.
+QuestTracker.TOUCH_FLAG = "goalTouch"
+local CARD_Z = 1 -- the card's ZIndex in its holder; the tap button is one under it, or one over it with goalTouch
 local function tapAll(): boolean
 	return LiveFlags.isOn(QuestTracker.TAP_ALL_FLAG)
 end
@@ -344,7 +350,10 @@ local function redraw()
 	local view = QuestViewRules.tracker(entries)
 	local shown = QuestTracker.isShown()
 	p.holder.Visible = shown
-	p.card.Active = tapAll() -- (goalTapAll) a click on the card never reaches the world behind it
+	local onTop = tapAll() and LiveFlags.isOn(QuestTracker.TOUCH_FLAG)
+	-- (goalTapAll) a click on the card never reaches the world behind it; (goalTouch) the tap button on top sees to that
+	p.card.Active = tapAll() and not (onTop and guiding())
+	p.tap.ZIndex = if onTop then CARD_Z + 1 else CARD_Z - 1
 	if not shown then
 		announce()
 		return
@@ -816,6 +825,7 @@ function QuestTracker.build(root: Instance)
 	prize.Parent = days
 
 	-- (gettingStarted) the whole card is one tap: under the card, so Claim above it keeps its own press
+	-- (goalTouch lifts it over the card in redraw: its press is then the same Claim or Go)
 	local tap = Instance.new("TextButton")
 	tap.Name = "StartedTap"
 	tap.BackgroundTransparency = 1
@@ -824,10 +834,10 @@ function QuestTracker.build(root: Instance)
 	tap.AnchorPoint = Vector2.new(1, 0)
 	tap.Position = UDim2.fromScale(1, 0)
 	tap.Size = UDim2.fromScale(1, 1)
-	tap.ZIndex = 0
+	tap.ZIndex = CARD_Z - 1
 	tap.Visible = false
 	tap.Parent = holder
-	card.ZIndex = 1
+	card.ZIndex = CARD_Z
 	tap.Activated:Connect(function()
 		local step = if started() or (tapAll() and guiding()) then guide else nil
 		press(tapKind(step), step)
@@ -861,6 +871,7 @@ function QuestTracker.build(root: Instance)
 			GuideViewRules.GO_FLAG,
 			GO_SMALL_FLAG,
 			QuestTracker.TAP_ALL_FLAG,
+			QuestTracker.TOUCH_FLAG,
 			QuestTracker.DECLUTTER.flag,
 			GuideViewRules.PICS_FLAG,
 			QuestTracker.ROOM_FLAG,
