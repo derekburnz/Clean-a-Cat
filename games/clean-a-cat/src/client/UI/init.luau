@@ -340,6 +340,8 @@ function UI.init()
 	require(script:WaitForChild("WarmTheme")).watch(playerGui)
 	-- switch loadingScreen (issue 2719): the quick loading screen with Skip on a join after the first
 	require(script:WaitForChild("LoadingScreen")).start(playerGui)
+	-- switch hudReady (issue 3872): the HUD's own pictures first; its buttons and the loading screen wait for them
+	require(script:WaitForChild("HUD"):WaitForChild("PictureReady")).start(playerGui)
 	-- (rewardBurst, issue 2568) when the player last tapped a Claim button, so its reward shows as the lively pop
 	require(script:WaitForChild("ClaimTap")).start(playerGui)
 	local hud = Instance.new("ScreenGui")
