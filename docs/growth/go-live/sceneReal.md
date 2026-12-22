@@ -1,0 +1,1 @@
+- `sceneReal` (issue 3979): needs buildScene and sceneSure. Finishing a Second, Third or Fourth Tub plays its scene at the player's own tub (builder, sparkle, a coin and "+2 a cat") in place of a tub that drops in and fades. Client only, cosmetic, but it is the first build a new player finishes. May go live with sceneSure, after Derek has finished a Second Tub on dev.

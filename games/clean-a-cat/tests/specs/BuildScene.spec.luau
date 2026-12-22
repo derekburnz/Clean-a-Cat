@@ -194,4 +194,32 @@ return function()
 			expect(least).to.be.near(0.2, 1e-4)
 		end)
 	end)
+
+	describe("BuildScene on a real thing (sceneReal, issue 3979)", function()
+		local LiveFlags = require(game:GetService("ReplicatedStorage").Shared.LiveFlags)
+		it("ships behind a switch that starts off", function()
+			expect(table.find(LiveFlags.KEYS, BuildScene.REAL_FLAG)).to.be.ok()
+			expect(LiveFlags.OFF_BY_DEFAULT[BuildScene.REAL_FLAG]).to.equal(true)
+		end)
+		it("has no real thing for any build while the switch is off", function()
+			for _, id in { "SecondTub", "ThirdTub", "FourthTub", "Dryer" } do
+				expect(BuildScene.subjectOf(id)).to.equal(nil)
+			end
+		end)
+		it("frames a thing that is worked on closer than one that drops in", function()
+			expect(BuildScene.REAL_DROP < 10).to.equal(true)
+		end)
+		it("puffs dust on beats that all land before the work ends", function()
+			local workEnd = BuildScene.IN + BuildScene.HOLD_GHOST + BuildScene.WORK
+			for j = 1, BuildScene.REAL_PUFFS do
+				expect((BuildScene.pieceFall(workEnd, j, BuildScene.REAL_PUFFS))).to.equal(1)
+			end
+			expect((BuildScene.pieceFall(BuildScene.IN, 1, BuildScene.REAL_PUFFS))).to.equal(0)
+		end)
+		it("finds the wash tub by the name every tub look keeps", function()
+			local Effects = Client:WaitForChild("Effects")
+			local TubLife = require(Effects:WaitForChild("TubLife")) :: any
+			expect(BuildScene.TUB_NAME).to.equal(TubLife.TUB_NAME)
+		end)
+	end)
 end

@@ -131,6 +131,32 @@ out(
 	`NOTE plot {plot.Name} inside={SpaLayout.inside()} big={SpaLayout.big()} ring={SpaLayout.ring()} wallCounter={SpaLayout.counterWall()}`
 )
 
+-- The player's own wash tub. The game builds it on the device (ScrubController.buildTub), so no server service
+-- draws it here: without it every shot near the tub was judged in a room emptier than the real one, and the scenes
+-- that play on the tub itself (sceneReal, issue 3979) had nothing to look at.
+do
+	local assets = ReplicatedStorage:FindFirstChild("Assets")
+	local asset = assets and assets:FindFirstChild(BuildScene.TUB_NAME)
+	if asset == nil then
+		asset = services.AssetStashService.find(BuildScene.TUB_NAME)
+	end
+	assert(asset and asset:IsA("Model"), "the wash tub's model is not in the assets")
+	local visit = Instance.new("Folder")
+	visit.Name = BuildScene.VISIT_FOLDER
+	local tub = asset:Clone()
+	tub.Name = BuildScene.TUB_NAME
+	tub:PivotTo(SpaLayout.slotTubSpot(slot))
+	for _, d in tub:GetDescendants() do
+		if d:IsA("BasePart") then
+			d.Anchored = true
+		end
+	end
+	tub.Parent = visit
+	visit.Parent = Workspace
+	local _, size = tub:GetBoundingBox()
+	out(`NOTE the player's own tub stands: {math.floor(size.X + 0.5)}x{math.floor(size.Y + 0.5)}x{math.floor(size.Z + 0.5)}`)
+end
+
 ------------------------------------------------------------------------------------------------------------------
 -- the spa at a point of the game: stations by the server's StationService, catalogue pieces as CatalogueService
 
@@ -663,6 +689,8 @@ for _, id in offered do
 		local models = modelsOf(id)
 		local kind = "scene"
 		local box, size
+		-- (sceneReal) a build the spa draws nothing for is finished at a real thing: no copy, the thing stays seen
+		local subject = if solid == nil and isOn(BuildScene.FLAG) then BuildScene.subjectOf(id) else nil
 		local skip: { [Instance]: boolean } = {}
 		local skipList: { Instance } = {}
 		for _, model in models do
@@ -674,6 +702,12 @@ for _, id in offered do
 			skip[sceneFolder] = true
 			table.insert(skipList, sceneFolder)
 			box, size = solid:GetBoundingBox()
+		elseif subject then
+			kind = "scene on the real thing"
+			box, size = subject.box, subject.size
+			if subject.model == nil then
+				tally(`{id}:{spa}`, refuse(`{id}:{spa}`, "the real thing this build is finished at does not stand"))
+			end
 		elseif #models > 0 and isOn(BuildMoment.FLAG) then
 			kind = if isOn(BuildMoment.DROP_FLAG) then "drop moment" else "moment"
 			box, size = models[1]:GetBoundingBox() -- CelebrateController fires the moment on one model
@@ -689,8 +723,10 @@ for _, id in offered do
 				local key = `{id}:{spa}:{screen.name}:{i}`
 				local shot, cutFrom, focus
 				local seeBox, seeSize = box, size
-				if solid then
-					local view = BuildScene.viewOf(solid, from, screen.size, FOV, skipList, plot)
+				if solid or subject then
+					local view = if solid
+						then BuildScene.viewOf(solid, from, screen.size, FOV, skipList, plot)
+						else BuildScene.subjectShot(subject, from, screen.size, FOV, skipList, plot)
 					if view == nil then
 						tally(key, refuse(key, "no camera scene: no spot has a clear view of the build"))
 						continue
