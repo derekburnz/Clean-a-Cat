@@ -15,6 +15,39 @@ return function()
 			expect(StationTitleViewRules.text("Nowhere")).to.equal(nil)
 		end)
 
+		it("gives a stand its window's name with signClear (issue 3894)", function()
+			local text = StationTitleViewRules.text
+			expect(text("Board", true)).to.equal("What's new")
+			expect(text("Feedback", true)).to.equal("Send feedback")
+			expect(text("EventBooth", true, true)).to.equal("Winter Bells")
+			expect(text("EventBooth", true, false)).to.equal("Event Booth")
+			expect(text("Stall", true)).to.equal("Market")
+			expect(text("Stall")).to.equal("Market")
+			expect(text("Nowhere", true)).to.equal(nil)
+		end)
+
+		it("hides a name over a HUD piece or the top bar until it is well clear", function()
+			local hides = StationTitleViewRules.hides
+			local blocks = { { l = 100, t = 50, r = 200, b = 100 } }
+			local function at(l: number, t: number)
+				return { l = l, t = t, r = l + 60, b = t + 20 }
+			end
+			expect(hides(at(120, 60), blocks, false)).to.equal(true)
+			expect(hides(at(300, 60), blocks, false)).to.equal(false)
+			expect(hides(at(300, -5), blocks, false)).to.equal(true) -- the top bar
+			-- 8 px clear: a name on show stays, a hidden one waits
+			expect(hides(at(208, 60), blocks, false)).to.equal(false)
+			expect(hides(at(208, 60), blocks, true)).to.equal(true)
+			expect(hides(at(220, 60), blocks, true)).to.equal(false)
+		end)
+
+		it("measures the pill on the screen, smaller further away", function()
+			local near = StationTitleViewRules.box(400, 200, 20, "Market", 338, 70)
+			local far = StationTitleViewRules.box(400, 200, 80, "Market", 338, 70)
+			expect(math.abs((near.l + near.r) / 2 - 400) < 1e-6).to.equal(true)
+			expect(math.abs((near.b - near.t) - 4 * (far.b - far.t)) < 1e-6).to.equal(true)
+		end)
+
 		it("sizes the pill to its words, never under the minimum", function()
 			local codes = 5 * StationTitleViewRules.LETTER_STUDS + StationTitleViewRules.PAD_STUDS
 			expect(math.abs(StationTitleViewRules.width("Codes") - codes) < 1e-9).to.equal(true)

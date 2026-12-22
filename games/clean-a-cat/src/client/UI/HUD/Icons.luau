@@ -300,6 +300,21 @@ Icons.IMAGES = {
 	Pencil = "rbxassetid://109878409789435", -- a pencil across a name tag
 	Skip = "rbxassetid://104574666313485", -- two arrows and a bar on a lilac badge
 	Shuffle = "rbxassetid://119918059745872", -- two crossing arrows on a blue badge
+	-- (roofSplit, issue 3924) the roof looks, each its own picture
+	-- (assets/clean-a-cat/ui/icons/shop/CleanACat_UI_Shop_Roof<look>.png, roof_pics.py)
+	RoofMint = "rbxassetid://112954731861571",
+	RoofPeach = "rbxassetid://72739647296378",
+	RoofLilac = "rbxassetid://118386411440127",
+	RoofWreath = "rbxassetid://118060165276486",
+	RoofLitTree = "rbxassetid://79339763327390",
+	RoofGingerbreadCounter = "rbxassetid://109177275961755",
+	RoofBubbleWallpaper = "rbxassetid://129343438648537",
+	RoofDisco = "rbxassetid://91509384387299",
+	RoofRoyal = "rbxassetid://92494137429971",
+	RoofCandyStripes = "rbxassetid://133109955372906",
+	RoofPicnicPlaid = "rbxassetid://108662134042380",
+	RoofDiamonds = "rbxassetid://116409503631978",
+	RoofPawPrints = "rbxassetid://140591494252011",
 	BellsSantaHat = "rbxassetid://133536134954789",
 	BellsKnitScarf = "rbxassetid://96839142388489",
 	BellsReindeerAntlers = "rbxassetid://113148718530460",
@@ -451,6 +466,20 @@ local STAND_INS: { [string]: StandIn } = {
 	CrateRoyal = { glyph = "📦", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	CrateStar = { glyph = "📦", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	CrateSnow = { glyph = "📦", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
+	-- (roofSplit, issue 3924) the roof looks
+	RoofMint = { glyph = "🏠", fill = Color3.fromHex("BFF0DA"), round = true },
+	RoofPeach = { glyph = "🏠", fill = Color3.fromHex("FFD9BC"), round = true },
+	RoofLilac = { glyph = "🏠", fill = Color3.fromHex("DCCBF5"), round = true },
+	RoofWreath = { glyph = "🏠", fill = Color3.fromHex("FFFFFF"), round = true },
+	RoofLitTree = { glyph = "🏠", fill = Color3.fromHex("FFFFFF"), round = true },
+	RoofGingerbreadCounter = { glyph = "🏠", fill = Color3.fromHex("FFFFFF"), round = true },
+	RoofBubbleWallpaper = { glyph = "🏠", fill = Color3.fromHex("C2E3F4"), round = true },
+	RoofDisco = { glyph = "🏠", fill = Color3.fromHex("3E4A68"), round = true },
+	RoofRoyal = { glyph = "🏠", fill = Color3.fromHex("DEB2C0"), round = true },
+	RoofCandyStripes = { glyph = "🏠", fill = Color3.fromHex("FFD6E2"), round = true },
+	RoofPicnicPlaid = { glyph = "🏠", fill = Color3.fromHex("CFEBDD"), round = true },
+	RoofDiamonds = { glyph = "🏠", fill = Color3.fromHex("D6C8F0"), round = true },
+	RoofPawPrints = { glyph = "🏠", fill = Color3.fromHex("FBE3C6"), round = true },
 	ThemeMint = { glyph = "🏠", fill = Color3.fromHex("BFF0DA"), round = true },
 	ThemePeach = { glyph = "🏠", fill = Color3.fromHex("FFD9C2"), round = true },
 	ThemeLilac = { glyph = "🏠", fill = Color3.fromHex("E3D5FF"), round = true },
@@ -1150,6 +1179,30 @@ local function drawBoost(parent: GuiObject, word: string, fade: number): GuiObje
 	return box
 end
 
+-- (buildName, issue 3939; Derek 2026-12-22: "maybe change upgrade icon/menu to be "build"") the Build menu's picture:
+-- the pink house with the blue hammer in front of its left corner. The two pictures are the Buildings tab's and the
+-- first Build button's, both past the image gate, so there is nothing to upload. A house alone is the Home button's.
+local BUILD_HOUSE = "BuildHouse"
+local function drawBuildHouse(parent: GuiObject, faded: boolean): GuiObject
+	local box = Instance.new("Frame")
+	box.Name = "Icon"
+	box.BackgroundTransparency = 1
+	box.Size = UDim2.fromScale(1, 1)
+	box.Parent = parent
+	local function layer(name: string, art: string, side: number, x: number, y: number)
+		local part = Instance.new("Frame")
+		part.Name = name
+		part.BackgroundTransparency = 1
+		part.Position = UDim2.fromScale(x, y)
+		part.Size = UDim2.fromScale(side, side)
+		part.Parent = box
+		Icons.draw(art, part, faded)
+	end
+	layer("House", "TabBuildings", 0.84, 0.16, 0)
+	layer("Hammer", "Build", 0.62, 0, 0.38)
+	return box
+end
+
 function Icons.draw(name: string, parent: GuiObject, faded: boolean?): GuiObject
 	local old = parent:FindFirstChild("Icon")
 	if old then
@@ -1164,6 +1217,9 @@ function Icons.draw(name: string, parent: GuiObject, faded: boolean?): GuiObject
 	end
 	if name == PEOPLE_MARK then
 		return drawPeople(parent, fade)
+	end
+	if name == BUILD_HOUSE then
+		return drawBuildHouse(parent, faded == true)
 	end
 	local boostWord = BOOST_WORDS[name]
 	if boostWord then

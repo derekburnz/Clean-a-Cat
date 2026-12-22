@@ -5,6 +5,10 @@
 -- picture, name and chance, and Back). StallTrimDecorAllBuilt: the Decor Crate's odds for a player with every piece
 -- built, its one outcome the coins an open pays. Fails when a card has no name or short line, still shows a chance
 -- strip, a random item has no Odds button, or the odds list has no rows with a percent.
+-- MarketRoom, MarketRoomOdds, MarketRoomDecorAllBuilt (issue 3887, switch marketRoom): the same with room round the
+-- price button. They fail when a price comes closer than 5 px to the words over it or its card's edge, when on a phone
+-- an Odds button or "% off!" lies over a picture, and when fewer than three prizes (or all, if fewer) show whole with
+-- every shown percent clear of the "more below" mark.
 local h = ...
 
 local PETS = {
@@ -118,16 +122,16 @@ local function stall(decorOdds)
 	for i = 1, 6 do
 		local card = g and g:FindFirstChild(`Slot_s{i}`, true)
 		assert(card, `StallTrim: card s{i} is missing`)
-		local name = card:FindFirstChild("Name")
-		local does = card:FindFirstChild("Does")
+		local name = card:FindFirstChild("Name", true)
+		local does = card:FindFirstChild("Does", true)
 		assert(name and name.Text ~= "", `StallTrim: card s{i} has no name`)
 		assert(does and does.Text ~= "", `StallTrim: card s{i} has no short line`)
 		assert(
-			card:FindFirstChild("Odds") == nil,
+			card:FindFirstChild("Odds", true) == nil,
 			`StallTrim: card s{i} still shows a chance strip`
 		)
 		assert(
-			card:FindFirstChild("Extra") == nil,
+			card:FindFirstChild("Extra", true) == nil,
 			`StallTrim: card s{i} still shows a contents line`
 		)
 	end
@@ -161,8 +165,106 @@ local function showOdds(slot: string, rows: number)
 	assert(sheet:FindFirstChild("Back", true), "StallTrim: the odds list has no Back")
 end
 
+local CLEAR = 5 -- real px round a price button's face, its 4 px outline left out
+
+local function edges(piece)
+	local at, size = piece.AbsolutePosition, piece.AbsoluteSize
+	return at.X, at.Y, at.X + size.X, at.Y + size.Y
+end
+
+local function overlap(a, b): boolean
+	local l1, t1, r1, b1 = edges(a)
+	local l2, t2, r2, b2 = edges(b)
+	return l1 < r2 - 0.5 and l2 < r1 - 0.5 and t1 < b2 - 0.5 and t2 < b1 - 0.5
+end
+
+local function market(decorOdds)
+	h.flag("marketRoom", true)
+	h.flag("phoneFill", true)
+	h.flag("windowFit", true)
+	h.flag("edgeRoom", true)
+	h.flag("textSizeFit", true) -- as on dev and live
+	stall(decorOdds)
+	h.UIShim.advance(1.5) -- past the pop-in
+end
+
+local function checkCards()
+	local Kit = h.UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.Kit")
+	local _, short = Kit.screenScale()
+	for i = 1, 5 do
+		local card = gui():FindFirstChild(`Slot_s{i}`, true)
+		local price = card:FindFirstChild("Price", true)
+		assert(price, `MarketRoom: card s{i} has no price`)
+		local l, t, r, b = edges(price)
+		local cl, ct, cr, cb = edges(card)
+		local least = math.min(l - cl, t - ct, cr - r, cb - b)
+		assert(least >= CLEAR, `MarketRoom: card s{i}'s price is {least} px from its card's edge`)
+		local does = card:FindFirstChild("Does", true)
+		local dl, dt, dr, db = edges(does)
+		local beside = dr <= l or dl >= r
+		assert(
+			beside or t - db >= CLEAR or dt >= b,
+			`MarketRoom: card s{i}'s price ({l}, {t} to {r}, {b}) is {t - db} px under its words ({dl}, {dt} to {dr}, {db})`
+		)
+		local pill = card:FindFirstChild("OddsButton", true) or card:FindFirstChild("Off", true)
+		if short and pill then
+			assert(
+				not overlap(pill, card:FindFirstChild("Picture", true)),
+				`MarketRoom: card s{i}'s odds or saving covers its picture`
+			)
+			assert(not overlap(pill, price), `MarketRoom: card s{i}'s odds touch its price`)
+		end
+	end
+end
+
+local function checkOdds(rows: number)
+	h.UIShim.advance(0.5)
+	local sheet = gui():FindFirstChild("OddsSheet", true)
+	local list = sheet:FindFirstChild("Rows", true)
+	local mark = sheet:FindFirstChild("MoreBelow", true)
+	local _, top, _, bottom = edges(list)
+	local whole = 0
+	for i = 1, rows do
+		local line = sheet:FindFirstChild(`Row{i}`, true)
+		local _, t, _, b = edges(line)
+		if t >= top - 0.5 and b <= bottom + 0.5 then
+			whole += 1
+		end
+		if mark and mark.Visible then
+			assert(
+				not overlap(mark, line:FindFirstChild("Chance")),
+				`MarketRoom: the more below mark covers row {i}'s percent`
+			)
+		end
+	end
+	assert(whole >= math.min(3, rows), `MarketRoom: only {whole} of {rows} odds rows show whole`)
+end
+
 return {
 	scenes = {
+		{
+			"MarketRoom",
+			function()
+				market(PIECES)
+				checkCards()
+			end,
+		},
+		{
+			"MarketRoomOdds",
+			function()
+				market(PIECES)
+				showOdds("s1", #PETS)
+				checkOdds(#PETS)
+			end,
+		},
+		{
+			"MarketRoomDecorAllBuilt",
+			function()
+				market(ALL_BUILT)
+				showOdds("s2", 1)
+				checkOdds(1)
+			end,
+		},
 		{
 			"StallTrim",
 			function()
@@ -187,5 +289,6 @@ return {
 	close = function()
 		-- Scenes.close runs this after every scene in the gate: put the switch these scenes turn on back off
 		h.flag("stallTrim", false)
+		h.flag("marketRoom", false)
 	end,
 }

@@ -43,6 +43,7 @@ A line that ends with **Scripted** is caught by the script it names (issue 3257)
 - [ ] **fail** A screen button for a world thing (Take on a counter cat) shows only a few steps from it, measured along the floor, and goes when the player steps away; none from the tub or the door. [button-shows-from-afar](recurring/button-shows-from-afar.md)
 - [ ] **should** A new prop, board or stand is not in a walkway and clips through nothing; no sign or mark is repeated on every plot. [world-and-town](preferences/world-and-town.md)
 - [ ] **fail** A new or changed station has a sign and a ring; its window opens on walk-up (with a cat waiting at the door) and closes on walk-off, tried in a play test or the walk-up harness. [station-ring-broken](recurring/station-ring-broken.md) Tool coming: issue 3593.
+- [ ] **fail** No scene camera (build finish, Spa Level) inside or pressed against a wall, ceiling or decor, on any build, side or screen; a camera spot is tested before it is used (`Effects/SceneView.pick`) and a new scene with a camera gets a case in the scene check. [camera-in-walls](recurring/camera-in-walls.md) **Scripted:** `tools/cloudcheck/scenecheck.mjs` on every PR and in `prepush.sh` (issue 3944).
 
 ## Models, pictures, store art
 - [ ] **fail** `bash library/areas/review-qa/tools/pr_qa.sh <N>` ends `pr_qa: PASS`; nothing floats, sinks or z-fights; Blender skill package used and named on the issue. [floating-model-parts](recurring/floating-model-parts.md) **Scripted:** `pr_qa.sh` is the script; run it.
