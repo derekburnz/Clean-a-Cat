@@ -36,6 +36,9 @@
 -- 0.62), the ticks take quickerPrint's 0.84 s again, and with printTick the card stands up out of the camera's top
 -- with its face to the player's view, leaning back a little, so the photo is seen developing as it ticks out.
 --
+-- Switch printBack (issue 3901): that upright card slides out of the camera's back instead, standing straight with its
+-- face to the player's view, and the big print pops out from there (PhotoBeatRules.backMiddle).
+--
 -- Switch bigPrint (issue 3229; the final wash check measured that upright card at about 15 x 20 px on a phone). Read
 -- at each tap, with printTick: as the print starts, Effects/BigPrint pops a large copy of the photo, the clean cat's
 -- portrait in it, out of the camera's top onto this beat's screen layer, and flies it into the recap card as the
@@ -111,6 +114,7 @@ local loopQuick = false
 -- (switch washFinal, issue 3214) read at each tap too: the short lead-in, quickerPrint's ticks and the upright card
 local final = false
 local beat = false -- (switch photoBeat, issue 3736) read at each tap too
+local sooner = false -- (switch cardSooner, issue 3901) read at each tap too
 
 local function finalRules(): any
 	return require(
@@ -140,7 +144,7 @@ function PhotoFx.tickSeconds(quick: boolean?): number
 	-- (switch photoBeat, issue 3736) a longer print, so the big print is seen before the recap card
 	return require(
 		game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("PhotoBeatRules")
-	).printSeconds(beat, was)
+	).printSeconds(beat, was, sooner) -- (cardSooner) a little shorter, so the card comes sooner
 end
 
 local function printTimes(slow: boolean?, tick: boolean?, quick: boolean?): (number, number)
@@ -243,6 +247,7 @@ local function play(source: Model, still: boolean, sameBack: () -> boolean)
 	loopQuick = LiveFlags.isOn("loopQuick") == true
 	final = LiveFlags.isOn(finalRules().FLAG) == true
 	beat = LiveFlags.isOn("photoBeat") == true
+	sooner = LiveFlags.isOn("cardSooner") == true
 	local blinks, _, flashAt, printAt = lead()
 	local done = PhotoFx.done(slow, tick, quick)
 	local tickOut = PhotoFx.tickSeconds(quick)
@@ -353,6 +358,16 @@ local function play(source: Model, still: boolean, sameBack: () -> boolean)
 		standFrom = bodyAt.Position + standUp * (standBody.Size.Y / 2) -- the slot: the middle of the top
 		travel = standTall * Final.OUT
 	end
+	-- (printBack, issue 3901) the slot is the middle of the body's back instead
+	local backRules: any = nil
+	if standBody and LiveFlags.isOn("printBack") then
+		backRules = require(
+			game:GetService("ReplicatedStorage")
+				:WaitForChild("Shared")
+				:WaitForChild("PhotoBeatRules")
+		)
+		standFrom = standBody.Position + outward * (standBody.Size.Z / 2)
+	end
 
 	-- (bigPrint) the large photo on the screen: with printTick only, and drawn with Reduced Motion too (it stays still)
 	local BigPrint = require(script.Parent:WaitForChild("BigPrint")) :: any
@@ -456,7 +471,7 @@ local function play(source: Model, still: boolean, sameBack: () -> boolean)
 			Audio.play("boxRustle", { pitch = 1.15, at = card }) -- the motor's second whirr
 		end
 		if bigOn and gui and t >= printAt then
-			-- (bigPrint) it leaves the camera's top: where the upright card stands, else the top of the model
+			-- (bigPrint) it leaves the camera where the upright card does, else the top of the model
 			if big == nil then
 				local view = Workspace.CurrentCamera
 				local leaves = if standBody then standFrom else top
@@ -471,7 +486,14 @@ local function play(source: Model, still: boolean, sameBack: () -> boolean)
 			end
 			big.step(t - printAt, tickOut)
 		end
-		if t >= printAt and standBody then
+		if t >= printAt and backRules then
+			-- (printBack) straight out of the back, upright: -Z runs down the card, +Y is the face to the player
+			local share = if still then 1 else frame.slide
+			local middle = standFrom + outward * backRules.backMiddle(standWide, share)
+			card.CFrame = CFrame.lookAt(middle, middle - standUp, standFace)
+			card.Transparency = 0
+			card.Color = PhotoFx.DARK:Lerp(PhotoFx.WHITE, frame.develop)
+		elseif t >= printAt and standBody then
 			-- (washFinal) the card stands up out of the top, its face (the part's top) to the player, and leans
 			-- back by the share of it that is out, so it starts straight inside the body
 			local share = if still then 1 else frame.slide
