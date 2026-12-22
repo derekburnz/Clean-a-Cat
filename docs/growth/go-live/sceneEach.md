@@ -1,0 +1,1 @@
+- `sceneEach` (issue 3980): needs buildScene and sceneSure. The Cat Hotel, Hotel Rooms 3 and 4 and the hose get a finish scene at the real thing they change (the back door, the check-in desk, the player's own tub), with a pill that shows what the build gives. Client only, cosmetic. May go live with sceneSure and sceneReal, after Derek has finished one of these builds on dev.

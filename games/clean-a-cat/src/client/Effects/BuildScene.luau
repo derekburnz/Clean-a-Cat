@@ -140,6 +140,8 @@ BuildScene.WAIST = 1.5 -- studs over his feet the line from the build to a spot 
 BuildScene.SURE_FLAG = SceneView.FLAG -- "sceneSure"
 BuildScene.HEAD_GAP = 0.3 -- (sceneSure) studs the falling pieces stay under a ceiling
 BuildScene.REAL_FLAG = "sceneReal" -- (issue 3979) a build the spa draws nothing for is finished at a real thing
+BuildScene.EACH_FLAG = "sceneEach" -- (issue 3980) the builds that had no finish scene get one at a real thing
+BuildScene.SPOT_SIZE = Vector3.new(5, 4, 5) -- (sceneEach) the box round a place with no model of its own (a desk spot)
 BuildScene.REAL_DROP = 3 -- (sceneReal) studs of room framed over a thing that is worked on, not dropped in
 BuildScene.REAL_PUFFS = 4 -- (sceneReal) dust puffs and thuds while the builder works at it
 BuildScene.VISIT_FOLDER = "PH_SpaPrototype" -- (sceneReal) ScrubController's folder: the player's own wash tub is in it
@@ -443,6 +445,7 @@ export type Subject = {
 	size: Vector3,
 	icon: string?,
 	gain: string?,
+	place: boolean?, -- (sceneEach) a place with no model of its own (a desk spot): `model` is nil by design
 }
 
 local ghosts: { [string]: Ghost } = {}
@@ -763,11 +766,82 @@ local function tubFor(
 	return SceneView.extras(tub, skip), carried
 end
 
+-- (sceneEach) What build `id` gives, as the picture and digits its Build row shows (BuildViewRules.bitsOf): the
+-- last bit is the bonus. nil when the row has only words.
+local function gainOf(id: string): (string?, string?)
+	local BuildViewRules = shared("BuildViewRules")
+	local CatalogueRules = shared("CatalogueRules")
+	local perk = CatalogueRules.perk(id, isOn(CatalogueRules.BIG_FLAG))
+	local bits = BuildViewRules.bitsOf(id, perk, nil)
+	local bit = bits[#bits]
+	if bit == nil then
+		return nil, nil
+	end
+	return bit.icon, bit.text
+end
+
+-- (sceneEach) The real thing of a build that has no model of its own, by what it changes:
+--   CatHotel            the back door, which opens (the hotel stands behind it)
+--   HotelRoom3, 4       the room's bed where the hotel has rooms, else the check-in desk where its guests wait
+--   Rinser2 (the hose)  the player's own tub: it has no model since issue 2538, the rinse is faster
+--   TubLook1 to 4       the player's own tub, only while they take time (with tubNow they are built on purchase
+--                       and the new tub's own reveal is Effects/LaunchFx)
+-- The wallpaper is a wall look the player picks (wallLooks): nothing in the spa changes when it finishes.
+local function eachSubject(id: string, plot: Model, slot: number): Subject?
+	local HotelRules = shared("HotelRules")
+	local SpaLayout = shared("SpaLayout")
+	local folder = plot:FindFirstChild(SpaLayout.STATIONS_FOLDER)
+	if id == HotelRules.ID then
+		local ExpansionRules = shared("ExpansionRules")
+		local door = if folder then folder:FindFirstChild(ExpansionRules.MODEL_NAME) else nil
+		if door == nil or not door:IsA("Model") then
+			return nil
+		end
+		local box, size = (door :: Model):GetBoundingBox()
+		return { model = door :: Model, box = box, size = size, icon = "Hotel", gain = "Open" }
+	end
+	for room, build in HotelRules.ROOM_BUILDS do
+		if build == id then
+			local hotel = if folder then folder:FindFirstChild(HotelRules.AREA_NAME) else nil
+			if hotel == nil then
+				return nil
+			end
+			local spot = hotel:FindFirstChild(`{HotelRules.ROOM_SPOT_PREFIX}{room}`, true)
+				or hotel:FindFirstChild(HotelRules.DESK_SPOT, true)
+			if spot == nil or not spot:IsA("Attachment") then
+				return nil
+			end
+			local size = BuildScene.SPOT_SIZE
+			local at = (spot :: Attachment).WorldPosition
+			local icon, gain = gainOf(id)
+			return {
+				model = nil,
+				box = CFrame.new(at.X, at.Y + size.Y / 2 - 0.5, at.Z),
+				size = size,
+				icon = icon,
+				gain = gain,
+				place = true,
+			}
+		end
+	end
+	local BuildRules = shared("BuildRules")
+	local item = BuildRules.ITEMS[id]
+	local onTub = id == "Rinser2"
+		or (item ~= nil and item.alsoFlag == "tubLook" and not BuildRules.instant(id, isOn))
+	if onTub then
+		local model, box, size = ownTub(slot)
+		local icon, gain = gainOf(id)
+		return { model = model, box = box, size = size, icon = icon, gain = gain }
+	end
+	return nil
+end
+
 -- (sceneReal, issue 3979) The real thing build `id`'s finish scene plays on, for a build the spa draws nothing for;
 -- nil for every other build and with the switch off. A Second, Third or Fourth Tub the tidy spa hides: the player's
--- own tub, which pays BuildRules.TUB_HAND_BONUS more for every cat washed by hand.
+-- own tub, which pays BuildRules.TUB_HAND_BONUS more for every cat washed by hand. (sceneEach, issue 3980) And the
+-- builds that never had a model: eachSubject.
 function BuildScene.subjectOf(id: string): Subject?
-	if not (isOn(BuildScene.REAL_FLAG) and isOn(SceneView.FLAG)) then
+	if not isOn(SceneView.FLAG) then
 		return nil
 	end
 	local plot, slot = myPlot()
@@ -775,7 +849,7 @@ function BuildScene.subjectOf(id: string): Subject?
 		return nil
 	end
 	local SpaLayout = shared("SpaLayout")
-	if SpaLayout.tidyHides(id, isOn(SpaLayout.TIDY_FLAG)) then
+	if isOn(BuildScene.REAL_FLAG) and SpaLayout.tidyHides(id, isOn(SpaLayout.TIDY_FLAG)) then
 		local BuildRules = shared("BuildRules")
 		local model, box, size = ownTub(slot)
 		return {
@@ -785,6 +859,9 @@ function BuildScene.subjectOf(id: string): Subject?
 			icon = "Coins",
 			gain = `+{BuildRules.TUB_HAND_BONUS} a cat`,
 		}
+	end
+	if isOn(BuildScene.EACH_FLAG) then
+		return eachSubject(id, plot, slot)
 	end
 	return nil
 end
@@ -1703,13 +1780,17 @@ local function playBuild(ghost: Ghost)
 			if subject == nil then
 				Effects.glow(solid, 1.2)
 			else
-				-- (sceneReal) the real thing glows and says what it now gives, as a picture and a short word
-				if subject.model then
-					Effects.glow(subject.model, 1.2)
+				-- (sceneReal) the real thing glows and says what it now gives, as a picture and a short word. It is
+				-- looked up again: the server draws a door that opened, or a new tub, as a new model
+				local now = BuildScene.subjectOf(ghost.id) or subject
+				if now.model then
+					Effects.glow(now.model, 1.2)
 				end
 				if subject.icon and subject.gain then
+					-- over a thing a child can see over, inside the top of a tall one (a door)
+					local up = if size.Y > 6 then size.Y * 0.2 else size.Y / 2 + 1.6
 					GainPop.show(
-						box.Position + Vector3.yAxis * (size.Y / 2 + 1.6),
+						box.Position + Vector3.yAxis * up,
 						subject.icon,
 						subject.gain,
 						sceneFolder()

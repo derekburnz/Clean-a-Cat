@@ -229,6 +229,16 @@ return function()
 			expect(BuildScene.standsOn(Vector3.new(12, 2.4, 0), matSize, tubSize)).to.equal(false)
 			expect(BuildScene.standsOn(Vector3.new(0, 12, 0), matSize, tubSize)).to.equal(false)
 		end)
+		it("ships the scenes for builds with no model behind their own switch, off", function()
+			expect(table.find(LiveFlags.KEYS, BuildScene.EACH_FLAG)).to.be.ok()
+			expect(LiveFlags.OFF_BY_DEFAULT[BuildScene.EACH_FLAG]).to.equal(true)
+			for _, id in { "CatHotel", "HotelRoom3", "HotelRoom4", "Rinser2", "TubLook1" } do
+				expect(BuildScene.subjectOf(id)).to.equal(nil)
+			end
+		end)
+		it("boxes a place with no model big enough to frame and walk round", function()
+			expect(BuildScene.SPOT_SIZE.X >= 4 and BuildScene.SPOT_SIZE.Y >= 3).to.equal(true)
+		end)
 		it("finds the wash tub by the name every tub look keeps", function()
 			local Effects = Client:WaitForChild("Effects")
 			local TubLife = require(Effects:WaitForChild("TubLife")) :: any
