@@ -189,14 +189,14 @@ local ROW_WORD_PAD = 16 -- design px after the word
 -- stands alone; and the row is laid again when what it was measured from changes, not only when the X moves.
 WindowTabs.WORDS_FLAG = "tabWords"
 type Fit = { gap: number, iconPad: number, wordPad: number, between: number, text: number }
-local FULL: Fit = table.freeze({
+local FULL: Fit = {
 	gap = GAP,
 	iconPad = ROW_ICON_PAD,
 	wordPad = ROW_WORD_PAD,
 	between = 6,
 	text = ROW_TEXT,
-})
-local TIGHT: Fit = table.freeze({ gap = 5, iconPad = 5, wordPad = 9, between = 3, text = 19 })
+}
+local TIGHT: Fit = { gap = 5, iconPad = 5, wordPad = 9, between = 3, text = 19 }
 local BADGE_AFTER = 10 -- design px from the badge to the row, as UI/Window puts the title
 local REFIT_MAX = 8 -- times a row is laid again per open for a changed measure
 local refits = 0
