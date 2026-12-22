@@ -8,6 +8,8 @@
 --   PetsWindow.onPlace(fn)           fn(petId, slot?) when a pet tile is tapped: into the picked slot, or off it
 --   PetsWindow.onFuse(fn)            fn(ids) when Fuse is pressed on three of the same
 --   PetsWindow.onFuseAll(fn)         fn(sig) when Fuse all is confirmed (switch fuseAll, UI/FuseAllPanel)
+--   PetsWindow.fused(pet)            the server fused three pets into `pet`: the window's fuse moment (switch
+--                                    fuseCheer, UI/FuseCheer)
 --   PetsWindow.setNames(names, on)   the helpers' shown names ({ [id] = name }, from the server's filtered
 --                                    StaffName_<id>) and whether a hired helper's row offers Rename (switch staffRename)
 --   PetsWindow.onRename(fn)          fn(helperId) when a hired helper's picture (with its pencil) is tapped
@@ -34,6 +36,7 @@ local CrateRules = require(Shared:WaitForChild("CrateRules"))
 local CrateViewRules = require(Shared:WaitForChild("CrateViewRules"))
 local EquipBestRules = require(Shared:WaitForChild("EquipBestRules"))
 local FuseAllRules = require(Shared:WaitForChild("FuseAllRules"))
+local FuseCheerRules = require(Shared:WaitForChild("FuseCheerRules"))
 local FuseSlotRules = require(Shared:WaitForChild("FuseSlotRules"))
 local HotelViewRules = require(Shared:WaitForChild("HotelViewRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
@@ -44,6 +47,7 @@ local PlainWordsRules = require(Shared:WaitForChild("PlainWordsRules"))
 local BonusPic = require(script.Parent:WaitForChild("BonusPic"))
 local DeviceWords = require(script.Parent:WaitForChild("DeviceWords"))
 local FuseAllPanel = require(script.Parent:WaitForChild("FuseAllPanel"))
+local FuseCheer = require(script.Parent:WaitForChild("FuseCheer"))
 local HelperFace = require(script.Parent:WaitForChild("HelperFace"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
@@ -230,6 +234,10 @@ local SLOTS_FILL_FLAG = "slotsFill"
 -- over each list in its column, the slot list's least and most, and what its rows need
 type Follow = { leftOwn: number, rightOwn: number, least: number, most: number, rows: number }
 local follow: Follow? = nil -- nil with the switch off, with no pets and while a redraw measures
+-- (fuseCheer, issue 3886) the tiles' groups as last drawn, to find a fused pet's tile by, and the pets the server
+-- told of since the last moment (a Fuse all's come one after the other)
+local drawnGroups: { CrateViewRules.Group } = {}
+local fusedTold: { FuseCheerRules.Pet } = {}
 local followOn: RBXScriptConnection? = nil -- the pets list's Size signal, hooked only with the switch on
 local followOf: ScrollingFrame? = nil -- the list it is hooked to
 local BEST_FLASH_SECONDS = 1.5
@@ -1089,6 +1097,24 @@ local function followSlots()
 	end
 end
 
+-- (fuseCheer) Hands the tile of the pet the last fuse made to UI/FuseCheer: the list stands at it and it wears the
+-- gold ring. Nothing once the ring is off, or while the list does not hold the pet yet.
+local function markFused()
+	local p, pet = parts, FuseCheer.marked()
+	if p == nil or pet == nil then
+		return
+	end
+	for index, group in drawnGroups do
+		if group.kind == pet.kind and group.star == pet.star then
+			local tile = p.scroll:FindFirstChild(`Pet{index}`)
+			if tile and tile:IsA("GuiObject") then
+				FuseCheer.mark(p.scroll, tile :: GuiObject)
+			end
+			return
+		end
+	end
+end
+
 function PetsWindow.redraw()
 	local p = parts
 	if p == nil then
@@ -1202,6 +1228,7 @@ function PetsWindow.redraw()
 			return group.canFuse
 		end)
 	end
+	drawnGroups = groups
 	fuseRow = not tidy
 	for _, group in groups do
 		fuseRow = fuseRow or group.canFuse
@@ -1537,6 +1564,7 @@ function PetsWindow.redraw()
 		end
 	end
 	fillSlots(p.scroll, p.grid, #groups, s.cols, fillOn)
+	markFused() -- (fuseCheer) the fused pet's tile, drawn again or just arrived, keeps its ring
 end
 
 -- (crateMenu, issue 1518) The crate kind the player holds and how many crates in all (nil or 0 hides the row).
@@ -1621,6 +1649,33 @@ function PetsWindow.onFuse(fn: (ids: { number }) -> ())
 end
 
 -- (fuseAll) fn(sig) when the Fuse all confirm's Fuse all is pressed: the sig of the plan it showed.
+-- (fuseCheer, issue 3886) The server fused three pets into `pet`. A Fuse all tells of its best pets one after the
+-- other, so the window waits GATHER for the rest and shows ONE moment for them all (UI/FuseCheer), then stands its
+-- list at the best one's tile. With the window shut meanwhile only the star up sound plays.
+function PetsWindow.fused(pet: FuseCheerRules.Pet)
+	if not LiveFlags.isOn(FuseCheerRules.FLAG) then
+		return
+	end
+	table.insert(fusedTold, pet)
+	if #fusedTold > 1 then
+		return -- the moment for this fuse is already on its way
+	end
+	task.delay(FuseCheerRules.GATHER, function()
+		local best = FuseCheerRules.pick(fusedTold)
+		fusedTold = {}
+		local p = parts
+		if p == nil or #best == 0 or not LiveFlags.isOn(FuseCheerRules.FLAG) then
+			return
+		end
+		if not p.window.layer.Visible then
+			FuseCheer.sound()
+			return
+		end
+		FuseCheer.show(p.window.body, best)
+		markFused()
+	end)
+end
+
 function PetsWindow.onFuseAll(fn: (sig: string) -> ())
 	table.insert(fuseAllListeners, fn)
 end
@@ -1649,6 +1704,11 @@ function PetsWindow.build(root: Instance): Frame
 	window.layer:GetPropertyChangedSignal("Visible"):Connect(function()
 		if not window.layer.Visible then
 			FuseAllPanel.hide() -- (fuseAll) the confirm never waits behind a closed window
+			if FuseCheer.marked() ~= nil then
+				-- (fuseCheer) nor does the fuse moment, and its ring is off when the window opens again
+				FuseCheer.hide()
+				FuseCheer.unmark()
+			end
 		end
 	end)
 	DeviceWords.onChanged(function() -- (deviceWords) the slots' note names the device in use
