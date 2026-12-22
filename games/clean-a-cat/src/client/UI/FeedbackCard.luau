@@ -21,8 +21,8 @@ local FeedbackRules = require(Shared:WaitForChild("FeedbackRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local PlainWordsRules = require(Shared:WaitForChild("PlainWordsRules"))
 
-local Kit = require(script.Parent:WaitForChild("Kit"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
+local Kit = require(script.Parent:WaitForChild("Kit"))
 local Window = require(script.Parent:WaitForChild("Window"))
 
 local FeedbackCard = {}
