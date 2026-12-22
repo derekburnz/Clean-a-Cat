@@ -1,0 +1,1 @@
+- Second pet box on a helper's row in Helpers (helperPetTwo, issue 3928): `shared/HelperViewRules.luau` (`secondPetOf`, spec `HelperViewRules.spec.luau`), `client/UI/HelpersWindow.luau` (`petBox`), `client/UI/init.luau` (`setPets`, `onPet`), switch `shared/LiveFlagSwitches/helperPetTwo.luau`, gate scene `uigate-scenes/HelperPetTwo.luau`.
