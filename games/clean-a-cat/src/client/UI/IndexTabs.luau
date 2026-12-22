@@ -1224,7 +1224,9 @@ local function listSig(blocks: { IndexListRules.Block }, short: boolean): string
 	for _, block in blocks do
 		table.insert(
 			out,
-			`#{block.key}|{block.title}|{block.have}|{block.total}|{block.bands}|{block.event}|{nextReward(block.key)}`
+			`#{block.key}|{block.title}|{block.have}|{block.total}|{block.bands}|{block.event}|{nextReward(
+				block.key
+			)}`
 		)
 		for _, section in block.sections do
 			table.insert(out, `~{section.title}|{section.event}`)
@@ -1641,7 +1643,13 @@ redraw = function()
 		table.clear(cardEdges)
 		local scroll = p.scroll
 		-- 4 for the list's left padding
-		local headerW = inner - sideW - GAP - trackW - Polish.barRoom - 4 - p.scroll.ScrollBarThickness
+		local headerW = inner
+			- sideW
+			- GAP
+			- trackW
+			- Polish.barRoom
+			- 4
+			- p.scroll.ScrollBarThickness
 		local order = 0
 		for index, block in blocks do
 			local first = order

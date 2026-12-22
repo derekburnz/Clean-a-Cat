@@ -101,7 +101,11 @@ local function want(where, claim)
 	if math.abs(short) > 4 then
 		error(`{where}: the top row ends {math.floor(short)} px short of the window's edge`)
 	end
-	if top and row.Tabs.Cosmetics.AbsolutePosition.X + row.Tabs.Cosmetics.AbsoluteSize.X > top.AbsolutePosition.X then
+	if
+		top
+		and row.Tabs.Cosmetics.AbsolutePosition.X + row.Tabs.Cosmetics.AbsoluteSize.X
+			> top.AbsolutePosition.X
+	then
 		error(`{where}: the tabs run under Claim all`)
 	end
 end
@@ -125,11 +129,16 @@ local function wantNext(where, rarity, text)
 	if words > box then
 		error(`{where}: "{say.Text}" is {math.floor(words)} px in a {math.floor(box)} px box`)
 	end
-	local beside = say.AbsolutePosition.Y < head.Count.AbsolutePosition.Y + head.Count.AbsoluteSize.Y - 1
+	local beside = say.AbsolutePosition.Y
+		< head.Count.AbsolutePosition.Y + head.Count.AbsoluteSize.Y - 1
 	local count = head.Count
 	local k = count.AbsoluteSize.X / count.Size.X.Offset
-	local countWords = game:GetService("TextService")
-		:GetTextSize(count.Text, count.TextSize, count.Font, Vector2.new(10000, 1000)).X * k
+	local countWords = game:GetService("TextService"):GetTextSize(
+		count.Text,
+		count.TextSize,
+		count.Font,
+		Vector2.new(10000, 1000)
+	).X * k
 	local countLeft = count.AbsolutePosition.X + count.AbsoluteSize.X - countWords
 	if beside and say.AbsolutePosition.X + say.AbsoluteSize.X > countLeft + 1 then
 		error(`{where}: the next reward runs into the count`)
