@@ -14,7 +14,6 @@ local BuildNowRules = {}
 BuildNowRules.FLAG = "buildNow"
 BuildNowRules.WORD = "Building"
 BuildNowRules.ICON = "Build" -- HUD/Icons: the blue hammer of the Build button, the one picture for "being built"
-BuildNowRules.NAME_SHARE = 0.34 -- the least share of a card's words room its name keeps beside a long time
 
 export type Piece = {
 	width: number, -- the whole piece: a pill and the buttons that go with it (Finish now, the bell)
@@ -93,13 +92,19 @@ function BuildNowRules.nextSay(line: string, building: boolean): string
 	return if rest then `{BuildNowRules.WORD}: {rest}` else line
 end
 
--- How a card's words room (design px beside its picture) is split: the time gets what it needs, the name the rest,
--- and never less than NAME_SHARE of the room. Returns the name's width and the time's.
-function BuildNowRules.split(room: number, timeNeeds: number): (number, number)
+-- How a card's words room (design px beside its picture) is split between its name and its time, given the width
+-- each needs at its full size. When both fit, the time gets what it needs and the name the rest. When they do not
+-- (two cards on a phone at the largest text size), each gets its share of the room, so both shrink alike and neither
+-- is cut short for the other. Returns the name's width and the time's.
+function BuildNowRules.split(room: number, nameNeeds: number, timeNeeds: number): (number, number)
 	local space = math.max(0, room)
-	local least = math.floor(space * BuildNowRules.NAME_SHARE)
-	local time = math.clamp(math.ceil(timeNeeds), 0, space - least)
-	return space - time, time
+	local name = if nameNeeds ~= nameNeeds then 0 else math.max(0, math.ceil(nameNeeds))
+	local time = if timeNeeds ~= timeNeeds then 0 else math.max(0, math.ceil(timeNeeds))
+	if name + time <= space then
+		return space - time, time
+	end
+	local timeWide = math.floor(space * time / (name + time))
+	return space - timeWide, timeWide
 end
 
 return table.freeze(BuildNowRules)

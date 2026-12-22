@@ -287,12 +287,19 @@ return {
 				h.UI.useBuildBell(function()
 					return "room"
 				end, function() end)
-				open(true, LEVEL2, {
-					station = { item = "ThirdTub", endsAt = os.time() + 200 },
-					room = { item = "VipRoom", endsAt = os.time() + 5400 },
-				}, {}, 2)
-				card("station")
+				-- two builds with their buttons where the switches are dev's: two strip rows on a small phone. With
+				-- the default switches that many rows push the window's X onto the coin pill with or without
+				-- buildNow (closecoins, a mix of switches no game has), so those sizes get the one build.
+				local dev = game:GetService("ReplicatedStorage"):GetAttribute("UIGatePin_buildNow") == true
+				local running = { room = { item = "VipRoom", endsAt = os.time() + 5400 } }
+				if dev then
+					running.station = { item = "ThirdTub", endsAt = os.time() + 200 }
+				end
+				open(true, LEVEL2, running, {}, 2)
 				card("room")
+				if dev then
+					card("station")
+				end
 				local strip = need("Pinned", nil, "the strip")
 				local buttons = 0
 				for _, item in strip:GetDescendants() do

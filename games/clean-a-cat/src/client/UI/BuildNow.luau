@@ -124,7 +124,11 @@ local function show(entry: Live, pill: Pill)
 	end
 	local name, room = entry.name, entry.room
 	if name and room then
-		local nameWide, timeWide = BuildNowRules.split(room, measure(pill.say, TIME_TEXT))
+		local nameWide, timeWide = BuildNowRules.split(
+			room,
+			measure(name.Text, NAME_TEXT) + WORDS_GAP,
+			measure(pill.say, TIME_TEXT)
+		)
 		time.Size = UDim2.new(0, timeWide, 1, 0)
 		name.Size = UDim2.new(0, math.max(0, nameWide - WORDS_GAP), 1, 0)
 	end
