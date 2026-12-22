@@ -1,0 +1,1 @@
+- `petTrim` (issue 3873) Pets below Legendary give fewer buffs: Common 1, Uncommon and Rare 2, Epic 3, Legendary all 5. Needs rarityLadder and petPerks on (does nothing without rarityLadder), Review-QA's pass and Derek's look at Pets on dev. Turning it on live lowers what pets players already own give, the Starter Pack's Midas too. May go live once Derek says so.

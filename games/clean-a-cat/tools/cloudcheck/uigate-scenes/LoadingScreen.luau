@@ -7,10 +7,13 @@
 -- LoadingScreenTips, LoadingScreenTipsNew (switch loadingTips, issue 3313): the line of tips and updates under Skip,
 -- on a join that shows a tip and one that shows an update. They fail when the line is missing, has no words or no
 -- picture, shows the wrong kind for the join count, or overlaps Skip.
+-- LoadingScreenSkipClear (switch padClear, issue 3933): the button's picture is never drawn over its letter.
 local h = ...
 
 local Players = game:GetService("Players")
 local UserInputService = game:GetService("UserInputService")
+
+local PadKey = h.UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.PadKey")
 
 local function gamepad(on)
 	UserInputService.PreferredInput = if on
@@ -107,6 +110,35 @@ return {
 			"LoadingScreenSkipPad",
 			function()
 				skip(true)
+			end,
+		},
+		{
+			"LoadingScreenSkipClear",
+			function()
+				h.flag("padClear", true)
+				local real = PadKey.image
+				PadKey.image = function()
+					return "rbxasset://textures/ui/Controls/gate.png"
+				end
+				local made, why = pcall(skip, true)
+				local gui = Players.LocalPlayer:FindFirstChildOfClass("PlayerGui")
+				local key = gui.LoadingScreenFront:FindFirstChild("PadKey", true)
+				local letter, picture = key:FindFirstChild("Disc"), key:FindFirstChild("Picture")
+				PadKey.image = real
+				if not made then
+					error(why, 0)
+				end
+				if picture == nil then
+					error("padClear: no button picture on a gamepad", 0)
+				end
+				if letter.TextTransparency ~= 0 or picture.ImageTransparency < 0.9 then
+					error("padClear: the picture is drawn over its letter", 0)
+				end
+				picture.IsLoaded = true
+				h.UIShim.advance(0.5)
+				if letter.TextTransparency ~= 1 or picture.ImageTransparency ~= 0 then
+					error("padClear: the letter stays under a loaded picture", 0)
+				end
 			end,
 		},
 		{

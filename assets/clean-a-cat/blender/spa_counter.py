@@ -96,13 +96,12 @@ def _piece(i):
         _box(b, (X0 - 0.02) if wall else a, c, YL, YW, FLOOR - 0.02, top - plot.COUNTER_T, "spa_cream")
         _box(b, (X0 - 0.03) if wall else a, c, TOP_Y[0], TOP_Y[1], top - plot.COUNTER_T, top, "spa_mint")
         pa, fa = a + (0.75 if wall else 0.25), a + (0.61 if wall else 0.11)     # clear of the wainscot at the wall
-        for sy, yf in ((1, YW), (-1, YL)):                                      # wash side, lobby side
-            _box(b, pa, c - 0.25, yf + sy * 0.035 - 0.045, yf + sy * 0.035 + 0.045, FLOOR + 0.45, FLOOR + 1.95,
-                 "spa_bubblegum")
-            _box(b, fa, c - 0.11, yf + sy * 0.024 - 0.036, yf + sy * 0.024 + 0.036, FLOOR + 0.27, FLOOR + 2.13,
-                 "offwhite")
-            _box(b, (X0 - 0.01) if wall else a + 0.04, c - 0.04, yf + sy * 0.02 - 0.032, yf + sy * 0.02 + 0.032,
-                 FLOOR - 0.012, FLOOR + 0.238, "mint")
+        # the panel, its frame and the kick strip each go right through the body and show on both sides, the wash
+        # side and the lobby side: one part where a pair drew the same faces (issue 3913)
+        for xa, xc, out, z0, z1, sw in ((pa, c - 0.25, 0.08, 0.45, 1.95, "spa_bubblegum"),
+                                        (fa, c - 0.11, 0.06, 0.27, 2.13, "offwhite"),
+                                        ((X0 - 0.01) if wall else a + 0.04, c - 0.04, 0.052, -0.012, 0.238, "mint")):
+            _box(b, xa, xc, YL - out, YW + out, FLOOR + z0, FLOOR + z1, sw)
     return build
 
 

@@ -69,6 +69,10 @@ local TOP_GAP = 8 -- px from the root's top: the same line as the coin pill
 -- and still pushed below anything in its column.
 ToastCard.NEAR_FLAG = "toastNear"
 local NEAR_Y = 0.24 -- of the screen's height: the bubble's top
+-- (switch toastPlain) Derek, 2026-12-22: "fix the popups having this weird plain pink side on the left". A notice with
+-- no picture had its tab all the same, an empty block of colour. With the switch on it is only its words, centred.
+ToastCard.PLAIN_FLAG = "toastPlain"
+local PLAIN_SIDE = 20 -- px of room each side of the words of a notice with no picture
 local POP = TweenInfo.new(0.18, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
 
 -- The card's type for a notice (ToastRules, pure and covered by its spec).
@@ -84,7 +88,16 @@ end
 
 -- The picture for a notice (issue 1024): the portrait of the cat or pet it names, else the icon of what it gives.
 function ToastCard.pictureOf(text: string, icon: string?): ToastRules.Picture?
-	return ToastRules.pictureOf(text, icon, ToastCard.isPortrait)
+	local picture = ToastRules.pictureOf(text, icon, ToastCard.isPortrait, LiveFlags.isOn)
+	if
+		picture
+		and picture.kind == "icon"
+		and picture.name == icon
+		and not Icons.has(picture.name)
+	then
+		return nil -- (popRight) a cat or pet with no portrait yet: no picture, never a "?" stand-in
+	end
+	return picture
 end
 
 local function child<T>(parent: Instance, name: string, class: string): T
@@ -219,12 +232,15 @@ function ToastCard.style(
 	local image = if picture and picture.kind == "portrait"
 		then Portraits.imageFor(picture.name)
 		else ""
+	local plain = picture == nil and LiveFlags.isOn(ToastCard.PLAIN_FLAG)
+	local padLeft = if plain then PLAIN_SIDE else TAB_W + 10
+	local padRight = if plain then PLAIN_SIDE else SIDE
 	local middle = LiveFlags.isOn(ToastCard.MIDDLE_FLAG)
 	local textSize = if middle then MIDDLE_TEXT else TEXT_SIZE
 	label.Font = Kit.FONT
 	label.TextSize = textSize
 	label.TextColor3 = Kit.INK
-	label.TextXAlignment = Enum.TextXAlignment.Left
+	label.TextXAlignment = if plain then Enum.TextXAlignment.Center else Enum.TextXAlignment.Left
 	label.BackgroundColor3 = Kit.CREAM
 	label.BackgroundTransparency = 0
 	stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
@@ -246,9 +262,9 @@ function ToastCard.style(
 			then math.max(220, math.min(MIDDLE_W, screenW - 2 * clear))
 			else MIDDLE_W
 	end
-	local room = widest - TAB_W - 10 - SIDE -- the words' own width inside the card's padding
+	local room = widest - padLeft - padRight -- the words' own width inside the card's padding
 	local words = TextService:GetTextSize(text, textSize, Kit.FONT, Vector2.new(room, 1000))
-	local width = math.min(words.X + (if middle then 8 else 2), room) + TAB_W + 10 + SIDE -- (a little slack: no early wrap)
+	local width = math.min(words.X + (if middle then 8 else 2), room) + padLeft + padRight -- (a little slack: no early wrap)
 	local right = rightGap(root, around or {}, TOP, TOP + math.max(label.Size.Y.Offset, 40))
 	label.AnchorPoint = Vector2.new(1, 0)
 	label.Position = UDim2.new(1, -right, 0, TOP)
@@ -313,9 +329,9 @@ function ToastCard.style(
 	else
 		pop.Scale = 1
 	end
-	pad.PaddingLeft = UDim.new(0, TAB_W + 10)
-	pad.PaddingRight = UDim.new(0, SIDE)
-	tab.Visible = true
+	pad.PaddingLeft = UDim.new(0, padLeft)
+	pad.PaddingRight = UDim.new(0, padRight)
+	tab.Visible = not plain
 	tab.BackgroundColor3 = TAB[look]
 	tab.BorderSizePixel = 0
 	tab.Position = UDim2.fromOffset(-(TAB_W + 10), 0)

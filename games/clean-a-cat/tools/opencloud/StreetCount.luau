@@ -87,6 +87,38 @@ assert(
 )
 task.wait(SETTLE_SECONDS)
 
+-- (issue 3913) The show pieces a full spa does not have: SpaShowService, which is not started here (it reads saves),
+-- moves a piece of an earlier tier alone (..._Show_TierOnly<n>_...) out of a plot at the last tier, so no phone draws
+-- it. Taken away here by the same rule, while the tiers are on.
+local SpaTierRules = require(Shared:WaitForChild("SpaTierRules"))
+local BuildLineRules = require(Shared:WaitForChild("BuildLineRules"))
+local earlierParts = 0
+if LiveFlags.isOn(SpaTierRules.FLAG) and LiveFlags.isOn(BuildLineRules.FLAG) then
+	for slot = 1, SpaLayout.PLOT_COUNT do
+		local plot = SpaLayout.plotModel(slot)
+		local gone = {}
+		for _, piece in if plot then plot:GetDescendants() else {} do
+			local first, last = SpaTierRules.showTiers(piece.Name)
+			if
+				first
+				and last
+				and piece:IsA("Model")
+				and not SpaTierRules.pieceShown(first, last, SpaTierRules.MAX)
+			then
+				table.insert(gone, piece)
+			end
+		end
+		for _, piece in gone do
+			for _, item in piece:GetDescendants() do
+				if item:IsA("BasePart") then
+					earlierParts += 1
+				end
+			end
+			piece:Destroy()
+		end
+	end
+end
+
 -- (switch localCustomers, issue 3653) With it on, the server builds no customer: it keeps one record per customer in
 -- each plot's CustomerLine folder, and each device builds the figures from them (Controllers/CustomerLineController
 -- with Spa/LineFigure) into the plot's Customers folder, which only that device has. The count builds them here the
@@ -662,6 +694,12 @@ if sixParts then
 	for _, line in phoneLines do
 		print(line)
 	end
+	print(
+		string.format(
+			"  pieces of earlier tiers alone, not on a full spa and not counted: %d parts",
+			earlierParts
+		)
+	)
 	print(
 		string.format(
 			"  stress fill (report only): %d parts. The lines below are the stress fill.",

@@ -1,0 +1,1 @@
+- Wash arrows over the bow and the photo camera (tapArrow, issue 3918): `src/client/Spa/TapArrow.luau` (look, `mayShow`), `src/client/Spa/BowTable.luau` (`drop`), `src/client/Spa/PhotoTap.luau`; gate scene `tools/cloudcheck/uigate-scenes/TapArrow.luau`.
