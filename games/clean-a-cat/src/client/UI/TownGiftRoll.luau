@@ -24,11 +24,14 @@
 -- stopped dead, then slid back to the middle over SETTLE seconds, and a tap jumped it to 0.4 s from the end. Now it
 -- moves on the pet roll's curve (CrateFlowRules.at: in from still, out to a stop) straight onto the prize's middle, a
 -- slow frame moves its clock at most CrateFlowRules.MAX_STEP, and a tap runs the clock HURRY times as fast.
+-- Switch giftTick (issue 3896, Derek 2026-12-22: "presents around map should pop up the checkmark to clear it faster"):
+-- a shorter roll at the same card speed, a shorter hold, and the tick comes in with the prize and closes at once
+-- (GiftRevealRules.TICK_*); the stars, name and pill still play behind it.
 -- The white and pink look (issue 2543): cream body, pink band, berry brown outline, no purple. Nothing here buys.
 --
 --   TownGiftRoll.play(reward, left, first)   queues one pop-up; plays now when none is showing
 --   TownGiftRoll.pose(reward, left, pose, first) / TownGiftRoll.clear()   the UI gate's still moments and its close
---     ("lift": giftReveal's prize part way up out of the strip)
+--     ("lift": giftReveal's prize part way up out of the strip; "tick": giftTick's tick just in, the stars still coming)
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -90,7 +93,7 @@ local PINK_DEEP = Color3.fromHex("F2628F")
 local BERRY = Color3.fromHex("5A2B36") -- the warm dark outline in place of purple
 local GREEN = Color3.fromHex("3FA868")
 
-export type Pose = "roll" | "reveal" | "odds" | "lift"
+export type Pose = "roll" | "reveal" | "odds" | "lift" | "tick"
 
 local queue: { { reward: TownGiftRules.Reward, left: number, first: boolean } } = {}
 local showing = false
@@ -339,6 +342,8 @@ local function play(
 	local still = pose ~= nil or Comfort.reducedMotion()
 	local fancy = LiveFlags.isOn(GiftRevealRules.FLAG)
 	local quick = LiveFlags.isOn(TownGiftRules.QUICK_FLAG)
+	local early = LiveFlags.isOn(GiftRevealRules.TICK_FLAG)
+	local rollSeconds = if early then GiftRevealRules.TICK_ROLL else ROLL_SECONDS
 	local screen = Instance.new("ScreenGui")
 	screen.Name = "CleanACat_TownGiftRoll"
 	screen.DisplayOrder = DISPLAY_ORDER
@@ -631,7 +636,7 @@ local function play(
 		end
 		piece(name, GiftRevealRules.nameAt(reward.rarity))
 		piece(chip, GiftRevealRules.chipAt(reward.rarity))
-		piece(ok, GiftRevealRules.okAt(reward.rarity))
+		piece(ok, if early then GiftRevealRules.TICK_AT else GiftRevealRules.okAt(reward.rarity))
 		if not still and not Comfort.lessSparkle() and lit >= GiftRevealRules.TWINKLE_RANK then
 			for index, offset in TWINKLES do
 				local twinkle = frame(
@@ -697,6 +702,10 @@ local function play(
 	local pitch = TILE_W + GAP
 	local jitter = if pose then 0 else (random:NextNumber() - 0.5) * TILE_W * 0.5
 	local stopAt = (STOP - 1) * pitch + TILE_W / 2 -- the won card's middle along the strip
+	local startAt = TILE_W / 2 -- where along the strip the roll starts
+	if early then
+		startAt = GiftRevealRules.rollFrom(startAt, stopAt, rollSeconds, ROLL_SECONDS)
+	end
 	local lastTile = 0
 	local smooth = LiveFlags.isOn(LAND_FLAG) -- (giftLand)
 	if smooth then
@@ -730,18 +739,32 @@ local function play(
 		marker.Visible = false
 		reveal.Visible = true
 		local shown = os.clock()
-		local function mayClose(): boolean
-			return still or GiftRevealRules.mayClose(reward.rarity, os.clock() - shown)
+		local function mayClose(onTick: boolean): boolean
+			local t = os.clock() - shown
+			if still then
+				return true
+			elseif early then
+				return GiftRevealRules.tickMayClose(t, onTick)
+			end
+			return GiftRevealRules.mayClose(reward.rarity, t)
 		end
-		local function tapClose()
-			if mayClose() then
+		ok.Activated:Connect(function()
+			if mayClose(true) then
 				close()
 			end
-		end
-		ok.Activated:Connect(tapClose)
-		dim.Activated:Connect(tapClose)
+		end)
+		dim.Activated:Connect(function()
+			if mayClose(false) then
+				close()
+			end
+		end)
 		if pose ~= nil then
-			drawFancy(if pose == "lift" then LIFT_POSE else math.huge)
+			drawFancy(
+				if pose == "lift"
+					then LIFT_POSE
+					elseif pose == "tick" then GiftRevealRules.TICK_AT + GiftRevealRules.PIECE_POP
+					else math.huge
+			)
 			sheet.Visible = pose == "odds"
 			return
 		end
@@ -835,7 +858,11 @@ local function play(
 		end
 		tween(wonScale, 0.18, { Scale = 1.1 }, Enum.EasingStyle.Back)
 		tween(markRim, 0.18, { Color = color })
-		task.delay(if fancy then GiftRevealRules.HOLD else 0.55, function()
+		local hold = if fancy then GiftRevealRules.HOLD else 0.55
+		if early then
+			hold = GiftRevealRules.TICK_HOLD
+		end
+		task.delay(hold, function()
 			if not closed then
 				showReveal()
 			end
@@ -853,7 +880,7 @@ local function play(
 	elseif still then
 		landed()
 	else
-		place(TILE_W / 2)
+		place(startAt)
 		dim.Activated:Connect(function()
 			if not revealed then
 				hurry = true
@@ -864,8 +891,8 @@ local function play(
 				-- (giftLand) the pet roll's curve straight onto the prize; a tap runs the clock fast, never jumps it
 				local speed = if hurry or (quick and #queue > 0) then HURRY else 1
 				clock += CrateFlowRules.step(dt) * speed
-				local share = CrateFlowRules.at(clock, ROLL_SECONDS)
-				local distance = TILE_W / 2 + (stopAt - TILE_W / 2) * share
+				local share = CrateFlowRules.at(clock, rollSeconds)
+				local distance = startAt + (stopAt - startAt) * share
 				place(distance)
 				local under = math.floor(distance / pitch)
 				if under ~= lastTile then
@@ -886,17 +913,16 @@ local function play(
 			end
 			local t = os.clock() - began
 			if hurry or (quick and #queue > 0) then
-				t = math.max(t, ROLL_SECONDS - 0.4)
+				t = math.max(t, rollSeconds - 0.4)
 				began = os.clock() - t
 				hurry = false
 			end
-			local k = math.clamp(t / ROLL_SECONDS, 0, 1)
+			local k = math.clamp(t / rollSeconds, 0, 1)
 			local eased = 1 - (1 - k) ^ 4
-			local start = TILE_W / 2
-			local distance = start + (stopAt + jitter - start) * eased
+			local distance = startAt + (stopAt + jitter - startAt) * eased
 			if k >= 1 then
 				-- click into the middle of the won card
-				local settle = math.clamp((t - ROLL_SECONDS) / SETTLE, 0, 1)
+				local settle = math.clamp((t - rollSeconds) / SETTLE, 0, 1)
 				distance = stopAt + jitter * (1 - settle)
 				if settle >= 1 then
 					if stepping then

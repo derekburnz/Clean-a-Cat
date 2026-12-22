@@ -1,0 +1,1 @@
+- Sooner checkmark on town gifts (giftTick, issue 3896): `shared/GiftRevealRules.luau` (`TICK_ROLL`, `TICK_HOLD`, `TICK_AT`, `tickMayClose`, `rollFrom`; spec `tests/specs/GiftRevealRules.spec.luau`), `client/UI/TownGiftRoll.luau` (`early`); gate scene `tools/cloudcheck/uigate-scenes/GiftTick.luau`.
