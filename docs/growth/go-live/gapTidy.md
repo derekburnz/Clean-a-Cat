@@ -1,0 +1,1 @@
+- `gapTidy` (issue 3895): on tablet and PC the Supplies rows, Profile tiles and Spa decor looks grow into their window's room and sit at the top, no wide blank bands; a Spa decor look on sale for coins shows in full with no padlock. Client only, needs roomFill. No upload, remote or save change. May go live once Derek has seen it on dev.
