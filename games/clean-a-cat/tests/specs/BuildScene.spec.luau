@@ -245,4 +245,41 @@ return function()
 			expect(BuildScene.TUB_NAME).to.equal(TubLife.TUB_NAME)
 		end)
 	end)
+
+	describe(
+		"BuildScene on a wallpaper that goes on by itself (wallpaperOn, issue 3994)",
+		function()
+			it("waits for no wallpaper while the switch is off", function()
+				expect(BuildScene.arrivesLate("BubbleWallpaper")).to.equal(false)
+				expect(BuildScene.LATE_WAIT > 0 and BuildScene.LATE_WAIT <= 5).to.equal(true)
+			end)
+			it(
+				"cuts a long wall into stretches a shot can frame, each the wall's full height",
+				function()
+					local side = BuildScene.stretches(Vector3.new(0.04, 16.1, 48), 16, 8)
+					expect(#side).to.equal(3)
+					expect(side[1].size.Z).to.equal(16)
+					expect(side[1].size.Y).to.equal(16.1)
+					expect(side[1].at.Z).to.equal(-16)
+					expect(side[2].at.Z).to.equal(0)
+					expect(side[3].at.Z).to.equal(16)
+					local back = BuildScene.stretches(Vector3.new(33, 16.05, 0.04), 16, 8)
+					expect(#back).to.equal(2)
+					expect(back[1].size.X).to.equal(16.5)
+					expect(back[1].at.X + back[2].at.X).to.equal(0)
+				end
+			)
+			it("frames a short wall whole and no strip over a door or beside a window", function()
+				local short = BuildScene.stretches(Vector3.new(9, 16.05, 0.04), 16, 8)
+				expect(#short).to.equal(1)
+				expect(short[1].size.X).to.equal(9)
+				expect(#BuildScene.stretches(Vector3.new(20.84, 2.85, 0.04), 16, 8)).to.equal(0)
+				expect(#BuildScene.stretches(Vector3.new(1.83, 16.05, 0.04), 16, 8)).to.equal(0)
+			end)
+			it("tries a few stretches of wall and each is about as wide as it is tall", function()
+				expect(BuildScene.WALL_TRIES >= 2 and BuildScene.WALL_TRIES <= 6).to.equal(true)
+				expect(BuildScene.WALL_SHOW >= BuildScene.WALL_MIN).to.equal(true)
+			end)
+		end
+	)
 end

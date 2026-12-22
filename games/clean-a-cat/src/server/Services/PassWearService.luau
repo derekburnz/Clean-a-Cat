@@ -477,7 +477,8 @@ end
 -- (christmasEvent) BellService gave Winter Bells item `id` (bought or a present), already in the save's bellsItems:
 -- an outfit or look goes on by itself while nothing of its kind is on, and the window's lists are sent again.
 -- (adventStar) AdventService calls it the same way for the star, once door 24 is in the save's adventOpened.
-function PassWearService.gotten(player: Player, kind: string, id: string)
+-- (wallpaperOn, issue 3994) BuildService calls it for a built wall look whose build just finished (`source` "build").
+function PassWearService.gotten(player: Player, kind: string, id: string, source: string?)
 	showCollection(player)
 	if not on() or table.find(PassWearRules.KINDS, kind) == nil then
 		return
@@ -491,7 +492,7 @@ function PassWearService.gotten(player: Player, kind: string, id: string)
 	if PassWearRules.putOn(view, kind, id, slotsOn()) then
 		local data = save :: any
 		data.catPass = pass
-		Telemetry.event(player, "pass_wear", 1, { kind, id, "bells" })
+		Telemetry.event(player, "pass_wear", 1, { kind, id, source or "bells" })
 	end
 	apply(player, view)
 end
