@@ -19,6 +19,7 @@ Rules for every window are on [menus-and-windows](menus-and-windows.md); this pa
 - **What's new board:** readable without pressing Look; Look only adds detail. More text is fine here; an event shows small pictures. (2026-12-16)
 - **Settings** is the gear, last in the top row. (2026-12-09)
 - **Looks window is easy to find your way in:** action words on each item, a line saying what is in use, All and Mine chips (Cat-Cafe's decor menu as the model). (2026-12-19, issue 3602, switch `looksEasy`)
+- **Looks and Spa decor show only what the player owns,** no locked tiles, and no line of worn looks and counts under the tabs (this replaces the "in use" line and the All and Mine chips above): "i said to remove this area from looks juts adds bloat"; "remove being able to see locked (not owned) styles from the looks area". (2026-12-22, issues 3920, 3921, switches `looksBare`, `looksOwned`; Spa decor 2026-12-21, issue 3835)
 - **The CatPass decor page holds only CatPass and Winter Bells looks,** each with its own picture; a look from a build, pack or coins is worn from the Looks window, never shown as a stand-in hammer with Use or On. "why can i toggle hammer on in battlepass decor section fix that" (2026-12-21, issue 3762, switch `passPageOwn`)
 - **Quests rows** are a soft tint that meshes with the pink window, never stark white on light pink. (2026-12-19, issue 3591, switch `questTint`)
 - **Sale tags** show the real % off and keep the crossed out price. (2026-12-10)
