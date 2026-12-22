@@ -16,6 +16,8 @@ areas: [gameplay, ui, vfx, animation, design]
 - **A muddy cat goal counts any cat that looks muddy** (dirt level 2 and up, washed by hand); helpers leave one waiting and Go points at it. "wash 2 muddy cats goal doesn't work stuck on 1/2" (2026-12-22, issue 4009, switch `mudSure`)
 - **Dirt is the hook:** cats look clearly dirty and mud takes real scrubbing, never clears at once. (2026-12-09)
 - **Dirt comes off only where the player scrubbed,** in patches drawn in that dirt level's style, not as one fade over the whole cat. (2026-12-16)
+- **In the scrub the cat turns the moment no mud the player can see is left in front,** every time, to show the mud on another side; mud under the tub water or rubbed nearly see-through does not keep him at the front, and he never turns away from a patch under the sponge. "cat not always turning even tho done all dirt on front side" (2026-12-21, issue 3788, switch `turnClean`); "sometimes zero dirt left on front but is on back but doesnt turn" (2026-12-22, issue 4019, switch `turnSure`)
+- **The cat turns during the brush too,** so his back is brushed, not only the front. "make cat turn while brushing also" (2026-12-22, issue 4020, switch `brushTurn`)
 - **Steps show one way only: the side task list** at the left (picture, word, tick), the same on every device and every step; no step line on top, no mix of forms. "just one consistent way of showing" (2026-12-16, 2026-12-17, issue 3496, switch `oneList`)
 - **Nothing tedious:** no step drags on, no same swipe three times in a row, no long list of steps. The brush was too long once. (2026-11-23, 2026-12-09)
 - **Tools answer at once.** A rinse, scrub or dryer that starts late reads as broken. (2026-12-16, playtester)
