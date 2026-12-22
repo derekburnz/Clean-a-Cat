@@ -45,7 +45,7 @@ GoalFunnelRules.STEPS = table.freeze({
 	step("build_wood_counter", "counter1"),
 	step("upgrade_brush", "brush2", "wash5"), -- "Wash 5 cats" with toolLevels off
 	step("wash_muddy_cats", "dirty1"),
-	step("open_3_crates", "crates3"),
+	step("open_more_crates", "crates3"),
 	step("claim_index_reward", "indexClaim"),
 	step("level_up_jo", "joLevel2"),
 	step("visit_top_players", "visitBoards"),
@@ -55,7 +55,7 @@ GoalFunnelRules.STEPS = table.freeze({
 	step("visit_whats_new", "visitBoard"),
 	step("hire_sam", "hireSam"),
 	step("fuse_pets", "fuse1"),
-	step("wash_10_cats", "wash20"),
+	step("wash_more_cats", "wash20"),
 	step("upgrade_counter", "counter2"),
 	step("upgrade_seats", "seats2"),
 	step("reach_spa_level_3", "spaTier3"),
