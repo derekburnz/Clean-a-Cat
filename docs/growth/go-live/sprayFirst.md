@@ -1,0 +1,1 @@
+- `sprayFirst` (issue 3905): the perfume comes before the bow, on the step list too, and its bottle waits beside the cat and puffs until the first press. Needs rareSteps and perfumeNear. Client only, no pay change; may go live once Derek has seen it on dev.

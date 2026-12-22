@@ -210,6 +210,7 @@ type Visit = {
 	sides: { [string]: number }, -- (washSides) how many of each step's turns have run
 	slow: boolean, -- (starterSlow) the server says this cat's hand steps are the slower starter ones
 	spritz: number?, -- (rareSteps) seconds of perfume held on this cat; nil for a cat that does not get the step
+	spray: { began: number, puffs: number, box: CFrame, size: Vector3 }?, -- (sprayFirst) the bottle waiting by itself
 	dry: number?, -- (dryHold, issue 3327) seconds blown dry in the player's own dry step; nil outside it
 	dryAt: number?, -- (dryHold) os.clock() the dry step began
 	sideYaw: number, -- (washSides) radians he has turned from the front since the last step's shake
@@ -417,9 +418,24 @@ local reportSeq = 0 -- numbers each spa report; the server echoes it in CatStage
 local answeredSeq = 0 -- the newest report the server has answered
 local warnedMissing: { [string]: boolean } = {}
 
+-- (switch sprayFirst, issue 3905) Is this wash's perfume still to come before the bow? The plan says the order, so a
+-- switch changed mid wash waits for the next cat. A field, not a local: this file is near Luau's 200 locals.
+function ScrubController.sprayNext(v: Visit): boolean
+	local rules = require(Shared:WaitForChild("SprayFirstRules"))
+	return v.spritz ~= nil
+		and v.stage == "fluffed"
+		and table.find(v.plan, rules.PLAN) ~= nil
+		and not LaterStepRules.spritzDone(v.spritz)
+		and LiveFlags.isOn(LaterStepRules.PERFUME_FLAG)
+end
+
 -- The step the HUD shows: a later step under way, or the next one while the cat dries before it (so the bar never
 -- says "Pick a bow" before the bath), else the stage.
 local function hudStage(v: Visit): string
+	if (v.step == nil or v.step == "dry") and ScrubController.sprayNext(v) then
+		-- (sprayFirst) the dry has the next step's place on the list, as it has the bow's without the perfume
+		return LaterStepRules.PERFUME
+	end
 	if v.step then
 		return LATER_STAGE[v.step]
 	end
@@ -2386,6 +2402,10 @@ local function armLater(v: Visit, cat: Cat)
 	if v.spritz ~= nil then
 		v.spritz = 0
 		table.insert(plan, LaterStepRules.PERFUME) -- (rareSteps) one more step on the bar, after the bow
+		local first = require(Shared:WaitForChild("SprayFirstRules"))
+		if LiveFlags.isOn(first.FLAG) then
+			table.insert(plan, first.PLAN) -- (sprayFirst, issue 3905) or just before it
+		end
 	end
 	if v.mascot then
 		table.insert(plan, SudsRules.NO_BOWS) -- the step bar leaves the bows out for the kitten
@@ -2514,6 +2534,58 @@ function ScrubController.snapSoon(v: Visit)
 	end)
 end
 
+-- (sprayFirst, issue 3905) The perfume before the bow: true when it starts now, and the bows wait for its end.
+function ScrubController.sprayStart(v: Visit, cat: Cat): boolean
+	if not ScrubController.sprayNext(v) then
+		return false
+	end
+	dropPress() -- a press held over from the brush or the dry does not spray
+	v.spritz = 0
+	local box, size = cat.model:GetBoundingBox() -- once: his box moves as he breathes, the bottle should not
+	v.spray = { began = os.clock(), puffs = 0, box = box, size = size }
+	setStep(v, LaterStepRules.PERFUME)
+	return true
+end
+
+-- (sprayFirst) Each frame: until the player has pressed, the bottle floats beside him and puffs by itself, so the
+-- step is seen to have started; after a press it only waits there while no finger is down.
+function ScrubController.sprayWait(v: Visit?, pressed: boolean)
+	local spray = if v then v.spray else nil
+	if v == nil or spray == nil then
+		return
+	end
+	local camera = Workspace.CurrentCamera
+	if visit ~= v or v.cat == nil or v.step ~= LaterStepRules.PERFUME then
+		v.spray = nil
+		ToolOnCat.unrest()
+		return
+	end
+	if pressed then
+		spray.puffs = math.huge -- he has it: no more puffs of its own
+		return
+	end
+	if camera == nil or v.steppedOut or v.shaking then
+		ToolOnCat.unrest()
+		return
+	end
+	local rules = require(Shared:WaitForChild("SprayFirstRules"))
+	local still =
+		require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("Comfort")).reducedMotion()
+	local t = os.clock() - spray.began
+	local middle = spray.box.Position
+	local spot =
+		rules.spot(middle, spray.size, camera.CFrame.LookVector, camera.CFrame.RightVector)
+	local resting = ToolOnCat.rest(
+		ToolOnCat.modelFor(v.stage, v.step, ownsUpgrade),
+		spot + Vector3.new(0, rules.bob(t, still), 0),
+		middle
+	)
+	if resting and rules.puffDue(t, spray.puffs) then
+		spray.puffs += 1
+		Moments.PerfumeSpritz:Fire((v.cat :: Cat).model, spot)
+	end
+end
+
 -- Shows the bows once the later steps are done. The kitten skips them (his collar is his style moment), so the
 -- camera shows instead; the server already moved him on to styled with his last brush stroke.
 local function showBows(v: Visit, cat: Cat)
@@ -2523,6 +2595,9 @@ local function showBows(v: Visit, cat: Cat)
 			showCamera(v, true)
 			ScrubController.snapSoon(v)
 			return
+		end
+		if ScrubController.sprayStart(v, cat) then
+			return -- (sprayFirst) sprayDone comes back here
 		end
 		local tub = SpaLayout.tubSpot()
 		local guide = BowGuide.on()
@@ -2558,6 +2633,20 @@ local function showBows(v: Visit, cat: Cat)
 			end
 		end
 	end
+end
+
+-- The perfume's bar is full: (sprayFirst) the bows when it came before them, else the camera for the photo.
+function ScrubController.sprayDone(v: Visit, cat: Cat)
+	endStroke()
+	v.spray = nil
+	setStep(v, nil)
+	if v.stage == "fluffed" then
+		dropPress() -- the hold that sprayed does not pick the bow up
+		showBows(v, cat)
+		return
+	end
+	showCamera(v, true)
+	ScrubController.snapSoon(v)
 end
 
 -- Starts the next later step, or shows the bows when none is left.
@@ -4032,7 +4121,10 @@ local function chooseBow(v: Visit, cat: Cat, bowId: string)
 	end
 	-- (rareSteps) an Epic, Legendary or special cat gets a spritz of perfume before the photo. The step is named
 	-- before the stage moves, so the bar goes from the bow to the perfume and never shows the photo first.
-	local spritz = v.spritz ~= nil and LiveFlags.isOn(LaterStepRules.PERFUME_FLAG)
+	-- (sprayFirst) not when he had it before the bow
+	local spritz = v.spritz ~= nil
+		and LiveFlags.isOn(LaterStepRules.PERFUME_FLAG)
+		and table.find(v.plan, require(Shared:WaitForChild("SprayFirstRules")).PLAN) == nil
 	if spritz then
 		v.spritz = 0
 		v.step = LaterStepRules.PERFUME
@@ -4311,9 +4403,7 @@ local function testFinishStep()
 	end
 	if v.step == LaterStepRules.PERFUME then
 		v.spritz = LaterStepRules.PERFUME_SECONDS
-		setStep(v, nil)
-		showCamera(v, true)
-		ScrubController.snapSoon(v)
+		ScrubController.sprayDone(v, cat)
 	elseif v.step == "claws" then
 		for _, paw in cat.paws do
 			if not paw.clipped then
@@ -5423,6 +5513,7 @@ local function enable()
 				hand.blow(nil)
 			end
 		end
+		ScrubController.sprayWait(v, active ~= nil) -- (sprayFirst, issue 3905) the bottle that waits by itself
 		local held = if v then v.spritz else nil
 		if v and cat and held and active and stroking and v.step == LaterStepRules.PERFUME then
 			local now = LaterStepRules.spritz(held, dt)
@@ -5431,10 +5522,7 @@ local function enable()
 				Moments.PerfumeSpritz:Fire(cat.model, lastHit or cat.model:GetPivot().Position)
 			end
 			if LaterStepRules.spritzDone(now) then
-				endStroke()
-				setStep(v, nil)
-				showCamera(v, true)
-				ScrubController.snapSoon(v)
+				ScrubController.sprayDone(v, cat)
 			else
 				syncMeter(v)
 			end

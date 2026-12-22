@@ -1,0 +1,1 @@
+- `tapArrow` (issue 3918): the arrows over the bow and the photo camera are the game's own arrow picture and are always gone when the step or the wash ends. Used with bowShow and photoTap. Client only; may go live once Derek has seen it on dev.
