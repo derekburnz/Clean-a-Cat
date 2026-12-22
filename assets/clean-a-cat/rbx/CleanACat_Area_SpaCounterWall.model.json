@@ -16,7 +16,7 @@
      "CFrame": {
       "position": [
        21.91,
-       1.71,
+       1.699,
        0.4
       ],
       "orientation": [
@@ -40,7 +40,7 @@
     },
     "Size": [
      4.22,
-     2.46,
+     2.482,
      3.4
     ],
     "Color": [
@@ -59,7 +59,7 @@
      "CFrame": {
       "position": [
        -21.91,
-       -1.71,
+       -1.699,
        -0.4
       ],
       "orientation": [
@@ -94,7 +94,7 @@
        "CFrame": {
         "position": [
          -4.21,
-         -1.21,
+         -1.199,
          -3.8
         ],
         "orientation": [
@@ -126,7 +126,7 @@
        "CFrame": {
         "position": [
          -4.21,
-         1.67,
+         1.681,
          0.7
         ],
         "orientation": [
@@ -158,7 +158,7 @@
        "CFrame": {
         "position": [
          -4.21,
-         1.59,
+         1.601,
          -1.02
         ],
         "orientation": [
@@ -190,7 +190,7 @@
        "CFrame": {
         "position": [
          -8.41,
-         -1.21,
+         -1.199,
          -3.8
         ],
         "orientation": [
@@ -222,7 +222,7 @@
        "CFrame": {
         "position": [
          -8.41,
-         1.67,
+         1.681,
          0.7
         ],
         "orientation": [
@@ -254,7 +254,7 @@
        "CFrame": {
         "position": [
          -8.41,
-         1.59,
+         1.601,
          -1.02
         ],
         "orientation": [
@@ -286,7 +286,7 @@
        "CFrame": {
         "position": [
          -12.61,
-         -1.21,
+         -1.199,
          -3.8
         ],
         "orientation": [
@@ -318,7 +318,7 @@
        "CFrame": {
         "position": [
          -12.61,
-         1.67,
+         1.681,
          0.7
         ],
         "orientation": [
@@ -350,7 +350,7 @@
        "CFrame": {
         "position": [
          -12.61,
-         1.59,
+         1.601,
          -1.02
         ],
         "orientation": [
@@ -382,7 +382,7 @@
        "CFrame": {
         "position": [
          -16.81,
-         -1.21,
+         -1.199,
          -3.8
         ],
         "orientation": [
@@ -414,7 +414,7 @@
        "CFrame": {
         "position": [
          -16.81,
-         1.67,
+         1.681,
          0.7
         ],
         "orientation": [
@@ -446,7 +446,7 @@
        "CFrame": {
         "position": [
          -16.81,
-         1.59,
+         1.601,
          -1.02
         ],
         "orientation": [
@@ -478,7 +478,7 @@
        "CFrame": {
         "position": [
          -21.01,
-         -1.21,
+         -1.199,
          -3.8
         ],
         "orientation": [
@@ -510,7 +510,7 @@
        "CFrame": {
         "position": [
          -21.01,
-         1.67,
+         1.681,
          0.7
         ],
         "orientation": [
@@ -542,7 +542,7 @@
        "CFrame": {
         "position": [
          -21.01,
-         1.59,
+         1.601,
          -1.02
         ],
         "orientation": [
@@ -574,7 +574,7 @@
        "CFrame": {
         "position": [
          -25.21,
-         -1.21,
+         -1.199,
          -3.8
         ],
         "orientation": [
@@ -606,7 +606,7 @@
        "CFrame": {
         "position": [
          -25.21,
-         1.67,
+         1.681,
          0.7
         ],
         "orientation": [
@@ -638,7 +638,7 @@
        "CFrame": {
         "position": [
          -25.21,
-         1.59,
+         1.601,
          -1.02
         ],
         "orientation": [
@@ -670,7 +670,7 @@
        "CFrame": {
         "position": [
          -0.01,
-         -1.21,
+         -1.199,
          -3.8
         ],
         "orientation": [
@@ -702,7 +702,7 @@
        "CFrame": {
         "position": [
          -0.01,
-         1.67,
+         1.681,
          0.7
         ],
         "orientation": [
@@ -734,7 +734,7 @@
        "CFrame": {
         "position": [
          -8.41,
-         6.99,
+         7.001,
          -0.05
         ],
         "orientation": [
@@ -766,7 +766,7 @@
        "CFrame": {
         "position": [
          -0.01,
-         6.99,
+         7.001,
          -0.05
         ],
         "orientation": [
@@ -798,7 +798,7 @@
        "CFrame": {
         "position": [
          -8.41,
-         -1.21,
+         -1.199,
          -0.4
         ],
         "orientation": [
@@ -830,7 +830,7 @@
        "CFrame": {
         "position": [
          -10.51,
-         -1.21,
+         -1.199,
          -0.4
         ],
         "orientation": [
@@ -862,7 +862,7 @@
        "CFrame": {
         "position": [
          -12.61,
-         -1.21,
+         -1.199,
          -0.4
         ],
         "orientation": [
@@ -894,7 +894,7 @@
        "CFrame": {
         "position": [
          -12.61,
-         -1.21,
+         -1.199,
          -0.4
         ],
         "orientation": [
@@ -978,7 +978,7 @@
       "position": [
        21.65,
        1.7,
-       2.135
+       0.4
       ],
       "orientation": [
        [
@@ -1002,7 +1002,7 @@
     "Size": [
      3.2,
      1.5,
-     0.09
+     3.56
     ],
     "Color": [
      1.0,
@@ -1011,7 +1011,7 @@
     ],
     "Material": "SmoothPlastic",
     "Anchored": true,
-    "CanCollide": false,
+    "CanCollide": true,
     "CanTouch": false,
     "CastShadow": true,
     "TopSurface": "Smooth",
@@ -1027,7 +1027,7 @@
       "position": [
        21.65,
        1.7,
-       2.124
+       0.4
       ],
       "orientation": [
        [
@@ -1051,7 +1051,7 @@
     "Size": [
      3.48,
      1.86,
-     0.072
+     3.52
     ],
     "Color": [
      1.0,
@@ -1060,7 +1060,7 @@
     ],
     "Material": "SmoothPlastic",
     "Anchored": true,
-    "CanCollide": false,
+    "CanCollide": true,
     "CanTouch": false,
     "CastShadow": true,
     "TopSurface": "Smooth",
@@ -1075,8 +1075,8 @@
      "CFrame": {
       "position": [
        21.915,
-       0.624,
-       2.12
+       0.613,
+       0.4
       ],
       "orientation": [
        [
@@ -1099,155 +1099,8 @@
     },
     "Size": [
      4.15,
-     0.228,
-     0.064
-    ],
-    "Color": [
-     0.5608,
-     0.8275,
-     0.7569
-    ],
-    "Material": "SmoothPlastic",
-    "Anchored": true,
-    "CanCollide": false,
-    "CanTouch": false,
-    "CastShadow": true,
-    "TopSurface": "Smooth",
-    "BottomSurface": "Smooth"
-   }
-  },
-  {
-   "name": "CleanACat_Area_SpaCounterWall",
-   "className": "Part",
-   "properties": {
-    "CFrame": {
-     "CFrame": {
-      "position": [
-       21.65,
-       1.7,
-       -1.335
-      ],
-      "orientation": [
-       [
-        1.0,
-        0.0,
-        0.0
-       ],
-       [
-        0.0,
-        1.0,
-        0.0
-       ],
-       [
-        0.0,
-        0.0,
-        1.0
-       ]
-      ]
-     }
-    },
-    "Size": [
-     3.2,
-     1.5,
-     0.09
-    ],
-    "Color": [
-     1.0,
-     0.702,
-     0.7804
-    ],
-    "Material": "SmoothPlastic",
-    "Anchored": true,
-    "CanCollide": false,
-    "CanTouch": false,
-    "CastShadow": true,
-    "TopSurface": "Smooth",
-    "BottomSurface": "Smooth"
-   }
-  },
-  {
-   "name": "CleanACat_Area_SpaCounterWall",
-   "className": "Part",
-   "properties": {
-    "CFrame": {
-     "CFrame": {
-      "position": [
-       21.65,
-       1.7,
-       -1.324
-      ],
-      "orientation": [
-       [
-        1.0,
-        0.0,
-        0.0
-       ],
-       [
-        0.0,
-        1.0,
-        0.0
-       ],
-       [
-        0.0,
-        0.0,
-        1.0
-       ]
-      ]
-     }
-    },
-    "Size": [
-     3.48,
-     1.86,
-     0.072
-    ],
-    "Color": [
-     1.0,
-     0.9765,
-     0.949
-    ],
-    "Material": "SmoothPlastic",
-    "Anchored": true,
-    "CanCollide": false,
-    "CanTouch": false,
-    "CastShadow": true,
-    "TopSurface": "Smooth",
-    "BottomSurface": "Smooth"
-   }
-  },
-  {
-   "name": "CleanACat_Area_SpaCounterWall",
-   "className": "Part",
-   "properties": {
-    "CFrame": {
-     "CFrame": {
-      "position": [
-       21.915,
-       0.624,
-       -1.32
-      ],
-      "orientation": [
-       [
-        1.0,
-        0.0,
-        0.0
-       ],
-       [
-        0.0,
-        1.0,
-        0.0
-       ],
-       [
-        0.0,
-        0.0,
-        1.0
-       ]
-      ]
-     }
-    },
-    "Size": [
-     4.15,
-     0.228,
-     0.064
+     0.25,
+     3.504
     ],
     "Color": [
      0.5608,
@@ -1717,7 +1570,7 @@
        "CFrame": {
         "position": [
          17.7,
-         1.71,
+         1.699,
          0.4
         ],
         "orientation": [
@@ -1741,7 +1594,7 @@
       },
       "Size": [
        4.2,
-       2.46,
+       2.482,
        3.4
       ],
       "Color": [
@@ -1760,7 +1613,7 @@
        "CFrame": {
         "position": [
          -17.7,
-         -1.71,
+         -1.699,
          -0.4
         ],
         "orientation": [
@@ -1845,7 +1698,7 @@
         "position": [
          17.7,
          1.7,
-         2.135
+         0.4
         ],
         "orientation": [
          [
@@ -1869,7 +1722,7 @@
       "Size": [
        3.7,
        1.5,
-       0.09
+       3.56
       ],
       "Color": [
        1.0,
@@ -1878,7 +1731,7 @@
       ],
       "Material": "SmoothPlastic",
       "Anchored": true,
-      "CanCollide": false,
+      "CanCollide": true,
       "CanTouch": false,
       "CastShadow": true,
       "TopSurface": "Smooth",
@@ -1894,7 +1747,7 @@
         "position": [
          17.7,
          1.7,
-         2.124
+         0.4
         ],
         "orientation": [
          [
@@ -1918,7 +1771,7 @@
       "Size": [
        3.98,
        1.86,
-       0.072
+       3.52
       ],
       "Color": [
        1.0,
@@ -1927,7 +1780,7 @@
       ],
       "Material": "SmoothPlastic",
       "Anchored": true,
-      "CanCollide": false,
+      "CanCollide": true,
       "CanTouch": false,
       "CastShadow": true,
       "TopSurface": "Smooth",
@@ -1942,8 +1795,8 @@
        "CFrame": {
         "position": [
          17.7,
-         0.624,
-         2.12
+         0.613,
+         0.4
         ],
         "orientation": [
          [
@@ -1966,155 +1819,8 @@
       },
       "Size": [
        4.12,
-       0.228,
-       0.064
-      ],
-      "Color": [
-       0.5608,
-       0.8275,
-       0.7569
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_SpaCounterWall_CounterPlace1",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         17.7,
-         1.7,
-         -1.335
-        ],
-        "orientation": [
-         [
-          1.0,
-          0.0,
-          0.0
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       3.7,
-       1.5,
-       0.09
-      ],
-      "Color": [
-       1.0,
-       0.702,
-       0.7804
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_SpaCounterWall_CounterPlace1",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         17.7,
-         1.7,
-         -1.324
-        ],
-        "orientation": [
-         [
-          1.0,
-          0.0,
-          0.0
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       3.98,
-       1.86,
-       0.072
-      ],
-      "Color": [
-       1.0,
-       0.9765,
-       0.949
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_SpaCounterWall_CounterPlace1",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         17.7,
-         0.624,
-         -1.32
-        ],
-        "orientation": [
-         [
-          1.0,
-          0.0,
-          0.0
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       4.12,
-       0.228,
-       0.064
+       0.25,
+       3.504
       ],
       "Color": [
        0.5608,
@@ -2406,7 +2112,7 @@
        "CFrame": {
         "position": [
          13.5,
-         1.71,
+         1.699,
          0.4
         ],
         "orientation": [
@@ -2430,7 +2136,7 @@
       },
       "Size": [
        4.2,
-       2.46,
+       2.482,
        3.4
       ],
       "Color": [
@@ -2449,7 +2155,7 @@
        "CFrame": {
         "position": [
          -13.5,
-         -1.71,
+         -1.699,
          -0.4
         ],
         "orientation": [
@@ -2534,7 +2240,7 @@
         "position": [
          13.5,
          1.7,
-         2.135
+         0.4
         ],
         "orientation": [
          [
@@ -2558,7 +2264,7 @@
       "Size": [
        3.7,
        1.5,
-       0.09
+       3.56
       ],
       "Color": [
        1.0,
@@ -2567,7 +2273,7 @@
       ],
       "Material": "SmoothPlastic",
       "Anchored": true,
-      "CanCollide": false,
+      "CanCollide": true,
       "CanTouch": false,
       "CastShadow": true,
       "TopSurface": "Smooth",
@@ -2583,7 +2289,7 @@
         "position": [
          13.5,
          1.7,
-         2.124
+         0.4
         ],
         "orientation": [
          [
@@ -2607,7 +2313,7 @@
       "Size": [
        3.98,
        1.86,
-       0.072
+       3.52
       ],
       "Color": [
        1.0,
@@ -2616,7 +2322,7 @@
       ],
       "Material": "SmoothPlastic",
       "Anchored": true,
-      "CanCollide": false,
+      "CanCollide": true,
       "CanTouch": false,
       "CastShadow": true,
       "TopSurface": "Smooth",
@@ -2631,8 +2337,8 @@
        "CFrame": {
         "position": [
          13.5,
-         0.624,
-         2.12
+         0.613,
+         0.4
         ],
         "orientation": [
          [
@@ -2655,155 +2361,8 @@
       },
       "Size": [
        4.12,
-       0.228,
-       0.064
-      ],
-      "Color": [
-       0.5608,
-       0.8275,
-       0.7569
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_SpaCounterWall_CounterPlace2",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         13.5,
-         1.7,
-         -1.335
-        ],
-        "orientation": [
-         [
-          1.0,
-          0.0,
-          0.0
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       3.7,
-       1.5,
-       0.09
-      ],
-      "Color": [
-       1.0,
-       0.702,
-       0.7804
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_SpaCounterWall_CounterPlace2",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         13.5,
-         1.7,
-         -1.324
-        ],
-        "orientation": [
-         [
-          1.0,
-          0.0,
-          0.0
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       3.98,
-       1.86,
-       0.072
-      ],
-      "Color": [
-       1.0,
-       0.9765,
-       0.949
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_SpaCounterWall_CounterPlace2",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         13.5,
-         0.624,
-         -1.32
-        ],
-        "orientation": [
-         [
-          1.0,
-          0.0,
-          0.0
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       4.12,
-       0.228,
-       0.064
+       0.25,
+       3.504
       ],
       "Color": [
        0.5608,
@@ -3095,7 +2654,7 @@
        "CFrame": {
         "position": [
          9.3,
-         1.71,
+         1.699,
          0.4
         ],
         "orientation": [
@@ -3119,7 +2678,7 @@
       },
       "Size": [
        4.2,
-       2.46,
+       2.482,
        3.4
       ],
       "Color": [
@@ -3138,7 +2697,7 @@
        "CFrame": {
         "position": [
          -9.3,
-         -1.71,
+         -1.699,
          -0.4
         ],
         "orientation": [
@@ -3223,7 +2782,7 @@
         "position": [
          9.3,
          1.7,
-         2.135
+         0.4
         ],
         "orientation": [
          [
@@ -3247,7 +2806,7 @@
       "Size": [
        3.7,
        1.5,
-       0.09
+       3.56
       ],
       "Color": [
        1.0,
@@ -3256,7 +2815,7 @@
       ],
       "Material": "SmoothPlastic",
       "Anchored": true,
-      "CanCollide": false,
+      "CanCollide": true,
       "CanTouch": false,
       "CastShadow": true,
       "TopSurface": "Smooth",
@@ -3272,7 +2831,7 @@
         "position": [
          9.3,
          1.7,
-         2.124
+         0.4
         ],
         "orientation": [
          [
@@ -3296,7 +2855,7 @@
       "Size": [
        3.98,
        1.86,
-       0.072
+       3.52
       ],
       "Color": [
        1.0,
@@ -3305,7 +2864,7 @@
       ],
       "Material": "SmoothPlastic",
       "Anchored": true,
-      "CanCollide": false,
+      "CanCollide": true,
       "CanTouch": false,
       "CastShadow": true,
       "TopSurface": "Smooth",
@@ -3320,8 +2879,8 @@
        "CFrame": {
         "position": [
          9.3,
-         0.624,
-         2.12
+         0.613,
+         0.4
         ],
         "orientation": [
          [
@@ -3344,155 +2903,8 @@
       },
       "Size": [
        4.12,
-       0.228,
-       0.064
-      ],
-      "Color": [
-       0.5608,
-       0.8275,
-       0.7569
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_SpaCounterWall_CounterPlace3",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         9.3,
-         1.7,
-         -1.335
-        ],
-        "orientation": [
-         [
-          1.0,
-          0.0,
-          0.0
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       3.7,
-       1.5,
-       0.09
-      ],
-      "Color": [
-       1.0,
-       0.702,
-       0.7804
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_SpaCounterWall_CounterPlace3",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         9.3,
-         1.7,
-         -1.324
-        ],
-        "orientation": [
-         [
-          1.0,
-          0.0,
-          0.0
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       3.98,
-       1.86,
-       0.072
-      ],
-      "Color": [
-       1.0,
-       0.9765,
-       0.949
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_SpaCounterWall_CounterPlace3",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         9.3,
-         0.624,
-         -1.32
-        ],
-        "orientation": [
-         [
-          1.0,
-          0.0,
-          0.0
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       4.12,
-       0.228,
-       0.064
+       0.25,
+       3.504
       ],
       "Color": [
        0.5608,
@@ -3784,7 +3196,7 @@
        "CFrame": {
         "position": [
          5.1,
-         1.71,
+         1.699,
          0.4
         ],
         "orientation": [
@@ -3808,7 +3220,7 @@
       },
       "Size": [
        4.2,
-       2.46,
+       2.482,
        3.4
       ],
       "Color": [
@@ -3827,7 +3239,7 @@
        "CFrame": {
         "position": [
          -5.1,
-         -1.71,
+         -1.699,
          -0.4
         ],
         "orientation": [
@@ -3912,7 +3324,7 @@
         "position": [
          5.1,
          1.7,
-         2.135
+         0.4
         ],
         "orientation": [
          [
@@ -3936,7 +3348,7 @@
       "Size": [
        3.7,
        1.5,
-       0.09
+       3.56
       ],
       "Color": [
        1.0,
@@ -3945,7 +3357,7 @@
       ],
       "Material": "SmoothPlastic",
       "Anchored": true,
-      "CanCollide": false,
+      "CanCollide": true,
       "CanTouch": false,
       "CastShadow": true,
       "TopSurface": "Smooth",
@@ -3961,7 +3373,7 @@
         "position": [
          5.1,
          1.7,
-         2.124
+         0.4
         ],
         "orientation": [
          [
@@ -3985,7 +3397,7 @@
       "Size": [
        3.98,
        1.86,
-       0.072
+       3.52
       ],
       "Color": [
        1.0,
@@ -3994,7 +3406,7 @@
       ],
       "Material": "SmoothPlastic",
       "Anchored": true,
-      "CanCollide": false,
+      "CanCollide": true,
       "CanTouch": false,
       "CastShadow": true,
       "TopSurface": "Smooth",
@@ -4009,8 +3421,8 @@
        "CFrame": {
         "position": [
          5.1,
-         0.624,
-         2.12
+         0.613,
+         0.4
         ],
         "orientation": [
          [
@@ -4033,155 +3445,8 @@
       },
       "Size": [
        4.12,
-       0.228,
-       0.064
-      ],
-      "Color": [
-       0.5608,
-       0.8275,
-       0.7569
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_SpaCounterWall_CounterPlace4",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         5.1,
-         1.7,
-         -1.335
-        ],
-        "orientation": [
-         [
-          1.0,
-          0.0,
-          0.0
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       3.7,
-       1.5,
-       0.09
-      ],
-      "Color": [
-       1.0,
-       0.702,
-       0.7804
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_SpaCounterWall_CounterPlace4",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         5.1,
-         1.7,
-         -1.324
-        ],
-        "orientation": [
-         [
-          1.0,
-          0.0,
-          0.0
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       3.98,
-       1.86,
-       0.072
-      ],
-      "Color": [
-       1.0,
-       0.9765,
-       0.949
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_SpaCounterWall_CounterPlace4",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         5.1,
-         0.624,
-         -1.32
-        ],
-        "orientation": [
-         [
-          1.0,
-          0.0,
-          0.0
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       4.12,
-       0.228,
-       0.064
+       0.25,
+       3.504
       ],
       "Color": [
        0.5608,
@@ -4473,7 +3738,7 @@
        "CFrame": {
         "position": [
          0.9,
-         1.71,
+         1.699,
          0.4
         ],
         "orientation": [
@@ -4497,7 +3762,7 @@
       },
       "Size": [
        4.2,
-       2.46,
+       2.482,
        3.4
       ],
       "Color": [
@@ -4516,7 +3781,7 @@
        "CFrame": {
         "position": [
          -0.9,
-         -1.71,
+         -1.699,
          -0.4
         ],
         "orientation": [
@@ -4601,7 +3866,7 @@
         "position": [
          0.9,
          1.7,
-         2.135
+         0.4
         ],
         "orientation": [
          [
@@ -4625,7 +3890,7 @@
       "Size": [
        3.7,
        1.5,
-       0.09
+       3.56
       ],
       "Color": [
        1.0,
@@ -4634,7 +3899,7 @@
       ],
       "Material": "SmoothPlastic",
       "Anchored": true,
-      "CanCollide": false,
+      "CanCollide": true,
       "CanTouch": false,
       "CastShadow": true,
       "TopSurface": "Smooth",
@@ -4650,7 +3915,7 @@
         "position": [
          0.9,
          1.7,
-         2.124
+         0.4
         ],
         "orientation": [
          [
@@ -4674,7 +3939,7 @@
       "Size": [
        3.98,
        1.86,
-       0.072
+       3.52
       ],
       "Color": [
        1.0,
@@ -4683,7 +3948,7 @@
       ],
       "Material": "SmoothPlastic",
       "Anchored": true,
-      "CanCollide": false,
+      "CanCollide": true,
       "CanTouch": false,
       "CastShadow": true,
       "TopSurface": "Smooth",
@@ -4698,8 +3963,8 @@
        "CFrame": {
         "position": [
          0.9,
-         0.624,
-         2.12
+         0.613,
+         0.4
         ],
         "orientation": [
          [
@@ -4722,155 +3987,8 @@
       },
       "Size": [
        4.12,
-       0.228,
-       0.064
-      ],
-      "Color": [
-       0.5608,
-       0.8275,
-       0.7569
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_SpaCounterWall_CounterPlace5",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         0.9,
-         1.7,
-         -1.335
-        ],
-        "orientation": [
-         [
-          1.0,
-          0.0,
-          0.0
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       3.7,
-       1.5,
-       0.09
-      ],
-      "Color": [
-       1.0,
-       0.702,
-       0.7804
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_SpaCounterWall_CounterPlace5",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         0.9,
-         1.7,
-         -1.324
-        ],
-        "orientation": [
-         [
-          1.0,
-          0.0,
-          0.0
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       3.98,
-       1.86,
-       0.072
-      ],
-      "Color": [
-       1.0,
-       0.9765,
-       0.949
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_SpaCounterWall_CounterPlace5",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         0.9,
-         0.624,
-         -1.32
-        ],
-        "orientation": [
-         [
-          1.0,
-          0.0,
-          0.0
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       4.12,
-       0.228,
-       0.064
+       0.25,
+       3.504
       ],
       "Color": [
        0.5608,
@@ -5162,7 +4280,7 @@
        "CFrame": {
         "position": [
          -3.3,
-         1.71,
+         1.699,
          0.4
         ],
         "orientation": [
@@ -5186,7 +4304,7 @@
       },
       "Size": [
        4.2,
-       2.46,
+       2.482,
        3.4
       ],
       "Color": [
@@ -5205,7 +4323,7 @@
        "CFrame": {
         "position": [
          3.3,
-         -1.71,
+         -1.699,
          -0.4
         ],
         "orientation": [
@@ -5290,7 +4408,7 @@
         "position": [
          -3.3,
          1.7,
-         2.135
+         0.4
         ],
         "orientation": [
          [
@@ -5314,7 +4432,7 @@
       "Size": [
        3.7,
        1.5,
-       0.09
+       3.56
       ],
       "Color": [
        1.0,
@@ -5323,7 +4441,7 @@
       ],
       "Material": "SmoothPlastic",
       "Anchored": true,
-      "CanCollide": false,
+      "CanCollide": true,
       "CanTouch": false,
       "CastShadow": true,
       "TopSurface": "Smooth",
@@ -5339,7 +4457,7 @@
         "position": [
          -3.3,
          1.7,
-         2.124
+         0.4
         ],
         "orientation": [
          [
@@ -5363,7 +4481,7 @@
       "Size": [
        3.98,
        1.86,
-       0.072
+       3.52
       ],
       "Color": [
        1.0,
@@ -5372,7 +4490,7 @@
       ],
       "Material": "SmoothPlastic",
       "Anchored": true,
-      "CanCollide": false,
+      "CanCollide": true,
       "CanTouch": false,
       "CastShadow": true,
       "TopSurface": "Smooth",
@@ -5387,8 +4505,8 @@
        "CFrame": {
         "position": [
          -3.3,
-         0.624,
-         2.12
+         0.613,
+         0.4
         ],
         "orientation": [
          [
@@ -5411,155 +4529,8 @@
       },
       "Size": [
        4.12,
-       0.228,
-       0.064
-      ],
-      "Color": [
-       0.5608,
-       0.8275,
-       0.7569
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_SpaCounterWall_CounterPlace6",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         -3.3,
-         1.7,
-         -1.335
-        ],
-        "orientation": [
-         [
-          1.0,
-          0.0,
-          0.0
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       3.7,
-       1.5,
-       0.09
-      ],
-      "Color": [
-       1.0,
-       0.702,
-       0.7804
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_SpaCounterWall_CounterPlace6",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         -3.3,
-         1.7,
-         -1.324
-        ],
-        "orientation": [
-         [
-          1.0,
-          0.0,
-          0.0
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       3.98,
-       1.86,
-       0.072
-      ],
-      "Color": [
-       1.0,
-       0.9765,
-       0.949
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_SpaCounterWall_CounterPlace6",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         -3.3,
-         0.624,
-         -1.32
-        ],
-        "orientation": [
-         [
-          1.0,
-          0.0,
-          0.0
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       4.12,
-       0.228,
-       0.064
+       0.25,
+       3.504
       ],
       "Color": [
        0.5608,

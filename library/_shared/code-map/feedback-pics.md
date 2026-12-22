@@ -1,0 +1,1 @@
+- Pictures on the Send feedback choices (`feedbackPics`, issue 3889): `client/UI/FeedbackCard.luau` (`PICTURES`), pictures `Stuck`, `Bug` and `Idea` in `client/UI/HUD/Icons.luau`, made by `assets/clean-a-cat/blender/hud_icons.py`; gate scene `tools/cloudcheck/uigate-scenes/FeedbackPics.luau`.

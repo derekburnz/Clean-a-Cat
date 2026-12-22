@@ -2,6 +2,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local CheckinRules = require(Shared:WaitForChild("CheckinRules"))
 local CrateRules = require(Shared:WaitForChild("CrateRules"))
 local CrateShelfRules = require(Shared:WaitForChild("CrateShelfRules"))
 
@@ -96,6 +97,33 @@ return function()
 			expect(cards[2].fromText).to.equal("Weekly quests")
 		end)
 
+		it("names the check in days the Daily tab gives the Royal Crate on (issue 3890)", function()
+			local function with(...: string): (string) -> boolean
+				local flags = { ... }
+				return function(flag: string): boolean
+					return table.find(flags, flag) ~= nil
+				end
+			end
+			local PLUS, BEST, NO_SKIP =
+				CheckinRules.PLUS_FLAG, CheckinRules.BEST_FLAG, CheckinRules.NO_SKIP_FLAG
+			local from = CrateShelfRules.fromText
+			expect(from("good", with())).to.equal("Check in day 2")
+			expect(from("good", with(PLUS))).to.equal("Check in day 2")
+			expect(from("good", with(PLUS, BEST))).to.equal("Check in day 1")
+			expect(from("good", with(PLUS, BEST, NO_SKIP))).to.equal("Check in days 1 and 6")
+			expect(from("star", with(PLUS, BEST, NO_SKIP))).to.equal("Check in day 7")
+			expect(from("star", with())).to.equal("Check in") -- the first list has no Star Crate
+			expect(from("garden", with())).to.equal("Weekly quests")
+			local cards = CrateShelfRules.cards({
+				counts = {},
+				owned = {},
+				types = true,
+				kinds = true,
+				isOn = allOn,
+			})
+			expect(cards[3].fromText).to.equal("Check in days 1 and 6")
+		end)
+
 		it("gives each crate its own colour and picture", function()
 			local cards = CrateShelfRules.cards({
 				counts = { star = 1, gift = 1 },
@@ -158,6 +186,45 @@ return function()
 			expect(cards[1].luck).to.equal("Epic in 4")
 			expect(cards[2].luck).to.equal("Next is Epic!")
 			expect(cards[3].luck).to.equal(nil)
+		end)
+	end)
+
+	describe("CrateShelfRules.cardsKey", function()
+		local function key(
+			counts: { [string]: number },
+			owned: { [string]: boolean },
+			luck: number?
+		)
+			return CrateShelfRules.cardsKey(CrateShelfRules.cards({
+				counts = counts,
+				owned = owned,
+				luck = if luck then { normal = luck } else nil,
+				types = true,
+				kinds = true,
+				isOn = allOn,
+			}))
+		end
+
+		it("is the same for the same cards made twice", function()
+			expect(key({ normal = 2 }, { Clover = true }, 4)).to.equal(
+				key({ normal = 2 }, { Clover = true }, 4)
+			)
+		end)
+
+		it("changes with a count, a pet found or the luck counter", function()
+			local was = key({ normal = 2 }, {}, 4)
+			expect(key({ normal = 1 }, {}, 4)).never.to.equal(was)
+			expect(key({ normal = 2 }, { Clover = true }, 4)).never.to.equal(was)
+			expect(key({ normal = 2 }, {}, 3)).never.to.equal(was)
+		end)
+
+		it("changes when a decor piece is built", function()
+			local function decor(open: boolean): string
+				local cards = CrateShelfRules.cards({ counts = {}, owned = {}, isOn = allOn })
+				cards[1].decor = { { id = "FishTank", icon = "Crate", open = open } }
+				return CrateShelfRules.cardsKey(cards)
+			end
+			expect(decor(true)).never.to.equal(decor(false))
 		end)
 	end)
 

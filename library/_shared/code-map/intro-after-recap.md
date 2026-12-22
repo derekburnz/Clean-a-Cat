@@ -1,0 +1,1 @@
+- Event Booth intro waits for the wash results (introAfterRecap, issue 3879): `shared/BellIntroRules.luau` (resultsHold, settled), `client/Controllers/BellIntroController.luau` (resultsUp), `client/Controllers/RecapController.luau` (coming), spec `tests/specs/BellIntroRules.spec.luau`, gate scene `tools/cloudcheck/uigate-scenes/BellIntro.luau` (BellIntroRecap).

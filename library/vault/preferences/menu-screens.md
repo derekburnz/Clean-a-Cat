@@ -12,14 +12,20 @@ Rules for every window are on [menus-and-windows](menus-and-windows.md); this pa
 - **Advent calendar:** a door's prize stays hidden until that door is opened, then is uncovered; the next prize is never shown ahead. "next reward is not clear on advent calendar and should be like a hidden thing until opened and uncovered" (2026-12-19, issue 3579)
 - **Shop:** no Boosts or Crates tabs for now: "they are juts not needed for now" (2026-12-19, issue 3580, switch `shopTrim`). Crates stay in Pets.
 - **Expedition Desk:** a board like mobile expedition games: crews away with a time bar and Collect on their card, expedition cards with picture, time and rewards, a crew page with full reward words and a chance bar. (2026-12-19, issue 3571)
+<<<<<<< HEAD
+- **Shop Packs tab shows what each pack looks like** in the game, pictures under its card, never a blank page round two cards: "2 much blank space in packs maybe show a preview of some images below of what it looks like since we only have 2 packs for now" (2026-12-22, issue 3899, switch `packPreview`)
 - **Travelling stall:** stock that resets every 5 minutes, with clear item cards; crates and Decor Crates may be stock. (2026-12-19, issue 3576)
+=======
+- **Market** (the town stand once called Pet Stall and Travelling Stall; "rename pet stall to market", 2026-12-22, issue 3942; code names keep Stall): stock that resets every 5 minutes, with clear item cards; crates and Decor Crates may be stock. (2026-12-19, issue 3576)
+>>>>>>> origin/main
 - **Daily rewards** sell coming back tomorrow: big pictures, Claim on today's card. No build skips as rewards ("kinda lame"). (2026-12-16)
 - **Leave screen** sells coming back: most of the screen, on every device, the next reward in big text on one side and what the spa earns while away on the other. Honest numbers only (real reward, real rate). (2026-12-16)
-- **Index:** a small rarity legend that jumps the list, and a cat details popout on tap. (2026-12-16)
-- **What's new board:** readable without pressing Look; Look only adds detail. More text is fine here; an event shows small pictures. (2026-12-16)
+- **Index:** a small rarity legend that jumps the list, and a cat details popout on tap. (2026-12-16) A finished goal shows no box at the top: "no need to show like rare 24/24 all done since it shows on side progress" (2026-12-22, issue 3931, switch `indexDoneGone`)
+- **What's new board:** readable without pressing Look; Look only adds detail. More text is fine here; an event shows small pictures. (2026-12-16) Updates go by date, newest first, a running event too: "organize whats new by date advent calendar should not be at top" (2026-12-22, issue 3891)
 - **Settings** is the gear, last in the top row. (2026-12-09)
 - **Looks window is easy to find your way in:** action words on each item, a line saying what is in use, All and Mine chips (Cat-Cafe's decor menu as the model). (2026-12-19, issue 3602, switch `looksEasy`)
 - **The CatPass decor page holds only CatPass and Winter Bells looks,** each with its own picture; a look from a build, pack or coins is worn from the Looks window, never shown as a stand-in hammer with Use or On. "why can i toggle hammer on in battlepass decor section fix that" (2026-12-21, issue 3762, switch `passPageOwn`)
 - **Quests rows** are a soft tint that meshes with the pink window, never stark white on light pink. (2026-12-19, issue 3591, switch `questTint`)
 - **Sale tags** show the real % off and keep the crossed out price. (2026-12-10)
 - **On-screen buttons tied to a world thing** sit just below it and show only when the player is close; never left floating mid-screen. (2026-12-17, issue 3491; said again 2026-12-19: "take button sticks on to screen too far away", issue 3568, switch `takeClose`: a few steps, measured flat) Check: [world-button-reach](../recurring/world-button-reach.md)
+- **Helpers rows show every pet the helper has:** a second pet box beside the first, only with the Second pet slot pass and two pets on that helper, never an empty second box. (2026-12-22, issue 3928, switch `helperPetTwo`)

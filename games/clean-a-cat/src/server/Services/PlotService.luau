@@ -311,6 +311,38 @@ local function setBubbles(town: Instance, off: boolean)
 	end
 end
 
+-- (issue 3913) The town's pieces under the winter tree (SpaLayout.WINTER_COVERED), kept in ServerStorage while it stands.
+local covered: Folder? = nil
+
+local function dropCovered()
+	if covered then
+		covered:Destroy()
+		covered = nil
+	end
+end
+
+-- Takes the covered pieces out of `town` (`off`) or puts them back.
+local function setCovered(town: Instance, off: boolean)
+	if off then
+		dropCovered()
+		local holder = Instance.new("Folder")
+		holder.Name = "TownUnderWinter"
+		for _, ending in SpaLayout.WINTER_COVERED do
+			local piece = town:FindFirstChild(SpaLayout.RING_ASSET .. ending)
+			if piece then
+				piece.Parent = holder
+			end
+		end
+		holder.Parent = ServerStorage
+		covered = holder
+	elseif covered then
+		for _, piece in covered:GetChildren() do
+			piece.Parent = town
+		end
+		dropCovered()
+	end
+end
+
 -- (switch townWinter, issue 2232) Lays the winter town over the ring or takes it away, as its dates (issue 2331) and
 -- the switches say, and keeps Workspace's SpaLayout.WINTER_ON_ATTRIBUTE in step for client effects.
 local function refreshWinter()
@@ -343,8 +375,10 @@ local function refreshWinter()
 		anchorAll(winter)
 		winter.Parent = folder
 		setBubbles(town, true)
+		setCovered(town, true)
 	elseif not want and layer then
 		layer:Destroy()
+		setCovered(town, false)
 		setBubbles(town, false)
 	end
 	Workspace:SetAttribute(SpaLayout.WINTER_ON_ATTRIBUTE, want)
@@ -494,6 +528,7 @@ local function remove()
 	if folder then
 		folder:Destroy()
 	end
+	dropCovered()
 	Workspace:SetAttribute(SpaLayout.WINTER_ON_ATTRIBUTE, false) -- the winter town went with the street
 	local floor = storedFloor
 	storedFloor = nil

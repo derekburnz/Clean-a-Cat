@@ -1,0 +1,1 @@
+- `feedbackPics` (issue 3889): each Send feedback choice shows its own picture beside its words: a heart (I love it), a worried cat (Something is hard), a ladybug (I found a bug) and a light bulb (I have an idea). Needs feedback on. May go live once the four pictures are seen loading on dev on a phone.

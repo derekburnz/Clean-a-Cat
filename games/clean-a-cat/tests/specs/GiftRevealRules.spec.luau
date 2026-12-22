@@ -85,6 +85,57 @@ return function()
 			).to.equal(true)
 		end)
 
+		it(
+			"giftTick (issue 3896): the tick is in within 3 s of the pickup, after the prize",
+			function()
+				expect(table.find(LiveFlags.KEYS, GiftRevealRules.TICK_FLAG)).to.be.ok()
+				expect(LiveFlags.OFF_BY_DEFAULT[GiftRevealRules.TICK_FLAG]).to.equal(true)
+				local tickIn = GiftRevealRules.TICK_ROLL
+					+ GiftRevealRules.TICK_HOLD
+					+ GiftRevealRules.TICK_AT
+					+ GiftRevealRules.PIECE_POP
+				expect(tickIn <= 3).to.equal(true)
+				expect(GiftRevealRules.TICK_AT > 0).to.equal(true)
+				for _, rarity in { "Common", "Legendary" } do
+					expect(GiftRevealRules.TICK_AT < GiftRevealRules.okAt(rarity)).to.equal(true)
+				end
+			end
+		)
+
+		it(
+			"giftTick: the tick works from its first frame, the dim only once it has popped in",
+			function()
+				local at = GiftRevealRules.TICK_AT
+				expect(GiftRevealRules.tickMayClose(at - 0.01, true)).to.equal(false)
+				expect(GiftRevealRules.tickMayClose(at, true)).to.equal(true)
+				expect(GiftRevealRules.tickMayClose(at, false)).to.equal(false)
+				expect(GiftRevealRules.tickMayClose(at + GiftRevealRules.PIECE_POP, false)).to.equal(
+					true
+				)
+			end
+		)
+
+		it(
+			"giftTick: a skip shows every piece and lets the tick close at once, not the dim",
+			function()
+				expect(GiftRevealRules.tickMayClose(0, true, true)).to.equal(true)
+				expect(GiftRevealRules.tickMayClose(0, false, true)).to.equal(false)
+				for _, rarity in { "Common", "Legendary" } do
+					local settled = GiftRevealRules.settledAt(rarity)
+					expect(GiftRevealRules.piece(settled - GiftRevealRules.okAt(rarity))).to.equal(
+						1
+					)
+					expect(settled >= GiftRevealRules.POP_SECONDS).to.equal(true)
+				end
+			end
+		)
+
+		it("giftTick: a shorter roll keeps the card speed", function()
+			local from = GiftRevealRules.rollFrom(62, 4550, 2.1, 4.2)
+			expect(math.abs((4550 - from) / 2.1 - (4550 - 62) / 4.2) < 1e-6).to.equal(true)
+			expect(GiftRevealRules.rollFrom(62, 4550, 4.2, 4.2)).to.equal(62)
+		end)
+
 		it("pops a piece from half size to 1 and never blinks", function()
 			expect(GiftRevealRules.piece(0)).to.equal(0.5)
 			expect(GiftRevealRules.piece(GiftRevealRules.PIECE_POP)).to.equal(1)

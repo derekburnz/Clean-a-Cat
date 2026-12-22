@@ -1083,13 +1083,13 @@ def build_door_building(mat):
     backdoor._frame(b)
     backdoor._door(b, (-DOOR_W / 2 + 0.04, 0.0), 0)
     backdoor._planks(d)
-    backdoor._pot(d, 0.1, -2.3, -SINK, backdoor.POTS[0], 0)
-    backdoor._pot(d, 0.95, -2.55, -SINK + 0.002, backdoor.POTS[2], 2)
+    backdoor._pot(d, 0.1, -2.3, -SINK, backdoor.POTS[0], 0, plain=True)
+    backdoor._pot(d, 0.95, -2.55, -SINK + 0.002, backdoor.POTS[2], 2, plain=True)
     backdoor._cone(d, 2.2, -2.5)
     _ladder(d, -1.7, -1.55, -SINK, h=4.8, turn=0)
     # the caution tape stays up until the hotel opens (Derek, 2026-11-30), crossed as on the locked look
-    backdoor._tape(d, -2.95, 7.6, 2.95, 1.8)
-    backdoor._tape(d, -2.95, 1.8, 2.95, 7.6, backdoor.TAPE_Y - 0.09)
+    backdoor._tape(d, -2.95, 7.6, 2.95, 1.8, plain=True)
+    backdoor._tape(d, -2.95, 1.8, 2.95, 7.6, backdoor.TAPE_Y - 0.09, plain=True)
     backdoor._yard_tape(d)                             # and on the yard side, over the hotel's site
     # a butter plate with a hammer on the door, where the warning sign hung
     y = -backdoor.LEAF_T / 2 - 0.1

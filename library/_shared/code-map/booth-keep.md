@@ -1,0 +1,1 @@
+- Winter Bells window built before the open and kept (boothKeep, issue 3897): `client/UI/EventBoothWindow.luau` (part, keyOf, drawShut, warm); switch file `shared/LiveFlagSwitches/boothKeep.luau`; gate scene `tools/cloudcheck/uigate-scenes/BoothKeep.luau`.

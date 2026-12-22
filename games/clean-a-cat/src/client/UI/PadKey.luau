@@ -5,19 +5,94 @@
 -- PlayStation pad), so nothing is uploaded. Under it sits a dark disc with the button's letter (PadKeyRules), which
 -- shows until the picture has loaded and wherever Roblox has none. Never a button: it takes no press.
 --
+-- (switch padClear, issue 3882: in Studio every LB, RB, B and View picture was drawn over its letter and could not be
+-- read) Roblox's pictures are white shapes with the letter cut out of them, so the letter goes and the dark disc stays
+-- behind the picture: the cut reads dark on white on any window. IsLoaded turned true with no changed signal, so a
+-- picture not there yet is looked at every PadKey.LOOK seconds, and until it is there only the letter shows.
+--
 --   PadKey.new(key, size, name?) -> Frame   `size` px tall in its layer; a letter of two or more is a short pill
 --   PadKey.letter(key) -> string            the fallback letter for the controller in use
+--   PadKey.clear(letter, picture)           the letter until its picture is there, then only the picture; for a
+--                                           guide drawn elsewhere (HUD/TakeButton, LoadingScreen; issue 3933)
+--   PadKey.image(key) -> string?            Roblox's picture for it, nil when it has none (the UI gate sets its own)
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 
-local PadKeyRules = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("PadKeyRules"))
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+local PadKeyRules = require(Shared:WaitForChild("PadKeyRules"))
 
+local Comfort = require(script.Parent:WaitForChild("Comfort"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
 
 local PadKey = {}
 
 PadKey.INK = Color3.fromHex("2E2A33") -- the dark disc of Suds's bubble letters (bubblePad), as a controller's own buttons
 PadKey.WIDE = 1.5 -- a two letter pill's width, in heights
+PadKey.CLEAR_FLAG = "padClear"
+PadKey.LOOK = 0.1 -- seconds between looks at the pictures not loaded yet
+-- a picture not loaded yet is all but clear, never wholly: Roblox may not fetch one it need not draw
+PadKey.UNSEEN = 0.99
+
+type Entry = { disc: TextLabel, picture: ImageLabel }
+
+local waiting: { Entry } = {} -- the pictures not loaded yet
+local looking = false
+
+-- The letter or the picture, never both; true once the picture is there (nothing left to wait for).
+local function draw(entry: Entry): boolean
+	local disc, picture = entry.disc, entry.picture
+	local there = picture.IsLoaded == true
+	if LiveFlags.isOn(PadKey.CLEAR_FLAG) then
+		disc.Visible = true
+		disc.TextTransparency = if there then 1 else 0
+		picture.ImageTransparency = if there then 0 else PadKey.UNSEEN
+	else
+		disc.Visible = not there
+		disc.TextTransparency = 0
+		picture.ImageTransparency = 0
+	end
+	return there
+end
+
+-- no guide shows without a gamepad, so nothing is looked at then
+local function active(): boolean
+	return LiveFlags.isOn(PadKey.CLEAR_FLAG) and Comfort.input() == Enum.PreferredInput.Gamepad
+end
+
+local function look()
+	if looking or not active() then
+		return
+	end
+	looking = true
+	task.spawn(function()
+		while #waiting > 0 and active() do
+			for i = #waiting, 1, -1 do
+				-- a destroyed picture has no parent
+				if waiting[i].picture.Parent == nil or draw(waiting[i]) then
+					table.remove(waiting, i)
+				end
+			end
+			task.wait(PadKey.LOOK)
+		end
+		looking = false
+	end)
+end
+
+local function wait(entry: Entry)
+	for i = #waiting, 1, -1 do -- with the switch off nothing else clears the destroyed ones
+		if waiting[i].picture.Parent == nil then
+			table.remove(waiting, i)
+		end
+	end
+	table.insert(waiting, entry)
+	look()
+end
+
+-- the menu guide is made before the switches are read
+ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. PadKey.CLEAR_FLAG)
+	:Connect(look)
+Comfort.onInputChanged(look)
 
 local function family(): PadKeyRules.Family
 	local ok, probe = pcall(function(): string
@@ -28,6 +103,24 @@ end
 
 function PadKey.letter(key: Enum.KeyCode): string
 	return PadKeyRules.letter(key.Name, family())
+end
+
+function PadKey.image(key: Enum.KeyCode): string?
+	local ok, image = pcall(function(): string
+		return UserInputService:GetImageForKeyCode(key)
+	end)
+	return if ok and type(image) == "string" and image ~= "" then image else nil
+end
+
+-- `picture` stands in its parent already
+function PadKey.clear(letter: TextLabel, picture: ImageLabel)
+	local entry: Entry = { disc = letter, picture = picture }
+	picture:GetPropertyChangedSignal("IsLoaded"):Connect(function()
+		draw(entry)
+	end)
+	draw(entry)
+	-- kept even when loaded with the switch still off: its flip clears the letter
+	wait(entry)
 end
 
 function PadKey.new(key: Enum.KeyCode, size: number, name: string?): Frame
@@ -57,10 +150,8 @@ function PadKey.new(key: Enum.KeyCode, size: number, name: string?): Frame
 	edge.Color = Kit.WHITE
 	disc.Parent = holder
 
-	local ok, image = pcall(function(): string
-		return UserInputService:GetImageForKeyCode(key)
-	end)
-	if ok and type(image) == "string" and image ~= "" then
+	local image = PadKey.image(key)
+	if image then
 		local picture = Instance.new("ImageLabel")
 		picture.Name = "Picture"
 		picture.BackgroundTransparency = 1
@@ -70,11 +161,7 @@ function PadKey.new(key: Enum.KeyCode, size: number, name: string?): Frame
 		picture.Active = false
 		picture.Parent = holder
 		-- the letter stays until the picture is really there, so a guide is never blank
-		local function loaded()
-			disc.Visible = not picture.IsLoaded
-		end
-		picture:GetPropertyChangedSignal("IsLoaded"):Connect(loaded)
-		loaded()
+		PadKey.clear(disc, picture)
 	end
 	return holder
 end

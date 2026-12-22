@@ -340,6 +340,8 @@ function UI.init()
 	require(script:WaitForChild("WarmTheme")).watch(playerGui)
 	-- switch loadingScreen (issue 2719): the quick loading screen with Skip on a join after the first
 	require(script:WaitForChild("LoadingScreen")).start(playerGui)
+	-- switch hudReady (issue 3872): the HUD's own pictures first; its buttons and the loading screen wait for them
+	require(script:WaitForChild("HUD"):WaitForChild("PictureReady")).start(playerGui)
 	-- (rewardBurst, issue 2568) when the player last tapped a Claim button, so its reward shows as the lively pop
 	require(script:WaitForChild("ClaimTap")).start(playerGui)
 	local hud = Instance.new("ScreenGui")
@@ -866,8 +868,8 @@ function UI.init()
 	end
 	Recap.avoid = HUD.topRight -- the recap card's X clears the coin pill too (issue 873)
 	require(script:WaitForChild("HUD"):WaitForChild("TipLine")).avoid = HUD.topRight -- (oneTracker, issue 2485)
-	HelpersWindow.onPet(function(id: string)
-		PetsWindow.pickOnOpen(`{id}1`) -- Pets opens on this helper's slot: one tap on a pet gives it to them
+	HelpersWindow.onPet(function(id: string, index: number)
+		PetsWindow.pickOnOpen(`{id}{index}`) -- Pets opens on this helper's slot: one tap on a pet gives it to them
 		UI.open("Pets")
 	end)
 	HelpersWindow.onPass(function()
@@ -1241,9 +1243,13 @@ end
 -- (crateShelf, issue 2622) The Crates window's cards (CrateShelfRules.cards); `show` opens it (the player's own tap on
 -- the Pets window's crates row), else it is only drawn again.
 function UI.setCrateShelf(cards: { any }, show: boolean?)
-	require(script:WaitForChild("CrateShelf")).set(cards)
+	local shelf = require(script:WaitForChild("CrateShelf"))
+	shelf.set(cards)
 	if show and not windows.CrateShelf.Visible then
-		UI.open("CrateShelf")
+		-- (shelfWhole, issue 3874) once its pictures are in; at once with the switch off
+		shelf.whenReady(function()
+			UI.open("CrateShelf")
+		end)
 	end
 end
 
@@ -1625,7 +1631,7 @@ end
 function UI.setPets(pets: { CrateRules.Pet }, hired: { [string]: boolean }, second: boolean?)
 	PetsWindow.set(pets, hired, second)
 	require(script:WaitForChild("IndexTabs")).setPets(pets) -- the Index's Pets tab (indexTabs, issue 2189)
-	HelpersWindow.setPets(pets) -- the pet box on each hired helper's row (switch helperPets, issue 929)
+	HelpersWindow.setPets(pets, second) -- the pet box on each hired helper's row (switch helperPets, issue 929)
 end
 
 function UI.onPetPlace(fn: (id: number, slot: string?) -> ())
@@ -2502,6 +2508,26 @@ local function holdPop(toast: Toast, show: () -> ())
 	end)
 end
 
+-- (popRight, issue 3892) Whether notice `text` only says where to open a crate while a crate window is up.
+function pops.needless(text: string): boolean
+	local ToastRules = require(Shared:WaitForChild("ToastRules"))
+	local open = UI.isOpen("Crate") or UI.isOpen("CrateShelf")
+	return ToastRules.needless(text, open, LiveFlags.isOn(ToastRules.RIGHT_FLAG))
+end
+
+-- (popRight) the crate window opened under that notice's popup (the Free cat's claim opens it a moment later): it goes
+table.insert(openedListeners, function(_name: string)
+	local toast, close = popToast, closePop
+	if toast and close and pops.needless(toast.text) then
+		close() -- its onClosed shows the next
+	end
+end)
+
+-- (popRight) The crate kind being opened, so the pet card draws that crate (CrateController).
+function UI.setOpenedCrate(kind: string?)
+	RewardPop.openedKind = kind
+end
+
 local function showNextToast()
 	local label = toastLabel
 	local nextToast = table.remove(toastQueue, 1)
@@ -2510,6 +2536,10 @@ local function showNextToast()
 		if label then
 			label.Visible = false
 		end
+		return
+	end
+	if pops.needless(nextToast.text) then
+		showNextToast() -- (popRight) the crate window it points to is already open
 		return
 	end
 	toastBusy = true
@@ -2554,6 +2584,10 @@ local function showNextToast()
 		end
 		local function popUp()
 			if token ~= toastToken then
+				return
+			end
+			if pops.needless(nextToast.text) then
+				showNextToast() -- (popRight) the crate window opened while it waited
 				return
 			end
 			popShown = true

@@ -200,7 +200,7 @@ def _tier(b, g, snow, i, n0):
         u = c + out * (side * 0.42) - up * (thick / 2 + size * 0.6 - 0.14)       # a bulb hung under its point
         g.box(tuple(u), (size, size, size * 1.2), BULBS[(n0 + j) % len(BULBS)], bevel=False, rot=Matrix.Rotation(a, 3, "Z"))
     if i in GARLAND_TIERS:                                 # the garland: sunk into the middle step's flat sides
-        swags = 2 * max(4, round(radii[1] * 0.75))
+        swags = 2 * max(4, round(radii[1] * 0.6))
         zg = tz + h * (STEPS[1][0] + STEPS[1][1]) / 2
         rg = radii[1] * math.cos(math.pi / 16) / math.cos(math.pi / swags) + 0.02
         pts = [Vector((rg * math.cos(2 * math.pi * j / swags), rg * math.sin(2 * math.pi * j / swags),
@@ -262,7 +262,7 @@ def _snow(b):
     # the island: out over its lawn's edge onto the curb, so no green rim shows
     b.cyl_base((0, 0, town.Z_ISLAND - 0.3), town.ISLAND_R + 0.4, 0.38, SNOW, segments=32, bevel=False)
     for x, y, pz in town.PLACED["posts"]:                                                # a drift at every post
-        b.cyl_base((x, y, pz + 0.02), 1.3, 0.34, SNOW, segments=8, bevel=False, radius2=0.8)
+        b.cyl_base((x, y, pz + 0.02), 1.15, 0.3, SNOW, segments=8, bevel=False)
     for brg in SNOW_CATS:
         x, y = town.at(town.BENCH_R, brg)
         _snow_cat(b, x, y, town.Z_ISLAND, brg)
@@ -300,22 +300,22 @@ def _lights(b, g):
     n = 0
     for k in range(town.PLOTS):
         a, c = posts[k]
-        n = _swag(b, g, a, c, z, 1.0, 10, n, pieces=5)
+        n = _swag(b, g, a, c, z, 1.0, 8, n, pieces=3)
         nxt = posts[(k + 1) % town.PLOTS]
         # the post nearer this walk's neighbour: the one of the next pair closest to c
         far = min(nxt, key=lambda p: (p[0] - c[0]) ** 2 + (p[1] - c[1]) ** 2)
         near = min((a, c), key=lambda p: (p[0] - far[0]) ** 2 + (p[1] - far[1]) ** 2)
-        n = _swag(b, g, near, far, z, 2.0, 18, n, pieces=9)
+        n = _swag(b, g, near, far, z, 2.0, 14, n, pieces=5)
     # the town circle (#2173): a green garland with bulbs from lantern post to lantern post round the island, and
     # candy cane stripes on every post
     posts = town.PLACED["posts"]
     for i, (x, y, pz) in enumerate(posts):
         nx, ny, _ = posts[(i + 1) % len(posts)]
         n = _swag(b, g, (x, y), (nx, ny), pz + town.POST_H - 0.25, 1.0, 8, n, t=0.3, size=0.42, sw="leaf_dark",
-                   pieces=4)
-        b.box_base((x, y, pz + 0.38), (0.48, 0.48, town.POST_H - 1.28), "offwhite", bevel=False)   # up into the collar
-        for j in range(5):
-            b.box_base((x, y, pz + 0.9 + 1.15 * j), (0.56, 0.56, 0.5), "shirt_red", bevel=False)
+                   pieces=3)
+        b.box_base((x, y, pz + 0.38), (0.48, 0.48, town.POST_H - 0.4), "offwhite", bevel=False)   # up into the plate
+        for j in range(4):
+            b.box_base((x, y, pz + 0.95 + 1.45 * j), (0.56, 0.56, 0.5), "shirt_red", bevel=False)
 
 
 def build_town_winter(mat):

@@ -673,5 +673,30 @@ return function()
 				expect(next(off.more :: any)).to.equal(nil)
 			end)
 		end)
+
+		it("stands the Lit tree by the window, off every walk (treeAside)", function()
+			local on = function(flag: string): boolean
+				return flag == "treeAside"
+			end
+			local off = function(_flag: string): boolean
+				return false
+			end
+			expect(PassWearRules.aside("LitTree", true, off)).to.equal(nil)
+			expect(PassWearRules.aside("LitTree", false, on)).to.equal(nil) -- the seats are there
+			expect(PassWearRules.aside("Wreath", true, on)).to.equal(nil)
+			local move = PassWearRules.aside("LitTree", true, on) :: Vector3
+			local tree = Vector3.new(-9, 0, -2) + move -- where the model has it, moved
+			local reach = 1.7 -- its widest ring
+			expect(tree.Z - reach > -15.7).to.equal(true) -- clear of the front wall's rail
+			expect(tree.X - reach > 3).to.equal(true) -- and the plant
+			expect(tree.X + reach < 10.8).to.equal(true) -- and the bed
+			-- a person's half width clear of the walk from the doorway to each counter place
+			local door = Vector3.new(-5, 0, -14.5)
+			for place = 0, 6 do
+				local leg = Vector3.new(24 - 4.2 * (place + 0.5), 0, -3.4) - door
+				local share = math.clamp((tree - door):Dot(leg) / leg:Dot(leg), 0, 1)
+				expect((tree - (door + leg * share)).Magnitude > reach + 1).to.equal(true)
+			end
+		end)
 	end)
 end

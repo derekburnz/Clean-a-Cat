@@ -1,0 +1,1 @@
+- Spa bar step words (rightWords, issue 3890): `src/shared/TierClearRules.luau` (`step`), `src/client/UI/BuildWindow.luau` (`drawTierBar`); the crate shelf's check in days `src/shared/CrateShelfRules.luau` (`fromText`); specs `tests/specs/TierClearRules.spec.luau`, `tests/specs/CrateShelfRules.spec.luau`, gate scene `RightWords`.

@@ -150,7 +150,9 @@ local function onClaim(player: Player, rawKey: unknown)
 		Telemetry.event(player, "crate_earned", FreeRewardRules.PLAY_CRATES, { "free_play" })
 		NetService.notice(
 			player,
-			"A free crate is by your tub. Thanks for spending time at the spa!"
+			"A free crate is by your tub. Thanks for spending time at the spa!",
+			"info",
+			CrateRules.icon(kind) -- (popRight) that crate's own picture
 		)
 	end
 	Telemetry.event(player, "free_reward_claimed", 1, { key :: string })
