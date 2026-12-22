@@ -23,11 +23,20 @@
 -- picture's top left corner: one tap shows the odds list over the grid, a row per prize with its picture, name and
 -- chance in dark words on white (rule 9: the odds stay one tap away, before any buy), and "Back" returns to the cards.
 -- A supply kit that costs less than its items at the Shop's prices shows its true saving ("29% off!") in that corner.
+-- (switch marketRoom, issue 3887, Derek 2026-12-22: "the red money/money buttons are just a little too big in market
+-- that make it collide with sides") The trimmed card's price button is smaller, with clear room over and under it, and
+-- its count sits in the card's corner. On a phone the window takes the screen's width and each card lies on its side,
+-- two across (wideTile): the picture, the words with the Odds button or "% off!" under them, the price at the right.
+-- The odds list is two across there and takes the countdown's line too, and its chances keep clear of the "more
+-- below" mark everywhere.
 -- UI never fires remotes: TownStallController does.
+local GuiService = game:GetService("GuiService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TextService = game:GetService("TextService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local TownStallRules = require(Shared:WaitForChild("TownStallRules"))
 
 local BuyGuard = require(script.Parent:WaitForChild("BuyGuard"))
@@ -130,12 +139,46 @@ local SIZES = {
 	},
 }
 local GRID_COLUMNS = 3
+local LIST_GAP = 10 -- design px between the top line and the cards
 local GRID_ROOM = 150 -- design px of the screen's height kept for the top bar, the band and the margins
 local GRID_ROOM_SHORT = 270 -- the same on a short screen (a phone), where the window sits lower under the top bar
 local GRID_SIDE = 12 -- design px beside the grid: the scroll bar's 8 and a little room
 local GRID_SPARE = 6 -- design px a row of cards leaves free in the grid
 local PEEK = 0.35 -- of a card's height shown of the next row, so a child sees the list goes on
 type Sizes = typeof(SIZES.full)
+
+-- (marketRoom) design px, but the taps, which are real px
+local ROOM_FLAG = "marketRoom"
+local ROOM_TAP = 44 -- real px: the least height of the smaller price button
+local ROOM_BUTTON = 42
+local ROOM_TEXT = 22
+local ROOM_WORDS = 76 -- the most a price's words take across
+local ROOM_COIN = 30 -- the coin on the smaller price button
+local ROOM_OVER, ROOM_UNDER = 4, 14 -- over the price button (with the list's gaps) and under it
+local WIDE_TILE = 340 -- the least width of a phone's card on its side
+local WIDE_COLUMNS = 2
+local WIDE_PAD = 10
+local SIDE_TEXT = 19 -- the least size words draw at on a phone (Kit.minText)
+local SIDE_SLACK = 1.15 -- a real phone draws words a little wider than they measure
+local WIDE_PRICE = 140 -- kept at the right for the price button
+local WIDE_WINDOW_ROOM = 26 -- of a phone's height: the X's overhang and the room under the window
+local ODDS_ROW_MOST = 64 -- the tallest a prize's row grows to fill the list
+local MARK_ROOM = 44 -- beside the odds rows of a list that scrolls, for the "more below" mark
+
+local function roomy(): boolean
+	return LiveFlags.isOn(ROOM_FLAG)
+end
+
+-- The sizes the price button is drawn at.
+local function priceSizes(s: Sizes): Sizes
+	if not roomy() then
+		return s
+	end
+	local small = table.clone(s)
+	small.button = math.max(ROOM_BUTTON, math.ceil(ROOM_TAP / Kit.screenScale()))
+	small.text = math.min(s.text, ROOM_TEXT)
+	return small
+end
 
 local window: Window.Window? = nil
 local content: Frame? = nil
@@ -201,9 +244,10 @@ local function picButton(
 	pad.PaddingLeft, pad.PaddingRight = UDim.new(0, 10), UDim.new(0, 12)
 	pad.Parent = b
 	row(b, true, 6)
-	icon(pic, s.button - 14, b, 1)
+	icon(pic, if roomy() then math.min(ROOM_COIN, s.button - 14) else s.button - 14, b, 1)
 	if text ~= "" then
-		words(text, s.text, b, 2)
+		-- (marketRoom) the player's larger text grows a price only as far as its place on the card holds
+		words(text, if roomy() then Kit.fitWide(text, s.text, ROOM_WORDS) else s.text, b, 2)
 	end
 	return b
 end
@@ -449,7 +493,9 @@ local function cornerPill(
 	label.Size = UDim2.fromOffset(0, height)
 	local holder: GuiObject = pill
 	if tap then
-		local reach = math.ceil(MIN_TAP / scale)
+		-- (marketRoom) a phone's card gives it no more than the least tap, so its words keep off the card's edge
+		local least = if roomy() and select(2, Kit.screenScale()) then ROOM_TAP else MIN_TAP
+		local reach = math.ceil(least / scale)
 		local hit = Instance.new("TextButton")
 		hit.Name = name
 		hit.Text = ""
@@ -481,22 +527,28 @@ local function cornerPill(
 	return holder
 end
 
--- (stallTrim) The trimmed card: picture (its count, and its Odds button or "% off!"), name, one short line, price.
-local function trimTile(t: Tile, s: Sizes, parent: Instance, order: number, height: number)
+-- (stallTrim) A trimmed card's empty white card.
+local function trimCard(
+	t: Tile,
+	parent: Instance,
+	order: number,
+	width: number,
+	height: number
+): Frame
 	local card = box(`Slot_{t.slot}`, parent)
 	card.LayoutOrder = order
 	card.BackgroundTransparency = 0
 	card.BackgroundColor3 = Kit.WHITE
-	card.Size = UDim2.fromOffset(s.tileWidth, height)
+	card.Size = UDim2.fromOffset(width, height)
 	card:SetAttribute("Says", `{t.say}. {t.short or ""}`)
 	Kit.corner(card, UDim.new(0, 18))
 	Kit.stroke(card, 3)
 	Kit.rim(card, t.rarity, Kit.INK)
-	local pad = Instance.new("UIPadding")
-	pad.PaddingTop, pad.PaddingBottom = UDim.new(0, 8), UDim.new(0, 8)
-	pad.Parent = card
-	local list = row(card, false, 4)
-	list.VerticalAlignment = Enum.VerticalAlignment.Top
+	return card
+end
+
+-- (stallTrim) Its picture with the count badge, `badgeRight` design px past the picture's right edge.
+local function trimPicture(t: Tile, s: Sizes, card: Frame, badgeRight: number): Frame
 	local pic = box("Picture", card)
 	pic.LayoutOrder = 1
 	pic.Size = UDim2.fromOffset(s.gridPic, s.gridPic)
@@ -512,7 +564,7 @@ local function trimTile(t: Tile, s: Sizes, parent: Instance, order: number, heig
 		badge.BackgroundTransparency = 0
 		badge.BackgroundColor3 = Kit.INK
 		badge.AnchorPoint = Vector2.new(1, 0)
-		badge.Position = UDim2.new(1, 10, 0, -4)
+		badge.Position = UDim2.new(1, badgeRight, 0, -4)
 		badge.Size = UDim2.fromOffset(s.trimLine * 2 + 8, s.trimLine + 8)
 		badge.ZIndex = pic.ZIndex + 3
 		Kit.corner(badge, UDim.new(0.5, 0))
@@ -529,13 +581,17 @@ local function trimTile(t: Tile, s: Sizes, parent: Instance, order: number, heig
 		Kit.shrinkToFit(label, s.trimLine)
 		badge:SetAttribute("Says", `{left} left`)
 	end
+	return pic
+end
+
+-- (stallTrim) A random item's Odds button, or a kit's "% off!", in `parent`'s top left corner; nil for neither.
+local function trimPill(t: Tile, s: Sizes, parent: Frame, leftRoom: number): GuiObject?
 	local odds = t.odds
 	local off = t.off
-	local leftRoom = math.floor((s.tileWidth - s.gridPic) / 2)
 	if odds and #odds > 0 then
 		local slot = t.slot
 		local button = cornerPill(
-			pic,
+			parent,
 			"OddsButton",
 			"Odds",
 			Icons.oddsIcon(),
@@ -558,17 +614,103 @@ local function trimTile(t: Tile, s: Sizes, parent: Instance, order: number, heig
 				edge.Enabled = false
 			end
 		end
+		return button
 	elseif off then
-		local chip = cornerPill(pic, "Off", off, nil, s.trimLine, Kit.GAIN_STRONG, leftRoom, nil)
+		local chip = cornerPill(parent, "Off", off, nil, s.trimLine, Kit.GAIN_STRONG, leftRoom, nil)
 		chip:SetAttribute("Says", `{off} against the Shop`)
+		return chip
 	end
+	return nil
+end
+
+-- (stallTrim) The trimmed card: picture (its count, and its Odds button or "% off!"), name, one short line, price.
+local function trimTile(t: Tile, s: Sizes, parent: Instance, order: number, height: number)
+	local room = roomy()
+	local card = trimCard(t, parent, order, s.tileWidth, height)
+	local pad = Instance.new("UIPadding")
+	pad.PaddingTop, pad.PaddingBottom = UDim.new(0, 8), UDim.new(0, if room then ROOM_UNDER else 8)
+	pad.Parent = card
+	local list = row(card, false, 4)
+	list.VerticalAlignment = Enum.VerticalAlignment.Top
+	local leftRoom = math.floor((s.tileWidth - s.gridPic) / 2)
+	local pic = trimPicture(t, s, card, if room then math.max(10, leftRoom - 8) else 10)
+	trimPill(t, s, pic, leftRoom)
 	smallWords(t.name or t.say, s.trimName, 1, card, 2, "Name")
 	smallWords(t.short or "", s.trimLine, 1, card, 3, "Does")
-	buyButton(t, s, card, 4)
+	if room then
+		local over = box("Over", card)
+		over.LayoutOrder = 4
+		over.Size = UDim2.fromOffset(1, ROOM_OVER)
+	end
+	buyButton(t, priceSizes(s), card, 5)
+end
+
+-- (marketRoom) A line's height on a phone's card: Roblox draws no word under the text floor.
+local function sideLine(size: number): number
+	return math.max(size, SIDE_TEXT) + 2
+end
+
+-- (marketRoom) Words at the left of a phone's card, `width` wide and never wider (they would reach the price): a line
+-- too long for it takes a second when `wrap`, else shrinks.
+local function sideWords(
+	text: string,
+	size: number,
+	width: number,
+	wrap: boolean,
+	parent: Instance,
+	order: number,
+	name: string
+)
+	local label = smallWords(text, size, 1, parent, order, name)
+	label.AutomaticSize = Enum.AutomaticSize.None
+	label.TextXAlignment = Enum.TextXAlignment.Left
+	local drawn = math.max(size, SIDE_TEXT)
+	local wide = TextService:GetTextSize(text, drawn, Kit.FONT, Vector2.new(10000, 1000)).X
+	local two = wrap and wide * SIDE_SLACK > width
+	label.TextWrapped = two
+	label.Size = UDim2.fromOffset(width, sideLine(size) * (if two then 2 else 1))
+end
+
+-- (marketRoom) A phone's card, on its side: the picture, then the words with the Odds button or "% off!" under them,
+-- then the price at the right.
+local function wideTile(t: Tile, s: Sizes, parent: Instance, order: number, height: number)
+	local card = trimCard(t, parent, order, s.tileWidth, height)
+	local pic = trimPicture(t, s, card, 6)
+	pic.AnchorPoint = Vector2.new(0, 0.5)
+	pic.Position = UDim2.new(0, WIDE_PAD, 0.5, 0)
+	local textAt = WIDE_PAD + s.gridPic + 12
+	local wordsWide = s.tileWidth - textAt - WIDE_PRICE - WIDE_PAD
+	local column = box("Text", card)
+	column.Position = UDim2.fromOffset(textAt, 0)
+	column.Size = UDim2.new(0, wordsWide, 1, 0)
+	local list = row(column, false, 2)
+	list.HorizontalAlignment = Enum.HorizontalAlignment.Left
+	sideWords(t.name or t.say, s.trimName, wordsWide, false, column, 1, "Name")
+	local odds = t.odds
+	local oneLine = odds ~= nil and #odds > 0 -- the Odds button's tap area takes the second line's room
+	sideWords(t.short or "", s.trimLine, wordsWide, not oneLine, column, 2, "Does")
+	local pill = trimPill(t, s, column, 0)
+	if pill then
+		pill.LayoutOrder = 3
+	end
+	local price = box("PriceRoom", card)
+	price.AnchorPoint = Vector2.new(1, 0)
+	price.Position = UDim2.new(1, -WIDE_PAD, 0, 0)
+	price.Size = UDim2.new(0, WIDE_PRICE, 1, 0)
+	row(price, true, 0).HorizontalAlignment = Enum.HorizontalAlignment.Right
+	buyButton(t, priceSizes(s), price, 1)
 end
 
 -- (stallTrim) The odds list over the grid: a title with Back, then a row per prize, dark words on white.
-local function oddsSheet(t: Tile, s: Sizes, holder: Instance, height: number)
+-- `columns` across; `rowHeight` tall each.
+local function oddsSheet(
+	t: Tile,
+	s: Sizes,
+	holder: Instance,
+	height: number,
+	columns: number,
+	rowHeight: number
+)
 	local sheet = box("OddsSheet", holder)
 	sheet.LayoutOrder = 2
 	sheet.Size = UDim2.new(1, 0, 0, height)
@@ -607,30 +749,40 @@ local function oddsSheet(t: Tile, s: Sizes, holder: Instance, height: number)
 	local listHolder, more = MoreBelow.wrap(scroll, "List", sheet, 12)
 	listHolder.Position = UDim2.fromOffset(0, s.button + 8)
 	listHolder.Size = UDim2.new(1, 0, 0, height - s.button - 8)
+	local rows: { OddRow } = t.odds or {}
+	local lines = math.ceil(#rows / columns)
+	local scrolls = lines * (rowHeight + 6) + 2 > height - s.button - 8
 	local inside = box("Inside", scroll)
 	inside.AutomaticSize = Enum.AutomaticSize.Y
-	inside.Size = UDim2.new(1, -12, 0, 0)
+	inside.Size = UDim2.new(1, if scrolls and roomy() then -MARK_ROOM else -12, 0, 0)
 	local edge = Instance.new("UIPadding")
 	-- room for each row's rim inside the list's clip (UI gate strokeclip)
 	edge.PaddingLeft, edge.PaddingRight = UDim.new(0, 4), UDim.new(0, 4)
 	edge.PaddingTop, edge.PaddingBottom = UDim.new(0, 4), UDim.new(0, 4)
 	edge.Parent = inside
-	local layout = row(inside, false, 6)
-	layout.VerticalAlignment = Enum.VerticalAlignment.Top
+	if columns > 1 then
+		local grid = Instance.new("UIGridLayout")
+		grid.CellPadding = UDim2.fromOffset(10, 6)
+		grid.CellSize =
+			UDim2.new(1 / columns, -math.ceil(10 * (columns - 1) / columns), 0, rowHeight)
+		grid.SortOrder = Enum.SortOrder.LayoutOrder
+		grid.Parent = inside
+	else
+		row(inside, false, 6).VerticalAlignment = Enum.VerticalAlignment.Top
+	end
 	local says: { string } = {}
-	local rows: { OddRow } = t.odds or {}
 	for index, odd in rows do
 		local line = box(`Row{index}`, inside)
 		line.LayoutOrder = index
 		line.BackgroundTransparency = 0
 		line.BackgroundColor3 = Kit.WHITE
-		line.Size = UDim2.new(1, 0, 0, s.oddsRow)
+		line.Size = UDim2.new(1, 0, 0, rowHeight)
 		Kit.corner(line, UDim.new(0, 12))
 		local rim: Color3? = if odd.rarity then Kit.RARITY[odd.rarity] else nil
 		Kit.stroke(line, 2).Color = rim or Kit.LINE_STRONG
 		local pic = box("Pic", line)
 		pic.Position = UDim2.fromOffset(6, 4)
-		pic.Size = UDim2.fromOffset(s.oddsRow - 8, s.oddsRow - 8)
+		pic.Size = UDim2.fromOffset(rowHeight - 8, rowHeight - 8)
 		local pet = odd.pet
 		if pet then
 			Portraits.draw(pet, odd.rarity or "Common", pic)
@@ -644,8 +796,8 @@ local function oddsSheet(t: Tile, s: Sizes, holder: Instance, height: number)
 		name.TextColor3 = Kit.INK
 		name.TextXAlignment = Enum.TextXAlignment.Left
 		name.Text = odd.name
-		name.Position = UDim2.fromOffset(s.oddsRow + 6, 0)
-		name.Size = UDim2.new(1, -(s.oddsRow + 6) - 90, 1, 0)
+		name.Position = UDim2.fromOffset(rowHeight + 6, 0)
+		name.Size = UDim2.new(1, -(rowHeight + 6) - 90, 1, 0)
 		name.Parent = line
 		Kit.shrinkToFit(name, s.trimName)
 		local chance = Instance.new("TextLabel")
@@ -760,7 +912,26 @@ end
 
 -- (stallTrim) The trimmed card's height: picture, name, one short line and the button.
 local function trimHeightOf(s: Sizes): number
+	if roomy() then
+		return 8
+			+ s.gridPic
+			+ (s.trimName + 2)
+			+ (s.trimLine + 2)
+			+ ROOM_OVER
+			+ priceSizes(s).button
+			+ 4 * 4
+			+ ROOM_UNDER
+	end
 	return 16 + s.gridPic + (s.trimName + 2) + (s.trimLine + 2) + s.button + 3 * 4
+end
+
+-- (marketRoom) A phone's card: the words over the Odds button's tap area.
+local function wideHeightOf(s: Sizes): number
+	local tap = math.ceil(ROOM_TAP / Kit.screenScale())
+	return math.max(
+		s.gridPic + 2 * WIDE_PAD,
+		sideLine(s.trimName) + sideLine(s.trimLine) + 2 * 2 + tap + 6
+	)
 end
 
 -- (stallStock) The least card width: the crate's chance strip with every chip at its readable width.
@@ -793,6 +964,11 @@ local function gridWidth(s: Sizes, wanted: number, screen: number, short: boolea
 	return math.min(math.max(wanted, three), screen)
 end
 
+-- (marketRoom) The top bar's height in design px.
+local function topBar(): number
+	return math.ceil(GuiService:GetGuiInset().Y / Kit.screenScale())
+end
+
 local function refreshGrid(
 	holder: Frame,
 	s: Sizes,
@@ -800,10 +976,28 @@ local function refreshGrid(
 	screenHeight: number,
 	short: boolean
 )
-	local columns = columnsIn(s, width)
-	s.tileWidth =
-		math.max(leastTile(), math.floor((gridInner(s, width) - (columns - 1) * s.gap) / columns))
-	s.gridPic = math.min(s.gridPic, s.tileWidth - 24)
+	local trim = state.trim == true
+	local shown: Tile? = nil
+	if trim and oddsFor then
+		for _, t in state.tiles do
+			if t.slot == oddsFor and t.odds and #t.odds > 0 then
+				shown = t
+			end
+		end
+	end
+	local wide = trim and short and roomy()
+	local columns = if wide
+		then math.clamp(
+			math.floor((gridInner(s, width) + s.gap) / (WIDE_TILE + s.gap)),
+			1,
+			WIDE_COLUMNS
+		)
+		else columnsIn(s, width)
+	s.tileWidth = math.floor((gridInner(s, width) - (columns - 1) * s.gap) / columns)
+	if not wide then
+		s.tileWidth = math.max(leastTile(), s.tileWidth)
+	end
+	s.gridPic = if wide then 84 else math.min(s.gridPic, s.tileWidth - 24)
 	local top = box("Next", holder)
 	top.LayoutOrder = 1
 	top.Size = UDim2.new(1, 0, 0, s.top)
@@ -814,12 +1008,17 @@ local function refreshGrid(
 	nextWords.Size = UDim2.fromScale(0, 1)
 	nextLabel = nextWords
 	top:SetAttribute("Says", state.next)
-	local trim = state.trim == true
-	local cardHeight = if trim then trimHeightOf(s) else gridHeightOf(s)
+	local cardHeight = if wide
+		then wideHeightOf(s)
+		elseif trim then trimHeightOf(s)
+		else gridHeightOf(s)
 	local rows = math.max(1, math.ceil(#state.tiles / columns))
 	local whole = rows * cardHeight + (rows - 1) * s.gap + 12
 	local room = screenHeight
-		- (if short then GRID_ROOM_SHORT else GRID_ROOM)
+		- (if wide
+			then topBar() + WIDE_WINDOW_ROOM + LIST_GAP
+			elseif short then GRID_ROOM_SHORT
+			else GRID_ROOM)
 		- s.band
 		- s.top
 		- 2 * s.pad
@@ -829,19 +1028,24 @@ local function refreshGrid(
 		local one = cardHeight + 12
 		height = if room >= one + math.floor(cardHeight * PEEK) then room else one
 	end
-	local shown: Tile? = nil
-	if trim and oddsFor then
-		for _, t in state.tiles do
-			if t.slot == oddsFor and t.odds and #t.odds > 0 then
-				shown = t
-			end
-		end
+	if shown and wide then
+		-- a phone: two prizes across over the whole card, the countdown's line too; the rows grow into the room
+		top:Destroy()
+		nextLabel = nil
+		local lines = math.ceil(#(shown.odds or {}) / columns)
+		local most = height + s.top + LIST_GAP
+		local each = math.floor((most - s.button - 8 - 10) / lines) - 6
+		local rowHeight = math.clamp(each, s.oddsRow, ODDS_ROW_MOST)
+		local need = s.button + 8 + lines * (rowHeight + 6) + 10
+		oddsSheet(shown, s, holder, math.min(need, most), columns, rowHeight)
+		return
 	end
 	if shown then
 		-- as tall as its rows need (no empty band under a short list), at most the screen's room: the rest scrolls
 		local prizes = #(shown.odds or {})
 		local need = s.button + 8 + prizes * (s.oddsRow + 6) + 10
-		oddsSheet(shown, s, holder, math.max(math.min(need, room), s.button + 8 + s.oddsRow + 12))
+		local tall = math.max(math.min(need, room), s.button + 8 + s.oddsRow + 12)
+		oddsSheet(shown, s, holder, tall, 1, s.oddsRow)
 		return
 	end
 	oddsFor = nil
@@ -870,7 +1074,9 @@ local function refreshGrid(
 	grid.SortOrder = Enum.SortOrder.LayoutOrder
 	grid.Parent = inside
 	for index, t in state.tiles do
-		if trim then
+		if wide then
+			wideTile(t, s, inside, index, cardHeight)
+		elseif trim then
 			trimTile(t, s, inside, index, cardHeight)
 		else
 			gridTile(t, s, inside, index, cardHeight)
@@ -896,12 +1102,16 @@ function StallCard.refresh()
 			-- a very short screen (a Galaxy A06 held sideways): a smaller picture and top line, so one row fits
 			s.gridPic, s.top = 44, 36
 		end
-		local width = gridWidth(
-			s,
-			Window.wide(if short then s.width else s.width + 80, w),
-			screen - SCREEN_MARGIN,
-			short
-		)
+		local wanted = Window.wide(if short then s.width else s.width + 80, w)
+		local width: number
+		if short and state.trim and roomy() then
+			width = Window.phoneWidth(w, math.min(wanted, screen - SCREEN_MARGIN)) -- the phone's whole width
+			if tiny then
+				s.band = math.min(s.band, Window.TINY_BAND)
+			end
+		else
+			width = gridWidth(s, wanted, screen - SCREEN_MARGIN, short)
+		end
 		Window.fit(w, width, s.band, s.title, s.badge)
 		for _, child in holder:GetChildren() do
 			if child:IsA("GuiObject") then
@@ -1000,7 +1210,7 @@ function StallCard.build(root: Instance): Frame
 	holder.Size = UDim2.fromScale(1, 0)
 	local pad = Instance.new("UIPadding")
 	pad.Parent = holder
-	row(holder, false, 10)
+	row(holder, false, LIST_GAP)
 	content = holder
 	local camera = Workspace.CurrentCamera
 	if camera then

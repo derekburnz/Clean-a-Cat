@@ -266,6 +266,7 @@ local placedTop: { [string]: number } = {} -- (tabRowStill) each window's card t
 local EDGE = 2 -- real px kept clear above and below a window that had to shrink
 local MIN_FIT = 0.8 -- a tall window shrinks to at most this share of its size
 local TINY_BAND, TINY_TITLE, TINY_BADGE = 46, 28, 68 -- design px: the band on a very short screen (Kit.screenScale)
+Window.TINY_BAND = TINY_BAND
 
 -- What Window.fit last asked for, per card: the screen scale and the shift below the middle.
 local asked: { [Frame]: { scale: number, shift: number, width: number } } = {}

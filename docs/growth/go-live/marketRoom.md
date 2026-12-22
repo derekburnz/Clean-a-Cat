@@ -1,0 +1,1 @@
+- `marketRoom` (issue 3887) needs stallTrim on and Derek's look at the Market on dev on a PC and a phone (smaller price buttons, phone cards, the Odds list); may go live with his OK.
