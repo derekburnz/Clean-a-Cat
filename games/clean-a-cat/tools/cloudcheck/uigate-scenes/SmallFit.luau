@@ -49,6 +49,16 @@ local function apart(what: string, a, b)
 	end
 end
 
+local function shown(piece): boolean
+	while piece and piece:IsA("GuiObject") do
+		if not piece.Visible then
+			return false
+		end
+		piece = piece.Parent
+	end
+	return true
+end
+
 local function size(): (boolean, boolean)
 	local _, short, tiny = Kit.screenScale()
 	return short, tiny
@@ -290,17 +300,21 @@ end
 
 local function pass()
 	local short = size()
-	-- a PC's next big reward is then the paid antlers, with their crown
-	christmas(199, if short then 0 else 4)
+	-- a PC's next big reward is then a paid outfit, with its crown
+	local early = h.UIShim.require("ReplicatedStorage.Shared.LiveFlags").isOn("passPaidEarly")
+	christmas(199, if short then 0 elseif early then 7 else 4)
 	h.UI.open("CatPass")
 	h.UIShim.advance(3)
 	local card = window("CatPass")
 	local big = card:FindFirstChild("NextBig", true)
-	if not short and big and big.Visible and big.Crown.Visible then
-		apart("the crown and Next big reward", big.Crown, big.Word)
-		apart("the crown and the level", big.Crown, big.Level)
-	elseif not short then
-		error("SmallFit: no crown on the next big reward")
+	-- a phone and a low tablet have no winter scene, so no next big reward
+	if big and shown(big) then
+		if big.Crown.Visible then
+			apart("the crown and Next big reward", big.Crown, big.Word)
+			apart("the crown and the level", big.Crown, big.Level)
+		else
+			error("SmallFit: no crown on the next big reward")
+		end
 	end
 	if short then
 		local seen = false
