@@ -460,7 +460,8 @@ function CosmeticsViewRules.ownedCount(wear: PassWearRules.State?): number
 	local n = 0
 	if wear then
 		for _, kind in PassWearRules.KINDS do
-			for _, id in wear.owned[kind] or {} do
+			local owned: { string } = wear.owned[kind] or {}
+			for _, id in owned do
 				if not PassWearRules.isRoof(kind, id) then -- (roofSplit) part of the look it comes with
 					n += 1
 				end

@@ -655,7 +655,10 @@ end
 -- (roofSplit) Writes down the roof hanging now, when it only followed the looks (`ROOF_FROM`), before a pick.
 local function pinRoof(pass: CatPassRules.Pass, kind: string)
 	if kind == PassWearRules.THEME and splits(pass) and pass.wear[ROOF_SLOT] == nil then
-		pass.wear[ROOF_SLOT] = PassWearRules.wornIn(pass, kind, ROOF_SLOT, true)
+		local hanging = PassWearRules.wornIn(pass, kind, ROOF_SLOT, true)
+		if hanging then
+			pass.wear[ROOF_SLOT] = hanging
+		end
 	end
 end
 
