@@ -84,6 +84,7 @@ local Workspace = game:GetService("Workspace")
 local BuildMoment = require(script.Parent:WaitForChild("BuildMoment"))
 local BuilderRounds = require(script.Parent:WaitForChild("BuilderRounds"))
 local Effects = require(script.Parent)
+local SceneView = require(script.Parent:WaitForChild("SceneView"))
 
 local BuildScene = {}
 
@@ -135,6 +136,10 @@ BuildScene.VIEW_TURNS = table.freeze({ 0, 30, -30, 60, -60, 90, -90, 135, -135, 
 BuildScene.VIEW_GAP = 1.2 -- studs the camera stays short of what it would hit
 BuildScene.ROOF_LOOK = 40 -- studs looked up for a roof: under one, the build is inside and so is the camera
 BuildScene.WAIST = 1.5 -- studs over his feet the line from the build to a spot of his runs
+BuildScene.SURE_FLAG = SceneView.FLAG -- "sceneSure"
+BuildScene.HEAD_GAP = 0.3 -- (sceneSure) studs the falling pieces stay under a ceiling
+BuildScene.LEVEL_DEPTH = 4 -- (sceneSure) studs deep the spa's front is, as the box the level scene must show
+BuildScene.LEVEL_TURNS = table.freeze({ 0, 15, -15, 30, -30, 45, -45, 60, -60 }) :: { number } -- (sceneSure) degrees
 
 BuildScene.DUST = BuildMoment.DUST
 BuildScene.SPARKLE = BuildMoment.SPARKLE
@@ -537,7 +542,12 @@ end
 
 -- Where build `id`'s model stands in the player's plot and what it is: one entry for a station, one per spot for a
 -- catalogue piece (the Rinser on each tub). Empty for a build with no model of its own.
-local function sourcesFor(id: string, plot: Model, slot: number): { { asset: Model, at: CFrame } }
+local function sourcesFor(
+	id: string,
+	plot: Model,
+	slot: number,
+	builtNow: { [string]: boolean }?
+): { { asset: Model, at: CFrame } }
 	local out: { { asset: Model, at: CFrame } } = {}
 	local assets = ReplicatedStorage:FindFirstChild("Assets")
 	if assets == nil then
@@ -562,12 +572,29 @@ local function sourcesFor(id: string, plot: Model, slot: number): { { asset: Mod
 	end
 	local BuildRules = shared("BuildRules")
 	local stations: { [string]: boolean } = { [id] = true }
-	for built in builtIds do
+	for built in builtNow or builtIds do
 		stations[built] = true
+	end
+	-- (sceneSure, issue 3944) only where the server will stand it (CatalogueService's own filters): no Rinser over a
+	-- tub the tidy spa does not draw, and no ghost at all for a build that draws nothing (a parked build, the
+	-- wallpaper while it is a look). Before, such a ghost made the scene's box room sized.
+	local stands: ((string) -> boolean)? = nil
+	local hides: ((string) -> boolean)? = nil
+	if isOn(SceneView.FLAG) then
+		local BuildLineRules = shared("BuildLineRules")
+		local tidy = isOn(SpaLayout.TIDY_FLAG)
+		local park = isOn(BuildLineRules.PARK_FLAG)
+		local plain = isOn(CatalogueRules.PLAIN_FLAG) or isOn(CatalogueRules.LOOKS_FLAG)
+		stands = function(station: string): boolean
+			return not SpaLayout.tidyHides(station, tidy)
+		end
+		hides = function(other: string): boolean
+			return BuildLineRules.hidden(other, park) or CatalogueRules.plainHides(other, plain)
+		end
 	end
 	local ok, list = pcall(CatalogueRules.placements, stations, function(other: string): boolean
 		return BuildRules.shown(other, isOn)
-	end, nil, nil, SpaLayout.counterWall())
+	end, stands, hides, SpaLayout.counterWall())
 	if not ok or type(list) ~= "table" then
 		return out
 	end
@@ -614,7 +641,9 @@ function BuildScene.spotOf(id: string, near: Vector3?): (Vector3?, Vector3?)
 	if plot == nil or slot == nil then
 		return nil, nil
 	end
-	local ok, sources = pcall(sourcesFor, id, plot :: Model, slot :: number)
+	local ok, sources = pcall(function(): { { asset: Model, at: CFrame } }
+		return sourcesFor(id, plot :: Model, slot :: number)
+	end)
 	if not ok or type(sources) ~= "table" then
 		return nil, nil
 	end
@@ -963,6 +992,214 @@ local function clearView(
 	return ways[index], share, usable[index] or share
 end
 
+-- The scene's own copy of a build: one scenery copy per place it stands, in one Model.
+local function solidFrom(id: string, sources: { { asset: Model, at: CFrame } }): Model
+	local solid = Instance.new("Model")
+	solid.Name = id
+	for _, source in sources do
+		local copy = sceneryCopy(source.asset, source.at)
+		if copy then
+			copy.Parent = solid
+		end
+	end
+	return solid
+end
+
+-- (scene check, issue 3944) The copy the finish scene of build `id` would play on in the player's plot with `built`
+-- built, unparented, or nil for a build with no model of its own. The caller destroys it.
+function BuildScene.solidOf(id: string, built: { [string]: boolean }): Model?
+	local plot, slot = myPlot()
+	if plot == nil or slot == nil then
+		return nil
+	end
+	local sources = sourcesFor(id, plot, slot, built)
+	if #sources == 0 then
+		return nil
+	end
+	return solidFrom(id, sources)
+end
+
+export type Shot = {
+	shot: CFrame, -- where the camera holds
+	cutFrom: CFrame, -- where its ease in starts
+	focus: Vector3, -- what it looks at
+	toward: Vector3, -- the flat way from the build to the camera
+	side: Vector3,
+	floor: number, -- the build's floor height
+	dropH: number, -- studs the pieces fall from
+	box: CFrame, -- the box the shot frames: the whole build, or (sceneSure) its copy nearest the player
+	size: Vector3,
+	easeBack: boolean, -- the way back to the player's camera is clear, so the camera may glide back
+}
+
+type Framed = {
+	pick: SceneView.Pick,
+	box: CFrame,
+	size: Vector3,
+	focus: Vector3,
+	dropH: number,
+	floor: number,
+}
+
+-- (sceneSure) How a box is framed: the drop height its pieces fall from, no higher than the ceiling over it lets
+-- them (a lamp under the ceiling was framed with ten studs of drop above it: the camera stood over the roof), the
+-- framing distance for this screen and the point the camera looks at.
+local function frameOf(
+	box: CFrame,
+	size: Vector3,
+	viewport: Vector2,
+	fov: number,
+	skip: { Instance }
+): (number, number, Vector3, number)
+	local floor = box.Position.Y - size.Y / 2
+	local dropH = math.clamp(size.Y + 6, 10, 20)
+	-- from a little under the box's top: a lamp's top touches the ceiling, and a ray never meets the part it starts in
+	local inset = math.min(0.5, size.Y / 2)
+	local top = Vector3.new(box.Position.X, floor + size.Y - inset, box.Position.Z)
+	local headroom = clearFor(top, Vector3.new(0, dropH + inset, 0), skip) - inset
+	if headroom < dropH then
+		dropH = math.max(headroom - BuildScene.HEAD_GAP, 0)
+	end
+	local aspect = if viewport.Y > 0 then viewport.X / viewport.Y else 16 / 9
+	local dist, lookUp = BuildMoment.dropFrame(size.X, size.Y, size.Z, dropH, fov, aspect)
+	return dropH, dist, Vector3.new(box.Position.X, floor + lookUp, box.Position.Z), floor
+end
+
+-- The finish scene's shot of a build whose box is `box` and `size`, for a player's camera at `from` on a screen of
+-- `viewport` pixels with vertical field of view `fov`. `skip` is looked past: the scene's own copies, the hidden real
+-- build, characters. (sceneSure) `nearBox` and `nearSize` are the copy nearest the player of a build that stands in
+-- several places, framed when the whole of it has no clear shot; `plot` is searched for scenery rays skip; and the
+-- answer is nil when no spot has a clear view (the caller plays no camera scene). BuildScene.viewOf wraps this for
+-- playBuild and the scene check (tools/cloudcheck/scenecheck), so what is checked is what plays.
+function BuildScene.shotOf(
+	box: CFrame,
+	size: Vector3,
+	from: CFrame,
+	viewport: Vector2,
+	fov: number,
+	skip: { Instance },
+	nearBox: CFrame?,
+	nearSize: Vector3?,
+	plot: Instance?
+): Shot?
+	local floor = box.Position.Y - size.Y / 2
+	local flat = Vector3.new(from.Position.X - box.Position.X, 0, from.Position.Z - box.Position.Z)
+	local toward = if flat.Magnitude > 0.5 then flat.Unit else box.LookVector
+	if isOn(SceneView.FLAG) then
+		local extras = if plot then SceneView.extras(plot, skip) else nil
+		local function try(tryBox: CFrame, trySize: Vector3): Framed?
+			local away = Vector3.new(
+				from.Position.X - tryBox.Position.X,
+				0,
+				from.Position.Z - tryBox.Position.Z
+			)
+			local way = if away.Magnitude > 0.5 then away.Unit else toward
+			local dropH, dist, focus, tryFloor = frameOf(tryBox, trySize, viewport, fov, skip)
+			local pick = SceneView.pick({
+				box = tryBox,
+				size = trySize,
+				focus = focus,
+				toward = way,
+				dist = dist,
+				side = 3,
+				fov = fov,
+				viewport = viewport,
+				skip = skip,
+				extras = extras,
+			})
+			if pick == nil then
+				return nil
+			end
+			return {
+				pick = pick,
+				box = tryBox,
+				size = trySize,
+				focus = focus,
+				dropH = dropH,
+				floor = tryFloor,
+			}
+		end
+		-- the whole build first; a build in several places that has no sure shot of all of it is framed at the
+		-- copy nearest the player (three plants across the room, a rinser on every tub)
+		local framed = try(box, size)
+		if nearBox and nearSize and (framed == nil or not framed.pick.sure) then
+			local differs = (nearBox.Position - box.Position).Magnitude > 0.5
+				or (nearSize - size).Magnitude > 0.5
+			local near = if differs then try(nearBox, nearSize) else nil
+			if near and (framed == nil or near.pick.sure or near.pick.seen > framed.pick.seen) then
+				framed = near
+			end
+		end
+		if framed == nil then
+			return nil
+		end
+		local pick = framed.pick
+		local shot = CFrame.lookAt(pick.eye, framed.focus)
+		-- the ease in starts a little further out, only where that is in the open too
+		local back = framed.focus + (pick.eye - framed.focus) * (1 + BuildScene.CUT_BACK)
+		local cutFrom = shot
+		if
+			SceneView.room(back, SceneView.ROOM, skip, extras)
+			and SceneView.clear(pick.eye, back - pick.eye, skip, extras)
+		then
+			cutFrom = CFrame.lookAt(back, framed.focus)
+		end
+		return {
+			shot = shot,
+			cutFrom = cutFrom,
+			focus = framed.focus,
+			toward = pick.toward,
+			side = Vector3.new(0, 1, 0):Cross(pick.toward),
+			floor = framed.floor,
+			dropH = framed.dropH,
+			box = framed.box,
+			size = framed.size,
+			easeBack = SceneView.clear(pick.eye, from.Position - pick.eye, skip, extras),
+		}
+	end
+	local side = Vector3.new(0, 1, 0):Cross(toward)
+	local dropH = math.clamp(size.Y + 6, 10, 20)
+	local aspect = if viewport.Y > 0 then viewport.X / viewport.Y else 16 / 9
+	local dist, lookUp = BuildMoment.dropFrame(size.X, size.Y, size.Z, dropH, fov, aspect)
+	local focus = Vector3.new(box.Position.X, floor + lookUp, box.Position.Z)
+	local shotOut, cutOut = 1, 1 + BuildScene.CUT_BACK
+	if isOn(BuildScene.CLEAR_FLAG) then
+		local way, share, room = clearView(focus, toward, dist, skip)
+		toward = way
+		side = Vector3.new(0, 1, 0):Cross(toward)
+		shotOut = share
+		cutOut = math.clamp(room, share, 1 + BuildScene.CUT_BACK) -- the ease in starts no further out than is clear
+	end
+	local offset = toward * dist + side * 3 + Vector3.yAxis * (dist * 0.15)
+	return {
+		shot = CFrame.lookAt(focus + offset * shotOut, focus),
+		cutFrom = CFrame.lookAt(focus + offset * cutOut, focus),
+		focus = focus,
+		toward = toward,
+		side = side,
+		floor = floor,
+		dropH = dropH,
+		box = box,
+		size = size,
+		easeBack = true,
+	}
+end
+
+-- The shot of the scene's own copy `solid` (solidFrom, BuildScene.solidOf), with its copy nearest the player as the
+-- second choice. playBuild and the scene check both call this.
+function BuildScene.viewOf(
+	solid: Model,
+	from: CFrame,
+	viewport: Vector2,
+	fov: number,
+	skip: { Instance },
+	plot: Instance?
+): Shot?
+	local box, size = solid:GetBoundingBox()
+	local nearBox, nearSize = nearestBox(solid, from.Position)
+	return BuildScene.shotOf(box, size, from, viewport, fov, skip, nearBox, nearSize, plot)
+end
+
 local function playBuild(ghost: Ghost)
 	local camera = cameraFree()
 	if camera == nil then
@@ -979,14 +1216,7 @@ local function playBuild(ghost: Ghost)
 	local folder = Instance.new("Folder")
 	folder.Name = `Scene_{ghost.id}`
 	folder.Parent = sceneFolder()
-	local solid = Instance.new("Model")
-	solid.Name = ghost.id
-	for _, source in ghost.sources do
-		local copy = sceneryCopy(source.asset, source.at)
-		if copy then
-			copy.Parent = solid
-		end
-	end
+	local solid = solidFrom(ghost.id, ghost.sources)
 	solid.Parent = folder
 	local box, size = solid:GetBoundingBox()
 	local parts = partsOf(solid)
@@ -1004,46 +1234,49 @@ local function playBuild(ghost: Ghost)
 	local landedCount = 0
 	local hidden, stopHide = hideReal(ghost.id, ghost.plot)
 
-	local floor = box.Position.Y - size.Y / 2
 	local from = restore.from
-	local flat = Vector3.new(from.Position.X - box.Position.X, 0, from.Position.Z - box.Position.Z)
-	local toward = if flat.Magnitude > 0.5 then flat.Unit else box.LookVector
-	local side = Vector3.new(0, 1, 0):Cross(toward)
-	local dropH = math.clamp(size.Y + 6, 10, 20)
-	local aspect = if camera.ViewportSize.Y > 0
-		then camera.ViewportSize.X / camera.ViewportSize.Y
-		else 16 / 9
-	local dist, lookUp =
-		BuildMoment.dropFrame(size.X, size.Y, size.Z, dropH, camera.FieldOfView, aspect)
-	local focus = Vector3.new(box.Position.X, floor + lookUp, box.Position.Z)
-	local shotOut, cutOut = 1, 1 + BuildScene.CUT_BACK
-	if isOn(BuildScene.CLEAR_FLAG) then
-		local skip: { Instance } = { folder, sceneFolder() }
-		for part in hidden do
-			table.insert(skip, part)
+	local skip: { Instance } = { folder, sceneFolder() }
+	for part in hidden do
+		table.insert(skip, part)
+	end
+	for _, other in Players:GetPlayers() do
+		if other.Character then
+			table.insert(skip, other.Character)
 		end
-		for _, other in Players:GetPlayers() do
-			if other.Character then
-				table.insert(skip, other.Character)
+	end
+	local fx = Workspace:FindFirstChild(BuilderRounds.FOLDER_NAME)
+	if fx then
+		table.insert(skip, fx)
+	end
+	local found =
+		BuildScene.viewOf(solid, from, camera.ViewportSize, camera.FieldOfView, skip, ghost.plot)
+	if found == nil then
+		-- (sceneSure) no spot with a clear view: no camera scene at all, the build just appears (BuildCheer's glow
+		-- still plays). Never a wall.
+		stopHide()
+		for part in hidden do
+			if part.Parent then
+				part.LocalTransparencyModifier = 0
 			end
 		end
-		local fx = Workspace:FindFirstChild(BuilderRounds.FOLDER_NAME)
-		if fx then
-			table.insert(skip, fx)
-		end
-		local way, share, room = clearView(focus, toward, dist, skip)
-		toward = way
-		side = Vector3.new(0, 1, 0):Cross(toward)
-		shotOut = share
-		cutOut = math.clamp(room, share, 1 + BuildScene.CUT_BACK) -- the ease in starts no further out than is clear
+		folder:Destroy()
+		dropGhost(ghost.id)
+		controlHold(false)
+		playing = false
+		BuildMoment.setBusy(false)
+		return
 	end
-	local offset = toward * dist + side * 3 + Vector3.yAxis * (dist * 0.15)
-	local shot = CFrame.lookAt(focus + offset * shotOut, focus)
-	local cutFrom = CFrame.lookAt(focus + offset * cutOut, focus)
+	local view: Shot = found
+	local dropH = view.dropH
+	local toward, side = view.toward, view.side
+	local shot, cutFrom = view.shot, view.cutFrom
 	-- (siteFit) the builder works at the copy nearest the camera
 	local workBox, workSize = box, size
 	if isOn(BuildScene.FIT_FLAG) then
 		workBox, workSize = nearestBox(solid, from.Position)
+	end
+	if isOn(SceneView.FLAG) and (view.box.Position - box.Position).Magnitude > 0.5 then
+		workBox, workSize = view.box, view.size -- (sceneSure) the copy the camera frames is the one he works at
 	end
 	local workFloor = workBox.Position.Y - workSize.Y / 2
 	local builderOut = select(1, BuildMoment.standOff(workSize.X, workSize.Y, workSize.Z))
@@ -1180,8 +1413,10 @@ local function playBuild(ghost: Ghost)
 		if cam.CameraType ~= Enum.CameraType.Scriptable then
 			cam.CameraType = Enum.CameraType.Scriptable
 		end
+		-- (sceneSure) with a wall between the shot and the player's own camera the view holds and cuts back at the
+		-- end, never glides through the wall
 		cam.CFrame = if beat.camOut > 0
-			then shot:Lerp(restore.from, beat.camOut)
+			then (if view.easeBack then shot:Lerp(restore.from, beat.camOut) else shot)
 			else cutFrom:Lerp(shot, beat.camIn)
 		for j = 1, n do
 			local p, bounce = BuildScene.pieceFall(t, j, n)
@@ -1319,6 +1554,131 @@ local function levelInstances(plot: Model, tier: number): ({ Instance }, { Insta
 	return gained, lost
 end
 
+-- Reduced Motion's level up: no camera, the new pieces get the outline only.
+local function levelCalm(tier: number)
+	local plot = myPlot()
+	if plot == nil then
+		return
+	end
+	task.delay(BuildScene.LEVEL_WAIT, function()
+		local gained = levelInstances(plot, tier)
+		local shown = 0
+		for _, piece in gained do
+			if piece:IsA("Model") and shown < 3 then
+				shown += 1
+				Effects.glow(piece :: Model, 1.4)
+			end
+		end
+	end)
+end
+
+export type LevelShot = {
+	eye: Vector3, -- where the camera stands as the scene opens
+	look: Vector3, -- what it looks at: over the door, a little under the middle of the front
+	front: Vector3, -- the flat way out of the spa's front
+	door: CFrame,
+	width: number, -- the front as it is framed
+	height: number,
+	box: CFrame, -- the front as a box: what must be in sight
+	size: Vector3,
+	push: number, -- the share of the distance the camera pushes in over the scene
+	pull: number, -- studs behind `eye` the cut starts from
+	easeBack: boolean, -- the way back to the player's camera is clear
+}
+
+-- The Spa Level scene's shot of `plot` (slot `slot`) for a player's camera at `from`: the street in front of the
+-- spa's door, looking at the whole front. (sceneSure) The spot is tested as a build's is (SceneView.pick: room round
+-- the camera, a clear screen, the spa's whole box in sight), tried straight on first and then turned along the
+-- street, higher and nearer; nil when no spot has a clear view. playLevel and the scene check both call this.
+function BuildScene.levelShot(
+	plot: Model,
+	slot: number,
+	from: CFrame,
+	viewport: Vector2,
+	fov: number,
+	skip: { Instance }
+): LevelShot?
+	local SpaLayout = shared("SpaLayout")
+	local door: CFrame = SpaLayout.slotSpot(SpaLayout.DOOR_SPOT, slot)
+	local opening: CFrame = SpaLayout.slotSpot("SpotOpening", slot)
+	local pivot = plot:GetPivot()
+	local out =
+		Vector3.new(opening.Position.X - pivot.Position.X, 0, opening.Position.Z - pivot.Position.Z)
+	local front = if out.Magnitude > 1 then out.Unit else -pivot.LookVector
+	local extents = plot:GetExtentsSize()
+	local across = math.abs(front.X) * extents.Z + math.abs(front.Z) * extents.X
+	local width = math.clamp(across * 0.8, 30, 90)
+	local height = 22
+	local aspect = if viewport.Y > 0 then viewport.X / viewport.Y else 16 / 9
+	local dist = BuildScene.levelFrame(width, height, fov, aspect)
+	local look = Vector3.new(door.Position.X, door.Position.Y + height * 0.45, door.Position.Z)
+	local middle = Vector3.new(door.Position.X, door.Position.Y + height / 2, door.Position.Z)
+	local box = CFrame.lookAt(middle, middle + front)
+	local size = Vector3.new(width, height, BuildScene.LEVEL_DEPTH)
+	if not isOn(SceneView.FLAG) then
+		return {
+			box = box,
+			size = size,
+			eye = look + front * dist + Vector3.yAxis * (dist * 0.22),
+			look = look,
+			front = front,
+			door = door,
+			width = width,
+			height = height,
+			push = BuildScene.LEVEL_PUSH,
+			pull = 6,
+			easeBack = true,
+		}
+	end
+	local extras = SceneView.extras(plot, skip)
+	local pick = SceneView.pick({
+		box = box,
+		size = size,
+		focus = look,
+		toward = front,
+		dist = dist,
+		side = 0,
+		fov = fov,
+		viewport = viewport,
+		skip = skip,
+		extras = extras,
+		turns = BuildScene.LEVEL_TURNS,
+		steps = {
+			{ out = 1, up = 0.22 },
+			{ out = 1, up = 0.35 },
+			{ out = 0.85, up = 0.22 },
+			{ out = 0.85, up = 0.35 },
+			{ out = 0.7, up = 0.22 },
+			{ out = 0.7, up = 0.4 },
+			{ out = 0.7, up = 0.55 },
+		},
+	})
+	if pick == nil then
+		return nil
+	end
+	local eye = pick.eye
+	-- the push in and the cut's start only where they are in the open too
+	local pushed = look + (eye - look) * (1 - BuildScene.LEVEL_PUSH)
+	local pushOk = SceneView.room(pushed, SceneView.ROOM, skip, extras)
+		and SceneView.clear(eye, pushed - eye, skip, extras)
+	local back = eye + (eye - look).Unit * 6
+	local pullOk = SceneView.room(back, SceneView.ROOM, skip, extras)
+		and SceneView.clear(eye, back - eye, skip, extras)
+	return {
+		eye = eye,
+		look = look,
+		front = front,
+		door = door,
+		width = width,
+		height = height,
+		box = box,
+		size = size,
+		push = if pushOk then BuildScene.LEVEL_PUSH else 0,
+		pull = if pullOk then 6 else 0,
+		easeBack = SceneView.clear(eye, from.Position - eye, skip, extras),
+	}
+end
+
 -- The Spa Level scene for the spa reaching `tier`.
 local function playLevel(tier: number)
 	local plot, slot = myPlot()
@@ -1427,24 +1787,43 @@ local function playLevel(tier: number)
 	end
 
 	-- framing: the street in front of the spa's door, looking at the whole front
-	local door = SpaLayout.slotSpot(SpaLayout.DOOR_SPOT, slot)
-	local opening = SpaLayout.slotSpot("SpotOpening", slot)
-	local pivot = plot:GetPivot()
-	local out =
-		Vector3.new(opening.Position.X - pivot.Position.X, 0, opening.Position.Z - pivot.Position.Z)
-	local front = if out.Magnitude > 1 then out.Unit else -pivot.LookVector
-	local extents = plot:GetExtentsSize()
-	local across = math.abs(front.X) * extents.Z + math.abs(front.Z) * extents.X
-	local width = math.clamp(across * 0.8, 30, 90)
-	local height = 22
-	local aspect = if camera.ViewportSize.Y > 0
-		then camera.ViewportSize.X / camera.ViewportSize.Y
-		else 16 / 9
-	local dist = BuildScene.levelFrame(width, height, camera.FieldOfView, aspect)
-	local look = Vector3.new(door.Position.X, door.Position.Y + height * 0.45, door.Position.Z)
+	local skip: { Instance } = { folder, sceneFolder() }
+	for _, other in Players:GetPlayers() do
+		if other.Character then
+			table.insert(skip, other.Character)
+		end
+	end
+	local level = BuildScene.levelShot(
+		plot,
+		slot,
+		restore.from,
+		camera.ViewportSize,
+		camera.FieldOfView,
+		skip
+	)
+	if level == nil then
+		-- (sceneSure) no spot on the street with a clear view of the front: no camera scene, the outline only
+		if watch then
+			watch:Disconnect()
+		end
+		for _, piece in newParts do
+			if piece.part.Parent then
+				piece.part.LocalTransparencyModifier = 0
+				piece.part.CanCollide = piece.collide
+			end
+		end
+		folder:Destroy()
+		controlHold(false)
+		playing = false
+		BuildMoment.setBusy(false)
+		levelCalm(tier)
+		return
+	end
+	local view: LevelShot = level
+	local door, front, look = view.door, view.front, view.look
+	local width, height = view.width, view.height
 	local function shotAt(push: number): CFrame
-		local d = dist * (1 - BuildScene.LEVEL_PUSH * push)
-		return CFrame.lookAt(look + front * d + Vector3.yAxis * (d * 0.22), look)
+		return CFrame.lookAt(look + (view.eye - look) * (1 - view.push * push), look)
 	end
 	local sideways = Vector3.new(0, 1, 0):Cross(front)
 
@@ -1495,8 +1874,12 @@ local function playLevel(tier: number)
 		end
 		local shot = shotAt(beat.push)
 		cam.CFrame = if beat.camOut > 0
-			then shot:Lerp(restore.from, beat.camOut)
-			else shotAt(0):Lerp(shot, beat.camIn) * CFrame.new(0, 0, (1 - beat.camIn) * 6)
+			then (if view.easeBack then shot:Lerp(restore.from, beat.camOut) else shot)
+			else shotAt(0):Lerp(shot, beat.camIn) * CFrame.new(
+				0,
+				0,
+				(1 - beat.camIn) * view.pull
+			)
 		for _, entry in lifting do
 			if entry.part.Parent then
 				entry.part.CFrame = entry.from
@@ -1570,24 +1953,6 @@ local function playLevel(tier: number)
 		end)
 		if not ok then
 			finish()
-		end
-	end)
-end
-
--- Reduced Motion's level up: no camera, the new pieces get the outline only.
-local function levelCalm(tier: number)
-	local plot = myPlot()
-	if plot == nil then
-		return
-	end
-	task.delay(BuildScene.LEVEL_WAIT, function()
-		local gained = levelInstances(plot, tier)
-		local shown = 0
-		for _, piece in gained do
-			if piece:IsA("Model") and shown < 3 then
-				shown += 1
-				Effects.glow(piece :: Model, 1.4)
-			end
 		end
 	end)
 end
