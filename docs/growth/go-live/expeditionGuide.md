@@ -1,0 +1,1 @@
+- `expeditionGuide` (issue 3909): needs `expeditionDesk` (and its `hotelExpeditions`). The cat on the Expedition check-in's counter in the Cat Hotel lobby is an adventurer in full kit in place of the plain Marble cat. Looks only, nothing saved. Live together with `expeditionDesk`, or any time after, once Derek has seen it on dev.

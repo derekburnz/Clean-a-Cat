@@ -44,6 +44,7 @@ local Kit = require(script.Parent.Parent:WaitForChild("Kit"))
 local MenuIcons = require(script.Parent.Parent:WaitForChild("MenuIcons"))
 local Motion = require(script.Parent.Parent:WaitForChild("Motion"))
 local OfferStack = require(script.Parent:WaitForChild("OfferStack"))
+local PictureReady = require(script.Parent:WaitForChild("PictureReady"))
 local TipLine = require(script.Parent:WaitForChild("TipLine"))
 
 local SideButtons = {}
@@ -528,6 +529,8 @@ local pending: { [string]: TextButton } = {}
 local starterAd: any = nil -- HUD/StarterAd, set by SideButtons.useAd
 local changedListeners: { () -> () } = {} -- SideButtons.onChanged's listeners (starterTile calls them too)
 
+local covers: { [Frame]: () -> () } = {} -- (hudReady) what draws each button's stand-in again
+
 -- The button's picture, in its own frame inside the icon box so a mode can swap it (hudQuick's Cats and Daily).
 local function drawIcon(box: Frame, icon: string)
 	local old = box:FindFirstChild("Pic")
@@ -539,7 +542,14 @@ local function drawIcon(box: Frame, icon: string)
 	pic.BackgroundTransparency = 1
 	pic.Size = UDim2.fromScale(1, 1)
 	pic.Parent = box
-	Icons.draw(icon, pic)
+	-- (hudReady) never an empty button, however late the picture
+	covers[box] = Icons.drawCovered(icon, pic, PictureReady.late)
+end
+
+-- (hudReady, issue 3872; Derek 2026-12-22: "my ui buttons was empty and is slowly loading in... this should never
+-- happen") the menu, the top row and the offers all wait until the HUD's pictures are in, then show together.
+local function picturesHeld(): boolean
+	return PictureReady.held()
 end
 
 local function tidy(): boolean
@@ -1290,14 +1300,14 @@ local function redrawQuick(r: Frame, scale: UIScale, screenScale: number, short:
 	end
 	if holder then
 		placePills()
-		holder.Visible = pillCount > 0 and not aside
+		holder.Visible = pillCount > 0 and not aside and not picturesHeld()
 	end
 	settled = settled or #visible > 0
 	for index, button in visible do
 		button.NextSelectionLeft = visible[index - 1]
 		button.NextSelectionRight = visible[index + 1]
 	end
-	r.Visible = count > 0 and not aside
+	r.Visible = count > 0 and not aside and not picturesHeld()
 	-- (phoneMenu) the offer tiles stand far enough apart for their two words, as the menu's neighbours do
 	local offerGap = base
 	if #offerWords == 2 then
@@ -1315,7 +1325,7 @@ local function redrawQuick(r: Frame, scale: UIScale, screenScale: number, short:
 		end
 		offerGap = math.max(base, math.ceil((wide(a) + wide(b)) / 2 + clear - size))
 	end
-	OfferStack.layout(screenScale, offerGap, offerCount > 0 and not aside)
+	OfferStack.layout(screenScale, offerGap, offerCount > 0 and not aside and not picturesHeld())
 	if r.Visible then
 		for window, button in pending do
 			pending[window] = nil
@@ -1629,6 +1639,20 @@ function SideButtons.stands(window: string): boolean
 	for _, spec in SideButtons.BUTTONS do
 		if spec.window == window then
 			return place(spec) == "top" and shown(spec)
+		end
+	end
+	return false
+end
+
+-- (oneInvite, issue 3872) Whether the top bar's round row is button `window`'s place while its switches are on,
+-- showing now or not (SideButtons.stands says whether it shows).
+function SideButtons.placedTop(window: string): boolean
+	for _, spec in SideButtons.BUTTONS do
+		if spec.window == window then
+			local also = spec.also
+			return LiveFlags.isOn(spec.flag)
+				and (also == nil or LiveFlags.isOn(also))
+				and place(spec) == "top"
 		end
 	end
 	return false
@@ -2147,6 +2171,12 @@ function SideButtons.build(root: Instance, open: (window: string) -> ())
 
 	row, rowScale = frame, scale
 	SideButtons.onChanged(redraw)
+	PictureReady.onChanged(function() -- (hudReady) the pictures are in, or the wait is over
+		for _, look in covers do
+			look()
+		end
+		redraw()
+	end)
 	HudSize.onChanged(redraw) -- (hudSize) the player's pick, or the switch
 	local camera = workspace.CurrentCamera
 	if camera then

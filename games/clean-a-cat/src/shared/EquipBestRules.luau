@@ -4,7 +4,8 @@
 -- and any later server remote work it out the same way.
 --
 --   EquipBestRules.FLAG                the switch
---   EquipBestRules.score(kind, star)   how good a pet is: its tips share plus its other perks (PerkRules)
+--   EquipBestRules.score(kind, star)   how good a pet is: its tips share plus its other perks (PerkRules); with
+--                                      petTrim also a Snow pet's bells, which stand in for its tips in a winter event
 --   EquipBestRules.plan(pets, slots)   the moves { { id, slot } } that leave the best pets in `slots`, in that order;
 --                                      empty when the best are already on
 --   EquipBestRules.done(pets, slots)   true when nothing would change
@@ -26,6 +27,9 @@ function EquipBestRules.score(kind: string, star: number): number
 	local total = perks.tips :: number
 	for _, key in PerkRules.EXTRA do
 		total += (perks[key] or 0) :: number
+	end
+	if PerkRules.trimOn() then
+		total += PerkRules.bellsOf(kind, star)
 	end
 	return total
 end

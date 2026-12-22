@@ -41,7 +41,7 @@ local MENU_FLAG = CrateViewRules.MENU_FLAG
 local function crateName(kind: string): string
 	return if kind == "star" then "Star crate" else CrateRules.nameOf(kind)
 end
-local FIRST_LINE = "You got a crate! Open it in Pets"
+local FIRST_LINE = require(Shared:WaitForChild("ToastRules")).FIRST_CRATE
 local CORNER_FLAG = "crateCorner" -- issue 1246: the held crate waits against the side wall
 -- (switch crateRug, issue 1246) Model-Agent's corner set under a held crate at SpotCrateCorner: a rug with paw prints
 -- and two starred posts with bunting behind it. Its pivot is the crate's, so it takes the crate's own CFrame. It comes
@@ -314,7 +314,7 @@ local function draw()
 	if menu then
 		-- (crateMenu) nothing on the plot; the first crate ever gets one line saying where it is (no window opens)
 		if kind ~= nil and count > lastCount and petCount == 0 and rolled == 0 then
-			UI.toast(FIRST_LINE, "info")
+			UI.toast(FIRST_LINE, "info", CrateRules.icon(kind)) -- (popRight) that crate's own picture
 		end
 		clear()
 		lastCount = count
@@ -429,6 +429,7 @@ local reveal: (rawKind: unknown, rawPet: unknown) -> ()
 -- (petRoll, issue 1246) the side scrolling roll plays first, landing on the pet the server picked; then the lid opens
 -- and the pet shows as before. The first opening (no pets owned before it) cannot be skipped.
 local function onOpened(rawKind: unknown, rawPet: unknown)
+	UI.setOpenedCrate(CrateRules.cleanKind(rawKind)) -- (popRight) the pet card draws this crate
 	local kind = if type(rawPet) == "table" then (rawPet :: any).kind else nil
 	if crate == nil and LiveFlags.isOn(MENU_FLAG) then
 		-- (crateMenu) no crate on the plot: the roll plays over the screen, and the server's notice shows the pet
