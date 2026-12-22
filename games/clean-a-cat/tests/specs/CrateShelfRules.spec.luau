@@ -2,6 +2,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local CheckinRules = require(Shared:WaitForChild("CheckinRules"))
 local CrateRules = require(Shared:WaitForChild("CrateRules"))
 local CrateShelfRules = require(Shared:WaitForChild("CrateShelfRules"))
 
@@ -94,6 +95,33 @@ return function()
 			expect(cards[3].does).to.equal("luck")
 			expect(cards[2].doesText).to.equal("Quick wash")
 			expect(cards[2].fromText).to.equal("Weekly quests")
+		end)
+
+		it("names the check in days the Daily tab gives the Royal Crate on (issue 3890)", function()
+			local function with(...: string): (string) -> boolean
+				local flags = { ... }
+				return function(flag: string): boolean
+					return table.find(flags, flag) ~= nil
+				end
+			end
+			local PLUS, BEST, NO_SKIP =
+				CheckinRules.PLUS_FLAG, CheckinRules.BEST_FLAG, CheckinRules.NO_SKIP_FLAG
+			local from = CrateShelfRules.fromText
+			expect(from("good", with())).to.equal("Check in day 2")
+			expect(from("good", with(PLUS))).to.equal("Check in day 2")
+			expect(from("good", with(PLUS, BEST))).to.equal("Check in day 1")
+			expect(from("good", with(PLUS, BEST, NO_SKIP))).to.equal("Check in days 1 and 6")
+			expect(from("star", with(PLUS, BEST, NO_SKIP))).to.equal("Check in day 7")
+			expect(from("star", with())).to.equal("Check in") -- the first list has no Star Crate
+			expect(from("garden", with())).to.equal("Weekly quests")
+			local cards = CrateShelfRules.cards({
+				counts = {},
+				owned = {},
+				types = true,
+				kinds = true,
+				isOn = allOn,
+			})
+			expect(cards[3].fromText).to.equal("Check in days 1 and 6")
 		end)
 
 		it("gives each crate its own colour and picture", function()
