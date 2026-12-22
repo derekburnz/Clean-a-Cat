@@ -72,6 +72,8 @@ HotelRules.ROOM_ATTRIBUTE = "HotelRoom" -- on a sleeping guest model: its room
 HotelRules.PET_GUEST_ATTRIBUTE = "HotelPet" -- (hotelPets) on a guest model that is the player's own pet: its id
 HotelRules.ENDS_ATTRIBUTE = "EndsAt" -- on a sleeping guest model: os.time() the stay ends
 HotelRules.BUILDING_ATTRIBUTE = "HotelBuilding" -- Player attribute: true while the CatHotel build runs
+-- Player attribute: the slot that build runs in (BuildRules.SLOTS; anyTwoBuilds: not always its own), nil when none
+HotelRules.BUILD_SLOT_ATTRIBUTE = "HotelBuildSlot"
 
 HotelRules.BOOK_REMOTE = "BookStay"
 HotelRules.COLLECT_REMOTE = "CollectRoom"
