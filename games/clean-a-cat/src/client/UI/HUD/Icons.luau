@@ -1182,23 +1182,24 @@ end
 -- the pink house with the blue hammer in front of its left corner. The two pictures are the Buildings tab's and the
 -- first Build button's, both past the image gate, so there is nothing to upload. A house alone is the Home button's.
 local BUILD_HOUSE = "BuildHouse"
+local BUILD_PARTS: { [string]: string } = { House = "TabBuildings", Hammer = "Build" }
 local function drawBuildHouse(parent: GuiObject, faded: boolean): GuiObject
 	local box = Instance.new("Frame")
 	box.Name = "Icon"
 	box.BackgroundTransparency = 1
 	box.Size = UDim2.fromScale(1, 1)
 	box.Parent = parent
-	local function layer(name: string, art: string, side: number, x: number, y: number)
+	local function layer(name: string, side: number, x: number, y: number)
 		local part = Instance.new("Frame")
 		part.Name = name
 		part.BackgroundTransparency = 1
 		part.Position = UDim2.fromScale(x, y)
 		part.Size = UDim2.fromScale(side, side)
 		part.Parent = box
-		Icons.draw(art, part, faded)
+		Icons.draw(BUILD_PARTS[name], part, faded)
 	end
-	layer("House", "TabBuildings", 0.84, 0.16, 0)
-	layer("Hammer", "Build", 0.62, 0, 0.38)
+	layer("House", 0.84, 0.16, 0)
+	layer("Hammer", 0.62, 0, 0.38)
 	return box
 end
 
@@ -1252,6 +1253,21 @@ function Icons.drawCovered(
 	late: (image: string) -> boolean
 ): () -> ()
 	local icon = Icons.draw(name, parent)
+	if name == BUILD_HOUSE then
+		-- two pictures, each with its own cover (issue 3982)
+		local looks: { () -> () } = {}
+		for part, art in BUILD_PARTS do
+			local place = icon:FindFirstChild(part)
+			if place and place:IsA("GuiObject") then
+				table.insert(looks, Icons.drawCovered(art, place :: GuiObject, late))
+			end
+		end
+		return function()
+			for _, look in looks do
+				look()
+			end
+		end
+	end
 	if not icon:IsA("ImageLabel") then
 		return function() end
 	end
