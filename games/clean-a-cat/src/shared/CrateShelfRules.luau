@@ -225,6 +225,32 @@ function CrateShelfRules.cards(inputs: Inputs): { Card }
 	return out
 end
 
+-- (shelfWhole, issue 3874) What the cards show, as one string: two lists with the same key draw the same shelf, so the
+-- window keeps the cards it has. A new Card field that shows on the card goes in here too.
+function CrateShelfRules.cardsKey(cards: { Card }): string
+	local parts: { string } = {}
+	local function add(...: unknown)
+		for index = 1, select("#", ...) do
+			table.insert(parts, tostring((select(index, ...))))
+		end
+	end
+	for _, card in cards do
+		add("card", card.kind, card.name, card.icon, card.count, card.top, card.bottom)
+		add(card.doesIcon, card.doesText, card.fromIcon, card.fromText)
+		add(card.rare, card.rareLine, card.luck, card.canOpen, card.canBuy, card.gold)
+		for _, pet in card.pets do
+			add("pet", pet.pet, pet.rarity, pet.owned)
+		end
+		local decor = card.decor
+		if decor then
+			for _, piece in decor do
+				add("piece", piece.id, piece.icon, piece.open)
+			end
+		end
+	end
+	return table.concat(parts, "|")
+end
+
 -- The crates held in all, for the window's title line: "3 crates to open", or "" with none.
 function CrateShelfRules.heldLine(cards: { Card }): string
 	local total = 0

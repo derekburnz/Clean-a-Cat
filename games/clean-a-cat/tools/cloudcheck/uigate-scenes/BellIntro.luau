@@ -3,6 +3,8 @@
 -- full. It fails (a script error) when Skip is missing or its tap pad is under 44 px, when the card and Skip overlap,
 -- or when either leaves the screen. (skipSteady, issue 3785) It also fails when Skip changes size between frames or
 -- is wider than a third of the screen: its bar once grew it every frame until it covered the card.
+-- BellIntroRecap (switch introAfterRecap, issue 3879) opens a customer's results card with the intro owed and fails when
+-- the intro would start while the card is up, or would still not start once the card has closed.
 local h = ...
 
 local Players = game:GetService("Players")
@@ -59,8 +61,53 @@ local function scene(share)
 	steady()
 end
 
+local function overRecap()
+	local Recap = h.UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.Recap")
+	local Intro = h.UIShim.require(
+		"StarterPlayer.StarterPlayerScripts.Client.Controllers.BellIntroController"
+	)
+	local player = Players.LocalPlayer
+	for _, name in { "bellIntro", "introAfterRecap", "recapCard", "recapMiddle", "recapClaim" } do
+		h.flag(name, true)
+	end
+	h.UI.showBellIntro(nil)
+	Recap.close()
+	h.UI.closeAll()
+	player:SetAttribute("BellIntro", true)
+	h.UIShim.advance(2)
+	if not Intro.calm() then
+		error("bellIntro: the intro does not start on a calm screen", 0)
+	end
+	h.UI.showRecap({
+		cat = "Cotton",
+		rarity = "Common",
+		coins = 8,
+		tip = 2,
+		bonus = 0,
+		stars = 2,
+		score = 2,
+		isNew = false,
+		full = true,
+		arrived = 1,
+	})
+	h.UIShim.advance(3)
+	if Intro.calm() then
+		error("bellIntro: the intro would start over the results card", 0)
+	end
+	Recap.close()
+	if Intro.calm() then
+		error("bellIntro: the intro would start the moment the results card closes", 0)
+	end
+	h.UIShim.advance(2)
+	if not Intro.calm() then
+		error("bellIntro: the intro does not start after the results card closed", 0)
+	end
+	player:SetAttribute("BellIntro", nil)
+end
+
 return {
 	scenes = {
+		{ "BellIntroRecap", overRecap },
 		{
 			"BellIntro",
 			function()

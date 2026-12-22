@@ -1,0 +1,1 @@
+- Lit tree spa look beside the front window (treeAside, issue 3900): `shared/PassWearRules.luau` (TREE_ASIDE: how far it moves from where the model was built, `aside`), `server/Services/PassWearService.luau` (`drawTheme` places it). Lobby from above, before and after: `library/areas/gameplay/past-work/tree-aside-3900.png`.
