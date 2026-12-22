@@ -44,6 +44,7 @@ local Comfort = require(script.Parent:WaitForChild("Comfort"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
 local PadKey = require(script.Parent:WaitForChild("PadKey"))
+local PictureReady = require(script.Parent:WaitForChild("HUD"):WaitForChild("PictureReady"))
 local Portraits = require(script.Parent:WaitForChild("Portraits"))
 
 local LoadingScreen = {}
@@ -835,7 +836,17 @@ local function run(parts: Parts, waitSave: boolean?, creep: boolean?)
 		end
 		shown = LoadingScreenRules.climb(
 			shown,
-			LoadingScreenRules.percent(now - started, peak, queue, game:IsLoaded(), saved, creep)
+			LoadingScreenRules.holdHud(
+				LoadingScreenRules.percent(
+					now - started,
+					peak,
+					queue,
+					game:IsLoaded(),
+					saved,
+					creep
+				),
+				PictureReady.held() -- (hudReady) the HUD's buttons are not whole yet
+			)
 		)
 		setPercent(parts, shown)
 		-- (adHold, issue 3470) it stays up at 100 while Roblox's pre-roll ad still plays, so it never fades unseen

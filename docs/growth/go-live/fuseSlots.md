@@ -1,0 +1,1 @@
+- `fuseSlots` (issue 3919): Fuse keeps pet slots filled: spare twins are used first, and the best spare pet takes a slot a fuse emptied. Needs nothing. May go live once Derek has fused on dev and seen the slots stay filled.

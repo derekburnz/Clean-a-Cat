@@ -464,7 +464,10 @@ local function redraw()
 	-- (awayTop, issue 3490; Derek 2026-12-17: "don't put it on top of the money just put it top middle of screen") the
 	-- line has its own pill at the top middle (HUD/AwayTop), and the chip by the coins stays the chip
 	local chipAway: string? = if LiveFlags.isOn("awayTop") then nil else awayLine
-	local up = invite.on and require(script:WaitForChild("InviteTop")).stands()
+	-- (oneInvite, issue 3872) and never beside the coins while the row is its place, whether its button shows yet or not:
+	-- the first-wash calm hides the row's button without a redraw here when it lifts, so the chip stayed
+	local inviteTop = require(script:WaitForChild("InviteTop"))
+	local up = inviteTop.only() or (invite.on and inviteTop.stands())
 	local inviting = invite.on and chipAway == nil and not up
 	local friendText = chipAway
 		or (
@@ -775,7 +778,9 @@ function HUD.build(rootFrame: Frame)
 	coinIcon.BackgroundTransparency = 1
 	coinIcon.LayoutOrder = 1
 	coinIcon.Parent = coinsFrame
-	Icons.draw("Coins", coinIcon)
+	-- (hudReady, issue 3872) a drawn coin until the coin's picture is in
+	local PictureReady = require(script:WaitForChild("PictureReady"))
+	PictureReady.onChanged(Icons.drawCovered("Coins", coinIcon, PictureReady.late))
 	local coinText = outlined("Amount", coinsFrame)
 	coinText.LayoutOrder = 2
 	-- (christmasEvent, issue 2051) the Winter Bells count and day bar after the coins, only while the event runs

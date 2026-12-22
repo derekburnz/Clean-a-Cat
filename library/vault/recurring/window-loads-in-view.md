@@ -11,7 +11,7 @@ match: ["load in", "loading in", "pop in", "popping in", "laggy on first open", 
 
 **Keeps happening:** A window is made visible first and then filled: rows are built over several frames, or picture ids load after the frame shows, so the player sees pieces arrive one by one or a hitch on the first open.
 
-**Seen:** Derek 2026-12-17 ("cat pass a little laggy on first open", issue 3520, switch passOpenSmooth), 2026-12-19 ("crates menu when opened you can see everything load in quickly but its weird seeing it all load in", issue 3584). Loading screen tips and pictures must be "there at once, never loading late" (2026-12-09, 2026-12-16).
+**Seen:** Derek 2026-12-17 ("cat pass a little laggy on first open", issue 3520, switch passOpenSmooth), 2026-12-19 ("crates menu when opened you can see everything load in quickly but its weird seeing it all load in", issue 3584). Loading screen tips and pictures must be "there at once, never loading late" (2026-12-09, 2026-12-16). 2026-12-22 ("little bit of lag on winter bells first menu open", issue 3897, switch boothKeep).
 
 **Check:** Open the window for the first time in a fresh join (or its gate scene with nothing cached): what shows on the first visible frame is the finished window. Ways that worked: build the body while the window is hidden and show it on the next frame; preload the window's picture ids (`ContentProvider:PreloadAsync`) when the player walks near or at join, not on open; fill rows in view at once and the rest off screen (the CatPass method, memory `pass-open-smooth`). A redraw on show never destroys and rebuilds every row.
 

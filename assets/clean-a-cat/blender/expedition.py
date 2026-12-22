@@ -23,20 +23,36 @@
                                  (the guide cat sits there), `PromptSpot` over the mat's middle, `BangAnchor` over the
                                  sign (the red "!"). Only the counter, posts and boards collide.
 
+  CleanACat_Prop_ExpeditionGuide         (issue 3909, switch expeditionGuide; Derek 2026-12-22: "make the expiditions
+                                 cat model look more like an adventurer cat") the cat who keeps the check-in, in full
+                                 kit: the Marble cat standing up (cats.py body S, as every stand keeper), an explorer
+                                 hat with its ears up through the brim, a khaki vest with a belt, a coral neckerchief,
+                                 hiking boots, a big pack with a bedroll, a map and a rope on its back, one paw waving
+                                 and the other holding a staff with a mountain pennant. Pivot between its feet, front
+                                 -Y, at full size: it stands on the check-in's `GuideSpot`. The pieces stay jointed
+                                 like any cat's (`_Head`, `_LegF1` the waving arm, `_LegF2` the staff's arm, `_Tail`):
+                                 `_Hat` rides the head and `_Staff` its arm. Before, the game put a plain Marble cat
+                                 there and looked for a `HatSlot` on it, which no wash cat has, so no hat ever showed.
+
 All are blocks and short cylinders in the Bubble Pastel swatches, no textures, nothing uploaded, all Part-built.
 The desk stays under 600 triangles and the hat under 200.
 """
 
 import math
 
-from mathutils import Matrix
+import bpy
+from mathutils import Matrix, Vector
 
+import cats
+import common
+import stand_cats
 from common import Builder
 from stations import _tris
 
 DESK = "CleanACat_Prop_ExpeditionDesk"
 CHECKIN = "CleanACat_Prop_ExpeditionDeskCheckIn"
 HAT = "CleanACat_Prop_ExplorerHat"
+GUIDE = "CleanACat_Prop_ExpeditionGuide"
 _STAND = Matrix.Rotation(math.pi / 2, 3, "X")
 
 W, D, H = 2.8, 1.0, 1.1          # the counter
@@ -185,5 +201,124 @@ def checkin_rbx_extras():
             "attributes": {"FullSize": {"Bool": True}, "MatRadius": {"Float64": MAT_R}}}
 
 
-ASSETS = {DESK: (build_desk, 800), HAT: (build_hat, 300), CHECKIN: (build_checkin, 2400)}
-EXTRAS = {DESK: desk_rbx_extras, HAT: hat_rbx_extras, CHECKIN: checkin_rbx_extras}
+# The guide (issue 3909). Its kit is drawn in the cat's own unscaled frame (the feet at z 0) and grows with it.
+VEST, LEATHER, BOOT = "treat_tan", "fur_acorn", "fur_brown"
+SCARF, FELT, CANVAS = "neon_pink", "fur_sand", "sign_teal"
+GUIDE_CAT = dict(cats.ROSTER["Marble"], smock=(VEST, LEATHER), socks=BOOT, cuff="spa_cream", eye_k=1.08, ear_k=1.25,
+                 ear_tufts=False, scale=1.4)
+EAR_OUT, EAR_UP = 0.2, 0.07                             # how far each ear moves out, and up, so it stands clear of the hat
+STAFF_ARM, STAFF_FWD = 62.0, 14.0          # the staff's arm: degrees out from hanging down, and to the front
+STAFF_H = 2.2                              # the staff's length, a head over the hat
+HAT_TIP = -7.0                             # degrees the hat sits back, so its brim never hides the eyes
+_UP3 = Matrix.Rotation(math.pi / 2, 3, "X")          # stands a flat shape up, its face to the front
+_SIDE3 = Matrix.Rotation(math.pi / 2, 3, "Y")        # lays a cylinder across
+
+
+def _ry3(deg):
+    return Matrix.Rotation(math.radians(deg), 3, "Y")
+
+
+def _guide_kit(b):
+    """What it wears on its chest: the belt, the pack's straps and the neckerchief, each its own depth."""
+    b.box((0, -0.06, 0.47), (0.84, 0.7, 0.09), BOOT, bevel=False)                       # the belt, front at -0.41
+    b.box((0, -0.42, 0.47), (0.15, 0.06, 0.13), "gold_mid", bevel=False)                # its buckle
+    for sx in (1, -1):
+        b.box((sx * 0.265, -0.355, 0.75), (0.1, 0.07, 0.62), LEATHER, bevel=False)      # the straps, front at -0.39
+        b.box((sx * 0.265, -0.05, 1.09), (0.11, 0.66, 0.08), LEATHER, bevel=False)      # and over the shoulders
+    b.box((0, -0.06, 0.93), (0.8, 0.72, 0.1), SCARF, bevel=False)                       # the scarf round the neck
+    b.fan((0, -0.41, 0), (0.0, 0.6), [(0.3, 0.94), (-0.3, 0.94)], 0.09, SCARF, rot=_UP3)   # its point down the chest
+    b.box((0, -0.45, 0.87), (0.13, 0.09, 0.11), "bowl_red", bevel=False)                # the knot
+    b.cyl((0.42, 0.02, 0.6), 0.15, 0.12, "spa_sky", segments=10, bevel=False, rot=_SIDE3)   # a canteen on the hip
+    b.cyl((0.42, 0.02, 0.6), 0.08, 0.17, "offwhite", segments=8, bevel=False, rot=_SIDE3)
+    b.box((0.42, 0.02, 0.77), (0.07, 0.08, 0.07), "metal", bevel=False)                 # its cap
+
+
+def _guide_pack(b):
+    """The pack: teal canvas with a leather flap and pocket, a bedroll across its top that shows past both sides of
+    the head, a rolled map standing out of one side and a coil of rope on the other. It stays over the tail."""
+    b.box((0, 0.4, 0.84), (0.76, 0.36, 0.44), CANVAS)
+    b.box((0, 0.41, 1.07), (0.8, 0.4, 0.08), LEATHER, bevel=False)                     # the flap
+    b.box((0, 0.605, 0.98), (0.62, 0.05, 0.2), LEATHER, bevel=False)
+    b.box((0, 0.65, 0.9), (0.11, 0.05, 0.11), "gold_mid", bevel=False)                 # its buckle
+    b.box((0, 0.6, 0.735), (0.46, 0.1, 0.17), LEATHER, bevel=False)                    # the pocket under it
+    b.cyl((0, 0.42, 1.22), 0.14, 1.4, "spa_bubblegum", segments=12, bevel=False, rot=_SIDE3)   # the bedroll
+    b.cyl((0, 0.42, 1.22), 0.08, 1.45, "spa_cream", segments=10, bevel=False, rot=_SIDE3)
+    for sx in (1, -1):
+        b.box((sx * 0.27, 0.42, 1.2), (0.07, 0.32, 0.32), BOOT, bevel=False)            # its ties
+    lean = _ry3(20)                                                                     # the map, tipped outward
+    at = Vector((0.44, 0.34, 0.8))
+    b.cyl(tuple(at + lean @ Vector((0, 0, 0.36))), 0.075, 0.95, "spa_cream", segments=10, bevel=False, rot=lean)
+    b.cyl(tuple(at + lean @ Vector((0, 0, 0.6))), 0.095, 0.09, SCARF, segments=10, bevel=False, rot=lean)
+    b.ring((-0.41, 0.42, 0.84), 0.19, 0.075, 0.1, "wood_light", segments=8, bevel=False, rot=_SIDE3)   # the rope
+
+
+def _guide_hat(b):
+    """The explorer hat on the head's top (its origin): a wide round felt brim, a blocky crown with a crease along
+    its top, a leather band and a gold compass star on the front. The ears stand up through the brim beside it."""
+    R = Matrix.Rotation(math.radians(HAT_TIP), 3, "X")
+
+    def at(x, y, z):
+        return tuple(R @ Vector((x, y, z)))
+
+    b.cyl(at(0, 0, 0.025), 0.75, 0.1, FELT, segments=16, bevel=False, rot=R)            # the brim
+    b.box(at(0, 0, 0.22), (0.7, 0.64, 0.34), FELT, bevel=False, rot=R)                  # the crown
+    for sx in (1, -1):                                                                  # its top, creased in the middle
+        b.box(at(sx * 0.16, 0.0, 0.41), (0.28, 0.54, 0.14), FELT, bevel=False, rot=R)
+    b.box(at(0, 0, 0.125), (0.76, 0.7, 0.12), BOOT, bevel=False, rot=R)                 # the band
+    b.box(at(0, -0.36, 0.15), (0.17, 0.08, 0.17), "gold_mid", bevel=False, rot=R @ _ry3(45))    # the compass star
+    b.box(at(0, -0.39, 0.15), (0.08, 0.09, 0.08), "spa_cream", bevel=False, rot=R @ _ry3(45))
+
+
+def _guide_staff(b, x, y):
+    """The staff through its paw at (x, y), and a coral pennant with two snowy peaks flying outward (no paw: on
+    expeditions a paw means how hard the trip is, issue 3719)."""
+    b.box_base((x, y, 0), (0.08, 0.08, STAFF_H), LEATHER, bevel=False)
+    b.box((x, y, STAFF_H), (0.13, 0.13, 0.13), "gold_mid", bevel=False, rot=_ry3(45))
+    z1, z0 = STAFF_H - 0.1, STAFF_H - 0.64
+    zm = (z0 + z1) / 2
+    b.fan((0, y, 0), (x - 0.84, zm), [(x, z1), (x, z0)], 0.05, SCARF, rot=_UP3)
+    for px, half, z, h, t in ((x - 0.2, 0.15, zm - 0.12, 0.27, 0.09), (x - 0.37, 0.1, zm - 0.105, 0.16, 0.11)):
+        b.fan((0, y, 0), (px, z + h), [(px + half, z), (px - half, z)], t, "spa_cream", rot=_UP3)
+
+
+def build_guide(mat):
+    spec = GUIDE_CAT
+    k = cats.scale_of(spec, "work")
+    objs = cats.build_cat(GUIDE.replace("CleanACat_", ""), mat, spec=spec, base=GUIDE, body="work", held=False)
+    bpy.context.view_layer.update()
+    wave = Matrix.Rotation(math.radians(-stand_cats.WAVE), 4, "Y") @ \
+        Matrix.Rotation(math.radians(-stand_cats.WAVE_FWD), 4, "X")
+    hold = Matrix.Rotation(math.radians(STAFF_ARM), 4, "Y") @ Matrix.Rotation(math.radians(-STAFF_FWD), 4, "X")
+    for o in objs:
+        if o.name == GUIDE + "_LegF1":                    # the turn goes in the mesh, about the shoulder
+            stand_cats._turn_mesh(o, wave)
+        elif o.name == GUIDE + "_LegF2":
+            stand_cats._turn_mesh(o, hold)
+        elif o.name in (GUIDE + "_EarL", GUIDE + "_EarR"):
+            o.location.x += (1 if o.name.endswith("L") else -1) * EAR_OUT * k
+            o.location.z += EAR_UP * k
+    d = cats.dims(spec, "work")
+    sx, sy, sz = cats.S_SHOULDER
+    paw = Vector((-sx, sy, sz)) + hold.to_3x3() @ Vector((0.0, -0.01, cats.S_PAW_Z))
+    top = Vector(d["neck"]) + Vector((0.0, d["head"]["c"][1], d["head"]["top"]))
+    out = []
+    for suffix, draw, at in (("_Kit", _guide_kit, None), ("_Pack", _guide_pack, None), ("_Hat", _guide_hat, top),
+                             ("_Staff", lambda b: _guide_staff(b, paw.x, paw.y), None)):
+        b = Builder()
+        draw(b)
+        ob = b.finalize(GUIDE + suffix, mat, bevel=0 if suffix != "_Pack" else 0.03)
+        common.scale_mesh(ob, k)
+        if at is not None:
+            ob.location = at * k
+        out.append(_tris(ob))
+    bpy.context.view_layer.update()
+    return objs + out
+
+
+def guide_rbx_extras():
+    return {"nest": {"_Hat": "_Head", "_Staff": "_LegF2"},
+            "attributes": {"Scale": {"Float64": float(GUIDE_CAT["scale"])}, "Role": "ExpeditionGuide"}}
+
+
+ASSETS = {DESK: (build_desk, 800), HAT: (build_hat, 300), CHECKIN: (build_checkin, 2400), GUIDE: (build_guide, 3000)}
+EXTRAS = {DESK: desk_rbx_extras, HAT: hat_rbx_extras, CHECKIN: checkin_rbx_extras, GUIDE: guide_rbx_extras}

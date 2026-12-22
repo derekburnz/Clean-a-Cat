@@ -83,6 +83,7 @@ end
 -- with a two person outline drawn in code (HUD/Icons TOP_ICON), and while that button stands the chip beside the
 -- coins shows neither the invite nor the friends: one way in. Shown under the same rules as the invite chip.
 FriendViewRules.TOP_FLAG = "inviteTop"
+FriendViewRules.ONE_FLAG = "oneInvite" -- (issue 3872) and then the chip beside the coins never shows at all
 FriendViewRules.TOP_WINDOW = "Invite" -- the button's name in HUD/SideButtons
 FriendViewRules.TOP_ICON = "Invite" -- an Icons name
 

@@ -22,5 +22,6 @@ areas: [model, store-art]
 - **Pictures and ads** show a Legendary or Mythic cat. (Cat Cafe, 2026-11-11)
 - **Page media for kids:** no Robux price, sale badge, usernames, chat, Studio UI or added text; never uploaded before Derek watched it. (1798)
 - **Pet cosmetics go past hats:** face, back and chest accessories too, each fit-checked on every pet. (2026-12-13)
+- **A station's cat looks like its job:** the Expedition desk cat is an adventurer (hat, pack, flag staff), not a plain cat. (2026-12-22, issue 3909)
 - **Drawn parts look like the real thing,** not white highlights (claw nails as nails); a yellow highlight on the next target is good. (2026-12-17, issue 3498)
 - **Ask which image maker first:** for page detail images, ads and other pictures, ask Derek whether to use Claude (drawn in code or Blender) or Gemini Flow (his Google plan credits, `gemini-connector`; never the Gemini API). (2026-12-18, issue 3487)
