@@ -41,10 +41,10 @@ local function picture(
 	Kit.corner(tile, UDim.new(0, 14))
 	local edge = Kit.stroke(tile, 3)
 	edge.Color = EDGE
-	local drawn = Icons.draw(one.icon, tile)
+	local drawn: Instance = Icons.draw(one.icon, tile)
 	if drawn:IsA("ImageLabel") then
-		drawn.ScaleType = Enum.ScaleType.Crop -- fills the tile at any shape
-		Kit.corner(drawn, UDim.new(0, 14))
+		(drawn :: ImageLabel).ScaleType = Enum.ScaleType.Crop -- fills the tile at any shape
+		Kit.corner(drawn :: ImageLabel, UDim.new(0, 14))
 	end
 	if not says then
 		return
