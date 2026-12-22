@@ -95,6 +95,7 @@ return {
 				h.flag("indexMilestones", true)
 				h.flag("indexNext", true)
 				h.flag("indexClaimSeen", true)
+				h.flag("indexNoGoals", false) -- (issue 4001) no box with a Claim of its own with it on
 				h.flag("moreCats", false)
 				h.flag("newCoats", false)
 				h.flag("catVariants", false)

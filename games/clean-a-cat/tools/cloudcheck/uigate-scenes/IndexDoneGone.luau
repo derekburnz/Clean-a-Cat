@@ -52,6 +52,7 @@ local function index(rarity, claimed)
 	do
 		h.flag(name, true)
 	end
+	h.flag("indexNoGoals", false) -- (issue 4001) no box at all with it on
 	local entries = h.indexMilestoneEntries(1000)
 	local rows = h.indexMilestoneRows(entries, {})
 	for _, row in rows do
