@@ -154,9 +154,10 @@ function NotifyAskRules.offered(
 	ready: unknown,
 	eventReady: unknown?
 ): boolean
-	-- eventAsk promises the event message, so it needs the event message ready, not the build one
+	-- eventAsk promises the event message, so it needs the event message ready, not the build one, and (issue 4028)
+	-- an event list the sender reads: it asked on dev for days while no message could be queued
 	if due and isOn(NotifyAskRules.EVENT_FLAG) then
-		return eventReady == true
+		return eventReady == true and NotifyRules.eventComing(isOn)
 	end
 	if not due or not isOn(NotifyAskRules.REAL_FLAG) then
 		return due
