@@ -220,6 +220,10 @@ return {
 			"TabWordsCaughtUp",
 			function()
 				h.hud(true)
+				-- the first two give Build its tab row, roomFill draws the note
+				for _, name in { "shopOnly", "spaSupplies", "roomFill" } do
+					turnOn(name)
+				end
 				check({ "Build" })
 				h.UI.closeAll()
 				h.UIShim.advance(1.5)
