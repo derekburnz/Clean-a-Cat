@@ -91,14 +91,26 @@ return function()
 			expect(none).to.equal(0)
 		end)
 
+		it("leans over a phone button's picture, clear of its caption", function()
+			local min, max = Vector2.new(16, 71), Vector2.new(61, 118)
+			local walls = { zone(0, 0, 184, 58), zone(78, 71, 123, 118), zone(12, 121, 64, 168) }
+			local words = { zone(21, 104, 55, 118) }
+			local side, share, lean, lift =
+				Rules.side(min, max, Vector2.new(844, 390), 48, 12, walls, "right", words)
+			expect(side).to.equal("right")
+			expect(share).to.equal(0.5)
+			expect(lean).to.equal(36)
+			expect(lift).to.equal(7)
+		end)
+
 		it("never stands on a paid button or off the screen", function()
 			local min, max = Vector2.new(10, 10), Vector2.new(60, 60)
-			local screen = Vector2.new(120, 120)
+			local screen = Vector2.new(200, 200)
 			local side = Rules.side(
 				min,
 				max,
 				screen,
-				60,
+				84,
 				10,
 				{ zone(60, 0, 120, 60, true), zone(0, 60, 60, 120) },
 				"right"
@@ -108,7 +120,7 @@ return function()
 				min,
 				max,
 				screen,
-				60,
+				84,
 				10,
 				{ zone(60, 0, 120, 60, true), zone(0, 60, 60, 120, true) },
 				"right"

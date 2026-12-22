@@ -46,6 +46,7 @@ local stepping: RBXScriptConnection? = nil
 type Pick = {
 	side: ArrowClearRules.Side?,
 	share: number,
+	lift: number, -- and how far over its middle it then stands, clear of the caption
 	lean: number, -- how far it leans in over the target, walled in on every side
 	before: Vector2, -- how far the target's words reach past its own box, up and left
 	after: Vector2, -- and down and right
@@ -137,12 +138,13 @@ local function placeClear(p: Parts, lit: GuiObject, scale: number, box: number, 
 			then kept.side
 			elseif at.X + size.X / 2 > screen.X / 2 then "left"
 			else "right"
-		local side, share, lean =
+		local side, share, lean, lift =
 			ArrowClearRules.side(min, max, screen, box, reach, zones, first, words)
 		kept = {
 			side = side,
 			share = share,
 			lean = lean,
+			lift = lift,
 			before = at - min,
 			after = max - (at + size),
 			readAt = now,
@@ -159,6 +161,7 @@ local function placeClear(p: Parts, lit: GuiObject, scale: number, box: number, 
 	local away = ArrowClearRules.AWAY[side]
 	local drawn = box * chosen.share
 	local spot = (min + max) / 2
+		- Vector2.new(0, chosen.lift)
 		+ away * ((max - min) / 2 + Vector2.one * (reach - chosen.lean - nudge + drawn / 2))
 	p.holder.Size = UDim2.fromOffset(drawn, drawn)
 	p.holder.Position = UDim2.fromOffset(spot.X, spot.Y)

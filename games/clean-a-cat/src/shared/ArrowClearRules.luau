@@ -15,6 +15,7 @@ ArrowClearRules.GAP = 6 -- design px kept between an arrow and what it keeps cle
 ArrowClearRules.SHARES = table.freeze({ 1, 0.75 }) -- of an arrow's size, tried in turn where room is short
 ArrowClearRules.ORDER =
 	table.freeze({ guide = 1, edge = 2, finger = 3, pickup = 4 }) :: { [string]: number }
+ArrowClearRules.LEAN_SHARES = table.freeze({ 0.75, 0.5 }) -- the same, for an arrow over its own target's picture
 
 -- A box on the screen that holds a button or words; `paid`: a tap on it spends Robux.
 export type Zone = { min: Vector2, max: Vector2, paid: boolean }
@@ -136,8 +137,8 @@ function ArrowClearRules.nudge(
 	return ArrowClearRules.clearOf(from, half, paid, least, most, gap)
 end
 
--- The side of the target (`min` to `max`) an arrow `box` px big stands on, its share of that size, and how far (px) it
--- leans in over the target. It takes `reach` px between the target and its own near edge (its gap and nudge). `first`
+-- The side of the target (`min` to `max`) an arrow `box` px big stands on, its share of that size, how far (px) it leans
+-- in over the target, and how far over the target's middle it then stands. It takes `reach` px between the target and its own near edge (its gap and nudge). `first`
 -- is tried first, then below, the other side and above; the first with no zone under it wins. A target walled in on
 -- every side but bigger than the arrow gets it over its own picture, from the right or the left, off its own `words`. A small one gets the
 -- side that covers least. Never on a paid zone or off a screen of `screen` px: nil then.
@@ -150,18 +151,24 @@ function ArrowClearRules.side(
 	zones: { Zone },
 	first: Side,
 	words: { Zone }?
-): (Side?, number, number)
+): (Side?, number, number, number)
 	local order: { Side } = { first, "below", if first == "left" then "right" else "left", "above" }
 	if first == "below" then
 		order = { "below", "right", "left", "above" }
 	end
 	local middle = (min + max) / 2
 	-- what an arrow of `share` on `side`, leaning in `lean` px, covers of the zones; nil on a paid one or off the screen
-	local function covers(side: Side, share: number, lean: number, over: { Zone }): number?
+	local function covers(
+		side: Side,
+		share: number,
+		lean: number,
+		lift: number,
+		over: { Zone }
+	): number?
 		local size = box * share
 		local away = ArrowClearRules.AWAY[side]
 		local across = Vector2.new(math.abs(away.Y), math.abs(away.X)) * size / 2
-		local edge = middle + away * (max - min) / 2
+		local edge = middle - Vector2.new(0, lift) + away * (max - min) / 2
 		local near = edge - away * lean
 		local far = near + away * (reach + size)
 		local from = ArrowClearRules.low(near, far) - across
@@ -183,28 +190,39 @@ function ArrowClearRules.side(
 	local bestShare, least = 1, math.huge
 	for _, share in ArrowClearRules.SHARES do
 		for _, side in order do
-			local covered = covers(side, share, 0, zones)
+			local covered = covers(side, share, 0, 0, zones)
 			if covered and covered < least then
 				best, bestShare, least = side, share, covered
 				if covered == 0 then
-					return best, bestShare, 0
+					return best, bestShare, 0, 0
 				end
 			end
 		end
 	end
-	local share = ArrowClearRules.SHARES[#ArrowClearRules.SHARES]
-	local size = box * share
-	if max.X - min.X >= size + reach and max.Y - min.Y >= size then
+	-- its picture: the part over a caption at its foot
+	local foot = max.Y
+	local own: { Zone } = words or {}
+	for _, word in own do
+		if word.min.Y > middle.Y then
+			foot = math.min(foot, word.min.Y)
+		end
+	end
+	local lift = middle.Y - (min.Y + foot) / 2
+	for _, share in ArrowClearRules.LEAN_SHARES do
+		local size = box * share
+		if max.X - min.X < size + reach or foot - min.Y < size then
+			continue
+		end
 		for _, side in { "right", "left" } do
 			if
-				covers(side, share, reach + size, zones) == 0
-				and covers(side, share, reach + size, words or {}) == 0
+				covers(side, share, reach + size, lift, zones) == 0
+				and covers(side, share, reach + size, lift, own) == 0
 			then
-				return side, share, reach + size
+				return side, share, reach + size, lift
 			end
 		end
 	end
-	return best, bestShare, 0
+	return best, bestShare, 0, 0
 end
 
 return table.freeze(ArrowClearRules)
