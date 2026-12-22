@@ -7,14 +7,21 @@
 --     (UI/PadKey), and the word "Menu"; it hides while a window is open, during a wash and once a button is selected;
 --   * the select button puts the gold ring on the quick menu's first button (Shop, else the first one showing),
 --     never on a Robux offer, and a second press lets go again.
+-- (switch padClear, issue 3882: in Studio's controller emulator the select button lit the Quick Wash timer, Invite or
+-- Drop) Roblox picks a button of its own on that press (GuiService.AutoSelectGuiEnabled), which wins whenever ours is
+-- not bound: the press that wakes the controller, or any after the mouse moved. So ours is bound whenever the menu can
+-- be reached, whatever the last input was; Roblox's own pick is off meanwhile once a gamepad is there (a keyboard alone
+-- keeps its backslash); and a ring outside the quick menu moves onto it, where a second press lets go.
 -- Mouse and touch never see it, and with the switch off the select button is Roblox's own as before. Client only.
 --
 --   PadMenu.start(playerGui, windowOpen)   windowOpen(): a window shows now (UI/GamepadNav)
 --   PadMenu.sync()                         look again (a window opened or closed)
 --   PadMenu.first() -> GuiObject?          the button the select button picks (the UI gate reads it)
+--   PadMenu.press() -> boolean             the select button went down; false when there is nothing to pick
 local ContextActionService = game:GetService("ContextActionService")
 local GuiService = game:GetService("GuiService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local UserInputService = game:GetService("UserInputService")
 
 local LiveFlags = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LiveFlags"))
 
@@ -26,6 +33,7 @@ local SideButtons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Side
 local PadMenu = {}
 
 PadMenu.FLAG = "padMenu"
+PadMenu.CLEAR_FLAG = "padClear"
 PadMenu.KEY = Enum.KeyCode.ButtonSelect
 PadMenu.ACTION = "CleanACat_PadMenu"
 PadMenu.WORD = "Menu"
@@ -45,6 +53,8 @@ local isWindowOpen: () -> boolean = function()
 	return false
 end
 local bound = false
+local padSeen = false -- (padClear) a gamepad was used since the join
+local autoWas: boolean? = nil -- (padClear) Roblox's own select button pick before it was turned off
 
 local function wanted(): boolean
 	return LiveFlags.isOn(PadMenu.FLAG) and Comfort.input() == Enum.PreferredInput.Gamepad
@@ -74,6 +84,29 @@ function PadMenu.first(): GuiObject?
 	return nil
 end
 
+-- whether a press lets go of `at` rather than moving onto the menu
+local function letsGo(at: GuiObject): boolean
+	if not LiveFlags.isOn(PadMenu.CLEAR_FLAG) then
+		return true
+	end
+	local row = menu
+	return at == PadMenu.first() or (row ~= nil and at:IsDescendantOf(row))
+end
+
+function PadMenu.press(): boolean
+	local at = GuiService.SelectedObject
+	if at ~= nil and letsGo(at) then
+		GuiService.SelectedObject = nil -- a second press lets go
+		return true
+	end
+	local first = PadMenu.first()
+	if first == nil then
+		return false
+	end
+	GuiService.SelectedObject = first
+	return true
+end
+
 local function press(
 	_action: string,
 	state: Enum.UserInputState,
@@ -82,16 +115,18 @@ local function press(
 	if state ~= Enum.UserInputState.Begin then
 		return Enum.ContextActionResult.Pass
 	end
-	if GuiService.SelectedObject ~= nil then
-		GuiService.SelectedObject = nil -- a second press lets go
-		return Enum.ContextActionResult.Sink
+	return if PadMenu.press() then Enum.ContextActionResult.Sink else Enum.ContextActionResult.Pass
+end
+
+-- (padClear) Roblox's own pick on the select button: off while `ours` is true, else as it was
+local function ownPick(ours: boolean)
+	if ours and autoWas == nil then
+		autoWas = GuiService.AutoSelectGuiEnabled
+		GuiService.AutoSelectGuiEnabled = false
+	elseif not ours and autoWas ~= nil then
+		GuiService.AutoSelectGuiEnabled = autoWas
+		autoWas = nil
 	end
-	local first = PadMenu.first()
-	if first == nil then
-		return Enum.ContextActionResult.Pass
-	end
-	GuiService.SelectedObject = first
-	return Enum.ContextActionResult.Sink
 end
 
 local function bind(want: boolean)
@@ -129,12 +164,16 @@ function PadMenu.sync()
 		end
 	end
 	-- the select button works whenever the menu can be reached; the guide also goes once a button is selected
-	local reach = wanted()
+	local pad = wanted()
+	padSeen = padSeen or pad
+	local clear = LiveFlags.isOn(PadMenu.CLEAR_FLAG) and LiveFlags.isOn(PadMenu.FLAG)
+	local reach = (pad or clear)
 		and not isWindowOpen()
 		and not SideButtons.isAside()
 		and PadMenu.first() ~= nil
 	bind(reach)
-	local show = reach and GuiService.SelectedObject == nil and row ~= nil
+	ownPick(reach and clear and (padSeen or UserInputService.GamepadEnabled))
+	local show = reach and pad and GuiService.SelectedObject == nil and row ~= nil
 	made.Enabled = show
 	if not show or row == nil then
 		return
@@ -187,8 +226,11 @@ function PadMenu.start(playerGui: PlayerGui, windowOpen: () -> boolean)
 
 	Comfort.onInputChanged(PadMenu.sync)
 	GuiService:GetPropertyChangedSignal("SelectedObject"):Connect(PadMenu.sync)
-	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. PadMenu.FLAG)
-		:Connect(PadMenu.sync)
+	for _, flag in { PadMenu.FLAG, PadMenu.CLEAR_FLAG } do
+		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
+			:Connect(PadMenu.sync)
+	end
+	UserInputService:GetPropertyChangedSignal("GamepadEnabled"):Connect(PadMenu.sync)
 	SideButtons.onChanged(PadMenu.sync)
 	box:GetPropertyChangedSignal("AbsoluteSize"):Connect(PadMenu.sync)
 	PadMenu.sync()

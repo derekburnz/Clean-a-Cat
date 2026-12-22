@@ -189,6 +189,45 @@ return function()
 		end)
 	end)
 
+	describe("CrateShelfRules.cardsKey", function()
+		local function key(
+			counts: { [string]: number },
+			owned: { [string]: boolean },
+			luck: number?
+		)
+			return CrateShelfRules.cardsKey(CrateShelfRules.cards({
+				counts = counts,
+				owned = owned,
+				luck = if luck then { normal = luck } else nil,
+				types = true,
+				kinds = true,
+				isOn = allOn,
+			}))
+		end
+
+		it("is the same for the same cards made twice", function()
+			expect(key({ normal = 2 }, { Clover = true }, 4)).to.equal(
+				key({ normal = 2 }, { Clover = true }, 4)
+			)
+		end)
+
+		it("changes with a count, a pet found or the luck counter", function()
+			local was = key({ normal = 2 }, {}, 4)
+			expect(key({ normal = 1 }, {}, 4)).never.to.equal(was)
+			expect(key({ normal = 2 }, { Clover = true }, 4)).never.to.equal(was)
+			expect(key({ normal = 2 }, {}, 3)).never.to.equal(was)
+		end)
+
+		it("changes when a decor piece is built", function()
+			local function decor(open: boolean): string
+				local cards = CrateShelfRules.cards({ counts = {}, owned = {}, isOn = allOn })
+				cards[1].decor = { { id = "FishTank", icon = "Crate", open = open } }
+				return CrateShelfRules.cardsKey(cards)
+			end
+			expect(decor(true)).never.to.equal(decor(false))
+		end)
+	end)
+
 	describe("CrateShelfRules words", function()
 		it("counts the crates held and names the crate opening", function()
 			local cards = CrateShelfRules.cards({

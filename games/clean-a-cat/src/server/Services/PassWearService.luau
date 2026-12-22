@@ -51,6 +51,7 @@ local SolidWallRules = require(Shared:WaitForChild("SolidWallRules"))
 local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
 local ThemeInsideRules = require(Shared:WaitForChild("ThemeInsideRules"))
 local ThemeOutsideRules = require(Shared:WaitForChild("ThemeOutsideRules"))
+local WaitWindowRules = require(Shared:WaitForChild("WaitWindowRules"))
 local WallPatternRules = require(Shared:WaitForChild("WallPatternRules"))
 
 local AssetStashService = require(script.Parent:WaitForChild("AssetStashService"))
@@ -172,6 +173,12 @@ local function drawTheme(player: Player, wearSlot: string, item: string?)
 	local outside = LiveFlags.isOn(ThemeOutsideRules.FLAG)
 	local inside = LiveFlags.isOn(ThemeInsideRules.FLAG)
 	local roof = outside and LiveFlags.isOn(ThemeOutsideRules.ROOF_FLAG) -- (roofLooks, issue 2998)
+	-- (treeAside, issue 3900) the Lit tree stands by the front window, out of the aisle
+	local aside = PassWearRules.aside(
+		item :: string,
+		WaitWindowRules.on(SpaLayout.inside(), LiveFlags.isOn),
+		LiveFlags.isOn
+	)
 	if
 		standing
 		and standing.Parent == plot
@@ -180,6 +187,7 @@ local function drawTheme(player: Player, wearSlot: string, item: string?)
 		and standing:GetAttribute("PassThemeOutside") == outside
 		and standing:GetAttribute("PassThemeInside") == inside
 		and standing:GetAttribute("PassThemeRoof") == roof
+		and standing:GetAttribute("PassThemeAside") == aside
 	then
 		-- the same theme already stands in this plot; (insideLooks) step round a new build or shelf if one came,
 		-- (issue 2824) and paint a tier's pieces that came back into the plot
@@ -234,6 +242,9 @@ local function drawTheme(player: Player, wearSlot: string, item: string?)
 	then
 		at *= CFrame.new(0, -floor, 0)
 	end
+	if aside then
+		at *= CFrame.new(aside)
+	end
 	local clone = (asset :: Model):Clone() :: Model
 	clone.Name = PassWearRules.THEME_MODEL
 	clone:SetAttribute("PassThemeId", item)
@@ -241,6 +252,7 @@ local function drawTheme(player: Player, wearSlot: string, item: string?)
 	clone:SetAttribute("PassThemeOutside", outside)
 	clone:SetAttribute("PassThemeInside", inside)
 	clone:SetAttribute("PassThemeRoof", roof)
+	clone:SetAttribute("PassThemeAside", aside)
 	for _, part in clone:GetDescendants() do
 		if part:IsA("BasePart") then
 			local base = part :: BasePart
@@ -524,6 +536,7 @@ function PassWearService.Start()
 			WallPatternRules.BEHIND_FLAG, -- (paperBehind, issue 3745)
 			CounterLookRules.FLAG, -- (counterLooks, issue 3769)
 			PassWearRules.SLOT_FLAG, -- (wearSlots, issue 3768)
+			PassWearRules.TREE_FLAG, -- (treeAside, issue 3900)
 		}
 	do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
