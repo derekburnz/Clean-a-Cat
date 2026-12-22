@@ -342,7 +342,8 @@ local function rollCard(roll: GachaViewRules.Roll, s: Sizes, parent: Instance, o
 	local key = `roll{roll.size}`
 	local b: TextButton
 	local free = roll.free
-	if isArmed(key) then
+	local oneTap = free ~= nil and free ~= freeSent and LiveFlags.isOn(FREE_FLAG)
+	if isArmed(key) and not oneTap then
 		b = sureButton("roll", s, c)
 		b:SetAttribute(
 			"Says",
@@ -366,7 +367,7 @@ local function rollCard(roll: GachaViewRules.Roll, s: Sizes, parent: Instance, o
 		b:SetAttribute("Says", `{roll.bellsText} bells`)
 	end
 	b.LayoutOrder = 3
-	if free and free ~= freeSent and LiveFlags.isOn(FREE_FLAG) then
+	if oneTap then
 		b.Activated:Connect(function()
 			if BuyGuard.take(`gacha:{key}`) then
 				freeSent = free

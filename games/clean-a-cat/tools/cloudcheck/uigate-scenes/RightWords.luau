@@ -11,17 +11,29 @@ local BUILD_FLAGS = {
 	"buildRead",
 	"buildPrice",
 	"builds",
+	"toolsBoard",
+	"bowTiers",
 	"tubBuilds",
+	"dirtLevels",
 	"buildCatalogue",
 	"tierSlots",
+	"bigSteps",
+	"doorSign",
+	"rinser",
 	"waitSeats",
 	"catHotel",
+	"expansionDoor",
+	"buildLines",
 	"spaTiers",
 	"buildPieces",
+	"toolLocks",
 	"menuIcons",
 	"lockDark",
-	"lockTierText",
 	"tierBar",
+	"tubInBuild",
+	"tubLook",
+	"helperTabs",
+	"lockTierText",
 	"tierClear",
 	"levelEvery",
 	"rightWords",
@@ -65,15 +77,18 @@ local function globe(free)
 	})
 end
 
--- Taps the x1 card's one roll button: "Free", "Bells" or, once asked, "Sure".
-local function tap(name)
+-- The x1 card's one roll button: "Free", "Bells" or, once asked, "Sure".
+local function button(name)
 	for _, item in game:GetService("Players").LocalPlayer.PlayerGui:GetDescendants() do
 		if item:IsA("TextButton") and item.Name == name then
-			h.UIShim.fire(h.UIShim.eventOf(item, "Activated"))
-			return
+			return item
 		end
 	end
 	error(`no {name} button on the Snow Globe`)
+end
+
+local function tap(name)
+	h.UIShim.fire(h.UIShim.eventOf(button(name), "Activated"))
 end
 
 local function want(count, why)
@@ -104,7 +119,8 @@ local function openGlobe()
 	globe(0)
 	tap("Bells")
 	want(1, "a roll for bells asks first")
-	globe(2) -- more free rolls: one tap again, and this is the picture
+	globe(2) -- more free rolls: one tap again, with nothing left over from the ask, and this is the picture
+	button("Free")
 end
 
 return {
