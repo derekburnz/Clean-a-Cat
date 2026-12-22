@@ -31,3 +31,4 @@ areas: [gameplay, design, growth, tools, sound, qa]
 - **No caps on bells buys:** players buy as many event items as their bells pay for. "don't put a cap on buying" (2026-12-21, Snow Crate, issue 3751, switch `snowNoCap`)
 - **A free first taste:** one free Snow Globe roll the first time, with a red "!" on Open until it is used (2026-12-21, issue 3752, switch `globeGift`)
 - **Tub look upgrades are instant**, no timer or bar, and **construction never shows in the wash view**: "make these type of tub upgrades no timer", "make sure construction areas never ruin minigame scene" (2026-12-21, issue 3729, `tubNow`, `washNoSite`)
+- **Few buffs per pet:** Common 1, Uncommon and Rare 2, Epic at most 3, all five only on a Legendary; each rarity still better than the one below. "not every pet has to give like all 5 buffs save that for mainly legendary", "tone down uncommon->epic pets to only be like 2-3 buffs max" (2026-12-22, issue 3873, switch `petTrim`)
