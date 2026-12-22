@@ -61,8 +61,8 @@ local COIN_SPEND: { [string]: boolean } = {
 	Stall = true,
 }
 -- (shortEvery, issue 4017) The Spa decor window's Shop tab spends coins, so it shows them too
-local function decorSpends(w: { layer: GuiObject }): boolean
-	return w.layer.Name == "SpaDecor" and LiveFlags.isOn("shortEvery")
+local function decorSpends(layer: Frame): boolean
+	return layer.Name == "SpaDecor" and LiveFlags.isOn("shortEvery")
 end
 local COIN_TEXT = 24 -- design px: 18 real px at the 0.75 floor
 local COIN_ICON = 26 -- design px
@@ -595,7 +595,7 @@ local function showChip(w: Window, show: boolean, tucked: boolean, width: number
 			and source
 			and (
 				COIN_SPEND[w.layer.Name] == true
-				or decorSpends(w)
+				or decorSpends(w.layer)
 				or not LiveFlags.isOn(Window.NO_COINS_FLAG)
 			)
 		then source()
@@ -1432,7 +1432,7 @@ local function keepOnScreen(w: Window)
 	if w.card.Position ~= position then
 		w.card.Position = position
 	end
-	local spends = not fitOn or SPEND[w.layer.Name] == true or decorSpends(w)
+	local spends = not fitOn or SPEND[w.layer.Name] == true or decorSpends(w.layer)
 	showChip(w, cover and spends, tucked, want.width)
 	local setCover = Window.cover
 	if cover then
@@ -1767,7 +1767,7 @@ function Window.coinsChanged()
 	if w and want then
 		local spends = not LiveFlags.isOn(Window.FIT_FLAG)
 			or SPEND[w.layer.Name] == true
-			or decorSpends(w)
+			or decorSpends(w.layer)
 		showChip(w, spends, coveringTucked, want.width)
 	end
 end

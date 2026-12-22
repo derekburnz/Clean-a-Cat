@@ -710,9 +710,10 @@ local function tile(
 		if ShortLook.every() and easyOn() then
 			-- (shortEvery, issue 4017) all the room between the picture and the pill, and words that fit it: two lines
 			-- of "Diamond wallpaper" are taller than twice their size and ran under the price
+			-- (not wide: less the tile's edges, and a gap over and under the name)
 			local high = if wide
 				then s.pic - s.icon - WIDE_GAP
-				else s.tile.Y - 12 - s.pic - s.icon - 4 -- the tile's edges, and a gap over and under the name
+				else s.tile.Y - 12 - s.pic - s.icon - 4
 			local across = if wide then s.tile.X - s.pic - 3 * WIDE_GAP else s.tile.X
 			name.Size = UDim2.new(1, -10, 0, high)
 			SmallFit.name(name, t.say, math.max(s.small - 2, NAME_LEAST), across - 10, high - 4)
