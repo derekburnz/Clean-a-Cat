@@ -1,0 +1,1 @@
+- `crewPlay` (issue 3907): needs `hotelExpeditions` and `hotelPlay` (best with `hotelPath` and `hotelLife`). Pets out on an expedition play in the Cat Hotel playroom until their run is done, then wait in the lobby until Collect. Looks only, no save change. Live after Derek has sent a crew on dev, watched the pets play and collected them.

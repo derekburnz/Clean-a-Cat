@@ -25,8 +25,9 @@
 --   more   the fuller words for the Look window, at most MORE_MAX letters (the window falls back to line)
 --   pics   up to PICS_MAX of our own icon names: an event's small square pictures
 --   small  true for a little fix: the board counts it in its foot line, the window lists it under "Small fixes"
---   last   "YYYY-MM-DD", an event's last day: the entry stays first on the board until that day has passed. clean
---          keeps up to PINNED_MAX of these past the WINDOW_MAX cut, so an event older than twelve updates still shows
+--   last   "YYYY-MM-DD", an event's last day: until it has passed the entry shows its pics, in its place by date.
+--          clean keeps up to PINNED_MAX of these past the WINDOW_MAX cut, so an event older than twelve updates is
+--          still in the Look window
 -- A bad extra field is dropped, never the whole entry. The old board (boardRead off) ignores them all.
 
 local BoardRules = {}
