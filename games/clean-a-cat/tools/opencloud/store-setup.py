@@ -340,7 +340,7 @@ def make(kind, wanted, keys, universe, confirm, summary):
 # Dev (issue 2475): its id is on main since PR 2525, so on dev it is made and priced like any pass (regular-prices
 # with only AllPasses puts it on sale there). Live (2026-12-09, Derek's word "turn on whatever needed for live"): made
 # as 2113995724, its id in AllPassesRules, so the hold is lifted everywhere and the set is empty.
-OFF_SALE_UNTIL_SWITCH: set = {"AdventurePack", "DreamyPack"}
+OFF_SALE_UNTIL_SWITCH: set = set()
 
 
 def held_off_sale(our_key):

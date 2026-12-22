@@ -105,8 +105,8 @@ Products.IDS_BY_GAME = table.freeze({
 		ThankYou = 3742104542, -- made by store-setup.yml on 2026-12-09 on Derek's word (issue 2359)
 		StylishPack = 3742212650, -- (issue 2361) made by store-setup.yml on 2026-12-10 on Derek's word
 		RoyalPack = 3742212659,
-		AdventurePack = 0, -- (issue 2995) not made yet
-		DreamyPack = 0,
+		AdventurePack = 3750228235, -- (issue 3998) made by store-setup.yml on 2026-12-22 on Derek's word
+		DreamyPack = 3750228250,
 	}),
 }) :: { [number]: { [string]: number } }
 
