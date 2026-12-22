@@ -272,8 +272,9 @@ local function onOpen(player: Player, rawKind: unknown)
 	local rarity = CrateRules.rarityOf(pet.kind) or "Common"
 	Telemetry.event(player, "crate_opened", 1, { kind :: string, rarity :: string }) -- (issue 530)
 	local power = PerkRules.lines(pet.kind, pet.star)[1]
-	if CrateRules.POWERS[pet.kind] and power then
-		-- (crateKinds) a Garden or Royal pet: its one power in its own words ("+8% faster wash")
+	if power and (CrateRules.POWERS[pet.kind] or CrateRules.boost(pet.kind, pet.star) <= 0) then
+		-- (crateKinds) a Garden or Royal pet: its one power in its own words ("+8% faster wash"); (issue 3873) a Snow
+		-- pet in a winter event: "+20% bells", never "+0%"
 		NetService.notice(player, `You got {pet.kind}! {rarity}, {power}`)
 	else
 		local where = if pet.slot == CrateRules.PLAYER_SLOT

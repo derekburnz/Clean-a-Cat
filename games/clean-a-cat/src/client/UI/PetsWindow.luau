@@ -34,6 +34,7 @@ local CrateRules = require(Shared:WaitForChild("CrateRules"))
 local CrateViewRules = require(Shared:WaitForChild("CrateViewRules"))
 local EquipBestRules = require(Shared:WaitForChild("EquipBestRules"))
 local FuseAllRules = require(Shared:WaitForChild("FuseAllRules"))
+local PerkRules = require(Shared:WaitForChild("PerkRules"))
 local HotelViewRules = require(Shared:WaitForChild("HotelViewRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local PawLess = require(Shared:WaitForChild("PawLess"))
@@ -375,8 +376,54 @@ local function fuseRoom(s: Sizes): number
 	return 2 -- a little room under the last line, as the Fuse row's gap gave
 end
 
+-- (switch petTileClear, issue 3873; Derek 2026-12-22: "fuse showing overtop of buffs") The height counted each perk
+-- line but not the stack's gap above it, so on a pet with four of them the last lines ran under the Fuse button.
+local STACK_GAP = 4 -- design px between a tile's lines
+-- (petTileClear) Where a Legendary's four perk lines make the tile too tall for a short screen, they stand two to a
+-- row as picture and number, so Fuse stays in view and the picture stays bigger. Needs bonusPics for the pictures.
+-- A tile too narrow for two (a Galaxy A06) keeps a row each and scrolls.
+local PAIR_OVER = 2 -- this many perk lines or fewer keep a row each
+local PAIR_GAP = 6
+local pairLines = false
+
+local function alsoRows(count: number): number
+	return if pairLines and count > PAIR_OVER then math.ceil(count / 2) else count
+end
+
+-- One perk as its picture and number: the number, and how wide the two are together.
+local function pairPiece(text: string, s: Sizes): (string, number)
+	local number = string.match(text, "^%S+") or text
+	local wide = BonusPic.room(text, s.effect)
+		+ BodyTextRules.width(number, math.max(s.effect, TEXT_FLOOR))
+		+ 4
+	return number, math.ceil(wide)
+end
+
+local function drawPairs(also: { string }, body: Instance, s: Sizes)
+	for first = 1, #also, 2 do
+		local row = frame(`Pair{first}`, body)
+		row.LayoutOrder = 4 + first
+		row.Size = UDim2.new(1, -8, 0, s.effect + 2)
+		list(row, true, PAIR_GAP).HorizontalAlignment = Enum.HorizontalAlignment.Center
+		for index = first, math.min(first + 1, #also) do
+			local text = also[index]
+			local number, wide = pairPiece(text, s)
+			local line = words(`Also{index}`, row, s.effect)
+			line.LayoutOrder = index
+			line.FontFace = Kit.BODY_FACE
+			line.TextColor3 = Kit.gain()
+			line.Text = number
+			line.Size = UDim2.fromOffset(wide, s.effect + 2)
+			Kit.shrinkToFit(line, s.effect)
+			BonusPic.decorate(line, text, s.effect)
+		end
+	end
+end
+
 local function tileHeight(s: Sizes, twoLines: boolean?, also: number?): number
-	local alsoH = (also or 0) * (s.effect + 2) -- (petPerks) a line for each of the pet's other perks
+	-- (petPerks) a line for each of the pet's other perks
+	local gap = if LiveFlags.isOn(CrateViewRules.CLEAR_FLAG) then STACK_GAP else 0
+	local alsoH = (also or 0) * (s.effect + 2 + gap)
 	if breakdown() then
 		-- (petBreakdown, issue 1249) two lines: with you, then with a helper
 		local lines = if helperLine and not LiveFlags.isOn(ONE_LINE_FLAG) then 2 else 1
@@ -444,7 +491,7 @@ local function drawTile(
 	pad.PaddingTop, pad.PaddingBottom =
 		UDim.new(0, if LiveFlags.isOn(FIT_FLAG) then FIT_TOP else 8), UDim.new(0, 8)
 	pad.Parent = body
-	local stack = list(body, false, 4)
+	local stack = list(body, false, STACK_GAP)
 	stack.HorizontalAlignment = Enum.HorizontalAlignment.Center
 
 	local pic = frame("Pic", body)
@@ -512,7 +559,12 @@ local function drawTile(
 	end
 	-- (petPerks, issue 1503) what it does beside you beyond tips, one perk a line under the tips line: "+10% rare"
 	if breakdown() or LiveFlags.isOn(CrateViewRules.LINES_FLAG) then
-		for index, text in CrateViewRules.alsoShort(group.kind, group.star, LiveFlags.isOn) do
+		local also = CrateViewRules.alsoShort(group.kind, group.star, LiveFlags.isOn)
+		if alsoRows(#also) < #also then
+			drawPairs(also, body, s)
+			also = {}
+		end
+		for index, text in also do
 			local line = words(`Also{index}`, body, s.effect)
 			line.LayoutOrder = 4 + index
 			line.FontFace = Kit.BODY_FACE
@@ -1183,7 +1235,20 @@ function PetsWindow.redraw()
 	local tallest = math.floor(
 		screenHeight(scale) - TOPBAR / scale - ROOM * 2 - s.band - s.pad * 2 - s.head - 8
 	)
+	pairLines = false
 	local over = tileHeight(s, twoLines, anyAlso) - tallest
+	local _, pieceW = pairPiece("+100% rare", s) -- the widest number a perk has, a third star's
+	if
+		over > 0
+		and 2 * pieceW + PAIR_GAP <= cellW - 8
+		and anyAlso > PAIR_OVER
+		and LiveFlags.isOn(CrateViewRules.CLEAR_FLAG)
+		and BonusPic.room("+10% rare", s.effect) > 0
+	then
+		pairLines = true
+		anyAlso = math.max(PAIR_OVER, alsoRows(anyAlso))
+		over = tileHeight(s, twoLines, anyAlso) - tallest
+	end
 	if fitOn then
 		-- (petFit) the picture is what Derek asked to keep big: where the tile would not fit the screen, the helper
 		-- line goes first (the slot rows on the right still say it), then the picture gives back its growth,
@@ -1301,8 +1366,13 @@ function PetsWindow.redraw()
 			tostring(Kit.keepText(18)),
 			tostring(fewWords),
 			tostring(helperLine),
+			tostring(pairLines),
 			tostring(fuseRow),
 			tostring(breakdown()),
+			tostring(CrateRules.bellsOn()), -- a Snow pet's line changes when a winter event starts or ends
+			tostring(LiveFlags.isOn(CrateViewRules.CLEAR_FLAG)),
+			tostring(LiveFlags.isOn(PerkRules.TRIM_FLAG)),
+			tostring(LiveFlags.isOn(CrateRules.LADDER_FLAG)),
 			tostring(fitOn),
 			tostring(LiveFlags.isOn(ONE_LINE_FLAG)),
 			tostring(LiveFlags.isOn(CrateViewRules.LINES_FLAG)),

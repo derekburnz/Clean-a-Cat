@@ -26,3 +26,4 @@ Size, place and opening rules: [menus-and-windows](menus-and-windows.md). Single
 - No coin count in a menu's corner (2026-12-09), except a window that spends its own currency, which shows that balance top right (2026-12-19, below). Volume sliders start at 50%. (2026-12-09)
 - No pop-up over a full-screen menu except a warning or a purchase confirmation.
 - **A button works on the first tap.** No hidden second-tap step on Finish now: "sometimes top finish button ... doesn't always work right away" (2026-12-21, issue 3808, `finishOneTap`)
+- **Never a "+0%" line,** and no button over a card's lines: "this pet said +0% money which looks bugged", "fuse showing overtop of buffs" (2026-12-22, issue 3873, switch `petTileClear`)

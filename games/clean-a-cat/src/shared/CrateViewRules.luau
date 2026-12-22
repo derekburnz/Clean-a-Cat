@@ -178,7 +178,23 @@ CrateViewRules.PERK_SHORT = table.freeze({
 -- (switch crateKinds, issue 1892) A Garden or Royal pet does one thing in place of tips (CrateRules.POWERS). Its
 -- line in full and in the fewest words: "+8% faster wash", "+8% wash"; nil, nil for a pet that gives tips. Every
 -- window says this line where it would say a tips pet's "+5% tips", so a power pet never reads "+0%".
-function CrateViewRules.powerLines(kind: string, star: number): (string?, string?)
+--
+-- (switch petTileClear, issue 3873; Derek 2026-12-22: "this pet said +0% money which looks bugged") During a winter
+-- event a Snow pet gives bells in place of tips (PerkRules.bellsOf), so its main line is "+20% bells" the same way.
+-- `clear` (the switch) and `event` (a winter event runs) are for tests.
+CrateViewRules.CLEAR_FLAG = "petTileClear"
+function CrateViewRules.powerLines(
+	kind: string,
+	star: number,
+	clear: boolean?,
+	event: boolean?
+): (string?, string?)
+	local bells = PerkRules.bellsOf(kind, star, event)
+	local on = if clear ~= nil then clear else LiveFlags.isOn(CrateViewRules.CLEAR_FLAG)
+	if bells > 0 and on then
+		local say = `+{CrateViewRules.percentText(bells * 100)} {PerkRules.SAY.bells}`
+		return say, say
+	end
 	local perk = PerkRules.power(kind)
 	if perk == nil or CrateRules.ladderOn() then
 		-- (rarityLadder, issue 3761) every pet gives tips and all its perks: it reads as a tips pet
@@ -611,7 +627,12 @@ function CrateViewRules.petLine(
 	local name = if pet.star > 1 then `{pet.kind}, {pet.star} stars` else pet.kind
 	local power = CrateViewRules.powerLines(pet.kind, pet.star)
 	if power then
-		return `{name}: {power}` -- (crateKinds) its one thing, the same words in every slot
+		-- (crateKinds) its one thing, the same words in every slot; (petTileClear) a Snow pet beside the player also
+		-- says its other perks after its bells, as a tips pet does
+		local also = if breakdown and slot == CrateRules.PLAYER_SLOT
+			then CrateViewRules.alsoLine(pet.kind, pet.star, isOn)
+			else nil
+		return if also then `{name}: {power}, {also}` else `{name}: {power}`
 	end
 	if breakdown then
 		-- (petBreakdown) what it does in words: the player's tip money, or the coins a helper's washes bring
@@ -653,12 +674,16 @@ function CrateViewRules.slotBits(
 	local out: { SlotBit } = {}
 	local mine = slot == CrateRules.PLAYER_SLOT
 	local tips = 0
+	local bells = 0 -- (petTileClear) a Snow pet's, in a winter event, from any slot
 	local extra: { [string]: number } = {}
 	local function count(held: CrateRules.Pet?)
 		if held == nil then
 			return
 		end
 		tips += CrateRules.boost(held.kind, held.star)
+		if LiveFlags.isOn(CrateViewRules.CLEAR_FLAG) then
+			bells += PerkRules.bellsOf(held.kind, held.star)
+		end
 		-- (crateKinds) a Garden or Royal pet does its one thing beside a helper too: that helper's washes, or
 		-- rarer cats from any slot
 		local power = CrateRules.POWERS[held.kind] ~= nil
@@ -676,6 +701,9 @@ function CrateViewRules.slotBits(
 	end
 	if tips > 0 then
 		table.insert(out, { icon = "Coins", text = plus(tips) })
+	end
+	if bells > 0 then
+		table.insert(out, { icon = "WinterBell", text = plus(math.min(bells, CrateRules.BELLS_CAP)) })
 	end
 	for _, key in PerkRules.EXTRA do
 		local share = extra[key] or 0
@@ -810,6 +838,12 @@ function CrateViewRules.totals(
 	end
 	if rare > 0 then
 		table.insert(parts, `+{CrateViewRules.percentText(rare * 100)} rare cats`)
+	end
+	if LiveFlags.isOn(CrateViewRules.CLEAR_FLAG) then
+		local bells = PerkRules.bells(pets, every)
+		if bells > 0 then
+			table.insert(parts, `{plus(bells)} bells`)
+		end
 	end
 	if #parts == 0 then
 		return "Put a pet beside you or a helper to get a boost"
