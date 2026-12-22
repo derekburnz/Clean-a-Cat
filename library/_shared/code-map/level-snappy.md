@@ -1,0 +1,1 @@
+- Level up in Helpers answers at the tap (levelSnappy, issue 4012): `client/UI/HelpersWindow.luau` (`freshen`, `drawRow` with `old`), `client/Controllers/HelpersController.luau` (`showAhead`, `changed`), `shared/HelperViewRules.luau` (`applyPending`, spec `HelperViewRules.spec.luau`), switch `shared/LiveFlagSwitches/levelSnappy.luau`, gate scene `uigate-scenes/LevelSnappy.luau`.
