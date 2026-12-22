@@ -1009,12 +1009,12 @@ local function clearRefresh(s: Sizes, short: boolean, holder: Frame)
 		clearGlobe(s, c, inside, 4) -- first after any waiting present: Derek's "most importantly"
 	end)
 	local snow = state.snow
-	part("SnowCrateRow", if snow then keyOf({ snow, armedNow() }) else nil, inside, function()
+	part("SnowCrateRow", if snow then keyOf(snow) .. armedNow() else nil, inside, function()
 		if snow then
 			clearCrate(snow, s, c, short, inside, 6)
 		end
 	end)
-	part("Items", if gachaOn then nil else keyOf({ state.rows, armedNow() }), inside, function()
+	part("Items", if gachaOn then nil else keyOf(state.rows) .. armedNow(), inside, function()
 		local shop = grid("Items", s, inside, 7)
 		for index, r in state.rows do
 			tile(r, s, shop, index, false)
