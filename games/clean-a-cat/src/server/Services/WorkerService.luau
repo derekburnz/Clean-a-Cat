@@ -853,7 +853,8 @@ function WorkerService.Init(_services: { [string]: any }) end
 function WorkerService.Start()
 	NetService.on("RequestHireWorker", { perSecond = 1, burst = 2 }, onHire)
 	NetService.on("RequestWorkerMode", { perSecond = 2, burst = 4 }, onMode)
-	NetService.on("RequestWorkerLevel", { perSecond = 1, burst = 2 }, onLevel)
+	-- (issue 4012) the Level up button takes a tap every 0.6 s (BuyGuardRules): at 1 a second a run of level ups lost taps
+	NetService.on("RequestWorkerLevel", { perSecond = 2, burst = 3 }, onLevel)
 	NetService.on(HelperLookRules.REMOTE, { perSecond = 1, burst = 3 }, onLook)
 	NetService.on(HelperReturnRules.REMOTE, { perSecond = 2, burst = 4 }, onOwnerSeat)
 	PassService.changed:Connect(onPass)
