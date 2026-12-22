@@ -274,6 +274,7 @@ local function drawDesk(player: Player, hotel: Model)
 	local assets = ReplicatedStorage:FindFirstChild("Assets")
 	local deskAsset = if assets then assets:FindFirstChild(DESK_ASSET) else nil
 	local guideAt = at * CFrame.new(0, 2.4, 1.6)
+	local adventurer: Instance? = nil -- (expeditionGuide, issue 3909) the check-in's own cat, already in its kit
 	-- (expeditionDesk, issue 3573) the check-in at its own lobby spot, at full size
 	local checkSpot = if ExpeditionDeskRules.on(LiveFlags.isOn)
 		then hotel:FindFirstChild(ExpeditionDeskRules.SPOT, true)
@@ -297,6 +298,9 @@ local function drawDesk(player: Player, hotel: Model)
 			end
 		end
 		model.Parent = desk
+		if assets and ExpeditionDeskRules.guideOn(LiveFlags.isOn) then
+			adventurer = assets:FindFirstChild(ExpeditionDeskRules.GUIDE_ASSET)
+		end
 		local guideSpot = model:FindFirstChild("GuideSpot", true)
 		if guideSpot and guideSpot:IsA("Attachment") then
 			guideAt = (guideSpot :: Attachment).WorldCFrame
@@ -349,7 +353,8 @@ local function drawDesk(player: Player, hotel: Model)
 		label.TextColor3 = Color3.fromRGB(120, 60, 70)
 		label.Parent = gui
 	end
-	local base = if assets then assets:FindFirstChild(`CleanACat_Cat_{GUIDE_KIND}`) else nil
+	local base: Instance? = adventurer
+		or if assets then assets:FindFirstChild(`CleanACat_Cat_{GUIDE_KIND}`) else nil
 	if base and base:IsA("Model") then
 		local guide = (base :: Model):Clone() :: Model
 		guide.Name = "ExpeditionGuide"
@@ -406,7 +411,13 @@ function ExpeditionService.Start()
 	DataService.onLoaded:Connect(send)
 	PetService.onShow(send) -- a pet got, fused or placed: the picker's spare list changes
 	for _, flag in
-		{ ExpeditionRules.FLAG, HotelRules.FLAG, ExpansionRules.FLAG, ExpeditionDeskRules.FLAG }
+		{
+			ExpeditionRules.FLAG,
+			HotelRules.FLAG,
+			ExpansionRules.FLAG,
+			ExpeditionDeskRules.FLAG,
+			ExpeditionDeskRules.GUIDE_FLAG,
+		}
 	do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
 			:Connect(function()

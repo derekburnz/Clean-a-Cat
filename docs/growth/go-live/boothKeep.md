@@ -1,0 +1,1 @@
+- `boothKeep` (issue 3897): client only, needs `eventClear`. The Winter Bells window is built before the first open and kept, so it opens at once. No look change; may go live with the next push once seen opening at once on dev.
