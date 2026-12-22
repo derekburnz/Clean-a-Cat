@@ -16,7 +16,11 @@ local FLAGS = {
 	"petsRead",
 	"fuseShow",
 	"windowFit",
+	"coinBand",
+	"windowClear",
 	"windowRoom",
+	"windowCentre",
+	"tabRowStill", -- without it an open window never grows back from a smaller scale it had for a moment
 	"fuseAll",
 }
 local moves = nil
