@@ -79,6 +79,7 @@ return function()
 		it("leads Spa Level 2 with the Cat Hotel, its rooms below (hotelEarly, issue 4000)", function()
 			local early = table.clone(stepped)
 			table.insert(early, BuildLineRules.EARLY_FLAG)
+			table.insert(early, "noVipRoom") -- as in the game now: no old VIP Room row at Spa Level 1
 			local EARLY = flags(early)
 			local function places(
 				built: { [string]: boolean },
