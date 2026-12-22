@@ -19,6 +19,7 @@ local WashView = h.UIShim.require(SPA .. "WashView")
 local WashCamera = h.UIShim.require(EFFECTS .. "WashCamera")
 local SteadyView = h.UIShim.require(EFFECTS .. "SteadyView")
 local SpaLayout = h.UIShim.require("ReplicatedStorage.Shared.SpaLayout")
+local LiveFlags = h.UIShim.require("ReplicatedStorage.Shared.LiveFlags")
 
 local REASON = "viewSteadyScene"
 local SEAT_HEIGHT = 1.5 -- ScrubController's: the tub's floor over its spot
@@ -228,9 +229,13 @@ local function steady(folder)
 	same(again.shot, bigShot, "the next way in")
 end
 
--- The switch is the rollback: off, the moves are the old ones.
+-- The switch is the rollback: off, the moves are the old ones. In dev's switch state (uigate.mjs --devstate) a
+-- switch dev has on stays on whatever a scene asks, so there is no off to check there.
 local function off(folder)
 	flags(false)
+	if LiveFlags.isOn(SteadyView.FLAG) then
+		return
+	end
 	WashView.frame(nil)
 	WashView.set(REASON, true)
 	up()
