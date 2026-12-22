@@ -268,11 +268,12 @@ Icons.IMAGES = {
 	ShopPackAdventure = "rbxassetid://74061510652829",
 	ShopPackDreamy = "rbxassetid://116668347525283",
 	OutfitCozyCape = "rbxassetid://97178023636134",
-	-- (packPreview, issue 3899) each looks pack in the game, from assets/clean-a-cat/ui/icons/packs (UI/PackPreview)
+	-- (packPreview, issue 3899) each looks pack in the game, from assets/clean-a-cat/ui/icons/packs (UI/PackPreview).
+	-- The two spa pictures were drawn again with the one-door back wall (issue 3971).
 	PreviewPet_StylishPack = "rbxassetid://123706920692126",
-	PreviewSpa_StylishPack = "rbxassetid://112954718086734",
+	PreviewSpa_StylishPack = "rbxassetid://125764840448463",
 	PreviewPet_RoyalPack = "rbxassetid://80432876053257",
-	PreviewSpa_RoyalPack = "rbxassetid://139148022107638",
+	PreviewSpa_RoyalPack = "rbxassetid://89386776645252",
 	PreviewPet_AdventurePack = "rbxassetid://86040047632069",
 	PreviewBack_AdventurePack = "rbxassetid://94591028863666",
 	PreviewPet_DreamyPack = "rbxassetid://121044577750383",
