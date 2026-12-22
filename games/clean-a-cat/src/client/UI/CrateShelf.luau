@@ -439,7 +439,9 @@ local function drawCard(
 	buttons.Size = UDim2.new(1, -2 * s.pad, 0, s.button)
 	-- (openRoom, issue 4006) both buttons have an outline outside their size, so the plain gap left Open's and the odds
 	-- button's lines on each other; the wide button gives up the room for both lines and a clear strip
-	local gap = if (held or card.canBuy) and not decor and LiveFlags.isOn(ROOM_FLAG)
+	local gap = if (held or card.canBuy)
+			and not decor
+			and LiveFlags.isOn(ROOM_FLAG)
 		then 2 * BUTTON_LINE + BUTTON_CLEAR
 		else s.gap
 	list(buttons, true, gap)
