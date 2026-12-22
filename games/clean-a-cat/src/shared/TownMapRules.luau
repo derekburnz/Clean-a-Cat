@@ -6,6 +6,7 @@
 -- "Spa1" to "Spa6" (another spa's front step). The server checks it, refuses it while the player carries a cat or
 -- within COOLDOWN seconds of their last trip, and moves the character itself; the client never sends a position.
 -- Pure, so tests/specs/TownMapRules.spec.luau covers it.
+local CarryRules = require(script.Parent:WaitForChild("CarryRules"))
 local TownPropRules = require(script.Parent:WaitForChild("TownPropRules"))
 
 local TownMapRules = {}
@@ -89,6 +90,19 @@ end
 -- The map picture's Icons name: the winter one while the winter town stands.
 function TownMapRules.picture(winter: boolean): string
 	return if winter then TownMapRules.WINTER_PICTURE else TownMapRules.PICTURE
+end
+
+-- (homeDoorCat, issue 3885; Derek 2026-12-22: "teleport back to spa button missing from bottom middle when far away from
+-- spa") Whether the player's cat stops a trip and hides the Home button: `carry` is their CarryRules.ATTRIBUTE. Off,
+-- any value does, and it is "door" whenever the next customer's cat waits at the counter, so in a running spa the
+-- button hardly ever showed. On, only a cat in the arms does.
+TownMapRules.DOOR_FLAG = "homeDoorCat"
+
+function TownMapRules.carried(carry: unknown, doorFree: boolean): boolean
+	if doorFree then
+		return carry == CarryRules.ARMS
+	end
+	return carry ~= nil
 end
 
 -- Whether a trip may start now: the switch and the ring on, no cat carried, and the cooldown passed since `last`.
