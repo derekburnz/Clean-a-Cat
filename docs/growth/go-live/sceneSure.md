@@ -1,0 +1,1 @@
+- `sceneSure` (issue 3944): needs buildScene. The build finish camera and the Spa Level camera only use a spot that was tested: room round the camera, a clear screen and the build in sight. Client only, cosmetic. May go live after Derek has finished a wood sign and a wait seat on dev and the view was clear.

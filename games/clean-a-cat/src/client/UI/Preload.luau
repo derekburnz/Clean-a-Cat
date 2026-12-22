@@ -19,6 +19,8 @@ local LiveFlags = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild(
 local PictureReady = require(script.Parent:WaitForChild("HUD"):WaitForChild("PictureReady"))
 local Portraits = require(script.Parent:WaitForChild("Portraits"))
 local PreloadRules = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("PreloadRules"))
+local WashTidyRules =
+	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("WashTidyRules"))
 
 local Preload = {}
 
@@ -28,15 +30,15 @@ Preload.WARM_SECONDS = PreloadRules.WARM_SECONDS
 local started = false
 local fetched: { [string]: boolean } = {} -- (windowPreload) ids already asked for, so none is fetched twice
 
--- Draws each of `ids` at 1 px, all but see-through, in a HUD layer under everything, for WARM_SECONDS.
-local function warm(ids: { string })
+-- Draws each of `ids` at 1 px, all but see-through, in a HUD layer `name` under everything, for `seconds` (nil: always).
+local function warm(ids: { string }, name: string, seconds: number?)
 	local player = Players.LocalPlayer
 	local playerGui = player and player:FindFirstChildOfClass("PlayerGui")
 	if playerGui == nil or #ids == 0 then
 		return
 	end
 	local layer = Instance.new("ScreenGui")
-	layer.Name = "PreloadWarm"
+	layer.Name = name
 	layer.ResetOnSpawn = false
 	layer.IgnoreGuiInset = true
 	layer.DisplayOrder = -1000
@@ -52,9 +54,22 @@ local function warm(ids: { string })
 		label.Parent = layer
 	end
 	layer.Parent = playerGui
-	task.delay(Preload.WARM_SECONDS, function()
-		layer:Destroy()
-	end)
+	if seconds then
+		task.delay(seconds, function()
+			layer:Destroy()
+		end)
+	end
+end
+
+-- (switch washTidy, issue 3893) the wash's own pictures stay drawn for the whole visit: the first Dry can come long
+-- after WARM_SECONDS, and its picture was empty in the step list and on the wash bar while Roblox made it ready.
+Preload.WASH_LAYER = "WashPictures"
+local washWarm = false
+local function warmWash()
+	if not washWarm and LiveFlags.isOn(WashTidyRules.FLAG) then
+		washWarm = true
+		warm(WashTidyRules.pictureIds(Icons.IMAGES), Preload.WASH_LAYER, nil)
+	end
 end
 
 -- Fetches `ids` as ImageLabels, BATCH at a time, BATCH_GAP seconds apart.
@@ -120,12 +135,24 @@ function Preload.start()
 	started = true
 	task.spawn(function()
 		LiveFlags.waitForRead()
+		PictureReady.wait(PreloadRules.HUD_ALONE) -- (hudReady) the HUD's own pictures come before the wash's
+		warmWash()
+		ReplicatedStorage
+			:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. WashTidyRules.FLAG)
+			:Connect(warmWash)
+	end)
+	task.spawn(function()
+		LiveFlags.waitForRead()
 		if not LiveFlags.isOn(Preload.FLAG) then
 			return
 		end
 		local shop = LiveFlags.isOn(PreloadRules.SHOP_FLAG) -- (shopOnly, issue 2314) the Shop's pictures first
 		local hud = LiveFlags.isOn(PreloadRules.HUD_FLAG) -- (hudDeclutter, issue 2713) the HUD's own pictures first
-		warm(PreloadRules.warmList(Icons.IMAGES, Portraits.IMAGES, shop, hud))
+		warm(
+			PreloadRules.warmList(Icons.IMAGES, Portraits.IMAGES, shop, hud),
+			"PreloadWarm",
+			Preload.WARM_SECONDS
+		)
 		PictureReady.wait(PreloadRules.HUD_ALONE) -- (hudReady) the HUD's own pictures first, with nothing beside them
 		local labels: { Instance } = {}
 		-- the cats in play, the commonest first: PreloadRules.CATS of them load ahead, the rest when first drawn

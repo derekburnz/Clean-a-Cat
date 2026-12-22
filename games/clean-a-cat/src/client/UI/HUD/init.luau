@@ -619,6 +619,15 @@ local function redraw()
 				icon = iconOf(step, if place == current then meterStep else nil),
 				say = word,
 			})
+			-- (washTidy, issue 3893) the dry has a row of its own: the step after it keeps its row under it
+			if
+				oneList
+				and place == current
+				and meterStep == "dry"
+				and LiveFlags.isOn("washTidy") -- WashTidyRules.FLAG
+			then
+				table.insert(listSteps, { icon = iconOf(step), say = sayOf(step) })
+			end
 		end
 	end
 	StepList.set(listSteps, current or 0)

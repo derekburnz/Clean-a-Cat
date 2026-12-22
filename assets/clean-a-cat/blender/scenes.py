@@ -206,7 +206,9 @@ def builder_sheet(mat, out, close=False):
 def vip_views(mat, out):
     """#21: the VIP Room before it is built, on the graybox plot. VipLocked seen from inside the spa, an avatar at
     the door, and VipBuilding from above the yard's back corner, the open side of the frame showing. `out` is a folder:
-    the two pictures are 2026-11-23-vip-locked.png and 2026-11-23-vip-building.png in it."""
+    the two pictures are 2026-11-23-vip-locked.png and 2026-11-23-vip-building.png in it.
+    Old: the VIP Room is retired and the plot's back wall is solid at SpotVipDoor since issue 3962, so a run today
+    shows the door standing against wall."""
     import plot
     import vip
     F = plot.FLOOR

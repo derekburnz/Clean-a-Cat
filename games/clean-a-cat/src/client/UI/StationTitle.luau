@@ -4,7 +4,11 @@
 -- BangAnchor (or over its top), so it reads from across the square and never hides the sign's picture.
 --
 --   StationTitle.set(model, text)   shows `text` over `model`, or takes it away with nil
+--   StationTitle.hudBoxes()         (switch signClear, issue 3894) the boxes of the HUD pieces a name keeps off
+--   StationTitle.keepClear(model, blocks)  hides or shows the model's name by where it stands on the screen
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ReadyBangViewRules = require(Shared:WaitForChild("ReadyBangViewRules"))
@@ -15,6 +19,7 @@ local Kit = require(script.Parent:WaitForChild("Kit"))
 local StationTitle = {}
 
 local TEXT_ATTRIBUTE = "TitleText"
+local COVER = 0.4 -- a HUD piece over this share of the screen is a layer, not a button or a card
 
 -- Where the name hangs: the stand's BangAnchor, else its main part with the lift to the model's top.
 local function anchorOf(model: Model): (Instance?, number)
@@ -82,6 +87,72 @@ function StationTitle.set(model: Model, text: string?)
 	words.Parent = pill
 	pill.Parent = gui
 	gui.Parent = holder
+end
+
+-- (signClear) One box per HUD piece on show: the direct children of the HUD's root (the coins, the menu buttons, the
+-- goal card, the offers). A window (it has a Holder) and a full screen layer are not pieces.
+function StationTitle.hudBoxes(): { StationTitleViewRules.Box }
+	local boxes: { StationTitleViewRules.Box } = {}
+	local player = Players.LocalPlayer
+	local gui = if player then player:FindFirstChildOfClass("PlayerGui") else nil
+	local hud = if gui then gui:FindFirstChild("HUD") else nil
+	local root = if hud then hud:FindFirstChild("Root") else nil
+	if root == nil or not root:IsA("GuiObject") then
+		return boxes
+	end
+	local all = (root :: GuiObject).AbsoluteSize
+	for _, child in root:GetChildren() do
+		if not child:IsA("GuiObject") or not child.Visible or child:FindFirstChild("Holder") then
+			continue
+		end
+		local at, size = child.AbsolutePosition, child.AbsoluteSize
+		if size.X <= 0 or size.Y <= 0 or size.X * size.Y > all.X * all.Y * COVER then
+			continue
+		end
+		table.insert(boxes, { l = at.X, t = at.Y, r = at.X + size.X, b = at.Y + size.Y })
+	end
+	return boxes
+end
+
+-- (signClear) Hides the model's name while it stands over one of `blocks` or the top bar; nil `blocks` shows it.
+function StationTitle.keepClear(model: Model, blocks: { StationTitleViewRules.Box }?)
+	local gui = model:FindFirstChild(StationTitleViewRules.NAME, true)
+	if gui == nil or not gui:IsA("BillboardGui") then
+		return
+	end
+	local board = gui :: BillboardGui
+	local show = true
+	local camera = Workspace.CurrentCamera
+	local holder = board.Parent
+	if blocks and camera and holder then
+		local from: Vector3? = if holder:IsA("Attachment")
+			then (holder :: Attachment).WorldPosition
+			elseif holder:IsA("BasePart") then (holder :: BasePart).Position
+			else nil
+		if from then
+			local point, seen = camera:WorldToScreenPoint(from + board.StudsOffsetWorldSpace)
+			local text = board:GetAttribute(TEXT_ATTRIBUTE)
+			-- out of view it keeps what it was; nobody sees it
+			if not seen or point.Z > StationTitleViewRules.MAX_DISTANCE then
+				return
+			end
+			show = not StationTitleViewRules.hides(
+				StationTitleViewRules.box(
+					point.X,
+					point.Y,
+					point.Z,
+					tostring(text),
+					camera.ViewportSize.Y,
+					camera.FieldOfView
+				),
+				blocks,
+				not board.Enabled
+			)
+		end
+	end
+	if board.Enabled ~= show then
+		board.Enabled = show
+	end
 end
 
 return StationTitle

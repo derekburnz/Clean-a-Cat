@@ -2,6 +2,8 @@
 -- SpaFill (switch wallFill, issue 3665): finds the wall piece that closes the old VIP doorway in a plot, so the wall
 -- paint (SpaPlain) and a worn look's inside dress (SpaInside) treat it as part of the back wall. StationService draws
 -- it as SolidWallRules.FILL in the plot's Stations folder, a new copy each time the folder is drawn again.
+-- Since issue 3962 the doorway is wall in the plot models and StationService draws no such piece, so `of` always
+-- answers nil; this file goes with issue 3970.
 -- Server only.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 

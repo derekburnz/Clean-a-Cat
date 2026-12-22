@@ -30,10 +30,12 @@ local PlayGiftBoardRules = require(Shared:WaitForChild("PlayGiftBoardRules"))
 local PlayGiftRules = require(Shared:WaitForChild("PlayGiftRules"))
 local PlayGiftTopRules = require(Shared:WaitForChild("PlayGiftTopRules"))
 local RoundFill = require(script.Parent:WaitForChild("RoundFill"))
+local SmallFitRules = require(Shared:WaitForChild("SmallFitRules"))
 
 local Comfort = require(script.Parent:WaitForChild("Comfort"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
+local SmallFit = require(script.Parent:WaitForChild("SmallFit"))
 local Window = require(script.Parent:WaitForChild("Window"))
 
 local PlayGiftBoard = {}
@@ -104,6 +106,9 @@ local SIZES = {
 	},
 }
 type Sizes = typeof(SIZES.full)
+-- (smallFit) design px: the picture and the amount beside it on a phone's card
+local BESIDE_PIC = 44
+local BESIDE_WORDS = 24
 local TOP_TRIM_MAX = 6 -- (giftTop) the most design px each grid row gives back to the taller strip on a phone
 
 -- (giftTop, issue 3528) the strip as the next gift's card, design px: full, short, tiny as above. The card's picture
@@ -741,7 +746,8 @@ local function drawCards(
 	seconds: number,
 	got: number,
 	pending: boolean,
-	comeBack: boolean
+	comeBack: boolean,
+	beside: boolean
 ): number
 	local columns = PlayGiftBoardRules.COLUMNS
 	local cardW = math.floor((width - (columns - 1) * s.gap) / columns)
@@ -756,6 +762,7 @@ local function drawCards(
 
 	local resting = os.clock() - board.press.rest < PlayGiftBoardRules.CLAIM_GAP
 	local pillW = cardW - 16
+	local smallFit = SmallFit.on()
 	for _, view in PlayGiftBoardRules.cards(seconds, got) do
 		local card = board.cards[view.index]
 		if card == nil then
@@ -775,7 +782,25 @@ local function drawCards(
 		card.pic.Size = UDim2.fromOffset(s.pic, s.pic)
 		card.what.Position = UDim2.new(0.5, 0, 0, s.minutes + 6 + s.pic)
 		card.what.Size = UDim2.new(1, -8, 0, s.what + 3)
-		Kit.shrinkToFit(card.what, s.what)
+		card.what.TextXAlignment = Enum.TextXAlignment.Center
+		if smallFit and beside then
+			-- (smallFit, issue 3888) a phone's card has no room for the amount under its picture (the pill covered
+			-- half of it): the amount stands beside the picture, both in the middle of the room over the pill
+			local mid = s.cardH - (s.minutes + 6) - (s.pill + 5)
+			local picS = math.min(BESIDE_PIC, mid - 4)
+			local wordsW = math.min(wideOf(card.what.Text, BESIDE_WORDS), cardW - picS - 18)
+			local left = (cardW - picS - 6 - wordsW) / 2
+			local top = s.minutes + 6
+			card.pic.Position = UDim2.fromOffset(left + picS / 2, top + (mid - picS) / 2)
+			card.pic.Size = UDim2.fromOffset(picS, picS)
+			card.what.Position =
+				UDim2.fromOffset(left + picS + 6 + wordsW / 2, top + (mid - BESIDE_WORDS - 6) / 2)
+			card.what.Size = UDim2.fromOffset(wordsW, BESIDE_WORDS + 6)
+			card.what.TextXAlignment = Enum.TextXAlignment.Left
+			Kit.shrinkToFit(card.what, BESIDE_WORDS)
+		else
+			Kit.shrinkToFit(card.what, s.what)
+		end
 		card.pill.Position = UDim2.new(0.5, 0, 1, -5)
 		card.pill.Size = UDim2.fromOffset(pillW, s.pill)
 		-- (textSizeFit, issue 3045) the word grows with the player's text size only as far as the pill's round ends hold
@@ -884,6 +909,8 @@ redraw = function(board: Board)
 		trimmed.cardH = s.cardH - trim
 		s = trimmed
 	end
+	-- (smallFit) decided before the fill below, so a tab's frame settling never moves the amounts about
+	local beside = SmallFitRules.beside(s.cardH, s.minutes, s.pic, s.what, s.pill)
 	local rows = math.max(1, math.ceil(#board.cards / PlayGiftBoardRules.COLUMNS))
 	local per = math.floor(last.fill / rows)
 	if per > 0 then
@@ -897,7 +924,8 @@ redraw = function(board: Board)
 		PlayGiftBoardRules.strip(last.seconds, last.got).done,
 		LiveFlags.isOn(PlayGiftBoardRules.TOMORROW_FLAG)
 	)
-	local gridH: number = drawCards(board, s, last.width, last.seconds, last.got, pending, comeBack)
+	local gridH: number =
+		drawCards(board, s, last.width, last.seconds, last.got, pending, comeBack, beside)
 	drawShade(board, s, last.width, gridH, comeBack)
 	board.root.Size = UDim2.fromOffset(last.width, stripH + s.gap + gridH)
 end

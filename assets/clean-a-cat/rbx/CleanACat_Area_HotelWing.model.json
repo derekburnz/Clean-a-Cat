@@ -127,38 +127,6 @@
      }
     },
     {
-     "name": "SpotHotelEnter2",
-     "className": "Attachment",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         -7.0,
-         0.29,
-         -4.85
-        ],
-        "orientation": [
-         [
-          1.0,
-          0.0,
-          0.0
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ]
-        ]
-       }
-      }
-     }
-    },
-    {
      "name": "SpotHotelDesk",
      "className": "Attachment",
      "properties": {
@@ -1757,7 +1725,7 @@
       "position": [
        -12.0,
        0.0925,
-       0.725
+       0.7775
       ],
       "orientation": [
        [
@@ -1781,7 +1749,7 @@
     "Size": [
      46.78,
      0.055,
-     0.75
+     0.645
     ],
     "Color": [
      1.0,
@@ -2294,105 +2262,7 @@
     "CFrame": {
      "CFrame": {
       "position": [
-       -9.0,
-       1.24,
-       0.64
-      ],
-      "orientation": [
-       [
-        1.0,
-        0.0,
-        0.0
-       ],
-       [
-        0.0,
-        1.0,
-        0.0
-       ],
-       [
-        0.0,
-        0.0,
-        1.0
-       ]
-      ]
-     }
-    },
-    "Size": [
-     10.87,
-     2.5,
-     0.52
-    ],
-    "Color": [
-     0.6588,
-     0.902,
-     0.8118
-    ],
-    "Material": "SmoothPlastic",
-    "Anchored": true,
-    "CanCollide": true,
-    "CanTouch": false,
-    "CastShadow": true,
-    "TopSurface": "Smooth",
-    "BottomSurface": "Smooth"
-   }
-  },
-  {
-   "name": "CleanACat_Area_HotelWing",
-   "className": "Part",
-   "properties": {
-    "CFrame": {
-     "CFrame": {
-      "position": [
-       -9.0,
-       2.577,
-       0.685
-      ],
-      "orientation": [
-       [
-        1.0,
-        0.0,
-        0.0
-       ],
-       [
-        0.0,
-        1.0,
-        0.0
-       ],
-       [
-        0.0,
-        0.0,
-        1.0
-       ]
-      ]
-     }
-    },
-    "Size": [
-     11.02,
-     0.26,
-     0.55
-    ],
-    "Color": [
-     1.0,
-     0.9765,
-     0.949
-    ],
-    "Material": "SmoothPlastic",
-    "Anchored": true,
-    "CanCollide": false,
-    "CanTouch": false,
-    "CastShadow": true,
-    "TopSurface": "Smooth",
-    "BottomSurface": "Smooth"
-   }
-  },
-  {
-   "name": "CleanACat_Area_HotelWing",
-   "className": "Part",
-   "properties": {
-    "CFrame": {
-     "CFrame": {
-      "position": [
-       -29.6775,
+       -19.6775,
        1.24,
        0.6625
       ],
@@ -2416,7 +2286,7 @@
      }
     },
     "Size": [
-     12.225,
+     32.225,
      2.5,
      0.475
     ],
@@ -2441,7 +2311,7 @@
     "CFrame": {
      "CFrame": {
       "position": [
-       -29.595,
+       -19.595,
        2.577,
        0.73
       ],
@@ -2465,7 +2335,7 @@
      }
     },
     "Size": [
-     12.21,
+     32.21,
      0.26,
      0.46
     ],
@@ -5354,7 +5224,7 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         -29.76,
+         -19.76,
          6.025,
          0.605
         ],
@@ -5378,7 +5248,7 @@
        }
       },
       "Size": [
-       12.48,
+       32.48,
        11.89,
        0.27
       ],
@@ -5397,7 +5267,7 @@
       "PivotOffset": {
        "CFrame": {
         "position": [
-         29.76,
+         19.76,
          -6.025,
          -0.605
         ],
@@ -5481,55 +5351,6 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         -9.0,
-         6.025,
-         0.605
-        ],
-        "orientation": [
-         [
-          1.0,
-          0.0,
-          0.0
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       10.96,
-       11.89,
-       0.27
-      ],
-      "Color": [
-       1.0,
-       0.9647,
-       0.9255
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": true,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_HotelWing_WallArt",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
          0.0,
          10.793,
          0.6
@@ -5555,55 +5376,6 @@
       },
       "Size": [
        7.06,
-       2.346,
-       0.26
-      ],
-      "Color": [
-       1.0,
-       0.9647,
-       0.9255
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": true,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_HotelWing_WallArt",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         -19.0,
-         10.793,
-         0.598
-        ],
-        "orientation": [
-         [
-          1.0,
-          0.0,
-          0.0
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       9.06,
        2.346,
        0.26
       ],
