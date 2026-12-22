@@ -1,6 +1,6 @@
 --!strict
 -- FIXTURE, not game code: src/shared/SaveSchema.luau as the build on live has it.
--- Live build: c0ca879887520ea25778498d97515470f142dd08
+-- Live build: a0c73ffa4ad5d5a35bbdea24059ff5f203e1305d
 -- Written by tools/live-save-fixture.sh; never edit by hand. tests/specs/SaveCompat.spec.luau reads it.
 -- SaveSchema: what one player's save holds, and how an old save is brought up to date. Pure (no Roblox services),
 -- so tests/specs/SaveSchema.spec.luau checks it.
@@ -119,6 +119,10 @@ export type Save = {
 	-- (switch eventGacha, issue 2194; EventGachaRules) the snow globe rolls: { rolls, pity (rolls since the last
 	-- Legendary), shards }. Nil in a save that never rolled; an old server keeps it untouched.
 	bellsGacha: { [string]: any }?,
+	-- (switch globeGift, issue 3752; EventGachaRules.giveWelcome) true once the one free welcome Snow Globe roll was
+	-- given. Top level, not in bellsGacha, because an old server rewrites bellsGacha without unknown keys on every roll.
+	-- Nil in a save that never got it; an old server keeps it untouched (and gives no welcome roll itself).
+	bellsGlobeGift: boolean?,
 	-- (issue 2235; ChristmasRules.cleanSources) where each owned Winter Bells item came from, by item id: "bells",
 	-- "present", "shards" or "robux". Nil in a save that never got one after this field; an item with no entry counts
 	-- as "bells". Only the server writes it. Robux items add no collection luck.
