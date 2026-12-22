@@ -194,4 +194,45 @@ return function()
 			expect(least).to.be.near(0.2, 1e-4)
 		end)
 	end)
+
+	describe("BuildScene on a real thing (sceneReal, issue 3979)", function()
+		local LiveFlags = require(game:GetService("ReplicatedStorage").Shared.LiveFlags)
+		it("ships behind a switch that starts off", function()
+			expect(table.find(LiveFlags.KEYS, BuildScene.REAL_FLAG)).to.be.ok()
+			expect(LiveFlags.OFF_BY_DEFAULT[BuildScene.REAL_FLAG]).to.equal(true)
+		end)
+		it("has no real thing for any build while the switch is off", function()
+			for _, id in { "SecondTub", "ThirdTub", "FourthTub", "Dryer" } do
+				expect(BuildScene.subjectOf(id)).to.equal(nil)
+			end
+		end)
+		it("frames a thing that is worked on closer than one that drops in", function()
+			expect(BuildScene.REAL_DROP < 10).to.equal(true)
+		end)
+		it("puffs dust on beats that all land before the work ends", function()
+			local workEnd = BuildScene.IN + BuildScene.HOLD_GHOST + BuildScene.WORK
+			for j = 1, BuildScene.REAL_PUFFS do
+				expect((BuildScene.pieceFall(workEnd, j, BuildScene.REAL_PUFFS))).to.equal(1)
+			end
+			expect((BuildScene.pieceFall(BuildScene.IN, 1, BuildScene.REAL_PUFFS))).to.equal(0)
+		end)
+		it("knows the wash tub stands on its mat, and not on a jug at its rim", function()
+			-- a thing's middle is given in the build's own box
+			local matSize = Vector3.new(9, 0.2, 9)
+			local tubSize = Vector3.new(6, 5, 5)
+			expect(BuildScene.standsOn(Vector3.new(0, 2.4, 0), matSize, tubSize)).to.equal(true)
+			-- the jug sits on the tub: the tub's underside is far under the jug's top
+			expect(BuildScene.standsOn(Vector3.new(2, -0.5, -2), Vector3.one, tubSize)).to.equal(
+				false
+			)
+			-- a tub beside a rug, and a lamp hanging well over one, do not stand on it
+			expect(BuildScene.standsOn(Vector3.new(12, 2.4, 0), matSize, tubSize)).to.equal(false)
+			expect(BuildScene.standsOn(Vector3.new(0, 12, 0), matSize, tubSize)).to.equal(false)
+		end)
+		it("finds the wash tub by the name every tub look keeps", function()
+			local Effects = Client:WaitForChild("Effects")
+			local TubLife = require(Effects:WaitForChild("TubLife")) :: any
+			expect(BuildScene.TUB_NAME).to.equal(TubLife.TUB_NAME)
+		end)
+	end)
 end

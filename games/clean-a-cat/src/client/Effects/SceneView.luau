@@ -336,6 +336,9 @@ export type Spec = {
 	viewport: Vector2,
 	skip: { Instance }, -- looked past: the scene's own copies, the hidden real build, characters
 	extras: { Extra }?, -- SceneView.extras
+	-- things that stand on the box (the wash tub on its mat): the camera never stands in them and they never fill
+	-- the screen, but they are part of the picture, not a wall, so the box is looked for past them
+	carried: { Instance }?,
 	turns: { number }?,
 	steps: { Step }?,
 }
@@ -350,6 +353,27 @@ export type Pick = {
 
 function SceneView.pick(spec: Spec): Pick?
 	local look = lookFor(spec.skip, spec.extras)
+	local sight = look
+	local carried = spec.carried
+	if carried and #carried > 0 then
+		local past = table.clone(spec.skip)
+		table.move(carried, 1, #carried, #past + 1, past)
+		local kept: { Extra } = {}
+		local given: { Extra } = spec.extras or {}
+		for _, extra in given do
+			local onIt = false
+			for _, thing in carried do
+				if (extra.part :: Instance) == thing or extra.part:IsDescendantOf(thing) then
+					onIt = true
+					break
+				end
+			end
+			if not onIt then
+				table.insert(kept, extra)
+			end
+		end
+		sight = lookFor(past, kept)
+	end
 	local half = spec.size / 2
 	local grown = half + Vector3.new(SceneView.GROW, SceneView.GROW, SceneView.GROW)
 	local points = SceneView.points(half)
@@ -386,7 +410,7 @@ function SceneView.pick(spec: Spec): Pick?
 			-- these do not run from the box outward (a sign's box reaches into the wall it hangs on)
 			local t = SceneView.enter(o, point - o, grown)
 			local at = spec.box:PointToWorldSpace(o + (point - o) * t)
-			if clearWith(look, eye, at - eye) then
+			if clearWith(sight, eye, at - eye) then
 				count += 1
 			elseif index == 1 then
 				break -- the middle of the box must be in sight
