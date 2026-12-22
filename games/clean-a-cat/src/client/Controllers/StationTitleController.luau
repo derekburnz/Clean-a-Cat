@@ -14,8 +14,8 @@ local StationTitleViewRules = require(Shared:WaitForChild("StationTitleViewRules
 local TownMapRules = require(Shared:WaitForChild("TownMapRules"))
 local TownPropRules = require(Shared:WaitForChild("TownPropRules"))
 
-local UI = require(script.Parent.Parent:WaitForChild("UI"))
 local StationTitle = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("StationTitle"))
+local UI = require(script.Parent.Parent:WaitForChild("UI"))
 
 local StationTitleController = {}
 
