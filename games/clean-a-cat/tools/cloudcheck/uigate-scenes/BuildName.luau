@@ -19,6 +19,9 @@ local FLAGS = {
 	"buildCatalogue",
 	"menuIcons",
 	"hudQuick",
+	"windowFit", -- the window clear of the coins and the X, as every place with hudQuick runs it
+	"windowClear",
+	"windowCentre",
 	"buildName",
 	"decorInBuild",
 }
