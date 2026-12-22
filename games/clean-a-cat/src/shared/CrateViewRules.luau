@@ -703,7 +703,10 @@ function CrateViewRules.slotBits(
 		table.insert(out, { icon = "Coins", text = plus(tips) })
 	end
 	if bells > 0 then
-		table.insert(out, { icon = "WinterBell", text = plus(math.min(bells, CrateRules.BELLS_CAP)) })
+		table.insert(
+			out,
+			{ icon = "WinterBell", text = plus(math.min(bells, CrateRules.BELLS_CAP)) }
+		)
 	end
 	for _, key in PerkRules.EXTRA do
 		local share = extra[key] or 0

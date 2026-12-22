@@ -43,7 +43,9 @@ local function check(tile)
 	local tileEnd = tile.AbsolutePosition.Y + tile.AbsoluteSize.Y
 	local seen = {}
 	for _, line in stack:GetDescendants() do
-		if line:IsA("TextLabel") and (line.Name == "Gives" or string.match(line.Name, "^Also%d$")) then
+		if
+			line:IsA("TextLabel") and (line.Name == "Gives" or string.match(line.Name, "^Also%d$"))
+		then
 			local bottom = line.AbsolutePosition.Y + line.AbsoluteSize.Y
 			table.insert(seen, line.Text)
 			if string.find(line.Text, "+0%", 1, true) then
@@ -52,7 +54,8 @@ local function check(tile)
 			local left = line.AbsolutePosition.X
 			if
 				left < tile.AbsolutePosition.X - 0.5
-				or left + line.AbsoluteSize.X > tile.AbsolutePosition.X + tile.AbsoluteSize.X + 0.5
+				or left + line.AbsoluteSize.X
+					> tile.AbsolutePosition.X + tile.AbsoluteSize.X + 0.5
 			then
 				error(`PetTileClear: {tile.Name}'s "{line.Text}" runs past its tile's side`, 0)
 			end

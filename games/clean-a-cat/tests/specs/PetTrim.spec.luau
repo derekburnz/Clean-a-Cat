@@ -82,19 +82,22 @@ return function()
 			end
 		end)
 
-		it("keeps a perk bigger on a rarer pet, and a one star Legendary over a three star Epic", function()
-			expect(PerkRules.TRIM_SHARE.Rare > PerkRules.TRIM_SHARE.Uncommon).to.equal(true)
-			expect(PerkRules.TRIM_SHARE.Epic > PerkRules.TRIM_SHARE.Rare).to.equal(true)
-			expect(PerkRules.LADDER_FLOOR.Legendary > PerkRules.TRIM_SHARE.Epic).to.equal(true)
-			local pets = byRarity()
-			for _, top in pets.Legendary do
-				for _, epic in pets.Epic do
-					local one = score(PerkRules.ofPet(top, 1, true, true, true))
-					local three = score(PerkRules.ofPet(epic, 3, true, true, true))
-					expect(one > three).to.equal(true)
+		it(
+			"keeps a perk bigger on a rarer pet, and a one star Legendary over a three star Epic",
+			function()
+				expect(PerkRules.TRIM_SHARE.Rare > PerkRules.TRIM_SHARE.Uncommon).to.equal(true)
+				expect(PerkRules.TRIM_SHARE.Epic > PerkRules.TRIM_SHARE.Rare).to.equal(true)
+				expect(PerkRules.LADDER_FLOOR.Legendary > PerkRules.TRIM_SHARE.Epic).to.equal(true)
+				local pets = byRarity()
+				for _, top in pets.Legendary do
+					for _, epic in pets.Epic do
+						local one = score(PerkRules.ofPet(top, 1, true, true, true))
+						local three = score(PerkRules.ofPet(epic, 3, true, true, true))
+						expect(one > three).to.equal(true)
+					end
 				end
 			end
-		end)
+		)
 
 		it("keeps a Garden pet's speed and a Royal pet's rare cats", function()
 			for kind, power in CrateRules.POWERS do
@@ -122,33 +125,39 @@ return function()
 			end
 		end)
 
-		it("gives the Jester tips and rare cats alone, and the Icicle tips and two perks", function()
-			local jester = PerkRules.ofPet("Jester", 1, true, true, true)
-			expect(jester.tips).to.be.near(0.2, 1e-9)
-			expect(jester.rarer).to.be.near(0.15, 1e-9)
-			expect(jester.patience + jester.speed + jester.helperSpeed).to.equal(0)
-			local icicle = PerkRules.ofPet("Icicle", 1, true, true, true)
-			expect(icicle.patience).to.be.near(0.2, 1e-9)
-			expect(icicle.helperSpeed).to.be.near(0.2, 1e-9)
-		end)
-
-		it("keeps the order in a winter event, when a Snow pet's bells stand in for its tips", function()
-			local pets = byRarity()
-			local function now(kind: string): number
-				local perks = PerkRules.ofPet(kind, 1, true, true, true)
-				local bells = PerkRules.bellsOf(kind, 1, true)
-				return score(perks) + (if bells > 0 then bells - perks.tips else 0)
+		it(
+			"gives the Jester tips and rare cats alone, and the Icicle tips and two perks",
+			function()
+				local jester = PerkRules.ofPet("Jester", 1, true, true, true)
+				expect(jester.tips).to.be.near(0.2, 1e-9)
+				expect(jester.rarer).to.be.near(0.15, 1e-9)
+				expect(jester.patience + jester.speed + jester.helperSpeed).to.equal(0)
+				local icicle = PerkRules.ofPet("Icicle", 1, true, true, true)
+				expect(icicle.patience).to.be.near(0.2, 1e-9)
+				expect(icicle.helperSpeed).to.be.near(0.2, 1e-9)
 			end
-			for low = 1, #ORDER - 1 do
-				for _, a in pets[ORDER[low + 1]] do
-					for _, b in pets[ORDER[low]] do
-						if now(a) <= now(b) then
-							error(`{a} ({now(a)}) does not beat {b} ({now(b)})`)
+		)
+
+		it(
+			"keeps the order in a winter event, when a Snow pet's bells stand in for its tips",
+			function()
+				local pets = byRarity()
+				local function now(kind: string): number
+					local perks = PerkRules.ofPet(kind, 1, true, true, true)
+					local bells = PerkRules.bellsOf(kind, 1, true)
+					return score(perks) + (if bells > 0 then bells - perks.tips else 0)
+				end
+				for low = 1, #ORDER - 1 do
+					for _, a in pets[ORDER[low + 1]] do
+						for _, b in pets[ORDER[low]] do
+							if now(a) <= now(b) then
+								error(`{a} ({now(a)}) does not beat {b} ({now(b)})`)
+							end
 						end
 					end
 				end
 			end
-		end)
+		)
 	end)
 
 	describe("petTileClear", function()

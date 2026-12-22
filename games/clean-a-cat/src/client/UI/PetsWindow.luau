@@ -34,10 +34,10 @@ local CrateRules = require(Shared:WaitForChild("CrateRules"))
 local CrateViewRules = require(Shared:WaitForChild("CrateViewRules"))
 local EquipBestRules = require(Shared:WaitForChild("EquipBestRules"))
 local FuseAllRules = require(Shared:WaitForChild("FuseAllRules"))
-local PerkRules = require(Shared:WaitForChild("PerkRules"))
 local HotelViewRules = require(Shared:WaitForChild("HotelViewRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local PawLess = require(Shared:WaitForChild("PawLess"))
+local PerkRules = require(Shared:WaitForChild("PerkRules"))
 local PlainWordsRules = require(Shared:WaitForChild("PlainWordsRules"))
 
 local BonusPic = require(script.Parent:WaitForChild("BonusPic"))
@@ -1237,7 +1237,7 @@ function PetsWindow.redraw()
 	)
 	pairLines = false
 	local over = tileHeight(s, twoLines, anyAlso) - tallest
-	local _, pieceW = pairPiece("+100% rare", s) -- the widest number a perk has, a third star's
+	local _, pieceW = pairPiece("+90% rare", s) -- as wide as any perk: three stars of a Legendary
 	if
 		over > 0
 		and 2 * pieceW + PAIR_GAP <= cellW - 8
