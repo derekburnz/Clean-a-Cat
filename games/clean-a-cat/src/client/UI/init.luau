@@ -1367,6 +1367,11 @@ function UI.setPetsAway(away: { [number]: boolean })
 	PetsWindow.setAway(away)
 end
 
+-- (hotelExpeditions, issue 3861) The ids of the player's pets out on an expedition, marked there the same way.
+function UI.setPetsOut(out: { [number]: boolean })
+	PetsWindow.setOut(out)
+end
+
 -- Settings' "Send feedback": shown while `on`, with the sends this visit and the most a visit allows (issue 1081).
 function UI.setFeedback(on: boolean, sent: number, most: number)
 	SettingsCard.setFeedback(on, sent, most)

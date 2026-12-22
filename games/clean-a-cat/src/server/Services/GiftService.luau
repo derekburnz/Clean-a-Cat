@@ -482,7 +482,9 @@ local function onVerify(player: Player, raw: unknown)
 		player,
 		if given and grant.coins
 			then `+{FreeRewardRules.LIKE_COINS} coins and {gift}! Thank you for joining us`
-			elseif given then `{gift} is yours! Thank you for joining us`
+			elseif
+				given
+			then `{if crate then "A gift crate" else GiftRules.PET} is yours! Thank you for joining us`
 			elseif grant.coins then `+{FreeRewardRules.LIKE_COINS} coins! Thank you for joining us`
 			else "You're in the group. Thank you for joining us!"
 	)

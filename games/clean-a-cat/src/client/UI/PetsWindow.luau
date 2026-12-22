@@ -192,10 +192,22 @@ local FIT_SIDE = 26 -- design px kept clear at each side of the bigger picture, 
 local FIT_TOP = 4 -- the tile's top padding with petFit (was 8): the bigger circle starts nearer the tile's top
 local ASLEEP = Color3.fromHex("DDEBFF") -- the hotel window's asleep blue
 local ZZZ_DOWN = 12 -- design px: the "Zzz" plate's middle below the picture's top, so the list never cuts its top
+local ZZZ_SLOT = 10 -- design px: under a slot tick, its right edge this far onto the picture; it grows to the left
 local ZZZ_LEFT = -6 -- design px: its middle left of the picture's edge, so most of it stands off the picture
 local pets: { CrateRules.Pet } = {}
 local hired: { [string]: boolean } = {}
-local away: { [number]: boolean } = {} -- (hotelPets, issue 2001) the pets asleep in the Cat Hotel, by id
+-- (hotelPets, issue 2001) the pets asleep in the Cat Hotel, by id, and (issue 3861) the pets out on an expedition; `away`
+-- is both together, the pets the server keeps out of slots and fuses
+local asleepIn: { [number]: boolean } = {}
+local outOn: { [number]: boolean } = {}
+local away: { [number]: boolean } = {}
+
+-- How many of a tile's pets are in `list`. With petSingles a tile is one pet and its ids hold its twins too: only its
+-- own counts, or one sleeping pet marked every twin's tile (issue 3861).
+local function countIn(group: CrateViewRules.Group, list: { [number]: boolean }): number
+	return HotelViewRules.asleep(if group.own then { group.own } else group.ids, list)
+end
+
 local picked = CrateRules.PLAYER_SLOT
 local pickOnOpen: string? = nil -- the slot the next open starts on (a helper's pet box in Helpers, issue 929)
 local secondSlot = false -- the Second pet slot pass (Pass_SecondPetSlot): two slots a row
@@ -641,19 +653,25 @@ local function drawTile(
 	end
 	-- (hotelPets) "Zzz" while one of them is asleep in the Cat Hotel: it cannot go to a slot or be fused until it is
 	-- collected, and the mark says why before a tap does. Issue 2398: a small plate on the picture's top left corner,
-	-- mostly off the picture (beside the slot tick when there is one), so it never hides the cat's face
-	local asleep = HotelViewRules.asleep(group.ids, away)
+	-- mostly off the picture (under the slot tick when there is one), so it never hides the cat's face
+	local asleep = countIn(group, away)
 	if asleep > 0 then
 		-- (textSizeFit, issue 2982) the plate keeps its size at a bigger Roblox text size, so it never hides more of the cat
 		local zzz = words("Asleep", pic, Kit.keepText(18))
-		zzz.AnchorPoint = Vector2.new(0.5, 0.5)
-		zzz.Position = UDim2.fromOffset(if #group.slots > 0 then 30 else ZZZ_LEFT, ZZZ_DOWN)
+		zzz.AnchorPoint = Vector2.new(if #group.slots > 0 then 1 else 0.5, 0.5)
+		-- beside a slot tick it hangs under the tick, off the picture the same way (issue 3861: right of the tick it hid a
+		-- third of the cat)
+		zzz.Position = if #group.slots > 0
+			then UDim2.new(0, ZZZ_SLOT, 0.1, 15 + ZZZ_DOWN)
+			else UDim2.fromOffset(ZZZ_LEFT, ZZZ_DOWN)
 		zzz.AutomaticSize = Enum.AutomaticSize.X
 		zzz.Size = UDim2.fromOffset(0, 24)
 		zzz.BackgroundTransparency = 0
 		zzz.BackgroundColor3 = ASLEEP
 		zzz.ZIndex = 3
-		zzz.Text = if asleep > 1 then ` Zzz x{asleep} ` else " Zzz "
+		-- (issue 3861) a pet out on an expedition is not asleep: its plate says Out
+		local word = if countIn(group, outOn) > 0 then "Out" else "Zzz"
+		zzz.Text = if asleep > 1 then ` {word} x{asleep} ` else ` {word} `
 		Kit.corner(zzz, UDim.new(0, 10))
 		Kit.stroke(zzz, 2).ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 	end
@@ -999,7 +1017,7 @@ local function tileSig(group: CrateViewRules.Group, ctx: string): string
 	return `{ctx}|{group.kind}|{group.rarity}|{group.star}|{group.count}|{group.canFuse}|{table.concat(
 		group.ids,
 		","
-	)}|{table.concat(group.slots, ",")}|{HotelViewRules.asleep(group.ids, away)}`
+	)}|{table.concat(group.slots, ",")}|{countIn(group, away)}|{countIn(group, outOn)}`
 end
 
 local function clear(container: Instance)
@@ -1114,7 +1132,7 @@ function PetsWindow.redraw()
 	end
 
 	-- the pets
-	local groups = CrateViewRules.tiles(pets, LiveFlags.isOn(CrateViewRules.SINGLES_FLAG))
+	local groups = CrateViewRules.tiles(pets, LiveFlags.isOn(CrateViewRules.SINGLES_FLAG), away)
 	if LiveFlags.isOn(FuseAllRules.FLAG) then
 		-- (fuseAll) the pets that can fuse first, every tile of that pet and star together
 		groups = FuseAllRules.fuseFirst(groups, function(group: CrateViewRules.Group): string
@@ -1371,7 +1389,14 @@ function PetsWindow.redraw()
 				end
 			end
 		end
-		bestMoves = EquipBestRules.plan(pets, open)
+		-- a pet that is away takes no slot (the server skips it), so the best of the pets at home go on (issue 3861)
+		local home: { CrateRules.Pet } = {}
+		for _, pet in pets do
+			if not away[pet.id] then
+				table.insert(home, pet)
+			end
+		end
+		bestMoves = EquipBestRules.plan(home, open)
 		local ready = #bestMoves > 0
 		if LiveFlags.isOn(BEST_ALWAYS_FLAG) then
 			ready = os.clock() >= bestFlashUntil -- (bestAlways) Equip Best unless a tap's "Best on" is showing
@@ -1441,13 +1466,27 @@ function PetsWindow.set(
 	end
 end
 
--- (hotelPets) Which pets are asleep in the Cat Hotel (HotelRules.away), from HotelController.
-function PetsWindow.setAway(newAway: { [number]: boolean })
-	away = newAway
+local function awayChanged()
+	away = table.clone(asleepIn)
+	for id in outOn do
+		away[id] = true
+	end
 	local p = parts
 	if p and p.window.layer.Visible then
 		PetsWindow.redraw()
 	end
+end
+
+-- (hotelPets) Which pets are asleep in the Cat Hotel (HotelRules.away), from HotelController.
+function PetsWindow.setAway(newAway: { [number]: boolean })
+	asleepIn = newAway
+	awayChanged()
+end
+
+-- (hotelExpeditions, issue 3861) Which pets are out on an expedition (ExpeditionRules.away), from ExpeditionController.
+function PetsWindow.setOut(newOut: { [number]: boolean })
+	outOn = newOut
+	awayChanged()
 end
 
 function PetsWindow.setNames(newNames: { [string]: string }, on: boolean)
