@@ -113,7 +113,12 @@ end
 
 -- (giftTick) How far along the strip a roll of `seconds` starts, so it moves as fast as one of `full` seconds that
 -- starts at `first`: a shorter roll passes fewer cards, never faster ones.
-function GiftRevealRules.rollFrom(first: number, stop: number, seconds: number, full: number): number
+function GiftRevealRules.rollFrom(
+	first: number,
+	stop: number,
+	seconds: number,
+	full: number
+): number
 	return stop - (stop - first) * math.clamp(seconds / full, 0, 1)
 end
 
