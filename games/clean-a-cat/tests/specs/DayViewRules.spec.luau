@@ -190,6 +190,29 @@ return function()
 		end)
 	end)
 
+	describe("DayViewRules.hello", function()
+		it("says the event started and what it does, with a picture, for every event", function()
+			for _, entry in DayRules.WITH_BUILD do
+				local title, says, picture = DayViewRules.hello(entry.id)
+				expect(string.find(title :: string, " started!", 1, true) ~= nil).to.equal(true)
+				expect(#(says :: string) > 0 and #(says :: string) <= 22).to.equal(true)
+				expect(picture).to.equal(DayViewRules.PICTURES[entry.id])
+			end
+		end)
+
+		it("takes its numbers from the rules", function()
+			local _, lucky = DayViewRules.hello("LuckyDay")
+			expect(lucky).to.equal("2x rare cats")
+			local _, build = DayViewRules.hello("BuildDay")
+			expect(build).to.equal("Builds go 5x faster")
+		end)
+
+		it("says nothing for no event", function()
+			expect(DayViewRules.hello(nil)).to.equal(nil)
+			expect(DayViewRules.hello("Nope")).to.equal(nil)
+		end)
+	end)
+
 	describe("DayViewRules.clock", function()
 		it("reads a 12 hour time", function()
 			expect(DayViewRules.clock(16, 0)).to.equal("4:00 PM")

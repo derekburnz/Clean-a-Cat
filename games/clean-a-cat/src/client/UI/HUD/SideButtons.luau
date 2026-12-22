@@ -754,6 +754,7 @@ function SideButtons.onChanged(fn: () -> ())
 		POLISH.flag,
 		ROW.flag,
 		MenuIcons.FLAG,
+		MenuIcons.NAME_FLAG,
 		DECLUTTER_FLAG,
 	}
 	for _, spec in SideButtons.BUTTONS do

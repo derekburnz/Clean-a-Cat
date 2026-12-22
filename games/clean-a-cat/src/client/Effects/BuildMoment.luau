@@ -53,6 +53,7 @@ local Workspace = game:GetService("Workspace")
 local BuilderPuff = require(script.Parent:WaitForChild("BuilderPuff"))
 local BuilderRounds = require(script.Parent:WaitForChild("BuilderRounds"))
 local Effects = require(script.Parent)
+local SceneView = require(script.Parent:WaitForChild("SceneView"))
 
 local BuildMoment = {}
 
@@ -568,6 +569,84 @@ local function runDrop(scene: DropScene, onStart: (() -> ())?): boolean
 	return true
 end
 
+-- The moment's shot of a build whose box is `box` and `size`, for a player's camera at `from` on a screen of
+-- `viewport` pixels with vertical field of view `fov`: where the camera goes, what it looks at, and the flat way
+-- from the build to the camera and its side. `drop` picks the drop version's framing. play and the scene check
+-- (tools/cloudcheck/scenecheck) both call this, so what is checked is what plays.
+function BuildMoment.shotOf(
+	box: CFrame,
+	size: Vector3,
+	from: CFrame,
+	viewport: Vector2,
+	fov: number,
+	drop: boolean?,
+	skip: { Instance }?,
+	root: Instance?
+): (CFrame?, Vector3, Vector3, Vector3)
+	-- seen from the side the player's camera is on, so the move is short and nothing new is in the way
+	local flat = Vector3.new(from.Position.X - box.Position.X, 0, from.Position.Z - box.Position.Z)
+	local toward = if flat.Magnitude > 0.5 then flat.Unit else box.LookVector
+	local side = Vector3.new(0, 1, 0):Cross(toward)
+	if SceneView.on() then
+		-- (sceneSure, issue 3944) only a spot that was tested: room round the camera, a clear screen, the build in
+		-- sight; nil when there is none (play then shows no moment)
+		local focus, dist = box.Position, 0
+		if drop == true then
+			local floor = box.Position.Y - size.Y / 2
+			local dropH = math.clamp(size.Y + 6, 10, 20)
+			local aspect = if viewport.Y > 0 then viewport.X / viewport.Y else 16 / 9
+			local lookUp
+			dist, lookUp = BuildMoment.dropFrame(size.X, size.Y, size.Z, dropH, fov, aspect)
+			focus = Vector3.new(box.Position.X, floor + lookUp, box.Position.Z)
+		else
+			local _, camOut = BuildMoment.standOff(size.X, size.Y, size.Z)
+			dist = camOut
+		end
+		local looked = skip or {}
+		local pick = SceneView.pick({
+			box = box,
+			size = size,
+			focus = focus,
+			toward = toward,
+			dist = dist,
+			side = 3,
+			fov = fov,
+			viewport = viewport,
+			skip = looked,
+			extras = if root then SceneView.extras(root, looked) else nil,
+		})
+		if pick == nil then
+			return nil, focus, toward, side
+		end
+		return CFrame.lookAt(pick.eye, focus),
+			focus,
+			pick.toward,
+			Vector3.new(0, 1, 0):Cross(pick.toward)
+	end
+	if drop == true then
+		local floor = box.Position.Y - size.Y / 2
+		local dropH = math.clamp(size.Y + 6, 10, 20)
+		local aspect = if viewport.Y > 0 then viewport.X / viewport.Y else 16 / 9
+		local dist, lookUp = BuildMoment.dropFrame(size.X, size.Y, size.Z, dropH, fov, aspect)
+		local focus = Vector3.new(box.Position.X, floor + lookUp, box.Position.Z)
+		return CFrame.lookAt(
+			focus + toward * dist + side * 3 + Vector3.yAxis * (dist * 0.12),
+			focus
+		),
+			focus,
+			toward,
+			side
+	end
+	local _, camOut, camUp = BuildMoment.standOff(size.X, size.Y, size.Z)
+	return CFrame.lookAt(
+		box.Position + toward * camOut + side * 3 + Vector3.yAxis * camUp,
+		box.Position
+	),
+		box.Position,
+		toward,
+		side
+end
+
 -- (issue 2571) The second value says why a moment did not start, for the Studio output (EffectsController).
 function BuildMoment.play(
 	build: Model,
@@ -604,38 +683,41 @@ function BuildMoment.play(
 	if (from.Position - box.Position).Magnitude > range then
 		return false, `the build is more than {range} studs from the camera`
 	end
-	-- seen from the side the player's camera is on, so the move is short and nothing new is in the way
-	local flat = Vector3.new(from.Position.X - box.Position.X, 0, from.Position.Z - box.Position.Z)
-	local toward = if flat.Magnitude > 0.5 then flat.Unit else box.LookVector
-	local side = Vector3.new(0, 1, 0):Cross(toward)
-	local builderOut, camOut, camUp = BuildMoment.standOff(size.X, size.Y, size.Z)
+	local skip: { Instance } = { build }
+	for _, other in Players:GetPlayers() do
+		if other.Character then
+			table.insert(skip, other.Character)
+		end
+	end
+	local shot, _, toward, side = BuildMoment.shotOf(
+		box,
+		size,
+		from,
+		camera.ViewportSize,
+		camera.FieldOfView,
+		drop,
+		skip,
+		parent.Parent
+	)
+	if shot == nil then
+		return false, "no spot has a clear view of the build (sceneSure)"
+	end
+	local to: CFrame = shot
+	local builderOut = BuildMoment.standOff(size.X, size.Y, size.Z)
 	local floor = box.Position.Y - size.Y / 2
 	local stand = Vector3.new(box.Position.X, floor, box.Position.Z)
 		+ toward * builderOut
 		+ side * 1.5
 	local facing = Vector3.new(box.Position.X, floor, box.Position.Z)
-	local to = CFrame.lookAt(
-		box.Position + toward * camOut + side * 3 + Vector3.yAxis * camUp,
-		box.Position
-	)
 
 	if drop == true then
 		local dropH = math.clamp(size.Y + 6, 10, 20)
-		local aspect = if camera.ViewportSize.Y > 0
-			then camera.ViewportSize.X / camera.ViewportSize.Y
-			else 16 / 9
-		local dist, lookUp =
-			BuildMoment.dropFrame(size.X, size.Y, size.Z, dropH, camera.FieldOfView, aspect)
-		local focus = Vector3.new(box.Position.X, floor + lookUp, box.Position.Z)
 		local started = runDrop({
 			build = build,
 			box = box,
 			size = size,
 			from = from,
-			to = CFrame.lookAt(
-				focus + toward * dist + side * 3 + Vector3.yAxis * (dist * 0.12),
-				focus
-			),
+			to = to,
 			spots = roundSpots(box, size, from.Position),
 			stand = CFrame.lookAt(stand, facing),
 			typeWas = typeWas,

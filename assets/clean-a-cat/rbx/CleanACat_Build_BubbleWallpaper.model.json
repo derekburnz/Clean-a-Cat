@@ -12,6 +12,84 @@
     "CFrame": {
      "CFrame": {
       "position": [
+       -7.51,
+       7.335,
+       15.99
+      ],
+      "orientation": [
+       [
+        1.0,
+        0.0,
+        0.0
+       ],
+       [
+        0.0,
+        1.0,
+        0.0
+       ],
+       [
+        0.0,
+        0.0,
+        1.0
+       ]
+      ]
+     }
+    },
+    "Size": [
+     32.98,
+     9.23,
+     0.04
+    ],
+    "Color": [
+     0.7608,
+     0.8902,
+     0.9569
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": true,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth",
+    "PivotOffset": {
+     "CFrame": {
+      "position": [
+       7.51,
+       -7.335,
+       -15.99
+      ],
+      "orientation": [
+       [
+        1.0,
+        0.0,
+        0.0
+       ],
+       [
+        0.0,
+        1.0,
+        0.0
+       ],
+       [
+        0.0,
+        0.0,
+        1.0
+       ]
+      ]
+     }
+    }
+   },
+   "attributes": {
+    "Rojo_Id": "CleanACat_Build_BubbleWallpaper/0"
+   }
+  },
+  {
+   "name": "CleanACat_Build_BubbleWallpaper",
+   "className": "Part",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
        23.99,
        7.335,
        -0.02
@@ -51,36 +129,7 @@
     "CanTouch": false,
     "CastShadow": true,
     "TopSurface": "Smooth",
-    "BottomSurface": "Smooth",
-    "PivotOffset": {
-     "CFrame": {
-      "position": [
-       -23.99,
-       -7.335,
-       0.02
-      ],
-      "orientation": [
-       [
-        1.0,
-        0.0,
-        0.0
-       ],
-       [
-        0.0,
-        1.0,
-        0.0
-       ],
-       [
-        0.0,
-        0.0,
-        1.0
-       ]
-      ]
-     }
-    }
-   },
-   "attributes": {
-    "Rojo_Id": "CleanACat_Build_BubbleWallpaper/0"
+    "BottomSurface": "Smooth"
    }
   },
   {
@@ -214,153 +263,6 @@
     "Size": [
      6.04,
      2.93,
-     0.04
-    ],
-    "Color": [
-     0.7608,
-     0.8902,
-     0.9569
-    ],
-    "Material": "SmoothPlastic",
-    "Anchored": true,
-    "CanCollide": false,
-    "CanTouch": false,
-    "CastShadow": true,
-    "TopSurface": "Smooth",
-    "BottomSurface": "Smooth"
-   }
-  },
-  {
-   "name": "CleanACat_Build_BubbleWallpaper",
-   "className": "Part",
-   "properties": {
-    "CFrame": {
-     "CFrame": {
-      "position": [
-       3.0,
-       7.335,
-       15.99
-      ],
-      "orientation": [
-       [
-        1.0,
-        0.0,
-        0.0
-       ],
-       [
-        0.0,
-        1.0,
-        0.0
-       ],
-       [
-        0.0,
-        0.0,
-        1.0
-       ]
-      ]
-     }
-    },
-    "Size": [
-     11.96,
-     9.23,
-     0.04
-    ],
-    "Color": [
-     0.7608,
-     0.8902,
-     0.9569
-    ],
-    "Material": "SmoothPlastic",
-    "Anchored": true,
-    "CanCollide": false,
-    "CanTouch": false,
-    "CastShadow": true,
-    "TopSurface": "Smooth",
-    "BottomSurface": "Smooth"
-   }
-  },
-  {
-   "name": "CleanACat_Build_BubbleWallpaper",
-   "className": "Part",
-   "properties": {
-    "CFrame": {
-     "CFrame": {
-      "position": [
-       -7.0,
-       10.485,
-       15.99
-      ],
-      "orientation": [
-       [
-        1.0,
-        0.0,
-        0.0
-       ],
-       [
-        0.0,
-        1.0,
-        0.0
-       ],
-       [
-        0.0,
-        0.0,
-        1.0
-       ]
-      ]
-     }
-    },
-    "Size": [
-     8.04,
-     2.93,
-     0.04
-    ],
-    "Color": [
-     0.7608,
-     0.8902,
-     0.9569
-    ],
-    "Material": "SmoothPlastic",
-    "Anchored": true,
-    "CanCollide": false,
-    "CanTouch": false,
-    "CastShadow": true,
-    "TopSurface": "Smooth",
-    "BottomSurface": "Smooth"
-   }
-  },
-  {
-   "name": "CleanACat_Build_BubbleWallpaper",
-   "className": "Part",
-   "properties": {
-    "CFrame": {
-     "CFrame": {
-      "position": [
-       -17.51,
-       7.335,
-       15.99
-      ],
-      "orientation": [
-       [
-        1.0,
-        0.0,
-        0.0
-       ],
-       [
-        0.0,
-        1.0,
-        0.0
-       ],
-       [
-        0.0,
-        0.0,
-        1.0
-       ]
-      ]
-     }
-    },
-    "Size": [
-     12.98,
-     9.23,
      0.04
     ],
     "Color": [
@@ -7419,7 +7321,7 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         7.935,
+         8.0558,
          4.2015,
          15.96
         ],
@@ -7469,7 +7371,7 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         8.047,
+         8.1678,
          4.3135,
          15.945
         ],
@@ -7519,7 +7421,7 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         7.1879,
+         7.3087,
          7.735,
          15.96
         ],
@@ -7569,7 +7471,7 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         7.4119,
+         7.5327,
          7.959,
          15.945
         ],
@@ -7619,7 +7521,7 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         7.431,
+         7.5518,
          10.3654,
          15.96
         ],
@@ -7669,7 +7571,7 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         7.599,
+         7.7198,
          10.5334,
          15.945
         ],
@@ -7719,7 +7621,7 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         4.8641,
+         5.2266,
          3.8703,
          15.96
         ],
@@ -7769,7 +7671,7 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         4.9761,
+         5.3386,
          3.9823,
          15.945
         ],
@@ -7819,7 +7721,7 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         4.0571,
+         4.4196,
          7.4813,
          15.96
         ],
@@ -7869,7 +7771,7 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         4.2811,
+         4.6436,
          7.7053,
          15.945
         ],
@@ -7919,7 +7821,7 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         4.7093,
+         5.0718,
          10.762,
          15.96
         ],
@@ -7969,7 +7871,7 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         4.8773,
+         5.2398,
          10.93,
          15.945
         ],
@@ -8019,7 +7921,7 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         1.0878,
+         1.692,
          7.0456,
          15.96
         ],
@@ -8069,7 +7971,7 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         1.3118,
+         1.916,
          7.2696,
          15.945
         ],
@@ -8119,7 +8021,7 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         1.9087,
+         2.5129,
          10.7228,
          15.96
         ],
@@ -8169,7 +8071,7 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         2.0767,
+         2.6809,
          10.8908,
          15.945
         ],
@@ -8219,7 +8121,7 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         -1.6058,
+         -0.7599,
          4.4676,
          15.96
         ],
@@ -8269,7 +8171,7 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         -1.4938,
+         -0.6479,
          4.5796,
          15.945
         ],
@@ -8319,7 +8221,7 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         -1.0407,
+         -0.1949,
          10.2965,
          15.96
         ],
@@ -8369,7 +8271,7 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         -0.8727,
+         -0.0269,
          10.4645,
          15.945
         ],
@@ -8419,8 +8321,8 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         -4.6693,
-         10.8797,
+         -3.7368,
+         4.653,
          15.96
         ],
         "orientation": [
@@ -8469,8 +8371,8 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         -4.5573,
-         10.9917,
+         -3.6248,
+         4.765,
          15.945
         ],
         "orientation": [
@@ -8519,8 +8421,8 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         -6.9789,
-         10.4984,
+         -3.3664,
+         7.3484,
          15.96
         ],
         "orientation": [
@@ -8569,8 +8471,8 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         -6.7549,
-         10.7224,
+         -3.1424,
+         7.5724,
          15.945
         ],
         "orientation": [
@@ -8619,7 +8521,7 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         -13.0915,
+         -6.5849,
          4.3475,
          15.96
         ],
@@ -8669,7 +8571,7 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         -12.9795,
+         -6.4729,
          4.4595,
          15.945
         ],
@@ -8719,7 +8621,7 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         -12.3653,
+         -5.8586,
          7.7102,
          15.96
         ],
@@ -8769,7 +8671,7 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         -12.1413,
+         -5.6346,
          7.9342,
          15.945
         ],
@@ -8819,7 +8721,7 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         -12.5629,
+         -6.0562,
          10.2258,
          15.96
         ],
@@ -8869,7 +8771,7 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         -12.3949,
+         -5.8882,
          10.3938,
          15.945
         ],
@@ -8919,7 +8821,7 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         -16.2708,
+         -9.2675,
          3.931,
          15.96
         ],
@@ -8969,7 +8871,7 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         -16.1588,
+         -9.1555,
          4.043,
          15.945
         ],
@@ -9019,7 +8921,7 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         -15.4563,
+         -8.453,
          7.6052,
          15.96
         ],
@@ -9069,7 +8971,7 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         -15.2323,
+         -8.229,
          7.8292,
          15.945
         ],
@@ -9119,7 +9021,7 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         -16.0787,
+         -9.0754,
          10.6693,
          15.96
         ],
@@ -9169,7 +9071,7 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         -15.9107,
+         -8.9074,
          10.8373,
          15.945
         ],
@@ -9219,7 +9121,7 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         -18.7063,
+         -11.2063,
          7.1641,
          15.96
         ],
@@ -9269,7 +9171,7 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         -18.4823,
+         -10.9823,
          7.3881,
          15.945
         ],
@@ -9319,7 +9221,7 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         -19.5241,
+         -12.0241,
          10.7923,
          15.96
         ],
@@ -9369,7 +9271,7 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         -19.3561,
+         -11.8561,
          10.9603,
          15.945
         ],
@@ -9419,7 +9321,7 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         -22.2819,
+         -14.2852,
          4.3312,
          15.96
         ],
@@ -9469,7 +9371,7 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         -22.1699,
+         -14.1732,
          4.4432,
          15.945
         ],
@@ -9519,7 +9421,7 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         -22.8252,
+         -14.8285,
          10.4417,
          15.96
         ],
@@ -9569,8 +9471,808 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         -22.6572,
+         -14.6605,
          10.6097,
+         15.945
+        ],
+        "orientation": [
+         [
+          0.0,
+          -1.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.0,
+          1.0
+         ],
+         [
+          -1.0,
+          0.0,
+          0.0
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.02,
+       0.24,
+       0.24
+      ],
+      "Color": [
+       1.0,
+       1.0,
+       1.0
+      ],
+      "Material": "SmoothPlastic",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth",
+      "Shape": "Cylinder"
+     }
+    },
+    {
+     "name": "CleanACat_Build_BubbleWallpaper_Decor",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -16.7968,
+         4.65,
+         15.96
+        ],
+        "orientation": [
+         [
+          0.0,
+          -1.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.0,
+          1.0
+         ],
+         [
+          -1.0,
+          0.0,
+          0.0
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.02,
+       0.64,
+       0.64
+      ],
+      "Color": [
+       0.6588,
+       0.902,
+       0.8118
+      ],
+      "Material": "SmoothPlastic",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": true,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth",
+      "Shape": "Cylinder"
+     }
+    },
+    {
+     "name": "CleanACat_Build_BubbleWallpaper_Decor",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -16.6848,
+         4.762,
+         15.945
+        ],
+        "orientation": [
+         [
+          0.0,
+          -1.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.0,
+          1.0
+         ],
+         [
+          -1.0,
+          0.0,
+          0.0
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.02,
+       0.16,
+       0.16
+      ],
+      "Color": [
+       1.0,
+       1.0,
+       1.0
+      ],
+      "Material": "SmoothPlastic",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth",
+      "Shape": "Cylinder"
+     }
+    },
+    {
+     "name": "CleanACat_Build_BubbleWallpaper_Decor",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -17.1244,
+         7.204,
+         15.96
+        ],
+        "orientation": [
+         [
+          0.0,
+          -1.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.0,
+          1.0
+         ],
+         [
+          -1.0,
+          0.0,
+          0.0
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.02,
+       1.28,
+       1.28
+      ],
+      "Color": [
+       1.0,
+       0.702,
+       0.7804
+      ],
+      "Material": "SmoothPlastic",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": true,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth",
+      "Shape": "Cylinder"
+     }
+    },
+    {
+     "name": "CleanACat_Build_BubbleWallpaper_Decor",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -16.9004,
+         7.428,
+         15.945
+        ],
+        "orientation": [
+         [
+          0.0,
+          -1.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.0,
+          1.0
+         ],
+         [
+          -1.0,
+          0.0,
+          0.0
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.02,
+       0.32,
+       0.32
+      ],
+      "Color": [
+       1.0,
+       1.0,
+       1.0
+      ],
+      "Material": "SmoothPlastic",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth",
+      "Shape": "Cylinder"
+     }
+    },
+    {
+     "name": "CleanACat_Build_BubbleWallpaper_Decor",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -19.4309,
+         4.4816,
+         15.96
+        ],
+        "orientation": [
+         [
+          0.0,
+          -1.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.0,
+          1.0
+         ],
+         [
+          -1.0,
+          0.0,
+          0.0
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.02,
+       0.64,
+       0.64
+      ],
+      "Color": [
+       0.6588,
+       0.8471,
+       0.9412
+      ],
+      "Material": "SmoothPlastic",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": true,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth",
+      "Shape": "Cylinder"
+     }
+    },
+    {
+     "name": "CleanACat_Build_BubbleWallpaper_Decor",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -19.3189,
+         4.5936,
+         15.945
+        ],
+        "orientation": [
+         [
+          0.0,
+          -1.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.0,
+          1.0
+         ],
+         [
+          -1.0,
+          0.0,
+          0.0
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.02,
+       0.16,
+       0.16
+      ],
+      "Color": [
+       1.0,
+       1.0,
+       1.0
+      ],
+      "Material": "SmoothPlastic",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth",
+      "Shape": "Cylinder"
+     }
+    },
+    {
+     "name": "CleanACat_Build_BubbleWallpaper_Decor",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -20.1339,
+         7.6354,
+         15.96
+        ],
+        "orientation": [
+         [
+          0.0,
+          -1.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.0,
+          1.0
+         ],
+         [
+          -1.0,
+          0.0,
+          0.0
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.02,
+       1.28,
+       1.28
+      ],
+      "Color": [
+       0.7882,
+       0.7216,
+       0.9098
+      ],
+      "Material": "SmoothPlastic",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": true,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth",
+      "Shape": "Cylinder"
+     }
+    },
+    {
+     "name": "CleanACat_Build_BubbleWallpaper_Decor",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -19.9099,
+         7.8594,
+         15.945
+        ],
+        "orientation": [
+         [
+          0.0,
+          -1.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.0,
+          1.0
+         ],
+         [
+          -1.0,
+          0.0,
+          0.0
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.02,
+       0.32,
+       0.32
+      ],
+      "Color": [
+       1.0,
+       1.0,
+       1.0
+      ],
+      "Material": "SmoothPlastic",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth",
+      "Shape": "Cylinder"
+     }
+    },
+    {
+     "name": "CleanACat_Build_BubbleWallpaper_Decor",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -19.9824,
+         10.111,
+         15.96
+        ],
+        "orientation": [
+         [
+          0.0,
+          -1.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.0,
+          1.0
+         ],
+         [
+          -1.0,
+          0.0,
+          0.0
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.02,
+       0.96,
+       0.96
+      ],
+      "Color": [
+       0.6588,
+       0.902,
+       0.8118
+      ],
+      "Material": "SmoothPlastic",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": true,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth",
+      "Shape": "Cylinder"
+     }
+    },
+    {
+     "name": "CleanACat_Build_BubbleWallpaper_Decor",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -19.8144,
+         10.279,
+         15.945
+        ],
+        "orientation": [
+         [
+          0.0,
+          -1.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.0,
+          1.0
+         ],
+         [
+          -1.0,
+          0.0,
+          0.0
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.02,
+       0.24,
+       0.24
+      ],
+      "Color": [
+       1.0,
+       1.0,
+       1.0
+      ],
+      "Material": "SmoothPlastic",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth",
+      "Shape": "Cylinder"
+     }
+    },
+    {
+     "name": "CleanACat_Build_BubbleWallpaper_Decor",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -22.2296,
+         4.0354,
+         15.96
+        ],
+        "orientation": [
+         [
+          0.0,
+          -1.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.0,
+          1.0
+         ],
+         [
+          -1.0,
+          0.0,
+          0.0
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.02,
+       0.64,
+       0.64
+      ],
+      "Color": [
+       1.0,
+       0.702,
+       0.7804
+      ],
+      "Material": "SmoothPlastic",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": true,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth",
+      "Shape": "Cylinder"
+     }
+    },
+    {
+     "name": "CleanACat_Build_BubbleWallpaper_Decor",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -22.1176,
+         4.1474,
+         15.945
+        ],
+        "orientation": [
+         [
+          0.0,
+          -1.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.0,
+          1.0
+         ],
+         [
+          -1.0,
+          0.0,
+          0.0
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.02,
+       0.16,
+       0.16
+      ],
+      "Color": [
+       1.0,
+       1.0,
+       1.0
+      ],
+      "Material": "SmoothPlastic",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth",
+      "Shape": "Cylinder"
+     }
+    },
+    {
+     "name": "CleanACat_Build_BubbleWallpaper_Decor",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -23.0489,
+         7.6931,
+         15.96
+        ],
+        "orientation": [
+         [
+          0.0,
+          -1.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.0,
+          1.0
+         ],
+         [
+          -1.0,
+          0.0,
+          0.0
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.02,
+       1.28,
+       1.28
+      ],
+      "Color": [
+       1.0,
+       0.9765,
+       0.949
+      ],
+      "Material": "SmoothPlastic",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": true,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth",
+      "Shape": "Cylinder"
+     }
+    },
+    {
+     "name": "CleanACat_Build_BubbleWallpaper_Decor",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -22.8249,
+         7.9171,
+         15.945
+        ],
+        "orientation": [
+         [
+          0.0,
+          -1.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.0,
+          1.0
+         ],
+         [
+          -1.0,
+          0.0,
+          0.0
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.02,
+       0.32,
+       0.32
+      ],
+      "Color": [
+       0.6588,
+       0.8471,
+       0.9412
+      ],
+      "Material": "SmoothPlastic",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth",
+      "Shape": "Cylinder"
+     }
+    },
+    {
+     "name": "CleanACat_Build_BubbleWallpaper_Decor",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -22.4583,
+         10.5423,
+         15.96
+        ],
+        "orientation": [
+         [
+          0.0,
+          -1.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.0,
+          1.0
+         ],
+         [
+          -1.0,
+          0.0,
+          0.0
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.02,
+       0.96,
+       0.96
+      ],
+      "Color": [
+       0.6588,
+       0.8471,
+       0.9412
+      ],
+      "Material": "SmoothPlastic",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": true,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth",
+      "Shape": "Cylinder"
+     }
+    },
+    {
+     "name": "CleanACat_Build_BubbleWallpaper_Decor",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -22.2903,
+         10.7103,
          15.945
         ],
         "orientation": [

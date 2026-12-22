@@ -46,7 +46,8 @@ UP = Vector((0, 1, 0))
 FACES = ((0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3))
 RBX = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "rbx")
 PLOT = "CleanACat_Area_SpaPlot"
-VIP_AT, GARDEN_AT = (-7.0, 0.5, 10.5), (12.0, 0.5, 10.5)       # the plot's SpotVipDoor and SpotGardenDoor
+# the plot's SpotVipDoor and SpotGardenDoor. The VIP Room is retired: its doorway is wall since issue 3962
+VIP_AT, GARDEN_AT = (-7.0, 0.5, 10.5), (12.0, 0.5, 10.5)
 SPA_BOX = (-18.0, 18.0, -16.0, 10.0)                           # the spa room's inner faces (plot.ROOM_X, ROOM_Y)
 VIP_BOX = (-15.4, 1.4, 11.0, 22.9)                             # the VIP Room's floor, on the plot
 

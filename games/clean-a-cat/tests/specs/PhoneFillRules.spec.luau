@@ -31,7 +31,7 @@ return function()
 				-- a pop up with one choice stays compact, but never under about 60% of a phone's free width
 				expect(rule.least >= 0.6 and rule.least <= 0.95).to.equal(true)
 			end
-			expect(count).to.equal(11)
+			expect(count).to.equal(12)
 		end)
 
 		it("applies only on a phone with the switch on", function()

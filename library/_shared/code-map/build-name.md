@@ -1,0 +1,1 @@
+- The Upgrade menu named Build with a house and hammer picture (switch `buildName`, issue 3939): `src/client/UI/MenuIcons.luau` (`of`), `src/client/UI/HUD/Icons.luau` (`drawBuildHouse`), watched in `src/client/UI/HUD/SideButtons.luau`; switch file `src/shared/LiveFlagSwitches/buildName.luau`; gate scene `tools/cloudcheck/uigate-scenes/BuildName.luau`.

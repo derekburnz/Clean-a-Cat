@@ -1,0 +1,1 @@
+- `tabWords` (issues 3922 and 3883): client only, no save or remote change; needs `windowTabRow`. May go live with the next live push once Derek has opened Build and Rewards on dev and seen a word on every tab at the top, in the same place on each tab.

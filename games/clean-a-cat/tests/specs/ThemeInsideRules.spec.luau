@@ -287,6 +287,9 @@ return function()
 				AdventStar = true,
 			}
 			for _, item in PassWearRules.ITEMS.theme do
+				if PassWearRules.isRoof("theme", item) then
+					continue -- (roofSplit, issue 3924) a look's own overhead, worn apart (RoofLookRules.spec)
+				end
 				local overhead = ThemeInsideRules.overhead(item)
 				expect(hangsOwn[item] == true or overhead ~= nil).to.equal(true)
 				expect(hangsOwn[item] == true and overhead ~= nil).to.equal(false)

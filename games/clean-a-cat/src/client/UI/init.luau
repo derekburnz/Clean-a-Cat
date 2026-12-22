@@ -837,7 +837,16 @@ function UI.init()
 	require(script:WaitForChild("DayBanner")).build(root, function(): boolean
 		return UI.anyWindowOpen() or firstCalm -- (firstCalm) no event line before the first wash
 	end, function(): boolean
-		return popShown -- a reward card (the pet card) is up: a "started!" note waits for it to close
+		-- a reward card (the pet card) is up: a "started!" note waits for it to close. (dayStart, issue 3948) The start
+		-- banner waits for the wash and its recap card too
+		return popShown
+			or (
+				LiveFlags.isOn("dayStart")
+				and (
+					Recap.cardShown()
+					or require(script:WaitForChild("HUD"):WaitForChild("StepList")).isShown()
+				)
+			)
 	end)
 	-- every window's X stays below the coin pill and the friend tag (issue 873)
 	local WindowKit = require(script:WaitForChild("Window"))
@@ -1046,8 +1055,9 @@ end
 
 -- (switch giveUp, issue 3363) Shows or hides the Give up button (ScrubController.giveUpChanged); UI.onGiveUp(fn) runs fn
 -- on its confirming second tap.
-function UI.setGiveUp(shown: boolean)
-	GiveUpButton.set(shown)
+-- `still`: walking is paused (washTidy).
+function UI.setGiveUp(shown: boolean, still: boolean?)
+	GiveUpButton.set(shown, still)
 end
 
 function UI.onGiveUp(fn: () -> ())
@@ -2545,6 +2555,31 @@ local function showNextToast()
 	toastBusy = true
 	toastToken += 1
 	local token = toastToken
+	-- (washTidy, issue 3893) a finished quest's line showed under the recap card and was gone before it closed, so the
+	-- coins came with no word: it keeps its place in the line until the card closes. A wash that starts first ends
+	-- this wait (the token) and shows the line at its own end.
+	local TidyRules = require(Shared:WaitForChild("WashTidyRules"))
+	local tidy = LiveFlags.isOn(TidyRules.FLAG)
+	if TidyRules.noticeWaits(nextToast.text, Recap.cardShown(), tidy) then
+		table.insert(toastQueue, 1, nextToast)
+		label.Visible = false
+		task.spawn(function()
+			while
+				token == toastToken
+				and TidyRules.noticeWaits(
+					nextToast.text,
+					Recap.cardShown(),
+					LiveFlags.isOn(TidyRules.FLAG)
+				)
+			do
+				task.wait(0.1)
+			end
+			if token == toastToken then
+				showNextToast()
+			end
+		end)
+		return
+	end
 	-- a pet, crate, gift, check-in day or purchase: the big popup in the middle (switch rewardPop, issue 1024)
 	local pop = if LiveFlags.isOn(ToastCard.POP_FLAG)
 		then ToastCard.popOf(nextToast.text, nextToast.kind)
@@ -2556,6 +2591,8 @@ local function showNextToast()
 	local sound: string? = nil
 	if
 		burst
+		-- (washTidy) a quest's line stays the small card when the tap that closed the recap was its Claim!
+		and not (tidy and TidyRules.isQuest(nextToast.text))
 		and BurstRules.isClaim(
 			nextToast.text,
 			nextToast.kind,

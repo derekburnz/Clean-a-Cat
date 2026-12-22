@@ -60,6 +60,7 @@ Derek asked on 2026-12-16 (issue 3323) for his preferences to be written down fo
 | [tap-answers-late](recurring/tap-answers-late.md) | ui, gameplay | 3 issues |
 | [world-button-reach](recurring/world-button-reach.md) | ui, gameplay | 3 issues, 2 asks from Derek |
 | [station-ring-broken](recurring/station-ring-broken.md) | gameplay, ui, model | 4 issues |
+| [camera-in-walls](recurring/camera-in-walls.md) | motion-fx, model, gameplay | 2 asks from Derek |
 
 "Seen" counts come from the 181 CHANGES NEEDED verdicts on PRs (2026-11-23 to 2026-12-11) and the 1,211 issue titles, read on 2026-12-11.
 
