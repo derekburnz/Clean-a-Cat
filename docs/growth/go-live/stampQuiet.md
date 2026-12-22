@@ -1,0 +1,1 @@
+- `stampQuiet` (no pop up for a new Cat Index stamp; the New! chip on the wash result and the New! tag in the Index stay; issue 4022): needs `catIndex`. May go live once Derek has washed a new cat on dev and says so.
