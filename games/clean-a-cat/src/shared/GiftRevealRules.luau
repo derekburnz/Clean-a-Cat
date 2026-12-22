@@ -12,6 +12,8 @@
 -- Switch giftTick (issue 3896, Derek 2026-12-22: "presents around map should pop up the checkmark to clear it faster"):
 -- the roll is shorter at the same card speed, and the tick comes in with the prize instead of after the stars, name and
 -- pill, which still play; the tick closes from its first frame. With no tap the tick is in under 3 s, not 5 to 6.
+-- A tap skips the animation ("making tapping/clicking in gift menu skip animation", Derek 2026-12-22): from the roll
+-- straight to the prize with every piece in, and the next tap closes.
 -- Pure, so tests/specs/GiftRevealRules.spec.luau covers it.
 local GiftRevealRules = {}
 
@@ -107,8 +109,17 @@ end
 
 -- (giftTick) Whether a tap may close the pop-up `t` seconds after the lift started. The tick itself works from the
 -- frame it shows; a tap on the dim waits until the tick has popped in, so taps that sped the roll do not skip the prize.
-function GiftRevealRules.tickMayClose(t: number, onTick: boolean): boolean
+-- After a skip (`skipped`) the tick is in at once.
+function GiftRevealRules.tickMayClose(t: number, onTick: boolean, skipped: boolean?): boolean
+	if onTick and skipped then
+		return true
+	end
 	return t >= GiftRevealRules.TICK_AT + (if onTick then 0 else GiftRevealRules.PIECE_POP)
+end
+
+-- (giftTick) Seconds after the lift starts by which every piece of the reveal is in: where a skip jumps to.
+function GiftRevealRules.settledAt(rarity: string): number
+	return GiftRevealRules.okAt(rarity) + GiftRevealRules.PIECE_POP
 end
 
 -- (giftTick) How far along the strip a roll of `seconds` starts, so it moves as fast as one of `full` seconds that

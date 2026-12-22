@@ -115,6 +115,21 @@ return function()
 			end
 		)
 
+		it(
+			"giftTick: a skip shows every piece and lets the tick close at once, not the dim",
+			function()
+				expect(GiftRevealRules.tickMayClose(0, true, true)).to.equal(true)
+				expect(GiftRevealRules.tickMayClose(0, false, true)).to.equal(false)
+				for _, rarity in { "Common", "Legendary" } do
+					local settled = GiftRevealRules.settledAt(rarity)
+					expect(GiftRevealRules.piece(settled - GiftRevealRules.okAt(rarity))).to.equal(
+						1
+					)
+					expect(settled >= GiftRevealRules.POP_SECONDS).to.equal(true)
+				end
+			end
+		)
+
 		it("giftTick: a shorter roll keeps the card speed", function()
 			local from = GiftRevealRules.rollFrom(62, 4550, 2.1, 4.2)
 			expect(math.abs((4550 - from) / 2.1 - (4550 - 62) / 4.2) < 1e-6).to.equal(true)

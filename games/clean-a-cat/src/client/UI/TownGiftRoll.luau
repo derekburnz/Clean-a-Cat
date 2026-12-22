@@ -26,7 +26,9 @@
 -- slow frame moves its clock at most CrateFlowRules.MAX_STEP, and a tap runs the clock HURRY times as fast.
 -- Switch giftTick (issue 3896, Derek 2026-12-22: "presents around map should pop up the checkmark to clear it faster"):
 -- a shorter roll at the same card speed, a shorter hold, and the tick comes in with the prize and closes at once
--- (GiftRevealRules.TICK_*); the stars, name and pill still play behind it.
+-- (GiftRevealRules.TICK_*); the stars, name and pill still play behind it. A tap
+-- anywhere on the pop-up skips the animation: straight to the prize with everything in, and the next tap closes. A tap
+-- while the odds list is open does neither.
 -- The white and pink look (issue 2543): cream body, pink band, berry brown outline, no purple. Nothing here buys.
 --
 --   TownGiftRoll.play(reward, left, first)   queues one pop-up; plays now when none is showing
@@ -699,6 +701,7 @@ local function play(
 	local revealed = false
 	local began = os.clock()
 	local hurry = false
+	local skipped = false -- (giftTick) a tap skipped the animation: the reveal shows with every piece in
 	local pitch = TILE_W + GAP
 	local jitter = if pose then 0 else (random:NextNumber() - 0.5) * TILE_W * 0.5
 	local stopAt = (STOP - 1) * pitch + TILE_W / 2 -- the won card's middle along the strip
@@ -744,7 +747,7 @@ local function play(
 			if still then
 				return true
 			elseif early then
-				return GiftRevealRules.tickMayClose(t, onTick)
+				return GiftRevealRules.tickMayClose(t, onTick, skipped)
 			end
 			return GiftRevealRules.mayClose(reward.rarity, t)
 		end
@@ -754,8 +757,13 @@ local function play(
 			end
 		end)
 		dim.Activated:Connect(function()
+			if early and sheet.Visible then
+				return -- the odds list is being read
+			end
 			if mayClose(false) then
 				close()
+			elseif early then
+				skipped = true
 			end
 		end)
 		if pose ~= nil then
@@ -768,13 +776,18 @@ local function play(
 			sheet.Visible = pose == "odds"
 			return
 		end
-		drawFancy(if still then math.huge else 0)
+		-- (giftTick) a skip jumps the reveal's clock past its last piece
+		local function clockNow(): number
+			local lead = if skipped then GiftRevealRules.settledAt(reward.rarity) else 0
+			return os.clock() - shown + lead
+		end
+		drawFancy(if still then math.huge else clockNow())
 		local turning: RBXScriptConnection? = nil
 		if not still then
 			sparkle(reveal, color, PRIZE_Y)
 			turning = RunService.RenderStepped:Connect(function(dt: number)
 				rays.Rotation += dt * 24
-				drawFancy(os.clock() - shown)
+				drawFancy(clockNow())
 			end)
 		end
 		task.spawn(function()
@@ -863,7 +876,7 @@ local function play(
 			hold = GiftRevealRules.TICK_HOLD
 		end
 		task.delay(hold, function()
-			if not closed then
+			if not closed and not revealed then
 				showReveal()
 			end
 		end)
@@ -882,8 +895,17 @@ local function play(
 	else
 		place(startAt)
 		dim.Activated:Connect(function()
-			if not revealed then
+			if revealed then
+				return
+			elseif not early then
 				hurry = true
+			elseif not sheet.Visible then
+				skipped = true
+				if stepping then
+					stepping:Disconnect()
+					stepping = nil
+				end
+				showReveal()
 			end
 		end)
 		stepping = RunService.RenderStepped:Connect(function(dt: number)
