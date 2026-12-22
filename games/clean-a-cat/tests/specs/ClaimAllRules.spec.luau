@@ -24,6 +24,22 @@ return function()
 			expect(ClaimAllRules.offer(5, off)).to.equal(false)
 		end)
 
+		it("offers the Quests Claim all from one reward only with questClaimOne on", function()
+			local with = function(flags: { [string]: boolean }): (string) -> boolean
+				return function(flag: string): boolean
+					return flags[flag] == true
+				end
+			end
+			local both = with({ claimAll = true, questClaimOne = true })
+			expect(ClaimAllRules.questOffer(0, both)).to.equal(false)
+			expect(ClaimAllRules.questOffer(1, both)).to.equal(true)
+			expect(ClaimAllRules.questOffer(2, both)).to.equal(true)
+			expect(ClaimAllRules.questOffer(1, with({ claimAll = true }))).to.equal(false)
+			expect(ClaimAllRules.questOffer(2, with({ claimAll = true }))).to.equal(true)
+			expect(ClaimAllRules.questOffer(1, with({ questClaimOne = true }))).to.equal(false)
+			expect(ClaimAllRules.offer(1, both)).to.equal(false)
+		end)
+
 		it("adds coins up and keeps each other reward once", function()
 			local haul = ClaimAllRules.haul()
 			ClaimAllRules.add(haul, 25, nil)

@@ -9,11 +9,14 @@
 --   InviteTop.setFriends(raw)  friends in the server, for the hint
 --   InviteTop.onTap(fn)        fn() on the button's tap
 --   InviteTop.stands()         whether the row button shows now
+--   InviteTop.only()           (oneInvite) whether the row is the invite's one place, button showing or not
 --   InviteTop.onChanged(fn)    fn() when a switch that moves the button flips
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local FriendViewRules =
 	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("FriendViewRules"))
+
+local LiveFlags = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LiveFlags"))
 
 local SideButtons = require(script.Parent:WaitForChild("SideButtons"))
 
@@ -50,7 +53,17 @@ function InviteTop.stands(): boolean
 	return may and SideButtons.stands(WINDOW)
 end
 
+-- (switch oneInvite, issue 3872; Derek 2026-12-22: "don't know why their is a 2nd friend symbol beside money we don't
+-- need that") whether the invite's one place is the top row, its button showing yet or not: the friends picture
+-- beside the coins then never shows.
+function InviteTop.only(): boolean
+	return LiveFlags.isOn(FriendViewRules.ONE_FLAG) and SideButtons.placedTop(WINDOW)
+end
+
 function InviteTop.onChanged(fn: () -> ())
+	ReplicatedStorage
+		:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. FriendViewRules.ONE_FLAG)
+		:Connect(fn)
 	SideButtons.onChanged(function()
 		hint() -- the hint again, in case it was set before the buttons were made
 		fn()

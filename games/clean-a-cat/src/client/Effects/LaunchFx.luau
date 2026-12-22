@@ -28,6 +28,7 @@ LaunchFx.PET_FLAG = "hotelPetZ"
 LaunchFx.LOOK_ATTRIBUTE = "TubLook" -- on the Player: the tubs' material
 LaunchFx.TUB_NAME = "CleanACat_Station_Tub"
 LaunchFx.PET_ATTRIBUTE = "HotelPet" -- on a sleeping pet's model in a hotel room: the pet's id
+LaunchFx.CREW_ATTRIBUTE = "HotelCrew" -- CrewPlayRules.CREW_ATTRIBUTE: an expedition pet at play, awake, so no Z
 LaunchFx.PENDING = 600 -- seconds after a look change that a tub arriving in the plot still gets the puff
 LaunchFx.AFTER = 2 -- seconds after the first new tub that others swapped with it still get theirs
 LaunchFx.RIM = 6 -- sparkles round the rim
@@ -206,7 +207,11 @@ function LaunchFx.start(isOn: (flag: string) -> boolean)
 	end
 
 	local function consider(d: Instance)
-		if d:IsA("Model") and d:GetAttribute(LaunchFx.PET_ATTRIBUTE) ~= nil then
+		if
+			d:IsA("Model")
+			and d:GetAttribute(LaunchFx.PET_ATTRIBUTE) ~= nil
+			and d:GetAttribute(LaunchFx.CREW_ATTRIBUTE) ~= true
+		then
 			task.defer(addZ, d :: Model)
 		end
 	end

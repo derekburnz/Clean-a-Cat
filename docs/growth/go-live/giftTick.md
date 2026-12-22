@@ -1,0 +1,1 @@
+- `giftTick` (issue 3896): client only. The green checkmark on the town gift pop-up comes in with the prize, under 3 seconds after the pickup, and closes on its first tap; a tap during the animation skips to the prize. The goal gift uses the same pop-up. Needs `townGifts`. Live only on Derek's word after he picked up a town gift on dev.
