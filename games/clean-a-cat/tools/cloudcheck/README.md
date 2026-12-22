@@ -44,8 +44,10 @@ node uigate.mjs --profile phone --scene Example --out /tmp/look   # one scene at
 
 The gate writes a report, a picture of each scene (SVG) and an `index.html` to the `--out` folder (default: the
 system temp folder), never into the repo. In CI they are kept for a week as the artifacts `uigate-report-<machine>`
-(`desktop`, `phone`, `ipads`, `bigtablets`, `small`, `phonedev`, `smallphonedev`, `a06dev`, `ipadminidev`, `fire7dev`, `notchdev`, `notchphone`, `console`): the `ui` job gives each machine one
-or two sizes with `--sizes`.
+(the machine ids in `check.yml`). Every size is built in fixed parts of the scene list, each in a fresh state: eight for
+a size in dev's switch state, two for the others (`partsOf` in `uigate.mjs`, issue 3865). `--sizes notchdev --parts 5-8`
+builds and checks some of them, which is what each machine of the `ui` job does; `--names --plan` prints which scenes
+each part holds, and `tools/check-sizes-test.sh` proves the machines build every scene of every size once.
 
 ## Comfort settings run
 `phonecomfort` is the phone again with Roblox's largest text size and fully solid backgrounds
