@@ -28,7 +28,7 @@ GoalVarietyRules.STANDS = table.freeze({
 	table.freeze({
 		id = "visitStall",
 		station = "Stall",
-		text = "Visit the Travelling Stall",
+		text = "Visit the Market",
 		picture = "TownPinStall",
 		flags = table.freeze({ "townRing", "townStall" }),
 	}),

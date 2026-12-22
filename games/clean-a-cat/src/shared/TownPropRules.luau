@@ -223,7 +223,7 @@ TownPropRules.BACK_ONLY = table.freeze({
 -- does not mean no text; short clear text with the pictures).
 TownPropRules.TITLES = table.freeze({
 	Leaderboards = "Top Players",
-	Stall = "Pet Stall",
+	Stall = "Market",
 	EventBooth = "Winter Event",
 	Codes = "Codes",
 	Board = "Ideas Board",
