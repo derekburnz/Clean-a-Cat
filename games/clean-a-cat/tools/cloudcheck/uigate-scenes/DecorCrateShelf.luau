@@ -49,7 +49,7 @@ local function shelf()
 		doesIcon = "ShopBuildPottedPlants",
 		doesText = "New decor",
 		fromIcon = "TownPinStall",
-		fromText = "Travelling Stall",
+		fromText = "Market",
 		pets = {},
 		rare = "25%",
 		rareLine = "Each 25%",

@@ -1,0 +1,1 @@
+- `printBack` (issue 3901): no upload, no remote, no save field, no server change (PhotoBeatRules; client Effects/PhotoFx). The wash photo slides out of the back of the camera, not its top. Needs `washFinal` and `printTick`. Touches the first session: live on Derek's word after he saw a photo print on dev.

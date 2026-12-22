@@ -1,0 +1,1 @@
+- `indexDoneGone` (issue 3931): finished goals lose their "all done" box at the top of the Cat Index. Needs indexTabs, indexOneList and indexLegend on. Client only, no products or uploads. May go live in the next live push once seen on dev.
