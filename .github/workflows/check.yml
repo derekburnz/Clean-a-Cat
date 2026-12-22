@@ -8,14 +8,14 @@
 #
 # Speed (2026-12-06, the owner: the tests took up to 20 minutes). The tests ran in one job, one step after another.
 # They now run side by side on machines of their own: `quick` (types, unit tests, two of the line checks), `motion`
-# (the third line check) and `ui` (the UI gate, seven machines). The required job `tests` only adds them up: green
+# (the third line check) and `ui` (the UI gate, a machine or two per screen size). The required job `tests` only adds them up: green
 # when every part passed, red when any part failed, was cancelled or did not run. Nothing was taken out: every step
 # that ran before runs now.
 # A machine here does the work of about two cores (the first run of this layout, 2026-12-06: three line checks side
 # by side each took twice their time alone, and four UI gate sizes on one machine took as long as before). So no
-# machine gets more than two heavy processes: two UI gate sizes, or two line checks.
-# The UI gate is split by size and never by scene: every size still runs the whole scene list in one go, because a
-# scene can read what the scenes before it left behind (uigate.mjs, --shard).
+# machine gets more than two line checks.
+# The UI gate is split by size and by part of the scene list (issue 3865). A scene can read what the scenes before it
+# left behind, so the parts are fixed in uigate.mjs (partsOf, partNames) and are the same on GitHub and on a PC.
 #
 # Work that already passed is not done twice. Each required job keeps a small marker in the Actions cache once
 # everything passed, named after a hash of the files the checks read (everything in the repo but docs/, library/,
@@ -300,8 +300,8 @@ jobs:
         if: needs.plan.outputs.full == 'true'
         run: node ringcheck.mjs --selftest
 
-      # Every gated UI size is on exactly one machine of the `ui` job below.
-      - name: Every gated UI size has a machine
+      # Every scene of every gated UI size is on exactly one machine of the `ui` job below (about 20 seconds).
+      - name: Every UI gate scene runs once at every size
         working-directory: ${{ github.workspace }}
         run: bash "$GAME_DIR/tools/check-sizes-test.sh"
 
@@ -376,54 +376,50 @@ jobs:
         timeout-minutes: 6
         run: node linecheck.mjs --motion
 
-  # The UI gate, one or two screen sizes per machine. A size builds every scene in a process of its own and is
-  # checked against its own baseline keys, so the machines together check exactly what one run of every size checks
-  # (uigate.mjs, --sizes). The two sizes in dev's switch state (issue 1465: every switch dev has on at once) take
-  # about twice as long as the others, so each has a machine to itself (issue 2745 added the shortest phone and the
-  # iPad mini in that state, about 20 minutes each, side by side with the rest: the nightly run takes no longer).
-  # Time limit: 35 minutes, and 60 for the four dev-state machines at first (issue 2802). By 2026-12-10 those four
-  # took 32 to 35 minutes on their own (638 scenes; ipadminidev 2,047 s of gate alone), so two were cancelled at 35
-  # and checked nothing. They cannot be split by scene (--shard above), so they get room to grow instead.
-  # Raised to 90 for the six dev-state machines (issue 3255): on 2026-12-16, after about 40 new scenes in a day, the
-  # nightly run took 55 minutes on phonedev, 59 on a06dev and cancelled notchdev at 60 (the day before the slowest
-  # took 43). If they pass 70 minutes, split each dev-state size into contiguous halves instead of raising again.
-  # Split since issue 3311: uigate.mjs builds every dev-state size in four contiguous parts of the scene list, one
-  # per core of the machine, each in a fresh state, here and on a PC alike (DEV_PARTS in uigate.mjs). On 2026-12-16
-  # the six dev-state machines took 20 to 34 minutes that way instead of 38 to 86. The 90 minute limit stays.
-  # The five two-size machines got 50 minutes (issue 3695): on 2026-12-20 they took 33 to 35 minutes and were
-  # cancelled at the 35 minute default three times, blocking the live push. One-size machines keep 35.
-  # The console got 50 too (issue 3830): on 2026-12-21 its 1920 x 1080 run was cancelled at 35 minutes twice. The same
-  # evening (run 50886370822) every machine ran about 50 minutes on busy runners: four two-size machines and the notch
-  # phone were cancelled. Two-size machines now get 75, the two one-size machines 60.
-  # Phone and iPad pairs split to a size each (issue 3856): run 50927399485 cancelled the phone pair at 75 minutes and
-  # the iPad pair took 74. The next run (50951765322) cancelled the notch phone at 60, one size alone, on slow runners
-  # that evening (33 minutes the run before), so every UI machine gets 120.
+  # The UI gate, one screen size or half of one per machine. uigate.mjs builds every size in contiguous parts of the
+  # scene list, each in a process and fresh state of its own and checked against its own baseline keys, so the
+  # machines together check exactly what one run of every size checks (--sizes with --parts).
+  # Issue 3865: the full check took 80 to 90 minutes on 2026-12-21 and 22 and went red on time limits (issues 3255,
+  # 3311, 3695, 3830 and 3856 raised them one by one). The six sizes in dev's switch state (issue 1465) were the
+  # slowest, 50 to 90 minutes though each filled its machine's four cores, so each has two machines, four parts on
+  # each. The others ran in one process, 32 to 85 minutes; each now has a machine and runs in two parts.
+  # That is 24 machines; 37 jobs have been seen running at once here (2026-12-21), so pull requests still get theirs.
+  # A size too slow again: more parts and machines (DEV_PARTS in uigate.mjs), not a longer limit.
   ui:
     name: UI gate, ${{ matrix.machine.name }}
     needs: plan
     if: needs.plan.outputs.skip != 'true' && needs.plan.outputs.full == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: ${{ matrix.machine.minutes || 35 }}
+    timeout-minutes: 120 # the same size can take twice as long on a slow runner (issue 3856)
     strategy:
       fail-fast: false # a finding on phones should not hide one on tablets
       matrix:
         machine:
-          # sizes-begin (tools/check-sizes-test.sh: these are the gated sizes, each exactly once)
-          - { id: desktop, name: 'desktop and laptop', sizes: 'desktop,laptop', minutes: 120 }
-          - { id: phone, name: 'phone', sizes: 'phone', minutes: 120 }
-          - { id: phonecomfort, name: 'phone at the largest text size', sizes: 'phonecomfort', minutes: 120 }
-          - { id: ipadmini, name: 'iPad mini', sizes: 'ipadmini', minutes: 120 }
-          - { id: ipad43, name: 'iPad', sizes: 'ipad43', minutes: 120 }
-          - { id: bigtablets, name: 'iPad Pro and Android tablet', sizes: 'ipadpro,tab1610', minutes: 120 }
-          - { id: small, name: 'Fire tablet and small phone', sizes: 'fire7,smallphone', minutes: 120 }
-          - { id: phonedev, name: "phone in dev's switch state", sizes: 'phonedev', minutes: 120 }
-          - { id: smallphonedev, name: "small phone in dev's switch state", sizes: 'smallphonedev', minutes: 120 }
-          - { id: a06dev, name: "shortest phone in dev's switch state", sizes: 'a06dev', minutes: 120 }
-          - { id: ipadminidev, name: "iPad mini in dev's switch state", sizes: 'ipadminidev', minutes: 120 }
-          - { id: fire7dev, name: "Fire tablet in dev's switch state", sizes: 'fire7dev', minutes: 120 }
-          - { id: notchdev, name: "phone with a notch in dev's switch state", sizes: 'notchdev', minutes: 120 }
-          - { id: notchphone, name: 'phone with a notch', sizes: 'notchphone', minutes: 120 }
-          - { id: console, name: 'console on a TV', sizes: 'console', minutes: 120 }
+          # sizes-begin (tools/check-sizes-test.sh: every scene of every gated size on exactly one machine)
+          - { id: notchdev-1, name: "phone with a notch in dev's switch state, half 1", sizes: 'notchdev', parts: '1-4' }
+          - { id: notchdev-2, name: "phone with a notch in dev's switch state, half 2", sizes: 'notchdev', parts: '5-8' }
+          - { id: phonedev-1, name: "phone in dev's switch state, half 1", sizes: 'phonedev', parts: '1-4' }
+          - { id: phonedev-2, name: "phone in dev's switch state, half 2", sizes: 'phonedev', parts: '5-8' }
+          - { id: ipadminidev-1, name: "iPad mini in dev's switch state, half 1", sizes: 'ipadminidev', parts: '1-4' }
+          - { id: ipadminidev-2, name: "iPad mini in dev's switch state, half 2", sizes: 'ipadminidev', parts: '5-8' }
+          - { id: fire7dev-1, name: "Fire tablet in dev's switch state, half 1", sizes: 'fire7dev', parts: '1-4' }
+          - { id: fire7dev-2, name: "Fire tablet in dev's switch state, half 2", sizes: 'fire7dev', parts: '5-8' }
+          - { id: smallphonedev-1, name: "small phone in dev's switch state, half 1", sizes: 'smallphonedev', parts: '1-4' }
+          - { id: smallphonedev-2, name: "small phone in dev's switch state, half 2", sizes: 'smallphonedev', parts: '5-8' }
+          - { id: a06dev-1, name: "shortest phone in dev's switch state, half 1", sizes: 'a06dev', parts: '1-4' }
+          - { id: a06dev-2, name: "shortest phone in dev's switch state, half 2", sizes: 'a06dev', parts: '5-8' }
+          - { id: desktop, name: 'desktop', sizes: 'desktop', parts: '1-2' }
+          - { id: laptop, name: 'laptop', sizes: 'laptop', parts: '1-2' }
+          - { id: phone, name: 'phone', sizes: 'phone', parts: '1-2' }
+          - { id: phonecomfort, name: 'phone at the largest text size', sizes: 'phonecomfort', parts: '1-2' }
+          - { id: ipadmini, name: 'iPad mini', sizes: 'ipadmini', parts: '1-2' }
+          - { id: ipad43, name: 'iPad', sizes: 'ipad43', parts: '1-2' }
+          - { id: ipadpro, name: 'iPad Pro', sizes: 'ipadpro', parts: '1-2' }
+          - { id: tab1610, name: 'Android tablet', sizes: 'tab1610', parts: '1-2' }
+          - { id: fire7, name: 'Fire tablet', sizes: 'fire7', parts: '1-2' }
+          - { id: smallphone, name: 'small phone', sizes: 'smallphone', parts: '1-2' }
+          - { id: notchphone, name: 'phone with a notch', sizes: 'notchphone', parts: '1-2' }
+          - { id: console, name: 'console on a TV', sizes: 'console', parts: '1-2' }
           # sizes-end
     defaults:
       run:
@@ -442,7 +438,7 @@ jobs:
       - run: npm ci
 
       - name: UI gate
-        run: node uigate.mjs --sizes "${{ matrix.machine.sizes }}" --out "$RUNNER_TEMP/uigate-${{ matrix.machine.id }}"
+        run: node uigate.mjs --sizes "${{ matrix.machine.sizes }}" --parts "${{ matrix.machine.parts }}" --out "$RUNNER_TEMP/uigate-${{ matrix.machine.id }}"
 
       - name: Keep the UI gate pictures
         if: always()

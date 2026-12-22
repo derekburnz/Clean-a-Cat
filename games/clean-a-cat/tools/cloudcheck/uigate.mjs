@@ -7,10 +7,13 @@
 //   node uigate.mjs --merge dir                (read every shard back in order and check them together)
 //       Not used by CI, and not the same as a full run: a shard starts its slice of the scene list in a fresh
 //       state, and some scenes come out differently without the scenes before them. Measured 2026-12-06 with two
-//       shards: 681 of 3,348 scene files differed from the full run's. CI splits by set of sizes instead (check.yml),
-//       where every size still runs the whole list in its own process and comes out byte for byte the same.
-//   A size in dev's switch state is always built in DEV_PARTS parts (issue 3311), here and on GitHub alike: see
-//       DEV_PARTS below. --sizes phonedev --shard 2/4 builds and checks one of those parts on its own.
+//       shards: 681 of 3,348 scene files differed from the full run's. CI uses
+//       --sizes and --parts instead (check.yml), which check what they build.
+//   Every size is always built in parts (issues 3311, 3865), here and on GitHub alike: see partsOf below.
+//   node uigate.mjs --sizes phonedev --parts 1-4   (CI: only these parts of the size, side by side, checked in full;
+//                                               --parts 6 is one part, --shard 6/8 the same)
+//   node uigate.mjs --names --plan             (size, part and scene, one a line: what every part of every gated size
+//                                               builds; tools/check-sizes-test.sh adds up check.yml's machines with it)
 //   node uigate.mjs --gated [--jobs 4]         (prepush.sh: the three sets a pull request is gated on, in one run)
 //   node uigate.mjs --sizes phone,fire7        (CI: these gated sizes only, each checked in full; check.yml gives every
 //                                               gated size to one machine, and tools/check-sizes-test.sh proves it)
@@ -143,6 +146,15 @@ async function runProfile(profile, shard = parseShard(args.shard)) {
     scenes.rawGet('add').call(file, entry);
     for (const name of scenes.rawGet('names').toArray().slice(before)) fileOf.set(String(name), file);
   }
+  if (args.names && args.plan) {
+    const all = scenes.rawGet('names').toArray().map(String);
+    for (const size of GATED_PROFILES) {
+      for (let k = 1; k <= partsOf(size); k++) {
+        for (const name of partNames(all, fileOf, size, { k, n: partsOf(size) })) console.log(`${size.name}\t${k}\t${name}`);
+      }
+    }
+    process.exit(0);
+  }
   if (args.names) {
     // (issue 3702) every scene name in run order with the file that adds it, for uigate-pick.mjs; nothing is built
     for (const name of scenes.rawGet('names').toArray().map(String)) console.log(`${name}\t${fileOf.get(name) ?? 'uigate-scenes.luau'}`);
@@ -218,15 +230,7 @@ async function runProfile(profile, shard = parseShard(args.shard)) {
     const missing = args.scene.split(',').filter((name) => !known.has(name));
     if (missing.length > 0) throw new Error(`UI gate --scene: no scene named ${missing.join(', ')} (node uigate.mjs --names lists them)`);
   }
-  if (shard) {
-    // a cut never falls inside a scene file: its scenes share their switches, in order (issue 2855)
-    const cut = (k) => {
-      let at = Math.min(names.length, Math.ceil(names.length / shard.n) * k);
-      while (at > 0 && at < names.length && fileOf.has(names[at]) && fileOf.get(names[at]) === fileOf.get(names[at - 1])) at += 1;
-      return at;
-    };
-    names = names.slice(cut(shard.k - 1), cut(shard.k));
-  }
+  if (shard) names = partNames(names, fileOf, profile, shard);
   let fileOpen = null;
   let restore = null;
   const leaveFile = () => {
@@ -261,6 +265,20 @@ async function runProfile(profile, shard = parseShard(args.shard)) {
   }
   leaveFile();
   return results;
+}
+
+// The scenes of part k of n: a contiguous slice, so the parts in order are the whole list, each scene once.
+// A cut never falls inside a scene file: its scenes share their switches, in order (issue 2855). uigate-scenes.luau's
+// own list counts as one file too, since about 50 of its scenes leave a switch on for the ones after (issue 3822),
+// except in dev's switch state, where every switch is pinned on from the start and nothing is left on.
+function partNames(names, fileOf, profile, { k, n }) {
+  const fileAt = (i) => fileOf.get(names[i]) ?? (profile.devState ? null : 'uigate-scenes.luau');
+  const cut = (part) => {
+    let at = Math.min(names.length, Math.ceil(names.length / n) * part);
+    while (at > 0 && at < names.length && fileAt(at) !== null && fileAt(at) === fileAt(at - 1)) at += 1;
+    return at;
+  };
+  return names.slice(cut(k - 1), cut(k));
 }
 
 // ui-shim windowWatch's lines: window TAB seconds TAB first pieces, pictures, words TAB later pieces, pictures, words
@@ -323,6 +341,19 @@ const all = [];
 // own (each size is one process with the whole scene list, and every baseline key starts with the size's name), so
 // the sizes checked on separate machines add up to exactly the --gated run.
 const GATED_PROFILES = [...PROFILES, ...TABLET_PROFILES, ...DEVSTATE_PROFILES, ...EDGE_PROFILES];
+// Every size is built in contiguous parts of the scene list, each in a process and fresh state of its own, side by
+// side on the machine's cores, and the parts' scenes are read back in order. This is how a size is always built, on
+// GitHub and on a PC, whole or some parts at a time (--parts, each part checked against its own scenes' baseline
+// keys), so every way of running it gives the same scenes and the same findings. A run of chosen scenes (--scene) is
+// one state.
+// - Dev's switch state (issue 3311) takes four to five times as long as the others: two thirds of it is the close
+//   step after each scene, the real UI putting about 300 things back with every switch on. Eight parts since issue
+//   3865, four to a machine: in four parts on one machine it took 50 to 90 minutes.
+// - The others (issue 3865) in two: one process took 32 to 85 minutes on GitHub and left most of the machine idle.
+//   Two, not more, because uigate-scenes.luau's list (461 of 1,028 scenes) cannot be cut (partNames).
+const DEV_PARTS = 8;
+const SIZE_PARTS = 2;
+const partsOf = (profile) => (args.scene ? 1 : profile.devState ? DEV_PARTS : SIZE_PARTS);
 if (args.list) {
   for (const profile of GATED_PROFILES) console.log(profile.name);
   process.exit(0);
@@ -352,15 +383,6 @@ const profiles = sizeNames
 const wanted = profiles.filter(
   (profile, i) => (!args.profile || args.profile === profile.name) && profiles.findIndex((p) => p.name === profile.name) === i,
 );
-// (issue 3311) A size in dev's switch state takes four to five times as long as the others (62 minutes on a GitHub
-// machine on 2026-12-16, and more with every scene added; two thirds of it is the close step after each scene, the
-// real UI putting about 300 things back with every switch on). It is built in DEV_PARTS contiguous parts of the
-// scene list, each in a process and fresh state of its own, side by side on the machine's cores, and the parts'
-// scenes are read back in order. This is how such a size is always built, on GitHub and on a PC, whole or with
-// --sizes name --shard k/DEV_PARTS (one part on its own, checked against its own scenes' baseline keys), so every
-// way of running it gives the same scenes and the same findings. A run of chosen scenes (--scene) is one state.
-const DEV_PARTS = 4;
-const partsOf = (profile) => (profile.devState && !args.scene ? DEV_PARTS : 1);
 if (sizeNames && args.shard && !args.save) {
   const shard = parseShard(args.shard);
   const odd = wanted.filter((profile) => partsOf(profile) !== shard.n);
@@ -368,11 +390,22 @@ if (sizeNames && args.shard && !args.save) {
     throw new Error(`--sizes with --shard k/${shard.n}: ${odd.map((p) => `${p.name} is built in ${partsOf(p)}`).join(', ')}`);
   }
 }
-if (args.shard && args.updateBaseline) throw new Error('--update-baseline needs every part of a size (no --shard)');
+const partRange = parseParts(args.parts);
+if (partRange) {
+  if (!sizeNames || args.shard || args.scene) throw new Error('--parts goes with --sizes, and not with --shard or --scene');
+  const short = wanted.filter((profile) => partsOf(profile) < partRange.to);
+  if (short.length > 0) {
+    throw new Error(`--parts ${args.parts}: ${short.map((p) => `${p.name} is built in ${partsOf(p)}`).join(', ')}`);
+  }
+}
+if ((args.shard || partRange) && args.updateBaseline) throw new Error('--update-baseline needs every part of a size (no --shard or --parts)');
 // what to build: every size, and for a size built in parts each part
 const tasks = wanted.flatMap((profile) => {
   if (args.shard || args.merge || partsOf(profile) === 1) return [{ profile, shard: args.shard || null }];
-  return Array.from({ length: partsOf(profile) }, (_, i) => ({ profile, shard: `${i + 1}/${partsOf(profile)}` }));
+  const parts = Array.from({ length: partsOf(profile) }, (_, i) => i + 1);
+  return parts
+    .filter((k) => !partRange || (k >= partRange.from && k <= partRange.to))
+    .map((k) => ({ profile, shard: `${k}/${partsOf(profile)}` }));
 });
 // The sizes run side by side, one child process each (CI has 4 cores; run in turn they took about 25 minutes of the
 // job's 31, 2026-11-06). Their scenes are read back in order below, so the report and the baseline check are the same.
@@ -428,7 +461,7 @@ if (args.merge) {
 for (const profile of wanted) {
   const t0 = Date.now();
   const scenes =
-    !args.merge && (args.emit || tasks.length === 1) ? await runProfile(profile) : childScenes.get(profile.name);
+    !args.merge && (args.emit || tasks.length === 1) ? await runProfile(profile, parseShard(tasks[0].shard)) : childScenes.get(profile.name);
   if (args.emit) {
     fs.writeFileSync(args.emit, JSON.stringify(scenes));
     process.exit(0);
@@ -461,7 +494,7 @@ for (const profile of wanted) {
 
 const baseline = fs.existsSync(baselineFile) ? JSON.parse(fs.readFileSync(baselineFile, 'utf8')) : { findings: {} };
 const filtered = Boolean(args.profile || args.scene);
-// one part of a size (--sizes name --shard k/n) is strict about the scenes it ran, like a whole run
+// some parts of a size (--parts, --shard) are strict about the scenes they ran, like a whole run
 const { fresh, fixed, counts } = compareBaseline(all, baseline, filtered);
 if (args.updateBaseline) {
   if (filtered) throw new Error('--update-baseline needs the full run (no --profile or --scene)');
@@ -537,6 +570,16 @@ function parseShard(text) {
   return { k, n };
 }
 
+// '3-5' -> { from: 3, to: 5 }; '3' -> { from: 3, to: 3 }; nothing -> null.
+function parseParts(text) {
+  if (text === undefined) return null;
+  const m = /^(\d+)(?:-(\d+))?$/.exec(text);
+  const from = m ? Number(m[1]) : 0;
+  const to = m ? Number(m[2] ?? m[1]) : 0;
+  if (from < 1 || to < from) throw new Error(`--parts wants k or k-m, got ${text}`);
+  return { from, to };
+}
+
 // The switches dev has on (issue 1465): every key in LiveFlags.KEYS but the ones dev-switch-hold.txt keeps off. Since
 // issue 1436 the dev publish turns on each new switch by itself unless it is held, so this is dev's state.
 function devSwitches() {
@@ -568,6 +611,8 @@ function parseArgs(argv) {
     else if (arg === '--mem') out.mem = true; // the Luau heap after each scene, on stderr
     else if (arg === '--emit') out.emit = argv[++i]; // internal: run one --profile and write its scenes as JSON
     else if (arg === '--shard') out.shard = argv[++i]; // k/n: only the k-th of n slices of the scenes
+    else if (arg === '--parts') out.parts = argv[++i] ?? ''; // with --sizes: only these parts of each size, k or k-m
+    else if (arg === '--plan') out.plan = true; // with --names: every part of every gated size and its scenes
     else if (arg === '--save') out.save = argv[++i]; // with --shard: write each size's scenes to this folder
     else if (arg === '--gated') out.gated = true; // the usual sizes, the tablets and dev's switch state in one run
     else if (arg === '--sizes') out.sizes = argv[++i]; // gated sizes by name, comma separated: only these run
