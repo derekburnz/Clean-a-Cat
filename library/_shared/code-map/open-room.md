@@ -1,0 +1,1 @@
+- `openRoom` (issue 4006): Open and Get more clear of the "%" button on a Crates window card. `src/client/UI/CrateShelf.luau` (drawCard, BUTTON_LINE and BUTTON_CLEAR), gate scene `tools/cloudcheck/uigate-scenes/OpenRoom.luau`.
