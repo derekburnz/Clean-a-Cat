@@ -788,7 +788,7 @@ local function redrawTabs(p: Parts, s: Sizes, scale: number, short: boolean)
 		end
 	end
 	-- (questClaimRow, issue 3780) the Claim all at the right end of the tab row, on every tab, while two or more
-	-- award stars wait: a spacer pushes it right; where the row is too short for its words it is the gift and count
+	-- award stars wait (one is enough with questClaimOne, issue 3910): a spacer pushes it right; where the row is too short for its words it is the gift and count
 	local rowAll = QuestTabs.rowClaimAll()
 	local rowW = colW - SmallFit.closeRoom()
 	if rowAll then

@@ -1,0 +1,1 @@
+- `oneInvite` (issue 3872): the friends picture beside the coins is gone for good while Invite stands in the top row. Needs `inviteTop`. Client only. May go live once Derek has seen it on dev.

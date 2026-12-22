@@ -33,6 +33,7 @@ Do NOT load: server services beyond the controller the screen reads, other areas
 - Touch targets at least 44 px with an offset height (a scale height falls under 44 px on a small phone).
 
 ## Known traps
+- **The player attribute `CarryCat` is not "a cat in the arms".** It is `door` whenever the next customer's cat waits at the counter, so `~= nil` is true in nearly every running spa. For something a carried cat holds back, compare with `CarryRules.ARMS`. It shut every town ring (issue 3309) and hid the Spa button in town (issue 3885).
 - **A UIGradient on a TextLabel or TextButton tints the text.** Put the letter on a child label.
 - **`Active = true` on a Frame does not block buttons under it.** Use a blank sink button.
 - **`AbsolutePosition` is below the top inset** even when the gui ignores it; add the inset for anything placed from a world position.

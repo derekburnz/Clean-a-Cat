@@ -88,6 +88,12 @@ return function()
 			expect(LiveFlags.OFF_BY_DEFAULT[Rules.CREEP_FLAG]).to.equal(true)
 		end)
 
+		it("(hudReady) stays under 100 while the HUD's pictures are awaited", function()
+			expect(Rules.holdHud(100, true)).to.equal(98)
+			expect(Rules.holdHud(40, true)).to.equal(40)
+			expect(Rules.holdHud(100, false)).to.equal(100)
+		end)
+
 		it("ships off by default", function()
 			expect(LiveFlags.OFF_BY_DEFAULT[Rules.FLAG]).to.equal(true)
 		end)

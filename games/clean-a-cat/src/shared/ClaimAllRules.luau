@@ -4,7 +4,8 @@
 -- The client sends one REMOTE with what to claim (one of KINDS); ClaimAllService asks that kind's service to pay every
 -- reward that is ready on the save, each with the same checks as its single Claim, and sends one notice for all of
 -- them (summary), which the reward pop shows big ("are yours"). The windows show Claim all, with a red count, only
--- when two or more rewards wait (offer); one waiting reward keeps its own Claim.
+-- when two or more rewards wait (offer); one waiting reward keeps its own Claim. The Quests window shows it from the
+-- first (questOffer, issue 3910, switch questClaimOne).
 -- Places: Play gifts, Achievements, the Cat Index milestones, the CatPass (and its Christmas look). The Hotel's
 -- Collect all already pays every room on the server; Quests pay by themselves; the advent calendar has one door a day;
 -- the Winter Bells presents are a choice each.
@@ -31,6 +32,16 @@ end
 -- Whether a window shows Claim all: the switch on and two or more rewards waiting.
 function ClaimAllRules.offer(waiting: number, isOn: (flag: string) -> boolean): boolean
 	return waiting >= 2 and isOn(ClaimAllRules.FLAG)
+end
+
+-- The Quests window's Claim all: also for a single waiting star with questClaimOne on. Derek, 2026-12-22: "even if
+-- there is only 1 thing to claim in quests show the claim all button".
+ClaimAllRules.QUEST_ONE_FLAG = "questClaimOne"
+function ClaimAllRules.questOffer(waiting: number, isOn: (flag: string) -> boolean): boolean
+	if waiting == 1 then
+		return isOn(ClaimAllRules.FLAG) and isOn(ClaimAllRules.QUEST_ONE_FLAG)
+	end
+	return ClaimAllRules.offer(waiting, isOn)
 end
 
 export type Haul = { count: number, coins: number, words: { string } }
