@@ -958,7 +958,8 @@ local function drawTierBar(row: BuildViewRules.Row, s: Sizes, holder: Frame, wid
 		if BuildNow.on() then
 			-- (buildNow, issue 4023) "Building: Third Tub" while that piece is built. The line is not the row's own
 			-- words, so a tick leaves it alone (retext).
-			for _, piece in row.pieces or {} do
+			local list: { BuildViewRules.Piece } = row.pieces or {}
+			for _, piece in list do
 				if not piece.done then
 					say.Text = BuildNow.nextSay(nextLine, piece.icon)
 					break
