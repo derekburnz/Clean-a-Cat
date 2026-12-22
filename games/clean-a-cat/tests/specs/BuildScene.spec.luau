@@ -217,16 +217,17 @@ return function()
 			expect((BuildScene.pieceFall(BuildScene.IN, 1, BuildScene.REAL_PUFFS))).to.equal(0)
 		end)
 		it("knows the wash tub stands on its mat, and not on a jug at its rim", function()
-			local mat, matSize = CFrame.new(0, 0.1, 6), Vector3.new(9, 0.2, 9)
-			local tub, tubSize = CFrame.new(0, 2.5, 6), Vector3.new(6, 5, 5)
-			expect(BuildScene.standsOn(mat, matSize, tub, tubSize)).to.equal(true)
-			local jug, jugSize = CFrame.new(-2, 3, 8), Vector3.new(1, 1, 1)
-			expect(BuildScene.standsOn(jug, jugSize, tub, tubSize)).to.equal(false)
-			-- a tub beside a rug, and a lamp hanging well over one, do not stand on it
-			expect(BuildScene.standsOn(mat, matSize, CFrame.new(12, 2.5, 6), tubSize)).to.equal(
+			-- a thing's middle is given in the build's own box
+			local matSize = Vector3.new(9, 0.2, 9)
+			local tubSize = Vector3.new(6, 5, 5)
+			expect(BuildScene.standsOn(Vector3.new(0, 2.4, 0), matSize, tubSize)).to.equal(true)
+			-- the jug sits on the tub: the tub's underside is far under the jug's top
+			expect(BuildScene.standsOn(Vector3.new(2, -0.5, -2), Vector3.one, tubSize)).to.equal(
 				false
 			)
-			expect(BuildScene.standsOn(mat, matSize, CFrame.new(0, 12, 6), tubSize)).to.equal(false)
+			-- a tub beside a rug, and a lamp hanging well over one, do not stand on it
+			expect(BuildScene.standsOn(Vector3.new(12, 2.4, 0), matSize, tubSize)).to.equal(false)
+			expect(BuildScene.standsOn(Vector3.new(0, 12, 0), matSize, tubSize)).to.equal(false)
 		end)
 		it("finds the wash tub by the name every tub look keeps", function()
 			local Effects = Client:WaitForChild("Effects")

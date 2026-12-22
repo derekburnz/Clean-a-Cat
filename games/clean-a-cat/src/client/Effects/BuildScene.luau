@@ -726,21 +726,15 @@ local function ownTub(slot: number): (Model?, CFrame, Vector3)
 	return nil, spot * CFrame.new(0, size.Y / 2, 0), size
 end
 
--- Does the thing boxed by `otherBox` and `otherSize` stand on the build boxed by `box` and `size`: its middle over
--- the build's top face and its underside at that face (within half a stud under it, a stud over it)? Pure.
-function BuildScene.standsOn(
-	box: CFrame,
-	size: Vector3,
-	otherBox: CFrame,
-	otherSize: Vector3
-): boolean
-	local o = box:PointToObjectSpace(otherBox.Position)
-	if math.abs(o.X) > size.X / 2 or math.abs(o.Z) > size.Z / 2 then
+-- Does a thing of size `otherSize` stand on a build of size `size`? `at` is the thing's middle in the build's own
+-- box (box:PointToObjectSpace). Yes when its middle is over the build's top face and its underside is at that
+-- face (within half a stud under it, a stud over it). Pure.
+function BuildScene.standsOn(at: Vector3, size: Vector3, otherSize: Vector3): boolean
+	if math.abs(at.X) > size.X / 2 or math.abs(at.Z) > size.Z / 2 then
 		return false
 	end
-	local top = box.Position.Y + size.Y / 2
-	local under = otherBox.Position.Y - otherSize.Y / 2
-	return under >= top - 0.5 and under <= top + 1
+	local under = at.Y - otherSize.Y / 2
+	return under >= size.Y / 2 - 0.5 and under <= size.Y / 2 + 1
 end
 
 -- The player's own wash tub as the camera must know it. ScrubController builds it on this device outside the plot,
@@ -763,7 +757,7 @@ local function tubFor(
 	end
 	local tubBox, tubSize = tub:GetBoundingBox()
 	local carried: { Instance } = {}
-	if BuildScene.standsOn(box, size, tubBox, tubSize) then
+	if BuildScene.standsOn(box:PointToObjectSpace(tubBox.Position), size, tubSize) then
 		table.insert(carried, tub)
 	end
 	return SceneView.extras(tub, skip), carried
@@ -1225,10 +1219,11 @@ function BuildScene.shotOf(
 			)
 			local way = if away.Magnitude > 0.5 then away.Unit else toward
 			local tubExtras, carried = tubFor(tryBox, trySize, skip)
-			local all = extras
+			local all: { SceneView.Extra }? = extras
 			if #tubExtras > 0 then
-				all = table.clone(extras or {})
-				table.move(tubExtras, 1, #tubExtras, #all + 1, all)
+				local both: { SceneView.Extra } = if extras then table.clone(extras) else {}
+				table.move(tubExtras, 1, #tubExtras, #both + 1, both)
+				all = both
 			end
 			-- the pieces fall from over the thing that stands on the build, not from its underside
 			local past = skip

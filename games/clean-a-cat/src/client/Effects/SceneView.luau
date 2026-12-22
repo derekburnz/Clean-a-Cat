@@ -359,10 +359,11 @@ function SceneView.pick(spec: Spec): Pick?
 		local past = table.clone(spec.skip)
 		table.move(carried, 1, #carried, #past + 1, past)
 		local kept: { Extra } = {}
-		for _, extra in spec.extras or {} do
+		local given: { Extra } = spec.extras or {}
+		for _, extra in given do
 			local onIt = false
 			for _, thing in carried do
-				if extra.part == thing or extra.part:IsDescendantOf(thing) then
+				if (extra.part :: Instance) == thing or extra.part:IsDescendantOf(thing) then
 					onIt = true
 					break
 				end
