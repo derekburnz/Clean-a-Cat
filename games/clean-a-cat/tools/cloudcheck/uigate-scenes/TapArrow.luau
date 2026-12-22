@@ -1,7 +1,7 @@
 --!nocheck
 -- TapArrow (issue 3918, switch tapArrow): the arrows over the bow on the table and over the photo camera are the game's
 -- arrow picture and never outlive their step. Each scene puts the thing up as ScrubController does, checks its arrow
--- shows, ends the step with no drag and no tap (as Give up does: the tap box stops taking taps), and fails (a script
+-- shows and goes while the player is out of the wash view, ends the step with no drag and no tap (as Give up does: the tap box stops taking taps), and fails (a script
 -- error, which the gate counts) when an arrow is left.
 local h = ...
 
@@ -10,6 +10,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local SPA = "StarterPlayer.StarterPlayerScripts.Client.Spa."
 local BowTable = h.UIShim.require(SPA .. "BowTable")
 local PhotoTap = h.UIShim.require(SPA .. "PhotoTap")
+local WashView = h.UIShim.require(SPA .. "WashView")
 local BowTableRules = h.UIShim.require("ReplicatedStorage.Shared.BowTableRules")
 
 local function flags()
@@ -19,7 +20,24 @@ local function flags()
 	h.flag("bowTableSeen", true)
 	h.flag("bowShow", true)
 	h.flag("bowPoint", true)
-	h.flag("washView", false) -- no wash camera here: the arrow's own coming and going is what is checked
+	h.flag("washView", true)
+end
+
+-- The scene has no wash camera, so it says itself whether the player is in the wash view (true, as at the tub).
+local inView = true
+local function watched(body)
+	return function()
+		local real = WashView.active
+		WashView.active = function()
+			return inView
+		end
+		inView = true
+		local ok, why = pcall(body)
+		WashView.active = real
+		if not ok then
+			error(why, 0)
+		end
+	end
 end
 
 local function block(name, parent)
@@ -45,6 +63,16 @@ local function expect(label, root, count)
 	if seen ~= count then
 		error(`tapArrow: {seen} arrows {label}, not {count}`)
 	end
+end
+
+-- The player walks off with the step not done, then comes back.
+local function walkOff(folder)
+	inView = false
+	h.UIShim.advance(0.3)
+	expect("with the player out of the wash view", folder, 0)
+	inView = true
+	h.UIShim.advance(0.3)
+	expect("back in the wash view", folder, 1)
 end
 
 local function bow()
@@ -85,6 +113,7 @@ local function bow()
 	end
 	h.UIShim.advance(0.3)
 	expect("over the bow to grab", folder, 1)
+	walkOff(folder)
 	button.CanQuery = false -- Give up: ScrubController hides the bow
 	h.UIShim.advance(0.3)
 	expect("after the bow step ended", folder, 0)
@@ -107,6 +136,7 @@ local function photo()
 	PhotoTap.show(target, nil)
 	h.UIShim.advance(0.3)
 	expect("over the photo camera", folder, 1)
+	walkOff(folder)
 	target.CanQuery = false -- the photo was taken, or the cat given up
 	h.UIShim.advance(0.3)
 	expect("after the photo step ended", folder, 0)
@@ -115,7 +145,7 @@ end
 
 return {
 	scenes = {
-		{ "TapArrowBow", bow },
-		{ "TapArrowPhoto", photo },
+		{ "TapArrowBow", watched(bow) },
+		{ "TapArrowPhoto", watched(photo) },
 	},
 }

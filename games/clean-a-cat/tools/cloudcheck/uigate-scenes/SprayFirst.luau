@@ -77,8 +77,11 @@ local function check(label, first, current)
 	end
 	if spray and bow and bow - spray ~= (if first then 1 else -1) then
 		error(`sprayFirst: Spray is row {spray} and Bow row {bow} at {label}`)
-	elseif bow == nil or (spray == nil and current ~= WORDS.say("fluffed", "dry")) then
-		error(`sprayFirst: a row is missing at {label}`)
+		-- (listTrim) a finished step leaves the list, so only a row still to come, or the step under way, must be there
+	elseif bow == nil and (first or gold == WORDS.say("fluffed", nil)) then
+		error(`sprayFirst: no Bow row at {label}`)
+	elseif spray == nil and not first then
+		error(`sprayFirst: no Spray row at {label}`)
 	end
 end
 
