@@ -12,6 +12,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CarryRules = require(Shared:WaitForChild("CarryRules"))
+local CrateGoalRules = require(Shared:WaitForChild("CrateGoalRules"))
 local GuideRules = require(Shared:WaitForChild("GuideRules"))
 local GuideViewRules = require(Shared:WaitForChild("GuideViewRules"))
 local JoinQuiet = require(Shared:WaitForChild("JoinQuiet"))
@@ -54,7 +55,8 @@ local function currentLine(): GuideViewRules.Line?
 		LiveFlags.isOn(GuideRules.PACE_FLAG), -- goalPace (issue 3368)
 		LiveFlags.isOn(GuideRules.WORD_FLAG), -- goalLevelWord (issue 3370)
 		LiveFlags.isOn(GuideRules.LOUD_FLAG), -- firstLoud: "Wash 4 cats" first (issue 3684)
-		LiveFlags.isOn(GuideRules.END_FLAG) -- goalEnd: nothing to point at past the fixed goals (issue 3734)
+		LiveFlags.isOn(GuideRules.END_FLAG), -- goalEnd: nothing to point at past the fixed goals (issue 3734)
+		LiveFlags.isOn(GuideRules.CRATE_FLAG) -- crateGoal: "Open 1 crate"
 	)
 end
 
@@ -74,9 +76,17 @@ local function onScreen(g: GuiObject): boolean
 	return false
 end
 
+local function attribute(name: string): unknown
+	return player:GetAttribute(name)
+end
+
 -- The HUD button for the goal's window, while the player can see it; nil when the goal has none (a wash goal) or it
 -- is tucked away (the More tray, a window's aside).
 local function buttonFor(id: string?): GuiObject?
+	-- (crateGoal) no crate held: nothing to open in the Pets window, so no hand on its button
+	if CrateGoalRules.stands(id, attribute, LiveFlags.isOn) then
+		return nil
+	end
 	local where = GuideViewRules.go(id)
 	local window = JoinQuiet.goWindow(where.window, where.spot, LiveFlags.isOn) -- (noOldCrateArrow) Pets for a crate
 	if window == nil or SideButtons.isAside() then
