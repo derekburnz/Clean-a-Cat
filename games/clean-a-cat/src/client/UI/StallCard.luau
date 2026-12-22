@@ -152,6 +152,7 @@ local ROOM_FLAG = "marketRoom"
 local ROOM_TAP = 44 -- real px: the least height of the smaller price button
 local ROOM_BUTTON = 42
 local ROOM_TEXT = 22
+local ROOM_WORDS = 76 -- the most a price's words take across
 local ROOM_COIN = 30 -- the coin on the smaller price button
 local ROOM_OVER, ROOM_UNDER = 4, 14 -- over the price button (with the list's gaps) and under it
 local WIDE_TILE = 340 -- the least width of a phone's card on its side
@@ -245,7 +246,8 @@ local function picButton(
 	row(b, true, 6)
 	icon(pic, if roomy() then math.min(ROOM_COIN, s.button - 14) else s.button - 14, b, 1)
 	if text ~= "" then
-		words(text, s.text, b, 2)
+		-- (marketRoom) the player's larger text grows a price only as far as its place on the card holds
+		words(text, if roomy() then Kit.fitWide(text, s.text, ROOM_WORDS) else s.text, b, 2)
 	end
 	return b
 end

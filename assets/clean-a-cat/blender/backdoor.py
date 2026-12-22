@@ -77,41 +77,47 @@ def _door(b, at, turn):
         return (hx + q.x, hy + q.y, z)
 
     b.box_base(p(lw / 2, 0, 0), (lw, LEAF_T, lh), DOOR_C, rot=R)
+    # the panels and the window go right through the leaf and show on both faces: one part each (issue 3913)
+    for z0, ph in ((0.8, 3.0), (5.0, 3.0)):
+        b.box_base(p(lw / 2, 0, z0), (lw - 1.4, LEAF_T + 0.1, ph), PANEL, bevel=False, rot=R)
+    b.cyl(p(lw / 2, 0, 6.5), 0.62, LEAF_T + 0.16, "spa_sky", segments=14, bevel=False, rot=R @ _STAND)
     for side in (1, -1):
-        for z0, ph in ((0.8, 3.0), (5.0, 3.0)):
-            b.box_base(p(lw / 2, side * (LEAF_T / 2 + 0.02), z0), (lw - 1.4, 0.06, ph), PANEL, bevel=False, rot=R)
-        b.cyl(p(lw / 2, side * (LEAF_T / 2 + 0.05), 6.5), 0.62, 0.06, "spa_sky", segments=14, bevel=False,
-              rot=R @ _STAND)
         b.sphere(p(lw - 0.55, side * (LEAF_T / 2 + 0.14), 4.3), 0.2, "pastel_butter", segments=8, rings=5)
 
 
-def _tape(d, x0, z0, x1, z1, ty=TAPE_Y, k=1.0, face=-1):
+def _tape(d, x0, z0, x1, z1, ty=TAPE_Y, k=1.0, face=-1, plain=False, covered=False):
     """One strip of caution tape from (x0, z0) to (x1, z1) across the door's front: yellow with slanted ink stripes
     inside the tape's own edges, and a yellow knot where each end is tied to the frame. No pink (#1063). `k` scales
     the tape's width, stripes and knots (the hotel's room locks use a narrower tape). `face` is the side the stripes
-    and knots stand out to: -1 the room (-Y), +1 the yard (+Y), for the tape across the wall's outside face."""
+    and knots stand out to: -1 the room (-Y), +1 the yard (+Y), for the tape across the wall's outside face. `plain`
+    (issue 3913: this door stands on six plots) draws the same tape in fewer parts: bolder stripes a little further
+    apart, and a knot of one block. `covered`: something hangs over the tape's middle, so no stripe is drawn there."""
     dx, dz = x1 - x0, z1 - z0
     length = math.hypot(dx, dz)
     rot = _RY(-math.atan2(dz, dx))
     cx, cz = (x0 + x1) / 2, (z0 + z1) / 2
-    w, lean, bar = 0.7 * k, 0.5, 0.28 * k     # each stripe is one slanted block that stays inside the tape's edges
+    w, lean, bar = 0.7 * k, 0.5, (0.36 if plain else 0.28) * k     # each stripe is one slanted block that stays inside the tape's edges
     d.box((cx, ty, cz), (length, 0.06, w), TAPE, bevel=False, rot=rot)
-    n = int((length - 1.0 * k) / (0.78 * k))
+    n = int((length - 1.0 * k) / ((1.0 if plain else 0.78) * k))
     for i in range(n):
+        if covered and 2 * i + 1 == n:
+            continue
         t = (i + 0.5) / n - 0.5
         f = t * (length - 1.0 * k) / length
         d.box((cx + dx * f, ty + face * 0.035, cz + dz * f), (bar, 0.03, 0.62 * k), STRIPE, bevel=False,
               rot=rot @ _RY(-lean))
     for x, z in ((x0, z0), (x1, z1)):                                 # the knots on the frame
         d.box((x, ty + face * 0.03, z), (0.42 * k, 0.2, 0.86 * k), TAPE, rot=rot)
+        if plain:
+            continue
         d.box((x, ty + face * 0.05, z), (0.5 * k, 0.2, 0.3 * k), TAPE, rot=rot)
 
 
 def _yard_tape(d):
     """The crossed tape again on the yard side of the wall, so the door reads as closed off from outside too: the
     unbuilt Cat Hotel's site is out there (Derek, 2026-11-30: "caution tape on the cat hotel area not done")."""
-    _tape(d, -2.95, 7.6, 2.95, 1.8, YARD_TAPE_Y, face=1)
-    _tape(d, -2.95, 1.8, 2.95, 7.6, YARD_TAPE_Y + 0.09, face=1)
+    _tape(d, -2.95, 7.6, 2.95, 1.8, YARD_TAPE_Y, face=1, plain=True)
+    _tape(d, -2.95, 1.8, 2.95, 7.6, YARD_TAPE_Y + 0.09, face=1, plain=True)
 
 
 def _sign(d, x, z, y):
@@ -143,8 +149,9 @@ def _sawhorse(d, y):
     return top + 0.17
 
 
-def _pot(d, x, y, z, swatch, k):
-    """A paint pot: a cream tin with a coloured band, a coloured lid with a drip down the side and a wire handle."""
+def _pot(d, x, y, z, swatch, k, plain=False):
+    """A paint pot: a cream tin with a coloured band, a coloured lid with a drip down the side and a wire handle
+    (`plain`: folded down on the lid, one part and not three; issue 3913)."""
     r, h = 0.36, 0.62
     d.cyl_base((x, y, z), r, h, "offwhite", segments=12)
     d.cyl_base((x, y, z + 0.18), r + 0.02, 0.24, swatch, segments=12, bevel=False)
@@ -152,6 +159,9 @@ def _pot(d, x, y, z, swatch, k):
     a = 0.6 + k
     d.box((x + r * math.cos(a) * 1.02, y + r * math.sin(a) * 1.02, z + h - 0.12), (0.12, 0.08, 0.28), swatch,
           bevel=False, rot=_RZ(math.degrees(a) + 90))                  # a drip over the rim
+    if plain:
+        d.box((x, y, z + h + 0.085), (2 * r - 0.04, 0.06, 0.05), "metal", bevel=False, rot=_RZ(20 * k))
+        return
     d.box((x, y, z + h + 0.32), (2 * r - 0.04, 0.05, 0.05), "metal", bevel=False, rot=_RZ(20 * k))   # the handle
     for sx in (1, -1):
         d.box((x + sx * (r - 0.04) * math.cos(math.radians(20 * k)), y + sx * (r - 0.04) * math.sin(math.radians(20 * k)),
@@ -186,17 +196,17 @@ def build_locked(mat):
     b, d = Builder(), Builder()
     _frame(b)
     _door(b, (-DOOR_W / 2 + 0.04, 0.0), 0)
-    _tape(d, -2.95, 7.6, 2.95, 1.8)
-    _tape(d, -2.95, 1.8, 2.95, 7.6, TAPE_Y - 0.09)       # in front of the first, so the crossing never flickers
+    _tape(d, -2.95, 7.6, 2.95, 1.8, plain=True, covered=True)
+    _tape(d, -2.95, 1.8, 2.95, 7.6, TAPE_Y - 0.09, plain=True, covered=True)       # in front of the first, so the crossing never flickers
     for tx, tz in ((-2.95, 1.8), (2.95, 7.6)):            # its ends wrapped back round the frame: its knots and the
         d.box((tx, TAPE_Y - 0.03, tz), (0.12, 0.34, 0.18), TAPE, bevel=False)   # sign on it hung 0.11 off it (2461)
     _sign(d, 0.0, 4.7, TAPE_Y - 0.175)                    # its back just into the front tape (it hung 0.04 off it)
     _yard_tape(d)
     beam = _sawhorse(d, -1.75)
     _planks(d)
-    _pot(d, -1.95, -2.35, -SINK, POTS[0], 0)
-    _pot(d, -1.15, -2.55, -SINK + 0.002, POTS[1], 1)
-    _pot(d, 1.1, -1.75, beam - 0.01, POTS[2], 2)
+    _pot(d, -1.95, -2.35, -SINK, POTS[0], 0, plain=True)
+    _pot(d, -1.15, -2.55, -SINK + 0.002, POTS[1], 1, plain=True)
+    _pot(d, 1.1, -1.75, beam - 0.01, POTS[2], 2, plain=True)
     _cone(d, 2.1, -2.35)
     return [_tris(b.finalize(LOCKED, mat)), _tris(d.finalize(LOCKED + "_Decor", mat)), _barrier(LOCKED, mat)]
 

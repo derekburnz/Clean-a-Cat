@@ -199,4 +199,24 @@ function HelperViewRules.petOf(id: string, pets: { Pet }): Pet?
 	return second
 end
 
+-- (switch helperPetTwo, issue 3928; Derek 2026-12-22: "show a 2nd box with pet beside the other box (only if they have
+-- the pass and 2 pets equipped per helper)") The pet in helper `id`'s second slot when their row shows a second pet
+-- box: with the Second pet slot pass (`pass`) and a pet in both of their slots. Else nil, and the row has one box.
+HelperViewRules.PET_TWO_FLAG = "helperPetTwo"
+
+function HelperViewRules.secondPetOf(id: string, pets: { Pet }, pass: boolean): Pet?
+	if not pass then
+		return nil
+	end
+	local first: Pet?, second: Pet? = nil, nil
+	for _, pet in pets do
+		if pet.slot == `{id}1` then
+			first = pet
+		elseif pet.slot == `{id}2` then
+			second = pet
+		end
+	end
+	return if first then second else nil
+end
+
 return HelperViewRules

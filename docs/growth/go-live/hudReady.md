@@ -1,0 +1,1 @@
+- `hudReady` (issue 3872): the HUD's pictures load first, the loading screen and the menu buttons wait for them (10 s at most), so no button shows empty. Needs `hudQuick`; best with `firstPreload`, `loadingScreen` and `saveWait`. Client only. May go live once Derek has joined dev a few times and seen no empty button.

@@ -916,7 +916,11 @@ local function drawTierBar(row: BuildViewRules.Row, s: Sizes, holder: Frame, wid
 	name.Size = UDim2.new(1, 0, 0, s.name + 4)
 	Kit.shrinkToFit(name, s.name)
 	local clear = LiveFlags.isOn(TierClearRules.FLAG)
-	name.Text = if clear then TierClearRules.level(row.name) else row.name
+	local title = if clear then TierClearRules.level(row.name) else row.name
+	if LiveFlags.isOn(TierClearRules.STEP_FLAG) then
+		title = TierClearRules.step(title) -- (rightWords) "Spa Level 1 → 2": rows below are locked until 2
+	end
+	name.Text = title
 	local say = words("Says", middle, s.say)
 	say.LayoutOrder = 3
 	say.FontFace = Kit.BODY_FACE

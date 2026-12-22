@@ -1,0 +1,1 @@
+- Photo prints out of the camera's back (printBack, issue 3901): `shared/PhotoBeatRules.luau` (backMiddle), `client/Effects/PhotoFx.luau` (play, the upright card and the big print's start), gate scene `tools/cloudcheck/uigate-scenes/BigPrint.luau` (BigPrintFromBack), spec `tests/specs/PhotoBeatRules.spec.luau`.

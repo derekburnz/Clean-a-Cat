@@ -105,6 +105,20 @@ return function()
 			expect(HelperViewRules.petOf("Lou", pets)).to.equal(nil)
 		end)
 
+		it("shows a second pet only with the pass and both slots filled (helperPetTwo)", function()
+			local pets: { HelperViewRules.Pet } = {
+				{ id = 1, kind = "Ooze", star = 1, slot = "Jo2" },
+				{ id = 2, kind = "Angler", star = 2, slot = "Jo1" },
+				{ id = 3, kind = "Dragon", star = 1, slot = "Sam2" },
+				{ id = 4, kind = "Blaze", star = 1, slot = "Lou1" },
+			}
+			local jo = HelperViewRules.secondPetOf("Jo", pets, true)
+			expect(jo and jo.kind).to.equal("Ooze")
+			expect(HelperViewRules.secondPetOf("Jo", pets, false)).to.equal(nil)
+			expect(HelperViewRules.secondPetOf("Sam", pets, true)).to.equal(nil)
+			expect(HelperViewRules.secondPetOf("Lou", pets, true)).to.equal(nil)
+		end)
+
 		it("says what a level gives and what the next adds (helperStats, issue 1248)", function()
 			local faster, share = HelperViewRules.stats(1)
 			expect(faster).to.equal(0)

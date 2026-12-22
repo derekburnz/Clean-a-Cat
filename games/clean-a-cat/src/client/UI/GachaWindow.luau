@@ -5,6 +5,7 @@
 --   the rolls:    x1, x5 and x10, each with its globes, its bell price (a first tap turns it into a green tick, a
 --                 second rolls) and, where Robux rolls are allowed, its Robux price (Roblox's own prompt confirms);
 --                 while the Christmas Pass's free rolls wait, x1's bell price is a green "Free x2" (issue 2243)
+--                 (rollNow, issue 3898) one tap on a bell price or a free roll rolls, with no second tap
 --   the pity:     "Legendary pity in N"
 --   the shards:   the shards held and the featured items they buy (the same two taps)
 --   the results:  after a roll, each item with a sparkle when new or "+N" shards when a duplicate
@@ -15,7 +16,7 @@
 --
 --   GachaWindow.build(root)       makes the window once and returns its layer
 --   GachaWindow.set(state)        the State below
---   GachaWindow.onRoll(fn)        fn(size) on a confirmed bells roll
+--   GachaWindow.onRoll(fn)        fn(size) on a bells or free roll
 --   GachaWindow.onRobux(fn)       fn(size) on a Robux price
 --   GachaWindow.onShardBuy(fn)    fn(id) on a confirmed shard buy
 --   GachaWindow.showOdds(on)      the odds page or the card (the UI gate's scene)
@@ -24,6 +25,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local BuyGuardRules = require(Shared:WaitForChild("BuyGuardRules"))
 local EventGachaRules = require(Shared:WaitForChild("EventGachaRules"))
 local GachaViewRules = require(Shared:WaitForChild("GachaViewRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
@@ -251,6 +253,20 @@ local function card(
 	return f
 end
 
+-- (rollNow, issue 3898; Derek 2026-12-22: "dont give a confirm for roll in snowglobe gacha just do it") One tap rolls.
+-- A second tap within BuyGuardRules.GUARD, on any roll button, is a double tap and rolls nothing more.
+local rolledAt: number? = nil
+local function oneTap(b: TextButton, afford: boolean, go: () -> ())
+	b.Activated:Connect(function()
+		local now = os.clock()
+		if not afford or not BuyGuardRules.allow(rolledAt, now) then
+			return
+		end
+		rolledAt = now
+		go()
+	end)
+end
+
 -- Two taps buy: the first turns the price into a green tick for ARM_SECONDS, the second fires `go`.
 local function twoTaps(b: TextButton, key: string, afford: boolean, go: () -> ())
 	b.Activated:Connect(function()
@@ -361,9 +377,14 @@ local function rollCard(roll: GachaViewRules.Roll, s: Sizes, parent: Instance, o
 		b:SetAttribute("Says", `{roll.bellsText} bells`)
 	end
 	b.LayoutOrder = 3
-	twoTaps(b, key, roll.afford, function()
+	local function go()
 		fire(rollListeners, roll.size)
-	end)
+	end
+	if LiveFlags.isOn("rollNow") then
+		oneTap(b, roll.afford, go)
+	else
+		twoTaps(b, key, roll.afford, go)
+	end
 	local robux = roll.robux
 	if robux then
 		local r = picButton("Robux", nil, `{robux} Robux`, s, c, ROBUX_TOP, ROBUX_BOTTOM)

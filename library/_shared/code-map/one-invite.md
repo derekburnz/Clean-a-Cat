@@ -1,0 +1,1 @@
+- One friends button (oneInvite, issue 3872): `client/UI/HUD/InviteTop.luau` (`only`), `client/UI/HUD/SideButtons.luau` (`placedTop`), the chip beside the coins in `client/UI/HUD/init.luau` (redraw, `up`); gate scene `tools/cloudcheck/uigate-scenes/OneInvite.luau`.
