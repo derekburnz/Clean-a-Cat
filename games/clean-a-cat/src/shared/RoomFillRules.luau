@@ -61,7 +61,7 @@ function RoomFillRules.gridZoom(
 	return 1
 end
 
--- The size of an empty note's picture, design px: seven tenths of the room (wide and tall), between `least` and
+-- The size of an empty note's picture, design px: three quarters of the room (wide and tall), between `least` and
 -- `most`.
 function RoomFillRules.notePicture(
 	roomW: number,
@@ -69,7 +69,7 @@ function RoomFillRules.notePicture(
 	least: number,
 	most: number
 ): number
-	local side = math.min(roomW, roomH) * 0.7
+	local side = math.min(roomW, roomH) * 0.75
 	if side ~= side then
 		return least
 	end

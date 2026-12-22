@@ -26,7 +26,7 @@ RoomFill.FLAG = RoomFillRules.FLAG
 local PAD_NAME = "RoomFillPad" -- the UIPadding added to a list that has none
 RoomFill.STEP = 2 -- design px: a smaller change of the share is not drawn
 local NOTE_LEAST = 48 -- design px: an empty note's picture, at least
-local NOTE_MOST = 380 -- and at most
+local NOTE_MOST = 460 -- and at most: 380 stopped short in a tablet's tall room, a blank band over and under it (issue 3989)
 
 -- what was added to a list last time: the layout and padding it went into, their own values, and the share added
 type Spread = {
