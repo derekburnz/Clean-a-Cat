@@ -57,12 +57,12 @@ return function()
 
 	it("ships off, and a coin wallpaper is a look that can be bought", function()
 		expect(LiveFlags.isOn(GapTidyRules.FLAG)).to.equal(false)
-		local tile = {
+		local tile: CosmeticsViewRules.Tile = {
 			kind = "theme",
 			id = "x",
 			icon = "Coins",
 			say = "x",
-			state = "locked" :: any,
+			state = "locked",
 			from = PatternLookRules.COIN_ICON,
 			fromText = "1000",
 			luck = nil,
