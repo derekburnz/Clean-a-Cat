@@ -1071,9 +1071,16 @@ local function fillSlots(
 	end
 end
 
+-- (petRows) The empty rows follow the pets list: the window's placement trims or grows that list after a redraw, and
+-- rows that end at its foot would then run under its view or leave a band. `lay` lays them again for the list's
+-- height now (nil with the switch off or no empty slots); `on` is the list's Size signal, hooked to `of`.
+local rowsFollow: { lay: (() -> ())?, on: RBXScriptConnection?, of: ScrollingFrame? } = {}
+
 -- (petRows, issue 3895) The same under rows of their own heights, which no grid lays: the last row's free places are
 -- as tall as that row, and the rows of empty slots under it (`blank` px tall by themselves) share what the view has
--- left, down to its foot (PetRowsRules.spare).
+-- left, down to its foot (PetRowsRules.spare). Returns what lays those rows for the list's height now: called once
+-- here, and again whenever that height changes (it moves the slots it has, and makes new ones only when the number
+-- of rows changes).
 local function fillRows(
 	scroll: ScrollingFrame,
 	rows: { PetRowsRules.Row },
@@ -1083,34 +1090,48 @@ local function fillRows(
 	gap: number,
 	blank: number,
 	on: boolean
-)
+): (() -> ())?
 	clearSlots(scroll)
 	local last = rows[#rows]
 	if not on or last == nil or cols <= 0 then
-		return
+		return nil
 	end
 	local corner = math.max(8, math.floor(blank / 10))
-	local function put(index: number, col: number, top: number, height: number)
-		local slot = emptySlot(scroll, index, corner)
-		slot.Position = UDim2.fromOffset(col * (cellW + gap), top)
-		slot.Size = UDim2.fromOffset(cellW, height)
-	end
 	local index = last.to
 	for col = last.to - last.from + 1, cols - 1 do
 		index += 1
-		put(index, col, last.top, last.height)
+		local slot = emptySlot(scroll, index, corner)
+		slot.Position = UDim2.fromOffset(col * (cellW + gap), last.top)
+		slot.Size = UDim2.fromOffset(cellW, last.height)
 	end
-	local pad = scroll:FindFirstChildOfClass("UIPadding") :: UIPadding?
-	local inside = scroll.Size.Y.Offset
-		- (if pad then pad.PaddingTop.Offset + pad.PaddingBottom.Offset else 0)
-	local more, high = PetRowsRules.spare(total, inside, blank, gap)
-	for row = 1, more do
-		local top = total + gap + (row - 1) * (high + gap)
-		for col = 0, cols - 1 do
-			index += 1
-			put(index, col, top, high)
+	local spare: { Frame } = {}
+	local laid, laidHigh = -1, -1
+	local function lay()
+		local pad = scroll:FindFirstChildOfClass("UIPadding") :: UIPadding?
+		local inside = scroll.Size.Y.Offset
+			- (if pad then pad.PaddingTop.Offset + pad.PaddingBottom.Offset else 0)
+		local more, high = PetRowsRules.spare(total, inside, blank, gap)
+		if more == laid and high == laidHigh then
+			return
+		end
+		if more ~= laid then
+			for _, slot in spare do
+				slot:Destroy()
+			end
+			table.clear(spare)
+			for place = 1, more * cols do
+				spare[place] = emptySlot(scroll, index + place, corner)
+			end
+		end
+		laid, laidHigh = more, high
+		for place, slot in spare do
+			local row, col = (place - 1) // cols, (place - 1) % cols
+			slot.Position = UDim2.fromOffset(col * (cellW + gap), total + gap + row * (high + gap))
+			slot.Size = UDim2.fromOffset(cellW, high)
 		end
 	end
+	lay()
+	return lay
 end
 local tileCache: { [string]: { tile: Frame, sig: string } } = {}
 
@@ -1449,6 +1470,7 @@ function PetsWindow.redraw()
 	local firstH = if rowsOn then rowList[1].height else tileH -- (petRows) the first row's own height
 	local listH = math.max(firstH + (if tidy then 8 else 0), math.min(s.listH, room))
 	follow = nil -- (slotsFill) the slot list waits for this pass's measures, not the last one's
+	rowsFollow.lay = nil -- (petRows) and so do the empty rows, whose slots this pass draws again
 	p.scroll.Size = UDim2.new(1, 0, 0, listH)
 	local lines = math.ceil(#groups / s.cols)
 	-- the rows and the list's padding, 4 above and 4 below: with 4 in all the last row's outline was cut at the end
@@ -1662,8 +1684,22 @@ function PetsWindow.redraw()
 	end
 	if rowsOn then
 		local blank = tileHeight(s, false, 0, false)
-		fillRows(p.scroll, rowList, rowsTotal, s.cols, cellW, s.tileGap, blank, fillOn)
+		rowsFollow.lay =
+			fillRows(p.scroll, rowList, rowsTotal, s.cols, cellW, s.tileGap, blank, fillOn)
+		if rowsFollow.of ~= p.scroll then
+			if rowsFollow.on then
+				rowsFollow.on:Disconnect()
+			end
+			rowsFollow.of = p.scroll
+			rowsFollow.on = p.scroll:GetPropertyChangedSignal("Size"):Connect(function()
+				local lay = rowsFollow.lay
+				if lay then
+					lay()
+				end
+			end)
+		end
 	else
+		rowsFollow.lay = nil -- the grid's empty slots are whole tiles and do not follow
 		fillSlots(p.scroll, p.grid, #groups, s.cols, fillOn)
 	end
 	markFused() -- (fuseCheer) the fused pet's tile, drawn again or just arrived, keeps its ring

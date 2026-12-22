@@ -5,6 +5,8 @@
 --   PetsRows: eleven pets. On a tablet or a PC each row of tiles is as tall as its own tallest pet.
 --   PetsRowsFew: two pets: one row, and the empty slots under it take the list's view down to its foot.
 --   PetsRowsMany: thirty-two pets: the list scrolls and its last row ends at the canvas's end.
+--   PetsRowsFollow: two pets, and the list made shorter and taller after the window drew it, as the window's
+--     placement does: the empty rows still end at the list's foot.
 -- Each fails (a script error, which the gate counts) when, on a screen that is not short, a row's tiles differ in top
 -- or height, a row has more than 24 design px of blank under the lowest piece of EVERY one of its tiles (the blank
 -- area of the finding: a row as tall as some other row's pet), two rows or a tile and an empty slot overlap, or a
@@ -341,6 +343,70 @@ return {
 							0
 						)
 					end
+				end
+			end,
+		},
+		{
+			"PetsRowsFollow",
+			function()
+				local list = open({
+					{ id = 1, kind = "Icicle", star = 1, slot = "player" },
+					{ id = 2, kind = "Ghost", star = 1 },
+				})
+				if list == nil then
+					return
+				end
+				local rows = check("two pets", list)
+				local scale, short = Kit.screenScale()
+				if rows == nil or short then
+					return
+				end
+				-- The window's placement trims or grows the list after the Pets window drew it. Seen at the tablet dev
+				-- sizes when Pets opened after scenes that left the tab group a taller frame: the last empty row ran
+				-- 7 px under the list's view. The same by hand: 16 px off, a good part of a row off, a little
+				-- more room, then the list as it was.
+				local function slotsFoot()
+					local low = 0
+					for _, child in list:GetChildren() do
+						if child:IsA("GuiObject") and child.Visible and child.Name == "EmptySlot" then
+							low = math.max(low, foot(child))
+						end
+					end
+					return low
+				end
+				local own = list.Size
+				local first = slotsFoot() - foot(list)
+				for _, off in { 16, 120, -9, 0 } do
+					list.Size = UDim2.new(own.X.Scale, own.X.Offset, own.Y.Scale, own.Y.Offset - off)
+					h.UIShim.advance(0.2)
+					local what = string.format("two pets, the list %d px shorter", off)
+					local now = check(what, list)
+					if now == nil then
+						return
+					end
+					local low = math.max(foot(now[#now].tiles[1]), slotsFoot())
+					local band = foot(list) - low
+					if band > 110 * scale then
+						error(
+							string.format(
+								"petRows: %s: a blank band of %.0f px under the last row of tiles and empty slots",
+								what,
+								band
+							),
+							0
+						)
+					end
+				end
+				local last = slotsFoot() - foot(list)
+				if math.abs(last - first) > 1 then
+					error(
+						string.format(
+							"petRows: two pets: with the list as it was again the empty slots end %.1f px from its foot, not %.1f px",
+							last,
+							first
+						),
+						0
+					)
 				end
 			end,
 		},
