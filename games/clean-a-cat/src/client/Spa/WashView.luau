@@ -24,6 +24,7 @@ local WashScreenRules =
 local Client = script.Parent.Parent
 local CalmCamera = require(Client:WaitForChild("Effects"):WaitForChild("CalmCamera"))
 local ControlHold = require(script.Parent:WaitForChild("ControlHold"))
+local SteadyView = require(Client:WaitForChild("Effects"):WaitForChild("SteadyView"))
 local WashCamera = require(Client:WaitForChild("Effects"):WaitForChild("WashCamera"))
 local WashGlide = require(Client:WaitForChild("Effects"):WaitForChild("WashGlide"))
 
@@ -131,13 +132,53 @@ local function facingOf(cat: Model, where: CFrame): Vector3
 	return look
 end
 
+-- (switch viewSteady, issue 4011; Derek 2026-12-22: "sometimes camera slightly moved to side when clicked") The wide
+-- shot last measured on a cat: that cat, the spot he sat on and the screen it was measured for. The shot is measured
+-- once for a cat on a spot and kept for his whole wash (measured again each time it was asked for, with foam on him
+-- or half turned, it came out a little off, so the way back from the claw close-up rested somewhere new). A spot
+-- with no cat on it keeps the last cat's shot: the way in glides to where the next cat will be framed, not to the
+-- empty tub's shot 1.5 to 3.5 studs nearer, and the end of a wash does not steer there before the glide out.
+local seen: { cat: Model, at: Vector3, screen: Vector2, shot: CFrame }? = nil
+-- (viewSteady) the shot the camera was last sent to, while the view is up or on its way in
+local aimed: CFrame? = nil
+
+local function steadyOn(): boolean
+	return LiveFlags.isOn(SteadyView.FLAG)
+end
+
+-- (viewSteady) Is `shot` the same view as the one the camera was last sent to (Effects/SteadyView.same)? Asking for
+-- it again then moves nothing: no ease starts over for a shot a hair off the one held.
+local function restsOn(shot: CFrame): boolean
+	local was = aimed
+	return was ~= nil
+		and steadyOn()
+		and SteadyView.same(was.Position, was.LookVector, shot.Position, shot.LookVector)
+end
+
 -- The shot for `where` and its cat: with the wash screen (switch washScreen) a front view at his eye level
 -- (WashScreenRules.frontFrom), else Effects/WashCamera's.
 local function shotFor(where: CFrame, cat: Model?): CFrame
 	if not WashScreenRules.on(LiveFlags.isOn) then
 		return WashCamera.shot(where, cat)
 	end
+	-- (viewSteady) the shot kept for this spot on this screen, if any
+	local steady = steadyOn()
+	local screen = Workspace.CurrentCamera
+	local kept = if steady then seen else nil
+	if
+		kept
+		and (
+			screen == nil
+			or kept.screen ~= screen.ViewportSize
+			or (kept.at - where.Position).Magnitude >= 0.5
+		)
+	then
+		kept = nil
+	end
 	if cat and cat.Parent then
+		if kept and kept.cat == cat then
+			return kept.shot
+		end
 		local box, size = cat:GetBoundingBox()
 		-- (issue 924) framed smaller and a little lower than the old shot, clear of the step dots and the tool tray
 		local fov = WashCamera.SCENE.fov
@@ -156,7 +197,27 @@ local function shotFor(where: CFrame, cat: Model?): CFrame
 				look += right
 			end
 		end
-		return CFrame.lookAt(from, look)
+		local shot = CFrame.lookAt(from, look)
+		if steady and screen then
+			-- (viewSteady) a cat framed like the last one on this spot keeps that shot, so the camera does not move
+			-- when he sits down
+			if
+				kept
+				and SteadyView.same(
+					kept.shot.Position,
+					kept.shot.LookVector,
+					shot.Position,
+					shot.LookVector
+				)
+			then
+				shot = kept.shot
+			end
+			seen = { cat = cat, at = where.Position, screen = screen.ViewportSize, shot = shot }
+		end
+		return shot
+	end
+	if kept then
+		return kept.shot -- (viewSteady) no cat on the spot: the last cat's shot
 	end
 	local look = where.Position + Vector3.yAxis * WashCamera.SCENE.lookUp
 	return CFrame.lookAt(
@@ -258,6 +319,7 @@ local function release(onDone: (() -> ())?)
 	wash = nil
 	close = nil
 	closeShot = nil
+	aimed = nil
 	local cover = transition
 	if view and cover and glideOn() then
 		-- (washGlide) the spa comes back under the veil, then the camera glides back to the player as it falls; the
@@ -343,6 +405,7 @@ local function glideIn(): number
 	end
 	local from = camera.CFrame
 	local shot = shotNow()
+	aimed = shot
 	homeLook = from.LookVector
 	homeFrame = from
 	local old = gliding
@@ -402,7 +465,13 @@ local function apply()
 				end
 				return
 			end
-			wash = glided or WashCamera.enter(shotNow(), nil, cover ~= nil)
+			if glided then
+				wash = glided
+			else
+				local shot = shotNow()
+				aimed = shot
+				wash = WashCamera.enter(shot, nil, cover ~= nil)
+			end
 			hideCharacter(true)
 			changed()
 		end
@@ -453,24 +522,36 @@ end
 -- seat height never pushes him up under the step dots (Motion-FX, #416).
 -- (switch calmCamera, issue 3181) Framed again on the spot it is on (the cat has sat down in the tub the glide was
 -- already heading for), the camera is steered to the new shot, the glide on its way in too, instead of cut there.
+-- (switch viewSteady, issue 4011) Framed again on the view the camera already holds or heads for (the next cat is
+-- framed like the last one, or the wash ended and the spot is empty), the camera is not moved at all.
 function WashView.frame(where: CFrame?, cat: Model?)
 	local was = spot or SpaLayout.tubSpot()
 	local now = where or SpaLayout.tubSpot()
 	spot = where
 	framed = cat
 	local view = wash
-	local calm = calmOn() and (was.Position - now.Position).Magnitude < 0.5
-	if calm then
-		local moving = view or gliding
-		if moving and moving.steer(shotNow(), CalmCamera.STEER_SECONDS) then
-			if view then
-				changed()
-			end
-			return
+	local moving = view or gliding
+	if moving == nil then
+		return
+	end
+	local shot = shotNow()
+	if restsOn(shot) then
+		if view then
+			changed()
 		end
+		return
+	end
+	local calm = calmOn() and (was.Position - now.Position).Magnitude < 0.5
+	if calm and moving.steer(shot, CalmCamera.STEER_SECONDS) then
+		aimed = shot
+		if view then
+			changed()
+		end
+		return
 	end
 	if view then
-		view.moveTo(shotNow())
+		view.moveTo(shot)
+		aimed = shot
 		changed()
 	end
 end
@@ -482,6 +563,8 @@ end
 -- saw the close-up and the move to the next paw jump in one frame. Asking again for the shot it already holds does
 -- nothing, so a step that clears a close-up that is not there never restarts the camera's ease.
 -- (stepsFinish, issue 3163) With `shot`, the close-up stands there instead (Shared.StepsFinishRules.clawShot).
+-- (switch viewSteady, issue 4011) A close-up taken again that is the same view as the one held (the cat moved a hair
+-- and stood again) leaves the camera where it is: no ease starts over under the player's taps.
 function WashView.closeUp(target: Vector3?, shot: CFrame?)
 	local own = if target then shot else nil
 	if target == close and own == closeShot then
@@ -491,7 +574,12 @@ function WashView.closeUp(target: Vector3?, shot: CFrame?)
 	closeShot = own
 	local view = wash
 	if view then
-		view.moveTo(shotNow(), ClawSnipRules.GLIDE)
+		local to = shotNow()
+		if restsOn(to) then
+			return
+		end
+		view.moveTo(to, ClawSnipRules.GLIDE)
+		aimed = to
 	end
 end
 
@@ -550,6 +638,7 @@ player.CharacterAdded:Connect(function()
 	end
 	local view = wash
 	wash = nil
+	aimed = nil
 	if view then
 		view.destroy()
 	end

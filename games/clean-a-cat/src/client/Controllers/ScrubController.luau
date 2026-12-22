@@ -2169,10 +2169,21 @@ end
 -- from outside the cat and clear of the touch controls (Shared.StepsFinishRules.clawShot); off, the close-up on `paw`
 -- as before. Nil `paw` goes back to the whole cat. With `follow` the camera moves only when the claws have moved
 -- (the cat ended a turn or a shake), so the step's start never frames a cat still on the move.
+-- (switch viewSteady, issue 4011; Derek 2026-12-22: "sometimes camera slightly moved to side when clicked") The
+-- step's first close-up waits for a cat who still turns back to the front. The shake that ends the step before turns
+-- him over TURN_TWEEN (0.5 s) and with shakeQuick the claws open 0.2 s into that, so the shot was taken on claws a
+-- third of the way round, and washFinal's retake slid the camera over half a second later, under the first clicks.
+-- ScrubController.clawFollow asks again each frame, and the shot is taken once he has stood for a few frames
+-- (Effects/SteadyView.look): one ease, to the right shot. `steady` is that wait. A field, not a local: this file is
+-- near Luau's 200 locals.
+ScrubController.steady =
+	require(script.Parent.Parent:WaitForChild("Effects"):WaitForChild("SteadyView")).newWait()
 function ScrubController.clawFrame(v: Visit, cat: Cat, paw: Paw?, follow: boolean?)
 	local StepsFinishRules =
 		require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("StepsFinishRules"))
+	local steady = ScrubController.steady
 	if paw == nil then
+		steady.waiting = false
 		v.clawShot = nil
 		ScrubController.final.anchor = nil
 		closeUp(nil)
@@ -2180,9 +2191,19 @@ function ScrubController.clawFrame(v: Visit, cat: Cat, paw: Paw?, follow: boolea
 	end
 	local camera = Workspace.CurrentCamera
 	if not LiveFlags.isOn(StepsFinishRules.FLAG) or camera == nil then
+		steady.waiting = false
 		v.clawShot = nil
 		ScrubController.final.anchor = nil
 		closeUp(pawCentre(paw))
+		return
+	end
+	local SteadyView =
+		require(script.Parent.Parent:WaitForChild("Effects"):WaitForChild("SteadyView"))
+	if v.clawShot ~= nil or not LiveFlags.isOn(SteadyView.FLAG) then
+		steady.waiting = false
+	elseif
+		SteadyView.look(steady, cat.model, turningCat == cat.model, follow == true, os.clock())
+	then
 		return
 	end
 	-- (switch washFinal, issue 3214; Sync's round 6 run: about 1 claw in 8 moved off its tap spot) the shot is taken
@@ -3301,7 +3322,15 @@ end
 -- (stepsFinish) Looked at from the Heartbeat: the close-up follows the claws if the cat moved under it.
 function ScrubController.clawFollow(v: Visit?)
 	local cat = if v then v.cat else nil
-	if v == nil or cat == nil or v.step ~= "claws" or v.clawShot == nil or not snipOn() then
+	if v == nil or cat == nil or v.step ~= "claws" or not snipOn() then
+		return
+	end
+	if v.clawShot == nil then
+		-- (viewSteady, issue 4011) the step's first close-up, held back while he turned to the front: asked for
+		-- again each frame, and taken once he stands
+		if ScrubController.steady.waiting then
+			ScrubController.clawFrame(v, cat, nextPaw(cat), true)
+		end
 		return
 	end
 	local now = os.clock()
