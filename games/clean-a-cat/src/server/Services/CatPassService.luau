@@ -241,7 +241,7 @@ local function refreshAll()
 	end
 end
 
--- Counts `count` of `source` for the player, and says so when a level fills.
+-- Counts `count` of `source` for the player, and says so when a level fills (no card with switch passQuiet).
 local function add(player: Player, source: string, count: number)
 	local save = DataService.get(player)
 	if save == nil or count <= 0 then
@@ -265,13 +265,15 @@ local function add(player: Player, source: string, count: number)
 		return
 	end
 	local level = CatPassRules.level(pass.points)
-	if level > before then
+	if CatPassRules.announces(before, level, LiveFlags.isOn(CatPassRules.QUIET_FLAG)) then
 		NetService.notice(
 			player,
 			`CatPass level {level}! A reward waits.`,
 			"info",
 			PawLess.icon("pass")
 		)
+	end
+	if level > before then
 		Telemetry.event(player, "catpass_level", level)
 	end
 	show(player, pass, season)
