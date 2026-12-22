@@ -1,0 +1,1 @@
+- `looksBare` (issue 3920): the Looks window has no line of worn looks and counts under its tabs. Client only, needs looksEasy. No upload, remote or save change. May go live once Derek has seen it on dev.

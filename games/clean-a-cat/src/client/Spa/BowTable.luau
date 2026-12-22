@@ -39,6 +39,7 @@ local OUTLINE_NAME = "PH_BowTableOutline"
 local ARROW_NAME = "PH_BowShowArrow"
 local BowRimRules = require(Shared:WaitForChild("BowRimRules"))
 local BowShowRules = require(Shared:WaitForChild("BowShowRules"))
+local WashTidyRules = require(Shared:WaitForChild("WashTidyRules"))
 local RIM_NAME = "PH_BowRim"
 local YELLOW = Color3.fromRGB(255, 214, 51)
 
@@ -143,6 +144,31 @@ local function seat(model: Model, tub: CFrame)
 	end
 end
 
+-- (switch washTidy, issue 3893) The three small stands in a berry brown, so a pale bow and its yellow edge stand out:
+-- they were the same cream as the table's edge.
+local function tintStands(model: Model)
+	if not LiveFlags.isOn(WashTidyRules.FLAG) then
+		return
+	end
+	local spots: { Attachment } = {}
+	for _, piece in model:GetDescendants() do
+		if piece:IsA("Attachment") and string.match(piece.Name, "^BowSpot%d$") then
+			table.insert(spots, piece :: Attachment)
+		end
+	end
+	for _, piece in model:GetDescendants() do
+		if piece:IsA("BasePart") then
+			for _, spot in spots do
+				local from = spot.WorldCFrame:PointToObjectSpace((piece :: BasePart).Position)
+				if WashTidyRules.isStand(from) then
+					(piece :: BasePart).Color = WashTidyRules.STAND
+					break
+				end
+			end
+		end
+	end
+end
+
 -- The table beside the tub, made once for the buttons' folder; nil while its model is not in the place.
 local function stand(parent: Instance, tub: CFrame): Model?
 	local have = tableModel
@@ -171,6 +197,7 @@ local function stand(parent: Instance, tub: CFrame): Model?
 			piece:Destroy()
 		end
 	end
+	tintStands(made)
 	seat(made, tub)
 	seatedTub = tub
 	made.Parent = parent
@@ -433,7 +460,10 @@ local function step()
 				-- (bowShow) bold until the bow is in the hand, then the spot on the cat takes over (Spa/BowGuide)
 				local wave = BowShowRules.wave(os.clock() - began, still)
 				local look = BowShowRules.bow(BowDrag.active(), wave)
-				outline.FillTransparency = look.fill
+				-- (washTidy) a light glow: at bowShow's strength it washed a mint or pink bow out to pale yellow
+				outline.FillTransparency = if LiveFlags.isOn(WashTidyRules.FLAG)
+					then WashTidyRules.glow(look.fill)
+					else look.fill
 				outline.OutlineTransparency = look.edge
 				if arrow then
 					local lift = arrow:GetAttribute("Lift")
@@ -490,11 +520,18 @@ function BowTable.hold(
 		rimPush = 0,
 	}
 	local look = button:FindFirstChild(BowDrag.LOOK_NAME)
+	local wide = BowTableRules.TAP_WIDTH
 	if look and look:IsA("Model") then
 		local bow = look :: Model
 		item.look = bow
 		item.was = bow:GetScale()
 		bow:ScaleTo(BowTableRules.BOW_SCALE)
+		if LiveFlags.isOn(WashTidyRules.FLAG) then
+			local _, size = bow:GetBoundingBox()
+			local scale = WashTidyRules.bowScale(count, size.X) -- (washTidy) easy to see with room beside it
+			bow:ScaleTo(BowTableRules.BOW_SCALE * scale)
+			wide = math.max(wide, size.X * scale)
+		end
 		-- (bowPoint, issue 3736) no rim: it showed as a blob beside the bow; the bow's own Highlight shows instead
 		if LiveFlags.isOn(BowRimRules.FLAG) and not LiveFlags.isOn(BowRimRules.POINT_FLAG) then
 			makeRim(item, bow) -- (bowRim) before the outline and arrow are added, so the copy carries neither
@@ -506,7 +543,7 @@ function BowTable.hold(
 	if item.outline == nil then
 		item.ring = makeRing(button)
 	end
-	button.Size = Vector3.new(BowTableRules.TAP_WIDTH, BowTableRules.TAP_HEIGHT, button.Size.Z)
+	button.Size = Vector3.new(wide, BowTableRules.TAP_HEIGHT, button.Size.Z)
 	local at = (spot :: Attachment).WorldCFrame
 	place(button, at)
 	local bow = item.look

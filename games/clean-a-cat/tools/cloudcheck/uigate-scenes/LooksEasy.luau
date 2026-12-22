@@ -28,7 +28,12 @@ local function check(scene)
 		error(scene .. ": the Looks window is not open")
 	end
 	-- the status line shows on a screen with room; a short one puts the chips at the end of the tab row
-	if not (find("Filter_all", layer) and find("Filter_mine", layer)) then
+	-- (looksOwned, issue 3921) only owned looks show, so All and Mine go: LooksOwned.luau checks that form
+	local LiveFlags = h.UIShim.require("ReplicatedStorage.Shared.LiveFlags")
+	if
+		not LiveFlags.isOn("looksOwned")
+		and not (find("Filter_all", layer) and find("Filter_mine", layer))
+	then
 		error(scene .. ": the All and Mine chips are missing")
 	end
 	-- every chip and tab inside the card (on a short screen they share one row)
