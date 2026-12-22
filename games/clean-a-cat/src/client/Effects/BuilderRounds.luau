@@ -90,6 +90,31 @@
 -- With it on, while the close-up wash view is up (Spa/WashView.active) everything in this effect's folder (the
 -- working copy, his site, his toolbox copy, a copy walking home) is hidden on this device with
 -- LocalTransparencyModifier, and shown again when the view goes down. The round itself goes on unseen.
+--
+-- One builder (switch builderOne, issue 4016). Derek, 2026-12-22, with a picture of two builders at one build: "only 1
+-- build going but i have 2 builders 1 is just bugged in corner". The server draws one builder (the Second Builder
+-- pass is no figure in the world); the second one was the real builder showing at his own spot while his copy worked.
+-- A round hid the real builder's parts once, when it began or took over a new one (`adopt`). A redraw of the spa
+-- mid-build (a second build starts or ends, a build waits for its tap, a hotel or expedition change) sends a new
+-- builder whose Model can be here before his parts: `adopt` found no parts to hide and never looked again. A finish
+-- scene that held the copy showed him too, and a build that was out of range when it started never got its builder.
+-- With the switch on:
+--   veil     the plot's own builder is hidden on this device (each part's own Transparency, kept and given back)
+--            while any copy of him is out: the working copy, one a finish scene holds, one walking home. It is looked
+--            at every KIT_EVERY seconds and whenever a builder appears, and a part of his that arrives later is hidden
+--            as it comes. The board's toolbox is hidden by the same rule.
+--   lent     a copy on its way home is lent to a finish scene like the working one (`take`), so no second copy starts
+--            a round meanwhile; a scene that never gives it back loses it after LENT_MAX seconds, and it walks home.
+--            A builder a scene made for itself, none being out, counts as lent too (`cover`)
+--   stray    a builder copy in this effect's folder that nobody owns (not the round's, not lent, not walking home) is
+--            removed
+--   far      a build out of RANGE when its round should start is tried again once the player is back in range, and a
+--            builder whose parts are not here yet is tried again at the next look
+--   BuilderRounds.realHidden(rounding, lent, walking) -> boolean   pure: whether the plot's own builder is hidden
+--   BuilderRounds.lentOver(hasCopy, seconds) -> boolean            pure: a lent copy is gone or was kept too long
+--   BuilderRounds.far(distance) -> boolean                         pure: too far from the camera for a round
+--   BuilderRounds.bare(real, work)                                 runs `work` with `real` as the server drew him
+--                                                                  (BuildMoment clones him for a scene)
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -130,6 +155,8 @@ BuilderRounds.GROUND_UP = 1.5 -- studs over the spa's floor (or the spot, if low
 BuilderRounds.GROUND_DOWN = 14 -- studs the ground ray looks down
 BuilderRounds.FRAME_OVER = 1 -- studs a box's floor may sit over the ground and still get a frame of posts
 BuilderRounds.CLEAR_FLAG = "washNoSite"
+BuilderRounds.ONE_FLAG = "builderOne"
+BuilderRounds.LENT_MAX = 20 -- (builderOne) seconds a finish scene may hold the copy (the longest scene is under 6)
 local FOLDER = BuilderPuff.FOLDER -- "CleanACat_Fx_BuilderRounds"
 BuilderRounds.FOLDER_NAME = FOLDER
 local WOOD = Color3.fromRGB(196, 150, 98)
@@ -143,6 +170,9 @@ local groundOn: () -> boolean = function()
 	return false
 end
 local fitOn: () -> boolean = function()
+	return false
+end
+local oneOn: () -> boolean = function()
 	return false
 end
 
@@ -226,6 +256,19 @@ function BuilderRounds.kitHidden(real: boolean, rounding: boolean, puffHides: bo
 	return not real or rounding or puffHides
 end
 
+function BuilderRounds.realHidden(rounding: boolean, lentOut: boolean, walking: boolean): boolean
+	-- one builder is seen: the plot's own shows only while no copy of him is out
+	return rounding or lentOut or walking
+end
+
+function BuilderRounds.lentOver(hasCopy: boolean, seconds: number): boolean
+	return not hasCopy or seconds >= BuilderRounds.LENT_MAX
+end
+
+function BuilderRounds.far(distance: number): boolean
+	return distance > BuilderRounds.RANGE
+end
+
 local function legSeconds(walkSeconds: number): number
 	return walkSeconds + BuilderRounds.STAND + BuilderRounds.HAMMER
 end
@@ -252,6 +295,14 @@ local round: Round? = nil
 local gaveUp: Model? = nil -- a builder with no target found: not looked at again until the builds change
 local running: { [string]: any } = {} -- the Builds remote's builds, by slot
 local lent = false -- (builderAway) the finish moment holds the copy
+-- (builderOne) the lent copy and when it went; the build a round was not started for because it was out of range
+local lentCopy: Model? = nil
+local lentAt = 0
+local farFrom: Vector3? = nil
+-- (builderOne) the plot's own builder hidden on this device: his parts with their own Transparency
+local veiled: { [BasePart]: number } = {}
+local veiledReal: Model? = nil
+local veilWatch: RBXScriptConnection? = nil
 
 local function partsOf(model: Model): { BasePart }
 	local list: { BasePart } = {}
@@ -261,6 +312,73 @@ local function partsOf(model: Model): { BasePart }
 		end
 	end
 	return list
+end
+
+local function veilPart(part: BasePart)
+	if veiled[part] == nil then
+		veiled[part] = part.Transparency
+	end
+	if part.Transparency ~= 1 then
+		part.Transparency = 1
+	end
+end
+
+-- (builderOne) The hidden builder shows again as the server drew him.
+local function unveil()
+	local watch = veilWatch
+	veilWatch = nil
+	if watch then
+		watch:Disconnect()
+	end
+	for part, own in veiled do
+		if part.Parent then
+			part.Transparency = own
+		end
+	end
+	table.clear(veiled)
+	veiledReal = nil
+end
+
+-- (builderOne) Hides `real`, every part he has now and every part that arrives later.
+local function veil(real: Model)
+	if veiledReal ~= real then
+		unveil()
+		veiledReal = real
+	end
+	if veilWatch == nil then
+		veilWatch = real.DescendantAdded:Connect(function(d: Instance)
+			if d:IsA("BasePart") then
+				veilPart(d :: BasePart)
+			end
+		end)
+	end
+	for _, part in partsOf(real) do
+		veilPart(part)
+	end
+end
+
+function BuilderRounds.bare(real: Model, work: () -> ())
+	if veiledReal ~= real then
+		work()
+		return
+	end
+	for part, own in veiled do
+		if part.Parent then
+			part.Transparency = own
+		end
+	end
+	local ok, problem: any = pcall(function(): any
+		work()
+		return nil
+	end)
+	for part in veiled do
+		if part.Parent then
+			part.Transparency = 1
+		end
+	end
+	if not ok then
+		error(problem, 0)
+	end
 end
 
 -- Ends the round. Its copy is destroyed, or with `keep` returned with only its own hammer, for BuilderPuff or the
@@ -313,21 +431,50 @@ local function finish()
 end
 
 function BuilderRounds.take(): Model?
-	if not BuilderPuff.on() or round == nil then
+	if not BuilderPuff.on() then
 		return nil
+	end
+	if round == nil then
+		-- (builderOne) a copy on its way home is lent like the working one, so no second copy starts a round meanwhile
+		local walking = if oneOn() then BuilderPuff.take() else nil
+		if walking == nil then
+			return nil
+		end
+		lent = true
+		lentCopy = walking
+		lentAt = os.clock()
+		return walking
 	end
 	local copy = stop(true)
 	lent = copy ~= nil
+	lentCopy = copy
+	lentAt = os.clock()
 	return copy
 end
 
 function BuilderRounds.giveBack(copy: Model)
 	lent = false
+	lentCopy = nil
 	BuilderPuff.hand(copy)
+end
+
+-- (builderOne) A finish scene made a builder of its own, none being out to borrow: he counts as the lent one, so
+-- the plot's own is hidden and no round starts while he plays. The scene hands him on with `giveBack`.
+function BuilderRounds.cover(copy: Model)
+	if not oneOn() or not BuilderPuff.on() or round ~= nil or lent then
+		return
+	end
+	lent = true
+	lentCopy = copy
+	lentAt = os.clock()
 end
 
 -- (builderAway) A redraw gave a new real builder while he still works: the copy goes on, the new one is hidden.
 local function adopt(r: Round, real: Model)
+	if oneOn() and next(r.saved) == nil then
+		r.real = real -- (builderOne) the veil hides the new one, also the parts of his still on their way
+		return
+	end
 	for part, was in r.saved do
 		if part.Parent then
 			part.Transparency = was
@@ -436,8 +583,12 @@ end
 local function copyOf(real: Model): Model?
 	local was = real.Archivable
 	real.Archivable = true
-	local ok, made = pcall(function(): Instance
-		return real:Clone()
+	local ok, made: any = false, nil
+	-- (builderOne) a builder hidden on this device is copied as the server drew him
+	BuilderRounds.bare(real, function()
+		ok, made = pcall(function(): Instance
+			return real:Clone()
+		end)
 	end)
 	real.Archivable = was
 	if not ok or not (made and made:IsA("Model")) then
@@ -789,32 +940,46 @@ local function holdTool(r: Round, kind: string)
 	r.copy:SetAttribute(BuilderRounds.TOOL_ATTRIBUTE, kind)
 end
 
-local function begin(real: Model)
+-- Starts a round for `real`. True when no round began but one may at the next look (builderOne: his parts are not
+-- here yet); otherwise a builder left without a round is not looked at again until the builds change.
+local function begin(real: Model): boolean
 	local folder = real.Parent
 	if folder == nil then
-		return
+		return false
 	end
+	farFrom = nil
 	local center, size, site = target(folder)
 	if center == nil or size == nil then
-		return
+		return false
 	end
+	local one = oneOn()
 	local camera = Workspace.CurrentCamera
 	if camera and (camera.CFrame.Position - center).Magnitude > BuilderRounds.RANGE then
-		return
+		if one then
+			farFrom = center -- (builderOne) looked at again once the player is back in range
+		end
+		return false
+	end
+	if one and #partsOf(real) == 0 then
+		return true -- (builderOne) his Model is here before his parts: a copy made now would be empty
 	end
 	-- (builderAway) a copy on its way home turns round and comes back; it starts from where it is
 	local taken = BuilderPuff.take()
 	local copy = taken or copyOf(real)
 	if copy == nil then
-		return
+		return false
 	end
 	local pivot = if taken then taken:GetPivot() else real:GetPivot()
 	local box, boxSize = real:GetBoundingBox()
 	local lift = real:GetPivot().Position.Y - (box.Position.Y - boxSize.Y / 2)
 	local saved: { [BasePart]: number } = {}
-	for _, p in partsOf(real) do
-		saved[p] = p.Transparency
-		p.Transparency = 1
+	if one then
+		veil(real) -- (builderOne) hidden by the veil, which also hides parts of his that arrive later
+	else
+		for _, p in partsOf(real) do
+			saved[p] = p.Transparency
+			p.Transparency = 1
+		end
 	end
 	if copy.Parent ~= folderOut() then
 		copy.Parent = folderOut()
@@ -868,6 +1033,7 @@ local function begin(real: Model)
 		r.tools = makeTools(copy)
 		holdTool(r, BuilderRounds.task(1))
 	end
+	return false
 end
 
 local function step()
@@ -925,6 +1091,9 @@ function BuilderRounds.start(isOn: () -> boolean)
 	fitOn = function()
 		return LiveFlags.isOn(BuilderRounds.FIT_FLAG) == true
 	end
+	oneOn = function()
+		return LiveFlags.isOn(BuilderRounds.ONE_FLAG) == true
+	end
 	-- (builderKit) the real builder marked idle on this device: he has a build but no place to work it
 	local idled: Model? = nil
 	local function idle(real: Model?)
@@ -970,12 +1139,75 @@ function BuilderRounds.start(isOn: () -> boolean)
 		end
 		local real = folder and folder:FindFirstChild(BuilderRounds.NAME)
 		local r = round
+		-- (builderOne) the toolbox is hidden whenever the builder is: also in the moment before a new one is adopted
+		local away = if oneOn()
+			then BuilderRounds.realHidden(r ~= nil, lent, BuilderPuff.leaving() ~= nil)
+			else r ~= nil and r.real == real
 		local hide = BuilderRounds.kitHidden(
 			real ~= nil,
-			r ~= nil and r.real == real,
+			away,
 			BuilderPuff.on() and real ~= nil and real:GetAttribute("Building") ~= true
 		)
 		showBox(box, hide)
+	end
+
+	-- (builderOne) One builder is seen: the plot's own is hidden while a copy of him is out, and a copy nobody owns
+	-- goes. Looked at every KIT_EVERY seconds and after every check (one runs whenever a builder appears).
+	local function oneLook()
+		local r = round
+		if not oneOn() then
+			if veiledReal ~= nil then
+				if r and veiledReal == r.real then
+					-- the switch went off mid-round: the round keeps him hidden the old way
+					for part, own in veiled do
+						r.saved[part] = own
+					end
+					table.clear(veiled)
+				end
+				unveil()
+			end
+			return
+		end
+		if r and next(r.saved) ~= nil then
+			-- the switch came on mid-round: the veil takes over what the round hid
+			unveil()
+			veiledReal = r.real
+			for part, was in r.saved do
+				veiled[part] = was
+			end
+			table.clear(r.saved)
+		end
+		local walking = BuilderPuff.leaving()
+		local fx = Workspace:FindFirstChild(FOLDER)
+		if fx then
+			local working: Instance? = if r then r.copy else nil
+			local held: Instance? = if lent then lentCopy else nil
+			local home: Instance? = walking
+			for _, child in fx:GetChildren() do
+				if
+					child.Name == BuilderRounds.NAME
+					and child:IsA("Model")
+					and child ~= working
+					and child ~= held
+					and child ~= home
+				then
+					child:Destroy() -- a copy nobody owns: it would stand there for good
+				end
+			end
+		end
+		local slot = SpaLayout.slotOf(Players.LocalPlayer)
+		local plot = if slot then SpaLayout.plotModel(slot) else nil
+		local folder = if plot then plot:FindFirstChild(SpaLayout.STATIONS_FOLDER) else nil
+		local found = if folder then folder:FindFirstChild(BuilderRounds.NAME) else nil
+		if
+			found
+			and found:IsA("Model")
+			and BuilderRounds.realHidden(r ~= nil, lent, walking ~= nil)
+		then
+			veil(found :: Model)
+		elseif veiledReal ~= nil then
+			unveil()
+		end
 	end
 
 	local function check()
@@ -984,6 +1216,18 @@ function BuilderRounds.start(isOn: () -> boolean)
 		local plot = if slot then SpaLayout.plotModel(slot) else nil
 		local folder = if plot then plot:FindFirstChild(SpaLayout.STATIONS_FOLDER) else nil
 		local real = if folder then folder:FindFirstChild(BuilderRounds.NAME) else nil
+		if lent and oneOn() then
+			-- (builderOne) a finish scene that never gave the copy back: the copy walks home and rounds go on
+			local copy = lentCopy
+			local here = copy ~= nil and copy.Parent ~= nil
+			if BuilderRounds.lentOver(here, os.clock() - lentAt) then
+				lent = false
+				lentCopy = nil
+				if copy and here then
+					BuilderPuff.hand(copy)
+				end
+			end
+		end
 		local want = isOn()
 			and not Effects.reducedMotion()
 			and real ~= nil
@@ -1010,9 +1254,18 @@ function BuilderRounds.start(isOn: () -> boolean)
 				stop()
 			end
 		end
+		local away = farFrom
+		if away ~= nil and gaveUp == real and real ~= nil then
+			-- (builderOne) the build was out of range when its round should have started: the player is back
+			local camera = Workspace.CurrentCamera
+			if camera and not BuilderRounds.far((camera.CFrame.Position - away).Magnitude) then
+				gaveUp = nil
+				farFrom = nil
+			end
+		end
 		if want and round == nil and gaveUp ~= real and not lent then
-			begin(real :: Model)
-			if round == nil then
+			local again = begin(real :: Model)
+			if round == nil and not again then
 				gaveUp = real :: Model
 			end
 		end
@@ -1024,11 +1277,13 @@ function BuilderRounds.start(isOn: () -> boolean)
 			and not lent
 			and (real :: Model):GetAttribute("Building") == true
 		idle(if stuck then real :: Model else nil)
+		oneLook() -- (builderOne) a round that began, ended or changed its builder shows at once
 	end
 
 	Remotes.event("Builds").OnClientEvent:Connect(function(rawBuilds: unknown)
 		table.clear(running)
 		gaveUp = nil
+		farFrom = nil
 		if type(rawBuilds) == "table" then
 			for key, build in rawBuilds :: { [any]: any } do
 				if type(key) == "string" and type(build) == "table" then
@@ -1079,6 +1334,7 @@ function BuilderRounds.start(isOn: () -> boolean)
 		if now - kitLooked >= BuilderRounds.KIT_EVERY then
 			kitLooked = now
 			kitLook()
+			oneLook()
 		end
 		step()
 		clearLook() -- after step: BuilderPuff's fade sets the same modifier
