@@ -395,7 +395,9 @@ local function onFuse(player: Player, rawA: unknown, rawB: unknown, rawC: unknow
 	if away[a] or away[b] or away[c] then
 		NetService.notice(
 			player,
-			if trips[a] or trips[b] or trips[c]
+			if trips[a]
+					or trips[b]
+					or trips[c]
 				then "A pet out on an expedition can't be fused yet"
 				else "A pet asleep in the Cat Hotel can't be fused yet",
 			"warning"

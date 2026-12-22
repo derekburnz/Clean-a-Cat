@@ -503,6 +503,7 @@ function CrateViewRules.groups(pets: { CrateRules.Pet }, away: { [number]: boole
 				}
 				group = made
 				byKey[key] = made
+				gone[key] = {}
 				table.insert(out, made)
 			end
 			group.count += 1
@@ -510,12 +511,7 @@ function CrateViewRules.groups(pets: { CrateRules.Pet }, away: { [number]: boole
 				table.insert(group.ids, 1, pet.id)
 				table.insert(group.slots, pet.slot)
 			elseif away and away[pet.id] then
-				local list: { number }? = gone[key]
-				if list == nil then
-					list = {}
-					gone[key] = list
-				end
-				table.insert(list :: { number }, pet.id)
+				table.insert(gone[key], pet.id)
 			else
 				table.insert(group.ids, pet.id)
 				table.insert(group.free, pet.id)
@@ -524,8 +520,7 @@ function CrateViewRules.groups(pets: { CrateRules.Pet }, away: { [number]: boole
 	end
 	for _, group in out do
 		group.canFuse = #group.ids >= CrateRules.FUSE_COUNT and group.star < CrateRules.MAX_STAR
-		local list: { number } = gone[group.key] or {}
-		for _, id in list do
+		for _, id in gone[group.key] do
 			table.insert(group.ids, id)
 			table.insert(group.free, id)
 		end
