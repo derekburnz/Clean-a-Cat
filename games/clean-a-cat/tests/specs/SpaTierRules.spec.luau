@@ -286,6 +286,45 @@ return function()
 			expect(garden.requires).to.equal("FourthTub")
 			expect(garden.tier).to.equal(3)
 		end)
+
+		it("opens the Cat Hotel with Spa Level 2 alone under hotelEarly (issue 4000)", function()
+			expect(table.find(LiveFlags.KEYS, BuildLineRules.EARLY_FLAG) ~= nil).to.equal(true)
+			expect(LiveFlags.OFF_BY_DEFAULT[BuildLineRules.EARLY_FLAG]).to.equal(true)
+			local earlyFlags = table.clone(withTiers)
+			table.insert(earlyFlags, BuildLineRules.EARLY_FLAG)
+			local EARLY = flags(earlyFlags)
+			-- Spa Level 1 still refuses it
+			local ok, why = BuildRules.canStart(state(99999, SECTION_ONE), "CatHotel", EARLY)
+			expect(ok).to.equal(false)
+			expect(why).to.equal("Reach Spa Tier 2 first")
+			-- Spa Level 2 with no Third Tub: off waits for the tub, on starts and takes the same price
+			local two = table.clone(SECTION_ONE)
+			table.insert(two, "SpaTier2")
+			expect((BuildRules.canStart(state(99999, two), "CatHotel", TIERS))).to.equal(false)
+			local s = state(1500, two)
+			expect(BuildRules.start(s, "CatHotel", 1000, EARLY)).to.equal(1500)
+			expect(s.coins).to.equal(0)
+			expect(s.builds.room.endsAt).to.equal(1000 + 20 * 60)
+			expect((BuildRules.canStart(state(1499, two), "CatHotel", EARLY))).to.equal(false)
+			-- the window agrees with the server
+			local row = find(
+				BuildViewRules.builds({}, state(0, two).stations, 0, EARLY),
+				"CatHotel"
+			) :: BuildViewRules.Row
+			expect(row.state).to.equal("buy")
+			expect(row.price).to.equal(1500)
+			expect(row.lockIcon).to.equal(nil)
+			-- the Garden keeps its tub, the rooms the hotel, and with no tiers the hotel keeps its tub
+			local garden = BuildRules.item("Garden", EARLY) :: BuildRules.Item
+			expect(garden.requires).to.equal("FourthTub")
+			expect(garden.tier).to.equal(3)
+			local room = BuildRules.item("HotelRoom3", EARLY) :: BuildRules.Item
+			expect(room.requires).to.equal("CatHotel")
+			local linesEarly = table.clone(GAME)
+			table.insert(linesEarly, BuildLineRules.EARLY_FLAG)
+			local tubbed = BuildRules.item("CatHotel", flags(linesEarly)) :: BuildRules.Item
+			expect(tubbed.requires).to.equal("ThirdTub")
+		end)
 	end)
 
 	describe("the Build window with spaTiers", function()
