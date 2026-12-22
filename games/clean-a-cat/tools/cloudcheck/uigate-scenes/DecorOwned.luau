@@ -58,6 +58,9 @@ local function openSpa(Rules)
 		if h.UIShim.require("ReplicatedStorage.Shared.LiveFlags").isOn("hudQuick") then
 			error("DecorOwned: Upgrades has no Spa decor tab")
 		end
+		-- Upgrades has its own scenes: with the switches as shipped its rows, left by an earlier scene in the one line
+		-- form live no longer shows (buildBits), were cut at the largest text (issue 3856)
+		h.UI.closeAll()
 		return nil
 	end
 	h.UIShim.fire(h.UIShim.eventOf(tab, "Activated"))
