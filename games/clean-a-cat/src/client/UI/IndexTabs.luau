@@ -921,6 +921,15 @@ local function drawPanel(item: IndexTabRules.Item?, s: Sizes, portrait: number?)
 	end
 end
 
+-- (indexDoneGone, issue 3931) `group` has every step claimed: no goal box, the legend and the tab show its count
+local function goalGone(group: string): boolean
+	if not (LiveFlags.isOn("indexDoneGone") and legendOn()) then
+		return false
+	end
+	local banner = IndexMilestones.banner(milestoneRows, group)
+	return banner ~= nil and banner.complete
+end
+
 -- The milestone goals beside the tabs, for goalChip (the chip shown, or in the one list the picked card's rarity).
 drawGoals = function()
 	local p = parts
@@ -945,18 +954,23 @@ drawGoals = function()
 			chip = IndexLegendRules.claimGroup(milestoneRows, keys, chip)
 		end
 		local chipGoal = chip ~= CatRules.SPECIAL or IndexMilestones.specialOn()
+		local chipDone = goalGone(chip)
+		local wholeDone = goalGone(IndexMilestones.WHOLE)
 		local pillW = math.floor((goalsW - GAP) / 2)
 		if pillW >= GOAL_MIN then
-			if chipGoal then
+			-- a goal left alone keeps its half at the right, so nothing changes size as the list scrolls
+			if chipGoal and not chipDone then
 				drawGoal(chip, chip, milestoneRows, 1, s, pillW)
 			end
-			drawGoal(IndexMilestones.WHOLE, "Index", milestoneRows, 2, s, pillW)
+			if not wholeDone then
+				drawGoal(IndexMilestones.WHOLE, "Index", milestoneRows, 2, s, pillW)
+			end
 		else
 			-- a narrow screen has room for one goal: the chip's while it has a step to claim, else the whole Index's
 			local banner = if chipGoal then IndexMilestones.banner(milestoneRows, chip) else nil
-			if banner and banner.ready then
+			if banner and (banner.ready or (wholeDone and not chipDone)) then
 				drawGoal(chip, chip, milestoneRows, 1, s, goalsW)
-			else
+			elseif not wholeDone then
 				drawGoal(IndexMilestones.WHOLE, "Index", milestoneRows, 2, s, goalsW)
 			end
 		end

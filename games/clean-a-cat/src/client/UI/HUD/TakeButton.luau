@@ -20,8 +20,8 @@
 --
 -- On a keyboard the key stands on the pill in an ink chip; on a gamepad Roblox's own picture of the button for the
 -- controller in the player's hands (UserInputService:GetImageForKeyCode) over a dark disc with its letter, which
--- shows until the picture has loaded; a touch screen shows neither. UI never fires remotes: press() is
--- CarryController's take, which walks up and asks the server as a tap on the cat does.
+-- shows until the picture has loaded (UI/PadKey's clear); a touch screen shows neither. UI never fires remotes:
+-- press() is CarryController's take, which walks up and asks the server as a tap on the cat does.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local PawLess = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("PawLess"))
 local TextService = game:GetService("TextService")
@@ -34,6 +34,7 @@ local Comfort = require(script.Parent.Parent:WaitForChild("Comfort"))
 local Icons = require(script.Parent:WaitForChild("Icons"))
 local Kit = require(script.Parent.Parent:WaitForChild("Kit"))
 local Motion = require(script.Parent.Parent:WaitForChild("Motion"))
+local PadKey = require(script.Parent.Parent:WaitForChild("PadKey"))
 
 local TakeButton = {}
 
@@ -131,10 +132,8 @@ local function hintFor(p: Parts, side: number): number
 	Kit.corner(chip, if kind == "pad" then UDim.new(0.5, 0) else UDim.new(0.3, 0))
 	chip.Parent = p.hint
 	if kind == "pad" then
-		local ok, image = pcall(function(): string
-			return UserInputService:GetImageForKeyCode(code)
-		end)
-		if ok and type(image) == "string" and image ~= "" then
+		local image = PadKey.image(code)
+		if image then
 			local picture = Instance.new("ImageLabel")
 			picture.Name = "Picture"
 			picture.BackgroundTransparency = 1
@@ -144,11 +143,7 @@ local function hintFor(p: Parts, side: number): number
 			picture.Active = false
 			picture.Parent = p.hint
 			-- the letter stays until the picture is really there, so the guide is never blank
-			local function loaded()
-				chip.Visible = not picture.IsLoaded
-			end
-			picture:GetPropertyChangedSignal("IsLoaded"):Connect(loaded)
-			loaded()
+			PadKey.clear(chip, picture)
 		end
 	end
 	return wide

@@ -7,8 +7,10 @@
 -- Open and its odds one tap away. A kind the player holds none of still shows (faded, with where it comes from) so
 -- the crates on offer are seen; the Gift and Star crates only while held. The cards keep one order, so a child learns
 -- where each crate sits. Pure, so tests/specs/CrateShelfRules.spec.luau covers it; client only, nothing saved.
+local CheckinRules = require(script.Parent:WaitForChild("CheckinRules"))
 local ChristmasRules = require(script.Parent:WaitForChild("ChristmasRules"))
 local CrateRules = require(script.Parent:WaitForChild("CrateRules"))
+local LiveFlags = require(script.Parent:WaitForChild("LiveFlags"))
 
 local CrateShelfRules = {}
 
@@ -56,12 +58,13 @@ CrateShelfRules.DOES = table.freeze({
 	bells = table.freeze({ icon = "WinterBell", text = "More bells" }), -- (snowCrate) the Snow pets
 }) :: { [string]: { icon: string, text: string } }
 
--- Where a crate comes from, for a card with none held: a picture and a few words.
+-- Where a crate comes from, for a card with none held: a picture and a few words. The Royal and Star Crates' check in
+-- days are added by fromText, from the check in list in use (issue 3890).
 CrateShelfRules.FROM = table.freeze({
 	normal = table.freeze({ icon = "Calendar", text = "Check in and gifts" }),
 	garden = table.freeze({ icon = "Quests", text = "Weekly quests" }),
-	good = table.freeze({ icon = "Calendar", text = "Check in day 2" }),
-	star = table.freeze({ icon = "Calendar", text = "Check in day 7" }),
+	good = table.freeze({ icon = "Calendar", text = "Check in" }),
+	star = table.freeze({ icon = "Calendar", text = "Check in" }),
 	gift = table.freeze({ icon = "Gift", text = "Gift stand" }),
 	goldBubble = table.freeze({ icon = "Crown", text = "Trophies tier 10" }),
 	goldGarden = table.freeze({ icon = "Crown", text = "Trophies tier 15" }),
@@ -168,6 +171,37 @@ function CrateShelfRules.shows(
 	return false
 end
 
+-- The days of check in list `rewards` that give crate `kind`, in order.
+function CrateShelfRules.checkinDays(kind: string, rewards: { CheckinRules.Reward }): { number }
+	local days: { number } = {}
+	for day, reward in rewards do
+		if reward.crate == kind then
+			table.insert(days, day)
+		end
+	end
+	return days
+end
+
+-- Crate `kind`'s FROM words, with the check in days that give it for the Royal and Star Crates: "Check in day 7",
+-- "Check in days 1 and 6". The list is the one the Daily tab draws (CheckinRules.rewards), so the two always agree.
+function CrateShelfRules.fromText(kind: string, isOn: ((flag: string) -> boolean)?): string
+	local text = CrateShelfRules.FROM[kind].text
+	if kind ~= CrateRules.ROYAL_KIND and kind ~= "star" then
+		return text
+	end
+	local on = isOn or LiveFlags.isOn
+	local rewards = CheckinRules.rewards(
+		on(CheckinRules.PLUS_FLAG),
+		on(CheckinRules.BEST_FLAG),
+		on(CheckinRules.NO_SKIP_FLAG)
+	)
+	local days = CrateShelfRules.checkinDays(kind, rewards)
+	if #days == 0 then
+		return text
+	end
+	return `{text} {if #days == 1 then "day" else "days"} {table.concat(days, " and ")}`
+end
+
 local function name(kind: string, types: boolean?, kinds: boolean?): string
 	if kind == CrateRules.GIFT_KIND then
 		return "Gift Crate"
@@ -213,7 +247,7 @@ function CrateShelfRules.cards(inputs: Inputs): { Card }
 			doesIcon = CrateShelfRules.DOES[does].icon,
 			doesText = CrateShelfRules.DOES[does].text,
 			fromIcon = from.icon,
-			fromText = from.text,
+			fromText = CrateShelfRules.fromText(kind, inputs.isOn),
 			pets = pets,
 			rare = percentText(CrateShelfRules.rareChance(kind, types, kinds)),
 			luck = luck,
