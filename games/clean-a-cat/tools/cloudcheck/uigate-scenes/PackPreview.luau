@@ -23,8 +23,8 @@ local function packs(four: boolean, owned: boolean)
 	if four then
 		h.flag("accessoryPacks", true)
 		h.flag("petAccessories", true)
-		table.insert(list, { key = "AdventurePack", price = 399, owned = false })
-		table.insert(list, { key = "DreamyPack", price = 599, owned = false })
+		table.insert(list, { key = "AdventurePack", price = 199, owned = false })
+		table.insert(list, { key = "DreamyPack", price = 199, owned = false })
 	end
 	h.UI.setStore({}, nil, true, 299, 25, nil, list)
 	h.UI.open("Shop")

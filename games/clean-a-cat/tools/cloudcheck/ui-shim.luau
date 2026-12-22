@@ -765,8 +765,23 @@ local CLASS_DEFAULTS = {
 	UIStroke = { Color = Color3.fromRGB(0, 0, 0) },
 }
 
+-- (issue 3999) On a device a picture label reads IsLoaded false until Roblox has fetched and drawn its picture. The
+-- gate cannot load pictures, so IsLoaded is not known here (nil) and the game takes every picture as in. A scene that
+-- needs the device's order calls UIShim.latePictures(true): from then every picture label reads false until the
+-- scene writes its IsLoaded (a silent write, see SILENT below), as if each picture were still coming down.
+local picturesLate = false
+function UIShim.latePictures(on)
+	picturesLate = on == true
+end
+
 local function defaultFor(self, key)
 	local className = state[self].ClassName
+	if key == "IsLoaded" then
+		if picturesLate and (className == "ImageLabel" or className == "ImageButton") then
+			return false
+		end
+		return nil
+	end
 	local own = CLASS_DEFAULTS[className]
 	if own and own[key] ~= nil then
 		return own[key]
@@ -1691,6 +1706,11 @@ end
 -- Properties Roblox keeps as 32-bit floats, so a write reads back rounded (0.999 reads 0.9990000129) and writing the
 -- same number again is no change and fires no signal (Sync on 1124, ButtonInk's parked words).
 local FLOAT32 = { TextTransparency = true }
+-- Properties Roblox changes with no changed signal: an ImageLabel's IsLoaded turns true when its picture lands and
+-- neither GetPropertyChangedSignal nor Changed fires (seen in Studio for UI/PadKey, issue 3882, and on dev, issue 3999:
+-- the HUD's stand-ins waited on that signal and never left). A scene's write here is as silent, so code that waits on
+-- the signal fails in the gate as it does on a device; such code looks at the picture itself until it is in.
+local SILENT = { IsLoaded = true }
 
 InstanceMT.__newindex = function(self, key, value)
 	if FLOAT32[key] and type(value) == "number" then
@@ -1742,11 +1762,11 @@ InstanceMT.__newindex = function(self, key, value)
 	end
 	if old ~= value then
 		local map = propSignals[self]
-		if map and map[key] then
+		if map and map[key] and not SILENT[key] then
 			fire(map[key])
 		end
 		local events = eventSignals[self]
-		if events and events.Changed then
+		if events and events.Changed and not SILENT[key] then
 			fire(events.Changed, key)
 		end
 		if key == "Parent" then

@@ -1,0 +1,1 @@
+- The goal Open 1 crate (crateGoal, issue 4024; Open 3 crates before, goalVariety): `shared/CrateGoalRules.luau` (crates held, where Go leads with none), `shared/GuideRules.luau` (`CRATE_ONE`, `stepOf`), `client/Controllers/GuideController.luau` (`whereFor`, `checkGuide`), `client/Controllers/StuckPointerController.luau` (`buttonFor`), spec `tests/specs/CrateGoalRules.spec.luau`.
