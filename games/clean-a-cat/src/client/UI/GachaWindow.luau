@@ -104,11 +104,6 @@ local state: State =
 local oddsOpen = false
 local armed: string? = nil
 local armedAt = 0
--- (switch rightWords, issue 3890) A free roll goes on its first tap; one that costs bells still asks. `freeSent` is the
--- free count at the last such tap: until the server's answer changes the count, another tap asks as a paid one does,
--- since the last free roll may be gone and the server would take bells.
-local FREE_FLAG = "rightWords"
-local freeSent: number? = nil
 local rollListeners: { (size: number) -> () } = {}
 local robuxListeners: { (size: number) -> () } = {}
 local shardListeners: { (id: string) -> () } = {}
@@ -342,15 +337,14 @@ local function rollCard(roll: GachaViewRules.Roll, s: Sizes, parent: Instance, o
 	local key = `roll{roll.size}`
 	local b: TextButton
 	local free = roll.free
-	local oneTap = free ~= nil and free ~= freeSent and LiveFlags.isOn(FREE_FLAG)
-	if isArmed(key) and not oneTap then
+	if isArmed(key) then
 		b = sureButton("roll", s, c)
 		b:SetAttribute(
 			"Says",
 			if free then `Roll {roll.size} free` else `Roll {roll.size} for {roll.bellsText} bells`
 		)
 	elseif free then
-		-- (issue 2243) a free roll from the Christmas Pass: the gift picture and the count, the same two taps (one with rightWords)
+		-- (issue 2243) a free roll from the Christmas Pass: the gift picture and the count, the same two taps
 		local text = GachaViewRules.freeText(free)
 		b = picButton("Free", "Gift", text, s, c, GREEN_TOP, GREEN_BOTTOM)
 		b:SetAttribute("Says", text)
@@ -367,19 +361,9 @@ local function rollCard(roll: GachaViewRules.Roll, s: Sizes, parent: Instance, o
 		b:SetAttribute("Says", `{roll.bellsText} bells`)
 	end
 	b.LayoutOrder = 3
-	if oneTap then
-		b.Activated:Connect(function()
-			if BuyGuard.take(`gacha:{key}`) then
-				freeSent = free
-				fire(rollListeners, roll.size)
-				GachaWindow.refresh()
-			end
-		end)
-	else
-		twoTaps(b, key, roll.afford, function()
-			fire(rollListeners, roll.size)
-		end)
-	end
+	twoTaps(b, key, roll.afford, function()
+		fire(rollListeners, roll.size)
+	end)
 	local robux = roll.robux
 	if robux then
 		local r = picButton("Robux", nil, `{robux} Robux`, s, c, ROBUX_TOP, ROBUX_BOTTOM)
@@ -976,15 +960,6 @@ end
 
 function GachaWindow.set(new: State)
 	state = new
-	if freeSent then
-		local one = new.rolls[1]
-		if one == nil or one.free ~= freeSent then
-			freeSent = nil
-			if armed == "roll1" then
-				armed = nil -- tapped while the free roll was on its way: never carried over to the bell price
-			end
-		end
-	end
 	GachaWindow.refresh()
 end
 
