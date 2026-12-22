@@ -70,6 +70,15 @@ local function check(tile)
 			end
 		end
 	end
+	-- two lines beside a Legendary's five: Fuse stands under its own lines, in the list's view with no scroll (three
+	-- quarters of it: a06dev is 5 px too short for a two line tile with its picture at 44 px)
+	local view = tile.Parent
+	if fuse and #seen <= 2 then
+		local shown = view.AbsolutePosition.Y + view.AbsoluteSize.Y - fuse.AbsolutePosition.Y
+		if shown < 0.75 * fuse.AbsoluteSize.Y then
+			error(`PetTileClear: only {shown} px of Fuse are in the list's view`, 0)
+		end
+	end
 	return seen, fuse ~= nil
 end
 

@@ -379,46 +379,9 @@ end
 -- (switch petTileClear, issue 3873; Derek 2026-12-22: "fuse showing overtop of buffs") The height counted each perk
 -- line but not the stack's gap above it, so on a pet with four of them the last lines ran under the Fuse button.
 local STACK_GAP = 4 -- design px between a tile's lines
--- (petTileClear) Where a Legendary's four perk lines make the tile too tall for a short screen, they stand two to a
--- row as picture and number, so Fuse stays in view and the picture stays bigger. Needs bonusPics for the pictures.
--- A tile too narrow for two (a Galaxy A06) keeps a row each and scrolls.
-local PAIR_OVER = 2 -- this many perk lines or fewer keep a row each
-local PAIR_GAP = 6
-local pairLines = false
-
-local function alsoRows(count: number): number
-	return if pairLines and count > PAIR_OVER then math.ceil(count / 2) else count
-end
-
--- One perk as its picture and number: the number, and how wide the two are together.
-local function pairPiece(text: string, s: Sizes): (string, number)
-	local number = string.match(text, "^%S+") or text
-	local wide = BonusPic.room(text, s.effect)
-		+ BodyTextRules.width(number, math.max(s.effect, TEXT_FLOOR))
-		+ 4
-	return number, math.ceil(wide)
-end
-
-local function drawPairs(also: { string }, body: Instance, s: Sizes)
-	for first = 1, #also, 2 do
-		local row = frame(`Pair{first}`, body)
-		row.LayoutOrder = 4 + first
-		row.Size = UDim2.new(1, -8, 0, s.effect + 2)
-		list(row, true, PAIR_GAP).HorizontalAlignment = Enum.HorizontalAlignment.Center
-		for index = first, math.min(first + 1, #also) do
-			local text = also[index]
-			local number, wide = pairPiece(text, s)
-			local line = words(`Also{index}`, row, s.effect)
-			line.LayoutOrder = index
-			line.FontFace = Kit.BODY_FACE
-			line.TextColor3 = Kit.gain()
-			line.Text = number
-			line.Size = UDim2.fromOffset(wide, s.effect + 2)
-			Kit.shrinkToFit(line, s.effect)
-			BonusPic.decorate(line, text, s.effect)
-		end
-	end
-end
+-- (petTileClear) True on a screen too short for the tallest tile. Every tile is as tall as the pet with the most
+-- lines, so there Fuse sits right under its own pet's lines, in view, not at the foot of a tile a Legendary stretched.
+local shortScreen = false
 
 local function tileHeight(s: Sizes, twoLines: boolean?, also: number?): number
 	-- (petPerks) a line for each of the pet's other perks
@@ -471,7 +434,8 @@ local function drawTile(
 	s: Sizes,
 	container: Instance,
 	cellW: number,
-	fewWords: boolean
+	fewWords: boolean,
+	most: number -- the perk lines of the pet with the most, which the tile's height has room for
 ): Frame
 	local tile = frame(`Pet{order}`, container)
 	tile.LayoutOrder = order
@@ -557,13 +521,11 @@ local function drawTile(
 			bonusLine(effect, text, s.effect, cellW)
 		end
 	end
+	local spare = 0 -- design px of the tile's height this pet's lines leave empty
 	-- (petPerks, issue 1503) what it does beside you beyond tips, one perk a line under the tips line: "+10% rare"
 	if breakdown() or LiveFlags.isOn(CrateViewRules.LINES_FLAG) then
 		local also = CrateViewRules.alsoShort(group.kind, group.star, LiveFlags.isOn)
-		if alsoRows(#also) < #also then
-			drawPairs(also, body, s)
-			also = {}
-		end
+		spare = math.max(most - #also, 0) * (s.effect + 2 + STACK_GAP)
 		for index, text in also do
 			local line = words(`Also{index}`, body, s.effect)
 			line.LayoutOrder = 4 + index
@@ -593,7 +555,10 @@ local function drawTile(
 	if fuseLow then
 		-- (petsTidy, issue 1816) Fuse sits at the tile's bottom edge and the tap stops above it, so the two never
 		-- share a spot
-		tap.Size = UDim2.new(1, 0, 1, -(fuseHeight(s) + FUSE_EDGE + 4))
+		if not shortScreen then
+			spare = 0
+		end
+		tap.Size = UDim2.new(1, 0, 1, -(fuseHeight(s) + FUSE_EDGE + 4 + spare))
 	end
 	tap.ZIndex = 2
 	-- the stack draws over the tap so Fuse takes its own taps (bug hunt, issue 678: the tap, a later sibling at
@@ -616,7 +581,7 @@ local function drawTile(
 		if fuseLow then
 			fuse.Parent = tile
 			fuse.AnchorPoint = Vector2.new(0.5, 1)
-			fuse.Position = UDim2.new(0.5, 0, 1, -FUSE_EDGE)
+			fuse.Position = UDim2.new(0.5, 0, 1, -FUSE_EDGE - spare)
 		end
 		fuse.TextSize = 22
 		fuse.ZIndex = 5
@@ -1235,20 +1200,7 @@ function PetsWindow.redraw()
 	local tallest = math.floor(
 		screenHeight(scale) - TOPBAR / scale - ROOM * 2 - s.band - s.pad * 2 - s.head - 8
 	)
-	pairLines = false
 	local over = tileHeight(s, twoLines, anyAlso) - tallest
-	local _, pieceW = pairPiece("+90% rare", s) -- as wide as any perk: three stars of a Legendary
-	if
-		over > 0
-		and 2 * pieceW + PAIR_GAP <= cellW - 8
-		and anyAlso > PAIR_OVER
-		and LiveFlags.isOn(CrateViewRules.CLEAR_FLAG)
-		and BonusPic.room("+10% rare", s.effect) > 0
-	then
-		pairLines = true
-		anyAlso = math.max(PAIR_OVER, alsoRows(anyAlso))
-		over = tileHeight(s, twoLines, anyAlso) - tallest
-	end
 	if fitOn then
 		-- (petFit) the picture is what Derek asked to keep big: where the tile would not fit the screen, the helper
 		-- line goes first (the slot rows on the right still say it), then the picture gives back its growth,
@@ -1282,6 +1234,7 @@ function PetsWindow.redraw()
 		helperLine = true
 	end
 	local tileH = tileHeight(s, twoLines, anyAlso)
+	shortScreen = LiveFlags.isOn(CrateViewRules.CLEAR_FLAG) and tileH > tallest
 	p.grid.CellSize = UDim2.fromOffset(cellW, tileH)
 	p.grid.CellPadding = UDim2.fromOffset(s.tileGap, s.tileGap)
 	-- both lists stop above the screen's bottom edge and scroll past it (#834): the tallest a list may be is the
@@ -1366,7 +1319,8 @@ function PetsWindow.redraw()
 			tostring(Kit.keepText(18)),
 			tostring(fewWords),
 			tostring(helperLine),
-			tostring(pairLines),
+			tostring(shortScreen),
+			tostring(anyAlso),
 			tostring(fuseRow),
 			tostring(breakdown()),
 			tostring(CrateRules.bellsOn()), -- a Snow pet's line changes when a winter event starts or ends
@@ -1397,7 +1351,7 @@ function PetsWindow.redraw()
 				kept.tile.LayoutOrder = index
 				kept.tile.Name = `Pet{index}`
 			else
-				local made = drawTile(group, index, s, p.scroll, cellW, fewWords)
+				local made = drawTile(group, index, s, p.scroll, cellW, fewWords, anyAlso)
 				tileCache[key] = { tile = made, sig = sig }
 			end
 			used[key] = true
@@ -1421,7 +1375,7 @@ function PetsWindow.redraw()
 		end
 	else
 		for index, group in groups do
-			drawTile(group, index, s, p.scroll, cellW, fewWords)
+			drawTile(group, index, s, p.scroll, cellW, fewWords, anyAlso)
 		end
 	end
 	p.empty.Visible = #groups == 0
