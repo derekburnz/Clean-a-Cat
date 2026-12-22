@@ -141,6 +141,10 @@ BuildScene.SURE_FLAG = SceneView.FLAG -- "sceneSure"
 BuildScene.HEAD_GAP = 0.3 -- (sceneSure) studs the falling pieces stay under a ceiling
 BuildScene.REAL_FLAG = "sceneReal" -- (issue 3979) a build the spa draws nothing for is finished at a real thing
 BuildScene.EACH_FLAG = "sceneEach" -- (issue 3980) the builds that had no finish scene get one at a real thing
+BuildScene.WALL_SHOW = 16 -- (wallpaperOn) studs of a wall one shot of a wallpaper frames, about as wide as it is tall
+BuildScene.WALL_MIN = 8 -- a wall piece under this wide or tall (over a door, beside a window) is no shot
+BuildScene.WALL_TRIES = 4 -- stretches of wall tried for a clear shot, nearest the player first
+BuildScene.LATE_WAIT = 3 -- (wallpaperOn) seconds a finish waits for the server to put a built wall look on the walls
 BuildScene.SPOT_SIZE = Vector3.new(5, 4, 5) -- (sceneEach) the box round a place with no model of its own (a desk spot)
 BuildScene.REAL_DROP = 3 -- (sceneReal) studs of room framed over a thing that is worked on, not dropped in
 BuildScene.REAL_PUFFS = 4 -- (sceneReal) dust puffs and thuds while the builder works at it
@@ -446,7 +450,11 @@ export type Subject = {
 	icon: string?,
 	gain: string?,
 	place: boolean?, -- (sceneEach) a place with no model of its own (a desk spot): `model` is nil by design
+	-- (wallpaperOn) a thing too wide to frame whole (a room's wallpaper): the stretches of it a shot may frame.
+	-- `box` and `size` are the first of them
+	parts: { Section }?,
 }
+export type Section = { box: CFrame, size: Vector3 }
 
 local ghosts: { [string]: Ghost } = {}
 local owned: { [string]: number } = {} -- build id -> os.clock() its scene began
@@ -786,10 +794,58 @@ end
 --   Rinser2 (the hose)  the player's own tub: it has no model since issue 2538, the rinse is faster
 --   TubLook1 to 4       the player's own tub, only while they take time (with tubNow they are built on purchase
 --                       and the new tub's own reveal is Effects/LaunchFx)
--- The wallpaper is a wall look the player picks (wallLooks): nothing in the spa changes when it finishes.
+--   BubbleWallpaper     (wallpaperOn, issue 3994) the wallpaper once the server has put it on the walls: the
+--                       biggest piece of it a player sees, one wall's paper. Without that switch, or while
+--                       another wallpaper is on, nothing in the spa changes when it finishes: no scene.
 local function eachSubject(id: string, plot: Model, slot: number): Subject?
 	local HotelRules = shared("HotelRules")
 	local SpaLayout = shared("SpaLayout")
+	if shared("CatalogueRules").LOOK_ONLY[id] then
+		if not BuildScene.arrivesLate(id) then
+			return nil
+		end
+		local PassWearRules = shared("PassWearRules")
+		for _, child in plot:GetChildren() do
+			if
+				child.Name == PassWearRules.THEME_MODEL
+				and child:IsA("Model")
+				and child:GetAttribute("PassThemeId") == id
+			then
+				-- too wide to frame whole: the shot frames one stretch of one wall (the inside walls with
+				-- themeInside, else the whole look's pieces)
+				local inside = child:FindFirstChild(shared("ThemeInsideRules").MODEL)
+				local parts: { Section } = {}
+				local most = 0
+				for _, d in (inside or child):GetDescendants() do
+					if d:IsA("BasePart") and d.Transparency < 0.9 then
+						for _, cut in
+							BuildScene.stretches(d.Size, BuildScene.WALL_SHOW, BuildScene.WALL_MIN)
+						do
+							local part: Section =
+								{ box = d.CFrame * CFrame.new(cut.at), size = cut.size }
+							local face = math.max(cut.size.X, cut.size.Z) * cut.size.Y
+							-- the biggest stretch first: it is what the builder goes to when no shot is found
+							table.insert(parts, if face > most then 1 else #parts + 1, part)
+							most = math.max(most, face)
+						end
+					end
+				end
+				if #parts == 0 then
+					return nil
+				end
+				local icon, gain = gainOf(id)
+				return {
+					model = child :: Model,
+					box = parts[1].box,
+					size = parts[1].size,
+					icon = icon,
+					gain = gain,
+					parts = parts,
+				}
+			end
+		end
+		return nil
+	end
 	local folder = plot:FindFirstChild(SpaLayout.STATIONS_FOLDER)
 	if id == HotelRules.ID then
 		local ExpansionRules = shared("ExpansionRules")
@@ -834,6 +890,45 @@ local function eachSubject(id: string, plot: Model, slot: number): Subject?
 		return { model = model, box = box, size = size, icon = icon, gain = gain }
 	end
 	return nil
+end
+
+-- (wallpaperOn, issue 3994) Pure. The stretches a shot may frame of a flat upright piece of `size` (a wall's paper):
+-- cut along its long flat side into equal lengths of about `show` studs, each the piece's full height. `at` is a
+-- stretch's middle in the piece's own frame. None for a piece under `least` long or tall.
+function BuildScene.stretches(
+	size: Vector3,
+	show: number,
+	least: number
+): { { at: Vector3, size: Vector3 } }
+	local alongX = size.X >= size.Z
+	local long = if alongX then size.X else size.Z
+	local list: { { at: Vector3, size: Vector3 } } = {}
+	if long < least or size.Y < least or show <= 0 then
+		return list
+	end
+	local n = math.max(1, math.floor(long / show + 0.5))
+	local each = long / n
+	for i = 1, n do
+		local o = -long / 2 + each * (i - 0.5)
+		table.insert(list, {
+			at = if alongX then Vector3.new(o, 0, 0) else Vector3.new(0, 0, o),
+			size = if alongX
+				then Vector3.new(each, size.Y, size.Z)
+				else Vector3.new(size.X, size.Y, each),
+		})
+	end
+	return list
+end
+
+-- (wallpaperOn, issue 3994) Is build `id`'s real thing only put in the plot as the build finishes (a built wall
+-- look the server puts on the walls)? Its scene then waits up to LATE_WAIT for it.
+function BuildScene.arrivesLate(id: string): boolean
+	local PassWearRules = shared("PassWearRules")
+	return isOn(BuildScene.EACH_FLAG)
+		and isOn(SceneView.FLAG)
+		and isOn(PassWearRules.BUILT_FLAG)
+		and isOn(PassWearRules.BUILT_ON_FLAG)
+		and shared("CatalogueRules").LOOK_ONLY[id] == true
 end
 
 -- (sceneReal, issue 3979) The real thing build `id`'s finish scene plays on, for a build the spa draws nothing for;
@@ -1426,18 +1521,45 @@ function BuildScene.subjectShot(
 	skip: { Instance },
 	plot: Instance?
 ): Shot?
-	return BuildScene.shotOf(
-		subject.box,
-		subject.size,
-		from,
-		viewport,
-		fov,
-		skip,
-		nil,
-		nil,
-		plot,
-		true
-	)
+	local parts = subject.parts
+	if parts == nil then
+		return BuildScene.shotOf(
+			subject.box,
+			subject.size,
+			from,
+			viewport,
+			fov,
+			skip,
+			nil,
+			nil,
+			plot,
+			true
+		)
+	end
+	-- (wallpaperOn) one stretch of it: the nearest the player with a clear view
+	local order = table.clone(parts)
+	table.sort(order, function(a: Section, b: Section)
+		return (a.box.Position - from.Position).Magnitude
+			< (b.box.Position - from.Position).Magnitude
+	end)
+	for i = 1, math.min(#order, BuildScene.WALL_TRIES) do
+		local shot = BuildScene.shotOf(
+			order[i].box,
+			order[i].size,
+			from,
+			viewport,
+			fov,
+			skip,
+			nil,
+			nil,
+			plot,
+			true
+		)
+		if shot then
+			return shot
+		end
+	end
+	return nil
 end
 
 local function playBuild(ghost: Ghost)
@@ -1528,6 +1650,9 @@ local function playBuild(ghost: Ghost)
 		return
 	end
 	local view: Shot = found
+	if subject and subject.parts then
+		box, size = view.box, view.size -- (wallpaperOn) the stretch of wall the shot frames is where it all plays
+	end
 	local dropH = view.dropH
 	local toward, side = view.toward, view.side
 	local shot, cutFrom = view.shot, view.cutFrom
@@ -1776,7 +1901,14 @@ local function playBuild(ghost: Ghost)
 		end
 		if beat.finishing and not sparkled then
 			sparkled = true
-			Effects.burst(BuildScene.SPARKLE, box.Position + Vector3.yAxis * (size.Y / 2 + 0.6))
+			-- (wallpaperOn) a wall's top is the ceiling: its sparkles play on it, a little off the wall
+			local onWall = subject ~= nil and subject.parts ~= nil
+			Effects.burst(
+				BuildScene.SPARKLE,
+				if onWall
+					then box.Position + Vector3.yAxis * (size.Y * 0.3) + toward
+					else box.Position + Vector3.yAxis * (size.Y / 2 + 0.6)
+			)
 			if subject == nil then
 				Effects.glow(solid, 1.2)
 			else
@@ -1800,7 +1932,13 @@ local function playBuild(ghost: Ghost)
 		end
 		if beat.finishing and not glowed and t >= BuildScene.total() - BuildScene.OUT - 0.3 then
 			glowed = true
-			Effects.burst(BuildScene.SPARKLE, box.Position + Vector3.yAxis * (size.Y / 2 + 1.4))
+			local onWall = subject ~= nil and subject.parts ~= nil
+			Effects.burst(
+				BuildScene.SPARKLE,
+				if onWall
+					then box.Position + toward
+					else box.Position + Vector3.yAxis * (size.Y / 2 + 1.4)
+			)
 		end
 	end
 	connection = RunService.PreRender:Connect(function()
@@ -2288,26 +2426,48 @@ local function onFinished(rawId: unknown)
 		return
 	end
 	readyIds[id] = nil
+	local function run(ghost: Ghost)
+		owned[id] = os.clock()
+		if Effects.reducedMotion() or not canPlay() then
+			dropGhost(id)
+			return
+		end
+		local ok, err = pcall(function()
+			playBuild(ghost)
+		end)
+		if not ok then
+			warn(`[BuildScene] {err}`)
+			dropGhost(id)
+			playing = false
+			BuildMoment.setBusy(false)
+			controlHold(false)
+		end
+	end
 	-- a Finish now on a running build has no ghost yet: one is made on the spot from Assets
 	local ghost = ghosts[id] or makeGhost(id)
 	if ghost == nil then
-		return -- no model of its own (the VIP Room, the Garden, a tub look): the older moment may still play
-	end
-	owned[id] = os.clock()
-	if Effects.reducedMotion() or not canPlay() then
-		dropGhost(id)
+		-- no model of its own (the VIP Room, the Garden, a tub look): the older moment may still play
+		if BuildScene.arrivesLate(id) then
+			-- (wallpaperOn) the server puts the wallpaper on the walls as the build finishes: its scene waits a
+			-- moment for it to stand in the plot
+			task.spawn(function()
+				local limit = os.clock() + BuildScene.LATE_WAIT
+				while os.clock() < limit and BuildScene.subjectOf(id) == nil do
+					task.wait(0.1)
+				end
+				if BuildScene.subjectOf(id) == nil then
+					return -- another wallpaper is on: this one waits in Spa decor, and no scene plays
+				end
+				task.wait(0.2) -- its pieces arrive one by one
+				local late = makeGhost(id)
+				if late then
+					run(late)
+				end
+			end)
+		end
 		return
 	end
-	local ok, err = pcall(function()
-		playBuild(ghost)
-	end)
-	if not ok then
-		warn(`[BuildScene] {err}`)
-		dropGhost(id)
-		playing = false
-		BuildMoment.setBusy(false)
-		controlHold(false)
-	end
+	run(ghost)
 end
 
 function BuildScene.owns(id: string): boolean

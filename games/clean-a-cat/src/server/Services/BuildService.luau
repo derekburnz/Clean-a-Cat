@@ -33,6 +33,7 @@ local Guard = require(Shared:WaitForChild("Guard"))
 local HotelRules = require(Shared:WaitForChild("HotelRules"))
 local HotelSkipRules = require(Shared:WaitForChild("HotelSkipRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+local PassWearRules = require(Shared:WaitForChild("PassWearRules"))
 local SaveKeep = require(Shared:WaitForChild("SaveKeep"))
 local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
 
@@ -42,6 +43,7 @@ local DayService = require(script.Parent:WaitForChild("DayService"))
 local NetService = require(script.Parent:WaitForChild("NetService"))
 local OwnerModeService = require(script.Parent:WaitForChild("OwnerModeService"))
 local PassService = require(script.Parent:WaitForChild("PassService"))
+local PassWearService = require(script.Parent:WaitForChild("PassWearService"))
 local PurchaseService = require(script.Parent:WaitForChild("PurchaseService"))
 local StationService = require(script.Parent:WaitForChild("StationService"))
 local Telemetry = require(script.Parent:WaitForChild("Telemetry"))
@@ -171,9 +173,22 @@ local function send(player: Player)
 	NetService.fire(player, "Builds", state.builds, built, os.time(), credits, ready)
 end
 
+-- (wallpaperOn, issue 3994) A built wall look (the Bubble Wallpaper) whose build just finished goes on the walls by
+-- itself while no wallpaper is on: the save already has the build, and PassWearService checks that it is owned.
+local function wearBuilt(player: Player, id: string)
+	if
+		LiveFlags.isOn(PassWearRules.BUILT_ON_FLAG)
+		and LiveFlags.isOn(PassWearRules.BUILT_FLAG)
+		and PassWearRules.isBuilt(PassWearRules.THEME, id)
+	then
+		PassWearService.gotten(player, PassWearRules.THEME, id, "build")
+	end
+end
+
 -- After a build finished early (paid or with a credit) or on the player's tap (buildTrack): the same moment and
 -- notice as one that ran its time.
 local function finishedEarly(player: Player, id: string)
+	wearBuilt(player, id)
 	NetService.fire(player, "BuildFinished", id)
 	-- (quietNotices) the player just tapped or paid for it and the build appears in front of them
 	NetService.done(player, `{BuildRules.ITEMS[id].name} is ready!`)
@@ -312,6 +327,7 @@ local function finishFor(player: Player)
 		return
 	end
 	for _, id in done do
+		wearBuilt(player, id)
 		NetService.fire(player, "BuildFinished", id)
 		NetService.notice(player, `{BuildRules.ITEMS[id].name} is ready!`)
 	end
