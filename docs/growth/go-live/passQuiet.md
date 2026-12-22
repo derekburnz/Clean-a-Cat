@@ -1,0 +1,1 @@
+- `passQuiet` (no pop up when a CatPass level fills; the red "!" on the CatPass button stays; issue 3906): needs `catPass`. May go live once Derek has filled a level on dev and says so.

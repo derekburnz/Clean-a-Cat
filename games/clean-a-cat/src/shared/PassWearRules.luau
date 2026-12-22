@@ -227,6 +227,29 @@ local ASSET_PREFIX = table.freeze({
 PassWearRules.THEME_SPOT = "SpotWallpaper" -- the room's middle on the floor: where Model-Agent's themes stand
 PassWearRules.THEME_MODEL = "PassTheme" -- the placed theme's name in the plot
 
+-- (switch treeAside, issue 3900; Derek 2026-12-22: "christmas tree feels a little too in the middle of spa") The Lit
+-- tree was built for the plot's own counter, at x -9, z -2 in the plot's frame. With the wall counter that is the
+-- aisle round the counter's open end, on the walk from the door to the tubs. It stands right of the door by the front
+-- window instead, at x 6.4, z -13.9: between the potted plant (x 0.7) and Suds's bed (x 12), 1.7 studs across each
+-- way, off the walks from the door to every counter place. Before waitWindow the waiting seats stand there, so the
+-- tree stays where it was built.
+PassWearRules.TREE_FLAG = "treeAside"
+PassWearRules.TREE_ITEM = "LitTree"
+PassWearRules.TREE_ASIDE = Vector3.new(15.4, 0, -11.9) -- from where the model was built, in the plot's frame
+
+-- How far the theme `item` stands from where its model was built; nil for as built. `windowSeats` is whether the
+-- waiting seats are under the left window (WaitWindowRules.on).
+function PassWearRules.aside(
+	item: string,
+	windowSeats: boolean,
+	isOn: (string) -> boolean
+): Vector3?
+	if item == PassWearRules.TREE_ITEM and windowSeats and isOn(PassWearRules.TREE_FLAG) then
+		return PassWearRules.TREE_ASIDE
+	end
+	return nil
+end
+
 -- Whether `item` is one of the game's `kind`s.
 function PassWearRules.known(kind: string, item: string): boolean
 	local items = PassWearRules.ITEMS[kind]

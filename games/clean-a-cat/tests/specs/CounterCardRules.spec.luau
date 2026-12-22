@@ -94,5 +94,29 @@ return function()
 			expect(CounterCardRules.slimLift(2) > 1).to.equal(true)
 			expect(CounterCardRules.slimLift(nil)).to.equal(0)
 		end)
+
+		it("keeps bars in one row apart by drawing them narrower (tagLevel, issue 3911)", function()
+			local LiveFlags = require(game:GetService("ReplicatedStorage").Shared.LiveFlags)
+			expect(LiveFlags.OFF_BY_DEFAULT[CounterCardRules.LEVEL_FLAG]).to.equal(true)
+			-- the row without a place is the unlifted one, for the bar and the tag alike
+			expect(CounterCardRules.up(nil, true)).to.equal(CounterCardRules.up(1, true))
+			-- only bars side by side count: one well above another can not touch it
+			expect(CounterCardRules.barRoom({}, 12)).to.equal(nil)
+			local points = { Vector2.new(0, 0), Vector2.new(50, 5), Vector2.new(60, 40) }
+			expect(CounterCardRules.barRoom(points, 12)).to.equal(50)
+			-- with room, the full bar; close together, exactly as wide as leaves the gap; never under the least
+			expect(CounterCardRules.slimPx(nil, 10)).to.equal(CounterCardRules.SLIM_PX.X)
+			expect(CounterCardRules.slimPx(200, 40)).to.equal(CounterCardRules.SLIM_PX.X)
+			-- the farthest a bar is drawn on a phone 375 px tall: 32 studs, about 8.4 px a stud, places 4.2 apart
+			local perStud = 8.4
+			local room = 4.2 * perStud
+			local px = CounterCardRules.slimPx(room, perStud)
+			expect(px < CounterCardRules.SLIM_PX.X).to.equal(true)
+			expect(px + CounterCardRules.SLIM_SIZE.X * perStud + CounterCardRules.SLIM_GAP <= room).to.equal(
+				true
+			)
+			expect(CounterCardRules.slimPx(0, 40)).to.equal(CounterCardRules.SLIM_LEAST)
+			expect(CounterCardRules.slimPx(0 / 0, 40)).to.equal(CounterCardRules.SLIM_PX.X)
+		end)
 	end)
 end

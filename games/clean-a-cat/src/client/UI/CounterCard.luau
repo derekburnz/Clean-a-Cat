@@ -11,6 +11,7 @@
 --     easing, only the fades. nil is the old card, exactly as before.
 --   card.set(fill, shirt)   fill 0 to 1 (nil hides the bar), shirt the owner's colour (nil leaves the chip cream)
 --   card.place(place)      its counter place, for its row
+--   card.wide(px)          (switch tagLevel, issue 3911) a slim bar's px over its studs, so bars in one row never touch
 --   card.pulse()           (switch quietHints, issue 3840) the heart beats twice with a soft red glow behind it, the
 --                          picture for the heartLow sound; Reduced Motion: the glow alone, no beat
 --   card.destroy()
@@ -136,6 +137,7 @@ end
 export type Card = {
 	set: (fill: number?, shirt: Color3?) -> (),
 	place: (place: unknown) -> (), -- its counter place: every second card sits a row up
+	wide: (px: number) -> (), -- (tagLevel) a slim bar's px over its studs
 	pulse: () -> (), -- (quietHints) the heart beats with a glow behind it: the bar just got low
 	destroy: () -> (),
 }
@@ -279,6 +281,16 @@ function CounterCard.new(adornee: BasePart, parent: Instance, motion: Motion?, s
 		gui.StudsOffsetWorldSpace = Vector3.new(0, CounterCardRules.up(place, slim), 0)
 		if slim then
 			gui.SizeOffset = Vector2.new(0, CounterCardRules.slimLift(place)) -- in screen space: always clears
+		end
+	end
+	function card.wide(px: number)
+		if slim and gui.Size.X.Offset ~= px then
+			gui.Size = UDim2.new(
+				CounterCardRules.SLIM_SIZE.X,
+				px,
+				CounterCardRules.SLIM_SIZE.Y,
+				CounterCardRules.SLIM_PX.Y
+			)
 		end
 	end
 	local pulsing = false

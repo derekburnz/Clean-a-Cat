@@ -51,6 +51,9 @@ CatPassRules.POINTS = table.freeze({
 -- 4 levels, and quests and goals add one more. A full day is 480 paws, so the 30 levels take about 7 days of play of
 -- the season's 31. Quests, goals and achievements keep their numbers.
 CatPassRules.FAST_FLAG = "catPassFast"
+-- (switch passQuiet, issue 3906; Derek, 2026-12-22: "catpass new level pop up not needed just adds bloat") a filled
+-- level shows no card; the red "!" on the CatPass button says a reward waits.
+CatPassRules.QUIET_FLAG = "passQuiet"
 CatPassRules.FAST_WASH = table.freeze({ points = 6, limit = 60, weekly = false }) :: Source
 
 function CatPassRules.source(key: string, fast: boolean?): Source?
@@ -566,6 +569,11 @@ end
 -- The level `points` have reached, 0 to LEVELS.
 function CatPassRules.level(points: number): number
 	return math.clamp(points // CatPassRules.LEVEL_POINTS, 0, CatPassRules.LEVELS)
+end
+
+-- Whether going from level `before` to `level` shows the notice card (`quiet`: switch passQuiet is on).
+function CatPassRules.announces(before: number, level: number, quiet: boolean): boolean
+	return level > before and not quiet
 end
 
 -- The points inside the level being filled, 0 to LEVEL_POINTS (full at the last level).
