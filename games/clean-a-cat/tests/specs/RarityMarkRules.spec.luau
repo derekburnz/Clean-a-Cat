@@ -297,6 +297,26 @@ return function()
 				expect(large.Y > small.Y).to.equal(true)
 			end)
 
+			it("shows only from inside the spa with tagInside, and only with tagAlways", function()
+				expect(LiveFlags.OFF_BY_DEFAULT[RarityMarkRules.INSIDE_FLAG]).to.equal(true)
+				expect(RarityMarkRules.insideOnly(function(flag: string)
+					return flag == RarityMarkRules.INSIDE_FLAG or flag == RarityMarkRules.ALWAYS_FLAG
+				end)).to.equal(true)
+				expect(RarityMarkRules.insideOnly(function(flag: string)
+					return flag == RarityMarkRules.INSIDE_FLAG
+				end)).to.equal(false)
+				-- under the roof, or a moment under a gap in it: still shown; out of the door: gone
+				expect(RarityMarkRules.hiddenOutside(0)).to.equal(false)
+				expect(RarityMarkRules.hiddenOutside(RarityMarkRules.OUT_SECONDS / 2)).to.equal(
+					false
+				)
+				expect(RarityMarkRules.hiddenOutside(RarityMarkRules.OUT_SECONDS)).to.equal(true)
+				expect(RarityMarkRules.hiddenOutside(60)).to.equal(true)
+				-- back in, a hidden tag comes straight back
+				expect(RarityMarkRules.mode(nil, "none", true, true, 1)).to.equal("full")
+				expect(RarityMarkRules.mode(0, "none", true, true, 1)).to.equal("gem")
+			end)
+
 			it("never drops to nothing, and judges the room for the smaller tag", function()
 				expect(RarityMarkRules.mode(0, "full", true, true, 0.5)).to.equal("gem")
 				expect(RarityMarkRules.mode(0, "none", false, true, 1)).to.equal("gem")

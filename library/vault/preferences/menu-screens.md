@@ -16,7 +16,7 @@ Rules for every window are on [menus-and-windows](menus-and-windows.md); this pa
 - **Daily rewards** sell coming back tomorrow: big pictures, Claim on today's card. No build skips as rewards ("kinda lame"). (2026-12-16)
 - **Leave screen** sells coming back: most of the screen, on every device, the next reward in big text on one side and what the spa earns while away on the other. Honest numbers only (real reward, real rate). (2026-12-16)
 - **Index:** a small rarity legend that jumps the list, and a cat details popout on tap. (2026-12-16)
-- **What's new board:** readable without pressing Look; Look only adds detail. More text is fine here; an event shows small pictures. (2026-12-16)
+- **What's new board:** readable without pressing Look; Look only adds detail. More text is fine here; an event shows small pictures. (2026-12-16) Updates go by date, newest first, a running event too: "organize whats new by date advent calendar should not be at top" (2026-12-22, issue 3891)
 - **Settings** is the gear, last in the top row. (2026-12-09)
 - **Looks window is easy to find your way in:** action words on each item, a line saying what is in use, All and Mine chips (Cat-Cafe's decor menu as the model). (2026-12-19, issue 3602, switch `looksEasy`)
 - **The CatPass decor page holds only CatPass and Winter Bells looks,** each with its own picture; a look from a build, pack or coins is worn from the Looks window, never shown as a stand-in hammer with Use or On. "why can i toggle hammer on in battlepass decor section fix that" (2026-12-21, issue 3762, switch `passPageOwn`)
