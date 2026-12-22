@@ -34,6 +34,7 @@ local CrateRules = require(Shared:WaitForChild("CrateRules"))
 local CrateViewRules = require(Shared:WaitForChild("CrateViewRules"))
 local EquipBestRules = require(Shared:WaitForChild("EquipBestRules"))
 local FuseAllRules = require(Shared:WaitForChild("FuseAllRules"))
+local FuseSlotRules = require(Shared:WaitForChild("FuseSlotRules"))
 local HotelViewRules = require(Shared:WaitForChild("HotelViewRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local PawLess = require(Shared:WaitForChild("PawLess"))
@@ -621,6 +622,10 @@ local function drawTile(
 		end
 		fuse.Activated:Connect(function()
 			local ids = CrateViewRules.fuseIds(group)
+			if ids and LiveFlags.isOn(FuseSlotRules.FLAG) then
+				-- (fuseSlots) spare twins are used up before one beside you or a helper
+				ids = FuseSlotRules.pick(group.ids, pets, away) or ids
+			end
 			if ids then
 				for _, listener in fuseListeners do
 					task.spawn(listener, ids)
