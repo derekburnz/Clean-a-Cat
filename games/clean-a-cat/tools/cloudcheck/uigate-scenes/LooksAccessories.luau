@@ -48,8 +48,8 @@ local function packs(look: boolean)
 	h.UI.setStore({}, nil, true, 299, 25, nil, {
 		{ key = "StylishPack", price = 199, owned = true },
 		{ key = "RoyalPack", price = 199, owned = false },
-		{ key = "AdventurePack", price = 399, owned = false },
-		{ key = "DreamyPack", price = 599, owned = false },
+		{ key = "AdventurePack", price = 199, owned = false },
+		{ key = "DreamyPack", price = 199, owned = false },
 	})
 	h.UI.open("Shop")
 	h.UI.showShopTab("Packs")
