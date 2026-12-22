@@ -70,20 +70,22 @@ return function()
 			end
 		)
 
-		it("closes both back doorways of every free plot with emptyWalls (issue 3727)", function()
-			expect(LiveFlags.OFF_BY_DEFAULT[StreetDressRules.WALLS_FLAG]).to.equal(true)
-			local walls = StreetDressRules.wanted(only("emptyWalls"), { 3, 4 })
-			expect(#walls).to.equal(4)
-			expect(walls[1]).to.equal("EmptyWall_3_1")
-			expect(walls[2]).to.equal("EmptyWall_3_2")
-			expect(walls[4]).to.equal("EmptyWall_4_2")
-			expect(#StreetDressRules.wanted(only("emptyWalls"), {})).to.equal(0)
-			expect(#StreetDressRules.wanted(only("emptyDoors"), { 3 })).to.equal(2)
-			expect(StreetDressRules.WALL_FILLS[1].spot).to.equal("SpotVipDoor")
-			expect(StreetDressRules.WALL_FILLS[1].asset).to.equal("CleanACat_Area_VipDoorFill")
-			expect(StreetDressRules.WALL_FILLS[2].spot).to.equal("SpotGardenDoor")
-			expect(StreetDressRules.WALL_FILLS[2].asset).to.equal("CleanACat_Area_BackDoorShut")
-		end)
+		it(
+			"shuts the one back doorway of every free plot with emptyWalls (issues 3727, 3962)",
+			function()
+				expect(LiveFlags.OFF_BY_DEFAULT[StreetDressRules.WALLS_FLAG]).to.equal(true)
+				local walls = StreetDressRules.wanted(only("emptyWalls"), { 3, 4 })
+				expect(#walls).to.equal(2)
+				expect(walls[1]).to.equal("EmptyWall_3_1")
+				expect(walls[2]).to.equal("EmptyWall_4_1")
+				expect(#StreetDressRules.wanted(only("emptyWalls"), {})).to.equal(0)
+				expect(#StreetDressRules.wanted(only("emptyDoors"), { 3 })).to.equal(2)
+				-- the hotel's doorway only: the old VIP doorway is wall in the plot models, so no piece is laid in it
+				expect(#StreetDressRules.WALL_FILLS).to.equal(1)
+				expect(StreetDressRules.WALL_FILLS[1].spot).to.equal("SpotGardenDoor")
+				expect(StreetDressRules.WALL_FILLS[1].asset).to.equal("CleanACat_Area_BackDoorShut")
+			end
+		)
 
 		it("shows the stall only with codes and the store tabs", function()
 			expect(StreetDressRules.stallOn(only("codeStall"))).to.equal(false)

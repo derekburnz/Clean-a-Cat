@@ -11,7 +11,10 @@ the day 2 hook.
                               to show the builder kitten's work: a wooden frame, the lower walls half up in
                               bubblegum, rafters and a stack of planks. The tarp stays on the back and one side.
 
-Both stand at the plot's SpotVipDoor: pivot at the middle of the door opening on the floor, front -Y in Blender
+RETIRED: the VIP Room left the game (#1063, switch noVipRoom) and its doorway is wall in the plot models since issue
+3962 (plot.BACK_DOORS), so these models have no opening to stand in any more. Kept as built, not placed.
+
+Both stood at the plot's SpotVipDoor: pivot at the middle of the door opening on the floor, front -Y in Blender
 (-Z in Roblox) into the spa room, the yard behind (+Y). The door blocks the opening. An invisible `_Barrier` (solid,
 CanQuery off) keeps players out of the building site in the yard.
 

@@ -11,9 +11,9 @@
 --               entrance pieces (the half shutter, the mat and the cat: its child Model ending in _Step), and the
 --               waiting signpost is not placed (WaitingSignRules.YIELDS_TO)
 --   emptyWalls  (issue 3727, Derek 2026-12-21: "empty spa's still have the 2 old entrance format at back of spa" and
---               "only 1 goes to hotel so fill that gap properly") every plot nobody has gets its old VIP doorway
---               walled in by the VIP door's fill at SpotVipDoor (as a player's plot has it) and the hotel's
---               doorway at SpotGardenDoor shut with a plain door, so its back wall has one door
+--               "only 1 goes to hotel so fill that gap properly") every plot nobody has gets the hotel's doorway
+--               at SpotGardenDoor shut with a plain door. The old VIP doorway beside it is wall in the plot models
+--               themselves since issue 3962, so the back wall has one door with or without this switch
 --   codeStall   (with codes and storeTabs) a small booth at the street's CodeStallSpot whose hand prompt opens the
 --               store on its Codes tab; walking up opens nothing
 -- A piece whose model or spot is missing is not placed. Pure, so tests/specs/StreetDressRules.spec.luau covers it.
@@ -29,10 +29,10 @@ StreetDressRules.EMPTY_SIGN_ASSET = "CleanACat_Prop_EmptySign"
 StreetDressRules.EMPTY_SCREEN = "Screen" -- the sign's face, front toward the street
 StreetDressRules.EMPTY_TEXT = "Empty"
 StreetDressRules.WALLS_FLAG = "emptyWalls"
--- The wall pieces in a free plot's back doorways, each at the plot's spot of that name (SpaLayout.slotSpot), in the
--- order their copies are numbered (EmptyWall_<slot>_<n>).
+-- The pieces in a free plot's back doorway, each at the plot's spot of that name (SpaLayout.slotSpot), in the order
+-- their copies are numbered (EmptyWall_<slot>_<n>). One doorway, the hotel's: the old VIP doorway is wall in the
+-- plot models (issue 3962) and its separate wall piece is gone.
 StreetDressRules.WALL_FILLS = table.freeze({
-	table.freeze({ spot = "SpotVipDoor", asset = "CleanACat_Area_VipDoorFill" }), -- SpaLayout.VIP_SPOT, VIP_FILL_ASSET
 	table.freeze({ spot = "SpotGardenDoor", asset = "CleanACat_Area_BackDoorShut" }), -- ExpansionRules.SPOT
 }) :: { { spot: string, asset: string } }
 StreetDressRules.CLOSED_STEP = "_Step" -- the end of the name of the closed spa's child Model with its entrance pieces
