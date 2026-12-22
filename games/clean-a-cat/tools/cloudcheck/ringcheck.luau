@@ -5,6 +5,7 @@
 --   for every station that still shows a hand prompt: press it, then walk away (a window it opened must close);
 --   with ringBack on, every ring of a stand that steps back keeps its inner rim off the tan road round the fountain
 --   (TownPropRules.ROAD_EDGE studs out or more; issue 3600: the free pet stand stepped back with a full size ring).
+--   the Spa button in town (homeFar): shown far out, also with a cat waiting at the counter, hidden with one in the arms.
 -- Prints one line per finding: "RING <key>", "CHECK <key>" and "FAIL <key> <what>", key = <station>:<state>:<step>.
 local h, UIShim = ...
 local UI = h.UI
@@ -280,6 +281,51 @@ for _, model in stations:GetChildren() do
 				`FAIL {key}:close {table.concat(left, "+")} stayed open after walking away from the station`
 			)
 		end
+	end
+end
+
+-- 4. the Spa button in town (homeFar, issue 3885): the real TownMapController, far from the player's own plot. It shows
+-- with a customer's cat waiting at the counter, goes with a cat in the arms, and goes back at the spa.
+clean()
+do
+	local TownMapRules = need("ReplicatedStorage.Shared.TownMapRules")
+	local plot = Instance.new("Model")
+	plot.Name = "Plot1"
+	local floor = Instance.new("Part")
+	floor.Anchored = true
+	floor.Size = Vector3.new(56, 1, 70)
+	floor.CFrame = SpaLayout.slotFrame(1)
+	floor.Parent = plot
+	plot.Parent = plots
+	player:SetAttribute(SpaLayout.SLOT_ATTRIBUTE, 1)
+	local mod = need(CONTROLLERS .. "TownMapController")
+	mod.Init(all)
+	mod.Start()
+	local home = floor.Position
+	local far = home + Vector3.new(0, 0, -150) -- the fountain, in the middle of the square
+	local function look(step: string, at: Vector3, carry: string?, wants: boolean)
+		player:SetAttribute(CarryRules.ATTRIBUTE, carry)
+		moveTo(at, 1.2)
+		UI.closeAll() -- a ring the walk ended on
+		UIShim.advance(1.2)
+		local bar = player.PlayerGui:FindFirstChild("HomeBar")
+		local pill = if bar then bar:FindFirstChild("HomeSpa") else nil
+		local shows = pill ~= nil and pill.Visible
+		out(`CHECK SpaButton:{step}`)
+		if shows ~= wants then
+			out(
+				`FAIL SpaButton:{step} the Spa button {if shows then "shows" else "is hidden"} (wants it {if wants
+					then "shown"
+					else "hidden"})`
+			)
+		end
+	end
+	if LiveFlags.isOn(TownMapRules.FLAG) and LiveFlags.isOn(TownMapRules.FAR_FLAG) then
+		look("home", home, CarryRules.DOOR, false)
+		look("far", far, nil, true)
+		look("far-cat-waiting", far, CarryRules.DOOR, true)
+		look("far-cat-in-arms", far, CarryRules.ARMS, false)
+		look("back-home", home, CarryRules.DOOR, false)
 	end
 end
 
