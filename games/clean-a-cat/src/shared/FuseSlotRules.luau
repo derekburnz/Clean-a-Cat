@@ -22,11 +22,7 @@ FuseSlotRules.FLAG = "fuseSlots"
 
 type Away = { [number]: boolean }
 
-function FuseSlotRules.pick(
-	ids: { number },
-	pets: { CrateRules.Pet },
-	away: Away?
-): { number }?
+function FuseSlotRules.pick(ids: { number }, pets: { CrateRules.Pet }, away: Away?): { number }?
 	local slotted: { [number]: boolean } = {}
 	for _, pet in pets do
 		if pet.slot ~= nil then
