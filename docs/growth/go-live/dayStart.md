@@ -1,0 +1,1 @@
+- `dayStart` (issue 3948): when a new day event starts, a quick banner at the top middle shows its picture, its name and what it does for 5 seconds. Needs dayEvents and eventIcons (or dayTheme) on to show anything; client only. May go live with the next live push once it was seen on dev.
