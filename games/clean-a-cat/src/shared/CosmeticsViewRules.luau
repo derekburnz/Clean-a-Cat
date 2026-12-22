@@ -21,6 +21,7 @@ local DecorCrateRules = require(script.Parent:WaitForChild("DecorCrateRules"))
 local PassWearRules = require(script.Parent:WaitForChild("PassWearRules"))
 local PatternLookRules = require(script.Parent:WaitForChild("PatternLookRules"))
 local PawLess = require(script.Parent:WaitForChild("PawLess"))
+local RoofLookRules = require(script.Parent:WaitForChild("RoofLookRules"))
 
 local CosmeticsViewRules = {}
 
@@ -94,6 +95,9 @@ local DECOR_GROUP: { [string]: string } = {
 	LitTree = "holiday",
 	[AdventRules.STAR] = "holiday",
 }
+for _, id in RoofLookRules.IDS do
+	DECOR_GROUP[id] = "roof" -- (roofSplit, issue 3924)
+end
 
 -- The Spa decor group of `tile`: a sign trim (a tile of another kind among the spa looks) is "sign"
 function CosmeticsViewRules.groupOf(tile: Tile): string
@@ -228,8 +232,13 @@ export type Tile = {
 -- The item's picture in Icons: Bells<id> for a Winter Bells item, Outfit<id> or Theme<id> for a CatPass one, and
 -- (adventStar, issue 2225) the advent card's star for a kept look.
 -- (wallLooks, issue 2578) a built look has its build's Shop picture (ShopBuild<id>).
+-- (roofSplit, issue 3924) a roof look has a picture of what it hangs (Roof<look>).
 CosmeticsViewRules.KEPT_ICON = "Star"
 function CosmeticsViewRules.icon(kind: string, id: string): string
+	local roof = if kind == PassWearRules.THEME then RoofLookRules.get(id) else nil
+	if roof then
+		return `Roof{roof.base}`
+	end
 	if PassWearRules.isBuilt(kind, id) then
 		return `ShopBuild{id}`
 	end
@@ -272,6 +281,7 @@ function CosmeticsViewRules.tiles(
 				PassWearRules.isKept(kind, id)
 				or PassWearRules.isBuilt(kind, id)
 				or PassWearRules.isPack(kind, id)
+				or PassWearRules.isRoof(kind, id) -- (roofSplit) it comes with its look
 			) and not table.find(owned, id)
 		then
 			continue
@@ -450,7 +460,11 @@ function CosmeticsViewRules.ownedCount(wear: PassWearRules.State?): number
 	local n = 0
 	if wear then
 		for _, kind in PassWearRules.KINDS do
-			n += #(wear.owned[kind] or {})
+			for _, id in wear.owned[kind] or {} do
+				if not PassWearRules.isRoof(kind, id) then -- (roofSplit) part of the look it comes with
+					n += 1
+				end
+			end
 		end
 	end
 	return n

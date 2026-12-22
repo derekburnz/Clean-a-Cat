@@ -29,12 +29,16 @@
 -- CleanACat_Outfit_<id> like the outfits, with Wear "Face", "Back" or "Chest" (a bandana or a bell collar, worn in
 -- the outfit slot low on the chest). They come from the Winter Bells shop and the accessory packs only; the switch
 -- shows them on pets (client) and lists them for sale. Looks only, as the other looks are.
+-- (roofSplit, issue 3924) What a spa look hangs from the ceiling is a look of its own, worn in the roof slot
+-- (RoofLookRules). It is owned with its look: the server shows them to these rules through `withRoofs` while roofSplit
+-- is on. Listed only once owned, last in ITEMS.
 
 local AdventRules = require(script.Parent:WaitForChild("AdventRules"))
 local CatPassRules = require(script.Parent:WaitForChild("CatPassRules"))
 local ChristmasRules = require(script.Parent:WaitForChild("ChristmasRules"))
 local LooksPackRules = require(script.Parent:WaitForChild("LooksPackRules"))
 local PatternLookRules = require(script.Parent:WaitForChild("PatternLookRules"))
+local RoofLookRules = require(script.Parent:WaitForChild("RoofLookRules"))
 
 local PassWearRules = {}
 
@@ -142,8 +146,12 @@ for kind, list in PassWearRules.PATTERN do
 		table.insert(items[kind], id)
 	end
 end
+-- (roofSplit, issue 3924) The roof looks, after all the others.
+for _, id in RoofLookRules.IDS do
+	table.insert(items.theme, id)
+end
 PassWearRules.ITEMS = frozen(items)
-PassWearRules.NAMES = table.freeze({
+local names: { [string]: string } = {
 	SantaHat = "Santa hat",
 	KnitScarf = "Knit scarf",
 	ReindeerAntlers = "Reindeer antlers",
@@ -185,7 +193,11 @@ PassWearRules.NAMES = table.freeze({
 	FairyWings = "Fairy wings",
 	HeartShades = "Heart shades",
 	BellCollar = "Bell collar",
-}) :: { [string]: string }
+}
+for _, entry in RoofLookRules.ROOFS do
+	names[entry.id] = entry.name -- (roofSplit)
+end
+PassWearRules.NAMES = table.freeze(names) :: { [string]: string }
 -- (petAccessories) The accessories, whatever their kind: listed (Index, Looks) only while that switch is on or once owned.
 PassWearRules.ACCESSORIES = table.freeze({
 	SnowGoggles = true,
@@ -234,6 +246,11 @@ function PassWearRules.asset(kind: string, item: string): string?
 	end
 	if PassWearRules.isBuilt(kind, item) then
 		return PassWearRules.BUILT_ASSETS[item]
+	end
+	-- (roofSplit) a roof look's pieces are in its look's own model, or (RoofLookRules `own` false) hung by SpaInside
+	local roof = if kind == PassWearRules.THEME then RoofLookRules.get(item) else nil
+	if roof then
+		return ASSET_PREFIX[kind] .. roof.base
 	end
 	return ASSET_PREFIX[kind] .. item
 end
@@ -387,6 +404,32 @@ function PassWearRules.withPatterns(pass: CatPassRules.Pass): CatPassRules.Pass
 	return view :: CatPassRules.Pass
 end
 
+-- (roofSplit, issue 3924) Whether `item` is a roof look (RoofLookRules): owned with the look it belongs to.
+function PassWearRules.isRoof(kind: string, item: string): boolean
+	return kind == PassWearRules.THEME and RoofLookRules.get(item) ~= nil
+end
+
+-- (roofSplit) `pass` as these rules should see it with the roof look of every spa look it owns owned too, so call it
+-- after the other views. `overheads` false leaves out the ones with no piece to hang (overheadLooks off). The same
+-- wear table, and the mark `roofSplit`, which makes the roof slot a pick of its own (`wornIn`, `set`).
+function PassWearRules.withRoofs(pass: CatPassRules.Pass, overheads: boolean): CatPassRules.Pass
+	local items = table.clone(pass.items)
+	for _, roof in RoofLookRules.ROOFS do
+		if (roof.own or overheads) and pass.items[key(PassWearRules.THEME, roof.base)] == true then
+			items[key(PassWearRules.THEME, roof.id)] = true
+		end
+	end
+	local view = table.clone(pass) :: any
+	view.items = items
+	view.wear = pass.wear
+	view.roofSplit = true
+	return view :: CatPassRules.Pass
+end
+
+local function splits(pass: CatPassRules.Pass): boolean
+	return (pass :: any).roofSplit == true
+end
+
 -- Whether the save owns `item`.
 function PassWearRules.owns(pass: CatPassRules.Pass, kind: string, item: string): boolean
 	return PassWearRules.known(kind, item) and pass.items[key(kind, item)] == true
@@ -422,14 +465,18 @@ PassWearRules.SLOT_FLAG = "wearSlots"
 PassWearRules.NECK = "neck" -- a pet dress key (not a kind): the outfit round the neck, its own Player attribute
 PassWearRules.NECK_ATTRIBUTE = "PetNeck"
 -- The theme groups other than the walls. Keep to CosmeticsViewRules' Spa decor groups.
-PassWearRules.THEME_GROUP = table.freeze({
+local groups: { [string]: string } = {
 	GingerbreadCounter = "counter",
 	StringLights = "lights",
 	SnowyRoof = "roof",
 	Wreath = "holiday",
 	LitTree = "holiday",
 	[AdventRules.STAR] = "holiday",
-}) :: { [string]: string }
+}
+for _, id in RoofLookRules.IDS do
+	groups[id] = "roof" -- (roofSplit)
+end
+PassWearRules.THEME_GROUP = table.freeze(groups) :: { [string]: string }
 -- The outfits worn round the neck or on the chest (Model-Agent's Wear "Neck" or "Chest"); the rest sit on the head.
 PassWearRules.NECK_PIECES = table.freeze({
 	BowTie = true,
@@ -498,6 +545,13 @@ function PassWearRules.offSlot(kind: string, ask: string, slots: boolean?): stri
 	return if slots then slot else kind
 end
 
+-- (roofSplit, issue 3924) The roof slot of a save that never picked a roof hangs what its looks hung before the split:
+-- the walls' roof, else the holiday look's, else the counter look's. One set, never several. Picking or taking off a
+-- roof, or any spa look after that, makes it a pick of its own (`pinRoof`), so a new wallpaper leaves the roof as it is.
+-- NONE in the slot is a roof taken off.
+local ROOF_SLOT = "themeRoof"
+local ROOF_FROM = table.freeze({ "theme", "themeHoliday", "themeCounter" })
+
 -- What is on now in Pass.wear key `slot` of `kind`: the save's pick while the save still owns it and it belongs there,
 -- else nil. (wearSlots) An old save's one pick kept under the kind's own key is read in the slot it belongs to.
 function PassWearRules.wornIn(
@@ -522,6 +576,14 @@ function PassWearRules.wornIn(
 			and PassWearRules.slotOf(kind, old, true) == slot
 		then
 			return old
+		end
+	end
+	if slots and slot == ROOF_SLOT and item == nil and splits(pass) then
+		for _, from in ROOF_FROM do
+			local roof = RoofLookRules.of(PassWearRules.wornIn(pass, kind, from, true))
+			if roof and PassWearRules.owns(pass, kind, roof.id) then
+				return roof.id
+			end
 		end
 	end
 	return nil
@@ -567,6 +629,13 @@ local function settle(pass: CatPassRules.Pass, kind: string)
 	pass.wear[kind] = nil
 end
 
+-- (roofSplit) Writes down the roof hanging now, when it only followed the looks (`ROOF_FROM`), before a pick.
+local function pinRoof(pass: CatPassRules.Pass, kind: string)
+	if kind == PassWearRules.THEME and splits(pass) and pass.wear[ROOF_SLOT] == nil then
+		pass.wear[ROOF_SLOT] = PassWearRules.wornIn(pass, kind, ROOF_SLOT, true)
+	end
+end
+
 -- Puts `item` on, or takes a slot off for NONE (the kind's own) or an offAsk. False (and nothing changes) for a kind
 -- or an item the game does not have, an item the save does not own, or no change. `slots` is the switch wearSlots.
 function PassWearRules.set(
@@ -580,11 +649,20 @@ function PassWearRules.set(
 	end
 	if slots then
 		settle(pass, kind)
+		pinRoof(pass, kind)
 	end
 	local off = PassWearRules.offSlot(kind, item, slots)
 	if off then
 		if pass.wear[off] == nil then
 			return false
+		end
+		if off == ROOF_SLOT and splits(pass) then
+			-- (roofSplit) kept as NONE, so the roof does not follow the walls again
+			if pass.wear[off] == PassWearRules.NONE then
+				return false
+			end
+			pass.wear[off] = PassWearRules.NONE
+			return true
 		end
 		pass.wear[off] = nil
 		return true

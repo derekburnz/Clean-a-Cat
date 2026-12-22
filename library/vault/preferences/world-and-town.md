@@ -33,3 +33,4 @@ areas: [gameplay, model, design, vfx]
 - Snowy town look is for the event only. (2026-12-08)
 - **Day and night change slowly,** over several seconds, never a quick flash between spa and town. "the night to day switch too fast" (2026-12-19, issue 3605, switch `skySlow`)
 - More patterned wallpapers and sign skins, not only solid colours. (2026-12-12)
+- **Wallpaper and ceiling decorations are two picks:** a wallpaper never hangs its own set over the one in the roof spot. "some wallpaper adds roof decorations that conflict with the roof decorations spots so make it 2 seperate things like diamond roof and diamond wallpaper" (2026-12-22, issue 3924, switch `roofSplit`)

@@ -384,6 +384,9 @@ local function looks(): { IndexTabRules.Cosmetic }
 			if PassWearRules.isPattern(kind, id) then
 				continue -- (patternLooks, issue 2997) a coin look: the Looks window sells it, not a collection
 			end
+			if PassWearRules.isRoof(kind, id) then
+				continue -- (roofSplit, issue 3924) it comes with its look, not one more to collect
+			end
 			if not PassWearRules.listed(id, LiveFlags.isOn(PassWearRules.ACCESSORY_FLAG)) then
 				continue -- (petAccessories, issue 2995) the accessories show once their switch is on
 			end
