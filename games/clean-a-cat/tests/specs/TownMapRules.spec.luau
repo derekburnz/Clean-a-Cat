@@ -150,5 +150,18 @@ return function()
 			expect(TownMapRules.farFromHome(middle, false)).to.equal(false)
 			expect(TownMapRules.farFromHome(TownMapRules.NEAR, true)).to.equal(false)
 		end)
+
+		it("reads Teleport Spa and steps away behind a menu (teleportSpa, issue 4005)", function()
+			expect(TownMapRules.TELEPORT_FLAG).to.equal("teleportSpa")
+			expect(TownMapRules.homeWord(true)).to.equal("Teleport Spa")
+			expect(TownMapRules.homeWord(false)).to.equal("Spa")
+			-- shown, carrying, covered, teleport
+			expect(TownMapRules.homeShows(true, false, false, true)).to.equal(true)
+			expect(TownMapRules.homeShows(true, false, true, true)).to.equal(false)
+			expect(TownMapRules.homeShows(true, true, false, true)).to.equal(false)
+			expect(TownMapRules.homeShows(false, false, false, true)).to.equal(false)
+			-- the switch off: only what the controller asked, as before
+			expect(TownMapRules.homeShows(true, false, true, false)).to.equal(true)
+		end)
 	end)
 end
