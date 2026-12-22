@@ -10,7 +10,8 @@
 -- Four big tap choices in two rows (WORDS), an optional note of at most FeedbackRules.NOTE_MAX characters, and Send,
 -- which lights up once a choice is picked. Send closes the window; the server filters the note and shows the thank
 -- you itself (FeedbackRules.THANKS), so nothing here says thanks twice. UI never fires remotes: FeedbackController
--- asks the server.
+-- asks the server. With the switch feedbackPics (issue 3889) each choice has its own picture (PICTURES) at the left of
+-- its words, so a child who cannot read can pick one.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
@@ -21,6 +22,7 @@ local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local PlainWordsRules = require(Shared:WaitForChild("PlainWordsRules"))
 
 local Kit = require(script.Parent:WaitForChild("Kit"))
+local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Window = require(script.Parent:WaitForChild("Window"))
 
 local FeedbackCard = {}
@@ -35,6 +37,14 @@ FeedbackCard.WORDS = table.freeze({
 	bug = "I found a bug",
 	idea = "I have an idea",
 }) :: { [string]: string }
+-- (feedbackPics, issue 3889) each choice's picture, a name in HUD/Icons.
+FeedbackCard.PICS_FLAG = "feedbackPics"
+FeedbackCard.PICTURES = table.freeze({
+	love = "Heart",
+	hard = "Stuck",
+	bug = "Bug",
+	idea = "Idea",
+}) :: { [string]: string }
 
 local GREEN_TOP, GREEN_BOTTOM = Color3.fromHex("7BE85A"), Color3.fromHex("3DBF3F")
 local GREY_TOP, GREY_BOTTOM = Color3.fromHex("D9D2E3"), Color3.fromHex("BEB4CC")
@@ -42,6 +52,8 @@ local PICKED = Color3.fromHex("FFE98F")
 local SCREEN_MARGIN = 64
 local SHORT_SHIFT = -40 -- design px above the middle on a short screen: the phone's keyboard comes up from below
 local MIN_TAP = 44 -- real px
+local PIC_SIDE = 8 -- design px left of a choice's picture, and between it and the words
+local PIC_ROOM = 10 -- design px a choice is taller than its picture
 
 local SIZES = {
 	full = {
@@ -52,6 +64,7 @@ local SIZES = {
 		pad = 20,
 		choice = 64,
 		choiceText = 24,
+		picture = 48,
 		box = 88,
 		boxText = 22,
 		button = 60,
@@ -65,6 +78,7 @@ local SIZES = {
 		pad = 12,
 		choice = 58,
 		choiceText = 21,
+		picture = 46,
 		box = 64,
 		boxText = 20,
 		button = 54,
@@ -92,6 +106,46 @@ local function screenWidth(scale: number): number
 	return width / scale
 end
 
+-- (feedbackPics) The picture and the words of a choice, side by side in its button; the button's own words go. With
+-- the switch off the button's own words are all there is, and nothing is made.
+local function picture(button: TextButton, id: string, on: boolean, s: Sizes)
+	local pic = button:FindFirstChild("Picture") :: Frame?
+	local words = button:FindFirstChild("Words") :: TextLabel?
+	button.Text = if on then "" else FeedbackCard.WORDS[id] or id
+	if not on then
+		if pic and words then
+			pic.Visible, words.Visible = false, false
+		end
+		return
+	end
+	if pic == nil or words == nil then
+		local holder = Instance.new("Frame")
+		holder.Name = "Picture"
+		holder.BackgroundTransparency = 1
+		holder.AnchorPoint = Vector2.new(0, 0.5)
+		holder.Parent = button
+		Icons.draw(FeedbackCard.PICTURES[id] or "Heart", holder)
+		local label = Instance.new("TextLabel")
+		label.Name = "Words"
+		label.BackgroundTransparency = 1
+		label.Font = Kit.FONT
+		label.TextColor3 = Kit.INK
+		label.Text = FeedbackCard.WORDS[id] or id
+		label.TextWrapped = true
+		Kit.minText(label)
+		label.Parent = button
+		pic, words = holder, label
+	end
+	local shownPic, shownWords = pic :: Frame, words :: TextLabel
+	shownPic.Visible, shownWords.Visible = true, true
+	shownPic.Size = UDim2.fromOffset(s.picture, s.picture)
+	shownPic.Position = UDim2.new(0, PIC_SIDE, 0.5, 0)
+	local left = PIC_SIDE + s.picture + PIC_SIDE / 2
+	shownWords.Position = UDim2.fromOffset(left, 0)
+	shownWords.Size = UDim2.new(1, -left - PIC_SIDE / 2, 1, 0)
+	shownWords.TextSize = s.choiceText
+end
+
 local function redraw()
 	local p = parts
 	if p == nil then
@@ -109,7 +163,8 @@ local function redraw()
 	p.pad.PaddingLeft, p.pad.PaddingRight, p.pad.PaddingTop, p.pad.PaddingBottom =
 		pad, pad, UDim.new(0, s.pad + 2), pad
 	local tap = math.ceil(MIN_TAP / scale)
-	local rowHeight = math.max(s.choice, tap)
+	local pics = LiveFlags.isOn(FeedbackCard.PICS_FLAG)
+	local rowHeight = math.max(s.choice, tap, if pics then s.picture + PIC_ROOM else 0)
 	p.grid.Size = UDim2.new(1, 0, 0, rowHeight * lines + 10 * (lines - 1))
 	for index, id in FeedbackRules.CHOICES do
 		local button = p.choices[id]
@@ -121,6 +176,7 @@ local function redraw()
 			button.Position =
 				UDim2.new(column / perRow, column * 10 / perRow, 0, row * (rowHeight + 10))
 			button.TextSize = s.choiceText
+			picture(button, id, pics, s)
 			button.BackgroundColor3 = if picked == id then PICKED else Kit.WHITE
 			local edge = button:FindFirstChildOfClass("UIStroke") :: UIStroke?
 			if edge then

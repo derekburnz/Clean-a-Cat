@@ -24,6 +24,11 @@ Icons.IMAGES = {
 	Star = "rbxassetid://79608175953496",
 	Paw = "rbxassetid://107223055953057",
 	Heart = "rbxassetid://76458853696811",
+	-- (feedbackPics, issue 3889) the Send feedback choices: a worried cat, a ladybug, a light bulb (hud_icons.py;
+	-- gate PR 3902, group upload run 51088832925)
+	Stuck = "rbxassetid://109487196574251",
+	Bug = "rbxassetid://78923496344895",
+	Idea = "rbxassetid://98420296585104",
 	-- the like how-to's loop (issue 869): no hands (Model-Agent's PR 976); the filled heart is the approved Heart, the
 	-- grey heart and the tap dot passed Review-QA's image gate (upload-asset run 45940088945)
 	HeartFilled = "rbxassetid://76458853696811",
@@ -390,6 +395,9 @@ local STAND_INS: { [string]: StandIn } = {
 	Paw = { glyph = "🐾", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	PassStar = { glyph = "⭐", fill = Color3.fromHex("BFF5E6"), round = true }, -- (pawLess) until its upload lands
 	Heart = { glyph = "💗", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
+	Stuck = { glyph = "😿", fill = Color3.fromHex("FFFFFF"), round = true, bare = true }, -- (feedbackPics)
+	Bug = { glyph = "🐞", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
+	Idea = { glyph = "💡", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	-- (thankYouItem, issue 2426) the Thank You card's gold heart: a glyph only, nothing to upload
 	ThankYouHeart = { glyph = "💛", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	-- the like how-to's loop (issue 869) until Model-Agent's icons are uploaded

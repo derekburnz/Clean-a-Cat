@@ -185,4 +185,5 @@ All by `hud_icons.py --only Stuck,Bug,Idea`, 512 px, see-through: `CleanACat_Ico
 quest cat with worried brows, a small frown and a blue drop of sweat), Bug (I found a bug: a red ladybug from the
 side, low and wide) and Idea (I have an idea: a lit gold light bulb with five rays). No hands, no words, no question
 mark. Checked at 256, 48, 28 and 24 px and as black silhouettes:
-`docs/concepts/clean-a-cat/2026-12-22-feedback-icons.png`.
+`docs/concepts/clean-a-cat/2026-12-22-feedback-icons.png`. Gate PR
+3902, group upload run 51088832925: Stuck 109487196574251, Bug 78923496344895, Idea 98420296585104 (in `Icons.luau`).
