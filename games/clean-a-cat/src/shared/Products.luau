@@ -105,8 +105,8 @@ Products.IDS_BY_GAME = table.freeze({
 		ThankYou = 3742104542, -- made by store-setup.yml on 2026-12-09 on Derek's word (issue 2359)
 		StylishPack = 3742212650, -- (issue 2361) made by store-setup.yml on 2026-12-10 on Derek's word
 		RoyalPack = 3742212659,
-		AdventurePack = 0, -- (issue 2995) not made yet
-		DreamyPack = 0,
+		AdventurePack = 3750228235, -- (issue 3998) made by store-setup.yml on 2026-12-22 on Derek's word
+		DreamyPack = 3750228250,
 	}),
 }) :: { [number]: { [string]: number } }
 
@@ -127,8 +127,8 @@ Products.NONE = table.freeze({
 	ThankYou = 0, -- the Thank You item (ThankYouRules, issue 2359; 25, 12 on the launch sale): can be bought again
 	StylishPack = 0, -- the Stylish looks pack (LooksPackRules, issue 2361; 199, never on sale): looks only, once
 	RoyalPack = 0, -- the Royal looks pack (199, never on sale)
-	AdventurePack = 0, -- (accessoryPacks, issue 2995) the Adventure accessory pack (399, never on sale): looks only, once
-	DreamyPack = 0, -- the Dreamy accessory pack (599, never on sale)
+	AdventurePack = 0, -- (accessoryPacks, issue 2995) the Adventure accessory pack (199, never on sale): looks only, once
+	DreamyPack = 0, -- the Dreamy accessory pack (199, never on sale)
 }) :: { [string]: number }
 
 -- key -> product id in the experience this runs in.
