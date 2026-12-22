@@ -1,6 +1,6 @@
 --!nocheck
--- SaleEnds (issue 3062, switch saleEnds): the launch sale's plain end date in the Cat Cafe look Shop, the "Ends Jan 4"
--- chip on the Featured big card's picture and the "Sale ends Jan 4" line over the Passes tab. The date shows only
+-- SaleEnds (issue 3062, switch saleEnds): the launch sale's plain end date in the Cat Cafe look Shop, the "Ends Jan 3"
+-- chip on the Featured big card's picture and the "Sale ends Jan 3" line over the Passes tab. The date shows only
 -- before 2027-01-04 00:00 UTC; after it these scenes draw the Shop with no struck prices.
 local h = ...
 

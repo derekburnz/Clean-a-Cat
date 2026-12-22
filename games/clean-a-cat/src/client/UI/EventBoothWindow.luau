@@ -3,7 +3,7 @@
 -- 2051, Design-Agent's christmas-bells spec). Opened only by a tap on the HUD's bell pill (HUD/BellPill), the event
 -- chip; nothing opens it by itself. Pictures first, from top to bottom:
 --   the day row:  the daily gift (a gift and "+50" with a bell; a tick once taken), the player's bells, and a
---                 calendar with "Ends Jan 4" (no countdown, no hurry words)
+--                 calendar with "Ends Jan 3" (no countdown, no hurry words)
 --   the present:  while a day 7, 14 or 21 present waits, the three items it may be; a tap on one's gift takes it
 --   the shop:     every item as a picture with its buff (a picture and "+2%") and its price in bells. A first tap on
 --                 the price turns it into a green tick, a second buys (a child never buys by one stray tap); an owned
