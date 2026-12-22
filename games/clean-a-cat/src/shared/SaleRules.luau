@@ -68,8 +68,8 @@ SaleRules.REGULAR_PRODUCTS = table.freeze({
 	ThankYou = 25, -- the Thank You item (issue 2359, monetization-deep-dive pick 3): 12 on the sale (half, rounded down)
 	StylishPack = 199, -- (issue 2361) the looks packs, never on the sale (NO_SALE)
 	RoyalPack = 199,
-	AdventurePack = 399, -- (accessoryPacks, issue 2995) the accessory packs, never on the sale either
-	DreamyPack = 599,
+	AdventurePack = 199, -- (accessoryPacks, issue 2995) the accessory packs, never on the sale either; 199 since issue 3998
+	DreamyPack = 199,
 }) :: { [string]: number }
 
 -- Keys the launch sale never cuts: Every Pass (AllPasses, issue 2481), whose saving is the deal (AllPassesRules).

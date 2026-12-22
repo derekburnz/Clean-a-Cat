@@ -22,12 +22,10 @@ return function()
 			end
 		end)
 
-		it("costs 399 and 599 Robux and is never on the launch sale", function()
-			expect(SaleRules.REGULAR_PRODUCTS.StylishPack).to.equal(199)
-			expect(SaleRules.REGULAR_PRODUCTS.RoyalPack).to.equal(199)
+		it("costs 199 Robux for every pack and is never on the launch sale", function()
 			for _, key in LooksPackRules.KEYS do
 				local regular = SaleRules.REGULAR_PRODUCTS[key]
-				expect(regular >= 199 and regular <= 799).to.equal(true)
+				expect(regular).to.equal(199) -- Derek 2026-12-22 (issue 3998)
 				expect(SaleRules.salePriceOf(key, regular)).to.equal(regular)
 			end
 		end)
