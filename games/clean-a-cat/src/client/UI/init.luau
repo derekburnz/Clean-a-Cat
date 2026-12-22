@@ -850,6 +850,7 @@ function UI.init()
 	-- (windowFit, issue 2310) a tab keeps its group's place
 	WindowKit.groupOf = require(script:WaitForChild("WindowTabs")).lead
 	-- (tabRowStill, issue 2763) the tabs a group shows now: they share one top edge
+	WindowKit.tabsComing = require(script:WaitForChild("WindowTabs")).overhang
 	WindowKit.membersOf = function(lead: string): { string }
 		local shown = {}
 		for _, tab in require(script:WaitForChild("WindowTabs")).tabsOf(lead) do
