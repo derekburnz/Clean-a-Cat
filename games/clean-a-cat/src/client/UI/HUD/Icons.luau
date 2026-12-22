@@ -263,6 +263,15 @@ Icons.IMAGES = {
 	ShopPackAdventure = "rbxassetid://74061510652829",
 	ShopPackDreamy = "rbxassetid://116668347525283",
 	OutfitCozyCape = "rbxassetid://97178023636134",
+	-- (packPreview, issue 3899) each looks pack in the game, from assets/clean-a-cat/ui/icons/packs (UI/PackPreview)
+	PreviewPet_StylishPack = "",
+	PreviewSpa_StylishPack = "",
+	PreviewPet_RoyalPack = "",
+	PreviewSpa_RoyalPack = "",
+	PreviewPet_AdventurePack = "",
+	PreviewBack_AdventurePack = "",
+	PreviewPet_DreamyPack = "",
+	PreviewBack_DreamyPack = "",
 	BellsCozyCape = "rbxassetid://97178023636134",
 	-- (christmasEvent, issue 2051) Winter Bells: the HUD bell and the Christmas shop's pictures (Model-Agent's PR for
 	-- issue 2073, group uploads 2026-12-08, shared folder upload-ids-2026-12-08b.txt).
