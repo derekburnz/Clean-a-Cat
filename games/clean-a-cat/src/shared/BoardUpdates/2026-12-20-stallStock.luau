@@ -2,9 +2,9 @@
 -- Stall stock every 5 minutes (issue 3576)
 return {
 	icon = "TownPinStall",
-	name = "Stall restocks often",
+	name = "Market restocks often",
 	date = "2026-12-20",
 	flag = "stallStock",
-	line = "The stall has new stock every 5 minutes.",
+	line = "The Market has new stock every 5 minutes.",
 	more = "Crates, a Decor Crate, pets, kits and decor, each card says what it does.",
 }

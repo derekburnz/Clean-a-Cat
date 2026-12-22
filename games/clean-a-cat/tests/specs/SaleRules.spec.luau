@@ -2,6 +2,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local ChristmasRules = require(Shared:WaitForChild("ChristmasRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local Passes = require(Shared:WaitForChild("Passes"))
 local Products = require(Shared:WaitForChild("Products"))
@@ -119,8 +120,11 @@ return function()
 				-- before the end: the struck price and the plain date
 				expect(SaleRules.running(both, before)).to.equal(true)
 				expect(SaleRules.was(regular, "TripleCoins", 20, both, before)).to.equal(50)
-				expect(SaleRules.endsWords(both, before)).to.equal("Sale ends Jan 4")
-				expect(SaleRules.labelOf(both)).to.equal("Launch sale, ends Jan 4")
+				expect(SaleRules.endsWords(both, before)).to.equal("Sale ends Jan 3")
+				expect(SaleRules.labelOf(both)).to.equal("Launch sale, ends Jan 3")
+				-- one moment, so one date: the Winter Bells window and the sale say the same day (issue 3890)
+				expect(SaleRules.ENDS_AT).to.equal(ChristmasRules.FINISH)
+				expect(SaleRules.ENDS_SHORT).to.equal(ChristmasRules.FINISH_TEXT)
 				-- from the end on: no struck price and no date, even if Roblox still sells at the sale price
 				expect(SaleRules.running(both, after)).to.equal(false)
 				expect(SaleRules.was(regular, "TripleCoins", 20, both, after)).to.equal(nil)

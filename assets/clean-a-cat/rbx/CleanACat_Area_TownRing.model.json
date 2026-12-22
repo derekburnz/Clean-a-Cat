@@ -1220,7 +1220,7 @@
      "CFrame": {
       "position": [
        0.0,
-       0.25,
+       0.22,
        0.0
       ],
       "orientation": [
@@ -1243,9 +1243,59 @@
      }
     },
     "Size": [
-     0.5,
+     0.44,
      120.0,
      120.0
+    ],
+    "Color": [
+     0.949,
+     0.749,
+     0.7961
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": true,
+    "CanTouch": false,
+    "CastShadow": true,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth",
+    "Shape": "Cylinder"
+   }
+  },
+  {
+   "name": "CleanACat_Area_TownRing",
+   "className": "Part",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0,
+       0.35,
+       0.0
+      ],
+      "orientation": [
+       [
+        0.0,
+        -1.0,
+        0.0
+       ],
+       [
+        1.0,
+        0.0,
+        0.0
+       ],
+       [
+        0.0,
+        0.0,
+        1.0
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.3,
+     114.0,
+     114.0
     ],
     "Color": [
      0.949,
@@ -1254,7 +1304,7 @@
     ],
     "Material": "SmoothPlastic",
     "Anchored": true,
-    "CanCollide": true,
+    "CanCollide": false,
     "CanTouch": false,
     "CastShadow": true,
     "TopSurface": "Smooth",
@@ -3033,55 +3083,6 @@
     "CFrame": {
      "CFrame": {
       "position": [
-       10.6138,
-       0.145,
-       -121.3166
-      ],
-      "orientation": [
-       [
-        0.9962,
-        0.0,
-        -0.0872
-       ],
-       [
-        0.0,
-        1.0,
-        0.0
-       ],
-       [
-        0.0872,
-        0.0,
-        0.9962
-       ]
-      ]
-     }
-    },
-    "Size": [
-     21.5522,
-     0.47,
-     1.6
-    ],
-    "Color": [
-     0.8863,
-     0.8118,
-     0.6824
-    ],
-    "Material": "SmoothPlastic",
-    "Anchored": true,
-    "CanCollide": true,
-    "CanTouch": false,
-    "CastShadow": true,
-    "TopSurface": "Smooth",
-    "BottomSurface": "Smooth"
-   }
-  },
-  {
-   "name": "CleanACat_Area_TownRing",
-   "className": "WedgePart",
-   "properties": {
-    "CFrame": {
-     "CFrame": {
-      "position": [
        31.519,
        0.1465,
        -117.6304
@@ -3248,104 +3249,6 @@
         0.7071,
         0.0,
         0.7071
-       ]
-      ]
-     }
-    },
-    "Size": [
-     21.5522,
-     0.47,
-     1.6
-    ],
-    "Color": [
-     0.8863,
-     0.8118,
-     0.6824
-    ],
-    "Material": "SmoothPlastic",
-    "Anchored": true,
-    "CanCollide": true,
-    "CanTouch": false,
-    "CastShadow": true,
-    "TopSurface": "Smooth",
-    "BottomSurface": "Smooth"
-   }
-  },
-  {
-   "name": "CleanACat_Area_TownRing",
-   "className": "WedgePart",
-   "properties": {
-    "CFrame": {
-     "CFrame": {
-      "position": [
-       99.7563,
-       0.1465,
-       -69.8501
-      ],
-      "orientation": [
-       [
-        0.5736,
-        0.0,
-        -0.8192
-       ],
-       [
-        0.0,
-        1.0,
-        0.0
-       ],
-       [
-        0.8192,
-        0.0,
-        0.5736
-       ]
-      ]
-     }
-    },
-    "Size": [
-     21.5522,
-     0.473,
-     1.6
-    ],
-    "Color": [
-     0.8863,
-     0.8118,
-     0.6824
-    ],
-    "Material": "SmoothPlastic",
-    "Anchored": true,
-    "CanCollide": true,
-    "CanTouch": false,
-    "CastShadow": true,
-    "TopSurface": "Smooth",
-    "BottomSurface": "Smooth"
-   }
-  },
-  {
-   "name": "CleanACat_Area_TownRing",
-   "className": "WedgePart",
-   "properties": {
-    "CFrame": {
-     "CFrame": {
-      "position": [
-       110.3702,
-       0.145,
-       -51.4665
-      ],
-      "orientation": [
-       [
-        0.4226,
-        0.0,
-        -0.9063
-       ],
-       [
-        0.0,
-        1.0,
-        0.0
-       ],
-       [
-        0.9063,
-        0.0,
-        0.4226
        ]
       ]
      }
@@ -3572,104 +3475,6 @@
     "CFrame": {
      "CFrame": {
       "position": [
-       110.3702,
-       0.1465,
-       51.4665
-      ],
-      "orientation": [
-       [
-        -0.4226,
-        0.0,
-        -0.9063
-       ],
-       [
-        0.0,
-        1.0,
-        0.0
-       ],
-       [
-        0.9063,
-        0.0,
-        -0.4226
-       ]
-      ]
-     }
-    },
-    "Size": [
-     21.5522,
-     0.473,
-     1.6
-    ],
-    "Color": [
-     0.8863,
-     0.8118,
-     0.6824
-    ],
-    "Material": "SmoothPlastic",
-    "Anchored": true,
-    "CanCollide": true,
-    "CanTouch": false,
-    "CastShadow": true,
-    "TopSurface": "Smooth",
-    "BottomSurface": "Smooth"
-   }
-  },
-  {
-   "name": "CleanACat_Area_TownRing",
-   "className": "WedgePart",
-   "properties": {
-    "CFrame": {
-     "CFrame": {
-      "position": [
-       99.7563,
-       0.145,
-       69.8501
-      ],
-      "orientation": [
-       [
-        -0.5736,
-        0.0,
-        -0.8192
-       ],
-       [
-        0.0,
-        1.0,
-        0.0
-       ],
-       [
-        0.8192,
-        0.0,
-        -0.5736
-       ]
-      ]
-     }
-    },
-    "Size": [
-     21.5522,
-     0.47,
-     1.6
-    ],
-    "Color": [
-     0.8863,
-     0.8118,
-     0.6824
-    ],
-    "Material": "SmoothPlastic",
-    "Anchored": true,
-    "CanCollide": true,
-    "CanTouch": false,
-    "CastShadow": true,
-    "TopSurface": "Smooth",
-    "BottomSurface": "Smooth"
-   }
-  },
-  {
-   "name": "CleanACat_Area_TownRing",
-   "className": "WedgePart",
-   "properties": {
-    "CFrame": {
-     "CFrame": {
-      "position": [
        86.1115,
        0.1465,
        86.1115
@@ -3866,104 +3671,6 @@
     "CFrame": {
      "CFrame": {
       "position": [
-       10.6138,
-       0.1465,
-       121.3166
-      ],
-      "orientation": [
-       [
-        -0.9962,
-        0.0,
-        -0.0872
-       ],
-       [
-        0.0,
-        1.0,
-        0.0
-       ],
-       [
-        0.0872,
-        0.0,
-        -0.9962
-       ]
-      ]
-     }
-    },
-    "Size": [
-     21.5522,
-     0.473,
-     1.6
-    ],
-    "Color": [
-     0.8863,
-     0.8118,
-     0.6824
-    ],
-    "Material": "SmoothPlastic",
-    "Anchored": true,
-    "CanCollide": true,
-    "CanTouch": false,
-    "CastShadow": true,
-    "TopSurface": "Smooth",
-    "BottomSurface": "Smooth"
-   }
-  },
-  {
-   "name": "CleanACat_Area_TownRing",
-   "className": "WedgePart",
-   "properties": {
-    "CFrame": {
-     "CFrame": {
-      "position": [
-       -10.6138,
-       0.145,
-       121.3166
-      ],
-      "orientation": [
-       [
-        -0.9962,
-        0.0,
-        0.0872
-       ],
-       [
-        0.0,
-        1.0,
-        0.0
-       ],
-       [
-        -0.0872,
-        0.0,
-        -0.9962
-       ]
-      ]
-     }
-    },
-    "Size": [
-     21.5522,
-     0.47,
-     1.6
-    ],
-    "Color": [
-     0.8863,
-     0.8118,
-     0.6824
-    ],
-    "Material": "SmoothPlastic",
-    "Anchored": true,
-    "CanCollide": true,
-    "CanTouch": false,
-    "CastShadow": true,
-    "TopSurface": "Smooth",
-    "BottomSurface": "Smooth"
-   }
-  },
-  {
-   "name": "CleanACat_Area_TownRing",
-   "className": "WedgePart",
-   "properties": {
-    "CFrame": {
-     "CFrame": {
-      "position": [
        -31.519,
        0.1465,
        117.6304
@@ -4130,104 +3837,6 @@
         -0.7071,
         0.0,
         -0.7071
-       ]
-      ]
-     }
-    },
-    "Size": [
-     21.5522,
-     0.47,
-     1.6
-    ],
-    "Color": [
-     0.8863,
-     0.8118,
-     0.6824
-    ],
-    "Material": "SmoothPlastic",
-    "Anchored": true,
-    "CanCollide": true,
-    "CanTouch": false,
-    "CastShadow": true,
-    "TopSurface": "Smooth",
-    "BottomSurface": "Smooth"
-   }
-  },
-  {
-   "name": "CleanACat_Area_TownRing",
-   "className": "WedgePart",
-   "properties": {
-    "CFrame": {
-     "CFrame": {
-      "position": [
-       -99.7563,
-       0.1465,
-       69.8501
-      ],
-      "orientation": [
-       [
-        -0.5736,
-        0.0,
-        0.8192
-       ],
-       [
-        0.0,
-        1.0,
-        0.0
-       ],
-       [
-        -0.8192,
-        0.0,
-        -0.5736
-       ]
-      ]
-     }
-    },
-    "Size": [
-     21.5522,
-     0.473,
-     1.6
-    ],
-    "Color": [
-     0.8863,
-     0.8118,
-     0.6824
-    ],
-    "Material": "SmoothPlastic",
-    "Anchored": true,
-    "CanCollide": true,
-    "CanTouch": false,
-    "CastShadow": true,
-    "TopSurface": "Smooth",
-    "BottomSurface": "Smooth"
-   }
-  },
-  {
-   "name": "CleanACat_Area_TownRing",
-   "className": "WedgePart",
-   "properties": {
-    "CFrame": {
-     "CFrame": {
-      "position": [
-       -110.3702,
-       0.145,
-       51.4665
-      ],
-      "orientation": [
-       [
-        -0.4226,
-        0.0,
-        0.9063
-       ],
-       [
-        0.0,
-        1.0,
-        0.0
-       ],
-       [
-        -0.9063,
-        0.0,
-        -0.4226
        ]
       ]
      }
@@ -4454,104 +4063,6 @@
     "CFrame": {
      "CFrame": {
       "position": [
-       -110.3702,
-       0.1465,
-       -51.4665
-      ],
-      "orientation": [
-       [
-        0.4226,
-        0.0,
-        0.9063
-       ],
-       [
-        0.0,
-        1.0,
-        0.0
-       ],
-       [
-        -0.9063,
-        0.0,
-        0.4226
-       ]
-      ]
-     }
-    },
-    "Size": [
-     21.5522,
-     0.473,
-     1.6
-    ],
-    "Color": [
-     0.8863,
-     0.8118,
-     0.6824
-    ],
-    "Material": "SmoothPlastic",
-    "Anchored": true,
-    "CanCollide": true,
-    "CanTouch": false,
-    "CastShadow": true,
-    "TopSurface": "Smooth",
-    "BottomSurface": "Smooth"
-   }
-  },
-  {
-   "name": "CleanACat_Area_TownRing",
-   "className": "WedgePart",
-   "properties": {
-    "CFrame": {
-     "CFrame": {
-      "position": [
-       -99.7563,
-       0.145,
-       -69.8501
-      ],
-      "orientation": [
-       [
-        0.5736,
-        0.0,
-        0.8192
-       ],
-       [
-        0.0,
-        1.0,
-        0.0
-       ],
-       [
-        -0.8192,
-        0.0,
-        0.5736
-       ]
-      ]
-     }
-    },
-    "Size": [
-     21.5522,
-     0.47,
-     1.6
-    ],
-    "Color": [
-     0.8863,
-     0.8118,
-     0.6824
-    ],
-    "Material": "SmoothPlastic",
-    "Anchored": true,
-    "CanCollide": true,
-    "CanTouch": false,
-    "CastShadow": true,
-    "TopSurface": "Smooth",
-    "BottomSurface": "Smooth"
-   }
-  },
-  {
-   "name": "CleanACat_Area_TownRing",
-   "className": "WedgePart",
-   "properties": {
-    "CFrame": {
-     "CFrame": {
-      "position": [
        -86.1115,
        0.1465,
        -86.1115
@@ -4725,55 +4236,6 @@
     "Size": [
      21.5522,
      0.47,
-     1.6
-    ],
-    "Color": [
-     0.8863,
-     0.8118,
-     0.6824
-    ],
-    "Material": "SmoothPlastic",
-    "Anchored": true,
-    "CanCollide": true,
-    "CanTouch": false,
-    "CastShadow": true,
-    "TopSurface": "Smooth",
-    "BottomSurface": "Smooth"
-   }
-  },
-  {
-   "name": "CleanACat_Area_TownRing",
-   "className": "WedgePart",
-   "properties": {
-    "CFrame": {
-     "CFrame": {
-      "position": [
-       -10.6138,
-       0.1465,
-       -121.3166
-      ],
-      "orientation": [
-       [
-        0.9962,
-        0.0,
-        0.0872
-       ],
-       [
-        0.0,
-        1.0,
-        0.0
-       ],
-       [
-        -0.0872,
-        0.0,
-        0.9962
-       ]
-      ]
-     }
-    },
-    "Size": [
-     21.5522,
-     0.473,
      1.6
     ],
     "Color": [
@@ -4848,7 +4310,7 @@
       "position": [
        0.0,
        0.17,
-       91.25
+       93.0
       ],
       "orientation": [
        [
@@ -4872,7 +4334,7 @@
     "Size": [
      20.0,
      0.6,
-     70.5
+     67.0
     ],
     "Color": [
      0.949,
@@ -5483,9 +4945,9 @@
     "CFrame": {
      "CFrame": {
       "position": [
-       -79.0248,
+       -80.5404,
        0.17,
-       45.625
+       46.5
       ],
       "orientation": [
        [
@@ -5509,7 +4971,7 @@
     "Size": [
      20.0,
      0.6,
-     70.5
+     67.0
     ],
     "Color": [
      0.949,
@@ -6120,9 +5582,9 @@
     "CFrame": {
      "CFrame": {
       "position": [
-       -79.0248,
+       -80.5404,
        0.17,
-       -45.625
+       -46.5
       ],
       "orientation": [
        [
@@ -6146,7 +5608,7 @@
     "Size": [
      20.0,
      0.6,
-     70.5
+     67.0
     ],
     "Color": [
      0.949,
@@ -6759,7 +6221,7 @@
       "position": [
        0.0,
        0.17,
-       -91.25
+       -93.0
       ],
       "orientation": [
        [
@@ -6783,7 +6245,7 @@
     "Size": [
      20.0,
      0.6,
-     70.5
+     67.0
     ],
     "Color": [
      0.949,
@@ -7394,9 +6856,9 @@
     "CFrame": {
      "CFrame": {
       "position": [
-       79.0248,
+       80.5404,
        0.17,
-       -45.625
+       -46.5
       ],
       "orientation": [
        [
@@ -7420,7 +6882,7 @@
     "Size": [
      20.0,
      0.6,
-     70.5
+     67.0
     ],
     "Color": [
      0.949,
@@ -8031,9 +7493,9 @@
     "CFrame": {
      "CFrame": {
       "position": [
-       79.0248,
+       80.5404,
        0.17,
-       45.625
+       46.5
       ],
       "orientation": [
        [
@@ -8057,7 +7519,7 @@
     "Size": [
      20.0,
      0.6,
-     70.5
+     67.0
     ],
     "Color": [
      0.949,
@@ -8695,1182 +8157,6 @@
      },
      "attributes": {
       "Rojo_Id": "CleanACat_Area_TownRing/1"
-     }
-    },
-    {
-     "name": "CleanACat_Area_TownRing_Square",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         7.6358,
-         0.26,
-         -57.9995
-        ],
-        "orientation": [
-         [
-          -0.9914,
-          0.0,
-          0.1305
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          -0.1305,
-          0.0,
-          -0.9914
-         ]
-        ]
-       }
-      },
-      "Size": [
-       15.8983,
-       0.6,
-       3.0
-      ],
-      "Color": [
-       0.949,
-       0.749,
-       0.7961
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": true,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_TownRing_Square",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         22.387,
-         0.263,
-         -54.047
-        ],
-        "orientation": [
-         [
-          -0.9239,
-          0.0,
-          0.3827
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          -0.3827,
-          0.0,
-          -0.9239
-         ]
-        ]
-       }
-      },
-      "Size": [
-       15.8983,
-       0.6,
-       3.0
-      ],
-      "Color": [
-       0.949,
-       0.749,
-       0.7961
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": true,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_TownRing_Square",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         35.6125,
-         0.26,
-         -46.4112
-        ],
-        "orientation": [
-         [
-          -0.7934,
-          0.0,
-          0.6088
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          -0.6088,
-          0.0,
-          -0.7934
-         ]
-        ]
-       }
-      },
-      "Size": [
-       15.8983,
-       0.6,
-       3.0
-      ],
-      "Color": [
-       0.949,
-       0.749,
-       0.7961
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": true,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_TownRing_Square",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         46.4112,
-         0.263,
-         -35.6125
-        ],
-        "orientation": [
-         [
-          -0.6088,
-          0.0,
-          0.7934
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          -0.7934,
-          0.0,
-          -0.6088
-         ]
-        ]
-       }
-      },
-      "Size": [
-       15.8983,
-       0.6,
-       3.0
-      ],
-      "Color": [
-       0.949,
-       0.749,
-       0.7961
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": true,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_TownRing_Square",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         54.047,
-         0.26,
-         -22.387
-        ],
-        "orientation": [
-         [
-          -0.3827,
-          0.0,
-          0.9239
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          -0.9239,
-          0.0,
-          -0.3827
-         ]
-        ]
-       }
-      },
-      "Size": [
-       15.8983,
-       0.6,
-       3.0
-      ],
-      "Color": [
-       0.949,
-       0.749,
-       0.7961
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": true,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_TownRing_Square",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         57.9995,
-         0.263,
-         -7.6358
-        ],
-        "orientation": [
-         [
-          -0.1305,
-          0.0,
-          0.9914
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          -0.9914,
-          0.0,
-          -0.1305
-         ]
-        ]
-       }
-      },
-      "Size": [
-       15.8983,
-       0.6,
-       3.0
-      ],
-      "Color": [
-       0.949,
-       0.749,
-       0.7961
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": true,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_TownRing_Square",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         57.9995,
-         0.26,
-         7.6358
-        ],
-        "orientation": [
-         [
-          0.1305,
-          0.0,
-          0.9914
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          -0.9914,
-          0.0,
-          0.1305
-         ]
-        ]
-       }
-      },
-      "Size": [
-       15.8983,
-       0.6,
-       3.0
-      ],
-      "Color": [
-       0.949,
-       0.749,
-       0.7961
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": true,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_TownRing_Square",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         54.047,
-         0.263,
-         22.387
-        ],
-        "orientation": [
-         [
-          0.3827,
-          0.0,
-          0.9239
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          -0.9239,
-          0.0,
-          0.3827
-         ]
-        ]
-       }
-      },
-      "Size": [
-       15.8983,
-       0.6,
-       3.0
-      ],
-      "Color": [
-       0.949,
-       0.749,
-       0.7961
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": true,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_TownRing_Square",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         46.4112,
-         0.26,
-         35.6125
-        ],
-        "orientation": [
-         [
-          0.6088,
-          0.0,
-          0.7934
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          -0.7934,
-          0.0,
-          0.6088
-         ]
-        ]
-       }
-      },
-      "Size": [
-       15.8983,
-       0.6,
-       3.0
-      ],
-      "Color": [
-       0.949,
-       0.749,
-       0.7961
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": true,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_TownRing_Square",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         35.6125,
-         0.263,
-         46.4112
-        ],
-        "orientation": [
-         [
-          0.7934,
-          0.0,
-          0.6088
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          -0.6088,
-          0.0,
-          0.7934
-         ]
-        ]
-       }
-      },
-      "Size": [
-       15.8983,
-       0.6,
-       3.0
-      ],
-      "Color": [
-       0.949,
-       0.749,
-       0.7961
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": true,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_TownRing_Square",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         22.387,
-         0.26,
-         54.047
-        ],
-        "orientation": [
-         [
-          0.9239,
-          0.0,
-          0.3827
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          -0.3827,
-          0.0,
-          0.9239
-         ]
-        ]
-       }
-      },
-      "Size": [
-       15.8983,
-       0.6,
-       3.0
-      ],
-      "Color": [
-       0.949,
-       0.749,
-       0.7961
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": true,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_TownRing_Square",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         7.6358,
-         0.263,
-         57.9995
-        ],
-        "orientation": [
-         [
-          0.9914,
-          0.0,
-          0.1305
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          -0.1305,
-          0.0,
-          0.9914
-         ]
-        ]
-       }
-      },
-      "Size": [
-       15.8983,
-       0.6,
-       3.0
-      ],
-      "Color": [
-       0.949,
-       0.749,
-       0.7961
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": true,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_TownRing_Square",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         -7.6358,
-         0.26,
-         57.9995
-        ],
-        "orientation": [
-         [
-          0.9914,
-          0.0,
-          -0.1305
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          0.1305,
-          0.0,
-          0.9914
-         ]
-        ]
-       }
-      },
-      "Size": [
-       15.8983,
-       0.6,
-       3.0
-      ],
-      "Color": [
-       0.949,
-       0.749,
-       0.7961
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": true,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_TownRing_Square",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         -22.387,
-         0.263,
-         54.047
-        ],
-        "orientation": [
-         [
-          0.9239,
-          0.0,
-          -0.3827
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          0.3827,
-          0.0,
-          0.9239
-         ]
-        ]
-       }
-      },
-      "Size": [
-       15.8983,
-       0.6,
-       3.0
-      ],
-      "Color": [
-       0.949,
-       0.749,
-       0.7961
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": true,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_TownRing_Square",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         -35.6125,
-         0.26,
-         46.4112
-        ],
-        "orientation": [
-         [
-          0.7934,
-          0.0,
-          -0.6088
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          0.6088,
-          0.0,
-          0.7934
-         ]
-        ]
-       }
-      },
-      "Size": [
-       15.8983,
-       0.6,
-       3.0
-      ],
-      "Color": [
-       0.949,
-       0.749,
-       0.7961
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": true,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_TownRing_Square",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         -46.4112,
-         0.263,
-         35.6125
-        ],
-        "orientation": [
-         [
-          0.6088,
-          0.0,
-          -0.7934
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          0.7934,
-          0.0,
-          0.6088
-         ]
-        ]
-       }
-      },
-      "Size": [
-       15.8983,
-       0.6,
-       3.0
-      ],
-      "Color": [
-       0.949,
-       0.749,
-       0.7961
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": true,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_TownRing_Square",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         -54.047,
-         0.26,
-         22.387
-        ],
-        "orientation": [
-         [
-          0.3827,
-          0.0,
-          -0.9239
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          0.9239,
-          0.0,
-          0.3827
-         ]
-        ]
-       }
-      },
-      "Size": [
-       15.8983,
-       0.6,
-       3.0
-      ],
-      "Color": [
-       0.949,
-       0.749,
-       0.7961
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": true,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_TownRing_Square",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         -57.9995,
-         0.263,
-         7.6358
-        ],
-        "orientation": [
-         [
-          0.1305,
-          0.0,
-          -0.9914
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          0.9914,
-          0.0,
-          0.1305
-         ]
-        ]
-       }
-      },
-      "Size": [
-       15.8983,
-       0.6,
-       3.0
-      ],
-      "Color": [
-       0.949,
-       0.749,
-       0.7961
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": true,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_TownRing_Square",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         -57.9995,
-         0.26,
-         -7.6358
-        ],
-        "orientation": [
-         [
-          -0.1305,
-          0.0,
-          -0.9914
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          0.9914,
-          0.0,
-          -0.1305
-         ]
-        ]
-       }
-      },
-      "Size": [
-       15.8983,
-       0.6,
-       3.0
-      ],
-      "Color": [
-       0.949,
-       0.749,
-       0.7961
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": true,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_TownRing_Square",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         -54.047,
-         0.263,
-         -22.387
-        ],
-        "orientation": [
-         [
-          -0.3827,
-          0.0,
-          -0.9239
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          0.9239,
-          0.0,
-          -0.3827
-         ]
-        ]
-       }
-      },
-      "Size": [
-       15.8983,
-       0.6,
-       3.0
-      ],
-      "Color": [
-       0.949,
-       0.749,
-       0.7961
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": true,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_TownRing_Square",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         -46.4112,
-         0.26,
-         -35.6125
-        ],
-        "orientation": [
-         [
-          -0.6088,
-          0.0,
-          -0.7934
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          0.7934,
-          0.0,
-          -0.6088
-         ]
-        ]
-       }
-      },
-      "Size": [
-       15.8983,
-       0.6,
-       3.0
-      ],
-      "Color": [
-       0.949,
-       0.749,
-       0.7961
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": true,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_TownRing_Square",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         -35.6125,
-         0.263,
-         -46.4112
-        ],
-        "orientation": [
-         [
-          -0.7934,
-          0.0,
-          -0.6088
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          0.6088,
-          0.0,
-          -0.7934
-         ]
-        ]
-       }
-      },
-      "Size": [
-       15.8983,
-       0.6,
-       3.0
-      ],
-      "Color": [
-       0.949,
-       0.749,
-       0.7961
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": true,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_TownRing_Square",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         -22.387,
-         0.26,
-         -54.047
-        ],
-        "orientation": [
-         [
-          -0.9239,
-          0.0,
-          -0.3827
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          0.3827,
-          0.0,
-          -0.9239
-         ]
-        ]
-       }
-      },
-      "Size": [
-       15.8983,
-       0.6,
-       3.0
-      ],
-      "Color": [
-       0.949,
-       0.749,
-       0.7961
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": true,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_TownRing_Square",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         -7.6358,
-         0.263,
-         -57.9995
-        ],
-        "orientation": [
-         [
-          -0.9914,
-          0.0,
-          -0.1305
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          0.1305,
-          0.0,
-          -0.9914
-         ]
-        ]
-       }
-      },
-      "Size": [
-       15.8983,
-       0.6,
-       3.0
-      ],
-      "Color": [
-       0.949,
-       0.749,
-       0.7961
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": true,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
      }
     },
     {
@@ -26785,7 +25071,7 @@
        "CFrame": {
         "position": [
          5.3317,
-         7.91,
+         8.86,
          -19.8981
         ],
         "orientation": [
@@ -26808,9 +25094,9 @@
        }
       },
       "Size": [
-       0.62,
-       0.22,
-       0.62
+       1.1,
+       0.2,
+       1.1
       ],
       "Color": [
        0.949,
@@ -26818,55 +25104,6 @@
        0.3059
       ],
       "Material": "Metal",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_TownRing_Greenery",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         5.3317,
-         8.88,
-         -19.8981
-        ],
-        "orientation": [
-         [
-          1.0,
-          0.0,
-          0.0
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       1.2,
-       0.16,
-       1.2
-      ],
-      "Color": [
-       0.1216,
-       0.6471,
-       0.5608
-      ],
-      "Material": "SmoothPlastic",
       "Anchored": true,
       "CanCollide": false,
       "CanTouch": false,
@@ -27079,7 +25316,7 @@
        "CFrame": {
         "position": [
          14.5664,
-         7.91,
+         8.86,
          -14.5664
         ],
         "orientation": [
@@ -27102,9 +25339,9 @@
        }
       },
       "Size": [
-       0.62,
-       0.22,
-       0.62
+       1.1,
+       0.2,
+       1.1
       ],
       "Color": [
        0.949,
@@ -27112,55 +25349,6 @@
        0.3059
       ],
       "Material": "Metal",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_TownRing_Greenery",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         14.5664,
-         8.88,
-         -14.5664
-        ],
-        "orientation": [
-         [
-          1.0,
-          0.0,
-          0.0
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       1.2,
-       0.16,
-       1.2
-      ],
-      "Color": [
-       0.1216,
-       0.6471,
-       0.5608
-      ],
-      "Material": "SmoothPlastic",
       "Anchored": true,
       "CanCollide": false,
       "CanTouch": false,
@@ -27373,7 +25561,7 @@
        "CFrame": {
         "position": [
          19.8981,
-         7.91,
+         8.86,
          -5.3317
         ],
         "orientation": [
@@ -27396,9 +25584,9 @@
        }
       },
       "Size": [
-       0.62,
-       0.22,
-       0.62
+       1.1,
+       0.2,
+       1.1
       ],
       "Color": [
        0.949,
@@ -27406,55 +25594,6 @@
        0.3059
       ],
       "Material": "Metal",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_TownRing_Greenery",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         19.8981,
-         8.88,
-         -5.3317
-        ],
-        "orientation": [
-         [
-          1.0,
-          0.0,
-          0.0
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       1.2,
-       0.16,
-       1.2
-      ],
-      "Color": [
-       0.1216,
-       0.6471,
-       0.5608
-      ],
-      "Material": "SmoothPlastic",
       "Anchored": true,
       "CanCollide": false,
       "CanTouch": false,
@@ -27667,7 +25806,7 @@
        "CFrame": {
         "position": [
          19.8981,
-         7.91,
+         8.86,
          5.3317
         ],
         "orientation": [
@@ -27690,9 +25829,9 @@
        }
       },
       "Size": [
-       0.62,
-       0.22,
-       0.62
+       1.1,
+       0.2,
+       1.1
       ],
       "Color": [
        0.949,
@@ -27700,55 +25839,6 @@
        0.3059
       ],
       "Material": "Metal",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_TownRing_Greenery",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         19.8981,
-         8.88,
-         5.3317
-        ],
-        "orientation": [
-         [
-          1.0,
-          0.0,
-          0.0
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       1.2,
-       0.16,
-       1.2
-      ],
-      "Color": [
-       0.1216,
-       0.6471,
-       0.5608
-      ],
-      "Material": "SmoothPlastic",
       "Anchored": true,
       "CanCollide": false,
       "CanTouch": false,
@@ -27961,7 +26051,7 @@
        "CFrame": {
         "position": [
          14.5664,
-         7.91,
+         8.86,
          14.5664
         ],
         "orientation": [
@@ -27984,9 +26074,9 @@
        }
       },
       "Size": [
-       0.62,
-       0.22,
-       0.62
+       1.1,
+       0.2,
+       1.1
       ],
       "Color": [
        0.949,
@@ -27994,55 +26084,6 @@
        0.3059
       ],
       "Material": "Metal",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_TownRing_Greenery",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         14.5664,
-         8.88,
-         14.5664
-        ],
-        "orientation": [
-         [
-          1.0,
-          0.0,
-          0.0
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       1.2,
-       0.16,
-       1.2
-      ],
-      "Color": [
-       0.1216,
-       0.6471,
-       0.5608
-      ],
-      "Material": "SmoothPlastic",
       "Anchored": true,
       "CanCollide": false,
       "CanTouch": false,
@@ -28255,7 +26296,7 @@
        "CFrame": {
         "position": [
          5.3317,
-         7.91,
+         8.86,
          19.8981
         ],
         "orientation": [
@@ -28278,9 +26319,9 @@
        }
       },
       "Size": [
-       0.62,
-       0.22,
-       0.62
+       1.1,
+       0.2,
+       1.1
       ],
       "Color": [
        0.949,
@@ -28288,55 +26329,6 @@
        0.3059
       ],
       "Material": "Metal",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_TownRing_Greenery",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         5.3317,
-         8.88,
-         19.8981
-        ],
-        "orientation": [
-         [
-          1.0,
-          0.0,
-          0.0
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       1.2,
-       0.16,
-       1.2
-      ],
-      "Color": [
-       0.1216,
-       0.6471,
-       0.5608
-      ],
-      "Material": "SmoothPlastic",
       "Anchored": true,
       "CanCollide": false,
       "CanTouch": false,
@@ -28549,7 +26541,7 @@
        "CFrame": {
         "position": [
          -5.3317,
-         7.91,
+         8.86,
          19.8981
         ],
         "orientation": [
@@ -28572,9 +26564,9 @@
        }
       },
       "Size": [
-       0.62,
-       0.22,
-       0.62
+       1.1,
+       0.2,
+       1.1
       ],
       "Color": [
        0.949,
@@ -28582,55 +26574,6 @@
        0.3059
       ],
       "Material": "Metal",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_TownRing_Greenery",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         -5.3317,
-         8.88,
-         19.8981
-        ],
-        "orientation": [
-         [
-          1.0,
-          0.0,
-          0.0
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       1.2,
-       0.16,
-       1.2
-      ],
-      "Color": [
-       0.1216,
-       0.6471,
-       0.5608
-      ],
-      "Material": "SmoothPlastic",
       "Anchored": true,
       "CanCollide": false,
       "CanTouch": false,
@@ -28843,7 +26786,7 @@
        "CFrame": {
         "position": [
          -14.5664,
-         7.91,
+         8.86,
          14.5664
         ],
         "orientation": [
@@ -28866,9 +26809,9 @@
        }
       },
       "Size": [
-       0.62,
-       0.22,
-       0.62
+       1.1,
+       0.2,
+       1.1
       ],
       "Color": [
        0.949,
@@ -28876,55 +26819,6 @@
        0.3059
       ],
       "Material": "Metal",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_TownRing_Greenery",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         -14.5664,
-         8.88,
-         14.5664
-        ],
-        "orientation": [
-         [
-          1.0,
-          0.0,
-          0.0
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       1.2,
-       0.16,
-       1.2
-      ],
-      "Color": [
-       0.1216,
-       0.6471,
-       0.5608
-      ],
-      "Material": "SmoothPlastic",
       "Anchored": true,
       "CanCollide": false,
       "CanTouch": false,
@@ -29137,7 +27031,7 @@
        "CFrame": {
         "position": [
          -19.8981,
-         7.91,
+         8.86,
          5.3317
         ],
         "orientation": [
@@ -29160,9 +27054,9 @@
        }
       },
       "Size": [
-       0.62,
-       0.22,
-       0.62
+       1.1,
+       0.2,
+       1.1
       ],
       "Color": [
        0.949,
@@ -29170,55 +27064,6 @@
        0.3059
       ],
       "Material": "Metal",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_TownRing_Greenery",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         -19.8981,
-         8.88,
-         5.3317
-        ],
-        "orientation": [
-         [
-          1.0,
-          0.0,
-          0.0
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       1.2,
-       0.16,
-       1.2
-      ],
-      "Color": [
-       0.1216,
-       0.6471,
-       0.5608
-      ],
-      "Material": "SmoothPlastic",
       "Anchored": true,
       "CanCollide": false,
       "CanTouch": false,
@@ -29431,7 +27276,7 @@
        "CFrame": {
         "position": [
          -19.8981,
-         7.91,
+         8.86,
          -5.3317
         ],
         "orientation": [
@@ -29454,9 +27299,9 @@
        }
       },
       "Size": [
-       0.62,
-       0.22,
-       0.62
+       1.1,
+       0.2,
+       1.1
       ],
       "Color": [
        0.949,
@@ -29464,55 +27309,6 @@
        0.3059
       ],
       "Material": "Metal",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_TownRing_Greenery",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         -19.8981,
-         8.88,
-         -5.3317
-        ],
-        "orientation": [
-         [
-          1.0,
-          0.0,
-          0.0
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       1.2,
-       0.16,
-       1.2
-      ],
-      "Color": [
-       0.1216,
-       0.6471,
-       0.5608
-      ],
-      "Material": "SmoothPlastic",
       "Anchored": true,
       "CanCollide": false,
       "CanTouch": false,
@@ -29725,7 +27521,7 @@
        "CFrame": {
         "position": [
          -14.5664,
-         7.91,
+         8.86,
          -14.5664
         ],
         "orientation": [
@@ -29748,9 +27544,9 @@
        }
       },
       "Size": [
-       0.62,
-       0.22,
-       0.62
+       1.1,
+       0.2,
+       1.1
       ],
       "Color": [
        0.949,
@@ -29758,55 +27554,6 @@
        0.3059
       ],
       "Material": "Metal",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_TownRing_Greenery",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         -14.5664,
-         8.88,
-         -14.5664
-        ],
-        "orientation": [
-         [
-          1.0,
-          0.0,
-          0.0
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       1.2,
-       0.16,
-       1.2
-      ],
-      "Color": [
-       0.1216,
-       0.6471,
-       0.5608
-      ],
-      "Material": "SmoothPlastic",
       "Anchored": true,
       "CanCollide": false,
       "CanTouch": false,
@@ -30019,7 +27766,7 @@
        "CFrame": {
         "position": [
          -5.3317,
-         7.91,
+         8.86,
          -19.8981
         ],
         "orientation": [
@@ -30042,9 +27789,9 @@
        }
       },
       "Size": [
-       0.62,
-       0.22,
-       0.62
+       1.1,
+       0.2,
+       1.1
       ],
       "Color": [
        0.949,
@@ -30052,55 +27799,6 @@
        0.3059
       ],
       "Material": "Metal",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_TownRing_Greenery",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         -5.3317,
-         8.88,
-         -19.8981
-        ],
-        "orientation": [
-         [
-          1.0,
-          0.0,
-          0.0
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       1.2,
-       0.16,
-       1.2
-      ],
-      "Color": [
-       0.1216,
-       0.6471,
-       0.5608
-      ],
-      "Material": "SmoothPlastic",
       "Anchored": true,
       "CanCollide": false,
       "CanTouch": false,
@@ -30214,9 +27912,9 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         -9.18,
+         -9.015,
          2.3,
-         15.9002
+         15.6144
         ],
         "orientation": [
          [
@@ -30240,56 +27938,7 @@
       "Size": [
        5.0,
        0.2,
-       0.58
-      ],
-      "Color": [
-       1.0,
-       0.702,
-       0.7804
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_TownRing_Greenery",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         -8.85,
-         2.3,
-         15.3286
-        ],
-        "orientation": [
-         [
-          -0.866,
-          0.0,
-          0.5
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          -0.5,
-          0.0,
-          -0.866
-         ]
-        ]
-       }
-      },
-      "Size": [
-       5.0,
-       0.2,
-       0.58
+       1.24
       ],
       "Color": [
        1.0,
@@ -30606,7 +28255,7 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         -18.36,
+         -18.03,
          2.3,
          0.0
         ],
@@ -30632,56 +28281,7 @@
       "Size": [
        5.0,
        0.2,
-       0.58
-      ],
-      "Color": [
-       1.0,
-       0.702,
-       0.7804
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_TownRing_Greenery",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         -17.7,
-         2.3,
-         0.0
-        ],
-        "orientation": [
-         [
-          0.0,
-          0.0,
-          1.0
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          -1.0,
-          0.0,
-          0.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       5.0,
-       0.2,
-       0.58
+       1.24
       ],
       "Color": [
        1.0,
@@ -30998,9 +28598,9 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         -9.18,
+         -9.015,
          2.3,
-         -15.9002
+         -15.6144
         ],
         "orientation": [
          [
@@ -31024,56 +28624,7 @@
       "Size": [
        5.0,
        0.2,
-       0.58
-      ],
-      "Color": [
-       1.0,
-       0.702,
-       0.7804
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_TownRing_Greenery",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         -8.85,
-         2.3,
-         -15.3286
-        ],
-        "orientation": [
-         [
-          0.866,
-          0.0,
-          0.5
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          -0.5,
-          0.0,
-          0.866
-         ]
-        ]
-       }
-      },
-      "Size": [
-       5.0,
-       0.2,
-       0.58
+       1.24
       ],
       "Color": [
        1.0,
@@ -31390,9 +28941,9 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         9.18,
+         9.015,
          2.3,
-         -15.9002
+         -15.6144
         ],
         "orientation": [
          [
@@ -31416,56 +28967,7 @@
       "Size": [
        5.0,
        0.2,
-       0.58
-      ],
-      "Color": [
-       1.0,
-       0.702,
-       0.7804
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_TownRing_Greenery",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         8.85,
-         2.3,
-         -15.3286
-        ],
-        "orientation": [
-         [
-          0.866,
-          0.0,
-          -0.5
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          0.5,
-          0.0,
-          0.866
-         ]
-        ]
-       }
-      },
-      "Size": [
-       5.0,
-       0.2,
-       0.58
+       1.24
       ],
       "Color": [
        1.0,
@@ -31782,7 +29284,7 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         18.36,
+         18.03,
          2.3,
          0.0
         ],
@@ -31808,56 +29310,7 @@
       "Size": [
        5.0,
        0.2,
-       0.58
-      ],
-      "Color": [
-       1.0,
-       0.702,
-       0.7804
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_TownRing_Greenery",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         17.7,
-         2.3,
-         0.0
-        ],
-        "orientation": [
-         [
-          0.0,
-          0.0,
-          -1.0
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          1.0,
-          0.0,
-          0.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       5.0,
-       0.2,
-       0.58
+       1.24
       ],
       "Color": [
        1.0,
@@ -32174,9 +29627,9 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         9.18,
+         9.015,
          2.3,
-         15.9002
+         15.6144
         ],
         "orientation": [
          [
@@ -32200,56 +29653,7 @@
       "Size": [
        5.0,
        0.2,
-       0.58
-      ],
-      "Color": [
-       1.0,
-       0.702,
-       0.7804
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_TownRing_Greenery",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         8.85,
-         2.3,
-         15.3286
-        ],
-        "orientation": [
-         [
-          -0.866,
-          0.0,
-          -0.5
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          0.5,
-          0.0,
-          -0.866
-         ]
-        ]
-       }
-      },
-      "Size": [
-       5.0,
-       0.2,
-       0.58
+       1.24
       ],
       "Color": [
        1.0,
@@ -32665,7 +30069,7 @@
        "CFrame": {
         "position": [
          -11.6,
-         6.97,
+         7.92,
          80.0
         ],
         "orientation": [
@@ -32688,9 +30092,9 @@
        }
       },
       "Size": [
-       0.62,
-       0.22,
-       0.62
+       1.1,
+       0.2,
+       1.1
       ],
       "Color": [
        0.949,
@@ -32698,55 +30102,6 @@
        0.3059
       ],
       "Material": "Metal",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_TownRing_Greenery",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         -11.6,
-         7.94,
-         80.0
-        ],
-        "orientation": [
-         [
-          1.0,
-          0.0,
-          0.0
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       1.2,
-       0.16,
-       1.2
-      ],
-      "Color": [
-       0.1216,
-       0.6471,
-       0.5608
-      ],
-      "Material": "SmoothPlastic",
       "Anchored": true,
       "CanCollide": false,
       "CanTouch": false,
@@ -32959,7 +30314,7 @@
        "CFrame": {
         "position": [
          11.6,
-         6.97,
+         7.92,
          80.0
         ],
         "orientation": [
@@ -32982,9 +30337,9 @@
        }
       },
       "Size": [
-       0.62,
-       0.22,
-       0.62
+       1.1,
+       0.2,
+       1.1
       ],
       "Color": [
        0.949,
@@ -32992,55 +30347,6 @@
        0.3059
       ],
       "Material": "Metal",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_TownRing_Greenery",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         11.6,
-         7.94,
-         80.0
-        ],
-        "orientation": [
-         [
-          1.0,
-          0.0,
-          0.0
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       1.2,
-       0.16,
-       1.2
-      ],
-      "Color": [
-       0.1216,
-       0.6471,
-       0.5608
-      ],
-      "Material": "SmoothPlastic",
       "Anchored": true,
       "CanCollide": false,
       "CanTouch": false,
@@ -33253,7 +30559,7 @@
        "CFrame": {
         "position": [
          -11.6,
-         6.91,
+         7.86,
          100.0
         ],
         "orientation": [
@@ -33276,9 +30582,9 @@
        }
       },
       "Size": [
-       0.62,
-       0.22,
-       0.62
+       1.1,
+       0.2,
+       1.1
       ],
       "Color": [
        0.949,
@@ -33286,55 +30592,6 @@
        0.3059
       ],
       "Material": "Metal",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_TownRing_Greenery",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         -11.6,
-         7.88,
-         100.0
-        ],
-        "orientation": [
-         [
-          1.0,
-          0.0,
-          0.0
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       1.2,
-       0.16,
-       1.2
-      ],
-      "Color": [
-       0.1216,
-       0.6471,
-       0.5608
-      ],
-      "Material": "SmoothPlastic",
       "Anchored": true,
       "CanCollide": false,
       "CanTouch": false,
@@ -33547,7 +30804,7 @@
        "CFrame": {
         "position": [
          11.6,
-         6.91,
+         7.86,
          100.0
         ],
         "orientation": [
@@ -33570,9 +30827,9 @@
        }
       },
       "Size": [
-       0.62,
-       0.22,
-       0.62
+       1.1,
+       0.2,
+       1.1
       ],
       "Color": [
        0.949,
@@ -33580,55 +30837,6 @@
        0.3059
       ],
       "Material": "Metal",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_TownRing_Greenery",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         11.6,
-         7.88,
-         100.0
-        ],
-        "orientation": [
-         [
-          1.0,
-          0.0,
-          0.0
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       1.2,
-       0.16,
-       1.2
-      ],
-      "Color": [
-       0.1216,
-       0.6471,
-       0.5608
-      ],
-      "Material": "SmoothPlastic",
       "Anchored": true,
       "CanCollide": false,
       "CanTouch": false,
@@ -34135,7 +31343,7 @@
        "CFrame": {
         "position": [
          -75.082,
-         6.97,
+         7.92,
          29.9541
         ],
         "orientation": [
@@ -34158,9 +31366,9 @@
        }
       },
       "Size": [
-       0.62,
-       0.22,
-       0.62
+       1.1,
+       0.2,
+       1.1
       ],
       "Color": [
        0.949,
@@ -34168,55 +31376,6 @@
        0.3059
       ],
       "Material": "Metal",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_TownRing_Greenery",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         -75.082,
-         7.94,
-         29.9541
-        ],
-        "orientation": [
-         [
-          1.0,
-          0.0,
-          0.0
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       1.2,
-       0.16,
-       1.2
-      ],
-      "Color": [
-       0.1216,
-       0.6471,
-       0.5608
-      ],
-      "Material": "SmoothPlastic",
       "Anchored": true,
       "CanCollide": false,
       "CanTouch": false,
@@ -34429,7 +31588,7 @@
        "CFrame": {
         "position": [
          -63.482,
-         6.97,
+         7.92,
          50.0459
         ],
         "orientation": [
@@ -34452,9 +31611,9 @@
        }
       },
       "Size": [
-       0.62,
-       0.22,
-       0.62
+       1.1,
+       0.2,
+       1.1
       ],
       "Color": [
        0.949,
@@ -34462,55 +31621,6 @@
        0.3059
       ],
       "Material": "Metal",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_TownRing_Greenery",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         -63.482,
-         7.94,
-         50.0459
-        ],
-        "orientation": [
-         [
-          1.0,
-          0.0,
-          0.0
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       1.2,
-       0.16,
-       1.2
-      ],
-      "Color": [
-       0.1216,
-       0.6471,
-       0.5608
-      ],
-      "Material": "SmoothPlastic",
       "Anchored": true,
       "CanCollide": false,
       "CanTouch": false,
@@ -34723,7 +31833,7 @@
        "CFrame": {
         "position": [
          -92.4025,
-         6.91,
+         7.86,
          39.9541
         ],
         "orientation": [
@@ -34746,9 +31856,9 @@
        }
       },
       "Size": [
-       0.62,
-       0.22,
-       0.62
+       1.1,
+       0.2,
+       1.1
       ],
       "Color": [
        0.949,
@@ -34756,55 +31866,6 @@
        0.3059
       ],
       "Material": "Metal",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_TownRing_Greenery",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         -92.4025,
-         7.88,
-         39.9541
-        ],
-        "orientation": [
-         [
-          1.0,
-          0.0,
-          0.0
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       1.2,
-       0.16,
-       1.2
-      ],
-      "Color": [
-       0.1216,
-       0.6471,
-       0.5608
-      ],
-      "Material": "SmoothPlastic",
       "Anchored": true,
       "CanCollide": false,
       "CanTouch": false,
@@ -35017,7 +32078,7 @@
        "CFrame": {
         "position": [
          -80.8025,
-         6.91,
+         7.86,
          60.0459
         ],
         "orientation": [
@@ -35040,9 +32101,9 @@
        }
       },
       "Size": [
-       0.62,
-       0.22,
-       0.62
+       1.1,
+       0.2,
+       1.1
       ],
       "Color": [
        0.949,
@@ -35050,55 +32111,6 @@
        0.3059
       ],
       "Material": "Metal",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_TownRing_Greenery",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         -80.8025,
-         7.88,
-         60.0459
-        ],
-        "orientation": [
-         [
-          1.0,
-          0.0,
-          0.0
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       1.2,
-       0.16,
-       1.2
-      ],
-      "Color": [
-       0.1216,
-       0.6471,
-       0.5608
-      ],
-      "Material": "SmoothPlastic",
       "Anchored": true,
       "CanCollide": false,
       "CanTouch": false,
@@ -35605,7 +32617,7 @@
        "CFrame": {
         "position": [
          -63.482,
-         6.97,
+         7.92,
          -50.0459
         ],
         "orientation": [
@@ -35628,9 +32640,9 @@
        }
       },
       "Size": [
-       0.62,
-       0.22,
-       0.62
+       1.1,
+       0.2,
+       1.1
       ],
       "Color": [
        0.949,
@@ -35638,55 +32650,6 @@
        0.3059
       ],
       "Material": "Metal",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_TownRing_Greenery",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         -63.482,
-         7.94,
-         -50.0459
-        ],
-        "orientation": [
-         [
-          1.0,
-          0.0,
-          0.0
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       1.2,
-       0.16,
-       1.2
-      ],
-      "Color": [
-       0.1216,
-       0.6471,
-       0.5608
-      ],
-      "Material": "SmoothPlastic",
       "Anchored": true,
       "CanCollide": false,
       "CanTouch": false,
@@ -35899,7 +32862,7 @@
        "CFrame": {
         "position": [
          -75.082,
-         6.97,
+         7.92,
          -29.9541
         ],
         "orientation": [
@@ -35922,9 +32885,9 @@
        }
       },
       "Size": [
-       0.62,
-       0.22,
-       0.62
+       1.1,
+       0.2,
+       1.1
       ],
       "Color": [
        0.949,
@@ -35932,55 +32895,6 @@
        0.3059
       ],
       "Material": "Metal",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_TownRing_Greenery",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         -75.082,
-         7.94,
-         -29.9541
-        ],
-        "orientation": [
-         [
-          1.0,
-          0.0,
-          0.0
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       1.2,
-       0.16,
-       1.2
-      ],
-      "Color": [
-       0.1216,
-       0.6471,
-       0.5608
-      ],
-      "Material": "SmoothPlastic",
       "Anchored": true,
       "CanCollide": false,
       "CanTouch": false,
@@ -36193,7 +33107,7 @@
        "CFrame": {
         "position": [
          -80.8025,
-         6.91,
+         7.86,
          -60.0459
         ],
         "orientation": [
@@ -36216,9 +33130,9 @@
        }
       },
       "Size": [
-       0.62,
-       0.22,
-       0.62
+       1.1,
+       0.2,
+       1.1
       ],
       "Color": [
        0.949,
@@ -36226,55 +33140,6 @@
        0.3059
       ],
       "Material": "Metal",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_TownRing_Greenery",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         -80.8025,
-         7.88,
-         -60.0459
-        ],
-        "orientation": [
-         [
-          1.0,
-          0.0,
-          0.0
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       1.2,
-       0.16,
-       1.2
-      ],
-      "Color": [
-       0.1216,
-       0.6471,
-       0.5608
-      ],
-      "Material": "SmoothPlastic",
       "Anchored": true,
       "CanCollide": false,
       "CanTouch": false,
@@ -36487,7 +33352,7 @@
        "CFrame": {
         "position": [
          -92.4025,
-         6.91,
+         7.86,
          -39.9541
         ],
         "orientation": [
@@ -36510,9 +33375,9 @@
        }
       },
       "Size": [
-       0.62,
-       0.22,
-       0.62
+       1.1,
+       0.2,
+       1.1
       ],
       "Color": [
        0.949,
@@ -36520,55 +33385,6 @@
        0.3059
       ],
       "Material": "Metal",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_TownRing_Greenery",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         -92.4025,
-         7.88,
-         -39.9541
-        ],
-        "orientation": [
-         [
-          1.0,
-          0.0,
-          0.0
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       1.2,
-       0.16,
-       1.2
-      ],
-      "Color": [
-       0.1216,
-       0.6471,
-       0.5608
-      ],
-      "Material": "SmoothPlastic",
       "Anchored": true,
       "CanCollide": false,
       "CanTouch": false,
@@ -37075,7 +33891,7 @@
        "CFrame": {
         "position": [
          11.6,
-         6.97,
+         7.92,
          -80.0
         ],
         "orientation": [
@@ -37098,9 +33914,9 @@
        }
       },
       "Size": [
-       0.62,
-       0.22,
-       0.62
+       1.1,
+       0.2,
+       1.1
       ],
       "Color": [
        0.949,
@@ -37108,55 +33924,6 @@
        0.3059
       ],
       "Material": "Metal",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_TownRing_Greenery",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         11.6,
-         7.94,
-         -80.0
-        ],
-        "orientation": [
-         [
-          1.0,
-          0.0,
-          0.0
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       1.2,
-       0.16,
-       1.2
-      ],
-      "Color": [
-       0.1216,
-       0.6471,
-       0.5608
-      ],
-      "Material": "SmoothPlastic",
       "Anchored": true,
       "CanCollide": false,
       "CanTouch": false,
@@ -37369,7 +34136,7 @@
        "CFrame": {
         "position": [
          -11.6,
-         6.97,
+         7.92,
          -80.0
         ],
         "orientation": [
@@ -37392,9 +34159,9 @@
        }
       },
       "Size": [
-       0.62,
-       0.22,
-       0.62
+       1.1,
+       0.2,
+       1.1
       ],
       "Color": [
        0.949,
@@ -37402,55 +34169,6 @@
        0.3059
       ],
       "Material": "Metal",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_TownRing_Greenery",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         -11.6,
-         7.94,
-         -80.0
-        ],
-        "orientation": [
-         [
-          1.0,
-          0.0,
-          0.0
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       1.2,
-       0.16,
-       1.2
-      ],
-      "Color": [
-       0.1216,
-       0.6471,
-       0.5608
-      ],
-      "Material": "SmoothPlastic",
       "Anchored": true,
       "CanCollide": false,
       "CanTouch": false,
@@ -37663,7 +34381,7 @@
        "CFrame": {
         "position": [
          11.6,
-         6.91,
+         7.86,
          -100.0
         ],
         "orientation": [
@@ -37686,9 +34404,9 @@
        }
       },
       "Size": [
-       0.62,
-       0.22,
-       0.62
+       1.1,
+       0.2,
+       1.1
       ],
       "Color": [
        0.949,
@@ -37696,55 +34414,6 @@
        0.3059
       ],
       "Material": "Metal",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_TownRing_Greenery",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         11.6,
-         7.88,
-         -100.0
-        ],
-        "orientation": [
-         [
-          1.0,
-          0.0,
-          0.0
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       1.2,
-       0.16,
-       1.2
-      ],
-      "Color": [
-       0.1216,
-       0.6471,
-       0.5608
-      ],
-      "Material": "SmoothPlastic",
       "Anchored": true,
       "CanCollide": false,
       "CanTouch": false,
@@ -37957,7 +34626,7 @@
        "CFrame": {
         "position": [
          -11.6,
-         6.91,
+         7.86,
          -100.0
         ],
         "orientation": [
@@ -37980,9 +34649,9 @@
        }
       },
       "Size": [
-       0.62,
-       0.22,
-       0.62
+       1.1,
+       0.2,
+       1.1
       ],
       "Color": [
        0.949,
@@ -37990,55 +34659,6 @@
        0.3059
       ],
       "Material": "Metal",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_TownRing_Greenery",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         -11.6,
-         7.88,
-         -100.0
-        ],
-        "orientation": [
-         [
-          1.0,
-          0.0,
-          0.0
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       1.2,
-       0.16,
-       1.2
-      ],
-      "Color": [
-       0.1216,
-       0.6471,
-       0.5608
-      ],
-      "Material": "SmoothPlastic",
       "Anchored": true,
       "CanCollide": false,
       "CanTouch": false,
@@ -38545,7 +35165,7 @@
        "CFrame": {
         "position": [
          75.082,
-         6.97,
+         7.92,
          -29.9541
         ],
         "orientation": [
@@ -38568,9 +35188,9 @@
        }
       },
       "Size": [
-       0.62,
-       0.22,
-       0.62
+       1.1,
+       0.2,
+       1.1
       ],
       "Color": [
        0.949,
@@ -38578,55 +35198,6 @@
        0.3059
       ],
       "Material": "Metal",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_TownRing_Greenery",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         75.082,
-         7.94,
-         -29.9541
-        ],
-        "orientation": [
-         [
-          1.0,
-          0.0,
-          0.0
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       1.2,
-       0.16,
-       1.2
-      ],
-      "Color": [
-       0.1216,
-       0.6471,
-       0.5608
-      ],
-      "Material": "SmoothPlastic",
       "Anchored": true,
       "CanCollide": false,
       "CanTouch": false,
@@ -38839,7 +35410,7 @@
        "CFrame": {
         "position": [
          63.482,
-         6.97,
+         7.92,
          -50.0459
         ],
         "orientation": [
@@ -38862,9 +35433,9 @@
        }
       },
       "Size": [
-       0.62,
-       0.22,
-       0.62
+       1.1,
+       0.2,
+       1.1
       ],
       "Color": [
        0.949,
@@ -38872,55 +35443,6 @@
        0.3059
       ],
       "Material": "Metal",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_TownRing_Greenery",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         63.482,
-         7.94,
-         -50.0459
-        ],
-        "orientation": [
-         [
-          1.0,
-          0.0,
-          0.0
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       1.2,
-       0.16,
-       1.2
-      ],
-      "Color": [
-       0.1216,
-       0.6471,
-       0.5608
-      ],
-      "Material": "SmoothPlastic",
       "Anchored": true,
       "CanCollide": false,
       "CanTouch": false,
@@ -39133,7 +35655,7 @@
        "CFrame": {
         "position": [
          92.4025,
-         6.91,
+         7.86,
          -39.9541
         ],
         "orientation": [
@@ -39156,9 +35678,9 @@
        }
       },
       "Size": [
-       0.62,
-       0.22,
-       0.62
+       1.1,
+       0.2,
+       1.1
       ],
       "Color": [
        0.949,
@@ -39166,55 +35688,6 @@
        0.3059
       ],
       "Material": "Metal",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_TownRing_Greenery",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         92.4025,
-         7.88,
-         -39.9541
-        ],
-        "orientation": [
-         [
-          1.0,
-          0.0,
-          0.0
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       1.2,
-       0.16,
-       1.2
-      ],
-      "Color": [
-       0.1216,
-       0.6471,
-       0.5608
-      ],
-      "Material": "SmoothPlastic",
       "Anchored": true,
       "CanCollide": false,
       "CanTouch": false,
@@ -39427,7 +35900,7 @@
        "CFrame": {
         "position": [
          80.8025,
-         6.91,
+         7.86,
          -60.0459
         ],
         "orientation": [
@@ -39450,9 +35923,9 @@
        }
       },
       "Size": [
-       0.62,
-       0.22,
-       0.62
+       1.1,
+       0.2,
+       1.1
       ],
       "Color": [
        0.949,
@@ -39460,55 +35933,6 @@
        0.3059
       ],
       "Material": "Metal",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_TownRing_Greenery",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         80.8025,
-         7.88,
-         -60.0459
-        ],
-        "orientation": [
-         [
-          1.0,
-          0.0,
-          0.0
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       1.2,
-       0.16,
-       1.2
-      ],
-      "Color": [
-       0.1216,
-       0.6471,
-       0.5608
-      ],
-      "Material": "SmoothPlastic",
       "Anchored": true,
       "CanCollide": false,
       "CanTouch": false,
@@ -40015,7 +36439,7 @@
        "CFrame": {
         "position": [
          63.482,
-         6.97,
+         7.92,
          50.0459
         ],
         "orientation": [
@@ -40038,9 +36462,9 @@
        }
       },
       "Size": [
-       0.62,
-       0.22,
-       0.62
+       1.1,
+       0.2,
+       1.1
       ],
       "Color": [
        0.949,
@@ -40048,55 +36472,6 @@
        0.3059
       ],
       "Material": "Metal",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_TownRing_Greenery",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         63.482,
-         7.94,
-         50.0459
-        ],
-        "orientation": [
-         [
-          1.0,
-          0.0,
-          0.0
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       1.2,
-       0.16,
-       1.2
-      ],
-      "Color": [
-       0.1216,
-       0.6471,
-       0.5608
-      ],
-      "Material": "SmoothPlastic",
       "Anchored": true,
       "CanCollide": false,
       "CanTouch": false,
@@ -40309,7 +36684,7 @@
        "CFrame": {
         "position": [
          75.082,
-         6.97,
+         7.92,
          29.9541
         ],
         "orientation": [
@@ -40332,9 +36707,9 @@
        }
       },
       "Size": [
-       0.62,
-       0.22,
-       0.62
+       1.1,
+       0.2,
+       1.1
       ],
       "Color": [
        0.949,
@@ -40342,55 +36717,6 @@
        0.3059
       ],
       "Material": "Metal",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_TownRing_Greenery",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         75.082,
-         7.94,
-         29.9541
-        ],
-        "orientation": [
-         [
-          1.0,
-          0.0,
-          0.0
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       1.2,
-       0.16,
-       1.2
-      ],
-      "Color": [
-       0.1216,
-       0.6471,
-       0.5608
-      ],
-      "Material": "SmoothPlastic",
       "Anchored": true,
       "CanCollide": false,
       "CanTouch": false,
@@ -40603,7 +36929,7 @@
        "CFrame": {
         "position": [
          80.8025,
-         6.91,
+         7.86,
          60.0459
         ],
         "orientation": [
@@ -40626,9 +36952,9 @@
        }
       },
       "Size": [
-       0.62,
-       0.22,
-       0.62
+       1.1,
+       0.2,
+       1.1
       ],
       "Color": [
        0.949,
@@ -40636,55 +36962,6 @@
        0.3059
       ],
       "Material": "Metal",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_TownRing_Greenery",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         80.8025,
-         7.88,
-         60.0459
-        ],
-        "orientation": [
-         [
-          1.0,
-          0.0,
-          0.0
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       1.2,
-       0.16,
-       1.2
-      ],
-      "Color": [
-       0.1216,
-       0.6471,
-       0.5608
-      ],
-      "Material": "SmoothPlastic",
       "Anchored": true,
       "CanCollide": false,
       "CanTouch": false,
@@ -40897,7 +37174,7 @@
        "CFrame": {
         "position": [
          92.4025,
-         6.91,
+         7.86,
          39.9541
         ],
         "orientation": [
@@ -40920,9 +37197,9 @@
        }
       },
       "Size": [
-       0.62,
-       0.22,
-       0.62
+       1.1,
+       0.2,
+       1.1
       ],
       "Color": [
        0.949,
@@ -40930,55 +37207,6 @@
        0.3059
       ],
       "Material": "Metal",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_TownRing_Greenery",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         92.4025,
-         7.88,
-         39.9541
-        ],
-        "orientation": [
-         [
-          1.0,
-          0.0,
-          0.0
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       1.2,
-       0.16,
-       1.2
-      ],
-      "Color": [
-       0.1216,
-       0.6471,
-       0.5608
-      ],
-      "Material": "SmoothPlastic",
       "Anchored": true,
       "CanCollide": false,
       "CanTouch": false,
@@ -42322,9 +38550,9 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         -58.245,
+         -58.4864,
          1.36,
-         54.3144
+         54.5394
         ],
         "orientation": [
          [
@@ -42348,56 +38576,7 @@
       "Size": [
        5.0,
        0.2,
-       0.58
-      ],
-      "Color": [
-       1.0,
-       0.702,
-       0.7804
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_TownRing_Greenery",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         -58.7277,
-         1.36,
-         54.7645
-        ],
-        "orientation": [
-         [
-          0.682,
-          0.0,
-          -0.7314
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          0.7314,
-          0.0,
-          0.682
-         ]
-        ]
-       }
-      },
-      "Size": [
-       5.0,
-       0.2,
-       0.58
+       1.24
       ],
       "Color": [
        1.0,
@@ -42962,9 +39141,9 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         -17.9151,
+         -17.9893,
          1.36,
-         77.5988
+         77.9204
         ],
         "orientation": [
          [
@@ -42988,56 +39167,7 @@
       "Size": [
        5.0,
        0.2,
-       0.58
-      ],
-      "Color": [
-       1.0,
-       0.702,
-       0.7804
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_TownRing_Greenery",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         -18.0636,
-         1.36,
-         78.2419
-        ],
-        "orientation": [
-         [
-          0.9744,
-          0.0,
-          -0.225
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          0.225,
-          0.0,
-          0.9744
-         ]
-        ]
-       }
-      },
-      "Size": [
-       5.0,
-       0.2,
-       0.58
+       1.24
       ],
       "Color": [
        1.0,
@@ -43603,7 +39733,7 @@
        "CFrame": {
         "position": [
          -11.5,
-         0.32,
+         0.555,
          62.0
         ],
         "orientation": [
@@ -43626,58 +39756,9 @@
        }
       },
       "Size": [
-       1.2,
-       0.5,
-       1.2
-      ],
-      "Color": [
-       0.1216,
-       0.6471,
-       0.5608
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": true,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_TownRing_Greenery",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         -11.5,
-         0.77,
-         62.0
-        ],
-        "orientation": [
-         [
-          0.0,
-          0.0,
-          1.0
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          -1.0,
-          0.0,
-          0.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       0.8,
-       0.5,
-       0.8
+       1.1,
+       0.97,
+       1.1
       ],
       "Color": [
        0.1216,
@@ -44093,7 +40174,7 @@
        "CFrame": {
         "position": [
          11.5,
-         0.32,
+         0.555,
          62.0
         ],
         "orientation": [
@@ -44116,58 +40197,9 @@
        }
       },
       "Size": [
-       1.2,
-       0.5,
-       1.2
-      ],
-      "Color": [
-       0.1216,
-       0.6471,
-       0.5608
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": true,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_TownRing_Greenery",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         11.5,
-         0.77,
-         62.0
-        ],
-        "orientation": [
-         [
-          0.0,
-          0.0,
-          1.0
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          -1.0,
-          0.0,
-          0.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       0.8,
-       0.5,
-       0.8
+       1.1,
+       0.97,
+       1.1
       ],
       "Color": [
        0.1216,
@@ -47881,9 +43913,9 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         -76.1601,
+         -76.4757,
          1.36,
-         -23.2845
+         -23.381
         ],
         "orientation": [
          [
@@ -47907,56 +43939,7 @@
       "Size": [
        5.0,
        0.2,
-       0.58
-      ],
-      "Color": [
-       1.0,
-       0.702,
-       0.7804
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_TownRing_Greenery",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         -76.7913,
-         1.36,
-         -23.4774
-        ],
-        "orientation": [
-         [
-          -0.2924,
-          0.0,
-          -0.9563
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          0.9563,
-          0.0,
-          -0.2924
-         ]
-        ]
-       }
-      },
-      "Size": [
-       5.0,
-       0.2,
-       0.58
+       1.24
       ],
       "Color": [
        1.0,
@@ -48521,9 +44504,9 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         -76.1601,
+         -76.4757,
          1.36,
-         23.2845
+         23.381
         ],
         "orientation": [
          [
@@ -48547,56 +44530,7 @@
       "Size": [
        5.0,
        0.2,
-       0.58
-      ],
-      "Color": [
-       1.0,
-       0.702,
-       0.7804
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_TownRing_Greenery",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         -76.7913,
-         1.36,
-         23.4774
-        ],
-        "orientation": [
-         [
-          0.2924,
-          0.0,
-          -0.9563
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          0.9563,
-          0.0,
-          0.2924
-         ]
-        ]
-       }
-      },
-      "Size": [
-       5.0,
-       0.2,
-       0.58
+       1.24
       ],
       "Color": [
        1.0,
@@ -49162,7 +45096,7 @@
        "CFrame": {
         "position": [
          -59.4436,
-         0.32,
+         0.555,
          21.0407
         ],
         "orientation": [
@@ -49185,58 +45119,9 @@
        }
       },
       "Size": [
-       1.2,
-       0.5,
-       1.2
-      ],
-      "Color": [
-       0.1216,
-       0.6471,
-       0.5608
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": true,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_TownRing_Greenery",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         -59.4436,
-         0.77,
-         21.0407
-        ],
-        "orientation": [
-         [
-          0.866,
-          0.0,
-          0.5
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          -0.5,
-          0.0,
-          0.866
-         ]
-        ]
-       }
-      },
-      "Size": [
-       0.8,
-       0.5,
-       0.8
+       1.1,
+       0.97,
+       1.1
       ],
       "Color": [
        0.1216,
@@ -49652,7 +45537,7 @@
        "CFrame": {
         "position": [
          -47.9436,
-         0.32,
+         0.555,
          40.9593
         ],
         "orientation": [
@@ -49675,58 +45560,9 @@
        }
       },
       "Size": [
-       1.2,
-       0.5,
-       1.2
-      ],
-      "Color": [
-       0.1216,
-       0.6471,
-       0.5608
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": true,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_TownRing_Greenery",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         -47.9436,
-         0.77,
-         40.9593
-        ],
-        "orientation": [
-         [
-          0.866,
-          0.0,
-          0.5
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          -0.5,
-          0.0,
-          0.866
-         ]
-        ]
-       }
-      },
-      "Size": [
-       0.8,
-       0.5,
-       0.8
+       1.1,
+       0.97,
+       1.1
       ],
       "Color": [
        0.1216,
@@ -53440,9 +49276,9 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         -17.9151,
+         -17.9893,
          1.36,
-         -77.5988
+         -77.9204
         ],
         "orientation": [
          [
@@ -53466,56 +49302,7 @@
       "Size": [
        5.0,
        0.2,
-       0.58
-      ],
-      "Color": [
-       1.0,
-       0.702,
-       0.7804
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_TownRing_Greenery",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         -18.0636,
-         1.36,
-         -78.2419
-        ],
-        "orientation": [
-         [
-          -0.9744,
-          0.0,
-          -0.225
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          0.225,
-          0.0,
-          -0.9744
-         ]
-        ]
-       }
-      },
-      "Size": [
-       5.0,
-       0.2,
-       0.58
+       1.24
       ],
       "Color": [
        1.0,
@@ -54080,9 +49867,9 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         -58.245,
+         -58.4864,
          1.36,
-         -54.3144
+         -54.5394
         ],
         "orientation": [
          [
@@ -54106,56 +49893,7 @@
       "Size": [
        5.0,
        0.2,
-       0.58
-      ],
-      "Color": [
-       1.0,
-       0.702,
-       0.7804
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_TownRing_Greenery",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         -58.7277,
-         1.36,
-         -54.7645
-        ],
-        "orientation": [
-         [
-          -0.682,
-          0.0,
-          -0.7314
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          0.7314,
-          0.0,
-          -0.682
-         ]
-        ]
-       }
-      },
-      "Size": [
-       5.0,
-       0.2,
-       0.58
+       1.24
       ],
       "Color": [
        1.0,
@@ -54721,7 +50459,7 @@
        "CFrame": {
         "position": [
          -47.9436,
-         0.32,
+         0.555,
          -40.9593
         ],
         "orientation": [
@@ -54744,58 +50482,9 @@
        }
       },
       "Size": [
-       1.2,
-       0.5,
-       1.2
-      ],
-      "Color": [
-       0.1216,
-       0.6471,
-       0.5608
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": true,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_TownRing_Greenery",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         -47.9436,
-         0.77,
-         -40.9593
-        ],
-        "orientation": [
-         [
-          0.866,
-          0.0,
-          -0.5
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          0.5,
-          0.0,
-          0.866
-         ]
-        ]
-       }
-      },
-      "Size": [
-       0.8,
-       0.5,
-       0.8
+       1.1,
+       0.97,
+       1.1
       ],
       "Color": [
        0.1216,
@@ -55211,7 +50900,7 @@
        "CFrame": {
         "position": [
          -59.4436,
-         0.32,
+         0.555,
          -21.0407
         ],
         "orientation": [
@@ -55234,58 +50923,9 @@
        }
       },
       "Size": [
-       1.2,
-       0.5,
-       1.2
-      ],
-      "Color": [
-       0.1216,
-       0.6471,
-       0.5608
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": true,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_TownRing_Greenery",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         -59.4436,
-         0.77,
-         -21.0407
-        ],
-        "orientation": [
-         [
-          0.866,
-          0.0,
-          -0.5
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          0.5,
-          0.0,
-          0.866
-         ]
-        ]
-       }
-      },
-      "Size": [
-       0.8,
-       0.5,
-       0.8
+       1.1,
+       0.97,
+       1.1
       ],
       "Color": [
        0.1216,
@@ -58999,9 +54639,9 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         58.245,
+         58.4864,
          1.36,
-         -54.3144
+         -54.5394
         ],
         "orientation": [
          [
@@ -59025,56 +54665,7 @@
       "Size": [
        5.0,
        0.2,
-       0.58
-      ],
-      "Color": [
-       1.0,
-       0.702,
-       0.7804
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_TownRing_Greenery",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         58.7277,
-         1.36,
-         -54.7645
-        ],
-        "orientation": [
-         [
-          -0.682,
-          0.0,
-          0.7314
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          -0.7314,
-          0.0,
-          -0.682
-         ]
-        ]
-       }
-      },
-      "Size": [
-       5.0,
-       0.2,
-       0.58
+       1.24
       ],
       "Color": [
        1.0,
@@ -59639,9 +55230,9 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         17.9151,
+         17.9893,
          1.36,
-         -77.5988
+         -77.9204
         ],
         "orientation": [
          [
@@ -59665,56 +55256,7 @@
       "Size": [
        5.0,
        0.2,
-       0.58
-      ],
-      "Color": [
-       1.0,
-       0.702,
-       0.7804
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_TownRing_Greenery",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         18.0636,
-         1.36,
-         -78.2419
-        ],
-        "orientation": [
-         [
-          -0.9744,
-          0.0,
-          0.225
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          -0.225,
-          0.0,
-          -0.9744
-         ]
-        ]
-       }
-      },
-      "Size": [
-       5.0,
-       0.2,
-       0.58
+       1.24
       ],
       "Color": [
        1.0,
@@ -60280,7 +55822,7 @@
        "CFrame": {
         "position": [
          11.5,
-         0.32,
+         0.555,
          -62.0
         ],
         "orientation": [
@@ -60303,58 +55845,9 @@
        }
       },
       "Size": [
-       1.2,
-       0.5,
-       1.2
-      ],
-      "Color": [
-       0.1216,
-       0.6471,
-       0.5608
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": true,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_TownRing_Greenery",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         11.5,
-         0.77,
-         -62.0
-        ],
-        "orientation": [
-         [
-          0.0,
-          0.0,
-          -1.0
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          1.0,
-          0.0,
-          0.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       0.8,
-       0.5,
-       0.8
+       1.1,
+       0.97,
+       1.1
       ],
       "Color": [
        0.1216,
@@ -60770,7 +56263,7 @@
        "CFrame": {
         "position": [
          -11.5,
-         0.32,
+         0.555,
          -62.0
         ],
         "orientation": [
@@ -60793,58 +56286,9 @@
        }
       },
       "Size": [
-       1.2,
-       0.5,
-       1.2
-      ],
-      "Color": [
-       0.1216,
-       0.6471,
-       0.5608
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": true,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_TownRing_Greenery",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         -11.5,
-         0.77,
-         -62.0
-        ],
-        "orientation": [
-         [
-          0.0,
-          0.0,
-          -1.0
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          1.0,
-          0.0,
-          0.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       0.8,
-       0.5,
-       0.8
+       1.1,
+       0.97,
+       1.1
       ],
       "Color": [
        0.1216,
@@ -64509,9 +59953,9 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         76.1601,
+         76.4757,
          1.36,
-         23.2845
+         23.381
         ],
         "orientation": [
          [
@@ -64535,56 +59979,7 @@
       "Size": [
        5.0,
        0.2,
-       0.58
-      ],
-      "Color": [
-       1.0,
-       0.702,
-       0.7804
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_TownRing_Greenery",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         76.7913,
-         1.36,
-         23.4774
-        ],
-        "orientation": [
-         [
-          0.2924,
-          0.0,
-          0.9563
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          -0.9563,
-          0.0,
-          0.2924
-         ]
-        ]
-       }
-      },
-      "Size": [
-       5.0,
-       0.2,
-       0.58
+       1.24
       ],
       "Color": [
        1.0,
@@ -65149,9 +60544,9 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         76.1601,
+         76.4757,
          1.36,
-         -23.2845
+         -23.381
         ],
         "orientation": [
          [
@@ -65175,56 +60570,7 @@
       "Size": [
        5.0,
        0.2,
-       0.58
-      ],
-      "Color": [
-       1.0,
-       0.702,
-       0.7804
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_TownRing_Greenery",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         76.7913,
-         1.36,
-         -23.4774
-        ],
-        "orientation": [
-         [
-          -0.2924,
-          0.0,
-          0.9563
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          -0.9563,
-          0.0,
-          -0.2924
-         ]
-        ]
-       }
-      },
-      "Size": [
-       5.0,
-       0.2,
-       0.58
+       1.24
       ],
       "Color": [
        1.0,
@@ -65790,7 +61136,7 @@
        "CFrame": {
         "position": [
          59.4436,
-         0.32,
+         0.555,
          -21.0407
         ],
         "orientation": [
@@ -65813,58 +61159,9 @@
        }
       },
       "Size": [
-       1.2,
-       0.5,
-       1.2
-      ],
-      "Color": [
-       0.1216,
-       0.6471,
-       0.5608
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": true,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_TownRing_Greenery",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         59.4436,
-         0.77,
-         -21.0407
-        ],
-        "orientation": [
-         [
-          -0.866,
-          0.0,
-          -0.5
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          0.5,
-          0.0,
-          -0.866
-         ]
-        ]
-       }
-      },
-      "Size": [
-       0.8,
-       0.5,
-       0.8
+       1.1,
+       0.97,
+       1.1
       ],
       "Color": [
        0.1216,
@@ -66280,7 +61577,7 @@
        "CFrame": {
         "position": [
          47.9436,
-         0.32,
+         0.555,
          -40.9593
         ],
         "orientation": [
@@ -66303,58 +61600,9 @@
        }
       },
       "Size": [
-       1.2,
-       0.5,
-       1.2
-      ],
-      "Color": [
-       0.1216,
-       0.6471,
-       0.5608
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": true,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_TownRing_Greenery",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         47.9436,
-         0.77,
-         -40.9593
-        ],
-        "orientation": [
-         [
-          -0.866,
-          0.0,
-          -0.5
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          0.5,
-          0.0,
-          -0.866
-         ]
-        ]
-       }
-      },
-      "Size": [
-       0.8,
-       0.5,
-       0.8
+       1.1,
+       0.97,
+       1.1
       ],
       "Color": [
        0.1216,
@@ -70068,9 +65316,9 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         17.9151,
+         17.9893,
          1.36,
-         77.5988
+         77.9204
         ],
         "orientation": [
          [
@@ -70094,56 +65342,7 @@
       "Size": [
        5.0,
        0.2,
-       0.58
-      ],
-      "Color": [
-       1.0,
-       0.702,
-       0.7804
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_TownRing_Greenery",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         18.0636,
-         1.36,
-         78.2419
-        ],
-        "orientation": [
-         [
-          0.9744,
-          0.0,
-          0.225
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          -0.225,
-          0.0,
-          0.9744
-         ]
-        ]
-       }
-      },
-      "Size": [
-       5.0,
-       0.2,
-       0.58
+       1.24
       ],
       "Color": [
        1.0,
@@ -70708,9 +65907,9 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         58.245,
+         58.4864,
          1.36,
-         54.3144
+         54.5394
         ],
         "orientation": [
          [
@@ -70734,56 +65933,7 @@
       "Size": [
        5.0,
        0.2,
-       0.58
-      ],
-      "Color": [
-       1.0,
-       0.702,
-       0.7804
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_TownRing_Greenery",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         58.7277,
-         1.36,
-         54.7645
-        ],
-        "orientation": [
-         [
-          0.682,
-          0.0,
-          0.7314
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          -0.7314,
-          0.0,
-          0.682
-         ]
-        ]
-       }
-      },
-      "Size": [
-       5.0,
-       0.2,
-       0.58
+       1.24
       ],
       "Color": [
        1.0,
@@ -71349,7 +66499,7 @@
        "CFrame": {
         "position": [
          47.9436,
-         0.32,
+         0.555,
          40.9593
         ],
         "orientation": [
@@ -71372,58 +66522,9 @@
        }
       },
       "Size": [
-       1.2,
-       0.5,
-       1.2
-      ],
-      "Color": [
-       0.1216,
-       0.6471,
-       0.5608
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": true,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_TownRing_Greenery",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         47.9436,
-         0.77,
-         40.9593
-        ],
-        "orientation": [
-         [
-          -0.866,
-          0.0,
-          0.5
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          -0.5,
-          0.0,
-          -0.866
-         ]
-        ]
-       }
-      },
-      "Size": [
-       0.8,
-       0.5,
-       0.8
+       1.1,
+       0.97,
+       1.1
       ],
       "Color": [
        0.1216,
@@ -71839,7 +66940,7 @@
        "CFrame": {
         "position": [
          59.4436,
-         0.32,
+         0.555,
          21.0407
         ],
         "orientation": [
@@ -71862,58 +66963,9 @@
        }
       },
       "Size": [
-       1.2,
-       0.5,
-       1.2
-      ],
-      "Color": [
-       0.1216,
-       0.6471,
-       0.5608
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": true,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_TownRing_Greenery",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         59.4436,
-         0.77,
-         21.0407
-        ],
-        "orientation": [
-         [
-          -0.866,
-          0.0,
-          0.5
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          -0.5,
-          0.0,
-          -0.866
-         ]
-        ]
-       }
-      },
-      "Size": [
-       0.8,
-       0.5,
-       0.8
+       1.1,
+       0.97,
+       1.1
       ],
       "Color": [
        0.1216,
@@ -89320,15 +84372,15 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         -186.2112,
+         -68.2816,
          19.9,
-         -296.3535
+         -343.2748
         ],
         "orientation": [
          [
-          0.532,
+          0.1951,
           0.0,
-          -0.8467
+          -0.9808
          ],
          [
           0.0,
@@ -89336,9 +84388,9 @@
           0.0
          ],
          [
-          0.8467,
+          0.9808,
           0.0,
-          0.532
+          0.1951
          ]
         ]
        }
@@ -89346,7 +84398,7 @@
       "Size": [
        2.0,
        40.0,
-       84.887
+       147.9097
       ],
       "Color": [
        0.6627,
@@ -89367,13 +84419,13 @@
         "position": [
          350.0,
          -19.9,
-         -0.0002
+         -0.0001
         ],
         "orientation": [
          [
-          0.532,
+          0.1951,
           0.0,
-          0.8467
+          0.9808
          ],
          [
           0.0,
@@ -89381,9 +84433,9 @@
           0.0
          ],
          [
-          -0.8467,
+          -0.9808,
           0.0,
-          0.532
+          0.1951
          ]
         ]
        }
@@ -89400,15 +84452,15 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         -347.7993,
+         -343.2748,
          19.9,
-         39.1876
+         68.2816
         ],
         "orientation": [
          [
-          0.9937,
+          0.9808,
           0.0,
-          0.112
+          0.1951
          ],
          [
           0.0,
@@ -89416,9 +84468,9 @@
           0.0
          ],
          [
-          -0.112,
+          -0.1951,
           0.0,
-          0.9937
+          0.9808
          ]
         ]
        }
@@ -89426,7 +84478,7 @@
       "Size": [
        2.0,
        40.0,
-       84.887
+       147.9097
       ],
       "Color": [
        0.6627,
@@ -89451,15 +84503,15 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         -330.3592,
+         -291.0144,
          19.9,
-         115.5977
+         194.4496
         ],
         "orientation": [
          [
-          0.9439,
+          0.8315,
           0.0,
-          0.3303
+          0.5556
          ],
          [
           0.0,
@@ -89467,9 +84519,9 @@
           0.0
          ],
          [
-          -0.3303,
+          -0.5556,
           0.0,
-          0.9439
+          0.8315
          ]
         ]
        }
@@ -89477,7 +84529,7 @@
       "Size": [
        2.0,
        40.0,
-       84.887
+       147.9097
       ],
       "Color": [
        0.6627,
@@ -89502,15 +84554,15 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         -296.3535,
+         -194.4496,
          19.9,
-         186.2112
+         291.0144
         ],
         "orientation": [
          [
-          0.8467,
+          0.5556,
           0.0,
-          0.532
+          0.8315
          ],
          [
           0.0,
@@ -89518,9 +84570,9 @@
           0.0
          ],
          [
-          -0.532,
+          -0.8315,
           0.0,
-          0.8467
+          0.5556
          ]
         ]
        }
@@ -89528,7 +84580,7 @@
       "Size": [
        2.0,
        40.0,
-       84.887
+       147.9097
       ],
       "Color": [
        0.6627,
@@ -89553,15 +84605,15 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         -247.4874,
+         -68.2816,
          19.9,
-         247.4874
+         343.2748
         ],
         "orientation": [
          [
-          0.7071,
+          0.1951,
           0.0,
-          0.7071
+          0.9808
          ],
          [
           0.0,
@@ -89569,9 +84621,9 @@
           0.0
          ],
          [
-          -0.7071,
+          -0.9808,
           0.0,
-          0.7071
+          0.1951
          ]
         ]
        }
@@ -89579,7 +84631,7 @@
       "Size": [
        2.0,
        40.0,
-       84.887
+       147.9097
       ],
       "Color": [
        0.6627,
@@ -89604,15 +84656,15 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         -186.2112,
+         68.2816,
          19.9,
-         296.3535
+         343.2748
         ],
         "orientation": [
          [
-          0.532,
+          -0.1951,
           0.0,
-          0.8467
+          0.9808
          ],
          [
           0.0,
@@ -89620,9 +84672,9 @@
           0.0
          ],
          [
-          -0.8467,
+          -0.9808,
           0.0,
-          0.532
+          -0.1951
          ]
         ]
        }
@@ -89630,7 +84682,7 @@
       "Size": [
        2.0,
        40.0,
-       84.887
+       147.9097
       ],
       "Color": [
        0.6627,
@@ -89655,15 +84707,15 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         -115.5977,
+         194.4496,
          19.9,
-         330.3592
+         291.0144
         ],
         "orientation": [
          [
-          0.3303,
+          -0.5556,
           0.0,
-          0.9439
+          0.8315
          ],
          [
           0.0,
@@ -89671,9 +84723,9 @@
           0.0
          ],
          [
-          -0.9439,
+          -0.8315,
           0.0,
-          0.3303
+          -0.5556
          ]
         ]
        }
@@ -89681,7 +84733,7 @@
       "Size": [
        2.0,
        40.0,
-       84.887
+       147.9097
       ],
       "Color": [
        0.6627,
@@ -89706,15 +84758,15 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         -39.1876,
+         291.0144,
          19.9,
-         347.7993
+         194.4496
         ],
         "orientation": [
          [
-          0.112,
+          -0.8315,
           0.0,
-          0.9937
+          0.5556
          ],
          [
           0.0,
@@ -89722,9 +84774,9 @@
           0.0
          ],
          [
-          -0.9937,
+          -0.5556,
           0.0,
-          0.112
+          -0.8315
          ]
         ]
        }
@@ -89732,7 +84784,7 @@
       "Size": [
        2.0,
        40.0,
-       84.887
+       147.9097
       ],
       "Color": [
        0.6627,
@@ -89757,15 +84809,15 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         39.1876,
+         343.2748,
          19.9,
-         347.7993
+         68.2816
         ],
         "orientation": [
          [
-          -0.112,
+          -0.9808,
           0.0,
-          0.9937
+          0.1951
          ],
          [
           0.0,
@@ -89773,9 +84825,9 @@
           0.0
          ],
          [
-          -0.9937,
+          -0.1951,
           0.0,
-          -0.112
+          -0.9808
          ]
         ]
        }
@@ -89783,7 +84835,7 @@
       "Size": [
        2.0,
        40.0,
-       84.887
+       147.9097
       ],
       "Color": [
        0.6627,
@@ -89808,15 +84860,15 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         115.5977,
+         343.2748,
          19.9,
-         330.3592
+         -68.2816
         ],
         "orientation": [
          [
-          -0.3303,
+          -0.9808,
           0.0,
-          0.9439
+          -0.1951
          ],
          [
           0.0,
@@ -89824,9 +84876,9 @@
           0.0
          ],
          [
-          -0.9439,
+          0.1951,
           0.0,
-          -0.3303
+          -0.9808
          ]
         ]
        }
@@ -89834,7 +84886,7 @@
       "Size": [
        2.0,
        40.0,
-       84.887
+       147.9097
       ],
       "Color": [
        0.6627,
@@ -89859,15 +84911,15 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         186.2112,
+         291.0144,
          19.9,
-         296.3535
+         -194.4496
         ],
         "orientation": [
          [
-          -0.532,
+          -0.8315,
           0.0,
-          0.8467
+          -0.5556
          ],
          [
           0.0,
@@ -89875,9 +84927,9 @@
           0.0
          ],
          [
-          -0.8467,
+          0.5556,
           0.0,
-          -0.532
+          -0.8315
          ]
         ]
        }
@@ -89885,7 +84937,7 @@
       "Size": [
        2.0,
        40.0,
-       84.887
+       147.9097
       ],
       "Color": [
        0.6627,
@@ -89910,15 +84962,15 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         247.4874,
+         194.4496,
          19.9,
-         247.4874
+         -291.0144
         ],
         "orientation": [
          [
-          -0.7071,
+          -0.5556,
           0.0,
-          0.7071
+          -0.8315
          ],
          [
           0.0,
@@ -89926,9 +84978,9 @@
           0.0
          ],
          [
-          -0.7071,
+          0.8315,
           0.0,
-          -0.7071
+          -0.5556
          ]
         ]
        }
@@ -89936,7 +84988,7 @@
       "Size": [
        2.0,
        40.0,
-       84.887
+       147.9097
       ],
       "Color": [
        0.6627,
@@ -89961,15 +85013,15 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         296.3535,
+         68.2816,
          19.9,
-         186.2112
+         -343.2748
         ],
         "orientation": [
          [
-          -0.8467,
+          -0.1951,
           0.0,
-          0.532
+          -0.9808
          ],
          [
           0.0,
@@ -89977,9 +85029,9 @@
           0.0
          ],
          [
-          -0.532,
+          0.9808,
           0.0,
-          -0.8467
+          -0.1951
          ]
         ]
        }
@@ -89987,7 +85039,7 @@
       "Size": [
        2.0,
        40.0,
-       84.887
+       147.9097
       ],
       "Color": [
        0.6627,
@@ -90012,15 +85064,15 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         330.3592,
+         -194.4496,
          19.9,
-         115.5977
+         -291.0144
         ],
         "orientation": [
          [
-          -0.9439,
+          0.5556,
           0.0,
-          0.3303
+          -0.8315
          ],
          [
           0.0,
@@ -90028,9 +85080,9 @@
           0.0
          ],
          [
-          -0.3303,
+          0.8315,
           0.0,
-          -0.9439
+          0.5556
          ]
         ]
        }
@@ -90038,7 +85090,7 @@
       "Size": [
        2.0,
        40.0,
-       84.887
+       147.9097
       ],
       "Color": [
        0.6627,
@@ -90063,15 +85115,15 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         347.7993,
+         -291.0144,
          19.9,
-         39.1876
+         -194.4496
         ],
         "orientation": [
          [
-          -0.9937,
+          0.8315,
           0.0,
-          0.112
+          -0.5556
          ],
          [
           0.0,
@@ -90079,9 +85131,9 @@
           0.0
          ],
          [
-          -0.112,
+          0.5556,
           0.0,
-          -0.9937
+          0.8315
          ]
         ]
        }
@@ -90089,7 +85141,7 @@
       "Size": [
        2.0,
        40.0,
-       84.887
+       147.9097
       ],
       "Color": [
        0.6627,
@@ -90114,15 +85166,15 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         347.7993,
+         -343.2748,
          19.9,
-         -39.1876
+         -68.2816
         ],
         "orientation": [
          [
-          -0.9937,
+          0.9808,
           0.0,
-          -0.112
+          -0.1951
          ],
          [
           0.0,
@@ -90130,9 +85182,9 @@
           0.0
          ],
          [
-          0.112,
+          0.1951,
           0.0,
-          -0.9937
+          0.9808
          ]
         ]
        }
@@ -90140,619 +85192,7 @@
       "Size": [
        2.0,
        40.0,
-       84.887
-      ],
-      "Color": [
-       0.6627,
-       0.6863,
-       0.7216
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": true,
-      "CanTouch": false,
-      "CastShadow": false,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Transparency": 1.0,
-      "CanQuery": false
-     }
-    },
-    {
-     "name": "CleanACat_Area_TownRing_Barrier",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         330.3592,
-         19.9,
-         -115.5977
-        ],
-        "orientation": [
-         [
-          -0.9439,
-          0.0,
-          -0.3303
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          0.3303,
-          0.0,
-          -0.9439
-         ]
-        ]
-       }
-      },
-      "Size": [
-       2.0,
-       40.0,
-       84.887
-      ],
-      "Color": [
-       0.6627,
-       0.6863,
-       0.7216
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": true,
-      "CanTouch": false,
-      "CastShadow": false,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Transparency": 1.0,
-      "CanQuery": false
-     }
-    },
-    {
-     "name": "CleanACat_Area_TownRing_Barrier",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         296.3535,
-         19.9,
-         -186.2112
-        ],
-        "orientation": [
-         [
-          -0.8467,
-          0.0,
-          -0.532
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          0.532,
-          0.0,
-          -0.8467
-         ]
-        ]
-       }
-      },
-      "Size": [
-       2.0,
-       40.0,
-       84.887
-      ],
-      "Color": [
-       0.6627,
-       0.6863,
-       0.7216
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": true,
-      "CanTouch": false,
-      "CastShadow": false,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Transparency": 1.0,
-      "CanQuery": false
-     }
-    },
-    {
-     "name": "CleanACat_Area_TownRing_Barrier",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         247.4874,
-         19.9,
-         -247.4874
-        ],
-        "orientation": [
-         [
-          -0.7071,
-          0.0,
-          -0.7071
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          0.7071,
-          0.0,
-          -0.7071
-         ]
-        ]
-       }
-      },
-      "Size": [
-       2.0,
-       40.0,
-       84.887
-      ],
-      "Color": [
-       0.6627,
-       0.6863,
-       0.7216
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": true,
-      "CanTouch": false,
-      "CastShadow": false,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Transparency": 1.0,
-      "CanQuery": false
-     }
-    },
-    {
-     "name": "CleanACat_Area_TownRing_Barrier",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         186.2112,
-         19.9,
-         -296.3535
-        ],
-        "orientation": [
-         [
-          -0.532,
-          0.0,
-          -0.8467
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          0.8467,
-          0.0,
-          -0.532
-         ]
-        ]
-       }
-      },
-      "Size": [
-       2.0,
-       40.0,
-       84.887
-      ],
-      "Color": [
-       0.6627,
-       0.6863,
-       0.7216
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": true,
-      "CanTouch": false,
-      "CastShadow": false,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Transparency": 1.0,
-      "CanQuery": false
-     }
-    },
-    {
-     "name": "CleanACat_Area_TownRing_Barrier",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         115.5977,
-         19.9,
-         -330.3592
-        ],
-        "orientation": [
-         [
-          -0.3303,
-          0.0,
-          -0.9439
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          0.9439,
-          0.0,
-          -0.3303
-         ]
-        ]
-       }
-      },
-      "Size": [
-       2.0,
-       40.0,
-       84.887
-      ],
-      "Color": [
-       0.6627,
-       0.6863,
-       0.7216
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": true,
-      "CanTouch": false,
-      "CastShadow": false,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Transparency": 1.0,
-      "CanQuery": false
-     }
-    },
-    {
-     "name": "CleanACat_Area_TownRing_Barrier",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         39.1876,
-         19.9,
-         -347.7993
-        ],
-        "orientation": [
-         [
-          -0.112,
-          0.0,
-          -0.9937
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          0.9937,
-          0.0,
-          -0.112
-         ]
-        ]
-       }
-      },
-      "Size": [
-       2.0,
-       40.0,
-       84.887
-      ],
-      "Color": [
-       0.6627,
-       0.6863,
-       0.7216
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": true,
-      "CanTouch": false,
-      "CastShadow": false,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Transparency": 1.0,
-      "CanQuery": false
-     }
-    },
-    {
-     "name": "CleanACat_Area_TownRing_Barrier",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         -39.1876,
-         19.9,
-         -347.7993
-        ],
-        "orientation": [
-         [
-          0.112,
-          0.0,
-          -0.9937
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          0.9937,
-          0.0,
-          0.112
-         ]
-        ]
-       }
-      },
-      "Size": [
-       2.0,
-       40.0,
-       84.887
-      ],
-      "Color": [
-       0.6627,
-       0.6863,
-       0.7216
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": true,
-      "CanTouch": false,
-      "CastShadow": false,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Transparency": 1.0,
-      "CanQuery": false
-     }
-    },
-    {
-     "name": "CleanACat_Area_TownRing_Barrier",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         -115.5977,
-         19.9,
-         -330.3592
-        ],
-        "orientation": [
-         [
-          0.3303,
-          0.0,
-          -0.9439
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          0.9439,
-          0.0,
-          0.3303
-         ]
-        ]
-       }
-      },
-      "Size": [
-       2.0,
-       40.0,
-       84.887
-      ],
-      "Color": [
-       0.6627,
-       0.6863,
-       0.7216
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": true,
-      "CanTouch": false,
-      "CastShadow": false,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Transparency": 1.0,
-      "CanQuery": false
-     }
-    },
-    {
-     "name": "CleanACat_Area_TownRing_Barrier",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         -247.4874,
-         19.9,
-         -247.4874
-        ],
-        "orientation": [
-         [
-          0.7071,
-          0.0,
-          -0.7071
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          0.7071,
-          0.0,
-          0.7071
-         ]
-        ]
-       }
-      },
-      "Size": [
-       2.0,
-       40.0,
-       84.887
-      ],
-      "Color": [
-       0.6627,
-       0.6863,
-       0.7216
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": true,
-      "CanTouch": false,
-      "CastShadow": false,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Transparency": 1.0,
-      "CanQuery": false
-     }
-    },
-    {
-     "name": "CleanACat_Area_TownRing_Barrier",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         -296.3535,
-         19.9,
-         -186.2112
-        ],
-        "orientation": [
-         [
-          0.8467,
-          0.0,
-          -0.532
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          0.532,
-          0.0,
-          0.8467
-         ]
-        ]
-       }
-      },
-      "Size": [
-       2.0,
-       40.0,
-       84.887
-      ],
-      "Color": [
-       0.6627,
-       0.6863,
-       0.7216
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": true,
-      "CanTouch": false,
-      "CastShadow": false,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Transparency": 1.0,
-      "CanQuery": false
-     }
-    },
-    {
-     "name": "CleanACat_Area_TownRing_Barrier",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         -330.3592,
-         19.9,
-         -115.5977
-        ],
-        "orientation": [
-         [
-          0.9439,
-          0.0,
-          -0.3303
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          0.3303,
-          0.0,
-          0.9439
-         ]
-        ]
-       }
-      },
-      "Size": [
-       2.0,
-       40.0,
-       84.887
-      ],
-      "Color": [
-       0.6627,
-       0.6863,
-       0.7216
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": true,
-      "CanTouch": false,
-      "CastShadow": false,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Transparency": 1.0,
-      "CanQuery": false
-     }
-    },
-    {
-     "name": "CleanACat_Area_TownRing_Barrier",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         -347.7993,
-         19.9,
-         -39.1876
-        ],
-        "orientation": [
-         [
-          0.9937,
-          0.0,
-          -0.112
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          0.112,
-          0.0,
-          0.9937
-         ]
-        ]
-       }
-      },
-      "Size": [
-       2.0,
-       40.0,
-       84.887
+       147.9097
       ],
       "Color": [
        0.6627,

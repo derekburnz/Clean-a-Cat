@@ -43,7 +43,7 @@ local Window = require(script.Parent:WaitForChild("Window"))
 local StallCard = {}
 
 StallCard.WINDOW = TownStallRules.WINDOW
-StallCard.TITLE = "Travelling Stall"
+StallCard.TITLE = "Market" -- (issue 3942, Derek 2026-12-22) its sign says the same: TownPropRules.TITLES
 
 export type Odd = { icon: string, text: string, say: string }
 -- (stallTrim) one row of a random item's odds list: a pet's portrait or an Icons picture, the prize's name, its chance
@@ -579,7 +579,7 @@ local function oddsSheet(t: Tile, s: Sizes, holder: Instance, height: number)
 	back.TextStrokeTransparency = 1
 	back.TextSize = s.trimName
 	back.Size = UDim2.fromOffset(math.max(s.button * 2, 96), s.button)
-	back:SetAttribute("Says", "Back to the stall")
+	back:SetAttribute("Says", "Back to the Market")
 	back.Activated:Connect(function()
 		oddsFor = nil
 		StallCard.refresh()

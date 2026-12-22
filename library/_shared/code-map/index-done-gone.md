@@ -1,0 +1,1 @@
+- Finished Index goals hidden (indexDoneGone, issue 3931): `goalGone` and `drawGoals` in `client/UI/IndexTabs.luau`; gate scene `tools/cloudcheck/uigate-scenes/IndexDoneGone.luau`.

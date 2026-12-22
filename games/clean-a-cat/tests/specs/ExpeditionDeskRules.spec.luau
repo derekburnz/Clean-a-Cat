@@ -41,6 +41,17 @@ return function()
 			expect(ExpeditionDeskRules.RING_RADIUS > 0).to.equal(true)
 		end)
 
+		it("stands the adventurer only with its own switch and the desk's", function()
+			local function all(but: string?): (flag: string) -> boolean
+				return function(flag: string): boolean
+					return flag ~= but
+				end
+			end
+			expect(ExpeditionDeskRules.guideOn(all())).to.equal(true)
+			expect(ExpeditionDeskRules.guideOn(all(ExpeditionDeskRules.GUIDE_FLAG))).to.equal(false)
+			expect(ExpeditionDeskRules.guideOn(all(ExpeditionDeskRules.FLAG))).to.equal(false)
+		end)
+
 		it("shows no mark while the expeditions are closed", function()
 			local view = ExpeditionViewRules.clean({ open = false, wins = {}, crews = {}, now = 0 })
 			expect(ExpeditionDeskRules.markShown(view, { pet(1, kind) }, 100)).to.equal(false)

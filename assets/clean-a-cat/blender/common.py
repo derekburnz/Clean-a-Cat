@@ -295,9 +295,10 @@ class Builder:
             c = (center[0] + horns * radius * math.cos(t), center[1], center[2] + radius * math.sin(t))
             self.box(c, (w, depth, seg), swatch, bevel=False, rot=(-t if horns > 0 else t, "Y"))
 
-    def star(self, center, outer, inner, height, swatch, points=5, rot=None):
-        """Star prism lying flat (rot stands it up), first point toward +Y."""
-        light = LITE is not None and points == 5 and 0.3 <= inner / outer <= 0.6
+    def star(self, center, outer, inner, height, swatch, points=5, rot=None, light=False):
+        """Star prism lying flat (rot stands it up), first point toward +Y. `light`: a five point star in 6 parts
+        and not 10, as a light twin's (its points a touch slimmer)."""
+        light = (light or LITE is not None) and points == 5 and 0.3 <= inner / outer <= 0.6
         if light:
             inner = outer * PENTAGRAM
         pts = []

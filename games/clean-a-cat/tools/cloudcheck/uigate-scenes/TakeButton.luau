@@ -6,7 +6,10 @@
 -- the middle across, under the middle down. TakeButtonUnder: the cat is seen at the screen's middle, so the pill's
 -- top is 8 px under that point. TakeButtonTopLeft and TakeButtonLowRight: the cat is seen at a corner, and the button
 -- keeps to the middle of the screen. The gate then checks it meets no other HUD piece at every size.
+-- TakeButtonClear (switch padClear, issue 3933): the button's picture is never drawn over its letter.
 local h = ...
+
+local PadKey = h.UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.PadKey")
 
 local function gamepad(on)
 	local input = game:GetService("UserInputService")
@@ -109,6 +112,36 @@ return {
 			"TakeButtonPad",
 			function()
 				show(true)
+			end,
+		},
+		{
+			"TakeButtonClear",
+			function()
+				h.flag("padClear", true)
+				local real = PadKey.image
+				PadKey.image = function()
+					return "rbxasset://textures/ui/Controls/gate.png"
+				end
+				local made, why = pcall(show, true)
+				local gui = game:GetService("Players").LocalPlayer
+					:FindFirstChildOfClass("PlayerGui")
+				local hint = gui.TakeBar:FindFirstChild("Hint", true)
+				local letter, picture = hint:FindFirstChild("Key"), hint:FindFirstChild("Picture")
+				PadKey.image = real
+				if not made then
+					error(why, 0)
+				end
+				if picture == nil then
+					error("padClear: no button picture on a gamepad", 0)
+				end
+				if letter.TextTransparency ~= 0 or picture.ImageTransparency < 0.9 then
+					error("padClear: the picture is drawn over its letter", 0)
+				end
+				picture.IsLoaded = true
+				h.UIShim.advance(0.5)
+				if letter.TextTransparency ~= 1 or picture.ImageTransparency ~= 0 then
+					error("padClear: the letter stays under a loaded picture", 0)
+				end
 			end,
 		},
 		{

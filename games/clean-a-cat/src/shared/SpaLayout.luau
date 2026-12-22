@@ -72,6 +72,18 @@ SpaLayout.WINTER_ON_ATTRIBUTE = "TownWinterOn" -- on Workspace: true while the w
 SpaLayout.WINTER_START = 1796688000 -- Tue 2026-12-08 00:00 UTC (Derek 2026-12-08: "Christmas themes now")
 SpaLayout.WINTER_FINISH = 1799020800 -- Mon 2027-01-04 00:00 UTC, the same moment as ChristmasRules.FINISH
 SpaLayout.FOUNTAIN_SPOT = "Fountain"
+-- (issue 3913) The town's child Models the winter tree and its snow mound cover whole: the tub fountain, its pool, foam
+-- and bubbles, 224 parts nobody can see. PlotService keeps them in ServerStorage while the winter town stands, so no
+-- phone draws or holds them, and puts them back when it goes. The Attachment FOUNTAIN_SPOT is not in them.
+SpaLayout.WINTER_COVERED = {
+	"_Fountain",
+	"_Tub_Water",
+	"_Tub_Stream",
+	"_Pool",
+	"_Pool_Water",
+	"_Foam",
+	"_Bubbles",
+}
 SpaLayout.BUBBLES_OFF_ATTRIBUTE = "BubblesOff"
 SpaLayout.PLOTS_FOLDER = "SpaPlots" -- Workspace.SpaPlots.Plot<slot>
 SpaLayout.SLOT_ATTRIBUTE = "SpaPlot" -- Player attribute: the player's slot, 1 to PLOT_COUNT

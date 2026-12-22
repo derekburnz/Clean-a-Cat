@@ -1,0 +1,1 @@
+- Notice bubbles without the empty block (toastPlain, issue 3936): `client/UI/ToastCard.luau` (style); gate scenes `ToastPlain*`; switch file `shared/LiveFlagSwitches/toastPlain.luau`.

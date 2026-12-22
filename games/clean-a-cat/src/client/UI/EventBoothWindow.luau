@@ -3,7 +3,7 @@
 -- 2051, Design-Agent's christmas-bells spec). Opened only by a tap on the HUD's bell pill (HUD/BellPill), the event
 -- chip; nothing opens it by itself. Pictures first, from top to bottom:
 --   the day row:  the daily gift (a gift and "+50" with a bell; a tick once taken), the player's bells, and a
---                 calendar with "Ends Jan 4" (no countdown, no hurry words)
+--                 calendar with "Ends Jan 3" (no countdown, no hurry words)
 --   the present:  while a day 7, 14 or 21 present waits, the three items it may be; a tap on one's gift takes it
 --   the shop:     every item as a picture with its buff (a picture and "+2%") and its price in bells. A first tap on
 --                 the price turns it into a green tick, a second buys (a child never buys by one stray tap); an owned
@@ -27,7 +27,11 @@
 --   EventBoothWindow.onSnowOdds(fn)  fn() on its odds button
 --   (eventClear, issue 3587) clearRefresh: the end date top left and the bells top right, then one titled card per
 --   offer (Snow Globe first with an Open button, the daily gift, the Snow Crate with Odds and Buy), worded buttons.
+--   (boothKeep, issue 3897) with the clear layout the cards are built while the window is shut and the event runs, kept
+--   between opens, and only a card whose contents changed is built again (part); its pictures stay ready to draw.
 -- UI never fires remotes: BellController does.
+local ContentProvider = game:GetService("ContentProvider")
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
@@ -62,6 +66,7 @@ local GLOBE_GIFT_FLAG = "globeGift" -- (issue 3752) the red "!" on the Snow Glob
 local ALERT_RED = Color3.fromHex("E83A3A") -- the tabs' red "!" (WindowTabs)
 local CLEAR_FLAG = "eventClear" -- (issue 3587) the clear layout: clearRefresh below
 local REWARDS_ONE = "rewardsOne" -- (issue 3529) the advent calendar is a Rewards tab: no second way in here
+local KEEP_FLAG = "boothKeep" -- (issue 3897) the cards built before the open and kept: keepOn, part
 local SNOW_ID = "SnowCrate" -- the row's armed id, apart from every item id
 local CREAM_TOP, CREAM_BOTTOM = Color3.fromHex("FFFDF6"), Color3.fromHex("FFF0C9")
 local SNOW_FILL = Color3.fromHex("EEF8FF")
@@ -129,6 +134,13 @@ local globeFree = 0 -- (globeGift, issue 3752) free Snow Globe rolls waiting
 local globeListeners: { () -> () } = {}
 local snowBuyListeners: { () -> () } = {}
 local snowOddsListeners: { () -> () } = {}
+
+-- (boothKeep) what is drawn now: the whole drawing's key, and each kept piece with the key of all it shows
+local drawnKey: string? = nil
+local parts: { [string]: { key: string, gui: GuiObject? } } = {}
+local shutDraw = false -- a draw of the shut window waits for the end of this step
+local warmLayer: ScreenGui? = nil
+local warmKey = ""
 
 local function fire(list: { any }, ...: any)
 	for _, fn in list do
@@ -903,33 +915,82 @@ local function clearGift(s: Sizes, c: typeof(CLEAR.full), parent: Instance, orde
 	end)
 end
 
+-- (boothKeep) Everything in `value` as one string, a table's fields in a fixed order: a kept piece's key.
+local function keyOf(value: any): string
+	if type(value) ~= "table" then
+		return tostring(value)
+	end
+	local out: { string } = {}
+	for name, each in value do
+		table.insert(out, `{name}={keyOf(each)}`)
+	end
+	table.sort(out)
+	return `\{{table.concat(out, ";")}}`
+end
+
+local function keepOn(): boolean
+	return LiveFlags.isOn(KEEP_FLAG) and LiveFlags.isOn(CLEAR_FLAG)
+end
+
+local function armedNow(): string
+	return if armed ~= nil and os.clock() - armedAt < ARM_SECONDS then armed else ""
+end
+
+-- (boothKeep) Draws the piece `name` of `parent` with `draw` unless the one on screen was drawn for the same `key`.
+-- A nil key takes the piece away.
+local function part(name: string, key: string?, parent: Instance, draw: () -> ())
+	local was = parts[name]
+	if was and key == was.key then
+		return
+	end
+	if was and was.gui then
+		was.gui:Destroy()
+	end
+	parts[name] = nil
+	if key ~= nil then
+		draw()
+		parts[name] = { key = key, gui = parent:FindFirstChild(name) :: GuiObject? }
+	end
+end
+
 -- (eventClear) The whole window: the top strip, then the offers in one list: a waiting present, the Snow Globe, the
 -- daily gift while it waits, the Snow Crate, and the taken gift last.
 local function clearRefresh(s: Sizes, short: boolean, holder: Frame)
 	local c = if short then CLEAR.short else CLEAR.full
-	clearTop(s, holder)
-	local scroll = Instance.new("ScrollingFrame")
-	scroll.Name = "Shop"
-	scroll.LayoutOrder = 2
-	scroll.BackgroundTransparency = 1
-	scroll.BorderSizePixel = 0
-	scroll.ScrollBarThickness = 6
-	scroll.ScrollingDirection = Enum.ScrollingDirection.Y
-	scroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
-	scroll.CanvasSize = UDim2.new()
-	-- the strip is shorter than the old day row: the list takes the difference
-	scroll.Size = UDim2.new(1, 0, 0, s.shop + s.day - s.button)
-	scroll.Parent = holder
-	local inside = box("Inside", scroll)
-	inside.AutomaticSize = Enum.AutomaticSize.Y
-	inside.Size = UDim2.new(1, -10, 0, 0)
-	local insideList = row(inside, false, 2, true)
-	insideList.VerticalAlignment = Enum.VerticalAlignment.Top
-	local edge = Instance.new("UIPadding")
-	edge.PaddingBottom = UDim.new(0, SNOW_EDGE)
-	edge.Parent = inside
-	clearGift(s, c, inside, if state.gift then 5 else 9)
-	if #state.presents > 0 then
+	part("Top", state.bells, holder, function()
+		clearTop(s, holder)
+	end)
+	local scroll = holder:FindFirstChild("Shop") :: ScrollingFrame?
+	if scroll == nil then
+		local made = Instance.new("ScrollingFrame")
+		made.Name = "Shop"
+		made.LayoutOrder = 2
+		made.BackgroundTransparency = 1
+		made.BorderSizePixel = 0
+		made.ScrollBarThickness = 6
+		made.ScrollingDirection = Enum.ScrollingDirection.Y
+		made.AutomaticCanvasSize = Enum.AutomaticSize.Y
+		made.CanvasSize = UDim2.new()
+		-- the strip is shorter than the old day row: the list takes the difference
+		made.Size = UDim2.new(1, 0, 0, s.shop + s.day - s.button)
+		made.Parent = holder
+		local rows = box("Inside", made)
+		rows.AutomaticSize = Enum.AutomaticSize.Y
+		rows.Size = UDim2.new(1, -10, 0, 0)
+		local rowsList = row(rows, false, 2, true)
+		rowsList.VerticalAlignment = Enum.VerticalAlignment.Top
+		local edge = Instance.new("UIPadding")
+		edge.PaddingBottom = UDim.new(0, SNOW_EDGE)
+		edge.Parent = rows
+		scroll = made
+	end
+	local list = scroll :: ScrollingFrame
+	local inside = list:FindFirstChild("Inside") :: Frame
+	part("DailyGiftRow", keyOf({ state.gift, advent.shown, advent.ready }), inside, function()
+		clearGift(s, c, inside, if state.gift then 5 else 9)
+	end)
+	local waiting = #state.presents > 0
+	part("PresentHead", if waiting then "" else nil, inside, function()
 		local head = box("PresentHead", inside)
 		head.LayoutOrder = 2
 		head.AutomaticSize = Enum.AutomaticSize.X
@@ -937,31 +998,128 @@ local function clearRefresh(s: Sizes, short: boolean, holder: Frame)
 		row(head, true, 8, true)
 		icon(BellViewRules.PRESENT_ICON, s.icon + 8, head, 1)
 		words("Free present: pick one!", s.text, head, 2)
+	end)
+	part("Presents", if waiting then keyOf(state.presents) else nil, inside, function()
 		local presents = grid("Presents", s, inside, 3)
 		for index, r in state.presents do
 			tile(r, s, presents, index, true)
 		end
-	end
-	if gachaOn then
+	end)
+	part("SnowGlobeRow", if gachaOn then tostring(globeFree) else nil, inside, function()
 		clearGlobe(s, c, inside, 4) -- first after any waiting present: Derek's "most importantly"
-	end
+	end)
 	local snow = state.snow
-	if snow then
-		clearCrate(snow, s, c, short, inside, 6)
-	end
-	if not gachaOn then
+	part("SnowCrateRow", if snow then keyOf(snow) .. armedNow() else nil, inside, function()
+		if snow then
+			clearCrate(snow, s, c, short, inside, 6)
+		end
+	end)
+	part("Items", if gachaOn then nil else keyOf(state.rows) .. armedNow(), inside, function()
 		local shop = grid("Items", s, inside, 7)
 		for index, r in state.rows do
 			tile(r, s, shop, index, false)
 		end
-	end
+	end)
 	-- (roomFill, issue 3646) a short offer list spreads over the list's room, no blank band under the last card
-	RoomFill.spread(scroll, inside)
+	RoomFill.spread(list, inside)
+end
+
+-- (boothKeep) The event runs, so the window may be opened (UI.setBells).
+local function offered(): boolean
+	local w = window
+	return w ~= nil and w.layer:GetAttribute("Offered") == true
+end
+
+-- (boothKeep) Keeps the window's pictures ready to draw while the event runs: each drawn at 1 px, all but see-through,
+-- in a layer under everything (UI/CrateShelf's way), so the first open never waits for Roblox to decode one.
+local function warm()
+	local w = window
+	local ids: { string } = {}
+	if w ~= nil and keepOn() and offered() then
+		local seen: { [string]: boolean } = {}
+		for _, piece in w.card:GetDescendants() do
+			if piece:IsA("ImageLabel") and piece.Image ~= "" and not seen[piece.Image] then
+				seen[piece.Image] = true
+				table.insert(ids, piece.Image)
+			end
+		end
+	end
+	table.sort(ids)
+	local key = table.concat(ids, " ")
+	if key == warmKey then
+		return
+	end
+	local old = warmLayer
+	if old then
+		old:Destroy()
+	end
+	warmLayer, warmKey = nil, key
+	local player = Players.LocalPlayer
+	local playerGui = if player then player:FindFirstChildOfClass("PlayerGui") else nil
+	if playerGui == nil or #ids == 0 then
+		return
+	end
+	local layer = Instance.new("ScreenGui")
+	layer.Name = "EventBoothWarm"
+	layer.ResetOnSpawn = false
+	layer.IgnoreGuiInset = true
+	layer.DisplayOrder = -1000
+	local labels: { Instance } = {}
+	for _, id in ids do
+		local label = Instance.new("ImageLabel")
+		label.Name = "Warm"
+		label.BackgroundTransparency = 1
+		label.BorderSizePixel = 0
+		label.Size = UDim2.fromOffset(1, 1)
+		label.ImageTransparency = 0.99
+		label.Active = false
+		label.Image = id
+		label.Parent = layer
+		table.insert(labels, label)
+	end
+	layer.Parent = playerGui
+	warmLayer = layer
+	task.spawn(function()
+		pcall(function()
+			ContentProvider:PreloadAsync(labels)
+		end)
+	end)
+end
+
+-- (boothKeep) Draws the shut window once this step's changes are all in: a gain sets several values one by one.
+local function drawShut()
+	if shutDraw then
+		return
+	end
+	shutDraw = true
+	task.defer(function()
+		shutDraw = false
+		local w = window
+		if w and not w.layer.Visible then
+			if offered() then
+				EventBoothWindow.draw()
+			end
+			warm()
+		end
+	end)
 end
 
 function EventBoothWindow.refresh()
+	local w = window
+	if w == nil then
+		return
+	end
+	if w.layer.Visible then
+		EventBoothWindow.draw()
+	elseif keepOn() or warmLayer ~= nil then
+		drawShut()
+	end
+end
+
+-- Draws the window as it should look now; `refresh` says when.
+function EventBoothWindow.draw()
 	local w, holder = window, content
-	if w == nil or holder == nil or not w.layer.Visible then
+	if w == nil or holder == nil then
 		return
 	end
 	local scale, short = Kit.screenScale()
@@ -971,10 +1129,34 @@ function EventBoothWindow.refresh()
 	s.button = tap
 	s.day = tap + (if short then 0 else 8)
 	s.tile = Vector2.new(s.tile.X, 28 + s.pic + s.icon + tap)
-	local camera = Workspace.CurrentCamera
-	local screen = (if camera then camera.ViewportSize.X else 1280) / scale
-	local width = math.min(Window.wide(s.width, w), screen - SCREEN_MARGIN)
-	Window.fit(w, width, s.band, s.title, s.badge)
+	if w.layer.Visible then -- a shut window is placed as it opens
+		local camera = Workspace.CurrentCamera
+		local screen = (if camera then camera.ViewportSize.X else 1280) / scale
+		local width = math.min(Window.wide(s.width, w), screen - SCREEN_MARGIN)
+		Window.fit(w, width, s.band, s.title, s.badge)
+	end
+	-- (boothKeep) what every piece reads: the screen, the looks behind a switch and the device's words
+	local key: string? = nil
+	if keepOn() then
+		local reads: { any } = {
+			short,
+			scale,
+			tap,
+			tostring(giftTop()),
+			tostring(shortTop()),
+			SureButton.isOn(),
+			LiveFlags.isOn(GLOBE_GIFT_FLAG),
+			LiveFlags.isOn(REWARDS_ONE),
+			if LiveFlags.isOn("padGaps") then DeviceWords.say("Tap") else "",
+		}
+		key = keyOf(reads)
+		if key == drawnKey then
+			clearRefresh(s, short, holder)
+			return
+		end
+	end
+	drawnKey = key
+	parts = {}
 	for _, child in holder:GetChildren() do
 		if child:IsA("GuiObject") then
 			child:Destroy()
@@ -1120,6 +1302,13 @@ function EventBoothWindow.build(root: Instance): Frame
 	end)
 	w.layer:GetPropertyChangedSignal("Visible"):Connect(function()
 		armed = nil
+		if w.layer.Visible and drawnKey ~= nil then
+			-- (boothKeep) a kept list opens at its top, as a fresh one does
+			local scroll = w.body:FindFirstChild("Shop", true) :: ScrollingFrame?
+			if scroll then
+				scroll.CanvasPosition = Vector2.zero
+			end
+		end
 		EventBoothWindow.refresh()
 	end)
 	local holder = box("Booth", w.body)
@@ -1132,6 +1321,12 @@ function EventBoothWindow.build(root: Instance): Frame
 	local camera = Workspace.CurrentCamera
 	if camera then
 		camera:GetPropertyChangedSignal("ViewportSize"):Connect(EventBoothWindow.refresh)
+	end
+	-- (boothKeep) built as soon as the event is on offer and the switches are read, and let go when it ends
+	w.layer:GetAttributeChangedSignal("Offered"):Connect(EventBoothWindow.refresh)
+	for _, flag in { KEEP_FLAG, CLEAR_FLAG } do
+		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
+			:Connect(EventBoothWindow.refresh)
 	end
 	return w.layer
 end

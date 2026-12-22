@@ -10,8 +10,10 @@
 --   HelpersWindow.onRename(fn)         fn(id) when Rename is pressed
 --   HelpersWindow.onLook(fn)           fn(id) when a hired helper's outfit button is pressed (switch helperLooks)
 --   HelpersWindow.onPass(fn)           fn() when Lou's See the pass is pressed
---   HelpersWindow.setPets(pets)        the player's pets (CrateRules.Pet list), for the pet box on each hired row
---   HelpersWindow.onPet(fn)            fn(id) when a helper's pet box is pressed (UI opens Pets with their slot picked)
+--   HelpersWindow.setPets(pets, second)  the player's pets (CrateRules.Pet list), for the pet box on each hired row;
+--                                      `second` is the Second pet slot pass (helperPetTwo: a second box)
+--   HelpersWindow.onPet(fn)            fn(id, index) when a helper's pet box is pressed (UI opens Pets with that slot,
+--                                      1 or 2, picked)
 --   HelpersWindow.setTub(view)         (helperTabs) the Your tub tab (HelperTabRules.view), nil while there is none
 --   HelpersWindow.onTub(fn)            (helperTabs) fn(id) when the Your tub tab's green button is pressed
 --   HelpersWindow.choose(name)         (helperTabs) the tab to show (the UI gate's scenes use it)
@@ -129,9 +131,10 @@ local levelListeners: { (id: string) -> () } = {}
 local renameListeners: { (id: string) -> () } = {}
 local lookListeners: { (id: string) -> () } = {}
 local passListeners: { () -> () } = {}
-local petListeners: { (id: string) -> () } = {}
+local petListeners: { (id: string, index: number) -> () } = {}
 local hireListeners: { (id: string) -> () } = {}
 local pets: { CrateRules.Pet } = {}
+local secondSlot = false -- the Second pet slot pass, for the second pet box (helperPetTwo)
 local tubView: HelperTabRules.View? = nil
 local tubListeners: { (id: string) -> () } = {}
 local chosenTab: string = HelperTabRules.opening()
@@ -215,12 +218,103 @@ local function narrowLevelWidth(s: Sizes): number
 	return math.ceil(widest) + BUTTON_PAD
 end
 
+-- The pet box on a hired row: the pet in their slot `index`, or a paw; a tap opens Pets with that slot picked.
+local function petBox(
+	row: HelperViewRules.Row,
+	index: number,
+	pet: CrateRules.Pet?,
+	size: number,
+	parent: Frame
+)
+	local box = frame(if index == 1 then "Pet" else `Pet{index}`, parent)
+	box.LayoutOrder = index - 2 -- before Takes (1)
+	box.Size = UDim2.fromOffset(size, size)
+	box.BackgroundTransparency = 0
+	box.BackgroundColor3 = Kit.WHITE
+	Kit.corner(box, UDim.new(0, 14))
+	local boxEdge = Kit.stroke(box, 3)
+	boxEdge.Color = if pet then Kit.INK else Kit.INK_SOFT
+	if pet then
+		local tile = Portraits.draw(pet.kind, CrateRules.rarityOf(pet.kind) or "Common", box, true)
+		if LiveFlags.isOn("slotPics") then
+			-- (slotPics, issue 1862) the whole square in the pet's rarity colour, not a circle on white
+			box.BackgroundColor3 = tile.BackgroundColor3
+		end
+	else
+		local paw = frame("Icon", box)
+		paw.AnchorPoint = Vector2.new(0.5, 0.5)
+		paw.Position = UDim2.fromScale(0.5, 0.5)
+		paw.Size = UDim2.fromScale(0.6, 0.6)
+		Icons.draw(PawLess.icon("pet"), paw, true)
+		Kit.plusBadge(box)
+	end
+	local tap = Instance.new("TextButton")
+	tap.Name = "Tap"
+	tap.Text = ""
+	tap.BackgroundTransparency = 1
+	tap.Size = UDim2.fromScale(1, 1)
+	tap.ZIndex = 4
+	tap:SetAttribute(
+		"Says",
+		if pet
+			then DeviceWords.say(`{row.name}'s pet {pet.kind}. Tap to change`) -- (deviceWords)
+			else `Give {row.name} a pet`
+	)
+	tap.Parent = box
+	tap.Activated:Connect(function()
+		for _, listener in petListeners do
+			task.spawn(listener, row.id, index)
+		end
+	end)
+end
+
+-- Whether a row shows its pet box, and the pet of its second one: (helperPetTwo, issue 3928) with the Second pet slot
+-- pass and a pet in both of the helper's slots.
+local function petsOn(row: HelperViewRules.Row): (boolean, CrateRules.Pet?)
+	local shown = row.hired
+		and LiveFlags.isOn(HelperViewRules.PETS_FLAG)
+		and LiveFlags.isOn(CrateRules.FLAG)
+	local two = if shown and LiveFlags.isOn(HelperViewRules.PET_TWO_FLAG)
+		then HelperViewRules.secondPetOf(row.id, pets, secondSlot)
+		else nil
+	return shown, two
+end
+
+-- On a narrow window (a phone with bigger text) the pet boxes, Takes and Level up leave the name too little room, so
+-- Takes and Level up go on two lines each: the name is never cut with "..." (issue 838). A row with two pet boxes
+-- does so as soon as its stats would lose the word "speed" (helperPetTwo).
+local function needsTwoLines(
+	row: HelperViewRules.Row,
+	s: Sizes,
+	rowW: number,
+	buttonH: number
+): boolean
+	local shown, two = petsOn(row)
+	local boxes = if not shown then 0 elseif two then 2 else 1
+	local wide = boxes * (buttonH + BUTTON_GAP) + modeWidth(s) + levelWidth(s) + 2 * BUTTON_GAP
+	local room = rowW - (s.who + 12 + 4) - wide
+	local nameW = math.min(
+		math.max(measure(row.name, s.name), measure(HelperViewRules.say(row), s.say)),
+		NAME_ROOM
+	)
+	if room < nameW then
+		return true
+	end
+	if two == nil or not LiveFlags.isOn(HelperViewRules.STATS_FLAG) then
+		return false
+	end
+	local stat = HelperViewRules.statText(row, 2) or ""
+	local gain = HelperViewRules.nextText(row, 2) or ""
+	return room - 20 < math.max(measure(stat, s.say), measure(gain, s.say))
+end
+
 local function drawRow(
 	row: HelperViewRules.Row,
 	order: number,
 	s: Sizes,
 	parent: Frame,
-	rowW: number
+	rowW: number,
+	allTwo: boolean -- (helperPetTwo) every row's Takes and Level up on two lines, so the buttons line up
 )
 	local scale = Kit.screenScale()
 	local tap = math.ceil(MIN_TAP / scale)
@@ -344,63 +438,15 @@ local function drawRow(
 	rightList.Padding = UDim.new(0, BUTTON_GAP)
 	rightList.Parent = right
 	local used = 0
-	-- on a narrow window (a phone with bigger text) the pet box, Takes and Level up leave the name too little room, so
-	-- Takes and Level up go on two lines each: the name is never cut with "..." (issue 838)
-	local petShown = row.hired
-		and LiveFlags.isOn(HelperViewRules.PETS_FLAG)
-		and LiveFlags.isOn(CrateRules.FLAG)
-	local wide = (if petShown then buttonH + BUTTON_GAP else 0)
-		+ modeWidth(s)
-		+ levelWidth(s)
-		+ 2 * BUTTON_GAP
-	local nameW = math.min(
-		math.max(measure(row.name, s.name), measure(HelperViewRules.say(row), s.say)),
-		NAME_ROOM
-	)
-	local twoLines = row.hired and rowW - (s.who + 12 + 4) - wide < nameW
+	local petShown, petTwo = petsOn(row)
+	local twoLines = row.hired and (allTwo or needsTwoLines(row, s, rowW, buttonH))
 	if petShown then
-		-- the pet box: their pet, or a paw; a tap opens Pets with this helper's slot picked
-		local pet = HelperViewRules.petOf(id, pets)
-		local box = frame("Pet", right)
-		box.LayoutOrder = 0
-		box.Size = UDim2.fromOffset(buttonH, buttonH)
-		box.BackgroundTransparency = 0
-		box.BackgroundColor3 = Kit.WHITE
-		Kit.corner(box, UDim.new(0, 14))
-		local boxEdge = Kit.stroke(box, 3)
-		boxEdge.Color = if pet then Kit.INK else Kit.INK_SOFT
-		if pet then
-			local tile =
-				Portraits.draw(pet.kind, CrateRules.rarityOf(pet.kind) or "Common", box, true)
-			if LiveFlags.isOn("slotPics") then
-				-- (slotPics, issue 1862) the whole square in the pet's rarity colour, not a circle on white
-				box.BackgroundColor3 = tile.BackgroundColor3
-			end
-		else
-			local paw = frame("Icon", box)
-			paw.AnchorPoint = Vector2.new(0.5, 0.5)
-			paw.Position = UDim2.fromScale(0.5, 0.5)
-			paw.Size = UDim2.fromScale(0.6, 0.6)
-			Icons.draw(PawLess.icon("pet"), paw, true)
-			Kit.plusBadge(box)
-		end
-		local petTap = Instance.new("TextButton")
-		petTap.Name = "Tap"
-		petTap.Text = ""
-		petTap.BackgroundTransparency = 1
-		petTap.Size = UDim2.fromScale(1, 1)
-		petTap.ZIndex = 4
-		petTap:SetAttribute(
-			"Says",
-			if pet
-				then DeviceWords.say(`{row.name}'s pet {pet.kind}. Tap to change`) -- (deviceWords)
-				else `Give {row.name} a pet`
-		)
-		petTap.Parent = box
-		petTap.Activated:Connect(function()
-			tell(petListeners, id)
-		end)
+		petBox(row, 1, HelperViewRules.petOf(id, pets), buttonH, right)
 		used += buttonH + BUTTON_GAP
+		if petTwo then
+			petBox(row, 2, petTwo, buttonH, right)
+			used += buttonH + BUTTON_GAP
+		end
 	end
 	if row.hired then
 		local modeText = HelperViewRules.modeText(row)
@@ -668,8 +714,16 @@ function redraw()
 		focusTub = false
 		return
 	end
+	local rowW = width - 2 * s.pad - 20
+	-- (helperPetTwo) once a row with two pet boxes needs its buttons on two lines, every row does the same
+	local buttonH = math.max(s.button, math.ceil(MIN_TAP / scale))
+	local allTwo = false
+	for _, row in rows do
+		local _, two = petsOn(row)
+		allTwo = allTwo or (two ~= nil and needsTwoLines(row, s, rowW, buttonH))
+	end
 	for index, row in rows do
-		drawRow(row, index, s, p.rowsFrame, width - 2 * s.pad - 20)
+		drawRow(row, index, s, p.rowsFrame, rowW, allTwo)
 	end
 end
 
@@ -705,15 +759,15 @@ function HelpersWindow.onPass(fn: () -> ())
 	table.insert(passListeners, fn)
 end
 
-function HelpersWindow.setPets(newPets: { CrateRules.Pet })
-	pets = newPets
+function HelpersWindow.setPets(newPets: { CrateRules.Pet }, second: boolean?)
+	pets, secondSlot = newPets, second == true
 	local p = parts
 	if p and p.window.layer.Visible then
 		redraw()
 	end
 end
 
-function HelpersWindow.onPet(fn: (id: string) -> ())
+function HelpersWindow.onPet(fn: (id: string, index: number) -> ())
 	table.insert(petListeners, fn)
 end
 

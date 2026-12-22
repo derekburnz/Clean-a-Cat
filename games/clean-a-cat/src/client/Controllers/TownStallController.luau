@@ -198,7 +198,7 @@ local function addPrompt(model: Model)
 	local prompt = Instance.new("ProximityPrompt")
 	prompt.Name = PROMPT_NAME
 	prompt.ActionText = "Shop"
-	prompt.ObjectText = "Travelling Stall"
+	prompt.ObjectText = "Market"
 	prompt.HoldDuration = 0
 	prompt.MaxActivationDistance = TownStallRules.REACH - 6 -- inside the server's reach
 	prompt.RequiresLineOfSight = false

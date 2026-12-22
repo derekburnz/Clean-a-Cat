@@ -192,7 +192,9 @@ def _ground(b):
     b.cyl_base((0, 0, Z_GRASS - 1.0), MAP_R, 1.0, GROUND, segments=48, bevel=False)
     for r, top, sw in LAWN_RINGS:                       # the paved rings between the walks (once mown lawns)
         _disc(b, r, top, sw)
-    b.cyl_base((0, 0, 0.0), SQUARE_R, Z_SQUARE, "paving_light", segments=48, bevel=False)
+    # the square: a pink plate whose edge is the rim, the paving on it 3 in (issue 3913: 24 blocks made the rim)
+    b.cyl_base((0, 0, 0.0), SQUARE_R, Z_SQUARE - 0.06, "fur_rose", segments=48, bevel=False)
+    b.cyl_base((0, 0, 0.2), SQUARE_R - 3.0, Z_SQUARE - 0.2, "paving_light", segments=48, bevel=False)
     _band(b, PROM[0], PROM[1], Z_PROM, "paving_sand", 36)
     # (issue 3608) a bank round the promenade's outer rim, so its edge does not stand 0.4 over the ground; paved
     # like the ground since issue 3727
@@ -200,6 +202,8 @@ def _ground(b):
     chord = 2 * (PROM[1] + BANK) * math.tan(math.pi / n) + 0.1
     for i in range(n):
         brg = 360.0 * (i + 0.5) / n
+        if min(_off(brg, plot_bearing(k)) for k in range(1, PLOTS + 1)) < 6.0:
+            continue                                    # under a forecourt, out of sight (issue 3913)
         x, y = at(PROM[1] + BANK / 2 - 0.02, brg)
         h = Z_PROM - Z_GRASS + 0.04 + 0.003 * (i % 2)
         b.wedge((x, y, Z_GRASS - 0.06 + h / 2), (chord, BANK, h), GROUND, bevel=False,
@@ -214,9 +218,9 @@ def _ground(b):
         fy0, fy1 = RING_R + PLOT_Y[0] - FORE, RING_R + PLOT_Y[0] + 2.0
         x, y = at((fy0 + fy1) / 2, brg)
         _slab(b, x, y, Z_FORE, 2 * PLOT_HALF_W, fy1 - fy0, "paving_sand", rz(brg))
-        # the front walk: from under the square to the spa's apron, big cream slabs with sand joints between tan
+        # the front walk: from the square's edge (its pink rim runs on past it) to the spa's apron, big cream slabs with sand joints between tan
         # edge bands (Cat Cafe's kerbed walks)
-        r0, r1 = SQUARE_R - 4.0, RING_R + PLOT_Y[0] + 0.5
+        r0, r1 = SQUARE_R - 0.5, RING_R + PLOT_Y[0] + 0.5
         x, y = at((r0 + r1) / 2, brg)
         _slab(b, x, y, Z_WALK, WALK_W, r1 - r0, "paving_light", rz(brg))
         e0, e1 = SQUARE_R + 0.6, r1 - 0.6           # the bands stop short of the apron's front edge: their top is its top
@@ -239,12 +243,11 @@ def _ground(b):
 
 
 def _square(b):
-    """Bubble Square's pattern, a town circle (#2173, repaved in issue 2324): a pink rim round its edge, sun ray
+    """Bubble Square's pattern, a town circle (#2173, repaved in issue 2324): a pink rim round its edge (`_ground`), sun ray
     joints across the outer paving (a long and a short one by turns, none on a walk's line), a tan ring road between
     two cream lines, and in the middle the round island: a cream curb and a lawn one step up, the pool standing in
     it. A paw stripe runs from each spa's walk in to the ring road, so every door has a straight way in. The rings
     are round plates laid one on another, each 0.03 higher than the one it lies on."""
-    _band(b, SQUARE_R - 3.0, SQUARE_R, Z_SQUARE + 0.06, "fur_rose", 24)
     _disc(b, ROAD[1] + 1.2, Z_SQUARE + 0.03, "spa_cream")
     _disc(b, ROAD[1] - 0.3, Z_SQUARE + 0.06, "paving_tan")
     _disc(b, ROAD[0] + 0.3, Z_SQUARE + 0.09, "spa_cream")
@@ -593,7 +596,7 @@ def _far(far, peaks):
 
 def _barrier(mat):
     b = Builder()
-    b.ring((0, 0, 19.9), WALL_R + 1.0, 2.0, 40.0, "metal", segments=28, bevel=False)
+    b.ring((0, 0, 19.9), WALL_R + 1.0, 2.0, 40.0, "metal", segments=16, bevel=False)    # never seen: 16 do (issue 3913)
     ob = b.finalize(NAME + "_Barrier", mat, bevel=0)
     ob.hide_render = True
     return ob

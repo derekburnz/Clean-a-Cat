@@ -31,6 +31,7 @@ areas: [gameplay, model, design, vfx]
 - The player lives at the spa; the town holds stations to visit (leaderboards, limited stock, event booth, free cat stand). (2026-12-08)
 - **Leaderboards:** a playtime board, in place of Top Washers. (2026-12-16)
 - **First town gift** is scripted to be a crate or better. Reveal endings feel good. (2026-12-16)
+- **Town presents clear fast:** the checkmark comes in with the prize. "presents around map should pop up the checkmark to clear it faster"; a tap skips the animation: "making tapping/clicking in gift menu skip animation" (2026-12-22, issue 3896, switch `giftTick`)
 - Snowy town look is for the event only. (2026-12-08)
 - **Day and night change slowly,** over several seconds, never a quick flash between spa and town. "the night to day switch too fast" (2026-12-19, issue 3605, switch `skySlow`)
 - More patterned wallpapers and sign skins, not only solid colours. (2026-12-12)
