@@ -461,17 +461,18 @@ function GuideController.Start()
 	player:GetAttributeChangedSignal(GuideRules.READY_ATTRIBUTE):Connect(refresh)
 	UI.onGuidePress(pressed)
 	-- (mudSure) which waiting cat is the muddiest; a Go arrow on the counter follows it when the line moves up
-	Remotes.event("CustomerQueue").OnClientEvent:Connect(function(_: unknown, _: unknown, dirts: unknown)
-		lineDirts = QueueViewRules.cleanDirt(dirts)
-		if
-			LiveFlags.isOn(MudGoalRules.FLAG)
-			and line.phase == GoTubRules.CAT
-			and muddyPlace() ~= nil
-			and place(LINE_SPOT) ~= line.spot
-		then
-			lineShow(GoTubRules.CAT)
-		end
-	end)
+	Remotes.event("CustomerQueue").OnClientEvent
+		:Connect(function(_: unknown, _: unknown, dirts: unknown)
+			lineDirts = QueueViewRules.cleanDirt(dirts)
+			if
+				LiveFlags.isOn(MudGoalRules.FLAG)
+				and line.phase == GoTubRules.CAT
+				and muddyPlace() ~= nil
+				and place(LINE_SPOT) ~= line.spot
+			then
+				lineShow(GoTubRules.CAT)
+			end
+		end)
 	-- (goArrow) the guided Build row lit again when the window opens from its HUD button
 	UI.onOpened(function(name: string)
 		local g = guided

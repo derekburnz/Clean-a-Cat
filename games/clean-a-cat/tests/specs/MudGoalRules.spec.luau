@@ -30,16 +30,14 @@ return function()
 				return flag ~= GuideRules.LEVELS_FLAG and flag ~= GuideRules.END_FLAG
 			end
 			local at = GuideRules.VARIETY_BASE
-				+ (
-					function(): number
-						for index, which in GuideRules.VARIETY do
-							if which.id == GuideRules.DIRTY_STEP then
-								return index
-							end
+				+ (function(): number
+					for index, which in GuideRules.VARIETY do
+						if which.id == GuideRules.DIRTY_STEP then
+							return index
 						end
-						return 0
 					end
-				)()
+					return 0
+				end)()
 			local guide = { at = at, count = 0 }
 			expect(GuideRules.stepNow(at, isOn).goal).to.equal(2)
 			for _ = 1, 2 do
