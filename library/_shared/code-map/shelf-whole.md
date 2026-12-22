@@ -1,0 +1,1 @@
+- Crates window whole on every open (shelfWhole, issue 3874): `client/UI/CrateShelf.luau` (drawAhead draws the cards while Pets is open, whenReady holds the tap until the pictures are ready, KEEP_WARM), `shared/CrateShelfRules.luau` (cardsKey: the same cards keep the shelf), `client/UI/init.luau` (setCrateShelf). Gate scene `uigate-scenes/ShelfWhole.luau`.
