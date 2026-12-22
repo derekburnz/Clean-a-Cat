@@ -1280,8 +1280,10 @@ function PetsWindow.redraw()
 	local listH = math.max(tileH + (if tidy then 8 else 0), math.min(s.listH, room))
 	p.scroll.Size = UDim2.new(1, 0, 0, listH)
 	local lines = math.ceil(#groups / s.cols)
+	-- the rows and the list's padding, 4 above and 4 below: with 4 in all the last row's outline was cut at the end
+	-- of the scroll (issue 3861)
 	p.scroll.CanvasSize =
-		UDim2.fromOffset(0, lines * tileH + math.max(lines - 1, 0) * s.tileGap + 4)
+		UDim2.fromOffset(0, lines * tileH + math.max(lines - 1, 0) * s.tileGap + 8)
 	local fewWords = shortLines(groups, s, cellW)
 	if keepTiles then
 		-- what every tile is drawn from besides its own group: sizes, scale, words and the switches it reads
