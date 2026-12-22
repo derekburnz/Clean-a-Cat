@@ -21,11 +21,11 @@ export type Roof = { id: string, base: string, name: string, own: boolean }
 
 local function roof(base: string, name: string, own: boolean): Roof
 	return table.freeze({
-			id = base .. RoofLookRules.TAIL,
-			base = base,
-			name = name,
-			own = own,
-		}) :: Roof
+		id = base .. RoofLookRules.TAIL,
+		base = base,
+		name = name,
+		own = own,
+	}) :: Roof
 end
 
 -- In the order of PassWearRules.ITEMS.theme.
