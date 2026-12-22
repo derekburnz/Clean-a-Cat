@@ -76,34 +76,52 @@ return function()
 		end)
 
 		it(
-			"puts a running event first with its known pictures, and lets it go after its last day",
+			"keeps a running event in its place by date with its known pictures, until its last day",
 			function()
 				local news = {
-					{ icon = "Star", name = "Big 1", date = "2026-12-15" },
-					{ icon = "Star", name = "Big 2", date = "2026-12-14" },
-					{ icon = "Star", name = "Big 3", date = "2026-12-13" },
 					{
 						icon = "Calendar",
 						name = "Event",
-						date = "2026-12-08",
+						date = "2026-12-14",
 						last = "2026-12-16",
 						pics = { "Gift", "Mystery", "Bell" },
 					},
+					{ icon = "Star", name = "Big 1", date = "2026-12-15" },
+					{ icon = "Star", name = "Big 2", date = "2026-12-13" },
+					{ icon = "Star", name = "Big 3", date = "2026-12-12" },
 				}
 				local face = BoardReadViewRules.face(board(news), NOW, known, nil)
-				expect(face.rows[1].name).to.equal("Event")
-				expect(face.rows[1].event).to.equal(true)
-				expect(face.rows[1].fresh).to.equal(false)
-				expect(#face.rows[1].pics).to.equal(2)
-				expect(face.rows[2].name).to.equal("Big 1")
-				expect(face.rows[2].fresh).to.equal(true)
 				expect(#face.rows).to.equal(3)
+				expect(face.rows[1].name).to.equal("Big 1")
+				expect(face.rows[1].fresh).to.equal(true)
+				expect(face.rows[2].name).to.equal("Event")
+				expect(face.rows[2].event).to.equal(true)
+				expect(face.rows[2].fresh).to.equal(false)
+				expect(#face.rows[2].pics).to.equal(2)
+				expect(face.rows[3].name).to.equal("Big 2")
 				expect(face.foot).to.equal("Look to read the older news.")
 				local later = BoardReadViewRules.face(board(news), NOW + 24 * 3600, known, nil)
-				expect(later.rows[1].name).to.equal("Big 1")
-				expect(later.rows[3].name).to.equal("Big 3")
+				expect(later.rows[2].name).to.equal("Event")
+				expect(later.rows[2].event).to.equal(false)
 			end
 		)
+
+		it("leaves an old running event off the face when three updates are newer", function()
+			local face = BoardReadViewRules.face(
+				board({
+					{ icon = "Calendar", name = "Event", date = "2026-12-08", last = "2026-12-24" },
+					{ icon = "Star", name = "Big 1", date = "2026-12-15" },
+					{ icon = "Star", name = "Big 2", date = "2026-12-14" },
+					{ icon = "Star", name = "Big 3", date = "2026-12-13" },
+				}),
+				NOW,
+				known,
+				nil
+			)
+			for index, name in { "Big 1", "Big 2", "Big 3" } do
+				expect(face.rows[index].name).to.equal(name)
+			end
+		end)
 
 		it("keeps an event past the twelve newest", function()
 			local news: { any } =
@@ -113,7 +131,8 @@ return function()
 			end
 			local cleaned = board(news)
 			expect(#cleaned.news).to.equal(BoardRules.WINDOW_MAX)
-			expect(BoardReadViewRules.face(cleaned, NOW, known, nil).rows[1].name).to.equal("Event")
+			local main = BoardReadViewRules.window(cleaned, NOW, known).main
+			expect(main[#main].name).to.equal("Event")
 		end)
 
 		it("fills empty rows with small fixes and words the foot", function()
@@ -128,8 +147,10 @@ return function()
 				nil
 			)
 			expect(#face.rows).to.equal(3)
-			expect(face.rows[1].name).to.equal("Big 1")
-			expect(face.rows[2].fresh).to.equal(true)
+			expect(face.rows[1].name).to.equal("Fix 1")
+			expect(face.rows[1].fresh).to.equal(true)
+			expect(face.rows[2].name).to.equal("Fix 2")
+			expect(face.rows[3].name).to.equal("Big 1")
 			expect(face.foot).to.equal("Thank you for your ideas! Look to see them.")
 			local one = BoardReadViewRules.face(
 				board({
@@ -179,9 +200,10 @@ return function()
 					known
 				)
 				expect(#window.main).to.equal(2)
-				expect(window.main[1].name).to.equal("Event")
-				expect(window.main[2].more).to.equal("Longer words.")
-				expect(window.main[2].fresh).to.equal(true)
+				expect(window.main[1].more).to.equal("Longer words.")
+				expect(window.main[1].fresh).to.equal(true)
+				expect(window.main[2].name).to.equal("Event")
+				expect(window.main[2].fresh).to.equal(false)
 				expect(#window.small).to.equal(1)
 				expect(window.small[1].more).to.equal("Short.")
 			end
