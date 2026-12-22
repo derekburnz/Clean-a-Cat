@@ -9,6 +9,7 @@
 	STEP. Then:
 	  - each STAND spot in the model has a solid top within 0.6 studs under it and room for a body,
 	  - each STAND spot's cell is reached from the spawn,
+	  - each WALLED spot is solid wall, with no room for a body,
 	  - each USE spot (stations, stands, boards) has a reached cell within REACH studs, so its prompt can be used.
 	Solid means CanCollide; a see-through collider still blocks, as it does in the game.
 
@@ -29,7 +30,7 @@ local PLOTS = {
 }
 local MARGIN = 12 -- studs of street walked around the plot's box: the pavement in front, where the line and the opening are
 -- where people stand: the player's spawn, the line's mats, the counter places, the lobby seats' fronts, the pick up,
--- the opening and the back doors
+-- the opening and the back door
 local STAND = {
 	"SpotSpawn",
 	"SpotDoorWay",
@@ -46,6 +47,10 @@ local STAND = {
 	"SpotOpening",
 	"SpotBox",
 	"SpotGardenDoor",
+}
+-- markers of the old VIP Room doorway: solid back wall since issue 3962 (one back door, the Cat Hotel's), so a body
+-- must NOT fit there; room for one means the second hole is back
+local WALLED = {
 	"SpotVipDoor",
 	"SpotGardenSide",
 }
@@ -250,6 +255,15 @@ local function checkPlot(pair)
 			check(
 				reached[key(math.floor(spot.X), math.floor(spot.Z))] == true,
 				`{assetName}: {name} cannot be walked to from the spawn`
+			)
+		end
+	end
+	for _, name in WALLED do
+		local spot = spotOf(model, name)
+		if spot then
+			check(
+				not roomy(parts, spot.X, spot.Z, spot.Y),
+				`{assetName}: {name} is open, a second doorway in the back wall (issue 3962: only the hotel's)`
 			)
 		end
 	end

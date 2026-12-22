@@ -439,7 +439,8 @@ local function onLine(id: string, item: Item, isOn: IsOn): Item
 	end
 	local tiers = isOn(SpaTierRules.FLAG)
 	local seconds = BuildLineRules.seconds(id, item.seconds, isOn(BuildLineRules.QUICK_FLAG))
-	local requires = BuildLineRules.requires(id, item.requires, inGame, tiers)
+	local early = isOn(BuildLineRules.EARLY_FLAG)
+	local requires = BuildLineRules.requires(id, item.requires, inGame, tiers, early)
 	local tier: number? = nil
 	local needs: { string }? = item.needs
 	local needsKey = ""

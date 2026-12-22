@@ -68,7 +68,7 @@ LooksPackRules.ACCESSORY_FLAG = "accessoryPacks"
 -- An accessory pack is sold only while it is on too: with it off two of a pack's three pieces could not be seen or worn.
 LooksPackRules.ACCESSORY_SHOWN_FLAG = "petAccessories"
 
--- The packs, in the Shop's order. Prices are Roblox's (SaleRules.REGULAR_PRODUCTS): 199 each for Stylish and Royal (lowered 2026-12-16).
+-- The packs, in the Shop's order. Prices are Roblox's (SaleRules.REGULAR_PRODUCTS): every pack is 199 (Derek 2026-12-22, issue 3998).
 LooksPackRules.PACKS = table.freeze({
 	pack("StylishPack", "Stylish Pack", "Cool cap, gold chain, disco spa", "ShopPackStylish", {
 		"CoolCap",
@@ -78,7 +78,7 @@ LooksPackRules.PACKS = table.freeze({
 		"Tiara",
 		"PearlCollar",
 	}, { "Royal" }),
-	-- (accessoryPacks) 399 and 599 like the two above
+	-- (accessoryPacks) the two accessory packs
 	-- (issue 3045) their lines are short on purpose: a longer one was cut off with "..." on every tablet, desktop
 	-- and console (UI gate scene ShopPacksFour); keep a new pack's line to about 28 letters
 	pack(
