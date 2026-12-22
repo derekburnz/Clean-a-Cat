@@ -1,0 +1,1 @@
+- `tagLevel` (issue 3911): needs `counterCards`, `counterSlim` and `tagSteady`. The face bubble and heart bar over every waiting cat hang in one row, with no place lifted. May go live once Derek has seen three or more waiting cats on dev, from the tubs and from the lobby, in one straight row with no bar over another.
