@@ -29,6 +29,7 @@ local Kit = require(script.Parent:WaitForChild("Kit"))
 local OddsBadge = require(script.Parent:WaitForChild("OddsBadge"))
 local QuestTabs = require(script.Parent:WaitForChild("QuestTabs"))
 local RoomFill = require(script.Parent:WaitForChild("RoomFill"))
+local SmallFit = require(script.Parent:WaitForChild("SmallFit"))
 local Window = require(script.Parent:WaitForChild("Window"))
 
 local QuestBook = {}
@@ -46,6 +47,7 @@ local BAR_FILL = Color3.fromHex("4FCF93")
 local SCREEN_MARGIN = 64 -- design px kept clear beside the window
 local SHORT_SHIFT = 8 -- design px below the middle on a short screen (Window's default is 33)
 local MIN_TAP = 44 -- real px
+local NOTE_LEAST = 190 -- (smallFit) design px: the reset line's least room in the tab row
 
 -- Sizes in design pixels: full, then compact for a short screen (a phone held sideways).
 local SIZES = {
@@ -788,6 +790,7 @@ local function redrawTabs(p: Parts, s: Sizes, scale: number, short: boolean)
 	-- (questClaimRow, issue 3780) the Claim all at the right end of the tab row, on every tab, while two or more
 	-- award stars wait: a spacer pushes it right; where the row is too short for its words it is the gift and count
 	local rowAll = QuestTabs.rowClaimAll()
+	local rowW = colW - SmallFit.closeRoom()
 	if rowAll then
 		local tabH = math.max(TAB_H, math.ceil(MIN_TAP / scale))
 		local used = 0
@@ -802,16 +805,16 @@ local function redrawTabs(p: Parts, s: Sizes, scale: number, short: boolean)
 		end
 		-- the list's gaps (the spacer adds one), the pills' outlines and room for words drawn wider than measured
 		local gaps = pills * 10 + 6 + 12
-		local bare = colW - used - gaps < ClaimAllButton.topWidth(tabH)
+		local bare = rowW - used - gaps < ClaimAllButton.topWidth(tabH)
 		local claimW = if bare
 			then ClaimAllButton.bareWidth(tabH)
 			else ClaimAllButton.topWidth(tabH)
-		local fits = colW - used - gaps - claimW - 10 >= 0
+		local fits = rowW - used - gaps - claimW - 10 >= 0
 		QuestTabs.setRowFits(fits)
 		if fits then
 			local push = frame("Push", tabs)
 			push.LayoutOrder = 90
-			push.Size = UDim2.fromOffset(colW - used - gaps - claimW - 10, 1)
+			push.Size = UDim2.fromOffset(rowW - used - gaps - claimW - 10, 1)
 			-- the holder 6 px taller than the row, so the button is the full tap height (its outline draws outside)
 			ClaimAllButton.drawTop(tabs, 91, tabH, tabH + 6, rowAll, QuestTabs.claimAll, bare)
 		end
@@ -834,7 +837,18 @@ local function redrawTabs(p: Parts, s: Sizes, scale: number, short: boolean)
 		end
 		push.Size = UDim2.fromOffset(math.max(0, colW - 10 - used), 1)
 	end
-	local noteInRow = short and not banner and not extra
+	local cardRoom = SmallFit.cardRoom()
+	-- (smallFit, issue 3888) and on a small phone with the award tabs too, while no Claim all needs the row's end
+	local pillsW = 0
+	for _, child in tabs:GetChildren() do
+		if child:IsA("TextButton") then
+			pillsW += 10 + (if child.AutomaticSize == Enum.AutomaticSize.X
+				then measureTab(child.Text) + 36 + TAB_SLACK
+				else child.Size.X.Offset)
+		end
+	end
+	local noteFits = cardRoom ~= nil and rowAll == nil and rowW - pillsW >= NOTE_LEAST
+	local noteInRow = short and not banner and (not extra or noteFits)
 
 	-- on a short screen the reset line sits in the tab row, so the cards keep the room
 	local note = words("Resets", if noteInRow then tabs else p.today, s.count)
@@ -842,7 +856,7 @@ local function redrawTabs(p: Parts, s: Sizes, scale: number, short: boolean)
 	note.FontFace = Kit.BODY_FACE
 	note.TextXAlignment = Enum.TextXAlignment.Left
 	note.Size = if noteInRow
-		then UDim2.fromOffset(colW - 300, s.count + 6)
+		then UDim2.fromOffset(if noteFits then rowW - pillsW else colW - 300, s.count + 6)
 		else UDim2.new(1, 0, 0, s.count + 6)
 	if noteInRow then
 		note.TextXAlignment = Enum.TextXAlignment.Right
@@ -875,6 +889,18 @@ local function redrawTabs(p: Parts, s: Sizes, scale: number, short: boolean)
 			- (if noteInRow or not note.Visible then 0 else s.count + 6)
 			- 2 * s.rowGap
 	)
+	if cardRoom then
+		-- (smallFit) the whole height under the top bar, the X tucked into the corner, as the Rewards window does
+		room = math.max(
+			room,
+			cardRoom
+				- p.window.band.Size.Y.Offset
+				- (s.pad * 2 - 4)
+				- tabsH
+				- (if noteInRow then 0 else s.count + 6 + s.rowGap)
+				- s.rowGap
+		)
+	end
 	-- (dailyThree, issue 1580, Derek 2026-12-03: the weekly crate at the top of the menu) the crate card sits over the
 	-- cards on both tabs and never scrolls away, so the week's prize is the first thing in the window
 	local crateTop = #weekly > 0 and LiveFlags.isOn(CRATE_TOP_FLAG) and not banner and not crateRow

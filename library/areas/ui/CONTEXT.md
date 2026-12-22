@@ -37,6 +37,7 @@ Do NOT load: server services beyond the controller the screen reads, other areas
 - **`Active = true` on a Frame does not block buttons under it.** Use a blank sink button.
 - **`AbsolutePosition` is below the top inset** even when the gui ignores it; add the inset for anything placed from a world position.
 - **`ScreenInsets = None` puts text under the notch.**
+- **`Kit.minText`'s floor is screen pixels in Studio:** a UIScale does not scale it, so on a phone (scale 0.75) such words draw at 19 px and a second line is lost, while the UI gate draws them at 14. For words in a tight box use `Kit.shrinkToFit` or `UI/SmallFit` (issue 3888), and check the box, not the gate picture.
 - **Scroll canvas numbers are on-screen pixels** under a UIScale.
 - **SurfaceGui axes differ from the part's.** On a default part's Top face the canvas top left is the part's (-X, +Z) corner, canvas +X runs along -Z, +Y along +X. Probe before drawing.
 - **A window that opens over a cutscene or another window** waits for calm, not only "no window open".
