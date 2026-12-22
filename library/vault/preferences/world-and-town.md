@@ -33,3 +33,4 @@ areas: [gameplay, model, design, vfx]
 - Snowy town look is for the event only. (2026-12-08)
 - **Day and night change slowly,** over several seconds, never a quick flash between spa and town. "the night to day switch too fast" (2026-12-19, issue 3605, switch `skySlow`)
 - More patterned wallpapers and sign skins, not only solid colours. (2026-12-12)
+- **A Spa button at the bottom middle takes the player home** whenever they are far from their spa, also while a customer waits; gone near the spa. "teleport back to spa button missing from bottom middle when far away from spa" (2026-12-21, issue 3767; again 2026-12-22, issue 3885)
