@@ -6,7 +6,8 @@
 -- draws UI/BellIntroCard (a bell line, a Snow Globe line and a Skip whose bar fills over BellIntroRules.SECONDS) and
 -- tells the server with BellIntroSeen() as the scene begins, so a save sees it once. Skip, the end, a respawn or
 -- leaving each give the camera and walking back at once; the player is never stuck. Reduced Motion cuts instead of
--- gliding. No menu opens and nothing is bought or claimed here: the booth is only shown.
+-- gliding. (switch introAfterRecap, issue 3879) It also waits for the wash results card: on its way, open, and a beat
+-- after it closes, so it never covers the coin rows or Claim. No menu opens and nothing is bought or claimed here: the booth is only shown.
 -- The camera is this module's own small move, not WashCamera's: the wash scene narrows the view and blurs everything
 -- past the tub, and the booth stands 15 studs or more away.
 local Players = game:GetService("Players")
@@ -24,6 +25,7 @@ local SudsRules = require(Shared:WaitForChild("SudsRules"))
 local TownPropRules = require(Shared:WaitForChild("TownPropRules"))
 
 local Client = script.Parent.Parent
+local AutoWalk = require(Client:WaitForChild("Spa"):WaitForChild("AutoWalk"))
 local BellIntroCard = require(Client:WaitForChild("UI"):WaitForChild("BellIntroCard"))
 local Comfort = require(Client:WaitForChild("UI"):WaitForChild("Comfort"))
 local ControlHold = require(Client:WaitForChild("Spa"):WaitForChild("ControlHold"))
@@ -40,6 +42,10 @@ local OUT = 0.5
 local OUT_SKIPPED = 0.25
 local POLL = 1 -- seconds between looks for calm
 local player = Players.LocalPlayer
+local scrub: any = nil
+local carry: any = nil
+local recaps: any = nil
+local resultsAt = -math.huge -- (introAfterRecap) os.clock() when the wash results last held the screen
 local playing = false
 local played = false -- once a join: the server may be slow to clear the mark, and the scene never repeats
 
@@ -71,6 +77,26 @@ local function ease(u: number): number
 	return k * k * (3 - 2 * k)
 end
 
+-- (switch introAfterRecap, issue 3879) True while the wash results have the screen, or had it a moment ago. The
+-- windows check does not know the recap card; UI.busy does, and the dim step with it.
+local function resultsUp(): boolean
+	if not LiveFlags.isOn(BellIntroRules.RESULTS_FLAG) then
+		return false
+	end
+	local now = os.clock()
+	if
+		BellIntroRules.resultsHold(
+			UI.busy(),
+			recaps ~= nil and recaps.coming(),
+			scrub ~= nil and scrub.leaving(),
+			AutoWalk.walking() or (carry ~= nil and carry.fetchPending())
+		)
+	then
+		resultsAt = now
+	end
+	return not BellIntroRules.settled(now - resultsAt)
+end
+
 local function calm(): boolean
 	local carrying = player:GetAttribute(CarryRules.ATTRIBUTE) ~= nil
 	local busy = player:GetAttribute(SudsRules.BOX_ATTRIBUTE) == true or playing
@@ -80,7 +106,7 @@ local function calm(): boolean
 		WashView.active(),
 		carrying,
 		busy
-	) and LiveFlags.isOn(BellIntroRules.FLAG)
+	) and LiveFlags.isOn(BellIntroRules.FLAG) and not resultsUp()
 end
 
 local function play(booth: Model, root: BasePart)
@@ -190,7 +216,14 @@ local function tryStart()
 	return true
 end
 
-function BellIntroController.Init(_controllers: { [string]: any }) end
+-- True when the intro would start now if it is owed; the UI gate scene BellIntroRecap reads it too.
+BellIntroController.calm = calm
+
+function BellIntroController.Init(controllers: { [string]: any })
+	scrub = controllers.ScrubController
+	carry = controllers.CarryController
+	recaps = controllers.RecapController
+end
 
 function BellIntroController.Start()
 	task.spawn(function()
