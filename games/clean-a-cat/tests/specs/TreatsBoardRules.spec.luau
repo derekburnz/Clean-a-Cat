@@ -59,6 +59,46 @@ return function()
 			expect(TreatsBoardRules.tap(nil)).to.equal("open")
 		end)
 
+		it("shows a tapped day taken until the server has it (issue 3871, switch treatsSnappy)", function()
+			expect(LiveFlags.OFF_BY_DEFAULT[TreatsBoardRules.SNAPPY_FLAG]).to.equal(true)
+			local function drawn(ready: number?, days: number, pending: number?): string
+				local r, d = TreatsBoardRules.drawn(ready, days, pending)
+				return `{r}/{d}`
+			end
+			-- no claim sent: the server's own state
+			expect(drawn(3, 2, nil)).to.equal("3/2")
+			-- sent, then half answered (the two attributes come one by one), then answered
+			expect(drawn(3, 2, 3)).to.equal("nil/3")
+			expect(drawn(nil, 2, 3)).to.equal("nil/3")
+			expect(drawn(nil, 3, 3)).to.equal("nil/3")
+			-- day 1 of a fresh card after day 7
+			expect(drawn(1, 7, 1)).to.equal("nil/1")
+			expect(TreatsBoardRules.waits(2, 3)).to.equal(true)
+			expect(TreatsBoardRules.waits(3, 3)).to.equal(false)
+			expect(TreatsBoardRules.waits(3, nil)).to.equal(false)
+		end)
+
+		it("draws only the tapped card again on a claim", function()
+			for day = 1, CheckinRules.DAYS do
+				local changed = {}
+				local before = CheckinViewRules.tiles(day, day - 1)
+				local after = CheckinViewRules.tiles(TreatsBoardRules.drawn(day, day - 1, day))
+				for i, tile in before do
+					local now = after[i]
+					local a = TreatsBoardRules.look(tile.day, day, day - 1)
+					local b = TreatsBoardRules.look(now.day, nil, day)
+					if
+						TreatsBoardRules.cardKey(tile.icon, tile.what, a, true, false)
+						~= TreatsBoardRules.cardKey(now.icon, now.what, b, true, false)
+					then
+						table.insert(changed, tile.day)
+					end
+				end
+				expect(#changed).to.equal(1)
+				expect(changed[1]).to.equal(day)
+			end
+		end)
+
 		it("draws counts only, never words", function()
 			expect(TreatsBoardRules.count("50")).to.equal("50")
 			expect(TreatsBoardRules.count("1,500")).to.equal("1,500")
