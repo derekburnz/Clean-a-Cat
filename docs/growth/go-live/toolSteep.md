@@ -1,0 +1,1 @@
+- `toolSteep` (issue 4014) Tool levels and bows cost more, the later ones most. Needs toolRows and toolLevels for the tools and bowTiers for the bows. Owned levels are kept. May go live once Derek has seen the prices on dev and says so.
