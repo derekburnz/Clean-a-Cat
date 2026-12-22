@@ -52,7 +52,7 @@ One row per line in the Build menu. A row shows only its next step. A step is lo
 | Sign | Worn sign | Wood | Neon | Gold | | What `doorSign` gives today; if nothing, customers arrive 10, 15 and 20% sooner |
 | Decor | bare | Potted Plants | Rug Set | Bubble Wallpaper | Fish Tank, then Chandelier | What each item gives today |
 
-Rooms stay single builds, each locked behind a line: Cat Hotel after the Third Tub, Garden after the Fourth Tub.
+Rooms stay single builds, each locked behind a line: Cat Hotel after the Third Tub, Garden after the Fourth Tub. With switch `hotelEarly` (issue 4000, Derek 2026-12-22) the Cat Hotel opens at Spa Level 2 with no tub first.
 Parked until after launch, hidden from the menu: Front Garden, Warm Towel Rack, Grooming Room, Cat Cafe Corner, Rooftop Sun Deck. A save that already built one keeps it.
 
 ### Which rows are open at the start

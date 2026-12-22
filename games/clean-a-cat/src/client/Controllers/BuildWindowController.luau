@@ -393,6 +393,7 @@ function BuildWindowController.Start()
 		"builds",
 		"buildPark", -- BuildLineRules.PARK_FLAG: the parked builds leave the menu, and their one line shows
 		HelperTabRules.FLAG, -- (helperTabs) the Your tub tab comes and goes with its switch
+		"hotelEarly", -- BuildLineRules.EARLY_FLAG: the Cat Hotel's row opens with Spa Level 2 (issue 4000)
 	}
 	for _, flag in BuildRules.itemFlags() do
 		table.insert(flags, flag)
