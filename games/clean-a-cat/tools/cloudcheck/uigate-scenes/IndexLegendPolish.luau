@@ -52,6 +52,9 @@ local function wantPills(least, marked)
 end
 
 local function wantTrack(thumb)
+	if game:GetService("ReplicatedStorage"):GetAttribute("LiveFlag_indexPlainBar") == true then
+		return -- (issue 4003) dev's switch state: the list's own bar, checked by IndexNoGoals
+	end
 	local track = gui():FindFirstChild("ScrollTrack", true)
 	if track == nil or not track.Visible then
 		error("IndexLegendPolish: the themed scroll track is not shown")
