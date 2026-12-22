@@ -26,6 +26,8 @@ local GuideViewRules = require(Shared:WaitForChild("GuideViewRules"))
 local HireLeadRules = require(Shared:WaitForChild("HireLeadRules"))
 local JoinQuiet = require(Shared:WaitForChild("JoinQuiet"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+local MudGoalRules = require(Shared:WaitForChild("MudGoalRules"))
+local QueueViewRules = require(Shared:WaitForChild("QueueViewRules"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
 local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
 local TownPropRules = require(Shared:WaitForChild("TownPropRules"))
@@ -91,6 +93,22 @@ local BUILDER_SPOT = SpaLayout.BUILDER_SPOT
 local LINE_SPOT = "line" -- GuideViewRules' spot for every wash, bow and visitor step: the next cat in line
 local trailToken = 0
 
+-- (mudSure, issue 4009) the dirt levels of the line as the server last sent it, front first
+local lineDirts: { [number]: number } = {}
+
+-- (mudSure) The counter place of the cat the goal "Wash 2 muddy cats" wants, or nil for any other goal, with the
+-- switch off or with no muddy cat waiting: Go then points at the first cat as always.
+local function muddyPlace(): number?
+	if not LiveFlags.isOn(MudGoalRules.FLAG) then
+		return nil
+	end
+	local step = GuideRules.stepNow(player:GetAttribute(GuideRules.AT_ATTRIBUTE), LiveFlags.isOn)
+	if step == nil or step.id ~= GuideRules.DIRTY_STEP then
+		return nil
+	end
+	return MudGoalRules.pick(lineDirts)
+end
+
 -- (guideGo) the world place a Go points at, or nil when the spa has no such place yet
 local function place(spot: string): Vector3?
 	-- (goalVariety, issue 3365) this player's own gift, or a town stand
@@ -127,7 +145,12 @@ local function place(spot: string): Vector3?
 		-- the next cat: the counter window's first place (counterLine), else the head of the line
 		-- (goalSlim, issue 2623) with the counter line, the first cat itself on the counter
 		if LiveFlags.isOn(CounterRules.FLAG) and LiveFlags.isOn(FloorTrail.SLIM_FLAG) then
-			return SpaLayout.spot(CounterRules.CAT_SPOT_PREFIX .. "1").Position
+			local muddy = muddyPlace()
+			local slot = SpaLayout.slotOf(player)
+			local at = if muddy and slot
+				then SpaLayout.counterSpot(CounterRules.CAT_SPOT_PREFIX, muddy, slot)
+				else nil
+			return (at or SpaLayout.spot(CounterRules.CAT_SPOT_PREFIX .. "1")).Position
 		end
 		return SpaLayout.spot(
 			if LiveFlags.isOn(CounterRules.FLAG)
@@ -437,6 +460,18 @@ function GuideController.Start()
 	player:GetAttributeChangedSignal(GuideRules.COUNT_ATTRIBUTE):Connect(refresh)
 	player:GetAttributeChangedSignal(GuideRules.READY_ATTRIBUTE):Connect(refresh)
 	UI.onGuidePress(pressed)
+	-- (mudSure) which waiting cat is the muddiest; a Go arrow on the counter follows it when the line moves up
+	Remotes.event("CustomerQueue").OnClientEvent:Connect(function(_: unknown, _: unknown, dirts: unknown)
+		lineDirts = QueueViewRules.cleanDirt(dirts)
+		if
+			LiveFlags.isOn(MudGoalRules.FLAG)
+			and line.phase == GoTubRules.CAT
+			and muddyPlace() ~= nil
+			and place(LINE_SPOT) ~= line.spot
+		then
+			lineShow(GoTubRules.CAT)
+		end
+	end)
 	-- (goArrow) the guided Build row lit again when the window opens from its HUD button
 	UI.onOpened(function(name: string)
 		local g = guided
