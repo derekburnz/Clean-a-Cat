@@ -177,3 +177,13 @@ pencil laid across a name tag), Skip (two arrows and a bar on a lilac badge) and
 blue badge). Checked at 200, 48 and 28 px and as a black silhouette on
 `docs/concepts/clean-a-cat/2026-12-13-last-emoji-icons.png`. Gate PR 3068; group upload run 49148670836; ids in
 `Icons.IMAGES` (`Bell` takes BuildBell's id). The stand-in emoji in `STAND_INS` stays as the fallback.
+
+## The feedback choices (issue 3889, 2026-12-22)
+
+Three pictures for the Send feedback card's choices (switch `feedbackPics`); "I love it" is the Heart already here.
+All by `hud_icons.py --only Stuck,Bug,Idea`, 512 px, see-through: `CleanACat_Icon_Hud_` Stuck (Something is hard: the
+quest cat with worried brows, a small frown and a blue drop of sweat), Bug (I found a bug: a red ladybug from the
+side, low and wide) and Idea (I have an idea: a lit gold light bulb with five rays). No hands, no words, no question
+mark. Checked at 256, 48, 28 and 24 px and as black silhouettes:
+`docs/concepts/clean-a-cat/2026-12-22-feedback-icons.png`. Gate PR
+3902, group upload run 51088832925: Stuck 109487196574251, Bug 78923496344895, Idea 98420296585104 (in `Icons.luau`).
