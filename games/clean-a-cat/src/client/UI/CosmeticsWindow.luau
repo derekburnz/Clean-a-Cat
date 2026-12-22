@@ -37,6 +37,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CosmeticsViewRules = require(Shared:WaitForChild("CosmeticsViewRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local PatternLookRules = require(Shared:WaitForChild("PatternLookRules"))
+local RoomFillRules = require(Shared:WaitForChild("RoomFillRules"))
 
 local BuyGuard = require(script.Parent:WaitForChild("BuyGuard"))
 local DeviceWords = require(script.Parent:WaitForChild("DeviceWords"))
@@ -1003,6 +1004,9 @@ draw = function(view: View, keep: boolean?)
 	end
 	Window.filled(w, spare)
 	if roomFill then
+		if looksOwnedOn() and view.name == CosmeticsViewRules.WINDOW then
+			grid:SetAttribute(RoomFill.MOST_ATTR, RoomFillRules.FEW_ZOOM) -- a few owned looks show bigger
+		end
 		RoomFill.spread(scroll, grid)
 	end
 	if LiveFlags.isOn(CLEAR_FLAG) then

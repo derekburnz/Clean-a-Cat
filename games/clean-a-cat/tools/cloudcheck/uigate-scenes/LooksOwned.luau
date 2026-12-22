@@ -19,9 +19,11 @@ local FEW = {
 	owned = { outfit = { "BowTie", "SantaHat", "ReindeerAntlers" }, face = { "RoundSpecs" }, back = { "CozyCape" } },
 	wear = { outfit = "SantaHat", face = "RoundSpecs" },
 }
+local ONE = { owned = { outfit = { "BowTie" } }, wear = { outfit = "BowTie" } }
 local NONE = { owned = {}, wear = {} }
 
-local function looks(scene, wear, ownedOnly)
+-- `tall`: the Pets tab first with many pets, so its frame is as tall as it gets and the few looks must fill it
+local function looks(scene, wear, ownedOnly, tall)
 	h.hud(true)
 	for _, key in
 		{
@@ -56,6 +58,16 @@ local function looks(scene, wear, ownedOnly)
 		tiles[tab.kind] = Rules.tabTiles(tab, wear, true, nil)
 	end
 	h.UI.setCosmetics({ top = Rules.top(true, 5, wear), tiles = tiles })
+	if tall then
+		local pets = {}
+		local kinds = { "Solstice", "Ooze", "Lotus", "Clover", "Sprout", "Page" }
+		for id = 1, 24 do
+			table.insert(pets, { id = id, kind = kinds[(id - 1) % #kinds + 1], star = 1 })
+		end
+		h.UI.setPets(pets, {}, true)
+		pcall(h.UI.open, "Pets")
+		h.UIShim.advance(1.2)
+	end
 	h.UI.open("Cosmetics")
 	local window = h.UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.CosmeticsWindow")
 	window.showFilter("all")
@@ -106,6 +118,8 @@ for _, each in
 	{
 		{ "LooksBare", FEW, false },
 		{ "LooksOwned", FEW, true },
+		{ "LooksOwnedOne", ONE, true, true },
+		{ "LooksOwnedTall", FEW, true, true },
 		{ "LooksOwnedAll", nil, true },
 		{ "LooksOwnedNone", NONE, true },
 	}
@@ -113,9 +127,14 @@ do
 	table.insert(scenes, {
 		each[1],
 		function()
-			looks(each[1], each[2], each[3])
+			looks(each[1], each[2], each[3], each[4])
 		end,
 	})
 end
 
-return { scenes = scenes }
+return {
+	scenes = scenes,
+	close = function()
+		h.UI.setPets({}, {}, true)
+	end,
+}
