@@ -43,6 +43,7 @@ local StarterRules = require(Shared:WaitForChild("StarterRules"))
 local Comfort = require(script.Parent:WaitForChild("Comfort"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
+local PadKey = require(script.Parent:WaitForChild("PadKey"))
 local Portraits = require(script.Parent:WaitForChild("Portraits"))
 
 local LoadingScreen = {}
@@ -362,10 +363,8 @@ local function padKey(parent: Instance): Frame
 	local edge = inkStroke(disc, 2, Kit.WHITE)
 	edge.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 	disc.Parent = holder
-	local okImage, image = pcall(function(): string
-		return UserInputService:GetImageForKeyCode(key)
-	end)
-	if okImage and type(image) == "string" and image ~= "" then
+	local image = PadKey.image(key)
+	if image then
 		local picture = Instance.new("ImageLabel")
 		picture.Name = "Picture"
 		picture.BackgroundTransparency = 1
@@ -374,11 +373,7 @@ local function padKey(parent: Instance): Frame
 		picture.Image = image
 		picture.Active = false
 		picture.Parent = holder
-		local function loaded()
-			disc.Visible = not picture.IsLoaded
-		end
-		picture:GetPropertyChangedSignal("IsLoaded"):Connect(loaded)
-		loaded()
+		PadKey.clear(disc, picture)
 	end
 	holder.Parent = parent
 	return holder
