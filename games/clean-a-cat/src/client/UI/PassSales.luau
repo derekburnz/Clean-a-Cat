@@ -19,14 +19,18 @@ local CatPassRules = require(Shared:WaitForChild("CatPassRules"))
 local CatPassViewRules = require(Shared:WaitForChild("CatPassViewRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local ShopViewRules = require(Shared:WaitForChild("ShopViewRules"))
+local SmallFitRules = require(Shared:WaitForChild("SmallFitRules"))
 
 local CatPassLayout = require(script.Parent:WaitForChild("CatPassLayout"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
 local PassBanner = require(script.Parent:WaitForChild("PassBanner"))
+local SmallFit = require(script.Parent:WaitForChild("SmallFit"))
 local Window = require(script.Parent:WaitForChild("Window"))
 
 local PassSales = {}
+
+local NOTE_SIZE = 18 -- (smallFit) design px: the note under the tracks on a phone
 
 PassSales.FLAG = "passSales"
 
@@ -115,7 +119,8 @@ type Ranked = { cell: CatPassViewRules.Cell, level: number, rank: number }
 
 local function best(
 	columns: { CatPassViewRules.Column },
-	paid: boolean
+	paid: boolean,
+	most: number
 ): { { cell: CatPassViewRules.Cell, level: number } }
 	local ranked: { Ranked } = {}
 	for _, column in columns do
@@ -133,7 +138,7 @@ local function best(
 		return a.level > b.level
 	end)
 	local out: { Pick } = {}
-	for index = 1, math.min(TILES, #ranked) do
+	for index = 1, math.min(most, #ranked) do
 		table.insert(out, { cell = ranked[index].cell, level = ranked[index].level })
 	end
 	table.sort(out, function(a: Pick, b: Pick)
@@ -177,8 +182,13 @@ local function track(
 	layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
 	layout.Parent = row
 	local inner = width - 2 * s.pad
-	local tileW = math.floor((inner - (TILES - 1) * (s.gap - 2)) / TILES)
-	for index, pick in best(columns, paid) do
+	-- (smallFit, issue 3888) on a small phone one reward fewer, so "Snowflake" is not broken in its narrow tile
+	local small = SmallFit.short()
+	local tiles = if small
+		then math.min(TILES, SmallFitRules.tiles(inner, s.gap - 2, (Kit.screenScale())))
+		else TILES
+	local tileW = math.floor((inner - (tiles - 1) * (s.gap - 2)) / tiles)
+	for index, pick in best(columns, paid, tiles) do
 		local tile = frame(`Tile{index}`, row)
 		tile.LayoutOrder = index
 		tile.Size = UDim2.new(0, tileW, 1, 0)
@@ -197,13 +207,20 @@ local function track(
 		label.Size = UDim2.new(1, 0, 0, math.ceil(s.words * 2.3))
 		label.TextWrapped = true
 		label.TextYAlignment = Enum.TextYAlignment.Top
-		label.Text = pick.cell.words
+		if small then
+			SmallFit.name(label, pick.cell.words, s.words, tileW, math.ceil(s.words * 2.3))
+		else
+			label.Text = pick.cell.words
+		end
 		local level = words("Level", tile, s.level)
 		level.FontFace = Kit.BODY_FACE
 		level.TextColor3 = Kit.INK_SOFT
 		level.Position = UDim2.fromOffset(0, s.pic + 2 + math.ceil(s.words * 2.3))
 		level.Size = UDim2.new(1, 0, 0, math.ceil(s.level * 1.3))
 		level.Text = `Level {pick.level}`
+		if small then
+			SmallFit.keep(level, math.floor(s.level / SmallFit.grow())) -- its line has no room to grow
+		end
 	end
 end
 
@@ -280,6 +297,11 @@ function PassSales.draw(page: ScrollingFrame, width: number, short: boolean): bo
 	note.TextWrapped = true
 	note.TextXAlignment = Enum.TextXAlignment.Left
 	note.Size = UDim2.new(1, 0, 0, math.ceil(s.note * (if short then 1.4 else 2.7)))
+	if SmallFit.short() then
+		-- (smallFit, issue 3888) both its lines whole: the box held one and cut the letters of each
+		SmallFit.keep(note, NOTE_SIZE)
+		note.Size = UDim2.new(1, 0, 0, math.ceil(NOTE_SIZE * SmallFit.grow() * 2.6))
+	end
 	note.Text =
 		`{CatPassRules.LEVELS} levels. Quests and washed cats earn paws, and every 100 paws fill a level. The free rewards stay free.`
 

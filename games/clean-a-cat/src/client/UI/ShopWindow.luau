@@ -38,6 +38,7 @@ local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
 local PassSales = require(script.Parent:WaitForChild("PassSales"))
 local ShopLook = require(script.Parent:WaitForChild("ShopLook"))
+local SmallFit = require(script.Parent:WaitForChild("SmallFit"))
 local Window = require(script.Parent:WaitForChild("Window"))
 
 local ShopWindow = {}
@@ -78,6 +79,25 @@ local function strikeOver(label: GuiObject)
 	local rim = Kit.stroke(bar, 1)
 	rim.Color = Kit.WHITE
 	bar.Parent = label
+end
+
+-- (smallFit, issue 3888) on a phone a pale number with an ink outline and the bar over it was one dark smudge: plain ink
+-- digits with a thin bar and no rim read as the old price they are.
+local STRIKE_THIN = 2 -- design px
+local function readStruck(label: TextLabel)
+	label.TextColor3 = Kit.INK
+	local outline = label:FindFirstChildOfClass("UIStroke")
+	if outline then
+		outline:Destroy()
+	end
+	local bar = label:FindFirstChild("Strike") :: Frame?
+	if bar then
+		bar.Size = UDim2.new(1, 6, 0, STRIKE_THIN)
+		local rim = bar:FindFirstChildOfClass("UIStroke")
+		if rim then
+			rim:Destroy()
+		end
+	end
 end
 
 local STRUCK = "#DFFFD2" -- the struck regular price on the green button: pale, so the sale price reads first
@@ -510,6 +530,9 @@ local function priceButton(
 		if LiveFlags.isOn(RED_STRIKE_FLAG) then
 			label.Text = tostring(was)
 			strikeOver(label)
+			if SmallFit.short() then
+				readStruck(label)
+			end
 		else
 			label.Text = `<s>{was}</s>`
 		end
