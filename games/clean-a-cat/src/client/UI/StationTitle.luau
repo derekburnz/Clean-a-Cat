@@ -118,8 +118,8 @@ end
 -- (teleportSpa, issue 4005) Hides the model's name while a menu is open; keepClear shows it again.
 function StationTitle.hide(model: Model)
 	local gui = model:FindFirstChild(StationTitleViewRules.NAME, true)
-	if gui and gui:IsA("BillboardGui") and gui.Enabled then
-		gui.Enabled = false
+	if gui and gui:IsA("BillboardGui") then
+		(gui :: BillboardGui).Enabled = false
 	end
 end
 
