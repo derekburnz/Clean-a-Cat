@@ -1322,7 +1322,14 @@ function Icons.drawCovered(
 	local label = icon :: ImageLabel
 	local cover: Frame? = nil
 	local watched = false
-	local function look()
+	local look: () -> ()
+	-- the frame look, for as long as the stand-in is up
+	local function still(): boolean
+		look()
+		watched = cover ~= nil
+		return watched
+	end
+	function look()
 		-- read as any: false until Roblox can draw it, nil where IsLoaded is not known (the UI gate)
 		local want = label.Parent ~= nil and (label :: any).IsLoaded == false and late(label.Image)
 		if want and cover == nil then
@@ -1339,11 +1346,7 @@ function Icons.drawCovered(
 		end
 		if cover and not watched then
 			watched = true
-			eachFrame(function(): boolean
-				look()
-				watched = cover ~= nil
-				return watched
-			end)
+			eachFrame(still)
 		end
 	end
 	label.AncestryChanged:Connect(look) -- failed: Icons put the stand-in in its place, so the cover goes
