@@ -1,0 +1,1 @@
+- `oneCrate` (issue 3934): needs `waitCarrier` (and what it needs). A seated owner shows one carrier, on the floor, also after a wash. Live after Derek sees on dev, with seats built, an owner whose cat he washed straight away: one crate on the floor, none in the hand, and the crate in the hand again as they leave.

@@ -1,0 +1,1 @@
+- Pet slots stay filled when fusing (fuseSlots, issue 3919): `shared/FuseSlotRules.luau` (pick: spares first; refill: best pet in the pen), `server/Services/PetService.luau` (onFuse, onFuseAll), `client/UI/PetsWindow.luau` (a tile's Fuse); switch file `shared/LiveFlagSwitches/fuseSlots.luau`.

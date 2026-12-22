@@ -147750,6 +147750,65 @@
   }
  },
  {
+  "name": "CleanACat_Prop_ExpeditionGuide",
+  "category": "Prop",
+  "module": "expedition",
+  "objects": [
+   "CleanACat_Prop_ExpeditionGuide_Body",
+   "CleanACat_Prop_ExpeditionGuide_Head",
+   "CleanACat_Prop_ExpeditionGuide_Eye1",
+   "CleanACat_Prop_ExpeditionGuide_Eye2",
+   "CleanACat_Prop_ExpeditionGuide_EarL",
+   "CleanACat_Prop_ExpeditionGuide_EarR",
+   "CleanACat_Prop_ExpeditionGuide_Tail",
+   "CleanACat_Prop_ExpeditionGuide_LegF1",
+   "CleanACat_Prop_ExpeditionGuide_LegF2",
+   "CleanACat_Prop_ExpeditionGuide_LegB1",
+   "CleanACat_Prop_ExpeditionGuide_LegB2",
+   "CleanACat_Prop_ExpeditionGuide_Kit",
+   "CleanACat_Prop_ExpeditionGuide_Pack",
+   "CleanACat_Prop_ExpeditionGuide_Hat",
+   "CleanACat_Prop_ExpeditionGuide_Staff"
+  ],
+  "triangles": 1876,
+  "budget": 3000,
+  "parts": 96,
+  "size_studs": {
+   "x": 3.26,
+   "y": 2.63,
+   "z": 3.05
+  },
+  "size_roblox": [
+   3.26,
+   3.05,
+   2.63
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [
+    "centered"
+   ],
+   "qa_accepted": {
+    "back to back": 2
+   },
+   "checks": {
+    "budget": "1876/3000 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "1108 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=0.00 (want 0)",
+    "centered": "footprint center x=-0.53 y=-0.04",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  },
+  "preview": "docs/concepts/clean-a-cat/previews/CleanACat_Prop_ExpeditionGuide.png"
+ },
+ {
   "name": "CleanACat_Prop_Leaderboards",
   "category": "Prop",
   "module": "leaderboards",

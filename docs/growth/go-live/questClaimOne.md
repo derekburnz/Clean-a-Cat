@@ -1,0 +1,1 @@
+- `questClaimOne` (issue 3910): needs `claimAll`, `claimAllMiddle`, `questClaimRow`, `questPassAwards`. Quests Claim all shows from one waiting award star. May go live once Derek has seen it on dev.

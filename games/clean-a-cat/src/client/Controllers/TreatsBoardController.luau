@@ -7,6 +7,8 @@
 -- edge, taken days dimmed with the Stamp part shown. While a day waits a present floats over the board. Reduced Motion
 -- (Comfort) stops the bob and the float. Its hand prompt claims today through the card's RequestCheckin, or opens the
 -- card when nothing waits. Nothing opens by itself and nothing new goes over the network.
+-- (switch treatsSnappy, issue 3871) A claim shows on the board at the tap, before the server's answer, and only the
+-- cards that changed are drawn again.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
@@ -38,12 +40,22 @@ local PAPER = Color3.fromHex("FFFDF5")
 local player = Players.LocalPlayer
 local board: Model? = nil
 local drawnKey: string? = nil
+local cardKeys: { [number]: string } = {} -- (treatsSnappy) day -> what its card was drawn from
+local presentKey: string? = nil -- (treatsSnappy) the same for the present
+local pending: number? = nil -- (treatsSnappy) the day tapped and sent, until the server's days have it
+local claims = 0 -- counts the taps sent, so an old tap's give up never ends a newer one
 
-local function state(): (number?, number)
+local function serverState(): (number?, number)
 	return CheckinViewRules.read(
 		player:GetAttribute(CheckinRules.READY_ATTRIBUTE),
 		player:GetAttribute(CheckinRules.DAYS_ATTRIBUTE)
 	)
+end
+
+-- What the board shows: the server's state, with a claim still on its way counted as taken (treatsSnappy).
+local function state(): (number?, number)
+	local ready, days = serverState()
+	return TreatsBoardRules.drawn(ready, days, pending)
 end
 
 local function ownPlot(): Model?
@@ -57,6 +69,8 @@ local function remove()
 	end
 	board = nil
 	drawnKey = nil
+	table.clear(cardKeys)
+	presentKey = nil
 end
 
 -- The board in the player's own plot, placed when missing; nil when it should not show or cannot be placed.
@@ -235,6 +249,27 @@ local function drawPresent(model: Model, ready: number?)
 	bob(pic, 10)
 end
 
+local sync: () -> ()
+
+-- Asks the server for today's reward. (treatsSnappy) The board shows the day taken at once; if the server never lists
+-- it, the day waits again after PENDING_SECONDS.
+local function claim(day: number)
+	Remotes.event("RequestCheckin"):FireServer()
+	if not LiveFlags.isOn(TreatsBoardRules.SNAPPY_FLAG) then
+		return
+	end
+	pending = day
+	claims += 1
+	local mine = claims
+	sync()
+	task.delay(TreatsBoardRules.PENDING_SECONDS, function()
+		if pending ~= nil and claims == mine then
+			pending = nil
+			sync()
+		end
+	end)
+end
+
 local function addPrompt(model: Model)
 	local anchor = model:FindFirstChild(TreatsBoardRules.PROMPT, true)
 	if not (anchor and anchor:IsA("Attachment")) or anchor:FindFirstChild("TreatsPrompt") then
@@ -251,15 +286,22 @@ local function addPrompt(model: Model)
 		if not TreatsBoardRules.shown(LiveFlags.isOn, ready, days) then
 			return
 		end
-		if TreatsBoardRules.tap(ready) == "claim" then
-			Remotes.event("RequestCheckin"):FireServer()
+		if pending ~= nil then
+			return -- (treatsSnappy) the claim is on its way: a second tap must not open the card before it lands
+		end
+		if ready ~= nil and TreatsBoardRules.tap(ready) == "claim" then
+			claim(ready)
 		else
 			UI.open("Checkin")
 		end
 	end)
 end
 
-local function sync()
+function sync()
+	local _, serverDays = serverState()
+	if pending ~= nil and not TreatsBoardRules.waits(serverDays, pending) then
+		pending = nil -- the server has it
+	end
 	local model = place()
 	if model == nil then
 		return
@@ -270,7 +312,9 @@ local function sync()
 	local best = LiveFlags.isOn(CheckinRules.BEST_FLAG)
 	local week = CheckinViewRules.week(player:GetAttribute(CheckinRules.WEEK_ATTRIBUTE))
 	local tidy = LiveFlags.isOn(TreatsBoardRules.TIDY_FLAG)
-	local key = `{ready}/{days}/{plus}/{best}/{week}/{Comfort.reducedMotion()}/{tidy}`
+	local snappy = LiveFlags.isOn(TreatsBoardRules.SNAPPY_FLAG)
+	local still = Comfort.reducedMotion()
+	local key = `{ready}/{days}/{plus}/{best}/{week}/{still}/{tidy}/{snappy}`
 	if key == drawnKey then
 		return
 	end
@@ -283,17 +327,23 @@ local function sync()
 			else "Look"
 	end
 	for _, tile in CheckinViewRules.tiles(ready, days, plus, week, best) do
-		local look = TreatsBoardRules.look(tile.day, ready, days)
+		local look: TreatsBoardRules.Look = TreatsBoardRules.look(tile.day, ready, days)
 		local part = model:FindFirstChild(`{TreatsBoardRules.CARD}{tile.day}`, true)
-		if part and part:IsA("BasePart") then
+		local cardKey = TreatsBoardRules.cardKey(tile.icon, tile.what, look, tidy, still)
+		if part and part:IsA("BasePart") and not (snappy and cardKeys[tile.day] == cardKey) then
 			drawCard(part :: BasePart, tile, look)
+			cardKeys[tile.day] = cardKey
 		end
 		local stamp = model:FindFirstChild(`{TreatsBoardRules.STAMP}{tile.day}`, true)
 		if stamp and stamp:IsA("BasePart") then
 			(stamp :: BasePart).Transparency = if look == "got" and not tidy then 0 else 1
 		end
 	end
-	drawPresent(model, ready)
+	local nextPresent = `{ready ~= nil}/{tidy}/{still}`
+	if not (snappy and presentKey == nextPresent) then
+		drawPresent(model, ready)
+		presentKey = nextPresent
+	end
 end
 
 function TreatsBoardController.Init(_controllers: { [string]: any }) end

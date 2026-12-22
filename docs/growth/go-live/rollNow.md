@@ -1,0 +1,1 @@
+- `rollNow` (issue 3898): client only. One tap on a Snow Globe bell price or free roll rolls, no confirm. May go live once Derek has rolled on dev.
