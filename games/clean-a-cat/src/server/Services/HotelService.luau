@@ -14,6 +14,8 @@
 --   CollectRoom(room?)     1 a second; the same checks of place; `room` 1 to 4, or nil for every ready room. Each ended
 --                          stay is taken out of the save first, then pays HotelRules.pay plus its gift (bonus coins,
 --                          the next bow tier with bowTiers on, or a normal crate with crates on; coins otherwise).
+-- (switch crewPlay, issue 3907) the pets of the player's expedition crews are drawn with the guests (CrewPlayRules):
+-- they play until their run is done, then wait in the lobby. They are never stays: nothing of theirs is saved or paid.
 -- No Robux inside the hotel.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -22,6 +24,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local BowRules = require(Shared:WaitForChild("BowRules"))
 local CatRules = require(Shared:WaitForChild("CatRules"))
 local CrateRules = require(Shared:WaitForChild("CrateRules"))
+local CrewPlayRules = require(Shared:WaitForChild("CrewPlayRules"))
 local ExpansionRules = require(Shared:WaitForChild("ExpansionRules"))
 local ExpeditionRules = require(Shared:WaitForChild("ExpeditionRules"))
 local Guard = require(Shared:WaitForChild("Guard"))
@@ -64,6 +67,7 @@ local plays: { [Player]: Play } = {}
 -- (hotelPath, issue 2990) each room layout's footprints, ready for walks, by its PlayBlocks and PlayBounds text
 local pathRooms: { [string]: HotelPathRules.Room } = {}
 local readyShown: { [Player]: { [string]: boolean } } = {}
+local crewShown: { [Player]: string } = {} -- (crewPlay) each player's CrewPlayRules.mark when last looked at
 
 local function on(): boolean
 	return LiveFlags.isOn(HotelRules.FLAG) and LiveFlags.isOn(ExpansionRules.FLAG)
@@ -85,7 +89,29 @@ local function staysOf(save: any): { [string]: HotelRules.Stay }
 	return stays
 end
 
--- (switch hotelPets, issue 2001) are the rooms for the player's own pets here?
+-- Everyone to draw in the hotel, by guest key: the room guests and (crewPlay) the pets out on an expedition.
+local function guestsOf(save: any): { [string]: HotelRules.Stay }
+	local stays = staysOf(save)
+	if not CrewPlayRules.on(LiveFlags.isOn) then
+		return stays
+	end
+	local out = table.clone(stays)
+	for key, row in CrewPlayRules.guests(ExpeditionRules.clean(save.expeditions), save.pets) do
+		out[key] = row
+	end
+	return out
+end
+
+-- (crewPlay) Did a crew leave, come back or get collected since the last look?
+local function crewChanged(player: Player, save: any): boolean
+	local mark = if CrewPlayRules.on(LiveFlags.isOn)
+		then CrewPlayRules.mark(ExpeditionRules.clean(save.expeditions), os.time())
+		else ""
+	local changed = mark ~= (crewShown[player] or "")
+	crewShown[player] = mark
+	return changed
+end
+
 -- (hotelLife, issue 3688) A guest's next spot: one doing something no other guest does when the switch is on.
 local function claimSpot(claims: HotelPlayRules.Claims, kinds: { string }, key: string): number?
 	if LiveFlags.isOn(HotelLifeRules.FLAG) then
@@ -102,6 +128,7 @@ local function dwellOn(kind: string?): number
 	return HotelPlayRules.dwell(kind, random:NextNumber())
 end
 
+-- (switch hotelPets, issue 2001) are the rooms for the player's own pets here?
 local function petsOn(): boolean
 	return HotelRules.petsHere(LiveFlags.isOn)
 end
@@ -174,6 +201,8 @@ local function drawGuests(player: Player, hotel: Model)
 	local raw = hotel:GetAttribute(HotelRules.GUEST_SCALE_ATTRIBUTE)
 	local scale = if type(raw) == "number" and raw > 0.2 and raw < 3 then raw else 1
 	local now = os.time()
+	local stays = staysOf(save)
+	local drawn = guestsOf(save)
 	-- (hotelPlay, issues 2545 and 2546) in the playroom a guest stands on the play spot it holds, and once its stay
 	-- is over it waits on the check-out rug by the desk; nobody shares a play spot
 	local isPlay = hotel:GetAttribute(HotelPlayRules.PLAY_ATTRIBUTE) == true
@@ -181,12 +210,12 @@ local function drawGuests(player: Player, hotel: Model)
 	local play: Play? = nil
 	local outAt: { [number]: number } = {}
 	if isPlay then
-		local made = plays[player] or { claims = {}, nextAt = {} }
+		local made: Play = plays[player] or { claims = {}, nextAt = {} }
 		plays[player] = made
 		play = made
 		local playing: { [string]: boolean } = {}
 		local ready: { number } = {}
-		for key, stay in staysOf(save) do
+		for key, stay in drawn do
 			if now >= stay.endsAt then
 				table.insert(ready, tonumber(key) or 0)
 			else
@@ -194,9 +223,15 @@ local function drawGuests(player: Player, hotel: Model)
 			end
 		end
 		HotelPlayRules.prune(made.claims, #kinds, playing)
+		for key in made.nextAt do
+			if not playing[key] then
+				made.nextAt[key] = nil -- the same pet or room plays a full turn on its first spot next time
+			end
+		end
 		outAt = HotelPlayRules.outPlaces(ready, HotelPlayRules.OUT_SPOTS)
 	end
-	for key, stay in staysOf(save) do
+	for key, stay in drawn do
+		local isCrew = stays[key] == nil
 		local spot = hotel:FindFirstChild(HotelRules.ROOM_SPOT_PREFIX .. key, true)
 		local ready = now >= stay.endsAt
 		local kind: string? = nil
@@ -252,9 +287,16 @@ local function drawGuests(player: Player, hotel: Model)
 			cat:SetAttribute(HotelRules.ROOM_ATTRIBUTE, tonumber(key))
 			cat:SetAttribute(HotelRules.ENDS_ATTRIBUTE, stay.endsAt)
 			cat:SetAttribute("Ready", ready)
+			if isCrew then
+				cat:SetAttribute(CrewPlayRules.CREW_ATTRIBUTE, true)
+			end
 			IdleRules.mark(cat, "room", LiveFlags.isOn(IdleRules.FLAG)) -- (switch catIdles, issue 1139)
 			cat:ScaleTo(scale)
-			cat:PivotTo((spot :: Attachment).WorldCFrame)
+			local at = (spot :: Attachment).WorldCFrame
+			if isCrew and ready then
+				at -= Vector3.new(0, CrewPlayRules.WAIT_DROP, 0)
+			end
+			cat:PivotTo(at)
 			if isPlay then
 				-- the stay's bubble and its check-out prompt ride on the cat (HotelController finds this by name)
 				local body = cat:FindFirstChildWhichIsA("BasePart", true)
@@ -682,6 +724,10 @@ function HotelService.Start()
 	-- the plot drawn again (a build started or ended, the switches, the street): its hotel gets its guests back
 	StationService.onDrawn(function(player: Player, folder: Folder)
 		settle(player)
+		local save = DataService.get(player)
+		if save then
+			crewChanged(player, save) -- drawn as they are now, just below
+		end
 		local hotel = folder:FindFirstChild(HotelRules.AREA_NAME)
 		if hotel and hotel:IsA("Model") then
 			drawGuests(player, hotel :: Model)
@@ -704,8 +750,8 @@ function HotelService.Start()
 				end
 			end)
 	end
-	-- (hotelPets) the desk's guest comes or goes with the switch, so the desk is drawn again
-	for _, flag in { HotelRules.PETS_FLAG, HotelRules.BIG_FLAG } do
+	-- (hotelPets) the desk's guest comes or goes with the switch, so the desk is drawn again; (crewPlay) so do crews
+	for _, flag in { HotelRules.PETS_FLAG, HotelRules.BIG_FLAG, CrewPlayRules.FLAG } do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
 			:Connect(function()
 				for _, player in Players:GetPlayers() do
@@ -716,8 +762,16 @@ function HotelService.Start()
 	end
 	-- (hotelPets) a pet got, fused or put in a slot: the desk's guest comes or goes with the last spare pet
 	PetService.onShow(function(player: Player)
-		if on() and petsOn() then
+		if not on() then
+			return
+		end
+		-- (crewPlay) ExpeditionService shows the pets again when a crew leaves and when it is collected
+		local save = DataService.get(player)
+		local crewMoved = save ~= nil and crewChanged(player, save)
+		if petsOn() then
 			settle(player)
+			redraw(player)
+		elseif crewMoved then
 			redraw(player)
 		end
 	end)
@@ -725,6 +779,7 @@ function HotelService.Start()
 		guests[player] = nil
 		readyShown[player] = nil
 		plays[player] = nil
+		crewShown[player] = nil
 	end)
 	-- (hotelPlay) the playroom guests move from spot to spot
 	task.spawn(function()
@@ -755,7 +810,7 @@ function HotelService.Start()
 				end
 				local shown = readyShown[player] or {}
 				readyShown[player] = shown
-				local fresh = false
+				local fresh = crewChanged(player, save) -- (crewPlay) a crew's time is up: it goes to the lobby
 				for key, stay in staysOf(save) do
 					local mark = `{key}:{stay.endsAt}`
 					if now >= stay.endsAt and not shown[mark] then
