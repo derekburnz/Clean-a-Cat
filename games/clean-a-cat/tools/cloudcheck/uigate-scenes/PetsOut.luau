@@ -74,7 +74,10 @@ return {
 				h.UIShim.fire(h.UIShim.eventOf(own("EquipBest", "TextButton"), "Activated"))
 				for _, move in moves or {} do
 					if move.id == 4 or move.id == 5 then
-						error(`petsOut: Equip Best sends pet {move.id}, which is on an expedition`, 0)
+						error(
+							`petsOut: Equip Best sends pet {move.id}, which is on an expedition`,
+							0
+						)
 					end
 				end
 			end,

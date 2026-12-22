@@ -479,10 +479,7 @@ end
 -- The player's pets as one group per kind and star: rarest first, then the higher star, then by name. The pets in
 -- `away` (asleep in the Cat Hotel or out on an expedition) come last in `ids` and `free` and do not count for a fuse,
 -- so a tap on a tile uses its pets that are home (issue 3861).
-function CrateViewRules.groups(
-	pets: { CrateRules.Pet },
-	away: { [number]: boolean }?
-): { Group }
+function CrateViewRules.groups(pets: { CrateRules.Pet }, away: { [number]: boolean }?): { Group }
 	local byKey: { [string]: Group } = {}
 	local out: { Group } = {}
 	local gone: { [string]: { number } } = {} -- each group's away pets, by its key
@@ -513,9 +510,12 @@ function CrateViewRules.groups(
 				table.insert(group.ids, 1, pet.id)
 				table.insert(group.slots, pet.slot)
 			elseif away and away[pet.id] then
-				local list = gone[key] or {}
-				gone[key] = list
-				table.insert(list, pet.id)
+				local list: { number }? = gone[key]
+				if list == nil then
+					list = {}
+					gone[key] = list
+				end
+				table.insert(list :: { number }, pet.id)
 			else
 				table.insert(group.ids, pet.id)
 				table.insert(group.free, pet.id)
@@ -524,7 +524,8 @@ function CrateViewRules.groups(
 	end
 	for _, group in out do
 		group.canFuse = #group.ids >= CrateRules.FUSE_COUNT and group.star < CrateRules.MAX_STAR
-		for _, id in gone[group.key] or {} do
+		local list: { number } = gone[group.key] or {}
+		for _, id in list do
 			table.insert(group.ids, id)
 			table.insert(group.free, id)
 		end
