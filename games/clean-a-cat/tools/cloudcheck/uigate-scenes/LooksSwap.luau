@@ -68,8 +68,12 @@ local function swap(scene)
 			table.insert(steps, { "Tab_" .. shownTabs[index].kind, shownTabs[index].kind, "all" })
 		end
 		local last = shownTabs[#shownTabs].kind
-		table.insert(steps, { "Filter_mine", last, "mine" })
-		table.insert(steps, { "Filter_all", last, "all" })
+		-- (looksOwned, issue 3921) only owned looks show, with no All and Mine chips
+		local ownedOnly = LiveFlags.isOn("looksOwned")
+		if not ownedOnly then
+			table.insert(steps, { "Filter_mine", last, "mine" })
+			table.insert(steps, { "Filter_all", last, "all" })
+		end
 		table.insert(steps, { "Tab_" .. shownTabs[1].kind, shownTabs[1].kind, "all" })
 		for _, step in steps do
 			local button = find(step[1], layer)
@@ -98,7 +102,7 @@ local function swap(scene)
 					)
 				)
 			end
-			local want = Rules.filter(tiles[step[2]], step[3])
+			local want = Rules.filter(Rules.tilesOf(tiles, step[2], false, ownedOnly), step[3])
 			local grid = find("Inside", layer)
 			local count = 0
 			for _, tile in grid:GetChildren() do

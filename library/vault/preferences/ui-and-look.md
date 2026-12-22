@@ -34,6 +34,7 @@ Windows and menus have their own page: [menus-and-windows](menus-and-windows.md)
 - Prompts are small buttons in our own look, never big black ones that block the view. (2026-11-24)
 
 ## Buttons, colours, text
+- **One picture, one meaning:** the pink paw means expedition difficulty only; anything else gets a picture of what it is (CatPass points are pass stars). "stop using this symbol so often other then expidtion difficuilty it doesn't really explain stuff well" (2026-12-21, issue 3777, switch `pawLess`)
 - **Pick-one choices** (HUD size, songs) use dropdowns with text options, not rows of little picture boxes. (2026-12-09)
 - **Colours:** never the pure purple window design again; white and pink theme. (2026-12-09)
 - **Can't afford is a clear red,** never a pink: "the red when not being able to afford something looks more like a pink then red its not obvious". One red for every buy button the player cannot afford yet (`ShortLook`, switch `shortRed`, issue 3372). (2026-12-16)
