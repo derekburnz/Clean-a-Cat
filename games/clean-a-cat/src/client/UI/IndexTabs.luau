@@ -53,12 +53,14 @@ local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local LooksPackRules = require(Shared:WaitForChild("LooksPackRules"))
 local MoreBelowRules = require(Shared:WaitForChild("MoreBelowRules"))
 local PassWearRules = require(Shared:WaitForChild("PassWearRules"))
+local SmallFitRules = require(Shared:WaitForChild("SmallFitRules"))
 
 local ClaimAllButton = require(script.Parent:WaitForChild("ClaimAllButton"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
 local MoreBelow = require(script.Parent:WaitForChild("MoreBelow"))
 local Portraits = require(script.Parent:WaitForChild("Portraits"))
+local SmallFit = require(script.Parent:WaitForChild("SmallFit"))
 local Window = require(script.Parent:WaitForChild("Window"))
 -- (legendPolish, issue 3513) the legend's pills and the list's themed scroll track, in one table (the local limit)
 local Polish = {
@@ -1361,7 +1363,10 @@ redraw = function()
 	local width = math.min(s.width, room.X - SCREEN_MARGIN)
 	Window.fit(p.window, width, s.band, s.title, s.badge)
 	p.pad.PaddingLeft, p.pad.PaddingRight = UDim.new(0, s.pad), UDim.new(0, s.pad)
-	p.pad.PaddingTop, p.pad.PaddingBottom = UDim.new(0, s.pad), UDim.new(0, s.pad)
+	-- (smallFit) the tabs and goals start just under the X tucked into a full height card's corner
+	local cardRoom = SmallFit.cardRoom()
+	local padTop = if cardRoom then math.max(s.pad, SmallFitRules.UNDER_CLOSE) else s.pad
+	p.pad.PaddingTop, p.pad.PaddingBottom = UDim.new(0, padTop), UDim.new(0, s.pad)
 	local inner = width - s.pad * 2
 
 	local listMode = LiveFlags.isOn(IndexListRules.FLAG)
@@ -1482,6 +1487,21 @@ redraw = function()
 		s.minMain,
 		s.maxMain + chipH + GAP - chipsTaken - allTaken -- the one list takes the chip row's room too
 	)
+	if cardRoom then
+		-- (smallFit, issue 3888) a small phone: the coin pill steps away for a window, so the cards take the whole height
+		-- under the top bar, the X tucked into the corner, as the Rewards window does
+		mainH = math.max(
+			mainH,
+			cardRoom
+				- p.window.band.Size.Y.Offset
+				- padTop
+				- s.pad
+				- rowH
+				- chipsTaken
+				- GAP
+				- allTaken
+		)
+	end
 	p.main.Size = UDim2.new(1, 0, 0, mainH)
 	local sideW = s.panel
 	p.panelHolder.Visible = not legend

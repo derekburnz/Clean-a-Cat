@@ -1,6 +1,6 @@
 ---
 name: studio-test-movement
-description: "Use before any Studio playtest, capture or check that needs the character to go somewhere (tub, door, Garden gate, VIP Room, pads, board). Not for code changes."
+description: "Use before any Studio playtest, capture or check that needs the character to go somewhere (tub, door, back door, pads, board). Not for code changes."
 ---
 
 # Studio test movement
@@ -34,13 +34,12 @@ Positions are read from `SpaLayout.slotSpot(spot, 1)` plus a world offset, so th
 - Window (3, 0.5, -20.7): SpotWindow3 + (0, -2.5, 3.5), floor in front of the seat.
 - Board (-15.5, 0.5, -24.6): SpotBoard + (3, 0, 0).
 - GardenGate (7, 0.5, -2.5): SpotGardenDoor + (0, 0, -3). Frames at x 3.75 and 10.25. GardenInside (7, 0.5, 4.5): + (0, 0, 4).
-- VipDoor (-12, 0.5, -2.5): SpotVipDoor + (0, 0, -3). Frames at x -16.25 and -7.75. VipInside (-12, 0.5, 4.5): + (0, 0, 4).
+- VipDoor (-12, 0.5, -2.5): SpotVipDoor + (0, 0, -3), the room side of the wall where the VIP doorway was. It is solid wall since issue 3962 (the spa has one back door), so there is no VipInside point any more.
 - StrayBox (8.9, 0.5, -2.4): SpotStray + (-2.5, 0, 0). The box is at (11.4, -2.4).
 - PadJo (-6, 0.5, -6.5), PadSam (-2, 0.5, -6.5), PadLou (2, 0.5, -6.5): SpotWorker<Name> + (0, 0, -3). The pads are at z -3.5.
 
 ## Known blockers (so a stop is not a surprise)
-- The back wall is at z 0 to 1. The only ways through are the VIP door and the Garden gate.
-- VIP door: frames and open pink leaves (z 1.2 to 5.1) are solid.
+- The back wall is at z 0 to 1. The only way through is the one back door at SpotGardenDoor (the Garden gate here, the Cat Hotel's door on today's plots). Where the VIP door was is wall (issue 3962).
 - Garden gate: frames and posts at z 1.45 are solid. The pickets do not collide, but an invisible slab runs along each open leaf (12 studs tall after PR 742).
 - In the room: the tub (radius about 2.5), the Second Tub pad near (-12, -10), the worker pads, the stray box, customers at x -10 to -12 from z -22 to -31, the window seat at z -24. Jump height is 7.2 studs.
 

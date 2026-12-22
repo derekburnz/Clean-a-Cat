@@ -4,9 +4,10 @@ build on the same layout, so every spot, wall and opening is where the graybox h
   CleanACat_Area_SpaPlot   one player's spa on the street: a 44 by 48 stud plot with a front apron on the pavement,
                            the spa room (36 wide, 26 deep, walls 12 tall) and a back yard where the VIP Room is
                            built later (#21). The room has an open front: an 8 stud entrance with no door, and a big
-                           display window with a window seat and four cushions. A back door (6 wide, open) leads to
-                           the stray box, and an 8 stud opening in the back wall is the VIP Room door (the curtain
-                           and countdown sign come with #21). No room or tub is made for avatars: only cats bathe.
+                           display window with a window seat and four cushions. The back wall has ONE opening: the
+                           back door (6 wide, open), the Cat Hotel's way in. The 8 stud VIP Room doorway that stood
+                           beside it is wall since issue 3962 (see BACK_DOORS). No room or tub is made for avatars:
+                           only cats bathe.
 
 Pivot at the plot's centre on the ground (z 0), the front (the street) at -Y in Blender, -Z in Roblox. The floor top
 is at FLOOR studs. Gameplay spots are Attachments in the floor slab, each facing the way a player or a customer
@@ -23,7 +24,8 @@ faces there (the Attachment's LookVector), all at floor height:
   SpotStation2, 3      the two locked station pads (the Brush Table, then the Blow Dryer)
   SpotStation4, 5      two more station pads on the tub's side of the room, against the left wall (#267): the Bubble
                        Bath beside the tub and a little behind it, and the Pawdicure in front of the bath
-  SpotVipDoor          the middle of the VIP Room door, facing into the room
+  SpotVipDoor          the middle of where the VIP Room's door was, in the back wall: plain wall now (BACK_DOORS).
+                       Kept as a marker for the side Garden (SpotGardenSide) and the old VIP Room models
   SpotGardenDoor       the middle of the back door, facing into the room: the Garden's three looks (garden.py)
   SpotWorkerJo, Sam, Lou   the three workers' wash stands (worker_stations.py, #527): along the back wall left of
                            the hotel's door, a stud off the wall, facing the entrance side (issue 2330's places,
@@ -90,9 +92,19 @@ FRAME_SHIFT = 0.0                 # how far back the left wall's three frames mo
 # (issue 2325; the stands' places are issue 2330's): the mirror over Sam's basin, the tool board beside Jo's shelf
 MIRROR_X = -4.5
 BOARD_X = 14.5                    # the small plot has no clear wall for it: Jo's shelf covers a corner
-BACK_DOOR = (-15.0, -9.0)         # x span of the open back door
-VIP_DOOR = (3.0, 11.0)            # x span of the VIP Room door
-DOOR_H = 9.0                      # opening height for both doors and the entrance
+BACK_DOOR = (-15.0, -9.0)         # x span of the open back door: the Cat Hotel's way in
+# Where the VIP Room's door was. The VIP Room left the game (issue 1063, Derek 2026-11-27) and the doorway is WALL in
+# every plot model since issue 3962 (Derek, 2026-12-22: "I see the 2 open door spots in the back of the spa this
+# should only be one now since the cat hotel only has one entrance ... find all instances of that and update it").
+# Until then the models kept the hole and the game laid a separate wall piece in it at run time, so every picture,
+# video and empty spa drawn without that piece showed two holes. Nothing may cut the back wall here again: this span
+# only says where the paw picture hangs (`_wall_art`) and which bay the back posts frame (`back_posts`).
+VIP_DOOR = (3.0, 11.0)
+# Every opening in the back wall, left to right. The wall, the wainscot, the outside band and the wallpaper build
+# (builds._paper_runs) read this list, and the hotel's lining leaves the same one doorway (hotel._wing_shell), so
+# the back wall has one door in every model built from here.
+BACK_DOORS = (BACK_DOOR,)
+DOOR_H = 9.0                      # opening height for the back door and the entrance
 
 SPOTS = {
     # name: (x, y, z above the floor, turn in degrees about the vertical; 0 faces the street, 180 faces the back)
@@ -159,6 +171,19 @@ PADS = [("SpotTub", 5.4, 4.6, "spa_sky"), ("SpotSpawn", 2.4, 2.4, "shirt_green")
         ("SpotStation5", 5.0, 5.0, "metal"), ("SpotVipDoor", 8.0, 2.0, "spa_mint")]
 
 
+def back_runs(a=None, c=None):
+    """The back wall's solid lengths from x `a` to `c` (the side walls' inner faces by default), left to right:
+    what stands between and beside the openings of BACK_DOORS."""
+    a = ROOM_X[0] if a is None else a
+    c = ROOM_X[1] if c is None else c
+    out = []
+    for d0, d1 in BACK_DOORS:
+        out.append((a, d0))
+        a = d1
+    out.append((a, c))
+    return out
+
+
 def _front_counter():
     """Is the counter in the front wall's window? Not on the walk-in plot, where it stands across the room."""
     return COUNTER and not LOBBY
@@ -204,12 +229,11 @@ def _walls(b):
         span(yf, DISPLAY[1], x1, 0, h, pink)
     else:
         span(yf, ENTRANCE[1], x1, 0, h, pink)
-    # back: wall, back door (header), wall, VIP door (header), wall
-    span(yb, x0, BACK_DOOR[0], 0, h)
-    span(yb, BACK_DOOR[0], BACK_DOOR[1], DOOR_H, h)
-    span(yb, BACK_DOOR[1], VIP_DOOR[0], 0, h)
-    span(yb, VIP_DOOR[0], VIP_DOOR[1], DOOR_H, h)
-    span(yb, VIP_DOOR[1], x1, 0, h)
+    # back: wall, the back door (a header over it), wall. One opening (BACK_DOORS): the old VIP doorway is wall
+    for a, c in back_runs():
+        span(yb, a, c, 0, h)
+    for d0, d1 in BACK_DOORS:
+        span(yb, d0, d1, DOOR_H, h)
 
 
 def _floor(b):
@@ -576,7 +600,7 @@ def _wainscot(b):
     runs = []                                          # (wall, from, to, k): k keeps overlapping pieces off one plane
     for k, wall in enumerate(("left", "right")):
         runs.append((wall, y0, y1, k))
-    for a, c in ((x0, BACK_DOOR[0]), (BACK_DOOR[1], VIP_DOOR[0]), (VIP_DOOR[1], x1)):
+    for a, c in back_runs():
         runs.append(("back", a, c, 2))
     for a, c in _front_runs():
         runs.append(("front", a, c, 3))
@@ -636,8 +660,8 @@ def _bands(b):
     for sx, x in ((-1, x0 - t), (1, x1 + t)):                                  # outside, the sides
         b.box_base((x + sx * 0.08, (y0 + y1) / 2 + 0.01, z), (0.2, y1 - y0 + 2 * t + 0.14, band), "spa_bubblegum",
                    bevel=False)
-    yb = y1 + t + 0.08                                                          # outside, the back, between doors
-    for a, c in ((x0 - t - 0.06, BACK_DOOR[0]), (BACK_DOOR[1], VIP_DOOR[0]), (VIP_DOOR[1], x1 + t + 0.06)):
+    yb = y1 + t + 0.08                                                          # outside, the back, beside the door
+    for a, c in back_runs(x0 - t - 0.06, x1 + t + 0.06):
         b.box_base(((a + c) / 2, yb, z + 0.004), (c - a, 0.2, band), "spa_bubblegum", bevel=False)
     _wainscot(b)
 
@@ -761,8 +785,13 @@ def _wall_art(b, show=None):
     underside would fill its view from there."""
     F = FLOOR
     rim = PLATE - 0.02                                             # a frame, just behind the face it frames
-    if not show:                                       # the clock is the one wall piece a new spa has (#1993)
+    if not show:                                       # the clock and the paw picture: what a new spa has (#1993)
         _wall_disc(b, 14.5, F + 9.5, 1.2, PLATE, "spa_mint", segments=16)
+        # the butter framed paw picture, in the middle of the bay where the VIP Room's doorway was. It hung on the
+        # wall piece the game laid in that doorway (issue 1063) and is the plot's own now the doorway is wall
+        px = (VIP_DOOR[0] + VIP_DOOR[1]) / 2
+        _wall_box(b, "back", px, F + PICTURE_Z, (3.4, 2.8), rim, "pastel_butter", bevel=False)
+        _wall_box(b, "back", px, F + PICTURE_Z, (2.9, 2.3), PLATE, "spa_sky", k=1, bevel=False)
         return
     _wall_disc(b, MIRROR_X, F + 6.3, 1.75, rim, "gold_mid")                                      # the mirror's frame
     _wall_disc(b, MIRROR_X, F + 6.3, 1.48, PLATE, "pastel_sky", k=1)   # and its pale glass (never see-through: #176)
@@ -784,6 +813,7 @@ def _wall_art(b, show=None):
         _wall_box(b, "right", y, F + 5.45, (1.55, 2.3), PLATE, sw, k=1)   # 0.15 apart: no room for a camera between
 
 
+PICTURE_Z = 6.2                   # the paw picture's middle over the floor, on the back wall
 FRAMES_Y = (2.4, 5.2, 8.0)        # the three framed cats on the left wall
 FRAME_CARDS = ("spa_sky", "spa_bubblegum", "pastel_butter")
 
@@ -808,6 +838,11 @@ def _wall_decor(b, show=None):
         cx, cz = 14.5, F + 9.5
         _wall_box(b, "back", cx, cz + 0.25, (0.12, 0.6), low, "fur_charcoal", k=1, bevel=False)
         _wall_box(b, "back", cx + 0.2, cz + 0.01, (0.5, 0.1), mid, "fur_charcoal", k=2, bevel=False)    # not in line with the other hand's end
+        # the paw on the paw picture's sky card: flat discs, as the paw poster's
+        px, pz = (VIP_DOOR[0] + VIP_DOOR[1]) / 2, F + PICTURE_Z - 0.25
+        _wall_round(b, "back", px, pz, 0.52, top, "offwhite", k=2)
+        for j, (dx, dz) in enumerate(((-0.62, 0.52), (-0.22, 0.86), (0.22, 0.86), (0.62, 0.52))):
+            _wall_round(b, "back", px + dx, pz + dz, 0.2, mid, "offwhite", k=3 + j, segments=8)
         return
     # the mirror's two glints
     mx, mz = MIRROR_X, F + 6.3
@@ -874,11 +909,19 @@ def _back_post(b, x, w, z0, z1):
 
 
 def back_posts():
-    """The back wall's posts (their x): 1.5 clear of each back door's edge, past the door's own frame, and one in
+    """The back wall's posts (their x): 1.5 clear of each back door's edge, past the door's own frame, the same
+    either side of the paw picture's bay (VIP_DOOR: the posts kept their places when the old doorway there was
+    walled in, issue 3962, so the wall's rhythm and the room the helpers' stands have did not change), and one in
     the middle of a run longer than 14."""
     x0, x1 = ROOM_X
     out = []
-    for a, c in ((x0, BACK_DOOR[0]), (BACK_DOOR[1], VIP_DOOR[0]), (VIP_DOOR[1], x1)):
+    cuts = sorted(tuple(BACK_DOORS) + (VIP_DOOR,))
+    runs, a = [], x0
+    for d0, d1 in cuts:
+        runs.append((a, d0))
+        a = d1
+    runs.append((a, x1))
+    for a, c in runs:
         if a != x0:
             out.append(a + 1.5)
         if c != x1:

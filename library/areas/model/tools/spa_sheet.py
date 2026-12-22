@@ -4,10 +4,15 @@
                         [--views door,wash,top] [--random]
 
 Each picture is one plot with its roof off, the wash tub on SpotTub, the three helpers' stands on the markers
-SpotWorkerJo, Sam and Lou, the hotel's locked door and the VIP door's wall piece on the back wall, the stray box, a
-builder, a helper and two customers for scale. Tier 1 leaves out the pieces a new spa does not have yet
-(`_Show_Tier2_...`, `_Show_Tier3_...`); tier 3 has them all. `--rbx` reads the models from another folder (a copy
-taken before a change, for the before pictures). `--random` gives every part its own colour, so a loose piece shows.
+SpotWorkerJo, Sam and Lou, the hotel's locked door on the back wall, the stray box, a builder, a helper and two
+customers for scale. Tier 1 leaves out the pieces a new spa does not have yet (`_Show_Tier2_...`,
+`_Show_Tier3_...`); tier 3 has them all. `--rbx` reads the models from another folder (a copy taken before a change,
+for the before pictures). `--random` gives every part its own colour, so a loose piece shows.
+
+The back wall has one doorway, the hotel's (issue 3962): the plot model is drawn as it is, with no wall piece laid
+over it, so a second hole in a plot model shows here. `--bare` leaves out the stands and the locked door (the plot
+as a video or a spa nobody has shows it), `--hotel` opens the door and stands the Cat Hotel playroom behind it, for
+the view `hotel`: from the hotel's lobby back at the spa wall (walk-in plot).
 """
 import argparse
 import math
@@ -25,6 +30,8 @@ ap.add_argument("--tiers", default="1,3")
 ap.add_argument("--views", default="door,wash,side,lobby,top")
 ap.add_argument("--random", action="store_true")
 ap.add_argument("--outside", action="store_true", help="keep the roof, canopy and outside pieces (for the front view)")
+ap.add_argument("--bare", action="store_true", help="the plot alone: no stands, no locked door")
+ap.add_argument("--hotel", action="store_true", help="the open back door and the Cat Hotel playroom behind it")
 ap.add_argument("--width", type=int, default=1280)
 ap.add_argument("--samples", type=int, default=24)
 args = ap.parse_args()
@@ -68,14 +75,24 @@ def scene(kind, tier):
         tag = p["path"] + "/" + p["name"]
         if "_Barrier" in tag or (not OUTSIDE and ("_Roof" in tag or "_Ceiling" in tag or "_Canopy" in tag or "Outside" in tag)):
             continue
-        if "_Show_Tier" in tag and int(tag.split("_Show_Tier")[1][0]) > tier:
+        if "_Show_TierOnly" in tag:                    # a piece of one tier alone (issue 3913: tier 1's mint trim)
+            if int(tag.split("_Show_TierOnly")[1][0]) != tier:
+                continue
+        elif "_Show_Tier" in tag and int(tag.split("_Show_Tier")[1][0]) > tier:
             continue
         plot.append(p)
     items = [plot, at_spot("CleanACat_Station_Tub", s["SpotTub"])]
-    for who in ("Jo", "Sam", "Lou"):
-        items.append(at_spot("CleanACat_Station_WashStand" + who, s["SpotWorker" + who]))
-    items.append(at_spot("CleanACat_Area_BackDoorLocked", s["SpotGardenDoor"]))
-    items.append(at_spot("CleanACat_Area_VipDoorFill", s["SpotVipDoor"]))
+    if not args.bare:
+        for who in ("Jo", "Sam", "Lou"):
+            items.append(at_spot("CleanACat_Station_WashStand" + who, s["SpotWorker" + who]))
+    if args.hotel:
+        items.append(at_spot("CleanACat_Area_BackDoorOpen", s["SpotGardenDoor"]))
+        items.append([p for p in at_spot("CleanACat_Area_HotelPlay", s["SpotGardenDoor"])
+                      if "_Roof" not in p["path"] + "/" + p["name"]])
+        guest = s["SpotGardenDoor"] @ _move(-6.0, 0.1, 5.0)          # a customer in the lobby, for scale
+        items.append(at_spot("CleanACat_NPC_Customer_Theo", guest))
+    elif not args.bare:
+        items.append(at_spot("CleanACat_Area_BackDoorLocked", s["SpotGardenDoor"]))
     items.append(at_spot("CleanACat_Prop_StrayBox", s["SpotStray"]))
     for k in (1, 2, 3, 4):
         items.append(at_spot("CleanACat_Prop_Cushion", s["SpotWindow%d" % k]))
@@ -120,6 +137,10 @@ def cams(kind, s):
         yield "lobby", (4.0, 8.5, 9.0), (2.0, 3.5, -16.0), 20
     # the front from the pavement across the street, a little left of the entrance (needs --outside)
     yield "front", (-14.0, 9.0, -44.0), (0.0, 6.0, -16.0), 22
+    # from the Cat Hotel's lobby back at the spa's back wall (needs --hotel): one doorway, lined wall beside it
+    if "SpotGardenDoor" in s:
+        door = s["SpotGardenDoor"][:3, 3]
+        yield "hotel", (door[0] - 10.0, 10.0, back + 22.5), (door[0] - 10.0, 4.0, back + 1.0), 20
     # from above, the whole room
     yield "top", (0.0, 62.0 if kind != "Small" else 46.0, -16.0 - 16.0), (0.0, 0.0, mid), 26
 

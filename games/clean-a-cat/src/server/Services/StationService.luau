@@ -372,28 +372,6 @@ local function drawGarden(
 	model.Parent = folder
 end
 
--- (noVipRoom) The wall piece in the VIP door's opening, so the back wall has one door (issue 1063).
--- (hotelWing, issue 2547) `wing`: the wing stands behind it, so the piece lined on that side goes in.
-local function drawVipFill(folder: Folder, assets: Instance, slot: number, wing: boolean)
-	local name = HotelRules.fillAsset(wing, function(found: string): boolean
-		local model = assets:FindFirstChild(found)
-		return model ~= nil and model:IsA("Model")
-	end)
-	local asset = assets:FindFirstChild(name)
-	if asset == nil or not asset:IsA("Model") then
-		if not warned[name] then
-			warned[name] = true
-			warn(`[StationService] {name} is missing from ReplicatedStorage.Assets`)
-		end
-		return
-	end
-	local model = (asset :: Model):Clone() :: Model
-	model.Name = "VipDoorFill" -- SolidWallRules.FILL: the wall paint finds it by this name (wallFill, issue 3665)
-	model:PivotTo(SpaLayout.slotSpot(SpaLayout.VIP_SPOT, slot))
-	anchorAll(model)
-	model.Parent = folder
-end
-
 -- (expansionDoor) The back door: the building site while locked, the open door once unlocked (issue 1041).
 local function drawBackDoor(folder: Folder, assets: Instance, slot: number, unlocked: boolean)
 	local assetName = if unlocked then ExpansionRules.OPEN_ASSET else ExpansionRules.LOCKED_ASSET
@@ -575,16 +553,10 @@ local function drawInto(
 		then builderShown
 		else not isOn(BuilderAwayRules.FLAG) or kittenBuild ~= nil
 	drawKitten(folder, assets :: Instance, slot, kittenBuild, shown)
-	-- noVipRoom (issue 1063): no VIP Room at all; its doorway is walled in by Model-Agent's fill piece
-	if not BuildRules.shown(SpaLayout.VIP_ID, isOn) then
-		-- (hotelWing) the wing stands once the hotel is open, where drawHotel puts it
-		local wing = isOn(ExpansionRules.FLAG)
-			and isOn(HotelRules.FLAG)
-			and HotelRules.open(save.stations, save.expansionUnlocked == true)
-			and HotelRules.wingHere(isOn)
-			and (assets :: Instance):FindFirstChild(HotelRules.WING_AREA_ASSET) ~= nil
-		drawVipFill(folder, assets :: Instance, slot, wing)
-	else
+	-- noVipRoom (issue 1063): no VIP Room at all. Its old doorway is wall in the plot models themselves (issue 3962,
+	-- plot.py BACK_DOORS), so nothing is drawn there. The door below is the old VIP Room's: with noVipRoom off it
+	-- would stand against that wall until the plots are built again with the doorway back in BACK_DOORS.
+	if BuildRules.shown(SpaLayout.VIP_ID, isOn) then
 		-- The VIP Room door: locked, a building site while it builds, gone once built.
 		local vip = BuildRules.item(SpaLayout.VIP_ID, isOn) :: BuildRules.Item
 		local vipBuild = running[vip.slot]

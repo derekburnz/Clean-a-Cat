@@ -1,0 +1,1 @@
+- `smallFit` (issue 3888): needs nothing. Small phone fixes: gift amounts clear of their pills, Index and Quests use the whole height, readable Shop prices, whole reward names, and the Christmas Pass crown off its words on a PC. May go live once Derek has seen it on dev.

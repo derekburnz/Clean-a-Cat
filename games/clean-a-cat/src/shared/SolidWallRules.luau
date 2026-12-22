@@ -31,8 +31,10 @@ SolidWallRules.PAINTED = table.freeze({
 	"_Show_Tier3_Outside_Decor",
 }) :: { string }
 
--- (switch wallFill, issue 3665) The wall piece that closes the old VIP doorway: StationService's name for it in the
--- plot's Stations folder. Its wall takes the plot walls' colour, its wainscot is painted as the plot's (fillPaint).
+-- (switch wallFill, issue 3665) The wall piece that closed the old VIP doorway: StationService's name for it in the
+-- plot's Stations folder. Its wall took the plot walls' colour, its wainscot was painted as the plot's (fillPaint).
+-- Since issue 3962 that doorway is wall in the plot models and the piece is no longer drawn, so nothing carries this
+-- name; this and SpaFill go with issue 3970.
 SolidWallRules.FILL_FLAG = "wallFill"
 SolidWallRules.FILL = "VipDoorFill"
 
