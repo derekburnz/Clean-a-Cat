@@ -1,1 +1,0 @@
-- `wallFill` (issue 3665): the wall piece that closed the old VIP doorway took the back wall's colours. Since issue 3962 that doorway is wall in the plot models and the piece is gone, so this switch changes nothing on or off; its code is removed with issue 3970. No need to turn it on live.

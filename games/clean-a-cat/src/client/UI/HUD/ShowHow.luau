@@ -47,6 +47,10 @@
 -- the photo's camera button while photoTap waits for the tap, and Take the cat and Put the cat in the tub again after
 -- 2 s standing still.
 --
+-- (switch arrowClear, issue 3884) A spa task's finger waits while the guide's or the screen edge's yellow arrow shows
+-- (UI/ArrowRoom). With the Take button up it points at that button from outside it, below where there is room, so the
+-- word Take can be read, and its words stand clear of both.
+--
 -- It only shows; it is not pressable and never takes a touch.
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
@@ -56,8 +60,10 @@ local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local ArrowClearRules = require(Shared:WaitForChild("ArrowClearRules"))
 local ClawSnipRules = require(Shared:WaitForChild("ClawSnipRules"))
 local EveryTipRules = require(Shared:WaitForChild("EveryTipRules"))
+local FirstTaskRules = require(Shared:WaitForChild("FirstTaskRules"))
 local GuideRules = require(Shared:WaitForChild("GuideRules"))
 local KidWordsRules = require(Shared:WaitForChild("KidWordsRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
@@ -67,11 +73,13 @@ local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
 local TakeQuietRules = require(Shared:WaitForChild("TakeQuietRules"))
 local WashUiFixesRules = require(Shared:WaitForChild("WashUiFixesRules"))
 
+local ArrowRoom = require(script.Parent.Parent:WaitForChild("ArrowRoom"))
 local Comfort = require(script.Parent.Parent:WaitForChild("Comfort"))
 local DeviceWords = require(script.Parent.Parent:WaitForChild("DeviceWords"))
 local Icons = require(script.Parent:WaitForChild("Icons"))
 local Kit = require(script.Parent.Parent:WaitForChild("Kit"))
 local PressHint = require(script.Parent:WaitForChild("PressHint"))
+local TakeButton = require(script.Parent:WaitForChild("TakeButton"))
 -- the UI folder's parent is the client folder, which holds Spa
 local PadCursor = require(script.Parent.Parent.Parent:WaitForChild("Spa"):WaitForChild("PadCursor"))
 
@@ -311,6 +319,15 @@ local function fingerReach(scale: number, motion: string): Reach
 	}
 end
 
+-- (arrowClear) The drawn hand's box, in pixels, at rest.
+local function handSide(scale: number): number
+	if LiveFlags.isOn(FINGER_FLAG) then
+		return FINGER * scale
+	end
+	local small = if LiveFlags.isOn(SMALL_FLAG) then SMALL else 1
+	return (if LiveFlags.isOn(PICTURE_FLAG) then PICTURE_HAND else HAND) * scale * small
+end
+
 -- (hintClearControls, issue 3005) the phone's thumbstick and jump button in the layer's own px: read from Roblox's
 -- TouchGui where it shows, estimated (ShowHowRules.touchZones) on a touch screen where it cannot be read, none when the
 -- controls are hidden or the screen has no touch
@@ -397,7 +414,82 @@ local function buttonZones(p: Parts): { ShowHowRules.Zone }
 	return out
 end
 
+-- (arrowClear) Where the finger stands from the Take button's pill, or nil with no pill up or no hand drawn.
+type Beside = { side: string, away: Vector2, tip: Vector2, zones: { ArrowClearRules.Zone } }
+local besideSide: ArrowClearRules.Side? = nil -- the side it last stood on, tried first so it does not hop
+local TAKE_LIFT = 12 -- design px the fingertip lifts off the pill between taps
+local function besideTake(p: Parts, scale: number): Beside?
+	if taskId ~= FirstTaskRules.TAKE or not ArrowRoom.on() or not LiveFlags.isOn(HAND_FLAG) then
+		return nil
+	end
+	local pill = TakeButton.pill()
+	if pill == nil then
+		besideSide = nil
+		return nil
+	end
+	local zones: { ArrowClearRules.Zone } = {}
+	for _, list in { controlZones(p), buttonZones(p) } do
+		for _, zone in list do
+			table.insert(zones, { min = zone.min, max = zone.max, paid = false })
+		end
+	end
+	local min = pill.AbsolutePosition - p.layer.AbsolutePosition
+	local max = min + pill.AbsoluteSize
+	local gap = ArrowClearRules.GAP * scale
+	local side, _, lean = ArrowClearRules.side(
+		min,
+		max,
+		p.full.AbsoluteSize,
+		handSide(scale),
+		gap + TAKE_LIFT * scale,
+		zones,
+		besideSide or "below"
+	)
+	if side == nil or lean > 0 then
+		return nil
+	end
+	besideSide = side
+	local away = ArrowClearRules.AWAY[side]
+	table.insert(zones, { min = min, max = max, paid = false })
+	return {
+		side = side,
+		away = away,
+		tip = (min + max) / 2 + away * ((max - min) / 2 + Vector2.new(gap, gap)),
+		zones = zones,
+	}
+end
+
+-- (arrowClear) Where the words' middle goes with the finger beside the Take button: under the finger (over it when it
+-- stands above), off the pill, the finger, the HUD's buttons and the touch controls; nil with no such spot.
+local function besideWords(p: Parts, beside: Beside, scale: number): Vector2?
+	local half = handSide(scale) / 2
+	local reach = half * 2 + TAKE_LIFT * scale
+	local middle = beside.tip + beside.away * (reach / 2)
+	local across = Vector2.new(math.abs(beside.away.Y), math.abs(beside.away.X)) * half
+	local along = beside.away * (reach / 2)
+	local a, b = middle - along, middle + along
+	local zones = table.clone(beside.zones)
+	table.insert(zones, {
+		min = ArrowClearRules.low(a, b) - across,
+		max = ArrowClearRules.high(a, b) + across,
+		paid = false,
+	})
+	local size = p.words.AbsoluteSize
+	local gap = ArrowClearRules.GAP * scale
+	local least = size / 2 + Vector2.one * (WORDS_MARGIN * scale)
+	local most = p.full.AbsoluteSize - least
+	if most.X < least.X or most.Y < least.Y then
+		return nil
+	end
+	local drop = if beside.side == "above" then -1 else 1
+	local want = Vector2.new(beside.tip.X, middle.Y + drop * (reach / 2 + gap + size.Y / 2))
+	local held =
+		Vector2.new(math.clamp(want.X, least.X, most.X), math.clamp(want.Y, least.Y, most.Y))
+	return ArrowClearRules.clearOf(held, size / 2, zones, least, most, gap)
+end
+
 local function hide(p: Parts)
+	ArrowRoom.take("finger", false)
 	p.holder.Visible = false
 	p.words.Visible = false
 	shownFor = 0
@@ -518,6 +610,7 @@ local function step(dt: number)
 	end
 	local fit = LiveFlags.isOn(HINT_ON_CAT_FLAG) -- (issue 2385) fit the hint to the cat and the screen
 	local motion: string
+	local ofTask = false -- the finger is a spa task's, not a wash step's
 	local spot: Vector2?
 	local catMin: Vector2?, catMax: Vector2? = nil, nil -- (hintOnCat, issue 2385) the cat's box on the screen
 	local goal: Vector2? = nil -- (stepHint) where a drag ends
@@ -611,6 +704,11 @@ local function step(dt: number)
 			say = nil -- (kidWords) the step line says it, beside its picture: the finger's words stopped repeating it
 		end
 		if taskSpot then
+			if not ArrowRoom.free("finger") then
+				hide(p) -- (arrowClear) another yellow arrow shows the way
+				return
+			end
+			ofTask = true
 			spot = project(taskSpot, fit)
 			drop = WORDS_DROP
 		elseif claw then
@@ -715,6 +813,11 @@ local function step(dt: number)
 		pressed = 0.5 + 0.5 * math.sin(shownFor * math.pi)
 	end
 	local at = anchor + offset * size + carried
+	local beside = if ofTask then besideTake(p, scale) else nil
+	if beside then
+		at = beside.tip
+	end
+	ArrowRoom.take("finger", ofTask)
 	local fade = math.clamp(shownFor / ShowHowRules.FADE, 0, 1)
 	local see = 1 - (1 - SEE_THROUGH) * fade
 	p.holder.Position = UDim2.fromOffset(at.X, at.Y)
@@ -723,7 +826,8 @@ local function step(dt: number)
 	-- fingertip) is the top middle and sits on the spot; a press pushes it in and shrinks it a touch
 	local handOn = LiveFlags.isOn(HAND_FLAG)
 	local fingerOn = handOn and LiveFlags.isOn(FINGER_FLAG)
-	p.dot.Visible = not handOn or fingerOn
+	-- (arrowClear) no press ring beside the Take button: it would open over the word
+	p.dot.Visible = (not handOn or fingerOn) and beside == nil
 	p.hand.Visible = handOn
 	local stroke = p.dot:FindFirstChildOfClass("UIStroke") :: UIStroke?
 	local dot = DOT * scale * (1 - 0.25 * pressed)
@@ -748,7 +852,6 @@ local function step(dt: number)
 	if handName ~= drawnHand then
 		drawnHand = handName
 		Icons.draw(handName, p.hand)
-		p.hand.Rotation = if pictureOn then 0 else 90 -- the Hand picture already points up
 		p.hand.ZIndex = if pictureOn then 2 else 1 -- in front of the tool
 	end
 	-- the tool's size: none for a tap or a drag, smaller than the hand with handPicture
@@ -773,6 +876,13 @@ local function step(dt: number)
 		p.hand.Size = UDim2.fromOffset(side, side)
 		local grip = if carry then tool * (0.5 - CARRY_GRIP) else 0
 		p.hand.Position = UDim2.fromOffset(0, side / 2 + dip + grip)
+		local turn = if beside then ArrowClearRules.TURN[beside.side] else 90 -- 90: pointing up
+		p.hand.Rotation = if pictureOn then turn - 90 else turn -- the Hand picture already points up
+		if beside then
+			-- it lifts off the pill and comes back to its edge, always outside it
+			local off = beside.away * (side / 2 + TAKE_LIFT * scale * (1 - pressed))
+			p.hand.Position = UDim2.fromOffset(off.X, off.Y)
+		end
 		for _, piece in p.hand:GetDescendants() do
 			if piece:IsA("ImageLabel") then
 				(piece :: ImageLabel).ImageTransparency = see * 0.6
@@ -859,6 +969,14 @@ local function step(dt: number)
 			WORDS_MARGIN * scale,
 			CONTROLS_GAP * scale
 		)
+	end
+	if beside then
+		local spotted = besideWords(p, beside, scale)
+		if spotted == nil then
+			p.words.Visible = false -- no clear spot: the button says Take
+			return
+		end
+		where = spotted
 	end
 	p.words.Position = UDim2.fromOffset(where.X, where.Y)
 	p.words.BackgroundTransparency = 1 - 0.92 * fade

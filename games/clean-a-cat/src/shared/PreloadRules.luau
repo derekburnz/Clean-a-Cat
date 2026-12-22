@@ -80,6 +80,8 @@ PreloadRules.READY_FLAG = "hudReady"
 PreloadRules.HUD_FIRST = {
 	"Shop",
 	"TabUpgrades",
+	"Build", -- with "TabBuildings", the two pictures of the Build button (buildName, issue 3939)
+	"TabBuildings",
 	"Index",
 	"Helpers",
 	"Pets",

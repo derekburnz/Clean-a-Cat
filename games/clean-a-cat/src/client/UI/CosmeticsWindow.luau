@@ -35,8 +35,10 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CosmeticsViewRules = require(Shared:WaitForChild("CosmeticsViewRules"))
+local GapTidyRules = require(Shared:WaitForChild("GapTidyRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local PatternLookRules = require(Shared:WaitForChild("PatternLookRules"))
+local RoomFillRules = require(Shared:WaitForChild("RoomFillRules"))
 
 local BuyGuard = require(script.Parent:WaitForChild("BuyGuard"))
 local DeviceWords = require(script.Parent:WaitForChild("DeviceWords"))
@@ -59,6 +61,8 @@ export type State = {
 local SCREEN_MARGIN = 64
 local MIN_TAP = 48 -- real px
 local SHORT_COLUMNS = 4
+-- (gapTidy) a wide Spa decor card, design px: the gap round its picture, its words, its pill
+local WIDE_GAP, WIDE_TEXT, WIDE_ICON, WIDE_PILL = 10, 26, 46, 190
 local GOLD_TOP, GOLD_BOTTOM = Color3.fromHex("FFE38A"), Color3.fromHex("FFC94D")
 local GREY_TOP, GREY_BOTTOM = Color3.fromHex("E6E1EA"), Color3.fromHex("C9C2D0")
 local LOCKED_FILL = Color3.fromHex("3E3550")
@@ -160,6 +164,21 @@ local function ownedOn(): boolean
 		and LiveFlags.isOn(CosmeticsViewRules.SPA_FLAG)
 end
 
+-- (looksBare, issue 3920) no line of the worn looks and counts under the Looks tabs
+local function bareOn(): boolean
+	return LiveFlags.isOn(CosmeticsViewRules.BARE_FLAG)
+end
+
+-- (looksOwned, issue 3921) the Looks window lists only the looks the player has
+local function looksOwnedOn(): boolean
+	return LiveFlags.isOn(CosmeticsViewRules.LOOKS_OWNED_FLAG)
+end
+
+-- Whether `view` lists only owned looks: All and Mine would show the same tiles, so it has no chips
+local function onlyOwned(view: View): boolean
+	return if view.name == CosmeticsViewRules.SPA_WINDOW then ownedOn() else looksOwnedOn()
+end
+
 -- The tabs `view` shows now: the Looks window's kinds, or (spaDecorTab) the Spa decor window's groups.
 local function tabsOf(view: View): { CosmeticsViewRules.Tab }
 	return CosmeticsViewRules.tabsIn(
@@ -173,7 +192,7 @@ end
 
 -- The tiles of `view`'s tab `kind`
 local function tilesOf(kind: string): { CosmeticsViewRules.Tile }
-	return CosmeticsViewRules.tilesOf(state.tiles, kind, ownedOn())
+	return CosmeticsViewRules.tilesOf(state.tiles, kind, ownedOn(), looksOwnedOn())
 end
 
 local function box(name: string, parent: Instance): Frame
@@ -316,8 +335,14 @@ local function filterChips(
 end
 
 -- (looksEasy) the line under the tabs: the worn look's picture and name and the count owned at the left, the All and
--- Mine chips at the right
-local function statusRow(view: View, s: Sizes, parent: Instance, all: { CosmeticsViewRules.Tile })
+-- Mine chips at the right (`withChips` false: none, looksOwned)
+local function statusRow(
+	view: View,
+	s: Sizes,
+	parent: Instance,
+	all: { CosmeticsViewRules.Tile },
+	withChips: boolean
+)
 	local status = CosmeticsViewRules.status(all)
 	local line = box("Status", parent)
 	line.LayoutOrder = 3
@@ -357,6 +382,9 @@ local function statusRow(view: View, s: Sizes, parent: Instance, all: { Cosmetic
 	local owned = strip("Owned", left, s.tab, 2)
 	icon(CosmeticsViewRules.ICON, s.icon - 4, owned, 1)
 	words(`{status.owned} / {status.total}`, s.small, owned, 2).TextColor3 = Kit.GOLD_TEXT
+	if not withChips then
+		return
+	end
 	local chips = filterChips(view, s, line, status.owned, 2)
 	chips.AnchorPoint = Vector2.new(1, 0.5)
 	chips.Position = UDim2.fromScale(1, 0.5)
@@ -564,8 +592,17 @@ local function tabs(view: View, s: Sizes, parent: Instance)
 	end
 end
 
-local function tile(t: CosmeticsViewRules.Tile, s: Sizes, parent: Instance, order: number)
-	local locked = t.state == "locked"
+-- `wide` (gapTidy): the picture at the left, the name and the pill beside it
+local function tile(
+	t: CosmeticsViewRules.Tile,
+	s: Sizes,
+	parent: Instance,
+	order: number,
+	wide: boolean?
+)
+	-- (gapTidy, issue 3895) a look that can be bought is on sale, not locked: its picture in full on a light card
+	local buy = CosmeticsViewRules.buy(t)
+	local locked = t.state == "locked" and not (buy ~= nil and LiveFlags.isOn(GapTidyRules.FLAG))
 	local fill = if t.state == "on" then ON_FILL elseif locked then LOCKED_FILL else OWNED_FILL
 	local b = Instance.new("TextButton")
 	b.Name = `Item_{t.id}`
@@ -588,6 +625,16 @@ local function tile(t: CosmeticsViewRules.Tile, s: Sizes, parent: Instance, orde
 	pad.PaddingTop, pad.PaddingBottom = UDim.new(0, 6), UDim.new(0, 6)
 	pad.Parent = b
 	local pic = icon(t.icon, s.pic, b, 1)
+	local beside: GuiObject = b -- what holds the name and the pill
+	if wide then
+		list.FillDirection = Enum.FillDirection.Horizontal
+		list.VerticalAlignment = Enum.VerticalAlignment.Center
+		list.Padding = UDim.new(0, WIDE_GAP)
+		beside = box("Beside", b)
+		beside.LayoutOrder = 2
+		beside.Size = UDim2.fromOffset(s.tile.X - s.pic - 3 * WIDE_GAP, s.pic)
+		row(beside, false, WIDE_GAP).VerticalAlignment = Enum.VerticalAlignment.Center
+	end
 	if locked then
 		-- a dark picture under a lock: what it is still shows, so a child knows what to aim for
 		local shade = box("Shade", pic)
@@ -614,7 +661,7 @@ local function tile(t: CosmeticsViewRules.Tile, s: Sizes, parent: Instance, orde
 	-- (windowFit, issue 2317, Derek's phone test: "percentage labels cover the item pictures") the luck chip stands
 	-- in the foot row under the picture instead of over its top right corner
 	local luckBelow = LiveFlags.isOn("windowFit")
-	local foot = strip("Foot", b, s.icon, 2)
+	local foot = strip("Foot", beside, s.icon, 2)
 	if luck then
 		local chip =
 			strip("Luck", if luckBelow then foot else pic, s.icon - 8, if luckBelow then 3 else 0)
@@ -634,7 +681,7 @@ local function tile(t: CosmeticsViewRules.Tile, s: Sizes, parent: Instance, orde
 	end
 	if clear then
 		-- (looksClear) the look's name under its picture
-		local name = Kit.outlined("Name", b)
+		local name = Kit.outlined("Name", beside)
 		name.LayoutOrder = 3
 		name.AutomaticSize = Enum.AutomaticSize.None
 		-- two short lines at most ("Reindeer antlers"), so a long name wraps instead of cutting off
@@ -642,23 +689,27 @@ local function tile(t: CosmeticsViewRules.Tile, s: Sizes, parent: Instance, orde
 		name.TextSize = s.small - 2
 		name.TextWrapped = true
 		name.Text = t.say
-		if t.state ~= "on" and not locked then
+		if t.state == "owned" then
 			foot.Visible = false -- an owned look not worn: its picture and name are enough
 		end
 	end
 	if clear and easyOn() then
 		foot.Visible = false
-		actionPill(t, s, b)
+		actionPill(t, s, beside)
+		local pill = if wide then beside:FindFirstChild("Action") :: Frame? else nil
+		if pill then
+			pill.Size =
+				UDim2.fromOffset(math.min(s.tile.X - s.pic - 4 * WIDE_GAP, WIDE_PILL), s.icon)
+		end
 	elseif t.state == "on" then
 		icon(CosmeticsViewRules.ON_ICON, s.icon, foot, 1)
-	elseif locked then
+	elseif t.state == "locked" then
 		icon(t.from, s.icon, foot, 1)
 		local price = t.fromText
 		if price then
 			words(price, s.small, foot, 2).TextColor3 = Kit.WHITE
 		end
 	end
-	local buy = CosmeticsViewRules.buy(t)
 	if buy then
 		b.AutoButtonColor = true
 		b.Activated:Connect(function()
@@ -734,14 +785,13 @@ local function heads(
 )
 	-- (spaDecorTab, issue 3768; Derek 2026-12-21 on the Spa decor tab: "remove the thing showing check mark beside
 	-- ginger bread counter +2 and remove that line and the 8/14 also it just adds bloat and confusion") the Spa decor
-	-- window has no status line: the chips end its tab row on every screen, as on a short one. Looks keeps it for now:
-	-- with it gone the pets' grid leaves a blank band under its rows on a tablet (its fill and windowBig's growth
-	-- disagree; UI gate LooksEasyOutfits at ipadminidev)
-	local inRow = short or view.name == CosmeticsViewRules.SPA_WINDOW
+	-- window has no status line: the chips end its tab row on every screen, as on a short one.
+	-- (looksBare, issue 3920; Derek 2026-12-22: "i said to remove this area from looks juts adds bloat") nor has Looks
+	local inRow = short or view.name == CosmeticsViewRules.SPA_WINDOW or bareOn()
 	local pills = #tabsOf(view) > 1
-	-- (decorOwned) every look the Spa decor window shows is the player's: All and Mine would be the same, so no chips,
+	-- (decorOwned, looksOwned) every look the window shows is the player's: All and Mine would be the same, so no chips,
 	-- and with one group or none no tab row either (an empty row was a blank band over the empty note)
-	local chips = not (ownedOn() and view.name == CosmeticsViewRules.SPA_WINDOW)
+	local chips = not onlyOwned(view)
 	if pills or (easy and inRow and chips) then
 		clearTabs(view, s, holder, pills)
 	end
@@ -760,7 +810,7 @@ local function heads(
 			fitTabRow(tabsLine)
 		end
 	elseif easy then
-		statusRow(view, s, holder, all)
+		statusRow(view, s, holder, all, chips)
 	end
 end
 
@@ -795,6 +845,8 @@ type Drawn = {
 	need: number, -- design px the tab's rows ask for
 	gridH: number,
 	cols: number,
+	tidy: boolean, -- (gapTidy) the Spa decor looks sit at the top, grown
+	few: boolean, -- (gapTidy) and are so few that their size is this tab's own
 }
 
 -- (looksSwap) the room fill as the drawing reads it (0 with its switches off)
@@ -845,11 +897,14 @@ draw = function(view: View, keep: boolean?)
 		tostring(width),
 		tostring(easyOn()),
 		tostring(LiveFlags.isOn(CLEAR_FLAG)),
+		tostring(LiveFlags.isOn(GapTidyRules.FLAG)),
 		tostring(LiveFlags.isOn(FILL_FLAG)),
 		tostring(RoomFill.on()),
 		tostring(LiveFlags.isOn(CosmeticsViewRules.ACCESSORY_FLAG)),
 		tostring(LiveFlags.isOn(CosmeticsViewRules.SPA_FLAG)),
 		tostring(ownedOn()),
+		tostring(bareOn()),
+		tostring(looksOwnedOn()),
 	}, " ")
 	local spareRead = spareNow(w)
 	if
@@ -913,6 +968,27 @@ draw = function(view: View, keep: boolean?)
 	-- Pet outfits list showed one row and no sign of more; off: the mark never shows)
 	local fill = LiveFlags.isOn(FILL_FLAG)
 	local gridHolder = MoreBelow.wrap(scroll, "GridHolder", holder, 12, fill)
+	-- (gapTidy, issue 3895) on a tablet or a PC the Spa decor looks sit at the top, their pictures grown into the room
+	-- the tab group's frame leaves; sized for the fullest tab, so a tab tap keeps every tile's size
+	local tidy = fill
+		and not short
+		and RoomFill.on()
+		and view.name == CosmeticsViewRules.SPA_WINDOW
+		and LiveFlags.isOn(GapTidyRules.FLAG)
+	local taller, took = 0, 0 -- design px each tile grew, and all the rows together
+	if tidy then
+		local plainH = gridHeight(s, short, width, fullest(view))
+		local across =
+			math.max(1, math.floor((width - 2 * s.pad - 10 + s.gap) / (s.tile.X + s.gap)))
+		local rowsMost = math.ceil(fullest(view) / across)
+		if rowsMost > 0 and 12 + rowsMost * (s.tile.Y + s.gap) - s.gap <= plainH then
+			taller = GapTidyRules.picGrow(RoomFill.spare(w), rowsMost, s.pic, s.tile.X)
+			took = rowsMost * taller
+			s.pic += taller
+			s.tile = Vector2.new(s.tile.X, s.tile.Y + taller)
+			s.grid += took
+		end
+	end
 	-- (looksEasy) the height of every tile of the tab, whatever the chip: the window stays still on a chip tap
 	local gridH =
 		gridHeight(s, short, width, if LiveFlags.isOn(SWAP_FLAG) then fullest(view) else #all)
@@ -950,16 +1026,43 @@ draw = function(view: View, keep: boolean?)
 	layout.SortOrder = Enum.SortOrder.LayoutOrder
 	layout.Parent = grid
 	local spaOwned = ownedOn() and view.name == CosmeticsViewRules.SPA_WINDOW
-	local shown: { CosmeticsViewRules.Tile } = if easy and not spaOwned
+	local owned = onlyOwned(view)
+	local shown: { CosmeticsViewRules.Tile } = if easy and not owned
 		then CosmeticsViewRules.filter(all, view.filter)
 		else all
+	-- (gapTidy) four looks as two rows of two wide cards in the grid's room, fewer as one row of larger ones (one row
+	-- at the usual size left half of the grid blank)
+	local ownS: Sizes? = nil
+	local wide = false
+	if tidy and easy and LiveFlags.isOn(CLEAR_FLAG) then
+		local cardW = math.max(width, w.card.Size.X.Offset) - 2 * s.pad - 10
+		local gridRoom = gridH + math.max(0, RoomFill.spare(w) - took) - 12
+		local wideH = GapTidyRules.wideHeight(#shown, gridRoom, s.gap)
+		local grow = GapTidyRules.fewGrow(#shown, cardW, gridRoom, s.tile.X, s.tile.Y, s.gap)
+		if wideH then
+			local big: Sizes = table.clone(s)
+			big.tile = Vector2.new(math.floor((cardW - s.gap) / 2), wideH)
+			big.pic = math.floor(math.min(wideH - 2 * WIDE_GAP, big.tile.X * 0.45))
+			big.small, big.icon = WIDE_TEXT, WIDE_ICON
+			ownS, wide = big, true
+		elseif grow > 1 then
+			local big: Sizes = table.clone(s)
+			big.tile = Vector2.new(math.floor(s.tile.X * grow), math.floor(s.tile.Y * grow))
+			big.pic = math.floor(s.pic * grow)
+			big.small, big.icon = math.floor(s.small * grow), math.floor(s.icon * grow)
+			ownS = big
+		end
+		if ownS then
+			layout.CellSize = UDim2.fromOffset(ownS.tile.X, ownS.tile.Y)
+		end
+	end
 	for index, t in shown do
-		tile(t, s, grid, index)
+		tile(t, ownS or s, grid, index, wide)
 	end
 	-- (roomFill, issue 3646) the grid grows into the room its tab group's frame leaves under it (the Pets tab's
 	-- height), and its rows spread over a grid taller than they are, so no blank band shows under the last row
 	local roomFill = fill and RoomFill.on()
-	local spare = if roomFill then RoomFill.spare(w) else 0
+	local spare = if roomFill then math.max(0, RoomFill.spare(w) - took) else 0
 	-- a grid with rows out of sight is windowBig's (looksFill grows it to the frame's edge): the spare on top ran the
 	-- window 24 px past a Fire tablet's bottom once earlier opens had left a frame (LooksFilloutfit, full run order)
 	local inner = width - 2 * s.pad - 10
@@ -968,16 +1071,19 @@ draw = function(view: View, keep: boolean?)
 		else math.max(1, math.floor((inner + s.gap) / (s.tile.X + s.gap)))
 	local rows = math.ceil(#all / cols) -- every tile of the tab, as gridH: a chip tap keeps the grid still
 	local need = 12 + rows * s.tile.Y + math.max(rows - 1, 0) * s.gap
-	local over = need > gridH
+	local over = need > gridH and ownS == nil
 	if over and #shown > 0 then
 		spare = 0 -- (an empty Mine keeps it: its picture takes the room)
 	end
 	if spare > 0 then
 		scroll.Size = UDim2.new(1, 0, 0, gridH + spare)
 	end
-	Window.filled(w, spare)
+	Window.filled(w, spare + took)
 	if roomFill then
-		RoomFill.spread(scroll, grid)
+		if looksOwnedOn() and view.name == CosmeticsViewRules.WINDOW then
+			grid:SetAttribute(RoomFill.MOST_ATTR, RoomFillRules.FEW_ZOOM) -- a few owned looks show bigger
+		end
+		RoomFill.spread(scroll, grid, tidy)
 	end
 	if LiveFlags.isOn(CLEAR_FLAG) then
 		view.drawn = {
@@ -986,22 +1092,24 @@ draw = function(view: View, keep: boolean?)
 			easy = easy,
 			scroll = scroll,
 			grid = grid,
-			note = easy and #shown == 0,
+			note = (easy or owned) and #shown == 0,
 			base = base,
 			state = state,
 			tab = view.tab,
 			filter = view.filter,
 			spare = spareRead,
-			used = spare,
-			overflow = spare == 0 and over,
+			used = spare + took,
+			overflow = spare + took == 0 and over,
 			need = need,
 			gridH = gridH,
 			cols = cols,
+			few = tidy and #shown <= GapTidyRules.WIDE_COUNT,
+			tidy = tidy,
 		}
 	end
 	if spaOwned and #shown == 0 then
 		emptyDecor(s, scroll, width - 2 * s.pad, gridH + spare, roomFill)
-	elseif easy and #shown == 0 and roomFill then
+	elseif (easy or owned) and #shown == 0 and roomFill then
 		-- (roomFill) Mine with none owned yet: the CatPass's picture big in the middle of the grid's room
 		RoomFill.note(
 			scroll,
@@ -1011,7 +1119,7 @@ draw = function(view: View, keep: boolean?)
 			gridH + spare,
 			s.small
 		)
-	elseif easy and #shown == 0 then
+	elseif (easy or owned) and #shown == 0 then
 		-- (looksEasy) Mine with none owned yet: where looks come from, as a picture
 		local empty = strip("Empty", scroll, s.tab, 0)
 		empty.AnchorPoint = Vector2.new(0.5, 0)
@@ -1042,11 +1150,11 @@ swap = function(view: View, kind: string)
 		return
 	end
 	local all: { CosmeticsViewRules.Tile } = tilesOf(view.tab)
-	local shown: { CosmeticsViewRules.Tile } = if d.easy
-			and not (ownedOn() and view.name == CosmeticsViewRules.SPA_WINDOW)
+	local shown: { CosmeticsViewRules.Tile } = if d.easy and not onlyOwned(view)
 		then CosmeticsViewRules.filter(all, view.filter)
 		else all
-	if d.note or #shown == 0 then
+	-- (gapTidy) a tab of few looks is a drawing of its own
+	if d.note or #shown == 0 or d.few or (d.tidy and #shown <= GapTidyRules.WIDE_COUNT) then
 		draw(view)
 		return
 	end

@@ -128,6 +128,25 @@ return {
 					error("HudReady: the stand-in stays over a picture that is in")
 				end
 				icon.IsLoaded = nil
+				-- the Build button's picture is two pictures (buildName, issue 3982): each has its own stand-in
+				late = true
+				look = need("Icons").drawCovered("BuildHouse", box, function()
+					return late
+				end)
+				for _, part in { "House", "Hammer" } do
+					local place = box.Icon:FindFirstChild(part)
+					place.Icon.IsLoaded = false
+					look()
+					if place:FindFirstChild("Cover") == nil then
+						error(`HudReady: the Build picture's {part} has no stand-in while late`)
+					end
+					place.Icon.IsLoaded = true
+					look()
+					if place:FindFirstChild("Cover") ~= nil then
+						error(`HudReady: the Build picture's {part} keeps its stand-in once in`)
+					end
+					place.Icon.IsLoaded = nil
+				end
 				box:Destroy()
 			end,
 		},

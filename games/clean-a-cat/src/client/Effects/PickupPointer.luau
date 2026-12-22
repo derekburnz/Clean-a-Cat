@@ -5,6 +5,7 @@
 -- CarryController shows this instead: the game's one pointer (the HUD's Pointer icon, as FloorTrail's goal arrow and
 -- the tutorial paws use it) turned to point down, small, bouncing just over the cat, and nothing on the floor. It
 -- hides while the player is within NEAR studs of the cat (they have found it) and comes back if they walk off.
+-- (switch arrowClear, issue 3884) It also hides while another yellow arrow shows (UI/ArrowRoom).
 -- Reduced Motion: it holds still. Client only and cosmetic: it never collides, catches a ray or touches anything.
 --
 --   PickupPointer.FLAG
@@ -68,6 +69,7 @@ function PickupPointer.show(spot: Vector3)
 	local Effects = require(script.Parent) :: any
 	local Icons =
 		require(Client:WaitForChild("UI"):WaitForChild("HUD"):WaitForChild("Icons")) :: any
+	local ArrowRoom = require(Client:WaitForChild("UI"):WaitForChild("ArrowRoom")) :: any
 	local part = Instance.new("Part")
 	part.Name = NAME
 	part.Anchored = true
@@ -104,7 +106,7 @@ function PickupPointer.show(spot: Vector3)
 		local character = Players.LocalPlayer.Character
 		local root = if character then character:FindFirstChild("HumanoidRootPart") else nil
 		local feet = if root and root:IsA("BasePart") then (root :: BasePart).Position else nil
-		g.Enabled = not PickupPointer.seen(feet, spot)
+		g.Enabled = not PickupPointer.seen(feet, spot) and ArrowRoom.free("pickup")
 		local lift = PickupPointer.bob(os.clock() - began, Effects.reducedMotion())
 		g.StudsOffsetWorldSpace = Vector3.new(0, PickupPointer.HEIGHT + lift, 0)
 	end)
