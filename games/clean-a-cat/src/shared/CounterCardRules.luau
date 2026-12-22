@@ -36,6 +36,12 @@ CounterCardRules.SLIM_PX = Vector2.new(30, 8) -- px added to the studs: the floo
 -- every second place's bar sits this many of its own heights higher on screen, so neighbours never cover each other
 -- even when the counter runs away from the camera
 CounterCardRules.SLIM_LIFT = 1.35
+-- (switch tagLevel, issue 3911; Derek 2026-12-22: "cat bubbles are still not all at the same height") With it on no
+-- place is lifted: every bar, and the face tag over it, hangs in one row. Where two bars would touch on screen all of
+-- them are drawn narrower instead (slimPx), down to SLIM_LEAST px over their studs, with SLIM_GAP px between.
+CounterCardRules.LEVEL_FLAG = "tagLevel"
+CounterCardRules.SLIM_LEAST = 10
+CounterCardRules.SLIM_GAP = 4
 CounterCardRules.SLIM_UP = 2.1 -- studs over the cat's pivot
 CounterCardRules.MAT_WASH = 0.45 -- the mat is the shirt colour this far towards cream, so the cat stays the hero
 CounterCardRules.LOW_AT = HeartRules.GRUMPY_AT -- the bar turns coral here, as the cat turns grumpy
@@ -82,6 +88,34 @@ end
 function CounterCardRules.slimLift(place: unknown): number
 	local even = type(place) == "number" and place % 2 == 0
 	return if even then CounterCardRules.SLIM_LIFT else 0
+end
+
+-- (tagLevel) The least px sideways between two of `points` (the slim bars on screen) that are less than `tall` px
+-- apart up and down, so could touch; nil when no two are.
+function CounterCardRules.barRoom(points: { Vector2 }, tall: number): number?
+	local least: number? = nil
+	for i = 1, #points do
+		for j = i + 1, #points do
+			local apart = points[i] - points[j]
+			local wide = math.abs(apart.X)
+			if math.abs(apart.Y) < tall and (least == nil or wide < least) then
+				least = wide
+			end
+		end
+	end
+	return least
+end
+
+-- (tagLevel) The px a slim bar is drawn with over its SLIM_SIZE.X studs, with `room` px between the nearest two bars
+-- (barRoom) and a stud `perStud` px wide on screen: SLIM_PX.X, or as much less as keeps SLIM_GAP px between them,
+-- never under SLIM_LEAST. A whole number, so a bar is redrawn only when it would show.
+function CounterCardRules.slimPx(room: number?, perStud: number): number
+	local most = CounterCardRules.SLIM_PX.X
+	if room == nil or room ~= room or perStud ~= perStud then
+		return most
+	end
+	local fits = room - CounterCardRules.SLIM_GAP - CounterCardRules.SLIM_SIZE.X * perStud
+	return math.clamp(math.floor(fits), CounterCardRules.SLIM_LEAST, most)
 end
 
 function CounterCardRules.up(place: unknown, slim: boolean?): number

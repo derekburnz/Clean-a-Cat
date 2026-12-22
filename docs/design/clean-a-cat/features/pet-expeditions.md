@@ -68,3 +68,11 @@ A "bow" roll gives the next bow, or a Bubble Crate when every bow is owned or bo
 
 ### Follow-ups, not in this round
 Theme pictures for the four expeditions (model area, Blender package; the board uses existing icons until then). A small mark on the desk when a crew is back, and an experience notification when a long run ends (both need Derek's call on marks and notifications).
+
+## Crews play in the hotel (issue 3907, switch crewPlay)
+Derek, 2026-12-22: "also pets in expiditions should appear inside the cat hotel doing activities until their run is done".
+
+- Each pet of a crew is one more guest of the playroom, at its stars: it takes a play spot nobody else holds, walks between spots and does each spot's activity (hotel-life.md). Up to 8 crew pets and 4 room guests share 24 spots.
+- When the run's time is up its pets stop playing and wait on the lobby's check-out spots until the player taps Collect; then they are gone from the hotel. The waiting is the thread's pick, not Derek's: it shows a crew is back.
+- Only the playroom has play spots, so the smaller hotels (`hotelPlay` off) show no crew pets.
+- Looks only: runs, pay, odds, remotes and saves are unchanged, and a crew pet is never a stay.
