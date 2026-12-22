@@ -289,6 +289,7 @@ function GuideService.Start()
 			GuideRules.SMALL_FLAG,
 			GuideRules.LEVELS_FLAG,
 			GuideRules.PACE_FLAG,
+			GuideRules.CRATE_FLAG, -- (crateGoal) a count past one crate ends the goal as the switch goes on
 		}
 	do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)

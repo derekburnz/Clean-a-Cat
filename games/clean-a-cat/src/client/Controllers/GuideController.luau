@@ -17,6 +17,7 @@ local BuildArrowRules = require(Shared:WaitForChild("BuildArrowRules"))
 local BuildViewRules = require(Shared:WaitForChild("BuildViewRules"))
 local CarryRules = require(Shared:WaitForChild("CarryRules"))
 local CounterRules = require(Shared:WaitForChild("CounterRules"))
+local CrateGoalRules = require(Shared:WaitForChild("CrateGoalRules"))
 local DoneCloseRules = require(Shared:WaitForChild("DoneCloseRules"))
 local FloorTrail = require(script.Parent.Parent:WaitForChild("Spa"):WaitForChild("FloorTrail"))
 local GoTubRules = require(Shared:WaitForChild("GoTubRules"))
@@ -85,7 +86,8 @@ local function refresh()
 		LiveFlags.isOn(GuideRules.PACE_FLAG), -- goalPace (issue 3368)
 		LiveFlags.isOn(GuideRules.WORD_FLAG), -- goalLevelWord (issue 3370)
 		LiveFlags.isOn(GuideRules.LOUD_FLAG), -- firstLoud: "Wash 4 cats" first (issue 3684)
-		LiveFlags.isOn(GuideRules.END_FLAG) -- goalEnd: no card past the fixed goals (issue 3734)
+		LiveFlags.isOn(GuideRules.END_FLAG), -- goalEnd: no card past the fixed goals (issue 3734)
+		LiveFlags.isOn(GuideRules.CRATE_FLAG) -- crateGoal: "Open 1 crate"
 	))
 end
 
@@ -161,6 +163,25 @@ local function place(spot: string): Vector3?
 	return if ok then where else nil
 end
 
+local function attribute(name: string): unknown
+	return player:GetAttribute(name)
+end
+
+-- Where Go leads for the goal `id`: GuideViewRules.go, or (crateGoal) with no crate held the first town stand that
+-- has one and is placed.
+local function whereFor(id: string?): GuideViewRules.Go
+	local stands = CrateGoalRules.stands(id, attribute, LiveFlags.isOn)
+	if stands then
+		for _, station in stands do
+			local spot = GuideViewRules.STAND_SPOT .. station
+			if place(spot) ~= nil then
+				return { spot = spot }
+			end
+		end
+	end
+	return GuideViewRules.go(id)
+end
+
 -- (switch goArrow, issue 2640) The goal Go is guiding: its window and button, until the goal is done (the step moves on
 -- or waits for Claim) or ARROW_SECONDS pass. With the window open the arrow is on the button inside it; with no window
 -- open it is on the HUD button that opens it again (the row lit again, a helper's pet slot picked again).
@@ -232,6 +253,8 @@ local function checkGuide()
 		or os.clock() > g.untilAt
 		or player:GetAttribute(GuideRules.AT_ATTRIBUTE) ~= g.at
 		or player:GetAttribute(GuideRules.READY_ATTRIBUTE) == true
+		-- (crateGoal) the last crate is gone: nothing left to open in the Pets window
+		or CrateGoalRules.stands(g.id, attribute, LiveFlags.isOn) ~= nil
 		-- (goStarted, issue 3356) a build goal's arrow goes once that build is started
 		or (
 			LiveFlags.isOn(BuildArrowRules.STARTED_FLAG)
@@ -394,7 +417,7 @@ local function lineGo()
 end
 
 local function go(id: string?)
-	local where = GuideViewRules.go(id)
+	local where = whereFor(id)
 	local window = JoinQuiet.goWindow(where.window, where.spot, LiveFlags.isOn)
 	-- (goArrow) the window opens even with its HUD button in the tray, and the arrow points at the button inside
 	if

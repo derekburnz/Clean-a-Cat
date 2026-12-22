@@ -1,0 +1,1 @@
+- `crateGoal` (issue 4024): needs goalVariety and pets (best with groupStand, townStall and stallStock). No remote or save change; a save past 1 of 3 is paid once at the next check. May go live once Derek has pressed Go on the goal on dev with and without a crate.
