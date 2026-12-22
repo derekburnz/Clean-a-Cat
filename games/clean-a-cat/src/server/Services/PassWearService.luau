@@ -204,7 +204,6 @@ local function drawTheme(player: Player, wearSlot: string, item: string?, star: 
 	local outside = LiveFlags.isOn(ThemeOutsideRules.FLAG)
 	local inside = LiveFlags.isOn(ThemeInsideRules.FLAG)
 	local roof = outside and LiveFlags.isOn(ThemeOutsideRules.ROOF_FLAG) -- (roofLooks, issue 2998)
-<<<<<<< HEAD
 	-- (roofSplit) which half of the look this model shows: nil with the switch off, or for a look with no roof look
 	local split = splitOn()
 	local roofLook = if split then RoofLookRules.get(item) else nil
@@ -213,14 +212,12 @@ local function drawTheme(player: Player, wearSlot: string, item: string?, star: 
 	if ownRoof and ownRoof.own then
 		half = if roofLook == nil then "look" elseif star then "roofStar" else "roof"
 	end
-=======
 	-- (treeAside, issue 3900) the Lit tree stands by the front window, out of the aisle
 	local aside = PassWearRules.aside(
 		item :: string,
 		WaitWindowRules.on(SpaLayout.inside(), LiveFlags.isOn),
 		LiveFlags.isOn
 	)
->>>>>>> origin/main
 	if
 		standing
 		and standing.Parent == plot
@@ -229,11 +226,8 @@ local function drawTheme(player: Player, wearSlot: string, item: string?, star: 
 		and standing:GetAttribute("PassThemeOutside") == outside
 		and standing:GetAttribute("PassThemeInside") == inside
 		and standing:GetAttribute("PassThemeRoof") == roof
-<<<<<<< HEAD
 		and standing:GetAttribute("PassThemeHalf") == half
-=======
 		and standing:GetAttribute("PassThemeAside") == aside
->>>>>>> origin/main
 	then
 		-- the same theme already stands in this plot; (insideLooks) step round a new build or shelf if one came,
 		-- (issue 2824) and paint a tier's pieces that came back into the plot
@@ -303,11 +297,8 @@ local function drawTheme(player: Player, wearSlot: string, item: string?, star: 
 	clone:SetAttribute("PassThemeOutside", outside)
 	clone:SetAttribute("PassThemeInside", inside)
 	clone:SetAttribute("PassThemeRoof", roof)
-<<<<<<< HEAD
 	clone:SetAttribute("PassThemeHalf", half)
-=======
 	clone:SetAttribute("PassThemeAside", aside)
->>>>>>> origin/main
 	for _, part in clone:GetDescendants() do
 		if part:IsA("BasePart") then
 			local base = part :: BasePart
@@ -599,11 +590,8 @@ function PassWearService.Start()
 			WallPatternRules.BEHIND_FLAG, -- (paperBehind, issue 3745)
 			CounterLookRules.FLAG, -- (counterLooks, issue 3769)
 			PassWearRules.SLOT_FLAG, -- (wearSlots, issue 3768)
-<<<<<<< HEAD
 			RoofLookRules.FLAG, -- (roofSplit, issue 3924)
-=======
 			PassWearRules.TREE_FLAG, -- (treeAside, issue 3900)
->>>>>>> origin/main
 		}
 	do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
