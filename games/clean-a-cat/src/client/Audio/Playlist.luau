@@ -8,6 +8,8 @@
 -- the full list. A list whose songs have no upload ids yet falls back to the spa list, so nothing goes quiet.
 -- For the holidays (issue 2891, switch xmasSpaMusic, only inside the Winter Bells dates) the spa list is "spaXmas":
 -- the two spa songs with the two softest carols between them, so the spa feels a little Christmas.
+-- While the player washes a cat (issue 4021, switch washMusic) the upbeat wash song plays over either list; it is not in
+-- the player's song list, and a song the player picked stays on in its place.
 --
 --   Playlist.TRACKS                                    every song in list order: id (the cue), name, kind
 --   Playlist.LISTS                                     zone -> its cue ids
@@ -15,6 +17,7 @@
 --   Playlist.listFor(zone, outdoorOn, hasIds, xmas?)    the cue ids to shuffle in this zone
 --   Playlist.shuffleNext(list, current, roll, hasIds)  a random playable song of `list`, never `current` if another fits
 --   Playlist.stepNext(current, hasIds)                 the next playable song of TRACKS after `current`, wrapping
+--   Playlist.washPlays(washing, shuffle, picked, hasIds)  whether the wash song takes over from the song playing
 --   Playlist.settle(zone, reading, since, now, hold)   the zone once a new reading has held `hold` seconds
 
 local Playlist = {}
@@ -41,6 +44,7 @@ local LISTS: { [string]: { string } } = {
 }
 Playlist.LISTS = table.freeze(LISTS)
 
+Playlist.WASH_TRACK = "washMusicA" -- the wash song's cue (issue 4021)
 Playlist.ZONE_HOLD = 1.5 -- seconds a new place must hold before the music follows it (an awning is not a door)
 
 local function playable(list: { string }, hasIds: (string) -> boolean): { string }
@@ -125,6 +129,16 @@ function Playlist.isTrack(id: any): boolean
 		end
 	end
 	return false
+end
+
+-- Whether the wash song plays: during a wash, once it is uploaded, unless the player picked a song to keep.
+function Playlist.washPlays(
+	washing: boolean,
+	shuffle: boolean,
+	picked: string?,
+	hasIds: (string) -> boolean
+): boolean
+	return washing and (shuffle or picked == nil) and hasIds(Playlist.WASH_TRACK)
 end
 
 -- The zone after a new reading at `now`. `since` is when the reading first differed from `zone` (nil while it
