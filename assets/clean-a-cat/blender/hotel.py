@@ -326,20 +326,20 @@ def _build_site(i, mat, name=NAME):
 #
 # It starts plain (#1993): the desk, the beds, the room signs and the lamps, nothing for show. Eight alcoves along
 # the back wall, 6.0 wide. Rooms 1 to 4 are the middle four, facing the desk; rooms 5 to 8 are the outer four,
-# empty and taped off until the game has them. The wing covers the side Garden's site and the yard behind the old
-# VIP door: the lining leaves that doorway open, so with CleanACat_Area_VipDoorFill in place it is wall and without
-# it a second way in (SpotHotelEnter2).
+# empty and taped off until the game has them. The wing covers the side Garden's site and the yard behind where
+# the VIP door was. That doorway is wall in the plot models since issue 3962 (plot.BACK_DOORS), so the lining runs
+# straight across it: the wing has one way in, the back door (SpotHotelEnter). Until then the lining left the old
+# doorway open and a separate wall piece (CleanACat_Area_VipDoorFillWing) carried it across.
 WING_NAME = "CleanACat_Area_HotelWing"
 WING_X = (-13.0, 37.0)            # the side walls' outer faces: the spa's own (plot.BIG_ROOM_X and its walls)
 WING_SIDE_T = 1.0                 # as thick as the spa's walls
 WING_YI, WING_Y1 = 12.6, 13.4     # the back wall's inner and outer face: the plot's back fence stands at 13.0
 WING_H = 11.97                    # the walls' top: the underside of the spa's roof (plot.WALL_H - 0.03)
-WING_DOOR2 = (15.0, 23.0)         # the old VIP door's opening (plot.VIP_DOOR about the back door's middle)
 WING_ROOM_Y0 = 8.4                # the alcoves' front
 WING_BED_Y = 10.6
 WING_PITCH = 6.0
 WING_ROOM_X = {1: 3.0, 2: 9.0, 3: 15.0, 4: 21.0, 5: -3.0, 6: 27.0, 7: -9.0, 8: 33.0}
-WING_DESK = (9.0, 2.0)            # the desk's middle: on the spa wall between the two doorways, facing the rooms
+WING_DESK = (9.0, 2.0)            # the desk's middle: on the spa wall right of the doorway, facing the rooms
 WING_MAT = (9.0, 4.7)             # where a guest waits, facing the desk
 WING_ARCH, WING_PART = 5.6, 3.8
 WING_LAMPS = (-6.0, 6.0, 18.0, 30.0)
@@ -436,23 +436,24 @@ def _wing_shell(b, art, walls=None, bands=None, roof=None):
                bevel=False)                                                              # the band outside, the back
     b.box_base(((xa + xb) / 2, yi - 0.08, -0.008), (xb - xa - 0.4, 0.2, 2.5), MINT, bevel=False)
     b.box_base(((xa + xb) / 2, yi - 0.12, 2.445), (xb - xa - 0.56, 0.3, 0.26), CAP, bevel=False)
-    # the lining on the spa wall's back, in runs between the two doorways (clear of the door frames) and over them.
-    # It is thick enough to cover the bubblegum band that runs round the outside of the spa's back wall.
+    # the lining on the spa wall's back, in a run each side of the doorway (clear of the door's frame) and over it.
+    # It is thick enough to cover the bubblegum band that runs round the outside of the spa's back wall. One
+    # doorway (issue 3962): the spa's back wall is solid where the VIP door was, and so is the lining.
     ws = WALL_SINK
-    d2a, d2b = WING_DOOR2
-    runs = ((xa, -DOOR_W / 2 - 0.52), (DOOR_W / 2 + 0.52, d2a - 0.52), (d2b + 0.52, xb))
+    runs = ((xa, -DOOR_W / 2 - 0.52), (DOOR_W / 2 + 0.52, xb))
+    last = len(runs) - 1
     for k, (a, c) in enumerate(runs):
         art.box_base(((a + c) / 2, y0 + (0.24 - ws) / 2, FLOOR_UP), (c - a, 0.24 + ws, WING_H - FLOOR_UP), WALLC,
                      bevel=False)
-        a2, c2 = a + (0.2 if k == 0 else 0.0), c - (0.2 if k == 2 else 0.0)              # clear of the side bands
+        a2, c2 = a + (0.2 if k == 0 else 0.0), c - (0.2 if k == last else 0.0)           # clear of the side bands
         b.box_base(((a2 + c2) / 2, y0 + (0.4 - ws) / 2 - 0.002, -0.01), (c2 - a2 - 0.02, 0.4 + ws + 0.004, 2.5), MINT,
                    bevel=False)
-        a3, c3 = a + (0.28 if k == 0 else 0.0), c - (0.28 if k == 2 else 0.0)
+        a3, c3 = a + (0.28 if k == 0 else 0.0), c - (0.28 if k == last else 0.0)
         b.box_base(((a3 + c3) / 2, y0 + (0.46 - ws) / 2 - 0.004, 2.447), (c3 - a3 - 0.04, 0.46 + ws + 0.008, 0.26), CAP,
                    bevel=False)
-    for k, (a, c) in enumerate(((-DOOR_W / 2 - 0.52, DOOR_W / 2 + 0.52), (d2a - 0.52, d2b + 0.52))):
-        art.box_base(((a + c) / 2, y0 + (0.23 - ws) / 2 - 0.002 * k, DOOR_H + 0.62), (c - a + 0.02, 0.23 + ws,
-                     WING_H - DOOR_H - 0.62 - 0.004), WALLC, bevel=False)
+    a, c = -DOOR_W / 2 - 0.52, DOOR_W / 2 + 0.52
+    art.box_base(((a + c) / 2, y0 + (0.23 - ws) / 2, DOOR_H + 0.62), (c - a + 0.02, 0.23 + ws,
+                 WING_H - DOOR_H - 0.62 - 0.004), WALLC, bevel=False)
     # the roof: a mint slab from the spa's back wall, 0.5 out past the wing's walls like the spa's own roof boards.
     # (issue 3608) The walk-in spa stands 4 studs taller (plot.INSIDE_WALL_H), so the wing is a lower annex against
     # its back wall: the slab starts 0.02 off that wall (its eave no longer covers the first half stud), and the
@@ -504,7 +505,7 @@ def _wing_rooms(b, d):
 
 
 def _wing_desk(b, d):
-    """The front desk on the spa wall between the two doorways, facing the rooms: a butter counter, a bell, a guest
+    """The front desk on the spa wall right of the doorway, facing the rooms: a butter counter, a bell, a guest
     book, the key board on the wall behind it and the mat where a guest waits."""
     x, y = WING_DESK
     b.box_base((x, y, FLOOR_UP - 0.02), (4.2, 1.5, 2.5), RAIL)
@@ -618,9 +619,7 @@ def build_hotel_wing(mat):
 def hotel_wing_rbx_extras():
     def at(x, y, z=FLOOR_UP, turn=0.0):
         return Matrix.Translation((x, y, z)) @ Matrix.Rotation(math.radians(turn), 4, "Z")
-    d2 = (WING_DOOR2[0] + WING_DOOR2[1]) / 2
     atts = [(WING_NAME, "SpotHotelEnter", at(0.0, RY0 + 1.6)),
-            (WING_NAME, "SpotHotelEnter2", at(d2, RY0 + 1.6)),
             (WING_NAME, "SpotHotelDesk", at(WING_MAT[0], WING_MAT[1], FLOOR_UP + 0.1)),
             (WING_NAME, "SpotExpeditionDesk", at(EXPEDITION_AT[0], EXPEDITION_AT[1], FLOOR_UP, 180.0)),
             (WING_NAME, "SpotHotelBell", at(WING_DESK[0] - 1.1, WING_DESK[1] + 0.3, FLOOR_UP + 3.2))]
@@ -1056,9 +1055,7 @@ def hotel_play_rbx_extras():
         return Matrix.Translation((x, y, z)) @ Matrix.Rotation(math.radians(turn), 4, "Z")
     if not PLAY_SPOTS:                                             # the spots are noted while the room is built
         _play_room(Builder(), Builder())
-    d2 = (WING_DOOR2[0] + WING_DOOR2[1]) / 2
     atts = [(PLAY_NAME, "SpotHotelEnter", at(0.0, RY0 + 1.6)),
-            (PLAY_NAME, "SpotHotelEnter2", at(d2, RY0 + 1.6)),
             (PLAY_NAME, "SpotHotelDesk", at(WING_MAT[0], WING_MAT[1], FLOOR_UP + 0.1)),
             (PLAY_NAME, "SpotExpeditionDesk", at(EXPEDITION_AT[0], EXPEDITION_AT[1], FLOOR_UP, 180.0)),
             (PLAY_NAME, "SpotHotelBell", at(WING_DESK[0] - 1.1, WING_DESK[1] + 0.3, FLOOR_UP + 3.2))]
