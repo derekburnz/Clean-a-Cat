@@ -87,6 +87,7 @@ local function give(
 	from: string
 ): number
 	local coins = 0
+	local passed = 0 -- coins a fallback reward's own give already added to the save: shown, never added again
 	if reward.paid then
 		from = "catpass_paid" -- a paid-track reward owed at season end (issue 2257)
 	end
@@ -110,18 +111,18 @@ local function give(
 		then
 			NetService.fire(player, "BellItems", owned)
 		elseif reward.instead then
-			coins += give(player, save, pass, reward.instead, from)
+			passed += give(player, save, pass, reward.instead, from)
 		end
 	elseif kind == "roll" then
 		-- (issue 2243) free roll tokens, spent at the booth where the odds show; settle has checked the globe is open,
 		-- and a refusal pays a roll's bells (or the level's own reward)
 		if not EventGachaService.fromPass(player, save, count) then
-			coins += give(player, save, pass, CatPassRules.rollBells(reward), from)
+			passed += give(player, save, pass, CatPassRules.rollBells(reward), from)
 		end
 	elseif kind == "bells" then
 		-- (passChristmas) settle has checked the event runs; a refusal still pays the level's own reward
 		if not BellService.fromPass(player, save, count) and reward.instead then
-			coins += give(player, save, pass, reward.instead, from)
+			passed += give(player, save, pass, reward.instead, from)
 		end
 	elseif kind == "coins" then
 		coins += reward.coins or 0
@@ -159,9 +160,9 @@ local function give(
 		Telemetry.economy(player, "coins", "source", coins, save.coins, "Gameplay", from)
 	end
 	if reward.also then
-		coins += give(player, save, pass, reward.also, from)
+		passed += give(player, save, pass, reward.also, from)
 	end
-	return coins
+	return coins + passed
 end
 
 local function giveAll(

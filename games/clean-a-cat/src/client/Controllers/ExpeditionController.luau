@@ -97,6 +97,10 @@ end
 
 local function show()
 	UI.setExpeditions(view, skew, pets)
+	-- (issue 3861) the crews' pets are away in the Pets window too, as the server counts them (PetService.petsAway)
+	UI.setPetsOut(
+		if on() then ExpeditionRules.away({ wins = view.wins, crews = view.crews }) else {}
+	)
 end
 
 -- (expeditionRing, issue 3720) whether the expeditions are open to this player now, for the desk's walk-up ring
@@ -168,7 +172,10 @@ function ExpeditionController.Start()
 	-- the plot's hotel is drawn again (a build, the street): its desk spot is a new one, found on a slow look
 	for _, flag in { ExpeditionRules.FLAG, HotelRules.FLAG, ExpeditionDeskRules.FLAG } do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
-			:Connect(refreshPrompt)
+			:Connect(function()
+				show() -- (issue 3861) switched off, the crews' pets are home again in the Pets window at once
+				refreshPrompt()
+			end)
 	end
 	task.spawn(function()
 		while true do

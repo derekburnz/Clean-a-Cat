@@ -1252,6 +1252,12 @@ local function withCat(player: Player, rawId: unknown, rawSeq: unknown, step: (S
 		NetService.fire(player, "CatStage", if cat then cat.id else 0, seq, "dirty", 0, false)
 		return
 	end
+	if carrying[player] ~= nil then
+		-- still at the door or in the player's arms: nothing is washed before the tub (issue 3861). The photo's wait
+		-- counts from the cat's arrival, so steps sent from the counter used to be taken
+		sendStage(player, cat, seq)
+		return
+	end
 	lastSeq[player] = seq
 	washInputAt[player] = Workspace:GetServerTimeNow() -- (washPause) a wash step is a wash input
 	step(cat)
@@ -1314,10 +1320,12 @@ local function payPhoto(player: Player, cat: SpaRules.Cat)
 		if not LiveFlags.isOn(QUIET_FLAG) then
 			NetService.notice(
 				player,
-				if moved then `+{coins} coins. {kind} moved into your window` else `+{coins} coins`
+				if moved
+					then `+{coins} coins. {CatRules.displayName(kind)} moved into your window`
+					else `+{coins} coins`
 			)
 		elseif moved then
-			NetService.notice(player, `{kind} moved into your window`) -- a one-off: the window has a new cat
+			NetService.notice(player, `{CatRules.displayName(kind)} moved into your window`) -- a one-off: the window has a new cat
 		end
 		return
 	end
@@ -1454,7 +1462,10 @@ local function payPhoto(player: Player, cat: SpaRules.Cat)
 			player:SetAttribute(SpecialRules.CRATES_ATTRIBUTE, save.crates[kind])
 			Telemetry.event(player, "crate_earned", 1, { "visitor" })
 			PetService.show(player)
-			NetService.notice(player, `{cat.kind} left you a crate!`)
+			NetService.notice(
+				player,
+				`{CatRules.displayName(cat.kind :: string)} left you a crate!`
+			)
 		end
 	end
 	-- The player's own pet adds to their tips (switch pets, tuning pet.boost)
@@ -1831,7 +1842,7 @@ local function customerLeaves(player: Player, place: number)
 		NetService.fire(player, "CustomerLeft", shownPlace, kind)
 	end
 	if not LiveFlags.isOn(QUIET_FLAG) then
-		NetService.notice(player, `{kind} went home`)
+		NetService.notice(player, `{CatRules.displayName(kind)} went home`)
 	end
 	LikeAskService.bad(player) -- (likeAsk) never within two minutes of a lost cat
 end
