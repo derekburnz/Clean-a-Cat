@@ -3,8 +3,8 @@
 -- a time. Each scene fails (a script error) on a miss.
 --   ArrowClearEdge     the screen edge's arrow with the thing to walk to all the way round the player, the paid offers
 --                      up: it never meets a HUD button, never a paid offer, and the task finger never shows with it
---   ArrowClearUpgrade  the guide's arrow on each quick menu button: it meets no other button and not
---                      Roblox's own icons. (A round icon in the top row has no free side at all: it takes the least bad.)
+--   ArrowClearUpgrade  the guide's arrow on each quick menu button: it meets no other button, not
+--                      its own button's word and not Roblox's own icons. (A round icon in the top row has no free side at all: it takes the least bad.)
 --   ArrowClearTake     the "Take the cat" finger with the Take button up: the finger and its words are off the pill
 local h = ...
 
@@ -206,6 +206,19 @@ return {
 									table.insert(misses, `on {name} it meets {piece:GetFullName()}`)
 								end
 							end
+							for _, word in button:GetDescendants() do
+								if
+									word:IsA("TextLabel")
+									and word.Text ~= ""
+									and shown(word, button)
+									and cross(arrow, word)
+								then
+									table.insert(
+										misses,
+										`on {name} it covers its own word {word.Text}`
+									)
+								end
+							end
 							local free = game:GetService("GuiService").TopbarInset
 							if
 								arrow.AbsolutePosition.Y < 0
@@ -221,6 +234,9 @@ return {
 				if seen == 0 then
 					table.insert(misses, "no quick menu button to point at")
 				end
+				-- leave it on Shop, walled in on a phone, for the picture
+				GuideArrow.point(h.UI.sideButton("Shop"))
+				h.UIShim.advance(0.6)
 				fail("ArrowClearUpgrade", misses)
 			end,
 		},
