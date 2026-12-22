@@ -46,7 +46,7 @@ Original designs in the spa's pastel family; no rules here (prices, times and bo
                                 behind the same SpotWallpaper, so the side runs are 48 long and the back run lies on
                                 its back wall 32 behind the pivot. The game picks it on walk-in plots.
   CleanACat_Build_FishTank      a lit tank on a mint wall shelf (water, sand, weed, three fish, rising bubbles), on the
-                                back wall right of the VIP door at SpotFishTank (the shelf's top on the wall's face).
+                                back wall at SpotFishTank, right of where the VIP door was (the shelf's top on the wall's face).
   CleanACat_Build_Chandelier    a gold ring of six candles with crystal drops, hung from the ceiling at SpotChandelier
                                 (its pivot on the ceiling); nothing collides but the ceiling plate.
   CleanACat_Build_Rug           a soft oval rug, mint with a cream border and bubble dots, one model the game puts

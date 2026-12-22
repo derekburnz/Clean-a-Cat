@@ -22,8 +22,8 @@ _G.qaSpots = {
 	Board = { spot = "SpotBoard", offset = Vector3.new(3, 0, 0) },
 	GardenGate = { spot = "SpotGardenDoor", offset = Vector3.new(0, 0, -3) },
 	GardenInside = { spot = "SpotGardenDoor", offset = Vector3.new(0, 0, 4) },
+	-- the room side of the wall where the VIP doorway was: solid wall since issue 3962, so no point behind it
 	VipDoor = { spot = "SpotVipDoor", offset = Vector3.new(0, 0, -3) },
-	VipInside = { spot = "SpotVipDoor", offset = Vector3.new(0, 0, 4) },
 	StrayBox = { spot = "SpotStray", offset = Vector3.new(-2.5, 0, 0) },
 	PadJo = { spot = "SpotWorkerJo", offset = Vector3.new(0, 0, -3) },
 	PadSam = { spot = "SpotWorkerSam", offset = Vector3.new(0, 0, -3) },

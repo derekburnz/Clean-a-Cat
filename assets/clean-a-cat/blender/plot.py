@@ -100,11 +100,11 @@ BACK_DOOR = (-15.0, -9.0)         # x span of the open back door: the Cat Hotel'
 # video and empty spa drawn without that piece showed two holes. Nothing may cut the back wall here again: this span
 # only says where the paw picture hangs (`_wall_art`) and which bay the back posts frame (`back_posts`).
 VIP_DOOR = (3.0, 11.0)
-# Every opening in the back wall, left to right. The wall, the wainscot, the outside band, the posts, the wallpaper
-# build (builds._paper_runs) and the hotel's lining (hotel.py) all read this list, so the back wall has one door
-# everywhere or none of them agree.
+# Every opening in the back wall, left to right. The wall, the wainscot, the outside band and the wallpaper build
+# (builds._paper_runs) read this list, and the hotel's lining leaves the same one doorway (hotel._wing_shell), so
+# the back wall has one door in every model built from here.
 BACK_DOORS = (BACK_DOOR,)
-DOOR_H = 9.0                      # opening height for both doors and the entrance
+DOOR_H = 9.0                      # opening height for the back door and the entrance
 
 SPOTS = {
     # name: (x, y, z above the floor, turn in degrees about the vertical; 0 faces the street, 180 faces the back)
