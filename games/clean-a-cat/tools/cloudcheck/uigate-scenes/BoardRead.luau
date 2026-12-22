@@ -87,6 +87,37 @@ return {
 			end,
 		},
 		{
+			-- a running event between two updates: its row is the tall one with the small pictures
+			"BoardReadFaceEvent",
+			function()
+				local BoardRules = h.UIShim.require("ReplicatedStorage.Shared.BoardRules")
+				face(BoardRules.clean({
+					news = {
+						{
+							icon = "Star",
+							name = "Newest update",
+							date = "2026-12-15",
+							line = "Wwwwwwwww wwwwwwwww wwwwwwwww wwwwwwwww wwwwwwwww wwwwwwwww",
+						},
+						{
+							icon = "Calendar",
+							name = "Advent calendar",
+							date = "2026-12-14",
+							last = "2026-12-24",
+							line = "Open one door each day until December 24.",
+							pics = { "Gift", "Coins", "Crate", "Star" },
+						},
+						{
+							icon = "Paw",
+							name = "Older update",
+							date = "2026-12-13",
+							line = "Wwwwwwwww wwwwwwwww wwwwwwwww wwwwwwwww wwwwwwwww wwwwwwwww",
+						},
+					},
+				}))
+			end,
+		},
+		{
 			"BoardReadWindow",
 			function()
 				-- windowFit (on in dev) keeps a tall window's X off the coin pill on the shortest phone; without
