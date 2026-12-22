@@ -416,31 +416,6 @@ end
 local perfumeSide = 1 -- (toolSides) 1 on the screen's right of the spot, -1 on its left
 local PERFUME_HALF = 1 -- (toolSides) studs: the dead band is a share of this round his middle
 
--- (perfumeNear) The bottle in its one pose, its nozzle at `spot`; `centre` is the cat's middle.
-local function perfumeTo(
-	name: string,
-	spot: Vector3,
-	centre: Vector3,
-	camera: Camera,
-	mouse: boolean?
-): boolean
-	local copy = copyOf(name)
-	if copy == nil or not copy.aimed then
-		return false
-	end
-	setFaint(copy, false)
-	local right = camera.CFrame.RightVector
-	-- (switch toolSides, issue 3736) the bottle is held on the side of him the spot is on, its nozzle at the spot
-	local sides = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ToolSideRules"))
-	if LiveFlags.isOn(sides.FLAG) then
-		perfumeSide = sides.side((spot - centre):Dot(right), PERFUME_HALF, perfumeSide)
-		right = sides.right(right, perfumeSide)
-	end
-	local pose = PerfumeNearRules.pose(spot, camera.CFrame.LookVector, right)
-	place(copy, CFrame.fromMatrix(pose.at, pose.x, pose.y, pose.z), mouse)
-	return true
-end
-
 -- (switch perfumeNear, issue 3328) The perfume bottle for the pointer's ray: upright beside the spot the pointer is
 -- on (on the cat's fur at `hit`, else at his depth), its nozzle at that spot, in one pose all over the screen
 -- (PerfumeNearRules.pose). False when `name` is not the perfume or it could not show; the caller then carries on.
@@ -462,25 +437,37 @@ function ToolOnCat.perfume(
 	then
 		return false
 	end
-	local spot = hit
-		or WashToolRules.depth(ray.Origin, ray.Direction, centre, camera.CFrame.LookVector)
-	return spot ~= nil and perfumeTo(name, spot, centre, camera, mouse)
-end
-
--- (switch sprayFirst, issue 3905) The bottle waiting by itself, aimed at `spot` on the cat (his middle at `centre`),
--- while no pointer holds a tool; called each frame, it follows `spot`. False when it can not show or a pointer has it.
-function ToolOnCat.rest(name: string?, spot: Vector3, centre: Vector3): boolean
-	local camera = Workspace.CurrentCamera
-	if
-		name == nil
-		or camera == nil
-		or (shown ~= nil and not resting)
-		or not LiveFlags.isOn(PerfumeNearRules.FLAG)
-		or not allowed()
-		or not perfumeTo(name, spot, centre, camera, nil)
-	then
+	local look = camera.CFrame.LookVector
+	local spot = hit or WashToolRules.depth(ray.Origin, ray.Direction, centre, look)
+	local copy = if spot then copyOf(name) else nil
+	if spot == nil or copy == nil or not copy.aimed then
 		return false
 	end
+	setFaint(copy, false)
+	local right = camera.CFrame.RightVector
+	-- (switch toolSides, issue 3736) the bottle is held on the side of him the spot is on, its nozzle at the spot
+	local sides = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ToolSideRules"))
+	if LiveFlags.isOn(sides.FLAG) then
+		perfumeSide = sides.side((spot - centre):Dot(right), PERFUME_HALF, perfumeSide)
+		right = sides.right(right, perfumeSide)
+	end
+	local pose = PerfumeNearRules.pose(spot, look, right)
+	place(copy, CFrame.fromMatrix(pose.at, pose.x, pose.y, pose.z), mouse)
+	return true
+end
+
+-- (switch sprayFirst, issue 3905) The bottle floating by itself at `frame` (+Y the spray, +Z up), while no pointer holds
+-- a tool; called each frame, it follows. False when it can not show or a pointer has it.
+function ToolOnCat.rest(name: string?, frame: CFrame): boolean
+	if name == nil or (shown ~= nil and not resting) or not allowed() then
+		return false
+	end
+	local copy = copyOf(name)
+	if copy == nil or not copy.aimed then
+		return false
+	end
+	setFaint(copy, false)
+	place(copy, frame)
 	resting = true
 	return true
 end

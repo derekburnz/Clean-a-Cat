@@ -51,16 +51,17 @@ return function()
 			expect(SprayFirstRules.bob(quarter, true)).to.equal(0)
 		end)
 
-		it("aims at his front, to the right of his middle", function()
-			local spot = SprayFirstRules.spot(
-				Vector3.new(0, 2, 0),
-				Vector3.new(2, 3, 2),
-				Vector3.new(0, 0, -1),
-				Vector3.new(1, 0, 0)
-			)
-			expect(spot.Z).to.be.near(1, 1e-6)
-			expect(spot.X > 0).to.equal(true)
-			expect(spot.Y).to.be.near(2, 1e-6)
+		it("floats upright at its place with the nozzle at him", function()
+			local at, middle = Vector3.new(2, 4, 1), Vector3.new(0, 2, 0)
+			local pose = SprayFirstRules.pose(at, middle)
+			expect(pose.at).to.equal(at)
+			expect(pose.y:Dot((middle - at).Unit)).to.be.near(1, 1e-6)
+			expect(pose.z.Y > 0.5).to.equal(true)
+			expect(pose.y:Dot(pose.z)).to.be.near(0, 1e-6)
+			expect(pose.x.Magnitude).to.be.near(1, 1e-6)
+			expect(pose.x:Dot(pose.y)).to.be.near(0, 1e-6)
+			local over = SprayFirstRules.pose(Vector3.new(0, 5, 0), Vector3.zero)
+			expect(over.x.Magnitude).to.be.near(1, 1e-6)
 		end)
 	end)
 end

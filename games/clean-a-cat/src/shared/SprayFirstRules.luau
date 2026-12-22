@@ -1,6 +1,7 @@
 --!strict
 -- SprayFirstRules (switch sprayFirst, issue 3905). Derek, 2026-12-22: "the spray step should come before the bow and
--- its also not obvious its started". With the switch on, a cat that gets the perfume (LaterStepRules.perfumed,
+-- its also not obvious its started", then "have the perfume bottle like floating in air waiting for start of step when
+-- it switches like how blow dryer does". With the switch on, a cat that gets the perfume (LaterStepRules.perfumed,
 -- DirtStepRules.perfumes) gets it once he is brushed and dry, then the bow, then the photo. The bottle comes in beside
 -- him as the step starts, bobs and puffs mist by itself until the first press, so the step shows it has begun even
 -- with Hints off. The perfume is only a look on the player's device, so the server's order (bow, photo), its checks and
@@ -13,7 +14,7 @@ SprayFirstRules.PLAN = "sprayFirst" -- in a wash's plan (ScrubController.plan) w
 SprayFirstRules.PUFF_EVERY = 1.2 -- seconds between the waiting bottle's puffs; the first comes as the step starts
 SprayFirstRules.BOB = 0.1 -- studs the waiting bottle bobs each way
 SprayFirstRules.BOB_SECONDS = 1.4
-SprayFirstRules.SIDE = 0.3 -- of the cat's width: how far to the screen's right of his middle it aims, off his face
+SprayFirstRules.AHEAD = 0.5 -- studs from the nozzle toward him where the waiting puffs come out
 
 -- The step bar's order: `order` (places in `stages`, LaterStepRules.barOrder's answer) with the perfume moved to just
 -- before the bow when `first`; else, or with either one missing, as it is.
@@ -47,19 +48,17 @@ function SprayFirstRules.bob(t: number, still: boolean): number
 	return SprayFirstRules.BOB * math.sin(t / SprayFirstRules.BOB_SECONDS * 2 * math.pi)
 end
 
--- The spot on the cat the waiting bottle aims at: from the middle of his box, out to his side that faces the camera
--- and a little to the screen's right. `size` is his box's size, `look` where the camera looks and `right` its right.
-function SprayFirstRules.spot(
-	middle: Vector3,
-	size: Vector3,
-	look: Vector3,
-	right: Vector3
-): Vector3
-	local flat = Vector3.new(-look.X, 0, -look.Z)
-	local front = if flat.Magnitude > 1e-3 then flat.Unit else Vector3.zero
-	return middle
-		+ front * (math.min(size.X, size.Z) / 2)
-		+ right * (math.min(size.X, size.Z) * SprayFirstRules.SIDE)
+-- Where the waiting bottle floats: beside him where the hand dryer waits (DryStepRules.mouth; Derek: "floating in air
+-- waiting for start of step ... like how blow dryer does"), nozzle at him, upright. `at` is the nozzle's place and
+-- `middle` his middle; the frame has +Y along the spray and +Z up the bottle, as the model's Nozzle has.
+function SprayFirstRules.pose(at: Vector3, middle: Vector3): { [string]: Vector3 }
+	local to = middle - at
+	local y = if to.Magnitude > 1e-3 then to.Unit else -Vector3.zAxis
+	local up = Vector3.yAxis - y * y.Y
+	local z = if up.Magnitude > 1e-3 then up.Unit else Vector3.zAxis
+	-- y × z, spelled out: the spec runner's Vector3 has no Cross
+	local x = Vector3.new(y.Y * z.Z - y.Z * z.Y, y.Z * z.X - y.X * z.Z, y.X * z.Y - y.Y * z.X)
+	return { at = at, x = x, y = y, z = z }
 end
 
 return table.freeze(SprayFirstRules)

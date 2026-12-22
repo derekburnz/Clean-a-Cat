@@ -2569,20 +2569,35 @@ function ScrubController.sprayWait(v: Visit?, pressed: boolean)
 		return
 	end
 	local rules = require(Shared:WaitForChild("SprayFirstRules"))
+	local dryer = require(Shared:WaitForChild("DryStepRules"))
 	local still =
 		require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("Comfort")).reducedMotion()
 	local t = os.clock() - spray.began
-	local middle = spray.box.Position
-	local spot = rules.spot(middle, spray.size, camera.CFrame.LookVector, camera.CFrame.RightVector)
+	local middle, size = spray.box.Position, spray.size
+	-- where the hand dryer waits: beside him on the screen's right, a little up and toward the camera
+	local at = dryer.mouth(
+		middle,
+		math.max(size.X, size.Y, size.Z) / 2,
+		camera.CFrame.RightVector,
+		(camera.CFrame.Position - middle).Unit,
+		0,
+		true
+	) + Vector3.new(0, rules.bob(t, still), 0)
+	local pose = rules.pose(at, middle)
 	local resting = ToolOnCat.rest(
 		ToolOnCat.modelFor(v.stage, v.step, ownsUpgrade),
-		spot + Vector3.new(0, rules.bob(t, still), 0),
-		middle
+		CFrame.fromMatrix(pose.at, pose.x, pose.y, pose.z)
 	)
 	if resting and rules.puffDue(t, spray.puffs) then
 		spray.puffs += 1
-		Moments.PerfumeSpritz:Fire((v.cat :: Cat).model, spot)
+		Moments.PerfumeSpritz:Fire((v.cat :: Cat).model, at + pose.y * rules.AHEAD)
 	end
+end
+
+-- (sprayFirst) Is the bottle still waiting for the step's first press? A mouse resting anywhere leaves it floating.
+function ScrubController.sprayRests(v: Visit): boolean
+	local spray = v.spray
+	return spray ~= nil and spray.puffs < math.huge and v.step == LaterStepRules.PERFUME
 end
 
 -- Shows the bows once the later steps are done. The kitten skips them (his collar is his style moment), so the
@@ -5173,6 +5188,9 @@ local function enable()
 		end
 		lastMouse = input
 		local v = visit
+		if v and ScrubController.sprayRests(v) then
+			toolOn = false -- (sprayFirst) the bottle floats until the first press, wherever the mouse is
+		end
 		local cat = if v then v.cat else nil
 		local overButton = processed
 		if not overButton then
