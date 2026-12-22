@@ -106,6 +106,19 @@ return function()
 			end
 		)
 
+		it(
+			"(hudReady, issue 3872) names every HUD picture once and holds for a while only",
+			function()
+				expect(LiveFlags.OFF_BY_DEFAULT[Preload.READY_FLAG]).to.equal(true)
+				local list =
+					Preload.hudList({ Shop = "s", Coins = "c", Gift = "", Pets = "s", Zed = "z" })
+				expect(table.concat(list, ",")).to.equal("s,c")
+				expect(Preload.hudHeld(false, 1)).to.equal(true)
+				expect(Preload.hudHeld(true, 1)).to.equal(false)
+				expect(Preload.hudHeld(false, Preload.HUD_HOLD)).to.equal(false) -- never stuck
+			end
+		)
+
 		it("fetches a player's face at the Town map card's size", function()
 			expect(Preload.face(42)).to.equal("rbxthumb://type=AvatarHeadShot&id=42&w=150&h=150")
 		end)

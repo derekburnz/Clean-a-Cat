@@ -1,0 +1,1 @@
+- Snow Globe rolls on one tap (rollNow, issue 3898): `client/UI/GachaWindow.luau` (oneTap); switch file `shared/LiveFlagSwitches/rollNow.luau`; gate scene `tools/cloudcheck/uigate-scenes/RollNow.luau`.

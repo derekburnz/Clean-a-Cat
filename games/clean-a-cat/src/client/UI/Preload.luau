@@ -16,6 +16,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local CatRules = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("CatRules"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local LiveFlags = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LiveFlags"))
+local PictureReady = require(script.Parent:WaitForChild("HUD"):WaitForChild("PictureReady"))
 local Portraits = require(script.Parent:WaitForChild("Portraits"))
 local PreloadRules = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("PreloadRules"))
 
@@ -125,6 +126,7 @@ function Preload.start()
 		local shop = LiveFlags.isOn(PreloadRules.SHOP_FLAG) -- (shopOnly, issue 2314) the Shop's pictures first
 		local hud = LiveFlags.isOn(PreloadRules.HUD_FLAG) -- (hudDeclutter, issue 2713) the HUD's own pictures first
 		warm(PreloadRules.warmList(Icons.IMAGES, Portraits.IMAGES, shop, hud))
+		PictureReady.wait(PreloadRules.HUD_ALONE) -- (hudReady) the HUD's own pictures first, with nothing beside them
 		local labels: { Instance } = {}
 		-- the cats in play, the commonest first: PreloadRules.CATS of them load ahead, the rest when first drawn
 		local prefer: { string } = {}
