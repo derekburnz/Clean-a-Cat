@@ -63,6 +63,7 @@ local OddsBadge = require(script.Parent:WaitForChild("OddsBadge"))
 local PassBanner = require(script.Parent:WaitForChild("PassBanner"))
 local Portraits = require(script.Parent:WaitForChild("Portraits"))
 local RoomFill = require(script.Parent:WaitForChild("RoomFill"))
+local SmallFit = require(script.Parent:WaitForChild("SmallFit"))
 local Window = require(script.Parent:WaitForChild("Window"))
 
 local CatPassWindow = {}
@@ -85,6 +86,9 @@ local SCENE_MIN_H = 700 -- (christmasEvent) real px of screen height the winter 
 -- window would shrink until a crate's chance badge is under the 44 px tap size
 local SCREEN_MARGIN = 64 -- design px kept clear beside the window
 local SHORT_SHIFT = 8 -- design px below the middle on a short screen
+-- (smallFit) design px: the text floor (Kit.minText's), and the room two lines of it take under a phone tile's picture
+local NAME_SIZE = 19
+local NAME_ROOM = 45
 local MIN_TAP = 44 -- real px
 -- (switch shortMenuFit, issue 2744, QA issue 2714) the X's room at the right of a short screen's head row, so Claim
 -- all or the page button never sits under the X tucked in the card's corner
@@ -424,6 +428,19 @@ local function drawCell(
 		pic.Size = UDim2.fromOffset(s.pic, s.pic)
 		Icons.draw(cell.icon, pic)
 	end
+	-- (smallFit, issue 3888) a name too long for one line on a phone ("Reindeer antlers" read Reindeer) gets a box for
+	-- two lines, its picture a few px smaller
+	local small = laidOut()
+		and SmallFit.short()
+		and not (waits or how)
+		and SmallFit.measure(cell.words, NAME_SIZE / Kit.screenScale()) > s.tileW - 6
+	if small then
+		room = math.max(room, NAME_ROOM)
+		local zone = s.tileH - room - 3
+		picSize = math.min(picSize, zone - 4)
+		pic.Position = UDim2.new(0.5, 0, 0, zone / 2 + 1)
+		pic.Size = UDim2.fromOffset(picSize, picSize)
+	end
 	local pet = cell.pet
 	if pet and described() and Portraits.imageFor(pet) ~= "" then
 		-- (catPassInfo) the season pet's own face, not the plain pets picture
@@ -465,6 +482,9 @@ local function drawCell(
 		what.TextYAlignment = Enum.TextYAlignment.Center
 		what.TextColor3 = if got then Kit.INK_SOFT else Kit.INK
 		what.Text = cell.words
+		if small then
+			SmallFit.name(what, cell.words, NAME_SIZE, s.tileW - 6, room)
+		end
 	end
 
 	local kind = cell.crate
