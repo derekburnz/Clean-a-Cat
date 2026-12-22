@@ -12,6 +12,7 @@ emptyspace   QuestsContrast   Quests       # issue 3830: questTight stacks rows 
 emptyspace   QuestsContrast2  Quests       # issue 3830: as QuestsContrast
 emptyspace   CrateTopQuestsTabs Quests     # issue 3830: as QuestsContrast, three rows stacked from the top
 emptyspace   QuestsOddsCorner Quests       # issue 3830: as QuestsContrast, two dailies stacked from the top under questTight
+emptyspace   QuestsGreenWords Quests       # issue 3856: as QuestsContrast, two dailies stacked from the top under questTight
 emptyspace   GiftVerifyOwned  Gift         # issue 3830: Free cat card on a phone, its Join button kept at the card foot; the gap above it is 57 px against a 56 px floor
 emptyspace   QuestsPassAwards_today Quests # issue 3646: two quests spread over the Quests frame; the bands left sit just over 18% at ipadminidev
 emptyspace   TabFrameFirstUpgrade Build    # issues 3646, 3663: the scene sets no build rows; the caught-up note fills the list, but a first open on a tablet frames the whole room and Build does not grow into it (a redraw on the frame lost a controller's selection)

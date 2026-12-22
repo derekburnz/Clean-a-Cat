@@ -211,6 +211,9 @@ local fillPaused: { [Frame]: boolean } = {} -- (tabFill) cards whose window is r
 local ROOM_EDGE_SHARE = 0.04 -- (roomEdge) of the room's height, kept clear above and below on a big screen
 local BIG_PC = 1.2 -- (windowBig) a PC window's width, times its own
 local BIG_SIDE = 64 -- (windowBig) design px a touch screen's window leaves free beside it, the X's overhang in it
+-- (issue 3856) the layer's size over its pop comes back a hair under the whole number at some steps of the pop, and
+-- the width floored a px narrower: Looks saw a new width and drew everything again
+local WIDE_NOISE = 0.01
 local BIG_EDGE = 8 -- (windowBig) real px kept clear above the X and below a grown card
 local ROOM_MIN = 72 -- design px: a list keeps at least about one row
 local FIT_OVERHANG = 28 -- design px the X stands above the card with windowFit
@@ -1693,7 +1696,7 @@ function Window.wide(width: number, w: Window): number
 			return width
 		end
 		-- never narrower than it was made: the layer can be a little narrower than the screen (the TV inset)
-		return math.max(width, math.floor(room / Kit.screenScale() - BIG_SIDE))
+		return math.max(width, math.floor(room / Kit.screenScale() - BIG_SIDE + WIDE_NOISE))
 	end
 	local bigger = math.floor(width * BIG_PC)
 	-- (padRoom, issue 3679) a gamepad on a sideways notch phone: the window's layer leaves out the notch strips, and the
@@ -1702,7 +1705,7 @@ function Window.wide(width: number, w: Window): number
 	local room = w.layer.AbsoluteSize.X / popOf(w)
 	local scale = Kit.screenScale()
 	if room > 0 and scale > 0 and LiveFlags.isOn(Window.PAD_ROOM_FLAG) then
-		bigger = math.min(bigger, math.max(width, math.floor(room / scale - BIG_SIDE)))
+		bigger = math.min(bigger, math.max(width, math.floor(room / scale - BIG_SIDE + WIDE_NOISE)))
 	end
 	return bigger
 end
@@ -1719,7 +1722,12 @@ function Window.phoneWidth(w: Window, width: number): (number, boolean)
 	if room <= 0 then
 		return width, true
 	end
-	return PhoneFillRules.width(rule, width, math.floor(room / Kit.screenScale() - BIG_SIDE)), true
+	return PhoneFillRules.width(
+		rule,
+		width,
+		math.floor(room / Kit.screenScale() - BIG_SIDE + WIDE_NOISE)
+	),
+		true
 end
 
 -- (tabRowWide) The width `name`'s card takes: its own, or the widest its tab group's windows asked for. A window
