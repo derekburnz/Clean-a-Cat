@@ -210,7 +210,7 @@ local function drawGuests(player: Player, hotel: Model)
 	local play: Play? = nil
 	local outAt: { [number]: number } = {}
 	if isPlay then
-		local made = plays[player] or { claims = {}, nextAt = {} }
+		local made: Play = plays[player] or { claims = {}, nextAt = {} }
 		plays[player] = made
 		play = made
 		local playing: { [string]: boolean } = {}
