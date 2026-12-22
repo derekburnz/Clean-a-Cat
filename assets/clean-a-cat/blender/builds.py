@@ -46,7 +46,7 @@ Original designs in the spa's pastel family; no rules here (prices, times and bo
                                 behind the same SpotWallpaper, so the side runs are 48 long and the back run lies on
                                 its back wall 32 behind the pivot. The game picks it on walk-in plots.
   CleanACat_Build_FishTank      a lit tank on a mint wall shelf (water, sand, weed, three fish, rising bubbles), on the
-                                back wall right of the VIP door at SpotFishTank (the shelf's top on the wall's face).
+                                back wall at SpotFishTank, right of where the VIP door was (the shelf's top on the wall's face).
   CleanACat_Build_Chandelier    a gold ring of six candles with crystal drops, hung from the ceiling at SpotChandelier
                                 (its pivot on the ceiling); nothing collides but the ceiling plate.
   CleanACat_Build_Rug           a soft oval rug, mint with a cream border and bubble dots, one model the game puts
@@ -329,7 +329,7 @@ def _paper_runs(room_y=None):
     door_top = plot.DOOR_H + 0.02
     runs = [("x", x0, 1, y0 - 0.01, y1 - 0.03, lo, hi), ("x", x1, -1, y0 - 0.01, y1 - 0.03, lo, hi)]
     a = x0
-    for d0, d1 in (plot.BACK_DOOR, plot.VIP_DOOR):
+    for d0, d1 in plot.BACK_DOORS:                      # one door (issue 3962): the old VIP doorway is wall
         runs.append(("y", y1, -1, a, d0 - 0.02, lo, hi))
         runs.append(("y", y1, -1, d0 - 0.02, d1 + 0.02, door_top, hi))     # over the door
         a = d1 + 0.02

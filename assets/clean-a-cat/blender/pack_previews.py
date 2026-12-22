@@ -150,7 +150,8 @@ def spa(pack, path, size, samples):
     for p in bath:
         p["m"] = tub @ p["m"]
     doors = []
-    for asset, spot in (("CleanACat_Area_BackDoorLocked", "SpotGardenDoor"), ("CleanACat_Area_VipDoorFill", "SpotVipDoor")):
+    # one back door, the plot's own wall beside it (issue 3962): no wall piece to lay where the VIP doorway was
+    for asset, spot in (("CleanACat_Area_BackDoorLocked", "SpotGardenDoor"),):
         at = _slot(R.placed(PLOT), spot)
         for p in R.placed(asset):
             if "_Barrier" not in p["path"] + p["name"]:
