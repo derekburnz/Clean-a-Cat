@@ -1157,6 +1157,42 @@ function Icons.draw(name: string, parent: GuiObject, faded: boolean?): GuiObject
 	return drawStandIn(name, parent, fade)
 end
 
+-- (switch hudReady, issue 3872) Icon `name` in `parent` as Icons.draw puts it, with its drawn stand-in under it for as
+-- long as `late(image)` is true and the picture has not come down, so the place is never empty. Returns what draws
+-- the cover again when `late` changes.
+function Icons.drawCovered(
+	name: string,
+	parent: GuiObject,
+	late: (image: string) -> boolean
+): () -> ()
+	local icon = Icons.draw(name, parent)
+	if not icon:IsA("ImageLabel") then
+		return function() end
+	end
+	local label = icon :: ImageLabel
+	local cover: Frame? = nil
+	local function look()
+		-- read as any: false until Roblox can draw it, nil where IsLoaded is not known (the UI gate)
+		local want = label.Parent ~= nil and (label :: any).IsLoaded == false and late(label.Image)
+		if want and cover == nil then
+			local box = Instance.new("Frame")
+			box.Name = "Cover"
+			box.BackgroundTransparency = 1
+			box.Size = UDim2.fromScale(1, 1)
+			box.Parent = parent
+			drawStandIn(name, box, 0)
+			cover = box
+		elseif not want and cover then
+			cover:Destroy()
+			cover = nil
+		end
+	end
+	label:GetPropertyChangedSignal("IsLoaded"):Connect(look)
+	label.AncestryChanged:Connect(look) -- failed: Icons put the stand-in in its place, so the cover goes
+	look()
+	return look
+end
+
 function drawStandIn(name: string, parent: GuiObject, fade: number): GuiObject
 	local standIn: StandIn = STAND_INS[name]
 		or { glyph = "?", fill = Color3.new(1, 1, 1), round = true, bare = false }
