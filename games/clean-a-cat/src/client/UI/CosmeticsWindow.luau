@@ -46,7 +46,10 @@ local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
 local LockLook = require(script.Parent:WaitForChild("LockLook"))
 local MoreBelow = require(script.Parent:WaitForChild("MoreBelow"))
+local Motion = require(script.Parent:WaitForChild("Motion"))
 local RoomFill = require(script.Parent:WaitForChild("RoomFill"))
+local ShortLook = require(script.Parent:WaitForChild("ShortLook"))
+local SmallFit = require(script.Parent:WaitForChild("SmallFit"))
 local Window = require(script.Parent:WaitForChild("Window"))
 
 local CosmeticsWindow = {}
@@ -63,6 +66,8 @@ local MIN_TAP = 48 -- real px
 local SHORT_COLUMNS = 4
 -- (gapTidy) a wide Spa decor card, design px: the gap round its picture, its words, its pill
 local WIDE_GAP, WIDE_TEXT, WIDE_ICON, WIDE_PILL = 10, 26, 46, 190
+local NAME_LEAST = 19 -- design px (shortEvery): a name starts from at least this size and shrinks only to fit
+local HOVER_FILL = Color3.fromHex("FFE9F0") -- (shortEvery) a card under the mouse: a soft pink, not the engine's gray
 local GOLD_TOP, GOLD_BOTTOM = Color3.fromHex("FFE38A"), Color3.fromHex("FFC94D")
 local GREY_TOP, GREY_BOTTOM = Color3.fromHex("E6E1EA"), Color3.fromHex("C9C2D0")
 local LOCKED_FILL = Color3.fromHex("3E3550")
@@ -274,6 +279,8 @@ local function actionPill(t: CosmeticsViewRules.Tile, s: Sizes, parent: Instance
 		pillFace(pill, GOLD_TOP, GOLD_BOTTOM)
 	elseif action.tone == "locked" then
 		pillFace(pill, PILL_LOCKED)
+	elseif action.tone == "short" then
+		pillFace(pill, ShortLook.face(GREEN_TOP, GREEN_BOTTOM)) -- (shortEvery) too few coins yet
 	else
 		pillFace(pill, GREEN_TOP, GREEN_BOTTOM)
 	end
@@ -607,7 +614,18 @@ local function tile(
 	local b = Instance.new("TextButton")
 	b.Name = `Item_{t.id}`
 	b.Text = ""
-	b.AutoButtonColor = not locked
+	-- (shortEvery, issue 4017) the engine's own hover turned a white card gray, as if it could not be used
+	local ownHover = ShortLook.every()
+	b.AutoButtonColor = not locked and not ownHover
+	if ownHover and not locked then
+		b.MouseEnter:Connect(function()
+			b.BackgroundColor3 = if t.state == "on" then fill else HOVER_FILL
+		end)
+		b.MouseLeave:Connect(function()
+			b.BackgroundColor3 = fill
+		end)
+		Motion.press(b)
+	end
 	b.BackgroundColor3 = fill
 	b.LayoutOrder = order
 	b.Size = UDim2.fromOffset(s.tile.X, s.tile.Y)
@@ -689,6 +707,17 @@ local function tile(
 		name.TextSize = s.small - 2
 		name.TextWrapped = true
 		name.Text = t.say
+		if ShortLook.every() and easyOn() then
+			-- (shortEvery, issue 4017) all the room between the picture and the pill, and words that fit it: two lines
+			-- of "Diamond wallpaper" are taller than twice their size and ran under the price
+			-- (not wide: less the tile's edges, and a gap over and under the name)
+			local high = if wide
+				then s.pic - s.icon - WIDE_GAP
+				else s.tile.Y - 12 - s.pic - s.icon - 4
+			local across = if wide then s.tile.X - s.pic - 3 * WIDE_GAP else s.tile.X
+			name.Size = UDim2.new(1, -10, 0, high)
+			SmallFit.name(name, t.say, math.max(s.small - 2, NAME_LEAST), across - 10, high - 4)
+		end
 		if t.state == "owned" then
 			foot.Visible = false -- an owned look not worn: its picture and name are enough
 		end
@@ -711,7 +740,7 @@ local function tile(
 		end
 	end
 	if buy then
-		b.AutoButtonColor = true
+		b.AutoButtonColor = not ownHover
 		b.Activated:Connect(function()
 			if BuyGuard.take(`buy:{t.kind}:{t.id}`) then
 				for _, fn in wearListeners do
@@ -899,6 +928,7 @@ draw = function(view: View, keep: boolean?)
 		tostring(LiveFlags.isOn(CLEAR_FLAG)),
 		tostring(LiveFlags.isOn(GapTidyRules.FLAG)),
 		tostring(LiveFlags.isOn(FILL_FLAG)),
+		tostring(ShortLook.every()),
 		tostring(RoomFill.on()),
 		tostring(LiveFlags.isOn(CosmeticsViewRules.ACCESSORY_FLAG)),
 		tostring(LiveFlags.isOn(CosmeticsViewRules.SPA_FLAG)),

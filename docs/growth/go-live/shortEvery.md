@@ -1,0 +1,1 @@
+- `shortEvery` (issue 4017, wallpaper prices in Spa decor and Supplies packs are the clear red while the player has too few coins; names in the looks windows stay clear of the button; a refusal shows in front of the open window): needs `shortRed`. Client only, no upload or save change. May go live with the next UI publish, on Derek's word.
