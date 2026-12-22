@@ -101,11 +101,9 @@ function GoalFunnelRules.due(
 	local waiting: { number } = {} -- goals this list does not have, sent with the next goal done
 	for index = 2, count do
 		local which = GoalFunnelRules.STEPS[index]
-		local done: boolean? = nil
-		for _, id in { which.goal, which.also } :: { string } do
-			if passed[id] ~= nil then
-				done = passed[id]
-			end
+		local done: boolean? = if which.goal then passed[which.goal] else nil
+		if done == nil and which.also then
+			done = passed[which.also]
 		end
 		if done == false then
 			break

@@ -39,12 +39,7 @@ local function check(player: Player, save: SaveSchema.Save)
 		return
 	end
 	for _, step in GoalFunnelRules.due(save.funnel, at, shown, LiveFlags.isOn) do
-		Telemetry.funnelStep(
-			player,
-			GoalFunnelRules.FUNNEL,
-			step,
-			GoalFunnelRules.STEPS[step].name
-		)
+		Telemetry.funnelStep(player, GoalFunnelRules.FUNNEL, step, GoalFunnelRules.STEPS[step].name)
 	end
 	if save.funnel[GoalFunnelRules.key(1)] then
 		lastAt[player] = at
