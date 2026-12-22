@@ -18,6 +18,8 @@
 -- the grumpy line (HeartController fires Moments.HeartLow for the player's own line) that cat's card heart beats
 -- with a soft glow behind it (CounterCard.pulse), so the moment shows with the sound off.
 --
+-- (switch tagInside, issue 3875) the face tags show only while the player is under their own spa's roof (outside below).
+--
 -- A card goes when its cat leaves the counter (packed back into the carrier, taken, or the figure goes) or the switch
 -- goes off, and the mats go back to their own colour then.
 local CollectionService = game:GetService("CollectionService")
@@ -43,6 +45,8 @@ local CounterCard = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild
 local CounterCrate =
 	require(script.Parent.Parent:WaitForChild("Effects"):WaitForChild("CounterCrate")) :: any
 local RarityTag = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("RarityTag"))
+-- (tagInside) whether the own spa's roof is over the player
+local OwnRoof = require(script.Parent.Parent:WaitForChild("Spa"):WaitForChild("OwnRoof"))
 -- (tagSteady) the cat's rest frame, its idle pose taken off
 local CatMotion =
 	require(script.Parent.Parent:WaitForChild("Effects"):WaitForChild("CatMotion")) :: any
@@ -240,6 +244,23 @@ local function sizeTags()
 	end
 end
 
+-- (switch tagInside, issue 3875) Whether the player is outside their own walk-in spa, where no tag shows. False with
+-- the switch off, in the older spas (their counter is out in the open) and with no character to ask about.
+local roofedAt = 0 -- os.clock() when the own roof was last over the player
+local function outside(): boolean
+	if not RarityMarkRules.insideOnly(LiveFlags.isOn) or not SpaLayout.inside() then
+		return false
+	end
+	local character = Players.LocalPlayer.Character
+	local root = if character then character:FindFirstChild("HumanoidRootPart") else nil
+	local now = os.clock()
+	if root == nil or not root:IsA("BasePart") or OwnRoof.over((root :: BasePart).Position) then
+		roofedAt = now
+		return false
+	end
+	return RarityMarkRules.hiddenOutside(now - roofedAt)
+end
+
 local function fitTags()
 	local camera = Workspace.CurrentCamera
 	if camera == nil then
@@ -261,13 +282,15 @@ local function fitTags()
 	if not any then
 		return
 	end
-	tagMode = RarityMarkRules.mode(
-		RarityMarkRules.room(points),
-		tagMode,
-		RarityMarkRules.ring(LiveFlags.isOn),
-		RarityMarkRules.always(LiveFlags.isOn),
-		largest
-	)
+	tagMode = if outside()
+		then "none"
+		else RarityMarkRules.mode(
+			RarityMarkRules.room(points),
+			tagMode,
+			RarityMarkRules.ring(LiveFlags.isOn),
+			RarityMarkRules.always(LiveFlags.isOn),
+			largest
+		)
 	for cat, entry in shown do
 		local tag = entry.tag
 		if tag then
