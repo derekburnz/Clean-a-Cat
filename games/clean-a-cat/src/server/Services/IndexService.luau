@@ -91,8 +91,8 @@ function IndexService.send(player: Player)
 end
 
 -- (hiddenMarks, issue 3094) Stamps `cat`'s hidden mark for the player, after a paid wash in which SpaService rolled
--- it. Only the server calls this; no remote reaches it. A new stamp is saved, sent and told once. Returns true when
--- the stamp is new.
+-- it. Only the server calls this; no remote reaches it. A new stamp is saved, sent and told once (no card with
+-- switch stampQuiet). Returns true when the stamp is new.
 function IndexService.stampMark(player: Player, cat: string): boolean
 	if not LiveFlags.isOn(FLAG) or not LiveFlags.isOn(HiddenMarkRules.FLAG) or not isCat(cat) then
 		return false
@@ -115,12 +115,14 @@ function IndexService.stampMark(player: Player, cat: string): boolean
 		return false
 	end
 	IndexService.send(player)
-	NetService.notice(
-		player,
-		`New Index stamp: {CatRules.displayName(cat)}'s hidden {string.lower(
-			HiddenMarkRules.words(mark)
-		)}`
-	)
+	if IndexRules.announces(LiveFlags.isOn(IndexRules.QUIET_FLAG)) then
+		NetService.notice(
+			player,
+			`New Index stamp: {CatRules.displayName(cat)}'s hidden {string.lower(
+				HiddenMarkRules.words(mark)
+			)}`
+		)
+	end
 	Telemetry.event(player, "hidden_mark", 1, { mark })
 	return true
 end
@@ -154,8 +156,10 @@ function IndexService.stamp(player: Player, cat: string, stamp: IndexRules.Stamp
 	local count = `({IndexRules.washedCount(index, set)} of {#set})`
 	-- (fewToasts, issue 1882, Derek 2026-12-06: "reduce these little popups especially remove the new cat name as it
 	-- just adds bloat") no toast for a new cat in the Index: the wash result's New! chip and the Index button's
-	-- mark already say it. A special visitor's cat and a Resident stamp are rare and keep theirs.
-	if not (LiveFlags.isOn("fewToasts") and stamp == "washed" and set == cats) then
+	-- mark already say it. A special visitor's cat and a Resident stamp are rare and keep theirs, until stampQuiet
+	-- (issue 4022) takes every stamp's card away.
+	local fewer = LiveFlags.isOn("fewToasts") and stamp == "washed" and set == cats
+	if IndexRules.announces(LiveFlags.isOn(IndexRules.QUIET_FLAG)) and not fewer then
 		NetService.notice(
 			player,
 			if stamp ~= "washed"

@@ -28,6 +28,14 @@ return function()
 		end)
 	end)
 
+	describe("IndexRules.announces (stampQuiet, issue 4022)", function()
+		it("shows a new stamp's card only while the switch is off", function()
+			expect(IndexRules.QUIET_FLAG).to.equal("stampQuiet")
+			expect(IndexRules.announces(false)).to.equal(true)
+			expect(IndexRules.announces(true)).to.equal(false)
+		end)
+	end)
+
 	describe("IndexRules.clean", function()
 		it("keeps real cats with true stamps and drops the rest", function()
 			local index = IndexRules.clean({

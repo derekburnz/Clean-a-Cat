@@ -285,7 +285,7 @@ Derek 2026-12-08: "make sure the goals actually follow the milestones that peopl
 | 13 | Jo level 2 (200) | about 20 min | Level up Jo | 60 | | |
 | 14 | Spa Tier 2 (2,500, 5 min), needs the Second Tub, Wood Counter and Waiting Chairs | 30 to 60 min | Reach Spa Tier 2 (done when finished) | 150 | 7 Spa Tier 2 | |
 | 15 | Third Tub (1,000), a tier 2 build | after 14 | Build the Third Tub (done when finished) | 100 | | |
-| 16 | Cat Hotel (1,500, 20 min), behind the Third Tub | after 15 | Open the Cat Hotel | 200 | 8 Cat Hotel Open | |
+| 16 | Cat Hotel (1,500, 20 min), behind the Third Tub (switch `hotelEarly`, issue 4000: open at Spa Tier 2 alone, so it can come right after 14) | after 15 | Open the Cat Hotel | 200 | 8 Cat Hotel Open | |
 | 17 | Sam (1,200) | about 1 to 2 h | Hire Sam | 150 | 9 100 Cats Washed about here | |
 | 18 | Three of one pet fused | day 2 or later | Fuse three pets | 150 | | |
 | 19 | Return gift, the next day | day 2 | Wash 20 cats | 100 | | |

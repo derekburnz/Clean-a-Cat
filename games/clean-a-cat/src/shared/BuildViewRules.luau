@@ -913,7 +913,8 @@ type Placed = { row: Row, place: number, at: number }
 -- an earlier one. The Upgrades rows (tools, bows) sort the same way: cheapest first, owned last. The piece numbers'
 -- blue discs go (UI/BuildWindow): the list's order says it.
 BuildViewRules.STEP_FLAG = "buildStepOrder"
-local STEP_PIECE = 0 -- + the piece's place in its tier up's needs
+local STEP_EARLY = 0 -- (hotelEarly) the Cat Hotel, the first goal of its tier
+local STEP_PIECE = 0 -- + the piece's place in its tier up's needs, 1 first
 local STEP_UP = 100
 local STEP_REST = 200
 local needAt: { [string]: number } = {}
@@ -931,6 +932,20 @@ local function stepOf(row: Row, isOn: IsOn): (number, number)
 	local section = SpaTierRules.opensAt(row.id)
 	if SpaTierRules.up(row.id) then
 		return section, STEP_UP
+	end
+	if isOn(BuildLineRules.EARLY_FLAG) then
+		-- (hotelEarly, issue 4000) the Cat Hotel leads its tier, and a hotel room never stands above the tier that opens
+		-- the hotel: "Hotel rooms, Needs Cat Hotel" was the first row, with the hotel's own row far below it
+		if BuildLineRules.EARLY_ROOMS[row.id] then
+			return section, STEP_EARLY
+		end
+		local item: BuildRules.Item? = BuildRules.ITEMS[row.id]
+		while item and item.requires do
+			if BuildLineRules.EARLY_ROOMS[item.requires] then
+				return math.max(section, SpaTierRules.opensAt(item.requires)), STEP_REST
+			end
+			item = BuildRules.ITEMS[item.requires]
+		end
 	end
 	local at = needAt[row.id]
 	return section, if at then STEP_PIECE + at else STEP_REST
