@@ -10,6 +10,7 @@ Rules for every window are on [menus-and-windows](menus-and-windows.md); this pa
 
 - **Rewards window:** Play gifts, Daily and Advent are tabs of one window with red "!" marks where a reward is ready (2026-12-17, issue 3529).
 - **Advent calendar:** a door's prize stays hidden until that door is opened, then is uncovered; the next prize is never shown ahead. "next reward is not clear on advent calendar and should be like a hidden thing until opened and uncovered" (2026-12-19, issue 3579)
+- **Advent highlight:** only the door that can be opened now stands out; a door whose day has not come is plain, door 24 too. "the advent days are highlighted weirdly like 24 is highlighted when its not 23 yet" (2026-12-22, issue 4008, switch `adventCalm`)
 - **Shop:** no Boosts or Crates tabs for now: "they are juts not needed for now" (2026-12-19, issue 3580, switch `shopTrim`). Crates stay in Pets.
 - **Expedition Desk:** a board like mobile expedition games: crews away with a time bar and Collect on their card, expedition cards with picture, time and rewards, a crew page with full reward words and a chance bar. (2026-12-19, issue 3571)
 - **Shop Packs tab shows what each pack looks like** in the game, pictures under its card, never a blank page round two cards: "2 much blank space in packs maybe show a preview of some images below of what it looks like since we only have 2 packs for now" (2026-12-22, issue 3899, switch `packPreview`)
