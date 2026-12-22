@@ -1245,9 +1245,56 @@ function Icons.draw(name: string, parent: GuiObject, faded: boolean?): GuiObject
 	return drawStandIn(name, parent, fade)
 end
 
--- (switch hudReady, issue 3872) Icon `name` in `parent` as Icons.draw puts it, with its drawn stand-in under it for as
--- long as `late(image)` is true and the picture has not come down, so the place is never empty. Returns what draws
--- the cover again when `late` changes.
+-- (issue 3999; Derek 2026-12-22: "dev has random placeholder images on top of the proper images") Roblox turns a
+-- picture's IsLoaded true with no changed signal (seen in Studio for UI/PadKey too, issue 3882), so nothing here waits
+-- for that signal: whatever waits for a picture is looked at once a frame until it says it is done, and the frame
+-- hook is only there while something waits.
+local waiting: { () -> boolean } = {}
+local beat: RBXScriptConnection? = nil
+local function eachFrame(still: () -> boolean)
+	table.insert(waiting, still)
+	if beat then
+		return
+	end
+	beat = RunService.Heartbeat:Connect(function()
+		for i = #waiting, 1, -1 do
+			-- taken out before it is asked: one that errors is gone, and the rest are still looked at next frame
+			local still = table.remove(waiting, i) :: () -> boolean
+			if still() then
+				table.insert(waiting, still)
+			end
+		end
+		if #waiting == 0 and beat then
+			beat:Disconnect()
+			beat = nil
+		end
+	end)
+end
+
+-- Calls `fn` once when `label`'s picture can be drawn: at once when it is in already (or where IsLoaded is not known,
+-- the UI gate), else in the frame it lands. Never for a label that is destroyed first. `label` stands in its parent.
+function Icons.whenIn(label: ImageLabel, fn: () -> ())
+	-- read as any: false until Roblox can draw it, nil where IsLoaded is not known
+	if (label :: any).IsLoaded ~= false then
+		fn()
+		return
+	end
+	eachFrame(function(): boolean
+		if label.Parent == nil then
+			return false
+		end
+		if (label :: any).IsLoaded ~= false then
+			fn()
+			return false
+		end
+		return true
+	end)
+end
+
+-- (switch hudReady, issue 3872) Icon `name` in `parent` as Icons.draw puts it, with its drawn stand-in over it for as
+-- long as `late(image)` is true and the picture has not come down, so the place is never empty. While the stand-in is
+-- up the picture is looked at every frame, so it goes in the frame the picture lands (issue 3999). Returns what
+-- draws the cover again when `late` changes.
 function Icons.drawCovered(
 	name: string,
 	parent: GuiObject,
@@ -1274,6 +1321,7 @@ function Icons.drawCovered(
 	end
 	local label = icon :: ImageLabel
 	local cover: Frame? = nil
+	local watched = false
 	local function look()
 		-- read as any: false until Roblox can draw it, nil where IsLoaded is not known (the UI gate)
 		local want = label.Parent ~= nil and (label :: any).IsLoaded == false and late(label.Image)
@@ -1289,8 +1337,15 @@ function Icons.drawCovered(
 			cover:Destroy()
 			cover = nil
 		end
+		if cover and not watched then
+			watched = true
+			eachFrame(function(): boolean
+				look()
+				watched = cover ~= nil
+				return watched
+			end)
+		end
 	end
-	label:GetPropertyChangedSignal("IsLoaded"):Connect(look)
 	label.AncestryChanged:Connect(look) -- failed: Icons put the stand-in in its place, so the cover goes
 	look()
 	return look
