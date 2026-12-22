@@ -329,7 +329,7 @@ def _paper_runs(room_y=None):
     door_top = plot.DOOR_H + 0.02
     runs = [("x", x0, 1, y0 - 0.01, y1 - 0.03, lo, hi), ("x", x1, -1, y0 - 0.01, y1 - 0.03, lo, hi)]
     a = x0
-    for d0, d1 in (plot.BACK_DOOR, plot.VIP_DOOR):
+    for d0, d1 in plot.BACK_DOORS:                      # one door (issue 3962): the old VIP doorway is wall
         runs.append(("y", y1, -1, a, d0 - 0.02, lo, hi))
         runs.append(("y", y1, -1, d0 - 0.02, d1 + 0.02, door_top, hi))     # over the door
         a = d1 + 0.02
