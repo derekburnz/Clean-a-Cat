@@ -241,8 +241,11 @@ function CrateShelfRules.cardsKey(cards: { Card }): string
 		for _, pet in card.pets do
 			add("pet", pet.pet, pet.rarity, pet.owned)
 		end
-		for _, piece in card.decor or {} do
-			add("piece", piece.id, piece.icon, piece.open)
+		local decor = card.decor
+		if decor then
+			for _, piece in decor do
+				add("piece", piece.id, piece.icon, piece.open)
+			end
 		end
 	end
 	return table.concat(parts, "|")

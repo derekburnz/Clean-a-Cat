@@ -525,7 +525,7 @@ local warmLabels: { [string]: ImageLabel } = {} -- by picture id
 
 -- (shelfWhole) Whether a picture is ready to draw. Read as any: IsLoaded is nil where it is not known (the UI gate).
 local function isWarm(id: string): boolean
-	local label = warmLabels[id]
+	local label: ImageLabel? = warmLabels[id]
 	return label ~= nil and (label :: any).IsLoaded ~= false
 end
 
