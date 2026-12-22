@@ -36,6 +36,13 @@ return function()
 			end
 		)
 
+		it("has the corner on a touch screen too while walking is paused (washTidy)", function()
+			for _, scale in { 0.75, 1, 1.3 } do
+				expect(GiveUpRules.left(true, scale, true)).to.equal(GiveUpRules.left(false, scale))
+				expect(GiveUpRules.left(true, scale, false)).to.equal(GiveUpRules.left(true, scale))
+			end
+		end)
+
 		it("asks first and gives up on a second tap inside the time", function()
 			local confirmed, at = GiveUpRules.tap(nil, 10)
 			expect(confirmed).to.equal(false)

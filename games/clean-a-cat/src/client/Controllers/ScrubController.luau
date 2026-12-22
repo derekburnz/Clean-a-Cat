@@ -265,9 +265,10 @@ ScrubController.planChanged = Signal.new() :: Signal.Signal<{ string }>
 -- Fires (shown) when the Walk button (UI/HUD/WalkButton) should show or hide: while a customer's cat is washed in
 -- the close-up wash view (switch washView), never during Suds's opening. Pressing it calls ScrubController.stepOut.
 ScrubController.walkChanged = Signal.new() :: Signal.Signal<boolean>
--- Fires (shown) when the Give up button (UI/HUD/GiveUpButton, switch giveUp, issue 3363) should show or hide: while a
+-- Fires (shown, still) when the Give up button (UI/HUD/GiveUpButton, switch giveUp, issue 3363) should show or hide: while a
 -- customer's cat is mid wash, never the opening's kitten or a stray, and only once the first minutes are over.
-ScrubController.giveUpChanged = Signal.new() :: Signal.Signal<boolean>
+ScrubController.giveUpChanged = Signal.new() :: Signal.Signal<boolean, boolean>
+ScrubController.giveUpStill = false -- (washTidy) the last `still` it fired: walking is paused, the corner is free
 -- Fires (at, centre, head) while a finger or the mouse works on the cat: where it is, where the cat's middle and head
 -- are on the screen (GUI space, as InputObject.Position; nil when off screen), and (nil, nil, nil) when it lifts. The
 -- HUD draws the step's tool there (UI/HUD/HeldTool, switch toolCursor). Not for a gamepad, whose point is the middle.
@@ -496,9 +497,15 @@ local function updateWashView(v: {
 			v.cat.model:GetAttribute("Stray") == true
 		)
 	end
-	if giveUp ~= giveUpShown then
-		giveUpShown = giveUp
-		ScrubController.giveUpChanged:Fire(giveUp)
+	-- (switch washTidy, issue 3893) walking is paused while the close-up view is held, so the button has the corner
+	local still = giveUp
+		and washing
+		and v ~= nil
+		and not v.steppedOut
+		and LiveFlags.isOn("washTidy") -- WashTidyRules.FLAG
+	if giveUp ~= giveUpShown or still ~= ScrubController.giveUpStill then
+		giveUpShown, ScrubController.giveUpStill = giveUp, still
+		ScrubController.giveUpChanged:Fire(giveUp, still)
 	end
 end
 
