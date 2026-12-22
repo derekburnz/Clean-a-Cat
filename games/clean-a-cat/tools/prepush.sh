@@ -208,6 +208,14 @@ node run-tests.mjs
 # (issue 3593) every town station ring walked onto and off: its window opens and closes (about 50 seconds)
 echo "== ring check"
 node ringcheck.mjs
+# (issue 3944) the camera of every build finish scene and Spa Level scene in the clear, on three screens side by side:
+# six sides of each build as GitHub runs on a pull request (about 3 minutes), twelve with --full
+echo "== scene check"
+if [ "$FULL" = 1 ]; then
+	node scenecheck.mjs
+else
+	node scenecheck.mjs --quick
+fi
 # the flat models first: a model that is not flat would be drawn short of a part (Model-Agent's gate, no Blender in it)
 need_python "The flat model gate"
 # shellcheck disable=SC2086
@@ -232,6 +240,7 @@ fi
 node mapcheck.mjs
 node mapcheck.mjs --selftest
 node ringcheck.mjs --selftest
+node scenecheck.mjs --selftest
 # GitHub runs the line checks and each set of UI gate sizes on machines of their own (check.yml). Here there is one
 # machine, so its cores are kept full instead: the three line checks run behind the UI gate (their lines are
 # printed when it ends), and the gate runs all fourteen gated sizes as one run, one size per core.
