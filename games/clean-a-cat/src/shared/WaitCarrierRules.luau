@@ -11,9 +11,16 @@
 -- anyway (the walk copy has gone by then: CatWalkOut's longest walk is shorter). An owner who stands beside the seats
 -- (more owners than seats) keeps the carrier on their arm and is met at the pickup end as before.
 -- Client only and cosmetic, as Spa/OwnerPickup is. Pure, so tests/specs/WaitCarrierRules.spec.luau covers it.
+--
+-- (switch oneCrate, issue 3934; Derek 2026-12-22: "don't show idle animation of customer holding a crate since its
+-- alrdy on ground while they are in waiting seats") While the carrier is on the floor the one on the arm is hidden with
+-- its own Transparency (hideHand, showHand), not LocalTransparencyModifier: the wash screen keeps that value of
+-- everything round the tub and puts it back when it closes, so a carrier set down during a wash showed in the hand
+-- again beside the one on the floor.
 local WaitCarrierRules = {}
 
 WaitCarrierRules.FLAG = "waitCarrier"
+WaitCarrierRules.ONE_FLAG = "oneCrate"
 WaitCarrierRules.ASSET = "CleanACat_Prop_Carrier" -- Model-Agent's carrier: pivot at its base, door to its front (-Z)
 WaitCarrierRules.NAME = "WaitCarrier" -- the floor carrier's name, in OwnerPickup's folder
 WaitCarrierRules.AHEAD = 1.5 -- studs in front of the owner's feet where the carrier's middle stands
@@ -40,6 +47,23 @@ end
 -- Whether an owner is met at their carrier: the switch on and a carrier of theirs on the floor.
 function WaitCarrierRules.metAtCarrier(on: boolean, hasCarrier: boolean): boolean
 	return on and hasCarrier
+end
+
+-- (oneCrate) Hides `items` (the parts and decals of the carrier on the arm) and returns the Transparency each had.
+function WaitCarrierRules.hideHand(items: { any }): { [any]: number }
+	local was: { [any]: number } = {}
+	for _, item in items do
+		was[item] = item.Transparency
+		item.Transparency = 1
+	end
+	return was
+end
+
+-- (oneCrate) Puts back what hideHand returned.
+function WaitCarrierRules.showHand(was: { [any]: number })
+	for item, seen in was do
+		item.Transparency = seen
+	end
 end
 
 return table.freeze(WaitCarrierRules)
