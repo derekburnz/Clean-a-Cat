@@ -162,7 +162,11 @@ return function()
 	end)
 
 	describe("CrateShelfRules.cardsKey", function()
-		local function key(counts: { [string]: number }, owned: { [string]: boolean }, luck: number?)
+		local function key(
+			counts: { [string]: number },
+			owned: { [string]: boolean },
+			luck: number?
+		)
 			return CrateShelfRules.cardsKey(CrateShelfRules.cards({
 				counts = counts,
 				owned = owned,

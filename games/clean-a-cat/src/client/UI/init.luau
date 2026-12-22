@@ -1244,7 +1244,8 @@ function UI.setCrateShelf(cards: { any }, show: boolean?)
 	local shelf = require(script:WaitForChild("CrateShelf"))
 	shelf.set(cards)
 	if show and not windows.CrateShelf.Visible then
-		shelf.whenReady(function() -- (shelfWhole, issue 3874) with its pictures in; at once with the switch off
+		-- (shelfWhole, issue 3874) once its pictures are in; at once with the switch off
+		shelf.whenReady(function()
 			UI.open("CrateShelf")
 		end)
 	end
