@@ -236,7 +236,7 @@ function GuideService.Start()
 				wash = 1,
 				any = 1,
 				bow = facts.bow or 0,
-				dirty = facts.dirty or 0,
+				dirty = facts.mud or 0, -- (mudSure) dirt level 2 and up, else 3 and up
 				special = facts.special or 0,
 			})
 		end
@@ -289,6 +289,7 @@ function GuideService.Start()
 			GuideRules.SMALL_FLAG,
 			GuideRules.LEVELS_FLAG,
 			GuideRules.PACE_FLAG,
+			GuideRules.CRATE_FLAG, -- (crateGoal) a count past one crate ends the goal as the switch goes on
 		}
 	do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
