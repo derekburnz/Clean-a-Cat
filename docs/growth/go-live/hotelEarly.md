@@ -1,0 +1,1 @@
+- `hotelEarly` (issue 4000) needs spaTiers, buildLines, catHotel and expansionDoor (buildStepOrder for the row order); may go live once Derek has built the Cat Hotel at Spa Level 2 on dev.
