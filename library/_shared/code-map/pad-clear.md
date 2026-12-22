@@ -1,0 +1,1 @@
+- Clean gamepad button pictures and View always on Shop (padClear, issue 3882): `client/UI/PadKey.luau` (letter or picture, never both), `client/UI/PadMenu.luau` (the press, Roblox's own pick off); gate scenes `PadMenuPick` and `PadKeyClear` in `tools/cloudcheck/uigate-scenes/PadMenu.luau`, `PadWindowClear` in `PadWindow.luau`.

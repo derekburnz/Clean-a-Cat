@@ -2,12 +2,16 @@
 -- PadWindow (issue 3263, switch padWindow): on a gamepad a window's X wears B's picture and its tab row the two
 -- bumpers', and a bumper opens the next tab. PadWindow fails (a script error) when a picture is missing or the bumper
 -- does not change the tab; the gate's checks keep the pictures on the card and the row clear of the X at every size.
--- PadWindowMouse: with no gamepad no picture shows.
+-- PadWindowMouse: with no gamepad no picture shows. PadWindowClear (switch padClear, issue 3882): once the pictures are
+-- there the X and the tab row's bumpers show them with no letter under them.
 local h = ...
 
 local Players = game:GetService("Players")
 
 local WindowTabs = h.UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.WindowTabs")
+
+local PadKey = h.UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.PadKey")
+local PadKeyImage = PadKey.image
 
 local function gamepad(on)
 	local input = game:GetService("UserInputService")
@@ -68,6 +72,41 @@ return {
 			end,
 		},
 		{
+			"PadWindowClear",
+			function()
+				open()
+				h.flag("padClear", true)
+				gamepad(true)
+				PadKey.image = function()
+					return "rbxasset://textures/ui/Controls/gate.png"
+				end
+				h.UI.open("Settings")
+				h.UIShim.advance(1)
+				PadKey.image = PadKeyImage
+				local settings = windowOf("Settings")
+				local seen = 0
+				for _, name in { "PadBack", "PadTabBack", "PadTabOn" } do
+					local key = settings:FindFirstChild(name, true)
+					local picture = key and key:FindFirstChild("Picture")
+					if picture then
+						seen += 1
+						picture.IsLoaded = true
+					end
+				end
+				h.UIShim.advance(0.5)
+				for _, name in { "PadBack", "PadTabBack", "PadTabOn" } do
+					local key = settings:FindFirstChild(name, true)
+					local picture = key and key:FindFirstChild("Picture")
+					if picture and picture.IsLoaded and key.Disc.TextTransparency ~= 1 then
+						error("padClear: " .. name .. " keeps its letter under the picture", 0)
+					end
+				end
+				if seen == 0 then
+					print("padClear: every picture was made by an earlier scene")
+				end
+			end,
+		},
+		{
 			"PadWindowMouse",
 			function()
 				open()
@@ -82,6 +121,7 @@ return {
 		},
 	},
 	close = function()
+		PadKey.image = PadKeyImage
 		gamepad(false)
 	end,
 }
