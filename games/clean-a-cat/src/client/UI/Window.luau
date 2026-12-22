@@ -832,9 +832,7 @@ local function tabsAbove(w: Window): number
 	if tabs == nil and coming and w.layer.Visible and LiveFlags.isOn(Window.STEADY_FLAG) then
 		-- (windowSteady, issue 3868) a window is placed as it opens, a moment before its tab row is built: it keeps the
 		-- row's room from that first pass, or its list was drawn a few px too tall for one frame
-		return math.ceil(
-			coming(w.layer.Name, w.band.Size.Y.Offset, w.scale.Scale) - WIDE_NOISE
-		)
+		return math.ceil(coming(w.layer.Name, w.band.Size.Y.Offset, w.scale.Scale) - WIDE_NOISE)
 	end
 	if tabs == nil or not tabs:IsA("GuiObject") or scale <= 0 then
 		return 0
