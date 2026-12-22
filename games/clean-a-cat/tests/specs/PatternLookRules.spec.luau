@@ -71,11 +71,16 @@ return function()
 
 		it("sells only a known look not owned yet, for enough coins", function()
 			local wear: { [string]: string } = {}
-			expect(PatternLookRules.canBuy(wear, 999, "CandyStripes")).to.equal("Not enough coins")
+			expect(PatternLookRules.canBuy(wear, 999, "CandyStripes")).to.equal(
+				"1 more coins for the Candy stripes"
+			)
 			expect(PatternLookRules.canBuy(wear, 1000, "CandyStripes")).to.equal(nil)
 			expect(PatternLookRules.canBuy(wear, "lots", "CandyStripes")).to.equal(
-				"Not enough coins"
+				"1000 more coins for the Candy stripes"
 			)
+			expect(PatternLookRules.within(999)).to.equal(0)
+			expect(PatternLookRules.within(2500)).to.equal(3)
+			expect(PatternLookRules.within(nil)).to.equal(0)
 			expect(PatternLookRules.canBuy(wear, 1e9, "Mint")).to.equal("Can't buy that")
 			PatternLookRules.give(wear, "CandyStripes")
 			expect(PatternLookRules.canBuy(wear, 1e9, "CandyStripes")).to.equal(

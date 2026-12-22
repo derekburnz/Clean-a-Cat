@@ -60,6 +60,10 @@ local COIN_SPEND: { [string]: boolean } = {
 	Hotel = true,
 	Stall = true,
 }
+-- (shortEvery, issue 4017) The Spa decor window's Shop tab spends coins, so it shows them too
+local function decorSpends(w: { layer: GuiObject }): boolean
+	return w.layer.Name == "SpaDecor" and LiveFlags.isOn("shortEvery")
+end
 local COIN_TEXT = 24 -- design px: 18 real px at the 0.75 floor
 local COIN_ICON = 26 -- design px
 local COIN_GAP = 8 -- design px between the coin and its number, and between the chip and the X or the title
@@ -589,7 +593,11 @@ local function showChip(w: Window, show: boolean, tucked: boolean, width: number
 	local source = Window.coinText
 	local label = if show
 			and source
-			and (COIN_SPEND[w.layer.Name] == true or not LiveFlags.isOn(Window.NO_COINS_FLAG))
+			and (
+				COIN_SPEND[w.layer.Name] == true
+				or decorSpends(w)
+				or not LiveFlags.isOn(Window.NO_COINS_FLAG)
+			)
 		then source()
 		else nil
 	if label == nil then
@@ -1424,7 +1432,8 @@ local function keepOnScreen(w: Window)
 	if w.card.Position ~= position then
 		w.card.Position = position
 	end
-	showChip(w, cover and (not fitOn or SPEND[w.layer.Name] == true), tucked, want.width)
+	local spends = not fitOn or SPEND[w.layer.Name] == true or decorSpends(w)
+	showChip(w, cover and spends, tucked, want.width)
 	local setCover = Window.cover
 	if cover then
 		coveringTucked = tucked
@@ -1756,7 +1765,9 @@ function Window.coinsChanged()
 	local w = covering
 	local want = if w then asked[w.card] else nil
 	if w and want then
-		local spends = not LiveFlags.isOn(Window.FIT_FLAG) or SPEND[w.layer.Name] == true
+		local spends = not LiveFlags.isOn(Window.FIT_FLAG)
+			or SPEND[w.layer.Name] == true
+			or decorSpends(w)
 		showChip(w, spends, coveringTucked, want.width)
 	end
 end

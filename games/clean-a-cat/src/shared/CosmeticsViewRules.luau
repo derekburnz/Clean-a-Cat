@@ -245,6 +245,7 @@ export type Tile = {
 	from: string, -- where a locked one comes from, as a picture: PASS_ICON, BELL_ICON, GLOBE_ICON, SHARD_ICON or
 	-- (patternLooks) PatternLookRules.COIN_ICON
 	fromText: string?, -- the bell, shard or coin price, "400"; nil for the CatPass and the globe
+	short: boolean?, -- (shortEvery, issue 4017) sold for coins, and the player has too few: a red price
 	luck: string?, -- what it adds to the collection bonus, "+0.4%", with collectionBonus on; nil when it adds none
 	-- (a paid track item, or a Winter Bells item won from Robux: issue 2258)
 }
@@ -378,6 +379,15 @@ function CosmeticsViewRules.buy(tile: Tile): string?
 	return nil
 end
 
+-- (shortEvery, issue 4017) Marks each look sold for coins that `coins` cannot buy yet (the server still checks).
+function CosmeticsViewRules.markShort(tiles: { Tile }, coins: number)
+	for _, tile in tiles do
+		local id = CosmeticsViewRules.buy(tile)
+		local look = if id then PatternLookRules.get(id) else nil
+		tile.short = if look and coins < look.price then true else nil
+	end
+end
+
 -- What a screen reader says for a tile.
 function CosmeticsViewRules.says(tile: Tile): string
 	if tile.state == "on" then
@@ -386,6 +396,9 @@ function CosmeticsViewRules.says(tile: Tile): string
 		return `{tile.say}. Tap to put it on`
 	end
 	if tile.from == PatternLookRules.COIN_ICON then
+		if tile.short then
+			return `{tile.say}, {tile.fromText} coins. Not enough coins yet`
+		end
 		return `{tile.say}, {tile.fromText} coins. Tap to buy`
 	end
 	local where = if tile.from == CosmeticsViewRules.GLOBE_ICON
@@ -409,7 +422,8 @@ CosmeticsViewRules.FILTER_WORDS =
 export type Action = {
 	icon: string?, -- the pill's picture: the tick, the coin, the CatPass paw, the bell ...
 	word: string, -- what a tap does ("Wear", "Use", "Take off") or where a locked look comes from
-	tone: "on" | "go" | "buy" | "locked", -- gold (worn), green (a tap wears it), green (a tap buys it), dark
+	-- gold (worn), green (a tap wears it), green (a tap buys it), red (too few coins to buy it yet), dark
+	tone: "on" | "go" | "buy" | "short" | "locked",
 }
 
 -- The pill at the foot of `tile`. A spa look is used and removed, a pet's look worn and taken off.
@@ -425,7 +439,11 @@ function CosmeticsViewRules.action(tile: Tile): Action
 		return { icon = nil, word = if wall then "Use" else "Wear", tone = "go" }
 	end
 	if tile.from == PatternLookRules.COIN_ICON then
-		return { icon = tile.from, word = tile.fromText or "Buy", tone = "buy" }
+		return {
+			icon = tile.from,
+			word = tile.fromText or "Buy",
+			tone = if tile.short then "short" else "buy",
+		}
 	end
 	local word = if tile.fromText
 		then tile.fromText

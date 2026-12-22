@@ -30,6 +30,7 @@ local SupplyViewRules = require(Shared:WaitForChild("SupplyViewRules"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
 local RoomFill = require(script.Parent:WaitForChild("RoomFill"))
+local ShortLook = require(script.Parent:WaitForChild("ShortLook"))
 local Window = require(script.Parent:WaitForChild("Window"))
 
 local SupplyWindow = {}
@@ -340,12 +341,23 @@ local function redraw()
 			buy.Position = UDim2.fromOffset(inner - 10 - buyW, buttonY)
 			buy.TextSize = 22
 			local price = info.price or 0
-			local can = SupplyRules.count(shownHeld, row.item) + (info.pack or 0) <= SupplyRules.MAX
-				and shownCoins >= price
-			if can then
+			local room = SupplyRules.count(shownHeld, row.item) + (info.pack or 0)
+				<= SupplyRules.MAX
+			-- (shortEvery, issue 4017) too few coins is the clear red; a full shelf stays pale
+			local red = room and shownCoins < price and ShortLook.every()
+			if red then
+				paint(buy, ShortLook.face(SOFT_TOP, SOFT_BOTTOM))
+			elseif room and shownCoins >= price then
 				paint(buy, GOLD_TOP, GOLD_BOTTOM)
 			else
 				paint(buy, SOFT_TOP, SOFT_BOTTOM)
+			end
+			buy.TextColor3 = if red then Kit.WHITE else Kit.INK
+			for _, name in { "Amount", "Price" } do
+				local label = buy:FindFirstChild(name)
+				if label and label:IsA("TextLabel") then
+					ShortLook.words(label :: TextLabel, red)
+				end
 			end
 			buy.Text = `    {price}` -- room for the coin in front
 			local plus = buy:FindFirstChild("Plus")
