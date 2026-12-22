@@ -92,7 +92,7 @@ local OPEN_WAIT = 0.5 -- (shelfWhole) seconds at most a tap waits for pictures s
 local AHEAD_WAIT = 0.25 -- (shelfWhole) seconds after the Pets window opens (its pop done) before the cards are drawn
 local ROOM_FLAG = "openRoom"
 local BUTTON_LINE = 4 -- design px: the outline Window.button draws round each button
-local BUTTON_CLEAR = 8 -- (openRoom, issue 4006) design px kept clear between the outlines of Open and the odds button
+local BUTTON_CLEAR = 10 -- (openRoom, issue 4006) design px kept clear between the outlines of Open and the odds button
 local KEEP_WARM = 60 -- (shelfWhole) seconds the pictures stay ready after both windows shut
 local SHOW_FADE = 0.16 -- (shelfShow) seconds a picture that came down after the window opened takes to fade in
 
