@@ -1,0 +1,1 @@
+- `treatsSnappy` (issue 3871): the 7 day treats board on the spa wall answers a claim at the tap. `src/client/Controllers/TreatsBoardController.luau` (claim, pending, cardKeys), `src/shared/TreatsBoardRules.luau` (drawn, waits, cardKey); spec `tests/specs/TreatsBoardRules.spec.luau`.
