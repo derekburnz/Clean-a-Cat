@@ -98,6 +98,14 @@ BuildLineRules.ROOMS = table.freeze({
 	Garden = "FourthTub",
 }) :: { [string]: string }
 
+-- Switch hotelEarly (issue 4000; Derek 2026-12-22: "make cat hotel unlock able to be done at tier 2"): with spaTiers on
+-- these rooms open with their spa tier alone, not behind a tub. The Cat Hotel is the first goal after Spa Level 2
+-- (goalPace), so it can be started the moment that level is built. The Garden keeps its tub.
+BuildLineRules.EARLY_FLAG = "hotelEarly"
+BuildLineRules.EARLY_ROOMS = table.freeze({
+	CatHotel = true,
+}) :: { [string]: boolean }
+
 -- Parked until after launch: not in the menu and not started. A save that built one keeps it.
 BuildLineRules.PARKED = table.freeze({
 	FrontGarden = true,
@@ -163,12 +171,14 @@ end
 -- the row; for a room its tub; else `base` (what it needed before). `inGame(id)` says whether a build is in the game
 -- now (BuildRules.shown): a need that is not in the game is skipped, back along the line, so a row is never locked
 -- behind something nobody can build. `tiers` true (switch spaTiers, SpaTierRules): a row opens with the spa's tier,
--- so a line's first step needs no build of another line.
+-- so a line's first step needs no build of another line. `early` true (switch hotelEarly): a room of EARLY_ROOMS opens
+-- with its tier too, and needs only what it needed before (`base`).
 function BuildLineRules.requires(
 	id: string,
 	base: string?,
 	inGame: (id: string) -> boolean,
-	tiers: boolean?
+	tiers: boolean?,
+	early: boolean?
 ): string?
 	local line, step = lineOf[id], stepOf[id]
 	if line and step then
@@ -182,6 +192,9 @@ function BuildLineRules.requires(
 		return if opens and not tiers and inGame(opens) then opens else nil
 	end
 	local tub = BuildLineRules.ROOMS[id]
+	if tub and tiers and early and BuildLineRules.EARLY_ROOMS[id] then
+		return base
+	end
 	if tub then
 		return if inGame(tub) then tub else base
 	end

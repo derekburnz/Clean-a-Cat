@@ -167,6 +167,7 @@ end
 -- `levels` is whether toolLevels is on (GuideRules.LEVELS_FLAG): PATH's swapped steps. `pace` is goalPace and `word`
 -- goalLevelWord (GuideRules.PACE_FLAG, WORD_FLAG), `loud` firstLoud (GuideRules.LOUD_FLAG). `ended` is goalEnd
 -- (GuideRules.END_FLAG): past the fixed list there is no line, so no card, Go or arrow.
+-- `oneCrate` is crateGoal (GuideRules.CRATE_FLAG): the crate goal is one crate.
 function GuideViewRules.line(
 	at: unknown,
 	count: unknown,
@@ -176,9 +177,10 @@ function GuideViewRules.line(
 	pace: boolean?,
 	word: boolean?,
 	loud: boolean?,
-	ended: boolean?
+	ended: boolean?,
+	oneCrate: boolean?
 ): Line?
-	local current = GuideRules.stepAt(at, small, levels, pace, word, loud)
+	local current = GuideRules.stepAt(at, small, levels, pace, word, loud, oneCrate)
 	if current == nil or (ended and current.id == GuideRules.MORE_ID) then
 		return nil
 	end

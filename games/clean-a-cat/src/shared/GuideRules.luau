@@ -12,6 +12,7 @@
 -- The save keeps where the player is (save.guide: `at` and `count`). Pure, so tests/specs/GuideRules.spec.luau covers
 -- it; GuideService counts and pays, and Design's side panel reads the Player attributes AT_ATTRIBUTE and
 -- COUNT_ATTRIBUTE with stepAt.
+local CrateGoalRules = require(script.Parent:WaitForChild("CrateGoalRules"))
 local FirstLoudRules = require(script.Parent:WaitForChild("FirstLoudRules"))
 local GoalVarietyRules = require(script.Parent:WaitForChild("GoalVarietyRules"))
 
@@ -383,6 +384,11 @@ GuideRules.LOUD_FIRST = step(
 	"wash"
 )
 
+-- Switch crateGoal (CrateGoalRules; Derek 2026-12-22: "for open 3 crates make it 1 crate"): VARIETY's crate goal asks
+-- for one crate in place, so no saved `at` moves; a count already past it is done at the next check.
+GuideRules.CRATE_FLAG = CrateGoalRules.FLAG
+GuideRules.CRATE_ONE = step(CrateGoalRules.STEP, "Open 1 crate", 1, 60, "Crate", "crate", "pets")
+
 -- Switch goalEnd (issue 3734; Derek 2026-12-21: "just remove next goal after all tutorial goals are done no need to
 -- reptitively show wash 9 cats and an arrow its annoying"). Past its fixed list the guide has nothing left: the endless
 -- "Wash N cats" step (MORE_ID) never counts, so it never pays or toasts, and GuideViewRules gives the card no line.
@@ -520,7 +526,8 @@ local function stepOf(
 	small: boolean?,
 	levels: boolean?,
 	pace: boolean?,
-	loud: boolean?
+	loud: boolean?,
+	oneCrate: boolean?
 ): Step?
 	if type(at) ~= "number" or at ~= at or at % 1 ~= 0 or at < 1 or at > MAX_AT then
 		return nil
@@ -534,6 +541,9 @@ local function stepOf(
 	if fixed then
 		if base > 0 and loud and fixed.id == FirstLoudRules.GOAL_ID then
 			return GuideRules.LOUD_FIRST -- (firstLoud)
+		end
+		if oneCrate and fixed.id == CrateGoalRules.STEP then
+			return GuideRules.CRATE_ONE -- (crateGoal)
 		end
 		local swap = if base > 0
 			then (if levels then GuideRules.LEVEL_SWAPS[fixed.id] else nil) or (if pace
@@ -557,15 +567,17 @@ end
 -- The step at `at`: one of STEPS, or past them the "Wash N cats" for that round. Nil for a number that is no step.
 -- `small` is whether guideSmall is on: the same step with its smaller goal and pay. `levels` is whether toolLevels is
 -- on: PATH's LEVEL_SWAPS stand in for their steps. `loud` is firstLoud: PATH's first goal is LOUD_FIRST.
+-- `oneCrate` is crateGoal: the crate goal is CRATE_ONE.
 function GuideRules.stepAt(
 	at: unknown,
 	small: boolean?,
 	levels: boolean?,
 	pace: boolean?,
 	word: boolean?,
-	loud: boolean?
+	loud: boolean?,
+	oneCrate: boolean?
 ): Step?
-	local found = stepOf(at, small, levels, pace, loud)
+	local found = stepOf(at, small, levels, pace, loud, oneCrate)
 	if found ~= nil and word and string.find(found.text, "Tier %d") then
 		local copy = table.clone(found :: any)
 		copy.text = string.gsub(found.text, "%f[%a]Tier (%d)", "Level %1")
@@ -575,7 +587,7 @@ function GuideRules.stepAt(
 end
 
 -- The step at `at` under the switches `isOn` reads (guideSmall, toolLevels, goalPace, goalLevelWord,
--- firstLoud).
+-- firstLoud, crateGoal).
 function GuideRules.stepNow(at: unknown, isOn: IsOn): Step?
 	return GuideRules.stepAt(
 		at,
@@ -583,7 +595,8 @@ function GuideRules.stepNow(at: unknown, isOn: IsOn): Step?
 		isOn(GuideRules.LEVELS_FLAG),
 		isOn(GuideRules.PACE_FLAG),
 		isOn(GuideRules.WORD_FLAG),
-		isOn(GuideRules.LOUD_FLAG)
+		isOn(GuideRules.LOUD_FLAG),
+		isOn(GuideRules.CRATE_FLAG)
 	)
 end
 

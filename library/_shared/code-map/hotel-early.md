@@ -1,0 +1,1 @@
+- Cat Hotel at Spa Level 2 (hotelEarly, issue 4000): `shared/BuildLineRules.luau` (EARLY_ROOMS, requires), `shared/BuildRules.luau` (onLine, so the server's canStart), `shared/BuildViewRules.luau` (stepOf: the hotel leads its level, the rooms below), `client/Controllers/BuildWindowController.luau` (redraw); switch file `shared/LiveFlagSwitches/hotelEarly.luau`.

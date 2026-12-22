@@ -1,0 +1,1 @@
+- `mudSure` (issue 4009): needs guideQuest and dirtLevels (best with dirtyGoal, goTub and goalSlim). No remote or save change. May go live once Derek has finished "Wash 2 muddy cats" on dev.
