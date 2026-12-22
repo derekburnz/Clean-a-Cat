@@ -1,0 +1,1 @@
+- Score card sooner after the photo (cardSooner, issue 3901): `shared/PhotoBeatRules.luau` (SOONER_SECONDS, printSeconds), `client/Effects/PhotoFx.luau` (tickSeconds, read at each tap), spec `tests/specs/PhotoBeatRules.spec.luau`.

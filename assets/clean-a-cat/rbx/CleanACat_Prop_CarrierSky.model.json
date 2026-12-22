@@ -500,19 +500,19 @@
   },
   {
    "name": "CleanACat_Prop_CarrierSky",
-   "className": "WedgePart",
+   "className": "Part",
    "properties": {
     "CFrame": {
      "CFrame": {
       "position": [
-       -0.3,
-       0.6025,
+       0.0,
+       0.8,
        0.92
       ],
       "orientation": [
        [
-        0.0,
         1.0,
+        0.0,
         0.0
        ],
        [
@@ -521,17 +521,17 @@
         1.0
        ],
        [
-        1.0,
         0.0,
+        -1.0,
         0.0
        ]
       ]
      }
     },
     "Size": [
+     1.2,
      0.12,
-     0.6,
-     0.725
+     1.12
     ],
     "Color": [
      0.5608,
@@ -549,87 +549,38 @@
   },
   {
    "name": "CleanACat_Prop_CarrierSky",
-   "className": "WedgePart",
+   "className": "Part",
    "properties": {
     "CFrame": {
      "CFrame": {
       "position": [
-       -0.3,
-       1.1625,
+       0.0,
+       1.5,
        0.92
       ],
       "orientation": [
        [
-        0.0,
         1.0,
+        0.0,
         0.0
        ],
        [
         0.0,
         0.0,
-        -1.0
+        1.0
        ],
        [
-        -1.0,
         0.0,
+        -1.0,
         0.0
        ]
       ]
      }
     },
     "Size": [
-     0.12,
-     0.6,
-     0.395
-    ],
-    "Color": [
-     0.5608,
-     0.8275,
-     0.9961
-    ],
-    "Material": "SmoothPlastic",
-    "Anchored": true,
-    "CanCollide": false,
-    "CanTouch": false,
-    "CastShadow": true,
-    "TopSurface": "Smooth",
-    "BottomSurface": "Smooth"
-   }
-  },
-  {
-   "name": "CleanACat_Prop_CarrierSky",
-   "className": "WedgePart",
-   "properties": {
-    "CFrame": {
-     "CFrame": {
-      "position": [
-       -0.3,
-       1.1625,
-       0.92
-      ],
-      "orientation": [
-       [
-        0.0,
-        -0.9054,
-        -0.4246
-       ],
-       [
-        0.0,
-        -0.4246,
-        0.9054
-       ],
-       [
-        -1.0,
-        0.0,
-        0.0
-       ]
-      ]
-     }
-    },
-    "Size": [
-     0.12,
-     0.3755,
-     0.6124
+     0.68,
+     0.1182,
+     0.38
     ],
     "Color": [
      0.5608,
@@ -659,13 +610,13 @@
       "orientation": [
        [
         0.0,
-        -0.9054,
-        0.4246
+        -1.0,
+        0.0
        ],
        [
         0.0,
-        -0.4246,
-        -0.9054
+        0.0,
+        -1.0
        ],
        [
         1.0,
@@ -676,9 +627,9 @@
      }
     },
     "Size": [
-     0.12,
-     0.3755,
-     0.1884
+     0.1164,
+     0.26,
+     0.33
     ],
     "Color": [
      0.5608,
@@ -690,104 +641,6 @@
     "CanCollide": false,
     "CanTouch": false,
     "CastShadow": false,
-    "TopSurface": "Smooth",
-    "BottomSurface": "Smooth"
-   }
-  },
-  {
-   "name": "CleanACat_Prop_CarrierSky",
-   "className": "WedgePart",
-   "properties": {
-    "CFrame": {
-     "CFrame": {
-      "position": [
-       -0.17,
-       1.3275,
-       0.92
-      ],
-      "orientation": [
-       [
-        0.0,
-        0.0,
-        1.0
-       ],
-       [
-        0.0,
-        -1.0,
-        0.0
-       ],
-       [
-        1.0,
-        0.0,
-        0.0
-       ]
-      ]
-     }
-    },
-    "Size": [
-     0.12,
-     0.725,
-     0.34
-    ],
-    "Color": [
-     0.5608,
-     0.8275,
-     0.9961
-    ],
-    "Material": "SmoothPlastic",
-    "Anchored": true,
-    "CanCollide": false,
-    "CanTouch": false,
-    "CastShadow": true,
-    "TopSurface": "Smooth",
-    "BottomSurface": "Smooth"
-   }
-  },
-  {
-   "name": "CleanACat_Prop_CarrierSky",
-   "className": "WedgePart",
-   "properties": {
-    "CFrame": {
-     "CFrame": {
-      "position": [
-       0.17,
-       1.3275,
-       0.92
-      ],
-      "orientation": [
-       [
-        0.0,
-        0.0,
-        -1.0
-       ],
-       [
-        0.0,
-        -1.0,
-        0.0
-       ],
-       [
-        -1.0,
-        0.0,
-        0.0
-       ]
-      ]
-     }
-    },
-    "Size": [
-     0.12,
-     0.725,
-     0.34
-    ],
-    "Color": [
-     0.5608,
-     0.8275,
-     0.9961
-    ],
-    "Material": "SmoothPlastic",
-    "Anchored": true,
-    "CanCollide": false,
-    "CanTouch": false,
-    "CastShadow": true,
     "TopSurface": "Smooth",
     "BottomSurface": "Smooth"
    }
@@ -806,13 +659,13 @@
       "orientation": [
        [
         0.0,
-        0.9054,
-        -0.4246
+        1.0,
+        0.0
        ],
        [
         0.0,
-        -0.4246,
-        -0.9054
+        0.0,
+        -1.0
        ],
        [
         -1.0,
@@ -823,9 +676,9 @@
      }
     },
     "Size": [
-     0.12,
-     0.3755,
-     0.1884
+     0.1146,
+     0.26,
+     0.33
     ],
     "Color": [
      0.5608,
@@ -837,251 +690,6 @@
     "CanCollide": false,
     "CanTouch": false,
     "CastShadow": false,
-    "TopSurface": "Smooth",
-    "BottomSurface": "Smooth"
-   }
-  },
-  {
-   "name": "CleanACat_Prop_CarrierSky",
-   "className": "WedgePart",
-   "properties": {
-    "CFrame": {
-     "CFrame": {
-      "position": [
-       0.3,
-       1.1625,
-       0.92
-      ],
-      "orientation": [
-       [
-        0.0,
-        0.9054,
-        0.4246
-       ],
-       [
-        0.0,
-        -0.4246,
-        0.9054
-       ],
-       [
-        1.0,
-        0.0,
-        0.0
-       ]
-      ]
-     }
-    },
-    "Size": [
-     0.12,
-     0.3755,
-     0.6124
-    ],
-    "Color": [
-     0.5608,
-     0.8275,
-     0.9961
-    ],
-    "Material": "SmoothPlastic",
-    "Anchored": true,
-    "CanCollide": false,
-    "CanTouch": false,
-    "CastShadow": true,
-    "TopSurface": "Smooth",
-    "BottomSurface": "Smooth"
-   }
-  },
-  {
-   "name": "CleanACat_Prop_CarrierSky",
-   "className": "WedgePart",
-   "properties": {
-    "CFrame": {
-     "CFrame": {
-      "position": [
-       0.3,
-       1.1625,
-       0.92
-      ],
-      "orientation": [
-       [
-        0.0,
-        -1.0,
-        0.0
-       ],
-       [
-        0.0,
-        0.0,
-        -1.0
-       ],
-       [
-        1.0,
-        0.0,
-        0.0
-       ]
-      ]
-     }
-    },
-    "Size": [
-     0.12,
-     0.6,
-     0.395
-    ],
-    "Color": [
-     0.5608,
-     0.8275,
-     0.9961
-    ],
-    "Material": "SmoothPlastic",
-    "Anchored": true,
-    "CanCollide": false,
-    "CanTouch": false,
-    "CastShadow": true,
-    "TopSurface": "Smooth",
-    "BottomSurface": "Smooth"
-   }
-  },
-  {
-   "name": "CleanACat_Prop_CarrierSky",
-   "className": "WedgePart",
-   "properties": {
-    "CFrame": {
-     "CFrame": {
-      "position": [
-       0.3,
-       0.6025,
-       0.92
-      ],
-      "orientation": [
-       [
-        0.0,
-        -1.0,
-        0.0
-       ],
-       [
-        0.0,
-        0.0,
-        1.0
-       ],
-       [
-        -1.0,
-        0.0,
-        0.0
-       ]
-      ]
-     }
-    },
-    "Size": [
-     0.12,
-     0.6,
-     0.725
-    ],
-    "Color": [
-     0.5608,
-     0.8275,
-     0.9961
-    ],
-    "Material": "SmoothPlastic",
-    "Anchored": true,
-    "CanCollide": false,
-    "CanTouch": false,
-    "CastShadow": true,
-    "TopSurface": "Smooth",
-    "BottomSurface": "Smooth"
-   }
-  },
-  {
-   "name": "CleanACat_Prop_CarrierSky",
-   "className": "WedgePart",
-   "properties": {
-    "CFrame": {
-     "CFrame": {
-      "position": [
-       0.3,
-       0.6025,
-       0.92
-      ],
-      "orientation": [
-       [
-        0.0,
-        0.0,
-        -1.0
-       ],
-       [
-        0.0,
-        1.0,
-        0.0
-       ],
-       [
-        1.0,
-        0.0,
-        0.0
-       ]
-      ]
-     }
-    },
-    "Size": [
-     0.12,
-     0.725,
-     0.6
-    ],
-    "Color": [
-     0.5608,
-     0.8275,
-     0.9961
-    ],
-    "Material": "SmoothPlastic",
-    "Anchored": true,
-    "CanCollide": false,
-    "CanTouch": false,
-    "CastShadow": true,
-    "TopSurface": "Smooth",
-    "BottomSurface": "Smooth"
-   }
-  },
-  {
-   "name": "CleanACat_Prop_CarrierSky",
-   "className": "WedgePart",
-   "properties": {
-    "CFrame": {
-     "CFrame": {
-      "position": [
-       -0.3,
-       0.6025,
-       0.92
-      ],
-      "orientation": [
-       [
-        0.0,
-        0.0,
-        1.0
-       ],
-       [
-        0.0,
-        1.0,
-        0.0
-       ],
-       [
-        -1.0,
-        0.0,
-        0.0
-       ]
-      ]
-     }
-    },
-    "Size": [
-     0.12,
-     0.725,
-     0.6
-    ],
-    "Color": [
-     0.5608,
-     0.8275,
-     0.9961
-    ],
-    "Material": "SmoothPlastic",
-    "Anchored": true,
-    "CanCollide": false,
-    "CanTouch": false,
-    "CastShadow": true,
     "TopSurface": "Smooth",
     "BottomSurface": "Smooth"
    }
@@ -1829,8 +1437,8 @@
      "CFrame": {
       "position": [
        -0.685,
-       1.0,
-       0.0808
+       0.6531,
+       -0.0404
       ],
       "orientation": [
        [
@@ -1840,21 +1448,21 @@
        ],
        [
         0.0,
-        1.0,
-        0.0
+        -0.309,
+        0.9511
        ],
        [
         0.0,
-        0.0,
-        -1.0
+        0.9511,
+        0.309
        ]
       ]
      }
     },
     "Size": [
      0.05,
-     0.36,
-     0.1617
+     0.2488,
+     0.3424
     ],
     "Color": [
      1.0,
@@ -1878,8 +1486,8 @@
      "CFrame": {
       "position": [
        -0.685,
-       1.0,
-       -0.0808
+       0.9788,
+       0.0654
       ],
       "orientation": [
        [
@@ -1889,7 +1497,154 @@
        ],
        [
         0.0,
+        -0.309,
+        -0.9511
+       ],
+       [
+        0.0,
+        0.9511,
+        -0.309
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.05,
+     0.2488,
+     0.3424
+    ],
+    "Color": [
+     1.0,
+     0.9647,
+     0.9255
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Prop_CarrierSky",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -0.685,
+       0.73,
+       0.1462
+      ],
+      "orientation": [
+       [
+        -1.0,
+        0.0,
+        0.0
+       ],
+       [
+        0.0,
+        0.809,
+        0.5878
+       ],
+       [
+        0.0,
+        0.5878,
+        -0.809
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.0493,
+     0.2488,
+     0.3424
+    ],
+    "Color": [
+     1.0,
+     0.9647,
+     0.9255
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Prop_CarrierSky",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -0.685,
+       0.9313,
+       -0.1308
+      ],
+      "orientation": [
+       [
         1.0,
+        0.0,
+        0.0
+       ],
+       [
+        0.0,
+        0.809,
+        -0.5878
+       ],
+       [
+        0.0,
+        0.5878,
+        0.809
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.0493,
+     0.2488,
+     0.3424
+    ],
+    "Color": [
+     1.0,
+     0.9647,
+     0.9255
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Prop_CarrierSky",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -0.685,
+       0.8069,
+       -0.1712
+      ],
+      "orientation": [
+       [
+        -1.0,
+        0.0,
+        0.0
+       ],
+       [
+        0.0,
+        -1.0,
         0.0
        ],
        [
@@ -1901,58 +1656,9 @@
      }
     },
     "Size": [
-     0.0493,
-     0.36,
-     0.1617
-    ],
-    "Color": [
-     1.0,
-     0.9647,
-     0.9255
-    ],
-    "Material": "SmoothPlastic",
-    "Anchored": true,
-    "CanCollide": false,
-    "CanTouch": false,
-    "CastShadow": false,
-    "TopSurface": "Smooth",
-    "BottomSurface": "Smooth"
-   }
-  },
-  {
-   "name": "CleanACat_Prop_CarrierSky",
-   "className": "WedgePart",
-   "properties": {
-    "CFrame": {
-     "CFrame": {
-      "position": [
-       -0.685,
-       0.9525,
-       -0.1462
-      ],
-      "orientation": [
-       [
-        -1.0,
-        0.0,
-        0.0
-       ],
-       [
-        0.0,
-        0.309,
-        -0.9511
-       ],
-       [
-        0.0,
-        -0.9511,
-        -0.309
-       ]
-      ]
-     }
-    },
-    "Size": [
      0.0485,
-     0.36,
-     0.1617
+     0.2488,
+     0.3424
     ],
     "Color": [
      1.0,
@@ -1976,203 +1682,7 @@
      "CFrame": {
       "position": [
        -0.685,
-       0.7987,
-       -0.1962
-      ],
-      "orientation": [
-       [
-        1.0,
-        0.0,
-        0.0
-       ],
-       [
-        0.0,
-        0.309,
-        0.9511
-       ],
-       [
-        0.0,
-        -0.9511,
-        0.309
-       ]
-      ]
-     }
-    },
-    "Size": [
-     0.0478,
-     0.36,
-     0.1617
-    ],
-    "Color": [
-     1.0,
-     0.9647,
-     0.9255
-    ],
-    "Material": "SmoothPlastic",
-    "Anchored": true,
-    "CanCollide": false,
-    "CanTouch": false,
-    "CastShadow": false,
-    "TopSurface": "Smooth",
-    "BottomSurface": "Smooth"
-   }
-  },
-  {
-   "name": "CleanACat_Prop_CarrierSky",
-   "className": "WedgePart",
-   "properties": {
-    "CFrame": {
-     "CFrame": {
-      "position": [
-       -0.685,
-       0.7219,
-       -0.1712
-      ],
-      "orientation": [
-       [
-        -1.0,
-        0.0,
-        0.0
-       ],
-       [
-        0.0,
-        -0.809,
-        -0.5878
-       ],
-       [
-        0.0,
-        -0.5878,
-        0.809
-       ]
-      ]
-     }
-    },
-    "Size": [
-     0.047,
-     0.36,
-     0.1617
-    ],
-    "Color": [
-     1.0,
-     0.9647,
-     0.9255
-    ],
-    "Material": "SmoothPlastic",
-    "Anchored": true,
-    "CanCollide": false,
-    "CanTouch": false,
-    "CastShadow": false,
-    "TopSurface": "Smooth",
-    "BottomSurface": "Smooth"
-   }
-  },
-  {
-   "name": "CleanACat_Prop_CarrierSky",
-   "className": "WedgePart",
-   "properties": {
-    "CFrame": {
-     "CFrame": {
-      "position": [
-       -0.685,
-       0.6269,
-       -0.0404
-      ],
-      "orientation": [
-       [
-        1.0,
-        0.0,
-        0.0
-       ],
-       [
-        0.0,
-        -0.809,
-        0.5878
-       ],
-       [
-        0.0,
-        -0.5878,
-        -0.809
-       ]
-      ]
-     }
-    },
-    "Size": [
-     0.0463,
-     0.36,
-     0.1617
-    ],
-    "Color": [
-     1.0,
-     0.9647,
-     0.9255
-    ],
-    "Material": "SmoothPlastic",
-    "Anchored": true,
-    "CanCollide": false,
-    "CanTouch": false,
-    "CastShadow": false,
-    "TopSurface": "Smooth",
-    "BottomSurface": "Smooth"
-   }
-  },
-  {
-   "name": "CleanACat_Prop_CarrierSky",
-   "className": "WedgePart",
-   "properties": {
-    "CFrame": {
-     "CFrame": {
-      "position": [
-       -0.685,
-       0.6269,
-       0.0404
-      ],
-      "orientation": [
-       [
-        -1.0,
-        0.0,
-        0.0
-       ],
-       [
-        0.0,
-        -0.809,
-        0.5878
-       ],
-       [
-        0.0,
-        0.5878,
-        0.809
-       ]
-      ]
-     }
-    },
-    "Size": [
-     0.0455,
-     0.36,
-     0.1617
-    ],
-    "Color": [
-     1.0,
-     0.9647,
-     0.9255
-    ],
-    "Material": "SmoothPlastic",
-    "Anchored": true,
-    "CanCollide": false,
-    "CanTouch": false,
-    "CastShadow": false,
-    "TopSurface": "Smooth",
-    "BottomSurface": "Smooth"
-   }
-  },
-  {
-   "name": "CleanACat_Prop_CarrierSky",
-   "className": "WedgePart",
-   "properties": {
-    "CFrame": {
-     "CFrame": {
-      "position": [
-       -0.685,
-       0.7219,
+       0.8069,
        0.1712
       ],
       "orientation": [
@@ -2183,203 +1693,7 @@
        ],
        [
         0.0,
-        -0.809,
-        -0.5878
-       ],
-       [
-        0.0,
-        0.5878,
-        -0.809
-       ]
-      ]
-     }
-    },
-    "Size": [
-     0.0448,
-     0.36,
-     0.1617
-    ],
-    "Color": [
-     1.0,
-     0.9647,
-     0.9255
-    ],
-    "Material": "SmoothPlastic",
-    "Anchored": true,
-    "CanCollide": false,
-    "CanTouch": false,
-    "CastShadow": false,
-    "TopSurface": "Smooth",
-    "BottomSurface": "Smooth"
-   }
-  },
-  {
-   "name": "CleanACat_Prop_CarrierSky",
-   "className": "WedgePart",
-   "properties": {
-    "CFrame": {
-     "CFrame": {
-      "position": [
-       -0.685,
-       0.7987,
-       0.1962
-      ],
-      "orientation": [
-       [
         -1.0,
-        0.0,
-        0.0
-       ],
-       [
-        0.0,
-        0.309,
-        0.9511
-       ],
-       [
-        0.0,
-        0.9511,
-        -0.309
-       ]
-      ]
-     }
-    },
-    "Size": [
-     0.044,
-     0.36,
-     0.1617
-    ],
-    "Color": [
-     1.0,
-     0.9647,
-     0.9255
-    ],
-    "Material": "SmoothPlastic",
-    "Anchored": true,
-    "CanCollide": false,
-    "CanTouch": false,
-    "CastShadow": false,
-    "TopSurface": "Smooth",
-    "BottomSurface": "Smooth"
-   }
-  },
-  {
-   "name": "CleanACat_Prop_CarrierSky",
-   "className": "WedgePart",
-   "properties": {
-    "CFrame": {
-     "CFrame": {
-      "position": [
-       -0.685,
-       0.9525,
-       0.1462
-      ],
-      "orientation": [
-       [
-        1.0,
-        0.0,
-        0.0
-       ],
-       [
-        0.0,
-        0.309,
-        -0.9511
-       ],
-       [
-        0.0,
-        0.9511,
-        0.309
-       ]
-      ]
-     }
-    },
-    "Size": [
-     0.0433,
-     0.36,
-     0.1617
-    ],
-    "Color": [
-     1.0,
-     0.9647,
-     0.9255
-    ],
-    "Material": "SmoothPlastic",
-    "Anchored": true,
-    "CanCollide": false,
-    "CanTouch": false,
-    "CastShadow": false,
-    "TopSurface": "Smooth",
-    "BottomSurface": "Smooth"
-   }
-  },
-  {
-   "name": "CleanACat_Prop_CarrierSky",
-   "className": "WedgePart",
-   "properties": {
-    "CFrame": {
-     "CFrame": {
-      "position": [
-       0.685,
-       1.0,
-       -0.0808
-      ],
-      "orientation": [
-       [
-        1.0,
-        0.0,
-        0.0
-       ],
-       [
-        0.0,
-        1.0,
-        0.0
-       ],
-       [
-        0.0,
-        0.0,
-        1.0
-       ]
-      ]
-     }
-    },
-    "Size": [
-     0.05,
-     0.36,
-     0.1617
-    ],
-    "Color": [
-     1.0,
-     0.9647,
-     0.9255
-    ],
-    "Material": "SmoothPlastic",
-    "Anchored": true,
-    "CanCollide": false,
-    "CanTouch": false,
-    "CastShadow": false,
-    "TopSurface": "Smooth",
-    "BottomSurface": "Smooth"
-   }
-  },
-  {
-   "name": "CleanACat_Prop_CarrierSky",
-   "className": "WedgePart",
-   "properties": {
-    "CFrame": {
-     "CFrame": {
-      "position": [
-       0.685,
-       1.0,
-       0.0808
-      ],
-      "orientation": [
-       [
-        -1.0,
-        0.0,
-        0.0
-       ],
-       [
-        0.0,
-        1.0,
         0.0
        ],
        [
@@ -2391,9 +1705,9 @@
      }
     },
     "Size": [
-     0.0493,
-     0.36,
-     0.1617
+     0.0485,
+     0.2488,
+     0.3424
     ],
     "Color": [
      1.0,
@@ -2417,8 +1731,8 @@
      "CFrame": {
       "position": [
        0.685,
-       0.9525,
-       0.1462
+       0.6531,
+       0.0404
       ],
       "orientation": [
        [
@@ -2428,21 +1742,21 @@
        ],
        [
         0.0,
-        0.309,
-        -0.9511
+        -0.309,
+        0.9511
        ],
        [
         0.0,
-        0.9511,
-        0.309
+        -0.9511,
+        -0.309
        ]
       ]
      }
     },
     "Size": [
-     0.0485,
-     0.36,
-     0.1617
+     0.05,
+     0.2488,
+     0.3424
     ],
     "Color": [
      1.0,
@@ -2466,8 +1780,8 @@
      "CFrame": {
       "position": [
        0.685,
-       0.7987,
-       0.1962
+       0.9788,
+       -0.0654
       ],
       "orientation": [
        [
@@ -2477,21 +1791,21 @@
        ],
        [
         0.0,
-        0.309,
-        0.9511
+        -0.309,
+        -0.9511
        ],
        [
         0.0,
-        0.9511,
-        -0.309
+        -0.9511,
+        0.309
        ]
       ]
      }
     },
     "Size": [
-     0.0478,
-     0.36,
-     0.1617
+     0.05,
+     0.2488,
+     0.3424
     ],
     "Color": [
      1.0,
@@ -2515,7 +1829,105 @@
      "CFrame": {
       "position": [
        0.685,
-       0.7219,
+       0.73,
+       -0.1462
+      ],
+      "orientation": [
+       [
+        1.0,
+        0.0,
+        0.0
+       ],
+       [
+        0.0,
+        0.809,
+        0.5878
+       ],
+       [
+        0.0,
+        -0.5878,
+        0.809
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.0493,
+     0.2488,
+     0.3424
+    ],
+    "Color": [
+     1.0,
+     0.9647,
+     0.9255
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Prop_CarrierSky",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.685,
+       0.9313,
+       0.1308
+      ],
+      "orientation": [
+       [
+        -1.0,
+        0.0,
+        0.0
+       ],
+       [
+        0.0,
+        0.809,
+        -0.5878
+       ],
+       [
+        0.0,
+        -0.5878,
+        -0.809
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.0493,
+     0.2488,
+     0.3424
+    ],
+    "Color": [
+     1.0,
+     0.9647,
+     0.9255
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Prop_CarrierSky",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.685,
+       0.8069,
        0.1712
       ],
       "orientation": [
@@ -2526,70 +1938,21 @@
        ],
        [
         0.0,
-        -0.809,
-        -0.5878
-       ],
-       [
-        0.0,
-        0.5878,
-        -0.809
-       ]
-      ]
-     }
-    },
-    "Size": [
-     0.047,
-     0.36,
-     0.1617
-    ],
-    "Color": [
-     1.0,
-     0.9647,
-     0.9255
-    ],
-    "Material": "SmoothPlastic",
-    "Anchored": true,
-    "CanCollide": false,
-    "CanTouch": false,
-    "CastShadow": false,
-    "TopSurface": "Smooth",
-    "BottomSurface": "Smooth"
-   }
-  },
-  {
-   "name": "CleanACat_Prop_CarrierSky",
-   "className": "WedgePart",
-   "properties": {
-    "CFrame": {
-     "CFrame": {
-      "position": [
-       0.685,
-       0.6269,
-       0.0404
-      ],
-      "orientation": [
-       [
         -1.0,
-        0.0,
         0.0
        ],
        [
         0.0,
-        -0.809,
-        0.5878
-       ],
-       [
         0.0,
-        0.5878,
-        0.809
+        -1.0
        ]
       ]
      }
     },
     "Size": [
-     0.0463,
-     0.36,
-     0.1617
+     0.0485,
+     0.2488,
+     0.3424
     ],
     "Color": [
      1.0,
@@ -2613,56 +1976,7 @@
      "CFrame": {
       "position": [
        0.685,
-       0.6269,
-       -0.0404
-      ],
-      "orientation": [
-       [
-        1.0,
-        0.0,
-        0.0
-       ],
-       [
-        0.0,
-        -0.809,
-        0.5878
-       ],
-       [
-        0.0,
-        -0.5878,
-        -0.809
-       ]
-      ]
-     }
-    },
-    "Size": [
-     0.0455,
-     0.36,
-     0.1617
-    ],
-    "Color": [
-     1.0,
-     0.9647,
-     0.9255
-    ],
-    "Material": "SmoothPlastic",
-    "Anchored": true,
-    "CanCollide": false,
-    "CanTouch": false,
-    "CastShadow": false,
-    "TopSurface": "Smooth",
-    "BottomSurface": "Smooth"
-   }
-  },
-  {
-   "name": "CleanACat_Prop_CarrierSky",
-   "className": "WedgePart",
-   "properties": {
-    "CFrame": {
-     "CFrame": {
-      "position": [
-       0.685,
-       0.7219,
+       0.8069,
        -0.1712
       ],
       "orientation": [
@@ -2673,119 +1987,21 @@
        ],
        [
         0.0,
-        -0.809,
-        -0.5878
-       ],
-       [
-        0.0,
-        -0.5878,
-        0.809
-       ]
-      ]
-     }
-    },
-    "Size": [
-     0.0448,
-     0.36,
-     0.1617
-    ],
-    "Color": [
-     1.0,
-     0.9647,
-     0.9255
-    ],
-    "Material": "SmoothPlastic",
-    "Anchored": true,
-    "CanCollide": false,
-    "CanTouch": false,
-    "CastShadow": false,
-    "TopSurface": "Smooth",
-    "BottomSurface": "Smooth"
-   }
-  },
-  {
-   "name": "CleanACat_Prop_CarrierSky",
-   "className": "WedgePart",
-   "properties": {
-    "CFrame": {
-     "CFrame": {
-      "position": [
-       0.685,
-       0.7987,
-       -0.1962
-      ],
-      "orientation": [
-       [
-        1.0,
-        0.0,
-        0.0
-       ],
-       [
-        0.0,
-        0.309,
-        0.9511
-       ],
-       [
-        0.0,
-        -0.9511,
-        0.309
-       ]
-      ]
-     }
-    },
-    "Size": [
-     0.044,
-     0.36,
-     0.1617
-    ],
-    "Color": [
-     1.0,
-     0.9647,
-     0.9255
-    ],
-    "Material": "SmoothPlastic",
-    "Anchored": true,
-    "CanCollide": false,
-    "CanTouch": false,
-    "CastShadow": false,
-    "TopSurface": "Smooth",
-    "BottomSurface": "Smooth"
-   }
-  },
-  {
-   "name": "CleanACat_Prop_CarrierSky",
-   "className": "WedgePart",
-   "properties": {
-    "CFrame": {
-     "CFrame": {
-      "position": [
-       0.685,
-       0.9525,
-       -0.1462
-      ],
-      "orientation": [
-       [
         -1.0,
-        0.0,
         0.0
        ],
        [
         0.0,
-        0.309,
-        -0.9511
-       ],
-       [
         0.0,
-        -0.9511,
-        -0.309
+        1.0
        ]
       ]
      }
     },
     "Size": [
-     0.0433,
-     0.36,
-     0.1617
+     0.0485,
+     0.2488,
+     0.3424
     ],
     "Color": [
      1.0,

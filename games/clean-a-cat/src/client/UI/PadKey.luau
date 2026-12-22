@@ -12,6 +12,8 @@
 --
 --   PadKey.new(key, size, name?) -> Frame   `size` px tall in its layer; a letter of two or more is a short pill
 --   PadKey.letter(key) -> string            the fallback letter for the controller in use
+--   PadKey.clear(letter, picture)           the letter until its picture is there, then only the picture; for a
+--                                           guide drawn elsewhere (HUD/TakeButton, LoadingScreen; issue 3933)
 --   PadKey.image(key) -> string?            Roblox's picture for it, nil when it has none (the UI gate sets its own)
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
@@ -110,6 +112,17 @@ function PadKey.image(key: Enum.KeyCode): string?
 	return if ok and type(image) == "string" and image ~= "" then image else nil
 end
 
+-- `picture` stands in its parent already
+function PadKey.clear(letter: TextLabel, picture: ImageLabel)
+	local entry: Entry = { disc = letter, picture = picture }
+	picture:GetPropertyChangedSignal("IsLoaded"):Connect(function()
+		draw(entry)
+	end)
+	draw(entry)
+	-- kept even when loaded with the switch still off: its flip clears the letter
+	wait(entry)
+end
+
 function PadKey.new(key: Enum.KeyCode, size: number, name: string?): Frame
 	local letter = PadKey.letter(key)
 	local wide = PadKeyRules.wide(letter)
@@ -148,13 +161,7 @@ function PadKey.new(key: Enum.KeyCode, size: number, name: string?): Frame
 		picture.Active = false
 		picture.Parent = holder
 		-- the letter stays until the picture is really there, so a guide is never blank
-		local entry: Entry = { disc = disc, picture = picture }
-		picture:GetPropertyChangedSignal("IsLoaded"):Connect(function()
-			draw(entry)
-		end)
-		draw(entry)
-		-- kept even when loaded with the switch still off: its flip clears the letter
-		wait(entry)
+		PadKey.clear(disc, picture)
 	end
 	return holder
 end

@@ -868,8 +868,8 @@ function UI.init()
 	end
 	Recap.avoid = HUD.topRight -- the recap card's X clears the coin pill too (issue 873)
 	require(script:WaitForChild("HUD"):WaitForChild("TipLine")).avoid = HUD.topRight -- (oneTracker, issue 2485)
-	HelpersWindow.onPet(function(id: string)
-		PetsWindow.pickOnOpen(`{id}1`) -- Pets opens on this helper's slot: one tap on a pet gives it to them
+	HelpersWindow.onPet(function(id: string, index: number)
+		PetsWindow.pickOnOpen(`{id}{index}`) -- Pets opens on this helper's slot: one tap on a pet gives it to them
 		UI.open("Pets")
 	end)
 	HelpersWindow.onPass(function()
@@ -1631,7 +1631,7 @@ end
 function UI.setPets(pets: { CrateRules.Pet }, hired: { [string]: boolean }, second: boolean?)
 	PetsWindow.set(pets, hired, second)
 	require(script:WaitForChild("IndexTabs")).setPets(pets) -- the Index's Pets tab (indexTabs, issue 2189)
-	HelpersWindow.setPets(pets) -- the pet box on each hired helper's row (switch helperPets, issue 929)
+	HelpersWindow.setPets(pets, second) -- the pet box on each hired helper's row (switch helperPets, issue 929)
 end
 
 function UI.onPetPlace(fn: (id: number, slot: string?) -> ())

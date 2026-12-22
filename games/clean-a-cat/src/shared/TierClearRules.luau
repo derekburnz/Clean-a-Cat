@@ -15,6 +15,19 @@ function TierClearRules.level(text: string): string
 	return (string.gsub(text, "%f[%a]Tier (%d)", "Level %1"))
 end
 
+-- (switch rightWords, issue 3890; Studio bug run 2026-12-22) The bar's name read "Spa Level 2" while rows under it said
+-- "Locked until Level 2": the bar names the level being worked towards. Now it says both, as a row's step does
+-- ("2 → 3"): "Spa Level 1 → 2".
+TierClearRules.STEP_FLAG = "rightWords"
+function TierClearRules.step(text: string): string
+	return (
+		string.gsub(text, "(%d+)$", function(digits: string): string
+			local to = tonumber(digits) or 1
+			return if to > 1 then `{to - 1} → {to}` else digits
+		end)
+	)
+end
+
 -- The bar's count: "1/3 built".
 function TierClearRules.count(done: number, total: number): string
 	return `{done}/{total} built`

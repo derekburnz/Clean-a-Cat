@@ -103,26 +103,24 @@ def far_tree(b, placed, x, y, z, i, s=1.0):
 
 # -- lamps --------------------------------------------------------------------------------------------------------
 def post(b, g, x, y, z, post_h):
-    """A lantern post: a foot, a pole with a gold collar, and a square lantern between a plate and a cap
+    """A lantern post: a foot, a pole and a square lantern between a gold plate and a cap
     with a gold finial. The pole is 0.4 wide and the lantern plate `post_h` over the foot, which the winter
     dressing's garlands and candy stripes are fitted to."""
     f = Frame(x, y, z)
     f.base(b, (0, 0, -0.05), (1.0, 1.0, 0.75), IRON)
     f.base(b, (0, 0, 0.66), (0.4, 0.4, post_h - 0.61), IRON)
-    f.base(b, (0, 0, post_h - 1.0), (0.62, 0.62, 0.22), GOLD)
-    f.base(b, (0, 0, post_h), (1.2, 1.2, 0.16), IRON)
+    f.base(b, (0, 0, post_h - 0.04), (1.1, 1.1, 0.2), GOLD)       # collar and plate in one (issue 3913)
     f.base(g, (0, 0, post_h + 0.12), (0.9, 0.9, 1.0), "lamp_warm")
     f.base(b, (0, 0, post_h + 1.08), (1.3, 1.3, 0.2), IRON)
     f.base(b, (0, 0, post_h + 1.24), (0.5, 0.5, 0.36), GOLD)
 
 
 def twin_lamp(b, g, x, y, z, turn):
-    """A street lamp after Cat Cafe's square lamp: a stepped foot, a pole with a gold collar, a cross arm with a
+    """A street lamp after Cat Cafe's square lamp: a foot, a pole with a gold collar, a cross arm with a
     lantern hanging under each end (a roof over it, a gold foot under it) and a gold finial. The arm runs along the
     frame's x."""
     f = Frame(x, y, z, turn)
-    f.base(b, (0, 0, -0.05), (1.2, 1.2, 0.5), IRON)
-    f.base(b, (0, 0, 0.4), (0.8, 0.8, 0.5), IRON)
+    f.base(b, (0, 0, -0.05), (1.1, 1.1, 0.97), IRON)
     f.base(b, (0, 0, 0.85), (0.42, 0.42, 8.9), IRON)
     f.base(b, (0, 0, 6.6), (0.66, 0.66, 0.24), GOLD)
     f.base(b, (0, 0, 9.2), (3.7, 0.3, 0.3), IRON)
@@ -145,11 +143,10 @@ def path_lamp(b, g, x, y, z, turn):
 
 # -- seats, hedges and beds ---------------------------------------------------------------------------------------
 def bench(b, x, y, z, turn, slats="spa_bubblegum", frame="spa_cream"):
-    """A slatted bench after Cat Cafe's square bench: two seat slats and two back slats in a pastel on cream end
+    """A slatted bench after Cat Cafe's square bench: a seat and two back slats in a pastel on cream end
     frames, each a side panel whose top is the arm rest and a back post. 5 long, the seat 1.4 up, front -y."""
     f = Frame(x, y, z, turn)
-    for ly in (-0.36, 0.3):
-        f.base(b, (0, ly, 1.2), (5.0, 0.58, 0.2), slats)
+    f.base(b, (0, -0.03, 1.2), (5.0, 1.24, 0.2), slats)
     for lz in (1.8, 2.5):
         f.base(b, (0, 0.72, lz), (5.0, 0.2, 0.5), slats)
     for sx in (1, -1):

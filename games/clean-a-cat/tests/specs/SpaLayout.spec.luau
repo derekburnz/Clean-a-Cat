@@ -862,5 +862,23 @@ return function()
 				expect(SpaLayout.WINTER_FINISH).to.equal(ChristmasRules.FINISH)
 			end
 		)
+
+		it("takes away only the fountain's own pieces under the tree (issue 3913)", function()
+			expect(#SpaLayout.WINTER_COVERED).to.equal(7)
+			for _, seen in { "_Square", "_Greenery", "_Flowers", "_Glow", "_Barrier" } do
+				expect(table.find(SpaLayout.WINTER_COVERED, seen)).to.equal(nil)
+			end
+			local assets = game:GetService("ReplicatedStorage"):FindFirstChild("Assets")
+			local town = if assets then assets:FindFirstChild(SpaLayout.RING_ASSET) else nil
+			if town then
+				for _, ending in SpaLayout.WINTER_COVERED do
+					local piece = town:FindFirstChild(SpaLayout.RING_ASSET .. ending)
+					expect(piece).to.be.ok()
+					expect((piece :: Instance):FindFirstChild(SpaLayout.FOUNTAIN_SPOT, true)).to.equal(
+						nil
+					)
+				end
+			end
+		end)
 	end)
 end
