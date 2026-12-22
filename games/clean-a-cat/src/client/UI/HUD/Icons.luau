@@ -299,6 +299,21 @@ Icons.IMAGES = {
 	Pencil = "rbxassetid://109878409789435", -- a pencil across a name tag
 	Skip = "rbxassetid://104574666313485", -- two arrows and a bar on a lilac badge
 	Shuffle = "rbxassetid://119918059745872", -- two crossing arrows on a blue badge
+	-- (roofSplit, issue 3924) the roof looks, each its own picture
+	-- (assets/clean-a-cat/ui/icons/shop/CleanACat_UI_Shop_Roof<look>.png, roof_pics.py)
+	RoofMint = "rbxassetid://112954731861571",
+	RoofPeach = "rbxassetid://72739647296378",
+	RoofLilac = "rbxassetid://118386411440127",
+	RoofWreath = "rbxassetid://118060165276486",
+	RoofLitTree = "rbxassetid://79339763327390",
+	RoofGingerbreadCounter = "rbxassetid://109177275961755",
+	RoofBubbleWallpaper = "rbxassetid://129343438648537",
+	RoofDisco = "rbxassetid://91509384387299",
+	RoofRoyal = "rbxassetid://92494137429971",
+	RoofCandyStripes = "rbxassetid://133109955372906",
+	RoofPicnicPlaid = "rbxassetid://108662134042380",
+	RoofDiamonds = "rbxassetid://116409503631978",
+	RoofPawPrints = "rbxassetid://140591494252011",
 	BellsSantaHat = "rbxassetid://133536134954789",
 	BellsKnitScarf = "rbxassetid://96839142388489",
 	BellsReindeerAntlers = "rbxassetid://113148718530460",
@@ -450,6 +465,20 @@ local STAND_INS: { [string]: StandIn } = {
 	CrateRoyal = { glyph = "📦", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	CrateStar = { glyph = "📦", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	CrateSnow = { glyph = "📦", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
+	-- (roofSplit, issue 3924) the roof looks
+	RoofMint = { glyph = "🏠", fill = Color3.fromHex("BFF0DA"), round = true },
+	RoofPeach = { glyph = "🏠", fill = Color3.fromHex("FFD9BC"), round = true },
+	RoofLilac = { glyph = "🏠", fill = Color3.fromHex("DCCBF5"), round = true },
+	RoofWreath = { glyph = "🏠", fill = Color3.fromHex("FFFFFF"), round = true },
+	RoofLitTree = { glyph = "🏠", fill = Color3.fromHex("FFFFFF"), round = true },
+	RoofGingerbreadCounter = { glyph = "🏠", fill = Color3.fromHex("FFFFFF"), round = true },
+	RoofBubbleWallpaper = { glyph = "🏠", fill = Color3.fromHex("C2E3F4"), round = true },
+	RoofDisco = { glyph = "🏠", fill = Color3.fromHex("3E4A68"), round = true },
+	RoofRoyal = { glyph = "🏠", fill = Color3.fromHex("DEB2C0"), round = true },
+	RoofCandyStripes = { glyph = "🏠", fill = Color3.fromHex("FFD6E2"), round = true },
+	RoofPicnicPlaid = { glyph = "🏠", fill = Color3.fromHex("CFEBDD"), round = true },
+	RoofDiamonds = { glyph = "🏠", fill = Color3.fromHex("D6C8F0"), round = true },
+	RoofPawPrints = { glyph = "🏠", fill = Color3.fromHex("FBE3C6"), round = true },
 	ThemeMint = { glyph = "🏠", fill = Color3.fromHex("BFF0DA"), round = true },
 	ThemePeach = { glyph = "🏠", fill = Color3.fromHex("FFD9C2"), round = true },
 	ThemeLilac = { glyph = "🏠", fill = Color3.fromHex("E3D5FF"), round = true },

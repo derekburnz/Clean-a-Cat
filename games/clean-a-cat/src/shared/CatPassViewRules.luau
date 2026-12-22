@@ -248,6 +248,9 @@ local function shown(kind: string, wear: PassWearRules.State, passOnly: boolean)
 		local other = PassWearRules.isBuilt(kind, item) -- (wallLooks) a build's look, not a CatPass one
 			or PassWearRules.isPack(kind, item) -- (looksPacks) a pack's look, not a CatPass one
 			or PassWearRules.isPattern(kind, item) -- (patternLooks) a coin look, not a CatPass one
+		if PassWearRules.isRoof(kind, item) then
+			continue -- (roofSplit, issue 3924) a look's roof: worn from Spa decor only
+		end
 		if passOnly and other then
 			continue
 		end
