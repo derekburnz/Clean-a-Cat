@@ -1160,7 +1160,11 @@ end
 -- (switch hudReady, issue 3872) Icon `name` in `parent` as Icons.draw puts it, with its drawn stand-in under it for as
 -- long as `late(image)` is true and the picture has not come down, so the place is never empty. Returns what draws
 -- the cover again when `late` changes.
-function Icons.drawCovered(name: string, parent: GuiObject, late: (image: string) -> boolean): () -> ()
+function Icons.drawCovered(
+	name: string,
+	parent: GuiObject,
+	late: (image: string) -> boolean
+): () -> ()
 	local icon = Icons.draw(name, parent)
 	if not icon:IsA("ImageLabel") then
 		return function() end

@@ -99,7 +99,9 @@ end
 -- (hudReady, issue 3872) The percent while the HUD's own pictures are still awaited (`held`): never past CREEP_TOP, so
 -- the screen does not leave before the buttons under it are whole.
 function LoadingScreenRules.holdHud(percent: number, held: boolean): number
-	return if held then math.min(percent, math.floor(LoadingScreenRules.CREEP_TOP * 100)) else percent
+	return if held
+		then math.min(percent, math.floor(LoadingScreenRules.CREEP_TOP * 100))
+		else percent
 end
 
 -- (skipClean) Whether Skip shows the controller's button: only while a gamepad is the input in use
