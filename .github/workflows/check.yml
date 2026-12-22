@@ -399,6 +399,7 @@ jobs:
 
       # Issue 4016: one builder seen at every build (the spa drawn again mid-build, a finish scene holding his copy,
       # a second build ending), and its self test: with builderOne off the second builder must be reported.
+      # Issue 4050: with the Second Builder pass a builder at each of two builds, never more than two.
       - name: Builder check, one builder seen at every build
         timeout-minutes: 5
         run: node buildercheck.mjs

@@ -24,6 +24,18 @@
 	  far      a build starts while the player is far away, then the player comes back: the builder works
 	  empty    a build starts with the builder's Model here before his parts: the working copy is whole
 
+	Two builders (issue 4050, switch builderTwo). The player gets the Second Builder pass, and with the switch on a
+	builder is wanted at each of two running builds (with it off: one, as before):
+	  two:both   a second build starts: two builders, each at its own build, the real one hidden, two sites
+	  two:redraw the spa is drawn again mid-build, the builder's Model before his parts: still two
+	  two:scene  one build ends and its finish scene takes that build's builder (he was walking home) and gives him
+	             back: never more than two, and one is left, at the build that still runs
+	  two:busy   both work and a scene for a third build needs one: the nearest comes over and goes back, two all along
+	  two:own    one build runs and a scene makes a builder of its own for another: two, then one
+	  two:any    two builds of one kind (anyTwoBuilds: the second in the extra slot): a builder at each
+	  two:nopass the pass goes while two builds run: one builder is left
+	  two:ends   everything ends: nobody is left
+
 	Prints "CHECK <key>" for every check and "FAIL <key> <what>".
 ]]
 local _h, UIShim, log = ...
@@ -256,15 +268,15 @@ local function watch(key: string, settle: number, seconds: number, want: number)
 	check(key, bad == nil, `{bad} ({frames} frames)`)
 	log(`{key}: {if bad then "FAIL " .. bad else "ok"}`)
 end
--- Never more than one builder in any frame of `seconds`.
-local function never2(key: string, seconds: number)
+-- Never more than one builder (or `most`) in any frame of `seconds`.
+local function never2(key: string, seconds: number, most: number?)
 	local bad: string? = nil
 	local t = 0
 	while t < seconds do
 		UIShim.advance(FRAME)
 		t += FRAME
 		local n, where = count()
-		if n > 1 then
+		if n > (most or 1) then
 			bad = bad or `{n} builders seen ({where}) {string.format("%.2f", t)} s in`
 		end
 	end
@@ -451,6 +463,275 @@ do
 		copy ~= nil and partsIn(copy) >= partsIn(fresh),
 		`the working copy has {if copy then partsIn(copy) else 0} parts, the builder {partsIn(fresh)}`
 	)
+end
+
+------------------------------------------------------------------------------------------------------------------
+-- two builders: the Second Builder pass (switch builderTwo, issue 4050)
+
+do
+	local Passes = need("ReplicatedStorage.Shared.Passes")
+	local ExpansionRules = need("ReplicatedStorage.Shared.ExpansionRules")
+	local BuildRules = need("ReplicatedStorage.Shared.BuildRules")
+	local PASS = Passes.ATTRIBUTE_PREFIX .. BuilderRounds.PASS
+	-- with the switch off the pass shows one builder, as before
+	local TWO = if LiveFlags.isOn(BuilderRounds.TWO_FLAG) then 2 else 1
+	local REACH = 9 -- studs (flat) a builder may stand from the middle of the build he works at
+	local SECOND_STATION = "ThirdTub"
+
+	local function flat(a: Vector3, b: Vector3): number
+		return (Vector3.new(a.X, 0, a.Z) - Vector3.new(b.X, 0, b.Z)).Magnitude
+	end
+	local function copies(): { Model }
+		local list: { Model } = {}
+		local fx = Workspace:FindFirstChild(BuilderRounds.FOLDER_NAME)
+		if fx then
+			for _, child in fx:GetChildren() do
+				if child.Name == NAME and child:IsA("Model") and seen(child) then
+					table.insert(list, child)
+				end
+			end
+		end
+		return list
+	end
+	local function sites(): number
+		local n = 0
+		local fx = Workspace:FindFirstChild(BuilderRounds.FOLDER_NAME)
+		if fx then
+			for _, child in fx:GetChildren() do
+				if child.Name == "Site" then
+					n += 1
+				end
+			end
+		end
+		return n
+	end
+	-- the middle of where build `id` is worked at
+	local function siteAt(id: string): Vector3?
+		for _, entry in SpaLayout.STATIONS do
+			if entry.id == id then
+				return SpaLayout.slotSpot(entry.spot, slot).Position
+			end
+		end
+		local folder = stations()
+		local door = folder and folder:FindFirstChild(ExpansionRules.MODEL_NAME)
+		if id == ROOM_BUILD and door and door:IsA("Model") then
+			return (door:GetBoundingBox()).Position
+		end
+		return nil
+	end
+	-- A builder stands at each of `ids`, and no builder is counted for two builds.
+	local function atEach(key: string, ids: { string })
+		local used: { [Model]: boolean } = {}
+		local bad: string? = nil
+		for _, id in ids do
+			local at = siteAt(id)
+			local best: Model? = nil
+			local gap = math.huge
+			if at then
+				for _, copy in copies() do
+					local d = flat(copy:GetPivot().Position, at)
+					if not used[copy] and d < gap then
+						best, gap = copy, d
+					end
+				end
+			end
+			log(`{key}: {id} nearest builder {string.format("%.1f", gap)} studs`)
+			if best == nil or gap > REACH then
+				bad = bad
+					or `no builder at {id}: the nearest free one is {string.format("%.1f", gap)} studs from it`
+			else
+				used[best] = true
+			end
+		end
+		check(key, bad == nil, tostring(bad))
+	end
+	-- builds by slot, a second build of a kind in the Second Builder's slot (anyTwoBuilds)
+	local function slotted(ids: { string }): { [string]: any }
+		local builds = {}
+		for i, id in ids do
+			local own = BuildRules.ITEMS[id].slot
+			-- each its own end, as two builds started one after the other have
+			builds[if builds[own] == nil then own else BuildRules.EXTRA] =
+				{ item = id, endsAt = endsAt + i }
+		end
+		return builds
+	end
+	local function drawTwo(ids: { string }, late: boolean?)
+		StationService.drawSlot(slot, {}, slotted(ids))
+		local model = real()
+		if model == nil then
+			return
+		end
+		if late then
+			local inside = model:GetChildren()
+			for _, child in inside do
+				child.Parent = nil
+			end
+			UIShim.fire(Workspace.DescendantAdded, model)
+			UIShim.advance(FRAME)
+			for _, child in inside do
+				child.Parent = model
+			end
+		else
+			UIShim.fire(Workspace.DescendantAdded, model)
+		end
+	end
+	local function sendTwo(ids: { string })
+		UIShim.fire(buildsRemote.OnClientEvent, slotted(ids), {}, os.time(), {}, {})
+	end
+
+	local both = { STATION_BUILD, ROOM_BUILD }
+	local left = { ROOM_BUILD }
+	player:SetAttribute(PASS, true)
+	out(`NOTE two={LiveFlags.isOn(BuilderRounds.TWO_FLAG)} wants {TWO} with the pass`)
+
+	-- two:both: a second build starts beside the one that runs
+	drawTwo(both)
+	sendTwo(both)
+	never2("two:start", 0.5, TWO)
+	watch("two:both", 6, 3, TWO)
+	do
+		local model = real()
+		check(
+			"two:real",
+			model ~= nil and not seen(model),
+			"the real builder is seen while his copies work"
+		)
+	end
+	if TWO == 2 then
+		atEach("two:each", both)
+		check(
+			"two:sites",
+			not LiveFlags.isOn(BuilderRounds.SITE_FLAG) or sites() == 2,
+			`{sites()} build sites are out with two builds running`
+		)
+	end
+
+	-- two:redraw: the spa drawn again mid-build, the builder's Model a frame before his parts
+	drawTwo(both, true)
+	watch("two:redraw", 0.2, 3, TWO)
+
+	-- two:scene: the station build ends; its finish scene takes that build's builder, who was walking home
+	do
+		local at = siteAt(STATION_BUILD) or middle
+		drawTwo(left, true)
+		sendTwo(left)
+		UIShim.advance(0.4)
+		local copy = BuilderRounds.take(at, STATION_BUILD)
+		check(
+			"two:lent",
+			copy ~= nil,
+			"a finish scene gets no builder for the build that just ended"
+		)
+		if copy and TWO == 2 then
+			local gap = flat(copy:GetPivot().Position, at)
+			check(
+				"two:whose",
+				gap <= REACH + 3,
+				`the scene got a builder {string.format("%.1f", gap)} studs from its build: not the one who built it`
+			)
+		end
+		watch("two:held", 0.1, 2, if copy then TWO else 1)
+		if copy then
+			BuilderRounds.giveBack(copy)
+		end
+		never2("two:home", 10, TWO)
+		local n, where = count()
+		check("two:left", n == 1, `{n} builders seen ({where}) with one build left`)
+		if TWO == 2 then
+			atEach("two:stays", left)
+		end
+	end
+
+	-- two:busy: both builders work, and a scene for a third build (one that waited for its tap) needs one
+	do
+		drawTwo(both)
+		sendTwo(both)
+		watch("two:again", 6, 2, TWO)
+		local at = siteAt(STATION_BUILD) or middle
+		local copy = BuilderRounds.take(at, SECOND_STATION)
+		if TWO == 2 then
+			check("two:busy", copy ~= nil, "with both builders at work a finish scene got none")
+		end
+		watch("two:busyheld", 0.1, 2, TWO)
+		if copy then
+			BuilderRounds.giveBack(copy)
+		end
+		watch("two:busyback", 0.2, 6, TWO)
+		if TWO == 2 then
+			atEach("two:busyeach", both)
+		end
+	end
+
+	-- two:own: one build runs, and a scene for another makes a builder of its own (none is walking home)
+	do
+		drawTwo(left)
+		sendTwo(left)
+		UIShim.advance(12) -- the station's builder walks home and goes
+		local n0, where0 = count()
+		check("two:one", n0 == 1, `{n0} builders seen ({where0}) with one build running`)
+		local BuildMoment = need(EFFECTS .. "BuildMoment")
+		local scene = Instance.new("Folder")
+		scene.Name = "BuilderCheckScene"
+		scene.Parent = Workspace
+		local at = siteAt(STATION_BUILD) or middle
+		local builder, start =
+			BuildMoment.borrow(plot, CFrame.new(at + Vector3.new(0, 3, 4)), STATION_BUILD)
+		check("two:ownmade", builder ~= nil, "BuildMoment.borrow made no builder for the scene")
+		if builder then
+			builder.Name = NAME
+			if start == nil then
+				builder.Parent = scene
+			end
+		end
+		-- with one builder the scene borrows the only one; with two it has its own and the other works on
+		watch("two:ownscene", 0.3, 2, TWO)
+		BuildMoment.giveBack(builder, start ~= nil)
+		never2("two:ownafter", 10, TWO)
+		scene:Destroy()
+		UIShim.advance(2)
+		local n, where = count()
+		check(
+			"two:ownleft",
+			n == 1,
+			`{n} builders seen ({where}) after the scene, one build running`
+		)
+	end
+
+	-- two:any: two builds of one kind, the second in the Second Builder's slot (anyTwoBuilds, issue 4049)
+	do
+		local pair = { STATION_BUILD, SECOND_STATION }
+		drawTwo(pair)
+		sendTwo(pair)
+		never2("two:anystart", 0.5, TWO)
+		watch("two:any", 8, 3, TWO)
+		if TWO == 2 then
+			atEach("two:anyeach", pair)
+		end
+	end
+
+	-- two:nopass: the pass goes while two builds run
+	do
+		drawTwo(both)
+		sendTwo(both)
+		watch("two:before", 8, 2, TWO)
+		player:SetAttribute(PASS, nil)
+		never2("two:going", 12, TWO)
+		local n, where = count()
+		check("two:nopass", n == 1, `{n} builders seen ({where}) with two builds and no pass`)
+		player:SetAttribute(PASS, true)
+		watch("two:passback", 4, 2, TWO)
+	end
+
+	-- two:ends: everything ends
+	drawTwo({})
+	sendTwo({})
+	never2("two:walk", 12, TWO)
+	do
+		local n, where = count()
+		check("two:none", n == 0, `{n} builders seen ({where}) with nothing building`)
+	end
+	player:SetAttribute(PASS, nil)
 end
 
 return table.concat(lines, "\n")

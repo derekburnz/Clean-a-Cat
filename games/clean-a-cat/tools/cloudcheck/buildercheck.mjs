@@ -11,8 +11,12 @@
 // his parts, a finish scene holding his copy or playing one of its own, a scene that never gives it back, a build
 // started while the player is far away, a second build ending, a copy nobody owns. After each it counts the builders
 // a player can see, frame by frame. Fails when two are seen, or none while a build runs.
-// --selftest turns builderOne off and passes only when the second builder is then reported (proof it can fail).
-// Read only: it changes no file. Exit code 1 on any failure. About 90 seconds.
+// Then the player gets the Second Builder pass (issue 4050, switch builderTwo): with two builds running a builder
+// must stand at each, the finish scene must get the builder of its own build, and never more than two are seen;
+// one build or no pass: one builder. With builderTwo off the pass shows one builder, as before.
+// --selftest turns builderOne off and passes only when the second builder is then reported, and a two builder
+// check with it (proof both parts can fail).
+// Read only: it changes no file. Exit code 1 on any failure. About 2 minutes.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -101,10 +105,11 @@ if (errs) {
   if (/BuilderRounds|BuilderPuff/.test(errs)) fails.push(`CHECK ERROR the builder's code raised an error: ${shown.slice(0, 400)}`);
 }
 if (selftest) {
-  const two = fails.filter((l) => l.includes('builders seen'));
-  if (two.length === 0 || fails.some((l) => l.startsWith('CHECK ERROR'))) {
+  const two = fails.filter((l) => l.includes('builders seen') && !l.startsWith('two:'));
+  const pass = fails.filter((l) => l.startsWith('two:'));
+  if (two.length === 0 || pass.length === 0 || fails.some((l) => l.startsWith('CHECK ERROR'))) {
     for (const l of fails) console.error(`found: ${l}`);
-    console.error(`Builder check self test: with ${SELFTEST_OFF.join(' and ')} off no second builder was reported in ${checks} checks`);
+    console.error(`Builder check self test: with ${SELFTEST_OFF.join(' and ')} off ${two.length === 0 ? 'no second builder' : 'no two builder check'} was reported in ${checks} checks`);
     process.exit(1);
   }
   console.log(`Builder check self test passed: with ${SELFTEST_OFF.join(' and ')} off ${fails.length} of ${checks} checks were reported (${seconds} s)`);
@@ -115,4 +120,4 @@ if (fails.length > 0 || checks === 0) {
   console.error(`Builder check: ${fails.length} failed of ${checks} checks (${seconds} s)`);
   process.exit(1);
 }
-console.log(`Builder check passed: ${checks} checks, one builder seen at every build (${seconds} s)`);
+console.log(`Builder check passed: ${checks} checks, one builder seen at every build, two with the Second Builder pass (${seconds} s)`);

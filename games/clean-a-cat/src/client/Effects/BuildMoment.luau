@@ -289,10 +289,11 @@ local function builderCopy(plot: Instance?, at: CFrame): Model?
 end
 
 -- (builderAway, issue 2575) The moment's builder: the one already working, borrowed with where he stands now, else a
--- new copy (with no start, so it stands where the moment puts it).
-local function borrow(plot: Instance?, at: CFrame): (Model?, CFrame?)
+-- new copy (with no start, so it stands where the moment puts it). (builderTwo, issue 4050) `item` names the build
+-- the moment is for (its id, or its built model's name), so with two builders the one of that build comes.
+local function borrow(plot: Instance?, at: CFrame, item: string?): (Model?, CFrame?)
 	if BuilderPuff.on() then
-		local taken = BuilderRounds.take() or BuilderPuff.take()
+		local taken = BuilderRounds.take(at.Position, item) or BuilderPuff.take(at.Position)
 		if taken then
 			taken:SetAttribute("Building", false)
 			return taken, taken:GetPivot()
@@ -447,7 +448,7 @@ local function runDrop(scene: DropScene, onStart: (() -> ())?): boolean
 	lines.Transparency = 1
 	lines.Parent = folderScene
 
-	local builder, start = borrow(build.Parent and build.Parent.Parent, scene.stand)
+	local builder, start = borrow(build.Parent and build.Parent.Parent, scene.stand, build.Name)
 	if builder and start == nil then
 		builder.Parent = folderScene
 	end
@@ -752,7 +753,7 @@ function BuildMoment.play(
 	scene.Name = "CleanACat_Fx_BuildMoment"
 	scene.Parent = Workspace
 	local standAt = CFrame.lookAt(stand, facing)
-	local builder, start = borrow(parent.Parent, standAt)
+	local builder, start = borrow(parent.Parent, standAt, build.Name)
 	if builder and start == nil then
 		builder.Parent = scene
 	end
