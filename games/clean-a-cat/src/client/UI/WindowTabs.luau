@@ -469,6 +469,12 @@ end
 -- pictures alone with a gap between them.
 local showAgain: (window: string, frame: GuiObject) -> ()
 
+-- Design px tall a pill's tap is at a window's `scale`. 2 px to spare: a window shrunk to fit a short screen takes a
+-- few percent off (Fire tablet, issue 2551).
+local function rowReach(scale: number): number
+	return math.ceil((MIN_TAP + 2) / scale)
+end
+
 local function rowShow(
 	window: string,
 	tabs: { Tab },
@@ -480,8 +486,7 @@ local function rowShow(
 	local scale = if high > 0 and bandBox.AbsoluteSize.Y > 0
 		then bandBox.AbsoluteSize.Y / high / popNow(bandBox)
 		else Kit.screenScale()
-	-- 2 px to spare: a window shrunk to fit a short screen takes a few percent off (Fire tablet, issue 2551)
-	local reach = math.ceil((MIN_TAP + 2) / scale)
+	local reach = rowReach(scale)
 	local face = math.max(high - ROW_INSET * 2, 28)
 	-- (menuFrame) a title in the band's middle keeps its old left place as an attribute: the row starts there
 	local home = titleBox:GetAttribute("HomeX")
@@ -646,15 +651,15 @@ function WindowTabs.show(window: string, frame: GuiObject)
 	showAgain(window, frame)
 end
 
-function showAgain(window: string, frame: GuiObject)
-	hide()
+-- The tabs `window`'s row shows now, or nil when it gets no row.
+local function rowTabs(window: string): { Tab }?
 	if not LiveFlags.isOn(WindowTabs.FLAG) or soloWindow == window then
-		return
+		return nil
 	end
 	local lead = leadNow(window)
 	local group = if lead then groups[lead] else nil
 	if group == nil then
-		return
+		return nil
 	end
 	-- (windowBack, issue 2733) a window whose own tab is hidden in its lead's group shows no row there: its tabs would
 	-- be a one-way door (the CatPass with passButton on showed a Quests tab, and Quests has no CatPass tab back). Only
@@ -662,7 +667,7 @@ function showAgain(window: string, frame: GuiObject)
 	if LiveFlags.isOn(WindowTabs.BACK_FLAG) and WindowTabs.ONE_WAY[window] and lead ~= window then
 		for _, tab in group do
 			if tab.window == window and not tab.shown() then
-				return
+				return nil
 			end
 		end
 	end
@@ -672,7 +677,31 @@ function showAgain(window: string, frame: GuiObject)
 			table.insert(tabs, tab)
 		end
 	end
-	if #tabs < 2 then
+	return if #tabs < 2 then nil else tabs
+end
+
+-- (windowSteady, issue 3868) Design px the row `window` is about to get stands out above a band `high` px tall, its
+-- taps centred in the band, at the window's `scale`; 0 when it gets no row. UI/Window keeps this room clear while the
+-- row is not built yet.
+function WindowTabs.overhang(window: string, high: number, scale: number): number
+	if scale <= 0 or rowTabs(if window == "IndexTabs" then "CatIndex" else window) == nil then
+		return 0
+	end
+	local tap: number
+	if LiveFlags.isOn(WindowTabs.ROW_FLAG) then
+		tap = rowReach(scale)
+	elseif LiveFlags.isOn(FIT_FLAG) then
+		tap = math.ceil(MIN_TAP / scale)
+	else
+		tap = math.max(high - 8, math.ceil(MIN_TAP / scale))
+	end
+	return math.max(0, (tap - high) / 2)
+end
+
+function showAgain(window: string, frame: GuiObject)
+	hide()
+	local tabs = rowTabs(window)
+	if tabs == nil then
 		return
 	end
 	stepWindow = window

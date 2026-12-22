@@ -1,0 +1,1 @@
+- `treatsSnappy` (issue 3871): claiming at the 7 day treats board on the spa wall shows at once, and only the claimed card is drawn again. Client only, no remote or save field. Needs `treatsBoard` on. May go live with the next live publish (a fix, nothing paid changes).
