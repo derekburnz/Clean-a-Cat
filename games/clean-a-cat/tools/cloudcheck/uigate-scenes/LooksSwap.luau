@@ -169,6 +169,25 @@ local function keep(scene)
 	if first == nil or again ~= first then
 		error(scene .. ": Looks drew its tiles again on a reopen with nothing changed")
 	end
+	-- (issue 3856) the width a window asks for is the same at every step of its pop: float noise rounded it to 1215 or
+	-- 1216 design px at iPad mini, and a new width drew Looks again (seen only at some clock times of a full run)
+	local pop = layer:FindFirstChild("MotionScale")
+	if pop then
+		local Window = h.UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.Window")
+		local settled = Window.wide(100, { layer = layer })
+		-- pop sizes at which it read 1215 on iPad mini before the fix, and round ones
+		for _, size in { 0.8, 0.85, 0.9, 0.9047, 0.9091, 0.9107, 0.9151, 0.921, 0.927, 0.9345, 0.942, 0.99 } do
+			pop.Scale = size
+			h.UIShim.advance(1 / 60)
+			local now = Window.wide(100, { layer = layer })
+			if now ~= settled then
+				pop.Scale = 1
+				error(string.format("%s: %d px wide at pop %.4f, %d settled", scene, now, size, settled))
+			end
+		end
+		pop.Scale = 1
+		h.UIShim.advance(1 / 60)
+	end
 end
 
 return {
