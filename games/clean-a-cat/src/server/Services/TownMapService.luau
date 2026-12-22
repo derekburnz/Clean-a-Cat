@@ -1,7 +1,7 @@
 --!strict
 -- TownMapService: one tap travel round the town ring (TownMapRules, issue 2047), behind townMap and only while the
 -- ring is placed. TownTravel(spot): the spot must be one of TownMapRules' trips, the player must not be carrying a
--- cat (CarryRules.ATTRIBUTE) and their last trip must be TownMapRules.COOLDOWN seconds back; then the server moves
+-- cat (CarryRules.ATTRIBUTE; with homeDoorCat only one in their arms counts) and their last trip must be TownMapRules.COOLDOWN seconds back; then the server moves
 -- the character: to a station's spot on the square, to their own spa's spawn for Home, or to another spa's front
 -- step. A trip that can't happen does nothing; the map card dims what can't be tapped.
 -- (issue 2127) It also stands the station props on the square, each at its Spot_<station> behind its own switch
@@ -272,7 +272,10 @@ local function onTravel(player: Player, rawSpot: unknown)
 		return
 	end
 	local now = os.clock()
-	local carrying = player:GetAttribute(CarryRules.ATTRIBUTE) ~= nil
+	local carrying = TownMapRules.carried(
+		player:GetAttribute(CarryRules.ATTRIBUTE),
+		LiveFlags.isOn(TownMapRules.DOOR_FLAG)
+	)
 	if
 		not TownMapRules.allowed(
 			LiveFlags.isOn(TownMapRules.FLAG),
