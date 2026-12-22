@@ -1,0 +1,1 @@
+- Looks pack pictures in the Shop's Packs tab (packPreview, issue 3899): `src/client/UI/PackPreview.luau`, `src/client/UI/ShopLook.luau` (`cardGrid`), `src/shared/PackPreviewRules.luau`; pictures `assets/clean-a-cat/ui/icons/packs/` from `assets/clean-a-cat/blender/pack_previews.py`, ids `Preview*` in `HUD/Icons.luau`; gate scene `tools/cloudcheck/uigate-scenes/PackPreview.luau`.

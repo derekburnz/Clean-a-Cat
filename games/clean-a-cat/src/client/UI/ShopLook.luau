@@ -18,6 +18,7 @@ local TextService = game:GetService("TextService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CrateRules = require(Shared:WaitForChild("CrateRules"))
 local LooksPackRules = require(Shared:WaitForChild("LooksPackRules"))
+local PackPreviewRules = require(Shared:WaitForChild("PackPreviewRules"))
 local SaleRules = require(Shared:WaitForChild("SaleRules"))
 local ShopViewRules = require(Shared:WaitForChild("ShopViewRules"))
 local StarterViewRules = require(Shared:WaitForChild("StarterViewRules"))
@@ -26,6 +27,7 @@ local StoreTabRules = require(Shared:WaitForChild("StoreTabRules"))
 local CrateOddsStrip = require(script.Parent:WaitForChild("CrateOddsStrip"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
+local PackPreview = require(script.Parent:WaitForChild("PackPreview"))
 local RoomFill = require(script.Parent:WaitForChild("RoomFill"))
 local ShopMotion = require(script.Parent:WaitForChild("ShopMotion"))
 local StarterHero = require(script.Parent:WaitForChild("StarterHero"))
@@ -109,6 +111,7 @@ local SIZES = {
 	},
 }
 export type Sizes = typeof(SIZES.full)
+local PAGE_TOP, PAGE_FOOT = 8, 4 -- a tab's page keeps this clear over and under its cards
 
 -- What ShopWindow gives the look to draw with.
 export type Ctx = {
@@ -748,6 +751,7 @@ local function cardGrid(page: ScrollingFrame, ctx: Ctx, s: Sizes, width: number)
 	end
 	-- (saleEnds, issue 3062) one plain line over a tab with sale cards: the date the struck prices end
 	local ends = SaleRules.endsWords(ctx.isOn)
+	local endsH = 0
 	if ends then
 		for _, entry in ctx.entries do
 			if entry.was and not entry.owned and not entry.locked then
@@ -757,6 +761,7 @@ local function cardGrid(page: ScrollingFrame, ctx: Ctx, s: Sizes, width: number)
 				line.TextColor3 = Kit.INK_SOFT
 				line.Size = UDim2.new(1, 0, 0, s.tag + 6)
 				line.Text = ends
+				endsH = s.tag + 6 + s.gap
 				break
 			end
 		end
@@ -778,9 +783,10 @@ local function cardGrid(page: ScrollingFrame, ctx: Ctx, s: Sizes, width: number)
 	if tidy then
 		splitRows = StoreTabRules.tidyRows(ctx.entries, perRow)
 	end
+	local previews = ctx.current == LooksPackRules.TAB and ctx.isOn(PackPreviewRules.FLAG)
 	for rowIndex, row in splitRows do
 		local line = frame(`Row{rowIndex}`, page)
-		line.LayoutOrder = rowIndex
+		line.LayoutOrder = 2 * rowIndex - 1
 		line.Size = UDim2.new(1, 0, 0, s.cardH)
 		list(line, true, s.gap)
 		local rowW = cellW
@@ -790,6 +796,24 @@ local function cardGrid(page: ScrollingFrame, ctx: Ctx, s: Sizes, width: number)
 		end
 		for index, entry in row do
 			small(entry, line, ctx, s, rowW, s.cardH, index)
+		end
+		if previews then
+			-- (packPreview, issue 3899) what each pack looks like in the game, under its card: one row of packs left
+			-- half the page blank
+			local keys: { string } = {}
+			for _, entry in row do
+				table.insert(keys, entry.key)
+			end
+			PackPreview.draw(page, keys, {
+				cardW = rowW,
+				gap = s.gap,
+				used = PAGE_TOP + PAGE_FOOT + endsH + s.cardH + s.gap,
+				pageW = width,
+				pageH = s.height,
+				rows = #splitRows,
+				textSize = s.tag,
+				order = 2 * rowIndex,
+			})
 		end
 	end
 end
@@ -823,7 +847,7 @@ function ShopLook.draw(grid: Frame, ctx: Ctx)
 	page.Size = UDim2.fromOffset(width, s.height)
 	page.Parent = grid
 	local inset = Instance.new("UIPadding")
-	inset.PaddingTop, inset.PaddingBottom = UDim.new(0, 8), UDim.new(0, 4)
+	inset.PaddingTop, inset.PaddingBottom = UDim.new(0, PAGE_TOP), UDim.new(0, PAGE_FOOT)
 	inset.PaddingLeft, inset.PaddingRight = UDim.new(0, 4), UDim.new(0, 10)
 	inset.Parent = page
 	if ctx.current == "Codes" then
