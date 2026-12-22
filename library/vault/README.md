@@ -62,6 +62,7 @@ Derek asked on 2026-12-16 (issue 3323) for his preferences to be written down fo
 | [world-button-reach](recurring/world-button-reach.md) | ui, gameplay | 3 issues, 2 asks from Derek |
 | [station-ring-broken](recurring/station-ring-broken.md) | gameplay, ui, model | 4 issues |
 | [camera-in-walls](recurring/camera-in-walls.md) | motion-fx, model, gameplay | 2 asks from Derek |
+| [fix-did-not-hold](recurring/fix-did-not-hold.md) | all code and look work | 17 asks Derek repeated |
 
 "Seen" counts come from the 181 CHANGES NEEDED verdicts on PRs (2026-11-23 to 2026-12-11) and the 1,211 issue titles, read on 2026-12-11.
 
