@@ -1,0 +1,1 @@
+- `indexPlainBar` (issue 4003): the Cat Index list has the same plain scroll bar as the other windows. Needs indexTabs on. Client only, no products or uploads. May go live in the next live push once seen on dev.

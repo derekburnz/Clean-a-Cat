@@ -601,6 +601,9 @@ end
 
 -- (hudStaged, issue 3838) the first session's staged arrival of the buttons, after firstCalm lets the HUD go
 local stage = HudStagedRules.new()
+-- (joinFast, issue 3997) whether the first-wash mark read false at any time in this session: only then is the HUD
+-- let go by play. A returning player's mark goes from not set (the save still loading) straight to true.
+local unwashedSeen = false
 
 -- (hudStaged) the Starter Pack's ad waits with the offers
 local function offersHeld(): boolean
@@ -1708,6 +1711,8 @@ function SideButtons.setCalm(on: boolean)
 	if
 		HudStagedRules.begins(LiveFlags.isOn(HudStagedRules.FLAG), calm, on)
 		and Players.LocalPlayer:GetAttribute(SettledRules.WASHED_ATTRIBUTE) == true
+		-- (joinFast, issue 3997) and not by a save that loaded already washed: that is every returning join
+		and HudStagedRules.byPlay(LiveFlags.isOn(HudStagedRules.FAST_FLAG), unwashedSeen)
 	then
 		-- (hudStaged) the HUD comes in one button at a time from Suds's card closing (SideButtons.stageGo)
 		stage = HudStagedRules.new()
@@ -2171,6 +2176,20 @@ function SideButtons.build(root: Instance, open: (window: string) -> ())
 	more, moreDot = moreEntry, dot
 
 	row, rowScale = frame, scale
+	-- (joinFast, issue 3997) note a first-wash mark that reads false: the session of a player who has yet to wash.
+	-- A mark taken away (firstCalm turned off) starts over.
+	local function noteUnwashed()
+		local washed = Players.LocalPlayer:GetAttribute(SettledRules.WASHED_ATTRIBUTE)
+		if washed == false then
+			unwashedSeen = true
+		elseif washed == nil then
+			unwashedSeen = false
+		end
+	end
+	Players.LocalPlayer
+		:GetAttributeChangedSignal(SettledRules.WASHED_ATTRIBUTE)
+		:Connect(noteUnwashed)
+	noteUnwashed()
 	SideButtons.onChanged(redraw)
 	PictureReady.onChanged(function() -- (hudReady) the pictures are in, or the wait is over
 		for _, look in covers do

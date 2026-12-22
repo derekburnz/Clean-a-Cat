@@ -78,6 +78,11 @@ local COMPACT_TOP = 96 -- design px from the top on a short screen: straight und
 -- card sat EDGE (or COMPACT_EDGE) times the screen scale, so it drifted in on big screens and out on phones. With the
 -- switch the card's outer ink rim ends where the pill's does, on every screen.
 QuestTracker.EDGE_FLAG = "goalEdge"
+-- Switch goalSnug (issue 4004, Derek 2026-12-22: "put goals more to the right side looks weird slightly out of side"):
+-- the holder grew by AutomaticSize around its tap button, which is sized by Scale of that same holder; Roblox feeds
+-- such a child back into the box, so the holder came out wider than the card and the card, at its left, sat about 50
+-- px in from the coins. With the switch the holder is exactly the card's size, set in px, and so is the tap button.
+QuestTracker.SNUG_FLAG = "goalSnug"
 local PILL_FLAG = "hudTidy" -- the coin pill and its rim show only with this switch (HUD/init TIDY_FLAG)
 local PILL_RIM = 4 -- design px: the coin pill's ink rim, drawn outside it (HUD/init)
 local CARD_RIM = 3 -- design px: this card's ink rim, drawn outside it
@@ -342,6 +347,20 @@ local function bare(p: Parts)
 	end
 end
 
+-- (goalSnug) the holder and the tap button at the card's own size, so nothing can push the card off the right edge;
+-- with the switch off both are as they were built
+local function snug(p: Parts)
+	local on = LiveFlags.isOn(QuestTracker.SNUG_FLAG)
+	local size = UDim2.fromOffset(0, 0)
+	if on then
+		local high = p.card.AbsoluteSize.Y / math.max(p.scale.Scale, 0.01)
+		size = UDim2.fromOffset(WIDTH, math.ceil(high - 0.05))
+	end
+	p.holder.AutomaticSize = if on then Enum.AutomaticSize.None else Enum.AutomaticSize.XY
+	p.holder.Size = size
+	p.tap.Size = if on then size else UDim2.fromScale(1, 1)
+end
+
 local function redraw()
 	local p = parts
 	if p == nil then
@@ -361,6 +380,7 @@ local function redraw()
 	local scale, short = Kit.screenScale()
 	local compact = short and LiveFlags.isOn(QuestTracker.COMPACT_FLAG)
 	p.scale.Scale = scale * (if compact then COMPACT else 1)
+	snug(p)
 	local top = (if compact then COMPACT_TOP else TOP) * scale
 	local base = top
 	if below ~= nil and LiveFlags.isOn(QuestTracker.AWAY_FLAG) then
@@ -866,6 +886,8 @@ function QuestTracker.build(root: Instance)
 			HUD_FLAG,
 			Kit.HUD_READ_FLAG,
 			QuestTracker.COMPACT_FLAG,
+			QuestTracker.EDGE_FLAG,
+			QuestTracker.SNUG_FLAG,
 			GuideRules.FLAG,
 			GuideRules.CLAIM_FLAG,
 			GuideViewRules.GO_FLAG,
@@ -893,7 +915,13 @@ function QuestTracker.build(root: Instance)
 	do
 		player:GetAttributeChangedSignal(name):Connect(redraw)
 	end
-	card:GetPropertyChangedSignal("AbsoluteSize"):Connect(announce)
+	card:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+		local p = parts
+		if p and LiveFlags.isOn(QuestTracker.SNUG_FLAG) then
+			snug(p) -- the card grew or shrank with its words: the tap button keeps covering it
+		end
+		announce()
+	end)
 	local camera = workspace.CurrentCamera
 	if camera then
 		camera:GetPropertyChangedSignal("ViewportSize"):Connect(redraw)

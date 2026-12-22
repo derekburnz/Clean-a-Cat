@@ -180,7 +180,16 @@ return function()
 			end)
 
 			it("is offered only where the event message can be sent", function()
-				local isOn = flags({ NotifyAskRules.EVENT_FLAG, NotifyAskRules.REAL_FLAG })
+				-- (issue 4028) with no list of events the sender reads, no message can come: not offered
+				local bare = flags({ NotifyAskRules.EVENT_FLAG, NotifyAskRules.REAL_FLAG })
+				expect(NotifyAskRules.offered(true, bare, true, true)).to.equal(false)
+				local isOn = flags({
+					NotifyAskRules.EVENT_FLAG,
+					NotifyAskRules.REAL_FLAG,
+					"eventNotify",
+					"eventDing",
+					"dayEvents",
+				})
 				expect(NotifyAskRules.offered(true, isOn, true, true)).to.equal(true)
 				expect(NotifyAskRules.offered(true, isOn, true, false)).to.equal(false)
 				expect(NotifyAskRules.offered(true, isOn, true, nil)).to.equal(false)

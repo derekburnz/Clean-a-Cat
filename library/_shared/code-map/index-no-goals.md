@@ -1,0 +1,1 @@
+- No goal boxes in the Index top row (indexNoGoals, issue 4001): `noGoals`, `nextReward`, `drawHeader` and the top row in `redraw` in `client/UI/IndexTabs.luau`; gate scene `tools/cloudcheck/uigate-scenes/IndexNoGoals.luau`.

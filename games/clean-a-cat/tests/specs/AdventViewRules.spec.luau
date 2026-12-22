@@ -183,6 +183,40 @@ return function()
 		end)
 	end)
 
+	describe("AdventViewRules.paint (adventCalm, issue 4008)", function()
+		-- 22 December 22:22 UTC, 5:22 PM Eastern: Derek's picture, by the Eastern date (adventToday)
+		local at = AdventRules.DECEMBER_1 + 21 * DAY + 22 * 3600 + 22 * 60
+		local span: AdventRules.Span = "eastern"
+
+		local function painted(opened: { number }, calm: boolean): { string }
+			local out: { string } = {}
+			for _, d in AdventRules.doors(opened, at, true, span) do
+				out[d.door] = AdventViewRules.paint(d, calm)
+			end
+			return out
+		end
+
+		it("paints no door to come as ready once today's is opened", function()
+			local out = painted({ 22 }, true)
+			expect(out[21]).to.equal("missed")
+			expect(out[22]).to.equal("open")
+			expect(out[23]).to.equal("later")
+			expect(out[24]).to.equal("later")
+		end)
+
+		it("paints only today's door as ready while it waits", function()
+			for door, paint in painted({}, true) do
+				expect(paint == "ready").to.equal(door == 22)
+			end
+		end)
+
+		it("keeps door 24 gold and the rest festive with the switch off", function()
+			local out = painted({ 22 }, false)
+			expect(out[23]).to.equal("shut")
+			expect(out[24]).to.equal("star")
+		end)
+	end)
+
 	describe("AdventViewRules.biggest", function()
 		it("takes the count whose doors come out biggest, not the first that fits", function()
 			-- a PC board 1208 across and 480 down: twelve across fit first, eight across give bigger doors
