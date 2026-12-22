@@ -94,6 +94,60 @@ return function()
 			expect(Rules.holdHud(100, false)).to.equal(100)
 		end)
 
+		it("(joinFast) counts the player's side in once the save and the game are", function()
+			expect(Rules.fastIn(0.2, true, true)).to.equal(true)
+			expect(Rules.fastIn(0.2, nil, true)).to.equal(true) -- built with the save known
+			expect(Rules.fastIn(5, false, true)).to.equal(false) -- no save yet
+			expect(Rules.fastIn(5, true, false)).to.equal(false) -- the game not loaded
+			expect(Rules.fastIn(Rules.MAX_SECONDS, true, false)).to.equal(true) -- never held by it for long
+		end)
+
+		it(
+			"(joinFast) leaves a moment after all is in, whatever the download queue holds",
+			function()
+				local settle = Rules.FAST_SETTLE
+				-- in from the start with a full queue: gone after the settle, not at MAX_SECONDS
+				expect(Rules.fastPercent(0.5, 0.5, false, 400, true)).to.equal(50) -- never ahead of the time floor
+				expect(Rules.fastPercent(settle, settle, false, 400, true)).to.equal(100)
+				expect(settle < Rules.MAX_SECONDS).to.equal(true)
+				-- in at 2 s: 90 then, the rest over the settle
+				expect(Rules.fastPercent(2, 0, false, 400, true)).to.equal(90)
+				expect(Rules.fastPercent(2 + settle / 2, settle / 2, false, 400, true)).to.equal(95)
+				expect(Rules.fastPercent(2 + settle, settle, false, 400, true)).to.equal(100)
+				-- nothing left to fetch: at once
+				expect(Rules.fastPercent(2, 0, false, 0, true)).to.equal(100)
+				expect(Rules.fastPercent(0.5, 0, false, 0, true)).to.equal(50) -- but still not ahead of the time floor
+			end
+		)
+
+		it("(joinFast) waits for the HUD's pictures without a settle of their own", function()
+			local settle = Rules.FAST_SETTLE
+			local top = math.floor(Rules.CREEP_TOP * 100)
+			expect(Rules.fastPercent(2 + settle, settle, true, 400, true)).to.equal(top) -- held under 100
+			expect(Rules.fastPercent(9, 7, true, 0, true)).to.equal(top)
+			expect(Rules.fastPercent(9, 7, false, 400, true)).to.equal(100) -- the pictures land: at once
+		end)
+
+		it(
+			"(joinFast) holds under 100 while the save is awaited, creeping, never for ever",
+			function()
+				local held = Rules.fastPercent(Rules.MIN_SECONDS, nil, false, 0, true)
+				local later = Rules.fastPercent(Rules.MIN_SECONDS + 10, nil, false, 0, true)
+				expect(held).to.equal(90)
+				expect(later > held).to.equal(true)
+				expect(later <= math.floor(Rules.CREEP_TOP * 100)).to.equal(true)
+				expect(Rules.fastPercent(Rules.MIN_SECONDS + 10, nil, false, 0, false)).to.equal(90) -- no creep: held
+				expect(Rules.fastPercent(Rules.MAX_SECONDS + 1, nil, false, 400, true) < 100).to.equal(
+					true
+				)
+				expect(Rules.fastPercent(Rules.SAVE_MAX_SECONDS, nil, true, 400, true)).to.equal(
+					100
+				) -- never stuck
+				expect(Rules.fastPercent(0 / 0, nil, false, 0, true)).to.equal(0)
+				expect(LiveFlags.OFF_BY_DEFAULT[Rules.FAST_FLAG]).to.equal(true)
+			end
+		)
+
 		it("ships off by default", function()
 			expect(LiveFlags.OFF_BY_DEFAULT[Rules.FLAG]).to.equal(true)
 		end)

@@ -346,6 +346,8 @@ function UI.init()
 	require(script:WaitForChild("HUD"):WaitForChild("PictureReady")).start(playerGui)
 	-- (rewardBurst, issue 2568) when the player last tapped a Claim button, so its reward shows as the lively pop
 	require(script:WaitForChild("ClaimTap")).start(playerGui)
+	-- switch joinFast (issue 3997): one output line with how long each step of the join took
+	require(script:WaitForChild("JoinTimes")).start()
 	local hud = Instance.new("ScreenGui")
 	hud.Name = "HUD"
 	hud.ResetOnSpawn = false

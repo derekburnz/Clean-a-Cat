@@ -82,6 +82,9 @@ local function start()
 	end
 	h.UI.setCoinBoost(BOOST)
 	h.UI.setFirstCalm(true)
+	-- a first session: the save loads not washed (the mark reads false), then the kitten is washed (joinFast, issue
+	-- 3997: a mark that arrives true is a returning player, who gets every button at once; scene file JoinFast)
+	player():SetAttribute("FirstCatWashed", false)
 	h.UIShim.advance(0.2)
 	player():SetAttribute("FirstCatWashed", true)
 	h.UI.setFirstCalm(false)
