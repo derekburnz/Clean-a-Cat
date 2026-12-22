@@ -463,9 +463,10 @@ local Cues: { [string]: Cue } = {
 		voices = 1,
 	},
 	-- synth: assets/clean-a-cat/audio/synth/wash_music.py, the store page video's tune as a whole song (issue 4021). Plays
-	-- only during a wash (Audio/WashMusic, switch washMusic); an empty ids list keeps the spa songs on.
+	-- only during a wash (Audio/WashMusic, switch washMusic). Uploaded under the group 2026-12-22 (upload-asset run
+	-- 51193518392); an empty ids list would keep the spa songs on.
 	washMusicA = {
-		ids = {},
+		ids = { "rbxassetid://96107591440578" },
 		group = "Music",
 		volume = 0.5,
 		voices = 1,
