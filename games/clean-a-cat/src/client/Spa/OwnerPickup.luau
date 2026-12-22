@@ -99,6 +99,7 @@ type Owner = {
 	arriveAt: number?, -- (waitLeft) os.clock() their walk to the pickup end reaches it
 	carrier: Model?, -- (waitCarrier) their carrier on the floor in front of their seat
 	handWas: unknown, -- (waitCarrier) their EMPTY_HAND_ATTRIBUTE before the carrier was set down
+	handSeen: { [any]: number }?, -- (oneCrate) the arm carrier's own Transparency, by part, while it is hidden
 	helper: string?, -- (helperWait) the helper who took their cat: only that helper's wash meets them
 }
 
@@ -355,6 +356,20 @@ local function veilHand(copy: Model, hidden: boolean)
 	end
 end
 
+-- (oneCrate) Every part and decal of the carrier on the copy's arm.
+local function handItems(copy: Model): { any }
+	local items: { any } = {}
+	local carrier = copy:FindFirstChild(FlatFigures.CARRIER)
+	if carrier then
+		for _, d in carrier:GetDescendants() do
+			if d:IsA("BasePart") or d:IsA("Decal") then
+				table.insert(items, d)
+			end
+		end
+	end
+	return items
+end
+
 -- (waitCarrier) The carrier on the floor goes and the one on the arm shows again.
 local function pickUp(owner: Owner)
 	local carrier = owner.carrier
@@ -364,7 +379,13 @@ local function pickUp(owner: Owner)
 	owner.carrier = nil
 	carrier:Destroy()
 	owner.copy:SetAttribute(EMPTY_HAND_ATTRIBUTE, owner.handWas)
-	veilHand(owner.copy, false)
+	local seen = owner.handSeen
+	if seen then
+		owner.handSeen = nil
+		WaitCarrierRules.showHand(seen)
+	else
+		veilHand(owner.copy, false)
+	end
 end
 
 -- (waitCarrier) The owner at `stand` (facing their seat's way) sets their carrier on the floor in front of them: a
@@ -392,7 +413,12 @@ local function setDown(owner: Owner, stand: CFrame)
 	owner.carrier = carrier
 	owner.handWas = owner.copy:GetAttribute(EMPTY_HAND_ATTRIBUTE)
 	owner.copy:SetAttribute(EMPTY_HAND_ATTRIBUTE, true) -- the arm hangs down: nothing to hold
-	veilHand(owner.copy, true)
+	if LiveFlags.isOn(WaitCarrierRules.ONE_FLAG) then
+		-- (oneCrate) a wash that closes later puts LocalTransparencyModifier back, never this
+		owner.handSeen = WaitCarrierRules.hideHand(handItems(owner.copy))
+	else
+		veilHand(owner.copy, true)
+	end
 end
 
 local function leave(owner: Owner)
