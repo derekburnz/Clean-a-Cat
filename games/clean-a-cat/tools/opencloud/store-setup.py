@@ -81,8 +81,8 @@ PRODUCTS = [
     ("StylishPack", "Stylish Pack", 199, "Three looks to keep: a cool cap and a gold chain for your pets, and a disco look for your spa. Looks only: no coins or luck. Nothing in it is random."),
     ("RoyalPack", "Royal Pack", 199, "Three looks to keep: a tiara and a pearl collar for your pets, and a royal look for your spa. Looks only: no coins or luck. Nothing in it is random."),
     # the accessory packs (issue 2995, LooksPackRules): bought once, looks only, never on the launch sale (NO_SALE)
-    ("AdventurePack", "Adventure Pack", 399, "Three pet accessories to keep: an explorer backpack, a bandana and round glasses. Looks only: no coins or luck. Nothing in it is random."),
-    ("DreamyPack", "Dreamy Pack", 599, "Three pet accessories to keep: fairy wings, heart shades and a bell collar. Looks only: no coins or luck. Nothing in it is random."),
+    ("AdventurePack", "Adventure Pack", 199, "Three pet accessories to keep: an explorer backpack, a bandana and round glasses. Looks only: no coins or luck. Nothing in it is random."),
+    ("DreamyPack", "Dreamy Pack", 199, "Three pet accessories to keep: fairy wings, heart shades and a bell collar. Looks only: no coins or luck. Nothing in it is random."),
 ]
 # The picture Roblox shows in the buy prompt for each pass and product (issue 1122, Model-Agent's PR 1126): 512 px PNGs
 # in ICON_DIR, set by the icons action after main's upload approval list has them (approved()).
@@ -340,7 +340,7 @@ def make(kind, wanted, keys, universe, confirm, summary):
 # Dev (issue 2475): its id is on main since PR 2525, so on dev it is made and priced like any pass (regular-prices
 # with only AllPasses puts it on sale there). Live (2026-12-09, Derek's word "turn on whatever needed for live"): made
 # as 2113995724, its id in AllPassesRules, so the hold is lifted everywhere and the set is empty.
-OFF_SALE_UNTIL_SWITCH: set = set()
+OFF_SALE_UNTIL_SWITCH: set = {"AdventurePack", "DreamyPack"}
 
 
 def held_off_sale(our_key):

@@ -127,8 +127,8 @@ Products.NONE = table.freeze({
 	ThankYou = 0, -- the Thank You item (ThankYouRules, issue 2359; 25, 12 on the launch sale): can be bought again
 	StylishPack = 0, -- the Stylish looks pack (LooksPackRules, issue 2361; 199, never on sale): looks only, once
 	RoyalPack = 0, -- the Royal looks pack (199, never on sale)
-	AdventurePack = 0, -- (accessoryPacks, issue 2995) the Adventure accessory pack (399, never on sale): looks only, once
-	DreamyPack = 0, -- the Dreamy accessory pack (599, never on sale)
+	AdventurePack = 0, -- (accessoryPacks, issue 2995) the Adventure accessory pack (199, never on sale): looks only, once
+	DreamyPack = 0, -- the Dreamy accessory pack (199, never on sale)
 }) :: { [string]: number }
 
 -- key -> product id in the experience this runs in.
