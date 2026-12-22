@@ -16,6 +16,7 @@ GapTidyRules.INSIDE_MOST = 1.6 -- and the picture and words in it this much
 GapTidyRules.PIC_MOST = 1.45 -- a Spa decor look's picture grows at most this much
 GapTidyRules.NUMBER_MOST = 1.3 -- but the number less: it is the widest thing in its tile
 GapTidyRules.WIDE_COUNT = 4 -- this many looks in a Spa decor group: two rows of two wide cards, not one row over a band
+GapTidyRules.FEW_MOST = 2 -- fewer looks than that: one row of looks up to this much larger
 GapTidyRules.WIDE_LEAST = 150 -- design px: no wide cards where they would be lower than this
 GapTidyRules.WIDE_MOST = 320 -- and none taller than this
 GapTidyRules.PIC_SIDE = 7 -- design px kept beside a grown picture in its tile
@@ -44,6 +45,24 @@ function GapTidyRules.picGrow(spare: number, rows: number, pic: number, tileW: n
 	local most =
 		math.min(pic * (GapTidyRules.PIC_MOST - 1), tileW - 2 * GapTidyRules.PIC_SIDE - pic)
 	return math.max(0, math.floor(math.min(spare / rows, most)))
+end
+
+-- How much larger one row of `count` looks (fewer than WIDE_COUNT), `tileW` by `tileH` design px and `gap` apart, is
+-- drawn in a grid `gridW` wide and `room` tall: 1 to FEW_MOST, in whole STEPs.
+function GapTidyRules.fewGrow(
+	count: number,
+	gridW: number,
+	room: number,
+	tileW: number,
+	tileH: number,
+	gap: number
+): number
+	if count < 1 or count >= GapTidyRules.WIDE_COUNT then
+		return 1
+	end
+	local across = (gridW - (count - 1) * gap) / count / tileW
+	local by = math.min(across, room / tileH)
+	return GapTidyRules.grow(by - 1, 1, GapTidyRules.FEW_MOST)
 end
 
 -- The height of a wide Spa decor card, two rows of them `gap` apart in `room` design px; nil where the group's

@@ -31,3 +31,4 @@ emptyspace DecorOwnedEmpty SpaDecor # (issue 3835) no decor owned on a tablet: t
 emptyspace RoofSplit SpaDecor # (issue 3924) as DecorOwned: a Roof tab of one row of looks in Upgrades' tall frame, spread over it (RoomFill)
 emptyspace   Quests           Quests       # issue 3780: questTight (Derek 2026-12-21: "too much space between today's quests") stacks rows from the top; this scene has two dailies, a day has five with dailyFive
 emptyspace   TabRowStillBuildTabs Build    # issue 3764: buildTop (Derek 2026-12-21: "if not many ugprades left bring them to the top") stacks Decor's two rows from the top, and buildPhoneFit keeps every Build tab as tall as the room so the tab row stays under the finger (issue 2860): the band under them is by design
+emptyspace   GapTidyDecor SpaDecor     # issue 3895: four looks for sale on a phone, one row over a 62 px band at 705 x 338, the same with gapTidy off; the switch leaves phones as they are

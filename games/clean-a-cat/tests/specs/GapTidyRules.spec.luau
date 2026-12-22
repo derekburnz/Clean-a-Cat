@@ -55,6 +55,16 @@ return function()
 		expect(GapTidyRules.wideHeight(3, 412, 12)).to.equal(nil)
 	end)
 
+	it("draws fewer looks larger, as far as the width and the room go", function()
+		expect(near(GapTidyRules.fewGrow(2, 1000, 300, 150, 200, 12), 1.5)).to.equal(true)
+		expect(near(GapTidyRules.fewGrow(3, 564, 900, 150, 200, 12), 1.2)).to.equal(true)
+		expect(near(GapTidyRules.fewGrow(1, 2000, 2000, 150, 200, 12), GapTidyRules.FEW_MOST)).to.equal(
+			true
+		)
+		expect(GapTidyRules.fewGrow(4, 2000, 2000, 150, 200, 12)).to.equal(1)
+		expect(GapTidyRules.fewGrow(0, 2000, 2000, 150, 200, 12)).to.equal(1)
+	end)
+
 	it("ships off, and a coin wallpaper is a look that can be bought", function()
 		expect(LiveFlags.isOn(GapTidyRules.FLAG)).to.equal(false)
 		local tile: CosmeticsViewRules.Tile = {

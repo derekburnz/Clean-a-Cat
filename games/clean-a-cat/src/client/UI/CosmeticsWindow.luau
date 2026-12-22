@@ -822,7 +822,7 @@ type Drawn = {
 	gridH: number,
 	cols: number,
 	tidy: boolean, -- (gapTidy) the Spa decor looks sit at the top, grown
-	wide: boolean, -- (gapTidy) and are the wide cards
+	few: boolean, -- (gapTidy) and are so few that their size is this tab's own
 }
 
 -- (looksSwap) the room fill as the drawing reads it (0 with its switches off)
@@ -1003,28 +1003,34 @@ draw = function(view: View, keep: boolean?)
 	local shown: { CosmeticsViewRules.Tile } = if easy and not spaOwned
 		then CosmeticsViewRules.filter(all, view.filter)
 		else all
-	-- (gapTidy) four looks as two rows of two wide cards in the grid's room (one row of four left half of it blank)
-	local wideS: Sizes? = nil
-	local wideH = if tidy
-			and easy
-			and LiveFlags.isOn(CLEAR_FLAG)
-		then GapTidyRules.wideHeight(
-			#shown,
-			gridH + math.max(0, RoomFill.spare(w) - took) - 12,
-			s.gap
-		)
-		else nil
-	if wideH then
+	-- (gapTidy) four looks as two rows of two wide cards in the grid's room, fewer as one row of larger ones (one row
+	-- at the usual size left half of the grid blank)
+	local ownS: Sizes? = nil
+	local wide = false
+	if tidy and easy and LiveFlags.isOn(CLEAR_FLAG) then
 		local cardW = math.max(width, w.card.Size.X.Offset) - 2 * s.pad - 10
-		local big: Sizes = table.clone(s)
-		big.tile = Vector2.new(math.floor((cardW - s.gap) / 2), wideH)
-		big.pic = math.floor(math.min(wideH - 2 * WIDE_GAP, big.tile.X * 0.45))
-		big.small, big.icon = WIDE_TEXT, WIDE_ICON
-		layout.CellSize = UDim2.fromOffset(big.tile.X, big.tile.Y)
-		wideS = big
+		local gridRoom = gridH + math.max(0, RoomFill.spare(w) - took) - 12
+		local wideH = GapTidyRules.wideHeight(#shown, gridRoom, s.gap)
+		local grow = GapTidyRules.fewGrow(#shown, cardW, gridRoom, s.tile.X, s.tile.Y, s.gap)
+		if wideH then
+			local big: Sizes = table.clone(s)
+			big.tile = Vector2.new(math.floor((cardW - s.gap) / 2), wideH)
+			big.pic = math.floor(math.min(wideH - 2 * WIDE_GAP, big.tile.X * 0.45))
+			big.small, big.icon = WIDE_TEXT, WIDE_ICON
+			ownS, wide = big, true
+		elseif grow > 1 then
+			local big: Sizes = table.clone(s)
+			big.tile = Vector2.new(math.floor(s.tile.X * grow), math.floor(s.tile.Y * grow))
+			big.pic = math.floor(s.pic * grow)
+			big.small, big.icon = math.floor(s.small * grow), math.floor(s.icon * grow)
+			ownS = big
+		end
+		if ownS then
+			layout.CellSize = UDim2.fromOffset(ownS.tile.X, ownS.tile.Y)
+		end
 	end
 	for index, t in shown do
-		tile(t, wideS or s, grid, index, wideS ~= nil)
+		tile(t, ownS or s, grid, index, wide)
 	end
 	-- (roomFill, issue 3646) the grid grows into the room its tab group's frame leaves under it (the Pets tab's
 	-- height), and its rows spread over a grid taller than they are, so no blank band shows under the last row
@@ -1038,7 +1044,7 @@ draw = function(view: View, keep: boolean?)
 		else math.max(1, math.floor((inner + s.gap) / (s.tile.X + s.gap)))
 	local rows = math.ceil(#all / cols) -- every tile of the tab, as gridH: a chip tap keeps the grid still
 	local need = 12 + rows * s.tile.Y + math.max(rows - 1, 0) * s.gap
-	local over = need > gridH and wideS == nil
+	local over = need > gridH and ownS == nil
 	if over and #shown > 0 then
 		spare = 0 -- (an empty Mine keeps it: its picture takes the room)
 	end
@@ -1067,7 +1073,7 @@ draw = function(view: View, keep: boolean?)
 			need = need,
 			gridH = gridH,
 			cols = cols,
-			wide = wideS ~= nil,
+			few = tidy and #shown <= GapTidyRules.WIDE_COUNT,
 			tidy = tidy,
 		}
 	end
@@ -1118,8 +1124,8 @@ swap = function(view: View, kind: string)
 			and not (ownedOn() and view.name == CosmeticsViewRules.SPA_WINDOW)
 		then CosmeticsViewRules.filter(all, view.filter)
 		else all
-	-- (gapTidy) the wide cards are a drawing of their own
-	if d.note or #shown == 0 or d.wide or (d.tidy and #shown == GapTidyRules.WIDE_COUNT) then
+	-- (gapTidy) a tab of few looks is a drawing of its own
+	if d.note or #shown == 0 or d.few or (d.tidy and #shown <= GapTidyRules.WIDE_COUNT) then
 		draw(view)
 		return
 	end
