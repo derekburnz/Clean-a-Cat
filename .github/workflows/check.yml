@@ -395,8 +395,9 @@ jobs:
   # The console got 50 too (issue 3830): on 2026-12-21 its 1920 x 1080 run was cancelled at 35 minutes twice. The same
   # evening (run 50886370822) every machine ran about 50 minutes on busy runners: four two-size machines and the notch
   # phone were cancelled. Two-size machines now get 75, the two one-size machines 60.
-  # Phone and iPad pairs split to a size each, and every UI machine but the notch phone and console gets 90 (issue
-  # 3856): run 50927399485 cancelled the phone pair at 75 minutes and the iPad pair took 74.
+  # Phone and iPad pairs split to a size each (issue 3856): run 50927399485 cancelled the phone pair at 75 minutes and
+  # the iPad pair took 74. The next run (50951765322) cancelled the notch phone at 60, one size alone, on slow runners
+  # that evening (33 minutes the run before), so every UI machine gets 120.
   ui:
     name: UI gate, ${{ matrix.machine.name }}
     needs: plan
@@ -408,21 +409,21 @@ jobs:
       matrix:
         machine:
           # sizes-begin (tools/check-sizes-test.sh: these are the gated sizes, each exactly once)
-          - { id: desktop, name: 'desktop and laptop', sizes: 'desktop,laptop', minutes: 90 }
-          - { id: phone, name: 'phone', sizes: 'phone', minutes: 90 }
-          - { id: phonecomfort, name: 'phone at the largest text size', sizes: 'phonecomfort', minutes: 90 }
-          - { id: ipadmini, name: 'iPad mini', sizes: 'ipadmini', minutes: 90 }
-          - { id: ipad43, name: 'iPad', sizes: 'ipad43', minutes: 90 }
-          - { id: bigtablets, name: 'iPad Pro and Android tablet', sizes: 'ipadpro,tab1610', minutes: 90 }
-          - { id: small, name: 'Fire tablet and small phone', sizes: 'fire7,smallphone', minutes: 90 }
-          - { id: phonedev, name: "phone in dev's switch state", sizes: 'phonedev', minutes: 90 }
-          - { id: smallphonedev, name: "small phone in dev's switch state", sizes: 'smallphonedev', minutes: 90 }
-          - { id: a06dev, name: "shortest phone in dev's switch state", sizes: 'a06dev', minutes: 90 }
-          - { id: ipadminidev, name: "iPad mini in dev's switch state", sizes: 'ipadminidev', minutes: 90 }
-          - { id: fire7dev, name: "Fire tablet in dev's switch state", sizes: 'fire7dev', minutes: 90 }
-          - { id: notchdev, name: "phone with a notch in dev's switch state", sizes: 'notchdev', minutes: 90 }
-          - { id: notchphone, name: 'phone with a notch', sizes: 'notchphone', minutes: 60 }
-          - { id: console, name: 'console on a TV', sizes: 'console', minutes: 60 }
+          - { id: desktop, name: 'desktop and laptop', sizes: 'desktop,laptop', minutes: 120 }
+          - { id: phone, name: 'phone', sizes: 'phone', minutes: 120 }
+          - { id: phonecomfort, name: 'phone at the largest text size', sizes: 'phonecomfort', minutes: 120 }
+          - { id: ipadmini, name: 'iPad mini', sizes: 'ipadmini', minutes: 120 }
+          - { id: ipad43, name: 'iPad', sizes: 'ipad43', minutes: 120 }
+          - { id: bigtablets, name: 'iPad Pro and Android tablet', sizes: 'ipadpro,tab1610', minutes: 120 }
+          - { id: small, name: 'Fire tablet and small phone', sizes: 'fire7,smallphone', minutes: 120 }
+          - { id: phonedev, name: "phone in dev's switch state", sizes: 'phonedev', minutes: 120 }
+          - { id: smallphonedev, name: "small phone in dev's switch state", sizes: 'smallphonedev', minutes: 120 }
+          - { id: a06dev, name: "shortest phone in dev's switch state", sizes: 'a06dev', minutes: 120 }
+          - { id: ipadminidev, name: "iPad mini in dev's switch state", sizes: 'ipadminidev', minutes: 120 }
+          - { id: fire7dev, name: "Fire tablet in dev's switch state", sizes: 'fire7dev', minutes: 120 }
+          - { id: notchdev, name: "phone with a notch in dev's switch state", sizes: 'notchdev', minutes: 120 }
+          - { id: notchphone, name: 'phone with a notch', sizes: 'notchphone', minutes: 120 }
+          - { id: console, name: 'console on a TV', sizes: 'console', minutes: 120 }
           # sizes-end
     defaults:
       run:

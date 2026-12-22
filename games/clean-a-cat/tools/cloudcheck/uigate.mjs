@@ -441,6 +441,9 @@ for (const profile of wanted) {
     if (scene.carry) seen = new Set();
     const findings = checkScene(profile, scene).filter((f) => {
       if (f.check === 'error' || f.check === 'warning') return true;
+      // (issue 3856) allowed scene by scene, so each scene's band is listed: hidden behind the first, one allow line
+      // only showed the next scene, a full check at a time
+      if (f.check === 'emptyspace') return true;
       const key = `${f.check}|${f.path}|${f.message}`;
       if (seen.has(key) && scene.scene !== 'HUD') return false;
       seen.add(key);
