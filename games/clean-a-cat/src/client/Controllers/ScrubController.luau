@@ -2573,8 +2573,7 @@ function ScrubController.sprayWait(v: Visit?, pressed: boolean)
 		require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("Comfort")).reducedMotion()
 	local t = os.clock() - spray.began
 	local middle = spray.box.Position
-	local spot =
-		rules.spot(middle, spray.size, camera.CFrame.LookVector, camera.CFrame.RightVector)
+	local spot = rules.spot(middle, spray.size, camera.CFrame.LookVector, camera.CFrame.RightVector)
 	local resting = ToolOnCat.rest(
 		ToolOnCat.modelFor(v.stage, v.step, ownsUpgrade),
 		spot + Vector3.new(0, rules.bob(t, still), 0),

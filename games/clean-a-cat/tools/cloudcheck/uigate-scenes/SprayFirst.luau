@@ -19,18 +19,20 @@ end
 
 local function wash(stage, meter, first)
 	h.hud(true)
-	for _, key in {
-		"washChecklist",
-		"noStepCount",
-		"autoTool",
-		"kidWords",
-		"stepLineRow",
-		"phoneList",
-		"bowClear",
-		"oneList",
-		"rareSteps",
-		"dryHold",
-	} do
+	for _, key in
+		{
+			"washChecklist",
+			"noStepCount",
+			"autoTool",
+			"kidWords",
+			"stepLineRow",
+			"phoneList",
+			"bowClear",
+			"oneList",
+			"rareSteps",
+			"dryHold",
+		}
+	do
 		h.flag(key, true)
 	end
 	h.UI.setCoins(1240)
