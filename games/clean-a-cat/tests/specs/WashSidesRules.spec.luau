@@ -61,5 +61,30 @@ return function()
 				WashSidesRules.LATHER_TURN
 			)
 		end)
+
+		it("(brushTurn, issue 4020) ships behind its own switch that starts off", function()
+			expect(table.find(LiveFlags.KEYS, WashSidesRules.BRUSH_FLAG)).to.be.ok()
+			expect(LiveFlags.OFF_BY_DEFAULT[WashSidesRules.BRUSH_FLAG]).to.equal(true)
+		end)
+
+		it("(brushTurn) turns the brush half way round once, at half its bar", function()
+			local brush = WashSidesRules.BRUSH
+			-- the switch off, or not said: the brush keeps the front
+			expect(WashSidesRules.dueOf(brush, 0.6, 0, 1)).to.equal(false)
+			expect(WashSidesRules.dueOf(brush, 0.6, 0, 1, false)).to.equal(false)
+			-- on: once, from half the bar, never at a full bar (the shake turns him back to the front)
+			expect(WashSidesRules.dueOf(brush, 0.49, 0, 1, true)).to.equal(false)
+			expect(WashSidesRules.dueOf(brush, 0.5, 0, 1, true)).to.equal(true)
+			expect(WashSidesRules.dueOf(brush, 2 / 3, 0, 1, true)).to.equal(true) -- two of three strokes
+			expect(WashSidesRules.dueOf(brush, 0.8, 1, 1, true)).to.equal(false)
+			expect(WashSidesRules.dueOf(brush, 1, 0, 1, true)).to.equal(false)
+			-- the claws and the bow still keep the front, and the other steps turn as before
+			expect(WashSidesRules.dueOf("claws", 0.6, 0, 1, true)).to.equal(false)
+			expect(WashSidesRules.dueOf("scrub", 0.5, 0, 1, true)).to.equal(true)
+			expect(WashSidesRules.dueOf(nil, 0.6, 0, 1, true)).to.equal(false)
+			-- half a turn, whatever is left on him: his back faces the camera
+			expect(WashSidesRules.BRUSH_TURN).to.equal(math.pi)
+			expect(WashSidesRules.yawFor(brush, {}, Vector3.new(0, 1, 5))).to.equal(math.pi)
+		end)
 	end)
 end

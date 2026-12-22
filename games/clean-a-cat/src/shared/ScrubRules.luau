@@ -352,6 +352,8 @@ ScrubRules.STALL_POPS = 3 -- that many stalls in a row and the rest comes off
 -- within SIGHT_GAP of the last turn and never tried again. A front cleared fast after a turn, then a lift or a still
 -- finger, left him facing clean fur. With the switch on ScrubController looks every CLEAN_EVERY, finger down or not,
 -- and turns once the side in view is clean (sideClean), CLEAN_GAP after his last turn.
+-- (switch turnSure, issue 4019) The look itself still missed cases (a turn of nothing, mud at the water line or
+-- faded holding him at the front): with that switch on the look's rules are TurnSureRules.
 ScrubRules.CLEAN_FLAG = "turnClean"
 ScrubRules.CLEAN_EVERY = 0.25 -- seconds between two looks
 ScrubRules.CLEAN_GAP = 1 -- seconds after his last turn (the turn itself takes 0.5)
