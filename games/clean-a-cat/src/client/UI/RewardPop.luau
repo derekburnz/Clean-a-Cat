@@ -28,6 +28,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
+local CrateRules = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("CrateRules"))
 local RevealRules = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("RevealRules"))
 local ToastRules = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ToastRules"))
 
@@ -80,6 +81,7 @@ local CARD_PAD = 18
 local CARD_WORD = 46 -- the big rarity word
 local CARD_RAYS = 1.5 -- the sunburst stays nearer the picture, in its own room on the card
 local CARD_FILL = 0.06 -- the card's transparency
+RewardPop.openedKind = nil :: string? -- (popRight) the crate kind being opened, for the crate drawn on the pet card
 local NICE = Vector2.new(190, 58)
 local NICE_MIN = Vector2.new(150, 48) -- screen px
 local NICE_TEXT = 30
@@ -234,7 +236,10 @@ function RewardPop.show(
 	elseif card then
 		-- the card itself: dark, so the white outlined words read, with a thick rim in the rarity's colour
 		stack.BackgroundColor3 = if fresh then Kit.CREAM else Kit.INK
-		stack.BackgroundTransparency = CARD_FILL
+		-- (popRight, issue 3892) solid, so a menu's words never show through it
+		stack.BackgroundTransparency = if LiveFlags.isOn(ToastRules.RIGHT_FLAG)
+			then 0
+			else CARD_FILL
 		Kit.corner(stack, UDim.new(0, math.floor(24 * scale)))
 		local edge = Kit.stroke(stack, math.max(3, math.floor(6 * scale)))
 		edge.Color = Kit.RARITY_RIM[card.rarity] or rim
@@ -436,7 +441,9 @@ function RewardPop.show(
 		CrateReveal.wordOnly(rarityWord, reduced)
 	elseif fresh then
 		CrateReveal.play(holder, rarityWord, rarity, rim, reduced, function(frame: GuiObject)
-			local drawn = Icons.draw("Crate", frame)
+			local kind = RewardPop.openedKind
+			local own = kind ~= nil and LiveFlags.isOn(ToastRules.RIGHT_FLAG)
+			local drawn = Icons.draw(if own then CrateRules.icon(kind) else "Crate", frame)
 			drawn.ZIndex = 4
 		end)
 	end

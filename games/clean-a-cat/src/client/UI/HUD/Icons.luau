@@ -935,6 +935,11 @@ function Icons.check(label: ImageLabel, image: string, provider: Provider): bool
 	return read and status == Enum.AssetFetchStatus.Failure
 end
 
+-- Whether `name` is an icon this game draws (a picture or its own stand-in), not some other name.
+function Icons.has(name: string): boolean
+	return Icons.IMAGES[name] ~= nil or STAND_INS[name] ~= nil
+end
+
 function Icons.hasFailed(image: string): boolean
 	return failed[image] == true
 end

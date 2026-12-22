@@ -1,0 +1,1 @@
+- `popRight` (issue 3892): crate popups show their own crate, the CatPass level toast shows the ticket, the first crate line never lands on an open crate window, and the pet card is solid. Wants `cratePics` and `rewardPop`. No save, price or odds change. May go live once Derek has seen a Royal, a Gift and a Snow Crate popup on dev.

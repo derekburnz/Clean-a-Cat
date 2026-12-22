@@ -1,6 +1,7 @@
 --!strict
 -- ToastRules: the short notices as small cards (UI/ToastCard, switch toastCards, issue 877) and which kind of card a
 -- notice gets. Pure, so tests/specs/ToastRules.spec.luau covers it.
+local CrateRules = require(script.Parent:WaitForChild("CrateRules"))
 local RareShoutRules = require(script.Parent:WaitForChild("RareShoutRules"))
 local SupplyRules = require(script.Parent:WaitForChild("SupplyRules"))
 local SupplyViewRules = require(script.Parent:WaitForChild("SupplyViewRules"))
@@ -11,6 +12,12 @@ ToastRules.FLAG = "toastCards"
 -- (issue 1024) The big reward popup: a "You got it!" moment in the middle of the screen for a pet, a crate, a gift, a
 -- check-in day or something bought, with its picture on a sunburst, as popular Roblox games show a reward.
 ToastRules.POP_FLAG = "rewardPop"
+
+-- (issue 3892) The crate popups put right: each crate's own picture, a picture the server named is shown, the first
+-- crate's line never lands on an open crate window, and the pet card is solid (UI/RewardPop).
+ToastRules.RIGHT_FLAG = "popRight"
+-- The first crate's line (CrateController): it says where the crate is, so an open crate window makes it needless.
+ToastRules.FIRST_CRATE = "You got a crate! Open it in Pets"
 
 export type Look = "reward" | "warning" | "news" | "rare"
 
@@ -43,14 +50,43 @@ end
 
 export type Picture = { kind: "portrait" | "icon", name: string }
 
+-- (popRight) The crate kind a notice's words name ("A free Bubble Crate is waiting", "Your gift crate is here!"), the
+-- normal crate when they name none.
+local CRATE_WORDS = {
+	{ words = "royal", kind = "good" },
+	{ words = "garden", kind = "garden" },
+	{ words = "snow", kind = CrateRules.SNOW_KIND },
+	{ words = "star crate", kind = "star" },
+	{ words = "gift", kind = CrateRules.GIFT_KIND },
+}
+
+function ToastRules.crateKind(text: string): string
+	local lower = string.lower(text)
+	for _, entry in CRATE_WORDS do
+		if string.find(lower, entry.words, 1, true) ~= nil then
+			return entry.kind
+		end
+	end
+	return "normal"
+end
+
+-- (popRight) Whether the first crate's line stays away: a window that opens crates is already up.
+function ToastRules.needless(text: string, crateOpen: boolean, on: boolean): boolean
+	return on and crateOpen and text == ToastRules.FIRST_CRATE
+end
+
 -- The picture a notice shows (issue 1024: most notices came with none). `icon` is the cat or pet the server named;
 -- `isPortrait(name)` says whether a cat or pet of that name has a portrait. A notice about a pet or cat shows its
--- face; anything else shows the HUD icon of what it gives. nil only when nothing fits.
+-- face; anything else shows the HUD icon of what it gives. nil only when nothing fits. `isOn` reads the switches:
+-- (popRight) a crate shows its own picture, the one the server named or the one its words name, and an icon the server
+-- named shows when the words say nothing ("CatPass level 1! A reward waits." had an empty tab).
 function ToastRules.pictureOf(
 	text: string,
 	icon: string?,
-	isPortrait: (string) -> boolean
+	isPortrait: (string) -> boolean,
+	isOn: ((flag: string) -> boolean)?
 ): Picture?
+	local right = isOn ~= nil and isOn(ToastRules.RIGHT_FLAG)
 	if icon ~= nil and isPortrait(icon) then
 		return { kind = "portrait", name = icon }
 	end
@@ -60,6 +96,12 @@ function ToastRules.pictureOf(
 	end
 	-- a crate first: "Ginger left you a crate!" gives the crate, not the cat
 	if has("crate") then
+		if right then
+			if icon ~= nil and string.sub(icon, 1, 5) == "Crate" then
+				return { kind = "icon", name = icon }
+			end
+			return { kind = "icon", name = CrateRules.icon(ToastRules.crateKind(text), isOn) }
+		end
 		return { kind = "icon", name = "Crate" }
 	end
 	local got = string.match(text, "^You got (%w+)!")
@@ -112,6 +154,9 @@ function ToastRules.pictureOf(
 	end
 	if has("is yours") then
 		return { kind = "icon", name = "Gift" }
+	end
+	if right and icon ~= nil and icon ~= "" then
+		return { kind = "icon", name = icon }
 	end
 	return nil
 end

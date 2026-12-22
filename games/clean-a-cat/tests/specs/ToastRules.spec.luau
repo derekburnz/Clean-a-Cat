@@ -53,6 +53,43 @@ return function()
 			)
 		end)
 
+		it(
+			"shows each crate's own picture and the icon the server named (popRight, issue 3892)",
+			function()
+				local function on(_flag: string): boolean
+					return true
+				end
+				local function pic(text: string, icon: string?): string
+					local p = ToastRules.pictureOf(text, icon, function()
+						return false
+					end, on)
+					return if p then p.name else "none"
+				end
+				expect(pic("Ginger left you a crate!")).to.equal("CrateBubble")
+				expect(pic("Your gift crate is here! Thank you for joining us")).to.equal(
+					"CrateGift"
+				)
+				expect(pic("You got a Royal Crate!")).to.equal("CrateRoyal")
+				expect(pic("Snow Crate!", "CrateSnow")).to.equal("CrateSnow")
+				expect(pic("Welcome back! A free Bubble Crate is waiting in your Pets.")).to.equal(
+					"CrateBubble"
+				)
+				expect(pic("A free crate is by your tub.", "CrateRoyal")).to.equal("CrateRoyal")
+				expect(pic("CatPass level 1! A reward waits.", "CatPassTicket")).to.equal(
+					"CatPassTicket"
+				)
+				expect(pic("+40 coins", "Gift")).to.equal("Coins")
+			end
+		)
+
+		it("keeps the first crate's line off an open crate window (popRight)", function()
+			local line = ToastRules.FIRST_CRATE
+			expect(ToastRules.needless(line, true, true)).to.equal(true)
+			expect(ToastRules.needless(line, false, true)).to.equal(false)
+			expect(ToastRules.needless(line, true, false)).to.equal(false)
+			expect(ToastRules.needless("Ginger left you a crate!", true, true)).to.equal(false)
+		end)
+
 		it("shows a spa supply's picture for a supply reward (issue 1615)", function()
 			local function pic(text: string): string
 				local p = ToastRules.pictureOf(text, nil, function()
