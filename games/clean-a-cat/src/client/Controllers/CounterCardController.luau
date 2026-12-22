@@ -18,6 +18,8 @@
 -- the grumpy line (HeartController fires Moments.HeartLow for the player's own line) that cat's card heart beats
 -- with a soft glow behind it (CounterCard.pulse), so the moment shows with the sound off.
 --
+-- (switch tagLevel, issue 3911) every card and tag hangs in one row, whatever its counter place (rowOf, fitBars).
+--
 -- (switch tagInside, issue 3875) the face tags show only while the player is under their own spa's roof (outside below).
 --
 -- A card goes when its cat leaves the counter (packed back into the carrier, taken, or the figure goes) or the switch
@@ -206,11 +208,20 @@ end
 local tagMode: RarityMarkRules.Mode = "full"
 local tagClock = 0
 
+-- The counter place whose row `cat`'s card and tag hang in: its own, where every second one is lifted, or with
+-- tagLevel none, which is the one unlifted row for all.
+local function rowOf(cat: Model): unknown
+	if LiveFlags.isOn(CounterCardRules.LEVEL_FLAG) then
+		return nil
+	end
+	return cat:GetAttribute(CounterRules.PLACE_ATTRIBUTE)
+end
+
 -- (issue 1922) Tells the Take pill where the top of this cat's heart bar and tag is (RarityMarkRules.over), on the
 -- cat itself: CarryController reads it for its prompt. Set on this device only.
 local function markTop(cat: Model, entry: Shown)
 	local over = RarityMarkRules.over(
-		cat:GetAttribute(CounterRules.PLACE_ATTRIBUTE),
+		rowOf(cat),
 		entry.slim,
 		if entry.tag then tagMode else nil,
 		entry.ring,
@@ -241,6 +252,30 @@ local function sizeTags()
 				markTop(cat, entry)
 			end
 		end
+	end
+end
+
+-- (switch tagLevel, issue 3911) The slim bars hang in one row, so where the cats are close on screen they are all drawn
+-- narrower rather than over each other (CounterCardRules.slimPx). Measured with the tags, a few times a second.
+local function fitBars()
+	local camera = Workspace.CurrentCamera
+	if camera == nil or not LiveFlags.isOn(CounterCardRules.LEVEL_FLAG) then
+		return
+	end
+	local points: { Vector2 } = {}
+	local perStud = 0 -- px a stud is wide at the nearest bar
+	local halfTall = math.tan(math.rad(camera.FieldOfView) / 2)
+	for _, entry in shown do
+		local at, onScreen = camera:WorldToViewportPoint(entry.adornee.Position)
+		if entry.slim and onScreen and at.Z > 0 then
+			table.insert(points, Vector2.new(at.X, at.Y))
+			perStud = math.max(perStud, camera.ViewportSize.Y / (2 * halfTall * at.Z))
+		end
+	end
+	local tall = CounterCardRules.SLIM_SIZE.Y * perStud + CounterCardRules.SLIM_PX.Y
+	local px = CounterCardRules.slimPx(CounterCardRules.barRoom(points, tall), perStud)
+	for _, entry in shown do
+		entry.card.wide(px)
 	end
 end
 
@@ -439,7 +474,7 @@ local function add(cat: Instance, figure: Model)
 	local function placeTag()
 		local tag = entry.tag
 		if tag then
-			tag.place(model:GetAttribute(CounterRules.PLACE_ATTRIBUTE), slim)
+			tag.place(rowOf(model), slim)
 		end
 		markTop(model, entry)
 	end
@@ -451,7 +486,7 @@ local function add(cat: Instance, figure: Model)
 	end
 	local function check()
 		if onCounter(model, figure) and on() then
-			entry.card.place(model:GetAttribute(CounterRules.PLACE_ATTRIBUTE))
+			entry.card.place(rowOf(model))
 			placeTag()
 			redraw(model)
 			tintMats()
@@ -482,10 +517,11 @@ local function add(cat: Instance, figure: Model)
 			figure:GetAttributeChangedSignal(LineRecord.DIRT):Connect(faceTag)
 		)
 	end
-	entry.card.place(model:GetAttribute(CounterRules.PLACE_ATTRIBUTE))
+	entry.card.place(rowOf(model))
 	placeTag()
 	redraw(model)
 	tintMats()
+	fitBars()
 	if entry.tag then
 		sizeTags()
 		fitTags()
@@ -609,6 +645,7 @@ function CounterCardController.Start()
 	local flags: { string } = {
 		CounterCardRules.FLAG,
 		CounterCardRules.SLIM_FLAG,
+		CounterCardRules.LEVEL_FLAG,
 		RarityMarkRules.FLAG,
 		RarityMarkRules.RING_FLAG,
 		RarityMarkRules.ALWAYS_FLAG,
@@ -656,6 +693,7 @@ function CounterCardController.Start()
 		if tagClock >= RarityMarkRules.ROOM_SECONDS then
 			tagClock = 0
 			if next(shown) ~= nil then
+				fitBars()
 				fitTags()
 			end
 		end
