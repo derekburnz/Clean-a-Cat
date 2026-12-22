@@ -141,7 +141,8 @@ local OUTLINE_ROOM = 4 -- (tabRowFirst) design px a grown list's edge keeps from
 Window.TALLEST_ATTR = "TallestTab" -- (tabRowStill) a ScrollingFrame's attribute: its tallest tab's rows, design px
 -- (slotsFill, issue 3880) a ScrollingFrame's attribute, true: its own window keeps its height in step with the list
 -- beside it (the Pets window's slot list follows the pets list), so placement neither trims (windowRoom) nor grows
--- (windowBig) it. Trimmed as the taller of the two, it left the card as tall as before and the window past the bottom.
+-- (windowBig) it, nor gives it back a height from before (windowSteady). Trimmed as the taller of the two, it left
+-- the card as tall as before and the window past the bottom.
 Window.FOLLOWS_ATTR = "FollowsList"
 -- Switch tapOutClose (issue 2533, Derek: "make it close if someone clicks somewhere outside of the menu not just the X
 -- as good qol improvements"; it replaces the old rule that only the X closes a window): a tap on the dim around a
@@ -573,6 +574,7 @@ local function keepAgain(w: Window)
 			and math.abs(item.Size.Y.Offset - entry.from) < 0.5
 			and math.abs(entry.to - entry.from) >= 0.05
 			and rowsOf(item) == entry.rows
+			and item:GetAttribute(Window.FOLLOWS_ATTR) ~= true -- (slotsFill) its own window sizes it now
 		then
 			local size = item.Size
 			item.Size = UDim2.new(size.X.Scale, size.X.Offset, 0, entry.to)

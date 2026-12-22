@@ -6,11 +6,12 @@
 --   PetsSlotsFillPlain: three pets, nothing to fuse, no crate.
 --   PetsSlotsFillMany: thirty pets, Fuse all and the crates row.
 --   PetsSlotsFillNone: no pet at all (no Equip Best, "No pets yet" in the list's place) and the crates row.
---   PetsSlotsFillPop: the first one opened fresh; both lists keep one height from the first frame to the settled
---   window (issue 3280).
+--   PetsSlotsFillPop: the first one opened a second time; both lists keep one height from the first frame to the
+--   settled window (issue 3280).
 -- Each fails (a script error, which the gate counts) when the slot list has rows out of sight while its column ends
--- more than 2 px above the columns' foot (the blank band), or when fewer than two whole rows (You and a helper)
--- stand in its view. A size or switch state with no Pets window is left out.
+-- more than 2 px above the columns' foot (the blank band) or the card ends more than 8 px above the room's foot (room
+-- the rows could have), or when fewer than two whole rows (You and a helper) stand in its view. A size or switch
+-- state with no Pets window is left out.
 local h = ...
 
 -- outside dev's switch state: the window's own switches and the placement chain, as dev has them
@@ -30,6 +31,13 @@ local CHAIN = {
 	"windowBig",
 	"windowRoom",
 	"windowSteady",
+	"tabRoom",
+	"underBar",
+	"tallTuck",
+	"groupRoom",
+	"tabFill",
+	"roomFill",
+	"fillNoLift",
 	"menuEdgeFit",
 	"roomEdge",
 	"pets",
@@ -59,18 +67,16 @@ local CHAIN = {
 
 local KINDS = { "Midas", "Ooze", "Angler", "Dragon", "King" }
 
+-- the open Pets window's two columns, its card and its layer (the room under the top bar), or nil
 local function columnsOf()
 	local gui = game:GetService("Players").LocalPlayer:FindFirstChildOfClass("PlayerGui")
 	for _, piece in gui:GetDescendants() do
-		if
-			piece.Name == "Pets"
-			and piece:IsA("GuiObject")
-			and piece.Visible
-			and piece:FindFirstChild("Holder")
-		then
-			local columns = piece:FindFirstChild("Columns", true)
+		if piece.Name == "Pets" and piece:IsA("GuiObject") and piece.Visible then
+			local holder = piece:FindFirstChild("Holder")
+			local card = holder and holder:FindFirstChild("Card")
+			local columns = card and card:FindFirstChild("Columns", true)
 			if columns and columns:FindFirstChild("Own") and columns:FindFirstChild("Slots") then
-				return columns
+				return columns, card, piece
 			end
 		end
 	end
@@ -109,7 +115,7 @@ local function open(many, crates, fuse)
 end
 
 local function check(what)
-	local columns = columnsOf()
+	local columns, card, layer = columnsOf()
 	if columns == nil then
 		return -- this size or state has no Pets window
 	end
@@ -139,6 +145,20 @@ local function check(what)
 				hidden,
 				rows,
 				band,
+				list.AbsoluteSize.Y
+			),
+			0
+		)
+	end
+	local spare = foot(layer) - foot(card)
+	if hidden > 0 and spare > 8 then
+		error(
+			string.format(
+				"slotsFill: %s: %d of %d slot rows are cut or out of sight while the card ends %.1f px above the room's foot (list %.1f px tall)",
+				what,
+				hidden,
+				rows,
+				spare,
 				list.AbsoluteSize.Y
 			),
 			0
@@ -188,7 +208,15 @@ return {
 		{
 			"PetsSlotsFillPop",
 			function()
+				-- opened once and settled, then again: the fill of a first open after the pets changed is a pass late
 				open(3, 9, true)
+				h.UIShim.advance(1.2)
+				if columnsOf() == nil then
+					return
+				end
+				h.UI.closeAll()
+				h.UIShim.advance(1.5)
+				h.UI.open("Pets")
 				local seen = {}
 				for _, step in { 0.02, 0.03, 0.05, 0.1, 0.2, 1 } do
 					h.UIShim.advance(step)
