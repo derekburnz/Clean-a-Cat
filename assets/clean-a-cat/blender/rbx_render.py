@@ -216,6 +216,8 @@ def render(items, path, width=1600, height=800, cam_from=(0, 6, -14), look_at=(0
         ob = bpy.data.objects.new(p["name"] or "part", meshes[p["shape"]])
         ob.matrix_world = mathutils.Matrix((_SWAP @ p["m"] @ np.diag([size[0], size[1], size[2], 1.0])).tolist())
         ob.color = _linear(p["color"], p["alpha"])
+        if p.get("open"):  # seen, but lets the light through (a ceiling over a lit room)
+            ob.visible_shadow = ob.visible_diffuse = False
         scene.collection.objects.link(ob)
     cam_data = bpy.data.cameras.new("cam")
     if ortho:
