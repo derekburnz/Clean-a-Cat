@@ -1,0 +1,1 @@
+- New event banner at the top middle (dayStart, issue 3948): `client/UI/DayStart.luau` (the banner), `client/UI/DayBanner.luau` (when it may show, what it waits for, its place in the top bar row), `shared/DayViewRules.luau` (`hello`, the words), gate scenes `tools/cloudcheck/uigate-scenes/DayStart.luau`.
