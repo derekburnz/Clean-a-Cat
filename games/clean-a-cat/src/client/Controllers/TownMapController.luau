@@ -82,8 +82,12 @@ local function away(): boolean
 	return TownMapRules.away(offset, measured.size)
 end
 
+-- Whether a cat keeps the player from a trip (with homeDoorCat, only one in their arms).
 local function carrying(): boolean
-	return player:GetAttribute(CarryRules.ATTRIBUTE) ~= nil
+	return TownMapRules.carried(
+		player:GetAttribute(CarryRules.ATTRIBUTE),
+		LiveFlags.isOn(TownMapRules.DOOR_FLAG)
+	)
 end
 
 local veil: Frame? = nil
@@ -184,6 +188,7 @@ function TownMapController.Start()
 	refreshSpas()
 	task.spawn(function()
 		while true do
+			UI.setTownCarrying(carrying()) -- does nothing unless it changed: the switch homeDoorCat can turn any time
 			UI.setTownHome(usable() and away())
 			task.wait(CHECK_SECONDS)
 		end
