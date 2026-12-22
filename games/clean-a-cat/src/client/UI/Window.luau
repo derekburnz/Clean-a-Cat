@@ -437,7 +437,7 @@ end
 type Kept = { from: number, to: number, rows: number }
 local kept: { [Frame]: { room: string, items: { [string]: Kept } } } = {}
 -- (windowSteady, issue 3868) What each card held (design px, without its fill) while its lists stood as its window drew
--- them (`bare`), and once placement had grown or trimmed one (`placed`; nil until measured after that change).
+-- them (`bare`), and once placement had grown one (`placed`; nil until measured after that change).
 local holds: { [Frame]: { bare: number, placed: number? } } = {}
 
 local function rowsOf(item: Instance): number
@@ -513,9 +513,10 @@ local function setHeight(w: Window, item: GuiObject, height: number)
 	end
 end
 
--- (windowSteady, issue 3868) True while a list or box in `w`'s body stands at a height placement gave it, not at the
--- one its window drew.
-local function listPlaced(w: Window): boolean
+-- (windowSteady, issue 3868) True while a list or box in `w`'s body stands taller than its window drew it (windowBig).
+-- Not one trimmed to the room: its window drew more fill than there is room for, and asking for less each time ran the
+-- Advent card 11 px past the bottom of a 667 x 375 phone.
+local function listGrown(w: Window): boolean
 	local book = kept[w.card]
 	if book == nil then
 		return false
@@ -524,7 +525,7 @@ local function listPlaced(w: Window): boolean
 		local item = findPath(w.body, path)
 		if
 			item
-			and math.abs(entry.to - entry.from) >= 0.05
+			and entry.to - entry.from >= 0.05
 			and math.abs(item.Size.Y.Offset - entry.to) < 0.05
 		then
 			return true
@@ -542,7 +543,7 @@ local function heldBare(w: Window, now: number): number
 		return now
 	end
 	local hold = holds[w.card]
-	if hold == nil or not listPlaced(w) then
+	if hold == nil or not listGrown(w) then
 		holds[w.card] = { bare = now, placed = nil }
 		return now
 	end
