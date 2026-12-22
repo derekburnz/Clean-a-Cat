@@ -173,11 +173,13 @@ end
 -- (grids) a grid inside the list with few cells is drawn larger (a UIScale on it, its width cut to match, so it
 -- takes no more room across), as far as its rows still fit the list's box: RoomFillRules.gridZoom
 local ZOOM_NAME = "RoomFillZoom"
+RoomFill.MOST_ATTR = "RoomFillMost" -- set on a grid that may grow past RoomFillRules.MOST_ZOOM: its own most
 local SIZE_ATTR = "RoomFillSize" -- the grid's own Size, kept while it is drawn larger
 
 local function zoomGrid(list: GuiObject, inner: GuiObject, layout: UIGridLayout, on: boolean)
 	local zoom = inner:FindFirstChild(ZOOM_NAME) :: UIScale?
 	local kept = inner:GetAttribute(SIZE_ATTR)
+	local most: unknown = inner:GetAttribute(RoomFill.MOST_ATTR)
 	local size = if zoom and typeof(kept) == "UDim2" then kept else inner.Size
 	local k = 1
 	if on and list.Visible and list.AbsoluteSize.Y > 0 then
@@ -202,7 +204,8 @@ local function zoomGrid(list: GuiObject, inner: GuiObject, layout: UIGridLayout,
 			layout.CellSize.X.Offset,
 			layout.CellSize.Y.Offset,
 			math.max(layout.CellPadding.X.Offset, gapY),
-			pads
+			pads,
+			if type(most) == "number" then most else nil
 		)
 		local now = if zoom then zoom.Scale else 1
 		if math.abs(k - now) < 0.01 then

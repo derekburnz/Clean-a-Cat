@@ -1,0 +1,1 @@
+- `looksOwned` (issue 3921): the Looks window lists only the looks the player owns, no locked tiles and no All and Mine chips; a tab with none owned shows the CatPass picture. Client only, best with looksBare. No upload, remote or save change. May go live once Derek has seen it on dev.

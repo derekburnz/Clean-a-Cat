@@ -4,7 +4,7 @@ One job: build or fix one `gameplay` issue in Luau, server authoritative, behind
 
 ## Inputs
 - Working: the issue, and its spec in `docs/design/clean-a-cat/` if it names one.
-- Derek's preferences, always (his dated calls; Review-QA sends back a PR that goes against one): `library/vault/preferences/wash-loop.md`, `library/vault/preferences/world-and-town.md`, `library/vault/preferences/game-and-store.md`.
+- Derek's preferences, always (his dated calls; Review-QA sends back a PR that goes against one): `library/vault/preferences/pets-and-crates.md` (pets, crates and rolls), `library/vault/preferences/wash-loop.md`, `library/vault/preferences/world-and-town.md`, `library/vault/preferences/game-and-store.md`.
 - Reference, always: skills `luau-conventions`, `remote-security-checklist`, `merge-and-publish`.
 - Reference, by kind of work:
   - a remote, purchase or world interaction: `remote-security-checklist` (already above), `monetization-policy` if it costs Robux or is random
