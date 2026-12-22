@@ -5,6 +5,7 @@
 -- rest. It fails when the picture is under 15% of the screen's height or 56 px, when the photo leaves the screen,
 -- sits under the top bar or over the touch controls' zones, or covers the middle of the cat. The second opens the
 -- recap card and flies the print: it fails when the print does not land on the card's portrait. The third (switch
+-- printBack, issue 3901) is the first with the print popped from the middle of the camera's back. The last (switch
 -- printGone, issue 3500) opens the recap card and steps the print to the card's moment: it fails when any of the
 -- print still draws over the recap.
 -- The layer is PhotoFx's own (CleanACat_Fx_PhotoFlash); the world is a model of the game's, as in WashHints.
@@ -22,6 +23,7 @@ local SEAT = Vector3.new(0, 1.5, 0) -- the tub's floor; the tub at the origin, f
 local PHOTO_SPOT = CFrame.new(-4.5, 0, -1) -- ScrubController PHOTO_SPOT
 local PHOTO_HIT = Vector3.new(2.2, 3.4, 2.2) -- ScrubController PHOTO_HIT_SIZE
 local CAMERA_TOP = 2.44 + 0.88 / 2 -- studs over the camera's foot: its body's top (CleanACat_Prop_PhotoCamera)
+local CAMERA_BACK = Vector3.new(0, 2.44, 0) -- its body's middle; the back face is 0.35 further from the tub
 local CAT = Vector3.new(2.1, 3.0, 2.3) -- a usual cat's box in the tub
 local OUT = 0.84 -- the print's ticks with washFinal
 local LAYER = "CleanACat_Fx_PhotoFlash"
@@ -44,8 +46,9 @@ local function layer()
 	return g
 end
 
--- The wash camera on a usual cat; returns the cat's middle on the screen and the photo camera's top there.
-local function frame()
+-- The wash camera on a usual cat; returns the cat's middle on the screen and the photo camera's top there (`back`: the
+-- middle of its back, the side away from the tub).
+local function frame(back)
 	h.UIShim.setProjecting(true)
 	local middle = SEAT + Vector3.new(0, CAT.Y / 2, 0)
 	local distance = WashScreenRules.frontDistance(CAT.Y, FOV)
@@ -66,7 +69,11 @@ local function frame()
 		CFrame.new(middle),
 		CAT
 	)
-	local top = cam:WorldToViewportPoint(foot + Vector3.new(0, CAMERA_TOP, 0))
+	local leaves = foot + Vector3.new(0, CAMERA_TOP, 0)
+	if back then
+		leaves = foot + CAMERA_BACK + Vector3.new(foot.X, 0, foot.Z).Unit * 0.35
+	end
+	local top = cam:WorldToViewportPoint(leaves)
 	local cat = cam:WorldToViewportPoint(middle)
 	return Vector2.new(cat.X, cat.Y), Vector2.new(top.X, top.Y)
 end
@@ -77,51 +84,58 @@ local function box(photo, root)
 	return at.X, at.Y, at.X + photo.AbsoluteSize.X, at.Y + photo.AbsoluteSize.Y
 end
 
+-- The photo popped and at rest on the screen, out of the camera's top or (`back`) its back
+local function atRest(back)
+	h.hud(true)
+	local cat, top = frame(back)
+	local view = workspace.CurrentCamera.ViewportSize
+	local g = layer()
+	shown = BigPrint.show(g, top, false)
+	shown.step(0.5, OUT) -- popped, developed, at rest
+	local root = g:FindFirstChild("BigPrint")
+	local photo = root and root:FindFirstChild("Photo")
+	local picture = photo and photo:FindFirstChild("Picture")
+	if not picture or not picture:FindFirstChild("Portrait") then
+		error("bigPrint: no photo with a portrait on the screen")
+	end
+	local side = picture.AbsoluteSize.Y
+	if side < 56 or side < view.Y * 0.15 then
+		error(
+			string.format("bigPrint: the picture is %.0f px on a %.0f px high screen", side, view.Y)
+		)
+	end
+	local x1, y1, x2, y2 = box(photo, root)
+	local inset = GuiService:GetGuiInset().Y
+	if x1 < 200 or x2 > view.X - 200 or y1 < inset or y2 > view.Y then
+		error(
+			string.format(
+				"bigPrint: the photo at (%.0f, %.0f)-(%.0f, %.0f) leaves the screen's clear middle (%.0f x %.0f)",
+				x1,
+				y1,
+				x2,
+				y2,
+				view.X,
+				view.Y
+			)
+		)
+	end
+	if cat.X > x1 and cat.X < x2 and cat.Y > y1 and cat.Y < y2 then
+		error("bigPrint: the photo covers the middle of the cat")
+	end
+end
+
 return {
 	scenes = {
 		{
 			"BigPrintAtRest",
 			function()
-				h.hud(true)
-				local cat, top = frame()
-				local view = workspace.CurrentCamera.ViewportSize
-				local g = layer()
-				shown = BigPrint.show(g, top, false)
-				shown.step(0.5, OUT) -- popped, developed, at rest
-				local root = g:FindFirstChild("BigPrint")
-				local photo = root and root:FindFirstChild("Photo")
-				local picture = photo and photo:FindFirstChild("Picture")
-				if not picture or not picture:FindFirstChild("Portrait") then
-					error("bigPrint: no photo with a portrait on the screen")
-				end
-				local side = picture.AbsoluteSize.Y
-				if side < 56 or side < view.Y * 0.15 then
-					error(
-						string.format(
-							"bigPrint: the picture is %.0f px on a %.0f px high screen",
-							side,
-							view.Y
-						)
-					)
-				end
-				local x1, y1, x2, y2 = box(photo, root)
-				local inset = GuiService:GetGuiInset().Y
-				if x1 < 200 or x2 > view.X - 200 or y1 < inset or y2 > view.Y then
-					error(
-						string.format(
-							"bigPrint: the photo at (%.0f, %.0f)-(%.0f, %.0f) leaves the screen's clear middle (%.0f x %.0f)",
-							x1,
-							y1,
-							x2,
-							y2,
-							view.X,
-							view.Y
-						)
-					)
-				end
-				if cat.X > x1 and cat.X < x2 and cat.Y > y1 and cat.Y < y2 then
-					error("bigPrint: the photo covers the middle of the cat")
-				end
+				atRest(false)
+			end,
+		},
+		{
+			"BigPrintFromBack",
+			function()
+				atRest(true)
 			end,
 		},
 		{
@@ -197,7 +211,9 @@ return {
 				end
 				early.destroy()
 				if roots > 0 then
-					error("printGone: the photo draws over a recap that showed before the print's end")
+					error(
+						"printGone: the photo draws over a recap that showed before the print's end"
+					)
 				end
 			end,
 		},

@@ -1,0 +1,1 @@
+- `cardSooner` (issue 3901): no upload, no remote, no save field, no server change (PhotoBeatRules; client Effects/PhotoFx). The wash score card comes 0.3 s sooner after the photo print. Needs `photoBeat`; without it the print is already shorter. Touches the first session: live on Derek's word after he finished a wash on dev and liked the pace.

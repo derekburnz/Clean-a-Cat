@@ -70,6 +70,11 @@ RarityMarkRules.SCALE_STEP = 0.025 -- sizes go in steps of this, so a tag is red
 -- every size scaleAt gives is BIG_BY times as big: 1.7 up close (a 68 px face), never under 0.9 far off.
 RarityMarkRules.BIG_FLAG = "tagBig"
 RarityMarkRules.BIG_BY = 2
+-- (switch tagInside, issue 3875, with tagAlways; Derek 2026-12-22: "cat bubbles show too far away outside spa") With
+-- it on the tags show only while the player is in their own spa (its roof over them, client/Spa/OwnRoof): the tag is
+-- drawn on top of everything, so from the town it showed through the spa's front wall.
+RarityMarkRules.INSIDE_FLAG = "tagInside"
+RarityMarkRules.OUT_SECONDS = 0.4 -- out from under the roof this long before the tags go: a gap overhead is no exit
 
 export type Shape = "dot" | "leaf" | "diamond" | "star" | "crown" | "sparkle"
 export type Mode = "full" | "gem" | "none"
@@ -184,6 +189,16 @@ end
 -- Are the tags BIG_BY times their tagAlways size, for `isOn`? Only with tagAlways, which sizes them.
 function RarityMarkRules.big(isOn: (string) -> boolean): boolean
 	return isOn(RarityMarkRules.BIG_FLAG) and RarityMarkRules.always(isOn)
+end
+
+-- Do the tags show only from inside the spa, for `isOn`? Only with tagAlways, whose reach goes past the front wall.
+function RarityMarkRules.insideOnly(isOn: (string) -> boolean): boolean
+	return isOn(RarityMarkRules.INSIDE_FLAG) and RarityMarkRules.always(isOn)
+end
+
+-- (tagInside) Are the tags hidden `outFor` seconds after the own spa's roof was last over the player? 0 under it.
+function RarityMarkRules.hiddenOutside(outFor: number): boolean
+	return outFor >= RarityMarkRules.OUT_SECONDS
 end
 
 -- Is the tag the face in its ring alone, for `isOn`?

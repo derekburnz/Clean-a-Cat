@@ -9,10 +9,20 @@
 -- A tap cannot close the pop-up before CLOSE_AFTER, so a tap that sped the roll never skips the prize. Nothing here
 -- is random, nothing blinks (each piece appears once and stays) and there is no near miss: the reward was fixed before
 -- the roll began. The odds button is never covered. Reduced Motion draws it all still at once.
+-- Switch giftTick (issue 3896, Derek 2026-12-22: "presents around map should pop up the checkmark to clear it faster"):
+-- the roll is shorter at the same card speed, and the tick comes in with the prize instead of after the stars, name and
+-- pill, which still play; the tick closes from its first frame. With no tap the tick is in under 3 s, not 5 to 6.
+-- A tap skips the animation ("making tapping/clicking in gift menu skip animation", Derek 2026-12-22): from the roll
+-- straight to the prize with every piece in, and the next tap closes.
 -- Pure, so tests/specs/GiftRevealRules.spec.luau covers it.
 local GiftRevealRules = {}
 
 GiftRevealRules.FLAG = "giftReveal"
+
+GiftRevealRules.TICK_FLAG = "giftTick"
+GiftRevealRules.TICK_ROLL = 2.2 -- (giftTick) seconds the strip rolls
+GiftRevealRules.TICK_HOLD = 0.25 -- (giftTick) seconds the won card stays under the marker before the reveal
+GiftRevealRules.TICK_AT = 0.2 -- (giftTick) seconds after the lift starts: the tick, whatever the rarity
 
 GiftRevealRules.HOLD = 0.4 -- seconds the won card stays big under the marker before the lift
 GiftRevealRules.LIFT = 0.3 -- seconds the prize takes from the strip's row up to its place
@@ -95,6 +105,32 @@ end
 -- Whether a tap may close the pop-up `t` seconds after the lift started: only once the tick button is in.
 function GiftRevealRules.mayClose(rarity: string, t: number): boolean
 	return t >= GiftRevealRules.okAt(rarity) + GiftRevealRules.PIECE_POP
+end
+
+-- (giftTick) Whether a tap may close the pop-up `t` seconds after the lift started. The tick itself works from the
+-- frame it shows; a tap on the dim waits until the tick has popped in, so taps that sped the roll do not skip the prize.
+-- After a skip (`skipped`) the tick is in at once.
+function GiftRevealRules.tickMayClose(t: number, onTick: boolean, skipped: boolean?): boolean
+	if onTick and skipped then
+		return true
+	end
+	return t >= GiftRevealRules.TICK_AT + (if onTick then 0 else GiftRevealRules.PIECE_POP)
+end
+
+-- (giftTick) Seconds after the lift starts by which every piece of the reveal is in: where a skip jumps to.
+function GiftRevealRules.settledAt(rarity: string): number
+	return GiftRevealRules.okAt(rarity) + GiftRevealRules.PIECE_POP
+end
+
+-- (giftTick) How far along the strip a roll of `seconds` starts, so it moves as fast as one of `full` seconds that
+-- starts at `first`: a shorter roll passes fewer cards, never faster ones.
+function GiftRevealRules.rollFrom(
+	first: number,
+	stop: number,
+	seconds: number,
+	full: number
+): number
+	return stop - (stop - first) * math.clamp(seconds / full, 0, 1)
 end
 
 -- A piece's size `t` seconds after its own start: 0.5, a little past 1, then 1.

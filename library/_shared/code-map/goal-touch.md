@@ -1,0 +1,1 @@
+- Goal card Go works by touch (switch `goalTouch`, issue 3877): `src/client/UI/HUD/QuestTracker.luau` (`redraw`: the `StartedTap` button's ZIndex over the card, `card.Active`); gate scene `tools/cloudcheck/uigate-scenes/GoalTouch.luau`.

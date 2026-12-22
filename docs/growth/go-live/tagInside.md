@@ -1,0 +1,1 @@
+- `tagInside` (issue 3875): needs `tagAlways` (with `rarityMark`). The face bubbles over waiting cats show only while the player is inside their own spa. May go live once Derek has walked out of his spa on dev with cats waiting, seen the bubbles go just past the door and come back on the way in.

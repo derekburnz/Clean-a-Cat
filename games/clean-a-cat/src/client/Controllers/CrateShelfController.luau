@@ -93,7 +93,7 @@ local function decorCard(): CrateShelfRules.Card?
 		doesIcon = "ShopBuildPottedPlants",
 		doesText = "New decor",
 		fromIcon = "TownPinStall",
-		fromText = "Travelling Stall",
+		fromText = "Market",
 		pets = {},
 		rare = chance,
 		rareLine = if #open > 0

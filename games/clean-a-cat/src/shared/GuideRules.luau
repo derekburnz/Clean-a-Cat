@@ -309,16 +309,7 @@ local VARIETY_AFTER: { [string]: { Step } } = {
 		step("findGift", "Find your gift", 1, 40, "Gift", nil, "townRing"),
 	},
 	petJo = {
-		step(
-			"visitStall",
-			"Visit the Travelling Stall",
-			1,
-			30,
-			"TownPinStall",
-			nil,
-			"townRing",
-			"townStall"
-		),
+		step("visitStall", "Visit the Market", 1, 30, "TownPinStall", nil, "townRing", "townStall"),
 	},
 	dirty1 = {
 		step("crates3", "Open 3 crates", 3, 60, "Crate", "crate", "pets"),

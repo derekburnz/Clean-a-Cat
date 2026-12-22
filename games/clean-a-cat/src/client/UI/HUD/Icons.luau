@@ -24,6 +24,11 @@ Icons.IMAGES = {
 	Star = "rbxassetid://79608175953496",
 	Paw = "rbxassetid://107223055953057",
 	Heart = "rbxassetid://76458853696811",
+	-- (feedbackPics, issue 3889) the Send feedback choices: a worried cat, a ladybug, a light bulb (hud_icons.py;
+	-- gate PR 3902, group upload run 51088832925)
+	Stuck = "rbxassetid://109487196574251",
+	Bug = "rbxassetid://78923496344895",
+	Idea = "rbxassetid://98420296585104",
 	-- the like how-to's loop (issue 869): no hands (Model-Agent's PR 976); the filled heart is the approved Heart, the
 	-- grey heart and the tap dot passed Review-QA's image gate (upload-asset run 45940088945)
 	HeartFilled = "rbxassetid://76458853696811",
@@ -390,6 +395,9 @@ local STAND_INS: { [string]: StandIn } = {
 	Paw = { glyph = "🐾", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	PassStar = { glyph = "⭐", fill = Color3.fromHex("BFF5E6"), round = true }, -- (pawLess) until its upload lands
 	Heart = { glyph = "💗", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
+	Stuck = { glyph = "😿", fill = Color3.fromHex("FFFFFF"), round = true, bare = true }, -- (feedbackPics)
+	Bug = { glyph = "🐞", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
+	Idea = { glyph = "💡", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	-- (thankYouItem, issue 2426) the Thank You card's gold heart: a glyph only, nothing to upload
 	ThankYouHeart = { glyph = "💛", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	-- the like how-to's loop (issue 869) until Model-Agent's icons are uploaded
@@ -935,6 +943,11 @@ function Icons.check(label: ImageLabel, image: string, provider: Provider): bool
 	return read and status == Enum.AssetFetchStatus.Failure
 end
 
+-- Whether `name` is an icon this game draws (a picture or its own stand-in), not some other name.
+function Icons.has(name: string): boolean
+	return Icons.IMAGES[name] ~= nil or STAND_INS[name] ~= nil
+end
+
 function Icons.hasFailed(image: string): boolean
 	return failed[image] == true
 end
@@ -1155,6 +1168,42 @@ function Icons.draw(name: string, parent: GuiObject, faded: boolean?): GuiObject
 		return label
 	end
 	return drawStandIn(name, parent, fade)
+end
+
+-- (switch hudReady, issue 3872) Icon `name` in `parent` as Icons.draw puts it, with its drawn stand-in under it for as
+-- long as `late(image)` is true and the picture has not come down, so the place is never empty. Returns what draws
+-- the cover again when `late` changes.
+function Icons.drawCovered(
+	name: string,
+	parent: GuiObject,
+	late: (image: string) -> boolean
+): () -> ()
+	local icon = Icons.draw(name, parent)
+	if not icon:IsA("ImageLabel") then
+		return function() end
+	end
+	local label = icon :: ImageLabel
+	local cover: Frame? = nil
+	local function look()
+		-- read as any: false until Roblox can draw it, nil where IsLoaded is not known (the UI gate)
+		local want = label.Parent ~= nil and (label :: any).IsLoaded == false and late(label.Image)
+		if want and cover == nil then
+			local box = Instance.new("Frame")
+			box.Name = "Cover"
+			box.BackgroundTransparency = 1
+			box.Size = UDim2.fromScale(1, 1)
+			box.Parent = parent
+			drawStandIn(name, box, 0)
+			cover = box
+		elseif not want and cover then
+			cover:Destroy()
+			cover = nil
+		end
+	end
+	label:GetPropertyChangedSignal("IsLoaded"):Connect(look)
+	label.AncestryChanged:Connect(look) -- failed: Icons put the stand-in in its place, so the cover goes
+	look()
+	return look
 end
 
 function drawStandIn(name: string, parent: GuiObject, fade: number): GuiObject
