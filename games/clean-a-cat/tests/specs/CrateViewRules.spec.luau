@@ -159,6 +159,27 @@ return function()
 			expect(CrateViewRules.fuseIds(groups[2])).to.equal(nil)
 		end)
 
+		it("keeps pets that are away out of a tile's fuse and puts them last (issue 3861)", function()
+			local four: { CrateRules.Pet } = {
+				{ id = 1, kind = "Clover", star = 1 },
+				{ id = 2, kind = "Clover", star = 1 },
+				{ id = 3, kind = "Clover", star = 1 },
+				{ id = 4, kind = "Clover", star = 1 },
+			}
+			local group = CrateViewRules.groups(four, { [1] = true })[1]
+			expect(group.count).to.equal(4)
+			expect(group.canFuse).to.equal(true)
+			expect(group.free[1]).to.equal(2)
+			expect(group.ids[4]).to.equal(1)
+			local tiles = CrateViewRules.tiles(four, true, { [1] = true })
+			expect(#tiles).to.equal(4)
+			for _, id in CrateViewRules.fuseIds(tiles[1]) :: { number } do
+				expect(id).never.to.equal(1)
+			end
+			-- two away: only two are home, so no Fuse
+			expect(CrateViewRules.groups(four, { [1] = true, [2] = true })[1].canFuse).to.equal(false)
+		end)
+
 		it("lists you, then the helpers, locking those not hired", function()
 			local rows = CrateViewRules.slotRows(pets, { Jo = true })
 			expect(#rows).to.equal(4)

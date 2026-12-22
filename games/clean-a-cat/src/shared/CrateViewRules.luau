@@ -454,7 +454,7 @@ export type Group = {
 	ids: { number }, -- the pets' ids, the ones in a slot first (a fuse keeps the first, so a slotted pet stays put)
 	free: { number }, -- the ids not in any slot
 	slots: { string }, -- the slots holding one of these
-	canFuse: boolean, -- three or more, below the top star
+	canFuse: boolean, -- three or more at home, below the top star
 	own: number?, -- with petSingles: the one pet this tile is (its id), nil for a stacked tile
 }
 
@@ -476,10 +476,16 @@ local function boostPercent(kind: string, star: number): string
 	return `+{math.floor(CrateRules.boost(kind, star) * 100 + 0.5)}%`
 end
 
--- The player's pets as one group per kind and star: rarest first, then the higher star, then by name.
-function CrateViewRules.groups(pets: { CrateRules.Pet }): { Group }
+-- The player's pets as one group per kind and star: rarest first, then the higher star, then by name. The pets in
+-- `away` (asleep in the Cat Hotel or out on an expedition) come last in `ids` and `free` and do not count for a fuse,
+-- so a tap on a tile uses its pets that are home (issue 3861).
+function CrateViewRules.groups(
+	pets: { CrateRules.Pet },
+	away: { [number]: boolean }?
+): { Group }
 	local byKey: { [string]: Group } = {}
 	local out: { Group } = {}
+	local gone: { [string]: { number } } = {} -- each group's away pets, by its key
 	for _, pet in pets do
 		local rarity = CrateRules.rarityOf(pet.kind)
 		if rarity then
@@ -506,6 +512,10 @@ function CrateViewRules.groups(pets: { CrateRules.Pet }): { Group }
 			if pet.slot then
 				table.insert(group.ids, 1, pet.id)
 				table.insert(group.slots, pet.slot)
+			elseif away and away[pet.id] then
+				local list = gone[key] or {}
+				gone[key] = list
+				table.insert(list, pet.id)
 			else
 				table.insert(group.ids, pet.id)
 				table.insert(group.free, pet.id)
@@ -513,7 +523,11 @@ function CrateViewRules.groups(pets: { CrateRules.Pet }): { Group }
 		end
 	end
 	for _, group in out do
-		group.canFuse = group.count >= CrateRules.FUSE_COUNT and group.star < CrateRules.MAX_STAR
+		group.canFuse = #group.ids >= CrateRules.FUSE_COUNT and group.star < CrateRules.MAX_STAR
+		for _, id in gone[group.key] or {} do
+			table.insert(group.ids, id)
+			table.insert(group.free, id)
+		end
 	end
 	table.sort(out, function(a: Group, b: Group): boolean
 		local ra, rb = RARITY_ORDER[a.rarity] or 9, RARITY_ORDER[b.rarity] or 9
@@ -540,8 +554,12 @@ end
 -- petSingles, issue 1035, Derek: "they shouldnt stack like 2x copies"): one tile per pet, in the same order, each
 -- counting 1. Its ids start with its own, then its twins', so Fuse on it fuses this pet with two of the same; only the
 -- first tile of three or more twins shows Fuse, so a row of three has one Fuse and not three.
-function CrateViewRules.tiles(pets: { CrateRules.Pet }, singles: boolean): { Group }
-	local groups = CrateViewRules.groups(pets)
+function CrateViewRules.tiles(
+	pets: { CrateRules.Pet },
+	singles: boolean,
+	away: { [number]: boolean }?
+): { Group }
+	local groups = CrateViewRules.groups(pets, away)
 	if not singles then
 		return groups
 	end

@@ -292,18 +292,21 @@ local function onOpen(player: Player, rawKind: unknown)
 end
 
 -- (switch hotelPets) The ids of the save's pets asleep in the Cat Hotel: away until checkout, so not placed or fused.
-local function petsAway(save: any): { [number]: boolean }
+-- The second list is the ones of them out on an expedition, so a refusal says where the pet is (issue 3861).
+local function petsAway(save: any): ({ [number]: boolean }, { [number]: boolean })
 	local hotel = save.hotel
 	local out =
 		HotelRules.away(HotelRules.cleanStays(if type(hotel) == "table" then hotel.stays else nil))
 	-- (hotelExpeditions) a pet on an expedition is away too, until its crew checks in. Only while the switch is on: off
 	-- for rollback, a crew cannot check in, so its pets are home again rather than locked out (issue 3565)
+	local trips: { [number]: boolean } = {}
 	if ExpeditionRules.on(LiveFlags.isOn) then
-		for id in ExpeditionRules.away(ExpeditionRules.clean(save.expeditions)) do
+		trips = ExpeditionRules.away(ExpeditionRules.clean(save.expeditions))
+		for id in trips do
 			out[id] = true
 		end
 	end
-	return out
+	return out, trips
 end
 
 local function onPlace(player: Player, rawId: unknown, rawSlot: unknown)
@@ -320,9 +323,15 @@ local function onPlace(player: Player, rawId: unknown, rawSlot: unknown)
 		end
 		slot = text
 	end
-	local away = petsAway(save)
+	local away, trips = petsAway(save)
 	if slot ~= nil and away[id] then
-		NetService.notice(player, "That pet is asleep in the Cat Hotel", "warning")
+		NetService.notice(
+			player,
+			if trips[id]
+				then "That pet is out on an expedition"
+				else "That pet is asleep in the Cat Hotel",
+			"warning"
+		)
 		return
 	end
 	if CrateRules.place(save, id, slot, second(player), away) then
@@ -382,9 +391,15 @@ local function onFuse(player: Player, rawA: unknown, rawB: unknown, rawC: unknow
 	if not LiveFlags.isOn(CrateRules.FLAG) or save == nil or a == nil or b == nil or c == nil then
 		return
 	end
-	local away = petsAway(save)
+	local away, trips = petsAway(save)
 	if away[a] or away[b] or away[c] then
-		NetService.notice(player, "A pet asleep in the Cat Hotel can't be fused yet", "warning")
+		NetService.notice(
+			player,
+			if trips[a] or trips[b] or trips[c]
+				then "A pet out on an expedition can't be fused yet"
+				else "A pet asleep in the Cat Hotel can't be fused yet",
+			"warning"
+		)
 		return
 	end
 	local fused = CrateRules.fuse(save, { a, b, c }, away)
