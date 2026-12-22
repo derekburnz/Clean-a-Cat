@@ -1,0 +1,1 @@
+- Next goal card kept at the coin pill's right edge (switch `goalSnug`, issue 4004): `src/client/UI/HUD/QuestTracker.luau` (`snug`: the holder and the `StartedTap` button at the card's own size); works with `goalEdge` ([goal-edge](goal-edge.md)); gate scene `tools/cloudcheck/uigate-scenes/GoalSnug.luau`.
