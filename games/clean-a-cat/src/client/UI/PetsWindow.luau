@@ -222,6 +222,16 @@ local bestMoves: { EquipBestRules.Move } = {}
 -- clicked with best on") the button always reads Equip Best; a tap shows "Best on" with a tick until this clock time
 local BEST_ALWAYS_FLAG = "bestAlways"
 local YOU_FACE_FLAG = "youFace" -- (issue 3793) the You row's circle shows the player's own headshot
+-- (slotsFill, issue 3880; the 2026-12-22 bug run at 705 x 338: only You showed, with a blank band under the row) the
+-- slot list is as tall as its column allows. It took its room from the pets list's, so the crates row and Fuse all's
+-- taller heading, which stand only in the left column, came off the slots too.
+local SLOTS_FILL_FLAG = "slotsFill"
+-- (slotsFill) what the last redraw measured, in design px, for the slot list to follow the pets list by: what stands
+-- over each list in its column, the slot list's least and most, and what its rows need
+type Follow = { leftOwn: number, rightOwn: number, least: number, most: number, rows: number }
+local follow: Follow? = nil -- nil with the switch off, with no pets and while a redraw measures
+local followOn: RBXScriptConnection? = nil -- the pets list's Size signal, hooked only with the switch on
+local followOf: ScrollingFrame? = nil -- the list it is hooked to
 local BEST_FLASH_SECONDS = 1.5
 local bestFlashUntil = 0
 local names: { [string]: string } = {} -- helper id -> the name the server showed; the default when missing
@@ -1053,6 +1063,32 @@ local function clear(container: Instance)
 	end
 end
 
+-- (slotsFill) The slot list ends where the pets list does: as the window drew that one, or as the window's placement
+-- trimmed or grew it since (UI/Window changes the pets list alone; the slot list is marked Window.FOLLOWS_ATTR). Never
+-- under one row, never over its own rows and their share of the fill. Only set heights are read, never a size on the
+-- screen, so it is the same on every frame of the window's pop (issue 3868).
+local function followSlots()
+	local p, f = parts, follow
+	if p == nil or f == nil then
+		return
+	end
+	local column = f.leftOwn + p.scroll.Size.Y.Offset
+	local tall = math.max(f.least, math.min(f.most, column - f.rightOwn))
+	if math.abs(p.slots.Size.Y.Offset - tall) > 0.01 then
+		p.slots.Size = UDim2.new(1, 0, 0, tall)
+	end
+	local scrolls = f.rows > tall
+	if p.slots.ScrollingEnabled ~= scrolls then
+		p.slots.ScrollingEnabled = scrolls
+	end
+	if RoomFill.on() then
+		-- with rows out of sight the rows keep their own gaps: a share spread over a list that stood taller a pass
+		-- before (a fill since taken back, the pets list not trimmed yet) is taken back with it, not a frame later,
+		-- when the last row in view was still pushed out of it (the gate's loadsin, two pictures late)
+		RoomFill.spread(p.slots, nil, scrolls)
+	end
+end
+
 function PetsWindow.redraw()
 	local p = parts
 	if p == nil then
@@ -1304,6 +1340,7 @@ function PetsWindow.redraw()
 	room -= leftHeadH - s.head -- (fuseAll) the taller heading row with Fuse all in it
 	-- (petsTidy) at least one whole row with the list's padding, so the tiles' outlines are not cut at the bottom
 	local listH = math.max(tileH + (if tidy then 8 else 0), math.min(s.listH, room))
+	follow = nil -- (slotsFill) the slot list waits for this pass's measures, not the last one's
 	p.scroll.Size = UDim2.new(1, 0, 0, listH)
 	local lines = math.ceil(#groups / s.cols)
 	-- the rows and the list's padding, 4 above and 4 below: with 4 in all the last row's outline was cut at the end
@@ -1461,13 +1498,43 @@ function PetsWindow.redraw()
 		p.scroll.Size = UDim2.new(1, 0, 0, p.scroll.Size.Y.Offset + fill)
 		p.slots.Size = UDim2.new(1, 0, 0, shownH + fill)
 	end
+	if LiveFlags.isOn(SLOTS_FILL_FLAG) and #groups > 0 then
+		-- (slotsFill) the slot list ends where its column does, the pets list's foot: one whole tile is that list's
+		-- least, more than a short phone leaves, so placement trims it to the room (or grows it), and the slot list
+		-- follows (followSlots). With no pets there is no list to follow and placement sizes the slot list as before
+		follow = {
+			leftOwn = (if p.leftHead.Visible then leftHeadH + 8 else 0)
+				+ (if cratesOn then cratesH + 8 else 0),
+			rightOwn = (if p.rightHead.Visible then headH + 8 else 0) + (if totalsOn
+				then p.totals.Size.Y.Offset + 8
+				else 0) + (if bestOn and not bestTop then bestH + 8 else 0),
+			least = s.slotH + 8,
+			most = slotsH + fill,
+			rows = slotsH,
+		}
+		p.slots:SetAttribute(Window.FOLLOWS_ATTR, true)
+		if followOf ~= p.scroll then
+			if followOn then
+				followOn:Disconnect()
+			end
+			followOf = p.scroll
+			followOn = p.scroll:GetPropertyChangedSignal("Size"):Connect(followSlots)
+		end
+		followSlots()
+	elseif followOn then
+		followOn:Disconnect()
+		followOn, followOf = nil, nil
+		p.slots:SetAttribute(Window.FOLLOWS_ATTR, nil)
+	end
 	Window.filled(p.window, fill)
 	local fillOn = LiveFlags.isOn(PETS_FILL_FLAG)
 	if RoomFill.on() then
 		if not fillOn then
 			RoomFill.spread(p.scroll)
 		end
-		RoomFill.spread(p.slots)
+		if follow == nil then
+			RoomFill.spread(p.slots) -- (slotsFill) else followSlots spreads them, or keeps them at the top
+		end
 	end
 	fillSlots(p.scroll, p.grid, #groups, s.cols, fillOn)
 end

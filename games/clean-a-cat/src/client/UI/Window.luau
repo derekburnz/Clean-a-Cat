@@ -139,6 +139,11 @@ local GROWN_BY = "GrownBy" -- (tabRowFirst) a list's attributes: design px windo
 local GROWN_TO = "GrownTo"
 local OUTLINE_ROOM = 4 -- (tabRowFirst) design px a grown list's edge keeps from a row's bottom (the row's outline)
 Window.TALLEST_ATTR = "TallestTab" -- (tabRowStill) a ScrollingFrame's attribute: its tallest tab's rows, design px
+-- (slotsFill, issue 3880) a ScrollingFrame's attribute, true: its own window keeps its height in step with the list
+-- beside it (the Pets window's slot list follows the pets list), so placement neither trims (windowRoom) nor grows
+-- (windowBig) it, nor gives it back a height from before (windowSteady). Trimmed as the taller of the two, it left
+-- the card as tall as before and the window past the bottom.
+Window.FOLLOWS_ATTR = "FollowsList"
 -- Switch tapOutClose (issue 2533, Derek: "make it close if someone clicks somewhere outside of the menu not just the X
 -- as good qol improvements"; it replaces the old rule that only the X closes a window): a tap on the dim around a
 -- window closes it, as its X does. A window whose X is hidden (a roll in progress) stays. Taps on the card itself
@@ -569,6 +574,7 @@ local function keepAgain(w: Window)
 			and math.abs(item.Size.Y.Offset - entry.from) < 0.5
 			and math.abs(entry.to - entry.from) >= 0.05
 			and rowsOf(item) == entry.rows
+			and item:GetAttribute(Window.FOLLOWS_ATTR) ~= true -- (slotsFill) its own window sizes it now
 		then
 			local size = item.Size
 			item.Size = UDim2.new(size.X.Scale, size.X.Offset, 0, entry.to)
@@ -623,7 +629,12 @@ local function squeeze(w: Window, need: number): boolean
 	for _, item in w.body:GetDescendants() do
 		if item:IsA("ScrollingFrame") then
 			local list = item :: ScrollingFrame
-			if list.Visible and list.Size.Y.Scale == 0 and list.Size.Y.Offset > bestHeight then
+			if
+				list.Visible
+				and list.Size.Y.Scale == 0
+				and list.Size.Y.Offset > bestHeight
+				and list:GetAttribute(Window.FOLLOWS_ATTR) ~= true
+			then
 				best = list
 				bestHeight = list.Size.Y.Offset
 			end
@@ -658,7 +669,12 @@ local function stretch(w: Window, room: number, exact: boolean?): boolean
 	for _, item in w.body:GetDescendants() do
 		if item:IsA("ScrollingFrame") then
 			local list = item :: ScrollingFrame
-			if list.Visible and list.Size.Y.Scale == 0 and list.AbsoluteSize.Y > 0 then
+			if
+				list.Visible
+				and list.Size.Y.Scale == 0
+				and list.AbsoluteSize.Y > 0
+				and list:GetAttribute(Window.FOLLOWS_ATTR) ~= true
+			then
 				-- what the rows need, in design px: the layout's content (and the list's padding) when it has one, as a
 				-- list's canvas can be larger than its rows
 				local layout =
