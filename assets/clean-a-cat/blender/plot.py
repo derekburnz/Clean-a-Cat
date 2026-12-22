@@ -501,7 +501,8 @@ def awning_frame(top):
 
 
 def _canopy(b):
-    """A striped fabric awning over each window: the sloped cloth in stripes about 1.6 wide, a straight flap of the
+    """A striped fabric awning over each window: the sloped cloth in stripes about 1.6 wide (one white cloth under the
+    mint stripes, which stand 0.03 proud of it on both sides; issue 3913), a straight flap of the
     same stripes hanging from its front edge, a mint cheek closing each end (a wedge whose slope is the cloth's middle
     line) and a white rail where it meets the wall."""
     k = 0
@@ -509,13 +510,15 @@ def _canopy(b):
         yw, rot, (ym, zm), run, (yo, zo) = awning_frame(top)
         n = max(2, round((c - a) / 1.6))
         w = (c - a) / n
+        b.box(((a + c) / 2, ym, zm), (c - a, run, AWNING_T[0]), "offwhite", bevel=False, rot=rot)
+        b.box(((a + c) / 2, yo - 0.03, zo - AWNING_DROP / 2 + 0.06), (c - a - 0.04, 0.12, AWNING_DROP), "offwhite",
+              bevel=False)
         for i in range(n):
-            x = a + w * (i + 0.5)
-            sw = "spa_mint" if k % 2 else "offwhite"
-            grow = 0.06 * (k % 2)                      # a mint stripe reaches 0.03 under each white one
-            b.box((x, ym, zm), (w + grow, run, AWNING_T[k % 2]), sw, bevel=False, rot=rot)
-            b.box((x, yo - 0.03 - 0.02 * (k % 2), zo - AWNING_DROP / 2 + 0.06),
-                  (w + grow - 0.04, 0.12 + 0.04 * (k % 2), AWNING_DROP + 0.04 * (k % 2)), sw, bevel=False)
+            if k % 2:
+                x = a + w * (i + 0.5)
+                b.box((x, ym, zm), (w + 0.06, run + 0.05, AWNING_T[1]), "spa_mint", bevel=False, rot=rot)
+                b.box((x, yo - 0.04, zo - AWNING_DROP / 2 + 0.06), (w + 0.02, 0.22, AWNING_DROP + 0.04), "spa_mint",
+                      bevel=False)
             k += 1
         for x in (a + 0.1, c - 0.1):                   # the cheeks, 0.03 inside the cloth's ends
             deep = AWNING_OUT + 0.05                   # its back 0.05 into the wall
@@ -540,7 +543,7 @@ def _yard(b):
     b.box_base(((xa + xb) / 2, (y0 + y1) / 2, FLOOR - 0.03), (xb - xa, y1 - y0, 0.07), "paving_light", bevel=False)
 
 
-GROOVE = 4.0                      # the wainscot's planks: a groove about every this many studs
+GROOVE = 6.0                      # the wainscot's planks: a groove about every this many studs
 BASE_H = 0.42                     # the baseboard's height
 CROWN_H = 0.55                    # the crown moulding's height, under the ceiling
 
@@ -565,7 +568,7 @@ def _wainscot(b):
     """The inside of the walls from the floor to the cap rail, built the way Catch a Cat Cafe builds its plank
     wainscot (its plot.py `_wainscot`) in the spa's colours: a mint plank face 2.5 high, a deeper mint baseboard,
     a groove between planks about every GROOVE studs and the white cap rail, on the side and back walls and, new
-    with issue 2325, on the inside of the front wall. Under the ceiling a white crown moulding in two steps. Every
+    with issue 2325, on the inside of the front wall. Under the ceiling a white crown moulding. Every
     piece's back is inside a wall (#670, see `_wall_art`), and nothing stands further off a wall than the cap
     rail's 0.27 (the clearances in tests/specs/SpaLayout.spec.luau count on that)."""
     x0, x1 = ROOM_X
@@ -614,14 +617,12 @@ def _wainscot(b):
             t = a + (c - a) * i / n
             slab(wall, t - 0.045, t + 0.045, BASE_H - 0.03 + e, 2.46 + e, 0.205, 0.012, "mint")
     # the crown moulding under the ceiling, on all four walls: the side walls' runs full depth, the others between
-    # them, each a step under the other so no two undersides share a plane
+    # them, a hair higher so no two undersides share a plane (one step since issue 3913)
     top = WALL_H - 0.012
     for wall in ("left", "right"):
         slab(wall, y0 - 0.02, y1 + 0.02, WALL_H - CROWN_H, top, 0.26, 0.03, "offwhite")
-        slab(wall, y0 - 0.025, y1 + 0.025, WALL_H - CROWN_H - 0.16, WALL_H - CROWN_H + 0.02, 0.13, 0.034, "offwhite")
     for wall in ("back", "front"):
         slab(wall, x0 + 0.1, x1 - 0.1, WALL_H - CROWN_H + 0.025, top - 0.005, 0.24, 0.03, "offwhite")
-        slab(wall, x0 + 0.06, x1 - 0.06, WALL_H - CROWN_H - 0.135, WALL_H - CROWN_H + 0.04, 0.115, 0.034, "offwhite")
 
 
 def _bands(b):
@@ -965,7 +966,8 @@ def _decor(b):
     # pendant lamp cords and shades (the bulbs glow, in _glow)
     for x, y in lamp_spots():
         b.box((x, y, F + WALL_H - 1.0), (0.1, 0.1, 2.0), "fur_charcoal", bevel=False)     # a block: #1490
-        b.cyl_base((x, y, F + WALL_H - 2.6), 0.9, 0.6, "spa_mint", segments=12, bevel=False, radius2=0.35)
+        for r, z0, h in ((0.76, 2.6, 0.32), (0.48, 2.3, 0.3)):     # the shade in two steps (a cone costs three; 3913)
+            b.cyl_base((x, y, F + WALL_H - z0), r, h, "spa_mint", segments=12, bevel=False)
     _windows_inside(b)
     # a low white fence round the yard: posts and two rails, inside the plot edge so neighbours never overlap. Not on
     # the walk-in plot (issue 3608): there the Cat Hotel fills the yard to the side alleys and the fence stood in the
@@ -1160,13 +1162,14 @@ def _flowers(b):
         return
     a, c = DISPLAY if DISPLAY else WINDOW
     yo = ROOM_Y[0] - WALL_T - 0.7
+    # the leaves: one low green row from the first bloom to past the last (issue 3913: seven blocks before)
+    b.box(((a + c) / 2 + 0.3, yo + 0.2, FLOOR + 1.3), (c - a - 1.1, 0.5, 0.36), "leaf_green", bevel=False)
     for k in range(7):
         x = a + 1.0 + (c - a - 2.0) * k / 6
         sw = ("spa_bubblegum", "pastel_butter", "spa_sky")[k % 3]
-        # a bloom is a block stood on its corner and a leaf a small flat block, not balls (#1490: a ball is about 36
+        # a bloom is a block stood on its corner, not a ball (#1490: a ball is about 36
         # blocks' worth of triangles, and six plots carried 84 of them in the street's worst view)
         b.box((x, yo, FLOOR + 1.45 + 0.06 * (k % 2)), (0.8, 0.8, 0.8), sw, bevel=False, rot=(math.radians(45), "Y"))
-        b.box((x + 0.45, yo + 0.2, FLOOR + 1.3), (0.6, 0.5, 0.36), "leaf_green", bevel=False)
 
 
 def _pads(b):
@@ -1177,8 +1180,10 @@ def _pads(b):
 
 def build_plot(mat):
     name = NAME
+    # `_Show_TierOnly1_Trim`: tier 2's wood frame (`_Show_Tier2_Outside_Trim_Decor`) covers the mint one whole, so the
+    # mint one stands at tier 1 alone (issue 3913)
     parts = [("", lambda b: (_floor(b), _yard(b))), ("_Wall", _walls), ("_WindowSeat", _window_seat),
-             ("_Glass", _glass), ("_Roof", _roof), ("_Trim", _trim), ("_Bands", _bands),
+             ("_Glass", _glass), ("_Roof", _roof), ("_Show_TierOnly1_Trim", _trim), ("_Bands", _bands),
              ("_Tiles", _tiles), ("_Decor", _decor), ("_Shell_Decor", _shell), ("_Ceiling_Decor", _ceiling),
              ("_Facade_Decor", _facade), ("_WallArt", _wall_art), ("_Glow", _glow),
              ("_Show_Tier2_Floor_Decor", _show_floor), ("_Show_Tier2_Outside_Decor", _show_outside),
