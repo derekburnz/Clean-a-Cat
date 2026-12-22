@@ -1,0 +1,1 @@
+- Seated owner's one crate (oneCrate, issue 3934): `client/Spa/OwnerPickup.luau` (setDown, pickUp), `shared/WaitCarrierRules.luau` (hideHand, showHand); switch file `shared/LiveFlagSwitches/oneCrate.luau`; spec `tests/specs/WaitCarrierRules.spec.luau`.
