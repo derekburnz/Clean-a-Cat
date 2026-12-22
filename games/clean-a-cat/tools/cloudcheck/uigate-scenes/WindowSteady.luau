@@ -5,6 +5,8 @@
 -- looks/pets screen feels like it flashes a little").
 --   WindowSteadyPop*: a window placed while it still pops in (Motion.popIn, 85 % to full size) keeps one scale, one
 --   place and one height for every list from the first frame to the settled one.
+--   WindowSteadyPopPetsTimes: the same for 24 opens of Pets on a short phone, each at another moment, all ending at
+--   one height (issue 3868).
 --   WindowSteadyRedraw*: a window that draws itself again while open (a toggle, a claim) has every list back at the
 --   height it had before, in the same frame.
 --   TabFade*: a tab tap does not pop the window in again, and the new tab's body fades in and the covers go.
@@ -51,9 +53,8 @@ end
 -- between two frames. The card's place follows what it holds, and words drawn smaller under the pop round to whole
 -- screen px, so it may move by under a screen px (Gift: 253.6 to 254.3 design px tall), and the group frame's least
 -- height is a whole number floored from such a height (tabFrame), so it may differ by 1 (Settings 413 then 414 once
--- the tabs settle, after earlier scenes left their heights). A list trimmed or grown to that same frame rounds with it,
--- so it may differ by 1 too (Pets at 705 x 338: 294 then 293, issue 3865); the rest may not move at all. Which way it
--- rounds hangs on the moment the window opens, so a list can still fail here by 2 or 3 px on another day: issue 3868.
+-- the tabs settle, after earlier scenes left their heights). The lists may not move at all (issue 3868: Pets at
+-- 705 x 338 moved by 1 to 3).
 local function placed(name)
 	local layer = layerOf(name)
 	if layer == nil then
@@ -76,7 +77,7 @@ local function placed(name)
 		local lists = {}
 		for _, item in body:GetDescendants() do
 			if item:IsA("ScrollingFrame") and item.Visible and item.Size.Y.Scale == 0 then
-				table.insert(lists, { item.Name, item.Size.Y.Offset, 1.01 })
+				table.insert(lists, { item.Name, item.Size.Y.Offset, 0.5 })
 			end
 		end
 		table.sort(lists, function(a, b)
@@ -264,6 +265,27 @@ return {
 			function()
 				h.hud(true)
 				pop("Pets")
+			end,
+		},
+		{
+			"WindowSteadyPopPetsTimes",
+			function()
+				h.hud(true)
+				if workspace.CurrentCamera.ViewportSize.Y > 380 then
+					return -- the list is trimmed to the room only on a short phone; each open costs seconds in dev state
+				end
+				-- which steps of the pop a frame lands on hangs on the moment the window opens (issue 3868): 24 moments
+				local bad = {}
+				for k = 0, 23 do
+					h.UIShim.advance(k * 0.0071)
+					local ok, err = pcall(pop, "Pets")
+					if not ok then
+						table.insert(bad, `{k}: {err}`)
+					end
+				end
+				if #bad > 0 then
+					error(`{#bad} of 24 opens: {bad[1]}`)
+				end
 			end,
 		},
 		{
