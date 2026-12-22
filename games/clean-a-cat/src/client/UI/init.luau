@@ -1686,6 +1686,12 @@ function UI.onPetFuse(fn: (ids: { number }) -> ())
 	PetsWindow.onFuse(fn)
 end
 
+-- (fuseCheer, issue 3886) The server fused three pets into `pet` (its PetFused, from PetsWindowController): the Pets
+-- window shows its fuse moment; a Fuse all's pets told together make one moment.
+function UI.petFused(pet: { id: number, kind: string, star: number })
+	PetsWindow.fused(pet)
+end
+
 -- (fuseAll, issue 3519) fn(sig) when Fuse all is confirmed: the sig of the plan the confirm showed (FuseAllRules).
 function UI.onPetFuseAll(fn: (sig: string) -> ())
 	PetsWindow.onFuseAll(fn)
