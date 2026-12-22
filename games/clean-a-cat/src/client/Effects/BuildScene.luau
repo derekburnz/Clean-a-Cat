@@ -726,6 +726,49 @@ local function ownTub(slot: number): (Model?, CFrame, Vector3)
 	return nil, spot * CFrame.new(0, size.Y / 2, 0), size
 end
 
+-- Does the thing boxed by `otherBox` and `otherSize` stand on the build boxed by `box` and `size`: its middle over
+-- the build's top face and its underside at that face (within half a stud under it, a stud over it)? Pure.
+function BuildScene.standsOn(
+	box: CFrame,
+	size: Vector3,
+	otherBox: CFrame,
+	otherSize: Vector3
+): boolean
+	local o = box:PointToObjectSpace(otherBox.Position)
+	if math.abs(o.X) > size.X / 2 or math.abs(o.Z) > size.Z / 2 then
+		return false
+	end
+	local top = box.Position.Y + size.Y / 2
+	local under = otherBox.Position.Y - otherSize.Y / 2
+	return under >= top - 0.5 and under <= top + 1
+end
+
+-- The player's own wash tub as the camera must know it. ScrubController builds it on this device outside the plot,
+-- so SceneView.extras(plot) never met its water, foam and bubbles (CanQuery off): a jug on the far rim was framed
+-- from behind the bubbles. `carried` holds the tub when it stands on the box (the first tub's mat): the mat is then
+-- looked for past the tub, or its finish had no scene at all, its middle being under the tub. Found by the scene
+-- check once the tub stood in its world (issue 3979).
+local function tubFor(
+	box: CFrame,
+	size: Vector3,
+	skip: { Instance }
+): ({ SceneView.Extra }, { Instance })
+	local _, slot = myPlot()
+	if slot == nil then
+		return {}, {}
+	end
+	local tub = ownTub(slot)
+	if tub == nil then
+		return {}, {}
+	end
+	local tubBox, tubSize = tub:GetBoundingBox()
+	local carried: { Instance } = {}
+	if BuildScene.standsOn(box, size, tubBox, tubSize) then
+		table.insert(carried, tub)
+	end
+	return SceneView.extras(tub, skip), carried
+end
+
 -- (sceneReal, issue 3979) The real thing build `id`'s finish scene plays on, for a build the spa draws nothing for;
 -- nil for every other build and with the switch off. A Second, Third or Fourth Tub the tidy spa hides: the player's
 -- own tub, which pays BuildRules.TUB_HAND_BONUS more for every cat washed by hand.
@@ -1181,8 +1224,20 @@ function BuildScene.shotOf(
 				from.Position.Z - tryBox.Position.Z
 			)
 			local way = if away.Magnitude > 0.5 then away.Unit else toward
+			local tubExtras, carried = tubFor(tryBox, trySize, skip)
+			local all = extras
+			if #tubExtras > 0 then
+				all = table.clone(extras or {})
+				table.move(tubExtras, 1, #tubExtras, #all + 1, all)
+			end
+			-- the pieces fall from over the thing that stands on the build, not from its underside
+			local past = skip
+			if #carried > 0 then
+				past = table.clone(skip)
+				table.move(carried, 1, #carried, #past + 1, past)
+			end
 			local dropH, dist, focus, tryFloor =
-				frameOf(tryBox, trySize, viewport, fov, skip, still)
+				frameOf(tryBox, trySize, viewport, fov, past, still)
 			local pick = SceneView.pick({
 				box = tryBox,
 				size = trySize,
@@ -1193,7 +1248,8 @@ function BuildScene.shotOf(
 				fov = fov,
 				viewport = viewport,
 				skip = skip,
-				extras = extras,
+				extras = all,
+				carried = carried,
 			})
 			if pick == nil then
 				return nil

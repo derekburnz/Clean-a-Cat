@@ -55,6 +55,7 @@ local GONE = 0.98 -- a part this see-through or more is not there at all
 local NEAR_SHARE = 0.4 -- "near" is this share of the way from the camera to what it looks at
 local NEAR_COVER = 0.2 -- at most this share of the screen may be filled by something near
 local SEEN_MIN = 0.6 -- at least this share of the build's box points must be in plain sight
+local PLAIN_MIN = 0.25 -- of a build something stands on (the tub's mat): this share with nothing at all in front
 local REACH = 100 -- studs round the plot's middle that are kept and judged
 local CAMERA_REACH = 70 -- no camera may stand further from the plot's middle than this (so REACH holds all it can meet)
 
@@ -93,7 +94,10 @@ for _, name in { "PlotService", "AssetStashService", "StationService" } do
 	end
 end
 UIShim.advance(2)
-assert(ReplicatedStorage:GetAttribute(SpaLayout.PLACED_ATTRIBUTE) == true, "PlotService placed no street")
+assert(
+	ReplicatedStorage:GetAttribute(SpaLayout.PLACED_ATTRIBUTE) == true,
+	"PlotService placed no street"
+)
 local slot = SpaLayout.slotOf(player)
 assert(slot, "the player has no plot slot")
 local plot = SpaLayout.plotModel(slot)
@@ -131,6 +135,7 @@ out(
 	`NOTE plot {plot.Name} inside={SpaLayout.inside()} big={SpaLayout.big()} ring={SpaLayout.ring()} wallCounter={SpaLayout.counterWall()}`
 )
 
+local ownTub: Model
 -- The player's own wash tub. The game builds it on the device (ScrubController.buildTub), so no server service
 -- draws it here: without it every shot near the tub was judged in a room emptier than the real one, and the scenes
 -- that play on the tub itself (sceneReal, issue 3979) had nothing to look at.
@@ -149,12 +154,26 @@ do
 	for _, d in tub:GetDescendants() do
 		if d:IsA("BasePart") then
 			d.Anchored = true
+		elseif
+			d:IsA("Model") and (string.match(d.Name, "_Water$") or string.match(d.Name, "_Foam$"))
+		then
+			-- as ScrubController.buildTub: water and foam never catch a ray
+			for _, part in d:GetDescendants() do
+				if part:IsA("BasePart") then
+					part.CanQuery = false
+				end
+			end
 		end
 	end
 	tub.Parent = visit
 	visit.Parent = Workspace
+	ownTub = tub
 	local _, size = tub:GetBoundingBox()
-	out(`NOTE the player's own tub stands: {math.floor(size.X + 0.5)}x{math.floor(size.Y + 0.5)}x{math.floor(size.Z + 0.5)}`)
+	out(
+		`NOTE the player's own tub stands: {math.floor(size.X + 0.5)}x{math.floor(size.Y + 0.5)}x{math.floor(
+			size.Z + 0.5
+		)}`
+	)
 end
 
 ------------------------------------------------------------------------------------------------------------------
@@ -203,7 +222,8 @@ local function drawSpa(stations: { [string]: boolean })
 		elseif SpaLayout.plotSpot(entry.spot) ~= nil then
 			at = SpaLayout.slotSpot(entry.spot, slot)
 		end
-		local asset = AssetStashService.find(CatalogueRules.modelFor(entry.model, SpaLayout.inside()))
+		local asset =
+			AssetStashService.find(CatalogueRules.modelFor(entry.model, SpaLayout.inside()))
 		if at and asset and asset:IsA("Model") then
 			local model = asset:Clone()
 			model.Name = entry.key
@@ -282,7 +302,8 @@ local function seenParts(skip: { [Instance]: boolean }): { Seen }
 			local size = d.Size
 			local radius = size.Magnitude / 2
 			if not hidden and (d.Position - middle).Magnitude - radius < REACH then
-				local x, y, z, r00, r01, r02, r10, r11, r12, r20, r21, r22 = d.CFrame:GetComponents()
+				local x, y, z, r00, r01, r02, r10, r11, r12, r20, r21, r22 =
+					d.CFrame:GetComponents()
 				table.insert(list, {
 					part = d,
 					see = d.Transparency,
@@ -326,7 +347,12 @@ local function slab(o: number, d: number, h: number, tmin: number, tmax: number)
 end
 
 -- How far along from `from` by `way` (0 to 1) the first part of `list` less than `maxSee` see-through is met, and it.
-local function firstHit(list: { Seen }, from: Vector3, way: Vector3, maxSee: number): (number, BasePart?)
+local function firstHit(
+	list: { Seen },
+	from: Vector3,
+	way: Vector3,
+	maxSee: number
+): (number, BasePart?)
 	local best, bestPart = 1, nil
 	local fx, fy, fz = from.X, from.Y, from.Z
 	local wx, wy, wz = way.X, way.Y, way.Z
@@ -421,7 +447,9 @@ local function boxPoints(box: CFrame, size: Vector3): { Vector3 }
 	for _, x in { -1, 0, 1 } do
 		for _, y in { -1, 0, 1 } do
 			for _, z in { -1, 0, 1 } do
-				local zeros = (if x == 0 then 1 else 0) + (if y == 0 then 1 else 0) + (if z == 0 then 1 else 0)
+				local zeros = (if x == 0 then 1 else 0)
+					+ (if y == 0 then 1 else 0)
+					+ (if z == 0 then 1 else 0)
 				if zeros == 0 or zeros == 2 then
 					table.insert(points, box * Vector3.new(half.X * x, half.Y * y, half.Z * z))
 				end
@@ -441,7 +469,8 @@ local function judge(
 	box: CFrame,
 	size: Vector3,
 	screen: Vector2,
-	builderAt: Vector3?
+	builderAt: Vector3?,
+	past: { Seen }?
 ): string?
 	checks += 1
 	out(`CHECK {key}`)
@@ -449,7 +478,10 @@ local function judge(
 	local eye = shot.Position
 	local away = (eye - plot:GetPivot().Position).Magnitude
 	if away > CAMERA_REACH then
-		table.insert(problems, `the camera stands {math.floor(away)} studs from the plot, further than this check judges`)
+		table.insert(
+			problems,
+			`the camera stands {math.floor(away)} studs from the plot, further than this check judges`
+		)
 	end
 	local buried = insideOf(list, eye)
 	if buried then
@@ -470,7 +502,8 @@ local function judge(
 	for gx = -4, 4 do
 		for gy = -2, 2 do
 			total += 1
-			local dir = shot:VectorToWorldSpace(Vector3.new(gx / 4 * 0.92 * tanH, gy / 2 * 0.92 * tanV, -1))
+			local dir =
+				shot:VectorToWorldSpace(Vector3.new(gx / 4 * 0.92 * tanH, gy / 2 * 0.92 * tanV, -1))
 			local t, part = firstHit(list, eye, dir * (toFocus * NEAR_SHARE), SEE)
 			if t < 1 then
 				near += 1
@@ -486,12 +519,16 @@ local function judge(
 				worst, most = n, count
 			end
 		end
-		table.insert(problems, `{math.floor(near / total * 100 + 0.5)}% of the screen is {worst} up close`)
+		table.insert(
+			problems,
+			`{math.floor(near / total * 100 + 0.5)}% of the screen is {worst} up close`
+		)
 	end
 	-- hidden: the build's own box points
 	local points = boxPoints(box, size)
 	local seen = 0
 	local middleSeen = false
+	local under = 0
 	local blockers: { [string]: number } = {}
 	for i, point in points do
 		-- seen when the ray reaches the build's own box (grown a little) before it meets anything: a cover over a
@@ -504,10 +541,24 @@ local function judge(
 			if i == 1 then
 				middleSeen = true
 			end
+		elseif past and select(1, firstHit(past, eye, way * enter, SEE)) >= 1 - 1e-6 then
+			-- `past`: the parts without the thing that stands on this build (the wash tub on its mat). A point only
+			-- that thing covers is part of the picture, but some of the build must still be in plain sight
+			seen += 1
+			under += 1
+			if i == 1 then
+				middleSeen = true
+			end
 		else
 			local n = nameOf(part)
 			blockers[n] = (blockers[n] or 0) + 1
 		end
+	end
+	if under > 0 and (seen - under) / #points < PLAIN_MIN then
+		table.insert(
+			problems,
+			`only {seen - under} of {#points} points of the build in plain sight, the rest under what stands on it`
+		)
 	end
 	if seen / #points < SEEN_MIN or not middleSeen then
 		local worst, most = "?", 0
@@ -516,7 +567,10 @@ local function judge(
 				worst, most = n, count
 			end
 		end
-		table.insert(problems, `only {seen} of {#points} points of the build in sight, behind {worst}`)
+		table.insert(
+			problems,
+			`only {seen} of {#points} points of the build in sight, behind {worst}`
+		)
 	end
 	if builderAt then
 		local waist = builderAt + Vector3.new(0, 2, 0)
@@ -662,21 +716,55 @@ for _, id in offered do
 					local key = `{id}:{spa}:{screen.name}:{i}`
 					local view = BuildScene.levelShot(plot, slot, from, screen.size, FOV, {})
 					if view == nil then
-						tally(key, refuse(key, "no camera scene: no spot on the street has a clear view of the front"))
+						tally(
+							key,
+							refuse(
+								key,
+								"no camera scene: no spot on the street has a clear view of the front"
+							)
+						)
 						continue
 					end
 					-- the opening shot, the pushed in end and where the cut starts
 					local start = CFrame.lookAt(view.eye, view.look)
 					local pulled = start * CFrame.new(0, 0, view.pull)
-					local why = judge(key, list, start, pulled, view.look, view.box, view.size, screen.size, nil)
-					local ended = CFrame.lookAt(view.look + (view.eye - view.look) * (1 - view.push), view.look)
-					local endWhy = judge(`{key}:end`, list, ended, nil, view.look, view.box, view.size, screen.size, nil)
+					local why = judge(
+						key,
+						list,
+						start,
+						pulled,
+						view.look,
+						view.box,
+						view.size,
+						screen.size,
+						nil
+					)
+					local ended = CFrame.lookAt(
+						view.look + (view.eye - view.look) * (1 - view.push),
+						view.look
+					)
+					local endWhy = judge(
+						`{key}:end`,
+						list,
+						ended,
+						nil,
+						view.look,
+						view.box,
+						view.size,
+						screen.size,
+						nil
+					)
 					tally(key, why)
 					tally(`{key}:end`, endWhy)
 				end
 			end
 			opts.log(`{id} {spa}: {bad} of {count} bad`)
-			table.insert(summary, `SUMMARY {id} {spa} level scene ({#list} parts): {bad} of {count} bad{if firstWhy then "; first: " .. firstWhy else ""}`)
+			table.insert(
+				summary,
+				`SUMMARY {id} {spa} level scene ({#list} parts): {bad} of {count} bad{if firstWhy
+					then "; first: " .. firstWhy
+					else ""}`
+			)
 			continue
 		end
 		-- the scene plays on its own copy, made while the build is ready (not built yet)
@@ -690,7 +778,9 @@ for _, id in offered do
 		local kind = "scene"
 		local box, size
 		-- (sceneReal) a build the spa draws nothing for is finished at a real thing: no copy, the thing stays seen
-		local subject = if solid == nil and isOn(BuildScene.FLAG) then BuildScene.subjectOf(id) else nil
+		local subject = if solid == nil and isOn(BuildScene.FLAG)
+			then BuildScene.subjectOf(id)
+			else nil
 		local skip: { [Instance]: boolean } = {}
 		local skipList: { Instance } = {}
 		for _, model in models do
@@ -706,7 +796,10 @@ for _, id in offered do
 			kind = "scene on the real thing"
 			box, size = subject.box, subject.size
 			if subject.model == nil then
-				tally(`{id}:{spa}`, refuse(`{id}:{spa}`, "the real thing this build is finished at does not stand"))
+				tally(
+					`{id}:{spa}`,
+					refuse(`{id}:{spa}`, "the real thing this build is finished at does not stand")
+				)
 			end
 		elseif #models > 0 and isOn(BuildMoment.FLAG) then
 			kind = if isOn(BuildMoment.DROP_FLAG) then "drop moment" else "moment"
@@ -716,6 +809,32 @@ for _, id in offered do
 			continue
 		end
 		local list = seenParts(skip)
+		-- the thing that stands on this build: the player's own tub on its mat (the check's own maths)
+		local tubBox, tubSize = ownTub:GetBoundingBox()
+		local pastList: { Seen }? = nil
+		local function pastFor(seeBox: CFrame, seeSize: Vector3): { Seen }?
+			local o = seeBox:PointToObjectSpace(tubBox.Position)
+			local top = seeBox.Position.Y + seeSize.Y / 2
+			local base = tubBox.Position.Y - tubSize.Y / 2
+			if
+				math.abs(o.X) > seeSize.X / 2
+				or math.abs(o.Z) > seeSize.Z / 2
+				or base < top - 0.5
+				or base > top + 1
+			then
+				return nil
+			end
+			if pastList == nil then
+				local made: { Seen } = {}
+				for _, entry in list do
+					if not entry.part:IsDescendantOf(ownTub) then
+						table.insert(made, entry)
+					end
+				end
+				pastList = made
+			end
+			return pastList
+		end
 		local framedNear = 0
 		for _, screen in SCREENS do
 			for i = 1, DIRECTIONS do
@@ -726,26 +845,58 @@ for _, id in offered do
 				if solid or subject then
 					local view = if solid
 						then BuildScene.viewOf(solid, from, screen.size, FOV, skipList, plot)
-						else BuildScene.subjectShot(subject, from, screen.size, FOV, skipList, plot)
+						else BuildScene.subjectShot(
+							subject,
+							from,
+							screen.size,
+							FOV,
+							skipList,
+							plot
+						)
 					if view == nil then
-						tally(key, refuse(key, "no camera scene: no spot has a clear view of the build"))
+						tally(
+							key,
+							refuse(key, "no camera scene: no spot has a clear view of the build")
+						)
 						continue
 					end
 					shot, cutFrom, focus = view.shot, view.cutFrom, view.focus
 					seeBox, seeSize = view.box, view.size
 					-- what it frames must be the build: the whole of it, or one of its copies
-					if (seeBox.Position - box.Position).Magnitude > 0.5 or (seeSize - size).Magnitude > 0.5 then
+					if
+						(seeBox.Position - box.Position).Magnitude > 0.5
+						or (seeSize - size).Magnitude > 0.5
+					then
 						framedNear += 1
 						local o = box:PointToObjectSpace(seeBox.Position)
-						if math.abs(o.X) > size.X / 2 + 1 or math.abs(o.Y) > size.Y / 2 + 1 or math.abs(o.Z) > size.Z / 2 + 1 then
-							tally(key, refuse(key, "the shot frames something that is not this build"))
+						if
+							math.abs(o.X) > size.X / 2 + 1
+							or math.abs(o.Y) > size.Y / 2 + 1
+							or math.abs(o.Z) > size.Z / 2 + 1
+						then
+							tally(
+								key,
+								refuse(key, "the shot frames something that is not this build")
+							)
 							continue
 						end
 					end
 				else
-					shot, focus = BuildMoment.shotOf(box, size, from, screen.size, FOV, kind == "drop moment", skipList, plot)
+					shot, focus = BuildMoment.shotOf(
+						box,
+						size,
+						from,
+						screen.size,
+						FOV,
+						kind == "drop moment",
+						skipList,
+						plot
+					)
 					if shot == nil then
-						tally(key, refuse(key, "no camera moment: no spot has a clear view of the build"))
+						tally(
+							key,
+							refuse(key, "no camera moment: no spot has a clear view of the build")
+						)
 						continue
 					end
 				end
@@ -754,12 +905,37 @@ for _, id in offered do
 					local away = shot.Position - focus
 					local flat = Vector3.new(away.X, 0, away.Z)
 					local side = sideOf(i)
-					local round = math.deg(math.atan2(flat.X * side.Z - flat.Z * side.X, flat.X * side.X + flat.Z * side.Z))
+					local round = math.deg(
+						math.atan2(
+							flat.X * side.Z - flat.Z * side.X,
+							flat.X * side.X + flat.Z * side.Z
+						)
+					)
 					opts.log(
-						`{key} camera {math.floor(away.Magnitude + 0.5)} studs out, {math.floor(math.deg(math.atan2(away.Y, flat.Magnitude)) + 0.5)} up, turned {math.floor(round + 0.5)}, at {math.floor(shot.Position.X)},{math.floor(shot.Position.Y)},{math.floor(shot.Position.Z)}, frames {math.floor(seeSize.X + 0.5)}x{math.floor(seeSize.Y + 0.5)}x{math.floor(seeSize.Z + 0.5)}`
+						`{key} camera {math.floor(away.Magnitude + 0.5)} studs out, {math.floor(
+							math.deg(math.atan2(away.Y, flat.Magnitude)) + 0.5
+						)} up, turned {math.floor(round + 0.5)}, at {math.floor(
+							shot.Position.X
+						)},{math.floor(shot.Position.Y)},{math.floor(shot.Position.Z)}, frames {math.floor(
+							seeSize.X + 0.5
+						)}x{math.floor(seeSize.Y + 0.5)}x{math.floor(seeSize.Z + 0.5)}`
 					)
 				end
-				tally(key, judge(key, list, shot, cutFrom, focus, seeBox, seeSize, screen.size, nil))
+				tally(
+					key,
+					judge(
+						key,
+						list,
+						shot,
+						cutFrom,
+						focus,
+						seeBox,
+						seeSize,
+						screen.size,
+						nil,
+						pastFor(seeBox, seeSize)
+					)
+				)
 			end
 		end
 		if solid then
@@ -768,7 +944,13 @@ for _, id in offered do
 		opts.log(`{id} {spa}: {bad} of {count} bad`)
 		table.insert(
 			summary,
-			`SUMMARY {id} {spa} {kind} box {math.floor(size.X + 0.5)}x{math.floor(size.Y + 0.5)}x{math.floor(size.Z + 0.5)} at {math.floor(box.Position.X)},{math.floor(box.Position.Y)},{math.floor(box.Position.Z)} ({#list} parts{if framedNear > 0 then `, {framedNear} shots of the copy nearest the player` else ""}): {bad} of {count} bad{if firstWhy then "; first: " .. firstWhy else ""}`
+			`SUMMARY {id} {spa} {kind} box {math.floor(size.X + 0.5)}x{math.floor(size.Y + 0.5)}x{math.floor(
+				size.Z + 0.5
+			)} at {math.floor(box.Position.X)},{math.floor(box.Position.Y)},{math.floor(
+				box.Position.Z
+			)} ({#list} parts{if framedNear > 0
+				then `, {framedNear} shots of the copy nearest the player`
+				else ""}): {bad} of {count} bad{if firstWhy then "; first: " .. firstWhy else ""}`
 		)
 	end
 end
