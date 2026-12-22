@@ -19,6 +19,8 @@ areas: [gameplay, ui, vfx, animation, design]
 - **The cat is always in view** between steps; it never blinks out after the photo or anywhere else. (2026-12-16, playtester)
 - **The player can see what the step needs** (claws through the water, the print coming out). (2026-12-09, 2026-12-15)
 - **Effects never sit over a menu:** the big photo print pops up, then is gone before the "Nice wash!" recap shows. (2026-12-17, issue 3500)
+- **The photo prints out of the back of the camera,** not its top. "the camera photo is supposed to print out back not top" (2026-12-22, issue 3901, switch `printBack`)
+- **The score card follows the photo a little sooner:** the print is seen, then the card, with no long wait and never over at once. "the score card should popup slightly faster after photo pops up" (2026-12-22, issue 3901, switch `cardSooner`)
 - **Foam covers the whole cat** except eyes and mouth, with no gaps in the same places. (2026-12-16, issue 3336)
 - **Claws:** every nail shows through the water and one is highlighted at a time. (2026-12-16, issue 3324)
 - **Guide arrows update at once.** An arrow for something the player no longer needs goes the same moment; after any cat is picked up the arrow points at the tub. (2026-12-16)
