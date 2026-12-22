@@ -327,7 +327,7 @@ function sync()
 			else "Look"
 	end
 	for _, tile in CheckinViewRules.tiles(ready, days, plus, week, best) do
-		local look = TreatsBoardRules.look(tile.day, ready, days)
+		local look: TreatsBoardRules.Look = TreatsBoardRules.look(tile.day, ready, days)
 		local part = model:FindFirstChild(`{TreatsBoardRules.CARD}{tile.day}`, true)
 		local cardKey = TreatsBoardRules.cardKey(tile.icon, tile.what, look, tidy, still)
 		if part and part:IsA("BasePart") and not (snappy and cardKeys[tile.day] == cardKey) then
