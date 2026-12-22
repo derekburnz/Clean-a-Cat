@@ -17,6 +17,7 @@
 --                                             seen well inside the screen and stands just under it
 --                                             (TakeButtonRules.seen, placeNear)
 --   TakeButton.shown() -> boolean
+--   TakeButton.pill() -> GuiObject?           the gold pill while it shows (arrowClear: the finger points at it)
 --
 -- On a keyboard the key stands on the pill in an ink chip; on a gamepad Roblox's own picture of the button for the
 -- controller in the player's hands (UserInputService:GetImageForKeyCode) over a dark disc with its letter, which
@@ -201,6 +202,10 @@ end
 
 function TakeButton.shown(): boolean
 	return shown
+end
+
+function TakeButton.pill(): GuiObject?
+	return if shown and parts then parts.pill else nil
 end
 
 function TakeButton.set(
