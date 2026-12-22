@@ -3,6 +3,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local HudStagedRules =
 	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("HudStagedRules"))
+local LiveFlags = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LiveFlags"))
 
 return function()
 	describe("HudStagedRules (hudStaged, issue 3838)", function()
@@ -11,6 +12,14 @@ return function()
 			expect(HudStagedRules.begins(true, false, false)).to.equal(false) -- a returning player
 			expect(HudStagedRules.begins(false, true, false)).to.equal(false)
 			expect(HudStagedRules.begins(true, true, true)).to.equal(false)
+		end)
+
+		it("(joinFast) stages only a session that saw the first cat not washed", function()
+			expect(HudStagedRules.byPlay(true, false)).to.equal(false) -- a save that loaded already washed
+			expect(HudStagedRules.byPlay(true, true)).to.equal(true) -- the kitten washed in this session
+			expect(HudStagedRules.byPlay(false, false)).to.equal(true) -- the switch off: as before
+			expect(HudStagedRules.byPlay(false, true)).to.equal(true)
+			expect(LiveFlags.OFF_BY_DEFAULT[HudStagedRules.FAST_FLAG]).to.equal(true)
 		end)
 
 		it("holds nothing when not staging", function()

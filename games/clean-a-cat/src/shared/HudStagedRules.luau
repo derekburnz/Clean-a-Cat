@@ -11,9 +11,16 @@
 --   * the offers (2x money, the Starter Pack, its ad on a tablet) wait until the first customer's recap card closes:
 --     no shop or ask in the first minutes.
 -- Nothing opens by itself and nothing is sent to the server. Pure, so tests/specs/HudStagedRules.spec.luau covers it.
+--
+-- (switch joinFast, issue 3997; Derek 2026-12-22: "ui menus take like 20 seconds to start popping up on load") The
+-- first-wash mark is not set until the save loads, so firstCalm holds every player's HUD for a moment and lets it go
+-- when the mark arrives. A returning player's mark arrives true, which looked the same as the kitten being washed:
+-- every join waited START_CAP for a naming card that never comes, then got one button every STEP. With the switch on
+-- the reveal starts only when the mark was seen not washed (false) earlier in this session (byPlay).
 local HudStagedRules = {}
 
 HudStagedRules.FLAG = "hudStaged"
+HudStagedRules.FAST_FLAG = "joinFast"
 HudStagedRules.STEP = 1.2 -- seconds between two buttons arriving
 HudStagedRules.START_CAP = 20 -- seconds after the HUD is let go that the reveal starts at the latest
 HudStagedRules.OFFERS = table.freeze({ CoinBoost = true, Starter = true }) :: { [string]: boolean }
@@ -34,6 +41,13 @@ end
 -- false).
 function HudStagedRules.begins(on: boolean, wasCalm: boolean, calm: boolean): boolean
 	return on and wasCalm and not calm
+end
+
+-- (joinFast) Whether the HUD was let go by play in this session and not by a save that loaded already washed:
+-- `unwashedSeen` is whether the first-wash mark read false at any time since the client started. With the switch
+-- off (`fast` false) every let go counts, as before.
+function HudStagedRules.byPlay(fast: boolean, unwashedSeen: boolean): boolean
+	return not fast or unwashedSeen
 end
 
 function HudStagedRules.isOffer(window: string): boolean
