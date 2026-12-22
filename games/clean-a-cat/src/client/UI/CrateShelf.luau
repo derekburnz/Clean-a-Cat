@@ -18,6 +18,7 @@
 --   CrateShelf.set(cards)           the cards (CrateShelfRules.cards)
 --   CrateShelf.onOpen(fn)           fn(kind) on a card's Open
 --   CrateShelf.onOdds(fn)           fn(kind) on a card's odds button or Get more
+--   CrateShelf.whenReady(open)      (shelfWhole) calls open() once the cards' pictures are ready, OPEN_WAIT at most
 --   CrateShelf.warmWith(pets)       (shelfReady) the Pets window's layer, the one way in: while it or this window is
 --                                   open, the cards' pictures are kept ready to draw
 -- UI never fires remotes: CrateShelfController does, and the server checks the crate is held and rolls.
@@ -35,6 +36,14 @@
 -- between opens and rebuilt only when the crates or the screen change, so a reopen shows them at once; and on an
 -- open where a picture is still coming down, the cards show at once and only that picture fades in when ready
 -- (READY_WAIT at most), never a blank window.
+--
+-- (shelfWhole, issue 3874; Derek 2026-12-22: "crates can still be seen loading in when menu opens") The kept cards were
+-- never kept: the controller sets the cards again right before each open, and every set counted as a change, so each
+-- open drew every picture afresh and faded it in. With the switch on: the cards are compared by what they show
+-- (CrateShelfRules.cardsKey); they are drawn while the Pets window is open, before the tap; the pictures kept ready
+-- include the Decor Crate's pieces and stay ready for KEEP_WARM after the windows shut (a crate's odds and back); a
+-- picture that is ready never fades; and a tap before all are ready waits OPEN_WAIT at most, the Pets window still
+-- showing, so the window opens whole.
 local ContentProvider = game:GetService("ContentProvider")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -78,6 +87,10 @@ local SHADE = 0.45 -- how far a card with none held fades its picture and band
 local READY_FLAG = "shelfReady"
 local READY_WAIT = 0.6 -- (shelfReady) seconds at most the body stays covered for pictures still coming down
 local SHOW_FLAG = "shelfShow"
+local WHOLE_FLAG = "shelfWhole"
+local OPEN_WAIT = 0.5 -- (shelfWhole) seconds at most a tap waits for pictures still coming down
+local AHEAD_WAIT = 0.25 -- (shelfWhole) seconds after the Pets window opens (its pop done) before the cards are drawn
+local KEEP_WARM = 60 -- (shelfWhole) seconds the pictures stay ready after both windows shut
 local SHOW_FADE = 0.16 -- (shelfShow) seconds a picture that came down after the window opened takes to fade in
 
 -- Design px: full, then compact for a short screen (a phone held sideways).
@@ -486,6 +499,9 @@ local function imagesOf(list: { CrateShelfRules.Card }): { string }
 	for _, name in { Icons.oddsIcon(), "Sparkle", "Star" } do
 		add(images[name])
 	end
+	if LiveFlags.isOn(WHOLE_FLAG) then
+		add(images[CrateShelfRules.BADGE])
+	end
 	for _, card in list do
 		add(images[card.icon])
 		add(images[card.doesIcon])
@@ -493,12 +509,35 @@ local function imagesOf(list: { CrateShelfRules.Card }): { string }
 		for _, pet in card.pets do
 			add(Portraits.imageFor(pet.pet))
 		end
+		if LiveFlags.isOn(WHOLE_FLAG) and card.decor then
+			add(images.Check) -- the tick on a piece already built
+			for _, piece in card.decor do
+				add(images[piece.icon])
+			end
+		end
 	end
 	return out
 end
 
 local warmLayer: ScreenGui? = nil
 local warmKey = ""
+local warmLabels: { [string]: ImageLabel } = {} -- by picture id
+
+-- (shelfWhole) Whether a picture is ready to draw. Read as any: IsLoaded is nil where it is not known (the UI gate).
+local function isWarm(id: string): boolean
+	local label = warmLabels[id]
+	return label ~= nil and (label :: any).IsLoaded ~= false
+end
+
+-- (shelfWhole) Whether every kept picture is ready; one that will never load is not waited for.
+local function allWarm(): boolean
+	for id in warmLabels do
+		if not isWarm(id) and not Icons.hasFailed(id) then
+			return false
+		end
+	end
+	return true
+end
 
 local function warmStop()
 	local layer = warmLayer
@@ -506,6 +545,7 @@ local function warmStop()
 		layer:Destroy()
 	end
 	warmLayer, warmKey = nil, ""
+	table.clear(warmLabels)
 end
 
 -- (shelfReady) Draws the cards' pictures at 1 px, all but see-through, in a layer under everything, and fetches them.
@@ -538,6 +578,7 @@ local function warmStart()
 		label.Image = id
 		label.Parent = layer
 		table.insert(labels, label)
+		warmLabels[id] = label
 	end
 	layer.Parent = playerGui
 	warmLayer, warmKey = layer, key
@@ -593,6 +634,7 @@ local function fadeInCold()
 	if w == nil or holder == nil or not w.layer.Visible then
 		return
 	end
+	local whole = LiveFlags.isOn(WHOLE_FLAG)
 	local waiting: { { label: ImageLabel, see: number } } = {}
 	for _, d in holder:GetDescendants() do
 		if not d:IsA("ImageLabel") then
@@ -604,6 +646,7 @@ local function fadeInCold()
 			label.Image ~= ""
 			and (label :: any).IsLoaded == false
 			and label.ImageTransparency < 1
+			and not (whole and isWarm(label.Image)) -- (shelfWhole) kept ready: it draws at once, no fade
 		then
 			table.insert(waiting, { label = label, see = label.ImageTransparency })
 			label.ImageTransparency = 1
@@ -641,9 +684,10 @@ local function fadeInCold()
 	end)
 end
 
-function CrateShelf.refresh()
+-- `ahead` (shelfWhole): draws the cards while the window is still shut, for the open to come.
+local function redraw(ahead: boolean)
 	local w, holder = window, content
-	if w == nil or holder == nil or not w.layer.Visible then
+	if w == nil or holder == nil or not (w.layer.Visible or ahead) then
 		return
 	end
 	local scale, short, tiny = Kit.screenScale()
@@ -651,7 +695,9 @@ function CrateShelf.refresh()
 		-- (shelfShow) the same crates on the same screen: keep the cards already drawn
 		local size = w.layer.AbsoluteSize
 		local key = table.concat({
-			tostring(cardsVersion),
+			if LiveFlags.isOn(WHOLE_FLAG)
+				then CrateShelfRules.cardsKey(cards)
+				else tostring(cardsVersion),
 			tostring(size.X),
 			tostring(size.Y),
 			tostring(scale),
@@ -777,10 +823,61 @@ function CrateShelf.refresh()
 	end
 end
 
+function CrateShelf.refresh()
+	redraw(false)
+end
+
+local petsLayer: GuiObject? = nil -- the Pets window's layer (warmWith)
+local aheadSoon = false
+
+-- (shelfWhole) Draws the cards while the Pets window is open and this one is not, a moment later and once for a burst
+-- of changes, so the tap only has to show them.
+local function drawAhead()
+	if aheadSoon or not (LiveFlags.isOn(WHOLE_FLAG) and LiveFlags.isOn(SHOW_FLAG)) then
+		return
+	end
+	aheadSoon = true
+	task.delay(AHEAD_WAIT, function()
+		aheadSoon = false
+		local pets, w = petsLayer, window
+		if pets and pets.Visible and w and not w.layer.Visible and #cards > 0 then
+			redraw(true)
+		end
+	end)
+end
+
+local openAsk = 0 -- (shelfWhole) counts taps, so only the newest one opens the window
+
+-- (shelfWhole) Calls `open` at once when the cards' pictures are ready to draw, else as soon as they are, OPEN_WAIT at
+-- most. The Pets window shut in between calls it off: the player went elsewhere.
+function CrateShelf.whenReady(open: () -> ())
+	openAsk += 1
+	local pets = petsLayer
+	if not LiveFlags.isOn(WHOLE_FLAG) or pets == nil or not pets.Visible or allWarm() then
+		open()
+		return
+	end
+	local ask = openAsk
+	local started = os.clock()
+	task.spawn(function()
+		while not allWarm() and os.clock() - started < OPEN_WAIT do
+			task.wait()
+			if ask ~= openAsk or not pets.Visible then
+				return
+			end
+		end
+		open()
+	end)
+end
+
 function CrateShelf.set(new: { CrateShelfRules.Card })
 	cards = new
 	cardsVersion += 1
 	CrateShelf.refresh()
+	local pets = petsLayer
+	if pets and pets.Visible then
+		drawAhead()
+	end
 	local check = warmCheck
 	if check then
 		check()
@@ -790,7 +887,10 @@ end
 -- (shelfReady) Keeps the cards' pictures ready to draw while the Pets window (`pets`, the one way in) or this window is
 -- open; drops them once both are shut. Does nothing with the switch off.
 function CrateShelf.warmWith(pets: GuiObject)
+	petsLayer = pets
+	local shutCount = 0 -- (shelfWhole) counts checks, so an old KEEP_WARM timer never drops a newer open's pictures
 	local function check()
+		shutCount += 1
 		if not LiveFlags.isOn(READY_FLAG) then
 			if warmLayer ~= nil then
 				warmStop()
@@ -800,12 +900,26 @@ function CrateShelf.warmWith(pets: GuiObject)
 		local w = window
 		if #cards > 0 and (pets.Visible or (w ~= nil and w.layer.Visible)) then
 			warmStart()
+		elseif LiveFlags.isOn(WHOLE_FLAG) then
+			if warmLayer ~= nil then
+				local shut = shutCount
+				task.delay(KEEP_WARM, function()
+					if shut == shutCount then
+						warmStop()
+					end
+				end)
+			end
 		else
 			warmStop()
 		end
 	end
 	warmCheck = check
-	pets:GetPropertyChangedSignal("Visible"):Connect(check)
+	pets:GetPropertyChangedSignal("Visible"):Connect(function()
+		check()
+		if pets.Visible then
+			drawAhead()
+		end
+	end)
 	local w = window
 	if w then
 		w.layer:GetPropertyChangedSignal("Visible"):Connect(check)
