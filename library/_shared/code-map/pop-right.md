@@ -1,0 +1,1 @@
+- Crate popups (popRight, issue 3892): `shared/ToastRules.luau` (pictureOf, crateKind, needless), `client/UI/ToastCard.luau`, `client/UI/RewardPop.luau` (solid card, openedKind), `client/UI/init.luau` (pops.needless, setOpenedCrate), `client/Controllers/CrateController.luau`. Gate scene `uigate-scenes/PopRight.luau`.
