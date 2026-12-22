@@ -15,7 +15,7 @@ Rules for every window are on [menus-and-windows](menus-and-windows.md); this pa
 - **Travelling stall:** stock that resets every 5 minutes, with clear item cards; crates and Decor Crates may be stock. (2026-12-19, issue 3576)
 - **Daily rewards** sell coming back tomorrow: big pictures, Claim on today's card. No build skips as rewards ("kinda lame"). (2026-12-16)
 - **Leave screen** sells coming back: most of the screen, on every device, the next reward in big text on one side and what the spa earns while away on the other. Honest numbers only (real reward, real rate). (2026-12-16)
-- **Index:** a small rarity legend that jumps the list, and a cat details popout on tap. (2026-12-16)
+- **Index:** a small rarity legend that jumps the list, and a cat details popout on tap. (2026-12-16) A finished goal shows no box at the top: "no need to show like rare 24/24 all done since it shows on side progress" (2026-12-22, issue 3931, switch `indexDoneGone`)
 - **What's new board:** readable without pressing Look; Look only adds detail. More text is fine here; an event shows small pictures. (2026-12-16) Updates go by date, newest first, a running event too: "organize whats new by date advent calendar should not be at top" (2026-12-22, issue 3891)
 - **Settings** is the gear, last in the top row. (2026-12-09)
 - **Looks window is easy to find your way in:** action words on each item, a line saying what is in use, All and Mine chips (Cat-Cafe's decor menu as the model). (2026-12-19, issue 3602, switch `looksEasy`)
