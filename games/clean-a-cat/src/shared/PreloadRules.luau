@@ -71,6 +71,46 @@ PreloadRules.HUD_ICONS = {
 	"Coins",
 	"Friends",
 }
+-- (switch hudReady, issue 3872; Derek 2026-12-22: "my ui buttons was empty and is slowly loading in... this should never
+-- happen") every picture a HUD menu button or the coin pill can draw at join, by Icons name: these load before all the
+-- rest, and the buttons and the loading screen wait for them (UI/HUD/PictureReady). A new HUD button's picture goes
+-- here; the UI gate's HudReady scene fails when a button draws one that is not listed.
+PreloadRules.READY_FLAG = "hudReady"
+PreloadRules.HUD_FIRST = {
+	"Shop",
+	"TabUpgrades",
+	"Index",
+	"Helpers",
+	"Pets",
+	"Quests",
+	"Coins",
+	"Gift",
+	"CatPassTicket",
+	"ShopCatPass", -- the ticket with passBanner on
+	"Settings",
+	"ShopCoins2x", -- the coin boost button
+	StarterViewRules.PET_ICON, -- the Starter button
+}
+PreloadRules.HUD_HOLD = 10 -- seconds from the client's start: after this the buttons show whatever is still loading
+PreloadRules.HUD_ALONE = 5 -- seconds the rest of the join preload waits for the HUD's pictures at most
+
+-- The ids of HUD_FIRST, each once, empty ones left out.
+function PreloadRules.hudList(icons: { [string]: string }): { string }
+	local list: { string } = {}
+	for _, name in PreloadRules.HUD_FIRST do
+		local id = icons[name]
+		if id and id ~= "" and not table.find(list, id) then
+			table.insert(list, id)
+		end
+	end
+	return list
+end
+
+-- Whether the HUD still waits for its pictures `elapsed` seconds after the client's start.
+function PreloadRules.hudHeld(allIn: boolean, elapsed: number): boolean
+	return not allIn and elapsed < PreloadRules.HUD_HOLD
+end
+
 -- How many cats' clean portraits load ahead when the caller names the cats to prefer. The group upload of 2026-12-07
 -- took the table from about 50 clean portraits to over 130 (512 px each): fetching them all at join is a lot of data
 -- and picture memory for a phone, so the commonest cats load ahead and the rest load when first drawn.

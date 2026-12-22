@@ -1,0 +1,1 @@
+- `treeAside` (issue 3900) no upload, no remote, no save field. The Lit tree spa look stands by the front window right of the door, not in the aisle between the counter and the waiting seats. Only on the walk-in spa with `waitWindow` on (without it the waiting seats stand there and the tree stays put). May go live once Derek saw it on dev.

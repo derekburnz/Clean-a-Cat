@@ -18,6 +18,11 @@ BellIntroRules.SECONDS = 4 -- the whole scene; the Skip bar fills over this
 BellIntroRules.TAP_AFTER = 0 -- Skip works at once: nobody is ever stuck behind the scene
 BellIntroRules.SHOW_SPOT_SECONDS = 0.6 -- the camera's glide in and out (WashCamera's own ease)
 BellIntroRules.WAIT_MAX = 60 -- seconds the client waits for calm before it gives up until the next join
+-- (switch introAfterRecap, issue 3879) the intro waits for the wash results card to close
+BellIntroRules.RESULTS_FLAG = "introAfterRecap"
+-- Seconds after the results were last seen on screen: the client looks once a second, so this leaves at least half a
+-- second after the card closes for its coins to fly.
+BellIntroRules.AFTER_RESULTS = 1.5
 BellIntroRules.OPENING_DONE = 2 -- SudsRules.DONE: washed and named, the opening is over
 
 -- Whether the server owes the intro: `on` the switch, `running` the event, `suds` the save's opening stage, `bells`
@@ -47,6 +52,23 @@ function BellIntroRules.calm(
 	busy: boolean
 ): boolean
 	return owed == true and not (window or washing or carrying or busy)
+end
+
+-- (switch introAfterRecap, issue 3879) Whether the wash's results still have the screen, so the intro waits: the
+-- recap card or strip is open or on its way (the cat leaving, the photo printing), or a tapped waiting cat is being
+-- fetched to the tub.
+function BellIntroRules.resultsHold(
+	recapOpen: boolean,
+	recapComing: boolean,
+	catLeaving: boolean,
+	fetching: boolean
+): boolean
+	return recapOpen or recapComing or catLeaving or fetching
+end
+
+-- (introAfterRecap) Whether the results are far enough behind: `since` seconds since they last held the screen.
+function BellIntroRules.settled(since: number): boolean
+	return since >= BellIntroRules.AFTER_RESULTS
 end
 
 -- How full the Skip bar is, 0 to 1, `elapsed` seconds into the scene.

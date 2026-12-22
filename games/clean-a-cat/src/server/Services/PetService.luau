@@ -17,6 +17,7 @@ local CollectionRules = require(Shared:WaitForChild("CollectionRules"))
 local CrateRules = require(Shared:WaitForChild("CrateRules"))
 local ExpeditionRules = require(Shared:WaitForChild("ExpeditionRules"))
 local FuseAllRules = require(Shared:WaitForChild("FuseAllRules"))
+local FuseSlotRules = require(Shared:WaitForChild("FuseSlotRules"))
 local Guard = require(Shared:WaitForChild("Guard"))
 local HotelRules = require(Shared:WaitForChild("HotelRules"))
 local IndexMilestones = require(Shared:WaitForChild("IndexMilestones"))
@@ -382,6 +383,23 @@ local function onEquipBest(player: Player, rawMoves: unknown)
 	end
 end
 
+-- (switch fuseSlots) The slots with a pet before a fuse, nil with the switch off; and after it, the best pet in the pen
+-- into each slot whose pet the fuse used up (FuseSlotRules).
+local function heldNow(save: any): { [string]: boolean }?
+	return if LiveFlags.isOn(FuseSlotRules.FLAG) then FuseSlotRules.held(save.pets) else nil
+end
+
+local function refillSlots(
+	player: Player,
+	save: any,
+	held: { [string]: boolean }?,
+	away: { [number]: boolean }
+)
+	if held then
+		FuseSlotRules.refill(save, held, second(player), away)
+	end
+end
+
 local function onFuse(player: Player, rawA: unknown, rawB: unknown, rawC: unknown)
 	local save = DataService.get(player)
 	local a, b, c =
@@ -404,11 +422,13 @@ local function onFuse(player: Player, rawA: unknown, rawB: unknown, rawC: unknow
 		)
 		return
 	end
+	local held = heldNow(save)
 	local fused = CrateRules.fuse(save, { a, b, c }, away)
 	if fused == nil then
 		NetService.notice(player, "Fuse three of the same pet at the same star", "warning")
 		return
 	end
+	refillSlots(player, save, held, away)
 	NetService.fire(player, "PetFused", { id = fused.id, kind = fused.kind, star = fused.star })
 	NetService.done(player, `{fused.kind} is star {fused.star}`) -- (quietNotices) the fuse screen shows it
 	PetService.show(player)
@@ -437,6 +457,7 @@ local function onFuseAll(player: Player, rawSig: unknown)
 		PetService.show(player)
 		return
 	end
+	local held = heldNow(save)
 	local made: { CrateRules.Pet } = {}
 	for _, ids in plan.steps do
 		local fused = CrateRules.fuse(save, ids, away)
@@ -448,6 +469,7 @@ local function onFuseAll(player: Player, rawSig: unknown)
 	if #made == 0 then
 		return
 	end
+	refillSlots(player, save, held, away)
 	-- the pets that came out, each once at its last star, best first
 	local last: { [number]: CrateRules.Pet } = {}
 	local order: { CrateRules.Pet } = {}

@@ -1,0 +1,1 @@
+- `goalTouch` (issue 3877): needs `goalTapAll` on; no upload, no remote, no save field, no server change (client UI/HUD/QuestTracker). Go and the whole goal card work by touch on phones and tablets. First session HUD change: live only on Derek's word after a tap on Go was seen working on a phone on dev.
