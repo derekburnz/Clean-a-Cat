@@ -242,6 +242,64 @@ local function drawSpa(stations: { [string]: boolean })
 	folder.Parent = plot
 end
 
+-- (wallpaperOn, issue 3994) A built wall look on the walls, as PassWearService.drawTheme stands it when the build
+-- finishes on plain walls: the build's own model at the theme spot, dressed by the server's own Util modules.
+local PassWearRules = need("ReplicatedStorage.Shared.PassWearRules")
+local ThemeInsideRules = need("ReplicatedStorage.Shared.ThemeInsideRules")
+local ThemeOutsideRules = need("ReplicatedStorage.Shared.ThemeOutsideRules")
+local RoofLookRules = need("ReplicatedStorage.Shared.RoofLookRules")
+local SpaInside = need("ServerScriptService.Server.Util.SpaInside")
+local SpaOutside = need("ServerScriptService.Server.Util.SpaOutside")
+local wornLook: Model? = nil
+local function clearLook()
+	if wornLook then
+		pcall(SpaInside.undress, wornLook)
+		wornLook:Destroy()
+		wornLook = nil
+	end
+end
+local function wearLook(id: string)
+	clearLook()
+	local name = PassWearRules.asset(PassWearRules.THEME, id)
+	local asset = if name
+		then AssetStashService.find(CatalogueRules.modelFor(name, SpaLayout.inside()))
+		else nil
+	local spot = plot:FindFirstChild(PassWearRules.THEME_SPOT, true)
+	local at: CFrame? = if spot and spot:IsA("Attachment")
+		then spot.WorldCFrame
+		elseif SpaLayout.plotSpot(PassWearRules.THEME_SPOT) ~= nil then SpaLayout.slotSpot(
+			PassWearRules.THEME_SPOT,
+			slot
+		)
+		else nil
+	if asset == nil or not asset:IsA("Model") or at == nil then
+		out(`NOTE wall look {id}: its model or the theme spot is missing`)
+		return
+	end
+	local clone = asset:Clone()
+	clone.Name = PassWearRules.THEME_MODEL
+	clone:SetAttribute("PassThemeId", id)
+	for _, part in clone:GetDescendants() do
+		if part:IsA("BasePart") then
+			part.Anchored = true
+			part.CanCollide = false
+			part.CanTouch = false
+			part.CanQuery = false
+		end
+	end
+	clone:PivotTo(at)
+	clone.Parent = plot
+	wornLook = clone
+	local inside = isOn(ThemeInsideRules.FLAG)
+	local split = isOn(PassWearRules.SLOT_FLAG) and isOn(RoofLookRules.FLAG)
+	if isOn(ThemeOutsideRules.FLAG) then
+		SpaOutside.dress(plot, clone, id, inside, isOn(ThemeOutsideRules.ROOF_FLAG))
+	end
+	if inside then
+		SpaInside.dress(plot, clone, id, split)
+	end
+end
+
 -- The models of build `id` standing in the plot now: the station, the room, or its catalogue pieces.
 local function modelsOf(id: string): { Model }
 	local found: { Model } = {}
@@ -662,6 +720,7 @@ local function noSceneWhy(id: string): string?
 	if
 		CatalogueRules.LOOK_ONLY[id]
 		and (isOn(CatalogueRules.LOOKS_FLAG) or isOn(CatalogueRules.PLAIN_FLAG))
+		and not BuildScene.arrivesLate(id)
 	then
 		return "a wall look the player picks in Looks, nothing in the spa changes when it finishes"
 	end
@@ -787,6 +846,10 @@ for _, id in offered do
 		local solid = if isOn(BuildScene.FLAG) then BuildScene.solidOf(id, before) else nil
 		-- the server's own model stands by the time the older moment plays
 		drawSpa(after)
+		clearLook()
+		if BuildScene.arrivesLate(id) then
+			wearLook(id)
+		end
 		UIShim.advance(0.2)
 		local models = modelsOf(id)
 		local kind = "scene"
@@ -891,7 +954,22 @@ for _, id in offered do
 					shot, cutFrom, focus = view.shot, view.cutFrom, view.focus
 					seeBox, seeSize = view.box, view.size
 					-- what it frames must be the build: the whole of it, or one of its copies
-					if
+					local stretch = false -- (wallpaperOn) one of the stretches a wide thing may be framed at
+					for _, part in
+						(if subject and subject.parts then subject.parts else {}) :: { any }
+					do
+						if
+							(seeBox.Position - part.box.Position).Magnitude < 0.5
+							and (seeSize - part.size).Magnitude < 0.5
+						then
+							stretch = true
+						end
+					end
+					if stretch then
+						framedNear += if (seeBox.Position - box.Position).Magnitude > 0.5
+							then 1
+							else 0
+					elseif
 						(seeBox.Position - box.Position).Magnitude > 0.5
 						or (seeSize - size).Magnitude > 0.5
 					then

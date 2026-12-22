@@ -94,6 +94,10 @@ PassWearRules.KEPT = frozen(kept)
 -- build's own model is the look's model (BUILT_ASSETS). Listed after the kept looks, and only once owned. Looks only:
 -- no collection bonus (CollectionRules counts CatPass and Winter Bells items only).
 PassWearRules.BUILT_FLAG = "wallLooks"
+-- (switch wallpaperOn, issue 3994) A built look goes on by itself when its build finishes, while no wallpaper is on
+-- (BuildService calls PassWearService.gotten): after the wait, the build is on the walls with no trip to Spa decor.
+-- A look the player picked is never taken off. Needs wallLooks. Off by default.
+PassWearRules.BUILT_ON_FLAG = "wallpaperOn"
 local built = byKind()
 built.theme = { "BubbleWallpaper" }
 PassWearRules.BUILT = frozen(built)
