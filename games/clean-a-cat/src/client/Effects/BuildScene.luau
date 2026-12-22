@@ -1686,7 +1686,6 @@ local function playLevel(tier: number)
 	if plot == nil or slot == nil or camera == nil then
 		return
 	end
-	local SpaLayout = shared("SpaLayout")
 	local player = Players.LocalPlayer
 	playing = true
 	BuildMoment.setBusy(true)
