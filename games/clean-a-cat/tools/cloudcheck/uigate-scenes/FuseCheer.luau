@@ -172,7 +172,7 @@ local function shows(body, made, count)
 		error("fuseCheer: no fuse moment shows in the window after the fuse", 0)
 	end
 	inside(stage, body, "the moment")
-	local row = stage:FindFirstChild("Row")
+	local row = stage:FindFirstChild("Row", true)
 	local cards = 0
 	for _, card in row:GetChildren() do
 		if card:IsA("GuiObject") and string.match(card.Name, "^Card%d+$") then

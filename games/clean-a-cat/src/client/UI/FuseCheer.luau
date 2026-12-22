@@ -142,7 +142,9 @@ local function build(body: Instance): Stage
 	veil.BackgroundColor3 = VEIL
 	veil.BackgroundTransparency = 0 -- whole: words of the lists showing through would run into the pets' names
 	Kit.corner(veil, UDim.new(0, 18))
-	local row = frame("Row", holder)
+	-- the cards stand IN the sheet, not beside it: every word of the moment then has the whole sheet under it,
+	-- whatever the list behind has in view (the gate's coverpic asks for an opaque parent under a word on a picture)
+	local row = frame("Row", veil)
 	row.AnchorPoint = Vector2.new(0.5, 0.5)
 	row.Position = UDim2.fromScale(0.5, 0.5)
 	row.AutomaticSize = Enum.AutomaticSize.XY
