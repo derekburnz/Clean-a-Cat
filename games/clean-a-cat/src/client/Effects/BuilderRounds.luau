@@ -367,7 +367,10 @@ function BuilderRounds.bare(real: Model, work: () -> ())
 			part.Transparency = own
 		end
 	end
-	local ok, problem = pcall(work)
+	local ok, problem: any = pcall(function(): any
+		work()
+		return nil
+	end)
 	for part in veiled do
 		if part.Parent then
 			part.Transparency = 1
