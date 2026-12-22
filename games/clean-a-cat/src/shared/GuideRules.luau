@@ -311,7 +311,7 @@ local VARIETY_AFTER: { [string]: { Step } } = {
 	petJo = {
 		step(
 			"visitStall",
-			"Visit the Travelling Stall",
+			"Visit the Market",
 			1,
 			30,
 			"TownPinStall",
