@@ -32,8 +32,7 @@ MenuIcons.SWAPS = table.freeze({
 }) :: { [string]: Swap }
 
 -- (buildName) Build's swap while that switch is on too
-MenuIcons.BUILD =
-	table.freeze({ icon = "BuildHouse", caption = "Build", title = "Build" }) :: Swap
+MenuIcons.BUILD = table.freeze({ icon = "BuildHouse", caption = "Build", title = "Build" }) :: Swap
 
 -- The swap for `window` while the switch is on, else nil.
 function MenuIcons.of(window: string): Swap?
