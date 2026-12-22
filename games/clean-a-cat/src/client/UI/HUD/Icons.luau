@@ -1149,6 +1149,30 @@ local function drawBoost(parent: GuiObject, word: string, fade: number): GuiObje
 	return box
 end
 
+-- (buildName, issue 3939; Derek 2026-12-22: "maybe change upgrade icon/menu to be "build"") the Build menu's picture:
+-- the pink house with the blue hammer in front of its left corner. The two pictures are the Buildings tab's and the
+-- first Build button's, both past the image gate, so there is nothing to upload. A house alone is the Home button's.
+local BUILD_HOUSE = "BuildHouse"
+local function drawBuildHouse(parent: GuiObject, faded: boolean): GuiObject
+	local box = Instance.new("Frame")
+	box.Name = "Icon"
+	box.BackgroundTransparency = 1
+	box.Size = UDim2.fromScale(1, 1)
+	box.Parent = parent
+	local function layer(name: string, art: string, side: number, x: number, y: number)
+		local part = Instance.new("Frame")
+		part.Name = name
+		part.BackgroundTransparency = 1
+		part.Position = UDim2.fromScale(x, y)
+		part.Size = UDim2.fromScale(side, side)
+		part.Parent = box
+		Icons.draw(art, part, faded)
+	end
+	layer("House", "TabBuildings", 0.84, 0.16, 0)
+	layer("Hammer", "Build", 0.62, 0, 0.38)
+	return box
+end
+
 function Icons.draw(name: string, parent: GuiObject, faded: boolean?): GuiObject
 	local old = parent:FindFirstChild("Icon")
 	if old then
@@ -1163,6 +1187,9 @@ function Icons.draw(name: string, parent: GuiObject, faded: boolean?): GuiObject
 	end
 	if name == PEOPLE_MARK then
 		return drawPeople(parent, fade)
+	end
+	if name == BUILD_HOUSE then
+		return drawBuildHouse(parent, faded == true)
 	end
 	local boostWord = BOOST_WORDS[name]
 	if boostWord then

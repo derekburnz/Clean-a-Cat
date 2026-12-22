@@ -78,6 +78,23 @@ return function()
 			expect(tabs[2].name).to.equal("Decor")
 			expect(tabs[2].dot).to.equal(true)
 		end)
+
+		it("puts decor in Build, in list order, when merged (decorInBuild)", function()
+			local tabs = BuildTabRules.tabs({
+				row("build", "Tub2", "buy", true),
+				row("build", "BubbleWallpaper", "buy", nil, "decor"),
+				row("build", "Counter", "done"),
+				row("build", "TubLook1", "buy"),
+			}, { row("tool", "Brush", "done") }, true, true)
+			expect(#tabs).to.equal(3)
+			expect(tabs[1].name).to.equal("Build")
+			expect(#tabs[1].rows).to.equal(3)
+			expect(tabs[1].rows[2].id).to.equal("BubbleWallpaper")
+			expect(tabs[1].dot).to.equal(true) -- the decor row's affordable Buy
+			expect(tabs[2].name).to.equal("Tub")
+			local picked = BuildTabRules.pick(tabs, "Decor")
+			expect(picked and picked.name).to.equal("Build")
+		end)
 	end)
 
 	describe("BuildTabRules.pick", function()

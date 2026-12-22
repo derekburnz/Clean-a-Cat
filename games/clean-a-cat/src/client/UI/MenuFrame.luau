@@ -22,6 +22,7 @@ local MenuFrame = {}
 
 MenuFrame.FLAG = "menuFrame"
 MenuFrame.HOME_ATTR = "HomeX"
+MenuFrame.WORDS_FLAG = "tabWords" -- the same switch as UI/WindowTabs (issues 3922 and 3883)
 
 local INSET = 6 -- design px between a side picture and the band's top and bottom
 local GAP = 10 -- design px between the title and each picture, and a picture and its line
@@ -253,9 +254,12 @@ function MenuFrame.art(w: Parts, art: string)
 	end
 end
 
--- Window.fit just placed the title in the old layout: that is its home.
-function MenuFrame.home(w: Parts)
-	w.title:SetAttribute(MenuFrame.HOME_ATTR, w.title.Position.X.Offset)
+-- Window.fit just placed the title in the old layout, `left` design px in: that is its home. With tabWords the place
+-- comes from that call: a layout signal can centre the title before it is read back, and the middle was then kept as
+-- its home (issue 3883, measured in Studio).
+function MenuFrame.home(w: Parts, left: number)
+	local home = if LiveFlags.isOn(MenuFrame.WORDS_FLAG) then left else w.title.Position.X.Offset
+	w.title:SetAttribute(MenuFrame.HOME_ATTR, home)
 end
 
 return MenuFrame

@@ -66,6 +66,7 @@ PreloadRules.HUD_ICONS = {
 	"Shop",
 	"Build",
 	"TabUpgrades",
+	"TabBuildings", -- with "Build", the two pictures of BuildHouse (buildName, issue 3939)
 	"Helpers",
 	"Gift",
 	"Coins",
