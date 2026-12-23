@@ -80,6 +80,7 @@ Paths: `tools/` means `games/clean-a-cat/tools/`, `wf` means `.github/workflows/
 | `library/areas/review-qa/tools/` | `pr_qa.sh` on every model PR |
 | `library/areas/motion-fx/tools/`, `library/areas/motion-fx/video-tools/` | Look sheets with no Studio; cutting store and social video (ffmpeg). The page video with music lined up to the picture and sound effects: skill `page-video`. The store page upload as a gameplay preview Roblox accepts, and its format check before Derek uploads: `video-tools/page-video/gameplay-take.md`, `finish_gameplay.sh`, `check_take.sh` (issue 3567) |
 | `library/areas/growth/story-kit/` | The animated story video engine |
+| `library/areas/growth/videos/engine/` | A simple animated, story or moving words video filmed from a web page on a cloud thread: `shoot5.js` films a scene frame by frame, `voice5.py` voices a script with Kokoro, `mix3.py` mixes voice, music and sounds, `export4.py` makes the models from the game's Blender scripts. Each video's script and post text sit beside it in `library/areas/growth/videos/` (issue 4116) |
 | `library/areas/ui/tools/` | `town_map.py`, the town map picture |
 | `library/areas/sync/studio-tools/` | `qaWalk.luau`: the only way to move the character in a Studio check |
 
