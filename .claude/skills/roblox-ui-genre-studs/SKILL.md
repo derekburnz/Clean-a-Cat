@@ -1,11 +1,11 @@
 ---
 name: roblox-ui-genre-studs
 description: "Use only for simulator/tycoon-style games (Steal a Brainrot, Steal An Egg, +1 Strength, Pet Simulator) whose HUD, shop, panels or world labels must match that chunky stud look: black outlines, lips, FredokaOne, quiet HUD zones. Not for horror, realistic or story games. Also when a simulator/tycoon UI looks generic, AI-made, too big, too dark or off-genre; when a panel overlaps the HUD; before calling such a UI done; before restyling its HUD, shop, rebirth, store, daily or codes panels; when picking stud/sunburst textures; when world labels clutter the view. For other genres use `roblox-gui`."
-last_reviewed: 2026-11-12
+last_reviewed: 2026-12-23
 sources:
   - https://github.com/S4US/Roqer (apps/desktop/agent/skills/roblox-ui-design, MODERN STUDS theme; AGPL-3.0-or-later; facts re-authored, no text copied)
   - https://github.com/hujhfrgrwg/HatchOrSnatch (.claude/skills/roblox-ui-maker LESSONS/STYLE/ROBLOX_FACTS; no license, facts only)
-  - https://github.com/blauwtje/roblox-kit (skills/game-ui; MIT)
+  - https://github.com/blauwtje/roblox-kit (skills/game-ui; MIT; 404 on 2026-12-22)
   - https://github.com/scenario-labs/skills (scenario-roblox-ui screen-budget; MIT)
   - original (reference-frame comparison of Steal An Egg, Steal a Brainrot, +1 Strength, 2026-10-26)
   - original field notes (2026-10 to 2026-11)
@@ -106,11 +106,11 @@ Pair with `roblox-ui` (engine UI APIs, flex layouts) and `roblox-gui` (placement
 
 - These are desktop proportions. On the smallest common phone the safe frame is 705x280 px (Galaxy A06 preset): apply the keep boxes and floors of `roblox-gui`, build phone first, judge on phones in the Device Simulator, and run the game's UI gate.
 - Treat the screen as a 3x3 grid. The centre 50% x 50% stays empty. Zones inset 2% or more.
-- Roblox's controls fill the left of a 58 px top strip (`roblox-gui`). With the default `ScreenInsets = CoreUISafeInsets` the safe frame starts below it; with `None` or `DeviceSafeInsets`, push top-corner groups below `GuiService.TopbarInset`.
+- Roblox's controls fill the left of a 58 px top strip (`roblox-gui`). With the default `ScreenInsets = CoreUISafeInsets` the safe frame starts below it; with `DeviceSafeInsets` it starts at the top of the screen: on a phone the top row goes in the strip, from `GuiService.TopbarInset.Min.X` + 16, and every other top group below the strip (`roblox-gui`).
 - **Left:** menu tiles in 1-2 columns, vertically centred.
   - Tile `UDim2.new(0.049,0,0.09,0)` plus `UIAspectRatioConstraint` 0.97 (about 97 px at 1080p). 0.09 of the screen height is the median visible menu button of top games on phones (measured 2026-11-09); the old 0.115 sat above their p75. Desktop top games run smaller, about 0.07 (median 0.073 of 39 desktop HUD frames, a quick pass not deduplicated per game, measured 2026-11-11), so 0.09 is the upper end on desktop.
   - Icon at 0.8 of the face, with the label over the icon foot.
-  - At most 6 tiles per side. Badges on at most 2 tiles; badges wobble or pulse color, never size.
+  - At most 6 tiles per side, 3-4 in the left column on a phone. Badges on at most 2 tiles; badges wobble or pulse color, never size.
 - **Bottom-left:** currency readouts with no plate behind them.
   - Each row is about 6% of screen height (top-game phone median, measured 2026-11-09; desktop about 5%), a small icon on the left and a gradient number on the right.
   - A small "+N/s" line goes under the main currency. A bare number with no icon is a defect.
@@ -129,7 +129,7 @@ Pair with `roblox-ui` (engine UI APIs, flex layouts) and `roblox-gui` (placement
 - **Numbers:** count up over about 0.45 s.
 - Never continuously scale anything that contains text, because text steps between whole font sizes. Pulse color, or rotate +-8 degrees (never inside a ScrollingFrame).
 - Float images only: 10 px or more each way over 0.9-1.2 s.
-- Scale every UIStroke by viewport height / 1080 (minimum 1), or on text set `UIStroke.StrokeSizingMode` to `ScaledSize` so the stroke follows the font size. Never tween stroke `Thickness`. Add `UITextSizeConstraint` to TextScaled labels.
+- Scale every UIStroke by viewport height / 1080 (minimum 1), or on text set `UIStroke.StrokeSizingMode` to `ScaledSize` so the stroke follows the font size. `Thickness` is then a share of the font size, not px: 3 px on 30 px text is 0.1 (docs and DevForum t/3958036; the example is derived, not tested by us). Never tween stroke `Thickness`. Add `UITextSizeConstraint` to TextScaled labels.
 - Animate UIScale, not Size. Honor `GuiService.ReducedMotionEnabled`.
 - These values are the house style (judgment); motion and effects in this game follow `animation-vfx`.
 
