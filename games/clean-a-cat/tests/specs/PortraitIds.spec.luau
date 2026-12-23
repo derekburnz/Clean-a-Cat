@@ -87,6 +87,18 @@ return function()
 				expect(table.concat(missing, ", ")).to.equal("")
 			end
 		)
+		it(
+			"has a dirt level 1 to 4 portrait id for Suds, the mascot (issue 4131: his result card drew three brown circles for want of one)",
+			function()
+				local missing: { string } = {}
+				for level = 1, 4 do
+					if not hasId(`Suds_Dirty{level}`) then
+						table.insert(missing, `Suds_Dirty{level}`)
+					end
+				end
+				expect(table.concat(missing, ", ")).to.equal("")
+			end
+		)
 		it("has a portrait id for every pet", function()
 			local list = pets()
 			expect(#list > 30).to.equal(true)

@@ -5,6 +5,12 @@
 -- mascot (#285), has his own key here though he is not in the Cat Index.
 return {
 	Suds = "rbxassetid://134546291029280", -- CleanACat_UI_Portrait_Suds, round cheeks, group upload (#784)
+	-- Suds as the muddy stray at dirt levels 1 to 4 (issue 4131, upload run 51463013455): his first wash's result
+	-- card shows him as he came in, where the stand-in coat drew three brown circles
+	Suds_Dirty1 = "rbxassetid://106285219434465",
+	Suds_Dirty2 = "rbxassetid://85538031444521",
+	Suds_Dirty3 = "rbxassetid://91729922975985",
+	Suds_Dirty4 = "rbxassetid://101413582474487",
 	Midas = "rbxassetid://125587914737060", -- CleanACat_UI_Portrait_Pet_Midas, the starter pack's golden pet (#1090)
 	-- the 20 cats, clean (#794, upload run 45894254332) and at dirt levels 1 to 4 (the tangle and fluff renders after
 	-- #791, upload run 45902777416)
