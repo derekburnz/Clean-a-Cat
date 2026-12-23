@@ -16,4 +16,5 @@ One file per job. Read the one for the task before starting it.
 | `short-video-format.md` | The rules for short videos and the game page video |
 | `reels-study.md` | What short videos that spread do, the reasons behind the format |
 | `instagram-posts.md` | Checks for an Instagram reel or post: the hook, script timing, safe area, caption limits, reading results, the profile |
+| `video-edit-checks.md` | Checks on a finished short before Derek sees it (still sheet, sound, cover, export, hidden characters) and measuring another video's edit with ffmpeg |
 | `buffer-posting.md` | How a video goes out to several apps, only on the owner's say |

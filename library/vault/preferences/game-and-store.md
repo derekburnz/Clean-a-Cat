@@ -8,6 +8,7 @@ match: ["price", "robux", "coins", "odds", "sale", "game pass", "gamepass", "cat
 # Game and store
 
 - **Original IP,** odds always shown before a paid random item (also when bought with a currency Robux buys), no dark patterns, young audience. Maturity label Minimal. (project instructions)
+- **Players are usually not young** (2026-12-23, issue 4108, said about social posts): "also no need to leave anything out since our players are young", then "our players are actually not usually young". No social tactic (keyword comments, messages, stories, commenting on other accounts) is left out for age: `library/areas/growth/playbooks/instagram-posts.md`. No dark patterns still stands. The in-game rules above (pictures alone, the maturity label) are unchanged until he says so.
 - **First-session changes** ship behind an off switch, no exception. (CLAUDE.md rule 16) Check: [switch-rules-missed](../recurring/switch-rules-missed.md)
 - **Prices:** clean amounts only (2x 25/5 sale, 3x 50/20, 4x 100/50, Golden Sponge 99/25, others half; Every Pass under all passes on sale). The sale tag shows the real % off and keeps the crossed out regular price; a sale end date is set on launch day and never extended. (2026-12-10) Check: [store-sale-mistakes](../recurring/store-sale-mistakes.md)
 - **Every looks pack costs 199 Robux,** a new one too, the same on dev and live: "make all packs 199 robux not whatever they are prices on dev" (2026-12-22, issue 3998; Stylish, Royal, Adventure and Dreamy). A pack made on dev is made on live in the same live push: "certain packs and things are on dev but not live". The Spa Starter Pack keeps its launch sale (199, 99 on sale).
@@ -26,10 +27,11 @@ match: ["price", "robux", "coins", "odds", "sale", "game pass", "gamepass", "cat
 - **Rarity pay:** rarer cats pay more, but no tier dwarfs the rest, so every cat feels worth washing. (2026-12-09)
 - **No A/B or split tests;** split switches stay off. (2026-12-07)
 - **Friend or other bonuses** live in the money boosts card, not as HUD chips. (Cat Cafe, 2026-11-13)
-- **Stats:** report first-session drops, funnel steps and playtime; early 7-day stats do not matter in the first week of ads. (Cat Cafe, 2026-11-13)
+- **Stats:** report first-session drops, funnel steps and playtime; early 7-day stats do not matter in the first week of ads. (Cat Cafe, 2026-11-13) A funnel follows the goals, to see which goal players stop at: "make a funnel that follows the goals to see what goal people stop at" (2026-12-22, issue 4010, switch `goalFunnel`)
 - **After launch:** update every week; every trial runs one week, then ask keep or remove. (2026-12-05)
 - **Public repo:** no money figures, sales numbers or account status in docs, issues or the library. Check: [public-repo-leaks](../recurring/public-repo-leaks.md)
 - **Store page video:** follow the repo steps ([gameplay-take](../../areas/motion-fx/video-tools/page-video/gameplay-take.md): HUD on, game camera, 1x, real 1920x1080, under 45 s) and record only after the in-shot fixes are in. "make sure next time pc is online that it is recorded properly" (2026-12-19, issue 3567)
+- **Social videos copy what works:** before a new video style, study similar posts that did well and copy what they do. "copy what he did for the checking other similar content and what they do that blows up" (2026-12-22, issue 4091)
 - **No caps on bells buys:** players buy as many event items as their bells pay for. "don't put a cap on buying" (2026-12-21, Snow Crate, issue 3751, switch `snowNoCap`)
 - **A free first taste:** one free Snow Globe roll the first time, with a red "!" on Open until it is used (2026-12-21, issue 3752, switch `globeGift`)
 - **Tub look upgrades are instant**, no timer or bar, and **construction never shows in the wash view**: "make these type of tub upgrades no timer", "make sure construction areas never ruin minigame scene" (2026-12-21, issue 3729, `tubNow`, `washNoSite`)

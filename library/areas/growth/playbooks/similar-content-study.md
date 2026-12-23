@@ -37,6 +37,9 @@ Instagram and TikTok show view counts on a profile's grid too (the reel's creato
 - **Usual** is the channel's median views over the shorts collected, not the average: one hit drags an average up.
 - **Multiple** is views divided by usual. **Took off** is 3 times or more (the reel's line). **Died** is a third or less.
 - Leave out shorts under a week old where the date is known: they are still growing.
+- Where dates are known, score only shorts from the last 180 days: older ones are another era of the channel. Leave out paid posts (`#ad`, "paid partnership"): their views were bought.
+- A kind of video that took off twice or more on one channel, or on two channels, is a recipe and goes first. A lone hit may be luck; keep it only when its opener clearly made it.
+- Never compare a multiple on one app with a multiple on another. Each short is scored against its own channel on its own app; TikTok multiples run far higher than Instagram's.
 - Write down the base rate: what share of all shorts took off. The reel found about 13%. Every later number is read against this.
 
 ## Step 5: read the pairs
