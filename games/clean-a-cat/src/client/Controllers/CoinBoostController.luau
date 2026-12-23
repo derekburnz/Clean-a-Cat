@@ -4,7 +4,8 @@
 -- attributes), the tutorial's end (TutorialDone) and how long this session has run, and tells the HUD whether the
 -- button shows and which pass it shows: 2x Coins, then 3x, then 4x, then nothing. A tap opens the Shop on that pass's
 -- card; the Shop's own Buy sends RequestPass, where the server checks everything again before Roblox's prompt. Nothing
--- opens by itself and nothing here fires a remote.
+-- opens by itself. With boostBuyNow (issue 4135) the tap sends RequestPass(key) itself, the remote the Shop's Buy
+-- sends, and no Shop opens: Roblox's prompt comes up at once.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -13,6 +14,7 @@ local CoinBoostViewRules = require(Shared:WaitForChild("CoinBoostViewRules"))
 local CoinOfferRules = require(Shared:WaitForChild("CoinOfferRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local Passes = require(Shared:WaitForChild("Passes"))
+local Remotes = require(Shared:WaitForChild("Remotes"))
 local SaleRules = require(Shared:WaitForChild("SaleRules"))
 local ShopViewRules = require(Shared:WaitForChild("ShopViewRules"))
 
@@ -49,7 +51,12 @@ function CoinBoostController.Init(_controllers: { [string]: any }) end
 function CoinBoostController.Start()
 	UI.onCoinBoost(function()
 		local key = shownKey
-		if key and LiveFlags.isOn(CoinBoostViewRules.FLAG) then
+		if key and CoinBoostViewRules.buysNow(LiveFlags.isOn) then
+			-- (boostBuyNow) Roblox's own prompt at once; the server checks the pass, the ladder and the price again
+			if table.find(CoinBoostViewRules.RUNGS, key) then
+				Remotes.event("RequestPass"):FireServer(key)
+			end
+		elseif key and LiveFlags.isOn(CoinBoostViewRules.FLAG) then
 			UI.open(ShopViewRules.WINDOW)
 			UI.showShopTab("Boosts") -- issue 2738: on the coin passes' tab, not Featured
 			UI.showShopInfo(key)
@@ -58,6 +65,7 @@ function CoinBoostController.Start()
 	for _, flag in
 		{
 			CoinBoostViewRules.FLAG,
+			CoinBoostViewRules.BUY_FLAG,
 			CoinOfferRules.FLAG,
 			Passes.FLAG,
 			Passes.LADDER_FLAG,

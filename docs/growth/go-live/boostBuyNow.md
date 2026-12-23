@@ -1,0 +1,1 @@
+- `boostBuyNow` (issue 4135): needs `coinBoostButton` on. A tap on the quick menu's coin boost button opens Roblox's buy prompt for the pass at once, with no Shop window. Client only, no price or save change. May go live with the build that carries it, once a tap is seen to open the prompt on dev.
