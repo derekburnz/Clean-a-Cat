@@ -112,10 +112,82 @@ return function()
 			expect(FirstLoudRules.headStart(0, nil, true, true)).to.equal(0)
 		end)
 
+		it("(firstTwo) the first goal is Wash 2 cats for the same pay, with or without firstLoud", function()
+			for _, base in { GuideRules.PATH_BASE, GuideRules.VARIETY_BASE } do
+				local at = first(base)
+				for _, loud in { false, true } do
+					local on = GuideRules.stepAt(at, false, false, false, false, loud, false, true)
+					expect(on.id).to.equal(FirstLoudRules.GOAL_ID)
+					expect(on.goal).to.equal(2)
+					expect(on.coins).to.equal(FirstLoudRules.COINS)
+					expect(on.counts).to.equal("wash")
+					expect(on.text).to.equal("Wash 2 cats")
+				end
+			end
+			-- off: firstLoud's four; the old STEPS list and every other step stay as they were
+			local at = first(GuideRules.PATH_BASE)
+			expect(GuideRules.stepAt(at, false, false, false, false, true, false, false).goal).to.equal(
+				FirstLoudRules.GOAL
+			)
+			expect(GuideRules.stepAt(1, false, false, false, false, false, false, true)).to.equal(
+				GuideRules.STEPS[1]
+			)
+			expect(GuideRules.stepAt(at + 1, false, false, false, false, false, false, true)).to.equal(
+				GuideRules.stepAt(at + 1)
+			)
+		end)
+
+		it("(firstTwo) stepNow reads the switch and Suds' wash counts under either switch", function()
+			local at = first(GuideRules.PATH_BASE)
+			local function only(want: string): (flag: string) -> boolean
+				return function(flag: string): boolean
+					return flag == want
+				end
+			end
+			expect(GuideRules.stepNow(at, only(FirstLoudRules.TWO_FLAG)).goal).to.equal(2)
+			expect(FirstLoudRules.counted(only(FirstLoudRules.TWO_FLAG))).to.equal(true)
+			expect(FirstLoudRules.counted(only(FirstLoudRules.FLAG))).to.equal(true)
+			expect(FirstLoudRules.counted(only("other"))).to.equal(false)
+		end)
+
+		it("(firstTwo) the card opens at 1 / 2 and one more wash pays the goal", function()
+			local at = first(GuideRules.PATH_BASE)
+			local head = FirstLoudRules.headStart(0, FirstLoudRules.GOAL_ID, true, true)
+			local line =
+				GuideViewRules.line(at, head, false, false, false, false, false, true, false, false, true)
+			expect(line.progress).to.equal("1 / 2")
+			expect(GoalCardRules.fill(line.progress, line.ready)).to.equal(0.5)
+			local function isOn(flag: string): boolean
+				return flag == FirstLoudRules.TWO_FLAG or flag == GuideRules.FLAG
+			end
+			local guide = { at = at, count = head }
+			expect(#GuideRules.settle(guide, {}, isOn)).to.equal(0)
+			GuideRules.count(guide, { wash = 1, any = 1 }, isOn)
+			local done = GuideRules.settle(guide, {}, isOn)
+			expect(#done).to.equal(1)
+			expect(done[1].id).to.equal(FirstLoudRules.GOAL_ID)
+			expect(done[1].coins).to.equal(FirstLoudRules.COINS)
+			-- a save that had 3 of the four washed when the switch goes on is paid at the next check
+			local far = { at = at, count = 3 }
+			expect(#GuideRules.settle(far, {}, isOn)).to.equal(1)
+		end)
+
 		it("the card's bar opens 25 to 30 percent full", function()
 			local at = first(GuideRules.PATH_BASE)
 			local head = FirstLoudRules.headStart(0, FirstLoudRules.GOAL_ID, true, true)
-			local line = GuideViewRules.line(at, head, false, false, false, false, false, true)
+			local line = GuideViewRules.line(
+				at,
+				head,
+				false,
+				false,
+				false,
+				false,
+				false,
+				true,
+				false,
+				false,
+				false
+			)
 			expect(line.progress).to.equal("1 / 4")
 			local fill = GoalCardRules.fill(line.progress, line.ready)
 			expect(fill >= 0.25 and fill <= 0.3).to.equal(true)

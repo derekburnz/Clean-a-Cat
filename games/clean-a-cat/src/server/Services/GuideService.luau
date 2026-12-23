@@ -117,7 +117,7 @@ local function update(player: Player, save: SaveSchema.Save, facts: GuideRules.F
 		guide.count,
 		if first and GuideRules.onPath(guide.at) then first.id else nil,
 		SudsRules.cleanStage(save.suds) == SudsRules.DONE,
-		LiveFlags.isOn(FirstLoudRules.FLAG)
+		FirstLoudRules.counted(LiveFlags.isOn) -- firstLoud, or firstTwo's "Wash 2 cats" (issue 4134)
 	)
 	if facts and not fresh then
 		GuideRules.count(guide, facts, LiveFlags.isOn, offered)
