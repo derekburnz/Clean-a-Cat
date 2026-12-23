@@ -9,6 +9,11 @@
 --   PetsCrateBesideBack: the same window, then the pets change so nothing can fuse (the card goes back to its own row
 --   under the heading's place), then the switch goes off with pets to fuse again (the card keeps its own row at its
 --   old sizes). Fails when the card is not in its own row at the column's width with its button at its old width.
+--   PetsCrateBesideSteady (issue 4071): Pets first with no pets and three crates (it holds little, so its frame
+--   leaves much room under it), then with the pets to fuse, shut and opened again. Fails when either list changes
+--   height between the first frame of that open and the settled window: the spare room measured on the nearly empty
+--   window was drawn under the pets list, trimmed off by the window's placement and still counted as drawn, so every
+--   later open took the fill away for a frame (the lists 274 and 268, then 285 and 279 px on a notch phone).
 -- A size or switch state with no Pets window is left out.
 local h = ...
 
@@ -124,8 +129,8 @@ local function pets(many, fuse)
 	return out
 end
 
--- sets the save's pets and crates and opens the window, not yet stepped
-local function open(crates, fuse)
+-- sets the save's pets and crates and opens the window, not yet stepped; `none` for a save with no pet at all
+local function open(crates, fuse, none)
 	local devState = game:GetService("ReplicatedStorage"):GetAttribute("UIGatePin_windowRoom")
 		== true
 	h.hud(true)
@@ -137,7 +142,7 @@ local function open(crates, fuse)
 	h.UI.closeAll()
 	h.UIShim.advance(1.5)
 	h.UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.Window").forget()
-	h.UI.setPets(pets(3, fuse), { Jo = true, Sam = true }, false)
+	h.UI.setPets(if none then {} else pets(3, fuse), if none then {} else { Jo = true, Sam = true }, false)
 	h.UI.setPetCrates("normal", crates)
 	h.UI.open("Pets")
 end
@@ -320,6 +325,49 @@ return {
 				h.UI.setPets(pets(3, true), { Jo = true, Sam = true }, false)
 				h.UIShim.advance(1.2)
 				checkBack("with the switch off")
+			end,
+		},
+		{
+			"PetsCrateBesideSteady",
+			function()
+				open(3, false, true)
+				h.UIShim.advance(1)
+				open(9, true)
+				h.UIShim.advance(1.2)
+				if columnsOf() == nil then
+					return
+				end
+				h.UI.closeAll()
+				h.UIShim.advance(1.5)
+				h.UI.open("Pets")
+				-- both lists' set heights (design px) from the first frame on
+				local seen = {}
+				for _, step in { 0.02, 0.03, 0.05, 0.1, 0.2, 1 } do
+					h.UIShim.advance(step)
+					local columns = columnsOf()
+					if columns == nil then
+						return
+					end
+					table.insert(seen, {
+						columns.Own:FindFirstChild("List").Size.Y.Offset,
+						columns.Slots:FindFirstChild("List").Size.Y.Offset,
+					})
+				end
+				local last = seen[#seen]
+				for index = 1, #seen - 1 do
+					local one = seen[index]
+					if math.abs(one[1] - last[1]) > 0.5 or math.abs(one[2] - last[2]) > 0.5 then
+						local all = {}
+						for _, each in seen do
+							table.insert(all, string.format("%.4g and %.4g", each[1], each[2]))
+						end
+						fail(
+							"the lists changed height while the window popped in, after an open with no pets: %s",
+							table.concat(all, " | ")
+						)
+					end
+				end
+				check()
 			end,
 		},
 	},
