@@ -163,5 +163,19 @@ return function()
 			-- the switch off: only what the controller asked, as before
 			expect(TownMapRules.homeShows(true, false, true, false)).to.equal(true)
 		end)
+
+		it("knows when a card stands on the Home button (spaClearCard, issue 4110)", function()
+			expect(TownMapRules.CARD_FLAG).to.equal("spaClearCard")
+			-- the pill at the bottom middle of a 750 by 390 phone, as the Studio check measured it
+			local low, high = Vector2.new(290, 318), Vector2.new(459, 366)
+			-- Suds's card across the bottom middle
+			expect(TownMapRules.cardOver(low, high, Vector2.new(168, 250), Vector2.new(647, 378))).to.equal(true)
+			-- a card that ends just above the pill is still too close, one well above is not
+			expect(TownMapRules.cardOver(low, high, Vector2.new(168, 200), Vector2.new(647, 314))).to.equal(true)
+			expect(TownMapRules.cardOver(low, high, Vector2.new(168, 150), Vector2.new(647, 300))).to.equal(false)
+			-- the small card at the top right, and one wholly to the side
+			expect(TownMapRules.cardOver(low, high, Vector2.new(400, 60), Vector2.new(740, 160))).to.equal(false)
+			expect(TownMapRules.cardOver(low, high, Vector2.new(480, 250), Vector2.new(740, 378))).to.equal(false)
+		end)
 	end)
 end
