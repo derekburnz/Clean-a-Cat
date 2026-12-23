@@ -1997,16 +1997,17 @@ local function playBuild(ghost: Ghost)
 					local land = origin[first].Position - Vector3.yAxis * (first.Size.Y / 2)
 					Effects.burst(BuildScene.DUST, land)
 					BuildMoment.audioPlay(BuildScene.THUD, first)
-					if landedHolder then
+					local holder: Model? = landedHolder
+					if holder then
 						-- (finishShow) the landed pieces light up, a step brighter with each landing
 						for k = span[1], span[2] do
 							if parts[k].Parent then
-								parts[k].Parent = landedHolder
+								parts[k].Parent = holder
 							end
 						end
 						if lit == nil then
 							lit = Effects.highlight(
-								landedHolder,
+								holder,
 								Color3.fromRGB(255, 250, 235),
 								Color3.fromRGB(255, 255, 255)
 							)
@@ -2015,10 +2016,11 @@ local function playBuild(ghost: Ghost)
 				end
 			end
 		end
-		if lit then
+		local light: Highlight? = lit
+		if light then
 			local fill, outline = BuildScene.litAt(landedCount, n, beat.camOut)
-			lit.FillTransparency = fill
-			lit.OutlineTransparency = outline
+			light.FillTransparency = fill
+			light.OutlineTransparency = outline
 		end
 		if subject and dropsIn == nil then
 			-- (sceneReal) nothing falls in: a dust puff and a thud between the builder and the thing he works at,
