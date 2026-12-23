@@ -6,6 +6,12 @@
 local WindowBackRules = {}
 
 WindowBackRules.FLAG = "windowBack"
+-- Switch tapOutBack (issue 4140, Derek 2026-12-23: "if someone clicks off a menu inside store menu (instead of x
+-- clicks off screen) it should go back one screen to store like x does"): a tap on the dim outside a child window
+-- goes back one step too, as its X and a gamepad's B do, instead of closing everything. A tap outside a window
+-- with no parent open still closes it. UI/Window marks the tap, UI/init counts it, and the Shop's info card closes
+-- on a tap on its own dim.
+WindowBackRules.DIM_FLAG = "tapOutBack"
 
 -- seconds after a press of a window's X in which its close counts as that X (UI/Window marks the press)
 WindowBackRules.X_WINDOW = 0.5
@@ -55,6 +61,18 @@ function WindowBackRules.parentFor(
 		end
 	end
 	return nil
+end
+
+-- True when a close at `now` counts as one step back: a gamepad's B, the X pressed at `xAt`, or (tapOutBack on, issue
+-- 4140) a tap on the dim outside at `dimAt` (os.clock, nil for never).
+function WindowBackRules.oneStep(
+	byB: boolean,
+	xAt: number?,
+	dimAt: number?,
+	now: number,
+	dimBack: boolean
+): boolean
+	return byB or WindowBackRules.byX(xAt, now) or (dimBack and WindowBackRules.byX(dimAt, now))
 end
 
 -- True when a close of a window whose X was last pressed at `pressedAt` (os.clock, nil for never) at `now` was that X.

@@ -154,6 +154,8 @@ Window.FOLLOWS_ATTR = "FollowsList"
 -- never reach the dim (a blank sink button under the card's contents).
 Window.TAP_OUT_FLAG = "tapOutClose"
 Window.CLOSED_BY_X = "ClosedByX" -- (windowBack) the layer's attribute: os.clock() of the last press of its X
+-- (tapOutBack, issue 4140) the layer's attribute: os.clock() of the last tap on its dim that closed it
+Window.CLOSED_BY_DIM = "ClosedByDim"
 -- Switch windowBig (issue 2711, Derek 2026-12-09: "the menu's feel like you can't see enough on mobile without
 -- scrolling ... make them take more up of the screen", then "expand these menus as much as possible, especially on
 -- mobile ... PC also though"): a window takes the whole width of the room on a touch screen (Window.wide) and a fifth
@@ -1702,6 +1704,8 @@ function Window.new(name: string, title: string, badgeIcon: string, root: Instan
 	end)
 	dimTap.Activated:Connect(function()
 		if LiveFlags.isOn(Window.TAP_OUT_FLAG) and layer.Visible and close.Visible then
+			-- (tapOutBack, issue 4140) marked like the X's press, so UI can go back one window instead of closing all
+			layer:SetAttribute(Window.CLOSED_BY_DIM, os.clock())
 			layer.Visible = false -- what every window's X does (UI.close)
 		end
 	end)

@@ -748,6 +748,24 @@ local function drawInfo(p: Parts, s: Sizes, width: number)
 	dim.BackgroundTransparency = 0.5
 	dim.Active = true
 	dim.ZIndex = 20
+	-- (tapOutBack, issue 4140) a tap on the dim beside the info card closes the card, back to the Shop under it, as
+	-- its Close does
+	local tapBack = LiveFlags.isOn(require(Shared:WaitForChild("WindowBackRules")).DIM_FLAG)
+	if tapBack then
+		local dimTap = Instance.new("TextButton")
+		dimTap.Name = "DimTap"
+		dimTap.Size = UDim2.fromScale(1, 1)
+		dimTap.BackgroundTransparency = 1
+		dimTap.AutoButtonColor = false
+		dimTap.Text = ""
+		dimTap.Selectable = false
+		dimTap.ZIndex = 20
+		dimTap.Parent = dim
+		dimTap.Activated:Connect(function()
+			infoKey = nil
+			redraw()
+		end)
+	end
 	local card = frame("Card", layer)
 	card.AnchorPoint = Vector2.new(0.5, 0.5)
 	card.Position = UDim2.fromScale(0.5, 0.5)
@@ -764,6 +782,30 @@ local function drawInfo(p: Parts, s: Sizes, width: number)
 	pad.Parent = card
 	local column = list(card, false, 8)
 	column.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	if tapBack then
+		-- (tapOutBack) a blank button behind the card, kept at the card's size, so a tap on the card's own blank
+		-- space never reaches the dim's button (a Frame, even an Active one, lets a tap through to a button below)
+		local sink = Instance.new("TextButton")
+		sink.Name = "Sink"
+		sink.AnchorPoint = Vector2.new(0.5, 0.5)
+		sink.Position = UDim2.fromScale(0.5, 0.5)
+		sink.BackgroundTransparency = 1
+		sink.AutoButtonColor = false
+		sink.Text = ""
+		sink.Selectable = false
+		sink.ZIndex = 20
+		sink.Parent = layer
+		local function follow()
+			local room = layer.AbsoluteSize
+			if room.X > 0 and room.Y > 0 then
+				sink.Size =
+					UDim2.fromScale(card.AbsoluteSize.X / room.X, card.AbsoluteSize.Y / room.Y)
+			end
+		end
+		card:GetPropertyChangedSignal("AbsoluteSize"):Connect(follow)
+		layer:GetPropertyChangedSignal("AbsoluteSize"):Connect(follow)
+		follow()
+	end
 	local title = words("Title", card, s.name + 4)
 	title.LayoutOrder = 1
 	title.ZIndex = 22
