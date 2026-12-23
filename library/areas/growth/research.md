@@ -27,7 +27,7 @@ Checked 2026-12-05 (YouTube) and 2026-12-11 (Instagram): curl gets no answer, we
   Chrome not connected (2026-12-23, issue 4065): the desktop app's own browser (`mcp__remote-devices__Claude_Browser__*` from a cloud thread linked to the PC) reads public posts signed out. Close the sign-up popup with its X, then use the page text tool for the caption. For a picture carousel, click Next with a script and collect each slide's image address (all slides load by the end), then show each one 1000 px wide in a fixed overlay and take a screenshot: seven slides in about eight screenshots. Close the tab after.
 - **YouTube:** Sync-Agent reads it on the PC, signed out, from the Show transcript panel, with nothing installed.
   Faster (2026-12-20, issue 3682): any thread on the PC opens the video in the desktop app's own browser pane (`mcp__Claude_Browser__*`, signed out), mutes and pauses it with a script, reads title, date, length and chapters from `ytInitialPlayerResponse`, then clicks the description's expand and its Show transcript button with a script and joins the text of the transcript segments: a 38 min talk in about four calls. Fetching the caption track's own address returns nothing (2026-12-20).
-- Full transcripts stay on the PC (`C:\Users\Derek\Downloads\roblox\research\`). Notes in our own words go to `transcripts-<date>/`, one file per video, with what it means for our game.
+- Full transcripts stay on the PC (`C:\Users\Derek\Downloads\roblox\research\`). Notes in our own words go to `transcripts/<date>/`, one file per video, with what it means for our game.
 - A scraping plugin or reader tool is not the answer (`library/_shared/skills.md`, Account plugins): they cost money or want a login cookie.
 
 ## 6. Skills

@@ -16,7 +16,7 @@ Do NOT load: area folders (threads read their own), old studio reports, memory h
 
 ## 2. Start a task thread
 1. Pick the next open issue: `launch-blocker` first, then Derek's priorities in project memory, then oldest. Skip `on-hold` and claimed issues, and any with an open PR (search `is:pr is:open <number>`).
-2. **Area check:** no running thread in the same area, and no open PR or running thread touching the same files. If there is one, wait for it. There is no cap on threads in different areas.
+2. **Files check:** no open PR or running thread touching the same feature files (Derek, 2026-12-09: the same area is fine, a shared test file is fine). If there is one, wait for it. There is no cap on threads.
 3. Fill `library/_templates/task-brief.md` (model from the table below) and start the thread with it. Record the issue and the thread title in your own notes, never a thread id in memory or a repo.
 4. A thread that reports "already claimed" or "stuck" gets one line back: the pick to go with, or end it and re-file.
 5. A task thread resolves itself once its PR merged, the merge is confirmed and nothing waits on it (Derek, 2026-12-08: he should not have to go through finished threads). The brief says so; the idle check (section 5) resolves any finished one that did not.

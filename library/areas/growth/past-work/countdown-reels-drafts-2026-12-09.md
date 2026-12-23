@@ -1,12 +1,12 @@
 # Countdown reels and rating captions: drafts (issue 2306)
 
-Drafts only. Nothing posts without Derek's go, and not before the accounts are rebranded. Built from `instagram-crystalixstudio-2026-12-08.md` (take list 1 to 3) and `instagram-goofy-studiodev-2026-12-08.md` (content plan), in the format of `playbooks/short-video-format.md`.
+Drafts only. Nothing posts without Derek's go, and not before the accounts are rebranded. Built from `instagram-crystalixstudio-2026-12-08.md` (take list 1 to 3) and `instagram-goofy-studiodev-2026-12-08.md` (content plan), in the format of `../playbooks/short-video-format.md`.
 
 ## Time and days (coordinator, 2026-12-09)
 - Go-live is Saturday December 12 at 10 AM Eastern (the Christmas event start). In captions and on screen write it as "10 AM Eastern", and "Saturday" in Reel B for clarity.
 - Reel A goes Thursday December 10, Reel B Friday December 11. If the time moves, redo both reels; never post a time that is not certain.
 - Where to search: the game is on Roblox, so every caption says "Search Clean a Cat on Roblox". Until the game is public, the page link stays a placeholder (memory note, 2026-12-08); swap the live page link in when it is public.
-- Same clip rule: one clip can run on all three accounts (Instagram Reels, TikTok, YouTube Shorts) with the caption below. Check each app's tag limit (`playbooks/short-video-format.md`, Captions).
+- Same clip rule: one clip can run on all three accounts (Instagram Reels, TikTok, YouTube Shorts) with the caption below. Check each app's tag limit (`../playbooks/short-video-format.md`, Captions).
 
 ## Rules these drafts follow
 - Real time only, no pressure wording ("don't miss out", "last chance", "hurry") and no "free".
@@ -62,7 +62,7 @@ Each goes under one strong clip of about 10 seconds. Each names the game and whe
 3. Clip: timed cleaning with a counter (post idea 6).
 > Cleaned 5 cats in one minute in Clean a Cat on Roblox. Can you beat that? Pick a number from 1 to 10 for how many you think you can do. Search Clean a Cat on Roblox.
 
-Put the same question on the cover or the first frame too (comments were near zero in our own results, `playbooks/short-video-format.md`). If a clip shows a new coat that is a crate item, add the odds line first.
+Put the same question on the cover or the first frame too (comments were near zero in our own results, `../playbooks/short-video-format.md`). If a clip shows a new coat that is a crate item, add the odds line first.
 
 ## Open points
 - Check the Christmas event start is still Saturday 10 AM Eastern the day before posting.
