@@ -216,6 +216,14 @@ if [ "$FULL" = 1 ]; then
 else
 	node scenecheck.mjs --quick
 fi
+# (issue 4031) menus opened, closed and redrawn over and over: no instance, connection, thread or tween count may keep
+# growing. Five rounds a case as GitHub runs on a pull request (about 2 minutes), twenty with --full
+echo "== leak check"
+if [ "$FULL" = 1 ]; then
+	node leakcheck.mjs
+else
+	node leakcheck.mjs --quick
+fi
 # the flat models first: a model that is not flat would be drawn short of a part (Model-Agent's gate, no Blender in it)
 need_python "The flat model gate"
 # shellcheck disable=SC2086
@@ -241,6 +249,7 @@ node mapcheck.mjs
 node mapcheck.mjs --selftest
 node ringcheck.mjs --selftest
 node scenecheck.mjs --selftest
+node leakcheck.mjs --selftest
 # GitHub runs the line checks and each set of UI gate sizes on machines of their own (check.yml). Here there is one
 # machine, so its cores are kept full instead: the three line checks run behind the UI gate (their lines are
 # printed when it ends), and the gate runs all fourteen gated sizes as one run, one size per core.

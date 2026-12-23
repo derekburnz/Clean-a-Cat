@@ -1,0 +1,1 @@
+- A build's next second changes only words (switch `buildTick`, issue 4031): `client/UI/BuildWindow.luau` (`shownRows`, `retext`), gate scene `tools/cloudcheck/uigate-scenes/BuildTick.luau`, leak check case `BuildSecond`.

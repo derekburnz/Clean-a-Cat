@@ -278,11 +278,16 @@ local function drawPill(
 			Icons.draw("Hand", paw)
 		end
 		if not Comfort.reducedMotion() then
-			TweenService:Create(
+			local bob = TweenService:Create(
 				paw,
 				TweenInfo.new(0.6, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
 				{ Position = UDim2.new(1, -NUDGE_BOB, 0.5, 0) }
-			):Play()
+			)
+			bob:Play()
+			-- (issue 4031) the strip is drawn again on every change: an endless tween goes with its paw
+			paw.Destroying:Connect(function()
+				bob:Cancel()
+			end)
 		end
 	end
 	local list = Instance.new("UIListLayout")
