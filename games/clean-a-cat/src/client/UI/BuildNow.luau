@@ -547,10 +547,10 @@ function BuildNow.ready(
 		-- no room for both on one line (a ready bar beside a running card, a phone): the name over the words, as
 		-- the pill it replaces had them, so neither is cut short
 		local half = (height - 8) // 2
-		name.Position = UDim2.new(0, left, 0, 4)
-		name.Size = UDim2.new(0, room, 0, half)
-		say.Position = UDim2.new(0, left, 0, 4 + half)
-		say.Size = UDim2.new(0, room, 0, half)
+		name.Position = UDim2.fromOffset(left, 4)
+		name.Size = UDim2.fromOffset(room, half)
+		say.Position = UDim2.fromOffset(left, 4 + half)
+		say.Size = UDim2.fromOffset(room, half)
 		say.TextXAlignment = Enum.TextXAlignment.Left
 		Kit.shrinkToFit(name, STACK_TEXT)
 		Kit.shrinkToFit(say, STACK_TEXT)
