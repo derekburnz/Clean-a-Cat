@@ -391,9 +391,9 @@ return function()
 		end)
 
 		it("pays Wash a cat, then Hire Jo once he is hired", function()
-			-- (firstLoud makes the first goal Wash 4 cats: FirstLoudRules.spec.luau)
+			-- (firstLoud makes the first goal Wash 4 cats, firstTwo Wash 2 cats: FirstLoudRules.spec.luau)
 			local function on(flag: string): boolean
-				return flag ~= GuideRules.LOUD_FLAG and allOn(flag)
+				return flag ~= GuideRules.LOUD_FLAG and flag ~= GuideRules.TWO_FLAG and allOn(flag)
 			end
 			local guide = GuideRules.new(true)
 			local save = owned()

@@ -168,6 +168,8 @@ end
 -- goalLevelWord (GuideRules.PACE_FLAG, WORD_FLAG), `loud` firstLoud (GuideRules.LOUD_FLAG). `ended` is goalEnd
 -- (GuideRules.END_FLAG): past the fixed list there is no line, so no card, Go or arrow.
 -- `oneCrate` is crateGoal (GuideRules.CRATE_FLAG): the crate goal is one crate.
+-- `two` is firstTwo (GuideRules.TWO_FLAG): the first goal is "Wash 2 cats". Left out, the switch itself is read, so
+-- the controllers that draw the line need no change (issue 4134).
 function GuideViewRules.line(
 	at: unknown,
 	count: unknown,
@@ -178,9 +180,11 @@ function GuideViewRules.line(
 	word: boolean?,
 	loud: boolean?,
 	ended: boolean?,
-	oneCrate: boolean?
+	oneCrate: boolean?,
+	two: boolean?
 ): Line?
-	local current = GuideRules.stepAt(at, small, levels, pace, word, loud, oneCrate)
+	local isTwo = if two == nil then LiveFlags.isOn(GuideRules.TWO_FLAG) else two
+	local current = GuideRules.stepAt(at, small, levels, pace, word, loud, oneCrate, isTwo)
 	if current == nil or (ended and current.id == GuideRules.MORE_ID) then
 		return nil
 	end

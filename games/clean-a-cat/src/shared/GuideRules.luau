@@ -384,6 +384,19 @@ GuideRules.LOUD_FIRST = step(
 	"wash"
 )
 
+-- Switch firstTwo (issue 4134, FirstLoudRules; Derek 2026-12-23: "wash 2 cats total (tutorial and 1 after) instead of
+-- 4"): that first goal is "Wash 2 cats" in place, with or without firstLoud, for the same pay. A save already on it
+-- with 2 or more washed is done at the next check.
+GuideRules.TWO_FLAG = FirstLoudRules.TWO_FLAG
+GuideRules.TWO_FIRST = step(
+	FirstLoudRules.GOAL_ID,
+	`Wash {FirstLoudRules.TWO_GOAL} cats`,
+	FirstLoudRules.TWO_GOAL,
+	FirstLoudRules.COINS,
+	"Sponge",
+	"wash"
+)
+
 -- Switch crateGoal (CrateGoalRules; Derek 2026-12-22: "for open 3 crates make it 1 crate"): VARIETY's crate goal asks
 -- for one crate in place, so no saved `at` moves; a count already past it is done at the next check.
 GuideRules.CRATE_FLAG = CrateGoalRules.FLAG
@@ -527,7 +540,8 @@ local function stepOf(
 	levels: boolean?,
 	pace: boolean?,
 	loud: boolean?,
-	oneCrate: boolean?
+	oneCrate: boolean?,
+	two: boolean?
 ): Step?
 	if type(at) ~= "number" or at ~= at or at % 1 ~= 0 or at < 1 or at > MAX_AT then
 		return nil
@@ -539,6 +553,9 @@ local function stepOf(
 	local place = at - base
 	local fixed = list[place]
 	if fixed then
+		if base > 0 and two and fixed.id == FirstLoudRules.GOAL_ID then
+			return GuideRules.TWO_FIRST -- (firstTwo), ahead of firstLoud's four
+		end
 		if base > 0 and loud and fixed.id == FirstLoudRules.GOAL_ID then
 			return GuideRules.LOUD_FIRST -- (firstLoud)
 		end
@@ -567,7 +584,7 @@ end
 -- The step at `at`: one of STEPS, or past them the "Wash N cats" for that round. Nil for a number that is no step.
 -- `small` is whether guideSmall is on: the same step with its smaller goal and pay. `levels` is whether toolLevels is
 -- on: PATH's LEVEL_SWAPS stand in for their steps. `loud` is firstLoud: PATH's first goal is LOUD_FIRST.
--- `oneCrate` is crateGoal: the crate goal is CRATE_ONE.
+-- `oneCrate` is crateGoal: the crate goal is CRATE_ONE. `two` is firstTwo: PATH's first goal is TWO_FIRST.
 function GuideRules.stepAt(
 	at: unknown,
 	small: boolean?,
@@ -575,9 +592,10 @@ function GuideRules.stepAt(
 	pace: boolean?,
 	word: boolean?,
 	loud: boolean?,
-	oneCrate: boolean?
+	oneCrate: boolean?,
+	two: boolean?
 ): Step?
-	local found = stepOf(at, small, levels, pace, loud, oneCrate)
+	local found = stepOf(at, small, levels, pace, loud, oneCrate, two)
 	if found ~= nil and word and string.find(found.text, "Tier %d") then
 		local copy = table.clone(found :: any)
 		copy.text = string.gsub(found.text, "%f[%a]Tier (%d)", "Level %1")
@@ -587,7 +605,7 @@ function GuideRules.stepAt(
 end
 
 -- The step at `at` under the switches `isOn` reads (guideSmall, toolLevels, goalPace, goalLevelWord,
--- firstLoud, crateGoal).
+-- firstLoud, crateGoal, firstTwo).
 function GuideRules.stepNow(at: unknown, isOn: IsOn): Step?
 	return GuideRules.stepAt(
 		at,
@@ -596,7 +614,8 @@ function GuideRules.stepNow(at: unknown, isOn: IsOn): Step?
 		isOn(GuideRules.PACE_FLAG),
 		isOn(GuideRules.WORD_FLAG),
 		isOn(GuideRules.LOUD_FLAG),
-		isOn(GuideRules.CRATE_FLAG)
+		isOn(GuideRules.CRATE_FLAG),
+		isOn(GuideRules.TWO_FLAG)
 	)
 end
 
