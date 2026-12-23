@@ -60,4 +60,4 @@ A Node script drives Chrome: each short is one `spec.js` file, every animation i
 1. New playbook `../../playbooks/video-edit-checks.md`: the checks between a finished cut and Derek, and the ffmpeg measuring method. All commands were tried on a cloud thread.
 2. Both packs' safe area numbers now sit side by side in `instagram-posts.md` section 4. They agree that our story captions near y 1480 are too low. That check on a real phone is still open.
 3. Loudness differs between our tools (voice about -11 LUFS in the story kit, about -16 for the page video) and his -14 for every app. Worth one measured test, not a change on his word.
-4. Two things worth their own `tools` issues: moving the December video scripts into the repo in the per video shape, and a one file library of our takes.
+4. Two things worth their own `tools` issues: moving the December video scripts into the repo in the per video shape (done the same day: `../../videos/`, issue 4116), and a one file library of our takes.

@@ -70,7 +70,7 @@ The pack keeps three small files per video and one log, so nothing is made twice
 - where it went: one line per app with date, time and the link once live;
 - one log for all videos, one line per script: date, slug, hook shape, first line.
 
-Ours live in the shared folder today (`work/<issue>-<name>/`), with results in Buffer. Moving the scripts and post text into the repo in this shape is its own `tools` issue.
+Ours are in `../videos/` in this shape since 2026-12-23 (issue 4116): one folder per video with `script.md`, `post.md` and `where.md`, the log in [videos](../videos/README.md), and the page engine once in `../videos/engine/`. The video files and models stay in the shared folder (`work/<issue>-<name>/`), with results in Buffer.
 
 ## 8. Measure someone else's edit instead of eyeballing it
 For a video we were given as a model (a saved file, or one a PC thread saved; the cloud cannot fetch reels, `../research.md` section 5). Most of a style is what single frames do not show: the cutting and the sound. All of these ran on a cloud thread on 2026-12-23.

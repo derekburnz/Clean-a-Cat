@@ -1,0 +1,23 @@
+me|.2|This cat has not had a bath in four years.
+me|.35|So I grabbed a sponge.
+me|.55|Wait. He's blue!
+me|.9|Scrub, scrub.
+me|.35|And purple!
+me|.4|Is that a crown?
+me|.15|Okay, time to rinse!
+me|1.2|Splash!
+me|.4|He's a rainbow cat!
+me|.3|But now he's soaking wet.
+me|.45|So I got the dryer.
+me|.55|Fluffy.
+me|.55|Fluffier.
+me|.7|Uh oh.
+me|.9|Fluff ball!
+me|.35|Then his owner came back.
+bea|.1|That's not my cat!
+bea|.3|My cat is brown!
+me|.75|Um, that was mud.
+bea|.6|Gary?
+me|.25|It was Gary.
+me|1.2|He jumped right into her arms.
+me|1.3|Would you wash this cat?

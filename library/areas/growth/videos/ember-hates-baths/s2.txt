@@ -1,0 +1,21 @@
+me|.35|This cat got kicked out of every bath in town!
+me|.2|His name is Ember.
+me|.3|And Ember hates water.
+me|.45|One drop, and whoosh!
+me|.35|Gone.
+me|.15|I tried bubbles.
+me|.3|Nope!
+me|.15|I tried a rubber duck.
+me|.35|Nope!
+me|.15|Now my whole spa was soaked.
+me|.4|And so was I.
+me|.25|Then I noticed something.
+me|.2|He wasn't mad.
+me|.5|He was scared.
+me|1.7|So I put the sponge down, and I just petted him.
+me|.3|Then one paw went in.
+me|.3|Then two.
+me|.7|Then, plop!
+me|.6|Best bath ever!
+me|.25|There's just one problem.
+me|1.0|Now he won't get out.
