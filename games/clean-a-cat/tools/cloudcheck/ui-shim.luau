@@ -30,6 +30,7 @@ local V = I.values
 local Vector2, Color3, Font, Enum = V.Vector2, V.Color3, V.Font, V.Enum
 
 local UIShim = {}
+UIShim.forever = {} -- (issue 4031) tweens that repeat for ever and still play, kept while UIShim.leakWhere is on
 UIShim.errors = {}
 UIShim.warnings = {}
 
@@ -248,9 +249,14 @@ local function resume(thread, ...)
 	end
 end
 
+local whereMade = nil -- set further down (madeAt), for the leak counts
 local function schedule(at, thread, ...)
 	seq += 1
-	table.insert(queue, { at = at, seq = seq, thread = thread, args = table.pack(...) })
+	local item = { at = at, seq = seq, thread = thread, args = table.pack(...) }
+	if UIShim.leakWhere and whereMade then
+		item.where = whereMade()
+	end
+	table.insert(queue, item)
 end
 
 local function threadOf(f)
@@ -346,17 +352,62 @@ math.randomseed(7)
 
 local ConnMT = { __type = "RBXScriptConnection" }
 ConnMT.__index = ConnMT
+-- (issue 4031) A disconnected connection lets go of its function at once, as on a device, and its signal drops it
+-- from its list at the next Connect. It used to stay listed until the signal next fired: on a signal that rarely
+-- fires (a window's Visible, a badge's Size) every open left one more behind, each holding its function and
+-- everything that function names (the destroyed tab row), and the leak counts read that as the game's leak.
 function ConnMT:Disconnect()
-	self.Connected = false
+	if self.Connected then
+		self.Connected = false
+		self.fn = nil
+		local signal = self.signal
+		if signal then
+			signal.dead += 1
+		end
+	end
 end
 
 local SignalMT = { __type = "RBXScriptSignal" }
 SignalMT.__index = SignalMT
 local function newSignal()
-	return setmetatable({ handlers = {}, waiting = {} }, SignalMT)
+	return setmetatable({ handlers = {}, waiting = {}, dead = 0 }, SignalMT)
 end
+-- (issue 4031, the leak counts at the end of this file) the game line a connection or a waiting thread was made on,
+-- two frames deep; only read while UIShim.leakWhere is on
+local function madeAt()
+	local frames = {}
+	for level = 3, 12 do
+		local source, line = debug.info(level, "sl")
+		if source == nil then
+			break
+		end
+		if not string.find(source, "ui-shim", 1, true) and not string.find(source, "world-shim", 1, true) then
+			local file = string.gsub(string.match(source, "([^/]+)$") or source, '%.luau"?%]?$', "")
+			table.insert(frames, file .. ":" .. tostring(line))
+			if #frames == 2 then
+				break
+			end
+		end
+	end
+	return table.concat(frames, " < ")
+end
+whereMade = madeAt
 function SignalMT:Connect(fn)
-	local conn = setmetatable({ Connected = true, fn = fn }, ConnMT)
+	local conn = setmetatable({ Connected = true, fn = fn, signal = self }, ConnMT)
+	if UIShim.leakWhere then
+		conn.where = madeAt()
+	end
+	if self.dead > 0 then
+		-- a new list, never an edit of the old one: a fire in progress still walks the list it took
+		local live = {}
+		for _, other in self.handlers do
+			if other.Connected then
+				table.insert(live, other)
+			end
+		end
+		self.handlers = live
+		self.dead = 0
+	end
 	table.insert(self.handlers, conn)
 	return conn
 end
@@ -385,6 +436,7 @@ local function fire(signal, ...)
 		end
 	end
 	signal.handlers = live
+	signal.dead = 0
 	for _, conn in live do
 		if conn.Connected then
 			if UIShim.deferSignals then -- (tabWords) as with SignalBehavior Deferred; a scene turns it on
@@ -800,7 +852,10 @@ end
 -- The layout is incremental: a property change marks the instance and every ancestor (subDirty), and computeAll
 -- re-places only what is marked or whose box moved. A full pass per change made the UI's build quadratic.
 local layoutDirty = true
-local subDirty = {} -- instance -> true while it or something under it changed since it was last placed
+-- instance -> true while it or something under it changed since it was last placed. Weak keys (issue 4031): a write
+-- to a destroyed instance, as a deferred refit after its window closed makes, marks it here and nothing walks it
+-- again, so a plain table kept every such instance for the rest of the run.
+local subDirty = setmetatable({}, { __mode = "k" })
 local cache = setmetatable({}, { __mode = "k" }) -- GuiObject -> { x, y, w, h, k, clip, ... } in screen pixels
 local layoutInfo = setmetatable({}, { __mode = "k" }) -- UILayout -> { w, h, cellW, cellH, count }
 local playerGui -- set below
@@ -1866,6 +1921,19 @@ function methods.Destroy(self)
 	propSignals[self] = nil
 	attrSignals[self] = nil
 	computedWatch[self] = nil
+	-- (issue 4031) the same trap from the other side: a property that names another instance (NextSelectionUp, an
+	-- Adornee) is a strong link out of `state`, so two destroyed buttons that name each other kept each other for
+	-- the whole run though the game had let go of both. A destroyed instance lets go of what it named.
+	for key, value in s.props do
+		if type(value) == "table" and state[value] ~= nil then
+			s.props[key] = nil
+		end
+	end
+	-- and its placed box names its layer, for a layer itself: every pop-up layer ever shown stayed in `cache`
+	local box = cache[self]
+	if box then
+		box.gui = nil
+	end
 end
 function methods.WaitForChild(self, name, timeout)
 	local child = I.findChild(self, name)
@@ -1920,6 +1988,11 @@ function methods.Play(self)
 	local info = data.info
 	local repeats = info.RepeatCount or 0
 	if repeats < 0 then
+		-- (issue 4031) a tween that repeats for ever plays on until it is cancelled, whoever still names it: the
+		-- leak counts keep it, as TweenService does on a device
+		if UIShim.leakWhere then
+			UIShim.forever[self] = true
+		end
 		return
 	end
 	local total = ((info.Time or 0) + (info.DelayTime or 0)) * (repeats + 1) * (if info.Reverses then 2 else 1)
@@ -1933,11 +2006,13 @@ end
 function methods.Cancel(self)
 	if state[self].tween then
 		state[self].props.PlaybackState = Enum.PlaybackState.Cancelled
+		UIShim.forever[self] = nil
 	end
 end
 function methods.Pause(self)
 	if state[self].tween then
 		state[self].props.PlaybackState = Enum.PlaybackState.Paused
+		UIShim.forever[self] = nil
 	end
 end
 function methods.Fire(self, ...)
@@ -2900,6 +2975,183 @@ end
 
 function UIShim.screen()
 	return profile.width, profile.height, INSET
+end
+
+------------------------------------------------------------------------------------------------------------------
+-- The leak counts (issue 4031: "lots of the menus seem to get more laggy overtime"). What stays alive, for a check
+-- that does the same thing many times and fails when a count keeps growing. Read them right after a full collection
+-- (the host's gcCollect, between two calls into Luau): `state` holds its instances weakly, so what is left there is
+-- what something still reaches. An instance taken out of the tree without Destroy counts while a connection of its
+-- own names it, as it stays in memory on a device.
+--   instances  made, not destroyed and still reached, in the tree or not
+--   held       destroyed, and still reached from a table or a waiting thread
+--   connections  live connections on the events of instances and services that are not destroyed
+--   threads    threads waiting on the clock (task.wait, task.delay, task.defer)
+--   tweens     tweens that repeat for ever and were never cancelled
+
+-- where each instance was made (Instance.new or Clone), kept while UIShim.leakWhere is on
+local madeBy = setmetatable({}, { __mode = "k" })
+-- how many instances the game has made so far (a Clone counts every piece of the copy): the difference over one
+-- redraw is how much that redraw builds, a number that does not depend on how fast this machine is
+UIShim.made = 0
+do
+	local new = env.Instance.new
+	env.Instance.new = function(...)
+		local instance = new(...)
+		UIShim.made += 1
+		if UIShim.leakWhere then
+			madeBy[instance] = madeAt()
+		end
+		return instance
+	end
+	local clone = methods.Clone
+	methods.Clone = function(...)
+		local copy = clone(...)
+		if copy ~= nil then
+			UIShim.made += 1 + #copy:GetDescendants()
+			if UIShim.leakWhere then
+				madeBy[copy] = madeAt()
+			end
+		end
+		return copy
+	end
+end
+
+local function pathOf(instance)
+	local names = {}
+	local node = instance
+	while node ~= nil and node ~= World.game do
+		local s = state[node]
+		if s == nil then
+			break
+		end
+		table.insert(names, 1, (string.gsub(s.Name, "%d+", "#")))
+		node = s.Parent
+	end
+	if node ~= World.game then
+		table.insert(names, 1, "(no parent)")
+	end
+	return table.concat(names, "/")
+end
+
+-- every live connection, as fn(connection, owner, signal name); owner is an instance or a tag's name
+local function eachConnection(fn)
+	for _, maps in { eventSignals, propSignals, attrSignals } do
+		for instance, map in maps do
+			local s = state[instance]
+			if s ~= nil and not s.destroyed then
+				for name, signal in map do
+					for _, conn in signal.handlers do
+						if conn.Connected then
+							fn(conn, instance, name)
+						end
+					end
+				end
+			end
+		end
+	end
+	for _, map in { tagAdded, tagRemoved } do
+		for tag, signal in map do
+			for _, conn in signal.handlers do
+				if conn.Connected then
+					fn(conn, "tag " .. tostring(tag), "")
+				end
+			end
+		end
+	end
+end
+
+local function eachTween(fn)
+	for tween in UIShim.forever do
+		local s = state[tween]
+		if s.destroyed or s.props.PlaybackState ~= Enum.PlaybackState.Playing then
+			UIShim.forever[tween] = nil
+		else
+			fn(tween, s.tween)
+		end
+	end
+end
+
+function UIShim.leakCount()
+	local instances, held, connections, tweens = 0, 0, 0, 0
+	for _, s in state do
+		if s.destroyed then
+			held += 1
+		else
+			instances += 1
+		end
+	end
+	eachConnection(function()
+		connections += 1
+	end)
+	eachTween(function()
+		tweens += 1
+	end)
+	return instances, held, connections, #queue, tweens
+end
+
+-- UIShim.leakMark() counts everything alive now by what it is (an instance's class and path with the numbers taken
+-- out of the names, a connection's signal, a thread's line); UIShim.leakNew() then lists what there is more of than
+-- at the mark, most first: "kind TAB count TAB what". A connection and a waiting thread name the game line that made
+-- them when UIShim.leakWhere was on at the time.
+local function census()
+	local counts, from = {}, {}
+	local function add(key)
+		counts[key] = (counts[key] or 0) + 1
+	end
+	for instance, s in state do
+		local key = (if s.destroyed then "held" else "instance") .. "\t" .. s.ClassName .. " " .. pathOf(instance)
+		add(key)
+		if madeBy[instance] then
+			from[key] = madeBy[instance]
+		end
+	end
+	eachConnection(function(conn, owner, name)
+		local key = "connection\t" .. (if type(owner) == "string" then owner else pathOf(owner) .. "." .. tostring(name))
+		add(key)
+		if conn.where then
+			from[key] = conn.where
+		end
+	end)
+	for _, item in queue do
+		add("thread\t" .. (item.where or "?"))
+	end
+	eachTween(function(_, data)
+		local target = data.instance
+		local t = state[target]
+		add("tween\t" .. (if t == nil then "?" else pathOf(target) .. (if t.destroyed then " (destroyed)" else "")))
+	end)
+	return counts, from
+end
+local marked = {}
+function UIShim.leakMark()
+	marked = census()
+end
+function UIShim.leakNew(limit)
+	local counts, from = census()
+	local lines = {}
+	for key, n in counts do
+		local more = n - (marked[key] or 0)
+		if more > 0 then
+			table.insert(lines, { key = key, n = more })
+		end
+	end
+	table.sort(lines, function(a, b)
+		if a.n ~= b.n then
+			return a.n > b.n
+		end
+		return a.key < b.key
+	end)
+	local out = {}
+	for index, line in lines do
+		if index > (limit or 40) then
+			break
+		end
+		local kind, what = string.match(line.key, "^(%w+)\t(.*)$")
+		local made = from[line.key]
+		table.insert(out, kind .. "\t" .. line.n .. "\t" .. what .. (if made then "  from " .. made else ""))
+	end
+	return table.concat(out, "\n")
 end
 
 return UIShim

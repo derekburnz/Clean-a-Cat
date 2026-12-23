@@ -133,6 +133,11 @@ local chosenTab: string = BuildTabRules.BUILD -- buildTabs: the tab last pressed
 -- Each drawn row's words and button by "<kind>_<id>", so a ticking countdown changes only its words (issue 822): a
 -- row rebuilt every second costs a phone a full redraw and can drop a tap whose button is replaced mid press.
 local drawnSays: { [string]: TextLabel } = {}
+-- (switch buildTick, issue 4031) the rows the last redraw drew, "<kind>_<id>". A running build's next second changes
+-- only words (retext), but a row on a tab that is not up has no words drawn, which read as "a row is missing" and
+-- drew the whole window again every second while any build ran (about 700 pieces a second on a phone).
+local TICK_FLAG = "buildTick"
+local shownRows: { [string]: boolean } = {}
 local drawnButtons: { [string]: GuiButton } = {}
 local offerShown = false -- (busyOffer, issue 1741) the "Your builder is busy" line
 local oldLine: string? = nil -- (buildPark, issue 1939) "Old builds: ..." under the rows; nil for none
@@ -1303,6 +1308,7 @@ function redraw()
 	end
 	table.clear(drawnSays)
 	table.clear(drawnButtons)
+	table.clear(shownRows)
 	local total = 0
 	local order = 0
 	local tubFrame: Frame? = nil -- (roomFill) the Tub tab's cards, button and line
@@ -1312,6 +1318,7 @@ function redraw()
 	end
 	local function addRow(row: BuildViewRules.Row)
 		order += 1
+		shownRows[`{row.kind}_{row.id}`] = true
 		local high = drawRow(row, order, s, p.scroller)
 		add(high)
 		if `{row.kind}_{row.id}` == lit then
@@ -1352,12 +1359,14 @@ function redraw()
 		order += 1
 		local holder = frame("TierBarRow", p.scroller)
 		holder.LayoutOrder = order
+		shownRows[`{row.kind}_{row.id}`] = true
 		local high = drawTierBar(row, s, holder, width - s.pad * 2 - EDGE_ROOM * 2)
 		holder.Size = UDim2.new(1, 0, 0, high)
 		add(high)
 	end
 	p.tierBar.Visible = tierRow ~= nil and not barInList
 	if tierRow and not barInList then
+		shownRows[`{tierRow.kind}_{tierRow.id}`] = true
 		local high = drawTierBar(tierRow, s, p.tierBar, width - s.pad * 2 - EDGE_ROOM * 2)
 		p.tierBar.Position = UDim2.fromOffset(EDGE_ROOM, pinHigh + EDGE_ROOM)
 		p.tierBar.Size = UDim2.new(1, -EDGE_ROOM * 2, 0, high)
@@ -1613,11 +1622,15 @@ end
 
 -- Changes only the words of rows already drawn; false when one is missing and the window must draw again.
 local function retext(rows: { BuildViewRules.Row }): boolean
+	local steady = LiveFlags.isOn(TICK_FLAG)
 	for _, row in rows do
 		if gone(row) then
 			continue -- (builtGone) not listed, so nothing to change
 		end
 		local key = `{row.kind}_{row.id}`
+		if steady and not shownRows[key] then
+			continue -- (buildTick) on a tab that is not up: nothing of it is drawn, so nothing to change
+		end
 		local say: TextLabel? = drawnSays[key]
 		if say == nil and BuildNow.on() then
 			-- (buildNow, issue 4023) a row on another tab, or the Spa Level card's "Next:" line: nothing of it is

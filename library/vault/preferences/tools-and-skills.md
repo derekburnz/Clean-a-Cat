@@ -8,6 +8,7 @@ areas: [tools, qa]
 
 - **Use what we have first.** Before a new script, check or workaround, read `library/_shared/tools.md` and `library/_shared/skills.md`. (2026-12-16: "make sure we are using them ... without my oversight from now on")
 - **Route new things the same day:** a new skill, plugin, script or method gets a tools issue and a line in those two files. (2026-12-16)
+- **Look for a skill when the work might benefit from one we lack:** skill `find-skills` searches outside; the find is reported, then read and added through a tools issue before use, never installed straight away. (2026-12-22: "download skill finder skill so we can use it whenever we have a use case that might benefit from another skill in our file structure")
 - **Save a method that worked** into a skill or file before the thread resolves, so it can be done as well again. (2026-12-16)
 - **Save his preferences where threads read them** (this vault, skills, memory) so he does not have to oversee or repeat them. (2026-12-16)
 - **Look work uses the Blender skill package** (github.com/EL4CTEO/blender-skills) plus the UI look skills; the issue names them. (2026-12-08, 2026-12-09)
