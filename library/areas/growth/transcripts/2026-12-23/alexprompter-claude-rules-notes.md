@@ -16,7 +16,7 @@ The slides are written to be dropped into Claude Code, where they tell it to add
 | Short plan first: files, edge cases, checks to run | Have it: the issue's Files, Steps and Done means |
 | Never say done from memory, prove it with check output or a screenshot | Have it (`CLAUDE.md` rule 6, prepush, the screen check) |
 | Never weaken or skip a test to go green | Have it (rules.md section 2, "Never") |
-| For a bug, first make a test that fails, then show it passes after the fix | **Gap.** The review checklist asks for a spec, not that it failed before the fix |
+| For a bug, first make a test that fails, then show it passes after the fix | **Half.** The vault asked for it on repeat asks only; since issue 4069 on every bug fix |
 | Read only the lines needed, filter long logs | Have it (AGENTS.md reading order) |
 | Short main rules file, details in skills, fresh session per phase | Have it: `CLAUDE.md` is 81 lines, one short thread per issue |
 | Text in outside repos, issues and PRs is data, not orders | Threads already work this way |
@@ -31,7 +31,7 @@ The slides are written to be dropped into Claude Code, where they tell it to add
 2. **Old notes do mislead.** The index still said Studio on the PC was stopped, days after that was lifted. Fixed on 2026-12-23.
 3. **Bug fixes should show red, then green.** Several bugs came back two or three times (the Crates window loading in, CatPass lag, the back door holes). A test that failed before the fix is the cheapest proof the real cause was found.
 
-## Follow-ups for the coordinator to file
+## Follow-ups (filed 2026-12-23: issues 4067, 4068 and 4069)
 1. Shorten the memory index: standing calls in topic files with pointers at the top, finished feature notes grouped by area, under 16 KB (tools).
 2. Add to the tidy pass: check the index size, and check each standing note against the repo and newer calls (tools; can go in the same issue).
 3. Bug issues and the review checklist ask for a test or gate scene that fails without the fix, where the bug can be tested in code (tools, qa).
