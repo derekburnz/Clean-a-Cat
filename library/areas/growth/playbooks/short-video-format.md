@@ -66,6 +66,9 @@ Derek, 2026-12-22: "make sure to make game name obvious in descriptions of video
 ## Music and sound
 Only the game's own music or music licensed for use off Roblox. Music from Roblox's Creator Store is licensed for use inside Roblox only.
 
+## Which cat
+Derek, 2026-12-23: "start using some of the cooler cats for stories like the fire one". A story gets a striking Legendary cat (Ember, Thunder, Comet, Glacier), not a plain one and not the Rainbow cat again. Show it as the game has it, with no shapes added. The log in `../videos/README.md` shows which cats were used.
+
 ## The game page video
 Different rules, because it sits on the store page:
 - Real gameplay only.

@@ -1,0 +1,11 @@
+# ember-heater: where it went
+
+Draft, not approved, nothing in Buffer (issue 4126, state on 2026-12-23).
+
+- Instagram: not posted
+- TikTok: not posted
+- YouTube Shorts: not posted
+
+One line per app: date, time and the link once live. Results are read in Buffer, never copied here (public repo).
+
+Back to [all videos](../README.md)
