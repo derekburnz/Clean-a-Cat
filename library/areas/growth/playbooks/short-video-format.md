@@ -2,7 +2,7 @@
 
 Rules for TikTok, Reels and Shorts videos about the game, and for the game page video. They come from studying short videos that spread, from a scripting method (write for one viewer, each line sells the next) and from the owner's notes on the first story videos. Copy the format of videos that work, never their art, music or words.
 
-The reasons behind these rules, from a study of videos that spread, are in `reels-study.md` beside this file.
+The reasons behind these rules, from a study of videos that spread, are in `reels-study.md` beside this file. Checks to run on a hook, a script and an Instagram caption before a draft goes to Derek are in `instagram-posts.md`.
 
 ## What videos that spread all do
 1. **The payoff is on screen in the first second.** No greeting, no logo card, no slow establishing shot.
@@ -34,13 +34,16 @@ Write each repeated job as a script once and run it, rather than having an agent
 - The caption sits in the lower middle.
 - The narrator is a small overlay in a bottom corner, not half the screen.
 - Hide the game's side menus before recording, and crop the HUD out of gameplay shots.
+- Keep words clear of where the app draws its own caption and buttons: the top, the bottom quarter and the right edge. Pixel numbers and the check on a phone: `instagram-posts.md` section 4.
 
 ## Captions
 No long descriptions. A caption is:
 1. The game's name with "on Roblox".
 2. The link.
 3. Three to five plain search words (also put them in the alt text). Plain words now do more than hashtags.
-4. Tags, as many as each app allows without penalty. Check each app's current limit; going over can void them all.
+4. Tags, as many as each app allows without penalty. Check each app's current limit; going over can void them all. Instagram allows five since December 2025.
+
+Derek, 2026-12-22: "make sure to make game name obvious in descriptions of videos". Every caption opens "Clean a Cat on Roblox: " and the hook, then "Game name: Clean a Cat", the link, the search words and the tags with `#cleanacat` first. A YouTube title opens with the name too. What Instagram adds (the 125 character window, one ask): `instagram-posts.md` section 5.
 
 ## Testing hooks
 - **Trial reels:** where an app offers it, post two or three versions of the same video with different openers to non-followers first, and put only the winner on the main page. The owner picks the winner.

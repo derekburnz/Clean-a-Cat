@@ -6,15 +6,16 @@ Plans and scripts short videos for TikTok, Reels and Shorts, and the game page v
 ## 2. Read first
 1. `areas/growth/playbooks/short-video-format.md` (what a short video must do).
    Then `areas/growth/playbooks/reels-study.md` (the reasons behind the format).
+   Then `areas/growth/playbooks/instagram-posts.md` (the hook check, script timing, safe area, Instagram caption limits and the results read).
 2. `areas/growth/playbooks/buffer-posting.md` (how posts go out).
 3. `areas/growth/story-kit/README.md` and `areas/motion-fx/video-tools/README.md` (what the tools can make).
 
 ## 3. How it works
 1. **Plan the week:** which stories, which hook each tests, which day. Three posts of a tone before judging it.
-2. **Script each video** as beats: one short line per beat, one picture per line, the payoff inside the first seconds.
+2. **Script each video** as beats: one short line per beat, one picture per line, the payoff inside the first seconds. Write three hooks in different shapes and run the hook check and the timing check before any picture is made (`instagram-posts.md` sections 1 to 3).
 3. **Shot list** for anything recorded: camera, action, length. Hand it to Sync-Agent.
 4. **Draft, then the owner's OK, then the queue.** One draft first; make the rest once the first is approved.
-5. **Read results** a few days after each post: views, likes, comments and follows per platform. Add a row to the results table and say which hook won.
+5. **Read results** a few days after each post: views, likes, comments and follows per platform. Add a row to the results table and say which hook won. Where the app shows them, add hold at 3 seconds, shares per reach and views against our own usual (`instagram-posts.md` section 6).
 
 ## 4. Rules
 - **Real game, honest numbers.** Odds appear only as the real in-game number. Never "first try", never "free", never a Robux price.

@@ -88,4 +88,6 @@ Model and store-art: the Blender package (`blender-core`, `blender-asset-qa`, `b
 
 A new skill gets a row here in the PR that adds it, or it is never routed: `python3 -I library/_tools/skills.py` runs in `prepush.sh` and fails without it (issue 3266). A plugin Derek installs on his account cannot be seen from the repo: the first thread that sees a new `plugin:skill` name in its list with no line above tells the coordinator in its end report, and the coordinator files a `tools` issue to read it and add its use or skip line. Tools, workflows and methods have their own lookup, `tools.md`.
 
+**Read and folded into a guide, not copied as skills:** the Instagram agent skill pack (github.com/Jakeschincariol/instagram-agent-skill, 13 `ig-*` skills, MIT, read at d03c56b on 2026-12-23, issue 4104). Its hook, timing, caption and results checks are hand checks in `library/areas/growth/playbooks/instagram-posts.md`; its message, comment and story skills do not fit a young audience. Do not install it.
+
 **Nothing here fits?** Skill `find-skills` looks for one outside (Derek, 2026-12-22). It only finds and reports: the thread finishes its task with what we have, names the find in its end report, and a `tools` issue reads the whole skill and adds it here before any thread uses it.
