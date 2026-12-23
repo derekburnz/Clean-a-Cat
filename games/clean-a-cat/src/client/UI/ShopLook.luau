@@ -508,10 +508,15 @@ local function hero(entry: StoreTabRules.Entry, page: Instance, ctx: Ctx, s: Siz
 		if entry.was and not entry.owned and not entry.locked and SaleRules.endsWords(ctx.isOn) then
 			endsChip(pic, SaleRules.ENDS_SHORT, s.tag - 2)
 		end
-		if entry.kind == "pass" or entry.kind == "pack" or entry.kind == "everypass" then
-			ctx.info(entry, pic) -- (passInfo) the dot draws only while that switch has info for the card
-		elseif starterInfo then
-			ctx.info(entry, pic) -- (starterBuyNow) the "i" on the picture's corner opens the pack's window
+		-- (passInfo) the dot draws only while that switch has info for the card; (starterBuyNow) the Starter Pack's
+		-- "i" on the picture's corner opens the pack's window
+		if
+			entry.kind == "pass"
+			or entry.kind == "pack"
+			or entry.kind == "everypass"
+			or starterInfo
+		then
+			ctx.info(entry, pic)
 		end
 	end
 	local middle = frame("Words", c)
@@ -526,7 +531,7 @@ local function hero(entry: StoreTabRules.Entry, page: Instance, ctx: Ctx, s: Siz
 	if starterInfo and not showPic then
 		-- (starterBuyNow, issue 4139) with no big picture (a narrow phone) the "i" stands right after the name
 		local nameRoom = width - left - buyW - 2 * inset - HERO_INFO_ROOM
-		name.Size = UDim2.new(0, nameRoom, 0, s.heroName + 6)
+		name.Size = UDim2.fromOffset(nameRoom, s.heroName + 6)
 		ctx.info(entry, name)
 		local info = name:FindFirstChild("Info") :: GuiObject?
 		if info then

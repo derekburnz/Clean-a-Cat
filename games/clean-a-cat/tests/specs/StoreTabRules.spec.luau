@@ -219,24 +219,31 @@ return function()
 			expect(LiveFlags.OFF_BY_DEFAULT[StoreTabRules.STARTER_PASSES_FLAG]).to.equal(true)
 		end)
 
-		it("puts the pack first on Passes only with the switch and only while it is offered", function()
-			local off = StoreTabRules.entries("Passes", input(false, pack, every))
-			expect(off[1].kind).to.equal("everypass")
-			expect(off[1].top).to.equal(nil)
-			local on = StoreTabRules.entries("Passes", input(true, pack, every))
-			expect(on[1].kind).to.equal("starter")
-			expect(on[1].price).to.equal(99)
-			expect(on[2].kind).to.equal("everypass")
-			expect(#on).to.equal(#off + 1)
-			-- bought or ended: ShopController gives no starter, and the tab is as before
-			local gone = StoreTabRules.entries("Passes", input(true, nil, every))
-			expect(#gone).to.equal(#off)
-			expect(gone[1].kind).to.equal("everypass")
-			expect(gone[1].top).to.equal(nil)
-			-- Featured keeps its own card either way
-			expect(StoreTabRules.featuredLook(input(true, pack, every))[1].kind).to.equal("starter")
-			expect(StoreTabRules.featuredLook(input(false, pack, every))[1].kind).to.equal("starter")
-		end)
+		it(
+			"puts the pack first on Passes only with the switch and only while it is offered",
+			function()
+				local off = StoreTabRules.entries("Passes", input(false, pack, every))
+				expect(off[1].kind).to.equal("everypass")
+				expect(off[1].top).to.equal(nil)
+				local on = StoreTabRules.entries("Passes", input(true, pack, every))
+				expect(on[1].kind).to.equal("starter")
+				expect(on[1].price).to.equal(99)
+				expect(on[2].kind).to.equal("everypass")
+				expect(#on).to.equal(#off + 1)
+				-- bought or ended: ShopController gives no starter, and the tab is as before
+				local gone = StoreTabRules.entries("Passes", input(true, nil, every))
+				expect(#gone).to.equal(#off)
+				expect(gone[1].kind).to.equal("everypass")
+				expect(gone[1].top).to.equal(nil)
+				-- Featured keeps its own card either way
+				expect(StoreTabRules.featuredLook(input(true, pack, every))[1].kind).to.equal(
+					"starter"
+				)
+				expect(StoreTabRules.featuredLook(input(false, pack, every))[1].kind).to.equal(
+					"starter"
+				)
+			end
+		)
 
 		it("shares the top row with Every Pass, two cards side by side", function()
 			local on = StoreTabRules.entries("Passes", input(true, pack, every))
@@ -257,10 +264,8 @@ return function()
 			local rows = StoreTabRules.tidyRows(alone, 3)
 			expect(#rows[1]).to.equal(1)
 			expect(rows[1][1].kind).to.equal("starter")
-			local owned = StoreTabRules.entries(
-				"Passes",
-				input(true, pack, { price = 399, owned = true })
-			)
+			local owned =
+				StoreTabRules.entries("Passes", input(true, pack, { price = 399, owned = true }))
 			expect(owned[1].kind).to.equal("starter")
 			expect(owned[2].kind).to.equal("pass") -- an owned Every Pass is with the owned cards, at the end
 			expect(#StoreTabRules.tidyRows(owned, 3)[1]).to.equal(1)
