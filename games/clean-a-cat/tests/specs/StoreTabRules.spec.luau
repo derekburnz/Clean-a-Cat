@@ -199,6 +199,100 @@ return function()
 		end)
 	end)
 
+	describe("StoreTabRules starterInPasses (issue 4138)", function()
+		local every = { price = 399, each = 945, save = "Save 546 (58%)", owned = false }
+		local function input(on: boolean, starter: any, card: any): StoreTabRules.Input
+			return {
+				passes = passes,
+				crates = {},
+				starter = starter,
+				catPass = false,
+				everyPass = card,
+				tidyGrid = true,
+				boostsInPasses = true,
+				starterInPasses = on,
+			}
+		end
+		local pack = { price = 99, name = "Spa Starter Pack" }
+
+		it("is off by default", function()
+			expect(LiveFlags.OFF_BY_DEFAULT[StoreTabRules.STARTER_PASSES_FLAG]).to.equal(true)
+		end)
+
+		it(
+			"puts the pack first on Passes only with the switch and only while it is offered",
+			function()
+				local off = StoreTabRules.entries("Passes", input(false, pack, every))
+				expect(off[1].kind).to.equal("everypass")
+				expect(off[1].top).to.equal(nil)
+				local on = StoreTabRules.entries("Passes", input(true, pack, every))
+				expect(on[1].kind).to.equal("starter")
+				expect(on[1].price).to.equal(99)
+				expect(on[2].kind).to.equal("everypass")
+				expect(#on).to.equal(#off + 1)
+				-- bought or ended: ShopController gives no starter, and the tab is as before
+				local gone = StoreTabRules.entries("Passes", input(true, nil, every))
+				expect(#gone).to.equal(#off)
+				expect(gone[1].kind).to.equal("everypass")
+				expect(gone[1].top).to.equal(nil)
+				-- Featured keeps its own card either way
+				expect(StoreTabRules.featuredLook(input(true, pack, every))[1].kind).to.equal(
+					"starter"
+				)
+				expect(StoreTabRules.featuredLook(input(false, pack, every))[1].kind).to.equal(
+					"starter"
+				)
+			end
+		)
+
+		it("shares the top row with Every Pass, two cards side by side", function()
+			local on = StoreTabRules.entries("Passes", input(true, pack, every))
+			for _, perRow in { 2, 3 } do
+				for _, rows in
+					{ StoreTabRules.tidyRows(on, perRow), StoreTabRules.rows(on, perRow) }
+				do
+					expect(#rows[1]).to.equal(2)
+					expect(rows[1][1].kind).to.equal("starter")
+					expect(rows[1][2].kind).to.equal("everypass")
+					expect(rows[2][1].kind).to.equal("pass")
+				end
+			end
+		end)
+
+		it("has the row to itself with no Every Pass card or an owned one", function()
+			local alone = StoreTabRules.entries("Passes", input(true, pack, nil))
+			local rows = StoreTabRules.tidyRows(alone, 3)
+			expect(#rows[1]).to.equal(1)
+			expect(rows[1][1].kind).to.equal("starter")
+			local owned =
+				StoreTabRules.entries("Passes", input(true, pack, { price = 399, owned = true }))
+			expect(owned[1].kind).to.equal("starter")
+			expect(owned[2].kind).to.equal("pass") -- an owned Every Pass is with the owned cards, at the end
+			expect(#StoreTabRules.tidyRows(owned, 3)[1]).to.equal(1)
+		end)
+
+		it("leaves wide cards without the mark on their own rows", function()
+			local function wide(key: string, top: boolean?): any
+				return {
+					kind = "pass",
+					key = key,
+					name = key,
+					icon = "",
+					owned = false,
+					wide = true,
+					top = top,
+				}
+			end
+			expect(#StoreTabRules.tidyRows({ wide("a"), wide("b") }, 3)).to.equal(2)
+			expect(#StoreTabRules.tidyRows({ wide("a", true), wide("b") }, 3)).to.equal(2)
+			-- two at most in the top row
+			local three =
+				StoreTabRules.rows({ wide("a", true), wide("b", true), wide("c", true) }, 3)
+			expect(#three).to.equal(2)
+			expect(#three[1]).to.equal(2)
+		end)
+	end)
+
 	describe("StoreTabRules shopLook (issue 2335)", function()
 		it("is off by default", function()
 			expect(LiveFlags.OFF_BY_DEFAULT[StoreTabRules.LOOK_FLAG]).to.equal(true)

@@ -1,0 +1,1 @@
+- Starter Pack in the Passes tab's top row (starterInPasses, issue 4138): `shared/StoreTabRules.luau` (`starterEntry`, `Entry.top`, `sharesTop` in `rows` and `tidyRows`), `client/UI/ShopWindow.luau` (the two Input tables); spec `tests/specs/StoreTabRules.spec.luau`; gate scene `tools/cloudcheck/uigate-scenes/StarterInPasses.luau`.

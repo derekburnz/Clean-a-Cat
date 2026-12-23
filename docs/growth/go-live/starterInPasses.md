@@ -1,0 +1,1 @@
+- `starterInPasses` (issue 4138): the Starter Pack's card in the Shop's Passes tab top row while it is offered. Needs nothing (the pack and its price are live already). May go live with the live push that carries it.

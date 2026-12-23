@@ -1,0 +1,1 @@
+- `starterBuyNow` (issue 4139): the Shop's Starter Pack card price button opens Roblox's buy prompt, an "i" opens the pack's window. Needs nothing (same request and server checks as the window's Get pack). May go live with the live push that carries it.
