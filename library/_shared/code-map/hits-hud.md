@@ -1,0 +1,9 @@
+**If you change the HUD modules:** `games/clean-a-cat/src/client/UI/HUD/init.luau` (the HUD: coin pill, wash bar, tool tray) and its pieces in `games/clean-a-cat/src/client/UI/HUD/` (`SideButtons.luau` is the menu buttons), fed by `games/clean-a-cat/src/client/Controllers/HudController.luau`.
+**Hits** (change or rerun with it):
+- Every gate scene, since the HUD is always built: `games/clean-a-cat/tools/cloudcheck/uigate-pick.mjs` counts a change to `HUD/init.luau` as reaching all of them (the WIDE list), so run `prepush.sh --screens` and add the HUD scene files by name (`HudDeclutter.luau`, `HudPolish.luau`, `HudReady.luau`, `HudSize.luau`, `HudStaged.luau` in `games/clean-a-cat/tools/cloudcheck/uigate-scenes/`).
+- The dev sizes of the gate draw with every dev switch on, so a new button can overflow only there (`library/areas/ui/traps/gate.md`); and a new button's picture goes in `PreloadRules.HUD_FIRST` or the button shows empty on join (`library/vault/preferences/ui-and-look.md`).
+- The join and the first session: the HUD is held back until the save loads and then let go (`games/clean-a-cat/src/client/Controllers/FirstCalmController.luau`, spec `games/clean-a-cat/tests/specs/HudStagedRules.spec.luau`, traps in `library/areas/ui/traps/hud-join-and-flow.md`). A change to what shows in the first minutes ships behind an off switch.
+- Derek's HUD calls, in `library/vault/preferences/ui-and-look.md` (fewer buttons, one way into each screen, never an empty button) with `library/vault/recurring/hud-clutter.md`, and the claim rule: a feature PR adds its own lines, any other change is its own small PR (`library/vault/recurring/merge-conflicts-hot-files.md`).
+**Does not hit** (do not open these for it):
+- The windows the buttons open: `games/clean-a-cat/src/client/UI/Window.luau` and each window's own module.
+- The server and saves: the HUD shows what the controllers mirror; no server file requires it.
