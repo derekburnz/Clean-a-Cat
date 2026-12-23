@@ -319,10 +319,7 @@ local function redraw()
 		local right = math.floor(inside - EDGE - CLOSE / 2 * scale)
 		p.card.Position = UDim2.fromOffset(right, calmY)
 		local corner = origin + Vector2.new(padLeft + right, padTop + calmY)
-		place(
-			corner - Vector2.new(width, over),
-			corner + Vector2.new(over, height * scale)
-		)
+		place(corner - Vector2.new(width, over), corner + Vector2.new(over, height * scale))
 	else
 		p.card.AnchorPoint = Vector2.new(0.5, 1)
 		local middle = centre - padLeft

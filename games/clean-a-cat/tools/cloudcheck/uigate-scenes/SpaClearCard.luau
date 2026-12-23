@@ -63,7 +63,10 @@ return {
 				h.UI.hideBubble()
 				h.UIShim.advance(0.3)
 				assert(not card.Visible, "SpaClearCardGone: the card did not close")
-				assert(pill.Visible, "SpaClearCardGone: the button did not come back when the card closed")
+				assert(
+					pill.Visible,
+					"SpaClearCardGone: the button did not come back when the card closed"
+				)
 			end,
 		},
 		{

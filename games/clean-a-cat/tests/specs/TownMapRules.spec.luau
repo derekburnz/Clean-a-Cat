@@ -40,15 +40,18 @@ return function()
 			expect(TownMapRules.allowed(true, true, false, 9, 10)).to.equal(false)
 			expect(TownMapRules.allowed(true, true, false, 8, 10)).to.equal(true)
 		end)
-		it("holds a trip back only for a cat in the arms, not one at the counter (homeDoorCat, issue 3885)", function()
-			expect(TownMapRules.carried("door", true)).to.equal(false)
-			expect(TownMapRules.carried("arms", true)).to.equal(true)
-			expect(TownMapRules.carried(nil, true)).to.equal(false)
-			-- off: any carry state, as before
-			expect(TownMapRules.carried("door", false)).to.equal(true)
-			expect(TownMapRules.carried("arms", false)).to.equal(true)
-			expect(TownMapRules.carried(nil, false)).to.equal(false)
-		end)
+		it(
+			"holds a trip back only for a cat in the arms, not one at the counter (homeDoorCat, issue 3885)",
+			function()
+				expect(TownMapRules.carried("door", true)).to.equal(false)
+				expect(TownMapRules.carried("arms", true)).to.equal(true)
+				expect(TownMapRules.carried(nil, true)).to.equal(false)
+				-- off: any carry state, as before
+				expect(TownMapRules.carried("door", false)).to.equal(true)
+				expect(TownMapRules.carried("arms", false)).to.equal(true)
+				expect(TownMapRules.carried(nil, false)).to.equal(false)
+			end
+		)
 		it("fades 0.4 s in all and lifts once the character moved or the hold ran out", function()
 			expect(TownMapRules.FADE_SECONDS * 2).to.equal(0.4)
 			expect(TownMapRules.fadeMayLift(0, 0.3)).to.equal(false)
@@ -131,25 +134,28 @@ return function()
 			expect(TownMapRules.away(Vector3.new(0, 0, -45), size)).to.equal(true)
 		end)
 
-		it("shows the Spa pill only far from the spa and keeps it until back near (homeFar, issue 3767)", function()
-			local size = Vector3.new(70, 20, 70)
-			expect(TownMapRules.FAR_FLAG).to.equal("homeFar")
-			expect(TownMapRules.NEAR < TownMapRules.FAR).to.equal(true)
-			-- inside the box, and height not counted
-			expect(TownMapRules.homeGap(Vector3.new(10, 90, -20), size)).to.equal(0)
-			-- straight out the front, and out past a corner along the floor
-			expect(TownMapRules.homeGap(Vector3.new(0, 0, -60), size)).to.equal(25)
-			expect(TownMapRules.homeGap(Vector3.new(38, 0, 39), size)).to.equal(5)
-			-- the spa's own front step (about 10 out) never shows it
-			expect(TownMapRules.farFromHome(10, false)).to.equal(false)
-			expect(TownMapRules.farFromHome(TownMapRules.FAR, false)).to.equal(false)
-			expect(TownMapRules.farFromHome(TownMapRules.FAR + 1, false)).to.equal(true)
-			-- between NEAR and FAR it keeps what it was
-			local middle = (TownMapRules.NEAR + TownMapRules.FAR) / 2
-			expect(TownMapRules.farFromHome(middle, true)).to.equal(true)
-			expect(TownMapRules.farFromHome(middle, false)).to.equal(false)
-			expect(TownMapRules.farFromHome(TownMapRules.NEAR, true)).to.equal(false)
-		end)
+		it(
+			"shows the Spa pill only far from the spa and keeps it until back near (homeFar, issue 3767)",
+			function()
+				local size = Vector3.new(70, 20, 70)
+				expect(TownMapRules.FAR_FLAG).to.equal("homeFar")
+				expect(TownMapRules.NEAR < TownMapRules.FAR).to.equal(true)
+				-- inside the box, and height not counted
+				expect(TownMapRules.homeGap(Vector3.new(10, 90, -20), size)).to.equal(0)
+				-- straight out the front, and out past a corner along the floor
+				expect(TownMapRules.homeGap(Vector3.new(0, 0, -60), size)).to.equal(25)
+				expect(TownMapRules.homeGap(Vector3.new(38, 0, 39), size)).to.equal(5)
+				-- the spa's own front step (about 10 out) never shows it
+				expect(TownMapRules.farFromHome(10, false)).to.equal(false)
+				expect(TownMapRules.farFromHome(TownMapRules.FAR, false)).to.equal(false)
+				expect(TownMapRules.farFromHome(TownMapRules.FAR + 1, false)).to.equal(true)
+				-- between NEAR and FAR it keeps what it was
+				local middle = (TownMapRules.NEAR + TownMapRules.FAR) / 2
+				expect(TownMapRules.farFromHome(middle, true)).to.equal(true)
+				expect(TownMapRules.farFromHome(middle, false)).to.equal(false)
+				expect(TownMapRules.farFromHome(TownMapRules.NEAR, true)).to.equal(false)
+			end
+		)
 
 		it("reads Teleport Spa and steps away behind a menu (teleportSpa, issue 4005)", function()
 			expect(TownMapRules.TELEPORT_FLAG).to.equal("teleportSpa")
@@ -169,13 +175,23 @@ return function()
 			-- the pill at the bottom middle of a 750 by 390 phone, as the Studio check measured it
 			local low, high = Vector2.new(290, 318), Vector2.new(459, 366)
 			-- Suds's card across the bottom middle
-			expect(TownMapRules.cardOver(low, high, Vector2.new(168, 250), Vector2.new(647, 378))).to.equal(true)
+			expect(TownMapRules.cardOver(low, high, Vector2.new(168, 250), Vector2.new(647, 378))).to.equal(
+				true
+			)
 			-- a card that ends just above the pill is still too close, one well above is not
-			expect(TownMapRules.cardOver(low, high, Vector2.new(168, 200), Vector2.new(647, 314))).to.equal(true)
-			expect(TownMapRules.cardOver(low, high, Vector2.new(168, 150), Vector2.new(647, 300))).to.equal(false)
+			expect(TownMapRules.cardOver(low, high, Vector2.new(168, 200), Vector2.new(647, 314))).to.equal(
+				true
+			)
+			expect(TownMapRules.cardOver(low, high, Vector2.new(168, 150), Vector2.new(647, 300))).to.equal(
+				false
+			)
 			-- the small card at the top right, and one wholly to the side
-			expect(TownMapRules.cardOver(low, high, Vector2.new(400, 60), Vector2.new(740, 160))).to.equal(false)
-			expect(TownMapRules.cardOver(low, high, Vector2.new(480, 250), Vector2.new(740, 378))).to.equal(false)
+			expect(TownMapRules.cardOver(low, high, Vector2.new(400, 60), Vector2.new(740, 160))).to.equal(
+				false
+			)
+			expect(TownMapRules.cardOver(low, high, Vector2.new(480, 250), Vector2.new(740, 378))).to.equal(
+				false
+			)
 		end)
 	end)
 end

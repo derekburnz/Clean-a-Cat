@@ -811,7 +811,8 @@ function TownMapCard.build(root: Instance, playerGui: Instance): Frame
 	ReplicatedStorage
 		:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. TownMapRules.TELEPORT_FLAG)
 		:Connect(redrawHome)
-	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. TownMapRules.CARD_FLAG)
+	ReplicatedStorage
+		:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. TownMapRules.CARD_FLAG)
 		:Connect(redrawHome)
 
 	gui.Parent = playerGui
