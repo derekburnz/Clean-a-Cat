@@ -33,6 +33,7 @@ local OpeningTipRules = require(Shared:WaitForChild("OpeningTipRules"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
 local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
 local SudsRules = require(Shared:WaitForChild("SudsRules"))
+local WashScreenRules = require(Shared:WaitForChild("WashScreenRules"))
 
 local Client = script.Parent.Parent
 local Carry = require(Client:WaitForChild("Effects"):WaitForChild("Carry"))
@@ -95,6 +96,7 @@ local placer: BasePart? = nil -- the tub's prompt while he is carried
 local placing = false -- he is being set down: his hop plays while the server hands him out
 local landed = false -- his hop into the tub has landed (switch placeAfterHop: only then is the server asked)
 local scrub: any = nil
+local hopping: Model? = nil -- (sudsHop) the kitten moved out of the scene's folder for his hop into the tub
 local walking = false -- the player is walking up to the box to lift him
 local hintShownAt: { [string]: number } = {} -- the opening's tips showing, by their funnel name ("pick", "wash")
 
@@ -216,6 +218,31 @@ local function clearScene()
 	if scene then
 		scene.destroy()
 	end
+	-- (sudsHop) he left the scene's folder for his hop, so he goes here
+	local cat = hopping
+	hopping = nil
+	if cat then
+		cat:Destroy()
+	end
+end
+
+-- (switch sudsHop, issue 4130) The wash screen hides every figure while it is up, and the kitten in the scene's
+-- folder is one by his asset's name: he went the moment the room appeared, part way through his hop, and the tub
+-- stood empty until the server's kitten came. A customer's carried cat is a model straight under Workspace under
+-- the carried cat's name, with CanQuery off, which the wash screen leaves alone. So he hops in as one of those.
+local function showHop(scene: OpeningScene.Handle)
+	local cat = scene.kitten
+	if cat == nil or not LiveFlags.isOn(WashScreenRules.SUDS_HOP_FLAG) then
+		return
+	end
+	for _, item in cat:GetDescendants() do
+		if item:IsA("BasePart") then
+			(item :: BasePart).CanQuery = false
+		end
+	end
+	cat.Name = WashScreenRules.heldName(cat.Name, true)
+	cat.Parent = Workspace
+	hopping = cat
 end
 
 -- A prompt and a click on `part` that call `fn`, kept in one folder so they go together.
@@ -289,6 +316,7 @@ local function setDown()
 	if not afterHop then
 		askToPlace()
 	end
+	showHop(scene)
 	enterWash()
 	-- He lands at the tub kitten's size, so the swap to the tub's sit body is not a jump in size.
 	scene.placeIn(
