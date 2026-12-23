@@ -1,5 +1,6 @@
 """Print what a fresh thread reads before it starts, per area: the studio rules, the entry guide, the shared rules,
-the area's CONTEXT.md, the vault checks and the preference pages for that area. Sizes in KB and rough tokens
+the area's CONTEXT.md, the vault checks and the preference pages that area always reads (the ones an issue adds
+by its subject come on top, issue 4078). Sizes in KB and rough tokens
 (bytes / 4). The idea is ICM's "load only what the step needs" (github.com/RinDig/icm-architect, issue 4075):
 a guide that keeps growing shows up here before it costs every thread.
 
@@ -11,7 +12,7 @@ import sys
 
 root = pathlib.Path(".")
 EVERY = ["CLAUDE.md", "AGENTS.md", "library/_shared/rules.md", "library/vault/checks.md"]
-# Area folder -> the labels its preference pages are tagged with (frontmatter `areas:`).
+# Area folder -> the labels its always-read preference pages are tagged with (frontmatter `areas:`).
 LABELS = {
     "design": {"design"},
     "gameplay": {"gameplay"},
@@ -51,7 +52,7 @@ for area, labels in LABELS.items():
     print(f"{area:<11}{context / 1024:>8.0f}{prefs / 1024:>7.0f}{total / 1024:>10.0f}{total // 4:>9}")
     if limit is not None and total / 1024 > limit:
         over.append(area)
-print("Skills, the issue and the files it names come on top.")
+print("Skills, the issue and the files it names (preference pages by subject among them) come on top.")
 if over:
     print(f"Over {limit:.0f} KB: {', '.join(over)}")
     sys.exit(1)

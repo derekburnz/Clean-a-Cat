@@ -2,7 +2,8 @@
 name: world-and-town
 description: Derek's calls on the spa, the town, props, signs, marks and gifts in the world. Read before placing or marking anything in the world.
 tags: [vault, preferences, world, gameplay, model]
-areas: [gameplay, model, design, vfx]
+areas: [model]
+match: ["town", "prop", "signage", "walkway", "street", "plot", "ceiling", "wall", "wallpaper", "station", "leaderboard", "builder", "cat hotel", "town present", "town gift", "teleport", "day and night", "floats", "clips through", "spa building"]
 ---
 # World and town
 

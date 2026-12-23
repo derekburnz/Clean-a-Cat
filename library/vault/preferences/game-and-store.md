@@ -2,7 +2,8 @@
 name: game-and-store
 description: Derek's calls on game feel, money, prices, odds and live. Read before gameplay, store or growth work.
 tags: [vault, preferences, gameplay, store]
-areas: [gameplay, design, growth, tools, sound, qa]
+areas: [gameplay, design, growth, tools, qa]
+match: ["price", "robux", "coins", "odds", "sale", "game pass", "gamepass", "catpass", "store page", "economy", "payout", "badge", "leaderboard", "looks pack", "bells", "buff", "upgrade", "reward amount", "a/b test"]
 ---
 # Game and store
 
