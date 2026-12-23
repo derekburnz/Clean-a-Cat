@@ -120,9 +120,10 @@ local function enable()
 			onSale = BowRules.nextTier(bows)
 			local info = if onSale then BowRules.TIER[onSale] else nil
 			prompt.Enabled = info ~= nil and not inMenu
-			if info then
+			if info and onSale then
+				local price = BowRules.priceOf(onSale, LiveFlags.isOn)
 				prompt.ActionText = `Buy {info.name} bow`
-				prompt.ObjectText = `{info.price} coins, +{info.bonus} a cat`
+				prompt.ObjectText = `{price} coins, +{info.bonus} a cat`
 			end
 		end
 		showNext()

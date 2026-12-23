@@ -6,9 +6,13 @@
 -- a colour the warm theme leaves alone. Pure, so tests/specs/ShortLookRules.spec.luau covers it.
 --
 --   ShortLookRules.face(isOn, top, bottom)   the face's two colours: the red while the switch is on, else its own
+--   ShortLookRules.EVERY_FLAG                (issue 4017) the windows the first pass missed: Spa decor and Supplies
 local ShortLookRules = {}
 
 ShortLookRules.FLAG = "shortRed"
+-- (issue 4017, Derek 2026-12-22 on the green wallpaper prices: "i dont have enough money swhould show red") The coin
+-- wallpapers in Spa decor and the Supplies packs wear the red too.
+ShortLookRules.EVERY_FLAG = "shortEvery"
 
 -- The window X's red, a little deeper at the foot: clearly red beside the gold and green buy buttons and on the
 -- white and soft pink windows.

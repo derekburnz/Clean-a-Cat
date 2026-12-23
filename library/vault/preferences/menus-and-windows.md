@@ -12,6 +12,7 @@ areas: [ui, design]
 - **Nothing resizes, stretches or flashes while a window is open:** a tab switch or a toggle keeps the frame still and changes smoothly. (2026-12-16, said twice that morning; issues 3280 and 3322, switches windowSteady and tabFade)
 - **Menus stay as quick after an hour as at the start:** "lots of the menus seem to get more laggy overtime so look into that" (2026-12-16; issue 4031, leak check `leakcheck.mjs`, switch buildTick). A redraw leaves nothing behind, and a countdown changes its words, never the whole window.
 - **A tab switch has no lag spike:** "little lag spikje when switching between these tabs" (Looks tabs), then "switching between looks/pets tab is slightly laggy". Redraw only what changes; reopening a window with nothing changed keeps its drawing. (2026-12-21; issue 3723, switch looksSwap)
+- **A buy inside a window answers at the tap:** "minor lag when clicking levelup on a helper". Show the bought step at once, go back if the server says no, and draw again only the row that changed. (2026-12-22; issue 4012, switch `levelSnappy`)
 - **Spa decor is its own tab of Upgrades, not part of the pets' Looks,** split by part ("lights/wallpaper/roof/counter"), with no line of worn looks and counts ("it just adds bloat and confusion"). Pieces of different parts, and cat accessories of different types, wear together. (2026-12-21; issues 3724, 3768, switch spaDecorTab)
 - **A window never covers Roblox's own top bar buttons,** on any tab switch: "sometimes when swapping to looks tab it brings it too high overlapping buttons from roblox" (2026-12-21, PC; issue 3809, switch `underBar`).
 - **Phone and PC layouts may differ.** Build the phone layout for the phone; do not shrink the PC one. (2026-12-16)
@@ -29,5 +30,6 @@ areas: [ui, design]
 - **Every tab at the top has a quick word** with its picture, never a picture alone: "can put quick text with these tabs inside upgrades menu" (2026-12-22, issue 3922, switch `tabWords`)
 - **The Upgrades button and window are called Build** (house and hammer picture): "maybe change upgrade icon/menu to be "build" becaues it fits more of what it is now" (2026-12-22, issue 3939, switch `buildName`)
 - **No section for one plain row:** "maybe add the decor section into buildings its too plain to have its own section" (2026-12-22, issue 3940, switch `decorInBuild`)
+- **A build in progress is big and plain in the Build window,** never one small pill: its picture, the time left and a thick bar that fills, on the strip, on its own row and on the Spa Level card: "make the in progress builds more obvious" (2026-12-22, issue 4023, switch `buildNow`)
 
 What goes inside a window (claims, buttons, rewards, odds, arrows): [window-parts](window-parts.md). Calls on single screens (Rewards, Daily, advent, shop, expeditions, stall, leave, Index, What's new, Settings): [menu-screens](menu-screens.md).

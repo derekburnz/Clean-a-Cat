@@ -407,6 +407,15 @@ jobs:
         timeout-minutes: 4
         run: node scenecheck.mjs --selftest
 
+      # Issue 4016: one builder seen at every build (the spa drawn again mid-build, a finish scene holding his copy,
+      # a second build ending), and its self test: with builderOne off the second builder must be reported.
+      - name: Builder check, one builder seen at every build
+        timeout-minutes: 5
+        run: node buildercheck.mjs
+      - name: Builder check self test
+        timeout-minutes: 5
+        run: node buildercheck.mjs --selftest
+
       # Issue 4031: the leak check with twenty rounds a case (see the job `quick`), and its self test: five cases
       # that pile up on purpose, one per count, must each be reported.
       - name: Leak check, menus opened and redrawn over and over (twenty rounds)

@@ -113,6 +113,46 @@ return function()
 			end
 		)
 
+		it(
+			"lets a second build of the same kind start with the pass (anyTwoBuilds, issue 4049)",
+			function()
+				local on = flags({
+					"builds",
+					"tubBuilds",
+					"dirtLevels",
+					"buildCatalogue",
+					"anyTwoBuilds",
+				})
+				local off = flags({ "builds", "tubBuilds", "dirtLevels", "buildCatalogue" })
+				local running = { station = { item = "ThirdTub", endsAt = 2000 } }
+				local built = { SecondTub = true }
+				local function waits(rows: { any }): number
+					local n = 0
+					for _, row in rows do
+						if row.kind == "build" and string.find(row.say, "Wait for", 1, true) then
+							n += 1
+						end
+					end
+					return n
+				end
+				-- one build runs: with the pass and the switch no row waits for it
+				expect(waits(BuildViewRules.builds(running, built, 1000, on, 2))).to.equal(0)
+				-- without the switch the rows of the same kind wait, as before
+				expect(waits(BuildViewRules.builds(running, built, 1000, off, 2)) > 0).to.equal(
+					true
+				)
+				-- two builds run, one in the Second Builder's slot: both show their time, every other row waits
+				local two = {
+					station = { item = "ThirdTub", endsAt = 2000 },
+					extra = { item = "Garden", endsAt = 3000 },
+				}
+				local rows = BuildViewRules.builds(two, built, 1000, on, 2)
+				expect(find(rows, "ThirdTub").state).to.equal("running")
+				expect(find(rows, "Garden").state).to.equal("running")
+				expect(waits(rows) > 0).to.equal(true)
+			end
+		)
+
 		it("lets the other slot start with the Second Builder", function()
 			local rows = BuildViewRules.builds(
 				{ station = { item = "ThirdTub", endsAt = 2000 } },
@@ -180,6 +220,84 @@ return function()
 			local order = BuildViewRules.order(top, ON)
 			expect(order[1]).to.equal("tool:Sponge")
 			expect(order[2]).to.equal("tool:Brush")
+		end)
+
+		it(
+			"keeps every maxed tool and the bow as a Maxed row, the bow last (toolsMaxed)",
+			function()
+				local all = function(_id: string): boolean
+					return true
+				end
+				for _, tiers in { true, false } do
+					local list = {
+						"toolsBoard",
+						"toolLevels",
+						"toolRows",
+						"washPace",
+						"bowTiers",
+						"buildStepOrder",
+						"toolsMaxed",
+					}
+					if tiers then
+						table.insert(list, "tierSlots")
+					end
+					local on = flags(list)
+					local rows = BuildViewRules.upgrades(on, all, "Golden")
+					expect(#rows).to.equal(5)
+					for _, row in rows do
+						expect(row.maxed).to.equal(true)
+						expect(row.action).to.equal("Maxed")
+						expect(row.price).to.equal(nil)
+					end
+					local order = BuildViewRules.order(rows, on)
+					expect(table.concat(order, ",")).to.equal(
+						"tool:Sponge,tool:Brush,tool:Shower,tool:Clipper,Golden"
+					)
+				end
+			end
+		)
+
+		it("keeps the Brush at level 2 while level 3 is not for sale (toolsMaxed)", function()
+			local owns = function(id: string): boolean
+				return id == "ProBrush"
+			end
+			local base = { "toolsBoard", "toolLevels", "toolRows" }
+			local gone = BuildViewRules.upgrades(flags(base), owns, nil)
+			for _, row in gone do
+				expect(row.id == "ProBrush").to.equal(false)
+			end
+			table.insert(base, "toolsMaxed")
+			local kept = find(BuildViewRules.upgrades(flags(base), owns, nil), "ProBrush")
+			expect(kept.maxed).to.equal(true)
+			-- not bought yet: still a plain Buy
+			local none = BuildViewRules.upgrades(flags(base), function(): boolean
+				return false
+			end, nil)
+			expect(find(none, "ProBrush").action).to.equal("Buy")
+		end)
+
+		it("shows the steep prices on every row (toolSteep)", function()
+			local on = flags({
+				"toolsBoard",
+				"toolLevels",
+				"toolRows",
+				"washPace",
+				"bowTiers",
+				"tierSlots",
+				"toolLocks",
+				"toolSteep",
+			})
+			local rows = BuildViewRules.upgrades(on, function(id: string): boolean
+				return id == "ClipperL2"
+			end, "Ribbon")
+			expect(find(rows, "BubbleSoap").price).to.equal(30)
+			expect(find(rows, "ClipperL3").price).to.equal(20000)
+			local silk = find(rows, "Silk")
+			expect(silk.price).to.equal(300)
+			expect(string.find(silk.say, "300 coins", 1, true) ~= nil).to.equal(true)
+			expect(string.find(find(rows, "Golden").say, "10000 coins", 1, true) ~= nil).to.equal(
+				true
+			)
 		end)
 
 		it("is empty without the Tools board switch", function()

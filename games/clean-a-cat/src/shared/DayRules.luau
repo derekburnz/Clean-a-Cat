@@ -201,6 +201,15 @@ function DayRules.at(now: number, short: boolean?, withBuild: boolean?): State
 	}
 end
 
+-- The first event to start after `after` (switch eventDing, issue 4028: the event message is due when it starts): its
+-- id, its start and its end. `short` and `withBuild` as for DayRules.at.
+export type Start = { id: string, start: number, ends: number? }
+function DayRules.nextStart(after: number, short: boolean?, withBuild: boolean?): Start
+	local _, length = DayRules.lengths(short)
+	local state = DayRules.at(after, short, withBuild)
+	return { id = state.next, start = state.nextAt, ends = state.nextAt + length }
+end
+
 -- The event applied at `now`: nil in a gap, or with the switch off. `short` as for DayRules.at.
 function DayRules.current(now: number, on: boolean, short: boolean?, withBuild: boolean?): string?
 	if not on then

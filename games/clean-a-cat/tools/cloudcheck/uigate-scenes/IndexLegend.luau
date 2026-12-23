@@ -21,6 +21,11 @@ local function base()
 	h.flag("specialVisitors", true)
 end
 
+-- a switch as this run has it (dev's switch state keeps every switch on, whatever the scene asks)
+local function isOn(name)
+	return game:GetService("ReplicatedStorage"):GetAttribute("LiveFlag_" .. name) == true
+end
+
 local function gui()
 	return game:GetService("Players").LocalPlayer:WaitForChild("PlayerGui")
 end
@@ -95,6 +100,7 @@ return {
 				h.flag("indexMilestones", true)
 				h.flag("indexNext", true)
 				h.flag("indexClaimSeen", true)
+				h.flag("indexNoGoals", false) -- (issue 4001) no box with a Claim of its own with it on
 				h.flag("moreCats", false)
 				h.flag("newCoats", false)
 				h.flag("catVariants", false)
@@ -111,8 +117,15 @@ return {
 				h.UI.showIndexTab("Cats", nil, nil)
 				wantLegend(5)
 				local goals = gui():FindFirstChild("Goals", true)
-				if goals == nil or goals:FindFirstChild("Claim", true) == nil then
-					error("IndexLegend: no Claim beside the tabs for the Legendary step that is reached")
+				if isOn("indexNoGoals") then
+					-- (issue 4001) dev's switch state: Claim all at the row's end in the boxes' place
+					if gui():FindFirstChild("ClaimAllTop", true) == nil then
+						error("IndexLegend: no Claim all for the Legendary step that is reached")
+					end
+				elseif goals == nil or goals:FindFirstChild("Claim", true) == nil then
+					error(
+						"IndexLegend: no Claim beside the tabs for the Legendary step that is reached"
+					)
 				end
 				local jump = gui():FindFirstChild("JumpLegendary", true)
 				if jump == nil or jump:FindFirstChild("Alert") == nil then

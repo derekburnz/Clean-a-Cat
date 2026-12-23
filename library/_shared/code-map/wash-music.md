@@ -1,0 +1,1 @@
+- Wash song (issue 4021, switch washMusic): `src/client/Audio/WashMusic.luau` (when a wash starts and ends), `Audio.setWash` in `src/client/Audio/init.luau` (the fades), `Playlist.washPlays`, cue `washMusicA`; the song's script `assets/clean-a-cat/audio/synth/wash_music.py`.

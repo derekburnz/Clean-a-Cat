@@ -133,7 +133,10 @@ local function refresh()
 			elseif wanted == "hotel" then
 				Remotes.event("RequestBuild"):FireServer(HotelRules.ID)
 			elseif wanted == "finish" then
-				Remotes.event("RequestFinish"):FireServer(hotel.slot)
+				-- (anyTwoBuilds) the slot the server says the hotel's build runs in, else its own
+				local slot = Players.LocalPlayer:GetAttribute(HotelRules.BUILD_SLOT_ATTRIBUTE)
+				Remotes.event("RequestFinish")
+					:FireServer(if type(slot) == "string" then slot else hotel.slot)
 			elseif wanted == "groupSkip" then
 				UI.showHotelSkip()
 			else

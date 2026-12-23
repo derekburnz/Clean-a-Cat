@@ -87,6 +87,7 @@ Worked example (the recap mockup): an Uncommon at level 3, 3 stars, picked early
 | `bow.Silk` | 150 coins, +4 | About 6 cats of income at that stage; pays back in under 75 cats | 2026-11-25 |
 | `bow.Satin` | 600 coins, +7 | | 2026-11-25 |
 | `bow.Golden` | 2,000 coins, +12 | | 2026-11-25 |
+| `bow.steep` (switch `toolSteep`, issue 4014) | Silk 300, Satin 2,500, Golden 10,000 (were 150, 600, 2,000) | Derek 2026-12-22: tool upgrades cost more, the later ones most; the bows share their tab. Bonuses stay | 2026-12-22 |
 | `bow.workers` | Workers tie no bow | Keeps washing by hand worth it (open question 3) | 2026-11-25 |
 
 ## 6. Tools (coins, kept forever)
@@ -103,6 +104,19 @@ One hand tool per kind of step, as in the Tools window mock (`tools.html`). Each
 | `tool.NailClipper` | L2 400, L3 1,500 (no star gate, issue 2969) | Claws are in every wash now; the price places it | 2026-12-13 |
 | `tool.levelSpeed` | −15% step time per level | | 2026-11-25 |
 | `tool.GoldenSponge` | game pass 99 Robux, the Sponge at its best plus gold bubbles, +20% on cats washed by hand | Pass, never sold for coins | 2026-11-25 |
+
+### 6a. Steeper prices (issue 4014, switch `toolSteep`, needs `toolRows` and `toolLevels`)
+
+Derek, 2026-12-22: "also make tools upgrades (later ones especially more expensive)". `ToolRules.STEEP_PRICES` and `BowRules.STEEP_PRICES`; speeds and bonuses stay, and a level already owned is kept.
+
+| tool | L2 base, `toolRows`, `toolSteep` | L3 base, `toolRows`, `toolSteep` |
+|---|---|---|
+| Sponge | 30, 30, **30** | 250, 600, **2,500** |
+| Brush | 120, 300, **400** | 600, 1,500, **6,000** |
+| Shower | 250, 600, **1,200** | 1,200, 3,000, **12,000** |
+| Clipper | 400, 900, **2,000** | 1,500, 4,000, **20,000** |
+
+Why these: section 24's stretch (34 customers and a special in 11.5 minutes) is about 8,400 coins an hour of steady washing at tier 1 and about 12,000 with late builds (`features/late-upgrade-pay.md`, about 30% more). With `toolRows` every tool and bow together cost 13,680 coins, about an hour and a half; now 56,930, about five to six hours. The top tools stand beside the builds of the same stage (Grooming Room 12,000, Spa Tier 3 20,000) and under Gold Tubs (40,000). The Sponge's level 2 is the first buy of the first session and does not move; the Brush's is the goal "Upgrade the Brush" and moves by 100 only.
 
 The Bows card in the Tools window sells the next bow tier from section 5 (the mock's "300, +3" becomes Silk, 150, +4).
 
@@ -271,7 +285,7 @@ Derek 2026-12-08: "make sure the goals actually follow the milestones that peopl
 | 13 | Jo level 2 (200) | about 20 min | Level up Jo | 60 | | |
 | 14 | Spa Tier 2 (2,500, 5 min), needs the Second Tub, Wood Counter and Waiting Chairs | 30 to 60 min | Reach Spa Tier 2 (done when finished) | 150 | 7 Spa Tier 2 | |
 | 15 | Third Tub (1,000), a tier 2 build | after 14 | Build the Third Tub (done when finished) | 100 | | |
-| 16 | Cat Hotel (1,500, 20 min), behind the Third Tub | after 15 | Open the Cat Hotel | 200 | 8 Cat Hotel Open | |
+| 16 | Cat Hotel (1,500, 20 min), behind the Third Tub (switch `hotelEarly`, issue 4000: open at Spa Tier 2 alone, so it can come right after 14) | after 15 | Open the Cat Hotel | 200 | 8 Cat Hotel Open | |
 | 17 | Sam (1,200) | about 1 to 2 h | Hire Sam | 150 | 9 100 Cats Washed about here | |
 | 18 | Three of one pet fused | day 2 or later | Fuse three pets | 150 | | |
 | 19 | Return gift, the next day | day 2 | Wash 20 cats | 100 | | |

@@ -72,6 +72,23 @@ return function()
 			end
 		end)
 
+		it(
+			"nextStart is the first event to start after a moment (eventDing, issue 4028)",
+			function()
+				for _, short in { false, true } do
+					local cycle, on = DayRules.lengths(short)
+					for _, into in { 0, 1, on, cycle - 1 } do
+						local found = DayRules.nextStart(MIDNIGHT + into, short, true)
+						expect(found.start).to.equal(MIDNIGHT + cycle)
+						expect(found.ends).to.equal(MIDNIGHT + cycle + on)
+						expect(DayRules.at(found.start, short, true).event).to.equal(found.id)
+					end
+					-- a second before a start, that start is the next one
+					expect(DayRules.nextStart(MIDNIGHT - 1, short).start).to.equal(MIDNIGHT)
+				end
+			end
+		)
+
 		it("gives every event once in each round and never the same twice in a row", function()
 			local before: string? = nil
 			local firsts: { [string]: number } = {}

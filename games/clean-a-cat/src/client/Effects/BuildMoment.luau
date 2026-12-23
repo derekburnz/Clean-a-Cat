@@ -259,8 +259,12 @@ local function builderCopy(plot: Instance?, at: CFrame): Model?
 	local source = found :: Model
 	local was = source.Archivable
 	source.Archivable = true
-	local ok, made = pcall(function(): Instance
-		return source:Clone()
+	local ok, made: any = false, nil
+	-- (builderOne, issue 4016) a builder BuilderRounds hides on this device is copied as the server drew him
+	BuilderRounds.bare(source, function()
+		ok, made = pcall(function(): Instance
+			return source:Clone()
+		end)
 	end)
 	source.Archivable = was
 	if not ok or not (made and made:IsA("Model")) then
@@ -294,7 +298,11 @@ local function borrow(plot: Instance?, at: CFrame): (Model?, CFrame?)
 			return taken, taken:GetPivot()
 		end
 	end
-	return builderCopy(plot, at), nil
+	local made = builderCopy(plot, at)
+	if made then
+		BuilderRounds.cover(made) -- (builderOne, issue 4016) the plot's own builder is hidden while this one plays
+	end
+	return made, nil
 end
 
 -- Puts the moment's builder at `goal` t seconds in: a borrowed one (start set) walks there over WALK_IN seconds and

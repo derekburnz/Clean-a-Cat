@@ -29,7 +29,10 @@ export type State = {
 
 function BuilderAwayRules.busy(builds: unknown, tubsOn: boolean): boolean
 	local running = BuildRules.cleanBuilds(builds)
-	return running[BuildRules.ITEMS.BrushTable.slot] ~= nil or (tubsOn and running.room ~= nil)
+	-- (anyTwoBuilds) the Second Builder's build keeps him busy too
+	return running[BuildRules.ITEMS.BrushTable.slot] ~= nil
+		or running[BuildRules.EXTRA] ~= nil
+		or (tubsOn and running.room ~= nil)
 end
 
 function BuilderAwayRules.step(

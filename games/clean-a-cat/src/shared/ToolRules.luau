@@ -57,6 +57,25 @@ ToolRules.ROW_PRICES = table.freeze({
 	ClipperL2 = 900,
 	ClipperL3 = 4000,
 }) :: { [string]: number }
+-- (switch toolSteep, issue 4014; Derek 2026-12-22: "also make tools upgrades (later ones especially more expensive)")
+-- On top of toolRows, the levels cost more again and level 3 the most: a level 3 is a goal for the evening, beside the
+-- Grooming Room and Spa Tier 3, where all of them together were under two hours of washing (tuning.md section 6). The
+-- Sponge's level 2 stays the first buy of the first session, and the Brush's the goal "Upgrade the Brush". The bows go
+-- up with it (BowRules.STEEP_PRICES).
+ToolRules.STEEP_FLAG = "toolSteep"
+ToolRules.STEEP_PRICES = table.freeze({
+	BubbleSoap = 30,
+	ProBrush = 400,
+	SpongeL3 = 2500,
+	BrushL3 = 6000,
+	ShowerL2 = 1200,
+	ShowerL3 = 12000,
+	ClipperL2 = 2000,
+	ClipperL3 = 20000,
+}) :: { [string]: number }
+-- (switch toolsMaxed, issue 4013) a tool or bow with nothing left to buy keeps its row, reading Maxed
+-- (BuildViewRules.upgrades)
+ToolRules.MAXED_FLAG = "toolsMaxed"
 -- one level's speed: the step takes (1 - LEVEL_SPEED) of the time, so it goes this many times as quick
 local LEVEL_TIMES = 1 / (1 - ToolRules.LEVEL_SPEED)
 
@@ -157,14 +176,18 @@ export type Wallet = {
 	tools: { [string]: boolean },
 }
 
--- The coins tool `id` costs under the switches `isOn` (nil: the base price): ROW_PRICES with toolRows and toolLevels on.
+-- The coins tool `id` costs under the switches `isOn` (nil: the base price): ROW_PRICES with toolRows and toolLevels
+-- on, STEEP_PRICES with toolSteep on as well.
 function ToolRules.priceOf(id: string, isOn: ((flag: string) -> boolean)?): number
 	local tool = ToolRules.TOOLS[id]
 	if tool == nil then
 		return 0
 	end
 	if isOn and isOn(ToolRules.ROWS_FLAG) and isOn(ToolRules.LEVELS_FLAG) then
-		local raised: number? = ToolRules.ROW_PRICES[id]
+		local prices = if isOn(ToolRules.STEEP_FLAG)
+			then ToolRules.STEEP_PRICES
+			else ToolRules.ROW_PRICES
+		local raised: number? = prices[id]
 		if raised then
 			return raised
 		end
@@ -306,7 +329,11 @@ function ToolRules.onShelf(
 		return nil
 	end
 	-- a tool not for sale shows only once owned (the top level kept)
-	return if owns(id) or ToolRules.forSale(id, isOn) then id else nil
+	if owns(id) or ToolRules.forSale(id, isOn) then
+		return id
+	end
+	-- (toolsMaxed, issue 4013) the next level is not for sale (the Super Brush without washPace): the level owned stays
+	return if level > 1 and isOn(ToolRules.MAXED_FLAG) then ToolRules.idAt(shelf, level) else nil
 end
 
 -- The rows the Build window shows, one id each. With toolLevels off, every offered tool (as before). With it on,

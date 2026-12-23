@@ -22,6 +22,10 @@
 -- is dropped at once. The amount is the window tips they get on return (NotifyRules.comeBackCoins). Offline players
 -- cannot be logged, so a join from any of these messages logs notify_join with the message's category, and Creator
 -- Hub's notification analytics count the sends.
+-- (eventNotify, issue 3407) Leaving after Suds's event ask queues one event start message in EVENT_QUEUE. With
+-- eventDing (issue 4028) it is for the next event players see (nextEvent, NotifyRules.eventPick), and a message no
+-- server was open to send moves to a later event. Some server of this experience has to be open when it is due: the
+-- one the player left closes when it is empty.
 local HttpService = game:GetService("HttpService")
 local MemoryStoreService = game:GetService("MemoryStoreService")
 local Players = game:GetService("Players")
@@ -30,6 +34,7 @@ local ServerStorage = game:GetService("ServerStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local BuildRules = require(Shared:WaitForChild("BuildRules"))
+local ChristmasRules = require(Shared:WaitForChild("ChristmasRules"))
 local Guard = require(Shared:WaitForChild("Guard"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local NotifyAskRules = require(Shared:WaitForChild("NotifyAskRules"))
@@ -41,6 +46,7 @@ local ExpeditionRules = require(Shared:WaitForChild("ExpeditionRules"))
 local HotelRules = require(Shared:WaitForChild("HotelRules"))
 
 local DataService = require(script.Parent:WaitForChild("DataService"))
+local DayService = require(script.Parent:WaitForChild("DayService"))
 local EventService = require(script.Parent:WaitForChild("EventService"))
 local NetService = require(script.Parent:WaitForChild("NetService"))
 local Telemetry = require(script.Parent:WaitForChild("Telemetry"))
@@ -132,15 +138,43 @@ local function queueComeBack(player: Player, save: any)
 	end
 end
 
+-- (eventDing) The next dated event: Winter Bells while its switch is on, or the live events list's (liveEvents).
+local function nextDated(now: number): NotifyRules.EventStart?
+	local listed = EventService.nextStarting()
+	local dated: NotifyRules.EventStart? = nil
+	if listed then
+		dated = { id = listed.id, start = listed.start } :: NotifyRules.EventStart
+	end
+	if LiveFlags.isOn(ChristmasRules.FLAG) then
+		-- the dev test clock moves the start with it
+		local start = ChristmasRules.START - (ChristmasRules.now() - os.time())
+		if start > now and (dated == nil or start < dated.start) then
+			dated = { id = "WinterBells", start = start } :: NotifyRules.EventStart
+		end
+	end
+	return dated
+end
+
+-- (eventDing) The event message for a player who left at `leftAt`, picked at `now` (NotifyRules.eventPick).
+local function nextEvent(now: number, leftAt: number, otherAt: number?): NotifyRules.EventDue?
+	return NotifyRules.eventPick(now, leftAt, DayService.nextStart, nextDated(now), otherAt)
+end
+
 -- (eventNotify) Queues the event start message for a player who saw the event ask, due when the next event starts.
-local function queueEvent(player: Player, save: any)
+-- `other`: the build, hotel or expedition message queued with it.
+local function queueEvent(player: Player, save: any, other: NotifyRules.Due?)
 	if not LiveFlags.isOn(NotifyRules.EVENT_FLAG) then
 		return
 	end
 	local now = os.time()
 	local asked = type(save.asks) == "table" and save.asks[NotifyAskRules.SAVE_KEY] == true
-	local next = EventService.nextStarting()
-	local entry = NotifyRules.eventAtLeave(next, asked, now)
+	local ding = LiveFlags.isOn(NotifyRules.DING_FLAG)
+	local entry: NotifyRules.EventDue? = nil
+	if not ding then
+		entry = NotifyRules.eventAtLeave(EventService.nextStarting(), asked, now)
+	elseif asked then
+		entry = nextEvent(now, now, if other then other.endsAt else nil)
+	end
 	if entry == nil or not NotifyRules.canSendEvent(game.GameId, true) then
 		return
 	end
@@ -149,27 +183,22 @@ local function queueEvent(player: Player, save: any)
 		eventMap():SetAsync(
 			tostring(player.UserId),
 			due,
-			math.clamp(
-				due.startsAt - now + NotifyRules.EVENT_GRACE_SECONDS,
-				60,
-				NotifyRules.MAX_WAIT_SECONDS
-			),
+			NotifyRules.eventKeep(due, now),
 			due.startsAt
 		)
 	end)
 	if not ok then
 		warn("[NotifyService] could not queue an event message:", err)
+	elseif ding then
+		print(`[NotifyService] event message queued: {due.id} starts in {due.startsAt - now} s`)
 	end
 end
 
--- Queues the message for a player leaving with a long build running.
-local function queueAtLeave(player: Player, save: any)
-	queueComeBack(player, save)
-	queueEvent(player, save)
+-- The build, hotel or expedition message for a save left at `now`: the one that comes first, or nil.
+local function dueAtLeave(save: any, now: number): NotifyRules.Due?
 	if not LiveFlags.isOn(FLAG) then
-		return
+		return nil
 	end
-	local now = os.time()
 	local due: NotifyRules.Due? = NotifyRules.dueAtLeave(BuildRules.cleanBuilds(save.builds), now)
 	if
 		LiveFlags.isOn(NotifyRules.HOTEL_FLAG)
@@ -191,6 +220,15 @@ local function queueAtLeave(player: Player, save: any)
 			NotifyRules.expeditionDueAtLeave(ExpeditionRules.clean(save.expeditions).crews, now)
 		)
 	end
+	return due
+end
+
+-- Queues the messages for a player who leaves.
+local function queueAtLeave(player: Player, save: any)
+	local now = os.time()
+	local due = dueAtLeave(save, now)
+	queueComeBack(player, save)
+	queueEvent(player, save, due)
 	if due == nil then
 		return
 	end
@@ -426,7 +464,8 @@ local function logJoin(player: Player)
 end
 
 -- (eventNotify) Sends the event start messages that are due: claimed first, one a day per player, none more than an
--- hour after the start. A player Roblox will not deliver to (not opted in) is dropped.
+-- hour after the start. A player Roblox will not deliver to (not opted in) is dropped. (eventDing) One that is too
+-- late, or whose player had a message today already, moves to a later event.
 local function sendEvents()
 	if not LiveFlags.isOn(NotifyRules.EVENT_FLAG) then
 		return
@@ -459,21 +498,29 @@ local function sendEvents()
 		if Players:GetPlayerByUserId(userId) or not claim(map, key, game.JobId) then
 			continue
 		end
+		local lastSent = lastSentOf(sentMap, key)
 		local outcome: Outcome = "retry"
-		if
-			NotifyRules.eventSendable(due, now)
-			and NotifyRules.canSend(lastSentOf(sentMap, key), now)
-		then
+		local later: NotifyRules.EventDue? = nil
+		if NotifyRules.eventSendable(due, now) and NotifyRules.canSend(lastSent, now) then
 			outcome = post(userId, messageId, "event_next", nil)
 			if outcome == "sent" then
 				pcall(function()
 					sentMap:SetAsync(key, now, 2 * NotifyRules.DAY_SECONDS)
 				end)
 			end
+			if LiveFlags.isOn(NotifyRules.DING_FLAG) then
+				print(`[NotifyService] event message {outcome}: {due.id}`)
+			end
+		elseif LiveFlags.isOn(NotifyRules.DING_FLAG) and due.leftAt ~= nil then
+			later = nextEvent(now, due.leftAt, lastSent)
 		end
-		-- sent, refused or too late: done. A send that failed for the daily cap or a busy API is dropped too.
+		-- sent, refused or too late: done. A send that failed for Roblox's own daily limit or a busy API is dropped too.
 		pcall(function()
-			map:RemoveAsync(key)
+			if later == nil then
+				map:RemoveAsync(key)
+			else
+				map:SetAsync(key, later, NotifyRules.eventKeep(later, now), later.startsAt)
+			end
 		end)
 	end
 end

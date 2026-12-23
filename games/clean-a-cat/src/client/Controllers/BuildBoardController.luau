@@ -167,10 +167,8 @@ local function startable(item: BuildRules.Item): boolean
 	end
 	local second = Players.LocalPlayer:GetAttribute(Passes.ATTRIBUTE_PREFIX .. "SecondBuilder")
 		== true
-	if LiveFlags.isOn(BuildRules.TUBS_FLAG) and not second then
-		return next(builds) == nil
-	end
-	return builds[item.slot] == nil
+	-- (anyTwoBuilds) the same rule the server uses: with the pass a second build of any kind can start
+	return BuildRules.blocker(builds, item.slot, LiveFlags.isOn, if second then 2 else 1) == nil
 end
 
 local function refreshPrompts()
@@ -183,8 +181,9 @@ local function refreshPrompts()
 	local quiet = inMenu and FinishPillRules.active(LiveFlags.isOn)
 	for id, prompt in prompts do
 		local item = BuildRules.item(id, LiveFlags.isOn) :: BuildRules.Item
-		local running: BuildRules.Build? = builds[item.slot]
-		local mine = running ~= nil and running.item == id
+		-- (anyTwoBuilds) its build wherever it runs: its own slot or the Second Builder's
+		local running, runningSlot = BuildRules.buildOf(builds, id)
+		local mine = running ~= nil
 		-- built, or (issue 574) its slot busy or its first build missing: one pill fewer
 		if built[id] or not (mine or (startable(item) and not inMenu)) or (mine and quiet) then
 			prompt.Enabled = false
@@ -193,7 +192,7 @@ local function refreshPrompts()
 			local finish = finishText(running.endsAt - now)
 			prompt.HoldDuration = if finish then FinishRules.HOLD_SECONDS else 0
 			if finish then
-				finishing[id] = item.slot
+				finishing[id] = runningSlot or item.slot
 				prompt.ActionText = finish
 				prompt.ObjectText = `{item.name}, {countdown(running.endsAt - now)} left`
 			else

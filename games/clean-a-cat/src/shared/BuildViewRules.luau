@@ -372,7 +372,7 @@ export type Row = {
 	bits: { Bit }?, -- (buildBits) the "what it does" line as pictures with digits; nil or empty keeps the words
 	busy: boolean?, -- (busyRows) true while the row could be built but the one builder is busy: a tap offers the pass
 	piece: number?, -- (buildPieces) this build's number among the pieces of the next spa tier, drawn on its picture
-	maxed: boolean?, -- (toolRows) a hand tool at its top level: the row stays, its button reads Maxed and cannot be tapped
+	maxed: boolean?, -- (toolRows, toolsMaxed) a hand tool or the bow at its top level: the row stays, its button reads Maxed and cannot be tapped
 	pieces: { Piece }?, -- (buildPieces) a waiting tier up: every piece it needs, numbered, each with its picture
 }
 
@@ -502,11 +502,6 @@ function BuildViewRules.builds(
 	if not isOn(BuildViewRules.BUILDS_FLAG) then
 		return out
 	end
-	local oneBuilder = isOn(BuildRules.TUBS_FLAG) and (builders or 1) < 2
-	local anyRunning: BuildRules.Build? = nil
-	for _, slot in BuildRules.SLOTS do
-		anyRunning = anyRunning or builds[slot]
-	end
 	local tiers = isOn(BuildViewRules.TIER_FLAG)
 	local offeredNow: { [string]: boolean } = {}
 	for _, id in BuildRules.offered(isOn) do
@@ -536,10 +531,10 @@ function BuildViewRules.builds(
 			end
 		end
 		if item then
-			local running: BuildRules.Build? = builds[item.slot]
-			if oneBuilder and running == nil then
-				running = anyRunning
-			end
+			-- its own build wherever it runs (anyTwoBuilds: maybe in the Second Builder's slot), else the build
+			-- that holds it back
+			local running: BuildRules.Build? = BuildRules.buildOf(builds, id)
+				or BuildRules.blocker(builds, item.slot, isOn, builders)
 			-- (tubNow, issue 3729) an instant step neither waits for the builder nor shows a time
 			local instant = BuildRules.instant(id, isOn)
 			if instant and running and running.item ~= id then
@@ -753,13 +748,16 @@ function BuildViewRules.upgrades(
 	-- (switch toolLevels, issue 2915) with the levels, one row a hand tool: its next level, or its top level, Yours
 	local levels = isOn(ToolRules.LEVELS_FLAG)
 	local fixed = levels and isOn(ToolRules.ROWS_FLAG)
+	-- (switch toolsMaxed, issue 4013; Derek 2026-12-22: "bow upgrade in tools dissapeared") whatever has nothing left to
+	-- buy, the bow too, is marked maxed: builtGone took a finished row that was not off the list
+	local keep = isOn(ToolRules.MAXED_FLAG)
 	for _, id in ToolRules.rows(isOn, owns) do
 		local tool = ToolRules.TOOLS[id]
 		local mine = owns(id)
 		local level = if levels then tool.level else nil
 		local price = ToolRules.priceOf(id, isOn)
 		-- (toolRows) a fixed row: the top level owned says Maxed on its button
-		local maxed = mine and level ~= nil and fixed
+		local maxed = mine and (keep or (level ~= nil and fixed))
 		table.insert(out, {
 			kind = "tool",
 			id = id,
@@ -790,17 +788,18 @@ function BuildViewRules.upgrades(
 		if nextTier and tiers then
 			-- tierSlots: "Bow upgrade", "Tier 1 to 2 · 150 coins · +2 to +4 a cat"
 			local info = BowRules.TIER[nextTier]
+			local price = BowRules.priceOf(nextTier, isOn)
 			local now = BowRules.TIER[tier]
 			local at = table.find(BowRules.TIERS, tier) or 1
 			table.insert(out, {
 				kind = "bow",
 				id = nextTier,
 				name = "Bow upgrade",
-				say = `Tier {at} to {at + 1} · {info.price} coins · +{now.bonus} to +{info.bonus} a cat`,
+				say = `Tier {at} to {at + 1} · {price} coins · +{now.bonus} to +{info.bonus} a cat`,
 				state = "buy",
 				action = "Buy",
 				icon = BuildViewRules.bowIcon(nextTier),
-				price = info.price,
+				price = price,
 				bits = if bitsOn then BuildViewRules.bowBits(now.bonus, info.bonus) else nil,
 			})
 		elseif tiers then
@@ -811,21 +810,23 @@ function BuildViewRules.upgrades(
 				name = "Bow upgrade",
 				say = `Tier {#BowRules.TIERS}, the best: +{best.bonus} a cat`,
 				state = "done",
-				action = nil,
+				action = if keep then "Maxed" else nil,
+				maxed = if keep then true else nil,
 				icon = BuildViewRules.bowIcon(tier),
 				bits = if bitsOn then BuildViewRules.bowBits(best.bonus) else nil,
 			})
 		elseif nextTier then
 			local info = BowRules.TIER[nextTier]
+			local price = BowRules.priceOf(nextTier, isOn)
 			table.insert(out, {
 				kind = "bow",
 				id = nextTier,
 				name = `{info.name} bow`,
-				say = `{info.price} coins · +{info.bonus} a cat`,
+				say = `{price} coins · +{info.bonus} a cat`,
 				state = "buy",
 				action = "Buy",
 				icon = BuildViewRules.bowIcon(nextTier),
-				price = info.price,
+				price = price,
 			})
 		else
 			local best = BowRules.TIER[tier]
@@ -835,7 +836,8 @@ function BuildViewRules.upgrades(
 				name = `{best.name} bow`,
 				say = "The best bow, yours",
 				state = "done",
-				action = nil,
+				action = if keep then "Maxed" else nil,
+				maxed = if keep then true else nil,
 				icon = BuildViewRules.bowIcon(tier),
 			})
 		end
@@ -853,7 +855,7 @@ function BuildViewRules.upgrades(
 					-- (lockWhy) "Needs Satin bow" in place of a price it cannot be bought for yet
 					say = if isOn(LockWordsRules.WHY_FLAG) and prior
 						then LockWordsRules.needs(`{prior.name} bow`)
-						else `{info.price} coins · +{info.bonus} a cat`,
+						else `{BowRules.priceOf(later, isOn)} coins · +{info.bonus} a cat`,
 					state = "locked",
 					action = nil,
 					icon = BuildViewRules.bowIcon(later),
@@ -888,9 +890,11 @@ function BuildViewRules.keyOf(row: Row, tiers: boolean?): string
 	return row.id
 end
 
--- (toolRows) whether `row` is a fixed tool row: it stays where the board lists it, whatever its price or state
+-- (toolRows) whether `row` is a fixed tool row: it stays where the board lists it, whatever its price or state. The
+-- bow at its top tier (maxed, switch toolsMaxed) stays under the tools too.
 local function fixedTool(row: Row, isOn: IsOn): boolean
-	return row.kind == "tool" and isOn(ToolRules.ROWS_FLAG) and isOn(ToolRules.LEVELS_FLAG)
+	local mine = row.kind == "tool" or (row.kind == "bow" and row.maxed == true)
+	return mine and isOn(ToolRules.ROWS_FLAG) and isOn(ToolRules.LEVELS_FLAG)
 end
 
 local ORDER_GROUP: { [string]: number } = { ready = 0, running = 1, buy = 2, locked = 3, done = 4 }
@@ -904,7 +908,8 @@ type Placed = { row: Row, place: number, at: number }
 -- an earlier one. The Upgrades rows (tools, bows) sort the same way: cheapest first, owned last. The piece numbers'
 -- blue discs go (UI/BuildWindow): the list's order says it.
 BuildViewRules.STEP_FLAG = "buildStepOrder"
-local STEP_PIECE = 0 -- + the piece's place in its tier up's needs
+local STEP_EARLY = 0 -- (hotelEarly) the Cat Hotel, the first goal of its tier
+local STEP_PIECE = 0 -- + the piece's place in its tier up's needs, 1 first
 local STEP_UP = 100
 local STEP_REST = 200
 local needAt: { [string]: number } = {}
@@ -923,6 +928,20 @@ local function stepOf(row: Row, isOn: IsOn): (number, number)
 	if SpaTierRules.up(row.id) then
 		return section, STEP_UP
 	end
+	if isOn(BuildLineRules.EARLY_FLAG) then
+		-- (hotelEarly, issue 4000) the Cat Hotel leads its tier, and a hotel room never stands above the tier that opens
+		-- the hotel: "Hotel rooms, Needs Cat Hotel" was the first row, with the hotel's own row far below it
+		if BuildLineRules.EARLY_ROOMS[row.id] then
+			return section, STEP_EARLY
+		end
+		local item: BuildRules.Item? = BuildRules.ITEMS[row.id]
+		while item and item.requires do
+			if BuildLineRules.EARLY_ROOMS[item.requires] then
+				return math.max(section, SpaTierRules.opensAt(item.requires)), STEP_REST
+			end
+			item = BuildRules.ITEMS[item.requires]
+		end
+	end
 	local at = needAt[row.id]
 	return section, if at then STEP_PIECE + at else STEP_REST
 end
@@ -937,8 +956,7 @@ local function priceOf(row: Row, isOn: IsOn): number
 	elseif row.kind == "tool" then
 		return ToolRules.priceOf(row.id, isOn)
 	elseif row.kind == "bow" then
-		local info = BowRules.TIER[row.id]
-		return if info then info.price else 0
+		return BowRules.priceOf(row.id, isOn)
 	end
 	return 0
 end

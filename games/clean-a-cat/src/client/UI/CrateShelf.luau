@@ -90,6 +90,9 @@ local SHOW_FLAG = "shelfShow"
 local WHOLE_FLAG = "shelfWhole"
 local OPEN_WAIT = 0.5 -- (shelfWhole) seconds at most a tap waits for pictures still coming down
 local AHEAD_WAIT = 0.25 -- (shelfWhole) seconds after the Pets window opens (its pop done) before the cards are drawn
+local ROOM_FLAG = "openRoom"
+local BUTTON_LINE = 4 -- design px: the outline Window.button draws round each button
+local BUTTON_CLEAR = 10 -- (openRoom, issue 4006) design px kept clear between the outlines of Open and the odds button
 local KEEP_WARM = 60 -- (shelfWhole) seconds the pictures stay ready after both windows shut
 local SHOW_FADE = 0.16 -- (shelfShow) seconds a picture that came down after the window opened takes to fade in
 
@@ -434,8 +437,15 @@ local function drawCard(
 	-- the buttons: Open, Get more or where it comes from, and the round odds button
 	local buttons = box("Buttons", f, 4)
 	buttons.Size = UDim2.new(1, -2 * s.pad, 0, s.button)
-	list(buttons, true, s.gap)
-	local mainW = s.cardW - 2 * s.pad - (if decor then 0 else s.button + s.gap)
+	-- (openRoom, issue 4006) both buttons have an outline outside their size, so the plain gap left Open's and the odds
+	-- button's lines on each other; the wide button gives up the room for both lines and a clear strip
+	local gap = if (held or card.canBuy)
+			and not decor
+			and LiveFlags.isOn(ROOM_FLAG)
+		then 2 * BUTTON_LINE + BUTTON_CLEAR
+		else s.gap
+	list(buttons, true, gap)
+	local mainW = s.cardW - 2 * s.pad - (if decor then 0 else s.button + gap)
 	if held then
 		local open = wordButton("Open", "Open", s, buttons, 1, GREEN_TOP, GREEN_BOTTOM)
 		open.Size = UDim2.fromOffset(mainW, s.button)
@@ -705,6 +715,7 @@ local function redraw(ahead: boolean)
 			tostring(tiny),
 			tostring(LiveFlags.isOn(TEXT_SIZE_FLAG)),
 			tostring(LiveFlags.isOn(MoreBelowRules.FLAG)),
+			tostring(LiveFlags.isOn(ROOM_FLAG)),
 		}, " ")
 		if key == builtKey and holder:FindFirstChild("Shelf") ~= nil then
 			return

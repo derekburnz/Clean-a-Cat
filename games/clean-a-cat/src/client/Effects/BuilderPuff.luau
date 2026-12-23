@@ -22,6 +22,8 @@
 --   BuilderPuff.on() -> boolean                                the switch, once started
 --   BuilderPuff.hand(copy)                                     takes a copy and walks it home
 --   BuilderPuff.take() -> Model?                               the leaving copy, which stops leaving; nil if none
+--   BuilderPuff.leaving() -> Model?                            (builderOne, issue 4016) the copy walking home now, left
+--                                                              as it is; nil if none
 --   BuilderPuff.start(isOn)                                    binds once
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -133,6 +135,11 @@ function BuilderPuff.take(): Model?
 	end
 	fade(l.copy, 1)
 	return l.copy
+end
+
+function BuilderPuff.leaving(): Model?
+	local l = leaving
+	return if l ~= nil and l.copy.Parent ~= nil then l.copy else nil
 end
 
 local bound = false

@@ -129,6 +129,18 @@ PatternLookRules.FRONT_SIGNS = table.freeze({
 	}),
 }) :: { [string]: Sign }
 
+-- How many of the looks `coins` buy: it changes exactly when a price turns from too dear to affordable or back, so a
+-- window redraws on it and not on every coin earned (shortEvery, issue 4017).
+function PatternLookRules.within(coins: unknown): number
+	local n = 0
+	for _, entry in PatternLookRules.LOOKS do
+		if type(coins) == "number" and coins >= entry.price then
+			n += 1
+		end
+	end
+	return n
+end
+
 -- The look `id`, or nil for anything that is not one.
 function PatternLookRules.get(id: unknown): Look?
 	if type(id) ~= "string" then
@@ -208,8 +220,9 @@ function PatternLookRules.canBuy(wear: unknown, coins: unknown, id: string): str
 	if PatternLookRules.owns(wear, id) then
 		return "You have it already"
 	end
-	if type(coins) ~= "number" or coins < entry.price then
-		return "Not enough coins"
+	local have = if type(coins) == "number" then coins else 0
+	if not (have >= entry.price) then
+		return `{entry.price - math.max(have, 0)} more coins for the {entry.name}`
 	end
 	return nil
 end
