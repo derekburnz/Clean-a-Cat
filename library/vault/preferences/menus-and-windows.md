@@ -29,5 +29,6 @@ areas: [ui, design]
 - **Every tab at the top has a quick word** with its picture, never a picture alone: "can put quick text with these tabs inside upgrades menu" (2026-12-22, issue 3922, switch `tabWords`)
 - **The Upgrades button and window are called Build** (house and hammer picture): "maybe change upgrade icon/menu to be "build" becaues it fits more of what it is now" (2026-12-22, issue 3939, switch `buildName`)
 - **No section for one plain row:** "maybe add the decor section into buildings its too plain to have its own section" (2026-12-22, issue 3940, switch `decorInBuild`)
+- **A build in progress is big and plain in the Build window,** never one small pill: its picture, the time left and a thick bar that fills, on the strip, on its own row and on the Spa Level card: "make the in progress builds more obvious" (2026-12-22, issue 4023, switch `buildNow`)
 
 What goes inside a window (claims, buttons, rewards, odds, arrows): [window-parts](window-parts.md). Calls on single screens (Rewards, Daily, advent, shop, expeditions, stall, leave, Index, What's new, Settings): [menu-screens](menu-screens.md).
