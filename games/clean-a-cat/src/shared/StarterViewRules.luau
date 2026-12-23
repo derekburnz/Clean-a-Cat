@@ -363,6 +363,20 @@ end
 -- through (the 2026-12-09 starterTriple decision) and no chip shows while a price is missing or the pack saves nothing.
 StarterViewRules.HERO_FLAG = "starterHero"
 
+-- Switch starterBuyNow (issue 4139, Derek 2026-12-23: "no need for a 2nd popup after clicking the 99 robux that should
+-- prompt to buy instead of showing the 2nd screen, the 2nd screen should only be if they click info"): on the Shop's
+-- Starter Pack card (Featured, and the Passes tab with starterInPasses) the price button asks the server for Roblox's
+-- buy prompt at once, the same request the window's Get pack button sends, and Roblox's prompt is the player's
+-- confirm. The window (every item, the worth line) opens from an "i" on the card. The HUD's Starter Pack button
+-- still opens the window.
+StarterViewRules.BUY_NOW_FLAG = "starterBuyNow"
+StarterViewRules.BUY_KIND = "starterbuy" -- what the Shop tells its controller when the card's price is tapped
+StarterViewRules.INFO_SAYS = "Spa Starter Pack: see what is inside"
+
+function StarterViewRules.cardBuySays(name: string, price: number): string
+	return `Buy {name}, {price} Robux`
+end
+
 -- The parts' worth and the Robux saved, or nil, nil (from `saving`: every price known and the pack below the sum).
 function StarterViewRules.saved(items: { Item }, pack: number?): (number?, number?)
 	local total = StarterViewRules.saving(items, pack)

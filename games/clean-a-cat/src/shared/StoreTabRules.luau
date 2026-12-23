@@ -76,6 +76,7 @@ export type Entry = {
 	each: number?, -- (allPasses) Every Pass: its passes one by one, struck on its button (never a sale tag)
 	save: string?, -- (allPasses) Every Pass: "Save 346 (36%)", its tag
 	filler: boolean?, -- (featuredFull) an owned card that keeps Featured full; its button says FILLER_WORD
+	top: boolean?, -- (starterInPasses) a wide card that shares the top row with the wide card before it
 }
 
 export type Input = {
@@ -91,7 +92,34 @@ export type Input = {
 	packs: { { key: string, price: number?, owned: boolean } }?, -- (looksPacks) each pack's price and whether owned
 	tidyGrid: boolean?, -- (passGrid) an owned Every Pass joins the owned cards instead of sitting alone on a wide row
 	boostsInPasses: boolean?, -- (shopTrim) the Boosts tab is gone, so the Passes tab lists the coin boosts too
+	starterInPasses: boolean?, -- (starterInPasses) the Passes tab's top row holds the Starter Pack while it is offered
 }
+
+-- The Starter Pack's card, or nil when it is not offered (Input.starter is set only while its clock runs and the
+-- player can still buy it: StarterService sets the offer's end only then).
+function StoreTabRules.starterEntry(input: Input): Entry?
+	local starter = input.starter
+	if starter == nil then
+		return nil
+	end
+	return {
+		kind = "starter",
+		key = "StarterPack",
+		name = starter.name,
+		icon = "ShopStarterPet",
+		price = starter.price,
+		was = nil,
+		owned = false,
+		wide = true,
+	}
+end
+
+-- Switch starterInPasses (issue 4138, Derek 2026-12-23: "add starter pack into passes top row until its no longer
+-- available", and "aswell as featured (how it is now)"): the Passes tab starts with the Starter Pack's card for as
+-- long as it is offered, and Featured keeps its own. It shares the top row with Every Pass, two cards side by side
+-- (Entry.top; rows and tidyRows); with no Every Pass card it has the row to itself. Bought or ended, Input.starter
+-- is nil and the tab is as before. Nothing new is sold: the card is Featured's, with the same button.
+StoreTabRules.STARTER_PASSES_FLAG = "starterInPasses"
 
 -- (allPasses, issue 2475) Every Pass: one wide card at the top of the Passes tab, and on Featured right after the
 -- Starter Pack while it saves this player Robux (AllPassesRules.card). Its button strikes the real one by one total
@@ -265,18 +293,9 @@ end
 local function featured(input: Input): { Entry }
 	local out: { Entry } = {}
 	local taken: { [string]: boolean } = {}
-	local starter = input.starter
+	local starter = StoreTabRules.starterEntry(input)
 	if starter then
-		table.insert(out, {
-			kind = "starter",
-			key = "StarterPack",
-			name = starter.name,
-			icon = "ShopStarterPet",
-			price = starter.price,
-			was = nil,
-			owned = false,
-			wide = true,
-		})
+		table.insert(out, starter)
 	end
 	everyPassFeatured(input, out)
 	for _, card in input.passes do
@@ -368,6 +387,17 @@ function StoreTabRules.entries(id: string, input: Input): { Entry }
 		local boosts = id == "Boosts"
 		local out: { Entry } = {}
 		local every = if boosts then nil else StoreTabRules.everyPassEntry(input)
+		local pack = if boosts or input.starterInPasses ~= true
+			then nil
+			else StoreTabRules.starterEntry(input)
+		if pack then
+			-- (starterInPasses) first in the top row; Every Pass, while it is a wide card, sits beside it
+			pack.top = true
+			table.insert(out, pack)
+			if every and every.wide then
+				every.top = true
+			end
+		end
 		if every then
 			table.insert(out, every)
 		end
@@ -427,17 +457,33 @@ function StoreTabRules.perRow(short: boolean): number
 	return if short then 2 else 3
 end
 
--- The entries split into rows: a wide entry alone on its row, the rest `perRow` a row.
+-- (starterInPasses) Whether the wide entry at `index` joins the row of the wide entry right before it: both carry
+-- `top`, and that row holds one card so far (the top row is two cards at most, on a phone too).
+local function sharesTop(entries: { Entry }, index: number): boolean
+	local entry, before = entries[index], entries[index - 1]
+	if before == nil or not (entry.wide and entry.top and before.wide and before.top) then
+		return false
+	end
+	local earlier = entries[index - 2]
+	return not (earlier ~= nil and earlier.wide and earlier.top)
+end
+
+-- The entries split into rows: a wide entry alone on its row (two that share the top row, Entry.top, side by side),
+-- the rest `perRow` a row.
 function StoreTabRules.rows(entries: { Entry }, perRow: number): { { Entry } }
 	local out: { { Entry } } = {}
 	local row: { Entry } = {}
-	for _, entry in entries do
+	for index, entry in entries do
 		if entry.wide then
 			if #row > 0 then
 				table.insert(out, row)
 				row = {}
 			end
-			table.insert(out, { entry })
+			if sharesTop(entries, index) then
+				table.insert(out[#out], entry)
+			else
+				table.insert(out, { entry })
+			end
 		else
 			table.insert(row, entry)
 			if #row >= perRow then
@@ -480,10 +526,14 @@ function StoreTabRules.tidyRows(entries: { Entry }, perRow: number): { { Entry }
 		end
 		run = {}
 	end
-	for _, entry in entries do
+	for index, entry in entries do
 		if entry.wide then
 			flush()
-			table.insert(out, { entry })
+			if sharesTop(entries, index) then
+				table.insert(out[#out], entry)
+			else
+				table.insert(out, { entry })
+			end
 		else
 			table.insert(run, entry)
 		end
@@ -543,18 +593,9 @@ function StoreTabRules.featuredLook(input: Input): { Entry }
 			taken[card.key] = true
 		end
 	end
-	local starter = input.starter
+	local starter = StoreTabRules.starterEntry(input)
 	if starter then
-		table.insert(out, {
-			kind = "starter",
-			key = "StarterPack",
-			name = starter.name,
-			icon = "ShopStarterPet",
-			price = starter.price,
-			was = nil,
-			owned = false,
-			wide = true,
-		})
+		table.insert(out, starter)
 	end
 	everyPassFeatured(input, out)
 	-- the next coin step: the first of the boosts in shop order not owned

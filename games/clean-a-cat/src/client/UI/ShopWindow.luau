@@ -29,6 +29,7 @@ local Passes = require(Shared:WaitForChild("Passes"))
 local PlainWordsRules = require(Shared:WaitForChild("PlainWordsRules"))
 local SaleRules = require(Shared:WaitForChild("SaleRules"))
 local ShopViewRules = require(Shared:WaitForChild("ShopViewRules"))
+local StarterViewRules = require(Shared:WaitForChild("StarterViewRules"))
 local StoreTabRules = require(Shared:WaitForChild("StoreTabRules"))
 
 local ButtonInk = require(script.Parent:WaitForChild("ButtonInk"))
@@ -1011,6 +1012,19 @@ local function tellOther(kind: string, key: string)
 	end
 end
 
+-- (starterBuyNow, issue 4139) the "i" on a Starter Pack card: it opens the Starter Pack window, where every item and
+-- the worth line are. Nothing is drawn with the switch off.
+local function starterDot(entry: StoreTabRules.Entry, pic: GuiObject)
+	if not LiveFlags.isOn(StarterViewRules.BUY_NOW_FLAG) then
+		return
+	end
+	local dot = CrateOddsStrip.dot(pic, entry.name, function()
+		used("info")
+		tellOther(entry.kind, entry.key)
+	end)
+	dot:SetAttribute("Says", StarterViewRules.INFO_SAYS)
+end
+
 -- The card's button: a pass buys (Roblox's prompt), anything else opens its own window. A crate opens the crate
 -- window, where its chances show before its buy button (rule 9); the CatPass opens its window (one place to buy).
 -- `height` is the button's (already a tap's size), `textSize` its price's words.
@@ -1043,6 +1057,18 @@ local function entryButton(
 	end
 	local function open()
 		tellOther(entry.kind, entry.key)
+	end
+	if
+		entry.kind == "starter"
+		and entry.price ~= nil
+		and LiveFlags.isOn(StarterViewRules.BUY_NOW_FLAG)
+	then
+		-- (starterBuyNow, issue 4139) the price asks for Roblox's prompt at once; the "i" opens the window
+		local button = priceButton(card, parent, height, textSize, room, function()
+			tellOther(StarterViewRules.BUY_KIND, entry.key)
+		end)
+		button:SetAttribute("Says", StarterViewRules.cardBuySays(entry.name, entry.price))
+		return button
 	end
 	if entry.price ~= nil then
 		local button = priceButton(card, parent, height, textSize, room, open)
@@ -1130,6 +1156,8 @@ local function storeCard(
 			or entry.kind == "everypass"
 		then
 			infoDot(asCard(entry), pic)
+		elseif entry.kind == "starter" then
+			starterDot(entry, pic)
 		end
 		if entry.save and not entry.owned then
 			-- (allPasses) the saving in Robux and percent, under the name
@@ -1338,6 +1366,7 @@ local function drawLook(p: Parts, short: boolean, inner: number)
 		packs = storeExtras.packs,
 		tidyGrid = LiveFlags.isOn(StoreTabRules.GRID_FLAG),
 		boostsInPasses = LiveFlags.isOn(StoreTabRules.TRIM_FLAG),
+		starterInPasses = LiveFlags.isOn(StoreTabRules.STARTER_PASSES_FLAG),
 	}
 	local entries = if storeTab == StoreTabRules.FIRST
 		then StoreTabRules.featuredLook(input)
@@ -1370,6 +1399,9 @@ local function drawLook(p: Parts, short: boolean, inner: number)
 				CrateOddsStrip.dot(pic, entry.name, function()
 					tellOther(entry.kind, entry.key)
 				end)
+				return
+			elseif entry.kind == "starter" then
+				starterDot(entry, pic)
 				return
 			end
 			infoDot(asCard(entry), pic)
@@ -1441,6 +1473,7 @@ local function drawStore(p: Parts, short: boolean, inner: number)
 		packs = storeExtras.packs,
 		tidyGrid = LiveFlags.isOn(StoreTabRules.GRID_FLAG),
 		boostsInPasses = LiveFlags.isOn(StoreTabRules.TRIM_FLAG),
+		starterInPasses = LiveFlags.isOn(StoreTabRules.STARTER_PASSES_FLAG),
 	}
 	if storeTab == "Codes" then
 		drawCodes(scroll, st, cardsW)
@@ -1465,7 +1498,9 @@ local function drawStore(p: Parts, short: boolean, inner: number)
 		line.Size = UDim2.new(1, 0, 0, st.cardH)
 		list(line, true, st.gap)
 		for index, entry in row do
-			storeCard(entry, line, st, if entry.wide then cardsW - 14 else rowW, index, short)
+			-- a wide card has the whole row; (starterInPasses) two that share the top row have half each
+			local wideW = math.floor((cardsW - 14 - (#row - 1) * st.gap) / #row)
+			storeCard(entry, line, st, if entry.wide then wideW else rowW, index, short)
 		end
 	end
 	if #entries == 0 then

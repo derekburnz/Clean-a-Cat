@@ -286,6 +286,17 @@ return function()
 			expect(StarterViewRules.across(2, 5, true)).to.equal(2)
 		end)
 	end)
+	describe("StarterViewRules starterBuyNow (issue 4139)", function()
+		it("is off by default and says what the price button does", function()
+			local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+			expect(LiveFlags.OFF_BY_DEFAULT[StarterViewRules.BUY_NOW_FLAG]).to.equal(true)
+			expect(StarterViewRules.cardBuySays("Spa Starter Pack", 99)).to.equal(
+				"Buy Spa Starter Pack, 99 Robux"
+			)
+			expect(StarterViewRules.BUY_KIND ~= "starter").to.equal(true)
+		end)
+	end)
+
 	describe("StarterViewRules saved (starterHero, issue 3803)", function()
 		it("gives the parts' worth and the Robux saved from the live prices", function()
 			local items = StarterViewRules.items(price)

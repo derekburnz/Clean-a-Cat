@@ -38,6 +38,7 @@ local ShopLook = {}
 -- (smallFit) design px, a phone's small card: how far its "i" hangs out of the row, the room the "i" takes from the
 -- name, and the least picture
 local INFO_OUT = 10
+local HERO_INFO_ROOM = 44 -- (starterBuyNow) what the big card's name leaves for the "i" after it when there is no picture
 local INFO_ROOM = 20
 local PIC_LEAST = 32
 
@@ -500,6 +501,7 @@ local function hero(entry: StoreTabRules.Entry, page: Instance, ctx: Ctx, s: Siz
 		midRoom = room(showPic)
 	end
 	local left = if showPic then inset + picSide + 14 else 2 * inset
+	local starterInfo = entry.kind == "starter" and ctx.isOn(StarterViewRules.BUY_NOW_FLAG)
 	if showPic then
 		local pic = tile(entry, c, picSide, s.tag, true)
 		pic.Position = UDim2.fromOffset(inset, inset)
@@ -508,6 +510,8 @@ local function hero(entry: StoreTabRules.Entry, page: Instance, ctx: Ctx, s: Siz
 		end
 		if entry.kind == "pass" or entry.kind == "pack" or entry.kind == "everypass" then
 			ctx.info(entry, pic) -- (passInfo) the dot draws only while that switch has info for the card
+		elseif starterInfo then
+			ctx.info(entry, pic) -- (starterBuyNow) the "i" on the picture's corner opens the pack's window
 		end
 	end
 	local middle = frame("Words", c)
@@ -519,6 +523,23 @@ local function hero(entry: StoreTabRules.Entry, page: Instance, ctx: Ctx, s: Siz
 	name.LayoutOrder = 1
 	name.Size = UDim2.new(1, 0, 0, s.heroName + 6)
 	name.Text = entry.name
+	if starterInfo and not showPic then
+		-- (starterBuyNow, issue 4139) with no big picture (a narrow phone) the "i" stands right after the name
+		local nameRoom = width - left - buyW - 2 * inset - HERO_INFO_ROOM
+		name.Size = UDim2.new(0, nameRoom, 0, s.heroName + 6)
+		ctx.info(entry, name)
+		local info = name:FindFirstChild("Info") :: GuiObject?
+		if info then
+			info.AnchorPoint = Vector2.new(0, 0.5)
+			info.Position =
+				UDim2.new(0, math.min(measure(entry.name, s.heroName), nameRoom) + 6, 0.5, 0)
+			local dot = info:FindFirstChild("Dot") :: GuiObject?
+			if dot then
+				dot.AnchorPoint = Vector2.new(0, 0.5)
+				dot.Position = UDim2.fromScale(0, 0.5)
+			end
+		end
+	end
 	Kit.shrinkToFit(name, s.heroName)
 	if starter and tileH > 0 then
 		StarterHero.draw(middle, starter, tileW, tileH, midRoom, s.tag, withLine)
@@ -600,6 +621,7 @@ local function small(
 		or entry.kind == "pack"
 		or entry.kind == "everypass"
 		or crate
+		or (entry.kind == "starter" and ctx.isOn(StarterViewRules.BUY_NOW_FLAG)) -- (starterBuyNow) opens its window
 	-- (smallFit, issue 3888) on a phone the picture gives a few px so the name ends before the "i" on the corner:
 	-- "Second Builder" ran into it
 	local dotRoom = 0
