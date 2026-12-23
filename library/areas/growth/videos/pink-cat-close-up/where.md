@@ -1,10 +1,10 @@
 # pink-cat-close-up: where it went
 
-Draft, not approved, nothing in Buffer (issue 4121, state on 2026-12-23).
+Approved by Derek 2026-12-23 ("looks fine"), queued in Buffer.
 
-- Instagram: not posted
-- TikTok: not posted
-- YouTube Shorts: not posted
+- Instagram: queued, 2026-12-26 4 PM ET
+- TikTok: queued, 2026-12-26 4 PM ET
+- YouTube Shorts: queued, 2026-12-27 4 PM ET
 
 One line per app: date, time and the link once live. Results are read in Buffer, never copied here (public repo).
 
