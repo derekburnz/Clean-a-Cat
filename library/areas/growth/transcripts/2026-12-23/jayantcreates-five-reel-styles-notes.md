@@ -19,6 +19,6 @@ Five named styles, each with two sample reels and two lines.
 ## What to take
 - His own slide 1 follows the hook rules in `../../playbooks/instagram-posts.md`: five words on screen at frame 1, a moving character, the promise ("These 5 styles fix it") by 5 seconds.
 - A style is a fixed recipe with a name, so each new video is "one idea plus a style". Our story kit is one such recipe. Two or three more named recipes would let us test a style against the 3D story, three videos each.
-- "Comment SETUP and I send it" is the keyword bait we never use (young audience).
+- "Comment SETUP and I send it" is a keyword comment ask. We may use the move since 2026-12-23 (`instagram-posts.md` section 8), sending the thing with no gate.
 
-Listed as styles to test in the playbook, section 8. Nothing built here.
+Listed as styles to test in the playbook, section 10. Nothing built here.
