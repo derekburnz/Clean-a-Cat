@@ -1,0 +1,15 @@
+me|.25|My whole spa froze.
+me|.2|The bath was solid ice.
+me|.55|Even the duck was stuck!
+me|.35|Then this muddy cat walked in.
+me|.3|He wanted a bath.
+me|.3|Sorry buddy. It's frozen.
+me|.7|He sat down anyway.
+me|.45|Uh, why is it steaming?
+me|1.5|Uh oh.
+me|.35|He's made of fire!
+me|.45|Now my bath is a hot tub.
+me|.3|And everybody wants in.
+me|.35|So I gave him a job.
+me|.35|Best heater ever.
+me|.3|Would you hire him?

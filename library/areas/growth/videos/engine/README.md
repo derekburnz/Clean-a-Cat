@@ -10,7 +10,7 @@ This is not the Blender story engine of `../../story-kit/`. That one renders wit
 | `lib.js` | Drawing helpers shared by every scene: the canvas, captions, easing, the model loader |
 | `kit.js` | Characters and cats: faces from the eye and mouth sheets (`cozy_*.png`, `girl_*.png`), expressions by name, mud and lather on a cat, the game icon (`icon.png`) for the end card |
 | `sets.js` | The rooms a scene stands in (spa inside, wash room, the front) |
-| `export2.py`, `export4.py`, `ex5.py` | Blender (`bpy`) scripts that turn the game's own model generators in `assets/clean-a-cat/blender/` into `.glb` files and write `npc.json` (sizes of each figure). `export4.py` runs the top of `export2.py`, `ex5.py` the top of `export4.py` |
+| `export2.py`, `export4.py`, `ex5.py`, `ex6.py` | Blender (`bpy`) scripts that turn the game's own model generators in `assets/clean-a-cat/blender/` into `.glb` files and write `npc.json` (sizes of each figure). `export4.py` runs the top of `export2.py`, `ex5.py` and `ex6.py` (the Legendary cats) the top of `export4.py` |
 | `voice5.py` | Reads a script file (`who|pause in seconds|line` per row) with Kokoro (a free speech model that runs locally) and writes the voice track and `<scene>.json` with every line's start and end. `--adam` picks the deeper main voice |
 | `shoot5.js` | Films a scene: `still <t>...` for single frames, `mids` for one frame per shot, `cues` to write the sound cue list, or `<from> <to> <folder>` for a run of frames at 30 a second |
 | `mix3.py` | Mixes the voice, the music and the sound effects the scene's cue list names, all from the game's own audio in `assets/clean-a-cat/audio/` |
