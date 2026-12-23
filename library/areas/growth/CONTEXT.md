@@ -14,7 +14,7 @@ One job: answer one growth ask (are players finding the game, are they staying, 
   - short video or post: `videos/README.md` (the log of every script we made: search it first), `social-video.md`, `playbooks/reels-study.md` first, `playbooks/short-video-format.md`, `playbooks/instagram-posts.md` (hook check, script timing, Instagram caption limits, results read), `playbooks/video-edit-checks.md` (the finished cut: still sheet, sound, cover, export; measuring another video's edit with ffmpeg), `playbooks/buffer-posting.md`, `story-kit/README.md`
   - ads: `playbooks/ads-basics.md` (Derek runs them)
   - other games' ads and posts, before ads or a video round start: `playbooks/competitor-ad-breakdown.md`
-  - what similar videos that blow up do, before a new round of social videos or when ours sit flat: `playbooks/similar-content-study.md` (last run: `similar-content-study-2026-12-23.md`)
+  - what similar videos that blow up do, before a new round of social videos or when ours sit flat: `playbooks/similar-content-study.md` (last runs: YouTube `similar-content-study-2026-12-23.md`, Instagram `similar-content-study-instagram-2026-12-23.md`)
   - player feedback, bug reports from players, update notes: skill `roblox-community-ops` (each item becomes an issue through the coordinator)
   - any store copy, update note or post, as the last pass before it is saved or sent: skill `unslop` (read `.claude/skills/unslop/SKILL.md`; about 30 short rules against AI sounding text)
   - the go-live checklist: section "Go-live list" below
