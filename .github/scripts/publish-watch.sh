@@ -7,7 +7,9 @@
 #   - nothing the game reads changed since the last dev publish (docs-only-since-publish.sh): nothing to do;
 #   - a publish run started after that commit: nothing to do;
 #   - main's required checks on that commit: running, wait; red, say so and stop (a person must look);
-#     missing, start check.yml on main; green, start publish.yml for dev with new_switches (as an automatic run).
+#     missing, wait if a check.yml run on that commit is still in the queue (it has no check runs yet), else start
+#     check.yml on main with the quick set (issue 4085: full ones piled up and held every check back);
+#     green, start publish.yml for dev with new_switches (as an automatic run).
 # Dev only, and only when the repo variable AUTO_PUBLISH is "true". Never live, never a restart.
 # Needs GH_TOKEN (actions: write, checks: read, contents: read) and GITHUB_REPOSITORY.
 set -uo pipefail
@@ -62,8 +64,15 @@ for name in "${REQUIRED[@]}"; do
 done
 
 if [ "$missing" = 1 ]; then
-	echo "main's checks never ran on ${tip:0:7}; starting check.yml on main."
-	gh workflow run check.yml --repo "$REPO" --ref main
+	# a run waiting for a machine has made none of its check runs yet: that is not a chain that never started
+	queued=$(gh api "repos/$REPO/actions/workflows/check.yml/runs?head_sha=$tip&per_page=100" --jq '[.workflow_runs[] | select(.status != "completed")] | length') ||
+		{ echo "::warning::check runs in the queue could not be read."; exit 0; }
+	if [ "${queued:-0}" -gt 0 ]; then
+		echo "main's checks on ${tip:0:7} are still in the queue; waiting."
+		exit 0
+	fi
+	echo "main's checks never ran on ${tip:0:7}; starting check.yml on main (quick set)."
+	gh workflow run check.yml --repo "$REPO" --ref main -f quick=true
 	exit 0
 fi
 echo "main (${tip:0:7}) passed its checks $age minutes ago and no dev publish started; starting one."

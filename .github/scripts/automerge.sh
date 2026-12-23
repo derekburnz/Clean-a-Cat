@@ -219,7 +219,7 @@ done
 
 if gh api -X PUT "repos/$REPO/pulls/$PR/merge" -f merge_method=merge -f sha="$head" >/dev/null; then
 	echo "Merged PR #$PR at $head."
-	gh workflow run check.yml --repo "$REPO" --ref main || true
+	gh workflow run check.yml --repo "$REPO" --ref main -f quick=true || true
 	if [ "$GATE" = true ]; then
 		gh api "repos/$REPO/issues/$PR/comments" -f body="Merged by the upload gate rule: this pull request only added lines to \`$ALLOW\`, came from a branch of this repo and its required checks passed on $head. Nobody pressed merge (the owner's standing OK, 2026-12-07).
 

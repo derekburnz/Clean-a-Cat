@@ -45,6 +45,10 @@ on:
         description: "Full sha of a main commit to check in full (empty: the tip). A live publish needs a full pass on its commit."
         type: string
         default: ""
+      quick:
+        description: "Only the quick set, as a pull request gets (the dev watch and automerge ask for it). Never enough for a live publish."
+        type: boolean
+        default: false
   schedule:
     - cron: "17 8 * * *" # every night, 3:17 AM Eastern: the full set on main's tip
 
@@ -212,14 +216,18 @@ jobs:
 
       - name: Hash the files the checks read
         id: inputs
+        env:
+          QUICK: ${{ inputs.quick }}
         run: |
           hash=$(bash "$GAME_DIR/tools/check-inputs.sh")
           [ -n "$hash" ]
           echo "hash=$hash" >> "$GITHUB_OUTPUT"
           echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
-          # the full set on the nightly run and on hand runs; the quick set on pull requests and pushes
-          case "$GITHUB_EVENT_NAME" in
-          schedule | workflow_dispatch) echo "full=true" >> "$GITHUB_OUTPUT"; mode=full ;;
+          # the full set on the nightly run and on hand runs; the quick set on pull requests, pushes and hand runs that
+          # ask for it (issue 4085: the dev watch's own runs were full ones and filled GitHub's machines)
+          case "$GITHUB_EVENT_NAME:$QUICK" in
+          workflow_dispatch:true) echo "full=false" >> "$GITHUB_OUTPUT"; mode=quick ;;
+          schedule:* | workflow_dispatch:*) echo "full=true" >> "$GITHUB_OUTPUT"; mode=full ;;
           *) echo "full=false" >> "$GITHUB_OUTPUT"; mode=quick ;;
           esac
           echo "mode=$mode" >> "$GITHUB_OUTPUT"
@@ -337,6 +345,10 @@ jobs:
       - name: The automerge rules merge only what they should
         working-directory: ${{ github.workspace }}
         run: bash "$GAME_DIR/tools/automerge-test.sh"
+
+      - name: Dev watch test (starts nothing while a check is queued, only the quick set otherwise)
+        working-directory: ${{ github.workspace }}
+        run: bash "$GAME_DIR/tools/publish-watch-test.sh"
 
       # Issue 3257: the lines of library/vault/checks.md a script can catch (scratch files, vendored changes, cut-off
       # files, switch rules, a new UI file with no gate scene), on what this pull request changes: the merge commit
