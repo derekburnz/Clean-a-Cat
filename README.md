@@ -2,7 +2,7 @@
 
 A Roblox game built by a small team with Claude agents. This repo is the source of truth for the game's code, assets, docs and the team's working library.
 
-Every merge to `main` publishes to the dev copy of the game. Live gets a build only on the owner's word; live is version 93 (2026-12-11).
+Every merge to `main` publishes to the dev copy of the game. Live gets a build only on the owner's word.
 
 ## Start here
 - **Every agent:** `CLAUDE.md` (studio rules), then `AGENTS.md`, which routes each issue by its label to one area folder in `library/`.
