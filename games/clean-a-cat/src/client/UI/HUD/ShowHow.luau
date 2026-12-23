@@ -47,6 +47,8 @@
 -- the photo's camera button while photoTap waits for the tap, and Take the cat and Put the cat in the tub again after
 -- 2 s standing still.
 --
+-- (switch photoOneArrow, issue 4129) The photo's finger stays away while the camera's own arrow is up (Spa/PhotoTap).
+--
 -- (switch arrowClear, issue 3884) A spa task's finger waits while the guide's or the screen edge's yellow arrow shows
 -- (UI/ArrowRoom). With the Take button up it points at that button from outside it, below where there is room, so the
 -- word Take can be read, and its words stand clear of both.
@@ -599,6 +601,16 @@ local function step(dt: number)
 		since = now
 		hide(p)
 		return
+	end
+	-- (photoOneArrow, issue 4129) the camera's own arrow is up (Spa/PhotoTap): one arrow at the camera, not two
+	if stage == "styled" and LiveFlags.isOn(EveryTipRules.ONE_FLAG) then
+		local spa = script.Parent.Parent.Parent:WaitForChild("Spa")
+		local PhotoTap = require(spa:WaitForChild("PhotoTap")) :: any
+		if EveryTipRules.photoOne(stage, PhotoTap.showing(), true) then
+			since = now
+			hide(p)
+			return
+		end
 	end
 	-- (clawSnip) the claw step: a tap on the next claw once the step has waited ClawSnipRules.HINT_AFTER
 	local claw, idle = nil, 0

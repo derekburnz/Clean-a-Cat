@@ -1,0 +1,1 @@
+- `photoOneArrow` (issue 4129): on the photo step only the arrow over the camera shows; the show-how finger no longer adds a second arrow under it. Used with photoTap and everyTip. Client only; may go live with the next live push once seen on dev.

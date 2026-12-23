@@ -1,0 +1,1 @@
+- One arrow on the photo camera (switch `photoOneArrow`, issue 4129): rule `src/shared/EveryTipRules.luau` (`photoOne`, spec `tests/specs/EveryTipRules.spec.luau`); the finger `src/client/UI/HUD/ShowHow.luau` (after `snapHides`); the arrow's state `src/client/Spa/PhotoTap.luau` (`showing`); gate scene `tools/cloudcheck/uigate-scenes/PhotoOneArrow.luau`.
