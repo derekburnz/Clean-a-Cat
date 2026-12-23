@@ -1,0 +1,26 @@
+me|.35|Somebody left a present outside my spa, and it sneezed!
+me|.12|No name.
+me|.15|No note.
+me|.4|Just, achoo!
+me|.2|I gave it a little shake.
+me|.35|It meowed at me!
+me|.2|So I pulled off the lid.
+me|.4|Pop!
+me|.12|A candy cane cat!
+me|.3|Her name is Peppermint.
+me|.5|She climbed right up on my head.
+me|.15|Then I heard it again.
+cat|.3|Achoo!
+me|.3|But it wasn't her.
+me|.25|I turned around.
+cat|.1|Achoo!
+cat2|.1|Achoo!
+cat3|.3|Achoo!
+me|.1|Presents.
+me|.5|Everywhere!
+me|.3|Pop!
+me|.3|Pop!
+me|.2|Pop!
+me|.45|Pop!
+me|.4|I'm gonna need a bigger bathtub.
+me|1.0|Merry Christmas!

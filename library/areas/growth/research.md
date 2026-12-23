@@ -11,6 +11,7 @@ Finds outside facts: how comparable games work, what Roblox's docs say today, wh
 - One index file with a table of every source and a short "what they all agree on" section. Decisions that follow go in a table with an owner and a status.
 - Roblox's own docs, DevForum announcements and conference talks are the source of truth. Creator videos are opinion until an official source or our own numbers back them.
 - When a claim matters, check it against the game's own stats before repeating it.
+- **Grain of salt** (Derek, 2026-12-23: "take it with a grain of salt actually go through and decide whats useful to take fairly ... so we only take whats actually useful"). For every post, video or repo he sends, the notes list each claim with one verdict: **have it** (name our file), **take** (name the gap in our own work it fixes, then file the issue), **half true** (say which half) or **skip** (say why). Take only what fixes a gap we can name. Likes, stars, money shown and urgent wording are not proof. "Nothing to take" is a full result. Say plainly what could not be read. Nothing is copied whole or installed.
 - Public Roblox endpoints need no login: game details and live player counts, votes, public server lists, search and charts. Use them for comparisons. Anything behind a login waits for the owner's say.
 
 ## 4. Known traps

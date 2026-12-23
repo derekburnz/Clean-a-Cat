@@ -7,6 +7,7 @@ Plans and scripts short videos for TikTok, Reels and Shorts, and the game page v
 1. `areas/growth/playbooks/short-video-format.md` (what a short video must do).
    Then `areas/growth/playbooks/reels-study.md` (the reasons behind the format).
    Then `areas/growth/playbooks/instagram-posts.md` (the hook check, script timing, safe area, Instagram caption limits and the results read).
+   Then `areas/growth/playbooks/video-edit-checks.md` (checks on the finished cut, its cover and export, before the owner sees it).
 2. `areas/growth/playbooks/buffer-posting.md` (how posts go out).
 3. `areas/growth/story-kit/README.md` and `areas/motion-fx/video-tools/README.md` (what the tools can make).
 
@@ -22,7 +23,7 @@ Plans and scripts short videos for TikTok, Reels and Shorts, and the game page v
 - **Original art and properly licensed sound only.** Music licensed for use inside Roblox may not be used in a video off Roblox.
 - **Nothing is posted without the owner's say.**
 - **No player names** on screen. Use a test account and hide the player list and chat.
-- **Young audience:** a comment question is fine; "comment X and I will message you" is not.
+- **Comment asks:** a comment question or one keyword to comment are both fine (Derek, 2026-12-23: players are usually not young; `playbooks/instagram-posts.md` section 8). No dark patterns: the promised thing is sent with no gate, and nobody who did not ask is messaged.
 - **Free voice tools are fine; a paid voice needs the owner's OK,** and the plan's terms must allow commercial use.
 
 ## 5. Known traps

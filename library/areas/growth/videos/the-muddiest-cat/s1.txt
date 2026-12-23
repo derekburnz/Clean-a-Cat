@@ -1,0 +1,25 @@
+me|.25|The muddiest cat in town walked into my spa, and everybody ran away!
+me|.12|Nobody knew what he was.
+me|.3|And he had a weird lump on his head.
+me|.25|But I grabbed my sponge anyway.
+me|1.0|Scrub, scrub, scrub.
+me|.2|Wait.
+me|.5|White fur?
+me|.9|Scrub, scrub.
+me|.5|Rainbow fluff?
+me|.15|Only one spot left.
+me|.35|The lump!
+me|.2|Three.
+me|.2|Two.
+me|.2|One.
+me|.9|Splash!
+me|.2|It was a horn.
+me|.55|He's a unicorn cat!
+me|.15|Then everybody came running back.
+bea|.1|Can I hold him?
+mo|.3|Can I hold him?
+me|.6|He looked at all of them.
+me|.45|Then he jumped right into my arms.
+me|.15|Sorry.
+me|.45|He already picked.
+me|.9|Would you have washed him?

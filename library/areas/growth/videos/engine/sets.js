@@ -1,0 +1,8 @@
+import {THREE,V3,W,H,load,set3,cl,seg,ss,eo,lerp,rng} from './kit.js';
+const plane=(c,y,z=0)=>{const f=new THREE.Mesh(new THREE.PlaneGeometry(600,600),new THREE.MeshLambertMaterial({color:c}));f.rotation.x=-Math.PI/2;f.position.set(0,y,z);f.receiveShadow=true;return f};
+export async function front(winter){const st=set3(winter?{sky:0xeaf4ff,gr:0xdfeaf5}:{});st.s.add(await load('2/plot_inside'));if(winter)st.s.add(await load('2/front_winter'));st.s.add(plane(winter?0xf4f9ff:0xf3dcb8,winter?.04:-.02));st.floor=winter?.04:0;st.light(5,0,26,-6,14,14);return st}
+export async function wash(){const st=set3();{const q=await load('2/wash_room');q.traverse(o=>o.castShadow=false);st.s.add(q)}const b=await load('bath');b.scale.set(-.8,.8,.8);st.s.add(b);st.bath=b;st.wy=2.587*.8;b.traverse(o=>{if(/Duck/.test(o.name)&&!st.duck)st.duck=o});
+  const mo=await load('mound');st.mounds=[[-1.25,-.35,1],[1.3,-.4,1.1],[1.05,.5,.75],[-1.25,.45,.7],[1.7,.1,.8],[-1.7,.1,.75]].map(([x,z,s])=>{const m=mo.clone(true);m.position.set(x*.8,st.wy-.02,z*.8);m.scale.setScalar(s*.75);st.s.add(m);return m});st.mo=mo;st.light(0,1,0,-4,8,12);return st}
+export async function town(){const st=set3({sky:0xf0f6ff,gr:0xdfeaf5});st.s.add(await load('2/town_ring'),await load('2/town_winter'));const rc=new THREE.Raycaster();st.s.updateMatrixWorld(true);st.y=(x,z)=>{rc.set(V3(x,14,z),V3(0,-1,0));const h=rc.intersectObjects(st.s.children,true).filter(h=>h.object.visible&&h.point.y<2.5);return h[0]?.point.y??0};st.light(0,0,50,-8,16,14);return st}
+// 2D point of a 3D place
+export const at=(st,x,y,z)=>{const q=V3(x,y,z).project(st.cam);return[(q.x+1)/2*W,(1-q.y)/2*H]};
