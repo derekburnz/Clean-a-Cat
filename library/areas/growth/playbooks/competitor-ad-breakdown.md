@@ -54,7 +54,7 @@ Mark every row SEEN (we watched it) and the date. A claim about why an ad works 
 Leave these out of the picks even when they repeat, and list them once under "seen, not taken":
 - Anything that is not in the game: fake gameplay, a rarity a new player cannot reach, "first try" pulls.
 - The word "free", Robux prices or giveaways, countdown pressure, "last chance".
-- "Comment a word and I will message you", follow gates, or any ask that sends a child to a direct message or off the app.
+- Follow gates, and any ask that holds the promised thing back until the viewer does more. A plain "comment a word and I will send it" may be taken since 2026-12-23 (Derek: players are usually not young; `instagram-posts.md` section 8).
 - Another game's character, name, sound or look, a real person's face, or a trend sound we have no right to use.
 - Scary, sad or mean hooks. Our players are young; a hook must be kind and must make sense from the picture alone.
 - Odds shown as anything but the real in-game number.

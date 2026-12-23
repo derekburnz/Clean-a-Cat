@@ -26,7 +26,7 @@ The format that worked best for a game: a short narrated story about one player,
 - **Film in the game's own maps** as soon as there are any. It sells the game and it looks better than anything built for the video.
 
 ## Scripts save model time
-Write each repeated job as a script once and run it, rather than having an agent redo the steps by hand each time (this is the point of the "engine" videos that go around). The story kit already does this: a new video is a `script.txt` plus a `shots.py`, then one `engine/run.sh` command. Spend the model's time on the script and the shots, not on running ffmpeg.
+Write each repeated job as a script once and run it, rather than having an agent redo the steps by hand each time (this is the point of the "engine" videos that go around). The story kit already does this: a new video is a `script.txt` plus a `shots.py`, then one `engine/run.sh` command. Spend the model's time on the script and the shots, not on running ffmpeg. For each new kind of video, list its steps and mark which still need a model (the story, the hook, a look at a still); every other step gets a script the first time it is done twice. Still by hand on 2026-12-23: the caption check, Buffer scheduling and the results read (`../transcripts/2026-12-23/oogwaybusiness-python-engine-notes.md`).
 
 ## Layout (1080 x 1920, 30 fps)
 - The video fills the screen.
@@ -50,9 +50,9 @@ Derek, 2026-12-22: "make sure to make game name obvious in descriptions of video
 - Try each tone (cozy, funny, rare pull) at least three times before judging it.
 - Read results a few days after posting: views, likes, comments and follows per platform, in one table.
 
-## Young audience
+## Comment asks
 - A comment question that fits kids ("Which one would you pick first?") is fine.
-- Never "comment X and I will message you the link". That is direct-message bait, and the audience is young.
+- "Comment X and I will send you the link" is allowed since 2026-12-23 (Derek: "our players are actually not usually young", issue 4108). How to do it fairly, and who sends the message: `instagram-posts.md` section 8.
 - No player names on screen.
 
 ## Voice

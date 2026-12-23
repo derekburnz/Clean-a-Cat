@@ -22,7 +22,7 @@ Plans and scripts short videos for TikTok, Reels and Shorts, and the game page v
 - **Original art and properly licensed sound only.** Music licensed for use inside Roblox may not be used in a video off Roblox.
 - **Nothing is posted without the owner's say.**
 - **No player names** on screen. Use a test account and hide the player list and chat.
-- **Young audience:** a comment question is fine; "comment X and I will message you" is not.
+- **Comment asks:** a comment question or one keyword to comment are both fine (Derek, 2026-12-23: players are usually not young; `playbooks/instagram-posts.md` section 8). No dark patterns: the promised thing is sent with no gate, and nobody who did not ask is messaged.
 - **Free voice tools are fine; a paid voice needs the owner's OK,** and the plan's terms must allow commercial use.
 
 ## 5. Known traps
