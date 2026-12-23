@@ -244,6 +244,29 @@ function TownMapRules.homeShows(
 	return shown and not carrying and not (teleport and covered)
 end
 
+-- (spaClearCard, issue 4110; the Studio check after the live push of 2026-12-23: on a phone in town the Teleport Spa
+-- button sat on Suds's "A new helper, hooray!" card, over its words and part of its Sure! button) With the switch on
+-- the Home button also steps away while one of Suds's cards stands where it would be, and comes back when the card
+-- goes. A card somewhere else (the small one at the top right) leaves it be.
+TownMapRules.CARD_FLAG = "spaClearCard"
+TownMapRules.CARD_GAP = 8 -- real px kept between the button and a card
+TownMapRules.PILL_WIDE = 4 -- the pill's width in heights at most ("Teleport Spa" draws about 3.5)
+
+-- Whether a card from `cardMin` to `cardMax` (screen px, its face and X counted) stands on the Home button from
+-- `homeMin` to `homeMax`, or within CARD_GAP of it.
+function TownMapRules.cardOver(
+	homeMin: Vector2,
+	homeMax: Vector2,
+	cardMin: Vector2,
+	cardMax: Vector2
+): boolean
+	local gap = TownMapRules.CARD_GAP
+	return cardMin.X < homeMax.X + gap
+		and cardMax.X > homeMin.X - gap
+		and cardMin.Y < homeMax.Y + gap
+		and cardMax.Y > homeMin.Y - gap
+end
+
 -- How far a point `offset` from the middle of the player's own plot box (in the box's own axes) is outside the box of
 -- `size`, along the floor: 0 inside it. Height is not counted.
 function TownMapRules.homeGap(offset: Vector3, size: Vector3): number

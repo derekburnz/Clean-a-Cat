@@ -487,6 +487,10 @@ function UI.init()
 	-- windows; its words keep clear of the step pill
 	HUD.onTipChanged(Spotlight.refit)
 	SudsBubble.build(root) -- Suds's help bubble (switch sudsBubble), at the bottom while the tub is empty
+	-- (spaClearCard, issue 4110) the town's Teleport Spa button steps away while a card stands on its place
+	SudsBubble.onPlaced(function(min: Vector2?, max: Vector2?)
+		require(script:WaitForChild("TownMapCard")).setCard(min, max)
+	end)
 	do
 		-- on a short screen the starter ad steps aside while the bubble is up, so the bubble's X never sits by the
 		-- ad's price (Sync on 1125, iPhone 7)
