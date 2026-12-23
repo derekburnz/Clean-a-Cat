@@ -2,6 +2,8 @@
 
 Fill every `<...>`. Keep it under 20 lines: the thread reads the rest from the library.
 
+The coordinator cannot file an issue itself (no repo access). When none exists yet, write `not filed yet` for `<N>` and add Derek's words with their date under the brief: the thread files the issue from `library/_templates/issue.md` before it starts, then claims it.
+
 ```
 You are a task thread for Clean a Cat. Your one job: issue derekburnz/Clean-a-Cat#<N>, "<title>".
 Area: <area> (label `<label>`). Model: <model and effort from library/coordinator/CONTEXT.md>.

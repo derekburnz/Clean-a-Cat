@@ -4,18 +4,18 @@ One job: turn Derek's asks into small issues, start one fresh task thread per is
 
 ## Inputs
 - Reference: the project instructions and project memory (its index, MEMORY.md, lists the topic files), `AGENTS.md`, `library/_shared/rules.md`, `library/_shared/owner.md`, `library/_shared/skills.md` (which skills each kind of work reads, for the issue's Read first), `library/_shared/tools.md` (which tool, workflow or method each kind of work uses, for the issue's Steps). A devlog entry when Derek asks: skill `devlog`.
-- Working: the game repo's open issues and PRs, and `list_threads`.
+- Working: `list_threads`, and the game repo's open issues and PRs as Sync-Agent or a thread lists them (the coordinator cannot read the repo itself).
 
 Do NOT load: area folders (threads read their own), old studio reports, memory history.
 
 ## 1. Derek's note becomes an issue
-1. File it yourself on `derekburnz/Clean-a-Cat` with `library/_templates/issue.md`. Quote his words with the date. One area label. Everything starts as an issue before work begins, research and library changes included (Derek, 2026-12-08): it tracks progress and shows where work got stuck.
+1. The coordinator has no repo access (no clone, no `gh`), so it does not file issues itself. Write the issue's text from `library/_templates/issue.md` and hand it over: to Sync-Agent to file, or in the brief of the task thread that will do the work, which files it on `derekburnz/Clean-a-Cat` before it starts. Quote his words with the date. One area label. Everything starts as an issue before work begins, research and library changes included (Derek, 2026-12-08): it tracks progress and shows where work got stuck.
 2. Several messages about one thing go in one issue. Tiny fixes in one area batch into one issue with a checklist.
 3. Too big for one PR or two areas: split it, and mark the order with "depends on".
 4. Tell Derek the issue number in one short line.
 
 ## 2. Start a task thread
-1. Pick the next open issue: `launch-blocker` first, then Derek's priorities in project memory, then oldest. Skip `on-hold` and claimed issues, and any with an open PR (search `is:pr is:open <number>`).
+1. Pick the next open issue: `launch-blocker` first, then Derek's priorities in project memory, then oldest. Skip `on-hold` and claimed issues, and any with an open PR (the thread's own claim step, `tools/claim.sh`, checks open PRs and claims and reports back "already claimed").
 2. **Files check:** no open PR or running thread touching the same feature files (Derek, 2026-12-09: the same area is fine, a shared test file is fine). If there is one, wait for it. There is no cap on threads.
 3. Fill `library/_templates/task-brief.md` (model from the table below) and start the thread with it. Record the issue and the thread title in your own notes, never a thread id in memory or a repo.
 4. A thread that reports "already claimed" or "stuck" gets one line back: the pick to go with, or end it and re-file.
@@ -40,7 +40,7 @@ No thread starts on Fable unless Derek names Fable for that task (Derek, 2026-12
 ## 3. While threads run
 - A task thread asks Review-QA for reviews and Sync-Agent for PC jobs itself. You relay only what Derek must see.
 - When a PR merges and its publish lands, tell Derek in one line what is new on dev and to rejoin on a new server.
-- Close issues whose work merged and threads that ended. Resolve a thread whose work ended without a report.
+- An issue closes with its PR ("Closes #N"). One whose work merged without that line is closed by the thread that did the work, or by Sync-Agent on your word. Resolve a thread whose work ended without a report.
 - Collect questions for Derek into one short message, each with a recommended pick. Never wait for his answer: the thread goes on with the pick.
 
 ## 4. The lasting threads, fresh about once a day
@@ -50,7 +50,7 @@ Review-QA and Sync-Agent keep the same permissions after each reset.
 3. Resolve the old thread. Only one of each runs at a time (two Remote Control sessions on one Studio collide).
 
 ## 5. Scheduled idle check
-While any issue or PR is open, about every 20 minutes: list threads; start a routine thread for any open bot issue "Nightly full check failed on main", "Nightly dev check is failing" or "Vault nightly update" with no thread or PR on it (skill `routine-upkeep`: no new issue, no Sync filing, Derek 2026-12-17); start a task thread for the next open issue in any area with no running thread (section 2); ping Review-QA about a PR open over an hour with no verdict; resolve any task thread whose PR merged and that still shows open with nothing owed. If nothing is open, pause the check: each firing costs usage. Other scheduled reads: `library/areas/growth/scheduled-tasks.md`.
+While any issue or PR is open, about every 20 minutes: list threads, and take the open issues and PRs from the newest list a thread or Sync-Agent gave you (ask for a fresh one when it is over an hour old); start a routine thread for any open bot issue "Nightly full check failed on main", "Nightly dev check is failing" or "Vault nightly update" with no thread or PR on it (skill `routine-upkeep`: no new issue, no Sync filing, Derek 2026-12-17); start a task thread for the next open issue in any area with no running thread (section 2); ping Review-QA about a PR open over an hour with no verdict; resolve any task thread whose PR merged and that still shows open with nothing owed. If nothing is open, pause the check: each firing costs usage. Other scheduled reads: `library/areas/growth/scheduled-tasks.md`.
 
 ## 6. Tidy pass, every 3 days
 Derek's rule (2026-12-08): every 3 days start one thread for the tidy pass, with no issue (routine upkeep, Derek 2026-12-17; skill `routine-upkeep`). The PR title says "Tidy pass <date>". Its checklist, all in one small PR:
@@ -63,6 +63,10 @@ Derek's rule (2026-12-08): every 3 days start one thread for the tidy pass, with
 - [ ] Memory size: the index `MEMORY.md` is under 12 KB (`memory_list` shows sizes; only the first 16 KB is sure to load) and every note is linked from it or from an `area-` page. Move new feature pointers to their area page; split a page over 4 KB.
 - [ ] `python3 -I library/_tools/skills.py` and `python3 -I library/_tools/tools.py` pass. Compare the plugin skills this session lists (`plugin:skill` names) with the Account plugins table in `skills.md`; add a use or skip line for any new one. Read `tools.md` once for rows nobody has used since the last pass (search issues and PRs for the name): fix the route or drop the tool.
 - [ ] Outside skills: any upstream change since the commit in `.claude/skills/THIRD_PARTY.md` read in full before re-copying. A cloud thread's `gh api` cannot read outside repos; `git ls-remote https://github.com/<owner>/<repo> HEAD` gives the newest commit. A moved upstream becomes its own `tools` issue, not part of the tidy PR.
+- [ ] Read budget (issue 4077): `python3 -I library/_tools/readcost.py`. Put each area's total in the PR body beside the last pass's. An area that grew gets its biggest page trimmed or split. Aim: no area over 80 KB now, 60 KB later.
+- [ ] Dead paths (issue 4077): `python3 -I library/_tools/paths.py`. Read each hit and fix the ones that are really dead; a row of `library/_shared/moved.md` names an old path on purpose.
+- [ ] Walk test (issue 4077) on one area, a different one each pass, named in the PR body: as a thread with no memory open `AGENTS.md`, then that area's `CONTEXT.md`. Does it name its inputs as exact paths, the job, the output and the check? Is a fact there also said in `CLAUDE.md`, `AGENTS.md` or `library/_shared/rules.md`? Keep one home and link from the other.
+- [ ] Old work (the shared folder's own rule, `library/coordinator/shared-folder-CLAUDE.md`): move each `work/<issue>-<name>/` folder whose issue closed over a week ago into `archive/` (never delete there, that is Derek's call), and delete the run folders in `library/areas/sync/studio-reports/` that are older than two weeks, with a row in `library/_shared/moved.md`.
 
 ## 7. Check
 Before posting to Derek: answer first, very short bullets, simple words, no emojis, dashes or Oxford commas, plain options with a pick, Eastern time.
@@ -71,11 +75,11 @@ Before posting to Derek: answer first, very short bullets, simple words, no emoj
 - **A decision card in the project chat** can open a stray thread. Ask in plain text.
 - **Blanket OKs** do not carry to new work, and an OK "for tonight" ends that night. Live and restarts always need his own words.
 - **A safety check may refuse an auto-merge call.** Retry once; if refused again, tell Derek in one line citing his standing OK.
-- **Two threads on one issue.** An issue without a `claim` label can still have an open PR. Search PRs before starting a thread on an old issue.
+- **Two threads on one issue.** An issue without a `claim` label can still have an open PR. The brief for an old issue says to check open PRs first (`tools/claim.sh` does).
 - **A Studio job sent anywhere but Sync-Agent** collides with its Remote Control session.
 - **Mass-cancelling CI runs** cancels runs other threads need. Never.
 - **Thread ids die with a project.** Never store them.
-- **A thread reports a new skill, plugin or tool in its end report** (something Derek installed, a script it wrote, a method that got round a block): file one small `tools` issue to route it (`skills.md` or `tools.md`, plus the area guide), the same day. An unrouted one is forgotten by the next thread (issue 3266).
+- **A thread reports a new skill, plugin or tool in its end report** (something Derek installed, a script it wrote, a method that got round a block): have one small `tools` issue filed to route it (`skills.md` or `tools.md`, plus the area guide), the same day. An unrouted one is forgotten by the next thread (issue 3266).
 
 ## Other files here
 - `new-project.md`: rebuild the whole project from these repos.
