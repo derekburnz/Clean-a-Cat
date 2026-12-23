@@ -58,4 +58,74 @@ function PetRowsRules.spare(
 	return rows, math.floor((left - (rows - 1) * gap) / rows)
 end
 
+-- (issue 4053, switch petStacks; left open by issue 3895: "a one buff pet in a row with a Legendary still has blank
+-- space under it") A row keeps one height, so a short pet beside a tall one still had a blank band under its lines.
+-- With this switch on as well, each tile is as tall as its own pet and the next pet moves up under it: the tiles
+-- stand in columns, close together from the top, and no row is held open by its tallest pet.
+PetRowsRules.STACKS_FLAG = "petStacks"
+
+-- One tile's place: its column (from 0), its top in px under the list's own top, and its height.
+export type Place = { col: number, top: number, height: number }
+
+-- The places of tiles that need `heights[i]` px in a list `cols` tiles wide, `gap` px under each tile: every tile
+-- goes in the column that is shortest so far (the leftmost of equals), right under the tile above it. Tiles of one
+-- height land in the rows of the old grid, in the same order. Also each column's foot (0 for a column with no tile).
+function PetRowsRules.stacks(
+	heights: { number },
+	cols: number,
+	gap: number
+): ({ Place }, { number })
+	local per = math.max(math.floor(cols), 1)
+	local feet: { number } = table.create(per, 0)
+	local held: { number } = table.create(per, 0)
+	local out: { Place } = {}
+	for index, height in heights do
+		local best = 1
+		for col = 2, per do
+			-- half a px: two columns that differ by a rounding never swap the reading order
+			if feet[col] < feet[best] - 0.5 then
+				best = col
+			end
+		end
+		local top = if held[best] > 0 then feet[best] + gap else 0
+		out[index] = { col = best - 1, top = top, height = height }
+		feet[best] = top + height
+		held[best] += 1
+	end
+	return out, feet
+end
+
+-- How far down the columns' empty slots run in a list whose view is `inside` px tall: the view's foot, or the
+-- tallest column's where the list scrolls. Where the tallest column ends too near that foot for a slot of its own,
+-- the other columns' slots end level with it and not past it, so the columns end on one line.
+function PetRowsRules.stackView(
+	feet: { number },
+	inside: number,
+	blank: number,
+	gap: number
+): number
+	local tallest = 0
+	for _, foot in feet do
+		tallest = math.max(tallest, foot)
+	end
+	local view = math.max(inside, tallest)
+	if tallest > 0 and view - tallest - gap < blank * PetRowsRules.LEAST then
+		return tallest
+	end
+	return view
+end
+
+-- The empty slots under one column whose tiles end at `foot` (0: no tile), down to `view` px: how many, how tall
+-- each, and the first one's top. The same sharing as `spare`, a column at a time.
+function PetRowsRules.stackSpare(
+	foot: number,
+	view: number,
+	blank: number,
+	gap: number
+): (number, number, number)
+	local total = if foot > 0 then foot else -gap
+	local more, high = PetRowsRules.spare(total, view, blank, gap)
+	return more, high, total + gap
+end
+
 return PetRowsRules
