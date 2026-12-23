@@ -1,12 +1,14 @@
 # the-present-that-sneezed: post text
 
-One text was written for every app (these drafts were made before the per app title and caption shape of `four-years-no-bath`).
+The text as it is in Buffer. TikTok gets the same words on one line.
 
 ## Instagram, TikTok and YouTube Shorts
 ```
-Which cat would you want in your present? Clean a Cat on Roblox
+Clean a Cat on Roblox: which cat would you want in your present?
+Game name: Clean a Cat
 https://www.roblox.com/games/79301459457383
-#roblox #robloxgames #cleanacat #catgame #cozygames
+roblox christmas, cat game, candy cane cat, cozy game
+#cleanacat #roblox #robloxgames #catgame #christmas
 ```
 
 Back to [all videos](../README.md)

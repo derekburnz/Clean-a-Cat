@@ -1,12 +1,14 @@
 # ember-hates-baths: post text
 
-One text was written for every app (these drafts were made before the per app title and caption shape of `four-years-no-bath`).
+The text as it is in Buffer. TikTok gets the same words on one line.
 
 ## Instagram, TikTok and YouTube Shorts
 ```
-Does your cat like baths? Clean a Cat on Roblox
+Clean a Cat on Roblox: does your cat like baths?
+Game name: Clean a Cat
 https://www.roblox.com/games/79301459457383
-#roblox #robloxgames #cleanacat #catgame #cozygames
+roblox cat game, cat bath, funny cat, cozy game
+#cleanacat #roblox #robloxgames #catgame #cozygames
 ```
 
 Back to [all videos](../README.md)
