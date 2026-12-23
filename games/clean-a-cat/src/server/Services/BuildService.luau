@@ -380,18 +380,14 @@ local function onBuild(player: Player, rawId: unknown)
 		return
 	end
 	-- (spaTiersFree) a free tier up spends 0, so a start shows in the slot and not in the coins
-	local began = BuildRules.item(id, LiveFlags.isOn)
-	local running = if began then state.builds[began.slot] else nil
-	if running == nil or running.item ~= id then
+	local running = BuildRules.buildOf(state.builds, id)
+	if running == nil then
 		return
 	end
 	WalletService.show(player)
 	local item = BuildRules.item(id, LiveFlags.isOn) :: BuildRules.Item
 	-- (buildDay, issue 1994) the part of the build inside Speedy Build Day windows ahead goes 5 times as fast
-	local started = state.builds[item.slot]
-	if started and started.item == id then
-		started.endsAt = DayService.buildEnds(now, started.endsAt - now)
-	end
+	running.endsAt = DayService.buildEnds(now, running.endsAt - now)
 	StationService.refresh(player)
 	send(player)
 	-- (quietNotices) the tracker pill shows the build
@@ -496,10 +492,8 @@ local function onHotelSkip(player: Player)
 	if save == nil then
 		return
 	end
-	local slot = BuildRules.ITEMS[HotelRules.ID].slot
-	local build = stateOf(save).builds[slot]
-	if build == nil or build.item ~= HotelRules.ID then
-		return -- nothing to skip: not running, or another build holds the slot
+	if BuildRules.buildOf(stateOf(save).builds, HotelRules.ID) == nil then
+		return -- nothing to skip: the hotel's build is not running
 	end
 	skipping[player] = true
 	local member = inGroup(player)
@@ -510,8 +504,8 @@ local function onHotelSkip(player: Player)
 	end
 	-- the save may have moved on while Roblox answered: read the build again before it is finished
 	local state = stateOf(save)
-	local now = state.builds[slot]
-	if player.Parent ~= Players or now == nil or now.item ~= HotelRules.ID then
+	local now, slot = BuildRules.buildOf(state.builds, HotelRules.ID)
+	if player.Parent ~= Players or now == nil or slot == nil then
 		return
 	end
 	local id = FinishRules.finish(state, slot)

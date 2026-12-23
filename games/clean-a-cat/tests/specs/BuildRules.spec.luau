@@ -139,11 +139,11 @@ return function()
 			local builds = BuildRules.cleanBuilds({
 				station = { item = "Dryer", endsAt = 50 },
 				room = { item = "BrushTable", endsAt = 50 }, -- wrong slot
-				extra = { item = "VipRoom", endsAt = 50 },
+				spare = { item = "VipRoom", endsAt = 50 }, -- no such slot
 			})
 			expect(builds.station.item).to.equal("Dryer")
 			expect(builds.room).to.equal(nil)
-			expect(builds.extra).to.equal(nil)
+			expect(builds.spare).to.equal(nil)
 			expect(BuildRules.cleanBuilds({ room = { item = "VipRoom", endsAt = 0 / 0 } }).room).to.equal(
 				nil
 			)
@@ -470,5 +470,143 @@ return function()
 			expect(s.stations.TubLook2).to.equal(true)
 			expect(s.builds.station).to.equal(nil)
 		end)
+	end)
+	describe("anyTwoBuilds (issue 4049)", function()
+		local LiveFlags = require(game:GetService("ReplicatedStorage").Shared.LiveFlags)
+		-- the tubs and the Build catalogue: station builds a new spa can start
+		local BASE = { "tubBuilds", "dirtLevels", "buildCatalogue" }
+		local function flags(extra: string?): (string) -> boolean
+			return function(flag: string): boolean
+				return table.find(BASE, flag) ~= nil or flag == extra
+			end
+		end
+		local on = flags(BuildRules.ANY_TWO_FLAG)
+		local without = flags(nil)
+		local function state(): BuildRules.State
+			return { coins = 1e9, stations = {}, builds = {} }
+		end
+		-- two builds of one kind that a new spa can start, whatever the tuning says
+		local function pair(kind: string): (string, string)
+			local found: { string } = {}
+			for _, id in BuildRules.offered(on) do
+				local item = BuildRules.item(id, on) :: BuildRules.Item
+				if
+					item.slot == kind
+					and not BuildRules.instant(id, on)
+					and BuildRules.canStart(state(), id, on, 2)
+				then
+					table.insert(found, id)
+				end
+			end
+			assert(#found >= 2, `two {kind} builds a new spa can start`)
+			return found[1], found[2]
+		end
+
+		it("ships behind a switch that starts off", function()
+			expect(table.find(LiveFlags.KEYS, BuildRules.ANY_TWO_FLAG)).to.be.ok()
+			expect(LiveFlags.OFF_BY_DEFAULT[BuildRules.ANY_TWO_FLAG]).to.equal(true)
+		end)
+		it("knows the Second Builder's slot", function()
+			expect(table.find(BuildRules.SLOTS, BuildRules.EXTRA)).to.be.ok()
+			for _, item in BuildRules.ITEMS do
+				expect(item.slot).never.to.equal(BuildRules.EXTRA) -- no build is of that kind
+			end
+		end)
+		it("runs two builds of one kind with the pass, the second in the extra slot", function()
+			local a, b = pair("station")
+			local s = state()
+			expect(BuildRules.start(s, a, 0, on, 2) >= 0).to.equal(true)
+			expect(BuildRules.canStart(s, b, on, 2)).to.equal(true)
+			BuildRules.start(s, b, 0, on, 2)
+			expect(s.builds.station.item).to.equal(a)
+			expect(s.builds[BuildRules.EXTRA].item).to.equal(b)
+			expect(BuildRules.count(s.builds)).to.equal(2)
+			local build, slot = BuildRules.buildOf(s.builds, b)
+			expect(build).to.be.ok()
+			expect(slot).to.equal(BuildRules.EXTRA)
+		end)
+		it("never starts a build that already runs a second time", function()
+			local a = pair("station")
+			local s = state()
+			BuildRules.start(s, a, 0, on, 2)
+			local coins = s.coins
+			local ok, why = BuildRules.canStart(s, a, on, 2)
+			expect(ok).to.equal(false)
+			expect(why).to.be.ok()
+			expect(BuildRules.start(s, a, 0, on, 2)).to.equal(0)
+			expect(s.builds[BuildRules.EXTRA]).to.equal(nil)
+			expect(s.coins).to.equal(coins)
+		end)
+		it("refuses the second build of a kind without the pass or with the switch off", function()
+			local a, b = pair("station")
+			local s = state()
+			BuildRules.start(s, a, 0, on, 1)
+			expect(BuildRules.canStart(s, b, on, 1)).to.equal(false)
+			expect(BuildRules.canStart(s, b, without, 2)).to.equal(false)
+			expect(BuildRules.start(s, b, 0, without, 2)).to.equal(0)
+			expect(s.builds[BuildRules.EXTRA]).to.equal(nil)
+		end)
+		it("never runs a third build", function()
+			local a, b = pair("station")
+			local s = state()
+			BuildRules.start(s, a, 0, on, 2)
+			BuildRules.start(s, b, 0, on, 2)
+			local ok, why = BuildRules.canStart(s, "Garden", on, 2)
+			expect(ok).to.equal(false)
+			expect(string.find(why :: string, "Wait for", 1, true)).to.be.ok()
+			-- a room and a station build leave no builder for a third either
+			local t = state()
+			BuildRules.start(t, a, 0, on, 2)
+			BuildRules.start(t, "Garden", 0, on, 2)
+			expect(t.builds.room.item).to.equal("Garden")
+			expect(BuildRules.canStart(t, b, on, 2)).to.equal(false)
+		end)
+		it("still puts a build of another kind in its own slot", function()
+			local a = pair("station")
+			local s = state()
+			BuildRules.start(s, a, 0, on, 2)
+			BuildRules.start(s, "Garden", 0, on, 2)
+			expect(s.builds.room.item).to.equal("Garden")
+			expect(s.builds[BuildRules.EXTRA]).to.equal(nil)
+		end)
+		it("finishes the extra build, also with the switch off", function()
+			local a, b = pair("station")
+			local s = state()
+			BuildRules.start(s, a, 0, on, 2)
+			BuildRules.start(s, b, 0, on, 2)
+			-- the switch went off, the save was loaded again
+			s.builds = BuildRules.cleanBuilds(s.builds)
+			expect(s.builds[BuildRules.EXTRA].item).to.equal(b)
+			local done = BuildRules.finish(s, 1e9)
+			expect(#done).to.equal(2)
+			expect(s.stations[a]).to.equal(true)
+			expect(s.stations[b]).to.equal(true)
+			expect(next(s.builds)).to.equal(nil)
+		end)
+		it("holds one builder back while an extra build is left running", function()
+			local a, b = pair("station")
+			local s = state()
+			s.builds[BuildRules.EXTRA] = { item = a, endsAt = 100 }
+			expect(BuildRules.canStart(s, b, on, 1)).to.equal(false)
+			expect(BuildRules.canStart(s, b, on, 2)).to.equal(true) -- it takes the station slot
+		end)
+		it(
+			"keeps a known build of any kind in the extra slot and parks one it does not know",
+			function()
+				local builds = BuildRules.cleanBuilds({
+					extra = { item = "Garden", endsAt = 50 },
+				})
+				expect(builds.extra.item).to.equal("Garden")
+				expect(BuildRules.cleanBuilds({ extra = { item = "Nope", endsAt = 50 } }).extra).to.equal(
+					nil
+				)
+				expect(BuildRules.isStranger("extra", { item = "Nope", endsAt = 50 })).to.equal(
+					true
+				)
+				expect(BuildRules.isStranger("extra", { item = "Garden", endsAt = 50 })).to.equal(
+					false
+				)
+			end
+		)
 	end)
 end

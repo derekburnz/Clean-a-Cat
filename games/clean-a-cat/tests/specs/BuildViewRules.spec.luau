@@ -113,6 +113,46 @@ return function()
 			end
 		)
 
+		it(
+			"lets a second build of the same kind start with the pass (anyTwoBuilds, issue 4049)",
+			function()
+				local on = flags({
+					"builds",
+					"tubBuilds",
+					"dirtLevels",
+					"buildCatalogue",
+					"anyTwoBuilds",
+				})
+				local off = flags({ "builds", "tubBuilds", "dirtLevels", "buildCatalogue" })
+				local running = { station = { item = "ThirdTub", endsAt = 2000 } }
+				local built = { SecondTub = true }
+				local function waits(rows: { any }): number
+					local n = 0
+					for _, row in rows do
+						if row.kind == "build" and string.find(row.say, "Wait for", 1, true) then
+							n += 1
+						end
+					end
+					return n
+				end
+				-- one build runs: with the pass and the switch no row waits for it
+				expect(waits(BuildViewRules.builds(running, built, 1000, on, 2))).to.equal(0)
+				-- without the switch the rows of the same kind wait, as before
+				expect(waits(BuildViewRules.builds(running, built, 1000, off, 2)) > 0).to.equal(
+					true
+				)
+				-- two builds run, one in the Second Builder's slot: both show their time, every other row waits
+				local two = {
+					station = { item = "ThirdTub", endsAt = 2000 },
+					extra = { item = "Garden", endsAt = 3000 },
+				}
+				local rows = BuildViewRules.builds(two, built, 1000, on, 2)
+				expect(find(rows, "ThirdTub").state).to.equal("running")
+				expect(find(rows, "Garden").state).to.equal("running")
+				expect(waits(rows) > 0).to.equal(true)
+			end
+		)
+
 		it("lets the other slot start with the Second Builder", function()
 			local rows = BuildViewRules.builds(
 				{ station = { item = "ThirdTub", endsAt = 2000 } },
