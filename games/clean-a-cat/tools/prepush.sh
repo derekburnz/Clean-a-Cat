@@ -243,6 +243,11 @@ if [ "$FULL" = 0 ] && [ "$SCREENS" = 1 ]; then
 		echo "== builder check (the change touches the builder)"
 		node buildercheck.mjs
 	fi
+	# (issue 4142) the first build's finish shows from the tap to the last frame: only a change to the scene needs it (50 s)
+	if git -C "$ROOT" diff --name-only origin/main HEAD | grep -qE 'Effects/Builder|Effects/Build(Moment|Scene)|Effects/GainPop|Services/StationService|finishcheck'; then
+		echo "== finish check (the change touches the finish scene)"
+		node finishcheck.mjs
+	fi
 	echo "Pre-push check passed (quick set and the screen check; the whole UI gate runs nightly, or here with --full). Push now, before main moves again."
 	exit 0
 fi
@@ -258,6 +263,9 @@ node scenecheck.mjs --selftest
 # (issue 4016) one builder seen at every build, and the self test that proves it catches a second one
 node buildercheck.mjs
 node buildercheck.mjs --selftest
+# (issue 4142) the first build's finish shows, and the self test that proves it catches a finish with nothing
+node finishcheck.mjs
+node finishcheck.mjs --selftest
 node leakcheck.mjs --selftest
 # GitHub runs the line checks and each set of UI gate sizes on machines of their own (check.yml). Here there is one
 # machine, so its cores are kept full instead: the three line checks run behind the UI gate (their lines are
