@@ -25,12 +25,16 @@ end
 -- Ink words on the red read at under 2 to 1; white ones with an ink edge read as on every other button.
 function ShortLook.words(label: TextLabel, red: boolean)
 	label.TextColor3 = if red then Kit.WHITE else Kit.INK
-	-- an edge of its own, taken away again: TextInk keeps the one it makes from an old TextStroke
-	local edge = label:FindFirstChild("RedEdge")
-	if red and edge == nil then
+	-- An edge of its own, switched off again and kept (issue 4109): a destroyed edge left its letter hole plugs
+	-- behind, in the same ink as the words, and the price was a dark blob. TextInk takes the plugs away when an
+	-- outline is switched off.
+	local edge = label:FindFirstChild("RedEdge") :: UIStroke?
+	if edge then
+		if edge.Enabled ~= red then
+			edge.Enabled = red
+		end
+	elseif red then
 		Kit.stroke(label, 2).Name = "RedEdge"
-	elseif not red and edge then
-		edge:Destroy()
 	end
 end
 
