@@ -93,7 +93,8 @@ function BuildReadyRules.pick(ready: Ready, what: unknown): string?
 		return nil
 	end
 	for _, id in BuildReadyRules.list(ready) do
-		if BuildRules.ITEMS[id].slot == what then
+		-- (anyTwoBuilds) the Second Builder's slot held a build of any kind
+		if what == BuildRules.EXTRA or BuildRules.ITEMS[id].slot == what then
 			return id
 		end
 	end

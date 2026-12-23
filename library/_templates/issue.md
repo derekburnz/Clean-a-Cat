@@ -26,7 +26,7 @@ Task:
 <what Derek or Review-QA does in the dev game to see it work; "not visible" for tools work>
 
 ### Simple
-<Yes: small, clear, one file or two; runs on Sonnet 5.5 | No: normal, runs on Opus 5.5 medium>
+<Yes: small, clear, one file or two | No: normal>
 
 ### Needs a live switch
 <switch key, or "no"; anything in the first session always needs one>
@@ -35,7 +35,7 @@ Task:
 "<Derek's words>" (Derek, <date ET>)
 
 ### Read first
-<exact files and skills the thread reads, from the area CONTEXT: its CONTEXT.md, skill names, extra files>
+<exact files and skills the thread reads, from the area CONTEXT: its CONTEXT.md, skill names, extra files; and each preference page the subject calls for that the area does not always read, see below>
 
 ### Look skills
 <REQUIRED; "none" only when the issue is not about how something looks. See the look rule below>
@@ -44,7 +44,9 @@ Task:
 <numbers, or none>
 ```
 
-Bug: `### What happened`, `### What should happen`, `### Where in the game`, `### Area`, `### How to check it is fixed`, `### Files`, `### Screenshot, clip or console error`, `### Simple`, `### Read first`, `### Steps`, `### Done means`, `### Related issues`. Research: `### Question`, `### What the answer is for`, `### Area`, `### Done means`, `### Sources to start from`, `### Read first`, `### Related issues`; its result is a doc or a file in the shared folder linked on the issue, then follow-up Task issues.
+Bug: `### What happened`, `### What should happen`, `### Where in the game`, `### Area`, `### How to check it is fixed`, `### Files`, `### Screenshot, clip or console error`, `### Simple`, `### Read first`, `### Steps`, `### Done means`, `### Related issues`. Research: `### Question`, `### What the answer is for`, `### Area`, `### Done means`, `### Sources to start from`, `### Read first`, `### Related issues`; its result is a doc or a file in the shared folder linked on the issue, then follow-up Task issues. A Bug's first step is the test or gate scene that fails because of the bug, and its Done means says that same test passes with the fix (`library/vault/checks.md`, Code; issue 4069).
+
+Preference pages in Read first (issue 4078): the area's guide already names the one or two pages it always reads, so Read first adds only the pages the subject calls for, picked from the last column of the Preferences table in `library/vault/README.md`. A Pets window issue names `library/vault/preferences/pets-and-crates.md`, a town issue `library/vault/preferences/world-and-town.md`, a Shop issue `library/vault/preferences/menu-screens.md`. The vault comment on the issue lists the pages its words point to; name any it misses.
 
 Look rule (Derek, 2026-12-09: "when modeling or working on things that require ui design or look we want it to always be clean"): every model, store-art, UI, vfx, animation or look-design issue fills `### Look skills` with the skills and tools below, and the same names go first in Read first. Model and store-art: the Blender skill package (EL4CTEO/blender-skills). UI: `ui-review`, `roblox-gui`, `roblox-ui-genre-studs`, and the Blender package for icons and portraits. Vfx and animation: `animation-vfx`, plus `blender-core` for rigs. Design of a look: `concept-visuals`, `ui-review`. The Task and Bug forms carry the field.
 

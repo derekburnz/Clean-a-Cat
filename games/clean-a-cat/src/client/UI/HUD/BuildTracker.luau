@@ -38,16 +38,23 @@
 -- Switch buildProgress (issue 2609, Derek 2026-12-09: "have a progress bar for builds in the build menu of how much
 -- they are done so people can see it progressing"): a running build's pill has a thin pink bar under its time that
 -- fills as it builds (BuildTrackRules.done), gliding on each second. A picture of progress, no new words.
+--
+-- Switch buildNow (issue 4023, Derek 2026-12-22: "make the in progress builds more obvious"; BuildNowRules): in that
+-- strip a running build is a wide card that is itself a thick progress bar (UI/BuildNow.card): its picture with a
+-- hammer badge, its name and the time left in big digits. The running cards share the row's spare width, a ready
+-- build keeps its green pill, and Finish now and the bell keep their places. A tick moves the bars in place.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local BellPillRules = require(Shared:WaitForChild("BellPillRules"))
+local BuildNowRules = require(Shared:WaitForChild("BuildNowRules"))
 local BuildRules = require(Shared:WaitForChild("BuildRules"))
 local BuildTrackRules = require(Shared:WaitForChild("BuildTrackRules"))
 local FinishPillRules = require(Shared:WaitForChild("FinishPillRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 
+local BuildNow = require(script.Parent.Parent:WaitForChild("BuildNow"))
 local Comfort = require(script.Parent.Parent:WaitForChild("Comfort"))
 local DeviceWords = require(script.Parent.Parent:WaitForChild("DeviceWords"))
 local Icons = require(script.Parent:WaitForChild("Icons"))
@@ -101,7 +108,8 @@ local ticking = false
 local drawn = "" -- what the pills last drew, so a tick that changes nothing redraws nothing
 local pinRows = 1 -- (finishPill) rows the strip's pills take
 local pinShape = "" -- (finishPill) what the strip drew but for the countdowns, so a tick only changes their words
-local pinSays: { [string]: TextButton } = {} -- (finishPill) the drawn pills by key
+local pinSays: { [string]: GuiObject } = {} -- (finishPill) the drawn pills by key
+local rockNext = false -- (buildNow) the next running card drawn rocks its hammer: one loop for the strip
 local offerOf: ((slot: string, left: number) -> FinishPillRules.Offer?)? = nil
 local onFinish: ((slot: string) -> ())? = nil
 local bellOf: (() -> string?)? = nil -- (pillBell) the slot whose pill wears the bell
@@ -193,10 +201,16 @@ local function drawPill(
 	width: number,
 	scale: number,
 	into: Frame?
-): TextButton?
+): GuiObject?
 	local holder = into or frame
 	if holder == nil then
 		return nil
+	end
+	if into ~= nil and not pill.ready and BuildNow.on() then
+		-- (buildNow, issue 4023) a running build in the Build window's strip: the wide card that is its own bar
+		local rocks = rockNext
+		rockNext = false
+		return BuildNow.card(pill, order, height, width, into, rocks)
 	end
 	local button = Instance.new("TextButton")
 	button.Name = `Pill_{pill.slot}`
@@ -278,11 +292,16 @@ local function drawPill(
 			Icons.draw("Hand", paw)
 		end
 		if not Comfort.reducedMotion() then
-			TweenService:Create(
+			local bob = TweenService:Create(
 				paw,
 				TweenInfo.new(0.6, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
 				{ Position = UDim2.new(1, -NUDGE_BOB, 0.5, 0) }
-			):Play()
+			)
+			bob:Play()
+			-- (issue 4031) the strip is drawn again on every change: an endless tween goes with its paw
+			paw.Destroying:Connect(function()
+				bob:Cancel()
+			end)
 		end
 	end
 	local list = Instance.new("UIListLayout")
@@ -514,10 +533,41 @@ local function redrawPin(pills: { BuildTrackRules.Pill })
 			end
 		end
 	end
+	-- (buildNow, issue 4023) the running builds' cards take their row's spare width. They are placed by hand even with
+	-- no Finish now button, so a tick only moves their bars (below) and never draws the strip again.
+	local nowOn = BuildNow.on()
+	local extra: { number }? = nil
+	local lefts: { number }? = nil
+	if nowOn then
+		local pieces: { BuildNowRules.Piece } = {}
+		local anyRunning = false
+		for _, pill in shownPills do
+			local offer = if pill.ready then nil else offers[pill.key]
+			anyRunning = anyRunning or not pill.ready
+			table.insert(pieces, {
+				width = width
+					+ (if offer then GAP + finishWidth else 0)
+					+ (if pill.key == bellKey then GAP + height else 0),
+				grows = not pill.ready,
+			})
+		end
+		if anyRunning then
+			local placed: { BuildNowRules.Spot }
+			local given = spots
+			if given then
+				placed = given
+			else
+				local widths: { number } = table.create(#shownPills, width)
+				placed, rows = FinishPillRules.place(widths, pinWidth, GAP)
+				spots = placed
+			end
+			extra, lefts = BuildNowRules.stretch(pieces, placed, pinWidth, GAP)
+		end
+	end
 	local key =
 		`{height}:{width}:{room}:{rows}:{finishWidth}:{LiveFlags.isOn(NUDGE_FLAG)}:{progressOn()}:{LiveFlags.isOn(
 			ARROW_FLAG
-		)}`
+		)}:{if nowOn then pinWidth else 0}`
 	local shape = key
 	for _, pill in shownPills do
 		key ..= `|{pill.slot}:{pill.name}:{pill.say}:{pill.ready}`
@@ -525,6 +575,11 @@ local function redrawPin(pills: { BuildTrackRules.Pill })
 			key ..= `:{math.floor(pill.done * 200)}` -- (buildProgress) a long build's bar still moves between its minutes
 		end
 		shape ..= `|{pill.slot}:{pill.name}:{pill.ready}`
+		if pill.ready then
+			-- a finished build has no countdown: its line only changes with the device in use (deviceWords), and the
+			-- words-only path below leaves finished builds alone, so the strip is drawn again
+			shape ..= `:{pill.say}`
+		end
 		local offer = if pill.ready then nil else offers[pill.key]
 		if offer then
 			local more = `:{offer.credit}:{offer.price}:{confirmSlot == offer.slot}`
@@ -552,6 +607,11 @@ local function redrawPin(pills: { BuildTrackRules.Pill })
 		pinDrawn = key
 		for _, pill in shownPills do
 			local button = pinSays[pill.key]
+			if button and nowOn then
+				-- (buildNow) BuildNow.tick moved the card's bar and time already
+				button:SetAttribute("Says", `{BuildNowRules.WORD}: {pill.name}, {pill.say}`)
+				continue
+			end
 			local text = if button then button:FindFirstChild("Text") else nil
 			local say = if text then text:FindFirstChild("Say") else nil
 			if button and say and say:IsA("TextLabel") then
@@ -586,18 +646,22 @@ local function redrawPin(pills: { BuildTrackRules.Pill })
 	rowsFrame.BackgroundTransparency = 1
 	rowsFrame.Size = UDim2.fromOffset(pinWidth, rows * height + (rows - 1) * GAP)
 	rowsFrame.Parent = host
+	-- (buildNow) one hammer rocks, on the first running card, and none while a finished build's arrow bobs here
+	rockNext = nowOn and not (ready and LiveFlags.isOn(NUDGE_FLAG)) and not Comfort.reducedMotion()
 	for index, pill in shownPills do
 		local spot = spots[index]
 		local top = (spot.row - 1) * (height + GAP)
-		local button = drawPill(pill, index, height, width, 1, rowsFrame)
+		local wide = width + (if extra then extra[index] else 0)
+		local x = if lefts then lefts[index] else spot.x
+		local button = drawPill(pill, index, height, wide, 1, rowsFrame)
 		if button then
-			button.Position = UDim2.fromOffset(spot.x, top)
+			button.Position = UDim2.fromOffset(x, top)
 			if not pill.ready then
 				pinSays[pill.key] = button
 			end
 		end
 		local offer = if pill.ready then nil else offers[pill.key]
-		local after = spot.x + width + GAP
+		local after = x + wide + GAP
 		if offer then
 			local finish = drawFinish(offer, pill.name, height, finishWidth, rowsFrame)
 			finish.Position = UDim2.fromOffset(after, top)
@@ -625,6 +689,9 @@ function redraw()
 			named.say = say
 			pills[index] = named
 		end
+	end
+	if BuildNow.on() then
+		BuildNow.tick(pills) -- (buildNow, issue 4023) every card and bar of a running build moves on in place
 	end
 	if pinned() then
 		holder.Visible = false
@@ -816,6 +883,7 @@ function BuildTracker.build(root: GuiObject, tapped: (key: string, ready: boolea
 			FinishPillRules.WINDOW_FLAG,
 			BellPillRules.FLAG,
 			BellPillRules.OFFER_FLAG,
+			BuildNowRules.FLAG,
 		}
 	do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)

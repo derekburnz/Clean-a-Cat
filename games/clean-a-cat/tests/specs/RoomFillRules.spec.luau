@@ -36,6 +36,13 @@ return function()
 			expect(RoomFillRules.gridZoom(6, 600, 300, 100, 100, 10, 12)).to.equal(1.35)
 		end)
 
+		it("(looksOwned, issue 3921) grows up to the most a grid asks for", function()
+			local few = RoomFillRules.FEW_ZOOM
+			expect(RoomFillRules.gridZoom(3, 600, 300, 100, 100, 10, 12, few)).to.equal(few)
+			-- still only as far as its rows fit
+			expect(RoomFillRules.gridZoom(6, 600, 300, 100, 100, 10, 12, few)).to.equal(1.35)
+		end)
+
 		it("keeps 1 for nothing to draw or no room", function()
 			expect(RoomFillRules.gridZoom(0, 600, 300, 100, 100, 10, 12)).to.equal(1)
 			expect(RoomFillRules.gridZoom(3, 600, 0, 100, 100, 10, 12)).to.equal(1)
@@ -43,8 +50,8 @@ return function()
 	end)
 
 	describe("RoomFillRules.notePicture", function()
-		it("takes half the room within its bounds", function()
-			expect(RoomFillRules.notePicture(400, 200, 48, 160)).to.equal(140)
+		it("takes three quarters of the room within its bounds", function()
+			expect(RoomFillRules.notePicture(400, 200, 48, 160)).to.equal(150)
 			expect(RoomFillRules.notePicture(400, 40, 48, 160)).to.equal(48)
 			expect(RoomFillRules.notePicture(900, 700, 48, 160)).to.equal(160)
 			expect(RoomFillRules.notePicture(0 / 0, 100, 48, 160)).to.equal(48)

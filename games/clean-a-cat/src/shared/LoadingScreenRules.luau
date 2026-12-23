@@ -26,6 +26,15 @@
 -- sat on 90 all that time. With the switch on, a percent held at NOT_LOADED_CAP for the save keeps creeping toward
 -- CREEP_TOP (never 100 until the save is in or SAVE_MAX_SECONDS), so the screen never looks frozen. The server also sets
 -- Visits first thing when the save loads (StarterService), before any other join work.
+--
+-- Fast (switch joinFast, issue 3997; Derek, 2026-12-22: "gotta make the loading screen faster somehow it takes
+-- forever"): the percent above follows Roblox's whole download queue (every mesh, sound and picture of the street,
+-- and the game's own join preload, which keeps refilling it), so the screen nearly always sat until MAX_SECONDS, then
+-- waited for the HUD's pictures on top. With the switch on the screen waits only for what the player needs to start:
+-- the save, the game itself (game:IsLoaded()) and the HUD's own pictures. FAST_SETTLE seconds after the save and the
+-- game are in, the time the player's own spa takes to show (or at once when nothing is left to fetch), it leaves as
+-- soon as the pictures are in too (fastPercent). The time floor (MIN_SECONDS), the save's cap (SAVE_MAX_SECONDS) and
+-- the creep stay.
 local LoadingScreenRules = {}
 
 LoadingScreenRules.FLAG = "loadingScreen"
@@ -43,6 +52,8 @@ LoadingScreenRules.CREEP_FLAG = "saveCreep"
 LoadingScreenRules.CREEP_TOP = 0.98 -- (saveCreep) the share a held percent creeps toward while the save is not in
 LoadingScreenRules.CREEP_SECONDS = 10 -- (saveCreep) how slowly it creeps: about two thirds of the way in this long
 LoadingScreenRules.SLOW_SAVE_SECONDS = 5 -- (saveCreep) a save slower than this is noted in the output
+LoadingScreenRules.FAST_FLAG = "joinFast"
+LoadingScreenRules.FAST_SETTLE = 1 -- (joinFast) seconds the screen stays once the save and the game are in
 
 -- (saveWait) Whether the screen starts before the save is known: the switch on and Visits not set yet.
 function LoadingScreenRules.waitsForSave(on: boolean, visits: unknown): boolean
@@ -92,6 +103,54 @@ function LoadingScreenRules.percent(
 		local held = math.max(elapsed - LoadingScreenRules.MIN_SECONDS, 0)
 		local span = LoadingScreenRules.CREEP_TOP - LoadingScreenRules.NOT_LOADED_CAP
 		share += span * (1 - math.exp(-held / LoadingScreenRules.CREEP_SECONDS))
+	end
+	return math.floor(share * 100 + 1e-6)
+end
+
+-- (joinFast, issue 3997) Whether the player's own side is in after `elapsed` seconds on screen: the save (`saved`;
+-- nil counts as in, the screen was built with the save known) and the game (`loaded`, or MAX_SECONDS on screen, so
+-- a place that never reports loaded cannot hold it).
+function LoadingScreenRules.fastIn(elapsed: number, saved: boolean?, loaded: boolean): boolean
+	return saved ~= false and (loaded or elapsed >= LoadingScreenRules.MAX_SECONDS)
+end
+
+-- (joinFast, issue 3997) The percent (0 to 100, whole) after `elapsed` seconds on screen with the fast rule.
+-- `inFor` is how many seconds ago fastIn first held, nil while it does not. Until then the percent climbs to
+-- NOT_LOADED_CAP over MIN_SECONDS and, with `creep`, keeps creeping toward CREEP_TOP. From then it goes the rest of
+-- the way over FAST_SETTLE, or at once when the content `queue` is empty; never ahead of the time floor, and never
+-- past CREEP_TOP while the HUD's own pictures are still awaited (`picturesHeld`), so a late picture adds no settle
+-- of its own. At SAVE_MAX_SECONDS it reads 100 whatever is missing.
+function LoadingScreenRules.fastPercent(
+	elapsed: number,
+	inFor: number?,
+	picturesHeld: boolean,
+	queue: number,
+	creep: boolean?
+): number
+	if elapsed ~= elapsed then
+		elapsed = 0
+	end
+	if elapsed >= LoadingScreenRules.SAVE_MAX_SECONDS then
+		return 100
+	end
+	local timed = math.clamp(elapsed / LoadingScreenRules.MIN_SECONDS, 0, 1)
+	local share
+	if inFor == nil or inFor ~= inFor then
+		share = math.min(timed, LoadingScreenRules.NOT_LOADED_CAP)
+		if creep == true and share >= LoadingScreenRules.NOT_LOADED_CAP then
+			local held = math.max(elapsed - LoadingScreenRules.MIN_SECONDS, 0)
+			local span = LoadingScreenRules.CREEP_TOP - LoadingScreenRules.NOT_LOADED_CAP
+			share += span * (1 - math.exp(-held / LoadingScreenRules.CREEP_SECONDS))
+		end
+	else
+		local settled = if queue <= 0
+			then 1
+			else math.clamp(inFor / LoadingScreenRules.FAST_SETTLE, 0, 1)
+		local rest = 1 - LoadingScreenRules.NOT_LOADED_CAP
+		share = math.min(LoadingScreenRules.NOT_LOADED_CAP + rest * settled, timed)
+		if picturesHeld then
+			share = math.min(share, LoadingScreenRules.CREEP_TOP)
+		end
 	end
 	return math.floor(share * 100 + 1e-6)
 end

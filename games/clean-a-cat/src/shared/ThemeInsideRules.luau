@@ -13,6 +13,7 @@
 -- Pure, Vector3 only: every box and piece is in the plot's pivot frame, the front of the plot is -Z. A piece is a
 -- block with its middle, size and two axes (CFrame.fromMatrix(at, right, up)). Server (server/Util/SpaInside.luau,
 -- called by PassWearService), so what a plot shows is the server's.
+local RoofLookRules = require(script.Parent:WaitForChild("RoofLookRules"))
 local ThemeOutsideRules = require(script.Parent:WaitForChild("ThemeOutsideRules"))
 
 local ThemeInsideRules = {}
@@ -229,12 +230,21 @@ ThemeInsideRules.OVERHEADS = table.freeze({
 	PawPrints = "CleanACat_Theme_PawPrintsOverhead",
 }) :: { [string]: string }
 
--- (overheadLooks) The Assets model the worn look `item` hangs overhead, or nil.
-function ThemeInsideRules.overhead(item: string?): string?
+-- (overheadLooks) The Assets model the worn look `item` hangs overhead, or nil. `split` is the switch roofSplit
+-- (issue 3924): only the look's roof look (RoofLookRules) hangs it then, not the look itself.
+function ThemeInsideRules.overhead(item: string?, split: boolean?): string?
 	if type(item) ~= "string" then
 		return nil
 	end
-	local found: string? = ThemeInsideRules.OVERHEADS[item]
+	local base: string = item
+	if split then
+		local roof = RoofLookRules.get(item)
+		if roof == nil then
+			return nil
+		end
+		base = roof.base
+	end
+	local found: string? = ThemeInsideRules.OVERHEADS[base]
 	return found
 end
 

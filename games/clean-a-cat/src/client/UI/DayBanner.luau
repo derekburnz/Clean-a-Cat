@@ -32,6 +32,11 @@
 -- "in 4m" in a gap), and the card says "Today's event" over the name and "Ends at 4:00 PM" under the time left.
 -- Honest timers: the server's end time, calm colours, no pulse.
 --
+-- With the switch dayStart as well (issue 3948; Derek 2026-12-22: "a little quick banner middle top of screen when new
+-- event starts becaues i ddin't really notice it"): a real banner (UI/DayStart) in place of the small "started!" note.
+-- One that comes during a wash, a window or a reward card waits for it to end, DayViewRules.START_WAIT_SECONDS at most
+-- (the note was lost then); while the banner stands in the top bar row the line gives it the place.
+--
 --   DayBanner.build(root, hidden, held)  makes it once; it hides while hidden() is true, and a "started!" note
 --                                   that comes while held() is true (a reward card is up) waits until it is not
 --   DayBanner.setOpen(on)           opens or closes the card (the UI gate's scene; a tap does it in play)
@@ -50,6 +55,7 @@ local DayViewRules = require(Shared:WaitForChild("DayViewRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 
 local Comfort = require(script.Parent:WaitForChild("Comfort"))
+local DayStart = require(script.Parent:WaitForChild("DayStart"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
 
@@ -424,6 +430,7 @@ function DayBanner.build(root: Frame, hidden: () -> boolean, held: (() -> boolea
 	-- the event whose note waits for a reward card to close (Review-QA on PR 1804: a day began while the pet card
 	-- was up, and the note drew under the dimmed card for its 4 s)
 	local pendingNote: string? = nil
+	local pendingAt = 0 -- (dayStart) os.clock() when that event started
 
 	-- (eventIcons) the bare short line; it brings dayTheme's place and card with it
 	local function bare(): boolean
@@ -575,6 +582,7 @@ function DayBanner.build(root: Frame, hidden: () -> boolean, held: (() -> boolea
 		if seenFirst and theme then
 			local started = DayViewRules.started(wasEvent, current.event)
 			if started and LiveFlags.isOn(DayRules.FLAG) then
+				pendingAt = os.clock()
 				pendingNote = started -- shown by place() once nothing holds it
 			end
 		end
@@ -723,6 +731,24 @@ function DayBanner.build(root: Frame, hidden: () -> boolean, held: (() -> boolea
 		local row = found :: GuiObject
 		return if row.Visible and row.AbsoluteSize.X > 0 then row else nil
 	end
+	-- (dayStart) puts the start banner in the top bar row between Roblox's buttons and the round icon row, or under it
+	-- where there is no room; true when it stands in the row
+	local function placeStart(scale: number): boolean
+		local inset = GuiService:GetGuiInset()
+		local row = iconRow()
+		return DayStart.place({
+			scale = scale,
+			bar = bar(),
+			left = math.max(
+				root.AbsolutePosition.X,
+				GuiService.TopbarInset.Min.X + T_EDGE - inset.X
+			),
+			right = if row
+				then row.AbsolutePosition.X - inset.X - ROW_CLEAR
+				else root.AbsolutePosition.X + root.AbsoluteSize.X - T_EDGE,
+			below = if bar() then T_BELOW else GAP,
+		})
+	end
 	local function place()
 		local busy = false
 		for _, top in TOP_NAMES do
@@ -781,8 +807,34 @@ function DayBanner.build(root: Frame, hidden: () -> boolean, held: (() -> boolea
 			end
 		end
 		local show = has and LiveFlags.isOn(DayRules.FLAG) and not hidden() and not busy
-		if line.Visible ~= show then
-			line.Visible = show
+		-- (dayStart) the start banner: it begins once nothing is in its way, and a window opened over it puts it away
+		local starts = theme and LiveFlags.isOn(DayViewRules.START_FLAG)
+		local startInBar = false
+		if starts or DayStart.showing() then
+			local clear = starts and show and not open and not overOpen
+			local coming = pendingNote
+			if coming and starts then
+				if
+					os.clock() - pendingAt > DayViewRules.START_WAIT_SECONDS
+					or DayRules.clean(state().event) ~= coming
+				then
+					pendingNote = nil
+				elseif clear and not (held ~= nil and held()) then
+					pendingNote = nil
+					DayStart.play(root, coming)
+				end
+			end
+			if DayStart.showing() then
+				if clear then
+					startInBar = placeStart(scale)
+				else
+					DayStart.stop()
+				end
+			end
+		end
+		local lineOn = show and not startInBar
+		if line.Visible ~= lineOn then
+			line.Visible = lineOn
 		end
 		if not show and open then
 			open = false
@@ -798,7 +850,7 @@ function DayBanner.build(root: Frame, hidden: () -> boolean, held: (() -> boolea
 		end
 		-- a note waits while a reward card is up, and is dropped if its event ended in the wait
 		local waiting = pendingNote
-		if waiting and not (held ~= nil and held()) then
+		if waiting and not starts and not (held ~= nil and held()) then
 			pendingNote = nil
 			if DayRules.clean(state().event) == waiting then
 				showNote(waiting)

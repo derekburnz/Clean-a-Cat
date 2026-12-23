@@ -60,6 +60,10 @@ local COIN_SPEND: { [string]: boolean } = {
 	Hotel = true,
 	Stall = true,
 }
+-- (shortEvery, issue 4017) The Spa decor window's Shop tab spends coins, so it shows them too
+local function decorSpends(layer: Frame): boolean
+	return layer.Name == "SpaDecor" and LiveFlags.isOn("shortEvery")
+end
 local COIN_TEXT = 24 -- design px: 18 real px at the 0.75 floor
 local COIN_ICON = 26 -- design px
 local COIN_GAP = 8 -- design px between the coin and its number, and between the chip and the X or the title
@@ -139,6 +143,11 @@ local GROWN_BY = "GrownBy" -- (tabRowFirst) a list's attributes: design px windo
 local GROWN_TO = "GrownTo"
 local OUTLINE_ROOM = 4 -- (tabRowFirst) design px a grown list's edge keeps from a row's bottom (the row's outline)
 Window.TALLEST_ATTR = "TallestTab" -- (tabRowStill) a ScrollingFrame's attribute: its tallest tab's rows, design px
+-- (slotsFill, issue 3880) a ScrollingFrame's attribute, true: its own window keeps its height in step with the list
+-- beside it (the Pets window's slot list follows the pets list), so placement neither trims (windowRoom) nor grows
+-- (windowBig) it, nor gives it back a height from before (windowSteady). Trimmed as the taller of the two, it left
+-- the card as tall as before and the window past the bottom.
+Window.FOLLOWS_ATTR = "FollowsList"
 -- Switch tapOutClose (issue 2533, Derek: "make it close if someone clicks somewhere outside of the menu not just the X
 -- as good qol improvements"; it replaces the old rule that only the X closes a window): a tap on the dim around a
 -- window closes it, as its X does. A window whose X is hidden (a roll in progress) stays. Taps on the card itself
@@ -266,6 +275,7 @@ local placedTop: { [string]: number } = {} -- (tabRowStill) each window's card t
 local EDGE = 2 -- real px kept clear above and below a window that had to shrink
 local MIN_FIT = 0.8 -- a tall window shrinks to at most this share of its size
 local TINY_BAND, TINY_TITLE, TINY_BADGE = 46, 28, 68 -- design px: the band on a very short screen (Kit.screenScale)
+Window.TINY_BAND = TINY_BAND
 
 -- What Window.fit last asked for, per card: the screen scale and the shift below the middle.
 local asked: { [Frame]: { scale: number, shift: number, width: number } } = {}
@@ -568,6 +578,7 @@ local function keepAgain(w: Window)
 			and math.abs(item.Size.Y.Offset - entry.from) < 0.5
 			and math.abs(entry.to - entry.from) >= 0.05
 			and rowsOf(item) == entry.rows
+			and item:GetAttribute(Window.FOLLOWS_ATTR) ~= true -- (slotsFill) its own window sizes it now
 		then
 			local size = item.Size
 			item.Size = UDim2.new(size.X.Scale, size.X.Offset, 0, entry.to)
@@ -582,7 +593,11 @@ local function showChip(w: Window, show: boolean, tucked: boolean, width: number
 	local source = Window.coinText
 	local label = if show
 			and source
-			and (COIN_SPEND[w.layer.Name] == true or not LiveFlags.isOn(Window.NO_COINS_FLAG))
+			and (
+				COIN_SPEND[w.layer.Name] == true
+				or decorSpends(w.layer)
+				or not LiveFlags.isOn(Window.NO_COINS_FLAG)
+			)
 		then source()
 		else nil
 	if label == nil then
@@ -622,7 +637,12 @@ local function squeeze(w: Window, need: number): boolean
 	for _, item in w.body:GetDescendants() do
 		if item:IsA("ScrollingFrame") then
 			local list = item :: ScrollingFrame
-			if list.Visible and list.Size.Y.Scale == 0 and list.Size.Y.Offset > bestHeight then
+			if
+				list.Visible
+				and list.Size.Y.Scale == 0
+				and list.Size.Y.Offset > bestHeight
+				and list:GetAttribute(Window.FOLLOWS_ATTR) ~= true
+			then
 				best = list
 				bestHeight = list.Size.Y.Offset
 			end
@@ -657,7 +677,12 @@ local function stretch(w: Window, room: number, exact: boolean?): boolean
 	for _, item in w.body:GetDescendants() do
 		if item:IsA("ScrollingFrame") then
 			local list = item :: ScrollingFrame
-			if list.Visible and list.Size.Y.Scale == 0 and list.AbsoluteSize.Y > 0 then
+			if
+				list.Visible
+				and list.Size.Y.Scale == 0
+				and list.AbsoluteSize.Y > 0
+				and list:GetAttribute(Window.FOLLOWS_ATTR) ~= true
+			then
 				-- what the rows need, in design px: the layout's content (and the list's padding) when it has one, as a
 				-- list's canvas can be larger than its rows
 				local layout =
@@ -1407,7 +1432,8 @@ local function keepOnScreen(w: Window)
 	if w.card.Position ~= position then
 		w.card.Position = position
 	end
-	showChip(w, cover and (not fitOn or SPEND[w.layer.Name] == true), tucked, want.width)
+	local spends = not fitOn or SPEND[w.layer.Name] == true or decorSpends(w.layer)
+	showChip(w, cover and spends, tucked, want.width)
 	local setCover = Window.cover
 	if cover then
 		coveringTucked = tucked
@@ -1739,7 +1765,9 @@ function Window.coinsChanged()
 	local w = covering
 	local want = if w then asked[w.card] else nil
 	if w and want then
-		local spends = not LiveFlags.isOn(Window.FIT_FLAG) or SPEND[w.layer.Name] == true
+		local spends = not LiveFlags.isOn(Window.FIT_FLAG)
+			or SPEND[w.layer.Name] == true
+			or decorSpends(w.layer)
 		showChip(w, spends, coveringTucked, want.width)
 	end
 end
@@ -1880,18 +1908,20 @@ function Window.fit(
 	byName[w.layer.Name] = w
 	w.band.Size = UDim2.new(1, 0, 0, band)
 	w.title.TextSize = title
+	local left = badge + 4
 	if LiveFlags.isOn(Window.CLEAR_FLAG) then
 		-- the badge inside the band, never over the first row or the HUD
 		local side = math.max(band - 2 * BADGE_INSET, 24)
 		w.badge.Position = UDim2.fromOffset(BADGE_INSET * 2, (band - side) / 2)
 		w.badge.Size = UDim2.fromOffset(side, side)
-		w.title.Position = UDim2.new(0, BADGE_INSET * 2 + side + 10, 0.5, 0)
+		left = BADGE_INSET * 2 + side + 10
+		w.title.Position = UDim2.new(0, left, 0.5, 0)
 	else
 		w.badge.Position = UDim2.fromOffset(-6, -14)
-		w.title.Position = UDim2.new(0, badge + 4, 0.5, 0)
+		w.title.Position = UDim2.new(0, left, 0.5, 0)
 		w.badge.Size = UDim2.fromOffset(badge, badge)
 	end
-	MenuFrame.home(w)
+	MenuFrame.home(w, left)
 	keepOnScreen(w)
 	MenuFrame.place(w)
 	if kept[w.card] and LiveFlags.isOn(Window.STEADY_FLAG) then

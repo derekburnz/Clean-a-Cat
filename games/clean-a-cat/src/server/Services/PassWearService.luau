@@ -29,6 +29,8 @@
 -- model stands per theme slot (walls, counter, lights, roof, holiday), each dressed on its own, so a wallpaper no
 -- longer takes the counter look off; and the pets' neck slot goes on the Player attribute PassWearRules.NECK_ATTRIBUTE
 -- beside the head outfit. A take-off names its slot (PassWearRules.offAsk).
+-- (roofSplit, issue 3924) What a look hangs from the ceiling is a look of its own in the roof slot (RoofLookRules): a
+-- look's own model stands without its ceiling pieces, and its roof look stands only those, or hangs the overhead model.
 -- (collectionBonus, issue 2191) It also keeps the Player attribute CollectionRules.COUNT_ATTRIBUTE: how many cosmetics
 -- count toward the collection bonus (PetService.perks adds the luck), sent again on join, a claim and a bells item.
 local Players = game:GetService("Players")
@@ -46,6 +48,7 @@ local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local LooksPackRules = require(Shared:WaitForChild("LooksPackRules"))
 local PassWearRules = require(Shared:WaitForChild("PassWearRules"))
 local PatternLookRules = require(Shared:WaitForChild("PatternLookRules"))
+local RoofLookRules = require(Shared:WaitForChild("RoofLookRules"))
 local SaveSchema = require(Shared:WaitForChild("SaveSchema"))
 local SolidWallRules = require(Shared:WaitForChild("SolidWallRules"))
 local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
@@ -81,6 +84,34 @@ end
 -- (wearSlots) one look per slot
 local function slotsOn(): boolean
 	return LiveFlags.isOn(PassWearRules.SLOT_FLAG)
+end
+
+-- (roofSplit) roofs are looks of their own; they need the roof slot (wearSlots)
+local function splitOn(): boolean
+	return slotsOn() and LiveFlags.isOn(RoofLookRules.FLAG)
+end
+
+-- (roofSplit) whether the looks with an overhead model of their own hang it in this place (SpaInside.dress)
+local function overheadsOn(): boolean
+	return LiveFlags.isOn(ThemeInsideRules.FLAG)
+		and LiveFlags.isOn(ThemeInsideRules.OVERHEAD_FLAG)
+		and SpaLayout.inside()
+end
+
+-- (roofSplit) Takes out of `theme`, a copy of a look's own model, what the other half shows: the ceiling pieces for the
+-- look itself, everything else for its roof look; and with `star` (the advent star is on) the roof's middle piece.
+local function keepHalf(theme: Model, isRoof: boolean, star: boolean)
+	local pivot = theme:GetPivot()
+	for _, part in theme:GetDescendants() do
+		if part:IsA("BasePart") then
+			local base = part :: BasePart
+			local at = pivot:PointToObjectSpace(base.Position)
+			local ceiling = RoofLookRules.isCeiling(at)
+			if ceiling ~= isRoof or (isRoof and star and RoofLookRules.isCentre(at, base.Size)) then
+				base:Destroy()
+			end
+		end
+	end
 end
 
 -- (collectionBonus) The count of cosmetics that count, with `pass` when the caller holds a newer one than the save.
@@ -158,8 +189,8 @@ local function solidFree()
 end
 
 -- Stands `item`'s theme in slot `wearSlot` (a Pass.wear key) of the player's plot, or takes that slot's theme out
--- for nil. The plot's walls were made ready first (solidPlot, in drawThemes).
-local function drawTheme(player: Player, wearSlot: string, item: string?)
+-- for nil. The plot's walls were made ready first (solidPlot, in drawThemes). `star`: the advent star is on.
+local function drawTheme(player: Player, wearSlot: string, item: string?, star: boolean)
 	local slot = SpaLayout.slotOf(player)
 	local plot = if slot then SpaLayout.plotModel(slot) else nil
 	local name: string? = if item then PassWearRules.asset(PassWearRules.THEME, item) else nil
@@ -173,6 +204,14 @@ local function drawTheme(player: Player, wearSlot: string, item: string?)
 	local outside = LiveFlags.isOn(ThemeOutsideRules.FLAG)
 	local inside = LiveFlags.isOn(ThemeInsideRules.FLAG)
 	local roof = outside and LiveFlags.isOn(ThemeOutsideRules.ROOF_FLAG) -- (roofLooks, issue 2998)
+	-- (roofSplit) which half of the look this model shows: nil with the switch off, or for a look with no roof look
+	local split = splitOn()
+	local roofLook = if split then RoofLookRules.get(item) else nil
+	local ownRoof = roofLook or (if split then RoofLookRules.of(item) else nil)
+	local half: string? = nil
+	if ownRoof and ownRoof.own then
+		half = if roofLook == nil then "look" elseif star then "roofStar" else "roof"
+	end
 	-- (treeAside, issue 3900) the Lit tree stands by the front window, out of the aisle
 	local aside = PassWearRules.aside(
 		item :: string,
@@ -187,6 +226,7 @@ local function drawTheme(player: Player, wearSlot: string, item: string?)
 		and standing:GetAttribute("PassThemeOutside") == outside
 		and standing:GetAttribute("PassThemeInside") == inside
 		and standing:GetAttribute("PassThemeRoof") == roof
+		and standing:GetAttribute("PassThemeHalf") == half
 		and standing:GetAttribute("PassThemeAside") == aside
 	then
 		-- the same theme already stands in this plot; (insideLooks) step round a new build or shelf if one came,
@@ -195,18 +235,23 @@ local function drawTheme(player: Player, wearSlot: string, item: string?)
 			SpaOutside.dress(plot, standing, item, inside, roof)
 		end
 		if inside then
-			SpaInside.dress(plot, standing, item)
+			SpaInside.dress(plot, standing, item, split)
 		end
 		CounterLook.dress(plot, standing, item) -- (counterLooks, issue 3769) a new build or place takes it too
 		return
 	end
 	clearTheme(player, wearSlot)
 	-- in Assets, or (catStash) a Build piece still kept in ServerStorage
-	local asset = AssetStashService.find(model)
+	local asset: Instance? = AssetStashService.find(model)
+	if roofLook and not roofLook.own then
+		asset = Instance.new("Model") -- (roofSplit) an empty one holds its overhead model (SpaInside)
+	end
 	local assets = ReplicatedStorage:FindFirstChild("Assets")
 	-- (switch counterWall, issue 2579) a theme made for the plot's own counter has a twin for the wall counter,
 	-- named <name>Wall (the gingerbread fronts); every other theme has none and stands as it is
-	local wallTwin = if assets and SpaLayout.counterWall()
+	local wallTwin = if assets
+			and roofLook == nil
+			and SpaLayout.counterWall()
 		then assets:FindFirstChild((name :: string) .. "Wall")
 		else nil
 	if wallTwin and wallTwin:IsA("Model") then
@@ -252,6 +297,7 @@ local function drawTheme(player: Player, wearSlot: string, item: string?)
 	clone:SetAttribute("PassThemeOutside", outside)
 	clone:SetAttribute("PassThemeInside", inside)
 	clone:SetAttribute("PassThemeRoof", roof)
+	clone:SetAttribute("PassThemeHalf", half)
 	clone:SetAttribute("PassThemeAside", aside)
 	for _, part in clone:GetDescendants() do
 		if part:IsA("BasePart") then
@@ -264,6 +310,9 @@ local function drawTheme(player: Player, wearSlot: string, item: string?)
 	end
 	clone:SetAttribute("PassThemeSlot", wearSlot) -- (wearSlots) which slot it stands for
 	clone:PivotTo(at)
+	if half then
+		keepHalf(clone, roofLook ~= nil, star)
+	end
 	clone.Parent = plot
 	local standingBy = themes[player] or {}
 	themes[player] = standingBy
@@ -274,7 +323,7 @@ local function drawTheme(player: Player, wearSlot: string, item: string?)
 	end
 	-- (switch insideLooks, issue 2816) and reads inside too: inside wall colour, wreaths, lights or snow
 	if inside then
-		SpaInside.dress(plot, clone, item)
+		SpaInside.dress(plot, clone, item, split)
 	end
 	-- (counterLooks, issue 3769) a counter look dresses the whole counter, not only its fronts
 	CounterLook.dress(plot, clone, item)
@@ -291,8 +340,9 @@ local function drawThemes(player: Player, worn: { [string]: string })
 	if plot then
 		solidPlot(player, plot)
 	end
+	local star = worn.themeHoliday == AdventRules.STAR
 	for _, wearSlot in PassWearRules.SLOT_KEYS[PassWearRules.THEME] do
-		drawTheme(player, wearSlot, worn[wearSlot])
+		drawTheme(player, wearSlot, worn[wearSlot], star)
 	end
 end
 
@@ -391,6 +441,10 @@ local function viewOf(save: SaveSchema.Save?, pass: CatPassRules.Pass): CatPassR
 	if #packs > 0 then
 		view = PassWearRules.withPacks(view, packs)
 	end
+	-- (roofSplit) last: each look owned above brings its roof look
+	if splitOn() then
+		view = PassWearRules.withRoofs(view, overheadsOn())
+	end
 	return view
 end
 
@@ -423,7 +477,8 @@ end
 -- (christmasEvent) BellService gave Winter Bells item `id` (bought or a present), already in the save's bellsItems:
 -- an outfit or look goes on by itself while nothing of its kind is on, and the window's lists are sent again.
 -- (adventStar) AdventService calls it the same way for the star, once door 24 is in the save's adventOpened.
-function PassWearService.gotten(player: Player, kind: string, id: string)
+-- (wallpaperOn, issue 3994) BuildService calls it for a built wall look whose build just finished (`source` "build").
+function PassWearService.gotten(player: Player, kind: string, id: string, source: string?)
 	showCollection(player)
 	if not on() or table.find(PassWearRules.KINDS, kind) == nil then
 		return
@@ -437,7 +492,7 @@ function PassWearService.gotten(player: Player, kind: string, id: string)
 	if PassWearRules.putOn(view, kind, id, slotsOn()) then
 		local data = save :: any
 		data.catPass = pass
-		Telemetry.event(player, "pass_wear", 1, { kind, id, "bells" })
+		Telemetry.event(player, "pass_wear", 1, { kind, id, source or "bells" })
 	end
 	apply(player, view)
 end
@@ -532,10 +587,10 @@ function PassWearService.Start()
 			ThemeInsideRules.CEILING_FLAG, -- (ceilingLooks, issue 3032)
 			ThemeOutsideRules.FRONT_FLAG, -- (frontLooks, issue 3033)
 			ThemeInsideRules.OVERHEAD_FLAG, -- (overheadLooks, issue 3073)
-			SolidWallRules.FILL_FLAG, -- (wallFill, issue 3665)
 			WallPatternRules.BEHIND_FLAG, -- (paperBehind, issue 3745)
 			CounterLookRules.FLAG, -- (counterLooks, issue 3769)
 			PassWearRules.SLOT_FLAG, -- (wearSlots, issue 3768)
+			RoofLookRules.FLAG, -- (roofSplit, issue 3924)
 			PassWearRules.TREE_FLAG, -- (treeAside, issue 3900)
 		}
 	do

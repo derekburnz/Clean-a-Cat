@@ -15,6 +15,7 @@ TownPropRules.BACK_SPOTS as `spread`: {"Stall":["Stall",0,54.9],"EventBooth":["E
 "Codes":["Codes",0,56.5],"Feedback":["Board",-9,54.4],"Advent":["EventBooth",-8.5,57.2],"Board":["Board",7.5,52]}
 `"freePet": true` (freePetStand, issue 3600) stands the new free pet stand at Gift with its body, and with `"back"` its
 BACK_RINGS ring; add "Gift":["Gift",0,54.5] to `spread` (only the new stand steps back: TownPropRules.BACK_ONLY).
+`"freePet": "sign"` (freePetSign, issue 4054) stands the free pet sign there instead, the same way.
 """
 import sys, math, json, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -37,6 +38,8 @@ BACK_RINGS = {"Stall": 4.4, "EventBooth": 5.15, "Codes": 5.8, "Feedback": 5.5, "
 BACK_GAP, ROAD_IN, ROAD_OUT = 0.5, 26.3, 41.7
 # (freePetStand, issue 3600) the new free pet stand at Gift: its asset, its body and its ringBack ring
 FREE_PET = ("CleanACat_Prop_FreePetStand", (7.4, 7.4, 0, 0), 4.1)
+# (freePetSign, issue 4054) the free pet sign over it: its step is the body, the ring is the same
+FREE_PET_SIGN = ("CleanACat_Prop_FreePetSign", (10, 7, 0, 0), 4.1)
 
 def front_ring(ax, pos, yaw, body, radius=FRONT_RADIUS, gap=FRONT_GAP):
     w, dpt, bx, bz = body
@@ -76,7 +79,7 @@ def render(layout, title, out, view, extra=None, front=False, back=False, free_p
     S = spots()
     stations, walkup, back_rings = dict(STATIONS), dict(WALKUP), dict(BACK_RINGS)
     if free_pet:
-        stations["Gift"], walkup["Gift"], back_rings["Gift"] = FREE_PET
+        stations["Gift"], walkup["Gift"], back_rings["Gift"] = FREE_PET_SIGN if free_pet == "sign" else FREE_PET
     fig, ax = plt.subplots(figsize=(11, 11))
     town = [b for b in place("CleanACat_Area_TownRing", (0, 0, 0), 0)]
     draw(ax, [b for b in town if max(b[2]) < 300], max_bottom=3.0)

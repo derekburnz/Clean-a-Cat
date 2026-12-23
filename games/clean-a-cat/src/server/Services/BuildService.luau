@@ -33,6 +33,7 @@ local Guard = require(Shared:WaitForChild("Guard"))
 local HotelRules = require(Shared:WaitForChild("HotelRules"))
 local HotelSkipRules = require(Shared:WaitForChild("HotelSkipRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+local PassWearRules = require(Shared:WaitForChild("PassWearRules"))
 local SaveKeep = require(Shared:WaitForChild("SaveKeep"))
 local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
 
@@ -42,6 +43,7 @@ local DayService = require(script.Parent:WaitForChild("DayService"))
 local NetService = require(script.Parent:WaitForChild("NetService"))
 local OwnerModeService = require(script.Parent:WaitForChild("OwnerModeService"))
 local PassService = require(script.Parent:WaitForChild("PassService"))
+local PassWearService = require(script.Parent:WaitForChild("PassWearService"))
 local PurchaseService = require(script.Parent:WaitForChild("PurchaseService"))
 local StationService = require(script.Parent:WaitForChild("StationService"))
 local Telemetry = require(script.Parent:WaitForChild("Telemetry"))
@@ -171,9 +173,22 @@ local function send(player: Player)
 	NetService.fire(player, "Builds", state.builds, built, os.time(), credits, ready)
 end
 
+-- (wallpaperOn, issue 3994) A built wall look (the Bubble Wallpaper) whose build just finished goes on the walls by
+-- itself while no wallpaper is on: the save already has the build, and PassWearService checks that it is owned.
+local function wearBuilt(player: Player, id: string)
+	if
+		LiveFlags.isOn(PassWearRules.BUILT_ON_FLAG)
+		and LiveFlags.isOn(PassWearRules.BUILT_FLAG)
+		and PassWearRules.isBuilt(PassWearRules.THEME, id)
+	then
+		PassWearService.gotten(player, PassWearRules.THEME, id, "build")
+	end
+end
+
 -- After a build finished early (paid or with a credit) or on the player's tap (buildTrack): the same moment and
 -- notice as one that ran its time.
 local function finishedEarly(player: Player, id: string)
+	wearBuilt(player, id)
 	NetService.fire(player, "BuildFinished", id)
 	-- (quietNotices) the player just tapped or paid for it and the build appears in front of them
 	NetService.done(player, `{BuildRules.ITEMS[id].name} is ready!`)
@@ -312,6 +327,7 @@ local function finishFor(player: Player)
 		return
 	end
 	for _, id in done do
+		wearBuilt(player, id)
 		NetService.fire(player, "BuildFinished", id)
 		NetService.notice(player, `{BuildRules.ITEMS[id].name} is ready!`)
 	end
@@ -364,18 +380,14 @@ local function onBuild(player: Player, rawId: unknown)
 		return
 	end
 	-- (spaTiersFree) a free tier up spends 0, so a start shows in the slot and not in the coins
-	local began = BuildRules.item(id, LiveFlags.isOn)
-	local running = if began then state.builds[began.slot] else nil
-	if running == nil or running.item ~= id then
+	local running = BuildRules.buildOf(state.builds, id)
+	if running == nil then
 		return
 	end
 	WalletService.show(player)
 	local item = BuildRules.item(id, LiveFlags.isOn) :: BuildRules.Item
 	-- (buildDay, issue 1994) the part of the build inside Speedy Build Day windows ahead goes 5 times as fast
-	local started = state.builds[item.slot]
-	if started and started.item == id then
-		started.endsAt = DayService.buildEnds(now, started.endsAt - now)
-	end
+	running.endsAt = DayService.buildEnds(now, running.endsAt - now)
 	StationService.refresh(player)
 	send(player)
 	-- (quietNotices) the tracker pill shows the build
@@ -480,10 +492,8 @@ local function onHotelSkip(player: Player)
 	if save == nil then
 		return
 	end
-	local slot = BuildRules.ITEMS[HotelRules.ID].slot
-	local build = stateOf(save).builds[slot]
-	if build == nil or build.item ~= HotelRules.ID then
-		return -- nothing to skip: not running, or another build holds the slot
+	if BuildRules.buildOf(stateOf(save).builds, HotelRules.ID) == nil then
+		return -- nothing to skip: the hotel's build is not running
 	end
 	skipping[player] = true
 	local member = inGroup(player)
@@ -494,8 +504,8 @@ local function onHotelSkip(player: Player)
 	end
 	-- the save may have moved on while Roblox answered: read the build again before it is finished
 	local state = stateOf(save)
-	local now = state.builds[slot]
-	if player.Parent ~= Players or now == nil or now.item ~= HotelRules.ID then
+	local now, slot = BuildRules.buildOf(state.builds, HotelRules.ID)
+	if player.Parent ~= Players or now == nil or slot == nil then
 		return
 	end
 	local id = FinishRules.finish(state, slot)

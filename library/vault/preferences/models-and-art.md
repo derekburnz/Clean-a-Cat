@@ -2,7 +2,8 @@
 name: models-and-art
 description: Derek's calls on cats, models, pictures and store art. Read before any model or picture work.
 tags: [vault, preferences, model]
-areas: [model, store-art]
+areas: [model, store-art, growth]
+match: ["mesh", "blender", "portrait", "thumbnail", "texture", "render", "store art", "cat model", "3d model", "picture", "icon", "cosmetic", "accessory", "accessories", "ad image", "upload", "dirt", "snow"]
 ---
 # Models and art
 

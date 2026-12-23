@@ -2,6 +2,7 @@
 -- PetsWindowController: feeds the pets window (UI/PetsWindow, switch petsWindow, issue 526) from the server's Pets
 -- list and the hired helpers (the WorkerLevel_<id> Player attributes), and sends what the player picks there:
 -- RequestPlacePet(id, slot or nil), RequestFusePets(a, b, c) and RequestFuseAll(sig). The server checks every id and slot (PetService).
+-- With the switch fuseCheer (issue 3886) it also hands the server's PetFused to the window, for its fuse moment.
 -- Behind petsWindow and the pets' own switch pets.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -9,6 +10,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CrateRules = require(Shared:WaitForChild("CrateRules"))
 local CrateViewRules = require(Shared:WaitForChild("CrateViewRules"))
+local FuseCheerRules = require(Shared:WaitForChild("FuseCheerRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local Passes = require(Shared:WaitForChild("Passes"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
@@ -143,6 +145,22 @@ function PetsWindowController.Start()
 	Remotes.event("Pets").OnClientEvent:Connect(function(raw: unknown)
 		pets = cleanPets(raw)
 		show()
+	end)
+	-- (fuseCheer, issue 3886) a fuse landed: the window shows the new pet (the list above follows it). Hooked at the
+	-- start whatever the switch says, as it can turn on later; with it off the event is dropped here
+	Remotes.event("PetFused").OnClientEvent:Connect(function(raw: unknown)
+		if not (on() and LiveFlags.isOn(FuseCheerRules.FLAG)) then
+			return
+		end
+		local told = cleanPets({ raw })[1]
+		if
+			told
+			and CrateRules.rarityOf(told.kind) ~= nil
+			and told.star >= 2
+			and told.star <= CrateRules.MAX_STAR
+		then
+			UI.petFused({ id = told.id, kind = told.kind, star = told.star })
+		end
 	end)
 	show()
 end

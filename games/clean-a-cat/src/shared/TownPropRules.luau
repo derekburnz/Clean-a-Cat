@@ -13,6 +13,8 @@
 -- (issue 2415) A prop with `swap` stands `swap.asset` instead of `asset` while `swap.flag` is on (TownPropRules.assetOf):
 -- the leaderboards' four board row while topSupporters is on, so the Top Supporters list has board 4. TownMapService
 -- marks each placed prop with the asset it is (ASSET_ATTRIBUTE) and swaps it when the wanted asset changes.
+-- (issue 4054) A swap may carry a newer swap, `over`, that takes its place while both switches are on: the free pet
+-- sign (freePetSign) over the free pet stand (freePetStand).
 --
 -- (stationLayout, issue 2567, Derek 2026-12-09: "Certain stations are a little too close together ... the bubble is not
 -- inside the station for one, and also make it clear what they actually are. Can use writing up top") with the switch
@@ -54,7 +56,7 @@
 local TownPropRules = {}
 
 export type Block = { size: Vector3, at: Vector3 }
-export type Swap = { flag: string, asset: string }
+export type Swap = { flag: string, asset: string, over: Swap? }
 export type Prop = {
 	station: string,
 	asset: string,
@@ -118,7 +120,13 @@ TownPropRules.PROPS = table.freeze({
 		asset = "CleanACat_Prop_GroupStand",
 		flag = "groupStand",
 		needs = "giftStand",
-		swap = table.freeze({ flag = "freePetStand", asset = "CleanACat_Prop_FreePetStand" }),
+		-- (freePetSign, issue 4054) and over that the free pet sign: one giant gift crate whose front is a board
+		-- the game draws the reward on (FreePetSignRules), the pets still popping out of its top.
+		swap = table.freeze({
+			flag = "freePetStand",
+			asset = "CleanACat_Prop_FreePetStand",
+			over = table.freeze({ flag = "freePetSign", asset = "CleanACat_Prop_FreePetSign" }),
+		}),
 	}),
 }) :: { Prop }
 -- (stationLayout) Stations that move off their own Spot_: `from` a gap station's spot, turned `turn` degrees round the
@@ -165,6 +173,9 @@ TownPropRules.BODIES = table.freeze({
 	CleanACat_Prop_GroupStand = body(8, 8, 7.1, 0, -0.35, false),
 	-- (freePetStand) its round dais, 7.4 across, is the widest part a player meets
 	CleanACat_Prop_FreePetStand = body(7.4, 8, 7.4, 0, 0, false),
+	-- (freePetSign) its step, 10 wide and 7 deep, the biggest whose back corners stay within BACK_LIMIT and whose
+	-- ring stays off the road at the Gift spot; the board is its front, so the ring starts 0.5 off the step
+	CleanACat_Prop_FreePetSign = body(10, 8, 7, 0, 0, false),
 	CleanACat_Prop_Leaderboards = body(32.4, 8, 2.2, 0, 0),
 	CleanACat_Prop_LeaderboardsWide = body(41.8, 8, 2.2, 0, 0),
 }) :: { [string]: Body }
@@ -212,12 +223,13 @@ TownPropRules.BACK_RINGS = table.freeze({
 	Advent = 5.8,
 	Gift = 4.1,
 }) :: { [string]: number }
--- (freePetStand, issue 3600) Stations that step back only while they stand as this asset: the free pet stand (Gift)
--- as the new stand, its canopy's back (3.95 studs round) at radius 58.45; the group stand it replaces, deeper, keeps
--- its spot and ring.
+-- (freePetStand, issue 3600) Stations that step back only while they stand as one of these assets: the free pet
+-- stand (Gift) as the new stand, its canopy's back (3.95 studs round) at radius 58.45; the group stand it replaces,
+-- deeper, keeps its spot and ring. (freePetSign, issue 4054) The sign steps back the same: its open lid's back
+-- corners (3.24 behind the pivot, 3.5 to each side) reach radius 57.85, and its ring's inner rim is at 43.
 TownPropRules.BACK_ONLY = table.freeze({
-	Gift = "CleanACat_Prop_FreePetStand",
-}) :: { [string]: string }
+	Gift = table.freeze({ "CleanACat_Prop_FreePetStand", "CleanACat_Prop_FreePetSign" }),
+}) :: { [string]: { string } }
 
 -- (stationLayout) The short name over each station: what it is, in a word or two (Derek: "playable from pictures"
 -- does not mean no text; short clear text with the pictures).
@@ -263,8 +275,8 @@ function TownPropRules.stepsBack(station: string, asset: string?): boolean
 	if TownPropRules.BACK_SPOTS[station] == nil then
 		return false
 	end
-	local only: string? = TownPropRules.BACK_ONLY[station]
-	return only == nil or only == asset
+	local only: { string }? = TownPropRules.BACK_ONLY[station]
+	return only == nil or (asset ~= nil and table.find(only, asset) ~= nil)
 end
 
 -- The asset `station`'s prop stands as now (assetOf), nil when no prop stands there.
@@ -372,13 +384,27 @@ function TownPropRules.wanted(ring: boolean, isOn: (string) -> boolean): { Prop 
 	return out
 end
 
--- The asset `prop` should stand as now: its swap's while the swap's switch is on, else its own.
+-- The asset `prop` should stand as now: its swap's while the swap's switch is on (and that swap's own `over` while
+-- its switch is on too), else its own.
 function TownPropRules.assetOf(prop: Prop, isOn: (string) -> boolean): string
+	local asset = prop.asset
 	local swap = prop.swap
-	if swap and isOn(swap.flag) then
-		return swap.asset
+	while swap and isOn(swap.flag) do
+		asset = swap.asset
+		swap = swap.over
 	end
-	return prop.asset
+	return asset
+end
+
+-- Every switch `prop`'s swaps read, in order, so a placed prop is looked at again when one turns.
+function TownPropRules.swapFlags(prop: Prop): { string }
+	local out: { string } = {}
+	local swap = prop.swap
+	while swap do
+		table.insert(out, swap.flag)
+		swap = swap.over
+	end
+	return out
 end
 
 TownPropRules.PATH_IN_PREFIX = "PathIn"

@@ -1,0 +1,11 @@
+--!strict
+-- freePetSign: (issue 4054, Derek 2026-12-22: "make the free pet for joining group obvious like this as it pulls lots
+-- of group joins") the town's free pet stand (Spot_Gift) stands as CleanACat_Prop_FreePetSign in the free pet stand's
+-- place (TownPropRules: the swap over freePetStand's swap): one giant gift crate whose whole front is a board. This
+-- device draws the board (FreePetSignRules, UI/FreePetSign, FreePetSignController): the pet popping out of the crate
+-- now with its rarity, name and chance, "Join the group, Get a free pet" with the group's picture, and what the free
+-- pet card's button says now (Join, Claim, minutes to go, Yours!); a tap on it opens that card. Over the stand, in
+-- place of its small name, hang the big words "FREE PET!" while it still holds a gift for this player
+-- (StationTitleViewRules' loud name). The pets' show runs on it as before (FreePetShowRules). Needs freePetStand and
+-- what that needs, and stationLayout for the words; client only besides the server placing the model; off by default
+return { default = "off" }

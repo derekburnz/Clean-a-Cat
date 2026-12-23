@@ -5,6 +5,9 @@
 -- Roblox reports a picture ready only once it is on screen and because a drawn picture stays ready to draw. Until then
 -- the menu buttons and the loading screen wait, PreloadRules.HUD_HOLD seconds at most. A picture that fails counts as
 -- done: Icons draws its stand-in.
+-- (issue 3999) Roblox turns IsLoaded true with no changed signal, so each picture is looked at every frame until it is
+-- in (Icons.whenIn); waiting on the signal counted none, and every join waited the full HUD_HOLD. Turning the switch
+-- off drops the layer and what was counted; turning it on again fetches afresh.
 --   PictureReady.start(playerGui)  once at UI.init; does nothing while the switch is off
 --   PictureReady.held()            true while the HUD's pictures are still awaited
 --   PictureReady.has(image)        whether this picture is in
@@ -27,6 +30,7 @@ local ATTRIBUTE = LiveFlags.ATTRIBUTE_PREFIX .. PreloadRules.READY_FLAG
 local began = os.clock() -- the client's start: the hold is counted from here
 local started = false
 local allIn = false
+local layerNow: ScreenGui? = nil -- the 1 px pictures of the fetch that counts
 local forced: boolean? = nil
 local loaded: { [string]: boolean } = {}
 local listeners: { () -> () } = {}
@@ -84,9 +88,10 @@ local function fetch(playerGui: Instance)
 	layer.ResetOnSpawn = false
 	layer.IgnoreGuiInset = true
 	layer.DisplayOrder = -1000
+	layerNow = layer
 	local function done(id: string)
-		if loaded[id] then
-			return
+		if loaded[id] or layerNow ~= layer then
+			return -- counted, or a fetch the switch has dropped since
 		end
 		loaded[id] = true
 		left -= 1
@@ -111,14 +116,9 @@ local function fetch(playerGui: Instance)
 	layer.Parent = playerGui
 	for index, label in labels do
 		local id = ids[index]
-		local function look()
-			-- read as any: false until Roblox can draw it, nil where IsLoaded is not known (the UI gate)
-			if (label :: any).IsLoaded ~= false then
-				done(id)
-			end
-		end
-		label:GetPropertyChangedSignal("IsLoaded"):Connect(look)
-		look()
+		Icons.whenIn(label, function()
+			done(id)
+		end)
 		task.spawn(function()
 			if Icons.check(label, id, ContentProvider :: any) then
 				done(id) -- it will never come: its stand-in is drawn, nothing waits for it
@@ -134,6 +134,14 @@ function PictureReady.start(playerGui: Instance)
 		if not started and on() then
 			started = true
 			fetch(playerGui)
+		elseif started and not on() then
+			started = false
+			allIn = false
+			table.clear(loaded)
+			if layerNow then
+				layerNow:Destroy()
+				layerNow = nil
+			end
 		end
 	end
 	ReplicatedStorage:GetAttributeChangedSignal(ATTRIBUTE):Connect(function()

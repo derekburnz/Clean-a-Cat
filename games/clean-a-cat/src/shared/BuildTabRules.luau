@@ -42,18 +42,27 @@ BuildTabRules.PICTURES = table.freeze({
 }) :: { [string]: string }
 local LABELS: { [string]: string } = { [BuildTabRules.BUILD] = "Buildings" }
 
+-- (switch decorInBuild, issue 3940, Derek 2026-12-22: "maybe add the decor section into buildings its too plain to
+-- have its own section") decor rows go in the Build tab, where the list's own order puts them (next to buy first,
+-- built last), and there is no Decor tab.
+BuildTabRules.MERGE_FLAG = "decorInBuild"
+
 -- The words on tab `name`: its name, or with `pics` on "Buildings" for Build.
 function BuildTabRules.label(name: string, pics: boolean): string
 	return if pics then LABELS[name] or name else name
 end
 
--- The tab a row belongs in; the Tub look rows go in Your tub when `tub` (tubInBuild with the tub view ready).
-function BuildTabRules.tabOf(row: BuildViewRules.Row, tub: boolean?): string
+-- The tab a row belongs in; the Tub look rows go in Your tub when `tub` (tubInBuild with the tub view ready), decor
+-- in Build when `merged` (decorInBuild).
+function BuildTabRules.tabOf(row: BuildViewRules.Row, tub: boolean?, merged: boolean?): string
 	if row.kind ~= "build" then
 		return BuildTabRules.UPGRADES
 	end
 	if tub and TUB_IDS[row.id] then
 		return BuildTabRules.TUB
+	end
+	if merged then
+		return BuildTabRules.BUILD
 	end
 	local decor = row.group == "decor" or BuildTabRules.DECOR_IDS[row.id] == true
 	return if decor then BuildTabRules.DECOR else BuildTabRules.BUILD
@@ -65,11 +74,12 @@ export type Tab = {
 	dot: boolean, -- a Buy the player can afford now
 }
 
--- The tabs that have rows, in ORDER, each with its rows in their list order. `tub` as for tabOf.
+-- The tabs that have rows, in ORDER, each with its rows in their list order. `tub` and `merged` as for tabOf.
 function BuildTabRules.tabs(
 	builds: { BuildViewRules.Row },
 	upgrades: { BuildViewRules.Row },
-	tub: boolean?
+	tub: boolean?,
+	merged: boolean?
 ): { Tab }
 	local byName: { [string]: Tab } = {}
 	for _, name in BuildTabRules.ORDER do
@@ -77,7 +87,7 @@ function BuildTabRules.tabs(
 	end
 	for _, list in { builds, upgrades } do
 		for _, row in list do
-			local tab = byName[BuildTabRules.tabOf(row, tub)]
+			local tab = byName[BuildTabRules.tabOf(row, tub, merged)]
 			table.insert(tab.rows, row)
 			if row.state == "buy" and row.short ~= true then
 				tab.dot = true

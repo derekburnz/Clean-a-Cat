@@ -268,6 +268,16 @@ Icons.IMAGES = {
 	ShopPackAdventure = "rbxassetid://74061510652829",
 	ShopPackDreamy = "rbxassetid://116668347525283",
 	OutfitCozyCape = "rbxassetid://97178023636134",
+	-- (packPreview, issue 3899) each looks pack in the game, from assets/clean-a-cat/ui/icons/packs (UI/PackPreview).
+	-- The two spa pictures were drawn again with the one-door back wall (issue 3971).
+	PreviewPet_StylishPack = "rbxassetid://123706920692126",
+	PreviewSpa_StylishPack = "rbxassetid://125764840448463",
+	PreviewPet_RoyalPack = "rbxassetid://80432876053257",
+	PreviewSpa_RoyalPack = "rbxassetid://89386776645252",
+	PreviewPet_AdventurePack = "rbxassetid://86040047632069",
+	PreviewBack_AdventurePack = "rbxassetid://94591028863666",
+	PreviewPet_DreamyPack = "rbxassetid://121044577750383",
+	PreviewBack_DreamyPack = "rbxassetid://115752690109417",
 	BellsCozyCape = "rbxassetid://97178023636134",
 	-- (christmasEvent, issue 2051) Winter Bells: the HUD bell and the Christmas shop's pictures (Model-Agent's PR for
 	-- issue 2073, group uploads 2026-12-08, shared folder upload-ids-2026-12-08b.txt).
@@ -290,6 +300,21 @@ Icons.IMAGES = {
 	Pencil = "rbxassetid://109878409789435", -- a pencil across a name tag
 	Skip = "rbxassetid://104574666313485", -- two arrows and a bar on a lilac badge
 	Shuffle = "rbxassetid://119918059745872", -- two crossing arrows on a blue badge
+	-- (roofSplit, issue 3924) the roof looks, each its own picture
+	-- (assets/clean-a-cat/ui/icons/shop/CleanACat_UI_Shop_Roof<look>.png, roof_pics.py)
+	RoofMint = "rbxassetid://112954731861571",
+	RoofPeach = "rbxassetid://72739647296378",
+	RoofLilac = "rbxassetid://118386411440127",
+	RoofWreath = "rbxassetid://118060165276486",
+	RoofLitTree = "rbxassetid://79339763327390",
+	RoofGingerbreadCounter = "rbxassetid://109177275961755",
+	RoofBubbleWallpaper = "rbxassetid://129343438648537",
+	RoofDisco = "rbxassetid://91509384387299",
+	RoofRoyal = "rbxassetid://92494137429971",
+	RoofCandyStripes = "rbxassetid://133109955372906",
+	RoofPicnicPlaid = "rbxassetid://108662134042380",
+	RoofDiamonds = "rbxassetid://116409503631978",
+	RoofPawPrints = "rbxassetid://140591494252011",
 	BellsSantaHat = "rbxassetid://133536134954789",
 	BellsKnitScarf = "rbxassetid://96839142388489",
 	BellsReindeerAntlers = "rbxassetid://113148718530460",
@@ -441,6 +466,20 @@ local STAND_INS: { [string]: StandIn } = {
 	CrateRoyal = { glyph = "📦", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	CrateStar = { glyph = "📦", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	CrateSnow = { glyph = "📦", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
+	-- (roofSplit, issue 3924) the roof looks
+	RoofMint = { glyph = "🏠", fill = Color3.fromHex("BFF0DA"), round = true },
+	RoofPeach = { glyph = "🏠", fill = Color3.fromHex("FFD9BC"), round = true },
+	RoofLilac = { glyph = "🏠", fill = Color3.fromHex("DCCBF5"), round = true },
+	RoofWreath = { glyph = "🏠", fill = Color3.fromHex("FFFFFF"), round = true },
+	RoofLitTree = { glyph = "🏠", fill = Color3.fromHex("FFFFFF"), round = true },
+	RoofGingerbreadCounter = { glyph = "🏠", fill = Color3.fromHex("FFFFFF"), round = true },
+	RoofBubbleWallpaper = { glyph = "🏠", fill = Color3.fromHex("C2E3F4"), round = true },
+	RoofDisco = { glyph = "🏠", fill = Color3.fromHex("3E4A68"), round = true },
+	RoofRoyal = { glyph = "🏠", fill = Color3.fromHex("DEB2C0"), round = true },
+	RoofCandyStripes = { glyph = "🏠", fill = Color3.fromHex("FFD6E2"), round = true },
+	RoofPicnicPlaid = { glyph = "🏠", fill = Color3.fromHex("CFEBDD"), round = true },
+	RoofDiamonds = { glyph = "🏠", fill = Color3.fromHex("D6C8F0"), round = true },
+	RoofPawPrints = { glyph = "🏠", fill = Color3.fromHex("FBE3C6"), round = true },
 	ThemeMint = { glyph = "🏠", fill = Color3.fromHex("BFF0DA"), round = true },
 	ThemePeach = { glyph = "🏠", fill = Color3.fromHex("FFD9C2"), round = true },
 	ThemeLilac = { glyph = "🏠", fill = Color3.fromHex("E3D5FF"), round = true },
@@ -533,6 +572,14 @@ local STAND_INS: { [string]: StandIn } = {
 		bare = true,
 	},
 	ShopPackAdventure = { glyph = "🎒", fill = Color3.fromHex("BFE8D4"), round = true },
+	PreviewPet_StylishPack = { glyph = "🐾", fill = Color3.fromHex("BFE8D4"), round = false },
+	PreviewSpa_StylishPack = { glyph = "🏠", fill = Color3.fromHex("FFE3B8"), round = false },
+	PreviewPet_RoyalPack = { glyph = "🐾", fill = Color3.fromHex("BFE8D4"), round = false },
+	PreviewSpa_RoyalPack = { glyph = "🏠", fill = Color3.fromHex("FFE3B8"), round = false },
+	PreviewPet_AdventurePack = { glyph = "🐾", fill = Color3.fromHex("BFE8D4"), round = false },
+	PreviewBack_AdventurePack = { glyph = "🎒", fill = Color3.fromHex("FFE3B8"), round = false },
+	PreviewPet_DreamyPack = { glyph = "🐾", fill = Color3.fromHex("BFE8D4"), round = false },
+	PreviewBack_DreamyPack = { glyph = "🎒", fill = Color3.fromHex("FFE3B8"), round = false },
 	ShopPackDreamy = { glyph = "🦋", fill = Color3.fromHex("E2D4F5"), round = true },
 	OutfitPearlCollar = {
 		glyph = "📿",
@@ -1132,6 +1179,31 @@ local function drawBoost(parent: GuiObject, word: string, fade: number): GuiObje
 	return box
 end
 
+-- (buildName, issue 3939; Derek 2026-12-22: "maybe change upgrade icon/menu to be "build"") the Build menu's picture:
+-- the pink house with the blue hammer in front of its left corner. The two pictures are the Buildings tab's and the
+-- first Build button's, both past the image gate, so there is nothing to upload. A house alone is the Home button's.
+local BUILD_HOUSE = "BuildHouse"
+local BUILD_PARTS: { [string]: string } = { House = "TabBuildings", Hammer = "Build" }
+local function drawBuildHouse(parent: GuiObject, faded: boolean): GuiObject
+	local box = Instance.new("Frame")
+	box.Name = "Icon"
+	box.BackgroundTransparency = 1
+	box.Size = UDim2.fromScale(1, 1)
+	box.Parent = parent
+	local function layer(name: string, side: number, x: number, y: number)
+		local part = Instance.new("Frame")
+		part.Name = name
+		part.BackgroundTransparency = 1
+		part.Position = UDim2.fromScale(x, y)
+		part.Size = UDim2.fromScale(side, side)
+		part.Parent = box
+		Icons.draw(BUILD_PARTS[name], part, faded)
+	end
+	layer("House", 0.84, 0.16, 0)
+	layer("Hammer", 0.62, 0, 0.38)
+	return box
+end
+
 function Icons.draw(name: string, parent: GuiObject, faded: boolean?): GuiObject
 	local old = parent:FindFirstChild("Icon")
 	if old then
@@ -1146,6 +1218,9 @@ function Icons.draw(name: string, parent: GuiObject, faded: boolean?): GuiObject
 	end
 	if name == PEOPLE_MARK then
 		return drawPeople(parent, fade)
+	end
+	if name == BUILD_HOUSE then
+		return drawBuildHouse(parent, faded == true)
 	end
 	local boostWord = BOOST_WORDS[name]
 	if boostWord then
@@ -1170,21 +1245,91 @@ function Icons.draw(name: string, parent: GuiObject, faded: boolean?): GuiObject
 	return drawStandIn(name, parent, fade)
 end
 
--- (switch hudReady, issue 3872) Icon `name` in `parent` as Icons.draw puts it, with its drawn stand-in under it for as
--- long as `late(image)` is true and the picture has not come down, so the place is never empty. Returns what draws
--- the cover again when `late` changes.
+-- (issue 3999; Derek 2026-12-22: "dev has random placeholder images on top of the proper images") Roblox turns a
+-- picture's IsLoaded true with no changed signal (seen in Studio for UI/PadKey too, issue 3882), so nothing here waits
+-- for that signal: whatever waits for a picture is looked at once a frame until it says it is done, and the frame
+-- hook is only there while something waits.
+local waiting: { () -> boolean } = {}
+local beat: RBXScriptConnection? = nil
+local function eachFrame(still: () -> boolean)
+	table.insert(waiting, still)
+	if beat then
+		return
+	end
+	beat = RunService.Heartbeat:Connect(function()
+		for i = #waiting, 1, -1 do
+			-- taken out before it is asked: one that errors is gone, and the rest are still looked at next frame
+			local still = table.remove(waiting, i) :: () -> boolean
+			if still() then
+				table.insert(waiting, still)
+			end
+		end
+		if #waiting == 0 and beat then
+			beat:Disconnect()
+			beat = nil
+		end
+	end)
+end
+
+-- Calls `fn` once when `label`'s picture can be drawn: at once when it is in already (or where IsLoaded is not known,
+-- the UI gate), else in the frame it lands. Never for a label that is destroyed first. `label` stands in its parent.
+function Icons.whenIn(label: ImageLabel, fn: () -> ())
+	-- read as any: false until Roblox can draw it, nil where IsLoaded is not known
+	if (label :: any).IsLoaded ~= false then
+		fn()
+		return
+	end
+	eachFrame(function(): boolean
+		if label.Parent == nil then
+			return false
+		end
+		if (label :: any).IsLoaded ~= false then
+			fn()
+			return false
+		end
+		return true
+	end)
+end
+
+-- (switch hudReady, issue 3872) Icon `name` in `parent` as Icons.draw puts it, with its drawn stand-in over it for as
+-- long as `late(image)` is true and the picture has not come down, so the place is never empty. While the stand-in is
+-- up the picture is looked at every frame, so it goes in the frame the picture lands (issue 3999). Returns what
+-- draws the cover again when `late` changes.
 function Icons.drawCovered(
 	name: string,
 	parent: GuiObject,
 	late: (image: string) -> boolean
 ): () -> ()
 	local icon = Icons.draw(name, parent)
+	if name == BUILD_HOUSE then
+		-- two pictures, each with its own cover (issue 3982)
+		local looks: { () -> () } = {}
+		for part, art in BUILD_PARTS do
+			local place = icon:FindFirstChild(part)
+			if place and place:IsA("GuiObject") then
+				table.insert(looks, Icons.drawCovered(art, place :: GuiObject, late))
+			end
+		end
+		return function()
+			for _, look in looks do
+				look()
+			end
+		end
+	end
 	if not icon:IsA("ImageLabel") then
 		return function() end
 	end
 	local label = icon :: ImageLabel
 	local cover: Frame? = nil
-	local function look()
+	local watched = false
+	local look: () -> ()
+	-- the frame look, for as long as the stand-in is up
+	local function still(): boolean
+		look()
+		watched = cover ~= nil
+		return watched
+	end
+	function look()
 		-- read as any: false until Roblox can draw it, nil where IsLoaded is not known (the UI gate)
 		local want = label.Parent ~= nil and (label :: any).IsLoaded == false and late(label.Image)
 		if want and cover == nil then
@@ -1199,8 +1344,11 @@ function Icons.drawCovered(
 			cover:Destroy()
 			cover = nil
 		end
+		if cover and not watched then
+			watched = true
+			eachFrame(still)
+		end
 	end
-	label:GetPropertyChangedSignal("IsLoaded"):Connect(look)
 	label.AncestryChanged:Connect(look) -- failed: Icons put the stand-in in its place, so the cover goes
 	look()
 	return look

@@ -1,0 +1,1 @@
+- `slotsFill` (issue 3880): the Pets window's slot list is as tall as its column, so a short phone shows a helper's row under You with no blank band below (a 705 x 338 phone showed only You). Needs petsWindow. May go live once Derek has opened Pets on a phone on dev, with a crate held, and seen the helpers' rows.

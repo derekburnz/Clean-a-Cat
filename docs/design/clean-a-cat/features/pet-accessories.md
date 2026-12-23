@@ -17,8 +17,8 @@ Face and back pieces are made at cat size and sized by the pet's `OutfitScale`. 
 
 ## Where they come from
 - Winter Bells: Snow goggles 700 bells, Cozy cape 900 bells in the booth shop (and as presents). While the snow globe runs they sit on its shard card at 100 and 150 shards. They are never in the roll pool, so the odds shown do not change. They count toward the collection bonus like other Winter Bells looks.
-- Adventure Pack, 399 Robux: Explorer pack, Bandana, Round glasses.
-- Dreamy Pack, 599 Robux: Fairy wings, Heart shades, Bell collar.
+- Adventure Pack, 199 Robux: Explorer pack, Bandana, Round glasses.
+- Dreamy Pack, 199 Robux: Fairy wings, Heart shades, Bell collar.
 - Packs are developer products, bought once, looks only, never on sale, every item shown on the card before the buy. No luck, no coins.
 
 ## Screens

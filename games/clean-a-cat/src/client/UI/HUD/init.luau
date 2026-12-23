@@ -263,7 +263,14 @@ local function shownSteps(): { number }
 		table.insert(stages, step.stage)
 	end
 	local brushLast = table.find(plan, LaterStepRules.BRUSH_LAST) ~= nil
-	for _, index in LaterStepRules.barOrder(stages, brushLast) do
+	-- (sprayFirst, issue 3905) the perfume just before the bow, when the wash says so
+	local SprayFirstRules = require(Shared:WaitForChild("SprayFirstRules"))
+	local order = SprayFirstRules.order(
+		LaterStepRules.barOrder(stages, brushLast),
+		stages,
+		table.find(plan, SprayFirstRules.PLAN) ~= nil
+	)
+	for _, index in order do
 		local step = HUD.STEPS[index]
 		if step.stage == "fluffed" and noBows then
 			continue
@@ -612,6 +619,15 @@ local function redraw()
 				icon = iconOf(step, if place == current then meterStep else nil),
 				say = word,
 			})
+			-- (washTidy, issue 3893) the dry has a row of its own: the step after it keeps its row under it
+			if
+				oneList
+				and place == current
+				and meterStep == "dry"
+				and LiveFlags.isOn("washTidy") -- WashTidyRules.FLAG
+			then
+				table.insert(listSteps, { icon = iconOf(step), say = sayOf(step) })
+			end
 		end
 	end
 	StepList.set(listSteps, current or 0)
@@ -1268,7 +1284,8 @@ end
 local DRAG_STAGES = { dirty = true, clean = true, bath = true, claws = true, perfume = true }
 function HUD.toolIcon(): string?
 	local now = stage
-	if now == nil or not DRAG_STAGES[now] then
+	-- (sprayFirst) the hand dry runs in the perfume's place on the list: no bottle under the finger yet
+	if now == nil or not DRAG_STAGES[now] or (now == "perfume" and meterStep == "dry") then
 		return nil
 	end
 	for _, step in HUD.STEPS do

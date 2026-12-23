@@ -2,7 +2,8 @@
 name: window-parts
 description: Derek's calls on what goes inside a window: claims, buttons, rewards, odds, arrows. Read before any window or menu work.
 tags: [vault, preferences, ui, menus]
-areas: [ui, design]
+areas: []
+match: ["claim", "reward picture", "reward card", "odds", "arrow", "locked", "maxed", "balance", "action button", "step list", "recap"]
 ---
 # Inside a window
 
@@ -18,7 +19,7 @@ Size, place and opening rules: [menus-and-windows](menus-and-windows.md). Single
 - **A currency window shows the player's balance in the top right corner;** an end date sits in one clear place near the title. (2026-12-19, Winter Bells window)
 - **Odds are easy to read:** a clear odds button (a plain "%" or dice picture with the word Odds) and an odds list in big rows, each with the prize picture, its name and its chance. (2026-12-19, Snow Globe; the Daily "%" badge 2026-12-17, issue 3505)
 - **The lower part of a window is as clear as the top:** pity, shard shop and results each get a titled card. "the bottom of the snow globe menu is poorly designed", "no need for the bottom part of the menu to be so unclear also for gacha" (2026-12-19, issue 3587, switch `eventClear`)
-- **Claims go oldest first** (the oldest waiting door, day or gift opens first). (2026-12-16)
+- **Claims go oldest first** (the oldest waiting day or gift opens first). (2026-12-16) Not the advent calendar: only today's door (US Eastern date) can be claimed. "don't let users claim previous days for advent just their current day" (2026-12-21, issue 3802, switch `adventToday`)
 - **A locked row shows why** it is locked, with a picture. "Locked" alone is not enough: "Needs Cat Hotel" beside the hotel's picture (switch `lockWhy`, issue 3308). (2026-12-16)
 - **Big obvious action buttons,** "not just small in the right side of box", fine on every device; a ready build is finished from its own row too (switches `bigBuild`, `rowFinish`, issue 3355). A prompt that only opens a window opens at a tap, no hold (issue 3346). (2026-12-16)
 - **Arrows are real arrows on the exact button** and go once it is started: a ready build points to Upgrades, then to its Finish button (switches `goStarted`, `readyArrow`, issue 3356). (2026-12-16)
@@ -27,3 +28,4 @@ Size, place and opening rules: [menus-and-windows](menus-and-windows.md). Single
 - No pop-up over a full-screen menu except a warning or a purchase confirmation.
 - **A button works on the first tap.** No hidden second-tap step on Finish now: "sometimes top finish button ... doesn't always work right away" (2026-12-21, issue 3808, `finishOneTap`)
 - **Never a "+0%" line,** and no button over a card's lines: "this pet said +0% money which looks bugged", "fuse showing overtop of buffs" (2026-12-22, issue 3873, switch `petTileClear`)
+- **A maxed upgrade stays in the list and says Maxed,** it never disappears: "when its maxed switch the buy button to be a Maxed" (2026-12-16, issue 3362), "bow upgrade in tools dissapeared instead of showing" (2026-12-22, issue 4013, switch `toolsMaxed`). A finished build still leaves the list (`builtGone`).

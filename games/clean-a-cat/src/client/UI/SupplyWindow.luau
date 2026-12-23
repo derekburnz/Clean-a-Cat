@@ -21,6 +21,7 @@ local TextService = game:GetService("TextService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local GapTidyRules = require(Shared:WaitForChild("GapTidyRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local RoomFillRules = require(Shared:WaitForChild("RoomFillRules"))
 local SupplyRules = require(Shared:WaitForChild("SupplyRules"))
@@ -29,6 +30,7 @@ local SupplyViewRules = require(Shared:WaitForChild("SupplyViewRules"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
 local RoomFill = require(script.Parent:WaitForChild("RoomFill"))
+local ShortLook = require(script.Parent:WaitForChild("ShortLook"))
 local Window = require(script.Parent:WaitForChild("Window"))
 
 local SupplyWindow = {}
@@ -189,6 +191,22 @@ local function fillOdds(row: Row, height: number, tight: boolean?)
 	end
 end
 
+-- (gapTidy) a row drawn `grow` times its size, everything in it alike
+local GROW_NAME = "Grow"
+local function growRow(row: Row, grow: number)
+	local scale = row.frame:FindFirstChild(GROW_NAME) :: UIScale?
+	if grow <= 1 then
+		if scale then
+			scale:Destroy()
+		end
+		return
+	end
+	local made: UIScale = scale or Instance.new("UIScale")
+	made.Name = GROW_NAME
+	made.Scale = grow
+	made.Parent = row.frame
+end
+
 local function redraw()
 	local p = parts
 	if p == nil then
@@ -204,14 +222,27 @@ local function redraw()
 	-- (roomFill, issue 3646) the rows spread over the room the tab group's frame (the Build tab's) leaves under
 	-- them: as much more above, between and below them, so no blank band shows under the last one
 	local fill = RoomFill.spare(p.window)
-	local share = RoomFillRules.gap(fill, #p.rows, rowH)
-	Window.filled(p.window, share * (#p.rows + 1))
+	-- (gapTidy, issue 3895) on a tablet or a PC the rows themselves grow into that room, close together from the top
+	local grow = 1
+	local share = 0
+	if LiveFlags.isOn(GapTidyRules.FLAG) and not short then
+		local held = #p.rows * rowH
+		for _, row in p.rows do
+			held += if row.odds then ODDS + 4 else 0
+		end
+		grow = GapTidyRules.rowGrow(fill, held, width - 2 * s.pad)
+		Window.filled(p.window, math.ceil(held * (grow - 1)))
+	else
+		share = RoomFillRules.gap(fill, #p.rows, rowH)
+		Window.filled(p.window, share * (#p.rows + 1))
+	end
 	local pad = UDim.new(0, s.pad)
 	p.pad.PaddingLeft, p.pad.PaddingRight, p.pad.PaddingTop, p.pad.PaddingBottom =
 		pad, pad, UDim.new(0, s.pad + share), UDim.new(0, s.pad + share)
 	p.stack.Padding = UDim.new(0, s.gap + share)
-	local inner = width - 2 * s.pad
+	local inner = math.floor((width - 2 * s.pad) / grow)
 	for _, row in p.rows do
+		growRow(row, grow)
 		local shop = LiveFlags.isOn(SupplyRules.SHOP_FLAG)
 		local info = SupplyRules.info(row.item, shop) :: SupplyRules.Info
 		local held = shownHeld[row.item] or 0
@@ -310,12 +341,23 @@ local function redraw()
 			buy.Position = UDim2.fromOffset(inner - 10 - buyW, buttonY)
 			buy.TextSize = 22
 			local price = info.price or 0
-			local can = SupplyRules.count(shownHeld, row.item) + (info.pack or 0) <= SupplyRules.MAX
-				and shownCoins >= price
-			if can then
+			local room = SupplyRules.count(shownHeld, row.item) + (info.pack or 0)
+				<= SupplyRules.MAX
+			-- (shortEvery, issue 4017) too few coins is the clear red; a full shelf stays pale
+			local red = room and shownCoins < price and ShortLook.every()
+			if red then
+				paint(buy, ShortLook.face(SOFT_TOP, SOFT_BOTTOM))
+			elseif room and shownCoins >= price then
 				paint(buy, GOLD_TOP, GOLD_BOTTOM)
 			else
 				paint(buy, SOFT_TOP, SOFT_BOTTOM)
+			end
+			buy.TextColor3 = if red then Kit.WHITE else Kit.INK
+			for _, name in { "Amount", "Price" } do
+				local label = buy:FindFirstChild(name)
+				if label and label:IsA("TextLabel") then
+					ShortLook.words(label :: TextLabel, red)
+				end
 			end
 			buy.Text = `    {price}` -- room for the coin in front
 			local plus = buy:FindFirstChild("Plus")

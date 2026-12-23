@@ -3152,6 +3152,55 @@
       "CFrame": {
        "CFrame": {
         "position": [
+         -7.75,
+         8.475,
+         32.5
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          1.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.0,
+          1.0
+         ]
+        ]
+       }
+      },
+      "Size": [
+       33.5,
+       16.05,
+       1.0
+      ],
+      "Color": [
+       1.0,
+       0.9647,
+       0.9255
+      ],
+      "Material": "SmoothPlastic",
+      "Anchored": true,
+      "CanCollide": true,
+      "CanTouch": false,
+      "CastShadow": true,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     }
+    },
+    {
+     "name": "CleanACat_Area_SpaPlotInside_Wall",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
          12.0,
          12.995,
          32.5
@@ -3178,153 +3227,6 @@
       "Size": [
        6.04,
        6.99,
-       1.0
-      ],
-      "Color": [
-       1.0,
-       0.9647,
-       0.9255
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": true,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_SpaPlotInside_Wall",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         3.0,
-         8.475,
-         32.5
-        ],
-        "orientation": [
-         [
-          1.0,
-          0.0,
-          0.0
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       12.0,
-       16.05,
-       1.0
-      ],
-      "Color": [
-       1.0,
-       0.9647,
-       0.9255
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": true,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_SpaPlotInside_Wall",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         -7.0,
-         12.995,
-         32.5
-        ],
-        "orientation": [
-         [
-          1.0,
-          0.0,
-          0.0
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       8.04,
-       6.99,
-       1.0
-      ],
-      "Color": [
-       1.0,
-       0.9647,
-       0.9255
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": true,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_SpaPlotInside_Wall",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         -17.75,
-         8.475,
-         32.5
-        ],
-        "orientation": [
-         [
-          1.0,
-          0.0,
-          0.0
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       13.5,
-       16.05,
        1.0
       ],
       "Color": [
@@ -4020,7 +3922,7 @@
    },
    "children": [
     {
-     "name": "CleanACat_Area_SpaPlotInside_Trim",
+     "name": "CleanACat_Area_SpaPlotInside_Show_TierOnly1_Trim",
      "className": "Part",
      "properties": {
       "CFrame": {
@@ -4098,7 +4000,7 @@
      }
     },
     {
-     "name": "CleanACat_Area_SpaPlotInside_Trim",
+     "name": "CleanACat_Area_SpaPlotInside_Show_TierOnly1_Trim",
      "className": "Part",
      "properties": {
       "CFrame": {
@@ -4147,7 +4049,7 @@
      }
     },
     {
-     "name": "CleanACat_Area_SpaPlotInside_Trim",
+     "name": "CleanACat_Area_SpaPlotInside_Show_TierOnly1_Trim",
      "className": "Part",
      "properties": {
       "CFrame": {
@@ -4196,7 +4098,7 @@
      }
     },
     {
-     "name": "CleanACat_Area_SpaPlotInside_Trim",
+     "name": "CleanACat_Area_SpaPlotInside_Show_TierOnly1_Trim",
      "className": "Part",
      "properties": {
       "CFrame": {
@@ -4245,7 +4147,7 @@
      }
     },
     {
-     "name": "CleanACat_Area_SpaPlotInside_Trim",
+     "name": "CleanACat_Area_SpaPlotInside_Show_TierOnly1_Trim",
      "className": "Part",
      "properties": {
       "CFrame": {
@@ -4294,7 +4196,7 @@
      }
     },
     {
-     "name": "CleanACat_Area_SpaPlotInside_Trim",
+     "name": "CleanACat_Area_SpaPlotInside_Show_TierOnly1_Trim",
      "className": "Part",
      "properties": {
       "CFrame": {
@@ -4343,7 +4245,7 @@
      }
     },
     {
-     "name": "CleanACat_Area_SpaPlotInside_Trim",
+     "name": "CleanACat_Area_SpaPlotInside_Show_TierOnly1_Trim",
      "className": "Part",
      "properties": {
       "CFrame": {
@@ -4392,7 +4294,7 @@
      }
     },
     {
-     "name": "CleanACat_Area_SpaPlotInside_Trim",
+     "name": "CleanACat_Area_SpaPlotInside_Show_TierOnly1_Trim",
      "className": "Part",
      "properties": {
       "CFrame": {
@@ -4441,7 +4343,7 @@
      }
     },
     {
-     "name": "CleanACat_Area_SpaPlotInside_Trim",
+     "name": "CleanACat_Area_SpaPlotInside_Show_TierOnly1_Trim",
      "className": "Part",
      "properties": {
       "CFrame": {
@@ -4490,7 +4392,7 @@
      }
     },
     {
-     "name": "CleanACat_Area_SpaPlotInside_Trim",
+     "name": "CleanACat_Area_SpaPlotInside_Show_TierOnly1_Trim",
      "className": "Part",
      "properties": {
       "CFrame": {
@@ -4539,7 +4441,7 @@
      }
     },
     {
-     "name": "CleanACat_Area_SpaPlotInside_Trim",
+     "name": "CleanACat_Area_SpaPlotInside_Show_TierOnly1_Trim",
      "className": "Part",
      "properties": {
       "CFrame": {
@@ -4616,7 +4518,7 @@
      }
     }
    },
-   "name": "CleanACat_Area_SpaPlotInside_Trim"
+   "name": "CleanACat_Area_SpaPlotInside_Show_TierOnly1_Trim"
   },
   {
    "className": "Model",
@@ -4807,7 +4709,7 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         3.0,
+         -8.015,
          1.984,
          33.08
         ],
@@ -4831,56 +4733,7 @@
        }
       },
       "Size": [
-       12.06,
-       3.0,
-       0.2
-      ],
-      "Color": [
-       1.0,
-       0.702,
-       0.7804
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_SpaPlotInside_Bands",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         -18.015,
-         1.984,
-         33.08
-        ],
-        "orientation": [
-         [
-          1.0,
-          0.0,
-          0.0
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       14.09,
+       34.09,
        3.0,
        0.2
       ],
@@ -5054,56 +4907,7 @@
         "position": [
          23.9035,
          1.925,
-         -12.0
-        ],
-        "orientation": [
-         [
-          1.0,
-          0.0,
-          0.0
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       0.217,
-       2.07,
-       0.09
-      ],
-      "Color": [
-       0.5608,
-       0.8275,
-       0.7569
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_SpaPlotInside_Bands",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         23.9035,
-         1.925,
-         -8.0
+         -10.0
         ],
         "orientation": [
          [
@@ -5201,56 +5005,7 @@
         "position": [
          23.9035,
          1.925,
-         0.0
-        ],
-        "orientation": [
-         [
-          1.0,
-          0.0,
-          0.0
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       0.217,
-       2.07,
-       0.09
-      ],
-      "Color": [
-       0.5608,
-       0.8275,
-       0.7569
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_SpaPlotInside_Bands",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         23.9035,
-         1.925,
-         4.0
+         2.0
         ],
         "orientation": [
          [
@@ -5348,56 +5103,7 @@
         "position": [
          23.9035,
          1.925,
-         12.0
-        ],
-        "orientation": [
-         [
-          1.0,
-          0.0,
-          0.0
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       0.217,
-       2.07,
-       0.09
-      ],
-      "Color": [
-       0.5608,
-       0.8275,
-       0.7569
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_SpaPlotInside_Bands",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         23.9035,
-         1.925,
-         16.0
+         14.0
         ],
         "orientation": [
          [
@@ -5495,56 +5201,7 @@
         "position": [
          23.9035,
          1.925,
-         24.0
-        ],
-        "orientation": [
-         [
-          1.0,
-          0.0,
-          0.0
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       0.217,
-       2.07,
-       0.09
-      ],
-      "Color": [
-       0.5608,
-       0.8275,
-       0.7569
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_SpaPlotInside_Bands",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         23.9035,
-         1.925,
-         28.0
+         26.0
         ],
         "orientation": [
          [
@@ -5740,56 +5397,7 @@
         "position": [
          -23.9035,
          1.929,
-         -12.0
-        ],
-        "orientation": [
-         [
-          1.0,
-          0.0,
-          0.0
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       0.217,
-       2.07,
-       0.09
-      ],
-      "Color": [
-       0.5608,
-       0.8275,
-       0.7569
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_SpaPlotInside_Bands",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         -23.9035,
-         1.929,
-         -8.0
+         -10.0
         ],
         "orientation": [
          [
@@ -5887,56 +5495,7 @@
         "position": [
          -23.9035,
          1.929,
-         0.0
-        ],
-        "orientation": [
-         [
-          1.0,
-          0.0,
-          0.0
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       0.217,
-       2.07,
-       0.09
-      ],
-      "Color": [
-       0.5608,
-       0.8275,
-       0.7569
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_SpaPlotInside_Bands",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         -23.9035,
-         1.929,
-         4.0
+         2.0
         ],
         "orientation": [
          [
@@ -6034,56 +5593,7 @@
         "position": [
          -23.9035,
          1.929,
-         12.0
-        ],
-        "orientation": [
-         [
-          1.0,
-          0.0,
-          0.0
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       0.217,
-       2.07,
-       0.09
-      ],
-      "Color": [
-       0.5608,
-       0.8275,
-       0.7569
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_SpaPlotInside_Bands",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         -23.9035,
-         1.929,
-         16.0
+         14.0
         ],
         "orientation": [
          [
@@ -6181,56 +5691,7 @@
         "position": [
          -23.9035,
          1.929,
-         24.0
-        ],
-        "orientation": [
-         [
-          1.0,
-          0.0,
-          0.0
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       0.217,
-       2.07,
-       0.09
-      ],
-      "Color": [
-       0.5608,
-       0.8275,
-       0.7569
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_SpaPlotInside_Bands",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         -23.9035,
-         1.929,
-         28.0
+         26.0
         ],
         "orientation": [
          [
@@ -6473,7 +5934,7 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         3.0,
+         -7.385,
          1.745,
          31.92
         ],
@@ -6497,7 +5958,7 @@
        }
       },
       "Size": [
-       12.06,
+       32.83,
        2.5,
        0.2
       ],
@@ -6522,7 +5983,7 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         3.0,
+         -7.385,
          0.7095,
          31.892
         ],
@@ -6546,7 +6007,7 @@
        }
       },
       "Size": [
-       11.94,
+       32.71,
        0.437,
        0.284
       ],
@@ -6571,7 +6032,7 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         3.0,
+         -7.375,
          3.078,
          31.88
         ],
@@ -6595,7 +6056,7 @@
        }
       },
       "Size": [
-       11.94,
+       32.69,
        0.26,
        0.3
       ],
@@ -6620,7 +6081,7 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         5.0,
+         3.5,
          1.933,
          31.9035
         ],
@@ -6669,7 +6130,7 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         1.0,
+         -2.0,
          1.933,
          31.9035
         ],
@@ -6718,154 +6179,7 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         -17.385,
-         1.745,
-         31.92
-        ],
-        "orientation": [
-         [
-          1.0,
-          0.0,
-          0.0
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       12.83,
-       2.5,
-       0.2
-      ],
-      "Color": [
-       0.6588,
-       0.902,
-       0.8118
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_SpaPlotInside_Bands",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         -17.385,
-         0.7095,
-         31.892
-        ],
-        "orientation": [
-         [
-          1.0,
-          0.0,
-          0.0
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       12.71,
-       0.437,
-       0.284
-      ],
-      "Color": [
-       0.5608,
-       0.8275,
-       0.7569
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_SpaPlotInside_Bands",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         -17.375,
-         3.078,
-         31.88
-        ],
-        "orientation": [
-         [
-          1.0,
-          0.0,
-          0.0
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       12.69,
-       0.26,
-       0.3
-      ],
-      "Color": [
-       1.0,
-       0.9765,
-       0.949
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_SpaPlotInside_Bands",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         -15.3333,
+         -7.5,
          1.933,
          31.9035
         ],
@@ -6914,7 +6228,56 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         -19.6667,
+         -13.0,
+         1.933,
+         31.9035
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          1.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.0,
+          1.0
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.09,
+       2.07,
+       0.217
+      ],
+      "Color": [
+       0.5608,
+       0.8275,
+       0.7569
+      ],
+      "Material": "SmoothPlastic",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": true,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     }
+    },
+    {
+     "name": "CleanACat_Area_SpaPlotInside_Bands",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -18.5,
          1.933,
          31.9035
         ],
@@ -7110,56 +6473,7 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         19.8333,
-         1.937,
-         -15.9035
-        ],
-        "orientation": [
-         [
-          1.0,
-          0.0,
-          0.0
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       0.09,
-       2.07,
-       0.217
-      ],
-      "Color": [
-       0.5608,
-       0.8275,
-       0.7569
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_SpaPlotInside_Bands",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         15.6667,
+         17.75,
          1.937,
          -15.9035
         ],
@@ -7257,56 +6571,7 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         7.3333,
-         1.937,
-         -15.9035
-        ],
-        "orientation": [
-         [
-          1.0,
-          0.0,
-          0.0
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       0.09,
-       2.07,
-       0.217
-      ],
-      "Color": [
-       0.5608,
-       0.8275,
-       0.7569
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_SpaPlotInside_Bands",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         3.1667,
+         5.25,
          1.937,
          -15.9035
         ],
@@ -7698,55 +6963,6 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         23.952,
-         15.88,
-         8.0
-        ],
-        "orientation": [
-         [
-          1.0,
-          0.0,
-          0.0
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       0.164,
-       0.18,
-       48.05
-      ],
-      "Color": [
-       1.0,
-       0.9765,
-       0.949
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_SpaPlotInside_Bands",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
          -23.885,
          16.219,
          8.0
@@ -7774,55 +6990,6 @@
        0.29,
        0.538,
        48.04
-      ],
-      "Color": [
-       1.0,
-       0.9765,
-       0.949
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_SpaPlotInside_Bands",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         -23.952,
-         15.88,
-         8.0
-        ],
-        "orientation": [
-         [
-          1.0,
-          0.0,
-          0.0
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       0.164,
-       0.18,
-       48.05
       ],
       "Color": [
        1.0,
@@ -7895,55 +7062,6 @@
        "CFrame": {
         "position": [
          0.0,
-         15.9025,
-         31.9595
-        ],
-        "orientation": [
-         [
-          1.0,
-          0.0,
-          0.0
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       47.88,
-       0.175,
-       0.149
-      ],
-      "Color": [
-       1.0,
-       0.9765,
-       0.949
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_SpaPlotInside_Bands",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         0.0,
          16.229,
          -15.895
         ],
@@ -7970,55 +7088,6 @@
        47.8,
        0.508,
        0.27
-      ],
-      "Color": [
-       1.0,
-       0.9765,
-       0.949
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_SpaPlotInside_Bands",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         0.0,
-         15.9025,
-         -15.9595
-        ],
-        "orientation": [
-         [
-          1.0,
-          0.0,
-          0.0
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       47.88,
-       0.175,
-       0.149
       ],
       "Color": [
        1.0,
@@ -9971,7 +9040,7 @@
         "position": [
          -10.0,
          0.515,
-         29.8986
+         29.9286
         ],
         "orientation": [
          [
@@ -9995,7 +9064,7 @@
       "Size": [
        3.98,
        0.05,
-       4.0628
+       4.1229
       ],
       "Color": [
        0.7608,
@@ -11113,6 +10182,256 @@
       "CFrame": {
        "CFrame": {
         "position": [
+         -7.0,
+         6.45,
+         31.8965
+        ],
+        "orientation": [
+         [
+          0.0,
+          -1.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.0,
+          1.0
+         ],
+         [
+          -1.0,
+          0.0,
+          0.0
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.283,
+       1.04,
+       1.04
+      ],
+      "Color": [
+       1.0,
+       0.9765,
+       0.949
+      ],
+      "Material": "SmoothPlastic",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": true,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth",
+      "Shape": "Cylinder"
+     }
+    },
+    {
+     "name": "CleanACat_Area_SpaPlotInside_Decor",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -6.38,
+         6.97,
+         31.906
+        ],
+        "orientation": [
+         [
+          0.0,
+          -1.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.0,
+          1.0
+         ],
+         [
+          -1.0,
+          0.0,
+          0.0
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.272,
+       0.4,
+       0.4
+      ],
+      "Color": [
+       1.0,
+       0.9765,
+       0.949
+      ],
+      "Material": "SmoothPlastic",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth",
+      "Shape": "Cylinder"
+     }
+    },
+    {
+     "name": "CleanACat_Area_SpaPlotInside_Decor",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -6.78,
+         7.31,
+         31.908
+        ],
+        "orientation": [
+         [
+          0.0,
+          -1.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.0,
+          1.0
+         ],
+         [
+          -1.0,
+          0.0,
+          0.0
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.276,
+       0.4,
+       0.4
+      ],
+      "Color": [
+       1.0,
+       0.9765,
+       0.949
+      ],
+      "Material": "SmoothPlastic",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth",
+      "Shape": "Cylinder"
+     }
+    },
+    {
+     "name": "CleanACat_Area_SpaPlotInside_Decor",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -7.22,
+         7.31,
+         31.91
+        ],
+        "orientation": [
+         [
+          0.0,
+          -1.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.0,
+          1.0
+         ],
+         [
+          -1.0,
+          0.0,
+          0.0
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.28,
+       0.4,
+       0.4
+      ],
+      "Color": [
+       1.0,
+       0.9765,
+       0.949
+      ],
+      "Material": "SmoothPlastic",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth",
+      "Shape": "Cylinder"
+     }
+    },
+    {
+     "name": "CleanACat_Area_SpaPlotInside_Decor",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -7.62,
+         6.97,
+         31.912
+        ],
+        "orientation": [
+         [
+          0.0,
+          -1.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.0,
+          1.0
+         ],
+         [
+          -1.0,
+          0.0,
+          0.0
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.284,
+       0.4,
+       0.4
+      ],
+      "Color": [
+       1.0,
+       0.9765,
+       0.949
+      ],
+      "Material": "SmoothPlastic",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth",
+      "Shape": "Cylinder"
+     }
+    },
+    {
+     "name": "CleanACat_Area_SpaPlotInside_Decor",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
          0.0,
          16.255,
          -9.0
@@ -11849,7 +11168,7 @@
        "CFrame": {
         "position": [
          5.0,
-         14.0,
+         14.06,
          17.0
         ],
         "orientation": [
@@ -11872,9 +11191,9 @@
        }
       },
       "Size": [
-       0.2,
-       1.6167,
-       1.6167
+       0.32,
+       1.52,
+       1.52
       ],
       "Color": [
        0.6588,
@@ -11899,7 +11218,7 @@
        "CFrame": {
         "position": [
          5.0,
-         14.2,
+         14.35,
          17.0
         ],
         "orientation": [
@@ -11922,59 +11241,9 @@
        }
       },
       "Size": [
-       0.2,
-       1.25,
-       1.25
-      ],
-      "Color": [
-       0.6588,
-       0.902,
-       0.8118
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Shape": "Cylinder"
-     }
-    },
-    {
-     "name": "CleanACat_Area_SpaPlotInside_Decor",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         5.0,
-         14.4,
-         17.0
-        ],
-        "orientation": [
-         [
-          0.0,
-          -1.0,
-          0.0
-         ],
-         [
-          1.0,
-          0.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       0.2,
-       0.8833,
-       0.8833
+       0.3,
+       0.96,
+       0.96
       ],
       "Color": [
        0.6588,
@@ -12048,7 +11317,7 @@
        "CFrame": {
         "position": [
          -10.0,
-         14.0,
+         14.06,
          17.0
         ],
         "orientation": [
@@ -12071,9 +11340,9 @@
        }
       },
       "Size": [
-       0.2,
-       1.6167,
-       1.6167
+       0.32,
+       1.52,
+       1.52
       ],
       "Color": [
        0.6588,
@@ -12098,7 +11367,7 @@
        "CFrame": {
         "position": [
          -10.0,
-         14.2,
+         14.35,
          17.0
         ],
         "orientation": [
@@ -12121,59 +11390,9 @@
        }
       },
       "Size": [
-       0.2,
-       1.25,
-       1.25
-      ],
-      "Color": [
-       0.6588,
-       0.902,
-       0.8118
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Shape": "Cylinder"
-     }
-    },
-    {
-     "name": "CleanACat_Area_SpaPlotInside_Decor",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         -10.0,
-         14.4,
-         17.0
-        ],
-        "orientation": [
-         [
-          0.0,
-          -1.0,
-          0.0
-         ],
-         [
-          1.0,
-          0.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       0.2,
-       0.8833,
-       0.8833
+       0.3,
+       0.96,
+       0.96
       ],
       "Color": [
        0.6588,
@@ -12247,7 +11466,7 @@
        "CFrame": {
         "position": [
          15.0,
-         14.0,
+         14.06,
          8.0
         ],
         "orientation": [
@@ -12270,9 +11489,9 @@
        }
       },
       "Size": [
-       0.2,
-       1.6167,
-       1.6167
+       0.32,
+       1.52,
+       1.52
       ],
       "Color": [
        0.6588,
@@ -12297,7 +11516,7 @@
        "CFrame": {
         "position": [
          15.0,
-         14.2,
+         14.35,
          8.0
         ],
         "orientation": [
@@ -12320,59 +11539,9 @@
        }
       },
       "Size": [
-       0.2,
-       1.25,
-       1.25
-      ],
-      "Color": [
-       0.6588,
-       0.902,
-       0.8118
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Shape": "Cylinder"
-     }
-    },
-    {
-     "name": "CleanACat_Area_SpaPlotInside_Decor",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         15.0,
-         14.4,
-         8.0
-        ],
-        "orientation": [
-         [
-          0.0,
-          -1.0,
-          0.0
-         ],
-         [
-          1.0,
-          0.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       0.2,
-       0.8833,
-       0.8833
+       0.3,
+       0.96,
+       0.96
       ],
       "Color": [
        0.6588,
@@ -12446,7 +11615,7 @@
        "CFrame": {
         "position": [
          14.0,
-         14.0,
+         14.06,
          25.0
         ],
         "orientation": [
@@ -12469,9 +11638,9 @@
        }
       },
       "Size": [
-       0.2,
-       1.6167,
-       1.6167
+       0.32,
+       1.52,
+       1.52
       ],
       "Color": [
        0.6588,
@@ -12496,7 +11665,7 @@
        "CFrame": {
         "position": [
          14.0,
-         14.2,
+         14.35,
          25.0
         ],
         "orientation": [
@@ -12519,59 +11688,9 @@
        }
       },
       "Size": [
-       0.2,
-       1.25,
-       1.25
-      ],
-      "Color": [
-       0.6588,
-       0.902,
-       0.8118
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Shape": "Cylinder"
-     }
-    },
-    {
-     "name": "CleanACat_Area_SpaPlotInside_Decor",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         14.0,
-         14.4,
-         25.0
-        ],
-        "orientation": [
-         [
-          0.0,
-          -1.0,
-          0.0
-         ],
-         [
-          1.0,
-          0.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       0.2,
-       0.8833,
-       0.8833
+       0.3,
+       0.96,
+       0.96
       ],
       "Color": [
        0.6588,
@@ -12645,7 +11764,7 @@
        "CFrame": {
         "position": [
          -15.0,
-         14.0,
+         14.06,
          25.0
         ],
         "orientation": [
@@ -12668,9 +11787,9 @@
        }
       },
       "Size": [
-       0.2,
-       1.6167,
-       1.6167
+       0.32,
+       1.52,
+       1.52
       ],
       "Color": [
        0.6588,
@@ -12695,7 +11814,7 @@
        "CFrame": {
         "position": [
          -15.0,
-         14.2,
+         14.35,
          25.0
         ],
         "orientation": [
@@ -12718,59 +11837,9 @@
        }
       },
       "Size": [
-       0.2,
-       1.25,
-       1.25
-      ],
-      "Color": [
-       0.6588,
-       0.902,
-       0.8118
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Shape": "Cylinder"
-     }
-    },
-    {
-     "name": "CleanACat_Area_SpaPlotInside_Decor",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         -15.0,
-         14.4,
-         25.0
-        ],
-        "orientation": [
-         [
-          0.0,
-          -1.0,
-          0.0
-         ],
-         [
-          1.0,
-          0.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       0.2,
-       0.8833,
-       0.8833
+       0.3,
+       0.96,
+       0.96
       ],
       "Color": [
        0.6588,
@@ -12844,7 +11913,7 @@
        "CFrame": {
         "position": [
          12.0,
-         14.0,
+         14.06,
          -9.0
         ],
         "orientation": [
@@ -12867,9 +11936,9 @@
        }
       },
       "Size": [
-       0.2,
-       1.6167,
-       1.6167
+       0.32,
+       1.52,
+       1.52
       ],
       "Color": [
        0.6588,
@@ -12894,7 +11963,7 @@
        "CFrame": {
         "position": [
          12.0,
-         14.2,
+         14.35,
          -9.0
         ],
         "orientation": [
@@ -12917,59 +11986,9 @@
        }
       },
       "Size": [
-       0.2,
-       1.25,
-       1.25
-      ],
-      "Color": [
-       0.6588,
-       0.902,
-       0.8118
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Shape": "Cylinder"
-     }
-    },
-    {
-     "name": "CleanACat_Area_SpaPlotInside_Decor",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         12.0,
-         14.4,
-         -9.0
-        ],
-        "orientation": [
-         [
-          0.0,
-          -1.0,
-          0.0
-         ],
-         [
-          1.0,
-          0.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       0.2,
-       0.8833,
-       0.8833
+       0.3,
+       0.96,
+       0.96
       ],
       "Color": [
        0.6588,
@@ -13043,7 +12062,7 @@
        "CFrame": {
         "position": [
          -10.0,
-         14.0,
+         14.06,
          -9.0
         ],
         "orientation": [
@@ -13066,9 +12085,9 @@
        }
       },
       "Size": [
-       0.2,
-       1.6167,
-       1.6167
+       0.32,
+       1.52,
+       1.52
       ],
       "Color": [
        0.6588,
@@ -13093,7 +12112,7 @@
        "CFrame": {
         "position": [
          -10.0,
-         14.2,
+         14.35,
          -9.0
         ],
         "orientation": [
@@ -13116,59 +12135,9 @@
        }
       },
       "Size": [
-       0.2,
-       1.25,
-       1.25
-      ],
-      "Color": [
-       0.6588,
-       0.902,
-       0.8118
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Shape": "Cylinder"
-     }
-    },
-    {
-     "name": "CleanACat_Area_SpaPlotInside_Decor",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         -10.0,
-         14.4,
-         -9.0
-        ],
-        "orientation": [
-         [
-          0.0,
-          -1.0,
-          0.0
-         ],
-         [
-          1.0,
-          0.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       0.2,
-       0.8833,
-       0.8833
+       0.3,
+       0.96,
+       0.96
       ],
       "Color": [
        0.6588,
@@ -15681,6 +14650,84 @@
       "CFrame": {
        "CFrame": {
         "position": [
+         -7.0,
+         6.7,
+         31.925
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          1.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.0,
+          1.0
+         ]
+        ]
+       }
+      },
+      "Size": [
+       3.4,
+       2.8,
+       0.21
+      ],
+      "Color": [
+       0.9647,
+       0.8745,
+       0.6275
+      ],
+      "Material": "SmoothPlastic",
+      "Anchored": true,
+      "CanCollide": true,
+      "CanTouch": false,
+      "CastShadow": true,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth",
+      "PivotOffset": {
+       "CFrame": {
+        "position": [
+         7.0,
+         -6.7,
+         -31.925
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          1.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.0,
+          1.0
+         ]
+        ]
+       }
+      }
+     },
+     "attributes": {
+      "Rojo_Id": "CleanACat_Area_SpaPlotInside/12"
+     }
+    },
+    {
+     "name": "CleanACat_Area_SpaPlotInside_WallArt",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
          -14.5,
          10.0,
          31.915
@@ -15721,22 +14768,23 @@
       "CastShadow": true,
       "TopSurface": "Smooth",
       "BottomSurface": "Smooth",
-      "Shape": "Cylinder",
-      "PivotOffset": {
+      "Shape": "Cylinder"
+     }
+    },
+    {
+     "name": "CleanACat_Area_SpaPlotInside_WallArt",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
        "CFrame": {
         "position": [
-         31.915,
-         -14.5,
-         -10.0
+         -7.0,
+         6.7,
+         31.917
         ],
         "orientation": [
          [
-          0.0,
-          0.0,
-          -1.0
-         ],
-         [
-          -1.0,
+          1.0,
           0.0,
           0.0
          ],
@@ -15744,13 +14792,32 @@
           0.0,
           1.0,
           0.0
+         ],
+         [
+          0.0,
+          0.0,
+          1.0
          ]
         ]
        }
-      }
-     },
-     "attributes": {
-      "Rojo_Id": "CleanACat_Area_SpaPlotInside/12"
+      },
+      "Size": [
+       2.9,
+       2.3,
+       0.234
+      ],
+      "Color": [
+       0.5608,
+       0.8275,
+       0.9961
+      ],
+      "Material": "SmoothPlastic",
+      "Anchored": true,
+      "CanCollide": true,
+      "CanTouch": false,
+      "CastShadow": true,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
      }
     }
    ],
@@ -17133,6 +16200,84 @@
       "CFrame": {
        "CFrame": {
         "position": [
+         -18.0,
+         1.8,
+         -17.5
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          1.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.0,
+          1.0
+         ]
+        ]
+       }
+      },
+      "Size": [
+       9.5,
+       0.36,
+       0.5
+      ],
+      "Color": [
+       0.3725,
+       0.7216,
+       0.3529
+      ],
+      "Material": "SmoothPlastic",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": true,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth",
+      "PivotOffset": {
+       "CFrame": {
+        "position": [
+         18.0,
+         -1.8,
+         17.5
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          1.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.0,
+          1.0
+         ]
+        ]
+       }
+      }
+     },
+     "attributes": {
+      "Rojo_Id": "CleanACat_Area_SpaPlotInside/16"
+     }
+    },
+    {
+     "name": "CleanACat_Area_SpaPlotInside_Show_Tier2_Outside_Flowers",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
          -13.4,
          1.95,
          -17.7
@@ -17165,84 +16310,6 @@
        1.0,
        0.702,
        0.7804
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "PivotOffset": {
-       "CFrame": {
-        "position": [
-         8.0964,
-         -10.8541,
-         17.7
-        ],
-        "orientation": [
-         [
-          0.7071,
-          0.7071,
-          0.0
-         ],
-         [
-          -0.7071,
-          0.7071,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ]
-        ]
-       }
-      }
-     },
-     "attributes": {
-      "Rojo_Id": "CleanACat_Area_SpaPlotInside/16"
-     }
-    },
-    {
-     "name": "CleanACat_Area_SpaPlotInside_Show_Tier2_Outside_Flowers",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         -13.85,
-         1.8,
-         -17.5
-        ],
-        "orientation": [
-         [
-          1.0,
-          0.0,
-          0.0
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       0.6,
-       0.36,
-       0.5
-      ],
-      "Color": [
-       0.3725,
-       0.7216,
-       0.3529
       ],
       "Material": "SmoothPlastic",
       "Anchored": true,
@@ -17309,55 +16376,6 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         -15.2833,
-         1.8,
-         -17.5
-        ],
-        "orientation": [
-         [
-          1.0,
-          0.0,
-          0.0
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       0.6,
-       0.36,
-       0.5
-      ],
-      "Color": [
-       0.3725,
-       0.7216,
-       0.3529
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_SpaPlotInside_Show_Tier2_Outside_Flowers",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
          -16.2667,
          1.95,
          -17.7
@@ -17390,55 +16408,6 @@
        0.5608,
        0.8275,
        0.9961
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_SpaPlotInside_Show_Tier2_Outside_Flowers",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         -16.7167,
-         1.8,
-         -17.5
-        ],
-        "orientation": [
-         [
-          1.0,
-          0.0,
-          0.0
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       0.6,
-       0.36,
-       0.5
-      ],
-      "Color": [
-       0.3725,
-       0.7216,
-       0.3529
       ],
       "Material": "SmoothPlastic",
       "Anchored": true,
@@ -17505,55 +16474,6 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         -18.15,
-         1.8,
-         -17.5
-        ],
-        "orientation": [
-         [
-          1.0,
-          0.0,
-          0.0
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       0.6,
-       0.36,
-       0.5
-      ],
-      "Color": [
-       0.3725,
-       0.7216,
-       0.3529
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_SpaPlotInside_Show_Tier2_Outside_Flowers",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
          -19.1333,
          1.95,
          -17.7
@@ -17586,55 +16506,6 @@
        0.9647,
        0.8745,
        0.6275
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_SpaPlotInside_Show_Tier2_Outside_Flowers",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         -19.5833,
-         1.8,
-         -17.5
-        ],
-        "orientation": [
-         [
-          1.0,
-          0.0,
-          0.0
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       0.6,
-       0.36,
-       0.5
-      ],
-      "Color": [
-       0.3725,
-       0.7216,
-       0.3529
       ],
       "Material": "SmoothPlastic",
       "Anchored": true,
@@ -17701,55 +16572,6 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         -21.0167,
-         1.8,
-         -17.5
-        ],
-        "orientation": [
-         [
-          1.0,
-          0.0,
-          0.0
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       0.6,
-       0.36,
-       0.5
-      ],
-      "Color": [
-       0.3725,
-       0.7216,
-       0.3529
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_SpaPlotInside_Show_Tier2_Outside_Flowers",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
          -22.0,
          1.95,
          -17.7
@@ -17782,55 +16604,6 @@
        1.0,
        0.702,
        0.7804
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_SpaPlotInside_Show_Tier2_Outside_Flowers",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         -22.45,
-         1.8,
-         -17.5
-        ],
-        "orientation": [
-         [
-          1.0,
-          0.0,
-          0.0
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       0.6,
-       0.36,
-       0.5
-      ],
-      "Color": [
-       0.3725,
-       0.7216,
-       0.3529
       ],
       "Material": "SmoothPlastic",
       "Anchored": true,
@@ -18050,8 +16823,8 @@
        "CFrame": {
         "position": [
          11.425,
-         11.06,
-         -17.12
+         10.3619,
+         -18.2
         ],
         "orientation": [
          [
@@ -18061,21 +16834,21 @@
          ],
          [
           0.0,
-          1.0,
-          0.0
+          0.8829,
+          0.4695
          ],
          [
           0.0,
-          0.0,
-          1.0
+          -0.4695,
+          0.8829
          ]
         ]
        }
       },
       "Size": [
-       21.39,
-       0.3,
-       0.3
+       21.15,
+       0.2,
+       2.7182
       ],
       "Color": [
        1.0,
@@ -18093,8 +16866,8 @@
        "CFrame": {
         "position": [
          -11.425,
-         -11.06,
-         17.12
+         -17.6934,
+         11.205
         ],
         "orientation": [
          [
@@ -18104,13 +16877,13 @@
          ],
          [
           0.0,
-          1.0,
-          0.0
+          0.8829,
+          -0.4695
          ],
          [
           0.0,
-          0.0,
-          1.0
+          0.4695,
+          0.8829
          ]
         ]
        }
@@ -18127,56 +16900,7 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         21.1865,
-         10.3549,
-         -18.2132
-        ],
-        "orientation": [
-         [
-          1.0,
-          0.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.8829,
-          0.4695
-         ],
-         [
-          0.0,
-          -0.4695,
-          0.8829
-         ]
-        ]
-       }
-      },
-      "Size": [
-       1.6269,
-       0.2,
-       2.7482
-      ],
-      "Color": [
-       1.0,
-       0.9765,
-       0.949
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_SpaPlotInside_Show_Tier2_Outside_Canopy",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         21.1865,
+         11.425,
          9.4839,
          -19.43
         ],
@@ -18200,7 +16924,7 @@
        }
       },
       "Size": [
-       1.5869,
+       21.11,
        0.6,
        0.12
       ],
@@ -18251,7 +16975,7 @@
       "Size": [
        1.6869,
        0.26,
-       2.7182
+       2.7682
       ],
       "Color": [
        0.6588,
@@ -18276,7 +17000,7 @@
         "position": [
          19.5596,
          9.4839,
-         -19.45
+         -19.44
         ],
         "orientation": [
          [
@@ -18300,110 +17024,12 @@
       "Size": [
        1.6469,
        0.64,
-       0.16
+       0.22
       ],
       "Color": [
        0.6588,
        0.902,
        0.8118
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_SpaPlotInside_Show_Tier2_Outside_Canopy",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         17.9327,
-         10.3549,
-         -18.2132
-        ],
-        "orientation": [
-         [
-          1.0,
-          0.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.8829,
-          0.4695
-         ],
-         [
-          0.0,
-          -0.4695,
-          0.8829
-         ]
-        ]
-       }
-      },
-      "Size": [
-       1.6269,
-       0.2,
-       2.7482
-      ],
-      "Color": [
-       1.0,
-       0.9765,
-       0.949
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_SpaPlotInside_Show_Tier2_Outside_Canopy",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         17.9327,
-         9.4839,
-         -19.43
-        ],
-        "orientation": [
-         [
-          1.0,
-          0.0,
-          0.0
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       1.5869,
-       0.6,
-       0.12
-      ],
-      "Color": [
-       1.0,
-       0.9765,
-       0.949
       ],
       "Material": "SmoothPlastic",
       "Anchored": true,
@@ -18447,7 +17073,7 @@
       "Size": [
        1.6869,
        0.26,
-       2.7182
+       2.7682
       ],
       "Color": [
        0.6588,
@@ -18472,7 +17098,7 @@
         "position": [
          16.3058,
          9.4839,
-         -19.45
+         -19.44
         ],
         "orientation": [
          [
@@ -18496,110 +17122,12 @@
       "Size": [
        1.6469,
        0.64,
-       0.16
+       0.22
       ],
       "Color": [
        0.6588,
        0.902,
        0.8118
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_SpaPlotInside_Show_Tier2_Outside_Canopy",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         14.6788,
-         10.3549,
-         -18.2132
-        ],
-        "orientation": [
-         [
-          1.0,
-          0.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.8829,
-          0.4695
-         ],
-         [
-          0.0,
-          -0.4695,
-          0.8829
-         ]
-        ]
-       }
-      },
-      "Size": [
-       1.6269,
-       0.2,
-       2.7482
-      ],
-      "Color": [
-       1.0,
-       0.9765,
-       0.949
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_SpaPlotInside_Show_Tier2_Outside_Canopy",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         14.6788,
-         9.4839,
-         -19.43
-        ],
-        "orientation": [
-         [
-          1.0,
-          0.0,
-          0.0
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       1.5869,
-       0.6,
-       0.12
-      ],
-      "Color": [
-       1.0,
-       0.9765,
-       0.949
       ],
       "Material": "SmoothPlastic",
       "Anchored": true,
@@ -18643,7 +17171,7 @@
       "Size": [
        1.6869,
        0.26,
-       2.7182
+       2.7682
       ],
       "Color": [
        0.6588,
@@ -18668,7 +17196,7 @@
         "position": [
          13.0519,
          9.4839,
-         -19.45
+         -19.44
         ],
         "orientation": [
          [
@@ -18692,110 +17220,12 @@
       "Size": [
        1.6469,
        0.64,
-       0.16
+       0.22
       ],
       "Color": [
        0.6588,
        0.902,
        0.8118
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_SpaPlotInside_Show_Tier2_Outside_Canopy",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         11.425,
-         10.3549,
-         -18.2132
-        ],
-        "orientation": [
-         [
-          1.0,
-          0.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.8829,
-          0.4695
-         ],
-         [
-          0.0,
-          -0.4695,
-          0.8829
-         ]
-        ]
-       }
-      },
-      "Size": [
-       1.6269,
-       0.2,
-       2.7482
-      ],
-      "Color": [
-       1.0,
-       0.9765,
-       0.949
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_SpaPlotInside_Show_Tier2_Outside_Canopy",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         11.425,
-         9.4839,
-         -19.43
-        ],
-        "orientation": [
-         [
-          1.0,
-          0.0,
-          0.0
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       1.5869,
-       0.6,
-       0.12
-      ],
-      "Color": [
-       1.0,
-       0.9765,
-       0.949
       ],
       "Material": "SmoothPlastic",
       "Anchored": true,
@@ -18839,7 +17269,7 @@
       "Size": [
        1.6869,
        0.26,
-       2.7182
+       2.7682
       ],
       "Color": [
        0.6588,
@@ -18864,7 +17294,7 @@
         "position": [
          9.7981,
          9.4839,
-         -19.45
+         -19.44
         ],
         "orientation": [
          [
@@ -18888,110 +17318,12 @@
       "Size": [
        1.6469,
        0.64,
-       0.16
+       0.22
       ],
       "Color": [
        0.6588,
        0.902,
        0.8118
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_SpaPlotInside_Show_Tier2_Outside_Canopy",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         8.1712,
-         10.3549,
-         -18.2132
-        ],
-        "orientation": [
-         [
-          1.0,
-          0.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.8829,
-          0.4695
-         ],
-         [
-          0.0,
-          -0.4695,
-          0.8829
-         ]
-        ]
-       }
-      },
-      "Size": [
-       1.6269,
-       0.2,
-       2.7482
-      ],
-      "Color": [
-       1.0,
-       0.9765,
-       0.949
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_SpaPlotInside_Show_Tier2_Outside_Canopy",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         8.1712,
-         9.4839,
-         -19.43
-        ],
-        "orientation": [
-         [
-          1.0,
-          0.0,
-          0.0
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       1.5869,
-       0.6,
-       0.12
-      ],
-      "Color": [
-       1.0,
-       0.9765,
-       0.949
       ],
       "Material": "SmoothPlastic",
       "Anchored": true,
@@ -19035,7 +17367,7 @@
       "Size": [
        1.6869,
        0.26,
-       2.7182
+       2.7682
       ],
       "Color": [
        0.6588,
@@ -19060,7 +17392,7 @@
         "position": [
          6.5442,
          9.4839,
-         -19.45
+         -19.44
         ],
         "orientation": [
          [
@@ -19084,7 +17416,7 @@
       "Size": [
        1.6469,
        0.64,
-       0.16
+       0.22
       ],
       "Color": [
        0.6588,
@@ -19107,107 +17439,9 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         4.9173,
-         10.3479,
-         -18.2264
-        ],
-        "orientation": [
-         [
-          1.0,
-          0.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.8829,
-          0.4695
-         ],
-         [
-          0.0,
-          -0.4695,
-          0.8829
-         ]
-        ]
-       }
-      },
-      "Size": [
-       1.6269,
-       0.2,
-       2.7782
-      ],
-      "Color": [
-       1.0,
-       0.9765,
-       0.949
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_SpaPlotInside_Show_Tier2_Outside_Canopy",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         4.9173,
-         9.4839,
-         -19.43
-        ],
-        "orientation": [
-         [
-          1.0,
-          0.0,
-          0.0
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       1.5869,
-       0.6,
-       0.12
-      ],
-      "Color": [
-       1.0,
-       0.9765,
-       0.949
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_SpaPlotInside_Show_Tier2_Outside_Canopy",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
          3.2904,
-         10.3549,
-         -18.2132
+         10.3619,
+         -18.2
         ],
         "orientation": [
          [
@@ -19231,7 +17465,7 @@
       "Size": [
        1.6869,
        0.26,
-       2.7482
+       2.7682
       ],
       "Color": [
        0.6588,
@@ -19256,7 +17490,7 @@
         "position": [
          3.2904,
          9.4839,
-         -19.45
+         -19.44
         ],
         "orientation": [
          [
@@ -19280,110 +17514,12 @@
       "Size": [
        1.6469,
        0.64,
-       0.16
+       0.22
       ],
       "Color": [
        0.6588,
        0.902,
        0.8118
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_SpaPlotInside_Show_Tier2_Outside_Canopy",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         1.6635,
-         10.3479,
-         -18.2264
-        ],
-        "orientation": [
-         [
-          1.0,
-          0.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.8829,
-          0.4695
-         ],
-         [
-          0.0,
-          -0.4695,
-          0.8829
-         ]
-        ]
-       }
-      },
-      "Size": [
-       1.6269,
-       0.2,
-       2.7782
-      ],
-      "Color": [
-       1.0,
-       0.9765,
-       0.949
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_SpaPlotInside_Show_Tier2_Outside_Canopy",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         1.6635,
-         9.4839,
-         -19.43
-        ],
-        "orientation": [
-         [
-          1.0,
-          0.0,
-          0.0
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       1.5869,
-       0.6,
-       0.12
-      ],
-      "Color": [
-       1.0,
-       0.9765,
-       0.949
       ],
       "Material": "SmoothPlastic",
       "Anchored": true,
@@ -19499,58 +17635,9 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         -12.8143,
-         7.9549,
-         -18.2132
-        ],
-        "orientation": [
-         [
-          1.0,
-          0.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.8829,
-          0.4695
-         ],
-         [
-          0.0,
-          -0.4695,
-          0.8829
-         ]
-        ]
-       }
-      },
-      "Size": [
-       1.6886,
-       0.26,
-       2.7482
-      ],
-      "Color": [
-       0.6588,
-       0.902,
-       0.8118
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_SpaPlotInside_Show_Tier2_Outside_Canopy",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         -12.8143,
-         7.0839,
-         -19.45
+         11.425,
+         11.06,
+         -17.12
         ],
         "orientation": [
          [
@@ -19572,58 +17659,9 @@
        }
       },
       "Size": [
-       1.6486,
-       0.64,
-       0.16
-      ],
-      "Color": [
-       0.6588,
-       0.902,
-       0.8118
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_SpaPlotInside_Show_Tier2_Outside_Canopy",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         -14.4429,
-         7.9479,
-         -18.2264
-        ],
-        "orientation": [
-         [
-          1.0,
-          0.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.8829,
-          0.4695
-         ],
-         [
-          0.0,
-          -0.4695,
-          0.8829
-         ]
-        ]
-       }
-      },
-      "Size": [
-       1.6286,
-       0.2,
-       2.7782
+       21.39,
+       0.3,
+       0.3
       ],
       "Color": [
        1.0,
@@ -19646,56 +17684,7 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         -14.4429,
-         7.0839,
-         -19.43
-        ],
-        "orientation": [
-         [
-          1.0,
-          0.0,
-          0.0
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       1.5886,
-       0.6,
-       0.12
-      ],
-      "Color": [
-       1.0,
-       0.9765,
-       0.949
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_SpaPlotInside_Show_Tier2_Outside_Canopy",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         -16.0714,
+         -17.7,
          7.9619,
          -18.2
         ],
@@ -19719,107 +17708,9 @@
        }
       },
       "Size": [
-       1.6886,
-       0.26,
-       2.7182
-      ],
-      "Color": [
-       0.6588,
-       0.902,
-       0.8118
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_SpaPlotInside_Show_Tier2_Outside_Canopy",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         -16.0714,
-         7.0839,
-         -19.45
-        ],
-        "orientation": [
-         [
-          1.0,
-          0.0,
-          0.0
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       1.6486,
-       0.64,
-       0.16
-      ],
-      "Color": [
-       0.6588,
-       0.902,
-       0.8118
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_SpaPlotInside_Show_Tier2_Outside_Canopy",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         -17.7,
-         7.9549,
-         -18.2132
-        ],
-        "orientation": [
-         [
-          1.0,
-          0.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.8829,
-          0.4695
-         ],
-         [
-          0.0,
-          -0.4695,
-          0.8829
-         ]
-        ]
-       }
-      },
-      "Size": [
-       1.6286,
+       11.4,
        0.2,
-       2.7482
+       2.7182
       ],
       "Color": [
        1.0,
@@ -19866,7 +17757,7 @@
        }
       },
       "Size": [
-       1.5886,
+       11.36,
        0.6,
        0.12
       ],
@@ -19874,6 +17765,202 @@
        1.0,
        0.9765,
        0.949
+      ],
+      "Material": "SmoothPlastic",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": true,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     }
+    },
+    {
+     "name": "CleanACat_Area_SpaPlotInside_Show_Tier2_Outside_Canopy",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -12.8143,
+         7.9619,
+         -18.2
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.8829,
+          0.4695
+         ],
+         [
+          0.0,
+          -0.4695,
+          0.8829
+         ]
+        ]
+       }
+      },
+      "Size": [
+       1.6886,
+       0.26,
+       2.7682
+      ],
+      "Color": [
+       0.6588,
+       0.902,
+       0.8118
+      ],
+      "Material": "SmoothPlastic",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": true,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     }
+    },
+    {
+     "name": "CleanACat_Area_SpaPlotInside_Show_Tier2_Outside_Canopy",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -12.8043,
+         7.0839,
+         -19.44
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          1.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.0,
+          1.0
+         ]
+        ]
+       }
+      },
+      "Size": [
+       1.6686,
+       0.64,
+       0.22
+      ],
+      "Color": [
+       0.6588,
+       0.902,
+       0.8118
+      ],
+      "Material": "SmoothPlastic",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": true,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     }
+    },
+    {
+     "name": "CleanACat_Area_SpaPlotInside_Show_Tier2_Outside_Canopy",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -16.0714,
+         7.9619,
+         -18.2
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.8829,
+          0.4695
+         ],
+         [
+          0.0,
+          -0.4695,
+          0.8829
+         ]
+        ]
+       }
+      },
+      "Size": [
+       1.6886,
+       0.26,
+       2.7682
+      ],
+      "Color": [
+       0.6588,
+       0.902,
+       0.8118
+      ],
+      "Material": "SmoothPlastic",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": true,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     }
+    },
+    {
+     "name": "CleanACat_Area_SpaPlotInside_Show_Tier2_Outside_Canopy",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -16.0714,
+         7.0839,
+         -19.44
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          1.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.0,
+          1.0
+         ]
+        ]
+       }
+      },
+      "Size": [
+       1.6486,
+       0.64,
+       0.22
+      ],
+      "Color": [
+       0.6588,
+       0.902,
+       0.8118
       ],
       "Material": "SmoothPlastic",
       "Anchored": true,
@@ -19917,7 +18004,7 @@
       "Size": [
        1.6886,
        0.26,
-       2.7182
+       2.7682
       ],
       "Color": [
        0.6588,
@@ -19942,7 +18029,7 @@
         "position": [
          -19.3286,
          7.0839,
-         -19.45
+         -19.44
         ],
         "orientation": [
          [
@@ -19966,7 +18053,7 @@
       "Size": [
        1.6486,
        0.64,
-       0.16
+       0.22
       ],
       "Color": [
        0.6588,
@@ -19989,107 +18076,9 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         -20.9571,
-         7.9479,
-         -18.2264
-        ],
-        "orientation": [
-         [
-          1.0,
-          0.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.8829,
-          0.4695
-         ],
-         [
-          0.0,
-          -0.4695,
-          0.8829
-         ]
-        ]
-       }
-      },
-      "Size": [
-       1.6286,
-       0.2,
-       2.7782
-      ],
-      "Color": [
-       1.0,
-       0.9765,
-       0.949
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_SpaPlotInside_Show_Tier2_Outside_Canopy",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         -20.9571,
-         7.0839,
-         -19.43
-        ],
-        "orientation": [
-         [
-          1.0,
-          0.0,
-          0.0
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       1.5886,
-       0.6,
-       0.12
-      ],
-      "Color": [
-       1.0,
-       0.9765,
-       0.949
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_SpaPlotInside_Show_Tier2_Outside_Canopy",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
          -22.5857,
-         7.9549,
-         -18.2132
+         7.9619,
+         -18.2
         ],
         "orientation": [
          [
@@ -20113,7 +18102,7 @@
       "Size": [
        1.6886,
        0.26,
-       2.7482
+       2.7682
       ],
       "Color": [
        0.6588,
@@ -20136,9 +18125,9 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         -22.5857,
+         -22.5957,
          7.0839,
-         -19.45
+         -19.44
         ],
         "orientation": [
          [
@@ -20160,9 +18149,9 @@
        }
       },
       "Size": [
-       1.6486,
+       1.6686,
        0.64,
-       0.16
+       0.22
       ],
       "Color": [
        0.6588,

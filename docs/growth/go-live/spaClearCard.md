@@ -1,0 +1,1 @@
+- `spaClearCard` (issue 4110, found by the Studio check after the live push of 2026-12-23): needs `townMap` on (made for `homeFar` and `teleportSpa`). Client only, no save or remote change. May go live once it is seen on dev on a phone that the Teleport Spa button steps away while one of Suds's cards shows in town and comes back when the card closes.

@@ -1,0 +1,1 @@
+- Teleport Spa button clear of Suds's cards (switch `spaClearCard`, issue 4110): `shared/TownMapRules.luau` (`cardOver`), `client/UI/SudsBubble.luau` (`onPlaced`), `client/UI/TownMapCard.luau` (`setCard`, `underCard`), wired in `client/UI/init.luau`, gate scenes `tools/cloudcheck/uigate-scenes/SpaClearCard.luau`; spec `tests/specs/TownMapRules.spec.luau`.

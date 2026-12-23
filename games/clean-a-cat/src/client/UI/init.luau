@@ -267,6 +267,8 @@ local function syncControls()
 			break
 		end
 	end
+	-- (teleportSpa, issue 4005) the town's Teleport Spa button goes the moment a menu opens
+	require(script:WaitForChild("TownMapCard")).setCovered(anyOpen or popShown)
 	-- with windowClear (issue 1038) the HUD's buttons step aside while a window is open, so the window never sits
 	-- over them
 	if anyOpen ~= windowOpen then
@@ -344,6 +346,8 @@ function UI.init()
 	require(script:WaitForChild("HUD"):WaitForChild("PictureReady")).start(playerGui)
 	-- (rewardBurst, issue 2568) when the player last tapped a Claim button, so its reward shows as the lively pop
 	require(script:WaitForChild("ClaimTap")).start(playerGui)
+	-- switch joinFast (issue 3997): one output line with how long each step of the join took
+	require(script:WaitForChild("JoinTimes")).start()
 	local hud = Instance.new("ScreenGui")
 	hud.Name = "HUD"
 	hud.ResetOnSpawn = false
@@ -483,6 +487,10 @@ function UI.init()
 	-- windows; its words keep clear of the step pill
 	HUD.onTipChanged(Spotlight.refit)
 	SudsBubble.build(root) -- Suds's help bubble (switch sudsBubble), at the bottom while the tub is empty
+	-- (spaClearCard, issue 4110) the town's Teleport Spa button steps away while a card stands on its place
+	SudsBubble.onPlaced(function(min: Vector2?, max: Vector2?)
+		require(script:WaitForChild("TownMapCard")).setCard(min, max)
+	end)
 	do
 		-- on a short screen the starter ad steps aside while the bubble is up, so the bubble's X never sits by the
 		-- ad's price (Sync on 1125, iPhone 7)
@@ -837,7 +845,16 @@ function UI.init()
 	require(script:WaitForChild("DayBanner")).build(root, function(): boolean
 		return UI.anyWindowOpen() or firstCalm -- (firstCalm) no event line before the first wash
 	end, function(): boolean
-		return popShown -- a reward card (the pet card) is up: a "started!" note waits for it to close
+		-- a reward card (the pet card) is up: a "started!" note waits for it to close. (dayStart, issue 3948) The start
+		-- banner waits for the wash and its recap card too
+		return popShown
+			or (
+				LiveFlags.isOn("dayStart")
+				and (
+					Recap.cardShown()
+					or require(script:WaitForChild("HUD"):WaitForChild("StepList")).isShown()
+				)
+			)
 	end)
 	-- every window's X stays below the coin pill and the friend tag (issue 873)
 	local WindowKit = require(script:WaitForChild("Window"))
@@ -868,8 +885,8 @@ function UI.init()
 	end
 	Recap.avoid = HUD.topRight -- the recap card's X clears the coin pill too (issue 873)
 	require(script:WaitForChild("HUD"):WaitForChild("TipLine")).avoid = HUD.topRight -- (oneTracker, issue 2485)
-	HelpersWindow.onPet(function(id: string)
-		PetsWindow.pickOnOpen(`{id}1`) -- Pets opens on this helper's slot: one tap on a pet gives it to them
+	HelpersWindow.onPet(function(id: string, index: number)
+		PetsWindow.pickOnOpen(`{id}{index}`) -- Pets opens on this helper's slot: one tap on a pet gives it to them
 		UI.open("Pets")
 	end)
 	HelpersWindow.onPass(function()
@@ -1046,8 +1063,9 @@ end
 
 -- (switch giveUp, issue 3363) Shows or hides the Give up button (ScrubController.giveUpChanged); UI.onGiveUp(fn) runs fn
 -- on its confirming second tap.
-function UI.setGiveUp(shown: boolean)
-	GiveUpButton.set(shown)
+-- `still`: walking is paused (washTidy).
+function UI.setGiveUp(shown: boolean, still: boolean?)
+	GiveUpButton.set(shown, still)
 end
 
 function UI.onGiveUp(fn: () -> ())
@@ -1631,7 +1649,7 @@ end
 function UI.setPets(pets: { CrateRules.Pet }, hired: { [string]: boolean }, second: boolean?)
 	PetsWindow.set(pets, hired, second)
 	require(script:WaitForChild("IndexTabs")).setPets(pets) -- the Index's Pets tab (indexTabs, issue 2189)
-	HelpersWindow.setPets(pets) -- the pet box on each hired helper's row (switch helperPets, issue 929)
+	HelpersWindow.setPets(pets, second) -- the pet box on each hired helper's row (switch helperPets, issue 929)
 end
 
 function UI.onPetPlace(fn: (id: number, slot: string?) -> ())
@@ -1674,6 +1692,12 @@ end
 
 function UI.onPetFuse(fn: (ids: { number }) -> ())
 	PetsWindow.onFuse(fn)
+end
+
+-- (fuseCheer, issue 3886) The server fused three pets into `pet` (its PetFused, from PetsWindowController): the Pets
+-- window shows its fuse moment; a Fuse all's pets told together make one moment.
+function UI.petFused(pet: { id: number, kind: string, star: number })
+	PetsWindow.fused(pet)
 end
 
 -- (fuseAll, issue 3519) fn(sig) when Fuse all is confirmed: the sig of the plan the confirm showed (FuseAllRules).
@@ -1886,8 +1910,8 @@ function UI.setTownNew(station: string, on: boolean)
 	SideButtons.setAlert(card.WINDOW, card.anyNew())
 end
 
--- (townMap) The Home button while the player is away from their spa; it waits while a window is open, during a wash
--- and while the game HUD is off.
+-- (townMap) The Home button while the player is away from their spa; it waits while a window is open (with teleportSpa
+-- syncControls hides it the moment one opens), during a wash and while the game HUD is off.
 function UI.setTownHome(away: boolean)
 	local shown = away
 		and LiveFlags.isOn("gameHud")
@@ -2545,6 +2569,31 @@ local function showNextToast()
 	toastBusy = true
 	toastToken += 1
 	local token = toastToken
+	-- (washTidy, issue 3893) a finished quest's line showed under the recap card and was gone before it closed, so the
+	-- coins came with no word: it keeps its place in the line until the card closes. A wash that starts first ends
+	-- this wait (the token) and shows the line at its own end.
+	local TidyRules = require(Shared:WaitForChild("WashTidyRules"))
+	local tidy = LiveFlags.isOn(TidyRules.FLAG)
+	if TidyRules.noticeWaits(nextToast.text, Recap.cardShown(), tidy) then
+		table.insert(toastQueue, 1, nextToast)
+		label.Visible = false
+		task.spawn(function()
+			while
+				token == toastToken
+				and TidyRules.noticeWaits(
+					nextToast.text,
+					Recap.cardShown(),
+					LiveFlags.isOn(TidyRules.FLAG)
+				)
+			do
+				task.wait(0.1)
+			end
+			if token == toastToken then
+				showNextToast()
+			end
+		end)
+		return
+	end
 	-- a pet, crate, gift, check-in day or purchase: the big popup in the middle (switch rewardPop, issue 1024)
 	local pop = if LiveFlags.isOn(ToastCard.POP_FLAG)
 		then ToastCard.popOf(nextToast.text, nextToast.kind)
@@ -2556,6 +2605,8 @@ local function showNextToast()
 	local sound: string? = nil
 	if
 		burst
+		-- (washTidy) a quest's line stays the small card when the tap that closed the recap was its Claim!
+		and not (tidy and TidyRules.isQuest(nextToast.text))
 		and BurstRules.isClaim(
 			nextToast.text,
 			nextToast.kind,

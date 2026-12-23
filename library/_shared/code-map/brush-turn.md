@@ -1,0 +1,1 @@
+- Brush turns the cat (brushTurn, issue 4020): `shared/WashSidesRules.luau` (`BRUSH_FLAG`, `BRUSH_TURN`, `dueOf`'s `brush`, `yawFor`), `client/Controllers/ScrubController.luau` (`turnSide`; `shakeOff` turns him back to the front); spec `tests/specs/WashSidesRules.spec.luau`.

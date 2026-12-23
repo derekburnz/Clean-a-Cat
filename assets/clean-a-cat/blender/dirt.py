@@ -207,7 +207,7 @@ def _align(normal):
     return Matrix((x, y, z)).transposed()
 
 
-def _spots(objs, base, rays, n, spacing, eyes, keep_index=False):
+def _spots(objs, base, rays, n, spacing, eyes, keep_index=False, facing=None):
     pieces = {_piece(o, base): o for o in objs}
     out = []
     for j, (target, d) in enumerate(rays):
@@ -224,6 +224,8 @@ def _spots(objs, base, rays, n, spacing, eyes, keep_index=False):
         nrm = _snap(nrm)                               # the cats are blocks: lie flat on the face, not across a bevel
         if piece not in ALLOWED:
             continue                                   # an eye, an ear or the nose: keep the face readable
+        if facing is not None and nrm.dot(d) < facing:
+            continue                                   # #4125: the underside of a ruff, not the side the ray aimed at
         if any((p - e).length < EYE_CLEAR for e in eyes):
             continue
         if any((o[0] - p).length < spacing for o in out):
@@ -964,6 +966,99 @@ def _fluff(r, swatch):
     b.sphere((0.7 * r, 0.3 * r, -0.12 * r), 1.0, swatch, segments=6, rings=3, scale=(r * 0.75, r * 0.65, r * 0.34))
     return b
 
+# #4125: a puff read as a lump in two ways. It took the colour of the fur at its middle and then lay half over fur of
+# another colour (the chest puff hung off the lower edge of a bib: a sky disc on Candyfloss's pink belly), and one
+# that landed near the edge of a block or on a patch stood up to 0.23 off the fur where the rule is about 0.07.
+# So each puff first slides along the fur, at most PUFF_SLIDE, to where the least of it shows over another colour,
+# and then sinks until no point of it stands more than PUFF_PROUD off the fur under it.
+PUFF_PROUD = 0.07                  # studs before the cat's scale: the most a puff stands off the fur under it
+PUFF_SLIDE = (0.0, 0.07, 0.14)     # how far a puff may slide along the fur, before the cat's scale
+PUFF_FACING = 0.3                  # a puff's face looks at least this much the way its ray came from (a cosine)
+PUFF_DEEP = 0.2                    # fur further than this behind a point of a puff is not under it: the point hangs
+PUFF_SIZES = (1.0, 0.8, 0.65, 0.5)     # shares of its full size a puff is tried at
+PUFF_STEP = 0.06                   # a slide never takes a puff up or down a step in the fur higher than this
+PUFF_SHOWS = 10                    # a puff shows at least this many of its points, or it is no puff
+PUFF_SPILL = 0.1                   # a spot is good when no more than this share of the showing puff is over another colour
+
+
+def _puff_fit(ob, clean, nrm, k=1.0):
+    """How a puff lies on the clean cat, looked at straight down its own normal: (the most any point of it stands
+    off the fur under it, the swatch under each showing point, how many of its showing points have no fur under
+    them, or none nearer than PUFF_DEEP: they hang past an edge of the cat)."""
+    dg = bpy.context.evaluated_depsgraph_get()
+    nrm = Vector(nrm).normalized()
+    proud, under, off = 0.0, [], 0
+    for v in ob.data.vertices:
+        pt = ob.matrix_world @ v.co
+        best = None
+        for o in clean:
+            inv = o.matrix_world.inverted()
+            ok, loc, _n, face = o.ray_cast(inv @ (pt + nrm * 2.0), (inv.to_3x3() @ -nrm).normalized(), distance=6.0,
+                                           depsgraph=dg)
+            if ok:
+                d = (o.matrix_world @ loc - pt).dot(nrm)          # under 0: the fur is behind this point
+                if best is None or d > best[0]:
+                    best = (d, o, face)
+        if best is None or best[0] < -PUFF_DEEP * k:
+            off += 1
+        elif best[0] < -1e-4:
+            proud = max(proud, -best[0])
+            me = best[1].data
+            u, w = me.uv_layers.active.data[me.polygons[best[2]].loop_indices[0]].uv
+            under.append(min(palette.SWATCHES, key=lambda sw_: (palette.uv_center(palette.SWATCHES.index(sw_))[0] - u) ** 2
+                             + (palette.uv_center(palette.SWATCHES.index(sw_))[1] - w) ** 2)[0])
+    return proud, under, off
+
+
+def _puff_place(make, clean, base, p, nrm, piece, turn, k):
+    """Where a puff goes, its colour and its size: (location, swatch, share of its full size). `make(share)` builds
+    a puff of that share of the full size to try spots with."""
+    side = _align(nrm)
+    tries = []
+    for size in PUFF_SIZES:                            # a puff with no good spot (a small bib, a ruff) is built smaller
+        probe = make(size)
+        try:
+            for dist in PUFF_SLIDE:
+                for a in range(8 if dist else 1):
+                    off = side @ Vector((math.cos(a * math.pi / 4), math.sin(a * math.pi / 4), 0.0)) * dist * k
+                    at = Vector(p) + off
+                    if dist:                           # back onto the fur there: a patch or a ruff stands off the block
+                        hit = _ray(clean, base, at + Vector(nrm) * 2.0, -Vector(nrm))
+                        if hit is None or hit[2] != piece or (_snap(hit[1]) - Vector(nrm)).length > 1e-3 \
+                                or abs((hit[0] - at).dot(Vector(nrm))) > PUFF_STEP * k:
+                            continue                   # never onto another piece, round a corner or up a step
+                        at = hit[0]
+                    fits = []                          # sunk a step further each time
+                    for _ in range(4):
+                        probe.matrix_world = Matrix.Translation(at) @ turn
+                        bpy.context.view_layer.update()
+                        proud, under, hang = _puff_fit(probe, clean, nrm, k)
+                        fits.append((at, proud, under, hang))
+                        if proud <= PUFF_PROUD * k + 1e-4:
+                            break
+                        at = at - Vector(nrm) * (proud - PUFF_PROUD * k)
+                    # over a step in the fur (a bib's edge, the neck) one point stands high and sinking it buries
+                    # the puff: keep the deepest try that still shows as a puff, and let the spot cost more
+                    seen = [f for f in fits if len(f[2]) >= PUFF_SHOWS]
+                    if not seen:
+                        continue
+                    at, proud, under, hang = seen[-1]
+                    sw = max(sorted(set(under)), key=under.count)      # the colour most of it lies on
+                    cost = 1 - under.count(sw) / (len(under) + hang)   # a point hanging past an edge counts too
+                    cost += max(0.0, proud / k - PUFF_PROUD) * 5
+                    tries.append((cost, -size, dist, a, at, sw))
+                    if cost <= PUFF_SPILL:
+                        return at, sw, size
+        finally:
+            bpy.data.objects.remove(probe, do_unlink=True)
+    if not tries:                                      # nowhere it shows (under a head piece): where the ray landed
+        return Vector(p), None, 1.0
+    _cost, size, _dist, _a, at, sw = min(tries, key=lambda t: t[:4])
+    return at, sw, -size
+
+
+PUFF_NORMALS = {}                  # asset name -> {puff name: its normal}, left by build_dirty for the puff check
+
 
 def build_dirty(name, mat, body, base=None):
     """The dirty model of a roster cat: (objects, nest map for rbx_export, root attributes). `base` overrides the
@@ -1001,20 +1096,24 @@ def build_dirty(name, mat, body, base=None):
         if piece in RIDES:
             nest["_" + part] = "_" + piece
     clean = objs[:len(objs) - MUD - TANGLES]
-    fspots = [] if light else _spots(clean, base, [(t, d) for t, d, _ in _F], FLUFF, FLUFF_SPACING * k, [], keep_index=True)
+    fspots = [] if light else _spots(clean, base, [(t, d) for t, d, _ in _F], FLUFF, FLUFF_SPACING * k, [], keep_index=True,
+                                         facing=PUFF_FACING)
     if not light and len(fspots) < FLUFF:
         raise RuntimeError(f"{base}: only {len(fspots)} fluff spots found, need {FLUFF}")
     for i, (p, nrm, piece, j) in enumerate(fspots):
         part = f"Fluff{i + 1:02d}"
         r = _F[j][2] * k
-        sw = _swatch_at([o for o in clean if _piece(o, base) == piece][0], p) or look["fur"]
-        ob = _fluff(r, sw).finalize(f"{base}_{part}", mat, location=tuple(p))
         # turned about the normal, a different way each; a cat's `fluff_twist` turns all of its puffs a little more
         # when the gate finds one of them lying flat on a mud face
         twist = Matrix.Rotation(math.radians(17 + 31 * i + spec.get("fluff_twist", 0)), 4, "Z")
         tip = Matrix.Rotation(math.radians(7), 4, "X") @ Matrix.Rotation(math.radians(5), 4, "Y")   # #791: no facet
-        ob.matrix_world = Matrix.Translation(ob.location) @ _align(nrm).to_4x4() @ twist @ tip    # lies on a fur face   # time: no face lies flat on fur
+        turn = _align(nrm).to_4x4() @ twist @ tip      # lies on a fur face; no face of it lies flat on fur
+        p, sw, size = _puff_place(lambda share: _fluff(r * share, look["fur"]).finalize(f"{base}_{part}_Probe", mat, location=tuple(p)),
+                                  clean, base, p, nrm, piece, turn, k)   # #4125: on fur of one colour, low on the coat
+        ob = _fluff(r * size, sw or look["fur"]).finalize(f"{base}_{part}", mat, location=tuple(p))
+        ob.matrix_world = Matrix.Translation(ob.location) @ turn
         _apply_rotation(ob)
+        PUFF_NORMALS.setdefault(base, {})[ob.name] = tuple(nrm)
         ob.hide_render = True                          # the previews show the cat as it arrives
         objs.append(ob)
         if piece in RIDES:

@@ -35,7 +35,7 @@ Record each part as its own continuous take with 2 s spare at each end. Record t
 ## Setup (Sync-Agent, PC)
 - Newest main, a local scratch place (`library/areas/sync/studio-pc.md`), never the live place, never saved.
 - Seeds: a pale cat with the level 4 filthy coat, Gold Spa Sign built, some coins. `_QATestName = "Tester Mia"` so the spa sign shows no real name.
-- Switches as live has them (read `docs/growth/go-live/` and the live switch list in issue 3254); hints off (hintsToggle) so no tip card covers the cat.
+- Switches as live has them (read `docs/growth/go-live/` and the live switch list in issue 3254); hints off (hintsToggle) so no tip card covers the cat. Turn Hints back on after the last take: the setting is saved, and with it off the bow marks are gone (issue 3904).
 - Desktop view, no device simulator. Graphics quality at its top level.
 - Close the Starter Pack offer and any pop-up before the take starts.
 - Input: real mouse drags and keys, as in the wash loop playtests (`docs/playtests/2026-12-16-wash-loop-final.md`). Walking with qaWalk is fine. Never the Studio test step hook: it skips the scrub on screen.
@@ -56,4 +56,4 @@ bash $P/check_take.sh <out>.mp4 <sheet>.jpg                               # must
 ```
 The upload encode is a constant 15 Mbps (`-minrate 15M -maxrate 15M -x264-params nal-hrd=cbr`, issue 3666): an average target undershot to 7.8 Mbps on still Studio takes. 45 s at 15 Mbps is about 86 MB, under the 100 MB limit. `finish.sh` does the same with `UPLOAD=1`.
 Use the music the game plays in the spa at that time of year. Sound effects are optional; if used, the same rules as the skill (the game's own files, gentle).
-Before sending: look at the sheet and every cut by eye for a pop-up, a price card or a name. The file goes in the shared folder `work/1798-page-video/current/`, never in git: from the PC, `bash library/_tools/pc-inbox.sh send <out>.mp4 <sheet>.jpg`, then a cloud thread runs `pc-inbox.sh get <name> work/1798-page-video/current/` for each (`library/MEDIA.md`). Derek watches it and uploads it himself.
+Before sending: look at the sheet and every cut by eye for a pop-up, a price card or a name. The file goes in the shared folder `work/1798-page-video/current/`, never in git: from the PC, `bash library/_tools/pc-inbox.sh send <out>.mp4 <sheet>.jpg`, then a cloud thread runs `pc-inbox.sh get <name> work/1798-page-video/current/` for each (`library/_shared/media.md`). Derek watches it and uploads it himself.

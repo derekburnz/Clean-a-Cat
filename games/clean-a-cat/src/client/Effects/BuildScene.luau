@@ -84,6 +84,8 @@ local Workspace = game:GetService("Workspace")
 local BuildMoment = require(script.Parent:WaitForChild("BuildMoment"))
 local BuilderRounds = require(script.Parent:WaitForChild("BuilderRounds"))
 local Effects = require(script.Parent)
+local GainPop = require(script.Parent:WaitForChild("GainPop"))
+local SceneView = require(script.Parent:WaitForChild("SceneView"))
 
 local BuildScene = {}
 
@@ -135,6 +137,21 @@ BuildScene.VIEW_TURNS = table.freeze({ 0, 30, -30, 60, -60, 90, -90, 135, -135, 
 BuildScene.VIEW_GAP = 1.2 -- studs the camera stays short of what it would hit
 BuildScene.ROOF_LOOK = 40 -- studs looked up for a roof: under one, the build is inside and so is the camera
 BuildScene.WAIST = 1.5 -- studs over his feet the line from the build to a spot of his runs
+BuildScene.SURE_FLAG = SceneView.FLAG -- "sceneSure"
+BuildScene.HEAD_GAP = 0.3 -- (sceneSure) studs the falling pieces stay under a ceiling
+BuildScene.REAL_FLAG = "sceneReal" -- (issue 3979) a build the spa draws nothing for is finished at a real thing
+BuildScene.EACH_FLAG = "sceneEach" -- (issue 3980) the builds that had no finish scene get one at a real thing
+BuildScene.WALL_SHOW = 16 -- (wallpaperOn) studs of a wall one shot of a wallpaper frames, about as wide as it is tall
+BuildScene.WALL_MIN = 8 -- a wall piece under this wide or tall (over a door, beside a window) is no shot
+BuildScene.WALL_TRIES = 4 -- stretches of wall tried for a clear shot, nearest the player first
+BuildScene.LATE_WAIT = 3 -- (wallpaperOn) seconds a finish waits for the server to put a built wall look on the walls
+BuildScene.SPOT_SIZE = Vector3.new(5, 4, 5) -- (sceneEach) the box round a place with no model of its own (a desk spot)
+BuildScene.REAL_DROP = 3 -- (sceneReal) studs of room framed over a thing that is worked on, not dropped in
+BuildScene.REAL_PUFFS = 4 -- (sceneReal) dust puffs and thuds while the builder works at it
+BuildScene.VISIT_FOLDER = "PH_SpaPrototype" -- (sceneReal) ScrubController's folder: the player's own wash tub is in it
+BuildScene.TUB_NAME = "CleanACat_Station_Tub" -- (sceneReal) the wash tub's name, whatever its look (ScrubController)
+BuildScene.LEVEL_DEPTH = 4 -- (sceneSure) studs deep the spa's front is, as the box the level scene must show
+BuildScene.LEVEL_TURNS = table.freeze({ 0, 15, -15, 30, -30, 45, -45, 60, -60 }) :: { number } -- (sceneSure) degrees
 
 BuildScene.DUST = BuildMoment.DUST
 BuildScene.SPARKLE = BuildMoment.SPARKLE
@@ -421,7 +438,23 @@ type Ghost = {
 	parts: { BasePart },
 	sources: { { asset: Model, at: CFrame } },
 	plot: Model,
+	real: boolean?, -- (sceneReal) no copies: the scene plays on a real thing (BuildScene.subjectOf)
 }
+
+-- (sceneReal) The real thing a build with no model of its own is finished at: its box, its model when it stands, and
+-- what the player gains there as a picture (an Icons.IMAGES key) and a short word.
+export type Subject = {
+	model: Model?,
+	box: CFrame,
+	size: Vector3,
+	icon: string?,
+	gain: string?,
+	place: boolean?, -- (sceneEach) a place with no model of its own (a desk spot): `model` is nil by design
+	-- (wallpaperOn) a thing too wide to frame whole (a room's wallpaper): the stretches of it a shot may frame.
+	-- `box` and `size` are the first of them
+	parts: { Section }?,
+}
+export type Section = { box: CFrame, size: Vector3 }
 
 local ghosts: { [string]: Ghost } = {}
 local owned: { [string]: number } = {} -- build id -> os.clock() its scene began
@@ -537,7 +570,13 @@ end
 
 -- Where build `id`'s model stands in the player's plot and what it is: one entry for a station, one per spot for a
 -- catalogue piece (the Rinser on each tub). Empty for a build with no model of its own.
-local function sourcesFor(id: string, plot: Model, slot: number): { { asset: Model, at: CFrame } }
+local function sourcesFor(
+	id: string,
+	plot: Model,
+	slot: number,
+	builtNow: { [string]: boolean }?,
+	site: boolean?
+): { { asset: Model, at: CFrame } }
 	local out: { { asset: Model, at: CFrame } } = {}
 	local assets = ReplicatedStorage:FindFirstChild("Assets")
 	if assets == nil then
@@ -546,6 +585,17 @@ local function sourcesFor(id: string, plot: Model, slot: number): { { asset: Mod
 	local SpaLayout = shared("SpaLayout")
 	for _, entry in SpaLayout.STATIONS do
 		if entry.id == id then
+			-- (sceneReal, issue 3979) a tub the tidy spa never draws gets no copy: before, a full size tub stood
+			-- as a ghost, dropped in on the finish and faded away
+			-- (`site`: where the builder works while it builds stays the tub's place, BuildScene.spotOf)
+			if
+				not site
+				and isOn(BuildScene.REAL_FLAG)
+				and isOn(SceneView.FLAG)
+				and SpaLayout.tidyHides(id, isOn(SpaLayout.TIDY_FLAG))
+			then
+				return out
+			end
 			local asset = assets:FindFirstChild(entry.asset)
 			if asset and asset:IsA("Model") then
 				table.insert(
@@ -562,12 +612,29 @@ local function sourcesFor(id: string, plot: Model, slot: number): { { asset: Mod
 	end
 	local BuildRules = shared("BuildRules")
 	local stations: { [string]: boolean } = { [id] = true }
-	for built in builtIds do
+	for built in builtNow or builtIds do
 		stations[built] = true
+	end
+	-- (sceneSure, issue 3944) only where the server will stand it (CatalogueService's own filters): no Rinser over a
+	-- tub the tidy spa does not draw, and no ghost at all for a build that draws nothing (a parked build, the
+	-- wallpaper while it is a look). Before, such a ghost made the scene's box room sized.
+	local stands: ((string) -> boolean)? = nil
+	local hides: ((string) -> boolean)? = nil
+	if isOn(SceneView.FLAG) then
+		local BuildLineRules = shared("BuildLineRules")
+		local tidy = isOn(SpaLayout.TIDY_FLAG)
+		local park = isOn(BuildLineRules.PARK_FLAG)
+		local plain = isOn(CatalogueRules.PLAIN_FLAG) or isOn(CatalogueRules.LOOKS_FLAG)
+		stands = function(station: string): boolean
+			return not SpaLayout.tidyHides(station, tidy)
+		end
+		hides = function(other: string): boolean
+			return BuildLineRules.hidden(other, park) or CatalogueRules.plainHides(other, plain)
+		end
 	end
 	local ok, list = pcall(CatalogueRules.placements, stations, function(other: string): boolean
 		return BuildRules.shown(other, isOn)
-	end, nil, nil, SpaLayout.counterWall())
+	end, stands, hides, SpaLayout.counterWall())
 	if not ok or type(list) ~= "table" then
 		return out
 	end
@@ -614,7 +681,9 @@ function BuildScene.spotOf(id: string, near: Vector3?): (Vector3?, Vector3?)
 	if plot == nil or slot == nil then
 		return nil, nil
 	end
-	local ok, sources = pcall(sourcesFor, id, plot :: Model, slot :: number)
+	local ok, sources = pcall(function(): { { asset: Model, at: CFrame } }
+		return sourcesFor(id, plot :: Model, slot :: number, nil, true)
+	end)
 	if not ok or type(sources) ~= "table" then
 		return nil, nil
 	end
@@ -646,6 +715,252 @@ function BuildScene.spotOf(id: string, near: Vector3?): (Vector3?, Vector3?)
 	return BuildScene.boxAround(points)
 end
 
+-- (sceneReal) The player's own wash tub: its model when it stands (ScrubController builds it on this device), else
+-- the place it will stand.
+local function ownTub(slot: number): (Model?, CFrame, Vector3)
+	local SpaLayout = shared("SpaLayout")
+	local spot: CFrame = SpaLayout.slotTubSpot(slot)
+	local folder = Workspace:FindFirstChild(BuildScene.VISIT_FOLDER)
+	if folder then
+		for _, d in folder:GetDescendants() do
+			if
+				d.Name == BuildScene.TUB_NAME
+				and d:IsA("Model")
+				and ((d :: Model):GetPivot().Position - spot.Position).Magnitude < 4
+			then
+				local box, size = (d :: Model):GetBoundingBox()
+				return d :: Model, box, size
+			end
+		end
+	end
+	local size = Vector3.new(6, 4, 5)
+	return nil, spot * CFrame.new(0, size.Y / 2, 0), size
+end
+
+-- Does a thing of size `otherSize` stand on a build of size `size`? `at` is the thing's middle in the build's own
+-- box (box:PointToObjectSpace). Yes when its middle is over the build's top face and its underside is at that
+-- face (within half a stud under it, a stud over it). Pure.
+function BuildScene.standsOn(at: Vector3, size: Vector3, otherSize: Vector3): boolean
+	if math.abs(at.X) > size.X / 2 or math.abs(at.Z) > size.Z / 2 then
+		return false
+	end
+	local under = at.Y - otherSize.Y / 2
+	return under >= size.Y / 2 - 0.5 and under <= size.Y / 2 + 1
+end
+
+-- The player's own wash tub as the camera must know it. ScrubController builds it on this device outside the plot,
+-- so SceneView.extras(plot) never met its water, foam and bubbles (CanQuery off): a jug on the far rim was framed
+-- from behind the bubbles. `carried` holds the tub when it stands on the box (the first tub's mat): the mat is then
+-- looked for past the tub, or its finish had no scene at all, its middle being under the tub. Found by the scene
+-- check once the tub stood in its world (issue 3979).
+local function tubFor(
+	box: CFrame,
+	size: Vector3,
+	skip: { Instance }
+): ({ SceneView.Extra }, { Instance })
+	local _, slot = myPlot()
+	if slot == nil then
+		return {}, {}
+	end
+	local tub = ownTub(slot)
+	if tub == nil then
+		return {}, {}
+	end
+	local tubBox, tubSize = tub:GetBoundingBox()
+	local carried: { Instance } = {}
+	if BuildScene.standsOn(box:PointToObjectSpace(tubBox.Position), size, tubSize) then
+		table.insert(carried, tub)
+	end
+	return SceneView.extras(tub, skip), carried
+end
+
+-- (sceneEach) What build `id` gives, as the picture and digits its Build row shows (BuildViewRules.bitsOf): the
+-- last bit is the bonus. nil when the row has only words.
+local function gainOf(id: string): (string?, string?)
+	local BuildViewRules = shared("BuildViewRules")
+	local CatalogueRules = shared("CatalogueRules")
+	local perk = CatalogueRules.perk(id, isOn(CatalogueRules.BIG_FLAG))
+	local bits = BuildViewRules.bitsOf(id, perk, nil)
+	local bit = bits[#bits]
+	if bit == nil then
+		return nil, nil
+	end
+	return bit.icon, bit.text
+end
+
+-- (sceneEach) The real thing of a build that has no model of its own, by what it changes:
+--   CatHotel            the back door, which opens (the hotel stands behind it)
+--   HotelRoom3, 4       the room's bed where the hotel has rooms, else the check-in desk where its guests wait
+--   Rinser2 (the hose)  the player's own tub: it has no model since issue 2538, the rinse is faster
+--   TubLook1 to 4       the player's own tub, only while they take time (with tubNow they are built on purchase
+--                       and the new tub's own reveal is Effects/LaunchFx)
+--   BubbleWallpaper     (wallpaperOn, issue 3994) the wallpaper once the server has put it on the walls: the
+--                       biggest piece of it a player sees, one wall's paper. Without that switch, or while
+--                       another wallpaper is on, nothing in the spa changes when it finishes: no scene.
+local function eachSubject(id: string, plot: Model, slot: number): Subject?
+	local HotelRules = shared("HotelRules")
+	local SpaLayout = shared("SpaLayout")
+	if shared("CatalogueRules").LOOK_ONLY[id] then
+		if not BuildScene.arrivesLate(id) then
+			return nil
+		end
+		local PassWearRules = shared("PassWearRules")
+		for _, child in plot:GetChildren() do
+			if
+				child.Name == PassWearRules.THEME_MODEL
+				and child:IsA("Model")
+				and child:GetAttribute("PassThemeId") == id
+			then
+				-- too wide to frame whole: the shot frames one stretch of one wall (the inside walls with
+				-- themeInside, else the whole look's pieces)
+				local inside = child:FindFirstChild(shared("ThemeInsideRules").MODEL)
+				local parts: { Section } = {}
+				local most = 0
+				for _, d in (inside or child):GetDescendants() do
+					if d:IsA("BasePart") and d.Transparency < 0.9 then
+						for _, cut in
+							BuildScene.stretches(d.Size, BuildScene.WALL_SHOW, BuildScene.WALL_MIN)
+						do
+							local part: Section =
+								{ box = d.CFrame * CFrame.new(cut.at), size = cut.size }
+							local face = math.max(cut.size.X, cut.size.Z) * cut.size.Y
+							-- the biggest stretch first: it is what the builder goes to when no shot is found
+							table.insert(parts, if face > most then 1 else #parts + 1, part)
+							most = math.max(most, face)
+						end
+					end
+				end
+				if #parts == 0 then
+					return nil
+				end
+				local icon, gain = gainOf(id)
+				return {
+					model = child :: Model,
+					box = parts[1].box,
+					size = parts[1].size,
+					icon = icon,
+					gain = gain,
+					parts = parts,
+				}
+			end
+		end
+		return nil
+	end
+	local folder = plot:FindFirstChild(SpaLayout.STATIONS_FOLDER)
+	if id == HotelRules.ID then
+		local ExpansionRules = shared("ExpansionRules")
+		local door = if folder then folder:FindFirstChild(ExpansionRules.MODEL_NAME) else nil
+		if door == nil or not door:IsA("Model") then
+			return nil
+		end
+		local box, size = (door :: Model):GetBoundingBox()
+		return { model = door :: Model, box = box, size = size, icon = "Hotel", gain = "Open" }
+	end
+	for room, build in HotelRules.ROOM_BUILDS do
+		if build == id then
+			local hotel = if folder then folder:FindFirstChild(HotelRules.AREA_NAME) else nil
+			if hotel == nil then
+				return nil
+			end
+			local spot = hotel:FindFirstChild(`{HotelRules.ROOM_SPOT_PREFIX}{room}`, true)
+				or hotel:FindFirstChild(HotelRules.DESK_SPOT, true)
+			if spot == nil or not spot:IsA("Attachment") then
+				return nil
+			end
+			local size = BuildScene.SPOT_SIZE
+			local at = (spot :: Attachment).WorldPosition
+			local icon, gain = gainOf(id)
+			return {
+				model = nil,
+				box = CFrame.new(at.X, at.Y + size.Y / 2 - 0.5, at.Z),
+				size = size,
+				icon = icon,
+				gain = gain,
+				place = true,
+			}
+		end
+	end
+	local BuildRules = shared("BuildRules")
+	local item = BuildRules.ITEMS[id]
+	local onTub = id == "Rinser2"
+		or (item ~= nil and item.alsoFlag == "tubLook" and not BuildRules.instant(id, isOn))
+	if onTub then
+		local model, box, size = ownTub(slot)
+		local icon, gain = gainOf(id)
+		return { model = model, box = box, size = size, icon = icon, gain = gain }
+	end
+	return nil
+end
+
+-- (wallpaperOn, issue 3994) Pure. The stretches a shot may frame of a flat upright piece of `size` (a wall's paper):
+-- cut along its long flat side into equal lengths of about `show` studs, each the piece's full height. `at` is a
+-- stretch's middle in the piece's own frame. None for a piece under `least` long or tall.
+function BuildScene.stretches(
+	size: Vector3,
+	show: number,
+	least: number
+): { { at: Vector3, size: Vector3 } }
+	local alongX = size.X >= size.Z
+	local long = if alongX then size.X else size.Z
+	local list: { { at: Vector3, size: Vector3 } } = {}
+	if long < least or size.Y < least or show <= 0 then
+		return list
+	end
+	local n = math.max(1, math.floor(long / show + 0.5))
+	local each = long / n
+	for i = 1, n do
+		local o = -long / 2 + each * (i - 0.5)
+		table.insert(list, {
+			at = if alongX then Vector3.new(o, 0, 0) else Vector3.new(0, 0, o),
+			size = if alongX
+				then Vector3.new(each, size.Y, size.Z)
+				else Vector3.new(size.X, size.Y, each),
+		})
+	end
+	return list
+end
+
+-- (wallpaperOn, issue 3994) Is build `id`'s real thing only put in the plot as the build finishes (a built wall
+-- look the server puts on the walls)? Its scene then waits up to LATE_WAIT for it.
+function BuildScene.arrivesLate(id: string): boolean
+	local PassWearRules = shared("PassWearRules")
+	return isOn(BuildScene.EACH_FLAG)
+		and isOn(SceneView.FLAG)
+		and isOn(PassWearRules.BUILT_FLAG)
+		and isOn(PassWearRules.BUILT_ON_FLAG)
+		and shared("CatalogueRules").LOOK_ONLY[id] == true
+end
+
+-- (sceneReal, issue 3979) The real thing build `id`'s finish scene plays on, for a build the spa draws nothing for;
+-- nil for every other build and with the switch off. A Second, Third or Fourth Tub the tidy spa hides: the player's
+-- own tub, which pays BuildRules.TUB_HAND_BONUS more for every cat washed by hand. (sceneEach, issue 3980) And the
+-- builds that never had a model: eachSubject.
+function BuildScene.subjectOf(id: string): Subject?
+	if not isOn(SceneView.FLAG) then
+		return nil
+	end
+	local plot, slot = myPlot()
+	if plot == nil or slot == nil then
+		return nil
+	end
+	local SpaLayout = shared("SpaLayout")
+	if isOn(BuildScene.REAL_FLAG) and SpaLayout.tidyHides(id, isOn(SpaLayout.TIDY_FLAG)) then
+		local BuildRules = shared("BuildRules")
+		local model, box, size = ownTub(slot)
+		return {
+			model = model,
+			box = box,
+			size = size,
+			icon = "Coins",
+			gain = `+{BuildRules.TUB_HAND_BONUS} a cat`,
+		}
+	end
+	if isOn(BuildScene.EACH_FLAG) then
+		return eachSubject(id, plot, slot)
+	end
+	return nil
+end
+
 local function sceneFolder(): Folder
 	local found = Workspace:FindFirstChild(BuildScene.FOLDER)
 	if found and found:IsA("Folder") then
@@ -671,8 +986,14 @@ local function makeGhost(id: string): Ghost?
 		return nil
 	end
 	local sources = sourcesFor(id, plot, slot)
+	local real = false
 	if #sources == 0 then
-		return nil
+		-- (sceneReal) no copy to show while it waits (nothing new will stand, and an outline on the wash tub would
+		-- be construction in the wash view), but its finish has a scene
+		if BuildScene.subjectOf(id) == nil then
+			return nil
+		end
+		real = true
 	end
 	local holder = Instance.new("Model")
 	holder.Name = `Ghost_{id}`
@@ -690,6 +1011,7 @@ local function makeGhost(id: string): Ghost?
 		parts = partsOf(holder),
 		sources = sources,
 		plot = plot,
+		real = real,
 	}
 	ghosts[id] = ghost
 	return ghost
@@ -963,6 +1285,283 @@ local function clearView(
 	return ways[index], share, usable[index] or share
 end
 
+-- The scene's own copy of a build: one scenery copy per place it stands, in one Model.
+local function solidFrom(id: string, sources: { { asset: Model, at: CFrame } }): Model
+	local solid = Instance.new("Model")
+	solid.Name = id
+	for _, source in sources do
+		local copy = sceneryCopy(source.asset, source.at)
+		if copy then
+			copy.Parent = solid
+		end
+	end
+	return solid
+end
+
+-- (scene check, issue 3944) The copy the finish scene of build `id` would play on in the player's plot with `built`
+-- built, unparented, or nil for a build with no model of its own. The caller destroys it.
+function BuildScene.solidOf(id: string, built: { [string]: boolean }): Model?
+	local plot, slot = myPlot()
+	if plot == nil or slot == nil then
+		return nil
+	end
+	local sources = sourcesFor(id, plot, slot, built)
+	if #sources == 0 then
+		return nil
+	end
+	return solidFrom(id, sources)
+end
+
+export type Shot = {
+	shot: CFrame, -- where the camera holds
+	cutFrom: CFrame, -- where its ease in starts
+	focus: Vector3, -- what it looks at
+	toward: Vector3, -- the flat way from the build to the camera
+	side: Vector3,
+	floor: number, -- the build's floor height
+	dropH: number, -- studs the pieces fall from
+	box: CFrame, -- the box the shot frames: the whole build, or (sceneSure) its copy nearest the player
+	size: Vector3,
+	easeBack: boolean, -- the way back to the player's camera is clear, so the camera may glide back
+}
+
+type Framed = {
+	pick: SceneView.Pick,
+	box: CFrame,
+	size: Vector3,
+	focus: Vector3,
+	dropH: number,
+	floor: number,
+}
+
+-- (sceneSure) How a box is framed: the drop height its pieces fall from, no higher than the ceiling over it lets
+-- them (a lamp under the ceiling was framed with ten studs of drop above it: the camera stood over the roof), the
+-- framing distance for this screen and the point the camera looks at.
+local function frameOf(
+	box: CFrame,
+	size: Vector3,
+	viewport: Vector2,
+	fov: number,
+	skip: { Instance },
+	still: boolean?
+): (number, number, Vector3, number)
+	local floor = box.Position.Y - size.Y / 2
+	-- (sceneReal) a thing that is worked on where it stands needs no room for falling pieces over it
+	local dropH = if still then BuildScene.REAL_DROP else math.clamp(size.Y + 6, 10, 20)
+	-- from a little under the box's top: a lamp's top touches the ceiling, and a ray never meets the part it starts in
+	local inset = math.min(0.5, size.Y / 2)
+	local top = Vector3.new(box.Position.X, floor + size.Y - inset, box.Position.Z)
+	local headroom = clearFor(top, Vector3.new(0, dropH + inset, 0), skip) - inset
+	if headroom < dropH then
+		dropH = math.max(headroom - BuildScene.HEAD_GAP, 0)
+	end
+	local aspect = if viewport.Y > 0 then viewport.X / viewport.Y else 16 / 9
+	local dist, lookUp = BuildMoment.dropFrame(size.X, size.Y, size.Z, dropH, fov, aspect)
+	return dropH, dist, Vector3.new(box.Position.X, floor + lookUp, box.Position.Z), floor
+end
+
+-- The finish scene's shot of a build whose box is `box` and `size`, for a player's camera at `from` on a screen of
+-- `viewport` pixels with vertical field of view `fov`. `skip` is looked past: the scene's own copies, the hidden real
+-- build, characters. (sceneSure) `nearBox` and `nearSize` are the copy nearest the player of a build that stands in
+-- several places, framed when the whole of it has no clear shot; `plot` is searched for scenery rays skip; and the
+-- answer is nil when no spot has a clear view (the caller plays no camera scene). BuildScene.viewOf wraps this for
+-- playBuild and the scene check (tools/cloudcheck/scenecheck), so what is checked is what plays.
+function BuildScene.shotOf(
+	box: CFrame,
+	size: Vector3,
+	from: CFrame,
+	viewport: Vector2,
+	fov: number,
+	skip: { Instance },
+	nearBox: CFrame?,
+	nearSize: Vector3?,
+	plot: Instance?,
+	still: boolean?
+): Shot?
+	local floor = box.Position.Y - size.Y / 2
+	local flat = Vector3.new(from.Position.X - box.Position.X, 0, from.Position.Z - box.Position.Z)
+	local toward = if flat.Magnitude > 0.5 then flat.Unit else box.LookVector
+	if isOn(SceneView.FLAG) then
+		local extras = if plot then SceneView.extras(plot, skip) else nil
+		local function try(tryBox: CFrame, trySize: Vector3): Framed?
+			local away = Vector3.new(
+				from.Position.X - tryBox.Position.X,
+				0,
+				from.Position.Z - tryBox.Position.Z
+			)
+			local way = if away.Magnitude > 0.5 then away.Unit else toward
+			local tubExtras, carried = tubFor(tryBox, trySize, skip)
+			local all: { SceneView.Extra }? = extras
+			if #tubExtras > 0 then
+				local both: { SceneView.Extra } = if extras then table.clone(extras) else {}
+				table.move(tubExtras, 1, #tubExtras, #both + 1, both)
+				all = both
+			end
+			-- the pieces fall from over the thing that stands on the build, not from its underside
+			local past = skip
+			if #carried > 0 then
+				past = table.clone(skip)
+				table.move(carried, 1, #carried, #past + 1, past)
+			end
+			local dropH, dist, focus, tryFloor =
+				frameOf(tryBox, trySize, viewport, fov, past, still)
+			local pick = SceneView.pick({
+				box = tryBox,
+				size = trySize,
+				focus = focus,
+				toward = way,
+				dist = dist,
+				side = 3,
+				fov = fov,
+				viewport = viewport,
+				skip = skip,
+				extras = all,
+				carried = carried,
+			})
+			if pick == nil then
+				return nil
+			end
+			return {
+				pick = pick,
+				box = tryBox,
+				size = trySize,
+				focus = focus,
+				dropH = dropH,
+				floor = tryFloor,
+			}
+		end
+		-- the whole build first; a build in several places that has no sure shot of all of it is framed at the
+		-- copy nearest the player (three plants across the room, a rinser on every tub)
+		local framed = try(box, size)
+		if nearBox and nearSize and (framed == nil or not framed.pick.sure) then
+			local differs = (nearBox.Position - box.Position).Magnitude > 0.5
+				or (nearSize - size).Magnitude > 0.5
+			local near = if differs then try(nearBox, nearSize) else nil
+			if near and (framed == nil or near.pick.sure or near.pick.seen > framed.pick.seen) then
+				framed = near
+			end
+		end
+		if framed == nil then
+			return nil
+		end
+		local pick = framed.pick
+		local shot = CFrame.lookAt(pick.eye, framed.focus)
+		-- the ease in starts a little further out, only where that is in the open too
+		local back = framed.focus + (pick.eye - framed.focus) * (1 + BuildScene.CUT_BACK)
+		local cutFrom = shot
+		if
+			SceneView.room(back, SceneView.ROOM, skip, extras)
+			and SceneView.clear(pick.eye, back - pick.eye, skip, extras)
+		then
+			cutFrom = CFrame.lookAt(back, framed.focus)
+		end
+		return {
+			shot = shot,
+			cutFrom = cutFrom,
+			focus = framed.focus,
+			toward = pick.toward,
+			side = Vector3.new(0, 1, 0):Cross(pick.toward),
+			floor = framed.floor,
+			dropH = framed.dropH,
+			box = framed.box,
+			size = framed.size,
+			easeBack = SceneView.clear(pick.eye, from.Position - pick.eye, skip, extras),
+		}
+	end
+	local side = Vector3.new(0, 1, 0):Cross(toward)
+	local dropH = math.clamp(size.Y + 6, 10, 20)
+	local aspect = if viewport.Y > 0 then viewport.X / viewport.Y else 16 / 9
+	local dist, lookUp = BuildMoment.dropFrame(size.X, size.Y, size.Z, dropH, fov, aspect)
+	local focus = Vector3.new(box.Position.X, floor + lookUp, box.Position.Z)
+	local shotOut, cutOut = 1, 1 + BuildScene.CUT_BACK
+	if isOn(BuildScene.CLEAR_FLAG) then
+		local way, share, room = clearView(focus, toward, dist, skip)
+		toward = way
+		side = Vector3.new(0, 1, 0):Cross(toward)
+		shotOut = share
+		cutOut = math.clamp(room, share, 1 + BuildScene.CUT_BACK) -- the ease in starts no further out than is clear
+	end
+	local offset = toward * dist + side * 3 + Vector3.yAxis * (dist * 0.15)
+	return {
+		shot = CFrame.lookAt(focus + offset * shotOut, focus),
+		cutFrom = CFrame.lookAt(focus + offset * cutOut, focus),
+		focus = focus,
+		toward = toward,
+		side = side,
+		floor = floor,
+		dropH = dropH,
+		box = box,
+		size = size,
+		easeBack = true,
+	}
+end
+
+-- The shot of the scene's own copy `solid` (solidFrom, BuildScene.solidOf), with its copy nearest the player as the
+-- second choice. playBuild and the scene check both call this.
+function BuildScene.viewOf(
+	solid: Model,
+	from: CFrame,
+	viewport: Vector2,
+	fov: number,
+	skip: { Instance },
+	plot: Instance?
+): Shot?
+	local box, size = solid:GetBoundingBox()
+	local nearBox, nearSize = nearestBox(solid, from.Position)
+	return BuildScene.shotOf(box, size, from, viewport, fov, skip, nearBox, nearSize, plot)
+end
+
+-- (sceneReal) The shot of a real thing a build is finished at (BuildScene.subjectOf): framed close, with no room
+-- for falling pieces. nil when no spot has a clear view. playBuild and the scene check both call this.
+function BuildScene.subjectShot(
+	subject: Subject,
+	from: CFrame,
+	viewport: Vector2,
+	fov: number,
+	skip: { Instance },
+	plot: Instance?
+): Shot?
+	local parts = subject.parts
+	if parts == nil then
+		return BuildScene.shotOf(
+			subject.box,
+			subject.size,
+			from,
+			viewport,
+			fov,
+			skip,
+			nil,
+			nil,
+			plot,
+			true
+		)
+	end
+	-- (wallpaperOn) one stretch of it: the nearest the player with a clear view
+	local order = table.clone(parts)
+	table.sort(order, function(a: Section, b: Section)
+		return (a.box.Position - from.Position).Magnitude
+			< (b.box.Position - from.Position).Magnitude
+	end)
+	for i = 1, math.min(#order, BuildScene.WALL_TRIES) do
+		local shot = BuildScene.shotOf(
+			order[i].box,
+			order[i].size,
+			from,
+			viewport,
+			fov,
+			skip,
+			nil,
+			nil,
+			plot,
+			true
+		)
+		if shot then
+			return shot
+		end
+	end
+	return nil
+end
+
 local function playBuild(ghost: Ghost)
 	local camera = cameraFree()
 	if camera == nil then
@@ -979,16 +1578,14 @@ local function playBuild(ghost: Ghost)
 	local folder = Instance.new("Folder")
 	folder.Name = `Scene_{ghost.id}`
 	folder.Parent = sceneFolder()
-	local solid = Instance.new("Model")
-	solid.Name = ghost.id
-	for _, source in ghost.sources do
-		local copy = sceneryCopy(source.asset, source.at)
-		if copy then
-			copy.Parent = solid
-		end
-	end
+	local solid = solidFrom(ghost.id, ghost.sources)
 	solid.Parent = folder
 	local box, size = solid:GetBoundingBox()
+	-- (sceneReal) no copy: the scene plays on a real thing, looked up now (the wash tub is rebuilt between cats)
+	local subject: Subject? = if ghost.real then BuildScene.subjectOf(ghost.id) else nil
+	if subject then
+		box, size = subject.box, subject.size
+	end
 	local parts = partsOf(solid)
 	table.sort(parts, function(a: BasePart, b: BasePart)
 		return a.Position.Y < b.Position.Y
@@ -1004,46 +1601,68 @@ local function playBuild(ghost: Ghost)
 	local landedCount = 0
 	local hidden, stopHide = hideReal(ghost.id, ghost.plot)
 
-	local floor = box.Position.Y - size.Y / 2
 	local from = restore.from
-	local flat = Vector3.new(from.Position.X - box.Position.X, 0, from.Position.Z - box.Position.Z)
-	local toward = if flat.Magnitude > 0.5 then flat.Unit else box.LookVector
-	local side = Vector3.new(0, 1, 0):Cross(toward)
-	local dropH = math.clamp(size.Y + 6, 10, 20)
-	local aspect = if camera.ViewportSize.Y > 0
-		then camera.ViewportSize.X / camera.ViewportSize.Y
-		else 16 / 9
-	local dist, lookUp =
-		BuildMoment.dropFrame(size.X, size.Y, size.Z, dropH, camera.FieldOfView, aspect)
-	local focus = Vector3.new(box.Position.X, floor + lookUp, box.Position.Z)
-	local shotOut, cutOut = 1, 1 + BuildScene.CUT_BACK
-	if isOn(BuildScene.CLEAR_FLAG) then
-		local skip: { Instance } = { folder, sceneFolder() }
-		for part in hidden do
-			table.insert(skip, part)
+	local skip: { Instance } = { folder, sceneFolder() }
+	for part in hidden do
+		table.insert(skip, part)
+	end
+	for _, other in Players:GetPlayers() do
+		if other.Character then
+			table.insert(skip, other.Character)
 		end
-		for _, other in Players:GetPlayers() do
-			if other.Character then
-				table.insert(skip, other.Character)
+	end
+	local fx = Workspace:FindFirstChild(BuilderRounds.FOLDER_NAME)
+	if fx then
+		table.insert(skip, fx)
+	end
+	local found = if subject
+		then BuildScene.subjectShot(
+			subject,
+			from,
+			camera.ViewportSize,
+			camera.FieldOfView,
+			skip,
+			ghost.plot
+		)
+		elseif ghost.real then nil -- the real thing is gone: no scene
+		else BuildScene.viewOf(
+			solid,
+			from,
+			camera.ViewportSize,
+			camera.FieldOfView,
+			skip,
+			ghost.plot
+		)
+	if found == nil then
+		-- (sceneSure) no spot with a clear view: no camera scene at all, the build just appears (BuildCheer's glow
+		-- still plays). Never a wall.
+		stopHide()
+		for part in hidden do
+			if part.Parent then
+				part.LocalTransparencyModifier = 0
 			end
 		end
-		local fx = Workspace:FindFirstChild(BuilderRounds.FOLDER_NAME)
-		if fx then
-			table.insert(skip, fx)
-		end
-		local way, share, room = clearView(focus, toward, dist, skip)
-		toward = way
-		side = Vector3.new(0, 1, 0):Cross(toward)
-		shotOut = share
-		cutOut = math.clamp(room, share, 1 + BuildScene.CUT_BACK) -- the ease in starts no further out than is clear
+		folder:Destroy()
+		dropGhost(ghost.id)
+		controlHold(false)
+		playing = false
+		BuildMoment.setBusy(false)
+		return
 	end
-	local offset = toward * dist + side * 3 + Vector3.yAxis * (dist * 0.15)
-	local shot = CFrame.lookAt(focus + offset * shotOut, focus)
-	local cutFrom = CFrame.lookAt(focus + offset * cutOut, focus)
+	local view: Shot = found
+	if subject and subject.parts then
+		box, size = view.box, view.size -- (wallpaperOn) the stretch of wall the shot frames is where it all plays
+	end
+	local dropH = view.dropH
+	local toward, side = view.toward, view.side
+	local shot, cutFrom = view.shot, view.cutFrom
 	-- (siteFit) the builder works at the copy nearest the camera
 	local workBox, workSize = box, size
-	if isOn(BuildScene.FIT_FLAG) then
+	if isOn(BuildScene.FIT_FLAG) and subject == nil then
 		workBox, workSize = nearestBox(solid, from.Position)
+	end
+	if isOn(SceneView.FLAG) and (view.box.Position - box.Position).Magnitude > 0.5 then
+		workBox, workSize = view.box, view.size -- (sceneSure) the copy the camera frames is the one he works at
 	end
 	local workFloor = workBox.Position.Y - workSize.Y / 2
 	local builderOut = select(1, BuildMoment.standOff(workSize.X, workSize.Y, workSize.Z))
@@ -1051,7 +1670,8 @@ local function playBuild(ghost: Ghost)
 		+ toward * builderOut
 		+ side * 1.5
 	local facing = Vector3.new(workBox.Position.X, workFloor, workBox.Position.Z)
-	local builder, borrowedAt = BuildMoment.borrow(ghost.plot, CFrame.lookAt(stand, facing))
+	local builder, borrowedAt =
+		BuildMoment.borrow(ghost.plot, CFrame.lookAt(stand, facing), ghost.id)
 	if builder and borrowedAt == nil then
 		builder.Parent = folder
 	end
@@ -1145,7 +1765,7 @@ local function playBuild(ghost: Ghost)
 			end
 		end
 		dropGhost(ghost.id)
-		if realSeen then
+		if realSeen or subject ~= nil then
 			folder:Destroy()
 		else
 			-- (spaTidy's tubs) the plot draws no model here: the scene's copy stands in a moment, then fades
@@ -1169,6 +1789,7 @@ local function playBuild(ghost: Ghost)
 	tap = skipOn(began, finish)
 	respawn = player.CharacterAdded:Connect(finish)
 	local ghostParts = ghost.parts
+	local puffed: { boolean } = {}
 	local function step()
 		local t = os.clock() - began
 		local beat = BuildScene.at(t)
@@ -1180,8 +1801,10 @@ local function playBuild(ghost: Ghost)
 		if cam.CameraType ~= Enum.CameraType.Scriptable then
 			cam.CameraType = Enum.CameraType.Scriptable
 		end
+		-- (sceneSure) with a wall between the shot and the player's own camera the view holds and cuts back at the
+		-- end, never glides through the wall
 		cam.CFrame = if beat.camOut > 0
-			then shot:Lerp(restore.from, beat.camOut)
+			then (if view.easeBack then shot:Lerp(restore.from, beat.camOut) else shot)
 			else cutFrom:Lerp(shot, beat.camIn)
 		for j = 1, n do
 			local p, bounce = BuildScene.pieceFall(t, j, n)
@@ -1202,6 +1825,26 @@ local function playBuild(ghost: Ghost)
 					local land = origin[first].Position - Vector3.yAxis * (first.Size.Y / 2)
 					Effects.burst(BuildScene.DUST, land)
 					BuildMoment.audioPlay(BuildScene.THUD, first)
+				end
+			end
+		end
+		if subject then
+			-- (sceneReal) nothing falls in: a dust puff and a thud between the builder and the thing he works at,
+			-- on the beats the pieces would have landed
+			for j = 1, BuildScene.REAL_PUFFS do
+				if not puffed[j] and BuildScene.pieceFall(t, j, BuildScene.REAL_PUFFS) >= 1 then
+					puffed[j] = true
+					local base = Vector3.new(box.Position.X, workFloor, box.Position.Z)
+					local who: Model? = builder
+					local by = if who then who:GetPivot().Position else stand
+					local at = base:Lerp(Vector3.new(by.X, workFloor, by.Z), 0.6)
+					Effects.burst(BuildScene.DUST, at)
+					local sounding = if subject.model
+						then subject.model:FindFirstChildWhichIsA("BasePart", true)
+						else nil
+					if sounding then
+						BuildMoment.audioPlay(BuildScene.THUD, sounding)
+					end
 				end
 			end
 		end
@@ -1259,12 +1902,44 @@ local function playBuild(ghost: Ghost)
 		end
 		if beat.finishing and not sparkled then
 			sparkled = true
-			Effects.burst(BuildScene.SPARKLE, box.Position + Vector3.yAxis * (size.Y / 2 + 0.6))
-			Effects.glow(solid, 1.2)
+			-- (wallpaperOn) a wall's top is the ceiling: its sparkles play on it, a little off the wall
+			local onWall = subject ~= nil and subject.parts ~= nil
+			Effects.burst(
+				BuildScene.SPARKLE,
+				if onWall
+					then box.Position + Vector3.yAxis * (size.Y * 0.3) + toward
+					else box.Position + Vector3.yAxis * (size.Y / 2 + 0.6)
+			)
+			if subject == nil then
+				Effects.glow(solid, 1.2)
+			else
+				-- (sceneReal) the real thing glows and says what it now gives, as a picture and a short word. It is
+				-- looked up again: the server draws a door that opened, or a new tub, as a new model
+				local now = BuildScene.subjectOf(ghost.id) or subject
+				if now.model then
+					Effects.glow(now.model, 1.2)
+				end
+				if subject.icon and subject.gain then
+					-- over a thing a child can see over, inside the top of a tall one (a door)
+					local up = if size.Y > 6 then size.Y * 0.2 else size.Y / 2 + 1.6
+					GainPop.show(
+						box.Position + Vector3.yAxis * up,
+						subject.icon,
+						subject.gain,
+						sceneFolder()
+					)
+				end
+			end
 		end
 		if beat.finishing and not glowed and t >= BuildScene.total() - BuildScene.OUT - 0.3 then
 			glowed = true
-			Effects.burst(BuildScene.SPARKLE, box.Position + Vector3.yAxis * (size.Y / 2 + 1.4))
+			local onWall = subject ~= nil and subject.parts ~= nil
+			Effects.burst(
+				BuildScene.SPARKLE,
+				if onWall
+					then box.Position + toward
+					else box.Position + Vector3.yAxis * (size.Y / 2 + 1.4)
+			)
 		end
 	end
 	connection = RunService.PreRender:Connect(function()
@@ -1319,6 +1994,131 @@ local function levelInstances(plot: Model, tier: number): ({ Instance }, { Insta
 	return gained, lost
 end
 
+-- Reduced Motion's level up: no camera, the new pieces get the outline only.
+local function levelCalm(tier: number)
+	local plot = myPlot()
+	if plot == nil then
+		return
+	end
+	task.delay(BuildScene.LEVEL_WAIT, function()
+		local gained = levelInstances(plot, tier)
+		local shown = 0
+		for _, piece in gained do
+			if piece:IsA("Model") and shown < 3 then
+				shown += 1
+				Effects.glow(piece :: Model, 1.4)
+			end
+		end
+	end)
+end
+
+export type LevelShot = {
+	eye: Vector3, -- where the camera stands as the scene opens
+	look: Vector3, -- what it looks at: over the door, a little under the middle of the front
+	front: Vector3, -- the flat way out of the spa's front
+	door: CFrame,
+	width: number, -- the front as it is framed
+	height: number,
+	box: CFrame, -- the front as a box: what must be in sight
+	size: Vector3,
+	push: number, -- the share of the distance the camera pushes in over the scene
+	pull: number, -- studs behind `eye` the cut starts from
+	easeBack: boolean, -- the way back to the player's camera is clear
+}
+
+-- The Spa Level scene's shot of `plot` (slot `slot`) for a player's camera at `from`: the street in front of the
+-- spa's door, looking at the whole front. (sceneSure) The spot is tested as a build's is (SceneView.pick: room round
+-- the camera, a clear screen, the spa's whole box in sight), tried straight on first and then turned along the
+-- street, higher and nearer; nil when no spot has a clear view. playLevel and the scene check both call this.
+function BuildScene.levelShot(
+	plot: Model,
+	slot: number,
+	from: CFrame,
+	viewport: Vector2,
+	fov: number,
+	skip: { Instance }
+): LevelShot?
+	local SpaLayout = shared("SpaLayout")
+	local door: CFrame = SpaLayout.slotSpot(SpaLayout.DOOR_SPOT, slot)
+	local opening: CFrame = SpaLayout.slotSpot("SpotOpening", slot)
+	local pivot = plot:GetPivot()
+	local out =
+		Vector3.new(opening.Position.X - pivot.Position.X, 0, opening.Position.Z - pivot.Position.Z)
+	local front = if out.Magnitude > 1 then out.Unit else -pivot.LookVector
+	local extents = plot:GetExtentsSize()
+	local across = math.abs(front.X) * extents.Z + math.abs(front.Z) * extents.X
+	local width = math.clamp(across * 0.8, 30, 90)
+	local height = 22
+	local aspect = if viewport.Y > 0 then viewport.X / viewport.Y else 16 / 9
+	local dist = BuildScene.levelFrame(width, height, fov, aspect)
+	local look = Vector3.new(door.Position.X, door.Position.Y + height * 0.45, door.Position.Z)
+	local middle = Vector3.new(door.Position.X, door.Position.Y + height / 2, door.Position.Z)
+	local box = CFrame.lookAt(middle, middle + front)
+	local size = Vector3.new(width, height, BuildScene.LEVEL_DEPTH)
+	if not isOn(SceneView.FLAG) then
+		return {
+			box = box,
+			size = size,
+			eye = look + front * dist + Vector3.yAxis * (dist * 0.22),
+			look = look,
+			front = front,
+			door = door,
+			width = width,
+			height = height,
+			push = BuildScene.LEVEL_PUSH,
+			pull = 6,
+			easeBack = true,
+		}
+	end
+	local extras = SceneView.extras(plot, skip)
+	local pick = SceneView.pick({
+		box = box,
+		size = size,
+		focus = look,
+		toward = front,
+		dist = dist,
+		side = 0,
+		fov = fov,
+		viewport = viewport,
+		skip = skip,
+		extras = extras,
+		turns = BuildScene.LEVEL_TURNS,
+		steps = {
+			{ out = 1, up = 0.22 },
+			{ out = 1, up = 0.35 },
+			{ out = 0.85, up = 0.22 },
+			{ out = 0.85, up = 0.35 },
+			{ out = 0.7, up = 0.22 },
+			{ out = 0.7, up = 0.4 },
+			{ out = 0.7, up = 0.55 },
+		},
+	})
+	if pick == nil then
+		return nil
+	end
+	local eye = pick.eye
+	-- the push in and the cut's start only where they are in the open too
+	local pushed = look + (eye - look) * (1 - BuildScene.LEVEL_PUSH)
+	local pushOk = SceneView.room(pushed, SceneView.ROOM, skip, extras)
+		and SceneView.clear(eye, pushed - eye, skip, extras)
+	local back = eye + (eye - look).Unit * 6
+	local pullOk = SceneView.room(back, SceneView.ROOM, skip, extras)
+		and SceneView.clear(eye, back - eye, skip, extras)
+	return {
+		eye = eye,
+		look = look,
+		front = front,
+		door = door,
+		width = width,
+		height = height,
+		box = box,
+		size = size,
+		push = if pushOk then BuildScene.LEVEL_PUSH else 0,
+		pull = if pullOk then 6 else 0,
+		easeBack = SceneView.clear(eye, from.Position - eye, skip, extras),
+	}
+end
+
 -- The Spa Level scene for the spa reaching `tier`.
 local function playLevel(tier: number)
 	local plot, slot = myPlot()
@@ -1326,7 +2126,6 @@ local function playLevel(tier: number)
 	if plot == nil or slot == nil or camera == nil then
 		return
 	end
-	local SpaLayout = shared("SpaLayout")
 	local player = Players.LocalPlayer
 	playing = true
 	BuildMoment.setBusy(true)
@@ -1427,24 +2226,43 @@ local function playLevel(tier: number)
 	end
 
 	-- framing: the street in front of the spa's door, looking at the whole front
-	local door = SpaLayout.slotSpot(SpaLayout.DOOR_SPOT, slot)
-	local opening = SpaLayout.slotSpot("SpotOpening", slot)
-	local pivot = plot:GetPivot()
-	local out =
-		Vector3.new(opening.Position.X - pivot.Position.X, 0, opening.Position.Z - pivot.Position.Z)
-	local front = if out.Magnitude > 1 then out.Unit else -pivot.LookVector
-	local extents = plot:GetExtentsSize()
-	local across = math.abs(front.X) * extents.Z + math.abs(front.Z) * extents.X
-	local width = math.clamp(across * 0.8, 30, 90)
-	local height = 22
-	local aspect = if camera.ViewportSize.Y > 0
-		then camera.ViewportSize.X / camera.ViewportSize.Y
-		else 16 / 9
-	local dist = BuildScene.levelFrame(width, height, camera.FieldOfView, aspect)
-	local look = Vector3.new(door.Position.X, door.Position.Y + height * 0.45, door.Position.Z)
+	local skip: { Instance } = { folder, sceneFolder() }
+	for _, other in Players:GetPlayers() do
+		if other.Character then
+			table.insert(skip, other.Character)
+		end
+	end
+	local level = BuildScene.levelShot(
+		plot,
+		slot,
+		restore.from,
+		camera.ViewportSize,
+		camera.FieldOfView,
+		skip
+	)
+	if level == nil then
+		-- (sceneSure) no spot on the street with a clear view of the front: no camera scene, the outline only
+		if watch then
+			watch:Disconnect()
+		end
+		for _, piece in newParts do
+			if piece.part.Parent then
+				piece.part.LocalTransparencyModifier = 0
+				piece.part.CanCollide = piece.collide
+			end
+		end
+		folder:Destroy()
+		controlHold(false)
+		playing = false
+		BuildMoment.setBusy(false)
+		levelCalm(tier)
+		return
+	end
+	local view: LevelShot = level
+	local door, front, look = view.door, view.front, view.look
+	local width, height = view.width, view.height
 	local function shotAt(push: number): CFrame
-		local d = dist * (1 - BuildScene.LEVEL_PUSH * push)
-		return CFrame.lookAt(look + front * d + Vector3.yAxis * (d * 0.22), look)
+		return CFrame.lookAt(look + (view.eye - look) * (1 - view.push * push), look)
 	end
 	local sideways = Vector3.new(0, 1, 0):Cross(front)
 
@@ -1495,8 +2313,12 @@ local function playLevel(tier: number)
 		end
 		local shot = shotAt(beat.push)
 		cam.CFrame = if beat.camOut > 0
-			then shot:Lerp(restore.from, beat.camOut)
-			else shotAt(0):Lerp(shot, beat.camIn) * CFrame.new(0, 0, (1 - beat.camIn) * 6)
+			then (if view.easeBack then shot:Lerp(restore.from, beat.camOut) else shot)
+			else shotAt(0):Lerp(shot, beat.camIn) * CFrame.new(
+				0,
+				0,
+				(1 - beat.camIn) * view.pull
+			)
 		for _, entry in lifting do
 			if entry.part.Parent then
 				entry.part.CFrame = entry.from
@@ -1574,24 +2396,6 @@ local function playLevel(tier: number)
 	end)
 end
 
--- Reduced Motion's level up: no camera, the new pieces get the outline only.
-local function levelCalm(tier: number)
-	local plot = myPlot()
-	if plot == nil then
-		return
-	end
-	task.delay(BuildScene.LEVEL_WAIT, function()
-		local gained = levelInstances(plot, tier)
-		local shown = 0
-		for _, piece in gained do
-			if piece:IsA("Model") and shown < 3 then
-				shown += 1
-				Effects.glow(piece :: Model, 1.4)
-			end
-		end
-	end)
-end
-
 local function onFinished(rawId: unknown)
 	if type(rawId) ~= "string" then
 		return
@@ -1623,26 +2427,48 @@ local function onFinished(rawId: unknown)
 		return
 	end
 	readyIds[id] = nil
+	local function run(ghost: Ghost)
+		owned[id] = os.clock()
+		if Effects.reducedMotion() or not canPlay() then
+			dropGhost(id)
+			return
+		end
+		local ok, err = pcall(function()
+			playBuild(ghost)
+		end)
+		if not ok then
+			warn(`[BuildScene] {err}`)
+			dropGhost(id)
+			playing = false
+			BuildMoment.setBusy(false)
+			controlHold(false)
+		end
+	end
 	-- a Finish now on a running build has no ghost yet: one is made on the spot from Assets
 	local ghost = ghosts[id] or makeGhost(id)
 	if ghost == nil then
-		return -- no model of its own (the VIP Room, the Garden, a tub look): the older moment may still play
-	end
-	owned[id] = os.clock()
-	if Effects.reducedMotion() or not canPlay() then
-		dropGhost(id)
+		-- no model of its own (the VIP Room, the Garden, a tub look): the older moment may still play
+		if BuildScene.arrivesLate(id) then
+			-- (wallpaperOn) the server puts the wallpaper on the walls as the build finishes: its scene waits a
+			-- moment for it to stand in the plot
+			task.spawn(function()
+				local limit = os.clock() + BuildScene.LATE_WAIT
+				while os.clock() < limit and BuildScene.subjectOf(id) == nil do
+					task.wait(0.1)
+				end
+				if BuildScene.subjectOf(id) == nil then
+					return -- another wallpaper is on: this one waits in Spa decor, and no scene plays
+				end
+				task.wait(0.2) -- its pieces arrive one by one
+				local late = makeGhost(id)
+				if late then
+					run(late)
+				end
+			end)
+		end
 		return
 	end
-	local ok, err = pcall(function()
-		playBuild(ghost)
-	end)
-	if not ok then
-		warn(`[BuildScene] {err}`)
-		dropGhost(id)
-		playing = false
-		BuildMoment.setBusy(false)
-		controlHold(false)
-	end
+	run(ghost)
 end
 
 function BuildScene.owns(id: string): boolean

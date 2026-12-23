@@ -18,6 +18,7 @@ local TextService = game:GetService("TextService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CrateRules = require(Shared:WaitForChild("CrateRules"))
 local LooksPackRules = require(Shared:WaitForChild("LooksPackRules"))
+local PackPreviewRules = require(Shared:WaitForChild("PackPreviewRules"))
 local SaleRules = require(Shared:WaitForChild("SaleRules"))
 local ShopViewRules = require(Shared:WaitForChild("ShopViewRules"))
 local StarterViewRules = require(Shared:WaitForChild("StarterViewRules"))
@@ -26,11 +27,19 @@ local StoreTabRules = require(Shared:WaitForChild("StoreTabRules"))
 local CrateOddsStrip = require(script.Parent:WaitForChild("CrateOddsStrip"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
+local PackPreview = require(script.Parent:WaitForChild("PackPreview"))
 local RoomFill = require(script.Parent:WaitForChild("RoomFill"))
 local ShopMotion = require(script.Parent:WaitForChild("ShopMotion"))
+local SmallFit = require(script.Parent:WaitForChild("SmallFit"))
 local StarterHero = require(script.Parent:WaitForChild("StarterHero"))
 
 local ShopLook = {}
+
+-- (smallFit) design px, a phone's small card: how far its "i" hangs out of the row, the room the "i" takes from the
+-- name, and the least picture
+local INFO_OUT = 10
+local INFO_ROOM = 20
+local PIC_LEAST = 32
 
 -- Switch shopCards (issue 3557, Derek 2026-12-18: menus laid out like his reference pictures, layout not theme): a
 -- phone's small card keeps its one line of what the pass does beside the picture, under a bigger name, and the Crates
@@ -109,6 +118,7 @@ local SIZES = {
 	},
 }
 export type Sizes = typeof(SIZES.full)
+local PAGE_TOP, PAGE_FOOT = 8, 4 -- a tab's page keeps this clear over and under its cards
 
 -- What ShopWindow gives the look to draw with.
 export type Ctx = {
@@ -535,7 +545,12 @@ local function hero(entry: StoreTabRules.Entry, page: Instance, ctx: Ctx, s: Siz
 	holder.Size = UDim2.fromOffset(buyW, buyH)
 	ctx.button(entry, holder, buyH, s.buyText + 2, buyW)
 	if starter then
-		StarterHero.saveChip(holder, starter, s.tag)
+		local clear = SmallFit.short()
+		if clear and starter.saved ~= nil then
+			-- (smallFit) the chip and the button are centred in the card together
+			holder.Position = UDim2.new(1, -inset - 4, 0.5, (s.tag + 8 + StarterHero.SAVE_GAP) / 2)
+		end
+		StarterHero.saveChip(holder, starter, s.tag, clear)
 	end
 	if not entry.owned and not entry.locked then
 		ShopMotion.breathe(holder)
@@ -581,22 +596,39 @@ local function small(
 	)
 	local top = frame("Top", c)
 	top.Size = UDim2.new(1, 0, 0, picSide)
-	tile(entry, top, picSide, s.tag - 2, false)
-	if entry.kind == "pass" or entry.kind == "pack" or entry.kind == "everypass" or crate then
+	local hasInfo = entry.kind == "pass"
+		or entry.kind == "pack"
+		or entry.kind == "everypass"
+		or crate
+	-- (smallFit, issue 3888) on a phone the picture gives a few px so the name ends before the "i" on the corner:
+	-- "Second Builder" ran into it
+	local dotRoom = 0
+	local picWide = picSide
+	if SmallFit.short() and hasInfo and not crate then
+		dotRoom = INFO_ROOM
+		picWide = math.max(PIC_LEAST, picSide - INFO_ROOM)
+	end
+	local picture = tile(entry, top, picWide, s.tag - 2, false)
+	picture.Position = UDim2.fromOffset(0, (picSide - picWide) / 2)
+	if hasInfo then
 		-- (issue 2398) the "i" hangs on the row's top right corner: on a phone the picture is small and the dot on its
 		-- corner hid a fifth of it. (issue 2486) a crate's "i" opens its chance list.
 		ctx.info(entry, top)
+		local info = top:FindFirstChild("Info") :: GuiObject?
+		if info and dotRoom > 0 then
+			info.Position = UDim2.new(1, INFO_OUT, 0, -12)
+		end
 	end
 	local right = frame("Right", top)
-	right.Position = UDim2.fromOffset(picSide + 8, 0)
-	right.Size = UDim2.new(1, -(picSide + 8), 1, 0)
+	right.Position = UDim2.fromOffset(picWide + 8, 0)
+	right.Size = UDim2.new(1, -(picWide + 8), 1, 0)
 	local stack = list(right, false, 4)
 	stack.VerticalAlignment = Enum.VerticalAlignment.Center
 	local cardsOn = ctx.isOn(ShopLook.CARDS_FLAG)
 	local nameSize = if cardsOn then s.name + 2 else s.name
 	local name = words("Name", right, nameSize)
 	name.LayoutOrder = 1
-	name.Size = UDim2.new(1, 0, 0, nameSize + 6)
+	name.Size = UDim2.new(1, -dotRoom, 0, nameSize + 6)
 	name.Text = entry.name
 	Kit.shrinkToFit(name, nameSize)
 	local chip = tag(entry, right, s.tag, true)
@@ -609,7 +641,7 @@ local function small(
 		-- longer line ("You and helpers", "Every pass, now and later") ended in "..." (nightly UI gate 2026-12-19).
 		-- The "i" and the picture still say what the card is. Measured in the title font, a touch wider than the body's.
 		local say = lineOf(entry, ctx.isOn)
-		if say ~= "" and measure(say, 19) <= inner - picSide - 8 then
+		if say ~= "" and measure(say, 19) <= inner - picWide - 8 then
 			local what = words("What", right, s.tag)
 			what.LayoutOrder = 4
 			what.FontFace = Kit.BODY_FACE
@@ -748,6 +780,7 @@ local function cardGrid(page: ScrollingFrame, ctx: Ctx, s: Sizes, width: number)
 	end
 	-- (saleEnds, issue 3062) one plain line over a tab with sale cards: the date the struck prices end
 	local ends = SaleRules.endsWords(ctx.isOn)
+	local endsH = 0
 	if ends then
 		for _, entry in ctx.entries do
 			if entry.was and not entry.owned and not entry.locked then
@@ -757,6 +790,7 @@ local function cardGrid(page: ScrollingFrame, ctx: Ctx, s: Sizes, width: number)
 				line.TextColor3 = Kit.INK_SOFT
 				line.Size = UDim2.new(1, 0, 0, s.tag + 6)
 				line.Text = ends
+				endsH = s.tag + 6 + s.gap
 				break
 			end
 		end
@@ -778,9 +812,10 @@ local function cardGrid(page: ScrollingFrame, ctx: Ctx, s: Sizes, width: number)
 	if tidy then
 		splitRows = StoreTabRules.tidyRows(ctx.entries, perRow)
 	end
+	local previews = ctx.current == LooksPackRules.TAB and ctx.isOn(PackPreviewRules.FLAG)
 	for rowIndex, row in splitRows do
 		local line = frame(`Row{rowIndex}`, page)
-		line.LayoutOrder = rowIndex
+		line.LayoutOrder = 2 * rowIndex - 1
 		line.Size = UDim2.new(1, 0, 0, s.cardH)
 		list(line, true, s.gap)
 		local rowW = cellW
@@ -790,6 +825,24 @@ local function cardGrid(page: ScrollingFrame, ctx: Ctx, s: Sizes, width: number)
 		end
 		for index, entry in row do
 			small(entry, line, ctx, s, rowW, s.cardH, index)
+		end
+		if previews then
+			-- (packPreview, issue 3899) what each pack looks like in the game, under its card: one row of packs left
+			-- half the page blank
+			local keys: { string } = {}
+			for _, entry in row do
+				table.insert(keys, entry.key)
+			end
+			PackPreview.draw(page, keys, {
+				cardW = rowW,
+				gap = s.gap,
+				used = PAGE_TOP + PAGE_FOOT + endsH + s.cardH + s.gap,
+				pageW = width,
+				pageH = s.height,
+				rows = #splitRows,
+				textSize = s.tag,
+				order = 2 * rowIndex,
+			})
 		end
 	end
 end
@@ -823,7 +876,7 @@ function ShopLook.draw(grid: Frame, ctx: Ctx)
 	page.Size = UDim2.fromOffset(width, s.height)
 	page.Parent = grid
 	local inset = Instance.new("UIPadding")
-	inset.PaddingTop, inset.PaddingBottom = UDim.new(0, 8), UDim.new(0, 4)
+	inset.PaddingTop, inset.PaddingBottom = UDim.new(0, PAGE_TOP), UDim.new(0, PAGE_FOOT)
 	inset.PaddingLeft, inset.PaddingRight = UDim.new(0, 4), UDim.new(0, 10)
 	inset.Parent = page
 	if ctx.current == "Codes" then

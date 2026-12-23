@@ -8,6 +8,8 @@
 --   PetsWindow.onPlace(fn)           fn(petId, slot?) when a pet tile is tapped: into the picked slot, or off it
 --   PetsWindow.onFuse(fn)            fn(ids) when Fuse is pressed on three of the same
 --   PetsWindow.onFuseAll(fn)         fn(sig) when Fuse all is confirmed (switch fuseAll, UI/FuseAllPanel)
+--   PetsWindow.fused(pet)            the server fused three pets into `pet`: the window's fuse moment (switch
+--                                    fuseCheer, UI/FuseCheer)
 --   PetsWindow.setNames(names, on)   the helpers' shown names ({ [id] = name }, from the server's filtered
 --                                    StaffName_<id>) and whether a hired helper's row offers Rename (switch staffRename)
 --   PetsWindow.onRename(fn)          fn(helperId) when a hired helper's picture (with its pencil) is tapped
@@ -30,20 +32,24 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local BodyTextRules = require(Shared:WaitForChild("BodyTextRules"))
+local CrateBesideRules = require(Shared:WaitForChild("CrateBesideRules"))
 local CrateRules = require(Shared:WaitForChild("CrateRules"))
 local CrateViewRules = require(Shared:WaitForChild("CrateViewRules"))
 local EquipBestRules = require(Shared:WaitForChild("EquipBestRules"))
 local FuseAllRules = require(Shared:WaitForChild("FuseAllRules"))
+local FuseCheerRules = require(Shared:WaitForChild("FuseCheerRules"))
 local FuseSlotRules = require(Shared:WaitForChild("FuseSlotRules"))
 local HotelViewRules = require(Shared:WaitForChild("HotelViewRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local PawLess = require(Shared:WaitForChild("PawLess"))
 local PerkRules = require(Shared:WaitForChild("PerkRules"))
+local PetRowsRules = require(Shared:WaitForChild("PetRowsRules"))
 local PlainWordsRules = require(Shared:WaitForChild("PlainWordsRules"))
 
 local BonusPic = require(script.Parent:WaitForChild("BonusPic"))
 local DeviceWords = require(script.Parent:WaitForChild("DeviceWords"))
 local FuseAllPanel = require(script.Parent:WaitForChild("FuseAllPanel"))
+local FuseCheer = require(script.Parent:WaitForChild("FuseCheer"))
 local HelperFace = require(script.Parent:WaitForChild("HelperFace"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
@@ -222,6 +228,25 @@ local bestMoves: { EquipBestRules.Move } = {}
 -- clicked with best on") the button always reads Equip Best; a tap shows "Best on" with a tick until this clock time
 local BEST_ALWAYS_FLAG = "bestAlways"
 local YOU_FACE_FLAG = "youFace" -- (issue 3793) the You row's circle shows the player's own headshot
+-- (slotsFill, issue 3880; the 2026-12-22 bug run at 705 x 338: only You showed, with a blank band under the row) the
+-- slot list is as tall as its column allows. It took its room from the pets list's, so the crates row and Fuse all's
+-- taller heading, which stand only in the left column, came off the slots too.
+local SLOTS_FILL_FLAG = "slotsFill"
+-- (slotsFill) what the last redraw measured, in design px, for the slot list to follow the pets list by: what stands
+-- over each list in its column, the slot list's least and most, and what its rows need
+type Follow = { leftOwn: number, rightOwn: number, least: number, most: number, rows: number }
+local follow: Follow? = nil -- nil with the switch off, with no pets and while a redraw measures
+-- (fuseCheer, issue 3886) the tiles' groups as last drawn, to find a fused pet's tile by, and the pets the server
+-- told of since the last moment (a Fuse all's come one after the other)
+local drawnGroups: { CrateViewRules.Group } = {}
+local fusedTold: { FuseCheerRules.Pet } = {}
+local followOn: RBXScriptConnection? = nil -- the pets list's Size signal, hooked only with the switch on
+local followOf: ScrollingFrame? = nil -- the list it is hooked to
+-- (crateBeside, issue 4071) the fill the last redraw drew under the pets list with the crates card beside Fuse all:
+-- the list's height without it (nil in any other state and while a redraw measures), how much of it the window was
+-- told stands, and the list's Size signal
+local besideKeep: { base: number?, used: number, on: RBXScriptConnection?, of: ScrollingFrame? } =
+	{ used = 0 }
 local BEST_FLASH_SECONDS = 1.5
 local bestFlashUntil = 0
 local names: { [string]: string } = {} -- helper id -> the name the server showed; the default when missing
@@ -386,14 +411,19 @@ local STACK_GAP = 4 -- design px between a tile's lines
 -- lines, so there Fuse sits right under its own pet's lines, in view, not at the foot of a tile a Legendary stretched.
 local shortScreen = false
 
-local function tileHeight(s: Sizes, twoLines: boolean?, also: number?): number
+-- `fuse` (petRows): whether THIS tile keeps room for Fuse; left out, every tile does while any pet can fuse.
+local function tileHeight(s: Sizes, twoLines: boolean?, also: number?, fuse: boolean?): number
 	-- (petPerks) a line for each of the pet's other perks
 	local gap = if LiveFlags.isOn(CrateViewRules.CLEAR_FLAG) then STACK_GAP else 0
 	local alsoH = (also or 0) * (s.effect + 2 + gap)
+	local fuseH = fuseRoom(s)
+	if fuse ~= nil then
+		fuseH = if fuse then fuseHeight(s) else 2
+	end
 	if breakdown() then
 		-- (petBreakdown, issue 1249) two lines: with you, then with a helper
 		local lines = if helperLine and not LiveFlags.isOn(ONE_LINE_FLAG) then 2 else 1
-		return s.tileH - s.fuse + fuseRoom(s) + lines * (s.effect + 2) + 4 + alsoH
+		return s.tileH - s.fuse + fuseH + lines * (s.effect + 2) + 4 + alsoH
 	end
 	-- with petLines, room for the line that says what the pet gives (issue 927), two lines when a pet's boost is over
 	-- the helper cap ("+40% tips" then "+30% pay")
@@ -401,7 +431,7 @@ local function tileHeight(s: Sizes, twoLines: boolean?, also: number?): number
 	local extra = if LiveFlags.isOn(CrateViewRules.LINES_FLAG)
 		then lines * (s.effect + 2) + 4
 		else 0
-	return s.tileH - s.fuse + fuseRoom(s) + extra + alsoH
+	return s.tileH - s.fuse + fuseH + extra + alsoH
 end
 
 -- (petsRead, issue 1461) True when a tile `cellW` wide cannot hold a pet's two lines in full at the text floor, so
@@ -984,6 +1014,45 @@ local EMPTY_SLOT = "EmptySlot"
 local EMPTY_FILL = Color3.fromHex("FFF7FA")
 local EMPTY_EDGE = Color3.fromHex("F2C9D8")
 
+-- (petsFill) One empty slot in `scroll`, after every tile: a soft card with a faint paw. `corner` is its radius.
+local function emptySlot(scroll: ScrollingFrame, index: number, corner: number): Frame
+	local slot = Instance.new("Frame")
+	slot.Name = EMPTY_SLOT
+	slot.LayoutOrder = 100000 + index -- after every tile
+	slot.BackgroundTransparency = 1
+	slot.Selectable = false
+	-- (issue 3856) the drawn card sits inside its cell by its outline: the window can take a few px off the list
+	-- after this, which left the last row flush with the list's edge and its outline cut
+	local card = Instance.new("Frame")
+	card.Name = "Card"
+	card.Position = UDim2.fromOffset(2, 2)
+	card.Size = UDim2.new(1, -4, 1, -4)
+	card.BackgroundColor3 = EMPTY_FILL
+	card.BackgroundTransparency = 0.2
+	card.Selectable = false
+	Kit.corner(card, UDim.new(0, corner))
+	local edge = Kit.stroke(card, 2)
+	edge.Color = EMPTY_EDGE
+	local paw = frame("Paw", card)
+	paw.AnchorPoint = Vector2.new(0.5, 0.5)
+	paw.Position = UDim2.fromScale(0.5, 0.5)
+	paw.Size = UDim2.fromScale(0.4, 0.4)
+	local ratio = Instance.new("UIAspectRatioConstraint")
+	ratio.Parent = paw
+	Icons.draw(PawLess.icon("pet"), paw, true)
+	card.Parent = slot
+	slot.Parent = scroll
+	return slot
+end
+
+local function clearSlots(scroll: ScrollingFrame)
+	for _, child in scroll:GetChildren() do
+		if child.Name == EMPTY_SLOT then
+			child:Destroy()
+		end
+	end
+end
+
 -- (petsFill) Lays the empty slots in what is left of `scroll`'s view under `count` pet tiles, in `cols` columns.
 local function fillSlots(
 	scroll: ScrollingFrame,
@@ -992,11 +1061,7 @@ local function fillSlots(
 	cols: number,
 	on: boolean
 )
-	for _, child in scroll:GetChildren() do
-		if child.Name == EMPTY_SLOT then
-			child:Destroy()
-		end
-	end
+	clearSlots(scroll)
 	if not on or count <= 0 or cols <= 0 then
 		return
 	end
@@ -1008,33 +1073,125 @@ local function fillSlots(
 		math.max(math.floor((inside + gap) / math.max(tileH + gap, 1)), math.ceil(count / cols))
 	local corner = math.max(8, math.floor(tileH / 10))
 	for index = count + 1, rows * cols do
-		local slot = Instance.new("Frame")
-		slot.Name = EMPTY_SLOT
-		slot.LayoutOrder = 100000 + index -- after every tile
-		slot.BackgroundTransparency = 1
-		slot.Selectable = false
-		-- (issue 3856) the drawn card sits inside its cell by its outline: the window can take a few px off the list
-		-- after this, which left the last row flush with the list's edge and its outline cut
-		local card = Instance.new("Frame")
-		card.Name = "Card"
-		card.Position = UDim2.fromOffset(2, 2)
-		card.Size = UDim2.new(1, -4, 1, -4)
-		card.BackgroundColor3 = EMPTY_FILL
-		card.BackgroundTransparency = 0.2
-		card.Selectable = false
-		Kit.corner(card, UDim.new(0, corner))
-		local edge = Kit.stroke(card, 2)
-		edge.Color = EMPTY_EDGE
-		local paw = frame("Paw", card)
-		paw.AnchorPoint = Vector2.new(0.5, 0.5)
-		paw.Position = UDim2.fromScale(0.5, 0.5)
-		paw.Size = UDim2.fromScale(0.4, 0.4)
-		local ratio = Instance.new("UIAspectRatioConstraint")
-		ratio.Parent = paw
-		Icons.draw(PawLess.icon("pet"), paw, true)
-		card.Parent = slot
-		slot.Parent = scroll
+		emptySlot(scroll, index, corner)
 	end
+end
+
+-- (petRows) The empty rows follow the pets list: the window's placement trims or grows that list after a redraw, and
+-- rows that end at its foot would then run under its view or leave a band. `lay` lays them again for the list's
+-- height now (nil with the switch off or no empty slots); `on` is the list's Size signal, hooked to `of`.
+local rowsFollow: { lay: (() -> ())?, on: RBXScriptConnection?, of: ScrollingFrame? } = {}
+
+-- (petRows, issue 3895) The same under rows of their own heights, which no grid lays: the last row's free places are
+-- as tall as that row, and the rows of empty slots under it (`blank` px tall by themselves) share what the view has
+-- left, down to its foot (PetRowsRules.spare). Returns what lays those rows for the list's height now: called once
+-- here, and again whenever that height changes (it moves the slots it has, and makes new ones only when the number
+-- of rows changes).
+local function fillRows(
+	scroll: ScrollingFrame,
+	rows: { PetRowsRules.Row },
+	total: number,
+	cols: number,
+	cellW: number,
+	gap: number,
+	blank: number,
+	on: boolean
+): (() -> ())?
+	clearSlots(scroll)
+	local last = rows[#rows]
+	if not on or last == nil or cols <= 0 then
+		return nil
+	end
+	local corner = math.max(8, math.floor(blank / 10))
+	local index = last.to
+	for col = last.to - last.from + 1, cols - 1 do
+		index += 1
+		local slot = emptySlot(scroll, index, corner)
+		slot.Position = UDim2.fromOffset(col * (cellW + gap), last.top)
+		slot.Size = UDim2.fromOffset(cellW, last.height)
+	end
+	local spare: { Frame } = {}
+	local laid, laidHigh = -1, -1
+	local function lay()
+		local pad = scroll:FindFirstChildOfClass("UIPadding") :: UIPadding?
+		local inside = scroll.Size.Y.Offset
+			- (if pad then pad.PaddingTop.Offset + pad.PaddingBottom.Offset else 0)
+		local more, high = PetRowsRules.spare(total, inside, blank, gap)
+		if more == laid and high == laidHigh then
+			return
+		end
+		if more ~= laid then
+			for _, slot in spare do
+				slot:Destroy()
+			end
+			table.clear(spare)
+			for place = 1, more * cols do
+				spare[place] = emptySlot(scroll, index + place, corner)
+			end
+		end
+		laid, laidHigh = more, high
+		for place, slot in spare do
+			local row, col = (place - 1) // cols, (place - 1) % cols
+			slot.Position = UDim2.fromOffset(col * (cellW + gap), total + gap + row * (high + gap))
+			slot.Size = UDim2.fromOffset(cellW, high)
+		end
+	end
+	lay()
+	return lay
+end
+
+-- (petStacks, issue 4053) The same under columns of tiles of their own heights (`feet`: each column's foot, 0 with no
+-- tile): each column's empty slots run from its last tile down to the foot of the list's view, or of the tallest
+-- column where the list scrolls or ends near that foot, so the columns end on one line with no blank band under one
+-- (PetRowsRules.stackView, stackSpare). Returns what lays them again for the list's height now, as fillRows does.
+local function fillStacks(
+	scroll: ScrollingFrame,
+	feet: { number },
+	cellW: number,
+	gap: number,
+	blank: number,
+	on: boolean
+): (() -> ())?
+	clearSlots(scroll)
+	if not on or #feet == 0 then
+		return nil
+	end
+	local corner = math.max(8, math.floor(blank / 10))
+	local slots: { { Frame } } = {}
+	local laid: { string } = {}
+	local function lay()
+		local pad = scroll:FindFirstChildOfClass("UIPadding") :: UIPadding?
+		local inside = scroll.Size.Y.Offset
+			- (if pad then pad.PaddingTop.Offset + pad.PaddingBottom.Offset else 0)
+		local view = PetRowsRules.stackView(feet, inside, blank, gap)
+		for col, foot in feet do
+			local more, high, top = PetRowsRules.stackSpare(foot, view, blank, gap)
+			local key = `{more}:{high}`
+			if laid[col] ~= key then
+				laid[col] = key
+				local mine: { Frame } = slots[col] or {} -- typed: CI's checker cannot loop over the union
+				slots[col] = mine
+				while #mine > more do
+					local gone = table.remove(mine)
+					if gone then
+						gone:Destroy()
+					end
+				end
+				while #mine < more do
+					table.insert(mine, emptySlot(scroll, col * 1000 + #mine + 1, corner))
+				end
+				for place, slot in mine do
+					slot.Position = UDim2.fromOffset(
+						(col - 1) * (cellW + gap),
+						top + (place - 1) * (high + gap)
+					)
+					slot.Size = UDim2.fromOffset(cellW, high)
+				end
+			end
+		end
+	end
+	lay()
+	return lay
 end
 local tileCache: { [string]: { tile: Frame, sig: string } } = {}
 
@@ -1051,6 +1208,123 @@ local function clear(container: Instance)
 			child:Destroy()
 		end
 	end
+end
+
+-- (slotsFill) The slot list ends where the pets list does: as the window drew that one, or as the window's placement
+-- trimmed or grew it since (UI/Window changes the pets list alone; the slot list is marked Window.FOLLOWS_ATTR). Never
+-- under one row, never over its own rows and their share of the fill. Only set heights are read, never a size on the
+-- screen, so it is the same on every frame of the window's pop (issue 3868).
+local function followSlots()
+	local p, f = parts, follow
+	if p == nil or f == nil then
+		return
+	end
+	local column = f.leftOwn + p.scroll.Size.Y.Offset
+	local tall = math.max(f.least, math.min(f.most, column - f.rightOwn))
+	if math.abs(p.slots.Size.Y.Offset - tall) > 0.01 then
+		p.slots.Size = UDim2.new(1, 0, 0, tall)
+	end
+	local scrolls = f.rows > tall
+	if p.slots.ScrollingEnabled ~= scrolls then
+		p.slots.ScrollingEnabled = scrolls
+	end
+	if RoomFill.on() then
+		-- with rows out of sight the rows keep their own gaps: a share spread over a list that stood taller a pass
+		-- before (a fill since taken back, the pets list not trimmed yet) is taken back with it, not a frame later,
+		-- when the last row in view was still pushed out of it (the gate's loadsin, two pictures late)
+		RoomFill.spread(p.slots, nil, scrolls)
+	end
+end
+
+-- (fuseCheer) Hands the tile of the pet the last fuse made to UI/FuseCheer: the list stands at it and it wears the
+-- gold ring. Nothing once the ring is off, or while the list does not hold the pet yet.
+local function markFused()
+	local p, pet = parts, FuseCheer.marked()
+	if p == nil or pet == nil then
+		return
+	end
+	for index, group in drawnGroups do
+		if group.kind == pet.kind and group.star == pet.star then
+			local tile = p.scroll:FindFirstChild(`Pet{index}`)
+			if tile and tile:IsA("GuiObject") then
+				FuseCheer.mark(p.scroll, tile :: GuiObject)
+			end
+			return
+		end
+	end
+end
+
+-- (crateBeside, issue 4071) With the crates card beside Fuse all the pets list is one whole tile at least, and a short
+-- phone's room is only a little taller than that. A fill drawn for more room (a spare measured while the window held
+-- less: no pets yet, crates held) was trimmed off again by the window's placement and still counted as drawn, so the
+-- window read its card as that much shorter than it stands: the spare never came down, and each later open hung the
+-- card for less than it holds, took the fill away and drew it back a frame later (the list 274 then 285 px on a
+-- notch phone, PetsSlotsFillPop after PetsCrateEdge). So the window is told what stands of the fill once placement
+-- trimmed the list: never more than the redraw drew, and only set heights are read (issue 3868).
+local function keepFill()
+	local p, base = parts, besideKeep.base
+	if p == nil or base == nil then
+		return
+	end
+	local stands = math.clamp(p.scroll.Size.Y.Offset - base, 0, besideKeep.used)
+	if stands < besideKeep.used - 0.5 then
+		besideKeep.used = stands
+		Window.filled(p.window, stands)
+	end
+end
+
+-- (crateBeside, issue 4052) On a short screen with Fuse all showing the crates card stands in the heading row beside
+-- Fuse all, its count as "x9", so the pets list gets the height of the card's own row: a whole tile shows, down to its
+-- Fuse pill. `want` false, or a row too narrow for the count, puts the card back in its own row under the heading.
+-- Returns the heading row's height with the card in it, or nil while the two rows are stacked.
+local function cratesBeside(
+	p: Parts,
+	s: Sizes,
+	leftW: number,
+	fuseW: number,
+	tap: number,
+	want: boolean
+): number?
+	local row: CrateBesideRules.Row? = nil
+	if want then
+		row = CrateBesideRules.row(
+			leftW,
+			fuseW,
+			tap,
+			math.ceil(measure(p.cratesButton.Text, s.say) * 1.2) + 36, -- a phone's wider letters allowed for (issue 2483)
+			openNow(),
+			math.ceil(measure(CrateBesideRules.count(crateCount), s.say) * 1.2),
+			CRATES_INSET
+		)
+	end
+	local into: Instance = if row then p.leftHead else p.left
+	if p.crates.Parent ~= into then
+		p.crates.Parent = into
+	end
+	local headRow = p.leftHead:FindFirstChildOfClass("UIListLayout") :: UIListLayout?
+	if headRow then
+		headRow.VerticalAlignment = if row
+			then Enum.VerticalAlignment.Center
+			else Enum.VerticalAlignment.Bottom
+	end
+	if row == nil then
+		-- as PetsWindow.build made them; redraw sizes the rest of the card on every pass
+		p.crates.LayoutOrder = 1
+		p.cratesButton.Size = UDim2.new(0, 132, 1, -10)
+		p.cratesInfo.Position = UDim2.new(1, -(6 + 132 + 8), 0.5, 0)
+		return nil
+	end
+	p.crates.LayoutOrder = 4 -- after Fuse all
+	p.crates.Size = UDim2.fromOffset(row.card, row.high)
+	p.cratesButton.Size = UDim2.new(0, row.button, 1, -2 * CrateBesideRules.INSET)
+	p.cratesInfo.Size = UDim2.fromOffset(row.info, row.info)
+	p.cratesInfo.Position =
+		UDim2.new(1, -(CrateBesideRules.EDGE + row.button + CrateBesideRules.BETWEEN), 0.5, 0)
+	p.cratesLine.Text = CrateBesideRules.count(crateCount)
+	p.cratesLine.Size = UDim2.new(0, row.line, 1, 0)
+	p.leftTitle.Visible = false -- the row is Fuse all and the crates; the tiles say they are pets
+	p.leftHead.Size = UDim2.new(1, 0, 0, row.high)
+	return row.high
 end
 
 function PetsWindow.redraw()
@@ -1108,8 +1382,9 @@ function PetsWindow.redraw()
 	local leftHeadH = if fuseAllOn then math.max(s.head, bestH) else s.head
 	p.fuseAll.Visible = fuseAllOn
 	p.leftTitle.Visible = true
+	local fuseW = 0
 	if fuseAllOn then
-		local fuseW = math.ceil(measure("Fuse all", s.say) * 1.15) + (bestH - 12) + 8 + 28
+		fuseW = math.ceil(measure("Fuse all", s.say) * 1.15) + (bestH - 12) + 8 + 28
 		p.fuseAll.Size = UDim2.fromOffset(fuseW, bestH)
 		p.fuseAllPic.Size = UDim2.fromOffset(bestH - 12, bestH - 12)
 		p.fuseAllWords.TextSize = s.say
@@ -1166,6 +1441,7 @@ function PetsWindow.redraw()
 			return group.canFuse
 		end)
 	end
+	drawnGroups = groups
 	fuseRow = not tidy
 	for _, group in groups do
 		fuseRow = fuseRow or group.canFuse
@@ -1245,6 +1521,39 @@ function PetsWindow.redraw()
 	shortScreen = LiveFlags.isOn(CrateViewRules.CLEAR_FLAG) and tileH > tallest
 	p.grid.CellSize = UDim2.fromOffset(cellW, tileH)
 	p.grid.CellPadding = UDim2.fromOffset(s.tileGap, s.tileGap)
+	-- (petRows, issue 3895) on a tablet or a PC each row is as tall as its own tallest pet: its lines, and Fuse's room
+	-- where one of the row can fuse. No grid lays rows of different heights, so the grid steps out of the list and the
+	-- tiles are placed below, once they are drawn. A phone (a short screen) keeps the grid.
+	local rowsOn = LiveFlags.isOn(PetRowsRules.FLAG)
+		and not short
+		and not shortScreen
+		and #groups > 0
+	local rowList: { PetRowsRules.Row } = {}
+	local rowsTotal = 0
+	local stackList: { PetRowsRules.Place }? = nil
+	local stackFeet: { number } = {}
+	if rowsOn then
+		local heights: { number } = {}
+		for index, group in groups do
+			local _, two = effectLines(group, s, cellW)
+			local also = #CrateViewRules.alsoShort(group.kind, group.star, LiveFlags.isOn)
+			heights[index] = tileHeight(s, two, also, group.canFuse or not tidy)
+		end
+		rowList, rowsTotal = PetRowsRules.rows(heights, s.cols, s.tileGap)
+		if LiveFlags.isOn(PetRowsRules.STACKS_FLAG) then
+			-- (petStacks, issue 4053) every tile as tall as its own pet, the next one right under it: no row is held
+			-- open by its tallest pet. The list is then as tall as its tallest column
+			stackList, stackFeet = PetRowsRules.stacks(heights, s.cols, s.tileGap)
+			rowsTotal = 0
+			for _, foot in stackFeet do
+				rowsTotal = math.max(rowsTotal, foot)
+			end
+		end
+	end
+	local gridIn: Instance? = if rowsOn then nil else p.scroll
+	if p.grid.Parent ~= gridIn then
+		p.grid.Parent = gridIn
+	end
 	-- both lists stop above the screen's bottom edge and scroll past it (#834): the tallest a list may be is the
 	-- screen under the top bar less the window's band, padding and heading
 	local room = math.floor(
@@ -1294,22 +1603,49 @@ function PetsWindow.redraw()
 	p.cratesInfo.Size = UDim2.fromOffset(cratesH - 10, cratesH - 10)
 	p.cratesInfo.TextSize = s.say
 	p.cratesLine.Size = UDim2.new(1, -(CRATES_H + 144 + (if quick then cratesH - 2 else 0)), 1, 0)
+	-- (crateBeside, issue 4052) on a short screen with Fuse all showing the card stands in the heading row beside it.
+	-- With the switch off this does nothing, unless the card still stands there from before the switch went off.
+	local besideH: number? = nil
+	if LiveFlags.isOn(CrateBesideRules.FLAG) or p.crates.Parent == p.leftHead then
+		besideH = cratesBeside(
+			p,
+			s,
+			leftW,
+			fuseW,
+			bestH,
+			cratesOn
+				and CrateBesideRules.wanted(
+					LiveFlags.isOn(CrateBesideRules.FLAG),
+					short,
+					fuseAllOn,
+					crateCount
+				)
+		)
+	end
 	-- on a short screen the crates row takes the "Your pets" heading's place, so the window still fits
 	p.leftHead.Visible = not (cratesOn and short) or fuseAllOn -- (fuseAll) Fuse all keeps its row
-	if cratesOn and (not short or fuseAllOn) then
+	if besideH then
+		room -= besideH - leftHeadH -- (crateBeside) the heading row is as tall as the card, which has no row of its own
+	elseif cratesOn and (not short or fuseAllOn) then
 		room -= cratesH + 8
 	elseif cratesOn then
 		room -= math.max(cratesH - s.head, 0)
 	end
 	room -= leftHeadH - s.head -- (fuseAll) the taller heading row with Fuse all in it
 	-- (petsTidy) at least one whole row with the list's padding, so the tiles' outlines are not cut at the bottom
-	local listH = math.max(tileH + (if tidy then 8 else 0), math.min(s.listH, room))
+	local firstH = if rowsOn then rowList[1].height else tileH -- (petRows) the first row's own height
+	local listH = math.max(firstH + (if tidy then 8 else 0), math.min(s.listH, room))
+	follow = nil -- (slotsFill) the slot list waits for this pass's measures, not the last one's
+	besideKeep.base = nil -- (crateBeside) and so does the fill that stands
+	rowsFollow.lay = nil -- (petRows) and so do the empty rows, whose slots this pass draws again
 	p.scroll.Size = UDim2.new(1, 0, 0, listH)
 	local lines = math.ceil(#groups / s.cols)
 	-- the rows and the list's padding, 4 above and 4 below: with 4 in all the last row's outline was cut at the end
 	-- of the scroll (issue 3861)
-	p.scroll.CanvasSize =
-		UDim2.fromOffset(0, lines * tileH + math.max(lines - 1, 0) * s.tileGap + 8)
+	p.scroll.CanvasSize = UDim2.fromOffset(
+		0,
+		(if rowsOn then rowsTotal else lines * tileH + math.max(lines - 1, 0) * s.tileGap) + 8
+	)
 	local fewWords = shortLines(groups, s, cellW)
 	if keepTiles then
 		-- what every tile is drawn from besides its own group: sizes, scale, words and the switches it reads
@@ -1384,6 +1720,25 @@ function PetsWindow.redraw()
 	else
 		for index, group in groups do
 			drawTile(group, index, s, p.scroll, cellW, fewWords, anyAlso)
+		end
+	end
+	if rowsOn then
+		-- (petRows) each tile at its place in its row, as tall as the row
+		for _, child in p.scroll:GetChildren() do
+			if child:IsA("GuiObject") and child.Name ~= EMPTY_SLOT then
+				local tile = child :: GuiObject
+				local row, col = PetRowsRules.cell(tile.LayoutOrder, s.cols)
+				local at = rowList[row]
+				local own = if stackList then stackList[tile.LayoutOrder] else nil
+				if own then
+					-- (petStacks) its own column, top and height
+					tile.Position = UDim2.fromOffset(own.col * (cellW + s.tileGap), own.top)
+					tile.Size = UDim2.fromOffset(cellW, own.height)
+				elseif at then
+					tile.Position = UDim2.fromOffset(col * (cellW + s.tileGap), at.top)
+					tile.Size = UDim2.fromOffset(cellW, at.height)
+				end
+			end
 		end
 	end
 	p.empty.Visible = #groups == 0
@@ -1461,15 +1816,87 @@ function PetsWindow.redraw()
 		p.scroll.Size = UDim2.new(1, 0, 0, p.scroll.Size.Y.Offset + fill)
 		p.slots.Size = UDim2.new(1, 0, 0, shownH + fill)
 	end
+	if LiveFlags.isOn(SLOTS_FILL_FLAG) and #groups > 0 then
+		-- (slotsFill) the slot list ends where its column does, the pets list's foot: one whole tile is that list's
+		-- least, more than a short phone leaves, so placement trims it to the room (or grows it), and the slot list
+		-- follows (followSlots). With no pets there is no list to follow and placement sizes the slot list as before
+		follow = {
+			leftOwn = (if p.leftHead.Visible then (besideH or leftHeadH) + 8 else 0)
+				+ (if cratesOn and besideH == nil then cratesH + 8 else 0),
+			rightOwn = (if p.rightHead.Visible then headH + 8 else 0) + (if totalsOn
+				then p.totals.Size.Y.Offset + 8
+				else 0) + (if bestOn and not bestTop then bestH + 8 else 0),
+			least = s.slotH + 8,
+			most = slotsH + fill,
+			rows = slotsH,
+		}
+		p.slots:SetAttribute(Window.FOLLOWS_ATTR, true)
+		if followOf ~= p.scroll then
+			if followOn then
+				followOn:Disconnect()
+			end
+			followOf = p.scroll
+			followOn = p.scroll:GetPropertyChangedSignal("Size"):Connect(followSlots)
+		end
+		followSlots()
+	elseif followOn then
+		followOn:Disconnect()
+		followOn, followOf = nil, nil
+		p.slots:SetAttribute(Window.FOLLOWS_ATTR, nil)
+	end
 	Window.filled(p.window, fill)
+	if besideH and fill > 0 then
+		-- (crateBeside, issue 4071) what placement trims off this fill is not counted as drawn (keepFill)
+		besideKeep.base, besideKeep.used = listH, fill
+		if besideKeep.of ~= p.scroll then
+			if besideKeep.on then
+				besideKeep.on:Disconnect()
+			end
+			besideKeep.of = p.scroll
+			besideKeep.on = p.scroll:GetPropertyChangedSignal("Size"):Connect(keepFill)
+		end
+		keepFill()
+	end
 	local fillOn = LiveFlags.isOn(PETS_FILL_FLAG)
 	if RoomFill.on() then
 		if not fillOn then
 			RoomFill.spread(p.scroll)
 		end
-		RoomFill.spread(p.slots)
+		if follow == nil then
+			RoomFill.spread(p.slots) -- (slotsFill) else followSlots spreads them, or keeps them at the top
+		end
 	end
-	fillSlots(p.scroll, p.grid, #groups, s.cols, fillOn)
+	if rowsOn then
+		local blank = tileHeight(s, false, 0, false)
+		rowsFollow.lay = if stackList
+			then fillStacks(p.scroll, stackFeet, cellW, s.tileGap, blank, fillOn)
+			else fillRows(
+				p.scroll,
+				rowList,
+				rowsTotal,
+				s.cols,
+				cellW,
+				s.tileGap,
+				blank,
+				fillOn
+			)
+		if rowsFollow.of ~= p.scroll then
+			if rowsFollow.on then
+				rowsFollow.on:Disconnect()
+			end
+			rowsFollow.of = p.scroll
+			rowsFollow.on = p.scroll:GetPropertyChangedSignal("Size"):Connect(function()
+				local lay = rowsFollow.lay
+				if lay then
+					lay()
+				end
+			end)
+		end
+	else
+		rowsFollow.lay = nil -- the grid's empty slots are whole tiles and do not follow
+		fillSlots(p.scroll, p.grid, #groups, s.cols, fillOn)
+	end
+	markFused() -- (fuseCheer) the fused pet's tile, drawn again or just arrived, keeps its ring
 end
 
 -- (crateMenu, issue 1518) The crate kind the player holds and how many crates in all (nil or 0 hides the row).
@@ -1554,6 +1981,33 @@ function PetsWindow.onFuse(fn: (ids: { number }) -> ())
 end
 
 -- (fuseAll) fn(sig) when the Fuse all confirm's Fuse all is pressed: the sig of the plan it showed.
+-- (fuseCheer, issue 3886) The server fused three pets into `pet`. A Fuse all tells of its best pets one after the
+-- other, so the window waits GATHER for the rest and shows ONE moment for them all (UI/FuseCheer), then stands its
+-- list at the best one's tile. With the window shut meanwhile only the star up sound plays.
+function PetsWindow.fused(pet: FuseCheerRules.Pet)
+	if not LiveFlags.isOn(FuseCheerRules.FLAG) then
+		return
+	end
+	table.insert(fusedTold, pet)
+	if #fusedTold > 1 then
+		return -- the moment for this fuse is already on its way
+	end
+	task.delay(FuseCheerRules.GATHER, function()
+		local best = FuseCheerRules.pick(fusedTold)
+		fusedTold = {}
+		local p = parts
+		if p == nil or #best == 0 or not LiveFlags.isOn(FuseCheerRules.FLAG) then
+			return
+		end
+		if not p.window.layer.Visible then
+			FuseCheer.sound()
+			return
+		end
+		FuseCheer.show(p.window.body, best)
+		markFused()
+	end)
+end
+
 function PetsWindow.onFuseAll(fn: (sig: string) -> ())
 	table.insert(fuseAllListeners, fn)
 end
@@ -1582,6 +2036,11 @@ function PetsWindow.build(root: Instance): Frame
 	window.layer:GetPropertyChangedSignal("Visible"):Connect(function()
 		if not window.layer.Visible then
 			FuseAllPanel.hide() -- (fuseAll) the confirm never waits behind a closed window
+			if FuseCheer.marked() ~= nil then
+				-- (fuseCheer) nor does the fuse moment, and its ring is off when the window opens again
+				FuseCheer.hide()
+				FuseCheer.unmark()
+			end
 		end
 	end)
 	DeviceWords.onChanged(function() -- (deviceWords) the slots' note names the device in use

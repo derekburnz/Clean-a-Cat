@@ -9,6 +9,7 @@
 --                                       another bubble taking its place); closed is true only for the player's X
 --   SudsBubble.hide()
 --   SudsBubble.isShown(), SudsBubble.current()   whether a bubble shows, and which
+--   SudsBubble.onPlaced(fn)             fn(min, max) with the card's corners on screen each time it moves, nil when gone
 --
 -- The button and the X only close the card; whatever "Show me" does is the caller's (it points the way and never
 -- opens a window). The card never takes a press anywhere else, so walking and washing go on under it.
@@ -206,6 +207,23 @@ local function bindPad(want: boolean)
 	end
 end
 
+-- Where the card stands now for whoever must keep clear of it (TownMapRules.CARD_FLAG, issue 4110): its corners in
+-- screen px with the face's poke and the X's overhang counted, or nil while no card shows. Worked out from where
+-- redraw put it, not read back from the card, whose pop-in is still scaling it.
+local placedMin: Vector2? = nil
+local placedMax: Vector2? = nil
+local placeListeners: { (min: Vector2?, max: Vector2?) -> () } = {}
+
+local function place(min: Vector2?, max: Vector2?)
+	if min == placedMin and max == placedMax then
+		return
+	end
+	placedMin, placedMax = min, max
+	for _, listener in placeListeners do
+		listener(min, max)
+	end
+end
+
 local function redraw()
 	local p = parts
 	if p == nil then
@@ -227,6 +245,7 @@ local function redraw()
 	p.padPress.Position = UDim2.fromOffset(4, 4) -- inline: placed with the button's padding below
 	bindPad(pad)
 	if not on or current == nil then
+		place(nil, nil)
 		return
 	end
 	local scale, short = Kit.screenScale()
@@ -281,6 +300,15 @@ local function redraw()
 		padRight = holderPad.PaddingRight.Offset + holderPad.PaddingRight.Scale * layer.X
 	end
 	local inside = layer.X - padLeft - padRight
+	local origin = if holder and holder:IsA("GuiObject")
+		then (holder :: GuiObject).AbsolutePosition
+		else Vector2.zero
+	local padTop, padBottom = 0, 0
+	if holderPad then
+		padTop = holderPad.PaddingTop.Offset + holderPad.PaddingTop.Scale * layer.Y
+		padBottom = holderPad.PaddingBottom.Offset + holderPad.PaddingBottom.Scale * layer.Y
+	end
+	local over = CLOSE / 2 * scale -- the X hangs half out at the top right corner
 	local calmY = if topRight and calmTop ~= nil
 		then math.ceil(calmTop() + CALM_GAP + CLOSE / 2 * scale)
 		else nil
@@ -288,7 +316,10 @@ local function redraw()
 	-- above it (the starter ad on a short phone) sends it back to the bottom
 	if calmY ~= nil and calmY + height * scale <= layer.Y * CALM_LOW then
 		p.card.AnchorPoint = Vector2.new(1, 0)
-		p.card.Position = UDim2.fromOffset(math.floor(inside - EDGE - CLOSE / 2 * scale), calmY)
+		local right = math.floor(inside - EDGE - CLOSE / 2 * scale)
+		p.card.Position = UDim2.fromOffset(right, calmY)
+		local corner = origin + Vector2.new(padLeft + right, padTop + calmY)
+		place(corner - Vector2.new(width, over), corner + Vector2.new(over, height * scale))
 	else
 		p.card.AnchorPoint = Vector2.new(0.5, 1)
 		local middle = centre - padLeft
@@ -298,6 +329,11 @@ local function redraw()
 			middle = math.max(math.min(middle, inside - half - CLOSE / 2 * scale), half)
 		end
 		p.card.Position = UDim2.new(0, middle, 1, -BOTTOM_GAP - lift)
+		local foot = origin + Vector2.new(padLeft + middle, layer.Y - padBottom - BOTTOM_GAP - lift)
+		place(
+			foot - Vector2.new(width / 2, (height + s.poke) * scale),
+			foot + Vector2.new(width / 2 + over, 0)
+		)
 	end
 
 	p.face.Size = UDim2.fromOffset(s.face, s.face)
@@ -601,6 +637,15 @@ end
 function SudsBubble.atTopRight(): boolean
 	local p = parts
 	return p ~= nil and p.card.Visible and p.card.AnchorPoint.Y == 0
+end
+
+-- (TownMapRules.CARD_FLAG, issue 4110) fn(min, max) each time the card's place on screen changes: its corners in
+-- screen px, or nil for both once no card shows. Told at once of a card that is already up.
+function SudsBubble.onPlaced(fn: (min: Vector2?, max: Vector2?) -> ())
+	table.insert(placeListeners, fn)
+	if placedMin ~= nil then
+		fn(placedMin, placedMax)
+	end
 end
 
 function SudsBubble.setCalmTop(fn: (() -> number)?)

@@ -210,6 +210,7 @@ type Visit = {
 	sides: { [string]: number }, -- (washSides) how many of each step's turns have run
 	slow: boolean, -- (starterSlow) the server says this cat's hand steps are the slower starter ones
 	spritz: number?, -- (rareSteps) seconds of perfume held on this cat; nil for a cat that does not get the step
+	spray: { began: number, puffs: number, box: CFrame, size: Vector3 }?, -- (sprayFirst) the bottle waiting by itself
 	dry: number?, -- (dryHold, issue 3327) seconds blown dry in the player's own dry step; nil outside it
 	dryAt: number?, -- (dryHold) os.clock() the dry step began
 	sideYaw: number, -- (washSides) radians he has turned from the front since the last step's shake
@@ -264,9 +265,10 @@ ScrubController.planChanged = Signal.new() :: Signal.Signal<{ string }>
 -- Fires (shown) when the Walk button (UI/HUD/WalkButton) should show or hide: while a customer's cat is washed in
 -- the close-up wash view (switch washView), never during Suds's opening. Pressing it calls ScrubController.stepOut.
 ScrubController.walkChanged = Signal.new() :: Signal.Signal<boolean>
--- Fires (shown) when the Give up button (UI/HUD/GiveUpButton, switch giveUp, issue 3363) should show or hide: while a
+-- Fires (shown, still) when the Give up button (UI/HUD/GiveUpButton, switch giveUp, issue 3363) should show or hide: while a
 -- customer's cat is mid wash, never the opening's kitten or a stray, and only once the first minutes are over.
-ScrubController.giveUpChanged = Signal.new() :: Signal.Signal<boolean>
+ScrubController.giveUpChanged = Signal.new() :: Signal.Signal<boolean, boolean>
+ScrubController.giveUpStill = false -- (washTidy) the last `still` it fired: walking is paused, the corner is free
 -- Fires (at, centre, head) while a finger or the mouse works on the cat: where it is, where the cat's middle and head
 -- are on the screen (GUI space, as InputObject.Position; nil when off screen), and (nil, nil, nil) when it lifts. The
 -- HUD draws the step's tool there (UI/HUD/HeldTool, switch toolCursor). Not for a gamepad, whose point is the middle.
@@ -417,9 +419,24 @@ local reportSeq = 0 -- numbers each spa report; the server echoes it in CatStage
 local answeredSeq = 0 -- the newest report the server has answered
 local warnedMissing: { [string]: boolean } = {}
 
+-- (switch sprayFirst, issue 3905) Is this wash's perfume still to come before the bow? The plan says the order, so a
+-- switch changed mid wash waits for the next cat. A field, not a local: this file is near Luau's 200 locals.
+function ScrubController.sprayNext(v: Visit): boolean
+	local rules = require(Shared:WaitForChild("SprayFirstRules"))
+	return v.spritz ~= nil
+		and v.stage == "fluffed"
+		and table.find(v.plan, rules.PLAN) ~= nil
+		and not LaterStepRules.spritzDone(v.spritz)
+		and LiveFlags.isOn(LaterStepRules.PERFUME_FLAG)
+end
+
 -- The step the HUD shows: a later step under way, or the next one while the cat dries before it (so the bar never
 -- says "Pick a bow" before the bath), else the stage.
 local function hudStage(v: Visit): string
+	if (v.step == nil or v.step == "dry") and ScrubController.sprayNext(v) then
+		-- (sprayFirst) the dry has the next step's place on the list, as it has the bow's without the perfume
+		return LaterStepRules.PERFUME
+	end
 	if v.step then
 		return LATER_STAGE[v.step]
 	end
@@ -480,9 +497,15 @@ local function updateWashView(v: {
 			v.cat.model:GetAttribute("Stray") == true
 		)
 	end
-	if giveUp ~= giveUpShown then
-		giveUpShown = giveUp
-		ScrubController.giveUpChanged:Fire(giveUp)
+	-- (switch washTidy, issue 3893) walking is paused while the close-up view is held, so the button has the corner
+	local still = giveUp
+		and washing
+		and v ~= nil
+		and not v.steppedOut
+		and LiveFlags.isOn("washTidy") -- WashTidyRules.FLAG
+	if giveUp ~= giveUpShown or still ~= ScrubController.giveUpStill then
+		giveUpShown, ScrubController.giveUpStill = giveUp, still
+		ScrubController.giveUpChanged:Fire(giveUp, still)
 	end
 end
 
@@ -712,6 +735,7 @@ end
 
 -- (washSides, issue 899) Half way through the scrub, the lather and the rinse the cat turns once, so the player
 -- works on another side: the hidden mud or foam comes round, the lather turns a quarter (WashSidesRules).
+-- (brushTurn) The brush too: half way round.
 local function turnSide()
 	local v = visit
 	local cat = if v then v.cat else nil
@@ -735,7 +759,13 @@ local function turnSide()
 		local rules = require(Shared:WaitForChild("FoamTurnRules"))
 		turns = rules.turns(LiveFlags.isOn(rules.FLAG), turns)
 	end
-	if step == nil or not WashSidesRules.dueOf(step, fill, v.sides[step] or 0, turns) then
+	-- (switch brushTurn, issue 4020; Derek 2026-12-22: "make cat turn while brushing also") half way through the
+	-- brush he turns half way round once, so his back and tail are brushed too; the step's shake turns him back
+	local brush = step == WashSidesRules.BRUSH and LiveFlags.isOn(WashSidesRules.BRUSH_FLAG)
+	if brush then
+		turns = 1
+	end
+	if step == nil or not WashSidesRules.dueOf(step, fill, v.sides[step] or 0, turns, brush) then
 		return
 	end
 	v.sides[step] = (v.sides[step] or 0) + 1
@@ -1690,6 +1720,93 @@ function ScrubController.mayTurn(v: Visit): boolean
 		or os.clock() - v.sight.turnAt >= ScrubRules.SIGHT_GAP
 end
 
+-- (switch turnSure, issue 4019; Derek 2026-12-22: "sometimes zero dirt left on front but is on back but doesnt
+-- turn") What the clean side look keeps for the cat in the scrub: when each mud patch (by index) was last rubbed,
+-- the patches he showed that were not rubbed, when mud was last rubbed at all, and TurnSureRules' counts of turns
+-- with no mud rubbed. Fields, with the require inside: this file is near Luau's 200 locals. With the switch off
+-- nothing here runs past the switch's own check.
+ScrubController.sureKeep = {
+	cat = nil :: Cat?,
+	rubAt = {} :: { [number]: number },
+	passed = {} :: { [number]: boolean },
+	workAt = -math.huge,
+	counts = { misses = 0, idles = 0 },
+}
+
+function ScrubController.sureOn(): boolean
+	return LiveFlags.isOn(require(Shared:WaitForChild("TurnSureRules")).FLAG)
+end
+
+-- (turnSure) The keep for `cat`, started again for a new cat.
+function ScrubController.sureOf(cat: Cat)
+	local keep = ScrubController.sureKeep
+	if keep.cat ~= cat then
+		keep.cat = cat
+		table.clear(keep.rubAt)
+		table.clear(keep.passed)
+		keep.workAt = os.clock()
+		keep.counts.misses, keep.counts.idles = 0, 0
+	end
+	return keep
+end
+
+-- (turnSure) The sponge rubbed mud patch `index` of `cat` just now: the patch holds him, and the counts start again.
+function ScrubController.sureRub(cat: Cat, index: number)
+	local keep = ScrubController.sureOf(cat)
+	local now = os.clock()
+	keep.rubAt[index] = now
+	keep.workAt = now
+	keep.counts.misses, keep.counts.idles = 0, 0
+end
+
+-- (turnSure) One clean side look (TurnSureRules.look): he turns to show mud on another side once no mud the player
+-- can see holds him or the mud in view is left alone, and drops the rest once no side shows mud to get at.
+function ScrubController.sureLook(v: Visit, cat: Cat, camera: Camera)
+	local Sure = require(Shared:WaitForChild("TurnSureRules"))
+	local keep = ScrubController.sureOf(cat)
+	local now = os.clock()
+	local pivot = cat.model:GetPivot().Position
+	local out = ScrubController.sight(v, cat)
+	local patches: { Sure.Patch } = {}
+	local indexes: { number } = {}
+	for index, piece in cat.mud do
+		if not v.scrub.cleared[index] then
+			local part = piece.parts[1]
+			local rubAt = keep.rubAt[index]
+			table.insert(patches, {
+				offset = piece.position - pivot,
+				blocked = out ~= nil and out[index] == true,
+				low = ScrubRules.isLow(piece.position, pivot.Y),
+				-- (scrubWear) a rubbed patch fades; the first part stands for the patch
+				look = if part and part.Parent then part.Transparency else 0,
+				rubbed = if rubAt then now - rubAt else math.huge,
+				passed = keep.passed[index] == true,
+			})
+			table.insert(indexes, index)
+		end
+	end
+	local what, yaw, view = Sure.look(
+		patches,
+		camera.CFrame.Position - pivot,
+		keep.counts,
+		now - math.max(keep.workAt, v.sight.turnAt),
+		-- mud left alone turns him only once a patch is off, and never while the player has stepped out
+		v.scrub.clearedCount > 0 and not v.steppedOut
+	)
+	if what == "pop" then
+		reveal(v, cat)
+	elseif what == "turn" and yaw ~= nil then
+		-- the mud on the camera's side that was not rubbed in this view is passed: it will not pull him back
+		local sinceTurn = now - v.sight.turnAt
+		for at, index in indexes do
+			if Sure.passes(view.cone[at], patches[at].rubbed, sinceTurn) then
+				keep.passed[index] = true
+			end
+		end
+		turnBy(v, cat, yaw)
+	end
+end
+
 -- (mudSight, issue 1828) The backstop, after a pointer step on the cat that did not end the scrub: rubbing that
 -- reaches no mud adds up (ScrubRules.stall). At each stall he turns a quarter when no mud is in sight; after
 -- ScrubRules.STALL_POPS of them with no patch cleared the rest of the mud comes off, as it does at the reveal. So a
@@ -1792,6 +1909,7 @@ local function rubAt(v: Visit, cat: Cat, point: Vector3, travel: number, hit: In
 	local Loud = require(Shared:WaitForChild("FirstLoudRules"))
 	local loud = LiveFlags.isOn(Loud.FLAG)
 	toClear = Loud.scrubNeed(toClear, loud, v.mascot)
+	local sure = ScrubController.sureOn() -- (turnSure, issue 4019) the clean side look hears of every rub on mud
 	for index, piece in cat.mud do
 		local touched = hit ~= nil and hit:IsDescendantOf(piece.model)
 		local near: boolean
@@ -1823,6 +1941,9 @@ local function rubAt(v: Visit, cat: Cat, point: Vector3, travel: number, hit: In
 				Remotes.event("ReportStep"):FireServer("first_scrub")
 			end
 			reached = true
+			if sure then
+				ScrubController.sureRub(cat, index) -- (turnSure) he never turns away from a patch under the sponge
+			end
 			if ScrubRules.rub(v.scrub, index, travel, toClear) then
 				clearedAny = true
 				hidePiece(piece)
@@ -2048,10 +2169,21 @@ end
 -- from outside the cat and clear of the touch controls (Shared.StepsFinishRules.clawShot); off, the close-up on `paw`
 -- as before. Nil `paw` goes back to the whole cat. With `follow` the camera moves only when the claws have moved
 -- (the cat ended a turn or a shake), so the step's start never frames a cat still on the move.
+-- (switch viewSteady, issue 4011; Derek 2026-12-22: "sometimes camera slightly moved to side when clicked") The
+-- step's first close-up waits for a cat who still turns back to the front. The shake that ends the step before turns
+-- him over TURN_TWEEN (0.5 s) and with shakeQuick the claws open 0.2 s into that, so the shot was taken on claws a
+-- third of the way round, and washFinal's retake slid the camera over half a second later, under the first clicks.
+-- ScrubController.clawFollow asks again each frame, and the shot is taken once he has stood for a few frames
+-- (Effects/SteadyView.look): one ease, to the right shot. `steady` is that wait. A field, not a local: this file is
+-- near Luau's 200 locals.
+ScrubController.steady =
+	require(script.Parent.Parent:WaitForChild("Effects"):WaitForChild("SteadyView")).newWait()
 function ScrubController.clawFrame(v: Visit, cat: Cat, paw: Paw?, follow: boolean?)
 	local StepsFinishRules =
 		require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("StepsFinishRules"))
+	local steady = ScrubController.steady
 	if paw == nil then
+		steady.waiting = false
 		v.clawShot = nil
 		ScrubController.final.anchor = nil
 		closeUp(nil)
@@ -2059,9 +2191,19 @@ function ScrubController.clawFrame(v: Visit, cat: Cat, paw: Paw?, follow: boolea
 	end
 	local camera = Workspace.CurrentCamera
 	if not LiveFlags.isOn(StepsFinishRules.FLAG) or camera == nil then
+		steady.waiting = false
 		v.clawShot = nil
 		ScrubController.final.anchor = nil
 		closeUp(pawCentre(paw))
+		return
+	end
+	local SteadyView =
+		require(script.Parent.Parent:WaitForChild("Effects"):WaitForChild("SteadyView"))
+	if v.clawShot ~= nil or not LiveFlags.isOn(SteadyView.FLAG) then
+		steady.waiting = false
+	elseif
+		SteadyView.look(steady, cat.model, turningCat == cat.model, follow == true, os.clock())
+	then
 		return
 	end
 	-- (switch washFinal, issue 3214; Sync's round 6 run: about 1 claw in 8 moved off its tap spot) the shot is taken
@@ -2386,6 +2528,10 @@ local function armLater(v: Visit, cat: Cat)
 	if v.spritz ~= nil then
 		v.spritz = 0
 		table.insert(plan, LaterStepRules.PERFUME) -- (rareSteps) one more step on the bar, after the bow
+		local first = require(Shared:WaitForChild("SprayFirstRules"))
+		if LiveFlags.isOn(first.FLAG) then
+			table.insert(plan, first.PLAN) -- (sprayFirst, issue 3905) or just before it
+		end
 	end
 	if v.mascot then
 		table.insert(plan, SudsRules.NO_BOWS) -- the step bar leaves the bows out for the kitten
@@ -2514,6 +2660,72 @@ function ScrubController.snapSoon(v: Visit)
 	end)
 end
 
+-- (sprayFirst, issue 3905) The perfume before the bow: true when it starts now, and the bows wait for its end.
+function ScrubController.sprayStart(v: Visit, cat: Cat): boolean
+	if not ScrubController.sprayNext(v) then
+		return false
+	end
+	dropPress() -- a press held over from the brush or the dry does not spray
+	v.spritz = 0
+	local box, size = cat.model:GetBoundingBox() -- once: his box moves as he breathes, the bottle should not
+	v.spray = { began = os.clock(), puffs = 0, box = box, size = size }
+	setStep(v, LaterStepRules.PERFUME)
+	return true
+end
+
+-- (sprayFirst) Each frame: until the player has pressed, the bottle floats beside him and puffs by itself, so the
+-- step is seen to have started; after a press it only waits there while no finger is down.
+function ScrubController.sprayWait(v: Visit?, pressed: boolean)
+	local spray = if v then v.spray else nil
+	if v == nil or spray == nil then
+		return
+	end
+	local camera = Workspace.CurrentCamera
+	if visit ~= v or v.cat == nil or v.step ~= LaterStepRules.PERFUME then
+		v.spray = nil
+		ToolOnCat.unrest()
+		return
+	end
+	if pressed then
+		spray.puffs = math.huge -- he has it: no more puffs of its own
+		return
+	end
+	if camera == nil or v.steppedOut or v.shaking then
+		ToolOnCat.unrest()
+		return
+	end
+	local rules = require(Shared:WaitForChild("SprayFirstRules"))
+	local dryer = require(Shared:WaitForChild("DryStepRules"))
+	local still =
+		require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("Comfort")).reducedMotion()
+	local t = os.clock() - spray.began
+	local middle, size = spray.box.Position, spray.size
+	-- where the hand dryer waits: beside him on the screen's right, a little up and toward the camera
+	local at = dryer.mouth(
+		middle,
+		math.max(size.X, size.Y, size.Z) / 2,
+		camera.CFrame.RightVector,
+		(camera.CFrame.Position - middle).Unit,
+		0,
+		true
+	) + Vector3.new(0, rules.bob(t, still), 0)
+	local pose = rules.pose(at, middle)
+	local resting = ToolOnCat.rest(
+		ToolOnCat.modelFor(v.stage, v.step, ownsUpgrade),
+		CFrame.fromMatrix(pose.at, pose.x, pose.y, pose.z)
+	)
+	if resting and rules.puffDue(t, spray.puffs) then
+		spray.puffs += 1
+		Moments.PerfumeSpritz:Fire((v.cat :: Cat).model, at + pose.y * rules.AHEAD)
+	end
+end
+
+-- (sprayFirst) Is the bottle still waiting for the step's first press? A mouse resting anywhere leaves it floating.
+function ScrubController.sprayRests(v: Visit): boolean
+	local spray = v.spray
+	return spray ~= nil and spray.puffs < math.huge and v.step == LaterStepRules.PERFUME
+end
+
 -- Shows the bows once the later steps are done. The kitten skips them (his collar is his style moment), so the
 -- camera shows instead; the server already moved him on to styled with his last brush stroke.
 local function showBows(v: Visit, cat: Cat)
@@ -2523,6 +2735,9 @@ local function showBows(v: Visit, cat: Cat)
 			showCamera(v, true)
 			ScrubController.snapSoon(v)
 			return
+		end
+		if ScrubController.sprayStart(v, cat) then
+			return -- (sprayFirst) sprayDone comes back here
 		end
 		local tub = SpaLayout.tubSpot()
 		local guide = BowGuide.on()
@@ -2558,6 +2773,20 @@ local function showBows(v: Visit, cat: Cat)
 			end
 		end
 	end
+end
+
+-- The perfume's bar is full: (sprayFirst) the bows when it came before them, else the camera for the photo.
+function ScrubController.sprayDone(v: Visit, cat: Cat)
+	endStroke()
+	v.spray = nil
+	setStep(v, nil)
+	if v.stage == "fluffed" then
+		dropPress() -- the hold that sprayed does not pick the bow up
+		showBows(v, cat)
+		return
+	end
+	showCamera(v, true)
+	ScrubController.snapSoon(v)
 end
 
 -- Starts the next later step, or shows the bows when none is left.
@@ -3093,7 +3322,15 @@ end
 -- (stepsFinish) Looked at from the Heartbeat: the close-up follows the claws if the cat moved under it.
 function ScrubController.clawFollow(v: Visit?)
 	local cat = if v then v.cat else nil
-	if v == nil or cat == nil or v.step ~= "claws" or v.clawShot == nil or not snipOn() then
+	if v == nil or cat == nil or v.step ~= "claws" or not snipOn() then
+		return
+	end
+	if v.clawShot == nil then
+		-- (viewSteady, issue 4011) the step's first close-up, held back while he turned to the front: asked for
+		-- again each frame, and taken once he stands
+		if ScrubController.steady.waiting then
+			ScrubController.clawFrame(v, cat, nextPaw(cat), true)
+		end
 		return
 	end
 	local now = os.clock()
@@ -4032,7 +4269,10 @@ local function chooseBow(v: Visit, cat: Cat, bowId: string)
 	end
 	-- (rareSteps) an Epic, Legendary or special cat gets a spritz of perfume before the photo. The step is named
 	-- before the stage moves, so the bar goes from the bow to the perfume and never shows the photo first.
-	local spritz = v.spritz ~= nil and LiveFlags.isOn(LaterStepRules.PERFUME_FLAG)
+	-- (sprayFirst) not when he had it before the bow
+	local spritz = v.spritz ~= nil
+		and LiveFlags.isOn(LaterStepRules.PERFUME_FLAG)
+		and table.find(v.plan, require(Shared:WaitForChild("SprayFirstRules")).PLAN) == nil
 	if spritz then
 		v.spritz = 0
 		v.step = LaterStepRules.PERFUME
@@ -4199,6 +4439,9 @@ local function turnToShow(v: Visit, cat: Cat)
 	then
 		return
 	end
+	if ScrubController.sureOn() then
+		return -- (turnSure, issue 4019) the clean side look owns the scrub's turns: only once the side is clean
+	end
 	local centre = cat.model:GetPivot().Position
 	-- (mudSight, issue 1828) `blocked`: the patches a press from here cannot reach, which are not mud he can see
 	local offsets, started, blocked = ScrubController.mudLeft(v, cat)
@@ -4241,6 +4484,7 @@ local function turnWhenClean(v: Visit?)
 		or v.shaking ~= nil
 		or turningCat ~= nil
 		or not LiveFlags.isOn(NOW_FLAG)
+		or ScrubController.sureOn() -- (turnSure, issue 4019) the clean side look turns him, by its own rules
 	then
 		return
 	end
@@ -4260,6 +4504,8 @@ end
 -- (turnClean, issue 3788) From the Heartbeat: every ScrubRules.CLEAN_EVERY of the scrub, finger down or not, he turns
 -- to show mud left round the back once no mud the player can reach is left on the side in view. Before, that turn was
 -- tried only on a pointer move and dropped for good inside SIGHT_GAP of the last turn. A field: near 200 locals.
+-- (turnSure, issue 4019) With that switch on the look is TurnSureRules' (sureLook): the old one could turn by
+-- nothing, and held him at the front for mud at the water line or mud rubbed nearly see-through.
 ScrubController.cleanLookAt = -math.huge
 function ScrubController.cleanTurnTick(v: Visit?)
 	local cat = if v then v.cat else nil
@@ -4272,7 +4518,6 @@ function ScrubController.cleanTurnTick(v: Visit?)
 		or v.scrub.revealed
 		or v.shaking ~= nil
 		or turningCat ~= nil
-		or not LiveFlags.isOn(ScrubRules.CLEAN_FLAG)
 	then
 		return
 	end
@@ -4281,6 +4526,13 @@ function ScrubController.cleanTurnTick(v: Visit?)
 		return
 	end
 	ScrubController.cleanLookAt = now
+	if ScrubController.sureOn() then
+		ScrubController.sureLook(v, cat, camera)
+		return
+	end
+	if not LiveFlags.isOn(ScrubRules.CLEAN_FLAG) then
+		return
+	end
 	local centre = cat.model:GetPivot().Position
 	local offsets, _, blocked = ScrubController.mudLeft(v, cat)
 	local toCamera = camera.CFrame.Position - centre
@@ -4311,9 +4563,7 @@ local function testFinishStep()
 	end
 	if v.step == LaterStepRules.PERFUME then
 		v.spritz = LaterStepRules.PERFUME_SECONDS
-		setStep(v, nil)
-		showCamera(v, true)
-		ScrubController.snapSoon(v)
+		ScrubController.sprayDone(v, cat)
 	elseif v.step == "claws" then
 		for _, paw in cat.paws do
 			if not paw.clipped then
@@ -5084,6 +5334,9 @@ local function enable()
 		end
 		lastMouse = input
 		local v = visit
+		if v and ScrubController.sprayRests(v) then
+			toolOn = false -- (sprayFirst) the bottle floats until the first press, wherever the mouse is
+		end
 		local cat = if v then v.cat else nil
 		local overButton = processed
 		if not overButton then
@@ -5423,6 +5676,7 @@ local function enable()
 				hand.blow(nil)
 			end
 		end
+		ScrubController.sprayWait(v, active ~= nil) -- (sprayFirst, issue 3905) the bottle that waits by itself
 		local held = if v then v.spritz else nil
 		if v and cat and held and active and stroking and v.step == LaterStepRules.PERFUME then
 			local now = LaterStepRules.spritz(held, dt)
@@ -5431,10 +5685,7 @@ local function enable()
 				Moments.PerfumeSpritz:Fire(cat.model, lastHit or cat.model:GetPivot().Position)
 			end
 			if LaterStepRules.spritzDone(now) then
-				endStroke()
-				setStep(v, nil)
-				showCamera(v, true)
-				ScrubController.snapSoon(v)
+				ScrubController.sprayDone(v, cat)
 			else
 				syncMeter(v)
 			end

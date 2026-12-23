@@ -3,7 +3,7 @@
 The library is the `library/` folder of the game repo `derekburnz/Clean-a-Cat` (public), with the entry guide `AGENTS.md` at the repo root. It holds the area contracts, past deliverables and a word for word copy of project memory. Until 2026-12-08 it was its own repo, `derekburnz/Clean-a-Cat-Library` (issue 2084), now deleted. Why it exists: a Claude project's shared folder and memory can be lost and every thread starts fresh, so the library is what lets a new thread, or a whole new project, start where the last one stopped.
 
 ## Layout
-`AGENTS.md` routes. `library/_shared/` holds the rules, `library/_templates/` the briefs, `library/areas/<area>/` each area's contract and files, `library/coordinator/` the coordinator guide, `library/memory/` the memory copy. The shared project folder holds deliverables by issue (`work/<issue>-<name>/`), laid out in `library/coordinator/shared-folder-CLAUDE.md`.
+`AGENTS.md` routes; the map of `library/` is `library/CLAUDE.md`. The shared project folder holds deliverables by issue (`work/<issue>-<name>/`), laid out in `library/coordinator/shared-folder-CLAUDE.md`.
 
 ## Writing (any thread, in its own area)
 1. Branch from the newest `origin/main` (the branch your session gives you).
@@ -13,11 +13,10 @@ The library is the `library/` folder of the game repo `derekburnz/Clean-a-Cat` (
 5. Commit, run `bash games/clean-a-cat/tools/prepush.sh` (a documents-only branch passes in seconds), push, open a PR on `derekburnz/Clean-a-Cat`. A library PR is documents only: its checks pass in about a minute, its merge starts no dev publish, and any thread that did not write it may read it and arm auto-merge (no need to ask Derek). Never force-push: a forced snapshot once wiped hundreds of files from a library like this one.
 
 ## Sync routine (Sync-Agent)
-1. Copy newer-wins from the shared folder `<area>/` into `library/areas/<area>/`, merging rather than overwriting a shorter copy.
-2. Copy project memory and the project instructions into `library/memory/` word for word whenever they change (`project-instructions.md`, `project-memory.md` for `MEMORY.md`, one file per topic). Cut only what the public-repo rule keeps out, marked with an HTML comment.
-3. Secret scan, links check, one commit, one PR on the game repo touching only `library/`; ask Review-QA (or any thread that did not write it) to read it and arm auto-merge.
+1. Copy project memory and the project instructions into `library/memory/` word for word whenever they change (`project-instructions.md`, `project-memory.md` for `MEMORY.md`, one file per topic). Cut only what the public-repo rule keeps out, marked with an HTML comment.
+2. Secret scan, links check, one commit, one PR on the game repo touching only `library/`; ask Review-QA (or any thread that did not write it) to read it and arm auto-merge.
 
 When to sync: when memory or the instructions change, before a lasting thread is replaced, at about 95% of the weekly usage limit, or when asked. No scheduled sync: each costs usage.
 
 ## Cleanup
-Delete only what is superseded, in one commit that says what went and why; keep anything a status file or CONTEXT.md names. Git history keeps the rest. Every thread and every CI run clones this repo, so it must stay small: pictures under 2 MB may go in `library/`; videos and anything bigger go in the shared folder, never in git (`.gitignore` refuses `library/**/*.mp4`). The old library's videos and big pictures are on the release `library-media` (`library/MEDIA.md`, `bash library/_tools/media.sh get <folder>`).
+The rules are in `library/CLAUDE.md` (Keeping it clean): deliverables live in the shared folder, a page comes here only when a guide links it, and it goes when nothing links it. Delete in one commit that says what went and why, and add a row to `library/_shared/moved.md` for anything moved. Git history keeps the rest. Every thread and every CI run clones this repo, so it must stay small: pictures under 2 MB may go in `library/`; videos and anything bigger go in the shared folder, never in git (`.gitignore` refuses `library/**/*.mp4`). The old library's videos and big pictures are on the release `library-media` (`library/_shared/media.md`, `bash library/_tools/media.sh get <folder>`).

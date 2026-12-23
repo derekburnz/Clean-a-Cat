@@ -66,6 +66,7 @@ PreloadRules.HUD_ICONS = {
 	"Shop",
 	"Build",
 	"TabUpgrades",
+	"TabBuildings", -- with "Build", the two pictures of BuildHouse (buildName, issue 3939)
 	"Helpers",
 	"Gift",
 	"Coins",
@@ -79,6 +80,8 @@ PreloadRules.READY_FLAG = "hudReady"
 PreloadRules.HUD_FIRST = {
 	"Shop",
 	"TabUpgrades",
+	"Build", -- with "TabBuildings", the two pictures of the Build button (buildName, issue 3939)
+	"TabBuildings",
 	"Index",
 	"Helpers",
 	"Pets",

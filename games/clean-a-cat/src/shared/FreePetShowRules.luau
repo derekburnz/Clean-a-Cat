@@ -12,6 +12,9 @@ local FreePetShowRules = {}
 
 FreePetShowRules.FLAG = "freePetStand"
 FreePetShowRules.ASSET = "CleanACat_Prop_FreePetStand"
+-- (freePetSign, issue 4054) the free pet sign in its place runs the same show: its crate, lid and ShowSeat are named
+-- alike, and it has no star (FreePetSignRules.ASSET, kept as a plain string so this module needs nothing)
+FreePetShowRules.SIGN_ASSET = "CleanACat_Prop_FreePetSign"
 FreePetShowRules.CRATE = "gift" -- the crate kind whose pets take turns (CrateRules.odds)
 FreePetShowRules.LID = "_Lid_Swing" -- name ending of the lid's Model; it turns about its pivot's X
 FreePetShowRules.STAR = "_Star_Glow" -- name ending of the star's Model; it turns about its pivot's Y
@@ -113,10 +116,10 @@ function FreePetShowRules.spin(elapsed: number, seconds: number?): number
 	return (at / each % 1) * 2 * math.pi
 end
 
--- Whether the show runs: the switch is on, the placed stand is this asset and the camera is near it.
+-- Whether the show runs: the switch is on, the placed stand is this asset (or the sign) and the camera is near it.
 function FreePetShowRules.runs(on: boolean, asset: any, distance: number): boolean
 	return on
-		and asset == FreePetShowRules.ASSET
+		and (asset == FreePetShowRules.ASSET or asset == FreePetShowRules.SIGN_ASSET)
 		and distance == distance
 		and distance <= FreePetShowRules.NEAR
 end

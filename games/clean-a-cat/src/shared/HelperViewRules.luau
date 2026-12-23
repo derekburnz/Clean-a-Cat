@@ -39,6 +39,13 @@ export type Row = {
 -- player has fewer coins than the price, and a tap says how many coins are missing instead of asking the server
 HelperViewRules.SHORT_FLAG = "helperShort"
 
+-- (switch levelSnappy, issue 4012; Derek 2026-12-22: "minor lag when clicking levelup on a helper") A Level up the
+-- player can pay shows on its row at the tap, before the server's answer, and the window draws only what changed. It is
+-- pending until the server's level gets there, or until PENDING_SECONDS after the last tap (the server said no), when
+-- the row goes back. The server still decides and takes the coins; this only changes what the row shows meanwhile.
+HelperViewRules.SNAPPY_FLAG = "levelSnappy"
+HelperViewRules.PENDING_SECONDS = 3
+
 -- The rows in WorkerRules.IDS order. `attribute(name)` reads a Player attribute; `names[id]` is a shown name.
 function HelperViewRules.rows(
 	attribute: (name: string) -> unknown,
@@ -74,6 +81,37 @@ function HelperViewRules.rows(
 		})
 	end
 	return out
+end
+
+-- (levelSnappy) Shows each level still on its way to the server: `pending[id]` is the level the taps on helper `id` asked
+-- for. A row below it takes that level and its next price; one the server has caught up with is dropped from `pending`.
+-- Returns the coins those levels cost, which the server has not taken yet.
+function HelperViewRules.applyPending(
+	rows: { Row },
+	pending: { [string]: number },
+	isOn: ((flag: string) -> boolean)?
+): number
+	local big: boolean? = if isOn then isOn(WorkerRules.BIG_FLAG) else nil
+	local ten: boolean? = if isOn then isOn(WorkerRules.TEN_FLAG) else nil
+	local spent = 0
+	for _, row in rows do
+		local target, level = pending[row.id], row.level
+		if target ~= nil and (level == nil or level >= target) then
+			pending[row.id] = nil
+		elseif target ~= nil and level ~= nil then
+			while level < target do
+				local cost = WorkerRules.levelCost({ level = level }, big, ten)
+				if cost == nil then
+					break -- the top level
+				end
+				spent += cost
+				level += 1
+			end
+			row.level = level
+			row.nextCost = WorkerRules.levelCost({ level = level }, big, ten)
+		end
+	end
+	return spent
 end
 
 -- (helperShort) Marks each row whose Hire or Level up costs more than `coins` with the coins still missing (short).
@@ -197,6 +235,26 @@ function HelperViewRules.petOf(id: string, pets: { Pet }): Pet?
 		end
 	end
 	return second
+end
+
+-- (switch helperPetTwo, issue 3928; Derek 2026-12-22: "show a 2nd box with pet beside the other box (only if they have
+-- the pass and 2 pets equipped per helper)") The pet in helper `id`'s second slot when their row shows a second pet
+-- box: with the Second pet slot pass (`pass`) and a pet in both of their slots. Else nil, and the row has one box.
+HelperViewRules.PET_TWO_FLAG = "helperPetTwo"
+
+function HelperViewRules.secondPetOf(id: string, pets: { Pet }, pass: boolean): Pet?
+	if not pass then
+		return nil
+	end
+	local first: Pet?, second: Pet? = nil, nil
+	for _, pet in pets do
+		if pet.slot == `{id}1` then
+			first = pet
+		elseif pet.slot == `{id}2` then
+			second = pet
+		end
+	end
+	return if first then second else nil
 end
 
 return HelperViewRules

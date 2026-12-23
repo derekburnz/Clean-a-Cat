@@ -22,10 +22,13 @@ function RoomFillRules.gap(slack: number, rows: number, rowH: number): number
 end
 
 RoomFillRules.MOST_ZOOM = 1.5 -- a grid's cells grow at most this much
+-- (looksOwned, issue 3921) or this much, in a grid that asks for it (RoomFill.MOST_ATTR): one row of owned looks in the
+-- Pets tab's tall frame left a blank band over and under it on a tablet
+RoomFillRules.FEW_ZOOM = 1.8
 
 -- How much larger a grid of `count` cells (`cellW` by `cellH` design px, `gap` between) is drawn so its rows fill a
--- box `boxW` by `boxH` design px (less `pads`, the grid's own room above and below), from 1 to MOST_ZOOM in steps of
--- a twentieth: the largest whose rows, at the columns the narrower grid then has, still fit the box. 1 when no
+-- box `boxW` by `boxH` design px (less `pads`, the grid's own room above and below), from 1 to `most` (MOST_ZOOM) in
+-- steps of a twentieth: the largest whose rows, at the columns the narrower grid then has, still fit the box. 1 when no
 -- larger one fits. Fewer looks in a tab show bigger, the way the Daily tab's cards grew (tabFill).
 function RoomFillRules.gridZoom(
 	count: number,
@@ -34,7 +37,8 @@ function RoomFillRules.gridZoom(
 	cellW: number,
 	cellH: number,
 	gap: number,
-	pads: number
+	pads: number,
+	most: number?
 ): number
 	if count < 1 or cellW <= 0 or cellH <= 0 or boxW <= 0 or boxH <= 0 then
 		return 1
@@ -47,7 +51,7 @@ function RoomFillRules.gridZoom(
 	if height(1) > boxH then
 		return 1
 	end
-	local steps = math.floor((RoomFillRules.MOST_ZOOM - 1) * 20 + 0.5)
+	local steps = math.floor(((most or RoomFillRules.MOST_ZOOM) - 1) * 20 + 0.5)
 	for step = steps, 1, -1 do
 		local zoom = 1 + step / 20
 		if height(zoom) <= boxH then
@@ -57,7 +61,7 @@ function RoomFillRules.gridZoom(
 	return 1
 end
 
--- The size of an empty note's picture, design px: seven tenths of the room (wide and tall), between `least` and
+-- The size of an empty note's picture, design px: three quarters of the room (wide and tall), between `least` and
 -- `most`.
 function RoomFillRules.notePicture(
 	roomW: number,
@@ -65,7 +69,7 @@ function RoomFillRules.notePicture(
 	least: number,
 	most: number
 ): number
-	local side = math.min(roomW, roomH) * 0.7
+	local side = math.min(roomW, roomH) * 0.75
 	if side ~= side then
 		return least
 	end

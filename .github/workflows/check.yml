@@ -45,6 +45,10 @@ on:
         description: "Full sha of a main commit to check in full (empty: the tip). A live publish needs a full pass on its commit."
         type: string
         default: ""
+      quick:
+        description: "Only the quick set, as a pull request gets (the dev watch and automerge ask for it). Never enough for a live publish."
+        type: boolean
+        default: false
   schedule:
     - cron: "17 8 * * *" # every night, 3:17 AM Eastern: the full set on main's tip
 
@@ -212,14 +216,18 @@ jobs:
 
       - name: Hash the files the checks read
         id: inputs
+        env:
+          QUICK: ${{ inputs.quick }}
         run: |
           hash=$(bash "$GAME_DIR/tools/check-inputs.sh")
           [ -n "$hash" ]
           echo "hash=$hash" >> "$GITHUB_OUTPUT"
           echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
-          # the full set on the nightly run and on hand runs; the quick set on pull requests and pushes
-          case "$GITHUB_EVENT_NAME" in
-          schedule | workflow_dispatch) echo "full=true" >> "$GITHUB_OUTPUT"; mode=full ;;
+          # the full set on the nightly run and on hand runs; the quick set on pull requests, pushes and hand runs that
+          # ask for it (issue 4085: the dev watch's own runs were full ones and filled GitHub's machines)
+          case "$GITHUB_EVENT_NAME:$QUICK" in
+          workflow_dispatch:true) echo "full=false" >> "$GITHUB_OUTPUT"; mode=quick ;;
+          schedule:* | workflow_dispatch:*) echo "full=true" >> "$GITHUB_OUTPUT"; mode=full ;;
           *) echo "full=false" >> "$GITHUB_OUTPUT"; mode=quick ;;
           esac
           echo "mode=$mode" >> "$GITHUB_OUTPUT"
@@ -247,7 +255,7 @@ jobs:
     needs: plan
     if: needs.plan.outputs.skip != 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20 # (issue 4031) 15 before the leak check's 2 minutes joined the pull request set
     defaults:
       run:
         working-directory: ${{ env.GAME_DIR }}/tools/cloudcheck
@@ -300,6 +308,28 @@ jobs:
         if: needs.plan.outputs.full == 'true'
         run: node ringcheck.mjs --selftest
 
+      # Issue 3944 (Derek, 2026-12-22: "finishing builds still puts your camera in walls do a qa check for every build
+      # and level and make sure this is perfect"): the camera of every build finish scene and Spa Level scene, picked
+      # by the game's own code (BuildScene.viewOf, BuildScene.levelShot, BuildMoment.shotOf) in the placed spa with
+      # dev's switches, from six sides of each build on a phone, a desktop and a tablet screen, one process per
+      # screen. Fails when a camera is inside something, something near fills the screen, the build is out of sight
+      # or a build with a model gets no camera scene. About 3 minutes. The full set (twelve sides and the self test)
+      # runs in the job `motion`.
+      - name: Scene check, every build finish and Spa Level camera in the clear
+        if: needs.plan.outputs.full != 'true'
+        timeout-minutes: 8
+        run: node scenecheck.mjs --quick
+
+      # Issue 4031 (Derek, 2026-12-16: "lots of the menus seem to get more laggy overtime"): the real UI at the phone
+      # size with dev's switches does one thing over and over (Pets, Index and Build opened, closed and redrawn from
+      # new data, the Shop, Quests, the Cat Hotel and the HUD's waiting faces opened and closed) and nothing may keep
+      # growing: instances, connections, waiting threads, endless tweens. Five rounds a case in four processes, about
+      # 2 minutes. Twenty rounds and the self test run in the job `motion`.
+      - name: Leak check, menus opened and redrawn over and over
+        if: needs.plan.outputs.full != 'true'
+        timeout-minutes: 8
+        run: node leakcheck.mjs --quick
+
       # Every scene of every gated UI size is on exactly one machine of the `ui` job below (about 20 seconds).
       - name: Every UI gate scene runs once at every size
         working-directory: ${{ github.workspace }}
@@ -315,6 +345,10 @@ jobs:
       - name: The automerge rules merge only what they should
         working-directory: ${{ github.workspace }}
         run: bash "$GAME_DIR/tools/automerge-test.sh"
+
+      - name: Dev watch test (starts nothing while a check is queued, only the quick set otherwise)
+        working-directory: ${{ github.workspace }}
+        run: bash "$GAME_DIR/tools/publish-watch-test.sh"
 
       # Issue 3257: the lines of library/vault/checks.md a script can catch (scratch files, vendored changes, cut-off
       # files, switch rules, a new UI file with no gate scene), on what this pull request changes: the merge commit
@@ -355,7 +389,7 @@ jobs:
     needs: plan
     if: needs.plan.outputs.skip != 'true' && needs.plan.outputs.full == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 40 # (issue 4031) 25 before the leak check's twenty rounds joined
     defaults:
       run:
         working-directory: ${{ env.GAME_DIR }}/tools/cloudcheck
@@ -375,6 +409,34 @@ jobs:
       - name: Line check, flat customers, every effect running
         timeout-minutes: 6
         run: node linecheck.mjs --motion
+
+      # Issue 3944: the scene check from twelve sides of every build (see the job `quick`), and its self test: with
+      # sceneSure and sceneClear off the old camera must be reported at the builds by a wall.
+      - name: Scene check, every build finish and Spa Level camera in the clear (twelve sides)
+        timeout-minutes: 12
+        run: node scenecheck.mjs
+      - name: Scene check self test
+        timeout-minutes: 4
+        run: node scenecheck.mjs --selftest
+
+      # Issue 4016: one builder seen at every build (the spa drawn again mid-build, a finish scene holding his copy,
+      # a second build ending), and its self test: with builderOne off the second builder must be reported.
+      # Issue 4050: with the Second Builder pass a builder at each of two builds, never more than two.
+      - name: Builder check, one builder seen at every build
+        timeout-minutes: 5
+        run: node buildercheck.mjs
+      - name: Builder check self test
+        timeout-minutes: 5
+        run: node buildercheck.mjs --selftest
+
+      # Issue 4031: the leak check with twenty rounds a case (see the job `quick`), and its self test: five cases
+      # that pile up on purpose, one per count, must each be reported.
+      - name: Leak check, menus opened and redrawn over and over (twenty rounds)
+        timeout-minutes: 15
+        run: node leakcheck.mjs
+      - name: Leak check self test
+        timeout-minutes: 4
+        run: node leakcheck.mjs --selftest
 
   # The UI gate, one screen size or half of one per machine. uigate.mjs builds every size in contiguous parts of the
   # scene list, each in a process and fresh state of its own and checked against its own baseline keys, so the

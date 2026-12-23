@@ -40,6 +40,8 @@ Counts are BasePart counts in the workspace from Sync-Agent's Studio runs and Re
 | Six customers, as the street count now reads it | 8,012: passed with a note, 12 over the 8,000 line | street count, 2026-12-01, issue 1432 |
 | Six customers with `carrierOneCat` on (one cat per door customer, 211 parts each instead of 322) | **7,346: PASS** | dev run 46727441641, main eb5d94c, issues 1475 and 1432 |
 | Stress fill with `carrierOneCat` on | 10,100 (report only) | same run |
+| Six customers on live 103 and 104, the winter town standing and the customers counted again (issue 3653) | 9,199: over the 9,000 fail line (customers 1,552, town 1,784, winter town 1,686, the rest mostly six spa plots) | publish run 51085625017, commit 525a63d, 2026-12-22 |
+| Six customers after issue 3913 | **7,976: PASS**, 24 under the line (customers 1,488, town 1,447, winter town 1,488, six plots 624 fewer). The customers are drawn at random, so this moves by some tens of parts between runs | dev publish run 51100461899, commit 3fb3937, 2026-12-22 |
 
 ## Headless measurement against this page (Gameplay-Engineer, 2026-12-01, issue 1443)
 Read in a real Roblox server on dev with no renderer: publish run 46732886741, commit 5e21416, dev's own switches, six plots with every station, one customer at each door with the median dirty cat. Every publish prints these lines since PR 1489. They are server counts, not phone results.

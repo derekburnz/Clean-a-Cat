@@ -1,0 +1,1 @@
+- Market cards with room, phone cards on their side (switch `marketRoom`, issue 3887): `src/client/UI/StallCard.luau` (`trimTile`, `wideTile`, `oddsSheet`, `priceSizes`), `src/shared/PhoneFillRules.luau` (Stall), gate scenes MarketRoom, MarketRoomOdds and MarketRoomDecorAllBuilt in `tools/cloudcheck/uigate-scenes/StallTrim.luau`

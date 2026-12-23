@@ -10,8 +10,10 @@
 --   HelpersWindow.onRename(fn)         fn(id) when Rename is pressed
 --   HelpersWindow.onLook(fn)           fn(id) when a hired helper's outfit button is pressed (switch helperLooks)
 --   HelpersWindow.onPass(fn)           fn() when Lou's See the pass is pressed
---   HelpersWindow.setPets(pets)        the player's pets (CrateRules.Pet list), for the pet box on each hired row
---   HelpersWindow.onPet(fn)            fn(id) when a helper's pet box is pressed (UI opens Pets with their slot picked)
+--   HelpersWindow.setPets(pets, second)  the player's pets (CrateRules.Pet list), for the pet box on each hired row;
+--                                      `second` is the Second pet slot pass (helperPetTwo: a second box)
+--   HelpersWindow.onPet(fn)            fn(id, index) when a helper's pet box is pressed (UI opens Pets with that slot,
+--                                      1 or 2, picked)
 --   HelpersWindow.setTub(view)         (helperTabs) the Your tub tab (HelperTabRules.view), nil while there is none
 --   HelpersWindow.onTub(fn)            (helperTabs) fn(id) when the Your tub tab's green button is pressed
 --   HelpersWindow.choose(name)         (helperTabs) the tab to show (the UI gate's scenes use it)
@@ -26,8 +28,12 @@
 -- row starts its buttons with a pet box: their pet's portrait, or a paw when they have none; pets are given there, not
 -- at a prompt in the world. A helper not hired yet shows their price, paid at their pad by
 -- the tubs (hiring stays there, so the player sees where they will work); Lou says he comes with his pass. The
--- buttons ask; the row changes only when the server's WorkerLevel_<id> and WorkerMode_<id> come back. UI never
--- fires remotes: HelpersController asks the server.
+-- buttons ask; the row changes only when the server's WorkerLevel_<id> and WorkerMode_<id> come back (a Level up
+-- shows at the tap with levelSnappy, HelpersController). UI never fires remotes: HelpersController asks the server.
+--
+-- (switch levelSnappy, issue 4012) What comes in while the window is open draws only what it changed (freshen): a new
+-- level changes words on the row that is there, and a row whose buttons change keeps its picture, which can be a 3D
+-- copy of the whole helper. Before, one level up drew every row again three or four times.
 local GuiService = game:GetService("GuiService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TextService = game:GetService("TextService")
@@ -129,9 +135,10 @@ local levelListeners: { (id: string) -> () } = {}
 local renameListeners: { (id: string) -> () } = {}
 local lookListeners: { (id: string) -> () } = {}
 local passListeners: { () -> () } = {}
-local petListeners: { (id: string) -> () } = {}
+local petListeners: { (id: string, index: number) -> () } = {}
 local hireListeners: { (id: string) -> () } = {}
 local pets: { CrateRules.Pet } = {}
+local secondSlot = false -- the Second pet slot pass, for the second pet box (helperPetTwo)
 local tubView: HelperTabRules.View? = nil
 local tubListeners: { (id: string) -> () } = {}
 local chosenTab: string = HelperTabRules.opening()
@@ -215,18 +222,117 @@ local function narrowLevelWidth(s: Sizes): number
 	return math.ceil(widest) + BUTTON_PAD
 end
 
-local function drawRow(
+-- The pet box on a hired row: the pet in their slot `index`, or a paw; a tap opens Pets with that slot picked.
+local function petBox(
+	row: HelperViewRules.Row,
+	index: number,
+	pet: CrateRules.Pet?,
+	size: number,
+	parent: Frame
+)
+	local box = frame(if index == 1 then "Pet" else `Pet{index}`, parent)
+	box.LayoutOrder = index - 2 -- before Takes (1)
+	box.Size = UDim2.fromOffset(size, size)
+	box.BackgroundTransparency = 0
+	box.BackgroundColor3 = Kit.WHITE
+	Kit.corner(box, UDim.new(0, 14))
+	local boxEdge = Kit.stroke(box, 3)
+	boxEdge.Color = if pet then Kit.INK else Kit.INK_SOFT
+	if pet then
+		local tile = Portraits.draw(pet.kind, CrateRules.rarityOf(pet.kind) or "Common", box, true)
+		if LiveFlags.isOn("slotPics") then
+			-- (slotPics, issue 1862) the whole square in the pet's rarity colour, not a circle on white
+			box.BackgroundColor3 = tile.BackgroundColor3
+		end
+	else
+		local paw = frame("Icon", box)
+		paw.AnchorPoint = Vector2.new(0.5, 0.5)
+		paw.Position = UDim2.fromScale(0.5, 0.5)
+		paw.Size = UDim2.fromScale(0.6, 0.6)
+		Icons.draw(PawLess.icon("pet"), paw, true)
+		Kit.plusBadge(box)
+	end
+	local tap = Instance.new("TextButton")
+	tap.Name = "Tap"
+	tap.Text = ""
+	tap.BackgroundTransparency = 1
+	tap.Size = UDim2.fromScale(1, 1)
+	tap.ZIndex = 4
+	tap:SetAttribute(
+		"Says",
+		if pet
+			then DeviceWords.say(`{row.name}'s pet {pet.kind}. Tap to change`) -- (deviceWords)
+			else `Give {row.name} a pet`
+	)
+	tap.Parent = box
+	tap.Activated:Connect(function()
+		for _, listener in petListeners do
+			task.spawn(listener, row.id, index)
+		end
+	end)
+end
+
+-- Whether a row shows its pet box, and the pet of its second one: (helperPetTwo, issue 3928) with the Second pet slot
+-- pass and a pet in both of the helper's slots.
+local function petsOn(row: HelperViewRules.Row): (boolean, CrateRules.Pet?)
+	local shown = row.hired
+		and LiveFlags.isOn(HelperViewRules.PETS_FLAG)
+		and LiveFlags.isOn(CrateRules.FLAG)
+	local two = if shown and LiveFlags.isOn(HelperViewRules.PET_TWO_FLAG)
+		then HelperViewRules.secondPetOf(row.id, pets, secondSlot)
+		else nil
+	return shown, two
+end
+
+-- On a narrow window (a phone with bigger text) the pet boxes, Takes and Level up leave the name too little room, so
+-- Takes and Level up go on two lines each: the name is never cut with "..." (issue 838). A row with two pet boxes
+-- does so as soon as its stats would lose the word "speed" (helperPetTwo).
+local function needsTwoLines(
+	row: HelperViewRules.Row,
+	s: Sizes,
+	rowW: number,
+	buttonH: number
+): boolean
+	local shown, two = petsOn(row)
+	local boxes = if not shown then 0 elseif two then 2 else 1
+	local wide = boxes * (buttonH + BUTTON_GAP) + modeWidth(s) + levelWidth(s) + 2 * BUTTON_GAP
+	local room = rowW - (s.who + 12 + 4) - wide
+	local nameW = math.min(
+		math.max(measure(row.name, s.name), measure(HelperViewRules.say(row), s.say)),
+		NAME_ROOM
+	)
+	if room < nameW then
+		return true
+	end
+	if two == nil or not LiveFlags.isOn(HelperViewRules.STATS_FLAG) then
+		return false
+	end
+	local stat = HelperViewRules.statText(row, 2) or ""
+	local gain = HelperViewRules.nextText(row, 2) or ""
+	return room - 20 < math.max(measure(stat, s.say), measure(gain, s.say))
+end
+
+-- A drawn row, kept so a change draws only its own part again (levelSnappy).
+type Card = {
+	card: Frame,
+	hired: boolean,
+	whoKey: string, -- what its picture was drawn from
+	key: string, -- what its buttons and words were drawn from, all but the numbers a level changes
+	used: number, -- design px its buttons take
+	level: TextButton?, -- Level up
+	twoLines: boolean,
+	say: TextLabel?,
+	gain: TextLabel?, -- (helperStats) the "Next:" line
+}
+
+-- The row's card: the white plate the picture, the buttons and the words stand on.
+local function drawCard(
 	row: HelperViewRules.Row,
 	order: number,
 	s: Sizes,
 	parent: Frame,
-	rowW: number
-)
-	local scale = Kit.screenScale()
-	local tap = math.ceil(MIN_TAP / scale)
-	local buttonH = math.max(s.button, tap)
-	local shortTop, shortBottom = ShortLook.face(GREY_TOP, GREY_BOTTOM) -- (shortRed) can't afford yet
-
+	buttonH: number
+): Frame
 	local card = frame(row.id, parent)
 	card.LayoutOrder = order
 	card.Size = UDim2.new(1, 0, 0, math.max(s.rowH, buttonH + 12))
@@ -238,7 +344,11 @@ local function drawRow(
 	local pad = Instance.new("UIPadding")
 	pad.PaddingLeft, pad.PaddingRight = UDim.new(0, 10), UDim.new(0, 10)
 	pad.Parent = card
+	return card
+end
 
+-- The helper's round picture, with the pencil (Rename) and the brush (their look) on it.
+local function drawWho(row: HelperViewRules.Row, s: Sizes, card: Frame, tap: number)
 	local who = frame("Who", card)
 	who.AnchorPoint = Vector2.new(0, 0.5)
 	who.Position = UDim2.fromScale(0, 0.5)
@@ -329,8 +439,19 @@ local function drawRow(
 			tell(lookListeners, id)
 		end)
 	end
+end
 
-	-- the buttons, right to left: Level up, Takes (or Lou's pass)
+-- The buttons, right to left: Level up, Takes (or Lou's pass). Returns the design px they take and Level up.
+local function drawButtons(
+	row: HelperViewRules.Row,
+	s: Sizes,
+	card: Frame,
+	buttonH: number,
+	twoLines: boolean
+): (number, TextButton?)
+	local id = row.id
+	local shortTop, shortBottom = ShortLook.face(GREY_TOP, GREY_BOTTOM) -- (shortRed) can't afford yet
+	local levelButton: TextButton? = nil
 	local right = frame("Buttons", card)
 	right.AnchorPoint = Vector2.new(1, 0.5)
 	right.Position = UDim2.fromScale(1, 0.5)
@@ -344,63 +465,14 @@ local function drawRow(
 	rightList.Padding = UDim.new(0, BUTTON_GAP)
 	rightList.Parent = right
 	local used = 0
-	-- on a narrow window (a phone with bigger text) the pet box, Takes and Level up leave the name too little room, so
-	-- Takes and Level up go on two lines each: the name is never cut with "..." (issue 838)
-	local petShown = row.hired
-		and LiveFlags.isOn(HelperViewRules.PETS_FLAG)
-		and LiveFlags.isOn(CrateRules.FLAG)
-	local wide = (if petShown then buttonH + BUTTON_GAP else 0)
-		+ modeWidth(s)
-		+ levelWidth(s)
-		+ 2 * BUTTON_GAP
-	local nameW = math.min(
-		math.max(measure(row.name, s.name), measure(HelperViewRules.say(row), s.say)),
-		NAME_ROOM
-	)
-	local twoLines = row.hired and rowW - (s.who + 12 + 4) - wide < nameW
+	local petShown, petTwo = petsOn(row)
 	if petShown then
-		-- the pet box: their pet, or a paw; a tap opens Pets with this helper's slot picked
-		local pet = HelperViewRules.petOf(id, pets)
-		local box = frame("Pet", right)
-		box.LayoutOrder = 0
-		box.Size = UDim2.fromOffset(buttonH, buttonH)
-		box.BackgroundTransparency = 0
-		box.BackgroundColor3 = Kit.WHITE
-		Kit.corner(box, UDim.new(0, 14))
-		local boxEdge = Kit.stroke(box, 3)
-		boxEdge.Color = if pet then Kit.INK else Kit.INK_SOFT
-		if pet then
-			local tile =
-				Portraits.draw(pet.kind, CrateRules.rarityOf(pet.kind) or "Common", box, true)
-			if LiveFlags.isOn("slotPics") then
-				-- (slotPics, issue 1862) the whole square in the pet's rarity colour, not a circle on white
-				box.BackgroundColor3 = tile.BackgroundColor3
-			end
-		else
-			local paw = frame("Icon", box)
-			paw.AnchorPoint = Vector2.new(0.5, 0.5)
-			paw.Position = UDim2.fromScale(0.5, 0.5)
-			paw.Size = UDim2.fromScale(0.6, 0.6)
-			Icons.draw(PawLess.icon("pet"), paw, true)
-			Kit.plusBadge(box)
-		end
-		local petTap = Instance.new("TextButton")
-		petTap.Name = "Tap"
-		petTap.Text = ""
-		petTap.BackgroundTransparency = 1
-		petTap.Size = UDim2.fromScale(1, 1)
-		petTap.ZIndex = 4
-		petTap:SetAttribute(
-			"Says",
-			if pet
-				then DeviceWords.say(`{row.name}'s pet {pet.kind}. Tap to change`) -- (deviceWords)
-				else `Give {row.name} a pet`
-		)
-		petTap.Parent = box
-		petTap.Activated:Connect(function()
-			tell(petListeners, id)
-		end)
+		petBox(row, 1, HelperViewRules.petOf(id, pets), buttonH, right)
 		used += buttonH + BUTTON_GAP
+		if petTwo then
+			petBox(row, 2, petTwo, buttonH, right)
+			used += buttonH + BUTTON_GAP
+		end
 	end
 	if row.hired then
 		local modeText = HelperViewRules.modeText(row)
@@ -427,7 +499,7 @@ local function drawRow(
 		if levelText then
 			local level = Window.button(
 				"Level",
-				if twoLines then (string.gsub(levelText, " · ", "\n", 1)) else levelText,
+				levelText, -- on two lines and with what it says aloud: fillWords
 				right,
 				if row.short then shortTop else GREEN_TOP,
 				if row.short then shortBottom else GREEN_BOTTOM
@@ -437,7 +509,7 @@ local function drawRow(
 			level.TextWrapped = twoLines
 			local levelW = if twoLines then narrowLevelWidth(s) else levelWidth(s)
 			level.Size = UDim2.fromOffset(levelW, buttonH)
-			level:SetAttribute("Says", `Level up {row.name} for {row.nextCost} coins`)
+			levelButton = level
 			level.Activated:Connect(function()
 				if not BuyGuard.take(`helper:{id}`) then
 					return -- buyGuard: a second tap too soon (issue 1234)
@@ -486,7 +558,16 @@ local function drawRow(
 		end)
 		used += passW + BUTTON_GAP
 	end
+	return used, levelButton
+end
 
+-- The name and the lines under it, `used` design px clear of the buttons; the lines' words: fillWords.
+local function drawText(
+	row: HelperViewRules.Row,
+	s: Sizes,
+	card: Frame,
+	used: number
+): (TextLabel, TextLabel?)
 	local text = frame("Text", card)
 	text.Position = UDim2.fromOffset(s.who + 12, 0)
 	text.Size = UDim2.new(1, -(s.who + 12 + used + 4), 1, 0)
@@ -505,11 +586,37 @@ local function drawRow(
 	say.TextColor3 = Kit.INK_SOFT
 	say.Size = UDim2.new(1, 0, 0, s.say + 6)
 	Kit.shrinkToFit(say, s.say)
-	say.Text = HelperViewRules.say(row)
+	if
+		not LiveFlags.isOn(HelperViewRules.STATS_FLAG)
+		or HelperViewRules.nextText(row, 1) == nil
+	then
+		return say, nil
+	end
+	local gain = words("Next", text, s.say)
+	gain.LayoutOrder = 3
+	gain.FontFace = Kit.BODY_FACE
+	gain.TextColor3 = Kit.gain() -- (helperStats) the next level's gain, a green that reads on white
+	gain.Size = UDim2.new(1, 0, 0, s.say + 6)
+	Kit.shrinkToFit(gain, s.say)
+	return say, gain
+end
+
+-- The words a level changes: the price on Level up, what the level gives and what the next one adds.
+local function fillWords(row: HelperViewRules.Row, s: Sizes, rowW: number, drawn: Card)
+	local level, levelText = drawn.level, HelperViewRules.levelText(row)
+	if level and levelText then
+		level.Text = if drawn.twoLines then (string.gsub(levelText, " · ", "\n", 1)) else levelText
+		level:SetAttribute("Says", `Level up {row.name} for {row.nextCost} coins`)
+	end
+	local say = drawn.say
+	if say == nil then
+		return
+	end
+	local said = HelperViewRules.say(row)
 	if LiveFlags.isOn(HelperViewRules.STATS_FLAG) then
 		-- (helperStats, issue 1248) what their level gives, and in green what the next one adds
 		-- the fullest words that fit beside the buttons (a phone with bigger text takes the shorter ones)
-		local textW = rowW - 20 - (s.who + 12 + used + 4)
+		local textW = rowW - 20 - (s.who + 12 + drawn.used + 4)
 		local fit = 1
 		while fit < 3 do
 			local stat = HelperViewRules.statText(row, fit) or ""
@@ -519,21 +626,121 @@ local function drawRow(
 			end
 			fit += 1
 		end
-		say.Text = HelperViewRules.statText(row, fit) or say.Text
-		local nextWords = HelperViewRules.nextText(row, fit)
-		if nextWords then
-			local gain = words("Next", text, s.say)
-			gain.LayoutOrder = 3
-			gain.FontFace = Kit.BODY_FACE
-			gain.TextColor3 = Kit.gain() -- (helperStats) the next level's gain, a green that reads on white
-			gain.Size = UDim2.new(1, 0, 0, s.say + 6)
-			Kit.shrinkToFit(gain, s.say)
-			gain.Text = nextWords
+		said = HelperViewRules.statText(row, fit) or said
+		local gain = drawn.gain
+		if gain then
+			gain.Text = HelperViewRules.nextText(row, fit) or ""
 		end
 	end
+	say.Text = said
+end
+
+-- (levelSnappy) What a row's picture is drawn from.
+local function whoKeyOf(row: HelperViewRules.Row): string
+	local shown = HelperFace.shown(row.id)
+	return `{row.name}/{row.hired}/{row.pass}/{shown.look}/{shown.smock}`
+end
+
+-- (levelSnappy) What a row's buttons and words are drawn from, all but the numbers fillWords writes.
+local function keyOf(row: HelperViewRules.Row, twoLines: boolean): string
+	local petShown, petTwo = petsOn(row)
+	local pet = if petShown then HelperViewRules.petOf(row.id, pets) else nil
+	return table.concat({
+		row.name,
+		tostring(row.hired),
+		tostring(row.pass),
+		row.modeName or "",
+		HelperViewRules.hireText(row) or "",
+		tostring(row.short ~= nil),
+		tostring(HelperViewRules.levelText(row) ~= nil),
+		tostring(HelperViewRules.nextText(row, 1) ~= nil),
+		tostring(petShown),
+		if pet then pet.kind else "",
+		if petTwo then petTwo.kind else "",
+		tostring(twoLines),
+	}, "/")
+end
+
+-- Draws `row`. With `old`, the same row as drawn before in the same window (levelSnappy), only what changed is drawn:
+-- just the numbers when nothing else did, and a picture that did not change is kept.
+local function drawRow(
+	row: HelperViewRules.Row,
+	order: number,
+	s: Sizes,
+	parent: Frame,
+	rowW: number,
+	allTwo: boolean, -- (helperPetTwo) every row's Takes and Level up on two lines, so the buttons line up
+	old: Card?
+): Card
+	local tap = math.ceil(MIN_TAP / Kit.screenScale())
+	local buttonH = math.max(s.button, tap)
+	local twoLines = row.hired and (allTwo or needsTwoLines(row, s, rowW, buttonH))
+	local whoKey, key = whoKeyOf(row), keyOf(row, twoLines)
+	if old and old.whoKey == whoKey and old.key == key then
+		fillWords(row, s, rowW, old)
+		return old
+	end
+	local card: Frame
+	local picked: string? = nil -- the button a controller is on, picked again when it is made anew
+	if old and old.hired == row.hired then
+		card = old.card
+		local selected = GuiService.SelectedObject
+		if selected and selected:IsDescendantOf(card) then
+			picked = selected.Name
+		end
+		for _, name in { "Who", "Buttons", "Text" } do
+			local piece = card:FindFirstChild(name)
+			if piece and (name ~= "Who" or old.whoKey ~= whoKey) then
+				piece:Destroy()
+			end
+		end
+	else
+		if old then
+			old.card:Destroy()
+		end
+		card = drawCard(row, order, s, parent, buttonH)
+	end
+	if card:FindFirstChild("Who") == nil then
+		drawWho(row, s, card, tap)
+	end
+	local used, level = drawButtons(row, s, card, buttonH, twoLines)
+	local say, gain = drawText(row, s, card, used)
+	local drawn: Card = {
+		card = card,
+		hired = row.hired,
+		whoKey = whoKey,
+		key = key,
+		used = used,
+		level = level,
+		twoLines = twoLines,
+		say = say,
+		gain = gain,
+	}
+	fillWords(row, s, rowW, drawn)
+	if picked then
+		local again = card:FindFirstChild(picked, true)
+		if again and again:IsA("GuiObject") and GuiService.SelectedObject ~= again then
+			GuiService.SelectedObject = again :: GuiObject
+		end
+	end
+	return drawn
 end
 
 local redraw: () -> ()
+local cards: { [string]: Card } = {} -- the rows as drawn last
+local drawnFrame: string? = nil -- (levelSnappy) what the window round the rows was drawn from last; nil for none
+
+-- The flags a row's look reads: a flip draws the window anew.
+local ROW_FLAGS = {
+	HelperViewRules.STATS_FLAG,
+	HelperViewRules.PETS_FLAG,
+	HelperViewRules.PET_TWO_FLAG,
+	HelperLookRules.FLAG,
+	CrateRules.FLAG,
+	"slotPics",
+	"helperModelFaces",
+	"shortRed",
+}
 
 -- (helperTabs) The two tabs into `row`, each `height` design px tall, as the Build window's tabs: a round picture and
 -- the word, the chosen one filled, the dot on Your tub when its next step can be bought now.
@@ -614,6 +821,49 @@ local function tubPressed(id: string)
 	tell(tubListeners, id)
 end
 
+local function widthOf(p: Parts, s: Sizes, scale: number): number
+	return math.min(Window.wide(s.width, p.window), screenWidth(scale) - SCREEN_MARGIN)
+end
+
+-- The helpers' rows into their frame; a row still in `cards` draws only what changed.
+local function drawRows(p: Parts, s: Sizes, width: number, scale: number)
+	local rowW = width - 2 * s.pad - 20
+	-- (helperPetTwo) once a row with two pet boxes needs its buttons on two lines, every row does the same
+	local buttonH = math.max(s.button, math.ceil(MIN_TAP / scale))
+	local allTwo = false
+	for _, row in rows do
+		local _, two = petsOn(row)
+		allTwo = allTwo or (two ~= nil and needsTwoLines(row, s, rowW, buttonH))
+	end
+	for index, row in rows do
+		cards[row.id] = drawRow(row, index, s, p.rowsFrame, rowW, allTwo, cards[row.id])
+	end
+end
+
+-- (levelSnappy) Everything the window round the rows, and every row's shape, is drawn from.
+local function frameKey(p: Parts): string
+	local scale, short = Kit.screenScale()
+	local s: Sizes = if short then SIZES.short else SIZES.full
+	local view = tubView
+	local tabbed = view ~= nil and HelperTabRules.inHelpers(LiveFlags.isOn)
+	local out: { string } = {
+		tostring(scale),
+		tostring(short),
+		tostring(widthOf(p, s, scale)),
+		tostring(levelWidth(s)), -- bigSteps and helperTen change the prices
+		tostring(canRename),
+		tostring(canShop),
+		if view and tabbed then `{chosenTab}/{view.tabIcon}/{view.dot}` else "",
+	}
+	for _, row in rows do
+		table.insert(out, row.id)
+	end
+	for _, flag in ROW_FLAGS do
+		table.insert(out, tostring(LiveFlags.isOn(flag)))
+	end
+	return table.concat(out, ",")
+end
+
 function redraw()
 	local p = parts
 	if p == nil then
@@ -621,7 +871,7 @@ function redraw()
 	end
 	local scale, short = Kit.screenScale()
 	local s: Sizes = if short then SIZES.short else SIZES.full
-	local width = math.min(Window.wide(s.width, p.window), screenWidth(scale) - SCREEN_MARGIN)
+	local width = widthOf(p, s, scale)
 	local view = tubView
 	-- (tubInBuild, issue 2349) with Your tub in the Build window, no tabs here
 	local tabbed = view ~= nil and HelperTabRules.inHelpers(LiveFlags.isOn)
@@ -658,6 +908,8 @@ function redraw()
 			child:Destroy()
 		end
 	end
+	table.clear(cards)
+	drawnFrame = nil
 	if onTub and view then
 		local green = HelperTubTab.draw(view, p.tubFrame, short, width - 2 * s.pad - 8, tubPressed)
 		-- (helperTabs) a controller's focus lands on the green button as the tab opens; the content swaps at once,
@@ -668,17 +920,35 @@ function redraw()
 		focusTub = false
 		return
 	end
-	for index, row in rows do
-		drawRow(row, index, s, p.rowsFrame, width - 2 * s.pad - 20)
+	drawRows(p, s, width, scale)
+	if LiveFlags.isOn(HelperViewRules.SNAPPY_FLAG) then
+		drawnFrame = frameKey(p)
 	end
+end
+
+-- Something new came in while the window may be open: with levelSnappy only the rows it changed are drawn again, else
+-- (or when the window round them changes too) the whole window.
+local function freshen()
+	local p = parts
+	if p == nil or not p.window.layer.Visible then
+		return
+	end
+	if
+		drawnFrame == nil
+		or not LiveFlags.isOn(HelperViewRules.SNAPPY_FLAG)
+		or frameKey(p) ~= drawnFrame
+	then
+		redraw()
+		return
+	end
+	local scale, short = Kit.screenScale()
+	local s: Sizes = if short then SIZES.short else SIZES.full
+	drawRows(p, s, widthOf(p, s, scale), scale)
 end
 
 function HelpersWindow.set(newRows: { HelperViewRules.Row }, rename: boolean, shop: boolean)
 	rows, canRename, canShop = newRows, rename, shop
-	local p = parts
-	if p and p.window.layer.Visible then
-		redraw()
-	end
+	freshen()
 end
 
 function HelpersWindow.onMode(fn: (id: string) -> ())
@@ -705,25 +975,19 @@ function HelpersWindow.onPass(fn: () -> ())
 	table.insert(passListeners, fn)
 end
 
-function HelpersWindow.setPets(newPets: { CrateRules.Pet })
-	pets = newPets
-	local p = parts
-	if p and p.window.layer.Visible then
-		redraw()
-	end
+function HelpersWindow.setPets(newPets: { CrateRules.Pet }, second: boolean?)
+	pets, secondSlot = newPets, second == true
+	freshen()
 end
 
-function HelpersWindow.onPet(fn: (id: string) -> ())
+function HelpersWindow.onPet(fn: (id: string, index: number) -> ())
 	table.insert(petListeners, fn)
 end
 
 -- (helperTabs) The Your tub tab: HelperTabRules.view, or nil while the Build state has not come (no strip then).
 function HelpersWindow.setTub(view: HelperTabRules.View?)
 	tubView = view
-	local p = parts
-	if p and p.window.layer.Visible then
-		redraw()
-	end
+	freshen()
 end
 
 function HelpersWindow.onTub(fn: (id: string) -> ())

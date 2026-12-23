@@ -21,6 +21,7 @@ local DecorCrateRules = require(script.Parent:WaitForChild("DecorCrateRules"))
 local PassWearRules = require(script.Parent:WaitForChild("PassWearRules"))
 local PatternLookRules = require(script.Parent:WaitForChild("PatternLookRules"))
 local PawLess = require(script.Parent:WaitForChild("PawLess"))
+local RoofLookRules = require(script.Parent:WaitForChild("RoofLookRules"))
 
 local CosmeticsViewRules = {}
 
@@ -94,6 +95,9 @@ local DECOR_GROUP: { [string]: string } = {
 	LitTree = "holiday",
 	[AdventRules.STAR] = "holiday",
 }
+for _, id in RoofLookRules.IDS do
+	DECOR_GROUP[id] = "roof" -- (roofSplit, issue 3924)
+end
 
 -- The Spa decor group of `tile`: a sign trim (a tile of another kind among the spa looks) is "sign"
 function CosmeticsViewRules.groupOf(tile: Tile): string
@@ -113,6 +117,14 @@ CosmeticsViewRules.SHOP_GROUP = table.freeze({ key = "shop", say = "Shop" })
 CosmeticsViewRules.SHOP_ICON = PatternLookRules.COIN_ICON
 CosmeticsViewRules.EMPTY_SAY = "No decor yet: get it from the CatPass and Decor Crates"
 
+-- (looksBare, issue 3920; Derek 2026-12-22 on the worn looks and "8 / 14" under the Looks tabs: "i said to remove this
+-- area from looks juts adds bloat") The Looks window has no status line.
+CosmeticsViewRules.BARE_FLAG = "looksBare"
+-- (looksOwned, issue 3921; Derek 2026-12-22: "remove being able to see locked (not owned) styles from the looks area")
+-- The Looks window lists only the looks the player has. A coin wallpaper on sale stays while Looks still has the spa
+-- looks (spaDecorTab off): this window is the only place that sells it.
+CosmeticsViewRules.LOOKS_OWNED_FLAG = "looksOwned"
+
 -- (decorOwned) The pictures of the empty Spa decor window: where decor comes from (the CatPass first, the big one when
 -- the window fills its room, then a Decor Crate)
 function CosmeticsViewRules.emptyPictures(): { string }
@@ -121,13 +133,25 @@ end
 
 -- The tiles of tab `kind` from the window's tiles by kind: a Spa decor group's are its spa looks. `ownedOnly` is the
 -- switch decorOwned: a group keeps only the looks on or owned, and the Shop group holds the coin looks not bought yet.
+-- `looksOwned` is the switch of that name: a Looks tab keeps only the looks on or owned.
 function CosmeticsViewRules.tilesOf(
 	tiles: { [string]: { Tile } },
 	kind: string,
-	ownedOnly: boolean?
+	ownedOnly: boolean?,
+	looksOwned: boolean?
 ): { Tile }
 	if string.sub(kind, 1, #CosmeticsViewRules.DECOR_PREFIX) ~= CosmeticsViewRules.DECOR_PREFIX then
-		return tiles[kind] or {}
+		local looks: { Tile } = tiles[kind] or {}
+		if not looksOwned then
+			return looks
+		end
+		local kept: { Tile } = {}
+		for _, each in looks do
+			if each.state ~= "locked" or each.from == PatternLookRules.COIN_ICON then
+				table.insert(kept, each)
+			end
+		end
+		return kept
 	end
 	local group = string.sub(kind, #CosmeticsViewRules.DECOR_PREFIX + 1)
 	local shop = group == CosmeticsViewRules.SHOP_GROUP.key
@@ -221,6 +245,7 @@ export type Tile = {
 	from: string, -- where a locked one comes from, as a picture: PASS_ICON, BELL_ICON, GLOBE_ICON, SHARD_ICON or
 	-- (patternLooks) PatternLookRules.COIN_ICON
 	fromText: string?, -- the bell, shard or coin price, "400"; nil for the CatPass and the globe
+	short: boolean?, -- (shortEvery, issue 4017) sold for coins, and the player has too few: a red price
 	luck: string?, -- what it adds to the collection bonus, "+0.4%", with collectionBonus on; nil when it adds none
 	-- (a paid track item, or a Winter Bells item won from Robux: issue 2258)
 }
@@ -228,8 +253,13 @@ export type Tile = {
 -- The item's picture in Icons: Bells<id> for a Winter Bells item, Outfit<id> or Theme<id> for a CatPass one, and
 -- (adventStar, issue 2225) the advent card's star for a kept look.
 -- (wallLooks, issue 2578) a built look has its build's Shop picture (ShopBuild<id>).
+-- (roofSplit, issue 3924) a roof look has a picture of what it hangs (Roof<look>).
 CosmeticsViewRules.KEPT_ICON = "Star"
 function CosmeticsViewRules.icon(kind: string, id: string): string
+	local roof = if kind == PassWearRules.THEME then RoofLookRules.get(id) else nil
+	if roof then
+		return `Roof{roof.base}`
+	end
 	if PassWearRules.isBuilt(kind, id) then
 		return `ShopBuild{id}`
 	end
@@ -272,6 +302,7 @@ function CosmeticsViewRules.tiles(
 				PassWearRules.isKept(kind, id)
 				or PassWearRules.isBuilt(kind, id)
 				or PassWearRules.isPack(kind, id)
+				or PassWearRules.isRoof(kind, id) -- (roofSplit) it comes with its look
 			) and not table.find(owned, id)
 		then
 			continue
@@ -348,6 +379,15 @@ function CosmeticsViewRules.buy(tile: Tile): string?
 	return nil
 end
 
+-- (shortEvery, issue 4017) Marks each look sold for coins that `coins` cannot buy yet (the server still checks).
+function CosmeticsViewRules.markShort(tiles: { Tile }, coins: number)
+	for _, tile in tiles do
+		local id = CosmeticsViewRules.buy(tile)
+		local look = if id then PatternLookRules.get(id) else nil
+		tile.short = if look and coins < look.price then true else nil
+	end
+end
+
 -- What a screen reader says for a tile.
 function CosmeticsViewRules.says(tile: Tile): string
 	if tile.state == "on" then
@@ -356,6 +396,9 @@ function CosmeticsViewRules.says(tile: Tile): string
 		return `{tile.say}. Tap to put it on`
 	end
 	if tile.from == PatternLookRules.COIN_ICON then
+		if tile.short then
+			return `{tile.say}, {tile.fromText} coins. Not enough coins yet`
+		end
 		return `{tile.say}, {tile.fromText} coins. Tap to buy`
 	end
 	local where = if tile.from == CosmeticsViewRules.GLOBE_ICON
@@ -379,7 +422,8 @@ CosmeticsViewRules.FILTER_WORDS =
 export type Action = {
 	icon: string?, -- the pill's picture: the tick, the coin, the CatPass paw, the bell ...
 	word: string, -- what a tap does ("Wear", "Use", "Take off") or where a locked look comes from
-	tone: "on" | "go" | "buy" | "locked", -- gold (worn), green (a tap wears it), green (a tap buys it), dark
+	-- gold (worn), green (a tap wears it), green (a tap buys it), red (too few coins to buy it yet), dark
+	tone: "on" | "go" | "buy" | "short" | "locked",
 }
 
 -- The pill at the foot of `tile`. A spa look is used and removed, a pet's look worn and taken off.
@@ -395,7 +439,11 @@ function CosmeticsViewRules.action(tile: Tile): Action
 		return { icon = nil, word = if wall then "Use" else "Wear", tone = "go" }
 	end
 	if tile.from == PatternLookRules.COIN_ICON then
-		return { icon = tile.from, word = tile.fromText or "Buy", tone = "buy" }
+		return {
+			icon = tile.from,
+			word = tile.fromText or "Buy",
+			tone = if tile.short then "short" else "buy",
+		}
 	end
 	local word = if tile.fromText
 		then tile.fromText
@@ -450,7 +498,12 @@ function CosmeticsViewRules.ownedCount(wear: PassWearRules.State?): number
 	local n = 0
 	if wear then
 		for _, kind in PassWearRules.KINDS do
-			n += #(wear.owned[kind] or {})
+			local owned: { string } = wear.owned[kind] or {}
+			for _, id in owned do
+				if not PassWearRules.isRoof(kind, id) then -- (roofSplit) part of the look it comes with
+					n += 1
+				end
+			end
 		end
 	end
 	return n

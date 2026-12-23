@@ -199,6 +199,7 @@ bash "$GAME/tools/check-parts-test.sh"
 bash "$GAME/tools/check-sizes-test.sh"
 bash "$GAME/tools/event-names-check.sh"
 bash "$GAME/tools/automerge-test.sh"
+bash "$GAME/tools/publish-watch-test.sh"
 bash "$GAME/tools/vault-checks.sh" --selftest
 node uigate-switch-test.mjs
 echo "== strict types"
@@ -208,6 +209,22 @@ node run-tests.mjs
 # (issue 3593) every town station ring walked onto and off: its window opens and closes (about 50 seconds)
 echo "== ring check"
 node ringcheck.mjs
+# (issue 3944) the camera of every build finish scene and Spa Level scene in the clear, on three screens side by side:
+# six sides of each build as GitHub runs on a pull request (about 3 minutes), twelve with --full
+echo "== scene check"
+if [ "$FULL" = 1 ]; then
+	node scenecheck.mjs
+else
+	node scenecheck.mjs --quick
+fi
+# (issue 4031) menus opened, closed and redrawn over and over: no instance, connection, thread or tween count may keep
+# growing. Five rounds a case as GitHub runs on a pull request (about 2 minutes), twenty with --full
+echo "== leak check"
+if [ "$FULL" = 1 ]; then
+	node leakcheck.mjs
+else
+	node leakcheck.mjs --quick
+fi
 # the flat models first: a model that is not flat would be drawn short of a part (Model-Agent's gate, no Blender in it)
 need_python "The flat model gate"
 # shellcheck disable=SC2086
@@ -221,6 +238,11 @@ if [ "$FULL" = 0 ] && [ "$SCREENS" = 1 ]; then
 		echo "== line checks (the change touches effects or customers)"
 		node linechecks.mjs
 	fi
+	# (issue 4016) one builder seen at every build: only a change to the builder or the spa's draw needs it (90 s)
+	if git -C "$ROOT" diff --name-only origin/main HEAD | grep -qE 'Effects/Builder|Effects/Build(Moment|Scene)|Services/StationService|buildercheck'; then
+		echo "== builder check (the change touches the builder)"
+		node buildercheck.mjs
+	fi
 	echo "Pre-push check passed (quick set and the screen check; the whole UI gate runs nightly, or here with --full). Push now, before main moves again."
 	exit 0
 fi
@@ -232,6 +254,11 @@ fi
 node mapcheck.mjs
 node mapcheck.mjs --selftest
 node ringcheck.mjs --selftest
+node scenecheck.mjs --selftest
+# (issue 4016) one builder seen at every build, and the self test that proves it catches a second one
+node buildercheck.mjs
+node buildercheck.mjs --selftest
+node leakcheck.mjs --selftest
 # GitHub runs the line checks and each set of UI gate sizes on machines of their own (check.yml). Here there is one
 # machine, so its cores are kept full instead: the three line checks run behind the UI gate (their lines are
 # printed when it ends), and the gate runs all fourteen gated sizes as one run, one size per core.

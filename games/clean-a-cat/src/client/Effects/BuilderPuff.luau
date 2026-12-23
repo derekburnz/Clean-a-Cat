@@ -22,7 +22,15 @@
 --   BuilderPuff.on() -> boolean                                the switch, once started
 --   BuilderPuff.hand(copy)                                     takes a copy and walks it home
 --   BuilderPuff.take() -> Model?                               the leaving copy, which stops leaving; nil if none
+--   BuilderPuff.leaving() -> Model?                            (builderOne, issue 4016) the copy walking home now, left
+--                                                              as it is; nil if none
 --   BuilderPuff.start(isOn)                                    binds once
+--
+-- Two builders (switch builderTwo, issue 4050; BuilderRounds decides). One copy walks home at a time, as before,
+-- unless BuilderRounds says more may (`setMost`): then each handed copy walks home on its own, `take` gives the one
+-- nearest to where a builder is needed, and a copy handed over the most takes the oldest one's place.
+--   BuilderPuff.setMost(count)                                 how many copies may walk home at once (1 by default)
+--   BuilderPuff.isLeaving(copy) -> boolean                     whether this copy is one walking home now
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -69,7 +77,10 @@ type Leaving = {
 local switchOn: () -> boolean = function()
 	return false
 end
-local leaving: Leaving? = nil
+local leavings: { Leaving } = {} -- the copies walking home, oldest first: one, or (builderTwo) up to `most()`
+local most: () -> number = function()
+	return 1
+end
 local home: CFrame? = nil -- the real builder's last place by the board
 local puffAt: (Vector3) -> () = function() end
 local reduced: () -> boolean = function()
@@ -107,12 +118,23 @@ local function fade(model: Model, seen: number)
 	end
 end
 
+function BuilderPuff.setMost(count: () -> number)
+	most = count
+end
+
 function BuilderPuff.hand(copy: Model)
-	local was = leaving
-	if was and was.copy ~= copy then
-		was.copy:Destroy()
+	-- a copy handed again starts its walk again
+	for i = #leavings, 1, -1 do
+		if leavings[i].copy == copy or leavings[i].copy.Parent == nil then
+			table.remove(leavings, i)
+		end
 	end
-	leaving = nil
+	local room = if switchOn() and not reduced() then math.max(1, most()) - 1 else 0
+	while #leavings > room do
+		-- one over the most that walk at once takes the oldest one's place
+		local oldest = table.remove(leavings, 1) :: Leaving
+		oldest.copy:Destroy()
+	end
 	if not switchOn() or reduced() then
 		copy:Destroy()
 		return
@@ -122,17 +144,50 @@ function BuilderPuff.hand(copy: Model)
 		copy.Parent = folderOut()
 	end
 	fade(copy, 1)
-	leaving = { copy = copy, from = copy:GetPivot(), home = home, at = os.clock() }
+	table.insert(leavings, { copy = copy, from = copy:GetPivot(), home = home, at = os.clock() })
 end
 
-function BuilderPuff.take(): Model?
-	local l = leaving
-	leaving = nil
-	if l == nil or l.copy.Parent == nil then
+-- The leaving copy nearest `near` (the newest one when no place is given), which stops leaving.
+function BuilderPuff.take(near: Vector3?): Model?
+	for i = #leavings, 1, -1 do
+		if leavings[i].copy.Parent == nil then
+			table.remove(leavings, i)
+		end
+	end
+	local best = #leavings
+	if near ~= nil then
+		local bestGap = math.huge
+		for i, l in leavings do
+			local gap = (l.copy:GetPivot().Position - near).Magnitude
+			if gap < bestGap then
+				best, bestGap = i, gap
+			end
+		end
+	end
+	if best < 1 then
 		return nil
 	end
+	local l = table.remove(leavings, best) :: Leaving
 	fade(l.copy, 1)
 	return l.copy
+end
+
+function BuilderPuff.leaving(): Model?
+	for _, l in leavings do
+		if l.copy.Parent ~= nil then
+			return l.copy
+		end
+	end
+	return nil
+end
+
+function BuilderPuff.isLeaving(copy: Instance): boolean
+	for _, l in leavings do
+		if (l.copy :: Instance) == copy then
+			return true
+		end
+	end
+	return false
 end
 
 local bound = false
@@ -204,7 +259,7 @@ function BuilderPuff.start(isOn: () -> boolean)
 		end
 		-- a copy walks the builder in and out when there is one; the puff by the board is for him alone
 		local copies = Workspace:FindFirstChild(BuilderPuff.FOLDER)
-		local walking = copies ~= nil and #copies:GetChildren() > 0 or leaving ~= nil
+		local walking = copies ~= nil and #copies:GetChildren() > 0 or #leavings > 0
 		if what == "arrive" or not walking then
 			puffAt((home :: CFrame).Position)
 		end
@@ -217,40 +272,37 @@ function BuilderPuff.start(isOn: () -> boolean)
 			looked = now
 			look()
 		end
-		local l = leaving
-		if l == nil then
-			return
-		end
-		if l.copy.Parent == nil then
-			leaving = nil
-			return
-		end
-		if l.fading then
-			local seen01 = 1 - (now - l.fading) / BuilderPuff.FADE
-			if seen01 <= 0 then
-				l.copy:Destroy()
-				leaving = nil
+		for i = #leavings, 1, -1 do
+			local l = leavings[i]
+			if l.copy.Parent == nil then
+				table.remove(leavings, i)
+			elseif l.fading then
+				local seen01 = 1 - (now - l.fading) / BuilderPuff.FADE
+				if seen01 <= 0 then
+					l.copy:Destroy()
+					table.remove(leavings, i)
+				else
+					fade(l.copy, seen01)
+				end
 			else
-				fade(l.copy, seen01)
+				local goal = l.home or home
+				local there = true
+				local cf = l.copy:GetPivot()
+				if goal then
+					local at, done =
+						BuilderPuff.walkHome(l.from.Position, (goal :: CFrame).Position, now - l.at)
+					there = done
+					local flat = Vector3.new(at.X - cf.Position.X, 0, at.Z - cf.Position.Z)
+					cf = if flat.Magnitude > 0.001
+						then CFrame.lookAt(at, at + flat.Unit)
+						else CFrame.new(at) * cf.Rotation
+					l.copy:PivotTo(cf)
+				end
+				if there then
+					l.fading = now
+					puffAt(cf.Position)
+				end
 			end
-			return
-		end
-		local goal = l.home or home
-		local there = true
-		local cf = l.copy:GetPivot()
-		if goal then
-			local at, done =
-				BuilderPuff.walkHome(l.from.Position, (goal :: CFrame).Position, now - l.at)
-			there = done
-			local flat = Vector3.new(at.X - cf.Position.X, 0, at.Z - cf.Position.Z)
-			cf = if flat.Magnitude > 0.001
-				then CFrame.lookAt(at, at + flat.Unit)
-				else CFrame.new(at) * cf.Rotation
-			l.copy:PivotTo(cf)
-		end
-		if there then
-			l.fading = now
-			puffAt(cf.Position)
 		end
 	end)
 end

@@ -778,6 +778,7 @@ function ExpeditionWindow.build(root: Instance): Frame
 		end
 		redraw()
 	end)
+	local opens = 0
 	window.layer:GetPropertyChangedSignal("Visible"):Connect(function()
 		if window.layer.Visible then
 			result.Visible = false
@@ -785,10 +786,14 @@ function ExpeditionWindow.build(root: Instance): Frame
 			ExpeditionBoard.opened()
 			redraw()
 			-- the crews' times change by the minute: read each second while open
+			-- (issue 4031) one loop per open: a tab tap to the Hotel and back inside a second found the old loop still
+			-- going and started another, and each of them drew the window again every second
+			opens += 1
+			local own = opens
 			task.spawn(function()
-				while window.layer.Visible do
+				while window.layer.Visible and own == opens do
 					task.wait(1)
-					if window.layer.Visible then
+					if window.layer.Visible and own == opens then
 						redraw()
 					end
 				end

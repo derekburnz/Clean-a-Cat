@@ -352,9 +352,8 @@ function TownMapService.Start()
 			ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. prop.needs)
 				:Connect(redraw)
 		end
-		local swap = prop.swap
-		if swap then
-			ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. swap.flag)
+		for _, flag in TownPropRules.swapFlags(prop) do
+			ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
 				:Connect(redraw)
 		end
 	end

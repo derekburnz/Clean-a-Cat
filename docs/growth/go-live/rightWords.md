@@ -1,0 +1,1 @@
+- `rightWords` (issue 3890): the Build window's spa bar says Spa Level 1 → 2 in place of Spa Level 2, so it agrees with rows locked until Level 2. Client only, no remote or save field. Needs `spaTiers` and `tierBar`. May go live once seen on dev.

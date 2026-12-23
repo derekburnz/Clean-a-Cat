@@ -194,4 +194,92 @@ return function()
 			expect(least).to.be.near(0.2, 1e-4)
 		end)
 	end)
+
+	describe("BuildScene on a real thing (sceneReal, issue 3979)", function()
+		local LiveFlags = require(game:GetService("ReplicatedStorage").Shared.LiveFlags)
+		it("ships behind a switch that starts off", function()
+			expect(table.find(LiveFlags.KEYS, BuildScene.REAL_FLAG)).to.be.ok()
+			expect(LiveFlags.OFF_BY_DEFAULT[BuildScene.REAL_FLAG]).to.equal(true)
+		end)
+		it("has no real thing for any build while the switch is off", function()
+			for _, id in { "SecondTub", "ThirdTub", "FourthTub", "Dryer" } do
+				expect(BuildScene.subjectOf(id)).to.equal(nil)
+			end
+		end)
+		it("frames a thing that is worked on closer than one that drops in", function()
+			expect(BuildScene.REAL_DROP < 10).to.equal(true)
+		end)
+		it("puffs dust on beats that all land before the work ends", function()
+			local workEnd = BuildScene.IN + BuildScene.HOLD_GHOST + BuildScene.WORK
+			for j = 1, BuildScene.REAL_PUFFS do
+				expect((BuildScene.pieceFall(workEnd, j, BuildScene.REAL_PUFFS))).to.equal(1)
+			end
+			expect((BuildScene.pieceFall(BuildScene.IN, 1, BuildScene.REAL_PUFFS))).to.equal(0)
+		end)
+		it("knows the wash tub stands on its mat, and not on a jug at its rim", function()
+			-- a thing's middle is given in the build's own box
+			local matSize = Vector3.new(9, 0.2, 9)
+			local tubSize = Vector3.new(6, 5, 5)
+			expect(BuildScene.standsOn(Vector3.new(0, 2.4, 0), matSize, tubSize)).to.equal(true)
+			-- the jug sits on the tub: the tub's underside is far under the jug's top
+			expect(BuildScene.standsOn(Vector3.new(2, -0.5, -2), Vector3.one, tubSize)).to.equal(
+				false
+			)
+			-- a tub beside a rug, and a lamp hanging well over one, do not stand on it
+			expect(BuildScene.standsOn(Vector3.new(12, 2.4, 0), matSize, tubSize)).to.equal(false)
+			expect(BuildScene.standsOn(Vector3.new(0, 12, 0), matSize, tubSize)).to.equal(false)
+		end)
+		it("ships the scenes for builds with no model behind their own switch, off", function()
+			expect(table.find(LiveFlags.KEYS, BuildScene.EACH_FLAG)).to.be.ok()
+			expect(LiveFlags.OFF_BY_DEFAULT[BuildScene.EACH_FLAG]).to.equal(true)
+			for _, id in { "CatHotel", "HotelRoom3", "HotelRoom4", "Rinser2", "TubLook1" } do
+				expect(BuildScene.subjectOf(id)).to.equal(nil)
+			end
+		end)
+		it("boxes a place with no model big enough to frame and walk round", function()
+			expect(BuildScene.SPOT_SIZE.X >= 4 and BuildScene.SPOT_SIZE.Y >= 3).to.equal(true)
+		end)
+		it("finds the wash tub by the name every tub look keeps", function()
+			local Effects = Client:WaitForChild("Effects")
+			local TubLife = require(Effects:WaitForChild("TubLife")) :: any
+			expect(BuildScene.TUB_NAME).to.equal(TubLife.TUB_NAME)
+		end)
+	end)
+
+	describe(
+		"BuildScene on a wallpaper that goes on by itself (wallpaperOn, issue 3994)",
+		function()
+			it("waits for no wallpaper while the switch is off", function()
+				expect(BuildScene.arrivesLate("BubbleWallpaper")).to.equal(false)
+				expect(BuildScene.LATE_WAIT > 0 and BuildScene.LATE_WAIT <= 5).to.equal(true)
+			end)
+			it(
+				"cuts a long wall into stretches a shot can frame, each the wall's full height",
+				function()
+					local side = BuildScene.stretches(Vector3.new(0.04, 16.1, 48), 16, 8)
+					expect(#side).to.equal(3)
+					expect(side[1].size.Z).to.equal(16)
+					expect(side[1].size.Y).to.equal(16.1)
+					expect(side[1].at.Z).to.equal(-16)
+					expect(side[2].at.Z).to.equal(0)
+					expect(side[3].at.Z).to.equal(16)
+					local back = BuildScene.stretches(Vector3.new(33, 16.05, 0.04), 16, 8)
+					expect(#back).to.equal(2)
+					expect(back[1].size.X).to.equal(16.5)
+					expect(back[1].at.X + back[2].at.X).to.equal(0)
+				end
+			)
+			it("frames a short wall whole and no strip over a door or beside a window", function()
+				local short = BuildScene.stretches(Vector3.new(9, 16.05, 0.04), 16, 8)
+				expect(#short).to.equal(1)
+				expect(short[1].size.X).to.equal(9)
+				expect(#BuildScene.stretches(Vector3.new(20.84, 2.85, 0.04), 16, 8)).to.equal(0)
+				expect(#BuildScene.stretches(Vector3.new(1.83, 16.05, 0.04), 16, 8)).to.equal(0)
+			end)
+			it("tries a few stretches of wall and each is about as wide as it is tall", function()
+				expect(BuildScene.WALL_TRIES >= 2 and BuildScene.WALL_TRIES <= 6).to.equal(true)
+				expect(BuildScene.WALL_SHOW >= BuildScene.WALL_MIN).to.equal(true)
+			end)
+		end
+	)
 end

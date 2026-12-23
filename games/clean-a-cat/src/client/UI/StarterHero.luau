@@ -14,6 +14,7 @@ local StarterViewRules = require(Shared:WaitForChild("StarterViewRules"))
 
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
+local SmallFit = require(script.Parent:WaitForChild("SmallFit"))
 
 local StarterHero = {}
 
@@ -174,16 +175,19 @@ function StarterHero.draw(
 	line.Parent = middle
 end
 
+StarterHero.SAVE_GAP = 6 -- (smallFit) design px between the chip and the price button, outlines in it
+
+-- (smallFit, issue 3888) with `clear` the chip stands over the button, not on its edge: on a phone it covered the price.
 -- The green "Save N Robux" chip standing on the price button's top edge, in `holder` (the button's box), so the
 -- saving sits where the player decides. Nothing while the saving is unknown.
-function StarterHero.saveChip(holder: Instance, plan: Plan, tag: number)
+function StarterHero.saveChip(holder: Instance, plan: Plan, tag: number, clear: boolean?)
 	local saved = plan.saved
 	if saved == nil then
 		return
 	end
 	local chip = frame("Save", holder)
 	chip.AnchorPoint = Vector2.new(0.5, 1)
-	chip.Position = UDim2.new(0.5, 0, 0, 8)
+	chip.Position = UDim2.new(0.5, 0, 0, if clear then -StarterHero.SAVE_GAP else 8)
 	chip.AutomaticSize = Enum.AutomaticSize.X
 	chip.Size = UDim2.fromOffset(0, tag + 8)
 	chip.BackgroundTransparency = 0
@@ -200,6 +204,9 @@ function StarterHero.saveChip(holder: Instance, plan: Plan, tag: number)
 	says.TextSize = tag
 	says.ZIndex = 5
 	says.Text = StarterViewRules.savedText(saved)
+	if clear then
+		SmallFit.keep(says, tag)
+	end
 end
 
 return table.freeze(StarterHero)

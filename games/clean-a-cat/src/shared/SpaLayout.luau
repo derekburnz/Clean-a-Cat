@@ -72,6 +72,18 @@ SpaLayout.WINTER_ON_ATTRIBUTE = "TownWinterOn" -- on Workspace: true while the w
 SpaLayout.WINTER_START = 1796688000 -- Tue 2026-12-08 00:00 UTC (Derek 2026-12-08: "Christmas themes now")
 SpaLayout.WINTER_FINISH = 1799020800 -- Mon 2027-01-04 00:00 UTC, the same moment as ChristmasRules.FINISH
 SpaLayout.FOUNTAIN_SPOT = "Fountain"
+-- (issue 3913) The town's child Models the winter tree and its snow mound cover whole: the tub fountain, its pool, foam
+-- and bubbles, 224 parts nobody can see. PlotService keeps them in ServerStorage while the winter town stands, so no
+-- phone draws or holds them, and puts them back when it goes. The Attachment FOUNTAIN_SPOT is not in them.
+SpaLayout.WINTER_COVERED = {
+	"_Fountain",
+	"_Tub_Water",
+	"_Tub_Stream",
+	"_Pool",
+	"_Pool_Water",
+	"_Foam",
+	"_Bubbles",
+}
 SpaLayout.BUBBLES_OFF_ATTRIBUTE = "BubblesOff"
 SpaLayout.PLOTS_FOLDER = "SpaPlots" -- Workspace.SpaPlots.Plot<slot>
 SpaLayout.SLOT_ATTRIBUTE = "SpaPlot" -- Player attribute: the player's slot, 1 to PLOT_COUNT
@@ -231,11 +243,8 @@ SpaLayout.VIP_ID = "VipRoom"
 SpaLayout.VIP_SPOT = "SpotVipDoor"
 SpaLayout.VIP_LOCKED_ASSET = "CleanACat_Area_VipLocked"
 SpaLayout.VIP_BUILDING_ASSET = "CleanACat_Area_VipBuilding"
--- noVipRoom (issue 1063): Model-Agent's wall piece that fills the VIP door's opening, inside and out
-SpaLayout.VIP_FILL_ASSET = "CleanACat_Area_VipDoorFill"
--- (hotelWing, issue 2547) the same piece with the wing's lining on its back: the wing's hall lines the spa wall but
--- leaves the old doorway bare, so the plain piece showed there as a doorway-shaped hole
-SpaLayout.VIP_FILL_WING_ASSET = "CleanACat_Area_VipDoorFillWing"
+-- noVipRoom (issue 1063): that doorway is wall in the plot models themselves (issue 3962); the separate wall piece
+-- the game laid in it, its hotel wing twin and the code that painted them (issue 3970) are gone.
 -- The builder kitten (#20) stands beside the builder board at SpotBuilder, the toolbox beside it.
 SpaLayout.BUILDER_SPOT = "SpotBuilder"
 SpaLayout.KITTEN_OFFSET = Vector3.new(4, 0, 0) -- in the spot's frame

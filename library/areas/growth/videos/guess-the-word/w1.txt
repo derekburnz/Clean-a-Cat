@@ -1,0 +1,15 @@
+me|.3|Guess the word under this mud.
+me|.8|Scrub, scrub.
+me|.3|R, A.
+me|.3|A rat?
+me|.7|Nope! Keep scrubbing.
+me|.4|Rain?
+me|.5|But cats hate rain.
+me|.6|Wait. The mud just blinked!
+me|1.0|Quick, rinse it!
+me|.4|Rainbow!
+me|.7|Rainbow what?
+me|.7|Rainbow cat!
+me|.55|He was under there the whole time.
+me|.35|Now guess who is under this mud.
+me|1.5|Clue. Pink, and very sweet.

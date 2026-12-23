@@ -1,0 +1,9 @@
+**If you change `games/clean-a-cat/src/server/Services/DataService.luau`:** it loads each player's save under a session lock (the vendored `games/clean-a-cat/src/server/Vendor/ProfileStore.luau`, never edited), brings it up to date with `SaveSchema.migrate` and writes it on leave, on shutdown and every few minutes.
+**Hits** (change or rerun with it):
+- Every service that reads a save: about 70 files in `games/clean-a-cat/src/server/Services/` call `DataService.get` or `onLoaded`. The calls listed at the top of the file keep their names and meaning, or every caller changes in the same PR.
+- Robux grants, which wait on `saveAndConfirm` before Roblox is told a purchase went through (`games/clean-a-cat/src/server/Services/PurchaseService.luau`, `games/clean-a-cat/src/server/Services/GiftService.luau`), and "Reset my game", which swaps the save on release (`games/clean-a-cat/src/server/Services/ResetService.luau`). Test both on dev; Review-QA reviews saves and purchases at high effort (`library/coordinator/CONTEXT.md`).
+- Time away and last writes: `lastSeenAtLoad` (`HelperAwayService.luau`, `WindowService.luau`, `BuildService.luau` in that folder) and `beforeRelease` (the funnel services and `NotifyService.luau`). The spec that leans on how a new save is made: `games/clean-a-cat/tests/specs/SaveStampRules.spec.luau`.
+- The join: the loading screen holds for the save (`games/clean-a-cat/src/client/UI/LoadingScreen.luau`), so a slower load is a longer loading screen. And the claim rule: a "Claim work" issue first (`.github/ISSUE_TEMPLATE/claim.yml`).
+**Does not hit** (do not open these for it):
+- `games/clean-a-cat/src/shared/SaveSchema.luau`: what a save holds and how an old one is read is there, with its own note (`library/_shared/code-map/hits-save-schema.md`).
+- `games/clean-a-cat/src/shared/LiveFlags.luau`: the live switches read a DataStore of their own, not the players' saves.

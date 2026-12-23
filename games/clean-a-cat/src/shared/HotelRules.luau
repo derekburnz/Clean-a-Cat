@@ -72,6 +72,8 @@ HotelRules.ROOM_ATTRIBUTE = "HotelRoom" -- on a sleeping guest model: its room
 HotelRules.PET_GUEST_ATTRIBUTE = "HotelPet" -- (hotelPets) on a guest model that is the player's own pet: its id
 HotelRules.ENDS_ATTRIBUTE = "EndsAt" -- on a sleeping guest model: os.time() the stay ends
 HotelRules.BUILDING_ATTRIBUTE = "HotelBuilding" -- Player attribute: true while the CatHotel build runs
+-- Player attribute: the slot that build runs in (BuildRules.SLOTS; anyTwoBuilds: not always its own), nil when none
+HotelRules.BUILD_SLOT_ATTRIBUTE = "HotelBuildSlot"
 
 HotelRules.BOOK_REMOTE = "BookStay"
 HotelRules.COLLECT_REMOTE = "CollectRoom"
@@ -323,15 +325,6 @@ function HotelRules.areaAsset(
 		return HotelRules.BIG_AREA_ASSET
 	end
 	return HotelRules.AREA_ASSET
-end
-
--- (hotelWing, issue 2547) The VIP doorway's wall piece: the one lined on its back like the wing's hall while the wing
--- stands behind it (`wingStands`) and `has` finds it in Assets, else the plain piece.
-function HotelRules.fillAsset(wingStands: boolean, has: (name: string) -> boolean): string
-	if wingStands and has(SpaLayout.VIP_FILL_WING_ASSET) then
-		return SpaLayout.VIP_FILL_WING_ASSET
-	end
-	return SpaLayout.VIP_FILL_ASSET
 end
 
 -- How many rooms take guests: 2, then 3 with HotelRoom3 built, 4 with HotelRoom4 too.

@@ -25,6 +25,7 @@ local LiveFlags = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild(
 
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
+local SmallFit = require(script.Parent:WaitForChild("SmallFit"))
 local Window = require(script.Parent:WaitForChild("Window"))
 
 local CatPassXmas = {}
@@ -457,6 +458,11 @@ function CatPassXmas.apply(parts: Parts, on: boolean, look: Look)
 		picture(look.bigPicture, parts.bigPic)
 		parts.bigLevel.Text = `Level {big.level}`
 		parts.bigCrown.Visible = big.paid
+		if SmallFit.on() then
+			-- (smallFit, issue 3888) at the picture's left, clear of the words: it hid the end of "Next big reward"
+			parts.bigCrown.AnchorPoint = Vector2.new(0, 0.5)
+			parts.bigCrown.Position = UDim2.new(0, 8, 0.5, 0)
+		end
 		parts.big:SetAttribute(
 			"Says",
 			`{CatPassViewRules.NEXT_BIG}: {big.cell.says}, level {big.level}`

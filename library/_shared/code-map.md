@@ -2,7 +2,7 @@
 
 Paths are under `games/clean-a-cat/src/` (client/, server/, shared/). Grepped from the code on 2026-12-08. The triager (Sync-Agent) lists issue files from this map and greps to confirm. **A task thread that finds an issue's files were wrong fixes the matching line here in its PR.** Search a name with `grep -rln <Name> games/clean-a-cat/src`.
 
-**New features (since issue 2246): one file each in `code-map/`**, named after the feature, holding its one line in the shape below; never append here (GitHub's merge ignores `merge=union`, so two appends re-broke armed PRs). Fixing a wrong line here stays fine. Read the map as this file plus that folder: `grep -rn <Name> library/_shared/code-map.md library/_shared/code-map/`.
+**New features (since issue 2246): one file each in `code-map/`**, named after the feature, holding its one line in the shape below; never append here (GitHub's merge ignores `merge=union`, so two appends re-broke armed PRs). Fixing a wrong line here stays fine. Read the map as this file plus that folder: `grep -rn <Name> library/_shared/code-map.md library/_shared/code-map/`. **Before you edit a hot shared file** (`Remotes.luau`, `DataService.luau`, `SaveSchema.luau`, `LiveFlags.luau` and the switch files, the toast and HUD modules) read its "if you change this" note there first, `code-map/hits-<name>.md` (issue 4079): what else must change or be rerun with it, and what it does not touch.
 
 ## The visit and the wash
 - A cat's visit (scrub the mud, brush, bow, photo) on the client: `client/Controllers/ScrubController.luau`; its rules `shared/ScrubRules.luau`, `shared/SpaRules.luau`; the server checks and pays in `server/Services/SpaService.luau`. Switch `scrubPrototype`.

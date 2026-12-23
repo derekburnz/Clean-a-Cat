@@ -30,7 +30,9 @@ for tag in ("before", "after"):
     common.reset_scene(); mat = common.palette_material(os.path.join(B, "..", "exports", palette.TEXTURE_NAME + ".png"))
     allo = [o for o in plot.build_plot(mat) if not any(s in o.name for s in ("_Roof", "_Barrier", "_Canopy"))]
     allo += put(backdoor.build_locked(mat), "SpotGardenDoor")
-    allo += put(vip.build_vip_locked(mat) if tag == "before" else backdoor.build_fill(mat), "SpotVipDoor")
+    # the old VIP doorway is wall in the plot itself since issue 3962: "after" places nothing there
+    if tag == "before":
+        allo += put(vip.build_vip_locked(mat), "SpotVipDoor")
     bpy.context.view_layer.update()
     scenes.shot(allo, f"{out}/wall_{tag}.png", (-2, -13, 9), (-2, 10, 5.5), 15, res=(1280, 640), samples=24, hide=("_Roof", "_Barrier"))
     if tag == "after":

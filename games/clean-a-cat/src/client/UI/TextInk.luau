@@ -275,6 +275,19 @@ local function followWords(words: Instance)
 	do
 		words:GetPropertyChangedSignal(property):Connect(again)
 	end
+	-- (issue 4109) An outline taken off its words (destroyed, or moved away) took nothing with it: the plugs and face
+	-- stayed, in the outline's ink, behind words that had gone back to that same ink (the Supplies prices a player
+	-- could pay were dark blobs). They go with the last outline. On the words, so it goes when they do.
+	words.ChildRemoved:Connect(function(child: Instance)
+		if not child:IsA("UIStroke") then
+			return
+		end
+		if words:FindFirstChildOfClass("UIStroke") then
+			applyWords(words)
+		else
+			TextInkPlugs.update(child :: UIStroke, words, 0, true)
+		end
+	end)
 
 	local label = words :: TextLabel
 	local bounds: { RBXScriptConnection } = {}
@@ -291,8 +304,19 @@ local function followWords(words: Instance)
 	label:GetPropertyChangedSignal("TextScaled"):Connect(measure)
 	local box = words.Parent
 	if box and box:IsA("GuiObject") then
-		box:GetPropertyChangedSignal("BackgroundTransparency"):Connect(again)
-		box:GetPropertyChangedSignal("BackgroundColor3"):Connect(again)
+		-- (issue 4031) These two listen on the box, not on the words, so Roblox does not drop them when the words are
+		-- destroyed: a row of tab words redrawn inside a box that stays (the HUD's waiting faces, a window's tabs, the
+		-- town map's places) left two more behind on every redraw, each holding its destroyed words, for the whole
+		-- session. They go with the words.
+		local onBox = {
+			box:GetPropertyChangedSignal("BackgroundTransparency"):Connect(again),
+			box:GetPropertyChangedSignal("BackgroundColor3"):Connect(again),
+		}
+		words.Destroying:Connect(function()
+			for _, connection in onBox do
+				connection:Disconnect()
+			end
+		end)
 		if solid(box) then
 			-- whether the words hang off their box is read from the layout: once more after it settles
 			task.defer(again)

@@ -117,6 +117,7 @@ local missing: { [string]: boolean } = {}
 local shown: Copy? = nil
 local target: CFrame? = nil
 local current: CFrame? = nil
+local resting = false -- (sprayFirst, issue 3905) the tool shown is the bottle waiting by itself (ToolOnCat.rest)
 local follow: RBXScriptConnection? = nil
 
 -- A client-only copy of tool `name`, scaled, with nothing that collides, shadows or catches a ray. `offset` takes
@@ -303,6 +304,7 @@ local function takeCursor(take: boolean)
 end
 
 function ToolOnCat.hide()
+	resting = false
 	stopFollow()
 	takeCursor(false)
 	local copy = shown
@@ -332,6 +334,7 @@ local function allowed(): boolean
 end
 
 local function place(copy: Copy, frame: CFrame, mouse: boolean?)
+	resting = false -- a pointer has it now; ToolOnCat.rest says otherwise after
 	local was = shown
 	if was ~= copy then
 		if was then
@@ -451,6 +454,29 @@ function ToolOnCat.perfume(
 	local pose = PerfumeNearRules.pose(spot, look, right)
 	place(copy, CFrame.fromMatrix(pose.at, pose.x, pose.y, pose.z), mouse)
 	return true
+end
+
+-- (switch sprayFirst, issue 3905) The bottle floating by itself at `frame` (+Y the spray, +Z up), while no pointer holds
+-- a tool; called each frame, it follows. False when it can not show or a pointer has it.
+function ToolOnCat.rest(name: string?, frame: CFrame): boolean
+	if name == nil or (shown ~= nil and not resting) or not allowed() then
+		return false
+	end
+	local copy = copyOf(name)
+	if copy == nil or not copy.aimed then
+		return false
+	end
+	setFaint(copy, false)
+	place(copy, frame)
+	resting = true
+	return true
+end
+
+-- (sprayFirst) Takes the waiting bottle away; a tool a pointer holds stays.
+function ToolOnCat.unrest()
+	if resting then
+		ToolOnCat.hide()
+	end
 end
 
 function ToolOnCat.float(

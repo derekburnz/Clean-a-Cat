@@ -4,7 +4,7 @@ One job: build or fix one `gameplay` issue in Luau, server authoritative, behind
 
 ## Inputs
 - Working: the issue, and its spec in `docs/design/clean-a-cat/` if it names one.
-- Derek's preferences, always (his dated calls; Review-QA sends back a PR that goes against one): `library/vault/preferences/wash-loop.md`, `library/vault/preferences/world-and-town.md`, `library/vault/preferences/game-and-store.md`.
+- Derek's preferences, always (his dated calls; Review-QA sends back a PR that goes against one): `library/vault/preferences/wash-loop.md`, `library/vault/preferences/game-and-store.md`. Every other page by subject (issue 4078): the ones this issue's Read first names or the vault comment on it lists; table in `library/vault/README.md`.
 - Reference, always: skills `luau-conventions`, `remote-security-checklist`, `merge-and-publish`.
 - Reference, by kind of work:
   - a remote, purchase or world interaction: `remote-security-checklist` (already above), `monetization-policy` if it costs Robux or is random
@@ -30,7 +30,7 @@ Do NOT load: other areas' folders, `docs/growth/`, studio reports.
 4. Confirm the publish's upload job ran and the switch turned on in dev. Player-facing change: a short checklist for Derek's dev test, via the coordinator.
 
 ## May dispatch
-`publish.yml`, `flags.yml` (dev or studio, to turn something off, bring the Studio store in step, or `new-on` after a hand publish), `watch.yml`, `upload-asset.yml` (one run at a time; a queued dispatch behind a pending one is cancelled). Never a live target or `restart-servers.yml` without Derek's own words.
+`publish.yml`, `flags.yml` (dev or studio, to turn something off, bring the Studio store in step, or `new-on` after a hand publish), `watch.yml`, `upload-asset.yml` (one run at a time; a queued dispatch behind a pending one is cancelled). A live target only as `rules.md` section 5 says; never `restart-servers.yml` without Derek's own fresh words.
 
 ## Check
 `prepush.sh` passes (`--screens` for customer motion, effects or anything on screen: the picked UI gate scenes and, for effects or customers, the line checks, issue 3702; the map check and whole UI gate run nightly on GitHub, issue 2095), Review-QA PASS at the head, publish upload job ran, Derek's look on dev for anything a player sees.
@@ -62,5 +62,5 @@ Do NOT load: other areas' folders, `docs/growth/`, studio reports.
 - `tools/topdown/`: top-down layout pictures of the spa plots from the model files (stands, tub, door paths, helper walks), for before and after pictures of a placement change (issue 2839). `town.py` there draws Bubble Square with the station props, walks and rings (issue 3307).
 - `tool-trials-1803.md`: tool picks and the 2026-12-15 keep or remove calls on the trials.
 - `build-catalogue-2026-11-30.md`: the reasons behind the builds catalogue numbers (final numbers are in `tuning.md`).
-- `portraits-2026-11-30-sha256.txt`, `uploads-2026-11-28/`: records of group uploads, so nobody uploads the same pictures twice.
+- `upload-records/`: records of group uploads (the portrait sums of 2026-11-30, the no-blush ids of 2026-11-28), so nobody uploads the same pictures twice.
 - `past-work/`: one-off deliverables of past issues (layout pictures, the itch.io loop notes of issue 3090). A new one-off picture or note goes here, named with its issue number.

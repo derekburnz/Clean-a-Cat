@@ -291,6 +291,32 @@ return function()
 				expect(pass.wear.theme).to.equal(nil)
 			end
 		)
+		it(
+			"puts a finished wallpaper build on by itself only while no wallpaper is on (wallpaperOn, issue 3994)",
+			function()
+				local LiveFlags = require(game:GetService("ReplicatedStorage").Shared.LiveFlags)
+				expect(table.find(LiveFlags.KEYS, PassWearRules.BUILT_ON_FLAG)).to.be.ok()
+				expect(LiveFlags.OFF_BY_DEFAULT[PassWearRules.BUILT_ON_FLAG]).to.equal(true)
+				expect(PassWearRules.isBuilt("theme", "BubbleWallpaper")).to.equal(true)
+				expect(PassWearRules.isBuilt("theme", "Mint")).to.equal(false)
+				-- plain walls: it goes on, in the save's own pass
+				local plain = passWith({ "theme:Mint" })
+				local view =
+					PassWearRules.withBuilt(plain, PassWearRules.built({ BubbleWallpaper = true }))
+				expect(PassWearRules.putOn(view, "theme", "BubbleWallpaper")).to.equal(true)
+				expect(plain.wear.theme).to.equal("BubbleWallpaper")
+				-- a look the player picked stays on
+				local picked = passWith({ "theme:Mint" })
+				local viewPicked =
+					PassWearRules.withBuilt(picked, PassWearRules.built({ BubbleWallpaper = true }))
+				expect(PassWearRules.set(viewPicked, "theme", "Mint")).to.equal(true)
+				expect(PassWearRules.putOn(viewPicked, "theme", "BubbleWallpaper")).to.equal(false)
+				expect(picked.wear.theme).to.equal("Mint")
+				-- a build that is not built cannot go on
+				local bare = PassWearRules.withBuilt(passWith({}), PassWearRules.built({}))
+				expect(PassWearRules.putOn(bare, "theme", "BubbleWallpaper")).to.equal(false)
+			end
+		)
 
 		it("leaves built looks off the CatPass page", function()
 			local wear = PassWearRules.state(passWith({}))

@@ -1,0 +1,1 @@
+- `packPreview` (issue 3899): needs `shopLook` and `looksPacks` (client look only: no save, no remote, no price). Pictures of each looks pack in the game, a pet wearing it and the spa in its look, under its card in the Shop's Packs tab. May go live once Derek has seen the Packs tab on dev and the eight pictures load on live.

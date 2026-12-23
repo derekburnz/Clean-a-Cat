@@ -8,18 +8,18 @@
    "CleanACat_Area_BackDoorBuilding_Decor",
    "CleanACat_Area_BackDoorBuilding_Barrier"
   ],
-  "triangles": 2536,
+  "triangles": 1964,
   "budget": 3200,
-  "parts": 105,
+  "parts": 82,
   "size_studs": {
    "x": 7.2,
-   "y": 3.79,
+   "y": 3.77,
    "z": 12.0
   },
   "size_roblox": [
    7.2,
    12.0,
-   3.79
+   3.77
   ],
   "pivot": "base center (floor contact)",
   "front": "-Z in Roblox, the LookVector (Blender -Y)",
@@ -35,10 +35,10 @@
     "pivot off the floor": 1
    },
    "checks": {
-    "budget": "2536/3200 tris",
+    "budget": "1964/3200 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "1498 faces on swatch centers",
+    "uv": "1168 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=-0.05 (want 0)",
     "centered": "footprint center x=0.00 y=-1.06",
@@ -57,18 +57,18 @@
    "CleanACat_Area_BackDoorLocked_Decor",
    "CleanACat_Area_BackDoorLocked_Barrier"
   ],
-  "triangles": 3036,
+  "triangles": 2416,
   "budget": 3200,
-  "parts": 121,
+  "parts": 94,
   "size_studs": {
    "x": 7.2,
-   "y": 3.78,
+   "y": 3.76,
    "z": 12.0
   },
   "size_roblox": [
    7.2,
    12.0,
-   3.78
+   3.76
   ],
   "pivot": "base center (floor contact)",
   "front": "-Z in Roblox, the LookVector (Blender -Y)",
@@ -83,13 +83,13 @@
     "pivot off the floor": 1
    },
    "checks": {
-    "budget": "3036/3200 tris",
+    "budget": "2416/3200 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "1806 faces on swatch centers",
+    "uv": "1452 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=-0.05 (want 0)",
-    "centered": "footprint center x=0.00 y=-1.05",
+    "centered": "footprint center x=0.00 y=-1.06",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
    }
@@ -140,6 +140,51 @@
    }
   },
   "preview": "docs/concepts/clean-a-cat/previews/CleanACat_Area_BackDoorOpen.png"
+ },
+ {
+  "name": "CleanACat_Area_BackDoorShut",
+  "category": "Area",
+  "module": "backdoor",
+  "objects": [
+   "CleanACat_Area_BackDoorShut"
+  ],
+  "triangles": 284,
+  "budget": 1200,
+  "parts": 9,
+  "size_studs": {
+   "x": 7.2,
+   "y": 1.38,
+   "z": 9.62
+  },
+  "size_roblox": [
+   7.2,
+   9.62,
+   1.38
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [
+    "centered"
+   ],
+   "qa_accepted": {
+    "pivot off the floor": 1
+   },
+   "checks": {
+    "budget": "284/1200 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "174 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=-0.02 (want 0)",
+    "centered": "footprint center x=0.00 y=-0.16",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  },
+  "preview": "docs/concepts/clean-a-cat/previews/CleanACat_Area_BackDoorShut.png"
  },
  {
   "name": "CleanACat_Area_Backdrop",
@@ -741,9 +786,9 @@
    "CleanACat_Area_HotelPlay_Bands",
    "CleanACat_Area_HotelPlay_Roof"
   ],
-  "triangles": 14072,
+  "triangles": 11924,
   "budget": 20000,
-  "parts": 595,
+  "parts": 525,
   "size_studs": {
    "x": 51.0,
    "y": 26.75,
@@ -769,10 +814,10 @@
     "pivot off the floor": 1
    },
    "checks": {
-    "budget": "14072/20000 tris",
+    "budget": "11924/20000 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "8630 faces on swatch centers",
+    "uv": "7272 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=-0.57 (want 0)",
     "centered": "footprint center x=12.00 y=12.73",
@@ -803,9 +848,9 @@
    "CleanACat_Area_HotelWing_Room3Build_Decor",
    "CleanACat_Area_HotelWing_Room4Build_Decor"
   ],
-  "triangles": 11080,
+  "triangles": 11032,
   "budget": 14000,
-  "parts": 518,
+  "parts": 514,
   "size_studs": {
    "x": 51.0,
    "y": 14.55,
@@ -830,10 +875,10 @@
     "pivot off the floor": 1
    },
    "checks": {
-    "budget": "11080/14000 tris",
+    "budget": "11032/14000 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "6610 faces on swatch centers",
+    "uv": "6586 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=-0.57 (want 0)",
     "centered": "footprint center x=12.00 y=6.62",
@@ -869,9 +914,9 @@
    "CleanACat_Area_SpaCounterWall_CounterPlace6_Barrier",
    "CleanACat_Area_SpaCounterWall_CounterMat6"
   ],
-  "triangles": 1100,
+  "triangles": 848,
   "budget": 2500,
-  "parts": 74,
+  "parts": 53,
   "size_studs": {
    "x": 29.43,
    "y": 4.1,
@@ -896,17 +941,18 @@
     "pivot off the floor": 1
    },
    "checks": {
-    "budget": "1100/2500 tris",
+    "budget": "848/2500 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "596 faces on swatch centers",
+    "uv": "470 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=0.48 (want 0)",
     "centered": "footprint center x=-9.32 y=0.35",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
    }
-  }
+  },
+  "preview": "docs/concepts/clean-a-cat/previews/CleanACat_Area_SpaCounterWall.png"
  },
  {
   "name": "CleanACat_Area_SpaFrontWinter",
@@ -966,7 +1012,7 @@
    "CleanACat_Area_SpaPlot_WindowSeat",
    "CleanACat_Area_SpaPlot_Glass",
    "CleanACat_Area_SpaPlot_Roof",
-   "CleanACat_Area_SpaPlot_Trim",
+   "CleanACat_Area_SpaPlot_Show_TierOnly1_Trim",
    "CleanACat_Area_SpaPlot_Bands",
    "CleanACat_Area_SpaPlot_Tiles",
    "CleanACat_Area_SpaPlot_Decor",
@@ -985,9 +1031,9 @@
    "CleanACat_Area_SpaPlot_Show_Tier3_Walls_Decor",
    "CleanACat_Area_SpaPlot_Show_Tier3_Outside_Decor"
   ],
-  "triangles": 4828,
+  "triangles": 4804,
   "budget": 25000,
-  "parts": 325,
+  "parts": 301,
   "size_studs": {
    "x": 44.0,
    "y": 48.0,
@@ -1005,20 +1051,22 @@
    "failed": [],
    "warnings": [],
    "qa_accepted": {
-    "back to back": 9
+    "shared corners": 1,
+    "back to back": 8
    },
    "checks": {
-    "budget": "4828/25000 tris",
+    "budget": "4804/25000 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "2684 faces on swatch centers",
+    "uv": "2736 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=0.00 (want 0)",
     "centered": "footprint center x=0.00 y=0.00",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
    }
-  }
+  },
+  "preview": "docs/concepts/clean-a-cat/previews/CleanACat_Area_SpaPlot.png"
  },
  {
   "name": "CleanACat_Area_SpaPlotBig",
@@ -1030,7 +1078,7 @@
    "CleanACat_Area_SpaPlotBig_WindowSeat",
    "CleanACat_Area_SpaPlotBig_Glass",
    "CleanACat_Area_SpaPlotBig_Roof",
-   "CleanACat_Area_SpaPlotBig_Trim",
+   "CleanACat_Area_SpaPlotBig_Show_TierOnly1_Trim",
    "CleanACat_Area_SpaPlotBig_Bands",
    "CleanACat_Area_SpaPlotBig_Tiles",
    "CleanACat_Area_SpaPlotBig_Decor",
@@ -1058,9 +1106,9 @@
    "CleanACat_Area_SpaPlotBig_CounterMat5",
    "CleanACat_Area_SpaPlotBig_CounterMat6"
   ],
-  "triangles": 5876,
+  "triangles": 5832,
   "budget": 25000,
-  "parts": 405,
+  "parts": 370,
   "size_studs": {
    "x": 56.0,
    "y": 54.0,
@@ -1080,20 +1128,22 @@
     "centered"
    ],
    "qa_accepted": {
+    "shared corners": 1,
     "back to back": 9
    },
    "checks": {
-    "budget": "5876/25000 tris",
+    "budget": "5832/25000 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "3252 faces on swatch centers",
+    "uv": "3314 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=0.00 (want 0)",
     "centered": "footprint center x=0.00 y=3.00",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
    }
-  }
+  },
+  "preview": "docs/concepts/clean-a-cat/previews/CleanACat_Area_SpaPlotBig.png"
  },
  {
   "name": "CleanACat_Area_SpaPlotInside",
@@ -1105,7 +1155,7 @@
    "CleanACat_Area_SpaPlotInside_WindowSeat",
    "CleanACat_Area_SpaPlotInside_Glass",
    "CleanACat_Area_SpaPlotInside_Roof",
-   "CleanACat_Area_SpaPlotInside_Trim",
+   "CleanACat_Area_SpaPlotInside_Show_TierOnly1_Trim",
    "CleanACat_Area_SpaPlotInside_Bands",
    "CleanACat_Area_SpaPlotInside_Tiles",
    "CleanACat_Area_SpaPlotInside_Decor",
@@ -1145,18 +1195,18 @@
    "CleanACat_Area_SpaPlotInside_CounterMat5",
    "CleanACat_Area_SpaPlotInside_CounterMat6"
   ],
-  "triangles": 6864,
+  "triangles": 6836,
   "budget": 27000,
-  "parts": 487,
+  "parts": 443,
   "size_studs": {
-   "x": 59.2,
-   "y": 71.58,
-   "z": 24.47
+   "x": 56.0,
+   "y": 70.0,
+   "z": 24.38
   },
   "size_roblox": [
-   59.2,
-   24.47,
-   71.58
+   56.0,
+   24.38,
+   70.0
   ],
   "pivot": "base center (floor contact)",
   "front": "-Z in Roblox, the LookVector (Blender -Y)",
@@ -1164,25 +1214,25 @@
    "pass": true,
    "failed": [],
    "warnings": [
-    "pivot",
     "centered"
    ],
    "qa_accepted": {
-    "back to back": 16,
-    "pivot off the floor": 1
+    "shared corners": 1,
+    "back to back": 16
    },
    "checks": {
-    "budget": "6864/27000 tris",
+    "budget": "6836/27000 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "3769 faces on swatch centers",
+    "uv": "3856 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
-    "pivot": "floor at z=-0.09 (want 0)",
-    "centered": "footprint center x=0.00 y=11.79",
+    "pivot": "floor at z=0.00 (want 0)",
+    "centered": "footprint center x=0.00 y=11.00",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
    }
-  }
+  },
+  "preview": "docs/concepts/clean-a-cat/previews/CleanACat_Area_SpaPlotInside.png"
  },
  {
   "name": "CleanACat_Area_Street",
@@ -1442,100 +1492,6 @@
    }
   },
   "preview": "docs/concepts/clean-a-cat/previews/CleanACat_Area_VipBuilding.png"
- },
- {
-  "name": "CleanACat_Area_VipDoorFill",
-  "category": "Area",
-  "module": "backdoor",
-  "objects": [
-   "CleanACat_Area_VipDoorFill",
-   "CleanACat_Area_VipDoorFill_Decor"
-  ],
-  "triangles": 320,
-  "budget": 400,
-  "parts": 16,
-  "size_studs": {
-   "x": 8.09,
-   "y": 1.45,
-   "z": 9.05
-  },
-  "size_roblox": [
-   8.09,
-   9.05,
-   1.45
-  ],
-  "pivot": "base center (floor contact)",
-  "front": "-Z in Roblox, the LookVector (Blender -Y)",
-  "gates": {
-   "pass": true,
-   "failed": [],
-   "warnings": [
-    "pivot"
-   ],
-   "qa_accepted": {
-    "back to back": 1,
-    "pivot off the floor": 1
-   },
-   "checks": {
-    "budget": "320/400 tris",
-    "transforms": "scale 1, rotation 0",
-    "material": "one material (CleanACat_Palette)",
-    "uv": "198 faces on swatch centers",
-    "naming": "CleanACat_<Category>_<Name>",
-    "pivot": "floor at z=-0.05 (want 0)",
-    "centered": "footprint center x=0.00 y=-0.04",
-    "qa": "blender-asset-qa clean",
-    "qa_warn": "no qa warning outside the accepted kinds"
-   }
-  },
-  "preview": "docs/concepts/clean-a-cat/previews/CleanACat_Area_VipDoorFill.png"
- },
- {
-  "name": "CleanACat_Area_VipDoorFillWing",
-  "category": "Area",
-  "module": "backdoor",
-  "objects": [
-   "CleanACat_Area_VipDoorFillWing",
-   "CleanACat_Area_VipDoorFillWing_Decor"
-  ],
-  "triangles": 344,
-  "budget": 400,
-  "parts": 18,
-  "size_studs": {
-   "x": 9.08,
-   "y": 1.74,
-   "z": 9.69
-  },
-  "size_roblox": [
-   9.08,
-   9.69,
-   1.74
-  ],
-  "pivot": "base center (floor contact)",
-  "front": "-Z in Roblox, the LookVector (Blender -Y)",
-  "gates": {
-   "pass": true,
-   "failed": [],
-   "warnings": [
-    "pivot",
-    "centered"
-   ],
-   "qa_accepted": {
-    "back to back": 1,
-    "pivot off the floor": 1
-   },
-   "checks": {
-    "budget": "344/400 tris",
-    "transforms": "scale 1, rotation 0",
-    "material": "one material (CleanACat_Palette)",
-    "uv": "210 faces on swatch centers",
-    "naming": "CleanACat_<Category>_<Name>",
-    "pivot": "floor at z=-0.05 (want 0)",
-    "centered": "footprint center x=0.00 y=0.10",
-    "qa": "blender-asset-qa clean",
-    "qa_warn": "no qa warning outside the accepted kinds"
-   }
-  }
  },
  {
   "name": "CleanACat_Area_VipLocked",
@@ -2261,9 +2217,9 @@
    "CleanACat_Build_BubbleWallpaper",
    "CleanACat_Build_BubbleWallpaper_Decor"
   ],
-  "triangles": 4500,
+  "triangles": 4860,
   "budget": 6000,
-  "parts": 191,
+  "parts": 205,
   "size_studs": {
    "x": 48.02,
    "y": 32.02,
@@ -2288,10 +2244,10 @@
     "pivot off the floor": 1
    },
    "checks": {
-    "budget": "4500/6000 tris",
+    "budget": "4860/6000 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "3170 faces on swatch centers",
+    "uv": "3430 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=2.72 (want 0)",
     "centered": "footprint center x=0.00 y=0.00",
@@ -2309,9 +2265,9 @@
    "CleanACat_Build_BubbleWallpaper_Inside",
    "CleanACat_Build_BubbleWallpaper_Inside_Decor"
   ],
-  "triangles": 5844,
+  "triangles": 6204,
   "budget": 9000,
-  "parts": 247,
+  "parts": 261,
   "size_studs": {
    "x": 48.02,
    "y": 48.02,
@@ -2337,17 +2293,18 @@
     "pivot off the floor": 1
    },
    "checks": {
-    "budget": "5844/9000 tris",
+    "budget": "6204/9000 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "4122 faces on swatch centers",
+    "uv": "4382 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=2.72 (want 0)",
     "centered": "footprint center x=0.00 y=8.00",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
    }
-  }
+  },
+  "preview": "docs/concepts/clean-a-cat/previews/CleanACat_Build_BubbleWallpaper_Inside.png"
  },
  {
   "name": "CleanACat_Build_CafeCorner",
@@ -4276,11 +4233,11 @@
   "size_studs": {
    "x": 1.36,
    "y": 1.24,
-   "z": 1.86
+   "z": 1.85
   },
   "size_roblox": [
    1.36,
-   1.86,
+   1.85,
    1.24
   ],
   "pivot": "base center (floor contact)",
@@ -4440,8 +4397,7 @@
    ],
    "qa_accepted": {
     "shared corners": 8,
-    "back to back": 20,
-    "pivot off the floor": 1
+    "back to back": 20
    },
    "checks": {
     "budget": "4258/4700 tris",
@@ -4449,7 +4405,7 @@
     "material": "one material (CleanACat_Palette)",
     "uv": "2685 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
-    "pivot": "floor at z=-0.01 (want 0)",
+    "pivot": "floor at z=0.00 (want 0)",
     "centered": "footprint center x=0.16 y=-0.02",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
@@ -5500,11 +5456,11 @@
   "size_studs": {
    "x": 1.37,
    "y": 1.24,
-   "z": 1.86
+   "z": 1.85
   },
   "size_roblox": [
    1.37,
-   1.86,
+   1.85,
    1.24
   ],
   "pivot": "base center (floor contact)",
@@ -5664,8 +5620,7 @@
    ],
    "qa_accepted": {
     "shared corners": 8,
-    "back to back": 20,
-    "pivot off the floor": 1
+    "back to back": 20
    },
    "checks": {
     "budget": "4346/5200 tris",
@@ -5673,7 +5628,7 @@
     "material": "one material (CleanACat_Palette)",
     "uv": "2735 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
-    "pivot": "floor at z=-0.01 (want 0)",
+    "pivot": "floor at z=0.00 (want 0)",
     "centered": "footprint center x=0.15 y=-0.02",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
@@ -6748,12 +6703,12 @@
   "budget": 5200,
   "parts": 227,
   "size_studs": {
-   "x": 1.45,
+   "x": 1.44,
    "y": 1.27,
    "z": 2.25
   },
   "size_roblox": [
-   1.45,
+   1.44,
    2.25,
    1.27
   ],
@@ -6799,7 +6754,7 @@
     "Fluff01": "Head",
     "Fluff02": "Head",
     "Fluff03": "Head",
-    "Fluff10": "Tail",
+    "Fluff09": "Tail",
     "Claw01": "LegF1",
     "Claw02": "LegF1",
     "Claw03": "LegF1",
@@ -7977,11 +7932,11 @@
   "size_studs": {
    "x": 1.36,
    "y": 1.24,
-   "z": 1.86
+   "z": 1.85
   },
   "size_roblox": [
    1.36,
-   1.86,
+   1.85,
    1.24
   ],
   "pivot": "base center (floor contact)",
@@ -8137,8 +8092,7 @@
    ],
    "qa_accepted": {
     "shared corners": 8,
-    "back to back": 20,
-    "pivot off the floor": 1
+    "back to back": 20
    },
    "checks": {
     "budget": "4234/4700 tris",
@@ -8146,7 +8100,7 @@
     "material": "one material (CleanACat_Palette)",
     "uv": "2673 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
-    "pivot": "floor at z=-0.01 (want 0)",
+    "pivot": "floor at z=0.00 (want 0)",
     "centered": "footprint center x=0.16 y=-0.02",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
@@ -9227,11 +9181,11 @@
   "size_studs": {
    "x": 1.36,
    "y": 1.33,
-   "z": 2.35
+   "z": 2.34
   },
   "size_roblox": [
    1.36,
-   2.35,
+   2.34,
    1.33
   ],
   "pivot": "base center (floor contact)",
@@ -9399,8 +9353,7 @@
    ],
    "qa_accepted": {
     "shared corners": 8,
-    "back to back": 20,
-    "pivot off the floor": 1
+    "back to back": 20
    },
    "checks": {
     "budget": "5606/5800 tris",
@@ -9408,7 +9361,7 @@
     "material": "one material (CleanACat_Palette)",
     "uv": "3537 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
-    "pivot": "floor at z=-0.01 (want 0)",
+    "pivot": "floor at z=0.00 (want 0)",
     "centered": "footprint center x=0.16 y=-0.01",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
@@ -10478,11 +10431,11 @@
   "size_studs": {
    "x": 1.36,
    "y": 1.24,
-   "z": 1.86
+   "z": 1.85
   },
   "size_roblox": [
    1.36,
-   1.86,
+   1.85,
    1.24
   ],
   "pivot": "base center (floor contact)",
@@ -10634,8 +10587,7 @@
    ],
    "qa_accepted": {
     "shared corners": 8,
-    "back to back": 20,
-    "pivot off the floor": 1
+    "back to back": 20
    },
    "checks": {
     "budget": "4234/4700 tris",
@@ -10643,7 +10595,7 @@
     "material": "one material (CleanACat_Palette)",
     "uv": "2673 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
-    "pivot": "floor at z=-0.01 (want 0)",
+    "pivot": "floor at z=0.00 (want 0)",
     "centered": "footprint center x=0.16 y=-0.02",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
@@ -11646,11 +11598,11 @@
   "size_studs": {
    "x": 1.36,
    "y": 1.24,
-   "z": 1.86
+   "z": 1.85
   },
   "size_roblox": [
    1.36,
-   1.86,
+   1.85,
    1.24
   ],
   "pivot": "base center (floor contact)",
@@ -11806,8 +11758,7 @@
    ],
    "qa_accepted": {
     "shared corners": 8,
-    "back to back": 20,
-    "pivot off the floor": 1
+    "back to back": 20
    },
    "checks": {
     "budget": "4258/4700 tris",
@@ -11815,7 +11766,7 @@
     "material": "one material (CleanACat_Palette)",
     "uv": "2685 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
-    "pivot": "floor at z=-0.01 (want 0)",
+    "pivot": "floor at z=0.00 (want 0)",
     "centered": "footprint center x=0.16 y=-0.02",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
@@ -12837,11 +12788,11 @@
   "size_studs": {
    "x": 1.36,
    "y": 1.24,
-   "z": 2.03
+   "z": 2.02
   },
   "size_roblox": [
    1.36,
-   2.03,
+   2.02,
    1.24
   ],
   "pivot": "base center (floor contact)",
@@ -12997,8 +12948,7 @@
    ],
    "qa_accepted": {
     "shared corners": 8,
-    "back to back": 20,
-    "pivot off the floor": 1
+    "back to back": 20
    },
    "checks": {
     "budget": "4310/5200 tris",
@@ -13006,7 +12956,7 @@
     "material": "one material (CleanACat_Palette)",
     "uv": "2719 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
-    "pivot": "floor at z=-0.01 (want 0)",
+    "pivot": "floor at z=0.00 (want 0)",
     "centered": "footprint center x=0.16 y=-0.02",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
@@ -14044,11 +13994,11 @@
   "size_studs": {
    "x": 1.36,
    "y": 1.24,
-   "z": 1.87
+   "z": 1.86
   },
   "size_roblox": [
    1.36,
-   1.87,
+   1.86,
    1.24
   ],
   "pivot": "base center (floor contact)",
@@ -14208,8 +14158,7 @@
    ],
    "qa_accepted": {
     "shared corners": 8,
-    "back to back": 20,
-    "pivot off the floor": 1
+    "back to back": 20
    },
    "checks": {
     "budget": "4458/5200 tris",
@@ -14217,7 +14166,7 @@
     "material": "one material (CleanACat_Palette)",
     "uv": "2809 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
-    "pivot": "floor at z=-0.01 (want 0)",
+    "pivot": "floor at z=0.00 (want 0)",
     "centered": "footprint center x=0.16 y=-0.02",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
@@ -15251,11 +15200,11 @@
   "size_studs": {
    "x": 1.36,
    "y": 1.24,
-   "z": 1.97
+   "z": 1.96
   },
   "size_roblox": [
    1.36,
-   1.97,
+   1.96,
    1.24
   ],
   "pivot": "base center (floor contact)",
@@ -15411,8 +15360,7 @@
    ],
    "qa_accepted": {
     "shared corners": 7,
-    "back to back": 20,
-    "pivot off the floor": 1
+    "back to back": 20
    },
    "checks": {
     "budget": "4344/4700 tris",
@@ -15420,7 +15368,7 @@
     "material": "one material (CleanACat_Palette)",
     "uv": "2727 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
-    "pivot": "floor at z=-0.01 (want 0)",
+    "pivot": "floor at z=0.00 (want 0)",
     "centered": "footprint center x=0.16 y=-0.02",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
@@ -16456,11 +16404,11 @@
   "size_studs": {
    "x": 1.36,
    "y": 1.24,
-   "z": 2.24
+   "z": 2.23
   },
   "size_roblox": [
    1.36,
-   2.24,
+   2.23,
    1.24
   ],
   "pivot": "base center (floor contact)",
@@ -16620,8 +16568,7 @@
    ],
    "qa_accepted": {
     "shared corners": 8,
-    "back to back": 20,
-    "pivot off the floor": 1
+    "back to back": 20
    },
    "checks": {
     "budget": "4386/5200 tris",
@@ -16629,7 +16576,7 @@
     "material": "one material (CleanACat_Palette)",
     "uv": "2783 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
-    "pivot": "floor at z=-0.01 (want 0)",
+    "pivot": "floor at z=0.00 (want 0)",
     "centered": "footprint center x=0.16 y=-0.02",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
@@ -17680,11 +17627,11 @@
   "size_studs": {
    "x": 1.36,
    "y": 1.24,
-   "z": 1.86
+   "z": 1.85
   },
   "size_roblox": [
    1.36,
-   1.86,
+   1.85,
    1.24
   ],
   "pivot": "base center (floor contact)",
@@ -17844,8 +17791,7 @@
    ],
    "qa_accepted": {
     "shared corners": 7,
-    "back to back": 20,
-    "pivot off the floor": 1
+    "back to back": 20
    },
    "checks": {
     "budget": "4332/4700 tris",
@@ -17853,7 +17799,7 @@
     "material": "one material (CleanACat_Palette)",
     "uv": "2717 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
-    "pivot": "floor at z=-0.01 (want 0)",
+    "pivot": "floor at z=0.00 (want 0)",
     "centered": "footprint center x=0.16 y=-0.02",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
@@ -18867,11 +18813,11 @@
   "size_studs": {
    "x": 1.36,
    "y": 1.24,
-   "z": 1.86
+   "z": 1.85
   },
   "size_roblox": [
    1.36,
-   1.86,
+   1.85,
    1.24
   ],
   "pivot": "base center (floor contact)",
@@ -19023,8 +18969,7 @@
    ],
    "qa_accepted": {
     "shared corners": 8,
-    "back to back": 20,
-    "pivot off the floor": 1
+    "back to back": 20
    },
    "checks": {
     "budget": "4234/4700 tris",
@@ -19032,7 +18977,7 @@
     "material": "one material (CleanACat_Palette)",
     "uv": "2673 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
-    "pivot": "floor at z=-0.01 (want 0)",
+    "pivot": "floor at z=0.00 (want 0)",
     "centered": "footprint center x=0.16 y=-0.02",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
@@ -21293,11 +21238,11 @@
   "size_studs": {
    "x": 1.36,
    "y": 1.24,
-   "z": 1.86
+   "z": 1.85
   },
   "size_roblox": [
    1.36,
-   1.86,
+   1.85,
    1.24
   ],
   "pivot": "base center (floor contact)",
@@ -21461,8 +21406,7 @@
    ],
    "qa_accepted": {
     "shared corners": 7,
-    "back to back": 20,
-    "pivot off the floor": 1
+    "back to back": 20
    },
    "checks": {
     "budget": "4332/4700 tris",
@@ -21470,7 +21414,7 @@
     "material": "one material (CleanACat_Palette)",
     "uv": "2717 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
-    "pivot": "floor at z=-0.01 (want 0)",
+    "pivot": "floor at z=0.00 (want 0)",
     "centered": "footprint center x=0.16 y=-0.02",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
@@ -22508,11 +22452,11 @@
   "size_studs": {
    "x": 1.36,
    "y": 1.24,
-   "z": 1.86
+   "z": 1.85
   },
   "size_roblox": [
    1.36,
-   1.86,
+   1.85,
    1.24
   ],
   "pivot": "base center (floor contact)",
@@ -22668,8 +22612,7 @@
    ],
    "qa_accepted": {
     "shared corners": 8,
-    "back to back": 20,
-    "pivot off the floor": 1
+    "back to back": 20
    },
    "checks": {
     "budget": "4272/4700 tris",
@@ -22677,7 +22620,7 @@
     "material": "one material (CleanACat_Palette)",
     "uv": "2687 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
-    "pivot": "floor at z=-0.01 (want 0)",
+    "pivot": "floor at z=0.00 (want 0)",
     "centered": "footprint center x=0.16 y=-0.02",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
@@ -23708,11 +23651,11 @@
   "size_studs": {
    "x": 1.36,
    "y": 1.24,
-   "z": 2.06
+   "z": 2.05
   },
   "size_roblox": [
    1.36,
-   2.06,
+   2.05,
    1.24
   ],
   "pivot": "base center (floor contact)",
@@ -23872,8 +23815,7 @@
    ],
    "qa_accepted": {
     "shared corners": 8,
-    "back to back": 20,
-    "pivot off the floor": 1
+    "back to back": 20
    },
    "checks": {
     "budget": "4330/5200 tris",
@@ -23881,7 +23823,7 @@
     "material": "one material (CleanACat_Palette)",
     "uv": "2729 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
-    "pivot": "floor at z=-0.01 (want 0)",
+    "pivot": "floor at z=0.00 (want 0)",
     "centered": "footprint center x=0.16 y=-0.02",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
@@ -24926,11 +24868,11 @@
   "size_studs": {
    "x": 1.37,
    "y": 1.24,
-   "z": 1.86
+   "z": 1.85
   },
   "size_roblox": [
    1.37,
-   1.86,
+   1.85,
    1.24
   ],
   "pivot": "base center (floor contact)",
@@ -25090,8 +25032,7 @@
    ],
    "qa_accepted": {
     "shared corners": 8,
-    "back to back": 20,
-    "pivot off the floor": 1
+    "back to back": 20
    },
    "checks": {
     "budget": "4294/4700 tris",
@@ -25099,7 +25040,7 @@
     "material": "one material (CleanACat_Palette)",
     "uv": "2703 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
-    "pivot": "floor at z=-0.01 (want 0)",
+    "pivot": "floor at z=0.00 (want 0)",
     "centered": "footprint center x=0.15 y=-0.02",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
@@ -26171,11 +26112,11 @@
   "size_studs": {
    "x": 1.36,
    "y": 1.28,
-   "z": 2.03
+   "z": 2.01
   },
   "size_roblox": [
    1.36,
-   2.03,
+   2.01,
    1.28
   ],
   "pivot": "base center (floor contact)",
@@ -26339,8 +26280,7 @@
    ],
    "qa_accepted": {
     "shared corners": 8,
-    "back to back": 20,
-    "pivot off the floor": 1
+    "back to back": 20
    },
    "checks": {
     "budget": "4958/5800 tris",
@@ -26348,7 +26288,7 @@
     "material": "one material (CleanACat_Palette)",
     "uv": "3083 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
-    "pivot": "floor at z=-0.01 (want 0)",
+    "pivot": "floor at z=0.00 (want 0)",
     "centered": "footprint center x=0.16 y=-0.04",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
@@ -27412,11 +27352,11 @@
   "size_studs": {
    "x": 1.36,
    "y": 1.24,
-   "z": 1.86
+   "z": 1.85
   },
   "size_roblox": [
    1.36,
-   1.86,
+   1.85,
    1.24
   ],
   "pivot": "base center (floor contact)",
@@ -27572,8 +27512,7 @@
    ],
    "qa_accepted": {
     "shared corners": 8,
-    "back to back": 20,
-    "pivot off the floor": 1
+    "back to back": 20
    },
    "checks": {
     "budget": "4258/4700 tris",
@@ -27581,7 +27520,7 @@
     "material": "one material (CleanACat_Palette)",
     "uv": "2685 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
-    "pivot": "floor at z=-0.01 (want 0)",
+    "pivot": "floor at z=0.00 (want 0)",
     "centered": "footprint center x=0.16 y=-0.02",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
@@ -31087,11 +31026,11 @@
   "size_studs": {
    "x": 1.36,
    "y": 1.24,
-   "z": 2.0
+   "z": 1.99
   },
   "size_roblox": [
    1.36,
-   2.0,
+   1.99,
    1.24
   ],
   "pivot": "base center (floor contact)",
@@ -31251,8 +31190,7 @@
    ],
    "qa_accepted": {
     "shared corners": 8,
-    "back to back": 20,
-    "pivot off the floor": 1
+    "back to back": 20
    },
    "checks": {
     "budget": "4422/5200 tris",
@@ -31260,7 +31198,7 @@
     "material": "one material (CleanACat_Palette)",
     "uv": "2783 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
-    "pivot": "floor at z=-0.01 (want 0)",
+    "pivot": "floor at z=0.00 (want 0)",
     "centered": "footprint center x=0.16 y=-0.02",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
@@ -33545,11 +33483,11 @@
   "size_studs": {
    "x": 1.36,
    "y": 1.24,
-   "z": 1.86
+   "z": 1.85
   },
   "size_roblox": [
    1.36,
-   1.86,
+   1.85,
    1.24
   ],
   "pivot": "base center (floor contact)",
@@ -33701,8 +33639,7 @@
    ],
    "qa_accepted": {
     "shared corners": 8,
-    "back to back": 20,
-    "pivot off the floor": 1
+    "back to back": 20
    },
    "checks": {
     "budget": "4234/4700 tris",
@@ -33710,7 +33647,7 @@
     "material": "one material (CleanACat_Palette)",
     "uv": "2673 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
-    "pivot": "floor at z=-0.01 (want 0)",
+    "pivot": "floor at z=0.00 (want 0)",
     "centered": "footprint center x=0.16 y=-0.02",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
@@ -34715,11 +34652,11 @@
   "size_studs": {
    "x": 1.36,
    "y": 1.24,
-   "z": 1.86
+   "z": 1.85
   },
   "size_roblox": [
    1.36,
-   1.86,
+   1.85,
    1.24
   ],
   "pivot": "base center (floor contact)",
@@ -34875,8 +34812,7 @@
    ],
    "qa_accepted": {
     "shared corners": 8,
-    "back to back": 20,
-    "pivot off the floor": 1
+    "back to back": 20
    },
    "checks": {
     "budget": "4354/4700 tris",
@@ -34884,7 +34820,7 @@
     "material": "one material (CleanACat_Palette)",
     "uv": "2733 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
-    "pivot": "floor at z=-0.01 (want 0)",
+    "pivot": "floor at z=0.00 (want 0)",
     "centered": "footprint center x=0.16 y=-0.02",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
@@ -37178,11 +37114,11 @@
   "size_studs": {
    "x": 1.36,
    "y": 1.24,
-   "z": 1.86
+   "z": 1.85
   },
   "size_roblox": [
    1.36,
-   1.86,
+   1.85,
    1.24
   ],
   "pivot": "base center (floor contact)",
@@ -37338,8 +37274,7 @@
    ],
    "qa_accepted": {
     "shared corners": 8,
-    "back to back": 20,
-    "pivot off the floor": 1
+    "back to back": 20
    },
    "checks": {
     "budget": "4272/4700 tris",
@@ -37347,7 +37282,7 @@
     "material": "one material (CleanACat_Palette)",
     "uv": "2687 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
-    "pivot": "floor at z=-0.01 (want 0)",
+    "pivot": "floor at z=0.00 (want 0)",
     "centered": "footprint center x=0.16 y=-0.02",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
@@ -38364,11 +38299,11 @@
   "size_studs": {
    "x": 1.36,
    "y": 1.24,
-   "z": 1.86
+   "z": 1.85
   },
   "size_roblox": [
    1.36,
-   1.86,
+   1.85,
    1.24
   ],
   "pivot": "base center (floor contact)",
@@ -38524,8 +38459,7 @@
    ],
    "qa_accepted": {
     "shared corners": 8,
-    "back to back": 20,
-    "pivot off the floor": 1
+    "back to back": 20
    },
    "checks": {
     "budget": "4234/4700 tris",
@@ -38533,7 +38467,7 @@
     "material": "one material (CleanACat_Palette)",
     "uv": "2673 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
-    "pivot": "floor at z=-0.01 (want 0)",
+    "pivot": "floor at z=0.00 (want 0)",
     "centered": "footprint center x=0.16 y=-0.02",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
@@ -39582,11 +39516,11 @@
   "size_studs": {
    "x": 1.38,
    "y": 1.25,
-   "z": 2.3
+   "z": 2.29
   },
   "size_roblox": [
    1.38,
-   2.3,
+   2.29,
    1.25
   ],
   "pivot": "base center (floor contact)",
@@ -39746,8 +39680,7 @@
    ],
    "qa_accepted": {
     "shared corners": 7,
-    "back to back": 20,
-    "pivot off the floor": 1
+    "back to back": 20
    },
    "checks": {
     "budget": "4654/5800 tris",
@@ -39755,7 +39688,7 @@
     "material": "one material (CleanACat_Palette)",
     "uv": "2931 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
-    "pivot": "floor at z=-0.01 (want 0)",
+    "pivot": "floor at z=0.00 (want 0)",
     "centered": "footprint center x=0.15 y=-0.02",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
@@ -40817,11 +40750,11 @@
   "size_studs": {
    "x": 1.36,
    "y": 1.27,
-   "z": 2.12
+   "z": 2.1
   },
   "size_roblox": [
    1.36,
-   2.12,
+   2.1,
    1.27
   ],
   "pivot": "base center (floor contact)",
@@ -40977,8 +40910,7 @@
    ],
    "qa_accepted": {
     "shared corners": 8,
-    "back to back": 20,
-    "pivot off the floor": 1
+    "back to back": 20
    },
    "checks": {
     "budget": "4330/5200 tris",
@@ -40986,7 +40918,7 @@
     "material": "one material (CleanACat_Palette)",
     "uv": "2751 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
-    "pivot": "floor at z=-0.01 (want 0)",
+    "pivot": "floor at z=0.00 (want 0)",
     "centered": "footprint center x=0.16 y=-0.04",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
@@ -42001,11 +41933,11 @@
   "size_studs": {
    "x": 1.36,
    "y": 1.24,
-   "z": 1.86
+   "z": 1.85
   },
   "size_roblox": [
    1.36,
-   1.86,
+   1.85,
    1.24
   ],
   "pivot": "base center (floor contact)",
@@ -42157,8 +42089,7 @@
    ],
    "qa_accepted": {
     "shared corners": 8,
-    "back to back": 20,
-    "pivot off the floor": 1
+    "back to back": 20
    },
    "checks": {
     "budget": "4330/4700 tris",
@@ -42166,7 +42097,7 @@
     "material": "one material (CleanACat_Palette)",
     "uv": "2721 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
-    "pivot": "floor at z=-0.01 (want 0)",
+    "pivot": "floor at z=0.00 (want 0)",
     "centered": "footprint center x=0.16 y=-0.02",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
@@ -43197,11 +43128,11 @@
   "size_studs": {
    "x": 1.44,
    "y": 1.24,
-   "z": 1.86
+   "z": 1.85
   },
   "size_roblox": [
    1.44,
-   1.86,
+   1.85,
    1.24
   ],
   "pivot": "base center (floor contact)",
@@ -43365,8 +43296,7 @@
    ],
    "qa_accepted": {
     "shared corners": 8,
-    "back to back": 20,
-    "pivot off the floor": 1
+    "back to back": 20
    },
    "checks": {
     "budget": "4422/5200 tris",
@@ -43374,7 +43304,7 @@
     "material": "one material (CleanACat_Palette)",
     "uv": "2783 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
-    "pivot": "floor at z=-0.01 (want 0)",
+    "pivot": "floor at z=0.00 (want 0)",
     "centered": "footprint center x=0.11 y=-0.02",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
@@ -44447,11 +44377,11 @@
   "size_studs": {
    "x": 1.36,
    "y": 1.24,
-   "z": 1.86
+   "z": 1.85
   },
   "size_roblox": [
    1.36,
-   1.86,
+   1.85,
    1.24
   ],
   "pivot": "base center (floor contact)",
@@ -44615,8 +44545,7 @@
    ],
    "qa_accepted": {
     "shared corners": 8,
-    "back to back": 20,
-    "pivot off the floor": 1
+    "back to back": 20
    },
    "checks": {
     "budget": "4258/4700 tris",
@@ -44624,7 +44553,7 @@
     "material": "one material (CleanACat_Palette)",
     "uv": "2685 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
-    "pivot": "floor at z=-0.01 (want 0)",
+    "pivot": "floor at z=0.00 (want 0)",
     "centered": "footprint center x=0.16 y=-0.02",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
@@ -45691,11 +45620,11 @@
   "size_studs": {
    "x": 1.37,
    "y": 1.24,
-   "z": 2.06
+   "z": 2.05
   },
   "size_roblox": [
    1.37,
-   2.06,
+   2.05,
    1.24
   ],
   "pivot": "base center (floor contact)",
@@ -45855,8 +45784,7 @@
    ],
    "qa_accepted": {
     "shared corners": 8,
-    "back to back": 20,
-    "pivot off the floor": 1
+    "back to back": 20
    },
    "checks": {
     "budget": "4622/5200 tris",
@@ -45864,7 +45792,7 @@
     "material": "one material (CleanACat_Palette)",
     "uv": "2899 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
-    "pivot": "floor at z=-0.01 (want 0)",
+    "pivot": "floor at z=0.00 (want 0)",
     "centered": "footprint center x=0.15 y=-0.02",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
@@ -46903,11 +46831,11 @@
   "size_studs": {
    "x": 1.36,
    "y": 1.24,
-   "z": 1.86
+   "z": 1.85
   },
   "size_roblox": [
    1.36,
-   1.86,
+   1.85,
    1.24
   ],
   "pivot": "base center (floor contact)",
@@ -47063,8 +46991,7 @@
    ],
    "qa_accepted": {
     "shared corners": 7,
-    "back to back": 20,
-    "pivot off the floor": 1
+    "back to back": 20
    },
    "checks": {
     "budget": "4332/4700 tris",
@@ -47072,7 +46999,7 @@
     "material": "one material (CleanACat_Palette)",
     "uv": "2717 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
-    "pivot": "floor at z=-0.01 (want 0)",
+    "pivot": "floor at z=0.00 (want 0)",
     "centered": "footprint center x=0.16 y=-0.02",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
@@ -48140,14 +48067,14 @@
   "budget": 5800,
   "parts": 239,
   "size_studs": {
-   "x": 1.43,
-   "y": 1.27,
+   "x": 1.42,
+   "y": 1.25,
    "z": 2.14
   },
   "size_roblox": [
-   1.43,
+   1.42,
    2.14,
-   1.27
+   1.25
   ],
   "pivot": "base center (floor contact)",
   "front": "-Z in Roblox, the LookVector (Blender -Y)",
@@ -48272,7 +48199,7 @@
    ],
    "Tail": [
     -0.19,
-    0.13,
+    0.11,
     0.41
    ],
    "LegF1": [
@@ -48323,7 +48250,7 @@
     "uv": "3021 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=0.00 (want 0)",
-    "centered": "footprint center x=0.14 y=-0.01",
+    "centered": "footprint center x=0.14 y=-0.02",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
    }
@@ -49438,11 +49365,11 @@
   "size_studs": {
    "x": 1.37,
    "y": 1.24,
-   "z": 2.18
+   "z": 2.17
   },
   "size_roblox": [
    1.37,
-   2.18,
+   2.17,
    1.24
   ],
   "pivot": "base center (floor contact)",
@@ -49606,8 +49533,7 @@
    ],
    "qa_accepted": {
     "shared corners": 8,
-    "back to back": 20,
-    "pivot off the floor": 1
+    "back to back": 20
    },
    "checks": {
     "budget": "4758/5800 tris",
@@ -49615,7 +49541,7 @@
     "material": "one material (CleanACat_Palette)",
     "uv": "3005 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
-    "pivot": "floor at z=-0.01 (want 0)",
+    "pivot": "floor at z=0.00 (want 0)",
     "centered": "footprint center x=0.15 y=-0.02",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
@@ -50691,11 +50617,11 @@
   "size_studs": {
    "x": 1.36,
    "y": 1.24,
-   "z": 1.86
+   "z": 1.85
   },
   "size_roblox": [
    1.36,
-   1.86,
+   1.85,
    1.24
   ],
   "pivot": "base center (floor contact)",
@@ -50855,8 +50781,7 @@
    ],
    "qa_accepted": {
     "shared corners": 8,
-    "back to back": 20,
-    "pivot off the floor": 1
+    "back to back": 20
    },
    "checks": {
     "budget": "4296/4700 tris",
@@ -50864,7 +50789,7 @@
     "material": "one material (CleanACat_Palette)",
     "uv": "2699 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
-    "pivot": "floor at z=-0.01 (want 0)",
+    "pivot": "floor at z=0.00 (want 0)",
     "centered": "footprint center x=0.16 y=-0.02",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
@@ -51894,11 +51819,11 @@
   "size_studs": {
    "x": 1.36,
    "y": 1.24,
-   "z": 1.86
+   "z": 1.85
   },
   "size_roblox": [
    1.36,
-   1.86,
+   1.85,
    1.24
   ],
   "pivot": "base center (floor contact)",
@@ -52054,8 +51979,7 @@
    ],
    "qa_accepted": {
     "shared corners": 8,
-    "back to back": 20,
-    "pivot off the floor": 1
+    "back to back": 20
    },
    "checks": {
     "budget": "4354/4700 tris",
@@ -52063,7 +51987,7 @@
     "material": "one material (CleanACat_Palette)",
     "uv": "2733 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
-    "pivot": "floor at z=-0.01 (want 0)",
+    "pivot": "floor at z=0.00 (want 0)",
     "centered": "footprint center x=0.16 y=-0.02",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
@@ -53066,11 +52990,11 @@
   "size_studs": {
    "x": 1.36,
    "y": 1.24,
-   "z": 1.86
+   "z": 1.85
   },
   "size_roblox": [
    1.36,
-   1.86,
+   1.85,
    1.24
   ],
   "pivot": "base center (floor contact)",
@@ -53222,8 +53146,7 @@
    ],
    "qa_accepted": {
     "shared corners": 8,
-    "back to back": 20,
-    "pivot off the floor": 1
+    "back to back": 20
    },
    "checks": {
     "budget": "4234/4700 tris",
@@ -53231,7 +53154,7 @@
     "material": "one material (CleanACat_Palette)",
     "uv": "2673 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
-    "pivot": "floor at z=-0.01 (want 0)",
+    "pivot": "floor at z=0.00 (want 0)",
     "centered": "footprint center x=0.16 y=-0.02",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
@@ -54292,11 +54215,11 @@
   "size_studs": {
    "x": 1.58,
    "y": 1.27,
-   "z": 2.21
+   "z": 2.2
   },
   "size_roblox": [
    1.58,
-   2.21,
+   2.2,
    1.27
   ],
   "pivot": "base center (floor contact)",
@@ -54458,8 +54381,7 @@
    "warnings": [],
    "qa_accepted": {
     "shared corners": 9,
-    "back to back": 20,
-    "pivot off the floor": 1
+    "back to back": 20
    },
    "checks": {
     "budget": "5258/5800 tris",
@@ -54467,7 +54389,7 @@
     "material": "one material (CleanACat_Palette)",
     "uv": "3329 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
-    "pivot": "floor at z=-0.01 (want 0)",
+    "pivot": "floor at z=0.00 (want 0)",
     "centered": "footprint center x=0.05 y=-0.04",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
@@ -55556,11 +55478,11 @@
   "size_studs": {
    "x": 1.36,
    "y": 1.24,
-   "z": 1.88
+   "z": 1.87
   },
   "size_roblox": [
    1.36,
-   1.88,
+   1.87,
    1.24
   ],
   "pivot": "base center (floor contact)",
@@ -55720,8 +55642,7 @@
    ],
    "qa_accepted": {
     "shared corners": 8,
-    "back to back": 20,
-    "pivot off the floor": 1
+    "back to back": 20
    },
    "checks": {
     "budget": "4558/5200 tris",
@@ -55729,7 +55650,7 @@
     "material": "one material (CleanACat_Palette)",
     "uv": "2859 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
-    "pivot": "floor at z=-0.01 (want 0)",
+    "pivot": "floor at z=0.00 (want 0)",
     "centered": "footprint center x=0.16 y=-0.02",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
@@ -58010,11 +57931,11 @@
   "size_studs": {
    "x": 1.36,
    "y": 1.24,
-   "z": 1.86
+   "z": 1.85
   },
   "size_roblox": [
    1.36,
-   1.86,
+   1.85,
    1.24
   ],
   "pivot": "base center (floor contact)",
@@ -58166,8 +58087,7 @@
    ],
    "qa_accepted": {
     "shared corners": 8,
-    "back to back": 20,
-    "pivot off the floor": 1
+    "back to back": 20
    },
    "checks": {
     "budget": "4234/4700 tris",
@@ -58175,7 +58095,7 @@
     "material": "one material (CleanACat_Palette)",
     "uv": "2673 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
-    "pivot": "floor at z=-0.01 (want 0)",
+    "pivot": "floor at z=0.00 (want 0)",
     "centered": "footprint center x=0.16 y=-0.02",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
@@ -59192,11 +59112,11 @@
   "size_studs": {
    "x": 1.36,
    "y": 1.24,
-   "z": 1.86
+   "z": 1.85
   },
   "size_roblox": [
    1.36,
-   1.86,
+   1.85,
    1.24
   ],
   "pivot": "base center (floor contact)",
@@ -59356,8 +59276,7 @@
    ],
    "qa_accepted": {
     "shared corners": 8,
-    "back to back": 20,
-    "pivot off the floor": 1
+    "back to back": 20
    },
    "checks": {
     "budget": "4318/4700 tris",
@@ -59365,7 +59284,7 @@
     "material": "one material (CleanACat_Palette)",
     "uv": "2715 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
-    "pivot": "floor at z=-0.01 (want 0)",
+    "pivot": "floor at z=0.00 (want 0)",
     "centered": "footprint center x=0.16 y=-0.02",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
@@ -60420,11 +60339,11 @@
   "size_studs": {
    "x": 1.36,
    "y": 1.24,
-   "z": 1.95
+   "z": 1.94
   },
   "size_roblox": [
    1.36,
-   1.95,
+   1.94,
    1.24
   ],
   "pivot": "base center (floor contact)",
@@ -60588,8 +60507,7 @@
    ],
    "qa_accepted": {
     "shared corners": 8,
-    "back to back": 20,
-    "pivot off the floor": 1
+    "back to back": 20
    },
    "checks": {
     "budget": "4422/5200 tris",
@@ -60597,7 +60515,7 @@
     "material": "one material (CleanACat_Palette)",
     "uv": "2803 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
-    "pivot": "floor at z=-0.01 (want 0)",
+    "pivot": "floor at z=0.00 (want 0)",
     "centered": "footprint center x=0.16 y=-0.02",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
@@ -61716,7 +61634,7 @@
     "Fluff01": "Head",
     "Fluff02": "Head",
     "Fluff03": "Head",
-    "Fluff10": "Tail",
+    "Fluff09": "Tail",
     "Claw01": "LegF1",
     "Claw02": "LegF1",
     "Claw03": "LegF1",
@@ -64178,11 +64096,11 @@
   "size_studs": {
    "x": 1.37,
    "y": 1.24,
-   "z": 2.08
+   "z": 2.06
   },
   "size_roblox": [
    1.37,
-   2.08,
+   2.06,
    1.24
   ],
   "pivot": "base center (floor contact)",
@@ -64350,8 +64268,7 @@
    ],
    "qa_accepted": {
     "shared corners": 8,
-    "back to back": 20,
-    "pivot off the floor": 1
+    "back to back": 20
    },
    "checks": {
     "budget": "4494/5200 tris",
@@ -64359,7 +64276,7 @@
     "material": "one material (CleanACat_Palette)",
     "uv": "2813 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
-    "pivot": "floor at z=-0.01 (want 0)",
+    "pivot": "floor at z=0.00 (want 0)",
     "centered": "footprint center x=0.15 y=-0.02",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
@@ -65427,11 +65344,11 @@
   "size_studs": {
    "x": 1.36,
    "y": 1.24,
-   "z": 1.97
+   "z": 1.96
   },
   "size_roblox": [
    1.36,
-   1.97,
+   1.96,
    1.24
   ],
   "pivot": "base center (floor contact)",
@@ -65587,8 +65504,7 @@
    ],
    "qa_accepted": {
     "shared corners": 8,
-    "back to back": 20,
-    "pivot off the floor": 1
+    "back to back": 20
    },
    "checks": {
     "budget": "4402/5200 tris",
@@ -65596,7 +65512,7 @@
     "material": "one material (CleanACat_Palette)",
     "uv": "2761 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
-    "pivot": "floor at z=-0.01 (want 0)",
+    "pivot": "floor at z=0.00 (want 0)",
     "centered": "footprint center x=0.16 y=-0.02",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
@@ -66633,11 +66549,11 @@
   "size_studs": {
    "x": 1.36,
    "y": 1.24,
-   "z": 1.86
+   "z": 1.85
   },
   "size_roblox": [
    1.36,
-   1.86,
+   1.85,
    1.24
   ],
   "pivot": "base center (floor contact)",
@@ -66797,8 +66713,7 @@
    ],
    "qa_accepted": {
     "shared corners": 8,
-    "back to back": 20,
-    "pivot off the floor": 1
+    "back to back": 20
    },
    "checks": {
     "budget": "4296/4700 tris",
@@ -66806,7 +66721,7 @@
     "material": "one material (CleanACat_Palette)",
     "uv": "2699 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
-    "pivot": "floor at z=-0.01 (want 0)",
+    "pivot": "floor at z=0.00 (want 0)",
     "centered": "footprint center x=0.16 y=-0.02",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
@@ -67824,11 +67739,11 @@
   "size_studs": {
    "x": 1.36,
    "y": 1.24,
-   "z": 1.86
+   "z": 1.85
   },
   "size_roblox": [
    1.36,
-   1.86,
+   1.85,
    1.24
   ],
   "pivot": "base center (floor contact)",
@@ -67980,8 +67895,7 @@
    ],
    "qa_accepted": {
     "shared corners": 8,
-    "back to back": 20,
-    "pivot off the floor": 1
+    "back to back": 20
    },
    "checks": {
     "budget": "4234/4700 tris",
@@ -67989,7 +67903,7 @@
     "material": "one material (CleanACat_Palette)",
     "uv": "2673 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
-    "pivot": "floor at z=-0.01 (want 0)",
+    "pivot": "floor at z=0.00 (want 0)",
     "centered": "footprint center x=0.16 y=-0.02",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
@@ -69008,11 +68922,11 @@
   "size_studs": {
    "x": 1.36,
    "y": 1.24,
-   "z": 2.03
+   "z": 2.02
   },
   "size_roblox": [
    1.36,
-   2.03,
+   2.02,
    1.24
   ],
   "pivot": "base center (floor contact)",
@@ -69172,8 +69086,7 @@
    ],
    "qa_accepted": {
     "shared corners": 8,
-    "back to back": 20,
-    "pivot off the floor": 1
+    "back to back": 20
    },
    "checks": {
     "budget": "4366/5200 tris",
@@ -69181,7 +69094,7 @@
     "material": "one material (CleanACat_Palette)",
     "uv": "2755 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
-    "pivot": "floor at z=-0.01 (want 0)",
+    "pivot": "floor at z=0.00 (want 0)",
     "centered": "footprint center x=0.16 y=-0.02",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
@@ -70203,11 +70116,11 @@
   "size_studs": {
    "x": 1.36,
    "y": 1.24,
-   "z": 1.86
+   "z": 1.85
   },
   "size_roblox": [
    1.36,
-   1.86,
+   1.85,
    1.24
   ],
   "pivot": "base center (floor contact)",
@@ -70359,8 +70272,7 @@
    ],
    "qa_accepted": {
     "shared corners": 8,
-    "back to back": 20,
-    "pivot off the floor": 1
+    "back to back": 20
    },
    "checks": {
     "budget": "4234/4700 tris",
@@ -70368,7 +70280,7 @@
     "material": "one material (CleanACat_Palette)",
     "uv": "2673 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
-    "pivot": "floor at z=-0.01 (want 0)",
+    "pivot": "floor at z=0.00 (want 0)",
     "centered": "footprint center x=0.16 y=-0.02",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
@@ -71373,11 +71285,11 @@
   "size_studs": {
    "x": 1.36,
    "y": 1.24,
-   "z": 1.86
+   "z": 1.85
   },
   "size_roblox": [
    1.36,
-   1.86,
+   1.85,
    1.24
   ],
   "pivot": "base center (floor contact)",
@@ -71533,8 +71445,7 @@
    ],
    "qa_accepted": {
     "shared corners": 8,
-    "back to back": 20,
-    "pivot off the floor": 1
+    "back to back": 20
    },
    "checks": {
     "budget": "4234/4700 tris",
@@ -71542,7 +71453,7 @@
     "material": "one material (CleanACat_Palette)",
     "uv": "2673 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
-    "pivot": "floor at z=-0.01 (want 0)",
+    "pivot": "floor at z=0.00 (want 0)",
     "centered": "footprint center x=0.16 y=-0.02",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
@@ -73851,11 +73762,11 @@
   "size_studs": {
    "x": 1.43,
    "y": 1.24,
-   "z": 2.29
+   "z": 2.28
   },
   "size_roblox": [
    1.43,
-   2.29,
+   2.28,
    1.24
   ],
   "pivot": "base center (floor contact)",
@@ -74023,8 +73934,7 @@
    ],
    "qa_accepted": {
     "shared corners": 8,
-    "back to back": 20,
-    "pivot off the floor": 1
+    "back to back": 20
    },
    "checks": {
     "budget": "5158/5800 tris",
@@ -74032,7 +73942,7 @@
     "material": "one material (CleanACat_Palette)",
     "uv": "3309 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
-    "pivot": "floor at z=-0.01 (want 0)",
+    "pivot": "floor at z=0.00 (want 0)",
     "centered": "footprint center x=0.12 y=-0.02",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
@@ -75114,11 +75024,11 @@
   "size_studs": {
    "x": 1.36,
    "y": 1.24,
-   "z": 2.01
+   "z": 1.99
   },
   "size_roblox": [
    1.36,
-   2.01,
+   1.99,
    1.24
   ],
   "pivot": "base center (floor contact)",
@@ -75274,8 +75184,7 @@
    ],
    "qa_accepted": {
     "shared corners": 8,
-    "back to back": 20,
-    "pivot off the floor": 1
+    "back to back": 20
    },
    "checks": {
     "budget": "4542/5200 tris",
@@ -75283,7 +75192,7 @@
     "material": "one material (CleanACat_Palette)",
     "uv": "2861 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
-    "pivot": "floor at z=-0.01 (want 0)",
+    "pivot": "floor at z=0.00 (want 0)",
     "centered": "footprint center x=0.16 y=-0.02",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
@@ -76305,11 +76214,11 @@
   "size_studs": {
    "x": 1.36,
    "y": 1.24,
-   "z": 1.86
+   "z": 1.85
   },
   "size_roblox": [
    1.36,
-   1.86,
+   1.85,
    1.24
   ],
   "pivot": "base center (floor contact)",
@@ -76465,8 +76374,7 @@
    ],
    "qa_accepted": {
     "shared corners": 7,
-    "back to back": 20,
-    "pivot off the floor": 1
+    "back to back": 20
    },
    "checks": {
     "budget": "4332/4700 tris",
@@ -76474,7 +76382,7 @@
     "material": "one material (CleanACat_Palette)",
     "uv": "2717 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
-    "pivot": "floor at z=-0.01 (want 0)",
+    "pivot": "floor at z=0.00 (want 0)",
     "centered": "footprint center x=0.16 y=-0.02",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
@@ -77491,11 +77399,11 @@
   "size_studs": {
    "x": 1.36,
    "y": 1.24,
-   "z": 1.86
+   "z": 1.85
   },
   "size_roblox": [
    1.36,
-   1.86,
+   1.85,
    1.24
   ],
   "pivot": "base center (floor contact)",
@@ -77651,8 +77559,7 @@
    ],
    "qa_accepted": {
     "shared corners": 8,
-    "back to back": 20,
-    "pivot off the floor": 1
+    "back to back": 20
    },
    "checks": {
     "budget": "4258/4700 tris",
@@ -77660,7 +77567,7 @@
     "material": "one material (CleanACat_Palette)",
     "uv": "2685 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
-    "pivot": "floor at z=-0.01 (want 0)",
+    "pivot": "floor at z=0.00 (want 0)",
     "centered": "footprint center x=0.16 y=-0.02",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
@@ -78678,11 +78585,11 @@
   "size_studs": {
    "x": 1.36,
    "y": 1.24,
-   "z": 1.86
+   "z": 1.85
   },
   "size_roblox": [
    1.36,
-   1.86,
+   1.85,
    1.24
   ],
   "pivot": "base center (floor contact)",
@@ -78838,8 +78745,7 @@
    ],
    "qa_accepted": {
     "shared corners": 8,
-    "back to back": 20,
-    "pivot off the floor": 1
+    "back to back": 20
    },
    "checks": {
     "budget": "4354/4700 tris",
@@ -78847,7 +78753,7 @@
     "material": "one material (CleanACat_Palette)",
     "uv": "2733 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
-    "pivot": "floor at z=-0.01 (want 0)",
+    "pivot": "floor at z=0.00 (want 0)",
     "centered": "footprint center x=0.16 y=-0.02",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
@@ -79865,11 +79771,11 @@
   "size_studs": {
    "x": 1.36,
    "y": 1.24,
-   "z": 1.86
+   "z": 1.85
   },
   "size_roblox": [
    1.36,
-   1.86,
+   1.85,
    1.24
   ],
   "pivot": "base center (floor contact)",
@@ -80025,8 +79931,7 @@
    ],
    "qa_accepted": {
     "shared corners": 8,
-    "back to back": 20,
-    "pivot off the floor": 1
+    "back to back": 20
    },
    "checks": {
     "budget": "4258/4700 tris",
@@ -80034,7 +79939,7 @@
     "material": "one material (CleanACat_Palette)",
     "uv": "2685 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
-    "pivot": "floor at z=-0.01 (want 0)",
+    "pivot": "floor at z=0.00 (want 0)",
     "centered": "footprint center x=0.16 y=-0.02",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
@@ -81070,11 +80975,11 @@
   "size_studs": {
    "x": 1.36,
    "y": 1.24,
-   "z": 1.86
+   "z": 1.85
   },
   "size_roblox": [
    1.36,
-   1.86,
+   1.85,
    1.24
   ],
   "pivot": "base center (floor contact)",
@@ -81234,8 +81139,7 @@
    ],
    "qa_accepted": {
     "shared corners": 8,
-    "back to back": 20,
-    "pivot off the floor": 1
+    "back to back": 20
    },
    "checks": {
     "budget": "4332/5200 tris",
@@ -81243,7 +81147,7 @@
     "material": "one material (CleanACat_Palette)",
     "uv": "2733 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
-    "pivot": "floor at z=-0.01 (want 0)",
+    "pivot": "floor at z=0.00 (want 0)",
     "centered": "footprint center x=0.16 y=-0.02",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
@@ -82282,11 +82186,11 @@
   "size_studs": {
    "x": 1.36,
    "y": 1.24,
-   "z": 1.86
+   "z": 1.85
   },
   "size_roblox": [
    1.36,
-   1.86,
+   1.85,
    1.24
   ],
   "pivot": "base center (floor contact)",
@@ -82442,8 +82346,7 @@
    ],
    "qa_accepted": {
     "shared corners": 8,
-    "back to back": 20,
-    "pivot off the floor": 1
+    "back to back": 20
    },
    "checks": {
     "budget": "4272/4700 tris",
@@ -82451,7 +82354,7 @@
     "material": "one material (CleanACat_Palette)",
     "uv": "2687 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
-    "pivot": "floor at z=-0.01 (want 0)",
+    "pivot": "floor at z=0.00 (want 0)",
     "centered": "footprint center x=0.16 y=-0.02",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
@@ -83497,11 +83400,11 @@
   "size_studs": {
    "x": 1.36,
    "y": 1.24,
-   "z": 1.86
+   "z": 1.85
   },
   "size_roblox": [
    1.36,
-   1.86,
+   1.85,
    1.24
   ],
   "pivot": "base center (floor contact)",
@@ -83665,8 +83568,7 @@
    ],
    "qa_accepted": {
     "shared corners": 8,
-    "back to back": 20,
-    "pivot off the floor": 1
+    "back to back": 20
    },
    "checks": {
     "budget": "4258/4700 tris",
@@ -83674,7 +83576,7 @@
     "material": "one material (CleanACat_Palette)",
     "uv": "2685 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
-    "pivot": "floor at z=-0.01 (want 0)",
+    "pivot": "floor at z=0.00 (want 0)",
     "centered": "footprint center x=0.16 y=-0.02",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
@@ -84738,11 +84640,11 @@
   "size_studs": {
    "x": 1.36,
    "y": 1.24,
-   "z": 2.1
+   "z": 2.09
   },
   "size_roblox": [
    1.36,
-   2.1,
+   2.09,
    1.24
   ],
   "pivot": "base center (floor contact)",
@@ -84902,8 +84804,7 @@
    ],
    "qa_accepted": {
     "shared corners": 8,
-    "back to back": 20,
-    "pivot off the floor": 1
+    "back to back": 20
    },
    "checks": {
     "budget": "4630/5200 tris",
@@ -84911,7 +84812,7 @@
     "material": "one material (CleanACat_Palette)",
     "uv": "2907 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
-    "pivot": "floor at z=-0.01 (want 0)",
+    "pivot": "floor at z=0.00 (want 0)",
     "centered": "footprint center x=0.16 y=-0.02",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
@@ -85948,11 +85849,11 @@
   "size_studs": {
    "x": 1.36,
    "y": 1.24,
-   "z": 1.86
+   "z": 1.85
   },
   "size_roblox": [
    1.36,
-   1.86,
+   1.85,
    1.24
   ],
   "pivot": "base center (floor contact)",
@@ -86108,8 +86009,7 @@
    ],
    "qa_accepted": {
     "shared corners": 8,
-    "back to back": 20,
-    "pivot off the floor": 1
+    "back to back": 20
    },
    "checks": {
     "budget": "4258/4700 tris",
@@ -86117,7 +86017,7 @@
     "material": "one material (CleanACat_Palette)",
     "uv": "2685 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
-    "pivot": "floor at z=-0.01 (want 0)",
+    "pivot": "floor at z=0.00 (want 0)",
     "centered": "footprint center x=0.16 y=-0.02",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
@@ -87132,11 +87032,11 @@
   "size_studs": {
    "x": 1.36,
    "y": 1.24,
-   "z": 1.86
+   "z": 1.85
   },
   "size_roblox": [
    1.36,
-   1.86,
+   1.85,
    1.24
   ],
   "pivot": "base center (floor contact)",
@@ -87292,8 +87192,7 @@
    ],
    "qa_accepted": {
     "shared corners": 7,
-    "back to back": 20,
-    "pivot off the floor": 1
+    "back to back": 20
    },
    "checks": {
     "budget": "4332/4700 tris",
@@ -87301,7 +87200,7 @@
     "material": "one material (CleanACat_Palette)",
     "uv": "2717 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
-    "pivot": "floor at z=-0.01 (want 0)",
+    "pivot": "floor at z=0.00 (want 0)",
     "centered": "footprint center x=0.16 y=-0.02",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
@@ -88343,11 +88242,11 @@
   "size_studs": {
    "x": 1.36,
    "y": 1.24,
-   "z": 2.0
+   "z": 1.99
   },
   "size_roblox": [
    1.36,
-   2.0,
+   1.99,
    1.24
   ],
   "pivot": "base center (floor contact)",
@@ -88507,8 +88406,7 @@
    ],
    "qa_accepted": {
     "shared corners": 7,
-    "back to back": 20,
-    "pivot off the floor": 1
+    "back to back": 20
    },
    "checks": {
     "budget": "4524/5200 tris",
@@ -88516,7 +88414,7 @@
     "material": "one material (CleanACat_Palette)",
     "uv": "2841 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
-    "pivot": "floor at z=-0.01 (want 0)",
+    "pivot": "floor at z=0.00 (want 0)",
     "centered": "footprint center x=0.16 y=-0.02",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
@@ -89599,11 +89497,11 @@
   "size_studs": {
    "x": 1.36,
    "y": 1.24,
-   "z": 2.14
+   "z": 2.12
   },
   "size_roblox": [
    1.36,
-   2.14,
+   2.12,
    1.24
   ],
   "pivot": "base center (floor contact)",
@@ -89767,8 +89665,7 @@
    ],
    "qa_accepted": {
     "shared corners": 7,
-    "back to back": 20,
-    "pivot off the floor": 1
+    "back to back": 20
    },
    "checks": {
     "budget": "4600/5800 tris",
@@ -89776,7 +89673,7 @@
     "material": "one material (CleanACat_Palette)",
     "uv": "2879 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
-    "pivot": "floor at z=-0.01 (want 0)",
+    "pivot": "floor at z=0.00 (want 0)",
     "centered": "footprint center x=0.16 y=-0.02",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
@@ -90881,11 +90778,11 @@
   "size_studs": {
    "x": 1.58,
    "y": 1.27,
-   "z": 2.27
+   "z": 2.26
   },
   "size_roblox": [
    1.58,
-   2.27,
+   2.26,
    1.27
   ],
   "pivot": "base center (floor contact)",
@@ -91047,8 +90944,7 @@
    "warnings": [],
    "qa_accepted": {
     "shared corners": 7,
-    "back to back": 20,
-    "pivot off the floor": 1
+    "back to back": 20
    },
    "checks": {
     "budget": "4846/5800 tris",
@@ -91056,7 +90952,7 @@
     "material": "one material (CleanACat_Palette)",
     "uv": "2995 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
-    "pivot": "floor at z=-0.01 (want 0)",
+    "pivot": "floor at z=0.00 (want 0)",
     "centered": "footprint center x=0.05 y=-0.04",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
@@ -92115,11 +92011,11 @@
   "size_studs": {
    "x": 1.36,
    "y": 1.24,
-   "z": 1.86
+   "z": 1.85
   },
   "size_roblox": [
    1.36,
-   1.86,
+   1.85,
    1.24
   ],
   "pivot": "base center (floor contact)",
@@ -92275,8 +92171,7 @@
    ],
    "qa_accepted": {
     "shared corners": 8,
-    "back to back": 20,
-    "pivot off the floor": 1
+    "back to back": 20
    },
    "checks": {
     "budget": "4258/4700 tris",
@@ -92284,7 +92179,7 @@
     "material": "one material (CleanACat_Palette)",
     "uv": "2685 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
-    "pivot": "floor at z=-0.01 (want 0)",
+    "pivot": "floor at z=0.00 (want 0)",
     "centered": "footprint center x=0.16 y=-0.02",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
@@ -93315,11 +93210,11 @@
   "size_studs": {
    "x": 1.36,
    "y": 1.24,
-   "z": 1.9
+   "z": 1.89
   },
   "size_roblox": [
    1.36,
-   1.9,
+   1.89,
    1.24
   ],
   "pivot": "base center (floor contact)",
@@ -93479,8 +93374,7 @@
    ],
    "qa_accepted": {
     "shared corners": 8,
-    "back to back": 20,
-    "pivot off the floor": 1
+    "back to back": 20
    },
    "checks": {
     "budget": "4386/5200 tris",
@@ -93488,7 +93382,7 @@
     "material": "one material (CleanACat_Palette)",
     "uv": "2767 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
-    "pivot": "floor at z=-0.01 (want 0)",
+    "pivot": "floor at z=0.00 (want 0)",
     "centered": "footprint center x=0.16 y=-0.02",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
@@ -95751,11 +95645,11 @@
   "size_studs": {
    "x": 1.36,
    "y": 1.24,
-   "z": 1.86
+   "z": 1.85
   },
   "size_roblox": [
    1.36,
-   1.86,
+   1.85,
    1.24
   ],
   "pivot": "base center (floor contact)",
@@ -95911,8 +95805,7 @@
    ],
    "qa_accepted": {
     "shared corners": 7,
-    "back to back": 20,
-    "pivot off the floor": 1
+    "back to back": 20
    },
    "checks": {
     "budget": "4332/4700 tris",
@@ -95920,7 +95813,7 @@
     "material": "one material (CleanACat_Palette)",
     "uv": "2717 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
-    "pivot": "floor at z=-0.01 (want 0)",
+    "pivot": "floor at z=0.00 (want 0)",
     "centered": "footprint center x=0.16 y=-0.02",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
@@ -98231,11 +98124,11 @@
   "size_studs": {
    "x": 1.36,
    "y": 1.24,
-   "z": 1.86
+   "z": 1.85
   },
   "size_roblox": [
    1.36,
-   1.86,
+   1.85,
    1.24
   ],
   "pivot": "base center (floor contact)",
@@ -98395,8 +98288,7 @@
    ],
    "qa_accepted": {
     "shared corners": 7,
-    "back to back": 20,
-    "pivot off the floor": 1
+    "back to back": 20
    },
    "checks": {
     "budget": "4332/4700 tris",
@@ -98404,7 +98296,7 @@
     "material": "one material (CleanACat_Palette)",
     "uv": "2717 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
-    "pivot": "floor at z=-0.01 (want 0)",
+    "pivot": "floor at z=0.00 (want 0)",
     "centered": "footprint center x=0.16 y=-0.02",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
@@ -99449,11 +99341,11 @@
   "size_studs": {
    "x": 1.4,
    "y": 1.24,
-   "z": 1.86
+   "z": 1.85
   },
   "size_roblox": [
    1.4,
-   1.86,
+   1.85,
    1.24
   ],
   "pivot": "base center (floor contact)",
@@ -99613,8 +99505,7 @@
    ],
    "qa_accepted": {
     "shared corners": 8,
-    "back to back": 20,
-    "pivot off the floor": 1
+    "back to back": 20
    },
    "checks": {
     "budget": "4426/5200 tris",
@@ -99622,7 +99513,7 @@
     "material": "one material (CleanACat_Palette)",
     "uv": "2793 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
-    "pivot": "floor at z=-0.01 (want 0)",
+    "pivot": "floor at z=0.00 (want 0)",
     "centered": "footprint center x=0.14 y=-0.02",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
@@ -101975,11 +101866,11 @@
   "size_studs": {
    "x": 1.36,
    "y": 1.24,
-   "z": 1.86
+   "z": 1.85
   },
   "size_roblox": [
    1.36,
-   1.86,
+   1.85,
    1.24
   ],
   "pivot": "base center (floor contact)",
@@ -102139,8 +102030,7 @@
    ],
    "qa_accepted": {
     "shared corners": 7,
-    "back to back": 20,
-    "pivot off the floor": 1
+    "back to back": 20
    },
    "checks": {
     "budget": "4332/4700 tris",
@@ -102148,7 +102038,7 @@
     "material": "one material (CleanACat_Palette)",
     "uv": "2717 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
-    "pivot": "floor at z=-0.01 (want 0)",
+    "pivot": "floor at z=0.00 (want 0)",
     "centered": "footprint center x=0.16 y=-0.02",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
@@ -103168,11 +103058,11 @@
   "size_studs": {
    "x": 1.36,
    "y": 1.24,
-   "z": 1.86
+   "z": 1.85
   },
   "size_roblox": [
    1.36,
-   1.86,
+   1.85,
    1.24
   ],
   "pivot": "base center (floor contact)",
@@ -103324,8 +103214,7 @@
    ],
    "qa_accepted": {
     "shared corners": 8,
-    "back to back": 20,
-    "pivot off the floor": 1
+    "back to back": 20
    },
    "checks": {
     "budget": "4234/4700 tris",
@@ -103333,7 +103222,7 @@
     "material": "one material (CleanACat_Palette)",
     "uv": "2673 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
-    "pivot": "floor at z=-0.01 (want 0)",
+    "pivot": "floor at z=0.00 (want 0)",
     "centered": "footprint center x=0.16 y=-0.02",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
@@ -104357,11 +104246,11 @@
   "size_studs": {
    "x": 1.36,
    "y": 1.24,
-   "z": 1.89
+   "z": 1.88
   },
   "size_roblox": [
    1.36,
-   1.89,
+   1.88,
    1.24
   ],
   "pivot": "base center (floor contact)",
@@ -104521,8 +104410,7 @@
    ],
    "qa_accepted": {
     "shared corners": 8,
-    "back to back": 20,
-    "pivot off the floor": 1
+    "back to back": 20
    },
    "checks": {
     "budget": "4318/5200 tris",
@@ -104530,7 +104418,7 @@
     "material": "one material (CleanACat_Palette)",
     "uv": "2715 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
-    "pivot": "floor at z=-0.01 (want 0)",
+    "pivot": "floor at z=0.00 (want 0)",
     "centered": "footprint center x=0.16 y=-0.02",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
@@ -105605,11 +105493,11 @@
   "size_studs": {
    "x": 1.36,
    "y": 1.24,
-   "z": 1.96
+   "z": 1.95
   },
   "size_roblox": [
    1.36,
-   1.96,
+   1.95,
    1.24
   ],
   "pivot": "base center (floor contact)",
@@ -105773,8 +105661,7 @@
    ],
    "qa_accepted": {
     "shared corners": 8,
-    "back to back": 20,
-    "pivot off the floor": 1
+    "back to back": 20
    },
    "checks": {
     "budget": "4606/5200 tris",
@@ -105782,7 +105669,7 @@
     "material": "one material (CleanACat_Palette)",
     "uv": "2875 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
-    "pivot": "floor at z=-0.01 (want 0)",
+    "pivot": "floor at z=0.00 (want 0)",
     "centered": "footprint center x=0.16 y=-0.02",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
@@ -108229,8 +108116,7 @@
    ],
    "qa_accepted": {
     "shared corners": 7,
-    "back to back": 20,
-    "pivot off the floor": 1
+    "back to back": 20
    },
    "checks": {
     "budget": "5132/5800 tris",
@@ -108238,7 +108124,7 @@
     "material": "one material (CleanACat_Palette)",
     "uv": "3221 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
-    "pivot": "floor at z=-0.01 (want 0)",
+    "pivot": "floor at z=0.00 (want 0)",
     "centered": "footprint center x=0.07 y=-0.04",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
@@ -109294,11 +109180,11 @@
   "size_studs": {
    "x": 1.37,
    "y": 1.24,
-   "z": 1.86
+   "z": 1.85
   },
   "size_roblox": [
    1.37,
-   1.86,
+   1.85,
    1.24
   ],
   "pivot": "base center (floor contact)",
@@ -109454,8 +109340,7 @@
    ],
    "qa_accepted": {
     "shared corners": 8,
-    "back to back": 20,
-    "pivot off the floor": 1
+    "back to back": 20
    },
    "checks": {
     "budget": "4270/4700 tris",
@@ -109463,7 +109348,7 @@
     "material": "one material (CleanACat_Palette)",
     "uv": "2691 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
-    "pivot": "floor at z=-0.01 (want 0)",
+    "pivot": "floor at z=0.00 (want 0)",
     "centered": "footprint center x=0.15 y=-0.02",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
@@ -110485,11 +110370,11 @@
   "size_studs": {
    "x": 1.36,
    "y": 1.24,
-   "z": 1.86
+   "z": 1.85
   },
   "size_roblox": [
    1.36,
-   1.86,
+   1.85,
    1.24
   ],
   "pivot": "base center (floor contact)",
@@ -110645,8 +110530,7 @@
    ],
    "qa_accepted": {
     "shared corners": 7,
-    "back to back": 20,
-    "pivot off the floor": 1
+    "back to back": 20
    },
    "checks": {
     "budget": "4332/4700 tris",
@@ -110654,7 +110538,7 @@
     "material": "one material (CleanACat_Palette)",
     "uv": "2717 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
-    "pivot": "floor at z=-0.01 (want 0)",
+    "pivot": "floor at z=0.00 (want 0)",
     "centered": "footprint center x=0.16 y=-0.02",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
@@ -111676,11 +111560,11 @@
   "size_studs": {
    "x": 1.36,
    "y": 1.24,
-   "z": 2.05
+   "z": 2.03
   },
   "size_roblox": [
    1.36,
-   2.05,
+   2.03,
    1.24
   ],
   "pivot": "base center (floor contact)",
@@ -111836,8 +111720,7 @@
    ],
    "qa_accepted": {
     "shared corners": 8,
-    "back to back": 20,
-    "pivot off the floor": 1
+    "back to back": 20
    },
    "checks": {
     "budget": "4326/5200 tris",
@@ -111845,7 +111728,7 @@
     "material": "one material (CleanACat_Palette)",
     "uv": "2735 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
-    "pivot": "floor at z=-0.01 (want 0)",
+    "pivot": "floor at z=0.00 (want 0)",
     "centered": "footprint center x=0.16 y=-0.02",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
@@ -112866,11 +112749,11 @@
   "size_studs": {
    "x": 1.36,
    "y": 1.24,
-   "z": 1.86
+   "z": 1.85
   },
   "size_roblox": [
    1.36,
-   1.86,
+   1.85,
    1.24
   ],
   "pivot": "base center (floor contact)",
@@ -113026,8 +112909,7 @@
    ],
    "qa_accepted": {
     "shared corners": 8,
-    "back to back": 20,
-    "pivot off the floor": 1
+    "back to back": 20
    },
    "checks": {
     "budget": "4234/4700 tris",
@@ -113035,7 +112917,7 @@
     "material": "one material (CleanACat_Palette)",
     "uv": "2673 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
-    "pivot": "floor at z=-0.01 (want 0)",
+    "pivot": "floor at z=0.00 (want 0)",
     "centered": "footprint center x=0.16 y=-0.02",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
@@ -114037,11 +113919,11 @@
   "size_studs": {
    "x": 1.36,
    "y": 1.24,
-   "z": 1.86
+   "z": 1.85
   },
   "size_roblox": [
    1.36,
-   1.86,
+   1.85,
    1.24
   ],
   "pivot": "base center (floor contact)",
@@ -114193,8 +114075,7 @@
    ],
    "qa_accepted": {
     "shared corners": 8,
-    "back to back": 20,
-    "pivot off the floor": 1
+    "back to back": 20
    },
    "checks": {
     "budget": "4234/4700 tris",
@@ -114202,7 +114083,7 @@
     "material": "one material (CleanACat_Palette)",
     "uv": "2673 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
-    "pivot": "floor at z=-0.01 (want 0)",
+    "pivot": "floor at z=0.00 (want 0)",
     "centered": "footprint center x=0.16 y=-0.02",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
@@ -116492,11 +116373,11 @@
   "size_studs": {
    "x": 1.36,
    "y": 1.24,
-   "z": 1.97
+   "z": 1.96
   },
   "size_roblox": [
    1.36,
-   1.97,
+   1.96,
    1.24
   ],
   "pivot": "base center (floor contact)",
@@ -116660,8 +116541,7 @@
    ],
    "qa_accepted": {
     "shared corners": 8,
-    "back to back": 20,
-    "pivot off the floor": 1
+    "back to back": 20
    },
    "checks": {
     "budget": "4530/5200 tris",
@@ -116669,7 +116549,7 @@
     "material": "one material (CleanACat_Palette)",
     "uv": "2869 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
-    "pivot": "floor at z=-0.01 (want 0)",
+    "pivot": "floor at z=0.00 (want 0)",
     "centered": "footprint center x=0.16 y=-0.02",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
@@ -117737,11 +117617,11 @@
   "size_studs": {
    "x": 1.36,
    "y": 1.24,
-   "z": 2.02
+   "z": 2.0
   },
   "size_roblox": [
    1.36,
-   2.02,
+   2.0,
    1.24
   ],
   "pivot": "base center (floor contact)",
@@ -117901,8 +117781,7 @@
    ],
    "qa_accepted": {
     "shared corners": 8,
-    "back to back": 20,
-    "pivot off the floor": 1
+    "back to back": 20
    },
    "checks": {
     "budget": "4538/5200 tris",
@@ -117910,7 +117789,7 @@
     "material": "one material (CleanACat_Palette)",
     "uv": "2841 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
-    "pivot": "floor at z=-0.01 (want 0)",
+    "pivot": "floor at z=0.00 (want 0)",
     "centered": "footprint center x=0.16 y=-0.02",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
@@ -118977,11 +118856,11 @@
   "size_studs": {
    "x": 1.53,
    "y": 1.24,
-   "z": 2.26
+   "z": 2.25
   },
   "size_roblox": [
    1.53,
-   2.26,
+   2.25,
    1.24
   ],
   "pivot": "base center (floor contact)",
@@ -119141,8 +119020,7 @@
    ],
    "qa_accepted": {
     "shared corners": 8,
-    "back to back": 20,
-    "pivot off the floor": 1
+    "back to back": 20
    },
    "checks": {
     "budget": "4634/5800 tris",
@@ -119150,7 +119028,7 @@
     "material": "one material (CleanACat_Palette)",
     "uv": "2913 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
-    "pivot": "floor at z=-0.01 (want 0)",
+    "pivot": "floor at z=0.00 (want 0)",
     "centered": "footprint center x=0.07 y=-0.02",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
@@ -120225,11 +120103,11 @@
   "size_studs": {
    "x": 1.48,
    "y": 1.83,
-   "z": 2.3
+   "z": 2.29
   },
   "size_roblox": [
    1.48,
-   2.3,
+   2.29,
    1.83
   ],
   "pivot": "base center (floor contact)",
@@ -120385,8 +120263,7 @@
    ],
    "qa_accepted": {
     "shared corners": 8,
-    "back to back": 20,
-    "pivot off the floor": 1
+    "back to back": 20
    },
    "checks": {
     "budget": "4838/5800 tris",
@@ -120394,7 +120271,7 @@
     "material": "one material (CleanACat_Palette)",
     "uv": "3015 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
-    "pivot": "floor at z=-0.01 (want 0)",
+    "pivot": "floor at z=0.00 (want 0)",
     "centered": "footprint center x=0.10 y=0.24",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
@@ -121437,11 +121314,11 @@
   "size_studs": {
    "x": 1.37,
    "y": 1.24,
-   "z": 1.86
+   "z": 1.85
   },
   "size_roblox": [
    1.37,
-   1.86,
+   1.85,
    1.24
   ],
   "pivot": "base center (floor contact)",
@@ -121597,8 +121474,7 @@
    ],
    "qa_accepted": {
     "shared corners": 8,
-    "back to back": 20,
-    "pivot off the floor": 1
+    "back to back": 20
    },
    "checks": {
     "budget": "4270/4700 tris",
@@ -121606,7 +121482,7 @@
     "material": "one material (CleanACat_Palette)",
     "uv": "2691 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
-    "pivot": "floor at z=-0.01 (want 0)",
+    "pivot": "floor at z=0.00 (want 0)",
     "centered": "footprint center x=0.15 y=-0.02",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
@@ -122549,11 +122425,11 @@
   "size_studs": {
    "x": 1.36,
    "y": 1.24,
-   "z": 1.86
+   "z": 1.85
   },
   "size_roblox": [
    1.36,
-   1.86,
+   1.85,
    1.24
   ],
   "pivot": "base center (floor contact)",
@@ -122693,8 +122569,7 @@
    ],
    "qa_accepted": {
     "shared corners": 8,
-    "back to back": 20,
-    "pivot off the floor": 1
+    "back to back": 20
    },
    "checks": {
     "budget": "3582/4700 tris",
@@ -122702,7 +122577,7 @@
     "material": "one material (CleanACat_Palette)",
     "uv": "2257 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
-    "pivot": "floor at z=-0.01 (want 0)",
+    "pivot": "floor at z=0.00 (want 0)",
     "centered": "footprint center x=0.16 y=-0.02",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
@@ -123650,11 +123525,11 @@
   "size_studs": {
    "x": 1.36,
    "y": 1.24,
-   "z": 2.29
+   "z": 2.28
   },
   "size_roblox": [
    1.36,
-   2.29,
+   2.28,
    1.24
   ],
   "pivot": "base center (floor contact)",
@@ -123814,8 +123689,7 @@
    ],
    "qa_accepted": {
     "shared corners": 7,
-    "back to back": 20,
-    "pivot off the floor": 1
+    "back to back": 20
    },
    "checks": {
     "budget": "4778/5800 tris",
@@ -123823,7 +123697,7 @@
     "material": "one material (CleanACat_Palette)",
     "uv": "2997 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
-    "pivot": "floor at z=-0.01 (want 0)",
+    "pivot": "floor at z=0.00 (want 0)",
     "centered": "footprint center x=0.16 y=-0.02",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
@@ -126181,11 +126055,11 @@
   "size_studs": {
    "x": 1.43,
    "y": 1.33,
-   "z": 1.97
+   "z": 1.96
   },
   "size_roblox": [
    1.43,
-   1.97,
+   1.96,
    1.33
   ],
   "pivot": "base center (floor contact)",
@@ -126345,8 +126219,7 @@
    ],
    "qa_accepted": {
     "shared corners": 7,
-    "back to back": 20,
-    "pivot off the floor": 1
+    "back to back": 20
    },
    "checks": {
     "budget": "4492/5200 tris",
@@ -126354,7 +126227,7 @@
     "material": "one material (CleanACat_Palette)",
     "uv": "2823 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
-    "pivot": "floor at z=-0.01 (want 0)",
+    "pivot": "floor at z=0.00 (want 0)",
     "centered": "footprint center x=0.12 y=-0.07",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
@@ -127415,11 +127288,11 @@
   "size_studs": {
    "x": 1.36,
    "y": 1.24,
-   "z": 2.05
+   "z": 2.04
   },
   "size_roblox": [
    1.36,
-   2.05,
+   2.04,
    1.24
   ],
   "pivot": "base center (floor contact)",
@@ -127579,8 +127452,7 @@
    ],
    "qa_accepted": {
     "shared corners": 8,
-    "back to back": 20,
-    "pivot off the floor": 1
+    "back to back": 20
    },
    "checks": {
     "budget": "4584/5200 tris",
@@ -127588,7 +127460,7 @@
     "material": "one material (CleanACat_Palette)",
     "uv": "2929 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
-    "pivot": "floor at z=-0.01 (want 0)",
+    "pivot": "floor at z=0.00 (want 0)",
     "centered": "footprint center x=0.16 y=-0.02",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
@@ -128614,11 +128486,11 @@
   "size_studs": {
    "x": 1.36,
    "y": 1.24,
-   "z": 1.97
+   "z": 1.96
   },
   "size_roblox": [
    1.36,
-   1.97,
+   1.96,
    1.24
   ],
   "pivot": "base center (floor contact)",
@@ -128770,8 +128642,7 @@
    ],
    "qa_accepted": {
     "shared corners": 8,
-    "back to back": 20,
-    "pivot off the floor": 1
+    "back to back": 20
    },
    "checks": {
     "budget": "4246/4700 tris",
@@ -128779,7 +128650,7 @@
     "material": "one material (CleanACat_Palette)",
     "uv": "2683 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
-    "pivot": "floor at z=-0.01 (want 0)",
+    "pivot": "floor at z=0.00 (want 0)",
     "centered": "footprint center x=0.16 y=-0.02",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
@@ -129809,11 +129680,11 @@
   "size_studs": {
    "x": 1.36,
    "y": 1.24,
-   "z": 1.86
+   "z": 1.85
   },
   "size_roblox": [
    1.36,
-   1.86,
+   1.85,
    1.24
   ],
   "pivot": "base center (floor contact)",
@@ -129977,8 +129848,7 @@
    ],
    "qa_accepted": {
     "shared corners": 8,
-    "back to back": 20,
-    "pivot off the floor": 1
+    "back to back": 20
    },
    "checks": {
     "budget": "4258/4700 tris",
@@ -129986,7 +129856,7 @@
     "material": "one material (CleanACat_Palette)",
     "uv": "2685 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
-    "pivot": "floor at z=-0.01 (want 0)",
+    "pivot": "floor at z=0.00 (want 0)",
     "centered": "footprint center x=0.16 y=-0.02",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
@@ -131041,11 +130911,11 @@
   "size_studs": {
    "x": 1.36,
    "y": 1.24,
-   "z": 1.86
+   "z": 1.85
   },
   "size_roblox": [
    1.36,
-   1.86,
+   1.85,
    1.24
   ],
   "pivot": "base center (floor contact)",
@@ -131205,8 +131075,7 @@
    ],
    "qa_accepted": {
     "shared corners": 8,
-    "back to back": 20,
-    "pivot off the floor": 1
+    "back to back": 20
    },
    "checks": {
     "budget": "4258/4700 tris",
@@ -131214,7 +131083,7 @@
     "material": "one material (CleanACat_Palette)",
     "uv": "2685 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
-    "pivot": "floor at z=-0.01 (want 0)",
+    "pivot": "floor at z=0.00 (want 0)",
     "centered": "footprint center x=0.16 y=-0.02",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
@@ -132243,11 +132112,11 @@
   "size_studs": {
    "x": 1.36,
    "y": 1.24,
-   "z": 1.86
+   "z": 1.85
   },
   "size_roblox": [
    1.36,
-   1.86,
+   1.85,
    1.24
   ],
   "pivot": "base center (floor contact)",
@@ -132403,8 +132272,7 @@
    ],
    "qa_accepted": {
     "shared corners": 7,
-    "back to back": 20,
-    "pivot off the floor": 1
+    "back to back": 20
    },
    "checks": {
     "budget": "4332/4700 tris",
@@ -132412,7 +132280,7 @@
     "material": "one material (CleanACat_Palette)",
     "uv": "2717 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
-    "pivot": "floor at z=-0.01 (want 0)",
+    "pivot": "floor at z=0.00 (want 0)",
     "centered": "footprint center x=0.16 y=-0.02",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
@@ -135869,11 +135737,11 @@
   "size_studs": {
    "x": 1.36,
    "y": 1.24,
-   "z": 1.86
+   "z": 1.85
   },
   "size_roblox": [
    1.36,
-   1.86,
+   1.85,
    1.24
   ],
   "pivot": "base center (floor contact)",
@@ -136033,8 +135901,7 @@
    ],
    "qa_accepted": {
     "shared corners": 7,
-    "back to back": 20,
-    "pivot off the floor": 1
+    "back to back": 20
    },
    "checks": {
     "budget": "4332/4700 tris",
@@ -136042,7 +135909,7 @@
     "material": "one material (CleanACat_Palette)",
     "uv": "2717 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
-    "pivot": "floor at z=-0.01 (want 0)",
+    "pivot": "floor at z=0.00 (want 0)",
     "centered": "footprint center x=0.16 y=-0.02",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
@@ -142049,7 +141916,7 @@
   ],
   "triangles": 900,
   "budget": 950,
-  "parts": 47,
+  "parts": 39,
   "size_studs": {
    "x": 1.44,
    "y": 2.08,
@@ -142094,7 +141961,7 @@
   ],
   "triangles": 712,
   "budget": 950,
-  "parts": 44,
+  "parts": 36,
   "size_studs": {
    "x": 1.47,
    "y": 2.08,
@@ -142139,7 +142006,7 @@
   ],
   "triangles": 630,
   "budget": 950,
-  "parts": 62,
+  "parts": 46,
   "size_studs": {
    "x": 1.46,
    "y": 2.08,
@@ -142184,7 +142051,7 @@
   ],
   "triangles": 592,
   "budget": 950,
-  "parts": 64,
+  "parts": 48,
   "size_studs": {
    "x": 1.44,
    "y": 2.08,
@@ -143129,6 +142996,57 @@
    }
   },
   "preview": "docs/concepts/clean-a-cat/previews/CleanACat_Prop_FoamPuff3.png"
+ },
+ {
+  "name": "CleanACat_Prop_FreePetSign",
+  "category": "Prop",
+  "module": "free_pet_sign",
+  "objects": [
+   "CleanACat_Prop_FreePetSign",
+   "CleanACat_Prop_FreePetSign_Screen",
+   "CleanACat_Prop_FreePetSign_Lid_Swing",
+   "CleanACat_Prop_FreePetSign_Glow",
+   "CleanACat_Prop_FreePetSign_Bulbs_Glow",
+   "CleanACat_Prop_FreePetSign_Barrier"
+  ],
+  "triangles": 620,
+  "budget": 2000,
+  "parts": 49,
+  "size_studs": {
+   "x": 10.0,
+   "y": 7.55,
+   "z": 10.86
+  },
+  "size_roblox": [
+   10.0,
+   10.86,
+   7.55
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [
+    "centered"
+   ],
+   "qa_accepted": {
+    "shared corners": 1,
+    "back to back": 2
+   },
+   "checks": {
+    "budget": "620/2000 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "322 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=0.00 (want 0)",
+    "centered": "footprint center x=0.00 y=0.28",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  },
+  "preview": "docs/concepts/clean-a-cat/previews/CleanACat_Prop_FreePetSign.png"
  },
  {
   "name": "CleanACat_Prop_FreePetStand",
@@ -147524,7 +147442,6 @@
   "objects": [
    "CleanACat_Area_TownRing",
    "CleanACat_Area_TownRing_Square",
-   "CleanACat_Area_TownRing_Hills",
    "CleanACat_Area_TownRing_HillsFar_Decor",
    "CleanACat_Area_TownRing_Peaks_Decor",
    "CleanACat_Area_TownRing_Fountain",
@@ -147546,9 +147463,9 @@
    "CleanACat_Area_TownRing_Gate6_Screen",
    "CleanACat_Area_TownRing_Barrier"
   ],
-  "triangles": 39656,
+  "triangles": 37036,
   "budget": 40000,
-  "parts": 1808,
+  "parts": 1671,
   "size_studs": {
    "x": 1603.55,
    "y": 1600.36,
@@ -147573,10 +147490,10 @@
     "pivot off the floor": 1
    },
    "checks": {
-    "budget": "39656/40000 tris",
+    "budget": "37036/40000 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "22984 faces on swatch centers",
+    "uv": "21552 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=-387.23 (want 0)",
     "centered": "footprint center x=0.00 y=-0.00",
@@ -148146,9 +148063,9 @@
    "CleanACat_Area_TownWinter_Street_Glow",
    "CleanACat_Area_TownWinter_Windows_Glow"
   ],
-  "triangles": 28468,
+  "triangles": 24940,
   "budget": 33000,
-  "parts": 1698,
+  "parts": 1488,
   "size_studs": {
    "x": 1282.0,
    "y": 1282.0,
@@ -148169,14 +148086,14 @@
    ],
    "qa_accepted": {
     "shared corners": 1,
-    "back to back": 11,
+    "back to back": 12,
     "pivot off the floor": 1
    },
    "checks": {
-    "budget": "28468/33000 tris",
+    "budget": "24940/33000 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "15740 faces on swatch centers",
+    "uv": "13832 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=-140.29 (want 0)",
     "centered": "footprint center x=0.00 y=0.00",

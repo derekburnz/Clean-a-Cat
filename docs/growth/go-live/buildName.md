@@ -1,0 +1,1 @@
+- `buildName` (issue 3939): client only, no save or remote change; needs `menuIcons`. May go live with the next live push once Derek has seen the Build button and window on dev with the word Build and the house and hammer picture.

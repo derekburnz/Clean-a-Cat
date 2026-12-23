@@ -15,8 +15,6 @@ local ThemeInsideRules = require(Shared:WaitForChild("ThemeInsideRules"))
 local ThemeOutsideRules = require(Shared:WaitForChild("ThemeOutsideRules"))
 local WallPatternRules = require(Shared:WaitForChild("WallPatternRules"))
 
-local SpaFill = require(script.Parent.SpaFill)
-
 local SpaInside = {}
 
 local KEY = "PassThemeInsideKey" -- on the theme model: what the pieces were built for
@@ -26,8 +24,6 @@ local painted: { [Model]: { Recolour } } = {} -- per theme model: the plot parts
 -- (issue 2833) per theme model: its own parts hidden under the papered walls (the Bubble wallpaper build's own paper
 -- and bubbles), with their transparency
 local hidden: { [Model]: { [BasePart]: number } } = {}
--- (wallFill, issue 3665) per theme model: the room its pieces were built for, to paint a fill drawn anew
-local rooms: { [Model]: ThemeInsideRules.Box } = {}
 
 -- Plot models that are the room itself, not things on its walls: never in the way of a piece.
 local ROOM_PARTS =
@@ -69,15 +65,7 @@ end
 
 -- What stands on or near the walls: the plot model's own decor (shown or waiting for its tier), the player's
 -- builds and stations. Not the room's shell, figures, workers or the theme itself.
-local function blockersOf(plot: Model, pivot: CFrame, fill: SpaFill.Fill?): { ThemeInsideRules.Box }
-	-- (wallFill, issue 3665) the old VIP doorway's wall piece is wall, not in the way; its picture still is
-	local wall: { [BasePart]: boolean } = {}
-	if fill then
-		wall[fill.body] = true
-		for _, part in fill.faces do
-			wall[part] = true
-		end
-	end
+local function blockersOf(plot: Model, pivot: CFrame): { ThemeInsideRules.Box }
 	local parts: { BasePart } = {}
 	for _, child in plot:GetChildren() do
 		if child:IsA("Model") and child.Name ~= "PassTheme" and not isRoom(child.Name) then
@@ -91,9 +79,7 @@ local function blockersOf(plot: Model, pivot: CFrame, fill: SpaFill.Fill?): { Th
 	end
 	local boxes: { ThemeInsideRules.Box } = {}
 	for _, part in parts do
-		if not wall[part] then
-			table.insert(boxes, boxOf(pivot, part))
-		end
+		table.insert(boxes, boxOf(pivot, part))
 	end
 	return boxes
 end
@@ -234,31 +220,6 @@ local function hangOverhead(into: Model, pivot: CFrame, name: string)
 	copy.Parent = into
 end
 
--- (wallFill, issue 3665) Paints the old VIP doorway fill's wainscot, rail and grooves as the plot's own (the look's
--- wall and trim colours), once per part. The fill is drawn anew with the plot's Stations folder while the look's
--- pieces stay, so this runs on every dress, not only when the pieces are built.
-local function paintFill(theme: Model, pivot: CFrame, item: string?, fill: SpaFill.Fill?)
-	local room = rooms[theme]
-	local list = painted[theme]
-	if fill == nil or room == nil or list == nil then
-		return
-	end
-	-- an old copy's entries stay until the look comes off (undress skips parts that are gone): a few parts a draw
-	local seen: { [BasePart]: boolean } = {}
-	for _, entry in list do
-		seen[entry.part] = true
-	end
-	for _, part in fill.faces do
-		if not seen[part] then
-			local paint = ThemeInsideRules.paint(boxOf(pivot, part), room, item)
-			if paint then
-				table.insert(list, { part = part, color = part.Color })
-				part.Color = paint
-			end
-		end
-	end
-end
-
 -- Takes the inside pieces out of `theme` and gives the plot's painted parts their own colours back. Safe to call
 -- for a theme that has none.
 function SpaInside.undress(theme: Model)
@@ -267,7 +228,6 @@ function SpaInside.undress(theme: Model)
 		old:Destroy()
 	end
 	theme:SetAttribute(KEY, nil)
-	rooms[theme] = nil
 	local gone = hidden[theme]
 	hidden[theme] = nil
 	if gone then
@@ -289,23 +249,21 @@ end
 -- Dresses `plot`'s inside for the worn look `item`, in a model inside `theme` (already standing in the plot).
 -- Nothing for a look that adds nothing inside. Called again when the plot is drawn again: the pieces are built anew
 -- only when what stands near the walls changed, so an outfit pick or a switch flip costs nothing here.
-function SpaInside.dress(plot: Model, theme: Model, item: string?)
+-- `split` is the switch roofSplit (issue 3924): only a roof look hangs an overhead model.
+function SpaInside.dress(plot: Model, theme: Model, item: string?, split: boolean?)
 	local colour = ThemeInsideRules.wallColor(item)
 	local decor = ThemeInsideRules.decor(item)
 	-- (overheadLooks, issue 3073) the look's own overhead model, while the switch is on; built for the walk-in
 	-- room's beams, so on that plot only
 	local overhead = if LiveFlags.isOn(ThemeInsideRules.OVERHEAD_FLAG) and SpaLayout.inside()
-		then ThemeInsideRules.overhead(item)
+		then ThemeInsideRules.overhead(item, split)
 		else nil
 	if colour == nil and decor == nil and overhead == nil then
 		SpaInside.undress(theme)
 		return
 	end
 	local pivot = plot:GetPivot()
-	local fill = SpaFill.of(plot)
-	local blockers: { ThemeInsideRules.Box } = if decor ~= nil
-		then blockersOf(plot, pivot, fill)
-		else {}
+	local blockers: { ThemeInsideRules.Box } = if decor ~= nil then blockersOf(plot, pivot) else {}
 	local sum = 0
 	for _, box in blockers do
 		sum += box.min.X + 2 * box.min.Y + 3 * box.min.Z + box.max.X + box.max.Y + box.max.Z
@@ -318,9 +276,8 @@ function SpaInside.dress(plot: Model, theme: Model, item: string?)
 	-- (paperBehind, issue 3745) a pattern look's pieces pass behind the wall decor
 	local behind = decor == "pattern" and LiveFlags.isOn(WallPatternRules.BEHIND_FLAG)
 	local key =
-		`{item}|{#blockers}|{math.floor(sum * 100 + 0.5)}|{#toPaint}|{ceiling ~= nil}|{overhead ~= nil}|{fill ~= nil}|{behind}`
+		`{item}|{#blockers}|{math.floor(sum * 100 + 0.5)}|{#toPaint}|{ceiling ~= nil}|{overhead ~= nil}|{behind}`
 	if theme:GetAttribute(KEY) == key and theme:FindFirstChild(ThemeInsideRules.MODEL) then
-		paintFill(theme, pivot, item, fill) -- (wallFill) a fill drawn anew since
 		return -- nothing near the walls moved, nothing new to paint
 	end
 	SpaInside.undress(theme)
@@ -329,10 +286,6 @@ function SpaInside.dress(plot: Model, theme: Model, item: string?)
 		if child:IsA("Model") and endsWith(child.Name, "_Wall") then
 			addParts(walls, child, true)
 		end
-	end
-	if fill then
-		-- (wallFill, issue 3665) the old VIP doorway's wall piece is back wall: a look's skin covers its face too
-		table.insert(walls, fill.body)
 	end
 	local boxes: { ThemeInsideRules.Box } = {}
 	for _, part in walls do
@@ -378,8 +331,6 @@ function SpaInside.dress(plot: Model, theme: Model, item: string?)
 			end
 		end
 		painted[theme] = list
-		rooms[theme] = room :: ThemeInsideRules.Box
-		paintFill(theme, pivot, item, fill)
 		for _, skin in ThemeInsideRules.skins(inners, room :: ThemeInsideRules.Box) do
 			local piece = newPart("CleanACat_Theme_Inside_Wall", colour)
 			piece.Size = skin.max - skin.min

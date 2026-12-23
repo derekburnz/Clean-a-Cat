@@ -946,6 +946,7 @@ local DEFAULT_SIZE = {
 -- Property defaults read before anything set them (class-agnostic; enough for the world code).
 local DEFAULTS = {
 	Transparency = 0,
+	LocalTransparencyModifier = 0,
 	Reflectance = 0,
 	Anchored = false,
 	CanCollide = true,
@@ -1007,7 +1008,12 @@ local function newInstance(className)
 	return self
 end
 
+-- (issue 3944) Counts every change to a child list, so the ray and overlap queries can keep their list of parts
+-- between calls (partsUnder) and know when it is stale.
+local treeVersion = 0
+
 local function removeChild(parent, child)
+	treeVersion += 1
 	local list = state[parent].children
 	for i = #list, 1, -1 do
 		if list[i] == child then
@@ -1036,6 +1042,7 @@ local function setParent(self, parent)
 		removeChild(s.Parent, self)
 	end
 	s.Parent = parent
+	treeVersion += 1
 	if parent ~= nil then
 		table.insert(state[parent].children, self)
 	end
@@ -1456,6 +1463,7 @@ function methods.Clone(self)
 		for _, child in s.children do
 			local c = copy(child)
 			state[c].Parent = dst
+			treeVersion += 1
 			table.insert(d.children, c)
 		end
 		return dst
@@ -1576,6 +1584,22 @@ local function rayBox(origin, direction, frame, size)
 	return tmin, cfmethods.VectorToWorldSpace(frame, normalLocal)
 end
 
+-- The BaseParts under `root`, kept until the tree next changes (issue 3944: the scene check casts tens of thousands
+-- of rays, and walking the whole Workspace for each took most of its time).
+local partsCache = { version = -1, root = nil, list = {} }
+local function partsUnder(root)
+	if partsCache.version ~= treeVersion or partsCache.root ~= root then
+		local list = {}
+		for _, d in descendants(root) do
+			if isA(state[d].ClassName, "BasePart") then
+				table.insert(list, d)
+			end
+		end
+		partsCache = { version = treeVersion, root = root, list = list }
+	end
+	return partsCache.list
+end
+
 function methods.Raycast(self, origin, direction, params)
 	local candidates
 	local include = params and params.FilterType and params.FilterType.Name == "Include"
@@ -1591,7 +1615,7 @@ function methods.Raycast(self, origin, direction, params)
 			end
 		end
 	else
-		candidates = descendants(self)
+		candidates = partsUnder(self)
 	end
 	local excluded = {}
 	if not include then
@@ -1603,13 +1627,25 @@ function methods.Raycast(self, origin, direction, params)
 		end
 	end
 	local best, bestT, bestNormal = nil, huge, nil
+	local ox, oy, oz = origin.X, origin.Y, origin.Z
+	local dx, dy, dz = direction.X, direction.Y, direction.Z
+	local length2 = dx * dx + dy * dy + dz * dz
 	for _, part in candidates do
 		local ps = state[part]
 		if isA(ps.ClassName, "BasePart") and not excluded[part] and ps.props.CanQuery ~= false then
 			if not (params and params.RespectCanCollide and ps.props.CanCollide == false) then
-				local t, normal = rayBox(origin, direction, ps.props.CFrame, ps.props.Size)
-				if t ~= nil and t < bestT then
-					best, bestT, bestNormal = part, t, normal
+				local frame, size = ps.props.CFrame, ps.props.Size
+				-- a quick ball test first (issue 3944: the scene check casts thousands of rays): a part whose
+				-- ball round its middle the ray never comes near cannot be hit
+				local cx, cy, cz = frame[1] - ox, frame[2] - oy, frame[3] - oz
+				local along = if length2 > 0 then math.clamp((cx * dx + cy * dy + cz * dz) / length2, 0, 1) else 0
+				local ex, ey, ez = cx - dx * along, cy - dy * along, cz - dz * along
+				local reach2 = (size.X * size.X + size.Y * size.Y + size.Z * size.Z) / 4
+				if ex * ex + ey * ey + ez * ez <= reach2 + 1e-6 then
+					local t, normal = rayBox(origin, direction, frame, size)
+					if t ~= nil and t < bestT then
+						best, bestT, bestNormal = part, t, normal
+					end
 				end
 			end
 		end
@@ -1624,6 +1660,38 @@ function methods.Raycast(self, origin, direction, params)
 		Distance = direction.Magnitude * bestT,
 		Material = state[best].props.Material,
 	}
+end
+
+-- Workspace:GetPartBoundsInRadius (issue 3944, the scene check): every part whose box comes within `radius` of
+-- `position`. Honours an Exclude list and CanQuery, as the engine does.
+function methods.GetPartBoundsInRadius(self, position, radius, params)
+	local excluded = {}
+	for _, root in (params and params.FilterDescendantsInstances or {}) do
+		excluded[root] = true
+		for _, d in descendants(root) do
+			excluded[d] = true
+		end
+	end
+	local out = {}
+	local r2 = radius * radius
+	for _, part in partsUnder(self) do
+		local ps = state[part]
+		if not excluded[part] and ps.props.CanQuery ~= false then
+			local frame, size = ps.props.CFrame, ps.props.Size
+			local cx, cy, cz = frame[1] - position.X, frame[2] - position.Y, frame[3] - position.Z
+			local reach = math.sqrt(size.X * size.X + size.Y * size.Y + size.Z * size.Z) / 2 + radius
+			if cx * cx + cy * cy + cz * cz <= reach * reach then
+				local o = mulPoint(inverse(frame), position)
+				local ex = math.max(abs(o.X) - size.X / 2, 0)
+				local ey = math.max(abs(o.Y) - size.Y / 2, 0)
+				local ez = math.max(abs(o.Z) - size.Z / 2, 0)
+				if ex * ex + ey * ey + ez * ez <= r2 then
+					table.insert(out, part)
+				end
+			end
+		end
+	end
+	return out
 end
 
 function Instance.new(className, parent)
@@ -1881,6 +1949,7 @@ local function fromData(data, name)
 	for _, childData in data.children or {} do
 		local child = fromData(childData)
 		state[child].Parent = inst
+		treeVersion += 1
 		table.insert(s.children, child)
 	end
 	return inst

@@ -1,0 +1,1 @@
+- `teleportSpa` (issue 4005, Derek 2026-12-22: "sometimes spa button (rename it teleport spa) stays in view when menus are open"): needs `homeFar` on. Client only, no save or remote change. May go live once Derek has seen on dev that the Teleport Spa button and the town stand names go when a menu opens and come back when it closes.

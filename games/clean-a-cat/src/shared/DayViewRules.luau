@@ -29,6 +29,10 @@
 --                                     last minute, "in 4m" in a gap. Honest: the server's own end time, nothing else
 --   DayViewRules.kicker(state)        the card's small line over the name: "Today's event", or "Coming soon" in a gap
 
+-- With the switch dayStart as well (START_FLAG, issue 3948; Derek 2026-12-22: "a little quick banner middle top of
+-- screen when new event starts"):
+--   DayViewRules.hello(id)            the start banner's title, few words of what it does and picture, nil for no event
+
 local DayRules = require(script.Parent:WaitForChild("DayRules"))
 
 local DayViewRules = {}
@@ -42,6 +46,9 @@ DayViewRules.SHORT_FLAG = "eventIcons"
 DayViewRules.SOON = "Soon" -- (eventIcons) the gap's word beside the present
 
 DayViewRules.TIME_FLAG = "eventTimeLeft"
+DayViewRules.START_FLAG = "dayStart"
+-- (dayStart) a banner held back by a wash or a window still shows this long after the start, then never
+DayViewRules.START_WAIT_SECONDS = 180
 -- (cameraThruDay, issue below) the open card has no full-screen catcher button, so a right drag still turns the camera
 DayViewRules.CAMERA_FLAG = "cameraThruDay"
 DayViewRules.KICKER = "Today's event" -- (eventTimeLeft) over the card's name while an event runs
@@ -65,6 +72,15 @@ local PICTURES: { [string]: string } = {
 	BuildDay = "Build", -- (buildDay, issue 1994) the hammer
 }
 DayViewRules.PICTURES = table.freeze(PICTURES)
+
+-- (dayStart) what each event does in a few words, read in the banner's few seconds; the card has the full line
+local HELLO: { [string]: string } = {
+	LuckyDay = `{DayRules.LUCKY_TIMES}x rare cats`,
+	BigTips = "Bigger hand wash tips",
+	QuickWash = "You wash faster",
+	BowDay = `Bows pay {DayRules.BOW_TIMES}x`,
+	BuildDay = `Builds go {DayRules.BUILD_TIMES}x faster`,
+}
 
 export type State = { event: string?, ends: number?, next: string?, nextAt: number? }
 
@@ -167,6 +183,17 @@ function DayViewRules.started(was: unknown, now: unknown): string?
 		return known
 	end
 	return nil
+end
+
+-- (dayStart) The start banner's title, words and picture for an event; nil for an unknown id.
+function DayViewRules.hello(id: unknown): (string?, string?, string?)
+	local entry = DayRules.get(id)
+	if entry == nil then
+		return nil, nil, nil
+	end
+	return `{SHORT[entry.id] or entry.name} started!`,
+		HELLO[entry.id] or entry.says,
+		PICTURES[entry.id]
 end
 
 function DayViewRules.clock(hour: number, minute: number): string

@@ -8,8 +8,8 @@ bubble bath, and its colour is one neither bath has.
 
   CleanACat_Station_WashStand<Name>     Jo, Sam and Lou. Built 4 studs wide and under 5 deep, then grown K = 1.35
                                         times (#878, Derek: "make the stations for the helpers bigger"): 5.4 wide,
-                                        6.6 deep, the rim 2.07 up. Sam and Lou stand on the back wall between the
-                                        plot's two doors, Jo right of the VIP door (plot.py); pivot on the floor at
+                                        6.6 deep, the rim 2.07 up. All three stand along the back wall beside its
+                                        one door, the Cat Hotel's (plot.py, issue 3962); pivot on the floor at
                                         the middle, front -Y here (-Z in Roblox).
       ..._Water, ..._Foam               the deep blue water (solid, as in the baths) and the lather on it
       ..._Decor                         what a player must never snag on, walk-through in the game: the head of Jo's

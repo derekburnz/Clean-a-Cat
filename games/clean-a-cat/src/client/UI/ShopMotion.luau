@@ -1,8 +1,8 @@
 --!strict
 -- ShopMotion: the Shop's gentle movement (switch shopLook, issue 2335; Derek 2026-12-08: "use some movement in the
 -- store sections to help show and sell stuff well"; monetization deep dive pick 5: "movement shows the item, it does
--- not hurry anyone"). Each helper starts one looping tween on the thing it is given and nothing else; the tween stops
--- with the thing when the Shop redraws. All of it does nothing with Reduce Motion (Comfort) or on low graphics, and
+-- not hurry anyone"). Each helper starts one looping tween on the thing it is given and nothing else; the tween is
+-- cancelled with the thing when the Shop redraws. All of it does nothing with Reduce Motion (Comfort) or on low graphics, and
 -- nothing here changes layout: rotation and UIScale only, plus one shine that sweeps a card's own gradient.
 --
 --   ShopMotion.on()            whether motion runs now
@@ -54,7 +54,13 @@ local function loop(target: Instance, seconds: number, goal: { [string]: any }, 
 		delay == nil,
 		delay or 0
 	)
-	TweenService:Create(target, info, goal):Play()
+	local tween = TweenService:Create(target, info, goal)
+	-- (issue 4031) A tween that repeats for ever never ends by itself: each Shop redraw left its tweens behind on the
+	-- destroyed pictures (6 to 15 a visit). It is cancelled when its target goes.
+	target.Destroying:Connect(function()
+		tween:Cancel()
+	end)
+	tween:Play()
 end
 
 local function scaleOn(object: GuiObject): UIScale

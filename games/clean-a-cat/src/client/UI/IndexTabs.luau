@@ -27,6 +27,10 @@
 -- said (the chance line always, found or not); its X, a tap on the dim around it or B on a gamepad closes the
 -- popout alone, and the Index stays open. The popout never opens by itself.
 --
+-- (indexNoGoals, issue 4001, Derek 2026-12-22: "the 12/24 thing etc is still in this menu") With that switch on there
+-- are no goal boxes beside the tabs: the tabs share the row, one Claim all stands at its right end on every tab from the
+-- first waiting reward, and a rarity's next reward is said in its own header in the list.
+--
 -- (indexQuick, issue 3284, Derek 2026-12-16: "a bit of lag when opening index") Opening drew the whole one list, over
 -- a hundred cards, up to three times in one frame (the open itself, then the stamps and the milestones the controller
 -- sends as the window shows). With that switch on: the stamps, pets, looks, milestones and the open ask for one draw
@@ -53,17 +57,23 @@ local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local LooksPackRules = require(Shared:WaitForChild("LooksPackRules"))
 local MoreBelowRules = require(Shared:WaitForChild("MoreBelowRules"))
 local PassWearRules = require(Shared:WaitForChild("PassWearRules"))
+local SmallFitRules = require(Shared:WaitForChild("SmallFitRules"))
 
 local ClaimAllButton = require(script.Parent:WaitForChild("ClaimAllButton"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
 local MoreBelow = require(script.Parent:WaitForChild("MoreBelow"))
 local Portraits = require(script.Parent:WaitForChild("Portraits"))
+local SmallFit = require(script.Parent:WaitForChild("SmallFit"))
 local Window = require(script.Parent:WaitForChild("Window"))
 -- (legendPolish, issue 3513) the legend's pills and the list's themed scroll track, in one table (the local limit)
 local Polish = {
 	pill = require(script.Parent:WaitForChild("LegendPill")),
 	track = require(script.Parent:WaitForChild("ScrollTrack")),
+	-- (indexPlainBar, issue 4003) design px: the bar the other windows' lists have, and the room every row in the list
+	-- leaves at its right for the bar shown now (redraw)
+	PLAIN_BAR = 8,
+	barRoom = 10,
 }
 
 local IndexTabs = {}
@@ -310,6 +320,24 @@ local function polishOn(): boolean
 	return legendOn() and LiveFlags.isOn(Polish.pill.FLAG)
 end
 
+-- (indexNoGoals, issue 4001) no goal boxes beside the tabs. Only with the top Claim all, or a reward could not be claimed
+local function noGoals(): boolean
+	return LiveFlags.isOn("indexNoGoals") and legendOn() and ClaimAllButton.topOn()
+end
+
+-- (indexNoGoals) what a rarity's header says of its next reward: "+10% patience at 24", or nil when it has none left
+local function nextReward(group: string): string?
+	if not (noGoals() and LiveFlags.isOn(IndexMilestones.FLAG) and tab == IndexTabRules.CATS) then
+		return nil
+	end
+	local banner = IndexMilestones.banner(milestoneRows, group)
+	local row = if banner then banner.row else nil
+	if banner == nil or row == nil then
+		return nil
+	end
+	return if banner.ready then `{row.text} ready!` else `{row.text} at {row.need}`
+end
+
 local closePop: () -> ()
 
 -- (indexQuick) one draw at the end of the frame, however many of the Index's setters asked for it
@@ -383,6 +411,9 @@ local function looks(): { IndexTabRules.Cosmetic }
 			end
 			if PassWearRules.isPattern(kind, id) then
 				continue -- (patternLooks, issue 2997) a coin look: the Looks window sells it, not a collection
+			end
+			if PassWearRules.isRoof(kind, id) then
+				continue -- (roofSplit, issue 3924) it comes with its look, not one more to collect
 			end
 			if not PassWearRules.listed(id, LiveFlags.isOn(PassWearRules.ACCESSORY_FLAG)) then
 				continue -- (petAccessories, issue 2995) the accessories show once their switch is on
@@ -471,7 +502,7 @@ local function drawTab(
 	have: number,
 	total: number,
 	order: number,
-	s: Sizes,
+	width: number,
 	row: Frame
 )
 	local on = name == tab
@@ -479,7 +510,7 @@ local function drawTab(
 	button.Name = name
 	button.Text = ""
 	button.LayoutOrder = order
-	button.Size = UDim2.fromOffset(s.tabW, rowH)
+	button.Size = UDim2.fromOffset(width, rowH)
 	button.BackgroundColor3 = if on then TAB_ON else Kit.WHITE
 	Kit.corner(button, UDim.new(0, 14))
 	local edge = Kit.stroke(button, 3)
@@ -735,7 +766,7 @@ local function drawBand(
 )
 	local head = frame(`Section{order}`, scroll)
 	head.LayoutOrder = order
-	head.Size = UDim2.new(1, -SCROLL_BAR - 4, 0, s.section)
+	head.Size = UDim2.new(1, -Polish.barRoom, 0, s.section)
 	head.BackgroundTransparency = 0
 	head.BackgroundColor3 = if section.event then EVENT else Kit.INK
 	Kit.corner(head, UDim.new(0, 10))
@@ -755,7 +786,7 @@ local function drawGrid(
 )
 	local grid = frame(`Grid{order}`, scroll)
 	grid.LayoutOrder = order
-	grid.Size = UDim2.new(1, -SCROLL_BAR - 4, 0, 0)
+	grid.Size = UDim2.new(1, -Polish.barRoom, 0, 0)
 	grid.AutomaticSize = Enum.AutomaticSize.Y
 	local pad = Instance.new("UIPadding")
 	-- the top row's New! chips stand half above their cards (issue 2398): room for them under the section's band
@@ -789,6 +820,7 @@ local function drawHeader(
 	block: IndexListRules.Block,
 	order: number,
 	s: Sizes,
+	headerW: number, -- design px: the header's width (for the next reward's words)
 	scroll: ScrollingFrame
 )
 	local fill = if block.event
@@ -796,7 +828,7 @@ local function drawHeader(
 		else Kit.RARITY[block.key] or LOOK_FILL[block.key] or Kit.RARITY.Common
 	local head = frame(`Head{block.key}`, scroll)
 	head.LayoutOrder = order
-	head.Size = UDim2.new(1, -SCROLL_BAR - 4, 0, s.section + HEAD_EXTRA)
+	head.Size = UDim2.new(1, -Polish.barRoom, 0, s.section + HEAD_EXTRA)
 	head.BackgroundTransparency = 0
 	head.BackgroundColor3 = fill
 	Kit.corner(head, UDim.new(0, 12))
@@ -819,6 +851,36 @@ local function drawHeader(
 	count.Size = UDim2.fromOffset(countW, 24)
 	count.TextSize = 21
 	count.Text = IndexTabRules.countText(block.have, block.total)
+	local reward = nextReward(block.key)
+	if reward then
+		-- (indexNoGoals) the next reward right after the name: a gift and what it is, sized to the room before the count
+		local nameW = game:GetService("TextService")
+			:GetTextSize(block.title, 22, Kit.FONT, Vector2.new(10000, 1000)).X * 1.1
+		local left = 14 + math.ceil(nameW) + 10
+		local top = 4
+		local pic = frame("NextPic", head)
+		pic.Position = UDim2.fromOffset(left, 4)
+		pic.Size = UDim2.fromOffset(24, 24)
+		Icons.draw("Gift", pic)
+		local beside = 30 + 70 + 14 + 6 -- 70: the count's own words ("24/24") in its box
+		local size = fitSize(reward, 19, headerW - left - beside, 1)
+		if size < 14 then
+			-- a small phone with a long name or reward: a line of its own under the name
+			left, beside = 14, 30 + 14
+			size = fitSize(reward, 19, headerW - left - beside, 12)
+			top = 28
+			head.Size += UDim2.fromOffset(0, 24)
+			head:SetAttribute("DesignH", head.Size.Y.Offset)
+			pic.Position = UDim2.fromOffset(left, top)
+		end
+		local say = Kit.outlined("Next", head)
+		say.AutomaticSize = Enum.AutomaticSize.None
+		say.TextXAlignment = Enum.TextXAlignment.Left
+		say.Position = UDim2.fromOffset(left + 30, top)
+		say.Size = UDim2.new(1, -left - beside, 0, 24)
+		say.TextSize = size
+		say.Text = reward
+	end
 	local track = frame("Track", head)
 	track.AnchorPoint = Vector2.new(0.5, 1)
 	track.Position = UDim2.new(0.5, 0, 1, -6)
@@ -934,6 +996,9 @@ drawGoals = function()
 		return
 	end
 	clear(p.goals)
+	if noGoals() then
+		return
+	end
 	local s = sizesNow
 	local goalsW = goalsRoom
 	local chip = goalChip
@@ -1155,11 +1220,13 @@ end
 
 -- (indexQuick) what the one list's cards are drawn from: when it has not changed, the cards are kept
 local function listSig(blocks: { IndexListRules.Block }, short: boolean): string
-	local out = { tab, if short then "short" else "full" }
+	local out = { tab, if short then "short" else "full", tostring(Polish.barRoom) }
 	for _, block in blocks do
 		table.insert(
 			out,
-			`#{block.key}|{block.title}|{block.have}|{block.total}|{block.bands}|{block.event}`
+			`#{block.key}|{block.title}|{block.have}|{block.total}|{block.bands}|{block.event}|{nextReward(
+				block.key
+			)}`
 		)
 		for _, section in block.sections do
 			table.insert(out, `~{section.title}|{section.event}`)
@@ -1186,7 +1253,8 @@ local function scrollToBlock(key: string)
 		if head == nil or not head:IsA("GuiObject") then
 			return
 		end
-		local designH = sizesNow.section + HEAD_EXTRA
+		local tall = head:GetAttribute("DesignH") -- (indexNoGoals) a header with a second line
+		local designH = if type(tall) == "number" then tall else sizesNow.section + HEAD_EXTRA
 		local k = if head.AbsoluteSize.Y > 0 then head.AbsoluteSize.Y / designH else 1
 		local y = (head.AbsolutePosition.Y - p.scroll.AbsolutePosition.Y) / k
 			+ p.scroll.CanvasPosition.Y
@@ -1358,7 +1426,10 @@ redraw = function()
 	local width = math.min(s.width, room.X - SCREEN_MARGIN)
 	Window.fit(p.window, width, s.band, s.title, s.badge)
 	p.pad.PaddingLeft, p.pad.PaddingRight = UDim.new(0, s.pad), UDim.new(0, s.pad)
-	p.pad.PaddingTop, p.pad.PaddingBottom = UDim.new(0, s.pad), UDim.new(0, s.pad)
+	-- (smallFit) the tabs and goals start just under the X tucked into a full height card's corner
+	local cardRoom = SmallFit.cardRoom()
+	local padTop = if cardRoom then math.max(s.pad, SmallFitRules.UNDER_CLOSE) else s.pad
+	p.pad.PaddingTop, p.pad.PaddingBottom = UDim.new(0, padTop), UDim.new(0, s.pad)
 	local inner = width - s.pad * 2
 
 	local listMode = LiveFlags.isOn(IndexListRules.FLAG)
@@ -1405,14 +1476,6 @@ redraw = function()
 
 	-- Tabs, and the milestone goals beside them
 	p.topRow.Size = UDim2.new(1, 0, 0, rowH)
-	clear(p.tabsRow)
-	for order, name in IndexTabRules.TABS do
-		local counted = if name == tab then shown else pageOf(name, nil)
-		drawTab(name, counted.have, counted.total, order, s, p.tabsRow)
-	end
-	local tabsW = #IndexTabRules.TABS * (s.tabW + GAP)
-	p.tabsRow.Size = UDim2.fromOffset(tabsW, rowH)
-
 	-- (claimAllMiddle, issue 3512) the green Claim all under the tabs while two or more steps wait on any rarity;
 	-- (claimAllTop, issue 3597) at the top row's right end instead, beside the goals
 	local stack = p.topRow.Parent :: Frame
@@ -1426,11 +1489,12 @@ redraw = function()
 	end
 	local allTaken = 0
 	local topTaken = 0
+	local bare = noGoals() -- the button stays from tab to tab, so the tabs keep their size
 	claimAllTop = false
 	if
 		ClaimAllButton.isOn()
 		and LiveFlags.isOn(IndexMilestones.FLAG)
-		and tab == IndexTabRules.CATS
+		and (tab == IndexTabRules.CATS or bare)
 	then
 		local waiting = 0
 		for _, r in milestoneRows do
@@ -1438,7 +1502,8 @@ redraw = function()
 				waiting += 1
 			end
 		end
-		if ClaimAllRules.offer(waiting, LiveFlags.isOn) then
+		-- (indexNoGoals) from the first waiting reward: there is no goal box with a Claim of its own
+		if ClaimAllRules.offer(waiting, LiveFlags.isOn) or (bare and waiting > 0) then
 			local function claimAll()
 				for _, listener in claimAllListeners do
 					task.spawn(listener)
@@ -1454,7 +1519,20 @@ redraw = function()
 			end
 		end
 	end
-	goalsRoom = inner - tabsW - GAP - topTaken
+	local tabCount = #IndexTabRules.TABS
+	-- (indexNoGoals) the tabs share the whole row
+	local tabW = if bare
+		then math.floor((inner - topTaken - GAP * (tabCount - 1)) / tabCount)
+		else s.tabW
+	clear(p.tabsRow)
+	for order, name in IndexTabRules.TABS do
+		local counted = if name == tab then shown else pageOf(name, nil)
+		drawTab(name, counted.have, counted.total, order, tabW, p.tabsRow)
+	end
+	local tabsW = if bare then inner - topTaken else tabCount * (tabW + GAP)
+	p.tabsRow.Size = UDim2.fromOffset(tabsW, rowH)
+	p.goals.Visible = not bare
+	goalsRoom = math.max(0, inner - tabsW - GAP - topTaken)
 	p.goals.Size = UDim2.fromOffset(goalsRoom, rowH)
 	drawGoals()
 
@@ -1479,6 +1557,21 @@ redraw = function()
 		s.minMain,
 		s.maxMain + chipH + GAP - chipsTaken - allTaken -- the one list takes the chip row's room too
 	)
+	if cardRoom then
+		-- (smallFit, issue 3888) a small phone: the coin pill steps away for a window, so the cards take the whole height
+		-- under the top bar, the X tucked into the corner, as the Rewards window does
+		mainH = math.max(
+			mainH,
+			cardRoom
+				- p.window.band.Size.Y.Offset
+				- padTop
+				- s.pad
+				- rowH
+				- chipsTaken
+				- GAP
+				- allTaken
+		)
+	end
 	p.main.Size = UDim2.new(1, 0, 0, mainH)
 	local sideW = s.panel
 	p.panelHolder.Visible = not legend
@@ -1510,7 +1603,10 @@ redraw = function()
 		end
 	end
 	-- (legendPolish) the list's own thin bar gives way to the themed track between the list and the legend
-	local polished = legend and polishOn()
+	-- (indexPlainBar, issue 4003, Derek 2026-12-22: "scroll bar in index looks weird") the list's own bar instead, as
+	-- wide and in the same soft ink as in Pets, Quests, Build and Looks
+	local plain = LiveFlags.isOn("indexPlainBar")
+	local polished = legend and polishOn() and not plain
 	if polished and (listTrack == nil or listTrack.scroll ~= p.scroll) then
 		if listTrack then
 			listTrack.destroy()
@@ -1524,7 +1620,10 @@ redraw = function()
 	if listTrack then
 		listTrack.track.Visible = polished
 	end
-	p.scroll.ScrollBarThickness = if polished then 0 else SCROLL_BAR
+	local bar = if plain then Polish.PLAIN_BAR else SCROLL_BAR
+	p.scroll.ScrollBarThickness = if polished then 0 else bar
+	p.scroll.ScrollBarImageColor3 = if plain then Kit.INK_SOFT else Kit.INK
+	Polish.barRoom = if plain then bar + 6 else bar + 4
 	local trackW = if polished then Polish.track.WIDTH + GAP else 0
 	p.scroll.Size = UDim2.new(1, -sideW - GAP - trackW, 1, 0)
 	p.panelHolder.Size = UDim2.new(0, s.panel, 1, 0)
@@ -1543,13 +1642,21 @@ redraw = function()
 		clear(p.scroll)
 		table.clear(cardEdges)
 		local scroll = p.scroll
+		-- 4 for the list's left padding
+		local headerW = inner
+			- sideW
+			- GAP
+			- trackW
+			- Polish.barRoom
+			- 4
+			- p.scroll.ScrollBarThickness
 		local order = 0
 		for index, block in blocks do
 			local first = order
 			order += 1 + #block.sections * 2
 			local function draw()
 				local at = first + 1
-				drawHeader(block, at, s, scroll)
+				drawHeader(block, at, s, headerW, scroll)
 				for _, section in block.sections do
 					if block.bands then
 						at += 1

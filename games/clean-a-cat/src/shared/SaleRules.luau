@@ -21,9 +21,10 @@ SaleRules.LABEL = "Launch sale"
 -- ENDS_AT on no struck price shows, even if the store-setup regular-prices run is late.
 SaleRules.ENDS_FLAG = "saleEnds"
 SaleRules.ENDS_AT = 1799020800 -- os.time() of 2027-01-04 00:00:00 UTC
-SaleRules.ENDS_WORDS = "Sale ends Jan 4"
-SaleRules.ENDS_SHORT = "Ends Jan 4" -- the chip on the big Featured card's picture, under its sale tag
-SaleRules.ENDS_LABEL = "Launch sale, ends Jan 4"
+-- The day as the Winter Bells window says it (ChristmasRules.FINISH_TEXT, issue 2962): one moment, one date (issue 3890).
+SaleRules.ENDS_WORDS = "Sale ends Jan 3"
+SaleRules.ENDS_SHORT = "Ends Jan 3" -- the chip on the big Featured card's picture, under its sale tag
+SaleRules.ENDS_LABEL = "Launch sale, ends Jan 3"
 
 -- Robux, by Passes key. Clean amounts (issue 2689, Derek 2026-12-10: "make golden sponge like 99 robux and 2/3/4x like
 -- 25, 50, 100", "make the other passes better clean amounts like 99 or 199 or 499"). 2x then 3x then 4x Coins is the
@@ -67,8 +68,8 @@ SaleRules.REGULAR_PRODUCTS = table.freeze({
 	ThankYou = 25, -- the Thank You item (issue 2359, monetization-deep-dive pick 3): 12 on the sale (half, rounded down)
 	StylishPack = 199, -- (issue 2361) the looks packs, never on the sale (NO_SALE)
 	RoyalPack = 199,
-	AdventurePack = 399, -- (accessoryPacks, issue 2995) the accessory packs, never on the sale either
-	DreamyPack = 599,
+	AdventurePack = 199, -- (accessoryPacks, issue 2995) the accessory packs, never on the sale either; 199 since issue 3998
+	DreamyPack = 199,
 }) :: { [string]: number }
 
 -- Keys the launch sale never cuts: Every Pass (AllPasses, issue 2481), whose saving is the deal (AllPassesRules).
@@ -122,7 +123,7 @@ function SaleRules.running(isOn: (flag: string) -> boolean, now: number?): boole
 	return not isOn(SaleRules.ENDS_FLAG) or (now or os.time()) < SaleRules.ENDS_AT
 end
 
--- The plain end date for a card on the sale ("Sale ends Jan 4"), or nil when saleEnds is off or the sale is not running.
+-- The plain end date for a card on the sale ("Sale ends Jan 3"), or nil when saleEnds is off or the sale is not running.
 function SaleRules.endsWords(isOn: (flag: string) -> boolean, now: number?): string?
 	if isOn(SaleRules.ENDS_FLAG) and SaleRules.running(isOn, now) then
 		return SaleRules.ENDS_WORDS

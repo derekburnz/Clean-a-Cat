@@ -226,6 +226,23 @@ return function()
 			end
 		)
 	end)
+	it("(shortEvery, issue 4017) marks only the coin looks the player cannot buy yet", function()
+		local looks = CosmeticsViewRules.tiles("theme", nil, false, nil, true)
+		CosmeticsViewRules.markShort(looks, 1500)
+		local seen: { [string]: string } = {}
+		for _, tile in looks do
+			seen[tile.id] = CosmeticsViewRules.action(tile).tone
+		end
+		expect(seen.CandyStripes).to.equal("buy")
+		expect(seen.PicnicPlaid).to.equal("buy")
+		expect(seen.Diamonds).to.equal("short")
+		expect(seen.PawPrints).to.equal("short")
+		expect(seen.Mint).to.equal("locked")
+		CosmeticsViewRules.markShort(looks, 4000) -- enough now: green again
+		for _, tile in looks do
+			expect(tile.short).to.equal(nil)
+		end
+	end)
 	describe("Spa decor window (spaDecorTab, issues 3724 and 3768)", function()
 		local tiles = {
 			outfit = CosmeticsViewRules.tiles("outfit", wear, false),
@@ -284,6 +301,48 @@ return function()
 				)
 			end
 		)
+	end)
+	describe("Looks owned only (looksOwned, issue 3921)", function()
+		local mine: PassWearRules.State = {
+			owned = { outfit = { "BowTie", "SantaHat" }, theme = { "Mint" } },
+			wear = { outfit = "SantaHat" },
+		}
+		local tiles = {
+			outfit = CosmeticsViewRules.tiles("outfit", mine, false),
+			theme = CosmeticsViewRules.tiles("theme", mine, false, nil, true),
+		}
+
+		it("ships behind switches that start off", function()
+			for _, flag in { CosmeticsViewRules.LOOKS_OWNED_FLAG, CosmeticsViewRules.BARE_FLAG } do
+				expect(table.find(LiveFlags.KEYS, flag)).to.be.ok()
+				expect(LiveFlags.OFF_BY_DEFAULT[flag]).to.equal(true)
+			end
+		end)
+
+		it("keeps only the worn and owned looks, in order", function()
+			local shown = CosmeticsViewRules.tilesOf(tiles, "outfit", false, true)
+			expect(#shown).to.equal(2)
+			expect(shown[1].id).to.equal("SantaHat")
+			expect(shown[2].id).to.equal("BowTie")
+			expect(#CosmeticsViewRules.tilesOf(tiles, "accessory", false, true)).to.equal(0)
+		end)
+
+		it("lists every look with the switch off", function()
+			expect(#CosmeticsViewRules.tilesOf(tiles, "outfit", false, false)).to.equal(
+				#tiles.outfit
+			)
+		end)
+
+		it("keeps a coin wallpaper on sale, which only this window sells", function()
+			local buys = 0
+			for _, tile in CosmeticsViewRules.tilesOf(tiles, "theme", false, true) do
+				if tile.state == "locked" then
+					expect(CosmeticsViewRules.buy(tile)).to.equal(tile.id)
+					buys += 1
+				end
+			end
+			expect(buys > 0).to.equal(true)
+		end)
 	end)
 	describe("Spa decor owned only (decorOwned, issue 3835)", function()
 		local PatternLookRules =

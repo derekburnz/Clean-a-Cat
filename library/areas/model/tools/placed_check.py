@@ -1,12 +1,12 @@
 """A model with other models standing on its Spot markers, checked as one: flicker pairs and loose parts (issue 2325).
 
 `rbx_zfight.py --with` and `grounded.py` read models in one frame, which is right for a layer laid at the same pivot
-but wrong for a piece the game pivots to a marker (the VIP door's wall piece at SpotVipDoor, a back door at
-SpotGardenDoor). This copies each placed model's parts to its marker's CFrame inside the base model, writes that as a
+but wrong for a piece the game pivots to a marker (a back door or the hotel at SpotGardenDoor, a wallpaper build at
+SpotWallpaper). This copies each placed model's parts to its marker's CFrame inside the base model, writes that as a
 scratch file and runs both checks on it.
 
     python3 library/areas/model/tools/placed_check.py CleanACat_Area_SpaPlotInside \
-        CleanACat_Area_VipDoorFill@SpotVipDoor [CleanACat_Area_BackDoorOpen@SpotGardenDoor ...] [--rbx DIR]
+        CleanACat_Area_BackDoorOpen@SpotGardenDoor [CleanACat_Area_HotelPlay@SpotGardenDoor ...] [--rbx DIR]
 
 Prints the pairs and the loose parts and exits 1 when a pair or a loose part touches a placed model; what the base
 model has by itself is printed and left to its own checks. `--rbx` reads the models from another folder (a copy from

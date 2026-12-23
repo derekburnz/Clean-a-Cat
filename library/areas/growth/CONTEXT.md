@@ -4,16 +4,17 @@ One job: answer one growth ask (are players finding the game, are they staying, 
 
 ## Inputs
 - Working: the issue or the coordinator's ask; `docs/growth/` (go-live checklist, soft-launch plan, launch plan, events spec).
-- Derek's preferences, always (his dated calls; Review-QA sends back a PR that goes against one): `library/vault/preferences/game-and-store.md`, `library/vault/preferences/models-and-art.md`.
+- Derek's preferences, always (his dated calls; Review-QA sends back a PR that goes against one): `library/vault/preferences/game-and-store.md`, `library/vault/preferences/models-and-art.md`. Every other page by subject (issue 4078): the ones this issue's Read first names or the vault comment on it lists; table in `library/vault/README.md`.
 - Reference, by kind of work (playbook index: `playbooks/README.md`):
   - Home rows, icons, thumbnails, store page: `playbooks/home-recommendations.md`, `playbooks/store-copy-and-event-cards.md`, skill `roblox-publishing-discovery`
-  - funnels and events: `playbooks/funnels.md`, `funnel-spec-onboarding-v1.md`, `events-spec-2026-11-25.md`, skills `roblox-analytics-instrumentation`, `roblox-analytics-liveops`
+  - funnels and events: `playbooks/funnels.md`, `funnel-spec-onboarding-v1.md`, `past-work/events-spec-2026-11-25.md`, skills `roblox-analytics-instrumentation`, `roblox-analytics-liveops`
   - a benchmark, a read or go or no-go: `benchmark-sheet.md`, `playbooks/benchmark-sheet.md`, `playbooks/go-no-go.md`, `scheduled-tasks.md`
-  - prices, passes, anything sold: `monetization.md`, `monetization-calls-2026-11-26.md`, skills `monetization-policy`, `roblox-policy-compliance`
+  - prices, passes, anything sold: `monetization.md`, `past-work/monetization-calls-2026-11-26.md`, skills `monetization-policy`, `roblox-policy-compliance`
   - research on other games or creators, reading a reel or video: `research.md` (section 5 is how to read one), the `transcripts/<date>/` notes
-  - short video or post: `social-video.md`, `playbooks/reels-study.md` first, `playbooks/short-video-format.md`, `playbooks/buffer-posting.md`, `story-kit/README.md`
+  - short video or post: `videos/README.md` (the log of every script we made: search it first), `social-video.md`, `playbooks/reels-study.md` first, `playbooks/short-video-format.md`, `playbooks/instagram-posts.md` (hook check, script timing, Instagram caption limits, results read), `playbooks/video-edit-checks.md` (the finished cut: still sheet, sound, cover, export; measuring another video's edit with ffmpeg), `playbooks/buffer-posting.md`, `story-kit/README.md`
   - ads: `playbooks/ads-basics.md` (Derek runs them)
   - other games' ads and posts, before ads or a video round start: `playbooks/competitor-ad-breakdown.md`
+  - what similar videos that blow up do, before a new round of social videos or when ours sit flat: `playbooks/similar-content-study.md` (last runs: YouTube `similar-content-study-2026-12-23.md`, Instagram `similar-content-study-instagram-2026-12-23.md`)
   - player feedback, bug reports from players, update notes: skill `roblox-community-ops` (each item becomes an issue through the coordinator)
   - any store copy, update note or post, as the last pass before it is saved or sent: skill `unslop` (read `.claude/skills/unslop/SKILL.md`; about 30 short rules against AI sounding text)
   - the go-live checklist: section "Go-live list" below
@@ -61,4 +62,4 @@ Every percentage has its player count and says when too few to trust; official s
 - **Passes cannot be deleted:** create each after the code is merged. A countdown is fair only if accurate, server owned, never restarting and gone at zero.
 
 ## Files here
-Playbooks and helper files above; `store-page-uploads/` (the launch store set, `GATE-STATUS.txt`); `story-kit/` (video engine); `group-brand-2026-11-30/`, `teaser/`; `dev-purchase-test-checklist-2026-11-30.md` (Derek's dev Robux test, issue 1236); `video-takeaways-2026-12-05.md`, `instagram-2026-12-07.md`, `instagram-crystalixstudio-2026-12-08.md`, `countdown-reels-drafts-2026-12-09.md` (countdown reel and caption drafts, need Derek's go), `transcripts/<date>/` (research notes; a new day's notes go in a new dated folder there).
+Playbooks and helper pages above; `store-page-uploads/` (the launch store set, `GATE-STATUS.txt`); `story-kit/` (video engine); `videos/` (one folder per social video: script, post text, where it went, the log of every script, and the page engine that films them; add a log line before a new script); `transcripts/<date>/` (research notes; a new day's notes go in a new dated folder there); `past-work/` (dated one-off notes and drafts: the Instagram and video studies of December 2026, the Roblox recommended signals check, the countdown reel drafts that still need Derek's go). A new dated one-off goes in `past-work/`, never beside this page.

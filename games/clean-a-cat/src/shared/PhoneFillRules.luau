@@ -31,6 +31,7 @@ local WINDOWS: { [string]: Rule } = {
 	PlayGifts = { least = 0.9, room = true, grow = false }, -- a tab group with Gift
 	Gift = { least = 0.9, room = true, grow = false },
 	SnowGlobe = { least = 0.9, room = true, grow = false }, -- its list already grows into the room (windowBig)
+	Stall = { least = 0.9, room = true, grow = false }, -- the Market (marketRoom, issue 3887): wide cards, two across
 	Starter = { least = 0.9, room = true, grow = true },
 }
 PhoneFillRules.WINDOWS = table.freeze(WINDOWS)

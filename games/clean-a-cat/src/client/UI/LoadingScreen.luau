@@ -12,6 +12,9 @@
 --          under a notch or Roblox's own buttons. Sized on Kit's 1280 x 720 design canvas.
 -- The percent comes from LoadingScreenRules (the content queue, game:IsLoaded() and about a second of time). At 100
 -- it holds a moment and fades; Skip takes it away at once and does nothing else.
+-- (switch joinFast, issue 3997; Derek, 2026-12-22: "gotta make the loading screen faster somehow it takes forever")
+-- With the switch on the percent waits only for the save, the HUD's own pictures and the game, then goes to 100 about
+-- a second later (LoadingScreenRules.fastPercent), not for Roblox's whole download queue.
 -- Skip itself (switch skipClean, issue 3285; Derek, 2026-12-16: "the skip button in the loading screen looks bad"):
 -- a small white pill with a pink rim and lip, the word in berry ink and a pink disc with two white arrows, on a tap
 -- pad taller than the pill. While a gamepad is the input in use it shows the controller's own B picture and B or A
@@ -24,6 +27,7 @@
 --
 --   LoadingScreen.start(playerGui)       once at UI.init: shows it on a later join with the switch on
 --   LoadingScreen.show(playerGui, pct)   draws it frozen at pct (the UI gate's scene); nil pct takes it away
+--   LoadingScreen.up()                   whether the join's screen is on screen or may still come (UI/JoinTimes)
 local ContentProvider = game:GetService("ContentProvider")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -43,6 +47,7 @@ local StarterRules = require(Shared:WaitForChild("StarterRules"))
 local Comfort = require(script.Parent:WaitForChild("Comfort"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
+local PadKey = require(script.Parent:WaitForChild("PadKey"))
 local PictureReady = require(script.Parent:WaitForChild("HUD"):WaitForChild("PictureReady"))
 local Portraits = require(script.Parent:WaitForChild("Portraits"))
 
@@ -363,10 +368,8 @@ local function padKey(parent: Instance): Frame
 	local edge = inkStroke(disc, 2, Kit.WHITE)
 	edge.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 	disc.Parent = holder
-	local okImage, image = pcall(function(): string
-		return UserInputService:GetImageForKeyCode(key)
-	end)
-	if okImage and type(image) == "string" and image ~= "" then
+	local image = PadKey.image(key)
+	if image then
 		local picture = Instance.new("ImageLabel")
 		picture.Name = "Picture"
 		picture.BackgroundTransparency = 1
@@ -375,11 +378,7 @@ local function padKey(parent: Instance): Frame
 		picture.Image = image
 		picture.Active = false
 		picture.Parent = holder
-		local function loaded()
-			disc.Visible = not picture.IsLoaded
-		end
-		picture:GetPropertyChangedSignal("IsLoaded"):Connect(loaded)
-		loaded()
+		PadKey.clear(disc, picture)
 	end
 	holder.Parent = parent
 	return holder
@@ -558,6 +557,8 @@ local function tipLine(column: Instance): (elapsed: number) -> ()
 	line.Size = UDim2.fromOffset(0, TIP_HEIGHT)
 	line.AutomaticSize = Enum.AutomaticSize.X
 	local shown = 0
+	local drawn: ImageLabel? = nil -- the picture shown now, when it is one that loads
+	local fast = LiveFlags.isOn(LoadingScreenRules.FAST_FLAG)
 	local function show(index: number)
 		if index == shown then
 			return
@@ -568,6 +569,7 @@ local function tipLine(column: Instance): (elapsed: number) -> ()
 		line.TextSize = Kit.fitWide(item.say, TIP_WORD, TIP_ROOM)
 		bubble.Visible = true
 		local icon = Icons.draw(PawLess.swap(item.icon, "cat"), picture) -- (pawLess)
+		drawn = nil
 		if icon:IsA("ImageLabel") then
 			local image = icon :: ImageLabel
 			local function loaded()
@@ -577,12 +579,19 @@ local function tipLine(column: Instance): (elapsed: number) -> ()
 			end
 			image:GetPropertyChangedSignal("IsLoaded"):Connect(loaded) -- goes with the icon at the next draw
 			loaded()
+			drawn = image
 		else
 			bubble.Visible = false -- the HUD's own drawn stand-in
 		end
 	end
 	local function turn(elapsed: number)
 		show(LoadingTipRules.index(#items, visits, elapsed))
+		-- (joinFast, issue 3997) Roblox sets IsLoaded with no changed signal, so the stand-in stayed behind a picture
+		-- that had landed: look each time the line turns (every frame while the screen runs)
+		local image = drawn
+		if image and bubble.Visible and fast and image.IsLoaded then
+			bubble.Visible = false
+		end
 	end
 	turn(0)
 	return turn
@@ -802,6 +811,9 @@ local function run(parts: Parts, waitSave: boolean?, creep: boolean?)
 	local peak = ContentProvider.RequestQueueSize
 	local shown = 0
 	local doneAt: number? = nil
+	-- (joinFast, issue 3997) the screen waits only for the save, the game and the HUD's pictures, then leaves
+	local fast = LiveFlags.isOn(LoadingScreenRules.FAST_FLAG)
+	local inAt: number? = nil -- when the save and the game were first both in
 	parts.stepped = RunService.RenderStepped:Connect(function(dt: number)
 		if parts.gone then
 			return
@@ -839,20 +851,36 @@ local function run(parts: Parts, waitSave: boolean?, creep: boolean?)
 				shown = 100 -- a first join: the save is in, so the tutorial starts now
 			end
 		end
-		shown = LoadingScreenRules.climb(
-			shown,
-			LoadingScreenRules.holdHud(
-				LoadingScreenRules.percent(
+		if fast then
+			if inAt == nil and LoadingScreenRules.fastIn(now - started, saved, game:IsLoaded()) then
+				inAt = now
+			end
+			shown = LoadingScreenRules.climb(
+				shown,
+				LoadingScreenRules.fastPercent(
 					now - started,
-					peak,
+					if inAt then now - inAt else nil,
+					PictureReady.held(), -- (hudReady) the HUD's buttons are not whole yet
 					queue,
-					game:IsLoaded(),
-					saved,
 					creep
-				),
-				PictureReady.held() -- (hudReady) the HUD's buttons are not whole yet
+				)
 			)
-		)
+		else
+			shown = LoadingScreenRules.climb(
+				shown,
+				LoadingScreenRules.holdHud(
+					LoadingScreenRules.percent(
+						now - started,
+						peak,
+						queue,
+						game:IsLoaded(),
+						saved,
+						creep
+					),
+					PictureReady.held() -- (hudReady) the HUD's buttons are not whole yet
+				)
+			)
+		end
 		setPercent(parts, shown)
 		-- (adHold, issue 3470) it stays up at 100 while Roblox's pre-roll ad still plays, so it never fades unseen
 		if shown >= 100 and not AdHold.waiting(Players.LocalPlayer) then
@@ -862,6 +890,7 @@ local function run(parts: Parts, waitSave: boolean?, creep: boolean?)
 end
 
 local startedOnce = false
+local decided = false -- (joinFast) start has decided whether this join gets the screen
 
 -- Shows the screen on a join after the first, with the switch on. Waits for the save's join count (the Visits
 -- attribute) for at most SHOW_BY seconds; a first join, or a save known later, shows nothing. (saveWait, issue 3547)
@@ -873,7 +902,7 @@ function LoadingScreen.start(playerGui: Instance)
 	startedOnce = true
 	local player = Players.LocalPlayer
 	local began = os.clock()
-	task.spawn(function()
+	local function decide()
 		LiveFlags.waitForRead()
 		if not LiveFlags.isOn(LoadingScreenRules.FLAG) then
 			return
@@ -892,7 +921,17 @@ function LoadingScreen.start(playerGui: Instance)
 			return
 		end
 		run(build(playerGui))
+	end
+	task.spawn(function()
+		decide()
+		decided = true
 	end)
+end
+
+-- (joinFast, issue 3997) Whether the join's screen is up now or may still come: true from start until it has gone,
+-- or until start has decided this join gets none (UI/JoinTimes reads it for the join's step times).
+function LoadingScreen.up(): boolean
+	return current ~= nil or (startedOnce and not decided)
 end
 
 -- Draws the screen frozen at `pct` (the UI gate's scene, at every screen size); nil takes it away.
