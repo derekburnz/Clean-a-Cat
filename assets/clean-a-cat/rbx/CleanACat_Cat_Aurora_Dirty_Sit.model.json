@@ -266,7 +266,7 @@
      "CFrame": {
       "position": [
        0.0,
-       0.2324,
+       0.2628,
        0.1045
       ],
       "orientation": [
@@ -290,7 +290,7 @@
     },
     "Size": [
      0.786,
-     0.4552,
+     0.5159,
      0.377
     ],
     "Color": [
@@ -314,8 +314,8 @@
     "CFrame": {
      "CFrame": {
       "position": [
-       0.0,
-       0.2638,
+       0.0112,
+       0.2792,
        0.3424
       ],
       "orientation": [
@@ -338,8 +338,8 @@
      }
     },
     "Size": [
-     0.8012,
-     0.5124,
+     0.8236,
+     0.5432,
      0.1824
     ],
     "Color": [
@@ -5612,9 +5612,9 @@
         "CFrame": {
          "CFrame": {
           "position": [
-           -0.5065,
+           -0.4422,
            1.0536,
-           -0.4093
+           -0.3428
           ],
           "orientation": [
            [
@@ -5641,8 +5641,8 @@
          0.323
         ],
         "Color": [
-         0.6588,
-         0.8471,
+         0.5569,
+         0.4863,
          0.9412
         ],
         "Material": "SmoothPlastic",
@@ -5701,9 +5701,9 @@
         "CFrame": {
          "CFrame": {
           "position": [
-           -0.4995,
+           -0.4351,
            1.1339,
-           -0.3164
+           -0.2499
           ],
           "orientation": [
            [
@@ -5730,8 +5730,8 @@
          0.21
         ],
         "Color": [
-         0.6588,
-         0.8471,
+         0.5569,
+         0.4863,
          0.9412
         ],
         "Material": "SmoothPlastic",
@@ -5759,9 +5759,9 @@
       "WorldPivotData": {
        "OptionalCFrame": {
         "position": [
-         -0.5225,
+         -0.4581,
          1.0521,
-         -0.4074
+         -0.3409
         ],
         "orientation": [
          [
@@ -5798,7 +5798,7 @@
         "CFrame": {
          "CFrame": {
           "position": [
-           0.5065,
+           0.4382,
            1.0524,
            -0.405
           ],
@@ -5827,8 +5827,8 @@
          0.323
         ],
         "Color": [
-         0.6588,
-         0.8471,
+         0.5569,
+         0.4863,
          0.9412
         ],
         "Material": "SmoothPlastic",
@@ -5887,7 +5887,7 @@
         "CFrame": {
          "CFrame": {
           "position": [
-           0.4995,
+           0.4311,
            1.1691,
            -0.4432
           ],
@@ -5916,8 +5916,8 @@
          0.2099
         ],
         "Color": [
-         0.6588,
-         0.8471,
+         0.5569,
+         0.4863,
          0.9412
         ],
         "Material": "SmoothPlastic",
@@ -5945,7 +5945,7 @@
       "WorldPivotData": {
        "OptionalCFrame": {
         "position": [
-         0.5225,
+         0.4542,
          1.0521,
          -0.4074
         ],
@@ -5984,9 +5984,9 @@
         "CFrame": {
          "CFrame": {
           "position": [
-           0.0019,
-           1.5962,
-           0.0112
+           0.0486,
+           1.599,
+           -0.0357
           ],
           "orientation": [
            [
@@ -6008,9 +6008,9 @@
          }
         },
         "Size": [
-         0.3277,
-         0.1197,
-         0.285
+         0.2622,
+         0.0958,
+         0.228
         ],
         "Color": [
          0.6588,
@@ -6030,7 +6030,7 @@
          "CFrame": {
           "position": [
            0.0,
-           0.0142,
+           0.0114,
            0.0
           ],
           "orientation": [
@@ -6073,9 +6073,9 @@
         "CFrame": {
          "CFrame": {
           "position": [
-           0.0261,
-           1.5899,
-           0.1168
+           0.0679,
+           1.594,
+           0.0489
           ],
           "orientation": [
            [
@@ -6097,9 +6097,9 @@
          }
         },
         "Size": [
-         0.2137,
-         0.0969,
-         0.1853
+         0.171,
+         0.0775,
+         0.1482
         ],
         "Color": [
          0.6588,
@@ -6131,9 +6131,9 @@
       "WorldPivotData": {
        "OptionalCFrame": {
         "position": [
-         0.0,
-         1.6102,
-         0.0121
+         0.047,
+         1.6103,
+         -0.035
         ],
         "orientation": [
          [
@@ -7036,19 +7036,19 @@
     {
      "className": "Model",
      "attributes": {
-      "Rojo_Target_PrimaryPart": "CleanACat_Cat_Aurora_Dirty_Sit/44"
+      "Rojo_Target_PrimaryPart": "CleanACat_Cat_Aurora_Dirty_Sit/43"
      },
      "children": [
       {
-       "name": "CleanACat_Cat_Aurora_Dirty_Sit_Fluff10",
+       "name": "CleanACat_Cat_Aurora_Dirty_Sit_Fluff09",
        "className": "Part",
        "properties": {
         "CFrame": {
          "CFrame": {
           "position": [
-           -0.7955,
-           0.1943,
-           0.2827
+           -0.8254,
+           0.146,
+           0.2356
           ],
           "orientation": [
            [
@@ -7057,22 +7057,22 @@
             -0.1219
            ],
            [
-            0.8907,
-            -0.1316,
-            0.4351
+            0.9933,
+            -0.0762,
+            -0.0865
            ],
            [
-            -0.4462,
-            -0.0709,
-            0.8921
+            0.0762,
+            -0.1285,
+            0.9888
            ]
           ]
          }
         },
         "Size": [
-         0.3059,
-         0.1117,
-         0.266
+         0.153,
+         0.0559,
+         0.133
         ],
         "Color": [
          0.9686,
@@ -7092,31 +7092,31 @@
          "CFrame": {
           "position": [
            0.0,
-           0.0133,
+           0.0066,
            0.0
           ],
           "orientation": [
            [
             -0.0865,
-            0.8907,
-            -0.4462
+            0.9933,
+            0.0762
            ],
            [
             -0.9888,
-            -0.1316,
-            -0.0709
+            -0.0762,
+            -0.1285
            ],
            [
             -0.1219,
-            0.4351,
-            0.8921
+            -0.0865,
+            0.9888
            ]
           ]
          }
         }
        },
        "attributes": {
-        "Rojo_Id": "CleanACat_Cat_Aurora_Dirty_Sit/44"
+        "Rojo_Id": "CleanACat_Cat_Aurora_Dirty_Sit/43"
        },
        "children": [
         {
@@ -7129,15 +7129,15 @@
        ]
       },
       {
-       "name": "CleanACat_Cat_Aurora_Dirty_Sit_Fluff10",
+       "name": "CleanACat_Cat_Aurora_Dirty_Sit_Fluff09",
        "className": "Part",
        "properties": {
         "CFrame": {
          "CFrame": {
           "position": [
-           -0.7897,
-           0.129,
-           0.36
+           -0.8225,
+           0.0981,
+           0.2519
           ],
           "orientation": [
            [
@@ -7146,22 +7146,22 @@
             -0.1219
            ],
            [
-            0.8907,
-            -0.1316,
-            0.4351
+            0.9933,
+            -0.0762,
+            -0.0865
            ],
            [
-            -0.4462,
-            -0.0709,
-            0.8921
+            0.0762,
+            -0.1285,
+            0.9888
            ]
           ]
          }
         },
         "Size": [
-         0.1995,
-         0.0904,
-         0.1729
+         0.0997,
+         0.0452,
+         0.0865
         ],
         "Color": [
          0.9686,
@@ -7193,9 +7193,9 @@
       "WorldPivotData": {
        "OptionalCFrame": {
         "position": [
-         -0.8087,
-         0.1925,
-         0.2817
+         -0.832,
+         0.1455,
+         0.2347
         ],
         "orientation": [
          [
@@ -7217,7 +7217,7 @@
        }
       }
      },
-     "name": "CleanACat_Cat_Aurora_Dirty_Sit_Fluff10"
+     "name": "CleanACat_Cat_Aurora_Dirty_Sit_Fluff09"
     },
     {
      "className": "Model",
@@ -12936,7 +12936,7 @@
          "CFrame": {
           "position": [
            0.0441,
-           0.3979,
+           0.4133,
            0.3587
           ],
           "orientation": [
@@ -12960,7 +12960,7 @@
         },
         "Size": [
          0.3792,
-         0.3043,
+         0.335,
          0.2532
         ],
         "Color": [
@@ -12979,7 +12979,7 @@
          "CFrame": {
           "position": [
            0.0008,
-           -0.1372,
+           -0.1526,
            0.0008
           ],
           "orientation": [
@@ -14909,195 +14909,9 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         0.0016,
-         0.5831,
-         -0.4052
-        ],
-        "orientation": [
-         [
-          -0.3507,
-          -0.0843,
-          0.9327
-         ],
-         [
-          -0.0865,
-          -0.9888,
-          -0.1219
-         ],
-         [
-          0.9325,
-          -0.1234,
-          0.3395
-         ]
-        ]
-       }
-      },
-      "Size": [
-       0.437,
-       0.1596,
-       0.38
-      ],
-      "Color": [
-       0.6588,
-       0.8471,
-       0.9412
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": false,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Transparency": 1.0,
-      "CanQuery": false,
-      "PivotOffset": {
-       "CFrame": {
-        "position": [
-         0.0,
-         0.019,
-         0.0
-        ],
-        "orientation": [
-         [
-          -0.3507,
-          -0.0865,
-          0.9325
-         ],
-         [
-          -0.0843,
-          -0.9888,
-          -0.1234
-         ],
-         [
-          0.9327,
-          -0.1219,
-          0.3395
-         ]
-        ]
-       }
-      }
-     },
-     "attributes": {
-      "Rojo_Id": "CleanACat_Cat_Aurora_Dirty_Sit/38"
-     },
-     "children": [
-      {
-       "name": "Mesh",
-       "className": "SpecialMesh",
-       "properties": {
-        "MeshType": "Sphere"
-       }
-      }
-     ]
-    },
-    {
-     "name": "CleanACat_Cat_Aurora_Dirty_Sit_Fluff04",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         0.1017,
-         0.5914,
-         -0.5094
-        ],
-        "orientation": [
-         [
-          -0.3507,
-          -0.0843,
-          0.9327
-         ],
-         [
-          -0.0865,
-          -0.9888,
-          -0.1219
-         ],
-         [
-          0.9325,
-          -0.1234,
-          0.3395
-         ]
-        ]
-       }
-      },
-      "Size": [
-       0.285,
-       0.1292,
-       0.247
-      ],
-      "Color": [
-       0.6588,
-       0.8471,
-       0.9412
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": false,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Transparency": 1.0,
-      "CanQuery": false
-     },
-     "children": [
-      {
-       "name": "Mesh",
-       "className": "SpecialMesh",
-       "properties": {
-        "MeshType": "Sphere"
-       }
-      }
-     ]
-    }
-   ],
-   "properties": {
-    "WorldPivotData": {
-     "OptionalCFrame": {
-      "position": [
-       0.0,
-       0.5643,
-       -0.4075
-      ],
-      "orientation": [
-       [
-        1.0,
-        0.0,
-        0.0
-       ],
-       [
-        0.0,
-        1.0,
-        0.0
-       ],
-       [
-        0.0,
-        0.0,
-        1.0
-       ]
-      ]
-     }
-    }
-   },
-   "name": "CleanACat_Cat_Aurora_Dirty_Sit_Fluff04"
-  },
-  {
-   "className": "Model",
-   "attributes": {
-    "Rojo_Target_PrimaryPart": "CleanACat_Cat_Aurora_Dirty_Sit/39"
-   },
-   "children": [
-    {
-     "name": "CleanACat_Cat_Aurora_Dirty_Sit_Fluff05",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
          -0.3821,
-         0.5997,
-         0.1098
+         0.5061,
+         0.0144
         ],
         "orientation": [
          [
@@ -15106,14 +14920,14 @@
           -0.1219
          ],
          [
-          -0.6187,
-          0.1492,
-          -0.7714
+          -0.9325,
+          0.1234,
+          -0.3395
          ],
          [
-          0.7809,
-          0.0087,
-          -0.6246
+          0.3507,
+          0.0843,
+          -0.9327
          ]
         ]
        }
@@ -15147,25 +14961,25 @@
         "orientation": [
          [
           -0.0865,
-          -0.6187,
-          0.7809
+          -0.9325,
+          0.3507
          ],
          [
           -0.9888,
-          0.1492,
-          0.0087
+          0.1234,
+          0.0843
          ],
          [
           -0.1219,
-          -0.7714,
-          -0.6246
+          -0.3395,
+          -0.9327
          ]
         ]
        }
       }
      },
      "attributes": {
-      "Rojo_Id": "CleanACat_Cat_Aurora_Dirty_Sit/39"
+      "Rojo_Id": "CleanACat_Cat_Aurora_Dirty_Sit/38"
      },
      "children": [
       {
@@ -15178,15 +14992,15 @@
      ]
     },
     {
-     "name": "CleanACat_Cat_Aurora_Dirty_Sit_Fluff05",
+     "name": "CleanACat_Cat_Aurora_Dirty_Sit_Fluff04",
      "className": "Part",
      "properties": {
       "CFrame": {
        "CFrame": {
         "position": [
          -0.3746,
-         0.6337,
-         -0.0158
+         0.5999,
+         -0.0757
         ],
         "orientation": [
          [
@@ -15195,14 +15009,14 @@
           -0.1219
          ],
          [
-          -0.6187,
-          0.1492,
-          -0.7714
+          -0.9325,
+          0.1234,
+          -0.3395
          ],
          [
-          0.7809,
-          0.0087,
-          -0.6246
+          0.3507,
+          0.0843,
+          -0.9327
          ]
         ]
        }
@@ -15243,8 +15057,194 @@
      "OptionalCFrame": {
       "position": [
        -0.399,
+       0.5083,
+       0.0159
+      ],
+      "orientation": [
+       [
+        1.0,
+        0.0,
+        0.0
+       ],
+       [
+        0.0,
+        1.0,
+        0.0
+       ],
+       [
+        0.0,
+        0.0,
+        1.0
+       ]
+      ]
+     }
+    }
+   },
+   "name": "CleanACat_Cat_Aurora_Dirty_Sit_Fluff04"
+  },
+  {
+   "className": "Model",
+   "attributes": {
+    "Rojo_Target_PrimaryPart": "CleanACat_Cat_Aurora_Dirty_Sit/39"
+   },
+   "children": [
+    {
+     "name": "CleanACat_Cat_Aurora_Dirty_Sit_Fluff05",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         0.3855,
+         0.6003,
+         -0.023
+        ],
+        "orientation": [
+         [
+          0.0865,
+          0.9888,
+          0.1219
+         ],
+         [
+          -0.6187,
+          0.1492,
+          -0.7714
+         ],
+         [
+          -0.7809,
+          -0.0087,
+          0.6246
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.3146,
+       0.1149,
+       0.2736
+      ],
+      "Color": [
+       0.6588,
+       0.8471,
+       0.9412
+      ],
+      "Material": "SmoothPlastic",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth",
+      "Transparency": 1.0,
+      "CanQuery": false,
+      "PivotOffset": {
+       "CFrame": {
+        "position": [
+         0.0,
+         0.0137,
+         0.0
+        ],
+        "orientation": [
+         [
+          0.0865,
+          -0.6187,
+          -0.7809
+         ],
+         [
+          0.9888,
+          0.1492,
+          -0.0087
+         ],
+         [
+          0.1219,
+          -0.7714,
+          0.6246
+         ]
+        ]
+       }
+      }
+     },
+     "attributes": {
+      "Rojo_Id": "CleanACat_Cat_Aurora_Dirty_Sit/39"
+     },
+     "children": [
+      {
+       "name": "Mesh",
+       "className": "SpecialMesh",
+       "properties": {
+        "MeshType": "Sphere"
+       }
+      }
+     ]
+    },
+    {
+     "name": "CleanACat_Cat_Aurora_Dirty_Sit_Fluff05",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         0.3795,
+         0.6274,
+         0.0775
+        ],
+        "orientation": [
+         [
+          0.0865,
+          0.9888,
+          0.1219
+         ],
+         [
+          -0.6187,
+          0.1492,
+          -0.7714
+         ],
+         [
+          -0.7809,
+          -0.0087,
+          0.6246
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.2052,
+       0.093,
+       0.1778
+      ],
+      "Color": [
+       0.6588,
+       0.8471,
+       0.9412
+      ],
+      "Material": "SmoothPlastic",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth",
+      "Transparency": 1.0,
+      "CanQuery": false
+     },
+     "children": [
+      {
+       "name": "Mesh",
+       "className": "SpecialMesh",
+       "properties": {
+        "MeshType": "Sphere"
+       }
+      }
+     ]
+    }
+   ],
+   "properties": {
+    "WorldPivotData": {
+     "OptionalCFrame": {
+      "position": [
+       0.399,
        0.6023,
-       0.1099
+       -0.0231
       ],
       "orientation": [
        [
@@ -15281,206 +15281,20 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         0.3821,
-         0.6,
-         0.1087
-        ],
-        "orientation": [
-         [
-          0.0865,
-          0.9888,
-          0.1219
-         ],
-         [
-          -0.1281,
-          0.1324,
-          -0.9829
-         ],
-         [
-          -0.988,
-          0.0694,
-          0.1381
-         ]
-        ]
-       }
-      },
-      "Size": [
-       0.3933,
-       0.1436,
-       0.342
-      ],
-      "Color": [
-       0.6588,
-       0.8471,
-       0.9412
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": false,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Transparency": 1.0,
-      "CanQuery": false,
-      "PivotOffset": {
-       "CFrame": {
-        "position": [
-         0.0,
-         0.0171,
-         0.0
-        ],
-        "orientation": [
-         [
-          0.0865,
-          -0.1281,
-          -0.988
-         ],
-         [
-          0.9888,
-          0.1324,
-          0.0694
-         ],
-         [
-          0.1219,
-          -0.9829,
-          0.1381
-         ]
-        ]
-       }
-      }
-     },
-     "attributes": {
-      "Rojo_Id": "CleanACat_Cat_Aurora_Dirty_Sit/40"
-     },
-     "children": [
-      {
-       "name": "Mesh",
-       "className": "SpecialMesh",
-       "properties": {
-        "MeshType": "Sphere"
-       }
-      }
-     ]
-    },
-    {
-     "name": "CleanACat_Cat_Aurora_Dirty_Sit_Fluff06",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         0.3746,
-         0.5645,
-         0.2338
-        ],
-        "orientation": [
-         [
-          0.0865,
-          0.9888,
-          0.1219
-         ],
-         [
-          -0.1281,
-          0.1324,
-          -0.9829
-         ],
-         [
-          -0.988,
-          0.0694,
-          0.1381
-         ]
-        ]
-       }
-      },
-      "Size": [
-       0.2565,
-       0.1163,
-       0.2223
-      ],
-      "Color": [
-       0.6588,
-       0.8471,
-       0.9412
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": false,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Transparency": 1.0,
-      "CanQuery": false
-     },
-     "children": [
-      {
-       "name": "Mesh",
-       "className": "SpecialMesh",
-       "properties": {
-        "MeshType": "Sphere"
-       }
-      }
-     ]
-    }
-   ],
-   "properties": {
-    "WorldPivotData": {
-     "OptionalCFrame": {
-      "position": [
-       0.399,
-       0.6023,
-       0.1099
-      ],
-      "orientation": [
-       [
-        1.0,
-        0.0,
-        0.0
-       ],
-       [
-        0.0,
-        1.0,
-        0.0
-       ],
-       [
-        0.0,
-        0.0,
-        1.0
-       ]
-      ]
-     }
-    }
-   },
-   "name": "CleanACat_Cat_Aurora_Dirty_Sit_Fluff06"
-  },
-  {
-   "className": "Model",
-   "attributes": {
-    "Rojo_Target_PrimaryPart": "CleanACat_Cat_Aurora_Dirty_Sit/41"
-   },
-   "children": [
-    {
-     "name": "CleanACat_Cat_Aurora_Dirty_Sit_Fluff07",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         0.0022,
-         0.8446,
+         0.0012,
+         0.8437,
          0.1873
         ],
         "orientation": [
          [
-          0.9129,
-          -0.1277,
-          0.3878
+          0.988,
+          -0.0694,
+          -0.1381
          ],
          [
-          0.399,
-          0.0777,
-          -0.9136
+          -0.1281,
+          0.1324,
+          -0.9829
          ],
          [
           0.0865,
@@ -15518,18 +15332,18 @@
         ],
         "orientation": [
          [
-          0.9129,
-          0.399,
+          0.988,
+          -0.1281,
           0.0865
          ],
          [
-          -0.1277,
-          0.0777,
+          -0.0694,
+          0.1324,
           0.9888
          ],
          [
-          0.3878,
-          -0.9136,
+          -0.1381,
+          -0.9829,
           0.1219
          ]
         ]
@@ -15537,7 +15351,7 @@
       }
      },
      "attributes": {
-      "Rojo_Id": "CleanACat_Cat_Aurora_Dirty_Sit/41"
+      "Rojo_Id": "CleanACat_Cat_Aurora_Dirty_Sit/40"
      },
      "children": [
       {
@@ -15550,26 +15364,26 @@
      ]
     },
     {
-     "name": "CleanACat_Cat_Aurora_Dirty_Sit_Fluff07",
+     "name": "CleanACat_Cat_Aurora_Dirty_Sit_Fluff06",
      "className": "Part",
      "properties": {
       "CFrame": {
        "CFrame": {
         "position": [
-         -0.0868,
-         0.7497,
+         -0.1239,
+         0.8082,
          0.1799
         ],
         "orientation": [
          [
-          0.9129,
-          -0.1277,
-          0.3878
+          0.988,
+          -0.0694,
+          -0.1381
          ],
          [
-          0.399,
-          0.0777,
-          -0.9136
+          -0.1281,
+          0.1324,
+          -0.9829
          ],
          [
           0.0865,
@@ -15638,6 +15452,192 @@
      }
     }
    },
+   "name": "CleanACat_Cat_Aurora_Dirty_Sit_Fluff06"
+  },
+  {
+   "className": "Model",
+   "attributes": {
+    "Rojo_Target_PrimaryPart": "CleanACat_Cat_Aurora_Dirty_Sit/41"
+   },
+   "children": [
+    {
+     "name": "CleanACat_Cat_Aurora_Dirty_Sit_Fluff07",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -0.1679,
+         0.5941,
+         0.1892
+        ],
+        "orientation": [
+         [
+          0.9129,
+          -0.1277,
+          0.3878
+         ],
+         [
+          0.399,
+          0.0777,
+          -0.9136
+         ],
+         [
+          0.0865,
+          0.9888,
+          0.1219
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.3496,
+       0.1277,
+       0.304
+      ],
+      "Color": [
+       0.5569,
+       0.4863,
+       0.9412
+      ],
+      "Material": "SmoothPlastic",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth",
+      "Transparency": 1.0,
+      "CanQuery": false,
+      "PivotOffset": {
+       "CFrame": {
+        "position": [
+         0.0,
+         0.0152,
+         0.0
+        ],
+        "orientation": [
+         [
+          0.9129,
+          0.399,
+          0.0865
+         ],
+         [
+          -0.1277,
+          0.0777,
+          0.9888
+         ],
+         [
+          0.3878,
+          -0.9136,
+          0.1219
+         ]
+        ]
+       }
+      }
+     },
+     "attributes": {
+      "Rojo_Id": "CleanACat_Cat_Aurora_Dirty_Sit/41"
+     },
+     "children": [
+      {
+       "name": "Mesh",
+       "className": "SpecialMesh",
+       "properties": {
+        "MeshType": "Sphere"
+       }
+      }
+     ]
+    },
+    {
+     "name": "CleanACat_Cat_Aurora_Dirty_Sit_Fluff07",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -0.2469,
+         0.5097,
+         0.1826
+        ],
+        "orientation": [
+         [
+          0.9129,
+          -0.1277,
+          0.3878
+         ],
+         [
+          0.399,
+          0.0777,
+          -0.9136
+         ],
+         [
+          0.0865,
+          0.9888,
+          0.1219
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.228,
+       0.1034,
+       0.1976
+      ],
+      "Color": [
+       0.5569,
+       0.4863,
+       0.9412
+      ],
+      "Material": "SmoothPlastic",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth",
+      "Transparency": 1.0,
+      "CanQuery": false
+     },
+     "children": [
+      {
+       "name": "Mesh",
+       "className": "SpecialMesh",
+       "properties": {
+        "MeshType": "Sphere"
+       }
+      }
+     ]
+    }
+   ],
+   "properties": {
+    "WorldPivotData": {
+     "OptionalCFrame": {
+      "position": [
+       -0.1698,
+       0.5953,
+       0.2042
+      ],
+      "orientation": [
+       [
+        1.0,
+        0.0,
+        0.0
+       ],
+       [
+        0.0,
+        1.0,
+        0.0
+       ],
+       [
+        0.0,
+        0.0,
+        1.0
+       ]
+      ]
+     }
+    }
+   },
    "name": "CleanACat_Cat_Aurora_Dirty_Sit_Fluff07"
   },
   {
@@ -15653,7 +15653,7 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         -0.1676,
+         0.1721,
          0.5953,
          0.1892
         ],
@@ -15742,7 +15742,7 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         -0.1919,
+         0.1478,
          0.4822,
          0.1826
         ],
@@ -15756,192 +15756,6 @@
           0.8122,
           0.0009,
           -0.5834
-         ],
-         [
-          0.0865,
-          0.9888,
-          0.1219
-         ]
-        ]
-       }
-      },
-      "Size": [
-       0.228,
-       0.1034,
-       0.1976
-      ],
-      "Color": [
-       0.5569,
-       0.4863,
-       0.9412
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": false,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Transparency": 1.0,
-      "CanQuery": false
-     },
-     "children": [
-      {
-       "name": "Mesh",
-       "className": "SpecialMesh",
-       "properties": {
-        "MeshType": "Sphere"
-       }
-      }
-     ]
-    }
-   ],
-   "properties": {
-    "WorldPivotData": {
-     "OptionalCFrame": {
-      "position": [
-       -0.1698,
-       0.5953,
-       0.2042
-      ],
-      "orientation": [
-       [
-        1.0,
-        0.0,
-        0.0
-       ],
-       [
-        0.0,
-        1.0,
-        0.0
-       ],
-       [
-        0.0,
-        0.0,
-        1.0
-       ]
-      ]
-     }
-    }
-   },
-   "name": "CleanACat_Cat_Aurora_Dirty_Sit_Fluff08"
-  },
-  {
-   "className": "Model",
-   "attributes": {
-    "Rojo_Target_PrimaryPart": "CleanACat_Cat_Aurora_Dirty_Sit/43"
-   },
-   "children": [
-    {
-     "name": "CleanACat_Cat_Aurora_Dirty_Sit_Fluff09",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         0.1718,
-         0.5964,
-         0.1892
-        ],
-        "orientation": [
-         [
-          0.0762,
-          -0.1285,
-          0.9888
-         ],
-         [
-          0.9933,
-          -0.0762,
-          -0.0865
-         ],
-         [
-          0.0865,
-          0.9888,
-          0.1219
-         ]
-        ]
-       }
-      },
-      "Size": [
-       0.3496,
-       0.1277,
-       0.304
-      ],
-      "Color": [
-       0.5569,
-       0.4863,
-       0.9412
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": false,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Transparency": 1.0,
-      "CanQuery": false,
-      "PivotOffset": {
-       "CFrame": {
-        "position": [
-         0.0,
-         0.0152,
-         0.0
-        ],
-        "orientation": [
-         [
-          0.0762,
-          0.9933,
-          0.0865
-         ],
-         [
-          -0.1285,
-          -0.0762,
-          0.9888
-         ],
-         [
-          0.9888,
-          -0.0865,
-          0.1219
-         ]
-        ]
-       }
-      }
-     },
-     "attributes": {
-      "Rojo_Id": "CleanACat_Cat_Aurora_Dirty_Sit/43"
-     },
-     "children": [
-      {
-       "name": "Mesh",
-       "className": "SpecialMesh",
-       "properties": {
-        "MeshType": "Sphere"
-       }
-      }
-     ]
-    },
-    {
-     "name": "CleanACat_Cat_Aurora_Dirty_Sit_Fluff09",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         0.2091,
-         0.487,
-         0.1826
-        ],
-        "orientation": [
-         [
-          0.0762,
-          -0.1285,
-          0.9888
-         ],
-         [
-          0.9933,
-          -0.0762,
-          -0.0865
          ],
          [
           0.0865,
@@ -16010,7 +15824,193 @@
      }
     }
    },
-   "name": "CleanACat_Cat_Aurora_Dirty_Sit_Fluff09"
+   "name": "CleanACat_Cat_Aurora_Dirty_Sit_Fluff08"
+  },
+  {
+   "className": "Model",
+   "attributes": {
+    "Rojo_Target_PrimaryPart": "CleanACat_Cat_Aurora_Dirty_Sit/44"
+   },
+   "children": [
+    {
+     "name": "CleanACat_Cat_Aurora_Dirty_Sit_Fluff10",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -0.299,
+         0.432,
+         -0.28
+        ],
+        "orientation": [
+         [
+          -0.0865,
+          -0.9888,
+          -0.1219
+         ],
+         [
+          0.8907,
+          -0.1316,
+          0.4351
+         ],
+         [
+          -0.4462,
+          -0.0709,
+          0.8921
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.1639,
+       0.0599,
+       0.1425
+      ],
+      "Color": [
+       0.5569,
+       0.4863,
+       0.9412
+      ],
+      "Material": "SmoothPlastic",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth",
+      "Transparency": 1.0,
+      "CanQuery": false,
+      "PivotOffset": {
+       "CFrame": {
+        "position": [
+         0.0,
+         0.0071,
+         0.0
+        ],
+        "orientation": [
+         [
+          -0.0865,
+          0.8907,
+          -0.4462
+         ],
+         [
+          -0.9888,
+          -0.1316,
+          -0.0709
+         ],
+         [
+          -0.1219,
+          0.4351,
+          0.8921
+         ]
+        ]
+       }
+      }
+     },
+     "attributes": {
+      "Rojo_Id": "CleanACat_Cat_Aurora_Dirty_Sit/44"
+     },
+     "children": [
+      {
+       "name": "Mesh",
+       "className": "SpecialMesh",
+       "properties": {
+        "MeshType": "Sphere"
+       }
+      }
+     ]
+    },
+    {
+     "name": "CleanACat_Cat_Aurora_Dirty_Sit_Fluff10",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -0.2959,
+         0.397,
+         -0.2386
+        ],
+        "orientation": [
+         [
+          -0.0865,
+          -0.9888,
+          -0.1219
+         ],
+         [
+          0.8907,
+          -0.1316,
+          0.4351
+         ],
+         [
+          -0.4462,
+          -0.0709,
+          0.8921
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.1069,
+       0.0485,
+       0.0926
+      ],
+      "Color": [
+       0.5569,
+       0.4863,
+       0.9412
+      ],
+      "Material": "SmoothPlastic",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth",
+      "Transparency": 1.0,
+      "CanQuery": false
+     },
+     "children": [
+      {
+       "name": "Mesh",
+       "className": "SpecialMesh",
+       "properties": {
+        "MeshType": "Sphere"
+       }
+      }
+     ]
+    }
+   ],
+   "properties": {
+    "WorldPivotData": {
+     "OptionalCFrame": {
+      "position": [
+       -0.3061,
+       0.431,
+       -0.2805
+      ],
+      "orientation": [
+       [
+        1.0,
+        0.0,
+        0.0
+       ],
+       [
+        0.0,
+        1.0,
+        0.0
+       ],
+       [
+        0.0,
+        0.0,
+        1.0
+       ]
+      ]
+     }
+    }
+   },
+   "name": "CleanACat_Cat_Aurora_Dirty_Sit_Fluff10"
   },
   {
    "className": "Model",

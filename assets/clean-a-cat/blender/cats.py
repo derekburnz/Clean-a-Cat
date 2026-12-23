@@ -251,7 +251,7 @@ NEW_COATS = {
                         eyes="eye_green", pattern="gradient", muzzle="fur_custard", tip="fur_golden",
                         socks="fur_rust_red", eye_k=1.1),
     # Peppermint Swirl: white with red and mint stripes turn about, a red tail tip, striped cheeks
-    "Peppermint":  dict(rarity="Epic", fur="coat_cotton", second="bowl_red", third="spa_mint", eyes="eye_mint",
+    "Peppermint":  dict(fluff_twist=7, rarity="Epic", fur="coat_cotton", second="bowl_red", third="spa_mint", eyes="eye_mint",
                         pattern="stripes", stripes2=True, muzzle=None, tip="bowl_red", nose="nose_bubblegum",
                         inner_ear="spa_mint", eye_k=1.1,
                         face=((0.38, 0.1, 0.1, 0.05, "bowl_red"), (0.36, 0.0, 0.14, 0.05, "spa_mint"),
@@ -267,7 +267,7 @@ NEW_COATS = {
                         eyes="eye_gold", pattern="gradient", muzzle=None, nose="nose_dark", socks="fur_golden",
                         tip="fur_golden", sparkle=True, eye_k=1.1),
     # the Pharaoh cat: black with gold and sky stripes turn about, gold paws, a gold drop on the brow
-    "Pharaoh":     dict(rarity="Legendary", fur="fur_black", second="fur_golden", third="spa_sky", eyes="eye_sky",
+    "Pharaoh":     dict(fluff_twist=7, rarity="Legendary", fur="fur_black", second="fur_golden", third="spa_sky", eyes="eye_sky",
                         pattern="stripes", stripes2=True, muzzle=None, nose="nose_dark", socks="fur_golden",
                         tip="fur_golden", inner_ear="fur_golden",
                         eye_k=1.1),
@@ -373,7 +373,7 @@ NEW_COATS = {
     "Plum": dict(rarity="Rare", fur="velvet_lilac", second="velvet_lilac", eyes="eye_mint", pattern="solid",
         muzzle="coat_lilac_light", tip="fur_bubblegum",
         nose="nose_bubblegum", eye_k=1.1),
-    "Seashell": dict(rarity="Rare", fur="pearl", second="fur_rose", eyes="eye_sky", pattern="stripes", muzzle=None,
+    "Seashell": dict(fluff_twist=7, rarity="Rare", fur="pearl", second="fur_rose", eyes="eye_sky", pattern="stripes", muzzle=None,
         curl=True, tip="fur_rose", nose="nose_bubblegum", eye_k=1.1),
     "Jellybean": dict(rarity="Rare", fur="pastel_lilac", second="pastel_lilac", eyes="eye_gold", pattern="solid",
         muzzle="fur_white", sprinkles=("spa_mint", "spa_sky", "pastel_butter", "spa_bubblegum", "fur_white"),
