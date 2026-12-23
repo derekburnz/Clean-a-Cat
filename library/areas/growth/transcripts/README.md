@@ -6,6 +6,7 @@ The one list of posts, reels and videos Derek sends (since 2026-12-23, issue 406
 
 | Link | Read | Notes |
 |---|---|---|
+| [DgqsCwAqdcU](https://www.instagram.com/reel/DgqsCwAqdcU/) deathsteelgame, 987 shorts checked | 2026-12-23 | [notes](2026-12-23/deathsteelgame-987-shorts-notes.md) |
 | [Dgbh0ZTkXSo](https://www.instagram.com/p/Dgbh0ZTkXSo/) alex_prompter, Claude Code rules | 2026-12-23 | [notes](2026-12-23/alexprompter-claude-rules-notes.md) |
 | [w7mWQootV8k](https://www.youtube.com/watch?v=w7mWQootV8k) Masty, first minute | 2026-12-20 | [notes](2026-12-20/masty-first-minute-notes.md) |
 | [DgucMKMEmYs](https://www.instagram.com/p/DgucMKMEmYs/) theopenstack, six repos | 2026-12-20 | [notes](2026-12-20/theopenstack-six-repos-notes.md) |
