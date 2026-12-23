@@ -8,11 +8,17 @@ writes the report again from the whole manifest.
 
 Run from assets/clean-a-cat/blender with the bpy venv, with build_all.py's own arguments:
     python ../../../library/areas/model/tools/manifest_cat_rows.py --only Moonstag --render
+
+All 109 tub cats in one run take over an hour (it slows as it goes). Run four at once instead, each with a quarter
+of the names (`--only Cat_Muffin_Dirty_Sit,Cat_Inky_Dirty_Sit,...`): about 20 minutes. A lock keeps their manifest
+writes apart.
 """
 
+import fcntl
 import json
 import os
 import sys
+import tempfile
 
 sys.path.insert(0, os.getcwd())
 import build_all  # noqa: E402
@@ -37,6 +43,8 @@ def main():
         gates.check = check
     out = os.path.join(build_all.ROOT, "assets", build_all.SLUG, "exports")
     path = os.path.join(out, "manifest.json")
+    lock = open(os.path.join(tempfile.gettempdir(), "cleanacat-manifest.lock"), "w")
+    fcntl.flock(lock, fcntl.LOCK_EX)                       # several partial builds at once (issue 4125): one writes at a time
     with open(path, encoding="utf-8") as f:
         manifest = json.load(f)
     old = {e["name"]: i for i, e in enumerate(manifest)}
