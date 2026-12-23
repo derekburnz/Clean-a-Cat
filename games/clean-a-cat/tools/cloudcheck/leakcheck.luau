@@ -1,0 +1,234 @@
+--!nocheck
+-- leakcheck: the cases of the leak check (leakcheck.mjs, issue 4031). Called with (UIShim, the scene helpers, Scenes).
+-- Each case is { name, setup, round }: `setup` runs once, `round` over and over; what a round leaves alive must not
+-- grow from one round to the next. A round does what a player does all session long: opens and closes a window,
+-- gets a new pet, a new stamp, a build's next second, more coins.
+local UIShim, h, Scenes = ...
+
+local function ui()
+	return h.UI
+end
+local function rest(seconds)
+	UIShim.advance(seconds or 0.2)
+end
+local function isOn(name)
+	return game:GetService("ReplicatedStorage"):GetAttribute("LiveFlag_" .. name) == true
+end
+
+-- a window opened and closed
+local function openClose(window)
+	return function()
+		ui().open(window)
+		rest(0.3)
+		ui().closeAll()
+		rest(0.2)
+	end
+end
+
+local function pets(extra)
+	local list = {
+		{ id = 1, kind = "Clover", star = 1, slot = "player" },
+		{ id = 2, kind = "Clover", star = 1 },
+		{ id = 3, kind = "Clover", star = 1 },
+		{ id = 4, kind = "Angler", star = 2, slot = "Jo1" },
+		{ id = 5, kind = "Ooze", star = 1 },
+		{ id = 6, kind = "Ooze", star = 1 },
+		{ id = 7, kind = "Blaze", star = 3 },
+		{ id = 8, kind = "Ghost", star = 1 },
+	}
+	if extra then
+		table.insert(list, { id = 9, kind = "Midas", star = 1 })
+	end
+	return list
+end
+local function setPets(extra)
+	ui().setPets(pets(extra), { Jo = true })
+end
+
+local function index(extra)
+	local entries = h.indexMilestoneEntries(if extra then 5 else 4)
+	ui().setIndex(entries, { Muffin = true }, 2)
+	ui().setIndexMilestones(h.indexMilestoneRows(entries, {}), {})
+end
+
+local function build(now)
+	local BuildViewRules = UIShim.require("ReplicatedStorage.Shared.BuildViewRules")
+	ui().setBuild(
+		BuildViewRules.builds(
+			{ station = { item = "ThirdTub", endsAt = 1000 + 1500 } },
+			{ SecondTub = true },
+			now,
+			isOn
+		),
+		BuildViewRules.upgrades(isOn, function(id)
+			return id == "BubbleSoap"
+		end, "Ribbon")
+	)
+end
+
+local cases = {}
+local function case(name, setup, round)
+	table.insert(cases, { name, setup, round })
+end
+
+local coins = 5000
+local function pay()
+	coins += 7
+	ui().setCoins(coins) -- every wash pays, and every window that shows a price hears of it
+end
+local buildNow = 1000
+local function buildSecond()
+	buildNow += 1
+	build(buildNow)
+end
+
+-- every window shut: what new data, coins and the clock leave behind by themselves
+case("Shut", function()
+	Scenes.open("Pets")
+	Scenes.open("IndexTabsCats")
+	Scenes.open("Build")
+	ui().closeAll()
+end, function()
+	setPets(true)
+	index(true)
+	buildSecond()
+	pay()
+	rest()
+	setPets(false)
+	index(false)
+	rest()
+end)
+
+-- Pets: opened, a new pet and coins while it is open, the pet gone again, closed
+case("Pets", function()
+	Scenes.open("Pets")
+	ui().closeAll()
+end, function()
+	ui().open("Pets")
+	rest(0.3)
+	setPets(true)
+	pay()
+	rest()
+	setPets(false)
+	rest()
+	ui().closeAll()
+	rest()
+end)
+
+-- Index: opened and closed; a new stamp while it is open; its tabs tapped
+case("IndexOpen", function()
+	Scenes.open("IndexTabsCats")
+	ui().closeAll()
+end, openClose("CatIndex"))
+case("IndexNewStamp", function()
+	Scenes.open("IndexTabsCats")
+end, function()
+	index(true)
+	rest()
+	index(false)
+	rest()
+end)
+case("IndexTabTaps", function()
+	Scenes.open("IndexTabsPets")
+end, function()
+	ui().showIndexTab("Pets", "Common", "Clover")
+	rest()
+	ui().showIndexTab("Cats", "Common", nil)
+	rest()
+end)
+
+-- Build: opened and closed; a build's next second and coins while it is open
+case("BuildOpen", function()
+	Scenes.open("Build")
+	ui().closeAll()
+end, openClose("Build"))
+case("BuildSecond", function()
+	Scenes.open("Build")
+end, function()
+	buildSecond()
+	pay()
+	rest()
+end)
+
+-- The causes issue 4031 found outside the three windows, each through a gate scene opened and closed, so the fix
+-- for each stays: words that follow a box that stays (the HUD's waiting faces, drawn again by every scene with the
+-- HUD on), endless tweens on the Shop's cards, the Quests column's layout, one tick loop per Cat Hotel open.
+local function sceneRound(name)
+	return function()
+		Scenes.open(name)
+		rest(0.3)
+		ui().closeAll()
+		rest(0.2)
+	end
+end
+case("HudFaces", nil, sceneRound("HudBuildTrack"))
+case("ShopOpen", nil, sceneRound("Shop"))
+case("QuestsOpen", nil, sceneRound("QuestsTabs"))
+-- the Cat Hotel shut and opened again inside one tick, as a tab tap away and back does, counted while it is open:
+-- every loop still going draws the window again each second
+case("HotelReopen", function()
+	Scenes.open("Hotel")
+end, function()
+	ui().close("Hotel")
+	ui().open("Hotel")
+	rest(0.1)
+end)
+
+-- The self test (--selftest): each of these piles up on purpose, one per count, and must be reported.
+do
+	local playerGui = game:GetService("Players").LocalPlayer:WaitForChild("PlayerGui")
+	local TweenService = game:GetService("TweenService")
+	local layer = nil
+	local function root()
+		if layer == nil or layer.Parent == nil then
+			layer = Instance.new("ScreenGui")
+			layer.Name = "LeakSelfTest"
+			layer.Parent = playerGui
+		end
+		return layer
+	end
+	-- a handler on something that stays, never disconnected
+	case("SelfTestConnection", nil, function()
+		root():GetPropertyChangedSignal("Enabled"):Connect(function() end)
+		rest()
+	end)
+	-- a piece left in the tree
+	case("SelfTestInstance", nil, function()
+		Instance.new("Frame").Parent = root()
+		rest()
+	end)
+	-- a destroyed piece a table still names
+	local kept = {}
+	case("SelfTestHeld", nil, function()
+		local frame = Instance.new("Frame")
+		frame.Parent = root()
+		frame:Destroy()
+		table.insert(kept, frame)
+		rest()
+	end)
+	-- a loop that never ends
+	case("SelfTestThread", nil, function()
+		task.spawn(function()
+			while true do
+				task.wait(1)
+			end
+		end)
+		rest()
+	end)
+	-- an endless tween on a piece that is then destroyed, never cancelled
+	case("SelfTestTween", nil, function()
+		local frame = Instance.new("Frame")
+		frame.Parent = root()
+		TweenService:Create(
+			frame,
+			TweenInfo.new(1, Enum.EasingStyle.Linear, Enum.EasingDirection.Out, -1, true),
+			{
+				BackgroundTransparency = 0.5,
+			}
+		):Play()
+		frame:Destroy()
+		rest()
+	end)
+end
+
+return cases

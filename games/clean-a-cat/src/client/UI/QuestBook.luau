@@ -772,7 +772,14 @@ local function redrawTabs(p: Parts, s: Sizes, scale: number, short: boolean)
 	clear(p.week)
 	p.week.Visible = false
 	p.today.Size = UDim2.fromOffset(colW, 0)
-	list(p.today, false, s.rowGap).Name = "List"
+	-- (leakQuests, issue 4031) the same pile-up as in the two column window (issue 3433), which this tabbed one
+	-- replaced before that fix went live: clear leaves the layout, so every redraw added one more to the column
+	local kept = if LiveFlags.isOn("leakQuests") then p.today:FindFirstChild("List") else nil
+	if kept and kept:IsA("UIListLayout") then
+		(kept :: UIListLayout).Padding = UDim.new(0, s.rowGap)
+	else
+		list(p.today, false, s.rowGap).Name = "List"
+	end
 
 	local tabs = frame("Tabs", p.today)
 	tabs.LayoutOrder = -2

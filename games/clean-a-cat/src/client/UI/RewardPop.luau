@@ -487,6 +487,15 @@ function RewardPop.show(
 		end
 		back.BackgroundTransparency = 1 - (1 - DIM) * math.min(t / RewardPop.FADE, 1)
 	end)
+	-- (issue 4031) a newer pop takes this one's layer away without closing it: the turn on every frame goes
+	-- with the layer, or each such pop left a frame handler running for the rest of the session
+	back.Destroying:Connect(function()
+		local turning = spin
+		if turning then
+			turning:Disconnect()
+			spin = nil
+		end
+	end)
 
 	local closed = false
 	local close: () -> ()
