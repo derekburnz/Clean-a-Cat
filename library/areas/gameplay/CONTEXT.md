@@ -62,5 +62,5 @@ Do NOT load: other areas' folders, `docs/growth/`, studio reports.
 - `tools/topdown/`: top-down layout pictures of the spa plots from the model files (stands, tub, door paths, helper walks), for before and after pictures of a placement change (issue 2839). `town.py` there draws Bubble Square with the station props, walks and rings (issue 3307).
 - `tool-trials-1803.md`: tool picks and the 2026-12-15 keep or remove calls on the trials.
 - `build-catalogue-2026-11-30.md`: the reasons behind the builds catalogue numbers (final numbers are in `tuning.md`).
-- `portraits-2026-11-30-sha256.txt`, `uploads-2026-11-28/`: records of group uploads, so nobody uploads the same pictures twice.
+- `upload-records/`: records of group uploads (the portrait sums of 2026-11-30, the no-blush ids of 2026-11-28), so nobody uploads the same pictures twice.
 - `past-work/`: one-off deliverables of past issues (layout pictures, the itch.io loop notes of issue 3090). A new one-off picture or note goes here, named with its issue number.

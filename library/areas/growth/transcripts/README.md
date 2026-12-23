@@ -19,4 +19,4 @@ The one list of posts, reels and videos Derek sends (since 2026-12-23, issue 406
 | [AE9h4cXEawU](https://www.youtube.com/watch?v=AE9h4cXEawU) OddTown, get players fast | 2026-12-09 | [notes](2026-12-09/oddtown-get-players-fast-notes.md) |
 | [M_yHKTjg46U](https://www.youtube.com/watch?v=M_yHKTjg46U) 1of1himself, marketing | 2026-12-09 | [notes](2026-12-09/1of1himself-marketing-strategy-notes.md) |
 
-Older ones (2026-12-08 and before) are all read: the dated folders here, `../instagram-2026-12-07.md`, `../video-takeaways-2026-12-05.md`.
+Older ones (2026-12-08 and before) are all read: the dated folders here, `../past-work/instagram-2026-12-07.md`, `../past-work/video-takeaways-2026-12-05.md`.

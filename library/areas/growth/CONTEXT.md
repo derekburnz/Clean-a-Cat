@@ -7,9 +7,9 @@ One job: answer one growth ask (are players finding the game, are they staying, 
 - Derek's preferences, always (his dated calls; Review-QA sends back a PR that goes against one): `library/vault/preferences/game-and-store.md`, `library/vault/preferences/models-and-art.md`.
 - Reference, by kind of work (playbook index: `playbooks/README.md`):
   - Home rows, icons, thumbnails, store page: `playbooks/home-recommendations.md`, `playbooks/store-copy-and-event-cards.md`, skill `roblox-publishing-discovery`
-  - funnels and events: `playbooks/funnels.md`, `funnel-spec-onboarding-v1.md`, `events-spec-2026-11-25.md`, skills `roblox-analytics-instrumentation`, `roblox-analytics-liveops`
+  - funnels and events: `playbooks/funnels.md`, `funnel-spec-onboarding-v1.md`, `past-work/events-spec-2026-11-25.md`, skills `roblox-analytics-instrumentation`, `roblox-analytics-liveops`
   - a benchmark, a read or go or no-go: `benchmark-sheet.md`, `playbooks/benchmark-sheet.md`, `playbooks/go-no-go.md`, `scheduled-tasks.md`
-  - prices, passes, anything sold: `monetization.md`, `monetization-calls-2026-11-26.md`, skills `monetization-policy`, `roblox-policy-compliance`
+  - prices, passes, anything sold: `monetization.md`, `past-work/monetization-calls-2026-11-26.md`, skills `monetization-policy`, `roblox-policy-compliance`
   - research on other games or creators, reading a reel or video: `research.md` (section 5 is how to read one), the `transcripts/<date>/` notes
   - short video or post: `social-video.md`, `playbooks/reels-study.md` first, `playbooks/short-video-format.md`, `playbooks/buffer-posting.md`, `story-kit/README.md`
   - ads: `playbooks/ads-basics.md` (Derek runs them)
@@ -62,4 +62,4 @@ Every percentage has its player count and says when too few to trust; official s
 - **Passes cannot be deleted:** create each after the code is merged. A countdown is fair only if accurate, server owned, never restarting and gone at zero.
 
 ## Files here
-Playbooks and helper files above; `store-page-uploads/` (the launch store set, `GATE-STATUS.txt`); `story-kit/` (video engine); `video-takeaways-2026-12-05.md`, `instagram-2026-12-07.md`, `instagram-crystalixstudio-2026-12-08.md`, `countdown-reels-drafts-2026-12-09.md` (countdown reel and caption drafts, need Derek's go), `transcripts/<date>/` (research notes; a new day's notes go in a new dated folder there).
+Playbooks and helper pages above; `store-page-uploads/` (the launch store set, `GATE-STATUS.txt`); `story-kit/` (video engine); `transcripts/<date>/` (research notes; a new day's notes go in a new dated folder there); `past-work/` (dated one-off notes and drafts: the Instagram and video studies of December 2026, the Roblox recommended signals check, the countdown reel drafts that still need Derek's go). A new dated one-off goes in `past-work/`, never beside this page.
