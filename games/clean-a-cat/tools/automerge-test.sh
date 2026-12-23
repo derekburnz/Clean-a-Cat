@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Tests for .github/scripts/automerge.sh, above all its upload gate rule.
+# Tests for .github/scripts/automerge.sh, above all its upload gate rule, and the issues it closes after a merge.
 #
 # The upload gate rule merges a pull request with nobody pressing anything, so a hole in it could let a change
 # through unseen. This script runs automerge.sh against a pretend `gh` (no network, no token) with one pull request
@@ -28,6 +28,15 @@ case "$args" in
 "api repos/o/r/commits/abc/check-runs"*) cat "$MOCK/runs.json" ;;
 "api -X PUT repos/o/r/pulls/7/merge"*) echo MERGED >>"$MOCK/calls.log" ;;
 "api repos/o/r/issues/7/comments"* | "api -X DELETE"* | "workflow run"*) : ;;
+"api -X PATCH repos/o/r/issues/"*)
+	n=${args#api -X PATCH repos/o/r/issues/}
+	echo "CLOSED ${n%% *}" >>"$MOCK/calls.log"
+	;;
+"api repos/o/r/issues/"*)
+	# One issue as GitHub gives it; a number the case has no file for is a 404.
+	n=${args#api repos/o/r/issues/}
+	cat "$MOCK/issue-${n%% *}.json" 2>/dev/null || exit 1
+	;;
 *)
 	echo "automerge-test: a gh call the test does not know: gh $args" >&2
 	exit 9
@@ -213,6 +222,63 @@ expect no "documents in a draft"
 docs '[{"filename":"docs/a.md"}]'
 sed -i '2s/"conclusion":"success"/"conclusion":"failure"/' "$M/runs.json"
 expect no "documents with a failed check"
+
+# Issues the pull request names (issue 4096). GitHub closes a "Closes #N" issue as the account that merged, and the
+# workflow's account may close only its own issues, so the script closes them after its own merge.
+# named <text>: a plain documents pull request with that text, and issues 12 to 15 open.
+named() {
+	docs '[{"filename":"docs/a.md"}]'
+	jq --arg b "$1" '.body = $b' "$M/pr.json" >"$M/pr.new" && mv "$M/pr.new" "$M/pr.json"
+	for n in 12 13 14 15; do echo '{"number":'"$n"',"state":"open"}' >"$M/issue-$n.json"; done
+}
+# closed <numbers, comma separated, or none> <name>: after expect, which issues the script closed.
+closed() {
+	local want=$1 name=$2 got
+	tried=$((tried + 1))
+	got=$(grep -oE '^CLOSED [0-9]+' "$M/calls.log" | cut -d' ' -f2 | paste -sd, - || true)
+	if [ "${got:-none}" != "$want" ]; then
+		echo "automerge-test: \"$name\" closed ${got:-none}, wanted $want" >&2
+		wrong=$((wrong + 1))
+	fi
+}
+named 'Closes #12
+
+Also fixes #13, and see #14 for the rest. Resolves: #15'
+expect yes "a documents pull request that names issues"
+closed 12,13,15 "closes each issue named with a closing word, not one only mentioned"
+named 'CLOSES #12 and closed #12 again'
+expect yes "a closing word in capitals, one issue named twice"
+closed 12 "closes an issue once, whatever the case of the word"
+named 'This discloses #12, has the prefix #13 and is about issue #14.'
+expect yes "numbers after words that only hold a closing word"
+closed none "leaves alone a number after discloses or prefix"
+named 'Closes #12'
+echo '{"number":12,"state":"closed"}' >"$M/issue-12.json"
+expect yes "the named issue is already closed"
+closed none "does not close a closed issue again"
+named 'Closes #12'
+echo '{"number":12,"state":"open","pull_request":{"url":"x"}}' >"$M/issue-12.json"
+expect yes "the named number is a pull request"
+closed none "never closes a pull request"
+named 'Closes #99 and closes #13'
+expect yes "a named issue that cannot be read"
+closed 13 "skips an issue it cannot read and closes the next"
+named 'Closes #12'
+sed -i '2s/"conclusion":"success"/"conclusion":"failure"/' "$M/runs.json"
+expect no "names an issue but a check failed"
+closed none "closes nothing when it did not merge"
+fresh
+jq '.body = "Closes #12"' "$M/pr.json" >"$M/pr.new" && mv "$M/pr.new" "$M/pr.json"
+echo '{"number":12,"state":"open"}' >"$M/issue-12.json"
+expect yes "an upload gate pull request that names an issue"
+closed 12 "an upload gate merge closes its issue too"
+fresh
+sed -i 's/"labels":\[\]/"labels":[{"name":"automerge"}]/' "$M/pr.json"
+jq '.body = "Fixes #12"' "$M/pr.json" >"$M/pr.new" && mv "$M/pr.new" "$M/pr.json"
+echo '[{"filename":"x.luau","status":"modified","deletions":3}]' >"$M/files.json"
+echo '{"number":12,"state":"open"}' >"$M/issue-12.json"
+LABELED=yes PUBLISH=yes expect yes "a labeled pull request that names an issue"
+closed 12 "a merge by the label closes its issue too"
 
 if [ "$wrong" != 0 ]; then
 	echo "automerge-test: $wrong of $tried cases came out wrong" >&2
