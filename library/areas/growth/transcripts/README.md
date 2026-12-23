@@ -6,6 +6,7 @@ The one list of posts, reels and videos Derek sends (since 2026-12-23, issue 406
 
 | Link | Read | Notes |
 |---|---|---|
+| [video-agent-skills](https://github.com/melvynx/video-agent-skills) melvynx, 15 video skills (repo) | 2026-12-23 | [notes](2026-12-23/video-agent-skills-notes.md) |
 | [instagram-agent-skill](https://github.com/Jakeschincariol/instagram-agent-skill) Jakeschincariol, 13 Instagram skills (repo) | 2026-12-23 | [notes](2026-12-23/instagram-agent-skill-notes.md) |
 | [DgmUotXAdEC](https://www.instagram.com/p/DgmUotXAdEC/) jayantcreates.ai, five reel styles | 2026-12-23 | [notes](2026-12-23/jayantcreates-five-reel-styles-notes.md) |
 | [DhPDTcuh3D3](https://www.instagram.com/reel/DhPDTcuh3D3/) oogwaybusiness, Python engine | 2026-12-23 | [notes](2026-12-23/oogwaybusiness-python-engine-notes.md) |

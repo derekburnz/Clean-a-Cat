@@ -7,6 +7,7 @@ Plans and scripts short videos for TikTok, Reels and Shorts, and the game page v
 1. `areas/growth/playbooks/short-video-format.md` (what a short video must do).
    Then `areas/growth/playbooks/reels-study.md` (the reasons behind the format).
    Then `areas/growth/playbooks/instagram-posts.md` (the hook check, script timing, safe area, Instagram caption limits and the results read).
+   Then `areas/growth/playbooks/video-edit-checks.md` (checks on the finished cut, its cover and export, before the owner sees it).
 2. `areas/growth/playbooks/buffer-posting.md` (how posts go out).
 3. `areas/growth/story-kit/README.md` and `areas/motion-fx/video-tools/README.md` (what the tools can make).
 
