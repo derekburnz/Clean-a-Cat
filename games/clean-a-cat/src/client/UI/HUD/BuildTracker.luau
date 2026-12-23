@@ -575,6 +575,11 @@ local function redrawPin(pills: { BuildTrackRules.Pill })
 			key ..= `:{math.floor(pill.done * 200)}` -- (buildProgress) a long build's bar still moves between its minutes
 		end
 		shape ..= `|{pill.slot}:{pill.name}:{pill.ready}`
+		if pill.ready then
+			-- a finished build has no countdown: its line only changes with the device in use (deviceWords), and the
+			-- words-only path below leaves finished builds alone, so the strip is drawn again
+			shape ..= `:{pill.say}`
+		end
 		local offer = if pill.ready then nil else offers[pill.key]
 		if offer then
 			local more = `:{offer.credit}:{offer.price}:{confirmSlot == offer.slot}`
