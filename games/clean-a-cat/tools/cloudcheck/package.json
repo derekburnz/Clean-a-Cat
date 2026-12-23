@@ -11,6 +11,7 @@
     "analyze:tests": "node analyze.mjs --tests",
     "check": "node analyze.mjs --tests && node run-tests.mjs && node linechecks.mjs && node uigate.mjs --gated",
     "linechecks": "node linechecks.mjs",
+    "leakcheck": "node leakcheck.mjs",
     "linecheck": "node linecheck.mjs",
     "uigate": "node uigate.mjs",
     "uigate:tablets": "node uigate.mjs --tablets",
