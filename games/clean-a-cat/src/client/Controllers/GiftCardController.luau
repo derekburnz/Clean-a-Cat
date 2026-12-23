@@ -20,6 +20,8 @@
 --     gift crate", Design-Agent).
 --   * (groupStand, issue 2341) GiftCardController.open(): the group reward stand's walk-up ring opens the card.
 --     (freePetSolo, issue 3765) with no tab row (WindowTabs.solo), so the Join is the only thing to tap.
+--   * (freePetSign, issue 4054) GiftCardController.state(): the card's state, for the sign's board in town
+--     (FreePetSignController), so the board and the card always say the same.
 --   * (freePetOpen, issue 3592) the state's playAfter: the board locks the playtime gift's row until the group gift
 --     is taken (giftFlow takes no claim for it before), and the ring opens the card after the claim too.
 local Players = game:GetService("Players")
@@ -107,6 +109,11 @@ local function state(): GiftViewRules.State
 		coinsPaid = player:GetAttribute(FreeRewardRules.LIKE_CLAIMED_ATTRIBUTE) == true,
 		playAfter = LiveFlags.isOn(GroupStandRules.OPEN_FLAG), -- (freePetOpen, issue 3592)
 	}
+end
+
+-- (freePetSign, issue 4054) The state the card draws, without the stand's stage (the Player attribute GiftStage).
+function GiftCardController.state(): GiftViewRules.State
+	return state()
 end
 
 -- While the like counts down and the card shows, redraw it each second.
