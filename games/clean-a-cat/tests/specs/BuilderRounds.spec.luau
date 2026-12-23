@@ -185,4 +185,82 @@ return function()
 			expect(BuilderRounds.far(0)).to.equal(false)
 		end)
 	end)
+
+	describe("two builders (builderTwo, issue 4050)", function()
+		it("ships behind a switch that starts off", function()
+			expect(table.find(LiveFlags.KEYS, BuilderRounds.TWO_FLAG)).to.be.ok()
+			expect(LiveFlags.OFF_BY_DEFAULT[BuilderRounds.TWO_FLAG]).to.equal(true)
+		end)
+		it("shows two builders only with the switch and the pass", function()
+			expect(BuilderRounds.builders(true, true)).to.equal(2)
+			expect(BuilderRounds.builders(true, false)).to.equal(1)
+			expect(BuilderRounds.builders(false, true)).to.equal(1)
+			expect(BuilderRounds.builders(false, false)).to.equal(1)
+		end)
+		it(
+			"gives each running build a builder, in slot order, never more than the builders",
+			function()
+				local tub = { item = "SecondTub", endsAt = 10 }
+				local room = { item = "CatHotel", endsAt = 20 }
+				local other = { item = "ThirdTub", endsAt = 30 }
+				expect(#BuilderRounds.itemsOf({}, 2)).to.equal(0)
+				local one = BuilderRounds.itemsOf({ room = room }, 2)
+				expect(#one).to.equal(1)
+				expect(one[1]).to.equal("CatHotel")
+				local two = BuilderRounds.itemsOf({ room = room, station = tub }, 2)
+				expect(#two).to.equal(2)
+				expect(two[1]).to.equal("SecondTub")
+				expect(two[2]).to.equal("CatHotel")
+				-- the Second Builder's slot (anyTwoBuilds, issue 4049)
+				local pair = BuilderRounds.itemsOf({ station = tub, extra = other }, 2)
+				expect(pair[1]).to.equal("SecondTub")
+				expect(pair[2]).to.equal("ThirdTub")
+				expect(#BuilderRounds.itemsOf({ station = tub, room = room, extra = other }, 2)).to.equal(
+					2
+				)
+				expect(#BuilderRounds.itemsOf({ station = tub, room = room }, 1)).to.equal(1)
+			end
+		)
+		it("keeps the first builder's build first, as one builder picks it", function()
+			local builds = { room = { item = "CatHotel" }, extra = { item = "ThirdTub" } }
+			expect(BuilderRounds.itemsOf(builds, 2)[1]).to.equal(BuilderRounds.itemOf(builds))
+		end)
+		it("skips what is not a build", function()
+			local items = BuilderRounds.itemsOf(
+				{ station = "junk", room = { item = 4 }, other = { item = "X" } },
+				2
+			)
+			expect(#items).to.equal(0)
+		end)
+		it("knows a build's own site by its name", function()
+			expect(BuilderRounds.ownSite("Garden", false, { "Garden" }, { "SecondTub" })).to.equal(
+				true
+			)
+			expect(BuilderRounds.ownSite("BackDoor", false, { "CatHotel", "BackDoor" }, {})).to.equal(
+				true
+			)
+		end)
+		it("never takes another running build's site", function()
+			-- a tub build while the hotel builds: the back door ends with the hotel, and is the hotel's by name
+			expect(
+				BuilderRounds.ownSite(
+					"BackDoor",
+					false,
+					{ "SecondTub" },
+					{ "CatHotel", "BackDoor" }
+				)
+			).to.equal(false)
+			expect(
+				BuilderRounds.ownSite("BackDoor", true, { "SecondTub" }, { "CatHotel", "BackDoor" })
+			).to.equal(false)
+		end)
+		it("takes a site with another name only when it ends with this build", function()
+			expect(BuilderRounds.ownSite("SomeSite", true, { "NewBuild" }, { "SecondTub" })).to.equal(
+				true
+			)
+			expect(BuilderRounds.ownSite("SomeSite", false, { "NewBuild" }, { "SecondTub" })).to.equal(
+				false
+			)
+		end)
+	end)
 end

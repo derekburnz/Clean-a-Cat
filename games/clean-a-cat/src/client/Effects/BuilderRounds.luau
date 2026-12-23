@@ -115,6 +115,24 @@
 --   BuilderRounds.far(distance) -> boolean                         pure: too far from the camera for a round
 --   BuilderRounds.bare(real, work)                                 runs `work` with `real` as the server drew him
 --                                                                  (BuildMoment clones him for a scene)
+--
+-- Two builders (switch builderTwo, issue 4050; needs builderOne, builderAway and builderMove). The Second Builder
+-- pass runs two builds at once, yet one builder was seen: he worked at one build and nobody stood at the other.
+-- The server still draws one builder. With the switch on, on the device of an owner who has the pass (the player's
+-- pass attribute):
+--   rounds   one round per running build, at most two, each with its own copy of the builder, its own site and
+--            toolbox copy. A round belongs to its build: when that build ends its copy walks home, and the other
+--            goes on untouched. A second copy starts a step (AHEAD studs) along its own way from the board.
+--   sites    a site model that counts down (the Garden, the back door, the VIP door) is a build's own only by its
+--            name, or by an EndsAt no other running build has, so two builds never share one site
+--   scenes   a finish scene asks for the builder of its build (`take(at, item)`): the round of that build, else a
+--            copy walking home (the nearest), else, with a builder still free, none (the scene makes its own, which
+--            counts as lent), else the working one nearest the scene, who goes back to his build after it
+--   count    figures out (working, lent, walking home) never pass the builders the player has: one, or two with
+--            the pass. Without the pass, or with the switch off, everything is as before: one round.
+--   BuilderRounds.itemsOf(builds, most) -> { string }             pure: the builds that get a builder, in slot order
+--   BuilderRounds.builders(twoOn, hasPass) -> number              pure: how many builder figures may be out
+--   BuilderRounds.ownSite(name, sameEnds, names, others) -> boolean   pure: whether a counting model is a build's site
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -157,6 +175,10 @@ BuilderRounds.FRAME_OVER = 1 -- studs a box's floor may sit over the ground and 
 BuilderRounds.CLEAR_FLAG = "washNoSite"
 BuilderRounds.ONE_FLAG = "builderOne"
 BuilderRounds.LENT_MAX = 20 -- (builderOne) seconds a finish scene may hold the copy (the longest scene is under 6)
+BuilderRounds.TWO_FLAG = "builderTwo"
+BuilderRounds.PASS = "SecondBuilder" -- the pass that gives the second builder (the player's Pass_ attribute)
+BuilderRounds.AHEAD = 2.5 -- (builderTwo) studs along his own way from the board a second copy starts
+BuilderRounds.SLOTS = table.freeze({ "station", "room", "extra" }) :: { string } -- the Builds remote's keys
 local FOLDER = BuilderPuff.FOLDER -- "CleanACat_Fx_BuilderRounds"
 BuilderRounds.FOLDER_NAME = FOLDER
 local WOOD = Color3.fromRGB(196, 150, 98)
@@ -174,6 +196,10 @@ local fitOn: () -> boolean = function()
 end
 local oneOn: () -> boolean = function()
 	return false
+end
+-- (builderTwo) how many builder figures may be out at once: 1, or 2 with the switch and the pass
+local most: () -> number = function()
+	return 1
 end
 
 function BuilderRounds.spots(center: Vector3, size: Vector3, from: Vector3): { Vector3 }
@@ -247,6 +273,38 @@ function BuilderRounds.itemOf(builds: { [string]: any }): string?
 	return if type(item) == "string" then item else nil
 end
 
+-- (builderTwo) The builds that get a builder: the running ones in slot order, at most `count`.
+function BuilderRounds.itemsOf(builds: { [string]: any }, count: number): { string }
+	local items: { string } = {}
+	for _, slot in BuilderRounds.SLOTS do
+		local build = builds[slot]
+		local item = if type(build) == "table" then build.item else nil
+		if type(item) == "string" and #items < count and table.find(items, item) == nil then
+			table.insert(items, item)
+		end
+	end
+	return items
+end
+
+-- (builderTwo) How many builder figures may be out at once.
+function BuilderRounds.builders(twoOn: boolean, hasPass: boolean): number
+	return if twoOn and hasPass then 2 else 1
+end
+
+-- (builderTwo) Whether a model that counts down is a build's site: it carries one of the build's site names
+-- (`names`); else it must not carry another running build's (`others`) and must end when this build alone ends.
+function BuilderRounds.ownSite(
+	name: string,
+	sameEnds: boolean,
+	names: { string },
+	others: { string }
+): boolean
+	if table.find(names, name) ~= nil then
+		return true
+	end
+	return sameEnds and table.find(others, name) == nil
+end
+
 function BuilderRounds.rayTop(spotY: number, floorY: number?): number
 	return math.min(spotY, floorY or spotY) + BuilderRounds.GROUND_UP
 end
@@ -291,14 +349,16 @@ type Round = {
 	item: string?, -- (builderMove) the build this round works on
 }
 
-local round: Round? = nil
-local gaveUp: Model? = nil -- a builder with no target found: not looked at again until the builds change
+-- The rounds going on: one, or (builderTwo) one per running build, at most two.
+local rounds: { Round } = {}
+-- a builder with no target found for a build (by its item, "" for none): not looked at again until the builds change
+local gaveUp: { [string]: Model } = {}
 local running: { [string]: any } = {} -- the Builds remote's builds, by slot
 local lent = false -- (builderAway) the finish moment holds the copy
 -- (builderOne) the lent copy and when it went; the build a round was not started for because it was out of range
 local lentCopy: Model? = nil
 local lentAt = 0
-local farFrom: Vector3? = nil
+local farFrom: { [string]: Vector3 } = {} -- by the build's item
 -- (builderOne) the plot's own builder hidden on this device: his parts with their own Transparency
 local veiled: { [BasePart]: number } = {}
 local veiledReal: Model? = nil
@@ -383,11 +443,13 @@ end
 
 -- Ends the round. Its copy is destroyed, or with `keep` returned with only its own hammer, for BuilderPuff or the
 -- finish moment.
-local function stop(keep: boolean?): Model?
-	local r = round
-	round = nil
+local function stop(r: Round?, keep: boolean?): Model?
 	if r == nil then
 		return nil
+	end
+	local index = table.find(rounds, r)
+	if index then
+		table.remove(rounds, index)
 	end
 	if r.site then
 		r.site:Destroy()
@@ -423,33 +485,56 @@ local function stop(keep: boolean?): Model?
 end
 
 -- The round is over because his build ended: with builderAway the copy walks home (BuilderPuff), else it goes.
-local function finish()
-	local copy = stop(BuilderPuff.on())
+local function finish(r: Round?)
+	local copy = stop(r, BuilderPuff.on())
 	if copy then
 		BuilderPuff.hand(copy)
 	end
 end
 
-function BuilderRounds.take(): Model?
-	if not BuilderPuff.on() then
-		return nil
-	end
-	if round == nil then
-		-- (builderOne) a copy on its way home is lent like the working one, so no second copy starts a round meanwhile
-		local walking = if oneOn() then BuilderPuff.take() else nil
-		if walking == nil then
-			return nil
-		end
-		lent = true
-		lentCopy = walking
-		lentAt = os.clock()
-		return walking
-	end
-	local copy = stop(true)
+local function lend(copy: Model?): Model?
 	lent = copy ~= nil
 	lentCopy = copy
 	lentAt = os.clock()
 	return copy
+end
+
+-- The builder for a finish scene that stands at `at` for the build `item` (both optional: the one builder).
+function BuilderRounds.take(at: Vector3?, item: string?): Model?
+	if not BuilderPuff.on() then
+		return nil
+	end
+	local r: Round? = nil
+	if most() < 2 then
+		r = rounds[1]
+	elseif item ~= nil then
+		-- (builderTwo) the builder of the build that finished (`item` may be a catalogue piece's name, "<id>_<spot>")
+		for _, each in rounds do
+			local id = each.item
+			if id ~= nil and (id == item or string.sub(item, 1, #id + 1) == id .. "_") then
+				r = each
+			end
+		end
+	end
+	if r == nil then
+		-- (builderOne) a copy on its way home is lent like the working one, so no second copy starts a round meanwhile
+		local walking = if oneOn() then BuilderPuff.take(at) else nil
+		if walking ~= nil then
+			return lend(walking)
+		end
+		if #rounds == 0 or #rounds + (if lent then 1 else 0) < most() then
+			return nil -- (builderTwo) a builder is still free: the scene makes its own, which `cover` counts
+		end
+		-- (builderTwo) nobody is free: the working builder nearest the scene comes over, and goes back after it
+		local nearest = math.huge
+		for _, each in rounds do
+			local gap = if at then (each.copy:GetPivot().Position - at).Magnitude else 0
+			if gap < nearest then
+				r, nearest = each, gap
+			end
+		end
+	end
+	return lend(stop(r, true))
 end
 
 function BuilderRounds.giveBack(copy: Model)
@@ -461,12 +546,10 @@ end
 -- (builderOne) A finish scene made a builder of its own, none being out to borrow: he counts as the lent one, so
 -- the plot's own is hidden and no round starts while he plays. The scene hands him on with `giveBack`.
 function BuilderRounds.cover(copy: Model)
-	if not oneOn() or not BuilderPuff.on() or round ~= nil or lent then
+	if not oneOn() or not BuilderPuff.on() or lent or #rounds >= most() then
 		return
 	end
-	lent = true
-	lentCopy = copy
-	lentAt = os.clock()
+	lend(copy)
 end
 
 -- (builderAway) A redraw gave a new real builder while he still works: the copy goes on, the new one is hidden.
@@ -492,15 +575,48 @@ local function adopt(r: Round, real: Model)
 end
 
 -- The plot's stations folder and the build that the builder works on now (the station slot, else the room slot).
-local function ownTarget(folder: Instance): (Vector3?, Vector3?, Model?)
+local function ownTarget(folder: Instance, item: string?): (Vector3?, Vector3?, Model?)
 	local Shared = ReplicatedStorage:WaitForChild("Shared")
 	local SpaLayout = require(Shared:WaitForChild("SpaLayout")) :: any
-	local build = running.station or running.room or running.extra
-	local item = if type(build) == "table" then build.item else nil
-	if type(item) ~= "string" then
+	if item == nil then
 		return nil, nil, nil
 	end
 	local plot = folder.Parent
+	-- (builderTwo) with two builds a site is a build's own by its name, or by an EndsAt no other build has; never
+	-- just the first one found. The hotel's site is the back door, named for the door and not for the build.
+	local ends: number? = nil
+	local names: { string } = { item }
+	local others: { string } = {}
+	local each = most() > 1
+	if each then
+		local HotelRules = require(Shared:WaitForChild("HotelRules")) :: any
+		local ExpansionRules = require(Shared:WaitForChild("ExpansionRules")) :: any
+		local function named(id: string, list: { string })
+			table.insert(list, id)
+			if id == HotelRules.ID then
+				table.insert(list, ExpansionRules.MODEL_NAME)
+			end
+		end
+		table.clear(names)
+		named(item, names)
+		local otherEnds: { [number]: boolean } = {}
+		for _, slot in BuilderRounds.SLOTS do
+			local build = running[slot]
+			if type(build) == "table" and type(build.item) == "string" then
+				if build.item == item then
+					ends = if type(build.endsAt) == "number" then build.endsAt else nil
+				else
+					named(build.item, others)
+					if type(build.endsAt) == "number" then
+						otherEnds[build.endsAt] = true
+					end
+				end
+			end
+		end
+		if ends ~= nil and otherEnds[ends] then
+			ends = nil -- two builds end at the same second: the time tells nothing
+		end
+	end
 	-- a site model that counts down (the Garden, the back door, the hotel's rooms, the VIP Room's door)
 	if plot then
 		for _, d in plot:GetDescendants() do
@@ -509,6 +625,15 @@ local function ownTarget(folder: Instance): (Vector3?, Vector3?, Model?)
 				and d.Name ~= "Toolbox"
 				and d:GetAttribute("EndsAt") ~= nil
 				and (d.Name == item or d.Parent == folder or d.Parent == plot)
+				and (
+					not each
+					or BuilderRounds.ownSite(
+						d.Name,
+						ends ~= nil and d:GetAttribute("EndsAt") == ends,
+						names,
+						others
+					)
+				)
 			then
 				local box, size = (d :: Model):GetBoundingBox()
 				return box.Position, size, d :: Model
@@ -536,14 +661,12 @@ end
 
 -- (builderKit) A build with no site of its own is worked at where it will stand (the ghost's placement), and a tub
 -- look at the tub. BuildScene is required here, not at the top: it requires BuildMoment, which requires this module.
-local function target(folder: Instance): (Vector3?, Vector3?, Model?)
-	local center, size, site = ownTarget(folder)
+local function target(folder: Instance, item: string?): (Vector3?, Vector3?, Model?)
+	local center, size, site = ownTarget(folder, item)
 	if center ~= nil or not kitOn() then
 		return center, size, site
 	end
-	local build = running.station or running.room or running.extra
-	local item = if type(build) == "table" then build.item else nil
-	if type(item) ~= "string" then
+	if item == nil then
 		return nil, nil, nil
 	end
 	local effects = script.Parent :: Instance
@@ -942,13 +1065,14 @@ end
 
 -- Starts a round for `real`. True when no round began but one may at the next look (builderOne: his parts are not
 -- here yet); otherwise a builder left without a round is not looked at again until the builds change.
-local function begin(real: Model): boolean
+local function begin(real: Model, item: string?): boolean
 	local folder = real.Parent
 	if folder == nil then
 		return false
 	end
-	farFrom = nil
-	local center, size, site = target(folder)
+	local key = item or ""
+	farFrom[key] = nil
+	local center, size, site = target(folder, item)
 	if center == nil or size == nil then
 		return false
 	end
@@ -956,7 +1080,7 @@ local function begin(real: Model): boolean
 	local camera = Workspace.CurrentCamera
 	if camera and (camera.CFrame.Position - center).Magnitude > BuilderRounds.RANGE then
 		if one then
-			farFrom = center -- (builderOne) looked at again once the player is back in range
+			farFrom[key] = center -- (builderOne) looked at again once the player is back in range
 		end
 		return false
 	end
@@ -964,7 +1088,8 @@ local function begin(real: Model): boolean
 		return true -- (builderOne) his Model is here before his parts: a copy made now would be empty
 	end
 	-- (builderAway) a copy on its way home turns round and comes back; it starts from where it is
-	local taken = BuilderPuff.take()
+	-- ((builderTwo) the one nearest this build)
+	local taken = BuilderPuff.take(if most() > 1 then center else nil)
 	local copy = taken or copyOf(real)
 	if copy == nil then
 		return false
@@ -989,7 +1114,7 @@ local function begin(real: Model): boolean
 	if onGround then
 		around = grounded(around, { real, copy, site })
 	end
-	round = {
+	local r: Round = {
 		real = real,
 		copy = copy,
 		saved = saved,
@@ -1000,9 +1125,18 @@ local function begin(real: Model): boolean
 		legAt = os.clock(),
 		walk = 0,
 		lift = lift,
-		item = BuilderRounds.itemOf(running),
+		item = item,
 	}
-	local r = round :: Round
+	if taken == nil and #rounds > 0 then
+		-- (builderTwo) a second builder sets off a step along his own way, not out of the first one's body: any
+		-- point of that way is one he walks through anyway, so he never starts inside a wall
+		local way = r.spots[1] + Vector3.new(0, lift, 0) - r.from
+		if way.Magnitude > BuilderRounds.AHEAD * 2 then
+			r.from += way.Unit * BuilderRounds.AHEAD
+			copy:PivotTo(CFrame.new(r.from) * pivot.Rotation)
+		end
+	end
+	table.insert(rounds, r)
 	r.walk = BuilderRounds.walkSeconds((r.spots[1] - (r.from - Vector3.new(0, lift, 0))).Magnitude)
 	if kitOn() then
 		local folder2 = real.Parent
@@ -1036,13 +1170,9 @@ local function begin(real: Model): boolean
 	return false
 end
 
-local function step()
-	local r = round
-	if r == nil then
-		return
-	end
+local function step(r: Round)
 	if r.copy.Parent == nil then
-		stop()
+		stop(r)
 		return
 	end
 	-- a real builder that has gone mid-round is looked at by check: a redraw brings a new one (adopted), else it ends
@@ -1094,6 +1224,19 @@ function BuilderRounds.start(isOn: () -> boolean)
 	oneOn = function()
 		return LiveFlags.isOn(BuilderRounds.ONE_FLAG) == true
 	end
+	-- (builderTwo) two builders only with everything a second one leans on: the veil that hides the plot's own
+	-- (builderOne), copies that walk home (builderAway) and rounds that belong to their build (builderMove)
+	local Passes = require(Shared:WaitForChild("Passes")) :: any
+	most = function(): number
+		local on = LiveFlags.isOn(BuilderRounds.TWO_FLAG) == true
+			and oneOn()
+			and BuilderPuff.on()
+			and LiveFlags.isOn(BuilderRounds.MOVE_FLAG) == true
+		local pass = Players.LocalPlayer:GetAttribute(Passes.ATTRIBUTE_PREFIX .. BuilderRounds.PASS)
+			== true
+		return BuilderRounds.builders(on, pass)
+	end
+	BuilderPuff.setMost(most)
 	-- (builderKit) the real builder marked idle on this device: he has a build but no place to work it
 	local idled: Model? = nil
 	local function idle(real: Model?)
@@ -1138,7 +1281,7 @@ function BuilderRounds.start(isOn: () -> boolean)
 			return
 		end
 		local real = folder and folder:FindFirstChild(BuilderRounds.NAME)
-		local r = round
+		local r = rounds[1]
 		-- (builderOne) the toolbox is hidden whenever the builder is: also in the moment before a new one is adopted
 		local away = if oneOn()
 			then BuilderRounds.realHidden(r ~= nil, lent, BuilderPuff.leaving() ~= nil)
@@ -1154,7 +1297,7 @@ function BuilderRounds.start(isOn: () -> boolean)
 	-- (builderOne) One builder is seen: the plot's own is hidden while a copy of him is out, and a copy nobody owns
 	-- goes. Looked at every KIT_EVERY seconds and after every check (one runs whenever a builder appears).
 	local function oneLook()
-		local r = round
+		local r = rounds[1] -- only a round begun without builderOne hides the builder itself, and that is one round
 		if not oneOn() then
 			if veiledReal ~= nil then
 				if r and veiledReal == r.real then
@@ -1180,18 +1323,21 @@ function BuilderRounds.start(isOn: () -> boolean)
 		local walking = BuilderPuff.leaving()
 		local fx = Workspace:FindFirstChild(FOLDER)
 		if fx then
-			local working: Instance? = if r then r.copy else nil
 			local held: Instance? = if lent then lentCopy else nil
-			local home: Instance? = walking
 			for _, child in fx:GetChildren() do
 				if
 					child.Name == BuilderRounds.NAME
 					and child:IsA("Model")
-					and child ~= working
 					and child ~= held
-					and child ~= home
+					and not BuilderPuff.isLeaving(child)
 				then
-					child:Destroy() -- a copy nobody owns: it would stand there for good
+					local working = false
+					for _, each in rounds do
+						working = working or (each.copy :: Instance) == child
+					end
+					if not working then
+						child:Destroy() -- a copy nobody owns: it would stand there for good
+					end
 				end
 			end
 		end
@@ -1211,7 +1357,6 @@ function BuilderRounds.start(isOn: () -> boolean)
 	end
 
 	local function check()
-		local r = round
 		local slot = SpaLayout.slotOf(Players.LocalPlayer)
 		local plot = if slot then SpaLayout.plotModel(slot) else nil
 		local folder = if plot then plot:FindFirstChild(SpaLayout.STATIONS_FOLDER) else nil
@@ -1233,47 +1378,79 @@ function BuilderRounds.start(isOn: () -> boolean)
 			and real ~= nil
 			and real:IsA("Model")
 			and real:GetAttribute("Building") == true
-		local moved = r ~= nil
-			and want
-			and LiveFlags.isOn(BuilderRounds.MOVE_FLAG) == true
-			and r.item ~= BuilderRounds.itemOf(running)
-		if moved then
-			-- (builderMove) his build changed under him: this round ends, the next starts at the new build
-			if BuilderPuff.on() then
-				finish()
-			else
-				stop()
-			end
-		elseif r and want and r.real ~= real and BuilderPuff.on() then
-			adopt(r, real :: Model)
-		elseif r and (not want or r.real ~= real) then
-			-- his build ended (or he is gone): with builderAway he walks home; switch off or Reduced Motion: he goes
-			if isOn() and not Effects.reducedMotion() then
-				finish()
-			else
-				stop()
+		-- the builds that get a builder: the one build as before, or (builderTwo) each running one, at most two
+		local count = most()
+		local first = BuilderRounds.itemOf(running)
+		local wanted: { string } = if count > 1 then BuilderRounds.itemsOf(running, count) else {}
+		if #wanted == 0 then
+			wanted = { first or "" }
+		end
+		local moves = LiveFlags.isOn(BuilderRounds.MOVE_FLAG) == true
+		for index = #rounds, 1, -1 do
+			local r = rounds[index]
+			-- (builderMove) his build changed under him: this round ends, the next starts at the new build.
+			-- (builderTwo) a round belongs to its build; one round too many (the switch or the pass went) ends too
+			local moved = want
+				and (
+					index > count
+					or (
+						if count > 1
+							then table.find(wanted, r.item or "") == nil
+							else moves and r.item ~= first
+					)
+				)
+			if moved then
+				if BuilderPuff.on() then
+					finish(r)
+				else
+					stop(r)
+				end
+			elseif want and r.real ~= real and BuilderPuff.on() then
+				adopt(r, real :: Model)
+			elseif not want or r.real ~= real then
+				-- his build ended (or he is gone): with builderAway he walks home; switch off or Reduced Motion: he goes
+				if isOn() and not Effects.reducedMotion() then
+					finish(r)
+				else
+					stop(r)
+				end
 			end
 		end
-		local away = farFrom
-		if away ~= nil and gaveUp == real and real ~= nil then
-			-- (builderOne) the build was out of range when its round should have started: the player is back
-			local camera = Workspace.CurrentCamera
-			if camera and not BuilderRounds.far((camera.CFrame.Position - away).Magnitude) then
-				gaveUp = nil
-				farFrom = nil
+		for key, away in farFrom do
+			if gaveUp[key] == real and real ~= nil then
+				-- (builderOne) the build was out of range when its round should have started: the player is back
+				local camera = Workspace.CurrentCamera
+				if camera and not BuilderRounds.far((camera.CFrame.Position - away).Magnitude) then
+					gaveUp[key] = nil
+					farFrom[key] = nil
+				end
 			end
 		end
-		if want and round == nil and gaveUp ~= real and not lent then
-			local again = begin(real :: Model)
-			if round == nil and not again then
-				gaveUp = real :: Model
+		local gaveUpAll = true
+		for _, key in wanted do
+			local has = false
+			for _, r in rounds do
+				has = has or (r.item or "") == key
 			end
+			if
+				want
+				and not has
+				and gaveUp[key] ~= real
+				and #rounds + (if lent then 1 else 0) < count
+			then
+				local before = #rounds
+				local again = begin(real :: Model, if key ~= "" then key else nil)
+				if #rounds == before and not again then
+					gaveUp[key] = real :: Model
+				end
+			end
+			gaveUpAll = gaveUpAll and gaveUp[key] == real
 		end
 		-- (builderKit) a build he found no place for: he stands still by the board, no hammer at nothing
 		local stuck = kitOn()
 			and want
-			and round == nil
-			and gaveUp == real
+			and #rounds == 0
+			and gaveUpAll
 			and not lent
 			and (real :: Model):GetAttribute("Building") == true
 		idle(if stuck then real :: Model else nil)
@@ -1282,8 +1459,8 @@ function BuilderRounds.start(isOn: () -> boolean)
 
 	Remotes.event("Builds").OnClientEvent:Connect(function(rawBuilds: unknown)
 		table.clear(running)
-		gaveUp = nil
-		farFrom = nil
+		table.clear(gaveUp)
+		table.clear(farFrom)
 		if type(rawBuilds) == "table" then
 			for key, build in rawBuilds :: { [any]: any } do
 				if type(key) == "string" and type(build) == "table" then
@@ -1336,7 +1513,9 @@ function BuilderRounds.start(isOn: () -> boolean)
 			kitLook()
 			oneLook()
 		end
-		step()
+		for index = #rounds, 1, -1 do
+			step(rounds[index])
+		end
 		clearLook() -- after step: BuilderPuff's fade sets the same modifier
 	end)
 end
