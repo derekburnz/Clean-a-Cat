@@ -604,7 +604,7 @@ local function step(dt: number)
 	end
 	-- (photoOneArrow, issue 4129) the camera's own arrow is up (Spa/PhotoTap): one arrow at the camera, not two
 	if stage == "styled" and LiveFlags.isOn(EveryTipRules.ONE_FLAG) then
-		local spa = script.Parent.Parent.Parent:WaitForChild("Spa")
+		local spa = (script.Parent.Parent.Parent :: Instance):WaitForChild("Spa")
 		local PhotoTap = require(spa:WaitForChild("PhotoTap")) :: any
 		if EveryTipRules.photoOne(stage, PhotoTap.showing(), true) then
 			since = now
