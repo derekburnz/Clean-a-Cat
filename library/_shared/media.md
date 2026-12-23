@@ -10,11 +10,9 @@ Files from Derek's PC to the shared folder: the PC cannot write there and the ap
 
 | Folder | Zip | Files | Size |
 |---|---|---|---|
-| `library/areas/model/store-art/set-2/` | `areas__model__store-art__set-2.zip` | 1 | 2 MB |
 | `library/areas/motion-fx/page-video-takes-2026-12-06-hd/` | `areas__motion-fx__page-video-takes-2026-12-06-hd.zip` | 2 | 12 MB |
 | `library/areas/motion-fx/page-video-takes-2026-12-06/` | `areas__motion-fx__page-video-takes-2026-12-06.zip` | 4 | 5 MB |
 | `library/areas/motion-fx/page-video-takes-2026-12-08/` | `areas__motion-fx__page-video-takes-2026-12-08.zip` | 13 | 163 MB |
-| `library/areas/sync/studio-reports/5b0e7c3-2026-12-07/` | `areas__sync__studio-reports__5b0e7c3-2026-12-07.zip` | 1 | 2 MB |
 | `library/coordinator/references/barber-simulator-2026-11-24/` | `coordinator__references__barber-simulator-2026-11-24.zip` | 13 | 24 MB |
 | `library/coordinator/references/carry-hold-2026-11-24/` | `coordinator__references__carry-hold-2026-11-24.zip` | 1 | 1 MB |
 | `library/coordinator/references/clean-everything-2026-11-24/` | `coordinator__references__clean-everything-2026-11-24.zip` | 8 | 17 MB |

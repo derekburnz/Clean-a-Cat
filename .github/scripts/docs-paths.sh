@@ -8,7 +8,7 @@
 #   library/     the working library (area guides, rules, templates, memory copy; moved here from
 #                derekburnz/Clean-a-Cat-Library on 2026-12-08, issue 2084)
 #   .claude/     skills and helper roles
-#   *.md, LICENSE in the repo root (AGENTS.md, CLAUDE.md, README.md, CHOICES.md)
+#   *.md, LICENSE in the repo root (AGENTS.md, CLAUDE.md, README.md)
 #
 # A new folder or root file counts as part of the game until it is added here, so a mistake can only cost a check run
 # or a publish, never skip one. Source this file; it only defines DOCS_RE and docs_only.

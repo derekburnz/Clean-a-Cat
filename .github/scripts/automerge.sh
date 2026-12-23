@@ -27,7 +27,7 @@
 #   - it comes from a branch of this repo, opened by the owner's account, whose name starts with UPLOAD_GATE_PREFIX;
 #   - every file it changes (old names of renamed files too) is a plain document: a .md file under docs/ or
 #     library/, a skill's .md file under .claude/skills/, or README.md (QUICK_RE below). Scripts and data files there
-#     (library/_tools/links.py runs in every prepush) still go to Review-QA. CLAUDE.md, AGENTS.md, CHOICES.md, .claude
+#     (library/_tools/links.py runs in every prepush) still go to Review-QA. CLAUDE.md, AGENTS.md, .claude
 #     settings, hooks and agents, .github and everything in the game still go to Review-QA;
 #   - no path names a store page, price, odds, money or the go-live list (QUICK_SKIP_RE): those stay with Review-QA.
 # Draft and `on-hold` still stop it, a merge leaves a comment, and it starts no publish. The repo variable
