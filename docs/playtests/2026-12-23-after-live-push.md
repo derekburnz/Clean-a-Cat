@@ -113,6 +113,7 @@ Pictures: [two builds at once](captures/after-live-push-2026-12-23/pc-two-builds
 - Area: ui
 - Console error: none
 - Cause (guess): the change for red short prices (PR 4045). Path `HUD.Root.Supplies.Holder.Card.Stack.Body.<item>.Buy.Amount`.
+- Issue: 4109
 - Picture: [pc-supplies-price-text.jpg](captures/after-live-push-2026-12-23/pc-supplies-price-text.jpg)
 
 ### 2. Phone: Teleport Spa button covers the new helper card
@@ -125,6 +126,7 @@ Pictures: [two builds at once](captures/after-live-push-2026-12-23/pc-two-builds
 - Area: ui
 - Console error: none
 - Cause (guess): `PlayerGui.HomeBar.HomeSpa` does not know about `HUD.Root.SudsBubble`. The hide rule from 4043 covers windows, not this card.
+- Issue: 4110
 - Picture: [phone-teleport-spa-over-card.jpg](captures/after-live-push-2026-12-23/phone-teleport-spa-over-card.jpg)
 
 ## 5. Small things, no issue filed
