@@ -87,6 +87,14 @@ function EveryTipRules.photoHidden(stage: string?, noWait: boolean, photoTap: bo
 	return stage == "styled" and noWait and not photoTap
 end
 
+-- (switch photoOneArrow, issue 4129; Derek, 2026-12-23: "no need 2 arrows for the camera tutorial step") The photo
+-- camera has its own arrow over it the whole time it waits for the tap (Spa/PhotoTap). While that arrow is up
+-- (`arrowUp`) the show-how finger stays off the photo, so one arrow points at the camera, not one above and one below.
+EveryTipRules.ONE_FLAG = "photoOneArrow"
+function EveryTipRules.photoOne(stage: string?, arrowUp: boolean, on: boolean): boolean
+	return on and stage == "styled" and arrowUp
+end
+
 -- Is a spa task's tip due: the first meeting (`firstDue`, ShowHowRules.taskDue's answer), or a REPEAT task that has
 -- waited IDLE_WAIT (`waited`: seconds since it came up) with the player standing still that long (`still`).
 function EveryTipRules.taskDue(
