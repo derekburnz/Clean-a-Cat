@@ -7,7 +7,8 @@
 -- and ATTRIBUTE, SignDecorService) join the Spa looks tab after the looks that can be tapped, before the locked ones,
 -- one tile each; a tap turns that trim on or off through SignDecorRules.REMOTE.
 -- (patternLooks, issue 2997) With that switch on the pattern looks are listed too; a tap on a locked one sends its id
--- through PatternLookRules.REMOTE, and the server takes the coins and puts it on.
+-- through PatternLookRules.REMOTE, and the server takes the coins and puts it on. (shortEvery, issue 4017) One the
+-- wallet cannot buy yet is marked, so its price is red; it turns as the coins do.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -18,7 +19,9 @@ local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local PassWearRules = require(Shared:WaitForChild("PassWearRules"))
 local PatternLookRules = require(Shared:WaitForChild("PatternLookRules"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
+local ShortLookRules = require(Shared:WaitForChild("ShortLookRules"))
 local SignDecorRules = require(Shared:WaitForChild("SignDecorRules"))
+local Wallet = require(Shared:WaitForChild("Wallet"))
 
 local UI = require(script.Parent.Parent:WaitForChild("UI"))
 
@@ -26,6 +29,12 @@ local CosmeticsController = {}
 
 local player = Players.LocalPlayer
 local wear: PassWearRules.State? = nil -- as the server last sent it
+local within = 0 -- (shortEvery) how many pattern looks the coins last drawn could buy
+
+local function coinsNow(): number
+	local raw = player:GetAttribute(Wallet.ATTRIBUTE)
+	return if type(raw) == "number" then raw else 0
+end
 
 local function on(): boolean
 	return LiveFlags.isOn(CosmeticsViewRules.FLAG) and LiveFlags.isOn(PassWearRules.FLAG)
@@ -55,10 +64,15 @@ local function refresh()
 	local collection = LiveFlags.isOn(CollectionRules.FLAG)
 	local shards = shardPrices()
 	local patterns = LiveFlags.isOn(PatternLookRules.FLAG)
+	local coins = coinsNow()
+	within = PatternLookRules.within(coins)
 	local tiles: { [string]: { CosmeticsViewRules.Tile } } = {}
 	-- (petAccessories) the Accessories tab while that switch is on
 	for _, tab in CosmeticsViewRules.tabsNow(LiveFlags.isOn(PassWearRules.ACCESSORY_FLAG)) do
 		tiles[tab.kind] = CosmeticsViewRules.tabTiles(tab, wear, collection, shards, patterns)
+		if LiveFlags.isOn(ShortLookRules.EVERY_FLAG) then
+			CosmeticsViewRules.markShort(tiles[tab.kind], coins)
+		end
 	end
 	if LiveFlags.isOn(SignDecorRules.FLAG) then
 		local trims = SignDecorRules.tiles(
@@ -122,6 +136,15 @@ function CosmeticsController.Start()
 	player:GetAttributeChangedSignal(CollectionRules.COUNT_ATTRIBUTE):Connect(refresh)
 	player:GetAttributeChangedSignal(SignDecorRules.ATTRIBUTE):Connect(refresh)
 	player:GetAttributeChangedSignal(SignDecorRules.OWNED_ATTRIBUTE):Connect(refresh)
+	player:GetAttributeChangedSignal(Wallet.ATTRIBUTE):Connect(function()
+		-- only when a price turns: every coin earned would draw an open window again
+		if
+			LiveFlags.isOn(ShortLookRules.EVERY_FLAG)
+			and PatternLookRules.within(coinsNow()) ~= within
+		then
+			refresh()
+		end
+	end)
 	for _, flag in
 		{
 			CosmeticsViewRules.FLAG,
@@ -131,6 +154,7 @@ function CosmeticsController.Start()
 			SignDecorRules.FLAG,
 			PatternLookRules.FLAG,
 			PassWearRules.ACCESSORY_FLAG, -- (petAccessories) the Accessories tab
+			ShortLookRules.EVERY_FLAG,
 		}
 	do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)

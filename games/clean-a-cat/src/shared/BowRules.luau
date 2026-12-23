@@ -32,6 +32,30 @@ BowRules.TIER = table.freeze({
 	Golden = table.freeze({ name = "Golden", price = 2000, bonus = 12, look = "Golden" }),
 }) :: { [string]: Tier }
 
+-- (switch toolSteep, issue 4014, Derek 2026-12-22) the bows cost more with the tools, the later ones most (ToolRules.
+-- STEEP_PRICES, tuning.md section 5). priceOf reads it for the server's check and every screen.
+BowRules.STEEP_FLAG = "toolSteep"
+BowRules.STEEP_PRICES = table.freeze({
+	Ribbon = 0,
+	Silk = 300,
+	Satin = 2500,
+	Golden = 10000,
+}) :: { [string]: number }
+
+type IsOn = (flag: string) -> boolean
+
+-- The coins `tier` costs under the switches `isOn` (nil: the base price); 0 for a tier that does not exist.
+function BowRules.priceOf(tier: string, isOn: IsOn?): number
+	local info = BowRules.TIER[tier]
+	if info == nil then
+		return 0
+	end
+	local steep: number? = if isOn and isOn(BowRules.STEEP_FLAG)
+		then BowRules.STEEP_PRICES[tier]
+		else nil
+	return steep or info.price
+end
+
 -- A tier name made safe, else nil. For an attribute or a remote's argument.
 function BowRules.clean(raw: unknown): string?
 	if type(raw) ~= "string" or BowRules.TIER[raw] == nil then
@@ -62,10 +86,11 @@ function BowRules.nextTier(bows: { [string]: boolean }): string?
 	return BowRules.TIERS[at + 1]
 end
 
--- Whether the save may buy `tier` now, and the words to show when not.
+-- Whether the save may buy `tier` now, and the words to show when not. `isOn` picks the price (priceOf).
 function BowRules.canBuy(
 	save: { coins: number, bows: { [string]: boolean } },
-	tier: string
+	tier: string,
+	isOn: IsOn?
 ): (boolean, string?)
 	local info = BowRules.TIER[tier]
 	if info == nil or BowRules.owns(save.bows, tier) then
@@ -74,8 +99,9 @@ function BowRules.canBuy(
 	if BowRules.nextTier(save.bows) ~= tier then
 		return false, "Buy the bows in order"
 	end
-	if save.coins < info.price then
-		return false, `{info.price - save.coins} more coins for the {info.name} bow`
+	local price = BowRules.priceOf(tier, isOn)
+	if save.coins < price then
+		return false, `{price - save.coins} more coins for the {info.name} bow`
 	end
 	return true, nil
 end
@@ -84,12 +110,13 @@ end
 -- it could not be bought.
 function BowRules.buy(
 	save: { coins: number, bows: { [string]: boolean }, bow: string },
-	tier: string
+	tier: string,
+	isOn: IsOn?
 ): number
-	if not BowRules.canBuy(save, tier) then
+	if not BowRules.canBuy(save, tier, isOn) then
 		return 0
 	end
-	local price = BowRules.TIER[tier].price
+	local price = BowRules.priceOf(tier, isOn)
 	save.coins -= price
 	save.bows[tier] = true
 	save.bow = BowRules.best(save.bows)

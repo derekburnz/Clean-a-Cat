@@ -222,6 +222,28 @@ TownMapRules.FAR = 30
 TownMapRules.NEAR = 20
 TownMapRules.SPA_WORD = "Spa"
 
+-- (teleportSpa, issue 4005; Derek 2026-12-22: "sometimes spa button (rename it teleport spa) stays in view when menus
+-- are open") With the switch on the pill reads "Teleport Spa", and it and the town stands' names step away the moment
+-- a window or a big reward popup opens.
+TownMapRules.TELEPORT_FLAG = "teleportSpa"
+TownMapRules.TELEPORT_WORD = "Teleport Spa"
+
+-- The pill's words.
+function TownMapRules.homeWord(teleport: boolean): string
+	return if teleport then TownMapRules.TELEPORT_WORD else TownMapRules.SPA_WORD
+end
+
+-- Whether the Home button shows: `shown` as TownMapController last asked, with no cat carried, and with `teleport`
+-- never while a menu is open (`covered`).
+function TownMapRules.homeShows(
+	shown: boolean,
+	carrying: boolean,
+	covered: boolean,
+	teleport: boolean
+): boolean
+	return shown and not carrying and not (teleport and covered)
+end
+
 -- How far a point `offset` from the middle of the player's own plot box (in the box's own axes) is outside the box of
 -- `size`, along the floor: 0 inside it. Height is not counted.
 function TownMapRules.homeGap(offset: Vector3, size: Vector3): number

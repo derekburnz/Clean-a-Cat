@@ -199,6 +199,30 @@ local function heights()
 	}
 end
 
+-- Every scene of the gate shares one client, and these scenes open Pets under windowFit and tabFrame: the window's
+-- card keeps the frame height it was given after the switches go back off, and a list keeps the place it was
+-- scrolled to. A later Pets scene without those switches then drew its card too tall for the room and shrank
+-- (PetTileClear at ipadmini: buttons 42.7 px, issue 3895). So the file hands the window back as it found it: the
+-- card at its own height, the lists at their top, nothing remembered.
+local function tidy()
+	local gui = game:GetService("Players").LocalPlayer:FindFirstChildOfClass("PlayerGui")
+	for _, piece in gui:GetDescendants() do
+		if piece.Name == "Pets" and piece:IsA("GuiObject") then
+			local holder = piece:FindFirstChild("Holder")
+			local card = holder and holder:FindFirstChild("Card")
+			if card and card:IsA("GuiObject") then
+				card.Size = UDim2.fromOffset(card.Size.X.Offset, 0)
+				for _, list in card:GetDescendants() do
+					if list:IsA("ScrollingFrame") then
+						list.CanvasPosition = Vector2.zero
+					end
+				end
+			end
+		end
+	end
+	h.UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.Window").forget()
+end
+
 return {
 	scenes = {
 		{ "PetsSlotsFill", scene("crates and Fuse all", 3, 9, true) },
@@ -250,5 +274,6 @@ return {
 	close = function()
 		h.UI.setPetCrates(nil, 0)
 		h.UI.setPets({}, {}, false)
+		tidy()
 	end,
 }

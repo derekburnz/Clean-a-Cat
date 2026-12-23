@@ -58,6 +58,9 @@ local MIDDLE_H = 48 -- px: the bubble's least height; it grows when its words wr
 ToastCard.TOP_FLAG = "toastTop"
 local TOP_SECONDS = 3 -- seconds a notice shows with toastTop
 local TOP_SHORT = 1.5 -- seconds before it gives way to a waiting one
+-- (shortEvery, issue 4017) A refusal ("700 more coins for the Diamond wallpaper") answers a tap inside a window, but
+-- it stood behind the window (Window's layers are at 10), so the tap looked dead: it comes in front. News stays behind.
+local OVER_WINDOW = 40
 local TOP_NAMES = { "WashMeter" } -- top middle pieces the bubble drops below, found under the root by name
 -- (switch toastUnderTip; Sync-Agent's run on dev cbd4d45: "while the 1/3 Open the box pill is up, it covers the supply
 -- toast completely") The tutorial's tip line (UI/HUD/TipLine) has the same spot at the top middle and draws over the
@@ -197,6 +200,7 @@ function ToastCard.style(
 	around: { GuiObject }?
 )
 	local on = LiveFlags.isOn(ToastRules.FLAG)
+	label.ZIndex = if kind == "warning" and LiveFlags.isOn("shortEvery") then OVER_WINDOW else 1
 	local stroke = child(label, "Outline", "UIStroke") :: UIStroke
 	local pad = child(label, "Room", "UIPadding") :: UIPadding
 	local tab = child(label, "Tab", "Frame") :: Frame

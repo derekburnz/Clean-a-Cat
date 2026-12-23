@@ -40,6 +40,15 @@ function DayService.current(): string?
 	)
 end
 
+-- (eventDing, issue 4028) The first day event to start after `after` (Unix seconds), or nil with the switch off.
+-- NotifyService queues the event message from it.
+function DayService.nextStart(after: number): DayRules.Start?
+	if not LiveFlags.isOn(DayRules.FLAG) then
+		return nil
+	end
+	return DayRules.nextStart(after, short(), withBuild())
+end
+
 -- (buildDay) When a build of `seconds` started at `now` (os.time()) ends: quicker inside Speedy Build Day windows
 -- ahead, a whole second. Plain `now + seconds` with dayEvents or buildDay off.
 function DayService.buildEnds(now: number, seconds: number): number

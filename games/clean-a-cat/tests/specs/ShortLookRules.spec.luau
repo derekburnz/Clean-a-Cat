@@ -17,6 +17,7 @@ return function()
 	describe("ShortLookRules (issue 3372)", function()
 		it("ships behind its switch, off by default", function()
 			expect(LiveFlags.OFF_BY_DEFAULT[ShortLookRules.FLAG]).to.equal(true)
+			expect(LiveFlags.OFF_BY_DEFAULT[ShortLookRules.EVERY_FLAG]).to.equal(true)
 		end)
 
 		it("keeps the window's own colours while the switch is off", function()
