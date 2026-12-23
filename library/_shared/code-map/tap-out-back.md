@@ -1,0 +1,1 @@
+- Tap outside goes back one window (tapOutBack, issue 4140): `shared/WindowBackRules.luau` (DIM_FLAG, oneStep), `client/UI/Window.luau` (the dim's tap marks CLOSED_BY_DIM), `client/UI/init.luau` (the back handler), `client/UI/ShopWindow.luau` (drawInfo's DimTap and Sink), gate scenes `tools/cloudcheck/uigate-scenes/TapOutBack.luau`, spec `tests/specs/WindowBackRules.spec.luau`.

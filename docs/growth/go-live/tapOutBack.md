@@ -1,0 +1,1 @@
+- A tap outside a window opened from another goes back one step (`tapOutBack`, issue 4140): needs `windowBack` and `tapOutClose` on. May go live once seen on dev: from the Shop open the Starter Pack, tap outside, the Shop is back.
