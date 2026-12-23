@@ -2,7 +2,8 @@
 name: menu-screens
 description: Derek's calls on single screens (Rewards, advent, shop, expeditions, stall, leave, Index). Read before changing one.
 tags: [vault, preferences, ui, menus]
-areas: [ui, design]
+areas: []
+match: ["rewards window", "advent", "shop", "expedition", "the market", "market window", "daily reward", "leave screen", "index window", "index screen", "cat index", "what's new", "settings window", "settings menu", "looks window", "decor", "decoration", "quest", "sale tag", "helper", "catpass"]
 ---
 # Menu screens he has called
 

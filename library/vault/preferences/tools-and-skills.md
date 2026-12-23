@@ -3,6 +3,7 @@ name: tools-and-skills
 description: Derek's calls on tools, skills, checks, models and usage. Read before tools work or before writing a new script or method.
 tags: [vault, preferences, tools]
 areas: [tools, qa]
+match: ["skill", "workflow", "prepush", "plugin", "usage", "tokens", "check.yml", "github action", "new script", "new tool", "studio on", "shared folder", "browser", "mcp"]
 ---
 # Tools, skills and checks
 

@@ -2,7 +2,8 @@
 name: window-parts
 description: Derek's calls on what goes inside a window: claims, buttons, rewards, odds, arrows. Read before any window or menu work.
 tags: [vault, preferences, ui, menus]
-areas: [ui, design]
+areas: []
+match: ["claim", "reward picture", "reward card", "odds", "arrow", "locked", "maxed", "balance", "action button", "step list", "recap"]
 ---
 # Inside a window
 

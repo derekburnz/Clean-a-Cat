@@ -2,7 +2,8 @@
 name: wash-loop
 description: Derek's calls on the core wash loop and how play should feel. Read before any wash, tool, guide or customer work.
 tags: [vault, preferences, gameplay, wash]
-areas: [gameplay, ui, vfx, animation, design]
+areas: [gameplay, design, vfx, animation, sound]
+match: ["wash", "scrub", "scrubbing", "rinse", "sponge", "mud", "shampoo", "towel", "bubble", "dryer", "customer", "task list", "tutorial", "first session", "guide arrow", "tap target"]
 ---
 # The wash loop and game feel
 

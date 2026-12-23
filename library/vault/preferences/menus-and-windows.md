@@ -2,7 +2,8 @@
 name: menus-and-windows
 description: Derek's calls on windows, menus, cards, claims and reward screens. Read before any window or menu work.
 tags: [vault, preferences, ui, menus]
-areas: [ui, design]
+areas: [ui]
+match: ["window", "menu", "popup", "pop-up", "panel", "tabs", "close button", "scroll", "opens by itself"]
 ---
 # Menus and windows
 

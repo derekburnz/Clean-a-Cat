@@ -12,24 +12,33 @@ It is plain linked markdown, so it lives in git and every thread reads it like a
 ## Read this first
 - **Building:** before you open a PR, run every line of [checks.md](checks.md) that fits your kind of work. It is the short list; each line links the page with the why and the past cases.
 - **Reviewing (Review-QA):** run the same lines for the PR's kind. A miss on a line marked **fail** is CHANGES NEEDED.
-- **Preferences:** read the pages for your area (table below). Each line is Derek's own call with its date. A new call he makes goes on its page the same day.
+- **Preferences:** read the pages your area always reads and the pages your issue names (table below). Each line is Derek's own call with its date. A new call he makes goes on its page the same day.
 
 ## Preferences
-Derek asked on 2026-12-16 (issue 3323) for his preferences to be written down for every area "so it gets followed properly ... without any oversite needed from me". Each line is one call with its date. Read the pages for your area; Review-QA reads the same ones for the PR's area, and a change that goes against a dated call is CHANGES NEEDED.
+Derek asked on 2026-12-16 (issue 3323) for his preferences to be written down for every area "so it gets followed properly ... without any oversite needed from me". Each line is one call with its date, and a change that goes against a dated call is CHANGES NEEDED.
 
-| Page | What it holds | Read for area |
-|---|---|---|
-| [talking-and-process](preferences/talking-and-process.md) | how threads run and talk to him | all |
-| [ui-and-look](preferences/ui-and-look.md) | HUD, icons, buttons, colours, text | ui, vfx, animation |
-| [menus-and-windows](preferences/menus-and-windows.md) | window size, place, opening and closing | ui, design |
-| [window-parts](preferences/window-parts.md) | inside a window: claims, buttons, rewards, odds, arrows | ui, design |
-| [menu-screens](preferences/menu-screens.md) | single screens: Rewards, advent, shop, expeditions, stall, leave, Index | ui, design |
-| [pets-and-crates](preferences/pets-and-crates.md) | pets, rarity, Equip best, crate and gift rolls | gameplay, ui, vfx, animation, design |
-| [wash-loop](preferences/wash-loop.md) | the core wash loop, guides, tap targets, game feel | gameplay, ui, vfx, animation, design |
-| [world-and-town](preferences/world-and-town.md) | props, signs, marks, gifts, the town | gameplay, model, design, vfx |
-| [models-and-art](preferences/models-and-art.md) | cats, models, pictures, store art | model, store-art |
-| [game-and-store](preferences/game-and-store.md) | money, prices, rewards, store page, live | gameplay, design, growth, tools, sound, qa |
-| [tools-and-skills](preferences/tools-and-skills.md) | tools, skills, checks, usage | tools, qa |
+**Which pages a thread reads (issue 4078).** Every thread reads `talking-and-process` and the one or two pages that name its area under "Always read for": about 20 KB at most, where a design thread used to read 44 KB before it opened its issue. Every other page is read by subject:
+- the issue's Read first names it. Whoever files the issue picks it from the last column (a Pets window issue names `pets-and-crates`, a town issue `world-and-town`);
+- the vault comment on the issue lists it under "By this issue's subject". `vault-issue.yml` finds it by the page's `match` words: one in the issue's title, or two in the fields that say what the issue is about;
+- your work turns out to touch a subject the issue did not name: read that page then.
+
+**Review-QA** reads the pages the PR's area always reads, the pages the PR's issue names and its vault comment lists (`python3 -I library/_tools/vault.py issue <N>` prints both lists for any issue), and any other page whose last column fits what the PR changes. A dated call counts on whichever page holds it, also when the builder was not told to read that page.
+
+| Page | What it holds | Always read for | Read by subject when the work is about |
+|---|---|---|---|
+| [talking-and-process](preferences/talking-and-process.md) | how threads run and talk to him | all | |
+| [ui-and-look](preferences/ui-and-look.md) | HUD, icons, buttons, colours, text | ui, vfx, animation | a HUD piece, icon, button, colour, font or toast |
+| [menus-and-windows](preferences/menus-and-windows.md) | window size, place, opening and closing | ui | a window, menu, pop-up, panel or tabs |
+| [window-parts](preferences/window-parts.md) | inside a window: claims, buttons, rewards, odds, arrows | | claim buttons, reward cards, odds, arrows, locked or maxed rows, the recap |
+| [menu-screens](preferences/menu-screens.md) | single screens: Rewards, advent, shop, expeditions, stall, leave, Index | | Rewards, advent, Shop, Market, expeditions, daily rewards, the leave screen, Index, What's new, Settings, Looks, decor, quests, helpers |
+| [pets-and-crates](preferences/pets-and-crates.md) | pets, rarity, Equip best, crate and gift rolls | | pets, fusing, rarity, Equip best, crates, gifts, a prize reveal |
+| [wash-loop](preferences/wash-loop.md) | the core wash loop, guides, tap targets, game feel | gameplay, design, vfx, animation, sound | the wash and its tools, customers, the task list, the tutorial, the first session |
+| [world-and-town](preferences/world-and-town.md) | props, signs, marks, gifts, the town | model | the spa building, the town, props, signs, stations, the builder, the Cat Hotel, town gifts, leaderboards |
+| [models-and-art](preferences/models-and-art.md) | cats, models, pictures, store art | model, store-art, growth | a model, picture, icon, portrait, thumbnail, cosmetic or upload |
+| [game-and-store](preferences/game-and-store.md) | money, prices, rewards, store page, live | gameplay, design, growth, tools, qa | prices, Robux, coins, odds, sales, passes, badges, buffs, upgrades |
+| [tools-and-skills](preferences/tools-and-skills.md) | tools, skills, checks, usage | tools, qa | a new script, skill, workflow or plugin, usage |
+
+An area's row count is held by the script: `python3 -I library/_tools/vault.py selftest` fails when an area always reads more than two pages besides `talking-and-process`, and `python3 -I library/_tools/readcost.py` shows the KB per area.
 
 ## Recurring issues
 | Page | Area | Seen |
@@ -71,8 +80,8 @@ Derek asked on 2026-12-16 (issue 3323) for his preferences to be written down fo
 - **Derek states a preference** (new or said again): the thread that hears it adds one dated line to the matching preferences page in its PR. If he had to say it twice, it also gets a check line in [checks.md](checks.md).
 - **Review-QA writes CHANGES NEEDED** for a reason that has a page here: add the PR number to that page's Seen line in its next status PR. A reason seen twice with no page gets a new page and a checks line.
 - **Every night** `vault-nightly.yml` reads the day's CHANGES NEEDED verdicts, the quoted Owner's words of new issues and the dated lines of the memory copy, matches each to a page and opens (or comments on) one issue "Vault nightly update" (label qa). Review-QA folds it in the next day: `python3 -I library/_tools/vault.py nightly --days <n> --write` adds the matched PR numbers to the Seen lines and writes the rest to [inbox](inbox.md); it sorts the inbox (rules there) and opens a docs PR that closes the issue. It is routine upkeep: steps in skill `routine-upkeep`, no new issue. The run never pushes: a run on GitHub's own token cannot start the required checks.
-- **Every new issue** gets one comment from `vault-issue.yml` listing the checks lines and preferences pages for its area, plus any page whose words it uses; the comment updates when the issue is edited. Try it on any issue: `python3 -I library/_tools/vault.py issue <N>`.
-- **Page properties.** Both jobs find pages by their Obsidian properties: `areas` (area labels the page covers, or `all`) and `match` (lower-case words or phrases from verdicts and issues). A new page needs both, and a checks line that links it; `python3 -I library/_tools/vault.py selftest` fails without them. When a verdict lands in the inbox although a page fits, add its words to that page's `match`.
+- **Every new issue** gets one comment from `vault-issue.yml` listing the checks lines and preferences pages for its area, plus any page whose words it uses (for a preferences page: the pages its subject calls for, as above); the comment updates when the issue is edited. Try it on any issue: `python3 -I library/_tools/vault.py issue <N>`.
+- **Page properties.** Both jobs find pages by their Obsidian properties: `areas` (area labels the page covers, or `all`; on a preferences page the areas that always read it, which may be none) and `match` (lower-case words or phrases from verdicts and issues; on a preferences page its subject words, whole words only). A new page needs both, and a checks line that links it; `python3 -I library/_tools/vault.py selftest` fails without them. When a verdict lands in the inbox although a page fits, add its words to that page's `match`.
 - **A page whose check has not failed for two weeks,** or that a tool now enforces, is removed in a small docs PR with a line here. Removed: gate-scene-leaves-switch-on (PR 2856 makes the UI gate put every switch back after each scene file, 2026-12-10).
 - One page per issue, under 4 KB. Use relative markdown links (Obsidian follows them, and the library link check sees them).
 - Project memory holds dated calls and ids; this vault holds the lasting preference and the check. Where they disagree, Derek's newest dated words win.

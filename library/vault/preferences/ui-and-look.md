@@ -3,6 +3,7 @@ name: ui-and-look
 description: Derek's calls on the HUD, icons, buttons, colours and text. Read before any UI or look work.
 tags: [vault, preferences, ui]
 areas: [ui, vfx, animation]
+match: ["hud", "icon", "button", "colour", "color", "font", "text size", "toast", "outline", "tooltip", "dropdown", "emoji"]
 ---
 # UI and look
 

@@ -4,7 +4,7 @@ One job: answer one growth ask (are players finding the game, are they staying, 
 
 ## Inputs
 - Working: the issue or the coordinator's ask; `docs/growth/` (go-live checklist, soft-launch plan, launch plan, events spec).
-- Derek's preferences, always (his dated calls; Review-QA sends back a PR that goes against one): `library/vault/preferences/game-and-store.md`, `library/vault/preferences/models-and-art.md`.
+- Derek's preferences, always (his dated calls; Review-QA sends back a PR that goes against one): `library/vault/preferences/game-and-store.md`, `library/vault/preferences/models-and-art.md`. Every other page by subject (issue 4078): the ones this issue's Read first names or the vault comment on it lists; table in `library/vault/README.md`.
 - Reference, by kind of work (playbook index: `playbooks/README.md`):
   - Home rows, icons, thumbnails, store page: `playbooks/home-recommendations.md`, `playbooks/store-copy-and-event-cards.md`, skill `roblox-publishing-discovery`
   - funnels and events: `playbooks/funnels.md`, `funnel-spec-onboarding-v1.md`, `past-work/events-spec-2026-11-25.md`, skills `roblox-analytics-instrumentation`, `roblox-analytics-liveops`

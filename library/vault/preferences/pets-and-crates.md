@@ -2,7 +2,8 @@
 name: pets-and-crates
 description: Derek's calls on pets, pet rarity, Equip best, crate and gift rolls. Read before any pet, crate or roll work.
 tags: [vault, preferences, gameplay, ui, pets]
-areas: [gameplay, ui, vfx, animation, design]
+areas: []
+match: ["pet", "crate", "fuse", "fusing", "rarity", "equip best", "gift", "legendary", "prize", "reveal"]
 ---
 # Pets, crates and rolls
 

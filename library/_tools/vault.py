@@ -6,6 +6,8 @@ Commands (run from the repo root; the GitHub calls go through `gh api`, REST onl
   python3 -I library/_tools/vault.py issue <N> [--post]
       Pick the vault checks and pages that fit issue N: the checks.md lines whose page covers the issue's area
       (the form's "### Area" field or its area label), plus any page whose `match` words appear in the issue.
+      Then Derek's preference pages: the few every thread of that area reads, and the ones this issue's subject
+      calls for (their `match` words are in the issue, or its Read first names them; issue 4078).
       Prints the comment. --post writes it as one comment on the issue, or edits the comment it left before.
 
   python3 -I library/_tools/vault.py nightly [--days N] [--write]
@@ -20,6 +22,8 @@ Commands (run from the repo root; the GitHub calls go through `gh api`, REST onl
 
 A page takes part through its Obsidian properties (frontmatter): `areas` (area labels it covers, or `all`) and
 `match` (lower-case words or phrases). Add both to a new page or the scripts never pick it.
+On a preference page `areas` means "every thread of these areas reads it" (at most two pages an area, plus the
+`all` page) and `match` holds the subject words that bring it in for any other issue.
 Exit codes: 0 done, 1 GitHub could not be read, 64 bad usage. Template: yes (no game names in the code).
 """
 
@@ -101,6 +105,52 @@ def matched_words(page: dict, text: str) -> list[str]:
     return [w for w in page["match"] if w and w in low]
 
 
+def area_prefs(prefs: list[dict], areas: set[str]) -> list[dict]:
+    """The preference pages every thread of these areas reads (the `all` page is named apart)."""
+    return [p for p in prefs if "all" not in p["areas"] and covers(p["areas"], areas)]
+
+
+# The form fields that say what an issue is about. Steps, Done means and How to check hold the same stock lines in
+# every issue ("run prepush", "pictures in the shared folder"), so they say nothing about the subject.
+SUBJECT_FIELDS = ["Goal", "What happened", "What should happen", "Where in the game", "Question",
+                  "What the answer is for", "Owner's words", "Files"]
+
+
+def subject_words(page: dict, text: str) -> list[str]:
+    """The page's `match` words that stand as whole words in the text, with a plain ending allowed: "pet" is in
+    "pets" and in "PetsWindow.luau", not in "petition"; "fuse" is in "fused", not in "refuses"."""
+    low = re.sub(r"(?<=[a-z])(?=[A-Z])", " ", text).lower()
+    found = [w for w in page["match"]
+             if w and re.search(rf"(?<![a-z]){re.escape(w)}(?:s|'s|es|d|ed|ing)?(?![a-z])", low)]
+    kept: list[str] = []
+    for w in sorted(found, key=len):  # "accessory" and "accessories", "town" and "town gift" count once
+        if not any(w.startswith(k) or w[:6] == k[:6] for k in kept):
+            kept.append(w)
+    return kept
+
+
+def subject_prefs(prefs: list[dict], areas: set[str], title: str, body: str) -> list[tuple[dict, list[str]]]:
+    """The preference pages an issue calls for by its subject, among the pages its area does not read anyway:
+    a page its Read first names, a page with a `match` word in the title, or a page with two or more different
+    `match` words in the fields that say what the issue is about. One stray word in the body is not enough, or
+    most issues would be told to read most pages again (tried on 52 issues, issue 4078)."""
+    body = (body or "").replace("\r", "")
+    named = field(body, "Read first").lower()
+    about = "\n".join(field(body, heading) for heading in SUBJECT_FIELDS)
+    out = []
+    for p in prefs:
+        if "all" in p["areas"] or covers(p["areas"], areas):
+            continue
+        in_title, in_body = subject_words(p, title), subject_words(p, about)
+        if f"preferences/{p['name']}.md" in named:
+            out.append((p, ["named in Read first"]))
+        elif in_title:
+            out.append((p, in_title))
+        elif len(in_body) >= 2:
+            out.append((p, in_body))
+    return out
+
+
 # ---------- GitHub ----------
 
 
@@ -160,7 +210,9 @@ def issue_comment(issue: dict) -> str:
             by_area.append(line)
         elif words := matched_words(page, text):
             by_words.append((line, words))
-    prefs = [p for p in pages("preferences") if covers(p["areas"], areas) and "all" not in p["areas"]]
+    all_prefs = pages("preferences")
+    prefs = area_prefs(all_prefs, areas)
+    by_subject = subject_prefs(all_prefs, areas, issue.get("title", ""), issue.get("body") or "")
     blob = f"https://github.com/{REPO}/blob/main/library/vault"
 
     def link(rel: str, label: str) -> str:
@@ -186,6 +238,10 @@ def issue_comment(issue: dict) -> str:
     if prefs:
         out.append("Derek's preferences for this work: " + ", ".join(link(p["rel"], p["name"]) for p in prefs)
                    + ", and " + link("preferences/talking-and-process.md", "talking-and-process") + ".")
+    if by_subject:
+        out.append("By this issue's subject, read these preference pages too: "
+                   + ", ".join(link(p["rel"], p["name"]) + f" ({', '.join(words[:3]).strip()})"
+                               for p, words in by_subject) + ".")
     out += ["", "_Vault check (issue 2918). It updates itself when the issue is edited._"]
     return "\n".join(out)
 
@@ -265,9 +321,13 @@ def collect(days: int) -> dict:
         # Only quoted words that sound like a lasting call, not a one-off task ask.
         if not quote.startswith('"') or not LASTING.search(quote) or in_vault(quote.strip('"')):
             continue
+        # The page the call most likely belongs on: the one whose subject words the issue uses most, else the
+        # first page its area reads.
         areas = issue_areas(issue)
-        page = next((p["name"] for p in prefs if covers(p["areas"], areas) and "all" not in p["areas"]),
-                    "talking-and-process")
+        by_subject = subject_prefs(prefs, set(), issue.get("title", ""), issue.get("body") or "")
+        by_subject.sort(key=lambda found: -len(found[1]))
+        page = next((p["name"] for p, _ in by_subject), None) or next(
+            (p["name"] for p in area_prefs(prefs, areas)), "talking-and-process")
         calls.append((issue["number"], quote[:300], page))
     memory: list[tuple[str, str]] = []
     today = dt.date.today()
@@ -349,6 +409,30 @@ def selftest() -> None:
     assert "store-sale-mistakes" in c and "game-and-store" in c and "phone-overlap" not in c, c
     d = issue_comment(none)
     assert "No area found" in d, d
+    # Preference pages (issue 4078): an area reads at most two pages by default (plus the `all` page); the others
+    # come in by the issue's subject or when its Read first names them.
+    assert "pets-and-crates" not in a and "By this issue's subject" not in a, a
+    pets = {"title": "Fuse all leaves an empty slot", "labels": [{"name": "ui"}],
+            "body": "### What happened\nThe Pets list keeps a hole after fusing.\n\n### Area\nui\n\n"
+                    "### Look skills\nui-review\n\n### Read first\n`library/areas/ui/CONTEXT.md`\n"}
+    e = issue_comment(pets)
+    assert "By this issue's subject" in e and "pets-and-crates" in e and "tools-and-skills" not in e, e
+    named = {"title": "Tidy a card", "labels": [], "body": "### Area\ntools\n\n### Read first\n"
+             "`library/vault/preferences/world-and-town.md`\n"}
+    assert "world-and-town.md) (named in Read first)" in issue_comment(named)
+    word = {"match": ["pet", "fuse", "accessory", "accessories", "town", "town gift"]}
+    assert subject_words(word, "A petition the watch refuses") == []
+    assert subject_words(word, "PetsWindow.luau fused two accessories, an accessory") == ["pet", "fuse", "accessory"]
+    assert subject_words(word, "the first town gift") == ["town"]
+    stray = {"title": "Tidy a card", "labels": [], "body": "### Area\ntools\n\n### Goal\nOne crate line.\n\n"
+             "### Steps\nPut pet and fuse pictures in the shared folder.\n"}
+    assert "pets-and-crates" not in issue_comment(stray), "one word in the body, or words in Steps, are not a subject"
+    prefs = pages("preferences")
+    for p in prefs:
+        assert "all" in p["areas"] or p["match"], f"{p['name']} has no match property"
+    for area in AREAS:
+        mine = [p["name"] for p in area_prefs(prefs, {area})]
+        assert len(mine) <= 2, f"{area} reads {len(mine)} preference pages by default, at most 2: {mine}"
     assert issue_areas({"labels": [], "body": "### Area\nstore-art\n"}) == {"store-art"}
     for p in pages("recurring"):
         assert p["areas"] and p["match"], f"{p['name']} has no areas or match property"
