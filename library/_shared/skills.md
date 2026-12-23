@@ -90,4 +90,6 @@ A new skill gets a row here in the PR that adds it, or it is never routed: `pyth
 
 **Read and folded into a guide, not copied as skills:** the Instagram agent skill pack (github.com/Jakeschincariol/instagram-agent-skill, 13 `ig-*` skills, MIT, read at d03c56b on 2026-12-23, issue 4104). Its hook, timing, caption and results checks are hand checks in `library/areas/growth/playbooks/instagram-posts.md`; its message, comment and story skills do not fit a young audience. Do not install it.
 
+Also read and folded in, not copied: the video agent skills pack (github.com/melvynx/video-agent-skills, 15 skills with a render engine, MIT, read at 537c354 on 2026-12-23, issue 4113). Its still sheet, sound, cover and export checks and its ffmpeg way to measure another video's edit are in `library/areas/growth/playbooks/video-edit-checks.md`. Its engine is for a person talking to camera, and three of its skills install a paid posting service with a script piped into the shell. Do not install it.
+
 **Nothing here fits?** Skill `find-skills` looks for one outside (Derek, 2026-12-22). It only finds and reports: the thread finishes its task with what we have, names the find in its end report, and a `tools` issue reads the whole skill and adds it here before any thread uses it.

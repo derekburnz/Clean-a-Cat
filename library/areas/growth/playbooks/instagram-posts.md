@@ -66,7 +66,9 @@ The pack's other shapes, usable when the line is true for us:
 ## 4. Words on screen and the safe area
 On a 1080 x 1920 reel the app covers the edges. The pack's numbers: keep words below y 230 and above y 1440, and keep the right 230 px clear (like, comment and share buttons). Stories: between y 250 and y 1600. These are the pack's numbers, not Instagram's own, so look at one draft in the app's preview on a phone before trusting them.
 
-Our story videos have drawn captions near y 1480, a little under that line. Check the next draft against the caption and buttons on a real phone.
+A second pack (video agent skills, 2026-12-23) gives nearly the same box: top 220 px and bottom 420 px covered, captions at y 1400 or higher, an end card ask at y 1420 or higher, and the right edge clear from about y 900 down. Where the two differ, use the tighter number: words between y 230 and y 1400, right 230 px clear.
+
+Our story videos have drawn captions near y 1480, under both packs' lines. Check the next draft against the caption and buttons on a real phone.
 
 Six words or fewer per card. Burned-in captions for the whole video, since most first views are muted (we already do this).
 

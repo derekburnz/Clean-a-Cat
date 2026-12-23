@@ -2,7 +2,7 @@
 
 Rules for TikTok, Reels and Shorts videos about the game, and for the game page video. They come from studying short videos that spread, from a scripting method (write for one viewer, each line sells the next) and from the owner's notes on the first story videos. Copy the format of videos that work, never their art, music or words.
 
-The reasons behind these rules, from a study of videos that spread, are in `reels-study.md` beside this file. Checks to run on a hook, a script and an Instagram caption before a draft goes to Derek are in `instagram-posts.md`.
+The reasons behind these rules, from a study of videos that spread, are in `reels-study.md` beside this file. Checks to run on a hook, a script and an Instagram caption before a draft goes to Derek are in `instagram-posts.md`. Checks on the finished cut, its cover and its export are in `video-edit-checks.md`.
 
 ## What videos that spread all do
 1. **The payoff is on screen in the first second.** No greeting, no logo card, no slow establishing shot.
