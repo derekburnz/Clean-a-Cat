@@ -90,6 +90,32 @@ return function()
 			expect(ToastRules.needless("Ginger left you a crate!", true, true)).to.equal(false)
 		end)
 
+		it(
+			"keeps the first crate's line off a claim that showed the crate (cratePopOnce, issue 4137)",
+			function()
+				-- the Daily card's claim names the crate: its pop up is the one pop up
+				expect(ToastRules.crateClaim("Day 1: Royal Crate!", "info", true)).to.equal(true)
+				expect(ToastRules.crateClaim("Day 4: 2 crates!", "info", true)).to.equal(true)
+				expect(ToastRules.crateClaim("Day 3: 3 Catnip Bubble Bombs!", "info", true)).to.equal(
+					false
+				)
+				expect(ToastRules.crateClaim("Ginger left you a crate!", "info", false)).to.equal(
+					false
+				)
+				expect(ToastRules.crateClaim(ToastRules.FIRST_CRATE, "info", true)).to.equal(false)
+				expect(ToastRules.crateClaim("Day 1: Royal Crate!", "warning", true)).to.equal(
+					false
+				)
+				-- just after such a claim the line stays away; later, with no claim, or with the switch off it shows
+				expect(ToastRules.firstCrateDue(0.4, true)).to.equal(false)
+				expect(ToastRules.firstCrateDue(ToastRules.ONCE_WINDOW, true)).to.equal(false)
+				expect(ToastRules.firstCrateDue(ToastRules.ONCE_WINDOW + 1, true)).to.equal(true)
+				expect(ToastRules.firstCrateDue(math.huge, true)).to.equal(true)
+				expect(ToastRules.firstCrateDue(0.4, false)).to.equal(true)
+				expect(ToastRules.ONCE_WAIT < ToastRules.ONCE_WINDOW).to.equal(true)
+			end
+		)
+
 		it("shows a spa supply's picture for a supply reward (issue 1615)", function()
 			local function pic(text: string): string
 				local p = ToastRules.pictureOf(text, nil, function()

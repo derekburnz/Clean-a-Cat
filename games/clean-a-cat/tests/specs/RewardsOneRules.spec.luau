@@ -36,6 +36,32 @@ return function()
 			)
 		end)
 
+		it("opens the tab the goal asks for first (dailyGoal, issue 4136)", function()
+			-- "Claim a check in gift" with a play gift ready: Daily, not Play gifts
+			local want = RewardsOneRules.goalTab("Checkin", true)
+			expect(want).to.equal("Checkin")
+			expect(RewardsOneRules.pick({ PlayGifts = true }, all, want)).to.equal("Checkin")
+			-- "Open a play gift" with a daily gift ready: Play gifts
+			expect(
+				RewardsOneRules.pick(
+					{ Checkin = true, PlayGifts = true },
+					all,
+					RewardsOneRules.goalTab("PlayGifts", true)
+				)
+			).to.equal("PlayGifts")
+			-- switch off, no goal window, or a window that is not a Rewards tab: as before
+			expect(RewardsOneRules.goalTab("Checkin", false)).to.equal(nil)
+			expect(RewardsOneRules.goalTab(nil, true)).to.equal(nil)
+			expect(RewardsOneRules.goalTab("Build", true)).to.equal(nil)
+			expect(RewardsOneRules.pick({ PlayGifts = true }, all, nil)).to.equal("PlayGifts")
+			expect(RewardsOneRules.pick({ PlayGifts = true }, all, "Build")).to.equal("PlayGifts")
+			-- a goal tab that may not show does not win
+			local function noPlay(window: string): boolean
+				return window ~= "PlayGifts"
+			end
+			expect(RewardsOneRules.pick({ Advent = true }, noPlay, "PlayGifts")).to.equal("Advent")
+		end)
+
 		it("knows its tabs", function()
 			expect(RewardsOneRules.isTab("PlayGifts")).to.equal(true)
 			expect(RewardsOneRules.isTab("Quests")).to.equal(false)

@@ -1617,9 +1617,10 @@ function SideButtons.waiting(window: string): boolean
 	return rewardsOn() and RewardsOneRules.isTab(window) and ownAlert[window] == true
 end
 
--- (rewardsOne) The Rewards tab a tap on its button opens: the first with a reward ready, else Daily.
-function SideButtons.rewardsPick(shown: (window: string) -> boolean): string
-	return RewardsOneRules.pick(ownAlert, shown)
+-- (rewardsOne) The Rewards tab a tap on its button opens: the first with a reward ready, else Daily. (dailyGoal,
+-- issue 4136) `want` is the tab the current goal asks for, which wins.
+function SideButtons.rewardsPick(shown: (window: string) -> boolean, want: string?): string
+	return RewardsOneRules.pick(ownAlert, shown, want)
 end
 
 -- (rewardsOne) Whether the Rewards window is one window now (the switch on, with hudQuick).

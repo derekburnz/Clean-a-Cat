@@ -215,14 +215,36 @@ function CheckinRules.nextDay(checkin: CheckIn): number
 	return (math.clamp(days, 0, CheckinRules.DAYS) % CheckinRules.DAYS) + 1
 end
 
+-- (switch dailyGoal, issue 4136) Derek, 2026-12-23: "the open daily gift should take you to daily gift page not the
+-- timed gifts page and it should let you claim the \"today\" one instead of saying come back tommorow when opened".
+-- A quick player reached the goal "Claim a check in gift" before FIRST_AT seconds of play, so the Daily page had
+-- nothing to claim and said day 1 waits for the next day played. With the switch on a new save's first gift waits
+-- from the start. Only with checkinTap on, where the card never opens by itself: a card that opens by itself keeps
+-- the wait, so it never lands on the opening minutes.
+CheckinRules.NOW_FLAG = "dailyGoal"
+CheckinRules.TAP_FLAG = "checkinTap" -- CheckinViewRules.TAP_FLAG, the same word
+
+-- Seconds of play before a new save's first card, under the switches `isOn`.
+function CheckinRules.firstAt(isOn: (flag: string) -> boolean): number
+	if isOn(CheckinRules.NOW_FLAG) and isOn(CheckinRules.TAP_FLAG) then
+		return 0
+	end
+	return CheckinRules.FIRST_AT
+end
+
 -- The day waiting to be claimed on `today`, or nil: one claim a day, and a save that never claimed waits until
--- FIRST_AT seconds of play.
-function CheckinRules.ready(checkin: CheckIn, today: number, played: number): number?
+-- `firstAt` seconds of play (FIRST_AT when nil; CheckinRules.firstAt).
+function CheckinRules.ready(
+	checkin: CheckIn,
+	today: number,
+	played: number,
+	firstAt: number?
+): number?
 	if checkin.lastDay >= today then
 		return nil
 	end
 	local never = checkin.days <= 0 and checkin.lastDay <= 0
-	if never and not (played >= CheckinRules.FIRST_AT) then
+	if never and not (played >= (firstAt or CheckinRules.FIRST_AT)) then
 		return nil
 	end
 	return CheckinRules.nextDay(checkin)
@@ -234,9 +256,10 @@ function CheckinRules.claim(
 	today: number,
 	played: number,
 	plus: boolean?,
-	best: boolean?
+	best: boolean?,
+	firstAt: number?
 ): (number?, Reward?)
-	local day = CheckinRules.ready(checkin, today, played)
+	local day = CheckinRules.ready(checkin, today, played, firstAt)
 	if day == nil then
 		return nil, nil
 	end

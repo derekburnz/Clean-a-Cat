@@ -303,6 +303,27 @@ local function placeRug(at: CFrame)
 	rug = made
 end
 
+-- (cratePopOnce, issue 4137) when the last claim notice that named a crate came (the Daily card's "Day 1: Royal
+-- Crate!"): its pop up already showed the first crate, so the first crate's line stays away
+local crateClaimAt = -math.huge
+
+-- The first crate's line, saying where the crate is. (cratePopOnce) It waits a moment for the claim's notice, which
+-- may land just after the crate, and stays away when one named a crate.
+local function firstLine(kind: string)
+	local ToastRules = require(Shared:WaitForChild("ToastRules"))
+	local icon = CrateRules.icon(kind) -- (popRight) that crate's own picture
+	if not LiveFlags.isOn(ToastRules.ONCE_FLAG) then
+		UI.toast(FIRST_LINE, "info", icon)
+		return
+	end
+	task.delay(ToastRules.ONCE_WAIT, function()
+		local on = LiveFlags.isOn(ToastRules.ONCE_FLAG)
+		if ToastRules.firstCrateDue(os.clock() - crateClaimAt, on) then
+			UI.toast(FIRST_LINE, "info", icon)
+		end
+	end)
+end
+
 local function draw()
 	local kind, count = held()
 	if busy then
@@ -314,7 +335,7 @@ local function draw()
 	if menu then
 		-- (crateMenu) nothing on the plot; the first crate ever gets one line saying where it is (no window opens)
 		if kind ~= nil and count > lastCount and petCount == 0 and rolled == 0 then
-			UI.toast(FIRST_LINE, "info", CrateRules.icon(kind)) -- (popRight) that crate's own picture
+			firstLine(kind)
 		end
 		clear()
 		lastCount = count
@@ -531,6 +552,19 @@ function CrateController.Init(_controllers: { [string]: any })
 end
 
 function CrateController.Start()
+	-- (cratePopOnce, issue 4137) a claim's notice that names a crate: its pop up shows the crate, so the first crate's
+	-- line is not needed on top (firstLine). Only the time is kept; UIController shows the notice.
+	Remotes.event("Notice").OnClientEvent:Connect(function(kind: unknown, text: unknown)
+		if type(text) ~= "string" then
+			return
+		end
+		local ToastRules = require(Shared:WaitForChild("ToastRules"))
+		local BurstRules = require(Shared:WaitForChild("RewardBurstRules"))
+		local sort: "info" | "warning" = if kind == "warning" then "warning" else "info"
+		if ToastRules.crateClaim(text, sort, BurstRules.isClaim(text, sort, math.huge)) then
+			crateClaimAt = os.clock()
+		end
+	end)
 	for _, kind in CrateRules.KINDS do
 		Players.LocalPlayer
 			:GetAttributeChangedSignal(CrateRules.CRATE_ATTRIBUTE_PREFIX .. kind)
