@@ -175,4 +175,22 @@ return function()
 			expect(BuildReadyRules.startText("Second Tub")).to.equal("Started building: Second Tub")
 		end)
 	end)
+	describe("the Second Builder's slot (anyTwoBuilds, issue 4049)", function()
+		it(
+			"holds a build that ran in the extra slot and collects it by item or by that slot",
+			function()
+				local s: BuildRules.State = {
+					coins = 0,
+					stations = {},
+					builds = { [BuildRules.EXTRA] = { item = "BrushTable", endsAt = 10 } },
+				}
+				local ready: BuildReadyRules.Ready = {}
+				expect(BuildReadyRules.hold(s, ready, 10)[1]).to.equal("BrushTable")
+				expect(s.builds[BuildRules.EXTRA]).to.equal(nil)
+				expect(BuildReadyRules.pick(ready, BuildRules.EXTRA)).to.equal("BrushTable")
+				expect(BuildReadyRules.pick(ready, "BrushTable")).to.equal("BrushTable")
+				expect(BuildReadyRules.pick(ready, "room")).to.equal(nil)
+			end
+		)
+	end)
 end

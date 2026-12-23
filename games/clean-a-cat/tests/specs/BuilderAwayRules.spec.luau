@@ -62,4 +62,11 @@ return function()
 			expect(state.stayUntil).to.equal(0)
 		end)
 	end)
+	describe("the Second Builder's slot (anyTwoBuilds, issue 4049)", function()
+		it("is busy while only the extra slot builds", function()
+			local builds = { extra = { item = "BrushTable", endsAt = 10 } }
+			expect(BuilderAwayRules.busy(builds, true)).to.equal(true)
+			expect(BuilderAwayRules.busy(builds, false)).to.equal(true)
+		end)
+	end)
 end

@@ -335,8 +335,8 @@ local function drawGarden(
 	if item == nil then
 		return
 	end
-	local build = running[item.slot]
-	local building = build ~= nil and build.item == GardenRules.ID
+	local build = BuildRules.buildOf(running, GardenRules.ID)
+	local building = build ~= nil
 	local built = save.stations[GardenRules.ID] == true
 	local assetName = if built
 		then (if side then HotelRules.GARDEN_AREA_ASSET else GardenRules.AREA_ASSET)
@@ -414,8 +414,8 @@ local function drawHotel(
 )
 	local open = HotelRules.open(save.stations, save.expansionUnlocked == true)
 	local item = BuildRules.item(HotelRules.ID, isOn) :: BuildRules.Item
-	local build = running[item.slot]
-	local building = not open and build ~= nil and build.item == HotelRules.ID
+	local build = BuildRules.buildOf(running, HotelRules.ID)
+	local building = not open and build ~= nil
 	local doorName = if open
 		then ExpansionRules.OPEN_ASSET
 		elseif building then HotelRules.DOOR_BUILDING_ASSET
@@ -456,8 +456,8 @@ local function drawHotel(
 	hotel:SetAttribute("Built", true)
 	for room = HotelRules.START_ROOMS + 1, HotelRules.MAX_ROOMS do
 		local id = HotelRules.ROOM_BUILDS[room]
-		local roomBuild = running[(BuildRules.ITEMS[id] :: BuildRules.Item).slot]
-		local roomBuilding = roomBuild ~= nil and roomBuild.item == id
+		local roomBuild = BuildRules.buildOf(running, id)
+		local roomBuilding = roomBuild ~= nil
 		local built = save.stations[id] == true
 		local lock = decor(hotel, string.format(HotelRules.LOCK_DECOR, room))
 		local site = decor(hotel, string.format(HotelRules.BUILD_DECOR, room))
@@ -547,6 +547,8 @@ local function drawInto(
 	if kittenBuild == nil and isOn(BuildRules.TUBS_FLAG) then
 		kittenBuild = running.room
 	end
+	-- (anyTwoBuilds) the Second Builder's build is a build too
+	kittenBuild = kittenBuild or running[BuildRules.EXTRA]
 	-- (builderAway) refresh passes whether the builder stands, with his stay after a build; others draw him only
 	-- while something builds
 	local shown = if builderShown ~= nil
@@ -559,8 +561,8 @@ local function drawInto(
 	if BuildRules.shown(SpaLayout.VIP_ID, isOn) then
 		-- The VIP Room door: locked, a building site while it builds, gone once built.
 		local vip = BuildRules.item(SpaLayout.VIP_ID, isOn) :: BuildRules.Item
-		local vipBuild = running[vip.slot]
-		local building = vipBuild ~= nil and vipBuild.item == SpaLayout.VIP_ID
+		local vipBuild = BuildRules.buildOf(running, SpaLayout.VIP_ID)
+		local building = vipBuild ~= nil
 		if not save.stations[SpaLayout.VIP_ID] then
 			local doorName = if building
 				then SpaLayout.VIP_BUILDING_ASSET
@@ -673,11 +675,13 @@ function StationService.refresh(player: Player)
 	drawInto(plot, slot, assets :: Instance, save, LiveFlags.isOn, shown)
 	-- (catHotel) the Player attribute the back door's prompt reads: true while the Cat Hotel's build runs
 	local running = BuildRules.cleanBuilds(save.builds)
-	local hotelBuild = running[BuildRules.ITEMS[HotelRules.ID].slot]
+	local hotelBuild, hotelSlot = BuildRules.buildOf(running, HotelRules.ID)
 	player:SetAttribute(
 		HotelRules.BUILDING_ATTRIBUTE,
-		LiveFlags.isOn(HotelRules.FLAG) and hotelBuild ~= nil and hotelBuild.item == HotelRules.ID
+		LiveFlags.isOn(HotelRules.FLAG) and hotelBuild ~= nil
 	)
+	-- (anyTwoBuilds) the slot its build runs in, for the back door's Finish now: not always the hotel's own
+	player:SetAttribute(HotelRules.BUILD_SLOT_ATTRIBUTE, hotelSlot)
 	local folder = plot:FindFirstChild(SpaLayout.STATIONS_FOLDER)
 	if folder and folder:IsA("Folder") then
 		for _, hook in drawnHooks do

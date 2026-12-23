@@ -242,7 +242,7 @@ function BuilderRounds.kitAt(work: Vector3, center: Vector3): (Vector3, Vector3)
 end
 
 function BuilderRounds.itemOf(builds: { [string]: any }): string?
-	local build = builds.station or builds.room
+	local build = builds.station or builds.room or builds.extra -- extra: the Second Builder's (anyTwoBuilds)
 	local item = if type(build) == "table" then build.item else nil
 	return if type(item) == "string" then item else nil
 end
@@ -495,7 +495,7 @@ end
 local function ownTarget(folder: Instance): (Vector3?, Vector3?, Model?)
 	local Shared = ReplicatedStorage:WaitForChild("Shared")
 	local SpaLayout = require(Shared:WaitForChild("SpaLayout")) :: any
-	local build = running.station or running.room
+	local build = running.station or running.room or running.extra
 	local item = if type(build) == "table" then build.item else nil
 	if type(item) ~= "string" then
 		return nil, nil, nil
@@ -541,7 +541,7 @@ local function target(folder: Instance): (Vector3?, Vector3?, Model?)
 	if center ~= nil or not kitOn() then
 		return center, size, site
 	end
-	local build = running.station or running.room
+	local build = running.station or running.room or running.extra
 	local item = if type(build) == "table" then build.item else nil
 	if type(item) ~= "string" then
 		return nil, nil, nil

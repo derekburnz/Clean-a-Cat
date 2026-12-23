@@ -502,11 +502,6 @@ function BuildViewRules.builds(
 	if not isOn(BuildViewRules.BUILDS_FLAG) then
 		return out
 	end
-	local oneBuilder = isOn(BuildRules.TUBS_FLAG) and (builders or 1) < 2
-	local anyRunning: BuildRules.Build? = nil
-	for _, slot in BuildRules.SLOTS do
-		anyRunning = anyRunning or builds[slot]
-	end
 	local tiers = isOn(BuildViewRules.TIER_FLAG)
 	local offeredNow: { [string]: boolean } = {}
 	for _, id in BuildRules.offered(isOn) do
@@ -536,10 +531,10 @@ function BuildViewRules.builds(
 			end
 		end
 		if item then
-			local running: BuildRules.Build? = builds[item.slot]
-			if oneBuilder and running == nil then
-				running = anyRunning
-			end
+			-- its own build wherever it runs (anyTwoBuilds: maybe in the Second Builder's slot), else the build
+			-- that holds it back
+			local running: BuildRules.Build? = BuildRules.buildOf(builds, id)
+				or BuildRules.blocker(builds, item.slot, isOn, builders)
 			-- (tubNow, issue 3729) an instant step neither waits for the builder nor shows a time
 			local instant = BuildRules.instant(id, isOn)
 			if instant and running and running.item ~= id then

@@ -64,7 +64,12 @@ local function later(draft: WashDraft.Station): Item
 	}) :: Item
 end
 
-BuildRules.SLOTS = table.freeze({ "station", "room" }) -- the slot count is this list's length
+-- Every key a save's running builds can have. "station" and "room" each hold a build of their own kind. "extra" is
+-- the Second Builder's (switch anyTwoBuilds, issue 4049): a second build of a kind whose own slot is busy. It is read
+-- and finished whatever the switch says; a server from before it parks it (saveKeep).
+BuildRules.EXTRA = "extra"
+BuildRules.ANY_TWO_FLAG = "anyTwoBuilds"
+BuildRules.SLOTS = table.freeze({ "station", "room", BuildRules.EXTRA })
 
 local function tub(name: string, price: number, seconds: number, requires: string?): Item
 	return table.freeze({
@@ -374,7 +379,7 @@ function BuildRules.cleanBuilds(raw: unknown): { [string]: Build }
 			if
 				type(item) == "string"
 				and BuildRules.ITEMS[item]
-				and BuildRules.ITEMS[item].slot == slot
+				and (slot == BuildRules.EXTRA or BuildRules.ITEMS[item].slot == slot)
 				and type(endsAt) == "number"
 				and endsAt == endsAt
 				and endsAt < math.huge
@@ -651,9 +656,69 @@ function BuildRules.oldRefund(
 	return coins, ids
 end
 
+-- The running build of item `id` and the slot that holds it: its own slot, or the Second Builder's (EXTRA).
+function BuildRules.buildOf(builds: { [string]: Build }, id: string): (Build?, string?)
+	for _, slot in BuildRules.SLOTS do
+		local build = builds[slot]
+		if build and build.item == id then
+			return build, slot
+		end
+	end
+	return nil, nil
+end
+
+-- How many builds run.
+function BuildRules.count(builds: { [string]: Build }): number
+	local n = 0
+	for _, slot in BuildRules.SLOTS do
+		if builds[slot] then
+			n += 1
+		end
+	end
+	return n
+end
+
+-- The running build that holds back a new build of slot kind `slot`, or nil when a builder is free for it.
+-- One builder (under tubBuilds): any running build. Two builders (the Second Builder pass): the build in its own
+-- slot, and with anyTwoBuilds (issue 4049) only once two builds run, since the second builder takes a build of any
+-- kind (it runs in EXTRA). Never more than two builds with the pass.
+function BuildRules.blocker(
+	builds: { [string]: Build },
+	slot: string,
+	isOn: IsOn?,
+	builders: number?
+): Build?
+	local own = builds[slot]
+	local first: Build? = nil
+	local count = 0
+	for _, each in BuildRules.SLOTS do
+		local build = builds[each]
+		if build then
+			count += 1
+			first = first or build
+		end
+	end
+	if (builders or 1) < 2 then
+		return own or (if isOn and isOn(BuildRules.TUBS_FLAG) then first else nil)
+	end
+	if count >= 2 then
+		return own or first
+	end
+	if
+		own ~= nil
+		and isOn
+		and isOn(BuildRules.ANY_TWO_FLAG)
+		and builds[BuildRules.EXTRA] == nil
+	then
+		return nil
+	end
+	return own
+end
+
 -- Can `state` start building `id`? False plus a short reason the player can read. Under tubBuilds (with `isOn`)
 -- there is one builder, so one build at a time whatever its slot; with `builders` 2 (the Second Builder pass, issue
--- 518) each slot builds on its own again, so a room and a station (a tub) can build at once.
+-- 518) each slot builds on its own again, so a room and a station (a tub) can build at once, and with anyTwoBuilds
+-- (issue 4049) any two builds can (`blocker`).
 function BuildRules.canStart(
 	state: State,
 	id: string,
@@ -667,12 +732,9 @@ function BuildRules.canStart(
 	if state.stations[id] then
 		return false, `{item.name} is already built`
 	end
-	local running = state.builds[item.slot]
-	if running == nil and isOn and isOn(BuildRules.TUBS_FLAG) and (builders or 1) < 2 then
-		for _, slot in BuildRules.SLOTS do
-			running = running or state.builds[slot]
-		end
-	end
+	-- a build that already runs is never started a second time (anyTwoBuilds: its own slot busy no longer says so)
+	local running = BuildRules.buildOf(state.builds, id)
+		or BuildRules.blocker(state.builds, item.slot, isOn, builders)
 	-- (tubNow) an instant step takes no builder, so a running build does not hold it back
 	if running ~= nil and not BuildRules.instant(id, isOn) then
 		local busy = BuildRules.ITEMS[running.item]
@@ -719,7 +781,9 @@ function BuildRules.start(
 		-- (tubNow) built on purchase: the slot stays as it is, so a build running there goes on
 		state.stations[id] = true
 	else
-		state.builds[item.slot] = { item = id, endsAt = now + item.seconds }
+		-- (anyTwoBuilds) its own slot busy: canStart allowed it, so it is the Second Builder's build
+		local slot = if state.builds[item.slot] == nil then item.slot else BuildRules.EXTRA
+		state.builds[slot] = { item = id, endsAt = now + item.seconds }
 	end
 	return item.price
 end
