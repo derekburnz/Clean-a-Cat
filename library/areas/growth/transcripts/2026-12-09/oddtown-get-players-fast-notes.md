@@ -14,7 +14,7 @@
 - Signals are per user averages, so a small game is not held back. Playtime counts only up to 60 minutes per player per day.
 
 ## What it means for Clean a Cat
-- Matches what we already keep (video-takeaways-2026-12-05.md). New detail: the 4 week window and the 60 minute daily cap. Long grind sessions do not help ranking; short daily visits do.
+- Matches what we already keep (`library/areas/growth/past-work/video-takeaways-2026-12-05.md`). New detail: the 4 week window and the 60 minute daily cap. Long grind sessions do not help ranking; short daily visits do.
 - Check the first 30 seconds on a phone with a timer after each first session change.
 - Verify the 4 week and 60 minute claims against Roblox's own docs before any decision uses them.
 

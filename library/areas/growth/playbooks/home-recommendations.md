@@ -9,7 +9,7 @@ Home (the "Recommended For You" rows) is how a Roblox game grows without paying 
 - **Ads do not count.** Players first acquired from ads are left out of ranking. Ads can help a game get considered in retrieval, and they are a way to buy test players for your funnels. Nothing more.
 
 ## The signals, in the order to fix them
-Roblox's Discovery page (updated 2026-12-07) puts them in two tiers and says no single signal decides. Checked in `roblox-recommended-signals-2026-12-08.md`.
+Roblox's Discovery page (updated 2026-12-07) puts them in two tiers and says no single signal decides. Checked in `../past-work/roblox-recommended-signals-2026-12-08.md`.
 
 **Most important:**
 1. **Play through rate:** of the people shown the tile, how many press play. Moved by the icon, the thumbnails and the title. This gates everything.

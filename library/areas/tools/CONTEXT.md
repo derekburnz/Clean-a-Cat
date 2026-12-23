@@ -10,6 +10,9 @@ One job: fix or change one `tools` issue in the pipeline (`.github/`, `games/cle
 
 Do NOT load: gameplay code beyond what the workflow runs, other areas' folders.
 
+## Owns
+`.github/`, `games/clean-a-cat/tools/` (prepush, claim, Open Cloud, cloudcheck runner), `rokit.toml`, `library/_tools/`, `library/_shared/tools.md`, `library/_shared/skills.md` and `library/_shared/choices.md`.
+
 ## Process
 1. A workflow change is a PR like any other, reviewed by Review-QA. Try a new workflow with a manual run on a branch before trusting it.
 2. A new Open Cloud job: a small script under `tools/opencloud/`, a manual workflow, the key read from the secret, the narrowest scope. Derek adds scopes, secrets, variables and repo rules himself: give him exact clicks in an issue that says Derek does it, never ask for a key.
@@ -33,3 +36,7 @@ The workflow's own run on a branch is green; Review-QA PASS; the next real run a
 - **The vault checks script** (`tools/vault-checks.sh`, issue 3257) fails a pull request on what it changes. A change that is right all the same adds one line with its reason to `tools/vault-checks-allow.txt` in the same PR; never loosen a rule to get one PR through. A new rule needs a case in its `--selftest` and a replay over the last 100 merges showing no red.
 - **Context Mode (the plugin that hides long tool output) was tried and skipped** (issue 3267): it cuts every Read or output over 4 KB, our rule files and half the Luau files included. Reasons and what would change the call: [context-mode-trial.md](context-mode-trial.md).
 - **Since PR 2013** an image gate PR (a `claude/` branch, title starting `Upload gate:`; `UPLOAD_GATE_BRANCH` is no longer read) that only adds lines to `.github/upload-allow.txt` merges itself on green checks (off: repo variable `UPLOAD_GATE_AUTOMERGE=false`).
+
+## Files here
+- `context-mode-trial.md`: why the Context Mode plugin was skipped (issue 3267).
+- Every script, workflow and method is listed in `library/_shared/tools.md`, not here.
