@@ -1,12 +1,10 @@
 # the-present-that-sneezed: where it went
 
-Draft, not approved, nothing in Buffer (issue 3870, state on 2026-12-23).
+Approved by Derek 2026-12-22 (round 4). Queued in Buffer (read there 2026-12-23, 1 PM ET); add the link to each line once the post is up.
 
-- Instagram: not posted
-- TikTok: not posted
-- YouTube Shorts: not posted
-
-Christmas video: post by Dec 25 or not at all.
+- Instagram: 2026-12-24, 4 PM ET. Link: not live yet
+- TikTok: 2026-12-24, 4 PM ET. Link: not live yet
+- YouTube Shorts: 2026-12-24, 4 PM ET. Link: not live yet
 
 One line per app: date, time and the link once live. Results are read in Buffer, never copied here (public repo).
 

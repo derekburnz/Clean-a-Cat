@@ -1,10 +1,10 @@
 # the-muddiest-cat: where it went
 
-Draft, not approved, nothing in Buffer (issue 3870, state on 2026-12-23).
+Approved by Derek 2026-12-22 (round 4). Sent through Buffer; add the link to each line.
 
-- Instagram: not posted
-- TikTok: not posted
-- YouTube Shorts: not posted
+- Instagram: 2026-12-22, 4 PM ET, sent. Link: to add
+- TikTok: 2026-12-22, 4 PM ET, sent. Link: to add
+- YouTube Shorts: 2026-12-22, 4 PM ET, sent. Link: to add
 
 One line per app: date, time and the link once live. Results are read in Buffer, never copied here (public repo).
 
