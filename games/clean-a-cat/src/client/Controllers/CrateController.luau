@@ -107,17 +107,33 @@ local function hearGifts()
 	end)
 end
 
--- The first crate's line. (giftOnce, issue 4145) A crate that came from a gift already has the gift roll pop-up, so
--- the line waits a moment for the gift's own message and stays away when that crate was the gift's.
+-- (cratePopOnce, issue 4137) when the last claim notice that named a crate came (the Daily card's "Day 1: Royal
+-- Crate!"): its pop up already showed the first crate, so the first crate's line stays away
+local crateClaimAt = -math.huge
+
+-- The first crate's line, saying where the crate is. It stays away when something else already showed that crate:
+-- (giftOnce, issue 4145) a gift's roll pop-up, or (cratePopOnce, issue 4137) a claim's prize pop up. With either
+-- switch on the line waits a moment first, since the gift's message or the claim's notice may land just after the
+-- crate; with both off it shows at once, as before.
 local function firstLine(kind: string)
+	local ToastRules = require(Shared:WaitForChild("ToastRules"))
 	local icon = CrateRules.icon(kind) -- (popRight) that crate's own picture
-	if not LiveFlags.isOn(GiftOnceRules.FLAG) then
+	local gift = LiveFlags.isOn(GiftOnceRules.FLAG)
+	local claim = LiveFlags.isOn(ToastRules.ONCE_FLAG)
+	if not (gift or claim) then
 		UI.toast(FIRST_LINE, "info", icon)
 		return
 	end
-	task.delay(GiftOnceRules.WAIT, function()
+	local pause =
+		math.max(if gift then GiftOnceRules.WAIT else 0, if claim then ToastRules.ONCE_WAIT else 0)
+	task.delay(pause, function()
 		local at = giftCrateAt
-		if not GiftOnceRules.holds(true, if at then os.clock() - at else nil) then
+		local now = os.clock()
+		local fromGift =
+			GiftOnceRules.holds(LiveFlags.isOn(GiftOnceRules.FLAG), if at then now - at else nil)
+		local due =
+			ToastRules.firstCrateDue(now - crateClaimAt, LiveFlags.isOn(ToastRules.ONCE_FLAG))
+		if due and not fromGift then
 			UI.toast(FIRST_LINE, "info", icon)
 		end
 	end)
@@ -339,27 +355,6 @@ local function placeRug(at: CFrame)
 	made:PivotTo(at)
 	made.Parent = Workspace
 	rug = made
-end
-
--- (cratePopOnce, issue 4137) when the last claim notice that named a crate came (the Daily card's "Day 1: Royal
--- Crate!"): its pop up already showed the first crate, so the first crate's line stays away
-local crateClaimAt = -math.huge
-
--- The first crate's line, saying where the crate is. (cratePopOnce) It waits a moment for the claim's notice, which
--- may land just after the crate, and stays away when one named a crate.
-local function firstLine(kind: string)
-	local ToastRules = require(Shared:WaitForChild("ToastRules"))
-	local icon = CrateRules.icon(kind) -- (popRight) that crate's own picture
-	if not LiveFlags.isOn(ToastRules.ONCE_FLAG) then
-		UI.toast(FIRST_LINE, "info", icon)
-		return
-	end
-	task.delay(ToastRules.ONCE_WAIT, function()
-		local on = LiveFlags.isOn(ToastRules.ONCE_FLAG)
-		if ToastRules.firstCrateDue(os.clock() - crateClaimAt, on) then
-			UI.toast(FIRST_LINE, "info", icon)
-		end
-	end)
 end
 
 local function draw()
