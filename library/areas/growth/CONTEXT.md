@@ -11,7 +11,7 @@ One job: answer one growth ask (are players finding the game, are they staying, 
   - a benchmark, a read or go or no-go: `benchmark-sheet.md`, `playbooks/benchmark-sheet.md`, `playbooks/go-no-go.md`, `scheduled-tasks.md`
   - prices, passes, anything sold: `monetization.md`, `past-work/monetization-calls-2026-11-26.md`, skills `monetization-policy`, `roblox-policy-compliance`
   - research on other games or creators, reading a reel or video: `research.md` (section 5 is how to read one), the `transcripts/<date>/` notes
-  - short video or post: `social-video.md`, `playbooks/reels-study.md` first, `playbooks/short-video-format.md`, `playbooks/buffer-posting.md`, `story-kit/README.md`
+  - short video or post: `social-video.md`, `playbooks/reels-study.md` first, `playbooks/short-video-format.md`, `playbooks/instagram-posts.md` (hook check, script timing, Instagram caption limits, results read), `playbooks/buffer-posting.md`, `story-kit/README.md`
   - ads: `playbooks/ads-basics.md` (Derek runs them)
   - other games' ads and posts, before ads or a video round start: `playbooks/competitor-ad-breakdown.md`
   - what similar videos that blow up do, before a new round of social videos or when ours sit flat: `playbooks/similar-content-study.md` (last run: `similar-content-study-2026-12-23.md`)

@@ -13,7 +13,7 @@ Buffer is a scheduling tool that cross-posts one video to several apps (TikTok, 
 5. **After it posts,** note the post time and schedule the results read.
 
 ## Captions per app
-Follow the caption rule in `short-video-format.md`: game name, link, three to five plain search words and tags. Each app has its own limits on tags and on links in captions; check them when queuing. Where a link is not allowed, say "search" plus the game's name. A video title can carry a short hook plus the game's name.
+Follow the caption rule in `short-video-format.md`: game name, link, three to five plain search words and tags. Each app has its own limits on tags and on links in captions; check them when queuing. Where a link is not allowed, say "search" plus the game's name. A video title can carry a short hook plus the game's name. Instagram: five tags at most, the hook whole inside the first 125 characters, one ask (`instagram-posts.md` section 5).
 
 ## Slots
 - Pick times when the audience is out of school and awake in the main region. Start with late afternoon on weekdays and late morning on weekends, in the owner's time zone, then follow the results.
