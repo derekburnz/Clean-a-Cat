@@ -30,6 +30,7 @@ areas: [gameplay, model, design, vfx]
 ## Town
 - The player lives at the spa; the town holds stations to visit (leaderboards, limited stock, event booth, free cat stand). (2026-12-08)
 - **Leaderboards:** a playtime board, in place of Top Washers. (2026-12-16)
+- **The free pet for joining the group is the one loud stand:** a child sees from across the square that a pet is free there, which pet and how rare, and that it is for joining the group. "make the free pet for joining group obvious like this as it pulls lots of group joins" (2026-12-22, issue 4054, switch `freePetSign`; his picture was a guide to how clear, not a look to copy). The thread's picks, not his words: loud by size and colour only (no flash or bounce), and the big words go once the gifts are taken.
 - **First town gift** is scripted to be a crate or better. Reveal endings feel good. (2026-12-16)
 - **Town presents clear fast:** the checkmark comes in with the prize. "presents around map should pop up the checkmark to clear it faster"; a tap skips the animation: "making tapping/clicking in gift menu skip animation" (2026-12-22, issue 3896, switch `giftTick`)
 - Snowy town look is for the event only. (2026-12-08)

@@ -4,6 +4,8 @@
 -- BangAnchor (or over its top), so it reads from across the square and never hides the sign's picture.
 --
 --   StationTitle.set(model, text)   shows `text` over `model`, or takes it away with nil
+--   StationTitle.set(model, text, loud)  (freePetSign, issue 4054) `loud`: big gold words with an ink outline and no
+--                                   pill, for the free pet sign while it holds a gift ("FREE PET!")
 --   StationTitle.hudBoxes()         (switch signClear, issue 3894) the boxes of the HUD pieces a name keeps off
 --   StationTitle.hide(model)        (switch teleportSpa, issue 4005) hides the model's name while a menu is open
 --   StationTitle.keepClear(model, blocks)  hides or shows the model's name by where it stands on the screen
@@ -20,6 +22,7 @@ local Kit = require(script.Parent:WaitForChild("Kit"))
 local StationTitle = {}
 
 local TEXT_ATTRIBUTE = "TitleText"
+local LOUD_INK = Color3.fromHex("662E37") -- the warm theme's berry brown: a world name is not under the theme's eye
 local COVER = 0.4 -- a HUD piece over this share of the screen is a layer, not a button or a card
 
 -- Where the name hangs: the stand's BangAnchor, else its main part with the lift to the model's top.
@@ -36,9 +39,13 @@ local function anchorOf(model: Model): (Instance?, number)
 	return part, box.Position.Y + size.Y / 2 - (part :: BasePart).Position.Y
 end
 
-function StationTitle.set(model: Model, text: string?)
+function StationTitle.set(model: Model, text: string?, loud: boolean?)
 	local old = model:FindFirstChild(StationTitleViewRules.NAME, true)
-	if old and old:GetAttribute(TEXT_ATTRIBUTE) == text then
+	if
+		old
+		and old:GetAttribute(TEXT_ATTRIBUTE) == text
+		and (old:GetAttribute(StationTitleViewRules.LOUD_ATTRIBUTE) == true) == (loud == true)
+	then
 		return
 	end
 	if old then
@@ -54,12 +61,32 @@ function StationTitle.set(model: Model, text: string?)
 	local gui = Instance.new("BillboardGui")
 	gui.Name = StationTitleViewRules.NAME
 	gui:SetAttribute(TEXT_ATTRIBUTE, text)
-	gui.Size = UDim2.fromScale(StationTitleViewRules.width(text), StationTitleViewRules.TALL)
+	gui:SetAttribute(StationTitleViewRules.LOUD_ATTRIBUTE, loud == true)
+	local tall = StationTitleViewRules.tall(loud)
+	gui.Size = UDim2.fromScale(StationTitleViewRules.width(text, loud), tall)
 	gui.StudsOffsetWorldSpace =
-		Vector3.new(0, lift + StationTitleViewRules.OVER + StationTitleViewRules.TALL / 2, 0)
+		Vector3.new(0, lift + StationTitleViewRules.over(loud) + tall / 2, 0)
 	gui.LightInfluence = 0
 	gui.MaxDistance = StationTitleViewRules.MAX_DISTANCE
 	gui.Adornee = holder
+	if loud then
+		-- no pill: the words are the sign, gold with a berry outline, still (no bounce, no flash)
+		local big = Instance.new("TextLabel")
+		big.Name = "Words"
+		big.BackgroundTransparency = 1
+		big.Size = UDim2.fromScale(1, 1)
+		big.Font = Kit.FONT
+		big.Text = text
+		big.TextScaled = true
+		big.TextColor3 = Kit.GOLD
+		local outline = Instance.new("UIStroke")
+		outline.Color = LOUD_INK
+		outline.Thickness = 3
+		outline.Parent = big
+		big.Parent = gui
+		gui.Parent = holder
+		return
+	end
 	local pill = Instance.new("Frame")
 	pill.Name = "Pill"
 	pill.Size = UDim2.fromScale(1, 1)
@@ -152,7 +179,8 @@ function StationTitle.keepClear(model: Model, blocks: { StationTitleViewRules.Bo
 					point.Z,
 					tostring(text),
 					camera.ViewportSize.Y,
-					camera.FieldOfView
+					camera.FieldOfView,
+					board:GetAttribute(StationTitleViewRules.LOUD_ATTRIBUTE) == true
 				),
 				blocks,
 				not board.Enabled

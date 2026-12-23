@@ -1670,7 +1670,8 @@ local function playBuild(ghost: Ghost)
 		+ toward * builderOut
 		+ side * 1.5
 	local facing = Vector3.new(workBox.Position.X, workFloor, workBox.Position.Z)
-	local builder, borrowedAt = BuildMoment.borrow(ghost.plot, CFrame.lookAt(stand, facing))
+	local builder, borrowedAt =
+		BuildMoment.borrow(ghost.plot, CFrame.lookAt(stand, facing), ghost.id)
 	if builder and borrowedAt == nil then
 		builder.Parent = folder
 	end

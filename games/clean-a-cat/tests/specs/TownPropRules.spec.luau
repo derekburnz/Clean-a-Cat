@@ -93,10 +93,14 @@ return function()
 				local boards: TownPropRules.Prop? = nil
 				for _, prop in TownPropRules.PROPS do
 					local swap = prop.swap
-					if swap then
+					local under = prop.asset
+					while swap do -- (issue 4054) and every swap over a swap
 						expect(table.find(LiveFlags.KEYS, swap.flag)).to.be.ok()
 						expect(LiveFlags.OFF_BY_DEFAULT[swap.flag]).to.equal(true)
-						expect(swap.asset ~= prop.asset).to.equal(true)
+						expect(swap.asset ~= under).to.equal(true)
+						expect(TownPropRules.bodyOf(swap.asset)).to.be.ok()
+						under = swap.asset
+						swap = swap.over
 					end
 					if prop.station == "Leaderboards" then
 						boards = prop
@@ -444,6 +448,8 @@ return function()
 				expect(TownPropRules.stepsBack("Gift", "CleanACat_Prop_FreePetStand")).to.equal(
 					true
 				)
+				-- (freePetSign, issue 4054) and the free pet sign in its place
+				expect(TownPropRules.stepsBack("Gift", "CleanACat_Prop_FreePetSign")).to.equal(true)
 				expect(TownPropRules.stepsBack("Gift", "CleanACat_Prop_GroupStand")).to.equal(false)
 				expect(TownPropRules.stepsBack("Gift", nil)).to.equal(false)
 				expect(TownPropRules.stepsBack("Codes", "CleanACat_Prop_CodeStall")).to.equal(true)

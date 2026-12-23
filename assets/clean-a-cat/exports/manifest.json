@@ -143088,6 +143088,57 @@
   "preview": "docs/concepts/clean-a-cat/previews/CleanACat_Prop_FoamPuff3.png"
  },
  {
+  "name": "CleanACat_Prop_FreePetSign",
+  "category": "Prop",
+  "module": "free_pet_sign",
+  "objects": [
+   "CleanACat_Prop_FreePetSign",
+   "CleanACat_Prop_FreePetSign_Screen",
+   "CleanACat_Prop_FreePetSign_Lid_Swing",
+   "CleanACat_Prop_FreePetSign_Glow",
+   "CleanACat_Prop_FreePetSign_Bulbs_Glow",
+   "CleanACat_Prop_FreePetSign_Barrier"
+  ],
+  "triangles": 620,
+  "budget": 2000,
+  "parts": 49,
+  "size_studs": {
+   "x": 10.0,
+   "y": 7.55,
+   "z": 10.86
+  },
+  "size_roblox": [
+   10.0,
+   10.86,
+   7.55
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [
+    "centered"
+   ],
+   "qa_accepted": {
+    "shared corners": 1,
+    "back to back": 2
+   },
+   "checks": {
+    "budget": "620/2000 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "322 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=0.00 (want 0)",
+    "centered": "footprint center x=0.00 y=0.28",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  },
+  "preview": "docs/concepts/clean-a-cat/previews/CleanACat_Prop_FreePetSign.png"
+ },
+ {
   "name": "CleanACat_Prop_FreePetStand",
   "category": "Prop",
   "module": "free_pet_stand",
