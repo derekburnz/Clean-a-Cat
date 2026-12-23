@@ -59,6 +59,7 @@ How a skill reaches a thread:
 | `roblox-analytics-liveops` | AnalyticsService API, live configs, events | growth, gameplay | listed |
 | `roblox-community-ops` | Player feedback, reports, update notes | growth | name-only |
 | `unslop` | A last pass on words people read: store copy, update notes, social posts, posts for Derek. Cuts AI sounding text | growth, coordinator | name-only |
+| `find-skills` | The skill finder: no row here fits the work and a skill might do it better (a kind of work with no guide, a hand method redone again and again, Derek asks if one exists). Searches skills.sh and GitHub, weighs the find, reports it. Never installs; a found skill is used only after a `tools` issue has read and routed it | all | listed |
 
 ## Account plugins (installed on Derek's account, not in this repo)
 
@@ -86,3 +87,5 @@ Their skills show to every thread as `plugin:skill`. Three share a name with our
 Model and store-art: the Blender package (`blender-core`, `blender-asset-qa`, `blender-game-optimization`, `blender-retopology-uv`, `blender-export-pipelines`, `blender-to-roblox`) plus `asset-pipeline`. UI: `ui-review`, `roblox-gui`, `roblox-ui-genre-studs`, plus `blender-core`, `blender-asset-qa` for icons and portraits. Vfx and animation: `animation-vfx`, `roblox-mobile-playtest`, plus `blender-core` for rigs. Design of a look: `concept-visuals`, `ui-review`. The rule: `rules.md` section 8.
 
 A new skill gets a row here in the PR that adds it, or it is never routed: `python3 -I library/_tools/skills.py` runs in `prepush.sh` and fails without it (issue 3266). A plugin Derek installs on his account cannot be seen from the repo: the first thread that sees a new `plugin:skill` name in its list with no line above tells the coordinator in its end report, and the coordinator files a `tools` issue to read it and add its use or skip line. Tools, workflows and methods have their own lookup, `tools.md`.
+
+**Nothing here fits?** Skill `find-skills` looks for one outside (Derek, 2026-12-22). It only finds and reports: the thread finishes its task with what we have, names the find in its end report, and a `tools` issue reads the whole skill and adds it here before any thread uses it.
