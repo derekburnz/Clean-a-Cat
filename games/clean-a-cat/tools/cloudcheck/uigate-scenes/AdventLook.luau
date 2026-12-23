@@ -2,7 +2,9 @@
 -- AdventLook (issue 3506, switch adventLook): the advent doors in their varied, bigger look on 20 December, doors 12
 -- to 19 opened and 20 ready, with the Snow Crate doors on. The scene fails (a script error) when a door's prize
 -- picture is under half the door's side, when a door is under 50 real px on any screen, or when two shut doors side by
--- side share a colour. Scenes.close puts the calendar away.
+-- side share a colour. With adventCalm on (issue 4008) the doors still to come are plain on purpose and wear a small
+-- clock, so the clock is not taken for the prize and the colour rule is for the look without it (scene AdventCalm
+-- checks the calm one). Scenes.close puts the calendar away.
 local h = ...
 
 local MIN_DOOR = 50 -- real px: the old doors were 44 to 47 on phones
@@ -28,13 +30,16 @@ local function check()
 		end
 		local pic
 		for _, child in tile:GetChildren() do
-			if string.sub(child.Name, 1, 4) == "Pic_" and child.Name ~= "Pic_Check" then
+			if string.sub(child.Name, 1, 4) == "Pic_" and child.Name ~= "Pic_Check" and child.Name ~= "Pic_Clock" then
 				pic = child
 			end
 		end
 		if pic == nil or pic.AbsoluteSize.X < side * 0.5 then
 			error(`AdventLook: door {n}'s prize picture is under half the door`)
 		end
+	end
+	if h.UIShim.require("ReplicatedStorage.Shared.LiveFlags").isOn("adventCalm") then
+		return
 	end
 	for n = 20, 23 do
 		if doors[n].BackgroundColor3 == doors[n + 1].BackgroundColor3 then
