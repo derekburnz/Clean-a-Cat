@@ -14,3 +14,4 @@ One row for each library file that moved or went, newest first, so an old path i
 | 2026-12-22 | `library/areas/sync/token-tools-review-2026-12-07.md` | `library/areas/sync/past-work/` |
 | 2026-12-22 | `library/areas/model/store-art/` rounds before 2026-12-09, `step-icons/`, `image-gate-audit.md` and its sheets, both `group-brand-2026-11-30/` folders | deleted (issue 4073); the launch store set is `library/areas/growth/store-page-uploads/`, the step icons are `assets/clean-a-cat/ui/icons/hud/` |
 | 2026-12-22 | unlinked pictures in `past-work/` (model, gameplay, ui), `library/areas/growth/teaser/`, `library/areas/growth/dev-purchase-test-checklist-2026-11-30.md`, `library/areas/motion-fx/parked/`, `library/areas/sync/studio-reports/` runs of 2026-12-07 and 12-09 | deleted (issue 4073) |
+| 2026-12-22 | `library/areas/gameplay/portraits-2026-11-30-sha256.txt`, `library/areas/gameplay/uploads-2026-11-28/` | `library/areas/gameplay/upload-records/` |
