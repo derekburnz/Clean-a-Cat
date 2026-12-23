@@ -58,6 +58,27 @@ return function()
 			).to.equal(true)
 		end)
 
+		it("measures a loud name bigger, and keeps it under the soft ! (issue 4054)", function()
+			local words = "FREE PET!"
+			expect(StationTitleViewRules.tall(false)).to.equal(StationTitleViewRules.TALL)
+			expect(StationTitleViewRules.over(false)).to.equal(StationTitleViewRules.OVER)
+			expect(StationTitleViewRules.tall(true)).to.equal(StationTitleViewRules.LOUD_TALL)
+			expect(StationTitleViewRules.over(true)).to.equal(StationTitleViewRules.LOUD_OVER)
+			expect(StationTitleViewRules.width(words, true)).to.equal(
+				#words * StationTitleViewRules.LOUD_LETTER_STUDS
+			)
+			expect(StationTitleViewRules.width("A", true)).to.equal(StationTitleViewRules.MIN_STUDS)
+			local plain = StationTitleViewRules.box(400, 200, 20, words, 338, 70)
+			local loud = StationTitleViewRules.box(400, 200, 20, words, 338, 70, true)
+			expect(loud.b - loud.t > plain.b - plain.t).to.equal(true)
+			expect(loud.r - loud.l > plain.r - plain.l).to.equal(true)
+			-- its capitals stay under the soft "!" hung over a named stand, at the low end of its bob too
+			local soft = ReadyBangViewRules.look(true, false, true, true)
+			local capsTop = StationTitleViewRules.LOUD_OVER
+				+ StationTitleViewRules.LOUD_TALL * StationTitleViewRules.LOUD_CAPS_TOP
+			expect(capsTop <= soft.over - soft.studs / 2 - soft.bob).to.equal(true)
+		end)
+
 		it("hangs the red ! above the name", function()
 			local titled = ReadyBangViewRules.look(true, false, true)
 			expect(titled.over).to.equal(ReadyBangViewRules.TITLED_OVER)

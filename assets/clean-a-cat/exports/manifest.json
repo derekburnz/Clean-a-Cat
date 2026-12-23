@@ -143103,14 +143103,14 @@
   "budget": 2000,
   "parts": 49,
   "size_studs": {
-   "x": 8.0,
-   "y": 6.04,
-   "z": 8.69
+   "x": 10.0,
+   "y": 7.55,
+   "z": 10.86
   },
   "size_roblox": [
-   8.0,
-   8.69,
-   6.04
+   10.0,
+   10.86,
+   7.55
   ],
   "pivot": "base center (floor contact)",
   "front": "-Z in Roblox, the LookVector (Blender -Y)",
@@ -143131,7 +143131,7 @@
     "uv": "322 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=0.00 (want 0)",
-    "centered": "footprint center x=0.00 y=0.22",
+    "centered": "footprint center x=0.00 y=0.28",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
    }

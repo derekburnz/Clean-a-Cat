@@ -10,14 +10,17 @@ and the game hangs big FREE PET words over it (FreePetSignController). It stands
 the switch freePetSign is on (TownPropRules' swap). Our own look: nothing here is taken from the reference picture.
 
   CleanACat_Prop_FreePetSign  stands at the town's `Spot_Gift`, its front (-Y here, the LookVector in Roblox) toward
-                              the fountain. Pivot: the middle of the base on the ground. 8 studs across, 5.6 deep,
-                              the bow's top 8.9 up.
+                              the fountain. Pivot: the middle of the base on the ground. 10 studs across, 7 deep,
+                              the bow's top 10.9 up. The sizes in this file are the drawing's; the finished objects
+                              are grown GROW times about the pivot (common.scale_object), so the board is 7.25 by
+                              3.5 studs: the biggest that keeps its back corners inside the kerb and its ring off
+                              the tan road at the stand's spot (TownPropRules.BACK_LIMIT, ROAD_EDGE).
 
-    The main object: a cream stone base with a gold rim and a mint carpet; on it the gift crate, 7 studs wide: a pink
+    The main object: a cream stone base with a gold rim and a mint carpet; on it the gift crate, 8.75 studs wide: a pink
     frame (corner posts, a rail at the foot and a rim at the top), cream slats down the two sides and the back, a
     gold ribbon down each of those, two gold hinges, and on the front a gold edge round the board.
-    `_Screen`          the board: a child Model holding one part named Screen, 5.8 by 2.8 studs, its Front face
-                       toward the players, its middle 2.4 studs up (root attributes ScreenWidth, ScreenHeight).
+    `_Screen`          the board: a child Model holding one part named Screen, 7.25 by 3.5 studs, its Front face
+                       toward the players, its middle 3 studs up (root attributes ScreenWidth, ScreenHeight).
     `_Lid_Swing`       the crate's lid, opened back over the hinge (LID_OPEN): pink, a cream panel on the side the
                        players see, the gold ribbon over its back and a big gold bow on its top edge; pivot on the
                        hinge line, so the game can bounce it a few degrees as a pet pops out (root attribute
@@ -30,7 +33,7 @@ the switch freePetSign is on (TownPropRules' swap). Our own look: nothing here i
 
   Attachments, all in the main object's biggest part:
     ShowSeat       inside the crate, facing the front: a popping pet's pivot starts here, hidden
-    PromptAnchor   the front edge of the base, 3 studs up: the walk-up ring's middle and the card's anchor
+    PromptAnchor   the front edge of the base, 3.75 studs up: the walk-up ring's middle and the card's anchor
     BangAnchor     over the bow: the big words hang on it, the shared red "!" over them
     Sparkle        over the crate's open top
   Root attributes: ShowScale (the popping pet's size over its PetScale), ShowRise (studs from ShowSeat to where a
@@ -45,6 +48,7 @@ import math
 
 from mathutils import Matrix, Vector
 
+import common
 import rbx_export
 from common import Builder
 from stations import _tris
@@ -52,6 +56,7 @@ from stations import _tris
 NAME = "CleanACat_Prop_FreePetSign"
 rbx_export.MODEL_PROPS["_FreePetSign"] = {"ModelStreamingMode": "Atomic"}   # the Screen, the lid and the show arrive together
 
+GROW = 1.25                                     # the finished stand over the sizes drawn here (see the top)
 BASE_W, BASE_D = 8.0, 5.6
 STONE, RIM, CARPET = 0.3, 0.08, 0.06
 FLOOR = STONE + RIM + CARPET                    # the carpet's top, 0.44
@@ -77,10 +82,11 @@ LID_OPEN = 100.0                                # degrees the lid stands open pa
 LID_LEN = D + LID_OVER
 RIBBON = 0.6
 BULBS_N = 9
-SHOW_SCALE = 3.0                                # a popped pet this many times its PetScale
+SHOW_SCALE = 3.0 * GROW                         # a popped pet this many times its PetScale
 LID_POP = 6.0
 TOP = FLOOR + H + (LID_LEN + 0.75) * math.cos(math.radians(LID_OPEN - 90))   # the bow's top
 BANG = 9.4                                      # BangAnchor: clear of the tallest popped pet (the Angler's lure, 9.21 up)
+                                                # (both before GROW: 11.75 and 11.51 in the finished stand)
 
 GOLD, GOLD_LIGHT, GOLD_DARK = "gold_mid", "gold_light", "gold_dark"
 CREAM, PINK, PINK_DEEP, MINT = "spa_cream", "spa_bubblegum", "fur_strawberry", "spa_mint"
@@ -197,21 +203,26 @@ def build_sign(mat):
     b, glow, bulbs = Builder(), Builder(), Builder()
     _base(b)
     _crate(b, glow, bulbs)
-    return [_tris(b.finalize(NAME, mat, bevel=0)), _screen(mat), _lid(mat), glow.finalize(NAME + "_Glow", mat, bevel=0),
+    objs = [_tris(b.finalize(NAME, mat, bevel=0)), _screen(mat), _lid(mat), glow.finalize(NAME + "_Glow", mat, bevel=0),
             bulbs.finalize(NAME + "_Bulbs_Glow", mat, bevel=0), _barrier(mat)]
+    return [common.scale_object(ob, GROW) for ob in objs]
 
 
 def rbx_extras():
     seat = FLOOR + SEAT
-    return {"attachments": [(NAME, "ShowSeat", Matrix.Translation((0.0, CY, seat))),
-                            (NAME, "PromptAnchor", Matrix.Translation((0.0, -BASE_D / 2 + 0.6, 3.0))),
-                            (NAME, "BangAnchor", Matrix.Translation((0.0, CY, BANG))),
-                            (NAME, "Sparkle", Matrix.Translation((0.0, CY, FLOOR + H + 1.0)))],
+
+    def at(x, y, z):
+        return Matrix.Translation((x * GROW, y * GROW, z * GROW))
+
+    return {"attachments": [(NAME, "ShowSeat", at(0.0, CY, seat)),
+                            (NAME, "PromptAnchor", at(0.0, -BASE_D / 2 + 0.6, 3.0)),
+                            (NAME, "BangAnchor", at(0.0, CY, BANG)),
+                            (NAME, "Sparkle", at(0.0, CY, FLOOR + H + 1.0))],
             "attributes": {"ShowScale": {"Float64": SHOW_SCALE},
-                           "ShowRise": {"Float64": round(FLOOR + H + 0.15 - seat, 3)},
+                           "ShowRise": {"Float64": round((FLOOR + H + 0.15 - seat) * GROW, 3)},
                            "LidPopDegrees": {"Float64": LID_POP},
-                           "ScreenWidth": {"Float64": round(SCREEN_W, 3)},
-                           "ScreenHeight": {"Float64": round(SCREEN_H, 3)}},
+                           "ScreenWidth": {"Float64": round(SCREEN_W * GROW, 3)},
+                           "ScreenHeight": {"Float64": round(SCREEN_H * GROW, 3)}},
             "model_attributes": {"_Bulbs_Glow": {"Twinkle": True}}}
 
 

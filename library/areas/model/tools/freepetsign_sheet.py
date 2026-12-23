@@ -29,7 +29,9 @@ def stand(name, pet=True):
         a = R.attrs(name)
         root = next(p for p in parts if "ShowSeat" in p["atts"])
         seat = (root["m"] @ root["atts"]["ShowSeat"])[:3, 3]
-        parts = parts + R.item(PET, at=(seat[0], seat[1] + a["ShowRise"], seat[2]), scale=a["ShowScale"])
+        # the game shows a pet at its own PetScale times the stand's ShowScale (FreePetShowController)
+        size = a["ShowScale"] * R.attrs(PET).get("PetScale", 0.7)
+        parts = parts + R.item(PET, at=(seat[0], seat[1] + a["ShowRise"], seat[2]), scale=size)
     return parts
 
 
@@ -68,8 +70,8 @@ def main(out):
         else:
             shot("New: one colour a part (nothing loose)", scene(one_colour_a_part(R.item(NEW)), person=False), FRONT)
     shot("New: a child's eye on the road, 30 studs away", scene(stand(NEW)), (4, 4.5, -30), (0, 5.5, 0), lens=32)
-    shot("New: the board face the game draws on (blank here)", scene(R.item(NEW), person=False), (0, 2.9, -11),
-         (0, 2.9, 0))
+    shot("New: the board face the game draws on (blank here)", scene(R.item(NEW), person=False), (0, 3.4, -14),
+         (0, 3.4, 0))
     shot("New: from above", scene(stand(NEW), person=False), (0, 26, -6), (0, 0, 0))
 
     pad, head = 10, 44

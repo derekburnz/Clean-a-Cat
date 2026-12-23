@@ -6,6 +6,8 @@
 -- anchored, no collision, touch or query), in Workspace.CurrentCamera so nobody else sees it or bumps it; the lid and
 -- the star only move on this device. Far away, with the switch off or with the stand gone, the copy goes and the lid
 -- and star go back as built. Reduced Motion: one pet stands still over the rim. Listening only: it fires no remote.
+--   FreePetShowController.showing()   (freePetSign, issue 4054) the pet whose turn it is now, nil while no show runs:
+--                                     the sign's board shows that pet's picture, rarity and chance
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -213,6 +215,17 @@ local function step(now: number)
 			FreePetShowRules.spin(now - started, if type(seconds) == "number" then seconds else nil)
 		turning.model:PivotTo(pivot * turning.base * CFrame.Angles(0, angle, 0))
 	end
+end
+
+function FreePetShowController.showing(): string?
+	if not running then
+		return nil
+	end
+	if still then
+		return list[1]
+	end
+	local index = FreePetShowRules.turn(os.clock() - started, #list)
+	return list[index]
 end
 
 function FreePetShowController.Init(_controllers: { [string]: any }) end

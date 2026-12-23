@@ -10,6 +10,9 @@
 --   box(x, y, depth, text, screenH, fov)  the pill's box on the screen
 --   hides(box, blocks, hidden)  (signClear) whether the name steps away: it is over a HUD piece or the top bar
 --   OVER, TALL           studs over the stand's BangAnchor (or its top) and the pill's height
+--   (freePetSign, issue 4054; Derek 2026-12-22: "make the free pet for joining group obvious") a loud name: big gold
+--   words with no pill, for the free pet sign while it still holds a gift (FreePetSignRules.loud)
+--   over(loud), tall(loud), width(text, loud), box(..., loud)   the same measures for a loud name
 local BellViewRules = require(script.Parent:WaitForChild("BellViewRules"))
 local BoardRules = require(script.Parent:WaitForChild("BoardRules"))
 local TownPropRules = require(script.Parent:WaitForChild("TownPropRules"))
@@ -23,6 +26,11 @@ StationTitleViewRules.LETTER_STUDS = 1.05 -- about one Fredoka One letter at the
 StationTitleViewRules.PAD_STUDS = 2 -- both sides together
 StationTitleViewRules.MIN_STUDS = 5
 StationTitleViewRules.MAX_DISTANCE = 140 -- studs: across the square, not from every spa
+StationTitleViewRules.LOUD_OVER = 0 -- the line's foot on the anchor: its capitals start 0.65 over it
+StationTitleViewRules.LOUD_TALL = 3.4 -- the line's height: capitals 2.1 studs, where the pill's letters are 1.1
+StationTitleViewRules.LOUD_CAPS_TOP = 0.8 -- the share of the line's height its capitals reach (Fredoka One)
+StationTitleViewRules.LOUD_LETTER_STUDS = 1.65 -- a Fredoka One capital and its outline at that height
+StationTitleViewRules.LOUD_ATTRIBUTE = "TitleLoud" -- on the BillboardGui: it is drawn loud
 
 -- (signClear) A box on the screen in px, under the top bar: left, top, right, bottom.
 export type Box = { l: number, t: number, r: number, b: number }
@@ -51,17 +59,19 @@ function StationTitleViewRules.text(station: string, clear: boolean?, winter: bo
 	return found
 end
 
--- The pill's box with its middle at `x`, `y` on the screen, `depth` studs from the camera.
+-- The pill's box with its middle at `x`, `y` on the screen, `depth` studs from the camera. `loud`: a loud name's.
 function StationTitleViewRules.box(
 	x: number,
 	y: number,
 	depth: number,
 	text: string,
 	screenH: number,
-	fov: number
+	fov: number,
+	loud: boolean?
 ): Box
 	local px = screenH / (2 * math.tan(math.rad(fov) / 2) * math.max(depth, 0.1)) -- a stud's px there
-	local w, h = StationTitleViewRules.width(text) * px / 2, StationTitleViewRules.TALL * px / 2
+	local w = StationTitleViewRules.width(text, loud) * px / 2
+	local h = StationTitleViewRules.tall(loud) * px / 2
 	return { l = x - w, t = y - h, r = x + w, b = y + h }
 end
 
@@ -84,11 +94,25 @@ function StationTitleViewRules.hides(box: Box, blocks: { Box }, hidden: boolean)
 	return false
 end
 
-function StationTitleViewRules.width(text: string): number
+function StationTitleViewRules.width(text: string, loud: boolean?): number
+	if loud then
+		return math.max(
+			StationTitleViewRules.MIN_STUDS,
+			#text * StationTitleViewRules.LOUD_LETTER_STUDS
+		)
+	end
 	return math.max(
 		StationTitleViewRules.MIN_STUDS,
 		#text * StationTitleViewRules.LETTER_STUDS + StationTitleViewRules.PAD_STUDS
 	)
+end
+
+function StationTitleViewRules.tall(loud: boolean?): number
+	return if loud then StationTitleViewRules.LOUD_TALL else StationTitleViewRules.TALL
+end
+
+function StationTitleViewRules.over(loud: boolean?): number
+	return if loud then StationTitleViewRules.LOUD_OVER else StationTitleViewRules.OVER
 end
 
 return table.freeze(StationTitleViewRules)
