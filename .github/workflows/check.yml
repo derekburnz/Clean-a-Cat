@@ -247,7 +247,7 @@ jobs:
     needs: plan
     if: needs.plan.outputs.skip != 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20 # (issue 4031) 15 before the leak check's 2 minutes joined the pull request set
     defaults:
       run:
         working-directory: ${{ env.GAME_DIR }}/tools/cloudcheck
@@ -312,6 +312,16 @@ jobs:
         timeout-minutes: 8
         run: node scenecheck.mjs --quick
 
+      # Issue 4031 (Derek, 2026-12-16: "lots of the menus seem to get more laggy overtime"): the real UI at the phone
+      # size with dev's switches does one thing over and over (Pets, Index and Build opened, closed and redrawn from
+      # new data, the Shop, Quests, the Cat Hotel and the HUD's waiting faces opened and closed) and nothing may keep
+      # growing: instances, connections, waiting threads, endless tweens. Five rounds a case in four processes, about
+      # 2 minutes. Twenty rounds and the self test run in the job `motion`.
+      - name: Leak check, menus opened and redrawn over and over
+        if: needs.plan.outputs.full != 'true'
+        timeout-minutes: 8
+        run: node leakcheck.mjs --quick
+
       # Every scene of every gated UI size is on exactly one machine of the `ui` job below (about 20 seconds).
       - name: Every UI gate scene runs once at every size
         working-directory: ${{ github.workspace }}
@@ -367,7 +377,7 @@ jobs:
     needs: plan
     if: needs.plan.outputs.skip != 'true' && needs.plan.outputs.full == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 40 # (issue 4031) 25 before the leak check's twenty rounds joined
     defaults:
       run:
         working-directory: ${{ env.GAME_DIR }}/tools/cloudcheck
@@ -406,6 +416,15 @@ jobs:
       - name: Builder check self test
         timeout-minutes: 5
         run: node buildercheck.mjs --selftest
+
+      # Issue 4031: the leak check with twenty rounds a case (see the job `quick`), and its self test: five cases
+      # that pile up on purpose, one per count, must each be reported.
+      - name: Leak check, menus opened and redrawn over and over (twenty rounds)
+        timeout-minutes: 15
+        run: node leakcheck.mjs
+      - name: Leak check self test
+        timeout-minutes: 4
+        run: node leakcheck.mjs --selftest
 
   # The UI gate, one screen size or half of one per machine. uigate.mjs builds every size in contiguous parts of the
   # scene list, each in a process and fresh state of its own and checked against its own baseline keys, so the

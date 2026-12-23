@@ -615,16 +615,21 @@ function HotelWindow.build(root: Instance): Frame
 		collect = collectAll,
 		fine = fine,
 	}
+	local opens = 0
 	window.layer:GetPropertyChangedSignal("Visible"):Connect(function()
 		if not window.layer.Visible then
 			HotelRooms.closed() -- the chance lists never stay open for the next visit
 		end
 		if window.layer.Visible then
 			redraw()
+			-- (issue 4031) one loop per open: a window shut and opened again inside a tick (a tab tap away and back)
+			-- found the old loop still going and started another, and each of them drew the window again every second
+			opens += 1
+			local own = opens
 			task.spawn(function()
-				while window.layer.Visible do
+				while window.layer.Visible and own == opens do
 					task.wait(TICK_SECONDS)
-					if window.layer.Visible then
+					if window.layer.Visible and own == opens then
 						redraw()
 					end
 				end

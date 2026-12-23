@@ -591,12 +591,16 @@ function StarterWindow.build(root: Instance): Frame
 		fine = fine,
 		timer = timer,
 	}
+	local opens = 0
 	window.layer:GetPropertyChangedSignal("Visible"):Connect(function()
 		if window.layer.Visible then
 			redraw()
 			-- the window's "Ends in" line changes once a minute at most while it is open, and stops when it closes
+			-- (issue 4031) one loop per open: shut and opened again inside a tick, the old loop went on beside the new
+			opens += 1
+			local own = opens
 			task.spawn(function()
-				while window.layer.Visible do
+				while window.layer.Visible and own == opens do
 					tick()
 					task.wait(TICK_SECONDS)
 				end

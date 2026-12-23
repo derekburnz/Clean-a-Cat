@@ -338,6 +338,7 @@ function GamepadNav.start(windows: { [string]: Frame }, close: (name: string) ->
 		window.SelectionBehaviorRight = Enum.SelectionBehavior.Stop
 	end
 
+	local keeps = 0
 	local function shown(name: string, window: GuiObject)
 		openName = name
 		current = window
@@ -352,10 +353,14 @@ function GamepadNav.start(windows: { [string]: Frame }, close: (name: string) ->
 		if keepOn() then
 			-- padKeep: while this window stays open its selection is looked at a few times a second, as a redraw
 			-- can destroy the selected button without telling (the selection is left on a deleted button)
+			-- (issue 4031) one loop per open: the same window opened again inside one wait found the old loop still
+			-- going and started another
+			keeps += 1
+			local own = keeps
 			task.spawn(function()
-				while current == window and window.Visible do
+				while current == window and window.Visible and own == keeps do
 					task.wait(GamepadNav.KEEP_EVERY)
-					if current == window and window.Visible and onPad() then
+					if current == window and window.Visible and own == keeps and onPad() then
 						confine(window)
 						selectIn(window)
 					end
