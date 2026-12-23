@@ -67,7 +67,7 @@ Derek, 2026-12-22: "make sure to make game name obvious in descriptions of video
 Only the game's own music or music licensed for use off Roblox. Music from Roblox's Creator Store is licensed for use inside Roblox only.
 
 ## Which cat
-Derek, 2026-12-23: "start using some of the cooler cats for stories like the fire one". A story gets a striking Legendary cat (Ember, Thunder, Comet, Glacier), not a plain one and not the Rainbow cat again. Show it as the game has it, with no shapes added. The log in `../videos/README.md` shows which cats were used.
+Derek, 2026-12-23: "start using some of the cooler cats for stories like the fire one". Then, on the draft that used the fire cat: "i meant use cool cats similar to the ember story... not use ember" and "just stop using pink and rainbow ones over and over". So a story gets a striking cat that no recent video starred (Comet, Thunder, Glacier, Galaxy and others like them), never the pink or Rainbow cat again. A cat he names is an example of the look, not the pick. Show it as the game has it, with no shapes added. The log in `../videos/README.md` shows which cats were used.
 
 ## The game page video
 Different rules, because it sits on the store page:
