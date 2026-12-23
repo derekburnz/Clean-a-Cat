@@ -95,5 +95,85 @@ return function()
 				expect((PetRowsRules.spare(0, 700, 0, 8))).to.equal(0)
 			end
 		)
+		it("ships the stacks off", function()
+			expect(LiveFlags.OFF_BY_DEFAULT[PetRowsRules.STACKS_FLAG]).to.equal(true)
+		end)
+
+		it("stacks each tile under the shortest column, as tall as itself", function()
+			-- a Legendary that can fuse beside two Commons, then three more Commons (the report of issue 4053)
+			local places, feet = PetRowsRules.stacks({ 380, 207, 207, 207, 207, 207 }, 3, 10)
+			expect(#places).to.equal(6)
+			expect(places[1].col).to.equal(0)
+			expect(places[1].top).to.equal(0)
+			expect(places[1].height).to.equal(380)
+			expect(places[2].col).to.equal(1)
+			expect(places[2].top).to.equal(0)
+			expect(places[2].height).to.equal(207)
+			expect(places[3].col).to.equal(2)
+			-- the next two move up under the Commons, not under the Legendary's foot
+			expect(places[4].col).to.equal(1)
+			expect(places[4].top).to.equal(217)
+			expect(places[5].col).to.equal(2)
+			expect(places[5].top).to.equal(217)
+			-- and the sixth goes under the Legendary, the shortest column by then
+			expect(places[6].col).to.equal(0)
+			expect(places[6].top).to.equal(390)
+			expect(feet[1]).to.equal(597)
+			expect(feet[2]).to.equal(424)
+			expect(feet[3]).to.equal(424)
+		end)
+
+		it("stacks tiles of one height as the old grid, in the same order", function()
+			local places, feet = PetRowsRules.stacks({ 200, 200, 200, 200, 200 }, 2, 10)
+			local rows = PetRowsRules.rows({ 200, 200, 200, 200, 200 }, 2, 10)
+			for index, place in places do
+				local row, col = PetRowsRules.cell(index, 2)
+				expect(place.col).to.equal(col)
+				expect(place.top).to.equal(rows[row].top)
+				expect(place.height).to.equal(200)
+			end
+			expect(feet[1]).to.equal(620)
+			expect(feet[2]).to.equal(410)
+		end)
+
+		it("stacks nothing for no tiles and never in fewer than one column", function()
+			local places, feet = PetRowsRules.stacks({}, 3, 8)
+			expect(#places).to.equal(0)
+			expect(#feet).to.equal(3)
+			expect(feet[2]).to.equal(0)
+			local one, foot = PetRowsRules.stacks({ 10, 20 }, 0, 4)
+			expect(one[2].col).to.equal(0)
+			expect(one[2].top).to.equal(14)
+			expect(foot[1]).to.equal(34)
+		end)
+
+		it("fills a column's foot down to the view with empty slots", function()
+			-- a column that ends 300 px over the view's foot, an empty slot 200 px by itself: one slot, stretched
+			local more, high, top = PetRowsRules.stackSpare(400, 700, 200, 10)
+			expect(more).to.equal(1)
+			expect(high).to.equal(290)
+			expect(top).to.equal(410)
+			-- a column with no tile: slots from the list's own top
+			more, high, top = PetRowsRules.stackSpare(0, 700, 200, 10)
+			expect(more).to.equal(3)
+			expect(top).to.equal(0)
+			expect(3 * high + 2 * 10 <= 700).to.equal(true)
+			expect(3 * high + 2 * 10 > 700 - 3).to.equal(true)
+			-- the tallest column, and one too close to the foot for a slot: none
+			more = PetRowsRules.stackSpare(700, 700, 200, 10)
+			expect(more).to.equal(0)
+			more = PetRowsRules.stackSpare(650, 700, 200, 10)
+			expect(more).to.equal(0)
+		end)
+		it("ends the columns' empty slots on one line", function()
+			-- every column well over the view's foot: the slots run down to it
+			expect(PetRowsRules.stackView({ 300, 200, 0 }, 700, 200, 10)).to.equal(700)
+			-- the tallest column ends 50 px over the foot, too near for a slot: the others end level with it
+			expect(PetRowsRules.stackView({ 650, 400, 400 }, 700, 200, 10)).to.equal(650)
+			-- the list scrolls: the tallest column's foot
+			expect(PetRowsRules.stackView({ 900, 760 }, 700, 200, 10)).to.equal(900)
+			-- no tile at all: the view
+			expect(PetRowsRules.stackView({ 0, 0 }, 700, 200, 10)).to.equal(700)
+		end)
 	end)
 end
