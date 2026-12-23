@@ -36,6 +36,10 @@
 # A merge made with the workflow token starts no push workflows, so after merging this starts check.yml on main
 # and, when the repo variable AUTO_PUBLISH is "true", publish.yml.
 #
+# It also closes the issues the pull request names ("Closes #N"): GitHub closes them as the account that merged,
+# and the workflow's account may close only issues it opened itself, so every other issue stayed open after a
+# merge made here until a thread closed it by hand (issue 4096).
+#
 # Needs GH_TOKEN and GITHUB_REPOSITORY, plus PR_NUMBER (label event) or HEAD_BRANCH (a finished check run).
 set -euo pipefail
 
@@ -53,7 +57,7 @@ if [ -z "$PR" ]; then
 	fi
 fi
 
-pr=$(gh pr view "$PR" --repo "$REPO" --json state,isDraft,baseRefName,headRefName,headRefOid,mergeable,labels,author,isCrossRepository,title)
+pr=$(gh pr view "$PR" --repo "$REPO" --json state,isDraft,baseRefName,headRefName,headRefOid,mergeable,labels,author,isCrossRepository,title,body)
 has_label() { jq -e --arg l "$1" 'any(.labels[]; .name == $l)' <<<"$pr" >/dev/null; }
 
 ALLOW=.github/upload-allow.txt
@@ -202,6 +206,25 @@ pr_docs_only() {
 	docs_only <<<"$names"
 }
 
+# Closes every open issue the pull request's text names with one of GitHub's closing words (close, fix, resolve
+# and their forms, then "#N"). A number that is only mentioned, an issue already closed and a pull request are left
+# alone. Never stops the script: the merge is done, and a thread can still close an issue by hand.
+close_named_issues() {
+	local n kind
+	for n in $(jq -r '.body // ""' <<<"$pr" |
+		grep -oiE '(^|[^a-z])(close[sd]?|fix(e[sd])?|resolve[sd]?):? +#[0-9]+' | grep -oE '[0-9]+$' | sort -un); do
+		kind=$(gh api "repos/$REPO/issues/$n" 2>/dev/null |
+			jq -r 'if .pull_request then "pull request" else .state end' 2>/dev/null) || continue
+		[ "$kind" = open ] || continue
+		if gh api -X PATCH "repos/$REPO/issues/$n" -f state=closed -f state_reason=completed >/dev/null; then
+			echo "Closed issue #$n, which PR #$PR names."
+		else
+			echo "::warning::Could not close issue #$n, which PR #$PR names; close it by hand."
+		fi
+	done
+	return 0
+}
+
 head=$(jq -r .headRefOid <<<"$pr")
 runs=$(gh api "repos/$REPO/commits/$head/check-runs?per_page=100" --paginate --jq '.check_runs[]' | jq -s .)
 for name in "${REQUIRED[@]}"; do
@@ -219,6 +242,7 @@ done
 
 if gh api -X PUT "repos/$REPO/pulls/$PR/merge" -f merge_method=merge -f sha="$head" >/dev/null; then
 	echo "Merged PR #$PR at $head."
+	close_named_issues
 	gh workflow run check.yml --repo "$REPO" --ref main -f quick=true || true
 	if [ "$GATE" = true ]; then
 		gh api "repos/$REPO/issues/$PR/comments" -f body="Merged by the upload gate rule: this pull request only added lines to \`$ALLOW\`, came from a branch of this repo and its required checks passed on $head. Nobody pressed merge (the owner's standing OK, 2026-12-07).
