@@ -15,7 +15,7 @@ match: ["skill", "workflow", "prepush", "plugin", "usage", "tokens", "check.yml"
 - **Look work uses the Blender skill package** (github.com/EL4CTEO/blender-skills) plus the UI look skills; the issue names them. (2026-12-08, 2026-12-09)
 - **Free tools are fine; paid tools need his OK.** Never the Bright Data plugin without his OK. (2026-11-18, project instructions)
 - **A tool trial runs one week,** then one keep or remove ask. (2026-12-05)
-- **Videos, reels and repos he sends** go on the list to read; say what to keep or take from each. (2026-12-16) YouTube and Instagram need the PC.
+- **Videos, reels and repos he sends** go on the list to read; say what to keep or take from each. (2026-12-16) YouTube and Instagram need the PC. **Judge them with a grain of salt:** a fair verdict per claim, and take only what is actually useful to us; nothing to take is a fine answer. (2026-12-23: "take it with a grain of salt actually go through and decide whats useful to take fairly ... so we only take whats actually useful") How: `library/areas/growth/research.md` section 3.
 - **Checks:** a quick pre-push per task, one standard check per PR (a few minutes), slow screen checks nightly, the full set before live. A red check emails him, so run `prepush.sh` first. (2026-12-08)
 - **No A/B or split tests.** (2026-12-07)
 - **QA he asks for again and again:** every menu on every device, a controller run through, and a deep QA of newly merged work when usage is spare. (2026-12-13, 2026-12-15, 2026-12-16)
