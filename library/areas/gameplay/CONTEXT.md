@@ -30,7 +30,7 @@ Do NOT load: other areas' folders, `docs/growth/`, studio reports.
 4. Confirm the publish's upload job ran and the switch turned on in dev. Player-facing change: a short checklist for Derek's dev test, via the coordinator.
 
 ## May dispatch
-`publish.yml`, `flags.yml` (dev or studio, to turn something off, bring the Studio store in step, or `new-on` after a hand publish), `watch.yml`, `upload-asset.yml` (one run at a time; a queued dispatch behind a pending one is cancelled). Never a live target or `restart-servers.yml` without Derek's own words.
+`publish.yml`, `flags.yml` (dev or studio, to turn something off, bring the Studio store in step, or `new-on` after a hand publish), `watch.yml`, `upload-asset.yml` (one run at a time; a queued dispatch behind a pending one is cancelled). A live target only as `rules.md` section 5 says; never `restart-servers.yml` without Derek's own fresh words.
 
 ## Check
 `prepush.sh` passes (`--screens` for customer motion, effects or anything on screen: the picked UI gate scenes and, for effects or customers, the line checks, issue 3702; the map check and whole UI gate run nightly on GitHub, issue 2095), Review-QA PASS at the head, publish upload job ran, Derek's look on dev for anything a player sees.

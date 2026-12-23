@@ -78,7 +78,7 @@ return PolicyService
 ```
 
 ## 5. The game's own monetization calls
-Record each idea here (or in `docs/growth/monetization.md`) when it is decided, so reviewers have one table to check against. The rows below show the usual verdicts for a new game; replace them with the game's real items.
+Record each idea here (or in `library/areas/growth/monetization.md`) when it is decided, so reviewers have one table to check against. The rows below show the usual verdicts for a new game; replace them with the game's real items.
 
 | Idea | Type | Policy | Usual verdict |
 |---|---|---|---|

@@ -23,6 +23,6 @@ What is set up this way on purpose, one line each, so a reader does not "fix" it
 - An upload gate PR (only lines added to `.github/upload-allow.txt`, from a `claude/` branch, title starting `Upload gate:`) merges itself on green checks. Off switch: repo variable `UPLOAD_GATE_AUTOMERGE=false`.
 
 ## Publishing
-- Merges to main publish to the dev place when `AUTO_PUBLISH` is true. Live gets a build, a switch change or a restart only with the owner's own words.
+- Merges to main publish to the dev place when `AUTO_PUBLISH` is true. Live gets a build or a switch change only with the owner's words on the run (a standing OK counts, as Derek gave on 2026-12-22), a restart only with fresh ones.
 - Uploads are owned by the group, never a person, because a personal upload does not load in a group-owned game. One `upload-asset` workflow takes pictures and sounds.
 - A publish reaches new servers only. Servers restart only on the owner's word.

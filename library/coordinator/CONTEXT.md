@@ -17,25 +17,11 @@ Do NOT load: area folders (threads read their own), old studio reports, memory h
 ## 2. Start a task thread
 1. Pick the next open issue: `launch-blocker` first, then Derek's priorities in project memory, then oldest. Skip `on-hold` and claimed issues, and any with an open PR (the thread's own claim step, `tools/claim.sh`, checks open PRs and claims and reports back "already claimed").
 2. **Files check:** no open PR or running thread touching the same feature files (Derek, 2026-12-09: the same area is fine, a shared test file is fine). If there is one, wait for it. There is no cap on threads.
-3. Fill `library/_templates/task-brief.md` (model from the table below) and start the thread with it. Record the issue and the thread title in your own notes, never a thread id in memory or a repo.
+3. Fill `library/_templates/task-brief.md` (model from the line below) and start the thread with it. Record the issue and the thread title in your own notes, never a thread id in memory or a repo.
 4. A thread that reports "already claimed" or "stuck" gets one line back: the pick to go with, or end it and re-file.
 5. A task thread resolves itself once its PR merged, the merge is confirmed and nothing waits on it (Derek, 2026-12-08: he should not have to go through finished threads). The brief says so; the idle check (section 5) resolves any finished one that did not.
 
-| Area (labels) | Model and effort |
-|---|---|
-| gameplay | Opus 5.5 high |
-| ui | Opus 5.5 high; Sonnet 5.5 for text or colour only |
-| design | Opus 5.5 medium |
-| tools | Opus 5.5 high; Sonnet 5.5 to read logs or re-run jobs |
-| model, store-art pictures | Opus 5.5 high |
-| motion-fx (vfx, animation, sound) | Sonnet 5.5 |
-| any issue marked `Simple: yes` | Sonnet 5.5 medium |
-| growth | Sonnet 5.5; Opus 5.5 medium for a go or no-go or a money read |
-| review-qa (lasting) | Opus 5.5 medium; high for a first security review or saves and purchases |
-| sync (lasting) | Sonnet 5.5 |
-| coordinator | Opus 5.5 medium |
-
-No thread starts on Fable unless Derek names Fable for that task (Derek, 2026-12-16: usage). Otherwise Opus for design, building and hard bugs; Sonnet or Haiku for chores. Never save or purchase code on a small model without an Opus review. A Sonnet thread that hits a CI or publish failure it cannot explain hands it back; re-file it for an Opus thread.
+**Model:** every thread runs on Fable 5.2 or Opus 5.6, at high or extra high effort, as a mix across the running threads (Derek, 2026-12-22, project instructions; replaces the per-area table and the 2026-12-16 call that kept threads off Fable). Our own split, his to change: Fable for design, hard bugs and a first security review or saves and purchases; Opus for building and for the lasting threads.
 
 ## 3. While threads run
 - A task thread asks Review-QA for reviews and Sync-Agent for PC jobs itself. You relay only what Derek must see.
@@ -73,7 +59,7 @@ Before posting to Derek: answer first, very short bullets, simple words, no emoj
 
 ## Known traps
 - **A decision card in the project chat** can open a stray thread. Ask in plain text.
-- **Blanket OKs** do not carry to new work, and an OK "for tonight" ends that night. Live and restarts always need his own words.
+- **Blanket OKs** do not carry to new work, and an OK "for tonight" ends that night. The one standing OK that does carry is for live pushes and live switches (2026-12-22, `rules.md` section 5); a restart always needs his own fresh words.
 - **A safety check may refuse an auto-merge call.** Retry once; if refused again, tell Derek in one line citing his standing OK.
 - **Two threads on one issue.** An issue without a `claim` label can still have an open PR. The brief for an old issue says to check open PRs first (`tools/claim.sh` does).
 - **A Studio job sent anywhere but Sync-Agent** collides with its Remote Control session.
