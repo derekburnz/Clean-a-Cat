@@ -19,7 +19,7 @@ Only this file and the folders below sit at the top level. Never put a loose fil
 
 ## Where the truth lives
 - Game code: repo derekburnz/Clean-a-Cat (its CLAUDE.md has the studio rules).
-- Rules, area guides, memory copy: `library/` in the same repo (start at its root `AGENTS.md`). Videos and big pictures of the library are on the `library-media` release (`library/MEDIA.md`). Files from Derek's PC come in through `library/_tools/pc-inbox.sh` (PC `send`, cloud `get` into `work/<issue>-<name>/`).
+- Rules, area guides, memory copy: `library/` in the same repo (start at its root `AGENTS.md`). Videos and big pictures of the library are on the `library-media` release (`library/_shared/media.md`). Files from Derek's PC come in through `library/_tools/pc-inbox.sh` (PC `send`, cloud `get` into `work/<issue>-<name>/`).
 - This folder holds deliverables and private files (money numbers, Derek's saved answers).
 
 ## Rules

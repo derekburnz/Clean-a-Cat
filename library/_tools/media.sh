@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Gets a library folder's videos and big pictures back from the release library-media (library/MEDIA.md).
+# Gets a library folder's videos and big pictures back from the release library-media (library/_shared/media.md).
 #   bash library/_tools/media.sh list               the zips on the release
 #   bash library/_tools/media.sh get <folder>       unzips that folder's files into library/<folder>/
 # <folder> is relative to library/, for example coordinator/references/puppy-spa-2026-11-24. Needs gh (signed in) or
@@ -21,7 +21,7 @@ get)
 	tmp=$(mktemp -d)
 	trap 'rm -rf "$tmp"' EXIT
 	curl -fsSL -o "$tmp/$zip" "https://github.com/$REPO/releases/download/$TAG/$zip" ||
-		{ echo "media.sh: no $zip on the release $TAG (see library/MEDIA.md)" >&2; exit 1; }
+		{ echo "media.sh: no $zip on the release $TAG (see library/_shared/media.md)" >&2; exit 1; }
 	mkdir -p "$ROOT/library/$folder"
 	unzip -o -q "$tmp/$zip" -d "$ROOT/library/$folder"
 	echo "Unzipped $zip into library/$folder/ (these files are ignored by git: never commit them)."

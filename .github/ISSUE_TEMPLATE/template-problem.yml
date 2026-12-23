@@ -8,7 +8,7 @@ body:
     attributes:
       label: Where is the problem
       options:
-        - library/README.md or the setup steps
+        - library/CLAUDE.md or the setup steps
         - library/Setup (rules, roster, instructions)
         - An agent's starting file
         - A playbook or a video tool

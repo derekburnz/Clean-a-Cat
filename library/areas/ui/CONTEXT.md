@@ -71,4 +71,4 @@ Do NOT load: server services beyond the controller the screen reads, other areas
 - **An arrow whose target moved** points at nothing; a UI change near the start re-runs the tutorial on a phone.
 
 ## Files here
-- `tools/`: `town_map.py` (the town map picture). `past-work/`: one-off deliverables of past issues (the device table of issue 2380, the board tidy picture of issue 3306); a new one goes there, named with its issue number.
+- `tools/`: `town_map.py` (the town map picture). `past-work/`: one-off deliverables of past issues (the device table of issue 2380); a new one goes there, named with its issue number.
