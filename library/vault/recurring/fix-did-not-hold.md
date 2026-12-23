@@ -13,7 +13,9 @@ match: ["did not hold", "asked again", "reported again", "second report", "third
 
 **Seen:** the 2026-12-22 audit of his asks (issue 4002, [asks audit](../../../docs/reviews/2026-12-22-asks-audit.md), "Asks he had to repeat"). Derek that day: "tons of stuff i mentioned were not completed". Asked three or four times: the bow outline (3326, 3499, 3736, 3904), Crates window pictures loading in (3584, 3649, 3722, 3874), the Take button (3296, 3491, 3568, 3629, 3732), CatPass lag on open (3376, 3520, 3601, 3762), empty space in menus (3595, 3646, 3764, 3895), advent doors (3578, 3579, 3802, 4008), slow join (3547, 3718, 3997). Asked twice: packs at 199 (3389, 3998), Cat Hotel at Spa Level 2 (3368, 4000), tool prices (3362, 4014), the muddy cats goal (3369, 4009), the cat turning in the scrub (3788, 4019), goal card edge (3531, 4004), Index scroll bar (3513, 4003), Index top row (3931, 4001), the Spa button (3767, 3885, 4005), build finish cameras (3725, 3944).
 
-**Check:** The issue is a repeat when its Owner's words say "still" or "again", or its Related issues name an earlier fix. Then:
+**Check, every bug fix** (issue 4069): write the test or gate scene first and see it fail, then fix, then see the same one pass. A test that passes without the fix proves nothing. When code cannot show the bug (Studio only, a device, timing), the PR says so and how it was checked instead.
+
+**Check, a repeat ask:** The issue is a repeat when its Owner's words say "still" or "again", or its Related issues name an earlier fix. Then:
 - The PR names the earlier issue and PR and says in one line why that fix did not show in the running game.
 - Its test starts from his report: the same screen, device size, save state and switches as dev. It fails without the new change and passes with it.
 - The ask is read at its widest plain meaning. Anything left out is written on the issue under Where it stands, never dropped.

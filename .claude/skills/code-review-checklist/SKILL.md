@@ -30,6 +30,7 @@ Deeper lists this one points to, read only when the PR touches that area: `remot
 - **Cleanup:** every `Connect` has a matching disconnect or dies with its instance; spawned parts, guis and attachments are destroyed; loops have an exit.
 - **Phones:** no new per-frame searches or table churn on the client; effects and tweens run on the client (a server tween on a world part sends every step over the network); effects stay inside the counts in `docs/vfx/clean-a-cat/effects-list.md`.
 - **Style:** `--!strict`, `GetService`, `task.*` not `wait` or `spawn`, no `_G`. Gate passes (sourcemap, luau-lsp, Selene, StyLua) and CI is green on the head.
+- **Bug fixes:** the PR names the test or gate scene that failed before the fix and passes with it. In doubt, take the change out and run that one test: if it still passes, it does not test the bug (should-fix). A bug that code cannot show needs a line saying how it was checked.
 - **Tests:** pure logic has a spec. A spec that only restates a constant is fine for a switch default, not as the only test of new logic.
 
 ## 4. Our project rules
