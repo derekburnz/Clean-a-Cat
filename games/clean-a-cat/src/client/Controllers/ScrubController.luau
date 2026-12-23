@@ -735,6 +735,7 @@ end
 
 -- (washSides, issue 899) Half way through the scrub, the lather and the rinse the cat turns once, so the player
 -- works on another side: the hidden mud or foam comes round, the lather turns a quarter (WashSidesRules).
+-- (brushTurn) The brush too: half way round.
 local function turnSide()
 	local v = visit
 	local cat = if v then v.cat else nil
@@ -758,7 +759,13 @@ local function turnSide()
 		local rules = require(Shared:WaitForChild("FoamTurnRules"))
 		turns = rules.turns(LiveFlags.isOn(rules.FLAG), turns)
 	end
-	if step == nil or not WashSidesRules.dueOf(step, fill, v.sides[step] or 0, turns) then
+	-- (switch brushTurn, issue 4020; Derek 2026-12-22: "make cat turn while brushing also") half way through the
+	-- brush he turns half way round once, so his back and tail are brushed too; the step's shake turns him back
+	local brush = step == WashSidesRules.BRUSH and LiveFlags.isOn(WashSidesRules.BRUSH_FLAG)
+	if brush then
+		turns = 1
+	end
+	if step == nil or not WashSidesRules.dueOf(step, fill, v.sides[step] or 0, turns, brush) then
 		return
 	end
 	v.sides[step] = (v.sides[step] or 0) + 1
@@ -1713,6 +1720,93 @@ function ScrubController.mayTurn(v: Visit): boolean
 		or os.clock() - v.sight.turnAt >= ScrubRules.SIGHT_GAP
 end
 
+-- (switch turnSure, issue 4019; Derek 2026-12-22: "sometimes zero dirt left on front but is on back but doesnt
+-- turn") What the clean side look keeps for the cat in the scrub: when each mud patch (by index) was last rubbed,
+-- the patches he showed that were not rubbed, when mud was last rubbed at all, and TurnSureRules' counts of turns
+-- with no mud rubbed. Fields, with the require inside: this file is near Luau's 200 locals. With the switch off
+-- nothing here runs past the switch's own check.
+ScrubController.sureKeep = {
+	cat = nil :: Cat?,
+	rubAt = {} :: { [number]: number },
+	passed = {} :: { [number]: boolean },
+	workAt = -math.huge,
+	counts = { misses = 0, idles = 0 },
+}
+
+function ScrubController.sureOn(): boolean
+	return LiveFlags.isOn(require(Shared:WaitForChild("TurnSureRules")).FLAG)
+end
+
+-- (turnSure) The keep for `cat`, started again for a new cat.
+function ScrubController.sureOf(cat: Cat)
+	local keep = ScrubController.sureKeep
+	if keep.cat ~= cat then
+		keep.cat = cat
+		table.clear(keep.rubAt)
+		table.clear(keep.passed)
+		keep.workAt = os.clock()
+		keep.counts.misses, keep.counts.idles = 0, 0
+	end
+	return keep
+end
+
+-- (turnSure) The sponge rubbed mud patch `index` of `cat` just now: the patch holds him, and the counts start again.
+function ScrubController.sureRub(cat: Cat, index: number)
+	local keep = ScrubController.sureOf(cat)
+	local now = os.clock()
+	keep.rubAt[index] = now
+	keep.workAt = now
+	keep.counts.misses, keep.counts.idles = 0, 0
+end
+
+-- (turnSure) One clean side look (TurnSureRules.look): he turns to show mud on another side once no mud the player
+-- can see holds him or the mud in view is left alone, and drops the rest once no side shows mud to get at.
+function ScrubController.sureLook(v: Visit, cat: Cat, camera: Camera)
+	local Sure = require(Shared:WaitForChild("TurnSureRules"))
+	local keep = ScrubController.sureOf(cat)
+	local now = os.clock()
+	local pivot = cat.model:GetPivot().Position
+	local out = ScrubController.sight(v, cat)
+	local patches: { Sure.Patch } = {}
+	local indexes: { number } = {}
+	for index, piece in cat.mud do
+		if not v.scrub.cleared[index] then
+			local part = piece.parts[1]
+			local rubAt = keep.rubAt[index]
+			table.insert(patches, {
+				offset = piece.position - pivot,
+				blocked = out ~= nil and out[index] == true,
+				low = ScrubRules.isLow(piece.position, pivot.Y),
+				-- (scrubWear) a rubbed patch fades; the first part stands for the patch
+				look = if part and part.Parent then part.Transparency else 0,
+				rubbed = if rubAt then now - rubAt else math.huge,
+				passed = keep.passed[index] == true,
+			})
+			table.insert(indexes, index)
+		end
+	end
+	local what, yaw, view = Sure.look(
+		patches,
+		camera.CFrame.Position - pivot,
+		keep.counts,
+		now - math.max(keep.workAt, v.sight.turnAt),
+		-- mud left alone turns him only once a patch is off, and never while the player has stepped out
+		v.scrub.clearedCount > 0 and not v.steppedOut
+	)
+	if what == "pop" then
+		reveal(v, cat)
+	elseif what == "turn" and yaw ~= nil then
+		-- the mud on the camera's side that was not rubbed in this view is passed: it will not pull him back
+		local sinceTurn = now - v.sight.turnAt
+		for at, index in indexes do
+			if Sure.passes(view.cone[at], patches[at].rubbed, sinceTurn) then
+				keep.passed[index] = true
+			end
+		end
+		turnBy(v, cat, yaw)
+	end
+end
+
 -- (mudSight, issue 1828) The backstop, after a pointer step on the cat that did not end the scrub: rubbing that
 -- reaches no mud adds up (ScrubRules.stall). At each stall he turns a quarter when no mud is in sight; after
 -- ScrubRules.STALL_POPS of them with no patch cleared the rest of the mud comes off, as it does at the reveal. So a
@@ -1815,6 +1909,7 @@ local function rubAt(v: Visit, cat: Cat, point: Vector3, travel: number, hit: In
 	local Loud = require(Shared:WaitForChild("FirstLoudRules"))
 	local loud = LiveFlags.isOn(Loud.FLAG)
 	toClear = Loud.scrubNeed(toClear, loud, v.mascot)
+	local sure = ScrubController.sureOn() -- (turnSure, issue 4019) the clean side look hears of every rub on mud
 	for index, piece in cat.mud do
 		local touched = hit ~= nil and hit:IsDescendantOf(piece.model)
 		local near: boolean
@@ -1846,6 +1941,9 @@ local function rubAt(v: Visit, cat: Cat, point: Vector3, travel: number, hit: In
 				Remotes.event("ReportStep"):FireServer("first_scrub")
 			end
 			reached = true
+			if sure then
+				ScrubController.sureRub(cat, index) -- (turnSure) he never turns away from a patch under the sponge
+			end
 			if ScrubRules.rub(v.scrub, index, travel, toClear) then
 				clearedAny = true
 				hidePiece(piece)
@@ -2071,10 +2169,21 @@ end
 -- from outside the cat and clear of the touch controls (Shared.StepsFinishRules.clawShot); off, the close-up on `paw`
 -- as before. Nil `paw` goes back to the whole cat. With `follow` the camera moves only when the claws have moved
 -- (the cat ended a turn or a shake), so the step's start never frames a cat still on the move.
+-- (switch viewSteady, issue 4011; Derek 2026-12-22: "sometimes camera slightly moved to side when clicked") The
+-- step's first close-up waits for a cat who still turns back to the front. The shake that ends the step before turns
+-- him over TURN_TWEEN (0.5 s) and with shakeQuick the claws open 0.2 s into that, so the shot was taken on claws a
+-- third of the way round, and washFinal's retake slid the camera over half a second later, under the first clicks.
+-- ScrubController.clawFollow asks again each frame, and the shot is taken once he has stood for a few frames
+-- (Effects/SteadyView.look): one ease, to the right shot. `steady` is that wait. A field, not a local: this file is
+-- near Luau's 200 locals.
+ScrubController.steady =
+	require(script.Parent.Parent:WaitForChild("Effects"):WaitForChild("SteadyView")).newWait()
 function ScrubController.clawFrame(v: Visit, cat: Cat, paw: Paw?, follow: boolean?)
 	local StepsFinishRules =
 		require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("StepsFinishRules"))
+	local steady = ScrubController.steady
 	if paw == nil then
+		steady.waiting = false
 		v.clawShot = nil
 		ScrubController.final.anchor = nil
 		closeUp(nil)
@@ -2082,9 +2191,19 @@ function ScrubController.clawFrame(v: Visit, cat: Cat, paw: Paw?, follow: boolea
 	end
 	local camera = Workspace.CurrentCamera
 	if not LiveFlags.isOn(StepsFinishRules.FLAG) or camera == nil then
+		steady.waiting = false
 		v.clawShot = nil
 		ScrubController.final.anchor = nil
 		closeUp(pawCentre(paw))
+		return
+	end
+	local SteadyView =
+		require(script.Parent.Parent:WaitForChild("Effects"):WaitForChild("SteadyView"))
+	if v.clawShot ~= nil or not LiveFlags.isOn(SteadyView.FLAG) then
+		steady.waiting = false
+	elseif
+		SteadyView.look(steady, cat.model, turningCat == cat.model, follow == true, os.clock())
+	then
 		return
 	end
 	-- (switch washFinal, issue 3214; Sync's round 6 run: about 1 claw in 8 moved off its tap spot) the shot is taken
@@ -3203,7 +3322,15 @@ end
 -- (stepsFinish) Looked at from the Heartbeat: the close-up follows the claws if the cat moved under it.
 function ScrubController.clawFollow(v: Visit?)
 	local cat = if v then v.cat else nil
-	if v == nil or cat == nil or v.step ~= "claws" or v.clawShot == nil or not snipOn() then
+	if v == nil or cat == nil or v.step ~= "claws" or not snipOn() then
+		return
+	end
+	if v.clawShot == nil then
+		-- (viewSteady, issue 4011) the step's first close-up, held back while he turned to the front: asked for
+		-- again each frame, and taken once he stands
+		if ScrubController.steady.waiting then
+			ScrubController.clawFrame(v, cat, nextPaw(cat), true)
+		end
 		return
 	end
 	local now = os.clock()
@@ -4312,6 +4439,9 @@ local function turnToShow(v: Visit, cat: Cat)
 	then
 		return
 	end
+	if ScrubController.sureOn() then
+		return -- (turnSure, issue 4019) the clean side look owns the scrub's turns: only once the side is clean
+	end
 	local centre = cat.model:GetPivot().Position
 	-- (mudSight, issue 1828) `blocked`: the patches a press from here cannot reach, which are not mud he can see
 	local offsets, started, blocked = ScrubController.mudLeft(v, cat)
@@ -4354,6 +4484,7 @@ local function turnWhenClean(v: Visit?)
 		or v.shaking ~= nil
 		or turningCat ~= nil
 		or not LiveFlags.isOn(NOW_FLAG)
+		or ScrubController.sureOn() -- (turnSure, issue 4019) the clean side look turns him, by its own rules
 	then
 		return
 	end
@@ -4373,6 +4504,8 @@ end
 -- (turnClean, issue 3788) From the Heartbeat: every ScrubRules.CLEAN_EVERY of the scrub, finger down or not, he turns
 -- to show mud left round the back once no mud the player can reach is left on the side in view. Before, that turn was
 -- tried only on a pointer move and dropped for good inside SIGHT_GAP of the last turn. A field: near 200 locals.
+-- (turnSure, issue 4019) With that switch on the look is TurnSureRules' (sureLook): the old one could turn by
+-- nothing, and held him at the front for mud at the water line or mud rubbed nearly see-through.
 ScrubController.cleanLookAt = -math.huge
 function ScrubController.cleanTurnTick(v: Visit?)
 	local cat = if v then v.cat else nil
@@ -4385,7 +4518,6 @@ function ScrubController.cleanTurnTick(v: Visit?)
 		or v.scrub.revealed
 		or v.shaking ~= nil
 		or turningCat ~= nil
-		or not LiveFlags.isOn(ScrubRules.CLEAN_FLAG)
 	then
 		return
 	end
@@ -4394,6 +4526,13 @@ function ScrubController.cleanTurnTick(v: Visit?)
 		return
 	end
 	ScrubController.cleanLookAt = now
+	if ScrubController.sureOn() then
+		ScrubController.sureLook(v, cat, camera)
+		return
+	end
+	if not LiveFlags.isOn(ScrubRules.CLEAN_FLAG) then
+		return
+	end
 	local centre = cat.model:GetPivot().Position
 	local offsets, _, blocked = ScrubController.mudLeft(v, cat)
 	local toCamera = camera.CFrame.Position - centre

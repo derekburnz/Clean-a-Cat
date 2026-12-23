@@ -397,6 +397,15 @@ jobs:
         timeout-minutes: 4
         run: node scenecheck.mjs --selftest
 
+      # Issue 4016: one builder seen at every build (the spa drawn again mid-build, a finish scene holding his copy,
+      # a second build ending), and its self test: with builderOne off the second builder must be reported.
+      - name: Builder check, one builder seen at every build
+        timeout-minutes: 5
+        run: node buildercheck.mjs
+      - name: Builder check self test
+        timeout-minutes: 5
+        run: node buildercheck.mjs --selftest
+
   # The UI gate, one screen size or half of one per machine. uigate.mjs builds every size in contiguous parts of the
   # scene list, each in a process and fresh state of its own and checked against its own baseline keys, so the
   # machines together check exactly what one run of every size checks (--sizes with --parts).

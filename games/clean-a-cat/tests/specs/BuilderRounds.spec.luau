@@ -156,4 +156,33 @@ return function()
 			end
 		)
 	end)
+	describe("one builder (builderOne, issue 4016)", function()
+		it("ships behind a switch that starts off", function()
+			expect(table.find(LiveFlags.KEYS, BuilderRounds.ONE_FLAG)).to.be.ok()
+			expect(LiveFlags.OFF_BY_DEFAULT[BuilderRounds.ONE_FLAG]).to.equal(true)
+		end)
+		it("hides the real builder whenever a copy of him is about", function()
+			expect(BuilderRounds.realHidden(true, false, false)).to.equal(true) -- his copy works at the build
+			expect(BuilderRounds.realHidden(false, true, false)).to.equal(true) -- a finish scene holds his copy
+			expect(BuilderRounds.realHidden(false, false, true)).to.equal(true) -- his copy walks home
+			expect(BuilderRounds.realHidden(true, true, true)).to.equal(true)
+		end)
+		it("shows the real builder when no copy of him is about", function()
+			expect(BuilderRounds.realHidden(false, false, false)).to.equal(false)
+		end)
+		it("takes the builder back from a scene that lost him or kept him too long", function()
+			expect(BuilderRounds.lentOver(true, 0)).to.equal(false)
+			expect(BuilderRounds.lentOver(true, BuilderRounds.LENT_MAX - 0.1)).to.equal(false)
+			expect(BuilderRounds.lentOver(true, BuilderRounds.LENT_MAX)).to.equal(true)
+			expect(BuilderRounds.lentOver(false, 0)).to.equal(true) -- the scene destroyed the copy
+		end)
+		it("gives a finish scene longer than the longest scene plays", function()
+			expect(BuilderRounds.LENT_MAX >= 15).to.equal(true)
+		end)
+		it("tries a build again that began out of range", function()
+			expect(BuilderRounds.far(BuilderRounds.RANGE + 1)).to.equal(true)
+			expect(BuilderRounds.far(BuilderRounds.RANGE)).to.equal(false)
+			expect(BuilderRounds.far(0)).to.equal(false)
+		end)
+	end)
 end

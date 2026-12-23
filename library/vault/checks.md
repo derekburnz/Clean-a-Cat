@@ -19,6 +19,7 @@ A line that ends with **Scripted** is caught by the script it names (issue 3257)
 - [ ] **fail** New feature behind a new switch file in `src/shared/LiveFlagSwitches/`, off by default, with its go-live line `docs/growth/go-live/<key>.md` and a code-map line; any first-session or tutorial change too, even one line; closed lists (`LiveFlags.luau` KEYS) not edited. [switch-rules-missed](recurring/switch-rules-missed.md) **Scripted** in part: `games/clean-a-cat/tools/vault-checks.sh` fails a new switch file with no go-live line or no code-map line naming its key, and a key added to the closed lists; whether a change needs a switch at all is yours.
 - [ ] **should** With the switch off, the new code does no work (no walks over PlayerGui, no signal hooks, no loops). [off-switch-still-costs](recurring/off-switch-still-costs.md)
 - [ ] **fail** A new state field or function: grep every hop from server to screen (service, snapshot, remote, controller, UI) and every caller. [state-not-carried](recurring/state-not-carried.md)
+- [ ] **should** A repeat ask (the Owner's words say "still" or "again", or the issue names an earlier fix): the PR names that earlier issue and PR, says why its fix did not show in the running game, and its test starts from Derek's report and fails without the new change. [fix-did-not-hold](recurring/fix-did-not-hold.md)
 
 ## UI, effects, customer motion
 - [ ] **fail** `bash games/clean-a-cat/tools/prepush.sh --screens` (or `--full`) passed on the pushed head, noted in the PR body (issue 3702). [full-check-missing](recurring/full-check-missing.md)
@@ -40,6 +41,7 @@ A line that ends with **Scripted** is caught by the script it names (issue 3257)
 
 ## Wash loop, guides, world (gameplay, effects, models)
 - [ ] **fail** A wash step is done by the player's own hand and answers at once; a guide arrow or highlight changes the same moment its target does; the cat stays in view between steps. [wash-loop](preferences/wash-loop.md)
+- [ ] **fail** In the scrub the cat turns to show mud on another side once no mud the player can see is left in front: a change to the turn rules keeps `tests/specs/TurnSureRules.spec.luau` green (no turn of nothing, mud under the water or faded never holds him while plain mud is left elsewhere, no turn under the sponge). Said twice (2026-12-21, 2026-12-22). [wash-loop](preferences/wash-loop.md)
 - [ ] **fail** A screen button for a world thing (Take on a counter cat) shows only a few steps from it, measured along the floor, and goes when the player steps away; none from the tub or the door. [button-shows-from-afar](recurring/button-shows-from-afar.md)
 - [ ] **should** A new prop, board or stand is not in a walkway and clips through nothing; no sign or mark is repeated on every plot. [world-and-town](preferences/world-and-town.md)
 - [ ] **fail** A new or changed station has a sign and a ring; its window opens on walk-up (with a cat waiting at the door) and closes on walk-off, tried in a play test or the walk-up harness. [station-ring-broken](recurring/station-ring-broken.md) Tool coming: issue 3593.

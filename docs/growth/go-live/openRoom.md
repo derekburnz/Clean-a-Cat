@@ -1,0 +1,1 @@
+- `openRoom` (issue 4006): in the Crates window the Open button (and Get more) is a little narrower, so it no longer touches the "%" chances button beside it. Client only, no save or product change. Needs crateShelf. May go live with the next live push once Derek has seen it on dev.

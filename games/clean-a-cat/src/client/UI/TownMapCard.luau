@@ -9,7 +9,10 @@
 --   TownMapCard.setCarrying(on)           while a cat is carried, Go is dimmed and the Home button is hidden
 --   TownMapCard.setNew(station, on)       a small red dot on that station's pin (only for something new)
 --   TownMapCard.setHome(shown)            the Home button at the bottom middle, while the player is away (with
---                                         homeFar, issue 3767: a pill with the house and the word "Spa")
+--                                         homeFar, issue 3767: a pill with the house and the word "Spa", and with
+--                                         teleportSpa, issue 4005, "Teleport Spa")
+--   TownMapCard.setCovered(on)            a window or the big reward popup is up: with teleportSpa the Home button
+--                                         steps away at once, not at the controller's next look
 --   TownMapCard.onGo(fn)                  fn(spot) when Go or Home is pressed: a TownMapRules spot
 --   TownMapCard.pick(spot)                opens that place's small card as a tap does (the UI gate)
 --
@@ -91,6 +94,7 @@ local homeButton: TextButton? = nil
 local spaButton: TextButton? = nil -- (homeFar) the Spa pill
 local spaLabel: TextLabel? = nil
 local homeShown = false
+local homeCovered = false -- (teleportSpa) a window or the big reward popup is up
 
 local function screenDesign(scale: number): Vector2
 	local camera = Workspace.CurrentCamera
@@ -498,6 +502,7 @@ local function redrawSpa(shownNow: boolean)
 	b.Size = UDim2.fromOffset(0, height)
 	b.Position = UDim2.new(0.5, 0, 1, -math.floor(HOME_BOTTOM * scale + 0.5))
 	l.TextSize = math.floor(SPA_TEXT * scale + 0.5)
+	l.Text = TownMapRules.homeWord(LiveFlags.isOn(TownMapRules.TELEPORT_FLAG))
 end
 
 local function redrawHome()
@@ -505,7 +510,13 @@ local function redrawHome()
 	if b == nil then
 		return
 	end
-	local shownNow = homeShown and not carrying -- (issue 2557) hidden while a cat is carried
+	-- (issue 2557) hidden while a cat is carried, and (teleportSpa, issue 4005) while a menu is open
+	local shownNow = TownMapRules.homeShows(
+		homeShown,
+		carrying,
+		homeCovered,
+		LiveFlags.isOn(TownMapRules.TELEPORT_FLAG)
+	)
 	local pill = LiveFlags.isOn(TownMapRules.FAR_FLAG)
 	redrawSpa(shownNow and pill)
 	b.Visible = shownNow and not pill
@@ -574,6 +585,13 @@ end
 function TownMapCard.setHome(shown: boolean)
 	if homeShown ~= shown then
 		homeShown = shown
+		redrawHome()
+	end
+end
+
+function TownMapCard.setCovered(on: boolean)
+	if homeCovered ~= on then
+		homeCovered = on
 		redrawHome()
 	end
 end
@@ -747,6 +765,9 @@ function TownMapCard.build(root: Instance, playerGui: Instance): Frame
 	end)
 	spaButton, spaLabel = spa, spaWord
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. TownMapRules.FAR_FLAG)
+		:Connect(redrawHome)
+	ReplicatedStorage
+		:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. TownMapRules.TELEPORT_FLAG)
 		:Connect(redrawHome)
 
 	gui.Parent = playerGui

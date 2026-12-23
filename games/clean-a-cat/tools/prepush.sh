@@ -229,6 +229,11 @@ if [ "$FULL" = 0 ] && [ "$SCREENS" = 1 ]; then
 		echo "== line checks (the change touches effects or customers)"
 		node linechecks.mjs
 	fi
+	# (issue 4016) one builder seen at every build: only a change to the builder or the spa's draw needs it (90 s)
+	if git -C "$ROOT" diff --name-only origin/main HEAD | grep -qE 'Effects/Builder|Effects/Build(Moment|Scene)|Services/StationService|buildercheck'; then
+		echo "== builder check (the change touches the builder)"
+		node buildercheck.mjs
+	fi
 	echo "Pre-push check passed (quick set and the screen check; the whole UI gate runs nightly, or here with --full). Push now, before main moves again."
 	exit 0
 fi
@@ -241,6 +246,9 @@ node mapcheck.mjs
 node mapcheck.mjs --selftest
 node ringcheck.mjs --selftest
 node scenecheck.mjs --selftest
+# (issue 4016) one builder seen at every build, and the self test that proves it catches a second one
+node buildercheck.mjs
+node buildercheck.mjs --selftest
 # GitHub runs the line checks and each set of UI gate sizes on machines of their own (check.yml). Here there is one
 # machine, so its cores are kept full instead: the three line checks run behind the UI gate (their lines are
 # printed when it ends), and the gate runs all fourteen gated sizes as one run, one size per core.

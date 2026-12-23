@@ -1,0 +1,1 @@
+- `toolsMaxed` (issue 4013) A maxed tool or bow keeps its row in the Tools tab with a grey Maxed button. Needs buildWindow and toolsBoard; best with toolRows. Client only, no price or save change. May go live once Derek says so.

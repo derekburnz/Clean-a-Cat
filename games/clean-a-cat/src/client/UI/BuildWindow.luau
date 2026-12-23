@@ -587,6 +587,10 @@ local function drawRow(
 			cost.Size = UDim2.fromOffset(priceW, coinSide)
 			cost.TextColor3 = Kit.INK
 			cost.Text = priceSay
+			local ShortLook = require(script.Parent:WaitForChild("ShortLook")) :: any
+			if row.short and ShortLook.every() then
+				ShortLook.words(cost, true) -- (shortEvery, issue 4017) the price reads on the red
+			end
 		end
 		button:SetAttribute(
 			"Says",

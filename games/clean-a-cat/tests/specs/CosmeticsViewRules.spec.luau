@@ -226,6 +226,23 @@ return function()
 			end
 		)
 	end)
+	it("(shortEvery, issue 4017) marks only the coin looks the player cannot buy yet", function()
+		local looks = CosmeticsViewRules.tiles("theme", nil, false, nil, true)
+		CosmeticsViewRules.markShort(looks, 1500)
+		local seen: { [string]: string } = {}
+		for _, tile in looks do
+			seen[tile.id] = CosmeticsViewRules.action(tile).tone
+		end
+		expect(seen.CandyStripes).to.equal("buy")
+		expect(seen.PicnicPlaid).to.equal("buy")
+		expect(seen.Diamonds).to.equal("short")
+		expect(seen.PawPrints).to.equal("short")
+		expect(seen.Mint).to.equal("locked")
+		CosmeticsViewRules.markShort(looks, 4000) -- enough now: green again
+		for _, tile in looks do
+			expect(tile.short).to.equal(nil)
+		end
+	end)
 	describe("Spa decor window (spaDecorTab, issues 3724 and 3768)", function()
 		local tiles = {
 			outfit = CosmeticsViewRules.tiles("outfit", wear, false),

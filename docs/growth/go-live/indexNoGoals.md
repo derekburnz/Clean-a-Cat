@@ -1,0 +1,1 @@
+- `indexNoGoals` (issue 4001): no goal boxes beside the tabs of the Cat Index; the next reward is said in each rarity's header. Needs indexTabs, indexOneList, indexLegend, claimAll, claimAllMiddle and claimAllTop on. Client only, no products or uploads. May go live in the next live push once seen on dev.

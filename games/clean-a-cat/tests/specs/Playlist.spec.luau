@@ -27,6 +27,20 @@ return function()
 		end)
 	end)
 
+	describe("Playlist.washPlays", function()
+		it("plays the wash song only during a wash and only once it is uploaded", function()
+			expect(Cues[Playlist.WASH_TRACK].group).to.equal("Music")
+			expect(Playlist.isTrack(Playlist.WASH_TRACK)).to.equal(false)
+			expect(Playlist.washPlays(true, true, nil, all)).to.equal(true)
+			expect(Playlist.washPlays(false, true, nil, all)).to.equal(false)
+			expect(Playlist.washPlays(true, true, nil, spaOnly)).to.equal(false)
+		end)
+		it("keeps a song the player picked", function()
+			expect(Playlist.washPlays(true, false, "xmasBells", all)).to.equal(false)
+			expect(Playlist.washPlays(true, false, nil, all)).to.equal(true)
+		end)
+	end)
+
 	describe("Playlist.listFor", function()
 		it(
 			"plays the Christmas songs outside only with the switch on and songs uploaded",
