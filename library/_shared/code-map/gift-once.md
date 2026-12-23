@@ -1,0 +1,1 @@
+- One pop-up for a gift's crate (giftOnce, issue 4145): `shared/GiftOnceRules.luau`, `client/Controllers/CrateController.luau` (`firstLine`, the `TownGiftOpened` listener), spec `tests/specs/GiftOnceRules.spec.luau`.

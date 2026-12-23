@@ -10,6 +10,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local GoGoneRules = require(Shared:WaitForChild("GoGoneRules"))
 local GoalVarietyRules = require(Shared:WaitForChild("GoalVarietyRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
@@ -26,6 +27,7 @@ local PINK = Color3.fromHex("FF6FA8")
 local player = Players.LocalPlayer
 local gift: Model? = nil
 local giftAt: Vector3? = nil
+local hooked = false -- (goGone) the gift attribute's change is followed
 
 local function part(model: Model, size: Vector3, at: Vector3, color: Color3, ball: boolean?): Part
 	local piece = Instance.new("Part")
@@ -121,6 +123,16 @@ local function step()
 		model.Parent = folder()
 		gift, giftAt = model, at
 		TownGiftFx.attach(model)
+		-- (goGone, issue 4144) the box goes in the moment the server says the gift was picked up, not a tick later;
+		-- followed from the first gift shown with the switch on
+		if not hooked and LiveFlags.isOn(GoGoneRules.FLAG) then
+			hooked = true
+			player:GetAttributeChangedSignal(GoalVarietyRules.GIFT_ATTRIBUTE):Connect(function()
+				if LiveFlags.isOn(GoGoneRules.FLAG) then
+					step()
+				end
+			end)
+		end
 	end
 	local model = gift
 	if model then

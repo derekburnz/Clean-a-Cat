@@ -18,6 +18,7 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CrateRules = require(Shared:WaitForChild("CrateRules"))
 local CrateViewRules = require(Shared:WaitForChild("CrateViewRules"))
+local GiftOnceRules = require(Shared:WaitForChild("GiftOnceRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local Moments = require(Shared:WaitForChild("Moments"))
 local PlainWordsRules = require(Shared:WaitForChild("PlainWordsRules"))
@@ -84,6 +85,43 @@ local busy = false
 local petCount: number? = nil -- pets the server last said the player owns (the Pets remote); nil before it says
 local joinCount: number? = nil -- the first count this session: the pets owned before any crate opened here
 local rolled = 0 -- (petRoll) rolls played this session
+local giftCrateAt: number? = nil -- (giftOnce) when a gift roll last gave this player a crate (os.clock)
+
+-- (giftOnce) Hears each gift that gave a crate (its roll pop-up shows it). Hooked once, from the first draw with the
+-- switch on, so with the switch off nothing is connected.
+local giftHooked = false
+
+local function hearGifts()
+	if giftHooked or not LiveFlags.isOn(GiftOnceRules.FLAG) then
+		return
+	end
+	giftHooked = true
+	task.spawn(function()
+		local TownGiftRules = require(Shared:WaitForChild("TownGiftRules"))
+		Remotes.event(TownGiftRules.REMOTE).OnClientEvent:Connect(function(rawId: unknown)
+			local reward = TownGiftRules.byId(rawId)
+			if reward ~= nil and reward.crate ~= nil then
+				giftCrateAt = os.clock()
+			end
+		end)
+	end)
+end
+
+-- The first crate's line. (giftOnce, issue 4145) A crate that came from a gift already has the gift roll pop-up, so
+-- the line waits a moment for the gift's own message and stays away when that crate was the gift's.
+local function firstLine(kind: string)
+	local icon = CrateRules.icon(kind) -- (popRight) that crate's own picture
+	if not LiveFlags.isOn(GiftOnceRules.FLAG) then
+		UI.toast(FIRST_LINE, "info", icon)
+		return
+	end
+	task.delay(GiftOnceRules.WAIT, function()
+		local at = giftCrateAt
+		if not GiftOnceRules.holds(true, if at then os.clock() - at else nil) then
+			UI.toast(FIRST_LINE, "info", icon)
+		end
+	end)
+end
 
 -- (crateBuyRow, issue 1801) Whether the Pets window's crates row may show with no crate held: the crate window and
 -- the Robux rows are on, the server lets this player buy (PolicyService) and a row's real price is known.
@@ -309,12 +347,15 @@ local function draw()
 		return
 	end
 	local menu = LiveFlags.isOn(MENU_FLAG) and LiveFlags.isOn(CrateRules.FLAG)
+	if menu then
+		hearGifts() -- (giftOnce)
+	end
 	UI.setSideAlert("Pets", menu and kind ~= nil)
 	UI.setPetCrates(CrateViewRules.petsRow(menu, kind, count, canBuy()))
 	if menu then
 		-- (crateMenu) nothing on the plot; the first crate ever gets one line saying where it is (no window opens)
 		if kind ~= nil and count > lastCount and petCount == 0 and rolled == 0 then
-			UI.toast(FIRST_LINE, "info", CrateRules.icon(kind)) -- (popRight) that crate's own picture
+			firstLine(kind)
 		end
 		clear()
 		lastCount = count
