@@ -242,6 +242,11 @@ local drawnGroups: { CrateViewRules.Group } = {}
 local fusedTold: { FuseCheerRules.Pet } = {}
 local followOn: RBXScriptConnection? = nil -- the pets list's Size signal, hooked only with the switch on
 local followOf: ScrollingFrame? = nil -- the list it is hooked to
+-- (crateBeside, issue 4071) the fill the last redraw drew under the pets list with the crates card beside Fuse all:
+-- the list's height without it (nil in any other state and while a redraw measures), how much of it the window was
+-- told stands, and the list's Size signal
+local besideKeep: { base: number?, used: number, on: RBXScriptConnection?, of: ScrollingFrame? } =
+	{ used = 0 }
 local BEST_FLASH_SECONDS = 1.5
 local bestFlashUntil = 0
 local names: { [string]: string } = {} -- helper id -> the name the server showed; the default when missing
@@ -1249,6 +1254,25 @@ local function markFused()
 	end
 end
 
+-- (crateBeside, issue 4071) With the crates card beside Fuse all the pets list is one whole tile at least, and a short
+-- phone's room is only a little taller than that. A fill drawn for more room (a spare measured while the window held
+-- less: no pets yet, crates held) was trimmed off again by the window's placement and still counted as drawn, so the
+-- window read its card as that much shorter than it stands: the spare never came down, and each later open hung the
+-- card for less than it holds, took the fill away and drew it back a frame later (the list 274 then 285 px on a
+-- notch phone, PetsSlotsFillPop after PetsCrateEdge). So the window is told what stands of the fill once placement
+-- trimmed the list: never more than the redraw drew, and only set heights are read (issue 3868).
+local function keepFill()
+	local p, base = parts, besideKeep.base
+	if p == nil or base == nil then
+		return
+	end
+	local stands = math.clamp(p.scroll.Size.Y.Offset - base, 0, besideKeep.used)
+	if stands < besideKeep.used - 0.5 then
+		besideKeep.used = stands
+		Window.filled(p.window, stands)
+	end
+end
+
 -- (crateBeside, issue 4052) On a short screen with Fuse all showing the crates card stands in the heading row beside
 -- Fuse all, its count as "x9", so the pets list gets the height of the card's own row: a whole tile shows, down to its
 -- Fuse pill. `want` false, or a row too narrow for the count, puts the card back in its own row under the heading.
@@ -1612,6 +1636,7 @@ function PetsWindow.redraw()
 	local firstH = if rowsOn then rowList[1].height else tileH -- (petRows) the first row's own height
 	local listH = math.max(firstH + (if tidy then 8 else 0), math.min(s.listH, room))
 	follow = nil -- (slotsFill) the slot list waits for this pass's measures, not the last one's
+	besideKeep.base = nil -- (crateBeside) and so does the fill that stands
 	rowsFollow.lay = nil -- (petRows) and so do the empty rows, whose slots this pass draws again
 	p.scroll.Size = UDim2.new(1, 0, 0, listH)
 	local lines = math.ceil(#groups / s.cols)
@@ -1820,6 +1845,18 @@ function PetsWindow.redraw()
 		p.slots:SetAttribute(Window.FOLLOWS_ATTR, nil)
 	end
 	Window.filled(p.window, fill)
+	if besideH and fill > 0 then
+		-- (crateBeside, issue 4071) what placement trims off this fill is not counted as drawn (keepFill)
+		besideKeep.base, besideKeep.used = listH, fill
+		if besideKeep.of ~= p.scroll then
+			if besideKeep.on then
+				besideKeep.on:Disconnect()
+			end
+			besideKeep.of = p.scroll
+			besideKeep.on = p.scroll:GetPropertyChangedSignal("Size"):Connect(keepFill)
+		end
+		keepFill()
+	end
 	local fillOn = LiveFlags.isOn(PETS_FILL_FLAG)
 	if RoomFill.on() then
 		if not fillOn then
