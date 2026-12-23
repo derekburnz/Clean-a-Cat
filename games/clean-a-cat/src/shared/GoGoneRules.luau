@@ -29,7 +29,9 @@ function GoGoneRules.gone(
 	if at ~= shown.at or ready == true then
 		return true -- the goal is done
 	end
-	return shown.gift and giftAt ~= shown.spot -- the gift was picked up, or stands somewhere else now
+	-- the gift was picked up (no place any more), or stands somewhere else now
+	local here: Vector3? = if typeof(giftAt) == "Vector3" then giftAt :: Vector3 else nil
+	return shown.gift and (here == nil or here ~= shown.spot)
 end
 
 return table.freeze(GoGoneRules)
