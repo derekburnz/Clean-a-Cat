@@ -12,6 +12,7 @@ One file per job. Read the one for the task before starting it.
 | `store-copy-and-event-cards.md` | Title, description, update lines, event cards and pass names |
 | `ads-basics.md` | Sponsored tiles on Home and Search, which the owner runs |
 | `competitor-ad-breakdown.md` | Breaking down other games' short video ads and posts by hand, when ads or a video round are about to start |
+| `similar-content-study.md` | Counting about a thousand shorts from channels like ours, scoring each against its own channel's usual views, and reading what the ones that blew up share |
 | `short-video-format.md` | The rules for short videos and the game page video |
 | `reels-study.md` | What short videos that spread do, the reasons behind the format |
 | `buffer-posting.md` | How a video goes out to several apps, only on the owner's say |
