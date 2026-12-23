@@ -275,6 +275,19 @@ local function followWords(words: Instance)
 	do
 		words:GetPropertyChangedSignal(property):Connect(again)
 	end
+	-- (issue 4109) An outline taken off its words (destroyed, or moved away) took nothing with it: the plugs and face
+	-- stayed, in the outline's ink, behind words that had gone back to that same ink (the Supplies prices a player
+	-- could pay were dark blobs). They go with the last outline. On the words, so it goes when they do.
+	words.ChildRemoved:Connect(function(child: Instance)
+		if not child:IsA("UIStroke") then
+			return
+		end
+		if words:FindFirstChildOfClass("UIStroke") then
+			applyWords(words)
+		else
+			TextInkPlugs.update(child :: UIStroke, words, 0, true)
+		end
+	end)
 
 	local label = words :: TextLabel
 	local bounds: { RBXScriptConnection } = {}
