@@ -6,6 +6,7 @@
 --
 --   PhotoTap.show(target, model)   the camera's tap box and its model are up: the arrow, and the outline when due
 --   PhotoTap.hide()                the camera went (the photo was taken, the wash ended)
+--   PhotoTap.showing() -> boolean  (switch photoOneArrow, issue 4129) is the arrow over the camera on the screen now
 --   PhotoTap.away(target, at) -> number?         pixels on the screen from `at` to the camera's middle; nil when
 --                                                the camera is not on the screen
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -107,6 +108,12 @@ function PhotoTap.show(target: BasePart, model: Model?)
 			made.FillTransparency = 0.55 + 0.3 * wave
 		end
 	end)
+end
+
+-- (photoOneArrow) The show-how finger (UI/HUD/ShowHow) asks: while this arrow shows, it stays off the camera.
+function PhotoTap.showing(): boolean
+	local have = shown
+	return have ~= nil and have.arrow.Parent ~= nil and have.arrow.Enabled
 end
 
 function PhotoTap.away(target: BasePart, at: Vector2): number?
