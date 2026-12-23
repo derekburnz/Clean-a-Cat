@@ -28,8 +28,8 @@ function ShortLook.words(label: TextLabel, red: boolean)
 	-- An edge of its own, switched off again and kept (issue 4109): a destroyed edge left its letter hole plugs
 	-- behind, in the same ink as the words, and the price was a dark blob. TextInk takes the plugs away when an
 	-- outline is switched off.
-	local edge = label:FindFirstChild("RedEdge")
-	if edge and edge:IsA("UIStroke") then
+	local edge = label:FindFirstChild("RedEdge") :: UIStroke?
+	if edge then
 		if edge.Enabled ~= red then
 			edge.Enabled = red
 		end
