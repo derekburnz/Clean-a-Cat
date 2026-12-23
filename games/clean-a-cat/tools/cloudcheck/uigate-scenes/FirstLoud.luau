@@ -2,7 +2,8 @@
 -- FirstLoud (issue 3684, switch firstLoud): the first goal after the tutorial, "Wash 4 cats", with Suds' wash counted
 -- as the first. The goal card's filled look (goalCardFill) must show it with its bar a quarter full and the count
 -- "1 / 4", everything inside the card and the card on screen, at every gated size. The scene fails (a script error,
--- which the gate counts) when the bar is empty, not 25 to 30 percent full, or the count is not 1 / 4. Helpers are
+-- which the gate counts) when the bar is empty, not 25 to 30 percent full, or the count is not 1 / 4. With the switch
+-- firstTwo (issue 4134) the goal is "Wash 2 cats": half full, "1 / 2" (scene FirstTwoGoal). Helpers are
 -- GoalCardFill.luau's, so both scenes judge the card the same way.
 local h = ...
 
@@ -211,39 +212,61 @@ local function check(id, count, ready, auto, button, wantBar)
 	end
 end
 
+-- The first goal's card with Suds' wash counted: the bar `low` to `high` full, the count and the words as given.
+local function firstGoal(low, high, countWords, goalWords)
+	local FirstLoudRules = h.UIShim.require("ReplicatedStorage.Shared.FirstLoudRules")
+	local head = FirstLoudRules.headStart(0, FirstLoudRules.GOAL_ID, true, true)
+	check(FirstLoudRules.GOAL_ID, head, nil, false, "Go", true)
+	local bar = piece("Bar")
+	local fill = bar and bar:FindFirstChild("Fill")
+	if not fill then
+		error("firstLoud: the first goal's bar does not show")
+	end
+	-- (barRound) the drawn width starts at the round end's circle; the share set is on the fill
+	local set = fill:GetAttribute("RoundFillShare")
+	local share = if type(set) == "number" then set else fill.Size.X.Scale
+	if share < low - 0.001 or share > high + 0.001 then
+		error(
+			string.format(
+				"firstLoud: the first goal's bar is %.0f%% full, not %.0f to %.0f",
+				share * 100,
+				low * 100,
+				high * 100
+			)
+		)
+	end
+	local count = piece("Count")
+	if not count or count.Text ~= countWords then
+		error("firstLoud: the count does not say " .. countWords)
+	end
+	local words = piece("Words")
+	if not words or words.Text ~= goalWords then
+		error("firstLoud: the goal does not say " .. goalWords)
+	end
+end
+
 return {
 	scenes = {
 		{
 			"FirstLoudGoal",
 			function()
 				h.flag("firstLoud", true)
-				local FirstLoudRules = h.UIShim.require("ReplicatedStorage.Shared.FirstLoudRules")
-				local head = FirstLoudRules.headStart(0, FirstLoudRules.GOAL_ID, true, true)
-				check(FirstLoudRules.GOAL_ID, head, nil, false, "Go", true)
-				local bar = piece("Bar")
-				local fill = bar and bar:FindFirstChild("Fill")
-				if not fill then
-					error("firstLoud: the first goal's bar does not show")
+				-- (firstTwo, issue 4134) in dev's switch state firstTwo is pinned on and the goal is two cats: the scene
+				-- below judges that card, so this one judges it the same way there
+				if pinned("firstTwo") then
+					firstGoal(0.5, 0.5, "1 / 2", "Wash 2 cats")
+				else
+					firstGoal(0.25, 0.3, "1 / 4", "Wash 4 cats")
 				end
-				-- (barRound) the drawn width starts at the round end's circle; the share set is on the fill
-				local set = fill:GetAttribute("RoundFillShare")
-				local share = if type(set) == "number" then set else fill.Size.X.Scale
-				if share < 0.25 - 0.001 or share > 0.3 + 0.001 then
-					error(
-						string.format(
-							"firstLoud: the first goal's bar is %.0f%% full, not 25 to 30",
-							share * 100
-						)
-					)
-				end
-				local count = piece("Count")
-				if not count or count.Text ~= "1 / 4" then
-					error("firstLoud: the count does not say 1 / 4")
-				end
-				local words = piece("Words")
-				if not words or words.Text ~= "Wash 4 cats" then
-					error("firstLoud: the goal does not say Wash 4 cats")
-				end
+			end,
+		},
+		{
+			-- (issue 4134, switch firstTwo) "Wash 2 cats" with Suds' wash counted: the bar half full, "1 / 2"
+			"FirstTwoGoal",
+			function()
+				h.flag("firstLoud", true)
+				h.flag("firstTwo", true)
+				firstGoal(0.5, 0.5, "1 / 2", "Wash 2 cats")
 			end,
 		},
 	},

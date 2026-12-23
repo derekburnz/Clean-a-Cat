@@ -20,6 +20,7 @@ local CounterRules = require(Shared:WaitForChild("CounterRules"))
 local CrateGoalRules = require(Shared:WaitForChild("CrateGoalRules"))
 local DoneCloseRules = require(Shared:WaitForChild("DoneCloseRules"))
 local FloorTrail = require(script.Parent.Parent:WaitForChild("Spa"):WaitForChild("FloorTrail"))
+local GoGoneRules = require(Shared:WaitForChild("GoGoneRules"))
 local GoTubRules = require(Shared:WaitForChild("GoTubRules"))
 local GoalVarietyRules = require(Shared:WaitForChild("GoalVarietyRules"))
 local GuideRules = require(Shared:WaitForChild("GuideRules"))
@@ -416,6 +417,36 @@ local function lineGo()
 	lineShow(GoTubRules.start(player:GetAttribute(CarryRules.ATTRIBUTE)))
 end
 
+-- (switch goGone, issue 4144; Derek 2026-12-23: "the arrow to find your gift stays pointing for a couple seconds even
+-- after already claimed") The place arrow Go last showed, or nil: it goes the moment its goal is done or, for the
+-- gift, the moment the gift is picked up (GoGoneRules), and not only when its GO_SECONDS run out.
+local spotGo: GoGoneRules.Shown? = nil
+local spotHooked = false -- the attributes are followed from the first such Go (with the switch off nothing is connected)
+
+local function spotCheck()
+	local shown = spotGo
+	if shown == nil then
+		return
+	end
+	if FloorTrail.target() ~= shown.spot then
+		spotGo = nil -- timed out, or another arrow took over: not ours any more
+		return
+	end
+	if
+		GoGoneRules.gone(
+			LiveFlags.isOn(GoGoneRules.FLAG),
+			shown,
+			player:GetAttribute(GuideRules.AT_ATTRIBUTE),
+			player:GetAttribute(GuideRules.READY_ATTRIBUTE),
+			player:GetAttribute(GoalVarietyRules.GIFT_ATTRIBUTE)
+		)
+	then
+		spotGo = nil
+		trailToken += 1 -- the arrow's timer stops
+		FloorTrail.hide()
+	end
+end
+
 local function go(id: string?)
 	local where = whereFor(id)
 	local window = JoinQuiet.goWindow(where.window, where.spot, LiveFlags.isOn)
@@ -455,6 +486,26 @@ local function go(id: string?)
 	-- (switch goalSlim, issue 2623) a slight line, and the small arrow over the first cat on the counter rather than
 	-- the customer's feet
 	FloorTrail.show(spot, nil, true)
+	-- (goGone) remembered, so the arrow goes in the same moment the goal is done or the gift is picked up
+	if LiveFlags.isOn(GoGoneRules.FLAG) then
+		spotGo = {
+			spot = spot,
+			gift = where.spot == "gift",
+			at = player:GetAttribute(GuideRules.AT_ATTRIBUTE),
+		}
+		if not spotHooked then
+			spotHooked = true
+			for _, name in
+				{
+					GoalVarietyRules.GIFT_ATTRIBUTE,
+					GuideRules.AT_ATTRIBUTE,
+					GuideRules.READY_ATTRIBUTE,
+				}
+			do
+				player:GetAttributeChangedSignal(name):Connect(spotCheck)
+			end
+		end
+	end
 	task.delay(GuideViewRules.GO_SECONDS, function()
 		-- only our own arrow: a tutorial step that pointed somewhere else since keeps its own
 		if mine == trailToken and FloorTrail.target() == spot then
@@ -509,6 +560,7 @@ function GuideController.Start()
 			lead() -- (hireLead)
 			checkGuide()
 			checkReady()
+			spotCheck() -- (goGone) nothing to do while no such Go is showing
 		end
 	end)
 	for _, flag in

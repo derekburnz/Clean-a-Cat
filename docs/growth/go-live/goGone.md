@@ -1,0 +1,1 @@
+- `goGone` (issue 4144): needs guideGo on (the gift part needs goalVariety). Client only, no remote or save change. May go live once it is on dev and the arrow to the "Find your gift" gift is seen to go as the gift is picked up.

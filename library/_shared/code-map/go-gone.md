@@ -1,0 +1,1 @@
+- Go's arrow to a place goes when its goal is done or the gift is picked up (goGone, issue 4144): `shared/GoGoneRules.luau`, `client/Controllers/GuideController.luau` (`spotGo`, `spotCheck`), `client/Controllers/GoalVarietyController.luau` (the box goes on the attribute's change), spec `tests/specs/GoGoneRules.spec.luau`.

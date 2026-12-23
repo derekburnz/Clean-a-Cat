@@ -224,6 +224,22 @@ return function()
 				expect(WashScreenRules.figureName("CleanACat_CarriedCat")).to.equal(false) -- the player's own
 				expect(WashScreenRules.figureName("CleanACat_WashRoom")).to.equal(false)
 			end)
+
+			it(
+				"sets the opening's kitten down under a name the wash screen leaves alone (sudsHop, issue 4130)",
+				function()
+					-- the bug: by his asset's name he is a figure, hidden the moment the room appears
+					local loaf = "CleanACat_Cat_Suds_Dirty_Loaf"
+					expect(WashScreenRules.figureName(loaf)).to.equal(true)
+					expect(WashScreenRules.SUDS_HOP_FLAG).to.equal("sudsHop")
+					expect(WashScreenRules.heldName(loaf, false)).to.equal(loaf)
+					-- the fix: he hops in as a customer's carried cat does, which is no figure
+					local name = WashScreenRules.heldName(loaf, true)
+					expect(name).to.equal(WashScreenRules.CARRIED)
+					expect(name).to.equal("CleanACat_CarriedCat")
+					expect(WashScreenRules.figureName(name)).to.equal(false)
+				end
+			)
 		end)
 	end)
 end

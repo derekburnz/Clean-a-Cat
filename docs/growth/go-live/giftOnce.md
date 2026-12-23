@@ -1,0 +1,1 @@
+- `giftOnce` (issue 4145): needs townGifts and crateMenu on. Client only, no remote or save change. May go live once it is on dev and a fresh save's first gift, a crate, shows the gift roll and no second crate pop up.

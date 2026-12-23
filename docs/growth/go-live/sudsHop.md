@@ -1,0 +1,1 @@
+- `sudsHop` (issue 4130): needs washScreen (the wash room that hid him); nothing else. May go live with the next live push once his hop is seen on dev.

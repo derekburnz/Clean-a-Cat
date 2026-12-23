@@ -9,6 +9,11 @@
 -- pass's card, where Buy asks the server for Roblox's prompt. It never opens anything by itself and is never a
 -- purchase in one tap.
 --
+-- boostBuyNow (issue 4135, Derek 2026-12-23: "should just prompt you with the buy for 5 robux right away not take
+-- you to this pop up"): the tap asks the server for Roblox's own purchase prompt for that pass at once (RequestPass,
+-- as the coinOffer card and busyBuy do) and no Shop opens. Roblox's prompt shows the price and asks the player to
+-- confirm, so it is still never a purchase in one tap.
+--
 -- Not in the first minutes: only once the tutorial is done (the Player attribute TutorialDone) and HIDE_SECONDS of
 -- this session have passed. Not while the launch coin offer (CoinOfferRules, switch coinOffer) holds the side spot
 -- with the same pass, so one offer shows at a time. Nothing random is sold, so no odds. Pure, so
@@ -20,6 +25,7 @@ local ShopViewRules = require(script.Parent:WaitForChild("ShopViewRules"))
 local CoinBoostViewRules = {}
 
 CoinBoostViewRules.FLAG = "coinBoostButton"
+CoinBoostViewRules.BUY_FLAG = "boostBuyNow" -- (issue 4135) a tap asks for the purchase prompt at once, no Shop
 CoinBoostViewRules.WINDOW = "CoinBoost" -- its HUD/SideButtons entry; a tap opens the Shop, not a window of its own
 CoinBoostViewRules.READY_ATTRIBUTE = "TutorialDone" -- Player attribute: the first session's tutorial has ended
 CoinBoostViewRules.HIDE_SECONDS = 180 -- of this session before it shows
@@ -34,6 +40,11 @@ export type Boost = {
 }
 
 type IsOn = (flag: string) -> boolean
+
+-- (boostBuyNow) Whether a tap asks for Roblox's purchase prompt at once instead of opening the Shop on the pass.
+function CoinBoostViewRules.buysNow(isOn: IsOn): boolean
+	return isOn(CoinBoostViewRules.FLAG) and isOn(CoinBoostViewRules.BUY_FLAG)
+end
 
 -- The pass the button offers now, or nil: its switch and passes on, the player ready, the session old enough, the
 -- launch offer not holding the same spot, and a rung the Shop offers now, priced, not owned and not greyed.
@@ -64,7 +75,9 @@ function CoinBoostViewRules.boost(
 				icon = card.icon,
 				price = card.price,
 				caption = ShopViewRules.priceText(card.price),
-				says = `{card.name} for {card.price} Robux: see it in the Shop`,
+				says = if CoinBoostViewRules.buysNow(isOn)
+					then `{card.name} for {card.price} Robux`
+					else `{card.name} for {card.price} Robux: see it in the Shop`,
 			}
 		end
 	end
