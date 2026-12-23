@@ -78,7 +78,7 @@ def main(theirs, old, out):
         sheet.paste(Image.open(path).convert("RGB"), (x, y + head))
     sheet.thumbnail((2400, 2400))
     sheet.save(out, optimize=True)
-    if os.path.getsize(out) > 1_900_000:                # pictures in git stay under 2 MB (library/MEDIA.md)
+    if os.path.getsize(out) > 1_900_000:                # pictures in git stay under 2 MB (library/_shared/media.md)
         sheet.quantize(colors=255, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE).save(out, optimize=True)
     print(out, os.path.getsize(out))
 

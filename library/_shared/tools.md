@@ -16,8 +16,8 @@ Paths: `tools/` means `games/clean-a-cat/tools/`, `wf` means `.github/workflows/
 | `library/_tools/links.py`, `skills.py`, `tools.py` | A library change: links resolve, every skill and every tool is routed (prepush runs all three) | `AGENTS.md` |
 | `library/_tools/readcost.py`, `library/_tools/paths.py` | The tidy pass, or after moving or deleting library files: what a fresh thread reads per area in KB, and backticked repo paths in the guides that no longer exist (report only; read a hit before changing it) | their headers, `docs/reviews/2026-12-23-icm-architect.md` |
 | `library/_tools/vault.py` | Which vault checks fit an issue; Review-QA's nightly vault update | `library/vault/README.md` |
-| `library/_tools/media.sh` | Getting a library folder's videos or big pictures back | `library/MEDIA.md` |
-| `library/_tools/pc-inbox.sh` | A file on Derek's PC (a video draft, takes, captures) must reach the shared folder: the PC session runs `send`, a cloud thread runs `get` into `work/<issue>-<name>/`. Up to 1.9 GB; the release is public, so private files are read with the device folder tools instead (issue 3670) | its header, `library/MEDIA.md` |
+| `library/_tools/media.sh` | Getting a library folder's videos or big pictures back | `library/_shared/media.md` |
+| `library/_tools/pc-inbox.sh` | A file on Derek's PC (a video draft, takes, captures) must reach the shared folder: the PC session runs `send`, a cloud thread runs `get` into `work/<issue>-<name>/`. Up to 1.9 GB; the release is public, so private files are read with the device folder tools instead (issue 3670) | its header, `library/_shared/media.md` |
 
 ## Cloud checks (`tools/cloudcheck/`, Node only, no Studio)
 
