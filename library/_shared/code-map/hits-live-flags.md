@@ -5,5 +5,5 @@
 - Dev. A merged switch turns on in dev when its publish lands unless `games/clean-a-cat/tools/opencloud/dev-switch-hold.txt` holds it, and the UI gate's dev sizes then draw every scene with it on (`games/clean-a-cat/tools/cloudcheck/uigate-checks.mjs`): a new switch can redden old scenes there.
 - About 400 files call `LiveFlags.isOn`: `isOn`, `resolve` and the attribute prefix keep their meaning. Spec: `games/clean-a-cat/tests/specs/LiveFlags.spec.luau`.
 **Does not hit** (do not open these for it):
-- Turning a switch on or off: that is a run of `.github/workflows/flags.yml`, not a code change (on live only on Derek's word).
+- Turning a switch on or off: that is a run of `.github/workflows/flags.yml`, not a code change (on live with the live push, `rules.md` section 5).
 - `games/clean-a-cat/src/server/Services/DataService.luau`: the switches' store is not the players' saves.

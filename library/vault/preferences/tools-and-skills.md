@@ -21,7 +21,7 @@ match: ["skill", "workflow", "prepush", "plugin", "usage", "tokens", "check.yml"
 - **QA he asks for again and again:** every menu on every device, a controller run through, and a deep QA of newly merged work when usage is spare. (2026-12-13, 2026-12-15, 2026-12-16)
 - **He tests in the published dev game, on a phone.** Keep dev published and current; after a publish, tell him to rejoin on a new server. (2026-12-08)
 - **Studio on his PC:** allowed again since 2026-12-17 (the 2026-12-11 stop is lifted); placement and publishing by Sync-Agent in batches, other PC work in its own task thread (2026-12-20).
-- **Usage:** simple issues on Sonnet; Fable for more task threads and for useful QA when usage is spare. Few messages between threads. Screenshots only for look issues. (2026-12-08, 2026-12-12, 2026-12-15)
+- **Usage:** simple issues on Sonnet; Fable for more task threads and for useful QA when usage is spare. Few messages between threads. Screenshots only for look issues. (2026-12-08, 2026-12-12, 2026-12-15) Newest: threads use a mix of Fable 5.2 and Opus 5.6 at high or extra high effort (2026-12-22, project instructions).
 - **Browser:** his desktop shows as "Browser 2 (Windows)". (2026-12-08)
 - **GitHub:** only `derekburnz`. Public repo: no secrets, player names, ids or money numbers. Check: [public-repo-leaks](../recurring/public-repo-leaks.md)
 - **Shared folder:** nothing loose at the top. Check: [shared-folder-top-level](../recurring/shared-folder-top-level.md)

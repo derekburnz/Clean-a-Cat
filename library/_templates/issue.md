@@ -26,7 +26,7 @@ Task:
 <what Derek or Review-QA does in the dev game to see it work; "not visible" for tools work>
 
 ### Simple
-<Yes: small, clear, one file or two; runs on Sonnet 5.5 | No: normal, runs on Opus 5.5 medium>
+<Yes: small, clear, one file or two | No: normal>
 
 ### Needs a live switch
 <switch key, or "no"; anything in the first session always needs one>
