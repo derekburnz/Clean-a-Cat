@@ -1,0 +1,1 @@
+- Go's arrow on a real counter cat (goRealCat, issue 4292): `shared/GoCatRules.luau`, `client/Controllers/GuideController.luau` (`place`, `lineCheck`), `client/Controllers/CarryController.luau` (`goCats`), spec `tests/specs/GoCatRules.spec.luau`.

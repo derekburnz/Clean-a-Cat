@@ -1,0 +1,1 @@
+- `awardsEarly` (issue 4296): needs `achievements` and `questPassAwards`. The Awards tab is in Quests from the moment Quests opens, not after 1 hour of play. May go live with the next live push after a check on dev.

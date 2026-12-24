@@ -1,0 +1,1 @@
+- `dryOwn` (issue 4284): the blow dry waits for the player and never dries the cat by itself. Needs `handDryer` and `dryHold`; `everyTip` on for the finger tip. Client only, nothing sent or saved. May go live with the next push once dev has it on.

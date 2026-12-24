@@ -20,6 +20,7 @@ local CounterRules = require(Shared:WaitForChild("CounterRules"))
 local CrateGoalRules = require(Shared:WaitForChild("CrateGoalRules"))
 local DoneCloseRules = require(Shared:WaitForChild("DoneCloseRules"))
 local FloorTrail = require(script.Parent.Parent:WaitForChild("Spa"):WaitForChild("FloorTrail"))
+local GoCatRules = require(Shared:WaitForChild("GoCatRules"))
 local GoGoneRules = require(Shared:WaitForChild("GoGoneRules"))
 local GoTubRules = require(Shared:WaitForChild("GoTubRules"))
 local GoalVarietyRules = require(Shared:WaitForChild("GoalVarietyRules"))
@@ -48,6 +49,8 @@ local Guide = {
 }
 
 local GuideController = {}
+
+local carry: any = nil -- CarryController, for the cats on the counter (goRealCat)
 
 local player = Players.LocalPlayer
 
@@ -136,6 +139,15 @@ local function place(spot: string): Vector3?
 	local crateAt = JoinQuiet.crateSpot(LiveFlags.isOn)
 	if spot == "crate" and crateAt == nil then
 		return nil
+	end
+	-- (goRealCat, issue 4292) a cat that really sits on the counter, never an empty mat; nil with none to take
+	if
+		spot == LINE_SPOT
+		and carry ~= nil
+		and LiveFlags.isOn(GoCatRules.FLAG)
+		and LiveFlags.isOn(CounterRules.FLAG)
+	then
+		return GoCatRules.pick(carry.goCats(), muddyPlace())
 	end
 	local ok, where = pcall(function(): Vector3
 		if spot == "jo" then
@@ -447,8 +459,14 @@ end
 -- on the next cat for GO_SECONDS; the moment any cat is in the arms it leaves the counter and points at the player's
 -- own tub, and it goes when that cat is in the tub (the wash starts) or back on the counter (GoTubRules).
 -- `phase`: where the arrow is now, nil with no such Go guiding; `spot`: the place it was shown at; `hooked`: the
--- attribute is followed, from the first such Go (with the switch off nothing is connected).
-local line = { phase = nil :: GoTubRules.Phase?, spot = nil :: Vector3?, hooked = false }
+-- attribute is followed, from the first such Go (with the switch off nothing is connected). `untilAt`: (goRealCat) the
+-- arrow follows the cats on the counter until then, nil when it does not.
+local line = {
+	phase = nil :: GoTubRules.Phase?,
+	spot = nil :: Vector3?,
+	hooked = false,
+	untilAt = nil :: number?,
+}
 
 local function lineEnd()
 	local spot = line.spot
@@ -504,7 +522,40 @@ local function lineGo()
 		line.hooked = true
 		player:GetAttributeChangedSignal(CarryRules.ATTRIBUTE):Connect(carryChanged)
 	end
-	lineShow(GoTubRules.start(player:GetAttribute(CarryRules.ATTRIBUTE)))
+	local phase = GoTubRules.start(player:GetAttribute(CarryRules.ATTRIBUTE))
+	line.untilAt = if phase == GoTubRules.CAT and LiveFlags.isOn(GoCatRules.FLAG)
+		then os.clock() + GuideViewRules.GO_SECONDS
+		else nil
+	lineShow(phase)
+end
+
+-- (switch goRealCat, issue 4292) While Go's arrow leads to a cat it stays on one that is there: it moves on when a
+-- helper takes that cat, goes with none left, and comes when the next one sits down.
+local function lineCheck()
+	local untilAt = line.untilAt
+	if untilAt == nil then
+		return
+	end
+	local shown = line.spot
+	if
+		os.clock() > untilAt
+		or player:GetAttribute(CarryRules.ATTRIBUTE) == CarryRules.ARMS
+		or (shown ~= nil and FloorTrail.target() ~= shown) -- another arrow took over
+	then
+		line.untilAt = nil
+		if line.phase == GoTubRules.CAT then
+			lineEnd()
+		end
+		return
+	end
+	local now = place(LINE_SPOT)
+	if now == nil then
+		if shown ~= nil then
+			lineEnd()
+		end
+	elseif GoCatRules.moved(shown, now) then
+		lineShow(GoTubRules.CAT)
+	end
 end
 
 -- (switch goGone, issue 4144; Derek 2026-12-23: "the arrow to find your gift stays pointing for a couple seconds even
@@ -538,6 +589,7 @@ local function spotCheck()
 end
 
 function go(id: string?)
+	line.untilAt = nil -- (goRealCat) this Go decides anew
 	local where = whereFor(id)
 	local window = JoinQuiet.goWindow(where.window, where.spot, LiveFlags.isOn)
 	-- (goArrow) the window opens even with its HUD button in the tray, and the arrow points at the button inside
@@ -617,7 +669,9 @@ end
 -- (stuckPointer, issue 2211) the stuck pointer's Go does what the goal card's Go does (StuckPointerController)
 GuideController.go = go
 
-function GuideController.Init(_controllers: { [string]: any }) end
+function GuideController.Init(controllers: { [string]: any })
+	carry = controllers.CarryController
+end
 
 function GuideController.Start()
 	player:GetAttributeChangedSignal(GuideRules.AT_ATTRIBUTE):Connect(refresh)
@@ -650,6 +704,7 @@ function GuideController.Start()
 			lead() -- (hireLead)
 			GuideController.check()
 			checkReady()
+			lineCheck() -- (goRealCat) nothing to do while no Go leads to a cat
 			spotCheck() -- (goGone) nothing to do while no such Go is showing
 		end
 	end)
@@ -663,6 +718,10 @@ function GuideController.Start()
 			GuideRules.EARLY_FLAG, -- (indexEarly) the Index goal in the gift hunt's place
 		}
 	do
+		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
+			:Connect(refresh)
+	end
+	for _, flag in GuideRules.GONE do -- a goal taken off the track: the card's count changes (issue 4291)
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
 			:Connect(refresh)
 	end
