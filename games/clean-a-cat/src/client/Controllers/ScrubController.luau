@@ -247,6 +247,9 @@ type Visit = {
 	-- (recapDryWord, issue 3148) this cat sat on the Blow Dryer's stool, or (handDryer, issue 3177) the hand Blow
 	-- Dryer dried him in the tub; looks only, never sent or saved
 	dried: boolean?,
+	-- (bowInPictures, issue 4165) the bow this cat wears since the bow step ("BowMintDouble"), for the recap's clean
+	-- picture; looks only, never sent or saved. nil before the bow, for the kitten and with the switch off.
+	worn: string?,
 }
 
 type Args = { n: number, [number]: any }
@@ -4301,6 +4304,11 @@ local function chooseBow(v: Visit, cat: Cat, bowId: string)
 		showCamera(v, true)
 		ScrubController.snapSoon(v)
 	end
+	-- (bowInPictures) the bow he wears now, for his pictures: the model BowFit put on, else the colour picked
+	local BowWornRules = require(Shared:WaitForChild("BowWornRules"))
+	v.worn = if LiveFlags.isOn(BowWornRules.FLAG)
+		then (BowWornRules.worn(cat.model) or bowId)
+		else nil
 	Moments.BowChosen:Fire(cat.model, bowId)
 	report("RequestPickBow", v, bowId)
 end
@@ -4806,6 +4814,7 @@ local function onCatReady(
 	startCat(v, asset, seat, rawId, if kind and not mascot then DirtRules.clean(rawDirt) else nil)
 	v.slow = rawSlow == true -- (starterSlow) the server's call for this cat
 	v.dried = nil -- (recapDryWord) set again only if this cat sits on the dryer
+	v.worn = nil -- (bowInPictures) set again at this cat's bow step
 	if v.dry ~= nil then
 		-- (dryHold, issue 3327) a new cat while the last one's dry still waited: the dryer goes with him
 		v.dry = nil
@@ -4993,6 +5002,9 @@ local function onPhotoPaid(rawId: unknown, _coins: unknown, _total: unknown, raw
 	local recap = RecapRules.clean(rawRecap)
 	if recap ~= nil and v.arrived ~= nil then
 		recap.arrived = v.arrived -- (recapBeforeAfter) the client's own note, never from the network
+	end
+	if recap ~= nil and v.worn ~= nil then
+		recap.worn = v.worn -- (bowInPictures) the client's own note, never from the network
 	end
 	if recap ~= nil and LiveFlags.isOn(RecapRules.DRY_WORD_FLAG) then
 		recap.dried = v.dried == true -- (recapDryWord) the client's own note, never from the network

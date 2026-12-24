@@ -69,6 +69,9 @@ export type Recap = {
 	-- (switch recapDryWord, issue 3148) whether this wash ran the Blow Dryer's sit: false makes the first row say
 	-- "Washed" alone. Set by the client (ScrubController) after clean; nil (switch off) keeps "Washed and dried".
 	dried: boolean?,
+	-- (switch bowInPictures, issue 4165) the bow tied on in this wash ("BowMintDouble": the colour picked and the
+	-- tier's look), for the clean picture. Set by the client (ScrubController) after clean; never from the server.
+	worn: string?,
 }
 
 -- The pay formula's lines for make; each 0 when not given.

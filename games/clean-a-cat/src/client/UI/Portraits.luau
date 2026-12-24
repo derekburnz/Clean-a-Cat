@@ -5,6 +5,7 @@
 -- larger.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local BowWornRules = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("BowWornRules"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
 local LiveFlags = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LiveFlags"))
@@ -20,6 +21,7 @@ Portraits.GLYPHS = {
 	Suds = "🐈",
 } :: { [string]: string }
 
+local PICTURE_SHARE = 0.92 -- the picture's side, of its tile's
 local TILE_TINT = 0.55 -- how far the stand-in tile's rarity colour is lightened toward white
 -- (epicLilac, issue 3583, Derek 2026-12-19: "make the epic background of circle look more purple then pink") the warm
 -- theme turned the pale Epic tile to blush; with the switch on an Epic tile keeps its lilac (WarmTheme KEEP_TAG)
@@ -86,7 +88,7 @@ function Portraits.draw(
 		label.BackgroundTransparency = 1
 		label.AnchorPoint = Vector2.new(0.5, 0.5)
 		label.Position = UDim2.fromScale(0.5, 0.5)
-		label.Size = UDim2.fromScale(0.92, 0.92)
+		label.Size = UDim2.fromScale(PICTURE_SHARE, PICTURE_SHARE)
 		label.Image = image
 		label.ScaleType = Enum.ScaleType.Fit
 		label.Parent = tile
@@ -100,6 +102,46 @@ function Portraits.draw(
 	end
 	tile.Parent = parent
 	return tile
+end
+
+-- (switch bowInPictures, issue 4165; Derek, 2026-12-23: "the bow is missing from pictures of cats") Draws the bow
+-- `bowId` ("BowMintDouble": the colour picked at the tub and the tier's look) on `tile`, a clean portrait of `cat`
+-- from Portraits.draw: the bow's own picture over the head's top corner, where and as big as the model wears it
+-- (BowWornRules.place). Returns the bow's label. Draws nothing, and returns nil, with the switch off, for no bow, for
+-- a cat that wears none (the kitten), on a stand-in tile (the bow's place is measured on the real picture) and while
+-- that bow's picture has no id or did not load.
+function Portraits.wear(tile: Frame, cat: string, bowId: string?): ImageLabel?
+	local old = tile:FindFirstChild(BowWornRules.NAME)
+	if old then
+		old:Destroy()
+	end
+	if bowId == nil or not LiveFlags.isOn(BowWornRules.FLAG) then
+		return nil
+	end
+	local place = BowWornRules.place(cat, bowId, PICTURE_SHARE)
+	local picture = tile:FindFirstChild("Image")
+	if place == nil or picture == nil then
+		return nil
+	end
+	local image = Portraits.IMAGES[BowWornRules.image(place.key)]
+	if image == nil or image == "" or Icons.hasFailed(image) then
+		return nil
+	end
+	local bow = Instance.new("ImageLabel")
+	bow.Name = BowWornRules.NAME
+	bow.BackgroundTransparency = 1
+	bow.AnchorPoint = Vector2.new(0.5, 0.5)
+	bow.Position = UDim2.fromScale(place.x, place.y)
+	bow.Size = UDim2.fromScale(place.size, place.size)
+	bow.Rotation = place.turn
+	bow.Image = image
+	bow.ScaleType = Enum.ScaleType.Fit
+	bow.ZIndex = (picture :: GuiObject).ZIndex + 1
+	bow.Parent = tile
+	Icons.onFail(bow, image, function()
+		bow:Destroy()
+	end)
+	return bow
 end
 
 -- (petFit, issue 3511) a crate pet's round picture in the Pets window: the whole pet, framed on its own size and fitted

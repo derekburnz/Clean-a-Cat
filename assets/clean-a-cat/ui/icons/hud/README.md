@@ -187,3 +187,11 @@ side, low and wide) and Idea (I have an idea: a lit gold light bulb with five ra
 mark. Checked at 256, 48, 28 and 24 px and as black silhouettes:
 `docs/concepts/clean-a-cat/2026-12-22-feedback-icons.png`. Gate PR
 3902, group upload run 51088832925: Stuck 109487196574251, Bug 78923496344895, Idea 98420296585104 (in `Icons.luau`).
+
+## Bow redrawn (issue 4187, 2026-12-23)
+
+`CleanACat_Icon_Hud_Bow` was two round puffed balls with a knot and two legs: Derek, "the pink bow icon looks a
+little funny", and its black shape could be misread. It is now a flat ribbon bow: two loops pinched at a square knot
+and flaring out, a crease in each, two short tails with a V cut, nothing round. Checked at 48, 36 and 24 px beside
+Sponge, Brush, Perfume and Camera and as a black shape. `Icons.IMAGES.Bow` keeps the old upload until Review-QA has
+gated this file and it is uploaded under the group; then the id changes in one line.

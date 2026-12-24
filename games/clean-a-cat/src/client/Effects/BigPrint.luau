@@ -28,6 +28,7 @@
 -- the print's end and is gone GONE_BY before it, so it has left before the recap card draws (at the print's end with
 -- washFinal). If a recap card or strip shows sooner (an older card timing) it hides that frame. No timing changes.
 --   BigPrint.kindOf(name, mascot, attribute) -> string   pure: which cat a wash model is ("" when unknown)
+--   BigPrint.wornBy(cat) -> string?                (bowInPictures, issue 4165) the bow that cat wears, for the photo
 --   BigPrint.note(cat)                             the cat in the tub now (EffectsController)
 --   BigPrint.show(layer, from, still, gone?) -> Handle    draws it; handle.step(t, out) each frame
 local BigPrint = {}
@@ -180,6 +181,17 @@ function BigPrint.kindOf(name: string, mascot: boolean, attribute: any): string
 	return string.match(name, "^CleanACat_Cat_([%w]+)_") or ""
 end
 
+-- (bowInPictures) The bow id on the bow model `cat` wears ("BowMintDouble", Spa/BowFit's WornBow), nil when none.
+function BigPrint.wornBy(cat: Instance?): string?
+	if cat == nil or not cat:IsDescendantOf(game) then
+		return nil
+	end
+	local BowWornRules = require(
+		game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("BowWornRules")
+	) :: any
+	return BowWornRules.worn(cat)
+end
+
 local noted: Model? = nil
 
 function BigPrint.note(cat: Model)
@@ -276,7 +288,9 @@ function BigPrint.show(layer: ScreenGui, from: Vector2, still: boolean, gone: bo
 		kind =
 			BigPrint.kindOf(cat.Name, cat:GetAttribute("Mascot") == true, cat:GetAttribute("Cat"))
 	end
-	Portraits.draw(kind, CatRules.rarityOf(kind) or "Common", picture)
+	local tile = Portraits.draw(kind, CatRules.rarityOf(kind) or "Common", picture)
+	-- (bowInPictures, issue 4165) the photo shows the bow he wears: Spa/BowFit's model in his head names it
+	Portraits.wear(tile, kind, BigPrint.wornBy(cat))
 
 	-- the undeveloped photo: a dark sheet over the picture that clears
 	local dark = Instance.new("Frame")
