@@ -1,0 +1,5 @@
+# Join check (joincheck.mjs, issue 4241): windows that may be open with no tap, or findings with an open issue.
+# One line each: <state>:<seconds>:<Window> <why, with the issue number>
+#   state is new or returning, seconds is 5, 30 or 240 (the look that found it). Listed here it warns and does not fail.
+# The only window the rule lets open by itself is the notification opt-in after the tutorial and 3 minutes
+# (library/vault/recurring/menu-opens-by-itself.md); it is not a window of UI.windowNames today, so nothing is listed.
