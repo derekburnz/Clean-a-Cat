@@ -200,6 +200,7 @@ bash "$GAME/tools/check-sizes-test.sh"
 bash "$GAME/tools/event-names-check.sh"
 bash "$GAME/tools/automerge-test.sh"
 bash "$GAME/tools/publish-watch-test.sh"
+bash "$GAME/tools/full-watch-test.sh"
 bash "$GAME/tools/vault-checks.sh" --selftest
 node uigate-switch-test.mjs
 echo "== strict types"

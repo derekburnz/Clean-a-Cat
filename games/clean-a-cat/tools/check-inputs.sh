@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Prints one hash of every file the check gate and the tests can read, at the commit checked out (HEAD).
+# Prints one hash of every file the check gate and the tests can read, at the commit checked out (HEAD), or at the
+# commit given as the one argument (tools/full-pass.sh and the full check watch ask about commits of main).
 #
 # .github/workflows/check.yml names its "already passed" markers after it: two commits with the same hash hold the
 # very same files for the checks, so the second one need not run them again. The hash covers every file in the repo
@@ -12,6 +13,6 @@ cd "$(git rev-parse --show-toplevel)"
 # shellcheck source=../../../.github/scripts/docs-paths.sh
 source .github/scripts/docs-paths.sh
 # git ls-tree prints "mode type sha<TAB>path"; the path part is matched against DOCS_RE (its ^ becomes the tab).
-git ls-tree -r HEAD |
+git ls-tree -r "${1:-HEAD}" |
 	grep -v -E "$(printf '\t')${DOCS_RE#^}" |
 	git hash-object --stdin
