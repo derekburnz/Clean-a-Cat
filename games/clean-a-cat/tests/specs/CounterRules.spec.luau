@@ -87,6 +87,15 @@ return function()
 			expect(CounterRules.pieceShown(6, 0 / 0)).to.equal(true)
 		end)
 
+		it("keeps every mat shown while matStay is on, off at first (issue 4192)", function()
+			expect(table.find(LiveFlags.KEYS, CounterRules.MAT_STAY_FLAG)).to.be.ok()
+			expect(LiveFlags.OFF_BY_DEFAULT[CounterRules.MAT_STAY_FLAG]).to.equal(true)
+			expect(CounterRules.matsHide(true, false)).to.equal(true) -- as before
+			expect(CounterRules.matsHide(true, true)).to.equal(false) -- matStay wins
+			expect(CounterRules.matsHide(false, true)).to.equal(false)
+			expect(CounterRules.matsHide(false, false)).to.equal(false)
+		end)
+
 		it(
 			"hides an empty place's mat only behind emptyMatHide, off at first (issue 3131)",
 			function()

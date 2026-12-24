@@ -43,6 +43,7 @@ local GoalCardRules = require(Shared:WaitForChild("GoalCardRules"))
 local GuideRules = require(Shared:WaitForChild("GuideRules"))
 local GuideViewRules = require(Shared:WaitForChild("GuideViewRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+local MainQuestRules = require(Shared:WaitForChild("MainQuestRules"))
 local QuestViewRules = require(Shared:WaitForChild("QuestViewRules"))
 
 --   QuestTracker.onGuidePress(fn)    (guideClaim, guideGo; issues 1895 and 1894) fn(kind, id) when the player presses the
@@ -361,11 +362,101 @@ local function snug(p: Parts)
 	p.tap.Size = if on then size else UDim2.fromScale(1, 1)
 end
 
+-- (switch mainQuest, issue 4175) The card's heading for `step`: "Goal 5 / 24" or "Next goal", and with the switch on
+-- "Main Quest 5 / 24" in the forms MainQuestRules gives, longest first.
+local function headsOf(step: GuideViewRules.Line, isStarted: boolean): { MainQuestRules.Head }
+	return MainQuestRules.heads(
+		if isStarted then step.place else nil,
+		if isStarted then step.total else nil,
+		LiveFlags.isOn
+	)
+end
+
+-- (mainQuest) `head` shares its line with the coin chip `reward` at its right end. Shows the first form whose widest
+-- words end clear of the chip, the last form if none does. One form (the switch off): nothing to do. The chip is
+-- taken at its widest too, with the largest reward on the guide's list in it, so one form serves the whole list and
+-- the heading does not change from one goal to the next. The chip sizes itself a layout pass after its words are
+-- set, so the card's build runs this again when the chip moves.
+local HEAD_CLEAR = 8 -- design px between the heading's words and the chip: a count that only just fits looks squeezed
+type Fit = { reward: GuiObject, rewardText: TextLabel, heads: { MainQuestRules.Head } }
+local fitting: { [TextLabel]: Fit } = {}
+local fitBusy = false
+local listRewards: { string }? = nil -- each different reward on the guide's list, found once per redraw
+
+local function rewardsOnList(): { string }
+	local found = listRewards
+	if found then
+		return found
+	end
+	local list: { string } = {}
+	for index = 1, #GuideRules.PATH do
+		local line = GuideViewRules.line(GuideRules.PATH_BASE + index, 0)
+		if line and not table.find(list, line.reward) then
+			table.insert(list, line.reward)
+		end
+	end
+	listRewards = list
+	return list
+end
+
+local function fitHead(head: TextLabel, fit: Fit, scale: number)
+	local heads = fit.heads
+	if #heads < 2 then
+		fitting[head] = nil
+		return
+	end
+	fitting[head] = fit
+	if fitBusy then
+		return
+	end
+	fitBusy = true
+	local reward, rewardText = fit.reward, fit.rewardText
+	local picked = heads[#heads]
+	if reward.AbsoluteSize.X > 0 then
+		-- the chip with the list's widest reward in it: what is round its words, plus those words as drawn
+		local round = reward.AbsoluteSize.X - rewardText.AbsoluteSize.X
+		local says = rewardText.Text
+		local wide = rewardText.TextBounds.X
+		for _, other in rewardsOnList() do
+			if #other >= #says and other ~= says then
+				rewardText.Text = other
+				wide = math.max(wide, rewardText.TextBounds.X)
+			end
+		end
+		rewardText.Text = says
+		local chipStarts = reward.AbsolutePosition.X + reward.AbsoluteSize.X - round - wide
+		for _, form in heads do
+			head.Text = form.widest -- measured as drawn: a larger Roblox text size draws wider than a measure says
+			if head.AbsolutePosition.X + head.TextBounds.X <= chipStarts - HEAD_CLEAR * scale then
+				picked = form
+				break
+			end
+		end
+	end
+	head.Text = picked.words
+	fitBusy = false
+end
+
+-- (mainQuest) The chip beside `head` grew, shrank or moved: pick the heading's form again.
+local function refitOn(head: TextLabel, reward: GuiObject)
+	local function again()
+		local p = parts
+		local now = fitting[head]
+		if p and now then
+			fitHead(head, now, p.scale.Scale)
+		end
+	end
+	reward:GetPropertyChangedSignal("AbsoluteSize"):Connect(again)
+	reward:GetPropertyChangedSignal("AbsolutePosition"):Connect(again)
+end
+
 local function redraw()
 	local p = parts
 	if p == nil then
 		return
 	end
+	table.clear(fitting) -- (mainQuest) a heading drawn below asks for its fit again
+	listRewards = nil
 	local view = QuestViewRules.tracker(entries)
 	local shown = QuestTracker.isShown()
 	p.holder.Visible = shown
@@ -474,11 +565,9 @@ local function redraw()
 		for _, row in p.rows do
 			row.frame.Visible = false
 		end
-		local header = if isStarted then GettingStartedViewRules.header(step) else nil
+		local heads = headsOf(step, isStarted)
 		GoalCard.draw(p.fill, {
-			header = if header
-				then `{GettingStartedViewRules.TITLE} {header}`
-				else GuideViewRules.TITLE,
+			header = heads[1].words,
 			reward = step.reward,
 			picture = GuideViewRules.pictureOf(step, LiveFlags.isOn),
 			words = step.text,
@@ -493,18 +582,26 @@ local function redraw()
 		if rim then
 			rim.Enabled = true
 		end
+		fitHead(
+			p.fill.header,
+			{ reward = p.fill.reward, rewardText = p.fill.rewardText, heads = heads },
+			p.scale.Scale
+		)
 		announce()
 		return
 	end
 	if step then
 		-- (guideQuest) one step: its picture, its words and count, and the coins it pays in the title line
 		p.title.Visible = true
-		local header = if isStarted then GettingStartedViewRules.header(step) else nil
-		p.title.Text = if header
-			then `{GettingStartedViewRules.TITLE} {header}`
-			else GuideViewRules.TITLE
+		local heads = headsOf(step, isStarted)
+		p.title.Text = heads[1].words
 		p.rest.Visible = false
 		p.rewardText.Text = step.reward
+		fitHead(
+			p.title,
+			{ reward = p.reward, rewardText = p.rewardText, heads = heads },
+			p.scale.Scale
+		)
 		local row = p.rows[1]
 		row.frame.Visible = true
 		row.pic.Visible = true
@@ -905,6 +1002,7 @@ function QuestTracker.build(root: Instance)
 			"hudQuick",
 			GoalAutoRules.FLAG,
 			GoalCardRules.FLAG,
+			MainQuestRules.FLAG,
 		}
 	do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. name)
@@ -915,6 +1013,8 @@ function QuestTracker.build(root: Instance)
 	do
 		player:GetAttributeChangedSignal(name):Connect(redraw)
 	end
+	refitOn(title, reward) -- (mainQuest) these pieces last as long as the HUD, so the hooks are made once
+	refitOn(fill.header, fill.reward)
 	card:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
 		local p = parts
 		if p and LiveFlags.isOn(QuestTracker.SNUG_FLAG) then

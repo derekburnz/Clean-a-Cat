@@ -24,6 +24,8 @@ local SignDecorRules = require(Shared:WaitForChild("SignDecorRules"))
 local Wallet = require(Shared:WaitForChild("Wallet"))
 
 local UI = require(script.Parent.Parent:WaitForChild("UI"))
+-- (equipNow, issue 4186) the Equip now button on a new look's pop up: it is told each wear state and sends its taps here
+local EquipNow = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("EquipNow"))
 
 local CosmeticsController = {}
 
@@ -109,7 +111,14 @@ function CosmeticsController.Init(_controllers: { [string]: any }) end
 function CosmeticsController.Start()
 	Remotes.event(PassWearRules.STATE_REMOTE).OnClientEvent:Connect(function(raw: unknown)
 		wear = if type(raw) == "table" then PassWearRules.cleanState(raw) else nil
+		EquipNow.seen(wear) -- (equipNow) a look owned now and not before is new
 		refresh()
+	end)
+	-- (equipNow) a tap on Equip now goes out through the one wear path, as a tap on the look's tile does
+	EquipNow.onWear(function(kind: string, item: string)
+		if on() and wear ~= nil and table.find(PassWearRules.KINDS, kind) then
+			Remotes.event(PassWearRules.REMOTE):FireServer(kind, item)
+		end
 	end)
 	UI.onCosmeticsWear(function(kind: string, item: string)
 		if kind == PatternLookRules.BUY_KIND then

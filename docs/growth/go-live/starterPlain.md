@@ -1,0 +1,1 @@
+- `starterPlain` (issue 4190): needs nothing (client only; the plain Midas picture is the whole-pet portrait already in the game). May go live with the next live push once seen on dev.

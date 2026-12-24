@@ -20,6 +20,9 @@
 -- (rewardBurst, issue 2568; Derek: "not such a stale popup vfx/animation") every other pop is a white card rimmed in
 -- pink: it bounces in, pink and white rays and a glow grow behind the item, the item pops and settles, sparkles and
 -- confetti burst, the numbers count up and a soft sound plays (Effects/RewardBurst, RewardBurstRules). A tap closes it.
+-- (equipNow, issue 4186; Derek: "give an equip now button that equips it and closes the pop up") a pop up for a new
+-- look that is not on yet has a green "Equip now" button with the look's picture over "Tap to close" (UI/EquipNow):
+-- a tap puts the look on and closes the pop up; a tap anywhere else still only closes it. Never on the pet card.
 --
 --   local close = RewardPop.show(root, pop, picture, onClosed, card?, sound?)
 local ContextActionService = game:GetService("ContextActionService")
@@ -38,6 +41,9 @@ local CrateFlowRules =
 local CrateReveal =
 	require(script.Parent.Parent:WaitForChild("Effects"):WaitForChild("CrateReveal"))
 local DeviceWords = require(script.Parent:WaitForChild("DeviceWords"))
+local EquipNow = require(script.Parent:WaitForChild("EquipNow"))
+local EquipNowRules =
+	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("EquipNowRules"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
 local LiveFlags = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LiveFlags"))
@@ -91,6 +97,11 @@ local LIVELY_ROOM = 1.75 -- the rays' room against the picture
 local LIVELY_WIDE = 420 -- design px: the card's words
 local LIVELY_PAD = 20
 local LIVELY_RIM = 6
+-- (equipNow, issue 4186) the Equip now button: design px, never under the 44 px tap floor
+local EQUIP = Vector2.new(250, 58)
+local EQUIP_MIN = Vector2.new(200, 48) -- screen px
+local EQUIP_TEXT = 28
+local EQUIP_TEXT_MIN = 19 -- screen px
 
 -- The rarity a notice names at the start of its second line ("Common, +5% on your tips"), if any.
 local function rarityOf(sub: string): string?
@@ -499,6 +510,74 @@ function RewardPop.show(
 
 	local closed = false
 	local close: () -> ()
+	-- (equipNow, issue 4186) the Equip now button for a new look that is not on, over "Tap to close". It is drawn
+	-- when the look came just before the pop up, or lands while the pop up is young (a pack's looks come a frame
+	-- after its notice). With the switch off nothing here runs past the first check.
+	local equipLooks: { EquipNowRules.Look }? = nil
+	local equipButton: TextButton? = nil
+	local stopEquipWatch: (() -> ())? = nil
+	-- on a controller the button holds the selection ring, so A is seen to press it
+	local function selectEquip()
+		local button = equipButton
+		if button and Comfort.input() == Enum.PreferredInput.Gamepad then
+			pcall(function()
+				GuiService.SelectedObject = button
+			end)
+		end
+	end
+	local function addEquip()
+		if closed or equipLooks ~= nil or back.Parent == nil then
+			return
+		end
+		local looks = EquipNow.offer()
+		if #looks == 0 then
+			return
+		end
+		equipLooks = looks
+		local tall = math.max(EQUIP_MIN.Y, math.floor(EQUIP.Y * scale))
+		local button = EquipNow.button(stack, looks, {
+			wide = math.max(EQUIP_MIN.X, math.floor(EQUIP.X * scale)),
+			tall = tall,
+			text = math.max(EQUIP_TEXT_MIN, math.floor(EQUIP_TEXT * scale)),
+			picture = math.floor(tall * 0.72),
+		})
+		button.LayoutOrder = 4
+		button.ZIndex = 53
+		for _, d in button:GetDescendants() do
+			if d:IsA("GuiObject") then
+				(d :: GuiObject).ZIndex = 54
+			end
+		end
+		local hint = hintLabel
+		if hint then
+			hint.LayoutOrder = 5
+		end
+		equipButton = button
+		button.Activated:Connect(function()
+			if closed then
+				return
+			end
+			equipLooks = nil -- worn, so the close below does not forget them unsent
+			EquipNow.wear(looks)
+			close()
+		end)
+		selectEquip()
+	end
+	if card == nil and EquipNow.on() then
+		addEquip()
+		stopEquipWatch = EquipNow.watch(function()
+			if os.clock() - began <= EquipNowRules.LATE then
+				addEquip()
+			end
+		end)
+		back.Destroying:Connect(function()
+			local stop = stopEquipWatch
+			if stop then
+				stopEquipWatch = nil
+				stop()
+			end
+		end)
+	end
 	-- (padGaps) A and B close it on a controller; the selection behind it is let go so A never presses the HUD
 	local padAction: string? = nil
 	local function unbindPad()
@@ -520,9 +599,16 @@ function RewardPop.show(
 			function(
 				_name: string,
 				state: Enum.UserInputState,
-				_input: InputObject
+				input: InputObject
 			): Enum.ContextActionResult
 				if state == Enum.UserInputState.Begin then
+					-- (equipNow) A presses the Equip now button when there is one; B only closes
+					local button = equipButton
+					local looks = equipLooks
+					if input.KeyCode == Enum.KeyCode.ButtonA and button and looks then
+						equipLooks = nil
+						EquipNow.wear(looks)
+					end
 					close()
 				end
 				return Enum.ContextActionResult.Sink
@@ -534,6 +620,7 @@ function RewardPop.show(
 		)
 		-- a newer pop takes this one's layer away without closing it: never leave A and B bound
 		back.Destroying:Connect(unbindPad)
+		selectEquip() -- (equipNow) the selection let go above goes to the Equip now button
 	end
 	close = function()
 		if closed then
@@ -541,6 +628,21 @@ function RewardPop.show(
 		end
 		closed = true
 		unbindPad()
+		-- (equipNow) closed with the plain close: the look stays off and is not offered on the next pop up
+		local unworn = equipLooks
+		if unworn then
+			equipLooks = nil
+			EquipNow.drop(unworn)
+		end
+		local stopWatch = stopEquipWatch
+		if stopWatch then
+			stopEquipWatch = nil
+			stopWatch()
+		end
+		local equip = equipButton
+		if equip then
+			equip.Active = false
+		end
 		local burst = stopBurst
 		if burst then
 			stopBurst = nil

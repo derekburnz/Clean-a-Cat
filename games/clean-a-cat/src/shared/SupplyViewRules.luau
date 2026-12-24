@@ -5,6 +5,8 @@
 --
 --   SupplyViewRules.PICTURES[item]          the item's picture (an Icons name), so a child who cannot read knows it
 --   SupplyViewRules.count(uses)             "x7"
+--   SupplyViewRules.widestCount(held, items) the count with the most letters among these items' counts, so the
+--                                           window can give every row's count one column (supplyCountByUse)
 --   SupplyViewRules.pack(item)              "10 for 120", or nil for an item that is not sold (the Silk Ribbon)
 --   SupplyViewRules.bombOdds(chances)       the bomb's split among Rare and rarer at these customer chances, in
 --                                           tenths of a percent that add to 100: { { rarity, percent } }
@@ -19,6 +21,8 @@ local SupplyRules = require(script.Parent:WaitForChild("SupplyRules"))
 local SupplyViewRules = {}
 
 SupplyViewRules.WINDOW = "Supplies"
+-- Switch supplyCountByUse (issue 4203): the held count stands right beside the Use button (UI/SupplyWindow).
+SupplyViewRules.COUNT_FLAG = "supplyCountByUse"
 
 local PICTURES: { [string]: string } = {
 	BubbleShampoo = "SupplyShampoo",
@@ -30,6 +34,17 @@ SupplyViewRules.PICTURES = table.freeze(PICTURES)
 
 function SupplyViewRules.count(uses: number): string
 	return `x{math.max(0, math.floor(uses))}`
+end
+
+function SupplyViewRules.widestCount(held: { [string]: number }, items: { string }): string
+	local widest = SupplyViewRules.count(0)
+	for _, item in items do
+		local say = SupplyViewRules.count(held[item] or 0)
+		if #say > #widest then
+			widest = say
+		end
+	end
+	return widest
 end
 
 function SupplyViewRules.pack(item: string, big: boolean?): string?

@@ -1,0 +1,1 @@
+- Counter mats always shown (switch `matStay`, issue 4192; replaces the empty mat hiding of `emptyMatHide`, issue 3131): `server/Services/CounterMatService.luau`, `shared/CounterRules.luau` (`MAT_STAY_FLAG`, pure `matsHide`); spec `tests/specs/CounterRules.spec.luau`.
