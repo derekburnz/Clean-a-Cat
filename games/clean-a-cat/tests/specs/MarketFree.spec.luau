@@ -1,11 +1,11 @@
 --!strict
 return function()
-	local Shared = game:GetService("ReplicatedStorage").Shared
-	local GoalVarietyRules = require(Shared.GoalVarietyRules)
-	local GuideRules = require(Shared.GuideRules)
-	local LiveFlags = require(Shared.LiveFlags)
-	local SupplyRules = require(Shared.SupplyRules)
-	local TownStallRules = require(Shared.TownStallRules)
+	local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
+	local GoalVarietyRules = require(Shared:WaitForChild("GoalVarietyRules"))
+	local GuideRules = require(Shared:WaitForChild("GuideRules"))
+	local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+	local SupplyRules = require(Shared:WaitForChild("SupplyRules"))
+	local TownStallRules = require(Shared:WaitForChild("TownStallRules"))
 
 	local NEEDS = {
 		TownStallRules.FREE_FLAG,
