@@ -1,0 +1,1 @@
+- Blow dry never finishes by itself, 2026-12-24 (issue 4284, switch `dryOwn`, needs handDryer and dryHold): `shared/DryStepRules.luau` blowing; `client/Controllers/ScrubController.luau` the dry Heartbeat; specs `tests/specs/DryStepRules.spec.luau`.

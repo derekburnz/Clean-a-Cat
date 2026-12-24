@@ -27,7 +27,9 @@ return function()
 
 		it("two level 2 washes finish the goal Wash 2 muddy cats", function()
 			local function isOn(flag: string): boolean
-				return flag ~= GuideRules.LEVELS_FLAG and flag ~= GuideRules.END_FLAG
+				return flag ~= GuideRules.LEVELS_FLAG
+					and flag ~= GuideRules.END_FLAG
+					and flag ~= GuideRules.GONE.dirty1 -- (issue 4291) takes the goal off
 			end
 			local at = GuideRules.VARIETY_BASE
 				+ (function(): number
