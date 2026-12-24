@@ -1,0 +1,1 @@
+- "Main Quest" name for the guide's goals (switch `mainQuest`, issue 4175): the words `src/shared/MainQuestRules.luau` (spec `tests/specs/MainQuestRules.spec.luau`); read by `src/client/UI/HUD/QuestTracker.luau` (the two header lines in `redraw`) and `src/client/UI/StuckPointer.luau` (`show`); gate scenes `tools/cloudcheck/uigate-scenes/MainQuest.luau`.
