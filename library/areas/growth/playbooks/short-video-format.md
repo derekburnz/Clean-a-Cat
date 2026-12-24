@@ -57,7 +57,7 @@ Derek, 2026-12-22: "make sure to make game name obvious in descriptions of video
 
 ## Voice
 - A free local text-to-speech voice is fine as the default. Pick one voice and keep it for every line and every video.
-- The "In this town" trend narrator is ElevenLabs Adam with its "Alien" voice effect (higher, with a wobble). The free match the first game's owner picked by ear: Kokoro `am_adam` raised 4 semitones with a 0.08 wobble (`story-kit/src/kokoro_voice.py` defaults). Never clone a real person's voice.
+- The "In this world" and "In this town" trend narrator: no creator has said which voice it is. The guides that name one say ElevenLabs Adam, read at a normal pace and then played about 1.3 times faster like a tape, so pitch and pace rise together (checked 2026-12-23, [trend voice notes](../trend-voice-2026-12-23.md)). Our free way to that sound is `videos/engine/voice6.py`: a Kokoro voice with misaki phonemes, raised 3 semitones by playback rate alone, one gain, no compressor on the voice. The older match (Kokoro `am_adam` up 4 semitones with a wobble, `story-kit/src/kokoro_voice.py`) is what Derek heard as "a little reverbed and not proper english". Never clone a real person's voice.
 - Put half a second before the first word (the story kit's assemble step does it), or the opening line is lost as the video starts.
 - The voice sits clearly over the music: the assemble step compresses it to about -11 LUFS overall.
 - A paid voice needs the owner's OK, and its plan must allow commercial use. Free tiers often do not.
