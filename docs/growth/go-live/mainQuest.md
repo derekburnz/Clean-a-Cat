@@ -1,0 +1,1 @@
+- `mainQuest` (issue 4175): the goal card and the stuck pointer say "Main Quest" in place of "Goal" and "Next goal". Words only; needs nothing. May go live with the next live push once seen on dev.

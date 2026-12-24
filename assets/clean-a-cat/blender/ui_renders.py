@@ -13,6 +13,10 @@ Python with Pillow) trims them, adds the ink outline and writes the finals and t
   portrait_Pet_<Name>.png                        each crate pet's face with its head piece (#883)
   portrait_PetWhole_<Name>.png                   each crate pet whole, framed on its own size, for a round frame
                                                  (#3511): wings, fans and tall crowns never cut off
+  bowworn_<Colour><Look>.png                     each bow as a cat wears it, seen as a portrait sees it (#4165), for
+                                                 the game to draw over a clean portrait; Golden also without its fan
+  bowworn_places (no picture)                    where each cat's portrait wears that bow: writes the game's
+                                                 src/shared/BowWornPlaces.luau
   icon_<Model name without CleanACat_>.png       one three-quarter picture of each model in ICONS
   pin_Town<Station>.png                          each Bubble Square station for its pin on the town map (#2048):
                                                  the station by itself from the front right, one look at a time
@@ -157,18 +161,141 @@ def portrait(name, mat, out, dirty=False, level=None):
     else:                                             # no hip bag (#2378): the crop would show only a sliver of it
         objs = cats.build_cat(name, mat, spec={**cats.spec_of(name), "bag": None}, body="sit")
     bpy.context.view_layer.update()
-    head = [o for o in objs if o.name.endswith(("_Head", "_EarL", "_EarR", "_Eye1", "_Eye2"))]
-    lo, hi = common.bounds(head)
-    lo = Vector((lo.x, lo.y, lo.z - (hi.z - lo.z) * 0.34))
-    worn = [o for o in objs if o.get("rides") == "Head"]      # a special cat's head piece is part of its picture,
-    if worn:                                                  # so less chest shows and the face stays big
-        wlo, whi = common.bounds(worn)
-        lo = Vector((min(lo.x, wlo.x), min(lo.y, wlo.y), lo.z + (hi.z - lo.z) * 0.1))
-        hi = Vector((max(hi.x, whi.x), max(hi.y, whi.y), max(hi.z, whi.z)))
+    lo, hi = _portrait_focus(objs)      # a special cat's head piece is part of its picture, so less chest shows
     path = os.path.join(out, f"portrait_{name}{'_Dirty' if dirty else ''}{level or ''}.png")
     shot(objs, path, PORTRAIT_RAW, PORTRAIT_VIEW, focus=(lo, hi), pad=1.1)
     _clear()
     return path
+
+
+def _portrait_focus(objs):
+    """The box a cat's portrait is framed on (portrait): the head with its ears and a third of its height of chest,
+    and a special cat's head piece."""
+    head = [o for o in objs if o.name.endswith(("_Head", "_EarL", "_EarR", "_Eye1", "_Eye2"))]
+    lo, hi = common.bounds(head)
+    lo = Vector((lo.x, lo.y, lo.z - (hi.z - lo.z) * 0.34))
+    worn = [o for o in objs if o.get("rides") == "Head"]
+    if worn:
+        wlo, whi = common.bounds(worn)
+        lo = Vector((min(lo.x, wlo.x), min(lo.y, wlo.y), lo.z + (hi.z - lo.z) * 0.1))
+        hi = Vector((max(hi.x, whi.x), max(hi.y, whi.y), max(hi.z, whi.z)))
+    return lo, hi
+
+
+# The bow in a washed cat's picture (#4165; the owner, 2026-12-23: "the bow is missing from pictures of cats"). The
+# game draws one of these over the cat's clean portrait, so 123 cats need 15 pictures, not 1,845. Each is the bow
+# model alone, leaned as every cat wears it (cats.BOW_TIP) and seen as a portrait sees a cat (PORTRAIT_VIEW). A cat
+# with a head piece wears the Golden bow without its fan (the game's BowFit), so that bow has a second picture.
+WORN_PAD = 1.16                    # room round the bow for the ink outline (ui_compose.OUTLINE of the picture)
+WORN_BOWS = [(a, True) for a in ICONS if a.startswith("CleanACat_Bow_")]
+WORN_BOWS += [(a, False) for a, _fan in WORN_BOWS if a.endswith("Golden")]
+PLACES_LUAU = os.path.join(HERE, "..", "..", "..", "games", "clean-a-cat", "src", "shared", "BowWornPlaces.luau")
+
+
+def _axes(view):
+    az, el = (math.radians(v) for v in view)
+    back = Vector((math.sin(az) * math.cos(el), -math.cos(az) * math.cos(el), math.sin(el)))
+    right = Vector((math.cos(az), math.sin(az), 0.0))
+    return right, back.cross(right)
+
+
+def _framing(lo, hi, view, pad):
+    """What shot() frames on the box lo..hi: the picture's middle along right and up, and its width in studs."""
+    right, up = _axes(view)
+    corners = [Vector((x, y, z)) for x in (lo.x, hi.x) for y in (lo.y, hi.y) for z in (lo.z, hi.z)]
+    us, vs = [c.dot(right) for c in corners], [c.dot(up) for c in corners]
+    return (min(us) + max(us)) / 2, (min(vs) + max(vs)) / 2, max(max(us) - min(us), max(vs) - min(vs)) * pad
+
+
+def _worn_name(asset, fan):
+    return asset.replace("CleanACat_Bow_", "") + ("" if fan else "NoFan")
+
+
+def _worn_objs(asset, fan, mat, makers):
+    built = makers[asset][0](mat)
+    objs = built[0] if isinstance(built, tuple) else built
+    if not fan:
+        objs = [o for o in objs if not o.name.endswith("_Fan")]
+    turn = Matrix.Rotation(math.radians(cats.BOW_TIP), 4, "Y")
+    for o in objs:
+        o.matrix_world = turn @ o.matrix_world
+    bpy.context.view_layer.update()
+    return objs
+
+
+def worn_bow(asset, fan, mat, out, makers):
+    """One bow as worn (bowworn_<Colour><Look>[NoFan].png): its BowSlot is the model's origin."""
+    objs = _worn_objs(asset, fan, mat, makers)
+    path = os.path.join(out, f"bowworn_{_worn_name(asset, fan)}.png")
+    shot(objs, path, ICON_RAW, PORTRAIT_VIEW, pad=WORN_PAD)
+    _clear()
+    return path
+
+
+def worn_places(mat, makers):
+    """Writes src/shared/BowWornPlaces.luau: for each bow picture where its BowSlot is in it and how many studs it
+    spans, and for each cat that is washed where its sitting portrait has its BowSlot, how big a stud is in that
+    portrait (the cat's own bow size counted in) and how far its bow is turned from the lean every bow picture has.
+    Nothing is rendered: the numbers come from the same boxes the pictures are framed on."""
+    right, up = _axes(PORTRAIT_VIEW)
+    bows = {}
+    for asset, fan in WORN_BOWS:
+        objs = _worn_objs(asset, fan, mat, makers)
+        cu, cv, span = _framing(*common.bounds(objs), PORTRAIT_VIEW, WORN_PAD)
+        us, vs = [], []                       # the bow's own points, for the part of the picture that is drawn
+        for o in objs:
+            for vert in o.data.vertices:
+                at = o.matrix_world @ vert.co
+                us.append(at.dot(right))
+                vs.append(at.dot(up))
+        ink = 0.03                            # ui_compose.OUTLINE: the outline grows the drawn part by this much
+        bows[_worn_name(asset, fan)] = (
+            0.5 - cu / span, 0.5 + cv / span, span,              # the slot is the origin
+            max(0.0, 0.5 + (min(us) - cu) / span - ink), max(0.0, 0.5 - (max(vs) - cv) / span - ink),
+            min(1.0, 0.5 + (max(us) - cu) / span + ink), min(1.0, 0.5 - (min(vs) - cv) / span + ink))
+        _clear()
+    lean = Matrix.Rotation(math.radians(cats.BOW_TIP), 4, "Y").to_3x3() @ Vector((1.0, 0.0, 0.0))
+    rest = math.atan2(-lean.dot(up), lean.dot(right))
+    places = {}
+    for name in (*cats.ROSTER, *cats.NEW_COATS, *cats.SPECIAL_CATS):
+        objs = cats.build_cat(name, mat, spec={**cats.spec_of(name), "bag": None}, body="sit")
+        bpy.context.view_layer.update()
+        cu, cv, span = _framing(*_portrait_focus(objs), PORTRAIT_VIEW, 1.1)
+        extras = build_all.cat_rbx_extras(f"CleanACat_Cat_{name}_Sit")
+        if callable(extras):
+            extras = extras()
+        slot = next(m for _part, n, m in extras["attachments"] if n == "BowSlot")
+        at = slot.to_translation()
+        arm = slot.to_3x3() @ Vector((1.0, 0.0, 0.0))
+        turn = math.degrees(math.atan2(-arm.dot(up), arm.dot(right)) - rest)
+        attributes = extras["attributes"]
+        size = float(cats.spec_of(name).get("scale", 1.0)) * attributes.get("BowScale", {}).get("Float64", 1.0)
+        places[name] = (0.5 + (at.dot(right) - cu) / span, 0.5 - (at.dot(up) - cv) / span, size / span,
+                        (turn + 180.0) % 360.0 - 180.0, bool(attributes.get("HeadPiece")))
+        _clear()
+    lines = [
+        "--!strict",
+        "-- GENERATED by assets/clean-a-cat/blender/ui_renders.py (`--only bowworn_places`, issue 4165). Do not edit by",
+        "-- hand: change the bow or the portrait there and run it again. Read by BowWornRules.",
+        "--   BOWS[<Colour><Look>[NoFan]] = { x, y, span, left, top, right, bottom }: where the bow's BowSlot is in its",
+        "--       picture (0 to 1 from the left and from the top), how many studs the picture is across, and the box of",
+        "--       the picture that is drawn on, outline and all",
+        "--   CATS[<Cat>] = { x, y, stud, turn, plain }: where the cat's clean portrait has its BowSlot, how much of the",
+        "--       portrait one stud of bow covers, the degrees its bow is turned clockwise from the lean every bow picture",
+        "--       has, and 1 when the cat has a head piece (the Golden bow goes on without its fan)",
+        "return table.freeze({",
+        "\tBOWS = table.freeze({",
+    ]
+    for key in sorted(bows):
+        lines.append(f"\t\t{key} = table.freeze({{ " + ", ".join(f"{v:.4f}" for v in bows[key]) + " }),")
+    lines += ["\t}) :: { [string]: { number } },", "\tCATS = table.freeze({"]
+    for key in sorted(places):
+        x, y, stud, turn, plain = places[key]
+        lines.append(f"\t\t{key} = table.freeze({{ {x:.4f}, {y:.4f}, {stud:.4f}, {round(turn, 1) + 0.0:g}, {int(plain)} }}),")
+    lines += ["\t}) :: { [string]: { number } },", "})", ""]
+    with open(PLACES_LUAU, "w", newline="\n") as f:
+        f.write("\n".join(lines))
+    return PLACES_LUAU
 
 
 def pet_portrait(name, mat, out):
@@ -470,6 +597,11 @@ def main(argv):
             print("ui:", pet_portrait(name, mat, out))
         if want("portrait_PetWhole_" + name):
             print("ui:", pet_whole(name, mat, out))
+    for asset, fan in WORN_BOWS:
+        if want("bowworn_" + _worn_name(asset, fan)):
+            print("ui:", worn_bow(asset, fan, mat, out, makers))
+    if want("bowworn_places"):
+        print("ui:", worn_places(mat, makers))
     for asset in ICONS:
         if asset in makers and want("icon_" + asset):
             print("ui:", icon(asset, mat, out, makers))

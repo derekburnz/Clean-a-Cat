@@ -42,6 +42,7 @@
 --   WashGlide.veilShade(t, at) -> number       the veil's transparency `t` seconds into a rise that is full at `at`
 --   WashGlide.veil(at, ready, onCovered)       plays the veil: full at `at` seconds, holds until ready() (MAX_WAIT
 --                                              at most), calls onCovered once, holds one frame, then falls
+--                                              (switch bubbleVeil, issue 4179: as soap bubbles, Effects/BubbleVeil)
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -62,6 +63,7 @@ WashGlide.SLICE = 0.004 -- seconds of the room's preparation per frame (a 60 fps
 WashGlide.COLOR = Color3.fromHex("DDF5FF") -- the bubble wipe's own fill (Effects/BubbleWipe.FILL)
 WashGlide.ALL_FLAG = "washGlideAll" -- (issue 3167) a turn over MAX_TURN swings round the cat instead of cutting
 WashGlide.ORBIT_MAX = 0.6 -- seconds: the longest swing (a half turn takes about 0.53 s at the glide's speed)
+WashGlide.BUBBLE_FLAG = "bubbleVeil" -- (issue 4179) the veil is soap bubbles (Effects/BubbleVeil), not one flat colour
 WashGlide.PATH_STEPS = 48 -- samples of a path when finding where it enters the room
 
 function WashGlide.turn(a: Vector3, b: Vector3): number
@@ -196,7 +198,26 @@ local function makeGui(): (ScreenGui, Frame)
 	return gui, fill
 end
 
+-- (switch bubbleVeil, issue 4179) The veil as soap bubbles, on the same clock: Effects/BubbleVeil, required only
+-- while its switch is on. nil with the switch off, or when it cannot be read.
+local function bubbles(): any
+	local ok, found = pcall(function(): any
+		local LiveFlags =
+			require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LiveFlags")) :: any
+		if LiveFlags.isOn(WashGlide.BUBBLE_FLAG) ~= true then
+			return nil
+		end
+		return require(script.Parent:WaitForChild("BubbleVeil"))
+	end)
+	return if ok then found else nil
+end
+
 function WashGlide.veil(at: number, ready: () -> boolean, onCovered: () -> ())
+	local bubbly = bubbles()
+	if bubbly then
+		bubbly.play(at, ready, onCovered, WashGlide.MAX_WAIT, WashGlide.VEIL_OUT)
+		return
+	end
 	local called = false
 	local function once()
 		if called then

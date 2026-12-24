@@ -101,6 +101,54 @@ return function()
 			)
 		end)
 
+		it("starts a bar now and makes it longer instead of late (barsMove, issue 4183)", function()
+			local gap = HeartRules.RELEASE_STAGGER
+			expect(HeartRules.spreadLasts(100, 69, {})).to.equal(69) -- the front keeps its length
+			-- three Commons rolled in the same second: each starts now, and they still end a stagger apart
+			local first = HeartRules.spreadLasts(100, 69, {})
+			local second = HeartRules.spreadLasts(100, 69, { 100 + first })
+			local third = HeartRules.spreadLasts(100, 69, { 100 + first, 100 + second })
+			expect(second - first).to.equal(gap)
+			expect(third - second).to.equal(gap)
+			-- each ends at the moment spreadSince's late start ended it, so nobody leaves sooner or together
+			local late = HeartRules.spreadSince(100, 69, { 100 + first, 100 + second })
+			expect(100 + third).to.equal(late + 69)
+			-- and it drains from its first second, where the late bar stood full
+			expect(HeartRules.left(100, third, 110) < 1).to.equal(true)
+			expect(HeartRules.left(late, 69, 110)).to.equal(1)
+			-- a bar that ends clear of the others keeps its length
+			expect(HeartRules.spreadLasts(100, 46, { 100 + 69 })).to.equal(46)
+			-- never shorter than its own length, whatever the line holds
+			expect(HeartRules.spreadLasts(100, 69, { 20, 100, 169, 400 }) >= 69).to.equal(true)
+		end)
+
+		it("runs every rarity's bar 30% faster (barsFaster, issue 4183)", function()
+			expect(HeartRules.lasts("Cotton", LATE, true, true)).to.equal(69)
+			expect(HeartRules.lasts("Tux", LATE, true, true)).to.equal(65)
+			expect(HeartRules.lasts("Marble", LATE, true, true)).to.equal(58)
+			expect(HeartRules.lasts("LilacCloud", LATE, true, true)).to.equal(50)
+			expect(HeartRules.lasts("Starcoat", LATE, true, true)).to.equal(46)
+			expect(HeartRules.lasts("Cotton", 0, true, true)).to.equal(185) -- the first minutes too
+			-- every bar is 1.3 times as fast, to the second
+			for _, name in { "Cotton", "Tux", "Marble", "LilacCloud", "Starcoat" } do
+				local was = HeartRules.lasts(name, LATE, true)
+				local now = HeartRules.lasts(name, LATE, true, true)
+				expect(math.abs(was / now - HeartRules.FAST_TIMES) < 0.02).to.equal(true)
+			end
+			-- a special visitor's bar too (Derek, 2026-12-23: "rush a special its fine"), and the first one's
+			expect(HeartRules.lasts("Prism", LATE, true, true)).to.equal(185)
+			expect(HeartRules.lasts("Prism", 0, true, true)).to.equal(185)
+			expect(HeartRules.lasts("Prism", LATE, true)).to.equal(240)
+			expect(HeartRules.faster(HeartRules.SECONDS.Special)).to.equal(185)
+			expect(HeartRules.faster(HeartRules.FIRST_SPECIAL_SECONDS)).to.equal(462)
+			-- off: as before
+			expect(HeartRules.lasts("Cotton", LATE, true)).to.equal(90)
+			expect(HeartRules.lasts("Cotton", LATE, true, false)).to.equal(90)
+			-- before NO_LEAVE_BEFORE a faster bar still stops at the sliver and nobody leaves
+			expect(HeartRules.shown(0, 185, 400, 400)).to.equal(HeartRules.SLIVER)
+			expect(HeartRules.gone(0, 185, 400, 400)).to.equal(false)
+		end)
+
 		it("gives the early bonus only in the first tenth of the bar", function()
 			expect(HeartRules.early(0, 150, 15)).to.equal(true)
 			expect(HeartRules.early(0, 150, 16)).to.equal(false)
