@@ -24,7 +24,9 @@ return function()
 			-- the pick moment of the longest walk is inside the hold: the claim never runs out under a helper
 			local far = Vector3.new(0, 0, 500)
 			expect(hold > HelperFetchRules.pickAt(Vector3.zero, far)).to.equal(true)
-			expect(hold <= HelperFetchRules.MAX_WALK + HelperFetchRules.PICK_SECONDS + 1).to.equal(true)
+			expect(hold <= HelperFetchRules.MAX_WALK + HelperFetchRules.PICK_SECONDS + 1).to.equal(
+				true
+			)
 			expect(HelperReachRules.claimed(100 + hold, 100)).to.equal(true)
 			expect(HelperReachRules.claimed(100 + hold, 100 + hold)).to.equal(false)
 		end)
@@ -47,14 +49,19 @@ return function()
 			expect(HelperReachRules.stands(0, -5)).to.equal(true)
 		end)
 
-		it("carries the cat the walk began with, or nothing once the server says it was gone", function()
-			local name = "CleanACat_Cat_Muffin_Dirty_Loaf"
-			expect(HelperReachRules.carried(name, name, true)).to.equal(name)
-			expect(HelperReachRules.carried(name, HelperReachRules.NO_CAT, true)).to.equal(nil)
-			expect(HelperReachRules.carried(name, nil, true)).to.equal(name)
-			expect(HelperReachRules.carried(name, 7, true)).to.equal(name)
-			-- switch off: as it was, whatever the model says
-			expect(HelperReachRules.carried(name, HelperReachRules.NO_CAT, false)).to.equal(name)
-		end)
+		it(
+			"carries the cat the walk began with, or nothing once the server says it was gone",
+			function()
+				local name = "CleanACat_Cat_Muffin_Dirty_Loaf"
+				expect(HelperReachRules.carried(name, name, true)).to.equal(name)
+				expect(HelperReachRules.carried(name, HelperReachRules.NO_CAT, true)).to.equal(nil)
+				expect(HelperReachRules.carried(name, nil, true)).to.equal(name)
+				expect(HelperReachRules.carried(name, 7, true)).to.equal(name)
+				-- switch off: as it was, whatever the model says
+				expect(HelperReachRules.carried(name, HelperReachRules.NO_CAT, false)).to.equal(
+					name
+				)
+			end
+		)
 	end)
 end

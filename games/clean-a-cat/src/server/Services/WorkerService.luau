@@ -694,7 +694,12 @@ end
 
 -- The level a wash by `worker` (helper `id`) counts at and the seconds it takes for a cat at dirt level `dirt`, and
 -- the walk seconds taken off it that this helper was owed (0: none).
-local function washTime(player: Player, id: string, worker: any, dirt: number): (number, number, number)
+local function washTime(
+	player: Player,
+	id: string,
+	worker: any,
+	dirt: number
+): (number, number, number)
 	local level = WorkerRules.cleanLevel(worker.level)
 	-- (switch petPerks) the pets beside the player make every helper a little faster
 	-- (crateKinds) and a Garden pet beside this helper makes this one faster
