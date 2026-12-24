@@ -1,0 +1,1 @@
+- The clearer Fuse all confirm (fuseAllClear, issue 4196): cards per pet, sizes and words in `shared/FuseAllViewRules.luau` (spec `tests/specs/FuseAllViewRules.spec.luau`), drawn by `client/UI/FuseAllPanel.luau` (`redrawClear`, `drawCard`); gate scenes `tools/cloudcheck/uigate-scenes/FuseAllClear.luau`.

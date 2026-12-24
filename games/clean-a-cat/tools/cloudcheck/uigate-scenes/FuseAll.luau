@@ -121,7 +121,10 @@ return {
 		{
 			"PetsFuseAllSure",
 			function()
-				sure(some(), 3)
+				-- (fuseAllClear, issue 4196) a dev size pins every dev switch on: there the confirm draws one card
+				-- per pet (Clover, Ooze), not one per star step
+				local clear = game:GetService("ReplicatedStorage"):GetAttribute("UIGatePin_fuseAllClear")
+				sure(some(), if clear then 2 else 3)
 			end,
 		},
 		{
