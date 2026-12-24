@@ -33,6 +33,7 @@ local TierBarRules = require(Shared:WaitForChild("TierBarRules"))
 local TierClearRules = require(Shared:WaitForChild("TierClearRules"))
 
 local BuildNow = require(script.Parent:WaitForChild("BuildNow"))
+local BuildSide = require(script.Parent:WaitForChild("BuildSide"))
 local BuyGuard = require(script.Parent:WaitForChild("BuyGuard"))
 local HelperTubTab = require(script.Parent:WaitForChild("HelperTubTab"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
@@ -120,9 +121,15 @@ type Parts = {
 	tabsRow: Frame,
 	pinned: Frame,
 	tierBar: Frame,
+	side: Frame?, -- (spaSide) the Spa Level checklist's bar, made the first time it shows
 }
 
 local parts: Parts? = nil
+-- (spaSide, issue 4205) the Spa Level checklist down the window's left side: the design px it and its gap take from
+-- the rows' width (0 while it does not show), the tabs' height it stands beside, and what lays it out for a height
+local sideTake = 0
+local sideTabs = 0
+local sideLay: ((height: number) -> ())? = nil
 local buildRows: { BuildViewRules.Row } = {}
 local upgradeRows: { BuildViewRules.Row } = {}
 local pressListeners: { (kind: string, id: string) -> () } = {}
@@ -318,7 +325,7 @@ local function bigOf(
 	if not LiveFlags.isOn(BuildViewRules.BIG_FLAG) then
 		return nil
 	end
-	local room = s.width - 2 * s.pad - 2 * EDGE_ROOM - BAR_ROOM - 20 - s.icon - 12
+	local room = s.width - 2 * s.pad - 2 * EDGE_ROOM - BAR_ROOM - 20 - s.icon - 12 - sideTake
 	return BuildViewRules.bigButton(height, buttonH, s.buttonText, function(size: number): number
 		return measure(word, size)
 	end, room)
@@ -1047,6 +1054,103 @@ local function drawTierBar(row: BuildViewRules.Row, s: Sizes, holder: Frame, wid
 	return height
 end
 
+-- (spaSide, issue 4205; Derek 2026-12-23: "put spa level up checklist showing whats needed as a bar along the left
+-- side menu of build as its a little too cluttered right now") The next spa tier up as a bar down the window's left
+-- side, in place of drawTierBar's card: UI/BuildSide draws its picture, name, count and checklist, and the level's
+-- own button or word stands in its foot as on the card (the button asks; "Building" and "Ready" as buildOne has
+-- them). sideFoot is the foot's height in design px; `wide` the bar's inside width. drawSide returns what lays the
+-- bar out for a height.
+local function sideFoot(row: BuildViewRules.Row, s: Sizes): number
+	if row.state == "locked" then
+		return 0
+	end
+	local buttonH = math.max(s.button, math.ceil(MIN_TAP / Kit.screenScale()))
+	return if row.state == "buy" then buttonH + 14 else s.say + 26
+end
+
+local function drawSide(
+	row: BuildViewRules.Row,
+	s: Sizes,
+	holder: Frame,
+	wide: number
+): (height: number) -> ()
+	local clear = LiveFlags.isOn(TierClearRules.FLAG)
+	local title = if clear then TierClearRules.level(row.name) else row.name
+	if LiveFlags.isOn(TierClearRules.STEP_FLAG) then
+		title = TierClearRules.step(title)
+	end
+	local done, total = TierBarRules.progress(row, LiveFlags.isOn(TierClearRules.EVERY_FLAG))
+	local drawn = BuildSide.draw(holder, {
+		key = `{row.kind}_{row.id}`,
+		icon = row.icon,
+		tier = row.tier,
+		title = title,
+		done = done,
+		total = total,
+		count = if clear then TierClearRules.count(done, total) else `{done}/{total}`,
+		pieces = BuildSide.Rules.pieces(row),
+		under = sideFoot(row, s),
+		sizes = { name = s.name, say = s.say },
+	})
+	local card, foot = drawn.card, drawn.foot
+	card:SetAttribute("Says", `{row.name}: {done} of {total} built`)
+	local action = row.action
+	if row.state == "buy" and action then
+		local buttonH = math.max(s.button, math.ceil(MIN_TAP / Kit.screenScale()))
+		local button = if row.short
+			then Window.button("Action", action, foot, shortFace())
+			else Window.button("Action", action, foot, GREEN_TOP, GREEN_BOTTOM)
+		button.AnchorPoint = Vector2.new(0, 1)
+		button.Position = UDim2.new(0, 3, 1, -3)
+		button.Size = UDim2.new(1, -6, 0, buttonH)
+		button.TextSize = s.buttonText
+		button:SetAttribute("Says", `{action} {row.name}, {sayOf(row)}`)
+		drawnButtons[card.Name] = button
+		local kind, id = row.kind, row.id
+		button.Activated:Connect(function()
+			if not BuyGuard.take(`build:{kind}`) then
+				return
+			end
+			for _, listener in pressListeners do
+				task.spawn(listener, kind, id)
+			end
+		end)
+	elseif row.state ~= "locked" then
+		local say = words("Says", foot, s.say)
+		say.FontFace = Kit.BODY_FACE
+		say.TextColor3 = Kit.INK_SOFT
+		say.TextXAlignment = Enum.TextXAlignment.Center
+		say.AnchorPoint = Vector2.new(0, 1)
+		say.Position = UDim2.fromScale(0, 1)
+		say.Size = UDim2.new(1, 0, 0, s.say + 10)
+		say.Text = sayOf(row)
+		Kit.shrinkToFit(say, s.say)
+		drawnSays[card.Name] = say -- the countdown ticks in place (retext)
+		if row.state == "running" and BuildNow.shows(row.id) then
+			local side = math.max(math.floor(s.icon * 0.36), 20)
+			local hammer = BuildNow.badge(drawn.icon, side)
+			hammer.AnchorPoint = Vector2.new(1, 1)
+			hammer.Position = UDim2.new(1, 4, 1, 4)
+			hammer.ZIndex = drawn.icon.ZIndex + 3
+			if BuildNow.one() then
+				say.Text = BuildNow.WORD -- (buildOne) the strip has the bar
+				drawnSays[card.Name] = nil
+			else
+				say.Visible = false
+				local bar = BuildNow.bar(foot, row.id, wide, s.say + 14, s.say + 2)
+				bar.AnchorPoint = Vector2.new(0, 1)
+				bar.Position = UDim2.new(0, 2, 1, -2)
+				bar.Size = UDim2.new(1, -4, 0, s.say + 14)
+			end
+		end
+		if row.state == "ready" and BuildNow.one() then
+			say.Text = BuildNow.READY_WORD -- (buildOne) the strip's bar finishes it
+			drawnSays[card.Name] = nil
+		end
+	end
+	return drawn.lay
+end
+
 -- (busyOffer) The line's pieces: the two builders' picture, the words and See. Returns its height in design px.
 local function drawOffer(holder: Frame, s: Sizes): number
 	local scale = Kit.screenScale()
@@ -1319,7 +1423,14 @@ function redraw()
 	local scale, short = Kit.screenScale()
 	local s: Sizes = if short then SIZES.short else SIZES.full
 	local screen = screenSize(scale)
-	local width = math.min(Window.wide(s.width, p.window), screen.X - SCREEN_MARGIN)
+	-- (tierBar, issue 2601) the next spa tier up in its own bar under the pinned strip, and out of the list
+	local tierRow = if LiveFlags.isOn(TierBarRules.FLAG) then TierBarRules.pick(buildRows) else nil
+	local listRows = TierBarRules.without(buildRows, tierRow)
+	-- (spaSide, issue 4205) while the level may stand at the side the window asks for the bar's width on top of its
+	-- own, so on a PC the rows keep the width they were laid out for (a phone's window is the room's width already)
+	local sideOn = tierRow ~= nil and BuildSide.on()
+	local asks = s.width + (if sideOn then BuildSide.Rules.EXTRA else 0)
+	local width = math.min(Window.wide(asks, p.window), screen.X - SCREEN_MARGIN)
 	MenuIcons.dress(p.window, BuildViewRules.WINDOW, BuildViewRules.TITLE, "Build") -- (menuIcons, issue 2601) its word and picture
 	Window.fit(p.window, width, s.band, s.title, s.badge, if short then SHORT_SHIFT else nil)
 	local pad = UDim.new(0, s.pad)
@@ -1361,9 +1472,6 @@ function redraw()
 			p.pinned.Size = UDim2.new(1, 0, 0, strip + EDGE_ROOM * 2)
 		end
 	end
-	-- (tierBar, issue 2601) the next spa tier up in its own bar under the pinned strip, and out of the list
-	local tierRow = if LiveFlags.isOn(TierBarRules.FLAG) then TierBarRules.pick(buildRows) else nil
-	local listRows = TierBarRules.without(buildRows, tierRow)
 	for _, child in p.tierBar:GetChildren() do
 		if child:IsA("GuiObject") then
 			child:Destroy()
@@ -1375,7 +1483,56 @@ function redraw()
 	-- (buildPhoneFit, issue 2734) on every short screen: one build row showed on a 667 x 375 phone under the tabs, the
 	-- tier bar and the second tab row
 	local phoneFit = LiveFlags.isOn(PHONE_FIT_FLAG)
-	local barInList = tierRow ~= nil and short and (pinHigh > 0 or phoneFit)
+	local tabbed = LiveFlags.isOn(BuildTabRules.FLAG)
+	-- the list's room under the tabs: never past the room under Roblox's top bar
+	local function roomLeft(tabs: number): number
+		return screen.Y
+			- TOPBAR / scale
+			- (if phoneFit and short then PHONE_FIT_ROOM else s.room)
+			- s.band
+			- s.pad * 2
+			- tabs
+			- pinHigh
+			- (if short and pinHigh > 0 and tabbed then PIN_SHORT_ROOM else 0)
+	end
+	-- (spaSide, issue 4205) the level as a bar down the left side, beside the tabs and the rows, where the window is
+	-- wide enough for both and the room under the strip is as tall as the bar's least; else the card as it was
+	local sideWide = 0
+	local sideGood = 0
+	if tierRow and sideOn then
+		local wide = BuildSide.Rules.width(width - s.pad * 2)
+		local count = #BuildSide.Rules.pieces(tierRow)
+		local fixed = BuildSide.fixed({ name = s.name, say = s.say }) + sideFoot(tierRow, s)
+		if
+			wide > 0
+			and roomLeft(0) >= BuildSide.Rules.least(fixed, count, tierRow.state == "locked")
+		then
+			sideWide = wide
+			sideGood = BuildSide.Rules.good(fixed, count)
+		end
+	end
+	local take = if sideWide > 0 then sideWide + BuildSide.Rules.GAP else 0
+	local listWide = width - take
+	-- what the bar takes from the width the rows' buttons were sized for (bigOf)
+	sideTake = if take > 0 then math.clamp(s.width - (width - take), 0, take) else 0
+	sideLay = nil
+	local sideFrame = p.side
+	if sideFrame then
+		sideFrame.Visible = sideWide > 0
+		for _, child in sideFrame:GetChildren() do
+			child:Destroy()
+		end
+	end
+	if tierRow and sideWide > 0 then
+		local holder: Frame = sideFrame or frame("Side", p.window.body)
+		p.side = holder
+		holder.Visible = true
+		holder.Position = UDim2.fromOffset(EDGE_ROOM, pinHigh + EDGE_ROOM)
+		holder.Size = UDim2.fromOffset(sideWide - EDGE_ROOM * 2, 0)
+		shownRows[`{tierRow.kind}_{tierRow.id}`] = true
+		sideLay = drawSide(tierRow, s, holder, sideWide - EDGE_ROOM * 2 - 16)
+	end
+	local barInList = tierRow ~= nil and sideWide == 0 and short and (pinHigh > 0 or phoneFit)
 	local function addBar()
 		local row = tierRow
 		if row == nil or not barInList then
@@ -1389,8 +1546,8 @@ function redraw()
 		holder.Size = UDim2.new(1, 0, 0, high)
 		add(high)
 	end
-	p.tierBar.Visible = tierRow ~= nil and not barInList
-	if tierRow and not barInList then
+	p.tierBar.Visible = tierRow ~= nil and not barInList and sideWide == 0
+	if tierRow and not barInList and sideWide == 0 then
 		shownRows[`{tierRow.kind}_{tierRow.id}`] = true
 		local high = drawTierBar(tierRow, s, p.tierBar, width - s.pad * 2 - EDGE_ROOM * 2)
 		p.tierBar.Position = UDim2.fromOffset(EDGE_ROOM, pinHigh + EDGE_ROOM)
@@ -1398,20 +1555,8 @@ function redraw()
 		barHigh = high + EDGE_ROOM * 2 + s.gap
 	end
 	pinHigh += barHigh
-	p.tabsRow.Position = UDim2.fromOffset(0, pinHigh)
+	p.tabsRow.Position = UDim2.fromOffset(take, pinHigh)
 	local tabsHigh = 0
-	local tabbed = LiveFlags.isOn(BuildTabRules.FLAG)
-	-- the list's room under the tabs: never past the room under Roblox's top bar
-	local function roomLeft(tabs: number): number
-		return screen.Y
-			- TOPBAR / scale
-			- (if phoneFit and short then PHONE_FIT_ROOM else s.room)
-			- s.band
-			- s.pad * 2
-			- tabs
-			- pinHigh
-			- (if short and pinHigh > 0 and tabbed then PIN_SHORT_ROOM else 0)
-	end
 	p.tabsRow.Visible = tabbed
 	-- (busyOffer, issue 1741) while the one builder is busy: with the tabs, a small "2 builders" pill at the tabs'
 	-- end, so no build row is pushed off a phone; with no tabs, a calm line first in the list
@@ -1441,7 +1586,8 @@ function redraw()
 		local shownTab = BuildTabRules.pick(tabs, chosenTab)
 		local chosen = if shownTab then shownTab.name else chosenTab
 		onBuildTab = chosen == BuildTabRules.BUILD
-		local tabsTall, tabsWide = drawTabs(tabs, chosen, s, p.tabsRow, width - s.pad * 2)
+		local tabsTall, tabsWide = drawTabs(tabs, chosen, s, p.tabsRow, listWide - s.pad * 2)
+		p.tabsRow.Size = UDim2.new(1, -take, 0, tabsTall)
 		tabsHigh = tabsTall + s.gap
 		if #tabs == 0 and not offered and RoomFill.on() then
 			-- (roomFill, issue 3663) no tabs to show (nothing left to build): no empty tab row over the list (it left
@@ -1455,7 +1601,7 @@ function redraw()
 				p.tabsRow,
 				s,
 				tabsTall - EDGE_ROOM * 2,
-				width - s.pad * 2 - tabsWide
+				listWide - s.pad * 2 - tabsWide
 			)
 		then
 			-- no room beside the tabs: the calm line first in the list, as with no tabs
@@ -1498,7 +1644,7 @@ function redraw()
 				view,
 				tub,
 				short,
-				width - s.pad * 2 - EDGE_ROOM * 2 - BAR_ROOM - TUB_TOP * 2,
+				listWide - s.pad * 2 - EDGE_ROOM * 2 - BAR_ROOM - TUB_TOP * 2,
 				function(id: string)
 					for _, fn in tubListeners do
 						task.spawn(fn, id)
@@ -1522,7 +1668,7 @@ function redraw()
 					p.scroller,
 					"Check",
 					CAUGHT_UP,
-					width - 2 * s.pad,
+					listWide - 2 * s.pad,
 					roomLeft(tabsHigh),
 					s.head
 				)
@@ -1576,7 +1722,7 @@ function redraw()
 		label.TextYAlignment = Enum.TextYAlignment.Top
 		label.TextTransparency = 0.25
 		label.Text = old
-		local wide = width - s.pad * 2 - EDGE_ROOM * 2
+		local wide = listWide - s.pad * 2 - EDGE_ROOM * 2
 		local rows = math.max(1, math.ceil(measure(old, s.head - 2) / math.max(wide, 1)))
 		local high = rows * (s.head + 2) + 4
 		label.Size = UDim2.new(1, 0, 0, high)
@@ -1590,7 +1736,7 @@ function redraw()
 			p.scroller,
 			if pinHigh > 0 then "Clock" else "Check",
 			if pinHigh > 0 then BUILDING_NOW else CAUGHT_UP,
-			width - 2 * s.pad,
+			listWide - 2 * s.pad,
 			roomLeft(tabsHigh),
 			s.head
 		)
@@ -1609,8 +1755,17 @@ function redraw()
 		-- its tab row under the finger, so a second tap landed outside it
 		shown = math.max(s.rowH, room)
 	end
-	p.scroller.Position = UDim2.fromOffset(0, tabsHigh + pinHigh)
-	p.scroller.Size = UDim2.new(1, 0, 0, shown + EDGE_ROOM * 2)
+	if sideWide > 0 then
+		-- (spaSide) the list is never shorter than the bar beside it and the tabs reads well at
+		shown = math.max(shown, math.min(room, sideGood - tabsHigh))
+	end
+	sideTabs = tabsHigh
+	p.scroller.Position = UDim2.fromOffset(take, tabsHigh + pinHigh)
+	p.scroller.Size = UDim2.new(1, -take, 0, shown + EDGE_ROOM * 2)
+	local laySide = sideLay
+	if laySide then
+		laySide(tabsHigh + shown)
+	end
 	p.scroller.CanvasSize = UDim2.fromOffset(0, total + EDGE_ROOM * 2)
 	-- (tabRowFirst, issue 2868) windowBig grew the list only on a tab with rows out of sight, so on a tablet the window
 	-- was 72 px taller on Buildings than on Decor and moved on the first tap: every tab says the room is its tallest
@@ -1878,6 +2033,14 @@ function BuildWindow.build(root: Instance): Frame
 	-- tierBar: the next spa tier up's bar under the pinned strip (issue 2601)
 	local tierBar = frame("TierBar", window.body)
 	tierBar.Visible = false
+	-- (spaSide, issue 4205) the level's bar at the side ends where the list does: placement trims or grows the list
+	-- after a redraw (windowRoom, windowBig), and the bar follows. Nothing to do while the bar does not show.
+	scroller:GetPropertyChangedSignal("Size"):Connect(function()
+		local lay = sideLay
+		if lay then
+			lay(sideTabs + scroller.Size.Y.Offset - EDGE_ROOM * 2)
+		end
+	end)
 
 	parts = {
 		window = window,
