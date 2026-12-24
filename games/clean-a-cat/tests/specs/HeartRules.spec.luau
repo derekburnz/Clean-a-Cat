@@ -135,9 +135,12 @@ return function()
 				local now = HeartRules.lasts(name, LATE, true, true)
 				expect(math.abs(was / now - HeartRules.FAST_TIMES) < 0.02).to.equal(true)
 			end
-			-- a special visitor's bar stays as long as it was, in the first minutes too
-			expect(HeartRules.lasts("Prism", LATE, true, true)).to.equal(240)
-			expect(HeartRules.lasts("Prism", 0, true, true)).to.equal(240)
+			-- a special visitor's bar too (Derek, 2026-12-23: "rush a special its fine"), and the first one's
+			expect(HeartRules.lasts("Prism", LATE, true, true)).to.equal(185)
+			expect(HeartRules.lasts("Prism", 0, true, true)).to.equal(185)
+			expect(HeartRules.lasts("Prism", LATE, true)).to.equal(240)
+			expect(HeartRules.faster(HeartRules.SECONDS.Special)).to.equal(185)
+			expect(HeartRules.faster(HeartRules.FIRST_SPECIAL_SECONDS)).to.equal(462)
 			-- off: as before
 			expect(HeartRules.lasts("Cotton", LATE, true)).to.equal(90)
 			expect(HeartRules.lasts("Cotton", LATE, true, false)).to.equal(90)
