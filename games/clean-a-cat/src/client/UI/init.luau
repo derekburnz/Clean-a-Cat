@@ -1709,6 +1709,12 @@ function UI.onSupplyBuy(fn: (item: string) -> ())
 	SupplyWindow.onBuy(fn)
 end
 
+-- (bestPoint, issue 4168) The Pets window's Equip Best button while a press would move a pet and nothing is over
+-- it, and the crates still held (PetsWindow.bestTarget).
+function UI.petsBestTarget(): (GuiButton?, number)
+	return PetsWindow.bestTarget()
+end
+
 function UI.onPetEquipBest(fn: (moves: { { id: number, slot: string } }) -> ())
 	PetsWindow.onEquipBest(fn)
 end
