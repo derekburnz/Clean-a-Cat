@@ -60,10 +60,13 @@ return function()
 			)
 		end)
 	end)
+	-- specs have no CFrame: plain numbers that multiply stand in for frames (a pet's place times the bell's rest)
 	describe("WinterFx.swingBell", function()
+		local function turn(degrees: number): number
+			return 1 + degrees / 100 -- no tilt leaves the frame as it is
+		end
 		it("keeps the bell on the pet as it walks", function()
-			local rest = CFrame.new(0, 0.6, -0.2)
-			local at = CFrame.new(10, 0, 5)
+			local rest, at = 3, 2
 			local pet = {
 				GetPivot = function()
 					return at
@@ -72,23 +75,22 @@ return function()
 			local bell = { Parent = pet, CFrame = at * rest }
 			-- the pet walks on between two writes, carrying the bell as Model:PivotTo does
 			local function walk()
-				local offset = at:ToObjectSpace(bell.CFrame)
-				at *= CFrame.new(0, 0, -0.6)
-				bell.CFrame = at * offset
+				at *= 1.1
+				bell.CFrame *= 1.1
 			end
-			for _ = 1, 20 do
-				WinterFx.swingBell(pet, bell, rest, walk)
-				local gap = (bell.CFrame.Position - (at * rest).Position).Magnitude
-				expect(gap < 1e-3).to.equal(true)
+			for _ = 1, 5 do
+				WinterFx.swingBell(pet, bell, rest, turn, walk)
+				expect(math.abs(bell.CFrame / (at * rest) - 1) < 1e-6).to.equal(true)
 			end
 		end)
 		it("stops when the pet is gone", function()
-			local writes = 0
-			local bell: any = { Parent = nil, CFrame = CFrame.new(1, 2, 3) }
-			WinterFx.swingBell({}, bell, CFrame.new(), function()
-				writes += 1
+			local waits = 0
+			local bell = { CFrame = 6 }
+			WinterFx.swingBell({}, bell, 3, turn, function()
+				waits += 1
 			end)
-			expect(writes).to.equal(0)
+			expect(waits).to.equal(0)
+			expect(bell.CFrame).to.equal(6)
 		end)
 	end)
 

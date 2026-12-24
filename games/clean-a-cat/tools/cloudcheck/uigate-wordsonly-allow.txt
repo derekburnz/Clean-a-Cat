@@ -3,7 +3,7 @@
 # button), "words" its words as the report prints them, with `*` for any run of letters. A button listed here stays
 # in the report, marked allowed. A new words-only button gets a picture first (UI/ButtonPic); a line here needs a
 # reason: its picture is drawn in code (the rule sees only image pieces), it is a price on a card that carries the
-# picture, or its fix has an issue. Take a line out when the button gets its picture.
+# picture, or the smallest screens leave no room for it. Take a line out when the button gets its picture.
 #
 # where                                   "words"            # reason
 
@@ -14,22 +14,10 @@ Shop/Holder/Card/Stack/Body/Passes/Cards/ "* Robux" # a Robux price on its item'
 Starter/Holder/Card/Stack/Body/BuyRow/Buy "* Robux · Get pack" # the Starter pack's one buy button, a Robux price under the pack's own pictures; Roblox's own purchase prompt follows the tap
 Recap/CardHolder/Card/Stack/Body/Right/Foot/NextCat "Claim!" # claimPic gives it the coin where the row has room; on a row with none, the coins won stand right before it with their coin picture
 Recap/StripHolder/Strip/NextCat "Claim!" # the one line card: the coins won stand right before the button with their coin picture, and the strip squeezes its paddings to fit a phone
-
-# Until issue 4268 gives each its picture (found by a sample of 211 scenes at the dev phone size, 2026-12-24).
-IndexTabs/Holder/Card/Stack/Body/Stack/Main/Legend/Jump "*" # issue 4268: a rarity jump is a 104 px pill with its colour strip and bar drawn in code; a rarity gem needs a small layout change
-Helpers/Holder/Card/Stack/Body/Rows/ "Level up · *" # issue 4268: a coin price on the helper's own row, the helper's picture at the row's start
-Helpers/Holder/Card/Stack/Body/Rows/ "Hire · *" # issue 4268: as Level up
-Helpers/Holder/Card/Stack/Body/Rows/ "See the pass" # issue 4268
-Quests/Holder/Card/Stack/Body/Columns/Today/Tabs/Tab "*" # issue 4268: the Today and This week tabs
-Pets/Holder/Card/Stack/Body/Columns/Own/Head/Crates/LookInside "Open" # issue 4268: the crates card's Open, the crate's picture stands further left on the card
-Supplies/Holder/Card/Stack/Body/ "Use" # issue 4268: a supply's Use, the supply's picture at its row's start
-Supplies/Holder/Card/Stack/Body/ "✓ Using" # issue 4268: as Use
-SudsBubble/Go "Sure!" # issue 4268: a bubble button with its own word
-Shop/Holder/InfoCard/Card/Close "Close" # issue 4268: the info card's Close
-Settings/Holder/Card/Stack/Body/Footer/Feedback "Send feedback" # issue 4268
-Feedback/Holder/Card/Stack/Body/Send "Send" # issue 4268
-Expeditions/Holder/Card/Stack/Body/Board/ "Auto fill" # issue 4268
-Expeditions/Holder/Card/Stack/Body/Board/ "Pick pets" # issue 4268
-Expeditions/Holder/Card/Stack/Body/Board/ "Collect" # issue 4268
-HotelSkip/Holder/Card/Stack/Body/Buttons/ "Join the group" # issue 4268
-HotelSkip/Holder/Card/Stack/Body/Buttons/ "No thanks" # issue 4268
+IndexTabs/Holder/Card/Stack/Body/Stack/Main/Legend/Jump "*" # a rarity jump's picture is its rarity's own colour: the colour strip and the bar drawn in code on the pill, which are no image pieces; a rarity has no other picture anywhere in the game
+Pets/Holder/Card/Stack/Body/Columns/Own/Head/Crates/LookInside "Open" # the crate's own picture stands on the same small card, left of the count; a second crate inside the button would say it twice
+Pets/Holder/Card/Stack/Body/Columns/Own/Head/Crates/LookInside "Look inside" # as Open: the same button on the same card before crateOpenNow
+Expeditions/Holder/Card/Stack/Body/Board/Columns/Crew/Foot/Best "Auto fill" # expeditionPics gives it the bolt; on the smallest phone the button has no room for it beside the words at 14 px
+Expeditions/Holder/Card/Stack/Body/Board/Columns/Crew/Foot/Start "Expeditions full" # the start button while it cannot start, greyed out; expeditionPics gives it the lock where it fits, and a phone has no room beside these two words
+Profile/Holder/Card/Stack/Body/Head/Tabs/Tab_ "*" # profileTabPics gives each tab its picture; with the comfort text size on a phone the words fill the tab and stand alone
+Supplies/Holder/Card/Stack/Body/ "✓ Using" # supplyPics gives it the tick picture; with the comfort text size on a phone the word fills the button and keeps its typed tick

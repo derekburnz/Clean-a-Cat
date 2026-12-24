@@ -24,7 +24,7 @@
 --   WinterFx.gained(old, new) -> boolean                      pure: the bell count went up
 --   WinterFx.burstReady(lastAt, now) -> boolean               pure: the bell burst may play again
 --   WinterFx.ringDue(travelled, lastAt, now) -> boolean       pure: Jingle's bell rings now
---   WinterFx.swingBell(pet, bell, rest, wait)                 swings Jingle's bell about `rest`, its place on the pet
+--   WinterFx.swingBell(pet, bell, rest, turn, wait)           swings Jingle's bell about `rest`, its place on the pet
 --   WinterFx.swayAt(t, seed) -> number                        pure: a swaying piece's tilt in radians at `t`
 --   WinterFx.start(isOn)                                      binds once; isOn() reads winterFx
 local Players = game:GetService("Players")
@@ -98,12 +98,19 @@ end
 
 -- Swings Jingle's bell side to side and ends with it at `rest`, its place on the pet. Each write starts from where the
 -- pet is now: he walks on during the swing, and a place in the world left the bell floating behind him (issue 4305).
-function WinterFx.swingBell(pet: Model, bell: BasePart, rest: CFrame, wait: (number) -> any)
+-- `turn` makes the tilt in degrees and `wait` waits the seconds, both handed in so a test can walk the pet meanwhile.
+function WinterFx.swingBell(
+	pet: Model,
+	bell: BasePart,
+	rest: CFrame,
+	turn: (number) -> CFrame,
+	wait: (number) -> any
+)
 	for _, angle in WinterFx.BELL_SWING do
 		if bell.Parent == nil then
 			return
 		end
-		bell.CFrame = pet:GetPivot() * rest * CFrame.Angles(0, 0, math.rad(angle))
+		bell.CFrame = pet:GetPivot() * rest * turn(angle)
 		wait(WinterFx.BELL_STEP)
 	end
 end
@@ -339,12 +346,11 @@ function WinterFx.start(isOn: () -> boolean)
 			return
 		end
 		local part = bell :: BasePart
-		local rest = rests[part]
-		if rest == nil then
-			rest = model:GetPivot():ToObjectSpace(part.CFrame)
-			rests[part] = rest
-		end
-		task.spawn(WinterFx.swingBell, model, part, rest, task.wait)
+		local rest = rests[part] or model:GetPivot():ToObjectSpace(part.CFrame)
+		rests[part] = rest
+		task.spawn(WinterFx.swingBell, model, part, rest, function(degrees: number): CFrame
+			return CFrame.Angles(0, 0, math.rad(degrees))
+		end, task.wait)
 	end
 
 	local function stepPets(camera: Vector3)
