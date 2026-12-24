@@ -300,8 +300,7 @@ return function()
 			it("shows only from inside the spa with tagInside, and only with tagAlways", function()
 				expect(LiveFlags.OFF_BY_DEFAULT[RarityMarkRules.INSIDE_FLAG]).to.equal(true)
 				expect(RarityMarkRules.insideOnly(function(flag: string)
-					return flag == RarityMarkRules.INSIDE_FLAG
-						or flag == RarityMarkRules.ALWAYS_FLAG
+					return flag == RarityMarkRules.INSIDE_FLAG or flag == RarityMarkRules.ALWAYS_FLAG
 				end)).to.equal(true)
 				expect(RarityMarkRules.insideOnly(function(flag: string)
 					return flag == RarityMarkRules.INSIDE_FLAG

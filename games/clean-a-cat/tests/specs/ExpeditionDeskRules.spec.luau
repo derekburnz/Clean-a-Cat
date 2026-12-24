@@ -33,27 +33,11 @@ return function()
 			expect(ExpeditionDeskRules.ringOn(function(): boolean
 				return true
 			end)).to.equal(true)
-			expect(
-				ExpeditionDeskRules.ringOn(
-					only("hotelExpeditions", "catHotel", "expansionDoor", "expeditionDesk")
-				)
-			).to.equal(false)
-			expect(
-				ExpeditionDeskRules.ringOn(
-					only("hotelExpeditions", "catHotel", "expansionDoor", "expeditionRing")
-				)
-			).to.equal(false)
-			expect(
-				ExpeditionDeskRules.ringOn(
-					only(
-						"hotelExpeditions",
-						"catHotel",
-						"expansionDoor",
-						"expeditionDesk",
-						"expeditionRing"
-					)
-				)
-			).to.equal(true)
+			expect(ExpeditionDeskRules.ringOn(only("hotelExpeditions", "catHotel", "expansionDoor", "expeditionDesk"))).to.equal(false)
+			expect(ExpeditionDeskRules.ringOn(only("hotelExpeditions", "catHotel", "expansionDoor", "expeditionRing"))).to.equal(false)
+			expect(ExpeditionDeskRules.ringOn(only("hotelExpeditions", "catHotel", "expansionDoor", "expeditionDesk", "expeditionRing"))).to.equal(
+				true
+			)
 			expect(ExpeditionDeskRules.RING_RADIUS > 0).to.equal(true)
 		end)
 

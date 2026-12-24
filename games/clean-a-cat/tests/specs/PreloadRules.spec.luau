@@ -119,24 +119,21 @@ return function()
 			end
 		)
 
-		it(
-			"(skipNow, issue 4178) Skip ends the HUD's hold, and the world goes before the menus",
-			function()
-				expect(LiveFlags.OFF_BY_DEFAULT[Preload.NOW_FLAG]).to.equal(true)
-				expect(Preload.hudHeld(false, 1, true)).to.equal(false) -- skipped: the buttons show now
-				expect(Preload.hudHeld(false, 1, false)).to.equal(true)
-				-- not loaded yet: the preload waits, but never past the cap
-				expect(Preload.worldHad(false, 0, nil, 1)).to.equal(false)
-				expect(Preload.worldHad(false, 40, nil, Preload.WORLD_CAP)).to.equal(true)
-				-- loaded with downloads left: it waits for them, WORLD_TURN at most
-				expect(Preload.worldHad(true, 40, 0.5, 3)).to.equal(false)
-				expect(Preload.worldHad(true, 40, Preload.WORLD_TURN, 9)).to.equal(true)
-				-- loaded and nothing left, or a queue that cannot be read: at once
-				expect(Preload.worldHad(true, 0, 0, 2)).to.equal(true)
-				expect(Preload.worldHad(true, nil, 0, 2)).to.equal(true)
-				expect(Preload.worldHad(true, 40, 0.5, 0 / 0)).to.equal(true) -- a broken clock never holds it
-			end
-		)
+		it("(skipNow, issue 4178) Skip ends the HUD's hold, and the world goes before the menus", function()
+			expect(LiveFlags.OFF_BY_DEFAULT[Preload.NOW_FLAG]).to.equal(true)
+			expect(Preload.hudHeld(false, 1, true)).to.equal(false) -- skipped: the buttons show now
+			expect(Preload.hudHeld(false, 1, false)).to.equal(true)
+			-- not loaded yet: the preload waits, but never past the cap
+			expect(Preload.worldHad(false, 0, nil, 1)).to.equal(false)
+			expect(Preload.worldHad(false, 40, nil, Preload.WORLD_CAP)).to.equal(true)
+			-- loaded with downloads left: it waits for them, WORLD_TURN at most
+			expect(Preload.worldHad(true, 40, 0.5, 3)).to.equal(false)
+			expect(Preload.worldHad(true, 40, Preload.WORLD_TURN, 9)).to.equal(true)
+			-- loaded and nothing left, or a queue that cannot be read: at once
+			expect(Preload.worldHad(true, 0, 0, 2)).to.equal(true)
+			expect(Preload.worldHad(true, nil, 0, 2)).to.equal(true)
+			expect(Preload.worldHad(true, 40, 0.5, 0 / 0)).to.equal(true) -- a broken clock never holds it
+		end)
 
 		it("fetches a player's face at the Town map card's size", function()
 			expect(Preload.face(42)).to.equal("rbxthumb://type=AvatarHeadShot&id=42&w=150&h=150")

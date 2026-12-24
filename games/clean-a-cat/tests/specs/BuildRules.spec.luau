@@ -491,9 +491,7 @@ return function()
 			expect(hotel.seconds).to.equal(10)
 			expect(hotel.price).to.equal(1500)
 			expect((BuildRules.item("CatHotel", all) :: BuildRules.Item).seconds).to.equal(10)
-			expect((BuildRules.item("HotelRoom3", all) :: BuildRules.Item).seconds).to.equal(
-				30 * 60
-			)
+			expect((BuildRules.item("HotelRoom3", all) :: BuildRules.Item).seconds).to.equal(30 * 60)
 			expect((BuildRules.item("HotelRoom4", all) :: BuildRules.Item).seconds).to.equal(3600)
 		end)
 
@@ -523,32 +521,27 @@ return function()
 			expect(s.stations.CatHotel).to.equal(true)
 		end)
 
-		it(
-			"moves the Second Builder's hotel build too, and leaves one that is nearly done",
-			function()
-				local s: BuildRules.State = {
-					coins = 0,
-					stations = {},
-					builds = { [BuildRules.EXTRA] = { item = "CatHotel", endsAt = 5000 } },
-				}
-				expect(BuildRules.shortenHotel(s, 1000, quick)).to.equal(true)
-				expect(s.builds[BuildRules.EXTRA].endsAt).to.equal(1010)
-				local near: BuildRules.State = {
-					coins = 0,
-					stations = {},
-					builds = { room = { item = "CatHotel", endsAt = 1004 } },
-				}
-				expect(BuildRules.shortenHotel(near, 1000, quick)).to.equal(false)
-				expect(near.builds.room.endsAt).to.equal(1004)
-			end
-		)
+		it("moves the Second Builder's hotel build too, and leaves one that is nearly done", function()
+			local s: BuildRules.State = {
+				coins = 0,
+				stations = {},
+				builds = { [BuildRules.EXTRA] = { item = "CatHotel", endsAt = 5000 } },
+			}
+			expect(BuildRules.shortenHotel(s, 1000, quick)).to.equal(true)
+			expect(s.builds[BuildRules.EXTRA].endsAt).to.equal(1010)
+			local near: BuildRules.State = {
+				coins = 0,
+				stations = {},
+				builds = { room = { item = "CatHotel", endsAt = 1004 } },
+			}
+			expect(BuildRules.shortenHotel(near, 1000, quick)).to.equal(false)
+			expect(near.builds.room.endsAt).to.equal(1004)
+		end)
 
 		it("starts a new hotel build with the short time", function()
 			local s: BuildRules.State = { coins = 1500, stations = {}, builds = {} }
 			expect(BuildRules.start(s, "CatHotel", 1000, function(flag: string): boolean
-				return flag == "catHotel"
-					or flag == "expansionDoor"
-					or flag == BuildRules.HOTEL_QUICK_FLAG
+				return flag == "catHotel" or flag == "expansionDoor" or flag == BuildRules.HOTEL_QUICK_FLAG
 			end)).to.equal(1500)
 			expect(s.builds.room.endsAt).to.equal(1010)
 		end)

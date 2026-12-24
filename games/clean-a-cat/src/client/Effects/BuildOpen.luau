@@ -113,15 +113,18 @@ function BuildOpen.make(site: Model, open: Model, toward: Vector3): Opening?
 	local origin: { [BasePart]: CFrame } = {}
 	local see: { [BasePart]: number } = {}
 	for _, d in site:GetDescendants() do
-		if d:IsA("BasePart") and d.Transparency < 0.99 then
-			origin[d] = d.CFrame
-			see[d] = d.Transparency
-			if string.sub(d.Name, -#SITE_SUFFIX) == SITE_SUFFIX then
-				table.insert(pieces, d)
-			elseif isFrame(d) then
-				table.insert(frame, d)
-			else
-				table.insert(leaf, d)
+		if d:IsA("BasePart") then
+			local part = d :: BasePart
+			if part.Transparency < 0.99 then
+				origin[part] = part.CFrame
+				see[part] = part.Transparency
+				if string.sub(part.Name, -#SITE_SUFFIX) == SITE_SUFFIX then
+					table.insert(pieces, part)
+				elseif isFrame(part) then
+					table.insert(frame, part)
+				else
+					table.insert(leaf, part)
+				end
 			end
 		end
 	end

@@ -13,16 +13,8 @@ local function pet(id: number, slot: string?): CrateRules.Pet
 	return { id = id, kind = "Clover", star = 1, slot = slot } -- a Common pet
 end
 
-local function view(
-	crews: { [string]: any }?,
-	wins: { [string]: number }?
-): ExpeditionViewRules.View
-	return ExpeditionViewRules.clean({
-		open = true,
-		wins = wins or {},
-		crews = crews or {},
-		now = NOW,
-	})
+local function view(crews: { [string]: any }?, wins: { [string]: number }?): ExpeditionViewRules.View
+	return ExpeditionViewRules.clean({ open = true, wins = wins or {}, crews = crews or {}, now = NOW })
 end
 
 local function crew(endsAt: number): any
@@ -58,9 +50,7 @@ return function()
 				end
 			end
 			expect(TripTeachRules.on(all())).to.equal(true)
-			for _, flag in
-				{ "tripTeach", "expeditionBoard", "expeditionDesk", "hotelExpeditions", "catHotel" }
-			do
+			for _, flag in { "tripTeach", "expeditionBoard", "expeditionDesk", "hotelExpeditions", "catHotel" } do
 				expect(TripTeachRules.on(all(flag))).to.equal(false)
 			end
 		end)
@@ -75,24 +65,18 @@ return function()
 			expect(TripTeachRules.step(facts({ free = false }))).to.equal("none")
 		end)
 
-		it(
-			"shows nothing with the switch or Hints off, before the save loads or the hotel opens",
-			function()
-				expect(TripTeachRules.step(facts({ on = false }))).to.equal("none")
-				expect(TripTeachRules.step(facts({ hints = false }))).to.equal("none")
-				local unloaded = facts()
-				unloaded.seen = nil
-				expect(TripTeachRules.step(unloaded)).to.equal("none")
-				local shut =
-					facts({ view = ExpeditionViewRules.clean({ open = false, now = NOW }) })
-				expect(TripTeachRules.step(shut)).to.equal("none")
-			end
-		)
+		it("shows nothing with the switch or Hints off, before the save loads or the hotel opens", function()
+			expect(TripTeachRules.step(facts({ on = false }))).to.equal("none")
+			expect(TripTeachRules.step(facts({ hints = false }))).to.equal("none")
+			local unloaded = facts()
+			unloaded.seen = nil
+			expect(TripTeachRules.step(unloaded)).to.equal("none")
+			local shut = facts({ view = ExpeditionViewRules.clean({ open = false, now = NOW }) })
+			expect(TripTeachRules.step(shut)).to.equal("none")
+		end)
 
 		it("is over for good with the mark or an earlier win", function()
-			expect(TripTeachRules.step(facts({ seen = { [TripTeachRules.MARK] = true } }))).to.equal(
-				"none"
-			)
+			expect(TripTeachRules.step(facts({ seen = { [TripTeachRules.MARK] = true } }))).to.equal("none")
 			expect(TripTeachRules.step(facts({ view = view(nil, { easy = 1 }) }))).to.equal("none")
 			expect(TripTeachRules.taught(view(), {})).to.equal(false)
 			expect(TripTeachRules.taught(view(nil, { easy = 0 }), {})).to.equal(false)
@@ -106,9 +90,7 @@ return function()
 		it("points at one button per page of the window", function()
 			expect(TripTeachRules.step(facts({ window = true, page = "board" }))).to.equal("easy")
 			expect(TripTeachRules.step(facts({ window = true, page = "crew" }))).to.equal("fill")
-			expect(TripTeachRules.step(facts({ window = true, page = "crew", canStart = true }))).to.equal(
-				"send"
-			)
+			expect(TripTeachRules.step(facts({ window = true, page = "crew", canStart = true }))).to.equal("send")
 			expect(TripTeachRules.step(facts({ window = true, page = "result" }))).to.equal("none")
 			-- the old window, with no board page: nothing to point at
 			expect(TripTeachRules.step(facts({ window = true }))).to.equal("none")
@@ -117,34 +99,24 @@ return function()
 		it("waits while the crew is out", function()
 			local out = view({ ["1"] = crew(NOW + 300) })
 			expect(TripTeachRules.step(facts({ view = out }))).to.equal("none")
-			expect(TripTeachRules.step(facts({ view = out, window = true, page = "board" }))).to.equal(
-				"none"
-			)
+			expect(TripTeachRules.step(facts({ view = out, window = true, page = "board" }))).to.equal("none")
 		end)
 
 		it("leads back and points at Collect once the crew is back", function()
 			local back = view({ ["1"] = crew(NOW - 1) })
 			expect(TripTeachRules.step(facts({ view = back }))).to.equal("walk")
 			expect(TripTeachRules.step(facts({ view = back, free = false }))).to.equal("none")
-			expect(TripTeachRules.step(facts({ view = back, window = true, page = "board" }))).to.equal(
+			expect(TripTeachRules.step(facts({ view = back, window = true, page = "board" }))).to.equal("collect")
+			expect(TripTeachRules.step(facts({ view = back, window = true, page = "crew" }))).to.equal("none")
+			-- with no pet left at home too
+			expect(TripTeachRules.step(facts({ view = back, pets = {}, window = true, page = "board" }))).to.equal(
 				"collect"
 			)
-			expect(TripTeachRules.step(facts({ view = back, window = true, page = "crew" }))).to.equal(
-				"none"
-			)
-			-- with no pet left at home too
-			expect(
-				TripTeachRules.step(
-					facts({ view = back, pets = {}, window = true, page = "board" })
-				)
-			).to.equal("collect")
 		end)
 
 		it("rests the trail between shows and stops after a few", function()
 			expect(TripTeachRules.trailDue(0, nil, 0)).to.equal(true)
-			expect(TripTeachRules.trailDue(1, 100, 100 + TripTeachRules.TRAIL_REST - 1)).to.equal(
-				false
-			)
+			expect(TripTeachRules.trailDue(1, 100, 100 + TripTeachRules.TRAIL_REST - 1)).to.equal(false)
 			expect(TripTeachRules.trailDue(1, 100, 100 + TripTeachRules.TRAIL_REST)).to.equal(true)
 			expect(TripTeachRules.trailDue(TripTeachRules.TRAIL_SHOWS, nil, 1e6)).to.equal(false)
 		end)

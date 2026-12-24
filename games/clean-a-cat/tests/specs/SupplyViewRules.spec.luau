@@ -81,12 +81,8 @@ return function()
 	describe("SupplyViewRules.widestCount", function()
 		it("is the longest count among the items", function()
 			local items = { "BubbleShampoo", "SpeedySoap", "SilkRibbon" }
-			expect(SupplyViewRules.widestCount({ BubbleShampoo = 7, SpeedySoap = 12 }, items)).to.equal(
-				"x12"
-			)
-			expect(SupplyViewRules.widestCount({ BubbleShampoo = 99, CatnipBomb = 5 }, items)).to.equal(
-				"x99"
-			)
+			expect(SupplyViewRules.widestCount({ BubbleShampoo = 7, SpeedySoap = 12 }, items)).to.equal("x12")
+			expect(SupplyViewRules.widestCount({ BubbleShampoo = 99, CatnipBomb = 5 }, items)).to.equal("x99")
 		end)
 
 		it("is x0 with nothing held", function()
