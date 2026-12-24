@@ -1026,11 +1026,9 @@ local function keepBlock(
 	for index, section in block.sections do
 		if block.bands then
 			at += 1
-			local band = kept.bands[index]
-			if band == nil then
-				band = drawBand(section, at, s, scroll)
-				kept.bands[index] = band
-			end
+			local old: Frame? = kept.bands[index]
+			local band = old or drawBand(section, at, s, scroll)
+			kept.bands[index] = band
 			band.Name = `Section{at}`
 			band.LayoutOrder = at
 			band.Visible = true
