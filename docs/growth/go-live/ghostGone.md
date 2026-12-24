@@ -1,0 +1,1 @@
+- `ghostGone` (issue 4210): needs buildScene. The blue see-through copy of a build that waits for its tap is no longer seen (it flickered against the models around it). The pill, the Build window and the builder still say a build is ready. Client only, cosmetic. May go live with the live push that carries it, once a ready build was looked at on dev.

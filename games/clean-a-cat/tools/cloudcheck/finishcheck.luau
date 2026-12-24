@@ -449,6 +449,7 @@ type Seen = {
 	travel: number, -- the shortest way any piece came in from, in studs (0: it popped in on its spot)
 	order: number, -- how often a piece came in further back along the build than one of its layer before it
 	swap: number, -- studs between the copy's box and the server's own model as the scene ends
+	ghost: number, -- (issue 4210) most parts of a ready build's blue copy in sight, waiting or in its scene
 }
 -- Plays the first build up to its tap, taps, and watches `seconds` frame by frame. `skipAt`: seconds in at which the
 -- player's camera is taken away from the scene (what a skip or a wash does: the scene must end and tidy up).
@@ -480,6 +481,23 @@ local function play(
 		before()
 	end
 	local burstsWas = emits()
+	-- (issue 4210; Derek: "the finished building blue outline z fights with other models and looks buggy maybe just
+	-- leage it out") the blue copy of a ready build: how many of its parts are in sight
+	local function ghostSeen(): number
+		local count = 0
+		local folder = Workspace:FindFirstChild(BuildScene.FOLDER)
+		for _, holder in if folder then folder:GetChildren() else {} do
+			if string.sub(holder.Name, 1, 6) == "Ghost_" then
+				for _, d in holder:GetDescendants() do
+					if d:IsA("BasePart") and d.Transparency < GONE then
+						count += 1
+					end
+				end
+			end
+		end
+		return count
+	end
+	local ghostWas = ghostSeen()
 	-- the tap, in the server's order (BuildService.finishFor): the moment, the spa drawn again, the Builds list
 	UIShim.fire(finished.OnClientEvent, id)
 	local now = table.clone(stood)
@@ -500,6 +518,7 @@ local function play(
 		travel = math.huge,
 		order = 0,
 		swap = 0,
+		ghost = ghostWas,
 	}
 	local cameFrom: { [Instance]: Vector3 } = {}
 	local endsAt: { [Instance]: Vector3 } = {}
@@ -514,6 +533,7 @@ local function play(
 		if camera.CameraType == Enum.CameraType.Scriptable then
 			seenNow.camera += 1
 		end
+		seenNow.ghost = math.max(seenNow.ghost, ghostSeen())
 		if tubParts[1].LocalTransparencyModifier >= GONE then
 			seenNow.veiled += 1
 		end
@@ -622,7 +642,7 @@ local function play(
 		`NOTE {key}: camera {seenNow.camera} frames, hammer {seenNow.hammer}, falling {seenNow.fell}, lit {seenNow.lit}, glow {seenNow.glow}, pill {seenNow.pill}, tub hidden {seenNow.veiled}, bursts {seenNow.bursts}, shortest way in {string.format(
 			"%.1f",
 			seenNow.travel
-		)}, out of order {seenNow.order}, swap {string.format("%.2f", seenNow.swap)}`
+		)}, out of order {seenNow.order}, swap {string.format("%.2f", seenNow.swap)}, blue copy {seenNow.ghost}`
 	)
 	log(`{key} played`)
 	return seenNow
@@ -655,6 +675,7 @@ local function whole(key: string, mark: boolean)
 	check(`{key}:pill`, s.pill > 0, "no pill showed what the build gives")
 	check(`{key}:way-in`, s.travel >= 2.5, `a piece of the tub popped in on its spot ({s.travel} studs)`)
 	check(`{key}:order`, s.order == 0, `{s.order} pieces of the tub came in out of order`)
+	check(`{key}:no-ghost`, s.ghost == 0, `{s.ghost} parts of a blue copy of the ready build were in sight`)
 	check(`{key}:worn`, not s.hiddenFell, "a piece of the tub that is hidden on this device dropped in")
 	after(key)
 end
@@ -774,6 +795,9 @@ for _, id in offered do
 				`the copy {string.format("%.2f", s.swap)} studs off the real build at the end`
 			)
 		end
+	end
+	if s.ghost > 0 then
+		table.insert(faults, `a blue copy of the ready build in sight ({s.ghost} parts)`)
 	end
 	check(`{id}:finish`, #faults == 0, `the finish shows {table.concat(faults, ", ")}`)
 	after(id, id)

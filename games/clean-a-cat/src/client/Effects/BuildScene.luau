@@ -154,6 +154,7 @@ BuildScene.SHOW_FLAG = "finishShow" -- (issue 4142) the first build's finish alw
 BuildScene.WASH_WAIT = 90 -- (finishShow) seconds a finish tapped during a wash waits for the wash to end
 BuildScene.EVERY_FLAG = "finishEvery" -- (issue 4159) every build's finish lights up on landing: see the switch file
 BuildScene.LOOK_AGAIN = 0.25 -- (finishEvery) seconds between looks for a real thing the server has drawn again
+BuildScene.GONE_FLAG = "ghostGone" -- (issue 4210) a ready build's blue copy is never seen: it flickered against other models
 BuildScene.CLEAN_FLAG = "dropClean" -- (issue 4177) every build's pieces come in from a distance and in order
 BuildScene.LAYER = 0.5 -- (dropClean) studs of height that count as one layer of a build
 BuildScene.DROP_LOW = 3 -- (dropClean) with less room than this over a build its pieces also come in from the side
@@ -606,12 +607,16 @@ end
 
 -- Tints a copy into the blue ghost: flat blue, see-through, no textures, no shadow.
 local function tint(copy: Model)
+	local gone = isOn(BuildScene.GONE_FLAG)
 	for _, d in copy:GetDescendants() do
 		if d:IsA("BasePart") then
 			local p = d :: BasePart
 			p.Color = BuildScene.GHOST_COLOR
 			p.Material = Enum.Material.SmoothPlastic
-			p.Transparency = math.max(p.Transparency, BuildScene.GHOST_SEE)
+			-- (ghostGone, issue 4210; Derek: "the finished building blue outline z fights with other models and looks
+			-- buggy maybe just leage it out") the copy stays for the scene's sums but is never seen: the pill, the
+			-- Build window and the builder say a build is ready
+			p.Transparency = if gone then 1 else math.max(p.Transparency, BuildScene.GHOST_SEE)
 			p.CastShadow = false
 		elseif
 			d:IsA("Decal")
