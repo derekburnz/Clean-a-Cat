@@ -8,7 +8,7 @@ match: ["wash", "scrub", "scrubbing", "rinse", "sponge", "mud", "shampoo", "towe
 # The wash loop and game feel
 
 - **The wash loop is the most polished part of the game.** "The fun part of the game is meant to be the most polished frictionless experience iterate through it as much as needed." (2026-12-15)
-- **Washing is by hand, never a wait.** The player does every step, the blow dry too. (2026-11-24, 2026-12-16)
+- **Washing is by hand, never a wait.** The player does every step, the blow dry too. (2026-11-24, 2026-12-16) No step finishes itself while the player waits: "blow drying does it for you if you wait too long this shouldnt happen" (2026-12-24, issue 4284, switch `dryOwn`); a stuck player gets the pointer tip instead.
 - **Show where to grab and drag:** each step highlights the thing to pick up and where it goes. (2026-12-16) The bow has a bold outline and a small arrow over it: "make it more obvious with a slight arrow on top" (2026-12-21, issue 3736, switch `bowPoint`)
 - **The dryer and the perfume work from both sides** of the cat and point at the spot they act on; the step's picture is that tool, never another's (no water drop for the dryer). (2026-12-21, issue 3736, switches `toolSides`, `dryBadge`)
 - **Every step shows its pointer tip** (the finger doing the motion, e.g. on the camera's red button) the first time, and again whenever the player has not acted within 2 s of the step starting. "lots of tasks are missing the mini tips like pointing to the cameras red button for first time and if players don't do it within 2 seconds of the minigame section starting" (2026-12-17, issue 3502)
