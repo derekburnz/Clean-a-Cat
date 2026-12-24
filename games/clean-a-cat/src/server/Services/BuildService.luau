@@ -293,8 +293,9 @@ local function finishFor(player: Player)
 	local held = 0
 	-- (tubNow, issue 3729) a tub look that was building when the switch went on is built now
 	local instant = BuildRules.endInstant(state, LiveFlags.isOn)
-	-- (hotelQuick, issue 4188) a Cat Hotel build that was running with the old 20 minutes ends in 10 seconds
-	local sooner = BuildRules.shortenHotel(state, now, LiveFlags.isOn)
+	-- (hotelQuick, issue 4188; spaQuick, issue 4289) a Cat Hotel or Spa Level 2 build that was running with the old time
+	-- ends in its quick time
+	local sooner = BuildRules.shortenQuick(state, now, LiveFlags.isOn)
 	if trackOn() then
 		-- time up: the build leaves its slot and waits for the player's tap. One whose item has left the game while
 		-- it waited (a switch) is built by itself, so nothing waits that the player cannot see.

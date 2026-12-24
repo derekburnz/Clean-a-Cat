@@ -5673,7 +5673,7 @@ local function enable()
 		-- PERFUME_PUFF; then the camera shows for the photo
 		if v and cat and v.step == "dry" and v.dry ~= nil then
 			-- (dryHold, issue 3327) the player's own dry: a press held on or near him blows and fills the bar in
-			-- DryStepRules.HOLD_SECONDS; with no press at all for HELP_AFTER the dryer blows by itself
+			-- DryStepRules.HOLD_SECONDS; with no press at all for HELP_AFTER the dryer blows by itself (never with dryOwn)
 			local rules = require(Shared:WaitForChild("DryStepRules"))
 			local hand = require(script.Parent.Parent:WaitForChild("Spa"):WaitForChild("HandDryer"))
 			local blown: number = v.dry or 0
@@ -5682,9 +5682,9 @@ local function enable()
 			-- `since` nil: the help is under way and runs to the end unless the player takes over
 			-- (drySlow, issue 3495) a longer hold, a longer wait before it helps, the coat drying as it fills
 			local slow = LiveFlags.isOn(rules.SLOW_FLAG)
-			local helped = not pressed
-				and (since == nil or rules.helpsFor(os.clock() - since, slow))
-			if pressed or helped then
+			-- (dryOwn, issue 4284) no help at all: only the player's press dries him
+			local waited = if since then os.clock() - since else nil
+			if rules.blowing(pressed, waited, slow, LiveFlags.isOn(rules.OWN_FLAG)) then
 				v.dryAt = if pressed then os.clock() else nil
 				local spot = if pressed and lastHit then lastHit else cat.model:GetPivot().Position
 				hand.blow(spot)

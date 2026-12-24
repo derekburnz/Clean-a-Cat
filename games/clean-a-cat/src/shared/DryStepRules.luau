@@ -164,6 +164,25 @@ function DryStepRules.helpsFor(waited: number, slow: boolean): boolean
 	return waited == waited and waited >= DryStepRules.helpAfter(slow)
 end
 
+-- (switch dryOwn, issue 4284; Derek, 2026-12-24: "blow drying does it for you if you wait too long this shouldnt
+-- happen") The dry is only ever the player's: with the switch on the dryer never helps, however long the wait. The
+-- show-how finger (everyTip) points at the cat again after 2 s idle, which is the help a stuck player gets.
+DryStepRules.OWN_FLAG = "dryOwn"
+
+-- Does the dryer blow this frame: a press on him (`pressed`) always does; with none, only the help does, never with
+-- `own` (dryOwn). `waited` is the seconds with no press, nil while the help is already under way.
+function DryStepRules.blowing(
+	pressed: boolean,
+	waited: number?,
+	slow: boolean,
+	own: boolean
+): boolean
+	if pressed then
+		return true
+	end
+	return not own and (waited == nil or DryStepRules.helpsFor(waited, slow))
+end
+
 -- How wet the coat looks after `strokes` of `total` brush strokes: 1 to 0 as before, or 1 to DAMP when the
 -- player's slow dry follows (`damp`), so the dryer has something to dry.
 function DryStepRules.brushWet(strokes: number, total: number, damp: boolean): number

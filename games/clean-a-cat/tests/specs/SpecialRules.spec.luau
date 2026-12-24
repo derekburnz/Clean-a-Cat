@@ -85,8 +85,8 @@ return function()
 					guide.at = at
 				end
 			end
-			local function on(_flag: string): boolean
-				return true
+			local function on(flag: string): boolean
+				return flag ~= "visitorGoalGone" -- (issue 4280) with it on the goal is off the track
 			end
 			expect(GuideRules.count(guide, { wash = 1, any = 1, special = 0 }, on)).to.equal(false)
 			expect(GuideRules.count(guide, { wash = 1, any = 1, special = 1 }, on)).to.equal(true)
