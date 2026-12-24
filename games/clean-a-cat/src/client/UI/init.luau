@@ -1383,6 +1383,16 @@ function UI.onExpeditionCollect(fn: (slot: number) -> ())
 	require(script:WaitForChild("ExpeditionWindow")).onCollect(fn)
 end
 
+-- (tripTeach, issue 4202) The board's page now and whether its picked crew can go; the one button of a step. Read
+-- only: TripTeachController points the guide arrow at it.
+function UI.expeditionLook(): (string?, boolean)
+	return require(script:WaitForChild("ExpeditionBoard")).look()
+end
+
+function UI.expeditionPiece(step: string): GuiObject?
+	return require(script:WaitForChild("ExpeditionBoard")).piece(step)
+end
+
 function UI.showExpeditionResult(
 	key: string,
 	success: boolean,

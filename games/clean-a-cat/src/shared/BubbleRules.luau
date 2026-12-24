@@ -94,7 +94,11 @@ for _, b in BubbleRules.BUBBLES do
 end
 -- Marks kept the same way that are not bubbles: a one-time hint the save remembers. "moreTray" (switch moreArrow,
 -- issue 1593): the player has opened the side menu's tray once, so its first-time "!" never shows again.
-BubbleRules.MARKS = table.freeze({ "moreTray" }) :: { string }
+-- "firstTrip" (switch tripTeach, issue 4202): the first expedition crew was collected, so its lesson is over.
+BubbleRules.MARKS = table.freeze({
+	"moreTray",
+	"firstTrip",
+}) :: { string }
 local known: { [string]: boolean } = {}
 for _, id in ids do
 	known[id] = true
