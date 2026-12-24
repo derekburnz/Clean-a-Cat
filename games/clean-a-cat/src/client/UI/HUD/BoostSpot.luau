@@ -11,9 +11,7 @@
 local Workspace = game:GetService("Workspace")
 
 local BoostBesideRules = require(
-	game:GetService("ReplicatedStorage")
-		:WaitForChild("Shared")
-		:WaitForChild("BoostBesideRules")
+	game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("BoostBesideRules")
 )
 
 local BoostSpot = {}

@@ -141,7 +141,9 @@ local function check(what)
 	end
 	local size = button.AbsoluteSize
 	if size.X < 44 or size.Y < 44 then
-		error(string.format("boostBeside: %s: the tap area is %.1f x %.1f px", what, size.X, size.Y))
+		error(
+			string.format("boostBeside: %s: the tap area is %.1f x %.1f px", what, size.X, size.Y)
+		)
 	end
 	local pill = find("Coins")
 	local mine, coins = box(button, true), box(pill)

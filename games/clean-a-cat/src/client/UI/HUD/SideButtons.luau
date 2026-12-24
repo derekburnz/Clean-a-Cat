@@ -42,12 +42,12 @@ local StarterViewRules =
 	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("StarterViewRules"))
 
 local Arrive = require(script.Parent.Parent.Parent:WaitForChild("Effects"):WaitForChild("Arrive"))
+local BoostSpot = require(script.Parent:WaitForChild("BoostSpot"))
 local HudSize = require(script.Parent.Parent:WaitForChild("HudSize"))
 local Icons = require(script.Parent:WaitForChild("Icons"))
 local Kit = require(script.Parent.Parent:WaitForChild("Kit"))
 local MenuIcons = require(script.Parent.Parent:WaitForChild("MenuIcons"))
 local Motion = require(script.Parent.Parent:WaitForChild("Motion"))
-local BoostSpot = require(script.Parent:WaitForChild("BoostSpot"))
 local OfferStack = require(script.Parent:WaitForChild("OfferStack"))
 local PictureReady = require(script.Parent:WaitForChild("PictureReady"))
 local TipLine = require(script.Parent:WaitForChild("TipLine"))

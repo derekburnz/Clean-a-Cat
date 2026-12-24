@@ -32,12 +32,12 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TextService = game:GetService("TextService")
 local TweenService = game:GetService("TweenService")
 
-local BoostBesideRules =
-	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("BoostBesideRules"))
 local BellViewRules =
 	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("BellViewRules"))
 local BellWaitRules =
 	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("BellWaitRules"))
+local BoostBesideRules =
+	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("BoostBesideRules"))
 local LiveFlags = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LiveFlags"))
 local RoundFill = require(script.Parent.Parent:WaitForChild("RoundFill"))
 
