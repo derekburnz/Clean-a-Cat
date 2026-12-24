@@ -9,6 +9,9 @@
 --                        the Winter Bells event runs
 --   box(x, y, depth, text, screenH, fov)  the pill's box on the screen
 --   hides(box, blocks, hidden)  (signClear) whether the name steps away: it is over a HUD piece or the top bar
+--   stepsAway(clear, stay)  (switch titleStay, issue 4171; Derek 2026-12-23: "whenevr ui goes infront of the station
+--                        titles they disappear") whether a name hides for a HUD piece at all: not once titleStay is
+--                        on. The HUD draws over a world name by itself, so the name stays and is only covered.
 --   OVER, TALL           studs over the stand's BangAnchor (or its top) and the pill's height
 --   (freePetSign, issue 4054; Derek 2026-12-22: "make the free pet for joining group obvious") a loud name: big gold
 --   words with no pill, for the free pet sign while it still holds a gift (FreePetSignRules.loud)
@@ -36,6 +39,7 @@ StationTitleViewRules.LOUD_ATTRIBUTE = "TitleLoud" -- on the BillboardGui: it is
 export type Box = { l: number, t: number, r: number, b: number }
 
 StationTitleViewRules.CLEAR_FLAG = "signClear"
+StationTitleViewRules.STAY_FLAG = "titleStay"
 StationTitleViewRules.MARGIN = 4 -- px between a name and a HUD piece
 StationTitleViewRules.BACK_MARGIN = 14 -- px clear before a hidden name comes back, so it never flickers at an edge
 StationTitleViewRules.BOOTH = "Event Booth" -- the booth's own sign with no event (BoothSignController)
@@ -73,6 +77,11 @@ function StationTitleViewRules.box(
 	local w = StationTitleViewRules.width(text, loud) * px / 2
 	local h = StationTitleViewRules.tall(loud) * px / 2
 	return { l = x - w, t = y - h, r = x + w, b = y + h }
+end
+
+-- (titleStay) Whether names step away from HUD pieces at all. `clear`: signClear is on; `stay`: titleStay is on.
+function StationTitleViewRules.stepsAway(clear: boolean, stay: boolean): boolean
+	return clear and not stay
 end
 
 -- Whether the name in `box` steps away. `hidden`: it is away now, and comes back only well clear.
