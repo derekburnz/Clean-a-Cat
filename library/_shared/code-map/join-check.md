@@ -1,0 +1,1 @@
+- Join check, no window opens by itself (issue 4241): `games/clean-a-cat/tools/cloudcheck/joincheck.mjs` (runner, `--selftest`), `joincheck.luau` (starts every controller, the two player states, the looks at 5, 30 and 240 seconds), `joincheck-known.txt` (allowed or known windows); run by `tools/prepush.sh` and the quick job of `.github/workflows/check.yml`.

@@ -261,7 +261,7 @@ jobs:
     needs: plan
     if: needs.plan.outputs.skip != 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 20 # (issue 4031) 15 before the leak check's 2 minutes joined the pull request set
+    timeout-minutes: 24 # (issue 4241) 20 before the join check's 2 minutes joined; 15 before the leak check's 2 (issue 4031)
     permissions:
       contents: read
       pull-requests: read # (issue 4236) the vault checks read the pull request's body
@@ -316,6 +316,18 @@ jobs:
       - name: Ring check self test (full set only)
         if: needs.plan.outputs.full == 'true'
         run: node ringcheck.mjs --selftest
+
+      # Issue 4241 (project rule: no menu opens by itself; 25+ issues on the vault page menu-opens-by-itself): every
+      # client controller started the way Main.client starts them, with dev's switches, nothing tapped and four
+      # minutes passed, as a new player and as a returning one: no window may be open. A window that may open by
+      # itself is a line with its reason in joincheck-known.txt. About 2 minutes; the self test (a window opened
+      # from a timer must be reported) runs in the full set.
+      - name: Join check, no window opens by itself
+        timeout-minutes: 6
+        run: node joincheck.mjs
+      - name: Join check self test (full set only)
+        if: needs.plan.outputs.full == 'true'
+        run: node joincheck.mjs --selftest
 
       # Issue 3944 (Derek, 2026-12-22: "finishing builds still puts your camera in walls do a qa check for every build
       # and level and make sure this is perfect"): the camera of every build finish scene and Spa Level scene, picked
