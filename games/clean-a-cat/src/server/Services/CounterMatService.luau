@@ -6,6 +6,8 @@
 -- part's own Transparency is kept on it (CounterRules.MAT_OWN_ATTRIBUTE) and put back when the switch goes off, the
 -- counter line goes off or the player leaves. It never moves or tints a mat (counterGrow and counterCards do that):
 -- no remote, nothing saved. Off: no loop runs and no mat is touched.
+-- (switch matStay, issue 4192; Derek 2026-12-23) While matStay is on the mats stay: the loop ends as if emptyMatHide
+-- were off and every mat goes back to its own Transparency, so each place the counter has always shows its mat.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -32,7 +34,10 @@ local slots: { [Player]: number? } = {} -- the slot each player's mats were last
 local running = false
 
 local function on(): boolean
-	return LiveFlags.isOn(CounterRules.EMPTY_MAT_FLAG)
+	return CounterRules.matsHide(
+		LiveFlags.isOn(CounterRules.EMPTY_MAT_FLAG),
+		LiveFlags.isOn(CounterRules.MAT_STAY_FLAG)
+	)
 end
 
 local function show(part: BasePart)
@@ -142,13 +147,13 @@ end
 function CounterMatService.Init(_services: { [string]: any }) end
 
 function CounterMatService.Start()
-	ReplicatedStorage
-		:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. CounterRules.EMPTY_MAT_FLAG)
-		:Connect(function()
+	for _, key in { CounterRules.EMPTY_MAT_FLAG, CounterRules.MAT_STAY_FLAG } do
+		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. key):Connect(function()
 			if on() then
 				loop()
-			end -- off: the loop ends on its next turn and puts every mat back
+			end -- off, or matStay on: the loop ends on its next turn and puts every mat back
 		end)
+	end
 	-- the plot drawn again (a Counter step built, the switches, a new plot): look its mats up on the next turn
 	StationService.onDrawn(function(player: Player, _folder: Folder)
 		local slot = SpaLayout.slotOf(player)
