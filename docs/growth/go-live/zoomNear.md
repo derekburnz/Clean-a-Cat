@@ -1,0 +1,1 @@
+- `zoomNear` closer zoom out cap, 32 studs not 40 (issue 4164). Needs `zoomCap` on. May go live with the next live push once seen on dev.
