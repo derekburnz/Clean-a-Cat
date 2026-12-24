@@ -79,7 +79,7 @@ return function()
 		it("pays each first step once", function()
 			local common = THIRTY.Common
 			local index = washed({ common[1], common[2] })
-			local claims = {}
+			local claims: { [string]: boolean } = {}
 			expect(IndexMilestones.claim(index, claims, THIRTY, "Common.start", false, true)).to.equal(
 				nil
 			)
