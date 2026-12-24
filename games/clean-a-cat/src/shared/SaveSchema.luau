@@ -130,6 +130,10 @@ export type Save = {
 	-- (switch goalVariety, issue 3365; GoalVarietyRules) what the variety goals saw: { gift = true, stands = { Stall =
 	-- true } }. Nil in a save that did none; an old server keeps it untouched.
 	goalMore: { [string]: any }?,
+	-- (switch marketFree, issue 4172; TownStallRules) true once the Market's free first item is taken, for good. Top
+	-- level, not in goalMore, because an old server rewrites goalMore without unknown keys on every stand visit. Nil in
+	-- a save that never took it; an old server keeps it untouched (and offers no free item itself).
+	marketFree: boolean?,
 	readyBuilds: { [string]: number }?, -- builds whose time is up and that wait for the player's tap, item id = the
 	-- os.time() they were ready (BuildReadyRules, switch buildTrack, issue 1511). Not in a new save; nil when none wait.
 	oldRefunds: { [string]: boolean }, -- builds whose coins were paid back once a switch took them out (BuildRules.oldRefund)

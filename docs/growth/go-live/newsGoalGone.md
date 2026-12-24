@@ -1,0 +1,1 @@
+- `newsGoalGone` (issue 4185): needs guideQuest and goalVariety. No remote or save change; an old server still shows the goal. The funnel goals_v1 sends its step visit_whats_new with the next goal done. May go live with the next push.

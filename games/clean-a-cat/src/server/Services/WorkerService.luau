@@ -21,6 +21,7 @@ local DirtRules = require(Shared:WaitForChild("DirtRules"))
 local Guard = require(Shared:WaitForChild("Guard"))
 local HelperFetchRules = require(Shared:WaitForChild("HelperFetchRules"))
 local HelperLookRules = require(Shared:WaitForChild("HelperLookRules"))
+local HelperReachRules = require(Shared:WaitForChild("HelperReachRules"))
 local HelperReturnRules = require(Shared:WaitForChild("HelperReturnRules"))
 local HelperViewRules = require(Shared:WaitForChild("HelperViewRules"))
 local IdleRules = require(Shared:WaitForChild("IdleRules"))
@@ -69,6 +70,9 @@ type Job = {
 	done: boolean,
 	fetching: boolean, -- (helperFetch) the helper is still walking the cat to their stand
 	pickAt: Vector3?, -- (helperFetch) where the cat was picked up, where the helper carries it back to
+	-- (switch helperReach, issues 4194 and 4195) SpaService's claim on the cat while the helper is still on the way
+	-- to it: nothing is taken until they reach it. Nil once it is taken, and for a job begun the old way.
+	claim: unknown?,
 }
 
 local jobs: { [Player]: { [string]: Job } } = {}
@@ -688,6 +692,128 @@ local function openHelpers(player: Player, save: any)
 	end
 end
 
+-- The level a wash by `worker` (helper `id`) counts at and the seconds it takes for a cat at dirt level `dirt`, and
+-- the walk seconds taken off it that this helper was owed (0: none).
+local function washTime(
+	player: Player,
+	id: string,
+	worker: any,
+	dirt: number
+): (number, number, number)
+	local level = WorkerRules.cleanLevel(worker.level)
+	-- (switch petPerks) the pets beside the player make every helper a little faster
+	-- (crateKinds) and a Garden pet beside this helper makes this one faster
+	local seconds = PerkRules.helperSeconds(
+		WorkerRules.washSeconds(dirt, level),
+		PetService.perks(player).helperSpeed + PetService.workerSpeed(player, id)
+	)
+	-- (helperHandOver) the walk owed for the last hand-over in the lobby comes off this wash
+	local owed = owedWalk[player]
+	local due: number? = if owed then owed[id] else nil
+	local used = 0
+	if owed and due then
+		local left
+		seconds, left = HelperReturnRules.shorten(seconds, due)
+		used = due - math.max(left, 0)
+		if left > 0 then
+			owed[id] = left
+		else
+			owed[id] = nil
+		end
+	end
+	return level, seconds, used
+end
+
+-- (switch helperReach) How many of a spa's helpers are on the way to the counter for a cat they have only claimed.
+local function onTheWay(mine: { [string]: Job }): number
+	local count = 0
+	for _, job in mine do
+		if job.claim ~= nil then
+			count += 1
+		end
+	end
+	return count
+end
+
+-- (switch helperReach, issues 4194 and 4195) Helper `id` sets off for the cat of `kind` at `place` of the line. The
+-- cat is only claimed (SpaService.claimForWorker): it sits on the counter with its customer, in plain view, until the
+-- helper's pick moment, when the server takes it and its customer walks to the waiting area. A cat that is gone by
+-- then (the player took it, its customer left) ends the job: the helper walks back with nothing, the walk time they
+-- were owed is theirs again, and they pick another cat once they are back.
+local function setOff(
+	player: Player,
+	id: string,
+	worker: any,
+	mine: { [string]: Job },
+	place: number,
+	kind: string,
+	now: number
+)
+	local claim, at, dirt = SpaService.claimForWorker(
+		player,
+		place,
+		kind,
+		HelperReachRules.holdSeconds(HelperFetchRules.MAX_WALK, HelperFetchRules.PICK_SECONDS)
+	)
+	if claim == nil or at == nil or dirt == nil then
+		return
+	end
+	local level, seconds, used = washTime(player, id, worker, dirt)
+	local fresh: Job = {
+		kind = kind,
+		dirt = dirt,
+		level = level,
+		started = now,
+		seconds = seconds,
+		cat = nil,
+		done = false,
+		fetching = true,
+		pickAt = at.Position,
+		claim = claim,
+	}
+	mine[id] = fresh
+	local travel, pickIn =
+		walkHelper(player, id, "fetch", carriedName(kind, false), at.Position, nil, dirt)
+	local function reached()
+		if jobs[player] ~= mine or mine[id] ~= fresh or fresh.claim == nil then
+			return -- the job was dropped: the claim runs out by itself
+		end
+		fresh.claim = nil
+		if SpaService.takeClaimed(player, claim, id) ~= nil then
+			return
+		end
+		mine[id] = nil
+		if used > 0 then
+			local owed = owedWalk[player] or {}
+			owedWalk[player] = owed
+			owed[id] = (owed[id] or 0) + used
+		end
+		-- every device shows nothing in their arms on the walk back (HelperFetchController)
+		local folder = folderOf(player, false)
+		local station = if folder then folder:FindFirstChild(id) else nil
+		local staff = if station then station:FindFirstChild(`CleanACat_NPC_Staff_{id}`) else nil
+		if staff then
+			staff:SetAttribute(HelperFetchRules.CAT_ATTRIBUTE, HelperReachRules.NO_CAT)
+		end
+		restUntil[player] = restUntil[player] or {}
+		restUntil[player][id] = os.clock() + math.max(travel - pickIn, 0)
+	end
+	local function seat()
+		if jobs[player] == mine and mine[id] == fresh and fresh.fetching then
+			fresh.fetching = false
+			seatCat(player, id, fresh, false)
+		end
+	end
+	if travel <= 0 then
+		reached() -- no staff model to walk: taken at once, as before
+		seat()
+		return
+	end
+	fresh.started = now + travel
+	task.delay(pickIn, reached)
+	task.delay(travel, seat)
+end
+
 local function tickPlayer(player: Player)
 	local save = DataService.get(player)
 	if save == nil or player.Parent ~= Players or SpaLayout.slotOf(player) == nil then
@@ -721,33 +847,23 @@ local function tickPlayer(player: Player)
 				job.cat:SetAttribute(WorkerRules.PROGRESS_ATTRIBUTE, math.floor(fraction * 50) / 50)
 			end
 		elseif now >= (rests[id] or 0) then
+			local fetch = LiveFlags.isOn(HelperFetchRules.FLAG)
+			-- (switch helperReach, issues 4194 and 4195) the cat is only claimed now and taken when the helper reaches
+			-- it; while one helper is on the way to the counter the others wait, so no take moves the line under them
+			local reach = fetch and LiveFlags.isOn(HelperReachRules.FLAG)
+			if reach and not HelperReachRules.mayClaim(onTheWay(mine)) then
+				continue -- the helpers after this one still get their wash's progress this tick
+			end
 			local line = SpaService.lineForWorkers(player)
 			local place = WorkerRules.pick(worker.mode, line)
 			local entry = if place then line[place] else nil
-			if place and entry then
-				local fetch = LiveFlags.isOn(HelperFetchRules.FLAG)
+			if place and entry and reach then
+				setOff(player, id, worker, mine, place, entry.kind, now)
+			elseif place and entry then
 				local kind, dirt, held, heldAt =
 					SpaService.takeForWorker(player, place, entry.kind, fetch, id)
 				if kind and dirt then
-					local level = WorkerRules.cleanLevel(worker.level)
-					-- (switch petPerks) the pets beside the player make every helper a little faster
-					-- (crateKinds) and a Garden pet beside this helper makes this one faster
-					local seconds = PerkRules.helperSeconds(
-						WorkerRules.washSeconds(dirt, level),
-						PetService.perks(player).helperSpeed + PetService.workerSpeed(player, id)
-					)
-					-- (helperHandOver) the walk owed for the last hand-over in the lobby comes off this wash
-					local owed = owedWalk[player]
-					local due: number? = if owed then owed[id] else nil
-					if owed and due then
-						local left
-						seconds, left = HelperReturnRules.shorten(seconds, due)
-						if left > 0 then
-							owed[id] = left
-						else
-							owed[id] = nil
-						end
-					end
+					local level, seconds = washTime(player, id, worker, dirt)
 					local fresh: Job = {
 						kind = kind,
 						dirt = dirt,
@@ -758,6 +874,7 @@ local function tickPlayer(player: Player)
 						done = false,
 						fetching = false,
 						pickAt = nil,
+						claim = nil,
 					}
 					mine[id] = fresh
 					-- (helperFetch) the helper walks for the cat first; the wash starts when they are back

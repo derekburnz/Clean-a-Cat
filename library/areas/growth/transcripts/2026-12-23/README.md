@@ -7,3 +7,4 @@
 | jayantcreates-five-reel-styles-notes.md | "Claude sucks at reels. Until you give it these 5 styles" (jayantcreates.ai, Instagram carousel) | Partly: five named styles to test; the setup is behind a comment gate we do not use |
 | oogwaybusiness-python-engine-notes.md | "How to build a Python engine with Claude" so automations stop using Claude usage (oogwaybusiness, Instagram reel) | Partly: we already script the video steps; two steps are still by hand and the December scripts are not in the repo |
 | deathsteelgame-987-shorts-notes.md | "My reels all die at 2,000 views": a game dev checks 987 shorts from 33 channels (deathsteelgame, Instagram reel) | Yes: the method is now a playbook and was run once on content like ours |
+| nvidia-noca-notes.md | NOCA, a research toolkit for agents that click and type on a separate machine (NVIDIA, GitHub repo, issue #4225) | No: a different job from ours, nothing to take, nothing installed |

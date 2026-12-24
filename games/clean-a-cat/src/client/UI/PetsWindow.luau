@@ -2148,6 +2148,30 @@ function PetsWindow.onEquipBest(fn: (moves: { EquipBestRules.Move }) -> ())
 	table.insert(bestListeners, fn)
 end
 
+-- (bestPoint, issue 4168) The Equip Best button while it is in sight with nothing over it and a press would move a
+-- pet, else nil: where the first-time arrow points (EquipPointController). `held`: the crates still to open.
+function PetsWindow.bestTarget(): (GuiButton?, number)
+	local p = parts
+	if
+		p == nil
+		or not p.best.Visible
+		or #bestMoves == 0
+		or FuseAllPanel.isOpen()
+		or FuseCheer.isOpen()
+	then
+		return nil, crateCount
+	end
+	-- its tab may be the one not shown (Looks), or the window shut
+	local item: Instance? = p.best.Parent
+	while item and not item:IsA("LayerCollector") do
+		if item:IsA("GuiObject") and not (item :: GuiObject).Visible then
+			return nil, crateCount
+		end
+		item = item.Parent
+	end
+	return p.best, crateCount
+end
+
 function PetsWindow.onFuse(fn: (ids: { number }) -> ())
 	table.insert(fuseListeners, fn)
 end

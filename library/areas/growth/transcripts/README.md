@@ -6,6 +6,8 @@ The one list of posts, reels and videos Derek sends (since 2026-12-23, issue 406
 
 | Link | Read | Notes |
 |---|---|---|
+| [DgKylXCoQKD](https://www.instagram.com/reel/DgKylXCoQKD/) stefan_in_tech, three rules for agent code | 2026-12-23 | [notes](2026-12-23/stefanintech-three-agent-rules-notes.md) |
+| [NOCA](https://github.com/NVIDIA/NOCA) NVIDIA, computer use research toolkit (repo) | 2026-12-23 | [notes](2026-12-23/nvidia-noca-notes.md) |
 | [DhTDA4SIeI4](https://www.instagram.com/reel/DhTDA4SIeI4/) lostandlucky, icm-architect pitch | 2026-12-23 | [notes](2026-12-23/lostandlucky-icm-abstraction-notes.md) |
 | [video-agent-skills](https://github.com/melvynx/video-agent-skills) melvynx, 15 video skills (repo) | 2026-12-23 | [notes](2026-12-23/video-agent-skills-notes.md) |
 | [instagram-agent-skill](https://github.com/Jakeschincariol/instagram-agent-skill) Jakeschincariol, 13 Instagram skills (repo) | 2026-12-23 | [notes](2026-12-23/instagram-agent-skill-notes.md) |

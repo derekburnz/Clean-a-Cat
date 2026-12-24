@@ -22,12 +22,14 @@ local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local EquipNowRules = require(Shared:WaitForChild("EquipNowRules"))
 local GiftRevealRules = require(Shared:WaitForChild("GiftRevealRules"))
 local GlobeOpenRules = require(Shared:WaitForChild("GlobeOpenRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local PawLess = require(Shared:WaitForChild("PawLess"))
 
 local Comfort = require(script.Parent:WaitForChild("Comfort"))
+local EquipNow = require(script.Parent:WaitForChild("EquipNow"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
 
@@ -57,6 +59,9 @@ local FLAKES = 14
 local SPARKS = 24
 local DIM = 0.5
 local DISPLAY_ORDER = 48 -- over the windows (the Snow Globe) and the town gift pop-up
+-- (equipNow, issue 4186) the Equip now button, right of the main button on the last screen
+local EQUIP_W, EQUIP_GAP = 184, 8
+local EQUIP_TEXT = 24
 
 local CREAM = Color3.fromHex("FFF8F3")
 local PINK = Color3.fromHex("FF8FB8")
@@ -643,6 +648,7 @@ local function play(given: { GlobeOpenRules.Item }, pose: Pose?)
 
 	-- the state
 	local closed = false
+	local equipLooks: { EquipNowRules.Look }? = nil -- (equipNow) the looks the Equip now button holds
 	local stepping: RBXScriptConnection? = nil
 	local phase: "open" | "burst" | "item" | "summary" = "open"
 	local began = os.clock()
@@ -658,6 +664,12 @@ local function play(given: { GlobeOpenRules.Item }, pose: Pose?)
 			return
 		end
 		closed = true
+		-- (equipNow) closed with OK: the looks stay off and are not offered again
+		local unworn = equipLooks
+		if unworn then
+			equipLooks = nil
+			EquipNow.drop(unworn)
+		end
 		if stepping then
 			stepping:Disconnect()
 			stepping = nil
@@ -685,6 +697,41 @@ local function play(given: { GlobeOpenRules.Item }, pose: Pose?)
 		if pose == nil and Comfort.input() == Enum.PreferredInput.Gamepad then
 			GuiService.SelectedObject = button
 		end
+	end
+
+	-- (equipNow, issue 4186; Derek: "give an equip now button that equips it and closes the pop up") On the last
+	-- screen (the one item of a single roll, or the summary) the roll's new looks that are not on get a green
+	-- "Equip now" button right of OK: a tap puts them on, one per slot, and closes the pop-up. OK still only closes.
+	local function addEquip()
+		if equipLooks ~= nil or not EquipNow.on() then
+			return
+		end
+		local ids: { string } = {}
+		for _, item in items do
+			if item.new then
+				table.insert(ids, item.id)
+			end
+		end
+		local looks = EquipNowRules.among(EquipNow.offer(EquipNowRules.ROLL_WINDOW), ids)
+		if #looks == 0 then
+			return
+		end
+		equipLooks = looks
+		local button = EquipNow.button(row, looks, {
+			wide = EQUIP_W,
+			tall = side,
+			text = EQUIP_TEXT,
+			picture = math.floor(side * 0.6),
+		})
+		button.Position = UDim2.fromOffset(CARD_W / 2 + 110 + EQUIP_GAP, 0)
+		button.Activated:Connect(function()
+			if closed then
+				return
+			end
+			equipLooks = nil
+			EquipNow.wear(looks)
+			close()
+		end)
 	end
 
 	local function showSummary()
@@ -747,6 +794,7 @@ local function play(given: { GlobeOpenRules.Item }, pose: Pose?)
 		end
 		main:SetAttribute("Says", "OK")
 		main.Position = UDim2.fromOffset(CARD_W / 2, 0)
+		addEquip()
 		focus(main)
 	end
 
@@ -785,6 +833,9 @@ local function play(given: { GlobeOpenRules.Item }, pose: Pose?)
 		draw(if still then math.huge else 0)
 		if not still then
 			sparkle(stage, rarityColor(item.rarity), PRIZE_X, STAGE_H / 2)
+		end
+		if text == "OK" then
+			addEquip() -- (equipNow) a single roll's one item is its last screen
 		end
 		focus(main)
 	end

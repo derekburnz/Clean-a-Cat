@@ -66,6 +66,7 @@ export type Reward = {
 export type Step = {
 	step: string, -- the second half of the key
 	share: number, -- of the group's cats, rounded up
+	count: number?, -- (indexEarly) a fixed number of cats in place of the share
 	reward: Reward,
 }
 
@@ -100,6 +101,29 @@ IndexMilestones.TABS = table.freeze({
 		step("all", 1, { perk = "tips", share = 0.05, bigShare = 0.1 }),
 	}),
 }) :: { [string]: { Step } }
+
+-- Switch indexEarly (issue 4182; Derek 2026-12-23: "put index rewards to claim much earlier along track so people do
+-- them", and "their might not be any index reward to claim so make index rewards earlier easier"). The first reward
+-- was half of the Common cats or a third of the whole Index, so nothing could be claimed in a player's first minutes.
+-- With the switch on two small steps come first, each a fixed number of cats, not a share:
+--   the whole Index   EARLY_TOTAL.count cat washed: every player has it after their first customer
+--   the Common tab    EARLY_TAB.count different Common cats washed
+-- GuideRules brings the goal "Claim a Cat Index reward" forward behind the same switch. The keys are known whatever
+-- the switch says, so a claim made with it on is kept when it goes off (and never paid twice).
+IndexMilestones.EARLY_FLAG = "indexEarly"
+IndexMilestones.EARLY_GROUP = "Common"
+IndexMilestones.EARLY_TOTAL = table.freeze({
+	step = "start",
+	share = 0,
+	count = 1,
+	reward = reward({ coins = 50 }),
+}) :: Step
+IndexMilestones.EARLY_TAB = table.freeze({
+	step = "start",
+	share = 0,
+	count = 3,
+	reward = reward({ coins = 100 }),
+}) :: Step
 
 -- The whole Index.
 IndexMilestones.TOTAL = table.freeze({
@@ -174,14 +198,25 @@ end
 
 -- Every milestone of `roster`, the tabs in rarity order and then the whole Index. A rarity with no cat has none.
 -- With indexSpecial (`special`, else the switches) the coin steps pay more and the Special page's steps come after
--- the tabs.
-function IndexMilestones.list(roster: Roster, special: boolean?): { Milestone }
+-- the tabs. With indexEarly (`early`, else the switch) the Common tab opens with EARLY_STEP.
+function IndexMilestones.list(roster: Roster, special: boolean?, early: boolean?): { Milestone }
 	local more = IndexMilestones.specialOn(special)
+	local isEarly = if early == nil then LiveFlags.isOn(IndexMilestones.EARLY_FLAG) else early
 	local out: { Milestone } = {}
 	for _, rarity in CatRules.RARITIES do
 		local names: { string } = roster[rarity] or {}
 		local steps: { Step } = IndexMilestones.TABS[rarity] or {}
 		if #names > 0 then
+			if isEarly and rarity == IndexMilestones.EARLY_GROUP then
+				local first = IndexMilestones.EARLY_TAB
+				table.insert(out, {
+					key = `{rarity}.{first.step}`,
+					group = rarity,
+					need = math.min(first.count or 1, #names),
+					of = #names,
+					reward = first.reward,
+				})
+			end
 			for _, one in steps do
 				table.insert(out, {
 					key = `{rarity}.{one.step}`,
@@ -207,6 +242,16 @@ function IndexMilestones.list(roster: Roster, special: boolean?): { Milestone }
 	end
 	local total = #all(roster)
 	if total > 0 then
+		if isEarly then
+			local first = IndexMilestones.EARLY_TOTAL
+			table.insert(out, {
+				key = `{IndexMilestones.WHOLE}.{first.step}`,
+				group = IndexMilestones.WHOLE,
+				need = math.min(first.count or 1, total),
+				of = total,
+				reward = first.reward,
+			})
+		end
 		for _, one in IndexMilestones.TOTAL do
 			table.insert(out, {
 				key = `{IndexMilestones.WHOLE}.{one.step}`,
@@ -230,6 +275,10 @@ end
 for _, one in IndexMilestones.TOTAL do
 	KEYS[`{IndexMilestones.WHOLE}.{one.step}`] = one.reward
 end
+KEYS[`{IndexMilestones.EARLY_GROUP}.{IndexMilestones.EARLY_TAB.step}`] =
+	IndexMilestones.EARLY_TAB.reward
+KEYS[`{IndexMilestones.WHOLE}.{IndexMilestones.EARLY_TOTAL.step}`] =
+	IndexMilestones.EARLY_TOTAL.reward
 -- the Special page's keys are known whatever the switch says, so a claim made with it on is kept when it goes off
 for _, one in IndexMilestones.SPECIAL_STEPS do
 	KEYS[`{IndexMilestones.SPECIAL}.{one.step}`] = one.reward
@@ -273,11 +322,16 @@ function IndexMilestones.have(
 end
 
 -- Milestone `key` of `roster`, or nil for a key that is none (or a rarity with no cat).
-function IndexMilestones.find(roster: Roster, key: unknown, special: boolean?): Milestone?
+function IndexMilestones.find(
+	roster: Roster,
+	key: unknown,
+	special: boolean?,
+	early: boolean?
+): Milestone?
 	if not IndexMilestones.isKey(key) then
 		return nil
 	end
-	for _, milestone in IndexMilestones.list(roster, special) do
+	for _, milestone in IndexMilestones.list(roster, special, early) do
 		if milestone.key == key then
 			return milestone
 		end
@@ -291,9 +345,10 @@ function IndexMilestones.claimable(
 	claims: { [string]: boolean },
 	roster: Roster,
 	key: unknown,
-	special: boolean?
+	special: boolean?,
+	early: boolean?
 ): Milestone?
-	local milestone = IndexMilestones.find(roster, key, special)
+	local milestone = IndexMilestones.find(roster, key, special, early)
 	if milestone == nil or claims[milestone.key] then
 		return nil
 	end
@@ -308,9 +363,10 @@ function IndexMilestones.claim(
 	claims: { [string]: boolean },
 	roster: Roster,
 	key: unknown,
-	special: boolean?
+	special: boolean?,
+	early: boolean?
 ): Reward?
-	local milestone = IndexMilestones.claimable(index, claims, roster, key, special)
+	local milestone = IndexMilestones.claimable(index, claims, roster, key, special, early)
 	if milestone == nil then
 		return nil
 	end

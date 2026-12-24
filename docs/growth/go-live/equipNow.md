@@ -1,0 +1,1 @@
+- `equipNow` (Equip now button on the pop up of a new look, issue 4186): needs `passWear` and `cosmeticsMenu`; client only, no new picture. May go live once seen on dev: wear a hat, get a second one, tap Equip now and see the pets wear it.

@@ -25,6 +25,30 @@ StarterViewRules.NO_CLOCK = "New player offer"
 StarterViewRules.PET_FLAG = "starterPet"
 StarterViewRules.FINE_PET = "Nothing random. All four are yours to keep."
 StarterViewRules.PET_ICON = "ShopStarterPet" -- an Icons name: Midas whole, with sparkles
+-- Switch starterPlain (issue 4190, Derek 2026-12-23: "the sparkling gold part around starter pack is just obnoxious
+-- and not needed remove it"): nothing gold sparkles, turns, pulses or sweeps round the pack. Midas is drawn from the
+-- picture with no painted sparkles, the HUD ad has no rays and no glow, and the Shop card has no light sweep.
+StarterViewRules.PLAIN_FLAG = "starterPlain"
+StarterViewRules.PLAIN_ICON = "ShopStarterPetPlain" -- an Icons name: Midas whole, nothing round him
+
+-- The Icons name to draw for `name`: with starterPlain the pack's Midas picture becomes the plain one; every other
+-- picture is itself.
+function StarterViewRules.picture(name: string, plain: boolean): string
+	if plain and name == StarterViewRules.PET_ICON then
+		return StarterViewRules.PLAIN_ICON
+	end
+	return name
+end
+
+-- Whether the HUD ad draws its gold glow behind the big picture, and the gold rays behind Midas: never with
+-- starterPlain; the rays only behind Midas.
+function StarterViewRules.glows(plain: boolean): boolean
+	return not plain
+end
+
+function StarterViewRules.rays(icon: string, plain: boolean): boolean
+	return not plain and icon == StarterViewRules.PET_ICON
+end
 
 export type Item = {
 	key: string, -- a Passes key

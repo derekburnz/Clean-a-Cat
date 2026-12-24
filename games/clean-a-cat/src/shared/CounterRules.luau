@@ -259,6 +259,18 @@ end
 CounterRules.EMPTY_MAT_FLAG = "emptyMatHide"
 CounterRules.MAT_OWN_ATTRIBUTE = "EmptyMatOwnTransparency"
 
+-- (switch matStay, issue 4192) Derek, 2026-12-23, in a bug run: "the mats the cats are sitting on the counter
+-- disappearing looks weird they should just always have a mat place on counter for all possible slots". This replaces
+-- his call above: while matStay is on no mat is hidden, so every place the counter has shows its mat, with a cat on
+-- it or not. A place not bought yet has no piece at all (counterGrow), and its mat comes back with its piece. No new
+-- parts: the mats are the plot models' own.
+CounterRules.MAT_STAY_FLAG = "matStay"
+
+-- Whether empty places' mats are hidden now: only with emptyMatHide on (`hideOn`) and matStay off (`stayOn`).
+function CounterRules.matsHide(hideOn: boolean, stayOn: boolean): boolean
+	return hideOn and not stayOn
+end
+
 -- The place a mat part called `name` lies at, or nil for any piece that is not a place's mat.
 function CounterRules.matPlace(name: string): number?
 	if string.match(name, "_CounterMat%d+$") == nil then

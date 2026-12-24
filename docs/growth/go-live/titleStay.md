@@ -1,0 +1,1 @@
+- `titleStay` (issue 4171) needs stationLayout and signClear on; goes live with the push that carries it, once the town on dev shows no stand name vanishing as the camera turns it behind the HUD.

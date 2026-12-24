@@ -114,6 +114,26 @@ return function()
 			expect(StarterViewRules.windowNote(12 * 60, false)).to.equal("Ends in 12m")
 		end)
 
+		it("takes the sparkles, rays and glow away with starterPlain (issue 4190)", function()
+			expect(StarterViewRules.PLAIN_FLAG).to.equal("starterPlain")
+			expect(StarterViewRules.picture(StarterViewRules.PET_ICON, false)).to.equal(
+				StarterViewRules.PET_ICON
+			)
+			expect(StarterViewRules.picture(StarterViewRules.PET_ICON, true)).to.equal(
+				StarterViewRules.PLAIN_ICON
+			)
+			-- every other picture is itself, the plain one too
+			expect(StarterViewRules.picture("ShopBuilder2", true)).to.equal("ShopBuilder2")
+			expect(StarterViewRules.picture(StarterViewRules.PLAIN_ICON, true)).to.equal(
+				StarterViewRules.PLAIN_ICON
+			)
+			expect(StarterViewRules.glows(false)).to.equal(true)
+			expect(StarterViewRules.glows(true)).to.equal(false)
+			expect(StarterViewRules.rays(StarterViewRules.PET_ICON, false)).to.equal(true)
+			expect(StarterViewRules.rays(StarterViewRules.PET_ICON, true)).to.equal(false)
+			expect(StarterViewRules.rays("ShopBuilder2", false)).to.equal(false)
+		end)
+
 		it("adds Midas as a fourth card with no price, never in the saving (issue 1090)", function()
 			local pet = StarterViewRules.petItem()
 			expect(pet.name).to.equal("Midas")
