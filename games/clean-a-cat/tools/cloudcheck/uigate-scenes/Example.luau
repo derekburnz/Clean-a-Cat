@@ -5,7 +5,8 @@
 -- in Scenes.helpers. Give each scene a name no other scene has. Add `close` only to put back state that
 -- Scenes.close in uigate-scenes.luau does not (a new setter of yours, a player attribute). Switches need no close:
 -- uigate.mjs puts every switch back as it was after a file's last scene (issue 2855); the scenes inside one file
--- share them, in order.
+-- share them, in order. A close runs after every scene of the gate, not only this file's, so keep it
+-- short: a wait in it (h.UIShim.advance) costs its time over 1,200 times a size (issue 4337).
 local h = ...
 
 return {
