@@ -57,6 +57,13 @@ local function build()
 		if item:IsA("TextLabel") and item.Text == "Spa Level 1 → 2" then
 			return
 		end
+		-- (spaSide, issue 4205) the bar at the window's side says it on two lines: "Spa Level" over "1 → 2"
+		if item:IsA("TextLabel") and item.Name == "Step" and item.Text == "1 → 2" then
+			local over = item.Parent and item.Parent:FindFirstChild("Name")
+			if over and over:IsA("TextLabel") and over.Text == "Spa Level" then
+				return
+			end
+		end
 	end
 	error('no "Spa Level 1 → 2" on the spa bar')
 end
@@ -68,7 +75,15 @@ return {
 			"RightWordsCrates",
 			function()
 				for _, name in
-					{ "pets", "crateWindow", "crateMenu", "crateShelf", "crateTypes", "crateKinds", "cratePics" }
+					{
+						"pets",
+						"crateWindow",
+						"crateMenu",
+						"crateShelf",
+						"crateTypes",
+						"crateKinds",
+						"cratePics",
+					}
 				do
 					h.flag(name, true)
 				end

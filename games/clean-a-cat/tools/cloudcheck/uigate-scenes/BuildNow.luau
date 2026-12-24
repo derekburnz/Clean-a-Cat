@@ -211,9 +211,14 @@ return {
 				local found = row("ThirdTub")
 				local level = need("build_SpaTier3", nil, "the Spa Level card")
 				need("Hammer", level, "the hammer on the piece being built")
-				local says = need("Says", level, "the Spa Level card's line")
-				if says.Text ~= "Building: Third Tub" then
-					error(`buildNow: the Spa Level card says "{says.Text}"`)
+				-- (spaSide, issue 4205) as the bar at the window's side the level has a line per piece, and the
+				-- hammer above is on the Third Tub's own line: no "Building: ..." words to read
+				local says = nil
+				if level.Parent.Name ~= "Side" then
+					says = need("Says", level, "the Spa Level card's line")
+					if says.Text ~= "Building: Third Tub" then
+						error(`buildNow: the Spa Level card says "{says.Text}"`)
+					end
 				end
 				-- a tick: the same rows and the same builds two seconds on. Nothing is drawn again, the time moves.
 				local time = need("Time", pill, "the card's time")
@@ -231,7 +236,7 @@ return {
 				if time.Text == before then
 					error(`buildNow: the card's time stayed {before} over a tick`)
 				end
-				if says.Text ~= "Building: Third Tub" then
+				if says and says.Text ~= "Building: Third Tub" then
 					error(`buildNow: after a tick the Spa Level card says "{says.Text}"`)
 				end
 				if not isOn("buildOne") then
