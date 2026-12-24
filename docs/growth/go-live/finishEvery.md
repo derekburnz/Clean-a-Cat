@@ -1,0 +1,1 @@
+- `finishEvery` (issue 4159): needs buildScene; the drop at a real thing needs sceneEach and finishShow. Every build's finish lights up as its pieces land, and the Cat Hotel's door and the hose's tub drop in like the tub builds do. Client only, cosmetic. May go live with the live push that carries it, once a Wood Counter and the Cat Hotel were finished on dev.

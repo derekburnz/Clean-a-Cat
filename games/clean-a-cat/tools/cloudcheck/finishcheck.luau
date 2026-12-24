@@ -20,7 +20,7 @@
 	  skip     a tap part way: the real tub is seen again at once
 	Fails on any miss, and on an error raised in the scene's code.
 ]]
-local _h, UIShim, log = ...
+local _h, UIShim, log, ONLY = ...
 log = log or function() end
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -296,6 +296,146 @@ local function emits(): number
 	return Workspace:ShimEmits()
 end
 
+
+------------------------------------------------------------------------------------------------------------------
+-- every build (issue 4159): the spa as the server and CatalogueService draw it, as scenecheck.luau does
+
+local BuildRules = need("ReplicatedStorage.Shared.BuildRules")
+local BuildLineRules = need("ReplicatedStorage.Shared.BuildLineRules")
+local CatalogueRules = need("ReplicatedStorage.Shared.CatalogueRules")
+local SpaTierRules = need("ReplicatedStorage.Shared.SpaTierRules")
+local WaitWindowRules = need("ReplicatedStorage.Shared.WaitWindowRules")
+local AssetStashService = services.AssetStashService
+local isOn = function(key: string): boolean
+	return LiveFlags.isOn(key)
+end
+local function drawSpa(stations: { [string]: boolean }, running: { string })
+	StationService.drawSlot(slot, stations, buildsOf(running))
+	local builder = real()
+	if builder then
+		UIShim.fire(Workspace.DescendantAdded, builder)
+	end
+	local old = plot:FindFirstChild(CatalogueRules.FOLDER)
+	if old then
+		old:Destroy()
+	end
+	if not isOn(CatalogueRules.FLAG) then
+		return
+	end
+	local tidy = isOn(SpaLayout.TIDY_FLAG)
+	local park = isOn(BuildLineRules.PARK_FLAG)
+	local plain = isOn(CatalogueRules.PLAIN_FLAG) or isOn(CatalogueRules.LOOKS_FLAG)
+	local want = CatalogueRules.placements(stations, function(id: string): boolean
+		return BuildRules.shown(id, isOn)
+	end, function(station: string): boolean
+		return not SpaLayout.tidyHides(station, tidy)
+	end, function(id: string): boolean
+		return BuildLineRules.hidden(id, park) or CatalogueRules.plainHides(id, plain)
+	end, SpaLayout.counterWall())
+	if
+		WaitWindowRules.on(SpaLayout.inside(), isOn)
+		and isOn(WaitWindowRules.SEATS_FLAG)
+		and BuildRules.shown(`{WaitWindowRules.SEATS_PREFIX}1`, isOn)
+	then
+		want = WaitWindowRules.withSeats(want, 0)
+	end
+	local folder = Instance.new("Folder")
+	folder.Name = CatalogueRules.FOLDER
+	for _, entry in want do
+		local spot = plot:FindFirstChild(entry.spot, true)
+		local at: CFrame? = nil
+		if spot ~= nil and spot:IsA("Attachment") then
+			at = if not entry.tub
+				then spot.WorldCFrame
+				elseif entry.spot == "SpotTub" then SpaLayout.slotTubSpot(slot)
+				else SpaLayout.slotSpot(entry.spot, slot)
+		elseif SpaLayout.plotSpot(entry.spot) ~= nil then
+			at = SpaLayout.slotSpot(entry.spot, slot)
+		end
+		local asset =
+			AssetStashService.find(CatalogueRules.modelFor(entry.model, SpaLayout.inside()))
+		if at and asset and asset:IsA("Model") then
+			local model = asset:Clone()
+			model.Name = entry.key
+			for _, part in model:GetDescendants() do
+				if part:IsA("BasePart") then
+					part.Anchored = true
+					part.CanCollide = false
+					part.CanTouch = false
+					part.CanQuery = false
+				end
+			end
+			model:PivotTo(at)
+			model.Parent = folder
+		end
+	end
+	folder.Parent = plot
+	-- Roblox fires DescendantAdded for everything in a folder that is parented in, the fake Roblox only for the
+	-- folder: the finish scene's watch for the server's own model of the build listens to it
+	for _, name in { SpaLayout.STATIONS_FOLDER, CatalogueRules.FOLDER } do
+		local drawn = plot:FindFirstChild(name)
+		if drawn then
+			for _, child in drawn:GetChildren() do
+				UIShim.fire(plot.DescendantAdded, child)
+			end
+		end
+	end
+end
+
+local function needsOf(id: string, into: { [string]: boolean })
+	local item = BuildRules.item(id, isOn) or BuildRules.ITEMS[id]
+	if item == nil then
+		return
+	end
+	local function add(other: string?)
+		if other and not into[other] and BuildRules.shown(other, isOn) then
+			into[other] = true
+			needsOf(other, into)
+		end
+	end
+	add(item.requires)
+	for _, other in item.needs or {} do
+		add(other)
+	end
+	if isOn(BuildLineRules.FLAG) then
+		for _, line in BuildLineRules.LINES do
+			local at = table.find(line.ids, id)
+			if at then
+				for i = 1, at - 1 do
+					add(line.ids[i])
+				end
+				add(line.opens)
+			end
+		end
+	end
+end
+
+-- Why a build with no model plays no finish scene, for the few that need none.
+local function noSceneWhy(id: string): string?
+	if BuildRules.instant(id, isOn) then
+		return "built at once on purchase, the new tub's own reveal is Effects/LaunchFx"
+	end
+	if
+		CatalogueRules.LOOK_ONLY[id]
+		and (isOn(CatalogueRules.LOOKS_FLAG) or isOn(CatalogueRules.PLAIN_FLAG))
+		and not BuildScene.arrivesLate(id)
+	then
+		return "a wall look the player picks in Looks, nothing in the spa changes when it finishes"
+	end
+	return nil
+end
+-- (buildScene) BuildService brings a running or ready catalogue build's pieces out of the stash (needPiece)
+local function needPiece(id: string)
+	for _, places in { CatalogueRules.PLACES, CatalogueRules.WALL_PLACES } do
+		local place = places[id]
+		if place then
+			AssetStashService.need(place.model)
+			AssetStashService.need(CatalogueRules.modelFor(place.model, true))
+		end
+	end
+end
+
+
 type Seen = {
 	camera: number,
 	hammer: number,
@@ -309,28 +449,41 @@ type Seen = {
 }
 -- Plays the first build up to its tap, taps, and watches `seconds` frame by frame. `skipAt`: seconds in at which the
 -- player's camera is taken away from the scene (what a skip or a wash does: the scene must end and tidy up).
-local function play(key: string, mark: boolean, seconds: number, before: (() -> ())?): Seen
+local function play(
+	key: string,
+	mark: boolean,
+	seconds: number,
+	before: (() -> ())?,
+	buildId: string?,
+	built: { [string]: boolean }?
+): Seen
+	local id = buildId or STATION_BUILD
+	local stood = built or {}
+	local running = { id }
+	local builtList: { string } = {}
+	for other in stood do
+		table.insert(builtList, other)
+	end
 	player:SetAttribute("TutorialDone", if mark then true else nil)
 	camera.CameraType = Enum.CameraType.Custom
 	camera.CFrame = CFrame.new(tubSpot + Vector3.new(6, 9, -14), tubSpot)
-	draw(one)
-	sendState(one, {}, {})
-	UIShim.advance(3)
-	draw(one) -- time up: it waits for its tap, the builder puts the hammer down
-	sendState({}, {}, one)
-	UIShim.advance(2)
+	drawSpa(stood, running)
+	sendState(running, builtList, {})
+	UIShim.advance(if buildId then 1.5 else 3)
+	drawSpa(stood, running) -- time up: it waits for its tap, the builder puts the hammer down
+	sendState({}, builtList, running)
+	UIShim.advance(if buildId then 1.6 else 2)
 	if before then
 		before()
 	end
 	local burstsWas = emits()
 	-- the tap, in the server's order (BuildService.finishFor): the moment, the spa drawn again, the Builds list
-	UIShim.fire(finished.OnClientEvent, STATION_BUILD)
-	StationService.drawSlot(slot, { [STATION_BUILD] = true }, {})
-	local model = real()
-	if model then
-		UIShim.fire(Workspace.DescendantAdded, model)
-	end
-	sendState({}, { STATION_BUILD }, {})
+	UIShim.fire(finished.OnClientEvent, id)
+	local now = table.clone(stood)
+	now[id] = true
+	drawSpa(now, {})
+	table.insert(builtList, id)
+	sendState({}, builtList, {})
 	local seenNow: Seen = {
 		camera = 0,
 		hammer = 0,
@@ -370,7 +523,7 @@ local function play(key: string, mark: boolean, seconds: number, before: (() -> 
 			elseif d:IsA("BillboardGui") and string.find(d.Name, "Gain") then
 				seenNow.pill += 1
 			elseif d:IsA("BasePart") and d:IsDescendantOf(ownTub) == false then
-				local scene = d:FindFirstAncestor(`Scene_{STATION_BUILD}`)
+				local scene = d:FindFirstAncestor(`Scene_{id}`)
 				if scene and d.LocalTransparencyModifier < GONE and not d:FindFirstAncestor(NAME) then
 					local was = lastY[d]
 					if was and d.Position.Y < was - 0.01 then
@@ -394,7 +547,7 @@ local function play(key: string, mark: boolean, seconds: number, before: (() -> 
 	log(`{key} played`)
 	return seenNow
 end
-local function after(key: string)
+local function after(key: string, buildId: string?)
 	local left = tubAsBefore()
 	check(`{key}:tub`, left == nil, `after the finish the real tub is not as before: {left}`)
 	check(
@@ -404,12 +557,12 @@ local function after(key: string)
 	)
 	check(`{key}:free`, not BuildMoment.busy(), "the scene is still marked as playing after it ended")
 	local folder = Workspace:FindFirstChild(BuildScene.FOLDER)
-	local leftover = folder and folder:FindFirstChild(`Scene_{STATION_BUILD}`)
+	local leftover = folder and folder:FindFirstChild(`Scene_{buildId or STATION_BUILD}`)
 	check(`{key}:tidy`, leftover == nil, "the scene's copies were left standing")
 	-- the spa as before the build, for the next moment
-	StationService.drawSlot(slot, {}, {})
+	drawSpa({}, {})
 	sendState({}, {}, {})
-	UIShim.advance(3)
+	UIShim.advance(if buildId then 1.6 else 3)
 end
 local function whole(key: string, mark: boolean)
 	local s = play(key, mark, 7)
@@ -458,6 +611,71 @@ do
 	UIShim.fire(player.CharacterAdded, player.Character) -- a respawn ends the scene at once, as a skip tap does
 	UIShim.advance(FRAME * 2)
 	after("skip")
+end
+
+
+------------------------------------------------------------------------------------------------------------------
+-- every other build the game offers (issue 4159; Derek, 2026-12-23: "also make sure the tub issues are not on other
+-- builds"): its finish from the tap to the last frame on a new save, in a spa with only what the build needs.
+
+local offered = BuildRules.offered(isOn)
+local only: { [string]: boolean }? = nil
+if ONLY and ONLY ~= "" then
+	only = {}
+	for id in string.gmatch(ONLY, "[^,]+") do
+		only[id] = true
+	end
+end
+for _, id in offered do
+	if id == STATION_BUILD or (only and not only[id]) then
+		continue
+	end
+	if SpaTierRules.up(id) ~= nil then
+		out(`NOTE {id}: a Spa Level, its own scene from the street (judged by the scene check)`)
+		continue
+	end
+	local why = noSceneWhy(id)
+	if why then
+		out(`NOTE {id}: no finish scene by design ({why})`)
+		continue
+	end
+	if BuildScene.arrivesLate(id) then
+		out(`NOTE {id}: a wall look the server puts on as it finishes (judged by the scene check)`)
+		continue
+	end
+	needPiece(id)
+	local before: { [string]: boolean } = {}
+	needsOf(id, before)
+	local place = false -- finished at a place with no model of its own: nothing can drop in, it glows and says so
+	local s = play(id, false, 7, function()
+		local subject = BuildScene.subjectOf(id)
+		place = subject ~= nil and subject.model == nil
+	end, id, before)
+	local faults: { string } = {}
+	if place then
+		out(`NOTE {id}: finished at a place with no model of its own: builder, dust, sparkles and the pill, nothing to drop in`)
+		if s.glow == 0 and s.pill == 0 then
+			table.insert(faults, "no glow and no pill at its place")
+		end
+		s.fell, s.lit = 3, 1
+	end
+	if s.camera == 0 then
+		table.insert(faults, "no camera scene")
+	end
+	if s.hammer == 0 then
+		table.insert(faults, "no builder hammering")
+	end
+	if s.fell < 3 then
+		table.insert(faults, `nothing dropping in ({s.fell} frames with a falling piece)`)
+	end
+	if s.lit == 0 then
+		table.insert(faults, "no light on landing")
+	end
+	if s.bursts < 3 then
+		table.insert(faults, `{s.bursts} dust or sparkle bursts`)
+	end
+	check(`{id}:finish`, #faults == 0, `the finish shows {table.concat(faults, ", ")}`)
+	after(id, id)
 end
 
 return table.concat(lines, "\n")
