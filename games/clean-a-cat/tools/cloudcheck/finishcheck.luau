@@ -721,6 +721,166 @@ end
 -- every other build the game offers (issue 4159; Derek, 2026-12-23: "also make sure the tub issues are not on other
 -- builds"): its finish from the tap to the last frame on a new save, in a spa with only what the build needs.
 
+-- (issue 4299; Derek, 2026-12-24: "the building animation for cat hotel shows the construction wall being put up for
+-- this case it should be taken down and open up door") The Cat Hotel opens a closed off doorway: nothing may come in,
+-- the site's pieces come off, the door swings open, and however the scene ends the open doorway stands in plain sight
+-- with nothing of the site left.
+local function opensDoor(id: string, before: { [string]: boolean })
+	local ExpansionRules = need("ReplicatedStorage.Shared.ExpansionRules")
+	local builtList: { string } = {}
+	for other in before do
+		table.insert(builtList, other)
+	end
+	local done = table.clone(before)
+	done[id] = true
+	local doneList = table.clone(builtList)
+	table.insert(doneList, id)
+	-- what stands at the back door now: is it the open doorway, and are its parts in sight
+	local function openStands(): string?
+		local door = stations():FindFirstChild(ExpansionRules.MODEL_NAME)
+		if door == nil then
+			return "no back door stands"
+		end
+		if door:GetAttribute(ExpansionRules.ATTRIBUTE) ~= true then
+			return "the back door is still the closed one"
+		end
+		for _, d in door:GetDescendants() do
+			if d:IsA("BasePart") then
+				if string.find(d.Name, "Building") or string.find(d.Name, "Locked") then
+					return `a piece of the site is left: {d.Name}`
+				end
+				if d.LocalTransparencyModifier >= GONE then
+					return "the open doorway is hidden"
+				end
+			end
+		end
+		return nil
+	end
+	-- `cutAt`: seconds in at which a respawn ends the scene, as a skip tap does; `late`: seconds the server's own open
+	-- doorway takes to arrive after the finish; `early`: it is there before the finish is heard
+	local function run(key: string, seconds: number, cutAt: number?, late: number?, early: boolean?)
+		player:SetAttribute("TutorialDone", nil)
+		camera.CameraType = Enum.CameraType.Custom
+		camera.CFrame = CFrame.new(tubSpot + Vector3.new(6, 9, -14), tubSpot)
+		drawSpa(before, { id })
+		sendState({ id }, builtList, {})
+		UIShim.advance(1.5)
+		drawSpa(before, { id })
+		sendState({}, builtList, { id })
+		UIShim.advance(1.6)
+		if early then
+			drawSpa(done, {})
+		end
+		UIShim.fire(finished.OnClientEvent, id)
+		if not late and not early then
+			drawSpa(done, {})
+		end
+		sendState({}, doneList, {})
+		local first: { [Instance]: CFrame } = {}
+		local t, arrived, off, turned, cameraOn, hammer, pill, glow = 0, 0, 0, 0, 0, 0, 0, 0
+		local gap = 0 -- frames with no doorway in sight at all, neither the copy's nor the real one
+		local offWhenOpen = -1 -- pieces of the site still in sight when the door starts to turn
+		local burstsWas = emits()
+		while t < seconds do
+			UIShim.advance(FRAME)
+			t += FRAME
+			if late and t >= late then
+				late = nil
+				drawSpa(done, {})
+			end
+			if cutAt and t >= cutAt then
+				cutAt = nil
+				UIShim.fire(player.CharacterAdded, player.Character)
+			end
+			if camera.CameraType == Enum.CameraType.Scriptable then
+				cameraOn += 1
+			end
+			local siteSeen, doorSeen = 0, false
+			for _, d in Workspace:GetDescendants() do
+				if d:IsA("BasePart") and d.Transparency < GONE and d.LocalTransparencyModifier < GONE then
+					local scene = d:FindFirstAncestor(`Scene_{id}`)
+					if scene and not d:FindFirstAncestor(NAME) then
+						doorSeen = true
+						if first[d] == nil then
+							first[d] = d.CFrame
+							if t > 0.3 then
+								arrived += 1 -- a piece that was not there as the scene began is coming in
+							end
+						elseif string.find(d.Name, "_Decor$") then
+							siteSeen += 1
+						elseif (d.CFrame.LookVector - first[d].LookVector).Magnitude > 1.2 then
+							turned += 1
+						elseif offWhenOpen < 0 and (d.CFrame.LookVector - first[d].LookVector).Magnitude > 0.02 then
+							offWhenOpen = siteSeen
+						end
+					elseif d:FindFirstAncestor(ExpansionRules.MODEL_NAME) then
+						doorSeen = true
+					end
+				elseif d.Name == NAME and d:IsA("Model") and not d:IsDescendantOf(plot) then
+					if d:GetAttribute("Building") == true then
+						hammer += 1
+					end
+				elseif d:IsA("BillboardGui") and string.find(d.Name, "Gain") then
+					pill += 1
+				elseif d:IsA("Highlight") then
+					glow += 1
+				end
+			end
+			for d, at in first do
+				if d.Parent and string.find(d.Name, "_Decor$") and (d.Position - at.Position).Magnitude > 0.5 then
+					off += 1
+				end
+			end
+			if not doorSeen then
+				gap += 1
+			end
+		end
+		local bursts = emits() - burstsWas
+		out(
+			`NOTE {key}: camera {cameraOn} frames, hammer {hammer}, pieces coming in {arrived}, piece frames coming off {off}, door frames open {turned}, site pieces up as the door turns {offWhenOpen}, no doorway {gap}, pill {pill}, glow {glow}, bursts {bursts}`
+		)
+		log(`{key} played`)
+		check(`{key}:none-in`, arrived == 0, `{arrived} pieces of the building site came in: the wall is being put up`)
+		check(`{key}:doorway`, gap == 0, `{gap} frames with no doorway in sight`)
+		local left = openStands()
+		check(`{key}:open`, left == nil, `at the end the way is not open: {left}`)
+		return {
+			camera = cameraOn,
+			hammer = hammer,
+			off = off,
+			turned = turned,
+			site = offWhenOpen,
+			pill = pill,
+			glow = glow,
+			bursts = bursts,
+		}
+	end
+	local function shows(key: string, s: any)
+		check(`{key}:scene`, s.camera > 0 and s.hammer > 0, "no camera scene, or no builder hammering")
+		check(`{key}:down`, s.off > 0, "the building site was not taken down")
+		check(`{key}:swing`, s.turned > 0, "the door did not swing open")
+		check(`{key}:clear`, s.site == 0, `{s.site} pieces of the site were still up as the door began to open`)
+		check(`{key}:pill`, s.pill > 0 and s.glow > 0 and s.bursts >= 3, "no pill, glow or dust")
+	end
+	shows(id, run(id, 6))
+	after(`{id}-whole`, id)
+	shows(`{id}-late`, run(`{id}-late`, 6, nil, 1)) -- a slow connection
+	after(`{id}-late`, id)
+	shows(`{id}-early`, run(`{id}-early`, 6, nil, nil, true))
+	after(`{id}-early`, id)
+	run(`{id}-cut-down`, 2.4, 1.6) -- cut short while the site comes down
+	after(`{id}-cut-down`, id)
+	run(`{id}-cut-swing`, 4, 3.1) -- and while the door swings
+	after(`{id}-cut-swing`, id)
+	-- a player who left while it built or waited comes back after the finish, or comes in on it: only the server's
+	-- draw, with no finish heard
+	drawSpa(done, {})
+	sendState({}, doneList, {})
+	UIShim.advance(1)
+	local left = openStands()
+	check(`{id}:rejoin`, left == nil, `on a rejoin the way is not open: {left}`)
+end
+
 local offered = BuildRules.offered(isOn)
 local only: { [string]: boolean }? = nil
 if ONLY and ONLY ~= "" then
@@ -749,6 +909,11 @@ for _, id in offered do
 	needPiece(id)
 	local before: { [string]: boolean } = {}
 	needsOf(id, before)
+	if id == ROOM_BUILD then
+		opensDoor(id, before)
+		after(id, id)
+		continue
+	end
 	local place = false -- finished at a place with no model of its own: nothing can drop in, it glows and says so
 	local s = play(id, false, 7, function()
 		local subject = BuildScene.subjectOf(id)

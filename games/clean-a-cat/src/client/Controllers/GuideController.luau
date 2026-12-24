@@ -256,7 +256,10 @@ local function inside(window: string, target: GuideViewRules.Target?): GuiObject
 	elseif target.supply then
 		-- (shampooGoal) SupplyWindow: one row an item, named by its id, holding Buy and Use; Buy while none is held,
 		-- then Use
-		local name = ShampooGoalRules.button(ShampooGoalRules.stage(attribute, LiveFlags.isOn))
+		-- (shampooEarly) for the buy goal its Buy alone
+		local id = if guided then guided.id else nil
+		local name =
+			ShampooGoalRules.button(ShampooGoalRules.stageFor(id, attribute, LiveFlags.isOn))
 		local row = frame:FindFirstChild(target.supply, true)
 		local found: Instance? = if row and name then row:FindFirstChild(name) else nil
 		if found and found:IsA("GuiObject") and (found :: GuiObject).Visible then
@@ -294,6 +297,28 @@ local function crateSpot(): GuiObject?
 	return Guide.Shelf.spot() or Guide.Pets.crateSpot()
 end
 
+-- (shampooEarly, issue 4293) Go led to Buy and the pack is bought: with the Supplies tab still open the arrow goes on
+-- to the next goal's Use by itself, once that goal is the current one. True from the buy until then.
+local bought = false
+
+local function useNext()
+	if not bought then
+		return
+	end
+	if not UI.isOpen(ShampooGoalRules.WINDOW) then
+		bought = false
+		return
+	end
+	local step = GuideRules.stepNow(player:GetAttribute(GuideRules.AT_ATTRIBUTE), LiveFlags.isOn)
+	local id = if step then step.id else nil
+	if id == ShampooGoalRules.STEP then
+		bought = false
+		go(id)
+	elseif id ~= ShampooGoalRules.BUY_STEP then
+		bought = false
+	end
+end
+
 local function checkGuide()
 	local g = guided
 	if g == nil then
@@ -329,6 +354,12 @@ local function checkGuide()
 			and BuildArrowRules.guideDone(Guide.Build.rowState(g.target.kind, g.target.row))
 		)
 	then
+		-- (shampooEarly) the buy goal done: its Use comes next in the same tab
+		bought = g.id == ShampooGoalRules.BUY_STEP
+			and (
+				player:GetAttribute(GuideRules.AT_ATTRIBUTE) ~= g.at
+				or player:GetAttribute(GuideRules.READY_ATTRIBUTE) == true
+			)
 		endGuide()
 		return
 	end
@@ -703,6 +734,7 @@ function GuideController.Start()
 			task.wait(0.2)
 			lead() -- (hireLead)
 			GuideController.check()
+			useNext() -- (shampooEarly)
 			checkReady()
 			lineCheck() -- (goRealCat) nothing to do while no Go leads to a cat
 			spotCheck() -- (goGone) nothing to do while no such Go is showing
@@ -715,6 +747,7 @@ function GuideController.Start()
 			GuideRules.PACE_FLAG,
 			GuideRules.WORD_FLAG,
 			GuideRules.SHAMPOO_FLAG, -- (shampooGoal) the goal in the brush goal's place
+			ShampooGoalRules.EARLY_FLAG, -- (shampooEarly) the order of the goals
 			GuideRules.EARLY_FLAG, -- (indexEarly) the Index goal in the gift hunt's place
 		}
 	do

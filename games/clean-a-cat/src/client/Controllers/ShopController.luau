@@ -260,7 +260,7 @@ function ShopController.Start()
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
 			:Connect(refreshStore)
 	end
-	for _, flag in { Passes.LADDER_FLAG, SaleRules.FLAG } do
+	for _, flag in { Passes.LADDER_FLAG, Passes.WAIT_FLAG, SaleRules.FLAG } do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
 			:Connect(refresh)
 	end

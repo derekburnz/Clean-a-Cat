@@ -1,0 +1,1 @@
+- `tripleWait` (issue 4301): no 3x Coins card in the Shop until 2x Coins is owned. Needs `coinLadder` and `coinSideBySide`. May go live once seen on dev.

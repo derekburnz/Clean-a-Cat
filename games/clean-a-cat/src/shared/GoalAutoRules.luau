@@ -8,6 +8,8 @@
 -- flight only shows a payment the server has made.
 --
 -- Pure, so tests/specs/GoalAutoRules.spec.luau covers it; GuideService, UI/HUD/QuestTracker and UI/CoinFly read it.
+local QuestClaimRules = require(script.Parent:WaitForChild("QuestClaimRules"))
+
 local GoalAutoRules = {}
 
 GoalAutoRules.FLAG = "goalAutoClaim"
@@ -21,7 +23,7 @@ GoalAutoRules.CHECK_USUAL = 2
 
 -- Seconds between GuideService's looks at the state goals.
 function GoalAutoRules.checkEvery(isOn: (flag: string) -> boolean): number
-	return if GoalAutoRules.on(isOn) then GoalAutoRules.CHECK else GoalAutoRules.CHECK_USUAL
+	return if GoalAutoRules.flies(isOn) then GoalAutoRules.CHECK else GoalAutoRules.CHECK_USUAL
 end
 GoalAutoRules.DONE = "Done!"
 
@@ -34,8 +36,14 @@ GoalAutoRules.PER_COIN = 10 -- coins of pay for each coin drawn
 GoalAutoRules.ARC = 0.18 -- how far the path bows sideways, of its length
 GoalAutoRules.SIZE = 26 -- design px: a flying coin
 
+-- Whether the server claims a finished goal by itself. Not with questTapClaim (issue 4297): the player taps Claim.
 function GoalAutoRules.on(isOn: (flag: string) -> boolean): boolean
-	return isOn(GoalAutoRules.FLAG) and isOn(GoalAutoRules.NEEDS)
+	return isOn(GoalAutoRules.FLAG) and isOn(GoalAutoRules.NEEDS) and not QuestClaimRules.on(isOn)
+end
+
+-- Whether a paid goal's coins fly to the balance and a finished goal is looked for quickly: paid by itself or by a tap.
+function GoalAutoRules.flies(isOn: (flag: string) -> boolean): boolean
+	return GoalAutoRules.on(isOn) or QuestClaimRules.on(isOn)
 end
 
 -- What the goal card knows of a goal: GuideViewRules.Line's id, ready and reward.

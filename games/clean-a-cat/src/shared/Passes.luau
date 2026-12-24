@@ -232,6 +232,10 @@ end
 -- Only the look changes: Passes.offered, which the server (PassService.onRequest) uses, still refuses 3x without 2x.
 Passes.SIDE_FLAG = "coinSideBySide"
 
+-- Switch tripleWait (issue 4301, Derek 2026-12-24: "don't even show 3x money in passes until 2x is boguht"): no greyed
+-- card. With it on 3x Coins has no card at all until 2x is owned, then it shows beside the owned 2x card at once.
+Passes.WAIT_FLAG = "tripleWait"
+
 -- Whether the shop draws a card for pass `key`. Without coinSideBySide this is Passes.offered; with it (and the
 -- ladder on) both rungs show, except 2x once 3x is owned, as 3x pays in its place. 4x Coins is never greyed: it shows
 -- as Passes.offered says, and once it shows it takes the place of both.
@@ -245,6 +249,8 @@ function Passes.shown(
 			return key ~= "DoubleCoins" and key ~= "TripleCoins"
 		elseif key == "DoubleCoins" then
 			return not owns("TripleCoins")
+		elseif key == "TripleCoins" and isOn(Passes.WAIT_FLAG) then
+			return Passes.offered(key, owns, isOn)
 		end
 		return true
 	end

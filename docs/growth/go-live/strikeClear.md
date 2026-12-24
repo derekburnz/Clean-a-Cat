@@ -1,0 +1,1 @@
+- `strikeClear` (issue 4301): the crossed out price on Shop pass buttons reads clearly on every screen. Needs `redStrike`. May go live once seen on dev.
