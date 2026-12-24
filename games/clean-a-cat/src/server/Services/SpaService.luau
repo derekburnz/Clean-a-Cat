@@ -1916,8 +1916,7 @@ local function onGiveUp(player: Player, rawId: unknown)
 	local Clear = require(Shared:WaitForChild("GiveUpClearRules")) :: any
 	local clear = LiveFlags.isOn(Clear.FLAG)
 	if
-		clear
-		and Clear.goesHome(#queueFor(player, true), benchSize(player), cat.special == true)
+		clear and Clear.goesHome(#queueFor(player, true), benchSize(player), cat.special == true)
 	then
 		-- (giveUpClear, issue 4170) the counter is full: the owner goes home with the cat, and the next cat is handed
 		-- out as after a wash (the front customer holds it at the door), so the counter never has one customer too many

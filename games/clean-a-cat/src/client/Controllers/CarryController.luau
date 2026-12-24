@@ -1550,11 +1550,12 @@ function CarryController.Start()
 	player:GetAttributeChangedSignal(CarryRules.ATTRIBUTE):Connect(update)
 	-- (switch giveUpClear, issue 4170) a wash given up: the owner who came to wait for that cat stops waiting, so the
 	-- waiting area never fills with owners whose cat is not being washed. The server sends the kind only with the switch on.
-	Remotes.event("CatGaveUp").OnClientEvent:Connect(function(_id: unknown, rawKind: unknown, rawHome: unknown)
-		if type(rawKind) == "string" and LiveFlags.isOn("giveUpClear") then -- GiveUpClearRules.FLAG
-			OwnerPickup.gaveUp(rawKind, rawHome == true)
-		end
-	end)
+	Remotes.event("CatGaveUp").OnClientEvent
+		:Connect(function(_id: unknown, rawKind: unknown, rawHome: unknown)
+			if type(rawKind) == "string" and LiveFlags.isOn("giveUpClear") then -- GiveUpClearRules.FLAG
+				OwnerPickup.gaveUp(rawKind, rawHome == true)
+			end
+		end)
 	-- (dropButton) the HUD's Drop: the same ask as the pill's, once, and the button comes again if the server did
 	-- not take it
 	UI.onDrop(function()

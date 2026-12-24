@@ -40,24 +40,29 @@ return function()
 			expect(LiveFlags.OFF_BY_DEFAULT[CoinBoostViewRules.FLAG]).to.equal(true)
 		end)
 
-		it("buys at once only with boostBuyNow and the button's own switch on (issue 4135)", function()
-			expect(table.find(LiveFlags.KEYS, CoinBoostViewRules.BUY_FLAG)).to.be.ok()
-			expect(LiveFlags.OFF_BY_DEFAULT[CoinBoostViewRules.BUY_FLAG]).to.equal(true)
-			expect(CoinBoostViewRules.buysNow(ON)).to.equal(false)
-			expect(CoinBoostViewRules.buysNow(only("boostBuyNow"))).to.equal(false)
-			expect(CoinBoostViewRules.buysNow(only("coinBoostButton", "boostBuyNow"))).to.equal(true)
-			local shop = CoinBoostViewRules.boost(price, owning(), ON, true, LATE)
-			expect(shop and shop.says).to.equal("2x Coins for 10 Robux: see it in the Shop")
-			local now = CoinBoostViewRules.boost(
-				price,
-				owning(),
-				only("coinBoostButton", "passes", "coinLadder", "quadCoins", "boostBuyNow"),
-				true,
-				LATE
-			)
-			expect(now and now.key).to.equal("DoubleCoins")
-			expect(now and now.says).to.equal("2x Coins for 10 Robux")
-		end)
+		it(
+			"buys at once only with boostBuyNow and the button's own switch on (issue 4135)",
+			function()
+				expect(table.find(LiveFlags.KEYS, CoinBoostViewRules.BUY_FLAG)).to.be.ok()
+				expect(LiveFlags.OFF_BY_DEFAULT[CoinBoostViewRules.BUY_FLAG]).to.equal(true)
+				expect(CoinBoostViewRules.buysNow(ON)).to.equal(false)
+				expect(CoinBoostViewRules.buysNow(only("boostBuyNow"))).to.equal(false)
+				expect(CoinBoostViewRules.buysNow(only("coinBoostButton", "boostBuyNow"))).to.equal(
+					true
+				)
+				local shop = CoinBoostViewRules.boost(price, owning(), ON, true, LATE)
+				expect(shop and shop.says).to.equal("2x Coins for 10 Robux: see it in the Shop")
+				local now = CoinBoostViewRules.boost(
+					price,
+					owning(),
+					only("coinBoostButton", "passes", "coinLadder", "quadCoins", "boostBuyNow"),
+					true,
+					LATE
+				)
+				expect(now and now.key).to.equal("DoubleCoins")
+				expect(now and now.says).to.equal("2x Coins for 10 Robux")
+			end
+		)
 
 		it("climbs 2x, 3x, 4x as each is bought, then hides", function()
 			local first = CoinBoostViewRules.boost(price, owning(), ON, true, LATE)

@@ -31,19 +31,22 @@ return function()
 			expect(GiveUpClearRules.goesHome(3, 3, false)).to.equal(true)
 		end)
 
-		it("picks the newest of the player's own waiting owners of that cat, never a helper's", function()
-			local owners = {
-				{ kind = "Tabby" },
-				{ kind = "Calico" },
-				{ kind = "Tabby", helper = "h1" },
-			}
-			expect(GiveUpClearRules.ownerOf(owners, "Tabby")).to.equal(1)
-			expect(GiveUpClearRules.ownerOf(owners, "Calico")).to.equal(2)
-			expect(GiveUpClearRules.ownerOf(owners, nil)).to.equal(2)
-			expect(GiveUpClearRules.ownerOf(owners, "Siamese")).to.equal(nil)
-			expect(GiveUpClearRules.ownerOf({}, "Tabby")).to.equal(nil)
-			-- an owner whose cat is not known still counts: better the seat is freed
-			expect(GiveUpClearRules.ownerOf({ { kind = nil } }, "Tabby")).to.equal(1)
-		end)
+		it(
+			"picks the newest of the player's own waiting owners of that cat, never a helper's",
+			function()
+				local owners = {
+					{ kind = "Tabby" },
+					{ kind = "Calico" },
+					{ kind = "Tabby", helper = "h1" },
+				}
+				expect(GiveUpClearRules.ownerOf(owners, "Tabby")).to.equal(1)
+				expect(GiveUpClearRules.ownerOf(owners, "Calico")).to.equal(2)
+				expect(GiveUpClearRules.ownerOf(owners, nil)).to.equal(2)
+				expect(GiveUpClearRules.ownerOf(owners, "Siamese")).to.equal(nil)
+				expect(GiveUpClearRules.ownerOf({}, "Tabby")).to.equal(nil)
+				-- an owner whose cat is not known still counts: better the seat is freed
+				expect(GiveUpClearRules.ownerOf({ { kind = nil } }, "Tabby")).to.equal(1)
+			end
+		)
 	end)
 end

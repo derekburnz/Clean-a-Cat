@@ -70,18 +70,21 @@ return function()
 			end
 		)
 
-		it("lets one of a new spa's first customers go once the first minutes are over (giveUpSure)", function()
-			local cat = { kind = "Tabby", stage = "dirty", tutorial = true }
-			expect(GiveUpRules.allowed(cat, false)).to.equal(false)
-			expect(GiveUpRules.allowed(cat, true)).to.equal(true)
-			-- never the kitten or a stray, tutorial done or not
-			expect(GiveUpRules.allowed({ kind = "Suds", stage = "dirty", mascot = true }, true)).to.equal(
-				false
-			)
-			expect(GiveUpRules.allowed({ kind = "Tabby", stage = "dirty", stray = true }, true)).to.equal(
-				false
-			)
-		end)
+		it(
+			"lets one of a new spa's first customers go once the first minutes are over (giveUpSure)",
+			function()
+				local cat = { kind = "Tabby", stage = "dirty", tutorial = true }
+				expect(GiveUpRules.allowed(cat, false)).to.equal(false)
+				expect(GiveUpRules.allowed(cat, true)).to.equal(true)
+				-- never the kitten or a stray, tutorial done or not
+				expect(GiveUpRules.allowed({ kind = "Suds", stage = "dirty", mascot = true }, true)).to.equal(
+					false
+				)
+				expect(GiveUpRules.allowed({ kind = "Tabby", stage = "dirty", stray = true }, true)).to.equal(
+					false
+				)
+			end
+		)
 
 		it("answers every ask that names a cat (giveUpSure, issue 4169)", function()
 			-- the cat named sits in the tub: it goes when it may, and stays when it may not
@@ -98,13 +101,16 @@ return function()
 			expect(GiveUpRules.answer(nil, nil, nil, false)).to.equal("none")
 		end)
 
-		it("asks again past the remote's rate limit while the cat is still there (giveUpSure)", function()
-			expect(GiveUpRules.RESEND_SECONDS > 2).to.equal(true) -- RequestGiveUp: 1 each 2 seconds
-			expect(GiveUpRules.RESEND_TRIES >= 1).to.equal(true)
-			expect(GiveUpRules.asksAgain(true, true, 2)).to.equal(true)
-			expect(GiveUpRules.asksAgain(true, true, 0)).to.equal(false)
-			expect(GiveUpRules.asksAgain(false, true, 2)).to.equal(false) -- the cat left: answered
-			expect(GiveUpRules.asksAgain(true, false, 2)).to.equal(false)
-		end)
+		it(
+			"asks again past the remote's rate limit while the cat is still there (giveUpSure)",
+			function()
+				expect(GiveUpRules.RESEND_SECONDS > 2).to.equal(true) -- RequestGiveUp: 1 each 2 seconds
+				expect(GiveUpRules.RESEND_TRIES >= 1).to.equal(true)
+				expect(GiveUpRules.asksAgain(true, true, 2)).to.equal(true)
+				expect(GiveUpRules.asksAgain(true, true, 0)).to.equal(false)
+				expect(GiveUpRules.asksAgain(false, true, 2)).to.equal(false) -- the cat left: answered
+				expect(GiveUpRules.asksAgain(true, false, 2)).to.equal(false)
+			end
+		)
 	end)
 end
