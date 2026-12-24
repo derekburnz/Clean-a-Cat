@@ -1,8 +1,8 @@
 --!strict
 return function()
-	local Shared = game:GetService("ReplicatedStorage").Shared
-	local TakeSatRules = require(Shared.TakeSatRules)
-	local LiveFlags = require(Shared.LiveFlags)
+	local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
+	local TakeSatRules = require(Shared:WaitForChild("TakeSatRules")) :: any
+	local LiveFlags = require(Shared:WaitForChild("LiveFlags")) :: any
 
 	describe("TakeSatRules (issue 4277)", function()
 		it("ships behind a switch that starts off", function()
