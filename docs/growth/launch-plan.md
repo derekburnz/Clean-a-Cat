@@ -30,6 +30,7 @@ From vidIQ's "How to Escape EVERY YouTube Shorts View Jail" (notes in `library/a
 - Check Manage Audience daily; tell Derek the day the game qualifies.
 
 ## Step 1: three test campaigns (Derek's plan)
+Replaced on 2026-12-24 by `ad-test-2026-12-24.md` (issue 4338): the same settings in all three and different pictures, four new and the current ones in each. Step 0 above was dropped by Derek on 2026-12-20 (plain plays).
 Run them side by side after Step 0: the same small amount each over 3 days, goal Plays, automatic bidding.
 | Campaign | Who | Thumbnails |
 |---|---|---|
