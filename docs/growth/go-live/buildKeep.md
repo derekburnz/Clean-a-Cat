@@ -1,0 +1,1 @@
+- `buildKeep` (issue 4286): the Build window keeps its tabs, Spa Level bar and rows between opens and builds again only what changed, so it opens lighter (before, about 750 pieces on every open). No look change. Client only, needs nothing. May go live with the next live push once Derek opens live again and it was seen opening as before on dev.
