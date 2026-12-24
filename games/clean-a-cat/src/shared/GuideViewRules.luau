@@ -73,6 +73,7 @@ local GO: { [string]: Go } = {
 	-- (shampooGoal, issue 4167) the Supplies tab; GuideController leads to the next cat instead once the shampoo is
 	-- ready, or while there is none to use and too few coins for a pack (ShampooGoalRules.stage)
 	[ShampooGoalRules.STEP] = { window = ShampooGoalRules.WINDOW, spot = "line" },
+	[ShampooGoalRules.BUY_STEP] = { window = ShampooGoalRules.WINDOW, spot = "line" }, -- (shampooEarly)
 }
 -- (goalVariety) a stand visit points at the stand itself: spot "stand:<station>"
 GuideViewRules.STAND_SPOT = "stand:"
@@ -104,6 +105,7 @@ local TARGETS: { [string]: Target } = {
 	hireSam = { helper = "Sam", button = "Hire" },
 	petJo = { slot = "Jo1" }, -- PetsWindow's slot id for Jo's first pet
 	[ShampooGoalRules.STEP] = { supply = ShampooGoalRules.ITEM },
+	[ShampooGoalRules.BUY_STEP] = { supply = ShampooGoalRules.ITEM }, -- (shampooEarly) its Buy alone
 }
 
 -- The button inside Go's window for the step with this id, or nil.
@@ -176,7 +178,8 @@ end
 -- `oneCrate` is crateGoal (GuideRules.CRATE_FLAG): the crate goal is one crate.
 -- `two` is firstTwo (GuideRules.TWO_FLAG): the first goal is "Wash 2 cats". Left out, the switch itself is read, so
 -- the controllers that draw the line need no change (issue 4134). `shampoo` is shampooGoal with spaSupplies
--- (ShampooGoalRules.on), read the same way when left out, as is `early`, indexEarly (GuideRules.EARLY_FLAG).
+-- (ShampooGoalRules.on), read the same way when left out, as is `early`, indexEarly (GuideRules.EARLY_FLAG),
+-- and `first`, shampooEarly (ShampooGoalRules.early).
 function GuideViewRules.line(
 	at: unknown,
 	count: unknown,
@@ -190,13 +193,27 @@ function GuideViewRules.line(
 	oneCrate: boolean?,
 	two: boolean?,
 	shampoo: boolean?,
-	early: boolean?
+	early: boolean?,
+	first: boolean?
 ): Line?
 	local isTwo = if two == nil then LiveFlags.isOn(GuideRules.TWO_FLAG) else two
 	local isShampoo = if shampoo == nil then ShampooGoalRules.on(LiveFlags.isOn) else shampoo
 	local isEarly = if early == nil then LiveFlags.isOn(GuideRules.EARLY_FLAG) else early
+	local isFirst = if first == nil then ShampooGoalRules.early(LiveFlags.isOn) else first
 	local current = GuideRules.marketed(
-		GuideRules.stepAt(at, small, levels, pace, word, loud, oneCrate, isTwo, isShampoo, isEarly),
+		GuideRules.stepAt(
+			at,
+			small,
+			levels,
+			pace,
+			word,
+			loud,
+			oneCrate,
+			isTwo,
+			isShampoo,
+			isEarly,
+			isFirst
+		),
 		LiveFlags.isOn -- (marketFree, issue 4172) the Market goal's free item wording; the switch itself is read
 	)
 	if current == nil or (ended and current.id == GuideRules.MORE_ID) then
@@ -205,6 +222,9 @@ function GuideViewRules.line(
 	-- (gettingStarted) where the step sits in its fixed list: PATH (goalPath) or STEPS; nil for a "Wash N cats" past it
 	local spot = at :: number
 	local list, base = GuideRules.listAt(spot)
+	if isFirst and base == GuideRules.VARIETY_BASE then
+		list = GuideRules.EARLY_LIST -- (shampooEarly)
+	end
 	spot -= base
 	local place: number?, total: number? = nil, nil
 	if list[spot] then
