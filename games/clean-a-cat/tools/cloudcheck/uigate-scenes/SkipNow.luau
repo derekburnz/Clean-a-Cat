@@ -50,6 +50,16 @@ local function covers(root)
 	return n
 end
 
+-- Every picture under `root` reads as the rig's default again: an earlier scene's landed pictures (HudReadyLands
+-- writes them in) would otherwise read "in" here, and this scene's would for the ones after it.
+local function unland(root)
+	for _, d in root:GetDescendants() do
+		if d:IsA("ImageLabel") then
+			d.IsLoaded = nil
+		end
+	end
+end
+
 return {
 	scenes = {
 		{
@@ -81,6 +91,7 @@ return {
 				local storage = game:GetService("ReplicatedStorage")
 				storage:SetAttribute("LiveFlag_hudReady", false)
 				storage:SetAttribute("LiveFlag_hudReady", true)
+				unland(player():FindFirstChildOfClass("PlayerGui"))
 				local ready = need("PictureReady")
 				ready.force(true)
 				h.UI.showLoading(40)
@@ -131,6 +142,7 @@ return {
 	},
 	close = function()
 		h.UIShim.latePictures(false)
+		unland(player():FindFirstChildOfClass("PlayerGui"))
 		h.UI.showLoading(nil)
 		need("PictureReady").force(nil)
 	end,
