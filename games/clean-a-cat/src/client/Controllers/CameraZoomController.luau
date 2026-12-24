@@ -53,7 +53,8 @@ function CameraZoomController.Start()
 	apply()
 	player.CharacterAdded:Connect(apply)
 	for _, flag in { CameraZoomController.FLAG, CameraZoomController.FLAG_NEAR } do
-		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag):Connect(apply)
+		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
+			:Connect(apply)
 	end
 end
 
