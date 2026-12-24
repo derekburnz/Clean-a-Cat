@@ -47,7 +47,7 @@ Areas, threads and models: `AGENTS.md` and `library/coordinator/CONTEXT.md`. `.c
 8. **Original IP only.** Mechanics may be inspired; names, characters, art and audio are ours.
 9. **Paid random items** follow `monetization-policy`: odds shown before purchase, also when bought with a currency Robux can buy.
 10. **Young audience.** No dark patterns, filter user text, match the declared maturity label.
-11. **Models.** Threads run on a mix of Fable 5.2 and Opus 5.6, at high or extra high effort (Derek, 2026-12-22, project instructions; replaces the 2026-12-16 call that kept threads off Fable). How the coordinator picks is in `library/coordinator/CONTEXT.md`.
+11. **Models.** Threads run on a mix of Fable 5.2 and Opus 5.6, at high or extra high effort (Derek, 2026-12-22, project instructions; replaces the 2026-12-16 call that kept threads off Fable). A thread stuck on Fable because usage ran out moves to Opus 5.6 (Derek, 2026-12-23). How the coordinator picks is in `library/coordinator/CONTEXT.md`.
 12. **Decisions** go in `docs/decisions.md` with date and reason. An entry that adds a workflow, script or rule ends with `Template: yes` or `Template: no`.
 13. **Secrets** stay in environment variables or GitHub secrets, never in the repo, chat or memory. The repo is public: no player names, user ids or sales numbers.
 14. **Explain Roblox concepts** the first time they come up; the owner may be new to Luau and Studio.
