@@ -52,8 +52,10 @@ function FuseAllViewRules.cards(plan: FuseAllRules.Plan): { Card }
 	for _, row in plan.rows do
 		local index = at[row.kind]
 		if index == nil then
-			table.insert(cards, { kind = row.kind, rarity = row.rarity, ins = {}, outs = {} })
-			table.insert(times, {})
+			local card: Card = { kind = row.kind, rarity = row.rarity, ins = {}, outs = {} }
+			local none: { [number]: number } = {}
+			table.insert(cards, card)
+			table.insert(times, none)
 			index = #cards
 			at[row.kind] = index
 		end
