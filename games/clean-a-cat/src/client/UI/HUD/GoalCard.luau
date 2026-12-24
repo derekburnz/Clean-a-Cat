@@ -14,6 +14,7 @@
 --
 -- It only shows: it fires nothing and decides nothing.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local GoalAutoRules = require(Shared:WaitForChild("GoalAutoRules"))
@@ -21,6 +22,7 @@ local GoalCardRules = require(Shared:WaitForChild("GoalCardRules"))
 local GuideViewRules = require(Shared:WaitForChild("GuideViewRules"))
 local RoundFill = require(script.Parent.Parent:WaitForChild("RoundFill"))
 
+local Comfort = require(script.Parent.Parent:WaitForChild("Comfort"))
 local Icons = require(script.Parent:WaitForChild("Icons"))
 local Kit = require(script.Parent.Parent:WaitForChild("Kit"))
 
@@ -44,6 +46,9 @@ export type Pieces = {
 	barFill: Frame,
 	count: TextLabel,
 	button: TextButton,
+	coin: Frame, -- (questTapClaim) the coin on the Claim pill
+	edge: UIPadding, -- (questTapClaim) keeps the word Claim off the pill's round end
+	pop: UIScale, -- (questTapClaim) the pill's two beats as Claim comes up
 	drawn: string?,
 }
 
@@ -54,6 +59,7 @@ export type View = {
 	words: string,
 	progress: string?, -- "2 / 5", nil for a goal done in one go
 	ready: boolean, -- done and waiting to be paid
+	tapped: boolean?, -- (questTapClaim, issue 4297) goals wait for a tap: Claim has its coin, a tick stands for the count
 	kind: string?, -- the button: "go", "claim" or nil for none
 	scale: number, -- the card's drawn scale, to measure the count in design px
 }
@@ -207,6 +213,17 @@ function GoalCard.build(card: Instance, order: number): Pieces
 	Kit.stroke(button, 3).ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 	Kit.minText(button)
 	button.Parent = foot
+	local claimCoin = plain("ClaimCoin", button)
+	claimCoin.AnchorPoint = Vector2.new(0, 0.5)
+	claimCoin.Position = UDim2.new(0, R.CLAIM_LEFT, 0.5, 0)
+	claimCoin.Size = UDim2.fromOffset(R.CLAIM_PICTURE, R.CLAIM_PICTURE)
+	claimCoin.Visible = false
+	Icons.draw("Coins", claimCoin)
+	local edge = Instance.new("UIPadding")
+	edge.Parent = button
+	local pop = Instance.new("UIScale")
+	pop.Name = "ClaimPop"
+	pop.Parent = button
 
 	return {
 		frame = frame,
@@ -221,8 +238,21 @@ function GoalCard.build(card: Instance, order: number): Pieces
 		barFill = barFill,
 		count = count,
 		button = button,
+		coin = claimCoin,
+		edge = edge,
+		pop = pop,
 		drawn = nil,
 	}
+end
+
+-- (questTapClaim) The Claim pill beats twice as it comes up, so the eye finds it. Still with Reduced Motion.
+local POP = 1.05
+local POP_INFO = TweenInfo.new(0.16, Enum.EasingStyle.Sine, Enum.EasingDirection.Out, 1, true)
+local function beat(pop: UIScale)
+	pop.Scale = 1
+	if not Comfort.reducedMotion() then
+		TweenService:Create(pop, POP_INFO, { Scale = POP }):Play()
+	end
 end
 
 function GoalCard.draw(p: Pieces, view: View)
@@ -237,7 +267,22 @@ function GoalCard.draw(p: Pieces, view: View)
 
 	-- the button: gold Go, green Claim, or none
 	local kind = view.kind
-	local buttonWide = R.button(kind)
+	local pictured = kind == "claim" and view.tapped == true
+	local buttonWide = R.button(kind, pictured)
+	if pictured then
+		-- the word as drawn: a larger Roblox text size draws it wider than the pill's usual room beside the coin
+		p.button.Text = GuideViewRules.CLAIM
+		local word = math.ceil(p.button.TextBounds.X / math.max(view.scale, 0.01))
+		buttonWide = math.max(buttonWide, R.claimWide(word))
+	end
+	if pictured and not p.coin.Visible then
+		beat(p.pop)
+	end
+	p.coin.Visible = pictured
+	p.button.TextXAlignment = if pictured
+		then Enum.TextXAlignment.Right
+		else Enum.TextXAlignment.Center
+	p.edge.PaddingRight = UDim.new(0, if pictured then R.CLAIM_RIGHT else 0)
 	p.button.Visible = buttonWide > 0
 	if kind == "claim" then
 		p.button.Text = GuideViewRules.CLAIM
@@ -252,7 +297,10 @@ function GoalCard.draw(p: Pieces, view: View)
 
 	-- the count: "2 / 5", or a tick and "Done!" for a finished goal with no button to tap (it pays by itself)
 	local done = view.ready and kind == nil
-	local says = if done then `✓ {GoalAutoRules.DONE}` else (view.progress or "")
+	local says = if done
+		then `✓ {GoalAutoRules.DONE}`
+		elseif pictured then "✓"
+		else (view.progress or "")
 	p.count.Text = says
 	p.count.TextColor3 = if view.ready then Kit.tick() else Kit.GOLD_INK
 	local scale = math.max(view.scale, 0.01)

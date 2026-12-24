@@ -134,6 +134,10 @@ export type Save = {
 	-- level, not in goalMore, because an old server rewrites goalMore without unknown keys on every stand visit. Nil in
 	-- a save that never took it; an old server keeps it untouched (and offers no free item itself).
 	marketFree: boolean?,
+	-- (switch questTapClaim, issue 4297; QuestClaimRules) the finished Main Quest that waits for its Claim, and what was
+	-- counted for the quest after it meanwhile. Top level, not in guide, because an old server rebuilds guide without
+	-- unknown keys. Nil while none waits; an old server keeps it untouched. Read with QuestClaimRules.read.
+	guideWait: { id: string, nextId: string?, count: number }?,
 	readyBuilds: { [string]: number }?, -- builds whose time is up and that wait for the player's tap, item id = the
 	-- os.time() they were ready (BuildReadyRules, switch buildTrack, issue 1511). Not in a new save; nil when none wait.
 	oldRefunds: { [string]: boolean }, -- builds whose coins were paid back once a switch took them out (BuildRules.oldRefund)

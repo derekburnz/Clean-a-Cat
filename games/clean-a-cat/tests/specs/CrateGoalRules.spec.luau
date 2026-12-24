@@ -10,8 +10,8 @@ return function()
 			return values[name]
 		end
 	end
-	local function on(_: string): boolean
-		return true
+	local function on(flag: string): boolean
+		return flag ~= "shampooEarly" -- (issue 4293) its other order is in ShampooEarly.spec
 	end
 	local function off(_: string): boolean
 		return false

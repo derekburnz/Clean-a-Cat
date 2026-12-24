@@ -29,6 +29,11 @@ return function()
 			expect(GoalCardRules.button("go")).to.equal(GoalCardRules.GO)
 			expect(GoalCardRules.button("claim")).to.equal(GoalCardRules.CLAIM)
 			expect(GoalCardRules.button(nil)).to.equal(0)
+			-- (questTapClaim, issue 4297) room for the coin beside the word
+			expect(GoalCardRules.button("claim", true)).to.equal(GoalCardRules.CLAIM_PICTURED)
+			-- a larger Roblox text size draws a wider word: the pill grows and still leaves the card's foot room
+			expect(GoalCardRules.claimWide(40) <= GoalCardRules.CLAIM_PICTURED).to.equal(true)
+			expect(GoalCardRules.claimWide(80)).to.equal(130)
 		end)
 
 		it("gives the bar what the count and button leave, or leaves it out", function()

@@ -10,11 +10,11 @@ return function()
 	local THIRTY = CatRules.rosterFor(true) -- Common 9, Uncommon 7, Rare 6, Epic 5, Legendary 3
 	local BASE = GuideRules.VARIETY_BASE
 
-	local function on(_: string): boolean
-		return true
+	local function on(flag: string): boolean
+		return flag ~= "shampooEarly" -- (issue 4293) its other order is in ShampooEarly.spec
 	end
 	local function before(flag: string): boolean
-		return flag ~= GuideRules.EARLY_FLAG
+		return flag ~= GuideRules.EARLY_FLAG and on(flag)
 	end
 	local function place(id: string): number
 		for index, which in GuideRules.VARIETY do

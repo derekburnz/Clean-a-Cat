@@ -11,6 +11,7 @@ GapTidyRules.FLAG = "gapTidy"
 GapTidyRules.STEP = 0.05 -- a size moves in these steps, so a px of room more or less never redraws at a new size
 GapTidyRules.ROW_MOST = 1.6 -- a Supplies row grows at most this much
 GapTidyRules.ROW_WIDE = 520 -- design px: a grown row keeps at least this much width for its words and buttons
+GapTidyRules.ROW_GAP = 12 -- design px between two rows: their outlines (5 on the row in use, 3 on the next) and clear room
 GapTidyRules.TILE_MOST = 2.1 -- a Profile tile's height grows at most this much
 GapTidyRules.INSIDE_MOST = 1.6 -- and the picture and words in it this much
 GapTidyRules.PIC_MOST = 1.45 -- a Spa decor look's picture grows at most this much

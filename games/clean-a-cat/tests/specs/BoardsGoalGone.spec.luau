@@ -12,8 +12,8 @@ return function()
 		dirty1 = "Wash 2 muddy cats",
 	}
 
-	local function on(_: string): boolean
-		return true
+	local function on(flag: string): boolean
+		return flag ~= "shampooEarly" -- (issue 4293) its other order is in ShampooEarly.spec
 	end
 	local function place(id: string): number
 		for index, which in GuideRules.VARIETY do
@@ -46,7 +46,7 @@ return function()
 						return false
 					end
 				end
-				return true
+				return on(name)
 			end
 			-- only this goal's switch of the five
 			local function only(name: string): boolean
@@ -55,7 +55,7 @@ return function()
 						return name == flag
 					end
 				end
-				return true
+				return on(name)
 			end
 
 			it(`{flag}: keeps the goal with the switch off`, function()
