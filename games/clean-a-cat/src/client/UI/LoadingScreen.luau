@@ -11,7 +11,8 @@
 --   Front  the game's name, the percent, a bar and Skip, inside the safe area (CoreUISafeInsets), so nothing sits
 --          under a notch or Roblox's own buttons. Sized on Kit's 1280 x 720 design canvas.
 -- The percent comes from LoadingScreenRules (the content queue, game:IsLoaded() and about a second of time). At 100
--- it holds a moment and fades; Skip takes it away at once and does nothing else.
+-- it holds a moment and fades; Skip takes it away at once. (skipNow, issue 4178) Skip also lets the HUD's buttons show
+-- at once: the screen was the cover for their wait for pictures, and without it the game looked empty.
 -- (switch joinFast, issue 3997; Derek, 2026-12-22: "gotta make the loading screen faster somehow it takes forever")
 -- With the switch on the percent waits only for the save, the HUD's own pictures and the game, then goes to 100 about
 -- a second later (LoadingScreenRules.fastPercent), not for Roblox's whole download queue.
@@ -743,10 +744,18 @@ local function remove()
 	parts.front:Destroy()
 end
 
+-- The player's Skip. (skipNow, issue 4178) What the screen was covering stops waiting too: the HUD's buttons show now.
+local function skip()
+	if LiveFlags.isOn(LoadingScreenRules.NOW_FLAG) then
+		PictureReady.skip()
+	end
+	remove()
+end
+
 local function build(playerGui: Instance): Parts
 	remove()
 	local back, backGroup, movers = buildBack(playerGui)
-	local front, frontGroup, percent, fill, scale, hooks, tip = buildFront(playerGui, remove)
+	local front, frontGroup, percent, fill, scale, hooks, tip = buildFront(playerGui, skip)
 	local parts: Parts = {
 		back = back,
 		front = front,
