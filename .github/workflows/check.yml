@@ -62,7 +62,14 @@ permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.event_name == 'push' && 'check-main' || format('check-{0}', github.event.pull_request.number || github.run_id) }}
+  # (issue 4329) The full runs that start by themselves, the nightly one and the rolling one full-watch.sh starts (as
+  # github-actions[bot]), share a group, so the second waits for the first: each takes about 25 of the 40 machines, and
+  # side by side on 2026-12-24 they held all of them for 40 minutes while main's own check and the dev publish waited.
+  # A run a person starts, and the bot's quick runs, start at once.
+  group: >-
+    ${{ github.event_name == 'push' && 'check-main'
+    || (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && !inputs.quick && github.actor == 'github-actions[bot]')) && 'check-full'
+    || format('check-{0}', github.event.pull_request.number || github.run_id) }}
   # Only a new push to the PR cancels a run in progress. Arming auto-merge (auto_merge_enabled) queues behind the
   # running check instead of cancelling it: every cancelled run shows as a red X and a failure email to the owner,
   # though nothing failed (2026-11-26, about 50 a day).
