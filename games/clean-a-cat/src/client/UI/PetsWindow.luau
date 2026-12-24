@@ -43,6 +43,7 @@ local HotelViewRules = require(Shared:WaitForChild("HotelViewRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local PawLess = require(Shared:WaitForChild("PawLess"))
 local PerkRules = require(Shared:WaitForChild("PerkRules"))
+local PetEvenRules = require(Shared:WaitForChild("PetEvenRules"))
 local PetRowsRules = require(Shared:WaitForChild("PetRowsRules"))
 local PlainWordsRules = require(Shared:WaitForChild("PlainWordsRules"))
 
@@ -236,6 +237,12 @@ local SLOTS_FILL_FLAG = "slotsFill"
 -- over each list in its column, the slot list's least and most, and what its rows need
 type Follow = { leftOwn: number, rightOwn: number, least: number, most: number, rows: number }
 local follow: Follow? = nil -- nil with the switch off, with no pets and while a redraw measures
+-- (slotsClose, issue 4146) the slot bars as the last redraw drew them, for growBars: how many, a bar's own height and
+-- gap in design px, and the most they may grow (what their insides were laid out for). nil with the switch off and
+-- on a phone.
+local bars: { count: number, rowH: number, gap: number, most: number, list: ScrollingFrame }? = nil
+local BAR_GROW = "BarGrow" -- the UIScale a grown bar wears
+local BAR_EDGE = "BarEdge" -- its outline's own thickness, kept as an attribute while it is grown
 -- (fuseCheer, issue 3886) the tiles' groups as last drawn, to find a fused pet's tile by, and the pets the server
 -- told of since the last moment (a Fuse all's come one after the other)
 local drawnGroups: { CrateViewRules.Group } = {}
@@ -1193,6 +1200,132 @@ local function fillStacks(
 	lay()
 	return lay
 end
+
+-- (petEven) A tile drawn for the height its pets need stands `extra` px taller, its share of the list's height: the
+-- picture grows into that as far as the tile's width lets it (petFit's room at its sides), and the picture, name and
+-- lines move down by half of what is left, so they stand in the tile's middle and not over one blank area. The
+-- tile's own sizes are kept as attributes, since the list's height can change again.
+local function evenInside(tile: GuiObject, cellW: number, extra: number)
+	local body = tile:FindFirstChild("Stack")
+	local pad = if body then body:FindFirstChildOfClass("UIPadding") :: UIPadding? else nil
+	local found = if body then body:FindFirstChild("Pic") else nil
+	if pad == nil or found == nil or not found:IsA("GuiObject") then
+		return
+	end
+	local pic = found :: GuiObject
+	local picOwn = tile:GetAttribute("EvenPic")
+	local padOwn = tile:GetAttribute("EvenPad")
+	local basePic: number = if typeof(picOwn) == "number" then picOwn else pic.Size.Y.Offset
+	local basePad: number = if typeof(padOwn) == "number" then padOwn else pad.PaddingTop.Offset
+	tile:SetAttribute("EvenPic", basePic)
+	tile:SetAttribute("EvenPad", basePad)
+	local grow = math.floor(math.clamp(cellW - 2 * FIT_SIDE - basePic, 0, math.max(extra, 0)))
+	pic.Size = UDim2.fromOffset(basePic + grow, basePic + grow)
+	pad.PaddingTop = UDim.new(0, basePad + math.floor(math.max(extra - grow, 0) / 2))
+end
+
+-- (petEven, issue 4146; Derek 2026-12-23: "make them all same size of box") Every box of the list one size, filled or
+-- empty, in level rows: `count` tiles that need `need` px each, and whole rows of them share the list's height
+-- (PetEvenRules.rows), the places past the last pet taken by empty boxes of that same size (`on`: petsFill). Returns
+-- what lays the boxes again for the list's height now, as fillRows does: the tiles are sized here too, since their
+-- height follows the list's.
+local function fillEven(
+	scroll: ScrollingFrame,
+	count: number,
+	cols: number,
+	cellW: number,
+	gap: number,
+	need: number,
+	on: boolean
+): (() -> ())?
+	clearSlots(scroll)
+	if count <= 0 or cols <= 0 then
+		return nil
+	end
+	local corner = math.max(8, math.floor(need / 10))
+	local spare: { Frame } = {}
+	local laidRows, laidHigh = -1, -1
+	local function lay()
+		local pad = scroll:FindFirstChildOfClass("UIPadding") :: UIPadding?
+		local inside = scroll.Size.Y.Offset
+			- (if pad then pad.PaddingTop.Offset + pad.PaddingBottom.Offset else 0)
+		local rows, high = PetEvenRules.rows(count, cols, need, inside, gap)
+		if rows == laidRows and high == laidHigh then
+			return
+		end
+		laidRows, laidHigh = rows, high
+		local more = if on then math.max(rows * cols - count, 0) else 0
+		while #spare > more do
+			local gone = table.remove(spare)
+			if gone then
+				gone:Destroy()
+			end
+		end
+		while #spare < more do
+			table.insert(spare, emptySlot(scroll, count + #spare + 1, corner))
+		end
+		for _, child in scroll:GetChildren() do
+			if child:IsA("GuiObject") and child.Name ~= EMPTY_SLOT then
+				local tile = child :: GuiObject
+				local row, col = PetRowsRules.cell(tile.LayoutOrder, cols)
+				tile.Position =
+					UDim2.fromOffset(col * (cellW + gap), PetEvenRules.top(row, high, gap))
+				tile.Size = UDim2.fromOffset(cellW, high)
+				evenInside(tile, cellW, high - need)
+			end
+		end
+		for place, slot in spare do
+			local row, col = PetRowsRules.cell(count + place, cols)
+			slot.Position = UDim2.fromOffset(col * (cellW + gap), PetEvenRules.top(row, high, gap))
+			slot.Size = UDim2.fromOffset(cellW, high)
+		end
+	end
+	lay()
+	return lay
+end
+
+-- (slotsClose, issue 4146; Derek 2026-12-23: "bars on right for pet slots should not have so much white space gaps
+-- invbetween") The slot bars grow into a list `tall` design px high, close together from the top: each bar wears a
+-- UIScale and gives up as much width, so it stays as wide as the list. Only set heights are read, as in followSlots.
+local function growBars(tall: number)
+	local b = bars
+	if b == nil then
+		return
+	end
+	local grow = PetEvenRules.barGrow(tall - 8, b.count, b.rowH, b.gap, b.most)
+	for _, child in b.list:GetChildren() do
+		if child:IsA("GuiObject") then
+			local bar = child :: GuiObject
+			local scale = bar:FindFirstChild(BAR_GROW) :: UIScale?
+			-- the bar's own outline keeps its thickness: grown with the bar, a picked bar's ran past the list's
+			-- 4 px of padding and was cut at the list's edge
+			local edge = bar:FindFirstChildOfClass("UIStroke") :: UIStroke?
+			local own = bar:GetAttribute(BAR_EDGE)
+			local thick: number? = if typeof(own) == "number" then own else nil
+			if grow <= 1 then
+				if scale then
+					scale:Destroy()
+					bar.Size = UDim2.new(1, 0, 0, b.rowH)
+					if edge and thick then
+						edge.Thickness = thick
+					end
+				end
+			elseif scale == nil or math.abs(scale.Scale - grow) > 0.001 then
+				local made: UIScale = scale or Instance.new("UIScale")
+				made.Name = BAR_GROW
+				made.Scale = grow
+				made.Parent = bar
+				bar.Size = UDim2.new(1 / grow, 0, 0, b.rowH)
+				if edge then
+					local base = thick or edge.Thickness
+					bar:SetAttribute(BAR_EDGE, base)
+					edge.Thickness = base / grow
+				end
+			end
+		end
+	end
+end
+
 local tileCache: { [string]: { tile: Frame, sig: string } } = {}
 
 local function tileSig(group: CrateViewRules.Group, ctx: string): string
@@ -1228,11 +1361,12 @@ local function followSlots()
 	if p.slots.ScrollingEnabled ~= scrolls then
 		p.slots.ScrollingEnabled = scrolls
 	end
+	growBars(tall) -- (slotsClose) the bars take the room, not the gaps between them
 	if RoomFill.on() then
 		-- with rows out of sight the rows keep their own gaps: a share spread over a list that stood taller a pass
 		-- before (a fill since taken back, the pets list not trimmed yet) is taken back with it, not a frame later,
 		-- when the last row in view was still pushed out of it (the gate's loadsin, two pictures late)
-		RoomFill.spread(p.slots, nil, scrolls)
+		RoomFill.spread(p.slots, nil, scrolls or bars ~= nil)
 	end
 end
 
@@ -1528,6 +1662,8 @@ function PetsWindow.redraw()
 		and not short
 		and not shortScreen
 		and #groups > 0
+	-- (petEven, issue 4146) every box one size: each tile as tall as the pet that needs the most, in level rows
+	local evenOn = rowsOn and LiveFlags.isOn(PetEvenRules.FLAG)
 	local rowList: { PetRowsRules.Row } = {}
 	local rowsTotal = 0
 	local stackList: { PetRowsRules.Place }? = nil
@@ -1537,10 +1673,12 @@ function PetsWindow.redraw()
 		for index, group in groups do
 			local _, two = effectLines(group, s, cellW)
 			local also = #CrateViewRules.alsoShort(group.kind, group.star, LiveFlags.isOn)
-			heights[index] = tileHeight(s, two, also, group.canFuse or not tidy)
+			heights[index] = if evenOn
+				then tileH
+				else tileHeight(s, two, also, group.canFuse or not tidy)
 		end
 		rowList, rowsTotal = PetRowsRules.rows(heights, s.cols, s.tileGap)
-		if LiveFlags.isOn(PetRowsRules.STACKS_FLAG) then
+		if LiveFlags.isOn(PetRowsRules.STACKS_FLAG) and not evenOn then
 			-- (petStacks, issue 4053) every tile as tall as its own pet, the next one right under it: no row is held
 			-- open by its tallest pet. The list is then as tall as its tallest column
 			stackList, stackFeet = PetRowsRules.stacks(heights, s.cols, s.tileGap)
@@ -1680,6 +1818,7 @@ function PetsWindow.redraw()
 			tostring(LiveFlags.isOn(FUSE_SOFT_FLAG)),
 			tostring(LiveFlags.isOn(FuseAllRules.FLAG)),
 			tostring(LiveFlags.isOn(Kit.CHIP_FIT_FLAG)),
+			tostring(evenOn), -- (petEven) a tile grown for its even box is drawn again once the switch goes off
 		}
 		local ctx = table.concat(parts, ",")
 		local used: { [string]: boolean } = {}
@@ -1756,8 +1895,29 @@ function PetsWindow.redraw()
 	end
 	clear(p.slots)
 	p.slotList.Padding = UDim.new(0, s.slotGap)
+	-- (slotsClose, issue 4146) on a tablet or a PC the bars grow into the list's room (growBars): their insides are
+	-- laid out for the width a bar keeps at its largest. Not with no pet at all: the window is empty but for the
+	-- bars then, and they stay spread over it as before
+	local barMost = if not short
+			and #groups > 0
+			and LiveFlags.isOn(PetEvenRules.SLOTS_FLAG)
+		then PetEvenRules.barMost(rightW - SLOTS_EDGE)
+		else nil
+	bars = if barMost
+		then {
+			count = #rows,
+			rowH = s.slotH,
+			gap = s.slotGap,
+			most = barMost,
+			list = p.slots,
+		}
+		else nil
 	for index, row in rows do
-		drawSlot(row, index, s, p.slots, rightW - SLOTS_EDGE)
+		local barW = rightW - SLOTS_EDGE
+		if barMost and barMost > 1 then
+			barW = math.floor(barW / barMost * PetEvenRules.BAR_WORDS)
+		end
+		drawSlot(row, index, s, p.slots, barW)
 	end
 	local slotsH = #rows * s.slotH + math.max(#rows - 1, 0) * s.slotGap + 8
 	local slotsRoom = if totalsOn then room - (p.totals.Size.Y.Offset + 8) else room
@@ -1863,13 +2023,25 @@ function PetsWindow.redraw()
 			RoomFill.spread(p.scroll)
 		end
 		if follow == nil then
-			RoomFill.spread(p.slots) -- (slotsFill) else followSlots spreads them, or keeps them at the top
+			-- (slotsFill) else followSlots spreads them, or keeps them at the top; (slotsClose) always at the top
+			RoomFill.spread(p.slots, nil, bars ~= nil)
 		end
+	end
+	if follow == nil then
+		growBars(p.slots.Size.Y.Offset) -- (slotsClose) with no pets list to follow: the room the slot list has now
 	end
 	if rowsOn then
 		local blank = tileHeight(s, false, 0, false)
-		rowsFollow.lay = if stackList
-			then fillStacks(p.scroll, stackFeet, cellW, s.tileGap, blank, fillOn)
+		rowsFollow.lay = if evenOn
+			then fillEven(p.scroll, #groups, s.cols, cellW, s.tileGap, tileH, fillOn)
+			elseif stackList then fillStacks(
+				p.scroll,
+				stackFeet,
+				cellW,
+				s.tileGap,
+				blank,
+				fillOn
+			)
 			else fillRows(
 				p.scroll,
 				rowList,

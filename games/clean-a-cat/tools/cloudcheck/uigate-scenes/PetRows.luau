@@ -27,6 +27,18 @@
 -- piece, a tile does not stand right under the one above it (it lies on it, or a hole wider than the tiles' gap is
 -- between them), a tile and an empty slot overlap, or a piece runs out of the list. Dev's switch state has the
 -- switch on, so there the PetsRows scenes are held to these rules too.
+--
+-- (issue 4146, switch petEven; Derek 2026-12-23, with a picture of the Pets window on a PC: "pets are weird size
+-- frames when in menu make them all same size of box") With that switch on, on a screen that is not short, every box
+-- of the list has one size, filled or empty, in level rows, and it takes the place of the rows and columns above:
+--   PetsEven: a Legendary Blaze beside two Commons, tiles that need different heights.
+--   PetsEvenFew: his picture, two pets: the empty boxes are the pets' size and the rows end at the list's foot.
+--   PetsEvenMixed: the eleven pets of PetsRows: the list scrolls.
+--   PetsEvenBack: the switch goes off and on again with the window open.
+-- Each fails when two boxes differ in width or height (tile or empty), a box is not in a level row right under the
+-- row above, a tile's lines run past its foot, two boxes overlap or a box runs out of the list; and, where the pets'
+-- rows fit the list, when a band taller than 24 design px is left under the last row. Dev's switch state has the
+-- switch on, so there every scene of this file is held to these rules.
 local h = ...
 
 -- outside dev's switch state: the window's own switches and the placement chain, as dev has them
@@ -120,15 +132,26 @@ local function stacked()
 		or game:GetService("ReplicatedStorage"):GetAttribute("UIGatePin_" .. STACKS) == true
 end
 
--- `without`: switches of the chain this scene leaves off. `stacks`: with petStacks on as well.
-local function open(pets, without, stacks)
+-- (petEven) whether every box has one size here: a scene asked for the switch, or dev's switch state has it pinned
+local EVEN = "petEven"
+local evenAsked = false
+local function even()
+	return evenAsked
+		or game:GetService("ReplicatedStorage"):GetAttribute("UIGatePin_" .. EVEN) == true
+end
+
+-- `without`: switches of the chain this scene leaves off. `stacks`: with petStacks on as well. `evenly`: with
+-- petEven on as well.
+local function open(pets, without, stacks, evenly)
 	h.hud(true)
 	stacksAsked = stacks == true
+	evenAsked = evenly == true
 	if not devState() then
 		for _, name in CHAIN do
 			h.flag(name, not (without and without[name]))
 		end
 		h.flag(STACKS, stacksAsked)
+		h.flag(EVEN, evenAsked)
 	end
 	h.UI.closeAll()
 	h.UIShim.advance(1.5)
@@ -310,8 +333,128 @@ local function columnFoot(column)
 	return low
 end
 
+-- (petEven) Every box one size, filled or empty, in level rows, each row right under the one above; where the pets'
+-- rows fit the list, the last row ends at its foot.
+local function checkEven(what, list, tiles, slots, scale)
+	local boxes = {}
+	for _, tile in tiles do
+		table.insert(boxes, tile)
+		local low = lowest(tile)
+		if low > foot(tile) + 1 then
+			error(
+				string.format(
+					"petEven: %s: %s's lines run %.1f px past the foot of its box",
+					what,
+					tile.Name,
+					low - foot(tile)
+				),
+				0
+			)
+		end
+	end
+	for _, slot in slots do
+		table.insert(boxes, slot)
+	end
+	local first = boxes[1]
+	local left, right = list.AbsolutePosition.X, list.AbsolutePosition.X + list.AbsoluteSize.X
+	for _, box in boxes do
+		if
+			math.abs(box.AbsoluteSize.Y - first.AbsoluteSize.Y) > 0.5
+			or math.abs(box.AbsoluteSize.X - first.AbsoluteSize.X) > 0.5
+		then
+			error(
+				string.format(
+					"petEven: %s: the boxes differ in size: %s is %.0f x %.0f px and %s is %.0f x %.0f px",
+					what,
+					first.Name,
+					first.AbsoluteSize.X,
+					first.AbsoluteSize.Y,
+					box.Name,
+					box.AbsoluteSize.X,
+					box.AbsoluteSize.Y
+				),
+				0
+			)
+		end
+		if box.AbsolutePosition.X < left - 1 or box.AbsolutePosition.X + box.AbsoluteSize.X > right + 1 then
+			error(`petEven: {what}: {box.Name} runs out of the list sideways`, 0)
+		end
+	end
+	-- level rows: every box's top is a whole number of rows under the first one's
+	local step = nil
+	for _, box in boxes do
+		local down = box.AbsolutePosition.Y - first.AbsolutePosition.Y
+		if down > 1 and (step == nil or down < step) then
+			step = down
+		end
+	end
+	local lowestBox = 0
+	for _, box in boxes do
+		lowestBox = math.max(lowestBox, foot(box))
+		local down = box.AbsolutePosition.Y - first.AbsolutePosition.Y
+		local rowsDown = if step then math.floor(down / step + 0.5) else 0
+		if down < -1 or math.abs(down - rowsDown * (step or 0)) > 1.5 then
+			error(
+				string.format(
+					"petEven: %s: %s is not in a level row (%.1f px under the first box, rows are %.1f px apart)",
+					what,
+					box.Name,
+					down,
+					step or 0
+				),
+				0
+			)
+		end
+	end
+	if step then
+		local between = step - first.AbsoluteSize.Y
+		if between < 2 or between > 24 * scale then
+			error(
+				string.format(
+					"petEven: %s: %.1f px between a row and the one under it (boxes %.0f px tall)",
+					what,
+					between,
+					first.AbsoluteSize.Y
+				),
+				0
+			)
+		end
+	end
+	for a = 1, #boxes do
+		for b = a + 1, #boxes do
+			local one, two = boxes[a], boxes[b]
+			if
+				math.abs(one.AbsolutePosition.X - two.AbsolutePosition.X) < 1
+				and math.abs(one.AbsolutePosition.Y - two.AbsolutePosition.Y) < 1
+			then
+				error(`petEven: {what}: {one.Name} and {two.Name} stand in one place`, 0)
+			end
+		end
+	end
+	local tilesFoot = 0
+	for _, tile in tiles do
+		tilesFoot = math.max(tilesFoot, foot(tile))
+	end
+	if list.CanvasPosition.Y == 0 and tilesFoot <= foot(list) + 1 then
+		if lowestBox > foot(list) + 1 then
+			error(`petEven: {what}: a box runs under the list's view`, 0)
+		end
+		local band = foot(list) - lowestBox
+		if band > 24 * scale then
+			error(
+				string.format(
+					"petEven: %s: a blank band of %.0f px under the last row of boxes",
+					what,
+					band
+				),
+				0
+			)
+		end
+	end
+end
+
 -- Returns the rows and the empty slots; with petStacks on (not on a short screen) nil, the empty slots and the
--- columns.
+-- columns; with petEven on (not on a short screen) nil, the empty slots and nil.
 local function check(what, list)
 	local tiles, slots = {}, {}
 	for _, child in list:GetChildren() do
@@ -346,6 +489,10 @@ local function check(what, list)
 			end
 		end
 		return
+	end
+	if even() then
+		checkEven(what, list, tiles, slots, scale)
+		return nil, slots, nil
 	end
 	if stacked() then
 		return nil, slots, checkStacks(what, list, tiles, slots, scale)
@@ -759,9 +906,102 @@ return {
 				check("eleven pets with the switch on again", list)
 			end,
 		},
+		{
+			"PetsEven",
+			function()
+				-- tiles that need different heights: a Legendary's lines beside two Commons'
+				local list = open({
+					{ id = 1, kind = "Blaze", star = 1, slot = "player" },
+					{ id = 2, kind = "Ghost", star = 1 },
+					{ id = 3, kind = "Clover", star = 1 },
+				}, nil, false, true)
+				if list == nil then
+					return
+				end
+				check("a Legendary and two Commons", list)
+				local scale, short = Kit.screenScale()
+				if short then
+					return -- a phone keeps its grid
+				end
+				local high, low = 0, math.huge
+				for _, child in list:GetChildren() do
+					if child:IsA("GuiObject") and string.match(child.Name, "^Pet%d+$") then
+						local used = lowest(child) - child.AbsolutePosition.Y
+						high, low = math.max(high, used), math.min(low, used)
+					end
+				end
+				if high - low < 24 * scale then
+					error(
+						"petEven: a Legendary and two Commons: every pet needs one height, the scene checks nothing",
+						0
+					)
+				end
+			end,
+		},
+		{
+			"PetsEvenFew",
+			function()
+				-- Derek's picture: two pets, one with a line more than the other, and four empty boxes
+				local list = open({
+					{ id = 1, kind = "Icicle", star = 1, slot = "player" },
+					{ id = 2, kind = "Ghost", star = 1, slot = "Jo" },
+				}, nil, false, true)
+				if list == nil then
+					return
+				end
+				local _, slots = check("two pets", list)
+				local _, short = Kit.screenScale()
+				if not short and (slots == nil or #slots == 0) then
+					error("petEven: two pets: no empty box was drawn, the scene checks nothing", 0)
+				end
+			end,
+		},
+		{
+			"PetsEvenMixed",
+			function()
+				local list = open(mixed(), nil, false, true)
+				if list == nil then
+					return
+				end
+				check("eleven pets", list)
+				list.CanvasPosition = Vector2.new(0, 1e6)
+				h.UIShim.advance(0.2)
+				check("eleven pets at the end of the scroll", list)
+			end,
+		},
+		{
+			"PetsEvenBack",
+			function()
+				local pets = mixed()
+				local list = open(pets, nil, true, true)
+				if list == nil then
+					return
+				end
+				check("eleven pets", list)
+				if devState() then
+					return -- dev's switch state keeps the switch on
+				end
+				-- the switch goes off with the window open: the columns of petStacks again
+				evenAsked = false
+				h.flag(EVEN, false)
+				h.UI.setPets(pets, { Jo = true }, false)
+				h.UIShim.advance(1.2)
+				check("eleven pets with the switch off again", list)
+				-- and on again: the kept tiles go back to one size
+				evenAsked = true
+				h.flag(EVEN, true)
+				h.UI.setPets(pets, { Jo = true }, false)
+				h.UIShim.advance(1.2)
+				check("eleven pets with the switch on again", list)
+			end,
+		},
 	},
 	close = function()
 		stacksAsked = false
+		evenAsked = false
+		if not devState() then
+			h.flag(EVEN, false)
+		end
 		h.UI.setPetCrates(nil, 0)
 		h.UI.setPets({}, {}, false)
 		tidy()

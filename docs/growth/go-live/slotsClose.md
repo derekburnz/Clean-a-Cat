@@ -1,0 +1,1 @@
+- `slotsClose` (issue 4146): on a tablet or a PC the Pets window's slot bars (You and the helpers) stand close together from the top and grow a little into the spare room, with no wide gaps between them. Code only, no product or picture. Goes live with the live push that carries it (Derek asked for it, 2026-12-23).
