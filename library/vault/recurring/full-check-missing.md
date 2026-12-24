@@ -13,7 +13,7 @@ match: ["--full", "--screens", "full pass", "full check", "full set", "screen ch
 
 **Seen:** PRs 2281, 2447, 2450, 2456, 2476, 2479, 2498, 2499, 2518, 2519, 2554, 2582, 2586, 2588, 2593, 2596 (2026-12-09 alone). Nightly: PRs 3104, 3509, 3586, 3612, 3749, 3775, 3782, 3786, 3796, 3819, 3821, 3824, 3826, 3841 (2026-12-24).
 
-**Check:** Any PR that touches `src/client/UI/`, `src/client/Effects/`, client audio, customer or owner motion, or adds a gate scene: merge newest main, run `bash games/clean-a-cat/tools/prepush.sh --screens` on the head you push (about 8 minutes; issue 3702), and write "prepush --screens passed at <sha>" in the PR body, with any order notes it printed. `--full` (55 to 75 minutes in the cloud, often hung) was the old ask; it stays for the nightly run and live, or when Review-QA asks for it on a wide change.
+**Check:** Any PR that touches `src/client/UI/`, `src/client/Effects/`, client audio, customer or owner motion, or adds a gate scene: merge newest main, run `bash games/clean-a-cat/tools/prepush.sh --screens` on the head you push (about 14 minutes; issues 3702, 4271), and write "prepush --screens passed at <sha>" in the PR body, with any order notes it printed. `--full` (55 to 75 minutes in the cloud, often hung) was the old ask; it stays for the nightly run and live, or when Review-QA asks for it on a wide change.
 
 **Who checks:** Author before the PR; Review-QA fails a UI or effects PR without it.
 
