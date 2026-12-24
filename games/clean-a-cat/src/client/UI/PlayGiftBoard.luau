@@ -32,6 +32,7 @@ local PlayGiftTopRules = require(Shared:WaitForChild("PlayGiftTopRules"))
 local RoundFill = require(script.Parent:WaitForChild("RoundFill"))
 local SmallFitRules = require(Shared:WaitForChild("SmallFitRules"))
 
+local ButtonPic = require(script.Parent:WaitForChild("ButtonPic"))
 local Comfort = require(script.Parent:WaitForChild("Comfort"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
@@ -48,6 +49,8 @@ local TRACK, TRACK_FILL = Color3.fromHex("F1E6DA"), Color3.fromHex("4FCF93")
 local GRAY_FILL, GRAY_EDGE = Color3.fromHex("D9D3CE"), Color3.fromHex("B3ABA5")
 local TAKEN_FILL = Color3.fromHex("F4EEE7")
 local SOFT_PINK = Color3.fromHex("FFF3F5")
+-- (giftAllPic, issue 4263, off by default) Claim all shows the gift picture beside its words
+local ALL_PIC_FLAG = "giftAllPic"
 local MIN_TAP = 44 -- real px
 
 -- Design px: full, then short (a phone held sideways).
@@ -590,6 +593,14 @@ local function drawTop(
 		math.max(t.claimW, wideOf(if view.button == "" then "" else view.button, t.claimText) + 36),
 		math.floor(width / 3)
 	)
+	-- (giftAllPic, issue 4263) the gift picture on Claim and Claim all: the button grows to hold it, and where a third
+	-- of the strip is too narrow for both the words stand alone as before
+	local claimPic = false
+	if ready and LiveFlags.isOn(ALL_PIC_FLAG) then
+		local need = ButtonPic.width(view.button, t.claimText, claimH - 18)
+		claimW = math.min(math.max(claimW, need), math.floor(width / 3))
+		claimPic = claimW >= need
+	end
 	top.claim.Visible = ready
 	top.wait.Visible = view.mode == "wait"
 	top.count.Visible = view.mode == "all"
@@ -601,6 +612,8 @@ local function drawTop(
 		top.claim.TextSize = t.claimText
 		top.claim.AutoButtonColor = not pending
 		top.countText.Text = tostring(view.count)
+		local moved = ButtonPic.set(top.claim, if claimPic then "Gift" else nil, claimH - 18)
+		top.count.Position = UDim2.fromOffset(6 - moved, 6)
 	elseif view.mode == "wait" then
 		top.wait.Size = UDim2.fromOffset(claimW, claimH)
 		top.wait.Position = UDim2.new(1, -t.pad - 2, 0.5, 0)
@@ -693,6 +706,11 @@ local function drawStrip(
 		board.all.Position = UDim2.new(1, -4, 0.5, 0)
 		board.all.TextSize = s.allText
 		board.all.Text = if pending then "..." else ClaimAllRules.LABEL
+		-- (giftAllPic, issue 4263) the gift picture on Claim all's left; the red count keeps its corner
+		local picOn = LiveFlags.isOn(ALL_PIC_FLAG)
+			and s.allW >= ButtonPic.width(ClaimAllRules.LABEL, s.allText, allH - 18)
+		local moved = ButtonPic.set(board.all, if picOn then "Gift" else nil, allH - 18)
+		board.count.Position = UDim2.fromOffset(6 - moved, 6)
 		board.all.AutoButtonColor = not pending
 		board.countText.Text = tostring(strip.waiting)
 	end

@@ -76,6 +76,20 @@ local Polish = {
 	barRoom = 10,
 }
 
+-- (tabPics, issue 4263, off by default) a picture on each tab: a washed cat, the pets' own picture, a hat for the looks
+local TabPics = {
+	FLAG = "tabPics",
+	ICONS = { Cats = "QuestWash", Pets = "Pets", Cosmetics = "OutfitTopHat" } :: { [string]: string },
+	EDGE = 8, -- design px from the tab's edge to the picture, and from the words to the other edge
+	GAP = 6, -- design px between the picture and the words
+	FLOOR = 16, -- design px: a tab's name shrinks this far to make room for its picture, never further
+	need = function(name: string, size: number, side: number): number
+		local wide = game:GetService("TextService")
+			:GetTextSize(name, size, Kit.FONT, Vector2.new(10000, 1000)).X
+		return math.ceil(8 + side + 6 + wide * 1.2 + 8)
+	end,
+}
+
 local IndexTabs = {}
 
 IndexTabs.WINDOW = "IndexTabs"
@@ -524,6 +538,36 @@ local function drawTab(
 	count.AnchorPoint = Vector2.new(0, 1)
 	count.Position = UDim2.new(0, 0, 1, -4)
 	count.Text = IndexTabRules.countText(have, total)
+	-- (tabPics, issue 4263) the tab's picture at its left, the name and count in the room beside it: a child who cannot
+	-- read still tells the tabs apart. The name shrinks to fit (never under FLOOR); the tabs are one width, so where
+	-- the longest name has no room at FLOOR every tab stays words only, never some with a picture and some without.
+	local picName = TabPics.ICONS[name]
+	local side = rowH - 18
+	local roomy = picName ~= nil and LiveFlags.isOn(TabPics.FLAG)
+	if roomy then
+		for _, other in IndexTabRules.TABS do
+			if width < TabPics.need(other, TabPics.FLOOR, side) then
+				roomy = false
+			end
+		end
+	end
+	if picName and roomy then
+		local pic = Instance.new("Frame")
+		pic.Name = "TabPic"
+		pic.BackgroundTransparency = 1
+		pic.AnchorPoint = Vector2.new(0, 0.5)
+		pic.Position = UDim2.new(0, TabPics.EDGE, 0.5, 0)
+		pic.Size = UDim2.fromOffset(side, side)
+		pic.Active = false
+		pic.Parent = button
+		Icons.draw(picName, pic)
+		local taken = TabPics.EDGE + side + TabPics.GAP
+		label.Position = UDim2.fromOffset(taken, 6)
+		label.Size = UDim2.new(1, -taken - TabPics.EDGE, 0, label.Size.Y.Offset)
+		label.TextSize = fitSize(name, 22, width - taken - TabPics.EDGE, TabPics.FLOOR)
+		count.Position = UDim2.new(0, taken, 1, -4)
+		count.Size = UDim2.new(1, -taken - TabPics.EDGE, 0, count.Size.Y.Offset)
+	end
 	button.Activated:Connect(function()
 		if tab ~= name then
 			closePop()

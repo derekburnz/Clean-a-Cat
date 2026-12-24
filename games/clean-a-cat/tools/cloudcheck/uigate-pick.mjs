@@ -41,7 +41,7 @@ const CLOUD_REL = `${GAME_REL}tools/cloudcheck/`;
 // cannot read still shows. Keep it short: each adds 15 to 20 s.
 const SMOKE = ['Shop', 'Pets', 'Settings', 'Quests'];
 // Files of the gate itself: a change here reaches every scene.
-const GATE_FILES = /^games\/clean-a-cat\/(tools\/cloudcheck\/(uigate\.mjs|uigate-checks\.mjs|uigate-scenes\.luau|ui-shim\.luau|world-shim\.luau|rojo-tree\.mjs|uigate-baseline\.json|uigate-window-allow\.txt)|default\.project\.json)$/;
+const GATE_FILES = /^games\/clean-a-cat\/(tools\/cloudcheck\/(uigate\.mjs|uigate-checks\.mjs|uigate-scenes\.luau|ui-shim\.luau|world-shim\.luau|rojo-tree\.mjs|uigate-baseline\.json|uigate-window-allow\.txt|uigate-wordsonly-allow\.txt)|default\.project\.json)$/;
 // A window module's name without these ends is the window's own name ("ShopWindow" opens as "Shop").
 const WINDOW_ENDS = /(Window|Card|View|Panel|Screen|Page|Board)$/;
 

@@ -1,0 +1,1 @@
+- `tabPics` (a picture on each Index tab, issue 4263): needs `indexTabs` and `indexNoGoals`; client only, no new picture. May go live once seen on dev: the Index tabs Cats, Pets and Cosmetics each show a picture left of the name and count.

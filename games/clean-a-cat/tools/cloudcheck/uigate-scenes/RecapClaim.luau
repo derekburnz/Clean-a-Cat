@@ -190,6 +190,47 @@ return {
 			end,
 		},
 		{
+			-- (claimPic, issue 4263) the coin picture on Claim!, left of the word and inside the button
+			"RecapClaimPic",
+			function()
+				switches()
+				waiting({ "Muffin" })
+				h.flag("recapClaim", true)
+				h.flag("claimPic", true)
+				recap(true)
+				checkButton("Claim!", "Card")
+				local button = find("NextCat")
+				local pic = button:FindFirstChild("ClaimPic")
+				if not (pic and pic.Visible) then
+					error("claimPic: no coin picture on Claim!")
+				end
+				local icon = pic:FindFirstChild("Icon")
+				if not (icon and icon:IsA("ImageLabel") and icon.Image ~= "") then
+					error("claimPic: the picture on Claim! is not an uploaded image")
+				end
+				local left, right =
+					pic.AbsolutePosition.X, pic.AbsolutePosition.X + pic.AbsoluteSize.X
+				if left < button.AbsolutePosition.X or pic.AbsoluteSize.X < 16 then
+					error("claimPic: the coin picture leaves the button or is too small to read")
+				end
+				local pad = button:FindFirstChildOfClass("UIPadding")
+				local scale = button.AbsoluteSize.Y / button.Size.Y.Offset
+				local inner0 = button.AbsolutePosition.X + pad.PaddingLeft.Offset * scale
+				local inner1 = button.AbsolutePosition.X
+					+ button.AbsoluteSize.X
+					- pad.PaddingRight.Offset * scale
+				local words0 = (inner0 + inner1) / 2 - button.TextBounds.X * 1.1 / 2
+				if words0 < right then
+					error(
+						string.format(
+							"claimPic: the word starts %.0f px under the coin picture",
+							right - words0
+						)
+					)
+				end
+			end,
+		},
+		{
 			"RecapClaimSuds",
 			function()
 				switches()

@@ -38,6 +38,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local ButtonPic = require(script.Parent:WaitForChild("ButtonPic"))
 local CatPassInfoViewRules = require(Shared:WaitForChild("CatPassInfoViewRules"))
 local CatPassKeepRules = require(Shared:WaitForChild("CatPassKeepRules"))
 local CatPassRules = require(Shared:WaitForChild("CatPassRules"))
@@ -95,6 +96,9 @@ local MIN_TAP = 44 -- real px
 local FIT_BAR_MIN = 90 -- design px: the least the points bar gets (as before the switch)
 local FIT_BUY_MIN = 196 -- design px: "Paid 199 Robux" still fits
 local FIT_CLAIM_MIN = 140 -- design px: "Claim all" still fits
+-- (passAllPic, issue 4263, off by default) Claim all shows the gift picture beside its words
+local ALL_PIC_FLAG = "passAllPic"
+local ALL_PIC_WIDE = 190 -- design px: the gift, "Claim all" as a phone draws it and the count, side by side
 local FIT_CLOSE_ROOM = 70 -- design px: the 64 px X tucked 6 px in from the corner, less the right padding, and a gap
 -- (windowBig, issues 2838 and 2861: "on iPad the main CatPass view is half empty"; then the button jumped on the first
 -- tap) the two rows of rewards take the screen's spare height, so the card fills the room under the top bar. A card
@@ -934,6 +938,10 @@ local function drawNow()
 	-- so the window is one row shorter and stays on a small phone's screen.
 	local banner = PassBanner.on()
 	local footH = tapSize(s.foot + (if banner then BANNER_EXTRA else 0))
+	-- (passAllPic) a short screen's Claim all is a little wider, so the gift, the words and the red count all fit
+	local claimW = if LiveFlags.isOn(ALL_PIC_FLAG)
+		then math.max(s.claimW, ALL_PIC_WIDE)
+		else s.claimW
 	-- (passWear) the outfits and themes page has neither: it is only for putting things on
 	local page = wardrobe and wearState ~= nil
 	-- (issue 2838) the rewards page's buttons: the outfits page keeps their room, so the window keeps one size and its
@@ -975,7 +983,7 @@ local function drawNow()
 	if banner then
 		-- on a short screen it sits in the head row at the plain button's width (cut below with it)
 		showBanner(
-			if short then s.buyW else (width - 2 * s.pad) - (if all then s.claimW + s.gap else 0)
+			if short then s.buyW else (width - 2 * s.pad) - (if all then claimW + s.gap else 0)
 		)
 	end
 	-- (passBanner) the CatPass ticket in the badge and the head in place of the old paw
@@ -995,7 +1003,7 @@ local function drawNow()
 	end
 	p.claimAll.Visible = all
 	p.claimAll.TextSize = s.buttonText
-	p.claimAll.Size = UDim2.fromOffset(s.claimW, footH)
+	p.claimAll.Size = UDim2.fromOffset(claimW, footH)
 
 	-- the head: the level, the points in it and the days left
 	local inner = width - 2 * s.pad
@@ -1075,7 +1083,7 @@ local function drawNow()
 		taken += s.buyW + s.gap
 	end
 	if inHead and trackAll then
-		taken += s.claimW + s.gap
+		taken += claimW + s.gap
 	end
 	if short and fits() then
 		taken += FIT_CLOSE_ROOM -- (shortMenuFit) the X's corner stays clear
@@ -1088,8 +1096,8 @@ local function drawNow()
 			over -= cut
 		end
 		if over > 0 and inHead and trackAll then
-			local cut = math.min(over, s.claimW - FIT_CLAIM_MIN)
-			p.claimAll.Size = UDim2.fromOffset(s.claimW - cut, footH)
+			local cut = math.min(over, claimW - FIT_CLAIM_MIN)
+			p.claimAll.Size = UDim2.fromOffset(claimW - cut, footH)
 			taken -= cut
 		end
 	end
@@ -1135,6 +1143,23 @@ local function drawNow()
 		wardrobe = wardrobe,
 		waiting = CatPassViewRules.waiting(columns),
 	})
+	-- (passAllPic, issue 4263) the gift picture on Claim all's left, the words centred between it and the red count;
+	-- only where the button is wide enough for all three (a head row button cut to its words keeps them alone)
+	do
+		local side = math.min(footH - 18, 26)
+		local dot = p.xmas.dot
+		local dotRoom = if dot.Visible then dot.Size.X.Offset + 12 else 0
+		local need = ButtonPic.width(p.claimAll.Text, s.buttonText, side)
+			+ (if dotRoom > 0 then dotRoom - ButtonPic.EDGE else 0)
+		local shown = all and LiveFlags.isOn(ALL_PIC_FLAG) and p.claimAll.Size.X.Offset >= need
+		ButtonPic.set(p.claimAll, if shown then "Gift" else nil, side)
+		local pad = p.claimAll:FindFirstChild(ButtonPic.PAD) :: UIPadding?
+		local right = if shown then dotRoom else 0
+		if pad then
+			pad.PaddingRight = UDim.new(0, right)
+		end
+		dot.Position = UDim2.new(1, right - 8, 0.5, 0) -- the padding moves the count too: back to 8 px from the edge
+	end
 
 	-- (catPassInfo) the row that says what the pass is; (issue 2838) on the outfits page too, so the window keeps
 	-- one size

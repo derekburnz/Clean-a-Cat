@@ -1,0 +1,1 @@
+- `claimPic` (the coin picture on the wash result card's Claim! button, issue 4263): needs `recapClaim`; client only, no new picture. May go live once seen on dev: finish a wash, the green Claim! button shows a coin left of its word.

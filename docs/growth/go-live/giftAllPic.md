@@ -1,0 +1,1 @@
+- `giftAllPic` (the gift picture on the Play gifts Claim all button, issue 4263): needs `claimAll`; client only, no new picture. May go live once seen on dev: with two or more play gifts waiting, Claim all shows the gift left of its words and the red count on its corner.

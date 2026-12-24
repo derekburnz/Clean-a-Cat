@@ -146,6 +146,29 @@ export function readWindowAllow(file = ALLOW_FILE) {
 const WINDOW_ALLOW = readWindowAllow();
 const allowedWindow = (check, scene, window) =>
   WINDOW_ALLOW.find((a) => a.check === check && (a.scene === '*' || a.scene === scene) && (a.window === '*' || a.window === window));
+// (issue 4263) uigate-wordsonly-allow.txt: `where "words" # reason`, one a line. `where` is a part of the button's
+// path (`*` for any button), "words" its words with `*` for any run of letters. A button it names stays in the
+// report, marked allowed, and is left out of the count: one whose picture is drawn in code (the rule sees only image
+// pieces), a price on a card that carries the picture, or a known case waiting for its fix, each with its reason.
+const WORDS_ALLOW_FILE = path.join(path.dirname(new URL(import.meta.url).pathname), 'uigate-wordsonly-allow.txt');
+export function readWordsAllow(file = WORDS_ALLOW_FILE) {
+  if (!fs.existsSync(file)) return [];
+  return fs
+    .readFileSync(file, 'utf8')
+    .split('\n')
+    .map((line) => {
+      const text = line.trim();
+      if (!text || text.startsWith('#')) return null;
+      const m = /^(\S+)\s+"([^"]+)"\s*#\s*(\S.*)$/.exec(text);
+      if (!m) throw new Error(`${path.basename(file)}: wants 'where "words" # reason', got: ${line}`);
+      const words = new RegExp(`^${m[2].split('*').map((part) => part.replace(/[.+?^${}()|[\]\\]/g, '\\$&')).join('.*')}$`);
+      return { where: m[1], words, reason: m[3].trim() };
+    })
+    .filter(Boolean);
+}
+const WORDS_ALLOW = readWordsAllow();
+export const allowedWords = (nodePath, words, list = WORDS_ALLOW) =>
+  list.find((a) => (a.where === '*' || nodePath.includes(a.where)) && a.words.test(words));
 const DEV_STATE = /dev$/;
 const GATED_TILES = /^HUD\/Root\/[^/]+$/; // HUD tiles that must keep their outline apart
 const SKIPPED_TILES = /^HUD\/Root\/Pop\//; // pop ups that sit over the HUD on purpose
@@ -888,7 +911,9 @@ export function checkScene(profile, scene) {
       const key = `${node.path}|${words[0]}`;
       if (said.has(key)) continue;
       said.add(key);
-      add('wordsonly', node, `button "${words[0].slice(0, 40)}" shows words and no picture: put its picture inside it or right beside it`);
+      const allow = allowedWords(node.path, words[0]);
+      add('wordsonly', node, `button "${words[0].slice(0, 40)}" shows words and no picture: put its picture inside it or right beside it${allow ? ` (allowed: ${allow.reason})` : ''}`);
+      if (allow) findings[findings.length - 1].allowed = true;
     }
   }
 
