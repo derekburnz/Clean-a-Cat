@@ -3,6 +3,7 @@ return function()
 	local AchievementRules = require(game:GetService("ReplicatedStorage").Shared.AchievementRules)
 	local CatPassRules = require(game:GetService("ReplicatedStorage").Shared.CatPassRules)
 	local CrateRules = require(game:GetService("ReplicatedStorage").Shared.CrateRules)
+	local QuestRules = require(game:GetService("ReplicatedStorage").Shared.QuestRules)
 
 	local function allOn(_flag: string): boolean
 		return true
@@ -44,6 +45,18 @@ return function()
 			for _, row in shownOff do
 				expect((AchievementRules.get(row.key) :: any).flag).to.equal(nil)
 			end
+		end)
+	end)
+
+	describe("AchievementRules opening", function()
+		it("opens at an hour of play with awardsEarly off", function()
+			expect(AchievementRules.isOpen(3599, allOff)).to.equal(false)
+			expect(AchievementRules.isOpen(3600, allOff)).to.equal(true)
+		end)
+
+		it("is open by the time Quests opens with awardsEarly on (issue 4296)", function()
+			expect(AchievementRules.isOpen(QuestRules.OPEN_AT, allOn)).to.equal(true)
+			expect(AchievementRules.isOpen(0, allOn)).to.equal(false)
 		end)
 	end)
 
