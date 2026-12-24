@@ -427,13 +427,14 @@ BuildRules.HOTEL_QUICK_SECONDS = 10
 local hotelQuick: Item? = nil
 local function quickHotel(base: Item): Item
 	local made = hotelQuick
-	if made == nil then
-		local copy = table.clone(base)
-		copy.seconds = BuildRules.HOTEL_QUICK_SECONDS
-		made = table.freeze(copy) :: Item
-		hotelQuick = made
+	if made then
+		return made
 	end
-	return made
+	local copy = table.clone(base)
+	copy.seconds = BuildRules.HOTEL_QUICK_SECONDS
+	local frozen = table.freeze(copy) :: Item
+	hotelQuick = frozen
+	return frozen
 end
 
 local function tuned(id: string, isOn: IsOn?): Item?
