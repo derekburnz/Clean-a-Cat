@@ -17,12 +17,14 @@ local function side()
 	return h.UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.HUD.SideButtons")
 end
 
--- (phoneMenu, issue 3834) on a phone the coin boost button is an offer tile at the right, not in the quick menu
+-- (phoneMenu, issue 3834) on a phone the coin boost button is an offer tile at the right, not in the quick menu;
+-- (boostBeside, issue 4298) on every screen it stands beside the coins
 local function seven()
 	local _, short =
 		h.UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.Kit").screenScale()
 	local on = h.UIShim.require("ReplicatedStorage.Shared.LiveFlags").isOn("phoneMenu")
-	return if short and on then 6 else 7
+	local beside = h.UIShim.require("ReplicatedStorage.Shared.LiveFlags").isOn("boostBeside")
+	return if beside or (short and on) then 6 else 7
 end
 
 local function hudSize()
