@@ -32,6 +32,14 @@ local function scaleOf(piece)
 	return by
 end
 
+-- A phone without dev's switches: four rows of full size taps fill its height and share their outlines, as gapTidy
+-- leaves phones as they were. With dev's switches the phone's rows stand apart and are checked like the rest.
+local function sharesOutlines()
+	local _, short =
+		h.UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.Kit").screenScale()
+	return short and not h.UIShim.require("ReplicatedStorage.Shared.LiveFlags").isOn("tabFrameFirst")
+end
+
 local function outline(row)
 	local stroke = row:FindFirstChildOfClass("UIStroke")
 	return if stroke then stroke.Thickness * scaleOf(row) else 0
@@ -60,7 +68,7 @@ local function check(layer)
 			error(string.format("SupplyWide: %s leaves %d px at its left, %d px at its right", row.Name, left, right))
 		end
 		local under = rows[index + 1]
-		if under then
+		if under and not sharesOutlines() then
 			local clear = under.AbsolutePosition.Y
 				- (row.AbsolutePosition.Y + row.AbsoluteSize.Y)
 				- outline(row)
