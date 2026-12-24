@@ -105,7 +105,9 @@ ExpeditionRules.REWARD_WORDS = table.freeze({
 	goodCrate = "A Royal crate",
 }) :: { [string]: string }
 
--- `sure` (switch firstSure, issue 4234): the server marked this crew as one that cannot miss as it left.
+-- `sure` (switch firstSure, issue 4234): the server marked this crew as one that cannot miss as it left. The mark that
+-- counts is the save's top level `expeditionSure` (SureMark, issue 4257): ExpeditionRules.readSure puts it back on the
+-- crew at every save read, because a server one build older rebuilds this table without the key.
 export type Crew = {
 	key: string,
 	pets: { number },
@@ -114,6 +116,8 @@ export type Crew = {
 	sure: boolean?,
 }
 export type State = { wins: { [string]: number }, crews: { [string]: Crew } }
+-- (issue 4257) Which crew is the sure one: its slot and the second it left. Saved at the top level of the save.
+export type SureMark = { slot: string, startAt: number }
 
 local BY_KEY: { [string]: Expedition } = {}
 for _, entry in ExpeditionRules.LIST do
@@ -291,6 +295,38 @@ function ExpeditionRules.sureNext(state: State, expedition: Expedition, on: bool
 		end
 	end
 	return true
+end
+
+-- (issue 4257) The sure crew's mark, read from the save's top level key `raw` and put back on `state`'s crews. A
+-- server from before firstSure rebuilds the crews without `sure` each time it reads the save, but leaves a top level key
+-- it does not know alone, so the mark comes back here. Returns the mark to keep on the save: nil once its crew is gone
+-- (collected, also on an older server, which rolled it). A crew that still carries the first build's in-table mark and
+-- has no top level one is lifted. After this, `crew.sure` is true on that one crew and nil on every other.
+function ExpeditionRules.readSure(state: State, raw: unknown): SureMark?
+	local mark: SureMark? = nil
+	if type(raw) == "table" then
+		local data = raw :: any
+		local slot, startAt = data.slot, data.startAt
+		if type(slot) == "string" and type(startAt) == "number" then
+			local crew = state.crews[slot]
+			if crew ~= nil and crew.startAt == startAt then
+				mark = { slot = slot, startAt = startAt }
+			end
+		end
+	end
+	if mark == nil then
+		for slot = 1, ExpeditionRules.SLOTS do
+			local crew = state.crews[tostring(slot)]
+			if crew ~= nil and crew.sure == true then
+				mark = { slot = tostring(slot), startAt = crew.startAt }
+				break
+			end
+		end
+	end
+	for slot, crew in state.crews do
+		crew.sure = if mark ~= nil and mark.slot == slot then true else nil
+	end
+	return mark
 end
 
 -- The chance shown for `crew`, and rolled: 100 for a sure crew of at least one pet, else ExpeditionRules.chance.

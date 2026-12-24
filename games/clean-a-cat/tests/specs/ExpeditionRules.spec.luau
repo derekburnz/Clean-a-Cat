@@ -233,15 +233,26 @@ return function()
 			expect(ExpeditionRules.sureNext(fresh, easy, true)).to.equal(true)
 			expect(ExpeditionRules.sureNext(fresh, easy, false)).to.equal(false) -- the switch off
 			expect(ExpeditionRules.sureNext(fresh, hard, true)).to.equal(false) -- only the first expedition
-			expect(ExpeditionRules.sureNext({ wins = { easy = 0 }, crews = {} }, easy, true)).to.equal(true)
-			expect(ExpeditionRules.sureNext({ wins = { easy = 1 }, crews = {} }, easy, true)).to.equal(false)
-			expect(ExpeditionRules.sureNext({ wins = { hard = 2 }, crews = {} }, easy, true)).to.equal(false)
+			expect(ExpeditionRules.sureNext({ wins = { easy = 0 }, crews = {} }, easy, true)).to.equal(
+				true
+			)
+			expect(ExpeditionRules.sureNext({ wins = { easy = 1 }, crews = {} }, easy, true)).to.equal(
+				false
+			)
+			expect(ExpeditionRules.sureNext({ wins = { hard = 2 }, crews = {} }, easy, true)).to.equal(
+				false
+			)
 			-- one sure crew at a time: with one out, the next rolls as usual; a plain crew out changes nothing
-			local out: ExpeditionRules.Crew = { key = "easy", pets = { 1 }, startAt = 0, endsAt = 600 }
-			expect(ExpeditionRules.sureNext({ wins = {}, crews = { ["1"] = out } }, easy, true)).to.equal(true)
+			local out: ExpeditionRules.Crew =
+				{ key = "easy", pets = { 1 }, startAt = 0, endsAt = 600 }
+			expect(ExpeditionRules.sureNext({ wins = {}, crews = { ["1"] = out } }, easy, true)).to.equal(
+				true
+			)
 			local marked: ExpeditionRules.Crew =
 				{ key = "easy", pets = { 1 }, startAt = 0, endsAt = 600, sure = true }
-			expect(ExpeditionRules.sureNext({ wins = {}, crews = { ["1"] = marked } }, easy, true)).to.equal(false)
+			expect(ExpeditionRules.sureNext({ wins = {}, crews = { ["1"] = marked } }, easy, true)).to.equal(
+				false
+			)
 		end)
 
 		it("shows a sure crew at 100 with one pet, and nothing for an empty one", function()
@@ -274,6 +285,121 @@ return function()
 			})
 			expect(read.crews["1"].sure).to.equal(true)
 			expect(read.crews["2"].sure).to.equal(nil)
+		end)
+
+		-- (issue 4257) What a server from before firstSure does each time it reads the save: its clean rebuilds every
+		-- crew from the keys it knows, so `sure` is gone, and it writes that table back. It touches no top level key
+		-- it does not know.
+		local function oldServerRead(save: any)
+			local crews = {}
+			for slot, crew in save.expeditions.crews do
+				crews[slot] = {
+					key = crew.key,
+					pets = crew.pets,
+					startAt = crew.startAt,
+					endsAt = crew.endsAt,
+				}
+			end
+			save.expeditions = { wins = save.expeditions.wins, crews = crews }
+		end
+		-- What this build's server does at every read (ExpeditionService.stateOf).
+		local function newServerRead(save: any): ExpeditionRules.State
+			local state = ExpeditionRules.clean(save.expeditions)
+			save.expeditions = state
+			save.expeditionSure = ExpeditionRules.readSure(state, save.expeditionSure)
+			return state
+		end
+
+		it("keeps the sure mark through an older server's save read (issue 4257)", function()
+			-- as ExpeditionService.onStart leaves the save: the mark on the crew and at the top level
+			local save: any = {
+				expeditions = {
+					wins = {},
+					crews = {
+						["1"] = { key = "hard", pets = { 1 }, startAt = 40, endsAt = 900 },
+						["2"] = {
+							key = "easy",
+							pets = { 2 },
+							startAt = 50,
+							endsAt = 650,
+							sure = true,
+						},
+					},
+				},
+				expeditionSure = { slot = "2", startAt = 50 },
+			}
+			oldServerRead(save)
+			expect(save.expeditions.crews["2"].sure).to.equal(nil) -- the old server dropped the in-table mark
+			expect(save.expeditionSure.slot).to.equal("2") -- and left the top level one alone
+			local state = newServerRead(save)
+			expect(state.crews["2"].sure).to.equal(true) -- back on its crew: it wins at Collect
+			expect(state.crews["1"].sure).to.equal(nil)
+			expect(save.expeditionSure.slot).to.equal("2")
+			expect(save.expeditionSure.startAt).to.equal(50)
+			-- and the next crew is not sure too while this one is out
+			expect(ExpeditionRules.sureNext(state, easy, true)).to.equal(false)
+		end)
+
+		it("clears a sure mark whose crew is gone, and never moves it to another crew", function()
+			-- the sure crew was collected on an older server (rolled there); a later crew took its slot
+			local save: any = {
+				expeditions = {
+					wins = {},
+					crews = { ["2"] = { key = "easy", pets = { 3 }, startAt = 700, endsAt = 1300 } },
+				},
+				expeditionSure = { slot = "2", startAt = 50 },
+			}
+			local state = newServerRead(save)
+			expect(save.expeditionSure).to.equal(nil)
+			expect(state.crews["2"].sure).to.equal(nil)
+			-- no crews at all, and marks that are not marks
+			for _, raw in
+				{
+					{ slot = "1", startAt = 50 },
+					{ slot = 1, startAt = 50 },
+					{ slot = "1" },
+					"yes",
+					true,
+				} :: { any }
+			do
+				local empty: ExpeditionRules.State = { wins = {}, crews = {} }
+				expect(ExpeditionRules.readSure(empty, raw)).to.equal(nil)
+			end
+		end)
+
+		it("lifts the first build's in-table mark to the top level, one crew only", function()
+			local save: any = {
+				expeditions = {
+					wins = {},
+					crews = {
+						["1"] = {
+							key = "easy",
+							pets = { 1 },
+							startAt = 10,
+							endsAt = 610,
+							sure = true,
+						},
+						["2"] = {
+							key = "easy",
+							pets = { 2 },
+							startAt = 20,
+							endsAt = 620,
+							sure = true,
+						},
+					},
+				},
+			}
+			local state = newServerRead(save)
+			expect(save.expeditionSure.slot).to.equal("1")
+			expect(save.expeditionSure.startAt).to.equal(10)
+			expect(state.crews["1"].sure).to.equal(true)
+			expect(state.crews["2"].sure).to.equal(nil)
+			-- the top level mark wins over a stray in-table one
+			save.expeditions.crews["2"].sure = true
+			save.expeditionSure = { slot = "2", startAt = 20 }
+			state = newServerRead(save)
+			expect(state.crews["1"].sure).to.equal(nil)
+			expect(state.crews["2"].sure).to.equal(true)
 		end)
 
 		it("stays a side income against washing by hand (1,764 coins an hour)", function()
