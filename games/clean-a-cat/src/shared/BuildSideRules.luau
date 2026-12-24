@@ -68,10 +68,8 @@ function BuildSideRules.least(fixed: number, count: number, must: boolean): numb
 end
 
 -- How the checklist is drawn in `room` design px: each build on its own line (picture, name, mark), all of them as
--- one row of pictures with the mark on a corner, or not at all.
-export type Mode = "lines" | "tiles" | "none"
-
-function BuildSideRules.mode(room: number, count: number): Mode
+-- one row of pictures with the mark on a corner, or not at all: "lines", "tiles" or "none".
+function BuildSideRules.mode(room: number, count: number): string
 	if count <= 0 or room ~= room then
 		return "none"
 	end
@@ -147,10 +145,9 @@ function BuildSideRules.twoLines(high: number, text: number): boolean
 	return high >= text * 2 + 4
 end
 
--- A checklist line's mark: a tick once it stands, the hammer while it is built, else an empty ring.
-export type Mark = "done" | "building" | "todo"
-
-function BuildSideRules.mark(done: boolean, building: boolean): Mark
+-- A checklist line's mark: "done" (a tick once it stands), "building" (the hammer while it is built) or "todo" (an
+-- empty ring).
+function BuildSideRules.mark(done: boolean, building: boolean): string
 	if done then
 		return "done"
 	end
@@ -158,7 +155,7 @@ function BuildSideRules.mark(done: boolean, building: boolean): Mark
 end
 
 -- What a screen reader and the gate read on a line: "Second Tub: built".
-function BuildSideRules.says(name: string?, mark: Mark): string
+function BuildSideRules.says(name: string?, mark: string): string
 	local what = if mark == "done"
 		then "built"
 		elseif mark == "building" then "being built"
