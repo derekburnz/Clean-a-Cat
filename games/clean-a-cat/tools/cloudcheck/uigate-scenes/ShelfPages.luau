@@ -80,8 +80,11 @@ local function piece(name)
 	return shelf():FindFirstChild(name, true)
 end
 
+local ran = false -- one of these scenes ran and is not cleared away yet
+
 -- the crates in `counts` held, on the goal to open one, the window `name` open
 local function start(name, counts, snow, goal)
+	ran = true
 	h.hud(true)
 	for _, flag in FLAGS do
 		h.flag(flag, true)
@@ -213,6 +216,12 @@ return {
 		},
 	},
 	close = function()
+		-- the gate calls this after every scene there is: clearing the Pets card then took the fill on record away from
+		-- a window that still had it drawn, and its list came up a few px short on a later open (issue 4335)
+		if not ran then
+			return
+		end
+		ran = false
 		h.UI.closeAll()
 		for _, name in
 			{
@@ -227,13 +236,14 @@ return {
 		end
 		Guide.check()
 		GuideArrow.point(nil)
-		h.UI.setPetCrates(nil, 0)
-		h.UI.setCrateShelf({})
-		-- the Pets window with no pets leaves room on its card, which a later scene's Pets window would fill
+		-- the Pets window with no pets leaves room on its card, which a later scene's Pets window would fill.
+		-- Cleared before setPetCrates draws the window again, so what it draws and what is on record agree
 		local card = h.UI.windowFrame("Pets"):FindFirstChild("Card", true)
 		card.Size = UDim2.fromOffset(card.Size.X.Offset, 0)
 		card:SetAttribute("FillSpare", nil)
 		card:SetAttribute("FillUsed", nil)
 		h.UIShim.require(CLIENT .. "UI.Window").forget()
+		h.UI.setPetCrates(nil, 0)
+		h.UI.setCrateShelf({})
 	end,
 }
