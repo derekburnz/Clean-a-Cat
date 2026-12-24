@@ -686,19 +686,8 @@ local function tabPill(
 	return pill
 end
 
--- (questPassAwards, issue 2215) the Awards and Pass pills: a picture before the word, so they read from the picture
--- alone, and a red dot with the count while stars or pass rewards wait.
-local function extraPill(parent: Frame, key: Tab, order: number, scale: number)
-	local isAwards = key == "awards"
-	local pill = tabPill(
-		parent,
-		key,
-		if isAwards then QuestTabsViewRules.AWARDS else QuestTabsViewRules.PASS,
-		if isAwards then QuestTabs.AWARDS_ACCENT else QuestTabs.PASS_ACCENT,
-		order,
-		scale
-	)
-	-- a fixed width pill with no padding: the picture at its left, the word beside it
+-- A pill's picture: a fixed width pill with no padding, the picture at its left, the word beside it.
+local function pillPic(pill: TextButton, picture: string, scale: number)
 	local high = math.max(TAB_H, math.ceil(MIN_TAP / scale))
 	local pic = high - 14
 	local label = pill.Text
@@ -714,13 +703,28 @@ local function extraPill(parent: Frame, key: Tab, order: number, scale: number)
 	icon.AnchorPoint = Vector2.new(0, 0.5)
 	icon.Position = UDim2.new(0, 14, 0.5, 0)
 	icon.Size = UDim2.fromOffset(pic, pic)
-	Icons.draw(if isAwards then "Star" else PawLess.icon("quests"), icon)
+	Icons.draw(picture, icon)
 	local word = words("Label", pill, 20)
 	word.Position = UDim2.fromOffset(14 + pic + 6, 0)
 	word.Size = UDim2.new(0, textW + TAB_SLACK, 1, 0)
 	word.TextXAlignment = Enum.TextXAlignment.Left
 	word.TextColor3 = pill.TextColor3
 	word.Text = label
+end
+
+-- (questPassAwards, issue 2215) the Awards and Pass pills: a picture before the word, so they read from the picture
+-- alone, and a red dot with the count while stars or pass rewards wait.
+local function extraPill(parent: Frame, key: Tab, order: number, scale: number)
+	local isAwards = key == "awards"
+	local pill = tabPill(
+		parent,
+		key,
+		if isAwards then QuestTabsViewRules.AWARDS else QuestTabsViewRules.PASS,
+		if isAwards then QuestTabs.AWARDS_ACCENT else QuestTabs.PASS_ACCENT,
+		order,
+		scale
+	)
+	pillPic(pill, if isAwards then "Star" else PawLess.icon("quests"), scale)
 	local waiting = QuestTabs.waiting(key)
 	if waiting > 0 then
 		local d = frame("Dot", pill)
@@ -785,9 +789,18 @@ local function redrawTabs(p: Parts, s: Sizes, scale: number, short: boolean)
 	tabs.LayoutOrder = -2
 	tabs.Size = UDim2.new(1, 0, 0, math.max(TAB_H, math.ceil(MIN_TAP / scale)))
 	list(tabs, true, 10).VerticalAlignment = Enum.VerticalAlignment.Center
-	tabPill(tabs, "today", QuestViewRules.TODAY, TODAY_ACCENT, 1, scale)
+	-- (questTabPics, issue 4268, off by default) a sun on Today and a calendar on This week, as Awards and Pass
+	-- have their pictures: every tab reads from its picture alone
+	local tabPics = LiveFlags.isOn("questTabPics")
+	local todayPill = tabPill(tabs, "today", QuestViewRules.TODAY, TODAY_ACCENT, 1, scale)
+	if tabPics then
+		pillPic(todayPill, "Sun", scale)
+	end
 	if #weekly > 0 then
-		tabPill(tabs, "week", QuestViewRules.WEEK, WEEK_ACCENT, 2, scale)
+		local weekPill = tabPill(tabs, "week", QuestViewRules.WEEK, WEEK_ACCENT, 2, scale)
+		if tabPics then
+			pillPic(weekPill, "Calendar", scale)
+		end
 	end
 	for index, key in shownTabs do
 		if key == "awards" or key == "pass" then

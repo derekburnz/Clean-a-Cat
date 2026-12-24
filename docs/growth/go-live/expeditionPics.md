@@ -1,0 +1,1 @@
+- `expeditionPics` (pictures on the Expedition Desk buttons, issue 4268): client only, no new picture. May go live once seen on dev: the Expedition Desk shows a gift on Collect, a bolt on Auto fill, the pets' picture on Pick pets and a tick on Send.
