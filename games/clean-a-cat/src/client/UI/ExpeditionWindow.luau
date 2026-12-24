@@ -204,6 +204,15 @@ local function current(): ExpeditionRules.Expedition
 	return ExpeditionRules.get(selected) or ExpeditionRules.LIST[1]
 end
 
+-- (firstSure, issue 4234) Whether the crew being picked cannot miss, by the rule the server marks it with.
+local function sureNow(): boolean
+	return ExpeditionRules.sureNext(
+		{ wins = view.wins, crews = view.crews },
+		current(),
+		LiveFlags.isOn(ExpeditionRules.SURE_FLAG)
+	)
+end
+
 -- A pet's face on a tile framed in its rarity's colour, inset in `parent` so the face's own corners sit in a holder
 -- with none (a rounded parent with a differently rounded child fails the gate's corner check).
 local function face(kind: string, rarity: string, parent: GuiObject)
@@ -324,7 +333,7 @@ redraw = function()
 	local tap = math.ceil(MIN_TAP / scale)
 	local expedition = current()
 	local spare = spareNow
-	local summary = ExpeditionViewRules.summary(view, expedition, picked, pets)
+	local summary = ExpeditionViewRules.summary(view, expedition, picked, pets, sureNow())
 
 	-- the four expeditions
 	local tabH = math.max(s.tabH, tap)
@@ -759,7 +768,7 @@ function ExpeditionWindow.build(root: Instance): Frame
 	end)
 
 	auto.Activated:Connect(function()
-		local crew = ExpeditionRules.autoFill(spareList(), current())
+		local crew = ExpeditionRules.autoFill(spareList(), current(), sureNow())
 		picked = {}
 		for _, pet in crew do
 			table.insert(picked, pet.id)
@@ -767,7 +776,7 @@ function ExpeditionWindow.build(root: Instance): Frame
 		redraw()
 	end)
 	start.Activated:Connect(function()
-		local summary = ExpeditionViewRules.summary(view, current(), picked, pets)
+		local summary = ExpeditionViewRules.summary(view, current(), picked, pets, sureNow())
 		if not summary.canStart then
 			return
 		end

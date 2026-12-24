@@ -284,8 +284,12 @@ end
 -- What one pet adds to `expedition`'s chance, in whole percent, at most 100: the picker's "+25%".
 function ExpeditionBoardRules.share(
 	pet: CrateRules.Pet,
-	expedition: ExpeditionRules.Expedition
+	expedition: ExpeditionRules.Expedition,
+	sure: boolean? -- (firstSure, issue 4234) a crew that cannot miss: any one pet brings it to 100
 ): number
+	if sure then
+		return 100
+	end
 	local points = ExpeditionRules.POINTS[CrateRules.rarityOf(pet.kind) or ""] or 0
 	return math.clamp(math.floor(100 * points / expedition.need), 0, 100)
 end

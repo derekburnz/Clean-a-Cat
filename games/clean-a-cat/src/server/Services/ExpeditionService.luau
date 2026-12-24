@@ -137,6 +137,14 @@ local function onStart(player: Player, rawKey: unknown, rawIds: unknown)
 		pets = ids,
 		startAt = now,
 		endsAt = now + expedition.minutes * 60,
+		-- (firstSure, issue 4234) the first expedition cannot miss: decided here, kept with the crew
+		sure = if ExpeditionRules.sureNext(
+				state,
+				expedition,
+				LiveFlags.isOn(ExpeditionRules.SURE_FLAG)
+			)
+			then true
+			else nil,
 	}
 	PetService.show(player) -- the pets are away: out of the garden
 	send(player)
@@ -202,7 +210,8 @@ local function onCollect(player: Player, rawSlot: unknown)
 		end
 	end
 	local chance = ExpeditionRules.chance(expedition, pets)
-	local success = ExpeditionRules.succeeds(chance, random:NextNumber())
+	-- (firstSure) a crew that left marked sure was shown 100: it wins, whatever the switch says now
+	local success = crew.sure == true or ExpeditionRules.succeeds(chance, random:NextNumber())
 	local coins = ExpeditionRules.pay(expedition, success)
 	local reward, words = "none", if success then "no extra this time" else "Not this time"
 	if success then

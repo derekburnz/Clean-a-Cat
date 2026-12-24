@@ -228,6 +228,54 @@ return function()
 			end
 		)
 
+		it("makes the first expedition sure until the first win (firstSure, issue 4234)", function()
+			local fresh: ExpeditionRules.State = { wins = {}, crews = {} }
+			expect(ExpeditionRules.sureNext(fresh, easy, true)).to.equal(true)
+			expect(ExpeditionRules.sureNext(fresh, easy, false)).to.equal(false) -- the switch off
+			expect(ExpeditionRules.sureNext(fresh, hard, true)).to.equal(false) -- only the first expedition
+			expect(ExpeditionRules.sureNext({ wins = { easy = 0 }, crews = {} }, easy, true)).to.equal(true)
+			expect(ExpeditionRules.sureNext({ wins = { easy = 1 }, crews = {} }, easy, true)).to.equal(false)
+			expect(ExpeditionRules.sureNext({ wins = { hard = 2 }, crews = {} }, easy, true)).to.equal(false)
+			-- one sure crew at a time: with one out, the next rolls as usual; a plain crew out changes nothing
+			local out: ExpeditionRules.Crew = { key = "easy", pets = { 1 }, startAt = 0, endsAt = 600 }
+			expect(ExpeditionRules.sureNext({ wins = {}, crews = { ["1"] = out } }, easy, true)).to.equal(true)
+			local marked: ExpeditionRules.Crew =
+				{ key = "easy", pets = { 1 }, startAt = 0, endsAt = 600, sure = true }
+			expect(ExpeditionRules.sureNext({ wins = {}, crews = { ["1"] = marked } }, easy, true)).to.equal(false)
+		end)
+
+		it("shows a sure crew at 100 with one pet, and nothing for an empty one", function()
+			local one: { CrateRules.Pet } = { { id = 1, kind = "Clover", star = 1 } } -- a Common pet: 25 percent
+			expect(ExpeditionRules.chance(easy, one)).to.equal(25)
+			expect(ExpeditionRules.chanceFor(easy, one, true)).to.equal(100)
+			expect(ExpeditionRules.chanceFor(easy, one, false)).to.equal(25)
+			expect(ExpeditionRules.chanceFor(easy, one)).to.equal(25)
+			expect(ExpeditionRules.chanceFor(easy, {}, true)).to.equal(0)
+		end)
+
+		it("auto fills a sure crew with the one lowest pet", function()
+			local spare: { CrateRules.Pet } = {
+				{ id = 7, kind = "Dragon", star = 1 },
+				{ id = 3, kind = "Clover", star = 1 },
+				{ id = 2, kind = "Clover", star = 1 },
+			}
+			local crew = ExpeditionRules.autoFill(spare, easy, true)
+			expect(#crew).to.equal(1)
+			expect(crew[1].id).to.equal(2)
+			expect(#ExpeditionRules.autoFill({}, easy, true)).to.equal(0)
+		end)
+
+		it("keeps a crew's sure mark through a save read, and only a true one", function()
+			local read = ExpeditionRules.clean({
+				crews = {
+					["1"] = { key = "easy", pets = { 1 }, startAt = 0, endsAt = 600, sure = true },
+					["2"] = { key = "easy", pets = { 2 }, startAt = 0, endsAt = 600, sure = "yes" },
+				},
+			})
+			expect(read.crews["1"].sure).to.equal(true)
+			expect(read.crews["2"].sure).to.equal(nil)
+		end)
+
 		it("stays a side income against washing by hand (1,764 coins an hour)", function()
 			for _, entry in ExpeditionRules.LIST do
 				local perHour = entry.coins / (entry.minutes / 60)
