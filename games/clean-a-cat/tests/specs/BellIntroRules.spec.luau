@@ -33,6 +33,21 @@ return function()
 			expect(Rules.settled(math.huge)).to.equal(true)
 		end)
 
+		it("waits for a wash on its way in and for a scripted camera (introNoWash)", function()
+			-- the view up counts with the switch on or off
+			expect(Rules.washing(false, true, false, false)).to.equal(true)
+			expect(Rules.washing(true, true, true, true)).to.equal(true)
+			-- held or gliding in, not up yet: the gap the intro started in (issue 4166)
+			expect(Rules.washing(true, false, true, false)).to.equal(true)
+			expect(Rules.washing(true, false, false, true)).to.equal(true)
+			expect(Rules.washing(true, false, false, false)).to.equal(false)
+			-- the switch off is the old check
+			expect(Rules.washing(false, false, true, true)).to.equal(false)
+			expect(Rules.calm(true, false, Rules.washing(true, false, true, false), false, false)).to.equal(
+				false
+			)
+		end)
+
 		it("fills the Skip bar over the scene", function()
 			expect(Rules.fill(-1)).to.equal(0)
 			expect(Rules.fill(Rules.SECONDS / 2)).to.equal(0.5)
