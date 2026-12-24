@@ -73,7 +73,7 @@ Paths: `tools/` means `games/clean-a-cat/tools/`, `wf` means `.github/workflows/
 | `store-setup.yml`, `store-setup.py` | Passes, products, server size, page art; sale prices always with `only`: a `sale-prices` run with confirm yes and no `only` is refused by the script (issue 4243; `--selftest` proves it, in `prepush.sh` and the pull request check) | tools |
 | `badges.yml`, `badges.sh` | Missing badges or their ids | tools |
 | `events.yml`, `events.sh`; `codes.yml`, `codes.sh`; `board.yml`, `board.sh` | Timed events, store codes, the street board, with no publish | tools, growth asks |
-| `feedback.yml`, `feedback.sh` | Reading what players sent (read only; notes stay out of public logs) | growth, coordinator |
+| `feedback.yml`, `feedback.sh` | Reading what players sent (read only; notes stay out of public logs). Read every day by the coordinator: skill `routine-upkeep` section 6 | growth, coordinator |
 | `watch.yml`, `figure-watch.sh` | What dev counted about split customers | motion-fx, tools |
 | `notify-key.yml`, `notify-key.py` | Which key holds which scope; the notification key | tools |
 | `restart-servers.yml`, `restart-servers.sh`, `restart-countdown.sh` | Only on Derek's own words | tools |

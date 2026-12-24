@@ -72,6 +72,7 @@ local OwnerModeRules =
 local RoomFillRules =
 	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("RoomFillRules"))
 
+local ButtonPic = require(script.Parent:WaitForChild("ButtonPic"))
 local CameraMode = require(script.Parent:WaitForChild("CameraMode"))
 local DeviceWords = require(script.Parent:WaitForChild("DeviceWords"))
 local Dropdown = require(script.Parent:WaitForChild("Dropdown"))
@@ -1278,6 +1279,14 @@ redraw = function()
 		else FEEDBACK_TEXT
 	p.feedback.Active = not done
 	p.feedback.AutoButtonColor = not done
+	-- (feedbackSendPics, issue 4268, off by default) a pencil on Send feedback, where the button holds it and its words
+	if LiveFlags.isOn("feedbackSendPics") then
+		local side = ButtonPic.side(buttonH)
+		local wide = p.feedback.Size.X.Offset
+		local fits = wide == 0
+			or wide >= ButtonPic.width(p.feedback.Text, p.feedback.TextSize, side)
+		ButtonPic.set(p.feedback, if fits then "Pencil" else nil, side)
+	end
 end
 
 -- The server's CanResetSave: whether the "Reset my game" button shows (issue 1037).

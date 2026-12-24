@@ -26,7 +26,7 @@ How a skill reaches a thread:
 | `page-video` | Cutting the store page video or a gameplay video: review rounds, speed-ramp cut, music lined up to the picture, sound effects, checks | motion-fx | name-only |
 | `concept-visuals` | Rough looks before a build: mockups, grayboxes, vote pages | design, model | name-only |
 | `devlog` | A devlog entry at a milestone, when Derek asks | coordinator | name-only |
-| `routine-upkeep` | Nightly full check or dev check red, vault nightly update, tidy pass: clear it with no new issue (Derek 2026-12-17) | coordinator, review-qa, ui, tools, gameplay | listed |
+| `routine-upkeep` | Nightly full check or dev check red, vault nightly update, tidy pass, repeat pass, daily player feedback read: clear it with no new issue (Derek 2026-12-17) | coordinator, review-qa, ui, tools, gameplay | listed |
 | `repeat-pass` | The weekly repeat pass, or Derek asks to go through repeating issues: find what keeps going wrong or what he keeps having to say, and put each repeat where it stops (script issue, vault check, rule, memory) (Derek 2026-12-23, issue 4245) | tools, review-qa, coordinator | name-only |
 
 ## Outside skills (copied, `THIRD_PARTY.md`)
