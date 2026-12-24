@@ -286,6 +286,9 @@ local function sayOf(row: BuildViewRules.Row): string
 	if row.state == "running" and BuildNow.shows(row.id) then
 		return BuildNow.rowSay(say) -- (buildNow, issue 4023) the row's bar carries the time
 	end
+	if row.state == "ready" and BuildNow.one() then
+		return BuildNow.readySay(say) -- (buildOne, issue 4141) the strip's bar is the one thing to tap
+	end
 	return say
 end
 
@@ -624,7 +627,14 @@ local function drawRow(
 			if big then big.width else buttonH + 24,
 			NOW_BAR
 		)
-		used = BuildNow.column(card, row.id, width, height - 8, s.buttonText, s.buttonText)
+		used = if BuildNow.one()
+			-- (buildOne, issue 4141; Derek 2026-12-23: "just onl;y use the top one") the strip has the bar and the
+			-- time: the row keeps the hammer and the word
+			then BuildNow.state(card, false, width, height - 8, s.buttonText)
+			else BuildNow.column(card, row.id, width, height - 8, s.buttonText, s.buttonText)
+	elseif row.state == "ready" and BuildNow.one() then
+		-- (buildOne) the strip's bar finishes it: the row shows the tick and "Ready", and nothing to press
+		used = BuildNow.state(card, true, NOW_BAR, height - 8, s.buttonText)
 	elseif row.state == "ready" and LiveFlags.isOn(BuildViewRules.FINISH_FLAG) then
 		used = drawFinish(row, card, s, height, buttonH)
 	elseif row.state == "done" and row.maxed then
@@ -678,6 +688,9 @@ local function drawRow(
 	say.Text = sayOf(row)
 	if say.Text == "" and row.state == "running" and BuildNow.shows(row.id) then
 		say.Visible = false -- (buildNow) the bar says the time, so the name sits in the row's middle
+	end
+	if say.Text == "" and row.state == "ready" and BuildNow.one() then
+		say.Visible = false -- (buildOne) its finish words are the strip's
 	end
 	drawnSays[card.Name] = say
 	local pieces = row.pieces
@@ -986,11 +999,23 @@ local function drawTierBar(row: BuildViewRules.Row, s: Sizes, holder: Frame, wid
 		hammer.AnchorPoint = Vector2.new(1, 1)
 		hammer.Position = UDim2.new(1, 4, 1, 4)
 		hammer.ZIndex = icon.ZIndex + 3
-		say.Visible = false
-		local wide = math.max(60, width - 18 - (s.icon + 12 + right + 4) - 4)
-		local bar = BuildNow.bar(middle, row.id, wide, s.say + 14, s.say + 2)
-		bar.LayoutOrder = 2
-		bar.Size = UDim2.new(1, -4, 0, s.say + 14) -- the card's own width, as its progress bar has
+		if BuildNow.one() then
+			-- (buildOne, issue 4141) the strip has the bar: the card says "Building", and a tick leaves it alone
+			say.Text = BuildNow.WORD
+			say.Visible = true
+			drawnSays[card.Name] = nil
+		else
+			say.Visible = false
+			local wide = math.max(60, width - 18 - (s.icon + 12 + right + 4) - 4)
+			local bar = BuildNow.bar(middle, row.id, wide, s.say + 14, s.say + 2)
+			bar.LayoutOrder = 2
+			bar.Size = UDim2.new(1, -4, 0, s.say + 14) -- the card's own width, as its progress bar has
+		end
+	end
+	if row.state == "ready" and BuildNow.one() then
+		say.Text = BuildNow.READY_WORD -- (buildOne) the strip's bar finishes it
+		say.Visible = true
+		drawnSays[card.Name] = nil
 	end
 	if row.state == "locked" or row.state == "buy" then
 		local done, total = TierBarRules.progress(row, LiveFlags.isOn(TierClearRules.EVERY_FLAG))

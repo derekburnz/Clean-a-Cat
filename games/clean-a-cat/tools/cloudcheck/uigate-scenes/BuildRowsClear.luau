@@ -144,6 +144,19 @@ return {
 				local BuildWindow =
 					h.UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.BuildWindow")
 				local button = BuildWindow.buttonFor("build", readyId)
+				local flags = game:GetService("ReplicatedStorage")
+				if
+					flags:GetAttribute("LiveFlag_buildOne") == true
+					and flags:GetAttribute("LiveFlag_buildNow") == true
+					and flags:GetAttribute("LiveFlag_buildPin") == true
+				then
+					-- (buildOne, issue 4141) a size in dev's switch state: the strip's bar finishes a build and the
+					-- row has no button of its own (scene file BuildOne.luau checks that look)
+					if button ~= nil then
+						error("rowFinish: with buildOne on the ready row still has a button")
+					end
+					return
+				end
 				if button == nil or button.Name ~= "Finish" then
 					error("rowFinish: the ready row has no Finish button")
 				end

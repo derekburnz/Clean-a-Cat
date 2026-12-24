@@ -164,6 +164,13 @@ end
 -- the row of the build `id`: the hammer, the word and the bar where its button was, and no countdown in its line
 local function row(id: string): Instance
 	local found = need(`build_{id}`, nil, "the running build's row")
+	if isOn("buildOne") then
+		-- (buildOne, issue 4141) a size in dev's switch state: the strip alone has the bar, the row keeps the hammer
+		-- and the word (scene file BuildOne.luau checks that look)
+		local state = need("State", found, "the row's Building mark")
+		need("Hammer", state, "the row's hammer")
+		return found
+	end
 	local column = need("Now", found, "the row's Building column")
 	need("Hammer", column, "the row's hammer")
 	local word = need("Word", column, "the row's word")
@@ -172,7 +179,11 @@ local function row(id: string): Instance
 	end
 	barOf(need("NowBar", column, "the row's bar"), "the row's bar")
 	for _, item in found:GetDescendants() do
-		if item:IsA("TextLabel") and shown(item) and string.find(item.Text, "Ready in", 1, true) then
+		if
+			item:IsA("TextLabel")
+			and shown(item)
+			and string.find(item.Text, "Ready in", 1, true)
+		then
 			error(`buildNow: the row still says "{item.Text}" beside its bar`)
 		end
 		if item:IsA("GuiButton") and shown(item) then
@@ -223,7 +234,9 @@ return {
 				if says.Text ~= "Building: Third Tub" then
 					error(`buildNow: after a tick the Spa Level card says "{says.Text}"`)
 				end
-				barOf(need("NowBar", found, "the row's bar"), "the row's bar after a tick")
+				if not isOn("buildOne") then
+					barOf(need("NowBar", found, "the row's bar"), "the row's bar after a tick")
+				end
 			end,
 		},
 		{
@@ -238,7 +251,9 @@ return {
 				if one.AbsolutePosition.Y == two.AbsolutePosition.Y then
 					local a, b = one.AbsolutePosition.X, two.AbsolutePosition.X
 					local first, second = if a < b then one else two, if a < b then two else one
-					if first.AbsolutePosition.X + first.AbsoluteSize.X > second.AbsolutePosition.X then
+					if
+						first.AbsolutePosition.X + first.AbsoluteSize.X > second.AbsolutePosition.X
+					then
 						error("buildNow: the two cards overlap")
 					end
 				end
@@ -290,7 +305,8 @@ return {
 				-- two builds with their buttons where the switches are dev's: two strip rows on a small phone. With
 				-- the default switches that many rows push the window's X onto the coin pill with or without
 				-- buildNow (closecoins, a mix of switches no game has), so those sizes get the one build.
-				local dev = game:GetService("ReplicatedStorage"):GetAttribute("UIGatePin_buildNow") == true
+				local dev = game:GetService("ReplicatedStorage"):GetAttribute("UIGatePin_buildNow")
+					== true
 				local running = { room = { item = "VipRoom", endsAt = os.time() + 5400 } }
 				if dev then
 					running.station = { item = "ThirdTub", endsAt = os.time() + 200 }
@@ -312,7 +328,9 @@ return {
 					end
 				end
 				if buttons < 2 then
-					error(`buildNow: {buttons} buttons beside the cards, want Finish now and the bell`)
+					error(
+						`buildNow: {buttons} buttons beside the cards, want Finish now and the bell`
+					)
 				end
 			end,
 		},
@@ -328,6 +346,9 @@ return {
 				card("room")
 				local level = need("build_SpaTier3", nil, "the Spa Level card")
 				need("Hammer", level, "the Spa Level card's hammer")
+				if isOn("buildOne") then
+					return -- (buildOne) the strip alone has the bar: scene file BuildOne.luau
+				end
 				local bar = need("NowBar", level, "the Spa Level card's bar")
 				barOf(bar, "the Spa Level card's bar")
 				local right = bar.AbsolutePosition.X + bar.AbsoluteSize.X
