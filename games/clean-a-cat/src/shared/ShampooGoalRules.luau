@@ -10,7 +10,12 @@
 -- So that a new player can pay for the pack, the server tops their coins up to its price the moment the goal becomes
 -- the current one, when they hold no Bubble Shampoo (topUp), as the opening gift does for Jo. Once a save: a save's
 -- place only moves forward. Needs spaSupplies: with supplies off the old goal stays.
--- Pure, so tests/specs/ShampooGoalRules.spec.luau covers it.
+-- Switch shampooEarly (issue 4293; Derek 2026-12-24: "put the use bubble shampoo goal earlier too many reptitive builds
+-- first, and make them buy something from the supplies section first also so they know how (not just get it from
+-- market)"): the goal comes right after the play gift, ahead of the first builds (GuideRules.EARLY_LIST), and the goal
+-- "Buy Bubble Shampoo" (BUY_STEP) comes just before it. Only a pack bought in the Supplies tab counts (the fact
+-- BUY_FACT, sent by SupplyService); one got from the Market or a gift does not. The top up comes with the buy goal.
+-- Pure, so tests/specs/ShampooGoalRules.spec.luau and ShampooEarly.spec.luau cover it.
 local SupplyRules = require(script.Parent:WaitForChild("SupplyRules"))
 local Wallet = require(script.Parent:WaitForChild("Wallet"))
 
@@ -25,6 +30,12 @@ ShampooGoalRules.TEXT = "Use Bubble Shampoo on a cat"
 ShampooGoalRules.PICTURE = "SupplyShampoo" -- SupplyViewRules.PICTURES: the Supplies row's own picture
 ShampooGoalRules.COINS = 50
 ShampooGoalRules.WINDOW = "Supplies" -- SupplyViewRules.WINDOW
+ShampooGoalRules.EARLY_FLAG = "shampooEarly"
+ShampooGoalRules.VISITOR_GONE_FLAG = "visitorGoalGone" -- (GuideRules.GONE) shampooEarly's buy goal takes its room
+ShampooGoalRules.BUY_STEP = "shampooBuy" -- the buy goal's id in GuideRules
+ShampooGoalRules.BUY_FACT = "shampooBuy" -- GuideRules.Facts: a pack of Bubble Shampoo bought in the Supplies tab
+ShampooGoalRules.BUY_TEXT = "Buy Bubble Shampoo"
+ShampooGoalRules.BUY_COINS = 30
 
 export type Stage = "buy" | "use" | "cat" | "earn"
 local BUY: Stage, USE: Stage, CAT: Stage, EARN: Stage = "buy", "use", "cat", "earn"
@@ -38,6 +49,13 @@ type IsOn = (flag: string) -> boolean
 -- Whether the goal stands in the guide: its own switch and the supplies it teaches.
 function ShampooGoalRules.on(isOn: IsOn): boolean
 	return isOn(ShampooGoalRules.FLAG) and isOn(SupplyRules.FLAG)
+end
+
+-- Whether the two shampoo goals come early: the switch, the shampoo goal itself, and the visitor goal off the track.
+function ShampooGoalRules.early(isOn: IsOn): boolean
+	return isOn(ShampooGoalRules.EARLY_FLAG)
+		and isOn(ShampooGoalRules.VISITOR_GONE_FLAG)
+		and ShampooGoalRules.on(isOn)
 end
 
 -- What a pack of Bubble Shampoo costs under the switches `isOn` (supplyShop makes it three times as much).
@@ -81,6 +99,13 @@ end
 
 -- The stage for the goal `id`, or nil for another goal or with the goal switched off.
 function ShampooGoalRules.stageFor(id: string?, get: (name: string) -> unknown, isOn: IsOn): Stage?
+	if id == ShampooGoalRules.BUY_STEP and ShampooGoalRules.early(isOn) then
+		-- (shampooEarly) a pack has to be bought, whatever is held already
+		local coins = get(Wallet.ATTRIBUTE)
+		return if type(coins) == "number" and coins >= ShampooGoalRules.price(isOn)
+			then BUY
+			else EARN
+	end
 	if id ~= ShampooGoalRules.STEP or not ShampooGoalRules.on(isOn) then
 		return nil
 	end

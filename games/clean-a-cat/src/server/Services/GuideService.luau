@@ -24,6 +24,7 @@ local DataService = require(script.Parent:WaitForChild("DataService"))
 local NetService = require(script.Parent:WaitForChild("NetService"))
 local PetService = require(script.Parent:WaitForChild("PetService"))
 local SpaService = require(script.Parent:WaitForChild("SpaService"))
+local SupplyService = require(script.Parent:WaitForChild("SupplyService"))
 local Telemetry = require(script.Parent:WaitForChild("Telemetry"))
 local WalletService = require(script.Parent:WaitForChild("WalletService"))
 local WorkerService = require(script.Parent:WaitForChild("WorkerService"))
@@ -96,6 +97,7 @@ end
 -- (shampooGoal, issue 4167) The guide moved from `beforeAt` in this call: when the goal it is on now is "Use Bubble
 -- Shampoo on a cat", a save with no Bubble Shampoo and too few coins for a pack gets the difference, so a new player
 -- can always buy it when the goal comes up (ShampooGoalRules.topUp). A place only moves forward, so once a save.
+-- (shampooEarly, issue 4293) the buy goal before it gets the same, whatever is held: a pack has to be bought for it.
 local function arrived(
 	player: Player,
 	save: SaveSchema.Save,
@@ -106,13 +108,16 @@ local function arrived(
 		return
 	end
 	local now = GuideRules.stepNow(guide.at, LiveFlags.isOn)
-	if now == nil or now.id ~= ShampooGoalRules.STEP then
+	if now == nil or (now.id ~= ShampooGoalRules.STEP and now.id ~= ShampooGoalRules.BUY_STEP) then
 		return
 	end
 	local supplies: unknown = (save :: any).supplies
 	local held = if type(supplies) == "table"
 		then SupplyRules.count(supplies :: { [string]: number }, ShampooGoalRules.ITEM)
 		else 0
+	if now.id == ShampooGoalRules.BUY_STEP then
+		held = 0
+	end
 	local gift = ShampooGoalRules.topUp(save.coins, held, ShampooGoalRules.price(LiveFlags.isOn))
 	if gift <= 0 then
 		return
@@ -287,6 +292,13 @@ function GuideService.Start()
 			update(player, save, { crate = 1 })
 		end
 	end)
+	-- (shampooEarly, issue 4293) a pack of Bubble Shampoo bought in the Supplies tab
+	SupplyService.bought:Connect(function(player: Player, item: string)
+		local save = DataService.get(player)
+		if save and item == ShampooGoalRules.ITEM then
+			update(player, save, { [ShampooGoalRules.BUY_FACT] = 1 })
+		end
+	end)
 	WorkerService.washed:Connect(function(player: Player)
 		local save = DataService.get(player)
 		if save then
@@ -331,6 +343,7 @@ function GuideService.Start()
 			GuideRules.CRATE_FLAG, -- (crateGoal) a count past one crate ends the goal as the switch goes on
 			GuideRules.SHAMPOO_FLAG, -- (shampooGoal) the goal in its place changes as the switch moves
 			GuideRules.EARLY_FLAG, -- (indexEarly) the Index goal and the gift hunt trade places
+			ShampooGoalRules.EARLY_FLAG, -- (shampooEarly) the order of the goals changes
 			-- (issue 4185) a save on a removed goal moves on at once
 			GuideRules.GONE.visitBoards,
 			GuideRules.GONE.visitBoard,
