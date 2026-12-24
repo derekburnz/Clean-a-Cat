@@ -136,12 +136,13 @@ local function firstLine(kind: string)
 		local now = os.clock()
 		local fromGift =
 			GiftOnceRules.holds(LiveFlags.isOn(GiftOnceRules.FLAG), if at then now - at else nil)
-		local due =
-			ToastRules.firstCrateDue(now - crateClaimAt, LiveFlags.isOn(ToastRules.ONCE_FLAG))
-			and ToastRules.firstCrateDue(
-				now - visitorCrateAt,
-				LiveFlags.isOn(ToastRules.VISITOR_FLAG)
-			)
+		local due = ToastRules.firstCrateDue(
+			now - crateClaimAt,
+			LiveFlags.isOn(ToastRules.ONCE_FLAG)
+		) and ToastRules.firstCrateDue(
+			now - visitorCrateAt,
+			LiveFlags.isOn(ToastRules.VISITOR_FLAG)
+		)
 		if due and not fromGift then
 			UI.toast(FIRST_LINE, "info", icon)
 		end
