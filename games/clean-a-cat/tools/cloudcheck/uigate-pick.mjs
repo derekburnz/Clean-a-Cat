@@ -1,16 +1,16 @@
 #!/usr/bin/env node
-// The quick screen check (issue 3702): the UI gate scenes a change can reach, picked from its diff against main, plus
-// a small smoke set, built at every gated size with the same checks and baseline as the full gate. About 2 minutes of
-// set-up and 15 to 20 seconds a scene on a 4 core cloud box, so the default cap of 20 scenes ends in about 8 minutes (9.3 for 24, measured
-// 2026-12-21). A new finding is built again on its own before it fails the check (see the end of this file).
-// The full gate (prepush.sh --full, about 55 to 75 minutes in the cloud) still runs every night on GitHub and on the
-// commit of a live publish; this is what a UI, effects or customer motion pull request runs before it opens.
+// The quick screen check (issues 3702 and 4271): the UI gate scenes a change can reach, picked from its diff against
+// main, plus a small smoke set, with the same checks and baseline as the full gate. The strongest TOUCHED picks are
+// built at every gated size; the rest and the smoke set at KEY_SIZES. The run says what it left out. A new finding is
+// built again on its own before it fails the check (see the end of this file).
+// The full gate (prepush.sh --full, or check.yml) still runs every night on GitHub and on the commit of a live
+// publish; this is what a UI, effects or customer motion pull request runs before it opens.
 //
 //   node uigate-pick.mjs                 pick and run (prepush.sh --screens calls this)
 //   node uigate-pick.mjs --dry           print the picked scenes and why, run nothing
 //   node uigate-pick.mjs --base <ref>    compare with another commit than origin/main (the merge base is used)
-//   node uigate-pick.mjs --max 40        a bigger cap (each scene adds about 20 s)
-//   node uigate-pick.mjs --add A,B       scenes of your own on top of the picked ones (not counted in the cap)
+//   node uigate-pick.mjs --max 40        a bigger cap (the added scenes are built at the key sizes)
+//   node uigate-pick.mjs --add A,B       scenes of your own on top of the picked ones, at every gated size
 //   node uigate-pick.mjs --out dir       report folder (default <temp>/uigate-pick)
 //   node uigate-pick.mjs --jobs 3        sizes built at once (default one per core; more runs out of memory)
 //
@@ -21,8 +21,9 @@
 //               its window ("ShopWindow" -> "Shop"), or a UI.<function> whose body in UI/init.luau names it
 //   4. smoke    SMOKE below, always: the HUD (always built) and the busiest windows
 // Past the cap the strongest reasons are kept whole where they fit and the rest of a reason's scenes are taken evenly
-// spread, and the run says what was left out. A change to the gate itself, the shims or a module most windows use
-// (Window, Kit, init) reaches every scene: the run says so, and the nightly full gate is the real check there.
+// spread. A change to the gate itself, the shims or a module most windows use (Window, Kit, init) reaches every scene:
+// what room is left under the cap goes to an even sample of all of them, the run says so, and the nightly full gate is
+// the real check there.
 // No change under src/ or the gate: nothing to build, it passes at once.
 import fs from 'node:fs';
 import os from 'node:os';
@@ -40,6 +41,11 @@ const CLOUD_REL = `${GAME_REL}tools/cloudcheck/`;
 // The smoke set: windows with the most pieces, drawn on every run so a change that reaches them by a path the picker
 // cannot read still shows. Keep it short: each adds 15 to 20 s.
 const SMOKE = ['Shop', 'Pets', 'Settings', 'Quests'];
+// How many of the strongest picks are built at every gated size. The rest, and the smoke set, are built at KEY_SIZES:
+// a PC, the smallest phone in the shipped switch state, and in dev's switch state (what players get) a phone, the
+// shortest phone and the smallest iPad.
+const TOUCHED = 12;
+const KEY_SIZES = ['desktop', 'smallphone', 'phonedev', 'a06dev', 'ipadminidev'];
 // Files of the gate itself: a change here reaches every scene.
 const GATE_FILES = /^games\/clean-a-cat\/(tools\/cloudcheck\/(uigate\.mjs|uigate-checks\.mjs|uigate-scenes\.luau|ui-shim\.luau|world-shim\.luau|rojo-tree\.mjs|uigate-baseline\.json|uigate-window-allow\.txt|uigate-wordsonly-allow\.txt)|default\.project\.json)$/;
 // A window module's name without these ends is the window's own name ("ShopWindow" opens as "Shop").
@@ -193,6 +199,14 @@ for (const tier of ['file', 'switch', 'module', 'call']) {
     left.push(...list.filter((n) => !take.includes(n)));
   }
 }
+const wide = gateFiles.length > 0 || wideTokens.length > 0;
+if (wide && chosen.length < room) {
+  const rest = names.map((s) => s.name).filter((n) => !picked.has(n) && !smoke.includes(n));
+  for (const n of spread(rest, room - chosen.length)) {
+    chosen.push(n);
+    picked.set(n, 'sample of a wide change');
+  }
+}
 for (const n of smoke) if (!picked.has(n)) picked.set(n, 'smoke');
 const extra = (args.add || '').split(',').filter(Boolean);
 for (const n of extra) {
@@ -202,39 +216,52 @@ for (const n of extra) {
   }
   if (!picked.has(n)) picked.set(n, 'asked');
 }
-const run = [...new Set([...chosen, ...smoke, ...extra])].sort((a, b) => order.get(a) - order.get(b));
+const byOrder = (list) => [...new Set(list)].sort((a, b) => order.get(a) - order.get(b));
+const run = byOrder([...chosen, ...smoke, ...extra]);
+const everySize = byOrder([...chosen.filter((n) => picked.get(n) !== 'sample of a wide change').slice(0, TOUCHED), ...extra]);
+const keyOnly = run.filter((n) => !everySize.includes(n));
+const sizes = execFileSync(process.execPath, [path.join(here, 'uigate.mjs'), '--gated', '--list'], { cwd: here, encoding: 'utf8' })
+  .split('\n')
+  .filter(Boolean);
+const unknownSize = KEY_SIZES.filter((s) => !sizes.includes(s));
+if (unknownSize.length > 0) throw new Error(`uigate-pick: KEY_SIZES names no gated size: ${unknownSize.join(', ')}`);
+const otherSizes = sizes.filter((s) => !KEY_SIZES.includes(s));
 
-console.log(`Screen check (issue 3702): ${files.length} file(s) differ from ${baseRef}; ${run.length} of ${names.length} scenes at every gated size`);
+console.log(`Screen check (issue 3702): ${files.length} file(s) differ from ${baseRef}; ${run.length} of ${names.length} scenes`);
 if (why.file.size) console.log(`  scene files: ${[...why.file].join(', ')}`);
 if (why.switch.size) console.log(`  switches: ${[...why.switch].join(', ')}`);
 if (why.module.size) console.log(`  modules: ${[...why.module].join(', ')}`);
-for (const n of run) console.log(`  ${n}  (${picked.get(n)})`);
-const wide = gateFiles.length > 0 || wideTokens.length > 0;
+if (everySize.length > 0) console.log(`At all ${sizes.length} gated sizes (${everySize.length}):`);
+for (const n of everySize) console.log(`  ${n}  (${picked.get(n)})`);
+if (keyOnly.length > 0) console.log(`At ${KEY_SIZES.length} key sizes, ${KEY_SIZES.join(', ')} (${keyOnly.length}):`);
+for (const n of keyOnly) console.log(`  ${n}  (${picked.get(n)})`);
 if (wide) {
   console.log(
     `  WIDE: ${[...gateFiles.map((f) => path.basename(f)), ...wideTokens].join(', ')} reach every scene; this run is a sample. The nightly full gate is the real check (prepush.sh --full to run it here).`,
   );
 }
+console.log('Left out (the nightly full gate and the check before a live publish build them):');
+if (keyOnly.length > 0) console.log(`  the ${keyOnly.length} key size scenes at ${otherSizes.join(', ')}`);
 if (left.length > 0) {
-  const all = run.length + left.length;
-  console.log(
-    `  ${left.length} more picked scene(s) past the cap of ${max} left out: --max ${all} runs them all (about ${Math.ceil((120 + all * 18) / 60)} min), or --add names the ones you want`,
-  );
+  console.log(`  ${left.length} more scene(s) the change reaches, past the cap of ${max} (--max ${max + left.length} runs them all, --add A,B the ones you name):`);
+  console.log(`    ${left.join(', ')}`);
 }
+console.log(`  ${names.length - run.length - left.length} scene(s) the change was not seen to reach`);
 if (args.dry) process.exit(0);
 
-const sizes = execFileSync(process.execPath, [path.join(here, 'uigate.mjs'), '--gated', '--list'], { cwd: here, encoding: 'utf8' })
-  .split('\n')
-  .filter(Boolean)
-  .join(',');
 const started = Date.now();
 const out = path.resolve(args.out || path.join(os.tmpdir(), 'uigate-pick'));
 // one size per core: all 18 at once ran a 4 core, 16 GB cloud box out of memory (each size's state holds about 1 GB)
 const jobs = Number(args.jobs) > 0 ? Number(args.jobs) : os.availableParallelism();
-const first = await gate(['--sizes', sizes, '--scene', run.join(','), '--jobs', String(jobs), '--out', out], true);
+// --short-close: the closes of scene files this run draws nothing of do not wait on the clock (uigate.mjs)
+const build = (list, scenes, dir) => gate(['--sizes', list.join(','), '--scene', scenes.join(','), '--short-close', '--jobs', String(jobs), '--out', dir], true);
+const runs = [await build(KEY_SIZES, run, path.join(out, 'key'))];
+if (everySize.length > 0) runs.push(await build(otherSizes, everySize, path.join(out, 'other')));
+const reports = `${path.join(out, 'key', 'index.html')}${everySize.length > 0 ? ` and ${path.join(out, 'other', 'index.html')}` : ''}`;
+const ran = `${everySize.length} scenes at all ${sizes.length} gated sizes, ${keyOnly.length} at ${KEY_SIZES.length} key sizes${wide ? ', a sample of a wide change' : ''}`;
 const minutes = () => ((Date.now() - started) / 60000).toFixed(1);
-if (first.status === 0) {
-  console.log(`Screen check passed in ${minutes()} min (${run.length} scenes at every gated size${wide ? ', a sample of a wide change' : ''}).`);
+if (runs.every((r) => r.status === 0)) {
+  console.log(`Screen check passed in ${minutes()} min (${ran}).`);
   process.exit(0);
 }
 // A picked list is a scene order the full gate never runs, and some scenes read state an earlier one left (the order
@@ -242,15 +269,22 @@ if (first.status === 0) {
 // own file (a file's scenes share their switches), at its own size: one that holds there fails the check; one that
 // goes away is an order note, left to the nightly full gate.
 const failed = new Map(); // "size scene" -> lines
-const cut = first.text.indexOf('new finding(s):');
-const tail = cut < 0 ? '' : first.text.slice(cut);
-for (const m of tail.matchAll(/^ {2}(\S+) (\S+) [a-z]+: .*$/gm)) {
-  const key = `${m[1]} ${m[2]}`;
-  if (!failed.has(key)) failed.set(key, []);
-  failed.get(key).push(m[0].trim());
+let unread = false; // a run that failed with no finding to read (a crash), or with more than the log lists
+for (const { status, text } of runs) {
+  if (status === 0) continue;
+  const cut = text.indexOf('new finding(s):');
+  const tail = cut < 0 ? '' : text.slice(cut);
+  let found = 0;
+  for (const m of tail.matchAll(/^ {2}(\S+) (\S+) [a-z]+: .*$/gm)) {
+    const key = `${m[1]} ${m[2]}`;
+    if (!failed.has(key)) failed.set(key, []);
+    failed.get(key).push(m[0].trim());
+    found += 1;
+  }
+  if (found === 0 || /^ {2}\.\.\. and \d+ more/m.test(tail)) unread = true;
 }
-if (failed.size === 0 || /^ {2}\.\.\. and \d+ more/m.test(tail) || failed.size > 12) {
-  console.log(`Screen check FAILED in ${minutes()} min (${run.length} scenes at every gated size). Report: ${path.join(out, 'index.html')}`);
+if (unread || failed.size > 12) {
+  console.log(`Screen check FAILED in ${minutes()} min (${ran}). Report: ${reports}`);
   process.exit(1);
 }
 console.log(`\nScreen check: ${failed.size} size and scene pair(s) with new findings; each is built again on its own`);
@@ -275,10 +309,10 @@ for (const key of failed.keys()) {
   for (const line of failed.get(key)) console.log(`      ${line}`);
 }
 if (held.length > 0) {
-  console.log(`Screen check FAILED in ${minutes()} min: ${held.length} finding(s) hold on their own. Report: ${path.join(out, 'index.html')}`);
+  console.log(`Screen check FAILED in ${minutes()} min: ${held.length} finding(s) hold on their own. Report: ${reports}`);
   process.exit(1);
 }
-console.log(`Screen check passed in ${minutes()} min with order notes only (${run.length} scenes at every gated size${wide ? ', a sample of a wide change' : ''}).`);
+console.log(`Screen check passed in ${minutes()} min with order notes only (${ran}).`);
 process.exit(0);
 
 // uigate.mjs with these arguments, its lines shown as they come (show) and kept for reading back
@@ -322,7 +356,7 @@ function parseArgs(argv) {
     else if (arg === '--out') out.out = argv[++i];
     else if (arg === '--jobs') out.jobs = argv[++i];
     else if (arg === '--help' || arg === '-h') {
-      console.log('usage: node uigate-pick.mjs [--dry] [--base origin/main] [--max 24] [--add SceneA,SceneB] [--jobs n] [--out dir]');
+      console.log('usage: node uigate-pick.mjs [--dry] [--base origin/main] [--max 20] [--add SceneA,SceneB] [--jobs n] [--out dir]');
       process.exit(0);
     } else throw new Error(`unknown argument ${arg}`);
   }
