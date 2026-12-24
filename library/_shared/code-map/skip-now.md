@@ -1,0 +1,1 @@
+- Skip shows the HUD at once, world before menu pictures (skipNow, issue 4178): `client/UI/LoadingScreen.luau` (skip), `client/UI/HUD/PictureReady.luau` (skip, held), `client/UI/Preload.luau` (worldFirst), `shared/PreloadRules.luau` (hudHeld, worldHad), gate scene `tools/cloudcheck/uigate-scenes/SkipNow.luau`.

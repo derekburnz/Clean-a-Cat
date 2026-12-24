@@ -15,6 +15,7 @@
 --   PictureReady.wait(seconds)     yields until held() ends, `seconds` at most
 --   PictureReady.onChanged(fn)     fn() when held() may have changed
 --   PictureReady.force(on)         the UI gate's scene: held or not whatever has loaded; nil gives it back
+--   PictureReady.skip()            (skipNow, issue 4178) the loading screen's Skip: held() ends now, wait() does not
 local ContentProvider = game:GetService("ContentProvider")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -32,6 +33,7 @@ local started = false
 local allIn = false
 local layerNow: ScreenGui? = nil -- the 1 px pictures of the fetch that counts
 local forced: boolean? = nil
+local skipped = false -- (skipNow) the player pressed Skip: nothing on screen is held for the pictures any more
 local loaded: { [string]: boolean } = {}
 local listeners: { () -> () } = {}
 
@@ -45,7 +47,8 @@ local function changed()
 	end
 end
 
-function PictureReady.held(): boolean
+-- Whether the pictures themselves are still on their way (or the hold's time is not up), Skip or no Skip.
+local function awaited(): boolean
 	if not on() then
 		return false
 	end
@@ -53,6 +56,10 @@ function PictureReady.held(): boolean
 		return forced
 	end
 	return PreloadRules.hudHeld(allIn, os.clock() - began)
+end
+
+function PictureReady.held(): boolean
+	return not skipped and awaited()
 end
 
 function PictureReady.has(image: string): boolean
@@ -66,7 +73,8 @@ end
 
 function PictureReady.wait(seconds: number)
 	local deadline = os.clock() + seconds
-	while PictureReady.held() and os.clock() < deadline do
+	-- (skipNow) the pictures' head start over the rest of the preload stays after a Skip
+	while awaited() and os.clock() < deadline do
 		task.wait(0.05)
 	end
 end
@@ -77,6 +85,17 @@ end
 
 function PictureReady.force(value: boolean?)
 	forced = value
+	skipped = false
+	changed()
+end
+
+-- (skipNow, issue 4178) The player pressed the loading screen's Skip: the buttons show now, each late picture under
+-- its stand-in. The fetch goes on, and the rest of the join preload still waits for it (PictureReady.wait).
+function PictureReady.skip()
+	if skipped then
+		return
+	end
+	skipped = true
 	changed()
 end
 
@@ -137,6 +156,7 @@ function PictureReady.start(playerGui: Instance)
 		elseif started and not on() then
 			started = false
 			allIn = false
+			skipped = false
 			table.clear(loaded)
 			if layerNow then
 				layerNow:Destroy()
