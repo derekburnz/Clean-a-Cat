@@ -344,7 +344,8 @@ jobs:
       # Issue 4031 (Derek, 2026-12-16: "lots of the menus seem to get more laggy overtime"): the real UI at the phone
       # size with dev's switches does one thing over and over (Pets, Index and Build opened, closed and redrawn from
       # new data, the Shop, Quests, the Cat Hotel and the HUD's waiting faces opened and closed) and nothing may keep
-      # growing: instances, connections, waiting threads, endless tweens. Five rounds a case in four processes, about
+      # growing: instances, connections, waiting threads, endless tweens. Every window also has a cap on what one open
+      # builds (issue 4273). Five rounds a case in four processes, about
       # 2 minutes. Twenty rounds and the self test run in the job `motion`.
       - name: Leak check, menus opened and redrawn over and over
         if: needs.plan.outputs.full != 'true'
@@ -492,8 +493,8 @@ jobs:
         timeout-minutes: 4
         run: node finishcheck.mjs --selftest
 
-      # Issue 4031: the leak check with twenty rounds a case (see the job `quick`), and its self test: five cases
-      # that pile up on purpose, one per count, must each be reported.
+      # Issue 4031: the leak check with twenty rounds a case (see the job `quick`), and its self test: six cases
+      # that break it on purpose, one per count and one over its build cap (issue 4273), must each be reported.
       - name: Leak check, menus opened and redrawn over and over (twenty rounds)
         timeout-minutes: 15
         run: node leakcheck.mjs
