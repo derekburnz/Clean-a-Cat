@@ -21,6 +21,7 @@ local FeedbackRules = require(Shared:WaitForChild("FeedbackRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local PlainWordsRules = require(Shared:WaitForChild("PlainWordsRules"))
 
+local ButtonPic = require(script.Parent:WaitForChild("ButtonPic"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
 local Window = require(script.Parent:WaitForChild("Window"))
@@ -190,6 +191,10 @@ local function redraw()
 	p.box.PlaceholderText = PlainWordsRules.now(FeedbackCard.HINT) -- each time the card is laid out, so it follows the switch
 	p.send.Size = UDim2.new(1, 0, 0, math.max(s.button, tap))
 	p.send.TextSize = s.text
+	if LiveFlags.isOn("feedbackSendPics") then
+		-- (feedbackSendPics, issue 4268, off by default) a tick on Send
+		ButtonPic.set(p.send, "Check", ButtonPic.side(math.max(s.button, tap)))
+	end
 	local gradient = p.send:FindFirstChildOfClass("UIGradient") :: UIGradient?
 	if gradient then
 		gradient.Color = if picked

@@ -27,6 +27,7 @@ local RoomFillRules = require(Shared:WaitForChild("RoomFillRules"))
 local SupplyRules = require(Shared:WaitForChild("SupplyRules"))
 local SupplyViewRules = require(Shared:WaitForChild("SupplyViewRules"))
 
+local ButtonPic = require(script.Parent:WaitForChild("ButtonPic"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
 local RoomFill = require(script.Parent:WaitForChild("RoomFill"))
@@ -356,6 +357,23 @@ local function redraw()
 		-- ready for supply show using") the word says it is in use
 		local onWord = if LiveFlags.isOn("supplyUsing") then "✓ Using" else "✓ Ready"
 		row.use.Text = if isReady then onWord else "Use"
+		-- (supplyPics, issue 4268, off by default) a hand on Use and a tick picture on Using (the word then drops its
+		-- typed tick), the words a little smaller where the button is narrow; with no room the words stay alone
+		if LiveFlags.isOn("supplyPics") then
+			local word = if isReady then (string.gsub(onWord, "^✓ ", "")) else "Use"
+			local size, side = ButtonPic.fitSmall(word, 22, ButtonPic.side(buttonH), useW, 16)
+			if size then
+				row.use.Text = word
+				row.use.TextSize = size
+			end
+			ButtonPic.set(
+				row.use,
+				if not size then nil elseif isReady then "Check" else "Hand",
+				side
+			)
+		elseif row.use:FindFirstChild(ButtonPic.PIC) then
+			ButtonPic.set(row.use, nil, 0) -- the switch went off while the window was built
+		end
 		if isReady then
 			paint(row.use, GREEN_TOP, GREEN_BOTTOM)
 			row.use.TextColor3 = Kit.WHITE
