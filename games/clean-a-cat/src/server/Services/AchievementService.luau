@@ -3,7 +3,7 @@
 -- Counts, only on the server and only while the switch is on: each customer's cat washed by hand (SpaService.washed:
 -- its facts for the wash, great wash, very dirty and bow tracks), coins earned in play (Telemetry.onEconomy, coin
 -- sources other than purchases and these rewards) and crates opened (the crate_opened event). The counts live in
--- save.achievements. The card opens at AchievementRules.OPEN_AT of play (the Player attribute AchievementsOpen), and
+-- save.achievements. The card opens at AchievementRules.isOpen's play time (the Player attribute AchievementsOpen), and
 -- from then on the client may ask for one thing, a claim (CLAIM_REMOTE: a track key): the server checks the tier is
 -- reached and not claimed, marks it, pays its coins (and crate) and fires `claimed` for the CatPass points. The
 -- card's rows go to the client as STATE_REMOTE, and the HUD button's red "!" shows while a tier waits. Nothing
@@ -125,7 +125,8 @@ end
 
 -- Whether the player's card is open, keeping AchievementsOpen up to date (nil while closed or the switch is off).
 local function opened(player: Player, save: SaveSchema.Save): boolean
-	local open = on() and AchievementRules.isOpen(Telemetry.played(player) or save.playSeconds)
+	local open = on()
+		and AchievementRules.isOpen(Telemetry.played(player) or save.playSeconds, LiveFlags.isOn)
 	local shown = if open then true else nil
 	if player:GetAttribute(AchievementRules.OPEN_ATTRIBUTE) ~= shown then
 		player:SetAttribute(AchievementRules.OPEN_ATTRIBUTE, shown)
@@ -336,6 +337,10 @@ function AchievementService.Start()
 		opened(player, save)
 	end)
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. AchievementRules.FLAG)
+		:Connect(checkAll)
+	-- (awardsEarly, issue 4296) the opening time moves with its switch
+	ReplicatedStorage
+		:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. AchievementRules.EARLY_FLAG)
 		:Connect(checkAll)
 	-- (achievementTitles) the titles list and the sign come and go with their switch
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. TitleRules.FLAG)
