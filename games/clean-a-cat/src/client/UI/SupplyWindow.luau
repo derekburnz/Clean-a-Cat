@@ -11,7 +11,7 @@
 --                                                  own tick)
 --   SupplyWindow.onBuy(fn)                         fn(item) when a pack's Buy is pressed
 --
--- One row per item: its picture with "x7" on it, its name and what one use does, then Use (Ready, green, once it is
+-- One row per item: its picture, "x7" after its name (with supplyCountByUse right beside Use instead), its name and what one use does, then Use (Ready, green, once it is
 -- the one readied; a tap puts it away) and Buy with a coin and the pack's price. One item is ready at a time. The
 -- Silk Ribbon comes from rewards only, so its row has no Buy. The bomb's row shows the chances of each rarity it
 -- can bring (pictures of the rarity chips with their percentages) before a pack is bought. UI never fires remotes:
@@ -85,6 +85,11 @@ local COUNT = 24 -- design px: the "x7" chip's height
 local COUNT_TEXT = 22 -- design px
 local COUNT_EDGE = 3 -- design px: the count's ink outline each side (Kit.outlined)
 local COUNT_GAP = 8 -- design px between the name and its count
+-- Switch supplyCountByUse (issue 4203, Derek 2026-12-23: "put the amount of supplys beside use"): the "x7" stands
+-- right beside the Use button, in a column of its own that is as wide as the widest count shown, so it is in the
+-- same place on every row; the name keeps its line to itself.
+local COUNT_BY_GAP = 6 -- design px between Use and its count, and between the count and what follows
+local COUNT_SPARE = 1.2 -- a device draws words about a fifth wider than TextService says (issue 2483)
 
 type Row = {
 	item: string,
@@ -241,6 +246,19 @@ local function redraw()
 		pad, pad, UDim.new(0, s.pad + share), UDim.new(0, s.pad + share)
 	p.stack.Padding = UDim.new(0, s.gap + share)
 	local inner = math.floor((width - 2 * s.pad) / grow)
+	local byUse = LiveFlags.isOn(SupplyViewRules.COUNT_FLAG)
+	local countCol = 0
+	if byUse then
+		countCol = math.ceil(
+			TextService:GetTextSize(
+				SupplyViewRules.widestCount(shownHeld, SupplyRules.ITEMS),
+				COUNT_TEXT,
+				Kit.FONT,
+				Vector2.new(1000, 100)
+			).X * COUNT_SPARE
+		) + 2 * COUNT_EDGE
+	end
+	local countRoom = if byUse then countCol + COUNT_BY_GAP else 0
 	for _, row in p.rows do
 		growRow(row, grow)
 		local shop = LiveFlags.isOn(SupplyRules.SHOP_FLAG)
@@ -252,11 +270,13 @@ local function redraw()
 		local buyW = if sideUse then BUY_W_WIDE else BUY_W
 		-- the same columns on every row, Buy or not
 		local buttons = if sideUse then buyW else USE_W + BUY_W + 8
-		local picX = if sideUse then 10 + useW + (if short then 6 else 12) else 10
+		local picX = if sideUse then 10 + useW + countRoom + (if short then 6 else 12) else 10
+		-- (supplyCountByUse) with Use at the right, its count stands on its left and takes that room from the words
+		local taken = buttons + (if sideUse then 0 else countRoom)
 		local textX = picX + s.pic + (if sideUse and short then 8 else 12)
 		-- on a short screen the bomb's chances take the place of its words, so the window fits a phone held sideways;
 		-- issue 2736: only when they fit beside the price (with tight pills and gaps if need be), else a line below
-		local oddsRoom = inner - textX - buttons - 14
+		local oddsRoom = inner - textX - taken - 14
 		local oddsGap = if sideUse then 3 else 6
 		local oddsTight = false
 		-- (words are measured with ODDS_SPARE on top: a phone draws them wider than TextService says, issue 2483)
@@ -274,13 +294,13 @@ local function redraw()
 		row.count.Text = SupplyViewRules.count(held)
 		row.count.Size = UDim2.fromOffset(0, COUNT)
 		row.pic.Position = UDim2.fromOffset(picX, (rowH - s.pic) / 2)
-		local textW = inner - textX - buttons - 20
+		local textW = inner - textX - taken - 20
 		-- (issue 2398) the "x7" stands right after the name, not on the picture: a word over a picture hides it
 		local countW = math.ceil(
 			TextService:GetTextSize(row.count.Text, COUNT_TEXT, Kit.FONT, Vector2.new(1000, 100)).X
 		) + 2 * COUNT_EDGE
 		local nameW = math.min(
-			textW - countW - COUNT_GAP,
+			if byUse then textW else textW - countW - COUNT_GAP,
 			math.ceil(
 				TextService:GetTextSize(info.name, s.name, Kit.FONT, Vector2.new(1000, 100)).X
 			) + 4
@@ -289,9 +309,24 @@ local function redraw()
 		row.name.Position = UDim2.fromOffset(textX, 6)
 		row.name.Size = UDim2.fromOffset(nameW, s.name + 4)
 		Kit.shrinkToFit(row.name, s.name)
+		local buttonH = math.min(rowH - math.min(edge, 6), math.max(tap, 52))
+		local buttonY = (rowH - buttonH) / 2
+		local useX = if sideUse then 10 else inner - 10 - buttons
 		row.count.AnchorPoint = Vector2.new(0, 0)
-		row.count.Position =
-			UDim2.fromOffset(textX + nameW + COUNT_GAP, 6 + (s.name + 4 - COUNT) / 2)
+		if byUse then
+			-- beside Use, level with its middle: after it when Use is at the left edge, before it otherwise
+			row.count.AutomaticSize = Enum.AutomaticSize.None
+			row.count.TextXAlignment = Enum.TextXAlignment.Center
+			row.count.Size = UDim2.fromOffset(countCol, COUNT)
+			row.count.Position = UDim2.fromOffset(
+				if sideUse then useX + useW + COUNT_BY_GAP else useX - COUNT_BY_GAP - countCol,
+				buttonY + (buttonH - COUNT) / 2
+			)
+		else
+			row.count.AutomaticSize = Enum.AutomaticSize.X
+			row.count.Position =
+				UDim2.fromOffset(textX + nameW + COUNT_GAP, 6 + (s.name + 4 - COUNT) / 2)
+		end
 		row.does.Text = info.does
 		row.does.Position = UDim2.fromOffset(textX, 6 + s.name + 4)
 		row.does.Size = UDim2.fromOffset(textW, rowH - (12 + s.name + 4))
@@ -312,10 +347,8 @@ local function redraw()
 			row.does.Visible = not oddsInline
 			fillOdds(row, ODDS, oddsInline and oddsTight)
 		end
-		local buttonH = math.min(rowH - math.min(edge, 6), math.max(tap, 52))
-		local buttonY = (rowH - buttonH) / 2
 		row.use.Size = UDim2.fromOffset(useW, buttonH)
-		row.use.Position = UDim2.fromOffset(if sideUse then 10 else inner - 10 - buttons, buttonY)
+		row.use.Position = UDim2.fromOffset(useX, buttonY)
 		row.use.TextSize = 22
 		-- (supplyShop) Use always shows; with none left a tap says "Out of stock"
 		row.use.Visible = held > 0 or shop
@@ -573,6 +606,9 @@ function SupplyWindow.build(root: Instance): Frame
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. ROW_FLAG)
 		:Connect(redraw)
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. SupplyRules.SHOP_FLAG)
+		:Connect(redraw)
+	ReplicatedStorage
+		:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. SupplyViewRules.COUNT_FLAG)
 		:Connect(redraw)
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. SupplyRules.FLAG)
 		:Connect(function()

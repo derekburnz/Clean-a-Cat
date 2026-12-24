@@ -131,10 +131,15 @@ HeartRules.TUTORIAL_STARS_CUSTOMERS = 2
 -- (switch barsFaster, issue 4183; Derek 2026-12-23: "make the patient bars like 30% faster") Every rarity's bar, and
 -- the first minutes' bar, drains FAST_TIMES as fast: its length divided by it, to a whole second (Common 90 to 69,
 -- Uncommon 85 to 65, Rare 75 to 58, Epic 65 to 50, Legendary 60 to 46, the first minutes 240 to 185). A special
--- visitor's bar stays as long as it was ("so nobody rushes"). Nothing else moves: before NO_LEAVE_BEFORE no cat
--- leaves, and the wash and its pauses still hold every bar.
+-- visitor's bar too (Derek, 2026-12-23: "rush a special its fine"): 240 to 185, the first one's 600 to 462. Nothing
+-- else moves: before NO_LEAVE_BEFORE no cat leaves, and the wash and its pauses still hold every bar.
 HeartRules.FAST_FLAG = "barsFaster"
 HeartRules.FAST_TIMES = 1.3
+
+-- A bar of `seconds` with barsFaster: FAST_TIMES as fast, to a whole second.
+function HeartRules.faster(seconds: number): number
+	return math.floor(seconds / HeartRules.FAST_TIMES + 0.5)
+end
 
 -- How long a customer with a cat of `name` joining the line now waits at most, after `played` seconds of play.
 -- With `short` (benchSix) the shorter bars after the first minutes; with `fast` (barsFaster) FAST_TIMES as fast.
@@ -144,10 +149,7 @@ function HeartRules.lasts(name: string, played: number, short: boolean?, fast: b
 	local seconds = if played < HeartRules.FIRST_MINUTES
 		then HeartRules.FIRST_MINUTES_SECONDS
 		else table_[rarity] or table_.Common
-	if fast and rarity ~= "Special" then
-		return math.floor(seconds / HeartRules.FAST_TIMES + 0.5)
-	end
-	return seconds
+	return if fast then HeartRules.faster(seconds) else seconds
 end
 
 -- How much of the bar is left, 1 (full) to 0 (empty), `now` for a customer who joined at `since`. A bar of no length

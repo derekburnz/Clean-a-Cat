@@ -647,13 +647,17 @@ local function redraw()
 	p.hero.Size = UDim2.fromOffset(heroSize, heroSize)
 	p.shadow.Visible = float
 	local heroName = StarterAd.heroIcon()
-	if heroName ~= heroDrawn then
-		heroDrawn = heroName
+	-- starterPlain (issue 4190): no rays, no glow and nothing moving; Icons.draw picks Midas without his sparkles
+	local plain = LiveFlags.isOn(StarterViewRules.PLAIN_FLAG)
+	local heroKey = if plain then heroName .. " plain" else heroName
+	if heroKey ~= heroDrawn then
+		heroDrawn = heroKey
 		local drawnHero = Icons.draw(heroName, p.picture)
 		drawnHero.ZIndex = 3
 	end
-	local pet = heroName == StarterViewRules.PET_ICON
+	local pet = StarterViewRules.rays(heroName, plain)
 	p.rays.Visible = pet
+	p.glow.Visible = StarterViewRules.glows(plain)
 	-- starterStay: see-through over a counter card, the rays and the glow stand still
 	local moving = pet and calm and p.holder.Visible and not ghost() and not Comfort.reducedMotion()
 	local running: RBXScriptConnection? = shine
@@ -1378,6 +1382,7 @@ function StarterAd.build(root: Instance, open: () -> ())
 			StarterAd.CARD_FLAG,
 			StarterAd.FLOAT_FLAG,
 			StarterViewRules.PET_FLAG,
+			StarterViewRules.PLAIN_FLAG, -- starterPlain: a flip takes the rays, glow and sparkles away at once
 			StarterRules.BUILDER_FLAG,
 			StarterRules.TRIPLE_FLAG, -- starterTriple: 3x Coins in the pack, the plain worth line
 			StarterAd.STRIP_FLAG, -- starterStrip: a flip redraws the card at once
