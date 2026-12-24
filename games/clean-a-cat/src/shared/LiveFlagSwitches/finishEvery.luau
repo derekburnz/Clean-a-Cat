@@ -1,0 +1,13 @@
+--!strict
+-- finishEvery (issue 4159; Derek, 2026-12-23, after the first build's finish showed nothing, issue 4142: "also make
+-- sure the tub issues are not on other builds"): every build's finish scene lights up on landing and drops something
+-- in. The finish check (tools/cloudcheck/finishcheck), played over every offered build, found: every build with a
+-- model of its own had its camera scene, its builder and its falling pieces, but lit up only once, at the very end;
+-- and the builds finished at a real thing other than a tub (the Cat Hotel at the back door, the hose at the tub)
+-- dropped nothing in. Now (1) the landed pieces of every build wear one soft light that grows a step with each
+-- landing and fades as the camera leaves, in place of the single glow at the end; (2) a real thing with a model drops
+-- in as the tub does under finishShow, and a model the server draws again while the scene plays (a door that opened)
+-- stays hidden under the dropping copy and is the one shown at the end. A place with no model (the hotel desk spot)
+-- keeps its glow and pill. Needs buildScene; part (2) needs sceneEach and finishShow. Client only: Effects/BuildScene
+-- (playBuild). Off by default.
+return { default = "off" }

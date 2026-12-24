@@ -243,7 +243,7 @@ if [ "$FULL" = 0 ] && [ "$SCREENS" = 1 ]; then
 		echo "== builder check (the change touches the builder)"
 		node buildercheck.mjs
 	fi
-	# (issue 4142) the first build's finish shows from the tap to the last frame: only a change to the scene needs it (50 s)
+	# (issue 4142) the first build's finish shows from the tap to the last frame: only a change to the scene needs it; every offered build is played (issue 4159, about 4 min)
 	if git -C "$ROOT" diff --name-only origin/main HEAD | grep -qE 'Effects/Builder|Effects/Build(Moment|Scene)|Effects/GainPop|Services/StationService|finishcheck'; then
 		echo "== finish check (the change touches the finish scene)"
 		node finishcheck.mjs
