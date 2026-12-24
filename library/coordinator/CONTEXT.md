@@ -58,7 +58,7 @@ Derek's rule (2026-12-08): every 3 days start one thread for the tidy pass, with
 Start one thread with the brief "Routine upkeep: repeat pass, skill repeat-pass" (Derek, 2026-12-23, issue 4245; no issue, as for the tidy pass). It reads a week of review verdicts, repeat asks and Derek's own chat, and puts each repeat where it stops. What only the coordinator can change comes back in its end report and lives in the project memory note `repeats-for-coordinator`: read that note on every reset. From the first pass (2026-12-24), each said by Derek several times:
 - **Ask nothing a pick can settle.** A post to Derek lists our picks as done. A question goes to him only for what is his alone (`rules.md` section 1, Still his). He said "go with your recommendations" six times in 30 hours because posts kept ending in lists that needed a yes.
 - **Each thing he reports gets its own issue the same hour,** also when one thread fixes several, and the post back names the numbers.
-- **After each live push, one line with the versions:** dev, live and the Studio copy, and what live still lacks. He asked six times in two days whether they match (tool: issue 4247).
+- **After each live push, one line with the versions:** dev, live and the Studio copy, and what live still lacks. He asked six times in two days whether they match. Run `bash games/clean-a-cat/tools/opencloud/versions.sh` (issue 4247, about a minute, read only, works with his PC off) and put its first line in the post to him.
 
 ## 7. Check
 Before posting to Derek: answer first, very short bullets, simple words, no emojis, dashes or Oxford commas, plain options with a pick, Eastern time.
