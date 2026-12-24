@@ -128,14 +128,26 @@ HeartRules.GRADE_TIMES = table.freeze({ 1, 1.1, 1.2 }) :: { number } -- by grade
 -- Suds and a new spa's first TUTORIAL_STARS_CUSTOMERS customers always get 3 stars (tuning pay.starsTutorial).
 HeartRules.TUTORIAL_STARS_CUSTOMERS = 2
 
+-- (switch barsFaster, issue 4183; Derek 2026-12-23: "make the patient bars like 30% faster") Every rarity's bar, and
+-- the first minutes' bar, drains FAST_TIMES as fast: its length divided by it, to a whole second (Common 90 to 69,
+-- Uncommon 85 to 65, Rare 75 to 58, Epic 65 to 50, Legendary 60 to 46, the first minutes 240 to 185). A special
+-- visitor's bar stays as long as it was ("so nobody rushes"). Nothing else moves: before NO_LEAVE_BEFORE no cat
+-- leaves, and the wash and its pauses still hold every bar.
+HeartRules.FAST_FLAG = "barsFaster"
+HeartRules.FAST_TIMES = 1.3
+
 -- How long a customer with a cat of `name` joining the line now waits at most, after `played` seconds of play.
--- With `short` (benchSix) the shorter bars after the first minutes.
-function HeartRules.lasts(name: string, played: number, short: boolean?): number
-	if played < HeartRules.FIRST_MINUTES then
-		return HeartRules.FIRST_MINUTES_SECONDS
-	end
+-- With `short` (benchSix) the shorter bars after the first minutes; with `fast` (barsFaster) FAST_TIMES as fast.
+function HeartRules.lasts(name: string, played: number, short: boolean?, fast: boolean?): number
+	local rarity = CatRules.rarityOf(name) or "Common"
 	local table_ = if short then HeartRules.SHORT_SECONDS else HeartRules.SECONDS
-	return table_[CatRules.rarityOf(name) or "Common"] or table_.Common
+	local seconds = if played < HeartRules.FIRST_MINUTES
+		then HeartRules.FIRST_MINUTES_SECONDS
+		else table_[rarity] or table_.Common
+	if fast and rarity ~= "Special" then
+		return math.floor(seconds / HeartRules.FAST_TIMES + 0.5)
+	end
+	return seconds
 end
 
 -- How much of the bar is left, 1 (full) to 0 (empty), `now` for a customer who joined at `since`. A bar of no length
@@ -207,6 +219,19 @@ function HeartRules.spreadSince(now: number, lasts: number, ends: { number }): n
 		end
 	end
 	return since
+end
+
+-- (switch barsMove, issue 4183; Derek 2026-12-23: "the lower tier cats don't seem to move at all") spreadSince keeps
+-- two customers from leaving together by starting the new bar later, and a bar that starts later stands full and
+-- still until then. Bars of one length meet most: most of a line is Common, and in a save's first minutes every bar
+-- is the same, so on a join or after a wash the second, third and later Commons stood full for 15, 30, up to 75 s
+-- while a lone Epic or Legendary beside them drained. With the switch on the bar starts now and is that much longer
+-- instead: it ends at the same moment as before, so nobody leaves sooner or together, and it drains from its first
+-- second. Returns the bar's length; `lasts` is its own length (SpaService keeps it as the order's span).
+HeartRules.MOVE_FLAG = "barsMove"
+
+function HeartRules.spreadLasts(now: number, lasts: number, ends: { number }): number
+	return lasts + math.max(HeartRules.spreadSince(now, lasts, ends) - now, 0)
 end
 
 -- True once the bar is empty and the save has played NO_LEAVE_BEFORE: the customer leaves.
