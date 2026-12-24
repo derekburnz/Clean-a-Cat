@@ -106,18 +106,21 @@ return function()
 			expect(FurRipple.ease(0.5, 1, 0 / 0)).to.equal(0.5)
 		end)
 
-		it("leaves the colour alone at rest, lightens at a crest and darkens in a trough", function()
-			local coat = Color3.fromRGB(200, 150, 100)
-			expect(FurRipple.shade(coat, 0)).to.equal(coat)
-			local light = FurRipple.shade(coat, 1)
-			expect(light.R > coat.R and light.B > coat.B).to.equal(true)
-			expect(light.B - coat.B < 0.1).to.equal(true)
-			local dark = FurRipple.shade(coat, -1)
-			expect(dark.R < coat.R and dark.B < coat.B).to.equal(true)
-			expect(coat.R - dark.R < 0.06).to.equal(true)
-			-- a black coat still shows the crest, a white one the trough
-			expect(FurRipple.shade(Color3.new(0, 0, 0), 1).R > 0.05).to.equal(true)
-			expect(FurRipple.shade(Color3.new(1, 1, 1), -1).R < 0.96).to.equal(true)
-		end)
+		it(
+			"leaves the colour alone at rest, lightens at a crest and darkens in a trough",
+			function()
+				local coat = Color3.fromRGB(200, 150, 100)
+				expect(FurRipple.shade(coat, 0)).to.equal(coat)
+				local light = FurRipple.shade(coat, 1)
+				expect(light.R > coat.R and light.B > coat.B).to.equal(true)
+				expect(light.B - coat.B < 0.1).to.equal(true)
+				local dark = FurRipple.shade(coat, -1)
+				expect(dark.R < coat.R and dark.B < coat.B).to.equal(true)
+				expect(coat.R - dark.R < 0.06).to.equal(true)
+				-- a black coat still shows the crest, a white one the trough
+				expect(FurRipple.shade(Color3.new(0, 0, 0), 1).R > 0.05).to.equal(true)
+				expect(FurRipple.shade(Color3.new(1, 1, 1), -1).R < 0.96).to.equal(true)
+			end
+		)
 	end)
 end

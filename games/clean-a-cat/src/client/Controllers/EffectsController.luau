@@ -622,7 +622,9 @@ function EffectsController.Start()
 				and airAttachment:IsA("Attachment")
 			then
 				furRipple = furRipple
-					or require(script.Parent.Parent:WaitForChild("Effects"):WaitForChild("FurRipple"))
+					or require(
+						script.Parent.Parent:WaitForChild("Effects"):WaitForChild("FurRipple")
+					)
 				furRipple.start(cat, airAttachment)
 			end
 			if
