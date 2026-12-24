@@ -467,6 +467,41 @@ for _, which in GuideRules.VARIETY do
 	end
 end
 
+-- Switch shampooEarly (issue 4293, ShampooGoalRules.early): VARIETY in another order. "Buy Bubble Shampoo" and "Use
+-- Bubble Shampoo on a cat" come right after the play gift, ahead of the first builds; the buy goal takes the room of
+-- the visitor goal, which is off the track, so the list is as long as before and only the goals from "Buy Bubble
+-- Soap" to "Build the Wood Counter" stand one or two places later. A save in that stretch as the switch goes on sees
+-- at most the last two goals it did again, done already; one past it is not touched.
+GuideRules.BUY_STEP = step(
+	ShampooGoalRules.BUY_STEP,
+	ShampooGoalRules.BUY_TEXT,
+	1,
+	ShampooGoalRules.BUY_COINS,
+	ShampooGoalRules.PICTURE,
+	ShampooGoalRules.BUY_FACT,
+	"spaSupplies"
+)
+GuideRules.EARLY_AFTER = "playGift"
+do
+	local use: Step? = nil
+	for _, which in GuideRules.VARIETY do
+		if which.id == ShampooGoalRules.IN_PLACE_OF then
+			use = which
+		end
+	end
+	local list: { Step } = {}
+	for _, which in GuideRules.VARIETY do
+		if which.id ~= ShampooGoalRules.IN_PLACE_OF and which.id ~= "special1" then
+			table.insert(list, which)
+		end
+		if which.id == GuideRules.EARLY_AFTER then
+			table.insert(list, GuideRules.BUY_STEP)
+			table.insert(list, use :: Step)
+		end
+	end
+	GuideRules.EARLY_LIST = table.freeze(list) :: { Step }
+end
+
 -- Switch goalEnd (issue 3734; Derek 2026-12-21: "just remove next goal after all tutorial goals are done no need to
 -- reptitively show wash 9 cats and an arrow its annoying"). Past its fixed list the guide has nothing left: the endless
 -- "Wash N cats" step (MORE_ID) never counts, so it never pays or toasts, and GuideViewRules gives the card no line.
@@ -565,6 +600,15 @@ function GuideRules.listAt(at: number): ({ Step }, number)
 	return GuideRules.STEPS, 0
 end
 
+-- The list `at` is a place on as the switches `isOn` order it: (shampooEarly) EARLY_LIST for VARIETY.
+function GuideRules.listNow(at: number, isOn: (flag: string) -> boolean): ({ Step }, number)
+	local list, base = GuideRules.listAt(at)
+	if base == GuideRules.VARIETY_BASE and ShampooGoalRules.early(isOn) then
+		list = GuideRules.EARLY_LIST
+	end
+	return list, base
+end
+
 -- A guide made safe: whole numbers in range, else a new one. For a value from the save.
 function GuideRules.clean(raw: unknown): Guide
 	if type(raw) ~= "table" then
@@ -608,7 +652,8 @@ local function stepOf(
 	oneCrate: boolean?,
 	two: boolean?,
 	shampoo: boolean?,
-	early: boolean?
+	early: boolean?,
+	first: boolean?
 ): Step?
 	if type(at) ~= "number" or at ~= at or at % 1 ~= 0 or at < 1 or at > MAX_AT then
 		return nil
@@ -617,6 +662,9 @@ local function stepOf(
 	if base == 0 and small then
 		list = SMALL_STEPS
 	end -- (goalPath) the other lists' goals are already small
+	if first and base == GuideRules.VARIETY_BASE then
+		list = GuideRules.EARLY_LIST -- (shampooEarly)
+	end
 	local place = at - base
 	local fixed = list[place]
 	if fixed and early and base == GuideRules.VARIETY_BASE then
@@ -662,6 +710,7 @@ end
 -- `oneCrate` is crateGoal: the crate goal is CRATE_ONE. `two` is firstTwo: PATH's first goal is TWO_FIRST.
 -- `shampoo` is shampooGoal with spaSupplies (ShampooGoalRules.on): PATH's "Wash 5 cats" place is SHAMPOO_STEP.
 -- `early` is indexEarly: VARIETY's Index goal and gift hunt trade places (EARLY_SWAPS).
+-- `first` is shampooEarly (ShampooGoalRules.early): VARIETY is EARLY_LIST.
 function GuideRules.stepAt(
 	at: unknown,
 	small: boolean?,
@@ -672,9 +721,10 @@ function GuideRules.stepAt(
 	oneCrate: boolean?,
 	two: boolean?,
 	shampoo: boolean?,
-	early: boolean?
+	early: boolean?,
+	first: boolean?
 ): Step?
-	local found = stepOf(at, small, levels, pace, loud, oneCrate, two, shampoo, early)
+	local found = stepOf(at, small, levels, pace, loud, oneCrate, two, shampoo, early, first)
 	if found ~= nil and word and string.find(found.text, "Tier %d") then
 		local copy = table.clone(found :: any)
 		copy.text = string.gsub(found.text, "%f[%a]Tier (%d)", "Level %1")
@@ -684,7 +734,7 @@ function GuideRules.stepAt(
 end
 
 -- The step at `at` under the switches `isOn` reads (guideSmall, toolLevels, goalPace, goalLevelWord,
--- firstLoud, crateGoal, firstTwo, shampooGoal, indexEarly, marketFree).
+-- firstLoud, crateGoal, firstTwo, shampooGoal, indexEarly, shampooEarly, marketFree).
 function GuideRules.stepNow(at: unknown, isOn: IsOn): Step?
 	local found = GuideRules.stepAt(
 		at,
@@ -696,7 +746,8 @@ function GuideRules.stepNow(at: unknown, isOn: IsOn): Step?
 		isOn(GuideRules.CRATE_FLAG),
 		isOn(GuideRules.TWO_FLAG),
 		ShampooGoalRules.on(isOn),
-		isOn(GuideRules.EARLY_FLAG)
+		isOn(GuideRules.EARLY_FLAG),
+		ShampooGoalRules.early(isOn)
 	)
 	return GuideRules.marketed(found, isOn) -- (marketFree)
 end
@@ -705,19 +756,39 @@ end
 -- "remove the visit whats new goal from goals", "remove the fuse 3 goal also"). GONE is the goal's id and the switch
 -- that removes it: with it on the goal is never offered, so the guide passes it as it passes a goal whose feature is
 -- off: a save on it moves to the next goal at the server's next check, with no pay, and a save before it never sees
--- it. The list keeps its place, so no saved `at` moves.
+-- it. The list keeps its place, so no saved `at` moves. The visitor goal went the same way (issue 4280; Derek
+-- 2026-12-24: "remove the wash a special visitors cat goal"); the visitors themselves stay (SpecialRules). So did the
+-- muddy one (issue 4291; the same day: "remove wash 2 muddy cats goal not needed").
 GuideRules.GONE = table.freeze({
 	visitBoards = "boardsGoalGone", -- "Visit the Top Players board"
 	visitBoard = "newsGoalGone", -- "Visit the What's new board"
 	fuse1 = "fuseGoalGone", -- "Fuse three pets"
+	special1 = CrateGoalRules.VISITOR_GONE_FLAG, -- "Wash a special visitor's cat"
+	dirty1 = "muddyGoalGone", -- "Wash 2 muddy cats"
 }) :: { [string]: string }
+
+-- (issue 4291) The place and the size of a list as the card counts them ("15 / 31"): `place` on `list` with the goals
+-- GONE takes off under `isOn` left out. No swap of goals moves a GONE one, so the list's own ids are enough.
+function GuideRules.counted(list: { Step }, place: number, isOn: IsOn): (number, number)
+	local at, total = 0, 0
+	for index, which in list do
+		local gone = GuideRules.GONE[which.id]
+		if gone == nil or not isOn(gone) then
+			total += 1
+			if index <= place then
+				at += 1
+			end
+		end
+	end
+	return math.max(at, 1), total
+end
 
 -- Whether every switch a step needs is on, and (issue 2305) a build step's build is offered: a step never asks for
 -- a build the Build window does not have.
 function GuideRules.available(which: Step, isOn: IsOn, offered: Offered?): boolean
 	local gone = GuideRules.GONE[which.id]
 	if gone ~= nil and isOn(gone) then
-		return false -- (boardsGoalGone, newsGoalGone, fuseGoalGone)
+		return false -- (boardsGoalGone, newsGoalGone, fuseGoalGone, visitorGoalGone, muddyGoalGone)
 	end
 	for _, flag in which.flags do
 		if not isOn(flag) then

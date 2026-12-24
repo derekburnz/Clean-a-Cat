@@ -1,0 +1,1 @@
+- When the Awards tab opens (issue 4296; switch `awardsEarly`): `src/shared/AchievementRules.luau` (isOpen, EARLY_AT), `src/server/Services/AchievementService.luau` (opened).

@@ -3,19 +3,24 @@ return function()
 	local GuideRules = require(game:GetService("ReplicatedStorage").Shared.GuideRules)
 
 	-- every switch on but guideSmall, goalPace, goalLevelWord and goalEnd, which have their own cases below, and
-	-- shampooGoal, whose cases are in ShampooGoalRules.spec
+	-- shampooGoal and muddyGoalGone, whose cases are in ShampooGoalRules.spec and BoardsGoalGone.spec,
+	-- and shampooEarly (ShampooEarly.spec)
 	local function allOn(flag: string): boolean
 		return flag ~= GuideRules.SMALL_FLAG
 			and flag ~= GuideRules.PACE_FLAG
 			and flag ~= GuideRules.WORD_FLAG
 			and flag ~= GuideRules.END_FLAG
 			and flag ~= GuideRules.SHAMPOO_FLAG
+			and flag ~= GuideRules.GONE.dirty1
+			and flag ~= "shampooEarly"
 	end
 
 	local function paced(flag: string): boolean
 		return flag ~= GuideRules.SMALL_FLAG
 			and flag ~= GuideRules.END_FLAG
 			and flag ~= GuideRules.SHAMPOO_FLAG
+			and flag ~= GuideRules.GONE.dirty1
+			and flag ~= "shampooEarly"
 	end
 
 	local function allSmall(_flag: string): boolean

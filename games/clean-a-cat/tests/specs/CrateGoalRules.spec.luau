@@ -10,8 +10,8 @@ return function()
 			return values[name]
 		end
 	end
-	local function on(_: string): boolean
-		return true
+	local function on(flag: string): boolean
+		return flag ~= "shampooEarly" -- (issue 4293) its other order is in ShampooEarly.spec
 	end
 	local function off(_: string): boolean
 		return false
@@ -40,6 +40,15 @@ return function()
 			local taken = CrateGoalRules.stands("crates3", reader({ GiftClaimed = true }), on)
 			expect(#taken).to.equal(1)
 			expect(taken[1]).to.equal("Stall")
+		end)
+
+		it("Open a crate follows the rule once the visitor goal is gone (issue 4280)", function()
+			local function kept(flag: string): boolean
+				return flag ~= CrateGoalRules.VISITOR_GONE_FLAG
+			end
+			expect(CrateGoalRules.stands("crate1", reader({}), kept)).to.equal(nil)
+			expect(CrateGoalRules.stands("crate1", reader({}), on)[1]).to.equal("Gift")
+			expect(CrateGoalRules.stands("crate1", reader({ Crates_normal = 1 }), on)).to.equal(nil)
 		end)
 
 		it("leaves other goals and the switch off alone", function()

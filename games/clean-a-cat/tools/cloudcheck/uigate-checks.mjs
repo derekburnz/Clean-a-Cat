@@ -94,6 +94,10 @@ export const LIMITS = {
   // emptyMin px (a 44 px tap row and its padding) and more than emptyShare of the body
   emptyMin: 56,
   emptyShare: 0.18,
+  // (issue 4283) sidespace: a strip down one side of a window's body with nothing drawn in it, this many px and this
+  // share of the card wider than the strip at its other side (a block in the middle leaves two alike and is fine)
+  sideMin: 56,
+  sideShare: 0.1,
 };
 
 // gate: fails the run when new; warn: in the report only
@@ -843,6 +847,8 @@ export function checkScene(profile, scene) {
     for (const { node } of inside) hasKids.add(node.path.slice(0, node.path.lastIndexOf('/')));
     const spanArea = (cardRect.x2 - cardRect.x1) * span;
     const bands = [];
+    let left = cardRect.x2;
+    let right = cardRect.x1;
     for (const { node, rect } of inside) {
       const leaf = !hasKids.has(node.path) && area(rect) < 0.5 * spanArea;
       const drawn =
@@ -856,7 +862,22 @@ export function checkScene(profile, scene) {
       if (!drawn) continue;
       const y1 = Math.max(top, rect.y1);
       const y2 = Math.min(bottom, rect.y2);
-      if (y2 > y1) bands.push([y1, y2]);
+      if (y2 > y1) {
+        bands.push([y1, y2]);
+        left = Math.min(left, Math.max(cardRect.x1, rect.x1));
+        right = Math.max(right, Math.min(cardRect.x2, rect.x2));
+      }
+    }
+    // (issue 4283) Derek: "white space on right side menu of supplies". The rows kept the width their window asked for
+    // in a card its tab group had made wider; the bands below never saw it, as every one had a row in it. A warning.
+    if (right > left) {
+      const wide = cardRect.x2 - cardRect.x1;
+      const [atLeft, atRight] = [left - cardRect.x1, cardRect.x2 - right];
+      const more = Math.abs(atRight - atLeft);
+      if (more > Math.max(LIMITS.sideMin, LIMITS.sideShare * wide)) {
+        const side = atRight > atLeft ? 'right' : 'left';
+        add('sidespace', card, `a ${px(Math.max(atLeft, atRight))} px strip with nothing in it down the ${side} side (${px(Math.min(atLeft, atRight))} px at the other)`);
+      }
     }
     const limit = Math.max(LIMITS.emptyMin, LIMITS.emptyShare * span);
     bands.sort((a, b) => a[0] - b[0]);

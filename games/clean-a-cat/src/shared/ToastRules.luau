@@ -95,6 +95,16 @@ function ToastRules.firstCrateDue(claimAgo: number, on: boolean): boolean
 	return not (on and claimAgo >= 0 and claimAgo <= ToastRules.ONCE_WINDOW)
 end
 
+-- (switch visitorPopOnce, issue 4281) Derek, 2026-12-24, on a special visitor's crate: "no need to have 2 popups for
+-- the special cat (catname left you a crate then right after you got a crate) just make it one". Whether notice `text`
+-- is that visitor's line (SpaService: "Sherbet left you a crate!"): with the switch on it is the one pop up, and the
+-- first crate's line stays away the same way it does after a claim (firstCrateDue).
+ToastRules.VISITOR_FLAG = "visitorPopOnce"
+
+function ToastRules.visitorCrate(text: string, kind: ("info" | "warning")?): boolean
+	return kind ~= "warning" and string.find(text, " left you a crate!", 1, true) ~= nil
+end
+
 -- (popRight) Whether the first crate's line stays away: a window that opens crates is already up.
 function ToastRules.needless(text: string, crateOpen: boolean, on: boolean): boolean
 	return on and crateOpen and text == ToastRules.FIRST_CRATE
