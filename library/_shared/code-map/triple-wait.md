@@ -1,0 +1,1 @@
+- 3x Coins hidden until 2x is owned (`tripleWait`, issue 4301): `games/clean-a-cat/src/shared/Passes.luau` (shown), `src/client/Controllers/ShopController.luau`; clear crossed out price (`strikeClear`): `src/client/UI/ShopWindow.luau` (readStruck); scene `tools/cloudcheck/uigate-scenes/TripleWait.luau`.
