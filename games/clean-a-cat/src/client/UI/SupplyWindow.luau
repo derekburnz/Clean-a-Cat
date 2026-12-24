@@ -241,13 +241,9 @@ local function redraw()
 		end
 		-- (issue 4283) the outlines grow with the rows, so the gaps do too, and keep the rows apart
 		local gaps = #p.rows - 1
-		grow =
-			GapTidyRules.rowGrow(fill, held + gaps * GapTidyRules.ROW_GAP, width - 2 * s.pad)
+		grow = GapTidyRules.rowGrow(fill, held + gaps * GapTidyRules.ROW_GAP, width - 2 * s.pad)
 		gap = math.floor(GapTidyRules.ROW_GAP * grow)
-		Window.filled(
-			p.window,
-			math.ceil(held * (grow - 1)) + gaps * (gap - GapTidyRules.ROW_GAP)
-		)
+		Window.filled(p.window, math.ceil(held * (grow - 1)) + gaps * (gap - GapTidyRules.ROW_GAP))
 	else
 		share = RoomFillRules.gap(fill, #p.rows, rowH)
 		Window.filled(p.window, share * (#p.rows + 1))
