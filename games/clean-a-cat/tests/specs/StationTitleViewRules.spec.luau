@@ -79,6 +79,19 @@ return function()
 			expect(capsTop <= soft.over - soft.studs / 2 - soft.bob).to.equal(true)
 		end)
 
+		it("stops stepping away from the HUD with titleStay (issue 4171)", function()
+			-- Derek 2026-12-23: "whenevr ui goes infront of the station titles they disappear". A name over the
+			-- coins hides under signClear alone; with titleStay it stays and the HUD only covers it.
+			local coins = { l = 706, t = 6, r = 821, b = 43 }
+			local name = StationTitleViewRules.box(760, 30, 40, "Codes", 390, 70)
+			expect(StationTitleViewRules.hides(name, { coins }, false)).to.equal(true)
+			expect(StationTitleViewRules.STAY_FLAG).to.equal("titleStay")
+			expect(StationTitleViewRules.stepsAway(true, false)).to.equal(true)
+			expect(StationTitleViewRules.stepsAway(true, true)).to.equal(false)
+			expect(StationTitleViewRules.stepsAway(false, false)).to.equal(false)
+			expect(StationTitleViewRules.stepsAway(false, true)).to.equal(false)
+		end)
+
 		it("hangs the red ! above the name", function()
 			local titled = ReadyBangViewRules.look(true, false, true)
 			expect(titled.over).to.equal(ReadyBangViewRules.TITLED_OVER)

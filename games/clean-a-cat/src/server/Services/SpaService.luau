@@ -111,6 +111,7 @@ type Order = {
 	dirt: number, -- its dirt level (DirtRules, switch dirtLevels)
 	since: number, -- server time the customer's heart bar started full (HeartRules, switch heartBar)
 	lasts: number, -- seconds from full to empty, fixed when they join
+	span: number?, -- (barsMove) the bar's own length, before it was made longer to end clear of the others
 	early: boolean?, -- picked to go next while their bar was still nearly full (switch queuePick)
 	heartLeft: number?, -- (fiveStars) the share of their bar left when they were picked to go next
 	reservedUntil: number?, -- os.clock() until which the player's pick is kept from the workers (worker.reserve)
@@ -252,7 +253,12 @@ end
 -- How long a waiting customer's heart bar lasts: HeartRules' length, longer by the Build catalogue's patience
 -- (switch buildCatalogue, issue 1374: the Front Garden and the Fish Tank, capped in CatalogueRules).
 local function lastsFor(player: Player, kind: string): number
-	local lasts = HeartRules.lasts(kind, played(player), LiveFlags.isOn(HeartRules.SHORT_FLAG))
+	local lasts = HeartRules.lasts(
+		kind,
+		played(player),
+		LiveFlags.isOn(HeartRules.SHORT_FLAG),
+		LiveFlags.isOn(HeartRules.FAST_FLAG)
+	)
 	local save = DataService.get(player)
 	if save == nil then
 		return lasts
@@ -271,16 +277,21 @@ end
 
 -- The start of a bar of `lasts` seconds joining the line `orders` at `now`: now with barSpacing off; with it on, a
 -- stagger after the bar at the back (HeartRules.spacedSince), or with barSpread (issue 2000) only as late as keeps
--- its end a stagger clear of every other bar's end (HeartRules.spreadSince).
-local function barStart(now: number, lasts: number, orders: { Order }): number
+-- its end a stagger clear of every other bar's end (HeartRules.spreadSince). With barsMove (issue 4183) on top of
+-- barSpread the bar starts now and is that much longer instead, so it never stands full and still: also returned is
+-- the bar's length.
+local function barStart(now: number, lasts: number, orders: { Order }): (number, number)
 	if LiveFlags.isOn(HeartRules.SPACING_FLAG) and LiveFlags.isOn(HeartRules.SPREAD_FLAG) then
 		local ends: { number } = {}
 		for _, order in orders do
 			table.insert(ends, order.since + order.lasts)
 		end
-		return HeartRules.spreadSince(now, lasts, ends)
+		if LiveFlags.isOn(HeartRules.MOVE_FLAG) then
+			return now, HeartRules.spreadLasts(now, lasts, ends)
+		end
+		return HeartRules.spreadSince(now, lasts, ends), lasts
 	end
-	return HeartRules.spacedSince(now, lasts, lastEnds(orders))
+	return HeartRules.spacedSince(now, lasts, lastEnds(orders)), lasts
 end
 
 -- (switch dirtyGoal, issue 3369) Whether the save's current goal is "Wash a dirty cat" (a dirt level 3 or 4 cat
@@ -316,12 +327,14 @@ local function newOrder(player: Player, kind: string, place: number, orders: { O
 			dirt = 3
 		end
 	end
-	local lasts = lastsFor(player, kind)
+	local span = lastsFor(player, kind)
+	local since, lasts = barStart(Workspace:GetServerTimeNow(), span, orders)
 	return {
 		needs = rollNeeds(kind, dirt),
 		dirt = dirt,
-		since = barStart(Workspace:GetServerTimeNow(), lasts, orders),
+		since = since,
 		lasts = lasts,
+		span = span,
 		tutorial = fresh and place <= HeartRules.TUTORIAL_STARS_CUSTOMERS,
 	}
 end
@@ -427,15 +440,17 @@ local function queueFor(player: Player, keepOnly: boolean?): { string }
 			visitorPending[player] = nil
 			local save = DataService.get(player)
 			local first = save ~= nil and save.asks[SpecialRules.FIRST_DONE] ~= true
-			local lasts = if first
+			local span = if first
 				then HeartRules.FIRST_SPECIAL_SECONDS
 				else HeartRules.SECONDS.Special
+			local since, lasts = barStart(Workspace:GetServerTimeNow(), span, o)
 			table.insert(q, visitor)
 			table.insert(o, {
 				needs = rollNeeds(visitor, DirtRules.SPECIAL_LEVEL),
 				dirt = DirtRules.SPECIAL_LEVEL,
-				since = barStart(Workspace:GetServerTimeNow(), lasts, o),
+				since = since,
 				lasts = lasts,
+				span = span,
 				tutorial = false,
 				special = true,
 			})
@@ -823,13 +838,15 @@ local function restoreBench(player: Player, save: SaveSchema.Save)
 		if #line >= size then
 			break
 		end
-		local lasts = lastsFor(player, entry.kind)
+		local span = lastsFor(player, entry.kind)
+		local since, lasts = barStart(now, span, orders)
 		table.insert(line, entry.kind)
 		table.insert(orders, {
 			needs = entry.needs,
 			dirt = entry.dirt,
-			since = barStart(now, lasts, orders),
+			since = since,
 			lasts = lasts,
+			span = span,
 			tutorial = false,
 		})
 	end
@@ -1988,7 +2005,15 @@ local function tickHearts()
 		local spread = LiveFlags.isOn(HeartRules.SPACING_FLAG)
 			and LiveFlags.isOn(HeartRules.SPREAD_FLAG)
 		for place, order in orders do
-			if paused then
+			if paused and spread and LiveFlags.isOn(HeartRules.MOVE_FLAG) then
+				-- (barsMove) held full until the first serve; each then starts at once, its end a stagger clear
+				local span = order.span or order.lasts
+				order.span = span
+				order.since = now
+				order.lasts = HeartRules.spreadLasts(now, span, ahead)
+				table.insert(ahead, order.since + order.lasts)
+				aheadEnds = order.since + order.lasts
+			elseif paused then
 				-- held full until the first serve, each a stagger after the one ahead for when they start
 				order.since = if spread
 					then HeartRules.spreadSince(now, order.lasts, ahead)

@@ -856,16 +856,20 @@ def drop(mat):
 
 
 def bow(mat):
-    """The bow a washed cat wears: two fat pink loops, a knot and two tails."""
+    """The bow a washed cat wears: two flat ribbon loops pinched at a square knot and flaring out, a crease in each,
+    and two short tails with a V cut. Redrawn for issue 4187: the first one had two round puffed balls for loops and
+    read as anything but a ribbon at phone size. Every piece is a flat ribbon shape, nothing round."""
     b = Builder()
+    loop = [(-0.78, -0.2), (0.38, -0.86), (0.74, -0.56), (0.74, 0.56), (0.38, 0.86), (-0.78, 0.2)]
+    crease = [(-0.42, -0.1), (0.3, -0.4), (0.3, 0.4), (-0.42, 0.1)]
+    tail = [(-0.5, 0.55), (0.02, -0.78), (0.16, -0.42), (0.52, -0.55), (-0.08, 0.6)]
     for sx in (-1, 1):
-        b.sphere((sx * 0.84, 0, 0.5), 0.86, "bow_pink", segments=14, rings=8, scale=(1.0, 0.5, 0.8),
-                 rot=(math.radians(sx * -12), "Y"))                                      # the loops
-        b.sphere((sx * 0.9, -0.3, 0.5), 0.4, "nose_bubblegum", segments=12, rings=6, scale=(1.0, 0.42, 0.74),
-                 rot=(math.radians(sx * -12), "Y"))                                      # the fold inside each
-        b.box((sx * 0.4, 0.06, -0.46), (0.5, 0.26, 0.96), "bow_pink", rot=(math.radians(sx * 24), "Y"))   # the tails
-    b.box((0, -0.06, 0.5), (0.54, 0.62, 0.62), "nose_bubblegum")                         # the knot
-    _twinkle(b, 1.3, -0.44, 1.02, 0.26)
+        side = (lambda pts: pts) if sx > 0 else (lambda pts: [(-x, y) for x, y in reversed(pts)])
+        b.prism((sx * 0.5, 0.16, -0.3), side(tail), 0.3, "nose_bubblegum", bevel=True, rot=X)    # the tails, behind
+        b.prism((sx * 0.95, 0, 0.5), side(loop), 0.5, "bow_pink", bevel=True, rot=X)            # the loops
+        b.prism((sx * 0.72, -0.28, 0.5), side(crease), 0.1, "nose_bubblegum", rot=X)            # the crease in each
+    b.box((0, -0.1, 0.5), (0.56, 0.7, 0.78), "nose_bubblegum")                           # the knot
+    _twinkle(b, 1.36, -0.36, 1.02, 0.26)
     return _fin(b, "Bow", mat)
 
 
