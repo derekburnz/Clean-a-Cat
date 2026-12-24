@@ -209,6 +209,8 @@ echo "== strict types"
 node analyze.mjs --tests
 echo "== unit tests"
 node run-tests.mjs
+# (issue 4242) the UI gate's words-only button rule on made-up buttons (under a second)
+node uigate-wordsonly-test.mjs
 # (issue 3593) every town station ring walked onto and off: its window opens and closes (about 50 seconds)
 echo "== ring check"
 node ringcheck.mjs

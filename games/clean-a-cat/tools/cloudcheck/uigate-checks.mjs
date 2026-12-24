@@ -856,6 +856,42 @@ export function checkScene(profile, scene) {
     if (allow) findings[findings.length - 1].gated = false;
   }
 
+  // (issue 4242) wordsonly: a button that shows words and no picture (vault page text-only-for-kids: every action has
+  // a picture, the words go with it, never alone). A button is a piece that takes a press. Its words are the letters
+  // drawn inside it. Its picture is an image drawn inside it, or one drawn right beside it on the same card or row
+  // (two steps up the tree, no further away than the button is tall): a row's icon beside its Claim button counts. A sign made of symbols
+  // and no letters (an X, a tick, an arrow, a number) is its own picture. The cloud gate cannot load asset images,
+  // but an image piece is there all the same, so a real picture counts. A warning for now: the buttons main has
+  // today are listed on issue 4242; it joins the gate once they are fixed or allow-listed.
+  {
+    const hasLetters = (text) => /\p{L}{2,}/u.test(text);
+    const isPicture = (node, rect) => node.image && (node.imageT ?? 0) < 0.95 && rect.x2 - rect.x1 >= 10 && rect.y2 - rect.y1 >= 10;
+    const pictures = shown.filter(({ node, rect }) => isPicture(node, rect));
+    const said = new Set();
+    for (const { node, rect } of shown) {
+      if (!node.press || rect.x2 - rect.x1 < 20 || rect.y2 - rect.y1 < 16) continue;
+      const under = `${node.path}/`;
+      const words = shown
+        .filter(({ node: n }) => (n === node || n.path.startsWith(under)) && n.text !== undefined && (n.ta ?? 1) > 0.3 && hasLetters(n.text))
+        .map(({ node: n }) => n.text.replace(/\s+/g, ' ').trim());
+      if (words.length === 0) continue;
+      if (pictures.some(({ node: n }) => n === node || n.path.startsWith(under))) continue;
+      // the card the button sits on: two steps up (a Button holder, then its card or row)
+      const parent = `${node.path.split('/').slice(0, -2).join('/')}/`;
+      const reach = Math.max(24, rect.y2 - rect.y1);
+      const beside = pictures.some(
+        ({ node: n, rect: r }) =>
+          n.path.startsWith(parent) &&
+          r.x1 <= rect.x2 + reach && r.x2 >= rect.x1 - reach && r.y1 <= rect.y2 + reach && r.y2 >= rect.y1 - reach,
+      );
+      if (beside) continue;
+      const key = `${node.path}|${words[0]}`;
+      if (said.has(key)) continue;
+      said.add(key);
+      add('wordsonly', node, `button "${words[0].slice(0, 40)}" shows words and no picture: put its picture inside it or right beside it`);
+    }
+  }
+
   for (const e of scene.errors) {
     if (e.kind === 'error') add('error', null, e.text.split('\n').slice(0, 6).join(' | '));
     else add('warning', null, e.text.split('\n')[0]);

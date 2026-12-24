@@ -1,0 +1,1 @@
+- UI gate warning for a button with words and no picture (`wordsonly`, issue 4242): `games/clean-a-cat/tools/cloudcheck/uigate-checks.mjs` (the rule, in `checkScene`), `uigate-wordsonly-test.mjs` (its test), the count line in `uigate.mjs`.

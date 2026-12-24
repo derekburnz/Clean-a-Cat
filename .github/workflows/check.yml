@@ -351,6 +351,11 @@ jobs:
         timeout-minutes: 8
         run: node leakcheck.mjs --quick
 
+      # Issue 4242: the UI gate's `wordsonly` rule (a button with words and no picture) on made-up buttons, under a
+      # second. The rule itself is a warning in the gate's report until today's buttons are fixed or listed.
+      - name: UI gate words-only button rule
+        run: node uigate-wordsonly-test.mjs
+
       # Every scene of every gated UI size is on exactly one machine of the `ui` job below (about 20 seconds).
       - name: Every UI gate scene runs once at every size
         working-directory: ${{ github.workspace }}

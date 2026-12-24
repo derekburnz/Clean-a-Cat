@@ -41,7 +41,7 @@ A line that ends with **Scripted** is caught by the script it names (issues 3257
 - [ ] **fail** An on-screen button tied to a world thing shows only within a few steps (about 7 studs, flat) and hides a little further. [world-button-reach](recurring/world-button-reach.md)
 - [ ] **should** A claim button sits on its card (no row of its own), reward pictures fill their cards, no button is the colour of the panel under it, a locked row shows why. [window-parts](preferences/window-parts.md)
 - [ ] **should** No new HUD button when an existing menu can hold it; exactly one way into each screen. [hud-clutter](recurring/hud-clutter.md)
-- [ ] **fail** Every action, reward and bonus has a picture; text is short and goes with the picture, never alone. [text-only-for-kids](recurring/text-only-for-kids.md)
+- [ ] **fail** Every action, reward and bonus has a picture; text is short and goes with the picture, never alone. [text-only-for-kids](recurring/text-only-for-kids.md) Tool: the UI gate lists each button with words and no picture as the warning `wordsonly` in its report (issue 4242); it fails nothing yet, so reading that list for your scenes is yours.
 - [ ] **should** Outlined text has no letter holes (outline inside, `UIStroke` on the text, not the button border); white text on a light button gets an outline. [letter-holes-and-contrast](recurring/letter-holes-and-contrast.md)
 
 ## Wash loop, guides, world (gameplay, effects, models)
