@@ -645,10 +645,10 @@ local function redraw()
 	p.hero.Visible = calm
 	local heroSize = if float then s.float else s.hero
 	p.hero.Size = UDim2.fromOffset(heroSize, heroSize)
-	p.shadow.Visible = float
 	local heroName = StarterAd.heroIcon()
 	-- starterPlain (issue 4190): no rays, no glow and nothing moving; Icons.draw picks Midas without his sparkles
 	local plain = LiveFlags.isOn(StarterViewRules.PLAIN_FLAG)
+	p.shadow.Visible = float and StarterViewRules.shadowed(plain)
 	local heroKey = if plain then heroName .. " plain" else heroName
 	if heroKey ~= heroDrawn then
 		heroDrawn = heroKey
@@ -1094,7 +1094,8 @@ function StarterAd.build(root: Instance, open: () -> ())
 		fade.Parent = bar
 		bar.Parent = rays
 	end
-	-- starterFloat: a soft shadow under Midas, so he floats over the floor
+	-- starterFloat: a soft shadow under Midas, so he floats over the floor. Not with starterPlain: with the gold glow
+	-- gone it read as a blank bar (issue 4294)
 	local shadow = Instance.new("Frame")
 	shadow.Name = "Shadow"
 	shadow.BorderSizePixel = 0
