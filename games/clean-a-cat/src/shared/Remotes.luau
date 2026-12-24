@@ -176,6 +176,7 @@ Remotes.ClientToServer = {
 	"BuyStallItem", -- (slot: one of TownStallRules.SLOTS, window: int, the restock window the card shows)  1 a second
 	-- (burst 2); switch and ring on, save loaded, within TownStallRules.REACH of Spot_Stall, the window running now,
 	-- the slot not bought this window, a decor piece not already built and coins enough: the coins go, the item comes
+	-- (marketFree, issue 4172) slot TownStallRules.FREE_SLOT: the player's free first item, once for good, no coins
 	-- Decor Crates (DecorCrateService, behind decorCrates, issue 3582).
 	"OpenDecorCrate", -- ()  1 a second (burst 2); switch on, save loaded, one held: a decor piece the player has not
 	-- built is picked (each the same chance) and built at once, or DecorCrateRules.REFUND coins when all are built

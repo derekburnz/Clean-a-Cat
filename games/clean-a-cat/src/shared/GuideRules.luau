@@ -15,6 +15,7 @@
 local CrateGoalRules = require(script.Parent:WaitForChild("CrateGoalRules"))
 local FirstLoudRules = require(script.Parent:WaitForChild("FirstLoudRules"))
 local GoalVarietyRules = require(script.Parent:WaitForChild("GoalVarietyRules"))
+local TownStallRules = require(script.Parent:WaitForChild("TownStallRules"))
 
 local GuideRules = {}
 
@@ -402,6 +403,33 @@ GuideRules.TWO_FIRST = step(
 GuideRules.CRATE_FLAG = CrateGoalRules.FLAG
 GuideRules.CRATE_ONE = step(CrateGoalRules.STEP, "Open 1 crate", 1, 60, "Crate", "crate", "pets")
 
+-- Switch marketFree (issue 4172, TownStallRules; Derek 2026-12-23: "for the go to market goal add a get item from
+-- market (make first item a scripted free one)"): VARIETY's Market goal reads "Get a free Market item" in place, so
+-- no saved `at` moves, and is done by taking the Market's free first item (GoalVarietyRules.state), not by arriving.
+-- stepNow swaps it; the id, pay and picture stay, so Go still leads to the Market.
+GuideRules.MARKET_FREE = step(
+	GoalVarietyRules.MARKET_STEP,
+	"Get a free Market item",
+	1,
+	30,
+	"TownPinStall",
+	nil,
+	"townRing",
+	"townStall"
+)
+
+-- `which` as the switches `isOn` word it: the Market goal's free item wording (marketFree), else itself.
+function GuideRules.marketed(which: Step?, isOn: (flag: string) -> boolean): Step?
+	if
+		which ~= nil
+		and which.id == GoalVarietyRules.MARKET_STEP
+		and TownStallRules.freeOn(isOn)
+	then
+		return GuideRules.MARKET_FREE
+	end
+	return which
+end
+
 -- Switch goalEnd (issue 3734; Derek 2026-12-21: "just remove next goal after all tutorial goals are done no need to
 -- reptitively show wash 9 cats and an arrow its annoying"). Past its fixed list the guide has nothing left: the endless
 -- "Wash N cats" step (MORE_ID) never counts, so it never pays or toasts, and GuideViewRules gives the card no line.
@@ -605,9 +633,9 @@ function GuideRules.stepAt(
 end
 
 -- The step at `at` under the switches `isOn` reads (guideSmall, toolLevels, goalPace, goalLevelWord,
--- firstLoud, crateGoal, firstTwo).
+-- firstLoud, crateGoal, firstTwo, marketFree).
 function GuideRules.stepNow(at: unknown, isOn: IsOn): Step?
-	return GuideRules.stepAt(
+	local found = GuideRules.stepAt(
 		at,
 		isOn(GuideRules.SMALL_FLAG),
 		isOn(GuideRules.LEVELS_FLAG),
@@ -617,6 +645,7 @@ function GuideRules.stepNow(at: unknown, isOn: IsOn): Step?
 		isOn(GuideRules.CRATE_FLAG),
 		isOn(GuideRules.TWO_FLAG)
 	)
+	return GuideRules.marketed(found, isOn) -- (marketFree)
 end
 
 -- Whether every switch a step needs is on, and (issue 2305) a build step's build is offered: a step never asks for

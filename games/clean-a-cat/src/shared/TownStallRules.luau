@@ -239,6 +239,36 @@ function TownStallRules.bundle(id: string): Bundle?
 	return nil
 end
 
+-- (switch marketFree, issue 4172; Derek 2026-12-23: "for the go to market goal add a get item from market (make first
+-- item a scripted free one)") A player's first Market item is free and always the same: the Wash Kit, nothing random.
+-- While the save has not taken it (save.goalMore.free, GoalVarietyRules) the stock the server sends starts with one
+-- more card in slot FREE_SLOT at no coins, and BuyStallItem(FREE_SLOT, window) gives it, once per player for good.
+-- Only on the stock stall, and only while kits are in the game (spaSupplies). The goal "Visit the Market" then reads
+-- "Get a free Market item" and is done by taking it (GuideRules.MARKET_FREE).
+TownStallRules.FREE_FLAG = "marketFree"
+TownStallRules.FREE_SLOT = "free"
+TownStallRules.FREE_ITEM = "WashKit" -- one of BUNDLES
+TownStallRules.FREE_WORD = "FREE"
+
+-- Whether the free first item is in the game under the switches `isOn`.
+function TownStallRules.freeOn(isOn: (string) -> boolean): boolean
+	return isOn(TownStallRules.FREE_FLAG)
+		and isOn(TownStallRules.FLAG)
+		and isOn("stallStock") -- STOCK_FLAG
+		and isOn(SupplyRules.FLAG)
+end
+
+-- The free first item's offer.
+function TownStallRules.freeOffer(): Offer
+	return {
+		slot = TownStallRules.FREE_SLOT,
+		id = TownStallRules.FREE_ITEM,
+		price = 0,
+		kind = "supply", -- SUPPLY
+		left = 1,
+	}
+end
+
 export type Record = { window: number, bought: { string } }
 
 -- The save's `stall` read for `window`: the slots bought in it (a record of an older window counts as nothing
@@ -295,6 +325,7 @@ export type Item = {
 	kind: string?, -- (stallStock) the offer's kind
 	left: number?, -- (stallStock) how many this player may still buy this window
 	pool: { string }?, -- (stallStock) the Decor Crate: the pieces this player may pull, each the same chance
+	free: boolean?, -- (marketFree) the player's one free first item: no coins, taken once
 }
 export type Stock = { window: number, nextAt: number, items: { Item }, stock: boolean? }
 
@@ -318,10 +349,11 @@ function TownStallRules.cleanStock(raw: unknown): Stock
 		local slot, id, price = entry.slot, entry.id, entry.price
 		if
 			type(slot) == "string"
-			and (table.find(TownStallRules.SLOTS, slot) ~= nil or table.find(
-				TownStallRules.STOCK_SLOTS,
-				slot
-			) ~= nil)
+			and (
+				table.find(TownStallRules.SLOTS, slot) ~= nil
+				or table.find(TownStallRules.STOCK_SLOTS, slot) ~= nil
+				or slot == TownStallRules.FREE_SLOT
+			)
 			and type(id) == "string"
 			and type(price) == "number"
 		then
@@ -354,6 +386,7 @@ function TownStallRules.cleanStock(raw: unknown): Stock
 					then math.max(0, math.floor(entry.left))
 					else nil,
 				pool = pool,
+				free = if slot == TownStallRules.FREE_SLOT then true else nil,
 			})
 		end
 	end

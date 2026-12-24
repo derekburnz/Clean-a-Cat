@@ -13,11 +13,16 @@
 -- bought up to its count), pet crates and the Decor Crate. The Decor Crate's piece is rolled here from the pieces the
 -- player can still get, each the same chance, the list the card showed. The random rows are left out for a player
 -- whose PolicyService info restricts paid random items, or until that info is read.
+-- (switch marketFree, issue 4172) A player's first Market item is free: until the save has taken it
+-- (save.goalMore.free) the stock starts with the free Wash Kit in slot TownStallRules.FREE_SLOT, and
+-- BuyStallItem(FREE_SLOT, window) gives it once for good. The same checks as a buy (switches, save, at the stall, the
+-- running window); the save is marked before the give, so two fast taps give one kit. No coins, nothing random.
 local Players = game:GetService("Players")
 local PolicyService = game:GetService("PolicyService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local GoalVarietyRules = require(Shared:WaitForChild("GoalVarietyRules"))
 local Guard = require(Shared:WaitForChild("Guard"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
@@ -100,6 +105,11 @@ local function decorPool(player: Player): { string }
 	return out
 end
 
+-- (marketFree) Whether this save may still take the Market's free first item.
+local function freeOpen(save: any): boolean
+	return TownStallRules.freeOn(LiveFlags.isOn) and not GoalVarietyRules.freeTaken(save.goalMore)
+end
+
 local function isOpen(player: Player, offer: TownStallRules.Offer): boolean
 	local kind = TownStallRules.kindOf(offer)
 	if TownStallRules.isRandom(offer) and randomOk[player] ~= true then
@@ -136,6 +146,20 @@ local function send(player: Player)
 		then TownStallRules.cleanBuys(save.stall, window)
 		else TownStallRules.clean(save.stall, window)
 	local items: { TownStallRules.Item } = {}
+	if stocked and freeOpen(save) then
+		-- (marketFree) the free first item, ahead of the stock
+		local free = TownStallRules.freeOffer()
+		table.insert(items, {
+			slot = free.slot,
+			id = free.id,
+			price = 0,
+			bought = false,
+			open = true,
+			kind = free.kind,
+			left = 1,
+			free = true,
+		})
+	end
 	for _, offer in TownStallRules.offersFor(window, LiveFlags.isOn, stocked) do
 		if stocked and TownStallRules.isRandom(offer) and randomOk[player] ~= true then
 			continue -- (stallStock) no random rows for a player whose policy restricts them, or not read yet
@@ -214,7 +238,54 @@ local function give(player: Player, offer: TownStallRules.Offer): (boolean, stri
 	return false, nil
 end
 
+-- (marketFree) The free first item's take: BuyStallItem(FREE_SLOT, window). Once per player for good.
+local function onFree(player: Player, rawWindow: unknown)
+	local asked = Guard.int(rawWindow, 0, MAX_WINDOW)
+	if asked == nil or not on() or not stockOn() then
+		return
+	end
+	if asked ~= TownStallRules.windowFor(os.time(), true) then
+		send(player) -- a restock came while the card was open: show the new stock instead
+		return
+	end
+	local save = DataService.get(player)
+	if save == nil or not atStall(player) then
+		return
+	end
+	if not freeOpen(save) then
+		send(player)
+		return
+	end
+	local offer = TownStallRules.freeOffer()
+	local bundle = TownStallRules.bundle(offer.id)
+	if bundle == nil then
+		return
+	end
+	-- taken first, so a second tap in the same moment finds it gone
+	local more: any = GoalVarietyRules.clean((save :: any).goalMore)
+	more.free = true;
+	(save :: any).goalMore = more
+	local any = false
+	for _, entry in bundle.uses do
+		local added, coins = SupplyService.give(player, entry.item, entry.uses)
+		any = any or added > 0 or coins > 0
+	end
+	if not any then
+		more.free = nil -- nothing could be given: it stays theirs to take
+		send(player)
+		return
+	end
+	WalletService.show(player)
+	Telemetry.event(player, "stall_bought", 1, { offer.slot, offer.id }) -- slot "free": no new event name
+	NetService.done(player, `{TownStallRules.say(offer)} is yours, free!`)
+	send(player)
+end
+
 local function onBuy(player: Player, rawSlot: unknown, rawWindow: unknown)
+	if rawSlot == TownStallRules.FREE_SLOT then
+		onFree(player, rawWindow)
+		return
+	end
 	local stocked = stockOn()
 	local slot =
 		Guard.oneOf(rawSlot, if stocked then TownStallRules.STOCK_SLOTS else TownStallRules.SLOTS)
@@ -280,6 +351,9 @@ function TownStallService.Start()
 	ReplicatedStorage:GetAttributeChangedSignal(SpaLayout.RING_ATTRIBUTE):Connect(later)
 	ReplicatedStorage
 		:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. TownStallRules.STOCK_FLAG)
+		:Connect(later)
+	ReplicatedStorage
+		:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. TownStallRules.FREE_FLAG)
 		:Connect(later)
 	Players.PlayerRemoving:Connect(function(player: Player)
 		randomOk[player] = nil

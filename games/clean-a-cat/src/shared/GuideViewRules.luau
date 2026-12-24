@@ -184,7 +184,10 @@ function GuideViewRules.line(
 	two: boolean?
 ): Line?
 	local isTwo = if two == nil then LiveFlags.isOn(GuideRules.TWO_FLAG) else two
-	local current = GuideRules.stepAt(at, small, levels, pace, word, loud, oneCrate, isTwo)
+	local current = GuideRules.marketed(
+		GuideRules.stepAt(at, small, levels, pace, word, loud, oneCrate, isTwo),
+		LiveFlags.isOn -- (marketFree, issue 4172) the Market goal's free item wording; the switch itself is read
+	)
 	if current == nil or (ended and current.id == GuideRules.MORE_ID) then
 		return nil
 	end
