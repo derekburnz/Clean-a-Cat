@@ -75,20 +75,24 @@ function BowWornRules.place(cat: unknown, bowId: unknown, share: number?): Place
 		return at[1] + dx * cos - dy * sin, at[2] + dx * sin + dy * cos
 	end
 	local x, y = on(0.5, 0.5)
-	local left, top, right, bottom = math.huge, math.huge, -math.huge, -math.huge
+	local left: number, top: number = math.huge, math.huge
+	local right: number, bottom: number = -math.huge, -math.huge
 	for _, corner in
 		{ { bow[4], bow[5] }, { bow[6], bow[5] }, { bow[4], bow[7] }, { bow[6], bow[7] } }
 	do
 		local cx, cy = on(corner[1], corner[2])
-		left, right = math.min(left, cx), math.max(right, cx)
-		top, bottom = math.min(top, cy), math.max(bottom, cy)
+		left = math.min(left, cx)
+		right = math.max(right, cx)
+		top = math.min(top, cy)
+		bottom = math.max(bottom, cy)
 	end
 	local k = math.clamp(share or 1, 0.1, 1)
 	local function tile(value: number): number
 		return 0.5 + (value - 0.5) * k
 	end
-	local function keep(low: number, high: number): number
-		low, high = tile(low), tile(high)
+	-- how far to move a span of the portrait so it stays on the tile
+	local function keep(from: number, to: number): number
+		local low: number, high: number = tile(from), tile(to)
 		if high - low >= 1 then
 			return 0.5 - (low + high) / 2
 		elseif low < 0 then
