@@ -37,7 +37,8 @@
 //   error    a script error or warning while the scene built
 //   tiles    two HUD tiles, both in the left column or the bottom right corner, whose drawn edges (outline, key cap,
 //            dot, glow) come closer than their outline; any other pair is 'tilesnear', a warning
-// Warnings only (in the report, never a fail): pressables that overlap, and on the phone anything pressable under
+// Warnings only (in the report, never a fail): 'wordsonly' (issue 4242), a button that shows words and no picture
+// inside it or beside it on its card (every action has a picture; uigate-wordsonly-test.mjs); pressables that overlap, and on the phone anything pressable under
 // the thumbstick or the jump button. 'crowd': two buttons whose faces (outlines left out) touch or overlap by
 // more than 1 px, or a button over a line of text that isn't its own. Anything under a solid cover in the same gui,
 // and screen-size tap catchers, are skipped.
@@ -527,6 +528,9 @@ if (windowFindings.length > 0) {
   console.log(`\nWindow checks (loadsin, emptyspace): ${windowFindings.length} finding(s)`);
   for (const f of windowFindings) console.log(`  ${f.gated ? 'FAIL' : 'note'} ${f.profile} ${f.scene} ${f.check} ${f.path}: ${f.message}`);
 }
+// (issue 4242) how many buttons show words and no picture, so a run's log says it without the report
+const wordsOnly = new Set(all.flatMap((r) => r.findings.filter((f) => f.check === 'wordsonly').map((f) => `${f.path}|${f.message}`)));
+if (wordsOnly.size > 0) console.log(`\nwordsonly (a warning, issue 4242): ${wordsOnly.size} button(s) show words and no picture; they are listed in the report.`);
 if (fresh.length > 0 && !args.updateBaseline) {
   console.log(`\nUI gate: ${fresh.length} new finding(s):`);
   for (const f of fresh.slice(0, 60)) console.log(`  ${f.profile} ${f.scene} ${f.check}: ${f.message}`);
