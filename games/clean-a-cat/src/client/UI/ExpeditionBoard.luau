@@ -21,6 +21,7 @@ local Board = require(Shared:WaitForChild("ExpeditionBoardRules"))
 local CrateRules = require(Shared:WaitForChild("CrateRules"))
 local ExpeditionRules = require(Shared:WaitForChild("ExpeditionRules"))
 local ExpeditionViewRules = require(Shared:WaitForChild("ExpeditionViewRules"))
+local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
@@ -203,6 +204,15 @@ end
 
 local function current(): ExpeditionRules.Expedition
 	return ExpeditionRules.get(selected) or ExpeditionRules.LIST[1]
+end
+
+-- (firstSure, issue 4234) Whether the crew being picked cannot miss, by the rule the server marks it with.
+local function sure(): boolean
+	return ExpeditionRules.sureNext(
+		{ wins = view.wins, crews = view.crews },
+		current(),
+		LiveFlags.isOn(ExpeditionRules.SURE_FLAG)
+	)
 end
 
 local redraw: () -> ()
@@ -636,7 +646,7 @@ local function drawPicker(
 		share.Position = UDim2.fromOffset(2, tile - 2)
 		share.Size = UDim2.fromOffset(tile - 4, s.badgeH)
 		share.TextColor3 = Kit.GAIN_STRONG
-		fit(share, `+{Board.share(pet, expedition)}%`, s.small)
+		fit(share, `+{Board.share(pet, expedition, sure())}%`, s.small)
 		local id = pet.id
 		button.Activated:Connect(function()
 			picked = ExpeditionViewRules.toggle(picked, id)
@@ -697,7 +707,7 @@ local function drawFoot(
 	best.TextSize = s.line
 	best.Activated:Connect(function()
 		picked = {}
-		for _, pet in ExpeditionRules.autoFill(spareList(), expedition) do
+		for _, pet in ExpeditionRules.autoFill(spareList(), expedition, sure()) do
 			table.insert(picked, pet.id)
 		end
 		redraw()
@@ -713,7 +723,7 @@ local function drawFoot(
 		start.Text = "Send"
 	end
 	start.Activated:Connect(function()
-		local check = ExpeditionViewRules.summary(view, current(), picked, pets)
+		local check = ExpeditionViewRules.summary(view, current(), picked, pets, sure())
 		if not check.canStart then
 			return
 		end
@@ -795,7 +805,7 @@ local function drawCrew(parent: Frame, inner: number, height: number, s: Sizes, 
 	right.LayoutOrder = 2
 	right.Size = UDim2.fromOffset(rightW, colH)
 	list(right, false, s.gap)
-	local summary = ExpeditionViewRules.summary(view, expedition, picked, pets)
+	local summary = ExpeditionViewRules.summary(view, expedition, picked, pets, sure())
 	drawChance(right, summary.chance, rightW, s)
 	local footH = math.max(tap, s.slot)
 	drawPicker(right, expedition, spare, rightW, colH - s.chance - footH - 2 * s.gap, s, tap)
@@ -914,6 +924,7 @@ local function signature(scale: number, width: number, height: number): string
 		table.concat(crews, ";"),
 		table.concat(wins, ","),
 		view.nextBow or "",
+		if sure() then "sure" else "",
 		tostring(scale),
 		tostring(width),
 		tostring(height),
@@ -1039,7 +1050,7 @@ function ExpeditionBoard.look(): (string?, boolean)
 	if page ~= "crew" then
 		return "board", false
 	end
-	return "crew", ExpeditionViewRules.summary(view, current(), picked, pets).canStart
+	return "crew", ExpeditionViewRules.summary(view, current(), picked, pets, sure()).canStart
 end
 
 -- (tripTeach) The one button of a step as it is drawn now, or nil: "easy" the first expedition's card, "fill" Auto

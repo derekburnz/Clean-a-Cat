@@ -1,0 +1,11 @@
+--!strict
+-- dropClean (issue 4177; Derek, 2026-12-23: "certain build animations like the counter doesn't drop into place
+-- properly and looks a little janky"): a build's pieces come in cleanly in its finish scene. The finish check
+-- measured every build's drop frame by frame and found (1) with no room over a build its pieces did not fall at all:
+-- the four counters (under their window), the Chandelier (at the ceiling) and the tub's mat (under the tub) popped
+-- in on their spot with only the small bounce; (2) every build's pieces came in by height alone, so pieces of one
+-- height appeared here and there along it. Now (1) with less than DROP_LOW studs of room above, a piece also comes
+-- in from the camera's side, DROP_MIN studs in all (BuildScene.comesFrom); (2) pieces come in layer by layer, each
+-- layer from one end of the build to the other (BuildScene.comesBefore). Needs buildScene. Client only:
+-- Effects/BuildScene (playBuild). Off by default.
+return { default = "off" }

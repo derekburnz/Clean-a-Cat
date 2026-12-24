@@ -224,7 +224,16 @@ return {
 		{
 			"GoalCardFillCount",
 			function()
-				check("wash5", 2, nil, false, "Go", false)
+				-- (shampooGoal, issue 4167) with that switch on, as in dev's state where it cannot be turned off,
+				-- "Use Bubble Shampoo on a cat" (1 of 1) stands in wash5's place. The counted goal is then "Wash 20
+				-- cats", and the bar and the count are checked against each other, whatever the goal's size.
+				local LiveFlags = h.UIShim.require("ReplicatedStorage.Shared.LiveFlags")
+				local ShampooGoalRules = h.UIShim.require("ReplicatedStorage.Shared.ShampooGoalRules")
+				if ShampooGoalRules.on(LiveFlags.isOn) then
+					check("wash20", 8, nil, false, "Go", false)
+				else
+					check("wash5", 2, nil, false, "Go", false)
+				end
 				local bar = piece("Bar")
 				local fill = bar and bar:FindFirstChild("Fill")
 				-- (barRound) the drawn width starts at the round end's circle; the share set is on the fill
@@ -233,12 +242,25 @@ return {
 					then share
 					elseif fill then fill.Size.X.Scale
 					else 0
-				if bar and math.abs(done - 0.4) > 0.01 then
-					error("goalCardFill: 2 of 5 does not fill the bar to 40%")
-				end
 				local count = piece("Count")
-				if not count or count.Text ~= "2 / 5" then
-					error("goalCardFill: the count does not say 2 / 5")
+				local have, of = string.match(if count then count.Text else "", "^(%d+) / (%d+)$")
+				local a, b = tonumber(have), tonumber(of)
+				if a == nil or b == nil or a < 1 or b <= a then
+					error(
+						"goalCardFill: the count is not a part done of a counted goal: "
+							.. tostring(count and count.Text)
+					)
+				end
+				if bar and math.abs(done - a / b) > 0.01 then
+					error(
+						string.format(
+							"goalCardFill: %d of %d does not fill the bar to %d%% (it is at %d%%)",
+							a,
+							b,
+							math.floor(100 * a / b + 0.5),
+							math.floor(100 * done + 0.5)
+						)
+					)
 				end
 			end,
 		},

@@ -182,9 +182,22 @@ jobs:
           # The full check set (UI gate on every size, line checks, map check) runs nightly, not on each pull request
           # (issue 2095), so live needs a full pass of this exact commit: the artifact check.yml keeps for it.
           if [ "$TARGET" = live ]; then
-            full=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=full-check-passed-$COMMIT&per_page=5" --jq '[.artifacts[] | select(.expired | not)] | length' 2>/dev/null || echo 0)
+            # Only an artifact kept by a run of this repo counts (a pull request from a fork runs its own workflow file).
+            kept='[.artifacts[] | select((.expired | not) and (.workflow_run.head_repository_id == .workflow_run.repository_id))] | length'
+            full=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=full-check-passed-$COMMIT&per_page=20" --jq "$kept" 2>/dev/null || echo 0)
+            # (issue 4248) Or a full pass of the very same files: check.yml keeps each pass under the hash of every file
+            # the checks and the build read (tools/check-inputs.sh), so a commit that differs from a passed one only in
+            # documents (docs/, library/, .claude/, root *.md) needs no second 90 minute run. Any other change is
+            # another hash and finds nothing here.
+            same=0
+            inputs=$(bash "$GAME_DIR/tools/check-inputs.sh" 2>/dev/null) || inputs="" # a failed read is no hash at all
+            if [ "${full:-0}" = 0 ] && [ -n "$inputs" ]; then
+              same=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=full-check-passed-inputs-$inputs&per_page=20" --jq "$kept" 2>/dev/null || echo 0)
+            fi
             if [ "${full:-0}" != 0 ]; then
               echo "- Full check set passed on this commit (UI gate, line checks)" >> "$GITHUB_STEP_SUMMARY"
+            elif [ "${same:-0}" != 0 ]; then
+              echo "- Full check set passed on these exact game files (hash $inputs) at another commit; only documents differ from it" >> "$GITHUB_STEP_SUMMARY"
             elif [ -n "$(printf '%s' "$SKIP_FULL" | tr -d '[:space:]')" ]; then
               # (Derek 2026-12-23, a game breaking loading fix: "skip the full check for that build its game breaking
               # so needs to push now") The owner's own words, written on the run, let one build go live without the
@@ -200,7 +213,7 @@ jobs:
                 echo "- The quick check set passed on this commit. Run the full check on it now (Actions > check > Run workflow, commit $COMMIT)."
               } >> "$GITHUB_STEP_SUMMARY"
             else
-              echo "::error::No full check pass for $COMMIT. Run Actions > check > Run workflow with commit $COMMIT (about 10 minutes), then this again. Nothing was built or published."
+              echo "::error::No full check pass for $COMMIT. The newest commit of main that has one: bash games/clean-a-cat/tools/full-pass.sh (publish that one now). For this exact commit run Actions > check > Run workflow with commit $COMMIT (about 90 minutes), then this again. Nothing was built or published."
               exit 1
             fi
           fi

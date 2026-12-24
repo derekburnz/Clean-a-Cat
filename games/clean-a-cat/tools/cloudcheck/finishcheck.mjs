@@ -13,8 +13,10 @@
 // highlighting when landing and no builder hitting animation to finish").
 // Then every other build the game offers is played the same way on a new save (issue 4159; --only id,id plays
 // just those): a camera scene, a builder who hammers, pieces dropping in, light on landing, dust.
-// --selftest turns finishShow and finishEvery off and passes only when the new save's finish is then reported as
-// showing nothing and the Wood Counter's as showing no light (proof the check can fail).
+// Each build's pieces are measured too (issue 4177): the shortest way any piece came in from (0: it popped in on
+// its spot), pieces that came in out of order along the build, and the copy against the server's own model.
+// --selftest turns finishShow, finishEvery, dropClean and ghostGone off and passes only when the new save's finish is then
+// reported as showing nothing and the Wood Counter's as showing no light, popping in and a blue copy (proof the check can fail).
 // Read only: it changes no file. Exit code 1 on any failure. A few minutes; about 1 with --only.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -36,7 +38,7 @@ const forcedOn = listArg('--on');
 const forcedOff = listArg('--off');
 // the self test plays one other build: enough to prove a finish with no light on landing is reported
 const onlyArg = listArg('--only').join(',') || (selftest ? 'Counter1' : '');
-const SELFTEST_OFF = ['finishShow', 'finishEvery'];
+const SELFTEST_OFF = ['finishShow', 'finishEvery', 'dropClean', 'ghostGone'];
 if (selftest) forcedOff.push(...SELFTEST_OFF);
 
 const started = Date.now();
@@ -107,10 +109,10 @@ if (errs) {
 }
 if (selftest) {
   const nothing = fails.filter((l) => l.startsWith('first:scene') || l.startsWith('first:drop'));
-  const other = fails.filter((l) => l.startsWith('Counter1:finish'));
+  const other = fails.filter((l) => l.startsWith('Counter1:finish') && l.includes('no light on landing') && l.includes('popping in') && l.includes('blue copy'));
   if (nothing.length < 2 || other.length === 0 || fails.some((l) => l.startsWith('CHECK ERROR'))) {
     for (const l of fails) console.error(`found: ${l}`);
-    console.error(`Finish check self test: with ${SELFTEST_OFF.join(' and ')} off the new save's finish was not reported as showing nothing, or the Wood Counter's as showing no light (${checks} checks)`);
+    console.error(`Finish check self test: with ${SELFTEST_OFF.join(' and ')} off the new save's finish was not reported as showing nothing, or the Wood Counter's as showing no light and popping in on its spot (${checks} checks)`);
     process.exit(1);
   }
   console.log(`Finish check self test passed: with ${SELFTEST_OFF.join(' and ')} off ${fails.length} of ${checks} checks were reported (${seconds} s)`);

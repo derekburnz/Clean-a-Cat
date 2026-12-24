@@ -20,13 +20,14 @@ Do NOT load: gameplay code beyond what the workflow runs, other areas' folders.
 4. A failed run: read the log first. 401 or 403 is the key's scope or IP list, 409 is Studio holding the place, a job dying in seconds is the account.
 
 ## May dispatch
-`publish.yml` {target, commit, owner_go_ahead}, `flags.yml` {target, action set|show|compare|new-on, key, value} (compare is read only: switches that differ between dev and live), `watch.yml` {days}, `nightly.yml`, `notify-key.yml`, `upload-asset.yml`, `asset-permissions.yml`, `archive-asset.yml`, `store-setup.yml`, `events.yml`, `feedback.yml`, `codes.yml`, `badges.yml` {target, action list|keys|create|describe, owner_go_ahead} (keys is read only: which key holds the badge scope). Live targets carry Derek's standing words in `owner_go_ahead` (`rules.md` section 5); `restart-servers.yml` only with his own fresh words.
+`publish.yml` {target, commit, owner_go_ahead}, `flags.yml` {target, action set|show|compare|new-on, key, value} (compare is read only: switches that differ between dev and live), `watch.yml` {days}, `full-watch.yml`, `nightly.yml`, `notify-key.yml`, `upload-asset.yml`, `asset-permissions.yml`, `archive-asset.yml`, `store-setup.yml`, `events.yml`, `feedback.yml`, `codes.yml`, `badges.yml` {target, action list|keys|create|describe, owner_go_ahead} (keys is read only: which key holds the badge scope). Live targets carry Derek's standing words in `owner_go_ahead` (`rules.md` section 5); `restart-servers.yml` only with his own fresh words.
 
 ## Check
 The workflow's own run on a branch is green; Review-QA PASS; the next real run after merge is green and did its job (read the job, not the badge).
 
 ## Known traps
 - **The required check must always report.** Never add `paths` filters to the check workflow's PR trigger, never rename the gate job without changing the ruleset.
+- **A live push never starts with a full check run** (issue 4248). `bash games/clean-a-cat/tools/full-pass.sh` names the newest main commit with a pass; `full-watch.yml` keeps one coming, one full run at a time. A second full run beside it fills GitHub's machines (about 40 jobs at once, a full run is 28).
 - **A waiting publish can be cancelled by a newer waiting run** in the same concurrency group. Check the queue first.
 - **Actions logs on a public repo are public,** hand runs too. Never print a key, player name, user id or player note.
 - **Rokit's installer hits GitHub's API.** Authenticate it with the job's token.
