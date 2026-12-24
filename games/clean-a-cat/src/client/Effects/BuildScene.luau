@@ -1731,11 +1731,7 @@ end
 -- (doorOpens, issue 4299) A copy of the back door with its building site, standing where `door` stands, ready to come
 -- down. Made from Assets and not from `door`: the server may have drawn the open doorway already. nil without the
 -- models: the scene then plays with dust and the pill only, and still nothing goes up.
-local function openingFor(
-	door: Model,
-	parent: Instance,
-	toward: Vector3
-): BuildOpen.Opening?
+local function openingFor(door: Model, parent: Instance, toward: Vector3): BuildOpen.Opening?
 	local assets = ReplicatedStorage:FindFirstChild("Assets")
 	local site = if assets
 		then assets:FindFirstChild(shared("HotelRules").DOOR_BUILDING_ASSET)
@@ -2142,10 +2138,13 @@ local function playBuild(ghost: Ghost)
 		end
 		local opens: BuildOpen.Opening? = opening
 		if opens then
-			opens.step(t - BuildScene.IN - BuildScene.HOLD_GHOST, function(at: Vector3, part: BasePart)
-				Effects.burst(BuildScene.DUST, at)
-				BuildMoment.audioPlay(BuildScene.THUD, part)
-			end)
+			opens.step(
+				t - BuildScene.IN - BuildScene.HOLD_GHOST,
+				function(at: Vector3, part: BasePart)
+					Effects.burst(BuildScene.DUST, at)
+					BuildMoment.audioPlay(BuildScene.THUD, part)
+				end
+			)
 			if t - lookedAt >= BuildScene.LOOK_AGAIN then
 				-- the server's closed door stays hidden under the copy; its open doorway shows as soon as it stands
 				lookedAt = t

@@ -76,44 +76,48 @@ return function()
 			end
 		)
 
-		it("leads Spa Level 2 with the Cat Hotel, its rooms below (hotelEarly, issue 4000)", function()
-			local early = table.clone(stepped)
-			table.insert(early, BuildLineRules.EARLY_FLAG)
-			table.insert(early, "noVipRoom") -- as in the game now: no old VIP Room row at Spa Level 1
-			local EARLY = flags(early)
-			local function places(
-				built: { [string]: boolean },
-				isOn: (string) -> boolean
-			): { [string]: number }
-				local rows = BuildViewRules.builds({}, built, 0, isOn)
-				local place: { [string]: number } = {}
-				for index, id in ids(rows, BuildViewRules.order(rows, isOn), isOn) do
-					place[id] = index
+		it(
+			"leads Spa Level 2 with the Cat Hotel, its rooms below (hotelEarly, issue 4000)",
+			function()
+				local early = table.clone(stepped)
+				table.insert(early, BuildLineRules.EARLY_FLAG)
+				table.insert(early, "noVipRoom") -- as in the game now: no old VIP Room row at Spa Level 1
+				local EARLY = flags(early)
+				local function places(
+					built: { [string]: boolean },
+					isOn: (string) -> boolean
+				): { [string]: number }
+					local rows = BuildViewRules.builds({}, built, 0, isOn)
+					local place: { [string]: number } = {}
+					for index, id in ids(rows, BuildViewRules.order(rows, isOn), isOn) do
+						place[id] = index
+					end
+					return place
 				end
-				return place
+				local two =
+					{ SecondTub = true, Counter1 = true, WaitSeats1 = true, SpaTier2 = true }
+				-- off: the locked rooms row stands first, as in Derek's picture
+				local before = places(two, ON)
+				expect(before.HotelRoom3 < before.ThirdTub).to.equal(true)
+				expect(before.CatHotel > before.ThirdTub).to.equal(true)
+				-- on: the hotel first, then the level's pieces and its tier up, the rooms after them
+				local after = places(two, EARLY)
+				expect(after.CatHotel).to.equal(1)
+				expect(after.ThirdTub).to.equal(2)
+				expect(after.HotelRoom3 > after.SpaTier3).to.equal(true)
+				-- at Spa Level 1 the first builds still lead and the hotel waits below its tier up
+				local start = places({}, EARLY)
+				expect(start.SecondTub).to.equal(1)
+				expect(start.CatHotel > start.SpaTier2).to.equal(true)
+				expect(start.HotelRoom3 > start.CatHotel).to.equal(true)
+				-- the hotel built: the next room is a Spa Level 2 row too, Room 4 like Room 3
+				two.CatHotel = true
+				two.HotelRoom3 = true
+				local rooms = places(two, EARLY)
+				local room = rooms.HotelRoom4 or rooms.HotelRoom3
+				expect(room > rooms.ThirdTub).to.equal(true)
 			end
-			local two = { SecondTub = true, Counter1 = true, WaitSeats1 = true, SpaTier2 = true }
-			-- off: the locked rooms row stands first, as in Derek's picture
-			local before = places(two, ON)
-			expect(before.HotelRoom3 < before.ThirdTub).to.equal(true)
-			expect(before.CatHotel > before.ThirdTub).to.equal(true)
-			-- on: the hotel first, then the level's pieces and its tier up, the rooms after them
-			local after = places(two, EARLY)
-			expect(after.CatHotel).to.equal(1)
-			expect(after.ThirdTub).to.equal(2)
-			expect(after.HotelRoom3 > after.SpaTier3).to.equal(true)
-			-- at Spa Level 1 the first builds still lead and the hotel waits below its tier up
-			local start = places({}, EARLY)
-			expect(start.SecondTub).to.equal(1)
-			expect(start.CatHotel > start.SpaTier2).to.equal(true)
-			expect(start.HotelRoom3 > start.CatHotel).to.equal(true)
-			-- the hotel built: the next room is a Spa Level 2 row too, Room 4 like Room 3
-			two.CatHotel = true
-			two.HotelRoom3 = true
-			local rooms = places(two, EARLY)
-			local room = rooms.HotelRoom4 or rooms.HotelRoom3
-			expect(room > rooms.ThirdTub).to.equal(true)
-		end)
+		)
 
 		it("puts built rows last", function()
 			local rows = BuildViewRules.builds({}, { SecondTub = true }, 0, ON)

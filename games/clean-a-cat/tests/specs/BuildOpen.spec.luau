@@ -5,8 +5,9 @@ return function()
 	local Effects = Client:WaitForChild("Effects")
 	local BuildOpen = require(Effects:WaitForChild("BuildOpen")) :: any
 	local BuildScene = require(Effects:WaitForChild("BuildScene")) :: any
-	local LiveFlags =
-		require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("LiveFlags")) :: any
+	local LiveFlags = require(
+		game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("LiveFlags")
+	) :: any
 
 	describe("a build that opens a closed off spot (doorOpens)", function()
 		it("ships behind its own switch, off", function()
@@ -26,7 +27,9 @@ return function()
 			expect(BuildOpen.swing(opened)).to.equal(BuildOpen.OPEN_DEGREES)
 			expect(BuildOpen.leafFade(opened)).to.equal(0)
 			expect(BuildOpen.leafFade(opened + BuildOpen.LEAF_FADE)).to.equal(1)
-			expect(opened + BuildOpen.LEAF_FADE < BuildScene.WORK + BuildScene.FINISH).to.equal(true)
+			expect(opened + BuildOpen.LEAF_FADE < BuildScene.WORK + BuildScene.FINISH).to.equal(
+				true
+			)
 		end)
 		it("lands a piece on the floor in front of the door, faded", function()
 			local toward = Vector3.new(0, 0, -1)

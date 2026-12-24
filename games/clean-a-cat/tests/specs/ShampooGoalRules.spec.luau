@@ -117,15 +117,13 @@ return function()
 			expect(stage(reader({ Coins = 359, Supplies = "" }), on)).to.equal("earn")
 			expect(stage(reader({ Supplies = "SpeedySoap:3" }), on)).to.equal("earn")
 			expect(stage(reader({ Coins = 0, Supplies = "BubbleShampoo:10" }), on)).to.equal("use")
-			expect(
-				stage(
-					reader({
-						Supplies = "BubbleShampoo:10,SpeedySoap:1",
-						SupplyReady = "SpeedySoap",
-					}),
-					on
-				)
-			).to.equal("use")
+			expect(stage(
+				reader({
+					Supplies = "BubbleShampoo:10,SpeedySoap:1",
+					SupplyReady = "SpeedySoap",
+				}),
+				on
+			)).to.equal("use")
 			expect(
 				stage(reader({ Supplies = "BubbleShampoo:10", SupplyReady = "BubbleShampoo" }), on)
 			).to.equal("cat")
