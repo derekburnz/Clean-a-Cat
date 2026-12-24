@@ -354,7 +354,6 @@ return {
 		{
 			"ButtonPicsProfileTabs",
 			function()
-				h.hud(true)
 				h.flag("profile", true)
 				h.flag("profileTabPics", true)
 				h.UI.open("Profile")
