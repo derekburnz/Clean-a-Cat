@@ -603,6 +603,7 @@ function GuideController.Start()
 			GuideRules.PACE_FLAG,
 			GuideRules.WORD_FLAG,
 			GuideRules.SHAMPOO_FLAG, -- (shampooGoal) the goal in the brush goal's place
+			GuideRules.EARLY_FLAG, -- (indexEarly) the Index goal in the gift hunt's place
 		}
 	do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)

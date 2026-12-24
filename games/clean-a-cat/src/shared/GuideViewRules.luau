@@ -176,7 +176,7 @@ end
 -- `oneCrate` is crateGoal (GuideRules.CRATE_FLAG): the crate goal is one crate.
 -- `two` is firstTwo (GuideRules.TWO_FLAG): the first goal is "Wash 2 cats". Left out, the switch itself is read, so
 -- the controllers that draw the line need no change (issue 4134). `shampoo` is shampooGoal with spaSupplies
--- (ShampooGoalRules.on), read the same way when left out.
+-- (ShampooGoalRules.on), read the same way when left out, as is `early`, indexEarly (GuideRules.EARLY_FLAG).
 function GuideViewRules.line(
 	at: unknown,
 	count: unknown,
@@ -189,12 +189,14 @@ function GuideViewRules.line(
 	ended: boolean?,
 	oneCrate: boolean?,
 	two: boolean?,
-	shampoo: boolean?
+	shampoo: boolean?,
+	early: boolean?
 ): Line?
 	local isTwo = if two == nil then LiveFlags.isOn(GuideRules.TWO_FLAG) else two
 	local isShampoo = if shampoo == nil then ShampooGoalRules.on(LiveFlags.isOn) else shampoo
+	local isEarly = if early == nil then LiveFlags.isOn(GuideRules.EARLY_FLAG) else early
 	local current =
-		GuideRules.stepAt(at, small, levels, pace, word, loud, oneCrate, isTwo, isShampoo)
+		GuideRules.stepAt(at, small, levels, pace, word, loud, oneCrate, isTwo, isShampoo, isEarly)
 	if current == nil or (ended and current.id == GuideRules.MORE_ID) then
 		return nil
 	end

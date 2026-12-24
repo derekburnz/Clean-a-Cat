@@ -39,7 +39,7 @@ return function()
 				local goal = GuideRules.stepNow(BASE + place, on)
 				-- (shampooGoal) a goal swapped into another's place keeps that place's step
 				expect(GoalFunnelRules.STEPS[place + 1].goal).to.equal(
-					goal and (GoalFunnelRules.SAME_PLACE[goal.id] or goal.id)
+					goal and GoalFunnelRules.placeOf(goal.id, on, BASE)
 				)
 			end
 		end)
