@@ -9,6 +9,9 @@
 --                                                  moved right (the padding moves the button's other children too:
 --                                                  a count on a corner goes back by this much)
 --   ButtonPic.width(text, textSize, side)          the least width, in design px, for `text` beside the picture
+--   ButtonPic.side(high)                           the picture's side for a button `high` design px tall
+--   ButtonPic.fit(text, textSize, side, wide, floor) the text size at which `text` fits beside the picture, or nil
+--   ButtonPic.fitSmall(...)                        as fit, trying the smallest picture too: the size and the side
 --
 -- Pictures only: it adds no press and changes no words.
 local TextService = game:GetService("TextService")
@@ -71,6 +74,44 @@ end
 function ButtonPic.width(text: string, textSize: number, side: number): number
 	local words = TextService:GetTextSize(text, textSize, Kit.FONT, Vector2.new(10000, 1000)).X
 	return math.ceil(ButtonPic.EDGE + side + ButtonPic.GAP + words * 1.2 + ButtonPic.EDGE)
+end
+
+-- The picture's side for a button `high` design px tall: clear of the face's edge and lip, never over 26.
+function ButtonPic.side(high: number): number
+	return math.clamp(high - 18, 16, 26)
+end
+
+-- The largest text size from `textSize` down to `floor` at which `text` fits beside the picture in a button
+-- `wide` design px across, or nil when even `floor` does not fit (the words then stay alone).
+function ButtonPic.fit(
+	text: string,
+	textSize: number,
+	side: number,
+	wide: number,
+	floor: number
+): number?
+	for size = textSize, floor, -1 do
+		if ButtonPic.width(text, size, side) <= wide then
+			return size
+		end
+	end
+	return nil
+end
+
+-- As fit, and where the words do not fit beside a picture `side` across, once more with the smallest picture (16):
+-- a small phone's narrow button gets a smaller picture before none. Returns the text size (or nil) and the side.
+function ButtonPic.fitSmall(
+	text: string,
+	textSize: number,
+	side: number,
+	wide: number,
+	floor: number
+): (number?, number)
+	local size = ButtonPic.fit(text, textSize, side, wide, floor)
+	if size == nil and side > 16 then
+		return ButtonPic.fit(text, textSize, 16, wide, floor), 16
+	end
+	return size, side
 end
 
 return ButtonPic

@@ -33,6 +33,7 @@ local StarterViewRules = require(Shared:WaitForChild("StarterViewRules"))
 local StoreTabRules = require(Shared:WaitForChild("StoreTabRules"))
 
 local ButtonInk = require(script.Parent:WaitForChild("ButtonInk"))
+local ButtonPic = require(script.Parent:WaitForChild("ButtonPic"))
 local CodesPage = require(script.Parent:WaitForChild("CodesPage"))
 local CrateOddsStrip = require(script.Parent:WaitForChild("CrateOddsStrip"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
@@ -919,6 +920,10 @@ local function drawInfo(p: Parts, s: Sizes, width: number)
 	close.ZIndex = 22
 	close.TextSize = s.buyText
 	close.Size = UDim2.fromOffset(160, tapSize(s.buy - 6))
+	if LiveFlags.isOn("infoClosePic") then
+		-- (infoClosePic, issue 4268, off by default) a tick on the info card's Close: done reading
+		ButtonPic.set(close, "Check", ButtonPic.side(tapSize(s.buy - 6)))
+	end
 	close.Activated:Connect(function()
 		infoKey = nil
 		redraw()

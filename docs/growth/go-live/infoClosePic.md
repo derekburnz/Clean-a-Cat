@@ -1,0 +1,1 @@
+- `infoClosePic` (a tick on the Shop info card's Close, issue 4268): client only, no new picture. May go live once seen on dev: the Shop's info card (the round i on a pass) shows a tick on Close.
