@@ -27,7 +27,7 @@ Do NOT load: area folders (threads read their own), old studio reports, memory h
 - A task thread asks Review-QA for reviews and Sync-Agent for PC jobs itself. You relay only what Derek must see.
 - When a PR merges and its publish lands, tell Derek in one line what is new on dev and to rejoin on a new server.
 - An issue closes with its PR ("Closes #N"). One whose work merged without that line is closed by the thread that did the work, or by Sync-Agent on your word. Resolve a thread whose work ended without a report.
-- Collect questions for Derek into one short message, each with a recommended pick. Never wait for his answer: the thread goes on with the pick.
+- Only what is Derek's alone is a question (money, his uploads and store settings, a restart, anything that cannot be undone). Everything else is reported as a pick already taken, never as a list waiting for a yes (section 6b). Never wait for his answer: the thread goes on with the pick.
 
 ## 4. The lasting threads, fresh about once a day
 Review-QA and Sync-Agent keep the same permissions after each reset.
@@ -53,6 +53,12 @@ Derek's rule (2026-12-08): every 3 days start one thread for the tidy pass, with
 - [ ] Dead paths (issue 4077): `python3 -I library/_tools/paths.py`. Read each hit and fix the ones that are really dead; a row of `library/_shared/moved.md` names an old path on purpose.
 - [ ] Walk test (issue 4077) on one area, a different one each pass, named in the PR body: as a thread with no memory open `AGENTS.md`, then that area's `CONTEXT.md`. Does it name its inputs as exact paths, the job, the output and the check? Is a fact there also said in `CLAUDE.md`, `AGENTS.md` or `library/_shared/rules.md`? Keep one home and link from the other.
 - [ ] Old work (the shared folder's own rule, `library/coordinator/shared-folder-CLAUDE.md`): move each `work/<issue>-<name>/` folder whose issue closed over a week ago into `archive/` (never delete there, that is Derek's call), and delete the run folders in `library/areas/sync/studio-reports/` that are older than two weeks, with a row in `library/_shared/moved.md`.
+
+## 6b. Repeat pass, every 7 days
+Start one thread with the brief "Routine upkeep: repeat pass, skill repeat-pass" (Derek, 2026-12-23, issue 4245; no issue, as for the tidy pass). It reads a week of review verdicts, repeat asks and Derek's own chat, and puts each repeat where it stops. What only the coordinator can change comes back in its end report and lives in the project memory note `repeats-for-coordinator`: read that note on every reset. From the first pass (2026-12-24), each said by Derek several times:
+- **Ask nothing a pick can settle.** A post to Derek lists our picks as done. A question goes to him only for what is his alone (`rules.md` section 1, Still his). He said "go with your recommendations" six times in 30 hours because posts kept ending in lists that needed a yes.
+- **Each thing he reports gets its own issue the same hour,** also when one thread fixes several, and the post back names the numbers.
+- **After each live push, one line with the versions:** dev, live and the Studio copy, and what live still lacks. He asked six times in two days whether they match (tool: issue 4247).
 
 ## 7. Check
 Before posting to Derek: answer first, very short bullets, simple words, no emojis, dashes or Oxford commas, plain options with a pick, Eastern time.

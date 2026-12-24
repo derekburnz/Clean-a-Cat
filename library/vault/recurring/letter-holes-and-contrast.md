@@ -11,7 +11,7 @@ match: ["letter hole", "contrast", "uistroke"]
 
 **Keeps happening:** White text on green or gold buttons with the outline on the button border, not the letters; thick outlines filling letter holes.
 
-**Seen:** Issues 1520, 1599, 1859, 2313; PRs 213 (2.41:1 contrast), 937, 973, 1116, 2524.
+**Seen:** Issues 1520, 1599, 1859, 2313; PRs 213 (2.41:1 contrast), 937, 973, 1116, 2524. Nightly: PRs 3586 (2026-12-24).
 
 **Check:** Text outline is a `UIStroke` on the TextLabel (Contextual), thickness inside the letter; contrast 4.5:1 or an outline. Look at 100% zoom on a phone size.
 

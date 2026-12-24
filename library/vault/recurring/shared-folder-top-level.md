@@ -8,7 +8,7 @@ match: ["shared folder", "project-files", "top level", "loose file"]
 # Loose files at the top of the shared folder
 
 ## What keeps happening
-Threads save straight into `/mnt/project-files/` instead of `work/<issue>-<name>/`: loose drafts (title-drop preview videos, 2026-12-11), or a new area folder such as `review-qa/` or `ui/` (Studio QA pictures, 2026-12-10). Derek sees them at the top of his project files and has asked three times to stop it (issues 2102, 2835, 2908).
+Threads save straight into `/mnt/project-files/` instead of `work/<issue>-<name>/`: loose drafts (title-drop preview videos, 2026-12-11), or a new area folder such as `review-qa/` or `ui/` (Studio QA pictures, 2026-12-10). Derek sees them at the top of his project files and has asked five times to stop it (issues 2102, 2835, 2908; again 2026-12-22, issue 4073: "nothing other then claude md at top of hierarchy", then "i still see random misc files on library").
 
 ## Why it matters
 The top level is what Derek sees first. Only `CLAUDE.md` and the purpose folders belong there: `work`, `decisions`, `references`, `inbox`, `tools`, `notes`, `archive`, `uploads`. The layout and its rules are in [shared-folder-CLAUDE.md](../../coordinator/shared-folder-CLAUDE.md).

@@ -42,7 +42,11 @@ VAULT = ROOT / "library" / "vault"
 MEMORY = ROOT / "library" / "memory"
 REPO = os.environ.get("GITHUB_REPOSITORY", "derekburnz/Clean-a-Cat")
 MARKER = "<!-- vault-check -->"
-VERDICT = re.compile(r"Review-QA:\s*CHANGES NEEDED", re.I)
+# A Review-QA verdict opens its comment with the words, in any of the wordings seen on pull requests: "Review-QA:
+# CHANGES NEEDED", "**CHANGES NEEDED** at <sha>", "Review-QA: **CHANGES NEEDED**", "Review-QA, head <sha>: CHANGES
+# NEEDED". An author's answer ("Fixed the CHANGES NEEDED at ...") and the vault comment do not open with them.
+# Issue 4245: the first wording alone missed 32 of 47 verdicts in 13 days, so their reasons never reached a page.
+VERDICT = re.compile(r"\A[\s*_`>]*(?:Review-QA\b[^\n.]{0,40}?)?[\s*_`]*CHANGES NEEDED\b")
 AREAS = ["gameplay", "ui", "design", "tools", "model", "store-art", "vfx", "animation", "sound", "growth", "qa"]
 # Words that make an owner's quote sound like a lasting preference rather than a one-off ask.
 LASTING = re.compile(r"\b(always|never|every time|stop|again|don'?t want|do not want|we want|i want|still|"
@@ -278,7 +282,10 @@ def verdict_reason(body: str) -> str:
     """The 'To fix' sentence, or else the first sentence after the verdict line; one line, short."""
     text = body.replace("\r", "")
     m = re.search(r"To fix:?\s*(.+)", text)
-    reason = m.group(1) if m else (text.split("\n", 2)[2] if text.count("\n") >= 2 else text)
+    v = VERDICT.match(text)
+    reason = m.group(1) if m else text[v.end():] if v else text
+    # Drop what follows the words on the verdict line: the stars, "at <sha>", a "(head <sha>)" or "(Review-QA)".
+    reason = re.sub(r"\A[\s*:,]*(?:at\s+`?[0-9a-f]{7,40}`?)?[\s*]*(?:\([^)\n]{0,60}\))?[\s*:,.]*", "", reason)
     reason = re.sub(r"\s+", " ", reason).strip()
     return reason[:220] + ("..." if len(reason) > 220 else "")
 
@@ -297,16 +304,19 @@ def collect(days: int) -> dict:
     prefs = pages("preferences")
     hits: dict[str, set[int]] = {}
     unmatched: list[tuple[int, str]] = []
-    for c in gh_pages(f"repos/{REPO}/issues/comments?since={since}&sort=created&direction=asc"):
+    # A busy day has several hundred comments, so the page limit grows with the days asked for (issue 4245: ten
+    # pages in all stopped a 13 day read after its first week).
+    for c in gh_pages(f"repos/{REPO}/issues/comments?since={since}&sort=created&direction=asc", limit=10 * max(1, days)):
         body = c.get("body") or ""
-        if not VERDICT.search(body[:200]):
+        verdict = VERDICT.match(body)
+        if not verdict:
             continue
         if (c.get("created_at") or "") < since:
             continue
         pr = int(c["issue_url"].rsplit("/", 1)[1])
         # Match on what must change: from "To fix" on, else everything after the verdict line (not the praise).
         fix = re.search(r"To fix", body)
-        part = body[fix.start():] if fix else body.partition("\n")[2]
+        part = body[fix.start():] if fix else body[verdict.end():]
         names = [p["name"] for p in rec if matched_words(p, part)]
         for name in names:
             hits.setdefault(name, set()).add(pr)
@@ -434,6 +444,16 @@ def selftest() -> None:
         mine = [p["name"] for p in area_prefs(prefs, {area})]
         assert len(mine) <= 2, f"{area} reads {len(mine)} preference pages by default, at most 2: {mine}"
     assert issue_areas({"labels": [], "body": "### Area\nstore-art\n"}) == {"store-art"}
+    # Verdict wordings (issue 4245): every one Review-QA has used opens a verdict; an answer to one does not.
+    for opens in ("Review-QA: CHANGES NEEDED (head aa4d5db)\nOne fix.", "**Review-QA: CHANGES NEEDED** (9f33095)\n- x",
+                  "**CHANGES NEEDED** at 4091a16\nCode passes.", "Review-QA: **CHANGES NEEDED** (store text)\nTwo.",
+                  "Review-QA, head d7a1fe3c: CHANGES NEEDED, only for the merge."):
+        assert VERDICT.match(opens), opens
+    for other in ("Fixed the CHANGES NEEDED at d5.", "Review-QA: PASS at 1234567", "Run these before the PR; a "
+                  "**fail** miss is CHANGES NEEDED", "- Verdict match `Review-QA:\\s*CHANGES NEEDED` fits"):
+        assert not VERDICT.match(other), other
+    assert verdict_reason("**CHANGES NEEDED** at 4091a167e9 (Review-QA)\nOne fix: close the switch.") == \
+        "One fix: close the switch."
     for p in pages("recurring"):
         assert p["areas"] and p["match"], f"{p['name']} has no areas or match property"
     for line in check_lines():
