@@ -174,7 +174,7 @@ Derek picked it on the plan page (2026-11-27, q2-expansion2) and took these star
 
 | key | value | why | changed |
 |---|---|---|---|
-| `hotel.unlock` | 1,500 coins (50 on dev), a timed build of 20 min | The back door's coin unlock. The build card, timer and Finish now are the same as every other build | 2026-11-27 |
+| `hotel.unlock` | 1,500 coins (50 on dev), a timed build of 20 min (10 s with switch `hotelQuick`, issue 4188) | The back door's coin unlock. The build card, timer and Finish now are the same as every other build | 2026-11-27 |
 | `hotel.rooms` | 2 at the unlock; room 3 is 3,000 coins and 30 min, room 4 is 8,000 coins and 1 h | More rooms make a long goal | 2026-11-27 |
 | `hotel.stay` | 1 h, 4 h or 8 h, picked at check in | Picking a stay before leaving and coming back to collect is the day 2 reason to return | 2026-11-27 |
 | `hotel.pay` | 60, 200 or 360 coins × rarity (Common 1, Uncommon 1.25, Rare 1.5, Epic 2, Legendary 3) | Pays out at check out, even offline; less an hour than washing by hand, so playing stays best | 2026-11-27 |
@@ -285,7 +285,7 @@ Derek 2026-12-08: "make sure the goals actually follow the milestones that peopl
 | 13 | Jo level 2 (200) | about 20 min | Level up Jo | 60 | | |
 | 14 | Spa Tier 2 (2,500, 5 min), needs the Second Tub, Wood Counter and Waiting Chairs | 30 to 60 min | Reach Spa Tier 2 (done when finished) | 150 | 7 Spa Tier 2 | |
 | 15 | Third Tub (1,000), a tier 2 build | after 14 | Build the Third Tub (done when finished) | 100 | | |
-| 16 | Cat Hotel (1,500, 20 min), behind the Third Tub (switch `hotelEarly`, issue 4000: open at Spa Tier 2 alone, so it can come right after 14) | after 15 | Open the Cat Hotel | 200 | 8 Cat Hotel Open | |
+| 16 | Cat Hotel (1,500, 20 min; 10 s with `hotelQuick`), behind the Third Tub (switch `hotelEarly`, issue 4000: open at Spa Tier 2 alone, so it can come right after 14) | after 15 | Open the Cat Hotel | 200 | 8 Cat Hotel Open | |
 | 17 | Sam (1,200) | about 1 to 2 h | Hire Sam | 150 | 9 100 Cats Washed about here | |
 | 18 | Three of one pet fused | day 2 or later | Fuse three pets | 150 | | |
 | 19 | Return gift, the next day | day 2 | Wash 20 cats | 100 | | |

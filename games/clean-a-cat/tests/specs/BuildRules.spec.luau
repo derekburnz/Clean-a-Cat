@@ -471,6 +471,81 @@ return function()
 			expect(s.builds.station).to.equal(nil)
 		end)
 	end)
+	describe("hotelQuick (issue 4188)", function()
+		local FinishRules = require(game:GetService("ReplicatedStorage").Shared.FinishRules)
+		local function off(_flag: string): boolean
+			return false
+		end
+		local function quick(flag: string): boolean
+			return flag == BuildRules.HOTEL_QUICK_FLAG
+		end
+		local function all(_flag: string): boolean
+			return true
+		end
+
+		it("builds the Cat Hotel in 10 seconds with the switch on, and only the hotel", function()
+			expect(BuildRules.HOTEL_QUICK_SECONDS).to.equal(10)
+			expect((BuildRules.item("CatHotel", off) :: BuildRules.Item).seconds).to.equal(20 * 60)
+			expect((BuildRules.item("CatHotel", nil) :: BuildRules.Item).seconds).to.equal(20 * 60)
+			local hotel = BuildRules.item("CatHotel", quick) :: BuildRules.Item
+			expect(hotel.seconds).to.equal(10)
+			expect(hotel.price).to.equal(1500)
+			expect((BuildRules.item("CatHotel", all) :: BuildRules.Item).seconds).to.equal(10)
+			expect((BuildRules.item("HotelRoom3", all) :: BuildRules.Item).seconds).to.equal(30 * 60)
+			expect((BuildRules.item("HotelRoom4", all) :: BuildRules.Item).seconds).to.equal(3600)
+		end)
+
+		it("never shows a Finish now price on the 10 second build", function()
+			expect(FinishRules.tier(BuildRules.HOTEL_QUICK_SECONDS, off)).to.equal(nil)
+			expect(FinishRules.tier(BuildRules.HOTEL_QUICK_SECONDS, all)).to.equal(nil)
+		end)
+
+		it("ends a hotel build that was running with the old time 10 seconds from now", function()
+			local s: BuildRules.State = {
+				coins = 0,
+				stations = {},
+				builds = {
+					room = { item = "CatHotel", endsAt = 1000 + 20 * 60 },
+					station = { item = "Counter1", endsAt = 1000 + 5 * 60 },
+				},
+			}
+			expect(BuildRules.shortenHotel(s, 1100, off)).to.equal(false)
+			expect(s.builds.room.endsAt).to.equal(1000 + 20 * 60)
+			expect(BuildRules.shortenHotel(s, 1100, quick)).to.equal(true)
+			expect(s.builds.room.endsAt).to.equal(1110)
+			expect(s.builds.station.endsAt).to.equal(1000 + 5 * 60) -- another build keeps its time
+			expect(BuildRules.shortenHotel(s, 1105, quick)).to.equal(false) -- never later, never twice
+			expect(s.builds.room.endsAt).to.equal(1110)
+			expect(#BuildRules.finish(s, 1109)).to.equal(0)
+			expect(BuildRules.finish(s, 1110)[1]).to.equal("CatHotel")
+			expect(s.stations.CatHotel).to.equal(true)
+		end)
+
+		it("moves the Second Builder's hotel build too, and leaves one that is nearly done", function()
+			local s: BuildRules.State = {
+				coins = 0,
+				stations = {},
+				builds = { [BuildRules.EXTRA] = { item = "CatHotel", endsAt = 5000 } },
+			}
+			expect(BuildRules.shortenHotel(s, 1000, quick)).to.equal(true)
+			expect(s.builds[BuildRules.EXTRA].endsAt).to.equal(1010)
+			local near: BuildRules.State = {
+				coins = 0,
+				stations = {},
+				builds = { room = { item = "CatHotel", endsAt = 1004 } },
+			}
+			expect(BuildRules.shortenHotel(near, 1000, quick)).to.equal(false)
+			expect(near.builds.room.endsAt).to.equal(1004)
+		end)
+
+		it("starts a new hotel build with the short time", function()
+			local s: BuildRules.State = { coins = 1500, stations = {}, builds = {} }
+			expect(BuildRules.start(s, "CatHotel", 1000, function(flag: string): boolean
+				return flag == "catHotel" or flag == "expansionDoor" or flag == BuildRules.HOTEL_QUICK_FLAG
+			end)).to.equal(1500)
+			expect(s.builds.room.endsAt).to.equal(1010)
+		end)
+	end)
 	describe("anyTwoBuilds (issue 4049)", function()
 		local LiveFlags = require(game:GetService("ReplicatedStorage").Shared.LiveFlags)
 		-- the tubs and the Build catalogue: station builds a new spa can start

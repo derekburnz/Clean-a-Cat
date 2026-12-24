@@ -416,10 +416,33 @@ type IsOn = (flag: string) -> boolean
 
 -- Item `id` as the switches `isOn` make it (the VIP Room's price and time under tubBuilds, the Garden's 20 h under
 -- buildCatalogue), or nil.
+-- (switch hotelQuick, issue 4188; Derek 2026-12-23: "lower the cat hotel upgrade to 10 seconds it unlocks a fun part
+-- of the game that gets players to stay") with it on the Cat Hotel builds in HOTEL_QUICK_SECONDS, not 20 minutes. Its
+-- price stays, and so do the times of Hotel Room 3 and 4: the hotel opens with rooms 1 and 2, so they do not hold it.
+-- Under FinishRules.HIDE_UNDER, so the build never shows a Finish now price.
+BuildRules.HOTEL_QUICK_FLAG = "hotelQuick"
+BuildRules.HOTEL_QUICK_ID = "CatHotel"
+BuildRules.HOTEL_QUICK_SECONDS = 10
+
+local hotelQuick: Item? = nil
+local function quickHotel(base: Item): Item
+	local made = hotelQuick
+	if made == nil then
+		local copy = table.clone(base)
+		copy.seconds = BuildRules.HOTEL_QUICK_SECONDS
+		made = table.freeze(copy) :: Item
+		hotelQuick = made
+	end
+	return made
+end
+
 local function tuned(id: string, isOn: IsOn?): Item?
 	local base = BuildRules.ITEMS[id]
 	if base == nil then
 		return nil
+	end
+	if id == BuildRules.HOTEL_QUICK_ID and isOn and isOn(BuildRules.HOTEL_QUICK_FLAG) then
+		return quickHotel(base)
 	end
 	if id == "VipRoom" and isOn and isOn(BuildRules.TUBS_FLAG) then
 		return VIP_TUNED
@@ -553,6 +576,25 @@ function BuildRules.endInstant(state: State, isOn: IsOn): { string }
 		end
 	end
 	return ended
+end
+
+-- (hotelQuick) A Cat Hotel build started with the old time ends at most HOTEL_QUICK_SECONDS after `now`, so a build
+-- that was running when the switch went on does not keep its 20 minutes. Only ever moves an end time sooner. True
+-- when it moved one.
+function BuildRules.shortenHotel(state: State, now: number, isOn: IsOn): boolean
+	if not isOn(BuildRules.HOTEL_QUICK_FLAG) then
+		return false
+	end
+	local moved = false
+	local latest = now + BuildRules.HOTEL_QUICK_SECONDS
+	for _, slot in BuildRules.SLOTS do
+		local build = state.builds[slot]
+		if build and build.item == BuildRules.HOTEL_QUICK_ID and build.endsAt > latest then
+			state.builds[slot] = { item = build.item, endsAt = latest }
+			moved = true
+		end
+	end
+	return moved
 end
 
 -- Whether item `id` is in the game under the switches `isOn`: its own switches on and not hidden by others.
