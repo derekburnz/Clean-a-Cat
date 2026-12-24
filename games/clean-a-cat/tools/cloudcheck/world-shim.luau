@@ -1504,6 +1504,16 @@ function methods.GetServerTimeNow()
 	return os.clock()
 end
 function methods.Play() end
+-- ParticleEmitter:Emit. Every call is counted, and any instance's ShimEmits() reads the count, so a check can see
+-- that a burst played (finishcheck, issue 4142): the game's burst emitters hang under Workspace.Terrain, which this
+-- world does not have.
+local emitted = 0
+function methods.Emit()
+	emitted += 1
+end
+function methods.ShimEmits(): number
+	return emitted
+end
 function methods.Stop() end
 function methods.Pause() end
 function methods.Cancel() end

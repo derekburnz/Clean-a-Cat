@@ -17,6 +17,12 @@
 --                                                    bar drawn here moves on in place, nothing is drawn again
 --   BuildNow.building(icon)                          whether a running build's picture is `icon`
 --   BuildNow.onChanged(fn)                           fn() when the running builds change (the rows draw again)
+--   BuildNow.one()                                   (buildOne, issue 4141) whether the strip alone carries a
+--                                                    build's bar and its finish tap
+--   BuildNow.state(card, ready, width, height, word) (buildOne) a row's right end with no bar and no button: the
+--                                                    hammer and "Building", or the tick and "Ready"
+--   BuildNow.ready(pill, order, height, width, holder, look)   (buildOne) the strip's bar for a ready build: a
+--                                                    button laid out as a running card is
 --
 -- With the switch off nothing here runs: the callers ask BuildNow.on() or BuildNow.shows() first. The running
 -- builds come from HUD/BuildTracker's pills (BuildNow.tick), so a row or piece shows this way only once its build is
@@ -27,6 +33,7 @@ local TweenService = game:GetService("TweenService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local BuildNowRules = require(Shared:WaitForChild("BuildNowRules"))
+local BuildOneRules = require(Shared:WaitForChild("BuildOneRules"))
 local BuildTrackRules = require(Shared:WaitForChild("BuildTrackRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 
@@ -41,6 +48,7 @@ local FILL = Color3.fromHex("F0679C") -- pink: the part built (the old thin bar'
 local TILE = Color3.fromHex("8CC8F0") -- the Build window's picture tile
 local NAME_TEXT = 22 -- design px
 local TIME_TEXT = 26 -- design px: the time is the card's biggest word
+local STACK_TEXT = 20 -- design px: a ready bar's name over its words, when one line has no room (buildOne)
 local OUTLINE = 3 -- Kit.outlined's ink outline, each side
 local WORD_SLACK = 1.2 -- a phone draws words about 15% wider than TextService measures (issue 2483)
 local TILE_INSET = 5 -- design px between the card's rim and its picture
@@ -73,6 +81,12 @@ end
 -- Whether the build of `item` is running and known here, so its row draws the hammer and the bar.
 function BuildNow.shows(item: string): boolean
 	return latest[item] ~= nil and BuildNow.on()
+end
+
+-- (buildOne, issue 4141; Derek 2026-12-23: "just onl;y use the top one") whether the strip at the window's top is
+-- the one place a build's bar and its finish tap live.
+function BuildNow.one(): boolean
+	return BuildOneRules.on(LiveFlags.isOn)
 end
 
 local function frame(name: string, parent: Instance): Frame
@@ -145,8 +159,8 @@ end
 
 -- The hammer badge: a white disc with an ink edge and the Build button's hammer, `side` design px across. The mark
 -- for "being built", the same on the card, the row and the Spa Level piece. Returns the disc.
-function BuildNow.badge(parent: Instance, side: number): Frame
-	local disc = frame("Hammer", parent)
+function BuildNow.badge(parent: Instance, side: number, tick: boolean?): Frame
+	local disc = frame(if tick then "Tick" else "Hammer", parent)
 	disc.Size = UDim2.fromOffset(side, side)
 	disc.BackgroundTransparency = 0
 	disc.BackgroundColor3 = Kit.WHITE
@@ -156,7 +170,8 @@ function BuildNow.badge(parent: Instance, side: number): Frame
 	art.AnchorPoint = Vector2.new(0.5, 0.5)
 	art.Position = UDim2.fromScale(0.5, 0.5)
 	art.Size = UDim2.fromScale(0.78, 0.78)
-	Icons.draw(BuildNowRules.ICON, art)
+	-- (buildOne) the same disc with a tick: a build whose time is up
+	Icons.draw(if tick then BuildOneRules.READY_ICON else BuildNowRules.ICON, art)
 	return disc
 end
 
@@ -381,6 +396,197 @@ function BuildNow.column(
 	bar.LayoutOrder = 2
 	return width + 8
 end
+
+-- (buildOne, issue 4141) A build's row with nothing of its own to watch or press, where its button was: the hammer
+-- and "Building" while it is built, the tick and "Ready" once its time is up. The bar, the time and the finish tap
+-- are the strip's alone. A picture and a word, nothing pressable. `width` and `height` in design px (the button's
+-- own room), `word` the word's size. Returns the room it takes at the row's right end.
+function BuildNow.state(
+	card: Instance,
+	ready: boolean,
+	width: number,
+	height: number,
+	word: number
+): number
+	local says = if ready then BuildOneRules.READY_WORD else BuildNowRules.WORD
+	local wordSize: number = math.min(word, math.max(8, height - 26))
+	local badgeSide = math.min(wordSize + 14, height)
+	local wordWide = math.min(math.ceil(measure(says, wordSize)), width - badgeSide - 6)
+	local line = frame("State", card)
+	line.AnchorPoint = Vector2.new(1, 0.5)
+	line.Position = UDim2.fromScale(1, 0.5)
+	line.Size = UDim2.fromOffset(badgeSide + 6 + wordWide, badgeSide)
+	line:SetAttribute("Says", says)
+	local badge = BuildNow.badge(line, badgeSide, ready)
+	badge.AnchorPoint = Vector2.new(0, 0.5)
+	badge.Position = UDim2.fromScale(0, 0.5)
+	local label = Instance.new("TextLabel")
+	label.Name = "Word"
+	label.BackgroundTransparency = 1
+	label.AnchorPoint = Vector2.new(1, 0.5)
+	label.Position = UDim2.fromScale(1, 0.5)
+	label.Size = UDim2.fromOffset(wordWide, badgeSide)
+	label.Font = Kit.FONT
+	label.TextColor3 = if ready then Kit.TICK_STRONG else Kit.INK
+	label.TextXAlignment = Enum.TextXAlignment.Left
+	label.Text = says
+	Kit.minText(label)
+	Kit.shrinkToFit(label, wordSize)
+	label.Parent = line
+	return badgeSide + 6 + wordWide + 8
+end
+
+export type ReadyLook = {
+	fill: Color3, -- the bar's green
+	edge: Color3, -- its rim, and the picture's
+	rim: number, -- the rim's thickness
+	arrow: string?, -- HUD/Icons: the picture that bobs at the far end, pointing back at the words; nil for none
+	turn: number, -- the arrow picture's rotation so that it points left
+	bob: number, -- design px it moves toward the words
+}
+
+-- (buildOne, issue 4141; Derek 2026-12-23: "make the finish bar the full thing (like how the building in progress bar
+-- shows)") The strip's bar for a build whose time is up, laid out as a running build's card is: its picture with a
+-- tick on the corner, its name, and at the far end the tick and "Tap to finish" in the card's big words, then the
+-- arrow that bobs toward them. Unlike the card it is a button: the one tap that finishes the build (the caller
+-- connects it). `width` and `height` in design px; the colours and the arrow are the caller's (HUD/BuildTracker's
+-- ready pill wears the same).
+function BuildNow.ready(
+	pill: Pill,
+	order: number,
+	height: number,
+	width: number,
+	holder: Instance,
+	look: ReadyLook
+): TextButton
+	local button = Instance.new("TextButton")
+	button.Name = `Pill_{pill.slot}`
+	button.Text = ""
+	button.AutoButtonColor = true
+	button.LayoutOrder = order
+	button.Size = UDim2.fromOffset(width, height)
+	button.BackgroundColor3 = look.fill
+	button.BorderSizePixel = 0
+	button:SetAttribute("Says", `{pill.name}, {pill.say}`)
+	Kit.corner(button, UDim.new(0, math.floor(height / 2)))
+	local edge = Kit.stroke(button, look.rim)
+	edge.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	edge.Color = look.edge
+
+	local tileSide = height - TILE_INSET * 2
+	local tile = frame("Tile", button)
+	tile.AnchorPoint = Vector2.new(0, 0.5)
+	tile.Position = UDim2.new(0, TILE_INSET, 0.5, 0)
+	tile.Size = UDim2.fromOffset(tileSide, tileSide)
+	tile.BackgroundTransparency = 0
+	tile.BackgroundColor3 = Kit.WHITE
+	Kit.corner(tile, UDim.new(1, 0))
+	Kit.stroke(tile, 2)
+	local art = frame("Art", tile)
+	art.AnchorPoint = Vector2.new(0.5, 0.5)
+	art.Position = UDim2.fromScale(0.5, 0.5)
+	art.Size = UDim2.fromScale(0.8, 0.8)
+	Icons.draw(pill.icon, art)
+	local count = pill.count
+	if count then
+		local number = Instance.new("TextLabel")
+		number.Name = "Count"
+		number.Position = UDim2.fromOffset(-4, -4)
+		number.Size = UDim2.fromOffset(tileSide // 2, tileSide // 2)
+		number.BackgroundColor3 = Kit.INK
+		number.TextColor3 = Kit.WHITE
+		number.Font = Kit.FONT
+		number.TextSize = 16
+		number.Text = tostring(count)
+		number.ZIndex = 3
+		Kit.minText(number)
+		Kit.corner(number, UDim.new(1, 0))
+		number.Parent = tile
+	end
+	-- the tick on the picture's lower corner, where a running card wears its hammer
+	local badge = BuildNow.badge(tile, math.floor(tileSide * BADGE_SHARE), true)
+	badge.AnchorPoint = Vector2.new(1, 1)
+	badge.Position = UDim2.new(1, 6, 1, TILE_INSET - 1)
+	badge.ZIndex = 3
+
+	local left = TILE_INSET + tileSide + WORDS_GAP
+	local endRoom = math.ceil(height * END_ROOM)
+	local picture = look.arrow
+	local arrowSide = if picture then tileSide - 6 else 0
+	local arrowRoom = if picture then arrowSide + look.bob + WORDS_GAP else 0
+	local room = math.max(0, width - left - endRoom - arrowRoom)
+	local nameNeeds = measure(pill.name, NAME_TEXT) + WORDS_GAP
+	local sayNeeds = measure(pill.say, TIME_TEXT)
+	local stacked = not BuildOneRules.oneLine(room, nameNeeds, sayNeeds)
+	if
+		stacked
+		and picture
+		and math.max(measure(pill.name, STACK_TEXT), measure(pill.say, STACK_TEXT)) > room
+	then
+		-- a narrow bar with a long name: the words come first, so the arrow gives them its room (the gold rim and
+		-- the tick still mark the bar)
+		picture = nil
+		arrowRoom = 0
+		room = math.max(0, width - left - endRoom)
+	end
+	local name = outlined("Name", button, NAME_TEXT)
+	name.TextXAlignment = Enum.TextXAlignment.Left
+	name.Text = pill.name
+	local say = outlined("Say", button, TIME_TEXT)
+	say.Text = pill.say
+	if not stacked then
+		local nameWide, sayWide = BuildNowRules.split(room, nameNeeds, sayNeeds)
+		name.AnchorPoint = Vector2.new(0, 0.5)
+		name.Position = UDim2.new(0, left, 0.5, 0)
+		name.Size = UDim2.new(0, math.max(0, nameWide - WORDS_GAP), 1, 0)
+		say.AnchorPoint = Vector2.new(1, 0.5)
+		say.Position = UDim2.new(1, -(endRoom + arrowRoom), 0.5, 0)
+		say.Size = UDim2.new(0, sayWide, 1, 0)
+		say.TextXAlignment = Enum.TextXAlignment.Right
+	else
+		-- no room for both on one line (a ready bar beside a running card, a phone): the name over the words, as
+		-- the pill it replaces had them, so neither is cut short
+		local half = (height - 8) // 2
+		name.Position = UDim2.fromOffset(left, 4)
+		name.Size = UDim2.fromOffset(room, half)
+		say.Position = UDim2.fromOffset(left, 4 + half)
+		say.Size = UDim2.fromOffset(room, half)
+		say.TextXAlignment = Enum.TextXAlignment.Left
+		Kit.shrinkToFit(name, STACK_TEXT)
+		Kit.shrinkToFit(say, STACK_TEXT)
+	end
+	if picture then
+		local arrow = frame("Nudge", button)
+		arrow.AnchorPoint = Vector2.new(1, 0.5)
+		arrow.Position = UDim2.new(1, -endRoom, 0.5, 0)
+		arrow.Size = UDim2.fromOffset(arrowSide, arrowSide)
+		arrow.Rotation = look.turn
+		Icons.draw(picture, arrow)
+		if not Comfort.reducedMotion() then
+			local bob = TweenService:Create(
+				arrow,
+				TweenInfo.new(0.6, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
+				{ Position = UDim2.new(1, -endRoom - look.bob, 0.5, 0) }
+			)
+			bob:Play()
+			-- (issue 4031) the strip is drawn again on every change: an endless tween goes with its arrow
+			arrow.Destroying:Connect(function()
+				bob:Cancel()
+			end)
+		end
+	end
+	button.Parent = holder
+	return button
+end
+
+-- (buildOne) A ready row's small line without its finish words (BuildOneRules.readySay), and the words a card says
+-- in place of a bar or a button of its own.
+function BuildNow.readySay(say: string): string
+	return BuildOneRules.readySay(say)
+end
+
+BuildNow.WORD = BuildNowRules.WORD
+BuildNow.READY_WORD = BuildOneRules.READY_WORD
 
 -- A running row's small line without its countdown, which the row's bar carries (BuildNowRules.rowSay).
 function BuildNow.rowSay(say: string): string

@@ -160,6 +160,14 @@ function ShopController.Start()
 			show(CrateRules.SHOP_KIND)
 		elseif kind == "starter" and starter() ~= nil then
 			UI.open(StarterViewRules.WINDOW)
+		elseif
+			kind == StarterViewRules.BUY_KIND
+			and LiveFlags.isOn(StarterViewRules.BUY_NOW_FLAG)
+			and starter() ~= nil
+		then
+			-- (starterBuyNow, issue 4139) the card's price: the request Get pack sends. The server checks the offer
+			-- and what is owned again and opens Roblox's prompt, the player's real confirm
+			Remotes.event("RequestStarter"):FireServer()
 		elseif kind == "catpass" and LiveFlags.isOn(StoreTabRules.CATPASS_FLAG) then
 			UI.open("CatPass")
 		elseif kind == "thankyou" and thankYou and thankYouPrice() ~= nil then

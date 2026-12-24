@@ -70,6 +70,31 @@ function ToastRules.crateKind(text: string): string
 	return "normal"
 end
 
+-- (switch cratePopOnce, issue 4137) Derek, 2026-12-23, on the daily gift's prize pop up: "after clicking claim it pops
+-- up twice its repetitive only needs 1". A new player's first crate came from the Daily card: the claim's own pop up
+-- showed the crate ("Royal Crate!", "Day 1"), then the first crate's line showed the same crate in a second one. With
+-- the switch on, the first crate's line stays away when a claim's notice just named a crate; the Pets button's red
+-- "!" still says where it is. CrateController waits ONCE_WAIT for the claim's notice, which may land a moment after
+-- the crate itself.
+ToastRules.ONCE_FLAG = "cratePopOnce"
+ToastRules.ONCE_WAIT = 0.5 -- seconds the first crate's line waits for a claim's notice
+ToastRules.ONCE_WINDOW = 3 -- a claim's notice this many seconds old or newer already showed the crate
+
+-- (cratePopOnce) Whether notice `text` is a claim's reward that names a crate. `claim` is RewardBurstRules.isClaim
+-- for it; a warning and the first crate's own line never are.
+function ToastRules.crateClaim(text: string, kind: ("info" | "warning")?, claim: boolean): boolean
+	if not claim or kind == "warning" or text == ToastRules.FIRST_CRATE then
+		return false
+	end
+	return string.find(string.lower(text), "crate", 1, true) ~= nil
+end
+
+-- (cratePopOnce) Whether the first crate's line still shows, `claimAgo` seconds after the last claim notice that
+-- named a crate (math.huge for none).
+function ToastRules.firstCrateDue(claimAgo: number, on: boolean): boolean
+	return not (on and claimAgo >= 0 and claimAgo <= ToastRules.ONCE_WINDOW)
+end
+
 -- (popRight) Whether the first crate's line stays away: a window that opens crates is already up.
 function ToastRules.needless(text: string, crateOpen: boolean, on: boolean): boolean
 	return on and crateOpen and text == ToastRules.FIRST_CRATE

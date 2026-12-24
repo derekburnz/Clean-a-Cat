@@ -54,6 +54,24 @@ return function()
 			expect(BuildScene.ghostFade(5, 10) > BuildScene.GHOST_SEE).to.equal(true)
 			expect(BuildScene.ghostFade(0, 0)).to.equal(1)
 		end)
+		it("lights the landed pieces step by step, then fades (finishShow)", function()
+			local fill0, outline0 = BuildScene.litAt(0, 8, 0)
+			expect(fill0).to.equal(1)
+			expect(outline0).to.equal(1)
+			local was = 1
+			for landed = 1, 8 do
+				local fill = BuildScene.litAt(landed, 8, 0)
+				expect(fill < was).to.equal(true) -- it only grows: never a blink
+				was = fill
+			end
+			local fill, outline = BuildScene.litAt(8, 8, 0)
+			expect(math.abs(fill - BuildScene.LIT_FILL) < 1e-6).to.equal(true)
+			expect(math.abs(outline - BuildScene.LIT_OUTLINE) < 1e-6).to.equal(true)
+			local fillOut, outlineOut = BuildScene.litAt(8, 8, 1)
+			expect(fillOut).to.equal(1)
+			expect(outlineOut).to.equal(1)
+			expect(BuildScene.litAt(3, 0, 0)).to.equal(1)
+		end)
 	end)
 
 	describe("the ghosts", function()

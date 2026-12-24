@@ -1,0 +1,13 @@
+--!strict
+-- finishShow (issue 4142; Derek, 2026-12-23: "the first build tub upgrade shows nothing dropping in or highlighting
+-- when landing and no builder hitting animation to finish"): the finish of a build that plays at a real thing (the
+-- Second, Third and Fourth Tub at the player's own wash tub, sceneReal) always shows. (1) The finish scene of a build
+-- the player tapped also plays before the first session's tutorial mark (2:45 of play): before, a new save's first
+-- build ended with nothing at all. (2) The tub drops in: a copy of the player's own tub falls piece by piece with a
+-- dust puff and a thud at each landing and lights up a step with each piece, while the builder hammers; the real tub
+-- is hidden on this device for those seconds and shown again as the scene ends or is skipped. (3) When no camera
+-- scene can play (Reduced Motion, a wash in progress, another scene, no clear camera spot) the thing still sparkles,
+-- glows and shows its pill; a finish tapped during a wash waits for the wash to end. Needs buildScene, sceneSure and
+-- sceneReal. Client only: Effects/BuildScene (canPlay, calmFinish, standIn, veilReal, litAt). Checked end to end by
+-- tools/cloudcheck/finishcheck. First session, so off by default.
+return { default = "off" }

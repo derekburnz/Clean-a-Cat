@@ -150,6 +150,10 @@ BuildScene.REAL_DROP = 3 -- (sceneReal) studs of room framed over a thing that i
 BuildScene.REAL_PUFFS = 4 -- (sceneReal) dust puffs and thuds while the builder works at it
 BuildScene.VISIT_FOLDER = "PH_SpaPrototype" -- (sceneReal) ScrubController's folder: the player's own wash tub is in it
 BuildScene.TUB_NAME = "CleanACat_Station_Tub" -- (sceneReal) the wash tub's name, whatever its look (ScrubController)
+BuildScene.SHOW_FLAG = "finishShow" -- (issue 4142) the first build's finish always shows: see the switch file
+BuildScene.WASH_WAIT = 90 -- (finishShow) seconds a finish tapped during a wash waits for the wash to end
+BuildScene.LIT_FILL = 0.7 -- (finishShow) the landed pieces' light when all have landed: Highlight FillTransparency
+BuildScene.LIT_OUTLINE = 0.3 -- and OutlineTransparency (as Effects.glow)
 BuildScene.LEVEL_DEPTH = 4 -- (sceneSure) studs deep the spa's front is, as the box the level scene must show
 BuildScene.LEVEL_TURNS = table.freeze({ 0, 15, -15, 30, -30, 45, -45, 60, -60 }) :: { number } -- (sceneSure) degrees
 
@@ -219,6 +223,17 @@ function BuildScene.ghostFade(landed: number, n: number): number
 	end
 	local share = math.clamp(landed / n, 0, 1)
 	return BuildScene.GHOST_SEE + (1 - BuildScene.GHOST_SEE) * share
+end
+
+-- (finishShow, issue 4142) The light on the pieces that have landed: a Highlight's fill and outline transparency with
+-- `landed` of `n` pieces in, `camOut` (0 to 1) of the way through the camera's way back. It only grows as pieces land
+-- (a step per landing, never a blink) and fades as the scene ends. Pure.
+function BuildScene.litAt(landed: number, n: number, camOut: number): (number, number)
+	if n <= 0 or landed <= 0 then
+		return 1, 1
+	end
+	local share = math.clamp(landed / n, 0, 1) * (1 - math.clamp(camOut, 0, 1))
+	return 1 - (1 - BuildScene.LIT_FILL) * share, 1 - (1 - BuildScene.LIT_OUTLINE) * share
 end
 
 export type Leg = { from: Vector3, to: Vector3, at: number, walk: number }
@@ -449,6 +464,7 @@ export type Subject = {
 	size: Vector3,
 	icon: string?,
 	gain: string?,
+	drops: boolean?, -- (finishShow) a copy of `model` drops in piece by piece while the real one is hidden
 	place: boolean?, -- (sceneEach) a place with no model of its own (a desk spot): `model` is nil by design
 	-- (wallpaperOn) a thing too wide to frame whole (a room's wallpaper): the stretches of it a shot may frame.
 	-- `box` and `size` are the first of them
@@ -570,6 +586,96 @@ end
 
 -- Where build `id`'s model stands in the player's plot and what it is: one entry for a station, one per spot for a
 -- catalogue piece (the Rinser on each tub). Empty for a build with no model of its own.
+-- (finishShow, issue 4142) A copy of a real thing as the player sees it now, to drop in piece by piece in its finish
+-- scene: anchored, touches and taps nothing, no scripts, sounds, lights, particles, beams or signs, and without the
+-- parts that are hidden on this device (ScrubController hides the pieces of the tub looks not worn) or see-through.
+local function standIn(real: Model): Model?
+	local was = real.Archivable
+	real.Archivable = true
+	local ok, made = pcall(function(): Instance
+		return real:Clone()
+	end)
+	real.Archivable = was
+	if not ok or not (made and made:IsA("Model")) then
+		return nil
+	end
+	local copy = made :: Model
+	local theirs = real:GetDescendants()
+	local ours = copy:GetDescendants()
+	local paired = #theirs == #ours -- a part that may not be copied shifts the lists: then only its own look counts
+	local gone: { Instance } = {}
+	for i, d in ours do
+		if d:IsA("BasePart") then
+			local p = d :: BasePart
+			local source: Instance? = if paired then theirs[i] else nil
+			local hidden = p.Transparency >= 0.99
+				or (
+					source ~= nil
+					and source:IsA("BasePart")
+					and (source :: BasePart).LocalTransparencyModifier >= 0.99
+				)
+			if hidden then
+				table.insert(gone, d)
+			else
+				p.Anchored = true
+				p.CanCollide = false
+				p.CanQuery = false
+				p.CanTouch = false
+			end
+		elseif
+			d:IsA("ProximityPrompt")
+			or d:IsA("Script")
+			or d:IsA("LocalScript")
+			or d:IsA("ModuleScript")
+			or d:IsA("Sound")
+			or d:IsA("Light")
+			or d:IsA("ParticleEmitter")
+			or d:IsA("Beam")
+			or d:IsA("Trail")
+			or d:IsA("BillboardGui")
+			or d:IsA("Highlight")
+		then
+			table.insert(gone, d)
+		end
+	end
+	for _, d in gone do
+		d:Destroy()
+	end
+	return copy
+end
+
+-- (finishShow) Hides a real thing on this device while its copy plays, particles and beams too; the function it
+-- returns puts everything back as it was.
+local function veilReal(real: Model): () -> ()
+	local seen: { [BasePart]: number } = {}
+	local ran: { [Instance]: boolean } = {}
+	for _, d in real:GetDescendants() do
+		if d:IsA("BasePart") then
+			local part = d :: BasePart
+			seen[part] = part.LocalTransparencyModifier
+			part.LocalTransparencyModifier = 1
+		elseif d:IsA("ParticleEmitter") or d:IsA("Beam") or d:IsA("Trail") then
+			local fx = d :: any
+			if fx.Enabled == true then
+				ran[d] = true
+				fx.Enabled = false
+			end
+		end
+	end
+	return function()
+		for part, was in seen do
+			if part.Parent then
+				part.LocalTransparencyModifier = was
+			end
+		end
+		for fx in ran do
+			if fx.Parent then
+				(fx :: any).Enabled = true
+			end
+		end
+	end
+end
+
 local function sourcesFor(
 	id: string,
 	plot: Model,
@@ -953,6 +1059,7 @@ function BuildScene.subjectOf(id: string): Subject?
 			size = size,
 			icon = "Coins",
 			gain = `+{BuildRules.TUB_HAND_BONUS} a cat`,
+			drops = isOn(BuildScene.SHOW_FLAG),
 		}
 	end
 	if isOn(BuildScene.EACH_FLAG) then
@@ -1060,12 +1167,13 @@ local function cameraFree(): Camera?
 	return camera
 end
 
-local function canPlay(): boolean
+-- `early` (finishShow): a build's finish the player tapped also plays before the tutorial's end mark.
+local function canPlay(early: boolean?): boolean
 	local player = Players.LocalPlayer
 	return not playing
 		and not BuildMoment.busy()
 		and player ~= nil
-		and player:GetAttribute(BuildMoment.TUTORIAL_DONE) == true
+		and (early == true or player:GetAttribute(BuildMoment.TUTORIAL_DONE) == true)
 		and not BuildMoment.inWash()
 		and cameraFree() ~= nil
 end
@@ -1562,6 +1670,48 @@ function BuildScene.subjectShot(
 	return nil
 end
 
+-- (finishShow, issue 4142) The finish with no camera scene, for a build that is finished at a real thing: the thing
+-- sparkles, glows and says what it now gives, with a thud. Played when the scene cannot be (Reduced Motion, a wash in
+-- progress, another scene playing, no clear camera spot), so the build the player waited for never ends with nothing.
+-- A finish tapped during a wash waits for the wash to end: nothing plays over the minigame.
+local function calmFinish(id: string)
+	task.spawn(function()
+		local limit = os.clock() + BuildScene.WASH_WAIT
+		while BuildMoment.inWash() and os.clock() < limit do
+			task.wait(0.25)
+		end
+		if BuildMoment.inWash() then
+			return
+		end
+		local subject = BuildScene.subjectOf(id)
+		if subject == nil then
+			return
+		end
+		local box, size = subject.box, subject.size
+		local onWall = subject.parts ~= nil
+		Effects.burst(
+			BuildScene.SPARKLE,
+			if onWall then box.Position else box.Position + Vector3.yAxis * (size.Y / 2 + 0.6)
+		)
+		if subject.model then
+			Effects.glow(subject.model, 1.2)
+			local sounding = subject.model:FindFirstChildWhichIsA("BasePart", true)
+			if sounding then
+				BuildMoment.audioPlay(BuildScene.THUD, sounding)
+			end
+		end
+		if subject.icon and subject.gain then
+			local up = if size.Y > 6 then size.Y * 0.2 else size.Y / 2 + 1.6
+			GainPop.show(
+				box.Position + Vector3.yAxis * up,
+				subject.icon,
+				subject.gain,
+				sceneFolder()
+			)
+		end
+	end)
+end
+
 local function playBuild(ghost: Ghost)
 	local camera = cameraFree()
 	if camera == nil then
@@ -1586,6 +1736,19 @@ local function playBuild(ghost: Ghost)
 	if subject then
 		box, size = subject.box, subject.size
 	end
+	-- (finishShow) the real thing drops in: a copy of it falls piece by piece, lighting up as each lands, while the
+	-- real one is hidden (from the moment the camera has its spot, further down)
+	local dropsIn: Model? = nil
+	if subject and subject.drops and subject.model then
+		local copy = standIn(subject.model)
+		if copy then
+			copy.Parent = solid
+			dropsIn = subject.model
+		end
+	end
+	local unveil: (() -> ())? = nil
+	local landedHolder: Model? = nil
+	local lit: Highlight? = nil
 	local parts = partsOf(solid)
 	table.sort(parts, function(a: BasePart, b: BasePart)
 		return a.Position.Y < b.Position.Y
@@ -1647,6 +1810,9 @@ local function playBuild(ghost: Ghost)
 		controlHold(false)
 		playing = false
 		BuildMoment.setBusy(false)
+		if ghost.real and isOn(BuildScene.SHOW_FLAG) then
+			calmFinish(ghost.id)
+		end
 		return
 	end
 	local view: Shot = found
@@ -1757,6 +1923,12 @@ local function playBuild(ghost: Ghost)
 				realSeen = true
 			end
 		end
+		if unveil then
+			unveil()
+		end
+		if lit then
+			lit:Destroy()
+		end
 		BuildMoment.giveBack(builder, borrowedAt ~= nil)
 		for _, p in parts do
 			if p.Parent then
@@ -1825,10 +1997,32 @@ local function playBuild(ghost: Ghost)
 					local land = origin[first].Position - Vector3.yAxis * (first.Size.Y / 2)
 					Effects.burst(BuildScene.DUST, land)
 					BuildMoment.audioPlay(BuildScene.THUD, first)
+					local holder: Model? = landedHolder
+					if holder then
+						-- (finishShow) the landed pieces light up, a step brighter with each landing
+						for k = span[1], span[2] do
+							if parts[k].Parent then
+								parts[k].Parent = holder
+							end
+						end
+						if lit == nil then
+							lit = Effects.highlight(
+								holder,
+								Color3.fromRGB(255, 250, 235),
+								Color3.fromRGB(255, 255, 255)
+							)
+						end
+					end
 				end
 			end
 		end
-		if subject then
+		local light: Highlight? = lit
+		if light then
+			local fill, outline = BuildScene.litAt(landedCount, n, beat.camOut)
+			light.FillTransparency = fill
+			light.OutlineTransparency = outline
+		end
+		if subject and dropsIn == nil then
 			-- (sceneReal) nothing falls in: a dust puff and a thud between the builder and the thing he works at,
 			-- on the beats the pieces would have landed
 			for j = 1, BuildScene.REAL_PUFFS do
@@ -1916,8 +2110,8 @@ local function playBuild(ghost: Ghost)
 				-- (sceneReal) the real thing glows and says what it now gives, as a picture and a short word. It is
 				-- looked up again: the server draws a door that opened, or a new tub, as a new model
 				local now = BuildScene.subjectOf(ghost.id) or subject
-				if now.model then
-					Effects.glow(now.model, 1.2)
+				if now.model and dropsIn == nil then
+					Effects.glow(now.model, 1.2) -- (finishShow) a thing that dropped in is lit already
 				end
 				if subject.icon and subject.gain then
 					-- over a thing a child can see over, inside the top of a tall one (a door)
@@ -1941,6 +2135,15 @@ local function playBuild(ghost: Ghost)
 					else box.Position + Vector3.yAxis * (size.Y / 2 + 1.4)
 			)
 		end
+	end
+	if dropsIn then
+		-- (finishShow) hidden only now, with the scene about to run: whatever stops the scene from here on ends in
+		-- `finish`, which shows the real thing again
+		local holder = Instance.new("Model")
+		holder.Name = "Landed"
+		holder.Parent = folder
+		landedHolder = holder
+		unveil = veilReal(dropsIn)
 	end
 	connection = RunService.PreRender:Connect(function()
 		local ok = xpcall(step, function(err: unknown)
@@ -2429,8 +2632,12 @@ local function onFinished(rawId: unknown)
 	readyIds[id] = nil
 	local function run(ghost: Ghost)
 		owned[id] = os.clock()
-		if Effects.reducedMotion() or not canPlay() then
+		local show = isOn(BuildScene.SHOW_FLAG)
+		if Effects.reducedMotion() or not canPlay(show) then
 			dropGhost(id)
+			if show and ghost.real then
+				calmFinish(id) -- (finishShow) no camera scene, but never nothing
+			end
 			return
 		end
 		local ok, err = pcall(function()

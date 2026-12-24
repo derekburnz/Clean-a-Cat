@@ -49,6 +49,7 @@ local TweenService = game:GetService("TweenService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local BellPillRules = require(Shared:WaitForChild("BellPillRules"))
 local BuildNowRules = require(Shared:WaitForChild("BuildNowRules"))
+local BuildOneRules = require(Shared:WaitForChild("BuildOneRules"))
 local BuildRules = require(Shared:WaitForChild("BuildRules"))
 local BuildTrackRules = require(Shared:WaitForChild("BuildTrackRules"))
 local FinishPillRules = require(Shared:WaitForChild("FinishPillRules"))
@@ -211,6 +212,28 @@ local function drawPill(
 		local rocks = rockNext
 		rockNext = false
 		return BuildNow.card(pill, order, height, width, into, rocks)
+	end
+	if into ~= nil and pill.ready and BuildNow.one() then
+		-- (buildOne, issue 4141; Derek 2026-12-23: "make the finish bar the full thing (like how the building in
+		-- progress bar shows)") a finished build in the strip: a bar laid out as a running card is, and still the
+		-- one button that finishes it
+		local lit = LiveFlags.isOn(NUDGE_FLAG)
+		local bar = BuildNow.ready(pill, order, height, width, into, {
+			fill = READY_FILL,
+			edge = if lit then NUDGE_GOLD else READY_EDGE,
+			rim = 3,
+			arrow = if not lit then nil elseif LiveFlags.isOn(ARROW_FLAG) then "Pointer" else "Hand",
+			turn = if LiveFlags.isOn(ARROW_FLAG) then 0 else -90,
+			bob = NUDGE_BOB,
+		})
+		local barKey = pill.key
+		bar.Activated:Connect(function()
+			local fn = onTap
+			if fn then
+				fn(barKey, true)
+			end
+		end)
+		return bar
 	end
 	local button = Instance.new("TextButton")
 	button.Name = `Pill_{pill.slot}`
@@ -541,14 +564,16 @@ local function redrawPin(pills: { BuildTrackRules.Pill })
 	if nowOn then
 		local pieces: { BuildNowRules.Piece } = {}
 		local anyRunning = false
+		local one = BuildNow.one() -- (buildOne, issue 4141) a finished build's bar takes the spare width too
 		for _, pill in shownPills do
 			local offer = if pill.ready then nil else offers[pill.key]
-			anyRunning = anyRunning or not pill.ready
+			local grows = BuildOneRules.grows(pill.ready, one)
+			anyRunning = anyRunning or grows
 			table.insert(pieces, {
 				width = width
 					+ (if offer then GAP + finishWidth else 0)
 					+ (if pill.key == bellKey then GAP + height else 0),
-				grows = not pill.ready,
+				grows = grows,
 			})
 		end
 		if anyRunning then
@@ -567,7 +592,7 @@ local function redrawPin(pills: { BuildTrackRules.Pill })
 	local key =
 		`{height}:{width}:{room}:{rows}:{finishWidth}:{LiveFlags.isOn(NUDGE_FLAG)}:{progressOn()}:{LiveFlags.isOn(
 			ARROW_FLAG
-		)}:{if nowOn then pinWidth else 0}`
+		)}:{if nowOn then pinWidth else 0}:{BuildNow.one()}`
 	local shape = key
 	for _, pill in shownPills do
 		key ..= `|{pill.slot}:{pill.name}:{pill.say}:{pill.ready}`

@@ -429,6 +429,16 @@ jobs:
         timeout-minutes: 5
         run: node buildercheck.mjs --selftest
 
+      # Issue 4142: the first build's finish plays from the server's BuildFinished to the last frame (camera scene,
+      # a builder who hammers, the tub dropping in and lit, the pill, everything put back), and its self test: with
+      # finishShow off a new save's finish must be reported as showing nothing.
+      - name: Finish check, the first build's finish shows
+        timeout-minutes: 4
+        run: node finishcheck.mjs
+      - name: Finish check self test
+        timeout-minutes: 4
+        run: node finishcheck.mjs --selftest
+
       # Issue 4031: the leak check with twenty rounds a case (see the job `quick`), and its self test: five cases
       # that pile up on purpose, one per count, must each be reported.
       - name: Leak check, menus opened and redrawn over and over (twenty rounds)

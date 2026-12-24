@@ -29,6 +29,7 @@ local Passes = require(Shared:WaitForChild("Passes"))
 local PlainWordsRules = require(Shared:WaitForChild("PlainWordsRules"))
 local SaleRules = require(Shared:WaitForChild("SaleRules"))
 local ShopViewRules = require(Shared:WaitForChild("ShopViewRules"))
+local StarterViewRules = require(Shared:WaitForChild("StarterViewRules"))
 local StoreTabRules = require(Shared:WaitForChild("StoreTabRules"))
 
 local ButtonInk = require(script.Parent:WaitForChild("ButtonInk"))
@@ -748,6 +749,24 @@ local function drawInfo(p: Parts, s: Sizes, width: number)
 	dim.BackgroundTransparency = 0.5
 	dim.Active = true
 	dim.ZIndex = 20
+	-- (tapOutBack, issue 4140) a tap on the dim beside the info card closes the card, back to the Shop under it, as
+	-- its Close does
+	local tapBack = LiveFlags.isOn(require(Shared:WaitForChild("WindowBackRules")).DIM_FLAG)
+	if tapBack then
+		local dimTap = Instance.new("TextButton")
+		dimTap.Name = "DimTap"
+		dimTap.Size = UDim2.fromScale(1, 1)
+		dimTap.BackgroundTransparency = 1
+		dimTap.AutoButtonColor = false
+		dimTap.Text = ""
+		dimTap.Selectable = false
+		dimTap.ZIndex = 20
+		dimTap.Parent = dim
+		dimTap.Activated:Connect(function()
+			infoKey = nil
+			redraw()
+		end)
+	end
 	local card = frame("Card", layer)
 	card.AnchorPoint = Vector2.new(0.5, 0.5)
 	card.Position = UDim2.fromScale(0.5, 0.5)
@@ -764,6 +783,30 @@ local function drawInfo(p: Parts, s: Sizes, width: number)
 	pad.Parent = card
 	local column = list(card, false, 8)
 	column.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	if tapBack then
+		-- (tapOutBack) a blank button behind the card, kept at the card's size, so a tap on the card's own blank
+		-- space never reaches the dim's button (a Frame, even an Active one, lets a tap through to a button below)
+		local sink = Instance.new("TextButton")
+		sink.Name = "Sink"
+		sink.AnchorPoint = Vector2.new(0.5, 0.5)
+		sink.Position = UDim2.fromScale(0.5, 0.5)
+		sink.BackgroundTransparency = 1
+		sink.AutoButtonColor = false
+		sink.Text = ""
+		sink.Selectable = false
+		sink.ZIndex = 20
+		sink.Parent = layer
+		local function follow()
+			local room = layer.AbsoluteSize
+			if room.X > 0 and room.Y > 0 then
+				sink.Size =
+					UDim2.fromScale(card.AbsoluteSize.X / room.X, card.AbsoluteSize.Y / room.Y)
+			end
+		end
+		card:GetPropertyChangedSignal("AbsoluteSize"):Connect(follow)
+		layer:GetPropertyChangedSignal("AbsoluteSize"):Connect(follow)
+		follow()
+	end
 	local title = words("Title", card, s.name + 4)
 	title.LayoutOrder = 1
 	title.ZIndex = 22
@@ -1011,6 +1054,19 @@ local function tellOther(kind: string, key: string)
 	end
 end
 
+-- (starterBuyNow, issue 4139) the "i" on a Starter Pack card: it opens the Starter Pack window, where every item and
+-- the worth line are. Nothing is drawn with the switch off.
+local function starterDot(entry: StoreTabRules.Entry, pic: GuiObject)
+	if not LiveFlags.isOn(StarterViewRules.BUY_NOW_FLAG) then
+		return
+	end
+	local dot = CrateOddsStrip.dot(pic, entry.name, function()
+		used("info")
+		tellOther(entry.kind, entry.key)
+	end)
+	dot:SetAttribute("Says", StarterViewRules.INFO_SAYS)
+end
+
 -- The card's button: a pass buys (Roblox's prompt), anything else opens its own window. A crate opens the crate
 -- window, where its chances show before its buy button (rule 9); the CatPass opens its window (one place to buy).
 -- `height` is the button's (already a tap's size), `textSize` its price's words.
@@ -1043,6 +1099,18 @@ local function entryButton(
 	end
 	local function open()
 		tellOther(entry.kind, entry.key)
+	end
+	if
+		entry.kind == "starter"
+		and entry.price ~= nil
+		and LiveFlags.isOn(StarterViewRules.BUY_NOW_FLAG)
+	then
+		-- (starterBuyNow, issue 4139) the price asks for Roblox's prompt at once; the "i" opens the window
+		local button = priceButton(card, parent, height, textSize, room, function()
+			tellOther(StarterViewRules.BUY_KIND, entry.key)
+		end)
+		button:SetAttribute("Says", StarterViewRules.cardBuySays(entry.name, entry.price))
+		return button
 	end
 	if entry.price ~= nil then
 		local button = priceButton(card, parent, height, textSize, room, open)
@@ -1130,6 +1198,8 @@ local function storeCard(
 			or entry.kind == "everypass"
 		then
 			infoDot(asCard(entry), pic)
+		elseif entry.kind == "starter" then
+			starterDot(entry, pic)
 		end
 		if entry.save and not entry.owned then
 			-- (allPasses) the saving in Robux and percent, under the name
@@ -1338,6 +1408,7 @@ local function drawLook(p: Parts, short: boolean, inner: number)
 		packs = storeExtras.packs,
 		tidyGrid = LiveFlags.isOn(StoreTabRules.GRID_FLAG),
 		boostsInPasses = LiveFlags.isOn(StoreTabRules.TRIM_FLAG),
+		starterInPasses = LiveFlags.isOn(StoreTabRules.STARTER_PASSES_FLAG),
 	}
 	local entries = if storeTab == StoreTabRules.FIRST
 		then StoreTabRules.featuredLook(input)
@@ -1370,6 +1441,9 @@ local function drawLook(p: Parts, short: boolean, inner: number)
 				CrateOddsStrip.dot(pic, entry.name, function()
 					tellOther(entry.kind, entry.key)
 				end)
+				return
+			elseif entry.kind == "starter" then
+				starterDot(entry, pic)
 				return
 			end
 			infoDot(asCard(entry), pic)
@@ -1441,6 +1515,7 @@ local function drawStore(p: Parts, short: boolean, inner: number)
 		packs = storeExtras.packs,
 		tidyGrid = LiveFlags.isOn(StoreTabRules.GRID_FLAG),
 		boostsInPasses = LiveFlags.isOn(StoreTabRules.TRIM_FLAG),
+		starterInPasses = LiveFlags.isOn(StoreTabRules.STARTER_PASSES_FLAG),
 	}
 	if storeTab == "Codes" then
 		drawCodes(scroll, st, cardsW)
@@ -1465,7 +1540,9 @@ local function drawStore(p: Parts, short: boolean, inner: number)
 		line.Size = UDim2.new(1, 0, 0, st.cardH)
 		list(line, true, st.gap)
 		for index, entry in row do
-			storeCard(entry, line, st, if entry.wide then cardsW - 14 else rowW, index, short)
+			-- a wide card has the whole row; (starterInPasses) two that share the top row have half each
+			local wideW = math.floor((cardsW - 14 - (#row - 1) * st.gap) / #row)
+			storeCard(entry, line, st, if entry.wide then wideW else rowW, index, short)
 		end
 	end
 	if #entries == 0 then

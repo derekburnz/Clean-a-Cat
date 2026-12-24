@@ -98,6 +98,21 @@ function WashScreenRules.ownMark(mark: unknown, on: boolean): boolean
 	return on and mark == true
 end
 
+-- Switch sudsHop (issue 4130; Derek 2026-12-23: in the tutorial "it kinda just blanks then he appears in the bathtub
+-- instead of the normal animation it shows when you do it with a customer cat later"). A customer's carried cat is a
+-- model straight under Workspace named CARRIED, which the wash screen never hides, so its hop into the tub shows as
+-- the camera glides in. The opening's kitten kept its asset's name (CleanACat_Cat_Suds_Dirty_Loaf) inside the
+-- opening's folder, so washStage counted it as a figure and hid it the moment the room appeared, part way through
+-- his hop: an empty tub until the server's kitten came. With the switch, OpeningController sets him down under the
+-- carried cat's name (heldName), straight under Workspace, and he is treated as a customer's cat is.
+WashScreenRules.SUDS_HOP_FLAG = "sudsHop"
+WashScreenRules.CARRIED = "CleanACat_CarriedCat" -- the player's own cat on its way into the tub (CarryController)
+
+-- (sudsHop) The name a held cat named `name` hops into the tub under: with the switch `on`, the carried cat's.
+function WashScreenRules.heldName(name: string, on: boolean): string
+	return if on then WashScreenRules.CARRIED else name
+end
+
 -- Is a Workspace or Terrain child named `name` one of the wash's own effects? With `stage` (switch washStage) a
 -- helper's or another figure's effects are not.
 function WashScreenRules.washFx(name: string, stage: boolean): boolean

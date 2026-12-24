@@ -447,7 +447,9 @@ def main(argv):
         for dirty in (False, True):
             if want(f"portrait_{name}{'_dirty' if dirty else ''}"):
                 print("ui:", portrait(name, mat, out, dirty))
-        if name not in cats.EXTRA_CATS:                # a picture per dirt level for the pick menu's cards
+        # a picture per dirt level for the pick menu's cards; the mascot too (issue 4131): his first wash's result
+        # card shows him as he came in
+        if name not in cats.EXTRA_CATS or name == "Suds":
             for level in range(1, dirt.LEVELS + 1):
                 if want(f"portrait_{name}_dirty{level}"):
                     print("ui:", portrait(name, mat, out, True, level))

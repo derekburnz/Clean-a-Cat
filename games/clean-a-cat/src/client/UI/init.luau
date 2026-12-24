@@ -711,10 +711,25 @@ function UI.init()
 				UI.open("Checkin")
 				return
 			end
+			-- (dailyGoal, issue 4136) during a goal whose Go opens a Rewards tab, the button opens that tab: "Claim a
+			-- check in gift" opened Play gifts when a play gift was the first reward ready. Required here, the file
+			-- is near its 200 locals.
+			local Rules = require(Shared:WaitForChild("RewardsOneRules"))
+			local GuideRules = require(Shared:WaitForChild("GuideRules"))
+			local step = GuideRules.stepNow(
+				Players.LocalPlayer:GetAttribute(GuideRules.AT_ATTRIBUTE),
+				LiveFlags.isOn
+			)
+			local want = if step
+				then Rules.goalTab(
+					require(Shared:WaitForChild("GuideViewRules")).go(step.id).window,
+					LiveFlags.isOn(Rules.GOAL_FLAG)
+				)
+				else nil
 			UI.open(SideButtons.rewardsPick(function(window: string): boolean
 				local shown = rewardShown[window]
 				return shown ~= nil and shown()
-			end))
+			end, want))
 		end)
 		-- the free cat's "!" while its tab shows: it is a reward ready whenever it is offered
 		local function giftAlert()
@@ -941,8 +956,8 @@ function UI.init()
 		padRecap()
 		task.delay(GamepadNav.SETTLE, padRecap) -- once Next cat has its size
 	end)
-	-- (windowBack, issue 2733) a child window closed by its X or B opens its parent again; a tap outside, another
-	-- window opening or a close from code (Open crate's reveal) does not
+	-- (windowBack, issue 2733) a child window closed by its X or B opens its parent again; a tap outside (unless
+	-- tapOutBack is on, issue 4140), another window opening or a close from code (Open crate's reveal) does not
 	local Window = require(script:WaitForChild("Window"))
 	for child in back.rules.PARENTS do
 		local frame: Frame? = windows[child]
@@ -960,12 +975,19 @@ function UI.init()
 					back.byB = nil
 				end
 				local pressed = shown:GetAttribute(Window.CLOSED_BY_X)
-				local byX =
-					back.rules.byX(if type(pressed) == "number" then pressed else nil, os.clock())
+				-- (tapOutBack, issue 4140) a tap on the dim outside goes back one step too
+				local tapped = shown:GetAttribute(Window.CLOSED_BY_DIM)
+				local oneStep = back.rules.oneStep(
+					byB,
+					if type(pressed) == "number" then pressed else nil,
+					if type(tapped) == "number" then tapped else nil,
+					os.clock(),
+					LiveFlags.isOn(back.rules.DIM_FLAG)
+				)
 				local parent: string? = back.parentOf[child]
 				local parentFrame: Frame? = if parent then windows[parent] else nil
 				if
-					not (byB or byX)
+					not oneStep
 					or parent == nil
 					or shown.Visible
 					or parentFrame == nil
@@ -975,6 +997,7 @@ function UI.init()
 					return
 				end
 				shown:SetAttribute(Window.CLOSED_BY_X, nil)
+				shown:SetAttribute(Window.CLOSED_BY_DIM, nil)
 				back.reopening = true
 				local tab = if parent == "Shop" then ShopWindow.lastTab() else nil
 				UI.open(parent)

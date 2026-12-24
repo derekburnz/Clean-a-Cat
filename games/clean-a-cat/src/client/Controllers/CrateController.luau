@@ -18,6 +18,7 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CrateRules = require(Shared:WaitForChild("CrateRules"))
 local CrateViewRules = require(Shared:WaitForChild("CrateViewRules"))
+local GiftOnceRules = require(Shared:WaitForChild("GiftOnceRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local Moments = require(Shared:WaitForChild("Moments"))
 local PlainWordsRules = require(Shared:WaitForChild("PlainWordsRules"))
@@ -84,6 +85,59 @@ local busy = false
 local petCount: number? = nil -- pets the server last said the player owns (the Pets remote); nil before it says
 local joinCount: number? = nil -- the first count this session: the pets owned before any crate opened here
 local rolled = 0 -- (petRoll) rolls played this session
+local giftCrateAt: number? = nil -- (giftOnce) when a gift roll last gave this player a crate (os.clock)
+
+-- (giftOnce) Hears each gift that gave a crate (its roll pop-up shows it). Hooked once, from the first draw with the
+-- switch on, so with the switch off nothing is connected.
+local giftHooked = false
+
+local function hearGifts()
+	if giftHooked or not LiveFlags.isOn(GiftOnceRules.FLAG) then
+		return
+	end
+	giftHooked = true
+	task.spawn(function()
+		local TownGiftRules = require(Shared:WaitForChild("TownGiftRules"))
+		Remotes.event(TownGiftRules.REMOTE).OnClientEvent:Connect(function(rawId: unknown)
+			local reward = TownGiftRules.byId(rawId)
+			if reward ~= nil and reward.crate ~= nil then
+				giftCrateAt = os.clock()
+			end
+		end)
+	end)
+end
+
+-- (cratePopOnce, issue 4137) when the last claim notice that named a crate came (the Daily card's "Day 1: Royal
+-- Crate!"): its pop up already showed the first crate, so the first crate's line stays away
+local crateClaimAt = -math.huge
+
+-- The first crate's line, saying where the crate is. It stays away when something else already showed that crate:
+-- (giftOnce, issue 4145) a gift's roll pop-up, or (cratePopOnce, issue 4137) a claim's prize pop up. With either
+-- switch on the line waits a moment first, since the gift's message or the claim's notice may land just after the
+-- crate; with both off it shows at once, as before.
+local function firstLine(kind: string)
+	local ToastRules = require(Shared:WaitForChild("ToastRules"))
+	local icon = CrateRules.icon(kind) -- (popRight) that crate's own picture
+	local gift = LiveFlags.isOn(GiftOnceRules.FLAG)
+	local claim = LiveFlags.isOn(ToastRules.ONCE_FLAG)
+	if not (gift or claim) then
+		UI.toast(FIRST_LINE, "info", icon)
+		return
+	end
+	local pause =
+		math.max(if gift then GiftOnceRules.WAIT else 0, if claim then ToastRules.ONCE_WAIT else 0)
+	task.delay(pause, function()
+		local at = giftCrateAt
+		local now = os.clock()
+		local fromGift =
+			GiftOnceRules.holds(LiveFlags.isOn(GiftOnceRules.FLAG), if at then now - at else nil)
+		local due =
+			ToastRules.firstCrateDue(now - crateClaimAt, LiveFlags.isOn(ToastRules.ONCE_FLAG))
+		if due and not fromGift then
+			UI.toast(FIRST_LINE, "info", icon)
+		end
+	end)
+end
 
 -- (crateBuyRow, issue 1801) Whether the Pets window's crates row may show with no crate held: the crate window and
 -- the Robux rows are on, the server lets this player buy (PolicyService) and a row's real price is known.
@@ -309,12 +363,15 @@ local function draw()
 		return
 	end
 	local menu = LiveFlags.isOn(MENU_FLAG) and LiveFlags.isOn(CrateRules.FLAG)
+	if menu then
+		hearGifts() -- (giftOnce)
+	end
 	UI.setSideAlert("Pets", menu and kind ~= nil)
 	UI.setPetCrates(CrateViewRules.petsRow(menu, kind, count, canBuy()))
 	if menu then
 		-- (crateMenu) nothing on the plot; the first crate ever gets one line saying where it is (no window opens)
 		if kind ~= nil and count > lastCount and petCount == 0 and rolled == 0 then
-			UI.toast(FIRST_LINE, "info", CrateRules.icon(kind)) -- (popRight) that crate's own picture
+			firstLine(kind)
 		end
 		clear()
 		lastCount = count
@@ -531,6 +588,19 @@ function CrateController.Init(_controllers: { [string]: any })
 end
 
 function CrateController.Start()
+	-- (cratePopOnce, issue 4137) a claim's notice that names a crate: its pop up shows the crate, so the first crate's
+	-- line is not needed on top (firstLine). Only the time is kept; UIController shows the notice.
+	Remotes.event("Notice").OnClientEvent:Connect(function(kind: unknown, text: unknown)
+		if type(text) ~= "string" then
+			return
+		end
+		local ToastRules = require(Shared:WaitForChild("ToastRules"))
+		local BurstRules = require(Shared:WaitForChild("RewardBurstRules"))
+		local sort: "info" | "warning" = if kind == "warning" then "warning" else "info"
+		if ToastRules.crateClaim(text, sort, BurstRules.isClaim(text, sort, math.huge)) then
+			crateClaimAt = os.clock()
+		end
+	end)
 	for _, kind in CrateRules.KINDS do
 		Players.LocalPlayer
 			:GetAttributeChangedSignal(CrateRules.CRATE_ATTRIBUTE_PREFIX .. kind)
