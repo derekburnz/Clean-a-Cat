@@ -32,6 +32,12 @@
 #   screens   a change under src/client/UI/ or src/client/Effects/ whose pull request body
 #             has no "prepush --screens" (or --full) line. Only with --body, so only on the
 #             pull request check; prepush prints a reminder                                 full-check-missing
+#   savekey   (issue 4249) a changed module under src/shared whose `clean` function gains a
+#             key it did not name before: a server one build older rebuilds that table
+#             without the key, so a once-ever mark kept there is wiped                      save-mark-in-cleaned-table
+#   twice     (issue 4249) a Luau file under src/ that declares the same top-level
+#             `local function` twice where it did not before: after a clean merge of two
+#             changes the later one wins silently (PR 4155)                                 merge-conflicts-hot-files
 #   trap      a pattern Review-QA met more than once: a gate scene that calls :Fire() on a
 #             button signal (the stand-in signals have none, and the scene errors at every
 #             size although CI is green)                                                    new-screen-no-gate-scene
@@ -205,6 +211,22 @@ run_checks() { # BASE HEAD: prints each miss, returns 1 when there is one
 			fn = substr($2, 10, RLENGTH - 10); sub(/^[^.:]*[.:]/, "", fn); print $1 "\t" fn
 		}' | sort -u)
 
+	# savekey and twice (issue 4249): read each changed Luau file under src/ before and after
+	local keys_new twice_new
+	while IFS=$'\t' read -r status path; do
+		case "$path" in "$SRC_DIR"/*.luau) ;; *) continue ;; esac
+		twice_new=$(comm -13 <(twice_names "$base" "$path") <(twice_names "$head" "$path") | tr '\n' ' ')
+		if [ -n "${twice_new// /}" ]; then
+			miss twice "$path" "$path declares the same top-level local function twice: ${twice_new% }. The later one wins silently, as after a merge of two changes that each added it. Fix: keep one (join the two bodies if both are needed) and rename the other."
+		fi
+		case "$path" in "$SRC_DIR"/shared/*) ;; *) continue ;; esac
+		[ "$status" = M ] || continue
+		keys_new=$(comm -13 <(clean_keys "$base" "$path") <(clean_keys "$head" "$path") | tr '\n' ' ')
+		if [ -n "${keys_new// /}" ] && [ -n "$(clean_keys "$base" "$path")" ]; then
+			miss savekey "$path" "the clean function in $path gains: ${keys_new% }. A server one build older rebuilds that table without it and writes it back, so a mark kept there (gift taken, free item taken) is wiped and can be taken again. Fix: keep a new save field at the top level of the save, as its own key in SaveSchema.luau, and say in the pull request what a server one build older does with it. Not a saved table, or losing the field on an old server does no harm: add the line 'savekey $path <why>' to $ALLOW_FILE."
+		fi
+	done <<<"$changed"
+
 	# trap: a pattern met more than once
 	while IFS= read -r path; do
 		[ -n "$path" ] || continue
@@ -257,6 +279,31 @@ list_keys() { # commit list
 	' | sort -u
 }
 
+# The names a file's function `clean` gives a value to at a commit, sorted: every `name = ` inside the body of
+# `function Module.clean(` up to its `end` at the line start, locals left out. Empty when the file has no such function.
+clean_keys() { # commit path
+	git show "$1:$2" 2>/dev/null | awk '
+		/^function [A-Za-z_][A-Za-z0-9_]*[.:]clean\(/ { on = 1; next }
+		on && /^end/ { on = 0; next }
+		on {
+			line = $0
+			sub(/^[ \t]*local [^=]*=/, "", line)
+			while (match(line, /[A-Za-z_][A-Za-z0-9_]* = /)) {
+				print substr(line, RSTART, RLENGTH - 3)
+				line = substr(line, RSTART + RLENGTH)
+			}
+		}
+	' | sort -u
+}
+
+# The top-level `local function` names a file declares more than once at a commit, sorted.
+twice_names() { # commit path
+	git show "$1:$2" 2>/dev/null | awk '
+		match($0, /^local function [A-Za-z_][A-Za-z0-9_]*\(/) { n[substr($0, 16, RLENGTH - 16)] += 1 }
+		END { for (k in n) if (n[k] > 1) print k }
+	' | sort -u
+}
+
 selftest() {
 	local dir bad=0 n=0
 	dir=$(mktemp -d)
@@ -270,6 +317,7 @@ selftest() {
 		mkdir -p "$SWITCH_DIR" "$VENDOR_DIR" "$UI_DIR" "$FX_DIR" "$SCENE_DIR" "$GOLIVE_DIR" "$CODEMAP_DIR" "$SRC_DIR/server" docs
 		printf 'local Remotes = {}\nRemotes.ClientToServer = {\n\t"OldAsk", -- ()\n}\nreturn Remotes\n' >"$REMOTES_FILE"
 		printf 'local S = {}\nfunction S.start()\n\tNet.on("OldAsk")\nend\nS.start()\nreturn S\n' >"$SRC_DIR/server/OldService.luau"
+		printf 'local R = {}\nfunction R.clean(raw)\n\tlocal out = { wins = {} }\n\tout.crew = { key = raw.key, pets = raw.pets }\n\treturn out\nend\nreturn R\n' >"$SRC_DIR/shared/TripRules.luau"
 		printf 'LiveFlags.KEYS = {\n\t"oldKey", -- old\n}\n\nLiveFlags.OFF_BY_DEFAULT = {\n\toldKey = true,\n} :: { [string]: boolean }\nreturn LiveFlags\n' >"$FLAGS_FILE"
 		printf 'return {}\n' >"$VENDOR_DIR/Lib.luau"
 		printf 'return {}\n' >"$UI_DIR/OldWindow.luau"
@@ -345,6 +393,13 @@ selftest() {
 	try "a UI change with the screen check in the body passes" 0 'printf "return { a = 2 }\n" >"$UI_DIR/OldWindow.luau"' "prepush --screens passed at abc1234"
 	try "an effects change with no body handed over passes (prepush)" 0 'printf "return { a = 2 }\n" >"$FX_DIR/Sparkle.luau"'
 	try "a server change needs no screen check" 0 'printf "local S = {}\nfunction S.start()\n\treturn 1\nend\nS.start()\nreturn S\n" >"$SRC_DIR/server/OldService.luau"' "No screens here."
+	# issue 4249
+	try "a key added to a clean function fails" 1 'printf "local R = {}\nfunction R.clean(raw)\n\tlocal out = { wins = {} }\n\tout.crew = {\n\t\tkey = raw.key,\n\t\tpets = raw.pets,\n\t\tsure = raw.sure == true,\n\t}\n\treturn out\nend\nreturn R\n" >"$SRC_DIR/shared/TripRules.luau"'
+	try "a clean function only laid out anew passes" 0 'printf "local R = {}\nfunction R.clean(raw)\n\tlocal out = { wins = {} }\n\tlocal crew = raw.crew\n\tout.crew = {\n\t\tkey = raw.key,\n\t\tpets = raw.pets,\n\t}\n\treturn out\nend\nreturn R\n" >"$SRC_DIR/shared/TripRules.luau"'
+	try "an allowed key in a clean function passes" 0 'printf "local R = {}\nfunction R.clean(raw)\n\tlocal out = { wins = {} }\n\tout.crew = { key = raw.key, pets = raw.pets, sure = raw.sure }\n\treturn out\nend\nreturn R\n" >"$SRC_DIR/shared/TripRules.luau"; printf "savekey %s a view table, never saved\n" "$SRC_DIR/shared/TripRules.luau" >>"$ALLOW_FILE"'
+	try "a new module with a clean function passes" 0 'printf "local R = {}\nfunction R.clean(raw)\n\treturn { a = raw.a }\nend\nR.clean({})\nreturn R\n" >"$SRC_DIR/shared/NewRules.luau"'
+	try "the same local function twice fails" 1 'printf "local S = {}\nlocal function firstLine()\n\treturn 1\nend\nlocal function firstLine()\n\treturn 2\nend\nfunction S.start()\n\treturn firstLine()\nend\nS.start()\nreturn S\n" >"$SRC_DIR/server/OldService.luau"'
+	try "two different local functions pass" 0 'printf "local S = {}\nlocal function firstLine()\n\treturn 1\nend\nlocal function lastLine()\n\treturn 2\nend\nfunction S.start()\n\treturn firstLine() + lastLine()\nend\nS.start()\nreturn S\n" >"$SRC_DIR/server/OldService.luau"'
 	BODY_FILE=""
 	rm -f "$dir.body"
 	if [ "$bad" != 0 ]; then
@@ -359,7 +414,7 @@ case "${1:-}" in
 	exit $?
 	;;
 -h | --help)
-	sed -n '2,40p' "$0" | sed 's/^# \{0,1\}//'
+	sed -n '2,46p' "$0" | sed 's/^# \{0,1\}//'
 	exit 0
 	;;
 esac

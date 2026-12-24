@@ -17,13 +17,18 @@ No key is ever printed.
   GROUP_ID               store-art: the group that owns the uploaded images
   ONLY                   icons: comma list of ICONS keys, 1 to ICONS_PER_RUN with CONFIRM yes (empty plan: all).
                          passes, products, sale-prices, regular-prices: comma list of our keys to touch (empty: all),
-                         so live gets only what dev has (issue 2381: the snow globe products are not made on dev)
+                         so live gets only what dev has (issue 2381: the snow globe products are not made on dev).
+                         sale-prices with CONFIRM yes must name its keys: an empty ONLY is refused (issue 4243)
+
+  python3 store-setup.py --selftest   no network: checks that refusal (run by prepush.sh and the pull request check)
 
 Open Cloud endpoints (create.roblox.com/docs/cloud/reference/features/game-passes, developer-products, and the
 guide cloud/guides/experience-icons-and-thumbnails, read 2026-11-26): passes and products are Beta.
 """
+import contextlib
 import glob
 import hashlib
+import io
 import json
 import os
 import sys
@@ -685,6 +690,21 @@ def only_keys(wanted_lists, summary):
     return only
 
 
+def sale_run_refused(action, confirm, only, summary):
+    """True when a sale-prices run that changes prices names no keys (issue 4243). With an empty ONLY one run put
+    every made pass and product at its sale price, CatPass and the products included (vault page store-sale-mistakes),
+    so a changing run must say which keys it means. A plan (no confirm yes) still lists every key, and regular-prices
+    may still run on all: it only puts prices back."""
+    if action == "sale-prices" and confirm == "yes" and not only:
+        summary.append(
+            "REFUSED: sale-prices with confirm yes needs `only`: the keys to put on sale, comma separated "
+            "(for example only=DoubleCoins,TripleCoins). Nothing was changed. Run it with confirm empty to see the "
+            "plan for every key, then name the ones you mean."
+        )
+        return True
+    return False
+
+
 def pick(wanted, only):
     return [entry for entry in wanted if not only or entry[0] in only]
 
@@ -713,6 +733,8 @@ def main():
             ok = make("passes", pick(PASSES, only), keys, universe, confirm, summary)
         elif action == "products":
             ok = make("products", pick(PRODUCTS, only), keys, universe, confirm, summary)
+        elif sale_run_refused(action, confirm, only, summary):
+            ok = False
         else:
             sale = action == "sale-prices"
             ok = set_prices("passes", pick(PASSES, only), keys, universe, confirm, summary, sale)
@@ -749,5 +771,58 @@ def main():
     sys.exit(0 if ok else 1)
 
 
+def selftest():
+    """No network: main() runs with set_prices swapped for a recorder, and the cases of issue 4243 are checked."""
+    global set_prices
+    real, calls, bad = set_prices, [], []
+
+    def record(kind, wanted, keys, universe, confirm, summary, sale):
+        calls.append((kind, sorted(entry[0] for entry in wanted), confirm, sale))
+        return True
+
+    def run(action, confirm, only):
+        calls.clear()
+        os.environ.update(ACTION=action, CONFIRM=confirm, ONLY=only, UNIVERSE_ID="1", PLACE_ID="1", KEY_GROUP="x", TARGET="dev")
+        os.environ.pop("GITHUB_STEP_SUMMARY", None)
+        try:
+            with contextlib.redirect_stdout(io.StringIO()) as printed:
+                main()
+        except SystemExit as stop:
+            return stop.code, list(calls), printed.getvalue()
+        return None, list(calls), printed.getvalue()
+
+    set_prices = record
+    try:
+        first = PASSES[0][0]
+        code, made, text = run("sale-prices", "yes", "")
+        if code != 1 or made or "REFUSED" not in text or "only" not in text:
+            bad.append(f"sale-prices, confirm yes, no only: exit {code}, {len(made)} price calls (want exit 1, none)")
+        code, made, _ = run("sale-prices", "YES ", " ")
+        if code != 1 or made:
+            bad.append(f"sale-prices, confirm 'YES ', only of spaces: exit {code}, {len(made)} price calls (want exit 1, none)")
+        code, made, _ = run("sale-prices", "yes", first)
+        if code != 0 or [m[1] for m in made] != [[first], []] or not all(m[3] for m in made):
+            bad.append(f"sale-prices, confirm yes, only={first}: exit {code}, calls {made} (want only that key, on sale)")
+        code, made, _ = run("sale-prices", "", "")
+        if code != 0 or len(made) != 2 or any(m[2] == "yes" for m in made) or len(made[0][1]) != len(PASSES):
+            bad.append(f"sale-prices plan with no only: exit {code}, calls {len(made)} (want the plan for every key)")
+        code, made, _ = run("regular-prices", "yes", "")
+        if code != 0 or len(made) != 2 or any(m[3] for m in made):
+            bad.append(f"regular-prices, confirm yes, no only: exit {code} (want it to run on every key)")
+        code, made, _ = run("sale-prices", "yes", "NoSuchKey")
+        if code != 1 or made:
+            bad.append(f"sale-prices with an unknown key: exit {code}, {len(made)} price calls (want exit 1, none)")
+    finally:
+        set_prices = real
+    for line in bad:
+        print(f"store-setup selftest FAILED: {line}")
+    if bad:
+        sys.exit(1)
+    print("store-setup selftest passed (6 cases): a sale price run that names no keys changes nothing.")
+
+
 if __name__ == "__main__":
-    main()
+    if sys.argv[1:] == ["--selftest"]:
+        selftest()
+    else:
+        main()

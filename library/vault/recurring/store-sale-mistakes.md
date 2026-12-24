@@ -13,7 +13,7 @@ match: ["on sale", "off sale", "sale-prices", "sale price", "game pass", "develo
 
 **Seen:** PR 2490 (Every Pass on sale before ready); memory `store-and-live` trap.
 
-**Check:** New passes and products are created with `isForSale=false` and go on sale only once the id is on main, published and the switch is on (live on Derek's word). Every `store-setup` sale-prices run passes `only`. Price numbers come from [game-and-store](../preferences/game-and-store.md).
+**Check:** New passes and products are created with `isForSale=false` and go on sale only once the id is on main, published and the switch is on (live on Derek's word). Every `store-setup` sale-prices run passes `only`. Since issue 4243 the script refuses one that does not. Price numbers come from [game-and-store](../preferences/game-and-store.md).
 
 **Who checks:** Author; Review-QA reviews every price and store text.
 

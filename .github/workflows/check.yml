@@ -372,6 +372,12 @@ jobs:
         working-directory: ${{ github.workspace }}
         run: bash "$GAME_DIR/tools/automerge-test.sh"
 
+      # Issue 4243: a store sale price run that names no keys must change nothing (one such run halved every pass
+      # and product). No network: the script's own cases with the price calls swapped for a recorder.
+      - name: Store setup refuses a sale price run that names no items
+        working-directory: ${{ github.workspace }}
+        run: python3 "$GAME_DIR/tools/opencloud/store-setup.py" --selftest
+
       - name: Dev watch test (starts nothing while a check is queued, only the quick set otherwise)
         working-directory: ${{ github.workspace }}
         run: bash "$GAME_DIR/tools/publish-watch-test.sh"
