@@ -1,0 +1,1 @@
+- `bubblePics` (a tick on Suds's own-word buttons, issue 4268): needs `sudsBubble`; client only, no new picture. May go live once seen on dev: a Suds bubble whose button says "Sure!" shows a tick left of the word.
