@@ -1383,6 +1383,16 @@ function UI.onExpeditionCollect(fn: (slot: number) -> ())
 	require(script:WaitForChild("ExpeditionWindow")).onCollect(fn)
 end
 
+-- (tripTeach, issue 4202) The board's page now and whether its picked crew can go; the one button of a step. Read
+-- only: TripTeachController points the guide arrow at it.
+function UI.expeditionLook(): (string?, boolean)
+	return require(script:WaitForChild("ExpeditionBoard")).look()
+end
+
+function UI.expeditionPiece(step: string): GuiObject?
+	return require(script:WaitForChild("ExpeditionBoard")).piece(step)
+end
+
 function UI.showExpeditionResult(
 	key: string,
 	success: boolean,
@@ -1707,6 +1717,12 @@ end
 
 function UI.onSupplyBuy(fn: (item: string) -> ())
 	SupplyWindow.onBuy(fn)
+end
+
+-- (bestPoint, issue 4168) The Pets window's Equip Best button while a press would move a pet and nothing is over
+-- it, and the crates still held (PetsWindow.bestTarget).
+function UI.petsBestTarget(): (GuiButton?, number)
+	return PetsWindow.bestTarget()
 end
 
 function UI.onPetEquipBest(fn: (moves: { { id: number, slot: string } }) -> ())

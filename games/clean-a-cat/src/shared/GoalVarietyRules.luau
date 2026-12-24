@@ -10,7 +10,13 @@
 --   * A stand visit: the player's feet within STAND_REACH studs of the stand's solid body, checked on the server.
 --   * Crates: GuideRules counts the crates a player opens (the "crate" fact).
 -- What a player did is saved in save.goalMore ({ gift = true, stands = { Stall = true } }); nothing here costs Robux.
+--   * (switch marketFree, issue 4172) The Market goal is done by taking the Market's free first item, not by arriving:
+--     the save's top level marketFree, set by TownStallService (not in goalMore: an old server's clean would drop it).
+--     MARKET_STEP is that goal's id.
 -- Pure, so tests/specs/GoalVarietyRules.spec.luau covers it.
+local LiveFlags = require(script.Parent:WaitForChild("LiveFlags"))
+local TownStallRules = require(script.Parent:WaitForChild("TownStallRules"))
+
 local GoalVarietyRules = {}
 
 GoalVarietyRules.FLAG = "goalVariety"
@@ -60,6 +66,8 @@ end
 
 export type More = { gift: boolean?, stands: { [string]: boolean }? }
 
+GoalVarietyRules.MARKET_STEP = "visitStall"
+
 -- A save's goalMore made safe: only the known keys, only true values.
 function GoalVarietyRules.clean(raw: unknown): More
 	local out: More = {}
@@ -83,12 +91,21 @@ function GoalVarietyRules.clean(raw: unknown): More
 	return out
 end
 
--- Which goal ids hold for a save's goalMore (the state steps of GuideRules.state).
-function GoalVarietyRules.state(raw: unknown): { [string]: boolean }
+-- Which goal ids hold for a save's goalMore (the state steps of GuideRules.state). `isOn` reads the switches (left
+-- out, LiveFlags does) and `freeTaken` is the save's marketFree: with marketFree in the game the Market goal holds
+-- once the free item is taken, not on arriving.
+function GoalVarietyRules.state(
+	raw: unknown,
+	isOn: ((string) -> boolean)?,
+	freeTaken: unknown?
+): { [string]: boolean }
 	local more = GoalVarietyRules.clean(raw)
 	local out: { [string]: boolean } = { findGift = more.gift == true }
 	for _, stand in GoalVarietyRules.STANDS do
 		out[stand.id] = more.stands ~= nil and more.stands[stand.station] == true
+	end
+	if TownStallRules.freeOn(isOn or LiveFlags.isOn) then
+		out[GoalVarietyRules.MARKET_STEP] = freeTaken == true
 	end
 	return out
 end

@@ -45,6 +45,8 @@ Remotes.ClientToServer = {
 	"RequestGiveUp", -- ()  1 each 2 seconds (switches giveUp and customerCarry on); the cat in their own tub is a customer's
 	-- cat in mid wash, not the kitten, a stray or a tutorial cat (GiveUpRules.allowed): it goes back to its owner at the
 	-- door (CarryCat "door"), the wash starts over when it is taken again, nothing is paid (issue 3363)
+	-- (catId: number?) with giveUpSure (issue 4169): the device names its cat; one the server does not have in the tub is
+	-- answered with CatGaveUp for that id, so the device clears it (GiveUpRules.answer)
 	-- Tools board (ToolService, behind toolsBoard).
 	"RequestBuyTool", -- (toolId: one of ToolRules.IDS)  1 a second; switch on, save loaded, near the board (or anywhere
 	-- with buildWindow), enough coins, not owned
@@ -176,6 +178,7 @@ Remotes.ClientToServer = {
 	"BuyStallItem", -- (slot: one of TownStallRules.SLOTS, window: int, the restock window the card shows)  1 a second
 	-- (burst 2); switch and ring on, save loaded, within TownStallRules.REACH of Spot_Stall, the window running now,
 	-- the slot not bought this window, a decor piece not already built and coins enough: the coins go, the item comes
+	-- (marketFree, issue 4172) slot TownStallRules.FREE_SLOT: the player's free first item, once for good, no coins
 	-- Decor Crates (DecorCrateService, behind decorCrates, issue 3582).
 	"OpenDecorCrate", -- ()  1 a second (burst 2); switch on, save loaded, one held: a decor piece the player has not
 	-- built is picked (each the same chance) and built at once, or DecorCrateRules.REFUND coins when all are built
@@ -340,6 +343,8 @@ Remotes.ServerToClient = {
 	"CatStage", -- (catId: number, seq: number, stage: SpaRules.Stage, strokes: number, photoWaiting: boolean)  the server's view
 	-- after every spa report, so a client whose step was refused falls back to it instead of getting stuck
 	"CatGaveUp", -- (catId: number)  the server sent that cat back to its owner (RequestGiveUp): the tub is empty (issue 3363)
+	-- (catId, kind: string, home: boolean) with giveUpClear (issue 4170): the cat's kind, and whether its owner goes home
+	-- with it (the counter is full) or stands at the counter again; the owner leaves the waiting area either way
 	"RareShout", -- (who: string, what: string, sort: "pet" | "cat")  someone on some server got a Legendary pet from a
 	-- crate or washed a Legendary customer: a 4 s gold banner with its picture (switch rareShout, issue 2057). Never a user id
 	"SpaHeartLiked", -- (slots: { number })  (spaHearts, issue 2187) the plot slots whose current owner this player has

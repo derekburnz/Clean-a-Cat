@@ -519,7 +519,9 @@ local function drawRewards(
 		if twoLines then
 			local detail = words("Detail", line, s.small, true)
 			detail.Position = UDim2.fromOffset(textX, s.line + 4)
-			detail.Size = UDim2.fromOffset(textW, rowH - s.line - 4)
+			-- (issue 4202) the whole row's width, under the percent: "A random supply, 3 uses" was cut short on a
+			-- small phone's Garden Patrol page, the first one a new player opens
+			detail.Size = UDim2.fromOffset(inner - textX, rowH - s.line - 4)
 			detail.TextXAlignment = Enum.TextXAlignment.Left
 			detail.TextColor3 = Kit.INK_SOFT
 			fit(detail, row.detail, s.small)
@@ -527,7 +529,7 @@ local function drawRewards(
 		local percent = words("Percent", line, s.line)
 		percent.AnchorPoint = Vector2.new(1, 0)
 		percent.Position = UDim2.fromScale(1, 0)
-		percent.Size = UDim2.fromOffset(percentW, rowH)
+		percent.Size = UDim2.fromOffset(percentW, if twoLines then s.line + 4 else rowH)
 		percent.TextXAlignment = Enum.TextXAlignment.Right
 		fit(percent, `{row.percent}%`, s.line)
 	end
@@ -1022,6 +1024,40 @@ end
 
 ExpeditionBoard.redraw = function()
 	redraw()
+end
+
+-- (tripTeach, issue 4202) What the first trip's pointer reads, and nothing more: the page that shows now ("board",
+-- "crew" or "result"; nil while the board is not shown) and whether the crew page's picked crew can go.
+function ExpeditionBoard.look(): (string?, boolean)
+	local host = root
+	if host == nil or not host.Visible then
+		return nil, false
+	end
+	if results[1] then
+		return "result", false
+	end
+	if page ~= "crew" then
+		return "board", false
+	end
+	return "crew", ExpeditionViewRules.summary(view, current(), picked, pets).canStart
+end
+
+-- (tripTeach) The one button of a step as it is drawn now, or nil: "easy" the first expedition's card, "fill" Auto
+-- fill, "send" Send, "collect" a back crew's Collect. A redraw makes new buttons, so the caller asks again.
+local PIECES = table.freeze({
+	easy = `Trip{ExpeditionRules.LIST[1].key}`,
+	fill = "Best",
+	send = "Start",
+	collect = "Collect",
+}) :: { [string]: string }
+
+function ExpeditionBoard.piece(step: string): GuiObject?
+	local host, name = root, PIECES[step]
+	if host == nil or name == nil or not host.Visible then
+		return nil
+	end
+	local found = host:FindFirstChild(name, true)
+	return if found and found:IsA("GuiObject") then found :: GuiObject else nil
 end
 
 return ExpeditionBoard

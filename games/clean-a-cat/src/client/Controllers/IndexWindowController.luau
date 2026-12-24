@@ -133,7 +133,12 @@ function IndexWindowController.Start()
 	require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("IndexTabs")).onClaimAll(claimAll)
 	-- (indexSpecial, issue 1743) its two switches change the steps and what they pay
 	for _, flag in
-		{ IndexMilestones.FLAG, IndexMilestones.SPECIAL_FLAG, IndexMilestones.VISITORS_FLAG }
+		{
+			IndexMilestones.FLAG,
+			IndexMilestones.SPECIAL_FLAG,
+			IndexMilestones.VISITORS_FLAG,
+			IndexMilestones.EARLY_FLAG, -- (indexEarly) the first easy steps
+		}
 	do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
 			:Connect(show)
