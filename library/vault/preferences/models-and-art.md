@@ -21,6 +21,7 @@ match: ["mesh", "blender", "portrait", "thumbnail", "texture", "render", "store 
 - **Everything sold gets a picture;** every Roblox event listing gets its own event picture. (2026-12-05, 2026-12-08)
 - **Uploads are group owned** (Creampuff Games); check each loads on dev. Check: [blank-or-emoji-pictures](../recurring/blank-or-emoji-pictures.md)
 - **Pictures and ads** show a Legendary or Mythic cat. (Cat Cafe, 2026-11-11)
+- **Ads and home pictures:** one big cat on a clean bright ground with one idea, no text needed. He sent back a room makeover and a row of dressed cats: "make smth thjat looks good on homepage". Put rough ideas at tile size among real Roblox tiles before finishing any. (2026-12-24, issue 4338)
 - **Page media for kids:** no Robux price, sale badge, usernames, chat, Studio UI or added text; never uploaded before Derek watched it. (1798)
 - **Pet cosmetics go past hats:** face, back and chest accessories too, each fit-checked on every pet. (2026-12-13)
 - **A station's cat looks like its job:** the Expedition desk cat is an adventurer (hat, pack, flag staff), not a plain cat. (2026-12-22, issue 3909)
