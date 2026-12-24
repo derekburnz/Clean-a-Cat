@@ -58,7 +58,7 @@ TipLine.CLEAR_FLAG = "oneTracker"
 TipLine.avoid = nil :: (() -> { GuiObject })?
 local AVOID_GAP = 8 -- real px
 local NARROW_MIN = 0.7 -- of the pill's own scale: the words stay big enough to read
-local narrowed = math.huge -- the narrowest scale this tip has had (oneTracker)
+local narrowed = math.huge -- the narrowest scale this tip has had
 
 -- Sizes in design pixels: full, then compact for a short screen.
 local SIZES = {
@@ -89,8 +89,7 @@ function TipLine.isShown(): boolean
 end
 
 -- The holder and the lip follow the pill's own size (it sizes to its words), in design pixels. A pill wider than
--- MAX_SHARE of the screen draws smaller, so its words stay whole. Its design size never depends on the scale, so
--- setting the scale here settles at once.
+-- MAX_SHARE of the screen draws smaller, so its words stay whole.
 local function fit()
 	local p = parts
 	if p == nil then
@@ -124,12 +123,16 @@ local function fit()
 	if size.X > 0 and size.X * want > limit then
 		want = limit / size.X
 	end
+	-- A tip only ever narrows until the next tip. At the player's largest text size the words step a whole pixel, so
+	-- the pill's design size does change with its scale: growing back made it shrink again, a new size and a HUD
+	-- redraw every frame, on and on (issue 4335).
+	want = math.min(want, narrowed)
 	if avoid and LiveFlags.isOn(TipLine.CLEAR_FLAG) then
-		-- (oneTracker) a tip only ever narrows, never under NARROW_MIN of its size, until the next tip: the pieces
-		-- it keeps clear of are laid out on the same HUD redraw, so growing back as they moved made it flicker
-		want = math.max(math.min(want, narrowed), baseScale * NARROW_MIN)
-		narrowed = want
+		-- (oneTracker) never under NARROW_MIN of its size: the pieces it keeps clear of are laid out on the same HUD
+		-- redraw, so growing back as they moved made it flicker
+		want = math.max(want, baseScale * NARROW_MIN)
 	end
+	narrowed = want
 	if math.abs(p.scale.Scale - want) > 0.001 then
 		p.scale.Scale = want
 	end
@@ -335,7 +338,12 @@ function TipLine.build(root: Instance)
 	end
 	local camera = Workspace.CurrentCamera
 	if camera then
-		camera:GetPropertyChangedSignal("ViewportSize"):Connect(redraw)
+		camera:GetPropertyChangedSignal("ViewportSize"):Connect(function()
+			if not LiveFlags.isOn(TipLine.CLEAR_FLAG) then
+				narrowed = math.huge -- another screen, another widest size
+			end
+			redraw()
+		end)
 	end
 	redraw()
 end
