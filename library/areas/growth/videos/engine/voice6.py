@@ -8,7 +8,9 @@ What changed from voice5.py, and why (issue 4160):
   (pitch and pace rise together, nothing is time stretched). One resample, no atempo, no wobble.
 - One gain for the whole track, no per line levelling and no compressor, so word tails are not lifted.
 
-    python voice6.py <name> [--voice am_michael] [--semis 3] [--pace 1.12] [--engine kokoro|supertonic] [--sid 8]
+The defaults are Derek's pick of 2026-12-23 ("number 2 adam clean"): am_adam, 3 semitones up, pace 1.17.
+
+    python voice6.py <name> [--voice am_adam] [--semis 3] [--pace 1.17] [--engine kokoro|supertonic] [--sid 8]
 """
 import sys,json,re,argparse,numpy as np,soundfile as sf,librosa
 SR=48000
@@ -49,7 +51,7 @@ def build(rows,eng,voice,semis,pace,lufs=-16.0):
     if pk>.89:x*=.89/pk   # one gain for the whole track, never a limiter
     return x,{'S':S,'W':W,'end':t}
 if __name__=='__main__':
-    p=argparse.ArgumentParser();p.add_argument('name');p.add_argument('--voice',default='am_michael');p.add_argument('--semis',type=float,default=3);p.add_argument('--pace',type=float,default=1.12)
+    p=argparse.ArgumentParser();p.add_argument('name');p.add_argument('--voice',default='am_adam');p.add_argument('--semis',type=float,default=3);p.add_argument('--pace',type=float,default=1.17)
     p.add_argument('--engine',default='kokoro');p.add_argument('--sid',default=8);p.add_argument('--models',default='/tmp/v/dl/');p.add_argument('--dir',default='.');a=p.parse_args()
     eng=Kok(a.models) if a.engine=='kokoro' else Sup(a.models)
     rows=[(l.strip().split('|')[1],l.strip().split('|')[2]) for l in open(f'{a.dir}/{a.name}.txt') if l.strip()]

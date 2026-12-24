@@ -111,6 +111,7 @@ type Order = {
 	dirt: number, -- its dirt level (DirtRules, switch dirtLevels)
 	since: number, -- server time the customer's heart bar started full (HeartRules, switch heartBar)
 	lasts: number, -- seconds from full to empty, fixed when they join
+	span: number?, -- (barsMove) the bar's own length, before it was made longer to end clear of the others
 	early: boolean?, -- picked to go next while their bar was still nearly full (switch queuePick)
 	heartLeft: number?, -- (fiveStars) the share of their bar left when they were picked to go next
 	reservedUntil: number?, -- os.clock() until which the player's pick is kept from the workers (worker.reserve)
@@ -119,6 +120,9 @@ type Order = {
 	-- (switch doorFlagsKept, issue 2954) a door customer sent back to the line by a take keeps the early and heart
 	-- flags they had at the door; their fresh bar no longer earns them again
 	kept: boolean?,
+	-- (switch helperReach, issues 4194 and 4195) os.clock() until which a helper on the way to the counter has this
+	-- cat claimed: the other helpers leave it, the player may still take it
+	helperUntil: number?,
 }
 local queueOrders: { [Player]: { Order } } = {}
 -- (switch benchGrow) os.clock() when the next customer may join a line that is short of its bench size
@@ -249,7 +253,12 @@ end
 -- How long a waiting customer's heart bar lasts: HeartRules' length, longer by the Build catalogue's patience
 -- (switch buildCatalogue, issue 1374: the Front Garden and the Fish Tank, capped in CatalogueRules).
 local function lastsFor(player: Player, kind: string): number
-	local lasts = HeartRules.lasts(kind, played(player), LiveFlags.isOn(HeartRules.SHORT_FLAG))
+	local lasts = HeartRules.lasts(
+		kind,
+		played(player),
+		LiveFlags.isOn(HeartRules.SHORT_FLAG),
+		LiveFlags.isOn(HeartRules.FAST_FLAG)
+	)
 	local save = DataService.get(player)
 	if save == nil then
 		return lasts
@@ -268,16 +277,21 @@ end
 
 -- The start of a bar of `lasts` seconds joining the line `orders` at `now`: now with barSpacing off; with it on, a
 -- stagger after the bar at the back (HeartRules.spacedSince), or with barSpread (issue 2000) only as late as keeps
--- its end a stagger clear of every other bar's end (HeartRules.spreadSince).
-local function barStart(now: number, lasts: number, orders: { Order }): number
+-- its end a stagger clear of every other bar's end (HeartRules.spreadSince). With barsMove (issue 4183) on top of
+-- barSpread the bar starts now and is that much longer instead, so it never stands full and still: also returned is
+-- the bar's length.
+local function barStart(now: number, lasts: number, orders: { Order }): (number, number)
 	if LiveFlags.isOn(HeartRules.SPACING_FLAG) and LiveFlags.isOn(HeartRules.SPREAD_FLAG) then
 		local ends: { number } = {}
 		for _, order in orders do
 			table.insert(ends, order.since + order.lasts)
 		end
-		return HeartRules.spreadSince(now, lasts, ends)
+		if LiveFlags.isOn(HeartRules.MOVE_FLAG) then
+			return now, HeartRules.spreadLasts(now, lasts, ends)
+		end
+		return HeartRules.spreadSince(now, lasts, ends), lasts
 	end
-	return HeartRules.spacedSince(now, lasts, lastEnds(orders))
+	return HeartRules.spacedSince(now, lasts, lastEnds(orders)), lasts
 end
 
 -- (switch dirtyGoal, issue 3369) Whether the save's current goal is "Wash a dirty cat" (a dirt level 3 or 4 cat
@@ -313,12 +327,14 @@ local function newOrder(player: Player, kind: string, place: number, orders: { O
 			dirt = 3
 		end
 	end
-	local lasts = lastsFor(player, kind)
+	local span = lastsFor(player, kind)
+	local since, lasts = barStart(Workspace:GetServerTimeNow(), span, orders)
 	return {
 		needs = rollNeeds(kind, dirt),
 		dirt = dirt,
-		since = barStart(Workspace:GetServerTimeNow(), lasts, orders),
+		since = since,
 		lasts = lasts,
+		span = span,
 		tutorial = fresh and place <= HeartRules.TUTORIAL_STARS_CUSTOMERS,
 	}
 end
@@ -424,15 +440,20 @@ local function queueFor(player: Player, keepOnly: boolean?): { string }
 			visitorPending[player] = nil
 			local save = DataService.get(player)
 			local first = save ~= nil and save.asks[SpecialRules.FIRST_DONE] ~= true
-			local lasts = if first
+			local span = if first
 				then HeartRules.FIRST_SPECIAL_SECONDS
 				else HeartRules.SECONDS.Special
+			if LiveFlags.isOn(HeartRules.FAST_FLAG) then
+				span = HeartRules.faster(span) -- (barsFaster) a special's bar too: "rush a special its fine"
+			end
+			local since, lasts = barStart(Workspace:GetServerTimeNow(), span, o)
 			table.insert(q, visitor)
 			table.insert(o, {
 				needs = rollNeeds(visitor, DirtRules.SPECIAL_LEVEL),
 				dirt = DirtRules.SPECIAL_LEVEL,
-				since = barStart(Workspace:GetServerTimeNow(), lasts, o),
+				since = since,
 				lasts = lasts,
+				span = span,
 				tutorial = false,
 				special = true,
 			})
@@ -820,13 +841,15 @@ local function restoreBench(player: Player, save: SaveSchema.Save)
 		if #line >= size then
 			break
 		end
-		local lasts = lastsFor(player, entry.kind)
+		local span = lastsFor(player, entry.kind)
+		local since, lasts = barStart(now, span, orders)
 		table.insert(line, entry.kind)
 		table.insert(orders, {
 			needs = entry.needs,
 			dirt = entry.dirt,
-			since = barStart(now, lasts, orders),
+			since = since,
 			lasts = lasts,
+			span = span,
 			tutorial = false,
 		})
 	end
@@ -1985,7 +2008,15 @@ local function tickHearts()
 		local spread = LiveFlags.isOn(HeartRules.SPACING_FLAG)
 			and LiveFlags.isOn(HeartRules.SPREAD_FLAG)
 		for place, order in orders do
-			if paused then
+			if paused and spread and LiveFlags.isOn(HeartRules.MOVE_FLAG) then
+				-- (barsMove) held full until the first serve; each then starts at once, its end a stagger clear
+				local span = order.span or order.lasts
+				order.span = span
+				order.since = now
+				order.lasts = HeartRules.spreadLasts(now, span, ahead)
+				table.insert(ahead, order.since + order.lasts)
+				aheadEnds = order.since + order.lasts
+			elseif paused then
 				-- held full until the first serve, each a stagger after the one ahead for when they start
 				order.since = if spread
 					then HeartRules.spreadSince(now, order.lasts, ahead)
@@ -2108,6 +2139,9 @@ function SpaService.lineForWorkers(player: Player): { WorkerRules.Entry }
 		and LiveFlags.isOn(CounterRules.FLAG)
 		and SpaLayout.big()
 	local door = if carrying[player] == CarryRules.DOOR then 1 else 0
+	-- required here, not at the top: this module is near Luau's limit of top-level locals
+	local HelperReachRules = require(Shared:WaitForChild("HelperReachRules"))
+	local reach = LiveFlags.isOn(HelperReachRules.FLAG)
 	for place, order in ordersFor(player) do
 		local kind = line[place]
 		if kind == nil then
@@ -2120,6 +2154,9 @@ function SpaService.lineForWorkers(player: Player): { WorkerRules.Entry }
 		local reserved = order.special == true
 			or (order.reservedUntil ~= nil and os.clock() < (order.reservedUntil :: number))
 			or (settle and not FigureService.counterSettled(player, place + door))
+			-- (helperReach) a helper is already on the way for it, or its customer is still stepping up to the place
+			or (reach and HelperReachRules.claimed(order.helperUntil, os.clock()))
+			or (reach and not FigureService.standing(player, place + door))
 		table.insert(out, { kind = kind, dirt = order.dirt, left = left, reserved = reserved })
 	end
 	-- (mudSure, issue 4009) the goal asks for a muddy cat washed by hand: helpers leave the muddiest one waiting
@@ -2171,6 +2208,50 @@ function SpaService.takeForWorker(
 	FigureService.left(player, shownPlace)
 	sendQueue(player)
 	return kind, dirt, cat, at
+end
+
+-- (switch helperReach, issues 4194 and 4195) A helper sets off for the cat at `place` of the line (as lineForWorkers
+-- gave it): nothing is taken yet. The cat and its customer stay in the line, the other helpers leave it for
+-- `seconds`, and the player may still take it. Returns the claim (for takeClaimed), where the helper stops for the
+-- cat and its dirt level, or nil when nobody of that kind is at that place any more.
+function SpaService.claimForWorker(
+	player: Player,
+	place: number,
+	kind: string,
+	seconds: number
+): (unknown, CFrame?, number?)
+	local line = queues[player]
+	local order = ordersFor(player)[place]
+	if line == nil or line[place] ~= kind or order == nil then
+		return nil, nil, nil
+	end
+	local shownPlace = place + (if carrying[player] == CarryRules.DOOR then 1 else 0)
+	local at = FigureService.reachSpot(player, shownPlace)
+	if at == nil then
+		return nil, nil, nil
+	end
+	order.helperUntil = os.clock() + seconds
+	return order, at, order.dirt
+end
+
+-- (switch helperReach) The helper `helper` reached the cat they claimed (claimForWorker's `claim`): it is taken now,
+-- as takeForWorker takes one, wherever its customer stands in the line by now. The helper has the cat in hand on
+-- every device this moment, so no copy is left on the counter. Returns its kind and dirt level, or nil when it is
+-- not in the line any more (the player took it, or its customer left): the helper then walks back with nothing.
+function SpaService.takeClaimed(player: Player, claim: unknown, helper: string): (string?, number?)
+	local line = queues[player]
+	local place = if line then table.find(ordersFor(player), claim :: any) else nil
+	local kind = if line and place then line[place] else nil
+	if place == nil or kind == nil then
+		return nil, nil
+	end
+	local order = ordersFor(player)[place]
+	order.helperUntil = nil
+	local taken, dirt, cat = SpaService.takeForWorker(player, place, kind, true, helper)
+	if cat then
+		cat:Destroy()
+	end
+	return taken, dirt
 end
 
 function SpaService.Init(_services: { [string]: any }) end

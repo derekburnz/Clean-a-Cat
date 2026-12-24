@@ -14,6 +14,7 @@ local CarryRules = require(Shared:WaitForChild("CarryRules"))
 local CounterRules = require(Shared:WaitForChild("CounterRules"))
 local DirtRules = require(Shared:WaitForChild("DirtRules"))
 local HelperFetchRules = require(Shared:WaitForChild("HelperFetchRules"))
+local HelperReachRules = require(Shared:WaitForChild("HelperReachRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 
 local CustomerMotion =
@@ -301,10 +302,17 @@ local function advance(dt: number)
 		walk.facing = facing
 		local frame = CFrame.lookAt(at, at + facing)
 		staff:PivotTo(frame)
-		if pose.holding then
+		-- (switch helperReach, issues 4194 and 4195) the cat they came for can be gone when they get there: the server
+		-- then clears FetchCat, and they walk back with nothing in their arms
+		local carried = HelperReachRules.carried(
+			walk.catName,
+			staff:GetAttribute(HelperFetchRules.CAT_ATTRIBUTE),
+			LiveFlags.isOn(HelperReachRules.FLAG)
+		)
+		if pose.holding and carried then
 			local held = walk.held
 			if held == nil then
-				held = heldCopy(walk.catName, walk.dirt)
+				held = heldCopy(carried, walk.dirt)
 				walk.held = held
 				if held then
 					held.Parent = Workspace
@@ -316,7 +324,7 @@ local function advance(dt: number)
 				held
 				and not (
 					LiveFlags.isOn(CarryRules.LOAF_FLAG)
-					and StaffCarry.place(staff, held, CarryRules.isLoaf(walk.catName))
+					and StaffCarry.place(staff, held, CarryRules.isLoaf(carried))
 				)
 			then
 				StaffCarry.release(held) -- shown again if place hid it on a pick-up frame (staffClear)

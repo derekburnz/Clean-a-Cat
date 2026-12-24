@@ -38,9 +38,9 @@ Shared folder `work/4160-trend-voice/samples/`, the same 14 lines (the start of 
 | File | What it is |
 |---|---|
 | `1-today.mp3` | The voice in the Ember and Comet drafts, with the mix's compressor |
-| `2-adam-clean.mp3` | Kokoro `am_adam`, new recipe |
+| `2-adam-clean.mp3` | Kokoro `am_adam`, new recipe. **Derek's pick** |
 | `3-adam-michael-blend.mp3` | An even blend of `am_adam` and `am_michael`, new recipe |
-| `4-michael.mp3` | Kokoro `am_michael`, new recipe. Our pick |
+| `4-michael.mp3` | Kokoro `am_michael`, new recipe. Our pick before he listened |
 | `5-puck.mp3` | Kokoro `am_puck`, new recipe |
 | `6-supertonic.mp3` | Supertonic 3 male voice 6, up 4 semitones |
 | `7-michael-no-speed-up.mp3` | `am_michael` at its own pitch and a normal pace, to hear the voice without the trend's speed up |
@@ -53,8 +53,10 @@ How each was checked, since a cloud thread cannot listen:
 - DNSMOS (Microsoft's listening score model, 1 to 5, overall): today 3.30, the new ones 3.14 to 3.36. The gaps are too small to rank voices by; it only shows none is broken.
 None of these can say which voice sounds most natural. Derek's ear decides.
 
+**Derek's pick, 2026-12-23:** "number 2 adam clean for voice". Every story voice is `voice6.py --voice am_adam --semis 3 --pace 1.17`, with no compressor on the voice in the mix.
+
 ## 5. To run it
-Python 3.12 (misaki's spacy does not build on 3.13): `uv venv --python 3.12`, then `uv pip install kokoro-onnx "misaki[en]" soundfile numpy librosa pyloudnorm sherpa-onnx`, then `uv pip uninstall spacy-curated-transformers curated-transformers curated-tokenizers` (they break spacy's load with a new torch and are not needed). Model files, both from GitHub releases: `kokoro-v1.0.onnx` and `voices-v1.0.bin` from `thewh1teagle/kokoro-onnx` (tag `model-files-v1.0`); for Supertonic `sherpa-onnx-supertonic-3-tts-int8-2026-05-11.tar.bz2` from `k2-fsa/sherpa-onnx` (tag `tts-models`). Then `python voice6.py <name> --voice am_michael --semis 3 --pace 1.23 --models <folder>/ --dir <folder with name.txt>`.
+Python 3.12 (misaki's spacy does not build on 3.13): `uv venv --python 3.12`, then `uv pip install kokoro-onnx "misaki[en]" soundfile numpy librosa pyloudnorm sherpa-onnx`, then `uv pip uninstall spacy-curated-transformers curated-transformers curated-tokenizers` (they break spacy's load with a new torch and are not needed). Model files, both from GitHub releases: `kokoro-v1.0.onnx` and `voices-v1.0.bin` from `thewh1teagle/kokoro-onnx` (tag `model-files-v1.0`); for Supertonic `sherpa-onnx-supertonic-3-tts-int8-2026-05-11.tar.bz2` from `k2-fsa/sherpa-onnx` (tag `tts-models`). Then `python voice6.py <name> --voice am_adam --semis 3 --pace 1.17 --models <folder>/ --dir <folder with name.txt>`.
 
 Pace per voice for about 265 words a minute inside a line: `am_adam` 1.17, `am_adam+am_michael` 1.2, `am_michael` 1.23, `am_puck` 1.0, Supertonic 6 1.0.
 
