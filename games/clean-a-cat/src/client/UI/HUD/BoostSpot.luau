@@ -31,10 +31,11 @@ local listeners: { () -> () } = {}
 -- The coin pill, watched from the first time it is there.
 local function coinPill(): GuiObject?
 	local r = root
-	local pill = if r then r:FindFirstChild("Coins") else nil
-	if pill == nil or not pill:IsA("GuiObject") then
+	local found = if r then r:FindFirstChild("Coins") else nil
+	if found == nil or not found:IsA("GuiObject") then
 		return nil
 	end
+	local pill = found :: GuiObject
 	if watched ~= pill then
 		watched = pill
 		for _, name in { "AbsoluteSize", "AbsolutePosition", "Visible" } do
