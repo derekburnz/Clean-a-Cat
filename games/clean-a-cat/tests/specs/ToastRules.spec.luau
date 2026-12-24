@@ -3,6 +3,12 @@ return function()
 	local ToastRules = require(
 		game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("ToastRules")
 	)
+	local CatRules = require(
+		game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("CatRules")
+	)
+	local CrateRules = require(
+		game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("CrateRules")
+	)
 
 	describe("ToastRules", function()
 		it("ships behind its switch, off by default", function()
@@ -115,6 +121,27 @@ return function()
 				expect(ToastRules.ONCE_WAIT < ToastRules.ONCE_WINDOW).to.equal(true)
 			end
 		)
+
+		it("keeps the first crate's line off a special visitor's crate (visitorPopOnce, issue 4281)", function()
+			-- the line SpaService sends, for every special cat: it is the one pop up and shows the crate
+			for _, name in CatRules.specialsFor(true) do
+				local text = `{CatRules.displayName(name)} left you a crate!`
+				expect(ToastRules.visitorCrate(text, "info")).to.equal(true)
+				expect(ToastRules.popOf(text, "info")).to.be.ok()
+				local picture = ToastRules.pictureOf(text, nil, function()
+					return true
+				end, function(flag)
+					return flag == ToastRules.RIGHT_FLAG
+				end)
+				expect(picture and picture.kind).to.equal("icon")
+				expect(picture and picture.name).to.equal(CrateRules.icon("normal", function(flag)
+					return flag == ToastRules.RIGHT_FLAG
+				end))
+			end
+			expect(ToastRules.visitorCrate(ToastRules.FIRST_CRATE, "info")).to.equal(false)
+			expect(ToastRules.visitorCrate("Day 1: Royal Crate!", "info")).to.equal(false)
+			expect(ToastRules.visitorCrate("Sherbet left you a crate!", "warning")).to.equal(false)
+		end)
 
 		it("shows a spa supply's picture for a supply reward (issue 1615)", function()
 			local function pic(text: string): string
