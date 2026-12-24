@@ -194,8 +194,38 @@ end
 
 local noted: Model? = nil
 
+-- (bowInPictures) Fetches the picture of the bow `cat` wears, so it is there when his photo and result card draw a
+-- few seconds later and never pops in after them. Only that one picture, only once a bow is on; nothing at join.
+local function warmBow(cat: Model)
+	local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
+	local LiveFlags = require(Shared:WaitForChild("LiveFlags")) :: any
+	local BowWornRules = require(Shared:WaitForChild("BowWornRules")) :: any
+	if not LiveFlags.isOn(BowWornRules.FLAG) then
+		return
+	end
+	local worn = BigPrint.wornBy(cat)
+	if worn == nil then
+		return
+	end
+	local kind =
+		BigPrint.kindOf(cat.Name, cat:GetAttribute("Mascot") == true, cat:GetAttribute("Cat"))
+	local key = BowWornRules.key(kind, worn)
+	if key == nil then
+		return
+	end
+	local UI = (script :: any).Parent.Parent:WaitForChild("UI") :: Instance
+	local Portraits = require(UI:WaitForChild("Portraits")) :: any
+	local image = Portraits.IMAGES[BowWornRules.image(key)]
+	if type(image) == "string" and image ~= "" then
+		pcall(function()
+			game:GetService("ContentProvider"):PreloadAsync({ image })
+		end)
+	end
+end
+
 function BigPrint.note(cat: Model)
 	noted = cat
+	task.spawn(warmBow, cat)
 end
 
 -- Whether `piece` and everything over it up to `stop` is shown.
