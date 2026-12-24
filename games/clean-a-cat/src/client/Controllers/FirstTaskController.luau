@@ -17,7 +17,9 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CarryRules = require(Shared:WaitForChild("CarryRules"))
 local FirstTaskRules = require(Shared:WaitForChild("FirstTaskRules"))
+local GoAffordRules = require(Shared:WaitForChild("GoAffordRules"))
 local GuideRules = require(Shared:WaitForChild("GuideRules"))
+local GuideViewRules = require(Shared:WaitForChild("GuideViewRules"))
 local HireLeadRules = require(Shared:WaitForChild("HireLeadRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 
@@ -32,6 +34,15 @@ local carry: any = nil -- CarryController: where the cat to take and the tub's s
 local shown: string? = nil -- the task the pointer was last told
 local lastCarry: any = nil
 
+local function attribute(name: string): unknown
+	return player:GetAttribute(name)
+end
+
+-- (goAfford) a hire step's target is a helper, never a Build row
+local function neverShort(_kind: string, _id: string): boolean
+	return false
+end
+
 -- Where the task's finger taps, or nil while it should keep away.
 local function spot(id: string): Vector3?
 	if FloorTrail.target() ~= nil then
@@ -44,6 +55,13 @@ local function spot(id: string): Vector3?
 		and HireLeadRules.leads(
 			step.id,
 			player:GetAttribute(GuideRules.READY_ATTRIBUTE),
+			LiveFlags.isOn
+		)
+		-- (goAfford, issue 4295) while that arrow waits for coins, the finger shows how to earn them
+		and not GoAffordRules.waits(
+			GuideViewRules.target(step.id),
+			attribute,
+			neverShort,
 			LiveFlags.isOn
 		)
 	then
