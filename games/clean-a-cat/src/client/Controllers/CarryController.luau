@@ -463,6 +463,8 @@ local function frontSpot(): CFrame
 	return SpaLayout.lineSpot("SpotQueue", 1)
 end
 
+type GoCat = { place: number, at: Vector3, ready: boolean } -- GoCatRules.Cat
+
 -- (switch counterLine) The cats on the counter of the player's own plot, each with its place.
 local function counterCats(): { [Model]: number }
 	local found: { [Model]: number } = {}
@@ -1574,6 +1576,27 @@ function CarryController.pickReady(place: number): boolean
 		end
 	end
 	return false
+end
+
+-- (switch goRealCat, issue 4292) The cats on the counter for a wash goal's Go: each one's place, its seat and whether
+-- the player can take it now (the Take prompt's own rules).
+function CarryController.goCats(): { GoCat }
+	local served = player:GetAttribute(SERVED_ATTRIBUTE) == true
+	local now = Workspace:GetServerTimeNow()
+	local early = LiveFlags.isOn(CounterRules.TAKE_EARLY_FLAG)
+	local list: { GoCat } = {}
+	for cat, place in counterCats() do
+		table.insert(list, {
+			place = place,
+			at = takeAt(cat),
+			ready = (place == 1 or served) and CounterRules.takeable(
+				cat:GetAttribute(CounterRules.READY_ATTRIBUTE),
+				now,
+				early
+			),
+		})
+	end
+	return list
 end
 
 -- (switch calmCards, issue 3164) True while a Next cat tap's fetch may still run: Suds's cards wait it out.
