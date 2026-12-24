@@ -7,6 +7,10 @@
 -- STEPS is GuideRules.VARIETY in the order players get it with goalPace and toolLevels on. The spec fails when a goal
 -- is added, removed or moved: a changed list needs a new funnel name (goals_v2), never an edit of a list that has sent.
 --
+-- Switch shampooEarly (issue 4293) puts the goals in another order, so it has a funnel of its own, goals_v2 (V2_STEPS):
+-- that order, without the goals taken off the track (GuideRules.GONE). A save that has started goals_v1 stays out of
+-- it: only a save on its first goal starts one.
+--
 -- What is done is read off the save's place in its goals (save.guide.at), so nothing here can change a goal or its
 -- pay. A goal the player's list does not have (goalVariety off), or that was passed because its switch was off or it
 -- was already done, counts as done with the next goal done after it, so it never shows as a drop of its own.
@@ -82,9 +86,49 @@ function GoalFunnelRules.placeOf(id: string, isOn: (flag: string) -> boolean, ba
 	return traded or GoalFunnelRules.SAME_PLACE[id] or id
 end
 
--- The save's funnel key of step `index` (Telemetry.funnelStep marks the same key).
-function GoalFunnelRules.key(index: number): string
-	return `{GoalFunnelRules.FUNNEL}:{index}`
+GoalFunnelRules.V2_FUNNEL = "goals_v2"
+GoalFunnelRules.V2_STEPS = table.freeze({
+	step("first_goal_shown"),
+	step("wash_first_cats", "wash1"),
+	step("hire_jo", "hireJo"),
+	step("open_play_gift", "playGift"),
+	step("buy_bubble_shampoo", ShampooGoalRules.BUY_STEP),
+	step("use_bubble_shampoo", ShampooGoalRules.STEP),
+	step("buy_bubble_soap", "sponge2"),
+	step("build_second_tub", "secondTub"),
+	step("claim_check_in_gift", "checkin"),
+	step("claim_index_reward", "indexClaim"),
+	step("open_a_crate", "crate1"),
+	step("give_jo_a_pet", "petJo"),
+	step("visit_market", "visitStall"),
+	step("build_waiting_chairs", "seats1"),
+	step("build_wood_counter", "counter1"),
+	step("open_more_crates", "crates3"),
+	step("find_your_gift", "findGift"),
+	step("level_up_jo", "joLevel2"),
+	step("reach_spa_level_2", "spaTier2"),
+	step("open_cat_hotel", "hotel"),
+	step("build_third_tub", "thirdTub"),
+	step("hire_sam", "hireSam"),
+	step("wash_more_cats", "wash20"),
+	step("upgrade_counter", "counter2"),
+	step("upgrade_seats", "seats2"),
+	step("reach_spa_level_3", "spaTier3"),
+	step("build_fourth_tub", "fourthTub"),
+	step("start_garden", "garden"),
+}) :: { Step }
+
+-- The funnel in play under the switches `isOn`: its name and its steps.
+function GoalFunnelRules.plan(isOn: (flag: string) -> boolean): (string, { Step })
+	if isOn(GuideRules.VARIETY_FLAG) and ShampooGoalRules.early(isOn) then
+		return GoalFunnelRules.V2_FUNNEL, GoalFunnelRules.V2_STEPS
+	end
+	return GoalFunnelRules.FUNNEL, GoalFunnelRules.STEPS
+end
+
+-- The save's funnel key of step `index` (Telemetry.funnelStep marks the same key), of goals_v1 with no `funnel`.
+function GoalFunnelRules.key(index: number, funnel: string?): string
+	return `{funnel or GoalFunnelRules.FUNNEL}:{index}`
 end
 
 -- The steps to send now, in order. `logged` is save.funnel, `at` the save's place in its goals (save.guide.at) and
@@ -96,14 +140,15 @@ function GoalFunnelRules.due(
 	shown: boolean,
 	isOn: (flag: string) -> boolean
 ): { number }
-	local count = #GoalFunnelRules.STEPS
-	if logged[GoalFunnelRules.key(count)] or not GuideRules.onPath(at) then
+	local funnel, steps = GoalFunnelRules.plan(isOn)
+	local count = #steps
+	if logged[GoalFunnelRules.key(count, funnel)] or not GuideRules.onPath(at) then
 		return {} -- finished, or on the old list from before the spa tiers, which has other goals
 	end
-	local list, base = GuideRules.listAt(at)
+	local list, base = GuideRules.listNow(at, isOn)
 	local place = at - base
 	local due: { number } = {}
-	if not logged[GoalFunnelRules.key(1)] then
+	if not logged[GoalFunnelRules.key(1, funnel)] then
 		if place ~= 1 or not shown then
 			return {}
 		end
@@ -114,12 +159,16 @@ function GoalFunnelRules.due(
 	for index = 1, #list do
 		local goal = GuideRules.stepNow(base + index, isOn)
 		if goal then
-			passed[GoalFunnelRules.placeOf(goal.id, isOn, base)] = index < place
+			-- goals_v2 names the goals themselves; goals_v1 the places a switch swaps goals into
+			local id = if funnel == GoalFunnelRules.FUNNEL
+				then GoalFunnelRules.placeOf(goal.id, isOn, base)
+				else goal.id
+			passed[id] = index < place
 		end
 	end
 	local waiting: { number } = {} -- goals this list does not have, sent with the next goal done
 	for index = 2, count do
-		local which = GoalFunnelRules.STEPS[index]
+		local which = steps[index]
 		local done: boolean? = if which.goal then passed[which.goal] else nil
 		if done == nil and which.also then
 			done = passed[which.also]
@@ -127,7 +176,7 @@ function GoalFunnelRules.due(
 		if done == false then
 			break
 		end
-		if not logged[GoalFunnelRules.key(index)] then
+		if not logged[GoalFunnelRules.key(index, funnel)] then
 			table.insert(waiting, index)
 		end
 		if done then
