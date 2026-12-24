@@ -50,6 +50,12 @@ function StarterViewRules.rays(icon: string, plain: boolean): boolean
 	return not plain and icon == StarterViewRules.PET_ICON
 end
 
+-- Whether floating Midas has the soft shadow under him: never with starterPlain. With the glow gone it stood alone and
+-- read as an empty bar (issue 4294, Derek 2026-12-24: "random blank bar below start pack cat").
+function StarterViewRules.shadowed(plain: boolean): boolean
+	return not plain
+end
+
 export type Item = {
 	key: string, -- a Passes key
 	name: string,
