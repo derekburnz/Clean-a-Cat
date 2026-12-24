@@ -1,0 +1,1 @@
+- `hotelSkipPics` (pictures on the Hotel skip card's two buttons, issue 4268): client only, no new picture. May go live once seen on dev: the Hotel skip card shows friends on Join the group and an arrow on No thanks.

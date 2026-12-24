@@ -1,0 +1,1 @@
+- `supplyPics` (a picture on the Supplies Use button, issue 4268): client only, no new picture. May go live once seen on dev: Supplies shows a hand on Use and a tick on Using.
