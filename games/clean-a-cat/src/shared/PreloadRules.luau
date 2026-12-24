@@ -22,6 +22,7 @@ PreloadRules.WARM_ICONS = {
 	"ShopGoldenSponge",
 	"ShopBuilder2",
 	StarterViewRules.PET_ICON,
+	StarterViewRules.PLAIN_ICON, -- (starterPlain) Midas with no sparkles
 }
 PreloadRules.WARM_SECONDS = 300
 
@@ -41,6 +42,7 @@ PreloadRules.SHOP_ICONS = {
 	"ShopExtraWorker",
 	"ShopPetSlot2",
 	StarterViewRules.PET_ICON,
+	StarterViewRules.PLAIN_ICON, -- (starterPlain) Midas with no sparkles
 	"Crate",
 	"Shop",
 	"Star",
@@ -93,6 +95,7 @@ PreloadRules.HUD_FIRST = {
 	"Settings",
 	"ShopCoins2x", -- the coin boost button
 	StarterViewRules.PET_ICON, -- the Starter button
+	StarterViewRules.PLAIN_ICON, -- (starterPlain) the Starter button with no sparkles
 }
 PreloadRules.HUD_HOLD = 10 -- seconds from the client's start: after this the buttons show whatever is still loading
 PreloadRules.HUD_ALONE = 5 -- seconds the rest of the join preload waits for the HUD's pictures at most
