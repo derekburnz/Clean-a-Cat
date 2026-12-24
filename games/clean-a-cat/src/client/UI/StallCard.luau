@@ -29,6 +29,8 @@
 -- two across (wideTile): the picture, the words with the Odds button or "% off!" under them, the price at the right.
 -- The odds list is two across there and takes the countdown's line too, and its chances keep clear of the "more
 -- below" mark everywhere.
+-- (switch marketKeep, issue 4288) The cards stay between opens and redraws: an open with nothing new builds nothing,
+-- and new coins, a first tap on a price, a buy or new stock draws again only the cards it changed.
 -- UI never fires remotes: TownStallController does.
 local GuiService = game:GetService("GuiService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -40,6 +42,7 @@ local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local TownStallRules = require(Shared:WaitForChild("TownStallRules"))
 
 local BuyGuard = require(script.Parent:WaitForChild("BuyGuard"))
+local Comfort = require(script.Parent:WaitForChild("Comfort"))
 local CrateOddsStrip = require(script.Parent:WaitForChild("CrateOddsStrip"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
@@ -167,6 +170,8 @@ local WIDE_WINDOW_ROOM = 26 -- of a phone's height: the X's overhang and the roo
 local ODDS_ROW_MOST = 64 -- the tallest a prize's row grows to fill the list
 local MARK_ROOM = 44 -- beside the odds rows of a list that scrolls, for the "more below" mark
 
+local KEEP_FLAG = "marketKeep"
+
 local function roomy(): boolean
 	return LiveFlags.isOn(ROOM_FLAG)
 end
@@ -190,6 +195,17 @@ local armed: string? = nil
 local armedAt = 0
 local oddsFor: string? = nil -- (stallTrim) the slot whose odds list shows over the grid
 local buyListeners: { (slot: string) -> () } = {}
+-- (marketKeep) the grid as it was last drawn: nil after the odds list, the three tiles or a shut switch drew instead
+type Kept = {
+	base: string, -- what every card was drawn for (gridKey)
+	top: Frame,
+	label: TextLabel, -- the countdown
+	scroll: ScrollingFrame,
+	inside: Frame, -- holds the cards
+	more: () -> (), -- checks the "more below" mark again
+	cards: { [string]: { key: string, card: Instance } }, -- by slot
+}
+local kept: Kept? = nil
 
 local function box(name: string, parent: Instance): Frame
 	local f = Instance.new("Frame")
@@ -985,6 +1001,100 @@ local function topBar(): number
 	return math.ceil(GuiService:GetGuiInset().Y / Kit.screenScale())
 end
 
+-- (marketKeep) Whether slot `t`'s price stands as its sure button now.
+local function armedNow(t: Tile): boolean
+	return armed == t.slot and os.clock() - armedAt < ARM_SECONDS
+end
+
+-- (marketKeep) Everything one card shows: two tiles with one key draw the same card. It reads every field of the tile,
+-- so a field added later cannot be missed.
+local function tileKey(t: Tile): string
+	local parts: { string } = { `sure={armedNow(t)}` }
+	for field, value in t :: any do
+		if field == "afford" and (t.done or t.free) then
+			continue -- no price on the card: coins change nothing
+		elseif field == "odds" then
+			table.insert(parts, `odds={#value > 0}`) -- the card carries only the button; the list is drawn on its tap
+		elseif type(value) == "table" then
+			for index, odd in value :: { Odd } do
+				table.insert(parts, `{field}{index}={odd.icon},{odd.text},{odd.say}`)
+			end
+		else
+			table.insert(parts, `{field}={value}`)
+		end
+	end
+	table.sort(parts)
+	return table.concat(parts, "|")
+end
+
+-- (marketKeep) Everything all the cards share: the kind of card, the sizes, the player's text size and the switches
+-- the drawing reads.
+local function gridKey(s: Sizes, kind: string, cardHeight: number, height: number): string
+	local parts: { string } = {
+		kind,
+		tostring(cardHeight),
+		tostring(height),
+		tostring(Kit.screenScale()),
+		tostring(Comfort.textScale()),
+		tostring(roomy()),
+		tostring(SureButton.isOn()),
+		tostring((ShortLook.face(GREY_TOP, GREY_BOTTOM))),
+	}
+	local sizes: { string } = {}
+	for name, size in s :: any do
+		table.insert(sizes, `{name}={size}`)
+	end
+	table.sort(sizes)
+	table.insert(parts, table.concat(sizes, ","))
+	return table.concat(parts, "|")
+end
+
+-- (marketKeep) Draws the cards that are new or changed, takes away the ones no longer sold and leaves the rest.
+local function keepCards(k: Kept, draw: (t: Tile, index: number) -> ())
+	local now: { [string]: boolean } = {}
+	for index, t in state.tiles do
+		now[t.slot] = true
+		local key = tileKey(t)
+		local had = k.cards[t.slot]
+		if had and had.key == key and had.card.Parent == k.inside then
+			local card = had.card :: GuiObject
+			if card.LayoutOrder ~= index then
+				card.LayoutOrder = index
+			end
+			continue
+		end
+		if had then
+			had.card:Destroy()
+		end
+		draw(t, index)
+		local card = k.inside:FindFirstChild(`Slot_{t.slot}`)
+		if card then
+			k.cards[t.slot] = { key = key, card = card }
+		end
+	end
+	for slot, had in k.cards do
+		if not now[slot] then
+			had.card:Destroy()
+			k.cards[slot] = nil
+		end
+	end
+end
+
+-- Takes the last drawing away, before a whole new one.
+local function clearHolder(holder: Frame, s: Sizes)
+	kept = nil
+	for _, child in holder:GetChildren() do
+		if child:IsA("GuiObject") then
+			child:Destroy()
+		end
+	end
+	local pad = holder:FindFirstChildOfClass("UIPadding") :: UIPadding?
+	if pad then
+		pad.PaddingTop, pad.PaddingBottom = UDim.new(0, s.pad), UDim.new(0, s.pad)
+		pad.PaddingLeft, pad.PaddingRight = UDim.new(0, s.pad), UDim.new(0, s.pad)
+	end
+end
+
 local function refreshGrid(
 	holder: Frame,
 	s: Sizes,
@@ -1014,16 +1124,6 @@ local function refreshGrid(
 		s.tileWidth = math.max(leastTile(), s.tileWidth)
 	end
 	s.gridPic = if wide then 84 else math.min(s.gridPic, s.tileWidth - 24)
-	local top = box("Next", holder)
-	top.LayoutOrder = 1
-	top.Size = UDim2.new(1, 0, 0, s.top)
-	row(top, true, 8)
-	icon(CLOCK_ICON, s.icon, top, 1)
-	local nextWords = words(state.next, s.text, top, 2)
-	nextWords.AutomaticSize = Enum.AutomaticSize.X
-	nextWords.Size = UDim2.fromScale(0, 1)
-	nextLabel = nextWords
-	top:SetAttribute("Says", state.next)
 	local cardHeight = if wide
 		then wideHeightOf(s)
 		elseif trim then trimHeightOf(s)
@@ -1044,6 +1144,46 @@ local function refreshGrid(
 		local one = cardHeight + 12
 		height = if room >= one + math.floor(cardHeight * PEEK) then room else one
 	end
+	local keep = LiveFlags.isOn(KEEP_FLAG)
+	local base = ""
+	local function drawCard(t: Tile, index: number, parent: Instance)
+		if wide then
+			wideTile(t, s, parent, index, cardHeight)
+		elseif trim then
+			trimTile(t, s, parent, index, cardHeight)
+		else
+			gridTile(t, s, parent, index, cardHeight)
+		end
+	end
+	if keep and shown == nil then
+		local kind = if wide then "wide" elseif trim then "trim" else "grid"
+		base = gridKey(s, kind, cardHeight, height)
+		local k = kept
+		if k and k.base == base and k.top.Parent == holder and k.inside.Parent == k.scroll then
+			oddsFor = nil
+			nextLabel = k.label
+			if k.label.Text ~= state.next then
+				k.label.Text = state.next
+				k.top:SetAttribute("Says", state.next)
+			end
+			keepCards(k, function(t: Tile, index: number)
+				drawCard(t, index, k.inside)
+			end)
+			task.defer(k.more)
+			return
+		end
+	end
+	clearHolder(holder, s)
+	local top = box("Next", holder)
+	top.LayoutOrder = 1
+	top.Size = UDim2.new(1, 0, 0, s.top)
+	row(top, true, 8)
+	icon(CLOCK_ICON, s.icon, top, 1)
+	local nextWords = words(state.next, s.text, top, 2)
+	nextWords.AutomaticSize = Enum.AutomaticSize.X
+	nextWords.Size = UDim2.fromScale(0, 1)
+	nextLabel = nextWords
+	top:SetAttribute("Says", state.next)
 	if shown and wide then
 		-- a phone: two prizes across over the whole card, the countdown's line too; the rows grow into the room
 		top:Destroy()
@@ -1089,13 +1229,23 @@ local function refreshGrid(
 	grid.HorizontalAlignment = Enum.HorizontalAlignment.Center
 	grid.SortOrder = Enum.SortOrder.LayoutOrder
 	grid.Parent = inside
-	for index, t in state.tiles do
-		if wide then
-			wideTile(t, s, inside, index, cardHeight)
-		elseif trim then
-			trimTile(t, s, inside, index, cardHeight)
-		else
-			gridTile(t, s, inside, index, cardHeight)
+	if keep then
+		local k: Kept = {
+			base = base,
+			top = top,
+			label = nextWords,
+			scroll = scroll,
+			inside = inside,
+			more = more,
+			cards = {},
+		}
+		kept = k
+		keepCards(k, function(t: Tile, index: number)
+			drawCard(t, index, inside)
+		end)
+	else
+		for index, t in state.tiles do
+			drawCard(t, index, inside)
 		end
 	end
 	task.defer(more)
@@ -1129,16 +1279,6 @@ function StallCard.refresh()
 			width = gridWidth(s, wanted, screen - SCREEN_MARGIN, short)
 		end
 		Window.fit(w, width, s.band, s.title, s.badge)
-		for _, child in holder:GetChildren() do
-			if child:IsA("GuiObject") then
-				child:Destroy()
-			end
-		end
-		local pad = holder:FindFirstChildOfClass("UIPadding") :: UIPadding?
-		if pad then
-			pad.PaddingTop, pad.PaddingBottom = UDim.new(0, s.pad), UDim.new(0, s.pad)
-			pad.PaddingLeft, pad.PaddingRight = UDim.new(0, s.pad), UDim.new(0, s.pad)
-		end
 		refreshGrid(holder, s, width, screenHeight, short)
 		return
 	end
@@ -1147,16 +1287,7 @@ function StallCard.refresh()
 	s.tileWidth = math.min(s.tileWidth, math.floor((width - 2 * s.pad - 2 * s.gap) / 3))
 	s.pic = math.min(s.pic, s.tileWidth - 16)
 	Window.fit(w, width, s.band, s.title, s.badge)
-	for _, child in holder:GetChildren() do
-		if child:IsA("GuiObject") then
-			child:Destroy()
-		end
-	end
-	local pad = holder:FindFirstChildOfClass("UIPadding") :: UIPadding?
-	if pad then
-		pad.PaddingTop, pad.PaddingBottom = UDim.new(0, s.pad), UDim.new(0, s.pad)
-		pad.PaddingLeft, pad.PaddingRight = UDim.new(0, s.pad), UDim.new(0, s.pad)
-	end
+	clearHolder(holder, s)
 	local top = box("Next", holder)
 	top.LayoutOrder = 1
 	top.Size = UDim2.new(1, 0, 0, s.top)
@@ -1219,6 +1350,10 @@ function StallCard.build(root: Instance): Frame
 	w.layer:GetPropertyChangedSignal("Visible"):Connect(function()
 		armed = nil
 		oddsFor = nil
+		local k = kept
+		if k and w.layer.Visible then
+			k.scroll.CanvasPosition = Vector2.zero -- (marketKeep) every open starts at the first card
+		end
 		StallCard.refresh()
 	end)
 	local holder = box("Stall", w.body)
