@@ -83,8 +83,8 @@ function EquipPointController.wire()
 			return
 		end
 		pressed = true
+		EquipPointController.check() -- the arrow goes at the press, before anything that could wait
 		Remotes.event("ReportBubbleSeen"):FireServer(EquipPointRules.MARK)
-		EquipPointController.check()
 	end)
 end
 

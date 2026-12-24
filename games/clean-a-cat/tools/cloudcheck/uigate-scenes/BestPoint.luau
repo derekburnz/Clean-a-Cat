@@ -14,6 +14,8 @@ local h = ...
 local CLIENT = "StarterPlayer.StarterPlayerScripts.Client."
 local GuideArrow = h.UIShim.require(CLIENT .. "UI.GuideArrow")
 local Point = h.UIShim.require(CLIENT .. "Controllers.EquipPointController")
+local EquipBestRules = h.UIShim.require("ReplicatedStorage.Shared.EquipBestRules")
+local LiveFlags = h.UIShim.require("ReplicatedStorage.Shared.LiveFlags")
 local Players = game:GetService("Players")
 
 -- outside dev's switch state: the window's own switches and the placement chain, as dev has them
@@ -71,7 +73,13 @@ local CHAIN = {
 	"arrowClear",
 }
 
-local OFF = { { id = 1, kind = "Icicle", star = 1 }, { id = 2, kind = "Ooze", star = 1 }, { id = 3, kind = "Midas", star = 1 } }
+-- the open slots with Jo hired, best first (CrateViewRules.slotRows)
+local SLOTS = { "player", "Jo1" }
+local OFF = {
+	{ id = 1, kind = "Icicle", star = 1 },
+	{ id = 2, kind = "Ooze", star = 1 },
+	{ id = 3, kind = "Midas", star = 1 },
+}
 
 local function open(pets, crates, seen)
 	local devState = game:GetService("ReplicatedStorage"):GetAttribute("UIGatePin_windowRoom")
@@ -152,7 +160,10 @@ return {
 					return
 				end
 				if GuideArrow.pointed() ~= best then
-					error("bestPoint: three pets off, no crate, never pressed: no arrow on Equip Best", 0)
+					error(
+						"bestPoint: three pets off, no crate, never pressed: no arrow on Equip Best",
+						0
+					)
 				end
 				local holder = arrow()
 				if holder == nil then
@@ -212,16 +223,29 @@ return {
 				none("the mark in the save")
 				open(OFF, 0, nil)
 				none("the save not known yet")
-				open({
-					{ id = 1, kind = "Icicle", star = 1, slot = "player" },
-					{ id = 2, kind = "Ooze", star = 1, slot = "Jo" },
-				}, 0, "")
+				-- the same pets with Equip Best's own moves done
+				local on = {}
+				for _, pet in OFF do
+					table.insert(on, table.clone(pet))
+				end
+				for _, move in EquipBestRules.plan(on, SLOTS) do
+					for _, pet in on do
+						if pet.id == move.id then
+							pet.slot = move.slot
+						end
+					end
+				end
+				if #EquipBestRules.plan(on, SLOTS) ~= 0 then
+					error("bestPoint: the scene's pets are not on their best slots", 0)
+				end
+				open(on, 0, "")
 				none("the best pets already on")
 				-- another caller's arrow is never taken or cleared
 				open(OFF, 0, "")
 				local best = button()
 				if best then
-					local other = h.UI.windowFrame("Pets"):FindFirstChild("Close", true) or best.Parent
+					local other = h.UI.windowFrame("Pets"):FindFirstChild("Close", true)
+						or best.Parent
 					GuideArrow.point(other)
 					Point.check()
 					if GuideArrow.pointed() ~= other then
@@ -232,7 +256,10 @@ return {
 				open(OFF, 0, "")
 				h.flag("bestPoint", false)
 				Point.check()
-				none("the switch off")
+				-- dev's switch state pins every switch on: only a plain size can turn it off
+				if not LiveFlags.isOn("bestPoint") then
+					none("the switch off")
+				end
 			end,
 		},
 		{
