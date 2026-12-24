@@ -4,6 +4,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local GoalAutoRules = require(Shared:WaitForChild("GoalAutoRules"))
 local GuideRules = require(Shared:WaitForChild("GuideRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+local QuestClaimRules = require(Shared:WaitForChild("QuestClaimRules"))
 
 local function goal(id: string, ready: boolean?, reward: string?): GoalAutoRules.Goal
 	return { id = id, ready = ready, reward = reward or "+25" }
@@ -18,10 +19,31 @@ return function()
 			expect(GoalAutoRules.on(function(flag: string)
 				return flag == GoalAutoRules.FLAG
 			end)).to.equal(false)
-			expect(GoalAutoRules.on(function(_flag: string)
-				return true
+			expect(GoalAutoRules.on(function(flag: string)
+				return flag ~= QuestClaimRules.FLAG
 			end)).to.equal(true)
 		end)
+
+		it(
+			"leaves the claim to the player's tap with questTapClaim, coins still flying (issue 4297)",
+			function()
+				local function all(_flag: string): boolean
+					return true
+				end
+				expect(GoalAutoRules.on(all)).to.equal(false)
+				expect(GoalAutoRules.flies(all)).to.equal(true)
+				-- goalAutoClaim off: a tap still finds the goal quickly and flies the coins
+				local function tapOnly(flag: string): boolean
+					return flag ~= GoalAutoRules.FLAG
+				end
+				expect(GoalAutoRules.flies(tapOnly)).to.equal(true)
+				expect(GoalAutoRules.checkEvery(tapOnly)).to.equal(GoalAutoRules.CHECK)
+				-- neither: as before
+				expect(GoalAutoRules.flies(function(flag: string)
+					return flag ~= GoalAutoRules.FLAG and flag ~= QuestClaimRules.FLAG
+				end)).to.equal(false)
+			end
+		)
 
 		it("looks for finished goals sooner with the switch on", function()
 			expect(GoalAutoRules.checkEvery(function(_flag: string)

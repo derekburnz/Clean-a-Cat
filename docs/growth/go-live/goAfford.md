@@ -1,0 +1,1 @@
+- `goAfford` (issue 4295) needs goArrow; may go live once seen on dev (Go on "Open the Cat Hotel" with too few coins: Build opens on the row, no arrow there or on the HUD; with the coins the arrow shows).

@@ -25,6 +25,7 @@
 --   WinterFx.gained(old, new) -> boolean                      pure: the bell count went up
 --   WinterFx.burstReady(lastAt, now) -> boolean               pure: the bell burst may play again
 --   WinterFx.ringDue(travelled, lastAt, now) -> boolean       pure: Jingle's bell swings now
+--   WinterFx.swingBell(pet, bell, rest, turn, wait)           swings Jingle's bell about `rest`, its place on the pet
 --   WinterFx.swayAt(t, seed) -> number                        pure: a swaying piece's tilt in radians at `t`
 --   WinterFx.start(isOn)                                      binds once; isOn() reads winterFx
 local Players = game:GetService("Players")
@@ -54,6 +55,8 @@ WinterFx.BURST_GAP = 5
 WinterFx.RING_STUDS = 3.5
 WinterFx.RING_GAP = 0.45
 WinterFx.RING_NEAR = 40
+WinterFx.BELL_SWING = table.freeze({ 18, -14, 8, 0 }) :: { number } -- degrees, ending at rest
+WinterFx.BELL_STEP = 0.05 -- seconds between them
 WinterFx.SWING_ATTRIBUTE = "Swing" -- on a part or Model that sways
 WinterFx.HANG_NAME = "Bell" -- the Attachment it hangs from
 WinterFx.SWAY_DEGREES = 6
@@ -92,6 +95,25 @@ end
 function WinterFx.swayAt(t: number, seed: number): number
 	return math.rad(WinterFx.SWAY_DEGREES)
 		* math.sin(2 * math.pi * (t / WinterFx.SWAY_SECONDS + seed))
+end
+
+-- Swings Jingle's bell side to side and ends with it at `rest`, its place on the pet. Each write starts from where the
+-- pet is now: he walks on during the swing, and a place in the world left the bell floating behind him (issue 4305).
+-- `turn` makes the tilt in degrees and `wait` waits the seconds, both handed in so a test can walk the pet meanwhile.
+function WinterFx.swingBell(
+	pet: Model,
+	bell: BasePart,
+	rest: CFrame,
+	turn: (number) -> CFrame,
+	wait: (number) -> any
+)
+	for _, angle in WinterFx.BELL_SWING do
+		if bell.Parent == nil then
+			return
+		end
+		bell.CFrame = pet:GetPivot() * rest * turn(angle)
+		wait(WinterFx.BELL_STEP)
+	end
 end
 
 function WinterFx.ringDue(travelled: number, lastAt: number, now: number): boolean
@@ -316,23 +338,20 @@ function WinterFx.start(isOn: () -> boolean)
 	type Walker = { last: Vector3, travelled: number, rangAt: number }
 	local walkers: { [Model]: Walker } = setmetatable({}, { __mode = "k" }) :: any
 
+	-- each bell's place on its own pet, measured before its first swing
+	local rests: { [BasePart]: CFrame } = setmetatable({}, { __mode = "k" }) :: any
+
 	local function swing(model: Model)
 		local bell = model:FindFirstChild("Bell", true)
 		if bell == nil or not bell:IsA("BasePart") or Effects.reducedMotion() then
 			return
 		end
-		-- a quick side to side, put back to where the pet's own pose put it on the next frame write
 		local part = bell :: BasePart
-		local base = part.CFrame
-		task.spawn(function()
-			for _, angle in { 18, -14, 8, 0 } do
-				if part.Parent == nil then
-					return
-				end
-				part.CFrame = base * CFrame.Angles(0, 0, math.rad(angle))
-				task.wait(0.05)
-			end
-		end)
+		local rest = rests[part] or model:GetPivot():ToObjectSpace(part.CFrame)
+		rests[part] = rest
+		task.spawn(WinterFx.swingBell, model, part, rest, function(degrees: number): CFrame
+			return CFrame.Angles(0, 0, math.rad(degrees))
+		end, task.wait)
 	end
 
 	local function stepPets(camera: Vector3)

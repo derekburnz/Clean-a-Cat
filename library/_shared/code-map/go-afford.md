@@ -1,0 +1,1 @@
+- No goal arrow until the player can pay (switch `goAfford`, issue 4295): rule `src/shared/GoAffordRules.luau` (spec `tests/specs/GoAffordRules.spec.luau`); asked by `src/client/Controllers/GuideController.luau` (checkGuide, checkReady) and `src/client/Controllers/FirstTaskController.luau`; `BuildWindow.rowShort`; gate scene `tools/cloudcheck/uigate-scenes/GoAfford.luau`.
