@@ -2,7 +2,7 @@
 
 The one lookup for tools, as `skills.md` is for skills. The triager names the tool in an issue's Steps or Read first; a thread that is about to write a script, check or workflow looks here first and uses or extends what exists. Each row says when to use it; how to run it is in the script's own header or the guide named. `python3 -I library/_tools/tools.py` (run by `prepush.sh`) fails when a script or workflow has no row here.
 
-Paths: `tools/` means `games/clean-a-cat/tools/`, `wf` means `.github/workflows/`. Dispatch a workflow as `rules.md` section 3 says; which area may dispatch what is in each area's `CONTEXT.md`. Live targets as `rules.md` section 5 says (his standing OK); restarts only on his own fresh words.
+Paths: `tools/` means `games/clean-a-cat/tools/`, `wf` means `.github/workflows/`. Dispatch a workflow as `rules.md` section 3 says; which area may dispatch what is in each area's `CONTEXT.md`. Live targets as `rules.md` section 5 says (frozen since 2026-12-24 until his word); restarts only on his own fresh words.
 
 ## Every thread
 
@@ -52,7 +52,7 @@ Paths: `tools/` means `games/clean-a-cat/tools/`, `wf` means `.github/workflows/
 | `nightly.yml`, `tools/opencloud/boot-check.sh` | Nightly full check and a real server boot of dev with no player |
 | `automerge.yml` | Fallback merge on the `automerge` label; quick documents path; upload gate PRs |
 | `publish-watch.yml` | Restarts a dev publish that a merge failed to start |
-| `full-watch.yml` | Keeps a full check pass ready for live (issue 4248): after every check run on main it starts the full set on main's newest green commit when its files have no pass, one full run at a time. Off: repo variable `ROLLING_FULL_CHECK=false`. Never start a second full run beside it |
+| `full-watch.yml` | Keeps a full check pass ready for live (issue 4248): after every check run on main it starts the full set on main's newest green commit when its files have no pass, one full run at a time. Off: repo variable `ROLLING_FULL_CHECK=false`. The nightly full check and this one wait for each other in `check.yml`'s queue `check-full` (issue 4329); a run you start by hand does not, so never start a second full run beside it |
 | `tools/full-pass.sh` | Before every live push: prints the newest commit of main that has a full check pass and what it leaves out. Publish that commit now; do not start a 90 minute run for the tip |
 | `tools/opencloud/versions.sh` (list `tools/opencloud/dev-only-switches.txt`) | After every live push, and whenever Derek asks if the versions match: one line to paste that says whether dev, live and the Studio copy hold the same game files, live's place version, what live still lacks and the switches that differ (issue 4247). Read only, about a minute (`--last-compare` is faster). The Studio part reads the last note left with `--record-studio <sha>` and says how old it is, so it works with the PC off |
 | `claims.yml`, `issue-labels.yml`, `repo-labels.yml` | Double claim flags, area and simple labels from the forms, label list |
@@ -65,7 +65,7 @@ Paths: `tools/` means `games/clean-a-cat/tools/`, `wf` means `.github/workflows/
 
 | Workflow and script | Use when | Who |
 |---|---|---|
-| `publish.yml`, `publish.sh`, `whats-new.sh` | Dev publish by hand when the chain stalled; live under his standing OK with `commit` and `owner_go_ahead` | tools, gameplay |
+| `publish.yml`, `publish.sh`, `whats-new.sh` | Dev publish by hand when the chain stalled; live only on his word while the freeze holds (`rules.md` section 5), with `commit` and `owner_go_ahead` | tools, gameplay |
 | `flags.yml`, `flags.sh`, `switch-list.sh` | `show` and `compare` (read only, any thread) before trusting a dev or Studio test; `set`, `new-on` | tools, gameplay |
 | `upload-asset.yml`, `upload-asset.sh` | Pictures and sounds to Roblox, group owned, after the image gate PR merged | review-qa |
 | `asset-permissions.yml`, `asset-permissions.sh` | A picture or sound that does not load on dev or live | tools, review-qa |

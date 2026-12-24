@@ -67,13 +67,13 @@ Before posting to Derek: answer first, very short bullets, simple words, no emoj
 Derek, 2026-12-24: "go ahead with all your recommendations and make assumptions where needed (DO NOT WAIT ON ME FOR ANYTHING I AM ASLEEP)", and to save it so he "can just say im going to sleep instead of repeating myself". Any goodnight line from him starts this, with nothing more asked:
 - Every open issue and PR keeps moving all night. The sweep (section 5) keeps running; he may close the PC, cloud work goes on and only PC jobs wait.
 - Each thread takes its own pick and writes its assumptions in the PR and its end report. Nobody asks him anything and no post waits on him.
-- Live pushes go on under his standing OK, with no restart.
+- Live stays put while it is frozen (`rules.md` section 5); merges go to dev. A goodnight is not his word for live. No restart either way.
 - One morning post, very short: what went live, what is done, what is parked for him (each with a pick).
 - The coordinator's reading, not his words: his hard limits still hold while he sleeps (no server restart, no passwords or codes, the store title, Bright Data, his own uploads and store settings). Such a step is parked for the morning post and the rest goes on.
 
 ## Known traps
 - **A decision card in the project chat** can open a stray thread. Ask in plain text.
-- **Blanket OKs** do not carry to new work, and an OK "for tonight" ends that night. The one standing OK that does carry is for live pushes and live switches (2026-12-22, `rules.md` section 5); a restart always needs his own fresh words.
+- **Blanket OKs** do not carry to new work, and an OK "for tonight" ends that night. His standing OK for live pushes and live switches (2026-12-22) is paused since 2026-12-24: live is frozen on the release build until his new word (`rules.md` section 5). A restart always needs his own fresh words.
 - **A safety check may refuse an auto-merge call.** Retry once; if refused again, tell Derek in one line citing his standing OK.
 - **Two threads on one issue.** An issue without a `claim` label can still have an open PR. The brief for an old issue says to check open PRs first (`tools/claim.sh` does).
 - **A Studio job sent anywhere but Sync-Agent** collides with its Remote Control session.

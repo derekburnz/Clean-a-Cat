@@ -1,0 +1,1 @@
+- `indexKeep` (issue 4285): the Index keeps each tab's cards and builds again only what changed, so a new stamp or a tab tap no longer redraws the window. Needs `indexOneList` and `indexQuick`. No look change; may go live with the next live push once the tabs and a new stamp are seen right on dev.

@@ -20,6 +20,6 @@
     { "name": "task", "color": "ededed", "description": "A build or fix (Task form)" },
     { "name": "bug", "color": "d73a4a", "description": "Something in the game does not work as it should (Bug form)" },
     { "name": "research", "color": "c2e0c6", "description": "A question to answer before building (Research form)" },
-    { "name": "simple", "color": "e4e669", "description": "A text, number, colour or one-file fix: runs on Sonnet 5.5" }
+    { "name": "simple", "color": "e4e669", "description": "A text, number, colour or one-file fix" }
   ]
 }

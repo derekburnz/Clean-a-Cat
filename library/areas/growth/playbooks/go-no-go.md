@@ -1,6 +1,6 @@
 # Playbook: the go or no-go read (template)
 
-A go or no-go read answers one question for the owner: keep putting time and money into this game, or stop. It is the most important file Growth writes, so it is done on Opus 5.5 and saved in the library (it holds money numbers, so never in a public repo).
+A go or no-go read answers one question for the owner: keep putting time and money into this game, or stop. It is the most important file Growth writes, so it is done on Opus 5.6 and saved in the library (it holds money numbers, so never in a public repo).
 
 Why write it: without a written rule, every week's numbers look like a reason to try one more thing.
 

@@ -5,6 +5,7 @@
 # short, when those files already passed or went red twice, when it is turned off or when GitHub cannot be read.
 # Then the rule the reuse stands on, in a throwaway repo: tools/check-inputs.sh gives two commits the same hash when
 # only documents differ and another hash when anything the checks or the build read differs.
+# Last, the queues of check.yml: which runs wait for each other (issue 4329).
 # Run by the `quick` job and by prepush.sh.
 set -euo pipefail
 ROOT=$(git -C "$(dirname "$0")" rev-parse --show-toplevel)
@@ -222,6 +223,32 @@ if ! grep -q 'artifacts?name=full-check-passed-inputs-\$inputs' "$ROOT/.github/w
 	echo "full-watch-test: publish.yml does not look for full-check-passed-inputs-<hash>" >&2
 	wrong=$((wrong + 1))
 fi
+
+# check.yml's queues (issue 4329): the full runs that start by themselves share one, so two never fill GitHub's machines
+# side by side; a run a person starts, the bot's quick runs and pull requests never wait behind them. The expression is
+# read from check.yml and worked out here: &&, ||, ! and == mean the same in JavaScript for the values used.
+queue_is() { # <wanted group> <event> <actor> <quick: true, false or empty> <pull request number or empty>
+	tried=$((tried + 1))
+	local got
+	got=$(node -e '
+const [file, event, actor, quick, pr] = process.argv.slice(1);
+const block = require("fs").readFileSync(file, "utf8").match(/^  group: [^$]*(\$\{\{[\s\S]*?\}\})/m)[1];
+const github = { event_name: event, actor, run_id: 77, event: { pull_request: { number: pr ? Number(pr) : undefined } } };
+const inputs = { quick: quick === "true" };
+const format = (text, value) => text.replace("{0}", value);
+console.log(new Function("github", "inputs", "format", "return (" + block.slice(3, -2) + ")")(github, inputs, format));
+' "$ROOT/.github/workflows/check.yml" "$2" "$3" "$4" "$5") || got="an error"
+	if [ "$got" != "$1" ]; then
+		echo "full-watch-test: a $2 run by $3 (quick: ${4:-no}) is in the queue $got, not $1" >&2
+		wrong=$((wrong + 1))
+	fi
+}
+queue_is check-full schedule derekburnz "" ""
+queue_is check-full workflow_dispatch 'github-actions[bot]' false ""
+queue_is check-77 workflow_dispatch 'github-actions[bot]' true ""
+queue_is check-77 workflow_dispatch derekburnz false ""
+queue_is check-main push derekburnz "" ""
+queue_is check-12 pull_request derekburnz "" 12
 
 if [ "$wrong" -gt 0 ]; then
 	echo "full-watch-test: $wrong of $tried cases came out wrong" >&2

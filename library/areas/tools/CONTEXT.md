@@ -27,7 +27,7 @@ The workflow's own run on a branch is green; Review-QA PASS; the next real run a
 
 ## Known traps
 - **The required check must always report.** Never add `paths` filters to the check workflow's PR trigger, never rename the gate job without changing the ruleset.
-- **A live push never starts with a full check run** (issue 4248). `bash games/clean-a-cat/tools/full-pass.sh` names the newest main commit with a pass; `full-watch.yml` keeps one coming, one full run at a time. A second full run beside it fills GitHub's machines (about 40 jobs at once, a full run is 28).
+- **A live push never starts with a full check run** (issue 4248). `bash games/clean-a-cat/tools/full-pass.sh` names the newest main commit with a pass; `full-watch.yml` keeps one coming, one full run at a time. A second full run beside it fills GitHub's machines (about 40 jobs at once, a full run is 28), and then main's own check and the dev publish wait and dev falls behind. The nightly and the rolling run take turns by themselves (issue 4329); one you start by hand does not.
 - **After a live push, say the versions** with `bash games/clean-a-cat/tools/opencloud/versions.sh` (issue 4247): its first line goes in the end report. A publish run started by hand shows main's tip as its head sha, so never read the live commit off the run list; the script reads it from the build job's log.
 - **A waiting publish can be cancelled by a newer waiting run** in the same concurrency group. Check the queue first.
 - **Actions logs on a public repo are public,** hand runs too. Never print a key, player name, user id or player note.
