@@ -1,0 +1,366 @@
+"""Ad test pictures (issue #4338): the six ads drawn from our own models, two for each of the three campaigns.
+
+    python ad_round.py <raw folder> [shot,shot] [--final]        the 3D renders (bpy venv, README.md)
+    python ad_round.py <raw folder> --compose <out folder>       the finished 1920 by 1080 ads (Pillow only)
+
+  SPA, the clean and satisfy crowd      spa-stripe   one bright clean stripe wiped through a filthy cat, the sponge at its end
+                                        spa-steps    the same cat filthy, in foam, then clean, in three panels
+  CATS, the cat collectors              cats-mystery half a plain muddy cat, half the Special cat that was under the mud
+                                        cats-crowd   a tight crowd of rare cats, the Phoenix cat in front, the name on top
+  STYLE, the decorators and dressers    style-room   the spa bare on the left, dressed in the Royal look on the right
+                                        style-looks  one white pet in three outfits, a colour each, the name on top
+
+Rules: one big subject, no words but the name, never "free", no hands, nothing that matters in the bottom tenth (the
+player count sits there) or in the corners. Only things the game really has. The rooms and outfits are drawn by ad_rooms.py. The owner uploads store art.
+Font: TITLE_FONT (Lilita One, OFL), as in store_compose.py.
+"""
+
+import math
+import os
+import random
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+
+W, H = 1920, 1080
+STEPS_CAT, STRIPE_CAT, MYSTERY_CAT = "Ginger", "Cotton", "Stardust"
+# name, place across, back, up (the back row stands on a hidden step) and size
+CROWD = (("Djinn", -2.75, 1.4, 0.62, 1.05), ("WhiteTiger", -0.98, 1.5, 0.8, 1.05), ("Moonstag", 0.98, 1.5, 0.8, 1.05),
+         ("Jade", 2.75, 1.4, 0.62, 1.05), ("Clockwork", -1.75, 0.3, 0.1, 1.25), ("Phoenix", 0.0, -0.7, 0.0, 1.5),
+         ("Stardust", 1.75, 0.3, 0.1, 1.25))
+
+
+# ------------------------------------------------------------------ 3D: cats in cat studs (store_art.py's scene)
+def _muddied(sa, cats, name, mat, at=(0, 0, 0), k=1.0):
+    """The cat with its whole coat under mud: the same body with its fur in the mud's own colours, no markings, no head
+    piece, and the game's dirty pieces on top. The eyes, nose and cheeks stay clear, as in the game."""
+    book = next(b for b in (cats.ROSTER, cats.EXTRA_CATS, cats.NEW_COATS, cats.SPECIAL_CATS) if name in b)
+    keep = book[name]
+    book[name] = {**keep, "fur": "mud_wet", "second": "mud", "third": "mud", "face": (), "mark": None, "sparkle": False,
+                  "ears": "mud", "tip": "mud", "socks": "mud", "muzzle": None, "pattern": "solid", "glow_eyes": False,
+                  "mane": None, "ruff": None, "tiles": False}
+    try:
+        objs = sa.cat_state(name, mat, "sit", "dirty", at, k)
+    finally:
+        book[name] = keep
+    out = []
+    for o in objs:
+        if o.get("rides"):
+            sa._remove(o)
+        else:
+            out.append(o)
+    return out
+
+
+def shots():
+    import bpy  # noqa: F401
+    from mathutils import Vector
+
+    import cats
+    import common
+    import stations
+    import store_art as sa
+
+    def head(name, mat, out, res, state, span, top):
+        """The cat's head and chest, straight on. Every state of a cat shares one camera, framed on the clean cat's head."""
+        probe = cats.build_cat(name, mat, body="sit")
+        lo, hi = common.bounds([o for o in probe if o.name.endswith("_Head")])
+        for o in probe:
+            sa._remove(o)
+        focus = (Vector((-span, lo.y, hi.z + top - span * 2 * 9 / 16)), Vector((span, lo.y + 0.1, hi.z + top)))
+        objs = _muddied(sa, cats, name, mat) if state == "mud" else sa.cat_state(name, mat, "sit", "plain")
+        return sa.render(objs, focus, out, res, az=0, el=5, margin=1.0, lens=80)
+
+    def panel(name, mat, out, res, state):
+        """One panel of the three steps: the sitting cat, upright frame."""
+        objs = _muddied(sa, cats, name, mat) if state == "mud" else sa.cat_state(name, mat, "sit", "plain")
+        lo, hi = common.bounds([o for o in objs if "_Mud" not in o.name and "_Tail" not in o.name])
+        if state == "foam":
+            # a heap of small balls, most in a pale blue: the lights burn pure white lather out to a blank patch
+            fm, rnd = sa.Builder(), random.Random(11)
+            for row in range(9):
+                f = row / 8                                        # 0 the front foot of the heap, 1 its top at the chest
+                n = 13 - row // 2
+                for i in range(n):
+                    x = (i - (n - 1) / 2) * 0.17 + (row % 2) * 0.08 + rnd.uniform(-0.03, 0.03)
+                    r = rnd.uniform(0.10, 0.155)
+                    z = -0.12 + 0.62 * f + 0.10 * abs(x) + rnd.uniform(-0.03, 0.03)
+                    stations.foam_bubble(fm, x, -0.95 + 0.42 * f, z, r, "foam" if rnd.random() < 0.12 else "tile_sky")
+            for x, r, swatch in ((-0.3, 0.1, "tile_sky"), (-0.16, 0.13, "foam"), (0.0, 0.145, "tile_sky"), (0.16, 0.13, "foam"),
+                                 (0.3, 0.1, "tile_sky")):                       # a low cap between the ears, nothing on top of it
+                stations.foam_bubble(fm, x, -0.26, hi.z - 0.41, r, swatch)
+            objs += sa._fresh([common.shade_smooth(fm.finalize("Foam", mat, bevel=0))])
+        if state == "clean":
+            import props
+            spec = cats.spec_of(name)
+            spot, tip = cats.bow_side(spec, "sit")
+            at = Vector(cats.joints(spec, "sit")["Head"]) + Vector(spot) * cats.scale_of(spec, "sit")
+            bow = props.build_bow(list(props.BOWS)[1], mat)
+            turn = sa.Matrix.Translation(at) @ sa.Matrix.Rotation(math.radians(tip), 4, "Y") @ sa.Matrix.Scale(0.8, 4)
+            for o in bow:
+                o.matrix_world = turn @ o.matrix_basis
+            objs += sa._fresh(bow)
+        for o in [o for o in objs if "_Tail" in o.name]:        # beside the cat it reads as a loose lump
+            objs.remove(o)
+            sa._remove(o)
+        side = 0.035 if state == "clean" else 0.0                      # room for the bow on the right
+        focus = (Vector((side - 0.74, lo.y, hi.z + 0.42 - 2.3)), Vector((side + 0.74, lo.y + 0.3, hi.z + 0.42)))
+        return sa.render(objs, focus, out, res, az=0, el=6, margin=1.0, lens=80)
+
+    def tool_sponge(mat, out, res):
+        sp = sa.sponge(mat, (0, 0, 0), rot_z=-18, tilt=-22)
+        return sa.render(sp, sp, out, res, az=14, el=16, margin=1.12, lens=70)
+
+    def foam(mat, out, res):
+        """One tidy foam pile on its own, stamped along the wiped edges."""
+        fm = sa.Builder()
+        for x, y, z, r in ((0, 0, 0, 0.5), (0.45, 0.05, -0.04, 0.36), (-0.44, 0.02, -0.03, 0.38), (0.15, -0.2, 0.26, 0.3)):
+            stations.foam_bubble(fm, x, y, z, r)
+        ob = sa._fresh([common.shade_smooth(fm.finalize("Foam", mat, bevel=0))])
+        return sa.render(ob, ob, out, res, az=0, el=12, margin=1.1, lens=70)
+
+    def crowd(mat, out, res):
+        objs = []
+        for name, x, y, z, k in CROWD:
+            objs += sa.cat_state(name, mat, "sit", "plain", (x, y, z), k, rot_z=-3.2 * x)
+        focus = (Vector((-2.75, -1.4, 0.95)), Vector((2.75, 0, 0.95 + 5.5 * 9 / 16)))
+        return sa.render(objs, focus, out, res, az=0, el=7, margin=1.0, lens=70)
+
+    sm, big = (960, 540), (W, H)
+    tall, tallb = (400, 620), (800, 1240)
+    return {
+        "stripe-mud": (lambda m, o, r: head(STRIPE_CAT, m, o, r, "mud", 0.98, 0.26), sm, big),
+        "stripe-clean": (lambda m, o, r: head(STRIPE_CAT, m, o, r, "clean", 0.98, 0.26), sm, big),
+        "mystery-mud": (lambda m, o, r: head(MYSTERY_CAT, m, o, r, "mud", 1.22, 0.58), sm, big),
+        "mystery-clean": (lambda m, o, r: head(MYSTERY_CAT, m, o, r, "clean", 1.22, 0.58), sm, big),
+        "steps-mud": (lambda m, o, r: panel(STEPS_CAT, m, o, r, "mud"), tall, tallb),
+        "steps-foam": (lambda m, o, r: panel(STEPS_CAT, m, o, r, "foam"), tall, tallb),
+        "steps-clean": (lambda m, o, r: panel(STEPS_CAT, m, o, r, "clean"), tall, tallb),
+        "sponge": (tool_sponge, (400, 400), (900, 900)),
+        "foam": (foam, (300, 300), (400, 400)),
+        "crowd": (crowd, sm, big),
+    }
+
+
+# ------------------------------------------------------------------ 2D: the finished ads
+def _paint():
+    """thumb_round.py's drawing helpers (Pillow only; imported late so the 3D half needs no fonts)."""
+    import thumb_round as tr
+    return tr, tr.sc
+
+
+def _full(raw, key):
+    from PIL import Image
+    im = Image.open(os.path.join(raw, f"raw-{key}.png")).convert("RGBA")
+    return im if im.size == (W, H) else im.resize((W, H), Image.LANCZOS)
+
+
+def _solid(im):
+    """The render without its floor shadow, which is pure black and see-through (nearly solid right under a tool)."""
+    from PIL import ImageChops
+    r, g, b, a = im.split()
+    lit = ImageChops.lighter(ImageChops.lighter(r, g), b).point(lambda v: 255 if v > 14 else 0)
+    im.putalpha(ImageChops.multiply(a.point(lambda v: 0 if v < 200 else v), lit))
+    return im
+
+
+def _on(bg, art, at=(0, 0)):
+    layer = bg.copy()
+    layer.alpha_composite(art, at)
+    return layer
+
+
+def _split_line(bg, x, colour=(255, 255, 255), lw=9):
+    from PIL import Image, ImageDraw, ImageFilter
+    line = Image.new("RGBA", bg.size, (0, 0, 0, 0))
+    ImageDraw.Draw(line).rectangle((x - lw - 4, 0, x + lw + 4, H), fill=(40, 30, 60, 110))
+    line = line.filter(ImageFilter.GaussianBlur(lw * 0.8))
+    ImageDraw.Draw(line).rectangle((x - lw, 0, x + lw - 1, H), fill=colour + (255,))
+    bg.alpha_composite(line)
+
+
+def _rays(inner, outer, cx, cy, n=22):
+    """A bright sunburst: `inner` rays over `outer`, softened towards the edge."""
+    from PIL import Image, ImageDraw
+    k = 2
+    im = Image.new("RGBA", (W * k, H * k), outer + (255,))
+    d = ImageDraw.Draw(im)
+    for i in range(n):
+        a, b = (2 * math.pi * (i + f) / n for f in (0, 0.5))
+        far = 3 * W * k
+        d.polygon([(cx * k, cy * k), (cx * k + far * math.cos(a), cy * k + far * math.sin(a)),
+                   (cx * k + far * math.cos(b), cy * k + far * math.sin(b))], fill=inner + (255,))
+    return im.resize((W, H), Image.LANCZOS)
+
+
+def spa_stripe(raw):
+    """Everything is under mud but the one stripe the sponge has just wiped, right across the cat's face."""
+    from PIL import Image, ImageDraw, ImageFilter
+    tr, sc = _paint()
+    dirty = _on(sc.mud_backdrop((W, H)), _solid(_full(raw, "stripe-mud")))
+    clean = _on(sc.bubble_backdrop((W, H), seed=5), _solid(_full(raw, "stripe-clean")))
+    # the stripe's middle line, from off the top left to the sponge
+    a, b, half = (-160, 215), (1500, 800), 235
+    ln = math.hypot(b[0] - a[0], b[1] - a[1])
+    ux, uy = (b[0] - a[0]) / ln, (b[1] - a[1]) / ln
+
+    def quad(w):
+        return [(a[0] - uy * w, a[1] + ux * w), (b[0] - uy * w, b[1] + ux * w), (b[0] + uy * w, b[1] - ux * w),
+                (a[0] + uy * w, a[1] - ux * w)]
+
+    edge = Image.new("L", (W, H), 0)
+    ImageDraw.Draw(edge).polygon(quad(half + 13), fill=255)
+    mask = Image.new("L", (W, H), 0)
+    ImageDraw.Draw(mask).polygon(quad(half), fill=255)
+    dirty.paste((255, 255, 255, 255), (0, 0), edge.filter(ImageFilter.GaussianBlur(1.2)))
+    dirty.paste(clean, (0, 0), mask.filter(ImageFilter.GaussianBlur(1.2)))
+    foam = sc.crop_to_content(_solid(Image.open(os.path.join(raw, "raw-foam.png")).convert("RGBA")))
+    for t, side, size in ((0.80, -1, 210), (0.89, 1, 250), (0.95, -1, 270), (1.0, 1, 300), (1.03, 0, 300)):
+        f = sc.fit(foam, size, size)
+        x, y = a[0] + ux * ln * t + uy * half * side * 0.98, a[1] + uy * ln * t - ux * half * side * 0.98
+        dirty.alpha_composite(f, (int(x - f.width / 2), int(y - f.height / 2)))
+    sponge = sc.fit(sc.crop_to_content(_solid(Image.open(os.path.join(raw, "raw-sponge.png")).convert("RGBA"))), 640, 560)
+    sponge = sponge.rotate(-62, resample=Image.BICUBIC, expand=True)
+    dirty.alpha_composite(sponge, (int(b[0] + 25 - sponge.width / 2), int(b[1] + 10 - sponge.height / 2)))
+    tr._sparkles(dirty, ((0.075, 0.2, 0.075), (0.415, 0.30, 0.05)))
+    return dirty
+
+
+def spa_steps(raw):
+    """Filthy, in foam, clean: three panels with an arrow between each, the name on top."""
+    from PIL import Image, ImageDraw
+    tr, sc = _paint()
+    grounds = (sc.mud_backdrop((W, H)), sc.bubble_backdrop((W, H), seed=8), _rays((255, 226, 120), (255, 205, 70), W // 2, 700))
+    out = Image.new("RGBA", (W, H))
+    third = W // 3
+    for i, key in enumerate(("mud", "foam", "clean")):
+        cell = grounds[i].crop(((W - third) // 2, 0, (W + third) // 2, H))
+        art = Image.open(os.path.join(raw, f"raw-steps-{key}.png")).convert("RGBA")
+        k = 1.12 * third / art.width
+        art = art.resize((int(art.width * k), int(art.height * k)), Image.LANCZOS)
+        lay = Image.new("RGBA", (max(art.width, third), H + art.height), (0, 0, 0, 0))
+        lay.paste(art, (0, H - art.height + 60))
+        x = (lay.width - third) // 2
+        cell.alpha_composite(lay.crop((x, 0, x + third, H)))
+        out.paste(cell, (i * third, 0))
+    for i in (1, 2):
+        _split_line(out, i * third)
+    d = ImageDraw.Draw(out)
+    for i in (1, 2):
+        cx, cy, s = i * third, H * 0.60, 62
+        pts = [(cx - s, cy - s * 1.15), (cx + s * 1.1, cy), (cx - s, cy + s * 1.15)]
+        d.line(pts + pts[:2], fill=sc.INK + (255,) if len(sc.INK) == 3 else sc.INK, width=34, joint="curve")
+        d.line(pts + pts[:2], fill=(255, 255, 255, 255), width=14, joint="curve")
+        d.polygon(pts, fill=(255, 255, 255, 255))
+    tr._sparkles(out, ((0.70, 0.40, 0.055), (0.965, 0.52, 0.06), (0.72, 0.80, 0.045)))
+    tr._name(out, W / 2, H * 0.115, W * 0.62, H * 0.2)
+    return out
+
+
+def cats_mystery(raw):
+    """Half a plain muddy cat, half the glowing Special cat that was under the mud. The cut leans, so the big star on
+    its head stays whole while the line falls between the eyes."""
+    from PIL import Image, ImageDraw, ImageFilter
+    tr, sc = _paint()
+    bg = _rays((112, 62, 214), (78, 34, 170), W // 2, int(H * 0.62))
+    glow = sc.backdrop_plain((W, H), (255, 176, 255), (78, 34, 170))
+    glow.putalpha(130)
+    bg.alpha_composite(glow)
+    bg = _on(bg, _solid(_full(raw, "mystery-clean")))
+    left = _on(sc.mud_backdrop((W, H)), _solid(_full(raw, "mystery-mud")))
+
+    def cut(shift):
+        return [(-9, -9), (W / 2 - 450 + shift, -9), (W / 2 + 138 + shift, H + 9), (-9, H + 9)]
+
+    for shift, colour in ((12, (255, 255, 255, 255)), (-12, None)):
+        mask = Image.new("L", (W, H), 0)
+        ImageDraw.Draw(mask).polygon(cut(shift), fill=255)
+        bg.paste(colour or left, (0, 0), mask.filter(ImageFilter.GaussianBlur(1.2)))
+    tr._sparkles(bg, ((0.90, 0.22, 0.08), (0.82, 0.55, 0.05), (0.945, 0.70, 0.06), (0.735, 0.10, 0.045)))
+    return bg
+
+
+def cats_crowd(raw):
+    """The rare cats packed shoulder to shoulder, the name on top."""
+    tr, sc = _paint()
+    bg = _rays((120, 222, 236), (72, 196, 220), W // 2, int(H * 0.6))
+    tr._name(bg, W / 2, H * 0.115, W * 0.66, H * 0.2)
+    return _on(bg, _full(raw, "crowd"))
+
+
+def style_room(raw):
+    """The bare spa on the left, a little dull as the muddy halves are, the same room dressed on the right, the pet in
+    the middle half and half."""
+    from PIL import ImageEnhance
+    tr, _ = _paint()
+    bg = ImageEnhance.Brightness(ImageEnhance.Color(_full(raw, "room-before").convert("RGB")).enhance(0.5)).enhance(0.74)
+    bg = bg.convert("RGBA")
+    after = ImageEnhance.Color(_full(raw, "room-after").convert("RGB")).enhance(1.25)
+    after = ImageEnhance.Brightness(after).enhance(1.08).convert("RGBA")
+    mid = W // 2
+    bg.paste(after.crop((mid, 0, W, H)), (mid, 0))
+    _split_line(bg, mid)
+    tr._sparkles(bg, ((0.93, 0.30, 0.06), (0.66, 0.32, 0.045)))
+    return bg
+
+
+def style_looks(raw):
+    """One white pet, three looks, the name on top."""
+    from PIL import Image
+    tr, _ = _paint()
+    out = Image.new("RGBA", (W, H))
+    third = W // 3
+    for i in range(3):
+        out.paste(Image.open(os.path.join(raw, f"raw-look-{i}.png")).convert("RGBA").resize((third, H), Image.LANCZOS),
+                  (i * third, 0))
+    for i in (1, 2):
+        _split_line(out, i * third)
+    tr._name(out, W / 2, H * 0.105, W * 0.6, H * 0.18)
+    return out
+
+
+ADS = {"spa-stripe": spa_stripe, "spa-steps": spa_steps, "cats-mystery": cats_mystery, "cats-crowd": cats_crowd,
+       "style-room": style_room, "style-looks": style_looks}
+ROOM_SHOTS = ("room-before", "room-after", "look-0", "look-1", "look-2")
+
+
+def rooms(raw, key, final):
+    import bpy  # noqa: F401
+    import ad_rooms
+    path = os.path.join(raw, f"raw-{key}.png")
+    if key.startswith("room"):
+        ad_rooms.room(key.endswith("after"), path, *((W, H, 32) if final else (960, 540, 12)))
+    else:
+        ad_rooms.look(int(key[-1]), path, *((W // 3, H, 48) if final else (320, 540, 12)))
+
+
+if __name__ == "__main__":
+    final = "--final" in sys.argv
+    args = [a for a in sys.argv[1:] if a != "--final"]
+    raw = args[0]
+    os.makedirs(raw, exist_ok=True)
+    if "--compose" in args:
+        out = args[args.index("--compose") + 1]
+        os.makedirs(out, exist_ok=True)
+        for key in (args[3].split(",") if len(args) > 3 else ADS):
+            ADS[key](raw).convert("RGB").save(os.path.join(out, key + ".png"))
+            print("AD", key, flush=True)
+        sys.exit()
+    only = args[1].split(",") if len(args) > 1 else None
+    for key in ROOM_SHOTS:
+        if only is None or key in only:
+            rooms(raw, key, final)
+            print("SHOT", key, flush=True)
+    if only is None or set(only) - set(ROOM_SHOTS):
+        import store_art as sa
+        import common
+        import palette
+        book = shots()
+        common.reset_scene()
+        mat = common.palette_material(os.path.join(HERE, "..", "exports", palette.TEXTURE_NAME + ".png"))
+        for key in [k for k in book if only is None or k in only]:
+            fn, draft, big = book[key]
+            sa.clear(mat)
+            fn(mat, os.path.join(raw, f"raw-{key}.png"), big if final else draft)
+            print("SHOT", key, flush=True)
