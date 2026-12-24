@@ -1,17 +1,20 @@
-"""Ad test pictures (issue #4338): the six ads drawn from our own models, two for each of the three campaigns.
+"""Ad test pictures (issue #4338): the ads drawn from our own models for the three campaigns.
 
     python ad_round.py <raw folder> [shot,shot] [--final]        the 3D renders (bpy venv, README.md)
     python ad_round.py <raw folder> --compose <out folder>       the finished 1920 by 1080 ads (Pillow only)
 
   SPA, the clean and satisfy crowd      spa-stripe   one bright clean stripe wiped through a filthy cat, the sponge at its end
                                         spa-steps    the same cat filthy, in foam, then clean, in three panels
+                                        spa-day      the old game's best ad drawn again: a big cat in the claw-foot tub,
+                                                     CAT SPA DAY! beside it (the owner asked for that ad and its words)
   CATS, the cat collectors              cats-mystery half a plain muddy cat, half the Special cat that was under the mud
                                         cats-crowd   a tight crowd of rare cats, the Phoenix cat in front, the name on top
+                                        cats-shadow  the dark shape of a cat with bright eyes and a gold question mark
   STYLE, the decorators and dressers    style-room   the spa bare on the left, dressed on the right, a big royal pet in front
                                         style-looks  three pets in full outfits under stage lights
 
-Rules: one big subject, no words but the name, never "free", no hands, nothing that matters in the bottom tenth (the
-player count sits there) or in the corners. Only things the game really has. The rooms and outfits are drawn by ad_rooms.py. The owner uploads store art.
+Rules: one big subject, no words but the name (spa-day is the one exception), never "free", no hands, nothing that
+matters in the bottom tenth (the player count sits there) or in the corners. Only things the game really has. The rooms and outfits are drawn by ad_rooms.py. The owner uploads store art.
 Font: TITLE_FONT (Lilita One, OFL), as in store_compose.py.
 """
 
@@ -25,6 +28,9 @@ sys.path.insert(0, HERE)
 
 W, H = 1920, 1080
 STEPS_CAT, STRIPE_CAT, MYSTERY_CAT = "Ginger", "Cotton", "Stardust"
+DAY_CAT, DAY_K = "Lavender", 2.35                 # the cat in the tub, far bigger than a real one so its face reads small
+SHADOW_CAT = "Ginger"                             # a plain cat shape: a Special cat's headwear hides the ears
+SHADOW_EYES = ((340, 520, 550, 790), (708, 520, 920, 790))        # where its two eyes sit in the finished ad
 # name, place across, back, up (the back row stands on a hidden step) and size
 CROWD = (("Djinn", -2.75, 1.4, 0.62, 1.05), ("WhiteTiger", -0.98, 1.5, 0.8, 1.05), ("Moonstag", 0.98, 1.5, 0.8, 1.05),
          ("Jade", 2.75, 1.4, 0.62, 1.05), ("Clockwork", -1.75, 0.3, 0.1, 1.25), ("Phoenix", 0.0, -0.7, 0.0, 1.5),
@@ -127,6 +133,36 @@ def shots():
         focus = (Vector((-2.75, -1.4, 0.95)), Vector((2.75, 0, 0.95 + 5.5 * 9 / 16)))
         return sa.render(objs, focus, out, res, az=0, el=7, margin=1.0, lens=70)
 
+    def day(mat, out, res):
+        """The claw-foot tub with a big cat sitting in it, lather heaped round it and piled on its head."""
+        tub, water = sa.clawfoot_bath(mat)
+        cat = sa.cat_state(DAY_CAT, mat, "sit", "plain", (-0.1, 0.05, water - 1.75), DAY_K, rot_z=8)
+        for o in [o for o in cat if "_Tail" in o.name or "_Leg" in o.name]:         # under water, and longer than the tub
+            cat.remove(o)
+            sa._remove(o)
+        top = common.bounds(cat)[1].z
+        fm, rnd = sa.Builder(), random.Random(7)
+
+        def blob(x, y, z, r, white):
+            stations.foam_bubble(fm, x, y, z, r, "foam" if white else "bubble")
+
+        for _ in range(70):
+            a = rnd.uniform(0, 2 * math.pi)
+            x, y = rnd.uniform(1.15, 1.98) * math.cos(a), rnd.uniform(0.75, 1.0) * math.sin(a)
+            if y < 0.2 or abs(x + 0.1) > 1.3:                                          # none behind the cat
+                blob(x, y, water + rnd.uniform(-0.05, 0.28), rnd.uniform(0.2, 0.36), rnd.random() < 0.8)
+        for x, y, z, r in ((-0.85, -1.02, -0.05, 0.3), (-0.55, -1.12, -0.2, 0.26), (-1.05, -1.1, -0.35, 0.2),
+                           (0.8, -1.0, 0, 0.32), (1.1, -1.08, -0.15, 0.24), (-0.72, -1.16, -0.45, 0.17)):
+            blob(x, y, water + z, r, r != 0.26)                                         # spilling over the front rim
+        for k, (z, r, n) in enumerate(((0.0, 0.42, 6), (0.24, 0.32, 5), (0.44, 0.22, 4), (0.6, 0.0, 1))):
+            for i in range(n):                                                       # the swirl on its head
+                a = 2 * math.pi * (i + 0.5 * k) / n
+                blob(-0.1 + 0.75 * r * math.cos(a), 0.1 + 0.75 * r * math.sin(a), top - 0.72 + z, max(0.13, 0.72 * r),
+                     (i + k) % 4 > 0)
+        ob = sa._fresh([common.shade_smooth(fm.finalize("Foam", mat, bevel=0))])
+        return sa.render(tub + cat + ob, (Vector((-2.6, -1, 0)), Vector((2.6, 1, top + 0.35))), out, res, az=14, el=11,
+                         margin=1.0, lens=60)
+
     sm, big = (960, 540), (W, H)
     tall, tallb = (400, 620), (800, 1240)
     return {
@@ -137,6 +173,8 @@ def shots():
         "steps-mud": (lambda m, o, r: panel(STEPS_CAT, m, o, r, "mud"), tall, tallb),
         "steps-foam": (lambda m, o, r: panel(STEPS_CAT, m, o, r, "foam"), tall, tallb),
         "steps-clean": (lambda m, o, r: panel(STEPS_CAT, m, o, r, "clean"), tall, tallb),
+        "day": (day, (600, 600), (1300, 1300)),
+        "shadow": (lambda m, o, r: head(SHADOW_CAT, m, o, r, "clean", 1.08, 0.3), sm, big),
         "sponge": (tool_sponge, (400, 400), (900, 900)),
         "foam": (foam, (300, 300), (400, 400)),
         "crowd": (crowd, sm, big),
@@ -289,6 +327,75 @@ def spa_steps(raw):
     return out
 
 
+DAY_WORDS = (("CAT", (255, 255, 255), (208, 172, 255)), ("SPA", (255, 200, 224), (255, 74, 140)),
+             ("DAY!", (255, 232, 120), (255, 160, 30)))
+
+
+def _sticker(art, width, colour=(255, 255, 255)):
+    """`art` with a solid rim round it, as the old game's ads had."""
+    from PIL import Image, ImageFilter
+    pad = Image.new("RGBA", (art.width + 4 * width, art.height + 4 * width), (0, 0, 0, 0))
+    pad.alpha_composite(art, (2 * width, 2 * width))
+    rim = Image.new("RGBA", pad.size, colour + (0,))
+    rim.putalpha(pad.getchannel("A").filter(ImageFilter.GaussianBlur(width / 2)).point(lambda v: min(255, v * 9)))
+    rim.alpha_composite(pad)
+    return rim
+
+
+def spa_day(raw):
+    """The old game's best ad drawn again: the same words and layout, our tub, a far bigger face and real lather."""
+    from PIL import Image, ImageFilter
+    _, sc = _paint()
+    bg = sc.bubble_backdrop((W, H), seed=11)
+    art = _solid(Image.open(os.path.join(raw, "raw-day.png")).convert("RGBA"))
+    art = art.crop(art.getbbox())
+    art = _sticker(_lively(art.resize((round(art.width * 985 / art.height), 985), Image.LANCZOS), 1.4, 0.97), 13)
+    at = (1385 - art.width // 2, 552 - art.height // 2)
+    drop = Image.new("RGBA", bg.size, (24, 84, 120, 0))
+    shape = Image.new("L", bg.size, 0)
+    shape.paste(art.getchannel("A"), (at[0] + 14, at[1] + 24))
+    drop.putalpha(shape.filter(ImageFilter.GaussianBlur(22)).point(lambda v: v // 2))
+    bg.alpha_composite(drop)
+    bg.alpha_composite(art, at)
+    words = [sc.title_block(w, (line,), 4) for w, line in zip((690, 750, 830), DAY_WORDS)]
+    for im, y in zip(words, (215, 525, 845)):
+        bg.alpha_composite(im, (490 - im.width // 2, y - im.height // 2))
+    tag = sc.title_block(330, (("CLEAN A CAT", (255, 255, 255), (255, 236, 246)),), 0)
+    bg.alpha_composite(tag, (1700 - tag.width // 2, 58 - tag.height // 2 + 6))
+    return bg
+
+
+def cats_shadow(raw):
+    """The dark shape of a cat, only its eyes lit, beside a gold question mark: the old Secret Cat ad's idea."""
+    from PIL import Image, ImageChops, ImageFilter
+    tr, sc = _paint()
+    art = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    art.paste(_solid(_full(raw, "shadow")), (-330, 0))
+    r, g, _, a = art.split()
+    green = ImageChops.multiply(g.point(lambda v: 255 if v > 200 else 0), r.point(lambda v: 255 if v < 170 else 0))
+    box = Image.new("L", art.size, 0)                                       # each eye whole, with its white glint
+    for x0, y0, x1, y1 in SHADOW_EYES:
+        found = green.crop((x0, y0, x1, y1)).getbbox()
+        box.paste(255, (x0 + found[0], y0 + found[1], x0 + found[2], y0 + found[3]))
+    bg = _rays((132, 74, 214), (92, 42, 170), 630, 610, 20)
+    dark = Image.new("RGBA", art.size, (26, 12, 52, 255))
+    dark.putalpha(a.filter(ImageFilter.MaxFilter(5)).filter(ImageFilter.MinFilter(5)))     # no pinholes between Parts
+    _glow(bg, dark, (255, 214, 120), 70, 1.5)
+    _glow(bg, dark, (255, 244, 200), 16, 1.7)
+    bg.alpha_composite(dark)
+    lit = art.copy()
+    lit.putalpha(box)
+    _glow(bg, lit, (90, 255, 180), 46, 1.3)
+    bg.alpha_composite(lit)
+    mark = sc.title_block(900, (("?", (255, 244, 150), (255, 160, 24)),), -8)
+    mark = mark.crop(mark.getbbox())
+    mark = mark.resize((round(mark.width * 800 / mark.height), 800), Image.LANCZOS)
+    _glow(bg, _on(Image.new("RGBA", bg.size, (0, 0, 0, 0)), mark, (1450 - mark.width // 2, 130)), (255, 206, 90), 60, 0.8)
+    bg.alpha_composite(mark, (1450 - mark.width // 2, 130))
+    tr._sparkles(bg, ((0.60, 0.16, 0.06), (0.92, 0.30, 0.05), (0.93, 0.76, 0.06), (0.06, 0.30, 0.05)))
+    return bg
+
+
 def cats_mystery(raw):
     """Half a plain muddy cat, half the glowing Special cat that was under the mud. The cut leans, so the big star on
     its head stays whole while the line falls between the eyes."""
@@ -372,8 +479,8 @@ def style_looks(raw):
     return bg
 
 
-ADS = {"spa-stripe": spa_stripe, "spa-steps": spa_steps, "cats-mystery": cats_mystery, "cats-crowd": cats_crowd,
-       "style-room": style_room, "style-looks": style_looks}
+ADS = {"spa-stripe": spa_stripe, "spa-steps": spa_steps, "spa-day": spa_day, "cats-mystery": cats_mystery,
+       "cats-crowd": cats_crowd, "cats-shadow": cats_shadow, "style-room": style_room, "style-looks": style_looks}
 ROOM_SHOTS = ("room-before", "room-after", "room-pet", "looks")
 
 
