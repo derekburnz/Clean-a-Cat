@@ -1,0 +1,1 @@
+- `takeSat` (issue 4277, Derek 2026-12-24: no "Take the cat" arrow while the cat is in its crate): needs nothing; with `counterCrate` and `counterLine` on it waits for the cat to sit. Client only, first session. May go live with the next live push, once it is on in dev (Derek tests by hand).

@@ -1,0 +1,1 @@
+- `visitorPopOnce` (issue 4281): client only. After a special visitor's "left you a crate!", the first crate's line no longer shows as a second prize pop up. No remote, no save field. Needs `pets`, `crateMenu` and `specialVisitors`. Live with the live push that carries it, once a fresh save on dev saw one pop up after the first visitor's wash.
