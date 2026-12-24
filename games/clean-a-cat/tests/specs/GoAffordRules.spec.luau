@@ -72,7 +72,8 @@ return function()
 					or flag == ShampooGoalRules.VISITOR_GONE_FLAG
 			end
 			local price = ShampooGoalRules.price(early)
-			local held = { [SupplyRules.ATTRIBUTE] = `{ShampooGoalRules.ITEM}:3` }
+			local held: { [string]: unknown } =
+				{ [SupplyRules.ATTRIBUTE] = `{ShampooGoalRules.ITEM}:3` }
 			local buy = ShampooGoalRules.BUY_STEP
 			expect(Rules.waits(buy, has(price - 1, held), canPay, early)).to.equal(true)
 			expect(Rules.waits(buy, has(price, held), canPay, early)).to.equal(false)
