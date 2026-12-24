@@ -1,0 +1,1 @@
+- `helperPics` (a picture on the Helpers buttons, issue 4268): client only, no new picture. May go live once seen on dev: the Helpers window shows a star on Level up, a helper on Hire and the pass's picture on See the pass, and no name is cut.
