@@ -33,6 +33,7 @@
     "roblox-release-operations": "name-only",
     "roblox-doctor": "name-only",
     "unslop": "name-only",
-    "repeat-pass": "name-only"
+    "repeat-pass": "name-only",
+    "root-cause": "name-only"
   }
 }

@@ -15,7 +15,7 @@ match: ["every copy", "other builds", "keeps repeating", "did not hold", "asked 
 
 **Check, every bug fix** (issue 4069): write the test or gate scene first and see it fail, then fix, then see the same one pass. A test that passes without the fix proves nothing. When code cannot show the bug (Studio only, a device, timing), the PR says so and how it was checked instead.
 
-**Check, a repeat ask:** The issue is a repeat when its Owner's words say "still" or "again", or its Related issues name an earlier fix. Then:
+**Check, a repeat ask:** The issue is a repeat when its Owner's words say "still" or "again", or its Related issues name an earlier fix. Then read skill `root-cause` first (issue 4250): the cause in one line before any fix, and after three failed fixes change the design. And:
 - The PR names the earlier issue and PR and says in one line why that fix did not show in the running game.
 - Its test starts from his report: the same screen, device size, save state and switches as dev. It fails without the new change and passes with it.
 - The ask is read at its widest plain meaning. Anything left out is written on the issue under Where it stands, never dropped.
