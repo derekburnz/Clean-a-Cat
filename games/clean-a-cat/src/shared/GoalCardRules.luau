@@ -23,6 +23,9 @@ GoalCardRules.BAR = 14 -- the bar's height
 GoalCardRules.BAR_LEAST = 24 -- a bar narrower than this is left out (a long count keeps its room)
 GoalCardRules.GO = 64 -- the Go pill's width
 GoalCardRules.CLAIM = 88 -- the Claim pill's width
+GoalCardRules.CLAIM_PICTURE = 20 -- (questTapClaim, issue 4297) the coin on the Claim pill
+GoalCardRules.CLAIM_PICTURED = 108 -- the Claim pill's width with that coin
+GoalCardRules.CLAIM_LEFT, GoalCardRules.CLAIM_RIGHT = 10, 14 -- the coin's and the word's room at the pill's round ends
 GoalCardRules.PIECE_GAP = 6 -- between the foot's pieces
 
 function GoalCardRules.on(isOn: (flag: string) -> boolean): boolean
@@ -47,14 +50,23 @@ function GoalCardRules.fill(progress: string?, ready: boolean?): number
 end
 
 -- The foot's button: "go", "claim", or nil for none (a goal the server pays by itself, or no Go switch).
--- Its width in design px, 0 for none.
-function GoalCardRules.button(kind: string?): number
+-- Its width in design px, 0 for none; `pictured` (questTapClaim) is a Claim with a coin on it.
+function GoalCardRules.button(kind: string?, pictured: boolean?): number
 	if kind == "claim" then
-		return GoalCardRules.CLAIM
+		return if pictured then GoalCardRules.CLAIM_PICTURED else GoalCardRules.CLAIM
 	elseif kind == "go" then
 		return GoalCardRules.GO
 	end
 	return 0
+end
+
+-- The width a Claim pill with its coin needs for a word `word` design px wide.
+function GoalCardRules.claimWide(word: number): number
+	return GoalCardRules.CLAIM_LEFT
+		+ GoalCardRules.CLAIM_PICTURE
+		+ GoalCardRules.PIECE_GAP
+		+ word
+		+ GoalCardRules.CLAIM_RIGHT
 end
 
 -- The bar's width in design px in a foot `room` wide beside a count `count` wide (0 for none) and a button `button`
