@@ -1,0 +1,1 @@
+- `marketKeep` (issue 4288): the Market window keeps its cards, so opening it again builds nothing and new coins, a tap on a price, a buy or new stock redraw only the cards that changed. No look change. Client only, needs `stallStock`. May go live with the next live push once the window has been opened and bought from on dev.
