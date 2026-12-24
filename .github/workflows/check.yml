@@ -32,6 +32,12 @@
 # workflow; the input `commit` checks an older commit of main), and it is required before live: each full pass keeps a
 # run artifact named full-check-passed-<sha>, and publish.yml refuses a live publish of a commit without one. Quick and
 # full passes keep separate markers, so a quick pass never lets a full run skip anything.
+#
+# A pass ready for live (issue 4248). The full set really takes about 90 minutes of 24 machines, so waiting for it
+# after Derek said "send it to live" made every live push slow. full-watch.yml now starts the full set by itself on
+# main's newest green commit, one run at a time, and each full pass is also kept under the hash of the files the
+# checks read (full-check-passed-inputs-<hash>), which publish.yml takes for a commit that differs only in documents.
+# Nothing was taken out of the full set and a live publish still needs a full pass of its files.
 name: check
 
 on:
@@ -350,6 +356,12 @@ jobs:
         working-directory: ${{ github.workspace }}
         run: bash "$GAME_DIR/tools/publish-watch-test.sh"
 
+      # Issue 4248: the watch that keeps a full pass ready for live, against a pretend GitHub: one full run at a time,
+      # none for files that already passed or went red twice, none while machines are short.
+      - name: Full check watch test (one full run at a time, never for files that already passed)
+        working-directory: ${{ github.workspace }}
+        run: bash "$GAME_DIR/tools/full-watch-test.sh"
+
       # Issue 3257: the lines of library/vault/checks.md a script can catch (scratch files, vendored changes, cut-off
       # files, switch rules, a new UI file with no gate scene), on what this pull request changes: the merge commit
       # against its first parent, which is main. The self test runs on every event so the rules themselves stay right.
@@ -594,6 +606,35 @@ jobs:
           # upload-artifact v4 skips dot folders unless told, which left no artifact and blocked every live publish (issue 2252).
           include-hidden-files: true
           retention-days: 30
+          overwrite: true
+      # The same pass under the hash of the files the checks read (issue 4248). A later commit of main that changes
+      # only documents (docs/, library/, .claude/, root *.md: the game build holds none of them) has the same hash,
+      # so publish.yml takes this pass for it and a live push need not wait for a second full run of the same files.
+      - name: Keep it under the hash of the checked files too
+        if: steps.parts.outputs.full == 'true' && needs.plan.outputs.hash != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: full-check-passed-inputs-${{ needs.plan.outputs.hash }}
+          path: .full-pass
+          include-hidden-files: true
+          retention-days: 30
+          overwrite: true
+
+      # A full run that went red (not one that was cancelled) leaves a note under the same hash. The full check watch
+      # (.github/scripts/full-watch.sh) counts them: after two reds on the same files it starts no third run, and
+      # tools/full-pass.sh shows the red run to whoever plans a live push.
+      - name: Note a red full run of these files
+        if: failure() && needs.plan.outputs.full == 'true' && needs.plan.outputs.hash != '' && !contains(needs.*.result, 'cancelled')
+        run: mkdir -p .full-fail && echo "${{ needs.plan.outputs.sha }} run ${{ github.run_id }}" > .full-fail/run
+      - name: Keep that note as a run artifact
+        if: failure() && needs.plan.outputs.full == 'true' && needs.plan.outputs.hash != '' && !contains(needs.*.result, 'cancelled')
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: full-check-failed-inputs-${{ needs.plan.outputs.hash }}
+          path: .full-fail
+          include-hidden-files: true
+          retention-days: 7
           overwrite: true
 
   # The nightly full set runs on main after the merges of the day, so a red one is news nobody watches for: it files

@@ -1,0 +1,1 @@
+- `hotelQuick` (issue 4188) needs catHotel and expansionDoor; may go live with the next live push once a Cat Hotel build on dev took 10 seconds.
