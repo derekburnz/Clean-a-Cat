@@ -21,6 +21,8 @@
 --   CrateShelf.whenReady(open)      (shelfWhole) calls open() once the cards' pictures are ready, OPEN_WAIT at most
 --   CrateShelf.warmWith(pets)       (shelfReady) the Pets window's layer, the one way in: while it or this window is
 --                                   open, the cards' pictures are kept ready to draw
+--   CrateShelf.spot()               (shelfPages) what the yellow arrow points at to open a held pet crate: its card's
+--                                   Open while in view, else the side arrow toward it; nil with none held
 -- UI never fires remotes: CrateShelfController does, and the server checks the crate is held and rolls.
 --
 -- (shelfReady, issue 3584; Derek 2026-12-19: "crates menu when opened you can see everything load in quickly but its
@@ -44,9 +46,13 @@
 -- include the Decor Crate's pieces and stay ready for KEEP_WARM after the windows shut (a crate's odds and back); a
 -- picture that is ready never fades; and a tap before all are ready waits OPEN_WAIT at most, the Pets window still
 -- showing, so the window opens whole.
+--
+-- (shelfPages, issue 4290) A row that does not all fit shows whole cards between two side arrows (UI/SidePager) in
+-- place of the scroll bar, and keeps its place when the cards are drawn again.
 local ContentProvider = game:GetService("ContentProvider")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TextService = game:GetService("TextService")
 local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
@@ -55,12 +61,14 @@ local CrateShelfRules = require(Shared:WaitForChild("CrateShelfRules"))
 local CrateViewRules = require(Shared:WaitForChild("CrateViewRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local MoreBelowRules = require(Shared:WaitForChild("MoreBelowRules"))
+local ShelfPageRules = require(Shared:WaitForChild("ShelfPageRules"))
 
 local Comfort = require(script.Parent:WaitForChild("Comfort"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
 local Motion = require(script.Parent:WaitForChild("Motion"))
 local Portraits = require(script.Parent:WaitForChild("Portraits"))
+local SidePager = require(script.Parent:WaitForChild("SidePager"))
 local TextInk = require(script.Parent:WaitForChild("TextInk"))
 local Window = require(script.Parent:WaitForChild("Window"))
 
@@ -69,6 +77,8 @@ local CrateShelf = {}
 local SCREEN_MARGIN = 64 -- design px kept clear beside the window
 local MIN_TAP = 44 -- real px
 local CORNER = 14 -- design px: the card's rounding and its band's, no more than half the short band's height
+local NAME_TAKES = CORNER + 12 -- design px of the band a crate's name leaves beside the count pill: its ends and the gap
+local NAME_SPARE = 1.1 -- (shelfPages) the room a name gets over its measured width, for its outline
 local NAME_IN = 2 -- design px more between the band's round end and a crate's name (issue 2979)
 local EDGE = 7 -- design px kept clear round the cards inside the row, so their outlines are never cut
 -- (edgeRoom, issue 2764) design px more at each side of the row: on Studio's iPhone 14 the last card (the Royal Crate)
@@ -79,6 +89,9 @@ local PER_ROW = 5 -- pets on a line of the card
 -- least this share of the room wide, its cards wider to fill it, with more pets on a line
 local PHONE_SHARE = 0.7
 local GAP_MIN = 6 -- (issue 2838) design px: the least gap between two cards, their outlines still apart
+local PAGE_W, PAGE_H = 44, 84 -- (shelfPages) design px: a side arrow; never under MIN_TAP real px wide
+local PAGE_CLEAR = 4 -- (shelfPages) design px between an arrow's outline and the row
+local PAGE_EDGE = 5 -- (shelfPages) design px kept at each end of the row: a card's outline and a hair
 local GREEN_TOP, GREEN_BOTTOM = Color3.fromHex("7BE85A"), Color3.fromHex("3DBF3F")
 local BLUE_TOP, BLUE_BOTTOM = Color3.fromHex("8FD8FF"), Color3.fromHex("4FB3F0")
 local CREAM_TOP, CREAM_BOTTOM = Color3.fromHex("FFFDF6"), Color3.fromHex("FFF0C9")
@@ -184,6 +197,8 @@ local content: Frame? = nil
 local cards: { CrateShelfRules.Card } = {}
 local cardsVersion = 0 -- (shelfShow) counts set() calls, so a reopen knows whether its cards changed
 local builtKey: string? = nil -- (shelfShow) what the shelf on screen was built for
+local pager: SidePager.Pager? = nil -- (shelfPages) the side arrows of the row on screen
+local cardFrames: { GuiObject } = {} -- the card frames on screen, in the order of `cards`
 local openListeners: { (kind: string) -> () } = {}
 local oddsListeners: { (kind: string) -> () } = {}
 
@@ -310,13 +325,30 @@ local function wordButton(
 	return b
 end
 
+-- (shelfPages) The narrowest card, design px, that shows every card's name whole beside its count (drawCard's band);
+-- never more than the usual width, which has the room.
+local function leastCard(s: Sizes): number
+	local least = s.minCard
+	for _, card in cards do
+		local pillW = pillSize(`x{card.count}`, s)
+		local nameW = TextService:GetTextSize(
+			card.name,
+			Kit.drawnSize(s.name),
+			Kit.FONT,
+			Vector2.new(10000, 1000)
+		).X * NAME_SPARE
+		least = math.max(least, math.ceil(nameW) + pillW + NAME_TAKES)
+	end
+	return math.min(least, s.cardW)
+end
+
 local function drawCard(
 	card: CrateShelfRules.Card,
 	s: Sizes,
 	parent: Instance,
 	order: number,
 	height: number
-)
+): Frame
 	local held = card.count > 0
 	local f = box(`Card_{card.kind}`, parent, order)
 	f.Size = UDim2.fromOffset(s.cardW, height)
@@ -364,7 +396,7 @@ local function drawCard(
 	-- clear of the band's round corner (the UI gate's pillfit), and of the outline of a name that fills its box
 	-- (issue 2979: "Bubble Crate" at 749 x 388 was 0.7 px over the rim)
 	name.Position = UDim2.fromOffset(CORNER + NAME_IN, 0)
-	name.Size = UDim2.new(1, -(pillW + 12 + CORNER), 1, 0) -- as wide as before: a long name keeps its room
+	name.Size = UDim2.new(1, -(pillW + NAME_TAKES), 1, 0) -- as wide as before: a long name keeps its room
 	name.TextSize = s.name
 	name.Text = card.name
 	name.TextXAlignment = Enum.TextXAlignment.Center
@@ -479,7 +511,7 @@ local function drawCard(
 		from:SetAttribute("Says", card.fromText)
 	end
 	if decor then
-		return -- (decorCrates) the chances are on the card itself
+		return f -- (decorCrates) the chances are on the card itself
 	end
 	local odds = Window.button("Odds", "", buttons, CREAM_TOP, CREAM_BOTTOM)
 	odds.LayoutOrder = 2
@@ -493,6 +525,7 @@ local function drawCard(
 	odds.Activated:Connect(function()
 		fire(oddsListeners, card.kind)
 	end)
+	return f
 end
 
 -- (shelfReady) Every picture id the cards draw: the crates, the perk and odds icons, the pets.
@@ -716,8 +749,9 @@ local function redraw(ahead: boolean)
 			tostring(LiveFlags.isOn(TEXT_SIZE_FLAG)),
 			tostring(LiveFlags.isOn(MoreBelowRules.FLAG)),
 			tostring(LiveFlags.isOn(ROOM_FLAG)),
+			tostring(LiveFlags.isOn(ShelfPageRules.FLAG)),
 		}, " ")
-		if key == builtKey and holder:FindFirstChild("Shelf") ~= nil then
+		if key == builtKey and holder:FindFirstChild("Shelf", true) ~= nil then
 			return
 		end
 		builtKey = key
@@ -778,7 +812,32 @@ local function redraw(ahead: boolean)
 			math.max(PER_ROW, math.floor((s.cardW - 2 * s.pad + s.tileGap) / (s.tile + s.tileGap)))
 	end
 	want = #cards * s.cardW + math.max(#cards - 1, 0) * s.cardGap + 2 * s.pad + 2 * side
+	-- (shelfPages) a row that does not all fit: whole cards between the side arrows, the window wider by the arrows'
+	-- own room where the screen has it
+	local page: ShelfPageRules.Row? = nil
+	local arrowW = math.max(PAGE_W, math.ceil(MIN_TAP / scale))
+	if want > s.width and LiveFlags.isOn(ShelfPageRules.FLAG) then
+		local gutters = 2 * (arrowW + SidePager.LINE + PAGE_CLEAR)
+		s.width = math.min(s.width + gutters, math.floor(screen - SCREEN_MARGIN))
+		side = PAGE_EDGE
+		local found = ShelfPageRules.row(
+			n,
+			s.width - 2 * s.pad - gutters,
+			side,
+			s.cardGap,
+			leastCard(s),
+			s.cardW,
+			phone
+		)
+		s.cardW = found.cardW
+		s.width = found.view + gutters + 2 * s.pad
+		s.bar = 0 -- the arrows say there is more
+		want = n * s.cardW + (n - 1) * s.cardGap + 2 * s.pad + 2 * side
+		page = found
+	end
 	Window.fit(w, s.width, s.band, s.title, s.badge)
+	local before = if pager then holder:FindFirstChild("Shelf", true) else nil
+	local wasAt = if before then (before :: ScrollingFrame).CanvasPosition else nil
 	for _, child in holder:GetChildren() do
 		if child:IsA("GuiObject") then
 			child:Destroy()
@@ -816,12 +875,26 @@ local function redraw(ahead: boolean)
 	-- holds the side room after the last card too (edgeRoom), so the last card keeps its room scrolled to the end.
 	local inside = s.width - 2 * s.pad
 	local cardsW = want - 2 * s.pad - 2 * side -- the cards and the gaps between them
-	local fitsRow = want <= s.width
+	local fitsRow = page == nil and want <= s.width
 	local lead = if fitsRow then math.floor((inside - cardsW) / 2) else side
 	scroll.AutomaticCanvasSize = Enum.AutomaticSize.None
 	scroll.CanvasSize = UDim2.fromOffset(if fitsRow then inside else cardsW + 2 * side, 0)
 	scroll.Size = UDim2.new(1, 0, 0, height + 2 * EDGE + s.bar + 2)
-	scroll.Parent = holder
+	local pageRow: Frame? = nil
+	if page then
+		-- (shelfPages) the row keeps its set height and its holder follows it, so the window can still size it
+		local around = box("ShelfRow", holder)
+		around.Size = UDim2.fromScale(1, 0)
+		around.AutomaticSize = Enum.AutomaticSize.Y
+		scroll.AnchorPoint = Vector2.new(0.5, 0)
+		scroll.Position = UDim2.fromScale(0.5, 0)
+		scroll.Size = UDim2.fromOffset(page.view, scroll.Size.Y.Offset)
+		scroll.ElasticBehavior = Enum.ElasticBehavior.Never
+		scroll.Parent = around
+		pageRow = around
+	else
+		scroll.Parent = holder
+	end
 	local row = list(scroll, true, s.cardGap)
 	row.HorizontalAlignment = Enum.HorizontalAlignment.Left
 	row.VerticalAlignment = Enum.VerticalAlignment.Top
@@ -829,9 +902,42 @@ local function redraw(ahead: boolean)
 	inset.PaddingTop, inset.PaddingBottom = UDim.new(0, EDGE), UDim.new(0, EDGE)
 	inset.PaddingLeft, inset.PaddingRight = UDim.new(0, lead), UDim.new(0, side)
 	inset.Parent = scroll
+	pager = nil
+	table.clear(cardFrames)
 	for index, card in cards do
-		drawCard(card, s, scroll, index, height)
+		table.insert(cardFrames, drawCard(card, s, scroll, index, height))
 	end
+	if page and pageRow then
+		if wasAt then
+			scroll.CanvasPosition = wasAt
+		end
+		pager = SidePager.build(
+			scroll,
+			pageRow,
+			table.clone(cardFrames),
+			{ width = arrowW, height = PAGE_H, page = page.page, side = side }
+		)
+	end
+end
+
+function CrateShelf.spot(): GuiObject?
+	local w = window
+	if w == nil or not w.layer.Visible or not LiveFlags.isOn(ShelfPageRules.FLAG) then
+		return nil
+	end
+	local arrows = pager
+	local out: number? = nil -- the first held crate out of view
+	for index, card in cards do
+		local f: GuiObject? = cardFrames[index]
+		if card.count <= 0 or card.decor ~= nil or f == nil then
+			continue -- (decorCrates) a Decor Crate is no pet crate: the goal does not count it
+		end
+		if arrows == nil or arrows.sees(index) then
+			return f:FindFirstChild("Open", true) :: GuiObject?
+		end
+		out = out or index
+	end
+	return if arrows and out then arrows.toward(out) else nil
 end
 
 function CrateShelf.refresh()
@@ -953,6 +1059,9 @@ function CrateShelf.build(root: Instance): Frame
 	end)
 	w.layer:GetPropertyChangedSignal("Visible"):Connect(function()
 		CrateShelf.refresh()
+		if pager then
+			pager.paint()
+		end
 		if w.layer.Visible and LiveFlags.isOn(SHOW_FLAG) then
 			fadeInCold() -- (shelfShow) the cards at once, a picture still coming down fades in, never a blank body
 		elseif w.layer.Visible and LiveFlags.isOn(READY_FLAG) then

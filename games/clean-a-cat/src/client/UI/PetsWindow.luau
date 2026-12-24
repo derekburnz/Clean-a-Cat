@@ -2087,6 +2087,15 @@ function PetsWindow.onCrateOpen(fn: (kind: string) -> ())
 	table.insert(crateOpenListeners, fn)
 end
 
+-- (shelfPages, issue 4290) The crates row's button while it shows, else nil: where the goal's yellow arrow points.
+function PetsWindow.crateSpot(): GuiObject?
+	local p = parts
+	if p == nil or not p.window.layer.Visible or not p.crates.Visible or crateCount <= 0 then
+		return nil
+	end
+	return p.crates:FindFirstChild("LookInside") :: GuiObject?
+end
+
 function PetsWindow.set(
 	newPets: { CrateRules.Pet },
 	newHired: { [string]: boolean },

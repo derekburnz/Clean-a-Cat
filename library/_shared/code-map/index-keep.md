@@ -1,0 +1,1 @@
+- Index kept between redraws (indexKeep, issue 4285): each tab's cards, headers and legend buttons kept, only changed ones built again: `keepOn` and the `Keep` table in `client/UI/IndexTabs.luau`, `shared/IndexKeepRules.luau`, spec `tests/specs/IndexKeepRules.spec.luau`; gate scene `tools/cloudcheck/uigate-scenes/IndexKeep.luau`; caps in `tools/cloudcheck/leakcheck.luau`.
