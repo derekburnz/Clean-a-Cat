@@ -49,7 +49,7 @@ Paths: `tools/` means `games/clean-a-cat/tools/`, `wf` means `.github/workflows/
 | `nightly.yml`, `tools/opencloud/boot-check.sh` | Nightly full check and a real server boot of dev with no player |
 | `automerge.yml` | Fallback merge on the `automerge` label; quick documents path; upload gate PRs |
 | `publish-watch.yml` | Restarts a dev publish that a merge failed to start |
-| `full-watch.yml` (`.github/scripts/full-watch.sh`) | Keeps a full check pass ready for live (issue 4248): after every check run on main it starts the full set on main's newest green commit when its files have no pass, one full run at a time. Off: repo variable `ROLLING_FULL_CHECK=false`. Never start a second full run beside it |
+| `full-watch.yml` | Keeps a full check pass ready for live (issue 4248): after every check run on main it starts the full set on main's newest green commit when its files have no pass, one full run at a time. Off: repo variable `ROLLING_FULL_CHECK=false`. Never start a second full run beside it |
 | `tools/full-pass.sh` | Before every live push: prints the newest commit of main that has a full check pass and what it leaves out. Publish that commit now; do not start a 90 minute run for the tip |
 | `claims.yml`, `issue-labels.yml`, `repo-labels.yml` | Double claim flags, area and simple labels from the forms, label list |
 | `vault-issue.yml`, `vault-nightly.yml` | Vault checks commented on each new issue; nightly vault report |
