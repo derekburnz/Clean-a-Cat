@@ -45,10 +45,17 @@
 --   BrushShine.clearCue(cat)                no part glimmers (the step ended or moved on)
 --   BrushShine.pulse(t, still) -> number    pure: the glimmer's lift t seconds in; Reduced Motion holds it steady
 --   BrushShine.flash(since) -> number       pure: a done part's lift `since` seconds after it was brushed
+--
+-- (switch furRipple, issue 4176) Effects/FurRipple has the rules of the blow dry's gentle fur ripple and follows the
+-- dryer; the ripple is drawn here, on top of everything else, because this module alone writes the coat's colours:
+--   BrushShine.ripple(cat, origin, along, half)  the air stream now (the nozzle's mouth and the air's way); the
+--                                           ripple fades in and runs until rippleStop
+--   BrushShine.rippleStop(cat)              the ripple fades out, and the coat is as it was
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local Effects = require(script.Parent)
+local FurRipple = require(script.Parent:WaitForChild("FurRipple"))
 
 local BrushShine = {}
 
@@ -89,6 +96,11 @@ type Entry = {
 	grimePartFrom: { [BasePart]: number }?,
 	grimePart: { [BasePart]: number }?,
 	grimePartSince: number,
+	-- (furRipple, issue 4176) the blow dry's ripple: the air stream, the cat's half size, its strength now (0 to 1)
+	-- and where that is heading (1 while the dryer blows, 0 after)
+	ripple: { origin: Vector3, along: Vector3, half: number, level: number, target: number }?,
+	wrote: number, -- os.clock() of the last write
+	slow: boolean, -- only the ripple keeps the colours changing, on the low tier: written FurRipple.LOW_RATE a second
 }
 
 BrushShine.GRIME_SECONDS = 0.35
@@ -175,6 +187,15 @@ local function write(cat: Model, entry: Entry, now: number)
 		film = BrushShine.grimeAt(entry.grimeFrom, entry.grimeTarget, since)
 		flashing = flashing or since < BrushShine.GRIME_SECONDS
 	end
+	local ripple = entry.ripple
+	if ripple then
+		ripple.level = FurRipple.ease(ripple.level, ripple.target, now - entry.wrote)
+		if ripple.level <= 0 and ripple.target <= 0 then
+			ripple = nil -- faded out: this write puts the coat back as it was
+			entry.ripple = nil
+		end
+	end
+	entry.wrote = now
 	local partFrom, partTo = entry.grimePartFrom, entry.grimePart
 	local partSince = now - entry.grimePartSince
 	if partTo and film > 0 then
@@ -212,10 +233,18 @@ local function write(cat: Model, entry: Entry, now: number)
 			flashing = flashing or since < BrushShine.DONE.seconds
 			shine = math.max(shine, BrushShine.flash(since))
 		end
-		part.Color = BrushShine.tint(dry, 1 - (entry.darken[part] or 0) * entry.wet, shine)
+		local colour = BrushShine.tint(dry, 1 - (entry.darken[part] or 0) * entry.wet, shine)
+		if ripple then
+			local distance = FurRipple.away(part.Position, ripple.origin, ripple.along)
+			colour =
+				FurRipple.shade(colour, FurRipple.wave(distance, ripple.half, now) * ripple.level)
+		end
+		part.Color = colour
 	end
 	-- keep writing while a sweep runs, a part glimmers (unless it holds still) or a flash fades, and once more after
-	entry.dirty = #running > 0 or flashing or (next(entry.cue) ~= nil and not still)
+	local other = #running > 0 or flashing or (next(entry.cue) ~= nil and not still)
+	entry.dirty = other or ripple ~= nil
+	entry.slow = ripple ~= nil and not other and Effects.tier() == "low"
 end
 
 local function step()
@@ -223,7 +252,7 @@ local function step()
 	for cat, entry in entries do
 		if not cat.Parent then
 			entries[cat] = nil
-		elseif entry.dirty then
+		elseif entry.dirty and not (entry.slow and now - entry.wrote < 1 / FurRipple.LOW_RATE) then
 			write(cat, entry, now)
 		end
 	end
@@ -265,6 +294,9 @@ function BrushShine.track(
 		grimePartFrom = nil,
 		grimePart = nil,
 		grimePartSince = 0,
+		ripple = nil,
+		wrote = os.clock(),
+		slow = false,
 	}
 end
 
@@ -341,6 +373,35 @@ function BrushShine.setWet(cat: Model, amount: number)
 	if entry.dirty then
 		wake()
 	end
+end
+
+-- (furRipple, issue 4176) The blow dry's ripple over the coat near the air stream: `origin` the nozzle's mouth,
+-- `along` the air's way (unit), `half` half the cat's longest side. Called each frame the dryer blows.
+function BrushShine.ripple(cat: Model, origin: Vector3, along: Vector3, half: number)
+	local entry = entries[cat]
+	if entry == nil or not cat:IsDescendantOf(Workspace) then
+		return
+	end
+	local ripple = entry.ripple
+	if ripple then
+		ripple.origin, ripple.along, ripple.half, ripple.target = origin, along, half, 1
+	else
+		entry.ripple = { origin = origin, along = along, half = half, level = 0, target = 1 }
+		entry.wrote = os.clock() -- the fade in starts now, not at the coat's last write
+	end
+	entry.dirty = true
+	wake()
+end
+
+function BrushShine.rippleStop(cat: Model)
+	local entry = entries[cat]
+	local ripple = if entry then entry.ripple else nil
+	if entry == nil or ripple == nil then
+		return
+	end
+	ripple.target = 0
+	entry.dirty = true
+	wake()
 end
 
 function BrushShine.sweep(cat: Model)
