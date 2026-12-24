@@ -149,6 +149,9 @@ Icons.IMAGES = {
 	-- Midas, the starter pack's golden pet, whole with sparkles (issue 1090, Model-Agent's PR 1093, group upload run
 	-- 46012351823 after Review-QA's image gate)
 	ShopStarterPet = "rbxassetid://75389504028903",
+	-- (starterPlain, issue 4190) Midas whole with nothing round him: the whole-pet portrait the Pets window already
+	-- draws (PortraitIds PetWhole_Midas, CleanACat_UI_Portrait_PetWhole_Midas), so no new upload
+	ShopStarterPetPlain = "rbxassetid://135116722117675",
 	-- each build, tool and paid bow its own picture (issue 1122, Model-Agent's group uploads 2026-11-27 after the image
 	-- gate; BuildViewRules.buildIcon, toolIcon and bowIcon pick these names)
 	ShopBuildBrushTable = "rbxassetid://134838156181235",
@@ -519,6 +522,7 @@ local STAND_INS: { [string]: StandIn } = {
 	},
 	ShopPetSlot2 = { glyph = "🐾", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	ShopStarterPet = { glyph = "🐱", fill = Color3.fromHex("FFE98F"), round = true, bare = true },
+	ShopStarterPetPlain = { glyph = "🐱", fill = Color3.fromHex("FFE98F"), round = true, bare = true },
 	-- (looksPacks, issue 2361) until the pictures are uploaded: the packs and their six looks
 	ShopPackStylish = { glyph = "🕶️", fill = Color3.fromHex("FFB3C7"), round = true },
 	ShopPackRoyal = { glyph = "👑", fill = Color3.fromHex("F2C1D0"), round = true },
@@ -1062,6 +1066,18 @@ local function passTicketOn(): boolean
 	return LiveFlags.isOn("passBanner")
 end
 
+-- (starterPlain, issue 4190; Derek 2026-12-23: "the sparkling gold part around starter pack is just obnoxious") the
+-- Starter Pack's Midas picture everywhere it is drawn: the one with no painted sparkles while the switch is on.
+local function starterPicture(name: string): string
+	local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
+	local StarterViewRules = require(Shared:WaitForChild("StarterViewRules"))
+	if name ~= StarterViewRules.PET_ICON then
+		return name
+	end
+	local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+	return StarterViewRules.picture(name, LiveFlags.isOn(StarterViewRules.PLAIN_FLAG))
+end
+
 -- (inviteTop, issue 3290; Derek 2026-12-16: "a simple 2 person outline like most roblox games use") the invite
 -- button's picture: two people side by side as plain white outlines, a round head over round shoulders each, the
 -- second one smaller. Drawn in code (no upload, so no image gate) from round frames with a UIStroke and nothing
@@ -1213,6 +1229,7 @@ function Icons.draw(name: string, parent: GuiObject, faded: boolean?): GuiObject
 	if name == "CatPassTicket" and passTicketOn() then
 		name = "ShopCatPass" -- (passBanner, issue 3376) Derek: the white cat-eared ticket for the CatPass everywhere
 	end
+	name = starterPicture(name)
 	if name == PLUS_MARK then
 		return drawPlus(parent, fade)
 	end
