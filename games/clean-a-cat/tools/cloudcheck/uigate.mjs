@@ -477,7 +477,7 @@ for (const profile of wanted) {
       if (f.check === 'error' || f.check === 'warning') return true;
       // (issue 3856) allowed scene by scene, so each scene's band is listed: hidden behind the first, one allow line
       // only showed the next scene, a full check at a time
-      if (f.check === 'emptyspace') return true;
+      if (f.check === 'emptyspace' || f.check === 'sidespace') return true;
       const key = `${f.check}|${f.path}|${f.message}`;
       if (seen.has(key) && scene.scene !== 'HUD') return false;
       seen.add(key);
@@ -523,9 +523,9 @@ if (fixed.length > 0 && !filtered) {
 }
 // (issue 3594) the window checks' findings, allowed or not, in the log too: CI's report artifacts are not readable
 // from every machine, and the list of today's offenders is what the allow list is kept from
-const windowFindings = all.flatMap((r) => r.findings.filter((f) => f.check === 'loadsin' || f.check === 'emptyspace'));
+const windowFindings = all.flatMap((r) => r.findings.filter((f) => f.check === 'loadsin' || f.check === 'emptyspace' || f.check === 'sidespace'));
 if (windowFindings.length > 0) {
-  console.log(`\nWindow checks (loadsin, emptyspace): ${windowFindings.length} finding(s)`);
+  console.log(`\nWindow checks (loadsin, emptyspace, sidespace): ${windowFindings.length} finding(s)`);
   for (const f of windowFindings) console.log(`  ${f.gated ? 'FAIL' : 'note'} ${f.profile} ${f.scene} ${f.check} ${f.path}: ${f.message}`);
 }
 // (issue 4242) how many buttons show words and no picture, so a run's log says it without the report
