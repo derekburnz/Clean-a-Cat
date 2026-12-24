@@ -12,6 +12,7 @@
 -- was already done, counts as done with the next goal done after it, so it never shows as a drop of its own.
 -- Pure, so tests/specs/GoalFunnelRules.spec.luau covers it.
 local GuideRules = require(script.Parent:WaitForChild("GuideRules"))
+local ShampooGoalRules = require(script.Parent:WaitForChild("ShampooGoalRules"))
 
 local GoalFunnelRules = {}
 
@@ -63,6 +64,24 @@ GoalFunnelRules.STEPS = table.freeze({
 	step("start_garden", "garden"),
 }) :: { Step }
 
+-- (shampooGoal, issue 4167) a goal a switch swaps into another goal's place counts as that goal's step: "Use Bubble
+-- Shampoo on a cat" stands where "Upgrade the Brush" does, so while that switch is on the step upgrade_brush is the
+-- shampoo goal. Same place, so the funnel keeps its name.
+GoalFunnelRules.SAME_PLACE = table.freeze({
+	[ShampooGoalRules.STEP] = "brush2",
+}) :: { [string]: string }
+
+-- The goal whose funnel step the goal `id` counts as under the switches `isOn`: itself, a SAME_PLACE goal, or
+-- (indexEarly, issue 4182) the goal it traded places with, so while that switch is on the step find_your_gift is the
+-- Index goal and claim_index_reward the gift hunt. The steps stay in the order players get them. `base` is the
+-- save's list (GuideRules.listAt): only the variety list trades the two.
+function GoalFunnelRules.placeOf(id: string, isOn: (flag: string) -> boolean, base: number): string
+	local traded = if base == GuideRules.VARIETY_BASE and isOn(GuideRules.EARLY_FLAG)
+		then GuideRules.EARLY_SWAPS[id]
+		else nil
+	return traded or GoalFunnelRules.SAME_PLACE[id] or id
+end
+
 -- The save's funnel key of step `index` (Telemetry.funnelStep marks the same key).
 function GoalFunnelRules.key(index: number): string
 	return `{GoalFunnelRules.FUNNEL}:{index}`
@@ -95,7 +114,7 @@ function GoalFunnelRules.due(
 	for index = 1, #list do
 		local goal = GuideRules.stepNow(base + index, isOn)
 		if goal then
-			passed[goal.id] = index < place
+			passed[GoalFunnelRules.placeOf(goal.id, isOn, base)] = index < place
 		end
 	end
 	local waiting: { number } = {} -- goals this list does not have, sent with the next goal done
