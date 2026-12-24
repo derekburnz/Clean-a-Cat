@@ -227,7 +227,7 @@ local guided: Guided? = nil
 
 local function endGuide()
 	guided = nil
-	Guide.Arrow.point(nil)
+	Guide.Arrow.point(nil, "bubble")
 end
 
 local function startGuide(id: string, window: string, kind: string?, row: string?)
@@ -327,7 +327,7 @@ local function checkGuide()
 		local button = UI.sideButton(g.window)
 		lit = if button and button.Visible then button else nil
 	end
-	Guide.Arrow.point(lit)
+	Guide.Arrow.point(lit, "bubble")
 end
 
 -- The bubble due now, or nil: the switch on, the save's list loaded, and nothing else on screen or in the tub.
