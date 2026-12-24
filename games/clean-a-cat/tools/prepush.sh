@@ -68,8 +68,10 @@ if [ "$MERGE" = 1 ]; then
 fi
 
 # The vault checks a script can catch (issue 3257): scratch files, vendored changes, files cut off mid line, a switch
-# with no go-live line, a key added to the closed lists, a new UI file with no gate scene. Cheap (it reads only the
-# changed files), so it runs first and on documents too. Each miss names its fix.
+# with no go-live line, a key added to the closed lists, a new UI file with no gate scene; since issue 4236 also key
+# and id shapes, a remote one side never names, a function nobody calls and two trap patterns. Cheap (it reads only
+# the changed files), so it runs first and on documents too. Each miss names its fix. The screen check line in the
+# pull request body is checked on GitHub only (there is no body here); a UI or effects change gets a reminder.
 if git rev-parse -q --verify origin/main >/dev/null; then
 	echo "== vault checks"
 	bash "$GAME/tools/vault-checks.sh"
