@@ -1,0 +1,45 @@
+# Keeps a full check pass ready for a live push (issue 4248; the rules are in .github/scripts/full-watch.sh).
+# A live publish needs a full pass of its commit's files, about 90 minutes of machines. This starts that run ahead of
+# time on the newest green commit of main, one run at a time, so "send it to live" finds a pass waiting.
+# It looks after every check run on main (a merge's own check, and the end of a full run, which lets the next one
+# start), and every hour in case GitHub dropped an event (its schedule comes hours late here, so it is only a net).
+# Off: set the repo variable ROLLING_FULL_CHECK to "false". It only reads GitHub and starts check.yml; it never
+# publishes, never touches Roblox and files no issue. A look that finds nothing to do ends in seconds.
+name: full-watch
+
+on:
+  workflow_run:
+    workflows: [check]
+    types: [completed]
+    branches: [main]
+  schedule:
+    - cron: "37 * * * *"
+  workflow_dispatch:
+
+permissions:
+  actions: write
+  contents: read
+
+# One look at a time, so two looks never start two full runs.
+concurrency:
+  group: full-watch
+  cancel-in-progress: false
+
+jobs:
+  watch:
+    name: Start a full check if main has no pass ready
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+          filter: blob:none
+          sparse-checkout: |
+            .github/scripts
+            games/clean-a-cat/tools/check-inputs.sh
+          sparse-checkout-cone-mode: false
+      - run: bash .github/scripts/full-watch.sh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ROLLING_FULL_CHECK: ${{ vars.ROLLING_FULL_CHECK }}
