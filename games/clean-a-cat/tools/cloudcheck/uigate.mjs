@@ -145,6 +145,7 @@ async function runProfile(profile, shard = parseShard(args.shard)) {
   for (const [file, source] of sceneFiles) {
     const entry = lua.load(source, { name: file, environment: env }).call(helpers)[0];
     if (args.shortClose) shortClose(lua, ui, entry, env);
+    else longFrames(lua, ui, entry, env, file);
     const before = scenes.rawGet('names').toArray().length;
     scenes.rawGet('add').call(file, entry);
     for (const name of scenes.rawGet('names').toArray().slice(before)) fileOf.set(String(name), file);
@@ -264,12 +265,41 @@ async function runProfile(profile, shard = parseShard(args.shard)) {
     const touchControls = fn('touchControls').call()[0] !== false;
     results.push({ scene: name, nodes: snapshot(), errors: takeErrors(), jitter, touchControls, loads });
     if (args.shortClose && name === lastPicked) break; // nothing is drawn after it, so nothing needs putting back
+    ui.rawSet('closingFile', file); // longFrames: this file's own close keeps its short frames
     run(scenes.rawGet('close'), 0.6);
     takeErrors();
     collect(lua, name);
   }
   leaveFile();
   return results;
+}
+
+// (issue 4337) Every scene file's close step runs after every scene of the gate, and four of them wait for the clock:
+// HudStaged and JoinFast 12 s each, WashTidy 4 s, TabFill 1.5 s. In frames of 1/20 s that was 590 full layout passes
+// after each scene, about four fifths of a scene's time. After a scene of another file those waits now run in frames
+// of a second, as a scene that waits out a long gap does (UIShim.advance's `frame`). The same time passes: every due
+// thread still runs at its own moment, notes still leave and tweens still end; only the frames nobody looks at are
+// gone. After a scene of its own file a close keeps the short frames.
+function longFrames(lua, ui, entry, env, file) {
+  lua
+    .load(
+      `local ui, entry, file = ...
+if entry.close == nil then return end
+local close = entry.close
+entry.close = function()
+	if ui.closingFile == file then
+		close()
+		return
+	end
+	local advance = ui.advance
+	ui.advance = function(seconds, frame) advance(seconds, frame or 1) end
+	local ok, err = pcall(close)
+	ui.advance = advance
+	if not ok then error(err, 0) end
+end`,
+      { name: 'uigate-long-frames', environment: env },
+    )
+    .call(ui, entry, file);
 }
 
 // (issue 4271) --short-close, only with --scene (uigate-pick.mjs): every scene file's close step runs after every scene,

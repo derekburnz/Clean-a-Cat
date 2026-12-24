@@ -58,6 +58,10 @@ a size in dev's switch state, two for the others (`partsOf` in `uigate.mjs`, iss
 builds and checks some of them, which is what each machine of the `ui` job does; `--names --plan` prints which scenes
 each part holds, and `tools/check-sizes-test.sh` proves the machines build every scene of every size once.
 
+A scene file's `close` runs after every scene of the gate, not only its own, so a wait in one is paid over 1,200 times
+a size. After a scene of another file those waits run in frames of a second instead of 1/20 s (`longFrames`, issue
+4337): the same time passes and every due thread runs at its own moment, with a twentieth of the layout passes.
+
 ## Comfort settings run
 `phonecomfort` is the phone again with Roblox's largest text size and fully solid backgrounds
 (`GuiService.PreferredTextSize = Largest`, `PreferredTransparency = 0`) and the `comfortSettings` switch on, so every screen is checked the way a player
