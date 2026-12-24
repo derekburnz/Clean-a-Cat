@@ -31,6 +31,7 @@ local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local SudsRules = require(Shared:WaitForChild("SudsRules"))
 
 local ButtonInk = require(script.Parent:WaitForChild("ButtonInk"))
+local ButtonPic = require(script.Parent:WaitForChild("ButtonPic"))
 local Comfort = require(script.Parent:WaitForChild("Comfort"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
@@ -121,6 +122,10 @@ local pressed: (() -> ())? = nil
 local gone: ((closed: boolean) -> ())? = nil
 local drawnIcon: string? = nil -- the Icons name drawn on the button's picture
 local drawnPicture: string? = nil -- (sudsQuickTip) the Icons name drawn beside the words
+-- (showMePic, issue 4263, off by default) "Show me" carries the guide's arrow picture on its left, so a child who
+-- cannot read sees the button points the way; the button grows by the picture's room. Any other button keeps its look.
+local SHOW_PIC_FLAG = "showMePic"
+local SHOW_PIC = "Pointer"
 local OK_WIDTH = 110 -- design px: a quick tip's "OK!" button, narrower to make room for its picture
 
 function SudsBubble.isShown(): boolean
@@ -265,6 +270,18 @@ local function redraw()
 	-- (sudsQuickTip) a picture of the thing between the words and a narrower OK button
 	local pictureName = current.picture
 	local buttonWidth = if pictureName and not current.showMe then OK_WIDTH else s.buttonWidth
+	if
+		current.showMe
+		and current.button == nil
+		and current.icon == nil
+		and LiveFlags.isOn(SHOW_PIC_FLAG)
+	then
+		-- (showMePic) room for the arrow beside the words, measured as ButtonPic does
+		buttonWidth = math.max(
+			buttonWidth,
+			ButtonPic.width(BubbleRules.SHOW_ME, if short then 24 else 26, s.button - 18)
+		)
+	end
 	local pictureRoom = if pictureName then s.button + GAP else 0
 	local wordsWidth = math.max(0, designWidth - wordsLeft - GAP - pictureRoom - buttonWidth - PAD)
 	-- the card grows to hold the whole line when it wraps past two rows on a narrow phone (#835)
@@ -381,6 +398,14 @@ local function redraw()
 	p.button.TextSize = if short then 24 else 26
 	-- a picture on the button's left (issue 2299), the word moved right to make room
 	local name = if current.icon then SudsBubble.ICONS[current.icon] else nil
+	if
+		name == nil
+		and current.showMe
+		and current.button == nil
+		and LiveFlags.isOn(SHOW_PIC_FLAG)
+	then
+		name = SHOW_PIC -- (showMePic, issue 4263) "Show me" with the guide's own arrow, for a child who cannot read
+	end
 	local iconSize = s.button - 18
 	p.icon.Visible = name ~= nil
 	if name ~= nil and drawnIcon ~= name then

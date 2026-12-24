@@ -1,0 +1,1 @@
+- `redeemPic` (the codes ticket picture on the Shop's Redeem button, issue 4263): needs `codesTidy`; client only, no new picture. May go live once seen on dev: Shop, Codes tab, the ticket stands left of "Redeem".

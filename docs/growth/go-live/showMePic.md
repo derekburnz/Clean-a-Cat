@@ -1,0 +1,1 @@
+- `showMePic` (the guide arrow picture on the "Show me" button of Suds's bubble, issue 4263): needs nothing; client only, no new picture. May go live once seen on dev: a Suds card with "Show me" shows the arrow left of the words.

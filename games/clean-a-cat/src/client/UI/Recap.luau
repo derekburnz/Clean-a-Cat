@@ -120,6 +120,51 @@ Recap.NEXT_FIT_FLAG = "recapNextFit"
 -- (switch sudsFill, issue 3706) the "Meet Suds!" card has no rows, so it does not keep the four row card's height
 Recap.SUDS_FILL_FLAG = "sudsFill"
 local NEXT_PAD = 28 -- design px each side of Next cat's words (its UIPadding)
+-- (claimPic, issue 4263, off by default) the coin picture on the card's Claim! button, left of its word, so a child
+-- who cannot read sees what the button gives; Suds's "Open the spa!" gets the spa's house. `set` shows the picture
+-- `icon` (nil hides it) and gives the words' left padding its size.
+local ClaimPic = {
+	FLAG = "claimPic",
+	ICON = "Coins",
+	SPA_ICON = "Home", -- Suds's naming card, "Open the spa!": the spa's own house picture
+	EDGE = 8, -- design px from the button's left edge to the picture
+	GAP = 6, -- design px between the picture and the words
+	set = function(button: TextButton, icon: string?, side: number, pad: number)
+		local padding = button:FindFirstChildOfClass("UIPadding") :: UIPadding?
+		local pic = button:FindFirstChild("ClaimPic") :: Frame?
+		if padding == nil then
+			return
+		end
+		if icon == nil then
+			if pic then
+				pic.Visible = false
+			end
+			padding.PaddingLeft = UDim.new(0, NEXT_PAD)
+			return
+		end
+		if pic == nil then
+			local made = Instance.new("Frame")
+			made.Name = "ClaimPic"
+			made.BackgroundTransparency = 1
+			made.BorderSizePixel = 0
+			made.AnchorPoint = Vector2.new(0, 0.5)
+			made.Active = false
+			made.Parent = button
+			pic = made
+		end
+		local p = pic :: Frame
+		if p:GetAttribute("Drawn") ~= icon then
+			p:SetAttribute("Drawn", icon)
+			Icons.draw(icon, p)
+		end
+		p.Visible = true
+		p.ZIndex = button.ZIndex + 1
+		p.Size = UDim2.fromOffset(side, side)
+		padding.PaddingLeft = UDim.new(0, pad)
+		-- the padding moves children too: put the picture back at EDGE from the button's own left edge
+		p.Position = UDim2.new(0, 8 - pad, 0.5, 0)
+	end,
+}
 local NEXT_SLACK = 1.2 -- a phone draws the words about 15% wider than TextService measures (issue 2483)
 local NEXT_FLOOR = 19 -- design px: Kit's text floor, the least the words draw at
 Recap.WALK_WAIT = 3 -- seconds at most
@@ -1617,6 +1662,12 @@ local function redraw()
 	p.totalText.Text = total
 	p.total.Visible = not recap.mascot
 	p.next.TextSize = s.buttonText
+	-- (claimPic, issue 4263) Claim! carries the coin picture on its left: the card's coins are what it claims. The
+	-- words keep their room: the button is wider by what the picture takes over the usual padding.
+	local picSide = s.button - 20
+	local picPad = ClaimPic.EDGE + picSide + ClaimPic.GAP
+	local picMore = math.max(0, picPad - NEXT_PAD)
+	local claimPic = (claims or recap.mascot == true) and LiveFlags.isOn(ClaimPic.FLAG)
 	if LiveFlags.isOn(Recap.NEXT_FIT_FLAG) and not (side and not short) then
 		-- (recapNextFit) beside the total: as wide as its words, never past the column's room left of the total
 		local function width(text: string, size: number): number
@@ -1631,10 +1682,21 @@ local function redraw()
 		local column = if side then s.width - 2 * s.pad else s.width - 2 * s.pad - s.who - BODY_GAP
 		local totalW = if recap.mascot then 0 else s.totalIcon + 8 + width(total, s.total) + 28 + 12
 		local want = width(p.next.Text, s.buttonText) + 2 * NEXT_PAD
+		local room = column - totalW - 6
+		-- (claimPic) only where the row has room for the picture beside the words
+		claimPic = claimPic and want + picMore <= room
+		if claimPic then
+			want += picMore
+		end
 		p.next.AutomaticSize = Enum.AutomaticSize.None
-		p.next.Size =
-			UDim2.fromOffset(math.max(math.min(want, column - totalW - 6), 2 * NEXT_PAD), s.button)
+		p.next.Size = UDim2.fromOffset(math.max(math.min(want, room), 2 * NEXT_PAD), s.button)
 	end
+	ClaimPic.set(
+		p.next,
+		if not claimPic then nil elseif recap.mascot then ClaimPic.SPA_ICON else ClaimPic.ICON,
+		picSide,
+		picPad
+	)
 	placeClose(p.close)
 	lift(p)
 	syncPick(p)

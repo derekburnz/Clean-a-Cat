@@ -1,0 +1,1 @@
+- `passAllPic` (the gift picture on the CatPass Claim all button, issue 4263): needs `catPass`; client only, no new picture. May go live once seen on dev: with CatPass rewards waiting, Claim all shows the gift left of its words and the red count at its right.

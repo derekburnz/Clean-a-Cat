@@ -5,6 +5,7 @@
 -- the answer and the used list, and reports Redeem to its listeners; the server decides every code.
 local CodesPage = {}
 
+local ButtonPic = require(script.Parent:WaitForChild("ButtonPic"))
 local Comfort = require(script.Parent:WaitForChild("Comfort"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
@@ -15,6 +16,10 @@ local Window = require(script.Parent:WaitForChild("Window"))
 
 CodesPage.FLAG = "codesTidy"
 CodesPage.WHY_FLAG = "codeWhy"
+-- (redeemPic, issue 4263, off by default) the codes ticket (the town's Codes pin) on the Redeem button, so the button
+-- says what it does without its word
+CodesPage.PIC_FLAG = "redeemPic"
+CodesPage.PIC = "TownPinCodes"
 -- Derek, 2026-12-09 (issue 2722): point to the game description for codes; no "free gifts" talk in game.
 CodesPage.HINT = "Codes in description"
 CodesPage.EMPTY = "Used codes show here"
@@ -104,6 +109,12 @@ local function bar(parent: Instance, o: Opts, width: number, gap: number): TextB
 	line.Size = UDim2.fromOffset(width, o.tap)
 	row(line, gap)
 	local redeemW = math.clamp(math.floor(width * 0.34), 128, 200)
+	-- (redeemPic, issue 4263) Redeem carries the codes ticket on its left; the button is never narrower than both need
+	local pic = LiveFlags.isOn(CodesPage.PIC_FLAG)
+	local picSide = o.tap - 18
+	if pic then
+		redeemW = math.max(redeemW, ButtonPic.width("Redeem", o.name + 2, picSide))
+	end
 	local box = Instance.new("TextBox")
 	box.Name = "CodeBox"
 	box.LayoutOrder = 1
@@ -127,6 +138,9 @@ local function bar(parent: Instance, o: Opts, width: number, gap: number): TextB
 	redeem.LayoutOrder = 2
 	redeem.TextSize = o.name + 2
 	redeem.Size = UDim2.fromOffset(redeemW, o.tap)
+	if pic then
+		ButtonPic.set(redeem, CodesPage.PIC, picSide)
+	end
 	redeem:SetAttribute("Says", "Redeem the code")
 	redeem.Activated:Connect(function()
 		o.onRedeem()

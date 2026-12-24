@@ -529,8 +529,10 @@ if (windowFindings.length > 0) {
   for (const f of windowFindings) console.log(`  ${f.gated ? 'FAIL' : 'note'} ${f.profile} ${f.scene} ${f.check} ${f.path}: ${f.message}`);
 }
 // (issue 4242) how many buttons show words and no picture, so a run's log says it without the report
-const wordsOnly = new Set(all.flatMap((r) => r.findings.filter((f) => f.check === 'wordsonly').map((f) => `${f.path}|${f.message}`)));
-if (wordsOnly.size > 0) console.log(`\nwordsonly (a warning, issue 4242): ${wordsOnly.size} button(s) show words and no picture; they are listed in the report.`);
+const wordsOnlyOf = (allowed) => new Set(all.flatMap((r) => r.findings.filter((f) => f.check === 'wordsonly' && Boolean(f.allowed) === allowed).map((f) => `${f.path}|${f.message}`)));
+const wordsOnly = wordsOnlyOf(false);
+const wordsAllowed = wordsOnlyOf(true);
+if (wordsOnly.size + wordsAllowed.size > 0) console.log(`\nwordsonly (a warning, issue 4242): ${wordsOnly.size} button(s) show words and no picture, and ${wordsAllowed.size} more are allowed with a reason (uigate-wordsonly-allow.txt, issue 4263); they are listed in the report.`);
 if (fresh.length > 0 && !args.updateBaseline) {
   console.log(`\nUI gate: ${fresh.length} new finding(s):`);
   for (const f of fresh.slice(0, 60)) console.log(`  ${f.profile} ${f.scene} ${f.check}: ${f.message}`);

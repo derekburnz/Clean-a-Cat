@@ -2,8 +2,12 @@
 // Test of the UI gate's `wordsonly` rule (issue 4242): made-up buttons, no game needed, under a second.
 //   node uigate-wordsonly-test.mjs
 // A button with words and no picture must be reported; the same button with a picture inside it, or beside it on
-// the same row, must not; a sign with no letters (an X, a number) is its own picture.
-import { checkScene, PROFILES } from './uigate-checks.mjs';
+// the same row, must not; a sign with no letters (an X, a number) is its own picture. The allow list
+// (uigate-wordsonly-allow.txt, issue 4263) is read as written and names a button by its path and words.
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { allowedWords, checkScene, PROFILES, readWordsAllow } from './uigate-checks.mjs';
 
 const profile = PROFILES[0];
 const piece = (path, x, y, w, h, more = {}) => ({ gui: 'HUD', order: 1, path, class: 'Frame', x, y, w, h, depth: path.split('/').length, z: 1, ...more });
@@ -37,5 +41,42 @@ for (const [name, want, nodes] of cases) {
     console.error(`wordsonly test FAILED: ${name}: ${got} finding(s), expected ${want}`);
   }
 }
+// (issue 4263) the allow list: `where "words" # reason`. A line names a button by a part of its path and its words
+// (`*` for any run of letters); a line with no reason, or no quoted words, is refused.
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'wordsonly-'));
+const allowFile = path.join(tmp, 'allow.txt');
+fs.writeFileSync(allowFile, '# a comment\n\nGiveUpBar/GiveUp "Give up" # drawn arrow\n* "* Robux" # a price\n');
+const allow = readWordsAllow(allowFile);
+const allowCases = [
+  ['a line is read with its reason', allow.length === 2 && allow[0].reason === 'drawn arrow'],
+  ['a button named by path and words is allowed', Boolean(allowedWords('GiveUpBar/GiveUp', 'Give up', allow))],
+  ['the same words on another button are not', !allowedWords('HUD/Root/Shop/Card/GiveUp2', 'Give up', allow)],
+  ['other words on the named button are not', !allowedWords('GiveUpBar/GiveUp', 'Sure?', allow)],
+  ['a star stands for any run of letters', Boolean(allowedWords('HUD/Root/Shop/Buy', '599 Robux', allow))],
+  ['the words must match whole', !allowedWords('HUD/Root/Shop/Buy', '599 Robux now', allow)],
+  ['a dot in the words is a dot, not any letter', !allowedWords('X', 'aXb', [{ where: '*', words: readWordsAllowLine(tmp, '* "a.b" # r').words, reason: 'r' }])],
+  ['a line with no reason is refused', throws(() => readWordsAllowLine(tmp, 'Shop "Buy"'))],
+  ['a line with no quoted words is refused', throws(() => readWordsAllowLine(tmp, 'Shop Buy # why'))],
+];
+function readWordsAllowLine(dir, line) {
+  const file = path.join(dir, 'one.txt');
+  fs.writeFileSync(file, `${line}\n`);
+  return readWordsAllow(file)[0];
+}
+function throws(fn) {
+  try {
+    fn();
+    return false;
+  } catch {
+    return true;
+  }
+}
+for (const [name, ok] of allowCases) {
+  if (!ok) {
+    bad += 1;
+    console.error(`wordsonly test FAILED: allow list: ${name}`);
+  }
+}
+fs.rmSync(tmp, { recursive: true, force: true });
 if (bad > 0) process.exit(1);
-console.log(`wordsonly test passed (${cases.length} cases).`);
+console.log(`wordsonly test passed (${cases.length + allowCases.length} cases).`);
