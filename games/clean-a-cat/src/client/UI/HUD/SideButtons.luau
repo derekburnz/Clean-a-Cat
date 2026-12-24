@@ -124,9 +124,9 @@ local PRICE = table.freeze({
 
 -- (boostPrice) The pill's own pieces on `caption`, built the first time it is dressed.
 local function tagPieces(caption: TextLabel): (UIStroke, UIPadding)
-	local rim = caption:FindFirstChild("TagRim")
-	local pad = caption:FindFirstChild("TagPad")
-	if rim and rim:IsA("UIStroke") and pad and pad:IsA("UIPadding") then
+	local rim = caption:FindFirstChild("TagRim") :: UIStroke?
+	local pad = caption:FindFirstChild("TagPad") :: UIPadding?
+	if rim ~= nil and pad ~= nil then
 		return rim, pad
 	end
 	local round = Instance.new("UICorner")
@@ -159,8 +159,8 @@ local function priceTag(caption: TextLabel, on: boolean)
 	caption.BackgroundColor3 = PRICE.fill
 	caption.BackgroundTransparency = if on then 0 else 1
 	for _, child in caption:GetChildren() do
-		if child:IsA("UIStroke") and child ~= rim then
-			child.Thickness = if on then PRICE.outline else 3 -- Kit.outlined's own
+		if child:IsA("UIStroke") and child.Name ~= "TagRim" then
+			(child :: UIStroke).Thickness = if on then PRICE.outline else 3 -- Kit.outlined's own
 		end
 	end
 end
