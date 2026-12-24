@@ -1665,6 +1665,16 @@ local function keepLegend(name: string, rows: { IndexLegendRules.Row })
 	for other, buttons in Keep.legends do
 		for key, kept in buttons do
 			if other ~= name then
+				if kept.button.Visible then
+					-- hidden with its "in view" mark off, so only the shown tab's button ever wears it
+					local mark, edge = kept.row.mark, kept.row.edge
+					if mark then
+						mark(false)
+					elseif edge then
+						edge.Color = kept.row.colour
+						edge.Thickness = 3
+					end
+				end
 				kept.button.Visible = false
 				kept.button.Name = Keep.HIDDEN
 			elseif not wanted[key] then
