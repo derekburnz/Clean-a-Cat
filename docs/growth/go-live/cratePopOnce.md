@@ -1,0 +1,1 @@
+- `cratePopOnce` (issue 4137): client only. After a claim whose notice names a crate (the Daily card's day 1), the first crate's line no longer shows as a second prize pop up. No remote, no save field. Needs `pets` and `crateMenu`. Live with the live push that carries it, once a fresh save on dev saw one pop up after claiming day 1.

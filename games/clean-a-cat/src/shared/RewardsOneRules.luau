@@ -34,11 +34,30 @@ function RewardsOneRules.lit(
 	return false
 end
 
--- The tab a tap on the button opens: the first with a reward ready that may show, else the daily check in.
+-- (switch dailyGoal, issue 4136; Derek 2026-12-23: "the open daily gift should take you to daily gift page not the
+-- timed gifts page") While the Next goal is one whose Go opens a Rewards tab ("Claim a check in gift": Daily; "Open a
+-- play gift": Play gifts), the button opens that tab, whatever else has a reward ready.
+RewardsOneRules.GOAL_FLAG = "dailyGoal"
+
+-- The tab the goal asks for: `window` is where the current goal's Go leads (GuideViewRules.go, nil for none). Nil
+-- with the switch off (`on`) and for a window that is not a Rewards tab.
+function RewardsOneRules.goalTab(window: string?, on: boolean): string?
+	if on and window ~= nil and RewardsOneRules.isTab(window) then
+		return window
+	end
+	return nil
+end
+
+-- The tab a tap on the button opens: the goal's own tab (`want`, goalTab) when it may show, else the first with a
+-- reward ready that may show, else the daily check in.
 function RewardsOneRules.pick(
 	ready: { [string]: boolean },
-	shown: (window: string) -> boolean
+	shown: (window: string) -> boolean,
+	want: string?
 ): string
+	if want ~= nil and RewardsOneRules.isTab(want) and shown(want) then
+		return want
+	end
 	for _, window in RewardsOneRules.TABS do
 		if ready[window] == true and shown(window) then
 			return window

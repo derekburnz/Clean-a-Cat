@@ -1,0 +1,1 @@
+- One prize pop up for a claimed crate (issue 4137, switch `cratePopOnce`): `ToastRules.crateClaim` and `firstCrateDue` in `shared/ToastRules.luau`; `client/Controllers/CrateController.luau` (`firstLine`, and its Notice listener that keeps when a claim named a crate); switch file `shared/LiveFlagSwitches/cratePopOnce.luau`.

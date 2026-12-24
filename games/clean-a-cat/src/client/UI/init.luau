@@ -711,10 +711,25 @@ function UI.init()
 				UI.open("Checkin")
 				return
 			end
+			-- (dailyGoal, issue 4136) during a goal whose Go opens a Rewards tab, the button opens that tab: "Claim a
+			-- check in gift" opened Play gifts when a play gift was the first reward ready. Required here, the file
+			-- is near its 200 locals.
+			local Rules = require(Shared:WaitForChild("RewardsOneRules"))
+			local GuideRules = require(Shared:WaitForChild("GuideRules"))
+			local step = GuideRules.stepNow(
+				Players.LocalPlayer:GetAttribute(GuideRules.AT_ATTRIBUTE),
+				LiveFlags.isOn
+			)
+			local want = if step
+				then Rules.goalTab(
+					require(Shared:WaitForChild("GuideViewRules")).go(step.id).window,
+					LiveFlags.isOn(Rules.GOAL_FLAG)
+				)
+				else nil
 			UI.open(SideButtons.rewardsPick(function(window: string): boolean
 				local shown = rewardShown[window]
 				return shown ~= nil and shown()
-			end))
+			end, want))
 		end)
 		-- the free cat's "!" while its tab shows: it is a reward ready whenever it is offered
 		local function giftAlert()

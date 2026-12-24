@@ -54,7 +54,8 @@ local function show(player: Player)
 	local ready = CheckinRules.ready(
 		save.checkin,
 		SaveSchema.day(save, os.time()),
-		Telemetry.played(player) or save.playSeconds
+		Telemetry.played(player) or save.playSeconds,
+		CheckinRules.firstAt(LiveFlags.isOn) -- (dailyGoal) a new save's first gift from the start
 	)
 	if player:GetAttribute(CheckinRules.READY_ATTRIBUTE) ~= ready then
 		player:SetAttribute(CheckinRules.READY_ATTRIBUTE, ready)
@@ -176,7 +177,8 @@ local function onClaim(player: Player)
 		SaveSchema.day(save, os.time()),
 		Telemetry.played(player) or save.playSeconds,
 		plus,
-		best
+		best,
+		CheckinRules.firstAt(LiveFlags.isOn)
 	)
 	if day == nil or reward == nil then
 		return

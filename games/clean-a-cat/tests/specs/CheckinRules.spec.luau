@@ -9,6 +9,35 @@ return function()
 			expect(CheckinRules.ready(card, 100, 225)).to.equal(1)
 		end)
 
+		it(
+			"has a new save's first gift ready from the start with dailyGoal (issue 4136)",
+			function()
+				local card: CheckinRules.CheckIn = { days = 0, lastDay = 0 }
+				local function flags(on: { [string]: boolean }): (string) -> boolean
+					return function(flag: string): boolean
+						return on[flag] == true
+					end
+				end
+				local both = CheckinRules.firstAt(flags({ dailyGoal = true, checkinTap = true }))
+				expect(both).to.equal(0)
+				expect(CheckinRules.ready(card, 100, 0, both)).to.equal(1)
+				local day = CheckinRules.claim(card, 100, 0, false, true, both)
+				expect(day).to.equal(1)
+				expect(CheckinRules.ready(card, 100, 0, both)).to.equal(nil) -- one a day still
+				-- switch off, or a card that opens by itself: the wait stays
+				expect(CheckinRules.firstAt(flags({}))).to.equal(CheckinRules.FIRST_AT)
+				expect(CheckinRules.firstAt(flags({ dailyGoal = true }))).to.equal(
+					CheckinRules.FIRST_AT
+				)
+				expect(CheckinRules.firstAt(flags({ checkinTap = true }))).to.equal(
+					CheckinRules.FIRST_AT
+				)
+				local fresh: CheckinRules.CheckIn = { days = 0, lastDay = 0 }
+				expect(CheckinRules.ready(fresh, 100, 0, CheckinRules.FIRST_AT)).to.equal(nil)
+				expect(CheckinRules.claim(fresh, 100, 0, false, true)).to.equal(nil)
+			end
+		)
+
 		it("gives one day a day, counting days played, not days in a row", function()
 			local card: CheckinRules.CheckIn = { days = 0, lastDay = 0 }
 			local day, reward = CheckinRules.claim(card, 100, 300)
