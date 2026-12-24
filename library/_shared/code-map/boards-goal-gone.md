@@ -1,1 +1,1 @@
-- The Top Players board goal removed (boardsGoalGone, issue 4185): `shared/GuideRules.luau` (`GONE_FLAG`, `GONE_STEP`, `available`), `server/Services/GuideService.luau` (updates as the switch moves), spec `tests/specs/BoardsGoalGone.spec.luau`.
+- Goals taken off the track (boardsGoalGone, newsGoalGone, fuseGoalGone, issue 4185: the Top Players board, the What's new board, Fuse three pets): `shared/GuideRules.luau` (`GONE`, `available`), `server/Services/GuideService.luau` (updates as a switch moves), spec `tests/specs/BoardsGoalGone.spec.luau`.

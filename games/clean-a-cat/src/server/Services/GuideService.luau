@@ -331,7 +331,10 @@ function GuideService.Start()
 			GuideRules.CRATE_FLAG, -- (crateGoal) a count past one crate ends the goal as the switch goes on
 			GuideRules.SHAMPOO_FLAG, -- (shampooGoal) the goal in its place changes as the switch moves
 			GuideRules.EARLY_FLAG, -- (indexEarly) the Index goal and the gift hunt trade places
-			GuideRules.GONE_FLAG, -- (boardsGoalGone) a save on the removed goal moves on at once
+			-- (issue 4185) a save on a removed goal moves on at once
+			GuideRules.GONE.visitBoards,
+			GuideRules.GONE.visitBoard,
+			GuideRules.GONE.fuse1,
 		}
 	do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)

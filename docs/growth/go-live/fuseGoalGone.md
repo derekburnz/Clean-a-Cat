@@ -1,0 +1,1 @@
+- `fuseGoalGone` (issue 4185): needs guideQuest. No remote or save change; an old server still shows the goal. The funnel goals_v1 sends its step fuse_pets with the next goal done. May go live with the next push.

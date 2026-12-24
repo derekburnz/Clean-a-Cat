@@ -671,18 +671,23 @@ function GuideRules.stepNow(at: unknown, isOn: IsOn): Step?
 	)
 end
 
--- Switch boardsGoalGone (issue 4185; Derek 2026-12-23: "remove the visit leaderboards goal"): the goal "Visit the Top
--- Players board" is never offered, so the guide passes it as it passes a goal whose feature is off: a save on it
--- moves to the next goal at the server's next check, with no pay, and a save before it never sees it. The list keeps
--- its place, so no saved `at` moves.
-GuideRules.GONE_FLAG = "boardsGoalGone"
-GuideRules.GONE_STEP = "visitBoards"
+-- Goals taken off the track, one switch each (issue 4185; Derek 2026-12-23: "remove the visit leaderboards goal",
+-- "remove the visit whats new goal from goals", "remove the fuse 3 goal also"). GONE is the goal's id and the switch
+-- that removes it: with it on the goal is never offered, so the guide passes it as it passes a goal whose feature is
+-- off: a save on it moves to the next goal at the server's next check, with no pay, and a save before it never sees
+-- it. The list keeps its place, so no saved `at` moves.
+GuideRules.GONE = table.freeze({
+	visitBoards = "boardsGoalGone", -- "Visit the Top Players board"
+	visitBoard = "newsGoalGone", -- "Visit the What's new board"
+	fuse1 = "fuseGoalGone", -- "Fuse three pets"
+}) :: { [string]: string }
 
 -- Whether every switch a step needs is on, and (issue 2305) a build step's build is offered: a step never asks for
 -- a build the Build window does not have.
 function GuideRules.available(which: Step, isOn: IsOn, offered: Offered?): boolean
-	if which.id == GuideRules.GONE_STEP and isOn(GuideRules.GONE_FLAG) then
-		return false -- (boardsGoalGone)
+	local gone = GuideRules.GONE[which.id]
+	if gone ~= nil and isOn(gone) then
+		return false -- (boardsGoalGone, newsGoalGone, fuseGoalGone)
 	end
 	for _, flag in which.flags do
 		if not isOn(flag) then
