@@ -71,7 +71,7 @@ end
 -- is what main built on 2026-12-24 and a tenth more (at least ten). Over it, build less: keep the drawing and change
 -- what changed, as the Looks and CatPass windows do. Raise a cap only for something a player gets for it, with the
 -- reason on the pull request, to the new number and a tenth. A window made cheaper gets its cap lowered with it.
--- Far dearer than the rest, to be made cheaper: Index (issue 4285), Build (4286), Snow Globe (4287), Stall (4288).
+-- Far dearer than the rest, to be made cheaper: Index (issue 4285), Build (4286), Stall (4288).
 local cases = {}
 local function case(name, setup, round, cap)
 	table.insert(cases, { name, setup, round, cap })
@@ -215,7 +215,7 @@ windows("WindowsA", {
 	{ "TownMap", "TownMapAllPins", 130 },
 })
 windows("WindowsB", {
-	{ "SnowGlobe", "SnowGlobeEmpty", 690 },
+	{ "SnowGlobe", "SnowGlobeEmpty", 10 },
 	{ "EventBooth", "Bells", 10 },
 	{ "Advent", "AdventSoon", 260 },
 	{ "PlayGifts", "PlayGiftsCard", 45 },
