@@ -151,20 +151,17 @@ async function runProfile(profile, shard = parseShard(args.shard)) {
   }
   if (args.names && args.plan) {
     const all = scenes.rawGet('names').toArray().map(String);
+    const lines = [];
     for (const size of GATED_PROFILES) {
       for (let k = 1; k <= partsOf(size); k++) {
-        for (const name of partNames(all, fileOf, size, { k, n: partsOf(size) })) console.log(`${size.name}\t${k}\t${name}`);
+        for (const name of partNames(all, fileOf, size, { k, n: partsOf(size) })) lines.push(`${size.name}\t${k}\t${name}`);
       }
     }
-    process.exit(0);
+    await printAndExit(lines);
   }
   if (args.names) {
     // (issue 3702) every scene name in run order with the file that adds it, for uigate-pick.mjs; nothing is built.
-    // (issue 4271) With console.log into a pipe, process.exit cut the list at a random place (201 to 986 of 1,259
-    // scenes), so the picker never saw the later scene files: it is written whole before the exit
-    const lines = scenes.rawGet('names').toArray().map(String).map((name) => `${name}\t${fileOf.get(name) ?? 'uigate-scenes.luau'}\n`);
-    await new Promise((resolve) => process.stdout.write(lines.join(''), resolve));
-    process.exit(0);
+    await printAndExit(scenes.rawGet('names').toArray().map(String).map((name) => `${name}\t${fileOf.get(name) ?? 'uigate-scenes.luau'}`));
   }
   // (issue 2855) Every switch as it stands before a scene file's first scene, put back after its last one, so a
   // file that turns a switch on and leaves it on can no longer change the scene files after it. Scenes in one file
@@ -237,6 +234,7 @@ async function runProfile(profile, shard = parseShard(args.shard)) {
     if (missing.length > 0) throw new Error(`UI gate --scene: no scene named ${missing.join(', ')} (node uigate.mjs --names lists them)`);
   }
   if (shard) names = partNames(names, fileOf, profile, shard);
+  const lastPicked = args.scene ? names.filter((name) => args.scene.split(',').includes(name)).at(-1) : null;
   let fileOpen = null;
   let restore = null;
   const leaveFile = () => {
@@ -265,6 +263,7 @@ async function runProfile(profile, shard = parseShard(args.shard)) {
     const jitter = watch();
     const touchControls = fn('touchControls').call()[0] !== false;
     results.push({ scene: name, nodes: snapshot(), errors: takeErrors(), jitter, touchControls, loads });
+    if (args.shortClose && name === lastPicked) break; // nothing is drawn after it, so nothing needs putting back
     run(scenes.rawGet('close'), 0.6);
     takeErrors();
     collect(lua, name);
@@ -277,7 +276,8 @@ async function runProfile(profile, shard = parseShard(args.shard)) {
 // and four of them wait for the clock (HudStaged and JoinFast 12 s each, WashTidy 4 s, TabFill 1.5 s: 590 frames of
 // layout after each scene, four fifths of a scene's time). A close still runs whole when one of its own file's scenes
 // is in this run. The other files' closes run too, since scenes lean on each other's resets, but their waits pass no
-// time: there is nothing of theirs on screen to wait for. The whole gate never uses it.
+// time: there is nothing of theirs on screen to wait for. (Leaving them out, even between two scenes of one file, moved
+// windows: tried 2026-12-24.) The whole gate never uses it.
 function shortClose(lua, ui, entry, env) {
   lua
     .load(
@@ -297,6 +297,13 @@ end`,
       { name: 'uigate-short-close', environment: env },
     )
     .call(ui, entry, `,${args.scene},`);
+}
+
+// (issue 4271) A list another script reads through a pipe, written whole before the exit: after console.log, process.exit
+// cut it at a random place (201 to 986 of 1,259 scenes), so uigate-pick.mjs never saw the later scene files.
+async function printAndExit(lines) {
+  await new Promise((resolve) => process.stdout.write(`${lines.join('\n')}\n`, resolve));
+  process.exit(0);
 }
 
 // The scenes of part k of n: a contiguous slice, so the parts in order are the whole list, each scene once.
@@ -387,8 +394,7 @@ const DEV_PARTS = 8;
 const SIZE_PARTS = 2;
 const partsOf = (profile) => (args.scene ? 1 : profile.devState ? DEV_PARTS : SIZE_PARTS);
 if (args.list) {
-  for (const profile of GATED_PROFILES) console.log(profile.name);
-  process.exit(0);
+  await printAndExit(GATED_PROFILES.map((profile) => profile.name));
 }
 if (args.names) await runProfile(PROFILES[0]); // prints the scene names and exits
 const sizeNames = args.sizes ? args.sizes.split(',').filter(Boolean) : null;

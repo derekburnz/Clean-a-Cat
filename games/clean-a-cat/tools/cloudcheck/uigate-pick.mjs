@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // The quick screen check (issues 3702 and 4271): the UI gate scenes a change can reach, picked from its diff against
-// main, plus a small smoke set, with the same checks and baseline as the full gate. The strongest TOUCHED picks are
-// built at every gated size; the rest and the smoke set at KEY_SIZES. The run says what it left out. A new finding is
+// main, plus a small smoke set, with the same checks and baseline as the full gate. The scenes of a changed scene
+// file and the strongest other picks up to TOUCHED are built at every gated size; the rest and the smoke set at KEY_SIZES. The run says what it left out. A new finding is
 // built again on its own before it fails the check (see the end of this file).
 // The full gate (prepush.sh --full, or check.yml) still runs every night on GitHub and on the commit of a live
 // publish; this is what a UI, effects or customer motion pull request runs before it opens.
@@ -20,8 +20,9 @@
 //   3. module   a changed module under src/client/UI (or a src/ module one of them requires): scenes naming the module,
 //               its window ("ShopWindow" -> "Shop"), or a UI.<function> whose body in UI/init.luau names it
 //   4. smoke    SMOKE below, always: the HUD (always built) and the busiest windows
-// Past the cap the strongest reasons are kept whole where they fit and the rest of a reason's scenes are taken evenly
-// spread. A change to the gate itself, the shims or a module most windows use (Window, Kit, init) reaches every scene:
+// Past the cap the strongest reasons are kept whole where they fit. Of a reason that does not fit, half the room goes to
+// the scenes that share the most and rarest names with the changed code (one a scene file first), the other half is
+// taken evenly spread (issue 4271: PR 4154's info card fault sat in a scene the even spread had skipped). A change to the gate itself, the shims or a module most windows use (Window, Kit, init) reaches every scene:
 // what room is left under the cap goes to an even sample of all of them, the run says so, and the nightly full gate is
 // the real check there.
 // No change under src/ or the gate: nothing to build, it passes at once.
@@ -41,10 +42,11 @@ const CLOUD_REL = `${GAME_REL}tools/cloudcheck/`;
 // The smoke set: windows with the most pieces, drawn on every run so a change that reaches them by a path the picker
 // cannot read still shows. Keep it short: each adds 15 to 20 s.
 const SMOKE = ['Shop', 'Pets', 'Settings', 'Quests'];
-// How many of the strongest picks are built at every gated size. The rest, and the smoke set, are built at KEY_SIZES:
+// How many picks are built at every gated size (more when the changed scene files alone have more). The rest, and the
+// smoke set, are built at KEY_SIZES:
 // a PC, the smallest phone in the shipped switch state, and in dev's switch state (what players get) a phone, the
 // shortest phone and the smallest iPad.
-const TOUCHED = 12;
+const TOUCHED = 8;
 const KEY_SIZES = ['desktop', 'smallphone', 'phonedev', 'a06dev', 'ipadminidev'];
 // Files of the gate itself: a change here reaches every scene.
 const GATE_FILES = /^games\/clean-a-cat\/(tools\/cloudcheck\/(uigate\.mjs|uigate-checks\.mjs|uigate-scenes\.luau|ui-shim\.luau|world-shim\.luau|rojo-tree\.mjs|uigate-baseline\.json|uigate-window-allow\.txt|uigate-wordsonly-allow\.txt)|default\.project\.json)$/;
@@ -115,7 +117,12 @@ const want = (tier, scene, reason) => {
 // 1. changed scene files
 for (const f of sceneFiles) {
   const rel = f.slice(CLOUD_REL.length);
-  for (const s of names.filter((n) => n.file === rel)) want('file', s.name, `scene file ${path.basename(f)}`);
+  const own = names.filter((n) => n.file === rel);
+  if (own.length === 0 && fs.existsSync(path.join(here, rel))) {
+    console.error(`uigate-pick: ${rel} changed but adds no scene to the gate's list (${names.length} scenes read), so nothing would check it`);
+    process.exit(2);
+  }
+  for (const s of own) want('file', s.name, `scene file ${path.basename(f)}`);
   why.file.add(path.basename(f));
 }
 
@@ -183,8 +190,45 @@ for (const token of [...tokens].filter((t) => !WIDE.has(t))) {
   for (const s of names) if (calls.some((p) => p.test(textOf(s)))) want('call', s.name, `module ${token}, through UI`);
 }
 
+// The names on the changed lines of src/ and in their hunks' own functions, each with its weight: a name few scenes use
+// says more about which scene draws the change than one many use.
+const changedNames = new Map();
+if (srcFiles.length > 0) {
+  const diff = git('diff', '-U0', base, '--', ...srcFiles.filter((f) => !f.includes('/LiveFlagSwitches/')));
+  const found = new Set();
+  for (const line of diff.split('\n')) {
+    if (/^(\+\+\+|---) /.test(line) || !/^([+-]|@@)/.test(line)) continue;
+    const code = line.replace(/^@@.*?@@/, '').replace(/--.*$/, ''); // no comments: their words are plain English
+    for (const m of code.matchAll(/[A-Za-z][A-Za-z0-9]{4,}/g)) found.add(m[0]);
+  }
+  for (const name of found) {
+    const word = new RegExp(`\\b${name}\\b`);
+    const uses = names.filter((s) => word.test(textOf(s))).length;
+    if (uses > 0 && uses <= GENERIC) changedNames.set(name, { word, weight: Math.log(names.length / uses) });
+  }
+}
+const sceneOf = new Map(names.map((s) => [s.name, s]));
+const score = (name) => {
+  const text = textOf(sceneOf.get(name));
+  let sum = 0;
+  for (const { word, weight } of changedNames.values()) if (word.test(text)) sum += weight;
+  return sum;
+};
+function nearest(list, count) {
+  const ranked = list.map((name) => ({ name, score: score(name) })).filter((s) => s.score > 0).sort((a, b) => b.score - a.score || order.get(a.name) - order.get(b.name));
+  const files = new Set();
+  const first = ranked.filter(({ name }) => {
+    const { file } = sceneOf.get(name);
+    if (file === 'uigate-scenes.luau') return true; // each scene there has a text of its own
+    if (files.has(file)) return false;
+    files.add(file);
+    return true;
+  });
+  return [...first, ...ranked.filter((s) => !first.includes(s))].slice(0, count).map((s) => s.name);
+}
+
 // the cap: the strongest tiers whole where they fit, the rest of a tier evenly spread
-const max = args.max !== undefined && Number(args.max) >= 0 ? Number(args.max) : 20;
+const max = args.max !== undefined && Number(args.max) >= 0 ? Number(args.max) : 16;
 const smoke = SMOKE.filter((n) => order.has(n));
 const room = Math.max(0, max - smoke.length);
 const chosen = [];
@@ -194,7 +238,8 @@ for (const tier of ['file', 'switch', 'module', 'call']) {
   const space = room - chosen.length;
   if (list.length <= space) chosen.push(...list);
   else {
-    const take = spread(list, space);
+    const close = nearest(list, Math.ceil(space / 2));
+    const take = [...close, ...spread(list.filter((n) => !close.includes(n)), space - close.length)];
     chosen.push(...take);
     left.push(...list.filter((n) => !take.includes(n)));
   }
@@ -218,7 +263,7 @@ for (const n of extra) {
 }
 const byOrder = (list) => [...new Set(list)].sort((a, b) => order.get(a) - order.get(b));
 const run = byOrder([...chosen, ...smoke, ...extra]);
-const everySize = byOrder([...chosen.filter((n) => picked.get(n) !== 'sample of a wide change').slice(0, TOUCHED), ...extra]);
+const everySize = byOrder([...chosen.filter((n) => picked.get(n) !== 'sample of a wide change').slice(0, Math.max(TOUCHED, chosen.filter((n) => tiers.file.includes(n)).length)), ...extra]);
 const keyOnly = run.filter((n) => !everySize.includes(n));
 const sizes = execFileSync(process.execPath, [path.join(here, 'uigate.mjs'), '--gated', '--list'], { cwd: here, encoding: 'utf8' })
   .split('\n')
@@ -356,7 +401,7 @@ function parseArgs(argv) {
     else if (arg === '--out') out.out = argv[++i];
     else if (arg === '--jobs') out.jobs = argv[++i];
     else if (arg === '--help' || arg === '-h') {
-      console.log('usage: node uigate-pick.mjs [--dry] [--base origin/main] [--max 20] [--add SceneA,SceneB] [--jobs n] [--out dir]');
+      console.log('usage: node uigate-pick.mjs [--dry] [--base origin/main] [--max 16] [--add SceneA,SceneB] [--jobs n] [--out dir]');
       process.exit(0);
     } else throw new Error(`unknown argument ${arg}`);
   }

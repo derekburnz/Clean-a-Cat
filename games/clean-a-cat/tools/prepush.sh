@@ -7,8 +7,8 @@
 #      --full adds what the nightly and pre-live runs add: the map check, the line checks and the UI gate.
 #      --screens (issues 3702, 4271) adds the quick screen check instead: the UI gate scenes the change touches at every
 #      gated size and a few more at five key sizes, picked from the diff (tools/cloudcheck/uigate-pick.mjs), side by
-#      side with the tests, and the line checks when the change touches effects or customers. It prints what it left
-#      out. What UI, effects and customer motion pull requests run.
+#      side with the tests (all but the scene and leak checks, which GitHub runs on the pull request), and the line
+#      checks when the change touches effects or customers. It prints what it left out. What UI, effects and customer motion pull requests run.
 #
 # Works on a cloud thread with no Rokit: missing tools are fetched once from their GitHub release pages at the
 # rokit.toml versions into ~/.cache/cleanacat-tools/<tool>-<version>. On a PC with Rokit, Rokit's own tools are used.
@@ -222,10 +222,7 @@ tests_one() {
 	echo "== ring check"
 	node ringcheck.mjs
 }
-tests_two() {
-	# (issue 4241) every controller started, nothing tapped, four minutes passed: no window opens by itself (about 2 minutes)
-	echo "== join check"
-	node joincheck.mjs
+heavy_tests() {
 	# (issue 3944) the camera of every build finish scene and Spa Level scene in the clear, on three screens side by side:
 	# six sides of each build as GitHub runs on a pull request (about 3 minutes), twelve with --full
 	echo "== scene check"
@@ -241,6 +238,18 @@ tests_two() {
 		node leakcheck.mjs
 	else
 		node leakcheck.mjs --quick
+	fi
+}
+tests_two() {
+	# (issue 4241) every controller started, nothing tapped, four minutes passed: no window opens by itself (about 2 minutes)
+	echo "== join check"
+	node joincheck.mjs
+	# the two heaviest tests here, more than half of the tests' time: --screens leaves them to the pull request's
+	# required check, which runs both before anything merges (issue 4271)
+	if [ "$FULL" = 0 ] && [ "$SCREENS" = 1 ]; then
+		echo "Scene check and leak check left out: GitHub runs both on the pull request (here: node scenecheck.mjs --quick, node leakcheck.mjs --quick)."
+	else
+		heavy_tests
 	fi
 	# the flat models: a model that is not flat would be drawn short of a part (Model-Agent's gate, no Blender in it)
 	# shellcheck disable=SC2086
@@ -293,7 +302,7 @@ if [ "$FULL" = 0 ] && [ "$SCREENS" = 1 ]; then
 		echo "== finish check (the change touches the finish scene)"
 		node finishcheck.mjs
 	fi
-	echo "Pre-push check passed (quick set and the screen check; the whole UI gate runs nightly, or here with --full). Push now, before main moves again."
+	echo "Pre-push check passed (quick set and the screen check; GitHub runs the scene and leak checks on the pull request, and the whole UI gate nightly). Push now, before main moves again."
 	exit 0
 fi
 if [ "$FULL" = 0 ]; then
