@@ -1,0 +1,1 @@
+- Town stand names stay when a HUD piece is in front (switch `titleStay`, issue 4171): `src/shared/StationTitleViewRules.luau` (`stepsAway`, `STAY_FLAG`), `src/client/Controllers/StationTitleController.luau` (`look`: `away`), switch `src/shared/LiveFlagSwitches/titleStay.luau`, tests `tests/specs/StationTitleViewRules.spec.luau`
