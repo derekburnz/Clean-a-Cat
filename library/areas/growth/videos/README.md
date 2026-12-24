@@ -25,7 +25,7 @@ Add a line when a script is written, before it is filmed. Search this table befo
 | 2026-12-23 | [guess-the-word](guess-the-word/script.md) | A guess, with before and after under it | Guess the word under this mud. | Not used (Derek: "mid") |
 | 2026-12-23 | [pink-cat-close-up](pink-cat-close-up/script.md) | Before and after, finished cat first | pov: you found the cat washing game on Roblox | Queued in Buffer, 2026-12-26 and 27 |
 | 2026-12-23 | [ember-heater](ember-heater/script.md) | Cold open, with a reveal | My whole spa froze. | Queued in Buffer, 2026-12-28 |
-| 2026-12-23 | [comet-space-cat](comet-space-cat/script.md) | Cold open, with a reveal | A star just fell through my roof! | Draft |
+| 2026-12-23 | [comet-space-cat](comet-space-cat/script.md) | Cold open, with a reveal | A star just fell through my roof! | Queued in Buffer, 2026-12-29 |
 
 The hook shapes of the eight December videos were named during the move, from the table in [instagram-posts](../playbooks/instagram-posts.md) section 2; only `guess-the-word` had its shape written down when it was made. Two share the opening idea of the dirtiest cat (`the-muddiest-cat`, `four-years-no-bath`): pick another for the next one.
 

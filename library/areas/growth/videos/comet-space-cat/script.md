@@ -3,10 +3,10 @@
 - Made: 2026-12-23. Story with a voice (issue 4132). Derek: "i meant use cool cats similar to the ember story... not use ember".
 - Hook shape: Cold open, with a reveal in the middle (shapes: [instagram-posts](../../playbooks/instagram-posts.md) section 2).
 - First line: "A star just fell through my roof!"
-- Voice: the "in this world" one (Kokoro am_adam up 4 semitones, `voice5.py --adam`), so the main character is the boy (`npc_Me`).
+- Voice: "adam clean", picked by Derek 2026-12-23 (`voice6.py --voice am_adam --semis 3 --pace 1.17`, mixed with `mix6.py`; issue 4213), so the main character is the boy (`npc_Me`).
 - Cats: Comet, with Galaxy as his friend, as the game has them. The space dust and the paper stars are props of the story.
 - Source here: `c1.txt` (voice lines), `c1b.json` (voice timings) and `c1b.js` (scene). Models: `../engine/ex6.py`. How to rebuild: [the engine](../engine/README.md).
-- The video file: shared folder `work/4132-comet-space-cat/comet-space-cat-draft-1.mp4` (24.7 s).
+- The video file: shared folder `work/4132-comet-space-cat/comet-space-cat-new-voice.mp4` (25.3 s).
 
 ## Words
 - me: A star just fell through my roof!
