@@ -53,6 +53,7 @@ Paths: `tools/` means `games/clean-a-cat/tools/`, `wf` means `.github/workflows/
 | `publish-watch.yml` | Restarts a dev publish that a merge failed to start |
 | `full-watch.yml` | Keeps a full check pass ready for live (issue 4248): after every check run on main it starts the full set on main's newest green commit when its files have no pass, one full run at a time. Off: repo variable `ROLLING_FULL_CHECK=false`. Never start a second full run beside it |
 | `tools/full-pass.sh` | Before every live push: prints the newest commit of main that has a full check pass and what it leaves out. Publish that commit now; do not start a 90 minute run for the tip |
+| `tools/opencloud/versions.sh` (list `tools/opencloud/dev-only-switches.txt`) | After every live push, and whenever Derek asks if the versions match: one line to paste that says whether dev, live and the Studio copy hold the same game files, live's place version, what live still lacks and the switches that differ (issue 4247). Read only, about a minute (`--last-compare` is faster). The Studio part reads the last note left with `--record-studio <sha>` and says how old it is, so it works with the PC off |
 | `claims.yml`, `issue-labels.yml`, `repo-labels.yml` | Double claim flags, area and simple labels from the forms, label list |
 | `vault-issue.yml`, `vault-nightly.yml` | Vault checks commented on each new issue; nightly vault report |
 | `skills-refresh.yml` | Monthly: copied skills behind their upstream, as one `tools` issue |
