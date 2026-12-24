@@ -5,9 +5,10 @@
 #   2. the gate job: check.sh with the exact tool versions pinned in rokit.toml (rojo, luau-lsp, selene, stylua)
 #   3. the tests GitHub runs on a pull request (the quick set, issue 2095): strict types, unit tests, the rule checks.
 #      --full adds what the nightly and pre-live runs add: the map check, the line checks and the UI gate.
-#      --screens (issue 3702) adds the quick screen check instead: the UI gate scenes the change reaches, picked from the
-#      diff (tools/cloudcheck/uigate-pick.mjs), at every gated size in about 8 minutes, and the line checks when the
-#      change touches effects or customers. What UI, effects and customer motion pull requests run.
+#      --screens (issues 3702, 4271) adds the quick screen check instead: the UI gate scenes the change touches at every
+#      gated size and a few more at five key sizes, picked from the diff (tools/cloudcheck/uigate-pick.mjs), side by
+#      side with the tests (all but the scene and leak checks, which GitHub runs on the pull request), and the line
+#      checks when the change touches effects or customers. It prints what it left out. What UI, effects and customer motion pull requests run.
 #
 # Works on a cloud thread with no Rokit: missing tools are fetched once from their GitHub release pages at the
 # rokit.toml versions into ~/.cache/cleanacat-tools/<tool>-<version>. On a PC with Rokit, Rokit's own tools are used.
@@ -197,70 +198,111 @@ cd "$GAME/tools/cloudcheck"
 if [ ! -d node_modules ] || [ package-lock.json -nt node_modules/.package-lock.json ]; then
 	npm ci --silent
 fi
-bash "$GAME/tools/check-parts-test.sh"
-bash "$GAME/tools/check-sizes-test.sh"
-bash "$GAME/tools/event-names-check.sh"
-bash "$GAME/tools/automerge-test.sh"
-bash "$GAME/tools/publish-watch-test.sh"
-bash "$GAME/tools/full-watch-test.sh"
-# (issue 4243) a store sale price run that names no keys changes nothing (no network)
-need_python "The store setup self test"
-# shellcheck disable=SC2086
-$PY -I "$GAME/tools/opencloud/store-setup.py" --selftest
-bash "$GAME/tools/vault-checks.sh" --selftest
-node uigate-switch-test.mjs
-echo "== strict types"
-node analyze.mjs --tests
-echo "== unit tests"
-node run-tests.mjs
-# (issue 4242) the UI gate's words-only button rule on made-up buttons (under a second)
-node uigate-wordsonly-test.mjs
-# (issue 3593) every town station ring walked onto and off: its window opens and closes (about 50 seconds)
-echo "== ring check"
-node ringcheck.mjs
-# (issue 4241) every controller started, nothing tapped, four minutes passed: no window opens by itself (about 2 minutes)
-echo "== join check"
-node joincheck.mjs
-# (issue 3944) the camera of every build finish scene and Spa Level scene in the clear, on three screens side by side:
-# six sides of each build as GitHub runs on a pull request (about 3 minutes), twelve with --full
-echo "== scene check"
-if [ "$FULL" = 1 ]; then
-	node scenecheck.mjs
-else
-	node scenecheck.mjs --quick
+# The tests in two halves, so --screens can run both beside the screen check (issue 4271); else one after the other.
+need_python "The store setup self test and the flat model gate"
+tests_one() {
+	bash "$GAME/tools/check-parts-test.sh"
+	bash "$GAME/tools/check-sizes-test.sh"
+	bash "$GAME/tools/event-names-check.sh"
+	bash "$GAME/tools/automerge-test.sh"
+	bash "$GAME/tools/publish-watch-test.sh"
+	bash "$GAME/tools/full-watch-test.sh"
+	# (issue 4243) a store sale price run that names no keys changes nothing (no network)
+	# shellcheck disable=SC2086
+	$PY -I "$GAME/tools/opencloud/store-setup.py" --selftest
+	bash "$GAME/tools/vault-checks.sh" --selftest
+	node uigate-switch-test.mjs
+	echo "== strict types"
+	node analyze.mjs --tests
+	echo "== unit tests"
+	node run-tests.mjs
+	# (issue 4242) the UI gate's words-only button rule on made-up buttons (under a second)
+	node uigate-wordsonly-test.mjs
+	# (issue 3593) every town station ring walked onto and off: its window opens and closes (about 50 seconds)
+	echo "== ring check"
+	node ringcheck.mjs
+}
+heavy_tests() {
+	# (issue 3944) the camera of every build finish scene and Spa Level scene in the clear, on three screens side by side:
+	# six sides of each build as GitHub runs on a pull request (about 3 minutes), twelve with --full
+	echo "== scene check"
+	if [ "$FULL" = 1 ]; then
+		node scenecheck.mjs
+	else
+		node scenecheck.mjs --quick
+	fi
+	# (issue 4031) menus opened, closed and redrawn over and over: no instance, connection, thread or tween count may keep
+	# growing. Five rounds a case as GitHub runs on a pull request (about 2 minutes), twenty with --full
+	echo "== leak check"
+	if [ "$FULL" = 1 ]; then
+		node leakcheck.mjs
+	else
+		node leakcheck.mjs --quick
+	fi
+}
+tests_two() {
+	# (issue 4241) every controller started, nothing tapped, four minutes passed: no window opens by itself (about 2 minutes)
+	echo "== join check"
+	node joincheck.mjs
+	# the two heaviest tests here, more than half of the tests' time: --screens leaves them to the pull request's
+	# required check, which runs both before anything merges (issue 4271)
+	if [ "$FULL" = 0 ] && [ "$SCREENS" = 1 ]; then
+		echo "Scene check and leak check left out: GitHub runs both on the pull request (here: node scenecheck.mjs --quick, node leakcheck.mjs --quick)."
+	else
+		heavy_tests
+	fi
+	# the flat models: a model that is not flat would be drawn short of a part (Model-Agent's gate, no Blender in it)
+	# shellcheck disable=SC2086
+	$PY "$ROOT/assets/clean-a-cat/blender/flat_gate.py"
+}
+if [ "$FULL" = 1 ] || [ "$SCREENS" = 0 ]; then
+	tests_one
+	tests_two
 fi
-# (issue 4031) menus opened, closed and redrawn over and over: no instance, connection, thread or tween count may keep
-# growing. Five rounds a case as GitHub runs on a pull request (about 2 minutes), twenty with --full
-echo "== leak check"
-if [ "$FULL" = 1 ]; then
-	node leakcheck.mjs
-else
-	node leakcheck.mjs --quick
-fi
-# the flat models first: a model that is not flat would be drawn short of a part (Model-Agent's gate, no Blender in it)
-need_python "The flat model gate"
-# shellcheck disable=SC2086
-$PY "$ROOT/assets/clean-a-cat/blender/flat_gate.py"
 if [ "$FULL" = 0 ] && [ "$SCREENS" = 1 ]; then
 	# (issue 3702) the scenes this change reaches at every gated size; the whole gate stays nightly and before live
-	echo "== screen check (UI gate scenes picked from the diff)"
-	node uigate-pick.mjs --out "${TMPDIR:-/tmp}/uigate-pick"
+	# (issue 4271) the tests run in the background meanwhile, their lines printed when the screens are done
+	TESTS_LOG=$(mktemp -d)
+	(
+		set -e
+		tests_one
+	) >"$TESTS_LOG/one" 2>&1 &
+	ONE_PID=$!
+	(
+		set -e
+		tests_two
+	) >"$TESTS_LOG/two" 2>&1 &
+	TWO_PID=$!
+	echo "== screen check (UI gate scenes picked from the diff; the tests run beside it)"
+	PICK_STATUS=0
+	node uigate-pick.mjs --out "${TMPDIR:-/tmp}/uigate-pick" || PICK_STATUS=$?
+	ONE_STATUS=0
+	wait "$ONE_PID" || ONE_STATUS=$?
+	cat "$TESTS_LOG/one"
+	TWO_STATUS=0
+	wait "$TWO_PID" || TWO_STATUS=$?
+	cat "$TESTS_LOG/two"
+	rm -rf "$TESTS_LOG"
+	if [ "$PICK_STATUS" != 0 ] || [ "$ONE_STATUS" != 0 ] || [ "$TWO_STATUS" != 0 ]; then
+		echo "Pre-push check FAILED: screen check exit $PICK_STATUS, tests exit $ONE_STATUS and $TWO_STATUS (0 is a pass; their lines are above)." >&2
+		exit 1
+	fi
 	# the line checks read effects and the customers each device builds: only a change there needs them (about 4 min)
 	if git -C "$ROOT" diff --name-only origin/main HEAD | grep -qE '^games/clean-a-cat/src/client/Effects/|Customer'; then
 		echo "== line checks (the change touches effects or customers)"
 		node linechecks.mjs
 	fi
 	# (issue 4016) one builder seen at every build: only a change to the builder or the spa's draw needs it (90 s)
-	if git -C "$ROOT" diff --name-only origin/main HEAD | grep -qE 'Effects/Builder|Effects/Build(Moment|Scene)|Services/StationService|buildercheck'; then
+	if git -C "$ROOT" diff --name-only origin/main HEAD | grep -qE 'Effects/Builder|Effects/Build(Moment|Open|Scene)|Services/StationService|buildercheck'; then
 		echo "== builder check (the change touches the builder)"
 		node buildercheck.mjs
 	fi
 	# (issue 4142) the first build's finish shows from the tap to the last frame: only a change to the scene needs it; every offered build is played (issue 4159, about 4 min)
-	if git -C "$ROOT" diff --name-only origin/main HEAD | grep -qE 'Effects/Builder|Effects/Build(Moment|Scene)|Effects/GainPop|Services/StationService|finishcheck'; then
+	if git -C "$ROOT" diff --name-only origin/main HEAD | grep -qE 'Effects/Builder|Effects/Build(Moment|Open|Scene)|Effects/GainPop|Services/StationService|finishcheck'; then
 		echo "== finish check (the change touches the finish scene)"
 		node finishcheck.mjs
 	fi
-	echo "Pre-push check passed (quick set and the screen check; the whole UI gate runs nightly, or here with --full). Push now, before main moves again."
+	echo "Pre-push check passed (quick set and the screen check; GitHub runs the scene and leak checks on the pull request, and the whole UI gate nightly). Push now, before main moves again."
 	exit 0
 fi
 if [ "$FULL" = 0 ]; then

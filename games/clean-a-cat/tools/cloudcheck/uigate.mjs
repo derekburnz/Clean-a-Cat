@@ -58,6 +58,7 @@ import { switchKeys } from './switch-list.mjs';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const gameRoot = path.resolve(here, '..', '..');
 const args = parseArgs(process.argv.slice(2));
+if (args.shortClose && !args.scene) throw new Error('--short-close goes with --scene');
 const outDir = path.resolve(args.out || path.join(os.tmpdir(), 'game-uigate'));
 const baselineFile = path.join(here, 'uigate-baseline.json');
 
@@ -143,23 +144,24 @@ async function runProfile(profile, shard = parseShard(args.shard)) {
   const fileOf = new Map(); // scene name -> the scene file that added it (none for the scenes in uigate-scenes.luau)
   for (const [file, source] of sceneFiles) {
     const entry = lua.load(source, { name: file, environment: env }).call(helpers)[0];
+    if (args.shortClose) shortClose(lua, ui, entry, env);
     const before = scenes.rawGet('names').toArray().length;
     scenes.rawGet('add').call(file, entry);
     for (const name of scenes.rawGet('names').toArray().slice(before)) fileOf.set(String(name), file);
   }
   if (args.names && args.plan) {
     const all = scenes.rawGet('names').toArray().map(String);
+    const lines = [];
     for (const size of GATED_PROFILES) {
       for (let k = 1; k <= partsOf(size); k++) {
-        for (const name of partNames(all, fileOf, size, { k, n: partsOf(size) })) console.log(`${size.name}\t${k}\t${name}`);
+        for (const name of partNames(all, fileOf, size, { k, n: partsOf(size) })) lines.push(`${size.name}\t${k}\t${name}`);
       }
     }
-    process.exit(0);
+    await printAndExit(lines);
   }
   if (args.names) {
-    // (issue 3702) every scene name in run order with the file that adds it, for uigate-pick.mjs; nothing is built
-    for (const name of scenes.rawGet('names').toArray().map(String)) console.log(`${name}\t${fileOf.get(name) ?? 'uigate-scenes.luau'}`);
-    process.exit(0);
+    // (issue 3702) every scene name in run order with the file that adds it, for uigate-pick.mjs; nothing is built.
+    await printAndExit(scenes.rawGet('names').toArray().map(String).map((name) => `${name}\t${fileOf.get(name) ?? 'uigate-scenes.luau'}`));
   }
   // (issue 2855) Every switch as it stands before a scene file's first scene, put back after its last one, so a
   // file that turns a switch on and leaves it on can no longer change the scene files after it. Scenes in one file
@@ -232,6 +234,7 @@ async function runProfile(profile, shard = parseShard(args.shard)) {
     if (missing.length > 0) throw new Error(`UI gate --scene: no scene named ${missing.join(', ')} (node uigate.mjs --names lists them)`);
   }
   if (shard) names = partNames(names, fileOf, profile, shard);
+  const lastPicked = args.scene ? names.filter((name) => args.scene.split(',').includes(name)).at(-1) : null;
   let fileOpen = null;
   let restore = null;
   const leaveFile = () => {
@@ -260,12 +263,47 @@ async function runProfile(profile, shard = parseShard(args.shard)) {
     const jitter = watch();
     const touchControls = fn('touchControls').call()[0] !== false;
     results.push({ scene: name, nodes: snapshot(), errors: takeErrors(), jitter, touchControls, loads });
+    if (args.shortClose && name === lastPicked) break; // nothing is drawn after it, so nothing needs putting back
     run(scenes.rawGet('close'), 0.6);
     takeErrors();
     collect(lua, name);
   }
   leaveFile();
   return results;
+}
+
+// (issue 4271) --short-close, only with --scene (uigate-pick.mjs): every scene file's close step runs after every scene,
+// and four of them wait for the clock (HudStaged and JoinFast 12 s each, WashTidy 4 s, TabFill 1.5 s: 590 frames of
+// layout after each scene, four fifths of a scene's time). A close still runs whole when one of its own file's scenes
+// is in this run. The other files' closes run too, since scenes lean on each other's resets, but their waits pass no
+// time: there is nothing of theirs on screen to wait for. (Leaving them out, even between two scenes of one file, moved
+// windows: tried 2026-12-24.) The whole gate never uses it.
+function shortClose(lua, ui, entry, env) {
+  lua
+    .load(
+      `local ui, entry, picked = ...
+if entry.close == nil then return end
+for _, scene in entry.scenes do
+	if string.find(picked, "," .. scene[1] .. ",", 1, true) then return end
+end
+local close = entry.close
+entry.close = function()
+	local advance = ui.advance
+	ui.advance = function() end
+	local ok, err = pcall(close)
+	ui.advance = advance
+	if not ok then error(err, 0) end
+end`,
+      { name: 'uigate-short-close', environment: env },
+    )
+    .call(ui, entry, `,${args.scene},`);
+}
+
+// (issue 4271) A list another script reads through a pipe, written whole before the exit: after console.log, process.exit
+// cut it at a random place (201 to 986 of 1,259 scenes), so uigate-pick.mjs never saw the later scene files.
+async function printAndExit(lines) {
+  await new Promise((resolve) => process.stdout.write(`${lines.join('\n')}\n`, resolve));
+  process.exit(0);
 }
 
 // The scenes of part k of n: a contiguous slice, so the parts in order are the whole list, each scene once.
@@ -356,8 +394,7 @@ const DEV_PARTS = 8;
 const SIZE_PARTS = 2;
 const partsOf = (profile) => (args.scene ? 1 : profile.devState ? DEV_PARTS : SIZE_PARTS);
 if (args.list) {
-  for (const profile of GATED_PROFILES) console.log(profile.name);
-  process.exit(0);
+  await printAndExit(GATED_PROFILES.map((profile) => profile.name));
 }
 if (args.names) await runProfile(PROFILES[0]); // prints the scene names and exits
 const sizeNames = args.sizes ? args.sizes.split(',').filter(Boolean) : null;
@@ -477,7 +514,7 @@ for (const profile of wanted) {
       if (f.check === 'error' || f.check === 'warning') return true;
       // (issue 3856) allowed scene by scene, so each scene's band is listed: hidden behind the first, one allow line
       // only showed the next scene, a full check at a time
-      if (f.check === 'emptyspace') return true;
+      if (f.check === 'emptyspace' || f.check === 'sidespace') return true;
       const key = `${f.check}|${f.path}|${f.message}`;
       if (seen.has(key) && scene.scene !== 'HUD') return false;
       seen.add(key);
@@ -523,9 +560,9 @@ if (fixed.length > 0 && !filtered) {
 }
 // (issue 3594) the window checks' findings, allowed or not, in the log too: CI's report artifacts are not readable
 // from every machine, and the list of today's offenders is what the allow list is kept from
-const windowFindings = all.flatMap((r) => r.findings.filter((f) => f.check === 'loadsin' || f.check === 'emptyspace'));
+const windowFindings = all.flatMap((r) => r.findings.filter((f) => f.check === 'loadsin' || f.check === 'emptyspace' || f.check === 'sidespace'));
 if (windowFindings.length > 0) {
-  console.log(`\nWindow checks (loadsin, emptyspace): ${windowFindings.length} finding(s)`);
+  console.log(`\nWindow checks (loadsin, emptyspace, sidespace): ${windowFindings.length} finding(s)`);
   for (const f of windowFindings) console.log(`  ${f.gated ? 'FAIL' : 'note'} ${f.profile} ${f.scene} ${f.check} ${f.path}: ${f.message}`);
 }
 // (issue 4242) how many buttons show words and no picture, so a run's log says it without the report
@@ -551,6 +588,7 @@ async function runChild(
 ) {
   const childArgs = [...process.execArgv, fileURLToPath(import.meta.url), '--profile', profile.name, '--emit', file];
   if (args.scene) childArgs.push('--scene', args.scene);
+  if (args.shortClose) childArgs.push('--short-close');
   if (shard) childArgs.push('--shard', shard);
   if (args.verbose) childArgs.push('--verbose');
   if (args.mem) childArgs.push('--mem');
@@ -617,6 +655,7 @@ function parseArgs(argv) {
     else if (arg === '--mem') out.mem = true; // the Luau heap after each scene, on stderr
     else if (arg === '--emit') out.emit = argv[++i]; // internal: run one --profile and write its scenes as JSON
     else if (arg === '--shard') out.shard = argv[++i]; // k/n: only the k-th of n slices of the scenes
+    else if (arg === '--short-close') out.shortClose = true; // with --scene: no waiting in the closes of files it draws nothing of
     else if (arg === '--parts') out.parts = argv[++i] ?? ''; // with --sizes: only these parts of each size, k or k-m
     else if (arg === '--plan') out.plan = true; // with --names: every part of every gated size and its scenes
     else if (arg === '--save') out.save = argv[++i]; // with --shard: write each size's scenes to this folder

@@ -1,0 +1,1 @@
+- `doorOpens` (issue 4299): needs buildScene, sceneSure and sceneEach. The Cat Hotel's finish scene takes the building site at the back door down and swings the door open, in place of putting the closed door up piece by piece. Client only, cosmetic. May go live with the live push that carries it, once a Cat Hotel was finished on dev.

@@ -20,6 +20,7 @@ local CounterRules = require(Shared:WaitForChild("CounterRules"))
 local CrateGoalRules = require(Shared:WaitForChild("CrateGoalRules"))
 local DoneCloseRules = require(Shared:WaitForChild("DoneCloseRules"))
 local FloorTrail = require(script.Parent.Parent:WaitForChild("Spa"):WaitForChild("FloorTrail"))
+local GoAffordRules = require(Shared:WaitForChild("GoAffordRules"))
 local GoCatRules = require(Shared:WaitForChild("GoCatRules"))
 local GoGoneRules = require(Shared:WaitForChild("GoGoneRules"))
 local GoTubRules = require(Shared:WaitForChild("GoTubRules"))
@@ -213,12 +214,23 @@ type Guided = {
 	target: GuideViewRules.Target?,
 	at: unknown,
 	untilAt: number,
+	waits: boolean?, -- (goAfford) no arrow now: the player cannot pay for the target yet
 }
 local guided: Guided? = nil
 
+-- (readyArrow, issue 3356) the button the ready build's arrow is on, nil while that arrow is not up (checkReady)
+local readyLit: GuiObject? = nil
+
+-- Takes the goal's arrow away; the ready build's own arrow, up while a goal's waits for coins, stays.
+local function dropArrow()
+	if readyLit == nil or Guide.Arrow.pointed() ~= readyLit then
+		Guide.Arrow.point(nil)
+	end
+end
+
 local function endGuide()
 	guided = nil
-	Guide.Arrow.point(nil)
+	dropArrow()
 end
 
 -- The first TextButton under `root` named `name` whose "Says" starts with `says` (any when nil).
@@ -253,7 +265,10 @@ local function inside(window: string, target: GuideViewRules.Target?): GuiObject
 	elseif target.supply then
 		-- (shampooGoal) SupplyWindow: one row an item, named by its id, holding Buy and Use; Buy while none is held,
 		-- then Use
-		local name = ShampooGoalRules.button(ShampooGoalRules.stage(attribute, LiveFlags.isOn))
+		-- (shampooEarly) for the buy goal its Buy alone
+		local id = if guided then guided.id else nil
+		local name =
+			ShampooGoalRules.button(ShampooGoalRules.stageFor(id, attribute, LiveFlags.isOn))
 		local row = frame:FindFirstChild(target.supply, true)
 		local found: Instance? = if row and name then row:FindFirstChild(name) else nil
 		if found and found:IsA("GuiObject") and (found :: GuiObject).Visible then
@@ -272,6 +287,28 @@ local function openOn(window: string, target: GuideViewRules.Target?)
 	UI.open(window)
 	if target and target.kind and target.row then
 		Guide.Build.light(target.kind, target.row)
+	end
+end
+
+-- (shampooEarly, issue 4293) Go led to Buy and the pack is bought: with the Supplies tab still open the arrow goes on
+-- to the next goal's Use by itself, once that goal is the current one. True from the buy until then.
+local bought = false
+
+local function useNext()
+	if not bought then
+		return
+	end
+	if not UI.isOpen(ShampooGoalRules.WINDOW) then
+		bought = false
+		return
+	end
+	local step = GuideRules.stepNow(player:GetAttribute(GuideRules.AT_ATTRIBUTE), LiveFlags.isOn)
+	local id = if step then step.id else nil
+	if id == ShampooGoalRules.STEP then
+		bought = false
+		go(id)
+	elseif id ~= ShampooGoalRules.BUY_STEP then
+		bought = false
 	end
 end
 
@@ -310,9 +347,25 @@ local function checkGuide()
 			and BuildArrowRules.guideDone(Guide.Build.rowState(g.target.kind, g.target.row))
 		)
 	then
+		-- (shampooEarly) the buy goal done: its Use comes next in the same tab
+		bought = g.id == ShampooGoalRules.BUY_STEP
+			and (
+				player:GetAttribute(GuideRules.AT_ATTRIBUTE) ~= g.at
+				or player:GetAttribute(GuideRules.READY_ATTRIBUTE) == true
+			)
 		endGuide()
 		return
 	end
+	-- (goAfford, issue 4295) no arrow at something the player cannot pay for yet; its time starts once they can
+	if GoAffordRules.waits(g.id, attribute, Guide.Build.rowShort, LiveFlags.isOn) then
+		g.untilAt = math.max(g.untilAt, os.clock() + GuideViewRules.ARROW_SECONDS)
+		if not g.waits then
+			g.waits = true
+			dropArrow()
+		end
+		return
+	end
+	g.waits = false
 	local lit: GuiObject? = nil
 	if UI.isOpen(g.window) then
 		lit = inside(g.window, g.target)
@@ -361,13 +414,11 @@ end
 
 -- (readyArrow, issue 3356) The ready build's arrow: on the HUD's Build button, then on the row's Finish button. It
 -- only moves or clears the arrow while the arrow is its own (`readyLit`), so a tutorial or goal arrow is never taken.
-local readyLit: GuiObject? = nil
-
 local function checkReady()
 	if readyLit == nil and not LiveFlags.isOn(BuildArrowRules.READY_FLAG) then
 		return -- switch off: no work
 	end
-	local free = guided == nil
+	local free = (guided == nil or guided.waits == true)
 		and (Guide.Arrow.pointed() == nil or Guide.Arrow.pointed() == readyLit)
 	local id = Guide.Build.readyRow()
 	local buildOpen = UI.isOpen(BuildViewRules.WINDOW)
@@ -612,6 +663,16 @@ end
 -- (stuckPointer, issue 2211) the stuck pointer's Go does what the goal card's Go does (StuckPointerController)
 GuideController.go = go
 
+-- One look at every guide arrow; Start runs it five times a second, a gate scene (GoAfford) by hand.
+function GuideController.check()
+	lead() -- (hireLead)
+	checkGuide()
+	useNext() -- (shampooEarly)
+	checkReady()
+	lineCheck() -- (goRealCat) nothing to do while no Go leads to a cat
+	spotCheck() -- (goGone) nothing to do while no such Go is showing
+end
+
 function GuideController.Init(controllers: { [string]: any })
 	carry = controllers.CarryController
 end
@@ -644,11 +705,7 @@ function GuideController.Start()
 	task.spawn(function()
 		while true do
 			task.wait(0.2)
-			lead() -- (hireLead)
-			checkGuide()
-			checkReady()
-			lineCheck() -- (goRealCat) nothing to do while no Go leads to a cat
-			spotCheck() -- (goGone) nothing to do while no such Go is showing
+			GuideController.check()
 		end
 	end)
 	for _, flag in
@@ -658,6 +715,7 @@ function GuideController.Start()
 			GuideRules.PACE_FLAG,
 			GuideRules.WORD_FLAG,
 			GuideRules.SHAMPOO_FLAG, -- (shampooGoal) the goal in the brush goal's place
+			ShampooGoalRules.EARLY_FLAG, -- (shampooEarly) the order of the goals
 			GuideRules.EARLY_FLAG, -- (indexEarly) the Index goal in the gift hunt's place
 		}
 	do

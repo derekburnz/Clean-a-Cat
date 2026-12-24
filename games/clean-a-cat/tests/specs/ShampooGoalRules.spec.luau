@@ -11,8 +11,8 @@ return function()
 			return values[name]
 		end
 	end
-	local function on(_: string): boolean
-		return true
+	local function on(flag: string): boolean
+		return flag ~= "shampooEarly" -- (issue 4293) its other order is in ShampooEarly.spec
 	end
 	local function off(_: string): boolean
 		return false
@@ -117,15 +117,13 @@ return function()
 			expect(stage(reader({ Coins = 359, Supplies = "" }), on)).to.equal("earn")
 			expect(stage(reader({ Supplies = "SpeedySoap:3" }), on)).to.equal("earn")
 			expect(stage(reader({ Coins = 0, Supplies = "BubbleShampoo:10" }), on)).to.equal("use")
-			expect(
-				stage(
-					reader({
-						Supplies = "BubbleShampoo:10,SpeedySoap:1",
-						SupplyReady = "SpeedySoap",
-					}),
-					on
-				)
-			).to.equal("use")
+			expect(stage(
+				reader({
+					Supplies = "BubbleShampoo:10,SpeedySoap:1",
+					SupplyReady = "SpeedySoap",
+				}),
+				on
+			)).to.equal("use")
 			expect(
 				stage(reader({ Supplies = "BubbleShampoo:10", SupplyReady = "BubbleShampoo" }), on)
 			).to.equal("cat")

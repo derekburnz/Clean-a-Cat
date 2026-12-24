@@ -85,6 +85,8 @@ end
 
 -- (smallFit, issue 3888) on a phone a pale number with an ink outline and the bar over it was one dark smudge: plain ink
 -- digits with a thin bar and no rim read as the old price they are.
+-- (strikeClear, issue 4301) the same on every screen: Derek's PC picture showed the same smudge.
+local STRIKE_CLEAR_FLAG = "strikeClear"
 local STRIKE_THIN = 2 -- design px
 local function readStruck(label: TextLabel)
 	label.TextColor3 = Kit.INK
@@ -532,7 +534,7 @@ local function priceButton(
 		if LiveFlags.isOn(RED_STRIKE_FLAG) then
 			label.Text = tostring(was)
 			strikeOver(label)
-			if SmallFit.short() then
+			if SmallFit.short() or LiveFlags.isOn(STRIKE_CLEAR_FLAG) then
 				readStruck(label)
 			end
 		else

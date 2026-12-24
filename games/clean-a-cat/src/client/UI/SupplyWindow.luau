@@ -154,7 +154,7 @@ local ODDS_SPARE = 1.2 -- the ui CONTEXT's measure: words need about a fifth mor
 local function oddsWidth(gap: number, tight: boolean): number
 	local total = 0
 	for _, odd in shownOdds do
-		local chip = Kit.chipWidth(odd.rarity, if tight then 1 else nil)
+		local chip = if tight then Kit.chipTightWidth(odd.rarity) else Kit.chipWidth(odd.rarity)
 		local share = math.ceil(
 			TextService:GetTextSize(
 				SupplyViewRules.percent(odd.percent),
@@ -188,7 +188,9 @@ local function fillOdds(row: Row, height: number, tight: boolean?)
 		return
 	end
 	for index, odd in shownOdds do
-		Kit.rarityChip(box, odd.rarity, height - 4, index * 2 - 1, if tight then 1 else nil)
+		-- (issue 4320) held to its tight width, the name whole: with textSizeFit a room of 1 drew a pill 1 px wide
+		local room = if tight then Kit.chipTightWidth(odd.rarity) else nil
+		Kit.rarityChip(box, odd.rarity, height - 4, index * 2 - 1, room)
 		local share = words(`Share{index}`, box, ODDS_SHARE)
 		share.LayoutOrder = index * 2
 		share.AutomaticSize = Enum.AutomaticSize.X
@@ -222,6 +224,9 @@ local function redraw()
 	local s: Sizes = if short then SIZES.short else SIZES.full
 	local width = math.min(Window.wide(s.width, p.window), screenWidth(scale) - SCREEN_MARGIN)
 	Window.fit(p.window, width, s.band, s.title, s.badge, if short then SHORT_SHIFT else nil)
+	-- (issue 4283) the rows take the card's real width: its tab group's (tabRowWide) can be wider than this window
+	-- asked for, and left a blank strip at their right
+	width = math.max(width, p.window.card.Size.X.Offset)
 	local tap = math.ceil(MIN_TAP / scale)
 	local edge = if short then 2 else 8 -- a short screen keeps only a thin rim around the full size buttons
 	local rowH = math.max(s.row, tap + edge)
@@ -231,13 +236,17 @@ local function redraw()
 	-- (gapTidy, issue 3895) on a tablet or a PC the rows themselves grow into that room, close together from the top
 	local grow = 1
 	local share = 0
+	local gap = s.gap
 	if LiveFlags.isOn(GapTidyRules.FLAG) and not short then
 		local held = #p.rows * rowH
 		for _, row in p.rows do
 			held += if row.odds then ODDS + 4 else 0
 		end
-		grow = GapTidyRules.rowGrow(fill, held, width - 2 * s.pad)
-		Window.filled(p.window, math.ceil(held * (grow - 1)))
+		-- (issue 4283) the outlines grow with the rows, so the gaps do too, and keep the rows apart
+		local gaps = #p.rows - 1
+		grow = GapTidyRules.rowGrow(fill, held + gaps * GapTidyRules.ROW_GAP, width - 2 * s.pad)
+		gap = math.floor(GapTidyRules.ROW_GAP * grow)
+		Window.filled(p.window, math.ceil(held * (grow - 1)) + gaps * (gap - GapTidyRules.ROW_GAP))
 	else
 		share = RoomFillRules.gap(fill, #p.rows, rowH)
 		Window.filled(p.window, share * (#p.rows + 1))
@@ -245,7 +254,7 @@ local function redraw()
 	local pad = UDim.new(0, s.pad)
 	p.pad.PaddingLeft, p.pad.PaddingRight, p.pad.PaddingTop, p.pad.PaddingBottom =
 		pad, pad, UDim.new(0, s.pad + share), UDim.new(0, s.pad + share)
-	p.stack.Padding = UDim.new(0, s.gap + share)
+	p.stack.Padding = UDim.new(0, gap + share)
 	local inner = math.floor((width - 2 * s.pad) / grow)
 	local byUse = LiveFlags.isOn(SupplyViewRules.COUNT_FLAG)
 	local countCol = 0

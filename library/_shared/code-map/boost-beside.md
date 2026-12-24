@@ -1,0 +1,1 @@
+- x2 coins offer beside the coin pill (boostBeside, issue 4298): `src/shared/BoostBesideRules.luau` (when, the gap, the bells pop's place), `src/client/UI/HUD/BoostSpot.luau` (holder and placing), `src/client/UI/HUD/SideButtons.luau` (the button itself), `src/client/UI/HUD/BellPill.luau` (the "+N" pop steps left of it), gate scenes `uigate-scenes/BoostBeside.luau`

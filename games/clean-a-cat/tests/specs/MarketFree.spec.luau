@@ -14,12 +14,12 @@ return function()
 		SupplyRules.FLAG,
 	}
 
-	local function all(_key: string): boolean
-		return true
+	local function all(key: string): boolean
+		return key ~= "shampooEarly" -- (issue 4293) its other order is in ShampooEarly.spec
 	end
 	local function without(off: string): (string) -> boolean
 		return function(key: string): boolean
-			return key ~= off
+			return key ~= off and all(key)
 		end
 	end
 
