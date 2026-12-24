@@ -134,11 +134,18 @@ local function worldFirst()
 	local loadedAt: number? = nil
 	while true do
 		local now = os.clock()
-		local loaded = game:IsLoaded()
+		-- a place that cannot say (a test place) counts as loaded with nothing left, as AdHold does
+		local known, said = pcall(function(): boolean
+			return game:IsLoaded()
+		end)
+		local loaded = not known or said == true
 		if loaded and loadedAt == nil then
 			loadedAt = now
 		end
-		local queue: any = (ContentProvider :: any).RequestQueueSize
+		local read, size = pcall(function(): any
+			return (ContentProvider :: any).RequestQueueSize
+		end)
+		local queue: any = if known and read then size else 0
 		local since = if loadedAt then now - loadedAt else nil
 		if PreloadRules.worldHad(loaded, queue, since, now - began) then
 			return
