@@ -1,6 +1,6 @@
 ---
 name: routine-upkeep
-description: "Use when the nightly full check, the nightly dev check or the vault nightly update needs doing, or for the tidy pass: the steps to clear each one directly, with no new issue and no sign-off from Derek. Not for feature work or bugs Derek reports (those start as issues)."
+description: "Use when the nightly full check, the nightly dev check or the vault nightly update needs doing, or for the tidy pass or the weekly repeat pass: the steps to clear each one directly, with no new issue and no sign-off from Derek. Not for feature work or bugs Derek reports (those start as issues)."
 ---
 
 # Routine upkeep: clear it, no new issue
@@ -33,6 +33,9 @@ Signal: issue "Vault nightly update" (label `qa`, filed or commented by `vault-n
 
 ## 4. Tidy pass, every 3 days
 The checklist in `library/coordinator/CONTEXT.md` section 6, as one small PR. No issue: the PR title says "Tidy pass <date>".
+
+## 5. Repeat pass, every 7 days
+The steps in skill `repeat-pass`, as one PR titled "Repeat pass <date>" with its write up in `docs/reviews/`. No issue for the pass itself; the follow-up issues it files are normal issues. Derek, 2026-12-23: "mini recursive improvement is what we are tryna implement (maybe make a skill for this and instruction/memory to repeat it)". Due when the newest `docs/reviews/*-repeat-pass.md` is over a week old.
 
 ## Adding a job here
 A job is routine when it recurs on a schedule or from a bot, its steps are the same each time and it needs no call from Derek. Add it as a section in a small PR and say so in the end report so the coordinator updates project memory. Anything Derek reports himself is never routine: it starts as an issue.
