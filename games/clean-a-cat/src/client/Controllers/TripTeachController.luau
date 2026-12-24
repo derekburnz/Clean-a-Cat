@@ -131,7 +131,7 @@ local function stopArrow()
 	local lit = pointing
 	if lit ~= nil then
 		if GuideArrow.pointed() == lit then
-			GuideArrow.point(nil)
+			GuideArrow.point(nil, "trip")
 		end
 		pointing = nil
 	end
@@ -229,7 +229,7 @@ local function look()
 		return
 	end
 	pointing = lit
-	GuideArrow.point(lit)
+	GuideArrow.point(lit, "trip")
 end
 
 function TripTeachController.Init(controllers: { [string]: any })
