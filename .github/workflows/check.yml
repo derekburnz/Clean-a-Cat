@@ -432,8 +432,9 @@ jobs:
       # Issue 4142: the first build's finish plays from the server's BuildFinished to the last frame (camera scene,
       # a builder who hammers, the tub dropping in and lit, the pill, everything put back), and its self test: with
       # finishShow off a new save's finish must be reported as showing nothing.
+      # Issue 4159: every other offered build is played the same way (about 4 minutes).
       - name: Finish check, the first build's finish shows
-        timeout-minutes: 4
+        timeout-minutes: 10
         run: node finishcheck.mjs
       - name: Finish check self test
         timeout-minutes: 4
