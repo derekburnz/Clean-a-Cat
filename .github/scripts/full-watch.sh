@@ -7,7 +7,8 @@
 # This starts the run ahead of time, with nobody asking, and never more than one at a time:
 #   - the repo variable ROLLING_FULL_CHECK is "false": off, nothing to do;
 #   - three or more check runs wait for a machine: wait (pull requests and publishes come first, issue 4085);
-#   - a full run is already going, whoever started it: wait (it ends within two hours; its end starts this again);
+#   - a full run is already going, whoever started it: wait (it ends within two hours; its end starts this again). A nightly
+#     run GitHub starts while this one goes waits for it in check.yml's queue `check-full` (issue 4329);
 #   - the newest commit of main whose own check (the quick set every merge gets) is green is the one to check. One
 #     that is red or still running is never given 24 machines;
 #   - its files already have a full pass (the same commit, or one that differs only in documents): nothing to do;
