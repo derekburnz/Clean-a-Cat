@@ -1,0 +1,1 @@
+- Supplies count beside Use (supplyCountByUse, issue 4203): `src/client/UI/SupplyWindow.luau` (redraw, the count column), `src/shared/SupplyViewRules.luau` (widestCount), gate scene `tools/cloudcheck/uigate-scenes/SupplyCountByUse.luau`.

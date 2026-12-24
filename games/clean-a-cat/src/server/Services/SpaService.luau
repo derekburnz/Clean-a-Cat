@@ -120,6 +120,9 @@ type Order = {
 	-- (switch doorFlagsKept, issue 2954) a door customer sent back to the line by a take keeps the early and heart
 	-- flags they had at the door; their fresh bar no longer earns them again
 	kept: boolean?,
+	-- (switch helperReach, issues 4194 and 4195) os.clock() until which a helper on the way to the counter has this
+	-- cat claimed: the other helpers leave it, the player may still take it
+	helperUntil: number?,
 }
 local queueOrders: { [Player]: { Order } } = {}
 -- (switch benchGrow) os.clock() when the next customer may join a line that is short of its bench size
@@ -1560,6 +1563,7 @@ local function payPhoto(player: Player, cat: SpaRules.Cat)
 				)
 				else 0
 			if part > 0 and SupplyService.use(player, item) then
+				cat.shampooed = cat.shampooed or item == SupplyRules.SHAMPOO -- (shampooGoal)
 				paid += part
 				paidItem = item
 				paidKinds += 1
@@ -1582,6 +1586,7 @@ local function payPhoto(player: Player, cat: SpaRules.Cat)
 		local supplyExtra = SupplyRules.coinsExtra(coins, supplyItem)
 			+ SupplyRules.bowExtra(more.bow or 0, supplyItem)
 		if supplyExtra > 0 and SupplyService.use(player, supplyItem) then
+			cat.shampooed = supplyItem == SupplyRules.SHAMPOO -- (shampooGoal)
 			more.supply = supplyExtra
 			more.supplyItem = supplyItem
 			extra = more
@@ -1687,6 +1692,8 @@ local function payPhoto(player: Player, cat: SpaRules.Cat)
 			else 0,
 		early = if cat.early == true then 1 else 0,
 		special = if cat.special then 1 else 0,
+		-- (shampooGoal, issue 4167) a Bubble Shampoo use was really spent on this wash: what that goal counts
+		shampoo = if cat.shampooed then 1 else 0,
 	})
 	if not cat.tutorial then
 		RareShoutService.found(player, kind, "cat") -- (rareShout, issue 2057) a Legendary customer: every server sees it
@@ -1886,7 +1893,7 @@ end
 -- customer's cat in mid wash, never the kitten, a stray or a tutorial cat (GiveUpRules.allowed), and only with the
 -- carry on. Nothing is paid; its owner's heart bar and the wash grade's clock stay as they were, so giving up never
 -- earns a better grade or a better cat.
-local function onGiveUp(player: Player)
+local function onGiveUp(player: Player, rawId: unknown)
 	local GiveUpRules = require(Shared:WaitForChild("GiveUpRules")) :: any
 	local cat = cats[player]
 	if
@@ -1895,21 +1902,71 @@ local function onGiveUp(player: Player)
 			and LiveFlags.isOn(CarryRules.FLAG)
 			and LiveFlags.isOn(GiveUpRules.FLAG)
 		)
-		or cat == nil
-		or not washing(player)
-		or not GiveUpRules.allowed(cat)
 	then
+		return
+	end
+	if LiveFlags.isOn(GiveUpRules.SURE_FLAG) then
+		-- (giveUpSure, issue 4169) the device names its cat and every ask gets an answer: a cat the server does not
+		-- have in the tub is cleared from the device, which then sees where the real one is
+		local asked = Guard.int(rawId, 1, MAX_CAT_ID)
+		local where = carrying[player]
+		local tutorialDone = player:GetAttribute("TutorialDone") == true -- OutdoorWalkRules.ATTRIBUTE
+		local answer = GiveUpRules.answer(
+			asked,
+			if cat then cat.id else nil,
+			where,
+			cat ~= nil and GiveUpRules.allowed(cat, tutorialDone)
+		)
+		if answer == "clear" then
+			NetService.fire(player, "CatGaveUp", asked)
+			if cat ~= nil and where ~= nil then
+				sayCarry(player, cat.kind)
+			elseif cat ~= nil and cat.stage ~= "done" then
+				-- another cat sits in the tub: it starts over and is sent again, as for a device that lost its place
+				SpaRules.restart(cat)
+				sendCat(player, cat)
+			end
+			sendQueue(player)
+			return
+		elseif answer ~= "wash" then
+			return
+		end
+	elseif cat == nil or not washing(player) or not GiveUpRules.allowed(cat) then
+		return
+	end
+	if cat == nil then
 		return
 	end
 	local kind = cat.kind :: string
 	local left = cat.id
-	SpaRules.restart(cat) -- the wash starts over: dirty again, no strokes, no bow
 	pickClocks[player] = nil
+	local Clear = require(Shared:WaitForChild("GiveUpClearRules")) :: any
+	local clear = LiveFlags.isOn(Clear.FLAG)
+	if
+		clear and Clear.goesHome(#queueFor(player, true), benchSize(player), cat.special == true)
+	then
+		-- (giveUpClear, issue 4170) the counter is full: the owner goes home with the cat, and the next cat is handed
+		-- out as after a wash (the front customer holds it at the door), so the counter never has one customer too many
+		NetService.fire(player, "CatGaveUp", left, kind, true)
+		local nextCat = newCat(player)
+		if carrying[player] then
+			sayCarry(player, nextCat.kind)
+		else
+			sendCat(player, nextCat)
+		end
+		sendQueue(player)
+		return
+	end
+	SpaRules.restart(cat) -- the wash starts over: dirty again, no strokes, no bow
 	FigureService.back(player, kind, 1)
 	carrying[player] = "door" -- CarryRules.DOOR
 	sayCarry(player, kind)
 	sendQueue(player)
-	NetService.fire(player, "CatGaveUp", left)
+	if clear then
+		NetService.fire(player, "CatGaveUp", left, kind, false) -- the owner who sat down is at the counter again
+	else
+		NetService.fire(player, "CatGaveUp", left)
+	end
 end
 
 -- Once a second (switch heartBar): bars drain, a customer whose bar is empty leaves (one a second at most), and each
@@ -2136,6 +2193,9 @@ function SpaService.lineForWorkers(player: Player): { WorkerRules.Entry }
 		and LiveFlags.isOn(CounterRules.FLAG)
 		and SpaLayout.big()
 	local door = if carrying[player] == CarryRules.DOOR then 1 else 0
+	-- required here, not at the top: this module is near Luau's limit of top-level locals
+	local HelperReachRules = require(Shared:WaitForChild("HelperReachRules"))
+	local reach = LiveFlags.isOn(HelperReachRules.FLAG)
 	for place, order in ordersFor(player) do
 		local kind = line[place]
 		if kind == nil then
@@ -2148,6 +2208,9 @@ function SpaService.lineForWorkers(player: Player): { WorkerRules.Entry }
 		local reserved = order.special == true
 			or (order.reservedUntil ~= nil and os.clock() < (order.reservedUntil :: number))
 			or (settle and not FigureService.counterSettled(player, place + door))
+			-- (helperReach) a helper is already on the way for it, or its customer is still stepping up to the place
+			or (reach and HelperReachRules.claimed(order.helperUntil, os.clock()))
+			or (reach and not FigureService.standing(player, place + door))
 		table.insert(out, { kind = kind, dirt = order.dirt, left = left, reserved = reserved })
 	end
 	-- (mudSure, issue 4009) the goal asks for a muddy cat washed by hand: helpers leave the muddiest one waiting
@@ -2199,6 +2262,50 @@ function SpaService.takeForWorker(
 	FigureService.left(player, shownPlace)
 	sendQueue(player)
 	return kind, dirt, cat, at
+end
+
+-- (switch helperReach, issues 4194 and 4195) A helper sets off for the cat at `place` of the line (as lineForWorkers
+-- gave it): nothing is taken yet. The cat and its customer stay in the line, the other helpers leave it for
+-- `seconds`, and the player may still take it. Returns the claim (for takeClaimed), where the helper stops for the
+-- cat and its dirt level, or nil when nobody of that kind is at that place any more.
+function SpaService.claimForWorker(
+	player: Player,
+	place: number,
+	kind: string,
+	seconds: number
+): (unknown, CFrame?, number?)
+	local line = queues[player]
+	local order = ordersFor(player)[place]
+	if line == nil or line[place] ~= kind or order == nil then
+		return nil, nil, nil
+	end
+	local shownPlace = place + (if carrying[player] == CarryRules.DOOR then 1 else 0)
+	local at = FigureService.reachSpot(player, shownPlace)
+	if at == nil then
+		return nil, nil, nil
+	end
+	order.helperUntil = os.clock() + seconds
+	return order, at, order.dirt
+end
+
+-- (switch helperReach) The helper `helper` reached the cat they claimed (claimForWorker's `claim`): it is taken now,
+-- as takeForWorker takes one, wherever its customer stands in the line by now. The helper has the cat in hand on
+-- every device this moment, so no copy is left on the counter. Returns its kind and dirt level, or nil when it is
+-- not in the line any more (the player took it, or its customer left): the helper then walks back with nothing.
+function SpaService.takeClaimed(player: Player, claim: unknown, helper: string): (string?, number?)
+	local line = queues[player]
+	local place = if line then table.find(ordersFor(player), claim :: any) else nil
+	local kind = if line and place then line[place] else nil
+	if place == nil or kind == nil then
+		return nil, nil
+	end
+	local order = ordersFor(player)[place]
+	order.helperUntil = nil
+	local taken, dirt, cat = SpaService.takeForWorker(player, place, kind, true, helper)
+	if cat then
+		cat:Destroy()
+	end
+	return taken, dirt
 end
 
 function SpaService.Init(_services: { [string]: any }) end

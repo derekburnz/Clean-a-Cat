@@ -40,6 +40,7 @@
 --   OwnerPickup.expect(place)            the customer at line place `place` is about to hand over their cat
 --   OwnerPickup.meet(cat, kind?) -> bool walks `cat` (the tub cat) to its waiting owner; false when none waits
 --   OwnerPickup.back()                   (switch catBack) the cat taken last was put back: its owner is in the line again
+--   OwnerPickup.gaveUp(kind?, home)      (switch giveUpClear) that cat's wash was given up: its owner stops waiting
 --   OwnerPickup.helperTake(id, place)    (helperWait) helper `id` takes the customer at line place `place`
 --   OwnerPickup.helperBack(id, seconds, kind?)  (helperWait) helper `id` brings the clean cat back in `seconds`
 --   OwnerPickup.waitingCount() -> number
@@ -450,6 +451,31 @@ function OwnerPickup.back()
 	if owner == nil then
 		return
 	end
+	local stop = owner.stop
+	if stop then
+		stop()
+	end
+	pickUp(owner)
+	if owner.copy.Parent ~= nil then
+		owner.copy:Destroy()
+	end
+end
+
+-- (switch giveUpClear, issue 4170) The wash of a cat of `kind` was given up: its owner, who came to wait, stops
+-- waiting now, so no seat stays taken by somebody whose cat is not being washed. `home`: the counter was full, so they
+-- walk out with their carrier; else they are in the line again as the server's own figure and the copy goes at once.
+function OwnerPickup.gaveUp(kind: string?, home: boolean)
+	local Clear = require(Shared:WaitForChild("GiveUpClearRules")) :: any
+	local at: number? = Clear.ownerOf(waiting, kind)
+	local owner: Owner? = if at then waiting[at] else nil
+	if owner == nil then
+		return
+	end
+	if home then
+		leave(owner)
+		return
+	end
+	table.remove(waiting, at :: number)
 	local stop = owner.stop
 	if stop then
 		stop()

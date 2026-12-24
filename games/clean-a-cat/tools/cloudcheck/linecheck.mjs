@@ -26,7 +26,7 @@ const gameRoot = path.resolve(here, '..', '..');
 const verbose = process.argv.includes('--verbose');
 const motion = process.argv.includes('--motion');
 const jointed = process.argv.includes('--jointed');
-const VIRTUAL_SECONDS = 160; // longer than everything linecheck.luau waits for, added up
+const VIRTUAL_SECONDS = 220; // longer than everything linecheck.luau waits for, added up
 
 const tree = buildTree(path.join(gameRoot, 'default.project.json'));
 const read = (name) => fs.readFileSync(path.join(here, name), 'utf8');

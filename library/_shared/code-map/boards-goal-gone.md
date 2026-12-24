@@ -1,0 +1,1 @@
+- Goals taken off the track (boardsGoalGone, newsGoalGone, fuseGoalGone, issue 4185: the Top Players board, the What's new board, Fuse three pets): `shared/GuideRules.luau` (`GONE`, `available`), `server/Services/GuideService.luau` (updates as a switch moves), spec `tests/specs/BoardsGoalGone.spec.luau`.

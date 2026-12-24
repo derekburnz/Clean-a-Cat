@@ -5,7 +5,8 @@
 -- button shows and which pass it shows: 2x Coins, then 3x, then 4x, then nothing. A tap opens the Shop on that pass's
 -- card; the Shop's own Buy sends RequestPass, where the server checks everything again before Roblox's prompt. Nothing
 -- opens by itself. With boostBuyNow (issue 4135) the tap sends RequestPass(key) itself, the remote the Shop's Buy
--- sends, and no Shop opens: Roblox's prompt comes up at once.
+-- sends, and no Shop opens: Roblox's prompt comes up at once. With boostBack (issue 4181) it notes when the
+-- tutorial's mark arrived, so a player who comes back with the tutorial done does not wait 3 minutes again.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -25,6 +26,7 @@ local CoinBoostController = {}
 local player = Players.LocalPlayer
 local started = os.clock()
 local shownKey: string? = nil
+local readyAt: number? = nil -- (boostBack) the session second the tutorial's mark was first seen
 
 local function price(key: string): unknown
 	return ReplicatedStorage:GetAttribute(Passes.PRICE_PREFIX .. key)
@@ -35,13 +37,12 @@ local function owns(key: string): boolean
 end
 
 local function refresh()
-	local boost = CoinBoostViewRules.boost(
-		price,
-		owns,
-		LiveFlags.isOn,
-		player:GetAttribute(CoinBoostViewRules.READY_ATTRIBUTE) == true,
-		os.clock() - started
-	)
+	local ready = player:GetAttribute(CoinBoostViewRules.READY_ATTRIBUTE) == true
+	local played = os.clock() - started
+	if ready and readyAt == nil then
+		readyAt = played
+	end
+	local boost = CoinBoostViewRules.boost(price, owns, LiveFlags.isOn, ready, played, readyAt)
 	shownKey = if boost then boost.key else nil
 	UI.setCoinBoost(boost)
 end
@@ -66,6 +67,7 @@ function CoinBoostController.Start()
 		{
 			CoinBoostViewRules.FLAG,
 			CoinBoostViewRules.BUY_FLAG,
+			CoinBoostViewRules.BACK_FLAG,
 			CoinOfferRules.FLAG,
 			Passes.FLAG,
 			Passes.LADDER_FLAG,
