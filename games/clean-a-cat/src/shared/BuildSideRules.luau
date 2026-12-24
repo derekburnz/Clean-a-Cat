@@ -23,8 +23,8 @@ BuildSideRules.MIN_WIDE = 172
 BuildSideRules.MAX_WIDE = 224
 BuildSideRules.LIST_MIN = 600 -- the rows keep this much width, or the level stays the card it was
 BuildSideRules.EXTRA = 210 -- the window asks for this much more width while the bar may show, so the rows keep theirs
-BuildSideRules.ROW_MIN = 40 -- a checklist line: its picture 30 px on the smallest screen, one line of words
-BuildSideRules.ROW_GOOD = 46 -- two lines of words
+BuildSideRules.ROW_MIN = 52 -- a checklist line: its picture and two lines of words ("Painted" over "Counter")
+BuildSideRules.ROW_GOOD = 58
 BuildSideRules.ROW_MAX = 76
 BuildSideRules.GAP_MIN = 4 -- over each checklist line
 BuildSideRules.GAP_MAX = 36
@@ -138,11 +138,6 @@ function BuildSideRules.pieces(row: BuildViewRules.Row): { BuildViewRules.Piece 
 		})
 	end
 	return out
-end
-
--- Whether a line's name may take two lines of words.
-function BuildSideRules.twoLines(high: number, text: number): boolean
-	return high >= text * 2 + 4
 end
 
 -- A checklist line's mark: "done" (a tick once it stands), "building" (the hammer while it is built) or "todo" (an

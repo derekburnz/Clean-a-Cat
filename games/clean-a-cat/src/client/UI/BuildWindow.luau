@@ -1427,9 +1427,10 @@ function redraw()
 	local tierRow = if LiveFlags.isOn(TierBarRules.FLAG) then TierBarRules.pick(buildRows) else nil
 	local listRows = TierBarRules.without(buildRows, tierRow)
 	-- (spaSide, issue 4205) while the level may stand at the side the window asks for the bar's width on top of its
-	-- own, so on a PC the rows keep the width they were laid out for (a phone's window is the room's width already)
+	-- own, so on a PC the rows keep the width they were laid out for. Not on a short screen: a phone's window is the
+	-- room's width already (windowBig), and one made wider without that put its X over the coin pill.
 	local sideOn = tierRow ~= nil and BuildSide.on()
-	local asks = s.width + (if sideOn then BuildSide.Rules.EXTRA else 0)
+	local asks = s.width + (if sideOn and not short then BuildSide.Rules.EXTRA else 0)
 	local width = math.min(Window.wide(asks, p.window), screen.X - SCREEN_MARGIN)
 	MenuIcons.dress(p.window, BuildViewRules.WINDOW, BuildViewRules.TITLE, "Build") -- (menuIcons, issue 2601) its word and picture
 	Window.fit(p.window, width, s.band, s.title, s.badge, if short then SHORT_SHIFT else nil)

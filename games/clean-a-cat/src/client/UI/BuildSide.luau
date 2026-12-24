@@ -271,7 +271,7 @@ function BuildSide.draw(holder: Frame, spec: Spec): Drawn
 			line.name.Visible = true
 			line.name.Position = UDim2.fromOffset(tileSide + 6, 0)
 			line.name.Size = UDim2.new(1, -(tileSide + 6 + MARK + 4), 1, 0)
-			line.name.TextWrapped = BuildSideRules.twoLines(rowHigh, line.name.TextSize)
+			line.name.TextWrapped = true -- a line is never under two lines of words tall (ROW_MIN)
 			line.mark.AnchorPoint = Vector2.new(1, 0.5)
 			line.mark.Position = UDim2.fromScale(1, 0.5)
 			line.mark.Size = UDim2.fromOffset(MARK, MARK)

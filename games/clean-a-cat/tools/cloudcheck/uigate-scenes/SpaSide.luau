@@ -41,8 +41,6 @@ local FLAGS = {
 	"rowFinish",
 	"buildNudge",
 	"buildNow",
-	"buildPhoneFit",
-	"tabRowFirst",
 }
 
 -- Derek's pictures: a spa at Level 1 with the Second Tub being built, then done
