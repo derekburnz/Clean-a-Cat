@@ -154,7 +154,7 @@ local ODDS_SPARE = 1.2 -- the ui CONTEXT's measure: words need about a fifth mor
 local function oddsWidth(gap: number, tight: boolean): number
 	local total = 0
 	for _, odd in shownOdds do
-		local chip = Kit.chipWidth(odd.rarity, if tight then 1 else nil)
+		local chip = if tight then Kit.chipTightWidth(odd.rarity) else Kit.chipWidth(odd.rarity)
 		local share = math.ceil(
 			TextService:GetTextSize(
 				SupplyViewRules.percent(odd.percent),
@@ -188,7 +188,9 @@ local function fillOdds(row: Row, height: number, tight: boolean?)
 		return
 	end
 	for index, odd in shownOdds do
-		Kit.rarityChip(box, odd.rarity, height - 4, index * 2 - 1, if tight then 1 else nil)
+		-- (issue 4320) held to its tight width, the name whole: with textSizeFit a room of 1 drew a pill 1 px wide
+		local room = if tight then Kit.chipTightWidth(odd.rarity) else nil
+		Kit.rarityChip(box, odd.rarity, height - 4, index * 2 - 1, room)
 		local share = words(`Share{index}`, box, ODDS_SHARE)
 		share.LayoutOrder = index * 2
 		share.AutomaticSize = Enum.AutomaticSize.X
