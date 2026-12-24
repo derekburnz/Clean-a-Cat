@@ -15,8 +15,8 @@ Lasting reasons are in [owner.md](../../_shared/owner.md); this page lists each 
 - Explain a Roblox concept the first time it comes up. (CLAUDE.md rule 14)
 
 ## Running work
-- Every piece of work starts as an issue, research included, filed before work starts. (2026-12-08)
-- Never stop with planned work left; never wait for Derek, go with your recommendation. (2026-12-05, 2026-12-08) See [threads-stop-early](../recurring/threads-stop-early.md).
+- Every piece of work starts as an issue, research included, filed before work starts. (2026-12-08) Each thing he reports gets its own issue the same hour, also when one thread fixes several. (said again 2026-12-22: "MAKE SURE EVERYTHING I SAY IS MADE INTO AN ISSUE", and 2026-12-23)
+- Never stop with planned work left; never wait for Derek, go with your recommendation. (2026-12-05, 2026-12-08; "go with your recommendations always" six more times 2026-12-22 to 2026-12-24) A post to him lists picks as done, and asks only what is his alone (section Still his in `rules.md`). See [threads-stop-early](../recurring/threads-stop-early.md).
 - Never let the queue go idle while issues are open; work issues in parallel; only two threads on the same feature files is a problem, a shared test file is not. (2026-12-09)
 - A finished thread resolves itself; close issues and PRs as soon as the work merges. (2026-12-08; Cat Cafe 2026-11-11)
 - Save "do later" information in files, never as idle threads or open reminder issues. (2026-12-09)

@@ -11,7 +11,7 @@ match: ["switch is off", "while off", "with the switch off", "while the switch i
 
 **Keeps happening:** A feature walks the whole PlayerGui and hooks signals on every label at start, then checks its switch. Off, it still costs every phone frame time, and errors in it are not behind the switch.
 
-**Seen:** PR 2524 (textInk, gate 28% slower); pattern since used in WarmTheme (PR 2574). Nightly: PRs 3010 (2026-12-13). Nightly: PRs 3230, 3472 (2026-12-17).
+**Seen:** PR 2524 (textInk, gate 28% slower); pattern since used in WarmTheme (PR 2574). Nightly: PRs 3010 (2026-12-13). Nightly: PRs 3230, 3472 (2026-12-17). Nightly: PRs 3983 (2026-12-24).
 
 **Check:** With the switch off, the new module starts no loops, hooks no signals and walks no trees; it starts the first time the switch turns on (listen to the switch attribute).
 
