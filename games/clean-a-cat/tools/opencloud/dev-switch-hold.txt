@@ -15,6 +15,7 @@ strays           # replaced by pets in the design
 spaVisitors      # look-only visits are the design
 benchGrow        # parked until Design's place 4 to 6 cards land
 recapSide        # an older recap layout
+recapBeforeAfter # the result card shows only the clean picture, no muddy picture, arrow or wipe (Derek 2026-12-23, issue 4173); set false in dev that day
 bubbleBath       # the older WashDraft stations (Review-QA, 2026-12-01)
 pawdicure        # the older WashDraft stations (Review-QA, 2026-12-01)
 proBrush         # the older WashDraft stations (Review-QA, 2026-12-01)
