@@ -203,6 +203,10 @@ bash "$GAME/tools/event-names-check.sh"
 bash "$GAME/tools/automerge-test.sh"
 bash "$GAME/tools/publish-watch-test.sh"
 bash "$GAME/tools/full-watch-test.sh"
+# (issue 4243) a store sale price run that names no keys changes nothing (no network)
+need_python "The store setup self test"
+# shellcheck disable=SC2086
+$PY -I "$GAME/tools/opencloud/store-setup.py" --selftest
 bash "$GAME/tools/vault-checks.sh" --selftest
 node uigate-switch-test.mjs
 echo "== strict types"

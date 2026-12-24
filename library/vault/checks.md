@@ -57,7 +57,7 @@ A line that ends with **Scripted** is caught by the script it names (issues 3257
 - [ ] **fail** Every new picture is uploaded group owned, gated, and seen loading on dev (no emoji stand-in, no blank) after the upload and Use permission grant. [blank-or-emoji-pictures](recurring/blank-or-emoji-pictures.md)
 
 ## Store, prices, live
-- [ ] **fail** New passes and products are made off sale until their id is on main, published and the switch is on; `store-setup` sale-prices always runs with `only`. [store-sale-mistakes](recurring/store-sale-mistakes.md)
+- [ ] **fail** New passes and products are made off sale until their id is on main, published and the switch is on; `store-setup` sale-prices always runs with `only`. [store-sale-mistakes](recurring/store-sale-mistakes.md) **Scripted** in part: `store-setup.py` refuses a `sale-prices` run with confirm yes and no `only` (issue 4243); making new items off sale and the price numbers are yours.
 - [ ] **fail** No other game's name, character or look in the title, description, tags, thumbnails or ads (original IP; plain words only).
 
 ## Threads (coordinator and every thread)

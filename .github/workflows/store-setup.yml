@@ -26,7 +26,7 @@ on:
         required: false
         default: ""
       only:
-        description: "icons: 1 to 20 keys, comma separated (e.g. DoubleCoins,TripleCoins), per the image gate's run rule; empty plan lists all. pass-text, passes, products, sale-prices, regular-prices: our keys to touch, empty for all"
+        description: "icons: 1 to 20 keys, comma separated (e.g. DoubleCoins,TripleCoins), per the image gate's run rule; empty plan lists all. pass-text, passes, products, regular-prices: our keys to touch, empty for all. sale-prices: our keys to put on sale; with confirm yes an empty list is refused (issue 4243)"
         required: false
         default: ""
       owner_go_ahead:

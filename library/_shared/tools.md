@@ -68,7 +68,7 @@ Paths: `tools/` means `games/clean-a-cat/tools/`, `wf` means `.github/workflows/
 | `upload-asset.yml`, `upload-asset.sh` | Pictures and sounds to Roblox, group owned, after the image gate PR merged | review-qa |
 | `asset-permissions.yml`, `asset-permissions.sh` | A picture or sound that does not load on dev or live | tools, review-qa |
 | `archive-asset.yml`, `archive-asset.sh` | A replaced upload should leave the inventory | tools |
-| `store-setup.yml`, `store-setup.py` | Passes, products, server size, page art; sale prices always with `only` | tools |
+| `store-setup.yml`, `store-setup.py` | Passes, products, server size, page art; sale prices always with `only`: a `sale-prices` run with confirm yes and no `only` is refused by the script (issue 4243; `--selftest` proves it, in `prepush.sh` and the pull request check) | tools |
 | `badges.yml`, `badges.sh` | Missing badges or their ids | tools |
 | `events.yml`, `events.sh`; `codes.yml`, `codes.sh`; `board.yml`, `board.sh` | Timed events, store codes, the street board, with no publish | tools, growth asks |
 | `feedback.yml`, `feedback.sh` | Reading what players sent (read only; notes stay out of public logs) | growth, coordinator |
