@@ -15,6 +15,7 @@ local FirstLoudRules = require(Shared:WaitForChild("FirstLoudRules"))
 local GoalAutoRules = require(Shared:WaitForChild("GoalAutoRules"))
 local GuideRules = require(Shared:WaitForChild("GuideRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+local QuestClaimRules = require(Shared:WaitForChild("QuestClaimRules"))
 local SaveSchema = require(Shared:WaitForChild("SaveSchema"))
 local ShampooGoalRules = require(Shared:WaitForChild("ShampooGoalRules"))
 local SudsRules = require(Shared:WaitForChild("SudsRules"))
@@ -29,7 +30,7 @@ local WalletService = require(script.Parent:WaitForChild("WalletService"))
 local WorkerService = require(script.Parent:WaitForChild("WorkerService"))
 
 -- How often the state steps are looked at (a hire, a build, a pet given): GoalAutoRules.checkEvery, 2 seconds unless
--- goalAutoClaim is on.
+-- goalAutoClaim or questTapClaim is on.
 
 local GuideService = {}
 
@@ -84,6 +85,12 @@ local function autoSoon(player: Player)
 			autoClaim(player)
 		end
 	end)
+end
+
+-- What the save has done, with (questTapClaim, issue 4297) a goal that waits for its Claim still done. Read whatever the
+-- switch says now, so a reward already waiting is kept when the switch goes off.
+local function stateOf(save: SaveSchema.Save): GuideRules.State
+	return QuestClaimRules.held(GuideRules.state(save :: any), save.guideWait)
 end
 
 local function pay(player: Player, save: SaveSchema.Save, step: GuideRules.Step)
@@ -153,12 +160,24 @@ local function update(player: Player, save: SaveSchema.Save, facts: GuideRules.F
 		FirstLoudRules.counted(LiveFlags.isOn) -- firstLoud, or firstTwo's "Wash 2 cats" (issue 4134)
 	)
 	if facts and not fresh then
-		GuideRules.count(guide, facts, LiveFlags.isOn, offered)
+		-- (questTapClaim) a goal already done and waiting for its tap: this wash counts for the goal after it
+		local wait = if QuestClaimRules.on(LiveFlags.isOn)
+				and GuideRules.ready(guide, stateOf(save), LiveFlags.isOn, offered)
+			then QuestClaimRules.hold(save.guideWait, guide, LiveFlags.isOn)
+			else nil
+		if wait then
+			QuestClaimRules.count(wait, guide, facts, LiveFlags.isOn, offered)
+			save.guideWait = wait
+		else
+			GuideRules.count(guide, facts, LiveFlags.isOn, offered)
+		end
 	end
 	if LiveFlags.isOn(GuideRules.CLAIM_FLAG) then
 		-- guideClaim (issue 1895): nothing pays by itself; a step done waits for the player's tap
-		local ready =
-			GuideRules.ready(guide, GuideRules.state(save :: any), LiveFlags.isOn, offered)
+		local ready = GuideRules.ready(guide, stateOf(save), LiveFlags.isOn, offered)
+		if ready and QuestClaimRules.on(LiveFlags.isOn) then
+			save.guideWait = QuestClaimRules.hold(save.guideWait, guide, LiveFlags.isOn)
+		end
 		showReady(player, ready)
 		show(player, guide)
 		arrived(player, save, guide, beforeAt)
@@ -210,7 +229,7 @@ local function claimNow(player: Player): boolean
 		return false
 	end
 	save.guide = guide
-	local state = GuideRules.state(save :: any)
+	local state = stateOf(save)
 	local offered = offeredNow()
 	local beforeAt = guide.at
 	local step = GuideRules.claim(guide, state, LiveFlags.isOn, offered)
@@ -218,6 +237,8 @@ local function claimNow(player: Player): boolean
 		arrived(player, save, guide, beforeAt) -- a goal whose switch is off was passed on the way
 		return false
 	end
+	QuestClaimRules.start(save.guideWait, guide, LiveFlags.isOn, offered) -- (questTapClaim) washes made while it waited
+	save.guideWait = nil
 	pay(player, save, step)
 	WalletService.show(player)
 	-- (christmasEvent, issue 2051) bells for a Next goal claimed
@@ -328,6 +349,7 @@ function GuideService.Start()
 			GuideRules.SMALL_FLAG,
 			GuideRules.LEVELS_FLAG,
 			GuideRules.PACE_FLAG,
+			QuestClaimRules.FLAG, -- (questTapClaim) off: a goal waiting for its tap is claimed by the server again
 			GuideRules.CRATE_FLAG, -- (crateGoal) a count past one crate ends the goal as the switch goes on
 			GuideRules.SHAMPOO_FLAG, -- (shampooGoal) the goal in its place changes as the switch moves
 			GuideRules.EARLY_FLAG, -- (indexEarly) the Index goal and the gift hunt trade places

@@ -29,6 +29,8 @@ return function()
 			expect(GoalCardRules.button("go")).to.equal(GoalCardRules.GO)
 			expect(GoalCardRules.button("claim")).to.equal(GoalCardRules.CLAIM)
 			expect(GoalCardRules.button(nil)).to.equal(0)
+			-- (questTapClaim, issue 4297) room for the coin beside the word
+			expect(GoalCardRules.button("claim", true)).to.equal(GoalCardRules.CLAIM_PICTURED)
 		end)
 
 		it("gives the bar what the count and button leave, or leaves it out", function()
