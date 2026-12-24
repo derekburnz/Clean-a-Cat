@@ -446,6 +446,10 @@ type Seen = {
 	veiled: number,
 	bursts: number,
 	hiddenFell: boolean,
+	travel: number, -- the shortest way any piece came in from, in studs (0: it popped in on its spot)
+	order: number, -- how often a piece came in further back along the build than one of its layer before it
+	swap: number, -- studs between the copy's box and the server's own model as the scene ends
+	ghost: number, -- (issue 4210) most parts of a ready build's blue copy in sight, waiting or in its scene
 }
 -- Plays the first build up to its tap, taps, and watches `seconds` frame by frame. `skipAt`: seconds in at which the
 -- player's camera is taken away from the scene (what a skip or a wash does: the scene must end and tidy up).
@@ -477,6 +481,23 @@ local function play(
 		before()
 	end
 	local burstsWas = emits()
+	-- (issue 4210; Derek: "the finished building blue outline z fights with other models and looks buggy maybe just
+	-- leage it out") the blue copy of a ready build: how many of its parts are in sight
+	local function ghostSeen(): number
+		local count = 0
+		local folder = Workspace:FindFirstChild(BuildScene.FOLDER)
+		for _, holder in if folder then folder:GetChildren() else {} do
+			if string.sub(holder.Name, 1, 6) == "Ghost_" then
+				for _, d in holder:GetDescendants() do
+					if d:IsA("BasePart") and d.Transparency < GONE then
+						count += 1
+					end
+				end
+			end
+		end
+		return count
+	end
+	local ghostWas = ghostSeen()
 	-- the tap, in the server's order (BuildService.finishFor): the moment, the spa drawn again, the Builds list
 	UIShim.fire(finished.OnClientEvent, id)
 	local now = table.clone(stood)
@@ -494,7 +515,16 @@ local function play(
 		veiled = 0,
 		bursts = 0,
 		hiddenFell = false,
+		travel = math.huge,
+		order = 0,
+		swap = 0,
+		ghost = ghostWas,
 	}
+	local cameFrom: { [Instance]: Vector3 } = {}
+	local endsAt: { [Instance]: Vector3 } = {}
+	local sizes: { [Instance]: Vector3 } = {}
+	local came: { Instance } = {}
+	local cameAt: { [Instance]: number } = {}
 	local lastY: { [Instance]: number } = {}
 	local t = 0
 	while t < seconds do
@@ -503,6 +533,7 @@ local function play(
 		if camera.CameraType == Enum.CameraType.Scriptable then
 			seenNow.camera += 1
 		end
+		seenNow.ghost = math.max(seenNow.ghost, ghostSeen())
 		if tubParts[1].LocalTransparencyModifier >= GONE then
 			seenNow.veiled += 1
 		end
@@ -533,6 +564,13 @@ local function play(
 						end
 					end
 					lastY[d] = d.Position.Y
+					if cameFrom[d] == nil then
+						cameFrom[d] = d.Position
+						cameAt[d] = t
+						sizes[d] = d.Size
+						table.insert(came, d)
+					end
+					endsAt[d] = d.Position
 				end
 			end
 		end
@@ -541,8 +579,70 @@ local function play(
 		end
 	end
 	seenNow.bursts = emits() - burstsWas
+	-- how the pieces came in: from how far, in what order along the build, and onto the server's own model
+	if #came > 0 then
+		local lo, hi = Vector3.one * math.huge, Vector3.one * -math.huge
+		for _, part in came do
+			seenNow.travel = math.min(seenNow.travel, (cameFrom[part] - endsAt[part]).Magnitude)
+			local half = sizes[part] / 2
+			lo = lo:Min(endsAt[part] - half)
+			hi = hi:Max(endsAt[part] + half)
+		end
+		-- the build's long side, by its pieces' middles (as BuildScene.playBuild takes it)
+		local mlo, mhi = Vector3.one * math.huge, Vector3.one * -math.huge
+		for _, part in came do
+			mlo = mlo:Min(endsAt[part])
+			mhi = mhi:Max(endsAt[part])
+		end
+		local alongX = mhi.X - mlo.X >= mhi.Z - mlo.Z
+		-- pieces that come in on the same frame are one group; a later group must not start behind an earlier
+		-- one of its layer
+		local doneMax: { [number]: number } = {}
+		local nowMax: { [number]: number } = {}
+		local frameAt = -1
+		for _, part in came do
+			if cameAt[part] ~= frameAt then
+				frameAt = cameAt[part]
+				for layer, along in nowMax do
+					doneMax[layer] = math.max(doneMax[layer] or -math.huge, along)
+				end
+				table.clear(nowMax)
+			end
+			local at = endsAt[part]
+			local layer = math.floor(at.Y / BuildScene.LAYER + 0.5)
+			local along = if alongX then at.X else at.Z
+			if doneMax[layer] and along < doneMax[layer] - 0.05 then
+				seenNow.order += 1
+			end
+			nowMax[layer] = math.max(nowMax[layer] or -math.huge, along)
+		end
+		local rlo, rhi = Vector3.one * math.huge, Vector3.one * -math.huge
+		local reals = 0
+		for _, name in { SpaLayout.STATIONS_FOLDER, CatalogueRules.FOLDER } do
+			local drawn = plot:FindFirstChild(name)
+			for _, model in if drawn then drawn:GetChildren() else {} do
+				if model.Name == id or string.sub(model.Name, 1, #id + 1) == `{id}_` then
+					for _, d in model:GetDescendants() do
+						if d:IsA("BasePart") and d.Transparency < GONE then
+							reals += 1
+							rlo = rlo:Min(d.Position - d.Size / 2)
+							rhi = rhi:Max(d.Position + d.Size / 2)
+						end
+					end
+				end
+			end
+		end
+		if reals > 0 then
+			seenNow.swap = math.max((rlo - lo).Magnitude, (rhi - hi).Magnitude)
+		end
+	else
+		seenNow.travel = 0
+	end
 	out(
-		`NOTE {key}: camera {seenNow.camera} frames, hammer {seenNow.hammer}, falling {seenNow.fell}, lit {seenNow.lit}, glow {seenNow.glow}, pill {seenNow.pill}, tub hidden {seenNow.veiled}, bursts {seenNow.bursts}`
+		`NOTE {key}: camera {seenNow.camera} frames, hammer {seenNow.hammer}, falling {seenNow.fell}, lit {seenNow.lit}, glow {seenNow.glow}, pill {seenNow.pill}, tub hidden {seenNow.veiled}, bursts {seenNow.bursts}, shortest way in {string.format(
+			"%.1f",
+			seenNow.travel
+		)}, out of order {seenNow.order}, swap {string.format("%.2f", seenNow.swap)}, blue copy {seenNow.ghost}`
 	)
 	log(`{key} played`)
 	return seenNow
@@ -573,6 +673,9 @@ local function whole(key: string, mark: boolean)
 	check(`{key}:lit`, s.lit > 0, "the landed pieces never lit up")
 	check(`{key}:dust`, s.bursts >= 3, `{s.bursts} particle bursts played, at least 3 wanted (landings and sparkle)`)
 	check(`{key}:pill`, s.pill > 0, "no pill showed what the build gives")
+	check(`{key}:way-in`, s.travel >= 2.5, `a piece of the tub popped in on its spot ({s.travel} studs)`)
+	check(`{key}:order`, s.order == 0, `{s.order} pieces of the tub came in out of order`)
+	check(`{key}:no-ghost`, s.ghost == 0, `{s.ghost} parts of a blue copy of the ready build were in sight`)
 	check(`{key}:worn`, not s.hiddenFell, "a piece of the tub that is hidden on this device dropped in")
 	after(key)
 end
@@ -673,6 +776,28 @@ for _, id in offered do
 	end
 	if s.bursts < 3 then
 		table.insert(faults, `{s.bursts} dust or sparkle bursts`)
+	end
+	if not place then
+		-- (issue 4177; Derek: "certain build animations like the counter doesn't drop into place properly and looks a
+		-- little janky") every piece comes in from a distance, in order along the build, onto the server's own model
+		if s.travel < 2.5 then
+			table.insert(
+				faults,
+				`pieces popping in on their spot (the shortest way in is {string.format("%.1f", s.travel)} studs)`
+			)
+		end
+		if s.order > 0 then
+			table.insert(faults, `{s.order} pieces coming in out of order along the build`)
+		end
+		if s.swap > 0.1 then
+			table.insert(
+				faults,
+				`the copy {string.format("%.2f", s.swap)} studs off the real build at the end`
+			)
+		end
+	end
+	if s.ghost > 0 then
+		table.insert(faults, `a blue copy of the ready build in sight ({s.ghost} parts)`)
 	end
 	check(`{id}:finish`, #faults == 0, `the finish shows {table.concat(faults, ", ")}`)
 	after(id, id)
