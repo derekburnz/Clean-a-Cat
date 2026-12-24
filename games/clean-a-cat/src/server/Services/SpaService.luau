@@ -440,6 +440,9 @@ local function queueFor(player: Player, keepOnly: boolean?): { string }
 			local span = if first
 				then HeartRules.FIRST_SPECIAL_SECONDS
 				else HeartRules.SECONDS.Special
+			if LiveFlags.isOn(HeartRules.FAST_FLAG) then
+				span = HeartRules.faster(span) -- (barsFaster) a special's bar too: "rush a special its fine"
+			end
 			local since, lasts = barStart(Workspace:GetServerTimeNow(), span, o)
 			table.insert(q, visitor)
 			table.insert(o, {
