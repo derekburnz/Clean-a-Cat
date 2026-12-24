@@ -45,6 +45,9 @@ local Guide = {
 	Arrow = require(Client:WaitForChild("UI"):WaitForChild("GuideArrow")),
 	Build = require(Client:WaitForChild("UI"):WaitForChild("BuildWindow")),
 	Pets = require(Client:WaitForChild("UI"):WaitForChild("PetsWindow")),
+	-- (switch shelfPages, issue 4290) the Crates window, and when a crate goal's arrow leads through it
+	Shelf = require(Client:WaitForChild("UI"):WaitForChild("CrateShelf")),
+	ShelfRules = require(Shared:WaitForChild("ShelfPageRules")),
 }
 
 local GuideController = {}
@@ -291,6 +294,22 @@ local function openOn(window: string, target: GuideViewRules.Target?)
 	end
 end
 
+-- (shelfPages, issue 4290) Whether goal `id` is to open a crate the player holds, so the arrow leads to that crate.
+local function crateLeads(id: string?): boolean
+	return Guide.ShelfRules.leads(
+		id,
+		player:GetAttribute(GuideRules.READY_ATTRIBUTE),
+		attribute,
+		LiveFlags.isOn
+	)
+end
+
+-- (shelfPages) In the Crates window the side arrow toward the held crate, then its Open; in the Pets window the crates
+-- row's button.
+local function crateSpot(): GuiObject?
+	return Guide.Shelf.spot() or Guide.Pets.crateSpot()
+end
+
 -- (shampooEarly, issue 4293) Go led to Buy and the pack is bought: with the Supplies tab still open the arrow goes on
 -- to the next goal's Use by itself, once that goal is the current one. True from the buy until then.
 local bought = false
@@ -367,7 +386,12 @@ local function checkGuide()
 		return
 	end
 	g.waits = false
-	local lit: GuiObject? = nil
+	-- (shelfPages) a held crate: the arrow leads through the crate windows to its Open
+	local lit: GuiObject? = if crateLeads(g.id) then crateSpot() else nil
+	if lit then
+		Guide.Arrow.point(lit, "goal")
+		return
+	end
 	if UI.isOpen(g.window) then
 		lit = inside(g.window, g.target)
 	elseif not UI.anyWindowOpen() then
@@ -410,6 +434,34 @@ local function lead()
 		target = GuideViewRules.target(id),
 		at = at,
 		untilAt = math.huge,
+	}
+end
+
+-- (shelfPages, issue 4290) On a goal to open a crate with one held, opening the Pets or Crates window starts the goal
+-- arrow as a Go would, so it leads to the crate also for a player who never pressed Go.
+local function leadCrate()
+	if
+		not (LiveFlags.isOn(Guide.ShelfRules.FLAG) and LiveFlags.isOn(GuideViewRules.ARROW_FLAG))
+	then
+		return
+	end
+	local at = player:GetAttribute(GuideRules.AT_ATTRIBUTE)
+	local g = guided
+	if (g ~= nil and g.at == at) or crateSpot() == nil then
+		return
+	end
+	local step = GuideRules.stepNow(at, LiveFlags.isOn)
+	local id = if step then step.id else nil
+	if id == nil or not crateLeads(id) then
+		return
+	end
+	local where = GuideViewRules.go(id)
+	guided = {
+		id = id,
+		window = JoinQuiet.goWindow(where.window, where.spot, LiveFlags.isOn) or "Pets",
+		target = nil,
+		at = at,
+		untilAt = os.clock() + GuideViewRules.ARROW_SECONDS,
 	}
 end
 
@@ -673,9 +725,10 @@ GuideController.go = go
 GuideController.checkGuide = checkGuide
 GuideController.checkReady = checkReady
 
--- One look at every guide arrow; Start runs it five times a second, a gate scene (GoAfford) by hand.
+-- One look at every guide arrow; Start runs it five times a second, a gate scene (GoAfford, ShelfPages) by hand.
 function GuideController.check()
 	lead() -- (hireLead)
+	leadCrate() -- (shelfPages)
 	GuideController.checkGuide()
 	useNext() -- (shampooEarly)
 	GuideController.checkReady()
