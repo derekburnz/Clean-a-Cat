@@ -59,6 +59,33 @@ return function()
 			expect(now and now.says).to.equal("2x Coins for 10 Robux")
 		end)
 
+		it("shows at once for a player who comes back with the tutorial done (boostBack, issue 4181)", function()
+			expect(table.find(LiveFlags.KEYS, CoinBoostViewRules.BACK_FLAG)).to.be.ok()
+			expect(LiveFlags.OFF_BY_DEFAULT[CoinBoostViewRules.BACK_FLAG]).to.equal(true)
+			local BACK = only("coinBoostButton", "passes", "coinLadder", "quadCoins", "boostBack")
+			-- the report: joined again, the tutorial's mark came with the save at 4 s, and the button was gone
+			local back = CoinBoostViewRules.boost(price, owning(), BACK, true, 4, 4)
+			expect(back and back.key).to.equal("DoubleCoins")
+			expect(CoinBoostViewRules.wait(BACK, 4)).to.equal(0)
+			-- switch off: the wait as before
+			expect(CoinBoostViewRules.boost(price, owning(), ON, true, 4, 4)).to.equal(nil)
+			expect(CoinBoostViewRules.wait(ON, 4)).to.equal(LATE)
+			expect(CoinBoostViewRules.wait(BACK, CoinBoostViewRules.BACK_SECONDS - 1)).to.equal(0)
+			expect(CoinBoostViewRules.wait(BACK, CoinBoostViewRules.BACK_SECONDS)).to.equal(LATE)
+			-- a first session: the mark comes at the tutorial's end (2:45), and the 3 minutes still count
+			expect(CoinBoostViewRules.wait(BACK, 165)).to.equal(LATE)
+			expect(CoinBoostViewRules.boost(price, owning(), BACK, true, 170, 165)).to.equal(nil)
+			local first = CoinBoostViewRules.boost(price, owning(), BACK, true, LATE, 165)
+			expect(first and first.key).to.equal("DoubleCoins")
+			-- never before the mark, and the mark's time unknown waits
+			expect(CoinBoostViewRules.boost(price, owning(), BACK, false, 4, nil)).to.equal(nil)
+			expect(CoinBoostViewRules.wait(BACK, nil)).to.equal(LATE)
+			expect(CoinBoostViewRules.wait(BACK, 0 / 0)).to.equal(LATE)
+			-- an owned pass is still never offered
+			local next = CoinBoostViewRules.boost(price, owning("DoubleCoins"), BACK, true, 4, 4)
+			expect(next and next.key).to.equal("TripleCoins")
+		end)
+
 		it("climbs 2x, 3x, 4x as each is bought, then hides", function()
 			local first = CoinBoostViewRules.boost(price, owning(), ON, true, LATE)
 			expect(first and first.key).to.equal("DoubleCoins")
