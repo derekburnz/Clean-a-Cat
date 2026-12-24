@@ -75,6 +75,9 @@ return {
 				h.flag("giftLook", true)
 				h.flag("playGiftSteps", true)
 				h.flag("claimAll", true)
+				-- the board and its top card, as dev and live show the window (the older hero card has a gift of its own)
+				h.flag("giftBoard", true)
+				h.flag("giftTop", true)
 				h.flag("giftAllPic", true)
 				local ladder =
 					UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.PlayGiftLadder")
@@ -94,7 +97,12 @@ return {
 					end
 				end
 				assert(button, "no Claim all on the Play gifts board")
-				wantPicture(button:FindFirstChild("ButtonPic"), button, "Claim all")
+				-- with the comfort text size the words can fill the button's third of the strip: they then stand alone
+				local pic = button:FindFirstChild("ButtonPic")
+				local full = button.TextBounds.X > button.AbsoluteSize.X * 0.6
+				if not (full and not (pic and pic.Visible)) then
+					wantPicture(pic, button, "Claim all")
+				end
 				local count = button:FindFirstChild("Count")
 				assert(count, "Claim all has no red count")
 				local middle = count.AbsolutePosition.X + count.AbsoluteSize.X / 2
@@ -135,12 +143,31 @@ return {
 				h.UI.open("CatIndex")
 				h.UI.showIndexTab("Cats", nil, nil)
 				local tabs = gui():FindFirstChild("TopRow", true).Tabs
+				-- every tab or none: where the longest name has no room beside a picture the tabs stay words only
+				local any, every = false, true
 				for _, name in { "Cats", "Pets", "Cosmetics" } do
 					local tab = tabs:FindFirstChild(name)
 					assert(tab, `no {name} tab`)
+					if tab:FindFirstChild("TabPic") then
+						any = true
+					else
+						every = false
+					end
+				end
+				assert(any == every, "some Index tabs have a picture and some do not")
+				assert(
+					any or tabs.Cosmetics.AbsoluteSize.X < 150,
+					"the Index tabs are wide and show no pictures"
+				)
+				for _, name in if any then { "Cats", "Pets", "Cosmetics" } else {} do
+					local tab = tabs:FindFirstChild(name)
 					wantPicture(tab:FindFirstChild("TabPic"), tab, `the {name} tab`)
 					local words = tab:FindFirstChild("Name")
 					local pic = tab:FindFirstChild("TabPic")
+					assert(
+						words.TextBounds.X <= words.AbsoluteSize.X + 1,
+						`the {name} tab's name is cut off`
+					)
 					assert(
 						words.AbsolutePosition.X >= pic.AbsolutePosition.X + pic.AbsoluteSize.X,
 						`the {name} tab's words start under its picture`
