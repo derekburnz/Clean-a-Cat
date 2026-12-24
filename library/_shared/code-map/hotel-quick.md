@@ -1,0 +1,1 @@
+- Cat Hotel builds in 10 seconds (hotelQuick, issue 4188): `shared/BuildRules.luau` (HOTEL_QUICK_SECONDS, tuned, shortenHotel for a build already running), `server/Services/BuildService.luau` (finishFor), `client/Controllers/BuildWindowController.luau` (redraw); switch file `shared/LiveFlagSwitches/hotelQuick.luau`.
