@@ -50,7 +50,8 @@ function EquipNowRules.fresh(
 		return out
 	end
 	for _, kind in PassWearRules.KINDS do
-		for _, id in after.owned[kind] or {} do
+		local list: { string } = after.owned[kind] or {}
+		for _, id in list do
 			if not owns(before, kind, id) and not PassWearRules.isOn(after, kind, id) then
 				table.insert(out, { kind = kind, id = id, at = now })
 			end

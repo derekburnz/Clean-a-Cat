@@ -648,6 +648,7 @@ local function play(given: { GlobeOpenRules.Item }, pose: Pose?)
 
 	-- the state
 	local closed = false
+	local equipLooks: { EquipNowRules.Look }? = nil -- (equipNow) the looks the Equip now button holds
 	local stepping: RBXScriptConnection? = nil
 	local phase: "open" | "burst" | "item" | "summary" = "open"
 	local began = os.clock()
@@ -701,7 +702,6 @@ local function play(given: { GlobeOpenRules.Item }, pose: Pose?)
 	-- (equipNow, issue 4186; Derek: "give an equip now button that equips it and closes the pop up") On the last
 	-- screen (the one item of a single roll, or the summary) the roll's new looks that are not on get a green
 	-- "Equip now" button right of OK: a tap puts them on, one per slot, and closes the pop-up. OK still only closes.
-	local equipLooks: { EquipNowRules.Look }? = nil
 	local function addEquip()
 		if equipLooks ~= nil or not EquipNow.on() then
 			return
@@ -712,8 +712,7 @@ local function play(given: { GlobeOpenRules.Item }, pose: Pose?)
 				table.insert(ids, item.id)
 			end
 		end
-		local looks =
-			EquipNowRules.among(EquipNow.offer(EquipNowRules.ROLL_WINDOW), ids)
+		local looks = EquipNowRules.among(EquipNow.offer(EquipNowRules.ROLL_WINDOW), ids)
 		if #looks == 0 then
 			return
 		end

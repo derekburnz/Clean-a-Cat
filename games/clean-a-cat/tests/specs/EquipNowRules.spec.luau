@@ -97,7 +97,8 @@ return function()
 				{ kind = "outfit", id = "TopHat", at = 1 },
 				{ kind = "outfit", id = "Scarf", at = 2 },
 			}
-			local left = EquipNowRules.without(looks, { { kind = "outfit", id = "TopHat", at = 9 } })
+			local left =
+				EquipNowRules.without(looks, { { kind = "outfit", id = "TopHat", at = 9 } })
 			expect(ids(left)).to.equal("Scarf")
 		end)
 

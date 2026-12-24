@@ -25,7 +25,9 @@ end
 
 local function start()
 	h.hud(true)
-	for _, name in { "passWear", "cosmeticsMenu", "christmasEvent", "rewardPop", "rewardBurst", "equipNow" } do
+	for _, name in
+		{ "passWear", "cosmeticsMenu", "christmasEvent", "rewardPop", "rewardBurst", "equipNow" }
+	do
 		h.flag(name, true)
 	end
 	equipNow().seen(nil)
@@ -82,7 +84,9 @@ return {
 					error("EquipNowPop: a new hat that is not on shows no Equip now button")
 				end
 				if button.AbsoluteSize.Y < 44 then
-					error(`EquipNowPop: the Equip now button is {button.AbsoluteSize.Y} px tall, under 44`)
+					error(
+						`EquipNowPop: the Equip now button is {button.AbsoluteSize.Y} px tall, under 44`
+					)
 				end
 			end,
 		},
@@ -114,7 +118,11 @@ return {
 			"EquipNowGlobeFive",
 			function()
 				start()
-				local before = state({ "SantaHat" }, { "Wreath" }, { outfit = "SantaHat", theme = "Wreath" })
+				local before = state(
+					{ "SantaHat" },
+					{ "Wreath" },
+					{ outfit = "SantaHat", theme = "Wreath" }
+				)
 				equipNow().seen(before)
 				equipNow().seen(
 					state(
@@ -131,7 +139,9 @@ return {
 					item("KnitScarf", "Rare", true, 0),
 				}, "summary")
 				if screen == nil or screen:FindFirstChild("EquipNow", true) == nil then
-					error("EquipNowGlobeFive: the summary of a roll with new looks shows no Equip now button")
+					error(
+						"EquipNowGlobeFive: the summary of a roll with new looks shows no Equip now button"
+					)
 				end
 			end,
 		},
