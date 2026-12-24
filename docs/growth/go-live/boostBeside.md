@@ -1,0 +1,1 @@
+- `boostBeside` (issue 4298): needs `coinBoostButton` and `hudQuick` on. The x2 coins offer with its price stands just left of the money at the top right on every screen, out of the left menu and the phone's offer tiles; the "+N" bells pop steps left of it. Client only, no price or purchase change. May go live with the next live push once seen on dev.
