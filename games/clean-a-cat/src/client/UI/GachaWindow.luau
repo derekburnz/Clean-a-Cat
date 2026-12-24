@@ -1056,7 +1056,7 @@ local function toTop()
 	end
 	for _, piece in holder:GetDescendants() do
 		if piece:IsA("ScrollingFrame") then
-			piece.CanvasPosition = Vector2.zero
+			(piece :: ScrollingFrame).CanvasPosition = Vector2.zero
 		end
 	end
 end
