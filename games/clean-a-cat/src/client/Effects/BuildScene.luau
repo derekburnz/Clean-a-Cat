@@ -152,6 +152,8 @@ BuildScene.VISIT_FOLDER = "PH_SpaPrototype" -- (sceneReal) ScrubController's fol
 BuildScene.TUB_NAME = "CleanACat_Station_Tub" -- (sceneReal) the wash tub's name, whatever its look (ScrubController)
 BuildScene.SHOW_FLAG = "finishShow" -- (issue 4142) the first build's finish always shows: see the switch file
 BuildScene.WASH_WAIT = 90 -- (finishShow) seconds a finish tapped during a wash waits for the wash to end
+BuildScene.EVERY_FLAG = "finishEvery" -- (issue 4159) every build's finish lights up on landing: see the switch file
+BuildScene.LOOK_AGAIN = 0.25 -- (finishEvery) seconds between looks for a real thing the server has drawn again
 BuildScene.LIT_FILL = 0.7 -- (finishShow) the landed pieces' light when all have landed: Highlight FillTransparency
 BuildScene.LIT_OUTLINE = 0.3 -- and OutlineTransparency (as Effects.glow)
 BuildScene.LEVEL_DEPTH = 4 -- (sceneSure) studs deep the spa's front is, as the box the level scene must show
@@ -1738,15 +1740,23 @@ local function playBuild(ghost: Ghost)
 	end
 	-- (finishShow) the real thing drops in: a copy of it falls piece by piece, lighting up as each lands, while the
 	-- real one is hidden (from the moment the camera has its spot, further down)
+	-- (finishEvery, issue 4159) so does every other real thing with a model (the back door, the tub for the hose),
+	-- and every build's landed pieces light up, not only a tub's
+	local every = isOn(BuildScene.EVERY_FLAG)
 	local dropsIn: Model? = nil
-	if subject and subject.drops and subject.model then
+	if
+		subject
+		and subject.model
+		and (subject.drops or (every and subject.parts == nil and isOn(BuildScene.SHOW_FLAG)))
+	then
 		local copy = standIn(subject.model)
 		if copy then
 			copy.Parent = solid
 			dropsIn = subject.model
 		end
 	end
-	local unveil: (() -> ())? = nil
+	local veils: { [Model]: () -> () } = {}
+	local lookedAt = 0
 	local landedHolder: Model? = nil
 	local lit: Highlight? = nil
 	local parts = partsOf(solid)
@@ -1923,7 +1933,7 @@ local function playBuild(ghost: Ghost)
 				realSeen = true
 			end
 		end
-		if unveil then
+		for _, unveil in veils do
 			unveil()
 		end
 		if lit then
@@ -2016,6 +2026,16 @@ local function playBuild(ghost: Ghost)
 				end
 			end
 		end
+		if dropsIn and every and t - lookedAt >= BuildScene.LOOK_AGAIN then
+			-- (finishEvery) the server draws a door that opened as a new model while the scene plays: it stays
+			-- hidden under the dropping copy too, and is the one shown at the end
+			lookedAt = t
+			local again = BuildScene.subjectOf(ghost.id)
+			local model = if again then again.model else nil
+			if model and veils[model] == nil then
+				veils[model] = veilReal(model)
+			end
+		end
 		local light: Highlight? = lit
 		if light then
 			local fill, outline = BuildScene.litAt(landedCount, n, beat.camOut)
@@ -2105,7 +2125,9 @@ local function playBuild(ghost: Ghost)
 					else box.Position + Vector3.yAxis * (size.Y / 2 + 0.6)
 			)
 			if subject == nil then
-				Effects.glow(solid, 1.2)
+				if lit == nil then
+					Effects.glow(solid, 1.2) -- (finishEvery) pieces that lit up as they landed are lit already
+				end
 			else
 				-- (sceneReal) the real thing glows and says what it now gives, as a picture and a short word. It is
 				-- looked up again: the server draws a door that opened, or a new tub, as a new model
@@ -2136,14 +2158,17 @@ local function playBuild(ghost: Ghost)
 			)
 		end
 	end
+	if dropsIn or (every and n > 0) then
+		-- the pieces that have landed, under one light (inside `solid`, so they fade and go with it)
+		local holder = Instance.new("Model")
+		holder.Name = "Landed"
+		holder.Parent = solid
+		landedHolder = holder
+	end
 	if dropsIn then
 		-- (finishShow) hidden only now, with the scene about to run: whatever stops the scene from here on ends in
 		-- `finish`, which shows the real thing again
-		local holder = Instance.new("Model")
-		holder.Name = "Landed"
-		holder.Parent = folder
-		landedHolder = holder
-		unveil = veilReal(dropsIn)
+		veils[dropsIn] = veilReal(dropsIn)
 	end
 	connection = RunService.PreRender:Connect(function()
 		local ok = xpcall(step, function(err: unknown)

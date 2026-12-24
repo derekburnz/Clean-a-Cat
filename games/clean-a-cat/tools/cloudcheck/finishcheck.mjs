@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Finish check (issue 4142): does the first build's finish show, from the server's BuildFinished to the last frame?
 //
-//   node finishcheck.mjs [--verbose] [--on key,key] [--off key,key] [--selftest]
+//   node finishcheck.mjs [--verbose] [--on key,key] [--off key,key] [--only id,id] [--selftest]
 //
 // Boots the UI gate's fake Roblox with every switch dev has on (all but dev-switch-hold.txt; --on and --off change
 // that), places the street and the player's spa with the server's own PlotService and StationService, stands the
@@ -11,9 +11,11 @@
 // hammers, the tub dropping in, the landed pieces lit, dust, the pill, and the real tub, the camera and the scene
 // folder as before afterwards (Derek, 2026-12-23: "the first build tub upgrade shows nothing dropping in or
 // highlighting when landing and no builder hitting animation to finish").
-// --selftest turns finishShow off and passes only when the new save's finish is then reported as showing nothing
-// (proof the check can fail).
-// Read only: it changes no file. Exit code 1 on any failure. About 1 minute.
+// Then every other build the game offers is played the same way on a new save (issue 4159; --only id,id plays
+// just those): a camera scene, a builder who hammers, pieces dropping in, light on landing, dust.
+// --selftest turns finishShow and finishEvery off and passes only when the new save's finish is then reported as
+// showing nothing and the Wood Counter's as showing no light (proof the check can fail).
+// Read only: it changes no file. Exit code 1 on any failure. A few minutes; about 1 with --only.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -32,7 +34,9 @@ const listArg = (name) => {
 };
 const forcedOn = listArg('--on');
 const forcedOff = listArg('--off');
-const SELFTEST_OFF = ['finishShow'];
+// the self test plays one other build: enough to prove a finish with no light on landing is reported
+const onlyArg = listArg('--only').join(',') || (selftest ? 'Counter1' : '');
+const SELFTEST_OFF = ['finishShow', 'finishEvery'];
 if (selftest) forcedOff.push(...SELFTEST_OFF);
 
 const started = Date.now();
@@ -78,9 +82,9 @@ const log = lua.createFunction((line) => {
   if (verbose) console.log(`${((Date.now() - started) / 1000).toFixed(0)} s ${String(line)}`);
 });
 const wrapped = lua.load(
-  'local f, a, b, c = ... return function() local ok, r = pcall(f, a, b, c) OUT = if ok then r else (OUT or "") .. "\\nCHECK ERROR " .. tostring(r) end',
+  'local f, a, b, c, d = ... return function() local ok, r = pcall(f, a, b, c, d) OUT = if ok then r else (OUT or "") .. "\\nCHECK ERROR " .. tostring(r) end',
   { environment: env },
-).call(check, helpers, ui, log)[0];
+).call(check, helpers, ui, log, onlyArg)[0];
 run(wrapped, 1);
 const out = String(env.rawGet('OUT'));
 const errs = String(ui.rawGet('takeErrors').call()[0] ?? '');
@@ -103,9 +107,10 @@ if (errs) {
 }
 if (selftest) {
   const nothing = fails.filter((l) => l.startsWith('first:scene') || l.startsWith('first:drop'));
-  if (nothing.length < 2 || fails.some((l) => l.startsWith('CHECK ERROR'))) {
+  const other = fails.filter((l) => l.startsWith('Counter1:finish'));
+  if (nothing.length < 2 || other.length === 0 || fails.some((l) => l.startsWith('CHECK ERROR'))) {
     for (const l of fails) console.error(`found: ${l}`);
-    console.error(`Finish check self test: with ${SELFTEST_OFF.join(' and ')} off the new save's finish was not reported as showing nothing (${checks} checks)`);
+    console.error(`Finish check self test: with ${SELFTEST_OFF.join(' and ')} off the new save's finish was not reported as showing nothing, or the Wood Counter's as showing no light (${checks} checks)`);
     process.exit(1);
   }
   console.log(`Finish check self test passed: with ${SELFTEST_OFF.join(' and ')} off ${fails.length} of ${checks} checks were reported (${seconds} s)`);
@@ -116,4 +121,4 @@ if (fails.length > 0 || checks === 0) {
   console.error(`Finish check: ${fails.length} failed of ${checks} checks (${seconds} s)`);
   process.exit(1);
 }
-console.log(`Finish check passed: ${checks} checks, the first build's finish shows on a new save and a later one (${seconds} s)`);
+console.log(`Finish check passed: ${checks} checks, every build's finish shows its scene, builder, drop and light (${seconds} s)`);
