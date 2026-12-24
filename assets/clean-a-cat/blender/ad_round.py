@@ -17,6 +17,7 @@ Font: TITLE_FONT (Lilita One, OFL), as in store_compose.py.
 
 import math
 import os
+import random
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -76,15 +77,19 @@ def shots():
         objs = _muddied(sa, cats, name, mat) if state == "mud" else sa.cat_state(name, mat, "sit", "plain")
         lo, hi = common.bounds([o for o in objs if "_Mud" not in o.name and "_Tail" not in o.name])
         if state == "foam":
-            fm = sa.Builder()
-            for x, y, z, r in ((-0.62, -0.5, 0.0, 0.44), (0.62, -0.5, 0.0, 0.44), (0, -0.66, -0.08, 0.5), (-0.9, 0, 0.1, 0.42),
-                               (0.9, 0, 0.1, 0.42), (-0.3, -0.62, 0.16, 0.3), (0.34, -0.6, 0.14, 0.3), (0.02, -0.66, 0.3, 0.24)):
-                stations.foam_bubble(fm, x, y, z, r)
-            top = hi.z - 0.36
-            for x, y, r in ((0.0, -0.2, 0.3), (-0.26, -0.15, 0.2), (0.27, -0.12, 0.22)):
-                stations.foam_mound(fm, x, y, top, r)
-            for x, y, z, r in ((0.12, -0.25, top + 0.3, 0.14), (-0.5, -0.42, 0.62, 0.12), (0.52, -0.4, 0.66, 0.13)):
-                stations.foam_bubble(fm, x, y, z, r)
+            # a heap of small balls, most in a pale blue: the lights burn pure white lather out to a blank patch
+            fm, rnd = sa.Builder(), random.Random(11)
+            for row in range(9):
+                f = row / 8                                        # 0 the front foot of the heap, 1 its top at the chest
+                n = 13 - row // 2
+                for i in range(n):
+                    x = (i - (n - 1) / 2) * 0.17 + (row % 2) * 0.08 + rnd.uniform(-0.03, 0.03)
+                    r = rnd.uniform(0.10, 0.155)
+                    z = -0.12 + 0.62 * f + 0.10 * abs(x) + rnd.uniform(-0.03, 0.03)
+                    stations.foam_bubble(fm, x, -0.95 + 0.42 * f, z, r, "foam" if rnd.random() < 0.12 else "tile_sky")
+            for x, r, swatch in ((-0.3, 0.1, "tile_sky"), (-0.16, 0.13, "foam"), (0.0, 0.145, "tile_sky"), (0.16, 0.13, "foam"),
+                                 (0.3, 0.1, "tile_sky")):                       # a low cap between the ears, nothing on top of it
+                stations.foam_bubble(fm, x, -0.26, hi.z - 0.41, r, swatch)
             objs += sa._fresh([common.shade_smooth(fm.finalize("Foam", mat, bevel=0))])
         if state == "clean":
             import props
@@ -92,14 +97,15 @@ def shots():
             spot, tip = cats.bow_side(spec, "sit")
             at = Vector(cats.joints(spec, "sit")["Head"]) + Vector(spot) * cats.scale_of(spec, "sit")
             bow = props.build_bow(list(props.BOWS)[1], mat)
-            turn = sa.Matrix.Translation(at) @ sa.Matrix.Rotation(math.radians(tip), 4, "Y")
+            turn = sa.Matrix.Translation(at) @ sa.Matrix.Rotation(math.radians(tip), 4, "Y") @ sa.Matrix.Scale(0.8, 4)
             for o in bow:
                 o.matrix_world = turn @ o.matrix_basis
             objs += sa._fresh(bow)
         for o in [o for o in objs if "_Tail" in o.name]:        # beside the cat it reads as a loose lump
             objs.remove(o)
             sa._remove(o)
-        focus = (Vector((-0.74, lo.y, hi.z + 0.42 - 2.3)), Vector((0.74, lo.y + 0.3, hi.z + 0.42)))
+        side = 0.035 if state == "clean" else 0.0                      # room for the bow on the right
+        focus = (Vector((side - 0.74, lo.y, hi.z + 0.42 - 2.3)), Vector((side + 0.74, lo.y + 0.3, hi.z + 0.42)))
         return sa.render(objs, focus, out, res, az=0, el=6, margin=1.0, lens=80)
 
     def tool_sponge(mat, out, res):
