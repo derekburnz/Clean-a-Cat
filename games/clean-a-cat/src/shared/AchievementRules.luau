@@ -7,10 +7,13 @@
 -- takes one tier, pays its coins (and a crate every CRATE_EVERY tiers) and adds CatPass paw points through the
 -- `achieve` source (CatPassRules.POINTS: its own small daily limit, so the pass's pace stays as planned).
 -- Counting runs while the switch is on from the first join; the card and claims open at OPEN_AT of play, so the
--- first hour stays the goals' and quests' (issue 2182) and no tier pays inside it.
+-- first hour stays the goals' and quests' (issue 2182) and no tier pays inside it. With the switch awardsEarly
+-- (issue 4296) they open just before the Quests button does, so Quests always has its Awards tab.
 -- The save keeps save.achievements (Record): counts and tiers claimed by track key. Pure, so
 -- tests/specs/AchievementRules.spec.luau covers it; AchievementService counts and pays, AchievementController and
 -- UI/AchievementCard show it.
+local QuestRules = require(script.Parent:WaitForChild("QuestRules"))
+
 local AchievementRules = {}
 
 AchievementRules.FLAG = "achievements"
@@ -20,6 +23,10 @@ AchievementRules.OPEN_ATTRIBUTE = "AchievementsOpen" -- Player attribute: true o
 AchievementRules.WAITING_ATTRIBUTE = "AchievementsWaiting" -- Player attribute: tracks with a tier waiting (nil for 0)
 AchievementRules.WINDOW = "Achievements"
 AchievementRules.OPEN_AT = 3600 -- seconds of play before the card opens: the first hour is the goals'
+-- (switch awardsEarly, issue 4296, Derek 2026-12-24: "achievement missing from quests menu") the card opens this many
+-- seconds of play in instead: 10 before Quests, as both services look every 5 seconds, so the tab is there first
+AchievementRules.EARLY_FLAG = "awardsEarly"
+AchievementRules.EARLY_AT = QuestRules.OPEN_AT - 10
 AchievementRules.MAX_TIER = 20 -- tiers past the listed ones double the target, up to this one
 AchievementRules.MAX_COUNT = 1e12
 AchievementRules.CRATE_EVERY = 5 -- every fifth tier also gives a normal crate (shown before the claim)
@@ -92,9 +99,12 @@ function AchievementRules.shown(t: Track, isOn: IsOn): boolean
 	return t.flag == nil or isOn(t.flag)
 end
 
--- Whether the card is open after `played` seconds of play: from OPEN_AT on, and for good.
-function AchievementRules.isOpen(played: number): boolean
-	return played >= AchievementRules.OPEN_AT
+-- Whether the card is open after `played` seconds of play: from OPEN_AT on (EARLY_AT with awardsEarly), and for good.
+function AchievementRules.isOpen(played: number, isOn: IsOn): boolean
+	local at = if isOn(AchievementRules.EARLY_FLAG)
+		then AchievementRules.EARLY_AT
+		else AchievementRules.OPEN_AT
+	return played >= at
 end
 
 -- The count tier `tier` (1 to MAX_TIER) of `t` needs; nil past MAX_TIER.
