@@ -27,7 +27,14 @@ export type Card = { kind: string, rarity: string, ins: { Group }, outs: { Group
 
 -- A look for the cards, in design px: the card's height, the round picture, the "x9" words, a star, the pet's name.
 export type Tier = { card: number, pic: number, say: number, star: number, name: number }
-export type Fit = { tier: Tier, cols: number, lines: number, cardW: number, height: number, scrolls: boolean }
+export type Fit = {
+	tier: Tier,
+	cols: number,
+	lines: number,
+	cardW: number,
+	height: number,
+	scrolls: boolean,
+}
 
 FuseAllViewRules.BIG = { card = 132, pic = 96, say = 32, star = 26, name = 24 } :: Tier
 FuseAllViewRules.ROOMY = { card = 104, pic = 76, say = 28, star = 22, name = 21 } :: Tier

@@ -193,7 +193,12 @@ local function drawArrow(parent: Instance, width: number, height: number)
 end
 
 -- (fuseAllClear) One card for one pet: what goes in, its name over the arrow, what the player ends up with.
-local function drawCard(card: FuseAllViewRules.Card, order: number, parent: Instance, tier: FuseAllViewRules.Tier)
+local function drawCard(
+	card: FuseAllViewRules.Card,
+	order: number,
+	parent: Instance,
+	tier: FuseAllViewRules.Tier
+)
 	local box = frame(`Fuse{order}`, parent)
 	box.LayoutOrder = order
 	box.BackgroundTransparency = 0
