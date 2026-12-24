@@ -122,30 +122,35 @@ local PRICE = table.freeze({
 	outline = 2, -- the words' own outline on the pill (3 off it)
 })
 
+-- (boostPrice) The pill's own pieces on `caption`, built the first time it is dressed.
+local function tagPieces(caption: TextLabel): (UIStroke, UIPadding)
+	local rim = caption:FindFirstChild("TagRim")
+	local pad = caption:FindFirstChild("TagPad")
+	if rim and rim:IsA("UIStroke") and pad and pad:IsA("UIPadding") then
+		return rim, pad
+	end
+	local round = Instance.new("UICorner")
+	round.Name = "TagRound"
+	round.CornerRadius = UDim.new(0.5, 0)
+	round.Parent = caption
+	local newPad = Instance.new("UIPadding")
+	newPad.Name = "TagPad"
+	newPad.Parent = caption
+	local newRim = Instance.new("UIStroke")
+	newRim.Name = "TagRim"
+	newRim.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	newRim.Color = Kit.INK
+	newRim.Thickness = PRICE.rim
+	newRim.Parent = caption
+	return newRim, newPad
+end
+
 -- (boostPrice) Dresses `caption` as a price tag, or back as a bare word.
 local function priceTag(caption: TextLabel, on: boolean)
-	local rim = caption:FindFirstChild("TagRim") :: UIStroke?
-	if not on and rim == nil then
+	if not on and caption:FindFirstChild("TagRim") == nil then
 		return -- never dressed: nothing to undo, and nothing built with the switch off
 	end
-	local pad = caption:FindFirstChild("TagPad") :: UIPadding?
-	if rim == nil or pad == nil then
-		local round = Instance.new("UICorner")
-		round.Name = "TagRound"
-		round.CornerRadius = UDim.new(0.5, 0)
-		round.Parent = caption
-		local newPad = Instance.new("UIPadding")
-		newPad.Name = "TagPad"
-		newPad.Parent = caption
-		pad = newPad
-		local newRim = Instance.new("UIStroke")
-		newRim.Name = "TagRim"
-		newRim.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-		newRim.Color = Kit.INK
-		newRim.Thickness = PRICE.rim
-		newRim.Parent = caption
-		rim = newRim
-	end
+	local rim, pad = tagPieces(caption)
 	local side = UDim.new(0, if on then PRICE.padX else 0)
 	local ends = UDim.new(0, if on then PRICE.padY else 0)
 	pad.PaddingLeft, pad.PaddingRight = side, side
