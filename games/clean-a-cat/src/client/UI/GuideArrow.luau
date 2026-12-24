@@ -4,7 +4,8 @@
 -- be clicking ... and clear when it done"). It is the look only; which button it points at, and when it goes, is the
 -- caller's (BubbleController).
 --
---   GuideArrow.point(target)   the arrow beside `target` (a button), nudging toward it; nil hides it
+--   GuideArrow.point(target, who)   the arrow beside `target` (a button), nudging toward it; nil hides it. `who` is the
+--                              guide that asks (ArrowHoldRules.ORDER): always give it, or the call wins over any guide
 --   GuideArrow.isShown()
 --   GuideArrow.pointed()       the button it points at now, or nil
 --
@@ -16,12 +17,17 @@
 -- (switch arrowClear, issue 3884) It stands on the side of the button where it covers no other button and no words,
 -- the button's own caption too, never on a paid button (ArrowClearRules.side), and the other yellow arrows wait while
 -- it shows (UI/ArrowRoom).
+--
+-- (switch arrowHold, issue 4300) A guide clears only the arrow it holds and takes it only from one after it in the
+-- order (ArrowHoldRules), so two guides that look at the screen several times a second never blink it between them.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
-local ArrowClearRules =
-	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ArrowClearRules"))
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local ArrowClearRules = require(Shared:WaitForChild("ArrowClearRules"))
+local ArrowHoldRules = require(Shared:WaitForChild("ArrowHoldRules"))
+local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 
 local ArrowRoom = require(script.Parent:WaitForChild("ArrowRoom"))
 local Comfort = require(script.Parent:WaitForChild("Comfort"))
@@ -40,6 +46,7 @@ type Parts = { layer: ScreenGui, holder: Frame, picture: GuiObject? }
 
 local parts: Parts? = nil
 local target: GuiObject? = nil
+local heldBy: ArrowHoldRules.Holder? = nil -- (arrowHold) the guide whose arrow it is
 local stepping: RBXScriptConnection? = nil
 
 -- (arrowClear) the side picked for the target, kept until the screen is read again
@@ -229,7 +236,15 @@ function GuideArrow.isShown(): boolean
 	return target ~= nil
 end
 
-function GuideArrow.point(lit: GuiObject?)
+function GuideArrow.point(lit: GuiObject?, who: ArrowHoldRules.Holder?)
+	if
+		who ~= nil
+		and LiveFlags.isOn(ArrowHoldRules.FLAG)
+		and not ArrowHoldRules.may(heldBy, who, lit == nil)
+	then
+		return
+	end
+	heldBy = if lit then who else nil
 	if lit == target then
 		return
 	end

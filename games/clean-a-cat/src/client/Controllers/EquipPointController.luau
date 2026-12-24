@@ -61,7 +61,7 @@ function EquipPointController.check()
 		return
 	end
 	if mine ~= nil or (want ~= nil and pointed == nil) then
-		Arrow.point(want)
+		Arrow.point(want, "best")
 		mine = want
 	end
 end

@@ -206,7 +206,7 @@ local guided: Guided? = nil
 
 local function endGuide()
 	guided = nil
-	Guide.Arrow.point(nil)
+	Guide.Arrow.point(nil, "goal")
 end
 
 -- The first TextButton under `root` named `name` whose "Says" starts with `says` (any when nil).
@@ -311,7 +311,7 @@ local function checkGuide()
 		local button = UI.sideButton(g.window)
 		lit = if button and button.Visible then button else nil
 	end
-	Guide.Arrow.point(lit)
+	Guide.Arrow.point(lit, "goal")
 end
 
 -- (switch hireLead, issue 3798) On a hire a helper step the goal arrow guides by itself, as a Go would but with no
@@ -377,7 +377,7 @@ local function checkReady()
 		return
 	end
 	if free then
-		Guide.Arrow.point(lit)
+		Guide.Arrow.point(lit, "ready")
 		readyLit = lit
 	else
 		readyLit = nil
@@ -559,6 +559,8 @@ end
 
 -- (stuckPointer, issue 2211) the stuck pointer's Go does what the goal card's Go does (StuckPointerController)
 GuideController.go = go
+-- one look of the goal arrow, as the loop in Start does it; also the UI gate's way to play it (scene ArrowHold)
+GuideController.checkGuide = checkGuide
 
 function GuideController.Init(_controllers: { [string]: any }) end
 
@@ -591,7 +593,7 @@ function GuideController.Start()
 		while true do
 			task.wait(0.2)
 			lead() -- (hireLead)
-			checkGuide()
+			GuideController.checkGuide()
 			checkReady()
 			spotCheck() -- (goGone) nothing to do while no such Go is showing
 		end
