@@ -424,17 +424,36 @@ BuildRules.HOTEL_QUICK_FLAG = "hotelQuick"
 BuildRules.HOTEL_QUICK_ID = "CatHotel"
 BuildRules.HOTEL_QUICK_SECONDS = 10
 
-local hotelQuick: Item? = nil
-local function quickHotel(base: Item): Item
-	local made = hotelQuick
-	if made then
-		return made
+-- (switch spaQuick, issue 4289; Derek 2026-12-24: "make spa level 2 30 seconds") with it on the Spa Level 2 build takes
+-- SPA_QUICK_SECONDS, not 5 minutes. Its price, the pieces it needs and Spa Level 3 stay.
+BuildRules.SPA_QUICK_FLAG = "spaQuick"
+BuildRules.SPA_QUICK_ID = "SpaTier2"
+BuildRules.SPA_QUICK_SECONDS = 30
+
+-- The builds a switch of their own makes quick: item id to that switch and the build time it gives.
+type Quick = { flag: string, seconds: number }
+local QUICK: { [string]: Quick } = table.freeze({
+	[BuildRules.HOTEL_QUICK_ID] = table.freeze({
+		flag = BuildRules.HOTEL_QUICK_FLAG,
+		seconds = BuildRules.HOTEL_QUICK_SECONDS,
+	}),
+	[BuildRules.SPA_QUICK_ID] = table.freeze({
+		flag = BuildRules.SPA_QUICK_FLAG,
+		seconds = BuildRules.SPA_QUICK_SECONDS,
+	}),
+}) :: any
+
+-- One frozen copy of each, made the first time it is asked for.
+local quickItems: { [string]: Item } = {}
+local function quickItem(id: string, base: Item, seconds: number): Item
+	local made = quickItems[id]
+	if made == nil then
+		local copy = table.clone(base)
+		copy.seconds = seconds
+		made = table.freeze(copy) :: Item
+		quickItems[id] = made
 	end
-	local copy = table.clone(base)
-	copy.seconds = BuildRules.HOTEL_QUICK_SECONDS
-	local frozen = table.freeze(copy) :: Item
-	hotelQuick = frozen
-	return frozen
+	return made
 end
 
 local function tuned(id: string, isOn: IsOn?): Item?
@@ -442,8 +461,9 @@ local function tuned(id: string, isOn: IsOn?): Item?
 	if base == nil then
 		return nil
 	end
-	if id == BuildRules.HOTEL_QUICK_ID and isOn and isOn(BuildRules.HOTEL_QUICK_FLAG) then
-		return quickHotel(base)
+	local quick = QUICK[id]
+	if quick and isOn and isOn(quick.flag) then
+		return quickItem(id, base, quick.seconds)
 	end
 	if id == "VipRoom" and isOn and isOn(BuildRules.TUBS_FLAG) then
 		return VIP_TUNED
@@ -579,20 +599,20 @@ function BuildRules.endInstant(state: State, isOn: IsOn): { string }
 	return ended
 end
 
--- (hotelQuick) A Cat Hotel build started with the old time ends at most HOTEL_QUICK_SECONDS after `now`, so a build
--- that was running when the switch went on does not keep its 20 minutes. Only ever moves an end time sooner. True
+-- (hotelQuick, spaQuick) A quick build (QUICK) started with the old time ends at most its quick seconds after `now`, so
+-- one that was running when its switch went on does not keep the long wait. Only ever moves an end time sooner. True
 -- when it moved one.
-function BuildRules.shortenHotel(state: State, now: number, isOn: IsOn): boolean
-	if not isOn(BuildRules.HOTEL_QUICK_FLAG) then
-		return false
-	end
+function BuildRules.shortenQuick(state: State, now: number, isOn: IsOn): boolean
 	local moved = false
-	local latest = now + BuildRules.HOTEL_QUICK_SECONDS
 	for _, slot in BuildRules.SLOTS do
 		local build = state.builds[slot]
-		if build and build.item == BuildRules.HOTEL_QUICK_ID and build.endsAt > latest then
-			state.builds[slot] = { item = build.item, endsAt = latest }
-			moved = true
+		local quick = if build then QUICK[build.item] else nil
+		if build and quick and isOn(quick.flag) then
+			local latest = now + quick.seconds
+			if build.endsAt > latest then
+				state.builds[slot] = { item = build.item, endsAt = latest }
+				moved = true
+			end
 		end
 	end
 	return moved

@@ -875,7 +875,8 @@ end
 -- front spot.
 -- (switch takeOne, issue 3629) With takeSteady on it is the cat takeSteady picked (`steady.shown`, the one the Take
 -- button and its key take), so the "Take the cat" finger and the button name one cat (TakeOneRules.aim).
-local function takeSpot(): Vector3
+-- The cat itself comes second, nil with none drawn on the counter.
+local function takeSpot(): (Vector3, Model?)
 	local cats = counterCats()
 	local front: Model? = nil
 	for cat, place in cats do
@@ -889,9 +890,32 @@ local function takeSpot(): Vector3
 	local picked: Model? = if shown and cats[shown] ~= nil then shown else nil
 	local cat: Model? = rules.aim(on, picked, front)
 	if cat then
-		return cat:GetPivot().Position
+		return cat:GetPivot().Position, cat
 	end
-	return frontSpot().Position
+	return frontSpot().Position, nil
+end
+
+-- (switch takeSat, issue 4277; Derek 2026-12-24: "don't show the take the cat arrow while its in crate wait until on
+-- counter") Whether the take guide may point at `cat` (nil: none drawn on the counter) now: once this device shows it
+-- out of its crate (TakeSatRules). `noneSince`: when the guide first found no cat drawn; `try`: the newest lead retry.
+local sat: { noneSince: number?, try: number } = { noneSince = nil, try = 0 }
+local function satNow(cat: Model?): boolean
+	local rules = require(Shared:WaitForChild("TakeSatRules"))
+	local on = LiveFlags.isOn(rules.FLAG)
+	if cat then
+		sat.noneSince = nil
+		local crate = require(Client:WaitForChild("Effects"):WaitForChild("CounterCrate"))
+		return rules.points(
+			on,
+			cat:GetAttribute(crate.OUT_ATTRIBUTE) == true,
+			cat:GetAttribute(CounterRules.READY_ATTRIBUTE),
+			Workspace:GetServerTimeNow()
+		)
+	end
+	local since = sat.noneSince or os.clock()
+	sat.noneSince = since
+	local counter = LiveFlags.isOn(CounterRules.FLAG) and SpaLayout.big()
+	return rules.pointsAtNone(on, counter, os.clock() - since)
 end
 
 -- Whether the carry's trails still guide this player: always, unless leadFirstOnly is on and the tutorial is done.
@@ -901,11 +925,23 @@ end
 
 -- (switch doorLead) While a cat waits to be taken, the floor trail (and with goalArrow its big arrow) leads to it,
 -- with no tap on Suds's "Show me". It goes when the cat is in the player's arms, and the tub's trail takes over.
-local function leadToTake()
+local leadToTake: () -> ()
+function leadToTake()
 	if not LiveFlags.isOn(LEAD_FLAG) or where() ~= CarryRules.DOOR or not guiding() then
 		return
 	end
-	local spot = takeSpot()
+	local spot, cat = takeSpot()
+	if not satNow(cat) then
+		-- (takeSat) the cat is still in its crate: look again until it sits
+		sat.try += 1
+		local mine, try = turn, sat.try
+		task.delay(COUNTER_SCAN_SECONDS, function()
+			if turn == mine and sat.try == try then
+				leadToTake()
+			end
+		end)
+		return
+	end
 	-- (switch pickupPointer, issue 1902) a small bouncing pointer over the cat, not a line over the floor
 	local pointer = LiveFlags.isOn(PickupPointer.FLAG)
 	local shown = if pointer then PickupPointer.target() else FloorTrail.target()
@@ -924,6 +960,7 @@ end
 
 -- "door": the front customer holds the cat; "Take" walks the player up and asks for it.
 local function offerTake()
+	sat.noneSince = nil
 	letGo()
 	hideTrail()
 	takenFrom = nil
@@ -1478,7 +1515,10 @@ function CarryController.takePoint(): Vector3?
 	if walking or where() ~= CarryRules.DOOR then
 		return nil
 	end
-	local spot = takeSpot()
+	local spot, cat = takeSpot()
+	if not satNow(cat) then
+		return nil -- (takeSat) still in its crate
+	end
 	-- with no cat drawn on the counter that is the front customer's spot on the floor: the cat is in the carrier
 	if (spot - frontSpot().Position).Magnitude < 0.01 then
 		return spot + Vector3.new(0, CAT_HEIGHT, 0)

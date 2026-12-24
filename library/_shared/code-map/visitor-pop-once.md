@@ -1,0 +1,1 @@
+- One pop up for a special visitor's crate (issue 4281, switch `visitorPopOnce`): `ToastRules.visitorCrate` and `firstCrateDue` in `shared/ToastRules.luau`; `client/Controllers/CrateController.luau` (`firstLine` and its Notice listener); the notice itself is sent by `server/Services/SpaService.luau`; switch file `shared/LiveFlagSwitches/visitorPopOnce.luau`.

@@ -1,0 +1,1 @@
+- No take arrow while the cat is in its crate (switch `takeSat`, issue 4277): rules `src/shared/TakeSatRules.luau` (spec `tests/specs/TakeSatRules.spec.luau`); `src/client/Controllers/CarryController.luau` `takePoint` (the finger and the screen edge arrow) and `leadToTake` (the pointer over the cat).
