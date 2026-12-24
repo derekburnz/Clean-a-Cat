@@ -240,6 +240,7 @@ local wardrobe = false -- (passWear) the outfits and themes page is showing in p
 local focused = false -- the track already scrolled to its level since the window opened
 local fillGrow = 0 -- (windowBig, issue 2861) design px each tile grows to fill the room, measured after a draw
 local drawnGrow = 0 -- the grow the window was last drawn with
+local tabDrawn = 0 -- (shortMenuFit) design px the page button was last drawn at, before growTaps
 local fillTries = 0 -- fill passes since the window opened
 local fillQueued = false
 local ticketDrawn = "" -- (passBanner) the ticket is drawn in the badge and head in place of the paw
@@ -621,7 +622,11 @@ local function growTaps()
 		return
 	end
 	local need = math.ceil(MIN_TAP / scale) + 1
-	local taps: { GuiObject } = { p.wearTab }
+	-- the page button from its drawn size each time, not only up: grown for a tall window's small scale (the Christmas
+	-- look), it kept that size in the next, bigger one and jumped 1.3 px at the first tap (iPad mini, issue 4263)
+	local tab = math.max(tabDrawn, need)
+	p.wearTab.Size = UDim2.fromOffset(tab, tab)
+	local taps: { GuiObject } = {}
 	for _, item in p.track:GetDescendants() do
 		if item.Name == "Chances" and item:IsA("GuiObject") then
 			table.insert(taps, item :: GuiObject)
@@ -1034,6 +1039,7 @@ local function drawNow()
 	local paging = wear ~= nil
 	local tab = tapSize(s.head)
 	p.wearTab.Visible = paging
+	tabDrawn = tab
 	p.wearTab.Size = UDim2.fromOffset(tab, tab)
 	p.wearTab:SetAttribute(
 		"Says",

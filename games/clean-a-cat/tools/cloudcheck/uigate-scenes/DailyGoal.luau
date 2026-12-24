@@ -77,7 +77,8 @@ return {
 				local gui = game:GetService("Players").LocalPlayer
 					:FindFirstChildOfClass("PlayerGui")
 				local days = gui and gui:FindFirstChild("Days", true)
-				local today = days and days:FindFirstChild("Day1")
+				-- the days stand in one row or two (Row1, Row2), by the room the window has
+				local today = days and days:FindFirstChild("Day1", true)
 				local claim = today and today:FindFirstChild("Claim", true)
 				assert(claim and claim.Visible, "DailyGoal: today's card has no Claim")
 			end,
