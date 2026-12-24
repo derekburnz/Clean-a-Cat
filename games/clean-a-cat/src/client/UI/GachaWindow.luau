@@ -13,6 +13,7 @@
 -- (eventClear, issue 3587) the bells in the top right corner, the chances as coloured words with a worded Odds
 -- button, the pity as a labelled bar card, the shard shop as a titled card of item tiles, and an odds page of white
 -- cards in dark ink, one per rarity (clearTop and the pieces after it).
+-- (globeKeep, issue 4287) the drawing is kept between opens, and new data builds again only the pieces that show it.
 --
 --   GachaWindow.build(root)       makes the window once and returns its layer
 --   GachaWindow.set(state)        the State below
@@ -59,6 +60,7 @@ local GOLD_TOP, GOLD_BOTTOM = Color3.fromHex("FFE38A"), Color3.fromHex("FFC94D")
 local GREY_TOP, GREY_BOTTOM = Color3.fromHex("E6E1EA"), Color3.fromHex("C9C2D0")
 local ROBUX_TOP, ROBUX_BOTTOM = Color3.fromHex("8FD3FF"), Color3.fromHex("3D9BE0")
 local CARD_FILL = Color3.fromHex("FFF4E0")
+local PAGE_GAP = 10 -- design px between a page's top strip and its list
 local LIST_EDGE = 4 -- design px kept clear above and below the rows inside the scroll, for their outlines
 
 local SIZES = {
@@ -111,6 +113,11 @@ local robuxListeners: { (size: number) -> () } = {}
 local shardListeners: { (id: string) -> () } = {}
 
 local CLEAR_FLAG = "eventClear" -- (issue 3587) the clear layout: see clearTop and the pieces after it
+local KEEP_FLAG = "globeKeep" -- (issue 4287) the drawing kept between opens: keepOn, part
+
+-- (globeKeep) what is drawn now: the whole drawing's key, and each kept piece with the key of all it shows
+local drawnKey: string? = nil
+local parts: { [string]: { key: string, gui: GuiObject? } } = {}
 
 -- (globeTidy, issue 3753) no result tile row; the shard shop sits above the pity bar on the roll cards' beige
 local function tidyOn(): boolean
@@ -893,6 +900,167 @@ local function clearOdds(s: Sizes, c: typeof(CLEAR.full), parent: Instance)
 	end
 end
 
+-- (globeKeep) Everything a value holds, as one string: equal strings draw the same piece.
+local function keyOf(value: any): string
+	if type(value) ~= "table" then
+		return tostring(value)
+	end
+	local out: { string } = {}
+	for name, each in value do
+		table.insert(out, `{name}={keyOf(each)}`)
+	end
+	table.sort(out)
+	return `\{{table.concat(out, ";")}}`
+end
+
+-- (globeKeep) Only the clear layout is kept; the old one is drawn whole each time, as before.
+local function keepOn(): boolean
+	return LiveFlags.isOn(KEEP_FLAG) and isClear()
+end
+
+-- (globeKeep) Draws the piece `name` into `parent` unless it already stands there with the same `key`. A nil key
+-- takes the piece away.
+local function part(name: string, key: string?, parent: Instance, draw: () -> ())
+	local was = parts[name]
+	if was and key == was.key then
+		return
+	end
+	if was and was.gui then
+		was.gui:Destroy()
+	end
+	parts[name] = nil
+	if key ~= nil then
+		draw()
+		parts[name] = { key = key, gui = parent:FindFirstChild(name) :: GuiObject? }
+	end
+end
+
+-- (globeKeep) What every piece reads beside the state: the screen, the player's text size and the looks behind a
+-- switch. When one changes, the whole window is drawn again.
+local function screenKey(s: Sizes, short: boolean, scale: number): string
+	return keyOf({
+		short,
+		scale,
+		s.button,
+		Kit.drawnSize(100),
+		tostring(shortTop()),
+		tostring(shortBottom()),
+		SureButton.isOn(),
+		tidyOn(),
+		shardFitOn(),
+		LiveFlags.isOn("rollNow"),
+		LiveFlags.isOn("barRound"),
+		GachaViewRules.oddsHead(),
+	} :: { any })
+end
+
+-- (globeKeep) The page `name` of the kept window, made the first time; the other page is hidden, not destroyed.
+local function page(name: string, holder: Frame, gap: number): Frame
+	for _, each in { "RollsPage", "OddsPage" } do
+		local other = holder:FindFirstChild(each) :: Frame?
+		if other then
+			other.Visible = each == name
+		end
+	end
+	local found = holder:FindFirstChild(name) :: Frame?
+	if found then
+		return found
+	end
+	local f = box(name, holder)
+	f.AutomaticSize = Enum.AutomaticSize.Y
+	f.Size = UDim2.fromScale(1, 0)
+	list(f, false, gap)
+	return f
+end
+
+-- The scroll the rolls, pity, shards and results stand in, under the chances, so the window stays on a phone's
+-- screen. Returns the frame its rows go into.
+local function bodyList(s: Sizes, parent: Instance): Frame
+	local scroll = Instance.new("ScrollingFrame")
+	scroll.Name = "Body"
+	scroll.LayoutOrder = 2
+	scroll.BackgroundTransparency = 1
+	scroll.BorderSizePixel = 0
+	scroll.ScrollBarThickness = 6
+	scroll.ScrollingDirection = Enum.ScrollingDirection.Y
+	scroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
+	scroll.CanvasSize = UDim2.new()
+	scroll.Size = UDim2.new(1, 0, 0, s.body)
+	scroll.Parent = parent
+	local body = box("Inside", scroll)
+	body.AutomaticSize = Enum.AutomaticSize.Y
+	body.Size = UDim2.new(1, -10, 0, 0)
+	list(body, false, s.gap).VerticalAlignment = Enum.VerticalAlignment.Top
+	-- (issue 3253) the roll cards are the list's first row and, before any roll, its last rows end at the list's
+	-- bottom: a 3 px outline needs room inside the scrolling list's edges, which clip it
+	local edge = Instance.new("UIPadding")
+	edge.PaddingTop, edge.PaddingBottom = UDim.new(0, LIST_EDGE), UDim.new(0, LIST_EDGE)
+	edge.Parent = body
+	return body
+end
+
+local function rollsStrip(s: Sizes, body: Instance): Frame
+	local rolls = strip("Rolls", body, 2, 0, s.gap)
+	rolls.AutomaticSize = Enum.AutomaticSize.XY
+	return rolls
+end
+
+-- (globeKeep) The clear layout, each piece drawn again only when what it shows changed.
+local function keptRefresh(s: Sizes, c: typeof(CLEAR.full), holder: Frame)
+	if oddsOpen then
+		local odds = page("OddsPage", holder, PAGE_GAP)
+		if odds:FindFirstChild("Odds") == nil then
+			clearOdds(s, c, odds) -- the same for everyone: drawn once
+		end
+		return
+	end
+	local rollsPage = page("RollsPage", holder, PAGE_GAP)
+	part("Top", state.bells, rollsPage, function()
+		clearTop(s, rollsPage)
+	end)
+	local scroll = rollsPage:FindFirstChild("Body")
+	local body: Frame = if scroll
+		then scroll:FindFirstChild("Inside") :: Frame
+		else bodyList(s, rollsPage)
+	local rolls = (body:FindFirstChild("Rolls") :: Frame?) or rollsStrip(s, body)
+	local robux = anyRobux()
+	for index, roll in state.rolls do
+		local key = keyOf({ roll, index, robux, s.width, isArmed(`roll{roll.size}`) } :: { any })
+		part(`Roll_{roll.size}`, key, rolls, function()
+			rollCard(roll, s, rolls, index)
+		end)
+	end
+	local tidy = tidyOn()
+	local shardArmed: { boolean } = {}
+	for index, item in state.featured do
+		shardArmed[index] = isArmed(`shard{item.id}`)
+	end
+	local shop = keyOf({ state.shards, state.featured, shardArmed } :: { any })
+	part("ShardsRow", shop, body, function()
+		clearShards(s, c, body, if tidy then 3 else 6)
+	end)
+	part("SureRow", state.sure, body, function()
+		clearPity(c, body, if tidy then 4 else 3)
+	end)
+	local got = if tidy or #state.results == 0 then nil else keyOf(state.results)
+	part("Results", got, body, function()
+		resultsRow(s, body)
+	end)
+end
+
+-- (globeKeep) A page comes up scrolled to its top, as a page drawn fresh does.
+local function toTop()
+	local holder = content
+	if holder == nil or not keepOn() then
+		return
+	end
+	for _, piece in holder:GetDescendants() do
+		if piece:IsA("ScrollingFrame") then
+			(piece :: ScrollingFrame).CanvasPosition = Vector2.zero
+		end
+	end
+end
+
 function GachaWindow.refresh()
 	local w, holder = window, content
 	if w == nil or holder == nil or not w.layer.Visible then
@@ -906,6 +1074,15 @@ function GachaWindow.refresh()
 	-- (phoneFill, issue 3239) the room's whole width on a phone: the roll cards share it
 	s.width = Window.phoneWidth(w, math.min(s.width, screen - SCREEN_MARGIN))
 	Window.fit(w, s.width, s.band, s.title, s.badge)
+	local clear = isClear()
+	local c = if short then CLEAR.short else CLEAR.full
+	local key = if keepOn() then screenKey(s, short, scale) else nil
+	if key ~= nil and key == drawnKey then
+		keptRefresh(s, c, holder)
+		return
+	end
+	drawnKey = key
+	parts = {}
 	for _, child in holder:GetChildren() do
 		if child:IsA("GuiObject") then
 			child:Destroy()
@@ -916,8 +1093,10 @@ function GachaWindow.refresh()
 		pad.PaddingTop, pad.PaddingBottom = UDim.new(0, s.pad), UDim.new(0, s.pad)
 		pad.PaddingLeft, pad.PaddingRight = UDim.new(0, s.pad), UDim.new(0, s.pad)
 	end
-	local clear = isClear()
-	local c = if short then CLEAR.short else CLEAR.full
+	if key ~= nil then
+		keptRefresh(s, c, holder)
+		return
+	end
 	if oddsOpen then
 		if clear then
 			clearOdds(s, c, holder)
@@ -931,29 +1110,8 @@ function GachaWindow.refresh()
 	else
 		chipsRow(s, holder)
 	end
-	-- the rolls, pity, shards and results scroll under the chances, so the window stays on a phone's screen
-	local scroll = Instance.new("ScrollingFrame")
-	scroll.Name = "Body"
-	scroll.LayoutOrder = 2
-	scroll.BackgroundTransparency = 1
-	scroll.BorderSizePixel = 0
-	scroll.ScrollBarThickness = 6
-	scroll.ScrollingDirection = Enum.ScrollingDirection.Y
-	scroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
-	scroll.CanvasSize = UDim2.new()
-	scroll.Size = UDim2.new(1, 0, 0, s.body)
-	scroll.Parent = holder
-	local body = box("Inside", scroll)
-	body.AutomaticSize = Enum.AutomaticSize.Y
-	body.Size = UDim2.new(1, -10, 0, 0)
-	list(body, false, s.gap).VerticalAlignment = Enum.VerticalAlignment.Top
-	-- (issue 3253) the roll cards are the list's first row and, before any roll, its last rows end at the list's
-	-- bottom: a 3 px outline needs room inside the scrolling list's edges, which clip it
-	local edge = Instance.new("UIPadding")
-	edge.PaddingTop, edge.PaddingBottom = UDim.new(0, LIST_EDGE), UDim.new(0, LIST_EDGE)
-	edge.Parent = body
-	local rolls = strip("Rolls", body, 2, 0, s.gap)
-	rolls.AutomaticSize = Enum.AutomaticSize.XY
+	local body = bodyList(s, holder)
+	local rolls = rollsStrip(s, body)
 	for index, roll in state.rolls do
 		rollCard(roll, s, rolls, index)
 	end
@@ -987,6 +1145,7 @@ end
 function GachaWindow.showOdds(on: boolean)
 	oddsOpen = on
 	GachaWindow.refresh()
+	toTop()
 end
 
 function GachaWindow.onRoll(fn: (size: number) -> ())
@@ -1019,13 +1178,14 @@ function GachaWindow.build(root: Instance): Frame
 		armed = nil
 		oddsOpen = false
 		GachaWindow.refresh()
+		toTop()
 	end)
 	local holder = box("Globe", w.body)
 	holder.AutomaticSize = Enum.AutomaticSize.Y
 	holder.Size = UDim2.fromScale(1, 0)
 	local pad = Instance.new("UIPadding")
 	pad.Parent = holder
-	list(holder, false, 10)
+	list(holder, false, PAGE_GAP)
 	content = holder
 	local camera = Workspace.CurrentCamera
 	if camera then

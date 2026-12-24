@@ -1,0 +1,1 @@
+- `globeKeep` (issue 4287): client only, needs `eventClear`. The Snow Globe window keeps its drawing between opens, so it opens and changes without building everything again. No look change; may go live with the next push once seen opening smoothly on dev.
