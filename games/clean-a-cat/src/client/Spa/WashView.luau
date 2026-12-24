@@ -626,6 +626,14 @@ function WashView.active(): boolean
 	return wash ~= nil
 end
 
+-- (switch introNoWash, issue 4166) Is the view held, on its way in or up? active() is false from "Put in tub" until
+-- the cover's swap (the glide in, up to about a second), and during the release grace nothing is up but a reason may
+-- hold it again: a scene that must never play over a wash (the Event Booth intro took the camera to the town's
+-- middle on the way in; Derek 2026-12-23) asks this instead.
+function WashView.wanted(): boolean
+	return wash ~= nil or entering or gliding ~= nil or next(held) ~= nil
+end
+
 -- A new character (a reset) starts with no view: the camera goes back at once and nothing holds it.
 player.CharacterAdded:Connect(function()
 	releaseTurn += 1

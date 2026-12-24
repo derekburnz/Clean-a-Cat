@@ -7,7 +7,9 @@
 -- tells the server with BellIntroSeen() as the scene begins, so a save sees it once. Skip, the end, a respawn or
 -- leaving each give the camera and walking back at once; the player is never stuck. Reduced Motion cuts instead of
 -- gliding. (switch introAfterRecap, issue 3879) It also waits for the wash results card: on its way, open, and a beat
--- after it closes, so it never covers the coin rows or Claim. No menu opens and nothing is bought or claimed here: the booth is only shown.
+-- after it closes, so it never covers the coin rows or Claim. (switch introNoWash, issue 4166) And while a wash is
+-- held or on its way in (WashView.wanted) or a scripted shot has the camera: the wash view is not "up" between "Put
+-- in tub" and the veil's swap, and the intro started there, over the minigame. No menu opens and nothing is bought or claimed here: the booth is only shown.
 -- The camera is this module's own small move, not WashCamera's: the wash scene narrows the view and blurs everything
 -- past the tub, and the booth stands 15 studs or more away.
 local Players = game:GetService("Players")
@@ -100,10 +102,18 @@ end
 local function calm(): boolean
 	local carrying = player:GetAttribute(CarryRules.ATTRIBUTE) ~= nil
 	local busy = player:GetAttribute(SudsRules.BOX_ATTRIBUTE) == true or playing
+	-- (switch introNoWash, issue 4166) a wash on its way in, or any scripted shot, also keeps the intro waiting
+	local camera = Workspace.CurrentCamera
+	local washing = BellIntroRules.washing(
+		LiveFlags.isOn(BellIntroRules.WASH_FLAG),
+		WashView.active(),
+		WashView.wanted(),
+		camera ~= nil and camera.CameraType == Enum.CameraType.Scriptable
+	)
 	return BellIntroRules.calm(
 		player:GetAttribute(BellIntroRules.ATTRIBUTE),
 		UI.anyWindowOpen(),
-		WashView.active(),
+		washing,
 		carrying,
 		busy
 	) and LiveFlags.isOn(BellIntroRules.FLAG) and not resultsUp()

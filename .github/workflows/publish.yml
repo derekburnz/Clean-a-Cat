@@ -55,6 +55,10 @@ on:
         description: "Live only: Derek's own words that say this may happen (for example: send it to live). A live run with this empty stops before it does anything"
         type: string
         default: ""
+      owner_skip_full_check:
+        description: "Live only, rare: Derek's own words that say THIS build may go live without the full check (a game breaking fix). Empty: a full check pass of the commit is required. The commit's quick check must still be green"
+        type: string
+        default: ""
   workflow_run:
     workflows: [check]
     types: [completed]
@@ -156,6 +160,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           COMMIT: ${{ github.event_name == 'workflow_dispatch' && inputs.commit || '' }}
           GO_AHEAD: ${{ github.event_name == 'workflow_dispatch' && inputs.owner_go_ahead || '' }}
+          SKIP_FULL: ${{ github.event_name == 'workflow_dispatch' && inputs.owner_skip_full_check || '' }}
         run: |
           if [ -z "$ROBLOX_PUBLISH_KEY" ]; then
             echo "::error::The repo secret ROBLOX_PUBLISH_KEY (or OWNER_KEY) is missing. Steps: docs/setup-guide.md step 8."
@@ -178,11 +183,26 @@ jobs:
           # (issue 2095), so live needs a full pass of this exact commit: the artifact check.yml keeps for it.
           if [ "$TARGET" = live ]; then
             full=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=full-check-passed-$COMMIT&per_page=5" --jq '[.artifacts[] | select(.expired | not)] | length' 2>/dev/null || echo 0)
-            if [ "${full:-0}" = 0 ]; then
+            if [ "${full:-0}" != 0 ]; then
+              echo "- Full check set passed on this commit (UI gate, line checks)" >> "$GITHUB_STEP_SUMMARY"
+            elif [ -n "$(printf '%s' "$SKIP_FULL" | tr -d '[:space:]')" ]; then
+              # (Derek 2026-12-23, a game breaking loading fix: "skip the full check for that build its game breaking
+              # so needs to push now") The owner's own words, written on the run, let one build go live without the
+              # full pass. The quick set (types, unit tests, rule checks) must still have passed on this exact commit.
+              quick=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/check.yml/runs?head_sha=$COMMIT&event=push&status=success&per_page=5" --jq '.workflow_runs | length' 2>/dev/null || echo 0)
+              if [ "${quick:-0}" = 0 ]; then
+                echo "::error::owner_skip_full_check is set, but no check run has passed on $COMMIT yet (the quick set a merge to main runs). Wait for it, then this again. Nothing was built or published."
+                exit 1
+              fi
+              echo "::warning::Live publish of $COMMIT WITHOUT a full check pass, on the owner's word. Run the full check on this commit now."
+              {
+                echo "- **No full check pass on this commit.** Skipped on the owner's word, as written on this run: $(printf '%s' "$SKIP_FULL" | tr -d '`<>|\r\n' | cut -c1-300)"
+                echo "- The quick check set passed on this commit. Run the full check on it now (Actions > check > Run workflow, commit $COMMIT)."
+              } >> "$GITHUB_STEP_SUMMARY"
+            else
               echo "::error::No full check pass for $COMMIT. Run Actions > check > Run workflow with commit $COMMIT (about 10 minutes), then this again. Nothing was built or published."
               exit 1
             fi
-            echo "- Full check set passed on this commit (UI gate, line checks)" >> "$GITHUB_STEP_SUMMARY"
           fi
           case "$TARGET" in
           live) universe=$LIVE_UNIVERSE_ID place=$LIVE_PLACE_ID ;;

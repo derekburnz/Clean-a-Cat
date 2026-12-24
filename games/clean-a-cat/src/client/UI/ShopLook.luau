@@ -465,7 +465,10 @@ local function hero(entry: StoreTabRules.Entry, page: Instance, ctx: Ctx, s: Siz
 	if edge then
 		edge.Thickness = 4
 	end
-	ShopMotion.shine(c, HERO_FILL, HERO_LIGHT)
+	-- (starterPlain, issue 4190) no light sweeps across the Starter Pack's card
+	if not (entry.kind == "starter" and ctx.isOn(StarterViewRules.PLAIN_FLAG)) then
+		ShopMotion.shine(c, HERO_FILL, HERO_LIGHT)
+	end
 	local inset = 10
 	local picSide = s.heroH - 2 * inset
 	local buyW = math.min(s.heroBuyW, math.floor(width * 0.3))

@@ -1,0 +1,1 @@
+- `barsMove` (issue 4183): needs barSpacing and barSpread on. Server only, no save change. May go live with the live push that carries it (standing OK).

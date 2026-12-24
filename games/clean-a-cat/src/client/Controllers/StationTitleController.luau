@@ -4,8 +4,9 @@
 -- rings; client only, fires nothing. With signClear (issue 3894) each name is its window's, and ten times a second a
 -- name that stands over a HUD piece or the top bar is hidden until it is clear. With teleportSpa (issue 4005) every
 -- name is hidden from the moment a window opens until the last one closes. With freePetSign (issue 4054) the free
--- pet sign's name is the loud "FREE PET!" while it still holds a gift for this player (FreePetSignRules.loud). With
--- freePetWait (issue 4180) the free pet stand's words follow what it still holds (FreePetSignRules.name).
+-- pet sign's name is the loud "FREE PET!" while it still holds a gift for this player (FreePetSignRules.loud).
+-- With titleStay (issue 4171) no name hides for a HUD piece or the top bar any more: the HUD draws over it by itself.
+-- With freePetWait (issue 4180) the free pet stand's words follow what it still holds (FreePetSignRules.name).
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
@@ -29,7 +30,7 @@ local CLEAR_SECONDS = 0.1
 local EVENT_FLAG = "christmasEvent" -- Winter Bells runs (BoothSignController)
 
 local named: { Model } = {} -- the stands whose name steps away at times (signClear, teleportSpa)
-local cleared = false -- signClear was on at the last look
+local cleared = false -- the names stepped away from HUD pieces at the last look (signClear on, titleStay off)
 local covered = false -- (teleportSpa) the names are hidden behind an open window now
 
 -- This player's free pet stand, from their Player attributes; nil before the player is known.
@@ -61,7 +62,12 @@ local function look()
 	local winter = LiveFlags.isOn(EVENT_FLAG)
 	local sign = LiveFlags.isOn(FreePetSignRules.FLAG)
 	local wait = LiveFlags.isOn(FreePetSignRules.WAIT_FLAG)
-	local kept = clear or covered or LiveFlags.isOn(TownMapRules.TELEPORT_FLAG)
+	-- (titleStay, issue 4171) the names keep their window's words but no longer hide for a HUD piece
+	local away = StationTitleViewRules.stepsAway(
+		on and clear,
+		LiveFlags.isOn(StationTitleViewRules.STAY_FLAG)
+	)
+	local kept = away or covered or LiveFlags.isOn(TownMapRules.TELEPORT_FLAG)
 	local found: { Model } = {}
 	local prefix = TownPropRules.NAME_PREFIX
 	for _, child in stations:GetChildren() do
@@ -89,11 +95,11 @@ local function look()
 				StationTitle.hide(model) -- (teleportSpa) one hung while a window is open
 			end
 		end
-		if cleared and not (on and clear) and not covered then
-			StationTitle.keepClear(model, nil) -- the switch went off: every name shows again
+		if cleared and not away and not covered then
+			StationTitle.keepClear(model, nil) -- the names stopped stepping away: every one shows again
 		end
 	end
-	named, cleared = found, on and clear
+	named, cleared = found, away
 end
 
 local function keepClear()

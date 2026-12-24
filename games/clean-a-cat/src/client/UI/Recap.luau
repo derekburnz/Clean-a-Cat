@@ -1387,7 +1387,11 @@ local function redraw()
 		else
 			RecapBeforeAfter.clear(p.stripTile)
 			p.stripTile.Size = UDim2.fromOffset(STRIP.tile, STRIP.tile)
-			Portraits.draw(recap.cat, recap.rarity, p.stripTile)
+			Portraits.wear(
+				Portraits.draw(recap.cat, recap.rarity, p.stripTile),
+				recap.cat,
+				recap.worn
+			)
 		end
 		drawStars(p.stripStars, recap.stars, STRIP.star, STRIP.starText, false, recap)
 		p.stripGot.Text = total
@@ -1510,7 +1514,7 @@ local function redraw()
 	else
 		RecapBeforeAfter.clear(p.tileBox)
 		p.tileBox.Size = UDim2.fromOffset(s.tile, s.tile)
-		Portraits.draw(recap.cat, recap.rarity, p.tileBox)
+		Portraits.wear(Portraits.draw(recap.cat, recap.rarity, p.tileBox), recap.cat, recap.worn)
 	end
 	Kit.shrinkToFit(p.name, s.name)
 	p.name.Text = RecapRules.nameOf(recap, LiveFlags.isOn) -- (recapDryWord) "Lilac Cloud", not "LilacCloud"

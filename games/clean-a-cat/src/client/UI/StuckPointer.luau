@@ -15,7 +15,10 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
-local StuckRules = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("StuckRules"))
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+local MainQuestRules = require(Shared:WaitForChild("MainQuestRules"))
+local StuckRules = require(Shared:WaitForChild("StuckRules"))
 
 local Comfort = require(script.Parent:WaitForChild("Comfort"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
@@ -41,6 +44,7 @@ type Parts = {
 	card: Frame,
 	cardScale: UIScale,
 	picture: Frame,
+	title: TextLabel,
 	say: TextLabel,
 	go: TextButton,
 }
@@ -124,6 +128,7 @@ function StuckPointer.show(button: GuiObject?, line: Line)
 	end
 	StuckPointer.hide()
 	target = button
+	p.title.Text = MainQuestRules.title(LiveFlags.isOn) -- (mainQuest, issue 4175) "Main Quest", else "Next goal"
 	p.say.Text = line.text
 	Icons.draw(line.picture, p.picture)
 	p.card.Visible = true
@@ -202,7 +207,7 @@ function StuckPointer.build(playerGui: Instance, onGo: () -> ())
 	title.TextSize = 18
 	title.TextColor3 = Kit.INK_SOFT
 	title.TextXAlignment = Enum.TextXAlignment.Left
-	title.Text = "Next goal"
+	title.Text = MainQuestRules.title(LiveFlags.isOn)
 	title.Parent = words
 	local say = Instance.new("TextLabel")
 	say.Name = "Say"
@@ -244,6 +249,7 @@ function StuckPointer.build(playerGui: Instance, onGo: () -> ())
 		card = card,
 		cardScale = cardScale,
 		picture = picture,
+		title = title,
 		say = say,
 		go = go,
 	}

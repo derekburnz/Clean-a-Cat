@@ -1,0 +1,1 @@
+- Give up always answers (giveUpSure, issue 4169): `shared/GiveUpRules.luau` (`answer`, `asksAgain`, `allowed` with `tutorialDone`, `RESEND_SECONDS`; spec `tests/specs/GiveUpRules.spec.luau`), `client/Controllers/ScrubController.luau` (`giveUp` names the cat and asks again), `server/Services/SpaService.luau` (`onGiveUp`: the "clear" answer), remote `RequestGiveUp(catId?)`.

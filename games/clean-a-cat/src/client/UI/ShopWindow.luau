@@ -766,6 +766,30 @@ local function drawInfo(p: Parts, s: Sizes, width: number)
 			infoKey = nil
 			redraw()
 		end)
+		-- The dim is 1.5 times the window's holder, so it runs past the screen's edges and under Roblox's top bar.
+		-- The button keeps to the window's own dim button (the screen below the top bar), else to the holder.
+		local windowLayer = p.holder.Parent
+		local windowDim = if windowLayer then windowLayer:FindFirstChild("Backdrop") else nil
+		local screenTap = if windowDim then windowDim:FindFirstChild("DimTap") else nil
+		local function keepOnScreen()
+			local own = dim.AbsoluteSize
+			if screenTap and screenTap:IsA("GuiObject") and own.X > 0 and own.Y > 0 then
+				local at = screenTap.AbsolutePosition - dim.AbsolutePosition
+				local size = screenTap.AbsoluteSize
+				dimTap.Position = UDim2.fromScale(at.X / own.X, at.Y / own.Y)
+				dimTap.Size = UDim2.fromScale(size.X / own.X, size.Y / own.Y)
+			else
+				dimTap.Position = UDim2.fromScale(1 / 6, 1 / 6)
+				dimTap.Size = UDim2.fromScale(1 / 1.5, 1 / 1.5)
+			end
+		end
+		dim:GetPropertyChangedSignal("AbsoluteSize"):Connect(keepOnScreen)
+		dim:GetPropertyChangedSignal("AbsolutePosition"):Connect(keepOnScreen)
+		if screenTap and screenTap:IsA("GuiObject") then
+			screenTap:GetPropertyChangedSignal("AbsoluteSize"):Connect(keepOnScreen)
+			screenTap:GetPropertyChangedSignal("AbsolutePosition"):Connect(keepOnScreen)
+		end
+		keepOnScreen()
 	end
 	local card = frame("Card", layer)
 	card.AnchorPoint = Vector2.new(0.5, 0.5)

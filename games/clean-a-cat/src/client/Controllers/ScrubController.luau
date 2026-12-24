@@ -247,6 +247,9 @@ type Visit = {
 	-- (recapDryWord, issue 3148) this cat sat on the Blow Dryer's stool, or (handDryer, issue 3177) the hand Blow
 	-- Dryer dried him in the tub; looks only, never sent or saved
 	dried: boolean?,
+	-- (bowInPictures, issue 4165) the bow this cat wears since the bow step ("BowMintDouble"), for the recap's clean
+	-- picture; looks only, never sent or saved. nil before the bow, for the kitten and with the switch off.
+	worn: string?,
 }
 
 type Args = { n: number, [number]: any }
@@ -269,6 +272,7 @@ ScrubController.walkChanged = Signal.new() :: Signal.Signal<boolean>
 -- customer's cat is mid wash, never the opening's kitten or a stray, and only once the first minutes are over.
 ScrubController.giveUpChanged = Signal.new() :: Signal.Signal<boolean, boolean>
 ScrubController.giveUpStill = false -- (washTidy) the last `still` it fired: walking is paused, the corner is free
+ScrubController.giveUpAsks = 0 -- (giveUpSure) counts the confirmed taps, so an old tap's resend stops for a newer one
 -- Fires (at, centre, head) while a finger or the mouse works on the cat: where it is, where the cat's middle and head
 -- are on the screen (GUI space, as InputObject.Position; nil when off screen), and (nil, nil, nil) when it lifts. The
 -- HUD draws the step's tool there (UI/HUD/HeldTool, switch toolCursor). Not for a gamepad, whose point is the middle.
@@ -4301,6 +4305,11 @@ local function chooseBow(v: Visit, cat: Cat, bowId: string)
 		showCamera(v, true)
 		ScrubController.snapSoon(v)
 	end
+	-- (bowInPictures) the bow he wears now, for his pictures: the model BowFit put on, else the colour picked
+	local BowWornRules = require(Shared:WaitForChild("BowWornRules"))
+	v.worn = if LiveFlags.isOn(BowWornRules.FLAG)
+		then (BowWornRules.worn(cat.model) or bowId)
+		else nil
 	Moments.BowChosen:Fire(cat.model, bowId)
 	report("RequestPickBow", v, bowId)
 end
@@ -4806,6 +4815,7 @@ local function onCatReady(
 	startCat(v, asset, seat, rawId, if kind and not mascot then DirtRules.clean(rawDirt) else nil)
 	v.slow = rawSlow == true -- (starterSlow) the server's call for this cat
 	v.dried = nil -- (recapDryWord) set again only if this cat sits on the dryer
+	v.worn = nil -- (bowInPictures) set again at this cat's bow step
 	if v.dry ~= nil then
 		-- (dryHold, issue 3327) a new cat while the last one's dry still waited: the dryer goes with him
 		v.dry = nil
@@ -4994,6 +5004,9 @@ local function onPhotoPaid(rawId: unknown, _coins: unknown, _total: unknown, raw
 	if recap ~= nil and v.arrived ~= nil then
 		recap.arrived = v.arrived -- (recapBeforeAfter) the client's own note, never from the network
 	end
+	if recap ~= nil and v.worn ~= nil then
+		recap.worn = v.worn -- (bowInPictures) the client's own note, never from the network
+	end
 	if recap ~= nil and LiveFlags.isOn(RecapRules.DRY_WORD_FLAG) then
 		recap.dried = v.dried == true -- (recapDryWord) the client's own note, never from the network
 	end
@@ -5142,7 +5155,26 @@ function ScrubController.giveUp()
 	if v == nil or v.cat == nil or not giveUpShown then
 		return
 	end
-	Remotes.event("RequestGiveUp"):FireServer()
+	local GiveUpRules = require(Shared:WaitForChild("GiveUpRules")) :: any
+	if not LiveFlags.isOn(GiveUpRules.SURE_FLAG) then
+		Remotes.event("RequestGiveUp"):FireServer()
+		return
+	end
+	-- (giveUpSure, issue 4169) the cat is named and the ask is sent again until the cat is gone: a lost or rate limited
+	-- ask left the cat in the tub with nothing said. A newer tap's asks take over from an older tap's.
+	local cat, id = v.cat, v.catId
+	local mine = (ScrubController.giveUpAsks or 0) + 1
+	ScrubController.giveUpAsks = mine
+	local function ask(triesLeft: number)
+		Remotes.event("RequestGiveUp"):FireServer(id)
+		task.delay(GiveUpRules.RESEND_SECONDS, function()
+			local same = ScrubController.giveUpAsks == mine and visit == v and v.cat == cat
+			if GiveUpRules.asksAgain(same, giveUpShown, triesLeft) then
+				ask(triesLeft - 1)
+			end
+		end)
+	end
+	ask(GiveUpRules.RESEND_TRIES)
 end
 
 -- Back into the close-up from a step out: the marker and the prompt go and the view comes back.

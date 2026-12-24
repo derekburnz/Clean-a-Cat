@@ -5,6 +5,13 @@
 -- star higher "x3". Back closes it; the green Fuse all sends the plan's sig. Nothing here decides a fuse: the server
 -- works the plan out again (PetService, FuseAllRules).
 --
+-- Switch fuseAllClear (issue 4196, Derek 2026-12-23: "make the fuse all menu better"; sizes and words in
+-- shared/FuseAllViewRules): one card per pet, not one per star step, so nine one star pets read "x9 > x1 at three
+-- stars" on one card; each card has the pet's name over a drawn green arrow and the pet that comes out on a gold
+-- round; every card is one size, as big as shows them all with no scroll, in rows from the top; the title, cards and
+-- buttons stand together in the middle of the room, not spread to its edges; Back is the small button and the green
+-- one says how many pets it fuses.
+--
 --   FuseAllPanel.build(body)            makes the panel once, hidden, over the window's body
 --   FuseAllPanel.show(plan)             fills it with `plan` (FuseAllRules.plan) and shows it; the same plan
 --                                       again keeps the list where it was scrolled
@@ -18,6 +25,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CrateRules = require(Shared:WaitForChild("CrateRules"))
 local FuseAllRules = require(Shared:WaitForChild("FuseAllRules"))
+local FuseAllViewRules = require(Shared:WaitForChild("FuseAllViewRules"))
+local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
@@ -33,6 +42,9 @@ local PAD = 12 -- design px inside the panel
 local GAP = 8 -- design px between its rows
 local ROW_GAP = 8 -- design px between the fuse cards
 local MIN_TAP = 44 -- real px
+local GOLD_RIM = Color3.fromHex("FFC94D") -- (fuseAllClear) the round under the pet that comes out
+local CLEAR_GAP = 10 -- (fuseAllClear) design px between the title, the cards and the buttons
+local CLEAR_BUTTONS = 520 -- (fuseAllClear) design px: the most the two buttons take across
 
 type Sizes = { title: number, row: number, pic: number, star: number, say: number, button: number }
 local FULL: Sizes = { title = 30, row = 72, pic = 56, star = 18, say = 24, button = 52 }
@@ -41,6 +53,8 @@ local SHORT: Sizes = { title = 26, row = 60, pic = 46, star = 16, say = 21, butt
 type Parts = {
 	panel: Frame,
 	head: Frame,
+	headList: UIListLayout,
+	buttonsList: UIListLayout,
 	title: TextLabel,
 	counts: TextLabel,
 	list: ScrollingFrame,
@@ -58,6 +72,7 @@ local sizes: Sizes = FULL
 local innerWidth = 600
 local tapScale = 1
 local confirmListeners: { (sig: string) -> () } = {}
+local clearKey = "" -- (fuseAllClear) the plan and look the cards were last drawn for
 
 local function frame(name: string, parent: Instance): Frame
 	local f = Instance.new("Frame")
@@ -86,9 +101,10 @@ local function petPic(
 	kind: string,
 	rarity: string,
 	star: number,
-	order: number
+	order: number,
+	look: { pic: number, star: number }?
 ): Frame
-	local s = sizes
+	local s = look or sizes
 	local pic = frame(`Pic{order}`, parent)
 	pic.LayoutOrder = order
 	pic.Size = UDim2.fromOffset(s.pic, s.pic)
@@ -151,6 +167,99 @@ local function drawRow(row: FuseAllRules.Row, order: number, parent: Instance)
 	)
 end
 
+-- (fuseAllClear) A green arrow pointing right, drawn from three bars: a shaft and a two bar head.
+local function drawArrow(parent: Instance, width: number, height: number)
+	local holder = frame("Arrow", parent)
+	holder.LayoutOrder = 2
+	holder.Size = UDim2.fromOffset(width, height)
+	local thick = math.max(5, math.floor(height * 0.3))
+	local long = math.floor(width * 0.5)
+	local head = math.floor(height * 0.72)
+	local tip = math.floor(width / 2 + long / 2)
+	local function bar(name: string, x: number, y: number, length: number, turn: number)
+		local one = frame(name, holder)
+		one.BackgroundTransparency = 0
+		one.BackgroundColor3 = Kit.gain()
+		one.AnchorPoint = Vector2.new(0.5, 0.5)
+		one.Position = UDim2.new(0, x, 0.5, y)
+		one.Size = UDim2.fromOffset(length, thick)
+		one.Rotation = turn
+		Kit.corner(one, UDim.new(0.5, 0))
+	end
+	bar("Shaft", tip - long / 2 - thick * 0.2, 0, long, 0)
+	-- each head bar's right end meets the other's at the tip
+	bar("Head1", tip - head * 0.354, -head * 0.354, head, 45)
+	bar("Head2", tip - head * 0.354, head * 0.354, head, -45)
+end
+
+-- (fuseAllClear) One card for one pet: what goes in, its name over the arrow, what the player ends up with.
+local function drawCard(
+	card: FuseAllViewRules.Card,
+	order: number,
+	parent: Instance,
+	tier: FuseAllViewRules.Tier
+)
+	local box = frame(`Fuse{order}`, parent)
+	box.LayoutOrder = order
+	box.BackgroundTransparency = 0
+	box.BackgroundColor3 = Kit.WHITE
+	Kit.corner(box, UDim.new(0, 14))
+	Kit.stroke(box, 3).Color = Kit.line()
+	local layout = Instance.new("UIListLayout")
+	layout.FillDirection = Enum.FillDirection.Horizontal
+	layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	layout.VerticalAlignment = Enum.VerticalAlignment.Center
+	layout.SortOrder = Enum.SortOrder.LayoutOrder
+	layout.Padding = UDim.new(0, FuseAllViewRules.SPACE)
+	layout.Parent = box
+	local look = { pic = tier.pic, star = tier.star }
+	local countW = FuseAllViewRules.countWidth(tier)
+	local at = 0
+	local function howMany(group: FuseAllViewRules.Group)
+		at += 1
+		local label = words(`Count{at}`, box, tier.say)
+		label.LayoutOrder = at
+		label.Size = UDim2.fromOffset(countW, tier.pic)
+		label.TextXAlignment = Enum.TextXAlignment.Left
+		label.Text = `x{group.count}`
+	end
+	for _, group in card.ins do
+		at += 1
+		petPic(box, card.kind, card.rarity, group.star, at, look)
+		howMany(group)
+	end
+	at += 1
+	local midW = FuseAllViewRules.midWidth(tier)
+	local mid = frame("Mid", box)
+	mid.LayoutOrder = at
+	mid.Size = UDim2.fromOffset(midW, tier.name + 4 + tier.say)
+	local midList = Instance.new("UIListLayout")
+	midList.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	midList.SortOrder = Enum.SortOrder.LayoutOrder
+	midList.Parent = mid
+	local name = words("Name", mid, tier.name)
+	name.LayoutOrder = 1
+	name.Size = UDim2.fromOffset(midW, tier.name + 4)
+	name.Text = card.kind
+	Kit.shrinkToFit(name, tier.name)
+	drawArrow(mid, midW, tier.say)
+	local rim = FuseAllViewRules.rimOf(tier)
+	for _, group in card.outs do
+		at += 1
+		local round = frame(`Out{at}`, box)
+		round.LayoutOrder = at
+		round.Size = UDim2.fromOffset(tier.pic + 2 * rim, tier.pic + 2 * rim)
+		round.BackgroundTransparency = 0
+		round.BackgroundColor3 = GOLD_RIM
+		Kit.corner(round, UDim.new(0.5, 0))
+		local pic = petPic(round, card.kind, card.rarity, group.star, at, look)
+		pic.AnchorPoint = Vector2.new(0.5, 0.5)
+		pic.Position = UDim2.fromScale(0.5, 0.5)
+		howMany(group)
+	end
+	box:SetAttribute("Says", FuseAllViewRules.says(card))
+end
+
 local function clearRows(list: ScrollingFrame)
 	for _, child in list:GetChildren() do
 		if child:IsA("GuiObject") then
@@ -159,12 +268,85 @@ local function clearRows(list: ScrollingFrame)
 	end
 end
 
+-- (fuseAllClear) The confirm with one card per pet. The cards take the largest look that shows them all, and the
+-- title, cards and buttons stand as one group in the middle of the panel.
+local function redrawClear(p: Parts, shown: FuseAllRules.Plan)
+	local short = sizes == SHORT
+	local titleSize = if short then 26 else 32
+	local saySize = if short then 21 else 26
+	local buttonH = math.max(if short then 46 else 56, math.ceil(MIN_TAP / tapScale))
+	local headH = titleSize + 6
+	local bodyW = innerWidth - 2 * PAD
+	local bodyH = p.panel.AbsoluteSize.Y / tapScale - 2 * PAD
+	if bodyH <= 0 then
+		bodyH = 300 -- not laid out yet: the panel's size signal draws it again
+	end
+	local cards = FuseAllViewRules.cards(shown)
+	local used, made = FuseAllViewRules.counts(cards)
+	local ins, outs = FuseAllViewRules.sides(cards)
+	-- the list's own padding (4 px a side) and its scroll bar
+	local roomW = bodyW - 16
+	local roomH = bodyH - headH - 2 * CLEAR_GAP - buttonH
+	local fit = FuseAllViewRules.fit(roomW, roomH - 8, #cards, ins, outs, short)
+	local listH = if fit.scrolls then roomH else fit.height + 8
+	local top = math.max(0, math.floor((bodyH - (headH + 2 * CLEAR_GAP + listH + buttonH)) / 2))
+
+	p.head.Position = UDim2.fromOffset(0, top)
+	p.head.Size = UDim2.new(1, 0, 0, headH)
+	p.headList.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	p.title.TextSize = titleSize
+	p.counts.TextSize = saySize - 2
+	p.counts.Text = FuseAllViewRules.sumWords(used, made)
+	p.list.Position = UDim2.fromOffset(0, top + headH + CLEAR_GAP)
+	p.list.Size = UDim2.new(1, 0, 0, listH)
+	p.list.CanvasSize = UDim2.fromOffset(0, if fit.scrolls then fit.height + 8 else 0)
+	p.grid.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	p.grid.FillDirectionMaxCells = fit.cols
+	p.grid.CellSize = UDim2.fromOffset(fit.cardW, fit.tier.card)
+	p.grid.CellPadding = UDim2.fromOffset(FuseAllViewRules.GAP, FuseAllViewRules.GAP)
+	local key = `{shown.sig}|{fit.tier.card}|{fit.cardW}`
+	if key ~= clearKey then
+		clearKey = key
+		clearRows(p.list)
+		for index, card in cards do
+			drawCard(card, index, p.list, fit.tier)
+		end
+	end
+
+	-- Back is the small one and Fuse the big green one, a clear gap apart, so a thumb does not mix them up
+	local across = math.min(roomW, CLEAR_BUTTONS)
+	local backW = math.floor(across * 0.3)
+	p.buttons.AnchorPoint = Vector2.zero
+	p.buttons.Position = UDim2.fromOffset(0, top + headH + 2 * CLEAR_GAP + listH)
+	p.buttons.Size = UDim2.new(1, 0, 0, buttonH)
+	p.buttonsList.Padding = UDim.new(0, 20)
+	p.back.Size = UDim2.fromOffset(backW, buttonH)
+	p.back.TextSize = saySize
+	p.go.Size = UDim2.fromOffset(across - backW - 20, buttonH)
+	p.goPic.Size = UDim2.fromOffset(buttonH - 14, buttonH - 14)
+	p.goWords.TextSize = saySize
+	p.goWords.Text = FuseAllViewRules.goWords(used)
+end
+
 local function redraw()
 	local p = parts
 	local shown = plan
 	if p == nil or shown == nil then
 		return
 	end
+	if LiveFlags.isOn(FuseAllViewRules.FLAG) then
+		redrawClear(p, shown)
+		return
+	end
+	clearKey = ""
+	p.head.Position = UDim2.fromOffset(0, 0)
+	p.headList.HorizontalAlignment = Enum.HorizontalAlignment.Left
+	p.grid.HorizontalAlignment = Enum.HorizontalAlignment.Left
+	p.grid.FillDirectionMaxCells = 0
+	p.buttons.AnchorPoint = Vector2.new(0, 1)
+	p.buttons.Position = UDim2.fromScale(0, 1)
+	p.buttonsList.Padding = UDim.new(0, 12)
+	p.goWords.Text = "Fuse all"
 	local s = sizes
 	local buttonH = math.max(s.button, math.ceil(MIN_TAP / tapScale))
 	local headH = s.title + 6
@@ -351,9 +533,18 @@ function FuseAllPanel.build(body: Instance): Frame
 		end
 	end)
 
+	-- (fuseAllClear) the cards' look follows the panel's height, which the window sets after its own redraw
+	panel:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+		if panel.Visible and plan ~= nil and LiveFlags.isOn(FuseAllViewRules.FLAG) then
+			redraw()
+		end
+	end)
+
 	parts = {
 		panel = panel,
 		head = head,
+		headList = headList,
+		buttonsList = row,
 		title = title,
 		counts = counts,
 		list = list,

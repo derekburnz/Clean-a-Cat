@@ -27,6 +27,7 @@ local Preload = {}
 Preload.FLAG = PreloadRules.FLAG
 Preload.WARM_SECONDS = PreloadRules.WARM_SECONDS
 
+local began = os.clock() -- the client's start
 local started = false
 local fetched: { [string]: boolean } = {} -- (windowPreload) ids already asked for, so none is fetched twice
 
@@ -127,6 +128,32 @@ function Preload.cats(cards: { { cat: string, dirt: number? } })
 	end
 end
 
+-- (skipNow, issue 4178) Yields until the world has had its turn at Roblox's downloads (PreloadRules.worldHad), so the
+-- player's spa is not drawn late behind hundreds of menu pictures.
+local function worldFirst()
+	local loadedAt: number? = nil
+	while true do
+		local now = os.clock()
+		-- a place that cannot say (a test place) counts as loaded with nothing left, as AdHold does
+		local known, said = pcall(function(): boolean
+			return game:IsLoaded()
+		end)
+		local loaded = not known or said == true
+		if loaded and loadedAt == nil then
+			loadedAt = now
+		end
+		local read, size = pcall(function(): any
+			return (ContentProvider :: any).RequestQueueSize
+		end)
+		local queue: any = if known and read then size else 0
+		local since = if loadedAt then now - loadedAt else nil
+		if PreloadRules.worldHad(loaded, queue, since, now - began) then
+			return
+		end
+		task.wait(0.1)
+	end
+end
+
 -- Starts the preload once, in the background, after the switches are read. Does nothing with the switch off.
 function Preload.start()
 	if started then
@@ -154,6 +181,9 @@ function Preload.start()
 			Preload.WARM_SECONDS
 		)
 		PictureReady.wait(PreloadRules.HUD_ALONE) -- (hudReady) the HUD's own pictures first, with nothing beside them
+		if LiveFlags.isOn(PreloadRules.NOW_FLAG) then
+			worldFirst() -- (skipNow) then the world, then the menus' pictures
+		end
 		local labels: { Instance } = {}
 		-- the cats in play, the commonest first: PreloadRules.CATS of them load ahead, the rest when first drawn
 		local prefer: { string } = {}

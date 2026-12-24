@@ -142,7 +142,10 @@ local function check(player: Player, clock: number)
 		return
 	end
 	local guide = GuideRules.clean(save.guide)
-	local current = if guide.at > GuideRules.VARIETY_BASE then GuideRules.stepAt(guide.at) else nil
+	-- under the switches: (indexEarly) the gift hunt and the Index goal trade places
+	local current = if guide.at > GuideRules.VARIETY_BASE
+		then GuideRules.stepNow(guide.at, LiveFlags.isOn)
+		else nil
 	local id = if current then current.id else nil
 	local feet = feetOf(player)
 	local more = GoalVarietyRules.clean((save :: any).goalMore)

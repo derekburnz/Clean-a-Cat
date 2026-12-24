@@ -53,6 +53,9 @@ LoadingScreenRules.CREEP_TOP = 0.98 -- (saveCreep) the share a held percent cree
 LoadingScreenRules.CREEP_SECONDS = 10 -- (saveCreep) how slowly it creeps: about two thirds of the way in this long
 LoadingScreenRules.SLOW_SAVE_SECONDS = 5 -- (saveCreep) a save slower than this is noted in the output
 LoadingScreenRules.FAST_FLAG = "joinFast"
+-- (skipNow, issue 4178; Derek 2026-12-23: "IF SKIPPING loading screen at start nothing loads") Skip also ends the wait
+-- the screen was covering: the HUD's buttons show at once (HUD/PictureReady.skip). The rest is PreloadRules.NOW_FLAG.
+LoadingScreenRules.NOW_FLAG = "skipNow"
 LoadingScreenRules.FAST_SETTLE = 1 -- (joinFast) seconds the screen stays once the save and the game are in
 
 -- (saveWait) Whether the screen starts before the save is known: the switch on and Visits not set yet.

@@ -32,7 +32,7 @@ The biggest step up in the first game's videos was filming inside the game's rea
 ### The look that worked (owner's notes from the first game)
 - **Narrator:** one cute, cosy character in every video, with simple faces that change with the line (bored on a flat line, ^ ^ and a big red smile on a win, a gasp on a surprise). No blush.
 - **World:** a deep blue sky, clouds, a busy town or the game's own map, a few townsfolk standing about. No grey sky, no empty flat ground.
-- **Voice:** `am_adam` +4 semitones with a light wobble, a little louder than the music, and half a second before the first word so the opening line is heard.
+- **Voice:** Derek's pick of 2026-12-23 is "adam clean": `am_adam` raised 3 semitones by playback rate alone, pace 1.17, misaki phonemes, no wobble and no compressor (`../videos/engine/voice6.py`, [trend voice notes](../trend-voice-2026-12-23.md)). `src/kokoro_voice.py` here still makes the older sound (+4 semitones with a wobble), so voice a new story with `voice6.py`. Keep the voice a little louder than the music, and half a second before the first word so the opening line is heard.
 
 ## The folder layout the tools expect
 ```

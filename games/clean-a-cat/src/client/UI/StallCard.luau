@@ -79,12 +79,14 @@ export type Tile = {
 	short: string?, -- its one short line: "+20% tips", "Random pet"
 	off: string?, -- a kit's true saving: "29% off!"
 	odds: { OddRow }?, -- a random item's odds list, behind its Odds button
+	free: boolean?, -- (marketFree, issue 4172) the free first item: a gift on a green FREE button, taken by one tap
 }
 export type State = { next: string, tiles: { Tile }, grid: boolean?, trim: boolean? }
 
 local CLOCK_ICON = "Clock"
 local COIN_ICON = "Coins"
 local TICK_ICON = "Check"
+local GIFT_ICON = "Gift"
 local SCREEN_MARGIN = 64
 local MIN_TAP = 48 -- real px
 local ARM_SECONDS = 4 -- a price tapped once stays a tick this long
@@ -349,6 +351,20 @@ local function buyButton(t: Tile, s: Sizes, card: Instance, order: number)
 			"Says",
 			if (t.left or 1) <= 0 then "All bought, new stock soon" else "Yours already"
 		)
+		return
+	end
+	if t.free then
+		-- (marketFree) nothing is paid, so one tap takes it; a gift and FREE on the green of every claim
+		local gift = picButton("Free", GIFT_ICON, t.priceText, s, card, GREEN_TOP, GREEN_BOTTOM)
+		gift.LayoutOrder = order
+		gift:SetAttribute("Says", `Take {t.say}, free`)
+		gift.Activated:Connect(function()
+			if BuyGuard.take(`stallBuy:{t.slot}`) then
+				for _, fn in buyListeners do
+					task.spawn(fn, t.slot)
+				end
+			end
+		end)
 		return
 	end
 	local sure = armed == t.slot and os.clock() - armedAt < ARM_SECONDS
