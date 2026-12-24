@@ -1330,11 +1330,15 @@ local function keepOnScreen(w: Window)
 		local cardTop = layerTop + layerH / 2 + shift * scale - cardH / 2
 		local above = cardTop - (if tucked then 0 else overhangNow * scale) - top - BIG_EDGE
 		local below = bottom - (cardTop + cardH) - BIG_EDGE
-		local room = math.floor(2 * math.min(above, below) / scale)
+		-- (windowSteady, issue 4261) WIDE_NOISE: a room of exactly 2 (a phone's Pets, 0.75 px above its X at scale
+		-- 0.75) read under the open's pop came back as 1.9999999 and floored to 1, under the least step, so the list
+		-- was grown a frame late: 248 px on the pop's first frame, 250 after
+		local room = math.floor(2 * math.min(above, below) / scale + WIDE_NOISE)
 		if pinnedBottom then
 			-- (tabRowStill) the top edge stays: the card grows down, to the group's tallest tab's bottom at most, and
 			-- no more than it would from its middle (a window still sliding in has less room than it will have)
-			room = math.min(room, math.floor((pinnedBottom - (cardTop + cardH)) / scale))
+			room =
+				math.min(room, math.floor((pinnedBottom - (cardTop + cardH)) / scale + WIDE_NOISE))
 			if LiveFlags.isOn(Window.FIRST_FLAG) then
 				-- (tabRowFirst, issue 2868) its top edge stays, so it grows down only: the room below, not twice the
 				-- smaller side (a card hung near the top had none above and could not grow back to the tallest tab)
