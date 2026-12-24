@@ -13,15 +13,15 @@ The page, shoot, voice and mix scripts are in [engine/](engine/README.md), once 
 ## The log, one line per script
 Add a line when a script is written, before it is filmed. Search this table before writing a new script.
 
-| Date | Video | Hook shape | First line | State on 2026-12-23 |
+| Date | Video | Hook shape | First line | State on 2026-12-24 |
 |---|---|---|---|---|
-| 2026-12-22 | [wash-the-muddy-cat](wash-the-muddy-cat/script.md) | Before and after | Can we get this cat clean? | Draft |
-| 2026-12-22 | [which-cat-first](which-cat-first/script.md) | Head to head | Which cat do you wash first? | Draft |
-| 2026-12-22 | [christmas-box](christmas-box/script.md) | The reveal | Who is hiding in the box? | Draft |
+| 2026-12-22 | [wash-the-muddy-cat](wash-the-muddy-cat/script.md) | Before and after | Can we get this cat clean? | Not used (first round, replaced by the three stories below) |
+| 2026-12-22 | [which-cat-first](which-cat-first/script.md) | Head to head | Which cat do you wash first? | Not used (first round, replaced by the three stories below) |
+| 2026-12-22 | [christmas-box](christmas-box/script.md) | The reveal | Who is hiding in the box? | Not used (first round, replaced by the three stories below) |
 | 2026-12-22 | [the-muddiest-cat](the-muddiest-cat/script.md) | The biggest | The muddiest cat in town walked into my spa, and everybody ran away! | Posted 2026-12-22 |
-| 2026-12-22 | [ember-hates-baths](ember-hates-baths/script.md) | The biggest | This cat got kicked out of every bath in town! | Queued in Buffer, 2026-12-23 |
+| 2026-12-22 | [ember-hates-baths](ember-hates-baths/script.md) | The biggest | This cat got kicked out of every bath in town! | Posted 2026-12-23 |
 | 2026-12-22 | [the-present-that-sneezed](the-present-that-sneezed/script.md) | Cold open | Somebody left a present outside my spa, and it sneezed! | Queued in Buffer, 2026-12-24 |
-| 2026-12-23 | [four-years-no-bath](four-years-no-bath/script.md) | Before and after | This cat has not had a bath in four years. | Queued in Buffer, 2026-12-23 and 26 |
+| 2026-12-23 | [four-years-no-bath](four-years-no-bath/script.md) | Before and after | This cat has not had a bath in four years. | Posted 2026-12-23, YouTube queued 2026-12-26 |
 | 2026-12-23 | [guess-the-word](guess-the-word/script.md) | A guess, with before and after under it | Guess the word under this mud. | Not used (Derek: "mid") |
 | 2026-12-23 | [pink-cat-close-up](pink-cat-close-up/script.md) | Before and after, finished cat first | pov: you found the cat washing game on Roblox | Queued in Buffer, 2026-12-26 and 27 |
 | 2026-12-23 | [ember-heater](ember-heater/script.md) | Cold open, with a reveal | My whole spa froze. | Queued in Buffer, 2026-12-28 |

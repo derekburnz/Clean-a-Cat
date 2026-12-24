@@ -1,0 +1,9 @@
+# Switches that are ON in dev and stay off in live on purpose (issue 4247).
+#
+# tools/opencloud/versions.sh reads this: a switch named here does not count as a gap between dev and live, and the
+# line lists it apart ("dev only on purpose"). Everything else that is on in dev and not in live is something live
+# still lacks. One switch per line, the reason after a "#". Nothing here changes a switch.
+
+starterAlways    # dev only: the Starter Pack always shows on dev so Derek can test it; the server ignores it on live (issue 1258)
+ownerTest        # dev only: Buy grants with no Robux for the group's owner on dev; never on live (issue 1397)
+figureWatch      # a measuring tool for tools/opencloud/figure-watch.sh (issue 1579)
