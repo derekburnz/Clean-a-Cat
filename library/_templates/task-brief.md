@@ -20,8 +20,9 @@ Claim it with claim.sh first. Never wait for Derek: go with your recommendation.
 Shared folder files go in work/<N>-<name>/ only, never its top level.
 Screenshots only if this issue is about looks. No mid-task messages unless truly blocked (one line to the coordinator).
 Finish: prepush.sh passes, PR open ready for review with "Closes #<N>". Send the Review-QA thread one line with the
-PR number (not for a plain documents PR). Do not wait for checks, review or merge: Review-QA does that. Send the coordinator one batched end report (PR, result in a line, problems, decisions for
-Derek with your pick), then resolve this thread. A CHANGES NEEDED message reopens it: fix, push, resolve again.
+PR number (not for a plain documents PR). Review-QA reviews and arms the merge. Stay with the PR until it merges: a conflict, red check or CHANGES NEEDED
+is yours to fix. Then send the coordinator one batched end report (PR, result in a line, problems, decisions for
+Derek with your pick) and resolve this thread at once.
 ```
 
 ## Lasting thread variant (Review-QA or Sync-Agent, daily fresh start)

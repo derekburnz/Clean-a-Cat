@@ -59,7 +59,7 @@ An area's row count is held by the script: `python3 -I library/_tools/vault.py s
 | [state-not-carried](recurring/state-not-carried.md) | gameplay, ui | 30 verdicts |
 | [public-repo-leaks](recurring/public-repo-leaks.md) | all | 12 verdicts |
 | [store-sale-mistakes](recurring/store-sale-mistakes.md) | tools, growth | 5+ cases |
-| [shared-folder-top-level](recurring/shared-folder-top-level.md) | all | 3 asks from Derek |
+| [shared-folder-top-level](recurring/shared-folder-top-level.md) | all | 5 asks from Derek |
 | [button-shows-from-afar](recurring/button-shows-from-afar.md) | ui, gameplay | 2 asks from Derek |
 | [off-switch-still-costs](recurring/off-switch-still-costs.md) | ui, motion-fx | 3+ PRs |
 | [stray-or-cut-files](recurring/stray-or-cut-files.md) | all | 6+ PRs |
@@ -71,15 +71,18 @@ An area's row count is held by the script: `python3 -I library/_tools/vault.py s
 | [world-button-reach](recurring/world-button-reach.md) | ui, gameplay | 3 issues, 2 asks from Derek |
 | [station-ring-broken](recurring/station-ring-broken.md) | gameplay, ui, model | 4 issues |
 | [camera-in-walls](recurring/camera-in-walls.md) | motion-fx, model, gameplay | 2 asks from Derek |
-| [fix-did-not-hold](recurring/fix-did-not-hold.md) | all code and look work | 17 asks Derek repeated |
+| [fix-did-not-hold](recurring/fix-did-not-hold.md) | all code and look work | 20 asks Derek repeated |
 | [menus-slow-over-time](recurring/menus-slow-over-time.md) | ui, motion-fx | 2 issues, 1 ask from Derek |
+| [pop-up-shown-twice](recurring/pop-up-shown-twice.md) | ui, gameplay, motion-fx | 5 asks from Derek |
+| [save-mark-in-cleaned-table](recurring/save-mark-in-cleaned-table.md) | gameplay | 2 PRs |
 
-"Seen" counts come from the 181 CHANGES NEEDED verdicts on PRs (2026-11-23 to 2026-12-11) and the 1,211 issue titles, read on 2026-12-11.
+"Seen" counts come from the 181 CHANGES NEEDED verdicts on PRs (2026-11-23 to 2026-12-11) and the 1,211 issue titles, read on 2026-12-11. The repeat pass of 2026-12-24 (issue 4245, [write up](../../docs/reviews/2026-12-24-repeat-pass.md)) read the next 47 verdicts, 709 issues and Derek's chat since 2026-12-22, and added the last two pages.
 
 ## Keeping it current
 - **Derek states a preference** (new or said again): the thread that hears it adds one dated line to the matching preferences page in its PR. If he had to say it twice, it also gets a check line in [checks.md](checks.md).
 - **Review-QA writes CHANGES NEEDED** for a reason that has a page here: add the PR number to that page's Seen line in its next status PR. A reason seen twice with no page gets a new page and a checks line. **Script first (issue 4236):** a correction seen twice gets a script line when a script can catch it, in `games/clean-a-cat/tools/vault-checks.sh` (or a lint rule), with a case in its `--selftest`, a failure message that names the fix and a replay over the last 100 merges showing no red; the checks line is then marked Scripted. It gets a checks line alone only when no script can catch it. A reader forgets; a script does not.
 - **Every night** `vault-nightly.yml` reads the day's CHANGES NEEDED verdicts, the quoted Owner's words of new issues and the dated lines of the memory copy, matches each to a page and opens (or comments on) one issue "Vault nightly update" (label qa). Review-QA folds it in the next day: `python3 -I library/_tools/vault.py nightly --days <n> --write` adds the matched PR numbers to the Seen lines and writes the rest to [inbox](inbox.md); it sorts the inbox (rules there) and opens a docs PR that closes the issue. It is routine upkeep: steps in skill `routine-upkeep`, no new issue. The run never pushes: a run on GitHub's own token cannot start the required checks.
+- **Every week, the repeat pass** (skill `repeat-pass`, routine upkeep, issue 4245): one thread reads what the nightly run cannot, Derek's own chat and the causes behind a week of verdicts and repeat asks, and puts each repeat in the place that stops it: a script (filed as an issue), a check line here, a rule, or project memory for what only the coordinator can change. It also checks that this net still catches things: verdicts the nightly run did not match, pages whose count has not moved.
 - **Every new issue** gets one comment from `vault-issue.yml` listing the checks lines and preferences pages for its area, plus any page whose words it uses (for a preferences page: the pages its subject calls for, as above); the comment updates when the issue is edited. Try it on any issue: `python3 -I library/_tools/vault.py issue <N>`.
 - **Page properties.** Both jobs find pages by their Obsidian properties: `areas` (area labels the page covers, or `all`; on a preferences page the areas that always read it, which may be none) and `match` (lower-case words or phrases from verdicts and issues; on a preferences page its subject words, whole words only). A new page needs both, and a checks line that links it; `python3 -I library/_tools/vault.py selftest` fails without them. When a verdict lands in the inbox although a page fits, add its words to that page's `match`.
 - **A page whose check has not failed for two weeks,** or that a tool now enforces, is removed in a small docs PR with a line here. Removed: gate-scene-leaves-switch-on (PR 2856 makes the UI gate put every switch back after each scene file, 2026-12-10).

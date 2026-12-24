@@ -11,7 +11,7 @@ match: ["overlap", "clips", "clipped", "clipping", "cut off", "cuts off", "iphon
 
 **Keeps happening:** The most common bug Derek files: titles cut off on iPhone 7, badges over portraits, rows colliding, cards cut off, things under side buttons or the thumbstick.
 
-**Seen:** Issues 1038, 1182, 1256, 1462, 1575, 1598, 1859, 1889, 2484, 2310, 2383; about 48 issue titles. Nightly: PRs 2701 (2026-12-11).
+**Seen:** Issues 1038, 1182, 1256, 1462, 1575, 1598, 1859, 1889, 2484, 2310, 2383; about 48 issue titles. Nightly: PRs 2701 (2026-12-11). Nightly: PRs 3104, 3524, 3533, 3535 (2026-12-24).
 
 **Check:** Run the gate scene for the screen at all sizes (`node uigate.mjs --sizes $(node uigate.mjs --gated --list | paste -sd,) --scene <Name>`), then the `--screens` prepush. Look at the smallest phone with chat open and in landscape. Tap targets 44 real px or more. Longest text in each label.
 
