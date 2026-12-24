@@ -101,27 +101,36 @@ return function()
 			expect(stock.items[2].free).to.equal(nil)
 		end)
 
-		it("keeps the taken mark through a save clean and drops junk", function()
-			expect(GoalVarietyRules.freeTaken(nil)).to.equal(false)
-			expect(GoalVarietyRules.freeTaken({ free = 1 })).to.equal(false)
-			expect(GoalVarietyRules.freeTaken({ free = true })).to.equal(true)
-			local kept = GoalVarietyRules.clean({ free = true, stands = { Stall = true } })
-			expect(kept.free).to.equal(true)
-			expect((kept.stands :: any).Stall).to.equal(true)
+		it("keeps the taken mark out of goalMore, where an old server would drop it", function()
+			local kept: any = GoalVarietyRules.clean({ free = true, stands = { Stall = true } })
+			expect(kept.free).to.equal(nil)
 		end)
 
 		it("ends the Market goal by the take, not by arriving, only with the switch on", function()
 			local visited = { stands = { Stall = true } }
-			local taken = { stands = { Stall = true }, free = true }
-			expect(GoalVarietyRules.state(visited, without(TownStallRules.FREE_FLAG)).visitStall).to.equal(
+			local off = without(TownStallRules.FREE_FLAG)
+			expect(GoalVarietyRules.state(visited, off).visitStall).to.equal(true)
+			expect(GoalVarietyRules.state(visited, all).visitStall).to.equal(false)
+			expect(GoalVarietyRules.state(visited, all, true).visitStall).to.equal(true)
+			-- junk is not a take, and a mark inside goalMore is not read
+			expect(GoalVarietyRules.state(visited, all, 1).visitStall).to.equal(false)
+			expect(GoalVarietyRules.state({ free = true }, all).visitStall).to.equal(false)
+			-- taken before ever standing at the goal: done as well
+			expect(GoalVarietyRules.state(nil, all, true).visitStall).to.equal(true)
+			-- the other stands are untouched
+			expect(GoalVarietyRules.state({ stands = { Board = true } }, all, true).visitBoard).to.equal(
 				true
 			)
-			expect(GoalVarietyRules.state(visited, all).visitStall).to.equal(false)
-			expect(GoalVarietyRules.state(taken, all).visitStall).to.equal(true)
-			-- taken before ever standing at the goal: done as well
-			expect(GoalVarietyRules.state({ free = true }, all).visitStall).to.equal(true)
-			-- the other stands are untouched
-			expect(GoalVarietyRules.state({ stands = { Board = true } }, all).visitBoard).to.equal(
+		end)
+
+		it("survives an old server marking a stand after the take", function()
+			-- what GoalVarietyService.mark does on any build: goalMore rewritten through clean
+			local save: any = { marketFree = true, goalMore = { stands = { Stall = true } } }
+			local more: any = GoalVarietyRules.clean(save.goalMore)
+			more.stands.Board = true
+			save.goalMore = more
+			expect(save.marketFree).to.equal(true)
+			expect(GoalVarietyRules.state(save.goalMore, all, save.marketFree).visitStall).to.equal(
 				true
 			)
 		end)
@@ -153,12 +162,14 @@ return function()
 			local at = marketAt()
 			local waiting = { at = at, count = 0 }
 			local visited = owned({ stands = { Stall = true } })
-			local before = GoalVarietyRules.state(visited.goalMore, all)
 			local state = GuideRules.state(visited)
-			state.visitStall = before.visitStall
+			state.visitStall =
+				GoalVarietyRules.state(visited.goalMore, all, visited.marketFree).visitStall
 			expect(#GuideRules.settle(waiting, state, all, false)).to.equal(0)
 			expect(waiting.at).to.equal(at)
-			state.visitStall = GoalVarietyRules.state({ free = true }, all).visitStall
+			visited.marketFree = true
+			state.visitStall =
+				GoalVarietyRules.state(visited.goalMore, all, visited.marketFree).visitStall
 			local done = GuideRules.settle(waiting, state, all, false)
 			expect(done[1].id).to.equal(GoalVarietyRules.MARKET_STEP)
 			expect(done[1].coins).to.equal(30)

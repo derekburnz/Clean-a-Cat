@@ -241,7 +241,7 @@ end
 
 -- (switch marketFree, issue 4172; Derek 2026-12-23: "for the go to market goal add a get item from market (make first
 -- item a scripted free one)") A player's first Market item is free and always the same: the Wash Kit, nothing random.
--- While the save has not taken it (save.goalMore.free, GoalVarietyRules) the stock the server sends starts with one
+-- While the save has not taken it (the save's top level marketFree) the stock the server sends starts with one
 -- more card in slot FREE_SLOT at no coins, and BuyStallItem(FREE_SLOT, window) gives it, once per player for good.
 -- Only on the stock stall, and only while kits are in the game (spaSupplies). The goal "Visit the Market" then reads
 -- "Get a free Market item" and is done by taking it (GuideRules.MARKET_FREE).

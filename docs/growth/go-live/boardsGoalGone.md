@@ -1,0 +1,1 @@
+- `boardsGoalGone` (issue 4185): needs guideQuest and goalVariety. No remote or save change; an old server still shows the goal. The funnel goals_v1 sends its step visit_top_players with the next goal done, as for any goal that is passed. May go live with the next push.

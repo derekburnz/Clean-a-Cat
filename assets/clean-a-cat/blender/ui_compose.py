@@ -120,6 +120,9 @@ def finish(raw_path, out_dir):
     elif name.startswith("portrait_PetWhole_"):     # a whole pet inside its round frame, outlined all round
         plain = _in_circle(im, PORTRAIT)
         inked = _inked(plain, open_bottom=False)
+    elif name.startswith("bowworn_"):               # a bow as worn (#4165): kept as framed, because the game places it
+        plain = _square(im, ICON, trim=False)       # by where the render put its BowSlot (BowWornPlaces.luau)
+        inked = _inked(plain, open_bottom=False)
     elif is_portrait:
         plain = _square(im, PORTRAIT, trim=False)
         inked = _inked(plain, open_bottom=True)
@@ -160,7 +163,7 @@ def sheet(done, path):
 def main(argv):
     raw_dir, out_dir = argv[0], argv[1]
     os.makedirs(out_dir, exist_ok=True)
-    names = sorted(f for f in os.listdir(raw_dir) if f.endswith(".png") and f.startswith(("portrait_", "icon_", "shop_", "pin_")))
+    names = sorted(f for f in os.listdir(raw_dir) if f.endswith(".png") and f.startswith(("portrait_", "icon_", "shop_", "pin_", "bowworn_")))
     done = [finish(os.path.join(raw_dir, f), out_dir) for f in names]
     print(f"ui: {len(done)} pictures in {out_dir}")
     if len(argv) > 2:

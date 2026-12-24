@@ -11,7 +11,8 @@
 --   * Crates: GuideRules counts the crates a player opens (the "crate" fact).
 -- What a player did is saved in save.goalMore ({ gift = true, stands = { Stall = true } }); nothing here costs Robux.
 --   * (switch marketFree, issue 4172) The Market goal is done by taking the Market's free first item, not by arriving:
---     save.goalMore.free, set by TownStallService. MARKET_STEP is that goal's id.
+--     the save's top level marketFree, set by TownStallService (not in goalMore: an old server's clean would drop it).
+--     MARKET_STEP is that goal's id.
 -- Pure, so tests/specs/GoalVarietyRules.spec.luau covers it.
 local LiveFlags = require(script.Parent:WaitForChild("LiveFlags"))
 local TownStallRules = require(script.Parent:WaitForChild("TownStallRules"))
@@ -63,7 +64,7 @@ function GoalVarietyRules.standOf(id: string?): Stand?
 	return nil
 end
 
-export type More = { gift: boolean?, stands: { [string]: boolean }?, free: boolean? }
+export type More = { gift: boolean?, stands: { [string]: boolean }? }
 
 GoalVarietyRules.MARKET_STEP = "visitStall"
 
@@ -76,9 +77,6 @@ function GoalVarietyRules.clean(raw: unknown): More
 	local data = raw :: { [string]: unknown }
 	if data.gift == true then
 		out.gift = true
-	end
-	if data.free == true then
-		out.free = true -- (marketFree) the Market's free first item is taken
 	end
 	local stands = data.stands
 	if type(stands) == "table" then
@@ -93,21 +91,21 @@ function GoalVarietyRules.clean(raw: unknown): More
 	return out
 end
 
--- Whether a save's goalMore says the Market's free first item is taken.
-function GoalVarietyRules.freeTaken(raw: unknown): boolean
-	return GoalVarietyRules.clean(raw).free == true
-end
-
 -- Which goal ids hold for a save's goalMore (the state steps of GuideRules.state). `isOn` reads the switches (left
--- out, LiveFlags does): with marketFree in the game the Market goal holds once the free item is taken.
-function GoalVarietyRules.state(raw: unknown, isOn: ((string) -> boolean)?): { [string]: boolean }
+-- out, LiveFlags does) and `freeTaken` is the save's marketFree: with marketFree in the game the Market goal holds
+-- once the free item is taken, not on arriving.
+function GoalVarietyRules.state(
+	raw: unknown,
+	isOn: ((string) -> boolean)?,
+	freeTaken: unknown?
+): { [string]: boolean }
 	local more = GoalVarietyRules.clean(raw)
 	local out: { [string]: boolean } = { findGift = more.gift == true }
 	for _, stand in GoalVarietyRules.STANDS do
 		out[stand.id] = more.stands ~= nil and more.stands[stand.station] == true
 	end
 	if TownStallRules.freeOn(isOn or LiveFlags.isOn) then
-		out[GoalVarietyRules.MARKET_STEP] = more.free == true
+		out[GoalVarietyRules.MARKET_STEP] = freeTaken == true
 	end
 	return out
 end

@@ -14,7 +14,7 @@
 -- player can still get, each the same chance, the list the card showed. The random rows are left out for a player
 -- whose PolicyService info restricts paid random items, or until that info is read.
 -- (switch marketFree, issue 4172) A player's first Market item is free: until the save has taken it
--- (save.goalMore.free) the stock starts with the free Wash Kit in slot TownStallRules.FREE_SLOT, and
+-- (save.marketFree, top level) the stock starts with the free Wash Kit in slot TownStallRules.FREE_SLOT, and
 -- BuyStallItem(FREE_SLOT, window) gives it once for good. The same checks as a buy (switches, save, at the stall, the
 -- running window); the save is marked before the give, so two fast taps give one kit. No coins, nothing random.
 local Players = game:GetService("Players")
@@ -22,7 +22,6 @@ local PolicyService = game:GetService("PolicyService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
-local GoalVarietyRules = require(Shared:WaitForChild("GoalVarietyRules"))
 local Guard = require(Shared:WaitForChild("Guard"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
@@ -107,7 +106,7 @@ end
 
 -- (marketFree) Whether this save may still take the Market's free first item.
 local function freeOpen(save: any): boolean
-	return TownStallRules.freeOn(LiveFlags.isOn) and not GoalVarietyRules.freeTaken(save.goalMore)
+	return TownStallRules.freeOn(LiveFlags.isOn) and save.marketFree ~= true
 end
 
 local function isOpen(player: Player, offer: TownStallRules.Offer): boolean
@@ -262,17 +261,14 @@ local function onFree(player: Player, rawWindow: unknown)
 		return
 	end
 	-- taken first, so a second tap in the same moment finds it gone
-	local loose: any = save
-	local more: any = GoalVarietyRules.clean(loose.goalMore)
-	more.free = true
-	loose.goalMore = more
+	save.marketFree = true
 	local any = false
 	for _, entry in bundle.uses do
 		local added, coins = SupplyService.give(player, entry.item, entry.uses)
 		any = any or added > 0 or coins > 0
 	end
 	if not any then
-		more.free = nil -- nothing could be given: it stays theirs to take
+		save.marketFree = nil -- nothing could be given: it stays theirs to take
 		send(player)
 		return
 	end

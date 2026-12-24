@@ -12,6 +12,7 @@
 local GoalVarietyRules = require(script.Parent:WaitForChild("GoalVarietyRules"))
 local GuideRules = require(script.Parent:WaitForChild("GuideRules"))
 local LiveFlags = require(script.Parent:WaitForChild("LiveFlags"))
+local ShampooGoalRules = require(script.Parent:WaitForChild("ShampooGoalRules"))
 
 local GuideViewRules = {}
 
@@ -69,6 +70,9 @@ local GO: { [string]: Go } = {
 	-- (goalVariety, issue 3365) the personal gift, and the open crates goal (the crate window or the held crate's spot)
 	findGift = { spot = "gift" },
 	crates3 = { window = "Crate", spot = "crate" },
+	-- (shampooGoal, issue 4167) the Supplies tab; GuideController leads to the next cat instead once the shampoo is
+	-- ready, or while there is none to use and too few coins for a pack (ShampooGoalRules.stage)
+	[ShampooGoalRules.STEP] = { window = ShampooGoalRules.WINDOW, spot = "line" },
 }
 -- (goalVariety) a stand visit points at the stand itself: spot "stand:<station>"
 GuideViewRules.STAND_SPOT = "stand:"
@@ -90,6 +94,7 @@ export type Target = {
 	helper: string?,
 	button: string?,
 	slot: string?,
+	supply: string?, -- (shampooGoal) a Supplies row: its Buy, then its Use (ShampooGoalRules.button)
 }
 local TARGETS: { [string]: Target } = {
 	sponge2 = { kind = "tool", row = "BubbleSoap" },
@@ -98,6 +103,7 @@ local TARGETS: { [string]: Target } = {
 	joLevel2 = { helper = "Jo", button = "Level" },
 	hireSam = { helper = "Sam", button = "Hire" },
 	petJo = { slot = "Jo1" }, -- PetsWindow's slot id for Jo's first pet
+	[ShampooGoalRules.STEP] = { supply = ShampooGoalRules.ITEM },
 }
 
 -- The button inside Go's window for the step with this id, or nil.
@@ -169,7 +175,8 @@ end
 -- (GuideRules.END_FLAG): past the fixed list there is no line, so no card, Go or arrow.
 -- `oneCrate` is crateGoal (GuideRules.CRATE_FLAG): the crate goal is one crate.
 -- `two` is firstTwo (GuideRules.TWO_FLAG): the first goal is "Wash 2 cats". Left out, the switch itself is read, so
--- the controllers that draw the line need no change (issue 4134).
+-- the controllers that draw the line need no change (issue 4134). `shampoo` is shampooGoal with spaSupplies
+-- (ShampooGoalRules.on), read the same way when left out, as is `early`, indexEarly (GuideRules.EARLY_FLAG).
 function GuideViewRules.line(
 	at: unknown,
 	count: unknown,
@@ -181,11 +188,15 @@ function GuideViewRules.line(
 	loud: boolean?,
 	ended: boolean?,
 	oneCrate: boolean?,
-	two: boolean?
+	two: boolean?,
+	shampoo: boolean?,
+	early: boolean?
 ): Line?
 	local isTwo = if two == nil then LiveFlags.isOn(GuideRules.TWO_FLAG) else two
+	local isShampoo = if shampoo == nil then ShampooGoalRules.on(LiveFlags.isOn) else shampoo
+	local isEarly = if early == nil then LiveFlags.isOn(GuideRules.EARLY_FLAG) else early
 	local current = GuideRules.marketed(
-		GuideRules.stepAt(at, small, levels, pace, word, loud, oneCrate, isTwo),
+		GuideRules.stepAt(at, small, levels, pace, word, loud, oneCrate, isTwo, isShampoo, isEarly),
 		LiveFlags.isOn -- (marketFree, issue 4172) the Market goal's free item wording; the switch itself is read
 	)
 	if current == nil or (ended and current.id == GuideRules.MORE_ID) then

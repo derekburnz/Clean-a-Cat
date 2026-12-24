@@ -19,6 +19,13 @@ GiveUpRules.ZONE_WIDE = 200 -- a phone's thumbstick: bottom left, 200 px wide (Q
 GiveUpRules.CLEAR = 8 -- real px kept right of that zone on a touch screen
 GiveUpRules.ASK = "Give up"
 GiveUpRules.SURE = "Sure?"
+-- (switch giveUpSure, issue 4169) A button that shows always works. The ask was sent once, and a lost, rate limited or
+-- refused one got no reply, so the cat stayed in the tub with nothing said. Now the device names its cat and asks again
+-- until the cat is gone (RESEND_TRIES more times, RESEND_SECONDS apart: just past the remote's 1 each 2 seconds), and
+-- the server answers an ask for a cat it does not have in the tub by clearing that cat from the device (`answer`).
+GiveUpRules.SURE_FLAG = "giveUpSure"
+GiveUpRules.RESEND_SECONDS = 2.2
+GiveUpRules.RESEND_TRIES = 2
 
 export type CatFacts = {
 	kind: string?,
@@ -30,13 +37,42 @@ export type CatFacts = {
 }
 
 -- Whether the server may send this cat back: a customer's cat in the middle of its wash.
-function GiveUpRules.allowed(cat: CatFacts): boolean
+-- `tutorialDone` (giveUpSure): the player's first minutes are over (the Player attribute TutorialDone, which is also
+-- what shows the button). One of a new spa's first customers still waiting then may be given up like any other; before,
+-- the button showed for it and the server said no for good.
+function GiveUpRules.allowed(cat: CatFacts, tutorialDone: boolean?): boolean
 	return cat.kind ~= nil
 		and cat.stage ~= "done"
 		and cat.photoTaken ~= true
 		and cat.mascot ~= true
 		and cat.stray ~= true
-		and cat.tutorial ~= true
+		and (cat.tutorial ~= true or tutorialDone == true)
+end
+
+export type Answer = "wash" | "clear" | "none"
+
+-- (giveUpSure) What the server does with an ask that names the device's cat `askedId` (nil from a device that names
+-- none: as before the switch), when its own cat is `serverId` (nil: none), stands `where` ("door", "arms" or nil for
+-- the tub) and `washable` says that cat may be given up (`allowed`):
+--   "wash"   the cat named is in the tub and may go: it is sent back
+--   "clear"  the server has no such cat in its tub (another cat, none, or it is at the door or in the arms): the device
+--            shows a cat that is not there, so it is told to take it away and where the real one is
+--   "none"   nothing: the cat is there but cannot be given up (its photo is taken, a stray, the kitten)
+function GiveUpRules.answer(
+	askedId: number?,
+	serverId: number?,
+	where: string?,
+	washable: boolean
+): Answer
+	if askedId ~= nil and (serverId ~= askedId or where ~= nil) then
+		return "clear"
+	end
+	return if serverId ~= nil and where == nil and washable then "wash" else "none"
+end
+
+-- (giveUpSure) Whether the device asks once more: the same cat still sits in the tub with the button shown.
+function GiveUpRules.asksAgain(sameCat: boolean, shown: boolean, triesLeft: number): boolean
+	return sameCat and shown and triesLeft > 0
 end
 
 -- Whether the button shows: the switch is on, the first minutes are over and a customer's cat is mid wash.
