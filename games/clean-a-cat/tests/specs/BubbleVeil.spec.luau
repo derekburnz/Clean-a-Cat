@@ -19,23 +19,26 @@ return function()
 	}
 
 	describe("BubbleVeil.layout (issue 4179)", function()
-		it("covers every pixel of every screen with bubbles, also at the low point of a bob", function()
-			for _, screen in SCREENS do
-				local width, height = screen[1], screen[2]
-				local bubbles = BubbleVeil.layout(width, height)
-				expect(#bubbles).to.equal(BubbleVeil.COLUMNS * BubbleVeil.ROWS)
-				local bare = 0
-				for ix = 0, 60 do
-					for iy = 0, 40 do
-						local x, y = ix / 60 * width, iy / 40 * height
-						if not BubbleVeil.covers(bubbles, x, y, 1 - BubbleVeil.BOB) then
-							bare += 1
+		it(
+			"covers every pixel of every screen with bubbles, also at the low point of a bob",
+			function()
+				for _, screen in SCREENS do
+					local width, height = screen[1], screen[2]
+					local bubbles = BubbleVeil.layout(width, height)
+					expect(#bubbles).to.equal(BubbleVeil.COLUMNS * BubbleVeil.ROWS)
+					local bare = 0
+					for ix = 0, 60 do
+						for iy = 0, 40 do
+							local x, y = ix / 60 * width, iy / 40 * height
+							if not BubbleVeil.covers(bubbles, x, y, 1 - BubbleVeil.BOB) then
+								bare += 1
+							end
 						end
 					end
+					expect(bare).to.equal(0)
 				end
-				expect(bare).to.equal(0)
 			end
-		end)
+		)
 
 		it("is not one flat colour: neighbours differ in colour, and sizes vary", function()
 			local bubbles = BubbleVeil.layout(844, 390)
@@ -81,10 +84,14 @@ return function()
 		it("rises from the bottom row up, with a small overshoot at most", function()
 			local at = 0.35
 			local t = at - BubbleVeil.window(at) / 2
-			expect(BubbleVeil.rise(t, at, BubbleVeil.ROWS) > BubbleVeil.rise(t, at, 1)).to.equal(true)
+			expect(BubbleVeil.rise(t, at, BubbleVeil.ROWS) > BubbleVeil.rise(t, at, 1)).to.equal(
+				true
+			)
 			for i = 0, 100 do
 				for row = 1, BubbleVeil.ROWS do
-					expect(BubbleVeil.rise(i * 0.004, at, row) <= BubbleVeil.OVER + 1e-6).to.equal(true)
+					expect(BubbleVeil.rise(i * 0.004, at, row) <= BubbleVeil.OVER + 1e-6).to.equal(
+						true
+					)
 				end
 			end
 		end)

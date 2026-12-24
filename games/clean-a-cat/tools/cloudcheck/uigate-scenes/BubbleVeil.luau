@@ -73,7 +73,9 @@ local function mustCover(gui)
 				end
 			end
 			if not under then
-				fail(`no bubble over the point {math.floor(x)}, {math.floor(y)} while the cover holds`)
+				fail(
+					`no bubble over the point {math.floor(x)}, {math.floor(y)} while the cover holds`
+				)
 			end
 		end
 	end
@@ -191,7 +193,10 @@ return {
 					return true
 				end, function() end)
 				h.UIShim.advance(WashGlide.VEIL_IN / 2)
-				if cover() ~= nil or playerGui():FindFirstChild("CleanACat_Fx_WashGlide") == nil then
+				if
+					cover() ~= nil
+					or playerGui():FindFirstChild("CleanACat_Fx_WashGlide") == nil
+				then
 					fail("the plain veil is gone with the switch off")
 				end
 				h.UIShim.advance(WashGlide.VEIL_IN + WashGlide.VEIL_OUT + 0.15)

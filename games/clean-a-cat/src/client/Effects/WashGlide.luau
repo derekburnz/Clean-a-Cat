@@ -202,7 +202,8 @@ end
 -- while its switch is on. nil with the switch off, or when it cannot be read.
 local function bubbles(): any
 	local ok, found = pcall(function(): any
-		local LiveFlags = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LiveFlags")) :: any
+		local LiveFlags =
+			require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LiveFlags")) :: any
 		if LiveFlags.isOn(WashGlide.BUBBLE_FLAG) ~= true then
 			return nil
 		end
