@@ -2,7 +2,8 @@
 -- ArrowHold (issue 4300, switch arrowHold): Derek saw the yellow arrow flash in the Expeditions window, beside Garden
 -- Patrol and beside Auto fill. A goal's Go was still guiding (GuideController, played for real here), and each of its
 -- looks cleared the arrow the expedition lesson had just put up. Each scene fails when a look of the goal's guide moves
--- or hides the lesson's arrow.
+-- or hides the lesson's arrow. ArrowHoldReady: a ready build's arrow is up when a goal starts guiding with nothing to
+-- light; the ready arrow goes, and never stays behind with no guide that owns it.
 local h = ...
 
 local Players = game:GetService("Players")
@@ -12,6 +13,8 @@ local CLIENT = "StarterPlayer.StarterPlayerScripts.Client."
 local GuideArrow = UIShim.require(CLIENT .. "UI.GuideArrow")
 local GuideController = UIShim.require(CLIENT .. "Controllers.GuideController")
 local GuideRules = UIShim.require("ReplicatedStorage.Shared.GuideRules")
+
+local BuildViewRules = UIShim.require("ReplicatedStorage.Shared.BuildViewRules")
 
 local READY = GuideRules.READY_ATTRIBUTE
 
@@ -90,6 +93,58 @@ return {
 				local card = h.UI.windowFrame("Expeditions"):FindFirstChild("Tripeasy", true)
 				UIShim.fire(UIShim.eventOf(card, "Activated"))
 				steady("fill")
+			end,
+		},
+		{
+			"ArrowHoldReady",
+			function()
+				h.hud(true)
+				h.allButtons(true)
+				for _, name in
+					{
+						"helpersWindow",
+						"workers",
+						"menuOnly",
+						"goArrow",
+						"readyArrow",
+						"rowFinish",
+						"buildWindow",
+						"buildTabs",
+						"builds",
+						"tubBuilds",
+						"buildCatalogue",
+						"menuIcons",
+					}
+				do
+					h.flag(name, true)
+				end
+				h.flag("arrowHold", true)
+				Players.LocalPlayer:SetAttribute(READY, nil)
+				GuideArrow.point(nil)
+				h.UI.closeAll()
+				local builds = BuildViewRules.builds({}, {}, 1000, function(name: string): boolean
+					return game:GetService("ReplicatedStorage"):GetAttribute("LiveFlag_" .. name) == true
+				end)
+				builds[1].state = "ready"
+				h.UI.setBuild(builds, {})
+				h.UI.setHelpers({}, true, true) -- no Hire button: the goal finds nothing to light
+				UIShim.advance(1)
+				GuideController.checkReady()
+				local lit = GuideArrow.pointed()
+				if lit == nil then
+					error("ArrowHold scene: no arrow for the ready build", 0)
+				end
+				GuideController.go("hireJo")
+				if GuideArrow.pointed() ~= nil and GuideArrow.pointed() ~= lit then
+					error("ArrowHold scene: the goal found something to light", 0)
+				end
+				for _ = 1, 3 do
+					GuideController.checkGuide()
+					GuideController.checkReady()
+				end
+				if GuideArrow.pointed() ~= nil then
+					error("ArrowHold scene: the ready build's arrow stayed behind", 0)
+				end
 			end,
 		},
 	},

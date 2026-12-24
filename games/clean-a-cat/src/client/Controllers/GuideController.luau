@@ -13,6 +13,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local ArrowHoldRules = require(Shared:WaitForChild("ArrowHoldRules"))
 local BuildArrowRules = require(Shared:WaitForChild("BuildArrowRules"))
 local BuildViewRules = require(Shared:WaitForChild("BuildViewRules"))
 local CarryRules = require(Shared:WaitForChild("CarryRules"))
@@ -392,6 +393,11 @@ local function checkReady()
 		Guide.Arrow.point(lit, "ready")
 		readyLit = lit
 	else
+		-- (arrowHold) a goal with nothing to light no longer clears this arrow, so it goes here (refused when another
+		-- guide has taken it since)
+		if LiveFlags.isOn(ArrowHoldRules.FLAG) then
+			Guide.Arrow.point(nil, "ready")
+		end
 		readyLit = nil
 	end
 end
@@ -611,8 +617,10 @@ end
 
 -- (stuckPointer, issue 2211) the stuck pointer's Go does what the goal card's Go does (StuckPointerController)
 GuideController.go = go
--- one look of the goal arrow, as the loop in Start does it; also the UI gate's way to play it (scene ArrowHold)
+-- one look of the goal's and of the ready build's arrow, as the loop in Start does it; also the UI gate's way to play
+-- them (scene file ArrowHold)
 GuideController.checkGuide = checkGuide
+GuideController.checkReady = checkReady
 
 function GuideController.Init(controllers: { [string]: any })
 	carry = controllers.CarryController
@@ -648,7 +656,7 @@ function GuideController.Start()
 			task.wait(0.2)
 			lead() -- (hireLead)
 			GuideController.checkGuide()
-			checkReady()
+			GuideController.checkReady()
 			lineCheck() -- (goRealCat) nothing to do while no Go leads to a cat
 			spotCheck() -- (goGone) nothing to do while no such Go is showing
 		end
