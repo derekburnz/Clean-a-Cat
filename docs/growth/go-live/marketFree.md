@@ -1,0 +1,1 @@
+- `marketFree` Needs townStall, stallStock, spaSupplies and goalVariety. May go live with the next live push once seen on dev (issue 4172).

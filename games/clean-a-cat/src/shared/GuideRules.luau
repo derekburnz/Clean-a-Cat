@@ -15,6 +15,8 @@
 local CrateGoalRules = require(script.Parent:WaitForChild("CrateGoalRules"))
 local FirstLoudRules = require(script.Parent:WaitForChild("FirstLoudRules"))
 local GoalVarietyRules = require(script.Parent:WaitForChild("GoalVarietyRules"))
+local ShampooGoalRules = require(script.Parent:WaitForChild("ShampooGoalRules"))
+local TownStallRules = require(script.Parent:WaitForChild("TownStallRules"))
 
 local GuideRules = {}
 
@@ -43,7 +45,8 @@ export type Guide = {
 }
 
 -- What one wash adds: "wash" a cat washed by hand, "any" a cat washed by hand or by a helper, "bow" a bow put on,
--- "dirty" a cat at dirt level 3 or 4 washed by hand, "special" a special visitor's cat washed by hand.
+-- "dirty" a cat at dirt level 3 or 4 washed by hand, "special" a special visitor's cat washed by hand, "shampoo" a
+-- cat washed by hand with a Bubble Shampoo use spent on it (shampooGoal).
 export type Facts = { [string]: number }
 
 -- Which state steps hold for a save, by step id.
@@ -64,6 +67,7 @@ export type Owned = {
 	playGifts: { got: number? }?,
 	-- (goalVariety) what the player did for the variety goals (GoalVarietyRules.clean); a save may leave it out
 	goalMore: unknown?,
+	marketFree: unknown?, -- (marketFree) the Market's free first item is taken
 }
 
 type IsOn = (flag: string) -> boolean
@@ -402,6 +406,67 @@ GuideRules.TWO_FIRST = step(
 GuideRules.CRATE_FLAG = CrateGoalRules.FLAG
 GuideRules.CRATE_ONE = step(CrateGoalRules.STEP, "Open 1 crate", 1, 60, "Crate", "crate", "pets")
 
+-- Switch marketFree (issue 4172, TownStallRules; Derek 2026-12-23: "for the go to market goal add a get item from
+-- market (make first item a scripted free one)"): VARIETY's Market goal reads "Get a free Market item" in place, so
+-- no saved `at` moves, and is done by taking the Market's free first item (GoalVarietyRules.state), not by arriving.
+-- stepNow swaps it; the id, pay and picture stay, so Go still leads to the Market.
+GuideRules.MARKET_FREE = step(
+	GoalVarietyRules.MARKET_STEP,
+	"Get a free Market item",
+	1,
+	30,
+	"TownPinStall",
+	nil,
+	"townRing",
+	"townStall"
+)
+
+-- `which` as the switches `isOn` word it: the Market goal's free item wording (marketFree), else itself.
+function GuideRules.marketed(which: Step?, isOn: (flag: string) -> boolean): Step?
+	if
+		which ~= nil
+		and which.id == GoalVarietyRules.MARKET_STEP
+		and TownStallRules.freeOn(isOn)
+	then
+		return GuideRules.MARKET_FREE
+	end
+	return which
+end
+
+-- Switch shampooGoal (issue 4167, ShampooGoalRules; Derek 2026-12-23: an early goal should be "buying like the bubble
+-- shampoo then using it so they know that part of the game"): PATH's and VARIETY's "Wash 5 cats", which toolLevels
+-- turns into "Upgrade the Brush", is "Use Bubble Shampoo on a cat" in place, so no saved `at` moves. It counts only a
+-- hand wash that spent a use (the fact ShampooGoalRules.FACT). It needs spaSupplies (ShampooGoalRules.on): with the
+-- supplies off the old goal stays. A save sitting on "Wash 5 cats" with a count (toolLevels off) would be done as the
+-- switch goes on; with toolLevels on the place holds a goal with no count.
+GuideRules.SHAMPOO_FLAG = ShampooGoalRules.FLAG
+GuideRules.SHAMPOO_STEP = step(
+	ShampooGoalRules.STEP,
+	ShampooGoalRules.TEXT,
+	1,
+	ShampooGoalRules.COINS,
+	ShampooGoalRules.PICTURE,
+	ShampooGoalRules.FACT,
+	"spaSupplies"
+)
+
+-- Switch indexEarly (issue 4182, IndexMilestones.EARLY_FLAG; Derek 2026-12-23: "put index rewards to claim much
+-- earlier along track so people do them"): on VARIETY "Claim a Cat Index reward" and "Find your gift" trade places, so
+-- the Index goal comes right after the check in gift (place 7, it was 17) and the gift hunt where the Index goal
+-- was. Swapped in place, so no saved `at` moves. The same switch gives the Index a first reward every player has by
+-- then (IndexMilestones.EARLY_TOTAL), so the goal always has something to claim. PATH has no gift hunt and stays.
+GuideRules.EARLY_FLAG = "indexEarly"
+GuideRules.EARLY_SWAPS = table.freeze({
+	findGift = "indexClaim",
+	indexClaim = "findGift",
+}) :: { [string]: string }
+local EARLY_STEPS: { [string]: Step } = {}
+for _, which in GuideRules.VARIETY do
+	if GuideRules.EARLY_SWAPS[which.id] then
+		EARLY_STEPS[which.id] = which
+	end
+end
+
 -- Switch goalEnd (issue 3734; Derek 2026-12-21: "just remove next goal after all tutorial goals are done no need to
 -- reptitively show wash 9 cats and an arrow its annoying"). Past its fixed list the guide has nothing left: the endless
 -- "Wash N cats" step (MORE_ID) never counts, so it never pays or toasts, and GuideViewRules gives the card no line.
@@ -541,7 +606,9 @@ local function stepOf(
 	pace: boolean?,
 	loud: boolean?,
 	oneCrate: boolean?,
-	two: boolean?
+	two: boolean?,
+	shampoo: boolean?,
+	early: boolean?
 ): Step?
 	if type(at) ~= "number" or at ~= at or at % 1 ~= 0 or at < 1 or at > MAX_AT then
 		return nil
@@ -552,6 +619,11 @@ local function stepOf(
 	end -- (goalPath) the other lists' goals are already small
 	local place = at - base
 	local fixed = list[place]
+	if fixed and early and base == GuideRules.VARIETY_BASE then
+		-- (indexEarly) the Index goal and the gift hunt trade places
+		local other = GuideRules.EARLY_SWAPS[fixed.id]
+		fixed = if other then EARLY_STEPS[other] or fixed else fixed
+	end
 	if fixed then
 		if base > 0 and two and fixed.id == FirstLoudRules.GOAL_ID then
 			return GuideRules.TWO_FIRST -- (firstTwo), ahead of firstLoud's four
@@ -561,6 +633,9 @@ local function stepOf(
 		end
 		if oneCrate and fixed.id == CrateGoalRules.STEP then
 			return GuideRules.CRATE_ONE -- (crateGoal)
+		end
+		if base > 0 and shampoo and fixed.id == ShampooGoalRules.IN_PLACE_OF then
+			return GuideRules.SHAMPOO_STEP -- (shampooGoal), ahead of toolLevels' brush
 		end
 		local swap = if base > 0
 			then (if levels then GuideRules.LEVEL_SWAPS[fixed.id] else nil) or (if pace
@@ -585,6 +660,8 @@ end
 -- `small` is whether guideSmall is on: the same step with its smaller goal and pay. `levels` is whether toolLevels is
 -- on: PATH's LEVEL_SWAPS stand in for their steps. `loud` is firstLoud: PATH's first goal is LOUD_FIRST.
 -- `oneCrate` is crateGoal: the crate goal is CRATE_ONE. `two` is firstTwo: PATH's first goal is TWO_FIRST.
+-- `shampoo` is shampooGoal with spaSupplies (ShampooGoalRules.on): PATH's "Wash 5 cats" place is SHAMPOO_STEP.
+-- `early` is indexEarly: VARIETY's Index goal and gift hunt trade places (EARLY_SWAPS).
 function GuideRules.stepAt(
 	at: unknown,
 	small: boolean?,
@@ -593,9 +670,11 @@ function GuideRules.stepAt(
 	word: boolean?,
 	loud: boolean?,
 	oneCrate: boolean?,
-	two: boolean?
+	two: boolean?,
+	shampoo: boolean?,
+	early: boolean?
 ): Step?
-	local found = stepOf(at, small, levels, pace, loud, oneCrate, two)
+	local found = stepOf(at, small, levels, pace, loud, oneCrate, two, shampoo, early)
 	if found ~= nil and word and string.find(found.text, "Tier %d") then
 		local copy = table.clone(found :: any)
 		copy.text = string.gsub(found.text, "%f[%a]Tier (%d)", "Level %1")
@@ -605,9 +684,9 @@ function GuideRules.stepAt(
 end
 
 -- The step at `at` under the switches `isOn` reads (guideSmall, toolLevels, goalPace, goalLevelWord,
--- firstLoud, crateGoal, firstTwo).
+-- firstLoud, crateGoal, firstTwo, shampooGoal, indexEarly, marketFree).
 function GuideRules.stepNow(at: unknown, isOn: IsOn): Step?
-	return GuideRules.stepAt(
+	local found = GuideRules.stepAt(
 		at,
 		isOn(GuideRules.SMALL_FLAG),
 		isOn(GuideRules.LEVELS_FLAG),
@@ -615,13 +694,31 @@ function GuideRules.stepNow(at: unknown, isOn: IsOn): Step?
 		isOn(GuideRules.WORD_FLAG),
 		isOn(GuideRules.LOUD_FLAG),
 		isOn(GuideRules.CRATE_FLAG),
-		isOn(GuideRules.TWO_FLAG)
+		isOn(GuideRules.TWO_FLAG),
+		ShampooGoalRules.on(isOn),
+		isOn(GuideRules.EARLY_FLAG)
 	)
+	return GuideRules.marketed(found, isOn) -- (marketFree)
 end
+
+-- Goals taken off the track, one switch each (issue 4185; Derek 2026-12-23: "remove the visit leaderboards goal",
+-- "remove the visit whats new goal from goals", "remove the fuse 3 goal also"). GONE is the goal's id and the switch
+-- that removes it: with it on the goal is never offered, so the guide passes it as it passes a goal whose feature is
+-- off: a save on it moves to the next goal at the server's next check, with no pay, and a save before it never sees
+-- it. The list keeps its place, so no saved `at` moves.
+GuideRules.GONE = table.freeze({
+	visitBoards = "boardsGoalGone", -- "Visit the Top Players board"
+	visitBoard = "newsGoalGone", -- "Visit the What's new board"
+	fuse1 = "fuseGoalGone", -- "Fuse three pets"
+}) :: { [string]: string }
 
 -- Whether every switch a step needs is on, and (issue 2305) a build step's build is offered: a step never asks for
 -- a build the Build window does not have.
 function GuideRules.available(which: Step, isOn: IsOn, offered: Offered?): boolean
+	local gone = GuideRules.GONE[which.id]
+	if gone ~= nil and isOn(gone) then
+		return false -- (boardsGoalGone, newsGoalGone, fuseGoalGone)
+	end
 	for _, flag in which.flags do
 		if not isOn(flag) then
 			return false
@@ -693,7 +790,7 @@ function GuideRules.state(owned: Owned): State
 	end
 	out.hotel = out.hotel == true or owned.expansionUnlocked == true
 	-- (goalVariety) the gift and the stands
-	for id, done in GoalVarietyRules.state(owned.goalMore) do
+	for id, done in GoalVarietyRules.state(owned.goalMore, nil, owned.marketFree) do
 		out[id] = done
 	end
 	return out

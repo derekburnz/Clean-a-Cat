@@ -154,6 +154,11 @@ BuildScene.SHOW_FLAG = "finishShow" -- (issue 4142) the first build's finish alw
 BuildScene.WASH_WAIT = 90 -- (finishShow) seconds a finish tapped during a wash waits for the wash to end
 BuildScene.EVERY_FLAG = "finishEvery" -- (issue 4159) every build's finish lights up on landing: see the switch file
 BuildScene.LOOK_AGAIN = 0.25 -- (finishEvery) seconds between looks for a real thing the server has drawn again
+BuildScene.GONE_FLAG = "ghostGone" -- (issue 4210) a ready build's blue copy is never seen: it flickered against other models
+BuildScene.CLEAN_FLAG = "dropClean" -- (issue 4177) every build's pieces come in from a distance and in order
+BuildScene.LAYER = 0.5 -- (dropClean) studs of height that count as one layer of a build
+BuildScene.DROP_LOW = 3 -- (dropClean) with less room than this over a build its pieces also come in from the side
+BuildScene.DROP_MIN = 5 -- (dropClean) studs a piece then comes in from, up and from the camera's side together
 BuildScene.LIT_FILL = 0.7 -- (finishShow) the landed pieces' light when all have landed: Highlight FillTransparency
 BuildScene.LIT_OUTLINE = 0.3 -- and OutlineTransparency (as Effects.glow)
 BuildScene.LEVEL_DEPTH = 4 -- (sceneSure) studs deep the spa's front is, as the box the level scene must show
@@ -236,6 +241,40 @@ function BuildScene.litAt(landed: number, n: number, camOut: number): (number, n
 	end
 	local share = math.clamp(landed / n, 0, 1) * (1 - math.clamp(camOut, 0, 1))
 	return 1 - (1 - BuildScene.LIT_FILL) * share, 1 - (1 - BuildScene.LIT_OUTLINE) * share
+end
+
+-- (dropClean, issue 4177) Does the piece whose middle is at `a` come in before the one at `b`? Layer by layer from
+-- the floor up (LAYER studs of height are one layer), and inside a layer from one end of the build to the other
+-- along its long side (`alongX`: the world X axis, else Z), so a build goes up like a row being laid and not as
+-- pieces popping in here and there. Pure.
+function BuildScene.comesBefore(a: Vector3, b: Vector3, alongX: boolean): boolean
+	local layerA = math.floor(a.Y / BuildScene.LAYER + 0.5)
+	local layerB = math.floor(b.Y / BuildScene.LAYER + 0.5)
+	if layerA ~= layerB then
+		return layerA < layerB
+	end
+	local alongA = if alongX then a.X else a.Z
+	local alongB = if alongX then b.X else b.Z
+	if alongA ~= alongB then
+		return alongA < alongB
+	end
+	return (if alongX then a.Z else a.X) < (if alongX then b.Z else b.X)
+end
+
+-- (dropClean) Where a piece comes in from, as an offset from its own spot: `dropH` studs up, and when there is less
+-- than DROP_LOW of room over the build (a counter under its window, a mat under the tub, a lamp at the ceiling)
+-- also from the camera's side `toward` (flat, unit), so that it travels DROP_MIN studs in all and never just pops
+-- in on its spot. Pure.
+function BuildScene.comesFrom(dropH: number, toward: Vector3): Vector3
+	local up = Vector3.new(0, math.max(dropH, 0), 0)
+	if dropH >= BuildScene.DROP_LOW then
+		return up
+	end
+	local flat = Vector3.new(toward.X, 0, toward.Z)
+	if flat.Magnitude < 0.05 then
+		return up
+	end
+	return up + flat.Unit * (BuildScene.DROP_MIN - math.max(dropH, 0))
 end
 
 export type Leg = { from: Vector3, to: Vector3, at: number, walk: number }
@@ -568,12 +607,16 @@ end
 
 -- Tints a copy into the blue ghost: flat blue, see-through, no textures, no shadow.
 local function tint(copy: Model)
+	local gone = isOn(BuildScene.GONE_FLAG)
 	for _, d in copy:GetDescendants() do
 		if d:IsA("BasePart") then
 			local p = d :: BasePart
 			p.Color = BuildScene.GHOST_COLOR
 			p.Material = Enum.Material.SmoothPlastic
-			p.Transparency = math.max(p.Transparency, BuildScene.GHOST_SEE)
+			-- (ghostGone, issue 4210; Derek: "the finished building blue outline z fights with other models and looks
+			-- buggy maybe just leage it out") the copy stays for the scene's sums but is never seen: the pill, the
+			-- Build window and the builder say a build is ready
+			p.Transparency = if gone then 1 else math.max(p.Transparency, BuildScene.GHOST_SEE)
 			p.CastShadow = false
 		elseif
 			d:IsA("Decal")
@@ -1760,9 +1803,23 @@ local function playBuild(ghost: Ghost)
 	local landedHolder: Model? = nil
 	local lit: Highlight? = nil
 	local parts = partsOf(solid)
-	table.sort(parts, function(a: BasePart, b: BasePart)
-		return a.Position.Y < b.Position.Y
-	end)
+	local clean = isOn(BuildScene.CLEAN_FLAG)
+	if clean then
+		-- (dropClean) layer by layer, each from one end of the build to the other
+		local points: { Vector3 } = {}
+		for _, p in parts do
+			table.insert(points, p.Position)
+		end
+		local _, span = BuildScene.boxAround(points)
+		local alongX = span == nil or span.X >= span.Z
+		table.sort(parts, function(a: BasePart, b: BasePart)
+			return BuildScene.comesBefore(a.Position, b.Position, alongX)
+		end)
+	else
+		table.sort(parts, function(a: BasePart, b: BasePart)
+			return a.Position.Y < b.Position.Y
+		end)
+	end
 	local origin: { [BasePart]: CFrame } = {}
 	for _, p in parts do
 		origin[p] = p.CFrame
@@ -1831,6 +1888,8 @@ local function playBuild(ghost: Ghost)
 	end
 	local dropH = view.dropH
 	local toward, side = view.toward, view.side
+	-- (dropClean) where every piece comes in from: straight down, or with no room above also from the camera's side
+	local inFrom = if clean then BuildScene.comesFrom(dropH, toward) else Vector3.new(0, dropH, 0)
 	local shot, cutFrom = view.shot, view.cutFrom
 	-- (siteFit) the builder works at the copy nearest the camera
 	local workBox, workSize = box, size
@@ -1992,12 +2051,12 @@ local function playBuild(ghost: Ghost)
 			local p, bounce = BuildScene.pieceFall(t, j, n)
 			if p > 0 then
 				local span = pieces[j]
-				local off = if p < 1 then dropH * (1 - p * p) else bounce
+				local off = if p < 1 then inFrom * (1 - p * p) else Vector3.new(0, bounce, 0)
 				for k = span[1], span[2] do
 					local part = parts[k]
 					if part.Parent then
 						part.LocalTransparencyModifier = 0
-						part.CFrame = origin[part] + Vector3.new(0, off, 0)
+						part.CFrame = origin[part] + off
 					end
 				end
 				if p >= 1 and not landed[j] then

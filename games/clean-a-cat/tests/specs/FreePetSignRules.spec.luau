@@ -11,6 +11,7 @@ local FreePetSignRules = require(Shared:WaitForChild("FreePetSignRules"))
 local FreePetViewRules = require(Shared:WaitForChild("FreePetViewRules"))
 local FreeRewardRules = require(Shared:WaitForChild("FreeRewardRules"))
 local GiftViewRules = require(Shared:WaitForChild("GiftViewRules"))
+local GroupStandRules = require(Shared:WaitForChild("GroupStandRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local StationTitleViewRules = require(Shared:WaitForChild("StationTitleViewRules"))
 local TownPropRules = require(Shared:WaitForChild("TownPropRules"))
@@ -131,6 +132,74 @@ return function()
 			)
 			expect(loud > StationTitleViewRules.width("Free Pet")).to.equal(true)
 		end)
+
+		it(
+			"(freePetWait) says what the stand still holds, never a free pet once it is taken",
+			function()
+				expect(LiveFlags.OFF_BY_DEFAULT[FreePetSignRules.WAIT_FLAG]).to.equal(true)
+				local asset = FreePetSignRules.ASSET
+				local goal = FreeRewardRules.PLAY_SECONDS
+				local function stand(stage: number?, played: number, playClaimed: boolean)
+					return {
+						lit = true,
+						claimed = stage == nil or stage >= 2,
+						stage = stage,
+						played = played,
+						playClaimed = playClaimed,
+					}
+				end
+				-- the pet is still to take: the stand keeps "FREE PET!"
+				local pet = stand(1, 600, false)
+				expect(FreePetSignRules.state(pet)).to.equal("pet")
+				expect((FreePetSignRules.name("Gift", asset, pet, true))).to.equal(nil)
+				-- only the 30 minute crate, counting down: a calm name with the minutes, no mark
+				local waiting = stand(2, goal - 11 * 60 - 30, false)
+				expect(FreePetSignRules.state(waiting)).to.equal("wait")
+				local words, big = FreePetSignRules.name("Gift", asset, waiting, true)
+				expect(words).to.equal("Crate in 12 min")
+				expect(big).to.equal(false)
+				expect(GroupStandRules.ready(waiting)).to.equal(false)
+				expect(FreePetSignRules.waitName(goal - 1)).to.equal("Crate in 1 min")
+				expect(FreePetSignRules.waitName(0 / 0)).to.equal(`Crate in {goal // 60} min`)
+				-- the crate is ready: big words on the sign, and the stand's red "!"
+				local ready = stand(2, goal, false)
+				expect(FreePetSignRules.state(ready)).to.equal("ready")
+				words, big = FreePetSignRules.name("Gift", asset, ready, true)
+				expect(words).to.equal(FreePetSignRules.READY_HEADLINE)
+				expect(big).to.equal(true)
+				expect(GroupStandRules.ready(ready)).to.equal(true)
+				-- the same words, not loud, on a stand that is not the sign or with freePetSign off
+				words, big = FreePetSignRules.name("Gift", FreePetShowRules.ASSET, ready, true)
+				expect(words).to.equal(FreePetSignRules.READY_HEADLINE)
+				expect(big).to.equal(false)
+				words, big = FreePetSignRules.name("Gift", asset, ready, false)
+				expect(big).to.equal(false)
+				-- nothing left: a plain name, no mark
+				for _, done in { stand(2, goal, true), stand(3, goal, true), stand(nil, 0, false) } do
+					expect(FreePetSignRules.state(done)).to.equal("done")
+					words, big = FreePetSignRules.name("Gift", asset, done, true)
+					expect(words).to.equal(FreePetSignRules.DONE_NAME)
+					expect(big).to.equal(false)
+					expect(GroupStandRules.ready(done)).to.equal(false)
+				end
+				-- no state after the pet says "pet", and no other station is touched
+				for _, text in
+					{
+						FreePetSignRules.READY_HEADLINE,
+						FreePetSignRules.DONE_NAME,
+						FreePetSignRules.waitName(0),
+					}
+				do
+					expect(string.find(string.lower(text), "pet", 1, true)).to.equal(nil)
+				end
+				expect((FreePetSignRules.name("Codes", asset, ready, true))).to.equal(nil)
+				-- the ready words fit over the sign as the pet's do: one loud line
+				expect(
+					StationTitleViewRules.width(FreePetSignRules.READY_HEADLINE, true)
+						>= StationTitleViewRules.width(FreePetSignRules.HEADLINE, true)
+				).to.equal(true)
+			end
+		)
 
 		it("asks for the group join in plain words, with the card's own button", function()
 			local view = board(state(1, false, false, 0, false), nil)

@@ -16,7 +16,9 @@ local GoalAutoRules = require(Shared:WaitForChild("GoalAutoRules"))
 local GuideRules = require(Shared:WaitForChild("GuideRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local SaveSchema = require(Shared:WaitForChild("SaveSchema"))
+local ShampooGoalRules = require(Shared:WaitForChild("ShampooGoalRules"))
 local SudsRules = require(Shared:WaitForChild("SudsRules"))
+local SupplyRules = require(Shared:WaitForChild("SupplyRules"))
 
 local DataService = require(script.Parent:WaitForChild("DataService"))
 local NetService = require(script.Parent:WaitForChild("NetService"))
@@ -91,6 +93,36 @@ local function pay(player: Player, save: SaveSchema.Save, step: GuideRules.Step)
 	GuideService.paid:Fire(player)
 end
 
+-- (shampooGoal, issue 4167) The guide moved from `beforeAt` in this call: when the goal it is on now is "Use Bubble
+-- Shampoo on a cat", a save with no Bubble Shampoo and too few coins for a pack gets the difference, so a new player
+-- can always buy it when the goal comes up (ShampooGoalRules.topUp). A place only moves forward, so once a save.
+local function arrived(
+	player: Player,
+	save: SaveSchema.Save,
+	guide: GuideRules.Guide,
+	beforeAt: number
+)
+	if guide.at == beforeAt or not ShampooGoalRules.on(LiveFlags.isOn) then
+		return
+	end
+	local now = GuideRules.stepNow(guide.at, LiveFlags.isOn)
+	if now == nil or now.id ~= ShampooGoalRules.STEP then
+		return
+	end
+	local supplies: unknown = (save :: any).supplies
+	local held = if type(supplies) == "table"
+		then SupplyRules.count(supplies :: { [string]: number }, ShampooGoalRules.ITEM)
+		else 0
+	local gift = ShampooGoalRules.topUp(save.coins, held, ShampooGoalRules.price(LiveFlags.isOn))
+	if gift <= 0 then
+		return
+	end
+	save.coins += gift
+	Telemetry.economy(player, "coins", "source", gift, save.coins, "Gameplay", "shampoo_goal_gift")
+	WalletService.show(player)
+	NetService.notice(player, ShampooGoalRules.giftText(gift), "info", ShampooGoalRules.PICTURE)
+end
+
 -- Brings the player's guide up to date, with one wash's `facts` counted first when given, and pays what is done.
 local function update(player: Player, save: SaveSchema.Save, facts: GuideRules.Facts?)
 	if not LiveFlags.isOn(GuideRules.FLAG) then
@@ -110,6 +142,7 @@ local function update(player: Player, save: SaveSchema.Save, facts: GuideRules.F
 	-- (goalPath, issue 2182) the save moves to the list the switch says; its new step counts as just started
 	local moved = GuideRules.follow(guide, path)
 	save.guide = guide
+	local beforeAt = guide.at -- (shampooGoal) after the move between lists, which is no arrival
 	-- (firstLoud, issue 3684) Suds' wash is the first of the first goal's cats, so its bar opens a quarter full; set
 	-- before this wash is counted, so the wash adds to it
 	local first = GuideRules.stepNow(guide.at, LiveFlags.isOn)
@@ -128,6 +161,7 @@ local function update(player: Player, save: SaveSchema.Save, facts: GuideRules.F
 			GuideRules.ready(guide, GuideRules.state(save :: any), LiveFlags.isOn, offered)
 		showReady(player, ready)
 		show(player, guide)
+		arrived(player, save, guide, beforeAt)
 		-- (goalAutoClaim, issue 3334) the server claims a finished step itself, a beat after the card shows it done
 		if ready and GoalAutoRules.on(LiveFlags.isOn) then
 			autoSoon(player)
@@ -153,6 +187,7 @@ local function update(player: Player, save: SaveSchema.Save, facts: GuideRules.F
 		end
 	end
 	show(player, guide)
+	arrived(player, save, guide, beforeAt)
 end
 
 -- (guideClaim) Pays the current step when it is done and makes the next one current. Everything is read from the
@@ -177,8 +212,10 @@ local function claimNow(player: Player): boolean
 	save.guide = guide
 	local state = GuideRules.state(save :: any)
 	local offered = offeredNow()
+	local beforeAt = guide.at
 	local step = GuideRules.claim(guide, state, LiveFlags.isOn, offered)
 	if step == nil then
+		arrived(player, save, guide, beforeAt) -- a goal whose switch is off was passed on the way
 		return false
 	end
 	pay(player, save, step)
@@ -188,6 +225,7 @@ local function claimNow(player: Player): boolean
 	BellService.earn(player, "goal", 1)
 	showReady(player, GuideRules.ready(guide, state, LiveFlags.isOn, offered))
 	show(player, guide)
+	arrived(player, save, guide, beforeAt)
 	return true
 end
 
@@ -238,6 +276,7 @@ function GuideService.Start()
 				bow = facts.bow or 0,
 				dirty = facts.mud or 0, -- (mudSure) dirt level 2 and up, else 3 and up
 				special = facts.special or 0,
+				[ShampooGoalRules.FACT] = facts.shampoo or 0, -- (shampooGoal) a use really spent on this wash
 			})
 		end
 	end)
@@ -290,6 +329,12 @@ function GuideService.Start()
 			GuideRules.LEVELS_FLAG,
 			GuideRules.PACE_FLAG,
 			GuideRules.CRATE_FLAG, -- (crateGoal) a count past one crate ends the goal as the switch goes on
+			GuideRules.SHAMPOO_FLAG, -- (shampooGoal) the goal in its place changes as the switch moves
+			GuideRules.EARLY_FLAG, -- (indexEarly) the Index goal and the gift hunt trade places
+			-- (issue 4185) a save on a removed goal moves on at once
+			GuideRules.GONE.visitBoards,
+			GuideRules.GONE.visitBoard,
+			GuideRules.GONE.fuse1,
 		}
 	do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)

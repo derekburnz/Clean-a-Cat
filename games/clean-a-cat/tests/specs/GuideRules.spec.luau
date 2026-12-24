@@ -2,16 +2,20 @@
 return function()
 	local GuideRules = require(game:GetService("ReplicatedStorage").Shared.GuideRules)
 
-	-- every switch on but guideSmall, goalPace, goalLevelWord and goalEnd, which have their own cases below
+	-- every switch on but guideSmall, goalPace, goalLevelWord and goalEnd, which have their own cases below, and
+	-- shampooGoal, whose cases are in ShampooGoalRules.spec
 	local function allOn(flag: string): boolean
 		return flag ~= GuideRules.SMALL_FLAG
 			and flag ~= GuideRules.PACE_FLAG
 			and flag ~= GuideRules.WORD_FLAG
 			and flag ~= GuideRules.END_FLAG
+			and flag ~= GuideRules.SHAMPOO_FLAG
 	end
 
 	local function paced(flag: string): boolean
-		return flag ~= GuideRules.SMALL_FLAG and flag ~= GuideRules.END_FLAG
+		return flag ~= GuideRules.SMALL_FLAG
+			and flag ~= GuideRules.END_FLAG
+			and flag ~= GuideRules.SHAMPOO_FLAG
 	end
 
 	local function allSmall(_flag: string): boolean
@@ -500,7 +504,7 @@ return function()
 				expect(guide.at).to.equal(at + 1)
 				-- with the switch off it is Wash 5 cats again, and counts washes
 				local function noLevels(flag: string): boolean
-					return flag ~= GuideRules.LEVELS_FLAG
+					return flag ~= GuideRules.LEVELS_FLAG and flag ~= GuideRules.SHAMPOO_FLAG
 				end
 				local counting = { at = at, count = 0 }
 				expect(GuideRules.count(counting, { wash = 1, any = 1 }, noLevels)).to.equal(true)

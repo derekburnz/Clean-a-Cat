@@ -22,8 +22,23 @@
 --   view(gifts, showing)          the board for those gifts, with pet `showing` on the tile
 --   key(view)                     one string per look, so the board is drawn again only when it changes
 --   reach(distance)               whether a tap from that far opens the card
+-- (freePetWait, issue 4180; Derek 2026-12-23: "free pet text still shows when its just the 30 min crate left, change
+-- it to be something else while waiting and a red exclamation mark (when outside) when the 30 min reward is rdy and
+-- unclaimed") With that switch on the words over the stand follow what it still holds, so they never promise a pet
+-- that is taken:
+--   the pet is left          "FREE PET!" as before (on the sign), else the stand's own name
+--   the crate counts down    a calm name in the usual pill, "Crate in 12 min": nothing to take yet, so not loud
+--   the crate is ready       "FREE CRATE!", big on the sign, under the stand's red "!" (GroupStandRules.ready)
+--   nothing is left          the plain name "Gifts": no free pet, no mark
+-- The board under the words already shows the crate's picture, its bar and the clock, so each state reads from
+-- pictures alone.
+--   state(stand)                       "pet", "wait", "ready" or "done" for GroupStandRules' view of the player
+--   waitName(played)                   the calm name with the whole minutes to go
+--   name(station, asset, stand, sign)  the words and whether they are loud; nil keeps what the stand had
 -- Pure, so tests/specs/FreePetSignRules.spec.luau covers it; UI/FreePetSign draws it, FreePetSignController hangs it.
 local FreePetViewRules = require(script.Parent:WaitForChild("FreePetViewRules"))
+local FreeRewardRules = require(script.Parent:WaitForChild("FreeRewardRules"))
+local GroupStandRules = require(script.Parent:WaitForChild("GroupStandRules"))
 
 local FreePetSignRules = {}
 
@@ -33,6 +48,9 @@ FreePetSignRules.STATION = "Gift" -- GroupStandRules.STATION: the town's Spot_Gi
 FreePetSignRules.SCREEN = "Screen" -- the part the board is drawn on (its Front face)
 FreePetSignRules.HEADLINE = "FREE PET!"
 FreePetSignRules.TAP_REACH = 40 -- studs from the stand within which a tap on the board opens the card
+FreePetSignRules.WAIT_FLAG = "freePetWait" -- issue 4180: the words follow what the stand still holds
+FreePetSignRules.READY_HEADLINE = "FREE CRATE!" -- the playtime crate can be taken now
+FreePetSignRules.DONE_NAME = "Gifts" -- every gift is taken
 
 FreePetSignRules.JOIN_TITLE = "Join the group"
 FreePetSignRules.JOIN_LINE = "Get a free pet"
@@ -69,6 +87,52 @@ end
 -- `left`: the stand still holds a gift for this player (GroupStandRules.left).
 function FreePetSignRules.loud(station: string, asset: any, left: boolean): boolean
 	return station == FreePetSignRules.STATION and FreePetSignRules.stands(asset) and left
+end
+
+-- (freePetWait) What the stand holds for this player: "pet" (the group gift is still to take), "wait" (only the
+-- playtime crate, its minutes not played yet), "ready" (that crate can be taken now) or "done" (nothing left).
+-- Without giftFlow (no stage) the stand holds only the group gift.
+function FreePetSignRules.state(stand: GroupStandRules.View): string
+	local stage = stand.stage
+	if stage == nil then
+		return if stand.claimed then "done" else "pet"
+	end
+	if stage <= 1 then
+		return "pet"
+	end
+	if stage >= 3 or stand.playClaimed then
+		return "done"
+	end
+	return if stand.played >= FreeRewardRules.PLAY_SECONDS then "ready" else "wait"
+end
+
+-- (freePetWait) The calm name while the crate counts down, in whole minutes as the card's pill counts them.
+function FreePetSignRules.waitName(played: number): string
+	local left =
+		math.max(0, FreeRewardRules.PLAY_SECONDS - (if played == played then played else 0))
+	return `Crate in {math.max(1, math.ceil(left / 60))} min`
+end
+
+-- (freePetWait) The words over the free pet stand and whether they are loud. Nil: the stand keeps what it had (not
+-- the free pet stand, or the pet is still to take). `sign`: freePetSign is on, so the sign may wear loud words.
+function FreePetSignRules.name(
+	station: string,
+	asset: any,
+	stand: GroupStandRules.View,
+	sign: boolean
+): (string?, boolean)
+	if station ~= FreePetSignRules.STATION then
+		return nil, false
+	end
+	local state = FreePetSignRules.state(stand)
+	if state == "wait" then
+		return FreePetSignRules.waitName(stand.played), false
+	elseif state == "ready" then
+		return FreePetSignRules.READY_HEADLINE, sign and FreePetSignRules.stands(asset)
+	elseif state == "done" then
+		return FreePetSignRules.DONE_NAME, false
+	end
+	return nil, false
 end
 
 function FreePetSignRules.gift(gifts: { FreePetViewRules.Gift }): FreePetViewRules.Gift?

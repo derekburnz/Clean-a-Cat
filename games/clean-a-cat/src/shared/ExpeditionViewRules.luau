@@ -170,7 +170,8 @@ function ExpeditionViewRules.summary(
 	view: View,
 	expedition: ExpeditionRules.Expedition,
 	picked: { number },
-	pets: { CrateRules.Pet }
+	pets: { CrateRules.Pet },
+	sure: boolean? -- (firstSure, issue 4234) ExpeditionRules.sureNext: this crew cannot miss
 ): Summary
 	local byId: { [number]: CrateRules.Pet } = {}
 	for _, pet in pets do
@@ -200,7 +201,7 @@ function ExpeditionViewRules.summary(
 		startText = "Need " .. (expedition.requires or "")
 	end
 	return {
-		chance = ExpeditionRules.chance(expedition, crew),
+		chance = ExpeditionRules.chanceFor(expedition, crew, sure),
 		power = power,
 		need = expedition.need,
 		requirement = requirement,

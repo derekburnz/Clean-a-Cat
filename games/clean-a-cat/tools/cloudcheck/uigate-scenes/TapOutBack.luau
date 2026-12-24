@@ -25,7 +25,12 @@ local function tapDim(name: string)
 	error("TapOutBack: no dim to tap on " .. name)
 end
 
+-- whether one of these scenes ran: close puts the Shop back only then (it runs after every scene of the gate, and
+-- storeTabsState left the Shop's cards and switches on for every scene after, which grew the Shop up into the coin pill)
+local shown = false
+
 local function shop(tab: string)
+	shown = true
 	h.storeTabsState(false)
 	h.flag("windowBack", true)
 	h.flag("tapOutClose", true)
@@ -96,8 +101,11 @@ return {
 		},
 	},
 	close = function()
-		h.UI.showShopInfo("")
-		h.flag("allPasses", false)
-		h.storeTabsState(false)
+		if shown then
+			shown = false
+			h.UI.showShopInfo("")
+			h.flag("allPasses", false)
+			h.storeTabsState(false)
+		end
 	end,
 }

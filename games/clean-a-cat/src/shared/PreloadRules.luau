@@ -113,8 +113,40 @@ function PreloadRules.hudList(icons: { [string]: string }): { string }
 end
 
 -- Whether the HUD still waits for its pictures `elapsed` seconds after the client's start.
-function PreloadRules.hudHeld(allIn: boolean, elapsed: number): boolean
-	return not allIn and elapsed < PreloadRules.HUD_HOLD
+-- (skipNow, issue 4178) `skipped`: the player pressed the loading screen's Skip, so nothing is held any more.
+function PreloadRules.hudHeld(allIn: boolean, elapsed: number, skipped: boolean?): boolean
+	return not allIn and skipped ~= true and elapsed < PreloadRules.HUD_HOLD
+end
+
+-- Switch skipNow (issue 4178; Derek 2026-12-23: "IF SKIPPING loading screen at start nothing loads even if a player
+-- skips the ui especially and spa part of the game should pretty much instantly load"). The loading screen covered
+-- two waits of our own, and Skip showed them: the HUD's buttons stayed hidden until their pictures were in (HUD_HOLD),
+-- and the join preload (every icon, the cats' portraits, then the windows' pictures) asked Roblox for hundreds of
+-- pictures ahead of the spa's own meshes and textures. With the switch on, Skip ends the HUD's hold at once (a late
+-- picture shows its stand-in), and the join preload takes its turn after the world: once the game is loaded and
+-- Roblox's download queue is empty, WORLD_TURN seconds after the game loaded at most, WORLD_CAP from the client's
+-- start whatever happens. The HUD's own pictures still go first.
+PreloadRules.NOW_FLAG = "skipNow"
+PreloadRules.WORLD_TURN = 6 -- seconds after the game is loaded: the join preload starts then whatever is left
+PreloadRules.WORLD_CAP = 15 -- seconds from the client's start: it starts then even if the game never says loaded
+
+-- (skipNow) Whether the world has had its turn, so the join preload may start. `loaded` is game:IsLoaded(), `queue`
+-- Roblox's download queue now (not a number counts as empty), `sinceLoaded` seconds since the game was first seen
+-- loaded (nil before), `elapsed` seconds since the client started.
+function PreloadRules.worldHad(
+	loaded: boolean,
+	queue: unknown,
+	sinceLoaded: number?,
+	elapsed: number
+): boolean
+	if elapsed ~= elapsed or elapsed >= PreloadRules.WORLD_CAP then
+		return true
+	end
+	if not loaded or sinceLoaded == nil then
+		return false
+	end
+	local left = if type(queue) == "number" and queue == queue then queue else 0
+	return left <= 0 or sinceLoaded >= PreloadRules.WORLD_TURN
 end
 
 -- How many cats' clean portraits load ahead when the caller names the cats to prefer. The group upload of 2026-12-07
