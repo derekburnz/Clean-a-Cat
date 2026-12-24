@@ -71,7 +71,6 @@ end
 -- is what main built on 2026-12-24 and a tenth more (at least ten). Over it, build less: keep the drawing and change
 -- what changed, as the Looks and CatPass windows do. Raise a cap only for something a player gets for it, with the
 -- reason on the pull request, to the new number and a tenth. A window made cheaper gets its cap lowered with it.
--- Far dearer than the rest, to be made cheaper: Index (issue 4285), Build (4286).
 local cases = {}
 local function case(name, setup, round, cap)
 	table.insert(cases, { name, setup, round, cap })
@@ -125,7 +124,7 @@ end, 430)
 case("IndexOpen", function()
 	Scenes.open("IndexTabsCats")
 	ui().closeAll()
-end, openClose("CatIndex"), 140)
+end, openClose("CatIndex"), 10)
 case("IndexNewStamp", function()
 	Scenes.open("IndexTabsCats")
 end, function()
@@ -133,7 +132,7 @@ end, function()
 	rest()
 	index(false)
 	rest()
-end, 3090)
+end, 210)
 case("IndexTabTaps", function()
 	Scenes.open("IndexTabsPets")
 end, function()
@@ -141,13 +140,13 @@ end, function()
 	rest()
 	ui().showIndexTab("Cats", "Common", nil)
 	rest()
-end, 1985)
+end, 50)
 
--- Build: opened and closed; a build's next second and coins while it is open
+-- Build: opened and closed (it keeps its drawing, switch buildKeep, issue 4286: 752 before); a build's next second and coins while it is open
 case("BuildOpen", function()
 	Scenes.open("Build")
 	ui().closeAll()
-end, openClose("Build"), 830)
+end, openClose("Build"), 50)
 case("BuildSecond", function()
 	Scenes.open("Build")
 end, function()

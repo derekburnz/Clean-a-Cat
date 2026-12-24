@@ -1,0 +1,1 @@
+- `shelfPages` (issue 4290): side arrows in the Crates window that move along the crates, and on the goal to open a crate the yellow arrow leads to the crate the player holds. Needs `crateShelf` and `goArrow`. Client only, no save, price or odds change. May go live once it has been seen on dev.
