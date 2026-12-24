@@ -15,6 +15,7 @@ match: ["price", "robux", "coins", "odds", "sale", "game pass", "gamepass", "cat
 - **Featured passes** are the ones players buy (starter pack, extra builder, 2x money, extra worker), not ones the screen already shows. (2026-12-09)
 - **Goals never repeat an early tutorial goal later,** and counts climb gently (5 to 10 washes, helper washes count); the cat hotel is the first goal after Spa Level 2 (2026-12-16, issue 3368) and can be built as soon as that level is: "make cat hotel unlock able to be done at tier 2". (2026-12-22, issue 4000, switch `hotelEarly`)
 - **The Cat Hotel builds in 10 seconds:** "lower the cat hotel upgrade to 10 seconds it unlocks a fun part of the game that gets players to stay". A build that opens a fun part of the game is not a long wait. (2026-12-23, issue 4188, switch `hotelQuick`)
+- **Spa Level 2 builds in 30 seconds:** "make spa level 2 30 seconds". (2026-12-24, issue 4289, switch `spaQuick`)
 - **Event extras are obvious:** after the tutorial, the first event currency a player gets plays a quick scene showing where it is spent. (2026-12-16, issue 3393)
 - **Decor is easy to get:** Decor Crates a player can earn, hold and open (odds shown like every crate); the travelling stall may sell them. "make decor crates something you can get and open so its easier to get decor" (2026-12-19, issues 3582, 3576)
 - **Reward words are honest:** a reward the player cannot get (a bow they all own) is never shown as a prize. (2026-12-19, issue 3572)

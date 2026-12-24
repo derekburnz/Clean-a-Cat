@@ -283,7 +283,7 @@ Derek 2026-12-08: "make sure the goals actually follow the milestones that peopl
 | 11 | Waiting Chairs (200), Wood Counter (300) | about 6 to 10 min | Build the Waiting Chairs, Build the Wood Counter (each done when finished) | 30, 40 | | |
 | 12 | More cats, a dirty one, the Cat Index | 10 to 20 min | Wash 5 cats, Wash a dirty cat, Claim a Cat Index reward | 25, 40, 100 | | 19 index_opened |
 | 13 | Jo level 2 (200) | about 20 min | Level up Jo | 60 | | |
-| 14 | Spa Tier 2 (2,500, 5 min), needs the Second Tub, Wood Counter and Waiting Chairs | 30 to 60 min | Reach Spa Tier 2 (done when finished) | 150 | 7 Spa Tier 2 | |
+| 14 | Spa Tier 2 (2,500, 5 min; 30 s with `spaQuick`, issue 4289), needs the Second Tub, Wood Counter and Waiting Chairs | 30 to 60 min | Reach Spa Tier 2 (done when finished) | 150 | 7 Spa Tier 2 | |
 | 15 | Third Tub (1,000), a tier 2 build | after 14 | Build the Third Tub (done when finished) | 100 | | |
 | 16 | Cat Hotel (1,500, 20 min; 10 s with `hotelQuick`), behind the Third Tub (switch `hotelEarly`, issue 4000: open at Spa Tier 2 alone, so it can come right after 14) | after 15 | Open the Cat Hotel | 200 | 8 Cat Hotel Open | |
 | 17 | Sam (1,200) | about 1 to 2 h | Hire Sam | 150 | 9 100 Cats Washed about here | |

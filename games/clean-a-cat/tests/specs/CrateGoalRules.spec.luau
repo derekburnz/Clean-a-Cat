@@ -42,6 +42,15 @@ return function()
 			expect(taken[1]).to.equal("Stall")
 		end)
 
+		it("Open a crate follows the rule once the visitor goal is gone (issue 4280)", function()
+			local function kept(flag: string): boolean
+				return flag ~= CrateGoalRules.VISITOR_GONE_FLAG
+			end
+			expect(CrateGoalRules.stands("crate1", reader({}), kept)).to.equal(nil)
+			expect(CrateGoalRules.stands("crate1", reader({}), on)[1]).to.equal("Gift")
+			expect(CrateGoalRules.stands("crate1", reader({ Crates_normal = 1 }), on)).to.equal(nil)
+		end)
+
 		it("leaves other goals and the switch off alone", function()
 			expect(CrateGoalRules.stands("petJo", reader({}), on)).to.equal(nil)
 			expect(CrateGoalRules.stands(nil, reader({}), on)).to.equal(nil)
