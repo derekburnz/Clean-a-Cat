@@ -32,6 +32,7 @@ local RoundFill = require(script.Parent:WaitForChild("RoundFill"))
 local TierBarRules = require(Shared:WaitForChild("TierBarRules"))
 local TierClearRules = require(Shared:WaitForChild("TierClearRules"))
 
+local BuildKeep = require(script.Parent:WaitForChild("BuildKeep"))
 local BuildNow = require(script.Parent:WaitForChild("BuildNow"))
 local BuildSide = require(script.Parent:WaitForChild("BuildSide"))
 local BuyGuard = require(script.Parent:WaitForChild("BuyGuard"))
@@ -1274,6 +1275,63 @@ end
 
 local redraw: () -> ()
 
+-- (buildKeep, issue 4286) A row, or the Spa Level's bar or card, in `parent`: the one drawn before when nothing it shows
+-- has changed, else `draw`n now. `draw` returns its height and its top piece (nil: its card, "<kind>_<id>", in
+-- `parent`). `place` tells the three looks of the Spa Level from each other and from a row. Returns the height.
+local function keptRow(
+	row: BuildViewRules.Row,
+	place: string,
+	parent: Instance,
+	draw: () -> (number, GuiObject?),
+	order: number?
+): number
+	if not BuildKeep.on() then
+		return (draw())
+	end
+	local name = `{row.kind}_{row.id}`
+	local spot = `{place}:{name}`
+	local marks = {
+		tostring(name == lit),
+		tostring(sideTake),
+		tostring(BuildNow.on()),
+		tostring(BuildNow.shows(row.id)),
+	}
+	local pieces: { BuildViewRules.Piece } = row.pieces or {}
+	for _, piece in pieces do
+		table.insert(marks, tostring(BuildNow.building(piece.icon)))
+	end
+	local key = BuildKeep.Rules.rowKey(row, sayOf(row), marks)
+	local was = BuildKeep.find(spot, key)
+	if was then
+		if was.say then
+			drawnSays[name] = was.say
+		end
+		if was.button then
+			drawnButtons[name] = was.button
+		end
+		if was.lay then
+			sideLay = was.lay
+		end
+		if order then
+			was.guis[1].LayoutOrder = order
+		end
+		return was.high
+	end
+	local high, top = draw()
+	local gui: Instance? = top or parent:FindFirstChild(name)
+	if gui and gui:IsA("GuiObject") then
+		BuildKeep.put(spot, {
+			key = key,
+			guis = { gui :: GuiObject },
+			high = high,
+			say = drawnSays[name],
+			button = drawnButtons[name],
+			lay = if place == "side" then sideLay else nil,
+		})
+	end
+	return high
+end
+
 -- buildTabs: the pill tabs, the chosen one filled; a dot on a tab with a Buy the player can afford. Returns the row's
 -- height in design px.
 -- A tab's words: with menuIcons on the window itself is "Upgrades", so its tools and bows tab reads "Tools" (#2601).
@@ -1292,7 +1350,7 @@ local function drawTabs(
 	room: number
 ): (number, number)
 	for _, child in row:GetChildren() do
-		if child:IsA("GuiObject") then
+		if child:IsA("GuiObject") and not BuildKeep.holds(child) then
 			child:Destroy()
 		end
 	end
@@ -1438,8 +1496,10 @@ function redraw()
 	p.pad.PaddingLeft, p.pad.PaddingRight, p.pad.PaddingTop, p.pad.PaddingBottom =
 		pad, pad, UDim.new(0, s.pad - 4), pad
 	p.stack.Padding = UDim.new(0, s.gap)
+	-- (buildKeep, issue 4286) the pieces whose look has not changed stay, and are placed again below
+	BuildKeep.start(`{scale}|{short}|{screen.X}|{width}`)
 	for _, child in p.scroller:GetChildren() do
-		if child:IsA("GuiObject") then
+		if child:IsA("GuiObject") and not BuildKeep.holds(child) then
 			child:Destroy()
 		end
 	end
@@ -1456,7 +1516,9 @@ function redraw()
 	local function addRow(row: BuildViewRules.Row)
 		order += 1
 		shownRows[`{row.kind}_{row.id}`] = true
-		local high = drawRow(row, order, s, p.scroller)
+		local high = keptRow(row, "row", p.scroller, function(): (number, GuiObject?)
+			return drawRow(row, order, s, p.scroller), nil
+		end, order)
 		add(high)
 		if `{row.kind}_{row.id}` == lit then
 			litAt = total - high
@@ -1474,7 +1536,7 @@ function redraw()
 		end
 	end
 	for _, child in p.tierBar:GetChildren() do
-		if child:IsA("GuiObject") then
+		if child:IsA("GuiObject") and not BuildKeep.holds(child) then
 			child:Destroy()
 		end
 	end
@@ -1521,7 +1583,9 @@ function redraw()
 	if sideFrame then
 		sideFrame.Visible = sideWide > 0
 		for _, child in sideFrame:GetChildren() do
-			child:Destroy()
+			if not BuildKeep.holds(child) then
+				child:Destroy()
+			end
 		end
 	end
 	if tierRow and sideWide > 0 then
@@ -1531,7 +1595,10 @@ function redraw()
 		holder.Position = UDim2.fromOffset(EDGE_ROOM, pinHigh + EDGE_ROOM)
 		holder.Size = UDim2.fromOffset(sideWide - EDGE_ROOM * 2, 0)
 		shownRows[`{tierRow.kind}_{tierRow.id}`] = true
-		sideLay = drawSide(tierRow, s, holder, sideWide - EDGE_ROOM * 2 - 16)
+		keptRow(tierRow, "side", holder, function(): (number, GuiObject?)
+			sideLay = drawSide(tierRow, s, holder, sideWide - EDGE_ROOM * 2 - 16)
+			return 0, nil
+		end)
 	end
 	local barInList = tierRow ~= nil and sideWide == 0 and short and (pinHigh > 0 or phoneFit)
 	local function addBar()
@@ -1540,17 +1607,21 @@ function redraw()
 			return
 		end
 		order += 1
-		local holder = frame("TierBarRow", p.scroller)
-		holder.LayoutOrder = order
 		shownRows[`{row.kind}_{row.id}`] = true
-		local high = drawTierBar(row, s, holder, width - s.pad * 2 - EDGE_ROOM * 2)
-		holder.Size = UDim2.new(1, 0, 0, high)
-		add(high)
+		add(keptRow(row, "listBar", p.scroller, function(): (number, GuiObject?)
+			local holder = frame("TierBarRow", p.scroller)
+			holder.LayoutOrder = order
+			local high = drawTierBar(row, s, holder, width - s.pad * 2 - EDGE_ROOM * 2)
+			holder.Size = UDim2.new(1, 0, 0, high)
+			return high, holder
+		end, order))
 	end
 	p.tierBar.Visible = tierRow ~= nil and not barInList and sideWide == 0
 	if tierRow and not barInList and sideWide == 0 then
 		shownRows[`{tierRow.kind}_{tierRow.id}`] = true
-		local high = drawTierBar(tierRow, s, p.tierBar, width - s.pad * 2 - EDGE_ROOM * 2)
+		local high = keptRow(tierRow, "topBar", p.tierBar, function(): (number, GuiObject?)
+			return drawTierBar(tierRow, s, p.tierBar, width - s.pad * 2 - EDGE_ROOM * 2), nil
+		end)
 		p.tierBar.Position = UDim2.fromOffset(EDGE_ROOM, pinHigh + EDGE_ROOM)
 		p.tierBar.Size = UDim2.new(1, -EDGE_ROOM * 2, 0, high)
 		barHigh = high + EDGE_ROOM * 2 + s.gap
@@ -1587,7 +1658,40 @@ function redraw()
 		local shownTab = BuildTabRules.pick(tabs, chosenTab)
 		local chosen = if shownTab then shownTab.name else chosenTab
 		onBuildTab = chosen == BuildTabRules.BUILD
-		local tabsTall, tabsWide = drawTabs(tabs, chosen, s, p.tabsRow, listWide - s.pad * 2)
+		local tabsKey = if BuildKeep.on()
+			then BuildKeep.Rules.tabsKey(tabs, {
+				chosen,
+				tostring(listWide),
+				tostring(offered),
+				tostring(
+					ReplicatedStorage:GetAttribute(Passes.PRICE_PREFIX .. BuildViewRules.BUSY_PASS)
+				),
+			})
+			else ""
+		local tabsWas = BuildKeep.find("tabs", tabsKey)
+		local tabsTall, tabsWide, pillFits
+		if tabsWas then
+			tabsTall, tabsWide, pillFits = tabsWas.high, tabsWas.wide or 0, tabsWas.fits == true
+		else
+			tabsTall, tabsWide = drawTabs(tabs, chosen, s, p.tabsRow, listWide - s.pad * 2)
+			pillFits = offered
+				and drawOfferPill(
+					p.tabsRow,
+					s,
+					tabsTall - EDGE_ROOM * 2,
+					listWide - s.pad * 2 - tabsWide
+				)
+			local drawn: { GuiObject } = {}
+			for _, child in p.tabsRow:GetChildren() do
+				if child:IsA("GuiObject") then
+					table.insert(drawn, child :: GuiObject)
+				end
+			end
+			BuildKeep.put(
+				"tabs",
+				{ key = tabsKey, guis = drawn, high = tabsTall, wide = tabsWide, fits = pillFits }
+			)
+		end
 		p.tabsRow.Size = UDim2.new(1, -take, 0, tabsTall)
 		tabsHigh = tabsTall + s.gap
 		if #tabs == 0 and not offered and RoomFill.on() then
@@ -1596,15 +1700,7 @@ function redraw()
 			tabsHigh = 0
 			p.tabsRow.Visible = false
 		end
-		if
-			offered
-			and not drawOfferPill(
-				p.tabsRow,
-				s,
-				tabsTall - EDGE_ROOM * 2,
-				listWide - s.pad * 2 - tabsWide
-			)
-		then
+		if offered and not pillFits then
 			-- no room beside the tabs: the calm line first in the list, as with no tabs
 			order += 1
 			local offer = frame("BusyOffer", p.scroller)
@@ -1746,6 +1842,7 @@ function redraw()
 		-- between the pinned strip and the picture on a phone)
 		add(math.max(s.rowH, roomLeft(tabsHigh)))
 	end
+	BuildKeep.sweep() -- (buildKeep) what this drawing no longer shows goes, before the rows are measured
 	-- as tall as the rows, but never past the room under Roblox's top bar; past that it scrolls
 	-- on a short screen with the pinned strip and the tabs both showing, the X came up over the coin pill: keep
 	-- PIN_SHORT_ROOM more clear there
