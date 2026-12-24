@@ -52,6 +52,7 @@
 local ContentProvider = game:GetService("ContentProvider")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TextService = game:GetService("TextService")
 local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
@@ -76,6 +77,8 @@ local CrateShelf = {}
 local SCREEN_MARGIN = 64 -- design px kept clear beside the window
 local MIN_TAP = 44 -- real px
 local CORNER = 14 -- design px: the card's rounding and its band's, no more than half the short band's height
+local NAME_TAKES = CORNER + 12 -- design px of the band a crate's name leaves beside the count pill: its ends and the gap
+local NAME_SPARE = 1.1 -- (shelfPages) the room a name gets over its measured width, for its outline
 local NAME_IN = 2 -- design px more between the band's round end and a crate's name (issue 2979)
 local EDGE = 7 -- design px kept clear round the cards inside the row, so their outlines are never cut
 -- (edgeRoom, issue 2764) design px more at each side of the row: on Studio's iPhone 14 the last card (the Royal Crate)
@@ -322,6 +325,23 @@ local function wordButton(
 	return b
 end
 
+-- (shelfPages) The narrowest card, design px, that shows every card's name whole beside its count (drawCard's band);
+-- never more than the usual width, which has the room.
+local function leastCard(s: Sizes): number
+	local least = s.minCard
+	for _, card in cards do
+		local pillW = pillSize(`x{card.count}`, s)
+		local nameW = TextService:GetTextSize(
+			card.name,
+			Kit.drawnSize(s.name),
+			Kit.FONT,
+			Vector2.new(10000, 1000)
+		).X * NAME_SPARE
+		least = math.max(least, math.ceil(nameW) + pillW + NAME_TAKES)
+	end
+	return math.min(least, s.cardW)
+end
+
 local function drawCard(
 	card: CrateShelfRules.Card,
 	s: Sizes,
@@ -376,7 +396,7 @@ local function drawCard(
 	-- clear of the band's round corner (the UI gate's pillfit), and of the outline of a name that fills its box
 	-- (issue 2979: "Bubble Crate" at 749 x 388 was 0.7 px over the rim)
 	name.Position = UDim2.fromOffset(CORNER + NAME_IN, 0)
-	name.Size = UDim2.new(1, -(pillW + 12 + CORNER), 1, 0) -- as wide as before: a long name keeps its room
+	name.Size = UDim2.new(1, -(pillW + NAME_TAKES), 1, 0) -- as wide as before: a long name keeps its room
 	name.TextSize = s.name
 	name.Text = card.name
 	name.TextXAlignment = Enum.TextXAlignment.Center
@@ -805,7 +825,7 @@ local function redraw(ahead: boolean)
 			s.width - 2 * s.pad - gutters,
 			side,
 			s.cardGap,
-			s.minCard,
+			leastCard(s),
 			s.cardW,
 			phone
 		)

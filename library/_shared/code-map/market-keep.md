@@ -1,0 +1,1 @@
+- Market cards kept between opens (switch `marketKeep`, issue 4288): `src/client/UI/StallCard.luau` (`tileKey`, `gridKey`, `keepCards`, `refreshGrid`), gate scenes MarketKeep in `tools/cloudcheck/uigate-scenes/MarketKeep.luau`, build cap `Stall` in `tools/cloudcheck/leakcheck.luau`
