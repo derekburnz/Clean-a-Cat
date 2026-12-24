@@ -13,6 +13,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local ArrowHoldRules = require(Shared:WaitForChild("ArrowHoldRules"))
 local BuildArrowRules = require(Shared:WaitForChild("BuildArrowRules"))
 local BuildViewRules = require(Shared:WaitForChild("BuildViewRules"))
 local CarryRules = require(Shared:WaitForChild("CarryRules"))
@@ -227,7 +228,7 @@ local readyLit: GuiObject? = nil
 -- Takes the goal's arrow away; the ready build's own arrow, up while a goal's waits for coins, stays.
 local function dropArrow()
 	if readyLit == nil or Guide.Arrow.pointed() ~= readyLit then
-		Guide.Arrow.point(nil)
+		Guide.Arrow.point(nil, "goal")
 	end
 end
 
@@ -388,7 +389,7 @@ local function checkGuide()
 	-- (shelfPages) a held crate: the arrow leads through the crate windows to its Open
 	local lit: GuiObject? = if crateLeads(g.id) then crateSpot() else nil
 	if lit then
-		Guide.Arrow.point(lit)
+		Guide.Arrow.point(lit, "goal")
 		return
 	end
 	if UI.isOpen(g.window) then
@@ -400,7 +401,7 @@ local function checkGuide()
 		local button = UI.sideButton(g.window)
 		lit = if button and button.Visible then button else nil
 	end
-	Guide.Arrow.point(lit)
+	Guide.Arrow.point(lit, "goal")
 end
 
 -- (switch hireLead, issue 3798) On a hire a helper step the goal arrow guides by itself, as a Go would but with no
@@ -492,9 +493,14 @@ local function checkReady()
 		return
 	end
 	if free then
-		Guide.Arrow.point(lit)
+		Guide.Arrow.point(lit, "ready")
 		readyLit = lit
 	else
+		-- (arrowHold) a goal with nothing to light no longer clears this arrow, so it goes here (refused when another
+		-- guide has taken it since)
+		if LiveFlags.isOn(ArrowHoldRules.FLAG) then
+			Guide.Arrow.point(nil, "ready")
+		end
 		readyLit = nil
 	end
 end
@@ -714,14 +720,18 @@ end
 
 -- (stuckPointer, issue 2211) the stuck pointer's Go does what the goal card's Go does (StuckPointerController)
 GuideController.go = go
+-- one look of the goal's and of the ready build's arrow, as GuideController.check does it; also the UI gate's way to
+-- play them one at a time (scene file ArrowHold)
+GuideController.checkGuide = checkGuide
+GuideController.checkReady = checkReady
 
 -- One look at every guide arrow; Start runs it five times a second, a gate scene (GoAfford, ShelfPages) by hand.
 function GuideController.check()
 	lead() -- (hireLead)
 	leadCrate() -- (shelfPages)
-	checkGuide()
+	GuideController.checkGuide()
 	useNext() -- (shampooEarly)
-	checkReady()
+	GuideController.checkReady()
 	lineCheck() -- (goRealCat) nothing to do while no Go leads to a cat
 	spotCheck() -- (goGone) nothing to do while no such Go is showing
 end
