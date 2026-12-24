@@ -27,6 +27,8 @@
 --            the spa and pushes in slowly; a front the new level replaces lifts away, the new level's show pieces
 --            (SpaTierRules: _Show_Tier<n>_) drop in by groups with dust, then a warm outline, sparkles climbing the
 --            front and a burst over the roof
+--   open     (switch doorOpens, issue 4299) the Cat Hotel opens the closed off back door: its building site comes down
+--            and the door swings open (Effects/BuildOpen) in place of a copy of the site dropping in
 --   skip     a tap, click or gamepad A after SKIP_AFTER ends a scene at once; everything is put back
 --   comfort  Reduced Motion: no camera scene; the ghost stands still and the build just appears (a level gets its
 --            outline only)
@@ -82,6 +84,7 @@ local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local BuildMoment = require(script.Parent:WaitForChild("BuildMoment"))
+local BuildOpen = require(script.Parent:WaitForChild("BuildOpen"))
 local BuilderRounds = require(script.Parent:WaitForChild("BuilderRounds"))
 local Effects = require(script.Parent)
 local GainPop = require(script.Parent:WaitForChild("GainPop"))
@@ -505,6 +508,8 @@ export type Subject = {
 	size: Vector3,
 	icon: string?,
 	gain: string?,
+	opens: boolean?, -- (doorOpens) a closed off spot this build opens: its site comes down and its door swings open
+	stands: boolean?, -- (doorOpens) `model` is already the open doorway, not the closed one
 	drops: boolean?, -- (finishShow) a copy of `model` drops in piece by piece while the real one is hidden
 	place: boolean?, -- (sceneEach) a place with no model of its own (a desk spot): `model` is nil by design
 	-- (wallpaperOn) a thing too wide to frame whole (a room's wallpaper): the stretches of it a shot may frame.
@@ -1005,7 +1010,15 @@ local function eachSubject(id: string, plot: Model, slot: number): Subject?
 			return nil
 		end
 		local box, size = (door :: Model):GetBoundingBox()
-		return { model = door :: Model, box = box, size = size, icon = "Hotel", gain = "Open" }
+		return {
+			model = door :: Model,
+			box = box,
+			size = size,
+			icon = "Hotel",
+			gain = "Open",
+			opens = isOn(BuildOpen.FLAG),
+			stands = (door :: Model):GetAttribute(ExpansionRules.ATTRIBUTE) == true,
+		}
 	end
 	for room, build in HotelRules.ROOM_BUILDS do
 		if build == id then
@@ -1715,6 +1728,36 @@ function BuildScene.subjectShot(
 	return nil
 end
 
+-- (doorOpens, issue 4299) A copy of the back door with its building site, standing where `door` stands, ready to come
+-- down. Made from Assets and not from `door`: the server may have drawn the open doorway already. nil without the
+-- models: the scene then plays with dust and the pill only, and still nothing goes up.
+local function openingFor(
+	door: Model,
+	parent: Instance,
+	toward: Vector3
+): BuildOpen.Opening?
+	local assets = ReplicatedStorage:FindFirstChild("Assets")
+	local site = if assets
+		then assets:FindFirstChild(shared("HotelRules").DOOR_BUILDING_ASSET)
+		else nil
+	local open = if assets then assets:FindFirstChild(shared("ExpansionRules").OPEN_ASSET) else nil
+	if not (site and site:IsA("Model") and open and open:IsA("Model")) then
+		return nil
+	end
+	local copy = sceneryCopy(site :: Model, door:GetPivot())
+	if copy == nil then
+		return nil
+	end
+	local opening = BuildOpen.make(copy, open :: Model, toward)
+	if opening == nil then
+		copy:Destroy()
+		return nil
+	end
+	copy.Name = "Site"
+	copy.Parent = parent
+	return opening
+end
+
 -- (finishShow, issue 4142) The finish with no camera scene, for a build that is finished at a real thing: the thing
 -- sparkles, glows and says what it now gives, with a thud. Played when the scene cannot be (Reduced Motion, a wash in
 -- progress, another scene playing, no clear camera spot), so the build the player waited for never ends with nothing.
@@ -1729,6 +1772,12 @@ local function calmFinish(id: string)
 			return
 		end
 		local subject = BuildScene.subjectOf(id)
+		local opened = os.clock() + BuildScene.LATE_WAIT
+		while subject and subject.opens and not subject.stands and os.clock() < opened do
+			-- (doorOpens) the finish arrives before the server's open doorway: that is the one that glows
+			task.wait(0.1)
+			subject = BuildScene.subjectOf(id)
+		end
 		if subject == nil then
 			return
 		end
@@ -1790,6 +1839,7 @@ local function playBuild(ghost: Ghost)
 	if
 		subject
 		and subject.model
+		and not subject.opens
 		and (subject.drops or (every and subject.parts == nil and isOn(BuildScene.SHOW_FLAG)))
 	then
 		local copy = standIn(subject.model)
@@ -1900,6 +1950,11 @@ local function playBuild(ghost: Ghost)
 		workBox, workSize = view.box, view.size -- (sceneSure) the copy the camera frames is the one he works at
 	end
 	local workFloor = workBox.Position.Y - workSize.Y / 2
+	-- (doorOpens) the closed door and its site, to come down and swing open
+	local opening: BuildOpen.Opening? = nil
+	if subject and subject.opens and subject.model then
+		opening = openingFor(subject.model, folder, toward)
+	end
 	local builderOut = select(1, BuildMoment.standOff(workSize.X, workSize.Y, workSize.Z))
 	local stand = Vector3.new(workBox.Position.X, workFloor, workBox.Position.Z)
 		+ toward * builderOut
@@ -2085,6 +2140,26 @@ local function playBuild(ghost: Ghost)
 				end
 			end
 		end
+		local opens: BuildOpen.Opening? = opening
+		if opens then
+			opens.step(t - BuildScene.IN - BuildScene.HOLD_GHOST, function(at: Vector3, part: BasePart)
+				Effects.burst(BuildScene.DUST, at)
+				BuildMoment.audioPlay(BuildScene.THUD, part)
+			end)
+			if t - lookedAt >= BuildScene.LOOK_AGAIN then
+				-- the server's closed door stays hidden under the copy; its open doorway shows as soon as it stands
+				lookedAt = t
+				local again = BuildScene.subjectOf(ghost.id)
+				local model = if again then again.model else nil
+				if again and model then
+					if again.stands then
+						opens.frameGone()
+					elseif veils[model] == nil then
+						veils[model] = veilReal(model)
+					end
+				end
+			end
+		end
 		if dropsIn and every and t - lookedAt >= BuildScene.LOOK_AGAIN then
 			-- (finishEvery) the server draws a door that opened as a new model while the scene plays: it stays
 			-- hidden under the dropping copy too, and is the one shown at the end
@@ -2101,7 +2176,7 @@ local function playBuild(ghost: Ghost)
 			light.FillTransparency = fill
 			light.OutlineTransparency = outline
 		end
-		if subject and dropsIn == nil then
+		if subject and dropsIn == nil and opening == nil then
 			-- (sceneReal) nothing falls in: a dust puff and a thud between the builder and the thing he works at,
 			-- on the beats the pieces would have landed
 			for j = 1, BuildScene.REAL_PUFFS do
@@ -2145,7 +2220,13 @@ local function playBuild(ghost: Ghost)
 			local now = (turn or want):Lerp(want, 1 - math.exp(-BuildScene.TURN * dt))
 			turn = now
 			builder:PivotTo(CFrame.new(at) * now)
-			local hammer = beat.working and not walking
+			-- (doorOpens) he puts the hammer down when the door starts to open
+			local hammer = beat.working
+				and not walking
+				and (
+					opening == nil
+					or t < BuildScene.IN + BuildScene.HOLD_GHOST + BuildOpen.SWING_AT
+				)
 			if (builder:GetAttribute("Building") == true) ~= hammer then
 				builder:SetAttribute("Building", hammer)
 			end
@@ -2223,6 +2304,9 @@ local function playBuild(ghost: Ghost)
 		holder.Name = "Landed"
 		holder.Parent = solid
 		landedHolder = holder
+	end
+	if opening and subject and subject.model and not subject.stands then
+		veils[subject.model] = veilReal(subject.model) -- (doorOpens) hidden only now, as below
 	end
 	if dropsIn then
 		-- (finishShow) hidden only now, with the scene about to run: whatever stops the scene from here on ends in
