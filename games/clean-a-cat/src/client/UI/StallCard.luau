@@ -1034,7 +1034,7 @@ local function gridKey(s: Sizes, kind: string, cardHeight: number, height: numbe
 		kind,
 		tostring(cardHeight),
 		tostring(height),
-		tostring(Kit.screenScale()),
+		tostring((Kit.screenScale())),
 		tostring(Comfort.textScale()),
 		tostring(roomy()),
 		tostring(SureButton.isOn()),
