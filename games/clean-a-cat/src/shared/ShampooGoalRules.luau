@@ -26,11 +26,12 @@ ShampooGoalRules.PICTURE = "SupplyShampoo" -- SupplyViewRules.PICTURES: the Supp
 ShampooGoalRules.COINS = 50
 ShampooGoalRules.WINDOW = "Supplies" -- SupplyViewRules.WINDOW
 
-ShampooGoalRules.BUY = "buy"
-ShampooGoalRules.USE = "use"
-ShampooGoalRules.CAT = "cat"
-ShampooGoalRules.EARN = "earn"
 export type Stage = "buy" | "use" | "cat" | "earn"
+local BUY: Stage, USE: Stage, CAT: Stage, EARN: Stage = "buy", "use", "cat", "earn"
+ShampooGoalRules.BUY = BUY
+ShampooGoalRules.USE = USE
+ShampooGoalRules.CAT = CAT
+ShampooGoalRules.EARN = EARN
 
 type IsOn = (flag: string) -> boolean
 
@@ -69,21 +70,17 @@ function ShampooGoalRules.stage(get: (name: string) -> unknown, isOn: IsOn): Sta
 		local isReady = if isOn(SupplyRules.STACK_FLAG)
 			then table.find(ready, ShampooGoalRules.ITEM) ~= nil
 			else ready[1] == ShampooGoalRules.ITEM
-		return if isReady then ShampooGoalRules.CAT else ShampooGoalRules.USE
+		return if isReady then CAT else USE
 	end
 	local coins = get(Wallet.ATTRIBUTE)
 	if type(coins) == "number" and coins >= ShampooGoalRules.price(isOn) then
-		return ShampooGoalRules.BUY
+		return BUY
 	end
-	return ShampooGoalRules.EARN
+	return EARN
 end
 
 -- The stage for the goal `id`, or nil for another goal or with the goal switched off.
-function ShampooGoalRules.stageFor(
-	id: string?,
-	get: (name: string) -> unknown,
-	isOn: IsOn
-): Stage?
+function ShampooGoalRules.stageFor(id: string?, get: (name: string) -> unknown, isOn: IsOn): Stage?
 	if id ~= ShampooGoalRules.STEP or not ShampooGoalRules.on(isOn) then
 		return nil
 	end

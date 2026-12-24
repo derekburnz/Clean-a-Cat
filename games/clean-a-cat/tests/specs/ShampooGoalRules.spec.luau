@@ -119,22 +119,23 @@ return function()
 			expect(stage(reader({ Coins = 0, Supplies = "BubbleShampoo:10" }), on)).to.equal("use")
 			expect(
 				stage(
-					reader({ Supplies = "BubbleShampoo:10,SpeedySoap:1", SupplyReady = "SpeedySoap" }),
+					reader({
+						Supplies = "BubbleShampoo:10,SpeedySoap:1",
+						SupplyReady = "SpeedySoap",
+					}),
 					on
 				)
 			).to.equal("use")
 			expect(
 				stage(reader({ Supplies = "BubbleShampoo:10", SupplyReady = "BubbleShampoo" }), on)
 			).to.equal("cat")
-			expect(
-				stage(
-					reader({
-						Supplies = "BubbleShampoo:1,SpeedySoap:1",
-						SupplyReady = "BubbleShampoo,SpeedySoap",
-					}),
-					on
-				)
-			).to.equal("cat")
+			expect(stage(
+				reader({
+					Supplies = "BubbleShampoo:1,SpeedySoap:1",
+					SupplyReady = "BubbleShampoo,SpeedySoap",
+				}),
+				on
+			)).to.equal("cat")
 			-- ready words left over with none held: nothing to use
 			expect(stage(reader({ Coins = 400, SupplyReady = "BubbleShampoo" }), on)).to.equal(
 				"buy"
@@ -164,15 +165,39 @@ return function()
 
 		it("draws the goal card's line", function()
 			local at = GuideRules.VARIETY_BASE + place(GuideRules.VARIETY)
-			local line =
-				GuideViewRules.line(at, 0, false, false, true, true, true, true, true, true, true, true)
+			local line = GuideViewRules.line(
+				at,
+				0,
+				false,
+				false,
+				true,
+				true,
+				true,
+				true,
+				true,
+				true,
+				true,
+				true
+			)
 			expect(line.id).to.equal("shampoo1")
 			expect(line.text).to.equal("Use Bubble Shampoo on a cat")
 			expect(line.picture).to.equal("SupplyShampoo")
 			expect(line.progress).to.equal("0 / 1")
 			expect(line.reward).to.equal(`+{ShampooGoalRules.COINS}`)
-			local brush =
-				GuideViewRules.line(at, 0, false, false, true, true, true, true, true, true, true, false)
+			local brush = GuideViewRules.line(
+				at,
+				0,
+				false,
+				false,
+				true,
+				true,
+				true,
+				true,
+				true,
+				true,
+				true,
+				false
+			)
 			expect(brush.id).to.equal("brush2")
 		end)
 
