@@ -23,6 +23,9 @@ BellIntroRules.RESULTS_FLAG = "introAfterRecap"
 -- Seconds after the results were last seen on screen: the client looks once a second, so this leaves at least half a
 -- second after the card closes for its coins to fly.
 BellIntroRules.AFTER_RESULTS = 1.5
+-- (switch introNoWash, issue 4166; Derek 2026-12-23: "after like 3rd cat showed camera in middle of map during a
+-- wash minigame") the intro also waits while a wash is on its way in or another scripted shot has the camera
+BellIntroRules.WASH_FLAG = "introNoWash"
 BellIntroRules.OPENING_DONE = 2 -- SudsRules.DONE: washed and named, the opening is over
 
 -- Whether the server owes the intro: `on` the switch, `running` the event, `suds` the save's opening stage, `bells`
@@ -52,6 +55,17 @@ function BellIntroRules.calm(
 	busy: boolean
 ): boolean
 	return owed == true and not (window or washing or carrying or busy)
+end
+
+-- (switch introNoWash, issue 4166) Whether a wash has the screen, for calm's `washing`: `active` the wash view is up,
+-- `wanted` it is held or on its way in (Spa/WashView.wanted: the view is not up yet between "Put in tub" and the
+-- veil's swap, and the intro started in that gap, over the wash), `scripted` some scripted shot has the camera. With
+-- the switch off (`on` false) only `active` counts, as before.
+function BellIntroRules.washing(on: boolean, active: boolean, wanted: boolean, scripted: boolean): boolean
+	if not on then
+		return active
+	end
+	return active or wanted or scripted
 end
 
 -- (switch introAfterRecap, issue 3879) Whether the wash's results still have the screen, so the intro waits: the
