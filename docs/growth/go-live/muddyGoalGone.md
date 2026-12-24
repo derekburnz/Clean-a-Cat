@@ -1,0 +1,1 @@
+- `muddyGoalGone` (issue 4291): needs guideQuest. No remote or save change; an old server still shows the goal. The funnel goals_v1 sends its step wash_muddy_cats with the next goal done. May go live with the next push.
