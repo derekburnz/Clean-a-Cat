@@ -126,10 +126,7 @@ end
 -- Whether the player's card is open, keeping AchievementsOpen up to date (nil while closed or the switch is off).
 local function opened(player: Player, save: SaveSchema.Save): boolean
 	local open = on()
-		and AchievementRules.isOpen(
-			Telemetry.played(player) or save.playSeconds,
-			LiveFlags.isOn
-		)
+		and AchievementRules.isOpen(Telemetry.played(player) or save.playSeconds, LiveFlags.isOn)
 	local shown = if open then true else nil
 	if player:GetAttribute(AchievementRules.OPEN_ATTRIBUTE) ~= shown then
 		player:SetAttribute(AchievementRules.OPEN_ATTRIBUTE, shown)
@@ -342,9 +339,9 @@ function AchievementService.Start()
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. AchievementRules.FLAG)
 		:Connect(checkAll)
 	-- (awardsEarly, issue 4296) the opening time moves with its switch
-	ReplicatedStorage:GetAttributeChangedSignal(
-		LiveFlags.ATTRIBUTE_PREFIX .. AchievementRules.EARLY_FLAG
-	):Connect(checkAll)
+	ReplicatedStorage
+		:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. AchievementRules.EARLY_FLAG)
+		:Connect(checkAll)
 	-- (achievementTitles) the titles list and the sign come and go with their switch
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. TitleRules.FLAG)
 		:Connect(function()
