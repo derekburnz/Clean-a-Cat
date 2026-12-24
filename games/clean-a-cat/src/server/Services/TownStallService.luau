@@ -262,9 +262,10 @@ local function onFree(player: Player, rawWindow: unknown)
 		return
 	end
 	-- taken first, so a second tap in the same moment finds it gone
-	local more: any = GoalVarietyRules.clean((save :: any).goalMore)
-	more.free = true;
-	(save :: any).goalMore = more
+	local loose: any = save
+	local more: any = GoalVarietyRules.clean(loose.goalMore)
+	more.free = true
+	loose.goalMore = more
 	local any = false
 	for _, entry in bundle.uses do
 		local added, coins = SupplyService.give(player, entry.item, entry.uses)

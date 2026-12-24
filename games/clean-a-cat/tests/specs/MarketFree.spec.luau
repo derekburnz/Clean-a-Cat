@@ -7,7 +7,12 @@ return function()
 	local SupplyRules = require(Shared.SupplyRules)
 	local TownStallRules = require(Shared.TownStallRules)
 
-	local NEEDS = { TownStallRules.FREE_FLAG, TownStallRules.FLAG, TownStallRules.STOCK_FLAG, SupplyRules.FLAG }
+	local NEEDS = {
+		TownStallRules.FREE_FLAG,
+		TownStallRules.FLAG,
+		TownStallRules.STOCK_FLAG,
+		SupplyRules.FLAG,
+	}
 
 	local function all(_key: string): boolean
 		return true
@@ -69,8 +74,24 @@ return function()
 				nextAt = 10,
 				stock = true,
 				items = {
-					{ slot = "free", id = "WashKit", price = 0, open = true, kind = "supply", left = 1, free = true },
-					{ slot = "s4", id = "SpaKit", price = 1500, open = true, kind = "supply", left = 2, free = true },
+					{
+						slot = "free",
+						id = "WashKit",
+						price = 0,
+						open = true,
+						kind = "supply",
+						left = 1,
+						free = true,
+					},
+					{
+						slot = "s4",
+						id = "SpaKit",
+						price = 1500,
+						open = true,
+						kind = "supply",
+						left = 2,
+						free = true,
+					},
 					{ slot = "gift", id = "WashKit", price = 0, open = true, free = true },
 				},
 			})
@@ -92,18 +113,23 @@ return function()
 		it("ends the Market goal by the take, not by arriving, only with the switch on", function()
 			local visited = { stands = { Stall = true } }
 			local taken = { stands = { Stall = true }, free = true }
-			expect(GoalVarietyRules.state(visited, without(TownStallRules.FREE_FLAG)).visitStall).to.equal(true)
+			expect(GoalVarietyRules.state(visited, without(TownStallRules.FREE_FLAG)).visitStall).to.equal(
+				true
+			)
 			expect(GoalVarietyRules.state(visited, all).visitStall).to.equal(false)
 			expect(GoalVarietyRules.state(taken, all).visitStall).to.equal(true)
 			-- taken before ever standing at the goal: done as well
 			expect(GoalVarietyRules.state({ free = true }, all).visitStall).to.equal(true)
 			-- the other stands are untouched
-			expect(GoalVarietyRules.state({ stands = { Board = true } }, all).visitBoard).to.equal(true)
+			expect(GoalVarietyRules.state({ stands = { Board = true } }, all).visitBoard).to.equal(
+				true
+			)
 		end)
 
 		it("words the goal in place: same id, pay, picture and place", function()
 			local at = marketAt()
-			local usual = GuideRules.stepNow(at, without(TownStallRules.FREE_FLAG)) :: GuideRules.Step
+			local usual =
+				GuideRules.stepNow(at, without(TownStallRules.FREE_FLAG)) :: GuideRules.Step
 			local free = GuideRules.stepNow(at, all) :: GuideRules.Step
 			expect(usual.text).to.equal("Visit the Market")
 			expect(free.text).to.equal("Get a free Market item")
@@ -116,7 +142,8 @@ return function()
 				local place = GuideRules.VARIETY_BASE + index
 				if place ~= at then
 					local a = GuideRules.stepNow(place, all) :: GuideRules.Step
-					local b = GuideRules.stepNow(place, without(TownStallRules.FREE_FLAG)) :: GuideRules.Step
+					local b =
+						GuideRules.stepNow(place, without(TownStallRules.FREE_FLAG)) :: GuideRules.Step
 					expect(a.text).to.equal(b.text)
 				end
 			end

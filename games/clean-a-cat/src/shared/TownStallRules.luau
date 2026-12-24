@@ -349,11 +349,10 @@ function TownStallRules.cleanStock(raw: unknown): Stock
 		local slot, id, price = entry.slot, entry.id, entry.price
 		if
 			type(slot) == "string"
-			and (
-				table.find(TownStallRules.SLOTS, slot) ~= nil
-				or table.find(TownStallRules.STOCK_SLOTS, slot) ~= nil
-				or slot == TownStallRules.FREE_SLOT
-			)
+			and (table.find(TownStallRules.SLOTS, slot) ~= nil or table.find(
+				TownStallRules.STOCK_SLOTS,
+				slot
+			) ~= nil or slot == TownStallRules.FREE_SLOT)
 			and type(id) == "string"
 			and type(price) == "number"
 		then
