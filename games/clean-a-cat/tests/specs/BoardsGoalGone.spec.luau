@@ -9,6 +9,7 @@ return function()
 		visitBoard = "Visit the What's new board",
 		fuse1 = "Fuse three pets",
 		special1 = "Wash a special visitor's cat",
+		dirty1 = "Wash 2 muddy cats",
 	}
 
 	local function on(_: string): boolean
@@ -23,21 +24,22 @@ return function()
 		error(`no goal {id}`)
 	end
 
-	describe("goals taken off the track (issues 4185, 4280)", function()
-		it("has one switch for each of the four goals", function()
+	describe("goals taken off the track (issues 4185, 4280, 4291)", function()
+		it("has one switch for each of the five goals", function()
 			expect(GuideRules.GONE.visitBoards).to.equal("boardsGoalGone")
 			expect(GuideRules.GONE.visitBoard).to.equal("newsGoalGone")
 			expect(GuideRules.GONE.fuse1).to.equal("fuseGoalGone")
 			expect(GuideRules.GONE.special1).to.equal("visitorGoalGone")
+			expect(GuideRules.GONE.dirty1).to.equal("muddyGoalGone")
 			local count = 0
 			for _ in GuideRules.GONE do
 				count += 1
 			end
-			expect(count).to.equal(4)
+			expect(count).to.equal(5)
 		end)
 
 		for id, flag in GuideRules.GONE do
-			-- every switch on but the four that remove a goal
+			-- every switch on but the five that remove a goal
 			local function before(name: string): boolean
 				for _, other in GuideRules.GONE do
 					if other == name then
@@ -46,7 +48,7 @@ return function()
 				end
 				return true
 			end
-			-- only this goal's switch of the four
+			-- only this goal's switch of the five
 			local function only(name: string): boolean
 				for _, other in GuideRules.GONE do
 					if other == name then
@@ -86,8 +88,8 @@ return function()
 
 			it(`{flag}: is never shown to a save that comes to it`, function()
 				local at = BASE + place(id) - 1
-				local guide = { at = at, count = 0 }
 				local earlier = GuideRules.stepNow(at, only)
+				local guide = { at = at, count = if earlier.counts then earlier.goal else 0 }
 				local paid = GuideRules.claim(guide, { [earlier.id] = true }, only)
 				expect(paid.id).to.equal(earlier.id)
 				expect(GuideRules.ready(guide, {}, only)).to.equal(false)
@@ -105,7 +107,23 @@ return function()
 			end)
 		end
 
-		it("with all four on a save still walks to the end of the list", function()
+		it("counts only the goals left for the card (issue 4291)", function()
+			local function none(_: string): boolean
+				return false
+			end
+			local list = GuideRules.VARIETY
+			local at, total = GuideRules.counted(list, place("crates3"), none)
+			expect(at).to.equal(place("crates3"))
+			expect(total).to.equal(#list)
+			-- the visitor and the muddy goal come before it, the other three after
+			at, total = GuideRules.counted(list, place("crates3"), on)
+			expect(at).to.equal(place("crates3") - 2)
+			expect(total).to.equal(#list - 5)
+			at, total = GuideRules.counted(list, #list, on)
+			expect(at).to.equal(total)
+		end)
+
+		it("with all five on a save still walks to the end of the list", function()
 			local guide = { at = BASE + place("visitBoards"), count = 0 }
 			GuideRules.ready(guide, {}, on)
 			expect(GuideRules.GONE[GuideRules.stepNow(guide.at, on).id]).to.equal(nil)

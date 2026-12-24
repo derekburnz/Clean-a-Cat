@@ -706,20 +706,38 @@ end
 -- that removes it: with it on the goal is never offered, so the guide passes it as it passes a goal whose feature is
 -- off: a save on it moves to the next goal at the server's next check, with no pay, and a save before it never sees
 -- it. The list keeps its place, so no saved `at` moves. The visitor goal went the same way (issue 4280; Derek
--- 2026-12-24: "remove the wash a special visitors cat goal"); the visitors themselves stay (SpecialRules).
+-- 2026-12-24: "remove the wash a special visitors cat goal"); the visitors themselves stay (SpecialRules). So did the
+-- muddy one (issue 4291; the same day: "remove wash 2 muddy cats goal not needed").
 GuideRules.GONE = table.freeze({
 	visitBoards = "boardsGoalGone", -- "Visit the Top Players board"
 	visitBoard = "newsGoalGone", -- "Visit the What's new board"
 	fuse1 = "fuseGoalGone", -- "Fuse three pets"
 	special1 = CrateGoalRules.VISITOR_GONE_FLAG, -- "Wash a special visitor's cat"
+	dirty1 = "muddyGoalGone", -- "Wash 2 muddy cats"
 }) :: { [string]: string }
+
+-- (issue 4291) The place and the size of a list as the card counts them ("15 / 31"): `place` on `list` with the goals
+-- GONE takes off under `isOn` left out. No swap of goals moves a GONE one, so the list's own ids are enough.
+function GuideRules.counted(list: { Step }, place: number, isOn: IsOn): (number, number)
+	local at, total = 0, 0
+	for index, which in list do
+		local gone = GuideRules.GONE[which.id]
+		if gone == nil or not isOn(gone) then
+			total += 1
+			if index <= place then
+				at += 1
+			end
+		end
+	end
+	return math.max(at, 1), total
+end
 
 -- Whether every switch a step needs is on, and (issue 2305) a build step's build is offered: a step never asks for
 -- a build the Build window does not have.
 function GuideRules.available(which: Step, isOn: IsOn, offered: Offered?): boolean
 	local gone = GuideRules.GONE[which.id]
 	if gone ~= nil and isOn(gone) then
-		return false -- (boardsGoalGone, newsGoalGone, fuseGoalGone, visitorGoalGone)
+		return false -- (boardsGoalGone, newsGoalGone, fuseGoalGone, visitorGoalGone, muddyGoalGone)
 	end
 	for _, flag in which.flags do
 		if not isOn(flag) then
