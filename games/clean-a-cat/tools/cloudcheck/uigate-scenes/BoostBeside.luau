@@ -232,8 +232,7 @@ return {
 					controller.Init({})
 					controller.Start()
 				end
-				h.UIShim.advance(200) -- past a new player's three minutes
-				own("GoldenSponge", player:GetAttribute(Passes.ATTRIBUTE_PREFIX .. "GoldenSponge"))
+				h.UIShim.advance(0.5) -- boostBack: a player back with the tutorial done has no three minutes to wait
 				local function expect(x, robux)
 					local button = check(x)
 					if word(button) ~= x or caption(button) ~= robux then

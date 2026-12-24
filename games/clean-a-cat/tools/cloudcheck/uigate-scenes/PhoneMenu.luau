@@ -96,7 +96,13 @@ local function check(what)
 		if button == nil or not shownIn(button) then
 			error(`phoneMenu: {what}: no {window} offer tile`)
 		end
-		if button.Parent == nil or button.Parent.Name ~= "Offers" then
+		-- (boostBeside, issue 4298) with that switch on the 2x money button stands beside the coins, above the goal card
+		local beside = window == "CoinBoost"
+			and h.UIShim.require("ReplicatedStorage.Shared.LiveFlags").isOn("boostBeside")
+		if
+			button.Parent == nil
+			or button.Parent.Name ~= (if beside then "BoostSpot" else "Offers")
+		then
 			error(`phoneMenu: {what}: {window} is still in the quick menu`)
 		end
 		local at, size = button.AbsolutePosition, button.AbsoluteSize
@@ -112,7 +118,7 @@ local function check(what)
 				)
 			)
 		end
-		if at.Y < cardBottom then
+		if at.Y < cardBottom and not beside then
 			error(
 				string.format(
 					"phoneMenu: %s: %s comes up %.1f px over the goal card",
