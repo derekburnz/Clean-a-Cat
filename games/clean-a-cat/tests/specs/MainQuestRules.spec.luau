@@ -17,7 +17,7 @@ return function()
 	describe("MainQuestRules (mainQuest, issue 4175)", function()
 		it("is a switch that is off by default", function()
 			expect(table.find(LiveFlags.KEYS, MainQuestRules.FLAG) ~= nil).to.equal(true)
-			expect(table.find(LiveFlags.OFF_BY_DEFAULT, MainQuestRules.FLAG) ~= nil).to.equal(true)
+			expect(LiveFlags.OFF_BY_DEFAULT[MainQuestRules.FLAG]).to.equal(true)
 		end)
 
 		it("keeps the old words with the switch off, in one form", function()
