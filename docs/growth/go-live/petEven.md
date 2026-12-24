@@ -1,0 +1,1 @@
+- `petEven` (issue 4146): on a tablet or a PC every box of "Your pets" in the Pets window has one size, filled or empty, in level rows; a phone keeps its grid. Needs petRows, and takes the place of petStacks while on. Code only, no product or picture. Goes live with the live push that carries it (Derek asked for it, 2026-12-23).
