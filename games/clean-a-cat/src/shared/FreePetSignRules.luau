@@ -108,7 +108,8 @@ end
 
 -- (freePetWait) The calm name while the crate counts down, in whole minutes as the card's pill counts them.
 function FreePetSignRules.waitName(played: number): string
-	local left = math.max(0, FreeRewardRules.PLAY_SECONDS - (if played == played then played else 0))
+	local left =
+		math.max(0, FreeRewardRules.PLAY_SECONDS - (if played == played then played else 0))
 	return `Crate in {math.max(1, math.ceil(left / 60))} min`
 end
 
