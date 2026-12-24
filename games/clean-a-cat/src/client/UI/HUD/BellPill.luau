@@ -26,10 +26,14 @@
 -- Switch bellBeside (issue 3759, Derek 2026-12-21: "make the +# bells pop up slightly bigger and move it to be beside
 -- the money amount up here"): the chip sits just left of the coin pill, its middle on the pill's middle, and follows
 -- the pill on every HUD redraw; drawn a quarter bigger (BESIDE). While the coin pill is hidden it keeps the side place.
+-- With boostBeside (issue 4298) the coin boost button stands there, so the chip goes left of it, or under that row where
+-- the quick menu's one line leaves no room (BoostBesideRules.popDrops).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TextService = game:GetService("TextService")
 local TweenService = game:GetService("TweenService")
 
+local BoostBesideRules =
+	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("BoostBesideRules"))
 local BellViewRules =
 	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("BellViewRules"))
 local BellWaitRules =
@@ -37,8 +41,10 @@ local BellWaitRules =
 local LiveFlags = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LiveFlags"))
 local RoundFill = require(script.Parent.Parent:WaitForChild("RoundFill"))
 
+local BoostSpot = require(script.Parent:WaitForChild("BoostSpot"))
 local Icons = require(script.Parent:WaitForChild("Icons"))
 local Kit = require(script.Parent.Parent:WaitForChild("Kit"))
+local QuestTracker = require(script.Parent:WaitForChild("QuestTracker"))
 local TextInk = require(script.Parent.Parent:WaitForChild("TextInk"))
 
 local BellPill = {}
@@ -68,6 +74,7 @@ local POP = table.freeze({
 	fill = Color3.fromRGB(18, 18, 21), -- the round icon row's dark
 	see = 0.3,
 })
+local MENU_HANG = 6 -- design px the quick menu's words and their outline hang under its frame
 local BESIDE = table.freeze({
 	flag = "bellBeside",
 	gap = 10, -- design px between the chip's right end and the coin pill
@@ -124,6 +131,34 @@ end
 local function placeBeside(chip: Frame, pill: Frame)
 	local holder = pill.Parent :: GuiObject
 	local at = pill.AbsolutePosition - holder.AbsolutePosition
+	local middle = pill.AbsoluteSize.Y / 2
+	local left, _, right, bottom = BoostSpot.box()
+	if left then
+		local edge = left
+		local menu = holder:FindFirstChild("SideButtons")
+		local shown = menu ~= nil and menu:IsA("GuiObject") and menu.Visible
+		local menuRight = if shown
+			then (menu :: GuiObject).AbsolutePosition.X + (menu :: GuiObject).AbsoluteSize.X
+			else nil
+		local size = chip.AbsoluteSize
+		if BoostBesideRules.popDrops(edge - BESIDE.gap * scale, size.X, menuRight) then
+			-- under the button's row, left of the goal card
+			local card = QuestTracker.box()
+			edge = right
+			if card and card.Visible and card.AbsoluteSize.Y > 0 then
+				edge = math.min(edge, card.AbsolutePosition.X)
+			end
+			-- the menu's words hang a little under its frame
+			local under = math.max(
+				bottom,
+				(menu :: GuiObject).AbsolutePosition.Y
+					+ (menu :: GuiObject).AbsoluteSize.Y
+					+ MENU_HANG * scale
+			)
+			middle = under - pill.AbsolutePosition.Y + BoostBesideRules.POP_CLEAR + size.Y / 2
+		end
+		at = Vector2.new(edge - holder.AbsolutePosition.X, at.Y)
+	end
 	local pad = holder:FindFirstChildOfClass("UIPadding")
 	if pad then
 		local size = holder.AbsoluteSize
@@ -132,7 +167,7 @@ local function placeBeside(chip: Frame, pill: Frame)
 			pad.PaddingTop.Offset + pad.PaddingTop.Scale * size.Y
 		)
 	end
-	chip.Position = UDim2.fromOffset(at.X - BESIDE.gap * scale, at.Y + pill.AbsoluteSize.Y / 2)
+	chip.Position = UDim2.fromOffset(at.X - BESIDE.gap * scale, at.Y + middle)
 end
 
 -- (hudDeclutter) the gentle "+N" chip at the right side, gone in about two seconds
@@ -193,6 +228,10 @@ local function pop(bells: number)
 		chip:SetAttribute("Beside", true)
 		placeBeside(chip, pill)
 		chip.Parent = pill.Parent
+		-- (boostBeside) again once its width is known: whether it fits beside the button depends on it
+		chip:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+			placeBeside(chip, pill)
+		end)
 	else
 		chip.Parent = gui
 	end

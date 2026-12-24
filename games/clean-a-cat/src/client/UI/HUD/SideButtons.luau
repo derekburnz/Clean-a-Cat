@@ -21,6 +21,8 @@ local TextService = game:GetService("TextService")
 local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
+local BoostBesideRules =
+	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("BoostBesideRules"))
 local CoinBoostViewRules =
 	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("CoinBoostViewRules"))
 local HudStagedRules =
@@ -45,6 +47,7 @@ local Icons = require(script.Parent:WaitForChild("Icons"))
 local Kit = require(script.Parent.Parent:WaitForChild("Kit"))
 local MenuIcons = require(script.Parent.Parent:WaitForChild("MenuIcons"))
 local Motion = require(script.Parent.Parent:WaitForChild("Motion"))
+local BoostSpot = require(script.Parent:WaitForChild("BoostSpot"))
 local OfferStack = require(script.Parent:WaitForChild("OfferStack"))
 local PictureReady = require(script.Parent:WaitForChild("PictureReady"))
 local TipLine = require(script.Parent:WaitForChild("TipLine"))
@@ -741,6 +744,9 @@ local function place(spec: Spec): string
 		then
 			return "top" -- (topIconRow) the round icon row
 		end
+		if BoostBesideRules.moves(LiveFlags.isOn(BoostBesideRules.FLAG), spec.window) then
+			return "coins" -- (boostBeside) just left of the coin pill (HUD/BoostSpot)
+		end
 		if phoneOffer(spec.window) then
 			return "offer" -- (phoneMenu) an offer tile on the right under the goal card (HUD/OfferStack)
 		end
@@ -804,6 +810,7 @@ function SideButtons.onChanged(fn: () -> ())
 	table.insert(changedListeners, fn)
 	local names = {
 		StarterViewRules.TILE_FLAG, -- (starterTile) a flip moves the offer between the ad and the quick menu
+		BoostBesideRules.FLAG, -- (boostBeside) a flip moves the coin boost button to or from the coin pill
 		PhoneMenuRules.FLAG, -- (phoneMenu) a flip moves the offers between the quick menu and the right side
 		HUD_FLAG,
 		TIDY_FLAG,
@@ -1206,11 +1213,13 @@ local function redrawQuick(r: Frame, scale: UIScale, screenScale: number, short:
 	local offerWords: { TextLabel } = {}
 	local holder = pills
 	local offers = OfferStack.holder()
+	local spot = BoostSpot.holder()
+	local spotOn = false -- (boostBeside) the coin boost button stands beside the coin pill
 	for _, entry in entries do
 		local at = place(entry.spec)
 		local quickFlag = entry.spec.quickFlag -- (passButton) a quick place that waits for its own switch
 		local on = shown(entry.spec)
-			and (at == "left" or at == "top" or (at == "offer" and offers ~= nil))
+			and (at == "left" or at == "top" or (at == "offer" and offers ~= nil) or (at == "coins" and spot ~= nil))
 			and (quickFlag == nil or LiveFlags.isOn(quickFlag))
 		entry.button.Visible = on
 		if at == "offer" and offers then
@@ -1223,6 +1232,18 @@ local function redrawQuick(r: Frame, scale: UIScale, screenScale: number, short:
 				offerCount += 1
 				table.insert(offerWords, entry.caption)
 			end
+		elseif at == "coins" and spot then
+			dress(
+				entry,
+				"bare",
+				if short
+					then size
+					else SettingsRules.quickSize(BoostBesideRules.SIZE, hudSize, screenScale)
+			)
+			if entry.button.Parent ~= spot then
+				entry.button.Parent = spot
+			end
+			spotOn = on
 		elseif at == "top" and holder then
 			dress(entry, "pill", size)
 			if entry.button.Parent ~= holder then
@@ -1397,6 +1418,7 @@ local function redrawQuick(r: Frame, scale: UIScale, screenScale: number, short:
 		offerGap = math.max(base, math.ceil((wide(a) + wide(b)) / 2 + clear - size))
 	end
 	OfferStack.layout(screenScale, offerGap, offerCount > 0 and not aside and not picturesHeld())
+	BoostSpot.layout(screenScale, spotOn and not aside and not picturesHeld())
 	if r.Visible then
 		for window, button in pending do
 			pending[window] = nil
@@ -1423,6 +1445,7 @@ local function redraw()
 		return
 	end
 	OfferStack.layout(screenScale, 0, false) -- (phoneMenu) offer tiles only with the quick menu
+	BoostSpot.layout(screenScale, false) -- (boostBeside) and so is the place beside the coins
 	scale.Scale = screenScale
 	local size = if short then SIZE_SHORT else SIZE_FULL
 	for _, line in lines do
@@ -2129,6 +2152,7 @@ function SideButtons.build(root: Instance, open: (window: string) -> ())
 	captionRoom = pad
 	frame.Parent = root
 	if root:IsA("GuiObject") then
+		BoostSpot.build(root :: GuiObject) -- (boostBeside) the coin boost button's holder beside the coin pill
 		OfferStack.build(root :: GuiObject) -- (phoneMenu) the offer tiles' holder at the right
 	end
 	lines = { line("Top", frame, 1), line("Bottom", frame, 2), line("Third", frame, 3) }
