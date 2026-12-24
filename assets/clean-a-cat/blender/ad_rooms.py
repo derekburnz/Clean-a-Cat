@@ -1,24 +1,26 @@
 """Ad test pictures from the exported Part models (issue #4338): the spa bare and dressed, and pets in outfits.
 Split from ad_round.py because rbx_render.py starts its own empty Blender scene. Run through ad_round.py."""
 
+import math
+
 import bpy  # noqa: F401  (before numpy: the wheel brings its own libraries)
 import numpy as np
 
 import pack_previews as P
 import rbx_render as R
 
-# eye, aim, lens and where the pet stands (Roblox studs, the walk-in spa's own frame; +x is the picture's left)
-VIEW = ((-1.0, 5.8, -1.6), (-1.0, 5.4, 14.0), 19.5, (-1.0, 0.5, 8.6))
-ROOM_PET, ROOM_WEAR, ROOM_SCALE = "Nebula", ("Tiara", "HeartShades", "PearlCollar"), 2.9
+# eye, aim and lens (Roblox studs, the walk-in spa's own frame; +x is the picture's left)
+VIEW = ((-1.0, 6.0, -1.6), (-1.0, 5.6, 14.0), 22)
+ROOM_PET, ROOM_WEAR = "Prince", ("Tiara", "PearlCollar")
 TUBS = ("SpotTub", "SpotStation2", "SpotStation3", "SpotStation4")
 # (model, its spot in the plot)
 BUILDS = (("Build_Chandelier", "SpotChandelier"), ("Build_PottedPlant", "SpotPlant3"),
           ("Build_TowelRack", "SpotTowelRack"), ("Build_BubbleWallpaper_Inside", "SpotWallpaper"))
 CEILING = ("_Ceiling", "_Beam")
-# the same white pet three ways, a colour each: its pieces, the backdrop and the pet's turn
-LOOKS = ((("CoolCap", "HeartShades", "GoldChain"), (0.20, 0.72, 1.0), -12),
-         (("Tiara", "CozyCape", "PearlCollar"), (1.0, 0.83, 0.20), 0),
-         (("FlowerCrown", "FairyWings", "BellCollar"), (0.30, 0.94, 0.62), 12))
+# three dressed pets on a stage, the white one in front: pet, pieces, place across, back, size, turn and lean
+LOOKS = (("Clover", ("CoolCap", "HeartShades", "GoldChain"), 1.36, 0.6, 1.06, -14, 6),
+         ("Pom", ("Tiara", "FairyWings", "PearlCollar"), 0.0, -0.6, 1.22, 0, 0),
+         ("Tassel", ("TopHat", "RoundSpecs", "BowTie"), -1.36, 0.6, 1.06, 14, -6))
 
 
 def _at(parts, m):
@@ -27,8 +29,8 @@ def _at(parts, m):
 
 
 def room(after, path, width, height, samples):
-    """The wash room of the walk-in spa: as it starts, or in the Royal look with gold tubs and the builds, a pet in
-    front. Both are drawn from one camera, so the halves meet on the pet's middle line."""
+    """The wash room of the walk-in spa: as it starts, or in the Royal look with gold tubs and the builds.
+    Both are drawn from one camera, so the halves meet."""
     out = ("_Barrier", "_Roof", "_Canopy", "Outside")
     plot = R.placed(P.PLOT)
     spot = {w: P._slot(plot, w) for w in ("SpotGardenDoor", *TUBS, *(s for _, s in BUILDS))}
@@ -44,17 +46,23 @@ def room(after, path, width, height, samples):
     if after:
         items.append(R.placed("CleanACat_Theme_Royal"))
         items += [_at(R.placed("CleanACat_" + m), spot[s]) for m, s in BUILDS]
-    eye, aim, lens, stand = VIEW
-    pet = P.moved(P.dressed(ROOM_PET, ROOM_WEAR if after else ()), stand, yaw=0, scale=ROOM_SCALE)
-    R.render([plot, *items, pet], path, width, height, cam_from=eye, look_at=aim, lens=lens, samples=samples)
+    eye, aim, lens = VIEW
+    R.render([plot, *items], path, width, height, cam_from=eye, look_at=aim, lens=lens, samples=samples)
 
 
-def look(i, path, width, height, samples):
-    """One of the three looks on its own colour. The backdrop throws no light, so the white pet stays white."""
-    pieces, wall, yaw = LOOKS[i]
-    cat = P.moved(P.dressed("Pom", pieces), (0, 0, 0), yaw=yaw)
-    back = R.box((0, 0, 14), (80, 80, 1), wall)
-    back[0]["open"] = True
-    # the picture is 1.6 studs wide: the head fills its panel
-    R.render([cat, back], path, width, height, cam_from=(0, 2.2, -14), look_at=(0, 1.5, 0), ortho=1.6 * height / width,
-             samples=samples)
+def _posed(pet, pieces, x=0.0, z=0.0, scale=1.0, yaw=0.0, lean=0.0):
+    c, s = math.cos(math.radians(lean)), math.sin(math.radians(lean))
+    tip = np.array([[c, -s, 0, x], [s, c, 0, 0], [0, 0, 1, z], [0, 0, 0, 1]])
+    return _at(P.moved(P.dressed(pet, pieces), (0, 0, 0), yaw=yaw, scale=scale), tip)
+
+
+def room_pet(path, width, height, samples):
+    """The pet that stands in front of both halves, on a see-through ground."""
+    R.render([_posed(ROOM_PET, ROOM_WEAR, yaw=-14)], path, width, height, cam_from=(0, 2.0, -9), look_at=(0, 0.95, 0),
+             lens=125, samples=samples, clear=True)
+
+
+def looks(path, width, height, samples):
+    """The three dressed pets, on a see-through ground."""
+    R.render([_posed(*one) for one in LOOKS], path, width, height, cam_from=(0, 2.1, -11), look_at=(0, 1.42, 0), lens=91,
+             samples=samples, clear=True)

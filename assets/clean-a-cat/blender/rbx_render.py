@@ -193,9 +193,10 @@ def _object_colour_material(bpy):
 
 
 def render(items, path, width=1600, height=800, cam_from=(0, 6, -14), look_at=(0, 2, 0), ortho=None, lens=50,
-           samples=24):
+           samples=24, clear=False):
     """Draw `items` (lists of parts from item()/box()) to `path` with Cycles on the CPU, from `cam_from` towards
-    `look_at` (Roblox studs). `ortho` is the orthographic scale in studs (None: perspective with `lens` mm)."""
+    `look_at` (Roblox studs). `ortho` is the orthographic scale in studs (None: perspective with `lens` mm). `clear`
+    leaves the background see-through."""
     import bpy
     import mathutils
     bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -250,6 +251,7 @@ def render(items, path, width=1600, height=800, cam_from=(0, 6, -14), look_at=(0
     scene.view_settings.view_transform = "Standard"
     scene.render.resolution_x, scene.render.resolution_y = width, height
     scene.render.resolution_percentage = 100
+    scene.render.film_transparent = clear
     scene.render.image_settings.file_format = "PNG"
     scene.render.filepath = path
     bpy.ops.render.render(write_still=True)

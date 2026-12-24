@@ -7,8 +7,8 @@
                                         spa-steps    the same cat filthy, in foam, then clean, in three panels
   CATS, the cat collectors              cats-mystery half a plain muddy cat, half the Special cat that was under the mud
                                         cats-crowd   a tight crowd of rare cats, the Phoenix cat in front, the name on top
-  STYLE, the decorators and dressers    style-room   the spa bare on the left, dressed in the Royal look on the right
-                                        style-looks  one white pet in three outfits, a colour each, the name on top
+  STYLE, the decorators and dressers    style-room   the spa bare on the left, dressed on the right, a big royal pet in front
+                                        style-looks  three pets in full outfits under stage lights
 
 Rules: one big subject, no words but the name, never "free", no hands, nothing that matters in the bottom tenth (the
 player count sits there) or in the corners. Only things the game really has. The rooms and outfits are drawn by ad_rooms.py. The owner uploads store art.
@@ -171,6 +171,36 @@ def _on(bg, art, at=(0, 0)):
     return layer
 
 
+EARTH = ((126, 98, 76), (62, 44, 34))             # the ground behind a muddy cat
+
+
+def _warm(art):
+    """A muddy render with its browns warmed: plain, they read as grey beside the other tiles on the page."""
+    return _lively(art, 1.4, 0.93)
+
+
+def _mud(raw, key):
+    _, sc = _paint()
+    return _on(sc.backdrop_plain((W, H), *EARTH), _warm(_solid(_full(raw, key))))
+
+
+def _lively(art, colour=1.25, light=1.07):
+    """The Part render's coats at the strength the game's own tiles have."""
+    from PIL import ImageEnhance
+    lit = ImageEnhance.Brightness(ImageEnhance.Color(art.convert("RGB")).enhance(colour)).enhance(light).convert("RGBA")
+    lit.putalpha(art.getchannel("A"))
+    return lit
+
+
+def _glow(bg, art, colour, size, strength):
+    """A soft light round the edge of `art`, so the subject stands off the ground behind it."""
+    from PIL import Image, ImageFilter
+    small = art.getchannel("A").resize((W // 4, H // 4)).filter(ImageFilter.GaussianBlur(size / 4))
+    lit = Image.new("RGBA", bg.size, colour + (0,))
+    lit.putalpha(small.resize(bg.size).point(lambda v: min(255, int(v * strength))))
+    bg.alpha_composite(lit)
+
+
 def _split_line(bg, x, colour=(255, 255, 255), lw=9):
     from PIL import Image, ImageDraw, ImageFilter
     line = Image.new("RGBA", bg.size, (0, 0, 0, 0))
@@ -198,7 +228,7 @@ def spa_stripe(raw):
     """Everything is under mud but the one stripe the sponge has just wiped, right across the cat's face."""
     from PIL import Image, ImageDraw, ImageFilter
     tr, sc = _paint()
-    dirty = _on(sc.mud_backdrop((W, H)), _solid(_full(raw, "stripe-mud")))
+    dirty = _mud(raw, "stripe-mud")
     clean = _on(sc.bubble_backdrop((W, H), seed=5), _solid(_full(raw, "stripe-clean")))
     # the stripe's middle line, from off the top left to the sponge
     a, b, half = (-160, 215), (1500, 800), 235
@@ -231,12 +261,13 @@ def spa_steps(raw):
     """Filthy, in foam, clean: three panels with an arrow between each, the name on top."""
     from PIL import Image, ImageDraw
     tr, sc = _paint()
-    grounds = (sc.mud_backdrop((W, H)), sc.bubble_backdrop((W, H), seed=8), _rays((255, 226, 120), (255, 205, 70), W // 2, 700))
+    grounds = (sc.backdrop_plain((W, H), *EARTH), sc.bubble_backdrop((W, H), seed=8), _rays((255, 226, 120), (255, 205, 70), W // 2, 700))
     out = Image.new("RGBA", (W, H))
     third = W // 3
     for i, key in enumerate(("mud", "foam", "clean")):
         cell = grounds[i].crop(((W - third) // 2, 0, (W + third) // 2, H))
         art = Image.open(os.path.join(raw, f"raw-steps-{key}.png")).convert("RGBA")
+        art = _warm(art) if key == "mud" else art
         k = 1.12 * third / art.width
         art = art.resize((int(art.width * k), int(art.height * k)), Image.LANCZOS)
         lay = Image.new("RGBA", (max(art.width, third), H + art.height), (0, 0, 0, 0))
@@ -268,7 +299,7 @@ def cats_mystery(raw):
     glow.putalpha(130)
     bg.alpha_composite(glow)
     bg = _on(bg, _solid(_full(raw, "mystery-clean")))
-    left = _on(sc.mud_backdrop((W, H)), _solid(_full(raw, "mystery-mud")))
+    left = _mud(raw, "mystery-mud")
 
     def cut(shift):
         return [(-9, -9), (W / 2 - 450 + shift, -9), (W / 2 + 138 + shift, H + 9), (-9, H + 9)]
@@ -290,49 +321,73 @@ def cats_crowd(raw):
 
 
 def style_room(raw):
-    """The bare spa on the left, a little dull as the muddy halves are, the same room dressed on the right, the pet in
-    the middle half and half."""
-    from PIL import ImageEnhance
+    """The bare spa on the left, a little dull as the muddy halves are, the same room dressed on the right, and one big
+    royal pet in front of both."""
+    from PIL import Image, ImageEnhance, ImageFilter
     tr, _ = _paint()
-    bg = ImageEnhance.Brightness(ImageEnhance.Color(_full(raw, "room-before").convert("RGB")).enhance(0.5)).enhance(0.74)
-    bg = bg.convert("RGBA")
-    after = ImageEnhance.Color(_full(raw, "room-after").convert("RGB")).enhance(1.25)
-    after = ImageEnhance.Brightness(after).enhance(1.08).convert("RGBA")
+    bg = ImageEnhance.Brightness(ImageEnhance.Color(_full(raw, "room-before").convert("RGB")).enhance(0.35)).enhance(0.62)
+    after = ImageEnhance.Color(_full(raw, "room-after").convert("RGB")).enhance(1.45)
     mid = W // 2
     bg.paste(after.crop((mid, 0, W, H)), (mid, 0))
+    bg = bg.filter(ImageFilter.GaussianBlur(1.6)).convert("RGBA")
     _split_line(bg, mid)
-    tr._sparkles(bg, ((0.93, 0.30, 0.06), (0.66, 0.32, 0.045)))
+    pet = Image.open(os.path.join(raw, "raw-room-pet.png")).convert("RGBA").resize((1330, 1330), Image.LANCZOS)
+    art = Image.new("RGBA", (W, H))
+    art.paste(_lively(pet, 1.3, 1.12), (mid - 665, -10))
+    _glow(bg, art, (255, 244, 200), 46, 0.9)
+    bg.alpha_composite(art)
+    tr._sparkles(bg, ((0.93, 0.30, 0.07), (0.73, 0.16, 0.05), (0.90, 0.72, 0.05)))
     return bg
 
 
+def _stage():
+    """A dark violet stage: warm beams from above, soft lamps out of focus, a lit floor."""
+    from PIL import Image, ImageChops, ImageDraw, ImageFilter
+    k = 4                                                       # soft all over, so it is drawn small
+    w, h = W // k, H // k
+    out = Image.new("RGB", (w, h), (46, 20, 104))
+    for x0, x1, spread, colour in ((60, 130, 70, (150, 60, 190)), (w / 2, w / 2, 120, (210, 120, 90)),
+                                   (w - 60, w - 130, 70, (60, 130, 220))):
+        beam = Image.new("RGB", (w, h))
+        ImageDraw.Draw(beam).polygon([(x0 - 10, -20), (x0 + 10, -20), (x1 + spread, h), (x1 - spread, h)], fill=colour)
+        out = ImageChops.add(out, beam.filter(ImageFilter.GaussianBlur(9)).point(lambda v: int(v * 0.6)))
+    lamps, rnd = Image.new("RGB", (w, h)), random.Random(4)
+    d = ImageDraw.Draw(lamps)
+    for _ in range(46):
+        x, y, r = rnd.uniform(0, w), rnd.uniform(0, h * 0.62), rnd.uniform(4, 13)
+        d.ellipse((x - r, y - r, x + r, y + r), fill=rnd.choice(((120, 60, 130), (130, 90, 50), (50, 80, 140))))
+    out = ImageChops.add(out, lamps.filter(ImageFilter.GaussianBlur(1.4)))
+    floor = Image.new("RGB", (w, h))
+    ImageDraw.Draw(floor).ellipse((-40, h * 0.84, w + 40, h * 1.3), fill=(120, 40, 140))
+    return ImageChops.add(out, floor.filter(ImageFilter.GaussianBlur(7))).resize((W, H), Image.BICUBIC).convert("RGBA")
+
+
 def style_looks(raw):
-    """One white pet, three looks, the name on top."""
-    from PIL import Image
+    """Three pets in full outfits under stage lights, shoulder to shoulder, the white one in front."""
     tr, _ = _paint()
-    out = Image.new("RGBA", (W, H))
-    third = W // 3
-    for i in range(3):
-        out.paste(Image.open(os.path.join(raw, f"raw-look-{i}.png")).convert("RGBA").resize((third, H), Image.LANCZOS),
-                  (i * third, 0))
-    for i in (1, 2):
-        _split_line(out, i * third)
-    tr._name(out, W / 2, H * 0.105, W * 0.6, H * 0.18)
-    return out
+    bg, art = _stage(), _lively(_full(raw, "looks"))
+    _glow(bg, art, (255, 214, 240), 40, 1.0)
+    bg.alpha_composite(art)
+    tr._sparkles(bg, ((0.075, 0.17, 0.07), (0.945, 0.10, 0.06), (0.30, 0.09, 0.045)))
+    return bg
 
 
 ADS = {"spa-stripe": spa_stripe, "spa-steps": spa_steps, "cats-mystery": cats_mystery, "cats-crowd": cats_crowd,
        "style-room": style_room, "style-looks": style_looks}
-ROOM_SHOTS = ("room-before", "room-after", "look-0", "look-1", "look-2")
+ROOM_SHOTS = ("room-before", "room-after", "room-pet", "looks")
 
 
 def rooms(raw, key, final):
     import bpy  # noqa: F401
     import ad_rooms
     path = os.path.join(raw, f"raw-{key}.png")
-    if key.startswith("room"):
-        ad_rooms.room(key.endswith("after"), path, *((W, H, 32) if final else (960, 540, 12)))
+    wide, samples = ((W, H) if final else (W // 2, H // 2)), (40 if final else 12)
+    if key == "room-pet":
+        ad_rooms.room_pet(path, *((1400, 1400) if final else (700, 700)), samples)
+    elif key == "looks":
+        ad_rooms.looks(path, *wide, samples)
     else:
-        ad_rooms.look(int(key[-1]), path, *((W // 3, H, 48) if final else (320, 540, 12)))
+        ad_rooms.room(key.endswith("after"), path, *wide, samples)
 
 
 if __name__ == "__main__":
