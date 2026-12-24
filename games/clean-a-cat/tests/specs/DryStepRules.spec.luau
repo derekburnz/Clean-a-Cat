@@ -118,6 +118,71 @@ return function()
 				expect((at - spot).Magnitude > 1).to.equal(true)
 			end)
 		end)
+		describe("only the player dries him (dryOwn, issue 4284)", function()
+			-- plays the step at 60 frames a second as ScrubController's Heartbeat does; `press(t)` is the finger
+			local function play(
+				own: boolean,
+				slow: boolean,
+				seconds: number,
+				press: (number) -> boolean
+			): number
+				local blown = 0
+				local since: number? = 0
+				for frame = 1, seconds * 60 do
+					local t = frame / 60
+					local pressed = press(t)
+					local waited = if since then t - since else nil
+					if DryStepRules.blowing(pressed, waited, slow, own) then
+						since = if pressed then t else nil
+						blown = DryStepRules.blowFor(blown, 1 / 60, slow)
+					end
+				end
+				return blown
+			end
+			local function never(): boolean
+				return false
+			end
+			it("the switch is off by default", function()
+				expect(LiveFlags.OFF_BY_DEFAULT[DryStepRules.OWN_FLAG]).to.equal(true)
+			end)
+			it("with the switch off the wait finished the dry by itself (the report)", function()
+				for _, slow in { false, true } do
+					expect(DryStepRules.doneFor(play(false, slow, 20, never), slow)).to.equal(true)
+				end
+			end)
+			it("with the switch on a long wait never moves the bar", function()
+				for _, slow in { false, true } do
+					expect(play(true, slow, 300, never)).to.equal(0)
+				end
+			end)
+			it("a dry let go halfway stays there until the next press", function()
+				local function firstSecond(t: number): boolean
+					return t <= 1
+				end
+				expect(play(true, true, 120, firstSecond)).to.be.near(1, 0.02)
+				expect(DryStepRules.doneFor(play(false, true, 120, firstSecond), true)).to.equal(
+					true
+				)
+			end)
+			it("a held press still dries him in the same time", function()
+				local function held(): boolean
+					return true
+				end
+				for _, slow in { false, true } do
+					local hold = DryStepRules.holdSeconds(slow)
+					expect(DryStepRules.doneFor(play(true, slow, hold + 0.1, held), slow)).to.equal(
+						true
+					)
+					expect(DryStepRules.doneFor(play(true, slow, hold - 0.1, held), slow)).to.equal(
+						false
+					)
+				end
+			end)
+			it("switched on while the help runs, the help stops", function()
+				expect(DryStepRules.blowing(false, nil, true, false)).to.equal(true)
+				expect(DryStepRules.blowing(false, nil, true, true)).to.equal(false)
+			end)
+		end)
 		describe("drySlow (issue 3495)", function()
 			it("the switch is off by default", function()
 				expect(LiveFlags.OFF_BY_DEFAULT[DryStepRules.SLOW_FLAG]).to.equal(true)
