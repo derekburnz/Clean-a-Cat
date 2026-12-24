@@ -206,7 +206,10 @@ function GuideViewRules.line(
 	local spot = at :: number
 	local list, base = GuideRules.listAt(spot)
 	spot -= base
-	local place: number? = if list[spot] then spot else nil
+	local place: number?, total: number? = nil, nil
+	if list[spot] then
+		place, total = GuideRules.counted(list, spot, LiveFlags.isOn) -- (issue 4291) removed goals are not counted
+	end
 	local done = if type(count) == "number" and count == count
 		then math.max(0, math.floor(count))
 		else 0
@@ -220,7 +223,7 @@ function GuideViewRules.line(
 		id = current.id,
 		ready = ready == true,
 		place = place,
-		total = if place then #list else nil,
+		total = total,
 	}
 end
 

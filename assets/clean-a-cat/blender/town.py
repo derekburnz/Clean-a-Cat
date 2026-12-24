@@ -61,7 +61,8 @@ WALK_W, GARDEN_W = 20.0, 12.0
 PROM = (111.0, 121.0)             # the promenade's inner and outer radius
 FORE = 12.0                       # the forecourt's depth in front of a plot
 # Heights of the ground layers' tops, far enough apart that no two of them fight (rbx_zfight NEAR is 0.015)
-Z_GRASS, Z_PROM, Z_GARDEN, Z_FORE, Z_WALK, Z_SQUARE = -0.03, 0.40, 0.42, 0.44, 0.47, 0.50
+# The forecourt lies under the promenade, which cuts its near end along its own round rim (issue 4279)
+Z_GRASS, Z_FORE, Z_PROM, Z_GARDEN, Z_WALK, Z_SQUARE = -0.03, 0.37, 0.40, 0.42, 0.47, 0.50
 STATION_R = 52.0
 FEEDBACK_AT = (47.0, 285.0)      # the feedback mailbox (issue 2185): between the Stall and spa 3's walk, on the
 #                                   ring road's outer edge, clear of both
@@ -205,19 +206,18 @@ def _ground(b):
         if min(_off(brg, plot_bearing(k)) for k in range(1, PLOTS + 1)) < 6.0:
             continue                                    # under a forecourt, out of sight (issue 3913)
         x, y = at(PROM[1] + BANK / 2 - 0.02, brg)
-        h = Z_PROM - Z_GRASS + 0.04 + 0.003 * (i % 2)
+        h = Z_FORE - Z_GRASS + 0.04 + 0.003 * (i % 2)     # its top edge just under the forecourt's, which it meets
         b.wedge((x, y, Z_GRASS - 0.06 + h / 2), (chord, BANK, h), GROUND, bevel=False,
                 rot=Matrix.Rotation(facing(brg) + math.pi, 3, "Z"))
     for k in range(1, PLOTS + 1):
         brg = plot_bearing(k)
-        # the forecourt: from the promenade to under the plot's front slab. Derek, 2026-12-19 (issue 3608): "make the
-        # front of spa platform to mesh into the map better and blend in well with path not just a clear rectangle
-        # front area". It is the promenade's own sand, as wide as the plot, so the promenade widens in front of the
-        # spa instead of a pale box standing across it; the cream walk runs on over it to the spa's apron. Its side
-        # lawn banks went with the plot's in issue 3727 (Derek: "remove this side lawn area from both sides of spa").
+        # the forecourt: the plot's own paving, as wide as the plot, run on from its front slab to the promenade.
+        # Derek, 2026-12-24 (issue 4279): "just have the beige part only and let the brown circle path that goes
+        # around entire map do the rest". It was the promenade's sand (issue 3608), which read as a brown strip
+        # sticking out of the circle. Its near end lies under the promenade, so the circle keeps its round rim.
         fy0, fy1 = RING_R + PLOT_Y[0] - FORE, RING_R + PLOT_Y[0] + 2.0
         x, y = at((fy0 + fy1) / 2, brg)
-        _slab(b, x, y, Z_FORE, 2 * PLOT_HALF_W, fy1 - fy0, "paving_sand", rz(brg))
+        _slab(b, x, y, Z_FORE, 2 * PLOT_HALF_W, fy1 - fy0, "paving_light", rz(brg))
         # the front walk: from the square's edge (its pink rim runs on past it) to the spa's apron, big cream slabs with sand joints between tan
         # edge bands (Cat Cafe's kerbed walks)
         r0, r1 = SQUARE_R - 0.5, RING_R + PLOT_Y[0] + 0.5

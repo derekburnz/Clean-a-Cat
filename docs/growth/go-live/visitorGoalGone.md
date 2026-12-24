@@ -1,0 +1,1 @@
+- `visitorGoalGone` (issue 4280): needs guideQuest, best with crateGoal. No remote or save change; an old server still shows the goal. The funnel goals_v1 sends its step wash_special_visitor with the next goal done. May go live with the next push.
