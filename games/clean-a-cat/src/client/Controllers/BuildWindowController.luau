@@ -395,6 +395,7 @@ function BuildWindowController.Start()
 		HelperTabRules.FLAG, -- (helperTabs) the Your tub tab comes and goes with its switch
 		"hotelEarly", -- BuildLineRules.EARLY_FLAG: the Cat Hotel's row opens with Spa Level 2 (issue 4000)
 		"hotelQuick", -- BuildRules.HOTEL_QUICK_FLAG: the Cat Hotel's row says 10 seconds (issue 4188)
+		"spaQuick", -- BuildRules.SPA_QUICK_FLAG: Spa Level 2's row says 30 seconds (issue 4289)
 	}
 	for _, flag in BuildRules.itemFlags() do
 		table.insert(flags, flag)

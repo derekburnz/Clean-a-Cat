@@ -10,8 +10,9 @@
 --            brightens and dims slowly, each out of step with its neighbours. Reduced Motion: the lights hold steady
 --   bells    the local player's Bells attribute rising gives a small gold and red sparkle burst over their head and
 --            the collar jingle, at most once each BURST_GAP seconds, so a run of washes does not ring every time
---   jingle   Jingle, the event pet (CleanACat_Pet_Jingle), rings its bell as it trots: the collar jingle, pitched up,
---            every RING_STUDS travelled, and its part named Bell swings. Only within RING_NEAR of the camera
+--   jingle   Jingle, the event pet (CleanACat_Pet_Jingle), swings its part named Bell as it trots, every RING_STUDS
+--            travelled. Only within RING_NEAR of the camera. No sound: Derek had the walking bell turned off
+--            (2026-12-24, issue 4303)
 --   sway     a part or Model with the attribute Swing = true (the Event Booth's big bell) sways gently side to side
 --            about its hanging point: an Attachment named Bell inside it, else the top of its box. Reduced Motion: still
 --
@@ -23,7 +24,7 @@
 --   WinterFx.twinkleAt(t, seed) -> number                     pure: a bulb's added transparency at `t` (0 = full bright)
 --   WinterFx.gained(old, new) -> boolean                      pure: the bell count went up
 --   WinterFx.burstReady(lastAt, now) -> boolean               pure: the bell burst may play again
---   WinterFx.ringDue(travelled, lastAt, now) -> boolean       pure: Jingle's bell rings now
+--   WinterFx.ringDue(travelled, lastAt, now) -> boolean       pure: Jingle's bell swings now
 --   WinterFx.swayAt(t, seed) -> number                        pure: a swaying piece's tilt in radians at `t`
 --   WinterFx.start(isOn)                                      binds once; isOn() reads winterFx
 local Players = game:GetService("Players")
@@ -365,9 +366,6 @@ function WinterFx.start(isOn: () -> boolean)
 				walker.travelled = 0
 				walker.rangAt = now
 				swing(pet)
-				pcall(function()
-					Audio.play("collarJingle", { pitch = 1.25 })
-				end)
 			end
 		end
 	end
