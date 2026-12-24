@@ -15,6 +15,12 @@
 //
 // A case's line: what grew over the rounds, how many instances one round builds ("builds", the same on any
 // machine) and how long a round took here at the start and at the end.
+//
+// The build cap (issue 4273): every case of leakcheck.luau carries a cap, the most instances one round of it may
+// build, and the check fails with OVER when a round builds more: a window that costs more to open or to draw again
+// than it did. The caps are today's numbers plus a tenth, read at the phone size in dev's switch state, so they are
+// only held to there (not with --plain, another --profile or --scenes). The Windows cases
+// open every other window once to warm up and once to count, with no leak counts. Raising a cap: leakcheck.luau, "The build caps".
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -31,6 +37,8 @@ const WARM = 2; // rounds before the first count: a window may build itself once
 // it is believed: a timer still waiting (the crate shelf keeps its pictures 60 s) is no leak.
 const SETTLE = 6;
 const SETTLE_LONG = 120;
+// handed out first, longest first, so no process is left alone with a long case at the end; any other case after them
+const LONGEST = ['IndexNewStamp', 'IndexTabTaps', 'BuildOpen', 'WindowsA', 'WindowsB', 'WindowsC', 'QuestsOpen'];
 
 function parseArgs(argv) {
   const out = {};
@@ -64,6 +72,8 @@ async function lead() {
   let queue = null;
   let total = 0;
   let failed = 0;
+  let leaks = 0;
+  let over = 0;
   let done = 0;
   let stopping = false;
   const finish = () => {
@@ -71,17 +81,21 @@ async function lead() {
     const size = args.profile || 'phonedev';
     if (args.selftest) {
       if (failed !== total) {
-        console.error(`Leak check self test FAILED: ${total - failed} of ${total} leaks made on purpose went unseen`);
+        console.error(`Leak check self test FAILED: ${total - failed} of ${total} leaks and build cap breaks made on purpose went unseen`);
         process.exit(1);
       }
-      console.log(`Leak check self test passed: ${failed} leaks made on purpose, all reported (${took} s)`);
+      console.log(`Leak check self test passed: ${failed} leaks and build cap breaks made on purpose, all reported (${took} s)`);
       process.exit(0);
     }
     if (failed > 0) {
-      console.error(`Leak check FAILED: ${failed} of ${total} cases keep growing over ${rounds} rounds (${size}, ${took} s)`);
+      const what = [];
+      if (leaks > 0) what.push(`${leaks} of ${total} cases keep growing over ${rounds} rounds`);
+      if (over > 0) what.push(`${over} of ${total} cases build more than their cap (leakcheck.luau, "The build caps")`);
+      console.error(`Leak check FAILED: ${what.join('; ')} (${size}, ${took} s)`);
       process.exit(1);
     }
-    console.log(`Leak check passed: ${total} cases, nothing keeps growing over ${rounds} rounds (${size}, ${took} s)`);
+    const capped = capsHold(args) ? ', every case within its build cap' : ' (build caps not held to: they are for phonedev in dev\'s switch state)';
+    console.log(`Leak check passed: ${total} cases, nothing keeps growing over ${rounds} rounds${capped} (${size}, ${took} s)`);
     process.exit(0);
   };
   const start = () => {
@@ -89,7 +103,8 @@ async function lead() {
     workers.push(child);
     child.on('message', (message) => {
       if (message.type === 'ready' && queue === null) {
-        queue = message.names;
+        const place = (name) => (LONGEST.includes(name) ? LONGEST.indexOf(name) : LONGEST.length);
+        queue = message.names.sort((a, b) => place(a) - place(b));
         total = queue.length;
         if (total === 0) {
           console.error('leakcheck: no case to run');
@@ -98,7 +113,9 @@ async function lead() {
       }
       if (message.type === 'done') {
         done += 1;
-        if (message.leak) failed += 1;
+        if (message.leak || message.over) failed += 1;
+        if (message.leak) leaks += 1;
+        if (message.over) over += 1;
         process.stdout.write(message.text);
       }
       if (queue !== null && queue.length > 0) {
@@ -119,6 +136,11 @@ async function lead() {
     });
   };
   for (let i = 0; i < most; i++) start();
+}
+
+// The caps were read at the phone size with dev's switches on; a gate scene has none.
+function capsHold(a) {
+  return !a.plain && !a.scenes && (!a.profile || a.profile === 'phonedev');
 }
 
 async function worker() {
@@ -235,13 +257,68 @@ async function worker() {
       const self = name.startsWith('SelfTest');
       if (args.selftest ? !self : self && !wanted) continue;
       if (wanted && !(pattern ? pattern.test(name) : wanted.split(',').includes(name))) continue;
-      cases.set(name, { name, setup: entry.rawGet(2), round: entry.rawGet(3) });
+      const read = (row) => {
+        const cap = row.rawGet(4);
+        return { name: String(row.rawGet(1)), setup: row.rawGet(2), round: row.rawGet(3), cap: cap == null ? null : Number(cap), self };
+      };
+      const windows = entry.rawGet(5);
+      cases.set(name, windows == null ? read(entry) : { name, windows: windows.toArray().map(read) });
     }
   }
 
   const ready = performance.now() - born;
+  // The build cap of a case: OVER when its dearest round built more than the cap, and a case with no cap fails too,
+  // so a new case cannot come in unmeasured (the self test's own leaks carry none).
+  const held = capsHold(args);
+  const capOf = (item, built) => {
+    const most = Math.max(...built);
+    if (item.self && item.cap === null) return { over: false, most, note: '' };
+    if (item.cap === null) {
+      return { over: !args.scenes, most, note: args.scenes ? '' : `       no build cap: give this case one in leakcheck.luau (it builds ${most})\n` };
+    }
+    if (!held || most <= item.cap) return { over: false, most, note: '' };
+    return {
+      over: true,
+      most,
+      note:
+        `       ${item.name} builds ${most} instances, its cap is ${item.cap} (${most - item.cap} over).` +
+        ` Build less, or raise the cap with the reason on the pull request (leakcheck.luau, "The build caps")\n`,
+    };
+  };
+  // the gate's full close step takes 15 to 20 s in dev's state, so it runs before a worker's next case, not after its last
+  let used = false;
+  const tidy = () => {
+    if (used) run(scenes.rawGet('close'), 0.6);
+    used = true;
+    takeErrors();
+  };
+  // a Windows case: each window given its data, opened and closed once to warm up, then once counted
+  const measure = (item, began) => {
+    let text = '';
+    let over = false;
+    for (const window of item.windows) {
+      run(window.setup, 0.5);
+      run(window.round, 0);
+      takeErrors();
+      collect();
+      const made0 = Number(ui.rawGet('made'));
+      run(window.round, 0);
+      const cap = capOf(window, [Number(ui.rawGet('made')) - made0]);
+      const errors = takeErrors();
+      // a window that did not open built nothing: that is no pass
+      const shut = errors.includes('did not open');
+      if (cap.over || shut) over = true;
+      text += `${cap.over || shut ? 'OVER' : 'ok  '} ${`${item.name} ${window.name}`.padEnd(22)} builds ${cap.most} an open (cap ${window.cap ?? 'none'})\n${cap.note}`;
+      if (shut) text += `       ${window.name} did not open: its scene in leakcheck.luau no longer gives it what it needs\n`;
+      if (errors !== '' && args.verbose) text += `       errors: ${errors.replace(/\0/g, ' ').slice(0, 600)}\n`;
+    }
+    if (args.verbose) text += `       took ${((performance.now() - began) / 1000).toFixed(1)} s\n`;
+    return { leak: false, over, text };
+  };
   const one = (item) => {
     const began = performance.now();
+    tidy();
+    if (item.windows) return measure(item, began);
     if (item.setup) run(item.setup, 1.5);
     for (let i = 0; i < WARM; i++) run(item.round, 0);
     const errors0 = takeErrors();
@@ -269,11 +346,13 @@ async function worker() {
     const part = Math.min(5, Math.ceil(rounds / 2));
     const early = mean(times.slice(0, part));
     const late = mean(times.slice(-part));
+    const cap = capOf(item, built);
     let text =
-      `${grew.length > 0 ? 'LEAK' : 'ok  '} ${item.name.padEnd(22)} ` +
+      `${grew.length > 0 ? 'LEAK' : cap.over ? 'OVER' : 'ok  '} ${item.name.padEnd(22)} ` +
       KEYS.map((key) => `${key} ${after[key] - before[key] >= 0 ? '+' : ''}${after[key] - before[key]}`).join('  ') +
       `  builds ${mean(built.slice(0, part)).toFixed(0)} -> ${mean(built.slice(-part)).toFixed(0)} a round` +
-      `  ${early.toFixed(0)} -> ${late.toFixed(0)} ms\n`;
+      (item.cap === null ? '' : ` (cap ${item.cap})`) +
+      `  ${early.toFixed(0)} -> ${late.toFixed(0)} ms\n${cap.note}`;
     if (grew.length > 0) {
       const what = String(fn('leakNew').call(args.verbose ? 60 : 12)[0]);
       for (const row of what.split('\n').filter(Boolean)) {
@@ -283,20 +362,18 @@ async function worker() {
     }
     const errors = errors0 + takeErrors();
     if (errors !== '' && args.verbose) text += `       errors: ${errors.replace(/\0/g, ' ').slice(0, 600)}\n`;
-    run(scenes.rawGet('close'), 0.6);
-    takeErrors();
     if (args.verbose) {
       const secs = (ms) => (ms / 1000).toFixed(1);
       text += `       took ${secs(performance.now() - began)} s; this worker: ready in ${secs(ready)} s, collections ${secs(collecting)} s so far\n`;
     }
-    return { leak: grew.length > 0, text };
+    return { leak: grew.length > 0, over: cap.over, text };
   };
 
   process.on('message', (message) => {
     if (message.type === 'exit') process.exit(0);
     if (message.type === 'run') {
       const result = one(cases.get(message.name));
-      process.send({ type: 'done', name: message.name, leak: result.leak, text: result.text });
+      process.send({ type: 'done', name: message.name, leak: result.leak, over: result.over, text: result.text });
     }
   });
   process.send({ type: 'ready', names: [...cases.keys()] });
