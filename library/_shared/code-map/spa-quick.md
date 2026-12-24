@@ -1,0 +1,1 @@
+- Spa Level 2 builds in 30 seconds (spaQuick, issue 4289): `shared/BuildRules.luau` (SPA_QUICK_SECONDS, QUICK, shortenQuick for a build already running), `server/Services/BuildService.luau` (finishFor), `client/Controllers/BuildWindowController.luau` (redraw); switch file `shared/LiveFlagSwitches/spaQuick.luau`.

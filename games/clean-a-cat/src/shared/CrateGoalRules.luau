@@ -4,6 +4,8 @@
 -- unless they actually have the crates"). GuideRules swaps the goal's size in place. Go and the stuck pointer lead to
 -- the Pets window only while the player holds a crate; with none, Go's floor arrow leads to a town stand that has one:
 -- the free pet stand until its group gift crate is taken, then the Market, whose stock always has a crate for coins.
+-- With visitorGoalGone on too (issue 4280) the goal "Open a crate" follows the same rule: the visitor goal before it
+-- gave the crate, so without that goal it can come up with none held.
 -- Client only besides the size. Pure, so tests/specs/CrateGoalRules.spec.luau covers it.
 local CrateRules = require(script.Parent:WaitForChild("CrateRules"))
 local GiftRules = require(script.Parent:WaitForChild("GiftRules"))
@@ -12,6 +14,8 @@ local CrateGoalRules = {}
 
 CrateGoalRules.FLAG = "crateGoal"
 CrateGoalRules.STEP = "crates3" -- the goal's id in GuideRules.VARIETY, kept from when it asked for three
+CrateGoalRules.FIRST_STEP = "crate1" -- the earlier goal "Open a crate"
+CrateGoalRules.VISITOR_GONE_FLAG = "visitorGoalGone" -- takes "Wash a special visitor's cat" off (GuideRules.GONE)
 CrateGoalRules.FREE_STAND = "Gift" -- TownPropRules stations
 CrateGoalRules.SHOP_STAND = "Stall"
 
@@ -33,7 +37,9 @@ function CrateGoalRules.stands(
 	get: (name: string) -> unknown,
 	isOn: (flag: string) -> boolean
 ): { string }?
-	if id ~= CrateGoalRules.STEP or not isOn(CrateGoalRules.FLAG) or CrateGoalRules.holds(get) then
+	local asks = id == CrateGoalRules.STEP
+		or (id == CrateGoalRules.FIRST_STEP and isOn(CrateGoalRules.VISITOR_GONE_FLAG))
+	if not asks or not isOn(CrateGoalRules.FLAG) or CrateGoalRules.holds(get) then
 		return nil
 	end
 	if get(GiftRules.CLAIMED_ATTRIBUTE) == true then
