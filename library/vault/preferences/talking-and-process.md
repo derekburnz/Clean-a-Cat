@@ -20,7 +20,7 @@ Lasting reasons are in [owner.md](../../_shared/owner.md); this page lists each 
 - Never let the queue go idle while issues are open; work issues in parallel; only two threads on the same feature files is a problem, a shared test file is not. (2026-12-09)
 - **No done thread sits idle:** "stop letting threads that are done sit idle clear and resolve them if done". A thread stays with its PR until it merges, then resolves itself; the coordinator sweeps. Issues close as work merges. (2026-12-08; 2026-12-23, issue 4244)
 - A thread stuck on Fable (usage ran out) moves to Opus 5.6. (2026-12-23)
-- **Goodnight:** "go ahead with all your recommendations and make assumptions where needed (DO NOT WAIT ON ME FOR ANYTHING I AM ASLEEP)". Any goodnight starts it: coordinator CONTEXT.md section 8. (2026-12-24)
+- **Goodnight:** "go ahead with all your recommendations and make assumptions where needed (DO NOT WAIT ON ME FOR ANYTHING I AM ASLEEP)". Routine: coordinator CONTEXT.md section 8. (2026-12-24)
 - Save "do later" information in files, never as idle threads or open reminder issues. (2026-12-09)
 - **Routine upkeep runs itself:** nightly check fixes, the vault nightly update and the tidy pass need no new issue and no oversight (skill `routine-upkeep`). (2026-12-17)
 - **Auto-merge on review:** every PR that passes Review-QA may be armed by any thread; finish open issues with our own recommendations while he is away. (2026-12-20)
