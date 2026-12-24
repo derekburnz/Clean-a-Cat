@@ -21,9 +21,9 @@ local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
 
 local Client = script.Parent.Parent
-local UI = require(Client:WaitForChild("UI"))
 local Arrow = require(Client:WaitForChild("UI"):WaitForChild("GuideArrow"))
 local Hints = require(Client:WaitForChild("UI"):WaitForChild("Hints"))
+local UI = require(Client:WaitForChild("UI"))
 
 local EquipPointController = {}
 
