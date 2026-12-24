@@ -212,6 +212,9 @@ node run-tests.mjs
 # (issue 3593) every town station ring walked onto and off: its window opens and closes (about 50 seconds)
 echo "== ring check"
 node ringcheck.mjs
+# (issue 4241) every controller started, nothing tapped, four minutes passed: no window opens by itself (about 2 minutes)
+echo "== join check"
+node joincheck.mjs
 # (issue 3944) the camera of every build finish scene and Spa Level scene in the clear, on three screens side by side:
 # six sides of each build as GitHub runs on a pull request (about 3 minutes), twelve with --full
 echo "== scene check"
@@ -262,6 +265,7 @@ fi
 node mapcheck.mjs
 node mapcheck.mjs --selftest
 node ringcheck.mjs --selftest
+node joincheck.mjs --selftest
 node scenecheck.mjs --selftest
 # (issue 4016) one builder seen at every build, and the self test that proves it catches a second one
 node buildercheck.mjs
