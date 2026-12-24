@@ -1,0 +1,1 @@
+- Wash start and end cover as soap bubbles (issue 4179, switch bubbleVeil): `src/client/Effects/BubbleVeil.luau` (layout, rise, bob, pop, play), handed to by `src/client/Effects/WashGlide.luau` (veil); spec `tests/specs/BubbleVeil.spec.luau`, gate scene `tools/cloudcheck/uigate-scenes/BubbleVeil.luau`.

@@ -15,6 +15,7 @@ This is not the Blender story engine of `../../story-kit/`. That one renders wit
 | `shoot5.js` | Films a scene: `still <t>...` for single frames, `mids` for one frame per shot, `cues` to write the sound cue list, or `<from> <to> <folder>` for a run of frames at 30 a second |
 | `mix3.py` | Mixes the voice, the music and the sound effects the scene's cue list names, all from the game's own audio in `assets/clean-a-cat/audio/` |
 | `voice6.py` | The clean story voice (issue 4160), use this for new stories. Same script file and same `<scene>.json` as `voice5.py`. English sounds come from misaki (the phoneme library Kokoro was trained with), the trend sound is made by playing a normal read faster like a tape, and the track gets one gain. `--voice`, `--semis`, `--pace`, or `--engine supertonic --sid`. Why and how it was checked: [trend voice notes](../../trend-voice-2026-12-23.md) |
+| `mix6.py` | The mix for `voice6.py`: same cue list as `mix3.py`, no compressor on the voice, the effects limited on their own, -16 LUFS |
 | `stt.py` | Checks a voice track by reading it back with a speech to text model, to catch a line the voice said wrong |
 | `sheet.sh` | Tiles frames into one sheet to look at ([video-edit-checks](../../playbooks/video-edit-checks.md) section 1) |
 | `first/` | The first engine (`lib.js`, `shoot.js`, `mix.py`, `export.py`), which the three videos with no voice run on: `wash-the-muddy-cat`, `which-cat-first`, `christmas-box`. It uses this folder's `index.html` |
@@ -24,9 +25,9 @@ Needs: Node with `three`, `@fontsource/fredoka` and `playwright`; Python with `b
 
 1. Make a work folder with `index.html`, `lib.js`, `kit.js`, `sets.js`, the five pictures, the video's scene (`.js`) and `node_modules`.
 2. Models: run the export scripts with Blender's Python, or copy the `.glb` folders from the shared folder (`work/3870-simple-videos/test-1/src/glb4/` is the newest set, with its `npc.json`). `kit.js` here reads `glb4/`.
-3. Voice: `python voice6.py t1 --voice am_michael` (reads `t1.txt`; needs Python 3.12, see the [trend voice notes](../../trend-voice-2026-12-23.md)). The older stories used `python voice5.py --adam t1`.
+3. Voice: `python voice6.py t1b --voice am_adam --semis 3 --pace 1.17`, the voice Derek picked (reads `t1b.txt`; needs Python 3.12, see the [trend voice notes](../../trend-voice-2026-12-23.md)). The older stories used `python voice5.py --adam t1`.
 4. Look first: `node shoot5.js t1b mids`, then tile the frames with `sheet.sh` and read the sheet.
-5. Film: `node shoot5.js t1b 0 <last frame> <folder>`, write the cues with `node shoot5.js t1b cues`, then `python mix3.py t1b` and join frames and sound with ffmpeg.
+5. Film: `node shoot5.js t1b 0 <last frame> <folder>`, write the cues with `node shoot5.js t1b cues`, then `python mix6.py t1b` (`mix3.py` for the older voices) and join frames and sound with ffmpeg.
 6. Run the checks in [video-edit-checks](../../playbooks/video-edit-checks.md) before anyone sees it.
 
 ## What changed between rounds
