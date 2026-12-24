@@ -522,7 +522,12 @@ local STAND_INS: { [string]: StandIn } = {
 	},
 	ShopPetSlot2 = { glyph = "🐾", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	ShopStarterPet = { glyph = "🐱", fill = Color3.fromHex("FFE98F"), round = true, bare = true },
-	ShopStarterPetPlain = { glyph = "🐱", fill = Color3.fromHex("FFE98F"), round = true, bare = true },
+	ShopStarterPetPlain = {
+		glyph = "🐱",
+		fill = Color3.fromHex("FFE98F"),
+		round = true,
+		bare = true,
+	},
 	-- (looksPacks, issue 2361) until the pictures are uploaded: the packs and their six looks
 	ShopPackStylish = { glyph = "🕶️", fill = Color3.fromHex("FFB3C7"), round = true },
 	ShopPackRoyal = { glyph = "👑", fill = Color3.fromHex("F2C1D0"), round = true },
