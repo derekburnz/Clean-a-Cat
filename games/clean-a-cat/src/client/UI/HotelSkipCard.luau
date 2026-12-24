@@ -13,6 +13,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local HotelSkipRules = require(Shared:WaitForChild("HotelSkipRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 
+local ButtonPic = require(script.Parent:WaitForChild("ButtonPic"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
 local Window = require(script.Parent:WaitForChild("Window"))
 
@@ -97,6 +98,12 @@ function HotelSkipCard.build(root: Instance): Frame
 			UDim2.new(1, 0, 0, math.max(if short then 54 else 64, math.ceil(MIN_TAP / scale)))
 		join.TextSize = if short then 21 else 24
 		later.TextSize = join.TextSize
+		if LiveFlags.isOn("hotelSkipPics") then
+			-- (hotelSkipPics, issue 4268, off by default) friends on Join the group, the skip arrow on No thanks
+			local side = ButtonPic.side(buttons.Size.Y.Offset)
+			ButtonPic.set(join, "Friends", side)
+			ButtonPic.set(later, "Skip", side)
+		end
 	end
 	window.layer:GetPropertyChangedSignal("Visible"):Connect(function()
 		if window.layer.Visible then

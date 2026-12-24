@@ -1,1 +1,1 @@
-- `feedbackPics` (issue 3889): each Send feedback choice shows its own picture beside its words: a heart (I love it), a worried cat (Something is hard), a ladybug (I found a bug) and a light bulb (I have an idea). Needs feedback on. May go live once the four pictures are seen loading on dev on a phone.
+- `feedbackPics` (pictures on Send feedback and Send, issue 4268): needs `feedback`; client only, no new picture. May go live once seen on dev: Settings shows a pencil on Send feedback and the Feedback card a tick on Send.
