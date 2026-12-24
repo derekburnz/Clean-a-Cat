@@ -12,6 +12,7 @@
 -- was already done, counts as done with the next goal done after it, so it never shows as a drop of its own.
 -- Pure, so tests/specs/GoalFunnelRules.spec.luau covers it.
 local GuideRules = require(script.Parent:WaitForChild("GuideRules"))
+local ShampooGoalRules = require(script.Parent:WaitForChild("ShampooGoalRules"))
 
 local GoalFunnelRules = {}
 
@@ -63,6 +64,13 @@ GoalFunnelRules.STEPS = table.freeze({
 	step("start_garden", "garden"),
 }) :: { Step }
 
+-- (shampooGoal, issue 4167) a goal a switch swaps into another goal's place counts as that goal's step: "Use Bubble
+-- Shampoo on a cat" stands where "Upgrade the Brush" does, so while that switch is on the step upgrade_brush is the
+-- shampoo goal. Same place, so the funnel keeps its name.
+GoalFunnelRules.SAME_PLACE = table.freeze({
+	[ShampooGoalRules.STEP] = "brush2",
+}) :: { [string]: string }
+
 -- The save's funnel key of step `index` (Telemetry.funnelStep marks the same key).
 function GoalFunnelRules.key(index: number): string
 	return `{GoalFunnelRules.FUNNEL}:{index}`
@@ -95,7 +103,7 @@ function GoalFunnelRules.due(
 	for index = 1, #list do
 		local goal = GuideRules.stepNow(base + index, isOn)
 		if goal then
-			passed[goal.id] = index < place
+			passed[GoalFunnelRules.SAME_PLACE[goal.id] or goal.id] = index < place
 		end
 	end
 	local waiting: { number } = {} -- goals this list does not have, sent with the next goal done

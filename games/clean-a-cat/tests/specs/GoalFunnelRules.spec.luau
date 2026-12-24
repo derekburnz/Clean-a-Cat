@@ -37,7 +37,10 @@ return function()
 			expect(#GoalFunnelRules.STEPS).to.equal(#GuideRules.VARIETY + 1)
 			for place = 1, #GuideRules.VARIETY do
 				local goal = GuideRules.stepNow(BASE + place, on)
-				expect(GoalFunnelRules.STEPS[place + 1].goal).to.equal(goal and goal.id)
+				-- (shampooGoal) a goal swapped into another's place keeps that place's step
+				expect(GoalFunnelRules.STEPS[place + 1].goal).to.equal(
+					goal and (GoalFunnelRules.SAME_PLACE[goal.id] or goal.id)
+				)
 			end
 		end)
 

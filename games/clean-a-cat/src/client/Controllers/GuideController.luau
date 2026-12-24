@@ -31,6 +31,7 @@ local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local MudGoalRules = require(Shared:WaitForChild("MudGoalRules"))
 local QueueViewRules = require(Shared:WaitForChild("QueueViewRules"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
+local ShampooGoalRules = require(Shared:WaitForChild("ShampooGoalRules"))
 local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
 local TownPropRules = require(Shared:WaitForChild("TownPropRules"))
 local UI = require(script.Parent.Parent:WaitForChild("UI"))
@@ -180,8 +181,16 @@ local function whereFor(id: string?): GuideViewRules.Go
 			end
 		end
 	end
+	-- (shampooGoal, issue 4167) the shampoo is ready, or there is none to use and too few coins for a pack: the way
+	-- is the next cat, not the Supplies tab
+	local stage = ShampooGoalRules.stageFor(id, attribute, LiveFlags.isOn)
+	if stage == ShampooGoalRules.CAT or stage == ShampooGoalRules.EARN then
+		return { spot = LINE_SPOT }
+	end
 	return GuideViewRules.go(id)
 end
+
+local go: (id: string?) -> () -- defined below; (shampooGoal) checkGuide leads on to the cat with it
 
 -- (switch goArrow, issue 2640) The goal Go is guiding: its window and button, until the goal is done (the step moves on
 -- or waits for Claim) or ARROW_SECONDS pass. With the window open the arrow is on the button inside it; with no window
@@ -229,6 +238,16 @@ local function inside(window: string, target: GuideViewRules.Target?): GuiObject
 	elseif target.slot then
 		-- PetsWindow: with the helper's slot picked, one tap on a pet tile gives it to them
 		return findButton(frame, "Tap", "Put ")
+	elseif target.supply then
+		-- (shampooGoal) SupplyWindow: one row an item, named by its id, holding Buy and Use; Buy while none is held,
+		-- then Use
+		local name = ShampooGoalRules.button(ShampooGoalRules.stage(attribute, LiveFlags.isOn))
+		local row = frame:FindFirstChild(target.supply, true)
+		local found: Instance? = if row and name then row:FindFirstChild(name) else nil
+		if found and found:IsA("GuiObject") and (found :: GuiObject).Visible then
+			return found :: GuiObject
+		end
+		return nil
 	end
 	return nil
 end
@@ -247,6 +266,20 @@ end
 local function checkGuide()
 	local g = guided
 	if g == nil then
+		return
+	end
+	-- (shampooGoal, issue 4167) Use was tapped, so the shampoo is ready: the Supplies tab closes and Go's arrow leads
+	-- on to the next cat, where the goal is done
+	if
+		ShampooGoalRules.stageFor(g.id, attribute, LiveFlags.isOn) == ShampooGoalRules.CAT
+		and player:GetAttribute(GuideRules.AT_ATTRIBUTE) == g.at
+		and player:GetAttribute(GuideRules.READY_ATTRIBUTE) ~= true
+	then
+		endGuide()
+		if UI.isOpen(g.window) then
+			UI.close(g.window)
+		end
+		go(g.id)
 		return
 	end
 	if
@@ -447,7 +480,7 @@ local function spotCheck()
 	end
 end
 
-local function go(id: string?)
+function go(id: string?)
 	local where = whereFor(id)
 	local window = JoinQuiet.goWindow(where.window, where.spot, LiveFlags.isOn)
 	-- (goArrow) the window opens even with its HUD button in the tray, and the arrow points at the button inside
@@ -569,6 +602,7 @@ function GuideController.Start()
 			GuideRules.LEVELS_FLAG,
 			GuideRules.PACE_FLAG,
 			GuideRules.WORD_FLAG,
+			GuideRules.SHAMPOO_FLAG, -- (shampooGoal) the goal in the brush goal's place
 		}
 	do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)

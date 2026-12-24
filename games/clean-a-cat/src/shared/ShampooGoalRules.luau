@@ -1,0 +1,104 @@
+--!strict
+-- ShampooGoalRules: the goal "Use Bubble Shampoo on a cat" (switch shampooGoal, issue 4167; Derek 2026-12-23: "make
+-- one of the early goals (maybe replace brush upgrade ...) make it instead buying like the bubble shampoo then using
+-- it so they know that part of the game"). GuideRules puts it in the place of "Upgrade the Brush" (PATH's "Wash 5
+-- cats" with toolLevels off), swapped in place so no saved place moves. One goal, three taps the arrow leads through:
+--   * Go opens the Supplies tab with the arrow on the Bubble Shampoo row's Buy while none is held (stage BUY), then on
+--     its Use (stage USE); with none held and too few coins it leads to the next cat, to earn them (stage EARN);
+--   * once the shampoo is ready the window closes and Go leads to the next cat (stage CAT);
+--   * the goal counts only a hand wash that really spent a use (the fact FACT, sent by SpaService).
+-- So that a new player can pay for the pack, the server tops their coins up to its price the moment the goal becomes
+-- the current one, when they hold no Bubble Shampoo (topUp), as the opening gift does for Jo. Once a save: a save's
+-- place only moves forward. Needs spaSupplies: with supplies off the old goal stays.
+-- Pure, so tests/specs/ShampooGoalRules.spec.luau covers it.
+local SupplyRules = require(script.Parent:WaitForChild("SupplyRules"))
+local Wallet = require(script.Parent:WaitForChild("Wallet"))
+
+local ShampooGoalRules = {}
+
+ShampooGoalRules.FLAG = "shampooGoal"
+ShampooGoalRules.STEP = "shampoo1" -- the goal's id in GuideRules
+ShampooGoalRules.IN_PLACE_OF = "wash5" -- PATH's step it stands in for ("Upgrade the Brush" with toolLevels)
+ShampooGoalRules.FACT = "shampoo" -- GuideRules.Facts: a hand wash that spent a Bubble Shampoo use
+ShampooGoalRules.ITEM = SupplyRules.SHAMPOO
+ShampooGoalRules.TEXT = "Use Bubble Shampoo on a cat"
+ShampooGoalRules.PICTURE = "SupplyShampoo" -- SupplyViewRules.PICTURES: the Supplies row's own picture
+ShampooGoalRules.COINS = 50
+ShampooGoalRules.WINDOW = "Supplies" -- SupplyViewRules.WINDOW
+
+ShampooGoalRules.BUY = "buy"
+ShampooGoalRules.USE = "use"
+ShampooGoalRules.CAT = "cat"
+ShampooGoalRules.EARN = "earn"
+export type Stage = "buy" | "use" | "cat" | "earn"
+
+type IsOn = (flag: string) -> boolean
+
+-- Whether the goal stands in the guide: its own switch and the supplies it teaches.
+function ShampooGoalRules.on(isOn: IsOn): boolean
+	return isOn(ShampooGoalRules.FLAG) and isOn(SupplyRules.FLAG)
+end
+
+-- What a pack of Bubble Shampoo costs under the switches `isOn` (supplyShop makes it three times as much).
+function ShampooGoalRules.price(isOn: IsOn): number
+	local info = SupplyRules.info(ShampooGoalRules.ITEM, isOn(SupplyRules.SHOP_FLAG))
+	return if info and info.price then info.price else 0
+end
+
+-- The coins the server gives as the goal becomes current: what is missing for one pack, for a save that holds no
+-- Bubble Shampoo. 0 for a save that has some or can already pay.
+function ShampooGoalRules.topUp(coins: unknown, held: number, price: number): number
+	if type(coins) ~= "number" or coins ~= coins or held > 0 or price <= 0 then
+		return 0
+	end
+	return math.max(0, math.ceil(price - coins))
+end
+
+-- The words of the top up's notice.
+function ShampooGoalRules.giftText(coins: number): string
+	return `Gift: +{coins} coins for Bubble Shampoo`
+end
+
+-- Where the player is on the way to the goal. `get(name)` reads a Player attribute (the supplies held, the ready
+-- ones and the coins).
+function ShampooGoalRules.stage(get: (name: string) -> unknown, isOn: IsOn): Stage
+	local held = SupplyRules.held(get(SupplyRules.ATTRIBUTE))[ShampooGoalRules.ITEM] or 0
+	if held > 0 then
+		local ready = SupplyRules.readyList(get(SupplyRules.READY_ATTRIBUTE))
+		-- one ready item at a time without supplyStack: of a stored mix the first counts
+		local isReady = if isOn(SupplyRules.STACK_FLAG)
+			then table.find(ready, ShampooGoalRules.ITEM) ~= nil
+			else ready[1] == ShampooGoalRules.ITEM
+		return if isReady then ShampooGoalRules.CAT else ShampooGoalRules.USE
+	end
+	local coins = get(Wallet.ATTRIBUTE)
+	if type(coins) == "number" and coins >= ShampooGoalRules.price(isOn) then
+		return ShampooGoalRules.BUY
+	end
+	return ShampooGoalRules.EARN
+end
+
+-- The stage for the goal `id`, or nil for another goal or with the goal switched off.
+function ShampooGoalRules.stageFor(
+	id: string?,
+	get: (name: string) -> unknown,
+	isOn: IsOn
+): Stage?
+	if id ~= ShampooGoalRules.STEP or not ShampooGoalRules.on(isOn) then
+		return nil
+	end
+	return ShampooGoalRules.stage(get, isOn)
+end
+
+-- The name of the button on the Supplies row the arrow is on at `stage` (UI/SupplyWindow's "Buy" and "Use"), or nil
+-- where the way is not in the window.
+function ShampooGoalRules.button(stage: Stage?): string?
+	if stage == ShampooGoalRules.BUY then
+		return "Buy"
+	elseif stage == ShampooGoalRules.USE then
+		return "Use"
+	end
+	return nil
+end
+
+return table.freeze(ShampooGoalRules)

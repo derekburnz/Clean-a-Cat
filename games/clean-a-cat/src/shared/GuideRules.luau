@@ -15,6 +15,7 @@
 local CrateGoalRules = require(script.Parent:WaitForChild("CrateGoalRules"))
 local FirstLoudRules = require(script.Parent:WaitForChild("FirstLoudRules"))
 local GoalVarietyRules = require(script.Parent:WaitForChild("GoalVarietyRules"))
+local ShampooGoalRules = require(script.Parent:WaitForChild("ShampooGoalRules"))
 
 local GuideRules = {}
 
@@ -43,7 +44,8 @@ export type Guide = {
 }
 
 -- What one wash adds: "wash" a cat washed by hand, "any" a cat washed by hand or by a helper, "bow" a bow put on,
--- "dirty" a cat at dirt level 3 or 4 washed by hand, "special" a special visitor's cat washed by hand.
+-- "dirty" a cat at dirt level 3 or 4 washed by hand, "special" a special visitor's cat washed by hand, "shampoo" a
+-- cat washed by hand with a Bubble Shampoo use spent on it (shampooGoal).
 export type Facts = { [string]: number }
 
 -- Which state steps hold for a save, by step id.
@@ -402,6 +404,23 @@ GuideRules.TWO_FIRST = step(
 GuideRules.CRATE_FLAG = CrateGoalRules.FLAG
 GuideRules.CRATE_ONE = step(CrateGoalRules.STEP, "Open 1 crate", 1, 60, "Crate", "crate", "pets")
 
+-- Switch shampooGoal (issue 4167, ShampooGoalRules; Derek 2026-12-23: an early goal should be "buying like the bubble
+-- shampoo then using it so they know that part of the game"): PATH's and VARIETY's "Wash 5 cats", which toolLevels
+-- turns into "Upgrade the Brush", is "Use Bubble Shampoo on a cat" in place, so no saved `at` moves. It counts only a
+-- hand wash that spent a use (the fact ShampooGoalRules.FACT). It needs spaSupplies (ShampooGoalRules.on): with the
+-- supplies off the old goal stays. A save sitting on "Wash 5 cats" with a count (toolLevels off) would be done as the
+-- switch goes on; with toolLevels on the place holds a goal with no count.
+GuideRules.SHAMPOO_FLAG = ShampooGoalRules.FLAG
+GuideRules.SHAMPOO_STEP = step(
+	ShampooGoalRules.STEP,
+	ShampooGoalRules.TEXT,
+	1,
+	ShampooGoalRules.COINS,
+	ShampooGoalRules.PICTURE,
+	ShampooGoalRules.FACT,
+	"spaSupplies"
+)
+
 -- Switch goalEnd (issue 3734; Derek 2026-12-21: "just remove next goal after all tutorial goals are done no need to
 -- reptitively show wash 9 cats and an arrow its annoying"). Past its fixed list the guide has nothing left: the endless
 -- "Wash N cats" step (MORE_ID) never counts, so it never pays or toasts, and GuideViewRules gives the card no line.
@@ -541,7 +560,8 @@ local function stepOf(
 	pace: boolean?,
 	loud: boolean?,
 	oneCrate: boolean?,
-	two: boolean?
+	two: boolean?,
+	shampoo: boolean?
 ): Step?
 	if type(at) ~= "number" or at ~= at or at % 1 ~= 0 or at < 1 or at > MAX_AT then
 		return nil
@@ -561,6 +581,9 @@ local function stepOf(
 		end
 		if oneCrate and fixed.id == CrateGoalRules.STEP then
 			return GuideRules.CRATE_ONE -- (crateGoal)
+		end
+		if base > 0 and shampoo and fixed.id == ShampooGoalRules.IN_PLACE_OF then
+			return GuideRules.SHAMPOO_STEP -- (shampooGoal), ahead of toolLevels' brush
 		end
 		local swap = if base > 0
 			then (if levels then GuideRules.LEVEL_SWAPS[fixed.id] else nil) or (if pace
@@ -585,6 +608,7 @@ end
 -- `small` is whether guideSmall is on: the same step with its smaller goal and pay. `levels` is whether toolLevels is
 -- on: PATH's LEVEL_SWAPS stand in for their steps. `loud` is firstLoud: PATH's first goal is LOUD_FIRST.
 -- `oneCrate` is crateGoal: the crate goal is CRATE_ONE. `two` is firstTwo: PATH's first goal is TWO_FIRST.
+-- `shampoo` is shampooGoal with spaSupplies (ShampooGoalRules.on): PATH's "Wash 5 cats" place is SHAMPOO_STEP.
 function GuideRules.stepAt(
 	at: unknown,
 	small: boolean?,
@@ -593,9 +617,10 @@ function GuideRules.stepAt(
 	word: boolean?,
 	loud: boolean?,
 	oneCrate: boolean?,
-	two: boolean?
+	two: boolean?,
+	shampoo: boolean?
 ): Step?
-	local found = stepOf(at, small, levels, pace, loud, oneCrate, two)
+	local found = stepOf(at, small, levels, pace, loud, oneCrate, two, shampoo)
 	if found ~= nil and word and string.find(found.text, "Tier %d") then
 		local copy = table.clone(found :: any)
 		copy.text = string.gsub(found.text, "%f[%a]Tier (%d)", "Level %1")
@@ -605,7 +630,7 @@ function GuideRules.stepAt(
 end
 
 -- The step at `at` under the switches `isOn` reads (guideSmall, toolLevels, goalPace, goalLevelWord,
--- firstLoud, crateGoal, firstTwo).
+-- firstLoud, crateGoal, firstTwo, shampooGoal).
 function GuideRules.stepNow(at: unknown, isOn: IsOn): Step?
 	return GuideRules.stepAt(
 		at,
@@ -615,7 +640,8 @@ function GuideRules.stepNow(at: unknown, isOn: IsOn): Step?
 		isOn(GuideRules.WORD_FLAG),
 		isOn(GuideRules.LOUD_FLAG),
 		isOn(GuideRules.CRATE_FLAG),
-		isOn(GuideRules.TWO_FLAG)
+		isOn(GuideRules.TWO_FLAG),
+		ShampooGoalRules.on(isOn)
 	)
 end
 

@@ -1540,6 +1540,7 @@ local function payPhoto(player: Player, cat: SpaRules.Cat)
 				)
 				else 0
 			if part > 0 and SupplyService.use(player, item) then
+				cat.shampooed = cat.shampooed or item == SupplyRules.SHAMPOO -- (shampooGoal)
 				paid += part
 				paidItem = item
 				paidKinds += 1
@@ -1562,6 +1563,7 @@ local function payPhoto(player: Player, cat: SpaRules.Cat)
 		local supplyExtra = SupplyRules.coinsExtra(coins, supplyItem)
 			+ SupplyRules.bowExtra(more.bow or 0, supplyItem)
 		if supplyExtra > 0 and SupplyService.use(player, supplyItem) then
+			cat.shampooed = supplyItem == SupplyRules.SHAMPOO -- (shampooGoal)
 			more.supply = supplyExtra
 			more.supplyItem = supplyItem
 			extra = more
@@ -1667,6 +1669,8 @@ local function payPhoto(player: Player, cat: SpaRules.Cat)
 			else 0,
 		early = if cat.early == true then 1 else 0,
 		special = if cat.special then 1 else 0,
+		-- (shampooGoal, issue 4167) a Bubble Shampoo use was really spent on this wash: what that goal counts
+		shampoo = if cat.shampooed then 1 else 0,
 	})
 	if not cat.tutorial then
 		RareShoutService.found(player, kind, "cat") -- (rareShout, issue 2057) a Legendary customer: every server sees it
