@@ -2,10 +2,11 @@
 
 The one list of posts, reels and videos Derek sends (since 2026-12-23, issue 4065). A new link gets a row with "to read" the same day. When it is read, put its notes in `<date>/` and link them here. How to read one: `../research.md` section 5.
 
-**Waiting: none** (checked 2026-12-23).
+**Waiting: none** (checked 2026-12-24).
 
 | Link | Read | Notes |
 |---|---|---|
+| [DhU86UrDHoe](https://www.instagram.com/p/DhU86UrDHoe/) evolving.ai, Boris Cherny's twelve Claude Code tips | 2026-12-24 | [notes](2026-12-24/evolvingai-boris-cherny-twelve-tips-notes.md) |
 | [DgKylXCoQKD](https://www.instagram.com/reel/DgKylXCoQKD/) stefan_in_tech, three rules for agent code | 2026-12-23 | [notes](2026-12-23/stefanintech-three-agent-rules-notes.md) |
 | [NOCA](https://github.com/NVIDIA/NOCA) NVIDIA, computer use research toolkit (repo) | 2026-12-23 | [notes](2026-12-23/nvidia-noca-notes.md) |
 | [DhTDA4SIeI4](https://www.instagram.com/reel/DhTDA4SIeI4/) lostandlucky, icm-architect pitch | 2026-12-23 | [notes](2026-12-23/lostandlucky-icm-abstraction-notes.md) |
