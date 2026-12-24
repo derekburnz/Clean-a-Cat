@@ -16,6 +16,7 @@ local CrateGoalRules = require(script.Parent:WaitForChild("CrateGoalRules"))
 local FirstLoudRules = require(script.Parent:WaitForChild("FirstLoudRules"))
 local GoalVarietyRules = require(script.Parent:WaitForChild("GoalVarietyRules"))
 local ShampooGoalRules = require(script.Parent:WaitForChild("ShampooGoalRules"))
+local TownStallRules = require(script.Parent:WaitForChild("TownStallRules"))
 
 local GuideRules = {}
 
@@ -66,6 +67,7 @@ export type Owned = {
 	playGifts: { got: number? }?,
 	-- (goalVariety) what the player did for the variety goals (GoalVarietyRules.clean); a save may leave it out
 	goalMore: unknown?,
+	marketFree: unknown?, -- (marketFree) the Market's free first item is taken
 }
 
 type IsOn = (flag: string) -> boolean
@@ -404,6 +406,33 @@ GuideRules.TWO_FIRST = step(
 GuideRules.CRATE_FLAG = CrateGoalRules.FLAG
 GuideRules.CRATE_ONE = step(CrateGoalRules.STEP, "Open 1 crate", 1, 60, "Crate", "crate", "pets")
 
+-- Switch marketFree (issue 4172, TownStallRules; Derek 2026-12-23: "for the go to market goal add a get item from
+-- market (make first item a scripted free one)"): VARIETY's Market goal reads "Get a free Market item" in place, so
+-- no saved `at` moves, and is done by taking the Market's free first item (GoalVarietyRules.state), not by arriving.
+-- stepNow swaps it; the id, pay and picture stay, so Go still leads to the Market.
+GuideRules.MARKET_FREE = step(
+	GoalVarietyRules.MARKET_STEP,
+	"Get a free Market item",
+	1,
+	30,
+	"TownPinStall",
+	nil,
+	"townRing",
+	"townStall"
+)
+
+-- `which` as the switches `isOn` word it: the Market goal's free item wording (marketFree), else itself.
+function GuideRules.marketed(which: Step?, isOn: (flag: string) -> boolean): Step?
+	if
+		which ~= nil
+		and which.id == GoalVarietyRules.MARKET_STEP
+		and TownStallRules.freeOn(isOn)
+	then
+		return GuideRules.MARKET_FREE
+	end
+	return which
+end
+
 -- Switch shampooGoal (issue 4167, ShampooGoalRules; Derek 2026-12-23: an early goal should be "buying like the bubble
 -- shampoo then using it so they know that part of the game"): PATH's and VARIETY's "Wash 5 cats", which toolLevels
 -- turns into "Upgrade the Brush", is "Use Bubble Shampoo on a cat" in place, so no saved `at` moves. It counts only a
@@ -655,9 +684,9 @@ function GuideRules.stepAt(
 end
 
 -- The step at `at` under the switches `isOn` reads (guideSmall, toolLevels, goalPace, goalLevelWord,
--- firstLoud, crateGoal, firstTwo, shampooGoal, indexEarly).
+-- firstLoud, crateGoal, firstTwo, shampooGoal, indexEarly, marketFree).
 function GuideRules.stepNow(at: unknown, isOn: IsOn): Step?
-	return GuideRules.stepAt(
+	local found = GuideRules.stepAt(
 		at,
 		isOn(GuideRules.SMALL_FLAG),
 		isOn(GuideRules.LEVELS_FLAG),
@@ -669,6 +698,7 @@ function GuideRules.stepNow(at: unknown, isOn: IsOn): Step?
 		ShampooGoalRules.on(isOn),
 		isOn(GuideRules.EARLY_FLAG)
 	)
+	return GuideRules.marketed(found, isOn) -- (marketFree)
 end
 
 -- Goals taken off the track, one switch each (issue 4185; Derek 2026-12-23: "remove the visit leaderboards goal",
@@ -760,7 +790,7 @@ function GuideRules.state(owned: Owned): State
 	end
 	out.hotel = out.hotel == true or owned.expansionUnlocked == true
 	-- (goalVariety) the gift and the stands
-	for id, done in GoalVarietyRules.state(owned.goalMore) do
+	for id, done in GoalVarietyRules.state(owned.goalMore, nil, owned.marketFree) do
 		out[id] = done
 	end
 	return out
