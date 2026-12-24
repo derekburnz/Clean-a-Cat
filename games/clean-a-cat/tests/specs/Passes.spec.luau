@@ -228,6 +228,25 @@ return function()
 			end
 		)
 
+		it("tripleWait: no 3x Coins card at all until 2x is owned (issue 4301)", function()
+			local function on(flag: string): boolean
+				return flag == Passes.LADDER_FLAG
+					or flag == Passes.SIDE_FLAG
+					or flag == Passes.QUAD_FLAG
+					or flag == Passes.WAIT_FLAG
+			end
+			expect(Passes.shown("DoubleCoins", owning({}), on)).to.equal(true)
+			expect(Passes.shown("TripleCoins", owning({}), on)).to.equal(false)
+			expect(Passes.locked("TripleCoins", owning({}), on)).to.equal(false)
+			-- 2x owned: 3x shows beside it, ready to buy
+			expect(Passes.shown("DoubleCoins", owning({ "DoubleCoins" }), on)).to.equal(true)
+			expect(Passes.shown("TripleCoins", owning({ "DoubleCoins" }), on)).to.equal(true)
+			expect(Passes.locked("TripleCoins", owning({ "DoubleCoins" }), on)).to.equal(false)
+			-- 3x owned without 2x (the Starter Pack): 4x takes the place of both, as before
+			expect(Passes.shown("QuadCoins", owning({ "TripleCoins" }), on)).to.equal(true)
+			expect(Passes.shown("TripleCoins", owning({ "TripleCoins" }), on)).to.equal(false)
+		end)
+
 		it("pays 4 times with 4x Coins in place of 3x, never a product (issue 2368)", function()
 			expect(Passes.coinTimes(owning({}))).to.equal(1)
 			expect(Passes.coinTimes(owning({ "DoubleCoins" }))).to.equal(2)
