@@ -105,7 +105,14 @@ ExpeditionRules.REWARD_WORDS = table.freeze({
 	goodCrate = "A Royal crate",
 }) :: { [string]: string }
 
-export type Crew = { key: string, pets: { number }, startAt: number, endsAt: number }
+-- `sure` (switch firstSure, issue 4234): the server marked this crew as one that cannot miss as it left.
+export type Crew = {
+	key: string,
+	pets: { number },
+	startAt: number,
+	endsAt: number,
+	sure: boolean?,
+}
 export type State = { wins: { [string]: number }, crews: { [string]: Crew } }
 
 local BY_KEY: { [string]: Expedition } = {}
@@ -164,8 +171,13 @@ function ExpeditionRules.clean(raw: unknown): State
 				end
 			end
 			if #pets > 0 and type(crew.startAt) == "number" and type(crew.endsAt) == "number" then
-				out.crews[tostring(slot)] =
-					{ key = crew.key, pets = pets, startAt = crew.startAt, endsAt = crew.endsAt }
+				out.crews[tostring(slot)] = {
+					key = crew.key,
+					pets = pets,
+					startAt = crew.startAt,
+					endsAt = crew.endsAt,
+					sure = if crew.sure == true then true else nil,
+				}
 			end
 		end
 	end
@@ -258,6 +270,41 @@ function ExpeditionRules.chance(expedition: Expedition, crew: { CrateRules.Pet }
 	return math.clamp(math.floor(100 * ExpeditionRules.power(crew) / expedition.need), 0, 100)
 end
 
+-- (switch firstSure, issue 4234) A player's first expedition cannot miss. While the save holds no win of any
+-- expedition, its next crew on the first expedition is sure: the server marks it as it leaves (Crew.sure) and a marked
+-- crew succeeds at collect without a roll. One sure crew at a time, so a second crew sent meanwhile rolls as usual and
+-- is shown its real chance. The window asks the same rule, so the chance it shows is the chance that is rolled.
+ExpeditionRules.SURE_FLAG = "firstSure"
+
+function ExpeditionRules.sureNext(state: State, expedition: Expedition, on: boolean): boolean
+	if not on or expedition.key ~= ExpeditionRules.LIST[1].key then
+		return false
+	end
+	for _, count in state.wins do
+		if count > 0 then
+			return false
+		end
+	end
+	for _, crew in state.crews do
+		if crew.sure then
+			return false
+		end
+	end
+	return true
+end
+
+-- The chance shown for `crew`, and rolled: 100 for a sure crew of at least one pet, else ExpeditionRules.chance.
+function ExpeditionRules.chanceFor(
+	expedition: Expedition,
+	crew: { CrateRules.Pet },
+	sure: boolean?
+): number
+	if sure and #crew > 0 then
+		return 100
+	end
+	return ExpeditionRules.chance(expedition, crew)
+end
+
 -- Whether `ids` (the player's pick) may start `expedition` from `pets`: the words when not. Returns the crew's pets.
 function ExpeditionRules.canStart(
 	state: State,
@@ -314,7 +361,8 @@ end
 -- crew that holds the requirement. Returns the pets (empty when nothing can go).
 function ExpeditionRules.autoFill(
 	spare: { CrateRules.Pet },
-	expedition: Expedition
+	expedition: Expedition,
+	sure: boolean?
 ): { CrateRules.Pet }
 	local sorted = table.clone(spare)
 	table.sort(sorted, function(a: CrateRules.Pet, b: CrateRules.Pet): boolean
@@ -324,6 +372,10 @@ function ExpeditionRules.autoFill(
 		end
 		return a.id < b.id
 	end)
+	-- (firstSure) a sure crew is at 100 with one pet: the lowest one, so no other pet is sent for nothing
+	if sure and expedition.requires == nil then
+		return { sorted[1] }
+	end
 	-- a crew never needs more than MAX_CREW pets of one rarity, the lowest ids: at most 20 pets to walk
 	local pets: { CrateRules.Pet } = {}
 	local perRarity: { [string]: number } = {}
