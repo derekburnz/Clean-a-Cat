@@ -1,0 +1,16 @@
+me|.25|A star just fell through my roof!
+me|.4|Right into my bath.
+me|.3|It was covered in space dust.
+me|.5|Then it blinked.
+me|.3|Wait. It's a cat!
+me|.25|So I gave him a scrub.
+me|.9|Scrub, scrub.
+me|.4|He came from space!
+me|.35|But he kept looking up.
+me|.4|He missed the stars.
+me|.3|So I turned off the lights.
+me|1.0|And I made him some.
+me|.4|Now he never wants to leave.
+me|.9|And he told his friend.
+me|.35|I need a new roof.
+me|.3|Would you keep them?
