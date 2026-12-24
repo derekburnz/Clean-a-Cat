@@ -229,6 +229,11 @@ return {
 		GuideArrow.point(nil)
 		h.UI.setPetCrates(nil, 0)
 		h.UI.setCrateShelf({})
+		-- the Pets window with no pets leaves room on its card, which a later scene's Pets window would fill
+		local card = h.UI.windowFrame("Pets"):FindFirstChild("Card", true)
+		card.Size = UDim2.fromOffset(card.Size.X.Offset, 0)
+		card:SetAttribute("FillSpare", nil)
+		card:SetAttribute("FillUsed", nil)
 		h.UIShim.require(CLIENT .. "UI.Window").forget()
 	end,
 }
