@@ -61,6 +61,7 @@ How a skill reaches a thread:
 | `roblox-community-ops` | Player feedback, reports, update notes | growth | name-only |
 | `unslop` | A last pass on words people read: store copy, update notes, social posts, posts for Derek. Cuts AI sounding text | growth, coordinator | name-only |
 | `find-skills` | The skill finder: no row here fits the work and a skill might do it better (a kind of work with no guide, a hand method redone again and again, Derek asks if one exists). Searches skills.sh and GitHub, weighs the find, reports it. Never installs; a found skill is used only after a `tools` issue has read and routed it | all | listed |
+| `root-cause` | A bug that came back: the Owner's words say "still" or "again", the issue names an earlier fix, or a thread's own fix failed. Find the cause before any fix (read the earlier fixes, make it happen, find which part breaks, one guess per test), and after three failed fixes change the design instead of patching again. The triager names it in `Read first` of every repeat ask (issue 4250) | gameplay, ui, motion-fx, tools, review-qa | name-only |
 
 ## Account plugins (installed on Derek's account, not in this repo)
 
