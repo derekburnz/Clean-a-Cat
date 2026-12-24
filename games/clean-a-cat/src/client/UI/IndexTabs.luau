@@ -36,6 +36,10 @@
 -- sends as the window shows). With that switch on: the stamps, pets, looks, milestones and the open ask for one draw
 -- at the end of the frame; a list whose cards have not changed since they were last drawn is kept as it is (a second
 -- open draws no card); and a fresh list draws its first block at once and one more block each frame after.
+--
+-- (indexKeep, issue 4285) A new stamp or a tab tap still built the whole list, the legend and the tabs again. With that
+-- switch on (it needs the one list and indexQuick) each tab's blocks and legend buttons are kept, hidden, while another
+-- tab shows, and a draw builds again only the pieces whose IndexKeepRules key changed.
 local ContextActionService = game:GetService("ContextActionService")
 local GuiService = game:GetService("GuiService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -47,6 +51,7 @@ local ChristmasRules = require(Shared:WaitForChild("ChristmasRules"))
 local ClaimAllRules = require(Shared:WaitForChild("ClaimAllRules"))
 local CrateRules = require(Shared:WaitForChild("CrateRules"))
 local EventGachaRules = require(Shared:WaitForChild("EventGachaRules"))
+local IndexKeepRules = require(Shared:WaitForChild("IndexKeepRules"))
 local IndexLegendRules = require(Shared:WaitForChild("IndexLegendRules"))
 local IndexListRules = require(Shared:WaitForChild("IndexListRules"))
 local IndexMilestones = require(Shared:WaitForChild("IndexMilestones"))
@@ -225,7 +230,7 @@ local chipPicked: string? = nil
 local picked: string? = nil
 local scrolledTo = "" -- the tab and chip the list last showed: a new one starts at its top
 -- (indexOneList) each card's outline, so a tap moves the picked outline without drawing the list again
-local cardEdges: { [string]: { edge: UIStroke, colour: Color3, button: TextButton } } = {}
+local cardEdges: { [string]: CardEdge } = {}
 -- (indexLegend) the card whose popout is open, each legend button's outline, each block's first card, the blocks in
 -- the list's order, the block in view and the block a legend tap last jumped to
 local popped: string? = nil
@@ -245,6 +250,28 @@ local pending: { () -> () } = {}
 local buildId = 0
 local textWide: { [string]: number } = {}
 local jumpKey: string? = nil
+
+-- (indexKeep) what was drawn and is kept. A piece of a tab that is not shown is hidden and named HIDDEN, so nothing
+-- that looks a header, a card's grid or a legend button up by name finds another tab's.
+type CardEdge = { edge: UIStroke, colour: Color3, button: TextButton }
+type KeptCard = { key: string, card: CardEdge }
+type KeptBlock = {
+	head: Frame?,
+	headKey: string,
+	shape: string,
+	bands: { Frame },
+	grids: { { frame: Frame, cards: { [string]: KeptCard } } },
+}
+type KeptPage = { look: string, blocks: { [string]: KeptBlock } }
+type LegendMark = { edge: UIStroke?, colour: Color3, mark: ((on: boolean) -> ())? }
+type KeptButton = { key: string, button: TextButton, row: LegendMark }
+local Keep = {
+	HIDDEN = "Kept",
+	pages = {} :: { [string]: KeptPage },
+	legends = {} :: { [string]: { [string]: KeptButton } },
+	tabs = {} :: { [string]: { key: string, button: TextButton } },
+	claimKey = "",
+}
 local backBound = false
 local sizesNow: Sizes = SIZES.full
 local goalsRoom = 0
@@ -350,6 +377,13 @@ local function nextReward(group: string): string?
 		return nil
 	end
 	return if banner.ready then `{row.text} ready!` else `{row.text} at {row.need}`
+end
+
+-- (indexKeep) the pieces drawn are kept; only for the one list with one draw a frame
+local function keepOn(): boolean
+	return LiveFlags.isOn(IndexKeepRules.FLAG)
+		and LiveFlags.isOn(IndexListRules.FLAG)
+		and LiveFlags.isOn(QUICK_FLAG)
 end
 
 local closePop: () -> ()
@@ -518,7 +552,7 @@ local function drawTab(
 	order: number,
 	width: number,
 	row: Frame
-)
+): TextButton
 	local on = name == tab
 	local button = Instance.new("TextButton")
 	button.Name = name
@@ -577,6 +611,7 @@ local function drawTab(
 			redraw()
 		end
 	end)
+	return button
 end
 
 -- A rarity chip: its name, its count and a bar. The chip shown has a white edge and a darker face.
@@ -794,7 +829,9 @@ local function drawCard(
 	end
 	button.Activated:Connect(function()
 		if LiveFlags.isOn(IndexListRules.FLAG) then
-			pickInList(item)
+			-- (indexKeep) a kept card may be older than what it stands for (a cat washed again, a new resident)
+			local now = if keepOn() then (IndexListRules.itemOf(blocksNow, item.id)) else nil
+			pickInList(if now and now.id == item.id then now else item)
 			return
 		end
 		picked = item.id
@@ -807,7 +844,7 @@ local function drawBand(
 	order: number,
 	s: Sizes,
 	scroll: ScrollingFrame
-)
+): Frame
 	local head = frame(`Section{order}`, scroll)
 	head.LayoutOrder = order
 	head.Size = UDim2.new(1, -Polish.barRoom, 0, s.section)
@@ -819,6 +856,7 @@ local function drawBand(
 	title.Position = UDim2.new(0, 12, 0.5, 0)
 	title.TextSize = 20
 	title.Text = if section.event then `{section.title} • Event` else section.title
+	return head
 end
 
 local function drawGrid(
@@ -827,7 +865,7 @@ local function drawGrid(
 	order: number,
 	s: Sizes,
 	scroll: ScrollingFrame
-)
+): Frame
 	local grid = frame(`Grid{order}`, scroll)
 	grid.LayoutOrder = order
 	grid.Size = UDim2.new(1, -Polish.barRoom, 0, 0)
@@ -845,6 +883,7 @@ local function drawGrid(
 	for index, item in items do
 		drawCard(item, event, index, s, grid)
 	end
+	return grid
 end
 
 local function drawSection(
@@ -866,7 +905,7 @@ local function drawHeader(
 	s: Sizes,
 	headerW: number, -- design px: the header's width (for the next reward's words)
 	scroll: ScrollingFrame
-)
+): Frame
 	local fill = if block.event
 		then EVENT
 		else Kit.RARITY[block.key] or LOOK_FILL[block.key] or Kit.RARITY.Common
@@ -941,6 +980,143 @@ local function drawHeader(
 		then UDim2.fromScale(math.max(share, 0.04), 1)
 		else UDim2.fromScale(0, 1)
 	Kit.corner(bar, UDim.new(0.5, 0))
+	return head
+end
+
+-- (indexKeep) a block of the one list brought up to date: its header, bands and cards are built only where missing or
+-- changed, the rest stay and take their place in the list's order.
+local function keepBlock(
+	page: KeptPage,
+	block: IndexListRules.Block,
+	first: number,
+	s: Sizes,
+	headerW: number,
+	scroll: ScrollingFrame
+)
+	local shape = IndexKeepRules.shapeKey(block)
+	local kept = page.blocks[block.key]
+	if kept == nil then
+		kept = { head = nil, headKey = "", shape = shape, bands = {}, grids = {} }
+		page.blocks[block.key] = kept
+	end
+	local at = first + 1
+	local headKey = IndexKeepRules.headKey(block, nextReward(block.key), headerW)
+	local head = kept.head
+	if head == nil or kept.headKey ~= headKey then
+		if head then
+			head:Destroy()
+		end
+		head = drawHeader(block, at, s, headerW, scroll)
+		kept.head = head
+		kept.headKey = headKey
+	end
+	local shownHead = head :: Frame
+	shownHead.Name = `Head{block.key}`
+	shownHead.LayoutOrder = at
+	shownHead.Visible = true
+	if kept.shape ~= shape then
+		for _, band in kept.bands do
+			band:Destroy()
+		end
+		for _, grid in kept.grids do
+			grid.frame:Destroy()
+		end
+		kept.shape, kept.bands, kept.grids = shape, {}, {}
+	end
+	for index, section in block.sections do
+		if block.bands then
+			at += 1
+			local band = kept.bands[index]
+			if band == nil then
+				band = drawBand(section, at, s, scroll)
+				kept.bands[index] = band
+			end
+			band.Name = `Section{at}`
+			band.LayoutOrder = at
+			band.Visible = true
+		end
+		at += 1
+		local grid = kept.grids[index]
+		if grid == nil then
+			grid = { frame = drawGrid({}, section.event, at, s, scroll), cards = {} }
+			kept.grids[index] = grid
+		end
+		grid.frame.Name = `Grid{at}`
+		grid.frame.LayoutOrder = at
+		grid.frame.Visible = true
+		local old = grid.cards
+		local cards: { [string]: KeptCard } = {}
+		local ids = IndexKeepRules.cardIds(section.items)
+		for order, item in section.items do
+			local id = ids[order]
+			local key = IndexKeepRules.cardKey(item)
+			local card: KeptCard? = old[id]
+			if card and card.key == key then
+				old[id] = nil
+				card.card.button.LayoutOrder = order
+				cardEdges[item.id] = card.card
+				cards[id] = card
+			else
+				drawCard(item, section.event, order, s, grid.frame)
+				cards[id] = { key = key, card = cardEdges[item.id] }
+			end
+		end
+		for _, gone in old do
+			gone.card.button:Destroy()
+		end
+		grid.cards = cards
+	end
+end
+
+-- (indexKeep) every piece of a kept block, hidden or gone
+local function dropBlock(block: KeptBlock, destroy: boolean)
+	local pieces: { Frame } = table.clone(block.bands)
+	if block.head then
+		table.insert(pieces, block.head)
+	end
+	for _, grid in block.grids do
+		table.insert(pieces, grid.frame)
+	end
+	for _, piece in pieces do
+		if destroy then
+			piece:Destroy()
+		else
+			piece.Visible = false
+			piece.Name = Keep.HIDDEN
+		end
+	end
+end
+
+-- (indexKeep) the list made ready for tab `name` with these `blocks`: the other tabs' blocks are hidden, and a block
+-- that is gone, or a page drawn for another size, is destroyed. `look`: the size its cards were drawn for.
+local function keepPage(name: string, look: string, blocks: { IndexListRules.Block }): KeptPage
+	for other, page in Keep.pages do
+		if other ~= name then
+			for _, block in page.blocks do
+				dropBlock(block, false)
+			end
+		end
+	end
+	local page: KeptPage? = Keep.pages[name]
+	if page and page.look ~= look then
+		for _, block in page.blocks do
+			dropBlock(block, true)
+		end
+		page = nil
+	end
+	local now: KeptPage = page or { look = look, blocks = {} }
+	Keep.pages[name] = now
+	local wanted: { [string]: boolean } = {}
+	for _, block in blocks do
+		wanted[block.key] = true
+	end
+	for key, block in now.blocks do
+		if not wanted[key] then
+			dropBlock(block, true)
+			now.blocks[key] = nil
+		end
+	end
+	return now
 end
 
 local function drawPanel(item: IndexTabRules.Item?, s: Sizes, portrait: number?)
@@ -1362,18 +1538,40 @@ local function drawLegendRow(
 		else Kit.RARITY[row.key] or LOOK_FILL[row.key] or Kit.RARITY.Common
 	local rim = if row.event then EVENT:Lerp(Kit.INK, 0.4) else edgeOf(row.key)
 	local countText = IndexTabRules.countText(row.have, row.total)
+	local name = `Jump{row.key}`
 	-- (indexClaimSeen) a step of this rarity waits to be claimed
 	local alert = tab == IndexTabRules.CATS
 		and LiveFlags.isOn(IndexMilestones.FLAG)
 		and LiveFlags.isOn(IndexLegendRules.CLAIM_FLAG)
 		and (row.key ~= CatRules.SPECIAL or IndexMilestones.specialOn())
 		and IndexLegendRules.ready(milestoneRows, row.key)
+	-- (indexKeep) the same button as last drawn on this tab stays
+	local keepKey = ""
+	if keepOn() then
+		local kept = Keep.legends[tab]
+		if kept == nil then
+			kept = {}
+			Keep.legends[tab] = kept
+		end
+		keepKey =
+			`{row.label}|{row.have}|{row.total}|{row.event}|{alert}|{width}|{height}|{polishOn()}`
+		local old: KeptButton? = kept[row.key]
+		if old and old.key == keepKey then
+			old.button.Name = name
+			old.button.LayoutOrder = order
+			old.button.Visible = true
+			legendEdges[row.key] = old.row
+			return
+		elseif old then
+			old.button:Destroy()
+		end
+	end
 	local button: TextButton
 	if polishOn() then
 		-- (legendPolish) a white pill: the colour strip, the name, a bar and the count; the block in view in pale pink
 		local pill = Polish.pill.draw({
 			parent = p.legend,
-			name = `Jump{row.key}`,
+			name = name,
 			order = order,
 			label = row.label,
 			count = countText,
@@ -1390,7 +1588,7 @@ local function drawLegendRow(
 		legendEdges[row.key] = { colour = rim, mark = pill.mark }
 	else
 		button = Instance.new("TextButton")
-		button.Name = `Jump{row.key}`
+		button.Name = name
 		button.Text = ""
 		button.LayoutOrder = order
 		button.BackgroundColor3 = fill
@@ -1402,13 +1600,13 @@ local function drawLegendRow(
 		legendEdges[row.key] = { edge = edge, colour = rim }
 		button.Parent = p.legend
 		local top = (height - 44) // 2
-		local name = Kit.outlined("Name", button)
-		name.AutomaticSize = Enum.AutomaticSize.None
-		name.Position = UDim2.fromOffset(4, top + 1)
-		name.Size = UDim2.new(1, -8, 0, 22)
+		local label = Kit.outlined("Name", button)
+		label.AutomaticSize = Enum.AutomaticSize.None
+		label.Position = UDim2.fromOffset(4, top + 1)
+		label.Size = UDim2.new(1, -8, 0, 22)
 		-- sized in design px (as a card's caption, issue 2663): "Uncommon" in a narrow column shrinks with the window
-		name.TextSize = fitSize(row.label, 20, width - 8, LEGEND_FLOOR)
-		name.Text = row.label
+		label.TextSize = fitSize(row.label, 20, width - 8, LEGEND_FLOOR)
+		label.Text = row.label
 		local count = Kit.outlined("Count", button)
 		count.AutomaticSize = Enum.AutomaticSize.None
 		count.Position = UDim2.fromOffset(4, top + 23)
@@ -1417,6 +1615,9 @@ local function drawLegendRow(
 		count.Text = countText
 	end
 	button:SetAttribute("Says", `{row.label} {countText}`)
+	if keepKey ~= "" then
+		Keep.legends[tab][row.key] = { key = keepKey, button = button, row = legendEdges[row.key] }
+	end
 	if alert then
 		-- (indexClaimSeen) a red "!" inside the button's corner
 		local dot = frame("Alert", button)
@@ -1454,6 +1655,26 @@ local function drawLegendRow(
 			GuiService.SelectedObject = first.button
 		end
 	end)
+end
+
+-- (indexKeep) the legend made ready for tab `name` with these rows: the other tabs' buttons are hidden, and the button
+-- of a row that is gone is destroyed.
+local function keepLegend(name: string, rows: { IndexLegendRules.Row })
+	local wanted: { [string]: boolean } = {}
+	for _, row in rows do
+		wanted[row.key] = true
+	end
+	for other, buttons in Keep.legends do
+		for key, kept in buttons do
+			if other ~= name then
+				kept.button.Visible = false
+				kept.button.Name = Keep.HIDDEN
+			elseif not wanted[key] then
+				kept.button:Destroy()
+				buttons[key] = nil
+			end
+		end
+	end
 end
 
 redraw = function()
@@ -1527,10 +1748,13 @@ redraw = function()
 	if oldAll then
 		oldAll:Destroy()
 	end
+	local keeping = keepOn()
 	local oldTop = p.topRow:FindFirstChild("ClaimAllTop")
-	if oldTop then
+	if oldTop and not keeping then
 		oldTop:Destroy()
+		oldTop = nil
 	end
+	local claimKey = "" -- (indexKeep) what the top Claim all was drawn from; "" while it does not show
 	local allTaken = 0
 	local topTaken = 0
 	local bare = noGoals() -- the button stays from tab to tab, so the tabs keep their size
@@ -1554,7 +1778,13 @@ redraw = function()
 				end
 			end
 			if ClaimAllButton.topOn() then
-				ClaimAllButton.drawTop(p.topRow, 3, tapH, rowH, waiting, claimAll)
+				claimKey = `{waiting}|{tapH}|{rowH}`
+				if oldTop == nil or Keep.claimKey ~= claimKey then
+					if oldTop then
+						oldTop:Destroy()
+					end
+					ClaimAllButton.drawTop(p.topRow, 3, tapH, rowH, waiting, claimAll)
+				end
 				topTaken = ClaimAllButton.topWidth(tapH) + GAP
 				claimAllTop = true
 			else
@@ -1563,15 +1793,34 @@ redraw = function()
 			end
 		end
 	end
+	if oldTop and claimKey == "" then
+		oldTop:Destroy()
+	end
+	Keep.claimKey = claimKey
 	local tabCount = #IndexTabRules.TABS
 	-- (indexNoGoals) the tabs share the whole row
 	local tabW = if bare
 		then math.floor((inner - topTaken - GAP * (tabCount - 1)) / tabCount)
 		else s.tabW
-	clear(p.tabsRow)
+	if not keeping or next(Keep.tabs) == nil then
+		clear(p.tabsRow)
+		table.clear(Keep.tabs)
+	end
 	for order, name in IndexTabRules.TABS do
 		local counted = if name == tab then shown else pageOf(name, nil)
-		drawTab(name, counted.have, counted.total, order, tabW, p.tabsRow)
+		local key = `{name == tab}|{counted.have}|{counted.total}|{tabW}|{rowH}|{LiveFlags.isOn(
+			TabPics.FLAG
+		)}`
+		local old = Keep.tabs[name]
+		if old and old.key == key then
+			continue -- (indexKeep) the same tab as last drawn stays
+		elseif old then
+			old.button:Destroy()
+		end
+		local button = drawTab(name, counted.have, counted.total, order, tabW, p.tabsRow)
+		if keeping then
+			Keep.tabs[name] = { key = key, button = button }
+		end
 	end
 	local tabsW = if bare then inner - topTaken else tabCount * (tabW + GAP)
 	p.tabsRow.Size = UDim2.fromOffset(tabsW, rowH)
@@ -1620,7 +1869,10 @@ redraw = function()
 	local sideW = s.panel
 	p.panelHolder.Visible = not legend
 	p.legend.Visible = legend
-	clear(p.legend)
+	if not (keeping and legend) or next(Keep.legends) == nil then
+		clear(p.legend)
+		table.clear(Keep.legends)
+	end
 	table.clear(legendEdges)
 	if legend then
 		-- the legend in the side panel's place: one column where its buttons fit the room, else two or three
@@ -1642,8 +1894,14 @@ redraw = function()
 		sideW = columns * cellW + (columns - 1) * LEGEND_GAP + LEGEND_PAD * 2
 		p.legendGrid.CellSize = UDim2.fromOffset(cellW, legendH)
 		p.legend.Size = UDim2.new(0, sideW, 1, 0)
+		if keeping then
+			keepLegend(tab, rows)
+		end
 		for order, row in rows do
 			drawLegendRow(row, order, cellW, legendH)
+		end
+		if keeping then
+			markLegend() -- a kept button may still wear the mark it had
 		end
 	end
 	-- (legendPolish) the list's own thin bar gives way to the themed track between the list and the legend
@@ -1673,7 +1931,12 @@ redraw = function()
 	p.panelHolder.Size = UDim2.new(0, s.panel, 1, 0)
 	local keep = p.scroll.CanvasPosition
 	local quick = listMode and LiveFlags.isOn(QUICK_FLAG)
+	-- 4 for the list's left padding
+	local headerW = inner - sideW - GAP - trackW - Polish.barRoom - 4 - p.scroll.ScrollBarThickness
 	local sig = if quick then listSig(blocks, short) else ""
+	if keeping then
+		sig = `{sig}\n{headerW}` -- (indexKeep) a header's next reward is sized to it
+	end
 	if quick and sig == builtSig and next(cardEdges) ~= nil then
 		-- (indexQuick) the same cards as last drawn: they stay, and only the outline of the picked one is set again
 		for id in cardEdges do
@@ -1683,22 +1946,28 @@ redraw = function()
 		buildId += 1
 		pending = {}
 		builtSig = sig
-		clear(p.scroll)
+		if not keeping or next(Keep.pages) == nil then
+			clear(p.scroll)
+			table.clear(Keep.pages)
+		end
 		table.clear(cardEdges)
 		local scroll = p.scroll
-		-- 4 for the list's left padding
-		local headerW = inner
-			- sideW
-			- GAP
-			- trackW
-			- Polish.barRoom
-			- 4
-			- p.scroll.ScrollBarThickness
+		local kept: KeptPage? = if keeping
+			then keepPage(
+				tab,
+				`{short}|{Polish.barRoom}|{legend}|{Kit.pillText(19, NEW_H, 3)}`,
+				blocks
+			)
+			else nil
 		local order = 0
 		for index, block in blocks do
 			local first = order
 			order += 1 + #block.sections * 2
 			local function draw()
+				if kept then
+					keepBlock(kept, block, first, s, headerW, scroll)
+					return
+				end
 				local at = first + 1
 				drawHeader(block, at, s, headerW, scroll)
 				for _, section in block.sections do
@@ -1712,10 +1981,21 @@ redraw = function()
 			end
 			-- (indexQuick) a fresh list shows its first block now and the rest one a frame; a list drawn again in
 			-- place (a new stamp, a claim) is whole at once, so the player's place in it holds
-			if quick and where ~= scrolledTo and index > 1 then
+			-- (indexKeep) a block kept from before shows at once
+			local ready = kept ~= nil and kept.blocks[block.key] ~= nil
+			if quick and where ~= scrolledTo and index > 1 and not ready then
 				table.insert(pending, draw)
 			else
 				draw()
+			end
+		end
+		if keeping then
+			-- a kept card may still wear the picked outline, or lack it: only those are written
+			for id, card in cardEdges do
+				local on = if legend then id == popped else id == picked
+				if card.edge.Thickness ~= (if on then 5 else 3) then
+					markCard(id, on)
+				end
 			end
 		end
 		if #pending > 0 then
@@ -1738,6 +2018,7 @@ redraw = function()
 		pending = {}
 		builtSig = ""
 		clear(p.scroll)
+		table.clear(Keep.pages)
 		table.clear(cardEdges)
 		for order, section in shown.sections do
 			drawSection(section, order, s, p.scroll)
