@@ -275,6 +275,7 @@ function BuildSide.draw(holder: Frame, spec: Spec): Drawn
 			line.mark.AnchorPoint = Vector2.new(1, 0.5)
 			line.mark.Position = UDim2.fromScale(1, 0.5)
 			line.mark.Size = UDim2.fromOffset(MARK, MARK)
+			line.mark.ZIndex = line.tile.ZIndex -- back from the lift "tiles" gave it: a kept bar is laid out again
 		end
 	end
 
