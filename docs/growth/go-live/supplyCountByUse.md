@@ -1,0 +1,1 @@
+- `supplyCountByUse` (issue 4203): the Supplies window shows each supply's held count right beside its Use button, not after its name. Client only, layout only. Check on dev: Shop, Supplies tab, the "x" number sits beside each Use; buy a pack and it goes up. May go live once seen on dev.
