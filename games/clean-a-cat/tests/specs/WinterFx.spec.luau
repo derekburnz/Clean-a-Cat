@@ -60,6 +60,38 @@ return function()
 			)
 		end)
 	end)
+	describe("WinterFx.swingBell", function()
+		it("keeps the bell on the pet as it walks", function()
+			local rest = CFrame.new(0, 0.6, -0.2)
+			local at = CFrame.new(10, 0, 5)
+			local pet = {
+				GetPivot = function()
+					return at
+				end,
+			}
+			local bell = { Parent = pet, CFrame = at * rest }
+			-- the pet walks on between two writes, carrying the bell as Model:PivotTo does
+			local function walk()
+				local offset = at:ToObjectSpace(bell.CFrame)
+				at *= CFrame.new(0, 0, -0.6)
+				bell.CFrame = at * offset
+			end
+			for _ = 1, 20 do
+				WinterFx.swingBell(pet, bell, rest, walk)
+				local gap = (bell.CFrame.Position - (at * rest).Position).Magnitude
+				expect(gap < 1e-3).to.equal(true)
+			end
+		end)
+		it("stops when the pet is gone", function()
+			local writes = 0
+			local bell: any = { Parent = nil, CFrame = CFrame.new(1, 2, 3) }
+			WinterFx.swingBell({}, bell, CFrame.new(), function()
+				writes += 1
+			end)
+			expect(writes).to.equal(0)
+		end)
+	end)
+
 	describe("WinterFx.swayAt", function()
 		it("stays within the sway and moves over time", function()
 			local most = math.rad(WinterFx.SWAY_DEGREES) + 1e-9
