@@ -52,10 +52,12 @@ local function isOpen(save: any): boolean
 	return HotelRules.open(save.stations, save.expansionUnlocked == true)
 end
 
--- The save's state, read through a check and kept on the save.
+-- The save's state, read through a check and kept on the save. (issue 4257) The sure crew's mark is the save's top
+-- level `expeditionSure`, which a server one build older leaves alone: it is put back on its crew here.
 local function stateOf(save: any): ExpeditionRules.State
 	local state = ExpeditionRules.clean(save.expeditions)
 	save.expeditions = state
+	save.expeditionSure = ExpeditionRules.readSure(state, save.expeditionSure)
 	return state
 end
 
@@ -132,20 +134,20 @@ local function onStart(player: Player, rawKey: unknown, rawIds: unknown)
 		return
 	end
 	local now = os.time()
+	-- (firstSure, issue 4234) the first expedition cannot miss: decided here
+	local sure =
+		ExpeditionRules.sureNext(state, expedition, LiveFlags.isOn(ExpeditionRules.SURE_FLAG))
 	state.crews[slot] = {
 		key = expedition.key,
 		pets = ids,
 		startAt = now,
 		endsAt = now + expedition.minutes * 60,
-		-- (firstSure, issue 4234) the first expedition cannot miss: decided here, kept with the crew
-		sure = if ExpeditionRules.sureNext(
-				state,
-				expedition,
-				LiveFlags.isOn(ExpeditionRules.SURE_FLAG)
-			)
-			then true
-			else nil,
+		sure = if sure then true else nil,
 	}
+	if sure then
+		-- (issue 4257) the mark that counts, at the top level: an older server's clean cannot drop it
+		save.expeditionSure = { slot = slot, startAt = now }
+	end
 	PetService.show(player) -- the pets are away: out of the garden
 	send(player)
 	Telemetry.event(player, "hotel_booked", expedition.minutes, { expedition.key, "expedition" })
@@ -203,6 +205,9 @@ local function onCollect(player: Player, rawSlot: unknown)
 	end
 	-- the crew leaves the save before anything is paid, so a run pays once
 	state.crews[slot] = nil
+	if crew.sure == true then
+		save.expeditionSure = nil -- (issue 4257) the sure crew is home: its mark goes with it
+	end
 	local pets: { CrateRules.Pet } = {}
 	for _, own in save.pets do
 		if table.find(crew.pets, own.id) then

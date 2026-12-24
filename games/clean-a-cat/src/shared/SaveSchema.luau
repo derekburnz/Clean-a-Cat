@@ -183,6 +183,11 @@ export type Save = {
 	-- (switch hotelExpeditions, issues 3414 to 3417; ExpeditionRules.State) the pet expeditions: wins by expedition key and
 	-- the crews away by slot "1" or "2". Nil until the first expedition; an old server ignores it.
 	expeditions: { wins: { [string]: number }, crews: { [string]: any } }?,
+	-- (switch firstSure, issues 4234 and 4257; ExpeditionRules.SureMark) which crew away is the sure first expedition:
+	-- its slot and the second it left. Top level, not in expeditions.crews, because an old server rewrites the crews
+	-- without unknown keys on every read. Nil when no sure crew is out; an old server keeps it untouched (and rolls
+	-- that crew's real chance if the player collects there).
+	expeditionSure: { slot: string, startAt: number }?,
 	jarCoins: number, -- the tip jar's coins waiting (issue 517). The jar is gone (issue 2311): JarService pays what is
 	-- left once on load and sets this to 0. Kept so old saves load; nothing else reads it.
 	jarTips: { count: number, coins: number }?, -- the tips hand washes dropped in the jar (issue 1870); paid and
