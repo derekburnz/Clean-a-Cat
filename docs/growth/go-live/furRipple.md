@@ -1,0 +1,1 @@
+- `furRipple` (issue 4176): a very gentle ripple in the cat's fur where the blow dryer blows, in the coat's colours only. Needs a dry step (handDryer). Client only, nothing saved, none with Reduced Motion. Live after Derek has dried a cat on dev and says the ripple is gentle enough.

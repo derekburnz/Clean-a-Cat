@@ -597,19 +597,34 @@ function EffectsController.Start()
 	-- Dryer air: follows the nozzle's Air attachment (its +Y points down at the cat) each frame while a cat dries.
 	-- DryStart and DryStop arrive with the dry step; until Shared.Moments has them nothing is bound.
 	local drying: RBXScriptConnection? = nil
+	local furRipple: any = nil -- (furRipple, issue 4176) Effects/FurRipple, required at the first dry with the switch on
 	local function stopDrying()
 		if drying then
 			drying:Disconnect()
 			drying = nil
 		end
 		Effects.stopStream("dryerAir")
+		if furRipple then
+			furRipple.stop() -- (furRipple, issue 4176) the fur's ripple fades with the air
+		end
 	end
 	if Moments.DryStart and Moments.DryStop then
-		Moments.DryStart:Connect(function(_cat: Model, station: Model)
+		Moments.DryStart:Connect(function(cat: Model, station: Model)
 			stopDrying()
 			local airAttachment = if typeof(station) == "Instance"
 				then station:FindFirstChild("Air", true)
 				else nil
+			-- (switch furRipple, issue 4176) a very gentle ripple in the fur near the air, with or without the wisps
+			if
+				LiveFlags.isOn("furRipple")
+				and typeof(cat) == "Instance"
+				and airAttachment
+				and airAttachment:IsA("Attachment")
+			then
+				furRipple = furRipple
+					or require(script.Parent.Parent:WaitForChild("Effects"):WaitForChild("FurRipple"))
+				furRipple.start(cat, airAttachment)
+			end
 			if
 				not LiveFlags.isOn(DRY_FLAG)
 				or not airAttachment
