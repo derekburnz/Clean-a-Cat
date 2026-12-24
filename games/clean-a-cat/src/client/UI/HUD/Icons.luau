@@ -18,7 +18,9 @@ Icons.IMAGES = {
 	-- the wash tools (issue 1698; Model-Agent's pictures, upload runs 47410238186 and 47418513706)
 	Sponge = "rbxassetid://137838826664888",
 	Brush = "rbxassetid://137755714323755",
-	Bow = "rbxassetid://134446077497785", -- a pink bow (2026-11-26, PR 706)
+	-- a pink ribbon bow, redrawn (issue 4187: the first, two round puffs, did not read as a bow; gate PR 4209, group
+	-- upload run 51494842164); was 134446077497785
+	Bow = "rbxassetid://104454034210496",
 	Camera = "rbxassetid://81858835488207",
 	Perfume = "rbxassetid://110619578940495", -- the perfume step (rareSteps, issue 1721): Model-Agent's PR 1908, upload run 47706917390
 	Star = "rbxassetid://79608175953496",
