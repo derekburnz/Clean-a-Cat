@@ -29,6 +29,7 @@ return function()
 			local function isOn(flag: string): boolean
 				return flag ~= GuideRules.LEVELS_FLAG
 					and flag ~= GuideRules.END_FLAG
+					and flag ~= "shampooEarly"
 					and flag ~= GuideRules.GONE.dirty1 -- (issue 4291) takes the goal off
 			end
 			local at = GuideRules.VARIETY_BASE

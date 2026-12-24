@@ -269,7 +269,8 @@ return {
 			function()
 				-- guideClaim without goalAutoClaim: a green Claim pill in the foot, not a full width button
 				-- (dev's state pins goalAutoClaim on: there the goal pays by itself and shows no Claim)
-				if pinned("goalAutoClaim") then
+				-- (questTapClaim, issue 4297) pinned on too, it brings the Claim back
+				if pinned("goalAutoClaim") and not pinned("questTapClaim") then
 					check("wash5", 5, true, true, nil, false)
 				else
 					check("wash5", 5, true, false, "Claim", false)
@@ -280,7 +281,9 @@ return {
 			"GoalCardFillDone",
 			function()
 				-- goalAutoClaim: the server pays by itself, so no button; the bar is full and the count says Done!
-				check("wash5", 5, true, true, nil, false)
+				-- (questTapClaim pinned on in dev's state: the goal waits for a tap, see QuestTapClaim.luau)
+				local button = if pinned("questTapClaim") then "Claim" else nil
+				check("wash5", 5, true, true, button, false)
 			end,
 		},
 		{

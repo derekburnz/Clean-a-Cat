@@ -23,6 +23,9 @@ local CHECK_SECONDS = 1
 
 local SupplyService = {}
 
+-- Fires each time a player buys a pack in the Supplies tab: (player, item). For the goal "Buy Bubble Shampoo".
+SupplyService.bought = (require(Shared:WaitForChild("Signal")) :: any).new()
+
 -- The save's part these rules use, cleaned once: a save from an older build's template has neither field yet, and a
 -- stored count is never trusted past SupplyRules.MAX.
 local cleaned: { [Player]: boolean } = {}
@@ -110,6 +113,7 @@ local function onBuy(player: Player, rawItem: unknown)
 		NetService.notice(player, `+{info.pack or 0} {info.name}`)
 	end
 	Telemetry.economy(player, "coins", "sink", spent, save.coins, "Shop", item)
+	SupplyService.bought:Fire(player, item)
 end
 
 -- The item `player` has ready, or nil: with the switch off, no save, or nothing ready.

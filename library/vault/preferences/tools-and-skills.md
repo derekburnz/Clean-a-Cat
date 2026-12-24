@@ -22,7 +22,7 @@ match: ["skill", "workflow", "prepush", "plugin", "usage", "tokens", "check.yml"
 - **He tests in the published dev game, on a phone.** Keep dev published and current; after a publish, tell him to rejoin on a new server. (2026-12-08)
 - **Dev, live and the Studio copy on the same version:** asked six times, 2026-12-22 to 2026-12-24 ("MAKE SURE THEY ARE SAME VERSION"). After each live push, say the three versions in one line. Tool: issue 4247.
 - **Find the repeats every week** and save each where it stops: skill `repeat-pass`. (2026-12-23, issue 4245)
-- **Usage:** simple issues on Sonnet; Fable for more task threads and for useful QA when usage is spare. Few messages between threads. Screenshots only for look issues. (2026-12-08, 2026-12-12, 2026-12-15) Newest: threads use a mix of Fable 5.2 and Opus 5.6 at high or extra high effort (2026-12-22, project instructions).
+- **Usage:** simple issues on Sonnet; Fable for more task threads and for useful QA when usage is spare. Few messages between threads. Screenshots only for look issues. (2026-12-08, 2026-12-12, 2026-12-15) Newest: everything on Opus 5.6 (2026-12-24, Fable usage ran out), at high or extra high effort.
 - **Browser:** his desktop shows as "Browser 2 (Windows)". (2026-12-08)
 - **GitHub:** only `derekburnz`. Public repo: no secrets, player names, ids or money numbers. Check: [public-repo-leaks](../recurring/public-repo-leaks.md)
 - **Shared folder:** nothing loose at the top. Check: [shared-folder-top-level](../recurring/shared-folder-top-level.md)

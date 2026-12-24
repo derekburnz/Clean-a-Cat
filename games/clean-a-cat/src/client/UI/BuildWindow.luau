@@ -2059,6 +2059,18 @@ function BuildWindow.rowState(kind: string, id: string): string?
 	return nil
 end
 
+-- (goAfford, issue 4295) True while that row is for sale and costs more coins than the player has.
+function BuildWindow.rowShort(kind: string, id: string): boolean
+	for _, list in { buildRows, upgradeRows } do
+		for _, row in list do
+			if row.kind == kind and row.id == id then
+				return row.short == true
+			end
+		end
+	end
+	return false
+end
+
 function BuildWindow.onPress(fn: (kind: string, id: string) -> ())
 	table.insert(pressListeners, fn)
 end

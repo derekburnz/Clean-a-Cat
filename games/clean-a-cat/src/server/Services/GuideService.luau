@@ -15,6 +15,7 @@ local FirstLoudRules = require(Shared:WaitForChild("FirstLoudRules"))
 local GoalAutoRules = require(Shared:WaitForChild("GoalAutoRules"))
 local GuideRules = require(Shared:WaitForChild("GuideRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+local QuestClaimRules = require(Shared:WaitForChild("QuestClaimRules"))
 local SaveSchema = require(Shared:WaitForChild("SaveSchema"))
 local ShampooGoalRules = require(Shared:WaitForChild("ShampooGoalRules"))
 local SudsRules = require(Shared:WaitForChild("SudsRules"))
@@ -24,12 +25,13 @@ local DataService = require(script.Parent:WaitForChild("DataService"))
 local NetService = require(script.Parent:WaitForChild("NetService"))
 local PetService = require(script.Parent:WaitForChild("PetService"))
 local SpaService = require(script.Parent:WaitForChild("SpaService"))
+local SupplyService = require(script.Parent:WaitForChild("SupplyService"))
 local Telemetry = require(script.Parent:WaitForChild("Telemetry"))
 local WalletService = require(script.Parent:WaitForChild("WalletService"))
 local WorkerService = require(script.Parent:WaitForChild("WorkerService"))
 
 -- How often the state steps are looked at (a hire, a build, a pet given): GoalAutoRules.checkEvery, 2 seconds unless
--- goalAutoClaim is on.
+-- goalAutoClaim or questTapClaim is on.
 
 local GuideService = {}
 
@@ -86,6 +88,12 @@ local function autoSoon(player: Player)
 	end)
 end
 
+-- What the save has done, with (questTapClaim, issue 4297) a goal that waits for its Claim still done. Read whatever the
+-- switch says now, so a reward already waiting is kept when the switch goes off.
+local function stateOf(save: SaveSchema.Save): GuideRules.State
+	return QuestClaimRules.held(GuideRules.state(save :: any), save.guideWait)
+end
+
 local function pay(player: Player, save: SaveSchema.Save, step: GuideRules.Step)
 	save.coins += step.coins
 	Telemetry.economy(player, "coins", "source", step.coins, save.coins, "Gameplay", "guide_reward")
@@ -96,6 +104,7 @@ end
 -- (shampooGoal, issue 4167) The guide moved from `beforeAt` in this call: when the goal it is on now is "Use Bubble
 -- Shampoo on a cat", a save with no Bubble Shampoo and too few coins for a pack gets the difference, so a new player
 -- can always buy it when the goal comes up (ShampooGoalRules.topUp). A place only moves forward, so once a save.
+-- (shampooEarly, issue 4293) the buy goal before it gets the same, whatever is held: a pack has to be bought for it.
 local function arrived(
 	player: Player,
 	save: SaveSchema.Save,
@@ -106,13 +115,16 @@ local function arrived(
 		return
 	end
 	local now = GuideRules.stepNow(guide.at, LiveFlags.isOn)
-	if now == nil or now.id ~= ShampooGoalRules.STEP then
+	if now == nil or (now.id ~= ShampooGoalRules.STEP and now.id ~= ShampooGoalRules.BUY_STEP) then
 		return
 	end
 	local supplies: unknown = (save :: any).supplies
 	local held = if type(supplies) == "table"
 		then SupplyRules.count(supplies :: { [string]: number }, ShampooGoalRules.ITEM)
 		else 0
+	if now.id == ShampooGoalRules.BUY_STEP then
+		held = 0
+	end
 	local gift = ShampooGoalRules.topUp(save.coins, held, ShampooGoalRules.price(LiveFlags.isOn))
 	if gift <= 0 then
 		return
@@ -153,12 +165,24 @@ local function update(player: Player, save: SaveSchema.Save, facts: GuideRules.F
 		FirstLoudRules.counted(LiveFlags.isOn) -- firstLoud, or firstTwo's "Wash 2 cats" (issue 4134)
 	)
 	if facts and not fresh then
-		GuideRules.count(guide, facts, LiveFlags.isOn, offered)
+		-- (questTapClaim) a goal already done and waiting for its tap: this wash counts for the goal after it
+		local wait = if QuestClaimRules.on(LiveFlags.isOn)
+				and GuideRules.ready(guide, stateOf(save), LiveFlags.isOn, offered)
+			then QuestClaimRules.hold(save.guideWait, guide, LiveFlags.isOn)
+			else nil
+		if wait then
+			QuestClaimRules.count(wait, guide, facts, LiveFlags.isOn, offered)
+			save.guideWait = wait
+		else
+			GuideRules.count(guide, facts, LiveFlags.isOn, offered)
+		end
 	end
 	if LiveFlags.isOn(GuideRules.CLAIM_FLAG) then
 		-- guideClaim (issue 1895): nothing pays by itself; a step done waits for the player's tap
-		local ready =
-			GuideRules.ready(guide, GuideRules.state(save :: any), LiveFlags.isOn, offered)
+		local ready = GuideRules.ready(guide, stateOf(save), LiveFlags.isOn, offered)
+		if ready and QuestClaimRules.on(LiveFlags.isOn) then
+			save.guideWait = QuestClaimRules.hold(save.guideWait, guide, LiveFlags.isOn)
+		end
 		showReady(player, ready)
 		show(player, guide)
 		arrived(player, save, guide, beforeAt)
@@ -210,7 +234,7 @@ local function claimNow(player: Player): boolean
 		return false
 	end
 	save.guide = guide
-	local state = GuideRules.state(save :: any)
+	local state = stateOf(save)
 	local offered = offeredNow()
 	local beforeAt = guide.at
 	local step = GuideRules.claim(guide, state, LiveFlags.isOn, offered)
@@ -218,6 +242,8 @@ local function claimNow(player: Player): boolean
 		arrived(player, save, guide, beforeAt) -- a goal whose switch is off was passed on the way
 		return false
 	end
+	QuestClaimRules.start(save.guideWait, guide, LiveFlags.isOn, offered) -- (questTapClaim) washes made while it waited
+	save.guideWait = nil
 	pay(player, save, step)
 	WalletService.show(player)
 	-- (christmasEvent, issue 2051) bells for a Next goal claimed
@@ -287,6 +313,13 @@ function GuideService.Start()
 			update(player, save, { crate = 1 })
 		end
 	end)
+	-- (shampooEarly, issue 4293) a pack of Bubble Shampoo bought in the Supplies tab
+	SupplyService.bought:Connect(function(player: Player, item: string)
+		local save = DataService.get(player)
+		if save and item == ShampooGoalRules.ITEM then
+			update(player, save, { [ShampooGoalRules.BUY_FACT] = 1 })
+		end
+	end)
 	WorkerService.washed:Connect(function(player: Player)
 		local save = DataService.get(player)
 		if save then
@@ -328,9 +361,11 @@ function GuideService.Start()
 			GuideRules.SMALL_FLAG,
 			GuideRules.LEVELS_FLAG,
 			GuideRules.PACE_FLAG,
+			QuestClaimRules.FLAG, -- (questTapClaim) off: a goal waiting for its tap is claimed by the server again
 			GuideRules.CRATE_FLAG, -- (crateGoal) a count past one crate ends the goal as the switch goes on
 			GuideRules.SHAMPOO_FLAG, -- (shampooGoal) the goal in its place changes as the switch moves
 			GuideRules.EARLY_FLAG, -- (indexEarly) the Index goal and the gift hunt trade places
+			ShampooGoalRules.EARLY_FLAG, -- (shampooEarly) the order of the goals changes
 			-- (issue 4185) a save on a removed goal moves on at once
 			GuideRules.GONE.visitBoards,
 			GuideRules.GONE.visitBoard,

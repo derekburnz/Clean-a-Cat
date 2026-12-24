@@ -44,6 +44,7 @@ local GuideRules = require(Shared:WaitForChild("GuideRules"))
 local GuideViewRules = require(Shared:WaitForChild("GuideViewRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local MainQuestRules = require(Shared:WaitForChild("MainQuestRules"))
+local QuestClaimRules = require(Shared:WaitForChild("QuestClaimRules"))
 local QuestViewRules = require(Shared:WaitForChild("QuestViewRules"))
 
 --   QuestTracker.onGuidePress(fn)    (guideClaim, guideGo; issues 1895 and 1894) fn(kind, id) when the player presses the
@@ -149,6 +150,10 @@ local function tapAll(): boolean
 	return LiveFlags.isOn(QuestTracker.TAP_ALL_FLAG)
 end
 
+-- (switch questTapClaim, issue 4297) `id`: the goal whose Claim was tapped, while the server answers: its card shows it
+-- taken at once. `quietUntil`: no Go before this, so a double tap on Claim never opens the next goal's window.
+local claiming = { id = nil :: string?, token = 0, quietUntil = 0 }
+
 function QuestTracker.onGuidePress(fn: (kind: string, id: string?) -> ())
 	table.insert(pressListeners, fn)
 end
@@ -162,6 +167,9 @@ local function actKind(step: GuideViewRules.Line?): string?
 		-- (goalAutoClaim, issue 3334) the server pays a finished goal by itself: no Claim button, and no Go either
 		if GoalAutoRules.on(LiveFlags.isOn) then
 			return nil
+		end
+		if claiming.id ~= nil and claiming.id == step.id then
+			return nil -- (questTapClaim) tapped: done, its coins are on their way
 		end
 		return "claim"
 	end
@@ -232,13 +240,34 @@ local function tapKind(step: GuideViewRules.Line?): string?
 	end
 	if step.ready and LiveFlags.isOn(GuideRules.CLAIM_FLAG) then
 		-- (goalAutoClaim) nothing to tap: the pay is on its way
+		if claiming.id ~= nil and claiming.id == step.id then
+			return nil -- (questTapClaim) one tap, one claim
+		end
 		return if GoalAutoRules.on(LiveFlags.isOn) then nil else "claim"
 	end
 	return "go"
 end
 
+local claimRedraw: () -> () -- redraw, defined below
+
 local function press(kind: string?, step: GuideViewRules.Line?)
 	if kind == nil then
+		return
+	end
+	if kind == "claim" and step and QuestClaimRules.on(LiveFlags.isOn) then
+		claiming.id = step.id
+		claiming.token += 1
+		claiming.quietUntil = os.clock() + QuestClaimRules.SETTLE
+		local mine = claiming.token
+		task.delay(QuestClaimRules.ANSWER, function()
+			-- no answer: the button comes back for another try
+			if claiming.token == mine and claiming.id ~= nil then
+				claiming.id = nil
+				claimRedraw()
+			end
+		end)
+		claimRedraw() -- the card answers in the frame of the tap
+	elseif kind == "go" and os.clock() < claiming.quietUntil then
 		return
 	end
 	for _, fn in pressListeners do
@@ -573,6 +602,7 @@ local function redraw()
 			words = step.text,
 			progress = step.progress,
 			ready = step.ready == true and LiveFlags.isOn(GuideRules.CLAIM_FLAG),
+			tapped = QuestClaimRules.on(LiveFlags.isOn),
 			kind = actKind(step),
 			scale = p.scale.Scale,
 		})
@@ -691,6 +721,8 @@ local function redraw()
 	announce()
 end
 
+claimRedraw = redraw
+
 function QuestTracker.set(newEntries: { QuestViewRules.Entry })
 	entries = newEntries
 	redraw()
@@ -699,10 +731,14 @@ end
 function QuestTracker.setGuide(line: GuideViewRules.Line?)
 	local before = guide
 	guide = line
+	if claiming.id ~= nil and (line == nil or line.ready ~= true or line.id ~= claiming.id) then
+		claiming.id = nil -- (questTapClaim) the server answered
+		claiming.quietUntil = os.clock() + QuestClaimRules.SETTLE
+	end
 	-- (switch goalAutoClaim, issue 3334) a finished goal was just paid by the server and the card moved on: coins
 	-- fly from the card's reward to the coin balance. Only a show: the pay is the server's and is done.
 	local p = parts
-	if p and GoalAutoRules.on(LiveFlags.isOn) and QuestTracker.isShown() then
+	if p and GoalAutoRules.flies(LiveFlags.isOn) and QuestTracker.isShown() then
 		local amount = GoalAutoRules.paid(before, line)
 		if amount > 0 then
 			local from = if p.fill.frame.Visible then p.fill.reward else p.reward
@@ -1001,6 +1037,7 @@ function QuestTracker.build(root: Instance)
 			POLISH_FLAG,
 			"hudQuick",
 			GoalAutoRules.FLAG,
+			QuestClaimRules.FLAG,
 			GoalCardRules.FLAG,
 			MainQuestRules.FLAG,
 		}
