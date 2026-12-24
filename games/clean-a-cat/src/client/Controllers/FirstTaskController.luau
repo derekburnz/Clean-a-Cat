@@ -19,7 +19,6 @@ local CarryRules = require(Shared:WaitForChild("CarryRules"))
 local FirstTaskRules = require(Shared:WaitForChild("FirstTaskRules"))
 local GoAffordRules = require(Shared:WaitForChild("GoAffordRules"))
 local GuideRules = require(Shared:WaitForChild("GuideRules"))
-local GuideViewRules = require(Shared:WaitForChild("GuideViewRules"))
 local HireLeadRules = require(Shared:WaitForChild("HireLeadRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 
@@ -58,12 +57,7 @@ local function spot(id: string): Vector3?
 			LiveFlags.isOn
 		)
 		-- (goAfford, issue 4295) while that arrow waits for coins, the finger shows how to earn them
-		and not GoAffordRules.waits(
-			GuideViewRules.target(step.id),
-			attribute,
-			neverShort,
-			LiveFlags.isOn
-		)
+		and not GoAffordRules.waits(step.id, attribute, neverShort, LiveFlags.isOn)
 	then
 		return nil
 	end

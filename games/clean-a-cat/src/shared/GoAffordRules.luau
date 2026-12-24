@@ -31,15 +31,19 @@ local function helperShort(id: string, get: Get, isOn: IsOn): boolean
 	return false
 end
 
--- Whether the arrow for `target` (GuideViewRules.target) waits for coins now. `rowShort(kind, id)`: the Build window's
+-- Whether the arrow for the goal `id` waits for coins now. `rowShort(kind, id)`: the Build window's
 -- row is for sale and costs more than the player has.
 function GoAffordRules.waits(
-	target: GuideViewRules.Target?,
+	id: string?,
 	get: Get,
 	rowShort: (kind: string, id: string) -> boolean,
 	isOn: IsOn
 ): boolean
-	if target == nil or not isOn(GoAffordRules.FLAG) then
+	if not isOn(GoAffordRules.FLAG) then
+		return false
+	end
+	local target = GuideViewRules.target(id)
+	if target == nil then
 		return false
 	end
 	if target.kind and target.row then
@@ -47,7 +51,8 @@ function GoAffordRules.waits(
 	elseif target.helper then
 		return helperShort(target.helper, get, isOn)
 	elseif target.supply then
-		return ShampooGoalRules.stage(get, isOn) == ShampooGoalRules.EARN
+		-- by the goal: "Buy Bubble Shampoo" wants a pack bought, also with some held
+		return ShampooGoalRules.stageFor(id, get, isOn) == ShampooGoalRules.EARN
 	end
 	return false
 end
