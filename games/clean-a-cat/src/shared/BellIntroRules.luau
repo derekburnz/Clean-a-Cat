@@ -61,7 +61,12 @@ end
 -- `wanted` it is held or on its way in (Spa/WashView.wanted: the view is not up yet between "Put in tub" and the
 -- veil's swap, and the intro started in that gap, over the wash), `scripted` some scripted shot has the camera. With
 -- the switch off (`on` false) only `active` counts, as before.
-function BellIntroRules.washing(on: boolean, active: boolean, wanted: boolean, scripted: boolean): boolean
+function BellIntroRules.washing(
+	on: boolean,
+	active: boolean,
+	wanted: boolean,
+	scripted: boolean
+): boolean
 	if not on then
 		return active
 	end
