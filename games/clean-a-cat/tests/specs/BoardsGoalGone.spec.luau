@@ -8,6 +8,7 @@ return function()
 		visitBoards = "Visit the Top Players board",
 		visitBoard = "Visit the What's new board",
 		fuse1 = "Fuse three pets",
+		special1 = "Wash a special visitor's cat",
 	}
 
 	local function on(_: string): boolean
@@ -22,20 +23,21 @@ return function()
 		error(`no goal {id}`)
 	end
 
-	describe("goals taken off the track (issue 4185)", function()
-		it("has one switch for each of the three goals", function()
+	describe("goals taken off the track (issues 4185, 4280)", function()
+		it("has one switch for each of the four goals", function()
 			expect(GuideRules.GONE.visitBoards).to.equal("boardsGoalGone")
 			expect(GuideRules.GONE.visitBoard).to.equal("newsGoalGone")
 			expect(GuideRules.GONE.fuse1).to.equal("fuseGoalGone")
+			expect(GuideRules.GONE.special1).to.equal("visitorGoalGone")
 			local count = 0
 			for _ in GuideRules.GONE do
 				count += 1
 			end
-			expect(count).to.equal(3)
+			expect(count).to.equal(4)
 		end)
 
 		for id, flag in GuideRules.GONE do
-			-- every switch on but the three that remove a goal
+			-- every switch on but the four that remove a goal
 			local function before(name: string): boolean
 				for _, other in GuideRules.GONE do
 					if other == name then
@@ -44,7 +46,7 @@ return function()
 				end
 				return true
 			end
-			-- only this goal's switch of the three
+			-- only this goal's switch of the four
 			local function only(name: string): boolean
 				for _, other in GuideRules.GONE do
 					if other == name then
@@ -103,7 +105,7 @@ return function()
 			end)
 		end
 
-		it("with all three on a save still walks to the end of the list", function()
+		it("with all four on a save still walks to the end of the list", function()
 			local guide = { at = BASE + place("visitBoards"), count = 0 }
 			GuideRules.ready(guide, {}, on)
 			expect(GuideRules.GONE[GuideRules.stepNow(guide.at, on).id]).to.equal(nil)

@@ -335,6 +335,7 @@ function GuideService.Start()
 			GuideRules.GONE.visitBoards,
 			GuideRules.GONE.visitBoard,
 			GuideRules.GONE.fuse1,
+			GuideRules.GONE.special1, -- (issue 4280)
 		}
 	do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)

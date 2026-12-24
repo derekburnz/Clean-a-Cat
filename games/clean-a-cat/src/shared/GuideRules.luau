@@ -705,11 +705,13 @@ end
 -- "remove the visit whats new goal from goals", "remove the fuse 3 goal also"). GONE is the goal's id and the switch
 -- that removes it: with it on the goal is never offered, so the guide passes it as it passes a goal whose feature is
 -- off: a save on it moves to the next goal at the server's next check, with no pay, and a save before it never sees
--- it. The list keeps its place, so no saved `at` moves.
+-- it. The list keeps its place, so no saved `at` moves. The visitor goal went the same way (issue 4280; Derek
+-- 2026-12-24: "remove the wash a special visitors cat goal"); the visitors themselves stay (SpecialRules).
 GuideRules.GONE = table.freeze({
 	visitBoards = "boardsGoalGone", -- "Visit the Top Players board"
 	visitBoard = "newsGoalGone", -- "Visit the What's new board"
 	fuse1 = "fuseGoalGone", -- "Fuse three pets"
+	special1 = CrateGoalRules.VISITOR_GONE_FLAG, -- "Wash a special visitor's cat"
 }) :: { [string]: string }
 
 -- Whether every switch a step needs is on, and (issue 2305) a build step's build is offered: a step never asks for
@@ -717,7 +719,7 @@ GuideRules.GONE = table.freeze({
 function GuideRules.available(which: Step, isOn: IsOn, offered: Offered?): boolean
 	local gone = GuideRules.GONE[which.id]
 	if gone ~= nil and isOn(gone) then
-		return false -- (boardsGoalGone, newsGoalGone, fuseGoalGone)
+		return false -- (boardsGoalGone, newsGoalGone, fuseGoalGone, visitorGoalGone)
 	end
 	for _, flag in which.flags do
 		if not isOn(flag) then
