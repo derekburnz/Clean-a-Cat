@@ -24,7 +24,7 @@ Needs: Node with `three`, `@fontsource/fredoka` and `playwright`; Python with `b
 
 1. Make a work folder with `index.html`, `lib.js`, `kit.js`, `sets.js`, the five pictures, the video's scene (`.js`) and `node_modules`.
 2. Models: run the export scripts with Blender's Python, or copy the `.glb` folders from the shared folder (`work/3870-simple-videos/test-1/src/glb4/` is the newest set, with its `npc.json`). `kit.js` here reads `glb4/`.
-3. Voice: `python voice6.py t1 --voice am_michael` (reads `t1.txt`; needs Python 3.12, see the [trend voice notes](../../trend-voice-2026-12-23.md)). The older stories used `python voice5.py --adam t1`.
+3. Voice: `python voice6.py t1 --voice am_adam --semis 3 --pace 1.17` (Derek's pick, 2026-12-23) (reads `t1.txt`; needs Python 3.12, see the [trend voice notes](../../trend-voice-2026-12-23.md)). The older stories used `python voice5.py --adam t1`.
 4. Look first: `node shoot5.js t1b mids`, then tile the frames with `sheet.sh` and read the sheet.
 5. Film: `node shoot5.js t1b 0 <last frame> <folder>`, write the cues with `node shoot5.js t1b cues`, then `python mix3.py t1b` and join frames and sound with ffmpeg.
 6. Run the checks in [video-edit-checks](../../playbooks/video-edit-checks.md) before anyone sees it.
