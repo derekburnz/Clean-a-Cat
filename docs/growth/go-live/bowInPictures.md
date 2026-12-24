@@ -1,0 +1,1 @@
+- `bowInPictures` (issue 4165): the photo's print and the result card's clean picture show the cat wearing the bow tied on in that wash, in its colour and tier. Needs the 15 worn bow pictures uploaded and their ids in `PortraitIds.luau` (without them it draws nothing). Client only; may go live with the next live push once the bow is seen in both pictures on dev.

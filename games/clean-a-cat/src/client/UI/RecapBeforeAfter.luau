@@ -177,8 +177,11 @@ function RecapBeforeAfter.draw(box: Frame, recap: RecapRules.Recap, side: number
 	local clean = frame("Clean", clip)
 	clean.Position = UDim2.fromOffset(EDGE, EDGE)
 	clean.Size = UDim2.fromOffset(side, side)
-	Portraits.draw(recap.cat, recap.rarity, clean)
-	mark(after, "Sparkle", side, Vector2.new(1, 0))
+	-- (bowInPictures, issue 4165) the bow tied on in this wash is in the clean picture, on the head's top right; the
+	-- sparkle then takes the top left corner, so it never sits on the bow
+	local bow =
+		Portraits.wear(Portraits.draw(recap.cat, recap.rarity, clean), recap.cat, recap.worn)
+	mark(after, "Sparkle", side, Vector2.new(if bow then 0 else 1, 0))
 	if not animate then
 		clip.Size = full
 		return

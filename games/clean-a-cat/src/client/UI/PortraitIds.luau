@@ -646,4 +646,21 @@ return {
 	PetWhole_Sleet = "rbxassetid://72215573437809",
 	PetWhole_Snowball = "rbxassetid://118206395463103",
 	PetWhole_Twig = "rbxassetid://100665340353333",
+	-- (switch bowInPictures, issue 4165) each bow as a cat wears it, drawn over a washed cat's clean portrait
+	-- (Portraits.wear, BowWornRules): CleanACat_UI_BowWorn_<Colour><Look>. "" until its group upload: no bow draws.
+	BowWorn_Mint = "",
+	BowWorn_MintDouble = "",
+	BowWorn_MintGolden = "",
+	BowWorn_MintGoldenNoFan = "",
+	BowWorn_MintRoyal = "",
+	BowWorn_Pink = "",
+	BowWorn_PinkDouble = "",
+	BowWorn_PinkGolden = "",
+	BowWorn_PinkGoldenNoFan = "",
+	BowWorn_PinkRoyal = "",
+	BowWorn_Sky = "",
+	BowWorn_SkyDouble = "",
+	BowWorn_SkyGolden = "",
+	BowWorn_SkyGoldenNoFan = "",
+	BowWorn_SkyRoyal = "",
 } :: { [string]: string }
