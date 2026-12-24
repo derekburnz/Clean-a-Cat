@@ -1,0 +1,1 @@
+- `barsFaster` (issue 4183): needs heartBar and benchSix on. Server only, no save change; bars already in the line keep their length. May go live with the live push that carries it (standing OK); watch the cat_lost event after.
