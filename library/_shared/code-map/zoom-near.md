@@ -1,0 +1,1 @@
+- Camera zoom out cap (zoomCap, issue 895; closer cap zoomNear, issue 4164): `client/Controllers/CameraZoomController.luau` (`MAX_ZOOM`, `MAX_ZOOM_NEAR`, pure `cap`); spec `tests/specs/CameraZoom.spec.luau`.
