@@ -994,26 +994,23 @@ local function keepBlock(
 	scroll: ScrollingFrame
 )
 	local shape = IndexKeepRules.shapeKey(block)
-	local kept = page.blocks[block.key]
-	if kept == nil then
-		kept = { head = nil, headKey = "", shape = shape, bands = {}, grids = {} }
-		page.blocks[block.key] = kept
-	end
+	local before: KeptBlock? = page.blocks[block.key]
+	local kept: KeptBlock = before
+		or { head = nil :: Frame?, headKey = "", shape = shape, bands = {}, grids = {} }
+	page.blocks[block.key] = kept
 	local at = first + 1
 	local headKey = IndexKeepRules.headKey(block, nextReward(block.key), headerW)
-	local head = kept.head
-	if head == nil or kept.headKey ~= headKey then
-		if head then
-			head:Destroy()
-		end
-		head = drawHeader(block, at, s, headerW, scroll)
-		kept.head = head
-		kept.headKey = headKey
+	local oldHead = kept.head
+	if oldHead and kept.headKey ~= headKey then
+		oldHead:Destroy()
+		oldHead = nil
 	end
-	local shownHead = head :: Frame
-	shownHead.Name = `Head{block.key}`
-	shownHead.LayoutOrder = at
-	shownHead.Visible = true
+	local head: Frame = oldHead or drawHeader(block, at, s, headerW, scroll)
+	kept.head = head
+	kept.headKey = headKey
+	head.Name = `Head{block.key}`
+	head.LayoutOrder = at
+	head.Visible = true
 	if kept.shape ~= shape then
 		for _, band in kept.bands do
 			band:Destroy()
@@ -1043,6 +1040,7 @@ local function keepBlock(
 		grid.frame.LayoutOrder = at
 		grid.frame.Visible = true
 		local old = grid.cards
+		local stays: { [string]: boolean } = {}
 		local cards: { [string]: KeptCard } = {}
 		local ids = IndexKeepRules.cardIds(section.items)
 		for order, item in section.items do
@@ -1050,7 +1048,7 @@ local function keepBlock(
 			local key = IndexKeepRules.cardKey(item)
 			local card: KeptCard? = old[id]
 			if card and card.key == key then
-				old[id] = nil
+				stays[id] = true
 				card.card.button.LayoutOrder = order
 				cardEdges[item.id] = card.card
 				cards[id] = card
@@ -1059,8 +1057,10 @@ local function keepBlock(
 				cards[id] = { key = key, card = cardEdges[item.id] }
 			end
 		end
-		for _, gone in old do
-			gone.card.button:Destroy()
+		for id, gone in old do
+			if not stays[id] then
+				gone.card.button:Destroy()
+			end
 		end
 		grid.cards = cards
 	end
