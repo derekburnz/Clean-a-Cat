@@ -1,0 +1,11 @@
+--!strict
+-- freePetWait: (issue 4180, Derek 2026-12-23: "free pet text still shows when its just the 30 min crate left, change
+-- it to be something else while waiting and a red exclamation mark (when outside) when the 30 min reward is rdy and
+-- unclaimed") the words over the town's free pet stand follow what it still holds for this player
+-- (FreePetSignRules.state and name, read by StationTitleController): "FREE PET!" only while the group pet is still to
+-- take; "Crate in 12 min" in the calm name pill while the 30 minute crate counts down; "FREE CRATE!" in big words
+-- once it can be taken, under the stand's red "!" (GroupStandRules.ready with freePetOpen, shown outside the spa with
+-- softMarks); the plain name "Gifts" once nothing is left. Needs stationLayout for the words and giftFlow for the
+-- stages; at its best with freePetSign, freePetOpen and softMarks on. Client only, no save or remote change; off by
+-- default
+return { default = "off" }

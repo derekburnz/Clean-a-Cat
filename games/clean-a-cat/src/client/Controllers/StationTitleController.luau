@@ -4,7 +4,8 @@
 -- rings; client only, fires nothing. With signClear (issue 3894) each name is its window's, and ten times a second a
 -- name that stands over a HUD piece or the top bar is hidden until it is clear. With teleportSpa (issue 4005) every
 -- name is hidden from the moment a window opens until the last one closes. With freePetSign (issue 4054) the free
--- pet sign's name is the loud "FREE PET!" while it still holds a gift for this player (FreePetSignRules.loud).
+-- pet sign's name is the loud "FREE PET!" while it still holds a gift for this player (FreePetSignRules.loud). With
+-- freePetWait (issue 4180) the free pet stand's words follow what it still holds (FreePetSignRules.name).
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
@@ -31,15 +32,21 @@ local named: { Model } = {} -- the stands whose name steps away at times (signCl
 local cleared = false -- signClear was on at the last look
 local covered = false -- (teleportSpa) the names are hidden behind an open window now
 
--- Whether the free pet stand still holds a gift for this player, from their Player attributes.
-local function giftLeft(): boolean
+-- This player's free pet stand, from their Player attributes; nil before the player is known.
+local function standView(): GroupStandRules.View?
 	local player = Players.LocalPlayer
 	if player == nil then
-		return false
+		return nil
 	end
-	return GroupStandRules.left(GroupStandRules.read(function(name: string): unknown
+	return GroupStandRules.read(function(name: string): unknown
 		return player:GetAttribute(name)
-	end))
+	end)
+end
+
+-- Whether the free pet stand still holds a gift for this player.
+local function giftLeft(): boolean
+	local stand = standView()
+	return stand ~= nil and GroupStandRules.left(stand)
 end
 
 local function look()
@@ -53,6 +60,7 @@ local function look()
 	local clear = LiveFlags.isOn(StationTitleViewRules.CLEAR_FLAG)
 	local winter = LiveFlags.isOn(EVENT_FLAG)
 	local sign = LiveFlags.isOn(FreePetSignRules.FLAG)
+	local wait = LiveFlags.isOn(FreePetSignRules.WAIT_FLAG)
 	local kept = clear or covered or LiveFlags.isOn(TownMapRules.TELEPORT_FLAG)
 	local found: { Model } = {}
 	local prefix = TownPropRules.NAME_PREFIX
@@ -63,14 +71,18 @@ local function look()
 		local station = string.sub(child.Name, #prefix + 1)
 		local model = child :: Model
 		local text = if on then StationTitleViewRules.text(station, clear, winter) else nil
-		local loud = text ~= nil
-			and sign
-			and FreePetSignRules.loud(
-				station,
-				model:GetAttribute(TownPropRules.ASSET_ATTRIBUTE),
-				giftLeft()
-			)
-		StationTitle.set(model, if loud then FreePetSignRules.HEADLINE else text, loud)
+		local asset = model:GetAttribute(TownPropRules.ASSET_ATTRIBUTE)
+		local loud = text ~= nil and sign and FreePetSignRules.loud(station, asset, giftLeft())
+		local shown = if loud then FreePetSignRules.HEADLINE else text
+		-- (freePetWait) once the pet is taken the words say what is left: the crate's wait, the crate, or nothing
+		local stand = if wait and text ~= nil then standView() else nil
+		if stand then
+			local words, big = FreePetSignRules.name(station, asset, stand, sign)
+			if words then
+				shown, loud = words, big
+			end
+		end
+		StationTitle.set(model, shown, loud)
 		if on and kept then
 			table.insert(found, model)
 			if covered then
