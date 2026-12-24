@@ -96,7 +96,12 @@ end
 -- issue 1593): the player has opened the side menu's tray once, so its first-time "!" never shows again.
 -- "equipBest" (switch bestPoint, issue 4168, EquipPointRules.MARK): the player has pressed the Pets window's Equip
 -- Best once, so the arrow beside it never shows again.
-BubbleRules.MARKS = table.freeze({ "moreTray", "equipBest" }) :: { string }
+-- "firstTrip" (switch tripTeach, issue 4202): the first expedition crew was collected, so its lesson is over.
+BubbleRules.MARKS = table.freeze({
+	"moreTray",
+	"equipBest",
+	"firstTrip",
+}) :: { string }
 local known: { [string]: boolean } = {}
 for _, id in ids do
 	known[id] = true
