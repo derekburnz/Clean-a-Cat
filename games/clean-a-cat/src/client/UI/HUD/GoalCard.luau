@@ -215,7 +215,7 @@ function GoalCard.build(card: Instance, order: number): Pieces
 	button.Parent = foot
 	local claimCoin = plain("ClaimCoin", button)
 	claimCoin.AnchorPoint = Vector2.new(0, 0.5)
-	claimCoin.Position = UDim2.new(0, 10, 0.5, 0)
+	claimCoin.Position = UDim2.new(0, R.CLAIM_LEFT, 0.5, 0)
 	claimCoin.Size = UDim2.fromOffset(R.CLAIM_PICTURE, R.CLAIM_PICTURE)
 	claimCoin.Visible = false
 	Icons.draw("Coins", claimCoin)
@@ -270,7 +270,10 @@ function GoalCard.draw(p: Pieces, view: View)
 	local pictured = kind == "claim" and view.tapped == true
 	local buttonWide = R.button(kind, pictured)
 	if pictured then
-		buttonWide += Kit.textGrow(BUTTON_TEXT) * 2 -- a larger Roblox text size draws a wider word beside the coin
+		-- the word as drawn: a larger Roblox text size draws it wider than the pill's usual room beside the coin
+		p.button.Text = GuideViewRules.CLAIM
+		local word = math.ceil(p.button.TextBounds.X / math.max(view.scale, 0.01))
+		buttonWide = math.max(buttonWide, R.claimWide(word))
 	end
 	if pictured and not p.coin.Visible then
 		beat(p.pop)
@@ -279,7 +282,7 @@ function GoalCard.draw(p: Pieces, view: View)
 	p.button.TextXAlignment = if pictured
 		then Enum.TextXAlignment.Right
 		else Enum.TextXAlignment.Center
-	p.edge.PaddingRight = UDim.new(0, if pictured then 14 else 0)
+	p.edge.PaddingRight = UDim.new(0, if pictured then R.CLAIM_RIGHT else 0)
 	p.button.Visible = buttonWide > 0
 	if kind == "claim" then
 		p.button.Text = GuideViewRules.CLAIM
