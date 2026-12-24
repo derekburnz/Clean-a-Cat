@@ -269,6 +269,7 @@ ScrubController.walkChanged = Signal.new() :: Signal.Signal<boolean>
 -- customer's cat is mid wash, never the opening's kitten or a stray, and only once the first minutes are over.
 ScrubController.giveUpChanged = Signal.new() :: Signal.Signal<boolean, boolean>
 ScrubController.giveUpStill = false -- (washTidy) the last `still` it fired: walking is paused, the corner is free
+ScrubController.giveUpAsks = 0 -- (giveUpSure) counts the confirmed taps, so an old tap's resend stops for a newer one
 -- Fires (at, centre, head) while a finger or the mouse works on the cat: where it is, where the cat's middle and head
 -- are on the screen (GUI space, as InputObject.Position; nil when off screen), and (nil, nil, nil) when it lifts. The
 -- HUD draws the step's tool there (UI/HUD/HeldTool, switch toolCursor). Not for a gamepad, whose point is the middle.
@@ -5142,7 +5143,26 @@ function ScrubController.giveUp()
 	if v == nil or v.cat == nil or not giveUpShown then
 		return
 	end
-	Remotes.event("RequestGiveUp"):FireServer()
+	local GiveUpRules = require(Shared:WaitForChild("GiveUpRules")) :: any
+	if not LiveFlags.isOn(GiveUpRules.SURE_FLAG) then
+		Remotes.event("RequestGiveUp"):FireServer()
+		return
+	end
+	-- (giveUpSure, issue 4169) the cat is named and the ask is sent again until the cat is gone: a lost or rate limited
+	-- ask left the cat in the tub with nothing said. A newer tap's asks take over from an older tap's.
+	local cat, id = v.cat, v.catId
+	local mine = (ScrubController.giveUpAsks or 0) + 1
+	ScrubController.giveUpAsks = mine
+	local function ask(triesLeft: number)
+		Remotes.event("RequestGiveUp"):FireServer(id)
+		task.delay(GiveUpRules.RESEND_SECONDS, function()
+			local same = ScrubController.giveUpAsks == mine and visit == v and v.cat == cat
+			if GiveUpRules.asksAgain(same, giveUpShown, triesLeft) then
+				ask(triesLeft - 1)
+			end
+		end)
+	end
+	ask(GiveUpRules.RESEND_TRIES)
 end
 
 -- Back into the close-up from a step out: the marker and the prompt go and the view comes back.
