@@ -126,6 +126,9 @@ local drawnPicture: string? = nil -- (sudsQuickTip) the Icons name drawn beside 
 -- cannot read sees the button points the way; the button grows by the picture's room. Any other button keeps its look.
 local SHOW_PIC_FLAG = "showMePic"
 local SHOW_PIC = "Pointer"
+-- (bubblePics, issue 4268, off by default) a bubble button that carries its own word and no picture gets a tick
+local OWN_PIC_FLAG = "bubblePics"
+local OWN_PIC = "Check"
 local OK_WIDTH = 110 -- design px: a quick tip's "OK!" button, narrower to make room for its picture
 
 function SudsBubble.isShown(): boolean
@@ -282,6 +285,13 @@ local function redraw()
 			ButtonPic.width(BubbleRules.SHOW_ME, if short then 24 else 26, s.button - 18)
 		)
 	end
+	if current.button ~= nil and current.icon == nil and LiveFlags.isOn(OWN_PIC_FLAG) then
+		-- (bubblePics) room for the tick beside a button's own word
+		buttonWidth = math.max(
+			buttonWidth,
+			ButtonPic.width(current.button, if short then 24 else 26, s.button - 18)
+		)
+	end
 	local pictureRoom = if pictureName then s.button + GAP else 0
 	local wordsWidth = math.max(0, designWidth - wordsLeft - GAP - pictureRoom - buttonWidth - PAD)
 	-- the card grows to hold the whole line when it wraps past two rows on a narrow phone (#835)
@@ -405,6 +415,9 @@ local function redraw()
 		and LiveFlags.isOn(SHOW_PIC_FLAG)
 	then
 		name = SHOW_PIC -- (showMePic, issue 4263) "Show me" with the guide's own arrow, for a child who cannot read
+	end
+	if name == nil and current.button ~= nil and LiveFlags.isOn(OWN_PIC_FLAG) then
+		name = OWN_PIC -- (bubblePics, issue 4268) a button with its own word ("Sure!") says yes with a tick
 	end
 	local iconSize = s.button - 18
 	p.icon.Visible = name ~= nil

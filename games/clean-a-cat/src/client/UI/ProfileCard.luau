@@ -20,6 +20,7 @@ local GapTidyRules = require(Shared:WaitForChild("GapTidyRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local ProfileRules = require(Shared:WaitForChild("ProfileRules"))
 
+local ButtonPic = require(script.Parent:WaitForChild("ButtonPic"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
 local RoomFill = require(script.Parent:WaitForChild("RoomFill"))
@@ -210,6 +211,20 @@ local function drawTabs(p: Parts, s: Sizes)
 		local on = t.key == tab
 		t.button.Size = UDim2.fromOffset(s.tabW, h)
 		t.button.TextSize = s.tabText
+		if LiveFlags.isOn("profileTabPics") then
+			-- (profileTabPics, issue 4268, off by default) a crown on All time and a calendar on This week; the
+			-- words shrink a little to make room (never under 14), or stay alone where even that does not fit
+			local size, side =
+				ButtonPic.fitSmall(t.button.Text, s.tabText, ButtonPic.side(h), s.tabW, 14)
+			if size then
+				t.button.TextSize = size
+			end
+			ButtonPic.set(
+				t.button,
+				if not size then nil elseif t.key == "all" then "Crown" else "Calendar",
+				side
+			)
+		end
 		gradient(
 			t.button,
 			if on then TAB_ON_TOP else TAB_OFF_TOP,
