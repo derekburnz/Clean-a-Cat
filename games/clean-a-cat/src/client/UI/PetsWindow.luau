@@ -1207,11 +1207,12 @@ end
 -- tile's own sizes are kept as attributes, since the list's height can change again.
 local function evenInside(tile: GuiObject, cellW: number, extra: number)
 	local body = tile:FindFirstChild("Stack")
-	local pad = if body then body:FindFirstChildOfClass("UIPadding") else nil
-	local pic = if body then body:FindFirstChild("Pic") else nil
-	if pad == nil or pic == nil or not pic:IsA("GuiObject") then
+	local pad = if body then body:FindFirstChildOfClass("UIPadding") :: UIPadding? else nil
+	local found = if body then body:FindFirstChild("Pic") else nil
+	if pad == nil or found == nil or not found:IsA("GuiObject") then
 		return
 	end
+	local pic = found :: GuiObject
 	local picOwn = tile:GetAttribute("EvenPic")
 	local padOwn = tile:GetAttribute("EvenPad")
 	local basePic: number = if typeof(picOwn) == "number" then picOwn else pic.Size.Y.Offset
