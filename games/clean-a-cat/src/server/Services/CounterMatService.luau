@@ -148,11 +148,12 @@ function CounterMatService.Init(_services: { [string]: any }) end
 
 function CounterMatService.Start()
 	for _, key in { CounterRules.EMPTY_MAT_FLAG, CounterRules.MAT_STAY_FLAG } do
-		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. key):Connect(function()
-			if on() then
-				loop()
-			end -- off, or matStay on: the loop ends on its next turn and puts every mat back
-		end)
+		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. key)
+			:Connect(function()
+				if on() then
+					loop()
+				end -- off, or matStay on: the loop ends on its next turn and puts every mat back
+			end)
 	end
 	-- the plot drawn again (a Counter step built, the switches, a new plot): look its mats up on the next turn
 	StationService.onDrawn(function(player: Player, _folder: Folder)
