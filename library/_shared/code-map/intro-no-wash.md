@@ -1,0 +1,1 @@
+- Event Booth intro never over a wash (introNoWash, issue 4166): `shared/BellIntroRules.luau` (washing), `client/Spa/WashView.luau` (wanted: held, on its way in or up), `client/Controllers/BellIntroController.luau` (calm), spec `tests/specs/BellIntroRules.spec.luau`, gate scene `tools/cloudcheck/uigate-scenes/BellIntroWash.luau`.
