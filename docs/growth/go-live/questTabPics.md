@@ -1,0 +1,1 @@
+- `questTabPics` (a picture on the Quests Today and This week tabs, issue 4268): needs `questTabs`; client only, no new picture. May go live once seen on dev: the Quests tabs Today and This week each show a picture left of the word, and the tab row still fits a phone.
