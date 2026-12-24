@@ -45,38 +45,20 @@ return function()
 			expect(wall ~= strip).to.equal(true)
 		end)
 
-		it(
-			"paints the back wall straight across where the old VIP doorway was (issue 3962)",
-			function()
-				local wall = SolidWallRules.WALL
-				local strip = SolidWallRules.STRIP
-				-- the plot's own wainscot, cap rail and baseboard run past x -7, where the second doorway stood until
-				-- issue 3962 (measured on CleanACat_Area_SpaPlotInside_Bands, 2026-12-22): wall all the way, no patch
-				expect(
-					SolidWallRules.paint(
-						"_Bands",
-						box(-7.385, 1.745, 31.92, 32.83, 2.5, 0.2),
-						SHELL,
-						ROOM
-					)
-				).to.equal(wall)
-				expect(
-					SolidWallRules.paint(
-						"_Bands",
-						box(-7.375, 3.078, 31.88, 32.69, 0.26, 0.3),
-						SHELL,
-						ROOM
-					)
-				).to.equal(strip)
-				expect(
-					SolidWallRules.paint(
-						"_Bands",
-						box(-7.385, 0.71, 31.892, 32.71, 0.437, 0.284),
-						SHELL,
-						ROOM
-					)
-				).to.equal(strip)
-			end
-		)
+		it("paints the back wall straight across where the old VIP doorway was (issue 3962)", function()
+			local wall = SolidWallRules.WALL
+			local strip = SolidWallRules.STRIP
+			-- the plot's own wainscot, cap rail and baseboard run past x -7, where the second doorway stood until
+			-- issue 3962 (measured on CleanACat_Area_SpaPlotInside_Bands, 2026-12-22): wall all the way, no patch
+			expect(
+				SolidWallRules.paint("_Bands", box(-7.385, 1.745, 31.92, 32.83, 2.5, 0.2), SHELL, ROOM)
+			).to.equal(wall)
+			expect(
+				SolidWallRules.paint("_Bands", box(-7.375, 3.078, 31.88, 32.69, 0.26, 0.3), SHELL, ROOM)
+			).to.equal(strip)
+			expect(
+				SolidWallRules.paint("_Bands", box(-7.385, 0.71, 31.892, 32.71, 0.437, 0.284), SHELL, ROOM)
+			).to.equal(strip)
+		end)
 	end)
 end

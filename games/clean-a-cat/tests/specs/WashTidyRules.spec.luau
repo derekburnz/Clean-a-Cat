@@ -15,12 +15,7 @@ return function()
 			expect(has(KidWordsRules.DRY_ICON)).to.equal(true)
 			expect(has(WashDraft.FOAM_ICON)).to.equal(true)
 			expect(has("Smell")).to.equal(true)
-			local ids = WashTidyRules.pictureIds({
-				ShopBuildDryer = "a",
-				Sponge = "b",
-				Brush = "a",
-				Bow = "",
-			})
+			local ids = WashTidyRules.pictureIds({ ShopBuildDryer = "a", Sponge = "b", Brush = "a", Bow = "" })
 			expect(#ids).to.equal(2)
 			expect(ids[1]).to.equal("a")
 			expect(ids[2]).to.equal("b")
@@ -66,18 +61,15 @@ return function()
 			end
 		end)
 
-		it(
-			"holds a finished quest's line while the recap card shows, and no other notice",
-			function()
-				local one = { id = "a", text = "Wash 3 cats", coins = 60 }
-				local line = QuestRules.noticeText({ one }, false)
-				local two = QuestRules.noticeText({ one, one }, false)
-				expect(WashTidyRules.noticeWaits(line, true, true)).to.equal(true)
-				expect(WashTidyRules.noticeWaits(two, true, true)).to.equal(true)
-				expect(WashTidyRules.noticeWaits(line, false, true)).to.equal(false)
-				expect(WashTidyRules.noticeWaits(line, true, false)).to.equal(false)
-				expect(WashTidyRules.noticeWaits("Out of stock", true, true)).to.equal(false)
-			end
-		)
+		it("holds a finished quest's line while the recap card shows, and no other notice", function()
+			local one = { id = "a", text = "Wash 3 cats", coins = 60 }
+			local line = QuestRules.noticeText({ one }, false)
+			local two = QuestRules.noticeText({ one, one }, false)
+			expect(WashTidyRules.noticeWaits(line, true, true)).to.equal(true)
+			expect(WashTidyRules.noticeWaits(two, true, true)).to.equal(true)
+			expect(WashTidyRules.noticeWaits(line, false, true)).to.equal(false)
+			expect(WashTidyRules.noticeWaits(line, true, false)).to.equal(false)
+			expect(WashTidyRules.noticeWaits("Out of stock", true, true)).to.equal(false)
+		end)
 	end)
 end
