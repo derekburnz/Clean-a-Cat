@@ -56,7 +56,7 @@ body:
     id: simple
     attributes:
       label: Simple
-      description: "Size. yes: a text, number, colour or one-file fix, runs on Sonnet 5.5. no: normal, runs on Opus 5.5 medium."
+      description: "Size. yes: a text, number, colour or one-file fix. no: normal. Every thread runs on Opus 5.6."
       options: ["no", "yes"]
     validations:
       required: true
