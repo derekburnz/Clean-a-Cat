@@ -1,0 +1,1 @@
+- `feedbackSendPics` (pictures on Send feedback and Send, issue 4268): needs `feedback`; client only, no new picture. May go live once seen on dev: Settings shows a pencil on Send feedback and the Feedback card a tick on Send.

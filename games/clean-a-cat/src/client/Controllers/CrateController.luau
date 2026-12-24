@@ -110,29 +110,39 @@ end
 -- (cratePopOnce, issue 4137) when the last claim notice that named a crate came (the Daily card's "Day 1: Royal
 -- Crate!"): its pop up already showed the first crate, so the first crate's line stays away
 local crateClaimAt = -math.huge
+-- (visitorPopOnce, issue 4281) the same for a special visitor's notice ("Sherbet left you a crate!")
+local visitorCrateAt = -math.huge
 
 -- The first crate's line, saying where the crate is. It stays away when something else already showed that crate:
--- (giftOnce, issue 4145) a gift's roll pop-up, or (cratePopOnce, issue 4137) a claim's prize pop up. With either
--- switch on the line waits a moment first, since the gift's message or the claim's notice may land just after the
--- crate; with both off it shows at once, as before.
+-- (giftOnce, issue 4145) a gift's roll pop-up, (cratePopOnce, issue 4137) a claim's prize pop up, or (visitorPopOnce,
+-- issue 4281) a special visitor's "left you a crate!". With any of the switches on the line waits a moment first,
+-- since the gift's message or the notice may land just after the crate; with all off it shows at once, as before.
 local function firstLine(kind: string)
 	local ToastRules = require(Shared:WaitForChild("ToastRules"))
 	local icon = CrateRules.icon(kind) -- (popRight) that crate's own picture
 	local gift = LiveFlags.isOn(GiftOnceRules.FLAG)
 	local claim = LiveFlags.isOn(ToastRules.ONCE_FLAG)
-	if not (gift or claim) then
+	local visitor = LiveFlags.isOn(ToastRules.VISITOR_FLAG)
+	if not (gift or claim or visitor) then
 		UI.toast(FIRST_LINE, "info", icon)
 		return
 	end
-	local pause =
-		math.max(if gift then GiftOnceRules.WAIT else 0, if claim then ToastRules.ONCE_WAIT else 0)
+	local pause = math.max(
+		if gift then GiftOnceRules.WAIT else 0,
+		if claim or visitor then ToastRules.ONCE_WAIT else 0
+	)
 	task.delay(pause, function()
 		local at = giftCrateAt
 		local now = os.clock()
 		local fromGift =
 			GiftOnceRules.holds(LiveFlags.isOn(GiftOnceRules.FLAG), if at then now - at else nil)
-		local due =
-			ToastRules.firstCrateDue(now - crateClaimAt, LiveFlags.isOn(ToastRules.ONCE_FLAG))
+		local due = ToastRules.firstCrateDue(
+			now - crateClaimAt,
+			LiveFlags.isOn(ToastRules.ONCE_FLAG)
+		) and ToastRules.firstCrateDue(
+			now - visitorCrateAt,
+			LiveFlags.isOn(ToastRules.VISITOR_FLAG)
+		)
 		if due and not fromGift then
 			UI.toast(FIRST_LINE, "info", icon)
 		end
@@ -589,7 +599,8 @@ end
 
 function CrateController.Start()
 	-- (cratePopOnce, issue 4137) a claim's notice that names a crate: its pop up shows the crate, so the first crate's
-	-- line is not needed on top (firstLine). Only the time is kept; UIController shows the notice.
+	-- line is not needed on top (firstLine). The same for a special visitor's crate notice (visitorPopOnce, issue
+	-- 4281). Only the time is kept; UIController shows the notice.
 	Remotes.event("Notice").OnClientEvent:Connect(function(kind: unknown, text: unknown)
 		if type(text) ~= "string" then
 			return
@@ -599,6 +610,9 @@ function CrateController.Start()
 		local sort: "info" | "warning" = if kind == "warning" then "warning" else "info"
 		if ToastRules.crateClaim(text, sort, BurstRules.isClaim(text, sort, math.huge)) then
 			crateClaimAt = os.clock()
+		end
+		if ToastRules.visitorCrate(text, sort) then
+			visitorCrateAt = os.clock()
 		end
 	end)
 	for _, kind in CrateRules.KINDS do

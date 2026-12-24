@@ -23,10 +23,26 @@ local ExpeditionRules = require(Shared:WaitForChild("ExpeditionRules"))
 local ExpeditionViewRules = require(Shared:WaitForChild("ExpeditionViewRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 
+local ButtonPic = require(script.Parent:WaitForChild("ButtonPic"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
 local Portraits = require(script.Parent:WaitForChild("Portraits"))
 local Window = require(script.Parent:WaitForChild("Window"))
+
+-- (expeditionPics, issue 4268, off by default) a picture on the Expedition Desk's word buttons: a gift on Collect,
+-- a bolt on Auto fill, the pets' picture on Pick pets, a tick on Send and a lock while it cannot start. The words shrink a little where the
+-- button is narrow (never under 14); with no room even then, the words stay alone.
+local function buttonPic(button: TextButton, name: string, wide: number, high: number)
+	if not LiveFlags.isOn("expeditionPics") then
+		return
+	end
+	local size, side =
+		ButtonPic.fitSmall(button.Text, button.TextSize, ButtonPic.side(high), wide, 14)
+	if size then
+		button.TextSize = size
+		ButtonPic.set(button, name, side)
+	end
+end
 
 local ExpeditionBoard = {}
 
@@ -292,6 +308,7 @@ local function crewCard(
 		collect.Position = UDim2.new(1, -8, 0.5, 0)
 		collect.Size = UDim2.fromOffset(buttonW, math.max(h - 14, tap))
 		collect.TextSize = s.text
+		buttonPic(collect, "Gift", buttonW, math.max(h - 14, tap))
 		local slot = tonumber(card.slot) or 0
 		collect.Activated:Connect(function()
 			local fn = collectFn
@@ -705,6 +722,7 @@ local function drawFoot(
 	best.LayoutOrder = 10
 	best.Size = UDim2.fromOffset(math.floor(rest * 0.45), h)
 	best.TextSize = s.line
+	buttonPic(best, "Bolt", math.floor(rest * 0.45), h)
 	best.Activated:Connect(function()
 		picked = {}
 		for _, pet in ExpeditionRules.autoFill(spareList(), expedition, sure()) do
@@ -722,6 +740,15 @@ local function drawFoot(
 	if summary.canStart then
 		start.Text = "Send"
 	end
+	buttonPic(
+		start,
+		if summary.canStart
+			then "Check"
+			elseif summary.startText == "Pick pets" then "Pets"
+			else "Lock",
+		rest - math.floor(rest * 0.45),
+		h
+	)
 	start.Activated:Connect(function()
 		local check = ExpeditionViewRules.summary(view, current(), picked, pets, sure())
 		if not check.canStart then

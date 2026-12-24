@@ -1,0 +1,1 @@
+- `profileTabPics` (a picture on the Profile tabs, issue 4268): client only, no new picture. May go live once seen on dev: the Profile card's tabs All time and This week each show a picture.

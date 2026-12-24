@@ -48,6 +48,7 @@ local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local PawLess = require(Shared:WaitForChild("PawLess"))
 local WorkerRules = require(Shared:WaitForChild("WorkerRules"))
 
+local ButtonPic = require(script.Parent:WaitForChild("ButtonPic"))
 local BuyGuard = require(script.Parent:WaitForChild("BuyGuard"))
 local Comfort = require(script.Parent:WaitForChild("Comfort"))
 local DeviceWords = require(script.Parent:WaitForChild("DeviceWords"))
@@ -197,12 +198,25 @@ local function modeWidth(s: Sizes): number
 	return math.ceil(widest) + BUTTON_PAD
 end
 
+-- (helperPics, issue 4268, off by default) a picture on Level up (a star), Hire (a helper) and See the pass (the
+-- pass's own picture): each button grows by the picture's room, so no word loses any.
+local PICS_FLAG = "helperPics"
+local PICS = { level = "Star", hire = "Helper", pass = "ShopExtraWorker" }
+
+local function picSide(s: Sizes): number
+	return math.clamp(s.button - 18, 16, 26)
+end
+
+local function picMore(s: Sizes): number
+	return if LiveFlags.isOn(PICS_FLAG) then picSide(s) + ButtonPic.GAP else 0
+end
+
 local function levelWidth(s: Sizes): number
 	local widest = 0
 	for _, cost in WorkerRules.levelCosts() do
 		widest = math.max(widest, measure(`Level up · {cost}`, s.buttonText))
 	end
-	return math.ceil(widest) + BUTTON_PAD
+	return math.ceil(widest) + BUTTON_PAD + picMore(s)
 end
 
 -- The Takes and Level up widths on two lines ("Takes:" over the mode, "Level up" over the coins).
@@ -219,7 +233,7 @@ local function narrowLevelWidth(s: Sizes): number
 	for _, cost in WorkerRules.levelCosts() do
 		widest = math.max(widest, measure(tostring(cost), s.buttonText))
 	end
-	return math.ceil(widest) + BUTTON_PAD
+	return math.ceil(widest) + BUTTON_PAD + picMore(s)
 end
 
 -- The pet box on a hired row: the pet in their slot `index`, or a paw; a tap opens Pets with that slot picked.
@@ -509,6 +523,9 @@ local function drawButtons(
 			level.TextWrapped = twoLines
 			local levelW = if twoLines then narrowLevelWidth(s) else levelWidth(s)
 			level.Size = UDim2.fromOffset(levelW, buttonH)
+			if LiveFlags.isOn(PICS_FLAG) then
+				ButtonPic.set(level, PICS.level, picSide(s))
+			end
 			levelButton = level
 			level.Activated:Connect(function()
 				if not BuyGuard.take(`helper:{id}`) then
@@ -530,9 +547,14 @@ local function drawButtons(
 		)
 		hire.LayoutOrder = 1
 		hire.TextSize = s.buttonText
-		local hireW =
-			math.max(math.ceil(measure(hireText, s.buttonText)) + BUTTON_PAD, levelWidth(s))
+		local hireW = math.max(
+			math.ceil(measure(hireText, s.buttonText)) + BUTTON_PAD + picMore(s),
+			levelWidth(s)
+		)
 		hire.Size = UDim2.fromOffset(hireW, buttonH)
+		if LiveFlags.isOn(PICS_FLAG) then
+			ButtonPic.set(hire, PICS.hire, picSide(s))
+		end
 		hire:SetAttribute("Says", `Hire {row.name} for {row.price or 0} coins`)
 		hire.Activated:Connect(function()
 			if not BuyGuard.take(`helper:{id}`) then
@@ -548,8 +570,11 @@ local function drawButtons(
 		pass.TextColor3 = Kit.INK
 		pass.TextStrokeTransparency = 1
 		pass.TextSize = s.buttonText
-		local passW = math.ceil(measure(text, s.buttonText)) + BUTTON_PAD
+		local passW = math.ceil(measure(text, s.buttonText)) + BUTTON_PAD + picMore(s)
 		pass.Size = UDim2.fromOffset(passW, buttonH)
+		if LiveFlags.isOn(PICS_FLAG) then
+			ButtonPic.set(pass, PICS.pass, picSide(s))
+		end
 		pass:SetAttribute("Says", "See the Extra Worker pass in the Shop")
 		pass.Activated:Connect(function()
 			for _, listener in passListeners do
