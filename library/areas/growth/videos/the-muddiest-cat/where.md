@@ -1,10 +1,10 @@
 # the-muddiest-cat: where it went
 
-Approved by Derek 2026-12-22 (round 4). Sent through Buffer; add the link to each line.
+Approved by Derek 2026-12-22 (round 4). Sent through Buffer.
 
-- Instagram: 2026-12-22, 4 PM ET, sent. Link: to add
-- TikTok: 2026-12-22, 4 PM ET, sent. Link: to add
-- YouTube Shorts: 2026-12-22, 4 PM ET, sent. Link: to add
+- Instagram: 2026-12-22, 4 PM ET, https://www.instagram.com/reel/DhQ-FRpBzx3/
+- TikTok: 2026-12-22, 4 PM ET, https://tiktok.com/@catchacatcafe/video/7722236253059484929
+- YouTube Shorts: 2026-12-22, 4 PM ET, https://www.youtube.com/shorts/W4pUc0z96XY
 
 One line per app: date, time and the link once live. Results are read in Buffer, never copied here (public repo).
 
