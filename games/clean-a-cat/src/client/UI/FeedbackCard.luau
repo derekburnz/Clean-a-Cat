@@ -191,8 +191,8 @@ local function redraw()
 	p.box.PlaceholderText = PlainWordsRules.now(FeedbackCard.HINT) -- each time the card is laid out, so it follows the switch
 	p.send.Size = UDim2.new(1, 0, 0, math.max(s.button, tap))
 	p.send.TextSize = s.text
-	if LiveFlags.isOn("feedbackPics") then
-		-- (feedbackPics, issue 4268, off by default) a tick on Send
+	if LiveFlags.isOn("feedbackSendPics") then
+		-- (feedbackSendPics, issue 4268, off by default) a tick on Send
 		ButtonPic.set(p.send, "Check", ButtonPic.side(math.max(s.button, tap)))
 	end
 	local gradient = p.send:FindFirstChildOfClass("UIGradient") :: UIGradient?

@@ -1,7 +1,7 @@
 --!nocheck
 -- ButtonPicsMore (issue 4268): the rest of the buttons that showed only words, each with its picture, one switch a
 -- window. Helpers (helperPics), the Quests tabs (questTabPics), Supplies (supplyPics), Suds's own-word button
--- (bubblePics), the Shop info card's Close (infoClosePic), Send feedback and Send (feedbackPics), the Expedition
+-- (bubblePics), the Shop info card's Close (infoClosePic), Send feedback and Send (feedbackSendPics), the Expedition
 -- Desk (expeditionPics), the Hotel skip card (hotelSkipPics) and the Profile tabs (profileTabPics). Each fails when
 -- a picture is missing, is not an uploaded image or leaves its button.
 local h = ...
@@ -260,7 +260,7 @@ return {
 			function()
 				h.hud(true)
 				h.flag("feedback", true)
-				h.flag("feedbackPics", true)
+				h.flag("feedbackSendPics", true)
 				h.flag("settingsCard", true)
 				h.flag("settingsGrid", true)
 				h.UI.setFeedback(true, 0, 3)

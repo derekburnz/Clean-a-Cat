@@ -1279,8 +1279,8 @@ redraw = function()
 		else FEEDBACK_TEXT
 	p.feedback.Active = not done
 	p.feedback.AutoButtonColor = not done
-	-- (feedbackPics, issue 4268, off by default) a pencil on Send feedback, where the button holds it and its words
-	if LiveFlags.isOn("feedbackPics") then
+	-- (feedbackSendPics, issue 4268, off by default) a pencil on Send feedback, where the button holds it and its words
+	if LiveFlags.isOn("feedbackSendPics") then
 		local side = ButtonPic.side(buttonH)
 		local wide = p.feedback.Size.X.Offset
 		local fits = wide == 0
