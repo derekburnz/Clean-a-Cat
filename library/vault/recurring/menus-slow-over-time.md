@@ -13,7 +13,7 @@ match: ["laggy overtime", "laggy over time", "more laggy", "gets laggy", "slower
 
 **Seen:** Issue 3433 (PR 3452, leakQuests: the Quests columns gained a layout per redraw; Pets, Index and Build were never probed). Derek 2026-12-16 "lots of the menus seem to get more laggy overtime so look into that" (issue 4031): on main 8 of 11 leak check cases grew, 18 connections per Index open, 6 endless tweens per Shop open, one more tick loop per quick Cat Hotel reopen.
 
-**Check:** A change to how a window, the HUD or a shared UI helper opens, closes or redraws passes `node leakcheck.mjs --quick` (tools/cloudcheck; in `prepush.sh` and on every PR). A connection made on another instance's signal is disconnected on your piece's `Destroying`; an endless tween is cancelled the same way; a loop per open carries a count so only the newest runs. A new window that redraws from data gets a case in `leakcheck.luau`.
+**Check:** A change to how a window, the HUD or a shared UI helper opens, closes or redraws passes `node leakcheck.mjs --quick` (tools/cloudcheck; in `prepush.sh` and on every PR). A connection made on another instance's signal is disconnected on your piece's `Destroying`; an endless tween is cancelled the same way; a loop per open carries a count so only the newest runs. A new window that redraws from data gets a case in `leakcheck.luau`. The same check caps what one open or redraw may build (issue 4273): a window over its cap in `leakcheck.luau` builds less, or the PR says why the cap goes up.
 
 **Who checks:** Author; Review-QA (fail). Scripted: `tools/cloudcheck/leakcheck.mjs`.
 

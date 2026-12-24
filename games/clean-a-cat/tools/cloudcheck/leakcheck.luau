@@ -1,6 +1,6 @@
 --!nocheck
 -- leakcheck: the cases of the leak check (leakcheck.mjs, issue 4031). Called with (UIShim, the scene helpers, Scenes).
--- Each case is { name, setup, round }: `setup` runs once, `round` over and over; what a round leaves alive must not
+-- Each case is { name, setup, round, cap }: `setup` runs once, `round` over and over; what a round leaves alive must not
 -- grow from one round to the next. A round does what a player does all session long: opens and closes a window,
 -- gets a new pet, a new stamp, a build's next second, more coins.
 local UIShim, h, Scenes = ...
@@ -66,9 +66,15 @@ local function build(now)
 	)
 end
 
+-- The build caps (issue 4273). A case's last value is its cap: the most instances one round may build. Making
+-- instances is most of what opening or redrawing a window costs, and the number is the same on any machine. Each cap
+-- is what main built on 2026-12-24 and a tenth more (at least ten). Over it, build less: keep the drawing and change
+-- what changed, as the Looks and CatPass windows do. Raise a cap only for something a player gets for it, with the
+-- reason on the pull request, to the new number and a tenth. A window made cheaper gets its cap lowered with it.
+-- Far dearer than the rest, to be made cheaper: Index (issue 4285), Build (4286), Snow Globe (4287), Stall (4288).
 local cases = {}
-local function case(name, setup, round)
-	table.insert(cases, { name, setup, round })
+local function case(name, setup, round, cap)
+	table.insert(cases, { name, setup, round, cap })
 end
 
 local coins = 5000
@@ -97,7 +103,7 @@ end, function()
 	setPets(false)
 	index(false)
 	rest()
-end)
+end, 10)
 
 -- Pets: opened, a new pet and coins while it is open, the pet gone again, closed
 case("Pets", function()
@@ -113,13 +119,13 @@ end, function()
 	rest()
 	ui().closeAll()
 	rest()
-end)
+end, 430)
 
 -- Index: opened and closed; a new stamp while it is open; its tabs tapped
 case("IndexOpen", function()
 	Scenes.open("IndexTabsCats")
 	ui().closeAll()
-end, openClose("CatIndex"))
+end, openClose("CatIndex"), 140)
 case("IndexNewStamp", function()
 	Scenes.open("IndexTabsCats")
 end, function()
@@ -127,7 +133,7 @@ end, function()
 	rest()
 	index(false)
 	rest()
-end)
+end, 3090)
 case("IndexTabTaps", function()
 	Scenes.open("IndexTabsPets")
 end, function()
@@ -135,20 +141,20 @@ end, function()
 	rest()
 	ui().showIndexTab("Cats", "Common", nil)
 	rest()
-end)
+end, 1985)
 
 -- Build: opened and closed; a build's next second and coins while it is open
 case("BuildOpen", function()
 	Scenes.open("Build")
 	ui().closeAll()
-end, openClose("Build"))
+end, openClose("Build"), 830)
 case("BuildSecond", function()
 	Scenes.open("Build")
 end, function()
 	buildSecond()
 	pay()
 	rest()
-end)
+end, 10)
 
 -- The causes issue 4031 found outside the three windows, each through a gate scene opened and closed, so the fix
 -- for each stays: words that follow a box that stays (the HUD's waiting faces, drawn again by every scene with the
@@ -161,9 +167,9 @@ local function sceneRound(name)
 		rest(0.2)
 	end
 end
-case("HudFaces", nil, sceneRound("HudBuildTrack"))
-case("ShopOpen", nil, sceneRound("Shop"))
-case("QuestsOpen", nil, sceneRound("QuestsTabs"))
+case("HudFaces", nil, sceneRound("HudBuildTrack"), 30)
+case("ShopOpen", nil, sceneRound("Shop"), 270)
+case("QuestsOpen", nil, sceneRound("QuestsTabs"), 260)
 -- the Cat Hotel shut and opened again inside one tick, as a tab tap away and back does, counted while it is open:
 -- every loop still going draws the window again each second
 case("HotelReopen", function()
@@ -172,7 +178,57 @@ end, function()
 	ui().close("Hotel")
 	ui().open("Hotel")
 	rest(0.1)
-end)
+end, 10)
+
+-- Every other window, only opened and closed: { window, the gate scene that gives it its data, cap }. No leak counts
+-- here; each is opened once to warm up and once to count. A group runs in this order in one process.
+local function windows(name, list)
+	local entries = {}
+	for _, row in list do
+		local window, scene, cap = row[1], row[2], row[3]
+		table.insert(entries, {
+			window,
+			function()
+				Scenes.open(scene)
+				ui().closeAll()
+			end,
+			function()
+				ui().open(window)
+				rest(0.3)
+				if not ui().isOpen(window) then
+					error("leakcheck: the window " .. window .. " did not open")
+				end
+				ui().closeAll()
+				rest(0.2)
+			end,
+			cap,
+		})
+	end
+	table.insert(cases, { name, nil, nil, nil, entries })
+end
+windows("WindowsA", {
+	{ "Stall", "MarketRoom", 610 },
+	{ "Settings", "Settings", 40 },
+	{ "Feedback", "Feedback", 10 },
+	{ "Helpers", "Helpers", 160 },
+	{ "Cosmetics", "LooksEasyOutfits", 35 },
+	{ "TownMap", "TownMapAllPins", 130 },
+})
+windows("WindowsB", {
+	{ "SnowGlobe", "SnowGlobeEmpty", 690 },
+	{ "EventBooth", "Bells", 10 },
+	{ "Advent", "AdventSoon", 260 },
+	{ "PlayGifts", "PlayGiftsCard", 45 },
+	{ "Gift", "Gift", 45 },
+	{ "CatPass", "CatPassInfo", 10 },
+})
+windows("WindowsC", {
+	{ "Queue", "Queue", 275 },
+	{ "Checkin", "Checkin", 230 },
+	{ "Starter", "Starter", 175 },
+	{ "Supplies", "Supplies", 120 },
+	{ "Expeditions", "Hotel", 180 },
+})
 
 -- The self test (--selftest): each of these piles up on purpose, one per count, and must be reported.
 do
@@ -215,6 +271,13 @@ do
 		end)
 		rest()
 	end)
+	-- a round over its build cap: twelve pieces made and destroyed, nothing left behind
+	case("SelfTestCap", nil, function()
+		for _ = 1, 12 do
+			Instance.new("Frame"):Destroy()
+		end
+		rest()
+	end, 5)
 	-- an endless tween on a piece that is then destroyed, never cancelled
 	case("SelfTestTween", nil, function()
 		local frame = Instance.new("Frame")
