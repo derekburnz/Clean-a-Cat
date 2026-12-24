@@ -1519,6 +1519,67 @@ function FigureService.handOver(player: Player, index: number): (Model?, CFrame?
 	return nil, nil
 end
 
+-- (switch helperReach, issues 4194 and 4195) Where a helper stops for the cat at shown place `index`: where handOver
+-- would say the cat sits (its counter spot, else its customer's place), with nothing taken or changed. Nil with no
+-- customer drawn there.
+function FigureService.reachSpot(player: Player, index: number): CFrame?
+	local _, folder = folderOf(player)
+	if folder == nil then
+		return nil
+	end
+	local slot = SpaLayout.slotOf(player)
+	for _, figure in folder:GetChildren() do
+		if
+			(figure:IsA("Model") or isRecord(figure))
+			and figure:GetAttribute(PLACE_ATTRIBUTE) == index
+			and figure:GetAttribute(LEAVING_ATTRIBUTE) ~= true
+		then
+			local cat = figure:FindFirstChild(CounterRules.CAT_NAME)
+			if cat == nil then
+				return if slot then queueSpot(index, slot) else pivotOf(figure)
+			end
+			local seat: unknown = cat:GetAttribute(CounterRules.SPOT_AT_ATTRIBUTE)
+			return (if isRecord(figure) then LineRecord.frame(seat) else nil)
+				or (if typeof(seat) == "CFrame" then seat :: CFrame else nil)
+				or (if slot then catSpot(index, slot) else pivotOf(figure))
+		end
+	end
+	return nil
+end
+
+-- (switch helperReach) Whether the customer at shown place `place` stands at their place: their walk in or their step
+-- up is over. A helper leaves a cat alone until then, because its counter spot is where the customer is going, not
+-- where they and the cat are seen (the place changes at once, the step up starts STEP_UP_DELAY later). True with no
+-- such customer drawn: SpaService's own checks decide then.
+function FigureService.standing(player: Player, place: number): boolean
+	local _, folder = folderOf(player)
+	if folder == nil then
+		return true
+	end
+	local HelperReachRules = require(Shared:WaitForChild("HelperReachRules"))
+	local now = Workspace:GetServerTimeNow()
+	for _, figure in folder:GetChildren() do
+		if
+			figure:GetAttribute(PLACE_ATTRIBUTE) == place
+			and figure:GetAttribute(LEAVING_ATTRIBUTE) ~= true
+		then
+			local to = figure:GetAttribute(WalkRules.TO_ATTRIBUTE)
+			local at = figure:GetAttribute(WalkRules.AT_ATTRIBUTE)
+			if typeof(to) ~= "CFrame" or type(at) ~= "number" then
+				return true
+			end
+			local from = walkFrom[figure] or pivotOf(figure).Position
+			local speed = figure:GetAttribute("WalkSpeed")
+			local duration = WalkRules.duration(
+				WalkRules.routeDistance(routeOf(figure, from, (to :: CFrame).Position)),
+				if type(speed) == "number" then speed else nil
+			)
+			return HelperReachRules.stands(now - at, duration)
+		end
+	end
+	return true
+end
+
 -- (switch counterLine) Where the cat at shown place `index` sits on the counter in plot `slot`, for SpaService's reach
 -- check on a take.
 function FigureService.counterCatSpot(index: number, slot: number): CFrame

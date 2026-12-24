@@ -853,6 +853,44 @@ local function serverLine()
 	watch(12, "hand-over, step up")
 	settled("hand-over, step up")
 
+	-- (switch helperReach, issues 4194 and 4195) helpers a second apart, as WorkerService's tick sends them. Before,
+	-- the second took the new front customer's cat while that customer still stood a place back, and its copy was put
+	-- on the front spot inside the first helper's cat (three takes, three cats 0.00 studs apart). A helper now leaves
+	-- a cat alone until its customer stands at their place, and the cat they walk to is the one this device shows.
+	local spare = { "Cotton", "Inky", "Tux" }
+	for take = 1, 3 do
+		local waited = 0
+		while not FigureService.standing(player, 1) and waited < 12 do
+			task.wait(0.1)
+			look()
+			waited += 0.1
+		end
+		ok(FigureService.standing(player, 1), `helpers, take {take}: the front customer never stood at their place`)
+		local front = shown()[1]
+		local mine = front and front.figure and front.figure:FindFirstChild(CounterRules.CAT_NAME)
+		local spot = FigureService.reachSpot(player, 1)
+		ok(spot ~= nil and mine ~= nil, `helpers, take {take}: no cat on the counter for the helper to walk to`)
+		if spot and mine then
+			local off = (mine:GetPivot().Position - spot.Position).Magnitude
+			ok(off <= 0.1, `helpers, take {take}: the helper walks to a spot {string.format("%.2f", off)} studs from the cat this device shows`)
+		end
+		local held = FigureService.handOver(player, 1)
+		if held then
+			held:Destroy() -- in the helper's arms from this moment (SpaService.takeClaimed)
+		end
+		FigureService.left(player, 1)
+		table.remove(kinds, 1)
+		table.insert(kinds, spare[take])
+		FigureService.showQueue(player, kinds)
+		task.wait(1)
+		ok(
+			not FigureService.standing(player, 1),
+			`helpers, take {take}: a second after a take the new front customer already counts as standing at the front`
+		)
+	end
+	watch(12, "helpers, step up")
+	settled("helpers, step up")
+
 	-- the line is taken away
 	FigureService.clearSlot(1)
 	ok(plot:FindFirstChild(LineRecord.FOLDER) == nil, "clear: the records stayed")
