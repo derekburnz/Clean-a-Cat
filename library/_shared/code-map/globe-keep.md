@@ -1,0 +1,1 @@
+- Snow Globe window kept between opens (globeKeep, issue 4287): `client/UI/GachaWindow.luau` (keepOn, part, keptRefresh); switch file `shared/LiveFlagSwitches/globeKeep.luau`; gate scene `tools/cloudcheck/uigate-scenes/GlobeKeep.luau`.
