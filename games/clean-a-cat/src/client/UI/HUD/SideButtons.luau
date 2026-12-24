@@ -21,6 +21,8 @@ local TextService = game:GetService("TextService")
 local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
+local CoinBoostViewRules =
+	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("CoinBoostViewRules"))
 local HudStagedRules =
 	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("HudStagedRules"))
 local LiveFlags = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LiveFlags"))
@@ -108,6 +110,60 @@ local DECLUTTER = table.freeze({
 	clear = 16, -- design px between two of its words side by side (QUICK_CAPTION_CLEAR is 8)
 	gearLast = 100, -- the gear's place in the round row: last, at the top right corner
 })
+
+-- Switch boostPrice (issue 4212, Derek 2026-12-23: "make the 5 robux for 2x easier to see the text for and notice
+-- not same as all the other menu text"; CoinBoostViewRules.tagged): the coin boost button's price is a price tag,
+-- white words on a green pill with an ink rim, where the other menu words are bare outlined text. Still, no motion.
+local PRICE = table.freeze({
+	fill = Color3.fromHex("1E7A45"), -- Kit.GAIN_STRONG: the deep green of Buy, 5 to 1 under white words
+	padX = 7, -- design px each side of the words inside the pill
+	padY = 1, -- above and below
+	rim = 2, -- the pill's ink rim
+	outline = 2, -- the words' own outline on the pill (3 off it)
+})
+
+-- (boostPrice) The pill's own pieces on `caption`, built the first time it is dressed.
+local function tagPieces(caption: TextLabel): (UIStroke, UIPadding)
+	local rim = caption:FindFirstChild("TagRim") :: UIStroke?
+	local pad = caption:FindFirstChild("TagPad") :: UIPadding?
+	if rim ~= nil and pad ~= nil then
+		return rim, pad
+	end
+	local round = Instance.new("UICorner")
+	round.Name = "TagRound"
+	round.CornerRadius = UDim.new(0.5, 0)
+	round.Parent = caption
+	local newPad = Instance.new("UIPadding")
+	newPad.Name = "TagPad"
+	newPad.Parent = caption
+	local newRim = Instance.new("UIStroke")
+	newRim.Name = "TagRim"
+	newRim.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	newRim.Color = Kit.INK
+	newRim.Thickness = PRICE.rim
+	newRim.Parent = caption
+	return newRim, newPad
+end
+
+-- (boostPrice) Dresses `caption` as a price tag, or back as a bare word.
+local function priceTag(caption: TextLabel, on: boolean)
+	if not on and caption:FindFirstChild("TagRim") == nil then
+		return -- never dressed: nothing to undo, and nothing built with the switch off
+	end
+	local rim, pad = tagPieces(caption)
+	local side = UDim.new(0, if on then PRICE.padX else 0)
+	local ends = UDim.new(0, if on then PRICE.padY else 0)
+	pad.PaddingLeft, pad.PaddingRight = side, side
+	pad.PaddingTop, pad.PaddingBottom = ends, ends
+	rim.Enabled = on
+	caption.BackgroundColor3 = PRICE.fill
+	caption.BackgroundTransparency = if on then 0 else 1
+	for _, child in caption:GetChildren() do
+		if child:IsA("UIStroke") and child.Name ~= "TagRim" then
+			(child :: UIStroke).Thickness = if on then PRICE.outline else 3 -- Kit.outlined's own
+		end
+	end
+end
 
 type Spec = {
 	window: string,
@@ -756,6 +812,7 @@ function SideButtons.onChanged(fn: () -> ())
 		QUICK_FLAG,
 		POLISH.flag,
 		ROW.flag,
+		CoinBoostViewRules.PRICE_FLAG, -- (boostPrice) a flip dresses the coin boost button's price
 		MenuIcons.FLAG,
 		MenuIcons.NAME_FLAG,
 		DECLUTTER_FLAG,
@@ -992,7 +1049,10 @@ local function dress(entry: Button, look: string, size: number)
 	fill.AnchorPoint = caption.AnchorPoint
 	fill.Position = caption.Position
 	fill.TextSize = caption.TextSize
-	fill.Visible = caption.Visible and LiveFlags.isOn(HOLES_FLAG)
+	-- (boostPrice) the coin boost button's price as a price tag; the pill is solid, so no ink fill behind its letters
+	local tagged = quick and CoinBoostViewRules.tagged(LiveFlags.isOn, spec.window, word)
+	priceTag(caption, tagged)
+	fill.Visible = caption.Visible and LiveFlags.isOn(HOLES_FLAG) and not tagged
 end
 
 -- (hudQuick) Places the pills at the right end of Roblox's top bar row, centred on its buttons.
@@ -1234,7 +1294,14 @@ local function redrawQuick(r: Frame, scale: UIScale, screenScale: number, short:
 							caption.TextSize,
 							Kit.FONT,
 							Vector2.new(1000, 100)
-						).X * wider
+						).X
+								* wider
+							-- (boostPrice) a price tag is its words and the pill round them
+							+ (
+								if caption.BackgroundTransparency < 1
+									then 2 * (PRICE.padX + PRICE.rim)
+									else 0
+							)
 						else 0
 					table.insert(row, {
 						width = wide,

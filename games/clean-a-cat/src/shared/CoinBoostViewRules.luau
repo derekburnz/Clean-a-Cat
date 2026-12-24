@@ -14,6 +14,19 @@
 -- as the coinOffer card and busyBuy do) and no Shop opens. Roblox's prompt shows the price and asks the player to
 -- confirm, so it is still never a purchase in one tap.
 --
+-- boostBack (issue 4181, Derek 2026-12-23: "2x money disappeared after rejoin which shouldnt happen"): the session
+-- wait is for a new player's first minutes only. The server marks the tutorial done from saved play time, so a
+-- player who comes back gets the mark seconds after joining, while a first session gets it at
+-- SpaRules.TUTORIAL_ENDS_AT seconds of play (2:45). A mark seen in the first BACK_SECONDS of the session means the
+-- tutorial ended in an earlier session, and the button shows at once instead of 3 minutes after every rejoin
+-- (CoinBoostViewRules.wait). BACK_SECONDS is well under the tutorial's length, so a client that started late behind
+-- a long loading screen is never taken for a returning player.
+--
+-- boostPrice (issue 4212, Derek 2026-12-23: "make the 5 robux for 2x easier to see the text for and notice not same
+-- as all the other menu text"): the price under the button's picture is a price tag, white on a green pill with an
+-- ink rim (green is the colour of Buy everywhere), where every other menu word is bare outlined text. It does not
+-- move, flash or pulse. HUD/SideButtons draws it (CoinBoostViewRules.tagged).
+--
 -- Not in the first minutes: only once the tutorial is done (the Player attribute TutorialDone) and HIDE_SECONDS of
 -- this session have passed. Not while the launch coin offer (CoinOfferRules, switch coinOffer) holds the side spot
 -- with the same pass, so one offer shows at a time. Nothing random is sold, so no odds. Pure, so
@@ -26,6 +39,9 @@ local CoinBoostViewRules = {}
 
 CoinBoostViewRules.FLAG = "coinBoostButton"
 CoinBoostViewRules.BUY_FLAG = "boostBuyNow" -- (issue 4135) a tap asks for the purchase prompt at once, no Shop
+CoinBoostViewRules.BACK_FLAG = "boostBack" -- (issue 4181) no session wait for a player who comes back
+CoinBoostViewRules.BACK_SECONDS = 60 -- of this session: a tutorial mark seen before this came with the save
+CoinBoostViewRules.PRICE_FLAG = "boostPrice" -- (issue 4212) the price under the picture is a green price tag
 CoinBoostViewRules.WINDOW = "CoinBoost" -- its HUD/SideButtons entry; a tap opens the Shop, not a window of its own
 CoinBoostViewRules.READY_ATTRIBUTE = "TutorialDone" -- Player attribute: the first session's tutorial has ended
 CoinBoostViewRules.HIDE_SECONDS = 180 -- of this session before it shows
@@ -46,19 +62,44 @@ function CoinBoostViewRules.buysNow(isOn: IsOn): boolean
 	return isOn(CoinBoostViewRules.FLAG) and isOn(CoinBoostViewRules.BUY_FLAG)
 end
 
--- The pass the button offers now, or nil: its switch and passes on, the player ready, the session old enough, the
--- launch offer not holding the same spot, and a rung the Shop offers now, priced, not owned and not greyed.
+-- (boostPrice) Whether `window`'s quick menu word `word` is drawn as a price tag: the coin boost button's price.
+function CoinBoostViewRules.tagged(isOn: IsOn, window: string, word: string): boolean
+	return window == CoinBoostViewRules.WINDOW
+		and word ~= ""
+		and isOn(CoinBoostViewRules.FLAG)
+		and isOn(CoinBoostViewRules.PRICE_FLAG)
+end
+
+-- Seconds of this session the button waits. `readyAt` is the session second at which the tutorial's mark was first
+-- seen (nil: not noted). (boostBack) A mark seen in the first BACK_SECONDS means the player came back with the
+-- tutorial done: no wait.
+function CoinBoostViewRules.wait(isOn: IsOn, readyAt: number?): number
+	if
+		isOn(CoinBoostViewRules.BACK_FLAG)
+		and readyAt ~= nil
+		and readyAt == readyAt
+		and readyAt < CoinBoostViewRules.BACK_SECONDS
+	then
+		return 0
+	end
+	return CoinBoostViewRules.HIDE_SECONDS
+end
+
+-- The pass the button offers now, or nil: its switch and passes on, the player ready, the session old enough
+-- (CoinBoostViewRules.wait, with `readyAt` the session second the player became ready), the launch offer not holding
+-- the same spot, and a rung the Shop offers now, priced, not owned and not greyed.
 function CoinBoostViewRules.boost(
 	price: (key: string) -> unknown,
 	owns: (key: string) -> boolean,
 	isOn: IsOn,
 	ready: boolean,
-	played: number
+	played: number,
+	readyAt: number?
 ): Boost?
 	if not isOn(CoinBoostViewRules.FLAG) or not isOn(Passes.FLAG) then
 		return nil
 	end
-	if not ready or played < CoinBoostViewRules.HIDE_SECONDS then
+	if not ready or played < CoinBoostViewRules.wait(isOn, readyAt) then
 		return nil
 	end
 	if CoinOfferRules.active(isOn) then

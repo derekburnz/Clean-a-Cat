@@ -1,0 +1,1 @@
+- `boostPrice` (issue 4212): needs `coinBoostButton` on. The price under the quick menu's coin boost button is a green price tag, so it stands out from the other menu words; no motion, same price. Client only, look only. May go live with the build that carries it, once the tag is seen on dev on a phone and a PC.
