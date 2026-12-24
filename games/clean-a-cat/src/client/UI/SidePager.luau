@@ -170,7 +170,7 @@ function SidePager.build(
 		button.Size = UDim2.fromOffset(options.width, options.height)
 		arrows[way] = {
 			button = button,
-			face = button:FindFirstChildOfClass("UIGradient"),
+			face = button:FindFirstChildOfClass("UIGradient") :: UIGradient?,
 			bars = chevron(button, way, options.width),
 		}
 		button.Activated:Connect(function()

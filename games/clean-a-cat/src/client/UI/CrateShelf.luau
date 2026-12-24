@@ -905,18 +905,19 @@ function CrateShelf.spot(): GuiObject?
 	if w == nil or not w.layer.Visible or not LiveFlags.isOn(ShelfPageRules.FLAG) then
 		return nil
 	end
+	local arrows = pager
 	local out: number? = nil -- the first held crate out of view
 	for index, card in cards do
 		local f: GuiObject? = cardFrames[index]
 		if card.count <= 0 or card.decor ~= nil or f == nil then
 			continue -- (decorCrates) a Decor Crate is no pet crate: the goal does not count it
 		end
-		if pager == nil or pager.sees(index) then
+		if arrows == nil or arrows.sees(index) then
 			return f:FindFirstChild("Open", true) :: GuiObject?
 		end
 		out = out or index
 	end
-	return if pager and out then pager.toward(out) else nil
+	return if arrows and out then arrows.toward(out) else nil
 end
 
 function CrateShelf.refresh()
