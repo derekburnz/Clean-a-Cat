@@ -1337,7 +1337,8 @@ local function keepOnScreen(w: Window)
 		if pinnedBottom then
 			-- (tabRowStill) the top edge stays: the card grows down, to the group's tallest tab's bottom at most, and
 			-- no more than it would from its middle (a window still sliding in has less room than it will have)
-			room = math.min(room, math.floor((pinnedBottom - (cardTop + cardH)) / scale + WIDE_NOISE))
+			room =
+				math.min(room, math.floor((pinnedBottom - (cardTop + cardH)) / scale + WIDE_NOISE))
 			if LiveFlags.isOn(Window.FIRST_FLAG) then
 				-- (tabRowFirst, issue 2868) its top edge stays, so it grows down only: the room below, not twice the
 				-- smaller side (a card hung near the top had none above and could not grow back to the tallest tab)
