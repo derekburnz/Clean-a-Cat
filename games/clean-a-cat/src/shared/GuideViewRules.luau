@@ -195,8 +195,10 @@ function GuideViewRules.line(
 	local isTwo = if two == nil then LiveFlags.isOn(GuideRules.TWO_FLAG) else two
 	local isShampoo = if shampoo == nil then ShampooGoalRules.on(LiveFlags.isOn) else shampoo
 	local isEarly = if early == nil then LiveFlags.isOn(GuideRules.EARLY_FLAG) else early
-	local current =
-		GuideRules.stepAt(at, small, levels, pace, word, loud, oneCrate, isTwo, isShampoo, isEarly)
+	local current = GuideRules.marketed(
+		GuideRules.stepAt(at, small, levels, pace, word, loud, oneCrate, isTwo, isShampoo, isEarly),
+		LiveFlags.isOn -- (marketFree, issue 4172) the Market goal's free item wording; the switch itself is read
+	)
 	if current == nil or (ended and current.id == GuideRules.MORE_ID) then
 		return nil
 	end

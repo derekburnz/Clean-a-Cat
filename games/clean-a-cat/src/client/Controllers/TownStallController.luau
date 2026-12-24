@@ -148,10 +148,11 @@ local function show()
 			pet = if kind == TownStallRules.PET then item.id else nil,
 			rarity = item.rarity,
 			icon = pic,
-			priceText = Wallet.format(item.price),
+			priceText = if item.free then TownStallRules.FREE_WORD else Wallet.format(item.price),
 			say = TownStallRules.say(offer),
 			done = item.bought or not item.open,
 			afford = have >= item.price,
+			free = item.free, -- (marketFree) the free first item: a green FREE button, one tap
 			name = if stock.stock then TownStallRules.nameOf(offer) else nil,
 			does = if stock.stock then TownStallRules.does(offer, big, held) else nil,
 			extra = if stock.stock then TownStallRules.contents(offer) else nil,
@@ -168,7 +169,7 @@ local function show()
 				else nil,
 			-- (stallTrim) the trimmed card's short line, its "% off!" and the odds behind its Odds button
 			short = if trim then TownStallRules.short(offer, big) else nil,
-			off = if trim then TownStallRules.offText(offer, bigShop) else nil,
+			off = if trim and not item.free then TownStallRules.offText(offer, bigShop) else nil,
 			odds = if trim then oddsOf(item, held) else nil,
 		})
 	end
