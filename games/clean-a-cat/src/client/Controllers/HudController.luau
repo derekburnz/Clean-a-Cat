@@ -4,16 +4,19 @@
 -- fill bar from ScrubController.stageChanged and meterChanged. It only shows things; it fires no remotes.
 -- (switch awayCoins, issue 1568) It also shows the join's "+1,240 while away" under the coin pill once, from the
 -- Player attribute the server sets (AwayRules.ATTRIBUTE), for AwayRules.SHOW_SECONDS or until the first tap.
+-- (switch awaySeen, issue 4448) Both start once the loading screen and Roblox's pre-roll ad are gone.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
+local AdHold = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("AdHold"))
 local AwayRules = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("AwayRules"))
 local Comfort = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("Comfort"))
 local HelperAwayRules =
 	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("HelperAwayRules"))
 local LiveFlags = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LiveFlags"))
+local LoadingScreen = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("LoadingScreen"))
 local UI = require(script.Parent.Parent:WaitForChild("UI"))
 local Wallet = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Wallet"))
 
@@ -59,6 +62,17 @@ function HudController.Start()
 		task.spawn(function()
 			if not game:IsLoaded() then
 				game.Loaded:Wait()
+			end
+			local covered = os.clock()
+			while
+				AwayRules.holds(
+					LiveFlags.isOn(AwayRules.SEEN_FLAG),
+					LoadingScreen.up(),
+					AdHold.waiting(player),
+					os.clock() - covered
+				)
+			do
+				task.wait(0.1)
 			end
 			local began = os.clock()
 			local tapped = false

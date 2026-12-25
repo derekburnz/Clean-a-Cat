@@ -410,5 +410,37 @@ return function()
 				expect(coming({ "eventDing", "dayEvents" })).to.equal(false)
 			end)
 		end)
+
+		describe("a message with no text here (notifySure, issue 4447)", function()
+			local UNKNOWN = 1 -- an experience with no texts at all
+			local DEV = 10778775478
+			local build: NotifyRules.Due = { item = "SpaTier3", endsAt = 9000 }
+			local trip: NotifyRules.Due =
+				{ item = "hard", endsAt = 5000, kind = NotifyRules.EXPEDITION_KIND }
+			local guests: NotifyRules.Due =
+				{ item = "CatHotel", endsAt = 4000, kind = NotifyRules.HOTEL_KIND }
+
+			it("never takes the place of the build message", function()
+				expect(NotifyRules.first(build, trip)).to.equal(trip) -- what went wrong
+				expect(NotifyRules.first(build, NotifyRules.sendable(trip, UNKNOWN))).to.equal(
+					build
+				)
+				expect(NotifyRules.first(build, NotifyRules.sendable(guests, UNKNOWN))).to.equal(
+					build
+				)
+			end)
+			it("counts as before where its text exists", function()
+				expect(NotifyRules.sendable(trip, DEV)).to.equal(trip)
+				expect(NotifyRules.sendable(guests, DEV)).to.equal(guests)
+			end)
+			it("leaves a build message and no message alone", function()
+				expect(NotifyRules.sendable(build, UNKNOWN)).to.equal(build)
+				expect(NotifyRules.sendable(nil, UNKNOWN)).to.equal(nil)
+			end)
+			it("is off by default", function()
+				local LiveFlags = require(game:GetService("ReplicatedStorage").Shared.LiveFlags)
+				expect(LiveFlags.OFF_BY_DEFAULT[NotifyRules.SURE_FLAG]).to.equal(true)
+			end)
+		end)
 	end)
 end

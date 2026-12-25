@@ -199,6 +199,12 @@ local function dueAtLeave(save: any, now: number): NotifyRules.Due?
 	if not LiveFlags.isOn(FLAG) then
 		return nil
 	end
+	-- (notifySure, issue 4447) a message this experience has no text for never takes the place of one it can send
+	local function real(found: NotifyRules.Due?): NotifyRules.Due?
+		return if LiveFlags.isOn(NotifyRules.SURE_FLAG)
+			then NotifyRules.sendable(found, game.GameId)
+			else found
+	end
 	local due: NotifyRules.Due? = NotifyRules.dueAtLeave(BuildRules.cleanBuilds(save.builds), now)
 	if
 		LiveFlags.isOn(NotifyRules.HOTEL_FLAG)
@@ -207,7 +213,7 @@ local function dueAtLeave(save: any, now: number): NotifyRules.Due?
 	then
 		due = NotifyRules.first(
 			due,
-			NotifyRules.hotelDueAtLeave(HotelRules.cleanStays(save.hotel.stays), now)
+			real(NotifyRules.hotelDueAtLeave(HotelRules.cleanStays(save.hotel.stays), now))
 		)
 	end
 	if
@@ -217,7 +223,9 @@ local function dueAtLeave(save: any, now: number): NotifyRules.Due?
 	then
 		due = NotifyRules.first(
 			due,
-			NotifyRules.expeditionDueAtLeave(ExpeditionRules.clean(save.expeditions).crews, now)
+			real(
+				NotifyRules.expeditionDueAtLeave(ExpeditionRules.clean(save.expeditions).crews, now)
+			)
 		)
 	end
 	return due

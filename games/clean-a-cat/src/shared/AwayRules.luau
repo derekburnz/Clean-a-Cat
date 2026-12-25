@@ -16,6 +16,10 @@ AwayRules.FLAG = "awayCoins"
 AwayRules.ATTRIBUTE = "AwayCoins" -- Player attribute: whole coins earned while away this visit; nil when none
 AwayRules.SHOW_SECONDS = 10 -- how long the HUD line stays
 AwayRules.FADE_SECONDS = 0.6
+-- (switch awaySeen, issue 4448) The line's time and its "until the first tap" start once the player can see the game:
+-- before it, both ran behind our own loading screen, and the tap on the screen's Skip ended the line unseen.
+AwayRules.SEEN_FLAG = "awaySeen"
+AwayRules.HOLD_MAX = 240 -- seconds it waits at most, past AdHold.MAX_WAIT_SECONDS and the loading screen's own limit
 
 -- One part of the away total as a whole number of coins: 0 for anything that is not a positive finite number.
 function AwayRules.part(coins: unknown): number
@@ -35,6 +39,12 @@ end
 function AwayRules.text(coins: unknown): string?
 	local total = AwayRules.part(coins)
 	return if total > 0 then `+{Wallet.format(total)} while away` else nil
+end
+
+-- (awaySeen) Whether the line's time still waits, `waited` seconds in: the loading screen (`screen`) or Roblox's
+-- pre-roll ad (`ad`) covers the game.
+function AwayRules.holds(on: boolean, screen: boolean, ad: boolean, waited: number): boolean
+	return on and (screen or ad) and waited < AwayRules.HOLD_MAX
 end
 
 return table.freeze(AwayRules)
