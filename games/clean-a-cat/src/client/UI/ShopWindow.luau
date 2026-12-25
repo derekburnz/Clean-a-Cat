@@ -467,6 +467,7 @@ local function drawCard(
 			saleText.AnchorPoint = Vector2.new(0, 0.5)
 			saleText.Position = UDim2.fromScale(0, 0.5)
 			saleText.TextSize = s.tag
+			Kit.keepSmall(saleText, math.max(s.tag, Kit.MIN_TEXT)) -- (bigTextTrue, issue 4512) on the picture
 			saleText.ZIndex = 3
 			saleText.Text = SaleRules.offWords(card.was, card.price)
 				or SaleRules.labelOf(LiveFlags.isOn) -- the real saving (issue 2689)

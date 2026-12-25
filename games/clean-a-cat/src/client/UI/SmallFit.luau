@@ -57,6 +57,23 @@ function SmallFit.grow(size: number?): number
 end
 
 function SmallFit.name(label: TextLabel, text: string, most: number, room: number, high: number)
+	local added = Comfort.textAdded()
+	if added > 0 then
+		-- (bigTextTrue, issue 4512) Roblox adds px: the size is picked as drawn, then what Roblox adds is taken off
+		local drawn = SmallFitRules.wordSize(
+			text,
+			math.floor(most + added),
+			LEAST_NAME,
+			room,
+			high,
+			SmallFit.measure
+		)
+		SmallFit.keep(label, Kit.sized(drawn))
+		Kit.keepSmall(label, drawn)
+		label.TextWrapped = true
+		label.Text = text
+		return
+	end
 	-- the player's Roblox text size draws the words larger than they are measured: their box is that much smaller
 	local grow = SmallFit.grow(most)
 	SmallFit.keep(

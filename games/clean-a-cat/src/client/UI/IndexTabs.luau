@@ -1667,6 +1667,15 @@ local function drawLegendRow(
 		count.TextSize = 19
 		count.Text = countText
 	end
+	if select(2, Kit.screenScale()) then
+		-- (bigTextTrue, issue 4512) a phone's legend column has no room for a wider word
+		for _, piece in { "Name", "Count" } do
+			local label = button:FindFirstChild(piece) :: TextLabel?
+			if label then
+				Kit.keepSmall(label, label.TextSize)
+			end
+		end
+	end
 	button:SetAttribute("Says", `{row.label} {countText}`)
 	if keepKey ~= "" then
 		Keep.legends[tab][row.key] = { key = keepKey, button = button, row = legendEdges[row.key] }

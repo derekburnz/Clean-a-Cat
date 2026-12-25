@@ -359,6 +359,7 @@ local function tile(
 		saleText.AnchorPoint = Vector2.new(0, 0.5)
 		saleText.Position = UDim2.fromScale(0, 0.5)
 		saleText.TextSize = tagSize
+		Kit.keepSmall(saleText, math.max(tagSize, Kit.MIN_TEXT)) -- (bigTextTrue, issue 4512) it stands on the picture
 		saleText.ZIndex = 3
 		saleText.Text = saleWords(entry)
 		ShopMotion.pulse(sale)
