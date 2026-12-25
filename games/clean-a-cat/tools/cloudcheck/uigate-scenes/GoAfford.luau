@@ -5,11 +5,14 @@
 --   GoAffordTub      the same for "Build the Third Tub" (Derek: "same with tub upgrade")
 --   GoAffordCan      the coins arrive with the window closed: the arrow shows beside the HUD's Build button
 --   GoAffordReady    a ready build's own arrow shows while the hotel's waits, and stays when that goal's guide ends
+--   GoAffordStuck    (issue 4365, switch stuckAfford) the idle hand has no button to point at with too few coins, and
+--                    has the HUD's Build button once the coins are there
 local h = ...
 
 local CLIENT = "StarterPlayer.StarterPlayerScripts.Client."
 local GuideArrow = h.UIShim.require(CLIENT .. "UI.GuideArrow")
 local Guide = h.UIShim.require(CLIENT .. "Controllers.GuideController")
+local Stuck = h.UIShim.require(CLIENT .. "Controllers.StuckPointerController")
 local BuildViewRules = h.UIShim.require("ReplicatedStorage.Shared.BuildViewRules")
 local GuideRules = h.UIShim.require("ReplicatedStorage.Shared.GuideRules")
 local GuideViewRules = h.UIShim.require("ReplicatedStorage.Shared.GuideViewRules")
@@ -130,6 +133,23 @@ return {
 				player:SetAttribute(GuideRules.AT_ATTRIBUTE, 22)
 				look()
 				assert(GuideArrow.pointed() == button, "the ready arrow went with the goal's")
+			end,
+		},
+		{
+			"GoAffordStuck",
+			function()
+				h.flag("stuckAfford", true)
+				go(707)
+				h.UI.close("Build")
+				h.UIShim.advance(0.3)
+				local button = h.UI.sideButton("Build")
+				assert(button and button.Visible, "no Build button on the HUD")
+				assert(
+					Stuck.buttonFor("hotel") == nil,
+					"the idle hand points at Build for a hotel the player cannot pay for"
+				)
+				rows(1000000)
+				assert(Stuck.buttonFor("hotel") == button, "no idle hand at Build with the coins there")
 			end,
 		},
 	},

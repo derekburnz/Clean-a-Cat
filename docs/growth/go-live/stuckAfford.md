@@ -1,0 +1,1 @@
+- `stuckAfford` (issue 4365): client only. The idle hand waits for the coins like the yellow arrow. Needs `stuckPointer` and `goAfford`; may go live once seen on dev (goal "Open the Cat Hotel" with too few coins, stand still 45 seconds: the card shows, no hand at Build).
