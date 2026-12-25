@@ -17,13 +17,12 @@ local FirstTakeRules = require(Shared:WaitForChild("FirstTakeRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local ShowHowRules = require(Shared:WaitForChild("ShowHowRules"))
 
-local Client = script.Parent.Parent :: Instance
-local UIFolder = Client:WaitForChild("UI")
-local ArrowRoom = require(UIFolder:WaitForChild("ArrowRoom"))
-local Comfort = require(UIFolder:WaitForChild("Comfort"))
-local Icons = require(UIFolder:WaitForChild("HUD"):WaitForChild("Icons"))
-local Kit = require(UIFolder:WaitForChild("Kit"))
-local UI = require(UIFolder)
+local ArrowRoom = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("ArrowRoom"))
+local Comfort = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("Comfort"))
+local Icons =
+	require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("HUD"):WaitForChild("Icons"))
+local Kit = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("Kit"))
+local UI = require(script.Parent.Parent:WaitForChild("UI"))
 
 local FirstTakeController = {}
 
