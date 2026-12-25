@@ -112,6 +112,8 @@ Steps 26 and on count only once the first customer's wash is paid (step 25, issu
 Side events with it: `step_time` (value the seconds played to reach each onboarding_v3 step, field the step), `stuck` (no new step for 30 s in the first 5 minutes: value the step number, fields the step and the device), `quit_point` (a first session's last step as the player leaves, same fields; replaces left_at and left_at_v2).
 
 ## Reading a funnel
+- From the cloud, in words and with no number: `health.yml` with `since` set to the UTC minute of an ad start, a publish or a switch (issue 4472). It lays the funnels side by side, so it also shows what one funnel hides. Seen 2026-12-25: funnels answer the same day, while sessions, joins and custom events (`session_end`, `quit_point`, `stuck`) come about a day late.
+- A goal of `goals_v2` counts when its Claim is tapped (switch `questTapClaim`), not when it is done. So a drop there is players who left or who never tapped: hold it against the play time marks of `playtime_v3`.
 - Read by device. A step that is fine on a computer can lose a third of phone players.
 - The biggest single drop is the first fix.
 - Give the count behind each percentage.
