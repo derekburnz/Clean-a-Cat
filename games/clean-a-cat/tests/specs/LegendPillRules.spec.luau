@@ -28,6 +28,20 @@ return function()
 			end
 		end)
 
+		it("(tinyPhone) gives a name that is cut the room up to the strip and the edge", function()
+			local left, room = LegendPillRules.namePlace(104, false, 80)
+			expect(left).to.equal(LegendPillRules.LEFT)
+			expect(room).to.equal(83)
+			left, room = LegendPillRules.namePlace(104, false, 86)
+			expect(left).to.equal(13)
+			expect(room).to.equal(89)
+			local strip = LegendPillRules.layout(104, 48, 44).strip
+			expect(left >= strip.x + strip.w).to.equal(true)
+			-- the red "!" keeps its corner
+			left, room = LegendPillRules.namePlace(104, true, 86)
+			expect(room).to.equal(LegendPillRules.nameRoom(104, true))
+		end)
+
 		it("drops the bar where a pill is too narrow for one", function()
 			expect(LegendPillRules.layout(70, 48, 44).bar.w).to.equal(0)
 			expect(LegendPillRules.layout(142, 48, 44).bar.w > 0).to.equal(true)

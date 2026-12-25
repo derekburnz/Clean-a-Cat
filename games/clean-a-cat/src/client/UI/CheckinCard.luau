@@ -18,6 +18,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local BodyTextRules = require(Shared:WaitForChild("BodyTextRules"))
 local CheckinRules = require(Shared:WaitForChild("CheckinRules"))
 local CheckinViewRules = require(Shared:WaitForChild("CheckinViewRules"))
 local CrateRules = require(Shared:WaitForChild("CrateRules"))
@@ -144,6 +145,20 @@ local function words(name: string, parent: Instance, size: number): TextLabel
 	Kit.minText(label)
 	label.Parent = parent
 	return label
+end
+
+-- Kit's text floor in design px: a shrunk line never draws smaller, and past it ends with "..."
+local LINE_FLOOR = 19
+
+-- (tinyPhone, issue 4438) a day's one plain line, in fewer words on a card `width` design px wide that cannot hold it
+local function doesLine(short: string, size: number, width: number): string
+	if
+		LiveFlags.isOn(CheckinViewRules.TINY_FLAG)
+		and not BodyTextRules.fits(short, math.max(Kit.drawnSize(size), LINE_FLOOR), width - 8)
+	then
+		return CheckinViewRules.doesTiny(short)
+	end
+	return short
 end
 
 local function list(parent: Instance, horizontal: boolean, gap: number): UIListLayout
@@ -312,7 +327,7 @@ local function drawTile(
 		does.TextWrapped = false
 		does.TextYAlignment = Enum.TextYAlignment.Top
 		does.Size = UDim2.new(1, 0, 0, s.note + 6)
-		does.Text = tile.doesShort
+		does.Text = doesLine(tile.doesShort, s.note, width)
 		Kit.shrinkToFit(does, s.note)
 	end
 
@@ -501,7 +516,7 @@ local function drawBigTile(
 	does.AnchorPoint = Vector2.new(0.5, 1)
 	does.Position = UDim2.new(0.5, 0, 1, -bottom)
 	does.Size = UDim2.new(1, 0, 0, doesH)
-	does.Text = tile.doesShort
+	does.Text = doesLine(tile.doesShort, s.note, width)
 	does.TextTransparency = if tile.got then 0.45 else 0
 	Kit.shrinkToFit(does, s.note)
 	bottom += doesH
