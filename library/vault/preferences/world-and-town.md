@@ -39,7 +39,7 @@ match: ["town", "prop", "signage", "walkway", "street", "plot", "ceiling", "wall
 - **First town gift** is scripted to be a crate or better. Reveal endings feel good. (2026-12-16)
 - **Town presents clear fast:** the checkmark comes in with the prize. "presents around map should pop up the checkmark to clear it faster"; a tap skips the animation: "making tapping/clicking in gift menu skip animation" (2026-12-22, issue 3896, switch `giftTick`)
 - Snowy town look is for the event only. (2026-12-08)
-- **Day and night change slowly,** over several seconds, never a quick flash between spa and town. "the night to day switch too fast" (2026-12-19, issue 3605, switch `skySlow`)
+- **Day and night change slowly,** over several seconds, never a quick flash between spa and town. "the night to day switch too fast" (2026-12-19, issue 3605, switch `skySlow`) **Stars never race over the sky:** hidden while the sky changes, then out and still. "The stars in the sky shifting super fast look weird" (2026-12-25, issue 4581, switch `starsStill`)
 - More patterned wallpapers and sign skins, not only solid colours. (2026-12-12)
 - **Wallpaper and ceiling decorations are two picks:** a wallpaper never hangs its own set over the one in the roof spot. "some wallpaper adds roof decorations that conflict with the roof decorations spots so make it 2 seperate things like diamond roof and diamond wallpaper" (2026-12-22, issue 3924, switch `roofSplit`)
 - **A Spa button at the bottom middle takes the player home** whenever they are far from their spa, also while a customer waits; gone near the spa. "teleport back to spa button missing from bottom middle when far away from spa" (2026-12-21, issue 3767; again 2026-12-22, issue 3885)

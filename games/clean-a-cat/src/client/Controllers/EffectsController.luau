@@ -98,6 +98,13 @@ function EffectsController.Start()
 		slow()
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. "skySlow")
 			:Connect(slow)
+		-- no stars or moon while a fade runs the clock; they come out after it (switch starsStill, issue 4581)
+		local function still()
+			Sky.setStill(LiveFlags.isOn("starsStill"))
+		end
+		still()
+		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. "starsStill")
+			:Connect(still)
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. "softLight")
 			:Connect(soft)
 	end
