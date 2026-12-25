@@ -52,6 +52,17 @@ match: ["wash", "scrub", "scrubbing", "rinse", "sponge", "mud", "shampoo", "towe
 - **Hints are on by default.** They already are (`SettingsRules.DEFAULTS`); a guide mark missing for him means his own Hints setting is off, so ask that first. (2026-12-22, issue 3904)
 - **More than one customer,** so the player picks who is next. (2026-11-23, his lean, built)
 - **A cat picked from the recap's waiting faces is only picked up,** never walked to the tub by itself; the player carries it there. (2026-12-17, issue 3503)
+- **Patience bars run faster and every bar moves,** lower tier cats too: "make the patient bars like 30% faster and the lower tier cats don't seem to move at all" (2026-12-23, issue 4183, switches `barsFaster`, `barsMove`)
+- **Give up always works and clears the customer too:** "if someone gives up the waiting customer stays which fills up all waiting spots" (2026-12-23, issues 4169, 4170, switches `giveUpSure`, `giveUpClear`)
+- **The first wash goal is 2 cats in all,** the tutorial cat and one more: 4 was "a little too repetitive for start" (2026-12-23, issue 4134, switch `firstTwo`)
+- **The goals are called Main Quest.** (2026-12-23, issue 4175, switch `mainQuest`; the name was the thread's pick on his "main quest, or storyline")
+- **The Market goal ends with an item in hand,** the first one free: "make first item a scripted free one" (2026-12-23, issue 4172, switch `marketFree`)
+- **An arrow points at a cat only when the current quest needs one,** and never while the tutorial cat is still in its crate: "wait until on counter" (2026-12-24, issue 4277, switch `takeSat`); "it's pointing at a cat when my next main quest is open a playtime gift, so it makes no sense" (2026-12-25, issue 4584, switch `questArrow`)
+- **One arrow per step:** "no need 2 arrows for the camera tutorial step" (2026-12-23, issue 4129, switch `photoOneArrow`)
+- **A new part is taught when the player reaches it,** with a short pointer: Equip Best the next time Pets opens after the first crates (issue 4168, switch `bestPoint`), expeditions once the Cat Hotel opens (issue 4202, switch `tripTeach`). (2026-12-23)
+- **No blank moment on the way into the wash:** the tutorial kitten hops into the tub as every customer cat does (issue 4130, switch `sudsHop`), and the wash opens with a quick scene, "not just the plain blue screen for a second" (issue 4179, switch `bubbleVeil`). (2026-12-23)
+- **The blow dry shows a "very gentle ripple in fur",** never jittery. (2026-12-23, issue 4176, switch `furRipple`)
+- **Pets walk without a jingle:** "turn that off" (2026-12-24, issue 4303, no switch)
 - **Playable on every device:** phone, PC and controller, each with its own button guides. (2026-12-16)
 
 ## The bar the polish rounds used
