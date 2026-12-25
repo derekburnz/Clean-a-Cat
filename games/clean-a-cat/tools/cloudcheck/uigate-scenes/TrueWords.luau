@@ -93,7 +93,7 @@ return {
 				h.UI.open("CatIndex")
 				h.UI.showIndexTab("Pets", nil, "Starcoat")
 				h.UIShim.advance(0.5)
-				seen("The Free Pet stand in town")
+				seen("Free Pet stand in town")
 			end,
 		},
 		{

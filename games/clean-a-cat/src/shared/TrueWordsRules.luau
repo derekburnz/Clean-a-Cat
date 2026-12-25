@@ -14,7 +14,7 @@ export type IsOn = (flag: string) -> boolean
 
 -- A whole line as its module has it, and its true words.
 TrueWordsRules.LINES = table.freeze({
-	["The gift stand at your spa"] = "The Free Pet stand in town",
+	["The gift stand at your spa"] = "Free Pet stand in town",
 	["Check in and gifts"] = "Daily and gifts",
 	["Check in"] = "Daily",
 	["Free cat"] = "Free pet",

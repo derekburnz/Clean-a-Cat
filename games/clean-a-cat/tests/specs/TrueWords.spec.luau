@@ -63,7 +63,7 @@ return function()
 
 		it("sends a player for Starcoat to the stand in town", function()
 			local source = IndexTabRules.PET_SOURCES.Starcoat
-			expect(TrueWordsRules.now(source, on)).to.equal("The Free Pet stand in town")
+			expect(TrueWordsRules.now(source, on)).to.equal("Free Pet stand in town")
 		end)
 
 		it("writes every crate with capitals", function()
