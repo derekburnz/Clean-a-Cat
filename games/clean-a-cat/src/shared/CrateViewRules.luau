@@ -690,7 +690,16 @@ function CrateViewRules.slotBits(
 		local power = CrateRules.POWERS[held.kind] ~= nil
 		if (mine or power) and isOn ~= nil and isOn(PerkRules.FLAG) then
 			local perks = PerkRules.ofPet(held.kind, held.star) :: any
+			-- (slotTrue, issue 4429) beside a helper only that one power works; a pet's other perks are the player's
+			-- and count beside the player alone (PerkRules.total, PetService.workerSpeed)
+			local only: string? = nil
+			if not mine and LiveFlags.isOn(PerkRules.TRUE_FLAG) then
+				only = (PerkRules.power(held.kind))
+			end
 			for _, key in PerkRules.EXTRA do
+				if only ~= nil and key ~= only then
+					continue
+				end
 				extra[key] = (extra[key] or 0) + (perks[key] :: number)
 			end
 		end
@@ -710,7 +719,9 @@ function CrateViewRules.slotBits(
 		)
 	end
 	for _, key in PerkRules.EXTRA do
-		local share = extra[key] or 0
+		-- (slotTrue) at most what counts; a helper's own wash stops where every helper speed does (helperSeconds)
+		local cap = if key == "speed" and not mine then "helperSpeed" else key
+		local share = PerkRules.shown(cap, extra[key] or 0)
 		if share > 0 then
 			table.insert(out, {
 				icon = BIT_ICON[key],
@@ -811,14 +822,14 @@ function CrateViewRules.totals(
 	-- (crateKinds) the Garden and Royal pets in slots: rarer cats from any slot, a faster wash for whoever they
 	-- sit beside
 	local every = CrateRules.playerSlots(second)
-	local fast = PerkRules.workerSpeed(pets, every)
+	local fast = PerkRules.shown("speed", PerkRules.workerSpeed(pets, every))
 	if fast > 0 then
 		table.insert(parts, `+{CrateViewRules.percentText(fast * 100)} faster wash for you`)
 	end
 	for _, id in CrateViewRules.HELPERS do
 		if hired[id] then
 			local slots = CrateRules.workerSlots(id, second)
-			local theirs = PerkRules.workerSpeed(pets, slots)
+			local theirs = PerkRules.shown("helperSpeed", PerkRules.workerSpeed(pets, slots))
 			if theirs > 0 then
 				local name = if names and names[id] then names[id] else id
 				table.insert(
@@ -840,6 +851,7 @@ function CrateViewRules.totals(
 			rare += PerkRules.ofPet(pet.kind, pet.star).rarer
 		end
 	end
+	rare = PerkRules.shown("rarer", rare)
 	if rare > 0 then
 		table.insert(parts, `+{CrateViewRules.percentText(rare * 100)} rare cats`)
 	end
