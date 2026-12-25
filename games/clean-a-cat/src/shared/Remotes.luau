@@ -207,7 +207,8 @@ Remotes.ClientToServer = {
 	-- 2 a second (burst 4); logged once per save (first_move also once per session as playtime_v1's moved), side
 	-- events only in the save's first session; nothing else changes. (issue 2061) Also ("loaded", device: one of
 	-- TelemetryRules.DEVICES), kept for this session's onboarding_v2 fields only, and (step: one of
-	-- TelemetryRules.CLIENT_STEPS_V2) for onboarding_v2, behind onboardingV2
+	-- TelemetryRules.CLIENT_STEPS_V2) for onboarding_v2, behind onboardingV2. (issue 4601) Also ("path_window", window: a
+	-- key of OnboardingV4Rules.WINDOWS) for onboarding_v4, behind onboardingV4
 	-- Build notification (NotifyService, behind longBuildOffer).
 	"ReportOptIn", -- (result: one of NotifyRules.RESULTS)  1 a second; logged as notify_opt_in, nothing else changes
 	-- Invite chip (VisitService, behind inviteChip, issue 1776).
