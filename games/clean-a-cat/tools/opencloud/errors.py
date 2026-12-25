@@ -52,6 +52,7 @@ KINDS = [
     ("called itself too deep", r"stack overflow|re-entrancy"),
     ("bad argument", r"invalid argument|unable to (?:cast|assign)|argument #?[0-9]* ?missing|missing argument|expected, got"),
     ("web request", r"\bhttp\b|connectfail|timed ?out"),
+    ("ran over the time limit", r"\btimeout\b"),  # a script's own, once a web request is ruled out
 ]
 OTHER = "other"
 # An error of no known kind says which of these words its text holds, and nothing else of it (as REASONS in health.py).
@@ -60,7 +61,7 @@ WORDS = (
     "capability permission asset sound animation mesh image texture font decal load fetch network remote replication "
     "player teleport group badge product purchase receipt profile session key budget throttled missing assets "
     "expected nil number string table cframe vector3 infinite nan deprecated children humanoid animator tween camera "
-    "prompt text filter message signal connection callback failed cannot invalid already timeout"
+    "prompt text filter message signal connection callback failed cannot invalid already"
 ).split()
 NOT_OURS = "no script of ours named"
 GONE = "a script of ours that is not in this checkout"
