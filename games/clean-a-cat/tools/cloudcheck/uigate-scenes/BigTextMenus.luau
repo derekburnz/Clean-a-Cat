@@ -157,6 +157,39 @@ return {
 				end
 			end,
 		},
+		{
+			"BigMenusPop",
+			function()
+				-- a box that changes size on many frames in a row, as in a window that pops open, is looked at once it
+				-- rests: "Common" in the Index stayed wider than its button
+				on({})
+				local scale = h.UIShim
+					.require("StarterPlayer.StarterPlayerScripts.Client.UI.Comfort")
+					.textScale()
+				local gui = game:GetService("Players").LocalPlayer
+					:FindFirstChildOfClass("PlayerGui")
+				column = Instance.new("Frame")
+				column.Name = "BigMenusPop"
+				column.Size = UDim2.fromOffset(300, 60)
+				column.Position = UDim2.fromOffset(20, 200)
+				column.Parent = gui:FindFirstChildOfClass("ScreenGui")
+				local line = Instance.new("TextLabel")
+				line.Size = UDim2.fromOffset(300, 60)
+				line.TextSize = 19
+				line.Text = "Common"
+				line.Parent = column
+				h.UIShim.advance(0.5)
+				local room = math.ceil(line.TextBounds.X / math.max(1, scale * 0.85))
+				for frame = 1, 12 do
+					line.Size = UDim2.fromOffset(room + (12 - frame) * 10, 60)
+					h.UIShim.advance(1 / 30)
+				end
+				h.UIShim.advance(0.5)
+				if line.TextBounds.X > room + 1 then
+					error(`BigMenusPop: the word is {line.TextBounds.X} wide in a box of {room}`)
+				end
+			end,
+		},
 	},
 	close = function()
 		if column then
