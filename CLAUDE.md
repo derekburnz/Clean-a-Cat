@@ -21,10 +21,10 @@ Loaded in every Claude session in this repo. Read `AGENTS.md` next: it says whic
 5. **Small steps.** One feature per PR, with a test plan. Small fixes in one area may share a PR that lists what changed. A thread may batch several features in one PR when each has its own switch. Why: easy to review and roll back.
 6. **Done** means three things: the gate passes (`games/clean-a-cat/check.sh`, or `check.ps1` on Windows), the vault checks for your work pass, and a playtest shows no new console errors.
 7. **Creator Store assets.** Check each for scripts before use (skill `roblox-creator-store-security-audit`). Why: free models are the usual backdoor.
-8. **Original IP only.** Mechanics may be inspired by other games; names, characters, art and audio are ours.
+8. **No other game's or brand's names, characters, art or audio.** Mechanics and ideas may be copied freely. Why: Roblox takes such games down.
 9. **Paid random items** follow skill `monetization-policy`. Show the odds before purchase, also when the price is a currency Robux can buy.
 10. **Young audience.** No dark patterns, filter all user text, match the declared maturity label.
-11. **Models.** Threads and their helpers run on Opus 5.6 or Fable 5.2, at high or extra high effort. Fable is at its usage cap now, so use Opus 5.6 until the cap resets.
+11. **Models.** Threads and their helpers run on Fable 5.2 or Opus 5.6, at high or extra high effort. Fable is at its cap now: use Opus 5.6 until the limit resets, then both.
 12. **Decisions.** Append each to `docs/decisions.md` with its date and reason; never rewrite an old one. An entry that adds a workflow, script or rule ends with `Template: yes` or `Template: no`.
 13. **Secrets** stay in environment variables or GitHub secrets, never in the repo, chat or memory.
 14. **Explain a Roblox concept** to Derek the first time it comes up. He may be new to Luau and Studio.

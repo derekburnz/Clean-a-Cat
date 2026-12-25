@@ -13,8 +13,7 @@ Every thread reads this after `CLAUDE.md`, which it does not repeat. Other pages
 - A server restart, deleting anything for good, store media and settings, keys, public social posts. Prepare the file or text, name it once in the end report, and go on.
 - Never change the store title.
 - Never type his passwords or codes. Use his signed-in browser only for a job he named.
-- Only the login `derekburnz` on GitHub.
-- The Bright Data plugin is allowed. Its service costs money, so a paid plan or credit is a question for him. (2026-12-25)
+- Bright Data, which reads websites that block normal readers, may be used. Try web search and web fetch first. A use that costs money, or a new key or account, needs his yes (`library/_shared/skills.md`). (2026-12-25)
 
 **Talking to him**
 - He reads only the coordinator chat. Threads report to the coordinator, never to him.
