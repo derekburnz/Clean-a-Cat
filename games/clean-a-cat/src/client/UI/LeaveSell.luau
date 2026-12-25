@@ -194,7 +194,7 @@ end
 
 local function undress(frame: Frame)
 	frame.BackgroundTransparency = 1
-	local edge = frame:FindFirstChildOfClass("UIStroke")
+	local edge = frame:FindFirstChildOfClass("UIStroke") :: UIStroke?
 	if edge then
 		edge.Enabled = false
 	end
