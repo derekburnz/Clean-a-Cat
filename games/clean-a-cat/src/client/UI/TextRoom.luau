@@ -215,7 +215,11 @@ local function follow(piece: Instance)
 	end)
 	listen(words:GetPropertyChangedSignal("AbsoluteSize"), function()
 		if words.AbsoluteSize ~= entry.box and entry.looks < MOST_LOOKS then
-			entry.looks += 1
+			if not later[words] then
+				-- one look for every change before it: a window that pops open changes the box on each frame, which
+				-- used up the looks before it stood still
+				entry.looks += 1
+			end
 			lookLater(words)
 		end
 	end)
