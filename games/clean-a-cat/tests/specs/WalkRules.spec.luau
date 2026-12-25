@@ -314,6 +314,14 @@ return function()
 			expect(#WalkRules.route(kerb, nil, nil, door, mat)).to.equal(3)
 		end)
 
+		it("(firstSooner) starts on the pavement only until a spa has served somebody", function()
+			local LiveFlags = require(game:GetService("ReplicatedStorage").Shared.LiveFlags)
+			expect(LiveFlags.OFF_BY_DEFAULT[WalkRules.NEAR_FLAG]).to.equal(true)
+			expect(WalkRules.startsNear(nil)).to.equal(false)
+			expect(WalkRules.startsNear(0)).to.equal(true)
+			expect(WalkRules.startsNear(1)).to.equal(false)
+		end)
+
 		it("walks every leg at one pace", function()
 			local points = { Vector3.new(0, 0, 0), Vector3.new(10, 0, 0), Vector3.new(10, 0, 30) }
 			expect(near(WalkRules.routeDistance(points), 40)).to.equal(true)

@@ -17,7 +17,7 @@ local BellIntroRules = {}
 BellIntroRules.FLAG = "bellIntro"
 BellIntroRules.ATTRIBUTE = "BellIntro"
 BellIntroRules.REMOTE = "BellIntroSeen"
-BellIntroRules.SECONDS = 4 -- the whole scene; the Skip bar fills over this
+BellIntroRules.SECONDS = 4 -- the way in and the look; the Skip bar fills over this (introQuick: QUICK_TIMES)
 BellIntroRules.TAP_AFTER = 0 -- Skip works at once: nobody is ever stuck behind the scene
 BellIntroRules.SHOW_SPOT_SECONDS = 0.6 -- the camera's glide in and out (WashCamera's own ease)
 BellIntroRules.WAIT_MAX = 60 -- seconds the client waits for calm before it gives up until the next join
@@ -35,6 +35,18 @@ BellIntroRules.WASH_FLAG = "introNoWash"
 BellIntroRules.DOOR_FLAG = "introDoorCat"
 BellIntroRules.QUESTS_FIRST = 2 -- main quests claimed before the intro
 BellIntroRules.OPENING_DONE = 2 -- SudsRules.DONE: washed and named, the opening is over
+
+-- (switch introQuick, issue 4578; Derek, 2026-12-25: "make the scene where it shows the town much faster like a quick
+-- 2 seconds") The scene's times in seconds. `glide` is the way in and is part of `look`, the time until the way out
+-- starts (the Skip bar fills over it); `out` is the way back. The whole scene is look + out: 2 quick, 4.5 before.
+export type Times = { glide: number, look: number, out: number }
+BellIntroRules.QUICK_FLAG = "introQuick"
+BellIntroRules.TIMES = { glide = 0.8, look = BellIntroRules.SECONDS, out = 0.5 } :: Times
+BellIntroRules.QUICK_TIMES = { glide = 0.4, look = 1.65, out = 0.35 } :: Times
+
+function BellIntroRules.times(quick: boolean): Times
+	return if quick then BellIntroRules.QUICK_TIMES else BellIntroRules.TIMES
+end
 
 -- Whether the server owes the intro: `on` the switch, `running` the event, `suds` the save's opening stage, `bells`
 -- the bells held and `seen` the save's bellsIntro mark.
@@ -114,17 +126,17 @@ function BellIntroRules.settled(since: number): boolean
 	return since >= BellIntroRules.AFTER_RESULTS
 end
 
--- How full the Skip bar is, 0 to 1, `elapsed` seconds into the scene.
-function BellIntroRules.fill(elapsed: number): number
+-- How full the Skip bar is, 0 to 1, `elapsed` seconds into a scene whose look lasts `look` seconds.
+function BellIntroRules.fill(elapsed: number, look: number): number
 	if elapsed ~= elapsed or elapsed <= 0 then
 		return 0
 	end
-	return math.min(elapsed / BellIntroRules.SECONDS, 1)
+	return math.min(elapsed / look, 1)
 end
 
--- Whether the scene is over: its time is up.
-function BellIntroRules.over(elapsed: number): boolean
-	return elapsed == elapsed and elapsed >= BellIntroRules.SECONDS
+-- Whether the look is over and the camera starts back.
+function BellIntroRules.over(elapsed: number, look: number): boolean
+	return elapsed == elapsed and elapsed >= look
 end
 
 -- The scene's words, kept short and beside pictures: bell, then Snow Globe.
