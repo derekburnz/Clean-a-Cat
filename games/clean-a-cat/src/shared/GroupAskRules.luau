@@ -18,6 +18,7 @@
 local CheckinRules = require(script.Parent:WaitForChild("CheckinRules"))
 local CrateRules = require(script.Parent:WaitForChild("CrateRules"))
 local GiftRules = require(script.Parent:WaitForChild("GiftRules"))
+local GroupCratesRules = require(script.Parent:WaitForChild("GroupCratesRules"))
 local GuideRules = require(script.Parent:WaitForChild("GuideRules"))
 local StarterRules = require(script.Parent:WaitForChild("StarterRules"))
 
@@ -34,10 +35,20 @@ GroupAskRules.BOOST_SECONDS = CheckinRules.LUCKY_SECONDS
 GroupAskRules.LOOKS = table.freeze({ 5, 15, 35, 65, 95 }) :: { number } -- seconds after a join the server looks again
 GroupAskRules.JOINED = "joined" -- VerifyGroup's argument when the prompt said the player is in the group
 GroupAskRules.THANKS = "Thanks for joining! Your gift is on its way"
+GroupAskRules.NOT_YET = "Not in the group yet" -- (issue 4562) an error or a request still to be accepted
 GroupAskRules.BOOST_LINE = "2x coins"
 
 GroupAskRules.FUNNEL = "group_v1"
 GroupAskRules.STEPS = table.freeze({ "shown", "tapped", "joined" }) :: { string }
+
+-- The switches the tile's words read (GroupCratesRules.count and boosts).
+GroupAskRules.WORD_FLAGS = table.freeze({
+	GroupCratesRules.FLAG,
+	CrateRules.GIFT_FLAG,
+	CheckinRules.FLAG,
+	CheckinRules.PLUS_FLAG,
+	CheckinRules.BEST_FLAG,
+}) :: { string }
 
 type IsOn = (flag: string) -> boolean
 
