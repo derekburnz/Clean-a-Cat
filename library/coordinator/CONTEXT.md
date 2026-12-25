@@ -69,6 +69,7 @@ Derek, 2026-12-24: "go ahead with all your recommendations and make assumptions 
 - Each thread takes its own pick and writes its assumptions in the PR and its end report. Nobody asks him anything and no post waits on him.
 - Live stays put while it is frozen (`rules.md` section 5); merges go to dev. A goodnight is not his word for live. No restart either way.
 - One morning post, very short: what went live, what is done, what is parked for him (each with a pick).
+- **The morning post comes from the night report, not from memory** (issue 4556). At his first message of the day or 7 AM ET, whichever is first, start the routine job "Night report" (skill `routine-upkeep` section 7). Start again, the same hour, each issue it lists as cut off and whose thread is not working.
 - The coordinator's reading, not his words: his hard limits still hold while he sleeps (no server restart, no passwords or codes, the store title, Bright Data, his own uploads and store settings). Such a step is parked for the morning post and the rest goes on.
 
 ## Known traps

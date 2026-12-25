@@ -413,6 +413,11 @@ jobs:
         working-directory: ${{ github.workspace }}
         run: python3 -I "$GAME_DIR/tools/opencloud/health.py" --selftest
 
+      # Issue 4556: the morning report may call work cut off only when it is, and never leaves a part out.
+      - name: Night report self test
+        working-directory: ${{ github.workspace }}
+        run: python3 -I "$GAME_DIR/tools/night-report.py" --selftest
+
       # Issue 4361: GitHub refuses a label with a description over 100 characters, which turned repo-labels red on
       # main after the merge.
       - name: The labels file is one GitHub takes
