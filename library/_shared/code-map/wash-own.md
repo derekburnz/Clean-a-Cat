@@ -1,0 +1,1 @@
+- What a wash keeps with its cat after a Give up, and the brush and soap read as a cat goes into the tub (washOwn, issue 4428): `shared/WashOwnRules.luau`, `server/Services/SpaService.luau` (loadWash, sendCat, takeFromCounter, onCatBack); switch file `shared/LiveFlagSwitches/washOwn.luau`.

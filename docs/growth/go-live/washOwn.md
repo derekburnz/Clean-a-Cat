@@ -1,0 +1,1 @@
+- `washOwn` (issue 4428; a cat taken after a Give up starts with its own wash clock and hidden mark, and a brush bought or a soap readied works on the very next cat): needs nothing. Server only. May go live with the next live push.

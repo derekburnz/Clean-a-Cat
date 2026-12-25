@@ -296,7 +296,7 @@ end
 -- done too soon") After a take the line steps up STEP_UP_DELAY later. A put back after that drew the returning
 -- customer at their place at once, inside the one who had stepped up into it. With backClear the others step back at
 -- once and the returning customer is drawn when their place is clear: BACK_CLEAR studs from everyone walking away.
-CounterRules.BACK_FLAG = "backClear"
+CounterRules.BACK_CLEAR_FLAG = "backClear" -- (issue 4428) was BACK_FLAG too, which hid catBack's
 CounterRules.BACK_CLEAR = 2 -- studs, flat: two customers' middles this far apart never overlap
 CounterRules.BACK_MAX = 2.5 -- seconds the returning customer waits at most
 CounterRules.BACK_STEP = 0.05 -- seconds between the moments backWait looks at
