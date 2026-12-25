@@ -569,6 +569,9 @@ local TAGS: { [string]: string } = {
 }
 StoreTabRules.TAGS = table.freeze(TAGS)
 
+-- (shopTrue, issue 4366) the Shop's cards ask `isOn` for the tag, so it matches the card's line
+StoreTabRules.TRUE_FLAG = "shopTrue"
+
 function StoreTabRules.tagOf(key: string, isOn: IsOn?): string?
 	local tag = TAGS[key]
 	if tag and key == "GoldenSponge" then
