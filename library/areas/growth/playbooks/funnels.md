@@ -109,6 +109,12 @@ Steps 26 and on count only once the first customer's wash is paid (step 25, issu
 
 `playtime_v3`: one run per brand new save, field 1 the device: joined, moved, then 30 s, 1, 2, 3, 4, 5, 10, 15 and 30 minutes, 1, 2, 3, 6 and 12 hours of play, every session counted. A player who never moves stays at joined.
 
+**When players leave: `visit_v1`** (switch `visitFunnel`, issue 4532; Derek, 2026-12-25: "make a funnel for time checking when players leave"). One run per visit, new and returning players alike. Rules in `VisitFunnelRules`, sent by `VisitFunnelService`. Nine funnels of Roblox's ten a day with it: a tenth is the last one that fits.
+- Steps: joined, stayed_1m to stayed_10m one minute at a time, stayed_15m, stayed_20m, stayed_30m, stayed_1h. The drop before a step is the visits that ended in that stretch: a drop at stayed_4m is players who left between minutes 3 and 4.
+- Fields: 1 the device, 2 `first_session` or `later_session`, 3 the ad campaign's word (`adWord`). Read `first_session` alone for the ads: later visits are longer.
+- `playtime_v3` adds up all the visits of a new save; `visit_v1` starts at zero each time. Use `visit_v1` for when they leave, `playtime_v3` for how much they play in all.
+- A server closing (a publish with a restart, an update by Roblox) ends its visits too and looks like players leaving: leave that hour out. The minutes 10 to 15, 15 to 20, 20 to 30 and 30 to 60 are longer stretches, so a bigger drop there is normal.
+
 Side events with it: `step_time` (value the seconds played to reach each onboarding_v3 step, field the step), `stuck` (no new step for 30 s in the first 5 minutes: value the step number, fields the step and the device), `quit_point` (a first session's last step as the player leaves, same fields; replaces left_at and left_at_v2).
 
 ## Reading a funnel
@@ -158,6 +164,8 @@ How to read it: the drop from one step to the next is the players who stopped on
 What counts: a goal is done when the card moves past it. A goal passed without being asked (its switch off) counts with the next goal done, so it shows no drop of its own. Only saves still on their first goal when the switch goes on start the funnel. What happens before the goal card is `onboarding_v3`. A goal added, removed or moved turns the spec red: give the new list a new name once this one has sent on live.
 
 **goals_v2** (switch `shampooEarly`, issue 4293) takes over while that switch is on: 28 steps, the same reading, in the new order (5 buy_bubble_shampoo, 6 use_bubble_shampoo, then the builds) and without the goals taken off the track. Nine funnels of ten with it. A save that started goals_v1 never enters it, so compare the two by day of first join.
+
+Its steps, checked against the goals players get on 2026-12-25 (issue 4533; `ShampooEarly.spec.luau` goes red when they part): 1 first_goal_shown, 2 wash_first_cats, 3 hire_jo, 4 open_play_gift, 5 buy_bubble_shampoo, 6 use_bubble_shampoo, 7 buy_bubble_soap, 8 build_second_tub, 9 claim_check_in_gift, 10 claim_index_reward, 11 open_a_crate, 12 give_jo_a_pet, 13 visit_market, 14 build_waiting_chairs, 15 build_wood_counter, 16 open_more_crates, 17 find_your_gift, 18 level_up_jo, 19 reach_spa_level_2, 20 open_cat_hotel, 21 build_third_tub, 22 hire_sam, 23 wash_more_cats, 24 upgrade_counter, 25 upgrade_seats, 26 reach_spa_level_3, 27 build_fourth_tub, 28 start_garden. `goals_v1` is the old order and gets no new players: in Creator Hub pick `goals_v2`.
 
 **claim_wait** (switch `claimWait`, issue 4486) says why a quest is not counted. One custom event a finished main quest: value the seconds it waited in that visit, field 1 the quest's id, field 2 `claimed` or `left`. Many `left` on `wash1` are players who quit with the first Claim in front of them; a high average on `claimed` is a Claim that is not seen.
 

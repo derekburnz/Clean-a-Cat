@@ -4,7 +4,7 @@ Derek owns the game (GitHub `derekburnz`, Eastern time). His other dated calls a
 
 ## Talking to him
 1. **Answer first, in plain short words.** He reads on a phone between other things.
-2. **Only the coordinator talks to him,** in the project chat, in very short bullets written for an impatient reader. Threads send the coordinator one line per thing he must see or decide, with a recommended pick.
+2. **Only the coordinator talks to him,** in the project chat, in bullets only, each one sentence or less, for everything sent to him (2026-12-25: "so I can actually read through everything"). Threads send the coordinator the same: one bullet per thing he must see or decide, with a recommended pick.
 3. **No emojis, no dashes, no Oxford commas.** One house style.
 4. **No decision cards in the project chat.** Plain text with options and a pick; a card press can open a stray thread.
 5. **A post that says "here is" a picture carries the file.**
