@@ -18,7 +18,8 @@ TYPES=globalTypes.None.d.luau
 LSP_VERSION=$(luau-lsp --version | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -n 1)
 if [ ! -f "$TYPES" ] || [ "$(cat .types-version 2>/dev/null)" != "$LSP_VERSION" ]; then
   echo "Downloading Roblox API types for luau-lsp $LSP_VERSION (once per version)..."
-  curl -fsSL -o "$TYPES" "https://raw.githubusercontent.com/JohnnyMorganz/luau-lsp/$LSP_VERSION/scripts/globalTypes.None.d.luau"
+  # tries again for about a minute when GitHub is busy (issue 4504)
+  curl -fsSL --retry 6 --retry-delay 10 --retry-all-errors -o "$TYPES" "https://raw.githubusercontent.com/JohnnyMorganz/luau-lsp/$LSP_VERSION/scripts/globalTypes.None.d.luau"
   echo "$LSP_VERSION" > .types-version
 fi
 

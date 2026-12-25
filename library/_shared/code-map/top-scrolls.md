@@ -1,0 +1,1 @@
+- Snow Globe and Winter Bells top line scrolls away on phones (topScrolls, issue 4591): `client/UI/TopScroll.luau` (when), `client/UI/GachaWindow.luau` and `client/UI/EventBoothWindow.luau` (clearTop drawn into the list); switch file `shared/LiveFlagSwitches/topScrolls.luau`; gate scene `tools/cloudcheck/uigate-scenes/TopScrolls.luau`.
