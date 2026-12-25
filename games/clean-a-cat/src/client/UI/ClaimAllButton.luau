@@ -219,7 +219,7 @@ function ClaimAllButton.drawThin(
 	face.BackgroundTransparency = 0
 	face.BackgroundColor3 = b.BackgroundColor3
 	for _, piece in b:GetChildren() do
-		if piece ~= face then
+		if piece.Name ~= "Face" then
 			piece.Parent = face
 		end
 	end
