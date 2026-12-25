@@ -341,7 +341,8 @@ Remotes.ServerToClient = {
 	"HelperOwner", -- (what: "take" | "back", id: one of WorkerRules.IDS, a: number, kind: string)  "take": that helper
 	-- takes the customer at line place a (as shown) and they go to wait; "back": that helper's wash is done and the cat
 	-- is carried back in a seconds, so its waiting customer takes it home. Owner only (switch helperWait, issue 2893)
-	"CodeResult", -- (ok: boolean?, icon: string?, used: { { code, icon } }, why: string?)  the answer to RedeemCode: true
+	"CodeResult", -- (ok: boolean?, icon: string?, used: { { code, icon, amount?, name? } }, why: string?, got: string?)
+	-- (switch codeRewards: got is what a true answer paid, in words)  the answer to RedeemCode: true
 	-- and the reward's picture, or false (wrong, ended, used and too fast look the same unless switch codeWhy, which
 	-- adds why: one of CodeRules.WHY); nil with the used list alone when the save loads. To that player only (codes)
 	"DecorCrateOpened", -- (piece: a DecorCrateRules piece id or "coins", pool: string)  the Decor Crate the player opened,
