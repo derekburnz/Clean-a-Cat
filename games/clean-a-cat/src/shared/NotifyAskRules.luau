@@ -125,6 +125,28 @@ function NotifyAskRules.dueEvent(session: number, asked: boolean): boolean
 	return not asked and session == session and session >= NotifyAskRules.EVENT_AT
 end
 
+-- With the switch askAfter3 (issue 4577, Derek 2026-12-25: "Don't ask for reminder popup (turn on noti's) within first
+-- 3 minutes"): whichever ask the other switches pick, none is due before SESSION_AT of this visit, for new and
+-- returning players. The bells a player taps themselves are not asks and stay as they are. The group tile (GroupAskRules)
+-- comes at about 2:45, so the ask also stays away for TILE_GAP seconds after the tile first came on screen. Turning
+-- askAfter3 off puts back each ask's own time (the rollback).
+NotifyAskRules.AFTER3_FLAG = "askAfter3"
+NotifyAskRules.TILE_GAP = 30 -- seconds
+
+-- askAfter3: whether it is too early for any ask, `session` seconds into this visit.
+function NotifyAskRules.tooEarly(session: number, isOn: (flag: string) -> boolean): boolean
+	return isOn(NotifyAskRules.AFTER3_FLAG) and not (session >= NotifyAskRules.SESSION_AT)
+end
+
+-- askAfter3: the seconds the ask still waits when the group tile first came on screen `since` seconds ago (nil: not
+-- this visit); 0 when it may come now.
+function NotifyAskRules.tileWait(since: number?, isOn: (flag: string) -> boolean): number
+	if since == nil or not isOn(NotifyAskRules.AFTER3_FLAG) then
+		return 0
+	end
+	return math.max(0, NotifyAskRules.TILE_GAP - since)
+end
+
 -- The bubble for the switches: notifyAsk3's words and bell when it is on (the honest line with notifyAskTrue), else
 -- notifyAsk's.
 function NotifyAskRules.bubble(isOn: (flag: string) -> boolean): BubbleRules.Bubble
