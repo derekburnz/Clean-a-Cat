@@ -1454,6 +1454,7 @@ local function cratesBeside(
 	local headRow = p.leftHead:FindFirstChildOfClass("UIListLayout") :: UIListLayout?
 	if headRow then
 		headRow.VerticalAlignment = if row
+				or (p.fuseAll.Visible and LiveFlags.isOn("menuTidy"))
 			then Enum.VerticalAlignment.Center
 			else Enum.VerticalAlignment.Bottom
 	end
@@ -1576,6 +1577,10 @@ function PetsWindow.redraw()
 		p.fuseAllWords.TextSize = s.say
 		p.leftHead.Size = UDim2.new(1, 0, 0, leftHeadH)
 		p.leftNote.Visible = false
+		local headRow = p.leftHead:FindFirstChildOfClass("UIListLayout") :: UIListLayout?
+		if headRow and LiveFlags.isOn("menuTidy") then
+			headRow.VerticalAlignment = Enum.VerticalAlignment.Center -- (menuTidy, issue 4372) the title level with it
+		end
 		-- too narrow for the title and the button (a small phone): the button wins, the tiles say they are pets
 		p.leftTitle.Visible = measure(p.leftTitle.Text, s.headText) * 1.15 + 10 + fuseW <= leftW - 8
 	end

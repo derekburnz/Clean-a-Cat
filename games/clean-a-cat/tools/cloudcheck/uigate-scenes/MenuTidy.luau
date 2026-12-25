@@ -5,6 +5,8 @@
 -- (tablet and PC), a number drawn over its label (Profile), a reward line past its room (Index, phones), "safe" cut
 -- (Expeditions, the smallest phone), an empty Pets window with no picture, the last row of an expedition's card over its
 -- foot, "Expeditions full" over its button, and a helper's empty note cut beside two boxes (all the smallest phone).
+-- Also the "Start over?" confirm over the window's X and still up at the next open, and "Your pets" not level with
+-- Fuse all (tablet and PC).
 -- The Big ones are drawn with Roblox's largest text.
 local h = ...
 
@@ -484,6 +486,75 @@ return {
 			end,
 		},
 		{
+			-- the window's X stands whole over the Reset save confirm, and a window closed with it up opens without it
+			"MenuTidyStartOver",
+			function()
+				on({
+					"settingsCard",
+					"settingsGrid",
+					"settingsEdges",
+					"resetAnyone",
+					"windowRoom",
+					"shortText",
+				})
+				local settings =
+					h.UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.Settings")
+				h.UI.setCanReset(true)
+				local window = open("Settings")
+				settings.showResetConfirm(true)
+				h.UIShim.advance(0.3)
+				local panel = window:FindFirstChild("ResetConfirm", true)
+				h.UI.close("Settings")
+				h.UIShim.advance(0.3)
+				open("Settings")
+				if panel.Visible then
+					settings.showResetConfirm(false)
+					h.UI.setCanReset(false)
+					error('MenuTidyStartOver: Settings opens on "Start over?" after a close', 0)
+				end
+				settings.showResetConfirm(true)
+				h.UIShim.advance(0.3)
+				if panel.Parent.Close.ZIndex <= panel.ZIndex then
+					error("MenuTidyStartOver: the confirm covers the window's X", 0)
+				end
+			end,
+		},
+		{
+			-- the title "Your pets" level with Fuse all beside it
+			"MenuTidyFuseRow",
+			function()
+				on({
+					"petsWindow",
+					"petsTidy",
+					"petSingles",
+					"fuseShow",
+					"fuseSoft",
+					"fuseAll",
+					"crateBeside",
+				})
+				h.UI.setPets({
+					{ id = 1, kind = "Dragon", star = 1 },
+					{ id = 2, kind = "Dragon", star = 1 },
+					{ id = 3, kind = "Dragon", star = 1 },
+				}, {}, false)
+				local head = open("Pets"):FindFirstChild("FuseAll", true).Parent
+				local function middle(piece)
+					return piece.AbsolutePosition.Y + piece.AbsoluteSize.Y / 2
+				end
+				if
+					head.Title.Visible
+					and math.abs(middle(head.Title) - middle(head.FuseAll)) > 1.5
+				then
+					error(
+						`MenuTidyFuseRow: the title's middle {middle(head.Title)} is not the button's {middle(
+							head.FuseAll
+						)}`,
+						0
+					)
+				end
+			end,
+		},
+		{
 			-- Roblox's largest text: the Fuse pill stands under the pet's bonuses, not on them
 			"MenuTidyBigPets",
 			function()
@@ -523,6 +594,10 @@ return {
 	close = function()
 		GuiService.PreferredTextSize = TEXT
 		h.UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.GlobeOpen").clear()
+		h.UIShim
+			.require("StarterPlayer.StarterPlayerScripts.Client.UI.Settings")
+			.showResetConfirm(false)
+		h.UI.setCanReset(false)
 		if opened then
 			h.UI.close(opened)
 			opened = nil

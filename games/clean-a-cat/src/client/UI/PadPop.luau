@@ -47,7 +47,7 @@ local function pressed(
 		else Enum.ContextActionResult.Pass
 end
 
-local function select(button: GuiObject)
+local function choose(button: GuiObject)
 	pcall(function()
 		GuiService.SelectedObject = button
 	end)
@@ -84,7 +84,7 @@ function PadPop.open(pop: GuiObject, first: GuiObject, back: () -> ())
 	pop.SelectionBehaviorDown = Enum.SelectionBehavior.Stop
 	pop.SelectionBehaviorLeft = Enum.SelectionBehavior.Stop
 	pop.SelectionBehaviorRight = Enum.SelectionBehavior.Stop
-	select(first)
+	choose(first)
 end
 
 function PadPop.close(pop: GuiObject, to: GuiObject?)
@@ -94,7 +94,7 @@ function PadPop.close(pop: GuiObject, to: GuiObject?)
 	up, goBack = nil, nil
 	ContextActionService:UnbindAction(PadPop.ACTION)
 	if to and showing(to) and Comfort.input() == Enum.PreferredInput.Gamepad then
-		select(to)
+		choose(to)
 	end
 end
 
