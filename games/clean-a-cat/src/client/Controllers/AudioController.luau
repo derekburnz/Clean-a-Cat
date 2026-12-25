@@ -7,6 +7,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Audio = require(script.Parent.Parent:WaitForChild("Audio"))
 local CueRules = require(script.Parent.Parent:WaitForChild("Audio"):WaitForChild("CueRules"))
+local SoundTidy = require(script.Parent.Parent:WaitForChild("Audio"):WaitForChild("SoundTidy"))
 
 local AudioController = {}
 
@@ -17,6 +18,7 @@ local function photoFxPlaying(): boolean
 end
 
 local MUSIC_FLAG = "spaMusic"
+local VISITS_ATTRIBUTE = "Visits" -- StarterRules.VISITS_ATTRIBUTE: set once the player's save is in
 local UI_SOUNDS_FLAG = "uiSounds" -- issue 800: window and More tray open and close sounds
 
 -- The collar piece on a named Suds: any Model or part whose name ends in "_Collar" (the naming clones the clean
@@ -56,18 +58,12 @@ local function stopRinse()
 	end
 end
 
--- Moment name -> handler. Payloads follow Shared.Moments: the cat first, then the moment's values.
--- With helperPopups and helperPopFx on, the owner's own helper finishing a cat sounds once, as the popup's coinPop.
 -- True when `cat` is in the local player's own plot (Workspace.SpaPlots.Plot<slot>).
-local function ownCoinPop(cat: any): boolean
+local function inOwnPlot(cat: any): boolean
 	if typeof(cat) ~= "Instance" then
 		return false
 	end
 	local shared = ReplicatedStorage:WaitForChild("Shared")
-	local LiveFlags = require(shared:WaitForChild("LiveFlags")) :: any
-	if not (LiveFlags.isOn("helperPopups") and LiveFlags.isOn("helperPopFx")) then
-		return false
-	end
 	local SpaLayout = require(shared:WaitForChild("SpaLayout")) :: any
 	local ok, slot = pcall(SpaLayout.slotOf, Players.LocalPlayer)
 	if not ok or type(slot) ~= "number" then
@@ -78,6 +74,43 @@ local function ownCoinPop(cat: any): boolean
 	return plot ~= nil and (cat :: Instance):IsDescendantOf(plot)
 end
 
+-- With helperPopups and helperPopFx on, the owner's own helper finishing a cat sounds once, as the popup's coinPop.
+-- (soundTidy, issue 4394) Another player's helper makes no sound here: the ding has no place in the world.
+local function hearsHelper(cat: any): boolean
+	local shared = ReplicatedStorage:WaitForChild("Shared")
+	local LiveFlags = require(shared:WaitForChild("LiveFlags")) :: any
+	local own = inOwnPlot(cat)
+	if own and LiveFlags.isOn("helperPopups") and LiveFlags.isOn("helperPopFx") then
+		return false -- the owner hears HelperPopupController's coinPop instead (issue 801)
+	end
+	return SoundTidy.hearsHelper(LiveFlags.isOn(SoundTidy.FLAG), own)
+end
+
+-- (soundTidy) No song until the player's saved settings are in, or the save is in and holds none.
+local settingsIn = false
+local function holdMusicForSettings(LiveFlags: any)
+	Audio.holdMusic(true)
+	task.spawn(function()
+		local began = os.clock()
+		LiveFlags.waitForRead()
+		local saveAt: number? = nil
+		while LiveFlags.isOn(SoundTidy.FLAG) do
+			local now = os.clock()
+			if saveAt == nil and Players.LocalPlayer:GetAttribute(VISITS_ATTRIBUTE) ~= nil then
+				saveAt = now
+			end
+			local kept = LiveFlags.isOn("settingsCard") and LiveFlags.isOn("saveSettings")
+			local saveInFor = if saveAt then now - saveAt else nil
+			if SoundTidy.musicReady(kept, settingsIn, saveInFor, now - began) then
+				break
+			end
+			task.wait(SoundTidy.POLL)
+		end
+		Audio.holdMusic(false)
+	end)
+end
+
+-- Moment name -> handler. Payloads follow Shared.Moments: the cat first, then the moment's values.
 local HANDLERS: { [string]: (...any) -> () } = {
 	ScrubStart = function(cat: any)
 		if scrub then
@@ -201,10 +234,9 @@ local HANDLERS: { [string]: (...any) -> () } = {
 		Audio.play("starUp")
 	end,
 	WorkerFinished = function(cat: any)
-		if ownCoinPop(cat) then
-			return -- the owner hears HelperPopupController's coinPop for their own helpers instead (issue 801)
+		if hearsHelper(cat) then
+			Audio.play("workerDone", { at = at(cat) })
 		end
-		Audio.play("workerDone", { at = at(cat) })
 	end,
 	BuildFinished = function(build: any)
 		Audio.play("buildDone", { at = at(build) })
@@ -241,14 +273,21 @@ local function tryBind(module: Instance)
 	end
 end
 
-function AudioController.Init(_controllers: { [string]: any })
+function AudioController.Init(controllers: { [string]: any })
 	Audio.start()
+	local settings = controllers.SettingsController
+	if settings then
+		settings.onLoaded(function()
+			settingsIn = true
+		end)
+	end
 end
 
 function AudioController.Start()
 	local shared = ReplicatedStorage:WaitForChild("Shared")
 	-- the spa songs play only while the spaMusic switch is on (issue 529), with the off switch as instant rollback
 	local LiveFlags = require(shared:WaitForChild("LiveFlags")) :: any
+	holdMusicForSettings(LiveFlags)
 	Audio.allowMusic(LiveFlags.isOn(MUSIC_FLAG))
 	Audio.applySettings({ music = true, sound = true }) -- the start-up default; SettingsController owns it after
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. MUSIC_FLAG)
@@ -287,6 +326,15 @@ function AudioController.Start()
 	local UiSounds =
 		require(script.Parent.Parent:WaitForChild("Audio"):WaitForChild("UiSounds")) :: any
 	local UI = require(script.Parent.Parent:WaitForChild("UI")) :: any
+	UI.onSettingsChanged(function()
+		settingsIn = true -- the player moved a slider: their own choice, nothing to wait for
+	end)
+	SoundTidy.start(function(): boolean
+		return LiveFlags.isOn(SoundTidy.FLAG)
+	end, function(fn: () -> ())
+		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. SoundTidy.FLAG)
+			:Connect(fn)
+	end)
 	UiSounds.start(UI, function(): boolean
 		return LiveFlags.isOn(UI_SOUNDS_FLAG)
 	end, function(): boolean

@@ -20,7 +20,7 @@ Moments are the shared list in issue #3. Source: **synth** means made by `assets
 | purr | CatFluffed | Sfx | short content purr, about 1.5 s | library | CleanACat_Sfx_Purr_1..2 (ported from the library's purr code into make_sfx.py) | 0.5 | 0.95 to 1.05 | 1.0 | 1 | no | uploaded to the group 2026-11-24, gate PASS |
 | bowPop | BowChosen | Sfx | light round pop | synth | CleanACat_Sfx_BowPop | 0.5 | 0.95 to 1.05 | 0.15 | 1 | no | uploaded to the group 2026-11-24, gate PASS |
 | camera | PhotoTaken | Ui | soft double shutter click | synth | CleanACat_Ui_Camera | 0.5 | 1.0 | 0.3 | 1 | no | uploaded to the group 2026-11-24, gate PASS |
-| uiClick | not played: every HUD tap already opens a window or the tray, so a click on top would be noise (#800) | Ui | short soft tick | synth | CleanACat_Ui_Click | 0.4 | 0.98 to 1.02 | 0.05 | 2 | yes | uploaded to the group 2026-11-24, gate PASS |
+| uiClick | no HUD tap plays it (#800); the photo beat's ticks, and the recap's Claim! only while tapSound or soundTidy is off (issue 4394) | Ui | short soft tick | synth | CleanACat_Ui_Click | 0.4 | 0.98 to 1.02 | 0.05 | 2 | yes | uploaded to the group 2026-11-24, gate PASS |
 | uiOpen | a window or the More tray opens (Audio/UiSounds, switch uiSounds, #800) | Ui | short soft rising pop | owner's Cat Cafe | CleanACat_Ui_Open (0.16 s) | 0.3 | 0.98 to 1.02 | 0.08 | 1 | yes | uploaded to the group 2026-11-26 (run 45894473203), gate PASS |
 | uiClose | the last window or the More tray closes; an open in the same 0.03 s wins (#800) | Ui | short soft falling pop | owner's Cat Cafe | CleanACat_Ui_Close (0.16 s) | 0.25 | 0.98 to 1.02 | 0.08 | 1 | yes | uploaded to the group 2026-11-26 (run 45894473203), gate PASS |
 | giftClaim | a Free Reward or the gift pet is claimed, after the server confirms it and only after a tap on the card (Effects/ClaimFx, switch claimFx, #802) | Ui | soft bright claim chime | owner's Cat Cafe | CleanACat_Sfx_GiftClaim (1.05 s) | 0.45 | - | 0.5 | 1 | no | uploaded to the group 2026-11-26 (run 45894473203), gate PASS |
@@ -53,7 +53,7 @@ Moments are the shared list in issue #3. Source: **synth** means made by `assets
 | crateOpen | CrateOpened (tap to open; Moment to come) | Sfx | a soft wooden knock, a puff of air and a short rising sparkle; the same for every pet, no near-miss build-up | synth | CleanACat_Sfx_CrateOpen (0.9 s) | 0.5 | - | 0.5 | 1 | no | uploaded to the group 2026-11-25, gate PASS; waits on the Moment |
 | petReveal | PetRevealed (Moment to come) | Sfx | a warm major chord blooming up with a shimmer; one sound for every rarity | synth | CleanACat_Sfx_PetReveal (1.5 s) | 0.5 | - | 0.8 | 1 | no | uploaded to the group 2026-11-25, gate PASS; waits on the Moment |
 | starUp | PetStarUp (three pets fuse; Moment to come) | Sfx | a soft rising swirl, a quick four-note climb and one bright held bell | synth | CleanACat_Sfx_StarUp (1.3 s) | 0.5 | - | 0.8 | 1 | no | uploaded to the group 2026-11-25, gate PASS; waits on the Moment |
-| workerDone | WorkerFinished (Moment to come) | Sfx (3D at the cat) | one small soft ding and a bubble, quieter than the player's own reveal | synth | CleanACat_Sfx_WorkerDone (0.5 s) | 0.3 | 0.97 to 1.03 | 0.6 | 1 | no | uploaded to the group 2026-11-25, gate PASS; waits on the Moment |
+| workerDone | WorkerFinished; the player's own spa only with soundTidy (issue 4394), and there coinPop takes its place while helperPopFx is on | Sfx (2D) | one small soft ding and a bubble, quieter than the player's own reveal | synth | CleanACat_Sfx_WorkerDone (0.5 s) | 0.3 | 0.97 to 1.03 | 0.6 | 1 | no | uploaded to the group 2026-11-25, gate PASS; waits on the Moment |
 | buildDone | BuildFinished (Moment to come) | Sfx (3D at the build) | two soft mallet taps, then a warm rising chord with a shimmer | synth | CleanACat_Sfx_BuildDone (1.4 s) | 0.5 | - | 1.0 | 1 | no | uploaded to the group 2026-11-25, gate PASS; waits on the Moment |
 | questDone | QuestDone (Moment to come) | Ui | a small happy two-note ta-da with a tick of sparkle | synth | CleanACat_Ui_QuestDone (0.7 s) | 0.45 | - | 0.4 | 1 | no | uploaded to the group 2026-11-25, gate PASS; waits on the Moment |
 | checkIn | CheckInClaimed (Moment to come) | Ui | three light bell taps like coins in a jar | synth | CleanACat_Ui_CheckIn (0.8 s) | 0.45 | - | 0.5 | 1 | no | uploaded to the group 2026-11-25, gate PASS; waits on the Moment |
@@ -70,8 +70,11 @@ Moments are the shared list in issue #3. Source: **synth** means made by `assets
 
 Later, not in the first slice: coin and tip jar, builder kitten hammer, door bell, window tips.
 
+## Roblox's own character sounds
+Footsteps, jump, landing and falling come from Roblox's script in every character, not from `Cues.luau`. With soundTidy (issue 4394) `Audio/SoundTidy.luau` puts them in the Sfx group, so the Sounds slider moves and mutes them.
+
 ## Music brief
-Calm and light, like a sunny spa or a cat cafe: soft keys, plucked guitar or marimba, light brushed drums, 80 to 100 BPM, major key, no vocals. Two tracks that alternate with a 2 second crossfade so no one loop plays all session. Starts only after the player's settings are read.
+Calm and light, like a sunny spa or a cat cafe: soft keys, plucked guitar or marimba, light brushed drums, 80 to 100 BPM, major key, no vocals. Two tracks that alternate with a 2 second crossfade so no one loop plays all session. Starts only after the player's settings are read (switch soundTidy, issue 4394: `Audio.holdMusic` on a join, 20 seconds at most).
 
 Since issue 2513 (switch xmasMusic): outside the spas, four soft Christmas songs (public domain carols, our arrangements) with the same instruments and loudness. With xmasMusic or musicPlayer on, each zone's list shuffles (the default), never the same song twice in a row; walking in or out crossfades to the other list once the new place has held 1.5 s. Rules: `src/client/Audio/Playlist.luau`.
 

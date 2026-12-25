@@ -10,6 +10,7 @@
 --                                         before it at the default levels (on), so the opening's truck is
 --                                         heard from the first frame; a saved "sound off" mutes the groups
 --                                         the moment it is applied
+--   Audio.holdMusic(held)                 (soundTidy) no song starts while held: the join, until the saved settings are in
 --   Audio.play(cueId, options?)           one shot, 2D or at a BasePart / Attachment (options.at)
 --   Audio.loop(cueId, at?)                a looping cue; returns a handle with stop() and setSpeed()
 --
@@ -62,6 +63,7 @@ local rng = Random.new()
 local current: Settings = { music = true, sound = true }
 local musicSound: Sound? = nil
 local musicAllowed = false -- the spaMusic switch (AudioController); the player's own music setting comes on top
+local musicHeld = false -- (soundTidy) the saved settings are not in yet, so no song starts
 local musicTrack: string? = nil
 local musicEnded: RBXScriptConnection? = nil
 local zone: Playlist.Zone = "spa"
@@ -384,7 +386,7 @@ function Audio.applySettings(settings: Settings)
 	groups.Music.Volume = (CueRules.GROUP_VOLUME["Music"] or 0) * musicOn
 
 	local playing = musicSound
-	local wanted = settings.music and musicAllowed
+	local wanted = settings.music and musicAllowed and not musicHeld
 	if wanted and not playing then
 		playNextTrack()
 	elseif playing and not wanted then
@@ -399,6 +401,15 @@ function Audio.allowMusic(allowed: boolean)
 		return
 	end
 	musicAllowed = allowed
+	Audio.applySettings(current)
+end
+
+-- (soundTidy, issue 4394) Holds the music back until the player's saved settings are in, or lets it start.
+function Audio.holdMusic(held: boolean)
+	if musicHeld == held then
+		return
+	end
+	musicHeld = held
 	Audio.applySettings(current)
 end
 
