@@ -50,6 +50,9 @@ export const DEVSTATE_PROFILES = [
   // the #2714 QA pass checked both by hand only; the Fire 7 cut the Cat Index's claimed goal that no other size saw
   { name: 'fire7dev', width: 1024, height: 600, touch: true, inset: 58, devState: true },
   { name: 'notchdev', width: 844, height: 390, touch: true, inset: 58, sideInset: 47, devState: true },
+  // (issue 4482) the laptop in dev's switch state: every size above is a touch screen, and between 720 and 1080 px high
+  // a mouse window has the least room. The Christmas Pass's Paid row was cut there on live (issue 4476), unseen here
+  { name: 'laptopdev', width: 1366, height: 768, touch: false, inset: 58, devState: true },
 ];
 
 // Tablets (players on tablets can leave sooner than on phones), run on their own with --tablets. The
