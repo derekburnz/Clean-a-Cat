@@ -144,6 +144,86 @@ return function()
 		end)
 	end)
 
+	-- (bowRoom, issue 4492; Derek, 2026-12-25: "the bow looks weird in picture")
+	describe("BowWornRules.fit", function()
+		-- how much of the eye's box the bow's two loops cover: each half of the drawn box as an ellipse, turned with it
+		local function overEye(cat: string, bow: any, face: any): number
+			local at = BowWornPlaces.CATS[cat]
+			local box = BowWornPlaces.BOWS[bow.key]
+			local angle = math.rad(-bow.turn)
+			local cos, sin = math.cos(angle), math.sin(angle)
+			local halfX, halfY = (box[6] - box[4]) / 4, (box[7] - box[5]) / 2
+			local hit = 0
+			for i = 1, 10 do
+				for j = 1, 10 do
+					local px = at[9] + (at[11] - at[9]) * (i - 0.5) / 10
+					local py = at[10] + (at[12] - at[10]) * (j - 0.5) / 10
+					local dx = (face.x + (px - 0.5) * face.size - bow.x) / bow.size
+					local dy = (face.y + (py - 0.5) * face.size - bow.y) / bow.size
+					local bx, by = 0.5 + dx * cos - dy * sin, 0.5 + dx * sin + dy * cos
+					for side = 0, 1 do
+						local ex = (bx - box[4] - halfX * (1 + 2 * side)) / halfX
+						local ey = (by - (box[5] + box[7]) / 2) / halfY
+						if ex * ex + ey * ey < 1 then
+							hit += 1
+							break
+						end
+					end
+				end
+			end
+			return hit / 100
+		end
+
+		it("keeps the eye by the bow in sight on every cat with every bow", function()
+			local covered: { string } = {}
+			for cat in BowWornPlaces.CATS do
+				for _, bowId in everyBow() do
+					local fit = BowWornRules.fit(cat, bowId, 0.92) :: any
+					if overEye(cat, fit.bow, fit.cat) > 0.1 then
+						table.insert(covered, `{cat} {bowId}`)
+					end
+				end
+			end
+			expect(table.concat(covered, ", ")).to.equal("")
+			-- his report: the old place covers half of Toadstool's eye with the Golden bow
+			local old = BowWornRules.place("Toadstool", "BowPinkGolden", 0.92)
+			expect(overEye("Toadstool", old, { x = 0.5, y = 0.5, size = 0.92 }) > 0.4).to.equal(true)
+		end)
+		it("keeps the cat and his bow inside the tile, never much smaller", function()
+			for cat, at in BowWornPlaces.CATS do
+				for _, bowId in everyBow() do
+					local fit = BowWornRules.fit(cat, bowId, 0.92) :: any
+					local bow, face = fit.bow, fit.cat
+					expect(face.size <= 0.92 and face.size >= 0.7).to.equal(true)
+					expect(math.abs(face.y + face.size / 2 - 0.96) < 0.001).to.equal(true) -- the same bottom edge
+					local left = face.x - face.size / 2
+					expect(left + at[6] * face.size > 0.029).to.equal(true)
+					expect(left + at[8] * face.size < 0.971).to.equal(true)
+					local box = BowWornPlaces.BOWS[bow.key]
+					local cos, sin = math.cos(math.rad(bow.turn)), math.sin(math.rad(bow.turn))
+					for _, px in { box[4], box[6] } do
+						for _, py in { box[5], box[7] } do
+							local dx, dy = (px - 0.5) * bow.size, (py - 0.5) * bow.size
+							local x = bow.x + dx * cos - dy * sin
+							local y = bow.y + dx * sin + dy * cos
+							expect(x > 0.029 and x < 0.971 and y > 0.029 and y < 1).to.equal(true)
+						end
+					end
+				end
+			end
+		end)
+		it("leaves the portrait where it was when the bow already has room", function()
+			local fit = BowWornRules.fit("Bathtile", "BowPink", 0.92) :: any
+			expect(math.abs(fit.cat.x - 0.5) < 0.001).to.equal(true)
+			expect(math.abs(fit.cat.size - 0.92) < 0.001).to.equal(true)
+		end)
+		it("fits nothing for the kitten, an unknown bow or junk", function()
+			expect(BowWornRules.fit("Suds", "BowPink")).to.equal(nil)
+			expect(BowWornRules.fit("Bean", "BowPurple")).to.equal(nil)
+			expect(BowWornRules.fit(nil, nil)).to.equal(nil)
+		end)
+	end)
+
 	describe("BowWornRules.worn", function()
 		it("reads the bow id off the bow model in the cat, and nothing else", function()
 			-- stand-ins for the cat and its bow model: the cloud tests have no instances

@@ -1,0 +1,1 @@
+- `bowRoom` (issue 4492): in the result card's clean picture and the photo's print the cat moves over to make room for his bow, so it is never over an eye. Needs `bowInPictures` on. Client only, no uploads; may go live with the next live push once a cat with a head piece is seen in both pictures on dev.
