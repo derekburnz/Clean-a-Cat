@@ -235,16 +235,19 @@ jobs:
             echo "- Commit: \`$(git rev-parse HEAD)\` (to promote this to live: target live, commit this sha)"
           } >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Install Rokit
+      # A refused download is tried again inside the script (issue 4504).
+      - name: Install Rokit and the pinned toolchain (rokit.toml)
         env:
           GITHUB_PAT: ${{ github.token }}
         run: |
-          curl -fsSL https://raw.githubusercontent.com/rojo-rbx/rokit/main/scripts/install.sh | bash
-          echo "$HOME/.rokit/bin" >> "$GITHUB_PATH"
-          "$HOME/.rokit/bin/rokit" authenticate github --token "$GITHUB_PAT" --skip-verify
-
-      - name: Install the pinned toolchain (rokit.toml)
-        run: rokit install --no-trust-check
+          script="$GAME_DIR/tools/install-rokit.sh"
+          # a commit from before issue 4504 does not hold the script: take main's
+          if [ ! -f "$script" ]; then
+            git fetch --no-tags --depth=1 origin main
+            git show "FETCH_HEAD:$script" >"$RUNNER_TEMP/install-rokit.sh"
+            script="$RUNNER_TEMP/install-rokit.sh"
+          fi
+          bash "$script"
 
       - name: Build the place
         working-directory: ${{ env.GAME_DIR }}
