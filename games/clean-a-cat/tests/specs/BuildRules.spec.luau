@@ -422,6 +422,59 @@ return function()
 			expect(keep.builds.room).to.be.ok()
 		end)
 
+		it("takes Hotel Rooms 3 and 4 out while expeditions run (roomsGone, issue 4441)", function()
+			local flags = {
+				builds = true,
+				catHotel = true,
+				expansionDoor = true,
+				hotelExpeditions = true,
+				roomsGone = true,
+			}
+			local gone = switches(flags)
+			local rooms = { "HotelRoom3", "HotelRoom4" }
+			for _, id in rooms do
+				expect(BuildRules.shown(id, gone)).to.equal(false)
+				expect(table.find(BuildRules.offered(gone), id)).to.equal(nil)
+			end
+			expect(table.find(BuildRules.offered(gone), "CatHotel")).to.be.ok()
+			-- what both cost, once
+			local built = { CatHotel = true, HotelRoom3 = true, HotelRoom4 = true }
+			local coins, ids = BuildRules.oldRefund(built, {}, gone)
+			expect(coins).to.equal(3000 + 8000)
+			expect(#ids).to.equal(2)
+			local paid = { HotelRoom3 = true, HotelRoom4 = true }
+			expect(BuildRules.oldRefund(built, paid, gone)).to.equal(0)
+			-- one still building ends, so the builder is free and it is paid back too
+			local s: BuildRules.State = {
+				coins = 0,
+				stations = {},
+				builds = { room = { item = "HotelRoom3", endsAt = 99999 } },
+			}
+			expect(BuildRules.endTakenOut(s, gone)[1]).to.equal("HotelRoom3")
+			expect(s.builds.room).to.equal(nil)
+			-- the Cat Hotel's row says what it opens now
+			local BuildViewRules =
+				require(game:GetService("ReplicatedStorage").Shared.BuildViewRules)
+			local function hotelLine(isOn: (string) -> boolean): string?
+				for _, row in BuildViewRules.builds({}, {}, 0, isOn) do
+					if row.id == "CatHotel" then
+						return BuildViewRules.doesOf(row)
+					end
+				end
+				return nil
+			end
+			expect(hotelLine(gone)).to.equal(BuildViewRules.HOTEL_TRIPS_DOES)
+			-- with the switch off, or stays still booked (no expeditions), nothing changes
+			for _, off in { "roomsGone", "hotelExpeditions" } do
+				local some = table.clone(flags) :: { [string]: boolean }
+				some[off] = false
+				for _, id in rooms do
+					expect(BuildRules.shown(id, switches(some))).to.equal(true)
+				end
+				expect(BuildRules.oldRefund(built, {}, switches(some))).to.equal(0)
+			end
+		end)
+
 		it("covers the Bubble Bath and Pawdicure at their board prices", function()
 			local coins = BuildRules.oldRefund({ BubbleBath = true, Pawdicure = true }, {}, both)
 			expect(coins).to.equal(

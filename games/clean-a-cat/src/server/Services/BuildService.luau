@@ -268,10 +268,22 @@ local function refundOld(player: Player)
 	end
 	save.coins += coins
 	WalletService.show(player)
-	local text = if table.find(ids, "VipRoom")
-		then `The VIP Room has closed: {coins} coins back`
-		else `Your old stations made room for tubs: {coins} coins back`
-	NetService.notice(player, text)
+	-- (roomsGone, issue 4441) the hotel's rooms say so in their own line, also beside an old station's
+	local rooms = 0
+	for _, id in ids do
+		if HotelRules.isBuild(id) then
+			rooms += (BuildRules.item(id, LiveFlags.isOn) :: BuildRules.Item).price
+		end
+	end
+	if rooms > 0 then
+		NetService.notice(player, `Your extra hotel rooms closed: {rooms} coins back`)
+	end
+	if coins > rooms then
+		local text = if table.find(ids, "VipRoom")
+			then `The VIP Room has closed: {coins - rooms} coins back`
+			else `Your old stations made room for tubs: {coins - rooms} coins back`
+		NetService.notice(player, text)
+	end
 	Telemetry.economy(
 		player,
 		"coins",
@@ -333,9 +345,15 @@ local function finishFor(player: Player)
 		return
 	end
 	for _, id in done do
-		wearBuilt(player, id)
-		NetService.fire(player, "BuildFinished", id)
-		NetService.notice(player, TrueWordsRules.notice(`{BuildRules.ITEMS[id].name} is ready!`))
+		-- (roomsGone, issue 4441) a build that left the game while it ran or waited has no scene: refundOld says it
+		if BuildRules.shown(id, LiveFlags.isOn) then
+			wearBuilt(player, id)
+			NetService.fire(player, "BuildFinished", id)
+			NetService.notice(
+				player,
+				TrueWordsRules.notice(`{BuildRules.ITEMS[id].name} is ready!`)
+			)
+		end
 	end
 	refundOld(player) -- an old station whose build was running when the switches went on
 	StationService.refresh(player)
@@ -662,10 +680,21 @@ function BuildService.Start()
 		end
 		refundOld(player)
 	end)
-	for _, flag in { BuildRules.TUBS_FLAG, DirtRules.FLAG, "noVipRoom" } do
+	for _, flag in
+		{
+			BuildRules.TUBS_FLAG,
+			DirtRules.FLAG,
+			"noVipRoom",
+			BuildRules.ROOMS_GONE_FLAG,
+			"hotelExpeditions",
+		}
+	do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
 			:Connect(function()
 				for _, player in Players:GetPlayers() do
+					if LiveFlags.isOn(FLAG) then
+						finishFor(player) -- (roomsGone) one waiting for its tap is built first, so all is paid at once
+					end
 					refundOld(player)
 				end
 			end)

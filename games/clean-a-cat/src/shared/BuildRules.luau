@@ -49,6 +49,10 @@ export type Item = {
 BuildRules.TUBS_FLAG = "tubBuilds"
 local DIRT_FLAG = "dirtLevels" -- DirtRules.FLAG: every step is in from the start, so the old stations go
 local OLD_STATION = table.freeze({ BuildRules.TUBS_FLAG, DIRT_FLAG })
+-- (switch roomsGone, issue 4441) Expeditions took the place of hotel stays, so nobody can book a room and an extra one
+-- gave nothing. While both are on, Hotel Rooms 3 and 4 are out of the game and paid back once (oldRefund).
+BuildRules.ROOMS_GONE_FLAG = "roomsGone"
+local ROOMS_GONE = table.freeze({ BuildRules.ROOMS_GONE_FLAG, "hotelExpeditions" })
 
 -- A WashDraft station as a build item (#267).
 local function later(draft: WashDraft.Station): Item
@@ -191,6 +195,7 @@ BuildRules.ITEMS = table.freeze({
 		flag = "catHotel",
 		alsoFlag = "expansionDoor",
 		windowOnly = true,
+		hiddenWhen = ROOMS_GONE,
 	}) :: Item,
 	HotelRoom4 = table.freeze({
 		name = "Hotel Room 4",
@@ -202,6 +207,7 @@ BuildRules.ITEMS = table.freeze({
 		flag = "catHotel",
 		alsoFlag = "expansionDoor",
 		windowOnly = true,
+		hiddenWhen = ROOMS_GONE,
 	}) :: Item,
 	-- The Build catalogue (switch buildCatalogue, claim issue 1374; CatalogueRules holds what each one adds and where
 	-- its model stands): started from the Build window, never a board row. The Front Garden takes the room slot,
@@ -660,6 +666,11 @@ local function takenOut(id: string, isOn: IsOn): boolean
 		end
 	end
 	return true
+end
+
+-- (roomsGone, issue 4441) Whether Hotel Rooms 3 and 4 are out of the game: the switch on while expeditions run.
+function BuildRules.roomsGone(isOn: IsOn): boolean
+	return takenOut("HotelRoom3", isOn)
 end
 
 -- Running builds of items switches have taken out of the game (the VIP Room's 12 hours under noVipRoom, issue 1063)
