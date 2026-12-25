@@ -197,9 +197,12 @@ function resolveDefinitions() {
   const target = candidates[1];
   fs.mkdirSync(path.dirname(target), { recursive: true });
   console.log('Downloading Roblox API types for the checker (one time)...');
-  // tries again when GitHub is busy: one 503 turned a pull request's check red (issue 4397)
-  const curl = spawnSync('curl', ['-fsSL', '--retry', '4', '-o', target, DEFINITIONS_URL], { stdio: 'inherit' });
-  if (curl.status !== 0 || !fs.existsSync(target)) {
+  // Tries again for about a minute when GitHub is busy: a 503 turned a pull request's check red (issue 4397), and five
+  // tries within seconds were not enough (issue 4504). Renamed once whole, so a cut download is never used later.
+  const part = `${target}.part`;
+  const curl = spawnSync('curl', ['-fsSL', '--retry', '6', '--retry-delay', '10', '--retry-all-errors', '-o', part, DEFINITIONS_URL], { stdio: 'inherit' });
+  if (curl.status === 0 && fs.existsSync(part)) fs.renameSync(part, target);
+  if (!fs.existsSync(target)) {
     console.error(`Could not download ${DEFINITIONS_URL}. Pass --definitions <path to globalTypes.None.d.luau>.`);
     process.exit(2);
   }

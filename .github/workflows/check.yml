@@ -113,19 +113,21 @@ jobs:
           echo "Skipped: the files this job reads (hash ${{ steps.inputs.outputs.hash }}) already passed it in an earlier run." >> "$GITHUB_STEP_SUMMARY"
 
       # The installer and `rokit install` look releases up through the GitHub API. With the job's own token the
-      # rate limit is per repo, far above the unauthenticated limit shared by a runner IP.
-      - name: Install Rokit
+      # rate limit is per repo, far above the unauthenticated limit shared by a runner IP. A refused download is tried
+      # again inside the script (issue 4504).
+      - name: Install Rokit and the pinned toolchain (rokit.toml)
         if: steps.passed.outputs.cache-hit != 'true'
         env:
           GITHUB_PAT: ${{ github.token }}
         run: |
-          curl -fsSL https://raw.githubusercontent.com/rojo-rbx/rokit/main/scripts/install.sh | bash
-          echo "$HOME/.rokit/bin" >> "$GITHUB_PATH"
-          "$HOME/.rokit/bin/rokit" authenticate github --token "$GITHUB_PAT" --skip-verify
-
-      - name: Install the pinned toolchain (rokit.toml)
-        if: steps.passed.outputs.cache-hit != 'true'
-        run: rokit install --no-trust-check
+          script="$GAME_DIR/tools/install-rokit.sh"
+          # a commit from before issue 4504 does not hold the script: take main's
+          if [ ! -f "$script" ]; then
+            git fetch --no-tags --depth=1 origin main
+            git show "FETCH_HEAD:$script" >"$RUNNER_TEMP/install-rokit.sh"
+            script="$RUNNER_TEMP/install-rokit.sh"
+          fi
+          bash "$script"
 
       - name: Run the check gate
         if: steps.passed.outputs.cache-hit != 'true'
@@ -441,6 +443,10 @@ jobs:
       - name: Full check watch test (one full run at a time, never for files that already passed)
         working-directory: ${{ github.workspace }}
         run: bash "$GAME_DIR/tools/full-watch-test.sh"
+
+      - name: Rokit install test (a refused download is tried again)
+        working-directory: ${{ github.workspace }}
+        run: bash "$GAME_DIR/tools/install-rokit-test.sh"
 
       # Issue 3257: the lines of library/vault/checks.md a script can catch (scratch files, vendored changes, cut-off
       # files, switch rules, a new UI file with no gate scene), on what this pull request changes: the merge commit
