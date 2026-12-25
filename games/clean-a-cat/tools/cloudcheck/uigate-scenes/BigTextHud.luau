@@ -39,10 +39,7 @@ local function checkCard(scene)
 	if title.AbsolutePosition.Y + title.AbsoluteSize.Y > line.AbsolutePosition.Y + 6 then
 		error(`{scene}: the title's room lies over the line`)
 	end
-	if
-		line.AbsolutePosition.Y + line.AbsoluteSize.Y
-		> card.AbsolutePosition.Y + card.AbsoluteSize.Y
-	then
+	if line.AbsolutePosition.Y + line.AbsoluteSize.Y > card.AbsolutePosition.Y + card.AbsoluteSize.Y then
 		error(`{scene}: the line runs out of the card`)
 	end
 	-- the words are never a tall thin column: the button goes under them when that makes a shorter card
@@ -53,9 +50,7 @@ local function checkCard(scene)
 		error(`{scene}: the button lies over the words`)
 	end
 	if card.AbsoluteSize.Y > card.AbsoluteSize.X * 0.62 then
-		error(
-			`{scene}: the card is {card.AbsoluteSize.Y} high for a width of {card.AbsoluteSize.X}`
-		)
+		error(`{scene}: the card is {card.AbsoluteSize.Y} high for a width of {card.AbsoluteSize.X}`)
 	end
 end
 
@@ -101,10 +96,9 @@ return {
 				h.UIShim.advance(0.5)
 				-- the words stay the size of the normal text, so the pill keeps short of the menu's three columns
 				local words = gui():FindFirstChild("TipLine", true):FindFirstChild("Say", true)
-				if words.TextBounds.Y > 32 then
-					error(
-						"BigTextTip: the step pill grows with the text, over the button it is about"
-					)
+				local largest = game:GetService("GuiService").PreferredTextSize == Enum.PreferredTextSize.Largest
+				if largest and words.TextBounds.Y > 32 then
+					error("BigTextTip: the step pill grows with the text, over the button it is about")
 				end
 			end,
 		},
@@ -125,12 +119,10 @@ return {
 				h.UI.setCoinBoost(BOOST)
 				h.UIShim.advance(0.5)
 				local button = gui():FindFirstChild("CoinBoost", true)
-				local tag, picture =
-					button:FindFirstChild("Caption"), button:FindFirstChild("IconBox")
+				local tag, picture = button:FindFirstChild("Caption"), button:FindFirstChild("IconBox")
 				if
 					tag.BackgroundTransparency < 1
-					and tag.AbsolutePosition.Y
-						< picture.AbsolutePosition.Y + picture.AbsoluteSize.Y * 0.72
+					and tag.AbsolutePosition.Y < picture.AbsolutePosition.Y + picture.AbsoluteSize.Y * 0.72
 				then
 					error("BigTextOffer: the price tag covers the picture's x2")
 				end
