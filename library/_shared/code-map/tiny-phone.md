@@ -1,0 +1,1 @@
+- Words that fit the smallest phone (tinyPhone, issue 4438): `CheckinViewRules.doesTiny` drawn by `src/client/UI/CheckinCard.luau`, `LegendPillRules.namePlace` drawn by `src/client/UI/LegendPill.luau`, `FUSE_GAP` in `src/client/UI/PetsWindow.luau`; switch file `src/shared/LiveFlagSwitches/tinyPhone.luau`; gate scenes `tools/cloudcheck/uigate-scenes/TinyPhone.luau`.
