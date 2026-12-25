@@ -189,3 +189,17 @@ Its steps, checked against the goals players get on 2026-12-25 (issue 4533; `Sha
 - A build that was running before the visit counts from the join. Time after the timer, waiting for the tap, is `none`.
 
 **Ad campaigns apart** (switch `adWord`, issue 4363): put one word, `spa`, `cats` or `style`, as launch data on the campaign (Ads Manager > Advanced options, only while it is made). It is then custom field 2 of `onboarding_v3` and `playtime_v3` and custom field 1 of `goals_v2`: the word, `other` (not on our list) or `none`. A save keeps the word of its first join. The word shows in the link and players can share it, so read it as "mostly this campaign". Saves that began before the switch have no value. A campaign with another theme needs its word added to `AdWordRules.WORDS`, and that build live, before it starts.
+
+## Which Shop tabs players view: shop_visit, shop_tab, shop_tap (switch shopTrack, issue 4610)
+Derek, 2026-12-25: "see when people open up store, which tabs they view ... and which ones did they click on". Custom events, because all ten daily funnels are used and tabs have no order. Rules in `ShopTrackRules`. Where: Creator Hub, Analytics, Custom events, pick the event, then Breakdown by a custom field. About a day late.
+
+| Event | When | Value | Field 1 | Field 2 | Field 3 |
+|---|---|---|---|---|---|
+| `shop_visit` | once a visit, as the last window closes or the player leaves | seconds the Shop was open | tabs seen: `Only Featured`, `All tabs`, `Featured-Codes` and so on | first item whose price was tapped, else the first one looked into, else `none` | the tab it was tapped from |
+| `shop_tab` | each tab seen, once a visit | 1 | the tab | `opened_on` or `went_to` | |
+| `shop_tap` | each item tapped, once a visit for each way | 1 | the item | the tab | `buy` (asks for Roblox's prompt), `open` (opens its own window), `info` (the "i") |
+
+- The Shop opens on Featured, so nearly every visit has it: a player who came for a code reads `Featured-Codes`, not `Only Codes`.
+- `shop_tap` is the tap, not the sale: `purchase_step` says whether the prompt was granted or cancelled.
+- A crate, the CatPass or the Starter Pack opened from the Shop and back is one visit. The device is Creator Hub's platform filter.
+- The game names about 90 custom events of Roblox's 100: count them before adding another.
