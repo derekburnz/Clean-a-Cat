@@ -1,0 +1,1 @@
+- The Shop's phone tabs in one bar (shopOneBar, issue 4493): `shared/StoreTabRules.luau` (`oneBar`, `oneBarScroll`), `client/UI/ShopLook.luau` (`oneBar`, the taller Shop on a very short phone in `draw`), gate scenes `tools/cloudcheck/uigate-scenes/ShopOneBar.luau`.
