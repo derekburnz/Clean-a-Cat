@@ -9,8 +9,9 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TextService = game:GetService("TextService")
 
 local Kit = require(script.Parent:WaitForChild("Kit"))
-local LegendPillRules =
-	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LegendPillRules"))
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local LegendPillRules = require(Shared:WaitForChild("LegendPillRules"))
+local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local RoundFill = require(script.Parent:WaitForChild("RoundFill"))
 
 local LegendPill = {}
@@ -96,6 +97,14 @@ function LegendPill.draw(a: Args): Pill
 	name.Position = UDim2.fromOffset(layout.name.x, layout.name.y)
 	name.Size = UDim2.fromOffset(LegendPillRules.nameRoom(a.width, a.alert), layout.name.h)
 	name.Text = a.label
+	if LiveFlags.isOn("tinyPhone") then
+		-- (issue 4438) the smallest phone cut the last letter of "Uncommon"
+		local wide =
+			TextService:GetTextSize(a.label, a.nameSize, Kit.FONT, Vector2.new(10000, 1000)).X
+		local left, room = LegendPillRules.namePlace(a.width, a.alert, wide)
+		name.Position = UDim2.fromOffset(left, layout.name.y)
+		name.Size = UDim2.fromOffset(room, layout.name.h)
+	end
 
 	local full = a.share >= 1
 	if layout.bar.w > 0 then

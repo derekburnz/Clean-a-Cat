@@ -225,6 +225,16 @@ function CheckinViewRules.doesShort(reward: CheckinRules.Reward, week: number?):
 	return "Coins" -- under the tile's number and coin picture
 end
 
+-- Switch tinyPhone (issue 4438): the smallest phone's cards are narrower than "2 pets inside" and "A pet +1000" at the
+-- text floor, so the words ran over the card's edges. The same line in fewer words, for a card it does not fit:
+-- "2 pets", "Pet +1000". Any other line stays as it is.
+CheckinViewRules.TINY_FLAG = "tinyPhone"
+
+function CheckinViewRules.doesTiny(short: string): string
+	local tiny = string.gsub(short, "^(.+) inside$", "%1")
+	return (string.gsub(tiny, "^A pet %+", "Pet +"))
+end
+
 -- Switch checkinBig (issue 3287, Derek 2026-12-16): the card has no Claim row (Claim sits on today's card), each
 -- picture fills its card and carries a count, and the day after today's reads "Tomorrow" once today's is taken.
 -- UI/CheckinCard draws it; needs checkinShow and checkinToday. Client only.
