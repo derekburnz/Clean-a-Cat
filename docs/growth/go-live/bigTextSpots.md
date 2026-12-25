@@ -1,0 +1,1 @@
+- `bigTextSpots` (notices and a sold out Snow Crate with Roblox's bigger text sizes, issue 4473): client only, needs `textSizeFit` on. May go live with the next live push: with the largest text on a small phone wait for a day event to start, its banner stands in the top row beside Roblox's buttons, clear of the coins.

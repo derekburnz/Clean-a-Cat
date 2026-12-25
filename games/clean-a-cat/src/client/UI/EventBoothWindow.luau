@@ -776,10 +776,18 @@ local function clearCrate(
 	order: number
 )
 	local chance = string.match(r.rare, "%d+%.?%d*%%") or r.rare
+	-- (bigTextSpots, issue 4473) "All bought" is wider than the price: with larger text the chance ran under Odds, so
+	-- there it takes a short screen's words, a little smaller
+	local tight = r.full and Kit.keepText(1) < 1 and LiveFlags.isOn("bigTextSpots")
+	local brief = short or tight
 	-- (snowNoCap, issue 3751) with no cap there is no count to show
 	local lines = if not r.capped
-		then { if short then `{chance} Epic or better` else `A pet! {chance} Epic or better` }
+		then { if brief then `{chance} Epic or better` else `A pet! {chance} Epic or better` }
 		elseif short then { `{chance} Epic or better`, `{r.bought} of {r.max} bought` }
+		elseif brief then {
+			`{chance} Epic or better`,
+			`{r.bought} of {r.max} bought this event`,
+		}
 		else { `A pet! {chance} Epic or better`, `{r.bought} of {r.max} bought this event` }
 	local actions = offerCard(
 		"SnowCrate",
@@ -791,7 +799,7 @@ local function clearCrate(
 		r.icon,
 		"Snow Crate",
 		lines,
-		c.line
+		if tight then c.line * 0.9 else c.line
 	)
 	local odds = wordButton("Odds", "Odds", s, actions, CREAM_TOP, CREAM_BOTTOM, 1)
 	odds:SetAttribute("Says", "Snow Crate chances")

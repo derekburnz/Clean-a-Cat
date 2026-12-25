@@ -1,0 +1,1 @@
+- Notices and the sold out Snow Crate with bigger text (bigTextSpots, issue 4473): `wide` in `src/client/UI/DayStart.luau`, `set` in `src/client/UI/HUD/AwayTop.luau`, `clearCrate` in `src/client/UI/EventBoothWindow.luau`; switch file `src/shared/LiveFlagSwitches/bigTextSpots.luau`; gate scenes `tools/cloudcheck/uigate-scenes/BigTextSpots.luau`.

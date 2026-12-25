@@ -14,7 +14,10 @@
 --   AwayTop.shown()            the pill while it shows, else nil (gate scenes)
 
 local GuiService = game:GetService("GuiService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TextService = game:GetService("TextService")
+
+local LiveFlags = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LiveFlags"))
 
 local Icons = require(script.Parent:WaitForChild("Icons"))
 local Kit = require(script.Parent.Parent:WaitForChild("Kit"))
@@ -122,8 +125,9 @@ local function build(root: Instance): Pieces
 	}
 end
 
--- The pill's place in the top bar row (px from the root's top, so negative), or nil when the row cannot hold it.
-local function barRow(root: Instance, state: State): number?
+-- The pill's place in the top bar row (px from the root's top, so negative) with words of TextSize `size`, or nil when
+-- the row cannot hold it.
+local function barRow(root: Instance, state: State, size: number): number?
 	if not state.barFree or not root:IsA("GuiObject") then
 		return nil
 	end
@@ -133,7 +137,7 @@ local function barRow(root: Instance, state: State): number?
 	if high < BAR_MIN or pillHigh > high then
 		return nil
 	end
-	local words = TextService:GetTextSize(state.text, TEXT, Kit.FONT, Vector2.new(10000, 1000)).X
+	local words = TextService:GetTextSize(state.text, size, Kit.FONT, Vector2.new(10000, 1000)).X
 		* SLACK
 	local pics = PIC + GAP + (if state.helpers then PIC + GAP else 0)
 	local wide = (PAD_LEFT + pics + words + PAD_RIGHT) * state.scale
@@ -157,7 +161,18 @@ function AwayTop.set(root: Instance?, state: State?)
 	local made: Pieces = if p ~= nil then p else build(root)
 	pieces = made
 	local fade = math.clamp(state.fade, 0, 1)
-	local top = barRow(root, state) or state.top
+	local size = TEXT
+	local bar = barRow(root, state, size)
+	if bar == nil and LiveFlags.isOn("bigTextSpots") then
+		-- (bigTextSpots, issue 4473) too wide with the player's larger text: at its normal size it may still have the row
+		local normal = Kit.keepText(TEXT)
+		bar = barRow(root, state, normal)
+		if bar ~= nil then
+			size = normal
+		end
+	end
+	local top = bar or state.top
+	made.words.TextSize = size
 	made.holder.Position = UDim2.new(0.5, 0, 0, math.floor(top + 0.5))
 	made.scale.Scale = state.scale
 	made.words.Text = state.text
