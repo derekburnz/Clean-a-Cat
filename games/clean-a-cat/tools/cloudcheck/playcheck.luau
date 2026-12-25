@@ -988,6 +988,8 @@ function plays.group()
 
 	local bot = start("Joiner", 401, {})
 	expect(due(bot), "the tile is due for a player with no group gift")
+	task.wait(16) -- StarterService looks every 15 s
+	expect(bot:save().asks.starterShown ~= true, "the Starter Pack is not counted as seen under the tile")
 	local coins = bot:save().coins
 	verify(bot, "joined") -- not a member: the device's word alone pays nothing
 	expect(crates(bot) == 0 and bot:save().coins == coins and lucky(bot) == 0, "the prompt's word alone pays nothing")
@@ -1035,6 +1037,8 @@ function plays.group()
 	expect(due(bot), "a wrong report changes nothing")
 	bot:up(GroupAskRules.REMOTE, "no")
 	expect(not due(bot), "the X takes the tile away")
+	task.wait(16)
+	expect(bot:save().asks.starterShown == true, "the Starter Pack is counted once it has the spot")
 	bot:leave()
 	task.wait(5)
 	bot = join("Never", 404)
@@ -1057,7 +1061,7 @@ function plays.group()
 
 	bot = join("New", 405) -- no save yet
 	expect(not due(bot), "a new player sees no tile in the first minutes", bot:attr("GuideAt"), bot:save().playSeconds)
-	atLeast("checks", 30)
+	atLeast("checks", 32)
 end
 
 log("loading the server")
