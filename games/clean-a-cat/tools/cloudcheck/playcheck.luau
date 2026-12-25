@@ -944,6 +944,8 @@ end
 function plays.group()
 	local GroupAskRules, CheckinRules = shared("GroupAskRules"), shared("CheckinRules")
 	local FreeRewardRules = shared("FreeRewardRules")
+	local GroupCratesRules, LiveFlags = shared("GroupCratesRules"), shared("LiveFlags")
+	local each = GroupCratesRules.count(LiveFlags.isOn) -- (issue 4511) three gift crates with groupCrates on
 	local function due(bot)
 		task.wait(1.5)
 		return bot:attr(GroupAskRules.ATTRIBUTE) == true
@@ -964,10 +966,10 @@ function plays.group()
 			fail(what, ...)
 		end
 	end
-	-- `bot` was just paid for joining: one crate, the coins and the whole boost, and the tile goes
+	-- `bot` was just paid for joining: its crates, the coins and the whole boost, and the tile goes
 	local function paid(bot, coins, what)
 		local left = lucky(bot)
-		expect(crates(bot) == 1, `{what}: one gift crate`, crates(bot))
+		expect(crates(bot) == each, `{what}: {each} gift crates`, crates(bot))
 		expect(bot:save().coins == coins + FreeRewardRules.LIKE_COINS, `{what}: the coins`, coins, bot:save().coins)
 		expect(
 			left > CheckinRules.LUCKY_SECONDS - 45 and left <= CheckinRules.LUCKY_SECONDS,
@@ -997,13 +999,13 @@ function plays.group()
 	verify(bot, "joined")
 	bot:up("RequestGiftClaim")
 	task.wait(3)
-	expect(crates(bot) == 1, "a second claim pays no crate", crates(bot))
+	expect(crates(bot) == each, "a second claim pays no crate", crates(bot))
 	expect(lucky(bot) <= CheckinRules.LUCKY_SECONDS, "a second claim adds no time", lucky(bot))
 	bot:leave()
 	task.wait(5)
 	bot = join("Joiner", 401)
 	verify(bot, "joined")
-	expect(crates(bot) == 1 and not due(bot), "leaving and coming back pays nothing again", crates(bot))
+	expect(crates(bot) == each and not due(bot), "leaving and coming back pays nothing again", crates(bot))
 	bot:leave()
 
 	bot = start("Quick", 402, {})
@@ -1039,9 +1041,20 @@ function plays.group()
 	verify(bot, true) -- from the Rewards window, after a no
 	paid(bot, coins, "a join from Rewards after a no")
 
+	-- (issue 4511) a save that took the one crate before gets the rest once, and is never paid the join again
+	bot = start("Before", 406, { giftClaimed = true, crates = { [CrateRules.GIFT_KIND] = 1 } })
+	task.wait(2)
+	expect(crates(bot) == each, "an earlier join is topped up", crates(bot))
+	bot:leave()
+	task.wait(5)
+	bot = join("Before", 406)
+	task.wait(2)
+	expect(crates(bot) == each, "the top up comes once", crates(bot))
+	bot:leave()
+
 	bot = join("New", 405) -- no save yet
 	expect(not due(bot), "a new player sees no tile in the first minutes", bot:attr("GuideAt"), bot:save().playSeconds)
-	atLeast("checks", 28)
+	atLeast("checks", 30)
 end
 
 log("loading the server")

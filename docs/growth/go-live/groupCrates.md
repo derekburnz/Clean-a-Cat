@@ -1,0 +1,1 @@
+- `groupCrates` (issue 4511): needs `giftStand`, `pets` and `giftCrate`; goes with `groupAsk`. A group join gives 3 gift crates, and players who joined before get 2 more once. Off in live until Derek gives the word for live; once on, turning it off keeps the crates already given.

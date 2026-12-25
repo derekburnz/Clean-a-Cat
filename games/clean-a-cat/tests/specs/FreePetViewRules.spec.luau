@@ -9,15 +9,16 @@ local CrateRules = require(Shared:WaitForChild("CrateRules"))
 local FreePetViewRules = require(Shared:WaitForChild("FreePetViewRules"))
 local FreeRewardRules = require(Shared:WaitForChild("FreeRewardRules"))
 local GiftViewRules = require(Shared:WaitForChild("GiftViewRules"))
+local GroupCratesRules = require(Shared:WaitForChild("GroupCratesRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 
--- every switch on but freePetSolo: the two cards side by side
+-- every switch on but freePetSolo: the two cards side by side; one crate a join (groupCrates has its own spec)
 local function all(key: string): boolean
-	return key ~= FreePetViewRules.SOLO_FLAG
+	return key ~= FreePetViewRules.SOLO_FLAG and key ~= GroupCratesRules.FLAG
 end
 
-local function solo(_key: string): boolean
-	return true
+local function solo(key: string): boolean
+	return key ~= GroupCratesRules.FLAG
 end
 
 local function state(

@@ -1,0 +1,2 @@
+- The join on a slow device (lookOnce, joinBreath, issue 4514): each piece of a window looked at once `src/shared/LookOnce.luau` with `src/client/UI/WarmTheme.luau` and `src/client/UI/TextRoom.luau` (their DescendantAdded listeners); the UI built first, then one frame, then the other controllers `src/client/Main.client.luau`; spec `tests/specs/LookOnce.spec.luau`.
+- Word outlines a few each frame when many arrive at once (inkSpread, issue 4514): `src/shared/FrameShare.luau` with `src/client/UI/TextInk.luau` (`follow`, `work`); spec `tests/specs/FrameShare.spec.luau`.

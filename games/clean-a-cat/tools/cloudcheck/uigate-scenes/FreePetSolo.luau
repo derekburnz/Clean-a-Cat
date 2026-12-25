@@ -3,10 +3,12 @@
 -- join group for pet crate that way they don't get distracted and actually join group"): the free pet stand's ring
 -- opens the Gift window on its own (WindowTabs.solo, as GiftCardController.open does), with the Rewards window's tabs
 -- on as dev has them: one gift crate card with Join and no tab row, then the playtime crate alone after gift 1.
+-- FreePetThree (issue 4511, switch groupCrates): the same card with three crates, the 2x coins chip and the kind like
+-- ask under the Join. Fails when the like ask is missing on a screen with room for it.
 -- Fails (a script error) when the tab row shows on the solo open.
 local h = ...
 
-local function open(stage, group, claimed, paid, played, playClaimed)
+local function open(three, stage, group, claimed, paid, played, playClaimed)
 	h.allButtons(true)
 	for _, key in
 		{
@@ -30,6 +32,9 @@ local function open(stage, group, claimed, paid, played, playClaimed)
 	do
 		h.flag(key, true)
 	end
+	h.flag("groupCrates", three)
+	h.flag("groupAsk", three)
+	h.flag("checkinPlus", true)
 	h.UI.setGift({
 		lit = true,
 		favourite = false,
@@ -53,7 +58,13 @@ local function open(stage, group, claimed, paid, played, playClaimed)
 	h.UIShim.advance(1)
 	local gui = game:GetService("Players").LocalPlayer.PlayerGui
 	for _, d in gui:GetDescendants() do
-		if d.Name == "Tabs" and d:IsA("GuiObject") and d.Visible and d.Parent and d.Parent.Name == "Band" then
+		if
+			d.Name == "Tabs"
+			and d:IsA("GuiObject")
+			and d.Visible
+			and d.Parent
+			and d.Parent.Name == "Band"
+		then
 			error("FreePetSolo: a tab row shows on the stand's solo open")
 		end
 	end
@@ -64,13 +75,38 @@ return {
 		{
 			"FreePetSoloJoin",
 			function()
-				open(1, false, false, false, 600, false)
+				open(false, 1, false, false, false, 600, false)
 			end,
 		},
 		{
 			"FreePetSoloPlay",
 			function()
-				open(2, true, true, true, 1260, false)
+				open(false, 2, true, true, true, 1260, false)
+			end,
+		},
+		{
+			"FreePetThree",
+			function()
+				open(true, 1, false, false, false, 600, false)
+				local gui = game:GetService("Players").LocalPlayer.PlayerGui
+				local card = gui:FindFirstChild("FreePet", true)
+				if card == nil then
+					error("FreePetThree: no free pet card")
+				end
+				if
+					card.Footer.Visible and not string.find(card.Footer.Text.Text, "like", 1, true)
+				then
+					error("FreePetThree: the like ask is not under the Join")
+				end
+				if not card.Gifts.Gift1.PicBox.Number.Visible then
+					error("FreePetThree: the card does not say x3")
+				end
+			end,
+		},
+		{
+			"FreePetThreeClaim",
+			function()
+				open(true, 1, true, false, false, 600, false)
 			end,
 		},
 	},

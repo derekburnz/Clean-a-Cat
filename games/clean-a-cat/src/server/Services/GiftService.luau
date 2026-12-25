@@ -24,6 +24,7 @@ local FreeRewardRules = require(Shared:WaitForChild("FreeRewardRules"))
 local GiftFlowRules = require(Shared:WaitForChild("GiftFlowRules"))
 local GiftRules = require(Shared:WaitForChild("GiftRules"))
 local GroupAskRules = require(Shared:WaitForChild("GroupAskRules"))
+local GroupCratesRules = require(Shared:WaitForChild("GroupCratesRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local PlainWordsRules = require(Shared:WaitForChild("PlainWordsRules"))
 local SaveSchema = require(Shared:WaitForChild("SaveSchema"))
@@ -320,12 +321,14 @@ end
 local function payJoin(player: Player, save: SaveSchema.Save)
 	local grant = GiftRules.verifyGrant(true, save.giftClaimed, save.freeRewards.like)
 	local crate = LiveFlags.isOn(CrateRules.GIFT_FLAG)
+	local crates = GroupCratesRules.count(LiveFlags.isOn)
 	local given = false
 	if grant.pet then
 		given = if crate
-			then GiftRules.giveCrate(save :: any, CrateRules.GIFT_KIND)
+			then GiftRules.giveCrate(save :: any, CrateRules.GIFT_KIND, crates)
 			else GiftRules.give(save :: any, CrateRules.PLAYER_SLOT) ~= nil
 		if given then
+			GroupCratesRules.mark(save, crates)
 			Telemetry.event(player, "gift_claimed", 1, { if crate then "crate" else "pet" })
 		end
 	end
@@ -375,7 +378,7 @@ local function payJoin(player: Player, save: SaveSchema.Save)
 	if given then
 		drawStands()
 	end
-	local gift = if crate then "a gift crate" else GiftRules.PET
+	local gift = if crate then GroupCratesRules.words(crates) else GiftRules.PET
 	if asking and (given or grant.coins) then
 		NetService.notice(
 			player,
@@ -391,9 +394,9 @@ local function payJoin(player: Player, save: SaveSchema.Save)
 		player,
 		if given and grant.coins
 			then `+{FreeRewardRules.LIKE_COINS} coins and {gift}! Thank you for joining us`
-			elseif
-				given
-			then `{if crate then "A gift crate" else GiftRules.PET} is yours! Thank you for joining us`
+			elseif given then if crates > 1
+				then `You got {gift}! Thank you for joining us`
+				else `{if crate then "A gift crate" else GiftRules.PET} is yours! Thank you for joining us`
 			elseif grant.coins then `+{FreeRewardRules.LIKE_COINS} coins! Thank you for joining us`
 			else "You're in the group. Thank you for joining us!"
 	)
@@ -435,13 +438,15 @@ local function onClaim(player: Player)
 	end
 	-- (switch giftCrate, issue 859) a gift crate to open, with its chances shown, instead of Starcoat straight away
 	local crate = LiveFlags.isOn(CrateRules.GIFT_FLAG)
+	local crates = GroupCratesRules.count(LiveFlags.isOn)
 	local given = if crate
-		then GiftRules.giveCrate(save :: any, CrateRules.GIFT_KIND)
+		then GiftRules.giveCrate(save :: any, CrateRules.GIFT_KIND, crates)
 		else GiftRules.give(save :: any, CrateRules.PLAYER_SLOT) ~= nil
 	if not given then
 		claiming[player] = nil
 		return
 	end
+	GroupCratesRules.mark(save, crates)
 	Telemetry.event(player, "gift_claimed", 1, { if crate then "crate" else "pet" })
 	-- (giftFlow) Claim all: the like row's coins come in the same tap, once, if they were not taken before
 	local flow = LiveFlags.isOn(GiftFlowRules.FLAG)
@@ -473,11 +478,12 @@ local function onClaim(player: Player)
 	end
 	show(player)
 	drawStands()
-	local gift = if crate then "a gift crate" else "Starcoat"
+	local gift = if crate then GroupCratesRules.words(crates) else "Starcoat"
 	NetService.notice(
 		player,
 		if likeCoins
 			then `+{FreeRewardRules.LIKE_COINS} coins and {gift}! Thank you for joining us`
+			elseif crates > 1 then `You got {gift}! Thank you for joining us`
 			elseif crate then "Your gift crate is here! Thank you for joining us"
 			else "Starcoat is yours! Thank you for joining us"
 	)
@@ -528,6 +534,15 @@ local function payPromised(player: Player, save: SaveSchema.Save)
 	elseif player.Parent == Players and not claiming[player] then
 		claiming[player] = true
 		payJoin(player, save)
+	end
+end
+
+-- (groupCrates, issue 4511) A save that took the join's one crate before gets the other two, once.
+local function topUp(player: Player, save: SaveSchema.Save)
+	local more = if on() then GroupCratesRules.topUp(save, LiveFlags.isOn) else 0
+	if more > 0 then
+		PetService.show(player)
+		NetService.notice(player, GroupCratesRules.topUpText(more))
 	end
 end
 
@@ -597,6 +612,7 @@ function GiftService.Start()
 	NetService.on(GiftRules.VERIFY_REMOTE, { perSecond = 0.5, burst = 2 }, onVerify)
 	DataService.onLoaded:Connect(function(player: Player, save: SaveSchema.Save)
 		show(player)
+		topUp(player, save)
 		task.spawn(function()
 			check(player)
 			payPromised(player, save)
