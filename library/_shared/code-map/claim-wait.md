@@ -1,0 +1,1 @@
+- How long a finished quest waits for its Claim (switch `claimWait`, issue 4486, custom event `claim_wait`): `src/shared/ClaimWaitRules.luau` (spec `tests/specs/ClaimWaitRules.spec.luau`), kept and sent by `src/server/Services/GuideService.luau`.

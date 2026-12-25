@@ -27,6 +27,7 @@ def client_events():
 INDIRECT = {
     "SceneSkips.EVENT": read_const("shared/SceneSkips.luau", "SceneSkips.EVENT"),
     "LeaveRules.EVENT": read_const("shared/LeaveRules.luau", "LeaveRules.EVENT"),
+    "ClaimWaitRules.EVENT": read_const("shared/ClaimWaitRules.luau", "ClaimWaitRules.EVENT"),
     "`invite_{result}`": ["invite_" + r for r in read_list("shared/FriendViewRules.luau", "FriendViewRules.INVITE_RESULTS")],
     "name": client_events(),  # Telemetry.clientEvent and Telemetry.event's own definition
 }
