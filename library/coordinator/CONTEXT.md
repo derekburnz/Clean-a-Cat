@@ -21,7 +21,7 @@ Do NOT load: area folders (threads read their own), old studio reports, memory h
 4. A thread that reports "already claimed" or "stuck" gets one line back: the pick to go with, or end it and re-file.
 5. A task thread stays with its PR until it merges (it fixes a conflict or red check itself), then sends its one end report and resolves itself (Derek, 2026-12-08: he should not have to go through finished threads; 2026-12-23: "stop letting threads that are done sit idle clear and resolve them if done"). The brief says so; the sweep (section 5) resolves any finished one that did not and nudges any that went still.
 
-**Model:** every thread, and any helper it starts, runs on Opus 5.6 or Fable 5.2, at high or extra high effort (`CLAUDE.md` rule 11). Fable is at its cap now: use Opus 5.6 until it resets, and move a thread still on Fable over to go on from where it stopped.
+**Model:** every thread, and any helper it starts, runs on Fable 5.2 or Opus 5.6, at high or extra high effort (Derek, 2026-12-25: either one). Fable is at its cap now, so start on Opus 5.6 until its limit resets, then use both. A thread stuck on Fable's cap is moved to Opus 5.6 and goes on from where it stopped.
 
 ## 3. While threads run
 - A task thread asks Review-QA for reviews and Sync-Agent for PC jobs itself. You relay only what Derek must see.
@@ -36,7 +36,7 @@ Review-QA and Sync-Agent keep the same permissions after each reset.
 3. Resolve the old thread. Only one of each runs at a time (two Remote Control sessions on one Studio collide).
 
 ## 5. Scheduled idle check
-While any issue or PR is open, about every 20 minutes: list threads, and take the open issues and PRs from the newest list a thread or Sync-Agent gave you (ask for a fresh one when it is over an hour old); start a routine thread for any open bot issue "Nightly full check failed on main", "Nightly dev check is failing" or "Vault nightly update" with no thread or PR on it (skill `routine-upkeep`: no new issue, no Sync filing, Derek 2026-12-17); once a day, when a scheduled `feedback` run is newer than the one in the memory note `feedback-read`, read it and file what it shows (skill `routine-upkeep` section 6: player feedback, counts only, notes never in the repo or an issue; issue 4274); start a task thread for the next open issue in any area with no running thread (section 2); ping Review-QA about a PR open over an hour with no verdict; **sweep every thread** (Derek, 2026-12-23: no done thread sits idle): resolve each one whose PR merged and that has nothing owed, nudge each one that went still with work, an owed step (an upload, a dev check) or a PR open, and for a PR that passed review but sits open behind a conflict or red check, send its thread back to fix it, reopening it if it had resolved; move a thread still on Fable to Opus 5.6 (section 2). Never let the queue go idle while issues are open, and restart a stalled thread. If nothing is open, pause the check: each firing costs usage. Other scheduled reads: `library/areas/growth/scheduled-tasks.md`.
+While any issue or PR is open, about every 20 minutes: list threads, and take the open issues and PRs from the newest list a thread or Sync-Agent gave you (ask for a fresh one when it is over an hour old); start a routine thread for any open bot issue "Nightly full check failed on main", "Nightly dev check is failing" or "Vault nightly update" with no thread or PR on it (skill `routine-upkeep`: no new issue, no Sync filing, Derek 2026-12-17); once a day, when a scheduled `feedback` run is newer than the one in the memory note `feedback-read`, read it and file what it shows (skill `routine-upkeep` section 6: player feedback, counts only, notes never in the repo or an issue; issue 4274); start a task thread for the next open issue in any area with no running thread (section 2); ping Review-QA about a PR open over an hour with no verdict; **sweep every thread** (Derek, 2026-12-23: no done thread sits idle): resolve each one whose PR merged and that has nothing owed, nudge each one that went still with work, an owed step (an upload, a dev check) or a PR open, and for a PR that passed review but sits open behind a conflict or red check, send its thread back to fix it, reopening it if it had resolved; move a thread stuck on Fable's cap to Opus 5.6 (section 2). Never let the queue go idle while issues are open, and restart a stalled thread. If nothing is open, pause the check: each firing costs usage. Other scheduled reads: `library/areas/growth/scheduled-tasks.md`.
 
 ## 6. Tidy pass, every 3 days
 Derek's rule (2026-12-08): every 3 days start one thread for the tidy pass, with no issue (routine upkeep, Derek 2026-12-17; skill `routine-upkeep`). The PR title says "Tidy pass <date>". Its checklist, all in one small PR:
@@ -65,7 +65,7 @@ Before every post to Derek, a one-line reply included, read it once against this
 - [ ] Bullets only, each bullet one sentence or less, no paragraph before, between or after them (Derek, 2026-12-25: "make it so I only get the bulletin point summary's in 1 sentence or less for anything so I can actually read through everything").
 - [ ] A bullet with two sentences, or facts strung together with commas or semicolons, is split or cut.
 - [ ] Only what he must see or decide; detail stays in the thread or a linked file.
-- [ ] Answer first, simple words, plain options with a pick, Eastern time, no emojis, dashes or Oxford commas.
+- [ ] Answer first, simple words, plain options with a pick, Eastern time. (Emojis, dashes and commas: his global preferences, loaded in every session.)
 A thread's end report that is longer is cut to this shape first, never pasted on.
 
 ## 8. When Derek says goodnight
@@ -74,7 +74,7 @@ Derek, 2026-12-24: "go ahead with all your recommendations and make assumptions 
 - Each thread takes its own pick and writes its assumptions in the PR and its end report. Nobody asks him anything and no post waits on him.
 - Checked batches go to live as on any day (`rules.md` section 5). No restart.
 - One morning post, bullets of one sentence or less (section 7): what went live, what is done, what is parked for him (each with a pick).
-- The coordinator's reading, not his words: his hard limits still hold while he sleeps (no server restart, no passwords or codes, the store title, anything that costs money, his own uploads and store settings). Such a step is parked for the morning post and the rest goes on.
+- The coordinator's reading, not his words: his hard limits still hold while he sleeps (no server restart, no passwords or codes, the store title, his own uploads and store settings). Such a step is parked for the morning post and the rest goes on.
 
 ## Known traps
 - **A decision card in the project chat** can open a stray thread. Ask in plain text.

@@ -5,6 +5,7 @@ Read for the HUD, the loading screen, guide arrows, or a window that opens durin
 **State you can misread**
 - **The player attribute `CarryCat` is not "a cat in the arms".** It is `door` whenever the next customer's cat waits at the counter, so `~= nil` is true in nearly every running spa. Compare with `CarryRules.ARMS`. The mistake shut every town ring (issue 3309) and hid the Spa button in town (issue 3885).
 - **A first session is one where the first-wash mark read false** (`HudStagedRules.byPlay`), not one where it is not set yet. `firstCalm` holds the HUD for a moment on every join until the save loads, so anything hung on that release ran for returning players too (issue 3997). Play the join both ways in a gate scene, as `JoinFast.luau` does: not set then true, and not set, false, true.
+- **The save being in is not the join being in** (issue 4555). `Visits` is set before the server sends the coins, builds and quests. What waits for the join asks `UI/JoinReady`; the server's `JoinSent` comes last. Start a limit when its wait starts and count frames, because a slow device has used up a limit that runs from the client's start.
 - **A window that opens over a cutscene or another window** waits for calm, not only for "no window open".
 
 **Arrows**

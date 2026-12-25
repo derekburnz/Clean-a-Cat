@@ -45,7 +45,7 @@ Five checks after every build:
 - A set change that moves a gameplay spot needs a paired gameplay PR.
 
 ## Art rules
-- Style: Bubble Pastel colours on blocky chibi shapes, flat colours, no textures. Original IP only; no placeholder characters in any render.
+- Style: Bubble Pastel colours on blocky chibi shapes, flat colours, no textures. No other game's or brand's characters or art (`CLAUDE.md` rule 8); no placeholder characters in any render.
 - Every render shows scale with one of our characters. Models solid from every reachable side; areas roomy (tight gaps trap players and cameras).
 - Key subject big: check pictures at about 150 px wide and icons at 48 px. Never crop the main character. Pictures promise only what the first minutes show. Three words at most on a picture; never "free".
 - Derek's eye: round cheeks, no bars beside the eyes, nothing small standing out past a cat's outline.

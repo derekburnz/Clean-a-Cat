@@ -35,6 +35,8 @@ local RunService = game:GetService("RunService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local AdHold = require(Shared:WaitForChild("AdHold"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+local LoadWholeRules = require(Shared:WaitForChild("LoadWholeRules"))
+local NetService = require(script.Parent.NetService)
 local ProfileStore = require(script.Parent.Parent.Vendor.ProfileStore)
 local SaveSchema = require(Shared:WaitForChild("SaveSchema"))
 local SaveStampRules = require(Shared:WaitForChild("SaveStampRules"))
@@ -241,6 +243,9 @@ local function load(player: Player)
 		end
 	end)
 	DataService.onLoaded:Fire(player, save)
+	-- (loadWhole, issue 4555) behind every first state the services just sent, in the same line: the client's loading
+	-- screen waits for it
+	NetService.fire(player, LoadWholeRules.REMOTE)
 end
 
 local function release(player: Player)

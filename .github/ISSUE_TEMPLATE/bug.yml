@@ -53,7 +53,7 @@ body:
     id: simple
     attributes:
       label: Simple
-      description: "Size. yes: a text, number, colour or one-file fix. no: normal. Every thread runs on Opus 5.6."
+      description: "Size. yes: a text, number, colour or one-file fix. no: normal."
       options: ["no", "yes"]
   - type: textarea
     id: skills
