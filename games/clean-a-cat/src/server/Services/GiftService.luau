@@ -597,7 +597,11 @@ local function onVerify(player: Player, raw: unknown)
 			NetService.notice(player, GroupAskRules.THANKS)
 			return
 		end
-		NetService.notice(player, PlainWordsRules.now(GiftRules.NOT_YET_TEXT), "warning")
+		-- (groupAsk, issue 4562) the free pet card and the tile have no Check button to name
+		local text = if GroupAskRules.on(LiveFlags.isOn)
+			then GroupAskRules.NOT_YET
+			else PlainWordsRules.now(GiftRules.NOT_YET_TEXT)
+		NetService.notice(player, text, "warning")
 		return
 	end
 	payJoin(player, save)

@@ -25,6 +25,7 @@ local StarterRules = require(Shared:WaitForChild("StarterRules"))
 local SudsRules = require(Shared:WaitForChild("SudsRules"))
 
 local DataService = require(script.Parent:WaitForChild("DataService"))
+local GroupAskService = require(script.Parent:WaitForChild("GroupAskService"))
 local NetService = require(script.Parent:WaitForChild("NetService"))
 local PassService = require(script.Parent:WaitForChild("PassService"))
 local PetService = require(script.Parent:WaitForChild("PetService"))
@@ -109,7 +110,9 @@ local function show(player: Player)
 	end
 	local open = on() and offered(player, save)
 	local ends = if open then endsOf(player, save) else nil
-	if open and save.asks[SHOWN_ASK] ~= true then
+	-- (issue 4562) not while the group tile has its spot
+	local away = GroupAskService.due(player)
+	if open and not away and save.asks[SHOWN_ASK] ~= true then
 		save.asks[SHOWN_ASK] = true
 		Telemetry.event(player, "pack_offer_shown", 1) -- the button's first show, once per save (Review-QA on #615)
 	end
