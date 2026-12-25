@@ -599,6 +599,7 @@ export function checkScene(profile, scene) {
   // (issue 4615) A card drawn over its window (the Shop's info card) keeps to the screen as the window does, and no
   // word or button sticks out of its window's sides or foot (the X stands on the corner on purpose). What a list
   // scrolls out of view is clipped and does not count.
+  // 'outwindow' is a warning until the nightly run's list is empty, then it joins GATED.
   const popups = shown.filter(({ node }) => /^HUD\/Root\/[^/]+\/Holder\/[^/]+\/Card$/.test(node.path) && !node.path.includes('/Holder/Card/'));
   for (const { node } of popups) {
     const below = node.y + node.h - H;
