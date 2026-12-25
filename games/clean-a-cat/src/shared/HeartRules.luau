@@ -110,6 +110,15 @@ function HeartRules.holdsPause(phase: Phase, heldSeconds: number, taken: boolean
 		else HeartRules.PAUSE_MAX
 	return heldSeconds < cap
 end
+-- (switch emptyLeaves, issue 4633; Derek 2026-12-25: "Some cats hit 0 patience and they just get stuck on 0") A bar
+-- on its last bit is not held: held at under 1% it was drawn empty for a whole wash and the cat never left. With
+-- LAST_SHARE or less left it runs out, a few seconds at most, and the customer leaves; every other bar is held.
+HeartRules.EMPTY_FLAG = "emptyLeaves"
+HeartRules.LAST_SHARE = 0.05
+-- Whether a bar that had this much left when the hold last looked runs on through the hold.
+function HeartRules.runsOut(since: number, lasts: number, heldAt: number): boolean
+	return HeartRules.left(since, lasts, heldAt) <= HeartRules.LAST_SHARE
+end
 HeartRules.FIRST_SPECIAL_SECONDS = 600 -- heart.seconds.firstSpecial: the scripted first visitor, "so nobody rushes"
 HeartRules.FIRST_MINUTES_SECONDS = 240 -- every bar while the save has played less than FIRST_MINUTES
 HeartRules.FIRST_MINUTES = 10 * 60 -- seconds of play

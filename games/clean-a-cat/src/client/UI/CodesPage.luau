@@ -43,8 +43,10 @@ local TILE_FILL = Color3.fromHex("FFC4DC")
 local GOOD = Color3.fromHex("1E7A45")
 local BAD = Color3.fromHex("C8323C")
 
-export type Answer = { ok: boolean, icon: string?, why: string? }
-export type Used = { code: string, icon: string }
+-- got, amount and name (codeRewards, issue 4617): what the code gave, as the server said: "3 Bubble Crates", then "x3"
+-- and "Bubble Crate" on its used card; nil with the switch off or for a code that is gone from the list
+export type Answer = { ok: boolean, icon: string?, why: string?, got: string? }
+export type Used = { code: string, icon: string, amount: string?, name: string? }
 export type Opts = {
 	width: number, -- the page's inner width (design px)
 	short: boolean, -- a phone held sideways
@@ -93,6 +95,11 @@ end
 function CodesPage.badWords(why: string?): string
 	local known: Why? = if why then WHY[why] else nil
 	return if known then known.words else CodesPage.BAD
+end
+
+-- The words for a code that paid: exactly what it gave, nil when the server did not say.
+function CodesPage.goodWords(got: string?): string?
+	return if got then `You got {got}!` else nil
 end
 
 -- How many tiles a row holds and how wide each is, so a row fills the width with no blank strip at the right.
@@ -152,7 +159,9 @@ end
 local function note(parent: Instance, o: Opts, width: number)
 	local line = frame("Note", parent)
 	line.LayoutOrder = 2
-	local pic = o.name + 14
+	local answer = o.answer
+	local got = if answer and answer.ok then CodesPage.goodWords(answer.got) else nil
+	local pic = o.name + (if got then 26 else 14) -- (codeRewards) what a code gave is the big news of the page
 	line.Size = UDim2.fromOffset(width, pic)
 	row(line, 8)
 	local icon = frame("Pic", line)
@@ -161,11 +170,13 @@ local function note(parent: Instance, o: Opts, width: number)
 	local say = words("Says", line, o.name)
 	say.LayoutOrder = 2
 	say.Size = UDim2.fromOffset(width - pic - 8, pic)
-	local answer = o.answer
 	if answer then
 		if answer.ok then
 			Icons.draw(answer.icon or "Gift", icon)
-			say.Text = "Yours!"
+			say.Text = got or "Yours!"
+			if got then
+				Kit.shrinkToFit(say, o.name + 4) -- a long name keeps to the line
+			end
 			say.TextColor3 = GOOD
 		else
 			local why = answer.why
@@ -215,6 +226,47 @@ local function tile(
 	code.TextXAlignment = Enum.TextXAlignment.Center
 	code.Position = UDim2.fromOffset(0, faceH + 2)
 	code.Size = UDim2.fromOffset(w, (if short then 22 else 26) - 2)
+	code.Text = used.code
+	Kit.shrinkToFit(code, name - 2)
+end
+
+-- (codeRewards, issue 4617) One used code as a wide card: its reward's own picture, how many of what it gave in big
+-- words ("x3 Bubble Crate"), the code under them and a tick. A code gone from the list shows its code alone.
+local function card(parent: Instance, used: Used, index: number, w: number, h: number, name: number)
+	local face = frame(`Used{index}`, parent)
+	face.LayoutOrder = index
+	face.BackgroundTransparency = 0
+	face.BackgroundColor3 = TILE_FILL
+	Kit.corner(face, UDim.new(0, 14))
+	-- the smallest phones: a smaller picture, so the longest name and code still show whole
+	local tight = w < 380
+	local side = if tight then 48 else h - 12
+	local pic = frame("Pic", face)
+	pic.AnchorPoint = Vector2.new(0, 0.5)
+	pic.Position = UDim2.new(0, 8, 0.5, 0)
+	pic.Size = UDim2.fromOffset(side, side)
+	Icons.draw(used.icon, pic)
+	local tick = frame("Tick", face)
+	tick.AnchorPoint = Vector2.new(1, 0)
+	tick.Position = UDim2.new(1, -5, 0, 5)
+	tick.Size = UDim2.fromOffset(26, 26)
+	Icons.draw("Check", tick)
+	local left = side + (if tight then 14 else 18)
+	local room = w - left - (if tight then 6 else 8) -- the code may run under the tick, the reward's words stop before it
+	local top, bottom = name + 10, name + 4
+	local what = used.name
+	local y = math.floor((h - (if what then top + bottom else bottom)) / 2)
+	if what then
+		local said = words("Reward", face, name + 2)
+		said.Position = UDim2.fromOffset(left, y)
+		said.Size = UDim2.fromOffset(room - 28, top)
+		said.Text = if used.amount then `{used.amount} {what}` else what
+		Kit.shrinkToFit(said, name + 2)
+		y += top
+	end
+	local code = words("Code", face, name - 2)
+	code.Position = UDim2.fromOffset(left, y)
+	code.Size = UDim2.fromOffset(room, bottom)
 	code.Text = used.code
 	Kit.shrinkToFit(code, name - 2)
 end
@@ -305,12 +357,26 @@ function CodesPage.draw(page: ScrollingFrame, o: Opts)
 	local perRow, w = CodesPage.tiles(width, o.short, gap)
 	local grid = Instance.new("UIGridLayout")
 	grid.SortOrder = Enum.SortOrder.LayoutOrder
-	grid.CellSize = UDim2.fromOffset(w, w) -- the face (w less the code line) and the code line under it
+	local named = false -- (codeRewards) the server says what the codes gave: wide cards with the words beside the picture
+	for _, used in o.used do
+		named = named or used.name ~= nil
+	end
+	local cardH = if o.short then 72 else 92
+	if named then
+		perRow = 2
+		w = math.floor((width - gap) / 2)
+	end
+	-- a tile: the face (w less the code line) and the code line under it
+	grid.CellSize = UDim2.fromOffset(w, if named then cardH else w)
 	grid.CellPadding = UDim2.fromOffset(gap, gap)
 	grid.FillDirectionMaxCells = perRow
 	grid.Parent = shelf
 	for index, used in o.used do
-		tile(shelf, used, index, w, o.short, o.name)
+		if named then
+			card(shelf, used, index, w, cardH, o.name)
+		else
+			tile(shelf, used, index, w, o.short, o.name)
+		end
 	end
 	RoomFill.spread(page, holder)
 end

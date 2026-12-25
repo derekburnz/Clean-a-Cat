@@ -6,6 +6,9 @@
 -- bar and nothing of ours can draw over it) the same two hooks go in a banner in the top bar strip, right of
 -- Roblox's own buttons. LeaveSellRules says what the hooks are and where each piece goes. Nothing here is pressable,
 -- and it never opens anything by itself.
+-- (leaveHalves, issue 4580) With that switch on, two very bright halves fill the whole screen behind Roblox's menu and
+-- its dim instead: pink with the reward at the left, green with the coins at the right, the same words and pictures
+-- with no box, where the menu leaves them in view (LeaveSellRules.halves).
 --
 -- Every word is sized here from its measured width (LeaveSellRules.fitSize), never with TextScaled: on a device a
 -- TextScaled label with TextWrapped off drew at a few px (Derek's computer picture, 2026-12-16: "+1,382" and
@@ -34,7 +37,14 @@ local FACES: { [string]: { Color3 } } = {
 	reward = { Color3.fromHex("FF9CC2"), Color3.fromHex("EE4F8B") },
 	earn = { Color3.fromHex("FFE27A"), Color3.fromHex("FFAE2B") },
 }
+-- (leaveHalves) plain full colours: Roblox's dim takes half the light away, and gold came out as mud under it
+local BRIGHT: { [string]: Color3 } = {
+	reward = Color3.fromHex("FF55A6"),
+	earn = Color3.fromHex("3DEB66"),
+}
+local LINE_PX = 8 -- the white line between the halves
 local MIN_TEXT = 14
+local HALF_MIN_TEXT = 12 -- (leaveHalves) the longest gift on the smallest phone
 local MEASURE_AT = 100
 local TALLEST = 3 -- a card's words and picture take at most this many times its inside width, top to bottom
 
@@ -59,6 +69,19 @@ type HalfParts = {
 	line: Words,
 }
 
+type HalvesParts = {
+	safe: ScreenGui, -- empty; its size says what a notch keeps out
+	back: Frame,
+	left: Frame,
+	right: Frame, -- under the strip at the top; `rightTop` and `lineTop` are the same two pieces in it
+	line: Frame,
+	rightTop: Frame,
+	lineTop: Frame,
+	stacks: { CardParts }, -- beside the menu
+	strips: { HalfParts }, -- over it
+	pics: { Frame },
+}
+
 type Parts = {
 	gui: ScreenGui,
 	cards: { CardParts },
@@ -67,6 +90,7 @@ type Parts = {
 }
 
 local parts: Parts? = nil
+local halvesParts: HalvesParts? = nil -- built the first time the halves show
 local shown = false
 local hooks: { LeaveSellRules.Hook } = {}
 
@@ -95,7 +119,10 @@ end
 -- (leaveFit, issue 4445) Roblox draws words bigger than their TextSize at a larger text setting, and `wide` measures
 -- them as drawn: the sizes here come down by as much, so words stay in their box. 1 with the switch off.
 local function grown(): number
-	return if LiveFlags.isOn(LeaveSellRules.FIT_FLAG) then math.max(1, Comfort.textScale()) else 1
+	return if LiveFlags.isOn(LeaveSellRules.FIT_FLAG)
+			or LiveFlags.isOn(LeaveSellRules.HALVES_FLAG)
+		then math.max(1, Comfort.textScale())
+		else 1
 end
 
 -- Draws `text` in the box (x, y, w, h) of `w.label`'s parent as large as fits, up to `most` px: on one line, or on
@@ -108,8 +135,10 @@ local function fit(
 	w: number,
 	h: number,
 	most: number,
-	two: boolean
+	two: boolean,
+	least: number?
 )
+	local floor = least or MIN_TEXT
 	local label = target.label
 	label.Position = UDim2.fromOffset(math.floor(x), math.floor(y))
 	label.Size = UDim2.fromOffset(math.max(math.floor(w), 1), math.max(math.floor(h), 1))
@@ -121,7 +150,7 @@ local function fit(
 		MEASURE_AT,
 		w - 8,
 		math.min(most, h * 0.82) / by,
-		MIN_TEXT / by
+		floor / by
 	)
 	if two then
 		local list = string.split(text, " ")
@@ -134,7 +163,7 @@ local function fit(
 				MEASURE_AT,
 				w - 8,
 				math.min(most, h * 0.44) / by,
-				MIN_TEXT / by
+				floor / by
 			)
 			if twoSize > size then
 				size = twoSize
@@ -163,19 +192,31 @@ local function face(frame: Frame): UIGradient
 	return g
 end
 
-local function card(name: string, parent: Instance): CardParts
+local function undress(frame: Frame)
+	frame.BackgroundTransparency = 1
+	local edge = frame:FindFirstChildOfClass("UIStroke") :: UIStroke?
+	if edge then
+		edge.Enabled = false
+	end
+end
+
+-- `bare` (leaveHalves): the words and the picture alone, with no box behind them
+local function card(name: string, parent: Instance, bare: boolean?): CardParts
 	local frame = Instance.new("Frame")
 	frame.Name = name
 	frame.Visible = false
 	Kit.corner(frame, UDim.new(0, 24))
 	Kit.stroke(frame, 4).Color = BERRY
 	local gradient = face(frame)
+	if bare then
+		undress(frame)
+	end
 	local heading = words("Heading", frame)
 	-- the picture sits on a soft white round plate, so it reads on either face
 	local plate = Instance.new("Frame")
 	plate.Name = "Plate"
 	plate.BackgroundColor3 = Kit.WHITE
-	plate.BackgroundTransparency = 0.25
+	plate.BackgroundTransparency = if bare then 1 else 0.25
 	plate.BorderSizePixel = 0
 	Kit.corner(plate, UDim.new(0.5, 0))
 	plate.Parent = frame
@@ -196,13 +237,16 @@ local function card(name: string, parent: Instance): CardParts
 	}
 end
 
-local function half(name: string, parent: Instance): HalfParts
+local function half(name: string, parent: Instance, bare: boolean?): HalfParts
 	local frame = Instance.new("Frame")
 	frame.Name = name
 	frame.Visible = false
 	Kit.corner(frame, UDim.new(0, 16))
 	Kit.stroke(frame, 3).Color = BERRY
 	local gradient = face(frame)
+	if bare then
+		undress(frame)
+	end
 	local pic = square("Pic", frame)
 	frame.Parent = parent
 	return {
@@ -255,7 +299,14 @@ local function drawCard(c: CardParts, hook: LeaveSellRules.Hook?, rect: LeaveSel
 	end
 end
 
-local function drawHalf(p: HalfParts, hook: LeaveSellRules.Hook?, x: number, w: number, h: number)
+local function drawHalf(
+	p: HalfParts,
+	hook: LeaveSellRules.Hook?,
+	x: number,
+	w: number,
+	h: number,
+	bright: boolean? -- (leaveHalves) the strip's own two lines
+)
 	p.frame.Visible = hook ~= nil
 	if hook == nil then
 		return
@@ -270,13 +321,139 @@ local function drawHalf(p: HalfParts, hook: LeaveSellRules.Hook?, x: number, w: 
 	local left = side + 10
 	local room = w - left - 6
 	local heading, line = hook.heading, hook.line
-	if LiveFlags.isOn(LeaveSellRules.FIT_FLAG) then
+	if bright then
+		heading, line = LeaveSellRules.halfWords(hook)
+	elseif LiveFlags.isOn(LeaveSellRules.FIT_FLAG) then
 		-- (issue 4445) on the smallest phone "Star Crate +2500, ready now!" ran past the pill at the smallest text
 		local needs = wide(line) * MIN_TEXT / grown() / MEASURE_AT
 		heading, line = LeaveSellRules.bannerWords(hook, needs, room - 8)
 	end
-	fit(p.heading, heading, left, 2, room, h * 0.44, 22, false)
-	fit(p.line, line, left, h * 0.42, room, h * 0.56, 30, false)
+	local least = if bright then HALF_MIN_TEXT else MIN_TEXT
+	fit(p.heading, heading, left, 2, room, h * 0.44, 22, false, least)
+	fit(p.line, line, left, h * 0.42, room, h * 0.56, 30, false, least)
+end
+
+local function plain(name: string, parent: Instance): Frame
+	local f = Instance.new("Frame")
+	f.Name = name
+	f.BorderSizePixel = 0
+	f.Parent = parent
+	return f
+end
+
+local function buildHalves(gui: ScreenGui): HalvesParts
+	local safe = Instance.new("ScreenGui")
+	safe.Name = "LeaveSellSafe"
+	safe.ResetOnSpawn = false
+	safe.ScreenInsets = Enum.ScreenInsets.CoreUISafeInsets
+	safe.Parent = gui.Parent
+	local back = plain("Halves", gui)
+	back.Size = UDim2.fromScale(1, 1)
+	local left = plain("Left", back)
+	left.Size = UDim2.fromScale(1, 1)
+	local right = plain("Right", back)
+	right.AnchorPoint = Vector2.new(0.5, 0.5)
+	local line = plain("Line", back)
+	line.AnchorPoint = Vector2.new(0.5, 0.5)
+	line.BackgroundColor3 = Kit.WHITE
+	local rightTop = plain("RightTop", back)
+	local lineTop = plain("LineTop", back)
+	lineTop.BackgroundColor3 = Kit.WHITE
+	-- a soft light from the top over both
+	local light = plain("Light", back)
+	light.Size = UDim2.fromScale(1, 1)
+	light.BackgroundColor3 = Kit.WHITE
+	local fade = Instance.new("UIGradient")
+	fade.Rotation = 90
+	fade.Transparency = NumberSequence.new(0.8, 1)
+	fade.Parent = light
+	local pics: { Frame } = {}
+	for i = 1, 4 do
+		pics[i] = square(`Pic{i}`, back)
+	end
+	return {
+		safe = safe,
+		back = back,
+		left = left,
+		right = right,
+		line = line,
+		rightTop = rightTop,
+		lineTop = lineTop,
+		stacks = { card("Reward", back, true), card("Earn", back, true) },
+		strips = { half("RewardStrip", back, true), half("EarnStrip", back, true) },
+		pics = pics,
+	}
+end
+
+-- (leaveHalves) The two bright halves over the whole screen, `size` px; one hook alone takes all of it.
+local function drawHalves(p: HalvesParts, gui: ScreenGui, size: Vector2)
+	local inLeft = math.max(p.safe.AbsolutePosition.X - gui.AbsolutePosition.X, 0)
+	local inRight = math.max(size.X - p.safe.AbsoluteSize.X - inLeft, 0)
+	local layout = LeaveSellRules.halves(
+		size.X,
+		size.Y,
+		GuiService:GetGuiInset().Y,
+		inLeft,
+		inRight,
+		GuiService.TopbarInset.Min.X
+	)
+	p.back.Visible = layout ~= nil
+	if layout == nil then
+		return
+	end
+	local both = #hooks > 1
+	p.left.BackgroundColor3 = BRIGHT[hooks[1].key] or BRIGHT.reward
+	for _, piece in { p.right, p.line, p.rightTop, p.lineTop } do
+		piece.Visible = both
+	end
+	if both then
+		local colour = BRIGHT[hooks[2].key] or BRIGHT.earn
+		p.right.BackgroundColor3 = colour
+		p.rightTop.BackgroundColor3 = colour
+		-- the line stands straight in the strip at the top, then leans to end as far left at the bottom, so each colour
+		-- has half the screen: a sheet larger than the screen, turned so its left edge is the line
+		local strip = LeaveSellRules.MENU_TOP_PX
+		local turn = math.atan2(2 * layout.split - size.X, size.Y - strip)
+		local far = size.X + size.Y
+		local x, y = size.X / 2, (strip + size.Y) / 2
+		p.right.Size = UDim2.fromOffset(far, far)
+		p.right.Rotation = math.deg(turn)
+		p.right.Position =
+			UDim2.fromOffset(x + math.cos(turn) * far / 2, y + math.sin(turn) * far / 2)
+		p.line.Size = UDim2.fromOffset(LINE_PX, far)
+		p.line.Rotation = math.deg(turn)
+		p.line.Position = UDim2.fromOffset(x, y)
+		p.rightTop.Position = UDim2.fromOffset(layout.split, 0)
+		p.rightTop.Size = UDim2.fromOffset(size.X - layout.split, strip)
+		p.lineTop.Position = UDim2.fromOffset(layout.split - LINE_PX / 2, 0)
+		p.lineTop.Size = UDim2.fromOffset(LINE_PX, strip)
+	end
+	for i, key in { "reward", "earn" } do
+		local hook: LeaveSellRules.Hook? = nil
+		for _, candidate in hooks do
+			if candidate.key == key then
+				hook = candidate
+			end
+		end
+		local rect = if i == 1 then layout.left else layout.right
+		drawCard(p.stacks[i], hook, if layout.beside then rect else nil)
+		local strip = p.strips[i]
+		if hook == nil or layout.beside then
+			strip.frame.Visible = false
+		else
+			local at = if both then rect else layout.whole
+			drawHalf(strip, hook, at.x, at.w, at.h, true)
+		end
+	end
+	for i, pic in p.pics do
+		local at = layout.pics[i]
+		pic.Visible = at ~= nil
+		if at ~= nil then
+			pic.Position = UDim2.fromOffset(at.x, at.y)
+			pic.Size = UDim2.fromOffset(at.w, at.h)
+			drawPic(pic, (if both and i > 2 then hooks[2] else hooks[1]).icon)
+		end
+	end
 end
 
 local function redraw()
@@ -289,6 +466,20 @@ local function redraw()
 		return
 	end
 	local size = p.gui.AbsoluteSize
+	local bright = LiveFlags.isOn(LeaveSellRules.HALVES_FLAG)
+	if halvesParts then
+		halvesParts.back.Visible = bright
+	end
+	if bright then
+		local h = halvesParts or buildHalves(p.gui)
+		halvesParts = h
+		for _, c in p.cards do
+			c.frame.Visible = false
+		end
+		p.banner.Visible = false
+		drawHalves(h, p.gui, size)
+		return
+	end
 	local layout = LeaveSellRules.layout(
 		size.X,
 		size.Y,

@@ -82,16 +82,21 @@ end
 
 -- Where the owner at waiting place `spot` stands, as OwnerPickup puts them: `spotAt` is the waiting spot's own place
 -- (SpaLayout's SpotLobbyWait<spot>), `seats` and `facing` the built seats and the way they face (none: no seats).
+-- `apart` (seatApart): with the second row after the first.
 function HelperReturnRules.ownerAt(
 	spot: number,
 	spotAt: Vector3,
 	seats: { Vector3 },
-	facing: Vector3?
+	facing: Vector3?,
+	apart: boolean?
 ): Vector3
 	if facing == nil or #seats == 0 then
 		return spotAt
 	end
 	local places = WaitAreaRules.seatSpots(seats, facing, spotAt.Y)
+	if apart then
+		places = WaitAreaRules.withRow(places, facing)
+	end
 	return places[math.clamp(spot, 1, #places)]
 end
 

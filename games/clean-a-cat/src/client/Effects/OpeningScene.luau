@@ -29,8 +29,8 @@
 --   box is gone; Carry's own hop into the tub keeps TruckDrop.HOP's timing.
 --   Both onDone callbacks fire exactly once, deferred, even when the call does nothing (not landed yet, already
 --   opened or carried, no kitten, destroyed) or the scene is destroyed part way.
---   handle.waiting() -> Vector3?   where the closed box stands while it waits to be opened: landed, not opened yet and
---                                   the camera back with the player; else nil
+--   handle.waiting() -> Vector3?   where the closed box stands while it waits to be opened: landed, not opened yet,
+--                                   the camera back with the player and its big arrow off the screen; else nil
 --   handle.destroy()   removes everything this scene made and gives the camera back
 --   OpeningScene.arrowBob(t, still) -> number   pure: how far the box arrow (switch boxArrow) bobs up at scene time t
 --   OpeningScene.holdCamera(getOrigin) -> release   holds the camera from the moment a new save's box is known, before
@@ -942,6 +942,9 @@ function OpeningScene.play(origin: CFrame, options: Options?): Handle
 		waiting = function(): Vector3?
 			if not landed or opened or destroyed or holdingShot then
 				return nil
+			end
+			if pointer and pointer.seen() then
+				return nil -- the arrow on the box shows it: one arrow at a time (issue 4642)
 			end
 			return box:GetPivot().Position
 		end,
