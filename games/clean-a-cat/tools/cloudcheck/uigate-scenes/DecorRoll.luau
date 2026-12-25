@@ -11,7 +11,6 @@ local CLIENT = "StarterPlayer.StarterPlayerScripts.Client."
 local Shelf = h.UIShim.require(CLIENT .. "Controllers.CrateShelfController")
 local DecorCrateRules = h.UIShim.require("ReplicatedStorage.Shared.DecorCrateRules")
 local player = game:GetService("Players").LocalPlayer
-local PICTURE = 2.5
 local POOL = "PottedPlants,BubbleWallpaper,FishTank,Chandelier"
 
 local FLAGS = {
@@ -74,53 +73,65 @@ local function title()
 	return roll:FindFirstChild("Title", true).Text
 end
 
--- The gate takes its picture 2.5 s after a scene's code ends: each scene opens the crate `lead` seconds before that
--- (more than 2.5 runs on now, less waits; the roll lands after about 4 here, as its clock moves 1/30 s a frame of
--- 1/20), and `look` checks it just before the picture.
-local function scene(prize, pool, lead, look)
-	return function()
-		ready(pool)
-		local function go()
-			Shelf.decorOpened(prize, pool)
+-- Runs the clock until the roll lands. Never a fixed time: the roll's clock moves at most 1/30 s a frame and the gate's
+-- frames differ from run to run, so the landing comes about 4 to 5 s in (Review-QA on PR 4513).
+local function land()
+	for _ = 1, 160 do
+		if string.sub(title(), 1, 7) == "You got" then
+			return
 		end
-		if lead > PICTURE then
-			go()
-			h.UIShim.advance(lead - PICTURE)
-		else
-			task.delay(PICTURE - lead, go)
-		end
-		task.delay(PICTURE - 0.1, look)
+		h.UIShim.advance(0.05)
 	end
+	error("decorRoll: the roll never landed", 0)
 end
 
 return {
 	scenes = {
 		{
 			"DecorRollSpin",
-			scene("FishTank", POOL, 1.4, function()
-				check(title() == "Opening Decor Crate", `the title is "{title()}"`)
-				local card = gui("CleanACat_PetRoll"):FindFirstChild("Card3", true)
-				check(card.Pic:FindFirstChild("Icon"), "a card has no decor picture")
-			end),
+			function()
+				ready(POOL)
+				-- the gate's picture comes 2.5 s after this code ends: mid roll
+				task.delay(1.1, function()
+					Shelf.decorOpened("FishTank", POOL)
+				end)
+				task.delay(2.4, function()
+					check(title() == "Opening Decor Crate", `the title is "{title()}"`)
+					local card = gui("CleanACat_PetRoll"):FindFirstChild("Card3", true)
+					check(card.Pic:FindFirstChild("Icon"), "a card has no decor picture")
+				end)
+			end,
 		},
 		{
 			"DecorRollLand",
-			scene("FishTank", POOL, 4.6, function()
+			function()
+				ready(POOL)
+				Shelf.decorOpened("FishTank", POOL)
+				land()
 				check(title() == "You got Fish Tank!", `it landed on "{title()}"`)
-			end),
+			end,
 		},
 		{
 			"DecorRollPrize",
-			scene("FishTank", POOL, 6, function()
-				check(gui("CleanACat_PetRoll") == nil, "the roll stays up")
-				check(says("Fish Tank is yours!"), "no prize pop up")
-			end),
+			function()
+				ready(POOL)
+				Shelf.decorOpened("FishTank", POOL)
+				land()
+				-- the roll holds and fades about 1 s after the landing, so the pop up is up for the picture
+				task.delay(2, function()
+					check(gui("CleanACat_PetRoll") == nil, "the roll stays up")
+					check(says("Fish Tank is yours!"), "no prize pop up")
+				end)
+			end,
 		},
 		{
 			"DecorRollCoins",
-			scene(DecorCrateRules.COINS, "", 4.6, function()
+			function()
+				ready("")
+				Shelf.decorOpened(DecorCrateRules.COINS, "")
+				land()
 				check(title() == "You got 1250 coins!", `it landed on "{title()}"`)
-			end),
+			end,
 		},
 	},
 	close = function()
