@@ -8,6 +8,7 @@
 local OwnerHeadRules = {}
 
 OwnerHeadRules.FLAG = "ownerHeads"
+OwnerHeadRules.WAIT_FLAG = "headsWait"
 
 -- Height: at least MIN_LIFT studs over the plot's pivot (its floor), and CLEAR studs over the plot's top once the
 -- plot model is on this client; never more than MAX_LIFT, so a tall prop cannot push a head out of sight.
@@ -94,6 +95,14 @@ end
 -- Whether slot shows a head: the switch is on, the plots are placed and somebody owns the slot.
 function OwnerHeadRules.shows(on: boolean, placed: boolean, hasOwner: boolean): boolean
 	return on and placed and hasOwner
+end
+
+-- (switch headsWait, issue 4572; Derek 2026-12-25: "other players big heads above their spa are visible during tutorial
+-- and its a little distracting so turn that off until the tutorial steps are done (once goals start)") Whether a head
+-- is left out for now: the switch is on, it is not the player's own (`own`), and the tutorial still holds the goal
+-- card back (`calm`, SettledRules.calm).
+function OwnerHeadRules.waits(on: boolean, own: boolean, calm: boolean): boolean
+	return on and not own and calm
 end
 
 return OwnerHeadRules
