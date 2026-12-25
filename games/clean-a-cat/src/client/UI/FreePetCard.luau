@@ -20,6 +20,7 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local FreePetViewRules = require(Shared:WaitForChild("FreePetViewRules"))
 local GiftViewRules = require(Shared:WaitForChild("GiftViewRules"))
+local GroupCratesRules = require(Shared:WaitForChild("GroupCratesRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local PlainWordsRules = require(Shared:WaitForChild("PlainWordsRules"))
 local RoundFill = require(script.Parent:WaitForChild("RoundFill"))
@@ -102,6 +103,8 @@ local SIZES = {
 }
 type Sizes = typeof(SIZES.full)
 
+type Chip = { box: Frame, pic: Frame, text: TextLabel }
+
 type CardParts = {
 	card: Frame,
 	edge: UIStroke,
@@ -113,9 +116,8 @@ type CardParts = {
 	pic: Frame,
 	number: TextLabel,
 	numberPill: Frame,
-	chip: Frame,
-	chipCoin: Frame,
-	chipText: TextLabel,
+	coins: Chip,
+	boost: Chip,
 	mark: Frame,
 	name: TextLabel,
 	line: TextLabel,
@@ -195,6 +197,45 @@ local function icon(card: CardParts, slot: string, holder: Frame, name: string, 
 	Icons.draw(name, holder, faded)
 end
 
+-- A small pill on the picture with an icon and a few words.
+local function buildChip(name: string, parent: Instance, picture: string): Chip
+	local box = frame(name, parent)
+	box.BackgroundTransparency = 0
+	box.BackgroundColor3 = CHIP_FILL
+	box.ZIndex = 2
+	Kit.corner(box, UDim.new(0.5, 0))
+	local edge = Kit.stroke(box, 3)
+	edge.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	edge.Color = CHIP_EDGE
+	local row = list(box, true, 4)
+	row.VerticalAlignment = Enum.VerticalAlignment.Center
+	row.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	local pic = frame("Coin", box)
+	pic.LayoutOrder = 1
+	pic.ZIndex = 3
+	Icons.draw(picture, pic)
+	local text = words("Amount", box, 19)
+	text.LayoutOrder = 2
+	text.TextColor3 = Kit.GOLD_INK
+	text.AutomaticSize = Enum.AutomaticSize.X
+	text.ZIndex = 3
+	return { box = box, pic = pic, text = text }
+end
+
+local function drawChip(chip: Chip, text: string?, size: number, position: UDim2)
+	chip.box.Visible = text ~= nil
+	if text == nil then
+		return
+	end
+	chip.box.Position = position
+	chip.pic.Size = UDim2.fromOffset(size + 2, size + 2)
+	chip.text.TextSize = size
+	chip.text.Size = UDim2.fromOffset(0, size + 4)
+	chip.text.Text = text
+	local wide = math.ceil((#text + 0.5) * size * 0.62)
+	chip.box.Size = UDim2.fromOffset(size + 2 + 4 + wide + 20, size + 12)
+end
+
 local function buildCard(parent: Frame, order: number): CardParts
 	local card = frame(`Gift{order}`, parent)
 	card.LayoutOrder = order
@@ -237,27 +278,11 @@ local function buildCard(parent: Frame, order: number): CardParts
 	number.Size = UDim2.fromScale(1, 1)
 	number.ZIndex = 3
 	-- the coins chip, top right
-	local chip = frame("Coins", picBox)
-	chip.AnchorPoint = Vector2.new(1, 0)
-	chip.BackgroundTransparency = 0
-	chip.BackgroundColor3 = CHIP_FILL
-	chip.ZIndex = 2
-	Kit.corner(chip, UDim.new(0.5, 0))
-	local chipEdge = Kit.stroke(chip, 3)
-	chipEdge.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-	chipEdge.Color = CHIP_EDGE
-	local chipList = list(chip, true, 4)
-	chipList.VerticalAlignment = Enum.VerticalAlignment.Center
-	chipList.HorizontalAlignment = Enum.HorizontalAlignment.Center
-	local chipCoin = frame("Coin", chip)
-	chipCoin.LayoutOrder = 1
-	chipCoin.ZIndex = 3
-	Icons.draw("Coins", chipCoin)
-	local chipText = words("Amount", chip, 19)
-	chipText.LayoutOrder = 2
-	chipText.TextColor3 = Kit.GOLD_INK
-	chipText.AutomaticSize = Enum.AutomaticSize.X
-	chipText.ZIndex = 3
+	local coins = buildChip("Coins", picBox, "Coins")
+	coins.box.AnchorPoint = Vector2.new(1, 0)
+	-- (groupCrates, issue 4511) the 2x coins chip, bottom right
+	local boost = buildChip("Boost", picBox, "Boost2x")
+	boost.box.AnchorPoint = Vector2.new(1, 1)
 	-- a lock (waiting) or a tick (taken), bottom right
 	local mark = frame("Mark", picBox)
 	mark.AnchorPoint = Vector2.new(1, 1)
@@ -329,9 +354,8 @@ local function buildCard(parent: Frame, order: number): CardParts
 		pic = pic,
 		number = number,
 		numberPill = numberPill,
-		chip = chip,
-		chipCoin = chipCoin,
-		chipText = chipText,
+		coins = coins,
+		boost = boost,
 		mark = mark,
 		name = name,
 		line = line,
@@ -500,23 +524,16 @@ local function drawCard(
 	icon(card, "pic", card.pic, gift.icon, gift.locked)
 	local numberH = s.number + 10
 	-- a little wider than tall: a round pill left the outlined digit 0.7 px over its rim at fire7dev (UI gate pillfit)
-	card.numberPill.Size = UDim2.fromOffset(numberH + 8, numberH)
+	-- (groupCrates) or how many crates come, "x3"
+	local times = gift.times
+	card.numberPill.Size = UDim2.fromOffset(numberH + (if times then s.number else 8), numberH)
 	card.number.TextSize = s.number
-	card.number.Text = tostring(gift.number)
+	card.number.Text = if times then `x{times}` else tostring(gift.number)
 	-- (freePetSolo, issue 3800; Derek 2026-12-21: "not sure what the 1/2 are ... remove it not needed") no step number
-	card.numberPill.Visible = not LiveFlags.isOn(FreePetViewRules.SOLO_FLAG)
-	local coins = gift.coins
-	card.chip.Visible = coins ~= nil
-	if coins then
-		local chipH = s.chip + 12
-		card.chip.Position = UDim2.new(1, -6, 0, 6)
-		card.chipCoin.Size = UDim2.fromOffset(s.chip + 2, s.chip + 2)
-		card.chipText.TextSize = s.chip
-		card.chipText.Size = UDim2.fromOffset(0, s.chip + 4)
-		card.chipText.Text = `+{coins}`
-		local wide = math.ceil((#card.chipText.Text + 0.5) * s.chip * 0.62)
-		card.chip.Size = UDim2.fromOffset(s.chip + 2 + 4 + wide + 20, chipH)
-	end
+	card.numberPill.Visible = times ~= nil or not LiveFlags.isOn(FreePetViewRules.SOLO_FLAG)
+	local coins, boost = gift.coins, gift.boost
+	drawChip(card.coins, if coins then `+{coins}` else nil, s.chip, UDim2.new(1, -6, 0, 6))
+	drawChip(card.boost, if boost then `{boost} min` else nil, s.chip, UDim2.new(1, -6, 1, -6))
 	local markIcon = if gift.done then "Check" elseif gift.locked then "Lock" else nil
 	card.mark.Visible = markIcon ~= nil
 	card.mark.Size = UDim2.fromOffset(s.mark, s.mark)
@@ -641,7 +658,11 @@ function FreePetCard.draw(
 	local s = FreePetCard.sizes(short)
 	-- the shortest screens (a small Android phone) leave the like ask out, for a bigger picture
 	local gifts = FreePetViewRules.gifts(state, LiveFlags.isOn)
-	local footerText = FreePetViewRules.footer(gifts, LiveFlags.isOn(FreePetViewRules.SOLO_FLAG))
+	local footerText = FreePetViewRules.footer(
+		gifts,
+		LiveFlags.isOn(FreePetViewRules.SOLO_FLAG),
+		GroupCratesRules.on(LiveFlags.isOn)
+	)
 	-- (freePetSolo) no line at all while it has nothing to say
 	local footer = not tiny and footerText ~= ""
 	local picH = pictureHeight(s, scale, if tiny then math.min(s.band, 46) else s.band, footer)

@@ -28,7 +28,7 @@ local QuestTracker = require(script.Parent:WaitForChild("QuestTracker"))
 
 local GroupTile = {}
 
-export type View = { boost: boolean }
+export type View = { boost: boolean, crates: number? } -- crates: how many a join gives (GroupCratesRules)
 export type Handlers = { seen: () -> (), join: () -> (), no: () -> () }
 
 local EDGE, TOP = 22, 108 -- design px: the pack's ad's own place (StarterAd)
@@ -113,7 +113,11 @@ local function redraw()
 	p.close.Size = UDim2.fromOffset(close, close)
 	p.card.Size = UDim2.fromOffset(s.width, y)
 
-	p.pieces[1].word.Text = if short then "Crate" else "Pet crate"
+	local crates = v.crates or 1
+	p.pieces[1].word.Text = if crates > 1
+		then `{crates} crates`
+		elseif short then "Crate"
+		else "Pet crate"
 	Icons.draw(if v.boost then "Boost2x" else "Coins", p.pieces[2].picture)
 	p.pieces[2].word.Text = if v.boost then "15 min" else `+{FreeRewardRules.LIKE_COINS}`
 

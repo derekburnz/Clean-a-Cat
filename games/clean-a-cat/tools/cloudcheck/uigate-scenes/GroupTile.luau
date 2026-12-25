@@ -40,6 +40,7 @@ local function setUp()
 			"coinBoostButton",
 			"phoneMenu",
 			"groupAsk",
+			"groupCrates",
 		}
 	do
 		h.flag(name, true)
@@ -65,12 +66,7 @@ local function check()
 	if card then
 		local a, as, b, bs =
 			tile.AbsolutePosition, tile.AbsoluteSize, card.AbsolutePosition, card.AbsoluteSize
-		if
-			a.X < b.X + bs.X
-			and b.X < a.X + as.X
-			and a.Y < b.Y + bs.Y
-			and b.Y < a.Y + as.Y
-		then
+		if a.X < b.X + bs.X and b.X < a.X + as.X and a.Y < b.Y + bs.Y and b.Y < a.Y + as.Y then
 			error("groupAsk: the group tile stands over the goal card")
 		end
 	end
@@ -79,7 +75,7 @@ end
 local function scene(boost)
 	return function()
 		setUp()
-		h.UI.setGroupTile({ boost = boost })
+		h.UI.setGroupTile({ boost = boost, crates = 3 })
 		h.UIShim.advance(2.5)
 		check()
 	end
