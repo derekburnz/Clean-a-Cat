@@ -1,0 +1,1 @@
+- Closer wash camera on phones (washNear, issue 4629): rules in `shared/WashNearRules.luau` (`fill`, `pan`, `photoSpot`); `client/Spa/WashView.luau` (`near`, `shotFor`), `client/Controllers/ScrubController.luau` (`photoFoot`); spec `tests/specs/WashNearRules.spec.luau`; gate scene `tools/cloudcheck/uigate-scenes/WashNear.luau` (the real WashView's shot against the real HUD).

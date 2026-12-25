@@ -948,6 +948,16 @@ local function photoFoot(v: { cat: Cat? }, tub: CFrame): CFrame
 	if not (LiveFlags.isOn("photoInView") and camera and WashView.active()) then
 		return tub * photoSpot()
 	end
+	-- (switch washNear, issue 4629) this close the camera's body is kept in plain sight beside the tub, not its feet
+	local eye = WashView.shot()
+	if eye and WashView.near() then
+		local near = require(Shared:WaitForChild("WashNearRules")) :: any
+		local spot: Vector3? =
+			near.photoSpot(tub, photoSpot().Position, eye, camera.FieldOfView, camera.ViewportSize)
+		if spot then
+			return CFrame.new(spot) * tub.Rotation
+		end
+	end
 	local rules = require(Shared:WaitForChild("PhotoSpotRules")) :: any
 	local cat = v.cat
 	local catBox, catSize = nil, nil

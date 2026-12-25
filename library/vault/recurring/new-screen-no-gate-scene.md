@@ -11,7 +11,7 @@ match: ["gate scene", "uigate-scenes", "no scene"]
 
 **Keeps happening:** The gate only checks what a scene draws. New screens without a scene go unchecked at phone sizes, and long text (a "Save 346 (36%)" line) clips there.
 
-**Seen:** PRs 2525 (Every Pass card), 2555 (PauseSummary), 2574 (warmTheme recolours every window), 2585 (TownGiftRoll), 2593 (rewardBurst). Earlier: PR 1683 rule that overlap fixes bring a scene. Nightly: PRs 2450 (2026-12-13). Nightly: PRs 3230, 3378, 3383, 3464 (2026-12-17). Nightly: PRs 3122, 3524, 3533, 3535, 3586, 3749, 3775, 3817, 3819, 3821, 3824, 3826 (2026-12-24).
+**Seen:** PRs 2525 (Every Pass card), 2555 (PauseSummary), 2574 (warmTheme recolours every window), 2585 (TownGiftRoll), 2593 (rewardBurst). Earlier: PR 1683 rule that overlap fixes bring a scene. Nightly: PRs 2450 (2026-12-13). Nightly: PRs 3230, 3378, 3383, 3464 (2026-12-17). Nightly: PRs 3122, 3524, 3533, 3535, 3586, 3749, 3775, 3817, 3819, 3821, 3824, 3826 (2026-12-24). Nightly: PRs 4402, 4513 (2026-12-25).
 
 **Check:** A PR that adds a window, card, full screen or a theme that recolours windows adds a scene file drawing it with its switch on (filled with real-looking data, the longest text), at desktop, tablet and a phone size, and turns the switch off in close.
 
