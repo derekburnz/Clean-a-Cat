@@ -827,8 +827,10 @@ local function sendQueue(player: Player)
 		local paused = if save == nil or save.stars <= 0 then 1 else 0
 		local frozen = washHeld[player] ~= nil
 		local now = Workspace:GetServerTimeNow()
+		local empties = LiveFlags.isOn(HeartRules.EMPTY_FLAG)
 		for place, order in orders do
-			list[place] = if frozen
+			-- (emptyLeaves) a bar on its last bit runs on through the hold, so its card is not told to stand still
+			list[place] = if frozen and not (empties and HeartRules.runsOut(order.since, order.lasts, now))
 				then {
 					order.since,
 					order.lasts,
@@ -2013,6 +2015,17 @@ local function onGiveUp(player: Player, rawId: unknown)
 	end
 end
 
+-- (washPause) Moves the start of every held bar on by the time since the last tick, so it stands still; with
+-- emptyLeaves (issue 4633) not a bar on its last bit, which runs out so its customer leaves.
+local function moveHeld(orders: { Order }, heldAt: number, now: number)
+	local empties = LiveFlags.isOn(HeartRules.EMPTY_FLAG)
+	for _, order in orders do
+		if not (empties and HeartRules.runsOut(order.since, order.lasts, heldAt)) then
+			order.since += now - heldAt
+		end
+	end
+end
+
 -- Once a second (switch heartBar): bars drain, a customer whose bar is empty leaves (one a second at most), and each
 -- figure gets its bar as HeartFill. Nothing drains before the spa's first serve, which is the tutorial.
 local function tickHearts()
@@ -2081,9 +2094,7 @@ local function tickHearts()
 		local heldAt = washHeld[player]
 		if hold then
 			if heldAt ~= nil then
-				for _, order in orders do
-					order.since += now - heldAt
-				end
+				moveHeld(orders, heldAt, now)
 				local record = washHold[player]
 				if record then
 					record.held += now - heldAt
@@ -2094,9 +2105,7 @@ local function tickHearts()
 				sendQueue(player)
 			end
 		elseif heldAt ~= nil then
-			for _, order in orders do
-				order.since += now - heldAt
-			end
+			moveHeld(orders, heldAt, now)
 			washHeld[player] = nil
 			sendQueue(player)
 		end
