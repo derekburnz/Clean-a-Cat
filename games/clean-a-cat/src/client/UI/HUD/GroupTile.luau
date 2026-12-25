@@ -25,6 +25,7 @@ local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local OfferBesideRules = require(Shared:WaitForChild("OfferBesideRules"))
 
 local Arrive = require(script.Parent.Parent.Parent:WaitForChild("Effects"):WaitForChild("Arrive"))
+local Comfort = require(script.Parent.Parent:WaitForChild("Comfort"))
 local Icons = require(script.Parent:WaitForChild("Icons"))
 local Kit = require(script.Parent.Parent:WaitForChild("Kit"))
 local Motion = require(script.Parent.Parent:WaitForChild("Motion"))
@@ -119,7 +120,6 @@ local function layUsual(p: Parts, s: Sizes, scale: number, short: boolean): numb
 		piece.box.Position = UDim2.fromOffset(PAD + (index - 1) * across / #p.pieces, y)
 		piece.box.Size = UDim2.fromOffset(across / #p.pieces, s.picture + WORDS + 3)
 		piece.picture.Size = UDim2.fromOffset(s.picture, s.picture)
-		piece.word.TextSize = WORDS
 		piece.word.Size = UDim2.new(1, 0, 0, WORDS + 3)
 		Kit.keepSmall(piece.word, WORDS) -- (bigTextTrue, issue 4512) the two stand side by side
 	end
@@ -150,7 +150,7 @@ local function layTiny(p: Parts, scale: number): number
 		piece.box.Position = UDim2.fromOffset(t.pad, y)
 		piece.box.Size = UDim2.fromOffset(t.column, t.picture + t.words)
 		piece.picture.Size = UDim2.fromOffset(t.picture, t.picture)
-		piece.word.TextSize = Kit.keepText(t.words)
+		Kit.keepSmall(piece.word, t.words) -- (bigTextTrue) no room to grow, as the Join's words
 		piece.word.Size = UDim2.new(1, 0, 0, t.words)
 		y += t.picture + t.words
 	end
@@ -161,7 +161,8 @@ local function layTiny(p: Parts, scale: number): number
 	p.face.Position = UDim2.fromOffset(t.pad, y)
 	p.face.Size = UDim2.fromOffset(t.width - t.pad * 2, t.join)
 	p.friends.Visible = false -- the gifts' pictures are inside the button here
-	p.says.TextSize = Kit.keepText(t.words) -- no room to grow with Roblox's larger text sizes
+	p.says.TextSize = t.words
+	Kit.keepSmall(p.says, t.words)
 	p.says.Position = UDim2.fromOffset(0, 0)
 	p.says.Size = UDim2.fromScale(1, 1)
 	local close = tapSize(40, scale)
@@ -372,6 +373,7 @@ function GroupTile.build(root: GuiObject)
 		dot = dot,
 	}
 	QuestTracker.onChanged(redraw)
+	Comfort.onTextScaleChanged(redraw)
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. OfferBesideRules.FLAG)
 		:Connect(redraw)
 	local camera = Workspace.CurrentCamera

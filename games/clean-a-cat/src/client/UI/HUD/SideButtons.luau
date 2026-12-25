@@ -658,6 +658,8 @@ local function phoneMenuOn(): boolean
 	return short and LiveFlags.isOn(PhoneMenuRules.FLAG)
 end
 
+local refit: (() -> ())? = nil -- (offerBeside) sets the quick menu's gaps again, as redrawQuick last drew it
+
 -- (offerBeside, issue 4579) the Starter Pack button stands left of the 2x money button, on a tablet too
 local function besideOffers(): boolean
 	local _, short = Kit.screenScale()
@@ -1327,7 +1329,6 @@ local function redrawQuick(r: Frame, scale: UIScale, screenScale: number, short:
 	local declutter = LiveFlags.isOn(DECLUTTER_FLAG)
 	local wider = if declutter then DECLUTTER.wider else CAPTION_WIDER
 	local clear = if declutter then DECLUTTER.clear else QUICK_CAPTION_CLEAR
-	local offersLeft = OfferStack.left() -- (offerBeside) nil unless they stand beside the 2x money
 	local lastHang = 14 -- design px the last button's word may reach past its picture
 	-- Sets each line's gap for the buttons it holds now, `per` to a line; returns the widest line in design px.
 	local unify = short and LiveFlags.isOn(PhoneMenuRules.FLAG)
@@ -1381,6 +1382,7 @@ local function redrawQuick(r: Frame, scale: UIScale, screenScale: number, short:
 		end
 		-- (phoneMenu) every line the widest gap, so the buttons stand in lined-up columns
 		local shared = PhoneMenuRules.lineGap(gaps, base)
+		local offersLeft = OfferStack.left() -- (offerBeside) nil unless they stand beside the 2x money
 		for index, line in lines do
 			local gap = if unify then shared else gaps[index] or base
 			if offersLeft and index == 1 and count <= per then
@@ -1402,6 +1404,9 @@ local function redrawQuick(r: Frame, scale: UIScale, screenScale: number, short:
 		return widest
 	end
 	local widest = spreadLines(across)
+	refit = function()
+		spreadLines(across)
+	end
 	if thumbOn then
 		local step = 0
 		if thumbFit and across ~= usual then
@@ -2331,7 +2336,12 @@ function SideButtons.build(root: Instance, open: (window: string) -> ())
 		:Connect(noteUnwashed)
 	noteUnwashed()
 	SideButtons.onChanged(redraw)
-	OfferStack.onMoved(redraw) -- (offerBeside) the menu's one line leaves the offers their place
+	OfferStack.onMoved(function() -- (offerBeside) the menu's one line leaves the offers their place
+		local again = refit
+		if again and quickOn() then
+			again()
+		end
+	end)
 	PictureReady.onChanged(function() -- (hudReady) the pictures are in, or the wait is over
 		for _, look in covers do
 			look()

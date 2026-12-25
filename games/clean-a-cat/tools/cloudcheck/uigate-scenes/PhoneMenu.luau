@@ -58,6 +58,7 @@ local function setUp(on)
 		h.flag(name, true)
 	end
 	h.flag("phoneMenu", on)
+	h.flag("offerBeside", false) -- (issue 4579) it moves the Starter Pack beside the 2x money: scene file OfferBeside
 	local GuideRules = h.UIShim.require("ReplicatedStorage.Shared.GuideRules")
 	local GuideViewRules = h.UIShim.require("ReplicatedStorage.Shared.GuideViewRules")
 	h.UI.setGuide(GuideViewRules.line(GuideRules.PATH_BASE + 5, 0, false, 3))

@@ -34,6 +34,7 @@ local OfferStack = {}
 local EDGE = 14 -- design px from the root's right edge when no goal card shows, as the compact goal card
 local SCREEN_CLEAR = 4 -- real px kept between the words and the screen's right edge
 local CAPTION_HANG = 14 -- design px the words under the tiles hang below them
+local SETTLE = 0.6 -- seconds: (offerBeside) a second look once the words have their last size
 local WORD_RIM = 3 -- design px: the words' outline
 
 local root: GuiObject? = nil
@@ -44,6 +45,7 @@ local watched: GuiObject? = nil -- the goal card whose moves re-place the tiles
 local watching: { RBXScriptConnection } = {}
 local tiles, visitor = false, false -- whether the offer tiles show, and the group tile
 local drawnLeft: number? = nil -- (offerBeside) OfferStack.left()
+local looking = false -- a second look is on its way
 local movedListeners: { () -> () } = {}
 
 -- The bottom and right edge of what the tiles stand under: the goal card, else the coin pill, else the root's corner.
@@ -175,6 +177,14 @@ local function placeBeside(r: GuiObject, f: Frame, scale: number)
 	)
 	if f.Position ~= want then
 		f.Position = want
+		if not looking then
+			-- words change size a moment after they are drawn (a larger Roblox text size, a font that loads)
+			looking = true
+			task.delay(SETTLE, function()
+				looking = false
+				OfferStack.place()
+			end)
+		end
 	end
 	setLeft(edge - OfferBesideRules.GAP - (x1 - x0))
 end
