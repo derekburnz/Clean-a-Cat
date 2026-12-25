@@ -1,0 +1,1 @@
+- Event Booth intro with a cat at the counter (switch `introDoorCat`, issue 4485): `src/shared/BellIntroRules.luau` (`carrying`, `tooSoon`; spec `tests/specs/BellIntroRules.spec.luau`), read by `src/client/Controllers/BellIntroController.luau` `calm`. Gate scene `BellIntroCounter` in `tools/cloudcheck/uigate-scenes/BellIntroWash.luau`.

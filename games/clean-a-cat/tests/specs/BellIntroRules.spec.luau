@@ -48,6 +48,26 @@ return function()
 			)
 		end)
 
+		it("plays with a cat at the counter, not with one in the arms (introDoorCat)", function()
+			expect(Rules.carrying(true, "door")).to.equal(false)
+			expect(Rules.carrying(true, nil)).to.equal(false)
+			expect(Rules.carrying(true, "arms")).to.equal(true)
+			-- the switch off is the old check
+			expect(Rules.carrying(false, "door")).to.equal(true)
+			expect(Rules.carrying(false, nil)).to.equal(false)
+		end)
+
+		it("waits for the first main quests (introDoorCat)", function()
+			local GuideRules = require(game:GetService("ReplicatedStorage").Shared.GuideRules)
+			for _, base in { 0, GuideRules.PATH_BASE, GuideRules.VARIETY_BASE } do
+				expect(Rules.tooSoon(true, base + 1)).to.equal(true)
+				expect(Rules.tooSoon(true, base + Rules.QUESTS_FIRST)).to.equal(true)
+				expect(Rules.tooSoon(true, base + Rules.QUESTS_FIRST + 1)).to.equal(false)
+				expect(Rules.tooSoon(false, base + 1)).to.equal(false)
+			end
+			expect(Rules.tooSoon(true, nil)).to.equal(false)
+		end)
+
 		it("fills the Skip bar over the scene", function()
 			expect(Rules.fill(-1)).to.equal(0)
 			expect(Rules.fill(Rules.SECONDS / 2)).to.equal(0.5)
