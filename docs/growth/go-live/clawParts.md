@@ -1,0 +1,1 @@
+- `clawParts` (issue 4598): the claw step's nails and yellow next claw as ordinary parts, with no adornment, because the old nails (`clawNails`) are the likely cause of the magenta screen on iPhones. Live as soon as a Studio look shows the claws well and the build is live. `clawNails` stays off in live for good: servers on 121 or older still draw it the old way.
