@@ -346,8 +346,12 @@ function Telemetry.returnedDay2(player: Player, longBuildRunning: boolean)
 	if save == nil or not TelemetryRules.isDay2(save.createdAt, os.time()) then
 		return
 	end
-	-- Only saves in the funnel (their first session logged joined), like every onboarding step.
-	if not TelemetryRules.inFunnel(save.funnel, 2, save.playSeconds) then
+	-- Only saves in the funnel (their first session logged joined), like every onboarding step. (issue 4358) With
+	-- cleanFunnels on that is onboarding_v3's joined: onboarding_v1 logs nothing then.
+	if
+		not TelemetryRules.inFunnel(save.funnel, 2, save.playSeconds)
+		and save.funnel[`{TelemetryRules.ONBOARDING_V3}:1`] ~= true
+	then
 		return
 	end
 	if not TelemetryRules.markOnce(save.funnel, "returned_day_2") then

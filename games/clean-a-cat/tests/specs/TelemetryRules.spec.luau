@@ -223,6 +223,18 @@ return function()
 			)
 		end)
 
+		it("counts a session for the day it began on, and a first session for none", function()
+			local day = TelemetryRules.DAY_SECONDS
+			local joined = 10 * day + 86000 -- minutes before midnight UTC
+			-- the first session, also when its save loads on the other side of midnight (a long load)
+			expect(TelemetryRules.visitDay(joined, joined, true)).to.equal(0)
+			expect(TelemetryRules.visitDay(joined, 11 * day + 10, true)).to.equal(0)
+			-- back later the same day, then on the next one
+			expect(TelemetryRules.visitDay(joined, joined + 60, false)).to.equal(0)
+			expect(TelemetryRules.visitDay(joined, 11 * day + 10, false)).to.equal(1)
+			expect(TelemetryRules.visitDay(joined, joined - day, false)).to.equal(0) -- a clock behind
+		end)
+
 		it(
 			"logs a funnel try step only when it is later, and later steps only after step 1",
 			function()
@@ -484,6 +496,19 @@ return function()
 				expect(boxed.box_opened).to.equal(true)
 				expect(boxed.suds_in_tub).to.equal(false)
 				expect(boxed.visitor_cat_washed).to.equal(true)
+			end)
+
+			it("keeps an early gift or pet from marking the first wash as done (issue 4359)", function()
+				-- "Open the spa!" tapped, the daily gift and a free pet taken, no cat washed yet
+				local facts = { suds_named = true, checkin_claimed = true, crate_opened = true }
+				expect(TelemetryRules.v3Due(14, facts)).to.deepEqual({})
+				expect(TelemetryRules.v3Due(14, facts, "customer_at_door", false)).to.deepEqual({ 15 })
+				expect(TelemetryRules.v3Due(17, facts, "scrubbed", false)).to.deepEqual({ 18 })
+				-- the first wash paid: they count at once
+				facts.first_coins = true
+				local due = TelemetryRules.v3Due(23, facts)
+				expect(due[1]).to.equal(24)
+				expect(due[#due]).to.equal(TelemetryRules.v3StepNumber("crate_opened"))
 			end)
 
 			it("names the last onboarding_v3 step reached", function()
