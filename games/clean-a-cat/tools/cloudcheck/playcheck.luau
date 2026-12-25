@@ -418,7 +418,7 @@ end
 -- places, the crate's counter right, and every helper's pay the sum of the pets beside it.
 function plays.pets()
 	local Expeditions, FuseAll, Best = shared("ExpeditionRules"), shared("FuseAllRules"), shared("EquipBestRules")
-	local ExpansionRules = shared("ExpansionRules")
+	local ExpansionRules, OpenAll = shared("ExpansionRules"), shared("OpenAllRules")
 	local crates, workers = {}, {}
 	for _, kind in CrateRules.KINDS do
 		crates[kind] = 200
@@ -624,6 +624,69 @@ function plays.pets()
 			task.wait(1.5)
 		end
 	end
+	-- (crateOpenAll, issue 4589) Open all: as many pets as crates, the summary adds up, a cap a tap, the counter kept
+	bot:save().decorCrates = 7
+	local haul = nil
+	local pass = bot.onEvent
+	bot.onEvent = function(event, x)
+		pass(event, x)
+		if event == OpenAll.OPENED then
+			haul = x[1]
+		end
+	end
+	local function heldNow()
+		local total = bot:save().decorCrates or 0
+		for _, n in bot:save().crates do
+			total += n
+		end
+		return total
+	end
+	for tap = 1, 40 do
+		local before, pets, coins, singles = heldNow(), #bot:save().pets, bot:save().coins, #opened
+		if before == 0 then
+			break
+		end
+		haul = nil
+		task.wait(2.5)
+		coins = bot:save().coins
+		bot:up(OpenAll.REMOTE)
+		if haul == nil then
+			fail("Open all gave no summary", tap, before)
+			break
+		end
+		local sum = 0
+		for _, got in haul.pets do
+			sum += got.count
+		end
+		local due = math.min(before, OpenAll.MAX)
+		if haul.opened ~= due or heldNow() ~= before - due or haul.left ~= heldNow() then
+			fail("Open all opened another number of crates", tap, `{before} held, {haul.opened} opened, {heldNow()} left`)
+		end
+		if #bot:save().pets - pets ~= sum then
+			fail("Open all's summary is not the pets given", tap, `{sum}, not {#bot:save().pets - pets}`)
+		end
+		if sum + #haul.decor + haul.coins / shared("DecorCrateRules").REFUND ~= haul.opened then
+			fail("Open all gave another number of prizes than crates", tap, sum, #haul.decor, haul.coins)
+		end
+		if haul.coins > 0 and bot:save().coins < coins + haul.coins then
+			fail("Open all's coins were not paid", tap, haul.coins)
+		end
+		if #opened ~= singles then
+			fail("Open all played a roll too", tap)
+		end
+		check(`open all {tap}`)
+		count("opened all")
+		-- a second tap at once opens nothing more
+		local left = heldNow()
+		bot:up(OpenAll.REMOTE)
+		if heldNow() ~= left then
+			fail("a double tap on Open all opened twice", tap)
+		end
+	end
+	if heldNow() ~= 0 then
+		fail("Open all left crates over", heldNow())
+	end
+	atLeast("opened all", 2)
 	atLeast("opened", options.steps / 5)
 	atLeast("fused", 3)
 end
@@ -809,6 +872,9 @@ function plays.town()
 		end,
 		function(bot)
 			bot:up("RequestOpenCrate", pick(CrateRules.KINDS))
+		end,
+		function(bot)
+			bot:up("OpenAllCrates")
 		end,
 		function(bot)
 			bot:up("RequestPatternLook", pick(PatternLookRules.IDS))
@@ -1062,6 +1128,149 @@ function plays.group()
 	bot = join("New", 405) -- no save yet
 	expect(not due(bot), "a new player sees no tile in the first minutes", bot:attr("GuideAt"), bot:save().playSeconds)
 	atLeast("checks", 32)
+end
+
+-- funnel (issue 4601): a brand new player from the box to the first shampoo wash, and what onboarding_v4 sent for it. The
+-- player washes a second cat before hiring: helper_hired must wait for the hire, then the wash's steps go out with it.
+function plays.funnel()
+	local Rules = shared("OnboardingV4Rules")
+	Server.telemetry = {}
+	local function sent()
+		local steps, old = {}, 0
+		for _, entry in Server.telemetry do
+			local funnel, step = string.match(entry.name, "^(onboarding_v%d):(%d+)$")
+			if funnel == "onboarding_v4" then
+				table.insert(steps, tonumber(step))
+			elseif funnel then
+				old += 1
+			end
+		end
+		return steps, old
+	end
+	local function expectAt(name, when)
+		task.wait(1.3)
+		local steps, old = sent()
+		count("looks")
+		for index, step in steps do
+			if index ~= step then
+				fail("a step came twice or out of order", when, step)
+			end
+		end
+		local at = Rules.name(#steps) or "none"
+		if at ~= name then
+			fail("the funnel stands somewhere else", when, `at {at}, not {name}`)
+		end
+		if old > 0 then
+			fail("onboarding_v3 sent too", when, old)
+		end
+	end
+
+	local bot = join("Fay", 501) -- no save yet
+	local function report(...)
+		bot:up("ReportStep", ...)
+		task.wait(0.5)
+	end
+	local function wash()
+		task.wait(3)
+		bot:report("ReportScrubbed")
+		task.wait(1)
+		report("wash_v2", "foamed")
+		report("wash_v2", "rinsed")
+		task.wait(4)
+		for _ = 1, bot.cat.strokes + 4 do
+			if bot.stage and bot.stage.name == "fluffed" and bot.stage.id == bot.cat.id then
+				break
+			end
+			bot:report("ReportBrushStroke")
+			task.wait(0.4)
+		end
+		task.wait(1)
+		bot:report("RequestPickBow", pick(SpaRules.BOWS))
+		bot.paid = nil
+		for _ = 1, 25 do
+			task.wait(1)
+			bot:report("RequestPhoto")
+			if bot.paid then
+				return
+			end
+		end
+		fail("a finished wash never paid", bot.stage and bot.stage.name)
+	end
+	local function take()
+		bot.cat = nil
+		for _ = 1, 60 do
+			if bot:carry() == "arms" then
+				break
+			end
+			bot:up("RequestCat")
+			bot:nearCounter(1)
+			bot:up("RequestTakeCat", 1)
+			task.wait(1)
+		end
+	end
+	local function place()
+		for _ = 1, 20 do
+			if bot.cat then
+				return
+			end
+			bot:nearTub()
+			bot:up("RequestPlaceCat")
+			task.wait(1)
+		end
+		fail("no cat went into the tub")
+	end
+
+	report("loaded", "phone")
+	report("box_landed")
+	expectAt("box_landed", "the box is down")
+	bot:up("RequestOpenBox")
+	for _ = 1, 20 do
+		if bot.cat then
+			break
+		end
+		bot:nearTub()
+		bot:up("RequestPlaceKitten")
+		task.wait(1)
+	end
+	wash()
+	report("wash_v2", "recap_closed")
+	take()
+	place()
+	expectAt("cat_in_tub", "the first customer's cat is in the tub")
+	wash()
+	expectAt("first_coins", "the first wash is paid")
+	report("wash_v2", "recap_closed")
+	task.wait(3)
+	bot:up("RequestGuideClaim") -- in case the quest still waits for a tap
+	expectAt("first_quest_paid", "the first recap is closed")
+
+	take()
+	place()
+	wash()
+	report("wash_v2", "recap_closed")
+	expectAt("first_quest_paid", "a second cat washed, nobody hired")
+	report("path_window", "nonsense")
+	report("path_window", "Helpers")
+	expectAt("helpers_opened", "the Helpers window opened")
+	bot:save().coins = 0
+	bot:up("RequestHireWorker", "Jo")
+	expectAt("hire_tapped", "Hire tapped with too few coins")
+	bot:save().coins = 5000
+	task.wait(1)
+	bot:up("RequestHireWorker", "Jo")
+	expectAt("cat2_recap_closed", "Jo hired, the second cat done before")
+	report("path_window", "PlayGifts")
+	expectAt("play_gifts_opened", "the gifts opened")
+	bot:leave()
+	task.wait(3)
+	local left = false
+	for _, entry in Server.telemetry do
+		left = left or entry.name == "quit_point" and entry.value == 40
+	end
+	if not left then
+		fail("quit_point does not name the last step")
+	end
+	atLeast("looks", 9)
 end
 
 -- first (issue 4576): a brand new player on every plot opens the box and washes Suds as fast as the server allows.
