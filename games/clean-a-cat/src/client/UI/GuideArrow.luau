@@ -4,8 +4,10 @@
 -- be clicking ... and clear when it done"). It is the look only; which button it points at, and when it goes, is the
 -- caller's (BubbleController).
 --
---   GuideArrow.point(target, who)   the arrow beside `target` (a button), nudging toward it; nil hides it. `who` is the
---                              guide that asks (ArrowHoldRules.ORDER): always give it, or the call wins over any guide
+--   GuideArrow.point(target, who, why)   the arrow beside `target` (a button), nudging toward it; nil hides it. `who`
+--                              is the guide that asks (ArrowHoldRules.ORDER): always give it, or the call wins over
+--                              any guide. `why`: can the player do it now, is it done (ArrowGateRules)
+--   GuideArrow.clear(who)      takes the arrow away
 --   GuideArrow.isShown()
 --   GuideArrow.pointed()       the button it points at now, or nil
 --
@@ -20,12 +22,15 @@
 --
 -- (switch arrowHold, issue 4300) A guide clears only the arrow it holds and takes it only from one after it in the
 -- order (ArrowHoldRules), so two guides that look at the screen several times a second never blink it between them.
+--
+-- (switch arrowGate, issue 4607) The arrow goes by itself the moment its `why` says the task cannot be done or is done.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ArrowClearRules = require(Shared:WaitForChild("ArrowClearRules"))
+local ArrowGateRules = require(Shared:WaitForChild("ArrowGateRules"))
 local ArrowHoldRules = require(Shared:WaitForChild("ArrowHoldRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 
@@ -47,6 +52,7 @@ type Parts = { layer: ScreenGui, holder: Frame, picture: GuiObject? }
 local parts: Parts? = nil
 local target: GuiObject? = nil
 local heldBy: ArrowHoldRules.Holder? = nil -- (arrowHold) the guide whose arrow it is
+local stays: ((now: number) -> boolean)? = nil -- (arrowGate) whether the arrow shown may stay
 local stepping: RBXScriptConnection? = nil
 
 -- (arrowClear) the side picked for the target, kept until the screen is read again
@@ -221,6 +227,10 @@ local function draw()
 end
 
 local function place()
+	if target ~= nil and stays ~= nil and not stays(os.clock()) then
+		GuideArrow.clear(heldBy) -- (arrowGate) done, or not to be done now
+		return
+	end
 	draw()
 	local p = parts
 	ArrowRoom.take("guide", p ~= nil and target ~= nil and p.holder.Visible)
@@ -236,7 +246,7 @@ function GuideArrow.isShown(): boolean
 	return target ~= nil
 end
 
-function GuideArrow.point(lit: GuiObject?, who: ArrowHoldRules.Holder?)
+local function set(lit: GuiObject?, who: ArrowHoldRules.Holder?, why: ArrowGateRules.Why?)
 	if
 		who ~= nil
 		and LiveFlags.isOn(ArrowHoldRules.FLAG)
@@ -245,6 +255,7 @@ function GuideArrow.point(lit: GuiObject?, who: ArrowHoldRules.Holder?)
 		return
 	end
 	heldBy = if lit then who else nil
+	stays = if lit then ArrowGateRules.watch(why, LiveFlags.isOn) else nil
 	if lit == target then
 		return
 	end
@@ -262,6 +273,14 @@ function GuideArrow.point(lit: GuiObject?, who: ArrowHoldRules.Holder?)
 		stepping = nil
 	end
 	place()
+end
+
+function GuideArrow.clear(who: ArrowHoldRules.Holder?)
+	set(nil, who, nil)
+end
+
+function GuideArrow.point(lit: GuiObject?, who: ArrowHoldRules.Holder?, why: ArrowGateRules.Why)
+	set(if ArrowGateRules.may(why, LiveFlags.isOn) then lit else nil, who, why)
 end
 
 return GuideArrow

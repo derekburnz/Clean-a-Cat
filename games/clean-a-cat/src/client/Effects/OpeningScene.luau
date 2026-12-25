@@ -29,8 +29,8 @@
 --   box is gone; Carry's own hop into the tub keeps TruckDrop.HOP's timing.
 --   Both onDone callbacks fire exactly once, deferred, even when the call does nothing (not landed yet, already
 --   opened or carried, no kitten, destroyed) or the scene is destroyed part way.
---   handle.waiting() -> Vector3?   where the closed box stands while it waits to be opened: landed, not opened yet and
---                                   the camera back with the player; else nil
+--   handle.waiting() -> Vector3?   where the closed box stands while it waits to be opened: landed, not opened yet,
+--                                   the camera back with the player and its big arrow off the screen; else nil
 --   handle.destroy()   removes everything this scene made and gives the camera back
 --   OpeningScene.arrowBob(t, still) -> number   pure: how far the box arrow (switch boxArrow) bobs up at scene time t
 --   OpeningScene.holdCamera(getOrigin) -> release   holds the camera from the moment a new save's box is known, before
@@ -47,6 +47,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
+local ArrowGateRules =
+	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ArrowGateRules"))
 local BoxPointRules =
 	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("BoxPointRules"))
 local LiveFlags = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LiveFlags"))
@@ -643,9 +645,16 @@ function OpeningScene.play(origin: CFrame, options: Options?): Handle
 		local frameNow, size = box:GetBoundingBox()
 		if LiveFlags.isOn(BoxPointRules.FLAG) then
 			local top = frameNow.Position.Y + size.Y / 2 - (over :: BasePart).Position.Y
-			pointer = BoxPointer.new(over :: BasePart, top, function()
-				tapped()
-			end)
+			pointer = BoxPointer.new(
+				over :: BasePart,
+				top,
+				ArrowGateRules.during(function(): boolean
+					return landed and opened == nil and not destroyed
+				end),
+				function()
+					tapped()
+				end
+			)
 			if pointer then
 				return
 			end
@@ -942,6 +951,9 @@ function OpeningScene.play(origin: CFrame, options: Options?): Handle
 		waiting = function(): Vector3?
 			if not landed or opened or destroyed or holdingShot then
 				return nil
+			end
+			if pointer and pointer.seen() then
+				return nil -- the arrow on the box shows it: one arrow at a time (issue 4642)
 			end
 			return box:GetPivot().Position
 		end,

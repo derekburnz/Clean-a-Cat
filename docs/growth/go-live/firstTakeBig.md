@@ -1,0 +1,1 @@
+- `firstTakeBig` (issue 4602): needs `firstPointer`, `takeSat` and `arrowClear` (all on in live). First session: a big arrow with "Take the cat" over the first customer's cat until it is taken once. Works with `doorLead` off. Live once dev shows it on a brand new save.
