@@ -1,0 +1,1 @@
+- `tagOneSize` (issue 4586): needs `tagAlways` and `rarityRing` (with `rarityMark`; best with `counterSlim` and `tagLevel`). The face bubble and heart bar over every waiting cat keep one size on screen, near or far. May go live with the live push that carries it, once dev shows it on.

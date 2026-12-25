@@ -1,0 +1,1 @@
+- `questArrow` (issue 4584): needs guideQuest (on in live). Client only, no remote or save change. May go live with the next push. `doorLead` was turned off in live on 2026-12-25 as the stopgap: it goes back on once no live server is older than the version with this switch.

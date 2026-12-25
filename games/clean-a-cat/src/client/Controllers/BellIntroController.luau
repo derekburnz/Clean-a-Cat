@@ -3,7 +3,7 @@
 -- quick scene showing the gacha (make sure its quick so people don't get fed up) ... a skip button in bottom right").
 -- BellService sets the Player attribute BellIntro while the intro is owed (the opening done, bells held, never seen).
 -- When the screen is calm (no window, no wash, no carry), this holds walking, glides the camera to the Event Booth,
--- draws UI/BellIntroCard (a bell line, a Snow Globe line and a Skip whose bar fills over BellIntroRules.SECONDS) and
+-- draws UI/BellIntroCard (a bell line, a Snow Globe line and a Skip whose bar fills over BellIntroRules.times) and
 -- tells the server with BellIntroSeen() as the scene begins, so a save sees it once. Skip, the end, a respawn or
 -- leaving each give the camera and walking back at once; the player is never stuck. Reduced Motion cuts instead of
 -- gliding. (switch introAfterRecap, issue 3879) It also waits for the wash results card: on its way, open, and a beat
@@ -41,8 +41,6 @@ local BellIntroController = {}
 local HOLD_REASON = "bellIntro"
 local BIND_NAME = "CleanACat_BellIntro"
 local STATION = "EventBooth"
-local GLIDE = 0.8 -- seconds in; the way out is a little quicker
-local OUT = 0.5
 local OUT_SKIPPED = 0.25
 local POLL = 1 -- seconds between looks for calm
 local player = Players.LocalPlayer
@@ -137,12 +135,13 @@ local function play(booth: Model, root: BasePart)
 	local home = cam.CFrame
 	local shot = shotFor(booth, root.Position)
 	local reduced = Comfort.reducedMotion()
+	local times = BellIntroRules.times(LiveFlags.isOn(BellIntroRules.QUICK_FLAG)) -- (introQuick) 2 seconds in all
 	local startedAt = os.clock()
 	local over = false
 	local leaving = false
 	local leaveAt = 0
 	local leaveFrom = shot
-	local leaveSeconds = OUT
+	local leaveSeconds = times.out
 	local card: BellIntroCard.Card? = nil
 	local connection: RBXScriptConnection? = nil
 	local function finish()
@@ -171,7 +170,7 @@ local function play(booth: Model, root: BasePart)
 		leaving = true
 		leaveAt = os.clock()
 		leaveFrom = cam.CFrame
-		leaveSeconds = if skipped then OUT_SKIPPED else OUT
+		leaveSeconds = if skipped then OUT_SKIPPED else times.out
 		if reduced then
 			finish()
 		end
@@ -202,13 +201,13 @@ local function play(booth: Model, root: BasePart)
 		end
 		local elapsed = now - startedAt
 		if not reduced then
-			cam.CFrame = home:Lerp(shot, ease(elapsed / GLIDE))
+			cam.CFrame = home:Lerp(shot, ease(elapsed / times.glide))
 		end
 		local current = card
 		if current then
-			current.setFill(BellIntroRules.fill(elapsed))
+			current.setFill(BellIntroRules.fill(elapsed, times.look))
 		end
-		if BellIntroRules.over(elapsed) then
+		if BellIntroRules.over(elapsed, times.look) then
 			leave(false)
 		end
 	end)

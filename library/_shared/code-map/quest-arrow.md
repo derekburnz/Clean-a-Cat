@@ -1,0 +1,1 @@
+- Arrows at a cat only while the quest needs one (questArrow, issue 4584): `shared/QuestArrowRules.luau`, `client/Controllers/CarryController.luau` (`leadToTake`, `takePoint`, `questMoved`), `client/Controllers/GuideController.luau` (`lineCheck`, `go`), spec `tests/specs/QuestArrowRules.spec.luau`.
