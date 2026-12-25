@@ -238,7 +238,9 @@ local function card(parent: Instance, used: Used, index: number, w: number, h: n
 	face.BackgroundTransparency = 0
 	face.BackgroundColor3 = TILE_FILL
 	Kit.corner(face, UDim.new(0, 14))
-	local side = h - 12
+	-- the smallest phones: a smaller picture, so the longest name and code still show whole
+	local tight = w < 380
+	local side = if tight then 48 else h - 12
 	local pic = frame("Pic", face)
 	pic.AnchorPoint = Vector2.new(0, 0.5)
 	pic.Position = UDim2.new(0, 8, 0.5, 0)
@@ -249,8 +251,8 @@ local function card(parent: Instance, used: Used, index: number, w: number, h: n
 	tick.Position = UDim2.new(1, -5, 0, 5)
 	tick.Size = UDim2.fromOffset(26, 26)
 	Icons.draw("Check", tick)
-	local left = side + 18
-	local room = w - left - 8 -- the code may run under the tick, the reward's words stop before it
+	local left = side + (if tight then 14 else 18)
+	local room = w - left - (if tight then 6 else 8) -- the code may run under the tick, the reward's words stop before it
 	local top, bottom = name + 10, name + 4
 	local what = used.name
 	local y = math.floor((h - (if what then top + bottom else bottom)) / 2)
@@ -361,7 +363,8 @@ function CodesPage.draw(page: ScrollingFrame, o: Opts)
 	end
 	local cardH = if o.short then 72 else 92
 	if named then
-		perRow, w = 2, math.floor((width - gap) / 2)
+		perRow = 2
+		w = math.floor((width - gap) / 2)
 	end
 	-- a tile: the face (w less the code line) and the code line under it
 	grid.CellSize = UDim2.fromOffset(w, if named then cardH else w)
