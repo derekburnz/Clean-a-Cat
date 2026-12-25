@@ -1,0 +1,1 @@
+- `shopTrue` (the Golden Sponge card says one number, the Shop's info card dims the whole screen, issue 4366): client only. May go live with the next live push: the Shop's Golden Sponge card reads "+200% coins" on its tag, as its line does.
