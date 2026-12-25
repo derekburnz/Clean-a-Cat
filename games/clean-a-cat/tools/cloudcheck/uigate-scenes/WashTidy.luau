@@ -34,7 +34,19 @@ end
 local function wash(stage, meter, fraction)
 	h.hud(true)
 	for _, name in
-		{ "washChecklist", "noStepCount", "autoTool", "kidWords", "oneList", "dryHold", "dryIcon", "dryBadge", "washMeter", "giveUp", "washTidy" }
+		{
+			"washChecklist",
+			"noStepCount",
+			"autoTool",
+			"kidWords",
+			"oneList",
+			"dryHold",
+			"dryIcon",
+			"dryBadge",
+			"washMeter",
+			"giveUp",
+			"washTidy",
+		}
 	do
 		h.flag(name, true)
 	end
@@ -70,7 +82,13 @@ local function checkPictures(label)
 		if holder then
 			for _, piece in holder:GetDescendants() do
 				if piece:IsA("ImageLabel") and piece.Image ~= "" and not kept[piece.Image] then
-					error("washTidy: " .. name .. " draws a picture that is not kept drawn, at " .. label, 0)
+					error(
+						"washTidy: "
+							.. name
+							.. " draws a picture that is not kept drawn, at "
+							.. label,
+						0
+					)
 				end
 			end
 		end
@@ -135,7 +153,14 @@ return {
 				end
 				local right = button.AbsolutePosition.X + button.AbsoluteSize.X
 				if right > view.X * 0.3 then
-					error(string.format("washTidy: Give up reaches %.0f of %d, over the tub", right, view.X), 0)
+					error(
+						string.format(
+							"washTidy: Give up reaches %.0f of %d, over the tub",
+							right,
+							view.X
+						),
+						0
+					)
 				end
 				if card and overlap(button, card) then
 					error(
@@ -153,7 +178,9 @@ return {
 			"WashTidyQuest",
 			function()
 				h.hud(true)
-				for _, name in { "recapCard", "toastCards", "toastMiddle", "toastTop", "toastNear", "washTidy" } do
+				for _, name in
+					{ "recapCard", "toastCards", "toastMiddle", "toastTop", "toastNear", "washTidy" }
+				do
 					h.flag(name, true)
 				end
 				h.UI.setCoins(1240)
@@ -178,6 +205,13 @@ return {
 				h.UI.closeAll()
 				h.UIShim.advance(0.6)
 				local toast = find("Toast")
+				if game:GetService("ReplicatedStorage"):GetAttribute("UIGatePin_questQuiet") then
+					-- (issue 4635) dev's state: a finished quest shows no line at all
+					if toast and string.find(toast.Text, "Quest done", 1, true) then
+						error("questQuiet: the quest's line still shows", 0)
+					end
+					return
+				end
 				if toast == nil or string.find(toast.Text, "Quest done", 1, true) == nil then
 					error("washTidy: the quest's line never showed after the recap closed", 0)
 				end

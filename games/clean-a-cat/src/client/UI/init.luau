@@ -2087,6 +2087,15 @@ function UI.claimButton(): GuiButton?
 	return HUD.claimButton()
 end
 
+-- (mainQuestPays, issue 4575) whether the card shows a done quest, and its Claim pressed for the player
+function UI.questWaits(): boolean
+	return HUD.questWaits()
+end
+
+function UI.payQuest()
+	HUD.payQuest()
+end
+
 -- (guideClaim, guideGo; issues 1895 and 1894) fn(kind, id) when the player presses the guide step's Claim or Go.
 function UI.onGuidePress(fn: (kind: string, id: string?) -> ())
 	HUD.onGuidePress(fn)
@@ -2860,6 +2869,9 @@ end
 function UI.toast(text: string, kind: ("info" | "warning")?, icon: string?)
 	if toastLabel == nil then
 		return
+	end
+	if require(Shared:WaitForChild("QuestQuietRules")).drops(text, LiveFlags.isOn) then
+		return -- (questQuiet, issue 4635) a finished quest says so on its card and in the Quests window only
 	end
 	table.insert(toastQueue, { text = text, kind = kind, icon = icon })
 	while #toastQueue > TOAST_QUEUE do

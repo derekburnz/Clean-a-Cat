@@ -99,6 +99,9 @@ return {
 		{
 			"PadClaimWaits",
 			function()
+				if game:GetService("ReplicatedStorage"):GetAttribute("UIGatePin_mainQuestPays") then
+					return -- (issue 4575) dev's state: quests pay by themselves, so there is no Claim to tap
+				end
 				open(true)
 				key(Enum.KeyCode.ButtonSelect, "before the ring")
 			end,
@@ -106,6 +109,9 @@ return {
 		{
 			"PadClaimRing",
 			function()
+				if game:GetService("ReplicatedStorage"):GetAttribute("UIGatePin_mainQuestPays") then
+					return -- (issue 4575) dev's state: quests pay by themselves, so there is no Claim to tap
+				end
 				open(true)
 				local asked = 0
 				QuestTracker.onGuidePress(function(kind)
@@ -144,6 +150,9 @@ return {
 		{
 			"PadClaimTouch",
 			function()
+				if game:GetService("ReplicatedStorage"):GetAttribute("UIGatePin_mainQuestPays") then
+					return -- (issue 4575) dev's state: quests pay by themselves, so there is no Claim to tap
+				end
 				open(false)
 				if piece("ClaimKey") ~= nil or not piece("ClaimCoin").Visible then
 					error("padClaim: a player with no controller sees its button on the Claim", 0)

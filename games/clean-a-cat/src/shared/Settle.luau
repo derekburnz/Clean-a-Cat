@@ -5,6 +5,9 @@
 -- runs is remembered and run after it, so it still ends where nothing moves any more, and a piece that flips between
 -- two places stops after ROUNDS.
 --
+-- It counts on Roblox calling listeners at once (SignalBehavior Immediate, today's default): deferred, the second call
+-- comes after the first has ended and ROUNDS no longer holds it.
+--
 --   Settle.FLAG             the switch key; `isOn` below asks LiveFlags
 --   Settle.ROUNDS           how often one change may run the listener
 --   Settle.wrap(fn, isOn)   the listener to connect in fn's place; off, it is fn itself

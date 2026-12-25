@@ -1,0 +1,1 @@
+- `questQuiet` (issue 4635; Derek 2026-12-25 "remove the giant quest pop-ups from the middle of the screen. The quest done."): no notice for a finished daily or weekly quest; the pay, the Quests window and every other notice stay. Needs nothing. Client only, no upload, remote or save change. May go on with the next live push.
