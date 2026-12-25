@@ -114,7 +114,6 @@ OnboardingV4Rules.PATH = table.freeze({
 	goal("spa_tier_3_built", "spaTier3"),
 	state("fourth_tub_started", "fourthTubStarted"),
 	goal("fourth_tub_built", "fourthTub"), -- 85
-	goal("garden_started", "garden"),
 }) :: { Step }
 OnboardingV4Rules.COUNT = OnboardingV4Rules.OPENING + #OnboardingV4Rules.PATH
 
