@@ -521,14 +521,11 @@ function ExpeditionRules.oddsRows(
 	for _, reward in ExpeditionRules.REWARD_ORDER do
 		local percent = expedition.odds[reward]
 		if percent and percent > 0 then
-			table.insert(
-				rows,
-				{
-					reward = reward,
-					words = TrueWordsRules.now(ExpeditionRules.REWARD_WORDS[reward]),
-					percent = percent,
-				}
-			)
+			table.insert(rows, {
+				reward = reward,
+				words = TrueWordsRules.now(ExpeditionRules.REWARD_WORDS[reward]),
+				percent = percent,
+			})
 		end
 	end
 	return rows
