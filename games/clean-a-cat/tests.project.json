@@ -63,6 +63,20 @@
         "FilteringEnabled": true
       }
     },
+    "Lighting": {
+      "$className": "Lighting",
+      "$properties": {
+        "Technology": "Voxel",
+        "LightingStyle": "Soft",
+        "PrioritizeLightingQuality": false
+      },
+      "ToneMapping": {
+        "$className": "ColorGradingEffect",
+        "$properties": {
+          "TonemapperPreset": "Retro"
+        }
+      }
+    },
     "SoundService": {
       "$className": "SoundService",
       "$properties": {
