@@ -19,7 +19,7 @@ Depends on: <issue or PR, or "nothing">.
 Claim it with claim.sh first. Never wait for Derek: go with your recommendation. Open only the files named here.
 Shared folder files go in work/<N>-<name>/ only, never its top level.
 Screenshots only if this issue is about looks. No mid-task messages unless truly blocked (one line to the coordinator).
-Finish: prepush.sh passes, PR open ready for review with "Closes #<N>". Send the Review-QA thread one line with the
+Finish: prepush.sh passes, PR open ready for review with "Closes #<N>", or "Part of #<N>" when a check is owed after the merge; then check it and close the issue (`library/_shared/rules.md` section 2, step 9). Send the Review-QA thread one line with the
 PR number (not for a plain documents PR). Review-QA reviews and arms the merge. Stay with the PR until it merges: a conflict, red check or CHANGES NEEDED
 is yours to fix. Then send the coordinator one end report, bullets only, each ONE sentence or less (PR, result,
 problems, decisions for Derek with your pick), and resolve this thread at once.

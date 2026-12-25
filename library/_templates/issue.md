@@ -20,7 +20,7 @@ Task:
 
 ### Done means
 - [ ] <checkable result>
-- [ ] Checks green, PR says "Closes #N"
+- [ ] Checks green, the fix merged and checked, then the issue closed (`library/_shared/rules.md` section 2, step 9)
 
 ### How to check on dev
 <what Derek or Review-QA does in the dev game to see it work; "not visible" for tools work>
