@@ -449,6 +449,12 @@ jobs:
         working-directory: ${{ github.workspace }}
         run: bash "$GAME_DIR/tools/full-watch-test.sh"
 
+      # Issue 4640: the workflow that finishes a live push once its full check passed, against a pretend GitHub: the publish
+      # and then the switches, and nothing without a pass, off main or without the owner's words.
+      - name: Waiting live push test (publishes only a passed commit of main, never with a restart)
+        working-directory: ${{ github.workspace }}
+        run: bash "$GAME_DIR/tools/live-when-ready-test.sh"
+
       - name: Rokit install test (a refused download is tried again)
         working-directory: ${{ github.workspace }}
         run: bash "$GAME_DIR/tools/install-rokit-test.sh"
