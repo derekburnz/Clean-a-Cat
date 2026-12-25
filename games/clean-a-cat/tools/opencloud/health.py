@@ -84,6 +84,7 @@ FIRST_CUSTOMER = (
 
 # Steps of playtime_v3 (TelemetryRules.PLAYTIME_V3_MARKS) by number: joined, a minute played, three minutes played.
 JOINED, ONE_MINUTE, THREE_MINUTES = "1", "4", "6"
+PACE = ("played_3m", "played_5m", "played_10m", "played_15m", "played_30m", "played_1h")
 DEVICES = ("phone", "tablet", "computer", "console")  # field 1 of playtime_v3
 
 
@@ -402,13 +403,15 @@ def read_players(api, now, since, days, say):
 
         return work
 
-    def path(name, last=None, **only):
+    def path(name, last=None, first=None, **only):
         """The steps of a funnel that lose more players than ONE_STEP allows, by the step they never reached."""
 
         def work():
             steps = funnel("since", name, **only)
             if last:
                 steps = [one for one in steps if one[0].isdigit() and int(one[0]) <= last]
+            if first:
+                steps = [one for one in steps if one[0].isdigit() and int(one[0]) >= first]
             if not steps or steps[0][2] < FEW:
                 return NO_DATA
             found = {LOOK: [], BAD: []}
@@ -441,6 +444,24 @@ def read_players(api, now, since, days, say):
         "five_minutes": lambda: at_step("playtime_v3", "played_5m"),
         "two": lambda: at_step("goals_v2", "wash_first_cats"),
     }
+
+    def pace(mark):
+        """The furthest main quest that at least half as many players claimed as played to `mark`, and the first most did not."""
+
+        def work():
+            whole = at_step("playtime_v3", mark)
+            if whole < FEW:
+                return NO_DATA
+            quests = funnel("since", "goals_v2")
+            half = [label for _, label, players in quests if players >= whole / 2]
+            nearly = [label for _, label, players in quests if players >= whole * 0.8]
+            chance = "" if whole >= SOME else ", few players so partly chance"
+            if not half:
+                return f"half have not claimed any{chance}"
+            most_have = f", most have {safe(nearly[-1])}" if nearly and nearly[-1] != half[-1] else ""
+            return f"half have {safe(half[-1])}{most_have}{chance}"
+
+        return work
 
     def between(start, end, levels):
         def work():
@@ -569,6 +590,17 @@ def read_players(api, now, since, days, say):
     check("Played five minutes, first quest not claimed", between("five_minutes", "two", ONE_STEP))
     check("Washes in the first session, step by step", path("wash_v3", CustomField1=["first_session"]))
     check("Main quests, one by one", path("goals_v2"))
+    say("### How far the main quests are by time played")
+    for mark in PACE:
+        check(mark, pace(mark))
+    say("### The other funnels")
+    check("Play time after ten minutes", path("playtime_v3", first=9))
+    check("Washes in later sessions, step by step", path("wash_v3", CustomField1=["later_session"]))
+    check("Shop visits (shop_v1)", path("shop_v1"))
+    check("Starter Pack (starter_v1)", path("starter_v1"))
+    check("Winter Bells (event_v1)", path("event_v1"))
+    check("Coming back (return_v2, day_2 needs a night first)", path("return_v2"))
+    check("The path after the first wash (onboarding_v3)", path("onboarding_v3", first=26))
     say("### How first sessions end (custom events, about a day behind)")
     check("Left while loading (every session)", loading)
     check("Left in the first minute", ended_in(first[:1], FIRST_MINUTE))
@@ -664,7 +696,9 @@ def selftest():
         for names in FUNNELS:
             for name in names:
                 text = text.replace(name, "")
-        for known in ("last 3 hours", "v118", "HTTP 401", "played_3m", "played_5m"):
+        for names in ("shop_v1", "starter_v1", "event_v1", "return_v2", "day_2", "onboarding_v3"):
+            text = text.replace(names, "")
+        for known in ("last 3 hours", "v118", "HTTP 401", *PACE):
             text = text.replace(known, "")
         return [letter for letter in text if letter.isdigit()]
 
@@ -826,6 +860,8 @@ def selftest():
     assert "five minutes, first quest not claimed: ok" in text, text
     assert text.count("look: more on phone") == 3 and "Wash step as they left: scrub, then rinse" in text, text
     assert "most often: helper_hired, then box_landed, then cat_taken" in text, text
+    assert "- played_3m: half have wash_first_cats, most have" in text, text
+    assert f"- played_10m: {NO_DATA}" in text, text
     text, failed = players(first_minute=100)
     assert failed == 0 and "Left in the first minute: ok; fewer than before" in text and not digits(text), text
     text, failed = players(first_minute=0, few=True)

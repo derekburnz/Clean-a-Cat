@@ -9,7 +9,8 @@
 -- gliding. (switch introAfterRecap, issue 3879) It also waits for the wash results card: on its way, open, and a beat
 -- after it closes, so it never covers the coin rows or Claim. (switch introNoWash, issue 4166) And while a wash is
 -- held or on its way in (WashView.wanted) or a scripted shot has the camera: the wash view is not "up" between "Put
--- in tub" and the veil's swap, and the intro started there, over the minigame. No menu opens and nothing is bought or claimed here: the booth is only shown.
+-- in tub" and the veil's swap, and the intro started there, over the minigame. (switch introDoorCat, issue 4485) A cat waiting at the counter
+-- does not hold it back, only one in the arms, and it waits for the first main quests. No menu opens and nothing is bought or claimed here: the booth is only shown.
 -- The camera is this module's own small move, not WashCamera's: the wash scene narrows the view and blurs everything
 -- past the tub, and the booth stands 15 studs or more away.
 local Players = game:GetService("Players")
@@ -20,6 +21,7 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local BellIntroRules = require(Shared:WaitForChild("BellIntroRules"))
 local CarryRules = require(Shared:WaitForChild("CarryRules"))
+local GuideRules = require(Shared:WaitForChild("GuideRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
 local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
@@ -100,7 +102,11 @@ local function resultsUp(): boolean
 end
 
 local function calm(): boolean
-	local carrying = player:GetAttribute(CarryRules.ATTRIBUTE) ~= nil
+	local counterCat = LiveFlags.isOn(BellIntroRules.DOOR_FLAG)
+	if BellIntroRules.tooSoon(counterCat, player:GetAttribute(GuideRules.AT_ATTRIBUTE)) then
+		return false
+	end
+	local carrying = BellIntroRules.carrying(counterCat, player:GetAttribute(CarryRules.ATTRIBUTE))
 	local busy = player:GetAttribute(SudsRules.BOX_ATTRIBUTE) == true or playing
 	-- (switch introNoWash, issue 4166) a wash on its way in, or any scripted shot, also keeps the intro waiting
 	local camera = Workspace.CurrentCamera
