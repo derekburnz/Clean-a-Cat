@@ -67,6 +67,7 @@ local SmallFitRules = require(Shared:WaitForChild("SmallFitRules"))
 local TrueWordsRules = require(Shared:WaitForChild("TrueWordsRules"))
 
 local ClaimAllButton = require(script.Parent:WaitForChild("ClaimAllButton"))
+local Comfort = require(script.Parent:WaitForChild("Comfort"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
 local MoreBelow = require(script.Parent:WaitForChild("MoreBelow"))
@@ -841,12 +842,17 @@ local function drawCard(
 			else nil
 		caption.Text = rows or name
 		if rows then
-			local high = 2 * math.ceil(Kit.drawnSize(s.cardText)) + 4
+			-- (bigTextTrue, issue 4512) on a phone the name keeps its size, so the picture keeps its own
+			local held = Comfort.textAdded() > 0 and select(2, Kit.screenScale())
+			local high = 2 * math.ceil(if held then s.cardText else Kit.drawnSize(s.cardText)) + 4
 			caption.TextSize = s.cardText
 			caption.Size = UDim2.new(1, -8, 0, high)
 			local side = math.min(s.tile, s.cardH - 8 - high - 4)
 			tile.Size = UDim2.fromOffset(side, side)
 		end
+	end
+	if select(2, Kit.screenScale()) and not caption.TextScaled then
+		Kit.keepSmall(caption, caption.TextSize) -- (bigTextTrue, issue 4512) as wide as it was measured
 	end
 	if item.isNew then
 		-- (issue 2398) the chip sits across the card's top edge, above the picture, so "New!" never hides the cat
