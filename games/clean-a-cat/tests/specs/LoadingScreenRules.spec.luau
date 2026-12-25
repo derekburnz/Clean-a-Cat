@@ -148,6 +148,33 @@ return function()
 			end
 		)
 
+		it("(saveSlow) stays for a slow save until the server has given up, then goes", function()
+			local wait = require(game:GetService("ReplicatedStorage").Shared.SaveWaitRules)
+			expect(Rules.SLOW_FLAG).to.equal(wait.FLAG)
+			expect(Rules.SLOW_MAX_SECONDS > wait.MAX_SECONDS).to.equal(true)
+			expect(Rules.saveMax(false, false)).to.equal(Rules.SAVE_MAX_SECONDS) -- off: as before
+			expect(Rules.saveMax(true, true)).to.equal(Rules.SAVE_MAX_SECONDS) -- the save is in
+			expect(Rules.saveMax(true, nil)).to.equal(Rules.SAVE_MAX_SECONDS)
+			local max = Rules.saveMax(true, false)
+			expect(max).to.equal(Rules.SLOW_MAX_SECONDS)
+			for _, at in { Rules.SAVE_MAX_SECONDS, wait.MAX_SECONDS } do
+				expect(Rules.fastPercent(at, nil, false, 0, true, max) < 100).to.equal(true)
+				expect(Rules.percent(at, 0, 0, true, false, true, max) < 100).to.equal(true)
+			end
+			expect(Rules.fastPercent(max, nil, false, 0, true, max)).to.equal(100)
+			expect(Rules.percent(max, 0, 0, true, false, true, max)).to.equal(100)
+		end)
+
+		it("(saveSlow) says so only while a slow save is still coming", function()
+			local at = Rules.SLOW_SAY_SECONDS
+			expect(Rules.saysSlow(true, false, at)).to.equal(true)
+			expect(Rules.saysSlow(true, false, at - 1)).to.equal(false)
+			expect(Rules.saysSlow(true, true, at)).to.equal(false)
+			expect(Rules.saysSlow(false, false, at)).to.equal(false)
+			local tips = require(game:GetService("ReplicatedStorage").Shared.LoadingTipRules)
+			expect(#tips.SLOW.say <= tips.MAX_LETTERS).to.equal(true)
+		end)
+
 		it("ships off by default", function()
 			expect(LiveFlags.OFF_BY_DEFAULT[Rules.FLAG]).to.equal(true)
 		end)

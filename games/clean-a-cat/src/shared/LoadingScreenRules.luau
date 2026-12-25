@@ -35,6 +35,11 @@
 -- game are in, the time the player's own spa takes to show (or at once when nothing is left to fetch), it leaves as
 -- soon as the pictures are in too (fastPercent). The time floor (MIN_SECONDS), the save's cap (SAVE_MAX_SECONDS) and
 -- the creep stay.
+--
+-- Slow (switch saveSlow, issue 4461): when Roblox cannot load the save, the screen left after SAVE_MAX_SECONDS and the
+-- player stood in a game where nothing works. With the switch on it stays while the save is still coming, for as long
+-- as the server keeps trying (SaveWaitRules.MAX_SECONDS, then it sends the player off with a message), and after
+-- SLOW_SAY_SECONDS the line under Skip says the cats are safe (LoadingTipRules.SLOW).
 local LoadingScreenRules = {}
 
 LoadingScreenRules.FLAG = "loadingScreen"
@@ -52,6 +57,9 @@ LoadingScreenRules.CREEP_FLAG = "saveCreep"
 LoadingScreenRules.CREEP_TOP = 0.98 -- (saveCreep) the share a held percent creeps toward while the save is not in
 LoadingScreenRules.CREEP_SECONDS = 10 -- (saveCreep) how slowly it creeps: about two thirds of the way in this long
 LoadingScreenRules.SLOW_SAVE_SECONDS = 5 -- (saveCreep) a save slower than this is noted in the output
+LoadingScreenRules.SLOW_FLAG = "saveSlow"
+LoadingScreenRules.SLOW_MAX_SECONDS = 130 -- (saveSlow) a little past the server's own limit, so it speaks first
+LoadingScreenRules.SLOW_SAY_SECONDS = 15 -- (saveSlow) a save slower than this gets the line that says so
 LoadingScreenRules.FAST_FLAG = "joinFast"
 -- (skipNow, issue 4178; Derek 2026-12-23: "IF SKIPPING loading screen at start nothing loads") Skip also ends the wait
 -- the screen was covering: the HUD's buttons show at once (HUD/PictureReady.skip). The rest is PreloadRules.NOW_FLAG.
@@ -69,6 +77,19 @@ function LoadingScreenRules.doneNow(visits: unknown): boolean
 	return type(visits) ~= "number" or visits <= 1
 end
 
+-- (saveSlow) The longest the screen stays for a save: `slow` is the switch, `saved` whether the save is in (nil: known
+-- when the screen was built).
+function LoadingScreenRules.saveMax(slow: boolean, saved: boolean?): number
+	return if slow and saved == false
+		then LoadingScreenRules.SLOW_MAX_SECONDS
+		else LoadingScreenRules.SAVE_MAX_SECONDS
+end
+
+-- (saveSlow) Whether the line under Skip says that the save is slow.
+function LoadingScreenRules.saysSlow(slow: boolean, saved: boolean?, elapsed: number): boolean
+	return slow and saved == false and elapsed >= LoadingScreenRules.SLOW_SAY_SECONDS
+end
+
 -- Whether the screen shows: the switch on, the save's joins known and above 1, within SHOW_BY of the client's start.
 function LoadingScreenRules.shows(on: boolean, visits: unknown, waited: number): boolean
 	return on and type(visits) == "number" and visits > 1 and waited <= LoadingScreenRules.SHOW_BY
@@ -77,21 +98,23 @@ end
 -- The percent (0 to 100, whole) after `elapsed` seconds on screen, with `peak` the largest content queue seen, `queue`
 -- the queue now, and `loaded` game:IsLoaded(). (saveWait) `saved` false: the save is not in yet, so the percent stays at
 -- or under NOT_LOADED_CAP until SAVE_MAX_SECONDS; nil or true is the old rule. (saveCreep) `creep` true: while the save
--- is not in, a percent at NOT_LOADED_CAP keeps creeping toward CREEP_TOP instead of standing still.
+-- is not in, a percent at NOT_LOADED_CAP keeps creeping toward CREEP_TOP instead of standing still. (saveSlow) `saveMax`:
+-- saveMax's answer, in place of SAVE_MAX_SECONDS.
 function LoadingScreenRules.percent(
 	elapsed: number,
 	peak: number,
 	queue: number,
 	loaded: boolean,
 	saved: boolean?,
-	creep: boolean?
+	creep: boolean?,
+	saveMax: number?
 ): number
 	if elapsed ~= elapsed then
 		elapsed = 0
 	end
 	local waiting = saved == false
 	local cap = if waiting
-		then LoadingScreenRules.SAVE_MAX_SECONDS
+		then saveMax or LoadingScreenRules.SAVE_MAX_SECONDS
 		else LoadingScreenRules.MAX_SECONDS
 	if elapsed >= cap then
 		return 100
@@ -122,18 +145,19 @@ end
 -- NOT_LOADED_CAP over MIN_SECONDS and, with `creep`, keeps creeping toward CREEP_TOP. From then it goes the rest of
 -- the way over FAST_SETTLE, or at once when the content `queue` is empty; never ahead of the time floor, and never
 -- past CREEP_TOP while the HUD's own pictures are still awaited (`picturesHeld`), so a late picture adds no settle
--- of its own. At SAVE_MAX_SECONDS it reads 100 whatever is missing.
+-- of its own. At SAVE_MAX_SECONDS (or `saveMax`, saveSlow) it reads 100 whatever is missing.
 function LoadingScreenRules.fastPercent(
 	elapsed: number,
 	inFor: number?,
 	picturesHeld: boolean,
 	queue: number,
-	creep: boolean?
+	creep: boolean?,
+	saveMax: number?
 ): number
 	if elapsed ~= elapsed then
 		elapsed = 0
 	end
-	if elapsed >= LoadingScreenRules.SAVE_MAX_SECONDS then
+	if elapsed >= (saveMax or LoadingScreenRules.SAVE_MAX_SECONDS) then
 		return 100
 	end
 	local timed = math.clamp(elapsed / LoadingScreenRules.MIN_SECONDS, 0, 1)

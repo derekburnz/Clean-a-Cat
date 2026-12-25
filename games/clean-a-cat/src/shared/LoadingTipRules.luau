@@ -31,6 +31,13 @@ LoadingTipRules.TIPS = table.freeze({
 	table.freeze({ icon = "Helpers", say = "Helpers wash cats for you", new = false }),
 }) :: { Item }
 
+-- (saveSlow, issue 4461) Shown in place of the list while Roblox is slow to load the save.
+LoadingTipRules.SLOW = table.freeze({
+	icon = "Heart",
+	say = "Roblox is slow. Cats are safe!",
+	new = false,
+}) :: Item
+
 -- An update's line: "New: " and its name, cut to MAX_LETTERS on a whole word where it can.
 function LoadingTipRules.newLine(name: string): string
 	local line = LoadingTipRules.NEW_PREFIX .. name

@@ -7,6 +7,7 @@
 -- LoadingScreenTips, LoadingScreenTipsNew (switch loadingTips, issue 3313): the line of tips and updates under Skip,
 -- on a join that shows a tip and one that shows an update. They fail when the line is missing, has no words or no
 -- picture, shows the wrong kind for the join count, or overlaps Skip.
+-- LoadingScreenSlow (switch saveSlow, issue 4461): the same line while Roblox is slow to load the save.
 -- LoadingScreenSkipClear (switch padClear, issue 3933): the button's picture is never drawn over its letter.
 local h = ...
 
@@ -55,13 +56,13 @@ local function skip(pad)
 	end
 end
 
-local function tips(visits, new)
+local function tips(visits, new, slow)
 	h.flag("loadingScreen", true)
 	h.flag("skipClean", true)
 	h.flag("loadingTips", true)
 	gamepad(false)
 	Players.LocalPlayer:SetAttribute("Visits", visits)
-	h.UI.showLoading(64)
+	h.UI.showLoading(if slow then 97 else 64, slow)
 	local gui = Players.LocalPlayer:FindFirstChildOfClass("PlayerGui")
 	local front = gui:FindFirstChild("LoadingScreenFront")
 	local row = front and front:FindFirstChild("Tip", true)
@@ -74,6 +75,9 @@ local function tips(visits, new)
 		picture == nil or (picture:FindFirstChild("Icon") == nil and not picture.StandIn.Visible)
 	then
 		error("loadingTips: the line has no picture", 0)
+	end
+	if slow and not string.find(line.Text, "slow", 1, true) then
+		error(`saveSlow: the line says "{line.Text}", not that the save is slow`, 0)
 	end
 	if (string.sub(line.Text, 1, 5) == "New: ") ~= new then
 		error(
@@ -145,6 +149,13 @@ return {
 			"LoadingScreenTips",
 			function()
 				tips(1, false) -- the second in the list is a tip, with or without updates
+			end,
+		},
+		{
+			"LoadingScreenSlow",
+			function()
+				h.flag("saveSlow", true)
+				tips(2, false, true)
 			end,
 		},
 		{

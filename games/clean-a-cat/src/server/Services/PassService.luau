@@ -180,8 +180,9 @@ function PassService.allValue(player: Player): AllPassesRules.Value?
 	end, LiveFlags.isOn, priceOf, priceOf(AllPassesRules.KEY))
 end
 
--- Asks Roblox about every created pass the save does not hold yet. Yields.
-local function check(player: Player, save: SaveSchema.Save)
+-- Asks Roblox about every created pass the save does not hold yet. Yields. Returns whether an ask failed.
+local function checkOnce(player: Player, save: SaveSchema.Save): boolean
+	local failed = false
 	for _, key in ALL_KEYS do
 		local id = idOf(key)
 		if id == nil or save.passes[key] then
@@ -191,11 +192,31 @@ local function check(player: Player, save: SaveSchema.Save)
 			return MarketplaceService:UserOwnsGamePassAsync(player.UserId, id)
 		end)
 		if player.Parent ~= Players then
-			return
+			return false
 		end
 		if ok and owned == true then
 			give(player, key)
 		end
+		failed = failed or not ok
+	end
+	return failed
+end
+
+-- (passRetry, issue 4463) A failed ask is tried again after each of these seconds: a pass bought on the game's page
+-- would otherwise not count for the whole visit.
+local RETRY_SECONDS = { 10, 20, 40, 80 }
+
+local function check(player: Player, save: SaveSchema.Save)
+	local failed = checkOnce(player, save)
+	for _, seconds in RETRY_SECONDS do
+		if not failed or not LiveFlags.isOn("passRetry") then
+			return
+		end
+		task.wait(seconds)
+		if player.Parent ~= Players then
+			return
+		end
+		failed = checkOnce(player, save)
 	end
 end
 
