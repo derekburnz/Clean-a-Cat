@@ -324,6 +324,16 @@ jobs:
         if: needs.plan.outputs.full == 'true'
         run: node ringcheck.mjs --selftest
 
+      # Issues 4354 and 4355: what every client holds in ReplicatedStorage. The models only the server clones are out of
+      # it before the first player joins, and after an hour of six players' customers no more cats are out than were had
+      # in the last quarter hour, with no cat in play ever missing its models. About 15 seconds an hour played; three
+      # hours and the self test (stashMore and stashBack off: both must be reported) run in the full set.
+      - name: Stash check, clients hold only the models they draw
+        run: node stashcheck.mjs
+      - name: Stash check, three hours and the self test (full set only)
+        if: needs.plan.outputs.full == 'true'
+        run: node stashcheck.mjs --hours 3 && node stashcheck.mjs --selftest
+
       # Issue 4241 (project rule: no menu opens by itself; 25+ issues on the vault page menu-opens-by-itself): every
       # client controller started the way Main.client starts them, with dev's switches, nothing tapped and four
       # minutes passed, as a new player and as a returning one: no window may be open. A window that may open by

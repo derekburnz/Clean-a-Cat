@@ -2308,7 +2308,12 @@ function SpaService.takeClaimed(player: Player, claim: unknown, helper: string):
 	return taken, dirt
 end
 
-function SpaService.Init(_services: { [string]: any }) end
+function SpaService.Init(services: { [string]: any })
+	-- (stashBack, issue 4355) the cats in tubs, arms and lines and on their way: their models stay in every client
+	services.AssetStashService.inPlay(function(): unknown
+		return { cats, queues, takenFrom, visitorPending }
+	end)
+end
 
 function SpaService.Start()
 	MascotService.whileInTub(function(player: Player): boolean

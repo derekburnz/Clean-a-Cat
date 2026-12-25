@@ -16,6 +16,7 @@ local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
 local SpaTierRules = require(Shared:WaitForChild("SpaTierRules"))
 local WinterLayerRules = require(Shared:WaitForChild("WinterLayerRules"))
 
+local AssetStashService = require(script.Parent:WaitForChild("AssetStashService"))
 local DataService = require(script.Parent:WaitForChild("DataService"))
 local StationService = require(script.Parent:WaitForChild("StationService"))
 
@@ -84,8 +85,7 @@ local function draw()
 		end
 		return
 	end
-	local assets = ReplicatedStorage:FindFirstChild("Assets")
-	local asset = if assets then assets:FindFirstChild(WinterLayerRules.SPA_FRONT_ASSET) else nil
+	local asset = AssetStashService.find(WinterLayerRules.SPA_FRONT_ASSET)
 	if asset == nil or not asset:IsA("Model") then
 		if not state.warned then
 			state.warned = true
