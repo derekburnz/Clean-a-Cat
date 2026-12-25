@@ -62,11 +62,17 @@ local function collect(root: Instance, filter: string?, exact: boolean?): { Spec
 	return specs
 end
 
-type RunOptions = { verbose: boolean?, filter: string?, exact: boolean?, print: ((string) -> ())? }
+type RunOptions = {
+	verbose: boolean?,
+	filter: string?,
+	exact: boolean?,
+	strict: boolean?, -- see TestKit.RunOptions
+	print: ((string) -> ())?,
+}
 
 return function(root: Instance?, options: RunOptions?): TestKit.Summary
 	local opts: RunOptions = options or {}
 	local folder: Instance = root or (script.Parent :: Instance)
 	local specs = collect(folder, opts.filter, opts.exact)
-	return TestKit.runSpecs(specs, { verbose = opts.verbose, print = opts.print })
+	return TestKit.runSpecs(specs, { verbose = opts.verbose, print = opts.print, strict = opts.strict })
 end

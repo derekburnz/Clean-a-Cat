@@ -318,8 +318,6 @@ jobs:
       # free pet gift is claimed, and a window a stand's hand prompt opens must close on walking away. Findings with an
       # open issue are listed in ringcheck-known.txt. About 50 seconds; the self test (ringDoorCat off, issue 3309:
       # every ring must then be reported) runs in the full set.
-      - name: Ring check, every station ring opens and closes
-        run: node ringcheck.mjs
       - name: Ring check self test (full set only)
         if: needs.plan.outputs.full == 'true'
         run: node ringcheck.mjs --selftest
@@ -328,8 +326,6 @@ jobs:
       # it before the first player joins, and after an hour of six players' customers no more cats are out than were had
       # in the last quarter hour, with no cat in play ever missing its models. About 15 seconds an hour played; three
       # hours and the self test (stashMore and stashBack off: both must be reported) run in the full set.
-      - name: Stash check, clients hold only the models they draw
-        run: node stashcheck.mjs
       - name: Stash check, three hours and the self test (full set only)
         if: needs.plan.outputs.full == 'true'
         run: node stashcheck.mjs --hours 3 && node stashcheck.mjs --selftest
@@ -339,12 +335,25 @@ jobs:
       # minutes passed, as a new player and as a returning one: no window may be open. A window that may open by
       # itself is a line with its reason in joincheck-known.txt. About 2 minutes; the self test (a window opened
       # from a timer must be reported) runs in the full set.
-      - name: Join check, no window opens by itself
-        timeout-minutes: 6
-        run: node joincheck.mjs
       - name: Join check self test (full set only)
         if: needs.plan.outputs.full == 'true'
         run: node joincheck.mjs --selftest
+
+      # Issue 4457: the whole server, its real save code included, started as Main.server does with dev's switches and
+      # played at random from a fixed seed: washes, pets and crates, every build and Market offer, players coming and
+      # going. What happened must match the check's own sums, and no error may be raised. On 2026-12-25 several bugs sat
+      # between services that each passed their own tests. Four plays, a process each, about a minute and a half. The
+      # longer plays with three seeds and the self test (five fixes off: each bug must be reported) run in the full set.
+      - name: Play check, longer, and its self test (full set only)
+        if: needs.plan.outputs.full == 'true'
+        timeout-minutes: 12
+        run: node playcheck.mjs --full && node playcheck.mjs --selftest
+
+      # The four checks above, side by side: in turn they left most of the machine's cores idle (issue 4457). Each
+      # one's lines are printed whole under its name, and any red one fails the step.
+      - name: Ring, stash, join and play checks
+        timeout-minutes: 10
+        run: node sidebyside.mjs ringcheck.mjs stashcheck.mjs joincheck.mjs playcheck.mjs
 
       # Issue 3944 (Derek, 2026-12-22: "finishing builds still puts your camera in walls do a qa check for every build
       # and level and make sure this is perfect"): the camera of every build finish scene and Spa Level scene, picked

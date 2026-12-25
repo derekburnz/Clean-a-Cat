@@ -1,0 +1,952 @@
+--!nocheck
+-- playcheck (issue 4457): the four plays playcheck.mjs runs, each in its own process on the real server code with the
+-- fake Roblox of server-shim.luau. A play does what players do, in random order from a fixed seed, and works out on
+-- its own what should have happened; anything else is a FAIL line. See README.md, "The play check".
+local UIShim, Server, play, log, options = ...
+
+local RS, WS = game:GetService("ReplicatedStorage"), game:GetService("Workspace")
+local function shared(name)
+	return UIShim.require("ReplicatedStorage.Shared." .. name)
+end
+local LiveFlags = shared("LiveFlags")
+RS:SetAttribute(LiveFlags.READ_ATTRIBUTE, true)
+local SpaLayout = shared("SpaLayout")
+local BuildRules = shared("BuildRules")
+local CarryRules = shared("CarryRules")
+local CrateRules = shared("CrateRules")
+local SaveSchema = shared("SaveSchema")
+local SpaRules = shared("SpaRules")
+local SudsRules = shared("SudsRules")
+local SupplyRules = shared("SupplyRules")
+local ToolRules = shared("ToolRules")
+local WorkerRules = shared("WorkerRules")
+local isOn = LiveFlags.isOn
+
+------------------------------------------------------------------------------------------------------------------
+-- What went wrong, and how much was done
+
+local lines, counts, failed = {}, {}, {}
+local MOST = 3 -- lines printed of one kind of finding
+local history = {} -- the last things done, printed under a finding with --verbose
+local function did(...)
+	local words = { string.format("%.1f", os.clock()) }
+	for _, value in { ... } do
+		table.insert(words, tostring(value))
+	end
+	table.insert(history, table.concat(words, " "))
+	if #history > 14 then
+		table.remove(history, 1)
+	end
+end
+local function fail(kind, ...)
+	failed[kind] = (failed[kind] or 0) + 1
+	if failed[kind] > MOST then
+		return
+	end
+	local words = {}
+	for _, value in { ... } do
+		table.insert(words, tostring(value))
+	end
+	table.insert(lines, `FAIL {play}: {kind}: {table.concat(words, ", ")}`)
+	log(`{play}: {kind}: {table.concat(words, ", ")}`)
+	for _, line in history do
+		log("    " .. line)
+	end
+end
+local function count(kind)
+	counts[kind] = (counts[kind] or 0) + 1
+end
+-- A play that never got to do the thing it is there for has checked nothing: that is a failure of the check itself.
+local function atLeast(kind, least)
+	if (counts[kind] or 0) < least then
+		fail("the check did too little", `{kind} {counts[kind] or 0} times, at least {least} wanted`)
+	end
+end
+
+local rng = Random.new(options.seed)
+local function roll()
+	return rng:NextNumber()
+end
+local function pick(list)
+	if #list == 0 then
+		return nil
+	end
+	return list[math.clamp(math.floor(roll() * #list) + 1, 1, #list)]
+end
+
+------------------------------------------------------------------------------------------------------------------
+-- A player
+
+local services
+local Bot = {}
+Bot.__index = Bot
+
+-- A save as a player holds it after some days, `changes` on top. Kept in the store before the player joins.
+local function saved(userId, changes)
+	local save = SaveSchema.template(os.time() - 5 * 86400)
+	save.suds = SudsRules.DONE
+	save.stars = 4000
+	save.playSeconds = 40000
+	save.visits = 9
+	save.tutorialStep = 99
+	save.coins = 20000
+	for key, value in changes do
+		save[key] = value
+	end
+	Server.store("CleanACat_Saves")["Player_" .. userId] =
+		{ Data = save, MetaData = { ProfileCreateTime = os.time(), SessionLoadCount = 1 }, GlobalUpdates = { 0, {} } }
+end
+local function everyBuild()
+	local out = {}
+	for _, id in BuildRules.offered(isOn) do
+		out[id] = true
+	end
+	return out
+end
+
+local function join(name, userId)
+	local bot = setmetatable({ name = name, seq = 0, notices = {} }, Bot)
+	-- the events of the join itself arrive before join() returns, so they are held for a moment
+	bot.player = Server.join(name, userId)
+	Server.onEvent[bot.player] = function(event, ...)
+		bot:got(event, ...)
+	end
+	for _ = 1, 100 do
+		if bot:save() then
+			break
+		end
+		task.wait(0.2)
+	end
+	if bot:save() == nil then
+		fail("the save never loaded", name)
+	end
+	task.wait(1)
+	return bot
+end
+function Bot:got(event, ...)
+	local x = table.pack(...)
+	if event == "CatReady" then
+		self.cat = { id = x[1], kind = x[2], needs = x[3], strokes = x[6] }
+	elseif event == "CatStage" then
+		self.stage = { id = x[1], name = x[3] }
+	elseif event == "PhotoPaid" then
+		self.paid = { id = x[1], coins = x[2], recap = x[4] }
+	elseif event == "Notice" then
+		table.insert(self.notices, x[2])
+	end
+	if self.onEvent then
+		self.onEvent(event, x)
+	end
+end
+function Bot:up(event, ...)
+	Server.send(self.player, event, ...)
+	task.wait(0.15)
+end
+function Bot:report(event, ...) -- a wash step: the cat's id and a running number come first
+	self.seq += 1
+	self:up(event, self.cat.id, self.seq, ...)
+end
+function Bot:save()
+	return services.DataService.get(self.player)
+end
+function Bot:attr(name)
+	return self.player:GetAttribute(name)
+end
+function Bot:carry()
+	return self:attr(CarryRules.ATTRIBUTE)
+end
+function Bot:near(at)
+	local model = self.player.Character
+	if model then
+		model.HumanoidRootPart.CFrame = CFrame.new(at + Vector3.new(0, 3, 0))
+	end
+end
+function Bot:slot()
+	return SpaLayout.slotOf(self.player)
+end
+function Bot:nearCounter(place)
+	local ok, spot = pcall(function()
+		return services.FigureService.counterCatSpot(place, self:slot()).Position
+	end)
+	self:near(if ok then spot else SpaLayout.lineSpot("SpotQueue", 1, self.player).Position)
+end
+function Bot:nearTub()
+	self:near(SpaLayout.tubSpot(self.player).Position)
+end
+function Bot:leave(late)
+	self.gone = true
+	Server.leave(self.player, late)
+end
+
+------------------------------------------------------------------------------------------------------------------
+-- What a player sees in a plot: every part with its place, size, colour and glass
+
+local function round(n)
+	return math.floor(n * 50 + 0.5) / 50
+end
+local function look(root)
+	local out = {}
+	local function walk(node, path)
+		for _, child in node:GetChildren() do
+			local name = path .. "/" .. child.Name
+			local line = name
+			if child:IsA("BasePart") then
+				local at, size = child.Position, child.Size
+				line ..= ` t{round(child.Transparency)} c{child.Color:ToHex()} col{child.CanCollide}`
+				line ..= ` p{round(at.X)},{round(at.Y)},{round(at.Z)} s{round(size.X)},{round(size.Y)},{round(size.Z)}`
+			elseif child:IsA("TextLabel") then
+				line ..= " " .. tostring(child.Text)
+			end
+			out[line] = (out[line] or 0) + 1
+			walk(child, name)
+		end
+	end
+	walk(root, "")
+	return out
+end
+-- The lines in one look and not in the other, "+ " new and "- " gone.
+local function change(before, after)
+	local out = {}
+	for line, n in after do
+		if (before[line] or 0) < n then
+			table.insert(out, "+ " .. line)
+		end
+	end
+	for line, n in before do
+		if (after[line] or 0) < n then
+			table.insert(out, "- " .. line)
+		end
+	end
+	table.sort(out)
+	return out
+end
+-- The same without the builder and the customers, who move by themselves.
+local function changeStill(before, after)
+	local out = {}
+	for _, line in change(before, after) do
+		if not string.find(line, "Builder", 1, true) and not string.find(line, "/Customer", 1, true) then
+			table.insert(out, line)
+		end
+	end
+	return out
+end
+
+------------------------------------------------------------------------------------------------------------------
+
+local plays = {}
+
+-- wash: one player takes, washes, gives up, puts back and photographs cats at every speed, readying supplies and
+-- buying tools in between. Every wash must end and pay, the recap must add up to the pay and name the cat washed, and
+-- the time stars must fit the time this cat was in the tub by the player's own watch.
+function plays.wash()
+	local DirtRules, FiveStarRules = shared("DirtRules"), shared("FiveStarRules")
+	local RecapRules, SpecialRules = shared("RecapRules"), shared("SpecialRules")
+	saved(101, { stations = everyBuild(), expansionUnlocked = true, asks = { [SpecialRules.FIRST_DONE] = true }, tools = {} })
+	local bot = join("Ann", 101)
+	local line = {}
+	local tub = nil -- the cat in the tub: { id, kind, at, needs }
+	local arms = nil -- the kind last taken up
+	local since = {} -- kind -> when it first went into the tub, for a cat given up and taken again (it keeps its clock)
+	bot.onEvent = function(event, x)
+		if event == "CustomerQueue" then
+			line = x[1]
+		elseif event == "CatReady" then
+			if tub == nil or tub.id ~= x[1] then
+				tub = { id = x[1], kind = x[2], at = since[x[2]] or os.clock(), needs = x[3] }
+				did("in the tub", x[1], x[2])
+			end
+			if arms and arms ~= x[2] then
+				fail("another cat went into the tub", `{arms} in the arms, {x[2]} in the tub`)
+			end
+		elseif event == "PhotoPaid" then
+			count("paid")
+			did("paid", x[2])
+			local recap = RecapRules.clean(x[4])
+			if recap == nil then
+				if x[4] ~= nil then
+					fail("the recap is one the screen refuses", x[1])
+				end
+				return
+			end
+			if RecapRules.total(recap) ~= x[2] then
+				fail("the recap does not add up to the pay", RecapRules.total(recap), x[2])
+			end
+			if tub == nil or tub.id ~= x[1] then
+				return
+			end
+			if recap.cat ~= tub.kind then
+				fail("the recap shows another cat", tub.kind, recap.cat)
+			end
+			local steps = DirtRules.timedSteps(tub.needs, isOn("foamSplit"))
+			local seconds = math.max((tub.styledAt or os.clock()) - tub.at, 0)
+			local got = FiveStarRules.unpack(recap.earned)
+			-- faster than a second a step is no real wash; the server counts those its own way
+			if got and seconds >= steps then
+				local want = FiveStarRules.earned(math.max(seconds, 2 * steps), steps, 1)
+				for star = 2, 3 do -- the two time stars
+					if want[star] ~= got[star] then
+						fail(
+							"the time stars do not fit the time in the tub",
+							string.format("%s, %.1f seconds, %d steps", tub.kind, seconds, steps),
+							`star {star} is {got[star]}, not {want[star]}`
+						)
+						break
+					end
+				end
+			end
+		elseif event == "CustomerLeft" then
+			since[x[2]] = nil
+		elseif event == "CatGaveUp" then -- the customer waits on with the cat, or (x[3]) has gone with it
+			if tub and tub.id == x[1] then
+				since[tub.kind] = if x[3] == true then nil else tub.at
+			end
+		end
+	end
+	bot:up("RequestCat")
+	local idle, ends = 0, os.clock() + options.minutes * 60
+	while os.clock() < ends do
+		local odd = roll()
+		if odd < 0.08 then
+			bot:up("RequestReadySupply", pick(SupplyRules.ITEMS), roll() < 0.7)
+		elseif odd < 0.12 then
+			bot:up("RequestBuySupply", pick(SupplyRules.ITEMS))
+		elseif odd < 0.14 then
+			bot:up("RequestBuyTool", pick(ToolRules.IDS))
+		elseif odd < 0.17 then
+			bot:up("RequestPickCustomer", 1 + math.floor(roll() * 5))
+		elseif odd < 0.19 then
+			bot:up("RequestCatBack")
+		end
+		local carry = bot:carry()
+		if carry == "door" then
+			local place = if roll() < 0.5 then 1 else 1 + math.floor(roll() * math.max(#line, 1))
+			bot:nearCounter(place)
+			bot:up("RequestTakeCat", place)
+			if bot:carry() == "arms" then
+				count("taken")
+				idle, tub = 0, nil
+				arms = bot:attr("CarryKind")
+				did("took", place, arms)
+				if roll() < 0.5 then -- half of them go straight on: a wash quicker than the shortest visit
+					task.wait(roll() * 4)
+				end
+				if roll() < 0.15 then
+					did("put back")
+					count("put back")
+					bot:up("RequestCatBack")
+					task.wait(2)
+				end
+			else
+				idle += 1
+				task.wait(0.6)
+			end
+		elseif carry == "arms" then
+			bot:nearTub()
+			bot:up("RequestPlaceCat")
+			task.wait(1)
+		elseif bot.cat and tub and not tub.done then
+			idle = 0
+			local mine = tub
+			local steps = DirtRules.timedSteps(mine.needs, isOn("foamSplit"))
+			local pace = pick({ 1, 1, 1, 2, 4, 10 }) -- seconds a step
+			local stopAt = if roll() < 0.3 then math.floor(roll() * 4) else 9 -- give up after this many steps
+			task.wait(pace * math.max(steps - 1, 0) + 0.6)
+			if stopAt > 0 then
+				bot:report("ReportScrubbed")
+			end
+			if stopAt > 1 then
+				for _ = 1, bot.cat.strokes + 2 do
+					if bot.stage and bot.stage.name == "fluffed" and bot.stage.id == mine.id then
+						break
+					end
+					bot:report("ReportBrushStroke")
+					task.wait(pace / bot.cat.strokes + 0.05)
+				end
+			end
+			if stopAt > 2 then
+				bot:report("RequestPickBow", pick(SpaRules.BOWS))
+				mine.styledAt = os.clock() - 0.1
+			end
+			if stopAt < 9 then
+				did("give up after", stopAt)
+				count("given up")
+				bot:up("RequestGiveUp", mine.id)
+				if bot:carry() == nil and tub == mine then
+					task.wait(2.2) -- it is asked for once in 2 seconds at most
+					bot:up("RequestGiveUp", mine.id)
+				end
+				if bot:carry() == nil and tub == mine then
+					fail("Give up did nothing", bot.stage and bot.stage.name)
+				end
+			else
+				did("photo", mine.kind)
+				bot.paid = nil
+				for _ = 1, 25 do
+					bot:report("RequestPhoto")
+					if bot.paid then
+						break
+					end
+					task.wait(1)
+				end
+				if bot.paid == nil then
+					fail("a finished wash never paid", mine.kind, `stage {bot.stage and bot.stage.name}`)
+				end
+				mine.done = true
+				since[mine.kind] = nil
+				arms = nil
+				task.wait(roll() * 3)
+			end
+			tub, bot.cat = nil, nil
+			bot:up("RequestCat")
+		else
+			idle += 1
+			task.wait(1.1)
+			bot:up("RequestCat")
+		end
+		if idle > 60 then
+			fail("no cat to be had for a minute", `carry {carry}, {#line} in line`)
+			idle = 0
+		end
+	end
+	atLeast("paid", options.minutes / 2)
+	atLeast("given up", 2)
+end
+
+-- pets: crates opened, pets placed, fused, sent away and equipped at random. No pet twice, none lost, none in two
+-- places, the crate's counter right, and every helper's pay the sum of the pets beside it.
+function plays.pets()
+	local Expeditions, FuseAll, Best = shared("ExpeditionRules"), shared("FuseAllRules"), shared("EquipBestRules")
+	local ExpansionRules = shared("ExpansionRules")
+	local crates, workers = {}, {}
+	for _, kind in CrateRules.KINDS do
+		crates[kind] = 200
+	end
+	for _, id in WorkerRules.IDS do
+		workers[id] = { mode = "auto", level = 5 }
+	end
+	saved(101, { stations = everyBuild(), expansionUnlocked = true, crates = crates, workers = workers, coins = 100000 })
+	local bot = join("Ann", 101)
+	local PetService = services.PetService
+	local shown, opened = {}, {}
+	bot.onEvent = function(event, x)
+		if event == "Pets" then
+			shown = x[1]
+		elseif event == "CrateOpened" then
+			table.insert(opened, { kind = x[1], pet = x[2] })
+		end
+	end
+	local function away()
+		return Expeditions.away(Expeditions.clean(bot:save().expeditions))
+	end
+	-- what the pets are worth in one star pets of their kind: a fuse makes one of three, so it never changes
+	local function worth()
+		local out = {}
+		for _, pet in bot:save().pets do
+			out[pet.kind] = (out[pet.kind] or 0) + 3 ^ (pet.star - 1)
+		end
+		return out
+	end
+	local function check(what)
+		local save, gone = bot:save(), away()
+		local slots, seen, mine = CrateRules.slots(save, false), {}, {}
+		for _, pet in save.pets do
+			if seen[pet.id] then
+				fail("one pet twice in the save", what, pet.id)
+			end
+			seen[pet.id] = true
+			if pet.slot then
+				if mine[pet.slot] then
+					fail("two pets in one place", what, pet.slot)
+				end
+				mine[pet.slot] = pet
+				if not table.find(slots, pet.slot) then
+					fail("a pet in a place the player does not have", what, pet.slot)
+				end
+				if gone[pet.id] then
+					fail("a pet out on a trip also helps in the spa", what, pet.slot)
+				end
+			end
+		end
+		for id in gone do
+			if not seen[id] then
+				fail("a pet lost on a trip", what, id)
+			end
+		end
+		if #shown > 0 and #shown ~= #save.pets then
+			fail("the Pets window was told another number of pets", what, `{#shown}, not {#save.pets}`)
+		end
+		for _, kind in CrateRules.KINDS do
+			local told = bot:attr(CrateRules.CRATE_ATTRIBUTE_PREFIX .. kind)
+			if told ~= (save.crates[kind] or 0) then
+				fail("the crate count shown is wrong", what, `{kind} {told}, not {save.crates[kind]}`)
+			end
+		end
+		for id in save.workers do
+			local sum = 0
+			for _, slot in { id .. "1", id .. "2" } do
+				if mine[slot] then
+					sum += CrateRules.boost(mine[slot].kind, mine[slot].star)
+				end
+			end
+			sum = math.min(sum, CrateRules.petCap())
+			if math.abs(PetService.workerBoost(bot.player, id) - sum) > 1e-9 then
+				fail("a helper's pay is not the sum of its pets", what, id, PetService.workerBoost(bot.player, id), sum)
+			end
+		end
+	end
+	check("on joining")
+	for _ = 1, options.steps do
+		local save, before, what = bot:save(), worth(), roll()
+		if what < 0.4 then
+			local kind = pick(CrateRules.KINDS)
+			local held, pets, seen = save.crates[kind], #save.pets, #opened
+			local left = bot:attr(CrateRules.LUCK_ATTRIBUTE_PREFIX .. kind)
+			bot:up("RequestOpenCrate", kind)
+			if #opened > seen then
+				count("opened")
+				local last, told = save.pets[#save.pets], opened[#opened].pet
+				if save.crates[kind] ~= held - 1 or #save.pets ~= pets + 1 then
+					fail("one open is not one crate for one pet", kind, `{held} to {save.crates[kind]} crates`)
+				end
+				if told.id ~= last.id or told.kind ~= last.kind or told.star ~= last.star then
+					fail("the pet shown is not the pet given", told.kind, last.kind)
+				end
+				local listed = false
+				for _, chance in CrateRules.odds(kind) do
+					listed = listed or (chance.pet == last.kind and chance.percent > 0)
+				end
+				if not listed then
+					fail("a pet that is not on the crate's list of chances", kind, last.kind)
+				end
+				local rarity = CrateRules.rarityOf(last.kind)
+				local rare = rarity == "Epic" or rarity == "Legendary"
+				if left == 1 and not rare then
+					fail("the sure crate gave less than Epic", kind, rarity)
+				end
+				local now = bot:attr(CrateRules.LUCK_ATTRIBUTE_PREFIX .. kind)
+				if left and now ~= (if rare then CrateRules.LUCK_COUNT else left - 1) then
+					fail("the count to the sure crate is wrong", kind, `{left} to {now} after a {rarity} pet`)
+				end
+			elseif save.crates[kind] ~= held or #save.pets ~= pets then
+				fail("an open that was turned down changed the save", kind)
+			end
+		elseif what < 0.6 and #save.pets > 0 then
+			local pet = pick(save.pets)
+			local slot = if roll() < 0.2 then nil else pick(CrateRules.slots(save, true))
+			local old, out = pet.slot, away()[pet.id]
+			bot:up("RequestPlacePet", pet.id, slot)
+			if out and pet.slot ~= old then
+				fail("a pet out on a trip was placed", slot)
+			end
+			count("placed")
+		elseif what < 0.68 then
+			local home, out = {}, away()
+			for _, pet in save.pets do
+				if not out[pet.id] then
+					table.insert(home, pet)
+				end
+			end
+			local moves = {}
+			for _, move in Best.plan(home, CrateRules.slots(save, false)) do
+				table.insert(moves, { id = move.id, slot = move.slot })
+			end
+			task.wait(1)
+			bot:up("RequestEquipBest", moves)
+			if not Best.done(home, CrateRules.slots(save, false)) then
+				fail("Equip Best did not place the best pets", `{#moves} moves`)
+			end
+			count("best")
+		elseif what < 0.84 then
+			local plan = FuseAll.plan(save.pets, away())
+			if plan.fuses > 0 then
+				local filled, pets = {}, #save.pets
+				for _, pet in save.pets do
+					if pet.slot then
+						filled[pet.slot] = true
+					end
+				end
+				task.wait(1)
+				if roll() < 0.4 then
+					bot:up("RequestFuseAll", plan.sig)
+					if #save.pets ~= pets - 2 * #plan.steps then
+						fail("Fuse all made another number of pets", pets, #save.pets, `{#plan.steps} fuses`)
+					end
+				else
+					local three = pick(plan.steps)
+					bot:up("RequestFusePets", three[1], three[2], three[3])
+				end
+				count("fused")
+				local spare, out = 0, away()
+				for _, pet in save.pets do
+					if pet.slot then
+						filled[pet.slot] = nil
+					elseif not out[pet.id] then
+						spare += 1
+					end
+				end
+				if spare > 0 and next(filled) then
+					fail("a fuse left a place empty with a spare pet at hand", next(filled))
+				end
+			end
+		else
+			bot:near(SpaLayout.spot(ExpansionRules.SPOT, bot.player).Position)
+			local coins, spare = save.coins, Expeditions.spare(save.pets, Expeditions.clean(save.expeditions), nil)
+			local crew = {}
+			for _ = 1, math.floor(roll() * 4) + 1 do
+				local pet = pick(spare)
+				if pet and not table.find(crew, pet.id) then
+					table.insert(crew, pet.id)
+				end
+			end
+			bot:up("StartExpedition", pick(Expeditions.LIST).key, crew)
+			for place = 1, 2 do
+				bot:up("CollectExpedition", place)
+			end
+			if save.coins < coins then
+				fail("a trip cost coins", coins - save.coins)
+			end
+			count("trips")
+		end
+		if what >= 0.4 then -- only a crate brings pets
+			local now = worth()
+			for kind, n in before do
+				if now[kind] ~= n then
+					fail("pets were lost or made", string.format("step %.2f", what), kind, n, now[kind])
+				end
+			end
+		end
+		check(string.format("step %.2f", what))
+		task.wait(roll() * 1.5)
+		if roll() < 0.03 then
+			UIShim.setDate(os.time() + 7200) -- trips end
+			task.wait(1.5)
+		end
+	end
+	atLeast("opened", options.steps / 5)
+	atLeast("fused", 3)
+end
+
+-- shop: every build of the game bought in turn, every Decor Crate piece and hours of Market stock. A build must cost
+-- its price once and change something the player can see or use; nothing bought may pay back more than it cost.
+function plays.shop()
+	local TownStallRules, DecorCrateRules = shared("TownStallRules"), shared("DecorCrateRules")
+	saved(101, { coins = 50000000 })
+	local bot = join("Ann", 101)
+	local plot = SpaLayout.plotModel(bot:slot())
+	-- what a build may change besides the plot: the player's own numbers
+	local function use()
+		local out = look(plot)
+		for name, value in bot.player:GetAttributes() do
+			if not table.find(options.noise, name) then
+				out[`attribute {name} {value}`] = 1
+			end
+		end
+		return out
+	end
+	local function skip(seconds)
+		UIShim.setDate(os.time() + seconds)
+		task.wait(1.5)
+	end
+	while true do
+		local save, id = bot:save(), nil
+		for _, one in BuildRules.offered(isOn) do
+			if
+				not save.stations[one]
+				and not (save.readyBuilds or {})[one]
+				and not options.tried[one]
+				and BuildRules.canStart({ coins = save.coins, stations = save.stations, builds = {} }, one, isOn, 1)
+			then
+				id = one
+				break
+			end
+		end
+		if id == nil then
+			break
+		end
+		options.tried[id] = true
+		local item = BuildRules.item(id, isOn)
+		local coins, before = save.coins, use()
+		task.wait(1)
+		bot:up("RequestBuild", id)
+		if coins - save.coins ~= item.price then
+			fail("a build did not cost its price", id, `{coins - save.coins} coins, not {item.price}`)
+		end
+		if not save.stations[id] then
+			skip(item.seconds + 2)
+			bot:up("RequestCollectBuild", id)
+		end
+		task.wait(2.5)
+		if not save.stations[id] then
+			fail("a build that was paid for never stood", id)
+		end
+		count("built")
+		local new = changeStill(before, use())
+		log(`{id}: {#new} changes, {if #new < 12 then table.concat(new, " ; ") else new[1]}`)
+		if #new == 0 and not options.known[id] then
+			fail("a build that changes nothing", id, `{item.price} coins`)
+		end
+	end
+	-- Decor Crates, in a spa with every build but their pieces
+	bot:leave()
+	task.wait(3)
+	local bare = everyBuild()
+	for _, id in TownStallRules.decorCrateShown(isOn) do
+		bare[id] = nil
+	end
+	saved(102, { coins = 50000000, stations = bare, expansionUnlocked = true, decorCrates = DecorCrateRules.MAX })
+	bot = join("Bea", 102)
+	plot = SpaLayout.plotModel(bot:slot())
+	for _ = 1, 40 do
+		if DecorCrateRules.clean(bot:save().decorCrates) == 0 then
+			break
+		end
+		local had, before = table.clone(bot:save().stations), look(plot)
+		task.wait(1.1)
+		bot:up(DecorCrateRules.REMOTE)
+		task.wait(2.5)
+		for id in bot:save().stations do
+			if not had[id] then
+				count("decor")
+				local new = changeStill(before, look(plot))
+				log(`crate {id}: {#new} changes, {new[1]}`)
+				if #new == 0 then
+					fail("a Decor Crate's piece never showed", id)
+				end
+			end
+		end
+	end
+	-- the Market with every supply full: a kit's coins back never beat its price
+	local at = SpaLayout.townAttachment(TownStallRules.SPOT)
+	bot:near(at.WorldPosition)
+	for _ = 1, options.restocks do
+		local stocked = TownStallRules.stockOn(isOn)
+		local window = TownStallRules.windowFor(os.time(), stocked)
+		for _, slot in if stocked then TownStallRules.STOCK_SLOTS else TownStallRules.SLOTS do
+			local save = bot:save()
+			local offer = TownStallRules.offerFor(window, slot, isOn, stocked)
+			if offer == nil then
+				continue
+			end
+			if offer.kind == TownStallRules.SUPPLY or slot == "supply" then
+				-- sometimes full, sometimes one short, sometimes empty
+				local room = pick({ 0, 0, 1, 3, 100 })
+				for _, item in SupplyRules.ITEMS do
+					save.supplies = save.supplies or {}
+					save.supplies[item] = math.max(0, SupplyRules.MAX - room)
+				end
+			end
+			local coins = save.coins
+			task.wait(1.1)
+			bot:up("BuyStallItem", slot, window)
+			if save.coins > coins then
+				fail("the Market paid more back than the price", TownStallRules.say(offer), `+{save.coins - coins} coins`)
+			elseif save.coins < coins - offer.price then
+				fail("the Market took more than the price", TownStallRules.say(offer), coins - save.coins, offer.price)
+			end
+			if save.coins ~= coins then
+				count("market")
+				if offer.kind == TownStallRules.SUPPLY then
+					count("kits")
+				end
+			end
+		end
+		skip(TownStallRules.nextAtFor(window, stocked) - os.time() + 1)
+	end
+	atLeast("built", 20)
+	atLeast("decor", 3)
+	atLeast("kits", 3)
+end
+
+-- town: several players come, play anything and leave at any moment, some with their spa closed to visitors. No two on
+-- one plot, every plot as it was once its owner has left, nobody left standing in a closed spa, and what each player
+-- left with is what they come back to.
+function plays.town()
+	local TownStallRules, PatternLookRules = shared("TownStallRules"), shared("PatternLookRules")
+	task.wait(5)
+	local empty = {}
+	do -- one player first: some things are made once, with the first owner
+		saved(900, { stations = everyBuild() })
+		local first = join("First", 900)
+		task.wait(4)
+		first:leave()
+		task.wait(12)
+	end
+	local SLOTS = options.players + 1
+	for slot = 1, SLOTS do
+		empty[slot] = look(SpaLayout.plotModel(slot))
+	end
+	local bots, stop = {}, false
+	local acts = {
+		function(bot)
+			bot:up("RequestBuild", pick(BuildRules.IDS))
+		end,
+		function(bot)
+			for id in bot:save().readyBuilds or {} do
+				bot:up("RequestCollectBuild", id)
+			end
+		end,
+		function(bot)
+			bot:up("RequestHireWorker", pick(WorkerRules.IDS))
+		end,
+		function(bot)
+			bot:up("RequestOpenCrate", pick(CrateRules.KINDS))
+		end,
+		function(bot)
+			bot:up("RequestPatternLook", pick(PatternLookRules.IDS))
+		end,
+		function(bot)
+			bot:up("TownTravel", pick({ "Home", "Spa1", "Spa2", "Spa3", "Stall", "EventBooth" }))
+		end,
+		function(bot)
+			bot:up("RequestPlayGift")
+			bot:up("RequestCheckin")
+			bot:up("RequestGuideClaim")
+		end,
+		function(bot)
+			bot:up("RequestBuySupply", pick(SupplyRules.ITEMS))
+			bot:up("RequestReadySupply", pick(SupplyRules.ITEMS), true)
+		end,
+		function(bot)
+			bot:up("RequestGiveUp", bot.cat and bot.cat.id)
+			bot:up("RequestCatBack")
+		end,
+		function(bot)
+			local other = pick(bots)
+			if other and other ~= bot and not other.gone and other:slot() then
+				bot:near(SpaLayout.tubSpot(other.player).Position)
+				bot:up("RequestFriendWash")
+				bot:up("LikeSpa", other:slot())
+			end
+		end,
+		function(bot) -- a cat into the arms or the tub, and left there
+			if bot:carry() == "door" then
+				bot:nearCounter(1)
+				bot:up("RequestTakeCat", 1)
+			elseif bot:carry() == "arms" then
+				bot:nearTub()
+				bot:up("RequestPlaceCat")
+			else
+				bot:up("RequestCat")
+			end
+		end,
+	}
+	local function live(n)
+		local id = 100 + n
+		local stations = {}
+		for one in everyBuild() do
+			if roll() < 0.6 then
+				stations[one] = true
+			end
+		end
+		saved(id, { stations = stations, coins = 500000, crates = { [CrateRules.KINDS[1]] = 5 } })
+		local coins = nil
+		while not stop do
+			local bot = join("P" .. n, id)
+			table.insert(bots, bot)
+			count("joined")
+			if coins and bot:save() and bot:save().coins < coins then
+				fail("coins gone since the last visit", bot.name, coins, bot:save().coins)
+			end
+			local ends = os.clock() + pick({ 2, 15, 40, 80 }) + roll() * 10
+			while os.clock() < ends and not stop do
+				if bot:save() then
+					pick(acts)(bot)
+					count("acts")
+				end
+				task.wait(roll())
+			end
+			coins = bot:save() and bot:save().coins
+			table.remove(bots, table.find(bots, bot))
+			bot:leave(roll() < 0.5)
+			task.wait(pick({ 1, 3, 8 }))
+		end
+	end
+	for n = 1, options.players do
+		task.spawn(live, n)
+		task.wait(roll() * 4)
+	end
+	local ends = os.clock() + options.minutes * 60
+	while os.clock() < ends do
+		task.wait(1)
+		if math.floor(os.clock()) % 30 == 0 then
+			log(`{math.floor(ends - os.clock())} s of the game to go, {counts.joined} joined, {counts.acts} acts`)
+		end
+		local owner = {}
+		for _, bot in bots do
+			local slot = bot:slot()
+			if slot and owner[slot] then
+				fail("two players on one plot", slot, owner[slot], bot.name)
+			end
+			if slot then
+				owner[slot] = bot.name
+			end
+		end
+	end
+	stop = true
+	task.wait(30)
+	for slot = 1, SLOTS do
+		local left = change(empty[slot], look(SpaLayout.plotModel(slot)))
+		if #left > 0 then
+			fail("a plot is not as it was before its owner came", `plot {slot}`, `{#left} differences`, left[1], left[2])
+		end
+	end
+
+	-- a closed spa: a stranger put at every place in it must be out on the pavement a moment later
+	saved(301, { stations = everyBuild(), expansionUnlocked = true, visiting = false })
+	local owner = join("Owner", 301)
+	saved(302, {})
+	local visitor = join("Visitor", 302)
+	local plot = SpaLayout.plotModel(owner:slot())
+	local root = visitor.player.Character.HumanoidRootPart
+	for _, spot in { "SpotTub", "SpotQueue1", "SpotBuilder", "SpotHotelDesk", "SpotWorkerJo", "SpotWorkerLou", "SpotWaitSeats1" } do
+		local ok, at = pcall(function()
+			return SpaLayout.spot(spot, owner.player).Position
+		end)
+		local there = plot:FindFirstChild(spot, true)
+		if ok and there then
+			visitor:near(at)
+			task.wait(1)
+			count("kept out")
+			if (root.Position - at).Magnitude < 5 then
+				fail("a stranger stays in a spa closed to visitors", spot)
+			end
+		end
+	end
+	atLeast("joined", options.players * 2)
+	atLeast("acts", options.minutes * 60)
+	atLeast("kept out", 3)
+	for _, kick in Server.kicks do
+		if not string.find(kick.why or "", "town is full", 1, true) then
+			fail("a player was sent off", kick.why)
+		end
+	end
+end
+
+------------------------------------------------------------------------------------------------------------------
+
+log("loading the server")
+services = Server.boot()
+log("the server runs")
+task.wait(1)
+plays[play]()
+
+-- every save this play stored went through server-shim's "would Roblox take this" check; the ones still open too
+for _, player in game:GetService("Players"):GetPlayers() do
+	local save = services.DataService.get(player)
+	local why = save and Server.refused(save, "save")
+	if why then
+		fail("a save Roblox would refuse to store", player.Name, why)
+	end
+end
+local done = {}
+for kind, n in counts do
+	table.insert(done, `{n} {kind}`)
+end
+table.sort(done)
+table.insert(lines, `DID {table.concat(done, ", ")}`)
+for kind, n in failed do
+	if n > MOST then
+		table.insert(lines, `NOTE {play}: {kind}: {n} times in all`)
+	end
+end
+return table.concat(lines, "\n")

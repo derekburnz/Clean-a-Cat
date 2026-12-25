@@ -1555,7 +1555,7 @@ local function walkGuis(root, out)
 end
 
 function computeAll()
-	if not layoutDirty then
+	if not layoutDirty or UIShim.headless then -- headless: server-shim.luau, where nobody looks at a screen
 		return
 	end
 	layoutDirty = false
@@ -2342,6 +2342,11 @@ function classMethod(self, key)
 	end
 	return nil
 end
+
+-- For server-shim.luau (issue 4457), which turns this client into a server with several players.
+UIShim.world = World
+UIShim.classMethods = CLASS_METHODS
+UIShim.eventNames = EVENT_NAMES
 
 ------------------------------------------------------------------------------------------------------------------
 -- The client: player, PlayerGui, services
