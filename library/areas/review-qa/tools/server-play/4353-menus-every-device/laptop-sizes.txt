@@ -1,0 +1,1 @@
+15:  { name: 'K1440x820', width: 1440, height: 820, touch: false, inset: 58, devState: true },
