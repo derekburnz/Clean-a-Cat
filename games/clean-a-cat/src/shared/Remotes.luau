@@ -361,6 +361,8 @@ Remotes.ServerToClient = {
 	-- the player's own display name and the Profile card's numbers (ProfileRules.view), to that player only (switch profile)
 	"PlayerSettings", -- (settings: SettingsRules.Settings)  the player's saved Settings card values, cleaned
 	-- (SettingsRules.clean), once when the save loads and only if it holds some (switches saveSettings and settingsCard)
+	"JoinSent", -- ()  once, after everything the server sends when the save loads: the loading screen may leave (switch
+	-- loadWhole, LoadWholeRules; sent with the switch off too, it changes nothing)
 }
 
 function Remotes.folder(): Folder

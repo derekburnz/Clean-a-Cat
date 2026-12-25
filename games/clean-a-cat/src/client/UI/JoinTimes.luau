@@ -12,38 +12,14 @@ local JoinTimeRules = require(Shared:WaitForChild("JoinTimeRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local StarterRules = require(Shared:WaitForChild("StarterRules"))
 
+local JoinReady = require(script.Parent:WaitForChild("JoinReady"))
 local LoadingScreen = require(script.Parent:WaitForChild("LoadingScreen"))
 local PictureReady = require(script.Parent:WaitForChild("HUD"):WaitForChild("PictureReady"))
-local SideButtons = require(script.Parent:WaitForChild("HUD"):WaitForChild("SideButtons"))
 
 local JoinTimes = {}
 
--- Menu buttons a returning player has: the first of them on screen is the "menu buttons shown" time.
-local MENU = { "Shop", "Build", "CatIndex", "Helpers", "Pets", "Quests" }
-
 local began = os.clock() -- the client's start
 local started = false
-
--- Whether `piece` and everything it sits in is set to show.
-local function seen(piece: Instance?): boolean
-	local at = piece
-	while at and at:IsA("GuiObject") do
-		if not at.Visible then
-			return false
-		end
-		at = at.Parent
-	end
-	return piece ~= nil
-end
-
-local function menuShown(): boolean
-	for _, window in MENU do
-		if seen(SideButtons.find(window)) then
-			return true
-		end
-	end
-	return false
-end
 
 function JoinTimes.start()
 	if started then
@@ -67,7 +43,7 @@ function JoinTimes.start()
 			screen = function(): boolean
 				return not LoadingScreen.up()
 			end,
-			buttons = menuShown,
+			buttons = JoinReady.menuShown,
 		}
 		while true do
 			local now = os.clock() - began
