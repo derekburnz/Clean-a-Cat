@@ -19,4 +19,4 @@ For every proposal or change request:
 - Every tutorial or first-session change is specified with an off switch (CLAUDE.md rule 16). Tutorial steps are tapped by the player (dim plus arrow) and no menu opens by itself.
 - Borrow mechanics from reference games freely; never their names, characters or art.
 
-Outputs go to docs/design/clean-a-cat/ (gdd.md, tuning.md, features/<feature>.md). End every document with "Open questions for the owner", each with a recommended answer, and propose one line for docs/decisions.md under Proposed. Never write Luau or edit anything under games/.
+Outputs go to docs/design/clean-a-cat/ (gdd.md, tuning.md, features/<feature>.md). End every document with "Picks made" (each open question, the answer you took and why; the build goes on with them), and propose one line for docs/decisions.md under Proposed. Never write Luau or edit anything under games/.

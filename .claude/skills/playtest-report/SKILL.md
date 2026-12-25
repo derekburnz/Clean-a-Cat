@@ -41,7 +41,7 @@ All three run on the PC, so the numbers are the PC's, not a phone's. Say so in t
 Rules for every Studio test:
 - Use an unsaved dev copy built from main. Never the real place window, and never save the test place.
 - Never join live servers to test. Live players are not test subjects, and a tester's actions pollute the stats.
-- Studio cannot fake touch or a real gamepad. Check phone-only and gamepad paths with the device emulator, by reading the code, or by asking the owner to try on a real device.
+- Studio cannot fake touch or a real gamepad. Check phone-only and gamepad paths with the device emulator or by reading the code, and report what neither could show. Never ask the owner to try it (Derek, 2026-12-25).
 - Never say a test passed until its result is in.
 - Move the character only as the `studio-test-movement` skill says (path helper, never `character_navigation`, never held keys). Report every walk as reached, method and seconds. Wall and slab tests include a moving jump (A or D plus Space) as well as walking.
 
@@ -136,4 +136,4 @@ Derek, 2026-12-03: "update qa skills file to list all the common issues we have 
 **Sound**
 - Every important action has one soft sound and no doubles (1449, 1547, 1548). Window and wash screens play no shop sounds (1268).
 
-**How to check:** the dev-state UI gate (`prepush.sh` runs it; report at `/tmp/uigate-devstate/index.html`) covers fit, contrast and tap size at the phone sizes. Motion, the world and the first minute need eyes on dev or Studio: add them to Sync-Agent's Studio queue (`/mnt/project-files/Sync-Agent/studio-queue.md`) or ask Derek to look on dev.
+**How to check:** the dev-state UI gate (`prepush.sh` runs it; report at `/tmp/uigate-devstate/index.html`) covers fit, contrast and tap size at the phone sizes. Motion, the world and the first minute need eyes on dev or Studio: add them to Sync-Agent's Studio queue (`/mnt/project-files/Sync-Agent/studio-queue.md`), never to Derek.
