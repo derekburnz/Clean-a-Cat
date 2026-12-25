@@ -11,7 +11,7 @@
     { "name": "qa", "color": "d4c5f9", "description": "Test plans and playtest walk-throughs (docs/playtests)" },
     { "name": "design", "color": "0052cc", "description": "Specs and the design document (docs/design)" },
     { "name": "claim", "color": "fef2c0", "description": "Someone is working on this; the comment says who" },
-    { "name": "double-claim", "color": "b60205", "description": "May be worked twice: two claims, or two pull requests that close it (the claims workflow sets and clears this)" },
+    { "name": "double-claim", "color": "b60205", "description": "May be worked twice: two claims, or two pull requests that close it (set by the claims workflow)" },
     { "name": "on-hold", "color": "bfbfbf", "description": "Parked by the owner; not being worked and never auto-merged" },
     { "name": "template", "color": "5319e7", "description": "Problem with the starter template (library/)" },
     { "name": "launch-blocker", "color": "b60205", "description": "Must be done for the first playable launch build (Derek, 2026-12-07)" },
