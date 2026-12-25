@@ -1,0 +1,1 @@
+- Other players' heads wait for the first goal (headsWait, issue 4572, needs ownerHeads and firstCalm): `shared/OwnerHeadRules.luau` (`waits`), `client/Controllers/OwnerHeadController.luau` (`refresh`), the mark `FirstCatWashed` from `server/Services/SettledService.luau`; spec `tests/specs/OwnerHeadRules.spec.luau`.

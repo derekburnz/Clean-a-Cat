@@ -6,6 +6,8 @@
 -- Workspace.CleanACat_OwnerHeads, so nothing new goes over the network. The owner of a slot is the player whose
 -- attribute SpaLayout.SLOT_ATTRIBUTE holds it (as SpaSignController finds it); display names are Roblox's own and
 -- already moderated. A head goes as its player leaves, and all of them when the switch goes off.
+-- (switch headsWait, issue 4572) Other players' heads wait until the first goal shows (the server's first-wash mark,
+-- SettledRules.WASHED_ATTRIBUTE, which holds the goal card back too); the player's own head never waits.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
@@ -15,6 +17,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Comfort = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("Comfort"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local OwnerHeadRules = require(Shared:WaitForChild("OwnerHeadRules"))
+local SettledRules = require(Shared:WaitForChild("SettledRules"))
 local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
 
 local FOLDER_NAME = "CleanACat_OwnerHeads"
@@ -204,9 +207,17 @@ end
 local function refresh()
 	local on = LiveFlags.isOn(OwnerHeadRules.FLAG)
 	local placed = ReplicatedStorage:GetAttribute(SpaLayout.PLACED_ATTRIBUTE) == true
+	local me = Players.LocalPlayer
+	local wait = LiveFlags.isOn(OwnerHeadRules.WAIT_FLAG)
+	local calm = wait
+		and SettledRules.calm(LiveFlags.isOn, me:GetAttribute(SettledRules.WASHED_ATTRIBUTE))
 	for slot = 1, SpaLayout.PLOT_COUNT do
 		local owner = if on and placed then ownerOf(slot) else nil
-		if owner and OwnerHeadRules.shows(on, placed, true) then
+		if
+			owner
+			and OwnerHeadRules.shows(on, placed, true)
+			and not OwnerHeadRules.waits(wait, owner == me, calm)
+		then
 			show(slot, owner)
 		else
 			remove(slot)
@@ -237,7 +248,12 @@ end
 function OwnerHeadController.Init(_controllers: { [string]: any }) end
 
 function OwnerHeadController.Start()
-	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. OwnerHeadRules.FLAG)
+	for _, flag in { OwnerHeadRules.FLAG, OwnerHeadRules.WAIT_FLAG, SettledRules.CALM_FLAG } do
+		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
+			:Connect(refreshSoon)
+	end
+	Players.LocalPlayer
+		:GetAttributeChangedSignal(SettledRules.WASHED_ATTRIBUTE)
 		:Connect(refreshSoon)
 	for _, attribute in
 		{
