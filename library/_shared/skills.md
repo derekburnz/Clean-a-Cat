@@ -5,23 +5,24 @@ The one lookup for skills. The triager fills an issue's `Read first` and `Look s
 How a skill reaches a thread:
 - **Listed:** its description is in every thread's context, so it loads when the work fits.
 - **Name-only:** only its name is listed (`skillOverrides` in `.claude/settings.json`); it loads when the issue, a `CONTEXT.md` or a person names it. Name these in `Read first`.
-- **Path:** it also loads by itself when the thread touches a file under its `paths:` frontmatter.
+- **Never `paths:` in a skill's frontmatter** (issue 4546, `skills.py` fails it): such a skill is held back until a matching file is touched, and meanwhile the Cat-Cafe repo's skill of the same name takes the name in every cloud thread that has both repos. Until 2026-12-25 ten of our house skills opened Cat Cafe's page that way.
+- **Is it ours?** The first line after a skill loads says `Base directory for this skill:`. If it is not `Clean-a-Cat/.claude/skills/`, drop it and read our file by its path. The helper roles in `.claude/agents/` have the same clash: start a general helper and point it at our role file.
 
 ## Our own skills
 
 | Skill | Use for | Areas | Loads |
 |---|---|---|---|
-| `luau-conventions` | Writing or reviewing any Luau: strict mode, layout, Remotes module, UI-in-code | gameplay, ui, motion-fx, review-qa | listed; path `games/clean-a-cat/src/**`, `tests/**` |
-| `remote-security-checklist` | Any remote, purchase, save or world interaction on the server | gameplay, review-qa | listed; path `src/server/**`, `Remotes.luau`, `SaveSchema.luau` |
-| `merge-and-publish` | Handing a PR to auto-merge, dev and live publish, switch jobs, uploads | gameplay, tools, review-qa | listed; path `publish.yml`, `flags.yml`, `automerge.sh`, `LiveFlags.luau` |
-| `monetization-policy` | Anything that costs Robux or looks random: odds, passes, products | gameplay, ui, design, growth, review-qa | listed; path `PurchaseService.luau`, `CrateShopService.luau`, `products.md` |
-| `ui-review` | Every screen, HUD piece, card or toast; UI sign-off. Section 11 "Clear at a glance" is the UI design toolkit for menu clarity (issue 3587): every piece named, worded buttons, doors as titled cards, balance top right, readable odds, checked on gate pictures | ui, design, review-qa | listed; path `src/client/UI/**`, `assets/clean-a-cat/ui/**` |
-| `asset-pipeline` | Models from Blender to Rojo files: scale, budgets, naming, pivots | model, motion-fx | listed; path `assets/clean-a-cat/{blender,rbx,exports}/**` |
-| `audio-pipeline` | Sounds and music: sourcing, licenses, uploads, SoundGroups | motion-fx | listed; path `assets/clean-a-cat/audio/**`, `src/client/Audio/**` |
-| `animation-vfx` | Animation, tweens, particles, glows, beams, highlights | motion-fx | listed; path `src/client/Effects/**`, `assets/clean-a-cat/{anim,vfx}/**`, `docs/vfx/**` |
-| `gdd-onepager` | A design spec or GDD change | design | listed; path `docs/design/**` |
-| `code-review-checklist` | Reviewing a PR: severity, verdict format | review-qa | listed; path `docs/reviews/**` |
-| `playtest-report` | Playtest write-ups and tickets | review-qa, sync | listed; path `docs/playtests/**` |
+| `luau-conventions` | Writing or reviewing any Luau: strict mode, layout, Remotes module, UI-in-code | gameplay, ui, motion-fx, review-qa | listed |
+| `remote-security-checklist` | Any remote, purchase, save or world interaction on the server | gameplay, review-qa | listed |
+| `merge-and-publish` | Handing a PR to auto-merge, dev and live publish, switch jobs, uploads | gameplay, tools, review-qa | listed |
+| `monetization-policy` | Anything that costs Robux or looks random: odds, passes, products | gameplay, ui, design, growth, review-qa | listed |
+| `ui-review` | Every screen, HUD piece, card or toast; UI sign-off. Section 11 "Clear at a glance" is the UI design toolkit for menu clarity (issue 3587): every piece named, worded buttons, doors as titled cards, balance top right, readable odds, checked on gate pictures | ui, design, review-qa | listed |
+| `asset-pipeline` | Models from Blender to Rojo files: scale, budgets, naming, pivots | model, motion-fx | listed |
+| `audio-pipeline` | Sounds and music: sourcing, licenses, uploads, SoundGroups | motion-fx | listed |
+| `animation-vfx` | Animation, tweens, particles, glows, beams, highlights | motion-fx | listed |
+| `gdd-onepager` | A design spec or GDD change | design | listed |
+| `code-review-checklist` | Reviewing a PR: severity, verdict format | review-qa | listed |
+| `playtest-report` | Playtest write-ups and tickets | review-qa, sync | listed |
 | `studio-test-movement` | A Studio check or capture where the character walks somewhere | sync | listed |
 | `page-video` | Cutting the store page video or a gameplay video: review rounds, speed-ramp cut, music lined up to the picture, sound effects, checks | motion-fx | name-only |
 | `concept-visuals` | Rough looks before a build: mockups, grayboxes, vote pages | design, model | name-only |

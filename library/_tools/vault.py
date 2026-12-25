@@ -10,6 +10,11 @@ Commands (run from the repo root; the GitHub calls go through `gh api`, REST onl
       calls for (their `match` words are in the issue, or its Read first names them; issue 4078).
       Prints the comment. --post writes it as one comment on the issue, or edits the comment it left before.
 
+  python3 -I library/_tools/vault.py checks <area> [<area> ...]
+      Print only the checks.md lines for these areas (issue 4546), so a thread need not read the whole page: the
+      lines of the sections for its kind of work, plus any line whose page covers the area. `qa` prints them all.
+      No network.
+
   python3 -I library/_tools/vault.py nightly [--days N] [--write]
       Read the last N days (1) of GitHub: Review-QA CHANGES NEEDED verdicts on pull requests and the "Owner's words"
       of issues, plus the dated lines in the memory copy (library/memory/). Match each to a vault page.
@@ -48,6 +53,18 @@ MARKER = "<!-- vault-check -->"
 # Issue 4245: the first wording alone missed 32 of 47 verdicts in 13 days, so their reasons never reached a page.
 VERDICT = re.compile(r"\A[\s*_`>]*(?:Review-QA\b[^\n.]{0,40}?)?[\s*_`]*CHANGES NEEDED\b")
 AREAS = ["gameplay", "ui", "design", "tools", "model", "store-art", "vfx", "animation", "sound", "growth", "qa"]
+# An area folder that holds several labels.
+FOLDERS = {"motion-fx": {"vfx", "animation", "sound"}, "review-qa": {"qa"}, "sync": set()}
+MOTION = {"vfx", "animation", "sound"}
+# Which areas run a whole checks.md section, by the heading's first words. A section not named here goes to everyone,
+# so a new one is never hidden.
+SECTIONS = {
+    "Code": {"gameplay", "ui"} | MOTION,
+    "UI, effects": {"ui"} | MOTION,
+    "Wash loop": {"gameplay", "model"} | MOTION,
+    "Models": {"model", "store-art"},
+    "Store": {"tools", "growth", "store-art"},
+}
 # Words that make an owner's quote sound like a lasting preference rather than a one-off ask.
 LASTING = re.compile(r"\b(always|never|every time|stop|again|don'?t want|do not want|we want|i want|still|"
                      r"no more|from now on|should not|shouldn'?t|each time|any time|not like|looks? bad|feels?)\b", re.I)
@@ -102,6 +119,31 @@ def check_lines() -> list[dict]:
 
 def covers(page_areas: list[str], areas: set[str]) -> bool:
     return "all" in page_areas or bool(areas & set(page_areas))
+
+
+def checks_for(names: list[str]) -> list[dict]:
+    """The checks.md lines a thread of these areas runs."""
+    areas = set(names).union(*(FOLDERS.get(n, set()) for n in names))
+    rec = {p["name"]: p for p in pages("recurring")}
+    out = []
+    for line in check_lines():
+        section = next((who for start, who in SECTIONS.items() if line["section"].startswith(start)), None)
+        page = rec.get(line["page"])
+        if "qa" in areas or section is None or areas & section or (page and covers(page["areas"], areas)):
+            out.append(line)
+    return out
+
+
+def checks_text(names: list[str]) -> str:
+    out, section = [f"Vault checks for {', '.join(names)} (library/vault/checks.md; pages in library/vault/). "
+                    "**fail**: a miss is CHANGES NEEDED. **should**: a should-fix. **note**: what not to ask for.\n"
+                    "Your change also touches another area's files? Name that area too."], ""
+    for line in checks_for(names):
+        if line["section"] != section:
+            section = line["section"]
+            out.append(f"\n## {section}")
+        out.append("- " + re.sub(r"\[[^\]]+\]\(((?:recurring|preferences)/[a-z0-9-]+)\.md\)", r"(\1)", line["text"]))
+    return "\n".join(out)
 
 
 def matched_words(page: dict, text: str) -> list[str]:
@@ -458,6 +500,18 @@ def selftest() -> None:
         assert p["areas"] and p["match"], f"{p['name']} has no areas or match property"
     for line in check_lines():
         assert not line["page"] or (VAULT / "recurring" / f"{line['page']}.md").exists(), line
+    # `checks <area>` (issue 4546): no line is lost to every area, and an area is spared the lines of other work.
+    everything = [line["text"] for line in check_lines()]
+    builders = [a for a in AREAS if a != "qa"]
+    seen = {line["text"] for a in builders for line in checks_for([a])}
+    assert all(t in seen for t in everything), [t for t in everything if t not in seen]
+    assert [line["text"] for line in checks_for(["review-qa"])] == everything
+    for start in SECTIONS:
+        assert any(line["section"].startswith(start) for line in check_lines()), f"checks.md has no section {start}"
+    ui_only = next(t for t in everything if "recurring/menus-not-filling-phone.md" in t)
+    assert ui_only in [line["text"] for line in checks_for(["ui"])]
+    assert ui_only not in [line["text"] for line in checks_for(["tools"])]
+    assert checks_for(["motion-fx"]) == checks_for(["vfx", "animation", "sound"])
     print("vault selftest: PASS")
 
 
@@ -467,6 +521,8 @@ def main(argv: list[str]) -> None:
     elif argv[:1] == ["nightly"]:
         days = int(argv[argv.index("--days") + 1]) if "--days" in argv else 1
         cmd_nightly(days, "--write" in argv)
+    elif len(argv) >= 2 and argv[0] == "checks" and all(a in AREAS or a in FOLDERS for a in argv[1:]):
+        print(checks_text(argv[1:]))
     elif argv[:1] == ["selftest"]:
         selftest()
     else:
