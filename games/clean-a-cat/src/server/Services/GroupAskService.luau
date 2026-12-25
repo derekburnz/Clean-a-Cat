@@ -18,19 +18,22 @@ local CHECK_SECONDS = 1
 
 local GroupAskService = {}
 
+-- Whether the tile has the spot for this player now. StarterService asks too: its pack is not on screen then.
+function GroupAskService.due(player: Player): boolean
+	local save = DataService.get(player)
+	return save ~= nil
+		and GroupAskRules.on(LiveFlags.isOn)
+		and GroupAskRules.due({
+			played = Telemetry.played(player) or save.playSeconds,
+			place = GroupAskRules.place(player:GetAttribute(GuideRules.AT_ATTRIBUTE)),
+			claimed = save.giftClaimed == true,
+			declined = save.asks[GroupAskRules.NO_KEY] == true,
+			waiting = save.asks[GroupAskRules.WAIT_KEY] == true,
+		})
+end
+
 local function check(player: Player)
-	local due = false
-	if GroupAskRules.on(LiveFlags.isOn) then
-		local save = DataService.get(player)
-		due = save ~= nil
-			and GroupAskRules.due({
-				played = Telemetry.played(player) or save.playSeconds,
-				place = GroupAskRules.place(player:GetAttribute(GuideRules.AT_ATTRIBUTE)),
-				claimed = save.giftClaimed == true,
-				declined = save.asks[GroupAskRules.NO_KEY] == true,
-				waiting = save.asks[GroupAskRules.WAIT_KEY] == true,
-			})
-	end
+	local due = GroupAskService.due(player)
 	local want = if due then true else nil
 	if player:GetAttribute(GroupAskRules.ATTRIBUTE) ~= want then
 		player:SetAttribute(GroupAskRules.ATTRIBUTE, want)

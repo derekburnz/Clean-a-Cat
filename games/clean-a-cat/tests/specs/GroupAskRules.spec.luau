@@ -60,6 +60,14 @@ return function()
 			expect(GroupAskRules.place(GuideRules.VARIETY_BASE + 1)).to.equal(1)
 		end)
 
+		it("names every switch its words read", function()
+			for _, flag in
+				{ "groupCrates", "giftCrate", "checkinCard", "checkinPlus", "checkinBest" }
+			do
+				expect(table.find(GroupAskRules.WORD_FLAGS, flag)).to.be.ok()
+			end
+		end)
+
 		it("takes three reports and nothing else", function()
 			for _, good in { "shown", "join", "no" } do
 				expect(GroupAskRules.cleanReport(good)).to.equal(good)

@@ -199,6 +199,18 @@ if [ ! -d node_modules ] || [ package-lock.json -nt node_modules/.package-lock.j
 	npm ci --silent
 fi
 # The tests in two halves, so --screens can run both beside the screen check (issue 4271); else one after the other.
+# (issue 4538) the line the pull request body needs after a screen check that passed: the code of this very change,
+# taken now and again at the end, because a commit made while the checks ran is code they never saw
+PROOF_START=$(bash "$GAME/tools/vault-checks.sh" --proof)
+proof_line() {
+	local code
+	code=$(bash "$GAME/tools/vault-checks.sh" --proof)
+	if [ "$code" != "$PROOF_START" ]; then
+		echo "No proof code: client or shared code changed while this ran. Run it again for the line the pull request needs."
+		return
+	fi
+	[ -z "$code" ] || echo "Put this line in the pull request body (and in place of an old one, before you push again): prepush --$1 passed, proof $code"
+}
 need_python "The store setup self test and the flat model gate"
 tests_one() {
 	bash "$GAME/tools/check-parts-test.sh"
@@ -217,6 +229,9 @@ tests_one() {
 	# (issue 4541) the same for the ads read: an order in words, never a rate, a count or money
 	# shellcheck disable=SC2086
 	$PY -I "$GAME/tools/opencloud/ads.py" --selftest
+	# (issue 4540) the errors read names our scripts and lines, never an error's text, which can hold a player's name
+	# shellcheck disable=SC2086
+	$PY -I "$GAME/tools/opencloud/errors.py" --selftest
 	# (issue 4361) GitHub refuses a label whose description is over 100 characters, after the merge
 	# shellcheck disable=SC2086
 	$PY -I "$ROOT/.github/scripts/labels-check.py"
@@ -321,6 +336,7 @@ if [ "$FULL" = 0 ] && [ "$SCREENS" = 1 ]; then
 		echo "== finish check (the change touches the finish scene)"
 		node finishcheck.mjs
 	fi
+	proof_line screens
 	echo "Pre-push check passed (quick set and the screen check; GitHub runs the scene and leak checks on the pull request, and the whole UI gate nightly). Push now, before main moves again."
 	exit 0
 fi
@@ -364,4 +380,5 @@ if [ "$UI_STATUS" != 0 ] || [ "$LINES_STATUS" != 0 ]; then
 	echo "Pre-push check FAILED: UI gate exit $UI_STATUS, line checks exit $LINES_STATUS." >&2
 	exit 1
 fi
+proof_line full
 echo "Pre-push check passed. Push now, before main moves again."
