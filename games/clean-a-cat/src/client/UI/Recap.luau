@@ -644,7 +644,12 @@ local function drawRows(
 		end
 	end
 	local pair: Frame? = nil
-	local rows = RecapRules.rows(recap)
+	-- (groupAsk, issue 4507) the boost is "2x coins" on the group tile, so its row says the same
+	local GroupAskRules = require(Shared:WaitForChild("GroupAskRules"))
+	local rows = RecapRules.rows(
+		recap,
+		if LiveFlags.isOn(GroupAskRules.FLAG) then GroupAskRules.BOOST_LINE else nil
+	)
 	-- (recapTidy) a paired row is half as wide: less padding and a closer picture leave the words more room
 	local sidePad = if tidy and paired then 10 else 14
 	local iconGap = if tidy and paired then 8 else 10

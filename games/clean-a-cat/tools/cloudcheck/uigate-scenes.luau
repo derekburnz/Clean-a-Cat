@@ -7125,6 +7125,7 @@ function Scenes.close()
 	flag("longBuildOffer", false)
 	flag("coinOffer", false)
 	UI.setCoinOffer(false, nil)
+	UI.setGroupTile(nil)
 	UI.useBuildBell(function()
 		return nil
 	end, function() end)

@@ -153,7 +153,9 @@ local function character(player)
 	return model
 end
 
-function Server.join(name, userId)
+Server.members = {} -- player -> true: what Roblox answers about the game's group
+-- `member`: Roblox says they are in the group from the start (Server.members).
+function Server.join(name, userId, member)
 	local player = env.Instance.new("Player")
 	player.Name = name
 	player.DisplayName = name
@@ -163,6 +165,7 @@ function Server.join(name, userId)
 	player.CameraMinZoomDistance = 0.5
 	player.MembershipType = env.Enum.MembershipType.None
 	player.LocaleId = "en-us"
+	Server.members[player] = member
 	I.setParent(player, Players)
 	fire(eventOf(Players, "PlayerAdded"), player)
 	fire(eventOf(player, "CharacterAdded"), character(player))
@@ -371,7 +374,9 @@ local function no()
 	return false
 end
 methods.UserHasBadgeAsync = no
-methods.IsInGroupAsync = no
+function methods.IsInGroupAsync(player)
+	return Server.members[player] == true
+end
 methods.IsFriendsWithAsync = no
 function methods.AwardBadgeAsync()
 	return true
