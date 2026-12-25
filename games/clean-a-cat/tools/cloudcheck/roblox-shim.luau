@@ -369,6 +369,20 @@ function Color3.fromHSV(h, s, v)
 	if i == 4 then return Color3.new(t, p, v) end
 	return Color3.new(v, p, q)
 end
+function Color3:ToHSV()
+	local high, low = math.max(self.R, self.G, self.B), math.min(self.R, self.G, self.B)
+	local span = high - low
+	if span == 0 then return 0, 0, high end
+	local h
+	if high == self.R then
+		h = ((self.G - self.B) / span) % 6
+	elseif high == self.G then
+		h = (self.B - self.R) / span + 2
+	else
+		h = (self.R - self.G) / span + 4
+	end
+	return h / 6, span / high, high
+end
 function Color3:Lerp(other, alpha)
 	return Color3.new(self.R + (other.R - self.R) * alpha, self.G + (other.G - self.G) * alpha, self.B + (other.B - self.B) * alpha)
 end
