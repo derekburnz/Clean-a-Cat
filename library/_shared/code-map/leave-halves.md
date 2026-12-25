@@ -1,0 +1,1 @@
+- Leaving screen as two bright halves (leaveHalves, issue 4580): `shared/LeaveSellRules.luau` (`halves`, `halfWords`: where the line and the words go), `client/UI/LeaveSell.luau` (`buildHalves`, `drawHalves`); mockup `assets/clean-a-cat/ui/screens/leave-halves.html`; gate scene `tools/cloudcheck/uigate-scenes/LeaveHalves.luau`; spec `tests/specs/LeaveSellRules.spec.luau`.

@@ -2325,6 +2325,10 @@ local function makeMarks(v: Visit, cat: Cat)
 				dropGlow(paw, index)
 				continue
 			end
+			if LiveFlags.isOn("clawParts") then
+				dropGlow(paw, index) -- (issue 4598) Effects/ClawGlow's part marks the next claw: no adornment
+				continue
+			end
 			if paw.snipped[index] or paw.glow[index] then
 				continue
 			end
