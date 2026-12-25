@@ -354,6 +354,9 @@ local function redraw()
 		row.does.Position = UDim2.fromOffset(textX, nameY + s.name + 4)
 		row.does.Size = UDim2.fromOffset(textW, rowH - (nameY + 6 + s.name + 4))
 		row.does.TextSize = s.text
+		if select(2, Kit.screenScale()) then
+			Kit.keepSmall(row.does, math.max(s.text, Kit.MIN_TEXT)) -- (bigTextTrue, issue 4512) a phone's row is set
+		end
 		local odds = row.odds
 		if odds then
 			local oddsList = odds:FindFirstChildOfClass("UIListLayout") :: UIListLayout?
@@ -395,6 +398,9 @@ local function redraw()
 			)
 		elseif row.use:FindFirstChild(ButtonPic.PIC) then
 			ButtonPic.set(row.use, nil, 0) -- the switch went off while the window was built
+		end
+		if select(2, Kit.screenScale()) then
+			Kit.keepSmall(row.use, row.use.TextSize) -- (bigTextTrue, issue 4512) Use has a set width
 		end
 		if isReady then
 			paint(row.use, GREEN_TOP, GREEN_BOTTOM)
@@ -466,6 +472,7 @@ local function redraw()
 				label.Visible = sideUse
 				label.Text = say
 				label.TextSize = PRICE_TEXT
+				Kit.keepSmall(label, PRICE_TEXT) -- (bigTextTrue, issue 4512) in the room measured for it
 				label.AnchorPoint = Vector2.new(0, 0.5)
 				label.Position = UDim2.new(0, left + COIN + 4, 0.72, 0)
 				label.Size = UDim2.fromOffset(sayW, COIN + 4)
@@ -518,6 +525,7 @@ local function makeRow(item: string, order: number, parent: Instance): Row
 	local count = Kit.outlined("Count", frame)
 	count.AutomaticSize = Enum.AutomaticSize.X
 	count.TextSize = COUNT_TEXT
+	Kit.keepSmall(count, COUNT_TEXT) -- (bigTextTrue, issue 4512) on the picture's corner, in a box of set height
 	count.ZIndex = 4
 
 	local name = words("Name", frame, 24)

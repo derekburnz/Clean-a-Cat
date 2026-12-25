@@ -5,21 +5,29 @@
 -- Before the fix the smallest phone (a06dev) drew the pills 1 px wide. SupplyOddsNamesLong has the widest numbers.
 local h = ...
 
+local before = {} -- each switch as it was before these scenes, put back in close
+
 local function root()
 	return game:GetService("Players").LocalPlayer:FindFirstChildOfClass("PlayerGui").HUD.Root
 end
 
 local function open(percents)
 	h.hud(true)
-	for _, key in {
-		"chipFit",
-		"spaSupplies",
-		"supplyCountByUse",
-		"supplyRow",
-		"supplyShop",
-		"textSizeFit",
-		"windowFit",
-	} do
+	for _, key in
+		{
+			"chipFit",
+			"spaSupplies",
+			"supplyCountByUse",
+			"supplyRow",
+			"supplyShop",
+			"textSizeFit",
+			"windowFit",
+		}
+	do
+		if before[key] == nil then
+			before[key] = game:GetService("ReplicatedStorage"):GetAttribute("LiveFlag_" .. key)
+				== true
+		end
 		h.flag(key, true)
 	end
 	local odds = {}
@@ -51,7 +59,14 @@ local function open(percents)
 			local need = game:GetService("TextService")
 				:GetTextSize(word.Text, word.TextSize, Kit.FONT, Vector2.new(1000, 100)).X * scale
 			if piece.AbsoluteSize.X < need then
-				error(string.format("SupplyOddsNames: %s pill is %.1f px, its name %.1f", word.Text, piece.AbsoluteSize.X, need))
+				error(
+					string.format(
+						"SupplyOddsNames: %s pill is %.1f px, its name %.1f",
+						word.Text,
+						piece.AbsoluteSize.X,
+						need
+					)
+				)
 			end
 		end
 	end
@@ -79,4 +94,11 @@ return {
 			end,
 		},
 	},
+	close = function()
+		-- a scene after this one drew without textSizeFit, which a small phone at the largest text needs
+		for key, was in before do
+			h.flag(key, was)
+		end
+		table.clear(before)
+	end,
 }

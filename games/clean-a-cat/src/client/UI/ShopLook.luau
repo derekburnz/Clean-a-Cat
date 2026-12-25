@@ -35,6 +35,7 @@ local RoomFill = require(script.Parent:WaitForChild("RoomFill"))
 local ShopMotion = require(script.Parent:WaitForChild("ShopMotion"))
 local SmallFit = require(script.Parent:WaitForChild("SmallFit"))
 local StarterHero = require(script.Parent:WaitForChild("StarterHero"))
+local TextRoom = require(script.Parent:WaitForChild("TextRoom"))
 
 local ShopLook = {}
 
@@ -287,6 +288,7 @@ local function tag(
 	end
 	local says: string = found
 	local chip = frame(if onSale then "Sale" else "Tag", parent)
+	TextRoom.hold(chip) -- (bigTextTrue) grown words ran under the card's "i" and pushed its name up over the edge
 	chip.AutomaticSize = Enum.AutomaticSize.X
 	chip.Size = UDim2.fromOffset(0, size + 8)
 	chip.BackgroundTransparency = 0
@@ -357,6 +359,7 @@ local function tile(
 		saleText.AnchorPoint = Vector2.new(0, 0.5)
 		saleText.Position = UDim2.fromScale(0, 0.5)
 		saleText.TextSize = tagSize
+		Kit.keepSmall(saleText, math.max(tagSize, Kit.MIN_TEXT)) -- (bigTextTrue, issue 4512) it stands on the picture
 		saleText.ZIndex = 3
 		saleText.Text = saleWords(entry)
 		ShopMotion.pulse(sale)

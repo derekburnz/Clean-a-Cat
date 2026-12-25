@@ -22,6 +22,7 @@ One call per line, with its date. His exact words: [history](../history/menus-an
 - **Phone and PC layouts may differ.** Build the phone layout for the phone; do not shrink the PC one. (2026-12-16)
 - **Every menu is checked on every device** (phones, tablet, PC, TV), and with a controller: B goes back, bumpers change tabs. (2026-12-15, 2026-12-16)
 - Windows close on a tap outside or on the X; a popout too. (2026-12-09, 2026-12-16)
+- **A window opened from another goes back one step,** by a tap outside as by the X. (2026-12-23, issue 4140, switch `tapOutBack`)
 - A stand or booth opens its window when the player walks up to it. Nothing else opens by itself. (2026-12-16)
 - **It closes again when the player walks off the ring.** (2026-12-19, issue 3569, switch `boardLeave`) Check: [station-ring-broken](../recurring/station-ring-broken.md)
 - **A window is as tall as what it holds:** no big empty band under the cards or rows (the Daily tab of the Rewards window). Filling a phone means the content fills it, not padding. (2026-12-19; Looks grid blank space 2026-12-17, issue 3516) Check: [window-empty-space](../recurring/window-empty-space.md)

@@ -36,6 +36,7 @@ local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
 local Portraits = require(script.Parent:WaitForChild("Portraits"))
 local ShopMotion = require(script.Parent:WaitForChild("ShopMotion"))
+local TextRoom = require(script.Parent:WaitForChild("TextRoom"))
 local Window = require(script.Parent:WaitForChild("Window"))
 
 local CrateWindow = {}
@@ -852,7 +853,7 @@ local function redraw()
 		-- (bigTextRows) where the pills already gave way to gems, a chance grown by Roblox's bigger text still cut
 		-- "+15% tips" beside it: the chances draw at the size they have for everyone else
 		rowSizes = table.clone(s)
-		rowSizes.chance = s.chance / Comfort.textScale()
+		rowSizes.chance = Kit.keepText(s.chance)
 		if slots then
 			slots.chance = 0
 			for _, row in rows do
@@ -950,6 +951,7 @@ function CrateWindow.build(root: Instance): Frame
 	gift.LayoutOrder = 1
 	Icons.draw("Gift", gift)
 	local have = words("Have", box, 20)
+	TextRoom.hold(have) -- (bigTextTrue, issue 4512) grown lines pushed a phone's window past the screen
 	have.LayoutOrder = 2
 	have.FontFace = Kit.BODY_FACE
 	have.TextColor3 = Kit.INK_SOFT
@@ -1015,6 +1017,7 @@ function CrateWindow.build(root: Instance): Frame
 	gridLayout.FillDirection = Enum.FillDirection.Horizontal
 	gridLayout.Parent = grid
 	local sum = words("Sum", right, 19)
+	TextRoom.hold(sum)
 	sum.LayoutOrder = 2
 	sum.FontFace = Kit.BODY_FACE
 	sum.TextColor3 = Kit.INK_SOFT

@@ -142,7 +142,9 @@ function PadKey.dress(disc: TextLabel, key: Enum.KeyCode, plain: string, size: n
 	end
 	disc.Text = letter
 	-- the disc keeps its place and its round shape: a letter of two or more ("Sq") is smaller in it
-	disc.TextSize = Kit.keepText(if PadKeyRules.wide(letter) then PadKey.SMALL else size * 2 / 3)
+	local letterSize = if PadKeyRules.wide(letter) then PadKey.SMALL else size * 2 / 3
+	disc.TextSize = Kit.keepText(letterSize)
+	Kit.keepSmall(disc, letterSize) -- (bigTextTrue, issue 4512)
 	if image == nil or have then
 		return
 	end
@@ -179,7 +181,9 @@ function PadKey.new(key: Enum.KeyCode, size: number, name: string?): Frame
 	disc.TextColor3 = Kit.WHITE
 	-- the letter keeps its size at every player text size, as the bubble's letters do (issue 3045)
 	-- never under 13 design px: a window on a small phone draws at 0.75, and the gate wants 9 real px
-	disc.TextSize = Kit.keepText(math.max(13, math.floor(size * (if wide then 0.5 else 0.6))))
+	local letterSize = math.max(13, math.floor(size * (if wide then 0.5 else 0.6)))
+	disc.TextSize = Kit.keepText(letterSize)
+	Kit.keepSmall(disc, letterSize) -- (bigTextTrue, issue 4512)
 	disc.Active = false
 	Kit.corner(disc, UDim.new(0.5, 0))
 	local edge = Kit.stroke(disc, 2)

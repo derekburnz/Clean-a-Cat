@@ -9,7 +9,7 @@
 --   SmallFit.on()                                  the switch
 --   SmallFit.short()                               the switch, on a phone held sideways
 --   SmallFit.keep(label, size)                     draws `label` at `size` design px, whatever its floor says
---   SmallFit.grow()                                how much larger the player's text size draws words
+--   SmallFit.grow(size)                            how much larger the player's text size draws words of `size`
 --   SmallFit.name(label, text, most, room, high)   a name of one or more words, whole, inside room x high
 --   SmallFit.closeRoom()                           design px such a card's first row ends short, for the X in its corner
 --   SmallFit.cardRoom()                            design px a card may be tall on a very short phone, else nil
@@ -51,17 +51,31 @@ function SmallFit.keep(label: TextLabel, size: number)
 	label.TextSize = size
 end
 
--- How much larger the player's Roblox text size draws words (1 to 1.5).
-function SmallFit.grow(): number
-	local ok, setting = pcall(function()
-		return GuiService.PreferredTextSize
-	end)
-	return if ok and typeof(setting) == "EnumItem" then Comfort.textScaleOf(setting.Name) else 1
+-- How much larger the player's Roblox text size draws words of design size `size` (nil: 20).
+function SmallFit.grow(size: number?): number
+	return Comfort.textGrown(size)
 end
 
 function SmallFit.name(label: TextLabel, text: string, most: number, room: number, high: number)
+	local added = Comfort.textAdded()
+	if added > 0 then
+		-- (bigTextTrue, issue 4512) Roblox adds px: the size is picked as drawn, then what Roblox adds is taken off
+		local drawn = SmallFitRules.wordSize(
+			text,
+			math.floor(most + added),
+			LEAST_NAME,
+			room,
+			high,
+			SmallFit.measure
+		)
+		SmallFit.keep(label, Kit.sized(drawn))
+		Kit.keepSmall(label, drawn)
+		label.TextWrapped = true
+		label.Text = text
+		return
+	end
 	-- the player's Roblox text size draws the words larger than they are measured: their box is that much smaller
-	local grow = SmallFit.grow()
+	local grow = SmallFit.grow(most)
 	SmallFit.keep(
 		label,
 		SmallFitRules.wordSize(

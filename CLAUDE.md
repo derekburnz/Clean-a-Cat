@@ -37,7 +37,7 @@ Loaded in every Claude session in this repo. Read `AGENTS.md` next: it says whic
 18. **Uploads are owned by the group.** A personal upload does not load in the game, and placeholder art can hide that for days. Check that each upload loads on dev, then on live after its push.
 
 ## Commands
-- Before every push: `bash games/clean-a-cat/tools/prepush.sh`. Push only after "Pre-push check passed". Why: a red check emails Derek.
+- Before every push: `bash games/clean-a-cat/tools/prepush.sh`. Push only after "Pre-push check passed". Why: a red check emails Derek. A push that only saves a branch with no PR yet needs no check (`library/_shared/rules.md` section 2, step 3).
 - For a UI, effects or customer motion change, add `--screens`. How to run it from a cloud thread: `library/_shared/rules.md` section 4.
 - To start new work after a merge: `bash games/clean-a-cat/tools/newbranch.sh`. It moves your branch to the newest main with no reset.
 

@@ -33,3 +33,13 @@ The calls are in [preferences/wash-loop.md](../preferences/wash-loop.md). This p
 | The wash has its own upbeat song | 2026-12-22 | 4021 | "make a different music track play during the washing minigame not the same spa chill music make it more upbeat like the homepage video" |
 | An arrow points at a cat only while the quest needs one | 2026-12-25 | 4584 | "stop randomly pointing arrows at cats to go pick up for the next step" / "it just stays there forever" |
 | A cat whose patience bar is as good as empty leaves | 2026-12-25 | 4633 | "Some cats hit 0 patience and they just get stuck on 0 patience. Make sure they actually leave." |
+| Patience bars run faster and every bar moves | 2026-12-23 | 4183 | "make the patient bars like 30% faster and the lower tier cats don't seem to move at all" |
+| Give up always works and clears the customer too | 2026-12-23 | 4169, 4170 | "if someone gives up the waiting customer stays which fills up all waiting spots" |
+| The first wash goal is 2 cats in all | 2026-12-23 | 4134 | "a little too repetitive for start" |
+| The goals are called Main Quest | 2026-12-23 | 4175 | "main quest, or storyline" |
+| The Market goal ends with an item in hand | 2026-12-23 | 4172 | "make first item a scripted free one" |
+| One arrow per step | 2026-12-23 | 4129 | "no need 2 arrows for the camera tutorial step" |
+| No blank moment on the way into the wash | 2026-12-23 | 4179 | "not just the plain blue screen for a second" |
+| The blow dry shows a gentle ripple | 2026-12-23 | 4176 | "very gentle ripple in fur" |
+| Pets walk without a jingle | 2026-12-24 | 4303 | "turn that off" |
+| An arrow points at a cat only while the quest needs one | 2026-12-24; 2026-12-25 | 4277, 4584 | "wait until on counter" / "it's pointing at a cat when my next main quest is open a playtime gift, so it makes no sense" |

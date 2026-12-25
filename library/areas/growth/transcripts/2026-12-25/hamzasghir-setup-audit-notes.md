@@ -22,7 +22,7 @@ Scope: `CLAUDE.md`, `AGENTS.md`, `library/_shared/`, every area `CONTEXT.md`, `.
 | Ritual lines ("double check", "think step by step", "be thorough"): none | High | Nothing to do |
 | `luau-reviewer` said "use proactively after any code change and before any merge": a second reviewer on every change beside Review-QA | High | Now only when a thread asks |
 | Helper roles named files that do not exist: `Config.luau`, `analytics-plan.md`, `UI/README.md` (twice), and a "write the style guide if missing" line though it exists | High | Fixed to today's files |
-| The project page on claude.ai says live pushes need no ask; `CLAUDE.md` rule 17 says live is frozen. Both load in every thread | High | Not in the repo and it is Derek's page: told him, with the new line to paste |
-| The freeze text stands in full in `CLAUDE.md`, `rules.md` and two more places | Low | Left: the copies agree, and it goes when live opens |
+| The project page on claude.ai says live pushes need no ask; `CLAUDE.md` rule 17 says live is frozen. Both load in every thread | High | Solved the same day: Derek opened live again and issue 4552 rewrites both |
+| The freeze text stands in full in `CLAUDE.md`, `rules.md` and two more places | Low | Went with issue 4552 |
 
-Run it again when the model changes, not on a schedule: the tidy pass and `paths.py` cover the weeks between.
+It runs again every 3 days (Derek, 2026-12-25, issue 4620): skill `routine-upkeep` section 8.

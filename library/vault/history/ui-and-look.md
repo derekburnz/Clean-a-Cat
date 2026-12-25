@@ -32,3 +32,4 @@ The calls are in [preferences/ui-and-look.md](../preferences/ui-and-look.md). Th
 | Joining the group gives 3 crates, and the like ask stands beside it | 2026-12-25 | 4511 | "find something that prompts people to please like the game (maybe beside the free pet crate if join group, and like) (but it only checks for group join since like cant be checked), and make the reward better like 3 crates or smth" |
 | Calm screens: the notification ask | 2026-12-25 | 4577 | "Don't ask for reminder popup (turn on noti's) within first 3 minutes" |
 | No bells "+N" pop-up at all | 2026-12-25 | 4585 | "honestly remove the bell pop-ups from washes. It just adds too much bloat" |
+| After Skip the spa part loads almost at once | 2026-12-23 | 4178 | "if skipping loading screen at start nothing loads" / "should pretty much instantly load" |

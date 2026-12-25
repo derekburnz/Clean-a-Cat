@@ -540,6 +540,9 @@ function UI.init()
 			end
 			return bottom
 		end)
+		-- (bigTextTrue, issue 4512) and moves with them when they grow while it is up
+		Comfort.onTextScaleChanged(SudsBubble.refit)
+		require(script:WaitForChild("HUD"):WaitForChild("QuestTracker")).onChanged(SudsBubble.refit)
 	end
 	Recap.build(root) -- the recap card and strip (switch recapCard, off by default), above the HUD and toast
 	windows.CatIndex = CatIndex.build(root) -- the Cat Index window (switch catIndexWindow, #238)
@@ -2162,6 +2165,11 @@ end
 -- (shopFunnel, issue 2153) fn("tab") or fn("info") when a player taps another Shop tab or opens an item's info card.
 function UI.onShopUse(fn: (use: string) -> ())
 	ShopWindow.onUse(fn)
+end
+
+-- (shopTrack, issue 4610) which Shop tab shows and what is tapped there (ShopWindow.onTrack).
+function UI.onShopTrack(fn: (what: string, key: string?, how: string?) -> ())
+	ShopWindow.onTrack(fn)
 end
 
 -- Opens the Send feedback card fresh (Settings' button, and with feedbackStand the stand's prompt, issue 1766).

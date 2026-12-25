@@ -428,7 +428,7 @@ local function tileHeight(s: Sizes, twoLines: boolean?, also: number?, fuse: boo
 	if LiveFlags.isOn("menuTidy") then
 		-- (issue 4372) the rarity pill grows with the player's text size: with the largest text the Fuse pill sat on the
 		-- last bonus
-		alsoH += Kit.textGrow(19)
+		alsoH += Kit.chipGrow()
 	end
 	local fuseH = fuseRoom(s)
 	if fuse ~= nil then
@@ -977,6 +977,7 @@ local function drawSlot(
 				more.Position = UDim2.fromOffset(x, 0)
 				more.Size = UDim2.fromOffset(moreW, lineH)
 				more.TextColor3 = Kit.INK_SOFT
+				Kit.keepSmall(more, math.max(s.say, Kit.MIN_TEXT)) -- (bigTextTrue)
 				more.Text = `+{left + 1}`
 				break
 			end
@@ -993,6 +994,7 @@ local function drawSlot(
 			amount.Position = UDim2.new(0, side + 4, 0.5, 0)
 			amount.Size = UDim2.fromOffset(sayW, lineH)
 			amount.TextColor3 = Kit.gain()
+			Kit.keepSmall(amount, math.max(s.say, Kit.MIN_TEXT)) -- (bigTextTrue, issue 4512) in the box measured for it
 			amount.Text = bitText
 			x += wide + gap
 		end

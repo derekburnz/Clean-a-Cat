@@ -31,3 +31,5 @@ The calls are in [preferences/world-and-town.md](../preferences/world-and-town.m
 | That button is called "Teleport Spa" | 2026-12-22 | 4005 | "sometimes spa button (rename it teleport spa) stays in view when menus are open" |
 | Cat face bubbles: one steady size | 2026-12-25 | 4586 | "The changing of cat sizes, like the icons at the counter on mobile, looks odd. Just keep it one steady size." |
 | Stars never race over the sky | 2026-12-25 | 4581 | "The stars in the sky shifting super fast look weird" |
+| A stand's name never vanishes behind a HUD piece | 2026-12-23 | 4171 | "whenevr ui goes infront of the station titles they disappear" |
+| The camera zooms out less far | 2026-12-23 | 4164 | "capped out a little bit further in" |

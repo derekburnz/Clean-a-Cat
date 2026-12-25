@@ -267,7 +267,17 @@ end
 local function whole(label)
 	local size = label.TextSize
 	local scale = Kit.screenScale()
-	local px = size * scale * SmallFit.grow()
+	local Comfort = h.UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.Comfort")
+	local added = Comfort.textAdded()
+	if added > 0 then
+		-- (bigTextTrue, issue 4512) as Roblox draws it: px added, held by the words' own constraint
+		local limit = label:FindFirstChildOfClass("UITextSizeConstraint")
+		size += added
+		if limit then
+			size = math.clamp(size, limit.MinTextSize / scale, limit.MaxTextSize / scale)
+		end
+	end
+	local px = if added > 0 then size * scale else size * scale * SmallFit.grow()
 	if px < 9 then
 		error(`SmallFit: "{label.Text}" is drawn at {px} px`)
 	end
