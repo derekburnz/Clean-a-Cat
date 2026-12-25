@@ -124,16 +124,14 @@ return function()
 		it("starts only for a brand new save that never began onboarding_v3", function()
 			expect(OnboardingV4Rules.mayStart({}, true)).to.equal(true)
 			expect(OnboardingV4Rules.mayStart({}, false)).to.equal(false)
-			expect(OnboardingV4Rules.mayStart({ ["onboarding_v3:1"] = true }, true)).to.equal(
-				false
-			)
+			expect(OnboardingV4Rules.mayStart({ ["onboarding_v3:1"] = true }, true)).to.equal(false)
 		end)
 
 		it("counts the opening by onboarding_v3's rules, and no quest before step 25", function()
 			local logged = loggedTo("cat_in_tub")
-			expect(
-				OnboardingV4Rules.due(logged, {}, {}, questsAt("wash1"), "scrubbed", false)
-			).to.deepEqual({ 18 })
+			expect(OnboardingV4Rules.due(logged, {}, {}, questsAt("wash1"), "scrubbed", false)).to.deepEqual({
+				18,
+			})
 			expect(
 				OnboardingV4Rules.due(
 					logged,
@@ -145,9 +143,10 @@ return function()
 				)
 			).to.deepEqual({})
 			logged = loggedTo("first_coins")
-			expect(
-				OnboardingV4Rules.due(logged, {}, {}, questsAt("hireJo"), "recap_closed", true)
-			).to.deepEqual({ 25, 26 })
+			expect(OnboardingV4Rules.due(logged, {}, {}, questsAt("hireJo"), "recap_closed", true)).to.deepEqual({
+				25,
+				26,
+			})
 		end)
 
 		it("goes on when the first recap's report was lost", function()

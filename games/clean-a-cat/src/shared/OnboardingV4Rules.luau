@@ -232,9 +232,7 @@ end
 -- quit_point's third field: how many customers' cats the player washed by hand before leaving.
 function OnboardingV4Rules.washedWord(logged: Logged): string
 	local count = OnboardingV4Rules.washes(logged)
-	return if count >= OnboardingV4Rules.WASHES_MOST
-		then `washed_{count}_up`
-		else `washed_{count}`
+	return if count >= OnboardingV4Rules.WASHES_MOST then `washed_{count}_up` else `washed_{count}`
 end
 
 -- Where a save is in its Main Quests, for `due`.
@@ -328,10 +326,7 @@ function OnboardingV4Rules.due(
 		-- the recap card's report was lost, but the next cat is taken or a helper hired: it is closed
 		if
 			reached == OnboardingV4Rules.OPENING - 1
-			and (
-				facts.hireJo == true
-				or logged[OnboardingV4Rules.markKey("cat2_taken")] == true
-			)
+			and (facts.hireJo == true or logged[OnboardingV4Rules.markKey("cat2_taken")] == true)
 		then
 			reached = OnboardingV4Rules.OPENING
 		end
