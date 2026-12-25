@@ -830,7 +830,8 @@ local function sendQueue(player: Player)
 		local empties = LiveFlags.isOn(HeartRules.EMPTY_FLAG)
 		for place, order in orders do
 			-- (emptyLeaves) a bar on its last bit runs on through the hold, so its card is not told to stand still
-			list[place] = if frozen and not (empties and HeartRules.runsOut(order.since, order.lasts, now))
+			list[place] = if frozen
+					and not (empties and HeartRules.runsOut(order.since, order.lasts, now))
 				then {
 					order.since,
 					order.lasts,
