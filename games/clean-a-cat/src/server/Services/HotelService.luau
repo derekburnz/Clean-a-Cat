@@ -39,6 +39,7 @@ local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
 local SupplyRules = require(Shared:WaitForChild("SupplyRules"))
 local VipRules = require(Shared:WaitForChild("VipRules"))
 
+local AssetStashService = require(script.Parent:WaitForChild("AssetStashService"))
 local DataService = require(script.Parent:WaitForChild("DataService"))
 local ExpansionService = require(script.Parent:WaitForChild("ExpansionService"))
 local NetService = require(script.Parent:WaitForChild("NetService"))
@@ -154,9 +155,9 @@ local function near(player: Player): boolean
 end
 
 -- A cat model for the hotel with no scripts, anchored and out of the way, or nil when none of `names` is there.
-local function catModel(assets: Instance, names: { string }): Model?
+local function catModel(names: { string }): Model?
 	for _, name in names do
-		local base = assets:FindFirstChild(name)
+		local base = AssetStashService.find(name)
 		if base and base:IsA("Model") then
 			local cat = (base :: Model):Clone() :: Model
 			for _, piece in cat:GetDescendants() do
@@ -270,7 +271,7 @@ local function drawGuests(player: Player, hotel: Model)
 			-- (hotelPets) the player's own pet: its pet model, which has one pose
 			names = { `CleanACat_Pet_{stay.kind}` }
 		end
-		local cat = catModel(assets :: Instance, names)
+		local cat = catModel(names)
 		if cat and isPet then
 			-- the pet at its stars, as the garden draws it
 			for _, piece in cat:GetDescendants() do
@@ -319,7 +320,7 @@ local function drawGuests(player: Player, hotel: Model)
 	local desk = hotel:FindFirstChild(HotelRules.DESK_SPOT, true)
 	if guest and desk and desk:IsA("Attachment") then
 		local at = (desk :: Attachment).WorldCFrame
-		local cat = catModel(assets :: Instance, sittingNames(guest.kind))
+		local cat = catModel(sittingNames(guest.kind))
 		if cat then
 			cat.Name = GUEST_PREFIX .. "Desk"
 			cat:SetAttribute(HotelRules.GUEST_ATTRIBUTE, guest.kind)
@@ -716,7 +717,11 @@ local function onCollect(player: Player, rawRoom: unknown)
 	redraw(player)
 end
 
-function HotelService.Init(_services: { [string]: any }) end
+function HotelService.Init(_services: { [string]: any })
+	AssetStashService.inPlay(function(): unknown
+		return guests
+	end)
+end
 
 function HotelService.Start()
 	NetService.on(HotelRules.BOOK_REMOTE, { perSecond = 1, burst = 2 }, onBook)

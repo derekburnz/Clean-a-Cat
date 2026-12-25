@@ -252,7 +252,7 @@ local function drawTheme(player: Player, wearSlot: string, item: string?, star: 
 	local wallTwin = if assets
 			and roofLook == nil
 			and SpaLayout.counterWall()
-		then assets:FindFirstChild((name :: string) .. "Wall")
+		then AssetStashService.find((name :: string) .. "Wall")
 		else nil
 	if wallTwin and wallTwin:IsA("Model") then
 		asset = wallTwin

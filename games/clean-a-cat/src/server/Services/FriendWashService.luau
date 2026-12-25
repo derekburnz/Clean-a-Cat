@@ -248,7 +248,11 @@ local function tick()
 	end
 end
 
-function FriendWashService.Init(_services: { [string]: any }) end
+function FriendWashService.Init(services: { [string]: any })
+	services.AssetStashService.inPlay(function(): unknown
+		return jobs
+	end)
+end
 
 function FriendWashService.Start()
 	NetService.on(FriendWashRules.REMOTE, { perSecond = 1, burst = 2 }, onRequest)

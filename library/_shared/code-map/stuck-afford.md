@@ -1,0 +1,1 @@
+- No idle hand at something the player can't pay for (issue 4365, switch `stuckAfford`): `StuckPointerController.buttonFor` in `client/Controllers/StuckPointerController.luau` asks `shared/GoAffordRules.luau`; switch file `shared/LiveFlagSwitches/stuckAfford.luau`; gate scene GoAffordStuck in `tools/cloudcheck/uigate-scenes/GoAfford.luau`.

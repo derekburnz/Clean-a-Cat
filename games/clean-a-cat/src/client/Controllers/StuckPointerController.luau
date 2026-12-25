@@ -13,6 +13,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CarryRules = require(Shared:WaitForChild("CarryRules"))
 local CrateGoalRules = require(Shared:WaitForChild("CrateGoalRules"))
+local GoAffordRules = require(Shared:WaitForChild("GoAffordRules"))
 local GuideRules = require(Shared:WaitForChild("GuideRules"))
 local GuideViewRules = require(Shared:WaitForChild("GuideViewRules"))
 local JoinQuiet = require(Shared:WaitForChild("JoinQuiet"))
@@ -20,6 +21,7 @@ local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local StuckRules = require(Shared:WaitForChild("StuckRules"))
 local Wallet = require(Shared:WaitForChild("Wallet"))
 
+local BuildWindow = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("BuildWindow"))
 local SideButtons =
 	require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("HUD"):WaitForChild("SideButtons"))
 local StuckPointer = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("StuckPointer"))
@@ -30,6 +32,7 @@ local UI = require(script.Parent.Parent:WaitForChild("UI"))
 local StuckPointerController = {}
 
 local EVERY = 0.5 -- seconds between checks
+local AFFORD_FLAG = "stuckAfford" -- (issue 4365) no hand at something the player cannot pay for yet
 
 local player = Players.LocalPlayer
 local scrub: any = nil
@@ -82,9 +85,16 @@ end
 
 -- The HUD button for the goal's window, while the player can see it; nil when the goal has none (a wash goal) or it
 -- is tucked away (the More tray, a window's aside).
-local function buttonFor(id: string?): GuiObject?
+function StuckPointerController.buttonFor(id: string?): GuiObject?
 	-- (crateGoal) no crate held: nothing to open in the Pets window, so no hand on its button
 	if CrateGoalRules.stands(id, attribute, LiveFlags.isOn) then
+		return nil
+	end
+	-- (stuckAfford) the same wait as the goal's yellow arrow (goAfford): the card alone, no hand, until the coins are there
+	if
+		LiveFlags.isOn(AFFORD_FLAG)
+		and GoAffordRules.waits(id, attribute, BuildWindow.rowShort, LiveFlags.isOn)
+	then
 		return nil
 	end
 	local where = GuideViewRules.go(id)
@@ -129,7 +139,7 @@ local function check()
 	end
 	lastGoal, lastShownAt, shownAt = line.id, now, now
 	usefulSinceShown = false
-	StuckPointer.show(buttonFor(line.id), {
+	StuckPointer.show(StuckPointerController.buttonFor(line.id), {
 		text = line.text,
 		picture = GuideViewRules.pictureOf(line, LiveFlags.isOn),
 	})

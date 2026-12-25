@@ -9,6 +9,15 @@ return function()
 	local CrateRules = require(
 		game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("CrateRules")
 	)
+	local FreeRewardRules = require(
+		game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("FreeRewardRules")
+	)
+	local ReturnGiftRules = require(
+		game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("ReturnGiftRules")
+	)
+	local QuestRules = require(
+		game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("QuestRules")
+	)
 
 	describe("ToastRules", function()
 		it("ships behind its switch, off by default", function()
@@ -149,6 +158,58 @@ return function()
 				)
 			end
 		)
+
+		it("shows one pop up for a crate, whoever gave it (crateOneLine, issue 4364)", function()
+			-- the text of every notice that gives a pet crate, as its service sends it
+			local gives = {
+				"A crate is yours! Tap it to open", -- CrateShopService
+				"3 crates are yours! Tap one to open",
+				FreeRewardRules.playText(true), -- FreeRewardService
+				FreeRewardRules.playText(false),
+				ReturnGiftRules.NOTICE,
+				"Your gift crate is here! Thank you for joining us", -- GiftService
+				"A gift crate is yours! Thank you for joining us",
+				"Snow Crate!", -- BellService
+				"Door 18: Bubble Crate!", -- AdventService
+				QuestRules.noticeText({}, true, "Garden Crate") :: string, -- QuestService
+				"Day 1: Royal Crate!", -- the Daily card
+				"Sherbet left you a crate!", -- SpaService
+			}
+			for _, text in gives do
+				expect(ToastRules.crateNotice(text, "info")).to.equal(true)
+			end
+			expect(ToastRules.crateNotice(ToastRules.FIRST_CRATE, "info")).to.equal(false)
+			expect(ToastRules.crateNotice("No crate to open", "warning")).to.equal(false)
+			expect(ToastRules.crateNotice("Decor Crate is yours! Open it in Crates", "info")).to.equal(
+				false
+			)
+			expect(ToastRules.crateNotice("+40 coins", "info")).to.equal(false)
+		end)
+
+		it("says a crate is in Pets where none stands in the spa (crateOneLine)", function()
+			local function only(...: string): (string) -> boolean
+				local list = { ... }
+				return function(flag: string): boolean
+					return table.find(list, flag) ~= nil
+				end
+			end
+			local both = only(ToastRules.LINE_FLAG, "crateMenu")
+			local function sub(text: string, isOn: (string) -> boolean): string
+				local pop = ToastRules.popOf(text, "info", isOn)
+				return if pop then pop.sub else "none"
+			end
+			expect(sub("A crate is yours! Tap it to open", both)).to.equal("Open it in Pets")
+			expect(sub("3 crates are yours! Tap one to open", both)).to.equal("Open them in Pets")
+			-- with a crate still standing in the spa, or the switch off, the old words
+			local old = "It's waiting on your spa floor"
+			expect(sub("A crate is yours! Tap it to open", only(ToastRules.LINE_FLAG))).to.equal(
+				old
+			)
+			expect(sub("A crate is yours! Tap it to open", only("crateMenu"))).to.equal(old)
+			expect(ToastRules.crateInPets(both)).to.equal(true)
+			expect(ToastRules.crateInPets(nil)).to.equal(false)
+			expect(string.find(FreeRewardRules.playText(true), "tub", 1, true)).to.equal(nil)
+		end)
 
 		it("shows a spa supply's picture for a supply reward (issue 1615)", function()
 			local function pic(text: string): string

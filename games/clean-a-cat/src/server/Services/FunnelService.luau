@@ -102,6 +102,7 @@ type Try = { id: string, step: number }
 local washes: { [Player]: Try } = {}
 local shops: { [Player]: Try } = {}
 local newSaves: { [Player]: boolean } = {} -- a brand new save as it loaded (return_v1's cohort)
+local visitDays: { [Player]: number } = {} -- (issue 4358) the UTC days from the first join this session counts for
 
 local function newTry(): Try
 	return { id = HttpService:GenerateGUID(false), step = 0 }
@@ -291,16 +292,16 @@ local function returnStep(player: Player, name: string)
 	end
 end
 
--- (returnFunnelV2) A finished build collected: a step of return_v2 only on a later UTC day than the first join, so it
--- reads as "came back for the build", not the first session's short builds.
+-- (returnFunnelV2) A finished build collected: a step of return_v2 only in a session begun on a later UTC day than the
+-- first join, so it reads as "came back for the build", not the first session's short builds.
 local function onBuildCollected(player: Player)
-	local save = DataService.get(player)
-	if save ~= nil and TelemetryRules.dayOffset(save.createdAt, os.time()) >= 1 then
+	if (visitDays[player] or 0) >= 1 then
 		returnStep(player, "build_collected")
 	end
 end
 
--- The return tabs, once a tick: first_session for a new save, then the day steps for the UTC day it is.
+-- The return tabs, once a tick: first_session for a new save, then the day steps for the UTC day the session began on
+-- (issue 4358: never the clock now, or a first session played past midnight UTC would count as a return).
 local function checkReturn(player: Player)
 	local save = DataService.get(player)
 	if save == nil then
@@ -309,7 +310,7 @@ local function checkReturn(player: Player)
 	if devices[player] == nil and Telemetry.sessionSeconds(player) < TelemetryRules.DEVICE_WAIT then
 		return -- field 1 is the device: wait for it
 	end
-	local offset = TelemetryRules.dayOffset(save.createdAt, os.time())
+	local offset = visitDays[player] or 0
 	for _, tab in RETURN_TABS do
 		if not returnTabOn(tab) then
 			continue
@@ -753,7 +754,8 @@ local function onEvent(player: Player, name: string, value: number?, fields: { s
 		starterStep(player, "pack_opened")
 	elseif name == "pack_bought" then
 		starterStep(player, "bought")
-	elseif name == "checkin_claimed" and value == 2 then
+	elseif name == "checkin_claimed" and value == 2 and not newSaves[player] then
+		-- (issue 4358) not in the first session: past midnight the second day can be claimed without ever leaving
 		returnStep(player, "checkin_day_2")
 	end
 	local step = EVENT_STEPS[name]
@@ -1039,6 +1041,8 @@ function FunnelService.Start()
 		}
 		startWatch(player, save)
 		newSaves[player] = save.playSeconds <= 0 -- (returnFunnel) a brand new save
+		visitDays[player] =
+			TelemetryRules.visitDay(save.createdAt, os.time(), save.playSeconds <= 0)
 		-- (cleanFunnels) onboarding_v1 sends nothing then, so a brand new save is its first session all the same
 		local joinedV1 = Telemetry.onboarding(player, "joined")
 		if joinedV1 or (cleanOn() and save.playSeconds <= 0) then
@@ -1101,6 +1105,7 @@ function FunnelService.Start()
 		washesV2[player] = nil
 		shops[player] = nil
 		newSaves[player] = nil
+		visitDays[player] = nil
 		pending[player] = nil
 		early[player] = nil
 		playtimes[player] = nil

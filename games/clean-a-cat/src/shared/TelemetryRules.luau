@@ -405,6 +405,12 @@ function TelemetryRules.dayOffset(createdAt: number, now: number): number
 	return math.floor(now / day) - math.floor(createdAt / day)
 end
 
+-- (issue 4358) The whole UTC days from the first join that a session counts for: read from when the session began
+-- (`startedAt`), so playing on past midnight is not a return, and 0 for the save's first session (`first`).
+function TelemetryRules.visitDay(createdAt: number, startedAt: number, first: boolean): number
+	return if first then 0 else math.max(0, TelemetryRules.dayOffset(createdAt, startedAt))
+end
+
 -- True when step number `step` is later than `last` (the try's last step); step numbers are positions in the list.
 function TelemetryRules.later(last: number, step: number): boolean
 	return step > last
@@ -549,6 +555,15 @@ local function momentStep(base: number, moment: string, fromClient: boolean): nu
 	return nil
 end
 
+-- (issue 4359) Whether `step` is a player path step (helper_hired and on) that may not count yet: the first customer's
+-- wash is not paid. Some path facts can come before it (the daily gift waits from the first second, a free pet), and a
+-- step done fills in every step before it, so one early tap logged the whole first wash as done.
+local function tooEarly(step: number, logged: number, facts: { [string]: boolean }): boolean
+	return step > TelemetryRules.V3_TUTORIAL
+		and facts.first_coins ~= true
+		and logged < TelemetryRules.V3_TUTORIAL
+end
+
 -- The onboarding_v3 step numbers to log now, in order, for a save whose furthest logged step is `logged` (0 before
 -- joined): up to the furthest fact step in `facts` (step names that hold now), then on to the step `moment` counts at
 -- (nil for none; `fromClient` when the player's device reported it). Every step between is logged too, since a step
@@ -562,7 +577,11 @@ function TelemetryRules.v3Due(
 	local base = math.max(0, logged)
 	for step = TelemetryRules.ONBOARDING_V3_COUNT, base + 1, -1 do
 		local rule = TelemetryRules.ONBOARDING_V3_STEPS[step]
-		if rule.kind == "fact" and facts[rule.name] == true then
+		if
+			rule.kind == "fact"
+			and facts[rule.name] == true
+			and not tooEarly(step, logged, facts)
+		then
 			base = step
 			break
 		end
