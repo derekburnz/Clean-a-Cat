@@ -3,7 +3,8 @@
 # hand, no computer needed. This log is public, so the script prints ok, look, bad or not enough data yet and never a player
 # count, a rate, a time or money; `health.py --selftest` holds that and runs on every pull request and here first.
 # With `since` it reads the new players instead: how first sessions end since a change, an ad start or a publish (issue
-# 4472). Script: games/clean-a-cat/tools/opencloud/health.py. The key is OWNER_KEY (scope universe.analytics:read).
+# 4472). With `ads` it reads the ad campaigns and pictures instead: their order by tap rate, in words (issue 4541, ads.py).
+# Scripts: games/clean-a-cat/tools/opencloud/health.py and ads.py. The key is OWNER_KEY (scope universe.analytics:read).
 name: health
 
 on:
@@ -22,6 +23,10 @@ on:
         description: "Read the new players instead: how first sessions since this UTC minute (2026-12-25T02:57) end, against the days before it"
         type: string
         default: ""
+      ads:
+        description: "Compare the ad campaigns and pictures instead, from `since` or the last `days`: an order in words"
+        type: boolean
+        default: false
       probe:
         description: "Not a health read: ask the performance metrics in several shapes and say which Roblox takes (for a line that is refused)"
         type: boolean
@@ -45,7 +50,9 @@ jobs:
           sparse-checkout: games/clean-a-cat/tools/opencloud
 
       - name: The log can only hold words
-        run: python3 -I games/clean-a-cat/tools/opencloud/health.py --selftest
+        run: |
+          python3 -I games/clean-a-cat/tools/opencloud/health.py --selftest
+          python3 -I games/clean-a-cat/tools/opencloud/ads.py --selftest
 
       - name: Read it
         env:
@@ -54,9 +61,5 @@ jobs:
           DAYS: ${{ inputs.days }}
           SINCE: ${{ inputs.since }}
           PROBE: ${{ inputs.probe && '--probe' || '' }}
-        if: false
-        run: python3 -I games/clean-a-cat/tools/opencloud/health.py $PROBE
-      - run: python3 -I games/clean-a-cat/tools/opencloud/ads.py --probe
-        env:
-          UNIVERSE_ID: ${{ vars.ROBLOX_UNIVERSE_ID || '10778773655' }}
-          ROBLOX_ANALYTICS_KEY: ${{ secrets.OWNER_KEY }}
+          SCRIPT: ${{ inputs.ads && 'ads.py' || 'health.py' }}
+        run: python3 -I "games/clean-a-cat/tools/opencloud/$SCRIPT" $PROBE
