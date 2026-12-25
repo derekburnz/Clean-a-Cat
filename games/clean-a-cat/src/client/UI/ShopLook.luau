@@ -826,7 +826,9 @@ local function rowParts(ctx: Ctx, s: Sizes, width: number, height: number): (num
 	local need = 0
 	for _, entry in ctx.entries do
 		if not entry.wide or entry.top then
-			local says = if entry.was and not entry.owned and not entry.locked
+			local says = if entry.was
+					and not entry.owned
+					and not entry.locked
 				then saleWords(entry)
 				else tagWordsOf(entry, ctx.isOn)
 			need = math.max(
@@ -1084,16 +1086,10 @@ local function cardGrid(page: ScrollingFrame, ctx: Ctx, s: Sizes, width: number)
 				cardW = rowW,
 				gap = s.gap,
 				-- (shopRoomy) two rows of packs: the second row's cards stand whole under the first row's pictures
-				used = PAGE_TOP
-					+ PAGE_FOOT
-					+ endsH
-					+ cardH
-					+ s.gap
-					+ (
-						if asRows and #splitRows == 2
-							then s.gap + cardH + 6 - PackPreviewRules.PEEK
-							else 0
-					),
+				used = PAGE_TOP + PAGE_FOOT + endsH + cardH + s.gap + (if asRows
+						and #splitRows == 2
+					then s.gap + cardH + 6 - PackPreviewRules.PEEK
+					else 0),
 				pageW = width,
 				pageH = s.height,
 				rows = #splitRows,
