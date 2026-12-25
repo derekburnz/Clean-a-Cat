@@ -13,13 +13,13 @@ Issue #4352. Asked by the owner for one night of checks with the PC off. "Measur
 ## After the fix, in a real server
 Dev publish 51723070954 (the first one that started with both switches on), measured on Roblox's server with no player:
 
-| Held by every phone in ReplicatedStorage | Before (51683995810) | After |
+| Held by every phone in ReplicatedStorage | Before (51721469122) | After |
 |---|---|---|
 | Parts | 52,569 | 28,222 (46 percent fewer) |
 | Instances | 64,227 | 35,854 |
 | Cat models | 167 | 97 |
 
-The publish before it (51721469122) had the same code with the switches still off and read 52,569, so the drop comes from the switches. The server started with 0 errors and the street count stayed at 7,904 parts. The cloud check reads 24,859 for a fresh server; use the real server's number. The numbers after one and three hours come from the cloud check only.
+The publish before it (51721469122) had the same models and the switches still off, so the drop comes from the switches. The server started with 0 errors and the street count stayed at 7,904 parts. The cloud check reads 24,859 for a fresh server; use the real server's number. The numbers after one and three hours come from the cloud check only.
 
 ## What was checked and is fine
 - Parts drawn: 7,904 in the workspace with six customers, inside the 8,000 budget (measured, same publish). No lights, no particle emitters, no loose parts.
@@ -34,7 +34,7 @@ The publish before it (51721469122) had the same code with the switches still of
 
 ## Only a real phone can say
 1. Client memory at the start and after 20 minutes (Developer Console, F9, Memory).
-2. Frame time on the town square with six spas and customers. The street count's estimate is about 269,000 triangles in the worst view, over our own interim flag of 200,000.
+2. Frame time on the town square with six spas and customers. The street count's estimate is 197,572 triangles in the worst view, just under our own interim flag of 200,000. Runs before 51723070954 printed 268,776 because they added 71,204 for the wide backdrop, which no phone draws while the town ring stands; with `stashMore` on it is no longer in Assets, so it is not counted.
 3. The join: the `JoinTimes:` line in the F9 console, before and after PR 4371.
 
 ## Could still go
