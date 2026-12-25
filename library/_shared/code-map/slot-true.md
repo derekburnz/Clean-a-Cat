@@ -1,0 +1,1 @@
+- The Pets window's rows show what is really given (slotTrue, issue 4429): `shared/PerkRules.luau` (shown), `shared/CrateViewRules.luau` (slotBits, totals); switch file `shared/LiveFlagSwitches/slotTrue.luau`; spec `tests/specs/SlotTrue.spec.luau` compares every pet with what the server gives.
