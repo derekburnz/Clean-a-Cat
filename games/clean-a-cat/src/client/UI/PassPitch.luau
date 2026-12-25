@@ -264,7 +264,9 @@ local function buyButton(
 	label.LayoutOrder = 2
 	label.Text = text
 	SmallFit.keep(label, math.floor(s.price * k))
-	button.Activated:Connect(pitch.buy)
+	button.Activated:Connect(function()
+		pitch.buy()
+	end)
 	return button
 end
 
@@ -539,7 +541,9 @@ function PassPitch.draw(page: ScrollingFrame, given: Pitch): boolean
 	open.TextStrokeTransparency = 1
 	open.TextSize = s.name
 	open:SetAttribute("Says", "Open the CatPass")
-	open.Activated:Connect(pitch.open)
+	open.Activated:Connect(function()
+		pitch.open()
+	end)
 	return true
 end
 
