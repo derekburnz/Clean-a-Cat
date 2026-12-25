@@ -268,10 +268,10 @@ jobs:
     needs: plan
     if: needs.plan.outputs.skip != 'true'
     runs-on: ubuntu-latest
-    # 24 on pull requests and pushes (issue 4241: 20 before the join check joined). The full set also runs the self tests,
+    # 30 on pull requests and pushes (issue 4526: 24 before, and a green run took 20). The full set also runs the self tests,
     # the longer play check and the line checks: 17 to 21 minutes, and past 24 on a slow machine, which stopped it one
     # second after its last test passed (issue 4520). So it gets 40, like `motion` below.
-    timeout-minutes: ${{ needs.plan.outputs.full == 'true' && 40 || 24 }}
+    timeout-minutes: ${{ needs.plan.outputs.full == 'true' && 40 || 30 }}
     permissions:
       contents: read
       pull-requests: read # (issue 4236) the vault checks read the pull request's body
