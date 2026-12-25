@@ -1,0 +1,1 @@
+- Give up on a controller (switch `padGiveUp`, issue 4418): `src/client/UI/PadMenu.luau` (`press`, `sync`), `src/client/UI/HUD/GiveUpButton.luau` (`padTap`, `drawKey`); the trigger's photo in `src/client/Effects/PhotoFx.luau`; gate scenes `tools/cloudcheck/uigate-scenes/PadGiveUp.luau`.

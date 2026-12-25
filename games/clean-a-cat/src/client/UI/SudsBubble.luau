@@ -36,6 +36,7 @@ local Comfort = require(script.Parent:WaitForChild("Comfort"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
 local Motion = require(script.Parent:WaitForChild("Motion"))
+local PadKey = require(script.Parent:WaitForChild("PadKey"))
 local Portraits = require(script.Parent:WaitForChild("Portraits"))
 
 local SudsBubble = {}
@@ -245,6 +246,11 @@ local function redraw()
 		and Comfort.input() == Enum.PreferredInput.Gamepad
 	p.padPress.Visible = pad
 	p.padClose.Visible = pad
+	if pad then
+		-- (padNames) the button's picture on the controller in the player's hands
+		PadKey.dress(p.padPress, SudsBubble.PAD_PRESS, "X", PAD_DOT)
+		PadKey.dress(p.padClose, SudsBubble.PAD_CLOSE, "B", PAD_DOT)
+	end
 	-- (switch likeOneX, issue 3706; live bug hunt 2026-12-20 with a controller: "shows two close X buttons") the
 	-- controller's X letter for the mint button sat on its top left corner, a dark disc like a second close X. With
 	-- the switch on it stands inside the button, left of its word, so it reads as the button's own key.

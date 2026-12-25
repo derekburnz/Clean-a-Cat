@@ -1,0 +1,1 @@
+- Crate roll and town gift on a controller (switch `padRolls`, issue 4416): `src/client/UI/PadRolls.luau` (`hold`, `badge`), used by `src/client/UI/PetRoll.luau` and `src/client/UI/TownGiftRoll.luau`; gate scenes `tools/cloudcheck/uigate-scenes/PadRolls.luau`, which press buttons with `UIShim.padPress`.

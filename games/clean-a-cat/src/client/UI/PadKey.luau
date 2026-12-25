@@ -14,6 +14,8 @@
 --   PadKey.letter(key) -> string            the fallback letter for the controller in use
 --   PadKey.clear(letter, picture)           the letter until its picture is there, then only the picture; for a
 --                                           guide drawn elsewhere (HUD/TakeButton, LoadingScreen; issue 3933)
+--   PadKey.dress(disc, key, plain, size)    (padNames) a guide's own round disc, `size` across, wears the key's letter
+--                                           and picture; `plain` is its letter with the switch off
 --   PadKey.image(key) -> string?            Roblox's picture for it, nil when it has none (the UI gate sets its own)
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
@@ -30,6 +32,11 @@ local PadKey = {}
 PadKey.INK = Color3.fromHex("2E2A33") -- the dark disc of Suds's bubble letters (bubblePad), as a controller's own buttons
 PadKey.WIDE = 1.5 -- a two letter pill's width, in heights
 PadKey.CLEAR_FLAG = "padClear"
+-- (switch padNames, issue 4417) the guides that named an Xbox pad's letters whatever the controller (the pills in the
+-- world, Suds's bubble, the Take button's letter) use this module's picture and letter too: on a PlayStation pad "X"
+-- is Square, not the cross the letter reads as
+PadKey.NAMES_FLAG = "padNames"
+PadKey.SMALL = 14 -- design px: (dress) two letters or more in a round disc
 PadKey.LOOK = 0.1 -- seconds between looks at the pictures not loaded yet
 -- a picture not loaded yet is all but clear, never wholly: Roblox may not fetch one it need not draw
 PadKey.UNSEEN = 0.99
@@ -121,6 +128,36 @@ function PadKey.clear(letter: TextLabel, picture: ImageLabel)
 	draw(entry)
 	-- kept even when loaded with the switch still off: its flip clears the letter
 	wait(entry)
+end
+
+function PadKey.dress(disc: TextLabel, key: Enum.KeyCode, plain: string, size: number)
+	local on = LiveFlags.isOn(PadKey.NAMES_FLAG)
+	local letter = if on then PadKey.letter(key) else plain
+	local image = if on then PadKey.image(key) else nil
+	local have = disc:FindFirstChild("Picture") :: ImageLabel?
+	if have and have.Image ~= image then
+		have:Destroy()
+		have = nil
+		disc.TextTransparency = 0
+	end
+	disc.Text = letter
+	-- the disc keeps its place and its round shape: a letter of two or more ("Sq") is smaller in it
+	disc.TextSize = Kit.keepText(if PadKeyRules.wide(letter) then PadKey.SMALL else size * 2 / 3)
+	if image == nil or have then
+		return
+	end
+	local picture = Instance.new("ImageLabel")
+	picture.Name = "Picture"
+	picture.BackgroundTransparency = 1
+	picture.AnchorPoint = Vector2.new(0.5, 0.5)
+	picture.Position = UDim2.fromScale(0.5, 0.5)
+	picture.Size = UDim2.new(1, 4, 1, 4) -- over the disc's own white edge
+	picture.ScaleType = Enum.ScaleType.Fit
+	picture.Image = image
+	picture.Active = false
+	picture.ZIndex = disc.ZIndex + 1
+	picture.Parent = disc
+	PadKey.clear(disc, picture)
 end
 
 function PadKey.new(key: Enum.KeyCode, size: number, name: string?): Frame

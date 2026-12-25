@@ -28,6 +28,7 @@ local PawLess = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("P
 local TextService = game:GetService("TextService")
 local UserInputService = game:GetService("UserInputService")
 
+local LiveFlags = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LiveFlags"))
 local TakeButtonRules =
 	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("TakeButtonRules"))
 
@@ -118,6 +119,9 @@ local function hintFor(p: Parts, side: number): number
 	end
 	local code = key :: Enum.KeyCode
 	local letter = if kind == "pad" then PAD_LETTERS[code] or code.Name else code.Name
+	if kind == "pad" and LiveFlags.isOn(PadKey.NAMES_FLAG) and PadKey.letter(code) ~= "" then
+		letter = PadKey.letter(code) -- (padNames) the letter on the controller in the player's hands
+	end
 	local wide = if #letter > 1 then math.ceil(side * 0.5 * #letter) + 8 else side
 	p.hint.Visible = true
 	p.hint.Size = UDim2.fromOffset(wide, side)
