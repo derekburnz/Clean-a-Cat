@@ -91,6 +91,10 @@ return function()
 			expect(ExpeditionBoardRules.missLine(easy)).to.equal(
 				"Miss: 37 coins, pets come home safe"
 			)
+			-- (menuTidy, issue 4372) the shorter line fits the smallest phone
+			expect(ExpeditionBoardRules.missLine(easy, true)).to.equal(
+				"Miss: 37 coins, pets stay safe"
+			)
 		end)
 
 		it("writes coins with a thousands comma", function()

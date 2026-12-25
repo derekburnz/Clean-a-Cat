@@ -315,8 +315,21 @@ local function redraw()
 				TextService:GetTextSize(info.name, s.name, Kit.FONT, Vector2.new(1000, 100)).X
 			) + 4
 		)
+		-- (menuTidy, issue 4372) the name and its words stand in the row's middle, level with the picture and the
+		-- buttons: on a tablet or a PC they hung at its top
+		local nameY = 6
+		if LiveFlags.isOn("menuTidy") and not oddsInline then
+			local lines = math.max(
+				1,
+				math.ceil(
+					TextService:GetTextSize(info.does, s.text, Kit.FONT, Vector2.new(10000, 1000)).X
+						/ math.max(textW, 1)
+				)
+			)
+			nameY = math.max(6, (rowH - (s.name + 4) - lines * s.text * 1.2) // 2)
+		end
 		row.name.Text = info.name
-		row.name.Position = UDim2.fromOffset(textX, 6)
+		row.name.Position = UDim2.fromOffset(textX, nameY)
 		row.name.Size = UDim2.fromOffset(nameW, s.name + 4)
 		Kit.shrinkToFit(row.name, s.name)
 		local buttonH = math.min(rowH - math.min(edge, 6), math.max(tap, 52))
@@ -335,11 +348,11 @@ local function redraw()
 		else
 			row.count.AutomaticSize = Enum.AutomaticSize.X
 			row.count.Position =
-				UDim2.fromOffset(textX + nameW + COUNT_GAP, 6 + (s.name + 4 - COUNT) / 2)
+				UDim2.fromOffset(textX + nameW + COUNT_GAP, nameY + (s.name + 4 - COUNT) / 2)
 		end
 		row.does.Text = info.does
-		row.does.Position = UDim2.fromOffset(textX, 6 + s.name + 4)
-		row.does.Size = UDim2.fromOffset(textW, rowH - (12 + s.name + 4))
+		row.does.Position = UDim2.fromOffset(textX, nameY + s.name + 4)
+		row.does.Size = UDim2.fromOffset(textW, rowH - (nameY + 6 + s.name + 4))
 		row.does.TextSize = s.text
 		local odds = row.odds
 		if odds then

@@ -1447,7 +1447,14 @@ function SettingsCard.build(root: Instance, onChange: (Settings) -> ()): Frame
 		songList.Visible = false
 	end)
 	-- (resetAnyone) the Reset save confirm, over the whole card like the song list; hidden until its row is tapped
-	ResetConfirm.build(window.card)
+	local resetPanel = ResetConfirm.build(window.card)
+	-- (menuTidy, issue 4372) the window's X stands whole over the confirm: an iPad showed half of it, a phone none
+	local closeZ = window.close.ZIndex
+	resetPanel:GetPropertyChangedSignal("Visible"):Connect(function()
+		window.close.ZIndex = if resetPanel.Visible and LiveFlags.isOn("menuTidy")
+			then resetPanel.ZIndex + 1
+			else closeZ
+	end)
 	ResetConfirm.onConfirm(function()
 		if resetRow() then
 			for _, listener in resetListeners do

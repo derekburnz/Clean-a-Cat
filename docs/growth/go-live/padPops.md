@@ -1,0 +1,1 @@
+- `padPops` (a controller's selection and B stay with the Shop's "i" card and the pick lists while they are up, issue 4378): client only. May go live with the next live push: with a controller, Shop, "i", B closes the card and leaves the Shop open.

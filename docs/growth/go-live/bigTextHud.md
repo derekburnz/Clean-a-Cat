@@ -1,0 +1,1 @@
+- `bigTextHud` (the HUD with Roblox's largest text: Suds's card, the like card, the tutorial pill and the 2x coins price tag, issue 4383): client only. May go live with the next live push: with Roblox's text size on Largest, the title and the line on Suds's card stand clear of each other. Nothing changes at the normal text size.

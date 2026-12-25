@@ -1059,6 +1059,10 @@ local function dress(entry: Button, look: string, size: number)
 	-- (boostPrice) the coin boost button's price as a price tag; the pill is solid, so no ink fill behind its letters
 	local tagged = quick and CoinBoostViewRules.tagged(LiveFlags.isOn, spec.window, word)
 	priceTag(caption, tagged)
+	if tagged and LiveFlags.isOn("bigTextHud") then
+		-- (issue 4383) with Roblox's largest text the tag grows down, not up over the "x2" on the picture
+		caption.Position += UDim2.fromOffset(0, Kit.textGrow(caption.TextSize))
+	end
 	fill.Visible = caption.Visible and LiveFlags.isOn(HOLES_FLAG) and not tagged
 end
 

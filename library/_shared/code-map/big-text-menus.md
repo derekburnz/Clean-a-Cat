@@ -1,0 +1,1 @@
+- Menus with Roblox's largest text (issue 4386; switch `bigTextMenus`): `src/client/UI/TextRoom.luau` watches every text under the PlayerGui while the player's text is bigger, and steps one that does not fit its box down to the normal drawn size. Scenes: `tools/cloudcheck/uigate-scenes/BigTextMenus.luau`.

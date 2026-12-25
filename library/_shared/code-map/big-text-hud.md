@@ -1,0 +1,1 @@
+- The HUD with Roblox's largest text (issue 4383; switch `bigTextHud`), all in `src/client/UI/`: `SudsBubble.luau` (bigTitle, the line's height), `HUD/TipLine.luau` (words at the normal size, clear of the menu buttons), `HUD/SideButtons.luau` (the price tag grows down). Scenes: `tools/cloudcheck/uigate-scenes/BigTextHud.luau`.

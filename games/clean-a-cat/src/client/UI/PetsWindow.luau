@@ -423,6 +423,11 @@ local function tileHeight(s: Sizes, twoLines: boolean?, also: number?, fuse: boo
 	-- (petPerks) a line for each of the pet's other perks
 	local gap = if LiveFlags.isOn(CrateViewRules.CLEAR_FLAG) then STACK_GAP else 0
 	local alsoH = (also or 0) * (s.effect + 2 + gap)
+	if LiveFlags.isOn("menuTidy") then
+		-- (issue 4372) the rarity pill grows with the player's text size: with the largest text the Fuse pill sat on the
+		-- last bonus
+		alsoH += Kit.textGrow(19)
+	end
 	local fuseH = fuseRoom(s)
 	if fuse ~= nil then
 		fuseH = if fuse then fuseHeight(s) else 2
@@ -899,6 +904,17 @@ local function drawSlot(
 	local say = DeviceWords.say(PlainWordsRules.now(row.say)) -- (deviceWords) "Empty. Tap here, then tap a pet"
 	d.Text = say
 	local textW = rowW - 20 - (s.who + 12 + boxes * s.who + (boxes - 1) * 8 + 12)
+	if
+		row.pet == nil
+		and boxes == 2
+		and LiveFlags.isOn("menuTidy")
+		and measure(say, s.say) > 1.7 * textW
+	then
+		-- (menuTidy, issue 4372) beside two boxes on a small phone the sentence needs three rows: it was cut off and ran
+		-- into the name. The plus on each empty box already says to tap it.
+		say = string.match(say, "^Empty") or say
+		d.Text = say
+	end
 	-- (bonusPics) a line with two pets' bonuses ("+20% tips, +10% rare") gets no picture, as in the crate's list,
 	-- since one picture would speak for only the first half
 	local picSay = if string.find(say, ",", 1, true) then "" else say
@@ -1438,6 +1454,7 @@ local function cratesBeside(
 	local headRow = p.leftHead:FindFirstChildOfClass("UIListLayout") :: UIListLayout?
 	if headRow then
 		headRow.VerticalAlignment = if row
+				or (p.fuseAll.Visible and LiveFlags.isOn("menuTidy"))
 			then Enum.VerticalAlignment.Center
 			else Enum.VerticalAlignment.Bottom
 	end
@@ -1459,6 +1476,42 @@ local function cratesBeside(
 	p.leftTitle.Visible = false -- the row is Fuse all and the crates; the tiles say they are pets
 	p.leftHead.Size = UDim2.new(1, 0, 0, row.high)
 	return row.high
+end
+
+-- (menuTidy, issue 4372) no pets yet: a crate's picture over the words in the middle of the empty list, as every other
+-- empty list shows it (RoomFill.note), as tall as the helpers' rows beside it. It was one small line in a blank half.
+local note: { room: Frame?, on: RBXScriptConnection? } = {}
+local function keepNote(p: Parts, none: boolean, size: number)
+	local shown = none and RoomFill.on() and LiveFlags.isOn("menuTidy")
+	if shown and note.room == nil then
+		local room = frame("EmptyRoom", p.left)
+		room.LayoutOrder = 3
+		RoomFill.note(room, "Crate", p.empty.Text, 400, 240, size)
+		note.room = room
+		local function follow()
+			room.Size = UDim2.new(
+				1,
+				0,
+				0,
+				math.max(
+					p.slots.Size.Y.Offset
+						- (if p.leftHead.Visible then p.leftHead.Size.Y.Offset + 8 else 0),
+					40
+				)
+			)
+		end
+		note.on = p.slots:GetPropertyChangedSignal("Size"):Connect(follow)
+		follow()
+	elseif not shown and note.room then
+		if note.on then
+			note.on:Disconnect()
+		end
+		(note.room :: Frame):Destroy()
+		note.room, note.on = nil, nil
+	end
+	if shown then
+		p.empty.Visible = false
+	end
 end
 
 function PetsWindow.redraw()
@@ -1524,6 +1577,10 @@ function PetsWindow.redraw()
 		p.fuseAllWords.TextSize = s.say
 		p.leftHead.Size = UDim2.new(1, 0, 0, leftHeadH)
 		p.leftNote.Visible = false
+		local headRow = p.leftHead:FindFirstChildOfClass("UIListLayout") :: UIListLayout?
+		if headRow and LiveFlags.isOn("menuTidy") then
+			headRow.VerticalAlignment = Enum.VerticalAlignment.Center -- (menuTidy, issue 4372) the title level with it
+		end
 		-- too narrow for the title and the button (a small phone): the button wins, the tiles say they are pets
 		p.leftTitle.Visible = measure(p.leftTitle.Text, s.headText) * 1.15 + 10 + fuseW <= leftW - 8
 	end
@@ -2005,6 +2062,7 @@ function PetsWindow.redraw()
 		p.slots:SetAttribute(Window.FOLLOWS_ATTR, nil)
 	end
 	Window.filled(p.window, fill)
+	keepNote(p, #groups == 0, s.say)
 	if besideH and fill > 0 then
 		-- (crateBeside, issue 4071) what placement trims off this fill is not counted as drawn (keepFill)
 		besideKeep.base, besideKeep.used = listH, fill

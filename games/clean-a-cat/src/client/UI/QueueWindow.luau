@@ -502,7 +502,8 @@ local function drawCard(
 	local name = words("Name", who, s.nameText)
 	name.LayoutOrder = if short then 1 else 2
 	name.Size = UDim2.fromOffset(whoW, s.name)
-	name.Text = card.cat
+	-- (menuTidy, issue 4372) "Lilac Cloud", as every notice says it, not the roster's "LilacCloud"
+	name.Text = if LiveFlags.isOn("menuTidy") then CatRules.displayName(card.cat) else card.cat
 	name.TextXAlignment = if short then Enum.TextXAlignment.Left else Enum.TextXAlignment.Center
 	Kit.shrinkToFit(name, s.nameText)
 

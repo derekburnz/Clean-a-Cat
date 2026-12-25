@@ -1,0 +1,295 @@
+--!strict
+-- TextRoom: words keep to their box with Roblox's bigger text sizes (switch bigTextMenus, issue 4386). Roblox draws
+-- fixed-size text up to 1.5 times bigger for a player who picks Large to Largest (Comfort.textScale), and in a box made
+-- for the normal size the words were cut or ran over what is beside them. While the player's text is bigger, every text
+-- under a watched root that does not fit its box (TextFits) steps down until it does. It never goes under the size the
+-- normal text size draws, so at worst a word looks as it does for everyone else.
+--
+--   TextRoom.watch(root)    watches the texts under root, now and as they are drawn
+--
+-- At the normal text size, or with the switch off, nothing is walked, listened to or changed. Left alone: TextScaled
+-- text (Roblox sizes it to its box) and TextInk's own plug letters.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local LiveFlags = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LiveFlags"))
+
+local Comfort = require(script.Parent:WaitForChild("Comfort"))
+local TextInkPlugs = require(script.Parent:WaitForChild("TextInkPlugs"))
+
+local TextRoom = {}
+
+TextRoom.FLAG = "bigTextMenus"
+
+local STEPS = 4 -- sizes tried between the player's size and the normal one
+local SETTLE = 0.15 -- seconds: a box that is still changing size (a window popping open) is looked at once it rests
+local EDGE = 6 -- real px a list of words keeps free in the button or card round it
+local SAME = 0.001 -- two TextSizes this close are the same one
+local MOST_LOOKS = 4 -- looks for a box size alone, until the words change: two boxes sized to each other never loop
+
+type Words = TextLabel -- or a TextButton: the same text properties
+type Entry = {
+	base: number, -- the TextSize the window gave it
+	mine: number, -- the TextSize written here last
+	box: Vector2, -- the box it was last fitted to
+	looks: number,
+	links: { RBXScriptConnection },
+}
+
+local entries: { [Words]: Entry } = {}
+local roots: { Instance } = {}
+local rootLinks: { RBXScriptConnection } = {}
+local running = false
+local soon: { [Words]: boolean } = {}
+local soonWaits = false
+local later: { [Words]: boolean } = {}
+local laterWaits = false
+
+local function write(words: Words, entry: Entry, size: number)
+	entry.mine = size
+	if words.TextSize ~= size then
+		words.TextSize = size
+	end
+end
+
+local function grows(piece: GuiObject, axis: "X" | "Y"): boolean
+	local auto = piece.AutomaticSize
+	return auto == Enum.AutomaticSize.XY
+		or auto == (if axis == "X" then Enum.AutomaticSize.X else Enum.AutomaticSize.Y)
+end
+
+-- The first piece round `parent` whose size does not follow what is in it, or nil in a list that scrolls that way.
+local function fixedRoom(parent: GuiObject, axis: "X" | "Y"): GuiObject?
+	local room = parent
+	while true do
+		if room:IsA("ScrollingFrame") then
+			return nil
+		elseif not grows(room, axis) then
+			return room
+		end
+		local up = room.Parent
+		if not (up and up:IsA("GuiObject")) then
+			return nil
+		end
+		room = up
+	end
+end
+
+-- How much of its size a text whose box grows with it can keep: its own box may be too low for it, or the list it
+-- stands in (an icon and its word, a name over two lines) too long for the button or card round it. Every number is
+-- read from one layout, so it holds whether or not Roblox has laid the last write out yet.
+local function share(words: Words): number
+	local bounds, box = words.TextBounds, words.AbsoluteSize
+	local keep = 1
+	if not grows(words, "Y") and box.Y >= 1 and bounds.Y > box.Y + 0.5 then
+		keep = box.Y / bounds.Y
+	end
+	local parent = words.Parent
+	local list = if parent then parent:FindFirstChildOfClass("UIListLayout") else nil
+	if parent == nil or not parent:IsA("GuiObject") or list == nil or words.TextWrapped then
+		return keep
+	end
+	local axis: "X" | "Y" = if list.FillDirection == Enum.FillDirection.Horizontal then "X" else "Y"
+	if axis == "Y" and grows(words, "X") then
+		-- a line in a column no wider than its card
+		local column = fixedRoom(parent :: GuiObject, "X")
+		if column and column.AbsoluteSize.X >= 1 and bounds.X > column.AbsoluteSize.X then
+			keep = math.min(keep, column.AbsoluteSize.X / bounds.X)
+		end
+	end
+	local room = fixedRoom(parent :: GuiObject, axis)
+	local size = (bounds :: any)[axis] :: number
+	if room == nil or size <= 0 or not grows(words, axis) then
+		return keep
+	end
+	local over = (list.AbsoluteContentSize :: any)[axis]
+		+ (size - (box :: any)[axis])
+		+ EDGE
+		- (room.AbsoluteSize :: any)[axis]
+	return if over > 0 then math.min(keep, (size - over) / size) else keep
+end
+
+local function fit(words: Words, entry: Entry)
+	local scale = Comfort.textScale()
+	entry.box = words.AbsoluteSize
+	write(words, entry, entry.base)
+	if words.Text == "" or words.TextScaled then
+		return
+	end
+	if words.AutomaticSize ~= Enum.AutomaticSize.None then
+		local keep = share(words)
+		if keep < 1 then
+			write(words, entry, entry.base * math.max(keep, 1 / scale))
+		end
+		return
+	end
+	if words.TextFits then
+		return
+	end
+	for step = 1, STEPS do
+		write(words, entry, entry.base * (1 - (1 - 1 / scale) * step / STEPS))
+		if words.TextFits then
+			return
+		end
+	end
+end
+
+local function run(queue: { [Words]: boolean })
+	-- copied first: a write here can queue more words
+	local list: { Words } = {}
+	for words in queue do
+		table.insert(list, words)
+	end
+	table.clear(queue)
+	for _, words in list do
+		local entry = entries[words]
+		if entry and running then
+			fit(words, entry)
+		end
+	end
+end
+
+local function lookSoon(words: Words)
+	soon[words] = true
+	if not soonWaits then
+		soonWaits = true
+		task.defer(function()
+			soonWaits = false
+			run(soon)
+		end)
+	end
+end
+
+local function lookLater(words: Words)
+	later[words] = true
+	if not laterWaits then
+		laterWaits = true
+		task.delay(SETTLE, function()
+			laterWaits = false
+			run(later)
+		end)
+	end
+end
+
+local function forget(words: Words)
+	local entry = entries[words]
+	if entry then
+		for _, link in entry.links do
+			link:Disconnect()
+		end
+		entries[words] = nil
+		soon[words] = nil
+		later[words] = nil
+	end
+end
+
+local function follow(piece: Instance)
+	if not (piece:IsA("TextLabel") or piece:IsA("TextButton")) or TextInkPlugs.owns(piece) then
+		return
+	end
+	local words = (piece :: any) :: Words
+	if entries[words] then
+		return
+	end
+	local entry: Entry = {
+		base = words.TextSize,
+		mine = words.TextSize,
+		box = Vector2.zero,
+		looks = 0,
+		links = {},
+	}
+	entries[words] = entry
+	local function listen(signal: RBXScriptSignal, fn: () -> ())
+		table.insert(entry.links, signal:Connect(fn))
+	end
+	listen(words:GetPropertyChangedSignal("TextSize"), function()
+		-- Roblox keeps TextSize as a 32 bit number: 12.6666 reads back a hair off what this module wrote
+		if math.abs(words.TextSize - entry.mine) > SAME then
+			-- the window's own write
+			entry.base, entry.mine, entry.looks = words.TextSize, words.TextSize, 0
+			lookSoon(words)
+		end
+	end)
+	listen(words:GetPropertyChangedSignal("Text"), function()
+		entry.looks = 0
+		lookSoon(words)
+	end)
+	listen(words:GetPropertyChangedSignal("AbsoluteSize"), function()
+		if words.AbsoluteSize ~= entry.box and entry.looks < MOST_LOOKS then
+			entry.looks += 1
+			lookLater(words)
+		end
+	end)
+	listen(words.Destroying, function()
+		forget(words)
+	end)
+	lookSoon(words)
+end
+
+local function start(root: Instance)
+	for _, piece in root:GetDescendants() do
+		follow(piece)
+	end
+	table.insert(
+		rootLinks,
+		root.DescendantAdded:Connect(function(piece: Instance)
+			follow(piece)
+			-- a window built whole and then parented
+			if piece:IsA("GuiBase2d") then
+				for _, inside in piece:GetDescendants() do
+					follow(inside)
+				end
+			end
+		end)
+	)
+end
+
+local function stop()
+	for _, link in rootLinks do
+		link:Disconnect()
+	end
+	table.clear(rootLinks)
+	local list: { Words } = {}
+	for words in entries do
+		table.insert(list, words)
+	end
+	for _, words in list do
+		write(words, entries[words], entries[words].base)
+		forget(words)
+	end
+end
+
+local function check()
+	local want = LiveFlags.isOn(TextRoom.FLAG) and Comfort.textScale() > 1
+	if want == running then
+		for words in entries do
+			lookSoon(words) -- another of the bigger sizes
+		end
+		return
+	end
+	running = want
+	if want then
+		for _, root in roots do
+			start(root)
+		end
+	else
+		stop()
+	end
+end
+
+local heard = false
+function TextRoom.watch(root: Instance)
+	table.insert(roots, root)
+	if not heard then
+		heard = true
+		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. TextRoom.FLAG)
+			:Connect(check)
+		Comfort.onTextScaleChanged(check)
+	end
+	if running then
+		start(root)
+	else
+		check()
+	end
+end
+
+return TextRoom

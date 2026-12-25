@@ -1759,8 +1759,9 @@ local function markDirty(node)
 end
 
 -- Properties Roblox keeps as 32-bit floats, so a write reads back rounded (0.999 reads 0.9990000129) and writing the
--- same number again is no change and fires no signal (Sync on 1124, ButtonInk's parked words).
-local FLOAT32 = { TextTransparency = true }
+-- same number again is no change and fires no signal (Sync on 1124, ButtonInk's parked words; TextSize: PR 4419,
+-- UI/TextRoom took its own 12.6666 for a window's write and shrank the word again and again).
+local FLOAT32 = { TextTransparency = true, TextSize = true }
 -- Properties Roblox changes with no changed signal: an ImageLabel's IsLoaded turns true when its picture lands and
 -- neither GetPropertyChangedSignal nor Changed fires (seen in Studio for UI/PadKey, issue 3882, and on dev, issue 3999:
 -- the HUD's stand-ins waited on that signal and never left). A scene's write here is as silent, so code that waits on

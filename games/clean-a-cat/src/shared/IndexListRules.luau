@@ -74,4 +74,31 @@ function IndexListRules.itemOf(blocks: { Block }, id: string?): (IndexTabRules.I
 	return nil, nil
 end
 
+-- (menuTidy, issue 4372) the one-word names too wide for a phone's card, each in two halves; a name with a space parts
+-- at the space.
+local HALVES = table.freeze({
+	Blueberry = "Blue-\nberry",
+	Bubblegum = "Bubble-\ngum",
+	Butterscotch = "Butter-\nscotch",
+	Candyfloss = "Candy-\nfloss",
+	Clockwork = "Clock-\nwork",
+	Honeycomb = "Honey-\ncomb",
+	Jellybean = "Jelly-\nbean",
+	Lemondrop = "Lemon-\ndrop",
+	Marmalade = "Marma-\nlade",
+	Marshmallow = "Marsh-\nmallow",
+	Peppermint = "Pepper-\nmint",
+	Snowdrop = "Snow-\ndrop",
+	Toadstool = "Toad-\nstool",
+})
+
+-- `name` over two rows for a card too narrow for it, or nil when it has nowhere to part.
+function IndexListRules.twoRows(name: string): string?
+	local first, rest = string.match(name, "^(%S+) (.+)$")
+	if first and rest then
+		return `{first}\n{rest}`
+	end
+	return (HALVES :: { [string]: string })[name]
+end
+
 return table.freeze(IndexListRules)

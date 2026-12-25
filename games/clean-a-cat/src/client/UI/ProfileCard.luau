@@ -188,6 +188,10 @@ local function drawTile(
 	Kit.stroke(label, 2).Color = Kit.INK
 	label.Parent = tile
 	Kit.shrinkToFit(label, s.label)
+	if LiveFlags.isOn("menuTidy") then
+		-- (menuTidy, issue 4372) over the number's outline, whose commas cut the top of "Coins earned"
+		label.ZIndex = tile.ZIndex + 2
+	end
 
 	local number = Instance.new("TextLabel")
 	number.Name = "Number"
@@ -280,10 +284,12 @@ local function draw(p: Parts)
 	-- (gapTidy, issue 3895) on a tablet or a PC: four tiles across the card's real width (its tab group's, wider than
 	-- this window asks for: five small ones fit and the last row stood three to the left), taller into the room left
 	local tidy = LiveFlags.isOn(GapTidyRules.FLAG) and not short
-	if tidy then
+	-- (menuTidy, issue 4372) a phone too: five tiles and three under them left a hole at the right
+	local four = tidy or LiveFlags.isOn("menuTidy")
+	if four then
 		width = math.max(width, p.window.card.Size.X.Offset)
 	end
-	p.layout.FillDirectionMaxCells = if tidy then COLUMNS else 0
+	p.layout.FillDirectionMaxCells = if four then COLUMNS else 0
 	local inner = width - 2 * s.pad
 	local cellW = math.floor((inner - (COLUMNS - 1) * s.gap) / COLUMNS)
 	p.layout.CellPadding = UDim2.fromOffset(s.gap, s.gap)

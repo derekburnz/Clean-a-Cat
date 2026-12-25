@@ -493,6 +493,10 @@ local function summaryView(stage: Frame, items: { GlobeOpenRules.Item }): Frame
 			Icons.draw("GachaShard", shard)
 			local plus =
 				words("Plus", under, `+{math.max(0, math.floor(item.shards))}`, 22, ICE_INK)
+			if LiveFlags.isOn("menuTidy") then
+				-- (menuTidy, issue 4372) a new label starts 100 px wide and only grows: the shards hung off the tile
+				plus.Size = UDim2.new()
+			end
 			plus.AutomaticSize = Enum.AutomaticSize.XY
 			plus.LayoutOrder = 2
 		end

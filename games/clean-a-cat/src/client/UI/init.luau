@@ -338,6 +338,8 @@ function UI.init()
 	require(script:WaitForChild("TextInk")).watch(playerGui)
 	-- switch inkWorld (issue 2991): the same for signs and tags in the world, and for words with the old thin edge
 	require(script:WaitForChild("TextInk")).watchWorld()
+	-- switch bigTextMenus (issue 4386): with Roblox's bigger text sizes, words keep to their box
+	require(script:WaitForChild("TextRoom")).watch(playerGui)
 	-- switch warmTheme (issue 2543): every purple under the PlayerGui turns white and soft pink
 	require(script:WaitForChild("WarmTheme")).watch(playerGui)
 	-- switch loadingScreen (issue 2719): the quick loading screen with Skip on a join after the first
