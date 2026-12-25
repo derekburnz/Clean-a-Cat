@@ -1,0 +1,1 @@
+- `boostPriceBelow` (issue 4579): needs `boostBeside` and `boostPrice` on. The green price tag of the 2x coins offer stands fully under the coin and its "x2" instead of over them. Client only, no price or purchase change. May go live with the next live push once seen on dev.

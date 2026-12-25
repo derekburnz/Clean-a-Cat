@@ -836,6 +836,7 @@ function SideButtons.onChanged(fn: () -> ())
 		POLISH.flag,
 		ROW.flag,
 		CoinBoostViewRules.PRICE_FLAG, -- (boostPrice) a flip dresses the coin boost button's price
+		CoinBoostViewRules.BELOW_FLAG, -- (boostPriceBelow) and moves it under the picture
 		MenuIcons.FLAG,
 		MenuIcons.NAME_FLAG,
 		DECLUTTER_FLAG,
@@ -1075,12 +1076,28 @@ local function dress(entry: Button, look: string, size: number)
 	-- (boostPrice) the coin boost button's price as a price tag; the pill is solid, so no ink fill behind its letters
 	local tagged = quick and CoinBoostViewRules.tagged(LiveFlags.isOn, spec.window, word)
 	priceTag(caption, tagged)
+	-- (boostPriceBelow, issue 4579) beside the coins the tag stands under the whole picture: on it, it hid the "x2"
+	local below = tagged
+		and look == "bare"
+		and place(spec) == "coins"
+		and LiveFlags.isOn(CoinBoostViewRules.BELOW_FLAG)
+	if below then
+		local picture = math.floor(size * CoinBoostViewRules.BELOW_PICTURE)
+		local under = picture + PRICE.rim + 1
+		entry.iconBox.AnchorPoint = Vector2.new(0.5, 0)
+		entry.iconBox.Position = UDim2.fromScale(0.5, 0)
+		entry.iconBox.Size = UDim2.fromOffset(picture, picture)
+		caption.AnchorPoint = Vector2.new(0.5, 0)
+		caption.Position = UDim2.new(0.5, 0, 0, under)
+		-- a tap on the price is a tap on the button
+		button.Size = UDim2.fromOffset(size, under + caption.TextSize + 2 * PRICE.padY)
+	end
 	if tagged and LiveFlags.isOn("bigTextHud") then
 		-- (issue 4383) with Roblox's largest text the tag grows down, not up over the "x2" on the picture; (bigTextTrue)
 		-- or keeps its size, under the text floor too: at the floor it stood on the "x2" and on Quests beside it
 		if TextRoom.holds(caption) then
 			Kit.keepSmall(caption, math.max(caption.TextSize, Kit.MIN_TEXT))
-		else
+		elseif not below then
 			caption.Position += UDim2.fromOffset(0, Kit.textGrow(caption.TextSize))
 		end
 	end
