@@ -25,4 +25,4 @@ Scope: `CLAUDE.md`, `AGENTS.md`, `library/_shared/`, every area `CONTEXT.md`, `.
 | The project page on claude.ai says live pushes need no ask; `CLAUDE.md` rule 17 says live is frozen. Both load in every thread | High | Solved the same day: Derek opened live again and issue 4552 rewrites both |
 | The freeze text stands in full in `CLAUDE.md`, `rules.md` and two more places | Low | Went with issue 4552 |
 
-Run it again when the model changes, not on a schedule: the tidy pass and `paths.py` cover the weeks between.
+It runs again every 3 days (Derek, 2026-12-25, issue 4620): skill `routine-upkeep` section 8.
