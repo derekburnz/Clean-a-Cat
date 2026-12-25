@@ -50,7 +50,8 @@ local function drawn(label)
 end
 
 local function phone()
-	local _, short = h.UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.Kit").screenScale()
+	local _, short =
+		h.UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.Kit").screenScale()
 	return short
 end
 
@@ -144,7 +145,9 @@ return {
 								else 0
 						)
 					right = all.AbsolutePosition.X
-						+ (if pad then pad.PaddingLeft.Offset * all.AbsoluteSize.X / all.Size.X.Offset else 0)
+						+ (if pad
+							then pad.PaddingLeft.Offset * all.AbsoluteSize.X / all.Size.X.Offset
+							else 0)
 						+ (room + all.TextBounds.X) / 2
 				else
 					local _, _, edge = drawn(words)
@@ -193,7 +196,8 @@ return {
 			function()
 				on({ "christmasEvent", "eventGacha", "globeOpen" })
 				local GachaViewRules = h.UIShim.require("ReplicatedStorage.Shared.GachaViewRules")
-				local GlobeOpen = h.UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.GlobeOpen")
+				local GlobeOpen =
+					h.UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.GlobeOpen")
 				local items = {}
 				for index, id in { "Wreath", "SantaHat", "ElfHat", "StringLights", "KnitScarf" } do
 					table.insert(items, {
@@ -244,7 +248,9 @@ return {
 					local middle = row.AbsolutePosition.Y + row.AbsoluteSize.Y / 2
 					local off = math.abs((top + foot) / 2 - middle)
 					if not phone() and off > row.AbsoluteSize.Y * 0.09 then
-						error(`MenuTidySupplies: {item}'s words stand {math.floor(off)} px off its middle`)
+						error(
+							`MenuTidySupplies: {item}'s words stand {math.floor(off)} px off its middle`
+						)
 					end
 				end
 			end,
@@ -265,10 +271,27 @@ return {
 				}
 				h.UI.setProfile({ name = "Longdisplaynamehere", all = stats, week = stats })
 				local window = open("Profile")
-				h.UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.ProfileCard").showTab("all")
+				h.UIShim
+					.require("StarterPlayer.StarterPlayerScripts.Client.UI.ProfileCard")
+					.showTab("all")
 				local tile = window:FindFirstChild("Tile_coins", true)
 				if tile.Label.ZIndex <= tile.Number.ZIndex then
 					error("MenuTidyProfile: the number is drawn over its label")
+				end
+				-- four tiles a row, the last one at the row's end: no hole at the right
+				local grid, row = tile.Parent, 0
+				local right = 0
+				for _, each in grid:GetChildren() do
+					if
+						each:IsA("GuiObject")
+						and each.AbsolutePosition.Y == tile.AbsolutePosition.Y
+					then
+						row += 1
+						right = math.max(right, each.AbsolutePosition.X + each.AbsoluteSize.X)
+					end
+				end
+				if row ~= 4 or right < grid.AbsolutePosition.X + grid.AbsoluteSize.X - 12 then
+					error(`MenuTidyProfile: {row} tiles in a row, a hole at the right`)
 				end
 			end,
 		},
@@ -328,7 +351,9 @@ return {
 				})
 				local window = open("Expeditions")
 				toBoard(window)
-				h.UIShim.fire(h.UIShim.eventOf(window:FindFirstChild("Tripeasy", true), "Activated"))
+				h.UIShim.fire(
+					h.UIShim.eventOf(window:FindFirstChild("Tripeasy", true), "Activated")
+				)
 				h.UIShim.advance(0.1)
 				local miss = window:FindFirstChild("Miss", true)
 				if miss.TextBounds.X > miss.AbsoluteSize.X then
@@ -367,7 +392,10 @@ return {
 					local card = window:FindFirstChild("Trip" .. key, true)
 					local foot = card.AbsolutePosition.Y + card.AbsoluteSize.Y
 					for _, row in card.Column:GetChildren() do
-						if row:IsA("GuiObject") and row.AbsolutePosition.Y + row.AbsoluteSize.Y > foot then
+						if
+							row:IsA("GuiObject")
+							and row.AbsolutePosition.Y + row.AbsoluteSize.Y > foot
+						then
 							error(`MenuTidyTrips: {key}'s {row.Name} hangs over the card's foot`)
 						end
 					end
@@ -381,7 +409,9 @@ return {
 				h.UI.setExpeditions(away(), 0, crew())
 				local window = open("Expeditions")
 				toBoard(window)
-				h.UIShim.fire(h.UIShim.eventOf(window:FindFirstChild("Tripmedium", true), "Activated"))
+				h.UIShim.fire(
+					h.UIShim.eventOf(window:FindFirstChild("Tripmedium", true), "Activated")
+				)
 				h.UIShim.advance(0.1)
 				local start = window:FindFirstChild("Start", true)
 				local words = start:FindFirstChild("InkWords") or start
@@ -435,7 +465,8 @@ return {
 				-- the row with the longest name in view, for the picture
 				local card = window:FindFirstChild("Marshmallow", true)
 				local list = card:FindFirstAncestorWhichIsA("ScrollingFrame")
-				list.CanvasPosition = Vector2.new(0, card.AbsolutePosition.Y - list.AbsolutePosition.Y - 60)
+				list.CanvasPosition =
+					Vector2.new(0, card.AbsolutePosition.Y - list.AbsolutePosition.Y - 60)
 				for _, caption in window:GetDescendants() do
 					if caption.Name == "Caption" and caption:IsA("TextLabel") then
 						if caption.TextBounds.X > caption.Parent.AbsoluteSize.X then
@@ -479,7 +510,8 @@ return {
 					"windowRoom",
 					"shortText",
 				})
-				local settings = h.UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.Settings")
+				local settings =
+					h.UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.Settings")
 				h.UI.setCanReset(true)
 				local window = open("Settings")
 				settings.showResetConfirm(true)
@@ -512,7 +544,10 @@ return {
 				local function middle(piece)
 					return piece.AbsolutePosition.Y + piece.AbsoluteSize.Y / 2
 				end
-				if head.Title.Visible and math.abs(middle(head.Title) - middle(head.FuseAll)) > 1.5 then
+				if
+					head.Title.Visible
+					and math.abs(middle(head.Title) - middle(head.FuseAll)) > 1.5
+				then
 					error(
 						`MenuTidyFuseRow: the title's middle {middle(head.Title)} is not the button's {middle(
 							head.FuseAll
@@ -550,7 +585,8 @@ return {
 					if
 						line:IsA("TextLabel")
 						and (line.Name == "Gives" or string.match(line.Name, "^Also%d$"))
-						and line.AbsolutePosition.Y + line.AbsoluteSize.Y > fuse.AbsolutePosition.Y + 1
+						and line.AbsolutePosition.Y + line.AbsoluteSize.Y
+							> fuse.AbsolutePosition.Y + 1
 					then
 						error(`MenuTidyBigPets: Fuse covers "{line.Text}"`)
 					end
@@ -561,7 +597,9 @@ return {
 	close = function()
 		GuiService.PreferredTextSize = TEXT
 		h.UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.GlobeOpen").clear()
-		h.UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.Settings").showResetConfirm(false)
+		h.UIShim
+			.require("StarterPlayer.StarterPlayerScripts.Client.UI.Settings")
+			.showResetConfirm(false)
 		h.UI.setCanReset(false)
 		if opened then
 			h.UI.close(opened)
