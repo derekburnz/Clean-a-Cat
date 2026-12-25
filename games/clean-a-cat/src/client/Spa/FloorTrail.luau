@@ -28,6 +28,7 @@ local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local ArrowGateRules = require(Shared:WaitForChild("ArrowGateRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
 local TrailRules = require(Shared:WaitForChild("TrailRules"))
@@ -91,6 +92,8 @@ local stepping: RBXScriptConnection? = nil
 local line: TrailLine.Handle? = nil -- the guide line drawn now (trailLine)
 local bent: TrailLine.LineHandle? = nil -- (trailDoor) the guide line through the doorway, in place of `line`
 local bentAt = 0 -- os.clock() of its last draw
+local shownWhy: ArrowGateRules.Why? = nil -- (arrowGate) can the player do it now, is it done
+local stays: ((now: number) -> boolean)? = nil -- (arrowGate) whether the trail shown may stay
 local shownPlain = false -- shown with `plain` (no goal marks), kept for a re-show on a switch change
 local soft = false -- (goalSlim) a goal's Go: the slim line and the small arrow over the spot, no floor ring
 local goal = false -- the spot is marked the goalArrow way (big arrow, bigger ring, both looks)
@@ -439,6 +442,27 @@ function FloorTrail.hide()
 	folder, ring, marker, arrows = nil, nil, nil, {}
 	goal = false
 	soft = false
+	shownWhy, stays = nil, nil
+end
+
+-- (arrowGate, issue 4607) Takes the trail away only while it still leads to `mine`: several guides share the one
+-- trail, and one that ended took away another's. With the switch off it goes whoever showed it, as before.
+function FloorTrail.hideOwn(mine: Vector3?)
+	if not LiveFlags.isOn(ArrowGateRules.FLAG) or (mine ~= nil and spot == mine) then
+		FloorTrail.hide()
+	end
+end
+
+-- One frame: gone when its Why says so, else drawn by `drawn`.
+local function step(drawn: (dt: number) -> ()): (dt: number) -> ()
+	return function(dt: number)
+		local may = stays
+		if may ~= nil and not may(os.clock()) then
+			FloorTrail.hide()
+			return
+		end
+		drawn(dt)
+	end
 end
 
 -- The ring and the arrow that mark the spot, in folder `f`.
@@ -474,16 +498,21 @@ local function markSpot(f: Folder, target: Vector3)
 	ring, marker = r, gui
 end
 
+-- `why`: can the player do it now, is it done (ArrowGateRules): the trail goes by itself the moment either says so.
 -- `plain`: never the goalArrow marks (the opening's box has Motion-FX's own arrow, switch boxArrow, issue 1226).
 -- `slim` (switch goalSlim, issue 2623): a goal's Go, a slight line and the small arrow over the spot (the first cat
 -- on the counter), with no floor ring.
-function FloorTrail.show(target: Vector3, plain: boolean?, slim: boolean?)
+function FloorTrail.show(target: Vector3, why: ArrowGateRules.Why, plain: boolean?, slim: boolean?)
 	FloorTrail.hide()
+	if not ArrowGateRules.may(why, LiveFlags.isOn) then
+		return
+	end
 	local wantLine = LiveFlags.isOn(FloorTrail.LINE_FLAG)
 	if not (LiveFlags.isOn(FloorTrail.FLAG) or wantLine) then
 		return
 	end
 	spot = target
+	shownWhy, stays = why, ArrowGateRules.watch(why, LiveFlags.isOn)
 	goal = LiveFlags.isOn(FloorTrail.GOAL_FLAG) and plain ~= true
 	shownPlain = plain == true
 	soft = slim == true and LiveFlags.isOn(FloorTrail.SLIM_FLAG)
@@ -496,7 +525,7 @@ function FloorTrail.show(target: Vector3, plain: boolean?, slim: boolean?)
 		end
 		f.Parent = Workspace
 		folder = f
-		stepping = RunService.RenderStepped:Connect(drawLine)
+		stepping = RunService.RenderStepped:Connect(step(drawLine))
 		drawLine(0)
 		return
 	end
@@ -505,7 +534,7 @@ function FloorTrail.show(target: Vector3, plain: boolean?, slim: boolean?)
 	markSpot(f, target)
 	f.Parent = Workspace
 	folder = f
-	stepping = RunService.RenderStepped:Connect(draw)
+	stepping = RunService.RenderStepped:Connect(step(draw))
 	draw(0)
 end
 
@@ -514,8 +543,11 @@ local function onSwitch()
 	if target == nil then
 		return
 	end
+	local why = shownWhy or ArrowGateRules.during(function(): boolean
+		return false
+	end)
 	if LiveFlags.isOn(FloorTrail.FLAG) or LiveFlags.isOn(FloorTrail.LINE_FLAG) then
-		FloorTrail.show(target, shownPlain, soft) -- the other look, the same spot
+		FloorTrail.show(target, why, shownPlain, soft) -- the other look, the same spot
 	else
 		FloorTrail.hide()
 	end

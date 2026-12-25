@@ -47,6 +47,10 @@
 # Added by issue 4538:
 #   proven    a new switch whose code-map line names no spec, gate scene or check that is
 #             really there, and does not say "By eye: <how it was looked at>" either        fix-did-not-hold
+# Added by issue 4607:
+#   arrow     a client file that draws its own arrow without ArrowGateRules, shows one with no
+#             answer to "can the player do it now, is it done", or gives an answer that is
+#             always the same                                       areas/ui/traps/hud-join-and-flow
 # The code-map line was a warning for one pull request (12 of the 110 merged before this check had none) and is a
 # failure since Review-QA's call on PR 3276: prepush runs this first, so a thread sees it before any push.
 #
@@ -298,6 +302,33 @@ run_checks() { # BASE HEAD: prints each miss, returns 1 when there is one
 		miss trap "$path" "$path calls :Fire() on a button signal in a gate scene. The gate's stand-in signals have no :Fire(), so the scene errors at every size although CI can stay green. Fix: press with h.UIShim.fire(h.UIShim.eventOf(button, \"Activated\"))."
 	done < <(printf '%s\n' "$added" | grep -E "^$GAME_REL/tools/cloudcheck/uigate-scenes[^	]*	.*\.(Activated|MouseButton1Click|MouseButton1Down|MouseButton1Up|InputBegan|InputEnded|Triggered)[[:space:]]*:Fire\(" | cut -f1 | sort -u)
 
+	# arrow (issue 4607): every arrow is shown with its two answers, can the player do it now and is it done. The type
+	# check fails a typed call without them; this catches an arrow drawn round the shared drawers, a drawer required as
+	# `any`, and an answer that is always the same
+	local drawn body
+	while IFS=$'\t' read -r path drawn; do
+		[ -n "$path" ] || continue
+		body=$(git show "$head:$path")
+		if [ "$drawn" = draw ] && ! grep -qF 'ArrowGateRules' <<<"$body"; then
+			miss arrow "$path" "$path draws its own arrow (the Pointer picture) without ArrowGateRules, so nothing makes it go when the task is done or cannot be done. Fix: show it with GuideArrow.point, FloorTrail.show, PickupPointer.show or TapArrow.make, or watch it with ArrowGateRules.watch(why, LiveFlags.isOn). A pointer that is no guide to a task: add the line 'arrow $path <why>' to $ALLOW_FILE."
+		elif [ "$drawn" = call ] && ! grep -qE 'can = |during\(|: ArrowGateRules\.Why' <<<"$body"; then
+			miss arrow "$path" "$path shows an arrow and hands over no answer (ArrowGateRules.Why): with the switch arrowGate on it never shows. Fix: pass { can = <can the player do this now>, done = <is it done> }, or ArrowGateRules.during(<is it still to do>)."
+		elif [ "$drawn" = same ]; then
+			miss arrow "$path" "$path gives an arrow an answer that never changes (can is always true, or done always false), so it stays after the task or points at what cannot be done. Fix: read the fact the task ends on (the attribute, the row's state, the place)."
+		fi
+	done < <(printf '%s\n' "$added" | awk -F'\t' -v d="$SRC_DIR/client/" '
+		index($1, d) != 1 || $1 !~ /\.luau$/ { was = ""; next }
+		{ line = substr($0, length($1) + 2) }
+		line ~ /^[[:space:]]*--/ { next }
+		line ~ /draw\("Pointer"/ { print $1 "\tdraw" }
+		line ~ /(FloorTrail|PickupPointer|StuckPointer)\.show\(|Arrow\.point\(|TapArrow\.make\(/ && line !~ /^(local )?function / { print $1 "\tcall" }
+		was == $1 "can" && line ~ /^[[:space:]]*return true[[:space:]]*$/ { print $1 "\tsame" }
+		was == $1 "done" && line ~ /^[[:space:]]*return false[[:space:]]*$/ { print $1 "\tsame" }
+		{ was = "" }
+		line ~ /can = function\(|\.during\(function\(/ { was = $1 "can" }
+		line ~ /done = function\(/ { was = $1 "done" }
+	' | sort -u)
+
 	# screens: the pull request body of a UI or effects change names its screen check (only when CI hands the body over)
 	if printf '%s\n' "$changed" | grep -qE "	($UI_DIR|$FX_DIR)/"; then
 		if [ -z "$BODY_FILE" ]; then
@@ -481,6 +512,13 @@ selftest() {
 	try "an allowed function with no caller passes" 0 'printf "local S = {}\nfunction S.start()\nend\nfunction S.lonelyThing()\nend\nS.start()\nreturn S\n" >"$SRC_DIR/server/OldService.luau"; printf "caller %s called by name from a string\n" "$SRC_DIR/server/OldService.luau" >>"$ALLOW_FILE"'
 	try "a scene that fires a button signal fails" 1 'printf "button.Activated:Fire()\nreturn {}\n" >"$SCENE_DIR/OldWindow.luau"'
 	try "a scene that presses through the shim passes" 0 'printf "h.UIShim.fire(h.UIShim.eventOf(button, \"Activated\"))\nreturn {}\n" >"$SCENE_DIR/OldWindow.luau"'
+	# issue 4607: an arrow and its two answers
+	try "an arrow drawn on its own fails" 1 'printf "local F = {}\nIcons.draw(\"Pointer\", F)\nreturn F\n" >"$FX_DIR/Hint.luau"'
+	try "an arrow drawn on its own and watched passes" 0 'printf "local F = {}\nIcons.draw(\"Pointer\", F)\nF.stays = ArrowGateRules.watch(F.why, isOn)\nreturn F\n" >"$FX_DIR/Hint.luau"'
+	try "an arrow drawn on its own with an allow line passes" 0 'printf "local F = {}\nIcons.draw(\"Pointer\", F)\nreturn F\n" >"$FX_DIR/Hint.luau"; printf "arrow %s a picture on a card, no guide\n" "$FX_DIR/Hint.luau" >>"$ALLOW_FILE"'
+	try "an arrow shown with no answer fails" 1 'printf "local F = {}\nFloorTrail.show(F.spot)\nreturn F\n" >"$FX_DIR/Hint.luau"'
+	try "an arrow shown with its answers passes" 0 'printf "local F = {}\nFloorTrail.show(\n\tF.spot,\n\tArrowGateRules.during(function(): boolean\n\t\treturn F.todo\n\tend)\n)\nreturn F\n" >"$FX_DIR/Hint.luau"'
+	try "an arrow whose answer never changes fails" 1 'printf "local F = {}\nFloorTrail.show(F.spot, {\n\tcan = function(): boolean\n\t\treturn true\n\tend,\n\tdone = F.done,\n})\nreturn F\n" >"$FX_DIR/Hint.luau"'
 	try "a UI change with no screen check in the body fails" 1 'printf "return { a = 2 }\n" >"$UI_DIR/OldWindow.luau"' "Fixes the window. prepush quick set passed."
 	# issue 4538: the body carries the code of the very change the screen check ran on
 	local code other

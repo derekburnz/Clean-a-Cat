@@ -8,6 +8,16 @@
 --   FirstClaimArrowGone   the tap on the card ends it in the same frame and it stays gone on the next goal
 local h = ...
 
+-- (arrowGate, issue 4607) an arrow is shown with its two answers; here the task is always there to do
+local TO_DO = {
+	can = function()
+		return true
+	end,
+	done = function()
+		return false
+	end,
+}
+
 local CLIENT = "StarterPlayer.StarterPlayerScripts.Client."
 local GuideArrow = h.UIShim.require(CLIENT .. "UI.GuideArrow")
 local Point = h.UIShim.require(CLIENT .. "Controllers.ClaimPointController")
@@ -210,7 +220,7 @@ return {
 				open(FIRST, true)
 				claim()
 				local other = h.UI.sideButton("Shop")
-				GuideArrow.point(other, "goal")
+				GuideArrow.point(other, "goal", TO_DO)
 				Point.check()
 				if GuideArrow.pointed() ~= other then
 					error("firstClaimArrow: it took or cleared another caller's arrow", 0)

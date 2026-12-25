@@ -219,7 +219,7 @@ local function stopLeading()
 	clearPlacer()
 	if leading then
 		leading = false
-		FloorTrail.hide()
+		FloorTrail.hideOwn(SpaLayout.tubSpot().Position)
 		UI.setTip(nil)
 	end
 end
@@ -374,7 +374,12 @@ end
 local function leadToTub()
 	leading = true
 	local tub = SpaLayout.tubSpot()
-	FloorTrail.show(tub.Position)
+	FloorTrail.show(
+		tub.Position,
+		require(Shared:WaitForChild("ArrowGateRules")).during(function(): boolean
+			return handle ~= nil and not placing -- he is in the arms, not yet on his way into the tub
+		end)
+	)
 	UI.setTip(washTip())
 	hintShown("wash")
 	clearPlacer()
