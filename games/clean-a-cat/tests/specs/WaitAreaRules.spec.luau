@@ -188,7 +188,8 @@ return function()
 	describe("WaitAreaRules seatApart (issue 4636)", function()
 		local look = Vector3.new(0, 0, 1)
 		-- the Waiting Bench's three places, the seats 2.7 apart, facing into the room
-		local bench = { Vector3.new(2.7, 0.5, 0), Vector3.new(0, 0.5, 0), Vector3.new(-2.7, 0.5, 0) }
+		local bench =
+			{ Vector3.new(2.7, 0.5, 0), Vector3.new(0, 0.5, 0), Vector3.new(-2.7, 0.5, 0) }
 
 		it("puts a second row in front of the first, clear of it", function()
 			local places = WaitAreaRules.withRow(bench, Vector3.new(0, 0.4, 2))

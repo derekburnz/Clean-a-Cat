@@ -683,7 +683,7 @@ local function settle()
 		if spot == nil or at == nil or owner.copy.Parent == nil then
 			continue
 		end
-		local now = places.at[spot]
+		local now: Vector3? = places.at[spot]
 		if now == nil or (now - at).Magnitude > 0.1 then
 			owner.at = nil -- their old place holds nobody up
 			table.insert(moves, owner)
@@ -707,13 +707,7 @@ local function settle()
 		end
 		local from = FlatFigures.groundOf(owner.copy) or owner.copy:GetPivot()
 		local to = places.at[spot :: number]
-		goTo(
-			owner,
-			spot :: number,
-			places,
-			from,
-			WaitAreaRules.hop(from.Position, to, places.look)
-		)
+		goTo(owner, spot :: number, places, from, WaitAreaRules.hop(from.Position, to, places.look))
 	end
 end
 
