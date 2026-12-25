@@ -50,6 +50,7 @@ Client only, code-driven curves (Effects/TruckDrop for the numbers, Effects/Open
 | Box out | 1.55 | arc from the tailgate, 3.5 studs high, a quarter tumble that ends flat | no tumble | - |
 | Box lands | 2.25 | squash 22 percent, one 0.5 stud bounce, dust | squash kept, no tumble | boxThud, then a higher one on the bounce |
 | Settled | 2.63 | the Open! prompt appears | same | - |
+| Arrow on the closed box (boxPoint, issue 4599) | from settled until it opens | one Pointer picture, 110 design px (84 real at least), bounces 0.7 studs every 0.55 s over the box; a tap on it opens the box | holds still | - |
 | Truck gone, camera back | 3.5 | shot camera follows the truck in and holds on the box | no shot, camera stays the player's | rumble stops |
 | Box wiggles until tapped | every 1.6 s from 3.0 | two quick 7 degree rocks | no rock | boxRustle, meow every other one |
 | Tap: flaps open, kitten peeks | 0.35 s | flaps swing 215 degrees with an overshoot, kitten's chest rises to the rim, then the shake-off and mud chunks | flaps open straight, no shake | meow, catShake |
