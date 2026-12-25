@@ -399,7 +399,8 @@ def read_players(api, now, since, days, say):
         joined, not_yet = steps.get("verify_joined", 0), steps.get("verify_not_yet", 0)
         if joined > 0:
             return f"{OK}: arriving"
-        return f"{BAD}: Join is tapped and no join is seen" if not_yet >= FEW else NO_DATA
+        # a join Roblox showed late is paid and not in this line: group_v1 has it
+        return f"{LOOK}: Join is tapped and none is seen at once, go by group_v1" if not_yet >= FEW else NO_DATA
 
     def gone(when, start, end, **only):
         """(players who never got from one step of playtime_v3 to a later one, players at the first)."""
