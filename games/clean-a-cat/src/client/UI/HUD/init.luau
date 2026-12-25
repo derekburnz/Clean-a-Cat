@@ -1184,6 +1184,11 @@ function HUD.setGuide(line: any)
 	QuestTracker.setGuide(line)
 end
 
+-- (firstClaimArrow, issue 4475) the goal card's Claim while it waits for a tap, else nil
+function HUD.claimButton(): GuiButton?
+	return QuestTracker.claimButton()
+end
+
 function HUD.onGuidePress(fn: (kind: string, id: string?) -> ())
 	QuestTracker.onGuidePress(fn)
 end
