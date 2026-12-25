@@ -2847,6 +2847,9 @@ function UI.toast(text: string, kind: ("info" | "warning")?, icon: string?)
 	if toastLabel == nil then
 		return
 	end
+	if require(Shared:WaitForChild("QuestQuietRules")).drops(text, LiveFlags.isOn) then
+		return -- (questQuiet, issue 4635) a finished quest says so on its card and in the Quests window only
+	end
 	table.insert(toastQueue, { text = text, kind = kind, icon = icon })
 	while #toastQueue > TOAST_QUEUE do
 		table.remove(toastQueue, 1)
