@@ -130,6 +130,8 @@ return {
 				h.flag("eventClear", true)
 				h.flag("globeTidy", true)
 				h.flag("globeKeep", true)
+				-- as on dev: without it the chances step down to fit Roblox's largest text, in no set order
+				h.flag("bigTextRows", true)
 				h.allButtons(true)
 				h.UI.setWashStage(nil)
 				set(1240, 45, 7)
@@ -196,6 +198,7 @@ return {
 	close = function()
 		globe().showOdds(false)
 		h.UI.close("SnowGlobe")
+		h.flag("bigTextRows", false)
 		h.flag("globeKeep", false)
 		h.flag("globeTidy", false)
 		h.flag("eventClear", false)

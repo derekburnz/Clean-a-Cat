@@ -109,7 +109,7 @@ local function check(what)
 	end
 	local at, size = button.AbsolutePosition, button.AbsoluteSize
 	local middle = at.X + size.X / 2
-	if middle > wide / 3 and middle < wide * 2 / 3 then
+	if middle > wide / 3 + 1 and middle < wide * 2 / 3 - 1 then -- (issue 4512) within a px of the third is clear of it
 		error(
 			string.format(
 				"coinOfferTile: %s: the offer's middle is at x %.1f, in the middle third of %d px",

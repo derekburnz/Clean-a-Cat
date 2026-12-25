@@ -220,6 +220,9 @@ local function chip(name: string, parent: Instance, fill: Color3, order: number)
 	text.AnchorPoint = Vector2.new(0, 0.5)
 	text.Position = UDim2.fromScale(0, 0.5)
 	text.TextSize = 19
+	if select(2, Kit.screenScale()) then
+		Kit.keepSmall(text, 19) -- (bigTextTrue, issue 4512) a phone's card has no room for a wider pill
+	end
 	return c, text
 end
 
@@ -850,6 +853,9 @@ redraw = function()
 			if tabPad then
 				local side = UDim.new(0, if short then 12 else 20)
 				tabPad.PaddingLeft, tabPad.PaddingRight = side, side
+			end
+			if short then
+				Kit.keepSmall(tab, 20) -- (bigTextTrue, issue 4512) seven tabs fill a phone's width
 			end
 			tab.BackgroundColor3 = if on then TAB_ON else Kit.WHITE
 			tab.TextColor3 = if on then Kit.WHITE else Kit.INK

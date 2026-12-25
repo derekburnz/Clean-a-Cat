@@ -19,10 +19,10 @@
 
 local World, profile = ...
 -- Roblox draws text bigger when the player picks a larger text size, except TextScaled text and past a
--- UITextSizeConstraint's MaxTextSize. Roblox does not publish the factors; these are our stand-ins, set on the high
--- side, until a Studio measurement replaces them (#181).
-local TEXT_SCALE = { Medium = 1, Large = 1.15, Larger = 1.3, Largest = 1.5 }
-local TEXT_K = TEXT_SCALE[profile.textSize or "Medium"] or 1
+-- UITextSizeConstraint's MaxTextSize. Measured in Studio (issue 4512): it adds these screen px to the drawn size, after
+-- any UIScale, whatever the size. It is a sum, not a factor: a 14 px word draws at 28, a 60 px one at 74.
+local TEXT_ADDED = { Medium = 0, Large = 4, Larger = 10, Largest = 14 }
+local TEXT_ADD = TEXT_ADDED[profile.textSize or "Medium"] or 0
 local I = World.internals
 local state, methods, InstanceMT, isA = I.state, I.methods, I.InstanceMT, I.isA
 local env = I.env
@@ -1136,9 +1136,14 @@ local function renderedTextSize(self, w, h, k)
 		end
 		return math.max(best, minSize)
 	end
-	local size = (rawProp(self, "TextSize") or 14) * k * TEXT_K
+	local size = (rawProp(self, "TextSize") or 14) * k + TEXT_ADD
 	if constraint then
-		size = math.clamp(size, (rawProp(constraint, "MinTextSize") or 1) * k, (rawProp(constraint, "MaxTextSize") or 100) * k)
+		-- screen px here too: a floor of 19 under a 0.7 scale draws 19, not 13.3 (measured in Studio, issue 4512). The
+		-- floor holds the grown size and does not grow itself.
+		-- At the normal text size the gate still counts the floor in design px, as it always has: the words of a phone
+		-- draw up to 5 px taller in the game than here (issue 4517 lists what that shows).
+		local least = (rawProp(constraint, "MinTextSize") or 1) * (if TEXT_ADD > 0 then 1 else k)
+		size = math.clamp(size, least, math.max(least, (rawProp(constraint, "MaxTextSize") or 100) * (if TEXT_ADD > 0 then 1 else k)))
 	end
 	-- text draws at whole pixel sizes, so under a UIScale a row's width does not shrink smoothly with the scale. Code
 	-- that resizes from its own width can then flip between two sizes every frame (rows that shake)
@@ -2048,7 +2053,7 @@ function methods.GetTextSize(_, text, size, font, frameSize)
 	-- The font decides the width, as it does in the game: the game sizes pills and rows from this number, and with one
 	-- width for every font a FredokaOne word measured a quarter narrower here than the label that then drew it.
 	local em = GLYPH[string.match(tostring(font), "Enum%.Font%.(%w+)") or ""] or 0.5
-	size = (size or 14) * TEXT_K
+	size = size or 14 -- the player's text size is not in it (measured in Studio, issue 4512); TextBounds has it
 	local lines, widest = wrapText(text or "", size or 14, em, frameSize and frameSize.X < 1e6 and frameSize.X or nil)
 	return Vector2.new(widest, lines * (size or 14))
 end
@@ -2058,8 +2063,8 @@ function methods.GetTextBoundsAsync(_, params)
 	local em = GLYPH[family] or 0.5
 	local width = params.Width
 	local lines, widest =
-		wrapText(params.Text or "", (params.Size or 14) * TEXT_K, em, if width and width > 0 then width else nil)
-	return Vector2.new(widest, lines * (params.Size or 14) * TEXT_K)
+		wrapText(params.Text or "", (params.Size or 14) + TEXT_ADD, em, if width and width > 0 then width else nil)
+	return Vector2.new(widest, lines * ((params.Size or 14) + TEXT_ADD))
 end
 function methods.GetGuiInset()
 	return Vector2.new(0, INSET), Vector2.new(0, 0)
@@ -3066,6 +3071,17 @@ end
 -- GuiService.TouchControlsEnabled
 function UIShim.touchControls()
 	return state[GuiService].props.TouchControlsEnabled ~= false
+end
+
+-- (issue 4512) The player picks another text size in Roblox's menu while playing (an Enum.PreferredTextSize name). The
+-- scene puts the profile's own back: UIShim.setTextSize(nil).
+function UIShim.setTextSize(name)
+	name = name or profile.textSize or "Medium"
+	TEXT_ADD = TEXT_ADDED[name] or 0
+	for self in cache do
+		subDirty[self] = true
+	end
+	GuiService.PreferredTextSize = Enum.PreferredTextSize[name]
 end
 
 function UIShim.screen()

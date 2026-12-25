@@ -204,7 +204,7 @@ local function redraw()
 	if pad then
 		pad.PaddingLeft = UDim.new(0, if quiet then QUIET_PAD else 8)
 	end
-	p.say.TextSize = if LiveFlags.isOn(TipLine.BIG_FLAG) then s.say / Comfort.textScale() else s.say
+	p.say.TextSize = if LiveFlags.isOn(TipLine.BIG_FLAG) then Kit.keepText(s.say) else s.say
 	p.say.Text = current.say
 	fit()
 end

@@ -18,7 +18,6 @@
 --                                                               `fill` design px taller in all (tabFill); shows the
 --                                                               board and returns the design px of fill it drew
 --   PlayGiftBoard.hide(board)
-local GuiService = game:GetService("GuiService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TextService = game:GetService("TextService")
 
@@ -447,6 +446,7 @@ local function buildTop(board: Board): TopParts
 	local countText = label("Number", count)
 	countText.Size = UDim2.fromScale(1, 1)
 	countText.TextSize = 19
+	Kit.keepSmall(countText, 19) -- (bigTextTrue, issue 4512)
 	countText.TextColor3 = Kit.WHITE
 	countText.ZIndex = count.ZIndex + 1
 
@@ -505,12 +505,7 @@ local function wideOf(text: string, size: number): number
 	if text == "" then
 		return 0
 	end
-	local ok, setting = pcall(function()
-		return GuiService.PreferredTextSize
-	end)
-	local grow = if ok and typeof(setting) == "EnumItem"
-		then Comfort.textScaleOf(setting.Name)
-		else 1
+	local grow = Comfort.textGrown(size)
 	return math.ceil(
 		TextService:GetTextSize(text, size * grow, Kit.FONT, Vector2.new(2000, 400)).X * 1.15
 	)
@@ -1002,6 +997,7 @@ function PlayGiftBoard.build(body: Instance, onClaim: () -> (), onClaimAll: () -
 	local countText = label("Number", count)
 	countText.Size = UDim2.fromScale(1, 1)
 	countText.TextSize = 19
+	Kit.keepSmall(countText, 19) -- (bigTextTrue, issue 4512)
 	countText.TextColor3 = Kit.WHITE
 	countText.ZIndex = count.ZIndex + 1
 
