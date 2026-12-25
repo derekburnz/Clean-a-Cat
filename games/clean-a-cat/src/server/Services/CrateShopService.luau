@@ -93,8 +93,7 @@ end
 -- or the policy says now: the player paid. PurchaseService logs the purchase step once the grant returns (issue 2876).
 local function grant(count: number): PurchaseService.Grant
 	return function(player: Player, save: SaveSchema.Save, _receipt: { [string]: any }): boolean
-		local kind = CrateRules.SHOP_KIND
-		save.crates[kind] = (save.crates[kind] or 0) + count
+		CrateRules.addBought(save, count)
 		task.defer(function()
 			PetService.show(player)
 			-- Always sent, also with quietNotices on: a paid receipt can be granted on a later join, and then this

@@ -158,6 +158,9 @@ export type Save = {
 	pets: { Pet }, -- every pet owned, doubles too, until three fuse
 	nextPetId: number,
 	crates: { [string]: number }, -- unopened crates by kind ("normal", "good")
+	boughtCrates: number?, -- (issue 4369) how many of the unopened Bubble Crates (kind "normal") were bought with Robux, so a
+	-- reset keeps them (ResetRules). May be more than are held: read with CrateRules.boughtHeld. Not in a new save; nil
+	-- until the first buy.
 	quests: Quests,
 	checkin: CheckIn,
 	eventWashes: { [string]: number }, -- (switch liveEvents, issue 1399) hand washes during each freeBow live event,

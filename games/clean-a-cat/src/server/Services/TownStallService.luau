@@ -225,12 +225,10 @@ local function give(player: Player, offer: TownStallRules.Offer): (boolean, stri
 		if bundle == nil then
 			return false, nil
 		end
-		local any = false
-		for _, entry in bundle.uses do
-			local added, coins = SupplyService.give(player, entry.item, entry.uses)
-			any = any or added > 0 or coins > 0
+		if SupplyService.giveBought(player, bundle.uses, offer.price) then
+			return true, nil
 		end
-		return any, nil
+		return false, "You have plenty of supplies"
 	elseif kind == TownStallRules.DECOR then
 		return BuildService.giveBuilt(player, offer.id), nil
 	end
@@ -321,6 +319,9 @@ local function onBuy(player: Player, rawSlot: unknown, rawWindow: unknown)
 	if not given then
 		save.coins = coins
 		WalletService.show(player)
+		if words then
+			NetService.notice(player, words, "warning")
+		end
 		send(player)
 		return
 	end
