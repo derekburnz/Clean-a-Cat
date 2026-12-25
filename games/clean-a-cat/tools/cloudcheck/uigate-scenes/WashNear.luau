@@ -58,7 +58,18 @@ end
 
 local function hud(stage, meter)
 	h.hud(true)
-	for _, name in { "washChecklist", "kidWords", "phoneList", "oneList", "giveUp", "washTidy" } do
+	-- listTrim: finished steps leave the list, so at the photo it is short and clear of the camera
+	for _, name in
+		{
+			"washChecklist",
+			"kidWords",
+			"phoneList",
+			"oneList",
+			"listTrim",
+			"giveUp",
+			"washTidy",
+		}
+	do
 		h.flag(name, true)
 	end
 	h.UI.setWashStage(stage)
