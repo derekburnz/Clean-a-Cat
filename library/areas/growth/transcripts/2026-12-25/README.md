@@ -7,4 +7,5 @@
 | jensheitmann-four-repos-notes.md | "Four horsemen": gstack, pstack, mattpocock/skills, Karpathy's LLM Wiki (jens.heitmann, reel) | No: we have each idea already; nothing installed |
 | theaichapter-kernel-prompts-notes.md | KERNEL, six prompt patterns (the.ai.chapter, picture post) | Partly: one line added to the issue form's guide |
 | itisjiwan-skill-cost-notes.md | "Why am I already at 10%": every skill description costs every chat (itisjiwan, reel) | Mostly have it; one plugin on Derek's account to switch off |
-| hamzasghir-setup-audit-notes.md | The audit in Anthropic's own `claude-api` skill that clears dead weight from a setup (hamza.sghir.ai, reel) | Yes: ran it once; six small fixes in our helper roles, one old line on the project page for Derek |
+| hamzasghir-setup-audit-notes.md | The audit in Anthropic's own `claude-api` skill that clears dead weight from a setup (hamza.sghir.ai, reel) | Yes: ran it once; six small fixes in our helper roles |
+| jonocatliff-sleepytoken-notes.md | sleepytoken: spend leftover usage at night, wake up to a report (jono_catliff, reel; issue 4556) | Yes, steps 2 and 3: a night report made from GitHub, and work that is saved as it goes. Nothing installed |
