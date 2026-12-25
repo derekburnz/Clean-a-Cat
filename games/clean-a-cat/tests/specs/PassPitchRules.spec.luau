@@ -27,17 +27,20 @@ end
 
 return function()
 	describe("PassPitchRules", function()
-		it("shows every paid look and the pet, the event's and the season's own, by level", function()
-			local cards = PassPitchRules.cards(paid(true))
-			expect(#cards).to.equal(11)
-			expect(cards[1].item).to.equal("ReindeerAntlers")
-			expect(cards[2].item).to.equal("FlowerCrown")
-			expect(cards[11].item).to.equal("Pompom")
-			expect(cards[11].level).to.equal(30)
-			for index = 2, #cards do
-				expect(cards[index].level >= cards[index - 1].level).to.equal(true)
+		it(
+			"shows every paid look and the pet, the event's and the season's own, by level",
+			function()
+				local cards = PassPitchRules.cards(paid(true))
+				expect(#cards).to.equal(11)
+				expect(cards[1].item).to.equal("ReindeerAntlers")
+				expect(cards[2].item).to.equal("FlowerCrown")
+				expect(cards[11].item).to.equal("Pompom")
+				expect(cards[11].level).to.equal(30)
+				for index = 2, #cards do
+					expect(cards[index].level >= cards[index - 1].level).to.equal(true)
+				end
 			end
-		end)
+		)
 
 		it("promises no event look once the event is over", function()
 			local cards = PassPitchRules.cards(paid(false))

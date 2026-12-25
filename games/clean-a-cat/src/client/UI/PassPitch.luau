@@ -143,7 +143,13 @@ local function frame(name: string, parent: Instance): Frame
 end
 
 -- One line of ink words in a box `room` wide: drawn at `size` when it fits, smaller when it does not.
-local function words(name: string, parent: Instance, text: string, size: number, room: number): TextLabel
+local function words(
+	name: string,
+	parent: Instance,
+	text: string,
+	size: number,
+	room: number
+): TextLabel
 	local l = Instance.new("TextLabel")
 	l.Name = name
 	l.BackgroundTransparency = 1
@@ -197,11 +203,15 @@ local function picture(card: PassPitchRules.Card, box: Frame)
 	Icons.draw(card.icon, holder)
 end
 
-local function buyButton(parent: Instance, pitch: Pitch, price: number, s: Sizes, width: number): TextButton
+local function buyButton(
+	parent: Instance,
+	pitch: Pitch,
+	price: number,
+	s: Sizes,
+	width: number
+): TextButton
 	local season = CatPassRules.season(pitch.state.season)
-	local sale = if season
-		then PassPitchRules.sale(season.product, price, LiveFlags.isOn)
-		else nil
+	local sale = if season then PassPitchRules.sale(season.product, price, LiveFlags.isOn) else nil
 	local button = Window.button("Buy", "", parent, BUY_TOP, BUY_BOTTOM)
 	button:SetAttribute("RobuxBuy", true) -- (gamepadSafeBuy, issue 3006) never the gamepad's first pick
 	button:SetAttribute(
@@ -257,7 +267,13 @@ local function buyButton(parent: Instance, pitch: Pitch, price: number, s: Sizes
 	return button
 end
 
-local function hero(page: Instance, pitch: Pitch, cards: { PassPitchRules.Card }, s: Sizes, order: number)
+local function hero(
+	page: Instance,
+	pitch: Pitch,
+	cards: { PassPitchRules.Card },
+	s: Sizes,
+	order: number
+)
 	local card = frame("Hero", page)
 	card.LayoutOrder = order
 	card.Size = UDim2.fromOffset(pitch.width, s.hero)
@@ -277,10 +293,13 @@ local function hero(page: Instance, pitch: Pitch, cards: { PassPitchRules.Card }
 	local wide = math.min(side, math.floor(high * 1.8)) -- wider than this crops a cat's head and feet
 	local inset = 12 + (side - wide) // 2
 	if side >= 90 and #cards >= 2 then
-		for index, pick in { PassPitchRules.star(cards, "pet"), PassPitchRules.star(cards, "theme") } do
+		for index, pick in
+			{ PassPitchRules.star(cards, "pet"), PassPitchRules.star(cards, "theme") }
+		do
 			local box = frame(if index == 1 then "Left" else "Right", card)
 			box.AnchorPoint = Vector2.new(if index == 1 then 0 else 1, 0.5)
-			box.Position = UDim2.new(if index == 1 then 0 else 1, if index == 1 then inset else -inset, 0.5, 0)
+			box.Position =
+				UDim2.new(if index == 1 then 0 else 1, if index == 1 then inset else -inset, 0.5, 0)
 			box.Size = UDim2.fromOffset(wide, high)
 			picture(pick, box)
 		end
@@ -354,7 +373,8 @@ local function rewardCard(
 	local under = 5 + box.Size.Y.Offset + 2
 	local room = width - 16
 	local levelW = if s.beside then math.floor(room * 0.36) else room
-	local name = words("Name", tile, card.words, s.name, if s.beside then room - levelW - 4 else room)
+	local name =
+		words("Name", tile, card.words, s.name, if s.beside then room - levelW - 4 else room)
 	name.Position = UDim2.fromOffset(8, under)
 	local level = words("Level", tile, `Level {card.level}`, s.level, levelW)
 	level.FontFace = Kit.BODY_FACE
@@ -362,8 +382,10 @@ local function rewardCard(
 	if s.beside then
 		name.TextXAlignment = Enum.TextXAlignment.Left
 		level.TextXAlignment = Enum.TextXAlignment.Right
-		level.Position =
-			UDim2.fromOffset(8 + room - levelW, under + (name.Size.Y.Offset - level.Size.Y.Offset) // 2)
+		level.Position = UDim2.fromOffset(
+			8 + room - levelW,
+			under + (name.Size.Y.Offset - level.Size.Y.Offset) // 2
+		)
 	else
 		level.Position = UDim2.fromOffset(8, under + name.Size.Y.Offset - 2)
 	end
@@ -379,7 +401,14 @@ local function cardHeight(width: number, s: Sizes): number
 		+ 5
 end
 
-local function note(page: Instance, name: string, text: string, order: number, width: number, s: Sizes)
+local function note(
+	page: Instance,
+	name: string,
+	text: string,
+	order: number,
+	width: number,
+	s: Sizes
+)
 	local label = Instance.new("TextLabel")
 	label.Name = name
 	label.LayoutOrder = order
@@ -396,7 +425,13 @@ local function note(page: Instance, name: string, text: string, order: number, w
 end
 
 -- The coins and Finish nows of the whole paid track, a picture and a number each.
-local function extras(page: Instance, more: PassPitchRules.Extras, order: number, width: number, s: Sizes)
+local function extras(
+	page: Instance,
+	more: PassPitchRules.Extras,
+	order: number,
+	width: number,
+	s: Sizes
+)
 	local row = frame("Extras", page)
 	row.LayoutOrder = order
 	local high = math.ceil(s.name * 1.3) + 18
@@ -469,7 +504,9 @@ function PassPitch.draw(page: ScrollingFrame, given: Pitch): boolean
 	note(
 		page,
 		"Note",
-		`Each prize unlocks at its level. Quests and washed cats give {PawLess.words()}, and {CatPassRules.LEVEL_POINTS} fill a level. {CatPassInfoViewRules.endsText(pitch.state.daysLeft)}.`,
+		`Each prize unlocks at its level. Quests and washed cats give {PawLess.words()}, and {CatPassRules.LEVEL_POINTS} fill a level. {CatPassInfoViewRules.endsText(
+			pitch.state.daysLeft
+		)}.`,
 		rows + 3,
 		pitch.width,
 		s
