@@ -332,8 +332,7 @@ function AudioController.Start()
 	SoundTidy.start(function(): boolean
 		return LiveFlags.isOn(SoundTidy.FLAG)
 	end, function(fn: () -> ())
-		ReplicatedStorage
-			:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. SoundTidy.FLAG)
+		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. SoundTidy.FLAG)
 			:Connect(fn)
 	end)
 	UiSounds.start(UI, function(): boolean

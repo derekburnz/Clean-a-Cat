@@ -22,10 +22,10 @@ local RunService = game:GetService("RunService")
 
 local Client = script.Parent.Parent
 local Audio = require(Client:WaitForChild("Audio"))
-local SoundTidy = require(Client:WaitForChild("Audio"):WaitForChild("SoundTidy"))
 local CoinBump = require(script.Parent:WaitForChild("CoinBump"))
 local Comfort = require(Client:WaitForChild("UI"):WaitForChild("Comfort"))
 local Icons = require(Client:WaitForChild("UI"):WaitForChild("HUD"):WaitForChild("Icons"))
+local SoundTidy = require(Client:WaitForChild("Audio"):WaitForChild("SoundTidy"))
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
