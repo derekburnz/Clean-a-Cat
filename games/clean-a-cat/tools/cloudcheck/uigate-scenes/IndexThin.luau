@@ -134,10 +134,7 @@ local function check(where, one, tabName, rarity)
 			error(`{where}: {button.Name} runs into {after.Name}`)
 		end
 		-- the bar itself; the clear room round it may reach the X, which lies over it and takes its own taps
-		if
-			right(button) > close.AbsolutePosition.X
-			and button.Face.AbsolutePosition.Y < bottom(close) - 3
-		then
+		if right(button) > close.AbsolutePosition.X and button.Face.AbsolutePosition.Y < bottom(close) - 3 then
 			error(`{where}: {button.Name} is under the X`)
 		end
 		if index <= 3 then

@@ -2017,7 +2017,13 @@ redraw = function()
 	-- The cards and the side panel, as tall as the screen has room for
 	-- under the top bar, the coin pill and the X's overhang (the old Index's own room rule)
 	local chipsTaken = if listMode then 0 else chipH + GAP
-	local chrome = s.band + (if Thin.now then padTop else s.pad) + s.pad + rowH + chipsTaken + GAP + allTaken
+	local chrome = s.band
+		+ (if Thin.now then padTop else s.pad)
+		+ s.pad
+		+ rowH
+		+ chipsTaken
+		+ GAP
+		+ allTaken
 	local mainH = math.clamp(
 		math.floor(IndexScrollRules.room(room.Y, scale, chrome)),
 		s.minMain,

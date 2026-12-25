@@ -20,10 +20,7 @@ end
 local function wantPicture(holder, button, what)
 	assert(holder and holder.Visible, `{what}: no picture on the button`)
 	local icon = holder:FindFirstChild("Icon")
-	assert(
-		icon and icon:IsA("ImageLabel") and icon.Image ~= "",
-		`{what}: the picture is not an uploaded image`
-	)
+	assert(icon and icon:IsA("ImageLabel") and icon.Image ~= "", `{what}: the picture is not an uploaded image`)
 	local at, size = holder.AbsolutePosition, holder.AbsoluteSize
 	local b, bs = button.AbsolutePosition, button.AbsoluteSize
 	assert(size.X >= 16 and size.Y >= 16, `{what}: the picture is {size.X} px, too small to read`)
@@ -44,10 +41,7 @@ return {
 				h.flag("showMePic", true)
 				h.UI.showBubble(BubbleRules.asQuick(BubbleRules.get("newSoap"), true, isOn))
 				local button = gui():FindFirstChild("Go", true)
-				assert(
-					button and button.Text == BubbleRules.SHOW_ME,
-					"no Show me button on Suds's card"
-				)
+				assert(button and button.Text == BubbleRules.SHOW_ME, "no Show me button on Suds's card")
 				wantPicture(button:FindFirstChild("Picture"), button, "Show me")
 			end,
 		},
@@ -79,8 +73,7 @@ return {
 				h.flag("giftBoard", true)
 				h.flag("giftTop", true)
 				h.flag("giftAllPic", true)
-				local ladder =
-					UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.PlayGiftLadder")
+				local ladder = UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.PlayGiftLadder")
 				ladder.setShown(true)
 				ladder.set(650, 0)
 				h.UI.open("PlayGifts")
@@ -155,19 +148,13 @@ return {
 					end
 				end
 				assert(any == every, "some Index tabs have a picture and some do not")
-				assert(
-					any or tabs.Cosmetics.AbsoluteSize.X < 150,
-					"the Index tabs are wide and show no pictures"
-				)
+				assert(any or tabs.Cosmetics.AbsoluteSize.X < 150, "the Index tabs are wide and show no pictures")
 				for _, name in if any then { "Cats", "Pets", "Cosmetics" } else {} do
 					local tab = tabs:FindFirstChild(name)
 					wantPicture(tab:FindFirstChild("TabPic", true), tab, `the {name} tab`)
 					local words = tab:FindFirstChild("Name", true)
 					local pic = tab:FindFirstChild("TabPic", true)
-					assert(
-						words.TextBounds.X <= words.AbsoluteSize.X + 1,
-						`the {name} tab's name is cut off`
-					)
+					assert(words.TextBounds.X <= words.AbsoluteSize.X + 1, `the {name} tab's name is cut off`)
 					assert(
 						words.AbsolutePosition.X >= pic.AbsolutePosition.X + pic.AbsoluteSize.X,
 						`the {name} tab's words start under its picture`
