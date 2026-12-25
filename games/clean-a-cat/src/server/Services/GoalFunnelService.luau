@@ -1,8 +1,8 @@
 --!strict
 -- GoalFunnelService (switch goalFunnel, issue 4010): the goals funnel goals_v1 (GoalFunnelRules), once per save. It
 -- only reads: once a second, and once more as the save is written for the last time, it looks at the save's place in
--- its goals (save.guide, kept by GuideService) and sends the steps that are due. No fields: Creator Hub's own platform
--- filter gives the device, and no name goes out. Sends nothing with the switch off.
+-- its goals (save.guide, kept by GuideService) and sends the steps that are due. Creator Hub's own platform
+-- filter gives the device, and no name goes out; the only field is the ad campaign's word (adWord, issue 4363). Sends nothing with the switch off.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -40,7 +40,8 @@ local function check(player: Player, save: SaveSchema.Save)
 	end
 	local funnel, steps = GoalFunnelRules.plan(LiveFlags.isOn) -- (shampooEarly) goals_v2
 	for _, step in GoalFunnelRules.due(save.funnel, at, shown, LiveFlags.isOn) do
-		Telemetry.funnelStep(player, funnel, step, steps[step].name)
+		local fields = Telemetry.adFields(player, {})
+		Telemetry.funnelStep(player, funnel, step, steps[step].name, fields)
 	end
 	if save.funnel[GoalFunnelRules.key(1, funnel)] then
 		lastAt[player] = at

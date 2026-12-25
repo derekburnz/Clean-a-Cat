@@ -1,0 +1,1 @@
+- Which ad campaign a new player came from (switch `adWord`, issue 4363): `src/shared/AdWordRules.luau` (spec `tests/specs/AdWordRules.spec.luau`), read in `Telemetry.adFields`, sent by `FunnelService.luau` and `GoalFunnelService.luau`.

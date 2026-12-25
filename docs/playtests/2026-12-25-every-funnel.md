@@ -6,7 +6,7 @@ Issue 4484, read on the morning of 2026-12-25 (about nine hours after the ads st
 
 - **The big loss is before minute five, not later.** Most who leave go in minutes one to three (issue 4483 owns those minutes).
 - **One thing after that is really broken: the Winter Bells booth.** Its short intro waited while any cat stood at the counter, and one nearly always does, so it almost never played. Fixed behind the switch `introDoorCat` (issue 4485).
-- **Those who stay keep pace.** Half of the players still there at five minutes had hired Jo, about when our scripted play test gets there.
+- **Those who stay keep pace.** At least half as many players have hired Jo as have played five minutes, about when our scripted play test gets there. Some may have hired him later than that: the funnels compare counts, not the same players.
 - **After ten minutes there are too few players to judge.** The sections marked "few players" are hints, not findings.
 
 ## Funnel by funnel
