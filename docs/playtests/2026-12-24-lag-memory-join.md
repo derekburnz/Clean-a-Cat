@@ -38,4 +38,4 @@ The publish before it (51721469122) had the same code with the switches still of
 3. The join: the `JoinTimes:` line in the F9 console, before and after PR 4371.
 
 ## Could still go
-About 3,600 parts of town props and 1,000 of townsfolk are probably only copied by the server too, about a sixth of what is left. Whether a client script uses one of them has not been checked, and a miss would leave a stand empty, so it is not part of this change.
+About 3,600 parts of the town square's stands, boards and their snow are also placed by the server only (read): issue #4393. The jointed townsfolk (about 560 parts) are a fallback for the flat ones and are drawn by the phone if a flat one is missing, so they stay.
