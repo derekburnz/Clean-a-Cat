@@ -52,7 +52,10 @@ function OpenAllRules.group(kinds: { string }, owned: { [string]: boolean }): { 
 end
 
 local function whole(raw: unknown): number
-	return if type(raw) == "number" and raw == raw and raw > 0 and raw < math.huge
+	return if type(raw) == "number"
+			and raw == raw
+			and raw > 0
+			and raw < math.huge
 		then math.floor(raw)
 		else 0
 end

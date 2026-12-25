@@ -21,8 +21,7 @@ local function onOpenAll(player: Player)
 		return
 	end
 	local pets, opened = PetService.openAll(player, OpenAllRules.MAX)
-	local decor, coins, decorOpened =
-		DecorCrateService.openAll(player, OpenAllRules.MAX - opened)
+	local decor, coins, decorOpened = DecorCrateService.openAll(player, OpenAllRules.MAX - opened)
 	opened += decorOpened
 	if opened == 0 then
 		return

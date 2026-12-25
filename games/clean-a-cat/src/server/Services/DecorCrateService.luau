@@ -114,15 +114,7 @@ end
 local function payCoins(player: Player, save: any, coins: number)
 	save.coins += coins
 	WalletService.show(player)
-	Telemetry.economy(
-		player,
-		"coins",
-		"source",
-		coins,
-		save.coins,
-		"Gameplay",
-		"decor_crate"
-	)
+	Telemetry.economy(player, "coins", "source", coins, save.coins, "Gameplay", "decor_crate")
 end
 
 -- The Decor Crates `player` holds, 0 with the switch off.
