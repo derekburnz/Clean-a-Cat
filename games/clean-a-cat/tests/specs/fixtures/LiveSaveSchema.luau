@@ -1,6 +1,6 @@
 --!strict
 -- FIXTURE, not game code: src/shared/SaveSchema.luau as the build on live has it.
--- Live build: 90546232c1542439dc95de1b63d50102a07cb232
+-- Live build: 29f311309eab839d3128b05d8b659621f406598d
 -- Written by tools/live-save-fixture.sh; never edit by hand. tests/specs/SaveCompat.spec.luau reads it.
 -- SaveSchema: what one player's save holds, and how an old save is brought up to date. Pure (no Roblox services),
 -- so tests/specs/SaveSchema.spec.luau checks it.
@@ -161,6 +161,9 @@ export type Save = {
 	pets: { Pet }, -- every pet owned, doubles too, until three fuse
 	nextPetId: number,
 	crates: { [string]: number }, -- unopened crates by kind ("normal", "good")
+	boughtCrates: number?, -- (issue 4369) how many of the unopened Bubble Crates (kind "normal") were bought with Robux, so a
+	-- reset keeps them (ResetRules). May be more than are held: read with CrateRules.boughtHeld. Not in a new save; nil
+	-- until the first buy.
 	quests: Quests,
 	checkin: CheckIn,
 	eventWashes: { [string]: number }, -- (switch liveEvents, issue 1399) hand washes during each freeBow live event,
