@@ -13,6 +13,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local ArrowGateRules = require(Shared:WaitForChild("ArrowGateRules"))
 local ArrowHoldRules = require(Shared:WaitForChild("ArrowHoldRules"))
 local BuildArrowRules = require(Shared:WaitForChild("BuildArrowRules"))
 local BuildViewRules = require(Shared:WaitForChild("BuildViewRules"))
@@ -45,6 +46,7 @@ local Guide = {
 	-- (switch goArrow, issue 2640) the yellow arrow, and the windows whose buttons it points at
 	Arrow = require(Client:WaitForChild("UI"):WaitForChild("GuideArrow")),
 	Build = require(Client:WaitForChild("UI"):WaitForChild("BuildWindow")),
+	Do = require(Client:WaitForChild("UI"):WaitForChild("GoalDo")), -- (arrowGate)
 	Pets = require(Client:WaitForChild("UI"):WaitForChild("PetsWindow")),
 	Tabs = require(Client:WaitForChild("UI"):WaitForChild("WindowTabs")), -- (tabArrow) the tab a window without a HUD button is
 	-- (switch shelfPages, issue 4290) the Crates window, and when a crate goal's arrow leads through it
@@ -230,7 +232,7 @@ local readyLit: GuiObject? = nil
 -- Takes the goal's arrow away; the ready build's own arrow, up while a goal's waits for coins, stays.
 local function dropArrow()
 	if readyLit == nil or Guide.Arrow.pointed() ~= readyLit then
-		Guide.Arrow.point(nil, "goal")
+		Guide.Arrow.clear("goal")
 	end
 end
 
@@ -348,6 +350,24 @@ local function tabWay(window: string): GuiObject?
 	return if button and button.Visible then button else nil
 end
 
+-- Whether goal `id`'s arrow waits: no coins for it yet (goAfford), or nothing to do in its window now (arrowGate).
+local function goalWaits(id: string): boolean
+	return GoAffordRules.waits(id, attribute, Guide.Build.rowShort, LiveFlags.isOn)
+		or Guide.Do.waits(id)
+end
+
+-- (arrowGate) The two answers of any arrow for the goal at `at`: `can` as given, done once the goal moved on or waits
+-- for Claim.
+local function goalWhy(at: unknown, can: () -> boolean): ArrowGateRules.Why
+	return {
+		can = can,
+		done = function(): boolean
+			return player:GetAttribute(GuideRules.AT_ATTRIBUTE) ~= at
+				or player:GetAttribute(GuideRules.READY_ATTRIBUTE) == true
+		end,
+	}
+end
+
 local function checkGuide()
 	local g = guided
 	if g == nil then
@@ -393,7 +413,8 @@ local function checkGuide()
 		return
 	end
 	-- (goAfford, issue 4295) no arrow at something the player cannot pay for yet; its time starts once they can
-	if GoAffordRules.waits(g.id, attribute, Guide.Build.rowShort, LiveFlags.isOn) then
+	-- (arrowGate, issue 4607) nor at a locked row, a gift not ready, a menu with nothing to claim, give or fuse
+	if goalWaits(g.id) then
 		g.untilAt = math.max(g.untilAt, os.clock() + GuideViewRules.ARROW_SECONDS)
 		if not g.waits then
 			g.waits = true
@@ -402,10 +423,13 @@ local function checkGuide()
 		return
 	end
 	g.waits = false
+	local why = goalWhy(g.at, function(): boolean
+		return not goalWaits(g.id)
+	end)
 	-- (shelfPages) a held crate: the arrow leads through the crate windows to its Open
 	local lit: GuiObject? = if crateLeads(g.id) then crateSpot() else nil
 	if lit then
-		Guide.Arrow.point(lit, "goal")
+		Guide.Arrow.point(lit, "goal", why)
 		return
 	end
 	if UI.isOpen(g.window) then
@@ -419,7 +443,7 @@ local function checkGuide()
 	else
 		lit = tabWay(g.window)
 	end
-	Guide.Arrow.point(lit, "goal")
+	Guide.Arrow.point(lit, "goal", why)
 end
 
 -- (switch hireLead, issue 3798) On a hire a helper step the goal arrow guides by itself, as a Go would but with no
@@ -511,13 +535,19 @@ local function checkReady()
 		return
 	end
 	if free then
-		Guide.Arrow.point(lit, "ready")
+		Guide.Arrow.point(
+			lit,
+			"ready",
+			ArrowGateRules.during(function(): boolean
+				return Guide.Build.readyRow() ~= nil
+			end)
+		)
 		readyLit = lit
 	else
 		-- (arrowHold) a goal with nothing to light no longer clears this arrow, so it goes here (refused when another
 		-- guide has taken it since)
 		if LiveFlags.isOn(ArrowHoldRules.FLAG) then
-			Guide.Arrow.point(nil, "ready")
+			Guide.Arrow.clear("ready")
 		end
 		readyLit = nil
 	end
@@ -563,7 +593,18 @@ local function lineShow(phase: GoTubRules.Phase)
 		return
 	end
 	line.phase, line.spot = phase, spot
-	FloorTrail.show(spot, nil, true)
+	FloorTrail.show(
+		spot,
+		ArrowGateRules.during(function(): boolean
+			local arms = player:GetAttribute(CarryRules.ATTRIBUTE) == CarryRules.ARMS
+			if phase == GoTubRules.TUB then
+				return arms
+			end
+			return not arms and QuestArrowRules.goMayPoint(attribute, LiveFlags.isOn)
+		end),
+		nil,
+		true
+	)
 	if phase == GoTubRules.CAT then
 		local mine = trailToken
 		task.delay(GuideViewRules.GO_SECONDS, function()
@@ -713,14 +754,29 @@ function go(id: string?)
 	local mine = trailToken
 	-- (switch goalSlim, issue 2623) a slight line, and the small arrow over the first cat on the counter rather than
 	-- the customer's feet
-	FloorTrail.show(spot, nil, true)
+	local shown: GoGoneRules.Shown = {
+		spot = spot,
+		gift = where.spot == "gift",
+		at = player:GetAttribute(GuideRules.AT_ATTRIBUTE),
+	}
+	FloorTrail.show(spot, {
+		can = function(): boolean
+			-- the goal still leads here (a crate got at the stand leads on to its window), and the place is there
+			return whereFor(id).spot == where.spot and place(where.spot) ~= nil
+		end,
+		done = function(): boolean
+			return GoGoneRules.gone(
+				true,
+				shown,
+				player:GetAttribute(GuideRules.AT_ATTRIBUTE),
+				player:GetAttribute(GuideRules.READY_ATTRIBUTE),
+				player:GetAttribute(GoalVarietyRules.GIFT_ATTRIBUTE)
+			)
+		end,
+	}, nil, true)
 	-- (goGone) remembered, so the arrow goes in the same moment the goal is done or the gift is picked up
 	if LiveFlags.isOn(GoGoneRules.FLAG) then
-		spotGo = {
-			spot = spot,
-			gift = where.spot == "gift",
-			at = player:GetAttribute(GuideRules.AT_ATTRIBUTE),
-		}
+		spotGo = shown
 		if not spotHooked then
 			spotHooked = true
 			for _, name in
@@ -774,6 +830,7 @@ end
 
 function GuideController.Init(controllers: { [string]: any })
 	carry = controllers.CarryController
+	Guide.Do.use(controllers.IndexController)
 end
 
 function GuideController.Start()

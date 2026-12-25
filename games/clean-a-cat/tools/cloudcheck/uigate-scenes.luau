@@ -6811,6 +6811,15 @@ local function stuckShow(withButton)
 				picture = GuideViewRules.pictureOf(line, function()
 					return true
 				end),
+			},
+			-- (arrowGate, issue 4607) its two answers: here the goal is always there to do
+			{
+				can = function()
+					return true
+				end,
+				done = function()
+					return false
+				end,
 			}
 		)
 	end

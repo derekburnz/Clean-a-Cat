@@ -56,7 +56,14 @@ function ClaimPointController.check()
 		return
 	end
 	if mine ~= nil or (want ~= nil and pointed == nil) then
-		Arrow.point(want, "claim")
+		Arrow.point(want, "claim", {
+			can = function(): boolean
+				return UI.claimButton() ~= nil
+			end,
+			done = function(): boolean
+				return not ClaimPointRules.first(player:GetAttribute(GuideRules.AT_ATTRIBUTE))
+			end,
+		})
 		mine = want
 	end
 end

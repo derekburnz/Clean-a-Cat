@@ -13,6 +13,7 @@ ALWAYS
 - Never 2 threads on the same files.
 - Every PR: Review-QA passes, then auto merge to dev.
 - Checks passed: push to live without asking.
+- Fix merged AND checked working: close its issue, then resolve its thread. Not checked yet: keep both open.
 - Model: Fable or Opus 5.6, high effort or above. Fable is out until it resets: use Opus 5.6.
 
 NEVER
@@ -24,4 +25,4 @@ DEREK ONLY: store uploads and settings, keys, ad budgets, OK on public posts.
 
 REPORTING
 - Derek reads only the coordinator chat: few bullets, max 1 sentence each.
-- Threads: 1 short end report to the coordinator, resolve once the PR is merged.
+- Threads: 1 short end report to the coordinator.
