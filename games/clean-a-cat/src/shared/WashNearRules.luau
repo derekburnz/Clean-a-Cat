@@ -87,7 +87,9 @@ function WashNearRules.fill(boxHeight: number, fov: number, viewport: Vector2): 
 	local steps = math.round((WashNearRules.FILL - least) / WashNearRules.STEP)
 	for step = steps, 1, -1 do
 		local fill = least + step * WashNearRules.STEP
-		if WashNearRules.holds(WashScreenRules.frontDistance(boxHeight, fov, fill), fov, viewport) then
+		if
+			WashNearRules.holds(WashScreenRules.frontDistance(boxHeight, fov, fill), fov, viewport)
+		then
 			return fill
 		end
 	end
@@ -130,12 +132,7 @@ function WashNearRules.photoSpot(
 			local at = Vector3.new(side * out, spot.Y, spot.Z + back * WashNearRules.BACK_STEP)
 			local foot = PhotoSpotRules.toWorld(tub, at)
 			local rect = WashNearRules.bodyRect(tub, foot, eye, fov, viewport)
-			if
-				rect
-				and rect.x1 >= inside
-				and rect.x2 <= viewport.X - inside
-				and rect.y2 <= low
-			then
+			if rect and rect.x1 >= inside and rect.x2 <= viewport.X - inside and rect.y2 <= low then
 				return foot
 			end
 		end

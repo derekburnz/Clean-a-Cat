@@ -952,13 +952,8 @@ local function photoFoot(v: { cat: Cat? }, tub: CFrame): CFrame
 	local eye = WashView.shot()
 	if eye and WashView.near() then
 		local near = require(Shared:WaitForChild("WashNearRules")) :: any
-		local spot: Vector3? = near.photoSpot(
-			tub,
-			photoSpot().Position,
-			eye,
-			camera.FieldOfView,
-			camera.ViewportSize
-		)
+		local spot: Vector3? =
+			near.photoSpot(tub, photoSpot().Position, eye, camera.FieldOfView, camera.ViewportSize)
 		if spot then
 			return CFrame.new(spot) * tub.Rotation
 		end

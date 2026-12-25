@@ -137,8 +137,7 @@ local function check(stage, meter, photo)
 					for _, stand in { -1.25, 0, 1.25 } do
 						local at = tub
 							* CFrame.new(-(4.4 + stand * 0.866), 2.7, -(0.6 + stand * 0.5))
-						local rect =
-							PhotoSpotRules.rectOf(eye, FOV, size, at.Position, tub, BOW)
+						local rect = PhotoSpotRules.rectOf(eye, FOV, size, at.Position, tub, BOW)
 						if rect == nil or rect.x2 > size.X or rect.y2 > size.Y then
 							error(`{name}: the table's stand at {stand} is off the screen`, 0)
 						end

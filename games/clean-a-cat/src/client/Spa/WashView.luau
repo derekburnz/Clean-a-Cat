@@ -204,8 +204,7 @@ local function shotFor(where: CFrame, cat: Model?): CFrame
 			else nil
 		local drop = if fill then WashNearRules.drop(fill) else nil
 		local distance = WashScreenRules.frontDistance(size.Y, fov, fill)
-		local look = box.Position
-			+ Vector3.yAxis * WashScreenRules.frontLookUp(distance, fov, drop)
+		local look = box.Position + Vector3.yAxis * WashScreenRules.frontLookUp(distance, fov, drop)
 		local from = WashScreenRules.frontFrom(look, facingOf(cat, where), distance, eyeHeight(cat))
 		-- (switch toolTableRight, issue 2599) the tool table stands on the cat's right: on a narrow screen the shot
 		-- slides right just enough that its far end stays on the screen (BowTableRules.rightPan; none on 16:9)

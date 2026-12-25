@@ -55,8 +55,7 @@ return function()
 			if fill then WashNearRules.drop(fill) else nil
 		)
 		local look = Vector3.new(0, SEAT + height / 2 + up, 0)
-		local from =
-			WashScreenRules.frontFrom(look, Vector3.new(0, 0, -1), distance, SEAT + EYES)
+		local from = WashScreenRules.frontFrom(look, Vector3.new(0, 0, -1), distance, SEAT + EYES)
 		local pan = if fill then WashNearRules.pan(math.abs(from.Z), FOV, viewport) else 0
 		return frame(from - Vector3.new(pan, 0, 0), look - from)
 	end
