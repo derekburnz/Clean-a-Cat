@@ -90,6 +90,77 @@ local function tell(player: Player, prize: string, pool: { string }, text: strin
 	end
 end
 
+-- Opens one held crate: the piece it built, or COINS with every piece built (the caller pays), and the pieces it could
+-- give. Nil with none held or a build that failed, the crate back in the save.
+local function openOne(player: Player, save: any): (string?, { string })
+	local held = DecorCrateRules.clean(save.decorCrates)
+	if held <= 0 then
+		return nil, {}
+	end
+	save.decorCrates = held - 1 -- the crate leaves first
+	local pool = DecorCrateService.pool(player)
+	local piece = TownStallRules.decorPick(pool, rng:NextNumber())
+	if piece == nil then
+		return DecorCrateRules.COINS, pool
+	end
+	if not DecorCrateService.build(player, piece) then
+		save.decorCrates = held
+		return nil, pool
+	end
+	Telemetry.event(player, "decor_crate_open", 1, { piece })
+	return piece, pool
+end
+
+local function payCoins(player: Player, save: any, coins: number)
+	save.coins += coins
+	WalletService.show(player)
+	Telemetry.economy(
+		player,
+		"coins",
+		"source",
+		coins,
+		save.coins,
+		"Gameplay",
+		"decor_crate"
+	)
+end
+
+-- The Decor Crates `player` holds, 0 with the switch off.
+function DecorCrateService.held(player: Player): number
+	local save = DataService.get(player) :: any
+	return if save and DecorCrateService.on() then DecorCrateRules.clean(save.decorCrates) else 0
+end
+
+-- (crateOpenAll, issue 4589) Opens up to `most` of the Decor Crates `player` holds. Returns the pieces built, the coins
+-- paid and how many were opened. OpenAllService tells the player, in one summary.
+function DecorCrateService.openAll(player: Player, most: number): ({ string }, number, number)
+	local save = DataService.get(player) :: any
+	local pieces: { string } = {}
+	local coins, opened = 0, 0
+	if save == nil or not DecorCrateService.on() then
+		return pieces, coins, opened
+	end
+	while opened < most do
+		local prize = openOne(player, save)
+		if prize == nil then
+			break
+		end
+		opened += 1
+		if prize == DecorCrateRules.COINS then
+			coins += DecorCrateRules.REFUND
+		else
+			table.insert(pieces, prize)
+		end
+	end
+	if coins > 0 then
+		payCoins(player, save, coins)
+	end
+	if opened > 0 then
+		show(player)
+	end
+	return pieces, coins, opened
+end
+
 local function onOpen(player: Player)
 	if not DecorCrateService.on() then
 		return
@@ -98,26 +169,13 @@ local function onOpen(player: Player)
 	if save == nil then
 		return
 	end
-	local held = DecorCrateRules.clean(save.decorCrates)
-	if held <= 0 then
+	local piece, pool = openOne(player, save)
+	if piece == nil then
 		show(player)
 		return
 	end
-	save.decorCrates = held - 1 -- the crate leaves first
-	local pool = DecorCrateService.pool(player)
-	local piece = TownStallRules.decorPick(pool, rng:NextNumber())
-	if piece == nil then
-		save.coins += DecorCrateRules.REFUND
-		WalletService.show(player)
-		Telemetry.economy(
-			player,
-			"coins",
-			"source",
-			DecorCrateRules.REFUND,
-			save.coins,
-			"Gameplay",
-			"decor_crate"
-		)
+	if piece == DecorCrateRules.COINS then
+		payCoins(player, save, DecorCrateRules.REFUND)
 		tell(
 			player,
 			DecorCrateRules.COINS,
@@ -127,12 +185,6 @@ local function onOpen(player: Player)
 		show(player)
 		return
 	end
-	if not DecorCrateService.build(player, piece) then
-		save.decorCrates = held
-		show(player)
-		return
-	end
-	Telemetry.event(player, "decor_crate_open", 1, { piece })
 	local name =
 		TownStallRules.nameOf({ slot = "s2", id = piece, price = 0, kind = TownStallRules.DECOR })
 	tell(player, piece, pool, `{name} is in your spa!`)
