@@ -396,7 +396,13 @@ local function waitingOwner(player: Player, id: string): Vector3?
 			if plot then plot:FindFirstChild(CatalogueRules.FOLDER) else nil
 		)
 	end
-	return HelperReturnRules.ownerAt(spot, spotAt, seats, if facing then facing.LookVector else nil)
+	return HelperReturnRules.ownerAt(
+		spot,
+		spotAt,
+		seats,
+		if facing then facing.LookVector else nil,
+		LiveFlags.isOn(WaitAreaRules.APART_FLAG)
+	)
 end
 
 -- (switch helperHandOver) The owner's device says which waiting place the customer of helper `id` took: 1 and up,
@@ -549,6 +555,7 @@ local function onHire(player: Player, rawId: unknown)
 	if id == nil then
 		return
 	end
+	Telemetry.hook(player, "hire_asked") -- (onboardingV4, issue 4601) a Hire tap, also one with too few coins
 	local ok, reason = WorkerRules.canHire(save, id, LiveFlags.isOn)
 	if not ok then
 		NetService.notice(player, reason or "Can't hire yet", "warning")

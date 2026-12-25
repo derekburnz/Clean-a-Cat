@@ -1,0 +1,1 @@
+- The "2 builders" offer at the end of the Build window's tabs (switch `offerFits`, issue 4583): `drawOfferPill` in `src/client/UI/BuildWindow.luau`, shown by `BuildViewRules.busyOffer`; gate scenes `uigate-scenes/OfferFits.luau`.

@@ -461,7 +461,9 @@ local function redraw()
 		then UDim2.fromOffset(HUD.POLISH_COIN.icon, HUD.POLISH_COIN.icon)
 		else UDim2.fromOffset(s.coinIcon, s.coinIcon)
 	local coinSize = if slim then HUD.POLISH_COIN.text else s.coinText
-	if TextRoom.holds(p.coinText) then
+	local held = TextRoom.holds(p.coinText)
+	p.coinText:SetAttribute(TextRoom.KEPT, if held then true else nil)
+	if held then
 		-- (bigTextTrue) its outline does not grow either; at once, not when TextRoom looks: the 2x coins offer stands
 		-- beside the pill at the width it has now
 		coinSize = Kit.keepText(coinSize)

@@ -25,7 +25,7 @@ Rokit installs the exact tool versions pinned in `rokit.toml`, so your PC and CI
 Rojo copies the files under `games/clean-a-cat/src` into Studio's tree as you save them.
 1. `rojo plugin install` adds the Rojo plugin to Studio.
 2. In `games/clean-a-cat` run `rojo serve`, then press Connect in the Studio plugin.
-3. To make a local place file instead: `rojo build default.project.json -o dev.rbxl` and open it. Never save over the published place from a local build.
+3. To make a local place file instead: `rojo build studio.project.json -o dev.rbxl` and open it. Never save over the published place from a local build.
 
 ## 6. The check gate
 In `games/clean-a-cat` run `./check.ps1` (PowerShell) or `./check.sh` (Git Bash). All four checks must pass before a pull request. The first run downloads the Roblox API types.

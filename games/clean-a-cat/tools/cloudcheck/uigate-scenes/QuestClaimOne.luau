@@ -83,6 +83,7 @@ local function open(tab, ready)
 	h.flag("questClaimRow", true)
 	h.flag("questClaimOne", true)
 	h.flag("questTight", true)
+	h.flag("questTabPics", true) -- as on dev: the pills keep a set width, so Claim all fits at Roblox's largest text
 	local QuestViewRules = h.UIShim.require("ReplicatedStorage.Shared.QuestViewRules")
 	h.UI.setQuests(
 		QuestViewRules.clean({

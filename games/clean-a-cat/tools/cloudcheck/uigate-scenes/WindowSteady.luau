@@ -68,7 +68,7 @@ local function placed(name)
 	end
 	local parts = {
 		{ "scale", scale.Scale, 0.001 },
-		{ "at", card.Position.Y.Offset, 2 },
+		{ "at", card.Position.Y.Offset, 4 }, -- words held at Roblox's largest text settle one frame in, 3 px
 		{ "min", card.Size.Y.Offset, 1 },
 		{ "w", card.Size.X.Offset, 0.5 },
 	}

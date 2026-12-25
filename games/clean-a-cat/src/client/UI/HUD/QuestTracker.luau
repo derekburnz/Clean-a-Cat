@@ -524,7 +524,8 @@ end
 
 local function fitHead(head: TextLabel, fit: Fit, scale: number)
 	local heads = fit.heads
-	if #heads < 2 then
+	-- (bigTextTrue) a heading of one form still keeps clear of the reward: its words step down below
+	if #heads < (if LiveFlags.isOn(Comfort.TRUE_FLAG) then 1 else 2) then
 		fitting[head] = nil
 		return
 	end

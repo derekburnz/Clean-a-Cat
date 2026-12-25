@@ -28,6 +28,8 @@ local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local ArrowGateRules = require(Shared:WaitForChild("ArrowGateRules"))
+local CounterRules = require(Shared:WaitForChild("CounterRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
 local TrailRules = require(Shared:WaitForChild("TrailRules"))
@@ -91,6 +93,8 @@ local stepping: RBXScriptConnection? = nil
 local line: TrailLine.Handle? = nil -- the guide line drawn now (trailLine)
 local bent: TrailLine.LineHandle? = nil -- (trailDoor) the guide line through the doorway, in place of `line`
 local bentAt = 0 -- os.clock() of its last draw
+local shownWhy: ArrowGateRules.Why? = nil -- (arrowGate) can the player do it now, is it done
+local stays: ((now: number) -> boolean)? = nil -- (arrowGate) whether the trail shown may stay
 local shownPlain = false -- shown with `plain` (no goal marks), kept for a re-show on a switch change
 local soft = false -- (goalSlim) a goal's Go: the slim line and the small arrow over the spot, no floor ring
 local goal = false -- the spot is marked the goalArrow way (big arrow, bigger ring, both looks)
@@ -239,15 +243,45 @@ local function doorway(from: Vector3, to: Vector3): Vector3?
 	return WalkRules.doorVia(from, to, door.Position, door.LookVector)
 end
 
+-- (trailShort) Where the counter's open end is on plot `slot` now, in the plot's own axes. The wall counter
+-- (counterWall) is as long as the places the player has bought: the server takes the others out of the plot
+-- (CounterGrowService). Its model is looked up once a plot, its places each time.
+local wallCounter: { plot: Model, model: Instance }? = nil
+
+local function barEnd(slot: number): number
+	local plot = if SpaLayout.counterWall() then SpaLayout.plotModel(slot) else nil
+	if plot == nil then
+		return TrailRules.BAR_END_X
+	end
+	local known = wallCounter
+	if known == nil or known.plot ~= plot or known.model.Parent == nil then
+		local model = plot:FindFirstChild(SpaLayout.COUNTER_WALL_ASSET)
+		if model == nil then
+			return TrailRules.BAR_END_X
+		end
+		known = { plot = plot, model = model }
+		wallCounter = known
+	end
+	local places = 0
+	for _, piece in (known :: { plot: Model, model: Instance }).model:GetChildren() do
+		places = math.max(places, CounterRules.pieceOf(piece.Name) or 0)
+	end
+	return if places > 0 then TrailRules.wallBarEnd(places) else TrailRules.BAR_END_X
+end
+
 -- The corners of the way from `from` to `to`: the feet first, the spot last. With trailRound in the walk-in spa
--- through the doorway and round the counter (TrailRules.route, in the plot's own axes); else through the doorway alone
--- (trailDoor) when the front wall is in the way. The second value is true with trailRound's floor rules.
+-- through the doorway and round the counter (TrailRules.route, in the plot's own axes; with trailShort TrailRules.shortWay,
+-- which knows the back door too); else through the doorway alone (trailDoor) when the front wall is in the way. The second value is true with trailRound's floor rules.
 local function corners(from: Vector3, to: Vector3): ({ Vector3 }, boolean)
 	local slot = if SpaLayout.inside() then SpaLayout.slotOf(Players.LocalPlayer) else nil
 	if slot and LiveFlags.isOn(FloorTrail.ROUND_FLAG) then
 		local frame = SpaLayout.slotFrame(slot)
 		local out: { Vector3 } = {}
-		for i, p in TrailRules.route(frame:PointToObjectSpace(from), frame:PointToObjectSpace(to)) do
+		local a, b = frame:PointToObjectSpace(from), frame:PointToObjectSpace(to)
+		local way: { Vector3 } = if LiveFlags.isOn(TrailRules.SHORT_FLAG)
+			then TrailRules.shortWay(a, b, barEnd(slot))
+			else TrailRules.route(a, b)
+		for i, p in way do
 			local world = frame:PointToWorldSpace(p)
 			-- the ends stay exactly where they were; the corners take the feet's height
 			out[i] = if i == 1 then from else Vector3.new(world.X, from.Y, world.Z)
@@ -439,6 +473,27 @@ function FloorTrail.hide()
 	folder, ring, marker, arrows = nil, nil, nil, {}
 	goal = false
 	soft = false
+	shownWhy, stays = nil, nil
+end
+
+-- (arrowGate, issue 4607) Takes the trail away only while it still leads to `mine`: several guides share the one
+-- trail, and one that ended took away another's. With the switch off it goes whoever showed it, as before.
+function FloorTrail.hideOwn(mine: Vector3?)
+	if not LiveFlags.isOn(ArrowGateRules.FLAG) or (mine ~= nil and spot == mine) then
+		FloorTrail.hide()
+	end
+end
+
+-- One frame: gone when its Why says so, else drawn by `drawn`.
+local function step(drawn: (dt: number) -> ()): (dt: number) -> ()
+	return function(dt: number)
+		local may = stays
+		if may ~= nil and not may(os.clock()) then
+			FloorTrail.hide()
+			return
+		end
+		drawn(dt)
+	end
 end
 
 -- The ring and the arrow that mark the spot, in folder `f`.
@@ -474,16 +529,21 @@ local function markSpot(f: Folder, target: Vector3)
 	ring, marker = r, gui
 end
 
+-- `why`: can the player do it now, is it done (ArrowGateRules): the trail goes by itself the moment either says so.
 -- `plain`: never the goalArrow marks (the opening's box has Motion-FX's own arrow, switch boxArrow, issue 1226).
 -- `slim` (switch goalSlim, issue 2623): a goal's Go, a slight line and the small arrow over the spot (the first cat
 -- on the counter), with no floor ring.
-function FloorTrail.show(target: Vector3, plain: boolean?, slim: boolean?)
+function FloorTrail.show(target: Vector3, why: ArrowGateRules.Why, plain: boolean?, slim: boolean?)
 	FloorTrail.hide()
+	if not ArrowGateRules.may(why, LiveFlags.isOn) then
+		return
+	end
 	local wantLine = LiveFlags.isOn(FloorTrail.LINE_FLAG)
 	if not (LiveFlags.isOn(FloorTrail.FLAG) or wantLine) then
 		return
 	end
 	spot = target
+	shownWhy, stays = why, ArrowGateRules.watch(why, LiveFlags.isOn)
 	goal = LiveFlags.isOn(FloorTrail.GOAL_FLAG) and plain ~= true
 	shownPlain = plain == true
 	soft = slim == true and LiveFlags.isOn(FloorTrail.SLIM_FLAG)
@@ -496,7 +556,7 @@ function FloorTrail.show(target: Vector3, plain: boolean?, slim: boolean?)
 		end
 		f.Parent = Workspace
 		folder = f
-		stepping = RunService.RenderStepped:Connect(drawLine)
+		stepping = RunService.RenderStepped:Connect(step(drawLine))
 		drawLine(0)
 		return
 	end
@@ -505,7 +565,7 @@ function FloorTrail.show(target: Vector3, plain: boolean?, slim: boolean?)
 	markSpot(f, target)
 	f.Parent = Workspace
 	folder = f
-	stepping = RunService.RenderStepped:Connect(draw)
+	stepping = RunService.RenderStepped:Connect(step(draw))
 	draw(0)
 end
 
@@ -514,8 +574,11 @@ local function onSwitch()
 	if target == nil then
 		return
 	end
+	local why = shownWhy or ArrowGateRules.during(function(): boolean
+		return false
+	end)
 	if LiveFlags.isOn(FloorTrail.FLAG) or LiveFlags.isOn(FloorTrail.LINE_FLAG) then
-		FloorTrail.show(target, shownPlain, soft) -- the other look, the same spot
+		FloorTrail.show(target, why, shownPlain, soft) -- the other look, the same spot
 	else
 		FloorTrail.hide()
 	end

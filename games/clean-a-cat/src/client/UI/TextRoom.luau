@@ -25,6 +25,7 @@ local TextInkPlugs = require(script.Parent:WaitForChild("TextInkPlugs"))
 local TextRoom = {}
 
 TextRoom.FLAG = "bigTextMenus"
+TextRoom.KEPT = "TextKept" -- the attribute of held words of any size that their window already wrote with Kit.keepText
 
 local STEPS = 4 -- sizes tried between the player's size and the normal one
 local SETTLE = 0.15 -- seconds: a box that is still changing size (a window popping open) is looked at once it rests
@@ -167,7 +168,7 @@ local function fit(words: Words, entry: Entry)
 	local least = Kit.sized(entry.base, by)
 	entry.box = words.AbsoluteSize
 	local held = not words.TextScaled and TextRoom.holds(words)
-	if held and entry.base * by < KEPT then
+	if held and (entry.base * by < KEPT or words:GetAttribute(TextRoom.KEPT)) then
 		-- the window already took the added px off (Kit.keepText): once is enough
 		cap(words, nil)
 		write(words, entry, entry.base)

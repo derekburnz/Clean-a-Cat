@@ -4,10 +4,12 @@
 -- button". Drawn from plain frames (a stem and a turned square for the head) in the hint yellow with the warm berry
 -- brown edge, so it needs no upload, draws at every graphics level and over everything. Client only, cosmetic.
 --
---   TapArrow.make(px, adornee, lift) -> BillboardGui   an arrow `px` pixels tall whose point is `lift` studs over
---                                                      the adornee's middle; the caller parents it and destroys it
+--   TapArrow.make(px, adornee, lift, why) -> BillboardGui   an arrow `px` pixels tall whose point is `lift` studs
+--                                                      over the adornee's middle; the caller parents it and destroys
+--                                                      it. `why`: can it be done now, is it done (ArrowGateRules)
 --   TapArrow.bob(gui, lift, by)                        moves the point to `lift + by` studs over the middle
---   TapArrow.mayShow() -> boolean                      (tapArrow) false while the player is out of the wash view
+--   TapArrow.mayShow(gui) -> boolean                   (tapArrow) false while the player is out of the wash view, and
+--                                                      (arrowGate) once the arrow's `why` says so
 --
 -- (switch tapArrow, issue 3918; Derek, 2026-12-22: "floating arrow staying in tub i think from the bow tutorial arrow
 -- make the arrow better and actually dissapear when step or wash is done/give up on", then "same with fixing camera
@@ -16,7 +18,9 @@
 -- takes the bow's away with the bow: it used to stay on the hidden bow when the step ended with no drag (Give up).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local LiveFlags = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LiveFlags"))
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local ArrowGateRules = require(Shared:WaitForChild("ArrowGateRules"))
+local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 
 local TapArrow = {}
 
@@ -27,6 +31,9 @@ local VIEW_FLAG = "washView" -- ScrubController's: every cat in the tub is washe
 
 TapArrow.FILL = Color3.fromRGB(255, 214, 51) -- the hints' yellow (Spa/BowGuide, Spa/BowTable)
 TapArrow.INK = Color3.fromHex("662E37") -- warm berry brown (warmTheme)
+
+-- (arrowGate) each arrow's Why, for as long as the arrow is there
+local whys: { [BillboardGui]: ArrowGateRules.Why } = setmetatable({}, { __mode = "k" }) :: any
 
 local function piece(name: string, parent: Instance, order: number): Frame
 	local frame = Instance.new("Frame")
@@ -43,8 +50,14 @@ local function piece(name: string, parent: Instance, order: number): Frame
 	return frame
 end
 
-function TapArrow.make(px: number, adornee: Instance, lift: number): BillboardGui
+function TapArrow.make(
+	px: number,
+	adornee: Instance,
+	lift: number,
+	why: ArrowGateRules.Why
+): BillboardGui
 	local gui = Instance.new("BillboardGui")
+	whys[gui] = why
 	gui.Name = "PH_TapArrow"
 	gui.Size = UDim2.fromOffset(px, px)
 	gui.AlwaysOnTop = true
@@ -90,7 +103,10 @@ end
 
 -- (tapArrow) An arrow over a wash step's thing shows in the close-up only: a player who walked away, gave the cat up
 -- or finished sees none, whatever is left in the tub.
-function TapArrow.mayShow(): boolean
+function TapArrow.mayShow(gui: BillboardGui): boolean
+	if not ArrowGateRules.may(whys[gui], LiveFlags.isOn) then
+		return false
+	end
 	if not LiveFlags.isOn(TapArrow.FLAG) or not LiveFlags.isOn(VIEW_FLAG) then
 		return true
 	end

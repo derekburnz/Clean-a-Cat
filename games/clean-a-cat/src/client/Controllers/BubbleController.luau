@@ -42,6 +42,7 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local BubbleRules = require(Shared:WaitForChild("BubbleRules"))
+local BuildArrowRules = require(Shared:WaitForChild("BuildArrowRules"))
 local BuildRules = require(Shared:WaitForChild("BuildRules"))
 local CalmCardRules = require(Shared:WaitForChild("CalmCardRules"))
 local CalmRules = require(Shared:WaitForChild("CalmRules"))
@@ -73,6 +74,7 @@ local Guide = {
 	-- UI module's top level gains nothing
 	Arrow = require(Client:WaitForChild("UI"):WaitForChild("GuideArrow")),
 	Build = require(Client:WaitForChild("UI"):WaitForChild("BuildWindow")),
+	Do = require(Client:WaitForChild("UI"):WaitForChild("GoalDo")), -- (arrowGate)
 }
 
 local CHECK_SECONDS = 1
@@ -230,7 +232,7 @@ local guided: Guided? = nil
 
 local function endGuide()
 	guided = nil
-	Guide.Arrow.point(nil, "bubble")
+	Guide.Arrow.clear("bubble")
 end
 
 local function startGuide(id: string, window: string, kind: string?, row: string?)
@@ -243,8 +245,9 @@ end
 
 local function stopTrail()
 	if trailUntil ~= nil then
+		local mine = trailTo
 		trailUntil, trailTo = nil, nil
-		FloorTrail.hide()
+		FloorTrail.hideOwn(mine)
 	end
 end
 
@@ -257,9 +260,21 @@ local function sudsOnBed(): Model?
 	return if suds and suds:IsA("Model") then suds :: Model else nil
 end
 
-local function pointTo(spot: Vector3)
+-- True while a cat is in the tub; defined below.
+local catInTub: () -> boolean
+
+-- `id`: the card whose thing is at `spot`. Its trail goes the moment that is done or cannot be done any more, as the
+-- card's own fact says, or a wash begins (arrowGate, issue 4607: it stayed up to TRAIL_SECONDS after).
+local function pointTo(spot: Vector3, id: string)
 	stopTrail()
-	FloorTrail.show(spot)
+	FloorTrail.show(spot, {
+		can = function(): boolean
+			return facts()[id] == true
+		end,
+		done = function(): boolean
+			return catInTub()
+		end,
+	})
 	if FloorTrail.isShown() then
 		trailUntil, trailTo = os.clock() + TRAIL_SECONDS, spot
 	end
@@ -287,7 +302,7 @@ end
 -- True while a cat is in the tub (from landing until it leaves after the photo): no bubble then. The photo sets the
 -- stage to "done" a few seconds before the recap card comes; without the leaving check, "Let's open the spa!" showed
 -- at Suds's photo, 1.4 s before and then under his "Meet Suds!" card (Sync-Agent's run on ff0803d).
-local function catInTub(): boolean
+function catInTub(): boolean
 	local stage = if scrub then scrub.stage() else nil
 	if stage == "done" then
 		return scrub ~= nil and scrub.leaving()
@@ -330,7 +345,21 @@ local function checkGuide()
 		local button = UI.sideButton(g.window)
 		lit = if button and button.Visible then button else nil
 	end
-	Guide.Arrow.point(lit, "bubble")
+	Guide.Arrow.point(lit, "bubble", {
+		can = function(): boolean
+			-- the row it leads to can be bought or built now (a card whose fact stays true, as the dryer's, too)
+			return not catInTub()
+				and (g.kind == nil or g.row == nil or Guide.Do.rowOpen(g.kind, g.row))
+		end,
+		done = function(): boolean
+			return not facts()[g.id]
+				or (
+					g.kind ~= nil
+					and g.row ~= nil
+					and BuildArrowRules.guideDone(Guide.Build.rowState(g.kind, g.row))
+				)
+		end,
+	})
 end
 
 -- The bubble due now, or nil: the switch on, the save's list loaded, and nothing else on screen or in the tub.
@@ -422,7 +451,7 @@ local function show(bubble: BubbleRules.Bubble, onGone: ((closed: boolean) -> ()
 	if spot and (BubbleRules.contextOn(LiveFlags.isOn) or quick) then
 		-- (calmCards) a card that waited for calm starts no trail by itself: the trail is on "Show me" only
 		if not CalmCardRules.holds(bubble.id, LiveFlags.isOn) then
-			pointTo(spot)
+			pointTo(spot, bubble.id)
 		end
 		if bubble.id == "hireJo" then
 			-- Motion-FX's walk up (issue 913) on WorkerController's prompt anchor for Jo
@@ -437,7 +466,7 @@ local function show(bubble: BubbleRules.Bubble, onGone: ((closed: boolean) -> ()
 		bubble,
 		if spot and not quick
 			then function()
-				pointTo(spot)
+				pointTo(spot, bubble.id)
 			end
 			else nil,
 		onGone

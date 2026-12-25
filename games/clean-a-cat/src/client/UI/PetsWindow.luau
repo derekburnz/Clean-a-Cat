@@ -2182,6 +2182,15 @@ function PetsWindow.set(
 	end
 end
 
+-- (arrowGate, issue 4607) The pets as last set, and the ones asleep in the hotel or out on an expedition.
+function PetsWindow.held(): { CrateRules.Pet }
+	return pets
+end
+
+function PetsWindow.awayNow(): { [number]: boolean }
+	return away
+end
+
 local function awayChanged()
 	away = table.clone(asleepIn)
 	for id in outOn do

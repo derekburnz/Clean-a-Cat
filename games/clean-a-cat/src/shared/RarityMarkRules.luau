@@ -75,6 +75,15 @@ RarityMarkRules.BIG_BY = 2
 -- drawn on top of everything, so from the town it showed through the spa's front wall.
 RarityMarkRules.INSIDE_FLAG = "tagInside"
 RarityMarkRules.OUT_SECONDS = 0.4 -- out from under the roof this long before the tags go: a gap overhead is no exit
+-- (switch tagOneSize, issue 4586, with tagAlways and rarityRing; Derek 2026-12-25: "The changing of cat sizes, like the
+-- icons at the counter on mobile, looks odd. Just keep it one steady size.") With it on the tag is one size wherever
+-- the camera is: no shrinking with distance, no small face where the cats are close on screen, no pulse. The size
+-- comes from the screen's height alone: ONE_LEAST on a phone (a 36 px face, the biggest that keeps neighbours apart
+-- at the counter from the middle of the spa), more on a taller screen, never over ONE_MOST (tagBig's size up close).
+RarityMarkRules.ONE_FLAG = "tagOneSize"
+RarityMarkRules.ONE_LEAST = 0.9
+RarityMarkRules.ONE_MOST = 1.7
+RarityMarkRules.ONE_HEIGHT = 390 -- px: the phone screen height ONE_LEAST is for
 
 export type Shape = "dot" | "leaf" | "diamond" | "star" | "crown" | "sparkle"
 export type Mode = "full" | "gem" | "none"
@@ -191,6 +200,24 @@ function RarityMarkRules.big(isOn: (string) -> boolean): boolean
 	return isOn(RarityMarkRules.BIG_FLAG) and RarityMarkRules.always(isOn)
 end
 
+-- Is the tag one steady size, for `isOn`? Only with tagAlways (its tags can be sized) and rarityRing (the face alone).
+function RarityMarkRules.oneSize(isOn: (string) -> boolean): boolean
+	return isOn(RarityMarkRules.ONE_FLAG)
+		and RarityMarkRules.always(isOn)
+		and RarityMarkRules.ring(isOn)
+end
+
+-- (tagOneSize) The tag's one scale on a screen `height` px tall, in steps of SCALE_STEP. ONE_LEAST for a height that is
+-- not a number.
+function RarityMarkRules.oneScale(height: unknown): number
+	if type(height) ~= "number" or height ~= height then
+		return RarityMarkRules.ONE_LEAST
+	end
+	local raw = RarityMarkRules.ONE_LEAST * height / RarityMarkRules.ONE_HEIGHT
+	local stepped = math.floor(raw / RarityMarkRules.SCALE_STEP + 0.5) * RarityMarkRules.SCALE_STEP
+	return math.clamp(stepped, RarityMarkRules.ONE_LEAST, RarityMarkRules.ONE_MOST)
+end
+
 -- Do the tags show only from inside the spa, for `isOn`? Only with tagAlways, whose reach goes past the front wall.
 function RarityMarkRules.insideOnly(isOn: (string) -> boolean): boolean
 	return isOn(RarityMarkRules.INSIDE_FLAG) and RarityMarkRules.always(isOn)
@@ -249,14 +276,19 @@ end
 -- is moved up on screen (BillboardGui.SizeOffset.Y), so its bottom rests GAP px over the top of the heart bar and
 -- every second place's tag rides up with its bar. `slim` is the slim heart bar (counterSlim), sized in studs plus px.
 -- `scale` (tagAlways) is the tag's scale: a smaller tag is moved up more of its own heights to rest in the same place.
+-- `barTall` (tagOneSize) is the slim bar's height when it is px alone (CounterCardRules.oneBar).
 function RarityMarkRules.offset(
 	place: unknown,
 	slim: boolean?,
 	ring: boolean?,
-	scale: number?
+	scale: number?,
+	barTall: number?
 ): (number, number)
 	local height = RarityMarkRules.size(ring).Y * (scale or 1)
-	if slim then
+	if slim and barTall then
+		local px = barTall * (0.5 + CounterCardRules.slimLift(place)) + RarityMarkRules.GAP
+		return CounterCardRules.SLIM_UP, 0.5 + px / height
+	elseif slim then
 		-- the bar is SLIM_SIZE.Y studs plus SLIM_PX.Y px tall, and lifted slimLift of that on screen
 		local lift = CounterCardRules.slimLift(place)
 		local studs = CounterCardRules.SLIM_UP + CounterCardRules.SLIM_SIZE.Y * (0.5 + lift)
@@ -269,16 +301,20 @@ end
 
 -- (issue 1922) Where the top of everything over the cat at counter `place` is: studs over the cat's pivot and px
 -- over that, with GAP px of air. `mode` is how much of the tag shows (nil for no tag at all). The Take pill rests
--- its bottom edge there. `scale` (tagAlways) is the tag's scale.
+-- its bottom edge there. `scale` (tagAlways) is the tag's scale, `barTall` (tagOneSize) the px bar's height.
 function RarityMarkRules.over(
 	place: unknown,
 	slim: boolean?,
 	mode: Mode?,
 	ring: boolean?,
-	scale: number?
+	scale: number?,
+	barTall: number?
 ): Vector2
 	local studs: number, px: number
-	if slim then
+	if slim and barTall then
+		studs = CounterCardRules.SLIM_UP
+		px = barTall * (0.5 + CounterCardRules.slimLift(place)) + RarityMarkRules.GAP
+	elseif slim then
 		local lift = CounterCardRules.slimLift(place)
 		studs = CounterCardRules.SLIM_UP + CounterCardRules.SLIM_SIZE.Y * (0.5 + lift)
 		px = CounterCardRules.SLIM_PX.Y * (0.5 + lift) + RarityMarkRules.GAP

@@ -1208,12 +1208,24 @@ end
 -- an advertisement for a pass not a tab of the build menu") the pill stops looking like a fourth tab: it is a gold
 -- card with square shoulders, pushed to the far right end of the row, away from the tabs.
 local AD_FLAG = "builderAd"
+-- (offerFits, issue 4583, Derek 2026-12-25: "The two builders pop-up UI bubble goes off the right side of the menu for
+-- build on mobile") the pill keeps a set width inside the room the tabs leave and its words shrink to it. Before, it
+-- grew around its words, which a phone never draws under 19 screen px (Kit.minText) however small the window is.
+local OFFER_FITS_FLAG = "offerFits"
+local TAB_GAP = 12 -- design px between two pieces of the tabs row
 
 -- (busyOffer) The small pill at the end of the tabs row: the two builders' picture and "2 builders". False, with
 -- nothing drawn, when even "x2" does not fit the room the tabs leave (four tabs on a small phone, tubInBuild): the
 -- window then lists the offer as a line instead.
 local function drawOfferPill(row: Frame, s: Sizes, height: number, room: number): boolean
-	local tiny = math.ceil(measure(BuildViewRules.BUSY_TINY, s.tabText)) + height - 10 + 12 + 18
+	local fits = LiveFlags.isOn(OFFER_FITS_FLAG)
+	if fits then
+		room -= EDGE_ROOM -- the pill's outline draws outside it, inside the row's end
+	end
+	-- a phone draws words wider than TextService says; "x2" is let in without that room, as it can shrink
+	local slack = if fits then TAB_WORD_SLACK else 1
+	local around = height - 10 + 12 + 18 -- the picture and the padding beside the words
+	local tiny = math.ceil(measure(BuildViewRules.BUSY_TINY, s.tabText)) + around
 	if tiny > room then
 		return false
 	end
@@ -1226,14 +1238,14 @@ local function drawOfferPill(row: Frame, s: Sizes, height: number, room: number)
 	button.Font = Kit.FONT
 	button.TextSize = s.tabText
 	-- the short words when the tabs leave no room for "2 builders" (three tabs on a small phone)
-	local long = math.ceil(measure(BuildViewRules.BUSY_SHORT, s.tabText)) + height - 10 + 12 + 18
+	local long = math.ceil(measure(BuildViewRules.BUSY_SHORT, s.tabText) * slack) + around
 	button.Text = if long <= room then BuildViewRules.BUSY_SHORT else BuildViewRules.BUSY_TINY
 	-- (busyBuy) the tap opens the purchase prompt, so the pill says the price first when there is room for it
 	-- (Review-QA on PR 1901: a child should know before tapping)
 	local price = ReplicatedStorage:GetAttribute(Passes.PRICE_PREFIX .. BuildViewRules.BUSY_PASS)
 	if LiveFlags.isOn(BuildViewRules.BUSY_BUY_FLAG) and type(price) == "number" and price > 0 then
 		local priced = `{BuildViewRules.BUSY_SHORT} · {price} Robux`
-		local wide = math.ceil(measure(priced, s.tabText)) + height - 10 + 12 + 18
+		local wide = math.ceil(measure(priced, s.tabText) * slack) + around
 		if wide <= room then
 			button.Text = priced
 		end
@@ -1243,15 +1255,30 @@ local function drawOfferPill(row: Frame, s: Sizes, height: number, room: number)
 	button.TextColor3 = Kit.INK
 	button:SetAttribute("Says", `{BuildViewRules.BUSY_NAME}. {BuildViewRules.BUSY_SAY}`)
 	button:SetAttribute("RobuxBuy", true) -- (gamepadSafeBuy, issue 3006) never the gamepad's first pick
-	Kit.minText(button)
-	Kit.keepSmall(button, s.tabText) -- (bigTextTrue, issue 4512) as measured above: grown it left the screen
+	local across = math.ceil(measure(button.Text, s.tabText) * slack) + around
+	if fits then
+		across = math.min(across, room)
+		button.AutomaticSize = Enum.AutomaticSize.None
+		button.Size = UDim2.fromOffset(across, height)
+		local label = words("Words", button, s.tabText)
+		label.Size = UDim2.fromScale(1, 1)
+		label.TextXAlignment = Enum.TextXAlignment.Center
+		label.Text = button.Text
+		Kit.shrinkToFit(label, s.tabText)
+		button.Text = ""
+	else
+		Kit.minText(button)
+		Kit.keepSmall(button, s.tabText) -- (bigTextTrue, issue 4512) as measured above: grown it left the screen
+	end
 	Kit.corner(button, if ad then UDim.new(0, 12) else UDim.new(0.5, 0))
 	if ad then
 		-- the room left over goes between the tabs and the card, so the card sits at the row's right end
-		local wide = math.ceil(measure(button.Text, s.tabText)) + height - 10 + 12 + 18
-		local push = frame("OfferPush", row)
-		push.LayoutOrder = 98
-		push.Size = UDim2.fromOffset(math.max(0, room - wide - s.gap), 1)
+		local spare = room - across - (if fits then TAB_GAP else s.gap)
+		if spare > 0 or not fits then -- (offerFits) an empty push still takes the row's gap
+			local push = frame("OfferPush", row)
+			push.LayoutOrder = 98
+			push.Size = UDim2.fromOffset(math.max(0, spare), 1)
+		end
 	end
 	local edge = Kit.stroke(button, if ad then 4 else 3)
 	edge.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
@@ -2058,6 +2085,23 @@ function BuildWindow.rowState(kind: string, id: string): string?
 		end
 	end
 	return nil
+end
+
+-- (arrowGate, issue 4607) That row as last set, or nil when no row has that id.
+function BuildWindow.rowOf(kind: string, id: string): BuildViewRules.Row?
+	for _, list in { buildRows, upgradeRows } do
+		for _, row in list do
+			if row.kind == kind and row.id == id then
+				return row
+			end
+		end
+	end
+	return nil
+end
+
+-- (arrowGate) Whether the window has been given its rows yet.
+function BuildWindow.hasRows(): boolean
+	return #buildRows > 0
 end
 
 -- (goAfford, issue 4295) True while that row is for sale and costs more coins than the player has.
