@@ -1,0 +1,1 @@
+- `readyFirst` (slow joins never miss the server's first state, issue 4535): needs nothing. Turn it on before or with `joinBreath`. May go live with the live push that carries it, once live is open again.

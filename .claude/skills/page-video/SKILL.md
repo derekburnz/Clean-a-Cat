@@ -14,7 +14,7 @@ How the store page video was made over rounds r3 to r14 (issue 1798, approved 20
 2. Write every note as a numbered line in `work/<issue>-<name>/reshoot-list-N.md` in the shared folder, in his words, and sort each into: edit fix (this thread), reshoot (a PC take thread, through the coordinator), game fix (an issue, through the coordinator). Tick each line when done. A round that skipped lines got "a lot of what I said didnt get done".
 3. Fix only what the notes say. Never restage, reorder or re-time a scene he did not mention ("stop changing so much just do fixes", 2026-12-13). A note that needs a new take is a reshoot, not an edit trick.
 4. Send two files: clean, and numbered (a scene number top left), so his next notes can say "scene 3". Number scenes the way he talks about them (he counts the bow with the camera).
-5. Reply in a few short bullets: what changed, by scene. Say what could not be checked by ear.
+5. Reply in a few bullets, each one sentence or less: what changed, by scene. Say what could not be checked by ear.
 
 ## What he wants in the picture
 - Fast, straight into the action: door opens, cut to the counter. Trim dead time before and after each action. Speed-ups are fine for social videos, never for the store page (gameplay-take.md); jump cuts inside a scene are not, no zoom crops.

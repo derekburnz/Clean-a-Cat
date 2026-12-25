@@ -1,9 +1,6 @@
 ---
 name: luau-conventions
 description: "Use before writing or reviewing any Luau in games/clean-a-cat/src: strict mode, naming, folders, one Service or Controller per module, typed Remotes, UI-in-code helper, comments. Not for security rules (remote-security-checklist)."
-paths:
-  - "games/clean-a-cat/src/**/*.luau"
-  - "games/clean-a-cat/tests/**/*.luau"
 ---
 
 # Luau conventions
