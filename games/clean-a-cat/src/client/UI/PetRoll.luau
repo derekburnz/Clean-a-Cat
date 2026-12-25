@@ -4,9 +4,11 @@
 -- never rarer than that pet, so there is no near miss). The roll is the same length for every pet. A tap skips it,
 -- except on the player's first opening. Reduced Motion: no slide, the strip shows stopped on the pet at once.
 --
---   PetRoll.play(strip, canSkip, done, heading?)   shows the strip over the screen (its own ScreenGui), then calls
+--   PetRoll.play(strip, canSkip, done, heading?, faces?)   shows the strip over the screen (its own ScreenGui), then calls
 --                                        done() once it is gone; `heading` (crateShelf, issue 2622) names the crate
 --                                        opening, "Opening Garden Crate", in place of "Opening your crate..."
+--                                        `faces` (decorRoll, issue 4508) draws cards that are not pets: each strip
+--                                        id's name, picture, colour and landing tier (the Decor Crate's pieces)
 --   PetRoll.isPlaying() -> boolean
 --   PetRoll.justRolled() -> boolean      (crateFlow) a roll is playing or landed in the last few seconds: the pet card
 --                                        that follows it shows the pet at once, with no second crate opening
@@ -28,12 +30,16 @@ local SceneSkips = require(Shared:WaitForChild("SceneSkips"))
 
 local Comfort = require(script.Parent:WaitForChild("Comfort"))
 local DeviceWords = require(script.Parent:WaitForChild("DeviceWords"))
+local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
 local PadKey = require(script.Parent:WaitForChild("PadKey"))
 local PadRolls = require(script.Parent:WaitForChild("PadRolls"))
 local Portraits = require(script.Parent:WaitForChild("Portraits"))
 
 local PetRoll = {}
+
+-- (decorRoll, issue 4508) how a card that is no pet looks, and the tier its landing plays (CrateFlowRules.burstAt)
+export type Face = { name: string, icon: string, colour: Color3, tier: number }
 
 local CARD = Vector2.new(124, 150) -- design px
 local GAP = 12
@@ -78,7 +84,7 @@ local function picturesIn(cards: { Frame }, first: number, last: number): boolea
 	return true
 end
 
-local function card(kind: string, parent: Instance, index: number): Frame
+local function card(kind: string, parent: Instance, index: number, face: Face?): Frame
 	local rarity = CrateRules.rarityOf(kind) or "Common"
 	local box = Instance.new("Frame")
 	box.Name = `Card{index}`
@@ -87,7 +93,7 @@ local function card(kind: string, parent: Instance, index: number): Frame
 	box.BackgroundColor3 = Kit.WHITE
 	Kit.corner(box, UDim.new(0, 16))
 	local edge = Kit.stroke(box, 4)
-	edge.Color = Kit.RARITY[rarity] or Kit.INK
+	edge.Color = if face then face.colour else Kit.RARITY[rarity] or Kit.INK
 	local pic = Instance.new("Frame")
 	pic.Name = "Pic"
 	pic.BackgroundTransparency = 1
@@ -95,7 +101,11 @@ local function card(kind: string, parent: Instance, index: number): Frame
 	pic.Position = UDim2.new(0.5, 0, 0, 10)
 	pic.Size = UDim2.fromOffset(CARD.X - 30, CARD.X - 30)
 	pic.Parent = box
-	Portraits.draw(kind, rarity, pic, true)
+	if face then
+		Icons.draw(face.icon, pic)
+	else
+		Portraits.draw(kind, rarity, pic, true)
+	end
 	local name = Instance.new("TextLabel")
 	name.Name = "Name"
 	name.BackgroundTransparency = 1
@@ -105,14 +115,28 @@ local function card(kind: string, parent: Instance, index: number): Frame
 	name.AnchorPoint = Vector2.new(0.5, 1)
 	name.Position = UDim2.new(0.5, 0, 1, -8)
 	name.Size = UDim2.new(1, -10, 0, 24)
-	name.Text = kind
-	Kit.shrinkToFit(name, 20)
+	name.Text = if face then face.name else kind
+	if face then
+		-- a decor name is longer than a pet's ("Bubble Wallpaper"): two lines under the picture
+		name.TextSize = 17
+		name.TextWrapped = true
+		name.Position = UDim2.new(0.5, 0, 1, -5)
+		name.Size = UDim2.new(1, -10, 0, 40)
+	else
+		Kit.shrinkToFit(name, 20)
+	end
 	name.Parent = box
 	box.Parent = parent
 	return box
 end
 
-function PetRoll.play(strip: { string }, canSkip: boolean, done: () -> (), heading: string?)
+function PetRoll.play(
+	strip: { string },
+	canSkip: boolean,
+	done: () -> (),
+	heading: string?,
+	faces: { [string]: Face }?
+)
 	playing = true
 	local flow = LiveFlags.isOn(CrateFlowRules.FLAG)
 	if flow then
@@ -165,7 +189,7 @@ function PetRoll.play(strip: { string }, canSkip: boolean, done: () -> (), headi
 	rowScale.Parent = row
 	local cards: { Frame } = {}
 	for index, kind in strip do
-		cards[index] = card(kind, row, index)
+		cards[index] = card(kind, row, index, if faces then faces[kind] else nil)
 	end
 
 	-- the gold marker over the middle: a frame round the middle card, and a notch above and below
@@ -313,7 +337,8 @@ function PetRoll.play(strip: { string }, canSkip: boolean, done: () -> (), headi
 			skipHint.Visible = false
 		end
 		place(to)
-		title.Text = `You got {strip[to]}!`
+		local face = if faces then faces[strip[to]] else nil
+		title.Text = `You got {if face then face.name else strip[to]}!`
 		local won = cards[to]
 		won.ZIndex = 55
 		-- (issue 2275) grow from the card's middle: a UIScale grows a box from its anchor, so from the top left corner
@@ -321,12 +346,18 @@ function PetRoll.play(strip: { string }, canSkip: boolean, done: () -> (), headi
 		won.AnchorPoint = Vector2.new(0.5, 0.5)
 		won.Position = UDim2.fromOffset((to - 1) * (CARD.X + GAP) + CARD.X / 2, CARD.Y / 2)
 		if flow then
-			landedAt = os.clock()
+			if face == nil then
+				landedAt = os.clock()
+			end
 			local rarity = CrateRules.rarityOf(strip[to]) or "Common"
-			local burst = CrateFlowRules.burst(rarity)
+			local tier = if face then face.tier else CrateFlowRules.tier(rarity)
+			local burst = CrateFlowRules.burstAt(tier)
 			-- Effects/RollBurst reads these (it cannot require Kit): the pet's colour and its tier
-			won:SetAttribute("BurstTier", CrateFlowRules.tier(rarity))
-			won:SetAttribute("BurstColour", Kit.RARITY[rarity] or Kit.GOLD)
+			won:SetAttribute("BurstTier", tier)
+			won:SetAttribute(
+				"BurstColour",
+				if face then face.colour else Kit.RARITY[rarity] or Kit.GOLD
+			)
 			sound(burst.chime, burst.pitch)
 			local extra = burst.extra
 			if extra then
@@ -387,7 +418,9 @@ function PetRoll.play(strip: { string }, canSkip: boolean, done: () -> (), headi
 			-- (crateFlow) the roll fades out as the pet card comes up over it: one moment, not two
 			task.delay(CrateFlowRules.HOLD, function()
 				playing = false
-				landedAt = os.clock()
+				if face == nil then
+					landedAt = os.clock() -- a pet card may follow; decor has none
+				end
 				done()
 				local fading = os.clock()
 				local fade: RBXScriptConnection
