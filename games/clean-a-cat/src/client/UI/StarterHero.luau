@@ -125,6 +125,7 @@ local function tileOf(
 		label.AnchorPoint = Vector2.new(0, 0.5)
 		label.Position = UDim2.fromScale(0, 0.5)
 		label.TextSize = tag
+		Kit.keepSmall(label, tag) -- (bigTextTrue, issue 4512) grown, two stickers ran into each other
 		label.ZIndex = 3
 		label.Text = badge
 	end

@@ -121,7 +121,7 @@ local function sizeOf(words: Words): number
 		local limit = words:FindFirstChildOfClass("UITextSizeConstraint") :: UITextSizeConstraint?
 		if Comfort.textAdded(1) > 0 then
 			-- (bigTextTrue, issue 4512) Roblox adds screen px and a constraint is in screen px: counted there
-			local scale = math.max(scaleOf(words), 0.01)
+			local scale = Comfort.restScaleOf(words)
 			return TextInkViewRules.drawn(
 				words.TextSize * scale + Comfort.textAdded(1),
 				1,

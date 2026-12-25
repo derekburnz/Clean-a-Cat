@@ -84,6 +84,7 @@ export const LIMITS = {
   near: 1, // px between what two buttons draw (outlines left out: touching outlines are a look), or text under one
   catcher: 0.2, // a pressable this share of the screen or more is a catcher or a cover (a dim, a reel), not a button
   textInk: 0.2, // a word's outline over its text size with the switch textInk (shared/TextInkViewRules.luau SHARE)
+  textInkMost: 0.6, // the widest outline words may have, as a share of their size (issue 4512)
   textInkPale: 1.5, // a solid box under this contrast with its words hides their holes (TextInkViewRules PALE)
   inkFold: 0.04, // an outline thicker than this share of its words' size folds in their holes (TextInkViewRules FOLD)
   coverPic: 0.15, // share of a window's picture a word or button on top of it may hide (issue 2317)
@@ -438,6 +439,9 @@ export function checkScene(profile, scene) {
     if (dev && !onBox && lightWords && node.text !== undefined && node.ts && node.ts2[2] > 0.3 && /[\p{L}\p{N}]/u.test(node.text)) {
       if (node.ts2[1] + 1 < LIMITS.textInk * node.ts) {
         add('textink', node, `its ${px(node.ts2[1])} px outline on ${px(node.ts)} px words is under ${LIMITS.textInk} of the size: letter holes stay open${label(node)}`);
+      } else if (node.ts2[1] > LIMITS.textInkMost * node.ts) {
+        // (issue 4512) an outline worked out while its button still popped open was hundreds of px wide and stayed
+        add('textink', node, `its ${px(node.ts2[1])} px outline on ${px(node.ts)} px words is over ${LIMITS.textInkMost} of the size: it covers what is round the words${label(node)}`);
       }
     }
     // inkplugs (issue 2715): wherever the switch inkPlugs is on (dev's state, or --flag), every word whose outline is thick enough to fold in its holes (a

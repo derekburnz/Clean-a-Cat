@@ -32,7 +32,6 @@ local EDGE = 6 -- real px a list of words keeps free in the button or card round
 local SAME = 0.001 -- two TextSizes this close are the same one
 local HOLD = "TextHold" -- the attribute TextRoom.hold sets: "short" or "always"
 local CAP = "TextHoldCap" -- the constraint a held word too small for its TextSize to hold gets
-local POPPING = 0.6 -- a UIScale product under this is a piece still popping open: the screen's scale counts then
 local MOST_LOOKS = 4 -- looks for a box size alone, until the words change: two boxes sized to each other never loop
 
 type Words = TextLabel -- or a TextButton: the same text properties
@@ -162,10 +161,7 @@ end
 local function fit(words: Words, entry: Entry)
 	-- (bigTextTrue, issue 4512) Roblox adds px, so a share of the drawn size is not that share of the TextSize; the least
 	-- is the TextSize that draws the words as large as everyone else sees them
-	local by = Comfort.scaleOf(words)
-	if by < POPPING then
-		by = Kit.screenScale()
-	end
+	local by = Comfort.restScaleOf(words)
 	local added = Comfort.textAdded(by)
 	local least = Kit.sized(entry.base, by)
 	entry.box = words.AbsoluteSize

@@ -25,6 +25,7 @@
 --                                 switch is off or the setting is the normal one. Never divide a size by textScale to
 --                                 keep it: Kit.keepText and Kit.sized do that right
 --   Comfort.scaleOf(piece)        the product of the UIScales a piece is drawn under
+--   Comfort.restScaleOf(piece)    the same once it stands still
 --   Comfort.onTextScaleChanged(fn)  calls fn(scale) when that changes (the setting, or the switch)
 --
 -- backdrop, autoHeight and tenFoot follow the live switch comfortSettings (off by default, LiveFlags). While it is
@@ -242,6 +243,14 @@ function Comfort.scaleOf(piece: Instance): number
 		at = at.Parent
 	end
 	return scale
+end
+
+-- The scale a piece rests at: the same, but the screen's while it still pops open (a scale near 0 made its words count
+-- as hundreds of px tall, issue 4512).
+local POPPING = 0.6 -- no window, press or squash rests under this
+function Comfort.restScaleOf(piece: Instance): number
+	local scale = Comfort.scaleOf(piece)
+	return if scale < POPPING then Comfort.screenScale() else scale
 end
 
 function Comfort.input(): Enum.PreferredInput

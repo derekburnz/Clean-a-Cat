@@ -25,6 +25,7 @@ local Kit = require(script.Parent.Parent:WaitForChild("Kit"))
 local Motion = require(script.Parent.Parent:WaitForChild("Motion"))
 local OfferStack = require(script.Parent:WaitForChild("OfferStack"))
 local QuestTracker = require(script.Parent:WaitForChild("QuestTracker"))
+local TextRoom = require(script.Parent.Parent:WaitForChild("TextRoom"))
 
 local GroupTile = {}
 
@@ -192,6 +193,7 @@ function GroupTile.build(root: GuiObject)
 	local scale = Instance.new("UIScale")
 	scale.Name = "HudScale"
 	scale.Parent = card
+	TextRoom.hold(card, true) -- (bigTextTrue, issue 4512) as the offers: grown words hid its picture
 
 	local title = word("Title", card, 25, Kit.INK)
 	title.Text = "Free gift!"
