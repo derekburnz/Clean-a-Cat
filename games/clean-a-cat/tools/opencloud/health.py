@@ -414,9 +414,20 @@ def read_players(api, now, since, days, say):
                 if word != OK:
                     found[word].append(safe(label) + ("" if here >= SOME else " (few players)"))
             told = [f"{word}: lost before {', '.join(names)}" for word in (BAD, LOOK) if (names := found[word])]
-            return "; ".join(told) if told else f"{OK}: no step loses many"
+            if told:
+                return "; ".join(told)
+            lost = {label: before[2] - players for before, (_, label, players) in zip(steps, steps[1:])}
+            lost = {label: count for label, count in lost.items() if count > 0}
+            names = ", ".join(safe(label) for label in sorted(lost, key=lambda label: -lost[label])[:3])
+            return f"{OK}: no step loses many" + (f", the most before {names}" if names else "")
 
         return work
+
+    def goal_card():
+        """Whether the players who opened the spa also got the goal card: two funnels that should agree."""
+        spa = {label: players for _, label, players in funnel("since", "onboarding_v3")}.get("spa_opened", 0)
+        shown = funnel("since", "goals_v2")
+        return share_word(max(spa - (shown[0][2] if shown else 0), 0), spa, *ONE_STEP)
 
     # The player's own choice: a server that closes ends sessions too.
     chosen = ["loading", "opening", "carrying", "washing", "window", "idle"]
@@ -525,7 +536,9 @@ def read_players(api, now, since, days, say):
     check("Gone within a minute of play", played(JOINED, ONE_MINUTE, FIRST_MINUTE))
     check("Gone in minutes one to three", played(ONE_MINUTE, THREE_MINUTES, FIRST_THREE))
     check("First minute by device", devices)
+    check("Play time, mark by mark", path("playtime_v3", last=10))
     check("Opening and first customer, step by step", path("onboarding_v3", last=25))
+    check("Goal card shown once the spa is open", goal_card)
     check("Washes in the first session, step by step", path("wash_v3", CustomField1=["first_session"]))
     check("Main quests, one by one", path("goals_v2"))
     say("### How first sessions end (custom events, about a day behind)")
