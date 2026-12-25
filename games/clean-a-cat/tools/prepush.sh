@@ -228,6 +228,9 @@ tests_one() {
 	# (issue 4556) the night report calls work cut off only when it is, and leaves no part out (no network)
 	# shellcheck disable=SC2086
 	$PY -I "$GAME/tools/night-report.py" --selftest
+	# (issue 4541) the same for the ads read: an order in words, never a rate, a count or money
+	# shellcheck disable=SC2086
+	$PY -I "$GAME/tools/opencloud/ads.py" --selftest
 	# (issue 4361) GitHub refuses a label whose description is over 100 characters, after the merge
 	# shellcheck disable=SC2086
 	$PY -I "$ROOT/.github/scripts/labels-check.py"

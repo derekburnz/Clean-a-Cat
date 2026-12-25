@@ -18,7 +18,7 @@ Do NOT load: code beyond the `Config` values you quote, other areas' folders.
 1. Smallest testable version first, concrete numbers in `tuning.md`, an off switch named for anything in the first session.
 2. Read every number you specify from `Config` or `tuning.md`; never one you have not looked up.
 3. One dated line with its reason in `docs/decisions.md`; a line that adds a workflow, script or rule ends `Template: yes` or `Template: no`.
-4. A look that needs Derek's OK: a picture file, its path to the coordinator. Then the build issues (one per area, "depends on" this one).
+4. A look with more than one good answer: pick one by his preferences pages, save the picture file and name the pick in the end report. Then the build issues (one per area, "depends on" this one).
 
 ## Check
 Review-QA or any non-author thread reads the docs PR; a builder can start from it without a question.

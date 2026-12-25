@@ -27,7 +27,7 @@ Do NOT load: area folders (threads read their own), old studio reports, memory h
 - A task thread asks Review-QA for reviews and Sync-Agent for PC jobs itself. You relay only what Derek must see.
 - When a PR merges and its publish lands, tell Derek in one line what is new on dev and to rejoin on a new server.
 - An issue closes with its PR ("Closes #N"). One whose work merged without that line is closed by the thread that did the work, or by Sync-Agent on your word. Resolve a thread whose work ended without a report.
-- Only what is Derek's alone is a question (money, his uploads and store settings, a restart, anything that cannot be undone). Everything else is reported as a pick already taken, never as a list waiting for a yes (section 6b). Never wait for his answer: the thread goes on with the pick.
+- **Only money is a question** (Derek, 2026-12-25: "pretty much never ask me to do anything unless costs money this should be fully autonomous running itself"). Never ask him to test, look, join or pick: a thread does it. A step that needs his own words (a restart, deleting for good) is not asked for either: leave it and go on (`rules.md` section 1). Everything else is reported as a pick already taken, never as a list waiting for a yes (section 6b). Never wait for his answer: the thread goes on with the pick.
 
 ## 4. The lasting threads, fresh about once a day
 Review-QA and Sync-Agent keep the same permissions after each reset.
@@ -36,7 +36,7 @@ Review-QA and Sync-Agent keep the same permissions after each reset.
 3. Resolve the old thread. Only one of each runs at a time (two Remote Control sessions on one Studio collide).
 
 ## 5. Scheduled idle check
-While any issue or PR is open, about every 20 minutes: list threads, and take the open issues and PRs from the newest list a thread or Sync-Agent gave you (ask for a fresh one when it is over an hour old); start a routine thread for any open bot issue "Nightly full check failed on main", "Nightly dev check is failing" or "Vault nightly update" with no thread or PR on it (skill `routine-upkeep`: no new issue, no Sync filing, Derek 2026-12-17); once a day, when a scheduled `feedback` run is newer than the one in the memory note `feedback-read`, read it and file what it shows (skill `routine-upkeep` section 6: player feedback, counts only, notes never in the repo or an issue; issue 4274); start a task thread for the next open issue in any area with no running thread (section 2); ping Review-QA about a PR open over an hour with no verdict; **sweep every thread** (Derek, 2026-12-23: no done thread sits idle): resolve each one whose PR merged and that has nothing owed, nudge each one that went still with work, an owed step (an upload, a dev check) or a PR open, and for a PR that passed review but sits open behind a conflict or red check, send its thread back to fix it, reopening it if it had resolved; move a thread still on Fable to Opus 5.6 (section 2). If nothing is open, pause the check: each firing costs usage. Other scheduled reads: `library/areas/growth/scheduled-tasks.md`.
+While any issue or PR is open, about every 20 minutes: list threads, and take the open issues and PRs from the newest list a thread or Sync-Agent gave you (ask for a fresh one when it is over an hour old); start a routine thread for any open bot issue "Nightly full check failed on main", "Nightly dev check is failing" or "Vault nightly update" with no thread or PR on it (skill `routine-upkeep`: no new issue, no Sync filing, Derek 2026-12-17); once a day, when a scheduled `feedback` run is newer than the one in the memory note `feedback-read`, read it and file what it shows (skill `routine-upkeep` section 6: player feedback, counts only, notes never in the repo or an issue; issue 4274); start a task thread for the next open issue in any area with no running thread (section 2); ping Review-QA about a PR open over an hour with no verdict; **sweep every thread** (Derek, 2026-12-23: no done thread sits idle): resolve each one whose PR merged and that has nothing owed, nudge each one that went still with work, an owed step (an upload, a dev check) or a PR open, and for a PR that passed review but sits open behind a conflict or red check, send its thread back to fix it, reopening it if it had resolved; move a thread still on Fable to Opus 5.6 (section 2). Never let the queue go idle while issues are open, and restart a stalled thread. If nothing is open, pause the check: each firing costs usage. Other scheduled reads: `library/areas/growth/scheduled-tasks.md`.
 
 ## 6. Tidy pass, every 3 days
 Derek's rule (2026-12-08): every 3 days start one thread for the tidy pass, with no issue (routine upkeep, Derek 2026-12-17; skill `routine-upkeep`). The PR title says "Tidy pass <date>". Its checklist, all in one small PR:
@@ -56,25 +56,30 @@ Derek's rule (2026-12-08): every 3 days start one thread for the tidy pass, with
 
 ## 6b. Repeat pass, every 7 days
 Start one thread with the brief "Routine upkeep: repeat pass, skill repeat-pass" (Derek, 2026-12-23, issue 4245; no issue, as for the tidy pass). It reads a week of review verdicts, repeat asks and Derek's own chat, and puts each repeat where it stops. What only the coordinator can change comes back in its end report and lives in the project memory note `repeats-for-coordinator`: read that note on every reset. From the first pass (2026-12-24), each said by Derek several times:
-- **Ask nothing a pick can settle.** A post to Derek lists our picks as done. A question goes to him only for what is his alone (`rules.md` section 1, Still his). He said "go with your recommendations" six times in 30 hours because posts kept ending in lists that needed a yes.
+- **Ask nothing a pick can settle.** A post to Derek lists our picks as done. A question goes to him only when it costs money (`rules.md` section 1). He said "go with your recommendations" six times in 30 hours because posts kept ending in lists that needed a yes.
 - **Each thing he reports gets its own issue the same hour,** also when one thread fixes several, and the post back names the numbers.
 - **After each live push, one line with the versions:** dev, live and the Studio copy, and what live still lacks. He asked six times in two days whether they match. Run `bash games/clean-a-cat/tools/opencloud/versions.sh` (issue 4247, about a minute, read only, works with his PC off) and put its first line in the post to him.
 
 ## 7. Check
-Before posting to Derek: answer first, very short bullets, simple words, no emojis, dashes or Oxford commas, plain options with a pick, Eastern time.
+Before every post to Derek, a one-line reply included, read it once against this list and fix it before sending:
+- [ ] Bullets only, each bullet one sentence or less, no paragraph before, between or after them (Derek, 2026-12-25: "make it so I only get the bulletin point summary's in 1 sentence or less for anything so I can actually read through everything").
+- [ ] A bullet with two sentences, or facts strung together with commas or semicolons, is split or cut.
+- [ ] Only what he must see or decide; detail stays in the thread or a linked file.
+- [ ] Answer first, simple words, plain options with a pick, Eastern time, no emojis, dashes or Oxford commas.
+A thread's end report that is longer is cut to this shape first, never pasted on.
 
 ## 8. When Derek says goodnight
 Derek, 2026-12-24: "go ahead with all your recommendations and make assumptions where needed (DO NOT WAIT ON ME FOR ANYTHING I AM ASLEEP)", and to save it so he "can just say im going to sleep instead of repeating myself". Any goodnight line from him starts this, with nothing more asked:
 - Every open issue and PR keeps moving all night. The sweep (section 5) keeps running; he may close the PC, cloud work goes on and only PC jobs wait.
 - Each thread takes its own pick and writes its assumptions in the PR and its end report. Nobody asks him anything and no post waits on him.
-- Live stays put while it is frozen (`rules.md` section 5); merges go to dev. A goodnight is not his word for live. No restart either way.
-- One morning post, very short: what went live, what is done, what is parked for him (each with a pick).
+- Checked batches go to live as on any day (`rules.md` section 5). No restart.
+- One morning post, bullets of one sentence or less (section 7): what went live, what is done, what is parked for him (each with a pick).
 - **The morning post comes from the night report, not from memory** (issue 4556). At his first message of the day or 7 AM ET, whichever is first, start the routine job "Night report" (skill `routine-upkeep` section 7). Start again, the same hour, each issue it lists as cut off and whose thread is not working.
 - The coordinator's reading, not his words: his hard limits still hold while he sleeps (no server restart, no passwords or codes, the store title, Bright Data, his own uploads and store settings). Such a step is parked for the morning post and the rest goes on.
 
 ## Known traps
 - **A decision card in the project chat** can open a stray thread. Ask in plain text.
-- **Blanket OKs** do not carry to new work, and an OK "for tonight" ends that night. His standing OK for live pushes and live switches (2026-12-22) is paused since 2026-12-24: live is frozen on the release build until his new word (`rules.md` section 5). A restart always needs his own fresh words.
+- **Blanket OKs** do not carry to new work, and an OK "for tonight" ends that night. The exception is a standing one: live pushes and live switches (2026-12-25, "live freeze is ended just don't force restart", `rules.md` section 5). A restart always needs his own fresh words.
 - **A safety check may refuse an auto-merge call.** Retry once; if refused again, tell Derek in one line citing his standing OK.
 - **Two threads on one issue.** An issue without a `claim` label can still have an open PR. The brief for an old issue says to check open PRs first (`tools/claim.sh` does).
 - **A Studio job sent anywhere but Sync-Agent** collides with its Remote Control session.

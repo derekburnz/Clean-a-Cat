@@ -101,14 +101,17 @@ LEAK_EMAIL_OK='@(example\.|users\.noreply\.github\.com|noreply\.|[A-Za-z0-9.-]*\
 # new run. Empty when nothing is left to prove.
 proof_code() { # BASE HEAD
 	local lines
-	lines=$(git -c core.quotePath=false diff --no-ext-diff --no-color --no-renames --diff-algorithm=myers --indent-heuristic \
+	if ! lines=$(set -o pipefail; git -c core.quotePath=false diff --no-ext-diff --no-color --no-renames --diff-algorithm=myers --indent-heuristic \
 		--src-prefix=a/ --dst-prefix=b/ -U0 "$1" "$2" -- "${PROOF_DIRS[@]}" | awk '
 			/^diff --git / { file = $0; head = 1; next }
 			/^@@ / { head = 0; next }
 			head || !/^[+-]/ { next }
-			/^[+-][ \t\r]*$/ || /^[+-][ \t]*--([^[]|\[[^[=]|$)/ { next }
+			/^[+-][ \t\r]*$/ || (/^[+-][ \t]*--/ && !/^[+-][ \t]*--\[(\[|=)/) { next }
 			{ if (file != "") { print file; file = "" } print }
-		')
+		'); then
+		echo "vault-checks.sh: the proof code could not be worked out" >&2 # never an empty code, which asks for no proof
+		return 1
+	fi
 	[ -n "$lines" ] || return 0
 	printf '%s\n' "$lines" | git hash-object --stdin | cut -c1-12
 }
@@ -305,7 +308,7 @@ run_checks() { # BASE HEAD: prints each miss, returns 1 when there is one
 			fi
 		else
 			local want_code named
-			want_code=$(proof_code "$base" "$head")
+			want_code=$(proof_code "$base" "$head") || exit 1
 			named=$(grep -oiE 'proof[ :`]+[0-9a-f]{12}([^0-9a-z]|$)' "$BODY_FILE" | grep -oiE '[0-9a-f]{12}' | tr 'A-F' 'a-f' | sort -u | tr '\n' ' ' || true)
 			if [ -z "$want_code" ]; then
 				echo "note (screens): only comments or blank lines changed on the client, no screen check needed."
