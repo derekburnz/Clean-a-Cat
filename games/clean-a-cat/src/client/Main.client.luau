@@ -32,3 +32,8 @@ for _, controller in controllers do
 		task.spawn(controller.Start)
 	end
 end
+-- (switch readyFirst, issue 4535) Every controller listens now, so the server may send what it kept for this player. An
+-- event that arrives before anyone listens goes to the first listener alone.
+local Remotes =
+	require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Remotes"))
+Remotes.event("ClientReady"):FireServer()

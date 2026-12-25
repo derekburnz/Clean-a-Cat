@@ -1,0 +1,1 @@
+- What the server sends waits until a joining client listens (switch `readyFirst`, issue 4535): `src/server/Util/JoinHold.luau`, `src/server/Services/NetService.luau` (fire, fireAll), `src/client/Main.client.luau` (sends ClientReady), tests `tests/specs/JoinHold.spec.luau`
