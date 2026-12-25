@@ -698,6 +698,7 @@ function plays.shop()
 	saved(102, { coins = 50000000, stations = bare, expansionUnlocked = true, decorCrates = DecorCrateRules.MAX })
 	bot = join("Bea", 102)
 	plot = SpaLayout.plotModel(bot:slot())
+	task.wait(3) -- the spa is drawn whole before the first look, or its last parts count as the first piece showing
 	for _ = 1, 40 do
 		if DecorCrateRules.clean(bot:save().decorCrates) == 0 then
 			break
