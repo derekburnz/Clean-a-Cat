@@ -1,6 +1,6 @@
 ---
 name: routine-upkeep
-description: "Use when the nightly full check, the nightly dev check or the vault nightly update needs doing, or for the tidy pass, the weekly repeat pass or the daily read of player feedback: the steps to clear each one directly, with no new issue and no sign-off from Derek. Not for feature work or bugs Derek reports (those start as issues)."
+description: "Use when the nightly full check, the nightly dev check or the vault nightly update needs doing, or for the tidy pass, the weekly repeat pass, the daily read of player feedback the night report after a goodnight or the setup audit every 3 days: the steps to clear each one directly, with no new issue and no sign-off from Derek. Not for feature work or bugs Derek reports (those start as issues)."
 ---
 
 # Routine upkeep: clear it, no new issue
@@ -55,6 +55,23 @@ Signal: a scheduled `feedback` run newer than the one named in the project memor
 5. Live's script errors, the same minute (issue 4540): run `health.yml` with `target` `live`, `errors` on, `days` 2 and `version` live's own, and read its log. An error new in live's version, or one that went from once to many times, becomes an issue naming the script, line and kind; search open issues first. The older list is no news by itself.
 6. Dev and Studio entries are our own tests. They file nothing unless they show the feedback path itself is broken.
 7. Write the read into `feedback-read` in project memory (not the repo): the run's date, live counts per choice per day, notes waiting, issues filed. One line per day, the oldest lines dropped past two weeks. No end report unless something was filed.
+
+## 7. Night report, the morning after a goodnight
+Signal: Derek said goodnight the evening before (`library/coordinator/CONTEXT.md` section 8). No issue, no PR.
+1. `python3 -I games/clean-a-cat/tools/night-report.py --since <his goodnight, UTC>`. Exit 1 means no report: run it once more, then say so. Never fill a gap from memory.
+2. Save it as `/mnt/project-files/work/night-reports/<date>.md`.
+3. The end report is its line of counts, the changes a player can see that merged (on dev or on live), and what looks cut off by issue number. The coordinator makes the morning post from that.
+4. The coordinator checks each "looks cut off" row against the thread list: a thread at work is left alone, any other gets a fresh thread that starts from the row's "Where it stands" line.
+
+## 8. Setup audit, every 3 days
+Derek, 2026-12-25: "I think we should at least run it every couple days." (issue 4620). The scheduled task "Setup audit" starts a new thread before dawn on days 1, 4, 7 and so on to 28. It asks whether the text we give every thread still fits the model that reads it and still agrees with itself. The tidy pass (section 4) covers size, dead paths and unused skills: leave those to it.
+1. Newest main. Note the last run (`git log --oneline -5 --grep "Setup audit"`), what changed since (`git log --since=<its date> --stat -- CLAUDE.md AGENTS.md .claude library/_shared 'library/areas/*/CONTEXT.md' library/coordinator`) and whether the model changed. Same model: read the changed files whole and scan the rest. New model: read all of it.
+2. Load the built-in skill `claude-api` with `prompt-audit` and follow its guide. It is Anthropic's own and ships inside Claude Code, so there is nothing to install. Not in the skill list: tell the coordinator in one line and stop; never fetch a copy from elsewhere. Any other outside skill is read whole first (skill `find-skills`, `.claude/skills/THIRD_PARTY.md`).
+   Scope: `CLAUDE.md`, `AGENTS.md`, `library/_shared/`, `library/coordinator/CONTEXT.md`, each area `CONTEXT.md`, `library/vault/checks.md`, `.claude/skills/*/SKILL.md`, `.claude/agents/`. Vendored skills (`THIRD_PARTY.md`) are read, never edited. Skip `harness-audit`: it reads code that calls the Claude API and we have none.
+3. By hand, since that guide leaves settings alone: `.claude/settings.json` and `.claude/hooks/`. Does each hook file exist and pass `bash -n`, does it still stop what it says, does each `skillOverrides` name still have a folder? The project instructions in your own context: does a line there disagree with the repo?
+4. Judge each hit: file and line, why it no longer fits, how sure. A rule with a reason, a safety stop or a check a script runs stays. Never drop or soften a call of Derek's; when two disagree the newer one wins and both places say so.
+5. Fix only what is small and sure (a stale name, a line said twice, pressure words with no reason, two rules that disagree with a newer call to settle it): one issue labelled `tools` (this job is the exception to "no new issue"), one PR titled "Setup audit <date>" with the findings as a table, Review-QA as always. First search open PRs for the same files. Never loosen a hook, a permission or a hard rule in this pass, and leave project instructions and memory to the coordinator: those go in the report with your pick.
+6. Report to the coordinator, at most 4 bullets of one sentence: found, fixed, left. Nothing found: no issue, no PR, no report, resolve the thread.
 
 ## Adding a job here
 A job is routine when it recurs on a schedule or from a bot, its steps are the same each time and it needs no call from Derek. Add it as a section in a small PR and say so in the end report so the coordinator updates project memory. Anything Derek reports himself is never routine: it starts as an issue.

@@ -7,7 +7,16 @@
 -- with the switch on and off, or when a tap on a face does not close the card with that cat as the pick.
 local h = ...
 
-local NEEDS = { "customerCarry", "nextCatCarry", "queuePick", "counterLine", "recapControls" }
+-- the last two as on dev: without them a row's words run off a phone's card at Roblox's largest text
+local NEEDS = {
+	"customerCarry",
+	"nextCatCarry",
+	"queuePick",
+	"counterLine",
+	"recapControls",
+	"recapMiddle",
+	"recapTidy",
+}
 
 local function shownIn(piece, gui)
 	local up = piece

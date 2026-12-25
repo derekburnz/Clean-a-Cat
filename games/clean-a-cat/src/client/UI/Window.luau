@@ -28,6 +28,7 @@ local PhoneFillRules =
 local Settle = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Settle"))
 
 local ButtonInk = require(script.Parent:WaitForChild("ButtonInk"))
+local Comfort = require(script.Parent:WaitForChild("Comfort"))
 local Contrast = require(script.Parent:WaitForChild("Contrast"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
@@ -65,6 +66,7 @@ local COIN_SPEND: { [string]: boolean } = {
 local function decorSpends(layer: Frame): boolean
 	return layer.Name == "SpaDecor" and LiveFlags.isOn("shortEvery")
 end
+local TITLE_AIR = 30 -- design px a grown title keeps free for its outline and the band's round ends
 local COIN_TEXT = 24 -- design px: 18 real px at the 0.75 floor
 local COIN_ICON = 26 -- design px
 local COIN_GAP = 8 -- design px between the coin and its number, and between the chip and the X or the title
@@ -616,8 +618,9 @@ local function showChip(w: Window, show: boolean, tucked: boolean, width: number
 	local chipH = math.max(w.band.Size.Y.Offset - 2 * BADGE_INSET, 1)
 	local textSize = Kit.pillText(COIN_TEXT, chipH)
 	amount.TextSize = textSize
-	local words =
-		TextService:GetTextSize(label.Text, textSize, Kit.FONT, Vector2.new(10000, 1000)).X
+	-- (bigTextTrue, issue 4512) measured at the size drawn: TextService does not know the player's text size
+	local drawn = if Comfort.textAdded() > 0 then Kit.drawnSize(textSize) else textSize
+	local words = TextService:GetTextSize(label.Text, drawn, Kit.FONT, Vector2.new(10000, 1000)).X
 	-- the words, their outline and side bearings, the coin and the pads
 	local chipW = math.ceil(words) + COIN_SLACK + COIN_ICON + COIN_GAP + COIN_PAD * 2
 	if textSize ~= COIN_TEXT or Kit.textGrow(COIN_TEXT) > 0 then
@@ -1941,6 +1944,10 @@ function Window.fit(
 		w.badge.Position = UDim2.fromOffset(-6, -14)
 		w.title.Position = UDim2.new(0, left, 0.5, 0)
 		w.badge.Size = UDim2.fromOffset(badge, badge)
+	end
+	if Comfort.textAdded() > 0 then
+		-- (bigTextTrue, issue 4512) a long title grows only as far as the band holds it beside the X
+		w.title.TextSize = Kit.fitWide(w.title.Text, title, width - left - CLOSE - TITLE_AIR)
 	end
 	MenuFrame.home(w, left)
 	keepOnScreen(w)

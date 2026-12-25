@@ -28,6 +28,7 @@ local PassInfoRules = require(Shared:WaitForChild("PassInfoRules"))
 local Passes = require(Shared:WaitForChild("Passes"))
 local PlainWordsRules = require(Shared:WaitForChild("PlainWordsRules"))
 local SaleRules = require(Shared:WaitForChild("SaleRules"))
+local ShopTrackRules = require(Shared:WaitForChild("ShopTrackRules"))
 local ShopViewRules = require(Shared:WaitForChild("ShopViewRules"))
 local StarterViewRules = require(Shared:WaitForChild("StarterViewRules"))
 local StoreTabRules = require(Shared:WaitForChild("StoreTabRules"))
@@ -35,6 +36,7 @@ local StoreTabRules = require(Shared:WaitForChild("StoreTabRules"))
 local ButtonInk = require(script.Parent:WaitForChild("ButtonInk"))
 local ButtonPic = require(script.Parent:WaitForChild("ButtonPic"))
 local CodesPage = require(script.Parent:WaitForChild("CodesPage"))
+local Comfort = require(script.Parent:WaitForChild("Comfort"))
 local CrateOddsStrip = require(script.Parent:WaitForChild("CrateOddsStrip"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
@@ -42,6 +44,7 @@ local PadPop = require(script.Parent:WaitForChild("PadPop"))
 local PassSales = require(script.Parent:WaitForChild("PassSales"))
 local ShopLook = require(script.Parent:WaitForChild("ShopLook"))
 local SmallFit = require(script.Parent:WaitForChild("SmallFit"))
+local TextRoom = require(script.Parent:WaitForChild("TextRoom"))
 local Window = require(script.Parent:WaitForChild("Window"))
 
 local ShopWindow = {}
@@ -219,6 +222,30 @@ local function used(use: string)
 	for _, fn in useListeners do
 		fn(use)
 	end
+end
+
+-- (shopTrack, issue 4610) who hears which tab shows and what is tapped (ShopWindow.onTrack), and the tab last told
+local track: {
+	listeners: { (what: string, key: string?, how: string?) -> () },
+	tab: string?,
+} =
+	{ listeners = {}, tab = nil }
+
+local function tell(what: string, key: string?, how: string?)
+	for _, fn in track.listeners do
+		fn(what, key, how)
+	end
+end
+
+-- The tab showing, told once it has settled: a window that goes back to the Shop opens it first and picks its tab next.
+local function tellTab()
+	task.defer(function()
+		local p = parts
+		if p and p.window.layer.Visible and track.tab ~= storeTab then
+			track.tab = storeTab
+			tell("tab", storeTab)
+		end
+	end)
 end
 -- (codes) the Codes tab: what is typed, the last answer and the player's used codes (each with its reward's picture)
 local codeText = ""
@@ -476,12 +503,14 @@ local function drawCard(
 			saleText.AnchorPoint = Vector2.new(0, 0.5)
 			saleText.Position = UDim2.fromScale(0, 0.5)
 			saleText.TextSize = s.tag
+			Kit.keepSmall(saleText, math.max(s.tag, Kit.MIN_TEXT)) -- (bigTextTrue, issue 4512) on the picture
 			saleText.ZIndex = 3
 			saleText.Text = SaleRules.offWords(card.was, card.price)
 				or SaleRules.labelOf(LiveFlags.isOn) -- the real saving (issue 2689)
 		end
 		local key = card.key
 		buy.Activated:Connect(function()
+			tell("tap", key, "buy")
 			for _, listener in buyListeners do
 				task.spawn(listener, key)
 			end
@@ -523,7 +552,7 @@ local function priceButton(
 		label.Size = UDim2.fromOffset(0, height)
 		if roomyShort() then
 			-- as the prices below: the row's button side has no room for a larger text size
-			SmallFit.keep(label, math.floor(math.max(textSize, TEXT_FLOOR) / SmallFit.grow()))
+			SmallFit.hold(label, math.max(textSize, TEXT_FLOOR))
 		end
 		label.Text = if LiveFlags.isOn(StoreTabRules.FLAG)
 			then StoreTabRules.OWNED_WORD
@@ -536,6 +565,13 @@ local function priceButton(
 	buy:SetAttribute("Says", `Buy {card.name} for {card.price} Robux`)
 	local was = card.was
 	local priceSize, wasSize, gap = ShopViewRules.fitPrice(was, card.price, textSize, room, measure)
+	-- (bigTextTrue, issue 4512) on a phone the prices keep their normal size with Roblox's bigger text, as the button
+	-- has no room for more: grown, the struck price went or the two ran into each other
+	local _, short = Kit.screenScale()
+	if short and Comfort.textAdded() > 0 then
+		priceSize = Kit.keepText(priceSize)
+		wasSize = Kit.keepText(wasSize)
+	end
 	local row = frame("Price", buy)
 	row.Size = UDim2.fromScale(1, 1)
 	local rowList = list(row, true, gap)
@@ -566,7 +602,8 @@ local function priceButton(
 	if roomyShort() then
 		-- before the words go in: TextInkPlugs' copies take the floor along with them
 		-- a player's larger text size does not grow them: the button beside the words has no room for it
-		local grow = SmallFit.grow()
+		-- (bigTextTrue took it off above already)
+		local grow = if Comfort.textAdded() > 0 then 1 else SmallFit.grow(priceSize)
 		SmallFit.keep(price, math.floor(priceSize / grow))
 		priceSize = price.TextSize
 		if struck then
@@ -619,6 +656,7 @@ local function priceButton(
 			onTap()
 			return
 		end
+		tell("tap", key, "buy")
 		for _, listener in buyListeners do
 			task.spawn(listener, key)
 		end
@@ -740,6 +778,7 @@ local function infoDot(card: ShopViewRules.Card, parent: Instance)
 	info.Activated:Connect(function()
 		infoKey = card.key
 		used("info")
+		tell("tap", card.key, "info")
 		redraw()
 	end)
 end
@@ -783,6 +822,7 @@ local function drawInfo(p: Parts, s: Sizes, width: number)
 		name = AllPassesRules.NAME
 	end
 	local layer = frame("InfoCard", p.holder)
+	TextRoom.hold(layer) -- (bigTextTrue, issue 4512) grown, a phone's card ran off the screen with its Close button
 	layer.Size = UDim2.fromScale(1, 1)
 	layer.ZIndex = 20
 	layer:SetAttribute("InfoOf", key)
@@ -891,6 +931,9 @@ local function drawInfo(p: Parts, s: Sizes, width: number)
 	-- (passInfo, issue 3388) a row of pictures of what you get, each with its short word under it
 	local pics = info.pics
 	local lineCap = #info.lines
+	-- (bigTextTrue, issue 4512) a card of several pictures has no room left on a phone for words at the text floor
+	-- (19 screen px): they draw at the 14 px it stands for there, so the card and its Close stay on the screen
+	local tight = pics ~= nil and #pics > 1 and TextRoom.holds(layer)
 	if pics and #pics > 0 then
 		local shortScreen = (p.holder :: GuiObject).AbsoluteSize.Y < 420
 		local gap = 8
@@ -912,6 +955,17 @@ local function drawInfo(p: Parts, s: Sizes, width: number)
 				labelH,
 				math.ceil(2 * math.max(Kit.drawnSize(labelSize), TEXT_FLOOR) * 1.15) + 4
 			)
+		end
+		if TextRoom.holds(layer) then
+			-- (bigTextTrue, issue 4512) held at their normal size the words need less, and one line when all of them fit
+			local drawn = math.max(labelSize, if tight then TEXT_FLOOR else Kit.floorSize())
+			local lines = 1
+			for _, one in pics do
+				if measure(one.label, drawn) > cellW then
+					lines = 2
+				end
+			end
+			labelH = math.ceil(lines * drawn * 1.15) + 4
 		end
 		if roomyShort() then
 			-- (shopRoomy) one line under the pictures when every word fits on one
@@ -963,6 +1017,9 @@ local function drawInfo(p: Parts, s: Sizes, width: number)
 			label.ZIndex = 22
 			label.TextWrapped = true
 			label.TextYAlignment = Enum.TextYAlignment.Top
+			if tight then
+				Kit.keepSmall(label, math.max(labelSize, TEXT_FLOOR))
+			end
 			label.Text = one.label
 		end
 		if shortScreen then
@@ -981,6 +1038,9 @@ local function drawInfo(p: Parts, s: Sizes, width: number)
 		row.TextWrapped = true
 		row.AutomaticSize = Enum.AutomaticSize.Y
 		row.Size = UDim2.fromScale(1, 0)
+		if tight then
+			Kit.keepSmall(row, math.max(s.name - 2, TEXT_FLOOR))
+		end
 		row.Text = line
 	end
 	local close = Window.button("Close", "Close", card, GREEN_TOP, GREEN_BOTTOM)
@@ -1151,6 +1211,7 @@ local function asCard(entry: StoreTabRules.Entry): ShopViewRules.Card
 end
 
 local function tellOther(kind: string, key: string)
+	tell("tap", key, ShopTrackRules.howOf(kind, StarterViewRules.BUY_KIND))
 	for _, listener in otherListeners do
 		task.spawn(listener, kind, key)
 	end
@@ -1381,6 +1442,7 @@ local function storeTabButton(tab: StoreTabRules.Tab, parent: Instance, st: Stor
 			storeTab = tab.id
 			infoKey = nil
 			used("tab")
+			tellTab()
 			redraw()
 		end
 	end)
@@ -1535,6 +1597,7 @@ local function drawLook(p: Parts, short: boolean, inner: number)
 				storeTab = id
 				infoKey = nil
 				used("tab")
+				tellTab()
 				redraw()
 			end
 		end,
@@ -1806,6 +1869,12 @@ function ShopWindow.onUse(fn: (use: string) -> ())
 	table.insert(useListeners, fn)
 end
 
+-- (shopTrack, issue 4610) fn("tab", id) when a tab shows, fn("tap", item, how) when a card is tapped (how: a
+-- ShopTrackRules.HOWS word) and fn("hidden") when the Shop closes.
+function ShopWindow.onTrack(fn: (what: string, key: string?, how: string?) -> ())
+	table.insert(track.listeners, fn)
+end
+
 -- storeTabs: shows tab `id` (the codes stall opens the store on Codes; the UI gate picks tabs). Unknown ids show
 -- Featured.
 -- (codesWalkUp) the next draw glows tab `id` (the Codes stand opens the Shop on Featured, its Codes tab glowing).
@@ -1822,6 +1891,7 @@ function ShopWindow.showTab(id: string)
 	local p = parts
 	if p and p.window.layer.Visible then
 		redraw()
+		tellTab()
 	end
 end
 
@@ -1840,7 +1910,10 @@ function ShopWindow.build(root: Instance): Frame
 	window.layer:GetPropertyChangedSignal("Visible"):Connect(function()
 		if window.layer.Visible then
 			redraw()
+			tellTab()
 		else
+			track.tab = nil
+			tell("hidden")
 			lastTab = storeTab
 			storeTab = StoreTabRules.FIRST -- (storeTabs) it opens on Featured every time
 			infoKey = nil -- (tapOutClose) a tap on the dim closes it too, so the X is not the only way out
@@ -1864,6 +1937,14 @@ function ShopWindow.build(root: Instance): Frame
 	empty.LayoutOrder = 2
 	empty.FontFace = Kit.BODY_FACE
 	empty.TextColor3 = Kit.INK_SOFT
+
+	-- (shopTrack) the CatPass tab's own two buttons, which UI answers
+	PassSales.onBuy(function()
+		tell("tap", "CatPass", "buy")
+	end)
+	PassSales.onOpen(function()
+		tell("tap", "CatPass", "open")
+	end)
 
 	parts = {
 		window = window,

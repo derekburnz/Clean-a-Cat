@@ -18,7 +18,7 @@ end
 
 local function land(at)
 	h.hud(true)
-	for _, name in { "boxPoint", "boxArrow", "openArrow", "arrowClear" } do
+	for _, name in { "boxPoint", "boxArrow", "openArrow", "arrowClear", "arrowGate" } do
 		h.flag(name, true)
 	end
 	taps = 0
@@ -82,6 +82,9 @@ return {
 				local arrow = gui():FindFirstChild("CleanACat_BoxPointer")
 				if arrow == nil then
 					error("BoxPoint: no arrow on the landed box", 0)
+				end
+				if not arrow.Enabled then
+					error("BoxPoint: the arrow is hidden with the box still closed", 0)
 				end
 				if workspace:FindFirstChild("CleanACat_BoxArrow", true) then
 					error("BoxPoint: boxArrow's small arrow shows too", 0)

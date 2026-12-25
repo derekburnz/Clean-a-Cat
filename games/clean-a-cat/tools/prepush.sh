@@ -6,7 +6,7 @@
 #   3. the tests GitHub runs on a pull request (the quick set, issue 2095): strict types, unit tests, the rule checks.
 #      --full adds what the nightly and pre-live runs add: the map check, the line checks and the UI gate.
 #      --screens (issues 3702, 4271) adds the quick screen check instead: the UI gate scenes the change touches at every
-#      gated size and a few more at five key sizes, picked from the diff (tools/cloudcheck/uigate-pick.mjs), side by
+#      gated size and a few more at six key sizes, picked from the diff (tools/cloudcheck/uigate-pick.mjs), side by
 #      side with the tests (all but the scene and leak checks, which GitHub runs on the pull request), and the line
 #      checks when the change touches effects or customers. It prints what it left out. What UI, effects and customer motion pull requests run.
 #
@@ -226,6 +226,9 @@ tests_one() {
 	# (issue 4362) the health read's public log holds words, never a player number (no network)
 	# shellcheck disable=SC2086
 	$PY -I "$GAME/tools/opencloud/health.py" --selftest
+	# (issue 4556) the night report calls work cut off only when it is, and leaves no part out (no network)
+	# shellcheck disable=SC2086
+	$PY -I "$GAME/tools/night-report.py" --selftest
 	# (issue 4541) the same for the ads read: an order in words, never a rate, a count or money
 	# shellcheck disable=SC2086
 	$PY -I "$GAME/tools/opencloud/ads.py" --selftest

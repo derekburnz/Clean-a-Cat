@@ -1251,6 +1251,9 @@ redraw = function()
 			pill.Size = UDim2.fromOffset(s.switchW + 18, s.switchH)
 			pill.Position = UDim2.new(1, -4, 0.5, 0)
 			pillWords.TextSize = Kit.pillText(21, s.switchH, 3)
+			if select(2, Kit.screenScale()) then
+				Kit.keepSmall(pillWords, 21) -- (bigTextTrue, issue 4512) a phone's pill is as wide as the switches
+			end
 		end
 		local check = row.check
 		if check then

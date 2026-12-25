@@ -11,7 +11,7 @@ match: ["no switch", "without a switch", "behind a switch", "switch file", "go-l
 
 **Keeps happening:** Rule 16: every new feature ships behind its own off switch file, with a go-live line and a code-map line; every first-session change too, even one line. Threads still miss one of the three, or edit the closed `LiveFlags.luau` lists, which also causes merge conflicts.
 
-**Seen:** PRs 2121 (first-wash light, no switch), 2312 (closed list edited), 1783 (conflict in `LiveFlags.luau` KEYS), 1670; about 60 of 181 change requests mention a switch or go-live line. Nightly: PRs 2281, 2301, 2447 (2026-12-13). Nightly: PRs 3114 (2026-12-15). Nightly: PRs 3378, 3395, 3472 (2026-12-17). Nightly: PRs 3104, 3533, 3637, 3740, 3749, 3782, 3796, 3799, 3819, 3821, 3824, 3826, 3841 (2026-12-24). Nightly: PRs 4278 (2026-12-24).
+**Seen:** PRs 2121 (first-wash light, no switch), 2312 (closed list edited), 1783 (conflict in `LiveFlags.luau` KEYS), 1670; about 60 of 181 change requests mention a switch or go-live line. Nightly: PRs 2281, 2301, 2447 (2026-12-13). Nightly: PRs 3114 (2026-12-15). Nightly: PRs 3378, 3395, 3472 (2026-12-17). Nightly: PRs 3104, 3533, 3637, 3740, 3749, 3782, 3796, 3799, 3819, 3821, 3824, 3826, 3841 (2026-12-24). Nightly: PRs 4278 (2026-12-24). Nightly: PRs 4371 (2026-12-25).
 
 **Check:** `git diff --name-only $(git merge-base origin/main HEAD)` shows a new `src/shared/LiveFlagSwitches/<key>.luau`, a new `docs/growth/go-live/<key>.md` and a new `library/_shared/code-map/<feature>.md`, and no change to the KEYS or OFF_BY_DEFAULT lists in `LiveFlags.luau`. Then run the go-live sweep in `library/areas/growth/CONTEXT.md`. Anything a player sees in the first session: switch, no exception.
 

@@ -291,6 +291,7 @@ local function statusPill(
 	local label = if item.new
 		then inked("Words", pill, text, size)
 		else words("Words", pill, text, size, ICE_INK)
+	Kit.keepSmall(label, size) -- (bigTextTrue, issue 4512) the pill's height is set
 	label.AutomaticSize = Enum.AutomaticSize.XY
 	label.LayoutOrder = 2
 	return pill
@@ -405,6 +406,9 @@ local function itemView(
 	layout.SortOrder = Enum.SortOrder.LayoutOrder
 	layout.Parent = pills
 	local chip = Kit.rarityChip(pills, item.rarity, 32, 1)
+	if Comfort.textAdded() > 0 then
+		chip.Size += UDim2.fromOffset(10, 0) -- (bigTextTrue, issue 4512) this card draws small: "Legendary" met the rim
+	end
 	piece(chip, GiftRevealRules.chipAt(item.rarity))
 	local status = statusPill(pills, item, 22, 2)
 	piece(status, GiftRevealRules.okAt(item.rarity))
@@ -485,6 +489,7 @@ local function summaryView(stage: Frame, items: { GlobeOpenRules.Item }): Frame
 			local rim = Kit.stroke(badge, 2)
 			rim.Color = BERRY
 			local label = inked("Words", badge, "New!", 20)
+			Kit.keepSmall(label, 20) -- (bigTextTrue, issue 4512) the badge's height is set
 			label.AnchorPoint = Vector2.new(0.5, 0.5)
 			label.Position = UDim2.fromScale(0.5, 0.5)
 		else
@@ -493,6 +498,7 @@ local function summaryView(stage: Frame, items: { GlobeOpenRules.Item }): Frame
 			Icons.draw("GachaShard", shard)
 			local plus =
 				words("Plus", under, `+{math.max(0, math.floor(item.shards))}`, 22, ICE_INK)
+			Kit.keepSmall(plus, 22) -- (bigTextTrue, issue 4512) beside the shard, inside the tile
 			if LiveFlags.isOn("menuTidy") then
 				-- (menuTidy, issue 4372) a new label starts 100 px wide and only grows: the shards hung off the tile
 				plus.Size = UDim2.new()

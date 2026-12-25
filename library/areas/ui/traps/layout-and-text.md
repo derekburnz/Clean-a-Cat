@@ -7,6 +7,7 @@ Read when you lay out or resize a window, a list, a card or text. Split out of `
 - **`AbsolutePosition` is below the top inset** even when the gui ignores it; add the inset for anything placed from a world position.
 - **`ScreenInsets = None` puts text under the notch.**
 - **`Kit.minText`'s floor is screen pixels in Studio:** a UIScale does not scale it, so on a phone (scale 0.75) such words draw at 19 px and a second line is lost, while the UI gate draws them at 14. For words in a tight box use `Kit.shrinkToFit` or `UI/SmallFit` (issue 3888), and check the box, not the gate picture.
+- **Roblox's bigger text adds screen pixels, it does not multiply** (measured, issue 4512): Large 4, Larger 10, Largest 14, after every UIScale. So 14 px words double on a phone and hide the picture they stand on. `TextSize` and `TextService:GetTextSize` do not know it; `TextBounds` does. Words on or beside a picture: `TextRoom.hold(piece)`; a count in a dot or sticker: `Kit.keepSmall(label, size)`; a box sized round words: `Kit.drawnSize(size)`. Never divide a TextSize by `Comfort.textScale()`. Gate size: `a06bigdev`.
 - **Scroll canvas numbers are on-screen pixels** under a UIScale.
 - **SurfaceGui axes differ from the part's.** On a default part's Top face the canvas top left is the part's (-X, +Z) corner, canvas +X runs along -Z, +Y along +X. Probe before drawing.
 - **Short screens (705 x 338):** tighten rows to the tap size plus 2 and put secondary lines inline before cutting content. After a phone turns, a window keeps the width it chose; re-run its fit on resize.
