@@ -61,12 +61,12 @@ LUFS is perceived loudness over the whole file; dBTP is the loudest instant. Mas
 ```sh
 python .claude/skills/audio-pipeline/scripts/audio_gate.py assets/clean-a-cat/audio
 ```
-It needs `ffmpeg` and `ffprobe` on PATH. FAIL means a Roblox limit, the name, mono or the peak is wrong. WARN means listen: length outside the budget, loudness off target or a loop seam that may click. PASS only means measured clean; a person still listens.
+It needs `ffmpeg` and `ffprobe` on PATH. FAIL means a Roblox limit, the name, mono or the peak is wrong. WARN means listen: length outside the budget, loudness off target or a loop seam that may click. PASS only means measured clean: say "not listened to" in the pull request, never that it sounds right.
 
 ## 6. Upload and permissions
 - **Owner.** Upload under the same account or group that owns the experience. Uploaded audio is private: only its owner can use it until it is shared with the experience on the asset's permissions page. When a group owns the game, upload under the group (the `ROBLOX_GROUP_KEY` secret through a workflow, or the group's Creator Hub page). Upload only the takes you picked; no ask unless it costs money (Derek, 2026-12-25).
 - **Keys.** An Open Cloud key is read from the environment or a GitHub secret, never pasted in chat or written in a file.
-- **Quota.** Roblox limits audio uploads per month, and the limit is low on an unverified account. Batch uploads, and do not burn quota on drafts: get the owner's pick first. A sound sheet (several short sounds in one file) stretches the quota.
+- **Quota.** Roblox limits audio uploads per month, and the limit is low on an unverified account. Batch uploads, and do not burn quota on drafts: pick the best take by the gate and the cue's words first. A sound sheet (several short sounds in one file) stretches the quota.
 - **Moderation.** Every upload is reviewed. Upload only files that have a log row with a clean license.
 - **After upload.** Put the id in `Cues.luau` and the log row in the same commit.
 - **The upload-asset workflow** (Actions, `upload-asset.yml`, type Audio, paths separated by spaces) uploads under the group and prints each id and its moderation state. A track still "Reviewing" does not play until it is approved.
@@ -114,4 +114,4 @@ Nothing harsh, scary or startling. Keep music from repeating one short loop for 
 - QA's playtest report gets an audio line: missing sound, too loud or quiet, repeats too often, heard by the wrong player, still playing after a toggle.
 
 ## 11. Handoff note
-Per cue: cue id, moment, file, asset id, source and license, gate verdict, where to listen (exact Studio steps). Then open questions for the owner.
+Per cue: cue id, moment, file, asset id, source and license, gate verdict, where to listen (exact Studio steps). Then what nobody has listened to yet, and each pick you made. No questions for the owner.

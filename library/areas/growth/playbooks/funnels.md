@@ -44,7 +44,7 @@ When the overall funnel shows a big drop, add a detail funnel of about twenty st
 - **A changed funnel gets a new name** (`onboarding_v2`). Old data stays under the old name and is never compared across the change.
 - **One group at a time.** If an A/B test splits players, put the arm in a custom field so both arms log the same funnel.
 - **Keep an event budget.** Roblox limits how many analytics events a server sends per minute. Do not log per frame or per small action.
-- **Straight to live.** A funnel that only counts players goes on in live as soon as dev shows its first steps, with no ask, also while live is frozen (Derek, 2026-12-25; how: `library/_shared/rules.md` section 5).
+- **Straight to live.** A funnel that only counts players goes on in live as soon as dev shows its first steps, with no ask (Derek, 2026-12-25; how: `library/_shared/rules.md` section 5).
 - **Tell Growth the minute** every switch, publish and restart happens. Reads split on those minutes.
 - **Leave broken hours out.** If a build was broken for an hour, drop that hour from both sides of a comparison and say so.
 
