@@ -115,6 +115,61 @@ return function()
 		end)
 	end)
 
+	describe("true brown (trueBrown)", function()
+		-- brown: red over green over blue, and well away from grey (the drab was 0.23 saturated, the dust 0.21)
+		local function isBrown(c: Color3, least: number): boolean
+			local _, saturation = c:ToHSV()
+			return c.R > c.G and c.G > c.B and saturation >= least
+		end
+		local WHITE = Color3.fromRGB(250, 248, 240)
+		local ORANGE = Color3.fromRGB(235, 167, 102)
+		local GREY = Color3.fromRGB(163, 171, 182)
+		local BLACK = Color3.fromRGB(46, 44, 54)
+
+		it("gives every shade the mud is built in a true brown", function()
+			for _, hex in { "5A4632", "735A43", "6B6252", "7E735F", "877B6A" } do
+				local to = GrimeCoat.pieceBrown(Color3.fromHex(hex))
+				expect(to).to.be.ok()
+				expect(isBrown(to, 0.55)).to.equal(true)
+				expect(GrimeCoat.pieceBrown(to)).to.equal(nil) -- a second pass changes nothing
+			end
+		end)
+		it("finds a shade rounded as the model files store it", function()
+			expect(GrimeCoat.pieceBrown(Color3.new(0.4196, 0.3843, 0.3216))).to.be.ok()
+		end)
+		it("leaves a colour that is not mud alone", function()
+			expect(GrimeCoat.pieceBrown(ORANGE)).to.equal(nil)
+		end)
+		it("keeps pale and orange fur a warm brown under the film, at every level", function()
+			for level = 1, 4 do
+				local amount = GrimeCoat.amount(level, 0, 0.5, level == 4, true)
+				for _, dry in { WHITE, ORANGE } do
+					expect(isBrown(GrimeCoat.filmed(dry, amount, level == 4, true), 0.22)).to.equal(true)
+				end
+			end
+		end)
+		it("lets grey and black fur keep more of their own colour", function()
+			for _, dry in { GREY, BLACK } do
+				local before = GrimeCoat.filmed(dry, 0.5, false, false)
+				local after = GrimeCoat.filmed(dry, 0.5, false, true)
+				expect(math.abs(after.G - dry.G) < math.abs(before.G - dry.G)).to.equal(true)
+			end
+		end)
+		it("still darkens more the dirtier the cat", function()
+			local last = math.huge
+			for level = 1, 4 do
+				local amount = GrimeCoat.amount(level, 0, 0.5, level == 4, true)
+				local c = GrimeCoat.filmed(WHITE, amount, level == 4, true)
+				expect(c.R + c.G + c.B < last).to.equal(true)
+				last = c.R + c.G + c.B
+			end
+		end)
+		it("changes nothing with the switch off or no film", function()
+			expect(GrimeCoat.filmed(GREY, 0.5, true, false)).to.equal(GrimeCoat.mix(GREY, 0.5, true))
+			expect(GrimeCoat.filmed(WHITE, 0, false, true)).to.equal(WHITE)
+		end)
+	end)
+
 	describe("fading", function()
 		it("follows a helper's bar over the mud's stretch", function()
 			expect(GrimeCoat.helperShare(0)).to.equal(1)
