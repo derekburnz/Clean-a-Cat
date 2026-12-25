@@ -528,6 +528,7 @@ local function drawCard(
 	local times = gift.times
 	card.numberPill.Size = UDim2.fromOffset(numberH + (if times then s.number else 8), numberH)
 	card.number.TextSize = s.number
+	Kit.keepSmall(card.number, s.number) -- (bigTextTrue, issue 4512) in the pill sized for it
 	card.number.Text = if times then `x{times}` else tostring(gift.number)
 	-- (freePetSolo, issue 3800; Derek 2026-12-21: "not sure what the 1/2 are ... remove it not needed") no step number
 	card.numberPill.Visible = times ~= nil or not LiveFlags.isOn(FreePetViewRules.SOLO_FLAG)

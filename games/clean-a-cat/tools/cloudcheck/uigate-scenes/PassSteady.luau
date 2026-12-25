@@ -34,6 +34,7 @@ return {
 				h.flag("catPassPaid", true)
 				h.flag("christmasEvent", true)
 				h.flag("passSteady", true)
+				h.flag("passBanner", true) -- as on dev: the plain Buy button runs onto the page button at Roblox's largest text
 				workspace:SetAttribute("ChristmasOn", true)
 				-- the page button shows where passWear is on (dev's state); elsewhere its tap size is passWear's own matter
 				h.UI.setPassWear({ owned = { outfit = { "BowTie" }, theme = {} }, wear = { outfit = "BowTie" } })

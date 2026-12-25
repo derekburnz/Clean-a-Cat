@@ -88,7 +88,7 @@ local function drawStep(
 	chip:SetAttribute("Hint", step.says)
 	local pic = look.height - 6
 	-- (bigTextMenus, issue 4386) with Roblox's largest text "Reward" ran under the next step
-	local grow = if LiveFlags.isOn("bigTextMenus") then Comfort.textScale() else 1
+	local grow = if LiveFlags.isOn("bigTextMenus") then Comfort.textScale(look.text) else 1
 	local wordsW = math.ceil(look.text * (#step.words * 0.62 + 0.6) * grow)
 	chip.Size = UDim2.fromOffset(pic + 4 + wordsW + (if step.paid then 14 else 0), look.height)
 	if step.paid then

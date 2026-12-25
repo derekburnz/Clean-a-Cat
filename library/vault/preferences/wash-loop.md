@@ -38,7 +38,7 @@ match: ["wash", "scrub", "scrubbing", "rinse", "sponge", "mud", "shampoo", "towe
 - **Wash arrows are the game's real arrow picture and never outlive their step:** the bow's and the camera's are gone when the step or wash is done or given up. "make the arrow better and actually dissapear when step or wash is done/give up on", "same with fixing camera arrow" (2026-12-22, issue 3918, switch `tapArrow`)
 - **No goal card after the fixed goals.** No endless "Wash N cats" card or arrow once the guide's goals are done. (2026-12-21, issue 3734)
 - **Tutorial tips stop after the first cats.** "Take the cat" does not pop up again past the first goal, and not on a hire step; there the arrow leads to Helpers, then Hire, until tapped. (2026-12-21, issues 3798, 3806)
-- **A finished Main Quest waits for a tap on Claim,** it never pays by itself: "make quests something that needs to be claimed not auto claim" (2026-12-24, issue 4297, switch `questTapClaim`; replaces the auto claim of 2026-12-16, issue 3334). No giant Claim row: the pill takes Go's place.
+- **A finished Main Quest pays by itself,** on every device: Done! shows, the coins fly in plain view and the next quest comes up, with nothing to tap. "All the main quests were supposed to be auto-claimed when finished, especially on mobile, instead of having to manually click." (2026-12-25, issue 4575, switch `mainQuestPays`; replaces the tap on Claim of 2026-12-24, issue 4297). The daily and weekly quests in the Quests window keep their Claim.
 - **A goal done in a window closes it,** so the goal card shows it done and the next goal at once. (2026-12-21, issue 3807)
 - **Tap targets are easy, not just bigger:** put the button by the thing it acts on (Take sits on or right under the cat) and make it easy to see. (2026-12-16)
 - **Take shows only when close:** the Take button comes only a few steps from the counter cat and goes when the player walks away; never from across the spa. "it then sticks on screen from far away even if you walk away which it shouldnt should only show when close enough" (2026-12-17, issue 3491); again "take button sticks on to screen too far away" (2026-12-19, issue 3568)
@@ -53,6 +53,17 @@ match: ["wash", "scrub", "scrubbing", "rinse", "sponge", "mud", "shampoo", "towe
 - **Hints are on by default.** They already are (`SettingsRules.DEFAULTS`); a guide mark missing for him means his own Hints setting is off, so ask that first. (2026-12-22, issue 3904)
 - **More than one customer,** so the player picks who is next. (2026-11-23, his lean, built)
 - **A cat picked from the recap's waiting faces is only picked up,** never walked to the tub by itself; the player carries it there. (2026-12-17, issue 3503)
+- **Patience bars run faster and every bar moves,** lower tier cats too: "make the patient bars like 30% faster and the lower tier cats don't seem to move at all" (2026-12-23, issue 4183, switches `barsFaster`, `barsMove`)
+- **Give up always works and clears the customer too:** "if someone gives up the waiting customer stays which fills up all waiting spots" (2026-12-23, issues 4169, 4170, switches `giveUpSure`, `giveUpClear`)
+- **The first wash goal is 2 cats in all,** the tutorial cat and one more: 4 was "a little too repetitive for start" (2026-12-23, issue 4134, switch `firstTwo`)
+- **The goals are called Main Quest.** (2026-12-23, issue 4175, switch `mainQuest`; the name was the thread's pick on his "main quest, or storyline")
+- **The Market goal ends with an item in hand,** the first one free: "make first item a scripted free one" (2026-12-23, issue 4172, switch `marketFree`)
+- **An arrow points at a cat only when the current quest needs one,** and never while the tutorial cat is still in its crate: "wait until on counter" (2026-12-24, issue 4277, switch `takeSat`); "it's pointing at a cat when my next main quest is open a playtime gift, so it makes no sense" (2026-12-25, issue 4584, switch `questArrow`)
+- **One arrow per step:** "no need 2 arrows for the camera tutorial step" (2026-12-23, issue 4129, switch `photoOneArrow`)
+- **A new part is taught when the player reaches it,** with a short pointer: Equip Best the next time Pets opens after the first crates (issue 4168, switch `bestPoint`), expeditions once the Cat Hotel opens (issue 4202, switch `tripTeach`). (2026-12-23)
+- **No blank moment on the way into the wash:** the tutorial kitten hops into the tub as every customer cat does (issue 4130, switch `sudsHop`), and the wash opens with a quick scene, "not just the plain blue screen for a second" (issue 4179, switch `bubbleVeil`). (2026-12-23)
+- **The blow dry shows a "very gentle ripple in fur",** never jittery. (2026-12-23, issue 4176, switch `furRipple`)
+- **Pets walk without a jingle:** "turn that off" (2026-12-24, issue 4303, no switch)
 - **Playable on every device:** phone, PC and controller, each with its own button guides. (2026-12-16)
 
 ## The bar the polish rounds used
