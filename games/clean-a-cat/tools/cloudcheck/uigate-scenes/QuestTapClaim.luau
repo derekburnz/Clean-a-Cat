@@ -89,6 +89,9 @@ return {
 		{
 			"QuestTapClaimWaits",
 			function()
+				if game:GetService("ReplicatedStorage"):GetAttribute("UIGatePin_mainQuestPays") then
+					return -- (issue 4575) dev's state: quests pay by themselves, so there is no Claim to tap
+				end
 				open()
 				h.UIShim.advance(1) -- the two beats are over
 				local card, button, coin = piece("Card"), piece("GoalButton"), piece("ClaimCoin")
@@ -119,11 +122,15 @@ return {
 		{
 			"QuestTapClaimTap",
 			function()
+				if game:GetService("ReplicatedStorage"):GetAttribute("UIGatePin_mainQuestPays") then
+					return -- (issue 4575) dev's state: quests pay by themselves, so there is no Claim to tap
+				end
 				open()
 				h.UIShim.advance(1)
 				local asked = {}
-				local QuestTracker =
-					h.UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.HUD.QuestTracker")
+				local QuestTracker = h.UIShim.require(
+					"StarterPlayer.StarterPlayerScripts.Client.UI.HUD.QuestTracker"
+				)
 				QuestTracker.onGuidePress(function(kind)
 					table.insert(asked, kind)
 				end)
@@ -131,7 +138,9 @@ return {
 				if #asked ~= 1 or asked[1] ~= "claim" then
 					error("questTapClaim: a tap on the card asks for no claim")
 				end
-				if piece("GoalButton") or not string.find(piece("Count").Text, "Done!", 1, true) then
+				if
+					piece("GoalButton") or not string.find(piece("Count").Text, "Done!", 1, true)
+				then
 					error("questTapClaim: the card does not show the claim taken at once")
 				end
 				tapCard()
