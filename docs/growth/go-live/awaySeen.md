@@ -1,0 +1,1 @@
+- `awaySeen` (issue 4448; the coins earned while away line starts its 10 seconds when the loading screen is gone, and the Skip press no longer ends it): needs `awayCoins`. Client only. May go live with the next live push.
