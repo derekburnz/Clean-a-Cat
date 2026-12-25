@@ -27,10 +27,24 @@ local function goal(at, done)
 	h.UI.setGuide(GuideViewRules.line(at, if done then step.goal else 0, false, done))
 end
 
+-- the piece `name` of the card that is really on screen: the card keeps its older, hidden look under the same names
 local function piece(name)
 	local root = player.PlayerGui:FindFirstChild("QuestTracker", true)
-	local found = root and root:FindFirstChild(name, true)
-	return if found and found.Visible then found else nil
+	for _, found in if root then root:GetDescendants() else {} do
+		if found.Name == name and found:IsA("GuiObject") then
+			local up, seen = found, true
+			while up and up ~= player.PlayerGui do
+				if up:IsA("GuiObject") and not up.Visible then
+					seen = false
+				end
+				up = up.Parent
+			end
+			if seen then
+				return found
+			end
+		end
+	end
+	return nil
 end
 
 -- the controller's loop for `seconds`
