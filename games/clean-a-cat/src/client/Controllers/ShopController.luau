@@ -190,8 +190,16 @@ function ShopController.Start()
 	end)
 	task.spawn(function()
 		Remotes.event("CodeResult").OnClientEvent
-			:Connect(function(ok: unknown, icon: unknown, raw: unknown, why: unknown)
-				local used: { { code: string, icon: string } } = {}
+			:Connect(function(ok: unknown, icon: unknown, raw: unknown, why: unknown, got: unknown)
+				-- (codeRewards) short words only, as the server said; nil for anything else
+				local function said(text: unknown): string?
+					return if type(text) == "string"
+							and #text > 0
+							and #text <= 80
+						then text
+						else nil
+				end
+				local used: { { code: string, icon: string, amount: string?, name: string? } } = {}
 				if type(raw) == "table" then
 					for _, entry in raw :: { any } do
 						if
@@ -199,7 +207,12 @@ function ShopController.Start()
 							and type(entry.code) == "string"
 							and type(entry.icon) == "string"
 						then
-							table.insert(used, { code = entry.code, icon = entry.icon })
+							table.insert(used, {
+								code = entry.code,
+								icon = entry.icon,
+								amount = said(entry.amount),
+								name = said(entry.name),
+							})
 						end
 					end
 				end
@@ -208,7 +221,8 @@ function ShopController.Start()
 					if type(icon) == "string" then icon else nil,
 					used,
 					-- (codeWhy) why a code paid nothing, as the server said; the page shows only the known ones
-					if type(why) == "string" and #why <= 8 then why else nil
+					if type(why) == "string" and #why <= 8 then why else nil,
+					said(got)
 				)
 			end)
 	end)
