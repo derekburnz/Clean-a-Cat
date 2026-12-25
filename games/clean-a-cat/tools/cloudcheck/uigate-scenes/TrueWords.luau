@@ -10,7 +10,6 @@ local CrateShelfRules = h.UIShim.require("ReplicatedStorage.Shared.CrateShelfRul
 local LiveFlags = h.UIShim.require("ReplicatedStorage.Shared.LiveFlags")
 
 local function on(...)
-	h.hud(true)
 	h.flag("trueWords", true)
 	for _, key in { ... } do
 		h.flag(key, true)
@@ -88,7 +87,14 @@ return {
 		{
 			"TrueWordsIndex",
 			function()
-				on("catIndexWindow", "indexTabs", "indexQuick", "pets", "giftStand")
+				on(
+					"catIndexWindow",
+					"indexTabs",
+					"indexOneList",
+					"indexLegend",
+					"indexQuick",
+					"pets"
+				)
 				h.UI.setIndex(h.indexEntries(), {}, 2)
 				h.UI.open("CatIndex")
 				h.UI.showIndexTab("Pets", nil, "Starcoat")
@@ -124,6 +130,7 @@ return {
 		{
 			"TrueWordsBubble",
 			function()
+				h.hud(true)
 				on("sudsBubble", "contextAsks", "bubbleTitle", "sudsQuickTip")
 				h.UI.setWashStage(nil)
 				h.UI.showBubble(BubbleRules.pick({ build = true }, {}, LiveFlags.isOn))
