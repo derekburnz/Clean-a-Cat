@@ -34,6 +34,8 @@ local CrateShelfController = {}
 
 local WINDOW_FLAG = CrateViewRules.FLAG
 local owned: { [string]: boolean } = {}
+local ask: ((kind: string) -> ())? = nil -- CrateController.ask, for a card's Open
+local decorAt: number? = nil -- (crateOneTap) os.clock() of the last tap that opened a Decor Crate
 local showCrate: ((kind: string) -> boolean)? = nil -- CrateWindowController.show, for a card's odds
 
 function CrateShelfController.on(): boolean
@@ -167,6 +169,9 @@ function CrateShelfController.Init(controllers: { [string]: any })
 		showCrate = window.show
 	end
 	local crates = controllers.CrateController
+	if crates and type(crates.ask) == "function" then
+		ask = crates.ask
+	end
 	if crates and crates.openShelf then
 		crates.openShelf:Connect(function()
 			CrateShelfController.show()
@@ -182,14 +187,24 @@ end
 function CrateShelfController.Start()
 	UI.onShelfOpen(function(kind: string)
 		if kind == DecorCrateRules.KIND then
+			local CrateTapRules = require(Shared:WaitForChild("CrateTapRules"))
+			local now = os.clock()
+			if
+				LiveFlags.isOn(CrateTapRules.FLAG)
+				and not CrateTapRules.may(decorAt, now, false, CrateTapRules.DECOR_GAP)
+			then
+				return -- (crateOneTap) the second tap of a double tap
+			end
 			if CrateShelfController.on() and decorCount() > 0 then
+				decorAt = now
 				Remotes.event(DecorCrateRules.REMOTE):FireServer()
 			end
 			return
 		end
 		-- one at a time: the roll plays over the window, and the server checks the crate is held
-		if CrateShelfController.on() and count(kind) > 0 and not PetRoll.isPlaying() then
-			Remotes.event("RequestOpenCrate"):FireServer(kind)
+		local open = ask
+		if open and CrateShelfController.on() and count(kind) > 0 and not PetRoll.isPlaying() then
+			open(kind)
 		end
 	end)
 	UI.onShelfOdds(function(kind: string)
