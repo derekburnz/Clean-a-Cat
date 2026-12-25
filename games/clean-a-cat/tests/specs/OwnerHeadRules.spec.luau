@@ -4,6 +4,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local OwnerHeadRules = require(Shared:WaitForChild("OwnerHeadRules"))
+local SettledRules = require(Shared:WaitForChild("SettledRules"))
 
 return function()
 	describe("OwnerHeadRules", function()
@@ -53,6 +54,22 @@ return function()
 			expect(OwnerHeadRules.shows(false, true, true)).to.equal(false)
 			expect(OwnerHeadRules.shows(true, false, true)).to.equal(false)
 			expect(OwnerHeadRules.shows(true, true, false)).to.equal(false)
+		end)
+
+		it("holds other players' heads back until the first goal shows (headsWait)", function()
+			expect(LiveFlags.OFF_BY_DEFAULT[OwnerHeadRules.WAIT_FLAG]).to.equal(true)
+			local function calm(washed: unknown): boolean
+				return SettledRules.calm(function(flag: string)
+					return flag == SettledRules.CALM_FLAG
+				end, washed)
+			end
+			-- the save not loaded yet, the tutorial, then the first cat washed
+			expect(OwnerHeadRules.waits(true, false, calm(nil))).to.equal(true)
+			expect(OwnerHeadRules.waits(true, false, calm(false))).to.equal(true)
+			expect(OwnerHeadRules.waits(true, false, calm(true))).to.equal(false)
+			-- the player's own head never waits, and the switch off changes nothing
+			expect(OwnerHeadRules.waits(true, true, calm(false))).to.equal(false)
+			expect(OwnerHeadRules.waits(false, false, calm(false))).to.equal(false)
 		end)
 	end)
 end
