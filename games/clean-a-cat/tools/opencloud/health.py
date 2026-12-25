@@ -209,6 +209,18 @@ def funnel_word(steps):
     return f"{OK}: arriving, most players stop between {safe(before[0])} and {safe(after[0])}"
 
 
+def group_word(steps):
+    """Whether real group joins reach the server (group_v1: 1 shown, 2 tapped, 3 joined; issue 4551)."""
+    shown, tapped, joined = (steps.get(step, ("", 0))[1] for step in ("1", "2", "3"))
+    if joined > 0:
+        return f"{OK}: real joins are arriving"
+    if tapped >= FEW:
+        return f"{BAD}: players tap Join and no join arrives, turn groupAsk off"
+    if tapped > 0:
+        return f"{LOOK}: a few taps and no join yet, read again later"
+    return f"{LOOK}: shown, no tap yet" if shown > 0 else NO_DATA
+
+
 # The shape of our own step names: scrubbed, min_5, played_30s, wash20, cat_2_done. No space, no capital, no number over 99.
 STEP_NAME = re.compile(r"[a-z]+[0-9]{0,2}(_([a-z]+[0-9]{0,2}|[0-9]{1,2}[smh]?))*")
 
@@ -280,11 +292,11 @@ def read(api, now, days, say):
         count = sum(numbers(api.ask({"metric": "ServerCrashCount", "granularity": "OneDay", **span})))
         return level_word(count, "high", 0, 2)
 
-    def funnel(name):
+    def funnel(name, word=funnel_word):
         def work():
             wanted = [{"dimension": "FunnelName", "values": [name], "operation": "In"}]
             body = {"metric": "FunnelUserTotalCount", "granularity": "None", "breakdown": ["FunnelStep"], **span}
-            return funnel_word(by_key(api.ask({**body, "filter": wanted})))
+            return word(by_key(api.ask({**body, "filter": wanted})))
 
         return work
 
@@ -300,6 +312,7 @@ def read(api, now, days, say):
     for names in FUNNELS:
         for name in names:
             check(name + (" (one of the two runs)" if len(names) > 1 else ""), funnel(name))
+    check("Group joins (group_v1)", funnel("group_v1", group_word))
     return failed
 
 
@@ -608,6 +621,7 @@ def read_players(api, now, since, days, say):
         check(f"Washes in later sessions, step by step ({name})", path(name, CustomField1=["later_session"]))
     check("Shop visits (shop_v1)", path("shop_v1"))
     check("Starter Pack (starter_v1)", path("starter_v1"))
+    check("Group joins (group_v1)", lambda: group_word({step: (name, n) for step, name, n in funnel("since", "group_v1")}))
     check("Winter Bells (event_v1)", path("event_v1"))
     check("Coming back (return_v2, day_2 needs a night first)", path("return_v2"))
     check("The path after the first wash (onboarding_v3)", path("onboarding_v3", first=26))
@@ -706,11 +720,17 @@ def selftest():
         for names in FUNNELS:
             for name in names:
                 text = text.replace(name, "")
-        for names in ("shop_v1", "starter_v1", "event_v1", "return_v2", "day_2", "onboarding_v3"):
+        for names in ("group_v1", "shop_v1", "starter_v1", "event_v1", "return_v2", "day_2", "onboarding_v3"):
             text = text.replace(names, "")
         for known in ("last 3 hours", "v118", "HTTP 401", *PACE):
             text = text.replace(known, "")
         return [letter for letter in text if letter.isdigit()]
+
+    def joins(*counts):
+        return group_word({str(step): ("", count) for step, count in enumerate(counts, 1)})
+
+    assert joins() == NO_DATA and joins(40).startswith(LOOK) and joins(40, 3).startswith(LOOK)
+    assert joins(40, 12).startswith(BAD) and joins(40, 12, 1).startswith(OK)
 
     good, failed = lines()
     text = "\n".join(good)
