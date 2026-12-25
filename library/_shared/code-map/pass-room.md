@@ -1,0 +1,1 @@
+- Christmas Pass whole on a laptop (passRoom, issue 4476): `drawNow` and `drawWearColumn` in `src/client/UI/CatPassWindow.luau`, `Window.mostTall` in `src/client/UI/Window.luau`; switch file `src/shared/LiveFlagSwitches/passRoom.luau`; gate scenes `tools/cloudcheck/uigate-scenes/PassRoom.luau`.

@@ -1948,6 +1948,25 @@ function Window.fit(
 	end
 end
 
+-- (passRoom, issue 4476) The tallest card, in design px, that `w`'s room holds at the smallest scale placement shrinks
+-- one to, its X tucked into the corner: a taller one has a list cut. The room is keepOnScreen's. Call it after
+-- Window.fit; huge before that.
+function Window.mostTall(w: Window): number
+	local want, camera = asked[w.card], Workspace.CurrentCamera
+	if want == nil or camera == nil then
+		return math.huge
+	end
+	local top = GuiService:GetGuiInset().Y + EDGE
+	if LiveFlags.isOn(Window.EDGE_FLAG) then
+		top += tabsAbove(w) * want.scale
+	end
+	local room = camera.ViewportSize.Y - EDGE - top
+	if LiveFlags.isOn(Window.ROOM_EDGE_FLAG) and Kit.screenScale() > 1 then
+		room -= 2 * math.floor(ROOM_EDGE_SHARE * room)
+	end
+	return room / math.max(want.scale * MIN_FIT, Kit.SCALE_MIN)
+end
+
 -- (tabFill) Design px `w`'s group frame leaves under what its card holds without fill: 0 when the switch is off,
 -- the window is in no tab group, or it is its group's tallest tab.
 function Window.fillSpare(w: Window): number
