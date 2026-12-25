@@ -1,0 +1,1 @@
+- Town scene over in 2 seconds, the Event Booth intro (switch `introQuick`, issue 4578): `src/shared/BellIntroRules.luau` (`times`; spec `tests/specs/BellIntroRules.spec.luau`), read by `src/client/Controllers/BellIntroController.luau` `play`.
