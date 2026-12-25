@@ -3,8 +3,8 @@
 -- of the 2 times money. Where it is in the space where players put their thumbs to move the camera. Same with moving the
 -- pop-up before it to join the group"). On a touch screen the Starter Pack button and the Join group tile stand left of
 -- the 2x money button. Each scene fails (a script error, which the gate counts) when the offer is not there, comes over
--- the 2x money, the quick menu, the goal card or the play gift timer's place, reaches the lower half of the screen, or has a
--- tap under 44 px. On a computer and a TV the pack's ad stays under the goal card.
+-- the 2x money, the quick menu, the goal card or the play gift timer's place, reaches the lower half of the screen, has a
+-- tap under 44 px, or when two names of the quick menu's line run into each other (a Galaxy A06 at the largest text). On a computer and a TV the pack's ad stays under the goal card.
 --   OfferBesideStarter   the Starter Pack, with the widest count of coins
 --   OfferBesideGroup     the group tile, with the coins of a first session
 --   OfferBesideGroupRich the group tile with the widest count of coins: the least room there is
@@ -51,6 +51,31 @@ end
 local function apart(what, a, name, b)
 	if a[1] < b[3] and b[1] < a[3] and a[2] < b[4] and b[2] < a[4] then
 		error(`offerBeside: {what} {say(a)} is over {name} {say(b)}`)
+	end
+end
+
+local function namesApart(what, menu)
+	local names = {}
+	for _, label in menu:GetDescendants() do
+		if label:IsA("TextLabel") and label.Text:match("^%a%a%a") and shownIn(label) then
+			local middle = label.AbsolutePosition.X + label.AbsoluteSize.X / 2
+			local half = label.TextBounds.X / 2
+			local y = label.AbsolutePosition.Y
+			table.insert(
+				names,
+				{ label.Text, { middle - half, y, middle + half, y + label.AbsoluteSize.Y } }
+			)
+		end
+	end
+	if #names < 2 then
+		error(`offerBeside: {what}: the quick menu has no names`)
+	end
+	for i, one in names do
+		for k = i + 1, #names do
+			if one[1] ~= names[k][1] then -- TextInk's plug letters are the same word again
+				apart(`{what}: the name {one[1]}`, one[2], names[k][1], names[k][2])
+			end
+		end
 	end
 end
 
@@ -140,6 +165,7 @@ local function check(what, group, boost)
 			under = math.max(under, b[4])
 		end
 	end
+	namesApart(what, menu)
 	-- beside it, or (a Galaxy A06 with no room there) just under the menu's one line
 	if mine[2] < other[4] and (gap < 4 or gap > 40) then
 		error(string.format("offerBeside: %s: %.1f px from what it stands beside", what, gap))
@@ -159,7 +185,10 @@ local function check(what, group, boost)
 		error(`offerBeside: {what}: it reaches the thumb's space {say(mine)}`)
 	end
 	for _, button in offer:GetDescendants() do
-		if button:IsA("GuiButton") and math.min(button.AbsoluteSize.X, button.AbsoluteSize.Y) < 44 then
+		if
+			button:IsA("GuiButton")
+			and math.min(button.AbsoluteSize.X, button.AbsoluteSize.Y) < 44
+		then
 			error(`offerBeside: {what}: {button.Name} is under 44 px`)
 		end
 	end

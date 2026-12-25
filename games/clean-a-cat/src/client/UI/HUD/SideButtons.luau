@@ -658,7 +658,9 @@ local function phoneMenuOn(): boolean
 	return short and LiveFlags.isOn(PhoneMenuRules.FLAG)
 end
 
-local refit: (() -> ())? = nil -- (offerBeside) sets the quick menu's gaps again, as redrawQuick last drew it
+-- (offerBeside) sets the quick menu's gaps again, as redrawQuick last drew it; `rested` once the words have their last size
+local refit: ((rested: boolean) -> ())? = nil
+local restedWide: { [TextLabel]: number } = {} -- real px: each name's drawn width then
 
 -- (offerBeside, issue 4579) the Starter Pack button stands left of the 2x money button, on a tablet too
 local function besideOffers(): boolean
@@ -1349,33 +1351,41 @@ local function redrawQuick(r: Frame, scale: UIScale, screenScale: number, short:
 	local lastHang = 14 -- design px the last button's word may reach past its picture
 	-- Sets each line's gap for the buttons it holds now, `per` to a line; returns the widest line in design px.
 	local unify = short and LiveFlags.isOn(PhoneMenuRules.FLAG)
+	-- (offerBeside) the words' widths as this redraw wrote them: with Roblox's larger text TextRoom writes a held word's
+	-- TextSize far smaller a moment later, so refit must not measure them again
+	local measured: { [TextLabel]: number } = {}
 	local function spreadLines(per: number): number
 		local widest = 0
 		local gaps: { number } = {}
 		local least = base -- (offerBeside) the smallest gap that keeps the words apart
 		for index, line in lines do
 			line.Visible = count > (index - 1) * per
-			local row: { { width: number, size: number, order: number } } = {}
+			local row: { { width: number, drawn: number, size: number, order: number } } = {}
 			for _, entry in entries do
 				if spread and entry.button.Visible and entry.button.Parent == line then
 					local caption = entry.caption
-					local wide = if caption.Visible and caption.Text ~= ""
-						then TextService:GetTextSize(
-							caption.Text,
-							caption.TextSize,
-							Kit.FONT,
-							Vector2.new(1000, 100)
-						).X
-								* wider
-							-- (boostPrice) a price tag is its words and the pill round them
-							+ (
-								if caption.BackgroundTransparency < 1
-									then 2 * (PRICE.padX + PRICE.rim)
-									else 0
-							)
-						else 0
+					local wide = measured[caption]
+						or if caption.Visible and caption.Text ~= ""
+							then TextService:GetTextSize(
+								caption.Text,
+								caption.TextSize,
+								Kit.FONT,
+								Vector2.new(1000, 100)
+							).X
+									* wider
+								-- (boostPrice) a price tag is its words and the pill round them
+								+ (
+									if caption.BackgroundTransparency < 1
+										then 2 * (PRICE.padX + PRICE.rim)
+										else 0
+								)
+							else 0
+					measured[caption] = wide
 					table.insert(row, {
 						width = wide,
+						drawn = if caption.Visible
+							then (restedWide[caption] or 0) / screenScale
+							else 0,
 						size = entry.button.Size.X.Offset,
 						order = entry.button.LayoutOrder,
 					})
@@ -1389,7 +1399,10 @@ local function redrawQuick(r: Frame, scale: UIScale, screenScale: number, short:
 				local left, right = row[i - 1], row[i]
 				local need = (left.width + right.width) / 2 + clear - (left.size + right.size) / 2
 				gap = math.max(gap, math.ceil(need))
-				local tight = (left.width + right.width) / 2 / wider * OfferBesideRules.WIDER
+				local tight = math.max(
+					(left.width + right.width) / 2 / wider * OfferBesideRules.WIDER,
+					(left.drawn + right.drawn) / 2 -- Roblox's larger text draws them wider than their TextSize says
+				)
 				least = math.max(
 					least,
 					math.ceil(tight + OfferBesideRules.CLEAR - (left.size + right.size) / 2)
@@ -1421,7 +1434,12 @@ local function redrawQuick(r: Frame, scale: UIScale, screenScale: number, short:
 		return widest
 	end
 	local widest = spreadLines(across)
-	refit = function()
+	refit = function(rested: boolean)
+		if rested then
+			for _, entry in entries do
+				restedWide[entry.caption] = entry.caption.TextBounds.X
+			end
+		end
 		spreadLines(across)
 	end
 	if thumbOn then
@@ -2353,12 +2371,14 @@ function SideButtons.build(root: Instance, open: (window: string) -> ())
 		:Connect(noteUnwashed)
 	noteUnwashed()
 	SideButtons.onChanged(redraw)
-	OfferStack.onMoved(function() -- (offerBeside) the menu's one line leaves the offers their place
-		local again = refit
-		if again and quickOn() then
-			again()
+	OfferStack.onMoved(
+		function(rested: boolean) -- (offerBeside) the menu's one line leaves the offers their place
+			local again = refit
+			if again and quickOn() then
+				again(rested)
+			end
 		end
-	end)
+	)
 	PictureReady.onChanged(function() -- (hudReady) the pictures are in, or the wait is over
 		for _, look in covers do
 			look()

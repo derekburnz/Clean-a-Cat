@@ -11,7 +11,7 @@
 --   OfferStack.guest(on)                   (groupAsk, issue 4507) HUD/GroupTile's card stands in it: it shows for that too
 --   OfferStack.left()                      (offerBeside) the drawn left edge while they stand beside the 2x money, or nil
 --   OfferStack.box()                       (offerBeside) left, top, right and bottom then, or nil
---   OfferStack.onMoved(fn)                 fn() when left() changes
+--   OfferStack.onMoved(fn)                 fn(rested) when left() changes, and with true once the words have their last size
 --   OfferStack.layout(scale, gap, shown)   its scale (SideButtons' row scale), the gap between tiles, and whether it shows
 local GuiService = game:GetService("GuiService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -46,7 +46,7 @@ local watching: { RBXScriptConnection } = {}
 local tiles, visitor = false, false -- whether the offer tiles show, and the group tile
 local drawnLeft: number? = nil -- (offerBeside) OfferStack.left()
 local looking = false -- a second look is on its way
-local movedListeners: { () -> () } = {}
+local movedListeners: { (rested: boolean) -> () } = {}
 
 -- The bottom and right edge of what the tiles stand under: the goal card, else the coin pill, else the root's corner.
 local function anchor(r: GuiObject, scale: number): (number, number)
@@ -128,7 +128,7 @@ local function setLeft(new: number?)
 	end
 	drawnLeft = new
 	for _, fn in movedListeners do
-		fn()
+		fn(false)
 	end
 end
 
@@ -181,6 +181,10 @@ local function placeBeside(r: GuiObject, f: Frame, scale: number)
 			-- words change size a moment after they are drawn (a larger Roblox text size, a font that loads)
 			looking = true
 			task.delay(SETTLE, function()
+				OfferStack.place()
+				for _, fn in movedListeners do
+					fn(true) -- the menu's line, by its names' last widths
+				end
 				looking = false
 				OfferStack.place()
 			end)
@@ -245,7 +249,7 @@ function OfferStack.box(): (number?, number, number, number)
 	return drawnBox(f, WORD_RIM * s.Scale)
 end
 
-function OfferStack.onMoved(fn: () -> ())
+function OfferStack.onMoved(fn: (rested: boolean) -> ())
 	table.insert(movedListeners, fn)
 end
 
