@@ -150,6 +150,9 @@ function ToastRules.pictureOf(
 	if icon ~= nil and isPortrait(icon) then
 		return { kind = "portrait", name = icon }
 	end
+	if icon ~= nil and string.sub(icon, 1, 9) == "ShopBuild" then
+		return { kind = "icon", name = icon } -- (decorRoll, issue 4508) a decor piece shows itself, not "yours" as a gift
+	end
 	local lower = string.lower(text)
 	local function has(words: string): boolean
 		return string.find(lower, words, 1, true) ~= nil
