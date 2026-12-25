@@ -219,6 +219,7 @@ tests_one() {
 	bash "$GAME/tools/automerge-test.sh"
 	bash "$GAME/tools/publish-watch-test.sh"
 	bash "$GAME/tools/full-watch-test.sh"
+	bash "$GAME/tools/live-when-ready-test.sh"
 	bash "$GAME/tools/install-rokit-test.sh"
 	# (issue 4243) a store sale price run that names no keys changes nothing (no network)
 	# shellcheck disable=SC2086
