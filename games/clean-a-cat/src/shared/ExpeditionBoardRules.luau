@@ -145,8 +145,15 @@ function ExpeditionBoardRules.bonusIcons(
 end
 
 -- What a miss pays, in one line: the coins, and that no pet is lost.
-function ExpeditionBoardRules.missLine(expedition: ExpeditionRules.Expedition): string
-	return `Miss: {ExpeditionRules.pay(expedition, false)} coins, pets come home safe`
+function ExpeditionBoardRules.missLine(
+	expedition: ExpeditionRules.Expedition,
+	short: boolean?
+): string
+	local coins = ExpeditionRules.pay(expedition, false)
+	-- (menuTidy, issue 4372) short enough for the smallest phone's card, where "safe" was cut
+	return if short
+		then `Miss: {coins} coins, pets stay safe`
+		else `Miss: {coins} coins, pets come home safe`
 end
 
 -- A coin amount with a thousands comma: 5,000.

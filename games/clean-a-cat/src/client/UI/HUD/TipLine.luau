@@ -19,6 +19,7 @@ local Workspace = game:GetService("Workspace")
 
 local LiveFlags = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LiveFlags"))
 
+local Comfort = require(script.Parent.Parent:WaitForChild("Comfort"))
 local Kit = require(script.Parent.Parent:WaitForChild("Kit"))
 
 local TipLine = {}
@@ -57,6 +58,11 @@ local MAX_SHARE = 0.6
 TipLine.CLEAR_FLAG = "oneTracker"
 TipLine.avoid = nil :: (() -> { GuiObject })?
 local AVOID_GAP = 8 -- real px
+-- (switch bigTextHud, issue 4383) with Roblox's largest text the pill grew over the lit button it is about. Its words
+-- are the HUD's biggest already, so they stay the size they are at the normal text size, and the pill also ends
+-- LEFT_GAP (the lit ring's rim and a little air) short of the menu buttons at its left.
+TipLine.BIG_FLAG = "bigTextHud"
+local LEFT_GAP = 24 -- real px
 local NARROW_MIN = 0.7 -- of the pill's own scale: the words stay big enough to read
 local narrowed = math.huge -- the narrowest scale this tip has had
 
@@ -116,6 +122,18 @@ local function fit()
 				if left > middle then
 					limit = math.min(limit, 2 * (left - middle))
 				end
+			end
+		end
+		local root = p.holder.Parent
+		local menu = if root
+				and Comfort.textScale() > 1
+				and LiveFlags.isOn(TipLine.BIG_FLAG)
+			then root:FindFirstChild("SideButtons")
+			else nil
+		if menu and menu:IsA("GuiObject") and menu.Visible and menu.AbsolutePosition.Y < bottom then
+			local right = menu.AbsolutePosition.X + menu.AbsoluteSize.X + LEFT_GAP
+			if right < middle then
+				limit = math.min(limit, 2 * (middle - right))
 			end
 		end
 	end
@@ -185,7 +203,7 @@ local function redraw()
 	if pad then
 		pad.PaddingLeft = UDim.new(0, if quiet then QUIET_PAD else 8)
 	end
-	p.say.TextSize = s.say
+	p.say.TextSize = if LiveFlags.isOn(TipLine.BIG_FLAG) then s.say / Comfort.textScale() else s.say
 	p.say.Text = current.say
 	fit()
 end

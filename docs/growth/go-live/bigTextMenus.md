@@ -1,0 +1,1 @@
+- `bigTextMenus` (every menu with Roblox's largest text: words cut or over their button, issue 4386): client only. May go live with the next live push: with Roblox's text size on Largest, the lines under the Settings switches and the Index's rarity chips are whole. Nothing runs at the normal text size.

@@ -1164,6 +1164,15 @@ local function drawNow()
 		if pad then
 			pad.PaddingRight = UDim.new(0, right)
 		end
+		if not shown and dotRoom > 0 and LiveFlags.isOn("menuTidy") then
+			-- (menuTidy, issue 4372) no room for the gift on a phone's head row: the words still keep clear of the
+			-- count, which covered "all" once ten or more rewards waited
+			right = dotRoom
+			local made: UIPadding = pad or Instance.new("UIPadding")
+			made.Name = ButtonPic.PAD
+			made.PaddingRight = UDim.new(0, right)
+			made.Parent = p.claimAll
+		end
 		dot.Position = UDim2.new(1, right - 8, 0.5, 0) -- the padding moves the count too: back to 8 px from the edge
 	end
 

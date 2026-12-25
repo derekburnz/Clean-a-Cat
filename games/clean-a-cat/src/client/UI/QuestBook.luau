@@ -47,6 +47,7 @@ local BAR_FILL = Color3.fromHex("4FCF93")
 local SCREEN_MARGIN = 64 -- design px kept clear beside the window
 local SHORT_SHIFT = 8 -- design px below the middle on a short screen (Window's default is 33)
 local MIN_TAP = 44 -- real px
+local CHIP_TEXT = 19 -- (menuTidy) Kit's text floor: a reward chip's number is never drawn smaller
 local NOTE_LEAST = 190 -- (smallFit) design px: the reset line's least room in the tab row
 
 -- Sizes in design pixels: full, then compact for a short screen (a phone held sideways).
@@ -338,6 +339,16 @@ local function drawQuest(
 		amount.TextXAlignment = Enum.TextXAlignment.Center
 		amount.TextColor3 = Kit.GOLD_INK
 		amount.Text = tostring(entry.coins)
+		if LiveFlags.isOn("menuTidy") and side < 2 * math.max(s.pays, CHIP_TEXT) + 8 then
+			-- (menuTidy, issue 4372) a low row (This week on a phone): the coin beside the number, not under it
+			local coinW = s.pays + 2
+			chip.Size = UDim2.fromOffset(s.paysW, side)
+			coin.AnchorPoint = Vector2.new(0, 0.5)
+			coin.Position = UDim2.new(0, 6, 0.5, 0)
+			amount.AnchorPoint = Vector2.new(0, 0.5)
+			amount.Position = UDim2.new(0, coinW + 8, 0.5, 0)
+			amount.Size = UDim2.new(1, -(coinW + 14), 0, math.max(s.pays, CHIP_TEXT) + 4)
+		end
 		Kit.shrinkToFit(amount, s.pays - 2)
 	else
 		local coin = frame("Coin", pays)
