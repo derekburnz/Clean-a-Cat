@@ -52,6 +52,7 @@ local RecapPickRules = require(Shared:WaitForChild("RecapPickRules"))
 local RecapPickWideRules = require(Shared:WaitForChild("RecapPickWideRules"))
 local RecapRules = require(Shared:WaitForChild("RecapRules"))
 local RecapTidyRules = require(Shared:WaitForChild("RecapTidyRules"))
+local Settle = require(Shared:WaitForChild("Settle"))
 
 local ButtonInk = require(script.Parent:WaitForChild("ButtonInk"))
 local CatWalkOut = require(script.Parent.Parent:WaitForChild("Effects"):WaitForChild("CatWalkOut"))
@@ -2145,13 +2146,17 @@ function Recap.build(root: Frame)
 		pickPill = pickPill,
 		pickIn = pickIn,
 	}
-	card:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+	-- (settleLoop, issue 4519) both move the card they listen to: run again after a change of their own, not inside it
+	local function settles(): boolean
+		return LiveFlags.isOn(Settle.FLAG)
+	end
+	card:GetPropertyChangedSignal("AbsoluteSize"):Connect(Settle.wrap(function()
 		local p = parts
 		if p then
 			lift(p)
 			syncPick(p)
 		end
-	end)
+	end, settles))
 	strip:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
 		local p = parts
 		if p then
@@ -2160,7 +2165,7 @@ function Recap.build(root: Frame)
 	end)
 	-- (recapCalm, issue 3182) the foot moved, also inside a card that kept its size (its column grew): place again.
 	-- With the switch off this does nothing.
-	foot:GetPropertyChangedSignal("AbsolutePosition"):Connect(function()
+	foot:GetPropertyChangedSignal("AbsolutePosition"):Connect(Settle.wrap(function()
 		local p = parts
 		if p and LiveFlags.isOn(RecapCalmRules.FLAG) then
 			lift(p)
@@ -2168,7 +2173,7 @@ function Recap.build(root: Frame)
 		if p then
 			syncPick(p) -- (recapPick) the pill stays level with Next cat
 		end
-	end)
+	end, settles))
 
 	-- (recapPickWide, issue 3212) the total grew or shrank under the same card: the faces inside the card are fitted
 	-- again. With the switch off this does nothing.

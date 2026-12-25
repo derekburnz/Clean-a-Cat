@@ -1,0 +1,1 @@
+- `settleLoop` (issue 4519): the recap card, the windows and the tip pill place themselves a few times at most, not in a loop Roblox has to stop. Needs nothing. Nothing looks different. May go on with any live push.
