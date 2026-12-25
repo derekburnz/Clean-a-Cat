@@ -26,6 +26,7 @@ GoalCardRules.CLAIM = 88 -- the Claim pill's width
 GoalCardRules.CLAIM_PICTURE = 20 -- (questTapClaim, issue 4297) the coin on the Claim pill
 GoalCardRules.CLAIM_PICTURED = 108 -- the Claim pill's width with that coin
 GoalCardRules.CLAIM_LEFT, GoalCardRules.CLAIM_RIGHT = 10, 14 -- the coin's and the word's room at the pill's round ends
+GoalCardRules.PAD_KEY = 24 -- (padClaim, issue 4379) the controller button's picture on the Claim pill, in the coin's place
 GoalCardRules.PIECE_GAP = 6 -- between the foot's pieces
 
 function GoalCardRules.on(isOn: (flag: string) -> boolean): boolean
@@ -60,10 +61,11 @@ function GoalCardRules.button(kind: string?, pictured: boolean?): number
 	return 0
 end
 
--- The width a Claim pill with its coin needs for a word `word` design px wide.
-function GoalCardRules.claimWide(word: number): number
+-- The width a Claim pill with its coin needs for a word `word` design px wide; `picture` is the width of another
+-- picture in the coin's place (padClaim).
+function GoalCardRules.claimWide(word: number, picture: number?): number
 	return GoalCardRules.CLAIM_LEFT
-		+ GoalCardRules.CLAIM_PICTURE
+		+ (picture or GoalCardRules.CLAIM_PICTURE)
 		+ GoalCardRules.PIECE_GAP
 		+ word
 		+ GoalCardRules.CLAIM_RIGHT
