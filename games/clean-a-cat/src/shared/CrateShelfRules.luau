@@ -11,6 +11,7 @@ local CheckinRules = require(script.Parent:WaitForChild("CheckinRules"))
 local ChristmasRules = require(script.Parent:WaitForChild("ChristmasRules"))
 local CrateRules = require(script.Parent:WaitForChild("CrateRules"))
 local LiveFlags = require(script.Parent:WaitForChild("LiveFlags"))
+local TrueWordsRules = require(script.Parent:WaitForChild("TrueWordsRules"))
 
 local CrateShelfRules = {}
 
@@ -185,7 +186,7 @@ end
 -- Crate `kind`'s FROM words, with the check in days that give it for the Royal and Star Crates: "Check in day 7",
 -- "Check in days 1 and 6". The list is the one the Daily tab draws (CheckinRules.rewards), so the two always agree.
 function CrateShelfRules.fromText(kind: string, isOn: ((flag: string) -> boolean)?): string
-	local text = CrateShelfRules.FROM[kind].text
+	local text = TrueWordsRules.now(CrateShelfRules.FROM[kind].text, isOn) -- (trueWords)
 	if kind ~= CrateRules.ROYAL_KIND and kind ~= "star" then
 		return text
 	end

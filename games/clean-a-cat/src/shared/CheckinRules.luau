@@ -10,6 +10,7 @@ local CrateRules = require(script.Parent:WaitForChild("CrateRules"))
 local FinishRules = require(script.Parent:WaitForChild("FinishRules"))
 local LiveFlags = require(script.Parent:WaitForChild("LiveFlags"))
 local SupplyRules = require(script.Parent:WaitForChild("SupplyRules"))
+local TrueWordsRules = require(script.Parent:WaitForChild("TrueWordsRules"))
 
 local CheckinRules = {}
 
@@ -165,7 +166,7 @@ function CheckinRules.nameOf(reward: Reward, isOn: ((flag: string) -> boolean)?)
 			then `{count} {CrateRules.goodName(isOn)}s`
 			else CrateRules.goodName(isOn)
 	end
-	return reward.text
+	return TrueWordsRules.now(reward.text, isOn) -- (trueWords) "Star Crate"
 end
 
 function CheckinRules.textFor(

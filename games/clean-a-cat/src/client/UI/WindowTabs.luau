@@ -30,6 +30,8 @@ local TextService = game:GetService("TextService")
 
 local LiveFlags = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LiveFlags"))
 local PawLess = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("PawLess"))
+local TrueWordsRules =
+	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("TrueWordsRules"))
 
 local Comfort = require(script.Parent:WaitForChild("Comfort"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
@@ -335,7 +337,7 @@ local function tabButton(
 end
 
 function WindowTabs.wordOf(window: string): string
-	return WORDS[window] or window
+	return TrueWordsRules.now(WORDS[window] or window) -- (trueWords) "Free pet"
 end
 
 -- (windowTabRow) a pill: the picture, then the word (nil: the picture alone). Gold while open, else white. The
