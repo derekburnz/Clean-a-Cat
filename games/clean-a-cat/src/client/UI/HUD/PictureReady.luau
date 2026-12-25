@@ -10,6 +10,8 @@
 -- off drops the layer and what was counted; turning it on again fetches afresh.
 --   PictureReady.start(playerGui)  once at UI.init; does nothing while the switch is off
 --   PictureReady.held()            true while the HUD's pictures are still awaited
+--   PictureReady.whole()           (loadWhole, issue 4555) whether every one is in, however long it takes; true with the
+--                                  switch off
 --   PictureReady.has(image)        whether this picture is in
 --   PictureReady.late(image)       whether its place needs a stand-in: the switch on and the picture not in
 --   PictureReady.wait(seconds)     yields until held() ends, `seconds` at most
@@ -60,6 +62,16 @@ end
 
 function PictureReady.held(): boolean
 	return not skipped and awaited()
+end
+
+function PictureReady.whole(): boolean
+	if not on() then
+		return true
+	end
+	if forced ~= nil then
+		return not forced
+	end
+	return allIn
 end
 
 function PictureReady.has(image: string): boolean

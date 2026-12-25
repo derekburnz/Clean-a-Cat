@@ -2,6 +2,9 @@
 -- UIController: starts the UI and passes server notices (toasts) to it.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local JoinReady = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("JoinReady"))
+local LoadWholeRules =
+	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LoadWholeRules"))
 local Remotes = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Remotes"))
 local UI = require(script.Parent.Parent:WaitForChild("UI"))
 
@@ -23,6 +26,13 @@ function UIController.Start()
 				if type(icon) == "string" then icon else nil
 			)
 		end)
+	-- (loadWhole, issue 4555) the server has sent this join's whole first state
+	Remotes.event(LoadWholeRules.REMOTE).OnClientEvent:Connect(JoinReady.sent)
+end
+
+-- Main calls this once every controller has started (loadWhole).
+function UIController.allStarted()
+	JoinReady.started()
 end
 
 return UIController

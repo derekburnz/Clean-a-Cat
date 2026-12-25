@@ -37,3 +37,5 @@ end
 local Remotes =
 	require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Remotes"))
 Remotes.event("ClientReady"):FireServer()
+-- (switch loadWhole, issue 4555) the loading screen waits for this too
+controllers.UIController.allStarted()
