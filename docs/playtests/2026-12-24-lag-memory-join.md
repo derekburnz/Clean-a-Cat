@@ -37,5 +37,7 @@ The publish before it (51721469122) had the same models and the switches still o
 2. Frame time on the town square with six spas and customers. The street count's estimate is 197,572 triangles in the worst view, just under our own interim flag of 200,000. Runs before 51723070954 printed 268,776 because they added 71,204 for the wide backdrop, which no phone draws while the town ring stands; with `stashMore` on it is no longer in Assets, so it is not counted.
 3. The join: the `JoinTimes:` line in the F9 console, before and after PR 4371.
 
-## Could still go
-About 3,600 parts of the town square's stands, boards and their snow are also placed by the server only (read): issue #4393. The jointed townsfolk (about 560 parts) are a fallback for the flat ones and are drawn by the phone if a flat one is missing, so they stay.
+## The town stands, one step more
+The town square's stands, boards and their snow were also placed by the server only: issue #4393, PR 4403, same switch. Dev publish 51730628015 reads 24,624 parts and 32,014 instances (measured), 53 percent fewer parts than before the night. The street still counts 7,904 parts and the workspace 9,353 instances, the same as before, so every stand stands. 0 errors at the start.
+
+The jointed townsfolk (about 560 parts) are a fallback for the flat ones and are drawn by the phone if a flat one is missing, so they stay.

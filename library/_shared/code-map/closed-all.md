@@ -1,0 +1,1 @@
+- A closed spa keeps visitors out of the whole room (closedAll, issue 4410): `shared/VisitRules.luau` (ROOM_MIN, ROOM_MAX, HOTEL_BACK, inside), `server/Services/VisitService.luau` (keepOut, every 0.25 s); switch file `shared/LiveFlagSwitches/closedAll.luau`.
