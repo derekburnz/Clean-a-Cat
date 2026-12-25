@@ -42,6 +42,7 @@ local WalkRules = require(Shared:WaitForChild("WalkRules"))
 local LineLooks = require(script.Parent.Parent.Util.LineLooks)
 
 local AssetStashService = require(script.Parent:WaitForChild("AssetStashService"))
+local DataService = require(script.Parent:WaitForChild("DataService"))
 
 local FLAG = "customerFigures"
 local TOWNSFOLK_FLAG = "townsfolk"
@@ -377,10 +378,10 @@ end
 
 -- (townRing, issue 2127) Where a new customer for plot `slot` starts, and the path's end and the pavement their walk
 -- goes through: on the ring, up the garden path nearest the spa's pavement (TownPropRules.entry); else, or when the
--- town has no paths, on the pavement itself.
-local function walkInStart(slot: number): (CFrame, Vector3?, Vector3?)
+-- town has no paths, on the pavement itself. `near` (switch firstSooner) starts them on the pavement on the ring too.
+local function walkInStart(slot: number, near: boolean): (CFrame, Vector3?, Vector3?)
 	local kerb = lineSpotOf(WalkRules.STREET_PLACE, slot)
-	if not SpaLayout.ring() then
+	if near or not SpaLayout.ring() then
 		return kerb, nil, nil
 	end
 	local joins: { [number]: Vector3 } = {}
@@ -402,6 +403,16 @@ local function walkInStart(slot: number): (CFrame, Vector3?, Vector3?)
 		then CFrame.lookAt(entry, entry + ahead)
 		else CFrame.new(entry) * kerb.Rotation
 	return start, join, kerb.Position
+end
+
+-- (switch firstSooner, issue 4576) Whether `player`'s new customers start on their pavement: a spa that has served
+-- nobody yet.
+local function startsNear(player: Player): boolean
+	if not LiveFlags.isOn(WalkRules.NEAR_FLAG) then
+		return false
+	end
+	local save = DataService.get(player)
+	return WalkRules.startsNear(if save then save.stars else nil)
 end
 
 -- Sends a figure on a walk from where it stands (`from`) to `to`, setting off at `at`: through the doorway when the
@@ -864,12 +875,14 @@ local function settleCat(
 end
 
 -- The townsfolk for `kinds` in plot `slot`, front first. `from[index]` is where that customer stood as last drawn
--- (LineLooks.cameFrom: 0 for a new one); nil `from` puts everyone straight on their mat. Not parented yet.
+-- (LineLooks.cameFrom: 0 for a new one); nil `from` puts everyone straight on their mat. `near`: walkInStart's.
+-- Not parented yet.
 local function buildTownsfolk(
 	slot: number,
 	kinds: { string },
 	lookNumbers: { number },
-	from: { number }?
+	from: { number }?,
+	near: boolean?
 ): Folder
 	local folder = Instance.new("Folder")
 	folder.Name = folderName()
@@ -884,7 +897,7 @@ local function buildTownsfolk(
 		local join: Vector3?, kerb: Vector3? = nil, nil
 		if was == 0 then
 			-- on the pavement, whatever the bench; (townRing) up the garden path
-			start, join, kerb = walkInStart(slot)
+			start, join, kerb = walkInStart(slot, near == true)
 			setOff = now + arrivals * WalkRules.FILE_GAP -- new customers come in single file
 			arrivals += 1
 			newcomer = true
@@ -914,10 +927,11 @@ local function buildFolder(
 	slot: number,
 	kinds: { string },
 	lookNumbers: { number },
-	from: { number }?
+	from: { number }?,
+	near: boolean?
 ): Folder
 	if LiveFlags.isOn(TOWNSFOLK_FLAG) then
-		return buildTownsfolk(slot, kinds, lookNumbers, from)
+		return buildTownsfolk(slot, kinds, lookNumbers, from, near)
 	end
 	local folder = Instance.new("Folder")
 	folder.Name = FOLDER_NAME
@@ -1027,7 +1041,7 @@ local function redrawInPlace(player: Player, slot: number, line: LineLooks.Line,
 		-- (switch backStands, issue 2000) the customer whose cat was put back stands at their place at once, their
 		-- cat on the counter: no walk in from the street and no crate, which read as a new customer every time
 		local stands = standing ~= nil and look == standing
-		local entry, join, kerb = walkInStart(slot)
+		local entry, join, kerb = walkInStart(slot, startsNear(player))
 		local made = townsfolkFor(look, kind, if stands then mat else entry, index, slot)
 		if redraws[player] ~= mine then
 			if made then
@@ -1190,8 +1204,13 @@ local function draw(player: Player)
 		return
 	end
 	local drawn = table.move(line.looks, 1, math.min(#line.looks, maxShown()), 1, {})
-	local folder =
-		buildFolder(slot, line.kinds, line.looks, LineLooks.cameFrom(shown[player], drawn))
+	local folder = buildFolder(
+		slot,
+		line.kinds,
+		line.looks,
+		LineLooks.cameFrom(shown[player], drawn),
+		startsNear(player)
+	)
 	-- template() may have yielded: draw only if this is still the newest queue.
 	if lines[player] ~= line or folderOf(player) ~= plot then
 		folder:Destroy()

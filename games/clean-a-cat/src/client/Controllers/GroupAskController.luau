@@ -20,6 +20,7 @@ local player = Players.LocalPlayer
 local gift: any = nil -- GiftController
 local declined = false -- the X was tapped: the tile goes at once, before the server's answer
 local told = false -- "shown" was sent this visit
+local seenAt: number? = nil -- os.clock() when the tile first came on screen this visit
 
 local function sync()
 	local due = player:GetAttribute(GroupAskRules.ATTRIBUTE) == true and not declined
@@ -31,6 +32,11 @@ local function sync()
 		else nil)
 end
 
+-- Seconds since the tile first came on screen this visit, or nil (NotifyAskController keeps its ask clear of it).
+function GroupAskController.sinceSeen(): number?
+	return if seenAt then os.clock() - seenAt else nil
+end
+
 function GroupAskController.Init(controllers: { [string]: any })
 	gift = controllers.GiftController
 end
@@ -40,6 +46,7 @@ function GroupAskController.Start()
 		seen = function()
 			if not told then
 				told = true
+				seenAt = os.clock()
 				Remotes.event(GroupAskRules.REMOTE):FireServer("shown")
 			end
 		end,
