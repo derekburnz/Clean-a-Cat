@@ -866,7 +866,10 @@ local function drawInfo(p: Parts, s: Sizes, width: number)
 		if LiveFlags.isOn(StoreTabRules.TRUE_FLAG) then
 			-- (shopTrue, issue 4366) room for two lines as they are drawn, never under the text floor and as big as the
 			-- player's text size asks: the second line touched the sentence under it
-			labelH = math.max(labelH, math.ceil(2 * math.max(Kit.drawnSize(labelSize), TEXT_FLOOR) * 1.15) + 4)
+			labelH = math.max(
+				labelH,
+				math.ceil(2 * math.max(Kit.drawnSize(labelSize), TEXT_FLOOR) * 1.15) + 4
+			)
 		end
 		local strip = frame("Pics", card)
 		strip.LayoutOrder = 2

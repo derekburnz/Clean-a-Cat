@@ -272,9 +272,7 @@ local function tag(
 	sale: boolean?
 ): Frame?
 	local onSale = sale == true and entry.was ~= nil and not entry.owned and not entry.locked
-	local found: string? = if onSale
-		then saleWords(entry)
-		else tagWordsOf(entry, isOn)
+	local found: string? = if onSale then saleWords(entry) else tagWordsOf(entry, isOn)
 	if found == nil or entry.owned then
 		return nil
 	end

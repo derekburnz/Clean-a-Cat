@@ -68,12 +68,16 @@ return {
 				local a, b = dim.AbsolutePosition, windowDim.AbsolutePosition
 				local aEnd, bEnd = a + dim.AbsoluteSize, b + windowDim.AbsoluteSize
 				if a.X > b.X or a.Y > b.Y or aEnd.X < bEnd.X or aEnd.Y < bEnd.Y then
-					error("ShopTrue: the info card's dim leaves a lighter band at the screen's edge")
+					error(
+						"ShopTrue: the info card's dim leaves a lighter band at the screen's edge"
+					)
 				end
 				local card = info:FindFirstChild("Card")
 				local first = nil -- the top of the first sentence
 				for _, line in card:GetChildren() do
-					if line.Name == "Line" and (first == nil or line.AbsolutePosition.Y < first) then
+					if
+						line.Name == "Line" and (first == nil or line.AbsolutePosition.Y < first)
+					then
 						first = line.AbsolutePosition.Y
 					end
 				end
