@@ -199,10 +199,16 @@ if [ ! -d node_modules ] || [ package-lock.json -nt node_modules/.package-lock.j
 	npm ci --silent
 fi
 # The tests in two halves, so --screens can run both beside the screen check (issue 4271); else one after the other.
-# (issue 4538) the line the pull request body needs after a screen check that passed: the code of this very change
+# (issue 4538) the line the pull request body needs after a screen check that passed: the code of this very change,
+# taken now and again at the end, because a commit made while the checks ran is code they never saw
+PROOF_START=$(bash "$GAME/tools/vault-checks.sh" --proof)
 proof_line() {
 	local code
 	code=$(bash "$GAME/tools/vault-checks.sh" --proof)
+	if [ "$code" != "$PROOF_START" ]; then
+		echo "No proof code: client or shared code changed while this ran. Run it again for the line the pull request needs."
+		return
+	fi
 	[ -z "$code" ] || echo "Put this line in the pull request body (and in place of an old one, before you push again): prepush --$1 passed, proof $code"
 }
 need_python "The store setup self test and the flat model gate"
