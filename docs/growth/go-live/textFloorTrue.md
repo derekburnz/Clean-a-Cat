@@ -1,0 +1,1 @@
+- `textFloorTrue` (small words fit their pills on phones, issue 4517): client only, best with `textSizeFit` on. May go live with the next live push: on a phone the "x2" on the coin offer is whole and rarity names stay inside their pills. The smallest words on a phone draw at 14 px instead of 19, the size every screen was laid out for; nothing changes on a PC.

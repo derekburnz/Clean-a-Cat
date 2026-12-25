@@ -1,0 +1,1 @@
+- The least size of small words (textFloorTrue, issue 4517): `Kit.minText` and `Kit.floorPx` in `src/client/UI/Kit.luau` (14 px on a phone, 19 on a PC, follows the window's size and the switch); the outline of such words in `src/client/UI/TextInk.luau`; switch file `src/shared/LiveFlagSwitches/textFloorTrue.luau`; gate scene `tools/cloudcheck/uigate-scenes/TextFloorTrue.luau`.

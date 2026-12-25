@@ -112,10 +112,58 @@ function Kit.stroke(parent: Instance, thickness: number): UIStroke
 	return s
 end
 
+-- Kit.minText's floor in screen px, as Roblox counts a UITextSizeConstraint (measured, issue 4512). MIN_TEXT is in
+-- design px, so a phone drew every small word a third too large for the room its screen was laid out with, and ran it
+-- over its neighbours. (switch textFloorTrue, issue 4517) At the screen's scale: 14 px on a phone, 19 on a PC.
+Kit.FLOOR_FLAG = "textFloorTrue"
+function Kit.floorPx(): number
+	if not LiveFlags.isOn(Kit.FLOOR_FLAG) then
+		return MIN_TEXT
+	end
+	return math.max(1, math.floor(MIN_TEXT * Kit.screenScale() + 0.5))
+end
+
+-- The floors Kit.minText made and the size each was given: they follow the screen's size and the switch, but for one
+-- its window has changed since.
+local floors: { [UITextSizeConstraint]: number } = setmetatable({}, { __mode = "k" }) :: any
+local floorsHeard = false
+
+local function floorAgain()
+	local px = Kit.floorPx()
+	for floor, was in floors do
+		if was ~= px and floor.MinTextSize == was then
+			floor.MinTextSize = px
+			floors[floor] = px
+		end
+	end
+end
+
+local function hearFloors()
+	floorsHeard = true
+	local seen: RBXScriptConnection? = nil
+	local function camera()
+		if seen then
+			seen:Disconnect()
+		end
+		local now = Workspace.CurrentCamera
+		seen = if now then now:GetPropertyChangedSignal("ViewportSize"):Connect(floorAgain) else nil
+		floorAgain()
+	end
+	Workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(camera)
+	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. Kit.FLOOR_FLAG)
+		:Connect(floorAgain)
+	camera()
+end
+
 function Kit.minText(label: TextLabel | TextButton)
+	if not floorsHeard then
+		hearFloors()
+	end
 	local floor = Instance.new("UITextSizeConstraint")
-	floor.MinTextSize = MIN_TEXT
+	local px = Kit.floorPx()
+	floor.MinTextSize = px
 	floor.MaxTextSize = 100
+	floors[floor] = px
 	floor.Parent = label
 end
 
@@ -154,7 +202,7 @@ end
 
 -- Kit.minText's floor as drawn, in design px under the screen's scale: it is in screen px (measured, issue 4512).
 function Kit.floorSize(): number
-	return MIN_TEXT / math.max(Kit.screenScale(), 0.01)
+	return Kit.floorPx() / math.max(Kit.screenScale(), 0.01)
 end
 
 -- How tall Kit.outlined words of TextSize `size` draw, in design px: with the switch textSizeFit (issue 2982) grown by
@@ -226,7 +274,7 @@ function Kit.keepSmall(label: TextLabel | TextButton, size: number, uiScale: num
 		if limit and limit.Name == KEPT_SMALL then
 			limit:Destroy()
 		elseif limit then
-			limit.MinTextSize = MIN_TEXT
+			limit.MinTextSize = Kit.floorPx()
 			limit.MaxTextSize = 100
 		end
 		return

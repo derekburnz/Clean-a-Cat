@@ -119,8 +119,8 @@ local function sizeOf(words: Words): number
 	-- by their size constraint, so the outline is 0.2 of the words seen, not of TextSize
 	if not scaled and LiveFlags.isOn(Comfort.TEXT_SIZE_FLAG) then
 		local limit = words:FindFirstChildOfClass("UITextSizeConstraint") :: UITextSizeConstraint?
-		if Comfort.textAdded(1) > 0 then
-			-- (bigTextTrue, issue 4512) Roblox adds screen px and a constraint is in screen px: counted there
+		if Comfort.textAdded(1) > 0 or LiveFlags.isOn("textFloorTrue") then
+			-- (bigTextTrue, issue 4512; textFloorTrue, issue 4517) Roblox adds screen px and a constraint is in screen px: counted there
 			local scale = Comfort.restScaleOf(words)
 			return TextInkViewRules.drawn(
 				words.TextSize * scale + Comfort.textAdded(1),
