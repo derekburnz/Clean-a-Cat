@@ -9,16 +9,16 @@ The `roblox-mobile-playtest` and `ui-review` skills, and `library/areas/sync/CON
 ## 3. How it works
 - For each changed screen or mechanic, list the device sizes to check and what to look at: touch target sizes, text size, overlap with the thumbstick and jump button, the notch, scrolling, and gamepad focus on console.
 - First run what needs no Studio: the UI gate at the dev-state sizes, at Studio's own sizes (iPhone 14 view 749 x 388, A06 705 x 338, iPad 10th gen 1179 x 819, as local sizes: ui `CONTEXT.md` Known traps) and the navigation crawler (`tools/navcrawl/`). Studio is for what those cannot show.
-- Then send Sync-Agent the steps with the Studio device emulator sizes to use (`library/areas/sync/studio-pc.md`: the emulator is set from Lua, no screen control). Ask for a capture per size. Studio on the PC runs only when Derek has said so.
+- Then send Sync-Agent the steps with the Studio device emulator sizes to use (`library/areas/sync/studio-pc.md`: the emulator is set from Lua, no screen control). Ask for a capture per size. Studio on the PC may run whenever it is on (Derek, 2026-12-17).
 - Read stats by device too. A step that is fine on desktop and loses a third of phone players is a device bug, not a design problem.
 - Report misses as issues with the device named in the title.
 
 ## 4. What Studio cannot check
-- Real touch and a real gamepad. The emulator changes the screen size, not the input. Phone-only and gamepad-only code paths are checked by reading the code, by emulator where it helps, or by the owner on a real device.
-- Real device speed. Frame rate and load time on a cheap phone come from live stats and the owner's own phone.
+- Real touch and a real gamepad. The emulator changes the screen size, not the input. Phone-only and gamepad-only code paths are checked by reading the code, or by emulator where it helps.
+- Real device speed. Frame rate and load time on a cheap phone come from live stats.
 - Saves on a local place.
 
-Ask the owner for a two-minute check on their own phone and tablet before anything about the first session is called done. Give them exact steps.
+Never ask the owner to check on a phone (Derek, 2026-12-25). For a first-session change, say in the PR what no tool could show, and read the live stats by device once it is out.
 
 ## 5. Known traps
 - **Clicks sent to Studio use screenshot coordinates,** which can differ from viewport points by the display scale. A click that misses is often a scale mismatch.
