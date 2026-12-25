@@ -17,6 +17,10 @@ on:
         description: "How many days back (1 to 27)"
         type: string
         default: "3"
+      probe:
+        description: "Not a health read: ask the performance metrics in several shapes and say which Roblox takes (for a line that is refused)"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -43,4 +47,5 @@ jobs:
           UNIVERSE_ID: ${{ inputs.target == 'dev' && (vars.ROBLOX_DEV_UNIVERSE_ID || '10778775478') || (vars.ROBLOX_UNIVERSE_ID || '10778773655') }}
           ROBLOX_ANALYTICS_KEY: ${{ secrets.OWNER_KEY }}
           DAYS: ${{ inputs.days }}
-        run: python3 -I games/clean-a-cat/tools/opencloud/health.py
+          PROBE: ${{ inputs.probe && '--probe' || '' }}
+        run: python3 -I games/clean-a-cat/tools/opencloud/health.py $PROBE

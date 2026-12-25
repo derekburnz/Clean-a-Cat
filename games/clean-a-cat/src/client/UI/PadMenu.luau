@@ -12,6 +12,8 @@
 -- not bound: the press that wakes the controller, or any after the mouse moved. So ours is bound whenever the menu can
 -- be reached, whatever the last input was; Roblox's own pick is off meanwhile once a gamepad is there (a keyboard alone
 -- keeps its backslash); and a ring outside the quick menu moves onto it, where a second press lets go.
+-- (switch padClaim, issue 4379) while a finished quest waits for its Claim the press rings the goal card first and the
+-- next one goes on to the menu; the guide under the menu waits, as the picture is on the Claim (HUD/QuestTracker).
 -- Mouse and touch never see it, and with the switch off the select button is Roblox's own as before. Client only.
 --
 --   PadMenu.start(playerGui, windowOpen)   windowOpen(): a window shows now (UI/GamepadNav)
@@ -28,6 +30,7 @@ local LiveFlags = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild(
 local Comfort = require(script.Parent:WaitForChild("Comfort"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
 local PadKey = require(script.Parent:WaitForChild("PadKey"))
+local QuestTracker = require(script.Parent:WaitForChild("HUD"):WaitForChild("QuestTracker"))
 local SideButtons = require(script.Parent:WaitForChild("HUD"):WaitForChild("SideButtons"))
 
 local PadMenu = {}
@@ -95,7 +98,12 @@ end
 
 function PadMenu.press(): boolean
 	local at = GuiService.SelectedObject
-	if at ~= nil and letsGo(at) then
+	local claim = QuestTracker.claimTap()
+	if claim ~= nil and at == nil then
+		GuiService.SelectedObject = claim
+		return true
+	end
+	if at ~= nil and at ~= claim and letsGo(at) then
 		GuiService.SelectedObject = nil -- a second press lets go
 		return true
 	end
@@ -173,7 +181,11 @@ function PadMenu.sync()
 		and PadMenu.first() ~= nil
 	bind(reach)
 	ownPick(reach and clear and (padSeen or UserInputService.GamepadEnabled))
-	local show = reach and pad and GuiService.SelectedObject == nil and row ~= nil
+	local show = reach
+		and pad
+		and GuiService.SelectedObject == nil
+		and row ~= nil
+		and QuestTracker.claimTap() == nil
 	made.Enabled = show
 	if not show or row == nil then
 		return
@@ -232,6 +244,7 @@ function PadMenu.start(playerGui: PlayerGui, windowOpen: () -> boolean)
 	end
 	UserInputService:GetPropertyChangedSignal("GamepadEnabled"):Connect(PadMenu.sync)
 	SideButtons.onChanged(PadMenu.sync)
+	QuestTracker.onClaimWaits(PadMenu.sync)
 	box:GetPropertyChangedSignal("AbsoluteSize"):Connect(PadMenu.sync)
 	PadMenu.sync()
 end

@@ -14,6 +14,7 @@
 --                                         advent calendar in Daily or Profile in Settings); shown() says if it may show
 --   WindowTabs.show(window, frame)        a window opened (UI.onOpened): the column shows while `frame` stays visible
 --   WindowTabs.waitingFrom(fn)            fn(window) -> boolean: a tab's red "!" (SideButtons.waiting); returns the old fn
+--   WindowTabs.button(window)             (tabArrow, issue 4377) that window's tab in the row showing now, or nil
 --   WindowTabs.solo(window)               (freePetSolo, issue 3765) the next open of `window` shows no tab row, until it
 --                                         closes or another window opens: the free pet stand's ring opens the Gift
 --                                         window on its own, with nothing beside the group Join to tap instead
@@ -902,6 +903,12 @@ function showAgain(window: string, frame: GuiObject)
 		table.insert(watching, closeBox:GetPropertyChangedSignal("AbsolutePosition"):Connect(place))
 		table.insert(watching, closeBox:GetPropertyChangedSignal("AbsoluteSize"):Connect(place))
 	end
+end
+
+-- (tabArrow, issue 4377) The tab for `window` in the row showing now, for the goal arrow, or nil.
+function WindowTabs.button(window: string): GuiObject?
+	local found = if row then row:FindFirstChild(window) else nil
+	return if found and found:IsA("GuiObject") then found :: GuiObject else nil
 end
 
 -- (padWindow) Opens the tab `direction` places on from the open one (-1 the one before, 1 the next; the ends wrap).

@@ -6,7 +6,8 @@ never a value: no player count, rate, time or share, and no error text from Robl
 a place version (v118), which the repo names anyway, an HTTP or error code and the days asked for.
 
 Needs UNIVERSE_ID and ROBLOX_ANALYTICS_KEY (scope universe.analytics:read). DAYS: how many days back (1 to 27).
-Docs: create.roblox.com/docs/cloud/guides/analytics. `--selftest` runs without a key or the network.
+Docs: create.roblox.com/docs/cloud/guides/analytics. `--selftest` runs without a key or the network. `--probe` asks a
+few metrics in several shapes and says which ones Roblox takes, for when a line is refused (issue 4397).
 """
 
 import http.client
@@ -23,8 +24,8 @@ BASE = "https://apis.roblox.com/analytics-query-api/"
 OK, LOOK, BAD = "ok", "look", "bad"
 NO_DATA = "not enough data yet"  # none, or too few plays for a share: the log does not say which
 
-# Fewer plays than this and a share means nothing: one crash would read as bad.
-MIN_PLAYS = 50
+# Fewer players than this (a player counts once a day) and a share means nothing: one crash would read as bad.
+MIN_PLAYERS = 50
 # Fewer players at a funnel's first step than this and its biggest drop is chance.
 MIN_FUNNEL = 50
 
@@ -35,15 +36,15 @@ LEVELS = [
     ("Memory on devices, fullest tenth", "ClientMemoryUsagePercentageP90", "high", 80, 92),
     ("Server frame rate, slowest tenth", "ServerFrameRateP10", "low", 50, 30),
 ]
-# Events for each play: (what it says, metric, look past, bad past)
-PER_PLAY = [
-    ("Crashes on devices", "ClientCrashCount", 0.02, 0.05),
-    ("Devices out of memory", "OomUnexpectedExits", 0.02, 0.05),
+# Events for each player a day: (what it says, metric, look past, bad past)
+PER_PLAYER = [
+    ("Crashes on devices", "ClientCrashCount", 0.03, 0.08),
+    ("Devices out of memory", "OomUnexpectedExits", 0.03, 0.08),
 ]
 # The funnels the game sends (library/areas/growth/playbooks/funnels.md). Two names: one or the other runs.
 FUNNELS = [
     ("onboarding_v3",),
-    ("goals_v2",),
+    ("goals_v1", "goals_v2"),
     ("playtime_v3",),
     ("wash_v3", "wash_v4"),
     ("return_v2",),
@@ -53,8 +54,28 @@ FUNNELS = [
 ]
 
 
+# What a refusal is about: these words are looked for in Roblox's answer and only they are printed, never its text.
+REASONS = (
+    "granularity breakdown dimension filter metric starttime endtime retention required missing invalid supported "
+    "unsupported permission budget limit place universe series"
+).split()
+# Roblox's own error codes (the guide's table), the only ones printed.
+CODES = (1000, 2000, 2001, 2002, 3000)
+
+
 class ApiError(Exception):
-    """A failed read. Its text is a code only, never Roblox's own words."""
+    """A failed read. Its text is a code and words from REASONS, never Roblox's own text."""
+
+
+def refusal(status, answer):
+    """"HTTP 400, code 2001, about granularity": what a refusal (its status and body) may show in the log."""
+    said = f"HTTP {status}"
+    text = answer.decode("utf-8", "replace").lower() if isinstance(answer, bytes) else ""
+    codes = [code for code in CODES if re.search(rf'"code"\s*:\s*"?{code}\b', text)]
+    if codes:
+        said += f", code {codes[0]}"
+    words = [word for word in REASONS if re.search(rf"\b{word}s?\b", text)]
+    return said + (f", about {' '.join(words)}" if words else "")
 
 
 def send(method, url, key, body=None):
@@ -68,7 +89,11 @@ def send(method, url, key, body=None):
         with urllib.request.urlopen(request, data=data, timeout=60) as reply:
             return json.load(reply)
     except urllib.error.HTTPError as error:
-        raise ApiError(f"HTTP {error.code}") from None
+        try:
+            answer = error.read(20000)
+        except (OSError, http.client.HTTPException):
+            answer = b""
+        raise ApiError(refusal(error.code, answer)) from None
     except (OSError, http.client.HTTPException, ValueError):  # no network, a dropped line, half an answer
         raise ApiError("no answer") from None
 
@@ -85,7 +110,8 @@ class Api:
                 reply = self.call("POST", url, self.key, body)
                 break
             except ApiError as error:
-                if attempt == 2 or str(error) not in ("HTTP 429", "HTTP 500", "HTTP 503", "HTTP 504", "no answer"):
+                busy = ("HTTP 429", "HTTP 500", "HTTP 503", "HTTP 504", "no answer")
+                if attempt == 2 or not str(error).startswith(busy):
                     raise
                 self.wait(5 * (attempt + 1))
         for _ in range(20):
@@ -96,8 +122,7 @@ class Api:
         if not reply.get("done"):
             raise ApiError("still running")
         if reply.get("error"):
-            code = reply["error"].get("code")
-            raise ApiError(f"code {code}" if isinstance(code, int) else "an error")
+            raise ApiError(refusal(200, json.dumps(reply["error"]).encode()))
         return (reply.get("response") or {}).get("values") or []
 
 
@@ -180,21 +205,21 @@ def read(api, now, days, say):
         found = sorted((int(key) for key, (_, total) in seen.items() if key.isdigit() and total > 0), reverse=True)
         return ", ".join(f"v{version}" for version in found[:8]) if found else NO_DATA
 
-    plays = None
+    players = None
 
-    def play_count():
-        nonlocal plays
-        if plays is None:
-            plays = sum(numbers(api.ask({"metric": "TotalSessionsEndedInBucket", "granularity": "OneDay", **span})))
-        return plays
+    def player_count():
+        nonlocal players
+        if players is None:
+            players = sum(numbers(api.ask({"metric": "DailyActiveUsers", "granularity": "OneDay", **span})))
+        return players
 
-    def per_play(metric, look, bad):
+    def per_player(metric, look, bad):
         def work():
-            total = play_count()
+            total = player_count()
             events = sum(numbers(api.ask({"metric": metric, "granularity": "OneDay", **span})))
             if total <= 0:
                 return NO_DATA
-            if total < MIN_PLAYS:
+            if total < MIN_PLAYERS:
                 return OK if events == 0 else NO_DATA
             return level_word(events / total, "high", look, bad)
 
@@ -226,8 +251,8 @@ def read(api, now, days, say):
     say("### Versions with players on them in the last 3 hours")
     check("Place versions", versions)
     say("### Performance")
-    for label, metric, look, bad in PER_PLAY:
-        check(label, per_play(metric, look, bad))
+    for label, metric, look, bad in PER_PLAYER:
+        check(label, per_player(metric, look, bad))
     check("Server crashes", server_crashes)
     for label, metric, worst, look, bad in LEVELS:
         check(label, level(metric, worst, look, bad))
@@ -236,6 +261,32 @@ def read(api, now, days, say):
         for name in names:
             check(name + (" (one of the two runs)" if len(names) > 1 else ""), funnel(name))
     return failed
+
+
+def probe(api, now, say):
+    """One line for each metric and each shape of the question: taken, or what the refusal is about. No values."""
+    today = now.replace(hour=0, minute=0, second=0, microsecond=0)
+    day, hour = timedelta(days=1), timedelta(hours=1)
+    whole_hour = now.replace(minute=0, second=0, microsecond=0)
+    shapes = [
+        ("by day, to now", "OneDay", now - 3 * day, now, None),
+        ("by day, whole days", "OneDay", today - 3 * day, today, None),
+        ("by hour, whole hours", "OneHour", whole_hour - 24 * hour, whole_hour, None),
+        ("by minute, one hour", "OneMinute", whole_hour - 2 * hour, whole_hour - hour, None),
+        ("by day, split by place", "OneDay", today - 3 * day, today, "Place"),
+        ("by hour, split by place version", "OneHour", whole_hour - 24 * hour, whole_hour, "PlaceVersion"),
+    ]
+    metrics = [metric for _, metric, *_ in PER_PLAYER + LEVELS]
+    for metric in metrics + ["ClientFpsAvg", "ClientCrashRate15m", "PeakConcurrentPlayers", "ServerCrashCount"]:
+        say(f"### {metric}")
+        for label, granularity, start, end, cut in shapes:
+            body = {"metric": metric, "granularity": granularity, "startTime": stamp(start), "endTime": stamp(end)}
+            if cut:
+                body["breakdown"] = [cut]
+            try:
+                say(f"- {label}: taken, " + ("with data" if numbers(api.ask(body)) else "no data"))
+            except ApiError as error:
+                say(f"- {label}: refused ({error})")
 
 
 def selftest():
@@ -253,7 +304,7 @@ def selftest():
                 series([7731, 0], {"dimension": "PlaceVersion", "value": "118"}),
                 series([0], {"dimension": "PlaceVersion", "value": "117"}),
             ],
-            "TotalSessionsEndedInBucket": [series([48613, 51277])],
+            "DailyActiveUsers": [series([48613, 51277])],
             "ClientCrashCount": [series([613])],
             "OomUnexpectedExits": [series([])],
             "ServerCrashCount": [series([0])],
@@ -266,6 +317,8 @@ def selftest():
                 series([9643], {"dimension": "FunnelStep", "value": "1", "displayValue": "picked"}),
                 series([3989], {"dimension": "FunnelStep", "value": "10", "displayValue": "paid 3989"}),
             ],
+            "ClientFpsAvg": [series([44.871])],
+            "ClientCrashRate15m": [series([0.0177])],
             **(change or {}),
         }
         asked = []
@@ -316,22 +369,22 @@ def selftest():
     text = "\n".join(lines(change=worse)[0])
     assert "Crashes on devices: bad" in text and "Server crashes: look" in text, text
     assert "slowest tenth: bad" in text and "fullest tenth: look" in text, text
-    assert "goals_v2: look" in text and not digits(text), text
+    assert "playtime_v3: look" in text and not digits(text), text
 
-    empty = {name: [] for name in ("PeakConcurrentPlayers", "TotalSessionsEndedInBucket", "FunnelUserTotalCount")}
+    empty = {name: [] for name in ("PeakConcurrentPlayers", "DailyActiveUsers", "FunnelUserTotalCount")}
     text = "\n".join(lines(change={**empty, "ClientFpsP50": []})[0])
     assert f"Place versions: {NO_DATA}" in text and f"typical: {NO_DATA}" in text, text
-    assert f"goals_v2: {NO_DATA}" in text and f"Crashes on devices: {NO_DATA}" in text, text
+    assert f"playtime_v3: {NO_DATA}" in text and f"Crashes on devices: {NO_DATA}" in text, text
 
     few = {
-        "TotalSessionsEndedInBucket": [series([23])],
+        "DailyActiveUsers": [series([23])],
         "FunnelUserTotalCount": [
             series([17], {"dimension": "FunnelStep", "value": "1", "displayValue": "4417"}),
             series([13], {"dimension": "FunnelStep", "value": "2"}),
         ],
     }
     text = "\n".join(lines(change=few)[0])
-    assert f"Crashes on devices: {NO_DATA}" in text and "goals_v2: ok: arriving\n" in text, text
+    assert f"Crashes on devices: {NO_DATA}" in text and "playtime_v3: ok: arriving\n" in text, text
     assert not digits(text), text
 
     counted = [
@@ -361,6 +414,19 @@ def selftest():
     finally:
         urllib.request.urlopen = opened
 
+    said = b'{"done":true,"error":{"code":2001,"message":"Granularity 4177 is not supported for KEY-91357, 9643 left"}}'
+    assert refusal(400, said) == "HTTP 400, code 2001, about granularity supported", refusal(400, said)
+    assert refusal(400, b'{"code":4177,"message":"picked 9643"}') == "HTTP 400" == refusal(400, None)
+
+    out = []
+    probe(world(), now, out.append)
+    probe(world(fail="HTTP 400"), now, out.append)
+    text = "\n".join(out)
+    assert "- by day, to now: taken, with data" in text and "- by day, to now: refused (HTTP 400)" in text, text
+    for known in ("HTTP 400", "P90", "P50", "P10", "15m"):
+        text = text.replace(known, "")
+    assert not digits(text), text
+
     text, failed = lines(fail="HTTP 401")
     text = "\n".join(text)
     assert failed == text.count("could not be read (HTTP 401)") > 10 and secret not in text, text
@@ -385,8 +451,13 @@ def main():
             with open(path, "a", encoding="utf-8") as summary:
                 summary.write(line + "\n")
 
+    api, now = Api(universe, key), datetime.now(timezone.utc)
+    if "--probe" in sys.argv[1:]:
+        say("## Which questions Roblox takes")
+        probe(api, now, say)
+        return
     say(f"## Health, the last {days} days, in words")
-    failed = read(Api(universe, key), datetime.now(timezone.utc), int(days), say)
+    failed = read(api, now, int(days), say)
     if failed:
         sys.exit("Some checks could not be read: their lines are above.")
 

@@ -12,6 +12,7 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local AdHold = require(Shared:WaitForChild("AdHold"))
+local CheckinRules = require(Shared:WaitForChild("CheckinRules"))
 local ClaimAllRules = require(Shared:WaitForChild("ClaimAllRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local PlayGiftRules = require(Shared:WaitForChild("PlayGiftRules"))
@@ -98,7 +99,7 @@ local function onClaim(player: Player)
 	local step = PlayGiftRules.steps()[index]
 	CheckinService.give(player, save, step.reward, 1, "play_gift")
 	show(player)
-	NetService.notice(player, `Play gift: {step.reward.text}!`)
+	NetService.notice(player, PlayGiftRules.notice(step.reward))
 	Telemetry.event(player, "play_gift_claimed", index)
 end
 
@@ -124,7 +125,11 @@ function PlayGiftService.claimAll(player: Player, haul: ClaimAllRules.Haul)
 	for index = from, through do
 		local reward = steps[index].reward
 		CheckinService.give(player, save, reward, 1, "play_gift")
-		ClaimAllRules.add(haul, reward.coins, if reward.coins then nil else reward.text)
+		ClaimAllRules.add(
+			haul,
+			reward.coins,
+			if reward.coins then nil else CheckinRules.nameOf(reward)
+		)
 		Telemetry.event(player, "play_gift_claimed", index)
 	end
 	show(player)

@@ -1,11 +1,11 @@
 #!/usr/bin/env node
-// Stash check (issues 4354, 4355): what does every client hold in ReplicatedStorage, and does it stay small?
+// Stash check (issues 4354, 4355, 4393): what does every client hold in ReplicatedStorage, and does it stay small?
 //
 //   node stashcheck.mjs [--verbose] [--on key,key] [--off key,key] [--hours n] [--selftest]
 //
 // Boots the UI gate's fake Roblox with the game's real models and every switch dev has on (all but
-// dev-switch-hold.txt; --on and --off change that), runs the server's own AssetStashService, PlotService and
-// StationService, and runs stashcheck.luau. That checks that the models only the server clones are out of Assets
+// dev-switch-hold.txt; --on and --off change that), runs the server's own AssetStashService, PlotService,
+// StationService and TownMapService, and runs stashcheck.luau. That checks that the models only the server clones are out of Assets
 // before anything else runs and that the street, the town and the spas still stand from them, that a cat comes back
 // when it is needed, and that over --hours hours (1) of a full server's customers, rolled by the game's own CatRules,
 // the cats held follow the last quarter hour and not the server's age, with no cat in play ever missing.

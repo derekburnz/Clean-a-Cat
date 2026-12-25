@@ -25,6 +25,7 @@ local RoundFill = require(script.Parent.Parent:WaitForChild("RoundFill"))
 local Comfort = require(script.Parent.Parent:WaitForChild("Comfort"))
 local Icons = require(script.Parent:WaitForChild("Icons"))
 local Kit = require(script.Parent.Parent:WaitForChild("Kit"))
+local PadKey = require(script.Parent.Parent:WaitForChild("PadKey"))
 
 local GoalCard = {}
 
@@ -47,6 +48,8 @@ export type Pieces = {
 	count: TextLabel,
 	button: TextButton,
 	coin: Frame, -- (questTapClaim) the coin on the Claim pill
+	key: Frame?, -- (padClaim) the controller button's picture in the coin's place
+	keyCode: Enum.KeyCode?,
 	edge: UIPadding, -- (questTapClaim) keeps the word Claim off the pill's round end
 	pop: UIScale, -- (questTapClaim) the pill's two beats as Claim comes up
 	drawn: string?,
@@ -61,6 +64,7 @@ export type View = {
 	ready: boolean, -- done and waiting to be paid
 	tapped: boolean?, -- (questTapClaim, issue 4297) goals wait for a tap: Claim has its coin, a tick stands for the count
 	kind: string?, -- the button: "go", "claim" or nil for none
+	pad: Enum.KeyCode?, -- (padClaim, issue 4379) the controller button that reaches or presses Claim now
 	scale: number, -- the card's drawn scale, to measure the count in design px
 }
 
@@ -239,6 +243,8 @@ function GoalCard.build(card: Instance, order: number): Pieces
 		count = count,
 		button = button,
 		coin = claimCoin,
+		key = nil,
+		keyCode = nil,
 		edge = edge,
 		pop = pop,
 		drawn = nil,
@@ -255,6 +261,25 @@ local function beat(pop: UIScale)
 	end
 end
 
+-- (padClaim) The controller button's picture on the Claim pill, made again only when the button changes.
+local function drawKey(p: Pieces, code: Enum.KeyCode?): Frame?
+	if p.keyCode ~= code then
+		p.keyCode = code
+		if p.key then
+			p.key:Destroy()
+			p.key = nil
+		end
+		if code then
+			local key = PadKey.new(code, GoalCardRules.PAD_KEY, "ClaimKey")
+			key.AnchorPoint = Vector2.new(0, 0.5)
+			key.Position = UDim2.new(0, GoalCardRules.CLAIM_LEFT, 0.5, 0)
+			key.Parent = p.button
+			p.key = key
+		end
+	end
+	return p.key
+end
+
 function GoalCard.draw(p: Pieces, view: View)
 	local R = GoalCardRules
 	p.header.Text = view.header
@@ -268,17 +293,19 @@ function GoalCard.draw(p: Pieces, view: View)
 	-- the button: gold Go, green Claim, or none
 	local kind = view.kind
 	local pictured = kind == "claim" and view.tapped == true
+	local key = drawKey(p, if pictured then view.pad else nil)
 	local buttonWide = R.button(kind, pictured)
 	if pictured then
 		-- the word as drawn: a larger Roblox text size draws it wider than the pill's usual room beside the coin
 		p.button.Text = GuideViewRules.CLAIM
 		local word = math.ceil(p.button.TextBounds.X / math.max(view.scale, 0.01))
-		buttonWide = math.max(buttonWide, R.claimWide(word))
+		buttonWide = math.max(buttonWide, R.claimWide(word, if key then key.Size.X.Offset else nil))
 	end
-	if pictured and not p.coin.Visible then
+	if pictured and not (p.button.Visible and p.button:GetAttribute("Claims") == true) then
 		beat(p.pop)
 	end
-	p.coin.Visible = pictured
+	p.button:SetAttribute("Claims", pictured)
+	p.coin.Visible = pictured and key == nil
 	p.button.TextXAlignment = if pictured
 		then Enum.TextXAlignment.Right
 		else Enum.TextXAlignment.Center
