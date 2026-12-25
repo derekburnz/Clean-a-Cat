@@ -44,6 +44,7 @@ When the overall funnel shows a big drop, add a detail funnel of about twenty st
 - **A changed funnel gets a new name** (`onboarding_v2`). Old data stays under the old name and is never compared across the change.
 - **One group at a time.** If an A/B test splits players, put the arm in a custom field so both arms log the same funnel.
 - **Keep an event budget.** Roblox limits how many analytics events a server sends per minute. Do not log per frame or per small action.
+- **Straight to live.** A funnel that only counts players goes on in live as soon as dev shows its first steps, with no ask (Derek, 2026-12-25; how: `library/_shared/rules.md` section 5).
 - **Tell Growth the minute** every switch, publish and restart happens. Reads split on those minutes.
 - **Leave broken hours out.** If a build was broken for an hour, drop that hour from both sides of a comparison and say so.
 
@@ -55,6 +56,7 @@ Four more tabs, each behind its own switch (off by default, on in dev by itself)
 | `wash_v1` | `washFunnel` | once per customer cat (the kitten's wash is `onboarding_v2`) | 1 picked, 2 in_tub, 3 scrubbed, 4 paid | 1 device, 2 first_session or later_session | A drop at in_tub is the carry; at scrubbed is the wash itself; at paid is the photo and recap. Read first_session apart from later_session. |
 | `shop_v1` | `shopFunnel` | once per Shop visit (opened to bought) | 1 shop_opened, 2 tab_viewed, 3 item_info, 4 prompt_shown, 5 bought | 1 device | The drop after item_info is price or doubt; after prompt_shown is the Roblox prompt (cancelled). The Starter Pack's own prompt is not counted here. |
 | `starter_v1` | `starterFunnel` | once per save | 1 ad_seen, 2 pack_opened, 3 prompt_shown, 4 bought | 1 device | ad_seen to pack_opened is the button, pack_opened to prompt_shown the window and its price. Only saves that saw the button after the switch went on are in it. |
+| `group_v1` | `groupAsk` | once per save | 1 shown, 2 tapped, 3 joined | none | shown to tapped is the tile, tapped to joined Roblox's own prompt. 3 comes only when the server itself saw the player in the group. `health.yml` says in words whether real joins arrive. |
 | `return_v1` | `returnFunnel` | once per brand new save | 1 first_session, 2 day_2, 3 checkin_day_2, 4 day_3, 5 day_7 | 1 device | Day steps are exact UTC days after the first join (days 1, 2 and 6); a day with no visit is not a step. Compare with the Retention page. Only saves created after the switch went on are in it. |
 
 `starter_v1` also has `info_viewed` at step 3 (issue 2155): the pack's window stayed open 3 seconds. It went in before the tab went live, so the name stayed; dev rows from before have prompt_shown at 3.

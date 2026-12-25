@@ -342,6 +342,16 @@ jobs:
         if: needs.plan.outputs.full == 'true'
         run: node joincheck.mjs --selftest
 
+      # Issue 4542: ads brought slow devices that stood still for over 15 seconds while joining (issue 4514) and every
+      # check was green. The game's own Main.client runs with dev's switches, as a new and as a returning player, and
+      # the reads and writes of each frame are counted, the same number on any machine; a frame over the cap fails and
+      # the files that did it are named. About 45 seconds. The self test (the fixes of issue 4514 off one at a time:
+      # each must be reported) runs in the full set.
+      - name: Freeze check self test (full set only)
+        if: needs.plan.outputs.full == 'true'
+        timeout-minutes: 5
+        run: node freezecheck.mjs --selftest
+
       # Issue 4457: the whole server, its real save code included, started as Main.server does with dev's switches and
       # played at random from a fixed seed: washes, pets and crates, every build and Market offer, players coming and
       # going. What happened must match the check's own sums, and no error may be raised. On 2026-12-25 several bugs sat
@@ -352,11 +362,11 @@ jobs:
         timeout-minutes: 12
         run: node playcheck.mjs --full && node playcheck.mjs --selftest
 
-      # The four checks above, side by side: in turn they left most of the machine's cores idle (issue 4457). Each
+      # The five checks above, side by side: in turn they left most of the machine's cores idle (issue 4457). Each
       # one's lines are printed whole under its name, and any red one fails the step.
-      - name: Ring, stash, join and play checks
+      - name: Ring, stash, join, freeze and play checks
         timeout-minutes: 10
-        run: node sidebyside.mjs ringcheck.mjs stashcheck.mjs joincheck.mjs playcheck.mjs
+        run: node sidebyside.mjs ringcheck.mjs stashcheck.mjs joincheck.mjs freezecheck.mjs playcheck.mjs
 
       # Issue 3944 (Derek, 2026-12-22: "finishing builds still puts your camera in walls do a qa check for every build
       # and level and make sure this is perfect"): the camera of every build finish scene and Spa Level scene, picked
