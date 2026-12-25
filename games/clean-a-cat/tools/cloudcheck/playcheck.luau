@@ -418,7 +418,7 @@ end
 -- places, the crate's counter right, and every helper's pay the sum of the pets beside it.
 function plays.pets()
 	local Expeditions, FuseAll, Best = shared("ExpeditionRules"), shared("FuseAllRules"), shared("EquipBestRules")
-	local ExpansionRules = shared("ExpansionRules")
+	local ExpansionRules, OpenAll = shared("ExpansionRules"), shared("OpenAllRules")
 	local crates, workers = {}, {}
 	for _, kind in CrateRules.KINDS do
 		crates[kind] = 200
@@ -624,6 +624,69 @@ function plays.pets()
 			task.wait(1.5)
 		end
 	end
+	-- (crateOpenAll, issue 4589) Open all: as many pets as crates, the summary adds up, a cap a tap, the counter kept
+	bot:save().decorCrates = 7
+	local haul = nil
+	local pass = bot.onEvent
+	bot.onEvent = function(event, x)
+		pass(event, x)
+		if event == OpenAll.OPENED then
+			haul = x[1]
+		end
+	end
+	local function heldNow()
+		local total = bot:save().decorCrates or 0
+		for _, n in bot:save().crates do
+			total += n
+		end
+		return total
+	end
+	for tap = 1, 40 do
+		local before, pets, coins, singles = heldNow(), #bot:save().pets, bot:save().coins, #opened
+		if before == 0 then
+			break
+		end
+		haul = nil
+		task.wait(2.5)
+		coins = bot:save().coins
+		bot:up(OpenAll.REMOTE)
+		if haul == nil then
+			fail("Open all gave no summary", tap, before)
+			break
+		end
+		local sum = 0
+		for _, got in haul.pets do
+			sum += got.count
+		end
+		local due = math.min(before, OpenAll.MAX)
+		if haul.opened ~= due or heldNow() ~= before - due or haul.left ~= heldNow() then
+			fail("Open all opened another number of crates", tap, `{before} held, {haul.opened} opened, {heldNow()} left`)
+		end
+		if #bot:save().pets - pets ~= sum then
+			fail("Open all's summary is not the pets given", tap, `{sum}, not {#bot:save().pets - pets}`)
+		end
+		if sum + #haul.decor + haul.coins / shared("DecorCrateRules").REFUND ~= haul.opened then
+			fail("Open all gave another number of prizes than crates", tap, sum, #haul.decor, haul.coins)
+		end
+		if haul.coins > 0 and bot:save().coins < coins + haul.coins then
+			fail("Open all's coins were not paid", tap, haul.coins)
+		end
+		if #opened ~= singles then
+			fail("Open all played a roll too", tap)
+		end
+		check(`open all {tap}`)
+		count("opened all")
+		-- a second tap at once opens nothing more
+		local left = heldNow()
+		bot:up(OpenAll.REMOTE)
+		if heldNow() ~= left then
+			fail("a double tap on Open all opened twice", tap)
+		end
+	end
+	if heldNow() ~= 0 then
+		fail("Open all left crates over", heldNow())
+	end
+	atLeast("opened all", 2)
 	atLeast("opened", options.steps / 5)
 	atLeast("fused", 3)
 end
@@ -809,6 +872,9 @@ function plays.town()
 		end,
 		function(bot)
 			bot:up("RequestOpenCrate", pick(CrateRules.KINDS))
+		end,
+		function(bot)
+			bot:up("OpenAllCrates")
 		end,
 		function(bot)
 			bot:up("RequestPatternLook", pick(PatternLookRules.IDS))
