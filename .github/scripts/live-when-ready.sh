@@ -8,9 +8,11 @@
 #   1. waits until COMMIT is on main and has a full check pass (the commit itself, or one with the very same files).
 #      CHECK_RUN names the full run it waits for: when that ends red its failed jobs run once more (a dropped runner
 #      turns a run red too), and a second red stops here;
-#   2. starts publish.yml for live with the same commit and words, never with a restart and never with
+#   2. reads which commit live is on (tools/opencloud/versions.sh) and stops when COMMIT does not contain it, or when it
+#      cannot be read: somebody may have pushed a newer one by hand in the meantime;
+#   3. starts publish.yml for live with the same commit and words, never with a restart and never with
 #      owner_skip_full_check, and goes on only once its log names the published version;
-#   3. turns SWITCHES on in live with flags.yml, and reads in its log that each one is on.
+#   4. turns SWITCHES on in live with flags.yml, and reads in its log that each one is on.
 # Every rule of publish.yml and flags.yml still holds: this only starts them. It never restarts a server.
 # To call it off: cancel its run. Needs GH_TOKEN (actions: write, contents: read) and GITHUB_REPOSITORY.
 set -uo pipefail
@@ -82,6 +84,19 @@ done
 [ "$ready" = 1 ] || stop "No full check pass on main for ${COMMIT:0:9} in the time this waits. Nothing was published."
 say "The full check passed."
 
+# The commit live is on now, short. The test gives its own.
+live_commit() {
+	if [ -n "${LIVE_COMMIT_CMD:-}" ]; then
+		$LIVE_COMMIT_CMD
+	else
+		bash games/clean-a-cat/tools/opencloud/versions.sh --line --no-switches | grep -oE ', live [0-9a-f]{7,40} \(' | grep -oE '[0-9a-f]{7,40}'
+	fi
+}
+live=$(live_commit) && [ -n "$live" ] || stop "Live's own commit could not be read. Nothing was published."
+newer=$(gh api "repos/$REPO/compare/$live...$COMMIT" --jq '.status') || newer=""
+[ "$newer" = ahead ] || stop "Live is on $live, and ${COMMIT:0:9} is not newer than that (${newer:-not read}). Nothing was published."
+say "Live is on $live, which ${COMMIT:0:9} contains."
+
 # start <workflow file> <field=value>...: starts it on main and leaves its log in $log once it ended. GitHub keeps one
 # waiting run per queue and cancels it for a newer one, so a run that was cancelled before any job began is started again.
 log=""
@@ -113,7 +128,7 @@ start() {
 start publish.yml target=live commit="$COMMIT" version_type=Published restart_servers=false owner_go_ahead="$GO_AHEAD"
 # the version line, not the run's colour, says that players get it: a later job can still go red, a held run ends green
 version=$(grep -oE 'Published version [0-9]+ of place' <<<"$log" | head -1)
-[ -n "$version" ] || stop "Nothing was published (publish.yml, $run). No switch was changed."
+[ -n "$version" ] || stop "The publish is not confirmed: its log names no published version (publish.yml, $run). Look at that run. No switch was changed."
 say "$version, new servers only ($run)."
 
 if [ -n "$SWITCHES" ]; then

@@ -46,6 +46,7 @@ jobs:
           sparse-checkout: |
             .github/scripts
             games/clean-a-cat/tools/check-inputs.sh
+            games/clean-a-cat/tools/opencloud
           sparse-checkout-cone-mode: false
       - run: bash .github/scripts/live-when-ready.sh
         env:

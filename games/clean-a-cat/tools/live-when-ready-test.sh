@@ -33,6 +33,7 @@ case "$args" in
 	echo '{"workflow_run_id":'$id'}' | jq -r "$filter"
 	;;
 "api repos/o/r/compare/main..."*) jq -r "$filter" "$MOCK/compare.json" ;;
+"api repos/o/r/compare/aaaaaaa..."*) jq -r "$filter" "$MOCK/live.json" ;;
 "api repos/o/r/actions/artifacts?name=full-check-passed-inputs-"*) jq -r "$filter" "$MOCK/same.json" ;;
 "api repos/o/r/actions/artifacts?name="*) jq -r "$filter" "$MOCK/exact.json" ;;
 "api repos/o/r/actions/runs/7 "*) jq -r "$filter" "$MOCK/check.json" ;;
@@ -49,7 +50,8 @@ case "$args" in
 esac
 GH
 printf '#!/usr/bin/env bash\necho %s\n' "$HASH" >"$WORK/bin/hash-of"
-chmod +x "$WORK/bin/gh" "$WORK/bin/hash-of"
+printf '#!/usr/bin/env bash\ncat "$MOCK/live-commit"\n' >"$WORK/bin/live-is"
+chmod +x "$WORK/bin/gh" "$WORK/bin/hash-of" "$WORK/bin/live-is"
 
 NONE='{"artifacts":[]}'
 ONE='{"artifacts":[{"expired":false,"workflow_run":{"repository_id":1,"head_repository_id":1}}]}'
@@ -64,6 +66,8 @@ fresh() {
 	echo "$ONE" >"$MOCK/exact.json"
 	echo "$NONE" >"$MOCK/same.json"
 	echo '{"status":"behind"}' >"$MOCK/compare.json"
+	echo aaaaaaa >"$MOCK/live-commit"
+	echo '{"status":"ahead"}' >"$MOCK/live.json"
 	echo '{"status":"in_progress","conclusion":null}' >"$MOCK/check.json"
 	echo "$RED" >"$MOCK/check2.json"
 	echo "12:00 Published version 5 of place 1 (9M)" >"$MOCK/publish.log"
@@ -74,7 +78,7 @@ expect() { # expect <ends 0 or 1> <what it starts, in order> <name>
 	local end=0 got out
 	tried=$((tried + 1))
 	out=$(PATH="$WORK/bin:$PATH" GH_TOKEN=x GITHUB_REPOSITORY=o/r GITHUB_STEP_SUMMARY='' STEP_SECONDS=0 WAIT_LOOKS=4 RUN_LOOKS=2 \
-		INPUTS_HASH_CMD="$WORK/bin/hash-of" COMMIT=${TRY_COMMIT-$SHA} CHECK_RUN=7 SWITCHES=${TRY_SWITCHES-aFix,bFix} \
+		INPUTS_HASH_CMD="$WORK/bin/hash-of" LIVE_COMMIT_CMD="$WORK/bin/live-is" COMMIT=${TRY_COMMIT-$SHA} CHECK_RUN=7 SWITCHES=${TRY_SWITCHES-aFix,bFix} \
 		GO_AHEAD=${TRY_WORDS-push it} bash "$SCRIPT" 2>&1) || end=1
 	got=$(paste -sd' ' "$MOCK/started.log")
 	if [ "$end" != "$1" ] || [ "$got" != "$2" ]; then
@@ -95,6 +99,9 @@ fresh; echo "$NONE" >"$MOCK/exact.json"; expect 1 "" "the check never ends: noth
 fresh; echo "$FORK" >"$MOCK/exact.json"; expect 1 "" "a fork's pass does not count"
 fresh; echo "$NONE" >"$MOCK/exact.json"; echo "$RED" >"$MOCK/check.json"; expect 1 "rerun" "red twice: one more try, nothing published"
 fresh; echo '{"status":"diverged"}' >"$MOCK/compare.json"; expect 1 "" "a passed commit that is not on main waits and is never published"
+fresh; echo '{"status":"behind"}' >"$MOCK/live.json"; expect 1 "" "live already holds a newer commit: never put back"
+fresh; echo '{"status":"diverged"}' >"$MOCK/live.json"; expect 1 "" "live holds something this commit lacks: nothing is published"
+fresh; : >"$MOCK/live-commit"; expect 1 "" "live's commit cannot be read: nothing is published"
 fresh; echo "Publish held" >"$MOCK/publish.log"; expect 1 "publish" "a held publish turns no switch on"
 fresh; touch "$MOCK/pushed-out"; expect 0 "publish publish flags" "a publish a newer run pushed out of the queue starts again"
 fresh; echo "12:01 aFix = true (ON in every server)" >"$MOCK/flags.log"; expect 1 "publish flags" "a switch the log does not confirm ends red"
