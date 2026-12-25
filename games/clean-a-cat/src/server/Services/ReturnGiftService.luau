@@ -19,7 +19,9 @@ local ReturnGiftService = {}
 
 local function onLoaded(player: Player, save: any)
 	local on = LiveFlags.isOn(ReturnGiftRules.FLAG) and LiveFlags.isOn(CrateRules.FLAG)
-	if not ReturnGiftRules.due(on, save.returnGift, save.createdAt, os.time()) then
+	-- (returnOwnDay, issue 4450) the save's time zone, known since the first visit; nil counts days in UTC
+	local tz = if LiveFlags.isOn(ReturnGiftRules.OWN_DAY_FLAG) then save.quests.tz else nil
+	if not ReturnGiftRules.due(on, save.returnGift, save.createdAt, os.time(), tz) then
 		return
 	end
 	if not PetService.give(player, ReturnGiftRules.KIND, ReturnGiftRules.COUNT) then

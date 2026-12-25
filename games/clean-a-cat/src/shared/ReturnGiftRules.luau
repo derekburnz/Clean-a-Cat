@@ -3,7 +3,8 @@
 -- 2026-12-08: "go with your recommendations"). Behind the switch returnGift, off by default. Once per account, on the
 -- first join on a later UTC day than the account's first join (save.createdAt), the server banks one free Bubble
 -- Crate (crate kind KIND) like any other crate and marks the save (returnGift), with a thank-you notice. It never
--- expires and costs nothing. Pure, so tests/specs/ReturnGiftRules.spec.luau covers it.
+-- expires and costs nothing. (switch returnOwnDay, issue 4450) The day is the player's own, as every other daily thing
+-- counts it: an evening in the US is already the next UTC day, so those players missed the crate the card promised. Pure, so tests/specs/ReturnGiftRules.spec.luau covers it.
 --
 -- The Tomorrow card (issue 2055, the client half): once, in the first session (Visits 1), after CARD_AT seconds of
 -- play (well after the tutorial ends at SpaRules.TUTORIAL_ENDS_AT), at a calm moment (the ask line's free screen: no
@@ -18,23 +19,31 @@ local SpaRules = require(script.Parent:WaitForChild("SpaRules"))
 local ReturnGiftRules = {}
 
 ReturnGiftRules.FLAG = "returnGift"
+ReturnGiftRules.OWN_DAY_FLAG = "returnOwnDay"
 ReturnGiftRules.KIND = "normal" -- the Bubble Crate
 ReturnGiftRules.COUNT = 1
 ReturnGiftRules.NOTICE = "Welcome back! A free Bubble Crate is waiting in your Pets."
 ReturnGiftRules.ICON = "CrateBubble"
 local DAY = 86400
 
--- The UTC day number of time `t` (os.time()).
-function ReturnGiftRules.day(t: number): number
-	return t // DAY
+-- The day number of time `t` (os.time()) for a player `tz` whole hours from UTC (SaveSchema.day); nil counts as UTC.
+function ReturnGiftRules.day(t: number, tz: number?): number
+	return (t + (tz or 0) * 3600) // DAY
 end
 
--- Whether a save made at `createdAt`, given the gift already or not (`given`), gets it on a join at `now`.
-function ReturnGiftRules.due(on: boolean, given: unknown, createdAt: unknown, now: number): boolean
+-- Whether a save made at `createdAt`, given the gift already or not (`given`), gets it on a join at `now`. `tz`: the
+-- save's time zone (quests.tz) with returnOwnDay on, else nil.
+function ReturnGiftRules.due(
+	on: boolean,
+	given: unknown,
+	createdAt: unknown,
+	now: number,
+	tz: number?
+): boolean
 	if not on or given == true or type(createdAt) ~= "number" then
 		return false
 	end
-	return ReturnGiftRules.day(now) > ReturnGiftRules.day(createdAt :: number)
+	return ReturnGiftRules.day(now, tz) > ReturnGiftRules.day(createdAt :: number, tz)
 end
 
 ReturnGiftRules.ASK_ID = "tomorrow" -- the card's place in the ask line (AskRules.IDS)
