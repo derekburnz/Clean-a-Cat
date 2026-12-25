@@ -5,6 +5,7 @@
 -- One arrow at a time (UI/ArrowRoom): it waits for the guide's and the screen edge's, and the finger and the small
 -- pointer over the cat wait for it. With no clear room for it on the screen it stays away and the finger guides.
 -- It runs only while that first cat waits. It only shows: no remote, no tap taken.
+local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -150,18 +151,25 @@ local function draw(p: Parts): boolean
 	local size = FirstTakeRules.size(scale)
 	p.say.TextSize = math.max(MIN_TEXT, math.floor(TEXT * scale + 0.5))
 	-- the camera's px start at the screen's corner, the layer's where the notch ends
-	local tip = Vector2.new(seen.X, seen.Y) - (origin + game:GetService("GuiService"):GetGuiInset())
+	local tip = Vector2.new(seen.X, seen.Y) - (origin + GuiService:GetGuiInset())
 	local room = p.layer.AbsoluteSize
-	local arrowBox, wordsBox = FirstTakeRules.boxes(tip, size, p.words.AbsoluteSize)
+	local arrowBox = FirstTakeRules.arrowBox(tip, size)
 	if not FirstTakeRules.fits(arrowBox, room, zones) then
 		return false
 	end
 	local lift = FirstTakeRules.lift(now, size, Comfort.reducedMotion())
 	p.arrow.Size = UDim2.fromOffset(size, size)
 	p.arrow.Position = UDim2.fromOffset(tip.X, arrowBox.max.Y - lift)
-	p.words.Position = UDim2.fromOffset(tip.X, wordsBox.max.Y)
 	p.arrow.Visible = true
-	p.words.Visible = FirstTakeRules.fits(wordsBox, room, zones)
+	local clear = false
+	for _, box in FirstTakeRules.wordBoxes(arrowBox, p.words.AbsoluteSize) do
+		if FirstTakeRules.fits(box, room, zones) then
+			p.words.Position = UDim2.fromOffset((box.min.X + box.max.X) / 2, box.max.Y)
+			clear = true
+			break
+		end
+	end
+	p.words.Visible = clear
 	return true
 end
 

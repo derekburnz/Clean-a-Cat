@@ -14,6 +14,7 @@ FirstTakeRules.MIN_SIZE = 72 -- real px, on a small phone
 FirstTakeRules.UP = 2.6 -- studs over the cat's pivot where the arrow's tip rests: clear of the heart bar at 2.1
 FirstTakeRules.GAP = 6 -- real px between that spot and the tip at its lowest, and between the arrow and its words
 FirstTakeRules.BOUNCE = 0.2 -- of the arrow's size
+FirstTakeRules.SLIDE = 0.6 -- of its size: how far it may lean down on the cat where the screen ends
 FirstTakeRules.PERIOD = 0.7 -- seconds a bounce takes
 FirstTakeRules.NEAR = 7 -- studs along the floor: TakeButtonRules.CLOSE, where the Take button comes
 FirstTakeRules.LEAVE = 9 -- once near, the arrow is back only past this, so it never flickers at the edge
@@ -43,17 +44,33 @@ function FirstTakeRules.lift(t: number, size: number, still: boolean): number
 	return size * FirstTakeRules.BOUNCE * math.abs(math.sin(t * math.pi / FirstTakeRules.PERIOD))
 end
 
--- The room the arrow needs over `tip` (px), its whole bounce included, and the room its words (`words` px) need over
--- that. The words keep still while the arrow bounces.
-function FirstTakeRules.boxes(tip: Vector2, size: number, words: Vector2): (Box, Box)
-	local foot = tip.Y - FirstTakeRules.GAP
-	local top = foot - size * (1 + FirstTakeRules.BOUNCE)
-	local over = top - FirstTakeRules.GAP
-	return { min = Vector2.new(tip.X - size / 2, top), max = Vector2.new(tip.X + size / 2, foot) },
+-- The room the arrow needs over `tip` (px), its whole bounce included. A cat high on a short screen leaves too little
+-- over it: the arrow then slides down, by SLIDE of its size at most, so it leans on the cat and is still whole.
+function FirstTakeRules.arrowBox(tip: Vector2, size: number): Box
+	local tall = size * (1 + FirstTakeRules.BOUNCE)
+	local top = tip.Y - FirstTakeRules.GAP - tall
+	top += math.clamp(FirstTakeRules.GAP - top, 0, size * FirstTakeRules.SLIDE)
+	return {
+		min = Vector2.new(tip.X - size / 2, top),
+		max = Vector2.new(tip.X + size / 2, top + tall),
+	}
+end
+
+-- Where its words (`words` px) may stand, best first: over it, then beside it on the right and the left. They keep
+-- still while the arrow bounces.
+function FirstTakeRules.wordBoxes(arrow: Box, words: Vector2): { Box }
+	local middle, gap = (arrow.min + arrow.max) / 2, FirstTakeRules.GAP
+	local out: { Box } = {}
+	for _, from in
 		{
-			min = Vector2.new(tip.X - words.X / 2, over - words.Y),
-			max = Vector2.new(tip.X + words.X / 2, over),
+			Vector2.new(middle.X - words.X / 2, arrow.min.Y - gap - words.Y),
+			Vector2.new(arrow.max.X + gap, middle.Y - words.Y / 2),
+			Vector2.new(arrow.min.X - gap - words.X, middle.Y - words.Y / 2),
 		}
+	do
+		table.insert(out, { min = from, max = from + words })
+	end
+	return out
 end
 
 -- Whether `box` is whole on a screen of `screen` px and off every one of `zones` (the HUD's buttons and words).
