@@ -7,9 +7,9 @@ in this checkout, a line number, a kind from KINDS, a place version (v120) and o
 in VERSION or later. A line number is the one in the build that sent it, not in main.
 
 Needs UNIVERSE_ID, PLACE_ID and ROBLOX_ANALYTICS_KEY (scope universe.analytics:read). DAYS: how many days back (1 to 27).
-VERSION: new since this place version (empty: the newest one an error came
-from, so give it after a push: a build with no errors yet is not seen). `--selftest` runs without a key or the
-network. Docs: create.roblox.com/docs/cloud/guides/error-reporting
+VERSION: new since this place version (empty: the newest one an error came from, so give it after a push: a build with no
+errors yet is not seen). `--selftest` runs without a key or the network.
+Docs: create.roblox.com/docs/cloud/guides/error-reporting
 """
 
 import os
@@ -54,6 +54,14 @@ KINDS = [
     ("web request", r"\bhttp\b|connectfail|timed ?out"),
 ]
 OTHER = "other"
+# An error of no known kind says which of these words its text holds, and nothing else of it (as REASONS in health.py).
+WORDS = (
+    "event depth thread memory queue limit exhausted deferred yield execution terminated destroyed locked parent property "
+    "capability permission asset sound animation mesh image texture font decal load fetch network remote replication "
+    "player teleport group badge product purchase receipt profile session key budget throttled missing assets "
+    "expected nil number string table cframe vector3 infinite nan deprecated children humanoid animator tween camera "
+    "prompt text filter message signal connection callback failed cannot invalid already timeout"
+).split()
 NOT_OURS = "no script of ours named"
 GONE = "a script of ours that is not in this checkout"
 
@@ -74,8 +82,17 @@ def kind_of(text):
     return next((kind for kind, pattern in KINDS if re.search(pattern, text, re.I)), OTHER)
 
 
+def said(text):
+    """The kind, and for "other" the words of ours the text holds: "other (event, depth)"."""
+    kind = kind_of(text)
+    words = [word for word in WORDS if re.search(rf"\b{word}\b", text, re.I)][:6] if kind == OTHER else []
+    return kind + (f" ({', '.join(words)})" if words else "")
+
+
 def where(message, trace, files):
-    """"src/server/Main.server.luau:42", from the error's own start or else the first of our scripts in its stack trace."""
+    """"src/server/Main.server.luau:42", from the error's own start or else the first of our scripts in its stack trace.
+
+    With neither, the file alone when the text starts with its name, as our own warnings do ("DataService: ...")."""
     at = IN_MESSAGE.search(message)
     frames = ([at] if at else []) + list(IN_TRACE.finditer(trace))
     roots = {root.lower(): folder for root, folder in ROOTS.items()}
@@ -83,7 +100,11 @@ def where(message, trace, files):
         path = files.get(roots[frame["root"].lower()] + frame["rest"])
         if path:
             return f"{path}:{int(frame['line'])}"
-    return GONE if frames else NOT_OURS
+    if frames:
+        return GONE
+    named = re.match(r"\[?([A-Z][A-Za-z]+)\]?:? ", message)
+    paths = {path for path in files.values() if named and Path(path).name.split(".")[0] == named[1]}
+    return paths.pop() if len(paths) == 1 else NOT_OURS
 
 
 def often(count):
@@ -134,12 +155,12 @@ def read(api, place, now, days, version, files, say):
         message = str(one.get("message") or "")
         side = {"client": "device", "server": "server"}.get(str(one.get("logSource")).lower(), "unknown side")
         level = "warning" if str(one.get("logSeverity")).lower() == "warning" else "error"
-        key = (level, side, where(message, str(one.get("stacktrace") or ""), files), kind_of(message))
+        key = (level, side, where(message, str(one.get("stacktrace") or ""), files), said(message))
         into = new if isinstance(first, int) and first >= version else old
         into[key] = into.get(key, 0) + counts.get(str(one.get("id")), 1)
 
     def script(key):
-        return (*key[:2], key[2].rsplit(":", 1)[0], key[3])
+        return (*key[:2], key[2].split(":")[0], key[3])
 
     before = {script(key) for key in old}
 
@@ -183,6 +204,8 @@ def selftest():
         (5, 120, "Client", "Error", f"Failed to load sound rbxassetid://90210 for {name}", f"Script '{client}.UI', Line 31"),
         (2, 120, "Server", "Error", f"ServerScriptService.Server.{name}:90210: {name}", ""),
         (4, 120, name, name, f"{name} said ServerScriptService.Server.Main:90210", f"{name} 90210"),
+        (2, 120, "Server", "Warning", f"[DataService] {name}: Event depth 90210", ""),
+        (2, 120, "Server", "Warning", f"{name}: hello", ""),
     ]  # fmt: skip
 
     def world(table=usual, fail=None, sent=True, busy=0):
@@ -236,6 +259,7 @@ def selftest():
     assert f"- error, server, {GONE}: other, some times\n" in new, text
     assert f"- error, unknown side, {NOT_OURS}: other, some times\n" in new, text
     assert f"- warning, device, {NOT_OURS}: waits for something that never comes, some times" in old, text
+    assert "- warning, server, src/server/Services/DataService.luau: other (event, depth), some times" in new, text
     assert "Main.client.luau:498" in old and "Main.client.luau:498" not in new, text
     assert "New since v121\n- error, server, src/server/Main.server.luau:88" in lines(121), "a version by hand"
     assert lines(table=[]).count("- none") == 2
@@ -250,7 +274,8 @@ def selftest():
         pass
     # the leak check itself: a name, a text or a number put in a line is caught
     for bad in (f"- error, server, {name}: other, once", "- error, server, src/server/Main.server.luau:8: other, 7319 times",
-                "- error, server, src/server/Nope.luau:8: other, once", "- attempt to index nil with x"):  # fmt: skip
+                "- error, server, src/server/Nope.luau:8: other, once", "- attempt to index nil with x",
+                "- error, server, src/server/Main.server.luau:8: other (event, kitty), once"):  # fmt: skip
         assert leaks(bad, files), bad
     print("errors self test passed: only our script paths, lines, kinds and versions, in usual, busy, empty and refused answers.")
 
@@ -259,8 +284,8 @@ def leaks(text, files):
     """The lines that hold anything but our own words, a file of ours with a line number, a kind and a version."""
     kinds = "|".join(re.escape(kind) for kind in [kind for kind, _ in KINDS] + [OTHER])
     line = re.compile(
-        rf"- (?:error|warning), (?:device|server|unknown side), (?P<at>{re.escape(NOT_OURS)}|{re.escape(GONE)}|(?P<path>[^:]+):[0-9]{{1,5}}): "
-        rf"(?:{kinds}), (?:once|some times|many times)(?:; the same script and kind was there before, so maybe only its text or line changed)?"
+        rf"- (?:error|warning), (?:device|server|unknown side), (?P<at>{re.escape(NOT_OURS)}|{re.escape(GONE)}|(?P<path>[^:]+?)(?::[0-9]{{1,5}})?): "
+        rf"(?:{kinds}|{OTHER} \((?P<words>[a-z0-9, ]+)\)), (?:once|some times|many times)(?:; the same script and kind was there before, so maybe only its text or line changed)?"
     )
     plain = re.compile(
         r"### New since v[0-9]+|### From before v[0-9]+, still seen in these days|- none|- and more that happen less often"
@@ -271,7 +296,7 @@ def leaks(text, files):
     found = []
     for one in text.split("\n"):
         fits = line.fullmatch(one)
-        if not plain.fullmatch(one) and not (fits and (fits["path"] is None or fits["path"] in paths)):
+        if not plain.fullmatch(one) and not (fits and (fits["path"] is None or fits["path"] in paths) and set((fits["words"] or WORDS[0]).split(", ")) <= set(WORDS)):
             found.append(one)
     return found
 
