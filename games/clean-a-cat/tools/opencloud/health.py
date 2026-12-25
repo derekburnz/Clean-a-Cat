@@ -727,6 +727,36 @@ def main():
         probe(api, now, say)
         return
     since = os.environ.get("SINCE", "").strip()
+    if since == "shapes":
+        d = lambda day, h=0: datetime(2026, 12, day, h, tzinfo=timezone.utc)
+        spans = {"21 to 23": (d(21), d(23)), "23": (d(23), d(24)), "24": (d(24), d(25)), "24 late": (d(24, 22), d(25)), "25": (d(25), now), "25 from 3": (d(25, 3), now)}
+        def size(v):
+            t = sum(numbers(v))
+            return "none" if t <= 0 else "few" if t < 10 else "some" if t < 50 else "enough"
+        def q(label, metric, gran, by, wanted, span):
+            body = {"metric": metric, "granularity": gran, "startTime": stamp(span[0]), "endTime": stamp(span[1])}
+            if by: body["breakdown"] = [by]
+            if wanted: body["filter"] = [{"dimension": k, "values": v, "operation": "In"} for k, v in wanted.items()]
+            try:
+                v = api.ask(body)
+                keys = ", ".join(sorted({safe(re.sub(r"\W+", "_", k.lower()).strip("_")) for k in by_key(v)})) if by else ""
+                say(f"- {label}: {size(v)} {keys}")
+            except ApiError as e:
+                say(f"- {label}: refused ({e})")
+        for name, span in spans.items():
+            say(f"### {name}")
+            for g in ("OneHour", "OneDay", "None"):
+                q(f"session_end {g}", "CustomEventCount", g, None, {"CustomEventName": ["session_end"]}, span)
+            q("session_end f1", "CustomEventCount", "None", "CustomField1", {"CustomEventName": ["session_end"]}, span)
+            q("session_end f3", "CustomEventCount", "None", "CustomField3", {"CustomEventName": ["session_end"]}, span)
+            q("step_time f1", "CustomEventCount", "OneHour", "CustomField1", {"CustomEventName": ["step_time"]}, span)
+            for f in ("onboarding_v3", "goals_v2", "wash_v3"):
+                q(f, "FunnelUserTotalCount", "None", None, {"FunnelName": [f], "FunnelStep": ["1"]}, span)
+            q("dau", "DailyActiveUsers", "OneDay", None, None, span)
+            q("dau source", "DailyActiveUsers", "OneDay", "FirstPlayAcquisitionSource", None, span)
+            q("visits", "Visits", "OneDay", None, None, span)
+            q("session buckets", "TotalSessionsEndedInBucket", "OneDay", "SessionTimeBucket", None, span)
+        return
     if since:
         try:
             when = datetime.strptime(since.rstrip("Z"), "%Y-%m-%dT%H:%M").replace(tzinfo=timezone.utc)
