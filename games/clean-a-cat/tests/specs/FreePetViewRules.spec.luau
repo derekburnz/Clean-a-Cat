@@ -68,7 +68,7 @@ return function()
 				expect(#gifts).to.equal(2)
 				local one, two = gifts[1], gifts[2]
 				expect(one.number).to.equal(1)
-				expect(one.name).to.equal(GiftViewRules.CRATE)
+				expect(one.name).to.equal("Gift Crate") -- (trueWords) `all` has every switch on
 				expect(one.icon).to.equal(CrateRules.icon(CrateRules.GIFT_KIND, all))
 				expect(one.coins).to.equal(FreeRewardRules.LIKE_COINS)
 				expect(one.action and one.action.text).to.equal("Join")

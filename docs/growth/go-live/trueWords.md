@@ -1,0 +1,1 @@
+- `trueWords` (issue 4398): needs nothing; words only, no remote or save field. One name for one thing in Pets, the Index, the CatPass page, the build notices and Suds's first upgrade card (a first session card, so it goes on with the next live push).

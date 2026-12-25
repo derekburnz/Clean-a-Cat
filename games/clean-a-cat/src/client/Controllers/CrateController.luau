@@ -40,7 +40,7 @@ local MENU_FLAG = CrateViewRules.MENU_FLAG
 -- The crate's name on its board and its prompt: the Bubble, Garden and Royal Crates with their switches (issue
 -- 1892), else the names these always had.
 local function crateName(kind: string): string
-	return if kind == "star" then "Star crate" else CrateRules.nameOf(kind)
+	return if kind == "star" then CrateViewRules.title(kind) else CrateRules.nameOf(kind)
 end
 local FIRST_LINE = require(Shared:WaitForChild("ToastRules")).FIRST_CRATE
 local CORNER_FLAG = "crateCorner" -- issue 1246: the held crate waits against the side wall

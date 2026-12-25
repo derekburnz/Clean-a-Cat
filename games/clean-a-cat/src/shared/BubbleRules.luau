@@ -10,6 +10,7 @@
 -- Player attribute ATTRIBUTE so a rejoin never shows one twice.
 
 local PawLess = require(script.Parent:WaitForChild("PawLess"))
+local TrueWordsRules = require(script.Parent:WaitForChild("TrueWordsRules"))
 
 local BubbleRules = {}
 
@@ -166,6 +167,17 @@ function BubbleRules.contextOn(isOn: ((flag: string) -> boolean)?): boolean
 	return isOn ~= nil and isOn(BubbleRules.CONTEXT_FLAG)
 end
 
+-- (trueWords) `bubble` with its line in the true words: no Build board to walk to.
+local function trueLine(bubble: Bubble, isOn: ((flag: string) -> boolean)?): Bubble
+	local line = TrueWordsRules.now(bubble.line, isOn)
+	if line == bubble.line then
+		return bubble
+	end
+	local out = table.clone(bubble)
+	out.line = line
+	return table.freeze(out) :: Bubble
+end
+
 -- The bubble to show now: the first in BUBBLES whose fact is true and that this save has not shown. nil when none.
 -- With contextAsks on (`isOn`), a CUT card never shows and a guide card comes in its WORDS.
 function BubbleRules.pick(
@@ -177,7 +189,7 @@ function BubbleRules.pick(
 	for _, b in BubbleRules.BUBBLES do
 		local allowed = if on then not BubbleRules.CUT[b.id] else not BubbleRules.ONLY_CONTEXT[b.id]
 		if allowed and facts[b.id] and not seen[b.id] then
-			return if on then context[b.id] or b else b
+			return trueLine(if on then context[b.id] or b else b, isOn)
 		end
 	end
 	return nil
