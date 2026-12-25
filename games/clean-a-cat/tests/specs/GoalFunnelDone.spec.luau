@@ -130,31 +130,34 @@ return function()
 
 		-- Red here means the quests a player gets and the funnel have parted. Once goals_v3 has sent on live, give the new
 		-- list a new funnel name in GoalFunnelRules, never an edit of V3_STEPS.
-		it("has one step for each goal a player gets, in order, each sent as it is finished", function()
-			local funnel, steps = GoalFunnelRules.plan(on)
-			expect(funnel).to.equal("goals_v3")
-			local play = newPlay()
-			expect(look(play, on)).to.equal(steps[1].name)
-			local met = 1
-			for _ = 1, #GuideRules.VARIETY do
-				GuideRules.ready(play.guide, play.state, on, offered) -- past the goals nobody gets
-				local goal = GuideRules.stepNow(play.guide.at, on)
-				if goal.id == GuideRules.MORE_ID then
-					break
+		it(
+			"has one step for each goal a player gets, in order, each sent as it is finished",
+			function()
+				local funnel, steps = GoalFunnelRules.plan(on)
+				expect(funnel).to.equal("goals_v3")
+				local play = newPlay()
+				expect(look(play, on)).to.equal(steps[1].name)
+				local met = 1
+				for _ = 1, #GuideRules.VARIETY do
+					GuideRules.ready(play.guide, play.state, on, offered) -- past the goals nobody gets
+					local goal = GuideRules.stepNow(play.guide.at, on)
+					if goal.id == GuideRules.MORE_ID then
+						break
+					end
+					met += 1
+					expect(steps[met] and steps[met].goal).to.equal(goal.id)
+					expect(look(play, on)).to.equal("")
+					if goal.counts then
+						play.guide.count = goal.goal
+					else
+						play.state[goal.id] = true
+					end
+					expect(look(play, on)).to.equal(steps[met].name)
+					GuideRules.claim(play.guide, play.state, on, offered)
 				end
-				met += 1
-				expect(steps[met] and steps[met].goal).to.equal(goal.id)
-				expect(look(play, on)).to.equal("")
-				if goal.counts then
-					play.guide.count = goal.goal
-				else
-					play.state[goal.id] = true
-				end
-				expect(look(play, on)).to.equal(steps[met].name)
-				GuideRules.claim(play.guide, play.state, on, offered)
+				expect(met).to.equal(#steps)
+				expect(GoalFunnelRules.follows(play.logged, play.guide.at, on)).to.equal(false)
 			end
-			expect(met).to.equal(#steps)
-			expect(GoalFunnelRules.follows(play.logged, play.guide.at, on)).to.equal(false)
-		end)
+		)
 	end)
 end

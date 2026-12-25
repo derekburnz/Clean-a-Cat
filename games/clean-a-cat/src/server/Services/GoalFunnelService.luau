@@ -42,13 +42,7 @@ local function check(player: Player, save: SaveSchema.Save)
 	if GoalFunnelRules.follows(save.funnel, at, LiveFlags.isOn) then
 		-- (issue 4612) goals_v3: a goal can finish with the place unmoved, so look every time
 		local state, offered = GuideService.progress(save)
-		finished = GoalFunnelRules.finishedAt(
-			guide,
-			state,
-			save.guideWait,
-			LiveFlags.isOn,
-			offered
-		)
+		finished = GoalFunnelRules.finishedAt(guide, state, save.guideWait, LiveFlags.isOn, offered)
 	elseif lastAt[player] == at then
 		return
 	end
