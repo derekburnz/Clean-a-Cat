@@ -209,6 +209,9 @@ Window.FILL_LIFT_FLAG = "fillNoLift"
 -- Switch padRoom (issue 3679): with a gamepad a window is never wider than its room (Window.wide), so on a sideways
 -- notch phone it stays out of the notch strips.
 Window.PAD_ROOM_FLAG = "padRoom"
+-- Switch fillOnce (issue 4425): a placement that began while its card was being redrawn never works out the room to
+-- fill, also when the redraw ends while it runs.
+Window.FILL_ONCE_FLAG = "fillOnce"
 local FILL_SPARE = "FillSpare" -- (tabFill) the card's attributes: design px its frame leaves under what it holds,
 local FILL_USED = "FillUsed" -- and design px of fill its window drew in it
 local FILL_STEP = 2 -- (tabFill) design px: a smaller change of the room left is not worth a redraw
@@ -990,7 +993,8 @@ local function keepOnScreen(w: Window)
 	end
 	local frameGoal: number? = nil
 	local bareH = 0 -- (tabFill) what the card holds without its fill, its lists as drawn
-	if fillOn and w.layer.Visible and not fillPaused[w.card] then
+	local measured = fillOn and w.layer.Visible and not fillPaused[w.card]
+	if measured then
 		bareH = heldBare(w, designH - overhangNow - fillUsed)
 	end
 	if fillCards[w.card] and w.layer.Visible then
@@ -1389,6 +1393,11 @@ local function keepOnScreen(w: Window)
 		-- px a design px) a first open cut at 682.9 drew 1 px shorter than the next tab's cut at 702.0
 		-- (TabRowStillQuests on a console)
 		frameMin = math.max(0, math.min(frameMin, (bottom - cardTop) / scale))
+	end
+	if not measured and LiveFlags.isOn(Window.FILL_ONCE_FLAG) then
+		-- (fillOnce) moving the X above made the Profile card draw itself again, which ended the pause its own redraw
+		-- had asked for; the room was then worked out from a card never measured (0 px), far too much
+		fillOn = false
 	end
 	if fillOn and w.layer.Visible and not fillPaused[w.card] then
 		-- (tabFill) the room the group's frame leaves under what the card holds without its fill, never past the

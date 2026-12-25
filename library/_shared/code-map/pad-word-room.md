@@ -1,0 +1,1 @@
+- Room for the X key's letter in the button of Suds' cards and the like ask (padWordRoom, issue 4431): `src/client/UI/SudsBubble.luau` (`letterRoom`); switch file `src/shared/LiveFlagSwitches/padWordRoom.luau`; gate scenes `tools/cloudcheck/uigate-scenes/PadWordRoom.luau`. The letters under a pad key's picture: `src/shared/PadKeyRules.luau`.

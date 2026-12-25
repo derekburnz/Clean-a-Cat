@@ -1363,8 +1363,15 @@ fillCheck = function()
 	end
 	-- (passSteady, issue 3762) not measured while the open's pop still shrinks the card: every frame of it measured a
 	-- smaller card, grew the tiles and drew the window again (the shake); the pop's last frame measures it settled
-	if steady() and popNow(p.window.layer) < 0.999 then
-		return
+	local pop = if steady() then popNow(p.window.layer) else 1
+	if pop < 0.999 then
+		-- (fillOnce, issue 4425) but the first draw of the session is measured once in the pop, by the pop's own size:
+		-- waiting for its end showed small tiles for 0.3 s and then drew the whole window anew
+		if fillTries > 0 or not LiveFlags.isOn(Window.FILL_ONCE_FLAG) then
+			return
+		end
+	else
+		pop = 1
 	end
 	-- (issue 3856) no track shown yet (the pass has not loaded): the short card would measure as spare room, and the
 	-- grow kept from it (passKeep) drew the track past the bottom of a phone on the next open
@@ -1376,7 +1383,7 @@ fillCheck = function()
 	local room = (camera.ViewportSize.Y - inset - FILL_EDGE) / asked - FILL_SPARE
 	-- the card less its track, both as last laid out (they may lag the last draw together), plus the track as drawn
 	-- without the grow
-	local base = (Window.heldHeight(p.window) - p.middle.AbsoluteSize.Y) / scale
+	local base = (Window.heldHeight(p.window) - p.middle.AbsoluteSize.Y) / (scale * pop)
 		+ p.middle.Size.Y.Offset
 		- 2 * drawnGrow
 	local want = math.clamp(math.floor((room - base) / 2), 0, FILL_MOST)

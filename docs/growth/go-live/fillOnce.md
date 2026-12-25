@@ -1,0 +1,1 @@
+- `fillOnce` (the Profile card and the CatPass open at their real size the first time too, issue 4425): client only. May go live with the next live push: join, open Settings, then Profile, then the CatPass on a tablet; neither changes size once it shows.
