@@ -20,4 +20,23 @@ return function()
 			expect(SkyFadeRules.seconds(false, false, 3)).to.equal(nil)
 		end)
 	end)
+
+	describe("SkyFadeRules (starsStill, issue 4581)", function()
+		it("ships behind a switch that starts off", function()
+			expect(table.find(LiveFlags.KEYS, SkyFadeRules.STILL_FLAG)).to.be.ok()
+			expect(LiveFlags.OFF_BY_DEFAULT[SkyFadeRules.STILL_FLAG]).to.equal(true)
+		end)
+
+		it("never eases the stars or moon while the clock runs", function()
+			local during, after =
+				SkyFadeRules.splitSky({ StarCount = 3000, MoonAngularSize = 20, SunAngularSize = 0 })
+			expect(during.StarCount).to.equal(nil)
+			expect(during.MoonAngularSize).to.equal(nil)
+			expect(during.SunAngularSize).to.equal(0)
+			expect(after.StarCount).to.equal(3000)
+			expect(after.MoonAngularSize).to.equal(20)
+			expect(SkyFadeRules.HIDDEN.StarCount).to.equal(0)
+			expect(SkyFadeRules.HIDDEN.MoonAngularSize).to.equal(0)
+		end)
+	end)
 end
