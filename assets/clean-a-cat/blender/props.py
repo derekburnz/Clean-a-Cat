@@ -222,6 +222,16 @@ def _heart(P, c, r, sw, lean=None, depth=0.05):
 
 
 # Stardust ---------------------------------------------------------------------------------------------------
+def _into_back(ctx, y0, depth):
+    """(y, depth) of a back piece's foot: its middle at y0 on the walking body, which it stands on. On the sitting
+    body the foot reaches from the same rear face into the back of the chest (#4395: six pieces hung 0.02 to 0.05
+    behind it)."""
+    if ctx.body == "walk":
+        return y0, depth
+    rear, front = y0 + depth / 2, -0.03
+    return (rear + front) / 2, rear - front
+
+
 def star_tiara(ctx):
     """Stardust: a big pale star stands on a gold band between the ears with a lit gem on a stalk each side and a
     small lit gem at its heart. The star itself is solid: as cream Neon it clipped to white with a halo in game and
@@ -334,7 +344,8 @@ def rose_fan(ctx):
     y0 = 0.3 if ctx.body == "walk" else 0.12
     lean = _rx(-12)
     root = Vector((0, y0, 0.06))
-    U.cyl(tuple(root), 0.2, 0.11, "royal_berry", rot=lean @ _rx(90), segments=10)
+    fy, fd = _into_back(ctx, y0, 0.11)
+    U.cyl(tuple(root + lean @ Vector((0, fy - y0, 0))), 0.2, fd, "royal_berry", rot=lean @ _rx(90), segments=10)
     n, L, dip = 5, 0.7, 0.57
     span = (20.0, 160.0)
     step = (span[1] - span[0]) / n
@@ -710,7 +721,8 @@ def snow_standard(ctx):
     y0 = 0.3 if ctx.body == "walk" else 0.12
     lean = _rx(-12)
     foot = Vector((0, y0, 0.05))
-    U.box(tuple(foot), (0.28, 0.13, 0.15), "fur_silver")
+    fy, fd = _into_back(ctx, y0, 0.13)
+    U.box((0, fy, foot.z), (0.28, fd, 0.15), "fur_silver")
     c, r = foot + lean @ Vector((0, 0, 0.44)), 0.42
     for k in range(3):
         a = math.radians(90 + 60 * k)
@@ -772,15 +784,17 @@ def lantern_pole(ctx):
     its arm, a lit gold band round the lantern."""
     U = ctx.pen("up")
     y0 = 0.3 if ctx.body == "walk" else 0.14
-    G = ctx.piece("Lamp_Glow", "up", (0.22, y0, 0.45))
-    U.box((0, y0, 0.06), (0.26, 0.14, 0.14), GOLD)
+    z = 0.55 if common.lite() else 0.45              # a light twin drops the small hanger: its lamp hangs higher, on the arm
+    G = ctx.piece("Lamp_Glow", "up", (0.22, y0, z))
+    fy, fd = _into_back(ctx, y0, 0.14)
+    U.box((0, fy, 0.06), (0.26, fd, 0.14), GOLD)
     U.box((0, y0, 0.4), (0.06, 0.06, 0.62), "fur_seal")
-    U.box((0.11, y0, 0.665), (0.3, 0.05, 0.05), "fur_seal")
-    U.box((0.22, y0, 0.62), (0.03, 0.03, 0.1), GOLD)
-    U.cyl((0.22, y0, 0.56), 0.07, 0.04, GOLD, segments=8)
-    U.cyl((0.22, y0, 0.45), 0.11, 0.2, "bowl_red", segments=8)
-    U.cyl((0.22, y0, 0.34), 0.07, 0.04, GOLD, segments=8)
-    G.cyl((0.22, y0, 0.45), 0.12, 0.07, NEON_GOLD, segments=8)
+    U.box((0.11, y0, 0.665), (0.3, 0.05, 0.06 if common.lite() else 0.05), "fur_seal")   # thick enough for a twin to keep
+    U.box((0.22, y0, z + 0.17), (0.03, 0.03, 0.1), GOLD)
+    U.cyl((0.22, y0, z + 0.11), 0.07, 0.04, GOLD, segments=8)
+    U.cyl((0.22, y0, z), 0.11, 0.2, "bowl_red", segments=8)
+    U.cyl((0.22, y0, z - 0.11), 0.07, 0.04, GOLD, segments=8)
+    G.cyl((0.22, y0, z), 0.12, 0.07, NEON_GOLD, segments=8)
 
 
 PROPS = {"Stardust": ("Head", star_tiara), "Sherbet": ("Head", sundae_top), "Rosette": ("Head", rose_crown),
@@ -923,7 +937,8 @@ def amber_pendant(ctx):
     """Amber: a dark collar with a big lit amber stone in a gold setting under the chin."""
     M, at = _neck(ctx, "fur_seal")
     G = _model_pen(ctx, "Glow", at)
-    M.cyl(tuple(at), 0.17, 0.09, GOLD, rot=_rx(90), segments=8)
+    k = 0.0 if ctx.body == "walk" else 0.05                              # the sitting body's band is further back
+    M.cyl(tuple(at + _v(0, k / 2, 0)), 0.17, 0.09 + k, GOLD, rot=_rx(90), segments=8)
     G.box(tuple(at + _v(0, -0.035, 0)), (0.15, 0.07, 0.15), "eye_amber", rot=_ry(45))
 
 
@@ -985,7 +1000,8 @@ def toffee_sweet(ctx):
 def bandana(ctx, sw="bow_sky", dot="milk"):
     """Marble: a blue bandana round the neck, its point hanging on the chest with a white dot."""
     M, at = _neck(ctx, sw, w=0.16, out=0.15)
-    M.box(tuple(at + _v(0, 0.02, 0.02)), (0.26, 0.07, 0.26), sw, rot=_ry(45))
+    k = 0.0 if ctx.body == "walk" else 0.03                              # the sitting body's band is further back
+    M.box(tuple(at + _v(0, 0.02 + k / 2, 0.02)), (0.26, 0.07 + k, 0.26), sw, rot=_ry(45))
     M.box(tuple(at + _v(0, -0.02, 0.02)), (0.08, 0.05, 0.08), dot, rot=_ry(45))
 
 
@@ -1082,7 +1098,8 @@ def opal_pendant(ctx):
     """Opal: a lilac collar with a lit mint opal in a pearl setting under the chin."""
     M, at = _neck(ctx, "velvet_lilac")
     G = _model_pen(ctx, "Glow", at)
-    M.cyl(tuple(at), 0.17, 0.09, "pearl", rot=_rx(90), segments=8)
+    k = 0.0 if ctx.body == "walk" else 0.05                              # the sitting body's band is further back
+    M.cyl(tuple(at + _v(0, k / 2, 0)), 0.17, 0.09 + k, "pearl", rot=_rx(90), segments=8)
     G.ico(tuple(at + _v(0, -0.04, 0)), 0.1, NEON_MINT, scale=(1, 0.6, 1))
 
 
@@ -1129,12 +1146,14 @@ def splash_crown(ctx):
     _tail_gem(ctx, "Tail_Drop_Glow", NEON_SKY)
 
 
-def _maple(P, c, s, sw, R, t=0.05):
-    """A maple leaf stood up facing the front: three points on their corners and a stem, s its half width."""
+def _maple(P, c, s, sw, R, t=0.05, foot=None):
+    """A maple leaf stood up facing the front: three points on their corners and a stem, s its half width. `foot`: the
+    height the stem reaches down to."""
     c = Vector(c)
+    stem = 0.4 if foot is None else (c.z - foot) / s - 0.35
     for i, (x, z, w) in enumerate(((0.0, 0.3, 0.62), (-0.42, 0.0, 0.5), (0.42, 0.0, 0.5), (0.0, -0.05, 0.56))):
         P.box(tuple(c + R @ _v(x * s, 0, z * s)), (w * s, t + 0.006 * i, w * s), sw, rot=R @ _ry(45))
-    P.box(tuple(c + R @ _v(0, 0, -0.55 * s)), (0.1 * s, t - 0.01, 0.4 * s), "fur_brown", rot=R)
+    P.box(tuple(c + R @ _v(0, 0, -(0.35 + stem / 2) * s)), (0.1 * s, t - 0.01, stem * s), "fur_brown", rot=R)
 
 
 def maple_leaves(ctx):
@@ -1143,8 +1162,8 @@ def maple_leaves(ctx):
     P = ctx.pen("head")
     c = FR + _v(0.03, 0.0, 0.0)
     G = ctx.piece("Glow", "head", tuple(c + _v(0.1, -0.05, 0.08)))
-    _maple(P, c + _v(-0.04, 0.0, 0.27), 0.3, "coat_star", _rz(-14))
-    _maple(P, c + _v(0.2, 0.08, 0.2), 0.22, "bowl_red", _rz(20))
+    _maple(P, c + _v(-0.04, 0.0, 0.27), 0.3, "coat_star", _rz(-14), foot=-0.03)
+    _maple(P, c + _v(0.2, 0.08, 0.2), 0.22, "bowl_red", _rz(20), foot=-0.03)
     G.ico(tuple(c + _v(0.1, -0.06, 0.05)), 0.065, "eye_amber")
     tip, d, th, _a, _b = _tail_axes(ctx)
     T = ctx.piece("Tail_Leaf", "tail", tuple(tip))
@@ -1172,8 +1191,9 @@ def lollipop(ctx):
     R = _rz(-16)
     P.bar(tuple(a), tuple(c), 0.045, 0.04, "milk", up=(0, 1, 0))
     P.cyl(tuple(c), 0.21, 0.07, "bow_pink", rot=R @ _rx(90), segments=10)
-    P.cyl(tuple(c), 0.15, 0.085, "milk", rot=R @ _rx(90), segments=10)
-    G.cyl(tuple(c), 0.085, 0.1, "neon_pink", rot=R @ _rx(90), segments=8)
+    P.cyl(tuple(c), 0.15, 0.15, "milk", rot=R @ _rx(90), segments=10)
+    # the heart stands out of the front only: centred, the exporter's flicker step pushed it out of the back (#4395)
+    G.cyl(tuple(c + R @ _v(0, -0.05, 0)), 0.085, 0.11, "neon_pink", rot=R @ _rx(90), segments=8)
     tip, d, th, _a, _b = _tail_axes(ctx)
     T = ctx.piece("Tail_Heart", "tail", tuple(tip))
     _heart(T, _off_floor(ctx, tip + d * 0.1, 0.2), 0.16, "milk")
@@ -1297,7 +1317,8 @@ def star_wings(ctx):
     U = ctx.pen("up")
     y0 = 0.3 if ctx.body == "walk" else 0.12
     G = ctx.piece("Wings_Glow", "up", (0, y0, 0.3))
-    U.box((0, y0, 0.05), (0.3, 0.14, 0.14), GOLD)
+    fy, fd = _into_back(ctx, y0, 0.14)
+    U.box((0, fy, 0.05), (0.3, fd, 0.14), GOLD)
     for sx in (-1, 1):
         lean = _rz(-sx * 20) @ _rx(-10)
         c = _v(sx * 0.42, y0 + 0.08, 0.42)
@@ -1380,7 +1401,8 @@ def wheat_sheaf(ctx):
     U = ctx.pen("up")
     y0 = 0.3 if ctx.body == "walk" else 0.14
     G = ctx.piece("Sheaf_Glow", "up", (0, y0, 0.6))
-    U.box((0, y0, 0.05), (0.32, 0.22, 0.14), "fur_indigo", bevel=True)
+    fy, fd = _into_back(ctx, y0, 0.22)
+    U.box((0, fy, 0.05), (0.32, fd, 0.14), "fur_indigo", bevel=True)
     U.cyl((0, y0, 0.2), 0.09, 0.26, "fur_sand", segments=8)
     U.cyl((0, y0, 0.22), 0.105, 0.07, "bowl_red", segments=8)
     for k, (ang, L) in enumerate(((0, 0.42), (-32, 0.34), (32, 0.34))):
@@ -1409,7 +1431,8 @@ def ankh_back(ctx):
     U = ctx.pen("up")
     y0 = 0.3 if ctx.body == "walk" else 0.14
     G = ctx.piece("Ankh_Glow", "up", (0, y0, 0.42))
-    U.box((0, y0, 0.05), (0.3, 0.16, 0.14), "galaxy_blue", bevel=True)
+    fy, fd = _into_back(ctx, y0, 0.16)
+    U.box((0, fy, 0.05), (0.3, fd, 0.14), "galaxy_blue", bevel=True)
     U.box((0, y0, 0.25), (0.09, 0.08, 0.34), GOLD)
     U.box((0, y0, 0.42), (0.4, 0.09, 0.09), GOLD)
     U.ring((0, y0, 0.62), 0.17, 0.065, 0.07, GOLD, rot=_rx(90), segments=10)
@@ -1458,7 +1481,7 @@ def flight_goggles(ctx):
     G = ctx.piece("Glow", "head", (0, -hd - 0.05, z))
     P.box((-w - 0.012, 0.0, z + 0.004), (0.058, 2 * hd + 0.05, 0.082), "fur_seal")
     P.box((0, hd + 0.014, z), (2 * w + 0.044, 0.056, 0.076), "fur_seal")
-    P.box((0, -hd - 0.045, z), (0.12, 0.05, 0.06), "brass")
+    P.box((0, -hd - 0.025, z), (0.12, 0.09, 0.06), "brass")                 # the bridge, set into the brow
     for sx in (-1, 1):
         P.cyl((sx * 0.19, -hd - 0.05, z), 0.15, 0.08, "brass", rot=_rx(90), segments=10)
         G.cyl((sx * 0.19, -hd - 0.065, z), 0.105, 0.07, NEON_SKY, rot=_rx(90), segments=10)

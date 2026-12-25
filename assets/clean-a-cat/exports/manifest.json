@@ -2314,9 +2314,9 @@
    "CleanACat_Build_CafeCorner",
    "CleanACat_Build_CafeCorner_Decor"
   ],
-  "triangles": 1328,
+  "triangles": 1372,
   "budget": 2500,
-  "parts": 55,
+  "parts": 56,
   "size_studs": {
    "x": 5.2,
    "y": 5.2,
@@ -2338,10 +2338,10 @@
     "pivot off the floor": 1
    },
    "checks": {
-    "budget": "1328/2500 tris",
+    "budget": "1372/2500 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "862 faces on swatch centers",
+    "uv": "894 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=-0.02 (want 0)",
     "centered": "footprint center x=0.00 y=0.00",
@@ -20331,13 +20331,13 @@
   "parts": 34,
   "size_studs": {
    "x": 1.2,
-   "y": 1.92,
+   "y": 1.94,
    "z": 1.8
   },
   "size_roblox": [
    1.2,
    1.8,
-   1.92
+   1.94
   ],
   "pivot": "base center (floor contact)",
   "front": "-Z in Roblox, the LookVector (Blender -Y)",
@@ -20430,7 +20430,7 @@
     "uv": "508 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=0.00 (want 0)",
-    "centered": "footprint center x=-0.01 y=-0.15",
+    "centered": "footprint center x=-0.01 y=-0.16",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
    }
@@ -57180,9 +57180,9 @@
    "CleanACat_Cat_Lantern_Sit_Lite_Prop2",
    "CleanACat_Cat_Lantern_Sit_Lite_Lamp_Glow"
   ],
-  "triangles": 1136,
+  "triangles": 1148,
   "budget": 2100,
-  "parts": 48,
+  "parts": 49,
   "size_studs": {
    "x": 1.28,
    "y": 1.24,
@@ -57281,10 +57281,10 @@
     "back to back": 1
    },
    "checks": {
-    "budget": "1136/2100 tris",
+    "budget": "1148/2100 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "708 faces on swatch centers",
+    "uv": "714 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=0.00 (want 0)",
     "centered": "footprint center x=0.20 y=-0.02",
