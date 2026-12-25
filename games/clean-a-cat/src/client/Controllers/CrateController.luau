@@ -69,6 +69,22 @@ local function shelfOn(): boolean
 	return LiveFlags.isOn(SHELF_FLAG) and LiveFlags.isOn(WINDOW_FLAG)
 end
 
+local askedAt: number? = nil -- (crateOneTap) when an ask to open was sent, until its answer (os.clock)
+
+-- Asks the server to open a crate of `kind`: every Open in every window comes here. (crateOneTap, issue 4430) One at a
+-- time: a second tap before the answer, or while a roll plays, opens nothing.
+function CrateController.ask(kind: string)
+	local CrateTapRules = require(Shared:WaitForChild("CrateTapRules"))
+	if LiveFlags.isOn(CrateTapRules.FLAG) then
+		local now = os.clock()
+		if not CrateTapRules.may(askedAt, now, PetRoll.isPlaying()) then
+			return
+		end
+		askedAt = now
+	end
+	Remotes.event("RequestOpenCrate"):FireServer(kind)
+end
+
 -- (crateShelf) the roll's title names the crate being opened: "Opening Garden Crate"
 local function rollTitle(rawKind: unknown): string?
 	if not LiveFlags.isOn(SHELF_FLAG) or type(rawKind) ~= "string" then
@@ -454,7 +470,7 @@ local function draw()
 			if LiveFlags.isOn(WINDOW_FLAG) then
 				CrateController.lookInside:Fire(kind)
 			else
-				Remotes.event("RequestOpenCrate"):FireServer(kind)
+				CrateController.ask(kind)
 			end
 		end)
 		prompt.Parent = base
@@ -499,6 +515,7 @@ local reveal: (rawKind: unknown, rawPet: unknown) -> ()
 -- (petRoll, issue 1246) the side scrolling roll plays first, landing on the pet the server picked; then the lid opens
 -- and the pet shows as before. The first opening (no pets owned before it) cannot be skipped.
 local function onOpened(rawKind: unknown, rawPet: unknown)
+	askedAt = nil -- (crateOneTap) the answer: the roll starts now
 	UI.setOpenedCrate(CrateRules.cleanKind(rawKind)) -- (popRight) the pet card draws this crate
 	local kind = if type(rawPet) == "table" then (rawPet :: any).kind else nil
 	if crate == nil and LiveFlags.isOn(MENU_FLAG) then
@@ -665,7 +682,7 @@ function CrateController.Start()
 			return
 		end
 		if not busy then
-			Remotes.event("RequestOpenCrate"):FireServer(kind)
+			CrateController.ask(kind)
 		end
 	end)
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. MENU_FLAG)
