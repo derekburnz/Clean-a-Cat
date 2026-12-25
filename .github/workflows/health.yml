@@ -2,7 +2,8 @@
 # crashes, which place versions have players on them and whether each funnel's data arrives. Read only, started by
 # hand, no computer needed. This log is public, so the script prints ok, look, bad or not enough data yet and never a player
 # count, a rate, a time or money; `health.py --selftest` holds that and runs on every pull request and here first.
-# Script: games/clean-a-cat/tools/opencloud/health.py. The key is OWNER_KEY (scope universe.analytics:read).
+# With `since` it reads the new players instead: how first sessions end since a change, an ad start or a publish (issue
+# 4472). Script: games/clean-a-cat/tools/opencloud/health.py. The key is OWNER_KEY (scope universe.analytics:read).
 name: health
 
 on:
@@ -17,6 +18,10 @@ on:
         description: "How many days back (1 to 27)"
         type: string
         default: "3"
+      since:
+        description: "Read the new players instead: how first sessions since this UTC minute (2026-12-25T02:57) end, against the days before it"
+        type: string
+        default: ""
       probe:
         description: "Not a health read: ask the performance metrics in several shapes and say which Roblox takes (for a line that is refused)"
         type: boolean
@@ -47,5 +52,6 @@ jobs:
           UNIVERSE_ID: ${{ inputs.target == 'dev' && (vars.ROBLOX_DEV_UNIVERSE_ID || '10778775478') || (vars.ROBLOX_UNIVERSE_ID || '10778773655') }}
           ROBLOX_ANALYTICS_KEY: ${{ secrets.OWNER_KEY }}
           DAYS: ${{ inputs.days }}
+          SINCE: ${{ inputs.since }}
           PROBE: ${{ inputs.probe && '--probe' || '' }}
         run: python3 -I games/clean-a-cat/tools/opencloud/health.py $PROBE

@@ -8,6 +8,10 @@ a place version (v118), which the repo names anyway, an HTTP or error code and t
 Needs UNIVERSE_ID and ROBLOX_ANALYTICS_KEY (scope universe.analytics:read). DAYS: how many days back (1 to 27).
 Docs: create.roblox.com/docs/cloud/guides/analytics. `--selftest` runs without a key or the network. `--probe` asks a
 few metrics in several shapes and says which ones Roblox takes, for when a line is refused (issue 4397).
+
+SINCE (a UTC minute such as 2026-12-25T02:57) reads the new players instead (issue 4472): how first sessions since then
+end, against the DAYS before it. It uses the game's own custom events, which Roblox gives by the hour, where funnels
+are a day late.
 """
 
 import http.client
@@ -56,6 +60,24 @@ FUNNELS = [
     ("starter_v1",),
     ("event_v1",),
 ]
+
+# The new players read (SINCE). The first two lines are red and fine in library/areas/growth/benchmark-sheet.md (first
+# play bounce, 61 to 180 s), set there before any data. Shares of first sessions the player ended: look past, bad past.
+FIRST_MINUTE = (0.15, 0.30)
+FIRST_THREE = (0.15, 0.25)
+LOADING = (0.05, 0.15)  # of all sessions: left before the save loaded
+SAVE_ERRORS = (0.01, 0.05)  # of the save store's answers
+FEW, SOME = 10, 50  # under FEW nothing is said, under SOME the line says that chance is in it
+SURE = 2.0  # how many standard errors apart two shares are before one is called more or fewer
+BANDS = ("0_1m", "1_3m", "3_5m", "5_10m", "10_20m", "20_40m", "40m_up")  # LeaveRules.BANDS
+# onboarding_v3 (TelemetryRules) up to the first customer's recap; its list is frozen, a change is a new name.
+OPENING = (
+    "joined loaded truck_arrived box_landed box_opened kitten_out suds_picked_up suds_in_tub suds_first_scrub "
+    "suds_mud_off suds_brushed suds_photo suds_named"
+).split()
+FIRST_CUSTOMER = (
+    "spa_opened customer_at_door cat_taken cat_in_tub cat_mud_off cat_foamed cat_rinsed cat_brushed cat_bow cat_photo"
+).split()
 
 
 # What a refusal is about: these words are looked for in Roblox's answer and only they are printed, never its text.
@@ -270,6 +292,187 @@ def read(api, now, days, say):
     return failed
 
 
+def share_word(part, whole, look, bad):
+    """ok, look or bad for a share, and that chance is in it while the players are few."""
+    if whole < FEW:
+        return NO_DATA
+    return level_word(part / whole, "high", look, bad) + ("" if whole >= SOME else ", few players so partly chance")
+
+
+def against(part, whole, old_part, old_whole):
+    """Whether a share moved: "more than before", "fewer than before" or no clear change (two shares, z test)."""
+    if whole < FEW or old_whole < FEW:
+        return "too few players to compare with before"
+    pooled = (part + old_part) / (whole + old_whole)
+    error = (pooled * (1 - pooled) * (1 / whole + 1 / old_whole)) ** 0.5
+    apart = (part / whole - old_part / old_whole) / error if error else 0
+    return "more than before" if apart > SURE else "fewer than before" if apart < -SURE else "no clear change from before"
+
+
+def most(counts, names=3):
+    """The names that come up most, first the biggest. Never how often."""
+    total = sum(counts.values())
+    if total < FEW:
+        return NO_DATA
+    top = sorted((name for name in counts if counts[name] > 0), key=lambda name: (-counts[name], name))[:names]
+    return ", then ".join(safe(name) for name in top) + ("" if total >= SOME else " (few players so partly chance)")
+
+
+def read_players(api, now, since, days, say):
+    """The new players since a minute, against the days before it. Returns how many lines could not be read."""
+    failed = 0
+    hour = timedelta(hours=1)
+    # Roblox gives whole hours: the hour the change falls in belongs to neither side
+    floor = since.replace(minute=0, second=0, microsecond=0)
+    spans = {"since": (floor if floor == since else floor + hour, now), "before": (floor - timedelta(days=days), floor)}
+    first = [f"first_{band}" for band in BANDS]
+
+    def check(label, work):
+        nonlocal failed
+        try:
+            say(f"- {label}: {work()}")
+        except ApiError as error:
+            if str(error) == "HTTP 400, code 2001, about universe":
+                say(f"- {label}: {NOT_GIVEN}")
+                return
+            failed += 1
+            say(f"- {label}: could not be read ({error})")
+        except (KeyError, TypeError, ValueError, AttributeError):
+            failed += 1
+            say(f"- {label}: could not be read (an answer in a shape this script does not know)")
+
+    kept = {}
+
+    def events(when, name, by, **only):
+        """{the field's word: how many} of one custom event on one side. Asked once."""
+        key = (when, name, by, repr(sorted(only.items())))
+        if key not in kept:
+            wanted = [{"dimension": "CustomEventName", "values": [name], "operation": "In"}]
+            wanted += [{"dimension": cut, "values": values, "operation": "In"} for cut, values in only.items()]
+            start, end = spans[when]
+            body = {"metric": "CustomEventCount", "granularity": "OneHour", "breakdown": [by], "filter": wanted}
+            found = by_key(api.ask({**body, "startTime": stamp(start), "endTime": stamp(end)}))
+            kept[key] = {value: total for value, (_, total) in found.items()}
+        return kept[key]
+
+    # The player's own choice: a server that closes ends sessions too.
+    chosen = ["loading", "opening", "carrying", "washing", "window", "idle"]
+
+    def ends(when, bands):
+        counts = events(when, "session_end", "CustomField3", CustomField1=chosen)
+        return sum(counts.get(band, 0) for band in bands)
+
+    def newest():
+        start, end = spans["since"]
+        wanted = [{"dimension": "CustomEventName", "values": ["session_end"], "operation": "In"}]
+        body = {"metric": "CustomEventCount", "granularity": "OneHour", "filter": wanted}
+        series = api.ask({**body, "startTime": stamp(start), "endTime": stamp(end)})
+        times = [point["time"][:13] for one in series for point in one.get("dataPoints") or [] if point.get("value")]
+        if not times:
+            return "no session that ended after it has arrived yet"
+        last = datetime.strptime(max(times), "%Y-%m-%dT%H").replace(tzinfo=timezone.utc)
+        return "arriving, " + ("up to the last few hours" if now - last <= 4 * hour else "but hours behind")
+
+    def joins():
+        rates = {}
+        for when, (start, end) in spans.items():
+            rates[when] = events(when, "step_time", "CustomField1").get("joined", 0) / max((end - start) / hour, 1)
+        new, old = rates["since"], rates["before"]
+        if new <= 0:
+            return NO_DATA
+        return "more an hour than before" if new > 1.25 * old else "fewer an hour than before" if new < 0.8 * old else (
+            "about as many an hour as before"
+        )
+
+    def ended_in(bands, levels):
+        def work():
+            part, whole = ends("since", bands), ends("since", first)
+            word = share_word(part, whole, *levels)
+            return word if word == NO_DATA else f"{word}; {against(part, whole, ends('before', bands), ends('before', first))}"
+
+        return work
+
+    def loading():
+        sides = [events(when, "session_end", "CustomField1") for when in ("since", "before")]
+        (part, whole), (old, old_whole) = [
+            (side.get("loading", 0), sum(side.get(name, 0) for name in chosen)) for side in sides
+        ]
+        word = share_word(part, whole, *LOADING)
+        return word if word == NO_DATA else f"{word}; {against(part, whole, old, old_whole)}"
+
+    def stopped(steps):
+        def work():
+            now_, old = (events(when, "quit_point", "CustomField1") for when in ("since", "before"))
+            part = {name: count for name, count in now_.items() if name in steps}
+            if sum(now_.values()) < FEW:
+                return NO_DATA
+            told = against(
+                sum(part.values()),
+                sum(now_.values()),
+                sum(count for name, count in old.items() if name in steps),
+                sum(old.values()),
+            )
+            return f"{told}; most often at {most(part)}" if sum(part.values()) >= FEW else f"{told}; hardly any"
+
+        return work
+
+    def phones():
+        """Whether the first minute loses more players on one kind of device than on the others."""
+        everyone = events("since", "session_end", "Platform", CustomField1=chosen, CustomField3=first)
+        early = events("since", "session_end", "Platform", CustomField1=chosen, CustomField3=first[:1])
+        total, gone = sum(everyone.values()), sum(early.values())
+        if total < FEW:
+            return NO_DATA
+        worse = [
+            kind
+            for kind, count in everyone.items()
+            if against(early.get(kind, 0), count, gone - early.get(kind, 0), total - count) == "more than before"
+        ]
+        names = [kind.lower() for kind in worse if kind.isalpha()]
+        return f"{LOOK}: more on {', '.join(sorted(names))}" if worse else f"{OK}: no kind of device stands out"
+
+    def server_crashes():
+        start, end = (stamp(when) for when in spans["since"])
+        body = {"metric": "ServerCrashCount", "granularity": "OneHour", "startTime": start, "endTime": end}
+        return level_word(sum(numbers(api.ask(body))), "high", 0, 2)
+
+    def saves():
+        start, end = (stamp(when) for when in spans["since"])
+        body = {"metric": "DataStoreRequestsByStatus", "granularity": "OneHour", "breakdown": ["DataStoreStatus"]}
+        counts = by_key(api.ask({**body, "startTime": start, "endTime": end}))
+        total = sum(count for _, count in counts.values())
+        good = sum(count for value, (said, count) in counts.items() if re.search(r"\b(ok|success\w*|200)\b", f"{value} {said}", re.I))
+        if total <= 0:
+            return NO_DATA
+        return level_word(1 - good / total, "high", *SAVE_ERRORS) if good else "in words this script does not know"
+
+    def ads():
+        start, end = (stamp(when) for when in spans["since"])
+        body = {"metric": "SponsoredAdsImpressions", "granularity": "OneHour", "startTime": start, "endTime": end}
+        return "being shown" if sum(numbers(api.ask(body))) > 0 else NO_DATA
+
+    say("### What has arrived")
+    check("Sessions since then", newest)
+    check("New players", joins)
+    check("Ads (not how well they do)", ads)
+    say("### Errors since then")
+    check("Server crashes", server_crashes)
+    check("The save store's answers", saves)
+    say("### How first sessions end")
+    check("Left while loading (every session)", loading)
+    check("Left in the first minute", ended_in(first[:1], FIRST_MINUTE))
+    check("Left in minutes one to three", ended_in(first[1:2], FIRST_THREE))
+    check("First minute by device", phones)
+    check("Stopped in the opening", stopped(OPENING))
+    check("Stopped in the first customer's wash", stopped(FIRST_CUSTOMER))
+    check("Last step reached, most often", lambda: most(events("since", "quit_point", "CustomField1")))
+    check("Doing as they left", lambda: most(events("since", "session_end", "CustomField1", CustomField3=first)))
+    washing = {"CustomField1": ["washing"], "CustomField3": first}
+    check("Wash step as they left", lambda: most(events("since", "session_end", "CustomField2", **washing)))
+    check("Stuck for half a minute at", lambda: most(events("since", "stuck", "CustomField1")))
+    return failed
+
+
 def probe(api, now, say):
     """One line for each metric and each shape of the question: taken, or what the refusal is about. No values."""
     today = now.replace(hour=0, minute=0, second=0, microsecond=0)
@@ -429,6 +632,62 @@ def selftest():
     text = "\n".join(text)
     assert failed == 0 and text.count(NOT_GIVEN) > 10 and not digits(text), text
 
+    # the new players read: every count odd enough to be seen if it ever reached a line
+    def players_world(first_minute, few=False, fail=None):
+        def event(body):
+            only = {one["dimension"]: one["values"] for one in body["filter"]}
+            name, by = only["CustomEventName"][0], (body.get("breakdown") or [None])[0]
+            old = body["endTime"] < stamp(now)
+            quick = 211 if old else first_minute
+            if few:
+                return {"joined": 7}
+            if name == "session_end" and by == "CustomField3":
+                return {"first_0_1m": quick, "first_1_3m": 97, "first_40m_up": 1693 - quick, "later_5_10m": 8317}
+            if by == "Platform":
+                early = len(only["CustomField3"]) == 1
+                return {"Phone": 593 if early else 877, "Desktop": 11 if early else 816}
+            return {
+                ("session_end", "CustomField1"): {"idle": 1409, "loading": 23, "server_close": 977},
+                ("session_end", "CustomField2"): {"scrub": 419, "rinse": 83},
+                ("quit_point", "CustomField1"): {"box_landed": 613, "cat_taken": 89, "helper_hired": 991, "x 991": 5},
+                ("step_time", "CustomField1"): {"joined": 1693},
+                ("stuck", "CustomField1"): {"box_landed": 317},
+            }.get((name, by), {None: 1693})
+
+        def call(method, url, key, body=None):
+            if fail:
+                raise ApiError(fail)
+            if body["metric"] == "CustomEventCount":
+                cut = (body.get("breakdown") or [None])[0]
+                values = [series([n], cut and {"dimension": cut, "value": v}) for v, n in event(body).items()]
+            elif body["metric"] == "DataStoreRequestsByStatus":
+                cuts = {"OK": 9643, "Throttled": 41}
+                values = [series([n], {"dimension": "DataStoreStatus", "value": v}) for v, n in cuts.items()]
+            else:
+                values = [series([0 if body["metric"] == "ServerCrashCount" else 73133])]
+            return {"done": True, "response": {"values": values}}
+
+        return Api("1", secret, call, lambda _: None)
+
+    def players(**kind):
+        out = []
+        failed = read_players(players_world(**kind), now, now - timedelta(hours=7, minutes=3), 3, out.append)
+        return "\n".join(out), failed
+
+    text, failed = players(first_minute=641)
+    assert failed == 0 and not digits(text), text
+    assert "Left in the first minute: bad; more than before" in text, text
+    assert "Left in minutes one to three: ok; no clear change from before" in text, text
+    assert "New players: more an hour than before" in text and "store's answers: ok" in text, text
+    assert "look: more on phone" in text and "Wash step as they left: scrub, then rinse" in text, text
+    assert "most often: helper_hired, then box_landed, then cat_taken" in text, text
+    text, failed = players(first_minute=100)
+    assert failed == 0 and "Left in the first minute: ok; fewer than before" in text and not digits(text), text
+    text, failed = players(first_minute=0, few=True)
+    assert failed == 0 and text.count(NO_DATA) > 8 and not digits(text), text
+    text, failed = players(first_minute=0, fail="HTTP 401")
+    assert failed == text.count("could not be read (HTTP 401)") > 10 and not digits(text), text
+
     out = []
     probe(world(), now, out.append)
     probe(world(fail="HTTP 400"), now, out.append)
@@ -467,8 +726,19 @@ def main():
         say("## Which questions Roblox takes")
         probe(api, now, say)
         return
-    say(f"## Health, the last {days} days, in words")
-    failed = read(api, now, int(days), say)
+    since = os.environ.get("SINCE", "").strip()
+    if since:
+        try:
+            when = datetime.strptime(since.rstrip("Z"), "%Y-%m-%dT%H:%M").replace(tzinfo=timezone.utc)
+        except ValueError:
+            sys.exit("SINCE is a UTC minute, such as 2026-12-25T02:57.")
+        if not now - timedelta(days=27) <= when <= now - timedelta(hours=2):
+            sys.exit("SINCE is between 27 days and 2 hours ago.")
+        say(f"## New players since {stamp(when)}, against the {days} days before, in words")
+        failed = read_players(api, now, when, int(days), say)
+    else:
+        say(f"## Health, the last {days} days, in words")
+        failed = read(api, now, int(days), say)
     if failed:
         sys.exit("Some checks could not be read: their lines are above.")
 
