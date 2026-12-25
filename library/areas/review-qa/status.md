@@ -1,13 +1,12 @@
-# Review-QA status (2026-12-25 05:55 UTC, 12:55 AM ET)
+# Review-QA status (2026-12-25 07:05 UTC, 2:05 AM ET)
 
 The lasting thread keeps only this file current, overwritten each time, never a diary. A fresh thread reads it after `CONTEXT.md` and picks up from it. Git history keeps older states.
 
 ## In flight
 - Derek's night call (2026-12-24, 9:57 PM ET): cloud checks in waves until the morning of 2026-12-25. Threads fix what they find, on dev only, and their pull requests come here.
-- PR 4419 (four menu switches) is sent back at 1cb59f3d: `UI/TextRoom.luau` takes its own `TextSize` write for the window's, because Roblox keeps that number in 32 bits, and shrinks words again and again. The fix and a gate check for it are in the review comment. Look only at what changed since.
-- PR 4415 (closed spa) and 4420 (a page) have passed and merge by themselves.
-- Next to come: the controller fixes, issues 4416, 4417, 4418, 4421 and 4422.
-- Merged tonight after review, all on dev: 4347 to 4414. Phones there hold 24,624 parts they do not draw, down from 52,569 (`docs/playtests/speed-budget.md`).
+- Nothing waits for a review but what comes in next. PR 4435 (windows open at their real size) has passed and merges by itself.
+- Merged tonight after review, all on dev: 4347 to 4434, the five controller fixes (4433) and each cat's own wash clock (4434) last. Phones there hold 24,624 parts they do not draw, down from 52,569 (`docs/playtests/speed-budget.md`).
+- Learned from 4419: Roblox keeps `TextSize` in 32 bits, so code that compares a size it wrote with the one it reads back needs a little slack (0.001). The UI gate rounds it the same way since then.
 - Live is version 118 on 90546232 and lacks all of it. In live, never turn `goalTouch` off while `questTapClaim` is on: Main Quests could not be claimed on touch. Dev has the fix (PR 4402).
 
 ## Conditions set that a later PR must meet
