@@ -210,6 +210,12 @@ tests_one() {
 	# (issue 4243) a store sale price run that names no keys changes nothing (no network)
 	# shellcheck disable=SC2086
 	$PY -I "$GAME/tools/opencloud/store-setup.py" --selftest
+	# (issue 4362) the health read's public log holds words, never a player number (no network)
+	# shellcheck disable=SC2086
+	$PY -I "$GAME/tools/opencloud/health.py" --selftest
+	# (issue 4361) GitHub refuses a label whose description is over 100 characters, after the merge
+	# shellcheck disable=SC2086
+	$PY -I "$ROOT/.github/scripts/labels-check.py"
 	bash "$GAME/tools/vault-checks.sh" --selftest
 	node uigate-switch-test.mjs
 	echo "== strict types"

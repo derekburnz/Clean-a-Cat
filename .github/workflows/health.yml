@@ -1,0 +1,46 @@
+# How healthy a game is, from Roblox's Analytics Query API, in words (issue 4362): crashes, memory, frame rate, server
+# crashes, which place versions have players on them and whether each funnel's data arrives. Read only, started by
+# hand, no computer needed. This log is public, so the script prints ok, look, bad or no data yet and never a player
+# count, a rate, a time or money; `health.py --selftest` holds that and runs on every pull request and here first.
+# Script: games/clean-a-cat/tools/opencloud/health.py. The key is OWNER_KEY (scope universe.analytics:read).
+name: health
+
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: "live: the real game. dev: the dev copy"
+        type: choice
+        options: [live, dev]
+        default: live
+      days:
+        description: "How many days back (1 to 27)"
+        type: string
+        default: "3"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: health
+  cancel-in-progress: false
+
+jobs:
+  read:
+    name: Health
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          sparse-checkout: games/clean-a-cat/tools/opencloud
+
+      - name: The log can only hold words
+        run: python3 -I games/clean-a-cat/tools/opencloud/health.py --selftest
+
+      - name: Read it
+        env:
+          UNIVERSE_ID: ${{ inputs.target == 'dev' && (vars.ROBLOX_DEV_UNIVERSE_ID || '10778775478') || (vars.ROBLOX_UNIVERSE_ID || '10778773655') }}
+          ROBLOX_ANALYTICS_KEY: ${{ secrets.OWNER_KEY }}
+          DAYS: ${{ inputs.days }}
+        run: python3 -I games/clean-a-cat/tools/opencloud/health.py
