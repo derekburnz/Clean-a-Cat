@@ -19,8 +19,8 @@
 # Notes and senders: the server keeps a note only after Roblox's text filter, but the filter does not stop a child
 # typing a username ("add me bob123"), and every Actions log on a public repo is public (rule 13). So in GitHub
 # Actions a note or a sender shows only when SHOW_NOTES=1, which feedback.yml sets only while the repo is private;
-# otherwise each line says "note kept", never who sent it, and both are read in Creator Hub > the game > Data
-# Stores, or with this script on the PC, where they always show.
+# otherwise each line only says "note kept" and "sender kept", never what or who, and both are read in Creator
+# Hub > the game > Data Stores, or with this script on the PC, where they always show.
 set -euo pipefail
 
 : "${ROBLOX_PUBLISH_KEY:?set ROBLOX_PUBLISH_KEY (docs/setup-guide.md step 8)}"
@@ -93,7 +93,7 @@ for ((back = DAYS - 1; back >= 0; back--)); do
 	# time UTC, choice, build, note, sender (only where notes show); a note's line breaks and pipes become spaces so one entry stays one line
 	while IFS= read -r line; do
 		out "- $line"
-	done < <(jq -r --argjson show "$notes" '.[] | "\((.at // 0) | strftime("%H:%M")) UTC  \(.choice // "?")  build \(.placeVersion // "?")  \(if (.note | type) != "string" then "(no note)" elif $show == 1 then (.note | gsub("[\\r\\n|]"; " ")) else "(note kept)" end)\(if $show == 1 and (.name | type) == "string" then "  from \(.name) (\(.userId // "?"))" else "" end)"' <<<"$list")
+	done < <(jq -r --argjson show "$notes" '.[] | "\((.at // 0) | strftime("%H:%M")) UTC  \(.choice // "?")  build \(.placeVersion // "?")  \(if (.note | type) != "string" then "(no note)" elif $show == 1 then (.note | gsub("[\\r\\n|]"; " ")) else "(note kept)" end)\(if $show == 1 and (.name | type) == "string" then "  from \(.name) (\(.userId // "?"))" elif (.name | type) == "string" and (.userId | type) == "number" then "  (sender kept)" else "" end)"' <<<"$list")
 	jq -c --argjson add "$list" '. + $add' "$all" >"$all.next" && mv "$all.next" "$all"
 done
 
