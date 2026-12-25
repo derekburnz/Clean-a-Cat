@@ -6,6 +6,9 @@
 -- the CatPass window. The rewards come from the CatPass's own table (CatPassViewRules.columns), so nothing here is a
 -- second list. No timer, no pulse, no pressure words; a bought Paid track says so and the banner leaves.
 --
+-- (passPitch, issue 4616) With that switch on the page is UI/PassPitch: a big price in the middle and only the paid
+-- rewards, as real pictures.
+--
 --   PassSales.on()                          the switch
 --   PassSales.set(state, price)             the CatPass state (nil between seasons) and the paid track's Robux price
 --   PassSales.onBuy(fn)                     fn() when the banner is tapped (UI buys through the CatPass window)
@@ -27,6 +30,7 @@ local CatPassLayout = require(script.Parent:WaitForChild("CatPassLayout"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
 local PassBanner = require(script.Parent:WaitForChild("PassBanner"))
+local PassPitch = require(script.Parent:WaitForChild("PassPitch"))
 local SmallFit = require(script.Parent:WaitForChild("SmallFit"))
 local Window = require(script.Parent:WaitForChild("Window"))
 
@@ -80,12 +84,25 @@ function PassSales.set(newState: CatPassRules.State?, newPrice: number?)
 	state, price = newState, newPrice
 end
 
+-- (passPitch) The page's pictures, fetched as the Shop opens so the tab is drawn whole.
+function PassSales.preload()
+	if state ~= nil and PassSales.on() then
+		PassPitch.preload()
+	end
+end
+
 function PassSales.onBuy(fn: () -> ())
 	table.insert(buyListeners, fn)
 end
 
 function PassSales.onOpen(fn: () -> ())
 	table.insert(openListeners, fn)
+end
+
+local function tell(listeners: { () -> () })
+	for _, listener in listeners do
+		task.spawn(listener)
+	end
 end
 
 local function frame(name: string, parent: Instance): Frame
@@ -231,6 +248,20 @@ function PassSales.draw(page: ScrollingFrame, width: number, short: boolean): bo
 	if now == nil then
 		return false
 	end
+	if PassPitch.on() then
+		return PassPitch.draw(page, {
+			state = now,
+			price = price,
+			width = width,
+			short = short,
+			buy = function()
+				tell(buyListeners)
+			end,
+			open = function()
+				tell(openListeners)
+			end,
+		})
+	end
 	local columns = CatPassViewRules.columns(now, LiveFlags.isOn)
 	if #columns == 0 then
 		return false
@@ -262,9 +293,7 @@ function PassSales.draw(page: ScrollingFrame, width: number, short: boolean): bo
 			says = `Buy the Paid track for {cost} Robux`,
 		})
 		parts.button.Activated:Connect(function()
-			for _, listener in buyListeners do
-				task.spawn(listener)
-			end
+			tell(buyListeners)
 		end)
 	elseif now.owned then
 		local owned = words("Owned", page, s.headText)
@@ -319,9 +348,7 @@ function PassSales.draw(page: ScrollingFrame, width: number, short: boolean): bo
 	open.TextSize = s.headText - 2
 	open:SetAttribute("Says", "Open the CatPass")
 	open.Activated:Connect(function()
-		for _, listener in openListeners do
-			task.spawn(listener)
-		end
+		tell(openListeners)
 	end)
 	return true
 end

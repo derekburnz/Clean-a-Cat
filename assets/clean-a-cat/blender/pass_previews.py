@@ -1,0 +1,121 @@
+"""The paid CatPass rewards' pictures for the Shop's CatPass tab (issue 4616, switch passPitch).
+
+    python pass_previews.py [--only ReindeerAntlers,Peach] [--size 256] [--samples 64] [--out DIR]
+
+Run from this folder with the bpy venv (library/areas/model/CONTEXT.md). Like pack_previews.py, every picture is drawn
+from the exported Part models the game itself loads, so it shows what a buyer gets and nothing more. Each is named
+after its reward's item: shared/PassPitchRules.PICS.
+
+  CleanACat_UI_PassPreview_<Item>   half as wide again as it is high (--size is the height), opaque
+
+The subject stays clear of the top and bottom seventh, which a phone's flatter card crops away.
+"""
+import argparse
+import os
+
+import bpy  # noqa: F401  (before numpy: the wheel brings its own libraries)
+
+import pack_previews as P
+import rbx_render as R
+
+OUT = os.path.join(P.HERE, "..", "ui", "icons", "pass")
+
+# name: the pet (a coat the piece stands out on), what it wears, the backdrop's wall and floor
+PETS = {
+    "ReindeerAntlers": ("Mitten", ("ReindeerAntlers",), (0.55, 0.80, 0.93), (0.80, 0.92, 0.98)),
+    "SnowflakeCollar": ("Prince", ("SnowflakeCollar",), (0.66, 0.86, 0.80), (0.84, 0.95, 0.91)),
+    "FlowerCrown": ("Pom", ("FlowerCrown",), (0.99, 0.83, 0.45), (1.0, 0.92, 0.70)),
+    "Scarf": ("Sprout", ("Scarf",), (0.55, 0.83, 0.68), (0.76, 0.93, 0.84)),
+    "TopHat": ("Sprout", ("TopHat",), (0.99, 0.83, 0.45), (1.0, 0.92, 0.70)),
+}
+NECK = ("SnowflakeCollar", "Scarf")   # worn under the chin: seen from lower down and closer, or the head hides it
+# name: the walk-in spa's wall look, and the pet that stands in it
+WALLS = {"Peach": "Mitten", "Lilac": "Sprout"}
+# seen from the front door across the blue tiles, so the wall colour never fills the picture (a picture that is mostly
+# peach reads as skin at the image gate); eye, aim, lens, where the pet stands: as pack_previews.SPA_VIEW
+WALL_VIEW = ((-10.0, 8.0, 0.0), (2.5, 3.6, 20.0), 22, (-3.6, 0.5, 11.5))
+P.INSIDE["Peach"] = (P._rgb(246, 196, 156), P._rgb(255, 249, 242), P._rgb(252, 230, 210), P._rgb(222, 150, 112))
+P.INSIDE["Lilac"] = (P._rgb(201, 184, 232), P._rgb(148, 121, 190), P._rgb(232, 224, 246), P._rgb(148, 121, 190))
+
+
+def shown(parts):
+    return [p for p in parts if "_Barrier" not in p["path"] + "/" + p["name"]]
+
+
+def pompom(path, size, samples):
+    """The level 30 pet as it is given: fused to 2 stars, so its second star's pieces are on."""
+    body = [p for p in R.placed("CleanACat_Pet_Pompom") if "_Star3" not in p["path"]]
+    stage(P.moved(body, (0, 0, 0), yaw=-24), (0.99, 0.80, 0.40), (1.0, 0.91, 0.66), path, size, samples)
+
+
+def stage(cat, wall, floor, path, size, samples, neck=False):
+    lo, hi = P.bounds(cat)
+    mid = (lo + hi) / 2
+    span = max(hi[1] - lo[1], hi[0] - lo[0])
+    room = [R.box((0, -0.5, 0), (80, 1, 80), floor), R.box((0, 15, 14), (80, 40, 1), wall)]
+    far = span * (5.3 if neck else 5.1)
+    if neck:
+        mid[1] -= span * -0.06
+    R.render([cat] + room, path, size * 3 // 2, size, cam_from=(mid[0], mid[1] + far * (-0.05 if neck else 0.18), mid[2] - far),
+             look_at=tuple(mid), lens=85, samples=samples)
+
+
+def outside(looks, eye, aim, lens, path, size, samples):
+    """The spa from the street in `looks`."""
+    plot = shown(R.placed(P.PLOT))
+    street = R.box((0, -0.5, 0), (900, 1, 900), (0.80, 0.90, 0.82))
+    sky = R.box((0, 60, 150), (1600, 700, 1), (0.62, 0.84, 0.97))
+    R.render([plot, street, sky] + [shown(R.placed("CleanACat_Theme_" + n)) for n in looks],
+             path, size * 3 // 2, size, cam_from=eye, look_at=aim, lens=lens, samples=samples)
+
+
+def tree(path, size, samples):
+    out = ("_Roof", "_Canopy", "Outside")
+    plot = [p for p in shown(R.placed(P.PLOT)) if not any(w in p["path"] + "/" + p["name"] for w in out)]
+    for p in plot:
+        if "Ceiling" in p["path"]:
+            p["open"] = True
+    at = P._slot(R.placed(P.PLOT), "SpotGardenDoor")
+    door = shown(R.placed("CleanACat_Area_BackDoorLocked"))
+    for p in door:
+        p["m"] = at @ p["m"]
+    cat = P.moved(P.dressed("Sprout", ()), (-5.6, 0.5, -5.6), yaw=20, scale=2.0)
+    R.render([plot, door, shown(R.placed("CleanACat_Theme_LitTree")), cat], path, size * 3 // 2, size,
+             cam_from=(-6.4, 4.6, -15.4), look_at=(-7.6, 4.2, 0.0), lens=26, samples=samples)
+
+
+def draw(name, path, size, samples):
+    if name in PETS:
+        pet, pieces, wall, floor = PETS[name]
+        stage(P.moved(P.dressed(pet, pieces), (0, 0, 0), yaw=-24), wall, floor, path, size, samples,
+              neck=name in NECK)
+    elif name in WALLS:
+        P.PACKS[name] = (WALLS[name], (), name, None, None)
+        P.SPA_VIEW = WALL_VIEW
+        P.spa(name, path, size, samples, turn=22)
+    elif name == "Pompom":
+        pompom(path, size, samples)
+    elif name == "StringLights":
+        outside(("StringLights",), (-23.0, 14.5, -25.0), (-15.5, 14.9, -17.0), 30, path, size, samples)
+    elif name == "SnowyRoof":
+        outside(("SnowyRoof",), (-36.0, 33.0, -58.0), (0.5, 9.5, 2.0), 34, path, size, samples)
+    elif name == "LitTree":
+        tree(path, size, samples)
+    else:
+        raise SystemExit("no picture " + name)
+
+
+ALL = tuple(PETS) + tuple(WALLS) + ("StringLights", "SnowyRoof", "LitTree", "Pompom")
+
+if __name__ == "__main__":
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--only", default=",".join(ALL))
+    ap.add_argument("--size", type=int, default=256)
+    ap.add_argument("--samples", type=int, default=64)
+    ap.add_argument("--out", default=OUT)
+    args = ap.parse_args()
+    os.makedirs(args.out, exist_ok=True)
+    for name in args.only.split(","):
+        path = os.path.join(os.path.abspath(args.out), "CleanACat_UI_PassPreview_%s.png" % name)
+        draw(name, path, args.size, args.samples)
+        print("wrote", path)
