@@ -1,0 +1,1 @@
+- The leave screen's words inside their pill and cards (leaveFit, issue 4445): `LeaveSellRules.bannerWords` and `grown` in `src/client/UI/LeaveSell.luau`; switch file `src/shared/LiveFlagSwitches/leaveFit.luau`; gate scenes `tools/cloudcheck/uigate-scenes/LeaveFit.luau`.

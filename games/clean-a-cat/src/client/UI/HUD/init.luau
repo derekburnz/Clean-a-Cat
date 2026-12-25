@@ -397,7 +397,14 @@ local function placeMeter()
 	local top = if above
 		then above.AbsolutePosition.Y + above.AbsoluteSize.Y - r.AbsolutePosition.Y
 		else 6
-	WashMeter.place(top)
+	-- (meterClear, issue 4445) on the smallest phone with Roblox's largest text a long coin count reached the bar
+	local clear: number? = nil
+	if p.coins.Visible and LiveFlags.isOn(WashMeter.CLEAR_FLAG) then
+		if top < p.coins.AbsolutePosition.Y + p.coins.AbsoluteSize.Y - r.AbsolutePosition.Y then
+			clear = p.coins.AbsolutePosition.X - (r.AbsolutePosition.X + r.AbsoluteSize.X / 2)
+		end
+	end
+	WashMeter.place(top, clear)
 end
 
 -- (phoneSteps, issue 2383) the step line in Roblox's top bar row on a phone when it fits, else 6 px under it
