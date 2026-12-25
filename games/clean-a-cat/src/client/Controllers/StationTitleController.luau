@@ -79,7 +79,7 @@ local function look()
 		local text = if on then StationTitleViewRules.text(station, clear, winter) else nil
 		local asset = model:GetAttribute(TownPropRules.ASSET_ATTRIBUTE)
 		local loud = text ~= nil and sign and FreePetSignRules.loud(station, asset, giftLeft())
-		local shown = if loud then FreePetSignRules.HEADLINE else text
+		local shown = if loud then FreePetSignRules.headline(LiveFlags.isOn) else text
 		-- (freePetWait) once the pet is taken the words say what is left: the crate's wait, the crate, or nothing
 		local stand = if wait and text ~= nil then standView() else nil
 		if stand then
