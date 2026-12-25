@@ -1,0 +1,1 @@
+- `notifySure` (issue 4447; leaving with a long build and an expedition that ends first still sends "your build is done", also while the live game has no text for the expedition message): needs `longBuildOffer`. Server only. May go live with the next live push.
