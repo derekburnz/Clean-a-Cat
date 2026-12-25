@@ -37,6 +37,11 @@ return {
 						line = item
 					end
 				end
+				for _, item in Players.LocalPlayer.PlayerGui:GetDescendants() do
+					if item:IsA("TextLabel") and string.find(item.Text, "Each crate holds one", 1, true) then
+						error("the empty pet list says a Decor Crate holds a pet")
+					end
+				end
 				local row = line and line.Parent
 				if not (row and row.Visible) then
 					error("the Pets window shows no crates row for two Decor Crates")

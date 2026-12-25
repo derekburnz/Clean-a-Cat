@@ -1487,13 +1487,13 @@ end
 -- empty list shows it (RoomFill.note), as tall as the helpers' rows beside it. It was one small line in a blank half.
 -- The crates' own row stands over it in the same column: counted out too, or the column ran past the helpers' and a
 -- phone cut a helper's row (issue 4427).
-local note: { room: Frame?, on: RBXScriptConnection?, fit: (() -> ())? } = {}
+local note: { room: Frame?, on: RBXScriptConnection?, fit: (() -> ())?, words: TextLabel? } = {}
 local function keepNote(p: Parts, none: boolean, size: number)
 	local shown = none and RoomFill.on() and LiveFlags.isOn("menuTidy")
 	if shown and note.room == nil then
 		local room = frame("EmptyRoom", p.left)
 		room.LayoutOrder = 3
-		RoomFill.note(room, "Crate", p.empty.Text, 400, 240, size)
+		note.words = RoomFill.note(room, "Crate", p.empty.Text, 400, 240, size).words
 		note.room = room
 		local function fit()
 			local over = if p.leftHead.Visible then p.leftHead.Size.Y.Offset + 8 else 0
@@ -1509,10 +1509,13 @@ local function keepNote(p: Parts, none: boolean, size: number)
 			note.on:Disconnect()
 		end
 		(note.room :: Frame):Destroy()
-		note.room, note.on, note.fit = nil, nil, nil
+		note.room, note.on, note.fit, note.words = nil, nil, nil, nil
 	end
 	if shown then
 		p.empty.Visible = false
+	end
+	if note.words then
+		note.words.Text = p.empty.Text -- (decorRow) the words follow the crates held
 	end
 	if note.fit then
 		note.fit() -- the rows over it may have come, gone or changed height with the slot list as tall as before
