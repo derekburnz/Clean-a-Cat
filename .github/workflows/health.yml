@@ -54,4 +54,9 @@ jobs:
           DAYS: ${{ inputs.days }}
           SINCE: ${{ inputs.since }}
           PROBE: ${{ inputs.probe && '--probe' || '' }}
+        if: false
         run: python3 -I games/clean-a-cat/tools/opencloud/health.py $PROBE
+      - run: python3 -I games/clean-a-cat/tools/opencloud/ads.py --probe
+        env:
+          UNIVERSE_ID: ${{ vars.ROBLOX_UNIVERSE_ID || '10778773655' }}
+          ROBLOX_ANALYTICS_KEY: ${{ secrets.OWNER_KEY }}
