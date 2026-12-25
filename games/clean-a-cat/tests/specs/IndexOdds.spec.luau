@@ -1,10 +1,9 @@
 --!strict
 return function()
-	local Shared = game:GetService("ReplicatedStorage").Shared
-	local CatRules = require(Shared.CatRules)
-	local CrateRules = require(Shared.CrateRules)
-	local DayRules = require(Shared.DayRules)
-	local IndexTabRules = require(Shared.IndexTabRules)
+	local CatRules = require(game:GetService("ReplicatedStorage").Shared.CatRules)
+	local CrateRules = require(game:GetService("ReplicatedStorage").Shared.CrateRules)
+	local DayRules = require(game:GetService("ReplicatedStorage").Shared.DayRules)
+	local IndexTabRules = require(game:GetService("ReplicatedStorage").Shared.IndexTabRules)
 
 	-- (indexOdds, issue 4464)
 	describe("the Index's chances", function()
