@@ -146,6 +146,7 @@ end
 -- (issue 3148, the wash loop timing run: "Buy the Bubble Soap" opened by itself right after Next cat, against "no menu
 -- opens by itself") with it on the newSoap card is never due.
 local SOAP_CARD_FLAG = "soapNoCard"
+local CRATE_ONE_LINE_FLAG = "crateOneLine" -- ToastRules.LINE_FLAG
 
 local function facts(): { [string]: boolean }
 	local soap = ToolRules.TOOLS[SOAP]
@@ -168,7 +169,9 @@ local function facts(): { [string]: boolean }
 		-- contextAsks (issue 877): a special visitor at the door, and a crate held (the first one only, once a save)
 		-- (starOnly, issue 3281) no card for a visitor: the star over their head says it
 		special = happened.special and SpecialRules.announces(LiveFlags.isOn),
-		crate = (tonumber(player:GetAttribute(SpecialRules.CRATES_ATTRIBUTE)) or 0) > 0,
+		-- (crateOneLine, issue 4364) no card: the crate's own prize pop up said it, and Pets wears its red "!"
+		crate = not LiveFlags.isOn(CRATE_ONE_LINE_FLAG)
+			and (tonumber(player:GetAttribute(SpecialRules.CRATES_ATTRIBUTE)) or 0) > 0,
 		-- issue 913: Jo is affordable and not hired, with the helpers on
 		hireJo = LiveFlags.isOn(WorkerRules.FLAG)
 			and player:GetAttribute("WorkerLevel_Jo") == nil

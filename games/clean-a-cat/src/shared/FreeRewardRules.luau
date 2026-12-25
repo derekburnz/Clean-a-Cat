@@ -18,6 +18,14 @@ FreeRewardRules.PLAY_SECONDS = 1800 -- 30 minutes of play in total
 FreeRewardRules.PLAY_CRATE = "normal" -- a CrateRules kind
 FreeRewardRules.PLAY_CRATES = 1
 
+-- What the play reward says as it is paid. `inPets` (ToastRules.crateInPets, switch crateOneLine, issue 4364): a held
+-- crate is in the Pets window, none stands by the tub.
+function FreeRewardRules.playText(inPets: boolean): string
+	return if inPets
+		then "A free crate is in your Pets. Thanks for spending time at the spa!"
+		else "A free crate is by your tub. Thanks for spending time at the spa!"
+end
+
 -- Player attributes the server keeps for the card.
 FreeRewardRules.PLAY_CLAIMED_ATTRIBUTE = "FreePlayClaimed" -- true once the play reward is paid
 FreeRewardRules.LIKE_CLAIMED_ATTRIBUTE = "FreeLikeClaimed" -- true once the like reward is paid

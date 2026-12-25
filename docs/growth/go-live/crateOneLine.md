@@ -1,0 +1,1 @@
+- `crateOneLine` (issue 4364): one pop up for a crate, whoever gave it, with words that say Pets. No remote, no save field. Needs `pets` and `crateMenu`. Live with the live push that carries it, once a fresh save on dev saw one pop up for its first crate and no Suds card after it.

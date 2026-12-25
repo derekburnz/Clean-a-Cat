@@ -105,6 +105,31 @@ function ToastRules.visitorCrate(text: string, kind: ("info" | "warning")?): boo
 	return kind ~= "warning" and string.find(text, " left you a crate!", 1, true) ~= nil
 end
 
+-- (switch crateOneLine, issue 4364) The third giver found this way: a bought crate, the group's gift crate, the 30
+-- minute crate, a Snow Crate and a calendar door still showed two pop ups, since the two rules above each name one
+-- giver. With the switch on any big pop up that names a pet crate is that crate's one pop up, whoever gave it, and
+-- Suds's "You got a crate!" card stays away too (BubbleController): the Pets button's red "!" and the Main Quest say
+-- where it is. The words follow the crate: with crateMenu on none stands in the spa, so they say Pets (popOf,
+-- FreeRewardRules.playText).
+ToastRules.LINE_FLAG = "crateOneLine"
+local MENU_FLAG = "crateMenu" -- CrateViewRules.MENU_FLAG, which needs a longer chain of modules
+
+-- (crateOneLine) Whether notice `text` gives this player a pet crate and shows it big. A Decor Crate is no pet crate,
+-- and someone's Legendary in the town's news is not theirs.
+function ToastRules.crateNotice(text: string, kind: ("info" | "warning")?): boolean
+	local lower = string.lower(text)
+	return text ~= ToastRules.FIRST_CRATE
+		and string.find(lower, "crate", 1, true) ~= nil
+		and string.find(lower, "decor crate", 1, true) == nil
+		and not RareShoutRules.isShout(text)
+		and ToastRules.popOf(text, kind) ~= nil
+end
+
+-- (crateOneLine) Whether a held crate is in the Pets window, so words about it say Pets.
+function ToastRules.crateInPets(isOn: ((flag: string) -> boolean)?): boolean
+	return isOn ~= nil and isOn(ToastRules.LINE_FLAG) and isOn(MENU_FLAG)
+end
+
 -- (popRight) Whether the first crate's line stays away: a window that opens crates is already up.
 function ToastRules.needless(text: string, crateOpen: boolean, on: boolean): boolean
 	return on and crateOpen and text == ToastRules.FIRST_CRATE
@@ -200,8 +225,12 @@ export type Pop = { title: string, sub: string }
 
 -- The big popup's words for a notice that is a reward worth stopping for (issue 1024), or nil for one that stays a
 -- small card: a pet, a crate, a gift, a check-in day, something bought or a fuse. Coins, builds and news stay small,
--- they come often. The title is the first sentence, the rest goes under it.
-function ToastRules.popOf(text: string, kind: ("info" | "warning")?): Pop?
+-- they come often. The title is the first sentence, the rest goes under it. `isOn` reads the switches (crateOneLine).
+function ToastRules.popOf(
+	text: string,
+	kind: ("info" | "warning")?,
+	isOn: ((flag: string) -> boolean)?
+): Pop?
 	if kind == "warning" then
 		return nil
 	end
@@ -224,7 +253,10 @@ function ToastRules.popOf(text: string, kind: ("info" | "warning")?): Pop?
 		local line: string = rest
 		-- the popup closes on any tap, so it never says "tap it": it says where the crate is (Review-QA on #1026)
 		if string.match(line, "^Tap ") and string.find(lower, "crate", 1, true) ~= nil then
-			line = "It's waiting on your spa floor"
+			line = if not ToastRules.crateInPets(isOn)
+				then "It's waiting on your spa floor"
+				elseif string.match(text, "^%d") then "Open them in Pets"
+				else "Open it in Pets"
 		end
 		return { title = title, sub = line }
 	end
