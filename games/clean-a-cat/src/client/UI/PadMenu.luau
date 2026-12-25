@@ -16,6 +16,8 @@
 -- next one goes on to the menu; the guide under the menu waits, as the picture is on the Claim (HUD/QuestTracker).
 -- (switch padGiveUp, issue 4418) in a wash the quick menu is away and the press rings Give up (HUD/GiveUpButton), which
 -- wears the picture itself; a second press lets go.
+-- (switch padLetGo, issue 4421) while a HUD button is ringed the stick moves the ring and not the player, and B did
+-- nothing: B lets go too, where the select button works. The recap's Claim keeps its ring, as it is the only way on.
 -- Mouse and touch never see it, and with the switch off the select button is Roblox's own as before. Client only.
 --
 --   PadMenu.start(playerGui, windowOpen)   windowOpen(): a window shows now (UI/GamepadNav)
@@ -42,6 +44,8 @@ PadMenu.FLAG = "padMenu"
 PadMenu.CLEAR_FLAG = "padClear"
 PadMenu.KEY = Enum.KeyCode.ButtonSelect
 PadMenu.ACTION = "CleanACat_PadMenu"
+PadMenu.LET_GO_FLAG = "padLetGo"
+PadMenu.LET_GO_ACTION = "CleanACat_PadLetGo"
 PadMenu.WORD = "Menu"
 PadMenu.KEY_SIZE = 30 -- design px
 PadMenu.TEXT = 22 -- design px
@@ -50,6 +54,8 @@ PadMenu.GAP = 6 -- real px between the quick menu and the guide under it
 PadMenu.ORDER = { "Shop", "Build", "Pets", "Helpers", "Quests", "Daily", "Settings" }
 -- ContextActionService.High is 2000: ahead of Roblox's own use of the select button
 PadMenu.PRIORITY = Enum.ContextActionPriority.High.Value + 5
+-- under Suds's bubble (High + 5) and an open window (High + 10): their B comes first
+PadMenu.LET_GO_PRIORITY = Enum.ContextActionPriority.High.Value + 2
 
 local layer: ScreenGui? = nil
 local guide: Frame? = nil
@@ -134,6 +140,24 @@ local function press(
 	return if PadMenu.press() then Enum.ContextActionResult.Sink else Enum.ContextActionResult.Pass
 end
 
+local function letGo(
+	_action: string,
+	state: Enum.UserInputState,
+	_input: InputObject
+): Enum.ContextActionResult
+	local at = GuiService.SelectedObject
+	if
+		state ~= Enum.UserInputState.Begin
+		or at == nil
+		or not LiveFlags.isOn(PadMenu.LET_GO_FLAG)
+		or at:FindFirstAncestor("Recap") ~= nil
+	then
+		return Enum.ContextActionResult.Pass
+	end
+	GuiService.SelectedObject = nil
+	return Enum.ContextActionResult.Sink
+end
+
 -- (padClear) Roblox's own pick on the select button: off while `ours` is true, else as it was
 local function ownPick(ours: boolean)
 	if ours and autoWas == nil then
@@ -158,7 +182,15 @@ local function bind(want: boolean)
 			PadMenu.PRIORITY,
 			PadMenu.KEY
 		)
+		ContextActionService:BindActionAtPriority(
+			PadMenu.LET_GO_ACTION,
+			letGo,
+			false,
+			PadMenu.LET_GO_PRIORITY,
+			Enum.KeyCode.ButtonB
+		)
 	else
+		ContextActionService:UnbindAction(PadMenu.LET_GO_ACTION)
 		ContextActionService:UnbindAction(PadMenu.ACTION)
 	end
 end
