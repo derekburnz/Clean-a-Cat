@@ -19,3 +19,4 @@ description: Derek's calls on CI, usage cuts, Sync filing, look rule, notificati
 - Derek 2026-12-17 4:58 PM ET: always keep at least one open Review-QA and one open Sync-Agent thread. Never resolve the last of either; restart one at once if it closes.
 - Derek 2026-12-17 6:50 PM ET: every issue and update must work on all devices and be QA checked; Review-QA sends back UI changes not checked at all gated sizes.
 - Derek 2026-12-17 7:02 PM ET: he tests on LIVE now; push merged updates (and their switches) to live in rounds, not one push at the end.
+- Derek 2026-12-21 4:00 PM ET: "switch everything to at least opus 5.6 or fable". 4:03 PM: "opus 5.6 is out". Project default for new threads is now claude-opus-5-6 (accepted by settings); the coordinator runs on Fable 5.2. Nothing below Opus 5.6 for any thread (replaces the per-area model table).

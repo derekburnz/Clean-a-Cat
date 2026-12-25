@@ -1,0 +1,14 @@
+---
+name: simple-videos-test
+description: Test video with the study changes (issue 4091): state, files, method
+---
+- Follows simple-videos.md (Derek's rules, voices, Buffer setup). Issue 4091, from the similar content study (issue 4087, PR 4090).
+- State: "Four years, no bath" (35 s) approved by Derek 2026-12-23 11:47 AM ET: "ok for all and just make it 2 videos today", "not dec 25". Scheduled in Buffer: Instagram and TikTok Dec 23, 7 PM ET (Ember is 4 PM). YouTube Dec 26, 4 PM ET, because Buffer refuses a second YouTube post in one day (limit 1 a day; Dec 24 is the present). If Derek uploads it to YouTube by hand, delete that Buffer post (6b2bfb82fed5c1156861c7ae). Then compare with the usual views before making more in this shape.
+- Files: shared folder work/3870-simple-videos/test-1/ (mp4, captions.md with title and caption, src/ with everything to rebuild, src/glb4 = models from main 936ca33a, one back door). Use glb4, not round-2/src/glb2.
+- Shape used: sponge on the muddy cat and the whole hook line at 0 s, half the face clean by 2 s, full reveal by 12 s, one long wash take, twist with the owner, half mud half fluffy question shot, end card.
+- Method: the game's own dirty cat model already has the filthy mud (_Cake), _Fluff and _Lather pieces, hide _Lather. Extra mud over the face is built from the head's bounds with holes for the eyes and mouth. t1b.js holds all scenes; film in 4 parallel parts (about 2 minutes), refilm only the changed frame ranges.
+- Python with bpy is /tmp/w/v, Kokoro and the speech checker /tmp/k/v (container only, may be gone).
+- Moving words draft "Guess the word" (issue 4106): REJECTED. Derek 2026-12-23 12:52 PM ET: "this one is mid study other reels that do well in my niche, and stop using same rainbow". Never schedule it. Use a different cat each video, not the Rainbow cat.
+- Instagram study done the same day (issue 4121, repo library/areas/growth/similar-content-study-instagram-2026-12-23.md): cozy Roblox reels that took off are 9 to 12 s, full screen close-ups of the game's own steps, finished thing on frame 0, a new step every 2 s, one fixed "pov: you found..." line, no story or voice, end loops to start.
+- New draft in that shape, "pink cat close-up" (Candyfloss, 11.4 s, no voice). Round 1: Derek 2026-12-23 2:30 PM ET "the fluffy model looks weird fix" (I had covered the cat in added fluff balls; never add shapes to a game cat). Round 2, the plain game cat, approved 3:35 PM ET ("looks fine"). In Buffer: Instagram 6b2c30b519ced2050a6d4cbc and TikTok 6b2c30b5ee91708c6ece4bf3 Dec 26, YouTube 6b2c30b6ee91708c6ece4bf4 Dec 27, 4 PM ET. "Four years, no bath" stays on ("go with recommended for all").
+- Derek 2026-12-23 3:35 PM ET: "start using some of the cooler cats for stories like the fire one". Newest state and drafts: simple-videos-drafts.md. Pink cat files: work/3870-simple-videos/close-up-1/, repo videos/pink-cat-close-up/.

@@ -1,0 +1,42 @@
+---
+name: area-wash
+description: Index page: every note on the wash loop, tub, tools and wash camera
+---
+Add a new wash note's line here, not in MEMORY.md.
+
+- [wash-loop-polish](wash-loop-polish.md): polish rounds, what is tuned (Derek 2026-12-15). Fix notes: [2](wash-loop-polish-2.md) first swing, [3](wash-loop-polish-3.md) recapCalm, [4](wash-loop-polish-4.md) walkSteady, [5](wash-loop-polish-5.md) washFinal, [6](wash-loop-polish-6.md) oneGuide
+- [wash-camera](wash-camera.md): glide, swing, calmCamera, claw shot
+- [view-steady](view-steady.md): camera shifting after a click (viewSteady, 4011)
+- [event-intro](event-intro.md): camera at the town's middle during a wash was the Event Booth intro (introNoWash, 4166); ask WashView.wanted(), not active()
+- [filthy-coat](filthy-coat.md): level 4 mud coat (3128)
+- [low-dirt](low-dirt.md): more mud on level 1 and 2 (lowDirt), cat turns when the front is clean (turnClean)
+- [turn-sure](turn-sure.md): scrub turn still missed (turnSure, 4019), brushTurn
+- [brush-puffs](brush-puffs.md): after-brush fur puffs that read as lumps (4125)
+- [dirt-steps](dirt-steps.md): fewer steps for cleaner cats (dirtSteps, 3804)
+- [scrub-spot](scrub-spot.md): scrub clears only the patch touched (scrubSpot, Derek's call)
+- [first-loud](first-loud.md): louder first scrub, first goal starts 1 / 4 (firstLoud)
+- [foam-wrap](foam-wrap.md): foam all over (foamWrap), fussyCalm, markPop
+- [rinse-now-photo-stay](rinse-now-photo-stay.md): slow rinse start, cat gone after photo
+- [minigame-polish](minigame-polish.md): clawPick, clawTap, clipStay, bowShow, dryHold, perfumeNear, photoTap
+- [claw-nails](claw-nails.md): waiting claws as real nails (clawNails)
+- [dry-slow](dry-slow.md): slower blow dry (drySlow)
+- [dry-own](dry-own.md): blow dry finished itself after 6 s (dryOwn, 4284), other steps checked
+- [fur-ripple](fur-ripple.md): gentle fur ripple where the dryer blows (furRipple, 4176)
+- [bow-point](bow-point.md): bow rim hidden (bowPoint), toolSides, dryBadge
+- [bow-icon](bow-icon.md): pink bow icon redrawn as a ribbon bow (4187)
+- [spray-first](spray-first.md): perfume before the bow (sprayFirst), leftover arrows (tapArrow)
+- [every-tip](every-tip.md): show-how tip on every step (everyTip)
+- [one-list](one-list.md): steps only as the side task list (oneList, Derek's call)
+- [phone-step-list](phone-step-list.md): doubled step word, missing phone list (phoneList)
+- [wash-tidy](wash-tidy.md): wash screen bug run fixes (washTidy, 3893)
+- [wash-music](wash-music.md): song during the wash (washMusic, 4021)
+- [give-up](give-up.md): Give up button (giveUp, 3363)
+- [give-up-fixes](give-up-fixes.md): Give up sometimes dead (giveUpSure, 4169), waiting owner stays (giveUpClear, 4170)
+- [heart-gone](heart-gone.md): stray heart on faces (heartGone)
+- [print-gone](print-gone.md): photo print gone before the recap (printGone)
+- [tub-now](tub-now.md): tub looks instant (tubNow), washNoSite, buildTop
+- [take-button](take-button.md): steady Take button (takeButton)
+- [bubble-veil](bubble-veil.md): plain blue screen as a wash starts made soap bubbles (bubbleVeil, 4179)
+- [suds-hop](suds-hop.md): tutorial kitten vanished on the way into the tub (sudsHop, 4130); what the wash room hides by name
+- [go-tub](go-tub.md): Go's arrow moves to the tub (goTub)
+- [pick-hold](pick-hold.md): recap face pick only picks up (pickHold)

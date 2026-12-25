@@ -7,3 +7,4 @@ description: Quests Claim all in tab row, Quests "!", close rows, 5 dailies, Awa
 - Cause of missing awards: rows sent at save load before the server read switches; tracks behind pets, dirtLevels, bowTiers were left out.
 - Quests "!" already existed for award stars (AchievementController, attribute AchievementsWaiting); questClaimRow also lights it from the Awards list.
 - Traps: drawTop's button is min(tap, h-6) tall, so pass h = tabH + 6 or the tap check fails. On phones only the bare (gift + count) button fits; at phonecomfort not even that, so the Awards row comes back there. The gate's old Quests scene (2 dailies) shows a band under stacked rows: allowed in uigate-window-allow.txt.
+- Derek 2026-12-22 9:48 AM ET: "even if there is only 1 thing to claim in quests show the claim all button". Issue 3910, switch questClaimOne, PR 3941 (ClaimAllRules.questOffer). Quests only; Play gifts, Index and CatPass keep two or more.

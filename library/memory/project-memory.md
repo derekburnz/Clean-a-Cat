@@ -1,192 +1,60 @@
 # Clean a Cat memory
 
-Read the files that bear on your task before acting. Keep each file under 4 KB (only the first 4 KB shows when recalled). Older history is in the library repo memory/ folder. Never save secrets or thread ids.
+Read the files that bear on your task before acting. Never save secrets or thread ids. Older history is in the library repo memory/ folder.
 
-Derek's calls (was derek-calls, now a pointer page):
+**Adding to this index (since 2026-12-23, issue 4067).** Only the first 16 KB of this page is sure to load, so keep it under 12 KB. Keep each file under 4 KB (only the first 4 KB shows when recalled). A new feature note gets its line on the matching area page below, never here. A new call from Derek goes at the top of calls-latest, with its date.
+
+## Derek's newest calls, in short (his words and dates: [calls-latest](calls-latest.md))
+- Never change the store title, "[NEW] Clean a Cat", not even for events.
+- Models: everything on Opus 5.6 at high or extra effort, no Fable (2026-12-24, Fable at cap; replaces the mix call).
+- ADS START 2026-12-24: after today's release push, live stays put and all work goes to dev only until his next word for live (pauses the 2026-12-22 standing OK). A restart still needs his fresh words. The one push he asked for at 4:28 PM is done: live 118 on 90546232, 5:34 PM ET, dev and Studio the same. Live stays on 118 while his ads run, until his next word (coordinator's reading). Focus now is ads.
+- Any thread may arm auto merge on a PR that passed Review-QA. Go with our own recommendations.
+- Studio on his PC is allowed, run whenever. A live push he has OK'd need not wait on Studio checks.
+- Routine upkeep runs with no new issue and no oversight.
+- Real work never runs inside Sync-Agent: it gets its own thread.
+- Before making store or ad images, ask him: Claude or Gemini Flow.
+- Ads use plain plays, not the Kids and Select goal.
+
+## Derek's calls by subject
 - [derek-preferences](derek-preferences.md): READ FIRST for any build or review. His preferences per area live in the repo vault (library/vault/preferences/); how they are routed, enforced and kept current (issue 3323)
+- [calls-latest](calls-latest.md): his standing and one-time calls since 2026-12-16
 - [calls-process](calls-process.md): threads, issues first, no stalls, parallel work, browsers
 - [calls-process-2](calls-process-2.md): CI, usage cuts, Sync filing, look rule, notifications
 - [game-rules](game-rules.md): UI rules and theme, dirt hook, pass prices, maturity
 - [dev-and-live](dev-and-live.md): dev vs live pushes (standing OK), badges, loading screen, HUD
+- [hud-layout](hud-layout.md): his HUD calls: one way into each screen, top row icons, gear last, no Plus
 - [stage-and-launch](stage-and-launch.md): launch goals, soft launch, Christmas event, town plan
 - [decisions-answers](decisions-answers.md): decisions page answers 2026-12-05/06, ads, trials, socials
 - [open-items](open-items.md): open ideas, Kids and Select, decisions page link
-- [queue-history-1](queue-history-1.md), [queue-history-2](queue-history-2.md), [queue-history-3](queue-history-3.md): old queues 2026-12-08/09, history only
+- [later](later.md): parked work with start dates. Derek 2026-12-09: save later info to files, resolve threads, never leave idle threads or issues as reminders.
 
-How we work (was how-we-work, now a pointer page):
+## How we work
 - [ids-and-ci](ids-and-ci.md): Roblox ids, library layout, CI and live publish artifact, models per area
 - [badges-and-assets](badges-and-assets.md): badge keys, asset Use permission fix, event picture upload
 - [review-and-pushing](review-and-pushing.md): who reviews what, auto-merge, upload gate, prepush traps
-- [switches-and-studio](switches-and-studio.md): switch rules, funnels, Studio on the PC (STOP 2026-12-11)
+- [switches-and-studio](switches-and-studio.md): switch rules, funnels, Studio on the PC
 - [store-and-live](store-and-live.md): store items and prices, live versions and held switches
-- [live-push-2026-12-20](live-push-2026-12-20.md): live 100, switches set, gate time limit and flags queue traps, second push plan
+- [live-push-2026-12-24](live-push-2026-12-24.md): NEWEST live push, version 118 on 90546232 (5:34 PM, for ads), live freeze, firstSure hold
+- [live-push-2026-12-23](live-push-2026-12-23.md): live 111 to 114, push rules (no restart, skip path), traps
+- [live-push-2026-12-22-evening](live-push-2026-12-22-evening.md): live 105 to 110, switches, traps (older ones: area-qa-live)
 - [project-rules](project-rules.md): shared folder, decisions page, public repo limits, feedback, look rule
+- [repeats-for-coordinator](repeats-for-coordinator.md): COORDINATOR, READ ON EVERY RESET. What Derek keeps having to say: ask nothing a pick settles, one issue per report, say the versions after a live push
+- [repeat-pass](repeat-pass.md): weekly repeat pass (Derek 2026-12-23, issue 4245), next due 2026-12-31, skill repeat-pass, results and follow-up issues
+- [skills-and-tools](skills-and-tools.md): how skills, tools and methods stay routed (issue 3266)
+- [icm-review](icm-review.md): icm-architect review (issue 4075), read cost per area, follow-up issues
+- [tools-trials](tools-trials.md): Context Mode trial (skip), the vault checks script
+- [youtube-transcripts-need-pc](youtube-transcripts-need-pc.md): reading YouTube and Instagram, the one list of posts to read
 
-Other:
-- [skills-and-tools](skills-and-tools.md): how skills, tools and methods stay routed (issue 3266): lookups, prepush checks, plugins
-- [tools-trials](tools-trials.md): Context Mode trial (skip, issue 3267) and the vault checks script (issue 3257): verdicts, traps
-- [pattern-looks](pattern-looks.md): patterned wallpapers and sign skins (issues 2997, 2998), roof colour switch
-- [youtube-transcripts-need-pc](youtube-transcripts-need-pc.md): cloud can't fetch YouTube or Instagram; steps now in the repo
-- [page-video](page-video.md): store page video cut, takes and edit tools
-- [later](later.md): parked work with start dates. Derek 2026-12-09: save later info to files, resolve threads, never leave idle threads or issues as reminders.
-- [creator-hub-settings](creator-hub-settings.md): where private servers and device settings live
-- [hud-layout](hud-layout.md): Derek's HUD calls: one way into each screen, top row icons, gear last, no Plus
-- [rewards-one](rewards-one.md): one Rewards window (Play gifts, Daily, Advent tabs), Quests at Claim's place, red "!" (issue 3529, rewardsOne, PR 3538)
-- [gift-top](gift-top.md): Play gifts top strip as the next gift's card, big countdown, gray or green Claim (issue 3528, giftTop, PR 3540)
-- [ui-qa-pass](ui-qa-pass.md): the repeated UI and navigation QA pass (issue 2714): method, round state
-- [deep-qa-pass](deep-qa-pass.md): deep QA of a merge range (issue 3045): method, local gate profiles, findings, traps
-- [review-qa-traps](review-qa-traps.md): Review-QA fast PR check, image gate flow, CI gate blind spots
-- [screen-check](screen-check.md): quick per-PR screen check prepush --screens (issue 3702, PR 3709): scene picking, timings, OOM and order-note traps
-- [github-only-gate-fails](github-only-gate-fails.md): UI gate red on GitHub only: weak table walk cause (PR 3553), reproduce from GitHub's folder path
-- [bug-hunt-checklist](bug-hunt-checklist.md): Derek's live bug hunt checklist of switch fixes since live 95 (issue 3699, PR 3701): page link, how the key list was built
-- [bug-hunt-ui-3706](bug-hunt-ui-3706.md): UI fixes from Derek's Studio bug hunt (issue 3706): 8 switches, tab jump not reproduced
-- [live-drift-checks](live-drift-checks.md): QA checks for things right on dev but missing on live (grants, strings, ids)
-- [text-size-and-ink](text-size-and-ink.md): player text size (textSizeFit), letter holes in world text (inkWorld), traps
-- [studio-device-test-fixes](studio-device-test-fixes.md): 2026-12-12 Studio device test fixes (3002 to 3006, 3015), TouchGui and prepush traps
-- [wash-loop-polish](wash-loop-polish.md): core wash loop polish rounds (Derek 2026-12-15): tuned already, round issues, next step
-- [wash-loop-polish-2](wash-loop-polish-2.md): round 3 fix notes (first wash swing, photo hitch guess)
-- [wash-loop-polish-3](wash-loop-polish-3.md): round 4 recapCalm notes (issue 3182): popup wait, Next cat spot, limits
-- [wash-loop-polish-4](wash-loop-polish-4.md): round 6 walkSteady notes (issue 3213): why the walk stopped after a pick, waits left
-- [wash-loop-polish-5](wash-loop-polish-5.md): round 6 washFinal notes (issue 3214): brush swipes, print in view, still claw shot
-- [wash-loop-polish-6](wash-loop-polish-6.md): last item oneGuide (issue 3228): why the tub guide card was late, popup over a window
-- [print-gone](print-gone.md): big photo print gone before the wash recap (issue 3500, printGone, PR 3542): cause, design, gate time trap
-- [wash-camera](wash-camera.md): wash camera glide, swing, calmCamera (issue 3181), claw shot, causes and traps
-- [filthy-coat](filthy-coat.md): level 4 caked mud coat on dirty cats (issue 3128): design, rebuild traps
-- [low-dirt](low-dirt.md): level 1 and 2 cats show more mud patches (issue 3787, lowDirt) and the cat turns once the front is clean (issue 3788, turnClean)
-- [dirt-steps](dirt-steps.md): dry, claws and perfume as extras by dirt level, fewer steps for cleaner cats (issue 3804, dirtSteps, PR 3812)
-- [recap-pick](recap-pick.md): waiting cat faces beside Next cat on the recap (issue 3195): build, limits, gate traps
-- [bell-wait](bell-wait.md): bells side chip waits until the wash recap closes (issue 3507, bellWait, PR 3530)
-- [bell-beside](bell-beside.md): bells "+N" pop beside the coin pill, a quarter bigger (issue 3759, bellBeside)
-- [pick-hold](pick-hold.md): a recap face pick only picks the cat up, no tub walk (issue 3503, pickHold, PR 3510)
-- [menus-all-devices](menus-all-devices.md): all menus on all devices QA (issue 3223): recapMiddle, method, gate traps
-- [tab-frame-first](tab-frame-first.md): first open of a tab window framed (issue 3243, tabFrameFirst): design, causes, traps
-- [recap-tidy](recap-tidy.md): recap leftovers recapTidy (issue 3242): row words fit, nine rows, tablet and TV size, text traps
-- [recap-even](recap-even.md): recap coin row boxes all one size, lone row centred (issue 3501, recapEven, PR 3539)
-- [claim-coins](claim-coins.md): recap lone row keeps left (issue 3735, recapLoneLeft, PR 3775) and Claim! coins fly into the pill (issue 3770, claimCoins, PR 3797); devstate gate trap
-- [phone-fill](phone-fill.md): small windows fill a phone (issue 3239, phoneFill, PR 3252): design, limits, gate traps
-- [pet-accessories](pet-accessories.md): face, back and chest accessories, switches, sources, picture and product steps left
-- [controller-play](controller-play.md): controller run through (issue 3259): padWash, padWindow, padMenu, PadKey button pictures, traps
-- [phone-step-list](phone-step-list.md): doubled wash step word on live and the missing phone task list (issue 3297, phoneList): causes, traps
-- [one-list](one-list.md): wash steps only as the side task list, no top line, same on every device (issue 3496, oneList, PR 3515)
-- [away-top](away-top.md): "+N while away" pill at the top middle on rejoin (issue 3490, awayTop, PR 3521): design, gate blind spot
-- [loading-skip](loading-skip.md): loading screen Skip button redo (issue 3285, skipClean, PR 3298): design, gate picture traps
-- [save-wait](save-wait.md): loading screen covers the join until the save loads (issue 3547, saveWait, PR 3549): cause, limit, gate trap
-- [save-creep](save-creep.md): loading screen stuck on 90% (issue 3718, saveCreep, PR 3728): session lock wait cause, creep fix, dev test
-- [take-button](take-button.md): steady Take button on the screen (issue 3296, takeButton, PR 3310): design, limits, traps
-- [index-legend](index-legend.md): Index rarity legend and card popout (issue 3284, indexLegend): Derek's call, design, traps
-- [leave-sell](leave-sell.md): big leave screen (issue 3299, leaveSell, PR 3314): Roblox's menu covers a phone, design, traps
-- [rinse-now-photo-stay](rinse-now-photo-stay.md): playtester fixes (issue 3305, PR 3320): slow rinse start (rinseNow), cat gone after photo (photoStay), capture frame method
-- [stands-walk-up](stands-walk-up.md): town stands not opening on walk-up (issue 3309, ringDoorCat, PR 3321): cause, harness method, live switch step
-- [stands-aside](stands-aside.md): advent board and feedback mailbox off the spa walks (issue 3307, standsAside): why, placement limits
-- [ring-front](ring-front.md): town stand rings in front of each stand, picture in the middle (issue 3527, ringFront, PR 3533): cause, spacing, next step
-- [ring-back](ring-back.md): town stand rings pulled off the tan road round the fountain (issue 3598, ringBack, PR 3610): limits, Gift numbers
-- [free-pet-stand](free-pet-stand.md): free pet stand rework (issues 3592, 3599, 3600; freePetOpen, freePetCard, freePetStand): ring cause, card, new model, pet show, ringBack follow-up
-- [free-pet-solo](free-pet-solo.md): free pet stand shows only the group gift crate, then the playtime crate, no tabs (issue 3765, freePetSolo, PR 3791)
-- [town-gifts](town-gifts.md): town gift reveal ending (issue 3303, giftReveal) and gifts that would not open (issue 3304, giftNoWait): causes, traps
-- [gift-clear](gift-clear.md): Ideas Board stop also opened a town gift card: gifts spawn 20 studs clear of stands (issue 3628, giftClear, PR 3634)
-- [first-gift](first-gift.md): first town gift is a crate or better (issue 3312, giftFirst, PR 3395): design, limits, traps
-- [window-steady](window-steady.md): open windows resizing or flashing on tabs (issues 3280, 3322; windowSteady, tabFade): causes, gate traps
-- [daily-card](daily-card.md): Daily card look, no build skip gifts, advent oldest door first (issues 3287 to 3289, PR 3339): picks, open question, traps
-- [odds-soft](odds-soft.md): Daily card "%" odds badge smaller, white and pink (issue 3505, oddsSoft, PR 3524): tap area trap under a window UIScale
-- [advent-look](advent-look.md): advent doors varied and bigger (issue 3506, adventLook, PR 3534): coin heaps, colours, column layout, traps
-- [advent-snappy](advent-snappy.md): advent door opens at once on tap (issue 3578, adventSnappy) and prizes hidden until opened (issue 3579, adventHidden), PR 3618
-- [advent-today](advent-today.md): only today's advent door claimable, by the Eastern date (issue 3802, adventToday, PR 3811)
-- [empty-doors](empty-doors.md): empty spa look (issue 3317, emptyDoors, PR 3338): shut doors and Empty sign in place of the signpost, traps
-- [board-read](board-read.md): readable What's new board (issue 3315, boardRead): Derek's ask, design, update file fields, traps
-- [town-boards](town-boards.md): leaderboard rows tidy (issue 3306, boardTidy) and Top Players playtime board (issue 3319, playBoard, PR 3342): causes, design, traps
-- [reset-anyone](reset-anyone.md): Reset save row at the bottom right of Settings for every player, two-tap red confirm, Robux buys kept (issue 3783, resetAnyone, PR 3821)
-- [sure-button](sure-button.md): clean confirm button (issue 3283, sureClean) and clear red can't afford buttons (issue 3372, shortRed), PR 3431: causes, design, traps
-- [ink-every](ink-every.md): green on green "Nice!" on the pet reveal (issue 3517, inkEvery, PR 3526): gradient tints button text, fix, traps
-- [sleep-still](sleep-still.md): sleep Z's on carried or hidden crate cats (issue 3279, sleepStill, PR 3357): causes, limits
-- [z-rest](z-rest.md): Z's on resting cats only, never in crates; dozing hotel guests get them (issue 3698, zRest, PR 3703)
-- [minigame-polish](minigame-polish.md): wash minigame polish 2026-12-16 (PR 3360): clawPick, clawTap, clipStay, bowShow, dryHold, perfumeNear, photoTap: causes, follow-ups, traps
-- [bow-point](bow-point.md): bow rim hidden by the wash screen as clutter (bowPoint), dryer and perfume both sides (toolSides), dryer bar badge (dryBadge); issue 3736, PR 3749
-- [every-tip](every-tip.md): show-how tip on every wash step, first time and after 2 s idle (issue 3502, everyTip, PR 3545): audit gaps, gate traps
-- [claw-nails](claw-nails.md): waiting claws drawn as real nails, yellow next claw kept (issue 3498, clawNails, PR 3514)
-- [wait-idles](wait-idles.md): seated waiting owners each play their own idle mix, phone, doze, music (issue 3494, waitIdles, PR 3522)
-- [door-leave](door-leave.md): waiting owners stand up, walk out the front door and fade, not through the wall (issue 3739, doorLeave, PR 3763)
-- [dry-slow](dry-slow.md): slower, more satisfying blow dry (issue 3495, drySlow, PR 3508): numbers, what it adds, traps
-- [goal-card-claim](goal-card-claim.md): recap Claim! button, goals that pay by themselves, filled goal card (issues 3333 to 3335, PR 3367): Derek's calls, design, traps
-- [goal-end](goal-end.md): goal card gone after the fixed goals (goalEnd), round bar fills (barRound, UI/RoundFill), hire step arrow (hireLead), quiet Take the cat (takeQuiet), done goal closes its window (doneClose); PRs 3795, 3805, 3815
-- [goal-edge](goal-edge.md): goal card right edge lined up with the coin pill on every screen (issue 3531, goalEdge): cause, gate scene
-- [cat-bubbles](cat-bubbles.md): cat face bubbles all over the spa, sized by distance (issue 3286, tagAlways, PR 3374): numbers, limits
-- [star-only](star-only.md): special visitor star and first time red mark in place of arrival pop ups (issue 3281, starOnly, PR 3380): Derek's call, design, limits
-- [scrub-spot](scrub-spot.md): scrub clears only the patch touched (issue 3347, scrubSpot): Derek's call, cause, numbers, what was kept
-- [go-tub](go-tub.md): Go's arrow moves to the tub after any cat pick up (issue 3318, goTub, PR 3397): cause, design, open reading
-- [settings-edges](settings-edges.md): Settings rows cut at the sides on phones, Songs row on PC, Profile tab photo (issue 3278, settingsEdges, PR 3401): causes, gate blind spot
-- [foam-wrap](foam-wrap.md): tub look fixes (PR 3404): foam all over the cat (issue 3336, foamWrap), short fussy cat moment (3337, fussyCalm), "Hidden mark!" as a pop (3390, markPop): causes, traps
-- [soft-marks](soft-marks.md): world "!" over town gifts and stands only outside the spa, small and calm (issue 3301, softMarks, PR 3444): Derek's call, sizes, full check trap
-- [looks-fill](looks-fill.md): Looks grid cut off with blank space under it (issue 3516, looksFill, PR 3532): MoreBelow lists windowBig could not grow
-- [looks-easy](looks-easy.md): Looks window easier to navigate after Cat-Cafe's decor menu: action pills, status line, All and Mine chips (issue 3602, looksEasy, PR 3612)
-- [looks-swap](looks-swap.md): Looks tab lag (issue 3723, looksSwap, PR 3799) and Spa decor moved to Upgrades (3724, spaDecorTab)
-- [wear-slots](wear-slots.md): one look per slot, spa decor parts and pets' hat plus collar together (issue 3768, wearSlots, PR 3827)
-- [room-edge](room-edge.md): Pets window off screen on big screens (issue 3351, roomEdge, PR 3458): finding, fix, local 1805 x 1002 gate size
-- [menu-layouts](menu-layouts.md): menus laid out like Derek's reference pictures (issue 3557, PR 3560): menuFrame, shopCards, questRows, picks, traps
-- [gate-order-leaks](gate-order-leaks.md): UI gate order leaks (issue 3561, PR 3562): tallTuck, groupRoom, RewardsOne forget, menuFrame off; bisect and probe method
-- [claim-all-top](claim-all-top.md): Index Claim all at the top right, not its own row (issue 3597, claimAllTop, PR 3611)
-- [fuse-all](fuse-all.md): Pets window Fuse all with an in-window confirm, fusable pets first (issue 3519, fuseAll, PR 3537)
-- [pet-fit](pet-fit.md): bigger Pets circles with each pet whole inside (issue 3511, petFit, PR 3536): cause, ids still to upload
-- [rarity-ladder](rarity-ladder.md): Legendary pets best, each rarity beats the one below (issue 3761, rarityLadder) and Equip best always ready (3773, bestAlways), PR 3772
-- [epic-lilac](epic-lilac.md): Epic pet circles lilac, not pink, under the warm theme (issue 3583, epicLilac, PR 3589): cause, WarmKeep tag
-- [quest-tint](quest-tint.md): Quests rows soft blush, not white, on the pink window (issue 3591, questTint, PR 3606)
-- [quest-claim-row](quest-claim-row.md): Quests Claim all in the tab row, Quests "!", close rows, 5 dailies, full Awards on join (issues 3780, 3790, PR 3817)
-- [expedition-desk](expedition-desk.md): hotel Expedition check-in desk, sign, half ring, "!", real back windows, door leaf gone (issues 3573 to 3575, expeditionDesk, PR 3603)
-- [expedition-board](expedition-board.md): Expedition Desk window rework like mobile expedition boards, honest bow reward (issues 3571, 3572, expeditionBoard): design, traps
-- [event-clear](event-clear.md): clear Winter Bells and Snow Globe windows, every piece says what it is (issue 3587, eventClear); clarity check in ui-review section 11
-- [paw-less](paw-less.md): pink paw only for expedition difficulty, CatPass points are pass stars (issue 3777, pawLess, PR 3786)
-- [crate-flow](crate-flow.md): cat crate roll laggy start, double pet pop after landing, roll sounds, rarer pet effects (issue 3741, crateFlow)
-- [winter-bells-asks](winter-bells-asks.md): Winter Bells asks 2026-12-21 (PR 3782): giftGreen, snowNoCap, globeGift, globeTidy, rollAnywhere
-- [globe-open](globe-open.md): Snow Globe opening pop-up, each item shown big with kind and new or shards, x10 summary (issue 3588, globeOpen, PR 3617)
-- [sky-slow](sky-slow.md): spa to town day and night change over 10 s, not 3 (issue 3605, skySlow): cause, next steps
-- [treats-tidy](treats-tidy.md): 7 day treats board present inside the wall and pink stamp squares (issue 3726, treatsTidy, PR 3733)
-- [heart-gone](heart-gone.md): stray heart on cats' faces while washing, fussy heart and hidden heart mark (issue 3675, heartGone, PR 3676)
-- [hotel-life](hotel-life.md): hotel guests walk on legs and do varied things, tunnel, tree, bowl (issue 3688, hotelLife, PR 3693): causes, picks
-- [first-loud](first-loud.md): louder first Suds scrub, first goal "Wash 4 cats" opening 1 / 4 (issue 3684, firstLoud, PR 3694); gate --scene trap
-- [wall-fill](wall-fill.md): back wall mint patch from the walled-in VIP doorway (issue 3665, wallFill, PR 3667)
-- [paper-behind](paper-behind.md): pattern wallpapers full height and even, behind wall decor (issue 3745, paperBehind, PR 3758)
-- [tip-lip](tip-lip.md): "Open the box" tip pill dark lip too big on phones (tipLip) and E key on phone prompts (touchKey), issue 3742, PR 3779
-- [home-far](home-far.md): back to spa button: the map Home button as a "Spa" pill, only past 30 studs from the spa (issue 3767, homeFar, PR 3789)
-- [counter-jump](counter-jump.md): jump onto and over the spa counter, invisible barrier boxes let players through (issue 3771, counterJump, PR 3781)
-- [wall-flags](wall-flags.md): spa side wall pennant strings removed, they clash with looks (issue 3700, PR 3705)
-- [spa-lawns](spa-lawns.md): spa side lawn banks removed, empty spa back doorways closed (issue 3727, emptyWalls, PR 3740); roof ask open
-- [list-off](list-off.md): Roblox's own player list off on join, it covered the top right buttons (issue 3746, listOff, PR 3756)
-- [helper-back](helper-back.md): helper tubs back along the back wall, helperRow off on dev (issue 3730, PR 3738); live off needs Derek's word
-- [tub-now](tub-now.md): tub look upgrades instant (tubNow), no construction in wash view (washNoSite), Supplies "Using", Build rows at top (buildTop); issues 3729, 3764, PR 3747
-- [spa-shell](spa-shell.md): walk-in spa 16 stud ceiling (plot.INSIDE_WALL_H), hotel as lower annex, banks, no back hedge, sand forecourt (issues 3607, 3608, PR 3616)
-- [build-scene](build-scene.md): ready build ghost, builder finish cutscene, Spa Level outside scene (issues 3329, 3425; buildScene, spaLevelScene, PR 3465): root cause, limits, traps
-- [builder-scene-fixes](builder-scene-fixes.md): builder finish scene walk, ground, site fit, clear camera, move on (issue 3725; sceneWalk, siteFit, builderGround, sceneClear, builderMove; PR 3744)
-- [pass-open-smooth](pass-open-smooth.md): CatPass still laggy on first open after passOpenFast (issue 3520, passOpenSmooth): cause, lazy column fill, gate traps
-- [pass-keep](pass-keep.md): CatPass laggy on open a 3rd time (issue 3601, passKeep, PR 3615): full rebuild per open, wandering grow, kept columns
-- [pass-steady](pass-steady.md): CatPass shake and late pictures from the Shop, the real pop-redraw cause (issue 3762, passSteady) and hammer decor tiles (passPageOwn), PR 3794
-- [wear-pictures](wear-pictures.md): CatPass Outfits and themes tiles drew cat head and hammer stand-ins; pictures existed, Christmas Pass broke the lookup (issue 3778, wearPictures, PR 3796)
-- [shop-trim](shop-trim.md): Shop without Boosts and Crates tabs, boosts on Passes (issue 3580, shopTrim, PR 3586), devstate gate trap
-- [stall-stock](stall-stock.md): Travelling Stall 5 minute stock (stallStock, 3576) and held Decor Crates (decorCrates, 3582), PR 3604: picks, prices, gate traps
-- [starter-hero](starter-hero.md): Shop Featured Starter Pack card shows its items as pictures and "Save N Robux" on the button (issue 3803, starterHero)
-- [stall-trim](stall-trim.md): Travelling Stall cards trimmed, Odds button, honest kit "% off!", prices in line (issue 3757, stallTrim)
-- [shelf-ready](shelf-ready.md): Crates window pictures popping in on open (issue 3584, shelfReady, PR 3609): warm while Pets open, cover until loaded
-- [shelf-show](shelf-show.md): Crates window blank for a second on open, the shelfReady cover on every open (issue 3722, shelfShow, PR 3731)
-- [window-checks](window-checks.md): UI gate loadsin and emptyspace checks (issue 3594): cold pictures, allow list, traps
-- [window-preload](window-preload.md): window pictures preloaded after join (issue 3649, windowPreload, PR 3660); gate never set LiveFlagsRead so join preload read cold
-- [room-fill](room-fill.md): windows fill their room, emptyspace gate check gated at dev sizes (issue 3646, roomFill, PR 3661): helper, allow list, traps
-- [tab-fill](tab-fill.md): Rewards tabs fill their shared frame, no blank under Daily or beside Gifts (issue 3595, tabFill, PR 3625): cause, traps
-- [tab-room](tab-room.md): Advent card in the notch at notchdev (issue 3474, tabRoom, PR 3477): tab group width from a hidden Daily card, traps
-- [pad-room](pad-room.md): Settings in the notch with a gamepad at notchdev (issue 3679, padRoom, PR 3680): gamepad width capped at the room
-- [preroll-ads](preroll-ads.md): Roblox pre-roll video ads on load, Feb 15 2027 join fix deadline, issue 3470 (adHold), earnings read mid January
-- [street-count-customers](street-count-customers.md): street count builds device-built customers from records (issue 3653, PR 3654); expect the parts total to jump
-- [street-budget](street-budget.md): street parts vs the 8,000 budget: history (winter layer since 12-10), cord trim (issue 3652), report step trap (3644)
-- [favourite-squish](favourite-squish.md): squished picture in Roblox's favourite pop-up is the first 16:9 store thumbnail, not the icon (issue 3792)
-- [live-notifications](live-notifications.md): live notification key and strings made 2026-12-15, bellReal, notifyReal, what the next live publish must show
-- Derek 2026-12-16 9:37 AM (replaces 12-15 Fable call): on pace to hit usage 2 days early. Do NOT start threads on Fable unless Derek names Fable for that task. Use the per-area models (library coordinator/CONTEXT.md), lighter ones for simple work.
-- Derek 2026-12-16 9:38 AM: finish all open issues, THEN one live push (issue 3254, standing OK). Live can go without updates for a while.
-- Store title (Derek 2026-12-16): keep "[NEW] Clean a Cat" exactly. Search words go in the description only, never the title. Derek 2026-12-18: never change the store title for now, not even for events; only event names change.
-- Socials (2026-12-08): Derek rebrands the old Catch a Cat Cafe YouTube, TikTok and Instagram to Clean a Cat (same Buffer, free plan: 3 channels, 10 scheduled posts). One shared profile picture. Game link placeholder is the live place page until public; update then.
-- Derek 2026-12-17 9:23 AM: Studio testing on the PC allowed again (lifts 12-11 STOP), run whenever. Live has no real players yet, so push to live without waiting on Studio checks.
-- Derek 2026-12-17 9:26 AM: routine upkeep (nightly check failures, vault nightly update and similar) runs from the repo guide steps with no new issue each time and no oversight.
-- Derek 2026-12-18 2:34 PM: when he asks for generated images (store page detail images, ads), ask him first which to use: Claude or Gemini Flow. Flow tool: private repo derekburnz/gemini-connector (MCP on his PC, his plan, no API billing; issues 3486, 3487).
-- Derek 2026-12-20 6:08 AM: OK for all; auto merge every PR that passes Review-QA (any thread may arm). Finish all open issues with our own recommendations while he sleeps.
-- Derek 2026-12-20 8:04 AM: PC permission prompts (screen control, Remote Control) should offer "Always allow" so he isn't asked again.
-- Derek 2026-12-20 9:08 AM: stop doing tasks inside Sync-Agent. Real work (video, Studio takes) gets its own task thread; Sync only files issues, copies memory, places.
-- Derek 2026-12-20 6:52 PM ET: ads will use plain plays (cheaper, for testing), not the Kids and Select goal. No need for threads to push early (rarely hits usage limits). Store video r20 approved, Derek submitting it.
-- Queued: issue 3682 (Derek's 3 video links) starts as a thread once the store video reshoot (3671) finishes on the PC.
-- Derek 2026-12-21 9:50 AM ET (bug hunt round, ~25 fixes in flight): once these issues are done, start a thread to update the What's new board (board-read.md) with them. Then live push and Studio sync as usual.
-- Derek 2026-12-21 10:21 AM ET: after all bug hunt issues merge, run a QA check of all menus and systems (ui-qa-pass.md, deep-qa-pass.md methods) before the What's new board update and live push.
+## Feature notes, one index page per area (open the page, then the note)
+- [area-wash](area-wash.md): wash loop, mud, tools, tips, wash camera, tub
+- [area-recap-goals-rewards](area-recap-goals-rewards.md): recap, goal card, quests, Rewards, daily, advent
+- [area-windows](area-windows.md): menus and tabs on every device, Looks, Index, Build, Settings, text, controller
+- [area-pets-crates](area-pets-crates.md): Pets window, fusing, buffs, crates and rolls
+- [area-shop-pass](area-shop-pass.md): Shop, packs, CatPass, Market, notifications, ads, videos, store page
+- [area-hud-join](area-hud-join.md): HUD, join and loading, arrows, marks, prompts
+- [area-world-town](area-world-town.md): spa building, town stands, town gifts, customers, part counts
+- [area-builds-hotel-events](area-builds-hotel-events.md): build scenes, builders, Cat Hotel, expeditions, Winter Bells
+- [area-qa-live](area-qa-live.md): QA passes, UI gate and its traps, live pushes
+
+## History only
+- Deleted 2026-12-22 (Derek's yes, issue 4073): queue-history-1 to 3, derek-calls, how-we-work. Their last text is in the repo's git history under library/memory/.

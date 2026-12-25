@@ -4,6 +4,7 @@ One row for each library file that moved or went, newest first, so an old path i
 
 | Date | Old path | Now |
 |---|---|---|
+| 2026-12-24 | `library/memory/derek-calls.md`, `how-we-work.md`, `queue-history-1.md` to `-3.md` | deleted, as in the project memory (issue 4073); his calls are in `library/memory/calls-latest.md` and the vault |
 | 2026-12-22 | `library/README.md` | `library/CLAUDE.md` (the map of `library/`) |
 | 2026-12-22 | `library/MEDIA.md` | `library/_shared/media.md` |
 | 2026-12-22 | `CHOICES.md` (repo root) | `library/_shared/choices.md` |
