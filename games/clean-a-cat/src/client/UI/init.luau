@@ -2164,6 +2164,11 @@ function UI.onShopUse(fn: (use: string) -> ())
 	ShopWindow.onUse(fn)
 end
 
+-- (shopTrack, issue 4610) which Shop tab shows and what is tapped there (ShopWindow.onTrack).
+function UI.onShopTrack(fn: (what: string, key: string?, how: string?) -> ())
+	ShopWindow.onTrack(fn)
+end
+
 -- Opens the Send feedback card fresh (Settings' button, and with feedbackStand the stand's prompt, issue 1766).
 function UI.openFeedback()
 	FeedbackCard.reset()

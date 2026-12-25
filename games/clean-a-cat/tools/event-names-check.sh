@@ -32,6 +32,12 @@ INDIRECT = {
     "`invite_{result}`": ["invite_" + r for r in read_list("shared/FriendViewRules.luau", "FriendViewRules.INVITE_RESULTS")],
     "name": client_events(),  # Telemetry.clientEvent and Telemetry.event's own definition
 }
+# Files that hand Telemetry.event itself to another module (no call to read here) -> the names that module sends.
+HANDED = {
+    "server/Services/ShopTrackService.luau": [
+        n for v in ("VISIT", "TAB", "TAP") for n in read_const("shared/ShopTrackRules.luau", "ShopTrackRules." + v)
+    ],
+}
 names, unknown = set(), []
 for path in sorted(src.joinpath("server").rglob("*.luau")):
     text = path.read_text()
@@ -51,6 +57,13 @@ for path in sorted(src.joinpath("server").rglob("*.luau")):
             names.update(got)
         else:
             unknown.append(f"{path.relative_to(src)}: {arg}")
+for path in sorted(src.joinpath("server").rglob("*.luau")):
+    code = re.sub(r"--.*", "", path.read_text())
+    if re.search(r"Telemetry\.event\b(?!\s*\()", code):
+        where = path.relative_to(src).as_posix()
+        if not HANDED.get(where):
+            unknown.append(f"{where}: Telemetry.event handed to another module; list its names in HANDED")
+        names.update(HANDED.get(where, []))
 # literals passed to Telemetry helpers that call Telemetry.event with a variable name
 for path in sorted(src.joinpath("server").rglob("*.luau")):
     for m in re.finditer(r"Telemetry\.(?:milestone|side|clientEvent)\(\s*[A-Za-z_.]+\s*,\s*\"([a-z0-9_]+)\"", path.read_text()):

@@ -26,7 +26,8 @@
 --   Sky.setSlow(on)               with on, a change between looks fades over SLOW_FADE_SECONDS (EffectsController)
 --   Sky.setStill(on)              with on (switch starsStill, issue 4581), a fade hides the stars and moon while the
 --                                 clock runs and brings them out once it stands still (EffectsController)
---   Sky.clockTarget(from, to)     pure: the ClockTime to ease to so the clock only runs forward (may be over 24)
+--   Sky.clockTarget(from, to)     pure: the ClockTime to ease to, 0 to 24: forward from day to midnight and on to day,
+--                                 back the short way when a fade is turned round halfway
 --   Sky.revert()                  puts back what apply changed and removes what it added
 --   Sky.setNight(on)              asks for the night look (on) or not; TownSky calls it as the player steps out of or
 --                                 into a spa, and the day look (if skyDraft is on) comes back by itself
@@ -258,9 +259,12 @@ local function stopFade()
 	table.clear(tweens)
 end
 
+-- Never past 24: Roblox stops the clock at 0 there, so a fade aimed at 38.5 left the spa in the dark (issue 4648).
 function Sky.clockTarget(from: number, to: number): number
-	local now = from % 24
-	return if to < now then to + 24 else to
+	if to == 0 and from % 24 >= 12 then
+		return 24
+	end
+	return to
 end
 
 local function set(target: Instance, values: { [string]: any }, remember: boolean)
