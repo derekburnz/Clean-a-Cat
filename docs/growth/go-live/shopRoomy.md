@@ -1,0 +1,1 @@
+- `shopRoomy` (the Shop has more room on phones and its info card stays on the screen, issue 4615): client only, needs `shopLook`. May go live with the next live push.

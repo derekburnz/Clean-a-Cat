@@ -85,6 +85,7 @@ export const LIMITS = {
   coverPic: 0.15, // share of a window's picture a word or button on top of it may hide (issue 2317)
   centre: 2, // px a window's middle may sit from the screen's middle, across (issue 2317)
   cardfit: 2, // px a window's card may run past the screen's bottom or up under the top bar (issue 2483)
+  outwindow: 3, // px a word or button may stick out of its window's card (issue 4615)
   pillMargin: 2, // px between an outlined word and the round end of its pill
   capHeight: 0.72, // a capital's height as a share of the text size (Fredoka One 0.70, Nunito 0.71)
   // (issue 3594) loadsin: what a window gains between the first frame it is drawn and half a second on
@@ -593,6 +594,27 @@ export function checkScene(profile, scene) {
     if (below > LIMITS.cardfit) add('cardfit', node, `the window runs ${px(below)} px past the screen's bottom`);
     const under = profile.inset - node.y;
     if (under > LIMITS.cardfit) add('cardfit', node, `the window starts ${px(under)} px up under Roblox's top bar`);
+  }
+
+  // (issue 4615) A card drawn over its window (the Shop's info card) keeps to the screen as the window does, and no
+  // word or button sticks out of its window's sides or foot (the X stands on the corner on purpose). What a list
+  // scrolls out of view is clipped and does not count.
+  const popups = shown.filter(({ node }) => /^HUD\/Root\/[^/]+\/Holder\/[^/]+\/Card$/.test(node.path) && !node.path.includes('/Holder/Card/'));
+  for (const { node } of popups) {
+    const below = node.y + node.h - H;
+    if (below > LIMITS.cardfit) add('cardfit', node, `the card runs ${px(below)} px past the screen's bottom`);
+    const under = profile.inset - node.y;
+    if (under > LIMITS.cardfit) add('cardfit', node, `the card starts ${px(under)} px up under Roblox's top bar`);
+  }
+  for (const { node: card } of [...cardShown, ...popups]) {
+    for (const { node, rect } of shown) {
+      if (!node.path.startsWith(card.path + '/') || !(node.press || node.text !== undefined)) continue;
+      if (/\/Close(\/|$)/.test(node.path)) continue;
+      const area = node.press ? rect : intersect(wordsRect(node), rect);
+      if (!area) continue;
+      const out = Math.max(card.x - area.x1, area.x2 - (card.x + card.w), area.y2 - (card.y + card.h));
+      if (out > LIMITS.outwindow) add('outwindow', node, `${px(out)} px outside its window${label(node)}`);
+    }
   }
 
   // pressables on top of each other in the same screen (one may steal the other's taps)
