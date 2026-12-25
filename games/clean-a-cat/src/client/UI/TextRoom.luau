@@ -23,6 +23,7 @@ TextRoom.FLAG = "bigTextMenus"
 local STEPS = 4 -- sizes tried between the player's size and the normal one
 local SETTLE = 0.15 -- seconds: a box that is still changing size (a window popping open) is looked at once it rests
 local EDGE = 6 -- real px a list of words keeps free in the button or card round it
+local SAME = 0.001 -- two TextSizes this close are the same one
 local MOST_LOOKS = 4 -- looks for a box size alone, until the words change: two boxes sized to each other never loop
 
 type Words = TextLabel -- or a TextButton: the same text properties
@@ -201,7 +202,8 @@ local function follow(piece: Instance)
 		table.insert(entry.links, signal:Connect(fn))
 	end
 	listen(words:GetPropertyChangedSignal("TextSize"), function()
-		if words.TextSize ~= entry.mine then
+		-- Roblox keeps TextSize as a 32 bit number: 12.6666 reads back a hair off what this module wrote
+		if math.abs(words.TextSize - entry.mine) > SAME then
 			-- the window's own write
 			entry.base, entry.mine, entry.looks = words.TextSize, words.TextSize, 0
 			lookSoon(words)

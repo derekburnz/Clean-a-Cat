@@ -120,6 +120,43 @@ return {
 				end
 			end,
 		},
+		{
+			"BigMenusNever",
+			function()
+				-- words that fit at no size stop at the normal one, and grow back when they get room
+				on({})
+				local scale = h.UIShim
+					.require("StarterPlayer.StarterPlayerScripts.Client.UI.Comfort")
+					.textScale()
+				local gui = game:GetService("Players").LocalPlayer
+					:FindFirstChildOfClass("PlayerGui")
+				column = Instance.new("Frame")
+				column.Name = "BigMenusNever"
+				column.Size = UDim2.fromOffset(300, 60)
+				column.Position = UDim2.fromOffset(20, 200)
+				column.Parent = gui:FindFirstChildOfClass("ScreenGui")
+				local line = Instance.new("TextLabel")
+				line.Size = UDim2.fromOffset(30, 20)
+				line.TextSize = 19
+				line.Text = "He's your spa cat now!"
+				line.Parent = column
+				for look = 1, 3 do
+					h.UIShim.advance(0.5)
+					line.Text = `He's your spa cat now{string.rep("!", look)}`
+				end
+				h.UIShim.advance(0.5)
+				if math.abs(line.TextSize - 19 / scale) > 0.01 then
+					error(
+						`BigMenusNever: size {line.TextSize} in a small box, not {19 / scale}, the normal size`
+					)
+				end
+				line.Size = UDim2.fromOffset(600, 60)
+				h.UIShim.advance(0.5)
+				if line.TextSize ~= 19 then
+					error(`BigMenusNever: size {line.TextSize} with room again, not 19`)
+				end
+			end,
+		},
 	},
 	close = function()
 		if column then
