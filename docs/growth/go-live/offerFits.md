@@ -1,0 +1,1 @@
+- `offerFits` (issue 4583): the "2 builders" offer in the Build window ends inside the window on phones. Needs `busyOffer` and `buildTabs`. Live with the live push that carries it.

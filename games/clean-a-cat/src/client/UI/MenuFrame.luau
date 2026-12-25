@@ -40,6 +40,7 @@ local CREST = { "CrestIconL", "CrestIconR", "CrestLineL", "CrestLineR" }
 local OWN: { [string]: boolean } = {
 	Title = true,
 	Coins = true,
+	OpenAll = true, -- (crateOpenAll, issue 4589) the Crates window's button, left of the X as the coins are
 	CrestIconL = true,
 	CrestIconR = true,
 	CrestLineL = true,
@@ -196,7 +197,12 @@ function MenuFrame.place(w: Parts)
 		local width = band.AbsoluteSize.X / scale
 		local words = title.AbsoluteSize.X / scale
 		local right = width
-		for _, stop in { w.coins :: GuiObject, w.close :: GuiObject } do
+		local stops: { GuiObject } = { w.coins, w.close }
+		local button = band:FindFirstChild("OpenAll")
+		if button and button:IsA("GuiObject") then
+			table.insert(stops, button :: GuiObject)
+		end
+		for _, stop in stops do
 			if stop.Visible and stop.AbsoluteSize.X > 0 then
 				right = math.min(right, (stop.AbsolutePosition.X - band.AbsolutePosition.X) / scale)
 			end
