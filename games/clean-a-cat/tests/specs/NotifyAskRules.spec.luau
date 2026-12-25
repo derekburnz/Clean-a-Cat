@@ -152,6 +152,41 @@ return function()
 			)
 		end)
 
+		describe("askAfter3 (issue 4577)", function()
+			local function on(flag: string): boolean
+				return flag == NotifyAskRules.AFTER3_FLAG
+			end
+			local function off(_flag: string): boolean
+				return false
+			end
+
+			it("is a switch of its own, off by default", function()
+				expect(table.find(LiveFlags.KEYS, NotifyAskRules.AFTER3_FLAG)).to.be.ok()
+				expect(LiveFlags.OFF_BY_DEFAULT[NotifyAskRules.AFTER3_FLAG]).to.equal(true)
+			end)
+
+			it("holds an ask that is due at 1:00 until 3:00 of the visit", function()
+				expect(NotifyAskRules.dueEvent(60, false)).to.equal(true)
+				expect(NotifyAskRules.tooEarly(0, on)).to.equal(true)
+				expect(NotifyAskRules.tooEarly(60, on)).to.equal(true)
+				expect(NotifyAskRules.tooEarly(179, on)).to.equal(true)
+				expect(NotifyAskRules.tooEarly(0 / 0, on)).to.equal(true)
+				expect(NotifyAskRules.tooEarly(180, on)).to.equal(false)
+				expect(NotifyAskRules.tooEarly(4000, on)).to.equal(false)
+				expect(NotifyAskRules.tooEarly(0, off)).to.equal(false)
+			end)
+
+			it("waits while the group tile has only just come on screen", function()
+				expect(NotifyAskRules.TILE_GAP).to.equal(30)
+				expect(NotifyAskRules.tileWait(nil, on)).to.equal(0)
+				expect(NotifyAskRules.tileWait(0, on)).to.equal(30)
+				expect(NotifyAskRules.tileWait(20, on)).to.equal(10)
+				expect(NotifyAskRules.tileWait(30, on)).to.equal(0)
+				expect(NotifyAskRules.tileWait(900, on)).to.equal(0)
+				expect(NotifyAskRules.tileWait(0, off)).to.equal(0)
+			end)
+		end)
+
 		describe("eventAsk", function()
 			local function flags(on: { string }): (string) -> boolean
 				return function(flag: string): boolean
