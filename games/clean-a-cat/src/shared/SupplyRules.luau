@@ -323,6 +323,49 @@ function SupplyRules.give(save: Save, item: string, uses: number, big: boolean?)
 	return added, coins
 end
 
+-- Whether any use of `uses` (a Market kit's contents) fits under MAX.
+function SupplyRules.fits(save: Save, uses: { { item: string, uses: number } }): boolean
+	for _, entry in uses do
+		if
+			entry.uses > 0
+			and SupplyRules.isItem(entry.item)
+			and SupplyRules.count(save.supplies, entry.item) < SupplyRules.MAX
+		then
+			return true
+		end
+	end
+	return false
+end
+
+-- (issue 4357) A kit bought for `price` coins: the save takes what fits under MAX. What does not fit is paid back at
+-- its share of the price, not at its Shop worth: a kit is worth more than it costs, so its worth would pay a full
+-- shelf more than the price. Returns the uses added and the coins paid back, never more than `price`.
+function SupplyRules.giveBought(
+	save: Save,
+	uses: { { item: string, uses: number } },
+	price: number,
+	big: boolean?
+): (number, number)
+	local added, worth, over = 0, 0, 0
+	for _, entry in uses do
+		local info = SupplyRules.info(entry.item, big)
+		if info == nil then
+			continue
+		end
+		local held = SupplyRules.count(save.supplies, entry.item)
+		local fit = math.clamp(SupplyRules.MAX - held, 0, entry.uses)
+		if fit > 0 then
+			save.supplies[entry.item] = held + fit
+		end
+		added += fit
+		worth += entry.uses * info.worth
+		over += (entry.uses - fit) * info.worth
+	end
+	local coins = if worth > 0 then math.min(over, math.floor(price * over / worth)) else 0
+	save.coins += coins
+	return added, coins
+end
+
 -- The coins `item` adds to a hand wash that pays `total` before it (Bubble Shampoo), 0 for any other item.
 function SupplyRules.coinsExtra(total: number, item: string?): number
 	if item ~= SupplyRules.SHAMPOO or total ~= total or total <= 0 then

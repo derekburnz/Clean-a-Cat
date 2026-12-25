@@ -112,6 +112,65 @@ return function()
 		end)
 	end)
 
+	-- (issue 4357) a kit bought at the Market never pays back more than it cost
+	describe("SupplyRules.giveBought", function()
+		local TownStallRules = require(game:GetService("ReplicatedStorage").Shared.TownStallRules)
+		local kits: { any } = { TownStallRules.WASH_KIT_MORE }
+		for _, bundle in TownStallRules.BUNDLES do
+			table.insert(kits, bundle)
+		end
+		local price = TownStallRules.BUNDLE_PRICE
+
+		it("pays back no more than the kit's price, whatever is held", function()
+			for _, kit in kits do
+				for _, big in { false, true } do
+					for held = 0, SupplyRules.MAX do
+						local supplies: { [string]: number } = {}
+						for _, entry in kit.uses do
+							supplies[entry.item] = held
+						end
+						local save = saveWith(0, supplies)
+						local added, coins = SupplyRules.giveBought(save, kit.uses, price, big)
+						expect(coins <= price).to.equal(true)
+						expect(save.coins).to.equal(coins)
+						expect(added > 0).to.equal(held < SupplyRules.MAX)
+						for _, entry in kit.uses do
+							expect(save.supplies[entry.item]).to.equal(
+								math.min(held + entry.uses, SupplyRules.MAX)
+							)
+						end
+					end
+				end
+			end
+		end)
+
+		it("gives the whole kit and no coins when it fits", function()
+			for _, kit in kits do
+				local save = saveWith(7)
+				local added, coins = SupplyRules.giveBought(save, kit.uses, price, true)
+				local uses = 0
+				for _, entry in kit.uses do
+					uses += entry.uses
+				end
+				expect(added).to.equal(uses)
+				expect(coins).to.equal(0)
+				expect(save.coins).to.equal(7)
+			end
+		end)
+
+		it("fits while there is room for any of it, so a full shelf is not charged", function()
+			for _, kit in kits do
+				local supplies: { [string]: number } = {}
+				for _, entry in kit.uses do
+					supplies[entry.item] = SupplyRules.MAX
+				end
+				expect(SupplyRules.fits(saveWith(0, supplies), kit.uses)).to.equal(false)
+				supplies[kit.uses[1].item] = SupplyRules.MAX - 1
+				expect(SupplyRules.fits(saveWith(0, supplies), kit.uses)).to.equal(true)
+			end
+		end)
+	end)
+
 	describe("SupplyRules rewards", function()
 		it("names the four rewards Design set, each a known item", function()
 			expect(SupplyRules.REWARDS.dailyAll.item).to.equal("BubbleShampoo")
