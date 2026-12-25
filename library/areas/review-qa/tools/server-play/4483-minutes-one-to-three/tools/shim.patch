@@ -1,0 +1,12 @@
+diff --cc games/clean-a-cat/tools/cloudcheck/ui-shim.luau
+index 4a5705ed6,c3df9088b..000000000
+--- a/games/clean-a-cat/tools/cloudcheck/ui-shim.luau
++++ b/games/clean-a-cat/tools/cloudcheck/ui-shim.luau
+@@@ -1838,6 -1848,6 +1849,7 @@@ InstanceMT.__newindex = function(self, 
+  				local signals = eventSignals[above]
+  				if signals and signals.DescendantAdded then
+  					fire(signals.DescendantAdded, self)
+++					for _, below in self:GetDescendants() do fire(signals.DescendantAdded, below) end
+  				end
+  				above = state[above] and state[above].Parent
+  			end
