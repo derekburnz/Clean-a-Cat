@@ -47,6 +47,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
+local ArrowGateRules =
+	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ArrowGateRules"))
 local BoxPointRules =
 	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("BoxPointRules"))
 local LiveFlags = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LiveFlags"))
@@ -643,9 +645,16 @@ function OpeningScene.play(origin: CFrame, options: Options?): Handle
 		local frameNow, size = box:GetBoundingBox()
 		if LiveFlags.isOn(BoxPointRules.FLAG) then
 			local top = frameNow.Position.Y + size.Y / 2 - (over :: BasePart).Position.Y
-			pointer = BoxPointer.new(over :: BasePart, top, function()
-				tapped()
-			end)
+			pointer = BoxPointer.new(
+				over :: BasePart,
+				top,
+				ArrowGateRules.during(function(): boolean
+					return landed and opened == nil and not destroyed
+				end),
+				function()
+					tapped()
+				end
+			)
 			if pointer then
 				return
 			end

@@ -4,14 +4,18 @@
 -- only the box, so a tap on it does what a tap on the box does; for that it lives in the PlayerGui (a billboard in the
 -- world takes no tap). Effects/OpeningScene makes it as the box lands and destroys it as the box opens.
 --
---   BoxPointer.new(over, top, onTap) -> Pointer?   `over`: the box's part; `top`: studs from its middle to the box's top
+--   BoxPointer.new(over, top, why, onTap) -> Pointer?   `over`: the box's part; `top`: studs from its middle to the
+--                                                  box's top; `why`: can it be opened now, is it done
+--                                                  (switch arrowGate, ArrowGateRules)
 --   pointer.step(t, still)                         places it at scene time t
 --   pointer.destroy()
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local BoxPointRules =
-	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("BoxPointRules"))
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local ArrowGateRules = require(Shared:WaitForChild("ArrowGateRules"))
+local BoxPointRules = require(Shared:WaitForChild("BoxPointRules"))
+local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 
 local BoxPointer = {}
 
@@ -19,7 +23,12 @@ BoxPointer.NAME = "CleanACat_BoxPointer"
 
 export type Pointer = { step: (t: number, still: boolean) -> (), destroy: () -> () }
 
-function BoxPointer.new(over: BasePart, top: number, onTap: () -> ()): Pointer?
+function BoxPointer.new(
+	over: BasePart,
+	top: number,
+	why: ArrowGateRules.Why,
+	onTap: () -> ()
+): Pointer?
 	local playerGui = Players.LocalPlayer:FindFirstChildOfClass("PlayerGui")
 	if playerGui == nil then
 		return nil
@@ -64,8 +73,10 @@ function BoxPointer.new(over: BasePart, top: number, onTap: () -> ()): Pointer?
 		end
 	end)
 
+	local stays = ArrowGateRules.watch(why, LiveFlags.isOn)
 	local drawn = 0
 	local function step(t: number, still: boolean)
+		gui.Enabled = stays(os.clock())
 		local px = BoxPointRules.size((Kit.screenScale()))
 		if px ~= drawn then
 			drawn = px
