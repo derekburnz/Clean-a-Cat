@@ -1,9 +1,6 @@
 ---
 name: audio-pipeline
 description: "Use for any sound, music, ambience or volume task: sourcing and licenses, the audio gate, naming, uploads, SoundGroups, client playback, phone mix. Not for animation (animation-vfx). Engine API detail: the name-only skill roblox-audio."
-paths:
-  - "assets/clean-a-cat/audio/**"
-  - "games/clean-a-cat/src/client/Audio/**"
 ---
 
 # Audio pipeline (cue to file to Roblox asset to game)
