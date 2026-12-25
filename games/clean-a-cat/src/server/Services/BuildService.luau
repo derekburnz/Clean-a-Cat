@@ -52,6 +52,7 @@ local WalletService = require(script.Parent:WaitForChild("WalletService"))
 
 local FLAG = "builds"
 local SCENE_FLAG = "buildScene" -- (issue 3329) the client's ghost and finish scene (Effects/BuildScene)
+local CRATE_WALLS_FLAG = "crateWalls" -- (issue 4442) a wallpaper from a Decor Crate goes on the walls too
 
 local BuildService = {}
 
@@ -637,6 +638,9 @@ function BuildService.giveBuilt(player: Player, id: string): boolean
 	end
 	local save = DataService.get(player) :: any
 	save.stations[id] = true
+	if LiveFlags.isOn(CRATE_WALLS_FLAG) then
+		wearBuilt(player, id) -- (crateWalls, issue 4442) the Bubble Wallpaper goes on the walls, as when it is built
+	end
 	StationService.refresh(player)
 	send(player)
 	return true
