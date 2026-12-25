@@ -33,8 +33,19 @@ return function()
 				expect(Sky.clockTarget(14.5, 0)).to.equal(24)
 				expect(Sky.clockTarget(0, 14.5)).to.equal(14.5)
 				expect(Sky.clockTarget(24, 14.5)).to.equal(14.5)
-				expect(Sky.clockTarget(20, 14.5)).to.equal(38.5)
 			end
 		)
+
+		it("turned round halfway, runs back and never past midnight (issue 4648)", function()
+			expect(Sky.clockTarget(17.4, 14.5)).to.equal(14.5)
+			expect(Sky.clockTarget(20, 14.5)).to.equal(14.5)
+			expect(Sky.clockTarget(5, 0)).to.equal(0)
+			for from = 0, 23.5, 0.5 do
+				for _, look in { Sky.LOOK, Sky.SOFT, Sky.NIGHT, Sky.DUSK } do
+					local goal = Sky.clockTarget(from, look.lighting.ClockTime)
+					expect(goal >= 0 and goal <= 24).to.equal(true)
+				end
+			end
+		end)
 	end)
 end

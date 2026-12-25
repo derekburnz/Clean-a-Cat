@@ -4,6 +4,8 @@ This page only routes: what to read, and which area folder an issue goes to. `CL
 
 The old library repo `derekburnz/Clean-a-Cat-Library` is frozen since 2026-12-08: every library path is `library/...` here. The top of `library/` holds one page, `library/CLAUDE.md` (a short map), and folders (Derek, 2026-12-22, issue 4073).
 
+**New Claude plan or project, and the old one has stopped?** Read [library/coordinator/handoff.md](library/coordinator/handoff.md) first: what is in flight, what goes live next, what to connect.
+
 ## Read in this order, and nothing else
 1. This file.
 2. `library/_shared/rules.md`: rules every thread follows (owner, a task thread's life, GitHub and merging, prepush, switches, publish).

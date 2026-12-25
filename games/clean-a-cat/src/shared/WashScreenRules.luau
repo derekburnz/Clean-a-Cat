@@ -201,14 +201,16 @@ WashScreenRules.MAX_PITCH = 20 -- never steeper than this, even for a cat whose 
 WashScreenRules.FRONT_FILL = 0.35
 WashScreenRules.FRONT_DROP = 0.04
 
--- The camera's distance from a cat whose box is `boxHeight` tall, for a vertical field of view of `fov` degrees.
-function WashScreenRules.frontDistance(boxHeight: number, fov: number): number
-	return boxHeight / (WashScreenRules.FRONT_FILL * 2 * math.tan(math.rad(fov) / 2))
+-- The camera's distance from a cat whose box is `boxHeight` tall, for a vertical field of view of `fov` degrees. He
+-- fills FRONT_FILL of the screen's height, or `fill` (switch washNear, WashNearRules).
+function WashScreenRules.frontDistance(boxHeight: number, fov: number, fill: number?): number
+	return boxHeight / ((fill or WashScreenRules.FRONT_FILL) * 2 * math.tan(math.rad(fov) / 2))
 end
 
--- How far over the box's middle the camera looks, at `distance` with `fov`, so the cat sits FRONT_DROP lower.
-function WashScreenRules.frontLookUp(distance: number, fov: number): number
-	return WashScreenRules.FRONT_DROP * 2 * distance * math.tan(math.rad(fov) / 2)
+-- How far over the box's middle the camera looks, at `distance` with `fov`, so the cat sits FRONT_DROP (or `drop`)
+-- lower.
+function WashScreenRules.frontLookUp(distance: number, fov: number, drop: number?): number
+	return (drop or WashScreenRules.FRONT_DROP) * 2 * distance * math.tan(math.rad(fov) / 2)
 end
 
 -- Where the camera stands for a front view that looks at `look`: `distance` studs out along `facing` (flattened), at
