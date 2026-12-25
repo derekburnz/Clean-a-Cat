@@ -14,6 +14,7 @@
 -- button, the pity as a labelled bar card, the shard shop as a titled card of item tiles, and an odds page of white
 -- cards in dark ink, one per rarity (clearTop and the pieces after it).
 -- (globeKeep, issue 4287) the drawing is kept between opens, and new data builds again only the pieces that show it.
+-- (topScrolls, issue 4591) on a phone the top line is the list's first row and scrolls away (UI/TopScroll).
 --
 --   GachaWindow.build(root)       makes the window once and returns its layer
 --   GachaWindow.set(state)        the State below
@@ -37,6 +38,7 @@ local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
 local ShortLook = require(script.Parent:WaitForChild("ShortLook"))
 local SureButton = require(script.Parent:WaitForChild("SureButton"))
+local TopScroll = require(script.Parent:WaitForChild("TopScroll"))
 local Window = require(script.Parent:WaitForChild("Window"))
 
 local GachaWindow = {}
@@ -956,6 +958,7 @@ local function screenKey(s: Sizes, short: boolean, scale: number): string
 		shardFitOn(),
 		LiveFlags.isOn("rollNow"),
 		LiveFlags.isOn("barRound"),
+		TopScroll.on(short),
 		GachaViewRules.oddsHead(),
 	} :: { any })
 end
@@ -980,8 +983,9 @@ local function page(name: string, holder: Frame, gap: number): Frame
 end
 
 -- The scroll the rolls, pity, shards and results stand in, under the chances, so the window stays on a phone's
--- screen. Returns the frame its rows go into.
-local function bodyList(s: Sizes, parent: Instance): Frame
+-- screen. Returns the frame its rows go into. `topIn`: (topScrolls) the top line is a row of it, so the list takes
+-- that line's room as well.
+local function bodyList(s: Sizes, parent: Instance, topIn: boolean): Frame
 	local scroll = Instance.new("ScrollingFrame")
 	scroll.Name = "Body"
 	scroll.LayoutOrder = 2
@@ -991,7 +995,7 @@ local function bodyList(s: Sizes, parent: Instance): Frame
 	scroll.ScrollingDirection = Enum.ScrollingDirection.Y
 	scroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
 	scroll.CanvasSize = UDim2.new()
-	scroll.Size = UDim2.new(1, 0, 0, s.body)
+	scroll.Size = UDim2.new(1, 0, 0, s.body + (if topIn then s.button + PAGE_GAP else 0))
 	scroll.Parent = parent
 	local body = box("Inside", scroll)
 	body.AutomaticSize = Enum.AutomaticSize.Y
@@ -1012,7 +1016,7 @@ local function rollsStrip(s: Sizes, body: Instance): Frame
 end
 
 -- (globeKeep) The clear layout, each piece drawn again only when what it shows changed.
-local function keptRefresh(s: Sizes, c: typeof(CLEAR.full), holder: Frame)
+local function keptRefresh(s: Sizes, c: typeof(CLEAR.full), holder: Frame, topIn: boolean)
 	if oddsOpen then
 		local odds = page("OddsPage", holder, PAGE_GAP)
 		if odds:FindFirstChild("Odds") == nil then
@@ -1021,13 +1025,20 @@ local function keptRefresh(s: Sizes, c: typeof(CLEAR.full), holder: Frame)
 		return
 	end
 	local rollsPage = page("RollsPage", holder, PAGE_GAP)
-	part("Top", state.bells, rollsPage, function()
-		clearTop(s, rollsPage)
-	end)
+	if not topIn then
+		part("Top", state.bells, rollsPage, function()
+			clearTop(s, rollsPage)
+		end)
+	end
 	local scroll = rollsPage:FindFirstChild("Body")
 	local body: Frame = if scroll
 		then scroll:FindFirstChild("Inside") :: Frame
-		else bodyList(s, rollsPage)
+		else bodyList(s, rollsPage, topIn)
+	if topIn then
+		part("Top", state.bells, body, function()
+			clearTop(s, body)
+		end)
+	end
 	local rolls = (body:FindFirstChild("Rolls") :: Frame?) or rollsStrip(s, body)
 	local robux = anyRobux()
 	for index, roll in state.rolls do
@@ -1082,9 +1093,10 @@ function GachaWindow.refresh()
 	Window.fit(w, s.width, s.band, s.title, s.badge)
 	local clear = isClear()
 	local c = if short then CLEAR.short else CLEAR.full
+	local topIn = clear and TopScroll.on(short)
 	local key = if keepOn() then screenKey(s, short, scale) else nil
 	if key ~= nil and key == drawnKey then
-		keptRefresh(s, c, holder)
+		keptRefresh(s, c, holder, topIn)
 		return
 	end
 	drawnKey = key
@@ -1100,7 +1112,7 @@ function GachaWindow.refresh()
 		pad.PaddingLeft, pad.PaddingRight = UDim.new(0, s.pad), UDim.new(0, s.pad)
 	end
 	if key ~= nil then
-		keptRefresh(s, c, holder)
+		keptRefresh(s, c, holder, topIn)
 		return
 	end
 	if oddsOpen then
@@ -1111,12 +1123,15 @@ function GachaWindow.refresh()
 		end
 		return
 	end
-	if clear then
-		clearTop(s, holder)
-	else
+	if not clear then
 		chipsRow(s, holder)
+	elseif not topIn then
+		clearTop(s, holder)
 	end
-	local body = bodyList(s, holder)
+	local body = bodyList(s, holder, topIn)
+	if topIn then
+		clearTop(s, body)
+	end
 	local rolls = rollsStrip(s, body)
 	for index, roll in state.rolls do
 		rollCard(roll, s, rolls, index)
