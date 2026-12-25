@@ -38,6 +38,15 @@
 -- take a little more film (LOW_LEVEL: 42% and 47% at the paws, from 34% and 42%), still under level 3's 50%, so the
 -- order stays 1 < 2 < 3 < 4. The main fix is DirtRules.LOW_PIECES (more mud patches on those levels); the film is
 -- kept light so the coat never reads as dyed.
+--
+-- (switch trueBrown, issue 4628; Derek 2026-12-25: "Sometimes the dirt brown looks like murky brown grayish instead of
+-- actual brown.") the drab and dust shades that pale and dark fur took are nearly grey, on the mud pieces and in the
+-- film, and brown mixed into grey or blue fur turns grey. With the switch on every mud piece wears a true brown
+-- (PIECE_BROWN, by the shade it was built in), and the film (filmed) pulls toward a warm brown: all the way on warm
+-- fur, less on white fur and never greyer than a warm tan, and least on every other coat, which keeps its own
+-- colour so the patches carry the dirt. Look sheet: library/areas/motion-fx/tools/true_brown_sheet.py (same numbers).
+--   GrimeCoat.pieceBrown(color) -> Color3?              pure: the true brown for a mud piece's built shade, else nil
+--   GrimeCoat.filmed(dry, amount, filthy, brown) -> Color3  pure: fur `dry` under its whole film, `brown` the switch
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
@@ -77,6 +86,25 @@ GrimeCoat.FILTHY_MOST = 0.85
 GrimeCoat.FILTHY_MUD = Color3.fromHex("3F2E20")
 GrimeCoat.FILTHY_DRAB = Color3.fromHex("54493A")
 GrimeCoat.FILTHY_DARK_STRENGTH = 0.85
+-- (trueBrown) each shade the mud pieces are built in (palette.py mud, mud_wet, mud_drab, mud_drab_wet, mud_dust_wet) and
+-- the true brown it wears instead; the wet shades stay the lighter ones, and dark fur keeps the lightest
+GrimeCoat.BROWN_FLAG = "trueBrown"
+GrimeCoat.PIECE_BROWN = table.freeze({
+	table.freeze({ from = Color3.fromHex("5A4632"), to = Color3.fromHex("5E3D20") }),
+	table.freeze({ from = Color3.fromHex("735A43"), to = Color3.fromHex("764E2A") }),
+	table.freeze({ from = Color3.fromHex("6B6252"), to = Color3.fromHex("6B4626") }),
+	table.freeze({ from = Color3.fromHex("7E735F"), to = Color3.fromHex("7D5631") }),
+	table.freeze({ from = Color3.fromHex("877B6A"), to = Color3.fromHex("7A5432") }),
+}) :: { { from: Color3, to: Color3 } }
+GrimeCoat.BROWN_FILM = Color3.fromHex("7A4C22")
+GrimeCoat.BROWN_FILTHY = Color3.fromHex("55351A")
+GrimeCoat.BROWN_DARK = Color3.fromHex("7A5432") -- on dark fur
+GrimeCoat.WARM_FUR = 0.12 -- fur this much redder than it is blue is warm
+GrimeCoat.WHITE_FUR = 0.09 -- pale fur less saturated than this is white; pale mint or lilac keeps its own colour
+GrimeCoat.PALE_LESS = 0.7 -- white fur takes this much of the film
+GrimeCoat.COOL_LESS = 0.45 -- grey, blue, black, mint and lilac fur this much
+GrimeCoat.TAN = 0.28 -- white and warm fur under the film is at least this saturated ...
+GrimeCoat.TAN_AT = 0.35 -- ... from this much film on, less under less film
 GrimeCoat.SKIP_DARK = 0.12 -- parts darker than this (pupils, noses) keep their colour
 
 GrimeCoat.FADE_SECONDS = 0.35 -- the tub cat's film eases to each new share over this
@@ -159,6 +187,72 @@ function GrimeCoat.mix(dry: Color3, amount: number, filthy: boolean?): Color3
 	end
 	local mud, strength = GrimeCoat.target(dry, filthy)
 	return dry:Lerp(mud, math.clamp(amount * strength, 0, 1))
+end
+
+function GrimeCoat.pieceBrown(color: Color3): Color3?
+	for _, pair in GrimeCoat.PIECE_BROWN do
+		local from = pair.from
+		if
+			math.abs(from.R - color.R) < 0.006
+			and math.abs(from.G - color.G) < 0.006
+			and math.abs(from.B - color.B) < 0.006
+		then
+			return pair.to
+		end
+	end
+	return nil
+end
+
+function GrimeCoat.filmed(dry: Color3, amount: number, filthy: boolean?, brown: boolean?): Color3
+	if amount <= 0 or not brown then
+		return GrimeCoat.mix(dry, amount, filthy)
+	end
+	local _, strength = GrimeCoat.target(dry, filthy)
+	local lum = luminance(dry)
+	local mud = if lum < GrimeCoat.DARK
+		then GrimeCoat.BROWN_DARK
+		elseif filthy then GrimeCoat.BROWN_FILTHY
+		else GrimeCoat.BROWN_FILM
+	local warm = dry.R - dry.B > GrimeCoat.WARM_FUR
+	local _, own = dry:ToHSV()
+	local pale = lum > GrimeCoat.PALE and own < GrimeCoat.WHITE_FUR
+	local share = amount * strength
+	if not warm then
+		share *= if pale then GrimeCoat.PALE_LESS else GrimeCoat.COOL_LESS
+	end
+	local out = dry:Lerp(mud, math.clamp(share, 0, 1))
+	if warm or pale then
+		local _, saturation, value = out:ToHSV()
+		local least = GrimeCoat.TAN * math.min(1, share / GrimeCoat.TAN_AT)
+		if saturation < least then
+			local hue = mud:ToHSV()
+			return Color3.fromHSV(hue, least, value)
+		end
+	end
+	return out
+end
+
+local function brownOn(): boolean
+	return LiveFlags.isOn(GrimeCoat.BROWN_FLAG)
+end
+
+-- (trueBrown) every mud piece of `model`, cakes and drips too, from its built shade to its true brown. Only a built
+-- shade changes, so a second pass does nothing.
+local function paintMud(model: Model)
+	for _, piece in model:GetDescendants() do
+		if not piece:IsA("Model") or not string.find(piece.Name, "_Mud%d+$") then
+			continue
+		end
+		for _, part in piece:GetDescendants() do
+			if part:IsA("BasePart") then
+				local block = part :: BasePart
+				local to = GrimeCoat.pieceBrown(block.Color)
+				if to then
+					block.Color = to
+				end
+			end
+		end
+	end
 end
 
 local function filthyAt(level: number): boolean
@@ -276,9 +370,16 @@ end
 
 local function write(coat: Coat, share: number)
 	local filthy = filthyAt(coat.level)
+	local brown = brownOn()
 	for part, dry in coat.dry do
-		if part.Parent then
-			part.Color = GrimeCoat.mix(dry, (coat.share[part] or 0) * share, filthy)
+		if not part.Parent then
+			continue
+		end
+		local amount = coat.share[part] or 0
+		if brown then
+			part.Color = dry:Lerp(GrimeCoat.filmed(dry, amount, filthy, true), share)
+		else
+			part.Color = GrimeCoat.mix(dry, amount * share, filthy)
 		end
 	end
 end
@@ -301,7 +402,14 @@ local function giveTub(model: Model, coat: { [BasePart]: Color3 })
 	local filthy = filthyAt(level)
 	local amounts = measure(model, level, coat)
 	local targets: { [BasePart]: Color3 } = {}
+	local brown = brownOn()
 	for part, amount in amounts do
+		if brown then
+			-- the film's own colour is the target, so it fades straight from there to the clean fur
+			targets[part] = GrimeCoat.filmed(coat[part], amount, filthy, true)
+			amounts[part] = 1
+			continue
+		end
 		local mud, strength = GrimeCoat.target(coat[part], filthy)
 		targets[part] = mud
 		amounts[part] = amount * strength
@@ -431,7 +539,13 @@ local function consider(item: Instance)
 	local model = item :: Model
 	-- deferred: a copy is trimmed and handed to BrushShine in the same frame it is parented
 	task.defer(function()
-		if LiveFlags.isOn(GrimeCoat.FLAG) and model.Parent then
+		if model.Parent == nil then
+			return
+		end
+		if brownOn() then
+			paintMud(model)
+		end
+		if LiveFlags.isOn(GrimeCoat.FLAG) then
 			track(model)
 		end
 	end)

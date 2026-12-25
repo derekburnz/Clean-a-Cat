@@ -567,6 +567,12 @@ function UI.init()
 			UI.open("CatPass")
 		end
 	end)
+	-- (passPitch, issue 4616) that page's pictures load as the Shop opens, never at the join
+	windows.Shop:GetPropertyChangedSignal("Visible"):Connect(function()
+		if windows.Shop.Visible then
+			sales.preload()
+		end
+	end)
 	windows.Starter = StarterWindow.build(root) -- the Spa Starter Pack (switch starterPack with passes, issue 519)
 	windows.Gift = GiftCard.build(root) -- the gift stand's free pet (switch giftStand with pets, issue 521)
 	-- the play gifts card from its HUD button (switch playGifts, issue 2157; PlayGiftController opens it)
@@ -2869,6 +2875,9 @@ end
 function UI.toast(text: string, kind: ("info" | "warning")?, icon: string?)
 	if toastLabel == nil then
 		return
+	end
+	if require(Shared:WaitForChild("QuestQuietRules")).drops(text, LiveFlags.isOn) then
+		return -- (questQuiet, issue 4635) a finished quest says so on its card and in the Quests window only
 	end
 	table.insert(toastQueue, { text = text, kind = kind, icon = icon })
 	while #toastQueue > TOAST_QUEUE do

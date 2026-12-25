@@ -17,6 +17,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local LiveFlags = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LiveFlags"))
 local LookOnce = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LookOnce"))
+local Settle = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Settle"))
 
 local Comfort = require(script.Parent:WaitForChild("Comfort"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
@@ -285,16 +286,22 @@ local function follow(piece: Instance)
 		entry.looks = 0
 		lookSoon(words)
 	end)
-	listen(words:GetPropertyChangedSignal("AbsoluteSize"), function()
-		if words.AbsoluteSize ~= entry.box and entry.looks < MOST_LOOKS then
-			if not later[words] then
-				-- one look for every change before it: a window that pops open changes the box on each frame, which
-				-- used up the looks before it stood still
-				entry.looks += 1
+	-- (settleLoop, issue 4659) reading AbsoluteSize lays the words out again, which can call this inside itself
+	listen(
+		words:GetPropertyChangedSignal("AbsoluteSize"),
+		Settle.wrap(function()
+			if words.AbsoluteSize ~= entry.box and entry.looks < MOST_LOOKS then
+				if not later[words] then
+					-- one look for every change before it: a window that pops open changes the box on each frame, which
+					-- used up the looks before it stood still
+					entry.looks += 1
+				end
+				lookLater(words)
 			end
-			lookLater(words)
-		end
-	end)
+		end, function(): boolean
+			return LiveFlags.isOn(Settle.FLAG)
+		end)
+	)
 	listen(words.Destroying, function()
 		forget(words)
 	end)

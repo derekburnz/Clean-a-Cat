@@ -139,7 +139,7 @@ def painted(parts, theme):
     return parts
 
 
-def spa(pack, path, size, samples):
+def spa(pack, path, size, samples, turn=-20):
     pet, pieces, theme, _, _ = PACKS[pack]
     out = ("_Barrier", "_Roof", "_Canopy", "Outside")
     plot = [p for p in R.placed(PLOT) if not any(w in p["path"] + "/" + p["name"] for w in out)]
@@ -158,7 +158,7 @@ def spa(pack, path, size, samples):
                 p["m"] = at @ p["m"]
                 doors.append(p)
     eye, aim, lens, stand = SPA_VIEW
-    cat = moved(dressed(pet, pieces), stand, yaw=-20, scale=2.4)
+    cat = moved(dressed(pet, pieces), stand, yaw=turn, scale=2.4)
     R.render([plot, look, bath, doors, cat], path, size * 3 // 2, size, cam_from=eye, look_at=aim, lens=lens, samples=samples)
 
 

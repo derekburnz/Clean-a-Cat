@@ -1,0 +1,1 @@
+- No "Quest done" pop-up (switch `questQuiet`, issue 4635): `src/shared/QuestQuietRules.luau` (spec `tests/specs/QuestQuietRules.spec.luau`), asked in `src/client/UI/init.luau` (`UI.toast`); the line itself comes from `QuestRules.noticeText` by `src/server/Services/QuestService.luau`. Gate scene `tools/cloudcheck/uigate-scenes/QuestQuiet.luau`.

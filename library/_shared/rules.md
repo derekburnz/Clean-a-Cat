@@ -1,86 +1,189 @@
-# Rules for every thread
+# How every thread works
 
-The game repo's `CLAUDE.md` comes first (code rules, switches, publishing, prepush, review, code traps) and is not repeated here. These are the habits on top, each with its reason, so use judgment where a rule does not cover a case. Derek's preferences per area are in the vault (`library/vault/preferences/`); his other dated calls are in project memory (index `MEMORY.md`; copy in `library/memory/`).
+Every thread reads this after `CLAUDE.md`, which it does not repeat. Other pages cite these sections by number, so a number never changes. Derek's words behind the dated rules: `library/vault/history/rules.md`.
 
-## 1. Derek (the owner)
-- **Never ask Derek for anything unless it costs money** (2026-12-25: "you do the test needed ... pretty much never ask me to do anything unless costs money this should be fully autonomous running itself"). Tests, looks, picks and checks are ours: run them, decide, and report what was done. Something only he could do and that costs nothing is done another way, or left out and noted in the end report as not done, never sent to him as a job.
-- **Never wait for Derek.** Go with your recommendation and say which you picked. Truly blocked: one line to the coordinator, then keep going on your pick or end. Otherwise no mid-task messages: one batched end report (section 2). Reason: he is away for hours, and every message costs tokens.
-- **He reads only the coordinator chat.** Threads talk to the coordinator; only what he must see or decide reaches him, **as bullets only, each bullet one sentence or less**, in simple words, answer first (Derek, 2026-12-25: "so I can actually read through everything"). No paragraphs, no second sentence in a bullet, no detail he did not ask for; more than that goes in a linked file. No emojis, dashes or Oxford commas, no decision cards in the project chat (a press can open a stray thread). Eastern time. Explain a Roblox concept the first time it comes up.
-- **Ask only for money:** Robux, ad budgets, a paid tool or plan.
-- **Not ours to do without his own words, and not a reason to ask:** a server restart, deleting anything for good, the store title, store media and settings, keys and public social posts. Prepare the file or text, leave it ready, name it once in the end report and go on with other work.
-- **Never type his passwords or codes.** Use his signed-in browser only when he says so, for the named job.
-- **Never say a test works until its result is in.** Tested in code is not tested: run it in the dev game or Studio yourself (section 6), and say plainly what could not be checked.
-- **Posts, videos and repos he sends:** judge each claim with a grain of salt and take only what fixes a gap we can name; nothing to take is a fine answer (`library/areas/growth/research.md` section 3).
-- **Never change the store title.**
-- **Bright Data** (reads websites that block normal ones) may be used (Derek, 2026-12-25). Web search and web fetch come first; a use that costs money, or a new key or account, needs his yes (`library/_shared/skills.md`).
-- **Never call something "high priority"** unless he said so.
-- More on how he works and what he likes: `library/_shared/owner.md`.
+## 1. Derek, the owner
+**Asking him**
+- Never ask Derek to do, test or decide anything unless it costs money: Robux, an ad budget, a paid tool or plan. (2026-12-25)
+- Tests, looks, picks and checks are ours. Run them, decide, and report what was done and which option you picked.
+- When something free could only be done by him, do it another way. If there is none, leave it out and list it in the end report as not done.
+- Never wait for him. Truly blocked: send the coordinator one line, then go on with your pick or end. Why: he is away for hours.
+
+**Not ours without his own words, and not a reason to ask**
+- A server restart, deleting anything for good, store media and settings, keys, public social posts. Prepare the file or text, name it once in the end report, and go on.
+- Never change the store title.
+- Never type his passwords or codes. Use his signed-in browser only for a job he named.
+- Bright Data, which reads websites that block normal readers, may be used. Try web search and web fetch first. A use that costs money, or a new key or account, needs his yes (`library/_shared/skills.md`). (2026-12-25)
+
+**Talking to him**
+- He reads only the coordinator chat. Threads report to the coordinator, never to him.
+- Everything he is sent is bullets only, each one sentence or less, in simple words, answer first. Anything longer goes in a linked file. (2026-12-25)
+- No emojis, dashes or Oxford commas. Times are Eastern.
+- No decision cards in the project chat. Why: a press can open a stray thread.
+- Never call something "high priority" unless he said so.
+- Never say a thing works until its result is in. Tested in code is not tested: run it in the dev game or Studio (section 6), and say plainly what could not be checked.
+- Posts, videos and repos he sends: judge each claim and take only what fixes a gap we can name. Nothing to take is a fine answer (`library/areas/growth/research.md` section 3).
+
+How he works and what he likes: `library/_shared/owner.md`.
 
 ## 2. A task thread's life
-One short fresh thread per small issue. The coordinator starts it with a brief (`library/_templates/task-brief.md`).
-1. Read the brief, `AGENTS.md`, this file and your area's `CONTEXT.md`, then only the skills and files it names for your kind of work.
-2. Claim: `bash games/clean-a-cat/tools/claim.sh <issue> <area>-task` (checks open PRs and claims first). Already claimed or a PR is open: tell the coordinator in one line and end.
-3. Build on the branch your session gives you. **Save as you go** (issue 4556): a usage limit or a dead machine stops a thread with no warning and takes its unpushed files with it. So on work of more than an hour commit and push the branch at each working step, before its PR exists (no PR means no checks run, so this push needs no `prepush.sh`), and keep one comment on the issue that says "Where it stands: branch, done, next". A thread that takes over a cut off issue starts from that line. One feature per PR; tiny same-area fixes from one issue may share it.
-4. Merge the newest main into your branch right before you ask for review (`prepush.sh` does this), so layout changes such as the one-file-per-switch layout show up before review, not after. Then `prepush.sh` (the quick set) passes, push and open the PR ready for review (section 3). Body says `Closes #N` (or `Part of #N` when it finishes only part, with the rest written on the issue under Where it stands), the test plan, what an old server does with any save change, and for anything a player can notice three **Proof** lines (issue 4538): **Way in** (the taps from joining the game to the change), **Seen** (the check or scene that walked that way, and the pictures you opened for a look change) and **Not proven** (what only Studio, a real device or a live server can show, or "nothing"). Say "works" only for what Seen covers. A UI or effects change also carries the line `prepush.sh --screens` prints after a pass (section 4). Put any lasting lesson for your area's `CONTEXT.md` in the same PR.
-5. Do not sit waiting on checks or review (Derek, 2026-12-08). Right after opening a PR that needs review, send the Review-QA thread one line: the PR number. That and a truly blocked line are the only messages allowed mid-task. Review-QA reviews, arms auto-merge and checks the dev publish.
-6. **Stay with your PR until it merges** (Derek, 2026-12-23: "stop letting threads that are done sit idle clear and resolve them if done"). The thread stays open, watching the PR. A conflict with main or a red check is yours to fix, also after the review passed: merge main, `prepush.sh`, push, one line to Review-QA for the new head. A step still owed (an upload, a dev check) is yours to finish too. A PR that passed review and sits open behind a conflict with its thread resolved is the failure this rule ends.
-7. When the PR has merged and nothing is owed, send one end report, as your final thread reply to the coordinator, not also a separate message to a sibling thread. Bullets only, each one sentence or less, so the coordinator can pass them to Derek as they are: PR link, what changed for players, problems met, decisions Derek must make (each with your pick). Leave out a bullet with nothing to say. Then resolve the thread yourself, in the same turn. No done thread sits idle.
-8. Review-QA's CHANGES NEEDED comes by message: fix every point, `prepush.sh`, push, one line back to Review-QA, and stay until the merge. Once you ask for review, auto-merge may fire at any moment, so any later change goes in a fresh PR, never a push to the reviewed branch (except fixing a CHANGES NEEDED, a conflict or a red check).
+One short, fresh thread per small issue. The coordinator starts it with a brief (`library/_templates/task-brief.md`).
+1. **Read** the brief, then what `AGENTS.md` lists, and nothing more.
+2. **Claim:** `bash games/clean-a-cat/tools/claim.sh <issue> <area>-task`. If it is already claimed or has an open PR, tell the coordinator in one line and end.
+3. **Build** on the branch your session gives you. Tiny fixes in one area from one issue may share a PR.
+   - **Save as you go** (issue 4556). On work of more than an hour, commit and push the branch at each working step, before its PR exists. Why: a usage limit or a dead machine stops a thread with no warning and takes its unpushed files with it. No PR means no checks run, so this push needs no `prepush.sh`.
+   - Keep one comment on the issue: "Where it stands: branch, done, next". A thread that takes over a cut off issue starts from that line.
+4. **Check and open the PR.** Run `prepush.sh`, which merges the newest main first (section 4). Push, then open the PR ready for review (section 3). Its body has:
+   - `Closes #N` only when nothing is left to check after the merge: docs, tools, tests, or a game change whose Not proven line says "nothing". GitHub closes the issue at the merge, so this line says the check is already done.
+   - `Part of #N` when a check is still owed after the merge (a look on dev, an upload loading, a device or Studio check), or when the PR finishes only part. Write what is left on the issue under Where it stands.
+   - The test plan.
+   - What an old server does with any save change.
+   - For anything a player can notice, three **Proof** lines. **Way in:** the taps from joining the game to the change. **Seen:** the check or scene that walked that way, and the pictures you opened for a look change. **Not proven:** what only Studio, a real device or a live server can show, or "nothing". Say "works" only for what Seen covers.
+   - For a UI or effects change, the line `prepush.sh --screens` prints after a pass.
+   - In the same PR, put any lasting lesson in your area's `CONTEXT.md`.
+5. **Ask for review:** send the Review-QA thread one line with the PR number. Do not sit waiting on it. Review-QA reviews, arms auto-merge and checks the dev publish.
+6. **Stay with the PR until it merges.** A conflict with main or a red check is yours to fix, also after the review passed: merge main, `prepush.sh`, push, one line to Review-QA with the new head. An upload or dev check still owed is yours too.
+7. **CHANGES NEEDED** from Review-QA: fix every point, `prepush.sh`, push, one line back.
+8. **Leave a reviewed branch alone.** After you ask for review, push to it only for a CHANGES NEEDED, a conflict or a red check. Any other change goes in a fresh PR. Why: auto-merge may fire at any moment.
+9. **Check, then close** (Derek, 2026-12-25: "when fully finished and checked, actually resolve"). Merged is not done.
+   - `Closes #N`: look that the issue really closed. The merge bot can miss one; close it by hand.
+   - `Part of #N`, all of it built: once the dev publish lands, run the check that was owed. Comment on the issue `Checked: <what was run or opened>, <dev place version or commit>, <result>`, then close it.
+   - The check fails: the issue stays open, or is opened again, with what was seen. Fix it in a new PR.
+   - The check needs Studio: run it yourself (section 6). The issue and the thread stay open until the result is on the issue.
+   - Never close an issue on a guess, and never leave a checked one open.
+10. **End** when the PR has merged, the issue is closed and nothing is owed. Send one end report as your final reply, not also as a message to another thread. Bullets only, each one sentence or less: PR link, what changed for players, problems met, decisions for Derek with your pick. Leave out a bullet with nothing to say. Resolve the thread in the same turn.
 
-- **Never end a turn with planned work left** (Derek, 2026-12-08). Do the next step in the same turn; while a PR waits for review, start the next piece of work. Stop only when everything is done or when truly blocked on Derek (one line to the coordinator). Review-QA and Sync-Agent go idle only when out of work.
-- **When Derek says goodnight** (2026-12-24: "go ahead with all your recommendations and make assumptions where needed (DO NOT WAIT ON ME FOR ANYTHING I AM ASLEEP)"): work goes on all night. Take your own pick, write each assumption in the PR and the end report, and ask him nothing. The whole routine is in `library/coordinator/CONTEXT.md` section 8.
-- **Screenshots and captures only when the issue is about looks** (UI, models, effects). Reading pictures costs tokens; a logic fix needs none.
+**Through the whole thread**
+- Never end a turn with planned work left. While a PR waits for review, start the next piece. Stop only when all is done or you are truly blocked. Review-QA and Sync-Agent go idle only when out of work.
+- Send no message mid-task except the review line and a truly blocked line. Why: each one costs tokens.
+- When Derek says goodnight, work goes on all night: take your own pick, write each assumption in the PR and the end report, and ask him nothing. The routine is in `library/coordinator/CONTEXT.md` section 8.
+- Take screenshots only when the issue is about looks (UI, models, effects). Why: reading pictures costs tokens.
 
-Never: force-push, reset a branch with an open PR, `--no-verify`, skip or disable a test, edit vendored files, cancel other threads' CI runs, start a live run (even to test a refusal), restart servers.
+**Never:** skip or disable a test, cancel another thread's CI run, or start a live run just to test that it is refused. The rest of the never list is in `CLAUDE.md`.
 
 ## 3. GitHub from a cloud thread
-- **`gh api` REST only.** GraphQL, `gh pr` and `gh issue` are refused. Search needs `is:issue` or `is:pr`. Page with `per_page=100&page=N`.
-- **Open a PR:** `gh api repos/derekburnz/Clean-a-Cat/pulls -f head=<branch> -f base=main -f title=... -F body=@file`, ready for review (not draft). Body starts with the attribution lines your session gives. Then assign `derekburnz`. Never assign or request review from login 2573351 (not a collaborator).
-- **PR tools:** `pulls/N/ccr/ready_for_review`, `pulls/N/ccr/auto_merge` (`-X PUT -f merge_method=MERGE`), `pulls/N/ccr/review_threads`. Watch with `subscribe_pr_activity`; never poll in a sleep loop.
-- **Review:** the one line to Review-QA (section 2, step 5) goes to the thread whose title starts "Review-QA" (`list_threads`); nothing else wakes it. Any non-author thread may review a PR that is only docs (`docs/**`, `README.md`, skill `.md`) or only turns switches off; everything else is Review-QA's.
-- **Merging:** after Review-QA's PASS, Review-QA or any other thread may arm auto-merge (merge commit; Derek 2026-12-03, again 2026-12-20). Skip `on-hold` PRs.
-- **Documents PRs.** A PR that changes only documents (`library/`, `docs/`, `.claude/` skill text, root `*.md`; the list is `.github/scripts/docs-paths.sh`) passes its checks in about a minute, and its merge starts no dev publish. Run `prepush.sh` all the same: it checks the library links and passes in seconds. **Quick documents path:** when every file is a plain document (a `.md` file under `docs/` or `library/`, a skill's `.md`, `README.md`) and no path names a store page, price, odds or the go-live list, the PR merges by itself once its checks pass, with no label and no review (`.github/scripts/automerge.sh`; off switch: repo variable `DOCS_AUTOMERGE=false`). Open it ready for review and end. A PR that also touches scripts, `.github/`, code, tools, `CLAUDE.md`, `AGENTS.md`, `.claude/` settings, hooks or agents, or any price, odds or store text goes to Review-QA. A tiny code fix (a few lines, one file, no price, odds, save or remote change) gets Review-QA's short review, ahead of bigger PRs.
-- **Dispatching workflows:** `gh api -X POST repos/derekburnz/Clean-a-Cat/actions/workflows/<file>/dispatches -f ref=main -f 'inputs[key]=value'`. Which area may dispatch what is in each area's `CONTEXT.md`; a live target only as section 5 says.
-- Cloud threads cannot delete branches.
+- **Calls:** use `gh api` with REST only. GraphQL, `gh pr` and `gh issue` are refused. A search needs `is:issue` or `is:pr`. Page with `per_page=100&page=N`.
+- **Open a PR:** `gh api repos/derekburnz/Clean-a-Cat/pulls -f head=<branch> -f base=main -f title=... -F body=@file`. Not a draft. The body starts with the attribution lines your session gives.
+- **Assign** `derekburnz`. Never assign or request review from login 2573351, which is not a collaborator.
+- **PR tools:** `pulls/N/ccr/ready_for_review`, `pulls/N/ccr/auto_merge` (`-X PUT -f merge_method=MERGE`), `pulls/N/ccr/review_threads`.
+- **Watch a PR** with `subscribe_pr_activity`. Never poll in a sleep loop.
+- **Start a workflow:** `gh api -X POST repos/derekburnz/Clean-a-Cat/actions/workflows/<file>/dispatches -f ref=main -f 'inputs[key]=value'`. Your area's `CONTEXT.md` says which you may start. A live target only as section 5 says.
+- A cloud thread cannot delete branches.
+- Work goes on a branch and reaches main only through a PR.
+
+**Who reviews what**
+| The PR changes | Review |
+|---|---|
+| Only plain documents: `.md` under `docs/` or `library/`, a skill's `.md`, `README.md` | None. It merges by itself once its checks pass. Open it ready for review and end. |
+| Plain documents, with a path that names a store page, price, odds or the go-live list | Review-QA |
+| Only `docs/` files that are not plain documents (pictures, data), or only turns switches off | Any thread that did not write it |
+| A few lines of code in one file, with no price, odds, save or remote change | Review-QA, a short review ahead of bigger PRs |
+| Scripts, `.github/`, tools, `CLAUDE.md`, `AGENTS.md`, `.claude/` settings, hooks or agents, prices, odds, store text, all other code | Review-QA |
+
+- Review-QA is the thread whose title starts "Review-QA" (`list_threads`). Nothing but your line wakes it.
+- After its PASS, any thread may arm auto-merge (merge commit). Skip a PR labelled `on-hold`.
+- Run `prepush.sh` for documents too: it checks the library links in seconds. Such a merge starts no dev publish. The list of what counts is `.github/scripts/docs-paths.sh`.
+- Plain documents merge through `.github/scripts/automerge.sh`. Its off switch is the repo variable `DOCS_AUTOMERGE=false`.
 
 ## 4. Prepush in a cloud thread
-`bash games/clean-a-cat/tools/prepush.sh > /tmp/pp.log 2>&1; echo EXIT $? >> /tmp/pp.log` in the background, then wait in the foreground in the same turn (`until grep -q '^EXIT' /tmp/pp.log; do sleep 30; done`). Task threads run the default quick set (style, tests; a few minutes). The full check (UI gate, line checks, map check; 55 to 75 minutes in the cloud) runs nightly on GitHub (issue 2095) and before a live publish. On any UI, effects or customer motion PR run `--screens` (issues 3702, 4271: beside the quick set less its scene and leak checks, which GitHub runs on every pull request, the UI gate scenes the change touches at all 19 gated sizes, and a few more plus a smoke set at five key sizes, picked from the diff, about 14 minutes in all; adds the line checks when effects or customers changed; it prints what it left out, and `node uigate-pick.mjs --add A,B` in `tools/cloudcheck` runs scenes you name) and put the line it prints after a pass in the PR body: `prepush --screens passed, proof <code>`. The code is worked out from your change (issue 4538), so it stops counting when client or shared code changes after the run; then run it again and put the new line in the body before you push, or the pull request check goes red. Main merged in, comments and server-only changes keep it. A new finding there is built again on its own first: one that goes away is an order note, not a fail. Run `--full` only when your issue or Review-QA asks; the nightly run is its net. A background run dies a few minutes after the turn ends, so never end the turn and come back by reminder. Push only if the log has "Pre-push check passed". Never pipe it into `tail`, and never edit files while it runs. It needs a clean committed tree. Never run it in a worktree whose `tools/cloudcheck/node_modules` is a symlink: its `npm ci` empties the target.
+1. Commit everything. It stops on uncommitted or untracked files.
+2. Start it in the background: `bash games/clean-a-cat/tools/prepush.sh > /tmp/pp.log 2>&1; echo EXIT $? >> /tmp/pp.log`. Never pipe it into `tail`.
+3. Wait in the same turn: `until grep -q '^EXIT' /tmp/pp.log; do sleep 30; done`. Edit no files while it runs. Why: a background run dies a few minutes after the turn ends.
+4. Push only if the log has "Pre-push check passed".
+
+| Run | When | What it runs |
+|---|---|---|
+| `prepush.sh` | Every push | The quick set, a few minutes: merges main, then `check.sh`, types, unit tests and rule checks. When only documents differ from main: the library links, in seconds. |
+| `prepush.sh --screens` | A UI, effects or customer motion change | The quick set and the UI gate scenes your change touches, about 14 minutes. It prints what it left out. |
+| `prepush.sh --full` | Only when your issue or Review-QA asks | Adds the map check, line checks and the whole UI gate, 55 to 75 minutes. GitHub runs it every night, and a live publish needs it on its commit. |
+
+**After `--screens`**
+- Put the line it prints in the PR body: `prepush --screens passed, proof <code>`. The code stops counting when client or shared code changes, and the PR check goes red. Then run it again and put the new line in the body before you push. Merging main, comments and server-only changes keep it.
+- A new finding is built again alone first. One that goes away is an order note, not a fail.
+- To run scenes you name: `node uigate-pick.mjs --add A,B` in `games/clean-a-cat/tools/cloudcheck`.
+- It leaves the scene and leak checks to GitHub's PR check, and adds the line checks when effects or customers changed.
+
+**Traps**
+- Never run it in a worktree whose `tools/cloudcheck/node_modules` is a symlink. Its `npm ci` empties the target.
+- When the log says Selene was skipped, a lint error can still go red on GitHub.
 
 ## 5. Switches, publish, dev and live
-- The switch rules are `CLAUDE.md` rule 16 (new file per switch, off by default, dev hold list, go-live file). On top: the switch file is a copy of `exampleFeature.luau` (what it does in a comment, then `return { default = "off" }`), the go-live file a copy of `exampleFeature.md` (key, issue, what it needs, when it may go live). Players tap every step; no menu ever opens by itself.
-- **One file per entry, never an append.** Never append to `docs/growth/go-live-checklist.md` itself: GitHub's merge ignores the `merge=union` rule, so two PRs that both appended there conflicted each time one merged. The same goes for the code map (`library/_shared/code-map/<feature>.md`) and UI gate scenes (`tools/cloudcheck/uigate-scenes/<Name>.luau`). Read the needs from the switch file's comment (or, for an older switch, the comment on its key in `LiveFlags.luau`).
+**Add a switch** (`CLAUDE.md` rule 16)
+1. Copy `src/shared/LiveFlagSwitches/exampleFeature.luau` to `<key>.luau`: a comment saying what it does, then `return { default = "off" }`.
+2. Copy `docs/growth/go-live/exampleFeature.md` to `<key>.md`: key, issue, what it needs, when it may go live.
+3. Add its code map line (section 7).
+4. If it must stay off on dev, add a line with the reason to `games/clean-a-cat/tools/opencloud/dev-switch-hold.txt` in the same PR.
+
+- The switch turns on by itself on dev when its publish lands. The publish run's last job lists it.
+- On live it goes on with the live push that carries it, unless its go-live file says to wait. The off switch stays for rollback.
+- **One new file per entry, never an append.** This covers switches, go-live lines, the code map and UI gate scenes (`tools/cloudcheck/uigate-scenes/<Name>.luau`). Never add to the lists in `LiveFlags.luau` or to `docs/growth/go-live-checklist.md`. Why: two PRs that append to one file conflict.
+- To see what an older switch needs, read the comment on its key in `LiveFlags.luau`.
+- No menu ever opens by itself. Players tap every step.
 - No A/B or split tests: split switches stay off. Test switches stay off on dev unless a check needs them.
-- Merges to main publish to dev. **Live is open** (Derek, 2026-12-25: "live freeze is ended just don't force restart"; ends the freeze of 2026-12-24). Once a batch is merged and checked on dev, push it live with no ask, then set live's switches to match dev, except one whose go-live file says to wait. Steps: skill `merge-and-publish`; his words above go in `owner_go_ahead`. One live push at a time: look for a running one first.
-- **Funnels go to live at once** (Derek, 2026-12-25: "put funnels instantly always that isn't something that effects live"). A switch that only counts players (analytics events; nothing a player sees, no save or remote change, no price) does not wait for a batch: when dev shows its first steps, turn it on in live if live's build has its code, else push the newest commit with a full check pass that has it. Tell the growth thread the minute.
-- A restart still needs his own fresh words; "live is open" is not one. After a dev publish, the coordinator tells Derek in one line to rejoin dev on a new server.
-- Studio open on the dev place blocks the dev publish (HTTP 409). Studio reads its own switch store (`CleanACat_Flags_dev`); compare with dev before trusting a Studio test.
+
+**Push to live** (`CLAUDE.md` rule 17). Which commit and how: skill `merge-and-publish` section 2.
+- Live is open. Once a batch is merged and checked on dev, push it with no ask. Then set live's switches to match dev, except one whose go-live file says to wait.
+- One live push at a time: look for a running one first.
+- `owner_go_ahead` on a live publish or switch change is Derek's words of 2026-12-25: "live freeze is ended just don't force restart". Without them the run stops red.
+- A server restart needs his own fresh words. The quote above never covers one. Why: a restart disconnects everyone.
+- **A switch that only counts players goes live at once** (analytics events; nothing a player sees, no save, remote or price change). When dev shows its first steps, turn it on in live if live's build has its code. If not, push the newest commit with a full check pass that has it. Tell the growth thread the minute.
+
+**Dev**
+- Merges publish to dev when the repo variable `AUTO_PUBLISH` is true.
+- After a dev publish, the coordinator tells Derek in one line to rejoin dev on a new server.
+- Studio open on the dev place blocks the dev publish (HTTP 409).
+- Studio reads its own switch store, `CleanACat_Flags_dev`. Compare it with dev before you trust a Studio test.
 
 ## 6. Studio, PC and other threads
-- Studio runs only on Derek's PC through the Sync-Agent thread (two Remote Control sessions on one Studio collide). Need placement, publishing or a recording: message Sync-Agent with exact steps. Need a playtest: do it yourself, never a checklist for Derek (2026-12-25). First what runs in the cloud (the UI gate, the scene and random play checks in `library/_shared/tools.md`), then Studio on the PC through Sync-Agent with exact steps. PC off, or a thing Studio cannot show (real touch, a real phone's speed): merge on the checks that ran and write what was not checked in the end report.
-- **Lasting threads:** Review-QA (`library/areas/review-qa/`) and Sync-Agent (`library/areas/sync/`). The coordinator replaces each with a fresh one about once a day; a fresh one starts cold from its folder's `CONTEXT.md` and `status.md`.
-- **Never two threads on the same feature files at once** (Derek, 2026-12-09). The same area is fine, and so is a shared test file: merge the newest main before review. No cap on the number of threads.
-- Message another thread only when your work depends on it (Review-QA for reviews, Sync-Agent for PC jobs). Never message a task thread to hand it extra work; ask the coordinator for a new issue.
+- **Studio check:** run it in your own Remote Control session on the PC. Ask the thread using Studio first, one at a time. Why: two sessions on one Studio collide. Sync-Agent only matches the Studio copy. How: `library/areas/sync/studio-pc.md`.
+- **A playtest is yours, never a checklist for Derek.** First run what the cloud can (the UI gate, the scene and random play checks in `library/_shared/tools.md`). Then the Studio check above.
+- PC off, or a thing Studio cannot show (real touch, a real phone's speed): merge on the checks that ran, and write what was not checked in the end report.
+- **Never two threads on the same feature files at once.** The same area is fine, and so is a shared test file: merge main before review. There is no cap on the number of threads.
+- Message another thread only when your work depends on it: Review-QA for reviews, the thread using Studio for its turn. Never hand a task thread extra work; ask the coordinator for a new issue.
+- Review-QA (`library/areas/review-qa/`) and Sync-Agent (`library/areas/sync/`) are the lasting threads. The coordinator replaces each about once a day, and the fresh one starts from its folder's `CONTEXT.md` and `status.md`.
 
 ## 7. Files and memory
-- Deliverables are files. A write-up over about fifteen lines goes in a file, linked by path. An artifact never stands alone: its content also goes in a file beside it.
-- Shared project folder: save under `work/<issue>-<name>/` (see `library/coordinator/shared-folder-CLAUDE.md`). Never a loose file or new folder at its top level; check `ls /mnt/project-files/` before you end (Derek, 2026-12-11; `library/vault/recurring/shared-folder-top-level.md`). Library (`library/` in this repo): write only in your own area folder; read any. Update a file instead of adding a new version. Pictures under 2 MB; videos and bigger files go to the shared folder, never git (`library/_shared/media.md`).
-- **Code map:** a task thread that finds the issue's files were wrong corrects the map in its PR (one line, same PR). A line for a new switch also names what proves it: its spec, gate scene or cloud check, or "By eye:" and how it was looked at (issue 4538, scripted). A new feature adds its line as a new file in `library/_shared/code-map/` (issue 2246), never an append.
-- **No status pages.** Work state lives on GitHub (issues, PRs, checks). Only the two lasting threads keep a `status.md`. A lasting lesson for an area goes in that area's guide, in a small library PR.
-- Project memory: save a lasting fact the turn you learn it, one file per subject. Never secrets, thread ids or money numbers. The index `MEMORY.md` stays under 12 KB, because only its first 16 KB is sure to load (issue 4067): a feature note's pointer goes on its area page (`area-wash`, `area-windows` and so on, listed in the index), never in the index itself. A new call from Derek goes, dated, at the top of `calls-latest`; if every thread must know it, also as one short line in the index. Never drop a call of his: move it, or note the newer call that replaced it.
-- Public repos and issues hold no player names or ids, sales or ad money numbers, Derek's account status or unreleased content names. Actions logs are public too.
+**Files**
+- A write-up over about fifteen lines goes in a file, linked by path. An artifact's content also goes in a file beside it.
+- Shared project folder: save under `work/<issue>-<name>/`, never loose at its top level. Run `ls /mnt/project-files/` before you end. Layout: `library/coordinator/shared-folder-CLAUDE.md`.
+- `library/`: write only in your own area's folder, read any. Update a file rather than add a new version.
+- Pictures in git stay under 2 MB. Videos and bigger files go to the shared folder (`library/_shared/media.md`).
+- No status pages. Only the two lasting threads keep a `status.md`.
+- A lasting lesson for an area goes in that area's guide.
+
+**Code map**
+- When the issue's files were wrong, correct the map in your PR.
+- A new feature adds its line as a new file in `library/_shared/code-map/`. A line for a new switch also names what proves it: its spec, gate scene or cloud check, or "By eye:" and how it was looked at.
+
+**Project memory** (the Claude project's; copy in `library/memory/`)
+- Save a lasting fact the turn you learn it, one file per subject, each under 4 KB. Why: only the first 4 KB shows when it is recalled.
+- Never save secrets, thread ids or money numbers. Lasting preferences and checks go in the vault instead.
+- The index `MEMORY.md` stays under 12 KB. A feature note's pointer goes on its area page (`area-wash`, `area-windows` and so on), never in the index.
+- A new call from Derek goes, dated, at the top of `calls-latest`. If every thread must know it, add one short line to the index.
+- Never drop a call of his. Move it, or note the newer call that replaced it.
+
+**Public**
+- Repos, issues and Actions logs are public. They never hold player names or ids, sales or ad money numbers, Derek's account status or unreleased content names.
 
 ## 8. Content
-- No other game's or brand's names, characters, art or audio (`CLAUDE.md` rule 8); Cat Cafe (`derekburnz/Cat-Cafe`, Derek's own) is a mechanics reference. Odds always shown. No dark patterns. Little kids play: every UI, reward and action must make sense from its picture alone.
-- No hands, money signs or misreadable shapes in any uploaded picture (`library/areas/review-qa/image-gate.md`); a misread icon once suspended Derek's account for a week.
-- Only Review-QA adds lines to `.github/upload-allow.txt` or opens a PR titled `Upload gate:`, after it has looked at each picture; such a PR merges itself (`.github/scripts/automerge.sh`).
-- Uploads are owned by the group Creampuff Games; a personal upload does not load in the game.
-- Check `derekburnz/Roblox-Asset-Library` before making a new model, UI piece or sound. Roblox-Game-Template is open source: nothing tied to Clean a Cat goes there.
-- **Look work is always clean** (Derek, 2026-12-09). Every model, store-art, UI, vfx, animation or look-design issue has a required "Look skills" field, and its thread uses exactly those skills and tools before calling the work done. The Blender package is the skills from github.com/EL4CTEO/blender-skills copied into `.claude/skills/` (`blender-core`, `blender-asset-qa` as the gate, `blender-game-optimization`, `blender-retopology-uv`, `blender-export-pipelines`, plus `blender-to-roblox` and `asset-pipeline`); UI skills `ui-review`, `roblox-gui`, `roblox-ui-genre-studs`, `roblox-ui` (sources in `.claude/skills/THIRD_PARTY.md`). An issue on a look with the field empty or "none" goes back to the triager (Sync-Agent) before a thread starts. Review-QA fails a look PR whose Look skills were not used.
+- Odds are always shown. No dark patterns.
+- Little kids play: every UI, reward and action must make sense from its picture alone.
+- Cat Cafe (`derekburnz/Cat-Cafe`) is Derek's own game. Use it as a mechanics reference.
+- An uploaded picture has no hands, money signs or shapes that can be misread (`library/areas/review-qa/image-gate.md`). Why: a misread icon once suspended Derek's account for a week.
+- Only Review-QA adds lines to `.github/upload-allow.txt` or opens a PR titled `Upload gate:`, after it has looked at each picture. Such a PR merges itself.
+- Uploads are owned by the group Creampuff Games.
+- Look in `derekburnz/Roblox-Asset-Library` before you make a new model, UI piece or sound.
+- Roblox-Game-Template is open source. Nothing tied to Clean a Cat goes there.
+
+**Look work is always clean**
+- Every model, store-art, UI, vfx, animation or look-design issue has its `Look skills` field filled. Its thread uses exactly those skills and tools before it calls the work done. Review-QA fails a look PR that did not.
+- When the field is empty or "none", the issue goes back to the triager (Sync-Agent) before a thread starts.
+- Which skills for which look (the Blender package, the UI skills): `library/_shared/skills.md`, Look issues.
 
 ## 9. General traps
-- **Queued CI:** when runners are slow, main's check sits queued and the automatic publish never fires. A `tools` or `gameplay` thread dispatches the publish by hand.
-- **A merge that started no runs** (GitHub startup failure, seen on PR 2013): dispatch `publish.yml` for dev, then `flags.yml` action `new-on` for dev and then studio, because a hand publish skips the new switch job.
-- **Cleanup PRs break things quietly.** Removing code, a switch, a remote or a save field needs a search showing nothing reads it, old saves still loading, and a playtest on a fresh and an old save.
+- **The dev publish never fires:** when runners are slow, main's check sits queued. A `tools` or `gameplay` thread starts the publish by hand.
+- **A merge that started no runs** (a GitHub startup failure): start `publish.yml` for dev, then `flags.yml` action `new-on` for dev, then for studio. Why: a publish by hand skips the new switch job.
+- **Removing code, a switch, a remote or a save field:** search that nothing reads it, check that old saves still load, and playtest a fresh and an old save.
 - **Analytics custom events** keep only a few custom fields; a fourth is dropped silently. When a funnel's steps change, rename it.
-- **Never save the QA place and never join live servers for tests.**
-- **Shared-folder writes can be lost** when several threads write at once. Re-read a few seconds after writing.
+- Never save the QA place, and never join live servers for tests.
+- **Shared folder writes can be lost** when several threads write at once. Read the file again a few seconds after writing.
