@@ -21,6 +21,7 @@ local function passes()
 	h.flag("allPasses", true)
 	h.flag("spongeBig", true)
 	h.flag("shopTrue", true)
+	h.flag("keepFull", true) -- (issue 4677) the Shop was open before with other cards (ShopTrack)
 	h.UI.setStore(
 		{},
 		nil,
