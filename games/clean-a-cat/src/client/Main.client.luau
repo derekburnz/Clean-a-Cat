@@ -12,7 +12,8 @@ end
 -- (switch joinBreath, issue 4514) The UI is built first and one frame passes before the rest: building it and starting
 -- everything in one go stood slow devices still. Only here: once one controller listens to a remote, a frame's wait
 -- would hand that remote's first event to it alone, and the later listeners would miss it.
-local LiveFlags = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("LiveFlags"))
+local LiveFlags =
+	require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("LiveFlags"))
 local first = controllers.UIController
 if first and LiveFlags.isOn("joinBreath") then
 	task.wait()

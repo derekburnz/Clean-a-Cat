@@ -1,0 +1,1 @@
+- `songSkip` (issue 4515): a song Roblox refuses to load is skipped after 15 seconds, in place of silence until the player changes zone. Needs nothing. May go on with any live push.
