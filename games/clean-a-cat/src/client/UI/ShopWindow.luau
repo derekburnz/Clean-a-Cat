@@ -237,6 +237,8 @@ local function frame(name: string, parent: Instance): Frame
 	return f
 end
 
+local TEXT_FLOOR = 19 -- Kit's MIN_TEXT: no text is drawn smaller
+
 local function words(name: string, parent: Instance, size: number): TextLabel
 	local label = Instance.new("TextLabel")
 	label.Name = name
@@ -744,7 +746,10 @@ local function drawInfo(p: Parts, s: Sizes, width: number)
 	layer.Size = UDim2.fromScale(1, 1)
 	layer.ZIndex = 20
 	local dim = frame("Backdrop", layer) -- takes presses so a tap beside the card does not reach the cards below
-	dim.Size = UDim2.fromScale(1.5, 1.5)
+	-- (shopTrue, issue 4366) three times the holder: the Shop sits low on a phone with a notch, and at one and a half a
+	-- lighter band with a hard edge showed along the top of the screen
+	local reach = if LiveFlags.isOn(StoreTabRules.TRUE_FLAG) then 3 else 1.5
+	dim.Size = UDim2.fromScale(reach, reach)
 	dim.AnchorPoint = Vector2.new(0.5, 0.5)
 	dim.Position = UDim2.fromScale(0.5, 0.5)
 	dim.BackgroundColor3 = Kit.INK
@@ -769,7 +774,7 @@ local function drawInfo(p: Parts, s: Sizes, width: number)
 			infoKey = nil
 			redraw()
 		end)
-		-- The dim is 1.5 times the window's holder, so it runs past the screen's edges and under Roblox's top bar.
+		-- The dim is `reach` times the window's holder, so it runs past the screen's edges and under Roblox's top bar.
 		-- The button keeps to the window's own dim button (the screen below the top bar), else to the holder.
 		local windowLayer = p.holder.Parent
 		local windowDim = if windowLayer then windowLayer:FindFirstChild("Backdrop") else nil
@@ -782,8 +787,9 @@ local function drawInfo(p: Parts, s: Sizes, width: number)
 				dimTap.Position = UDim2.fromScale(at.X / own.X, at.Y / own.Y)
 				dimTap.Size = UDim2.fromScale(size.X / own.X, size.Y / own.Y)
 			else
-				dimTap.Position = UDim2.fromScale(1 / 6, 1 / 6)
-				dimTap.Size = UDim2.fromScale(1 / 1.5, 1 / 1.5)
+				local inset = (1 - 1 / reach) / 2
+				dimTap.Position = UDim2.fromScale(inset, inset)
+				dimTap.Size = UDim2.fromScale(1 / reach, 1 / reach)
 			end
 		end
 		dim:GetPropertyChangedSignal("AbsoluteSize"):Connect(keepOnScreen)
@@ -857,6 +863,11 @@ local function drawInfo(p: Parts, s: Sizes, width: number)
 		tile = math.min(tile, cellW)
 		local labelSize = s.name - 6
 		local labelH = 2 * labelSize + 4 -- a word like "Heart shades" wraps to two lines instead of being cut
+		if LiveFlags.isOn(StoreTabRules.TRUE_FLAG) then
+			-- (shopTrue, issue 4366) room for two lines as they are drawn, never under the text floor and as big as the
+			-- player's text size asks: the second line touched the sentence under it
+			labelH = math.max(labelH, math.ceil(2 * math.max(Kit.drawnSize(labelSize), TEXT_FLOOR) * 1.15) + 4)
+		end
 		local strip = frame("Pics", card)
 		strip.LayoutOrder = 2
 		strip.ZIndex = 22
