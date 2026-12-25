@@ -74,6 +74,7 @@ Worked example (the recap mockup): an Uncommon at level 3, 3 stars, picked early
 | `heart.noLeaveBefore` | 10 min of play in the first session | Before then a bar stops at its last sliver and the cat stays grumpy but never leaves (Review-QA, issue 531) | 2026-11-25 |
 | `heart.releaseStagger` | +15 s of grace per place in the line (first in line 0, second +15 s, third +30 s, fourth +45 s) | When the first 10 minutes end, cats held on their last sliver get their grumpy share back; without a stagger they would all leave on the same tick (Review-QA on PR 543). One cat at a time reads kinder | 2026-11-25 |
 | `heart.seconds` | Common 150, Uncommon 140, Rare 120, Epic 100, Legendary 90. With the customer loop switch (issue 1247): Common 90, Uncommon 85, Rare 75, Epic 65, Legendary 60, and every waiting bar stops while the player's own tub holds a cat being washed (`washPause`) | Rarer cats are more tempting and a bit more urgent. Derek wants the line to turn over more; the pause keeps a slow washer from losing cats while busy | 2026-11-29 |
+| `heart.lastShare` | 5% (switch `emptyLeaves`) | A wash holds every waiting bar except one with this much or less left: that one runs out and the cat leaves, so no cat stands at 0 (Derek, issue 4633) | 2026-12-25 |
 | `heart.seconds.firstSpecial` | 600 | "Long heart bar so nobody rushes" | 2026-11-25 |
 | `heart.seconds.special` | 240 | | 2026-11-25 |
 | `heart.grumpyAt` | 30% left | The cat's face turns grumpy | 2026-11-25 |

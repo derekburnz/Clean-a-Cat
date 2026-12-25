@@ -2087,6 +2087,23 @@ function BuildWindow.rowState(kind: string, id: string): string?
 	return nil
 end
 
+-- (arrowGate, issue 4607) That row as last set, or nil when no row has that id.
+function BuildWindow.rowOf(kind: string, id: string): BuildViewRules.Row?
+	for _, list in { buildRows, upgradeRows } do
+		for _, row in list do
+			if row.kind == kind and row.id == id then
+				return row
+			end
+		end
+	end
+	return nil
+end
+
+-- (arrowGate) Whether the window has been given its rows yet.
+function BuildWindow.hasRows(): boolean
+	return #buildRows > 0
+end
+
 -- (goAfford, issue 4295) True while that row is for sale and costs more coins than the player has.
 function BuildWindow.rowShort(kind: string, id: string): boolean
 	for _, list in { buildRows, upgradeRows } do

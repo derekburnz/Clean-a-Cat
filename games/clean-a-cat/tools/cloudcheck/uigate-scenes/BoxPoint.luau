@@ -3,6 +3,7 @@
 -- Effects/OpeningScene to the box's landing and fails (a script error) on a miss.
 --   BoxPointOnBox   one arrow at the box, never boxArrow's small one too; big enough to tap at every size; a tap on it
 --                   asks to open the box; it goes the moment the box opens
+--   BoxPointOne     (issue 4642) the box just under the screen's bottom, its arrow in view: no edge arrow with it
 --   BoxPointEdge    the box behind the player: the edge arrow (OpenArrowController) shows, and it goes as the box opens
 local h = ...
 
@@ -17,7 +18,7 @@ end
 
 local function land(at)
 	h.hud(true)
-	for _, name in { "boxPoint", "boxArrow", "openArrow", "arrowClear" } do
+	for _, name in { "boxPoint", "boxArrow", "openArrow", "arrowClear", "arrowGate" } do
 		h.flag(name, true)
 	end
 	taps = 0
@@ -34,13 +35,33 @@ local function land(at)
 	for _ = 1, 120 do
 		h.UIShim.advance(0.05)
 	end
-	if scene.waiting() == nil then
+	if gui():FindFirstChild("CleanACat_BoxPointer") == nil then
 		error("BoxPoint: the box never landed", 0)
 	end
 end
 
+-- the edge arrow, led by the box as OpeningController leads it
+local function edgeArrow()
+	h.UIShim.setProjecting(true)
+	workspace.CurrentCamera.CFrame = CFrame.new()
+	workspace.CurrentCamera.FieldOfView = 70
+	local controller = h.UIShim.require(CLIENT .. "Controllers.OpenArrowController")
+	controller.Init({
+		OpeningController = {
+			leadSpot = function()
+				return if scene then scene.waiting() else nil
+			end,
+		},
+	})
+	controller.Start()
+	h.UIShim.advance(0.6)
+	local layer = gui():FindFirstChild("CleanACat_OpenArrow")
+	return layer and layer:FindFirstChild("Arrow")
+end
+
 local function finish()
 	rawset(game, "IsLoaded", nil)
+	h.UIShim.setProjecting(false)
 	if body then
 		game:GetService("Players").LocalPlayer.Character = before
 		body:Destroy()
@@ -61,6 +82,9 @@ return {
 				local arrow = gui():FindFirstChild("CleanACat_BoxPointer")
 				if arrow == nil then
 					error("BoxPoint: no arrow on the landed box", 0)
+				end
+				if not arrow.Enabled then
+					error("BoxPoint: the arrow is hidden with the box still closed", 0)
 				end
 				if workspace:FindFirstChild("CleanACat_BoxArrow", true) then
 					error("BoxPoint: boxArrow's small arrow shows too", 0)
@@ -91,22 +115,22 @@ return {
 			end,
 		},
 		{
+			"BoxPointOne",
+			function()
+				-- 12 studs ahead the screen ends 8.4 under the camera: the box's base is past it, its arrow is not
+				land(Vector3.new(0, -9.5, -12))
+				local edge = edgeArrow()
+				if edge and edge.Visible then
+					error("BoxPointOne: the edge arrow shows beside the arrow on the box", 0)
+				end
+				finish()
+			end,
+		},
+		{
 			"BoxPointEdge",
 			function()
 				land(Vector3.new(12, -3, 15)) -- behind the camera, to the right
-				workspace.CurrentCamera.CFrame = CFrame.new()
-				local controller = h.UIShim.require(CLIENT .. "Controllers.OpenArrowController")
-				controller.Init({
-					OpeningController = {
-						leadSpot = function()
-							return if scene then scene.waiting() else nil
-						end,
-					},
-				})
-				controller.Start()
-				h.UIShim.advance(0.6)
-				local layer = gui():FindFirstChild("CleanACat_OpenArrow")
-				local edge = layer and layer:FindFirstChild("Arrow")
+				local edge = edgeArrow()
 				if not (edge and edge.Visible) then
 					error("BoxPoint: no edge arrow to a box behind the player", 0)
 				end
