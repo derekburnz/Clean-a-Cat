@@ -22,6 +22,7 @@ CHECK_RUN=${CHECK_RUN:-}
 STEP=${STEP_SECONDS:-60} # between two looks
 WAIT_LOOKS=${WAIT_LOOKS:-200} # looks at the check before it gives up
 RUN_LOOKS=${RUN_LOOKS:-45} # looks at a publish or switch run before it gives up
+STARTS=${STARTS:-8} # times a run that never got its turn is started
 # only an artifact kept by a run of this repo counts, as in publish.yml
 KEPT='[.artifacts[] | select((.expired | not) and (.workflow_run.head_repository_id == .workflow_run.repository_id))] | length'
 
@@ -81,24 +82,32 @@ done
 [ "$ready" = 1 ] || stop "No full check pass on main for ${COMMIT:0:9} in the time this waits. Nothing was published."
 say "The full check passed."
 
-# start <workflow file> <field=value>...: starts it on main and leaves its log in $log once it ended green
+# start <workflow file> <field=value>...: starts it on main and leaves its log in $log once it ended. GitHub keeps one
+# waiting run per queue and cancels it for a newer one, so a run that was cancelled before any job began is started again.
 log=""
 start() {
-	local file=$1 id ended="" fields=() field job
+	local file=$1 id ended jobs fields=() field job try
 	shift
 	for field in "$@"; do fields+=(-f "inputs[${field%%=*}]=${field#*=}"); done
-	id=$(gh api -X POST "repos/$REPO/actions/workflows/$file/dispatches" -f ref=main -F return_run_details=true "${fields[@]}" --jq '.workflow_run_id') &&
-		[ -n "$id" ] || stop "$file could not be started."
-	for ((look = 1; look <= RUN_LOOKS; look++)); do
-		sleep "$STEP"
-		ended=$(gh api "repos/$REPO/actions/runs/$id" --jq 'select(.status == "completed") | .conclusion') || ended=""
-		[ -n "$ended" ] && break
+	for ((try = 1; try <= STARTS; try++)); do
+		id=$(gh api -X POST "repos/$REPO/actions/workflows/$file/dispatches" -f ref=main -F return_run_details=true "${fields[@]}" --jq '.workflow_run_id') &&
+			[ -n "$id" ] || stop "$file could not be started."
+		ended=""
+		for ((look = 1; look <= RUN_LOOKS; look++)); do
+			sleep "$STEP"
+			ended=$(gh api "repos/$REPO/actions/runs/$id" --jq 'select(.status == "completed") | .conclusion') || ended=""
+			[ -n "$ended" ] && break
+		done
+		run="run $id ended ${ended:-too late to wait for}"
+		jobs=$(gh api "repos/$REPO/actions/runs/$id/jobs?per_page=100" --jq '.jobs[] | select(.conclusion != "skipped") | .id') ||
+			stop "The jobs of $file ($run) could not be read."
+		[ "$ended" = cancelled ] && [ -z "$jobs" ] || break
+		say "$file was pushed out of its queue by a newer run ($run); starting it again."
 	done
 	log=""
-	for job in $(gh api "repos/$REPO/actions/runs/$id/jobs?per_page=100" --jq '.jobs[] | select(.conclusion != "skipped") | .id'); do
+	for job in $jobs; do
 		log+=$(gh api "repos/$REPO/actions/jobs/$job/logs")$'\n'
 	done
-	run="run $id ended ${ended:-too late to wait for}"
 }
 
 start publish.yml target=live commit="$COMMIT" version_type=Published restart_servers=false owner_go_ahead="$GO_AHEAD"

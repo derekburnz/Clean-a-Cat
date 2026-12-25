@@ -36,8 +36,12 @@ case "$args" in
 "api repos/o/r/actions/artifacts?name=full-check-passed-inputs-"*) jq -r "$filter" "$MOCK/same.json" ;;
 "api repos/o/r/actions/artifacts?name="*) jq -r "$filter" "$MOCK/exact.json" ;;
 "api repos/o/r/actions/runs/7 "*) jq -r "$filter" "$MOCK/check.json" ;;
-"api repos/o/r/actions/runs/"[89]" "*) echo '{"status":"completed","conclusion":"success"}' | jq -r "$filter" ;;
-"api repos/o/r/actions/runs/8/jobs"*) echo '{"jobs":[{"id":80,"conclusion":"success"}]}' | jq -r "$filter" ;;
+"api repos/o/r/actions/runs/8 "*) echo '{"status":"completed","conclusion":"'$([ -f "$MOCK/pushed-out" ] && echo cancelled || echo success)'"}' | jq -r "$filter" ;;
+"api repos/o/r/actions/runs/9 "*) echo '{"status":"completed","conclusion":"success"}' | jq -r "$filter" ;;
+"api repos/o/r/actions/runs/8/jobs"*)
+	# a run pushed out of its queue has no jobs; the next start gets its turn
+	if [ -f "$MOCK/pushed-out" ]; then rm "$MOCK/pushed-out"; echo '{"jobs":[]}' | jq -r "$filter"; exit; fi
+	echo '{"jobs":[{"id":80,"conclusion":"success"}]}' | jq -r "$filter" ;;
 "api repos/o/r/actions/runs/9/jobs"*) echo '{"jobs":[{"id":90,"conclusion":"success"}]}' | jq -r "$filter" ;;
 "api repos/o/r/actions/jobs/80/logs") cat "$MOCK/publish.log" ;;
 "api repos/o/r/actions/jobs/90/logs") cat "$MOCK/flags.log" ;;
@@ -92,6 +96,7 @@ fresh; echo "$FORK" >"$MOCK/exact.json"; expect 1 "" "a fork's pass does not cou
 fresh; echo "$NONE" >"$MOCK/exact.json"; echo "$RED" >"$MOCK/check.json"; expect 1 "rerun" "red twice: one more try, nothing published"
 fresh; echo '{"status":"diverged"}' >"$MOCK/compare.json"; expect 1 "" "a passed commit that is not on main waits and is never published"
 fresh; echo "Publish held" >"$MOCK/publish.log"; expect 1 "publish" "a held publish turns no switch on"
+fresh; touch "$MOCK/pushed-out"; expect 0 "publish publish flags" "a publish a newer run pushed out of the queue starts again"
 fresh; echo "12:01 aFix = true (ON in every server)" >"$MOCK/flags.log"; expect 1 "publish flags" "a switch the log does not confirm ends red"
 fresh; TRY_WORDS=' ' expect 1 "" "no words of the owner: nothing"
 fresh; TRY_COMMIT=main expect 1 "" "a branch name is not a commit"
