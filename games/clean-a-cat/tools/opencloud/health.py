@@ -76,6 +76,7 @@ LOADING = (0.05, 0.15)  # of all sessions: left before the save loaded
 SAVE_ERRORS = (0.01, 0.05)  # of the save store's answers
 FEW, SOME = 10, 50  # under FEW nothing is said, under SOME the line says that chance is in it
 SURE = 2.0  # how many standard errors apart two shares are before one is called more or fewer
+TIME_LEFT = ("0_15s", "15_60s", "1_5m", "5_30m", "30m_2h", "2h_up")  # BuildWaitRules.BANDS
 BANDS = ("0_1m", "1_3m", "3_5m", "5_10m", "10_20m", "20_40m", "40m_up")  # LeaveRules.BANDS
 # onboarding_v3 (TelemetryRules) up to the first customer's recap; its list is frozen, a change is a new name.
 OPENING = (
@@ -369,14 +370,14 @@ def read_players(api, now, since, days, say):
 
     kept = {}
 
-    def events(when, name, by, **only):
-        """{the field's word: how many} of one custom event on one side. Asked once."""
-        key = (when, name, by, repr(sorted(only.items())))
+    def events(when, name, by, metric="CustomEventCount", **only):
+        """{the field's word: how many} of one custom event on one side, or another metric of it. Asked once."""
+        key = (when, name, by, metric, repr(sorted(only.items())))
         if key not in kept:
             wanted = [{"dimension": "CustomEventName", "values": [name], "operation": "In"}]
             wanted += [{"dimension": cut, "values": values, "operation": "In"} for cut, values in only.items()]
             start, end = spans[when]
-            body = {"metric": "CustomEventCount", "granularity": "OneHour", "breakdown": [by], "filter": wanted}
+            body = {"metric": metric, "granularity": "OneHour", "breakdown": [by], "filter": wanted}
             found = by_key(api.ask({**body, "startTime": stamp(start), "endTime": stamp(end)}))
             kept[key] = {value: total for value, (_, total) in found.items()}
         return kept[key]
@@ -578,6 +579,30 @@ def read_players(api, now, since, days, say):
         names = [kind.lower() for kind in worse if kind.isalpha()]
         return f"{LOOK}: more on {', '.join(sorted(names))}" if worse else f"{OK}: no kind of device stands out"
 
+    def builds(session):
+        """Whether players leave faster while a build runs than with nothing building, and on which build."""
+        only = {"CustomField3": [f"{session}_{left}" for left in (*TIME_LEFT, "done", "none")]}
+        left = events("since", "build_wait", "CustomField1", CustomField2=["left"], **only)
+        spent = events("since", "build_wait", "CustomField1", "CustomEventSumValue", **only)
+        idle, idle_time = left.get("none", 0), spent.get("none", 0)
+        left = {name: count for name, count in left.items() if name != "none" and count > 0}
+        if sum(left.values()) < FEW:
+            return NO_DATA
+        most_left = f"most often on {most(left)}"
+        if idle < FEW:
+            return f"{most_left}; too few left with nothing building to compare with"
+
+        def faster(names):  # players who left for each second spent, against the seconds with nothing building
+            lost, time_ = (sum(side.get(name, 0) for name in names) for side in (left, spent))
+            return lost >= FEW and against(lost, time_, idle, idle_time) == "more than before"
+
+        worse = sorted((name for name in left if faster([name])), key=lambda name: -left[name])
+        if worse:
+            return f"{LOOK}: faster than with nothing building on {', '.join(map(safe, worse))}; {most_left}"
+        if faster(left):
+            return f"{LOOK}: faster than with nothing building, no one build stands out; {most_left}"
+        return f"{OK}: no faster than with nothing building; {most_left}"
+
     def server_crashes():
         start, end = (stamp(when) for when in spans["since"])
         body = {"metric": "ServerCrashCount", "granularity": "OneHour", "startTime": start, "endTime": end}
@@ -656,6 +681,8 @@ def read_players(api, now, since, days, say):
     washing = {"CustomField1": ["washing"], "CustomField3": first}
     check("Wash step as they left", lambda: most(events("since", "session_end", "CustomField2", **washing)))
     check("Stuck for half a minute at", lambda: most(events("since", "stuck", "CustomField1")))
+    check("Left while a build ran, first sessions (build_wait)", lambda: builds("first"))
+    check("Left while a build ran, later sessions (build_wait)", lambda: builds("later"))
     return failed
 
 
@@ -837,6 +864,10 @@ def selftest():
                 return {"joined": 7}
             if name == "session_end" and by == "CustomField3":
                 return {"first_0_1m": quick, "first_1_3m": 97, "first_40m_up": 1693 - quick, "later_5_10m": 8317}
+            if name == "build_wait":
+                if body["metric"] == "CustomEventSumValue":
+                    return {"none": 90011, "third_tub": 9001, "garden": 80021}
+                return {"none": 101, "third_tub": 47, "garden": 53}
             if by == "Platform":
                 early = len(only["CustomField3"]) == 1
                 return {"Phone": 593 if early else 877, "Desktop": 11 if early else 816}
@@ -885,7 +916,7 @@ def selftest():
                     series([n], {"dimension": "FunnelStep", "value": v, "displayValue": shown})
                     for v, (shown, n) in steps(body).items()
                 ]
-            elif body["metric"] == "CustomEventCount":
+            elif body["metric"] in ("CustomEventCount", "CustomEventSumValue"):
                 cut = (body.get("breakdown") or [None])[0]
                 values = [series([n], cut and {"dimension": cut, "value": v}) for v, n in event(body).items()]
             elif body["metric"] == "DataStoreRequestsByStatus":
@@ -916,6 +947,7 @@ def selftest():
     assert "five minutes, first quest not claimed: ok" in text, text
     assert text.count("look: more on phone") == 3 and "Wash step as they left: scrub, then rinse" in text, text
     assert "most often: helper_hired, then box_landed, then cat_taken" in text, text
+    assert text.count("look: faster than with nothing building on third_tub; most often on garden, then third_tub") == 2, text
     assert "- played_3m: half have wash_first_cats, most have" in text, text
     assert f"- played_10m: {NO_DATA}" in text, text
     text, failed = players(first_minute=100)

@@ -1,0 +1,1 @@
+- `crateOpenAll` (Open all in the Crates window, issue 4589): needs `pets` and `crateShelf`; no new picture. May go live with the live push that carries it.
