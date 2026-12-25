@@ -10,8 +10,8 @@ Docs: create.roblox.com/docs/cloud/guides/analytics. `--selftest` runs without a
 few metrics in several shapes and says which ones Roblox takes, for when a line is refused (issue 4397).
 
 SINCE (a UTC minute such as 2026-12-25T02:57) reads the new players instead (issue 4472): how first sessions since then
-and how far they get, against the DAYS before it. The funnels arrive within the hour (seen 2026-12-25); sessions, joins
-and custom events come about a day late.
+and how far they get, against the DAYS before it. The funnels arrive the same day (seen 2026-12-25); sessions, joins and
+custom events come about a day late.
 """
 
 import http.client
@@ -292,7 +292,7 @@ def read(api, now, days, say):
     check("Server crashes", server_crashes)
     for label, metric, worst, look, bad in LEVELS:
         check(label, level(metric, worst, look, bad))
-    say("### Funnels (Roblox is about a day behind)")
+    say("### Funnels")
     for names in FUNNELS:
         for name in names:
             check(name + (" (one of the two runs)" if len(names) > 1 else ""), funnel(name))
@@ -552,7 +552,7 @@ def read_players(api, now, since, days, say):
     say("### Errors since then")
     check("Server crashes", server_crashes)
     check("The save store's answers", saves)
-    say("### How far new players get (funnels, about an hour behind)")
+    say("### How far new players get (funnels, the same day)")
     check("Gone within a minute of play", played(JOINED, ONE_MINUTE, FIRST_MINUTE))
     check("Gone in minutes one to three", played(ONE_MINUTE, THREE_MINUTES, FIRST_THREE))
     check("First minute by device", devices(ONE_MINUTE))
