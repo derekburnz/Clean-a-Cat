@@ -2214,6 +2214,16 @@ function UI.setCoinOffer(on: boolean, offer: any)
 	StarterAd.setOffer(on, offer)
 end
 
+-- (groupAsk, issue 4507) The group tile in the Starter Pack's spot (HUD/GroupTile): what it shows, or nil for none.
+function UI.setGroupTile(view: any)
+	require(script:WaitForChild("HUD"):WaitForChild("GroupTile")).set(view)
+end
+
+-- (groupAsk) seen() when the tile comes on screen, join() and no() on its two buttons. The UI fires no remote.
+function UI.onGroupTile(handlers: any)
+	require(script:WaitForChild("HUD"):WaitForChild("GroupTile")).on(handlers)
+end
+
 -- (coinOffer) buy(key) when the offer's card is tapped, info(key) when its "i" is. The UI fires no remote.
 function UI.onCoinOffer(buy: (key: string) -> (), info: (key: string) -> ())
 	StarterAd.onOffer(buy, info)

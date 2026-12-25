@@ -26,6 +26,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CrateRules = require(Shared:WaitForChild("CrateRules"))
 local FreeRewardRules = require(Shared:WaitForChild("FreeRewardRules"))
 local GiftRules = require(Shared:WaitForChild("GiftRules"))
+local GroupAskRules = require(Shared:WaitForChild("GroupAskRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
 local Signal = require(Shared:WaitForChild("Signal"))
@@ -96,7 +97,8 @@ end
 
 local joining = false -- (joinPromptCheck) the join prompt is open: a second tap waits for it
 
-function GiftController.joinThenVerify()
+-- `quiet` (groupAsk, issue 4507): the group tile's Join, where a closed prompt is told nothing.
+function GiftController.joinThenVerify(quiet: boolean?)
 	if not on() or joining then
 		return
 	end
@@ -110,7 +112,14 @@ function GiftController.joinThenVerify()
 		end
 		joining = false
 		-- the server checks the group itself; whatever the prompt said, it answers on the board
-		Remotes.event(GiftRules.VERIFY_REMOTE):FireServer(true)
+		local answer: (true | string)? = true
+		if GroupAskRules.on(LiveFlags.isOn) then
+			local status = if ok and typeof(err) == "EnumItem" then (err :: EnumItem).Name else nil
+			answer = GroupAskRules.afterPrompt(status, quiet == true)
+		end
+		if answer ~= nil then
+			Remotes.event(GiftRules.VERIFY_REMOTE):FireServer(answer)
+		end
 	end)
 end
 
