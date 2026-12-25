@@ -229,6 +229,9 @@ local function drawTabs(p: Parts, s: Sizes)
 				side
 			)
 		end
+		if select(2, Kit.screenScale()) then
+			Kit.keepSmall(t.button, t.button.TextSize) -- (bigTextTrue, issue 4512) a phone's tab has a set width
+		end
 		gradient(
 			t.button,
 			if on then TAB_ON_TOP else TAB_OFF_TOP,

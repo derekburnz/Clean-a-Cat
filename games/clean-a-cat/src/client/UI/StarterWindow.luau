@@ -300,6 +300,7 @@ local function drawItem(
 		label.AnchorPoint = Vector2.new(0, 0.5)
 		label.Position = UDim2.fromScale(0, 0.5)
 		label.TextSize = s.tag
+		Kit.keepSmall(label, s.tag) -- (bigTextTrue, issue 4512) the sticker stands on the picture
 		label.ZIndex = 3
 		label.Text = badge
 	end

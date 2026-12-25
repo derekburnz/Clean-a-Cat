@@ -419,6 +419,9 @@ local function rowPill(
 		label.Text = word
 		label.ZIndex = 22
 		Kit.minText(label)
+		if select(2, Kit.screenScale()) then
+			Kit.keepSmall(label, math.max(fit.text, Kit.MIN_TEXT)) -- (bigTextTrue, issue 4512) as the row is measured
+		end
 		label.Parent = face
 	end
 	local check = waitingFn

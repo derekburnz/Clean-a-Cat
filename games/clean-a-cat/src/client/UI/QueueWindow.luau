@@ -204,7 +204,10 @@ local function chip(
 	c.BackgroundColor3 = fill
 	c.AutomaticSize = Enum.AutomaticSize.X
 	-- (textSizeFit, issue 2982) taller and with longer ends as the player's text size grows the words
-	local grow = Kit.textGrow(CHIP_TEXT)
+	-- (bigTextTrue, issue 4512) but not on a phone: a taller chip there hides the customer's picture
+	local _, short = Kit.screenScale()
+	local keep = short and Comfort.textAdded() > 0
+	local grow = if keep then 0 else Kit.textGrow(CHIP_TEXT)
 	c.Size = UDim2.fromOffset(0, height + grow)
 	Kit.corner(c, UDim.new(0.5, 0))
 	Kit.stroke(c, 2)
@@ -229,6 +232,9 @@ local function chip(
 		local cap = Instance.new("UISizeConstraint")
 		cap.MaxSize = Vector2.new(maxWidth, math.huge)
 		cap.Parent = c
+	end
+	if keep then
+		Kit.keepSmall(label, label.TextSize)
 	end
 	label.Text = text
 	return c
@@ -484,7 +490,7 @@ local function drawCard(
 			-- (bigTextRows) grown by Roblox's bigger text it covered the first letters of the name beside the picture:
 			-- on a short card it stays the size it has for everyone else
 			local text = new:FindFirstChild("Text") :: TextLabel
-			text.TextSize = CHIP_TEXT / Comfort.textScale()
+			text.TextSize = Kit.keepText(CHIP_TEXT)
 			new.Size = UDim2.fromOffset(0, 26)
 			local pad = new:FindFirstChildOfClass("UIPadding") :: UIPadding
 			pad.PaddingLeft, pad.PaddingRight = UDim.new(0, CHIP_PAD), UDim.new(0, CHIP_PAD)

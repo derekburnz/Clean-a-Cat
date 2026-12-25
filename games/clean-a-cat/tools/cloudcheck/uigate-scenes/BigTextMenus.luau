@@ -93,7 +93,7 @@ return {
 				on({})
 				local scale = h.UIShim
 					.require("StarterPlayer.StarterPlayerScripts.Client.UI.Comfort")
-					.textScale()
+					.textScale(24, 1) -- as Roblox grows this line (issue 4512: it adds px)
 				local gui = game:GetService("Players").LocalPlayer
 					:FindFirstChildOfClass("PlayerGui")
 				column = Instance.new("Frame")
@@ -125,9 +125,9 @@ return {
 			function()
 				-- words that fit at no size stop at the normal one, and grow back when they get room
 				on({})
-				local scale = h.UIShim
-					.require("StarterPlayer.StarterPlayerScripts.Client.UI.Comfort")
-					.textScale()
+				local Comfort =
+					h.UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.Comfort")
+				local scale = Comfort.textScale(19, 1)
 				local gui = game:GetService("Players").LocalPlayer
 					:FindFirstChildOfClass("PlayerGui")
 				column = Instance.new("Frame")
@@ -145,9 +145,12 @@ return {
 					line.Text = `He's your spa cat now{string.rep("!", look)}`
 				end
 				h.UIShim.advance(0.5)
-				if math.abs(line.TextSize - 19 / scale) > 0.01 then
+				local normal = if Comfort.textAdded(1) > 0
+					then 19 - Comfort.textAdded(1)
+					else 19 / scale
+				if math.abs(line.TextSize - normal) > 0.01 then
 					error(
-						`BigMenusNever: size {line.TextSize} in a small box, not {19 / scale}, the normal size`
+						`BigMenusNever: size {line.TextSize} in a small box, not {normal}, the normal size`
 					)
 				end
 				line.Size = UDim2.fromOffset(600, 60)

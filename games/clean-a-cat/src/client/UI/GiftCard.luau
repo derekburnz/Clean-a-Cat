@@ -36,6 +36,7 @@ local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
 local Portraits = require(script.Parent:WaitForChild("Portraits"))
 local RoomFill = require(script.Parent:WaitForChild("RoomFill"))
+local TextRoom = require(script.Parent:WaitForChild("TextRoom"))
 local Window = require(script.Parent:WaitForChild("Window"))
 
 local GiftCard = {}
@@ -640,6 +641,7 @@ function GiftCard.build(root: Instance): Frame
 	howNote.AutomaticSize = Enum.AutomaticSize.Y
 	local howButton = Window.button("GotIt", LikeHowToRules.BUTTON, howTo, GREEN_TOP, GREEN_BOTTOM)
 	howButton.LayoutOrder = 4
+	TextRoom.hold(howTo) -- (bigTextTrue, issue 4512) grown on a phone "Got it" ran off the screen
 	howButton.Activated:Connect(function()
 		hideHowTo("yes")
 	end)
