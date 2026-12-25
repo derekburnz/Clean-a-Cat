@@ -1,12 +1,11 @@
 --!strict
 -- decorAny (issue 4522): a Decor Crate gives any of its pieces not built yet, in a new spa too.
 return function()
-	local Shared = game:GetService("ReplicatedStorage").Shared
-	local BuildRules = require(Shared.BuildRules)
-	local BuildViewRules = require(Shared.BuildViewRules)
-	local DecorCrateRules = require(Shared.DecorCrateRules)
-	local LiveFlags = require(Shared.LiveFlags)
-	local TownStallRules = require(Shared.TownStallRules)
+	local BuildRules = require(game:GetService("ReplicatedStorage").Shared.BuildRules)
+	local BuildViewRules = require(game:GetService("ReplicatedStorage").Shared.BuildViewRules)
+	local DecorCrateRules = require(game:GetService("ReplicatedStorage").Shared.DecorCrateRules)
+	local LiveFlags = require(game:GetService("ReplicatedStorage").Shared.LiveFlags)
+	local TownStallRules = require(game:GetService("ReplicatedStorage").Shared.TownStallRules)
 
 	local function all(_key: string): boolean
 		return true
