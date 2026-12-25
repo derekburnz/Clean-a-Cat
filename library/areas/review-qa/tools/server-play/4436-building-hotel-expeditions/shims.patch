@@ -1,0 +1,241 @@
+diff --git a/games/clean-a-cat/tools/cloudcheck/ui-shim.luau b/games/clean-a-cat/tools/cloudcheck/ui-shim.luau
+index dc7267fa..4ea31938 100644
+--- a/games/clean-a-cat/tools/cloudcheck/ui-shim.luau
++++ b/games/clean-a-cat/tools/cloudcheck/ui-shim.luau
+@@ -232,7 +232,7 @@ local clock = 0
+ local queue = {}
+ local seq = 0
+ local cancelled = setmetatable({}, { __mode = "k" })
+-local BASE_TIME = 1793534400 -- 2026-11-01 12:00 UTC, so dates and day counts are the same every run
++local BASE_TIME = 1798167600 -- 2026-11-01 12:00 UTC, so dates and day counts are the same every run
+ 
+ local function reportError(err, thread)
+ 	local trace = thread and debug.traceback(thread) or ""
+@@ -425,6 +425,7 @@ function SignalMT:Wait()
+ 	table.insert(self.waiting, thread)
+ 	return coroutine.yield()
+ end
++UIShim.prof = {}
+ local function fire(signal, ...)
+ 	if signal == nil then
+ 		return
+@@ -442,7 +443,16 @@ local function fire(signal, ...)
+ 			if UIShim.deferSignals then -- (tabWords) as with SignalBehavior Deferred; a scene turns it on
+ 				task.defer(conn.fn, ...)
+ 			else
+-				task.spawn(conn.fn, ...)
++				if hostNow then
++					local t0 = hostNow()
++					task.spawn(conn.fn, ...)
++					local src, ln = "thread", 0
++					if type(conn.fn) == "function" then src, ln = debug.info(conn.fn, "sl") end
++					local k = tostring(src) .. ":" .. tostring(ln) -- PROF
++					UIShim.prof[k] = (UIShim.prof[k] or 0) + hostNow() - t0
++				else
++					task.spawn(conn.fn, ...)
++				end
+ 			end
+ 		end
+ 	end
+@@ -462,6 +472,7 @@ end
+ for _, name in
+ 	{
+ 		"InputChanged",
++		"PromptSetFavoriteCompleted", "MouseClick", "RightMouseClick", "MouseHoverEnter", "MouseHoverLeave", "OptInPromptClosed", "PromptProductPurchaseFinished", "PromptGamePassPurchaseFinished", "PromptBulkPurchaseFinished", "PromptPurchaseFinished", "PromptSubscriptionPurchaseFinished",
+ 		"MouseButton1Up",
+ 		"MouseButton2Click",
+ 		"MouseButton2Down",
+@@ -1555,7 +1566,7 @@ local function walkGuis(root, out)
+ end
+ 
+ function computeAll()
+-	if not layoutDirty then
++	if not layoutDirty or UIShim.headless then
+ 		return
+ 	end
+ 	layoutDirty = false
+@@ -1883,12 +1894,106 @@ end
+ -- Methods the client needs. Most belong to one class (TweenService:Create, Tween:Play); they are moved into
+ -- CLASS_METHODS below so a child of the same name ("Create" in UI/Components) still resolves on other classes.
+ 
++local function onServer()
++	for level = 2, 12 do
++		local source = debug.info(level, "s")
++		if source == nil then break end
++		if string.find(source, "src/server", 1, true) then return true end
++		if string.find(source, "src/client", 1, true) then return false end
++	end
++	return false
++end
+ function methods.IsClient()
+-	return true
++	return not onServer()
+ end
+ function methods.IsServer()
+-	return false
++	return onServer()
++end
++-- e2e: remotes really carry
++local function copyArg(v)
++	if type(v) == "table" and getmetatable(v) == nil and state[v] == nil then
++		local out = {}
++		for k, x in v do out[copyArg(k)] = copyArg(x) end
++		return out
++	end
++	return v
++end
++local LAG = 0.05
++UIShim.netlog = {}
++function methods.FireServer(self, ...)
++	local args = table.pack(...)
++	for i = 1, args.n do args[i] = copyArg(args[i]) end
++	table.insert(UIShim.netlog, { t = clock, dir = "up", name = state[self].Name, args = args })
++	task.delay(LAG, function() fire(eventOf(self, "OnServerEvent"), UIShim.player, table.unpack(args, 1, args.n)) end)
++end
++function UIShim.fireAs(player, remote, ...)
++	local args = table.pack(...)
++	for i = 1, args.n do args[i] = copyArg(args[i]) end
++	task.delay(LAG, function() fire(eventOf(remote, "OnServerEvent"), player, table.unpack(args, 1, args.n)) end)
++end
++UIShim.onClient = {}
++function methods.FireClient(self, player, ...)
++	assert(player ~= nil and classOf(player) == "Player", "FireClient: not a player")
++	local args = table.pack(...)
++	for i = 1, args.n do args[i] = copyArg(args[i]) end
++	if state[player].props.gone then table.insert(UIShim.netlog, { t = clock, dir = "gone", name = state[self].Name, args = args }) return end
++	local name = state[self].Name
++	task.delay(LAG, function()
++		local fn = UIShim.onClient[player]
++		if fn then fn(name, table.unpack(args, 1, args.n)) end
++		if player == UIShim.player and UIShim.withClient then fire(eventOf(self, "OnClientEvent"), table.unpack(args, 1, args.n)) end
++	end)
++end
++function methods.FireAllClients(self, ...)
++	error("FireAllClients")
++end
++UIShim.I, UIShim.state = I, state
++local storeMt = {}
++local function newStore()
++	local data = {}
++	return {
++		GetAsync = function(_, k) return data[k] end,
++		SetAsync = function(_, k, v) data[k] = v end,
++		UpdateAsync = function(_, k, fn) local v = fn(data[k]) if v ~= nil then data[k] = v end return data[k] end,
++		RemoveAsync = function(_, k) data[k] = nil end,
++		IncrementAsync = function(_, k, n) data[k] = (data[k] or 0) + (n or 1) return data[k] end,
++		GetSortedAsync = function() return { GetCurrentPage = function() return {} end, IsFinished = true, AdvanceToNextPageAsync = function() end } end,
++		ListKeysAsync = function() return { GetCurrentPage = function() return {} end, IsFinished = true } end,
++	}
+ end
++local stores = {}
++function methods.GetDataStore(_, name) stores[name] = stores[name] or newStore() return stores[name] end
++function methods.GetOrderedDataStore(_, name) stores["o" .. name] = stores["o" .. name] or newStore() return stores["o" .. name] end
++function methods.GetSortedMap(_, name) return methods.GetDataStore(nil, "m" .. name) end
++function methods.GetRequestBudgetForRequestType() return 100 end
++function methods.SubscribeAsync() return { Disconnect = function() end } end
++function methods.PublishAsync() end
++UIShim.telemetry = {}
++function methods.LogCustomEvent(_, _p, name, value, fields) table.insert(UIShim.telemetry, { t = clock, name = name, value = value }) end
++function methods.LogFunnelStepEvent(_, _p, funnel, _s, step, stepName) table.insert(UIShim.telemetry, { t = clock, name = funnel .. ":" .. tostring(step), value = stepName }) end
++function methods.LogOnboardingFunnelStepEvent(_, _p, step, stepName) table.insert(UIShim.telemetry, { t = clock, name = "onboarding:" .. tostring(step), value = stepName }) end
++function methods.LogEconomyEvent(_, _p, flow, cur, amount, bal, ttype, sku) table.insert(UIShim.telemetry, { t = clock, name = "eco:" .. tostring(sku), value = amount }) end
++function methods.GetProductInfoAsync() return { PriceInRobux = 99, IsForSale = true } end
++methods.GetProductInfo = methods.GetProductInfoAsync
++function methods.GetPolicyInfoForPlayerAsync() return { ArePaidRandomItemsRestricted = false, AllowedExternalLinkReferences = {}, IsPaidItemTradingAllowed = true, IsSubjectToChinaPolicies = false } end
++function methods.UserHasBadgeAsync() return false end
++function methods.AwardBadgeAsync() return true end
++function methods.IsInGroupAsync() return false end
++UIShim.friends = false
++function methods.IsFriendsWithAsync() task.wait(0.3) return UIShim.friends end
++function methods.GetGroupsAsync() return {} end
++function methods.GetJoinData() return {} end
++function methods.RequestStreamAroundAsync() end
++UIShim.kicks = {}
++function methods.Kick(self, why) table.insert(UIShim.kicks, { self, why }) if UIShim.onKick then UIShim.onKick(self, why) end end
++function methods.IsLoaded() return true end
++UIShim.bound = {}
++function methods.BindToRenderStep(_, name, _, fn) UIShim.bound[name] = fn end
++function methods.UnbindFromRenderStep(_, name) UIShim.bound[name] = nil end
++function methods.IsTenFootInterface() return false end
++function methods.GetPartBoundsInBox() return {} end
++function methods.JSONDecode() return {} end
++function methods.FilterStringAsync(_, text) return { GetNonChatStringForBroadcastAsync = function() return text end } end
+ function methods.IsStudio()
+ 	return false
+ end
+@@ -1977,6 +2082,7 @@ function methods.Create(self, instance, info, goals)
+ 	return makeTween(instance, info, goals)
+ end
+ function methods.Play(self)
++	if UIShim.onPlay and classOf(self) == "Sound" then UIShim.onPlay(self) end
+ 	local data = state[self].tween
+ 	if data == nil then
+ 		return
+@@ -2164,18 +2270,16 @@ end
+ function methods.GetMouse()
+ 	return { X = profile.width / 2, Y = profile.height / 2, Hit = V.CFrame.new(), Target = nil, Icon = "" }
+ end
+-function methods.GetPlayerByUserId(_, userId)
+-	if userId == 1 then
+-		return UIShim.player
+-	end
++function methods.GetPlayerByUserId(self, userId)
++	for _, p in childrenOf(self) do if classOf(p) == "Player" and state[p].props.UserId == userId then return p end end
+ 	return nil
+ end
+ -- every Player under Players: the tester first, then any a scene parents there (F102's players list)
+ function methods.GetPlayers(self)
+ 	if classOf(self) == "Players" then
+-		local list = { UIShim.player }
++		local list = {}
+ 		for _, child in childrenOf(self) do
+-			if child ~= UIShim.player and classOf(child) == "Player" then
++			if classOf(child) == "Player" then
+ 				table.insert(list, child)
+ 			end
+ 		end
+@@ -2264,8 +2368,6 @@ function methods.GetPartBoundsInRadius()
+ end
+ 
+ local OWNERS = {
+-	IsClient = { "RunService" },
+-	IsServer = { "RunService" },
+ 	IsStudio = { "RunService" },
+ 	GetServerTimeNow = { "Workspace" },
+ 	Create = { "TweenService" },
+@@ -2431,7 +2533,15 @@ local function runDue(upTo)
+ 		end
+ 		table.remove(queue, bestIndex)
+ 		clock = math.max(clock, best.at)
++		local t0, k = nil, nil
++		if hostNow then
++			t0 = hostNow()
++			k = "thread " .. (string.match(debug.traceback(best.thread), "[%w/%.]*src/[^\n]*") or string.sub(debug.traceback(best.thread), 1, 80))
++		end
+ 		resume(best.thread, table.unpack(best.args, 1, best.args.n))
++		if t0 then
++			UIShim.prof[k] = (UIShim.prof[k] or 0) + hostNow() - t0
++		end
+ 		guard += 1
+ 		if guard > 20000 then
+ 			note(UIShim.errors, "ui-shim: more than 20000 queued resumes in one frame, a loop that never waits")
+@@ -2469,6 +2579,7 @@ function UIShim.advance(seconds, frame)
+ 			fire(events.Heartbeat, dt)
+ 			fire(events.PostSimulation, dt)
+ 		end
++		for _, fn in table.clone(UIShim.bound or {}) do task.spawn(fn, dt) end
+ 		computeAll()
+ 		fireComputed()
+ 		if windowWatchFrame then
+diff --git a/games/clean-a-cat/tools/cloudcheck/world-shim.luau b/games/clean-a-cat/tools/cloudcheck/world-shim.luau
+index db5b6d17..6126b5e5 100644
+--- a/games/clean-a-cat/tools/cloudcheck/world-shim.luau
++++ b/games/clean-a-cat/tools/cloudcheck/world-shim.luau
+@@ -1611,6 +1611,7 @@ local function partsUnder(root)
+ end
+ 
+ function methods.Raycast(self, origin, direction, params)
++	if NORAY then return nil end
+ 	local candidates
+ 	local include = params and params.FilterType and params.FilterType.Name == "Include"
+ 	local list = params and params.FilterDescendantsInstances or {}
