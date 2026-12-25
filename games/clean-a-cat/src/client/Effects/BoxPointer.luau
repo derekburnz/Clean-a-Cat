@@ -6,9 +6,11 @@
 --
 --   BoxPointer.new(over, top, onTap) -> Pointer?   `over`: the box's part; `top`: studs from its middle to the box's top
 --   pointer.step(t, still)                         places it at scene time t
+--   pointer.seen() -> boolean                      whether it is on the screen now (issue 4642)
 --   pointer.destroy()
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
 
 local BoxPointRules =
 	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("BoxPointRules"))
@@ -17,7 +19,11 @@ local BoxPointer = {}
 
 BoxPointer.NAME = "CleanACat_BoxPointer"
 
-export type Pointer = { step: (t: number, still: boolean) -> (), destroy: () -> () }
+export type Pointer = {
+	step: (t: number, still: boolean) -> (),
+	seen: () -> boolean,
+	destroy: () -> (),
+}
 
 function BoxPointer.new(over: BasePart, top: number, onTap: () -> ()): Pointer?
 	local playerGui = Players.LocalPlayer:FindFirstChildOfClass("PlayerGui")
@@ -77,6 +83,16 @@ function BoxPointer.new(over: BasePart, top: number, onTap: () -> ()): Pointer?
 	gui.Parent = playerGui
 	return {
 		step = step,
+		seen = function(): boolean
+			local camera = Workspace.CurrentCamera
+			if camera == nil then
+				return false
+			end
+			-- at rest, so the bounce never turns the edge arrow on and off
+			local rest = over.Position + Vector3.new(0, top + BoxPointRules.LIFT, 0)
+			local tip = camera:WorldToViewportPoint(rest)
+			return BoxPointRules.onScreen(tip, drawn, camera.ViewportSize)
+		end,
 		destroy = function()
 			gui:Destroy()
 		end,
