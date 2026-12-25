@@ -29,6 +29,7 @@
 --   offer (Snow Globe first with an Open button, the daily gift, the Snow Crate with Odds and Buy), worded buttons.
 --   (boothKeep, issue 3897) with the clear layout the cards are built while the window is shut and the event runs, kept
 --   between opens, and only a card whose contents changed is built again (part); its pictures stay ready to draw.
+--   (topScrolls, issue 4591) on a phone the top line is the list's first row and scrolls away (UI/TopScroll).
 -- UI never fires remotes: BellController does.
 local ContentProvider = game:GetService("ContentProvider")
 local Players = game:GetService("Players")
@@ -48,6 +49,7 @@ local Kit = require(script.Parent:WaitForChild("Kit"))
 local RoomFill = require(script.Parent:WaitForChild("RoomFill"))
 local ShortLook = require(script.Parent:WaitForChild("ShortLook"))
 local SureButton = require(script.Parent:WaitForChild("SureButton"))
+local TopScroll = require(script.Parent:WaitForChild("TopScroll"))
 local Window = require(script.Parent:WaitForChild("Window"))
 
 local EventBoothWindow = {}
@@ -70,6 +72,8 @@ local KEEP_FLAG = "boothKeep" -- (issue 3897) the cards built before the open an
 local SNOW_ID = "SnowCrate" -- the row's armed id, apart from every item id
 local CREAM_TOP, CREAM_BOTTOM = Color3.fromHex("FFFDF6"), Color3.fromHex("FFF0C9")
 local SNOW_FILL = Color3.fromHex("EEF8FF")
+local HOLDER_GAP = 10 -- design px between the top line and the list
+local TOP_EDGE = 4 -- design px over the top line inside the list, for the bells chip's outline
 local SNOW_EDGE = 6 -- design px kept clear round the Snow Crate card inside the scroll
 
 local SCREEN_MARGIN = 64
@@ -965,9 +969,12 @@ end
 -- daily gift while it waits, the Snow Crate, and the taken gift last.
 local function clearRefresh(s: Sizes, short: boolean, holder: Frame)
 	local c = if short then CLEAR.short else CLEAR.full
-	part("Top", state.bells, holder, function()
-		clearTop(s, holder)
-	end)
+	local topIn = TopScroll.on(short)
+	if not topIn then
+		part("Top", state.bells, holder, function()
+			clearTop(s, holder)
+		end)
+	end
 	local scroll = holder:FindFirstChild("Shop") :: ScrollingFrame?
 	if scroll == nil then
 		local made = Instance.new("ScrollingFrame")
@@ -980,7 +987,9 @@ local function clearRefresh(s: Sizes, short: boolean, holder: Frame)
 		made.AutomaticCanvasSize = Enum.AutomaticSize.Y
 		made.CanvasSize = UDim2.new()
 		-- the strip is shorter than the old day row: the list takes the difference
-		made.Size = UDim2.new(1, 0, 0, s.shop + s.day - s.button)
+		-- (topScrolls) with the strip as its first row it takes the strip's room too
+		local topRoom = if topIn then s.button + HOLDER_GAP else 0
+		made.Size = UDim2.new(1, 0, 0, s.shop + s.day - s.button + topRoom)
 		made.Parent = holder
 		local rows = box("Inside", made)
 		rows.AutomaticSize = Enum.AutomaticSize.Y
@@ -988,12 +997,18 @@ local function clearRefresh(s: Sizes, short: boolean, holder: Frame)
 		local rowsList = row(rows, false, 2, true)
 		rowsList.VerticalAlignment = Enum.VerticalAlignment.Top
 		local edge = Instance.new("UIPadding")
+		edge.PaddingTop = UDim.new(0, if topIn then TOP_EDGE else 0)
 		edge.PaddingBottom = UDim.new(0, SNOW_EDGE)
 		edge.Parent = rows
 		scroll = made
 	end
 	local list = scroll :: ScrollingFrame
 	local inside = list:FindFirstChild("Inside") :: Frame
+	if topIn then
+		part("Top", state.bells, inside, function()
+			clearTop(s, inside)
+		end)
+	end
 	part("DailyGiftRow", keyOf({ state.gift, advent.shown, advent.ready }), inside, function()
 		clearGift(s, c, inside, if state.gift then 5 else 9)
 	end)
@@ -1153,6 +1168,7 @@ function EventBoothWindow.draw()
 			tostring(giftTop()),
 			tostring(shortTop()),
 			SureButton.isOn(),
+			TopScroll.on(short),
 			LiveFlags.isOn(GLOBE_GIFT_FLAG),
 			LiveFlags.isOn(REWARDS_ONE),
 			if LiveFlags.isOn("padGaps") then DeviceWords.say("Tap") else "",
@@ -1324,7 +1340,7 @@ function EventBoothWindow.build(root: Instance): Frame
 	holder.Size = UDim2.fromScale(1, 0)
 	local pad = Instance.new("UIPadding")
 	pad.Parent = holder
-	row(holder, false, 10, true)
+	row(holder, false, HOLDER_GAP, true)
 	content = holder
 	local camera = Workspace.CurrentCamera
 	if camera then
