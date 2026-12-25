@@ -19,6 +19,7 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CrateRules = require(Shared:WaitForChild("CrateRules"))
+local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local LooksPackRules = require(Shared:WaitForChild("LooksPackRules"))
 local PackPreviewRules = require(Shared:WaitForChild("PackPreviewRules"))
 local SaleRules = require(Shared:WaitForChild("SaleRules"))
@@ -51,6 +52,13 @@ local PIC_LEAST = 32
 -- tab is one wide crate row (picture with its chances "i" on the left, the crate's name, its chances, then every
 -- pack's buy button side by side with its count over it) in place of a card per pack.
 ShopLook.CARDS_FLAG = "shopCards"
+
+-- Switch shopRoomy (issue 4615, Derek 2026-12-25: "a lot of the buttons feel a little too squished together, like the
+-- sections are too squished together", on a phone): a clear gap between cards, one line under a card's name in place of
+-- two that say the same, and every tab but Featured as rows with the picture on the left, the words in the middle and
+-- the buy button on the right, so no button is cut by the window's foot.
+ShopLook.ROOMY_FLAG = "shopRoomy"
+local TEXT_FLOOR = 19 -- design px: Kit's MIN_TEXT, 14 real px on a phone
 
 -- Cat Cafe's gold, a touch calmer on our cream windows
 ShopLook.BUY_TOP, ShopLook.BUY_BOTTOM = Color3.fromHex("FFD84D"), Color3.fromHex("FFA51F")
@@ -123,6 +131,16 @@ local SIZES = {
 	},
 }
 export type Sizes = typeof(SIZES.full)
+-- (shopRoomy) design px: the gap between cards, the big card's height that makes up for it, and a phone's row
+local ROOMY_GAP = 14
+local ROOMY_HERO = { short = 128, tiny = 104 }
+local ROOMY_ROWS = 3 -- whole rows a phone's page shows
+local ROOMY_PIC_LEAST = 52 -- a row's picture gives way to this before its button goes under ROOMY_BUY_FAIR
+local ROOMY_PEEK = 2 -- of the next row at the page's foot, so a longer tab reads as one that scrolls
+local ROOMY_ROW_MOST = 90
+local ROOMY_BUY, ROOMY_BUY_FAIR, ROOMY_BUY_LEAST = 150, 120, 100 -- a row's buy button; the least holds two prices, one over the other
+local ROOMY_INSET, ROOMY_BESIDE = 8, 9 -- clear inside a row's card, and on both sides of its words
+local ROOMY_BUY_WIDE = 210 -- on a card that has the whole row
 -- (shopOneBar) design px: the clear strip over and under the phone's bar of tabs, how much smaller than its tap each
 -- circle is drawn (its outline fits in that), and the height the Shop takes on a very short phone so all five tabs
 -- show with no scrolling, where the screen is at least that tall (a Galaxy A06 is 450)
@@ -158,7 +176,29 @@ export type Ctx = {
 }
 
 function ShopLook.sizes(short: boolean, tiny: boolean?): Sizes
-	return if tiny then SIZES.tiny elseif short then SIZES.short else SIZES.full
+	local s = if tiny then SIZES.tiny elseif short then SIZES.short else SIZES.full
+	if not (short or tiny) or not LiveFlags.isOn(ShopLook.ROOMY_FLAG) then
+		return s
+	end
+	local roomy = table.clone(s)
+	roomy.gap = ROOMY_GAP
+	roomy.heroH = if tiny then ROOMY_HERO.tiny else ROOMY_HERO.short
+	return roomy
+end
+
+-- (shopRoomy) Whether words are held at the size their box was measured for: on a phone Roblox draws Kit.minText's
+-- floor in screen px, a third larger than the design px here, and the gold tags ran past their cards.
+local function held(): boolean
+	local _, short = Kit.screenScale()
+	return short and LiveFlags.isOn(ShopLook.ROOMY_FLAG)
+end
+
+-- (shopRoomy) A tag's words, on every screen: a small tablet draws its window smaller too. A player's larger text size
+-- does not grow them, a tag has no room beside its card's edge.
+local function keepTag(label: TextLabel, size: number)
+	if LiveFlags.isOn(ShopLook.ROOMY_FLAG) then
+		SmallFit.hold(label, math.max(size, TEXT_FLOOR))
+	end
 end
 
 local function frame(name: string, parent: Instance): Frame
@@ -179,6 +219,9 @@ local function words(name: string, parent: Instance, size: number): TextLabel
 	label.TextSize = size
 	label.TextXAlignment = Enum.TextXAlignment.Left
 	Kit.minText(label)
+	if held() then
+		SmallFit.keep(label, math.max(size, TEXT_FLOOR))
+	end
 	label.Parent = parent
 	return label
 end
@@ -302,6 +345,7 @@ local function tag(
 	label.AutomaticSize = Enum.AutomaticSize.X
 	label.Size = UDim2.fromScale(0, 1)
 	label.TextSize = size
+	keepTag(label, size)
 	label.TextColor3 = if onSale then Kit.WHITE else TAG_INK
 	label.Text = says
 	if onSale then
@@ -360,6 +404,7 @@ local function tile(
 		saleText.Position = UDim2.fromScale(0, 0.5)
 		saleText.TextSize = tagSize
 		Kit.keepSmall(saleText, math.max(tagSize, Kit.MIN_TEXT)) -- (bigTextTrue, issue 4512) it stands on the picture
+		keepTag(saleText, tagSize)
 		saleText.ZIndex = 3
 		saleText.Text = saleWords(entry)
 		ShopMotion.pulse(sale)
@@ -448,13 +493,14 @@ end
 
 -- (shopOneBar) The bar: one column of tabs, round pictures on a phone and pills on a wide screen. Returns its width.
 local function oneBar(grid: Frame, ctx: Ctx, s: Sizes): number
+	local tabGap = (if ctx.tiny then SIZES.tiny elseif ctx.short then SIZES.short else SIZES.full).gap
 	local want = math.max(ctx.tap(s.tab), ctx.least)
 	local least = if ctx.short then ctx.least else ctx.tap(44)
 	local pill = if ctx.short then nil else s.railW
 	local count = #ctx.tabs
 	local edge = math.clamp((s.height - count * least) // 2, 0, BAR_EDGE)
 	local room = s.height - 2 * edge
-	local size, gap, scrolls = StoreTabRules.oneBar(count, room, want, least, s.gap)
+	local size, gap, scrolls = StoreTabRules.oneBar(count, room, want, least, tabGap)
 	local width = pill or size
 	local column = frame("Tabs", grid)
 	column.LayoutOrder = 1
@@ -693,7 +739,10 @@ local function small(
 		math.min(math.floor(inner * 0.4), height - 16 - buyH - 8 - lineH - 4, inner - 8 - textNeed)
 	)
 	local top = frame("Top", c)
-	top.Size = UDim2.new(1, 0, 0, picSide)
+	-- (shopRoomy) on a phone the picture and the words stand in the middle of the room over the button, so the cards of
+	-- a row line up whatever their pictures' sizes
+	local topH = if held() and lineH == 0 then height - 16 - buyH - 8 else picSide
+	top.Size = UDim2.new(1, 0, 0, topH)
 	local hasInfo = entry.kind == "pass"
 		or entry.kind == "pack"
 		or entry.kind == "everypass"
@@ -708,7 +757,7 @@ local function small(
 		picWide = math.max(PIC_LEAST, picSide - INFO_ROOM)
 	end
 	local picture = tile(entry, top, picWide, s.tag - 2, false)
-	picture.Position = UDim2.fromOffset(0, (picSide - picWide) / 2)
+	picture.Position = UDim2.fromOffset(0, (topH - picWide) / 2)
 	if hasInfo then
 		-- (issue 2398) the "i" hangs on the row's top right corner: on a phone the picture is small and the dot on its
 		-- corner hid a fifth of it. (issue 2486) a crate's "i" opens its chance list.
@@ -740,6 +789,9 @@ local function small(
 		-- longer line ("You and helpers", "Every pass, now and later") ended in "..." (nightly UI gate 2026-12-19).
 		-- The "i" and the picture still say what the card is. Measured in the title font, a touch wider than the body's.
 		local say = lineOf(entry, ctx.isOn)
+		if ctx.isOn(ShopLook.ROOMY_FLAG) and chip and chip.Name == "Tag" then
+			say = "" -- (shopRoomy) "2 builds" over "2 builds at once": the tag says it, the "i" says the rest
+		end
 		if say ~= "" and measure(say, 19) <= inner - picWide - 8 then
 			local what = words("What", right, s.tag)
 			what.LayoutOrder = 4
@@ -770,6 +822,91 @@ local function small(
 	holder.Position = UDim2.fromScale(0, 1)
 	holder.Size = UDim2.new(1, 0, 0, buyH)
 	ctx.button(entry, holder, buyH, s.buyText, inner)
+end
+
+-- (shopRoomy) The picture's side and the buy button's width in a row of cards `width` wide: what the longest name and
+-- tag of the tab leave them, so every card of the tab is alike.
+local function rowParts(ctx: Ctx, s: Sizes, width: number, height: number): (number, number)
+	local need = 0
+	for _, entry in ctx.entries do
+		if not entry.wide or entry.top then
+			local says = if entry.was
+					and not entry.owned
+					and not entry.locked
+				then saleWords(entry)
+				else tagWordsOf(entry, ctx.isOn)
+			need = math.max(
+				need,
+				measure(entry.name, s.name) + 4,
+				if says and not entry.owned then measure(says, TEXT_FLOOR) + 20 else 0
+			)
+		end
+	end
+	local pic = height - 2 * ROOMY_INSET
+	local left = math.floor(width - 2 * ROOMY_INSET - pic - 2 * ROOMY_BESIDE - need)
+	local give = math.clamp(ROOMY_BUY_FAIR - left, 0, math.max(0, pic - ROOMY_PIC_LEAST))
+	return pic - give, math.clamp(left + give, ROOMY_BUY_LEAST, ROOMY_BUY)
+end
+
+-- (shopRoomy) A phone's card outside Featured: the picture with its "i", the name over its tag (or its one line), and
+-- the buy button at the right, as the big card on Featured has them.
+local function rowCard(
+	entry: StoreTabRules.Entry,
+	parent: Instance,
+	ctx: Ctx,
+	s: Sizes,
+	width: number,
+	height: number,
+	order: number,
+	picSide: number,
+	buyW: number
+)
+	local c = card(entry.key, parent, UDim2.fromOffset(width, height), entry)
+	c.LayoutOrder = order
+	local inset = ROOMY_INSET
+	local buyH = ctx.tap(s.buy)
+	local pic = tile(entry, c, picSide, s.tag, false)
+	pic.AnchorPoint = Vector2.new(0, 0.5)
+	pic.Position = UDim2.new(0, inset, 0.5, 0)
+	if entry.kind ~= "catpass" and entry.kind ~= "thankyou" then
+		ctx.info(entry, pic)
+		local info = pic:FindFirstChild("Info") :: GuiObject?
+		if info then
+			info.Position = UDim2.new(1, 11, 0, -13) -- further off the picture than on a big card: this one is small
+		end
+	end
+	local left = inset + picSide + ROOMY_BESIDE
+	local room = width - left - ROOMY_BESIDE - buyW - inset
+	local middle = frame("Words", c)
+	middle.Position = UDim2.fromOffset(left, 0)
+	middle.Size = UDim2.new(0, room, 1, 0)
+	local stack = list(middle, false, 4)
+	stack.VerticalAlignment = Enum.VerticalAlignment.Center
+	local name = words("Name", middle, s.name)
+	name.LayoutOrder = 1
+	name.Size = UDim2.new(1, 0, 0, s.name + 8)
+	name.Text = entry.name
+	Kit.shrinkToFit(name, s.name)
+	local chip = tag(entry, middle, s.tag, ctx.isOn, true)
+	if chip then
+		chip.LayoutOrder = 2
+	else
+		local say = lineOf(entry, ctx.isOn)
+		if say ~= "" and measure(say, TEXT_FLOOR) <= room then
+			local what = words("What", middle, TEXT_FLOOR)
+			what.LayoutOrder = 2
+			what.FontFace = Kit.BODY_FACE
+			what.TextColor3 = Kit.INK_SOFT
+			what.Size = UDim2.new(1, 0, 0, TEXT_FLOOR + 4)
+			what.Text = say
+			Kit.shrinkToFit(what, TEXT_FLOOR)
+		end
+	end
+	local holder = frame("Button", c)
+	holder.AnchorPoint = Vector2.new(1, 0.5)
+	holder.Position = UDim2.new(1, -inset, 0.5, 0)
+	holder.Size = UDim2.fromOffset(buyW, buyH)
+	ctx.button(entry, holder, buyH, s.buyText, buyW)
 end
 
 -- (shopCards) The Crates tab as one wide row: the crate's picture with its chances "i", its name and chances, and
@@ -911,11 +1048,20 @@ local function cardGrid(page: ScrollingFrame, ctx: Ctx, s: Sizes, width: number)
 	if tidy then
 		splitRows = StoreTabRules.tidyRows(ctx.entries, perRow)
 	end
+	local asRows = held() and ctx.current ~= "CatPass" and ctx.current ~= "Crates"
+	local cardH = s.cardH
+	if asRows then
+		local left = s.height - PAGE_TOP - PAGE_FOOT - endsH - (ROOMY_ROWS - 1) * s.gap
+		if #splitRows > ROOMY_ROWS then
+			left -= s.gap + ROOMY_PEEK
+		end
+		cardH = math.clamp(left // ROOMY_ROWS, ctx.tap(s.buy) + 12, ROOMY_ROW_MOST)
+	end
 	local previews = ctx.current == LooksPackRules.TAB and ctx.isOn(PackPreviewRules.FLAG)
 	for rowIndex, row in splitRows do
 		local line = frame(`Row{rowIndex}`, page)
 		line.LayoutOrder = 2 * rowIndex - 1
-		line.Size = UDim2.new(1, 0, 0, s.cardH)
+		line.Size = UDim2.new(1, 0, 0, cardH)
 		list(line, true, s.gap)
 		local rowW = cellW
 		if tidy and #row > 0 then
@@ -923,7 +1069,15 @@ local function cardGrid(page: ScrollingFrame, ctx: Ctx, s: Sizes, width: number)
 			rowW = math.floor((width - 14 - (#row - 1) * s.gap) / #row)
 		end
 		for index, entry in row do
-			small(entry, line, ctx, s, rowW, s.cardH, index)
+			if asRows then
+				local picSide, buyW = rowParts(ctx, s, cellW, cardH)
+				if #row == 1 and rowW > cellW then
+					buyW = ROOMY_BUY_WIDE
+				end
+				rowCard(entry, line, ctx, s, rowW, cardH, index, picSide, buyW)
+			else
+				small(entry, line, ctx, s, rowW, cardH, index)
+			end
 		end
 		if previews then
 			-- (packPreview, issue 3899) what each pack looks like in the game, under its card: one row of packs left
@@ -935,7 +1089,11 @@ local function cardGrid(page: ScrollingFrame, ctx: Ctx, s: Sizes, width: number)
 			PackPreview.draw(page, keys, {
 				cardW = rowW,
 				gap = s.gap,
-				used = PAGE_TOP + PAGE_FOOT + endsH + s.cardH + s.gap,
+				-- (shopRoomy) two rows of packs: the second row's cards stand whole under the first row's pictures
+				used = PAGE_TOP + PAGE_FOOT + endsH + cardH + s.gap + (if asRows
+						and #splitRows == 2
+					then s.gap + cardH + 6 - PackPreviewRules.PEEK
+					else 0),
 				pageW = width,
 				pageH = s.height,
 				rows = #splitRows,

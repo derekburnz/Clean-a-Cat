@@ -266,6 +266,14 @@ local function frame(name: string, parent: Instance): Frame
 end
 
 local TEXT_FLOOR = 19 -- Kit's MIN_TEXT: no text is drawn smaller
+local ROOMY_INFO = 800 -- (shopRoomy) design px: a phone's info card is this wide, so its sentences take one line each
+
+-- (shopRoomy, issue 4615) on a phone the Shop's words draw at the size their box was measured for: Roblox draws
+-- Kit.minText's floor in screen px, a third larger, and the Every Pass info card ran off the screen's top and foot.
+local function roomyShort(): boolean
+	local _, short = Kit.screenScale()
+	return short and LiveFlags.isOn(ShopLook.ROOMY_FLAG)
+end
 
 local function words(name: string, parent: Instance, size: number): TextLabel
 	local label = Instance.new("TextLabel")
@@ -275,6 +283,9 @@ local function words(name: string, parent: Instance, size: number): TextLabel
 	label.TextColor3 = Kit.INK
 	label.TextSize = size
 	Kit.minText(label)
+	if roomyShort() then
+		SmallFit.keep(label, math.max(size, TEXT_FLOOR))
+	end
 	label.Parent = parent
 	return label
 end
@@ -539,6 +550,10 @@ local function priceButton(
 		label.TextColor3 = ownedInk()
 		label.AutomaticSize = Enum.AutomaticSize.X
 		label.Size = UDim2.fromOffset(0, height)
+		if roomyShort() then
+			-- as the prices below: the row's button side has no room for a larger text size
+			SmallFit.hold(label, math.max(textSize, TEXT_FLOOR))
+		end
 		label.Text = if LiveFlags.isOn(StoreTabRules.FLAG)
 			then StoreTabRules.OWNED_WORD
 			else "Owned"
@@ -584,6 +599,17 @@ local function priceButton(
 	local price = Kit.outlined("Robux", row)
 	price.LayoutOrder = 2
 	price.TextSize = priceSize
+	if roomyShort() then
+		-- before the words go in: TextInkPlugs' copies take the floor along with them
+		-- a player's larger text size does not grow them: the button beside the words has no room for it
+		-- (bigTextTrue took it off above already)
+		local grow = if Comfort.textAdded() > 0 then 1 else SmallFit.grow(priceSize)
+		SmallFit.keep(price, math.floor(priceSize / grow))
+		priceSize = price.TextSize
+		if struck then
+			SmallFit.keep(struck, math.floor(wasSize / grow))
+		end
+	end
 	price.Text = ShopViewRules.priceText(card.price)
 	-- fitPrice measures with TextService at the design size; the drawn row can still come out a little wider (the
 	-- outline, the font's side bearings, Roblox's own text drawing on a phone) and a player who picked a larger text
@@ -855,10 +881,11 @@ local function drawInfo(p: Parts, s: Sizes, width: number)
 		end
 		keepOnScreen()
 	end
+	local cardW = math.min(width - 2 * s.pad, if roomyShort() then ROOMY_INFO else 560)
 	local card = frame("Card", layer)
 	card.AnchorPoint = Vector2.new(0.5, 0.5)
 	card.Position = UDim2.fromScale(0.5, 0.5)
-	card.Size = UDim2.fromOffset(math.min(width - 2 * s.pad, 560), 0)
+	card.Size = UDim2.fromOffset(cardW, 0)
 	card.AutomaticSize = Enum.AutomaticSize.Y
 	card.BackgroundTransparency = 0
 	card.BackgroundColor3 = Kit.WHITE
@@ -911,7 +938,7 @@ local function drawInfo(p: Parts, s: Sizes, width: number)
 		local shortScreen = (p.holder :: GuiObject).AbsoluteSize.Y < 420
 		local gap = 8
 		local across = math.min(#pics, if shortScreen then PassInfoRules.MAX_PICS else 4)
-		local room = math.min(width - 2 * s.pad, 560) - 32
+		local room = cardW - 32
 		local tile = math.clamp(
 			(room - (across - 1) * gap) // across,
 			if shortScreen then 44 else 52,
@@ -939,6 +966,16 @@ local function drawInfo(p: Parts, s: Sizes, width: number)
 				end
 			end
 			labelH = math.ceil(lines * drawn * 1.15) + 4
+		end
+		if roomyShort() then
+			-- (shopRoomy) one line under the pictures when every word fits on one
+			local lines = 1
+			for _, one in pics do
+				if measure(one.label, TEXT_FLOOR) + 4 > cellW then
+					lines = 2
+				end
+			end
+			labelH = math.ceil(lines * TEXT_FLOOR * 1.15) + 4
 		end
 		local strip = frame("Pics", card)
 		strip.LayoutOrder = 2

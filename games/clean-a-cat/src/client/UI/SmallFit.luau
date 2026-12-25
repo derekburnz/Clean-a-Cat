@@ -9,6 +9,7 @@
 --   SmallFit.on()                                  the switch
 --   SmallFit.short()                               the switch, on a phone held sideways
 --   SmallFit.keep(label, size)                     draws `label` at `size` design px, whatever its floor says
+--   SmallFit.hold(label, size)                     the same, and a larger Roblox text size does not grow it
 --   SmallFit.grow(size)                            how much larger the player's text size draws words of `size`
 --   SmallFit.name(label, text, most, room, high)   a name of one or more words, whole, inside room x high
 --   SmallFit.closeRoom()                           design px such a card's first row ends short, for the X in its corner
@@ -24,6 +25,7 @@ local SmallFitRules = require(Shared:WaitForChild("SmallFitRules"))
 
 local Comfort = require(script.Parent:WaitForChild("Comfort"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
+local TextRoom = require(script.Parent:WaitForChild("TextRoom"))
 
 local SmallFit = {}
 
@@ -49,6 +51,17 @@ function SmallFit.keep(label: TextLabel, size: number)
 		(limit :: UITextSizeConstraint).MinTextSize = LEAST_REAL
 	end
 	label.TextSize = size
+end
+
+-- For words with no room beside them (shopRoomy, issue 4615): a tag on a card, the word on a row's button side.
+function SmallFit.hold(label: TextLabel, size: number)
+	if Comfort.textAdded() > 0 then
+		SmallFit.keep(label, Kit.sized(size))
+		Kit.keepSmall(label, size)
+		label:SetAttribute(TextRoom.KEPT, true) -- the added px are off already
+	else
+		SmallFit.keep(label, math.floor(size / SmallFit.grow(size)))
+	end
 end
 
 -- How much larger the player's Roblox text size draws words of design size `size` (nil: 20).
