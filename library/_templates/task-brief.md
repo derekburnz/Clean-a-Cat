@@ -21,8 +21,8 @@ Shared folder files go in work/<N>-<name>/ only, never its top level.
 Screenshots only if this issue is about looks. No mid-task messages unless truly blocked (one line to the coordinator).
 Finish: prepush.sh passes, PR open ready for review with "Closes #<N>". Send the Review-QA thread one line with the
 PR number (not for a plain documents PR). Review-QA reviews and arms the merge. Stay with the PR until it merges: a conflict, red check or CHANGES NEEDED
-is yours to fix. Then send the coordinator one batched end report (PR, result in a line, problems, decisions for
-Derek with your pick) and resolve this thread at once.
+is yours to fix. Then send the coordinator one end report, bullets only, each ONE sentence or less (PR, result,
+problems, decisions for Derek with your pick), and resolve this thread at once.
 ```
 
 ## Lasting thread variant (Review-QA or Sync-Agent, daily fresh start)
@@ -33,5 +33,6 @@ In derekburnz/Clean-a-Cat read AGENTS.md, library/_shared/rules.md, library/area
 and library/areas/<review-qa | sync>/status.md, then the skills CONTEXT.md names. Pick up from status.md.
 <Sync only: Remote Control on DESKTOP-DFOGFG7, folder row "Downloads" from list_devices.>
 Keep status.md current (library PR) before you are replaced. Never wait for Derek. Out of work: go idle, never
-blocked. Messages only when needed; anything for Derek goes in one batched line to the coordinator.
+blocked. Messages only when needed; anything for Derek goes to the coordinator
+as bullets, each ONE sentence or less.
 ```

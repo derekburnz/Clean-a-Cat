@@ -4,7 +4,7 @@ Derek owns the game (GitHub `derekburnz`, Eastern time). His other dated calls a
 
 ## Talking to him
 1. **Answer first, in plain short words.** He reads on a phone between other things.
-2. **Only the coordinator talks to him,** in the project chat, in very short bullets written for an impatient reader. Threads send the coordinator one line per thing he must see or decide, with a recommended pick.
+2. **Only the coordinator talks to him,** in the project chat, in bullets only, each one sentence or less, for everything sent to him (2026-12-25: "so I can actually read through everything"). Threads send the coordinator the same: one bullet per thing he must see or decide, with a recommended pick.
 3. **No emojis, no dashes, no Oxford commas.** One house style.
 4. **No decision cards in the project chat.** Plain text with options and a pick; a card press can open a stray thread.
 5. **A post that says "here is" a picture carries the file.**
@@ -12,9 +12,9 @@ Derek owns the game (GitHub `derekburnz`, Eastern time). His other dated calls a
 7. **After a dev publish,** one line on what is new and that he should rejoin dev on a new server.
 
 ## What he does himself
-- Studio playtests (2026-12-07, to save usage), and the judging of every change in the published dev game, on a phone too.
+**He is asked only when something costs money** (2026-12-25: "pretty much never ask me to do anything unless costs money this should be fully autonomous running itself"). Tests and looks are ours since then; he plays when he likes and tells us what he sees. The rest of this list is what threads do not do for him, not a list to send him (`rules.md` section 1).
 - Uploads of store media and videos, store settings, prices in Creator Hub, keys and GitHub secrets, ad budgets, social post go-aheads.
-- The go-ahead, in his own fresh words, for any restart, and since 2026-12-24 for the next live push or live switch: live is frozen on the release build, which pauses his standing OK of 2026-12-22 (`rules.md` section 5).
+- The go-ahead, in his own fresh words, for any server restart. Live pushes and live switches need none since 2026-12-25 ("live freeze is ended just don't force restart", `rules.md` section 5).
 - Pressing Allow on the PC for screen control.
 
 ## What he likes

@@ -585,8 +585,9 @@ def read_players(api, now, since, days, say):
     check("First minute by device", devices(ONE_MINUTE))
     check("First three minutes by device", devices(THREE_MINUTES))
     check("Play time, mark by mark", path("playtime_v3", last=10))
+    # visit_v1 to its tenth minute (step 11): the marks after it are long stretches that lose many on a good day too.
     for session, label in (("first_session", "First visits"), ("later_session", "Later visits")):
-        check(f"{label}, minute by minute (visit_v1)", path("visit_v1", CustomField2=[session]))
+        check(f"{label}, minute by minute (visit_v1)", path("visit_v1", last=11, CustomField2=[session]))
     check("Opening and first customer, step by step", path("onboarding_v3", last=25))
     check("Spa open but no goal card", between("spa", "card", ONE_STEP))
     check("Spa open but no customer's cat picked up", between("spa", "picked", ONE_STEP))
