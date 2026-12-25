@@ -136,4 +136,4 @@ Derek, 2026-12-03: "update qa skills file to list all the common issues we have 
 **Sound**
 - Every important action has one soft sound and no doubles (1449, 1547, 1548). Window and wash screens play no shop sounds (1268).
 
-**How to check:** the dev-state UI gate (`prepush.sh` runs it; report at `/tmp/uigate-devstate/index.html`) covers fit, contrast and tap size at the phone sizes. Motion, the world and the first minute need eyes on dev or Studio: add them to Sync-Agent's Studio queue (`/mnt/project-files/Sync-Agent/studio-queue.md`), never to Derek.
+**How to check:** the dev-state UI gate (`prepush.sh` runs it; report at `/tmp/uigate-devstate/index.html`) covers fit, contrast and tap size at the phone sizes. Motion, the world and the first minute need eyes on dev or Studio, never Derek's. Studio check: run it in your own Remote Control session on the PC. Ask the thread using Studio first, one at a time. Sync-Agent only matches the Studio copy.
