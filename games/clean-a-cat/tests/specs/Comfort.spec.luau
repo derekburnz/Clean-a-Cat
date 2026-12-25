@@ -23,7 +23,7 @@ return function()
 	end)
 
 	describe("Roblox's bigger text sizes (issue 4512, measured in Studio)", function()
-		local ADDED = { Medium = 0, Large = 4, Larger = 10, Largest = 14 }
+		local ADDED: { [string]: number } = { Medium = 0, Large = 4, Larger = 10, Largest = 14 }
 		it("adds screen px whatever the size", function()
 			for name, px in ADDED do
 				expect(Comfort.textAddedOf(name)).to.equal(px)
