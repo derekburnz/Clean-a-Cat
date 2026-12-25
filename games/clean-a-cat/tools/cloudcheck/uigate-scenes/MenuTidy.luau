@@ -418,6 +418,13 @@ return {
 				if words.TextBounds.X > start.AbsoluteSize.X - 6 then
 					error(`MenuTidyFull: "{words.Text}" runs over its button`)
 				end
+				-- the first row of pets shows its numbers whole, on the lowest phone too
+				local share = window:FindFirstChild("Share", true)
+				local list = share:FindFirstAncestor("Picker")
+				local foot = list.AbsolutePosition.Y + list.AbsoluteSize.Y
+				if share.AbsolutePosition.Y + share.AbsoluteSize.Y > foot then
+					error(`MenuTidyFull: "{share.Text}" is cut by the list's foot`)
+				end
 			end,
 		},
 		{

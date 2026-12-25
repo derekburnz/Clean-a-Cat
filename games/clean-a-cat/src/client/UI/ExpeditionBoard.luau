@@ -660,6 +660,15 @@ local function drawPicker(
 	local holder = frame("Tiles", scroll)
 	local tile = math.max(s.pet, tap)
 	local cellH = tile + s.badgeH
+	local side, shareY = tile - 10, tile - 2
+	local short = h - 2 * EDGE - cellH
+	if short < 0 and LiveFlags.isOn("menuTidy") then
+		-- (menuTidy, issue 4372) the smallest phone's list is lower than one tile and cut every "+40%" in half: the
+		-- tile is as tall as the list, and its picture gives way to the number
+		cellH = math.max(cellH + short, tap)
+		shareY = cellH - s.badgeH
+		side = math.min(side, shareY - 3)
+	end
 	local perRow = math.max(1, math.floor((w - SCROLL_BAR - 2 * EDGE + s.gap) / (tile + s.gap)))
 	local rows = math.ceil(#spare / perRow)
 	local content = rows * (cellH + s.gap) - s.gap + 2 * EDGE
@@ -686,10 +695,10 @@ local function drawPicker(
 		edge.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 		edge.Color = Kit.RARITY[rarity] or Kit.INK
 		button.Parent = holder
-		local pic = face(pet.kind, button, tile - 10)
-		pic.Position = UDim2.fromOffset(5, 5)
+		local pic = face(pet.kind, button, side)
+		pic.Position = UDim2.fromOffset((tile - side) / 2, math.min(5, (shareY - side) / 2 + 1))
 		local share = words("Share", button, s.small)
-		share.Position = UDim2.fromOffset(2, tile - 2)
+		share.Position = UDim2.fromOffset(2, shareY)
 		share.Size = UDim2.fromOffset(tile - 4, s.badgeH)
 		share.TextColor3 = Kit.GAIN_STRONG
 		fit(share, `+{Board.share(pet, expedition, sure())}%`, s.small)
