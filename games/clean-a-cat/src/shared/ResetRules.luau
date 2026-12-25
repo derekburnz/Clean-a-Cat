@@ -13,6 +13,7 @@
 -- (issue 4356) Also the Thank You record and the saved Finish now credits (KEPT; a bought credit and an earned one look
 -- the same in the save, so all stay), the pets the CatPass's paid track gave (paidPets: their level stays claimed, so
 -- the pass never gives them again), and what Robux snow globe rolls gave: a pet, and the paid part of the shards.
+-- (issue 4369) The unopened crates bought with Robux stay as well (CrateRules.boughtHeld); earned ones go.
 -- `keep` runs again on the last save as the server lets go of it, so a receipt granted after the request still lands.
 -- How: the server stores the new save as it lets go of the old one and kicks with KICK_TEXT; the rejoin loads it.
 -- Everyone (switch resetAnyone, issue 3783, Derek 2026-12-21: "add a reset save button in settings to bottom right and
@@ -21,6 +22,7 @@
 -- Pure, so tests/specs/ResetRules.spec.luau covers it.
 local CatPassRules = require(script.Parent:WaitForChild("CatPassRules"))
 local ChristmasRules = require(script.Parent:WaitForChild("ChristmasRules"))
+local CrateRules = require(script.Parent:WaitForChild("CrateRules"))
 local EventGachaRules = require(script.Parent:WaitForChild("EventGachaRules"))
 local SaveSchema = require(script.Parent:WaitForChild("SaveSchema"))
 
@@ -136,6 +138,10 @@ function ResetRules.keep(save: SaveSchema.Save, fresh: SaveSchema.Save)
 	if shards > 0 then
 		out.bellsGacha = { shards = shards, paid = shards }
 	end
+	-- set each time, none too: a bought crate opened after the request is gone at release
+	local crates = CrateRules.boughtHeld(old)
+	out.crates = if crates > 0 then { [CrateRules.SHOP_KIND] = crates } else {}
+	out.boughtCrates = if crates > 0 then crates else nil
 	local pets = paidPets(old.catPass, items)
 	out.pets = pets
 	out.nextPetId = #pets + 1

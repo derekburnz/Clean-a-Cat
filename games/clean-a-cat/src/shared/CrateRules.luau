@@ -693,6 +693,29 @@ local function find(save: Save, id: number): (Pet?, number?)
 	return nil, nil
 end
 
+-- (issue 4369) How many of the unopened SHOP_KIND crates in `save` were bought with Robux: the save's boughtCrates, at
+-- most what is held. An open does not count it down, so earned crates count as opened first.
+function CrateRules.boughtHeld(save: {
+	crates: { [string]: number },
+	boughtCrates: number?,
+}): number
+	local bought: unknown = save.boughtCrates
+	if type(bought) ~= "number" or bought ~= bought then
+		return 0
+	end
+	return math.clamp(math.floor(bought), 0, math.max(0, save.crates[CrateRules.SHOP_KIND] or 0))
+end
+
+-- Adds `count` crates bought with Robux to `save`.
+function CrateRules.addBought(
+	save: { crates: { [string]: number }, boughtCrates: number? },
+	count: number
+)
+	local kind = CrateRules.SHOP_KIND
+	save.boughtCrates = CrateRules.boughtHeld(save) + count
+	save.crates[kind] = (save.crates[kind] or 0) + count
+end
+
 -- Opens one crate of `kind` from `save`: the pet goes into the save (into the player's slot when it is empty). Nil when
 -- the save holds no such crate.
 -- (crateTypes) A crate with a luck counter counts in save.crateLuck the crates opened since its last Epic or better.
