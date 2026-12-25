@@ -111,6 +111,8 @@ local function join(name, userId)
 	Server.onEvent[bot.player] = function(event, ...)
 		bot:got(event, ...)
 	end
+	-- (readyFirst, issue 4535) as client/Main does once its controllers listen
+	Server.send(bot.player, "ClientReady")
 	for _ = 1, 100 do
 		if bot:save() then
 			break
