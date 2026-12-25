@@ -42,6 +42,9 @@ CounterCardRules.SLIM_LIFT = 1.35
 CounterCardRules.LEVEL_FLAG = "tagLevel"
 CounterCardRules.SLIM_LEAST = 10
 CounterCardRules.SLIM_GAP = 4
+-- (switch tagOneSize, issue 4586) The slim bar in px alone, times the face tag's one scale (RarityMarkRules.oneScale):
+-- as wide as the tag over it, so a bar never touches its neighbour before the tags do.
+CounterCardRules.ONE_BAR = Vector2.new(46, 11)
 CounterCardRules.SLIM_UP = 2.1 -- studs over the cat's pivot
 CounterCardRules.MAT_WASH = 0.45 -- the mat is the shirt colour this far towards cream, so the cat stays the hero
 CounterCardRules.LOW_AT = HeartRules.GRUMPY_AT -- the bar turns coral here, as the cat turns grumpy
@@ -116,6 +119,14 @@ function CounterCardRules.slimPx(room: number?, perStud: number): number
 	end
 	local fits = room - CounterCardRules.SLIM_GAP - CounterCardRules.SLIM_SIZE.X * perStud
 	return math.clamp(math.floor(fits), CounterCardRules.SLIM_LEAST, most)
+end
+
+-- (tagOneSize) The slim bar's size in whole px at the tag's `scale`, the same near and far.
+function CounterCardRules.oneBar(scale: number): Vector2
+	return Vector2.new(
+		math.floor(CounterCardRules.ONE_BAR.X * scale + 0.5),
+		math.floor(CounterCardRules.ONE_BAR.Y * scale + 0.5)
+	)
 end
 
 function CounterCardRules.up(place: unknown, slim: boolean?): number
