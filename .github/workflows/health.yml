@@ -61,5 +61,6 @@ jobs:
           DAYS: ${{ inputs.days }}
           SINCE: ${{ inputs.since }}
           PROBE: ${{ inputs.probe && '--probe' || '' }}
-          SCRIPT: ${{ inputs.ads && 'ads.py' || 'health.py' }}
+          PLACE_ID: ${{ inputs.target == 'dev' && (vars.ROBLOX_DEV_PLACE_ID || '111265803618777') || (vars.ROBLOX_PLACE_ID || '79301459457383') }}
+          SCRIPT: errors.py
         run: python3 -I "games/clean-a-cat/tools/opencloud/$SCRIPT" $PROBE
