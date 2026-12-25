@@ -28,7 +28,7 @@ function Settle.wrap(fn: () -> (), isOn: () -> boolean): () -> ()
 		running = true
 		for _ = 1, Settle.ROUNDS do
 			again = false
-			local ok, err = pcall(fn)
+			local ok, err = pcall(fn :: () -> any)
 			if not ok then
 				running = false
 				error(err, 0)
