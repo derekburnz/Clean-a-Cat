@@ -281,7 +281,7 @@ local function buildCard(parent: Frame, order: number): CardParts
 	local coins = buildChip("Coins", picBox, "Coins")
 	coins.box.AnchorPoint = Vector2.new(1, 0)
 	-- (groupCrates, issue 4511) the 2x coins chip, bottom right
-	local boost = buildChip("Boost", picBox, "Boost2x")
+	local boost = buildChip("Boost", picBox, "Coins")
 	boost.box.AnchorPoint = Vector2.new(1, 1)
 	-- a lock (waiting) or a tick (taken), bottom right
 	local mark = frame("Mark", picBox)
@@ -533,7 +533,7 @@ local function drawCard(
 	card.numberPill.Visible = times ~= nil or not LiveFlags.isOn(FreePetViewRules.SOLO_FLAG)
 	local coins, boost = gift.coins, gift.boost
 	drawChip(card.coins, if coins then `+{coins}` else nil, s.chip, UDim2.new(1, -6, 0, 6))
-	drawChip(card.boost, if boost then `{boost} min` else nil, s.chip, UDim2.new(1, -6, 1, -6))
+	drawChip(card.boost, if boost then `2x {boost} min` else nil, s.chip, UDim2.new(1, -6, 1, -6))
 	local markIcon = if gift.done then "Check" elseif gift.locked then "Lock" else nil
 	card.mark.Visible = markIcon ~= nil
 	card.mark.Size = UDim2.fromOffset(s.mark, s.mark)
