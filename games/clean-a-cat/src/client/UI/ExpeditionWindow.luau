@@ -27,6 +27,7 @@ local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local Portraits = require(script.Parent:WaitForChild("Portraits"))
+local TrueWordsRules = require(Shared:WaitForChild("TrueWordsRules"))
 local Window = require(script.Parent:WaitForChild("Window"))
 
 local ExpeditionWindow = {}
@@ -421,7 +422,7 @@ redraw = function()
 	for order, row in ExpeditionRules.oddsRows(expedition) do
 		local c = chip(
 			ExpeditionViewRules.REWARD_ICONS[row.reward] or "",
-			`{ExpeditionViewRules.REWARD_SHORT[row.reward] or ""} {row.percent}%`,
+			`{TrueWordsRules.now(ExpeditionViewRules.REWARD_SHORT[row.reward] or "")} {row.percent}%`,
 			CARD
 		)
 		c.LayoutOrder = order

@@ -5,6 +5,7 @@
 -- against the expedition's need. The server rolls success and reward at collect, clears the crew before paying, so
 -- it pays once. Nothing here costs Robux. Pure, so tests/specs/ExpeditionRules.spec.luau covers it.
 local CrateRules = require(script.Parent:WaitForChild("CrateRules"))
+local TrueWordsRules = require(script.Parent:WaitForChild("TrueWordsRules"))
 
 local ExpeditionRules = {}
 
@@ -522,7 +523,11 @@ function ExpeditionRules.oddsRows(
 		if percent and percent > 0 then
 			table.insert(
 				rows,
-				{ reward = reward, words = ExpeditionRules.REWARD_WORDS[reward], percent = percent }
+				{
+					reward = reward,
+					words = TrueWordsRules.now(ExpeditionRules.REWARD_WORDS[reward]),
+					percent = percent,
+				}
 			)
 		end
 	end

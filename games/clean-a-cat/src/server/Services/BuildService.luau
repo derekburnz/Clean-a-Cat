@@ -36,6 +36,7 @@ local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local PassWearRules = require(Shared:WaitForChild("PassWearRules"))
 local SaveKeep = require(Shared:WaitForChild("SaveKeep"))
 local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
+local TrueWordsRules = require(Shared:WaitForChild("TrueWordsRules"))
 
 local AssetStashService = require(script.Parent:WaitForChild("AssetStashService"))
 local DataService = require(script.Parent:WaitForChild("DataService"))
@@ -191,7 +192,7 @@ local function finishedEarly(player: Player, id: string)
 	wearBuilt(player, id)
 	NetService.fire(player, "BuildFinished", id)
 	-- (quietNotices) the player just tapped or paid for it and the build appears in front of them
-	NetService.done(player, `{BuildRules.ITEMS[id].name} is ready!`)
+	NetService.done(player, TrueWordsRules.notice(`{BuildRules.ITEMS[id].name} is ready!`))
 	StationService.refresh(player)
 	send(player)
 end
@@ -334,7 +335,7 @@ local function finishFor(player: Player)
 	for _, id in done do
 		wearBuilt(player, id)
 		NetService.fire(player, "BuildFinished", id)
-		NetService.notice(player, `{BuildRules.ITEMS[id].name} is ready!`)
+		NetService.notice(player, TrueWordsRules.notice(`{BuildRules.ITEMS[id].name} is ready!`))
 	end
 	refundOld(player) -- an old station whose build was running when the switches went on
 	StationService.refresh(player)
@@ -366,7 +367,11 @@ local function onBuild(player: Player, rawId: unknown)
 	local builders = if PassService.owns(player, "SecondBuilder") then 2 else 1
 	local ok, reason = BuildRules.canStart(state, id, LiveFlags.isOn, builders)
 	if not ok then
-		NetService.notice(player, reason or "Can't build that yet", "warning")
+		NetService.notice(
+			player,
+			TrueWordsRules.notice(reason or "Can't build that yet"),
+			"warning"
+		)
 		return
 	end
 	local now = os.time()

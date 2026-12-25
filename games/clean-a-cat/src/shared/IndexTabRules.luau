@@ -12,6 +12,7 @@ local CatRules = require(script.Parent:WaitForChild("CatRules"))
 local CrateRules = require(script.Parent:WaitForChild("CrateRules"))
 local IndexRules = require(script.Parent:WaitForChild("IndexRules"))
 local IndexViewRules = require(script.Parent:WaitForChild("IndexViewRules"))
+local TrueWordsRules = require(script.Parent:WaitForChild("TrueWordsRules"))
 
 local IndexTabRules = {}
 
@@ -259,7 +260,8 @@ function IndexTabRules.petPage(
 	local function item(pet: string, rarity: string): Item
 		local found = owned[pet] == true
 		local lines = chances[pet]
-		local source = IndexTabRules.PET_SOURCES[pet]
+		local from: string? = IndexTabRules.PET_SOURCES[pet]
+		local source: string? = if from then TrueWordsRules.now(from) else nil -- (trueWords)
 		local rolled: string? = if event and event.chances then event.chances[pet] else nil
 		return {
 			id = pet,

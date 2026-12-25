@@ -18,6 +18,7 @@ local FreeRewardRules = require(script.Parent:WaitForChild("FreeRewardRules"))
 local GiftFlowRules = require(script.Parent:WaitForChild("GiftFlowRules"))
 local GiftRules = require(script.Parent:WaitForChild("GiftRules"))
 local GiftViewRules = require(script.Parent:WaitForChild("GiftViewRules"))
+local TrueWordsRules = require(script.Parent:WaitForChild("TrueWordsRules"))
 
 local FreePetViewRules = {}
 
@@ -116,7 +117,9 @@ local function groupGift(state: GiftViewRules.State, isOn: (string) -> boolean):
 		key = "group",
 		number = 1,
 		icon = if coinsOnly then "Coins" else CrateRules.icon(CrateRules.GIFT_KIND, isOn),
-		name = if coinsOnly then `{FreeRewardRules.LIKE_COINS} coins` else GiftViewRules.CRATE,
+		name = if coinsOnly
+			then `{FreeRewardRules.LIKE_COINS} coins`
+			else TrueWordsRules.now(GiftViewRules.CRATE, isOn),
 		line = line,
 		coins = if done
 				or coinsOnly
