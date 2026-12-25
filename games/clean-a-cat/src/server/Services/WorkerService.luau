@@ -396,7 +396,13 @@ local function waitingOwner(player: Player, id: string): Vector3?
 			if plot then plot:FindFirstChild(CatalogueRules.FOLDER) else nil
 		)
 	end
-	return HelperReturnRules.ownerAt(spot, spotAt, seats, if facing then facing.LookVector else nil)
+	return HelperReturnRules.ownerAt(
+		spot,
+		spotAt,
+		seats,
+		if facing then facing.LookVector else nil,
+		LiveFlags.isOn(WaitAreaRules.APART_FLAG)
+	)
 end
 
 -- (switch helperHandOver) The owner's device says which waiting place the customer of helper `id` took: 1 and up,

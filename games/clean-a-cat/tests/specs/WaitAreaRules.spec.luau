@@ -185,6 +185,58 @@ return function()
 		end)
 	end)
 
+	describe("WaitAreaRules seatApart (issue 4636)", function()
+		local look = Vector3.new(0, 0, 1)
+		-- the Waiting Bench's three places, the seats 2.7 apart, facing into the room
+		local bench = { Vector3.new(2.7, 0.5, 0), Vector3.new(0, 0.5, 0), Vector3.new(-2.7, 0.5, 0) }
+
+		it("puts a second row in front of the first, clear of it", function()
+			local places = WaitAreaRules.withRow(bench, Vector3.new(0, 0.4, 2))
+			expect(#places).to.equal(6)
+			for index = 1, 3 do
+				expect(places[index]).to.equal(bench[index])
+				local ahead = places[index + 3] - bench[index]
+				expect((ahead - look * WaitAreaRules.ROW).Magnitude < 1e-6).to.equal(true)
+			end
+			for i = 1, 6 do
+				for j = i + 1, 6 do
+					expect((places[i] - places[j]).Magnitude >= WaitAreaRules.CLEAR).to.equal(true)
+				end
+			end
+			expect(#bench).to.equal(3) -- the list given is left alone
+		end)
+
+		it("gives a place only when nobody is within a body of it", function()
+			expect(WaitAreaRules.freePlace(bench, {})).to.equal(1)
+			expect(WaitAreaRules.freePlace(bench, { bench[1] })).to.equal(2)
+			-- an owner still where a chair stood (1.35) is in the way of two of the bench's seats
+			expect(WaitAreaRules.freePlace(bench, { Vector3.new(1.35, 0.5, 0) })).to.equal(3)
+			expect(WaitAreaRules.freePlace(bench, bench)).to.equal(nil)
+			-- the one asked for first when it is free, never past `upto`
+			expect(WaitAreaRules.freePlace(bench, {}, 2)).to.equal(2)
+			expect(WaitAreaRules.freePlace(bench, { bench[2] }, 2)).to.equal(1)
+			expect(WaitAreaRules.freePlace(bench, { bench[1], bench[2] }, nil, 2)).to.equal(nil)
+			expect(WaitAreaRules.freePlace(bench, {}, 9)).to.equal(1)
+		end)
+
+		it("steps one seat over, and goes round the others for a further one", function()
+			local over = WaitAreaRules.hop(bench[2], bench[1], look)
+			expect(#over).to.equal(1)
+			expect((over[1] - bench[1]).Magnitude < 1e-6).to.equal(true)
+			local round = WaitAreaRules.hop(bench[3], bench[1], look)
+			expect(#round).to.equal(3)
+			expect(round[1].Z).to.be.near(WaitAreaRules.ROW, 1e-6)
+			expect(round[2].Z).to.be.near(WaitAreaRules.ROW, 1e-6)
+			expect((round[3] - bench[1]).Magnitude < 1e-6).to.equal(true)
+			-- from the second row: along it, then in
+			local from = bench[2] + look * WaitAreaRules.ROW
+			local down = WaitAreaRules.hop(from, bench[1], look)
+			expect(#down).to.equal(2)
+			expect(down[1].Z).to.be.near(WaitAreaRules.ROW, 1e-6)
+			expect(#WaitAreaRules.hop(bench[1], bench[1], look)).to.equal(0)
+		end)
+	end)
+
 	describe("WaitAreaRules spaInside (issue 1890)", function()
 		it("waits in the lobby in the walk-in room, and outside without it", function()
 			expect(WaitAreaRules.spotName(1, true)).to.equal(`{WaitAreaRules.INSIDE_PREFIX}1`)
