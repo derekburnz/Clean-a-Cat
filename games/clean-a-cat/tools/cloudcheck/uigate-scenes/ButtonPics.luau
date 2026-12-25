@@ -148,7 +148,7 @@ return {
 				for _, name in { "Cats", "Pets", "Cosmetics" } do
 					local tab = tabs:FindFirstChild(name)
 					assert(tab, `no {name} tab`)
-					if tab:FindFirstChild("TabPic") then
+					if tab:FindFirstChild("TabPic", true) then
 						any = true
 					else
 						every = false
@@ -161,9 +161,9 @@ return {
 				)
 				for _, name in if any then { "Cats", "Pets", "Cosmetics" } else {} do
 					local tab = tabs:FindFirstChild(name)
-					wantPicture(tab:FindFirstChild("TabPic"), tab, `the {name} tab`)
-					local words = tab:FindFirstChild("Name")
-					local pic = tab:FindFirstChild("TabPic")
+					wantPicture(tab:FindFirstChild("TabPic", true), tab, `the {name} tab`)
+					local words = tab:FindFirstChild("Name", true)
+					local pic = tab:FindFirstChild("TabPic", true)
 					assert(
 						words.TextBounds.X <= words.AbsoluteSize.X + 1,
 						`the {name} tab's name is cut off`
