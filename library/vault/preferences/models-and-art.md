@@ -9,7 +9,7 @@ match: ["mesh", "blender", "portrait", "thumbnail", "texture", "render", "store 
 
 - **Top quality, always:** every model, picture and look issue uses the EL4CTEO Blender skill package (github.com/EL4CTEO/blender-skills) plus `asset-pipeline`; model threads start at effort high. (2026-12-08, 2026-12-09)
 - **Nothing floats:** no floating blocky cats, no loose parts, grounded on the floor. (2026-12-08) Check: [floating-model-parts](../recurring/floating-model-parts.md)
-- **Cats:** round cheeks, no bars beside the eyes, nothing small sticking out past the outline, bows on the head's top corner. ([owner.md](../../_shared/owner.md))
+- **Cats:** round cheeks, no bars beside the eyes, nothing small sticking out past the outline, bows on the head's top corner, never over an eye, in pictures too. ([owner.md](../../_shared/owner.md); 2026-12-25, issue 4492)
 - **Dirt is the hook:** cats look clearly dirty, and mud takes real scrubbing, never clears at once. (2026-12-09)
 - **Dirt comes off in patches** where the player scrubbed, drawn in that dirt level's style. (2026-12-16) Feel: [wash-loop](wash-loop.md)
 - **Snow covers what it sits on:** no colour of the thing under it shows through a snow patch, top to bottom. (2026-12-16, issue 3418)
