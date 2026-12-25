@@ -32,6 +32,10 @@ LeaveSellRules.FLAG = "leaveSell"
 LeaveSellRules.ONCE_FLAG = "leaveOnce"
 -- (issue 4445) every word inside its card or pill on the smallest phone and at Roblox's largest text
 LeaveSellRules.FIT_FLAG = "leaveFit"
+-- (issue 4580; Derek, 2026-12-25: "make it very bright and obvious ... take up 2 halves of your screen, left half and
+-- right half, and put it behind the slightly transparent black screen of the leaving menu") the cards and the banner
+-- give way to two bright halves that fill the screen
+LeaveSellRules.HALVES_FLAG = "leaveHalves"
 
 LeaveSellRules.MENU_PX = 860 -- Roblox's menu on a computer (PauseSummaryRules.MENU_PX)
 LeaveSellRules.GAP_PX = 16 -- between a card and the screen's edge, and between a card and the menu
@@ -48,6 +52,17 @@ LeaveSellRules.BANNER_MAX_PX = 760
 LeaveSellRules.BANNER_PAD_PX = 4 -- above and below the banner inside the top bar
 LeaveSellRules.BANNER_MIN_H_PX = 40
 LeaveSellRules.BANNER_GAP_PX = 8 -- between its two halves
+
+-- The two halves (leaveHalves). Roblox's menu bar holds four buttons on a phone now: they end about 252 px from the
+-- safe left edge (Derek's phone picture, 2026-12-25), and its menu keeps 18 px clear inside each safe edge.
+LeaveSellRules.BAR_PX = 256
+LeaveSellRules.BAR_MOST_PX = 340 -- a wider reading of Roblox's buttons is not believed: the words keep some room
+LeaveSellRules.BAR_GAP_PX = 8
+LeaveSellRules.MENU_TOP_PX = 60 -- Roblox's menu starts this far down on a phone
+LeaveSellRules.MENU_EDGE_PX = 18
+LeaveSellRules.SPLIT_GAP_PX = 12 -- between the line and the words at each side of it, in the top strip
+LeaveSellRules.EDGE_PIC_PX = 52 -- the extra pictures down a notch phone's sides
+LeaveSellRules.EDGE_PIC_ROOM_PX = 60 -- a side strip narrower than this gets none
 
 export type Input = {
 	checkin: boolean, -- the check in card is on (switch checkinCard)
@@ -242,6 +257,83 @@ function LeaveSellRules.layout(width: number, height: number, top: number, once:
 		end
 	end
 	return { cards = cards, banner = banner }
+end
+
+export type Halves = {
+	beside: boolean, -- the words stand beside Roblox's menu (a tablet, a computer), else in the strip over it (a phone)
+	split: number, -- where the line between the halves stands in the strip at the top; under it the line leans to end
+	-- as far from the other side, so each half is half the screen
+	left: Rect,
+	right: Rect,
+	whole: Rect, -- the strip's full width, for one hook alone
+	pics: { Rect }, -- extra pictures down the sides: two at the left, then two at the right; empty with no room
+}
+
+-- (leaveHalves) Where the two halves meet and where their words go on a screen `width` by `height` px. `insetLeft` and
+-- `insetRight` are the px a notch keeps out of the safe area, `bar` where Roblox's own buttons end, from the safe left
+-- edge. On a phone the line stands halfway along the strip the buttons leave free. Nil for no screen.
+function LeaveSellRules.halves(
+	width: number,
+	height: number,
+	top: number,
+	insetLeft: number,
+	insetRight: number,
+	bar: number
+): Halves?
+	if not (width > 0) or not (height > 0) then
+		return nil
+	end
+	local gap = LeaveSellRules.GAP_PX
+	local outside = math.floor((width - LeaveSellRules.MENU_PX) / 2)
+	local free = outside - 2 * gap
+	if free >= LeaveSellRules.MIN_SIDE_PX then
+		local side = math.min(free, LeaveSellRules.MAX_SIDE_PX)
+		local x = math.floor((outside - side) / 2)
+		local y = top + gap
+		local h = math.floor(height * LeaveSellRules.CARD_BOTTOM) - y
+		return {
+			beside = true,
+			split = width / 2,
+			left = { x = x, y = y, w = side, h = h },
+			right = { x = width - x - side, y = y, w = side, h = h },
+			whole = { x = x, y = y, w = side, h = h },
+			pics = {},
+		}
+	end
+	local buttons = math.clamp(bar, LeaveSellRules.BAR_PX, LeaveSellRules.BAR_MOST_PX)
+	local from = insetLeft + buttons + LeaveSellRules.BAR_GAP_PX
+	local to = width - insetRight - LeaveSellRules.BAR_GAP_PX
+	local split = math.floor((from + to) / 2)
+	local each = split - LeaveSellRules.SPLIT_GAP_PX - from
+	local h = LeaveSellRules.MENU_TOP_PX - 2
+	local pics: { Rect } = {}
+	local size = LeaveSellRules.EDGE_PIC_PX
+	local stripLeft = insetLeft + LeaveSellRules.MENU_EDGE_PX
+	local stripRight = insetRight + LeaveSellRules.MENU_EDGE_PX
+	if math.min(stripLeft, stripRight) >= LeaveSellRules.EDGE_PIC_ROOM_PX then
+		-- near the top and the bottom: the notch itself is at the middle of one side
+		for _, x in { stripLeft - 5 - size, width - stripRight + 5 } do
+			table.insert(pics, { x = x, y = LeaveSellRules.MENU_TOP_PX + 4, w = size, h = size })
+			table.insert(pics, { x = x, y = height - size - 10, w = size, h = size })
+		end
+	end
+	return {
+		beside = false,
+		split = split,
+		left = { x = from, y = 1, w = each, h = h },
+		right = { x = split + LeaveSellRules.SPLIT_GAP_PX, y = 1, w = each, h = h },
+		whole = { x = from, y = 1, w = to - from, h = h },
+		pics = pics,
+	}
+end
+
+-- (leaveHalves) The strip's two lines: "DAY 2 TOMORROW" over "10 supplies", "EARNS OFFLINE" over "+61 an hour".
+function LeaveSellRules.halfWords(hook: Hook): (string, string)
+	if hook.key == "reward" then
+		local day = string.gsub(hook.heading, " REWARD$", "")
+		return `{day} {string.upper(hook.small)}`, hook.big
+	end
+	return hook.heading, `{hook.big} {hook.small}`
 end
 
 -- (leaveFit) The banner's two lines for `hook` when its second line needs `needs` px at the smallest text and has

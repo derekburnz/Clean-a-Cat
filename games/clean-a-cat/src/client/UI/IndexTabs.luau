@@ -40,6 +40,10 @@
 -- (indexKeep, issue 4285) A new stamp or a tab tap still built the whole list, the legend and the tabs again. With that
 -- switch on (it needs the one list and indexQuick) each tab's blocks and legend buttons are kept, hidden, while another
 -- tab shows, and a draw builds again only the pieces whose IndexKeepRules key changed.
+--
+-- (indexThin, issue 4594, Derek 2026-12-25: "Make the top bars for cats, pets, and cosmetics much thinner") On a phone
+-- with that switch on (it needs indexNoGoals) each tab, the Claim all beside them and each rarity's header are one line.
+-- The bars are drawn thin while a tap still lands on a full 44 px, and the list gets the room (Thin below).
 local ContextActionService = game:GetService("ContextActionService")
 local GuiService = game:GetService("GuiService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -98,6 +102,57 @@ local TabPics = {
 		return math.ceil(8 + side + 6 + wide * 1.2 + 8)
 	end,
 }
+
+-- (indexThin, issue 4594) design px, on a phone only
+local Thin = {
+	FLAG = "indexThin",
+	ROW = 38, -- a tab's and the Claim all's drawn height; the button behind it stays a full tap tall
+	HEAD = 32, -- a rarity header: its name, next reward and count; the legend holds its bar
+	PAD_TOP = 10, -- between the title band and the tabs
+	EDGE = 6, -- in a tab, at each side
+	GAP = 4, -- in a tab, between the picture, the name and the count
+	PIC = 26,
+	NAME = 21,
+	NAME_FLOOR = 13, -- the smallest a tab's name goes (SmallFit's own floor for a name)
+	COUNT = 18,
+	now = false, -- this draw is a thin one (redraw)
+	tap = 60, -- the buttons' height behind the thin bars (redraw)
+	pictures = false, -- the tabs wear their pictures: the switch tabPics (redraw)
+	counts = true, -- the tabs have room for their counts (redraw)
+	name = 21, -- the three names' one size (redraw)
+	-- a word's width in design px, with room for a real phone drawing it wider than it measures
+	wide = function(text: string, size: number): number
+		return math.ceil(
+			game:GetService("TextService")
+				:GetTextSize(text, size, Kit.FONT, Vector2.new(10000, 1000)).X * 1.15
+		)
+	end,
+}
+
+-- What three tabs `width` wide hold. The pictures always stay, for players who cannot read: with little room the names
+-- shrink, all three to one size, and where even their floor is too wide the counts go.
+function Thin.fit(totals: { [string]: number }, width: number, pictures: boolean)
+	local function nameSize(counts: boolean): number
+		local least = Thin.NAME
+		for name, total in totals do
+			local room = width - Thin.EDGE * 2
+			if counts then
+				room -= Thin.GAP + Thin.wide(IndexTabRules.countText(total, total), Thin.COUNT)
+			end
+			if pictures then
+				room -= Thin.PIC + Thin.GAP
+			end
+			while least > 1 and Thin.wide(name, least) > room do
+				least -= 1
+			end
+		end
+		return least
+	end
+	local beside = nameSize(true)
+	Thin.pictures = pictures
+	Thin.counts = beside >= Thin.NAME_FLOOR
+	Thin.name = math.max(if Thin.counts then beside else nameSize(false), Thin.NAME_FLOOR)
+end
 
 local IndexTabs = {}
 
@@ -564,6 +619,53 @@ local function itemOf(shown: IndexTabRules.Page, id: string?): IndexTabRules.Ite
 	return if first then first.items[1] else nil
 end
 
+-- (indexThin) A tab on a phone: picture, name and count on one line in a thin bar, in the middle of a clear button that
+-- is a full tap tall. What fits is worked out in Thin.fit.
+local function drawThinTab(button: TextButton, name: string, countText: string, width: number)
+	local on = name == tab
+	button.Size = UDim2.fromOffset(width, Thin.tap)
+	button.BackgroundTransparency = 1
+	local face = frame("Face", button)
+	face.AnchorPoint = Vector2.new(0, 0.5)
+	face.Position = UDim2.fromScale(0, 0.5)
+	face.Size = UDim2.new(1, 0, 0, Thin.ROW)
+	face.BackgroundTransparency = 0
+	face.BackgroundColor3 = if on then TAB_ON else Kit.WHITE
+	Kit.corner(face, UDim.new(0, 12))
+	Kit.stroke(face, 3).ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+
+	local countW = Thin.wide(countText, Thin.COUNT)
+	local room = width - Thin.EDGE * 2 - (if Thin.counts then countW + Thin.GAP else 0)
+	local left = Thin.EDGE
+	local picName = TabPics.ICONS[name]
+	if Thin.pictures and picName then
+		local pic = frame("TabPic", face)
+		pic.AnchorPoint = Vector2.new(0, 0.5)
+		pic.Position = UDim2.new(0, left, 0.5, 0)
+		pic.Size = UDim2.fromOffset(Thin.PIC, Thin.PIC)
+		Icons.draw(picName, pic)
+		left += Thin.PIC + Thin.GAP
+		room -= Thin.PIC + Thin.GAP
+	end
+	local colour = if on then Kit.WHITE else Kit.INK
+	local label = words("Name", face, colour, Thin.NAME)
+	label.TextXAlignment = Enum.TextXAlignment.Left
+	label.Position = UDim2.fromOffset(left, 0)
+	label.Size = UDim2.new(0, room, 1, 0)
+	SmallFit.keep(label, Kit.keepText(Thin.name))
+	label.Text = name
+	if not Thin.counts then
+		return
+	end
+	local count = words("Count", face, colour, Thin.COUNT)
+	count.TextXAlignment = Enum.TextXAlignment.Right
+	count.AnchorPoint = Vector2.new(1, 0)
+	count.Position = UDim2.new(1, -Thin.EDGE, 0, 0)
+	count.Size = UDim2.new(0, countW, 1, 0)
+	SmallFit.keep(count, Kit.keepText(Thin.COUNT))
+	count.Text = countText
+end
+
 -- A tab: its name over its count. The tab shown is ink with white words.
 local function drawTab(
 	name: string,
@@ -578,6 +680,20 @@ local function drawTab(
 	button.Name = name
 	button.Text = ""
 	button.LayoutOrder = order
+	button.Activated:Connect(function()
+		if tab ~= name then
+			closePop()
+			tab = name
+			chipPicked = nil
+			picked = nil
+			redraw()
+		end
+	end)
+	if Thin.now then
+		drawThinTab(button, name, IndexTabRules.countText(have, total), width)
+		button.Parent = row
+		return button
+	end
 	button.Size = UDim2.fromOffset(width, rowH)
 	button.BackgroundColor3 = if on then TAB_ON else Kit.WHITE
 	Kit.corner(button, UDim.new(0, 14))
@@ -626,15 +742,6 @@ local function drawTab(
 		count.Position = UDim2.new(0, taken, 1, -4)
 		count.Size = UDim2.new(1, -taken - TabPics.EDGE, 0, count.Size.Y.Offset)
 	end
-	button.Activated:Connect(function()
-		if tab ~= name then
-			closePop()
-			tab = name
-			chipPicked = nil
-			picked = nil
-			redraw()
-		end
-	end)
 	return button
 end
 
@@ -960,7 +1067,8 @@ local function drawHeader(
 		else Kit.RARITY[block.key] or LOOK_FILL[block.key] or Kit.RARITY.Common
 	local head = frame(`Head{block.key}`, scroll)
 	head.LayoutOrder = order
-	head.Size = UDim2.new(1, -Polish.barRoom, 0, s.section + HEAD_EXTRA)
+	head.Size =
+		UDim2.new(1, -Polish.barRoom, 0, if Thin.now then Thin.HEAD else s.section + HEAD_EXTRA)
 	head.BackgroundTransparency = 0
 	head.BackgroundColor3 = fill
 	Kit.corner(head, UDim.new(0, 12))
@@ -1004,7 +1112,6 @@ local function drawHeader(
 			size = fitSize(reward, 19, headerW - left - beside, 12)
 			top = 28
 			head.Size += UDim2.fromOffset(0, 24)
-			head:SetAttribute("DesignH", head.Size.Y.Offset)
 			pic.Position = UDim2.fromOffset(left, top)
 		end
 		local say = Kit.outlined("Next", head)
@@ -1014,6 +1121,10 @@ local function drawHeader(
 		say.Size = UDim2.new(1, -left - beside, 0, 24)
 		say.TextSize = size
 		say.Text = reward
+	end
+	head:SetAttribute("DesignH", head.Size.Y.Offset)
+	if Thin.now then
+		return head -- (indexThin) no bar of its own: the legend's button for this rarity has the same one
 	end
 	local track = frame("Track", head)
 	track.AnchorPoint = Vector2.new(0.5, 1)
@@ -1050,7 +1161,7 @@ local function keepBlock(
 		or { head = nil :: Frame?, headKey = "", shape = shape, bands = {}, grids = {} }
 	page.blocks[block.key] = kept
 	local at = first + 1
-	local headKey = IndexKeepRules.headKey(block, nextReward(block.key), headerW)
+	local headKey = `{IndexKeepRules.headKey(block, nextReward(block.key), headerW)}|{Thin.now}`
 	local oldHead = kept.head
 	if oldHead and kept.headKey ~= headKey then
 		oldHead:Destroy()
@@ -1493,7 +1604,8 @@ end
 
 -- (indexQuick) what the one list's cards are drawn from: when it has not changed, the cards are kept
 local function listSig(blocks: { IndexListRules.Block }, short: boolean): string
-	local out = { tab, if short then "short" else "full", tostring(Polish.barRoom) }
+	local out =
+		{ tab, if short then "short" else "full", tostring(Polish.barRoom), tostring(Thin.now) }
 	for _, block in blocks do
 		table.insert(
 			out,
@@ -1526,7 +1638,7 @@ local function scrollToBlock(key: string)
 		if head == nil or not head:IsA("GuiObject") then
 			return
 		end
-		local tall = head:GetAttribute("DesignH") -- (indexNoGoals) a header with a second line
+		local tall = head:GetAttribute("DesignH") -- (indexNoGoals) a second line, (indexThin) a thin one
 		local designH = if type(tall) == "number" then tall else sizesNow.section + HEAD_EXTRA
 		local k = if head.AbsoluteSize.Y > 0 then head.AbsoluteSize.Y / designH else 1
 		local y = (head.AbsolutePosition.Y - p.scroll.AbsolutePosition.Y) / k
@@ -1758,7 +1870,9 @@ redraw = function()
 	local s: Sizes = if short then SIZES.short else SIZES.full
 	local room = screen(scale)
 	local tapH = math.ceil(TAP / scale)
-	rowH = math.max(s.tab, tapH + 8)
+	Thin.now = short and LiveFlags.isOn(Thin.FLAG) and noGoals()
+	Thin.tap = tapH
+	rowH = if Thin.now then Thin.ROW else math.max(s.tab, tapH + 8)
 	chipH = math.max(s.chip, tapH)
 	local width = math.min(s.width, room.X - SCREEN_MARGIN)
 	Window.fit(p.window, width, s.band, s.title, s.badge)
@@ -1766,6 +1880,12 @@ redraw = function()
 	-- (smallFit) the tabs and goals start just under the X tucked into a full height card's corner
 	local cardRoom = SmallFit.cardRoom()
 	local padTop = if cardRoom then math.max(s.pad, SmallFitRules.UNDER_CLOSE) else s.pad
+	-- (indexThin) they stand beside that X instead, and end short of it
+	local besideClose = 0
+	if Thin.now then
+		padTop = Thin.PAD_TOP
+		besideClose = SmallFit.closeRoom()
+	end
 	p.pad.PaddingTop, p.pad.PaddingBottom = UDim.new(0, padTop), UDim.new(0, s.pad)
 	local inner = width - s.pad * 2
 
@@ -1855,9 +1975,13 @@ redraw = function()
 					if oldTop then
 						oldTop:Destroy()
 					end
-					ClaimAllButton.drawTop(p.topRow, 3, tapH, rowH, waiting, claimAll)
+					if Thin.now then
+						ClaimAllButton.drawThin(p.topRow, 3, tapH, rowH, waiting, claimAll)
+					else
+						ClaimAllButton.drawTop(p.topRow, 3, tapH, rowH, waiting, claimAll)
+					end
 				end
-				topTaken = ClaimAllButton.topWidth(tapH) + GAP
+				topTaken = ClaimAllButton.topWidth(if Thin.now then rowH else tapH) + GAP
 				claimAllTop = true
 			else
 				ClaimAllButton.draw(stack, 2, tapH, waiting, claimAll)
@@ -1872,17 +1996,26 @@ redraw = function()
 	local tabCount = #IndexTabRules.TABS
 	-- (indexNoGoals) the tabs share the whole row
 	local tabW = if bare
-		then math.floor((inner - topTaken - GAP * (tabCount - 1)) / tabCount)
+		then math.floor((inner - besideClose - topTaken - GAP * (tabCount - 1)) / tabCount)
 		else s.tabW
 	if not keeping or next(Keep.tabs) == nil then
 		clear(p.tabsRow)
 		table.clear(Keep.tabs)
 	end
+	local pages: { [string]: IndexTabRules.Page } = {}
+	local totals: { [string]: number } = {}
+	for _, name in IndexTabRules.TABS do
+		pages[name] = if name == tab then shown else pageOf(name, nil)
+		totals[name] = pages[name].total
+	end
+	if Thin.now then
+		Thin.fit(totals, tabW, LiveFlags.isOn(TabPics.FLAG))
+	end
 	for order, name in IndexTabRules.TABS do
-		local counted = if name == tab then shown else pageOf(name, nil)
+		local counted = pages[name]
 		local key = `{name == tab}|{counted.have}|{counted.total}|{tabW}|{rowH}|{LiveFlags.isOn(
 			TabPics.FLAG
-		)}`
+		)}|{Thin.now}|{Thin.pictures}|{Thin.counts}|{Thin.name}`
 		local old = Keep.tabs[name]
 		if old and old.key == key then
 			continue -- (indexKeep) the same tab as last drawn stays
@@ -1894,7 +2027,7 @@ redraw = function()
 			Keep.tabs[name] = { key = key, button = button }
 		end
 	end
-	local tabsW = if bare then inner - topTaken else tabCount * (tabW + GAP)
+	local tabsW = if bare then inner - besideClose - topTaken else tabCount * (tabW + GAP)
 	p.tabsRow.Size = UDim2.fromOffset(tabsW, rowH)
 	p.goals.Visible = not bare
 	goalsRoom = math.max(0, inner - tabsW - GAP - topTaken)
@@ -1916,7 +2049,13 @@ redraw = function()
 	-- The cards and the side panel, as tall as the screen has room for
 	-- under the top bar, the coin pill and the X's overhang (the old Index's own room rule)
 	local chipsTaken = if listMode then 0 else chipH + GAP
-	local chrome = s.band + s.pad * 2 + rowH + chipsTaken + GAP + allTaken
+	local chrome = s.band
+		+ (if Thin.now then padTop else s.pad)
+		+ s.pad
+		+ rowH
+		+ chipsTaken
+		+ GAP
+		+ allTaken
 	local mainH = math.clamp(
 		math.floor(IndexScrollRules.room(room.Y, scale, chrome)),
 		s.minMain,

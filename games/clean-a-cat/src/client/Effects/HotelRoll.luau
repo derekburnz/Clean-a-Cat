@@ -11,6 +11,7 @@
 -- The reel is built from the very list the stay could roll (HotelRules.rollList for its length), so the pictures that
 -- spin past are the ones its button showed. Client only and cosmetic: it gives nothing and waits for nothing.
 --
+--   HotelRoll.picture(reward) -> string                  the Icons name of the reward's picture
 --   HotelRoll.reel(list, reward, rounds) -> { string }   pure: the rewards in the row, ending on `reward`
 --   HotelRoll.spin(t, seconds, last) -> number           pure: the row's place (1 to last) at t seconds, easing out
 --   HotelRoll.hop(u) -> number                           pure: the suitcase's lift at u (0 to 1) of its hop, in studs
@@ -21,6 +22,7 @@ local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local CrateRules = require(Shared:WaitForChild("CrateRules"))
 local HotelRules = require(Shared:WaitForChild("HotelRules"))
 local HotelViewRules = require(Shared:WaitForChild("HotelViewRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
@@ -61,6 +63,15 @@ HotelRoll.COLOURS = table.freeze({
 	supply3 = Color3.fromRGB(255, 150, 200),
 	none = Color3.fromRGB(214, 206, 196),
 }) :: { [string]: Color3 }
+
+-- The Icons name of `reward`'s picture; with crateNow (issue 4617) a crate shows its own kind's.
+function HotelRoll.picture(reward: string): string
+	local crate: string? = HotelViewRules.REWARD_CRATES[reward]
+	if crate and LiveFlags.isOn(CrateRules.NOW_FLAG) then
+		return CrateRules.icon(crate)
+	end
+	return HotelRoll.ICONS[reward] or "Coins"
+end
 
 function HotelRoll.reel(list: { string }, reward: string, rounds: number): { string }
 	local out: { string } = {}
@@ -173,7 +184,7 @@ function HotelRoll.start(isOn: () -> boolean)
 		pic.Size = UDim2.fromScale(0.8, 0.8)
 		pic.SizeConstraint = Enum.SizeConstraint.RelativeYY
 		pic.ScaleType = Enum.ScaleType.Fit
-		pic.Image = Icons.IMAGES[HotelRoll.ICONS[reward] or "Coins"] or ""
+		pic.Image = Icons.IMAGES[HotelRoll.picture(reward)] or ""
 		pic.Parent = box
 		box.Parent = parent
 		return box
