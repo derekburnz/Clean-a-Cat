@@ -461,10 +461,12 @@ local function redraw()
 		then UDim2.fromOffset(HUD.POLISH_COIN.icon, HUD.POLISH_COIN.icon)
 		else UDim2.fromOffset(s.coinIcon, s.coinIcon)
 	local coinSize = if slim then HUD.POLISH_COIN.text else s.coinText
-	p.coinText.TextSize = coinSize
 	if TextRoom.holds(p.coinText) then
-		coinSize = Kit.keepText(coinSize) -- (bigTextTrue) its outline does not grow either
+		-- (bigTextTrue) its outline does not grow either; at once, not when TextRoom looks: the 2x coins offer stands
+		-- beside the pill at the width it has now
+		coinSize = Kit.keepText(coinSize)
 	end
+	p.coinText.TextSize = coinSize
 	-- (textInk, issue 2313) the number's outline grows with it and inks its holes (a 9 on the cream pill read as a
 	-- blob, Derek 2026-12-09): the pill grows by the outline's extra, so it stays inside the pill's rim
 	local inkRoom = if pill

@@ -142,6 +142,7 @@ return {
 				h.UI.setIndexMilestones(h.indexMilestoneRows(entries, {}), {})
 				h.UI.open("CatIndex")
 				h.UI.showIndexTab("Cats", nil, nil)
+				h.UIShim.advance(0.5) -- open and still: words held at a size (issue 4512) are too wide while it pops open
 				local tabs = gui():FindFirstChild("TopRow", true).Tabs
 				-- every tab or none: where the longest name has no room beside a picture the tabs stay words only
 				local any, every = false, true

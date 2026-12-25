@@ -354,6 +354,9 @@ local function redraw()
 		row.does.Position = UDim2.fromOffset(textX, nameY + s.name + 4)
 		row.does.Size = UDim2.fromOffset(textW, rowH - (nameY + 6 + s.name + 4))
 		row.does.TextSize = s.text
+		if select(2, Kit.screenScale()) then
+			Kit.keepSmall(row.does, math.max(s.text, Kit.MIN_TEXT)) -- (bigTextTrue, issue 4512) a phone's row is set
+		end
 		local odds = row.odds
 		if odds then
 			local oddsList = odds:FindFirstChildOfClass("UIListLayout") :: UIListLayout?
@@ -466,6 +469,7 @@ local function redraw()
 				label.Visible = sideUse
 				label.Text = say
 				label.TextSize = PRICE_TEXT
+				Kit.keepSmall(label, PRICE_TEXT) -- (bigTextTrue, issue 4512) in the room measured for it
 				label.AnchorPoint = Vector2.new(0, 0.5)
 				label.Position = UDim2.new(0, left + COIN + 4, 0.72, 0)
 				label.Size = UDim2.fromOffset(sayW, COIN + 4)

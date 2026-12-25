@@ -185,7 +185,11 @@ local function fit(words: Words, entry: Entry)
 	if words.AutomaticSize ~= Enum.AutomaticSize.None then
 		local keep = share(words)
 		if keep < 1 then
-			write(words, entry, math.max((entry.base + added) * keep - added, least))
+			local size = (entry.base + added) * keep - added
+			if added > 0 then
+				size = math.floor(size * 2) / 2 -- half steps: the same words get the same size each time they are drawn
+			end
+			write(words, entry, math.max(size, least))
 		end
 		return
 	end
