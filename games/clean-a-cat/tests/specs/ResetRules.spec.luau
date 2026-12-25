@@ -2,6 +2,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local CatPassRules = require(Shared:WaitForChild("CatPassRules"))
 local ChristmasRules = require(Shared:WaitForChild("ChristmasRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local ResetRules = require(Shared:WaitForChild("ResetRules"))
@@ -93,6 +94,80 @@ return function()
 			ResetRules.keep(save, fresh)
 			expect(fresh.receipts[#fresh.receipts]).to.equal("late")
 			expect(#fresh.packs).to.equal(2)
+		end)
+
+		-- (issue 4356) the confirm card says things bought with Robux stay, so all of them do
+		it("keeps the Thank You record and the saved Finish now credits", function()
+			local save = SaveSchema.template(100) :: any
+			save.thanks = { count = 4, day = 20000, today = 2 }
+			save.finishCredits = { ["3"] = 2 }
+			local fresh = ResetRules.fresh(save, 500) :: any
+			expect(fresh.thanks.count).to.equal(4)
+			expect(fresh.thanks.today).to.equal(2)
+			expect(fresh.finishCredits["3"]).to.equal(2)
+			save.finishCredits["3"] = 1
+			expect(fresh.finishCredits["3"]).to.equal(2)
+		end)
+
+		it("gives the paid CatPass pet again, once, and no earned pet", function()
+			local season = CatPassRules.SEASONS[1]
+			local save = SaveSchema.template(100) :: any
+			save.pets = {
+				{ id = 1, kind = "Clover", star = 3 },
+				{ id = 2, kind = season.pet, star = 2, slot = "player" },
+			}
+			save.nextPetId = 3
+			-- the pass keeps its items between seasons, so the pet stays after its season too
+			save.catPass = {
+				season = season.number + 1,
+				paid = {},
+				items = { [`frame:Gold{season.pet}`] = true },
+			}
+			local fresh = ResetRules.fresh(save, 500) :: any
+			ResetRules.keep(save, fresh) -- the run at release
+			expect(#fresh.pets).to.equal(1)
+			expect(fresh.pets[1].kind).to.equal(season.pet)
+			expect(fresh.pets[1].star).to.equal(2)
+			expect(fresh.pets[1].id).to.equal(1)
+			expect(fresh.pets[1].slot).to.equal(nil)
+			expect(fresh.nextPetId).to.equal(2)
+			-- a paid track without its last level gives no pet
+			save.catPass.items = { ["outfit:Scarf"] = true }
+			local none = ResetRules.fresh(save, 500) :: any
+			expect(#none.pets).to.equal(0)
+			expect(none.nextPetId).to.equal(1)
+		end)
+
+		it("knows the paid pet in both orders of the paid track", function()
+			for _, season in CatPassRules.SEASONS do
+				for _, early in { false, true } do
+					local found = 0
+					for _, reward in CatPassRules.rewards(season, CatPassRules.PAID, early, false) do
+						if reward.kind == "pet" then
+							found += 1
+							expect(reward.also ~= nil and reward.also.kind).to.equal("frame")
+						end
+					end
+					expect(found).to.equal(1)
+				end
+			end
+		end)
+
+		it("keeps the pet and the shards from Robux globe rolls, not the others", function()
+			local save = SaveSchema.template(100) :: any
+			save.bellsItems = { "Jingle" }
+			save.bellsSource = { Jingle = ChristmasRules.PAID }
+			save.bellsGacha = { rolls = 9, pity = 4, shards = 30, paid = 12, free = 1 }
+			local fresh = ResetRules.fresh(save, 500) :: any
+			expect(#fresh.pets).to.equal(1)
+			expect(fresh.pets[1].kind).to.equal("Jingle")
+			expect(fresh.bellsGacha.shards).to.equal(12)
+			expect(fresh.bellsGacha.paid).to.equal(12)
+			save.bellsSource = { Jingle = "bells" }
+			save.bellsGacha.paid = 0
+			local earned = ResetRules.fresh(save, 500) :: any
+			expect(#earned.pets).to.equal(0)
+			expect(earned.bellsGacha).to.equal(nil)
 		end)
 
 		it("leaves no bells items when none came from Robux", function()
