@@ -498,6 +498,30 @@ local function rewardsOnList(): { string }
 	return list
 end
 
+-- (switch headRuler, issue 4574) A label inside `label` with the same letters that never draws: the widest words are
+-- measured in it. Measured in the card's own heading they could show for a moment ("Main Quest 88 / 26").
+QuestTracker.RULER_FLAG = "headRuler"
+local rulers: { [TextLabel]: TextLabel } = {}
+local function rulerOf(label: TextLabel): TextLabel
+	if not LiveFlags.isOn(QuestTracker.RULER_FLAG) then
+		return label
+	end
+	local ruler = rulers[label]
+	if ruler == nil then
+		ruler = Instance.new("TextLabel")
+		ruler.Name = "Ruler"
+		ruler.BackgroundTransparency = 1
+		ruler.TextTransparency = 1
+		Kit.minText(ruler)
+		ruler.Parent = label
+		rulers[label] = ruler
+	end
+	ruler.FontFace = label.FontFace
+	ruler.TextSize = label.TextSize
+	ruler.Size = UDim2.fromOffset(0, label.Size.Y.Offset) -- no width of its own, so the chip keeps its size
+	return ruler
+end
+
 local function fitHead(head: TextLabel, fit: Fit, scale: number)
 	local heads = fit.heads
 	if #heads < 2 then
@@ -516,24 +540,28 @@ local function fitHead(head: TextLabel, fit: Fit, scale: number)
 		local round = reward.AbsoluteSize.X - rewardText.AbsoluteSize.X
 		local says = rewardText.Text
 		local wide = rewardText.TextBounds.X
+		local chipRuler, headRuler = rulerOf(rewardText), rulerOf(head)
 		for _, other in rewardsOnList() do
 			if #other >= #says and other ~= says then
-				rewardText.Text = other
-				wide = math.max(wide, rewardText.TextBounds.X)
+				chipRuler.Text = other
+				wide = math.max(wide, chipRuler.TextBounds.X)
 			end
 		end
 		rewardText.Text = says
 		local chipStarts = reward.AbsolutePosition.X + reward.AbsoluteSize.X - round - wide
 		local floor: UITextSizeConstraint? = nil
 		if LiveFlags.isOn(Comfort.TRUE_FLAG) then
-			floor = head:FindFirstChildOfClass("UITextSizeConstraint") :: UITextSizeConstraint?
+			floor = headRuler:FindFirstChildOfClass("UITextSizeConstraint") :: UITextSizeConstraint?
 		end
 		if floor then
 			floor.MinTextSize, floor.MaxTextSize = Kit.MIN_TEXT, 100
 		end
 		for _, form in heads do
-			head.Text = form.widest -- measured as drawn: a larger Roblox text size draws wider than a measure says
-			if head.AbsolutePosition.X + head.TextBounds.X <= chipStarts - HEAD_CLEAR * scale then
+			headRuler.Text = form.widest -- measured as drawn: a larger Roblox text size draws wider than a measure says
+			if
+				head.AbsolutePosition.X + headRuler.TextBounds.X
+				<= chipStarts - HEAD_CLEAR * scale
+			then
 				picked = form
 				break
 			end
@@ -542,12 +570,17 @@ local function fitHead(head: TextLabel, fit: Fit, scale: number)
 			-- the text floor is in screen px, so on the smallest phone even "Main Quest" ran under the chip
 			while
 				floor.MinTextSize > HEAD_LEAST
-				and head.AbsolutePosition.X + head.TextBounds.X
+				and head.AbsolutePosition.X + headRuler.TextBounds.X
 					> chipStarts - HEAD_CLEAR * scale
 			do
 				local size = floor.MinTextSize - 1
 				-- the most too: a larger Roblox text size adds px, so the TextSize alone cannot draw them this small
 				floor.MinTextSize, floor.MaxTextSize = size, size
+			end
+			local drawn =
+				head:FindFirstChildOfClass("UITextSizeConstraint") :: UITextSizeConstraint?
+			if drawn then
+				drawn.MinTextSize, drawn.MaxTextSize = floor.MinTextSize, floor.MaxTextSize
 			end
 		end
 	end
@@ -1134,6 +1167,7 @@ function QuestTracker.build(root: Instance)
 			QuestClaimRules.FLAG,
 			GoalCardRules.FLAG,
 			MainQuestRules.FLAG,
+			QuestTracker.RULER_FLAG,
 			QuestTracker.PAD_FLAG,
 		}
 	do
