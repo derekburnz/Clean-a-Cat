@@ -150,6 +150,19 @@ function SpaRules.photo(cat: Cat, now: number, beat: boolean?): number
 	return SpaRules.PHOTO_COINS
 end
 
+-- (switch photoSure, issue 4440) Seconds a photo that was asked for still has to wait, or nil when none waits. The
+-- held photo's timer can end a hair before the visit is long enough by the clock (rounding); photo() then pays
+-- nothing and nothing asks again, so SpaService waits this long and pays then. Never under PHOTO_AGAIN, so a wait too
+-- small to move the clock cannot come round again and again.
+SpaRules.PHOTO_SURE_FLAG = "photoSure"
+SpaRules.PHOTO_AGAIN = 0.05
+function SpaRules.photoLeft(cat: Cat, now: number, beat: boolean?): number?
+	if cat.stage ~= "styled" or not cat.photoTaken then
+		return nil
+	end
+	return math.max(SpaRules.PHOTO_AGAIN, cat.arrivedAt + minVisit(cat, beat) - now)
+end
+
 -- Customers waiting at the door (SpaService keeps the line this long).
 SpaRules.QUEUE_SIZE = 3
 -- The longest the line can be (bench.size with every tub built, switch benchGrow): what a client takes from the server.
