@@ -1,9 +1,8 @@
 --!strict
 return function()
-	local Shared = game:GetService("ReplicatedStorage").Shared
-	local GuideRules = require(Shared.GuideRules)
-	local OnboardingV4Rules = require(Shared.OnboardingV4Rules)
-	local TelemetryRules = require(Shared.TelemetryRules)
+	local GuideRules = require(game:GetService("ReplicatedStorage").Shared.GuideRules)
+	local OnboardingV4Rules = require(game:GetService("ReplicatedStorage").Shared.OnboardingV4Rules)
+	local TelemetryRules = require(game:GetService("ReplicatedStorage").Shared.TelemetryRules)
 
 	-- live's switches for the quests' order (goals_v2)
 	local ON: { [string]: boolean } = {
