@@ -1,0 +1,6 @@
+# Builds that cost coins and change nothing the play check can see in the plot or in the player's numbers, each with the
+# reason that is right. One id a line. A new build that lands here gives the player nothing for their coins until
+# someone can write down what it gives.
+WaitSeats1 # the first two seats always stand (waitWindow); it pays +10% tips
+ThirdTub # drawn as the helper's own tub at their stand (spaTidy); it opens a helper place
+FourthTub # drawn as the helper's own tub at their stand (spaTidy); it opens a helper place
