@@ -1,1 +1,1 @@
-- `stashMore` (issue 4354): needs `catStash`. Phones no longer download the models only the server uses. Live after the street count of a dev publish shows the drop, and the town, the spas, a worn theme, a special visitor and the VIP Room look as before on dev.
+- `stashMore` (issues 4354, 4393): needs `catStash`. Phones no longer download the models only the server uses. Live after the street count of a dev publish shows the drop, and the town and its stands, the spas, a worn theme, a special visitor and the VIP Room look as before on dev.

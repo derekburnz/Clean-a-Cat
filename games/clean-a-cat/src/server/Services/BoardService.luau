@@ -17,6 +17,8 @@ local BoardRules = require(Shared:WaitForChild("BoardRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
 
+local AssetStashService = require(script.Parent:WaitForChild("AssetStashService"))
+
 local BoardService = {}
 
 local store: DataStore? = nil
@@ -50,8 +52,7 @@ local function place()
 		return
 	end
 	local spot = folder:FindFirstChild(BoardRules.SPOT, true)
-	local assets = ReplicatedStorage:FindFirstChild("Assets")
-	local asset = if assets then assets:FindFirstChild(BoardRules.ASSET) else nil
+	local asset = AssetStashService.find(BoardRules.ASSET) -- (stashMore) kept off the phones
 	if not (spot and spot:IsA("Attachment") and asset and asset:IsA("Model")) then
 		if not warned then
 			warned = true
