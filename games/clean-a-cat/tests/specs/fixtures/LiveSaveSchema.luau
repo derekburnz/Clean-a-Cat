@@ -1,6 +1,6 @@
 --!strict
 -- FIXTURE, not game code: src/shared/SaveSchema.luau as the build on live has it.
--- Live build: 30647b2a2407c5c2f98a43cca6565ab1f07094b0
+-- Live build: 90546232c1542439dc95de1b63d50102a07cb232
 -- Written by tools/live-save-fixture.sh; never edit by hand. tests/specs/SaveCompat.spec.luau reads it.
 -- SaveSchema: what one player's save holds, and how an old save is brought up to date. Pure (no Roblox services),
 -- so tests/specs/SaveSchema.spec.luau checks it.
@@ -133,6 +133,14 @@ export type Save = {
 	-- (switch goalVariety, issue 3365; GoalVarietyRules) what the variety goals saw: { gift = true, stands = { Stall =
 	-- true } }. Nil in a save that did none; an old server keeps it untouched.
 	goalMore: { [string]: any }?,
+	-- (switch marketFree, issue 4172; TownStallRules) true once the Market's free first item is taken, for good. Top
+	-- level, not in goalMore, because an old server rewrites goalMore without unknown keys on every stand visit. Nil in
+	-- a save that never took it; an old server keeps it untouched (and offers no free item itself).
+	marketFree: boolean?,
+	-- (switch questTapClaim, issue 4297; QuestClaimRules) the finished Main Quest that waits for its Claim, and what was
+	-- counted for the quest after it meanwhile. Top level, not in guide, because an old server rebuilds guide without
+	-- unknown keys. Nil while none waits; an old server keeps it untouched. Read with QuestClaimRules.read.
+	guideWait: { id: string, nextId: string?, count: number }?,
 	readyBuilds: { [string]: number }?, -- builds whose time is up and that wait for the player's tap, item id = the
 	-- os.time() they were ready (BuildReadyRules, switch buildTrack, issue 1511). Not in a new save; nil when none wait.
 	oldRefunds: { [string]: boolean }, -- builds whose coins were paid back once a switch took them out (BuildRules.oldRefund)
@@ -182,6 +190,11 @@ export type Save = {
 	-- (switch hotelExpeditions, issues 3414 to 3417; ExpeditionRules.State) the pet expeditions: wins by expedition key and
 	-- the crews away by slot "1" or "2". Nil until the first expedition; an old server ignores it.
 	expeditions: { wins: { [string]: number }, crews: { [string]: any } }?,
+	-- (switch firstSure, issues 4234 and 4257; ExpeditionRules.SureMark) which crew away is the sure first expedition:
+	-- its slot and the second it left. Top level, not in expeditions.crews, because an old server rewrites the crews
+	-- without unknown keys on every read. Nil when no sure crew is out; an old server keeps it untouched (and rolls
+	-- that crew's real chance if the player collects there).
+	expeditionSure: { slot: string, startAt: number }?,
 	jarCoins: number, -- the tip jar's coins waiting (issue 517). The jar is gone (issue 2311): JarService pays what is
 	-- left once on load and sets this to 0. Kept so old saves load; nothing else reads it.
 	jarTips: { count: number, coins: number }?, -- the tips hand washes dropped in the jar (issue 1870); paid and
