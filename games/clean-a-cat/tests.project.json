@@ -67,6 +67,7 @@
       "$className": "Lighting",
       "$properties": {
         "Technology": "Voxel",
+        "Brightness": 1.981,
         "LightingStyle": "Soft",
         "PrioritizeLightingQuality": false
       },
