@@ -556,7 +556,8 @@ jobs:
     needs: plan
     if: needs.plan.outputs.skip != 'true' && needs.plan.outputs.full == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 120 # the same size can take twice as long on a slow runner (issue 3856)
+    # the same size can take twice as long on a slow runner (issue 3856); a machine that needs more says so (minutes)
+    timeout-minutes: ${{ matrix.machine.minutes || 120 }}
     strategy:
       fail-fast: false # a finding on phones should not hide one on tablets
       matrix:
@@ -581,7 +582,7 @@ jobs:
           - { id: desktop, name: 'desktop', sizes: 'desktop', parts: '1-2' }
           - { id: laptop, name: 'laptop', sizes: 'laptop', parts: '1-2' }
           - { id: phone, name: 'phone', sizes: 'phone', parts: '1-2' }
-          - { id: phonecomfort, name: 'phone at the largest text size', sizes: 'phonecomfort', parts: '1-2' }
+          - { id: phonecomfort, name: 'phone at the largest text size', minutes: 180, sizes: 'phonecomfort', parts: '1-2' } # 90 minutes on a cloud box (issue 4512): words fitted at each look
           - { id: ipadmini, name: 'iPad mini', sizes: 'ipadmini', parts: '1-2' }
           - { id: ipad43, name: 'iPad', sizes: 'ipad43', parts: '1-2' }
           - { id: ipadpro, name: 'iPad Pro', sizes: 'ipadpro', parts: '1-2' }
