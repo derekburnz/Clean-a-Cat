@@ -32,3 +32,12 @@ The rules are in `CLAUDE.md` and [rules.md](../../_shared/rules.md). This page i
 - Memory index size: issue 4067. Preference pages by subject: issue 4078. Check lines per area and the Cat-Cafe name clash: issue 4546.
 - A merge that started no runs: PR 2013.
 - The old library repo was merged in on 2026-12-08. The top of `library/` holds one page and folders since 2026-12-22 (issue 4073).
+
+## The coordinator page
+| Rule | When | His words, or what happened |
+|---|---|---|
+| Finished threads resolve themselves | 2026-12-08 | He should not have to go through finished threads |
+| Bullets of one sentence in every post | 2026-12-25 | "make it so I only get the bulletin point summary's in 1 sentence or less for anything so I can actually read through everything" |
+| The goodnight routine starts from one line | 2026-12-24 | So he "can just say im going to sleep instead of repeating myself" |
+| Versions after each live push | 2026-12-24 | He asked six times in two days whether dev, live and Studio match |
+| Is it still true, in the tidy pass | issue 4068 | The memory index said Studio on the PC was stopped for days after he had lifted it |
