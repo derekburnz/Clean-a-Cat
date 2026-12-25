@@ -141,7 +141,15 @@ local function check(where, one, tabName, rarity)
 			local face = button.Face
 			local k = face.AbsoluteSize.Y / face.Size.Y.Offset
 			words(where, face:FindFirstChild("Name"), k)
-			words(where, face:FindFirstChild("Count"), k)
+			local count = face:FindFirstChild("Count")
+			if count then
+				words(where, count, k)
+			end
+			-- the picture stays however short the room is: many players cannot read
+			local pic = face:FindFirstChild("TabPic")
+			if pic == nil or pic.AbsoluteSize.X < 16 then
+				error(`{where}: the {button.Name} tab has no picture, or one too small to read`)
+			end
 		end
 	end
 	local head = nil

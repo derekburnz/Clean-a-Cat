@@ -111,10 +111,12 @@ local Thin = {
 	GAP = 4, -- in a tab, between the picture, the name and the count
 	PIC = 26,
 	NAME = 21,
+	NAME_FLOOR = 13, -- the smallest a tab's name goes (SmallFit's own floor for a name)
 	COUNT = 18,
 	now = false, -- this draw is a thin one (redraw)
 	tap = 60, -- the buttons' height behind the thin bars (redraw)
-	pictures = false, -- every tab has room for its picture (redraw)
+	pictures = false, -- the tabs wear their pictures: the switch tabPics (redraw)
+	counts = true, -- the tabs have room for their counts (redraw)
 	name = 21, -- the three names' one size (redraw)
 	-- a word's width in design px, with room for a real phone drawing it wider than it measures
 	wide = function(text: string, size: number): number
@@ -125,14 +127,16 @@ local Thin = {
 	end,
 }
 
--- What three tabs `width` wide hold beside their fullest counts: a picture each where every name still has room at the
--- floor (all three have one or none does), and the one size all three names fit at.
-function Thin.fit(totals: { [string]: number }, width: number, wantPictures: boolean)
-	local function nameSize(pictures: boolean): number
+-- What three tabs `width` wide hold. The pictures always stay, for players who cannot read: with little room the names
+-- shrink, all three to one size, and where even their floor is too wide the counts go.
+function Thin.fit(totals: { [string]: number }, width: number, pictures: boolean)
+	local function nameSize(counts: boolean): number
 		local least = Thin.NAME
 		for name, total in totals do
-			local count = Thin.wide(IndexTabRules.countText(total, total), Thin.COUNT)
-			local room = width - Thin.EDGE * 2 - Thin.GAP - count
+			local room = width - Thin.EDGE * 2
+			if counts then
+				room -= Thin.GAP + Thin.wide(IndexTabRules.countText(total, total), Thin.COUNT)
+			end
 			if pictures then
 				room -= Thin.PIC + Thin.GAP
 			end
@@ -143,8 +147,9 @@ function Thin.fit(totals: { [string]: number }, width: number, wantPictures: boo
 		return least
 	end
 	local beside = nameSize(true)
-	Thin.pictures = wantPictures and beside >= TabPics.FLOOR
-	Thin.name = math.max(if Thin.pictures then beside else nameSize(false), TabPics.FLOOR)
+	Thin.pictures = pictures
+	Thin.counts = beside >= Thin.NAME_FLOOR
+	Thin.name = math.max(if Thin.counts then beside else nameSize(false), Thin.NAME_FLOOR)
 end
 
 local IndexTabs = {}
@@ -628,7 +633,7 @@ local function drawThinTab(button: TextButton, name: string, countText: string, 
 	Kit.stroke(face, 3).ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 
 	local countW = Thin.wide(countText, Thin.COUNT)
-	local room = width - Thin.EDGE * 2 - countW - Thin.GAP
+	local room = width - Thin.EDGE * 2 - (if Thin.counts then countW + Thin.GAP else 0)
 	local left = Thin.EDGE
 	local picName = TabPics.ICONS[name]
 	if Thin.pictures and picName then
@@ -647,6 +652,9 @@ local function drawThinTab(button: TextButton, name: string, countText: string, 
 	label.Size = UDim2.new(0, room, 1, 0)
 	SmallFit.keep(label, Kit.keepText(Thin.name))
 	label.Text = name
+	if not Thin.counts then
+		return
+	end
 	local count = words("Count", face, colour, Thin.COUNT)
 	count.TextXAlignment = Enum.TextXAlignment.Right
 	count.AnchorPoint = Vector2.new(1, 0)
@@ -1983,7 +1991,7 @@ redraw = function()
 		local counted = pages[name]
 		local key = `{name == tab}|{counted.have}|{counted.total}|{tabW}|{rowH}|{LiveFlags.isOn(
 			TabPics.FLAG
-		)}|{Thin.now}|{Thin.pictures}|{Thin.name}`
+		)}|{Thin.now}|{Thin.pictures}|{Thin.counts}|{Thin.name}`
 		local old = Keep.tabs[name]
 		if old and old.key == key then
 			continue -- (indexKeep) the same tab as last drawn stays
