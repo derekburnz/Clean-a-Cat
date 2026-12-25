@@ -10,17 +10,18 @@ local ArrowHoldRules = {}
 
 ArrowHoldRules.FLAG = "arrowHold"
 
-export type Holder = "bubble" | "goal" | "ready" | "best" | "trip"
+export type Holder = "bubble" | "goal" | "claim" | "ready" | "best" | "trip"
 
--- bubble: a Show me card (BubbleController); goal: a goal's Go and ready: a ready build (GuideController); best: Equip
--- Best (EquipPointController); trip: the first expedition (TripTeachController). The last three also wait by themselves
--- while another guide's arrow is up.
+-- bubble: a Show me card (BubbleController); goal: a goal's Go and ready: a ready build (GuideController); claim:
+-- the first quest's Claim (ClaimPointController); best: Equip Best (EquipPointController); trip: the first expedition
+-- (TripTeachController). All but the first two also wait by themselves while another guide's arrow is up.
 ArrowHoldRules.ORDER = table.freeze({
 	bubble = 1,
 	goal = 2,
-	ready = 3,
-	best = 4,
-	trip = 5,
+	claim = 3,
+	ready = 4,
+	best = 5,
+	trip = 6,
 }) :: { [string]: number }
 
 -- Whether `who` may move the arrow (or clear it, `clear`) while `holder` has it; nil: nobody does.

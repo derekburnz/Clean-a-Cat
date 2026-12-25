@@ -2065,6 +2065,11 @@ function UI.setGuide(line: any)
 	HUD.setGuide(line)
 end
 
+-- (firstClaimArrow, issue 4475) the goal card's Claim while it waits for a tap, else nil
+function UI.claimButton(): GuiButton?
+	return HUD.claimButton()
+end
+
 -- (guideClaim, guideGo; issues 1895 and 1894) fn(kind, id) when the player presses the guide step's Claim or Go.
 function UI.onGuidePress(fn: (kind: string, id: string?) -> ())
 	HUD.onGuidePress(fn)
