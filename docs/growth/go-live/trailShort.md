@@ -1,0 +1,1 @@
+- `trailShort` (issue 4627): the floor arrow's short way in the walk-in spa, through the back door to the Cat Hotel and close round the counter's real end. Needs `spaInside` and `trailRound`. Client only, no remote or save field. May go live once it is checked on dev; the off switch puts the old way back.

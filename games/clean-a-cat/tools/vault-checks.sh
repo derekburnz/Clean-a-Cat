@@ -44,6 +44,9 @@
 #   trap      a pattern Review-QA met more than once: a gate scene that calls :Fire() on a
 #             button signal (the stand-in signals have none, and the scene errors at every
 #             size although CI is green)                                                    new-screen-no-gate-scene
+# Added by issue 4598:
+#   xray      an added code line that uses AdornShading.XRay or XRayShaded: reported to
+#             turn iPhone and iPad screens black or pink and lock them up                   fix-did-not-hold
 # Added by issue 4538:
 #   proven    a new switch whose code-map line names no spec, gate scene or check that is
 #             really there, and does not say "By eye: <how it was looked at>" either        fix-did-not-hold
@@ -296,6 +299,12 @@ run_checks() { # BASE HEAD: prints each miss, returns 1 when there is one
 		fi
 	done <<<"$changed"
 
+	# xray: the adornment shading that locks up iPhones and iPads (comment lines may name it)
+	while IFS= read -r path; do
+		[ -n "$path" ] || continue
+		miss xray "$path" "$path uses AdornShading.XRay or XRayShaded, which is reported to turn iPhone and iPad screens black or pink and lock them up (issue 4598). Fix: draw it with an ordinary part, or an adornment with AlwaysOnTop."
+	done < <(printf '%s\n' "$added" | grep -E "^$SRC_DIR/[^	]*	.*AdornShading.*XRay" | grep -vE "^[^	]*	[[:space:]]*--" | cut -f1 | sort -u)
+
 	# trap: a pattern met more than once
 	while IFS= read -r path; do
 		[ -n "$path" ] || continue
@@ -510,6 +519,8 @@ selftest() {
 	try "a new function named only in a comment fails" 1 'printf "local S = {}\nfunction S.start()\nend\n-- lonelyThing comes later\nfunction S.lonelyThing()\nend\nS.start()\nreturn S\n" >"$SRC_DIR/server/OldService.luau"'
 	try "a new function with a caller passes" 0 'printf "local S = {}\nfunction S.start()\n\tS.usedThing()\nend\nfunction S.usedThing()\nend\nS.start()\nreturn S\n" >"$SRC_DIR/server/OldService.luau"'
 	try "an allowed function with no caller passes" 0 'printf "local S = {}\nfunction S.start()\nend\nfunction S.lonelyThing()\nend\nS.start()\nreturn S\n" >"$SRC_DIR/server/OldService.luau"; printf "caller %s called by name from a string\n" "$SRC_DIR/server/OldService.luau" >>"$ALLOW_FILE"'
+	try "an x-ray shaded adornment fails" 1 'printf "nail.Shading = Enum.AdornShading.XRayShaded\nreturn {}\n" >"$SRC_DIR/client/Nail.luau"'
+	try "a comment that names the x-ray shading passes" 0 'printf "%s\nreturn {}\n" "-- never AdornShading.XRayShaded" >"$SRC_DIR/client/Nail.luau"'
 	try "a scene that fires a button signal fails" 1 'printf "button.Activated:Fire()\nreturn {}\n" >"$SCENE_DIR/OldWindow.luau"'
 	try "a scene that presses through the shim passes" 0 'printf "h.UIShim.fire(h.UIShim.eventOf(button, \"Activated\"))\nreturn {}\n" >"$SCENE_DIR/OldWindow.luau"'
 	# issue 4607: an arrow and its two answers

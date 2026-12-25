@@ -29,6 +29,7 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ArrowGateRules = require(Shared:WaitForChild("ArrowGateRules"))
+local CounterRules = require(Shared:WaitForChild("CounterRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
 local TrailRules = require(Shared:WaitForChild("TrailRules"))
@@ -242,15 +243,45 @@ local function doorway(from: Vector3, to: Vector3): Vector3?
 	return WalkRules.doorVia(from, to, door.Position, door.LookVector)
 end
 
+-- (trailShort) Where the counter's open end is on plot `slot` now, in the plot's own axes. The wall counter
+-- (counterWall) is as long as the places the player has bought: the server takes the others out of the plot
+-- (CounterGrowService). Its model is looked up once a plot, its places each time.
+local wallCounter: { plot: Model, model: Instance }? = nil
+
+local function barEnd(slot: number): number
+	local plot = if SpaLayout.counterWall() then SpaLayout.plotModel(slot) else nil
+	if plot == nil then
+		return TrailRules.BAR_END_X
+	end
+	local known = wallCounter
+	if known == nil or known.plot ~= plot or known.model.Parent == nil then
+		local model = plot:FindFirstChild(SpaLayout.COUNTER_WALL_ASSET)
+		if model == nil then
+			return TrailRules.BAR_END_X
+		end
+		known = { plot = plot, model = model }
+		wallCounter = known
+	end
+	local places = 0
+	for _, piece in (known :: { plot: Model, model: Instance }).model:GetChildren() do
+		places = math.max(places, CounterRules.pieceOf(piece.Name) or 0)
+	end
+	return if places > 0 then TrailRules.wallBarEnd(places) else TrailRules.BAR_END_X
+end
+
 -- The corners of the way from `from` to `to`: the feet first, the spot last. With trailRound in the walk-in spa
--- through the doorway and round the counter (TrailRules.route, in the plot's own axes); else through the doorway alone
--- (trailDoor) when the front wall is in the way. The second value is true with trailRound's floor rules.
+-- through the doorway and round the counter (TrailRules.route, in the plot's own axes; with trailShort TrailRules.shortWay,
+-- which knows the back door too); else through the doorway alone (trailDoor) when the front wall is in the way. The second value is true with trailRound's floor rules.
 local function corners(from: Vector3, to: Vector3): ({ Vector3 }, boolean)
 	local slot = if SpaLayout.inside() then SpaLayout.slotOf(Players.LocalPlayer) else nil
 	if slot and LiveFlags.isOn(FloorTrail.ROUND_FLAG) then
 		local frame = SpaLayout.slotFrame(slot)
 		local out: { Vector3 } = {}
-		for i, p in TrailRules.route(frame:PointToObjectSpace(from), frame:PointToObjectSpace(to)) do
+		local a, b = frame:PointToObjectSpace(from), frame:PointToObjectSpace(to)
+		local way: { Vector3 } = if LiveFlags.isOn(TrailRules.SHORT_FLAG)
+			then TrailRules.shortWay(a, b, barEnd(slot))
+			else TrailRules.route(a, b)
+		for i, p in way do
 			local world = frame:PointToWorldSpace(p)
 			-- the ends stay exactly where they were; the corners take the feet's height
 			out[i] = if i == 1 then from else Vector3.new(world.X, from.Y, world.Z)

@@ -4,7 +4,8 @@
 -- of FeedbackRules.CHOICES and the note, when given, text of at most NOTE_MAX characters (a bad note is dropped, the
 -- choice still counts). The note goes through Roblox's text filter before it is kept; when the filter can't be asked
 -- only the choice is kept. Then the analytics event "feedback" (fields: the choice, note or no_note) and one entry in
--- the day's key of the DataStore FeedbackRules.STORE, with no name or user id. A thank-you toast either way, and the
+-- the day's key of the DataStore FeedbackRules.STORE, with the sender's username and user id when feedbackSender is on
+-- (issue 4603; taken from the Player, never from the client, and never sent to analytics or a log). A thank-you toast either way, and the
 -- Player attribute FeedbackSent counts the sends of this visit for Settings.
 local DataStoreService = game:GetService("DataStoreService")
 local Players = game:GetService("Players")
@@ -101,7 +102,10 @@ local function onSend(player: Player, rawChoice: unknown, rawNote: unknown)
 	end
 	Telemetry.event(player, "feedback", 1, { choice, if note then "note" else "no_note" })
 	NetService.notice(player, FeedbackRules.THANKS)
-	keep({ choice = choice, note = note, at = os.time(), placeVersion = game.PlaceVersion })
+	local sender: FeedbackRules.Sender? = if LiveFlags.isOn(FeedbackRules.SENDER_FLAG)
+		then { Name = player.Name, UserId = player.UserId }
+		else nil
+	keep(FeedbackRules.entry(choice, note, os.time(), game.PlaceVersion, sender))
 end
 
 function FeedbackService.Init(_services: { [string]: any }) end

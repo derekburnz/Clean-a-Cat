@@ -184,6 +184,7 @@ function LeaveLinesController.Start()
 			LeaveLineRules.SCREEN_FLAG,
 			PauseSummaryRules.FLAG,
 			LeaveSellRules.FLAG,
+			LeaveSellRules.HALVES_FLAG,
 		}
 	do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
