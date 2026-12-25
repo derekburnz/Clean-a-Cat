@@ -11,7 +11,7 @@ The jobs below are the **standing exception** to "every piece of work starts as 
 
 **Who starts it.** The coordinator starts one task thread for each routine job it sees on its regular check (a bot issue below is open, or the tidy pass is due; the daily feedback read it does itself, section 6), with the brief "Routine upkeep: <job>, skill routine-upkeep". Any thread that runs into one with nothing else to do may take it. Before starting, search open PRs for the bot issue's number: never two threads on one job.
 
-**Report.** Only the thread's normal one-line end report. Nothing goes to Derek unless a fix needs his call (a real look change, a price, live).
+**Report.** Only the thread's normal end report, bullets of one sentence or less. Nothing goes to Derek unless a fix needs his call (a real look change, a price, live).
 
 ## 1. Nightly full check failed on main
 Signal: issue "Nightly full check failed on main" (label `qa`, filed by `check.yml`'s last job), or a red scheduled or by-hand `check` run on main. Area ui (the UI gate) or tools (line or map check); model per `library/coordinator/CONTEXT.md`.

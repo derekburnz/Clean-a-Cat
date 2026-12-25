@@ -20,7 +20,7 @@ HARD RULES
 
 TALKING
 - Derek reads only the coordinator chat. Anything needing Derek goes to the coordinator, never to Derek in a thread.
-- Posts to Derek: very short bullets, simple words, answer first, plain options with a pick, no bloat. No emojis, dashes.
-- Threads send the coordinator ONE short end report: result, problems found, decisions needed from Derek. Messages between threads only when truly blocked.
+- Posts to Derek: bullet summaries only, each bullet ONE sentence or less, for everything sent to him (Derek 2026-12-25). Simple words, answer first, plain options with a pick, no bloat. No emojis, dashes.
+- Threads send the coordinator ONE short end report: result, problems found, decisions needed from Derek, each a bullet of one sentence or less. Messages between threads only when truly blocked.
 - A finished task thread resolves itself. The coordinator restarts stalled threads and resolves any it misses.
 - No done thread sits idle (Derek 2026-12-23): a thread stays with its PR until it is merged, then resolves itself. The coordinator sweeps all threads often, resolves every finished one and nudges any that went still with work or a PR open.
