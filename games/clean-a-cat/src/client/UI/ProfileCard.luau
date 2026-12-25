@@ -188,6 +188,10 @@ local function drawTile(
 	Kit.stroke(label, 2).Color = Kit.INK
 	label.Parent = tile
 	Kit.shrinkToFit(label, s.label)
+	if LiveFlags.isOn("menuTidy") then
+		-- (menuTidy, issue 4372) over the number's outline, whose commas cut the top of "Coins earned"
+		label.ZIndex = tile.ZIndex + 2
+	end
 
 	local number = Instance.new("TextLabel")
 	number.Name = "Number"

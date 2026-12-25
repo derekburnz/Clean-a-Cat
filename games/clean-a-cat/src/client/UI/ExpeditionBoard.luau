@@ -14,6 +14,7 @@
 --   result  what a crew brought home, big pictures, then Send again or Done
 -- UI never fires remotes: Start and Collect go to ExpeditionWindow's listeners, which the controller wires.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TextService = game:GetService("TextService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -24,6 +25,7 @@ local ExpeditionViewRules = require(Shared:WaitForChild("ExpeditionViewRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 
 local ButtonPic = require(script.Parent:WaitForChild("ButtonPic"))
+local Comfort = require(script.Parent:WaitForChild("Comfort"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
 local Portraits = require(script.Parent:WaitForChild("Portraits"))
@@ -163,6 +165,13 @@ end
 local function fit(label: TextLabel, text: string, size: number)
 	label.Text = text
 	Kit.shrinkToFit(label, size)
+end
+
+-- Width in design px of `text` at `size`, as large as the player's text size draws it.
+local function wideOf(text: string, size: number): number
+	return math.ceil(
+		TextService:GetTextSize(text, Kit.drawnSize(size), Kit.FONT, Vector2.new(10000, 1000)).X
+	)
 end
 
 local function list(parent: Instance, horizontal: boolean, gap: number): UIListLayout
@@ -357,23 +366,43 @@ local function tripCard(parent: Instance, card: Board.Card, w: number, h: number
 	local rowH = s.small + 6
 	local coinsH = s.coins + 8
 	local fixed = 6 + nameH + 3 * rowH + coinsH + 6 + 5 * 2 + 6
-	local side = math.clamp(h - fixed, 36, math.min(inner, math.floor(h * 0.45)))
+	-- (menuTidy, issue 4372) a card too short for all six rows (the smallest phone) keeps the time beside the picture;
+	-- its last row, the prize pictures or the wins still needed, hung over the card's foot
+	local beside = h - fixed < 36 and LiveFlags.isOn("menuTidy")
+	local side = math.clamp(
+		h - fixed + (if beside then rowH + 2 else 0),
+		36,
+		math.min(inner, math.floor(h * 0.45))
+	)
 	local column = frame("Column", button)
 	column.Position = UDim2.fromOffset(6, 6)
 	column.Size = UDim2.fromOffset(inner, h - 10)
 	local layout = list(column, false, 2)
 	layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
 	levelRow(column, card, inner, rowH, s).LayoutOrder = 0
-	local pic = icon(card.icon, column, side, card.locked)
+	local top: Frame = column
+	if beside then
+		top = frame("PicTime", column)
+		top.LayoutOrder = 1
+		top.Size = UDim2.fromOffset(inner, side)
+		local topList = list(top, true, 6)
+		topList.HorizontalAlignment = Enum.HorizontalAlignment.Center
+		topList.VerticalAlignment = Enum.VerticalAlignment.Center
+	end
+	local pic = icon(card.icon, top, side, card.locked)
 	pic.LayoutOrder = 1
 	local name = words("Name", column, s.text)
 	name.LayoutOrder = 2
 	name.Size = UDim2.fromOffset(inner, nameH)
 	name.TextColor3 = if card.locked then Kit.INK_SOFT else Color3.fromHex(card.ink)
 	fit(name, card.name, s.text)
-	local time = words("Time", column, s.small, true)
+	local time = words("Time", top, s.small, true)
 	time.LayoutOrder = 3
 	time.Size = UDim2.fromOffset(inner, rowH)
+	if beside then
+		time.Size =
+			UDim2.fromOffset(math.min(inner - side - 6, wideOf(card.time, s.small) + 4), rowH)
+	end
 	fit(time, card.time, s.small)
 	if card.locked then
 		local lock = frame("Lock", column)
@@ -565,7 +594,7 @@ local function drawRewards(
 	miss.Size = UDim2.fromOffset(inner, missH)
 	miss.TextXAlignment = Enum.TextXAlignment.Left
 	miss.TextColor3 = Kit.INK_SOFT
-	fit(miss, Board.missLine(expedition), s.small)
+	fit(miss, Board.missLine(expedition, LiveFlags.isOn("menuTidy")), s.small)
 end
 
 -- The chance bar: fills as pets join, green at 100.
@@ -730,9 +759,19 @@ local function drawFoot(
 		end
 		redraw()
 	end)
-	local start = Window.button("Start", summary.startText, foot, GREEN_TOP, GREEN_BOTTOM)
+	local startW = rest - math.floor(rest * 0.45)
+	local startSays = summary.startText
+	if
+		startSays == ExpeditionViewRules.ALL_OUT
+		and LiveFlags.isOn("menuTidy")
+		and wideOf(startSays, s.text) + 24 > startW
+	then
+		-- (menuTidy, issue 4372) on a phone the long words ran over the button's edge and into Auto fill
+		startSays = "Full"
+	end
+	local start = Window.button("Start", startSays, foot, GREEN_TOP, GREEN_BOTTOM)
 	start.LayoutOrder = 11
-	start.Size = UDim2.fromOffset(rest - math.floor(rest * 0.45), h)
+	start.Size = UDim2.fromOffset(startW, h)
 	start.TextSize = s.text
 	start.AutoButtonColor = summary.canStart
 	start.BackgroundTransparency = if summary.canStart then 0 else 0.45
@@ -746,7 +785,7 @@ local function drawFoot(
 			then "Check"
 			elseif summary.startText == "Pick pets" then "Pets"
 			else "Lock",
-		rest - math.floor(rest * 0.45),
+		startW,
 		h
 	)
 	start.Activated:Connect(function()
@@ -905,6 +944,13 @@ local function drawResult(
 	buttonsList.HorizontalAlignment = Enum.HorizontalAlignment.Center
 	local again = Board.sendAgain(view, result.key, result.pets, pets)
 	local buttonW = math.floor(s.text * 7)
+	if LiveFlags.isOn("menuTidy") then
+		-- (issue 4372) with Roblox's largest text "Send again" ran over its button's edges
+		buttonW = math.min(
+			math.floor(buttonW * Comfort.textScale()),
+			math.floor((inner - 24 - s.gap * 2) / 2)
+		)
+	end
 	if again then
 		local sendAgain = Window.button("SendAgain", "Send again", buttons, GREEN_TOP, GREEN_BOTTOM)
 		sendAgain.LayoutOrder = 1

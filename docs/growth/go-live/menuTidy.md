@@ -1,0 +1,1 @@
+- `menuTidy` (fourteen small faults in the menus, cut or overlapping words and one bare window, issue 4372): client only. May go live with the next live push: on a phone the CatPass's red count stands clear of "Claim all", and the smallest phone's Expeditions cards hold all their rows.

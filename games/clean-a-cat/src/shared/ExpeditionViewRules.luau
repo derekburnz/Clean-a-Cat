@@ -9,6 +9,7 @@ local ExpeditionViewRules = {}
 ExpeditionViewRules.WINDOW = "Expeditions"
 ExpeditionViewRules.TITLE = "Expeditions"
 ExpeditionViewRules.PROMPT = "Expeditions"
+ExpeditionViewRules.ALL_OUT = "Expeditions full" -- the start button while every expedition is out
 
 -- The reward pictures: names of the approved HUD icons (HUD/Icons IMAGES), no new upload needed. "none" has no picture.
 ExpeditionViewRules.REWARD_ICONS = table.freeze({
@@ -194,7 +195,7 @@ function ExpeditionViewRules.summary(
 	if not ExpeditionRules.unlocked(state, expedition.key) then
 		can, startText = false, "Locked"
 	elseif ExpeditionRules.freeSlot(state) == nil then
-		can, startText = false, "Expeditions full"
+		can, startText = false, ExpeditionViewRules.ALL_OUT
 	elseif #crew == 0 then
 		startText = "Pick pets"
 	elseif requirement then

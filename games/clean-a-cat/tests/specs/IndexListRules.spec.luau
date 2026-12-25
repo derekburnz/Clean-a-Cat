@@ -101,5 +101,11 @@ return function()
 			expect(none).to.equal(nil)
 			expect(noKey).to.equal(nil)
 		end)
+
+		it("parts a name too wide for its card into two rows", function()
+			expect(IndexListRules.twoRows("Marshmallow")).to.equal("Marsh-\nmallow")
+			expect(IndexListRules.twoRows("Harvest Moon")).to.equal("Harvest\nMoon")
+			expect(IndexListRules.twoRows("Inky")).to.equal(nil)
+		end)
 	end)
 end

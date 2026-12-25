@@ -809,6 +809,22 @@ local function drawCard(
 		Kit.shrinkToFit(caption, s.cardText)
 	end
 	caption.Text = item.name
+	if LiveFlags.isOn("menuTidy") and LiveFlags.isOn(IndexListRules.FLAG) then
+		-- (issue 4372) the name with its spaces ("Lilac Cloud"), and over two rows where one is wider than the card, the
+		-- picture a little smaller to make room: "Marshmallow" lost both its ends
+		local name = CatRules.displayName(item.name)
+		local rows = if fitSize(name, s.cardText, s.cardW - 8, 1) < s.cardText
+			then IndexListRules.twoRows(name)
+			else nil
+		caption.Text = rows or name
+		if rows then
+			local high = 2 * math.ceil(Kit.drawnSize(s.cardText)) + 4
+			caption.TextSize = s.cardText
+			caption.Size = UDim2.new(1, -8, 0, high)
+			local side = math.min(s.tile, s.cardH - 8 - high - 4)
+			tile.Size = UDim2.fromOffset(side, side)
+		end
+	end
 	if item.isNew then
 		-- (issue 2398) the chip sits across the card's top edge, above the picture, so "New!" never hides the cat
 		local chip = frame("New", button)
@@ -947,7 +963,9 @@ local function drawHeader(
 		Icons.draw("Gift", pic)
 		local beside = 30 + 70 + 14 + 6 -- 70: the count's own words ("24/24") in its box
 		local size = fitSize(reward, 19, headerW - left - beside, 1)
-		if size < 14 then
+		-- (menuTidy, issue 4372) no word is drawn under the text floor, so a line fitted smaller than that ran past its
+		-- end: "a Royal Crate and 2,000 coins at 6" on a phone
+		if size < (if LiveFlags.isOn("menuTidy") then 19 else 14) then
 			-- a small phone with a long name or reward: a line of its own under the name
 			left, beside = 14, 30 + 14
 			size = fitSize(reward, 19, headerW - left - beside, 12)
@@ -1154,7 +1172,9 @@ local function drawPanel(item: IndexTabRules.Item?, s: Sizes, portrait: number?)
 	local detail = if tab == IndexTabRules.CATS
 		then IndexTabRules.catDetail(item, tier, rarerShare)
 		else IndexTabRules.itemDetail(item, "pet") -- a cosmetic brings its own status line
-	p.panelTitle.Text = detail.title
+	p.panelTitle.Text = if LiveFlags.isOn("menuTidy")
+		then CatRules.displayName(detail.title)
+		else detail.title
 	p.panelStatus.Text = detail.status
 	p.panelStatus.TextColor3 = edgeOf(item.rarity):Lerp(Kit.INK, 0.35)
 	p.panelChance.Text = detail.chance
@@ -1316,7 +1336,9 @@ local function fillPop(item: IndexTabRules.Item, s: Sizes)
 	local detail = if tab == IndexTabRules.CATS
 		then IndexTabRules.catDetail(item, tier, rarerShare)
 		else IndexTabRules.itemDetail(item, "pet") -- a cosmetic brings its own status line
-	p.popTitle.Text = detail.title
+	p.popTitle.Text = if LiveFlags.isOn("menuTidy")
+		then CatRules.displayName(detail.title)
+		else detail.title
 	p.popStatus.Text = detail.status
 	p.popStatus.TextColor3 = edgeOf(item.rarity):Lerp(Kit.INK, 0.5) -- on the cream card
 	p.popChance.Text = detail.chance
