@@ -18,8 +18,10 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CatPassRules = require(Shared:WaitForChild("CatPassRules"))
 local CatPassViewRules = require(Shared:WaitForChild("CatPassViewRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+local PawLess = require(Shared:WaitForChild("PawLess"))
 local ShopViewRules = require(Shared:WaitForChild("ShopViewRules"))
 local SmallFitRules = require(Shared:WaitForChild("SmallFitRules"))
+local TrueWordsRules = require(Shared:WaitForChild("TrueWordsRules"))
 
 local CatPassLayout = require(script.Parent:WaitForChild("CatPassLayout"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
@@ -302,8 +304,10 @@ function PassSales.draw(page: ScrollingFrame, width: number, short: boolean): bo
 		SmallFit.keep(note, NOTE_SIZE)
 		note.Size = UDim2.new(1, 0, 0, math.ceil(NOTE_SIZE * SmallFit.grow() * 2.6))
 	end
+	-- (trueWords) the points by the name the CatPass itself gives them ("pass stars")
+	local points = if LiveFlags.isOn(TrueWordsRules.FLAG) then PawLess.words() else "paws"
 	note.Text =
-		`{CatPassRules.LEVELS} levels. Quests and washed cats earn paws, and every 100 paws fill a level. The free rewards stay free.`
+		`{CatPassRules.LEVELS} levels. Quests and washed cats earn {points}, and every 100 {points} fill a level. The free rewards stay free.`
 
 	local scale = Kit.screenScale()
 	local tap = math.max(s.open, math.ceil(44 / scale) + 1) -- a 44 px tap at the window's scale

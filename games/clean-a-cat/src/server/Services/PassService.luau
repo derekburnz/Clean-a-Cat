@@ -33,6 +33,7 @@ local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local OwnerModeRules = require(Shared:WaitForChild("OwnerModeRules"))
 local OwnerTestRules = require(Shared:WaitForChild("OwnerTestRules"))
 local Passes = require(Shared:WaitForChild("Passes"))
+local PriceReadRules = require(Shared:WaitForChild("PriceReadRules"))
 local SaveSchema = require(Shared:WaitForChild("SaveSchema"))
 local Signal = require(Shared:WaitForChild("Signal"))
 
@@ -45,7 +46,6 @@ local SupporterService = require(script.Parent:WaitForChild("SupporterService"))
 local Telemetry = require(script.Parent:WaitForChild("Telemetry"))
 
 local SAVE_WAIT = 15 -- seconds a completed purchase waits for the player's save to load
-local PRICE_RETRY = 60 -- seconds between tries at reading a price Roblox did not give
 
 local PassService = {}
 
@@ -274,17 +274,19 @@ local function onFinished(player: Player, passId: number, bought: boolean)
 end
 
 local priceWarned: { [string]: boolean } = {}
+local priceReadAt: { [string]: number } = {} -- os.clock() of each price's last good read
 
--- Reads every created pass's price into its attribute, trying again later for any Roblox did not give.
+-- Reads every created pass's price into its attribute, then again every ten minutes, so a price changed on
+-- Roblox shows in a server that is already running (issue 4396). One Roblox does not give is asked for again each
+-- minute, and the last known price stays meanwhile.
 local function readPrices()
 	while true do
-		local missing = false
 		for _, key in ALL_KEYS do
 			-- the dev ids in a local Studio copy, so prices show (issue 1147)
 			local id = if key == AllPassesRules.KEY
 				then AllPassesRules.priceId()
 				else Passes.priceId(key)
-			if id == nil or priceOf(key) ~= nil then
+			if id == nil or not PriceReadRules.due(priceReadAt[key], os.clock()) then
 				continue
 			end
 			local ok, info = pcall(function()
@@ -292,9 +294,9 @@ local function readPrices()
 			end)
 			local price = if ok and type(info) == "table" then (info :: any).PriceInRobux else nil
 			if type(price) == "number" and price > 0 then
+				priceReadAt[key] = os.clock()
 				ReplicatedStorage:SetAttribute(Passes.PRICE_PREFIX .. key, price)
-			else
-				missing = true
+			elseif priceOf(key) == nil then
 				if not priceWarned[key] then
 					-- once per key, so a dev server's console (F9, Server) names why a price is missing (issue 1080)
 					priceWarned[key] = true
@@ -306,10 +308,7 @@ local function readPrices()
 				end
 			end
 		end
-		if not missing then
-			return
-		end
-		task.wait(PRICE_RETRY)
+		task.wait(PriceReadRules.RETRY)
 	end
 end
 

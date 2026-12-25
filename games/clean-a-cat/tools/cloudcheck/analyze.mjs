@@ -197,7 +197,8 @@ function resolveDefinitions() {
   const target = candidates[1];
   fs.mkdirSync(path.dirname(target), { recursive: true });
   console.log('Downloading Roblox API types for the checker (one time)...');
-  const curl = spawnSync('curl', ['-fsSL', '-o', target, DEFINITIONS_URL], { stdio: 'inherit' });
+  // tries again when GitHub is busy: one 503 turned a pull request's check red (issue 4397)
+  const curl = spawnSync('curl', ['-fsSL', '--retry', '4', '-o', target, DEFINITIONS_URL], { stdio: 'inherit' });
   if (curl.status !== 0 || !fs.existsSync(target)) {
     console.error(`Could not download ${DEFINITIONS_URL}. Pass --definitions <path to globalTypes.None.d.luau>.`);
     process.exit(2);

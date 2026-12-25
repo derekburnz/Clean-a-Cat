@@ -6,6 +6,7 @@
 local CrateRules = require(script.Parent:WaitForChild("CrateRules"))
 local FreeRewardRules = require(script.Parent:WaitForChild("FreeRewardRules"))
 local GiftRules = require(script.Parent:WaitForChild("GiftRules"))
+local TrueWordsRules = require(script.Parent:WaitForChild("TrueWordsRules"))
 
 local GiftViewRules = {}
 
@@ -358,7 +359,7 @@ function GiftViewRules.prize(state: State, crate: boolean?): Prize
 	if GiftViewRules.isBoard(state) then
 		return {
 			crate = crate == true,
-			name = if crate then GiftViewRules.CRATE else GiftViewRules.PET,
+			name = if crate then TrueWordsRules.now(GiftViewRules.CRATE) else GiftViewRules.PET,
 			line = if state.coinsPaid
 				then (if crate then GiftViewRules.CRATE_LINE else GiftViewRules.PET_LINE)
 				elseif
@@ -371,7 +372,7 @@ function GiftViewRules.prize(state: State, crate: boolean?): Prize
 	if crate then
 		return {
 			crate = true,
-			name = GiftViewRules.CRATE,
+			name = TrueWordsRules.now(GiftViewRules.CRATE),
 			line = if coins
 				then `A free pet inside, plus {FreeRewardRules.LIKE_COINS} coins`
 				else GiftViewRules.CRATE_LINE,

@@ -87,6 +87,7 @@ local function openSupplies()
 			"guideClaim",
 			"goSmall",
 			"goalTapAll",
+			"goalTouch",
 			"goalCardFill",
 			"goalPath",
 			"goalVariety",

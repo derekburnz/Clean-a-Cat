@@ -50,6 +50,7 @@ local CatRules = require(Shared:WaitForChild("CatRules"))
 local ChristmasRules = require(Shared:WaitForChild("ChristmasRules"))
 local ClaimAllRules = require(Shared:WaitForChild("ClaimAllRules"))
 local CrateRules = require(Shared:WaitForChild("CrateRules"))
+local CrateViewRules = require(Shared:WaitForChild("CrateViewRules"))
 local EventGachaRules = require(Shared:WaitForChild("EventGachaRules"))
 local IndexKeepRules = require(Shared:WaitForChild("IndexKeepRules"))
 local IndexLegendRules = require(Shared:WaitForChild("IndexLegendRules"))
@@ -63,6 +64,7 @@ local LooksPackRules = require(Shared:WaitForChild("LooksPackRules"))
 local MoreBelowRules = require(Shared:WaitForChild("MoreBelowRules"))
 local PassWearRules = require(Shared:WaitForChild("PassWearRules"))
 local SmallFitRules = require(Shared:WaitForChild("SmallFitRules"))
+local TrueWordsRules = require(Shared:WaitForChild("TrueWordsRules"))
 
 local ClaimAllButton = require(script.Parent:WaitForChild("ClaimAllButton"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
@@ -420,6 +422,9 @@ local function cratesInPlay(): { IndexTabRules.CrateOdds }
 	local out: { IndexTabRules.CrateOdds } = {}
 	for _, kind in kinds do
 		local name = if kind == "star" then "Star crate" else CrateRules.nameOf(kind)
+		if LiveFlags.isOn(TrueWordsRules.FLAG) then
+			name = CrateViewRules.title(kind) -- (trueWords) the Gift Crate by its name, not "Crate"
+		end
 		table.insert(out, { name = name, odds = CrateRules.odds(kind) })
 	end
 	return out

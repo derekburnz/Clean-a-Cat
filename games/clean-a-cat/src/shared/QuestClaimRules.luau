@@ -8,7 +8,7 @@
 --     state is undone before the tap
 --   * what was washed or opened meanwhile, for the next goal: it starts with that much done
 --
---   QuestClaimRules.on(isOn)      the switch, with guideClaim, which it stands on
+--   QuestClaimRules.on(isOn)      the switch, with guideClaim and goalTouch, which it stands on
 --   QuestClaimRules.hold(...)     the wait of a guide whose current goal is done
 --   QuestClaimRules.count(...)    a wash's facts, while a goal waits, counted for the goal after it
 --   QuestClaimRules.held(...)     the state with the waiting goal still done
@@ -21,6 +21,9 @@ local QuestClaimRules = {}
 
 QuestClaimRules.FLAG = "questTapClaim"
 QuestClaimRules.NEEDS = GuideRules.CLAIM_FLAG
+-- (issue 4387) goalTouch puts the goal card's tap button where a finger reaches it. Turned off alone, a phone showed a
+-- Claim no touch could press and quests stopped: so without it goalAutoClaim pays a finished quest again.
+QuestClaimRules.TOUCH = "goalTouch"
 -- Seconds a tapped Claim shows as taken while the server answers; after that the button is back for another try.
 QuestClaimRules.ANSWER = 2
 -- Seconds after a Claim in which a tap on the card does nothing: the second tap of a double tap lands on the next
@@ -33,7 +36,9 @@ type IsOn = (flag: string) -> boolean
 export type Wait = { id: string, nextId: string?, count: number }
 
 function QuestClaimRules.on(isOn: IsOn): boolean
-	return isOn(QuestClaimRules.FLAG) and isOn(QuestClaimRules.NEEDS)
+	return isOn(QuestClaimRules.FLAG)
+		and isOn(QuestClaimRules.NEEDS)
+		and isOn(QuestClaimRules.TOUCH)
 end
 
 -- A wait made safe, or nil. For a value from the save.

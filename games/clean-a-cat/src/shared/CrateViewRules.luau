@@ -6,6 +6,7 @@ local CatRules = require(script.Parent:WaitForChild("CatRules"))
 local CrateRules = require(script.Parent:WaitForChild("CrateRules"))
 local LiveFlags = require(script.Parent:WaitForChild("LiveFlags"))
 local PerkRules = require(script.Parent:WaitForChild("PerkRules"))
+local TrueWordsRules = require(script.Parent:WaitForChild("TrueWordsRules"))
 
 local CrateViewRules = {}
 
@@ -307,10 +308,10 @@ end
 
 function CrateViewRules.title(kind: string): string
 	if kind == CrateRules.GIFT_KIND then
-		return "Gift crate" -- the gift stand's crate (switch giftCrate, issue 859)
+		return TrueWordsRules.now("Gift crate") -- the gift stand's crate (switch giftCrate, issue 859)
 	end
 	if kind == "star" then
-		return "Star crate" -- the check in card's day 7 crate (switch checkinPlus, issue 1286)
+		return TrueWordsRules.now("Star crate") -- the check in card's day 7 crate (switch checkinPlus, issue 1286)
 	end
 	-- (crateTypes, crateKinds, issue 1892) the Bubble, Garden and Royal Crates; else the good crate's name or "Crate"
 	return CrateRules.nameOf(kind)

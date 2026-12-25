@@ -121,7 +121,7 @@ return function()
 				kinds = true,
 				isOn = allOn,
 			})
-			expect(cards[3].fromText).to.equal("Check in days 1 and 6")
+			expect(cards[3].fromText).to.equal("Daily days 1 and 6") -- (trueWords) every switch on
 		end)
 
 		it("gives each crate its own colour and picture", function()
