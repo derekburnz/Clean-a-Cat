@@ -1010,7 +1010,7 @@ local function redrawInPlace(player: Player, slot: number, line: LineLooks.Line,
 	local stepUps: { { figure: Instance, index: number, mat: CFrame } } = {}
 	local newcomers: { Instance } = {}
 	-- (switch backClear, issue 3344) the customer back from a put back, drawn once their place is clear
-	local clearing = standing ~= nil and LiveFlags.isOn(CounterRules.BACK_FLAG)
+	local clearing = standing ~= nil and LiveFlags.isOn(CounterRules.BACK_CLEAR_FLAG)
 	local backFigure: Instance? = nil
 	local backMat: CFrame? = nil
 	for index, look in drawn do

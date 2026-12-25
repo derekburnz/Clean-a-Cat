@@ -123,6 +123,7 @@ type Order = {
 	-- (switch helperReach, issues 4194 and 4195) os.clock() until which a helper on the way to the counter has this
 	-- cat claimed: the other helpers leave it, the player may still take it
 	helperUntil: number?,
+	wash: any?, -- (switch washOwn, issue 4428) a wash given up: its clock and hidden mark (WashOwnRules.Kept)
 }
 local queueOrders: { [Player]: { Order } } = {}
 -- (switch benchGrow) os.clock() when the next customer may join a line that is short of its bench size
@@ -151,6 +152,18 @@ local loadDone: { [Player]: boolean } = {}
 local random = Random.new()
 -- (hiddenMarks, issue 3094) the mark the cat in the tub hides this wash, rolled once when it sits in the tub (sendCat)
 local hiddenMark: { [SpaRules.Cat]: string } = setmetatable({}, { __mode = "k" }) :: any
+-- (washOwn, issue 4428) Another cat comes into the record `cat` (a take from the counter, a put back): it goes on with
+-- its own started wash `kept`, or starts fresh. A mark already shown was the cat before's.
+local function loadWash(player: Player, cat: SpaRules.Cat, kept: any?)
+	local WashOwnRules = require(Shared:WaitForChild("WashOwnRules"))
+	if not LiveFlags.isOn(WashOwnRules.FLAG) then
+		return
+	end
+	hiddenMark[cat] = WashOwnRules.load(cat, kept) :: any
+	if player:GetAttribute(HiddenMarkRules.ATTRIBUTE) ~= nil then
+		player:SetAttribute(HiddenMarkRules.ATTRIBUTE, nil)
+	end
+end
 -- Where each player's customer cat is while it is carried in (switch customerCarry): "door" with the front customer,
 -- "arms" while carried; nil once it is in the tub, or for a cat that is never carried.
 local carrying: { [Player]: CarryRules.Where } = {}
@@ -679,6 +692,7 @@ local function newCat(player: Player): SpaRules.Cat
 			-- (fiveStars) how full the bar was at the pick-up, for the heart star
 			cat.heartLeft = order.heartLeft
 				or HeartRules.left(order.since, order.lasts, Workspace:GetServerTimeNow())
+			loadWash(player, cat, order.wash) -- (washOwn) a cat given up before goes on with its own clock
 		end
 		if CarryRules.carried(cat.kind, cat.stray, cat.mascot, LiveFlags.isOn) then
 			-- (switch customerCarry) the customer stays at the front holding their cat until the player takes it
@@ -702,14 +716,25 @@ local function sendCat(player: Player, cat: SpaRules.Cat)
 		NetService.fire(player, "CatReady", cat.id, nil, nil, nil, nil, cat.brushStrokes)
 		return
 	end
-	if cat.washFrom == nil then
-		cat.washFrom = os.clock() -- in the tub: the wash grade's clock starts (HeartRules)
+	local WashOwnRules = require(Shared:WaitForChild("WashOwnRules"))
+	local own = LiveFlags.isOn(WashOwnRules.FLAG)
+	if own then
+		-- (washOwn) the hand work and the soap are this time in the tub's
+		cat.washSeconds, cat.supply = nil, nil
+		if player:GetAttribute(SupplyRules.SPEED_ATTRIBUTE) ~= nil then
+			player:SetAttribute(SupplyRules.SPEED_ATTRIBUTE, nil)
+		end
+	end
+	if own or cat.washFrom == nil then
 		-- (switch spaSupplies, issue 1615) a Speedy Soap readied by now is on this wash: its hand steps go quicker
 		-- (ScrubController reads the attribute), and the use is spent when the wash pays
 		if not cat.mascot and not cat.stray and SupplyService.isReady(player, SupplyRules.SOAP) then
 			cat.supply = SupplyRules.SOAP
 			player:SetAttribute(SupplyRules.SPEED_ATTRIBUTE, SupplyRules.SPEED)
 		end
+	end
+	if cat.washFrom == nil then
+		cat.washFrom = os.clock() -- in the tub: the wash grade's clock starts (HeartRules)
 		-- (hiddenMarks, issue 3094) once per cat: does this wash hide the cat's mark under its mud? Washing only, no
 		-- Robux, item or pass changes the chance. Never the kitten's or a tutorial customer's cat.
 		if LiveFlags.isOn(HiddenMarkRules.FLAG) and not cat.mascot and not cat.tutorial then
@@ -730,6 +755,14 @@ local function sendCat(player: Player, cat: SpaRules.Cat)
 	-- customers'. The hand brush takes more strokes (counted here, as every stroke is); the client is told so its
 	-- scrub and lather ask for more too.
 	local slow = WashPace.slow(LiveFlags.isOn, cat.mascot == true or cat.tutorial == true)
+	if own then
+		-- (washOwn) with the brush owned now, not the one owned when this cat came to the door
+		local tools: { [string]: boolean } = if save then save.tools else {}
+		cat.brushStrokes = WashOwnRules.strokes(cat, function(toolId: string): boolean
+			return tools[toolId] == true
+		end, LiveFlags.isOn)
+		quickCut[cat] = true
+	end
 	cat.brushStrokes = WashPace.slowStrokes(cat.brushStrokes, slow)
 	-- (brushQuick, issue 2599) every brushing a little shorter; slowStrokes reads the full count, so this goes last,
 	-- once a cat (sendCat runs again for the same cat)
@@ -1022,6 +1055,10 @@ local function takeFromCounter(player: Player, cat: SpaRules.Cat, place: number)
 		-- (issue 2954) the fresh bar is only so they do not run out at once: the bonus flags stay as they were
 		back.kept, back.early, back.heartLeft = true, cat.early == true, cat.heartLeft
 	end
+	local WashOwnRules = require(Shared:WaitForChild("WashOwnRules"))
+	if LiveFlags.isOn(WashOwnRules.FLAG) then
+		back.wash = WashOwnRules.keep(cat, hiddenMark[cat]) -- (washOwn) a given up cat's clock waits with it
+	end
 	local taken, order = CounterRules.swapIn(line, orders, entry, { kind = kind, order = back })
 	if taken == nil or order == nil then
 		return false
@@ -1033,6 +1070,7 @@ local function takeFromCounter(player: Player, cat: SpaRules.Cat, place: number)
 	cat.special = order.special
 	cat.early = earlyOf(order, now)
 	cat.heartLeft = order.heartLeft or HeartRules.left(order.since, order.lasts, now) -- (fiveStars)
+	loadWash(player, cat, order.wash)
 	-- the figures follow: the one taken goes first (with their look), so served takes them and not the one put back
 	FigureService.picked(player, place)
 	takenFrom[player] = { entry = entry, order = order, front = back }
@@ -1172,6 +1210,7 @@ local function onCatBack(player: Player)
 			cat.special = front.special
 			cat.early = earlyOf(front, now)
 			cat.heartLeft = front.heartLeft or HeartRules.left(front.since, front.lasts, now)
+			loadWash(player, cat, front.wash)
 		end
 	end
 	FigureService.back(player, kind, shown)
