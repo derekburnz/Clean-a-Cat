@@ -1,0 +1,1 @@
+- `padWordRoom` (with a controller the X key's letter no longer covers "Sure!" and "Show me", issue 4431): client only. May go live with the next live push: with a controller, start a new player; Suds' "Show me" button shows the arrow, the X letter and the whole word.

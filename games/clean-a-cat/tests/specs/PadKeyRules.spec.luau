@@ -30,6 +30,16 @@ return function()
 			expect(PadKeyRules.letter("ButtonL1", "ps")).to.equal("L1")
 		end)
 
+		it(
+			"points left and right on either pad (issue 4431: the Music slider's keys were blank dots)",
+			function()
+				for _, family in { "xbox", "ps" } do
+					expect(PadKeyRules.letter("DPadLeft", family)).to.equal("<")
+					expect(PadKeyRules.letter("DPadRight", family)).to.equal(">")
+				end
+			end
+		)
+
 		it("has no letter for a key that is not on a pad", function()
 			expect(PadKeyRules.letter("E", "xbox")).to.equal("")
 		end)

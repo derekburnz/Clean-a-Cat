@@ -54,7 +54,9 @@ SudsBubble.ONE_X_FLAG = "likeOneX" -- (issue 3706) the X key's letter inside the
 -- ContextActionService.High is 2000: above movement and the default binds, below GamepadNav's High + 10
 local PAD_PRIORITY = Enum.ContextActionPriority.High.Value + 5
 local PAD_INK = Color3.fromHex("2E2A33") -- the button letters' dark disc, as a controller's own buttons
+SudsBubble.PAD_WORD_FLAG = "padWordRoom" -- (issue 4431) the mint button is wide enough for its picture, the key's letter and its word
 local PAD_DOT = 30 -- design px
+local PAD_WORD_GAP = 12 -- (padWordRoom) between the key's letter and the word, its ink outline included
 
 -- A bubble's button picture: its `icon` to the Icons name drawn (issue 2299: the notify ask's bell, so it reads
 -- without words).
@@ -144,8 +146,9 @@ local function viewport(): Vector2
 	return if camera then camera.ViewportSize else Vector2.new(1280, 720)
 end
 
--- Where the card goes: its centre x and width in real px, from the screen and its touch controls.
-local function span(screen: Vector2, scale: number): (number, number)
+-- Where the card goes: its centre x and width in real px, from the screen and its touch controls; `more` design px
+-- wider than usual where the screen has the room.
+local function span(screen: Vector2, scale: number, more: number): (number, number)
 	local lo, hi = EDGE, screen.X - EDGE
 	if Comfort.input() == Enum.PreferredInput.Touch then
 		local small = math.min(screen.X, screen.Y) <= SMALL_SIDE
@@ -153,7 +156,7 @@ local function span(screen: Vector2, scale: number): (number, number)
 		hi = screen.X - (if small then JUMP_CLEAR.small else JUMP_CLEAR.large)
 	end
 	hi -= CLOSE / 2 * scale -- the X hangs half over the card's right edge
-	local width = math.max(0, math.min(MAX_WIDTH * scale, hi - lo))
+	local width = math.max(0, math.min((MAX_WIDTH + more) * scale, hi - lo))
 	-- at join the viewport can still be 0 wide (issue 608): then hi is below lo, and the card just centres
 	local left, right = lo + width / 2, hi - width / 2
 	local centre = if right >= left then math.clamp(screen.X / 2, left, right) else screen.X / 2
@@ -292,11 +295,15 @@ local function redraw()
 	local scale, short = Kit.screenScale()
 	local s = if short then SIZES.short else SIZES.full
 	local screen = viewport()
-	local centre, width = span(screen, scale)
+	-- (padWordRoom) the key's letter in the mint button takes this much more, and the card grows by it, not its words' room
+	local letterRoom = if inline and LiveFlags.isOn(SudsBubble.PAD_WORD_FLAG)
+		then PAD_DOT + PAD_WORD_GAP
+		else 0
+	local centre, width = span(screen, scale, letterRoom)
 	-- (calmCards) a guide card that waited for calm is a small card at the top right
 	local topRight = calmTop ~= nil and CalmCardRules.holds(current.id, LiveFlags.isOn)
 	if topRight then
-		width = math.min(width, CalmCardRules.WIDTH * scale)
+		width = math.min(width, (CalmCardRules.WIDTH + letterRoom) * scale)
 	end
 	-- (calmCards) the small card leaves Suds's face out: the thing's picture says what it is about
 	local wordsLeft = PAD + if topRight then 0 else s.face + GAP
@@ -324,6 +331,14 @@ local function redraw()
 			buttonWidth,
 			ButtonPic.width(current.button, if short then 24 else 26, s.button - 18)
 		)
+	end
+	if letterRoom > 0 then
+		-- (padWordRoom) the key's letter stands between the picture and the word; the button had no room for it, so the
+		-- word ran under it and "Sure!" and "Show me" lost their first letter
+		local word = current.button
+			or if current.showMe then BubbleRules.SHOW_ME else BubbleRules.OK
+		local needs = ButtonPic.width(word, if short then 24 else 26, s.button - 18)
+		buttonWidth = math.max(buttonWidth, needs + letterRoom)
 	end
 	local pictureRoom = if pictureName then s.button + GAP else 0
 	local wordsWidth = math.max(0, designWidth - wordsLeft - GAP - pictureRoom - buttonWidth - PAD)
@@ -494,8 +509,9 @@ local function redraw()
 	local padLeft = if p.icon.Visible then iconSize + 6 else 0
 	if inline then
 		-- (likeOneX) the key's letter left of the word (after the picture when there is one)
-		p.padPress.Position = UDim2.new(0, 8 + padLeft - (padLeft + PAD_DOT + 4), 0.5, 0)
-		padLeft += PAD_DOT + 4
+		local keyRoom = if letterRoom > 0 then letterRoom else PAD_DOT + 4
+		p.padPress.Position = UDim2.new(0, 8 + padLeft - (padLeft + keyRoom), 0.5, 0)
+		padLeft += keyRoom
 	end
 	p.pad.PaddingLeft = UDim.new(0, padLeft)
 	p.icon.Position = UDim2.new(0, 8 - padLeft, 0.5, 0) -- the padding moves children too: put it back at 8 px

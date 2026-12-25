@@ -26,6 +26,8 @@ local XBOX: { [string]: string } = {
 	Thumbstick2 = "R",
 	ButtonSelect = "View",
 	ButtonStart = "Menu",
+	DPadLeft = "<",
+	DPadRight = ">",
 }
 
 -- a PlayStation pad's face buttons are shapes; the fallback letters stay plain so every font draws them
@@ -42,6 +44,8 @@ local PS: { [string]: string } = {
 	Thumbstick2 = "R",
 	ButtonSelect = "Share",
 	ButtonStart = "Opt",
+	DPadLeft = "<",
+	DPadRight = ">",
 }
 
 function PadKeyRules.family(probe: string?): Family
