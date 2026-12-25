@@ -6,6 +6,8 @@ local h = ...
 
 local function on(keys)
 	h.flag("tinyPhone", true)
+	h.flag("textSizeFit", true)
+	h.flag("bigTextMenus", true) -- words that outgrow their box with the largest text (phonecomfort) are its part
 	for _, key in keys do
 		h.flag(key, true)
 	end
@@ -112,6 +114,7 @@ return {
 					"fuseSoft",
 					"fuseAll",
 					"petTileClear",
+					"menuTidy", -- the tile's height at the largest text
 					"windowRoom",
 				})
 				h.UI.setPets({
