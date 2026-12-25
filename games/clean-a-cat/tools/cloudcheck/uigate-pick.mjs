@@ -44,10 +44,11 @@ const CLOUD_REL = `${GAME_REL}tools/cloudcheck/`;
 const SMOKE = ['Shop', 'Pets', 'Settings', 'Quests'];
 // How many picks are built at every gated size (more when the changed scene files alone have more). The rest, and the
 // smoke set, are built at KEY_SIZES:
-// a PC, the smallest phone in the shipped switch state, and in dev's switch state (what players get) a phone, the
-// shortest phone and the smallest iPad.
+// the smallest phone in the shipped switch state, and in dev's switch state (what players get) a laptop (issue 4482:
+// the PC here had default switches, so a window too tall for a laptop passed), a phone, the shortest phone and the
+// smallest iPad.
 const TOUCHED = 8;
-const KEY_SIZES = ['desktop', 'smallphone', 'phonedev', 'a06dev', 'ipadminidev'];
+const KEY_SIZES = ['laptopdev', 'smallphone', 'phonedev', 'a06dev', 'ipadminidev'];
 // Files of the gate itself: a change here reaches every scene.
 const GATE_FILES = /^games\/clean-a-cat\/(tools\/cloudcheck\/(uigate\.mjs|uigate-checks\.mjs|uigate-scenes\.luau|ui-shim\.luau|world-shim\.luau|rojo-tree\.mjs|uigate-baseline\.json|uigate-window-allow\.txt|uigate-wordsonly-allow\.txt)|default\.project\.json)$/;
 // A window module's name without these ends is the window's own name ("ShopWindow" opens as "Shop").
@@ -296,7 +297,7 @@ if (args.dry) process.exit(0);
 
 const started = Date.now();
 const out = path.resolve(args.out || path.join(os.tmpdir(), 'uigate-pick'));
-// one size per core: all 18 at once ran a 4 core, 16 GB cloud box out of memory (each size's state holds about 1 GB)
+// one size per core: all of them at once ran a 4 core, 16 GB cloud box out of memory (each size's state holds about 1 GB)
 const jobs = Number(args.jobs) > 0 ? Number(args.jobs) : os.availableParallelism();
 // --short-close: the closes of scene files this run draws nothing of do not wait on the clock (uigate.mjs)
 const build = (list, scenes, dir) => gate(['--sizes', list.join(','), '--scene', scenes.join(','), '--short-close', '--jobs', String(jobs), '--out', dir], true);
