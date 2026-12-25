@@ -11,6 +11,16 @@
 -- A size or switch state whose Pets window shows no Equip Best button is left out.
 local h = ...
 
+-- (arrowGate, issue 4607) an arrow is shown with its two answers; here the task is always there to do
+local TO_DO = {
+	can = function()
+		return true
+	end,
+	done = function()
+		return false
+	end,
+}
+
 local CLIENT = "StarterPlayer.StarterPlayerScripts.Client."
 local GuideArrow = h.UIShim.require(CLIENT .. "UI.GuideArrow")
 local Point = h.UIShim.require(CLIENT .. "Controllers.EquipPointController")
@@ -246,7 +256,7 @@ return {
 				if best then
 					local other = h.UI.windowFrame("Pets"):FindFirstChild("Close", true)
 						or best.Parent
-					GuideArrow.point(other)
+					GuideArrow.point(other, nil, TO_DO)
 					Point.check()
 					if GuideArrow.pointed() ~= other then
 						error("bestPoint: it took or cleared another caller's arrow", 0)

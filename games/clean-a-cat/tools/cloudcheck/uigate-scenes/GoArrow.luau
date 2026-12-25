@@ -5,6 +5,16 @@
 -- fails when the button is not found.
 local h = ...
 
+-- (arrowGate, issue 4607) an arrow is shown with its two answers; here the task is always there to do
+local TO_DO = {
+	can = function()
+		return true
+	end,
+	done = function()
+		return false
+	end,
+}
+
 local UIShim = h.UIShim
 local GuideArrow = UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.GuideArrow")
 local PetsWindow = UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.PetsWindow")
@@ -40,7 +50,7 @@ return {
 				h.UI.open(GuideViewRules.go("petJo").window)
 				local button = findButton(h.UI.windowFrame("Pets"), "Tap", "Put ")
 				assert(button, "no pet to tap in Pets")
-				GuideArrow.point(button)
+				GuideArrow.point(button, nil, TO_DO)
 			end,
 		},
 		{
@@ -68,7 +78,7 @@ return {
 				local card = rows and rows:FindFirstChild(target.helper, true)
 				local button = card and findButton(card, target.button)
 				assert(button, "no Hire on Jo's card")
-				GuideArrow.point(button)
+				GuideArrow.point(button, nil, TO_DO)
 			end,
 		},
 	},

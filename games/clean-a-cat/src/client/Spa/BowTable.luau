@@ -23,6 +23,7 @@ local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local ArrowGateRules = require(Shared:WaitForChild("ArrowGateRules"))
 local BowTableRules = require(Shared:WaitForChild("BowTableRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 
@@ -284,7 +285,10 @@ local function makeOutline(look: Model): Highlight
 		local arrow = TapArrow.make(
 			if point then BowRimRules.POINT_ARROW_PX else BowShowRules.ARROW_PX,
 			look,
-			lift
+			lift,
+			ArrowGateRules.during(function(): boolean
+				return look.Parent ~= nil -- the bow is still there to pick up
+			end)
 		)
 		arrow.Name = ARROW_NAME
 		arrow:SetAttribute("Lift", lift)
@@ -467,7 +471,7 @@ local function step()
 				outline.OutlineTransparency = look.edge
 				if arrow then
 					local lift = arrow:GetAttribute("Lift")
-					arrow.Enabled = look.mark and TapArrow.mayShow()
+					arrow.Enabled = look.mark and TapArrow.mayShow(arrow)
 					arrow.StudsOffsetWorldSpace = Vector3.new(
 						0,
 						(if type(lift) == "number" then lift else 0.5)
