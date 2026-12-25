@@ -31,7 +31,7 @@ No pull request is signed off by the session that wrote it. With no Review-QA th
 
 ### Order between open pull requests
 - #4643 (the test that blocks every live push) before anything else.
-- #4567 (largest text) before #4574 and #4579, which stand on it. #4594 touches the same files.
+- #4567 (largest text) before #4517, #4574 and #4579, which stand on it. #4594 touches the same files.
 - #4618 and #4631 belong together: `crateGoalGone` goes on in live only when both are in live's build.
 - #4605 before #4620. #4609 before the second half of #4557.
 
@@ -62,18 +62,38 @@ Never restart servers. That needs fresh words from Derek for that one restart.
 `starterAlways`, `ownerTest` and `figureWatch` are for dev only.
 `stashMore` is **on** in live since 2026-12-25, 3:32 PM ET. It roughly halves the models a phone holds. Turn it off if cats, stands or spas go missing.
 
-## 6. Scheduled tasks to make again
+## 6. Derek's newest rules
+His rules from 2026-12-25, as his coordinator passed them on (not his exact words). The first three are also in `library/_shared/rules.md`.
+- Finished, checked work goes to live with no ask, never with a forced restart. Tracking that only counts players goes at once.
+- Never ask him to test or decide unless it costs money. Posts to him are a few bullets, each one sentence or less.
+- An issue closes once its fix is merged and checked working, not at the merge alone.
+- Few Starter Pack opens is normal. Do not report it.
+- Bright Data may be used; paid use of it needs his yes. So do paid pictures. Never accept Google Flow's rights agreement unless he says so.
+- Never close or restart Chrome on his PC.
+- Each thread runs its own Studio tests in its own Remote Control session. Sync-Agent only keeps the Studio copy on the right commit. This is newer than what `library/areas/sync/CONTEXT.md` and `rules.md` section 6 say. Look for a session already using Studio first: two at once collide.
+
+## 7. Scheduled tasks to make again
 They live in the old plan. Turn them off there before you make them here, or the work runs twice.
 
 | Name | When | What it says |
 |---|---|---|
 | Setup audit | 4:49 AM ET on days 1, 4, 7 and so on to 28 | "Follow the section Setup audit, every 3 days, of the skill routine-upkeep, from the newest main. If the section is missing, say so in one line and stop. Send the coordinator one short report, or nothing if nothing is found." The section arrives with #4620, so make the task after that merges |
 
-The coordinator does these without a stored task: the idle check while work is open (`CONTEXT.md` section 5), the tidy pass every 3 days (section 6) and the repeat pass every 7 days (section 6b, next one due about 2026-12-31).
+Once each, by hand or as a task:
+
+| When (ET) | What |
+|---|---|
+| Dec 25, about 5:20 to 5:40 PM | The live update of #4571 is out with no restart: read "Published version" in the `publish` run, then its switches. A second update follows with what merged after it |
+| Dec 25, from 4:30 PM | `health.yml` on live, `since` 2026-12-25T19:14Z: washes, first quest, Shop, booth, crashes, saves, and the line "Group joins (group_v1)". If that line says bad, turn `groupAsk` and `groupCrates` off together. Again with `errors` on and `version` 121: are the freezes gone (`lookOnce`, `inkSpread`)? |
+| Dec 26, 2:47 PM | Derek asked for this: playtime by device (phone, tablet, PC, console), which devices meet problems more often and where they leave in the funnels, and players by country and gender. From Creator Hub analytics and our funnels, grouped numbers only, never in this public repo. Compare phones before and after the crash fix. Start a fix for each clear device problem |
+| Dec 26 on | The numbers that decide `firstClaimArrow` (#4475) |
+| Dec 26, 27, 28 and 29, 4:20 PM | The day's planned video posts went out. They sit in Buffer and post by themselves; look there and send Derek the links |
+
+The coordinator does these without a stored task: the idle check while work is open (`CONTEXT.md` section 5), the tidy pass every 3 days (section 6, next one due 2026-12-26) and the repeat pass every 7 days (section 6b, next one due about 2026-12-31).
 
 GitHub runs these itself, with no Claude plan: the nightly full check, the nightly dev check, the vault report, the feedback read, the badge count, the claims check, the hourly publish and full check watch. When one opens an issue, skill `routine-upkeep` says how to clear it.
 
-## 7. What is not on GitHub
+## 8. What is not on GitHub
 These stay in the old project. Derek should still be able to open it there after its usage has run out:
 - the shared folder's pictures and videos: before and after sheets, the store page video, ad pictures. An issue that needs one says which, and most can be made again with the script it names
 - private growth notes with money numbers, kept out of this public repo on purpose
