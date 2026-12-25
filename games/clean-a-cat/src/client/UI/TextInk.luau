@@ -396,9 +396,7 @@ end
 
 local work: () -> ()
 local function timed(stroke: UIStroke)
-	local began = os.clock()
-	followNow(stroke)
-	share.took(os.clock() - began)
+	-- booked before the work, so an outline that errors never leaves the ones behind it waiting
 	if not turnSet then
 		turnSet = true
 		task.delay(0, function()
@@ -407,6 +405,9 @@ local function timed(stroke: UIStroke)
 			work()
 		end)
 	end
+	local began = os.clock()
+	followNow(stroke)
+	share.took(os.clock() - began)
 end
 
 work = function()
@@ -511,7 +512,9 @@ function TextInk.watch(root: Instance)
 			if started then
 				applyAll()
 			else
-				startAll()
+				-- on a server that had not read its switches at the join they all arrive together: start once the
+				-- last is in, so inkSpread counts whichever comes first
+				task.defer(startAll)
 			end
 		end
 		for _, flag in { TextInk.FLAG, TextInkPlugs.FLAG, TextInkPlugs.COVER_FLAG } do

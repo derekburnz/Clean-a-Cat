@@ -1,0 +1,1 @@
+- A piece that moves itself settles without a loop (settleLoop, issue 4519): `src/shared/Settle.luau` round the listeners in `src/client/UI/Recap.luau` (foot, card), `src/client/UI/Window.luau` (card) and `src/client/UI/HUD/TipLine.luau` (pill); spec `tests/specs/Settle.spec.luau`.
