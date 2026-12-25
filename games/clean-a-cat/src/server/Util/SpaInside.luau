@@ -15,9 +15,7 @@ local ThemeInsideRules = require(Shared:WaitForChild("ThemeInsideRules"))
 local ThemeOutsideRules = require(Shared:WaitForChild("ThemeOutsideRules"))
 local WallPatternRules = require(Shared:WaitForChild("WallPatternRules"))
 
-local AssetStashService = require(
-	(script.Parent :: Instance).Parent:WaitForChild("Services"):WaitForChild("AssetStashService")
-)
+local AssetStashService = require(script.Parent.Parent.Services.AssetStashService)
 
 local SpaInside = {}
 

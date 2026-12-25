@@ -2311,7 +2311,7 @@ end
 function SpaService.Init(services: { [string]: any })
 	-- (stashBack, issue 4355) the cats in tubs, arms and lines and on their way: their models stay in every client
 	services.AssetStashService.inPlay(function(): unknown
-		return { cats, queues, takenFrom, visitorPending }
+		return { cats, queues, takenFrom, visitorPending } :: { any }
 	end)
 end
 
