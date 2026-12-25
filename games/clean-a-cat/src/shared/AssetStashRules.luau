@@ -7,7 +7,8 @@
 -- name. ServerStorage never replicates, so a client only loads what its server has brought back. Pure.
 --
 -- (switch stashMore, issue 4354) Models no client ever draws stay on the server too, for good: the streets, towns and
--- spa plots PlotService places once, the spa themes PassWearService stands. So do the first ten special cats and
+-- spa plots PlotService places once, the spa themes PassWearService stands, the town square's stands and their snow
+-- (TownPropRules, issue 4393). So do the first ten special cats and
 -- Starcoat until one is needed, the street's far backdrops while the town ring stands, and a save's Cat Index no
 -- longer brings its cats back (the Index draws pictures).
 -- (switch stashBack, issue 4355) A cat nobody in the server has had for BACK_AFTER seconds goes back to the stash, so
@@ -22,6 +23,8 @@
 --   AssetStashRules.kindsIn(value, more, found)      adds every cat kind in a save (or any table) to `found`
 --   AssetStashRules.idle(used, now, limit) -> { string }   the cats to put back now, longest unused first
 local SpaLayout = require(script.Parent:WaitForChild("SpaLayout"))
+local StreetDressRules = require(script.Parent:WaitForChild("StreetDressRules"))
+local TownPropRules = require(script.Parent:WaitForChild("TownPropRules"))
 local WinterLayerRules = require(script.Parent:WaitForChild("WinterLayerRules"))
 
 local AssetStashRules = {}
@@ -64,6 +67,26 @@ for _, name in
 	}
 do
 	SERVER_AREAS[name] = true
+end
+
+-- (stashMore, issue 4393) the town square's stands and their winter layers, which TownMapService places once
+-- (BoardService the ideas board on the old street). The code stall stays: StreetDressController clones it.
+local TOWN_PROPS: { [string]: boolean } = {}
+local function addProp(asset: string)
+	if asset ~= StreetDressRules.STALL_ASSET then
+		TOWN_PROPS[asset] = true
+	end
+	TOWN_PROPS[asset .. WinterLayerRules.SUFFIX] = true
+end
+for _, prop in TownPropRules.PROPS do
+	addProp(prop.asset)
+	local swap = prop.swap
+	if swap then
+		addProp(swap.asset)
+		if swap.over then
+			addProp(swap.over.asset)
+		end
+	end
 end
 
 -- Model-Agent's 20 new cats (PR 1302; CatRules.MORE_ROSTER under moreCats, issue 1274)
@@ -195,7 +218,7 @@ function AssetStashRules.isCatKind(kind: string): boolean
 end
 
 function AssetStashRules.isServerOnly(group: string): boolean
-	return SERVER_AREAS[group] == true or starts(group, THEME_PREFIX)
+	return SERVER_AREAS[group] == true or TOWN_PROPS[group] == true or starts(group, THEME_PREFIX)
 end
 
 function AssetStashRules.groupOf(name: string): string?
