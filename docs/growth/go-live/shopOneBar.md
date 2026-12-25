@@ -1,0 +1,1 @@
+- `shopOneBar` (the Shop's tabs are one bar down the left side on phones, issue 4493): client only, needs `shopLook`. May go live with the next live push.

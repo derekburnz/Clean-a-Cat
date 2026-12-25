@@ -675,4 +675,47 @@ function StoreTabRules.rail(
 	return 2, math.max(least, math.min(size, want))
 end
 
+-- Switch shopOneBar (issue 4493, Derek 2026-12-25: "the shop should have the proper one bar down the left side on mobile
+-- not 2 rows"): the phone's round tabs are always one column. `count` tabs in `room` design px of height, each `want`
+-- tall at most and never under `least` (the 44 px tap), `gap` between at most. The tabs shrink toward `least` first,
+-- then the gap closes (UI/ShopLook draws each circle inside its tap, so they never touch). Where even that is too
+-- tall the bar scrolls, and the gap is set so half a tab shows at its foot: a child sees there is more.
+-- Returns each tab's height, the gap and whether the bar scrolls.
+StoreTabRules.ONE_BAR_FLAG = "shopOneBar"
+
+function StoreTabRules.oneBar(
+	count: number,
+	room: number,
+	want: number,
+	least: number,
+	gap: number
+): (number, number, boolean)
+	if count <= 1 then
+		return want, gap, false
+	end
+	local size = math.min(want, math.floor((room - (count - 1) * gap) / count))
+	if size >= least then
+		return size, gap, false
+	end
+	local left = room - count * least
+	if left >= 0 then
+		return least, math.floor(left / (count - 1)), false
+	end
+	local whole = math.max(1, math.floor(room / least - 0.5)) -- tabs that show in full over the half one
+	return least, math.max(0, math.floor((room - (whole + 0.5) * least) / whole)), true
+end
+
+-- (shopOneBar) How far down a bar that scrolls starts, so tab `index` (the open or glowing one) stands mid-bar.
+function StoreTabRules.oneBarScroll(
+	index: number,
+	count: number,
+	room: number,
+	size: number,
+	gap: number
+): number
+	local most = math.max(0, count * size + (count - 1) * gap - room)
+	local middle = (index - 1) * (size + gap) + size / 2
+	return math.clamp(math.floor(middle - room / 2), 0, most)
+end
+
 return table.freeze(StoreTabRules)

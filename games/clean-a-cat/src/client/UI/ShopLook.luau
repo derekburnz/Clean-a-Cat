@@ -3,8 +3,9 @@
 -- "honestly make our store closer to the Catch a Cat Cafe design", "right now, the shop, you have to scroll to see all
 -- the tabs", and Cat Cafe's UI "is a little bigger than I wished"). Cat Cafe's Store (games/cat-cafe/src/client/UI/
 -- Screens/Store.luau) is the model, a size smaller:
---   * every tab down the left with no scrolling: gold pills with a picture and a word on a wide screen, two columns
---     of round pictures on a phone (StoreTabRules.rail keeps each one a 44 px tap)
+--   * every tab down the left with no scrolling: gold pills with a picture and a word on a wide screen, one
+--     column of round pictures on a phone (switch shopOneBar, StoreTabRules.oneBar; two columns with it off), each one
+--     a 44 px tap
 --   * Featured: one big card across the top (picture, name, gold tag, one line, the price button at the right) and the
 --     next three under it (StoreTabRules.featuredLook), no scrolling on any screen
 --   * every other tab: gold cards three across (two on a phone), picture and name at the top, the button at the foot
@@ -14,6 +15,7 @@
 -- its chances first for a crate, the Starter Pack and CatPass windows for theirs). The UI never fires a remote.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TextService = game:GetService("TextService")
+local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CrateRules = require(Shared:WaitForChild("CrateRules"))
@@ -27,6 +29,7 @@ local StoreTabRules = require(Shared:WaitForChild("StoreTabRules"))
 local CrateOddsStrip = require(script.Parent:WaitForChild("CrateOddsStrip"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
+local MoreBelow = require(script.Parent:WaitForChild("MoreBelow"))
 local PackPreview = require(script.Parent:WaitForChild("PackPreview"))
 local RoomFill = require(script.Parent:WaitForChild("RoomFill"))
 local ShopMotion = require(script.Parent:WaitForChild("ShopMotion"))
@@ -119,6 +122,12 @@ local SIZES = {
 	},
 }
 export type Sizes = typeof(SIZES.full)
+-- (shopOneBar) design px: the clear strip over and under the phone's bar of tabs, how much smaller than its tap each
+-- circle is drawn (its outline fits in that), and the height the Shop takes on a very short phone so all five tabs
+-- show with no scrolling, where the screen is at least that tall (a Galaxy A06 is 450)
+local BAR_EDGE = 6
+local BAR_FACE_IN = 8
+local BAR_TINY_HEIGHT, BAR_TINY_SCREEN = 297, 450
 local PAGE_TOP, PAGE_FOOT = 8, 4 -- a tab's page keeps this clear over and under its cards
 
 -- What ShopWindow gives the look to draw with.
@@ -377,7 +386,8 @@ local function tabButton(
 	parent: Instance,
 	order: number,
 	size: number,
-	wide: number?
+	wide: number?,
+	faceIn: number? -- (shopOneBar) the circle is drawn this much smaller than its tap
 )
 	local picked = tab.id == ctx.current
 	local button = Instance.new("TextButton")
@@ -393,7 +403,8 @@ local function tabButton(
 	local face = frame("Face", button)
 	face.AnchorPoint = Vector2.new(0.5, 0.5)
 	face.Position = UDim2.fromScale(0.5, 0.5)
-	face.Size = UDim2.fromScale(1, 1)
+	local drawn = size - (faceIn or 0)
+	face.Size = if faceIn then UDim2.fromOffset(drawn, drawn) else UDim2.fromScale(1, 1)
 	face.BackgroundTransparency = 0
 	face.BackgroundColor3 = if picked then Kit.WHITE else TAB_OFF
 	if picked then
@@ -407,7 +418,7 @@ local function tabButton(
 	edge.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 	local icon = frame("Icon", face)
 	icon.AnchorPoint = Vector2.new(0, 0.5)
-	local iconSide = math.floor(size * (if wide then 0.66 else 0.7))
+	local iconSide = math.floor(drawn * (if wide then 0.66 else 0.7))
 	icon.Size = UDim2.fromOffset(iconSide, iconSide)
 	icon.Position = if wide
 		then UDim2.new(0, 10, 0.5, 0)
@@ -432,8 +443,57 @@ local function tabButton(
 	end)
 end
 
+-- (shopOneBar) The bar: one column of tabs, round pictures on a phone and pills on a wide screen. Returns its width.
+local function oneBar(grid: Frame, ctx: Ctx, s: Sizes): number
+	local want = math.max(ctx.tap(s.tab), ctx.least)
+	local least = if ctx.short then ctx.least else ctx.tap(44)
+	local pill = if ctx.short then nil else s.railW
+	local count = #ctx.tabs
+	local edge = math.clamp((s.height - count * least) // 2, 0, BAR_EDGE)
+	local room = s.height - 2 * edge
+	local size, gap, scrolls = StoreTabRules.oneBar(count, room, want, least, s.gap)
+	local width = pill or size
+	local column = frame("Tabs", grid)
+	column.LayoutOrder = 1
+	column.Size = UDim2.fromOffset(width, s.height)
+	local holder: GuiObject
+	if scrolls then
+		local scroll = Instance.new("ScrollingFrame")
+		scroll.Name = "Rail"
+		scroll.BackgroundTransparency = 1
+		scroll.BorderSizePixel = 0
+		scroll.ScrollBarThickness = 0 -- the half tab and the arrow at the foot say there is more
+		scroll.ScrollingDirection = Enum.ScrollingDirection.Y
+		scroll.CanvasSize = UDim2.fromOffset(0, count * size + (count - 1) * gap)
+		local box = MoreBelow.wrap(scroll, "RailBox", column, 0)
+		box.Position = UDim2.fromOffset(0, edge)
+		box.Size = UDim2.new(1, 0, 1, -2 * edge)
+		local at = 1
+		for index, tab in ctx.tabs do
+			if tab.id == (ctx.nudge or ctx.current) then
+				at = index
+			end
+		end
+		scroll.CanvasPosition =
+			Vector2.new(0, StoreTabRules.oneBarScroll(at, count, room, size, gap))
+		holder = scroll
+	else
+		holder = frame("Rail", column)
+		holder.Position = UDim2.fromOffset(0, edge)
+		holder.Size = UDim2.new(1, 0, 1, -2 * edge)
+	end
+	list(holder, false, gap)
+	for index, tab in ctx.tabs do
+		tabButton(tab, ctx, s, holder, index, size, pill, if pill then nil else BAR_FACE_IN)
+	end
+	return width
+end
+
 -- The rail: every tab, no scrolling. Returns its width.
 local function rail(grid: Frame, ctx: Ctx, s: Sizes): number
+	if ctx.isOn(StoreTabRules.ONE_BAR_FLAG) then
+		return oneBar(grid, ctx, s)
+	end
 	local room = s.height - 12
 	local want = math.max(ctx.tap(s.tab), ctx.least)
 	local least = if ctx.short then ctx.least else ctx.tap(44)
@@ -886,6 +946,13 @@ end
 -- Draws the rail and the current tab into `grid` (ShopWindow's body row, a horizontal list).
 function ShopLook.draw(grid: Frame, ctx: Ctx)
 	local s = ShopLook.sizes(ctx.short, ctx.tiny)
+	if ctx.tiny and ctx.isOn(StoreTabRules.ONE_BAR_FLAG) then
+		local camera = Workspace.CurrentCamera
+		if camera and camera.ViewportSize.Y / Kit.screenScale() >= BAR_TINY_SCREEN then
+			s = table.clone(s)
+			s.height = BAR_TINY_HEIGHT
+		end
+	end
 	grid.Size = UDim2.new(1, 0, 0, s.height)
 	local railW = rail(grid, ctx, s)
 	local width = ctx.inner - railW - s.gap

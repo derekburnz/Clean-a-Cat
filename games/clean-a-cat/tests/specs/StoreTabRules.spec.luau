@@ -410,6 +410,36 @@ return function()
 			expect(s2 >= 44 and 4 * s2 + 3 * 6 <= 220).to.equal(true)
 			expect(select(1, StoreTabRules.rail(0, 100, 50, 44, 6))).to.equal(1)
 		end)
+
+		it("keeps the phone's tabs in one bar, each a full tap (shopOneBar)", function()
+			-- a phone: five 59 px taps in 308, the gap closed up from 6
+			local size, gap, scrolls = StoreTabRules.oneBar(5, 308, 59, 59, 6)
+			expect(size).to.equal(59)
+			expect(gap).to.equal(3)
+			expect(scrolls).to.equal(false)
+			-- a Galaxy A06: just enough room
+			size, gap, scrolls = StoreTabRules.oneBar(5, 297, 59, 59, 6)
+			expect(size).to.equal(59)
+			expect(gap).to.equal(0)
+			expect(scrolls).to.equal(false)
+			-- room to spare: the wanted size and gap
+			size, gap, scrolls = StoreTabRules.oneBar(3, 308, 59, 44, 6)
+			expect(size).to.equal(59)
+			expect(gap).to.equal(6)
+			expect(scrolls).to.equal(false)
+		end)
+
+		it("scrolls the bar when it cannot fit, with half a tab at its foot (shopOneBar)", function()
+			for _, room in { 200, 268, 280, 308 } do
+				local size, gap, scrolls = StoreTabRules.oneBar(7, room, 59, 59, 6)
+				expect(scrolls).to.equal(true)
+				expect(size).to.equal(59)
+				local foot = room % (size + gap) -- how much of the last tab in view shows
+				expect(foot > size * 0.35 and foot < size * 0.75).to.equal(true)
+			end
+			expect(StoreTabRules.oneBarScroll(1, 7, 308, 59, 10)).to.equal(0)
+			expect(StoreTabRules.oneBarScroll(7, 7, 308, 59, 10)).to.equal(7 * 59 + 6 * 10 - 308)
+		end)
 	end)
 	describe("StoreTabRules Every Pass (issue 2475, switch allPasses)", function()
 		local function input(every: any): StoreTabRules.Input
