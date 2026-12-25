@@ -8,6 +8,8 @@
 #                                                              # against its first parent; tests: an old miss)
 #   bash games/clean-a-cat/tools/vault-checks.sh --body FILE BASE [HEAD]   # the same, plus the check of the pull
 #                                                              # request's body in FILE (CI passes it; `screens` below)
+#   bash games/clean-a-cat/tools/vault-checks.sh --proof [BASE HEAD]       # prints the change's proof code (issue 4538):
+#                                                              # prepush.sh --screens prints it after a pass
 #   bash games/clean-a-cat/tools/vault-checks.sh --selftest    # builds small repos with each miss and each right
 #                                                              # change and checks the verdicts
 #
@@ -30,7 +32,8 @@
 #   caller    a new module function (function Module.name or Module:name) under src/ that
 #             no code line in src/, tools/ or tests/ names                                  state-not-carried
 #   screens   a change under src/client/UI/ or src/client/Effects/ whose pull request body
-#             has no "prepush --screens" (or --full) line. Only with --body, so only on the
+#             has no "prepush --screens passed, proof <code>" line, or one whose code is of
+#             another version of the change (issue 4538). Only with --body, so only on the
 #             pull request check; prepush prints a reminder                                 full-check-missing
 #   savekey   (issue 4249) a changed module under src/shared whose `clean` function gains a
 #             key it did not name before: a server one build older rebuilds that table
@@ -41,6 +44,9 @@
 #   trap      a pattern Review-QA met more than once: a gate scene that calls :Fire() on a
 #             button signal (the stand-in signals have none, and the scene errors at every
 #             size although CI is green)                                                    new-screen-no-gate-scene
+# Added by issue 4538:
+#   proven    a new switch whose code-map line names no spec, gate scene or check that is
+#             really there, and does not say "By eye: <how it was looked at>" either        fix-did-not-hold
 # The code-map line was a warning for one pull request (12 of the 110 merged before this check had none) and is a
 # failure since Review-QA's call on PR 3276: prepush runs this first, so a thread sees it before any push.
 #
@@ -57,6 +63,8 @@ VENDOR_DIR=$GAME_REL/src/server/Vendor
 UI_DIR=$GAME_REL/src/client/UI
 FX_DIR=$GAME_REL/src/client/Effects
 SRC_DIR=$GAME_REL/src
+# what a screen check can see of a change: the client, and the shared rules it draws from (issue 4538)
+PROOF_DIRS=("$SRC_DIR/client" "$SRC_DIR/shared")
 REMOTES_FILE=$GAME_REL/src/shared/Remotes.luau
 SCENE_DIR=$GAME_REL/tools/cloudcheck/uigate-scenes
 ALLOW_FILE=$GAME_REL/tools/vault-checks-allow.txt
@@ -86,6 +94,54 @@ RULES
 # email addresses that are nobody's: commit trailers, examples, GitHub's own
 LEAK_EMAIL_OK='@(example\.|users\.noreply\.github\.com|noreply\.|[A-Za-z0-9.-]*\.invalid)|noreply@|git@github\.com'
 
+# The proof code of a change (issue 4538): 12 characters worked out from its own added and removed lines under
+# PROOF_DIRS. A screen check that passed prints it, the pull request body carries it, and the pull request check works
+# it out again: any code changed after the check gives another code. Line numbers, blank lines and lines that are only
+# a comment do not count, and neither does main merged in (its lines are on both sides), so none of these asks for a
+# new run. Empty when nothing is left to prove.
+proof_code() { # BASE HEAD
+	local lines
+	lines=$(git -c core.quotePath=false diff --no-ext-diff --no-color --no-renames --diff-algorithm=myers --indent-heuristic \
+		--src-prefix=a/ --dst-prefix=b/ -U0 "$1" "$2" -- "${PROOF_DIRS[@]}" | awk '
+			/^diff --git / { file = $0; head = 1; next }
+			/^@@ / { head = 0; next }
+			head || !/^[+-]/ { next }
+			/^[+-][ \t\r]*$/ || /^[+-][ \t]*--([^[]|\[[^[=]|$)/ { next }
+			{ if (file != "") { print file; file = "" } print }
+		')
+	[ -n "$lines" ] || return 0
+	printf '%s\n' "$lines" | git hash-object --stdin | cut -c1-12
+}
+
+# Branches made before issue 4538 pass by the old rules, so no open pull request goes red over a line its thread was
+# never asked for. HEAD is GitHub's merge commit there: its second parent is the branch. A branch gets the new rules
+# with its next merge of main (prepush.sh does that), and its thread sees them then.
+older_branch() { # HEAD
+	local tip
+	tip=$(git rev-parse -q --verify "$1^2^{commit}" 2>/dev/null) || return 1
+	! git show "$tip:$GAME_REL/tools/vault-checks.sh" 2>/dev/null | grep -q '^proof_code()'
+}
+
+# Does a switch's code-map line name something that proves it, and is that file there? A spec, a gate scene or one of
+# the cloud checks, or the words "By eye:" with how it was looked at.
+proven() { # HEAD KEY
+	local lines file
+	lines=$(git grep -hwF -e "$2" "$1" -- "$CODEMAP_DIR" "$CODEMAP_FILE" 2>/dev/null || true)
+	if grep -qiE 'by eye: *[^ ]+ +[^ ]+' <<<"$lines"; then
+		return 0
+	fi
+	while IFS= read -r file; do
+		[ -n "$file" ] || continue
+		case "$file" in
+		*.spec) file=$file.luau ;;
+		esac
+		if [ -n "$(git ls-tree -r --name-only "$1" -- "$GAME_REL/tests" "$GAME_REL/tools/cloudcheck" | grep -E "(^|/)${file//./\\.}\$" | head -n 1)" ]; then
+			return 0
+		fi
+	done < <(grep -oE '[A-Za-z0-9_]+\.spec(\.luau)?|uigate-scenes/[A-Za-z0-9_]+\.luau|[a-z]+checks?\.(mjs|luau)' <<<"$lines" | sort -u)
+	return 1
+}
+
 run_checks() { # BASE HEAD: prints each miss, returns 1 when there is one
 	local base=$1 head=$2 fails=0 status path name key allow=""
 	allow=$(git show "$head:$ALLOW_FILE" 2>/dev/null | grep -v '^[[:space:]]*#' || true)
@@ -102,6 +158,10 @@ run_checks() { # BASE HEAD: prints each miss, returns 1 when there is one
 	}
 	last_line() { git show "$head:$1" | grep -v '^[[:space:]]*$' | tail -n 1; }
 
+	local older=0
+	if older_branch "$head"; then
+		older=1
+	fi
 	local changed scene_touched=0 new_ui=()
 	# A = added, M = changed, R = renamed (the new path counts as changed, not as new). Deleted files need no check.
 	changed=$(git diff --name-status --no-renames --diff-filter=AM "$base" "$head")
@@ -142,6 +202,8 @@ run_checks() { # BASE HEAD: prints each miss, returns 1 when there is one
 				fi
 				if ! git grep -qwF -e "$key" "$head" -- "$CODEMAP_DIR" "$CODEMAP_FILE" 2>/dev/null; then
 					miss switch "$path" "switch $key has no code-map line. Fix: add a file $CODEMAP_DIR/<feature>.md with one line naming $key and the files of the feature (or add $key to the feature's own file there)."
+				elif [ "$older" = 0 ] && ! proven "$head" "$key"; then
+					miss proven "$path" "the code-map line of switch $key names nothing that proves it works. Fix: name its spec (tests/specs/<Name>.spec.luau), gate scene (tools/cloudcheck/uigate-scenes/<Name>.luau) or cloud check (<name>check.mjs) on that line, a file that is there. When no script can show it, write 'By eye: <where and how it was looked at>'."
 				fi
 				;;
 			"$UI_DIR"/*.luau)
@@ -236,9 +298,22 @@ run_checks() { # BASE HEAD: prints each miss, returns 1 when there is one
 	# screens: the pull request body of a UI or effects change names its screen check (only when CI hands the body over)
 	if printf '%s\n' "$changed" | grep -qE "	($UI_DIR|$FX_DIR)/"; then
 		if [ -z "$BODY_FILE" ]; then
-			echo "note (screens): this change touches $UI_DIR or $FX_DIR. Run prepush.sh --screens and write 'prepush --screens passed at <sha>' in the pull request body; the pull request check fails without that line."
-		elif ! grep -qE -e '--(screens|full)' "$BODY_FILE"; then
-			miss screens pr-body "this change touches $UI_DIR or $FX_DIR and the pull request body names no screen check. Fix: run bash $GAME_REL/tools/prepush.sh --screens on the pushed head, write 'prepush --screens passed at <sha>' in the pull request body (with any order notes it printed), then run the failed job again (it reads the body afresh). No screen can change (a comment, a type): add the line 'screens pr-body <why>' to $ALLOW_FILE."
+			echo "note (screens): this change touches $UI_DIR or $FX_DIR. Run prepush.sh --screens and put the line it prints after a pass ('prepush --screens passed, proof <code>') in the pull request body; the pull request check fails without it, or when client code changed after the check."
+		elif [ "$older" = 1 ]; then
+			if ! grep -qE -e '--(screens|full)' "$BODY_FILE"; then
+				miss screens pr-body "this change touches $UI_DIR or $FX_DIR and the pull request body names no screen check. Fix: run bash $GAME_REL/tools/prepush.sh --screens on the pushed head and put the line it prints at the end in the pull request body, then run the failed job again (it reads the body afresh)."
+			fi
+		else
+			local want_code named
+			want_code=$(proof_code "$base" "$head")
+			named=$(grep -oiE 'proof[ :`]+[0-9a-f]{12}([^0-9a-z]|$)' "$BODY_FILE" | grep -oiE '[0-9a-f]{12}' | tr 'A-F' 'a-f' | sort -u | tr '\n' ' ' || true)
+			if [ -z "$want_code" ]; then
+				echo "note (screens): only comments or blank lines changed on the client, no screen check needed."
+			elif [ -z "$named" ]; then
+				miss screens pr-body "this change touches $UI_DIR or $FX_DIR and the pull request body carries no proof code. Fix: run bash $GAME_REL/tools/prepush.sh --screens on the pushed head, put the line it prints after a pass ('prepush --screens passed, proof <code>') in the pull request body, then run the failed job again (it reads the body afresh). A run that did not finish or did not pass prints no code."
+			elif ! grep -qwF "$want_code" <<<"$named"; then
+				miss screens pr-body "the proof code in the pull request body (${named% }) is of another version of this change: client or shared code changed after that screen check. Fix: run bash $GAME_REL/tools/prepush.sh --screens on the pushed head, put the new line in the pull request body in place of the old one, then run the failed job again (it reads the body afresh)."
+			fi
 		fi
 	fi
 
@@ -349,6 +424,16 @@ selftest() {
 			bad=1
 		fi
 	}
+	case_code() { # the shell lines that make a change: prints its proof code
+		(
+			cd "$dir"
+			git checkout -q -B proofcase "$(git rev-list --max-parents=0 HEAD)"
+			mkdir -p "$UI_DIR"
+			eval "$1"
+			git add -A && git commit -qm proofcase
+			proof_code "$(git rev-list --max-parents=0 HEAD)" HEAD
+		)
+	}
 	try "a plain change passes" 0 'printf "return { a = 1 }\n" >"$UI_DIR/OldWindow.luau"'
 	try "a tmp- file fails" 1 'printf "x\n" >"$GAME_REL/tools/tmp-showme.mjs"'
 	try "a vendored change fails" 1 'printf "return { 1 }\n" >"$VENDOR_DIR/Lib.luau"'
@@ -357,7 +442,11 @@ selftest() {
 	try "a module ending in a comment fails" 1 'printf "local a = 1\n-- next: the part that\n" >"$UI_DIR/OldWindow.luau"'
 	try "a switch with no go-live line fails" 1 'printf "return { default = \"off\" }\n" >"$SWITCH_DIR/newKey.luau"; printf -- "- New thing (newKey)\n" >"$CODEMAP_DIR/new-thing.md"'
 	try "a switch with no code-map line fails" 1 'printf "return { default = \"off\" }\n" >"$SWITCH_DIR/newKey.luau"; printf -- "- newKey\n" >"$GOLIVE_DIR/newKey.md"'
-	try "a switch with both passes" 0 'printf "return { default = \"off\" }\n" >"$SWITCH_DIR/newKey.luau"; printf -- "- newKey\n" >"$GOLIVE_DIR/newKey.md"; printf -- "- New thing (newKey)\n" >"$CODEMAP_DIR/new-thing.md"'
+	try "a switch with both passes" 0 'printf "return { default = \"off\" }\n" >"$SWITCH_DIR/newKey.luau"; printf -- "- newKey\n" >"$GOLIVE_DIR/newKey.md"; printf -- "- New thing (newKey): By eye: the shop at phone size\n" >"$CODEMAP_DIR/new-thing.md"'
+	try "a switch whose line names no proof fails" 1 'printf "return { default = \"off\" }\n" >"$SWITCH_DIR/newKey.luau"; printf -- "- newKey\n" >"$GOLIVE_DIR/newKey.md"; printf -- "- New thing (newKey): Thing.luau\n" >"$CODEMAP_DIR/new-thing.md"'
+	try "a switch whose line names a spec that is not there fails" 1 'printf "return { default = \"off\" }\n" >"$SWITCH_DIR/newKey.luau"; printf -- "- newKey\n" >"$GOLIVE_DIR/newKey.md"; printf -- "- New thing (newKey): spec tests/specs/Thing.spec.luau\n" >"$CODEMAP_DIR/new-thing.md"'
+	try "a switch whose line names its spec passes" 0 'printf "return { default = \"off\" }\n" >"$SWITCH_DIR/newKey.luau"; printf -- "- newKey\n" >"$GOLIVE_DIR/newKey.md"; printf -- "- New thing (newKey): spec tests/specs/Thing.spec.luau\n" >"$CODEMAP_DIR/new-thing.md"; mkdir -p "$GAME_REL/tests/specs"; printf "return {}\n" >"$GAME_REL/tests/specs/Thing.spec.luau"'
+	try "a switch whose line names its gate scene passes" 0 'printf "return { default = \"off\" }\n" >"$SWITCH_DIR/newKey.luau"; printf -- "- newKey\n" >"$GOLIVE_DIR/newKey.md"; printf -- "- New thing (newKey): scene tools/cloudcheck/uigate-scenes/Thing.luau\n" >"$CODEMAP_DIR/new-thing.md"; printf "return {}\n" >"$SCENE_DIR/Thing.luau"'
 	try "a key added to KEYS fails" 1 'sed -i.bak "s/^\t\"oldKey\", -- old$/\t\"oldKey\", -- old\n\t\"added\", -- new/" "$FLAGS_FILE"; rm -f "$FLAGS_FILE.bak"'
 	try "a key added to OFF_BY_DEFAULT fails" 1 'sed -i.bak "s/^\toldKey = true,$/\toldKey = true,\n\tadded = true,/" "$FLAGS_FILE"; rm -f "$FLAGS_FILE.bak"'
 	try "a comment changed in KEYS passes" 0 'sed -i.bak "s/-- old$/-- older/" "$FLAGS_FILE"; rm -f "$FLAGS_FILE.bak"'
@@ -390,7 +479,54 @@ selftest() {
 	try "a scene that fires a button signal fails" 1 'printf "button.Activated:Fire()\nreturn {}\n" >"$SCENE_DIR/OldWindow.luau"'
 	try "a scene that presses through the shim passes" 0 'printf "h.UIShim.fire(h.UIShim.eventOf(button, \"Activated\"))\nreturn {}\n" >"$SCENE_DIR/OldWindow.luau"'
 	try "a UI change with no screen check in the body fails" 1 'printf "return { a = 2 }\n" >"$UI_DIR/OldWindow.luau"' "Fixes the window. prepush quick set passed."
-	try "a UI change with the screen check in the body passes" 0 'printf "return { a = 2 }\n" >"$UI_DIR/OldWindow.luau"' "prepush --screens passed at abc1234"
+	# issue 4538: the body carries the code of the very change the screen check ran on
+	local code other
+	code=$(case_code 'printf "return { a = 2 }\n" >"$UI_DIR/OldWindow.luau"')
+	other=$(case_code 'printf "return { a = 3 }\n" >"$UI_DIR/OldWindow.luau"')
+	if [ -z "$code" ] || [ "$code" = "$other" ]; then
+		echo "selftest FAILED: two different changes gave the proof codes '$code' and '$other'"
+		bad=1
+	fi
+	try "a UI change with its proof code in the body passes" 0 'printf "return { a = 2 }\n" >"$UI_DIR/OldWindow.luau"' "- prepush --screens passed, proof \`$code\`"
+	try "a UI change with a commit but no code fails" 1 'printf "return { a = 2 }\n" >"$UI_DIR/OldWindow.luau"' "prepush --screens passed at abc1234"
+	try "a screen check that did not finish fails" 1 'printf "return { a = 2 }\n" >"$UI_DIR/OldWindow.luau"' "prepush.sh --screens did NOT finish: the time limit stopped it."
+	try "code changed after the screen check fails" 1 'printf "return { a = 3 }\n" >"$UI_DIR/OldWindow.luau"' "prepush --screens passed, proof $code"
+	try "a shared rule changed after the screen check fails" 1 'printf "return { a = 2 }\n" >"$UI_DIR/OldWindow.luau"; printf "return { b = 1 }\n" >"$SRC_DIR/shared/MoreRules.luau"' "prepush --screens passed, proof $code"
+	try "a comment added after the screen check passes" 0 'printf -- "-- why it is two\n\nreturn { a = 2 }\n" >"$UI_DIR/OldWindow.luau"' "prepush --screens passed, proof $code"
+	try "a server file changed after the screen check passes" 0 'printf "return { a = 2 }\n" >"$UI_DIR/OldWindow.luau"; printf "return { 1 }\n" >"$SRC_DIR/server/More.luau"' "prepush --screens passed, proof $code"
+	try "a UI change that is only a comment needs no code" 0 'printf -- "-- a window\nreturn {}\n" >"$UI_DIR/OldWindow.luau"' "No screens here."
+	# main merged in, as GitHub does it: the base is the newer main, the head a merge commit. The branch without this
+	# script (made before the rule) passes by its old line; with the script in it, only the code counts.
+	try_merged() { # name expected-exit body with-script
+		local got=0 out main
+		n=$((n + 1))
+		BODY_FILE=$dir.body
+		printf '%s\n' "$3" >"$BODY_FILE"
+		(
+			cd "$dir"
+			git checkout -q -B "side$n" "$(git rev-list --max-parents=0 HEAD)"
+			printf 'return { a = 2 }\n' >"$UI_DIR/OldWindow.luau"
+			if [ "$4" = 1 ]; then
+				printf 'proof_code() {\n}\n' >"$GAME_REL/tools/vault-checks.sh"
+			fi
+			git add -A && git commit -qm side
+			git checkout -q -B "main$n" "$(git rev-list --max-parents=0 HEAD)"
+			mkdir -p "$UI_DIR"
+			printf 'return { z = 9 }\n' >"$UI_DIR/OtherWindow.luau"
+			git add -A && git commit -qm main
+			git merge -q --no-ff --no-edit "side$n"
+		)
+		out=$(cd "$dir" && run_checks HEAD^1 HEAD 2>&1) || got=$?
+		if [ "$got" != "$2" ]; then
+			echo "selftest FAILED: $1 gave exit $got, expected $2"
+			printf '%s\n' "$out" | sed 's/^/    /'
+			bad=1
+		fi
+	}
+	try_merged "main merged in keeps the code" 0 "prepush --screens passed, proof $code" 1
+	try_merged "main merged in, with no code, fails" 1 "prepush --screens passed at abc1234" 1
+	try_merged "a branch older than the rule passes by its old line" 0 "prepush --screens passed at abc1234" 0
+	try_merged "a branch older than the rule with no line fails" 1 "Fixes the window." 0
 	try "an effects change with no body handed over passes (prepush)" 0 'printf "return { a = 2 }\n" >"$FX_DIR/Sparkle.luau"'
 	try "a server change needs no screen check" 0 'printf "local S = {}\nfunction S.start()\n\treturn 1\nend\nS.start()\nreturn S\n" >"$SRC_DIR/server/OldService.luau"' "No screens here."
 	# issue 4249
@@ -414,7 +550,7 @@ case "${1:-}" in
 	exit $?
 	;;
 -h | --help)
-	sed -n '2,46p' "$0" | sed 's/^# \{0,1\}//'
+	sed -n '2,/^set -euo/p' "$0" | sed '$d' | sed 's/^# \{0,1\}//'
 	exit 0
 	;;
 esac
@@ -426,6 +562,12 @@ if [ "${1:-}" = --body ]; then
 	}
 	BODY_FILE=$(cd "$(dirname "$2")" && pwd)/$(basename "$2")
 	shift 2
+fi
+
+PROOF_ONLY=0
+if [ "${1:-}" = --proof ]; then
+	PROOF_ONLY=1
+	shift
 fi
 
 cd "$(git rev-parse --show-toplevel)"
@@ -443,4 +585,8 @@ git rev-parse -q --verify "$BASE_REF^{commit}" >/dev/null && git rev-parse -q --
 	echo "vault-checks: cannot read $BASE_REF or $HEAD_REF." >&2
 	exit 2
 }
+if [ "$PROOF_ONLY" = 1 ]; then
+	proof_code "$BASE_REF" "$HEAD_REF"
+	exit 0
+fi
 run_checks "$BASE_REF" "$HEAD_REF"

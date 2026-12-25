@@ -199,6 +199,12 @@ if [ ! -d node_modules ] || [ package-lock.json -nt node_modules/.package-lock.j
 	npm ci --silent
 fi
 # The tests in two halves, so --screens can run both beside the screen check (issue 4271); else one after the other.
+# (issue 4538) the line the pull request body needs after a screen check that passed: the code of this very change
+proof_line() {
+	local code
+	code=$(bash "$GAME/tools/vault-checks.sh" --proof)
+	[ -z "$code" ] || echo "Put this line in the pull request body (and in place of an old one, before you push again): prepush --$1 passed, proof $code"
+}
 need_python "The store setup self test and the flat model gate"
 tests_one() {
 	bash "$GAME/tools/check-parts-test.sh"
@@ -314,6 +320,7 @@ if [ "$FULL" = 0 ] && [ "$SCREENS" = 1 ]; then
 		echo "== finish check (the change touches the finish scene)"
 		node finishcheck.mjs
 	fi
+	proof_line screens
 	echo "Pre-push check passed (quick set and the screen check; GitHub runs the scene and leak checks on the pull request, and the whole UI gate nightly). Push now, before main moves again."
 	exit 0
 fi
@@ -356,4 +363,5 @@ if [ "$UI_STATUS" != 0 ] || [ "$LINES_STATUS" != 0 ]; then
 	echo "Pre-push check FAILED: UI gate exit $UI_STATUS, line checks exit $LINES_STATUS." >&2
 	exit 1
 fi
+proof_line full
 echo "Pre-push check passed. Push now, before main moves again."

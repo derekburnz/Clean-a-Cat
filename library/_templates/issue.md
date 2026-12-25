@@ -54,6 +54,8 @@ Model and store-art issues (Derek, 2026-12-08: "I just really need the models in
 
 The triager (Sync-Agent or the coordinator) fills every field, so the task thread never decides what to read: it looks up the exact files in the repo (`library/_shared/code-map.md`), picks the area CONTEXT, the skills for the kind of work from `library/_shared/skills.md` (exact names, every one must exist under `.claude/skills/`), the tools and methods from `library/_shared/tools.md` (named in Steps, so the thread runs the check that exists instead of writing one) and extra files, sets type (the form), size (Simple) and related issues.
 
+Done means (issue 4538): each line can be answered yes or no, and says what answers it where that is not plain (a spec, a gate scene, a cloud check, a look on dev). "The Pets window looks better" is not a line; "scene `PetsPhone` shows two whole rows at 667 x 375" is.
+
 Title: a verb and the thing in Derek's words ("Fix bubble button on small phones"). Extra labels: `launch-blocker` when it blocks launch, an issue that waits on Derek says so under Where it stands (no owner label).
 
 Split it when it needs two areas, two PRs, a spec first (file a `design` issue and write "depends on #n" under Steps), or a file another open issue also changes. Work on a shared file (`Services/DataService.luau`, `src/shared/SaveSchema.luau`, `Remotes.luau`, the design document) or multi-PR work also gets a "Claim work" issue first (`CLAUDE.md` rule 15).

@@ -308,6 +308,7 @@ const ran = `${everySize.length} scenes at all ${sizes.length} gated sizes, ${ke
 const minutes = () => ((Date.now() - started) / 60000).toFixed(1);
 if (runs.every((r) => r.status === 0)) {
   console.log(`Screen check passed in ${minutes()} min (${ran}).`);
+  printProof();
   process.exit(0);
 }
 // A picked list is a scene order the full gate never runs, and some scenes read state an earlier one left (the order
@@ -359,7 +360,21 @@ if (held.length > 0) {
   process.exit(1);
 }
 console.log(`Screen check passed in ${minutes()} min with order notes only (${ran}).`);
+printProof();
 process.exit(0);
+
+// The line for the pull request body (issue 4538): the code of the very change this run built, worked out by
+// vault-checks.sh, which the pull request check works out again. Only after a pass, only for the usual run (no --base,
+// no smaller --max) and only when what was built is what is committed.
+function printProof() {
+  if (args.base || (args.max !== undefined && Number(args.max) < 16)) return;
+  if (git('status', '--porcelain', '--', `${GAME_REL}src`).trim() !== '') {
+    console.log('No proof code: src/ has changes that are not committed. Commit them and run this again for the line the pull request needs.');
+    return;
+  }
+  const code = execFileSync('bash', [path.join(gameRoot, 'tools', 'vault-checks.sh'), '--proof'], { cwd: repoRoot, encoding: 'utf8' }).trim();
+  if (code) console.log(`For the pull request body: prepush --screens passed, proof ${code}`);
+}
 
 // uigate.mjs with these arguments, its lines shown as they come (show) and kept for reading back
 function gate(gateArgs, show) {
