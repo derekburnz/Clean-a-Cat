@@ -1,16 +1,18 @@
 #!/usr/bin/env python3
 """Reads how healthy a game is from Roblox's Analytics Query API and says it in words (issue 4362).
 
-Read only. The Actions log of this repo is public, so a line is a word (ok, look, bad, no data yet, too little data)
-and never a value: no player count, rate, time or share, and no error text from Roblox. The only numbers printed are
+Read only. The Actions log of this repo is public, so a line is a word (ok, look, bad, not enough data yet) and
+never a value: no player count, rate, time or share, and no error text from Roblox. The only numbers printed are
 a place version (v118), which the repo names anyway, an HTTP or error code and the days asked for.
 
 Needs UNIVERSE_ID and ROBLOX_ANALYTICS_KEY (scope universe.analytics:read). DAYS: how many days back (1 to 27).
 Docs: create.roblox.com/docs/cloud/guides/analytics. `--selftest` runs without a key or the network.
 """
 
+import http.client
 import json
 import os
+import re
 import sys
 import time
 import urllib.error
@@ -19,8 +21,7 @@ from datetime import datetime, timedelta, timezone
 
 BASE = "https://apis.roblox.com/analytics-query-api/"
 OK, LOOK, BAD = "ok", "look", "bad"
-NO_DATA = "no data yet"
-LITTLE = "too little data to say"
+NO_DATA = "not enough data yet"  # none, or too few plays for a share: the log does not say which
 
 # Fewer plays than this and a share means nothing: one crash would read as bad.
 MIN_PLAYS = 50
@@ -56,7 +57,7 @@ class ApiError(Exception):
     """A failed read. Its text is a code only, never Roblox's own words."""
 
 
-def http(method, url, key, body=None):
+def send(method, url, key, body=None):
     request = urllib.request.Request(url, method=method)
     request.add_header("x-api-key", key)
     data = None
@@ -68,12 +69,12 @@ def http(method, url, key, body=None):
             return json.load(reply)
     except urllib.error.HTTPError as error:
         raise ApiError(f"HTTP {error.code}") from None
-    except (urllib.error.URLError, TimeoutError, ValueError):
+    except (OSError, http.client.HTTPException, ValueError):  # no network, a dropped line, half an answer
         raise ApiError("no answer") from None
 
 
 class Api:
-    def __init__(self, universe, key, call=http, wait=time.sleep):
+    def __init__(self, universe, key, call=send, wait=time.sleep):
         self.universe, self.key, self.call, self.wait = universe, key, call, wait
 
     def ask(self, body):
@@ -141,18 +142,18 @@ def funnel_word(steps):
     if any(later[1] > before[1] for before, later in zip(ordered, ordered[1:])):
         return f"{LOOK}: arriving, but a step has more players than the one before it"
     if ordered[0][1] < MIN_FUNNEL or len(ordered) < 2:
-        return f"{OK}: arriving, {LITTLE} where players stop"
+        return f"{OK}: arriving"  # too few to say where players stop
     before, after = max(zip(ordered, ordered[1:]), key=lambda pair: pair[0][1] - pair[1][1])
     return f"{OK}: arriving, most players stop between {safe(before[0])} and {safe(after[0])}"
 
 
+# The shape of our own step names: scrubbed, min_5, wash20, cat_2_done. No space, no capital, no number over 99.
+STEP_NAME = re.compile(r"[a-z]+[0-9]{0,2}(_([a-z]+[0-9]{0,2}|[0-9]{1,2}))*")
+
+
 def safe(name):
-    """A step's own name (our short words), and nothing else that could come back in its place."""
-    name = name.split("(")[0].strip()
-    words = name.replace("_", "").replace(" ", "")
-    if not (words.isascii() and words.isalnum()) or words.isdigit() or len(name) > 40:
-        return "two steps with no name"
-    return name
+    """A step's own name, and nothing else Roblox might send in its place (a count beside it, for one)."""
+    return name if len(name) <= 40 and STEP_NAME.fullmatch(name) else "a step with no name"
 
 
 def read(api, now, days, say):
@@ -194,7 +195,7 @@ def read(api, now, days, say):
             if total <= 0:
                 return NO_DATA
             if total < MIN_PLAYS:
-                return OK if events == 0 else LITTLE
+                return OK if events == 0 else NO_DATA
             return level_word(events / total, "high", look, bad)
 
         return work
@@ -263,7 +264,7 @@ def selftest():
             "FunnelUserTotalCount": [
                 series([4177], {"dimension": "FunnelStep", "value": "2", "displayValue": "scrubbed"}),
                 series([9643], {"dimension": "FunnelStep", "value": "1", "displayValue": "picked"}),
-                series([3989], {"dimension": "FunnelStep", "value": "10", "displayValue": "paid (3989)"}),
+                series([3989], {"dimension": "FunnelStep", "value": "10", "displayValue": "paid 3989"}),
             ],
             **(change or {}),
         }
@@ -319,8 +320,8 @@ def selftest():
 
     empty = {name: [] for name in ("PeakConcurrentPlayers", "TotalSessionsEndedInBucket", "FunnelUserTotalCount")}
     text = "\n".join(lines(change={**empty, "ClientFpsP50": []})[0])
-    assert "Place versions: no data yet" in text and "typical: no data yet" in text, text
-    assert "goals_v2: no data yet" in text and "Crashes on devices: no data yet" in text, text
+    assert f"Place versions: {NO_DATA}" in text and f"typical: {NO_DATA}" in text, text
+    assert f"goals_v2: {NO_DATA}" in text and f"Crashes on devices: {NO_DATA}" in text, text
 
     few = {
         "TotalSessionsEndedInBucket": [series([23])],
@@ -330,9 +331,35 @@ def selftest():
         ],
     }
     text = "\n".join(lines(change=few)[0])
-    assert f"Crashes on devices: {LITTLE}" in text and f"arriving, {LITTLE}" in text, text
+    assert f"Crashes on devices: {NO_DATA}" in text and "goals_v2: ok: arriving\n" in text, text
     assert not digits(text), text
-    assert safe("4417") == safe("a@b.c") == "two steps with no name"
+
+    counted = [
+        series([9643], {"dimension": "FunnelStep", "value": "1", "displayValue": "picked 9643"}),
+        series([4177], {"dimension": "FunnelStep", "value": "2", "displayValue": "4177 scrubbed"}),
+    ]
+    text = "\n".join(lines(change={"FunnelUserTotalCount": counted})[0])
+    assert "between a step with no name and a step with no name" in text and not digits(text), text
+    for name in ("4417", "picked 4177", "4177 picked", "picked_4177", "Step 1 picked 88", "picked (3)", "a@b.c", ""):
+        assert safe(name) == "a step with no name", name
+    for name in ("scrubbed", "min_30", "day_2", "wash20", "cat_2_done", "spa_tier_2_started", "customer_at_door"):
+        assert safe(name) == name, name
+
+    # a line that drops while the answer is read is a line in the log, not the end of the run
+    opened = urllib.request.urlopen
+    try:
+        for error in (http.client.IncompleteRead(b"4177"), ConnectionResetError(), TimeoutError()):
+
+            def drop(*_, error=error, **__):
+                raise error
+
+            urllib.request.urlopen = drop
+            out = []
+            failed = read(Api("1", secret, wait=lambda _: None), now, 3, out.append)
+            text = "\n".join(out)
+            assert failed == text.count("could not be read (no answer)") > 10 and not digits(text), text
+    finally:
+        urllib.request.urlopen = opened
 
     text, failed = lines(fail="HTTP 401")
     text = "\n".join(text)

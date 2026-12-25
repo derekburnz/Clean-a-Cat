@@ -74,7 +74,7 @@ Paths: `tools/` means `games/clean-a-cat/tools/`, `wf` means `.github/workflows/
 | `badges.yml`, `badges.sh` | Missing badges or their ids | tools |
 | `events.yml`, `events.sh`; `codes.yml`, `codes.sh`; `board.yml`, `board.sh` | Timed events, store codes, the street board, with no publish | tools, growth asks |
 | `feedback.yml`, `feedback.sh` | Reading what players sent (read only; notes stay out of public logs). Read every day by the coordinator: skill `routine-upkeep` section 6 | growth, coordinator |
-| `health.yml`, `health.py` | Is live healthy, from any thread with the PC off: crashes, memory, frame rate, server crashes, which place versions have players on them, whether each funnel arrives and where most players stop. Read only, by hand, `target` and `days`; the log is public, so it says ok, look, bad or no data yet and never a number (`--selftest`, in `prepush.sh` and the pull request check). Numbers are read in Creator Hub | any |
+| `health.yml`, `health.py` | Is live healthy, from any thread with the PC off: crashes, memory, frame rate, server crashes, which place versions have players on them, whether each funnel arrives and where most players stop. Read only, by hand, `target` and `days`; the log is public, so it says ok, look, bad or not enough data yet and never a number (`--selftest`, in `prepush.sh` and the pull request check). Numbers are read in Creator Hub | any |
 | `watch.yml`, `figure-watch.sh` | What dev counted about split customers | motion-fx, tools |
 | `notify-key.yml`, `notify-key.py` | Which key holds which scope; the notification key | tools |
 | `restart-servers.yml`, `restart-servers.sh`, `restart-countdown.sh` | Only on Derek's own words | tools |

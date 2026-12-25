@@ -1,6 +1,6 @@
 # How healthy a game is, from Roblox's Analytics Query API, in words (issue 4362): crashes, memory, frame rate, server
 # crashes, which place versions have players on them and whether each funnel's data arrives. Read only, started by
-# hand, no computer needed. This log is public, so the script prints ok, look, bad or no data yet and never a player
+# hand, no computer needed. This log is public, so the script prints ok, look, bad or not enough data yet and never a player
 # count, a rate, a time or money; `health.py --selftest` holds that and runs on every pull request and here first.
 # Script: games/clean-a-cat/tools/opencloud/health.py. The key is OWNER_KEY (scope universe.analytics:read).
 name: health
