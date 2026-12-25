@@ -69,11 +69,26 @@ return function()
 		end)
 
 		it("fills the Skip bar over the scene", function()
-			expect(Rules.fill(-1)).to.equal(0)
-			expect(Rules.fill(Rules.SECONDS / 2)).to.equal(0.5)
-			expect(Rules.fill(99)).to.equal(1)
-			expect(Rules.over(Rules.SECONDS)).to.equal(true)
-			expect(Rules.over(1)).to.equal(false)
+			for _, quick in { false, true } do
+				local look = Rules.times(quick).look
+				expect(Rules.fill(-1, look)).to.equal(0)
+				expect(Rules.fill(look / 2, look)).to.equal(0.5)
+				expect(Rules.fill(99, look)).to.equal(1)
+				expect(Rules.over(look, look)).to.equal(true)
+				expect(Rules.over(1, look)).to.equal(false)
+			end
+		end)
+
+		it("is over in 2 seconds, there and back (introQuick)", function()
+			local quick = Rules.times(true)
+			expect(math.abs(quick.look + quick.out - 2) < 1e-6).to.equal(true)
+			-- the booth is held still for most of it
+			expect(quick.look - quick.glide >= 1).to.equal(true)
+			-- the switch off is the old scene
+			local before = Rules.times(false)
+			expect(before.glide).to.equal(0.8)
+			expect(before.look).to.equal(4)
+			expect(before.out).to.equal(0.5)
 		end)
 	end)
 end
