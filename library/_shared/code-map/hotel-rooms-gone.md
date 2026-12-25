@@ -1,0 +1,1 @@
+- Hotel Rooms 3 and 4 out of the game while expeditions run, coins back once (switch `roomsGone`, issue 4441): `shared/BuildRules.luau` (`hiddenWhen`, `oldRefund`, `roomsGone`), `server/Services/BuildService.luau` (`refundOld`), `shared/BuildViewRules.luau` (the Cat Hotel row).

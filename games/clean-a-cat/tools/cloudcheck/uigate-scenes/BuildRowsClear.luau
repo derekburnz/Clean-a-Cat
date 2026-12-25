@@ -49,6 +49,7 @@ local function open(tab: string, extra: { string }, readyFirst: boolean): { any 
 	for _, name in extra do
 		h.flag(name, true)
 	end
+	h.flag("roomsGone", false) -- (issue 4441) LockWhyBuild looks at Hotel Room 3's row
 	local BuildViewRules = h.UIShim.require("ReplicatedStorage.Shared.BuildViewRules")
 	local BuildTabRules = h.UIShim.require("ReplicatedStorage.Shared.BuildTabRules")
 	local HelperTabRules = h.UIShim.require("ReplicatedStorage.Shared.HelperTabRules")
