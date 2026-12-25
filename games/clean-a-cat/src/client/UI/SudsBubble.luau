@@ -164,6 +164,39 @@ end
 local function titleWidth(text: string, size: number): number
 	return TextService:GetTextSize(text, size, Kit.FONT, Vector2.new(10000, 1000)).X
 end
+-- (switch bigTextHud, issue 4383) With Roblox's largest text the words were measured at their normal size, so a title
+-- that wraps lay over the line under it. bigTitle gives the size and rows of a title there: the biggest size that keeps
+-- it to TITLE_ROWS rows and no smaller than the line under it, else its full size over as many rows as it takes.
+SudsBubble.BIG_FLAG = "bigTextHud"
+local TITLE_ROWS = 2
+-- The rows of `text` at design size `size` in `room`, and their height, as the player's text size draws them. Whether
+-- GetTextSize counts that setting itself is not documented: one letter's height tells, so it is never counted twice.
+local function drawnRows(text: string, size: number, room: number, grow: number): (number, number)
+	local one = TextService:GetTextSize("A", size, Kit.FONT, Vector2.new(10000, 1000)).Y
+	local counted = one > size * (1 + grow) / 2
+	local high = TextService:GetTextSize(
+		text,
+		if counted then size else size * grow,
+		Kit.FONT,
+		Vector2.new(math.max(room, 1), 2000)
+	).Y
+	return math.max(1, math.floor(high / (size * grow) + 0.5)), high
+end
+local function bigTitle(
+	text: string,
+	size: number,
+	least: number,
+	room: number,
+	grow: number
+): (number, number)
+	for fits = size, least, -1 do
+		local rows = drawnRows(text, fits, room / BubbleRules.TITLE_SLACK, grow)
+		if rows <= TITLE_ROWS then
+			return fits, rows
+		end
+	end
+	return size, (drawnRows(text, size, room / BubbleRules.TITLE_SLACK, grow))
+end
 local TITLE_LINE_H = 1.05 -- a wrapped title's row height, in text sizes
 local wrapTitle: string? = nil -- a title the measure said fits on one line but Roblox drew cut (TextFits false)
 
@@ -295,12 +328,17 @@ local function redraw()
 	local pictureRoom = if pictureName then s.button + GAP else 0
 	local wordsWidth = math.max(0, designWidth - wordsLeft - GAP - pictureRoom - buttonWidth - PAD)
 	-- the card grows to hold the whole line when it wraps past two rows on a narrow phone (#835)
+	local grow = if LiveFlags.isOn(SudsBubble.BIG_FLAG) then Comfort.textScale() else 1
 	local lineH = TextService:GetTextSize(
 		current.line,
 		s.line,
 		Kit.FONT,
 		Vector2.new(math.max(wordsWidth, 1), 2000)
 	).Y * LINE_SLACK
+	if grow > 1 then
+		local _, high = drawnRows(current.line, s.line, wordsWidth, grow)
+		lineH = high * LINE_SLACK
+	end
 	-- switch bubbleTitle (issue 1182): a title too wide for one line wraps to two, and the card grows to hold them
 	local titleSize, titleLines = s.title, 1
 	if LiveFlags.isOn(BubbleRules.TITLE_FLAG) then
@@ -308,9 +346,12 @@ local function redraw()
 		if titleLines == 1 and wrapTitle == current.title then
 			titleLines = 2 -- it fit by the measure but Roblox drew it cut (TextFits)
 		end
+		if grow > 1 then
+			titleSize, titleLines = bigTitle(current.title, s.title, s.line, wordsWidth, grow)
+		end
 	end
-	local titleH = if titleLines > 1
-		then math.ceil(titleSize * TITLE_LINE_H * titleLines)
+	local titleH = if titleLines > 1 or grow > 1
+		then math.ceil(titleSize * grow * TITLE_LINE_H * titleLines)
 		else s.title
 	local height = math.max(s.height, math.ceil(PAD * 2 + titleH + 4 + lineH))
 	p.card.Size = UDim2.fromOffset(designWidth, height)
