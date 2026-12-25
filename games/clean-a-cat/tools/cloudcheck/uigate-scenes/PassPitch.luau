@@ -101,15 +101,6 @@ return {
 			end,
 		},
 		{
-			"PassPitchEvent",
-			function()
-				local page = open("PassPitchEvent", false, 6, 199, false, true)
-				if page:FindFirstChild("ReindeerAntlers", true) == nil then
-					error("PassPitchEvent: the Winter Bells looks are missing")
-				end
-			end,
-		},
-		{
 			"PassPitchBought",
 			function()
 				open("PassPitchBought", true, 6, 199, false)
@@ -121,6 +112,16 @@ return {
 				local page = open("PassPitchFoot", false, 6, 199, false)
 				page.CanvasPosition = Vector2.new(0, 100000)
 				h.UIShim.advance(1)
+			end,
+		},
+		-- last: turning the event on between scenes redraws the Shop
+		{
+			"PassPitchEvent",
+			function()
+				local page = open("PassPitchEvent", false, 6, 199, false, true)
+				if page:FindFirstChild("ReindeerAntlers", true) == nil then
+					error("PassPitchEvent: the Winter Bells looks are missing")
+				end
 			end,
 		},
 	},
