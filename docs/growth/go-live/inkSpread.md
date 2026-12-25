@@ -1,0 +1,1 @@
+- `inkSpread` (issue 4514): the words' outlines are finished a few each frame when many arrive at once, so slow devices do not stand still at a join. Needs nothing. On a slow device a word can show its plain outline for a moment first. May go on with any live push, together with `lookOnce`.
