@@ -74,5 +74,8 @@ return function(root: Instance?, options: RunOptions?): TestKit.Summary
 	local opts: RunOptions = options or {}
 	local folder: Instance = root or (script.Parent :: Instance)
 	local specs = collect(folder, opts.filter, opts.exact)
-	return TestKit.runSpecs(specs, { verbose = opts.verbose, print = opts.print, strict = opts.strict })
+	return TestKit.runSpecs(
+		specs,
+		{ verbose = opts.verbose, print = opts.print, strict = opts.strict }
+	)
 end

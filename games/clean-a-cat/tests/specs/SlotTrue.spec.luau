@@ -8,8 +8,14 @@ return function()
 	local LiveFlags = require(Shared:WaitForChild("LiveFlags")) :: any
 	local PerkRules = require(Shared:WaitForChild("PerkRules")) :: any
 
-	local PERK = { Sparkle = "rarer", Heart = "patience", ShopGoldenSponge = "speed", Helper = "helperSpeed" }
-	local FLAGS = { "crateKinds", "crateTypes", "bigSteps", "rarityLadder", "petTrim", "petPerks", "pets" }
+	local PERK = {
+		Sparkle = "rarer",
+		Heart = "patience",
+		ShopGoldenSponge = "speed",
+		Helper = "helperSpeed",
+	}
+	local FLAGS =
+		{ "crateKinds", "crateTypes", "bigSteps", "rarityLadder", "petTrim", "petPerks", "pets" }
 
 	local real = LiveFlags.isOn
 	local now: { [string]: boolean } = {}
@@ -61,7 +67,12 @@ return function()
 						local first = { id = 1, kind = kind, star = star, slot = slot }
 						local twin: any = nil
 						if count == 2 then
-							twin = { id = 2, kind = kind, star = star, slot = if mine then "player2" else "Jo2" }
+							twin = {
+								id = 2,
+								kind = kind,
+								star = star,
+								slot = if mine then "player2" else "Jo2",
+							}
 						end
 						local gives = given({ first, twin }, mine)
 						local shown: { [string]: string } = {}
@@ -74,7 +85,10 @@ return function()
 						for _, perk in PerkRules.EXTRA do
 							local want = math.floor((gives[perk] or 0) * 1000 + 0.5) / 10
 							if (tonumber(shown[perk] or "0") or -1) ~= want then
-								table.insert(out, `{slot} {kind} {star} {perk}: {shown[perk]}, not {want}`)
+								table.insert(
+									out,
+									`{slot} {kind} {star} {perk}: {shown[perk]}, not {want}`
+								)
 							end
 						end
 					end

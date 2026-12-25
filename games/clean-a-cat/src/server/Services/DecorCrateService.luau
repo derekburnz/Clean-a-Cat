@@ -30,15 +30,22 @@ function DecorCrateService.on(): boolean
 	return LiveFlags.isOn(DecorCrateRules.FLAG)
 end
 
--- The pieces this player can still get from a Decor Crate.
+-- The pieces this player can still get from a Decor Crate: with decorAny every piece not built, running or ready;
+-- without it only those the Build window would let them build now.
 function DecorCrateService.pool(player: Player): { string }
 	local out: { string } = {}
+	local anyOrder = LiveFlags.isOn(DecorCrateRules.ANY_FLAG)
 	for _, id in TownStallRules.decorCrateShown(LiveFlags.isOn) do
-		if BuildService.canGiveBuilt(player, id) then
+		if BuildService.canGiveBuilt(player, id, anyOrder) then
 			table.insert(out, id)
 		end
 	end
 	return out
+end
+
+-- Builds `id`, one of the pool's pieces, at once. False when it can not be given any more.
+function DecorCrateService.build(player: Player, id: string): boolean
+	return BuildService.giveBuilt(player, id, LiveFlags.isOn(DecorCrateRules.ANY_FLAG))
 end
 
 local function show(player: Player)
@@ -120,7 +127,7 @@ local function onOpen(player: Player)
 		show(player)
 		return
 	end
-	if not BuildService.giveBuilt(player, piece) then
+	if not DecorCrateService.build(player, piece) then
 		save.decorCrates = held
 		show(player)
 		return
@@ -152,12 +159,14 @@ function DecorCrateService.Start()
 			end
 		end
 	end)
-	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. DecorCrateRules.FLAG)
-		:Connect(function()
-			for _, player in Players:GetPlayers() do
-				show(player)
-			end
-		end)
+	for _, flag in { DecorCrateRules.FLAG, DecorCrateRules.ANY_FLAG } do
+		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
+			:Connect(function()
+				for _, player in Players:GetPlayers() do
+					show(player)
+				end
+			end)
+	end
 end
 
 return DecorCrateService

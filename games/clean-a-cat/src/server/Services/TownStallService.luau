@@ -92,23 +92,12 @@ local function atStall(player: Player): boolean
 	return ((root :: BasePart).Position - spot.WorldPosition).Magnitude <= TownStallRules.REACH
 end
 
--- Whether the offer is this player's to buy, coins aside: a decor piece must be one the stall may build for them.
--- (stallStock) The Decor Crate's pieces this player can still get: in the game and not built, running or ready.
-local function decorPool(player: Player): { string }
-	local out: { string } = {}
-	for _, id in TownStallRules.decorCrateShown(LiveFlags.isOn) do
-		if BuildService.canGiveBuilt(player, id) then
-			table.insert(out, id)
-		end
-	end
-	return out
-end
-
 -- (marketFree) Whether this save may still take the Market's free first item.
 local function freeOpen(save: any): boolean
 	return TownStallRules.freeOn(LiveFlags.isOn) and save.marketFree ~= true
 end
 
+-- Whether the offer is this player's to buy, coins aside: a decor piece must be one the stall may build for them.
 local function isOpen(player: Player, offer: TownStallRules.Offer): boolean
 	local kind = TownStallRules.kindOf(offer)
 	if TownStallRules.isRandom(offer) and randomOk[player] ~= true then
@@ -118,7 +107,7 @@ local function isOpen(player: Player, offer: TownStallRules.Offer): boolean
 		return BuildService.canGiveBuilt(player, offer.id)
 	elseif kind == TownStallRules.DECOR_CRATE then
 		-- (decorCrates) a held crate opens later, and pays coins when every piece is built
-		return DecorCrateService.on() or #decorPool(player) > 0
+		return DecorCrateService.on() or #DecorCrateService.pool(player) > 0
 	end
 	return true
 end
@@ -176,7 +165,7 @@ local function send(player: Player)
 			kind = offer.kind,
 			left = left,
 			pool = if TownStallRules.kindOf(offer) == TownStallRules.DECOR_CRATE
-				then decorPool(player)
+				then DecorCrateService.pool(player)
 				else nil,
 		})
 	end
@@ -205,8 +194,8 @@ local function give(player: Player, offer: TownStallRules.Offer): (boolean, stri
 		return DecorCrateService.give(player, 1),
 			`{TownStallRules.DECOR_CRATE_NAME} is yours! Open it in Crates`
 	elseif kind == TownStallRules.DECOR_CRATE then
-		local piece = TownStallRules.decorPick(decorPool(player), rng:NextNumber())
-		if piece == nil or not BuildService.giveBuilt(player, piece) then
+		local piece = TownStallRules.decorPick(DecorCrateService.pool(player), rng:NextNumber())
+		if piece == nil or not DecorCrateService.build(player, piece) then
 			return false, nil
 		end
 		Telemetry.event(player, "stall_decor_crate", 1, { piece })

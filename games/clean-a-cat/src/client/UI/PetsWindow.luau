@@ -35,6 +35,7 @@ local BodyTextRules = require(Shared:WaitForChild("BodyTextRules"))
 local CrateBesideRules = require(Shared:WaitForChild("CrateBesideRules"))
 local CrateRules = require(Shared:WaitForChild("CrateRules"))
 local CrateViewRules = require(Shared:WaitForChild("CrateViewRules"))
+local DecorCrateRules = require(Shared:WaitForChild("DecorCrateRules"))
 local EquipBestRules = require(Shared:WaitForChild("EquipBestRules"))
 local FuseAllRules = require(Shared:WaitForChild("FuseAllRules"))
 local FuseCheerRules = require(Shared:WaitForChild("FuseCheerRules"))
@@ -1786,7 +1787,9 @@ function PetsWindow.redraw()
 		bang.Visible = cratesOn and crateCount > 0 and LiveFlags.isOn(CRATE_BANG_FLAG)
 	end
 	-- (cratePics, issue 1937) the held crate type's own picture
-	local crateIcon = CrateRules.icon(crateKind)
+	local crateIcon = if crateKind == DecorCrateRules.KIND
+		then DecorCrateRules.ICON -- (decorRow) only Decor Crates held
+		else CrateRules.icon(crateKind)
 	if p.cratePic:GetAttribute("Shows") ~= crateIcon then
 		p.cratePic:SetAttribute("Shows", crateIcon)
 		Icons.draw(crateIcon, p.cratePic)
@@ -1795,6 +1798,10 @@ function PetsWindow.redraw()
 	p.crates.Size = UDim2.new(1, -2 * CRATES_INSET, 0, cratesH)
 	p.cratesLine.TextSize = s.say
 	p.cratesLine.Text = CrateViewRules.cratesLine(crateCount)
+	-- (decorRow) a Decor Crate holds no pet, so the empty list does not say it does
+	p.empty.Text = if crateKind == DecorCrateRules.KIND
+		then "No pets yet"
+		else "No pets yet. Each crate holds one."
 	p.cratesButton.TextSize = s.say
 	local quick = openNow()
 	p.cratesButton.Text = if quick then "Open" else "Look inside"

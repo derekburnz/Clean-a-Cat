@@ -661,7 +661,11 @@ function TestKit.runSpecs(specs: { SpecEntry }, options: RunOptions?): Summary
 	if opts.strict then
 		for _, specNode in ipairs(root.children) do
 			if #specNode.children == 0 then
-				addFailing(specNode, "(no tests in this spec file)", "The spec file has no describe or it")
+				addFailing(
+					specNode,
+					"(no tests in this spec file)",
+					"The spec file has no describe or it"
+				)
 			elseif hasFocus(specNode) then
 				addFailing(
 					specNode,

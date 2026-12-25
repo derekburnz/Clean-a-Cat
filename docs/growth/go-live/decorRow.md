@@ -1,0 +1,1 @@
+- `decorRow` (Pets window's crates row counts Decor Crates, issue 4523): needs `decorCrates`, `crateMenu` and `crateShelf`; no new picture. May go live with the live push that carries it, once live is open again.
