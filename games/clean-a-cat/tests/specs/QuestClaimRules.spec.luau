@@ -47,18 +47,21 @@ return function()
 			end)).to.equal(false)
 		end)
 
-		it("hands the pay back to goalAutoClaim when the card can not take a touch (issue 4387)", function()
-			local function without(off: string?): (string) -> boolean
-				return function(flag: string)
-					return flag ~= off
+		it(
+			"hands the pay back to goalAutoClaim when the card can not take a touch (issue 4387)",
+			function()
+				local function without(off: string?): (string) -> boolean
+					return function(flag: string)
+						return flag ~= off
+					end
 				end
+				expect(QuestClaimRules.on(without(nil))).to.equal(true)
+				expect(GoalAutoRules.on(without(nil))).to.equal(false)
+				expect(QuestClaimRules.on(without(QuestClaimRules.TOUCH))).to.equal(false)
+				expect(GoalAutoRules.on(without(QuestClaimRules.TOUCH))).to.equal(true)
+				expect(LiveFlags.OFF_BY_DEFAULT[QuestClaimRules.TOUCH]).to.equal(true)
 			end
-			expect(QuestClaimRules.on(without(nil))).to.equal(true)
-			expect(GoalAutoRules.on(without(nil))).to.equal(false)
-			expect(QuestClaimRules.on(without(QuestClaimRules.TOUCH))).to.equal(false)
-			expect(GoalAutoRules.on(without(QuestClaimRules.TOUCH))).to.equal(true)
-			expect(LiveFlags.OFF_BY_DEFAULT[QuestClaimRules.TOUCH]).to.equal(true)
-		end)
+		)
 
 		it("keeps a finished goal claimable when what finished it is undone", function()
 			local at = placeOf(function(here)

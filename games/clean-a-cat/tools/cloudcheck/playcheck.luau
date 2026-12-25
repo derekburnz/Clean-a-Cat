@@ -715,6 +715,22 @@ function plays.shop()
 			end
 		end
 	end
+	-- (decorAny, issue 4522) and in a new spa: as many crates as there are pieces give every piece, never coins
+	bot:leave()
+	task.wait(3)
+	local pieces = TownStallRules.decorCrateShown(isOn)
+	saved(103, { coins = 50000000, stations = {}, decorCrates = #pieces })
+	bot = join("Cal", 103)
+	for _ = 1, #pieces do
+		task.wait(1.1)
+		bot:up(DecorCrateRules.REMOTE)
+	end
+	task.wait(1)
+	for _, id in pieces do
+		if not bot:save().stations[id] then
+			fail("a new spa's Decor Crates left a piece out", id)
+		end
+	end
 	-- the Market with every supply full: a kit's coins back never beat its price
 	local at = SpaLayout.townAttachment(TownStallRules.SPOT)
 	bot:near(at.WorldPosition)

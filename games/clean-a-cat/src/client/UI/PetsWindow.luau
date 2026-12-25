@@ -35,6 +35,7 @@ local BodyTextRules = require(Shared:WaitForChild("BodyTextRules"))
 local CrateBesideRules = require(Shared:WaitForChild("CrateBesideRules"))
 local CrateRules = require(Shared:WaitForChild("CrateRules"))
 local CrateViewRules = require(Shared:WaitForChild("CrateViewRules"))
+local DecorCrateRules = require(Shared:WaitForChild("DecorCrateRules"))
 local EquipBestRules = require(Shared:WaitForChild("EquipBestRules"))
 local FuseAllRules = require(Shared:WaitForChild("FuseAllRules"))
 local FuseCheerRules = require(Shared:WaitForChild("FuseCheerRules"))
@@ -1488,13 +1489,13 @@ end
 -- empty list shows it (RoomFill.note), as tall as the helpers' rows beside it. It was one small line in a blank half.
 -- The crates' own row stands over it in the same column: counted out too, or the column ran past the helpers' and a
 -- phone cut a helper's row (issue 4427).
-local note: { room: Frame?, on: RBXScriptConnection?, fit: (() -> ())? } = {}
+local note: { room: Frame?, on: RBXScriptConnection?, fit: (() -> ())?, words: TextLabel? } = {}
 local function keepNote(p: Parts, none: boolean, size: number)
 	local shown = none and RoomFill.on() and LiveFlags.isOn("menuTidy")
 	if shown and note.room == nil then
 		local room = frame("EmptyRoom", p.left)
 		room.LayoutOrder = 3
-		RoomFill.note(room, "Crate", p.empty.Text, 400, 240, size)
+		note.words = RoomFill.note(room, "Crate", p.empty.Text, 400, 240, size).words
 		note.room = room
 		local function fit()
 			local over = if p.leftHead.Visible then p.leftHead.Size.Y.Offset + 8 else 0
@@ -1510,10 +1511,13 @@ local function keepNote(p: Parts, none: boolean, size: number)
 			note.on:Disconnect()
 		end
 		(note.room :: Frame):Destroy()
-		note.room, note.on, note.fit = nil, nil, nil
+		note.room, note.on, note.fit, note.words = nil, nil, nil, nil
 	end
 	if shown then
 		p.empty.Visible = false
+	end
+	if note.words then
+		note.words.Text = p.empty.Text -- (decorRow) the words follow the crates held
 	end
 	if note.fit then
 		note.fit() -- the rows over it may have come, gone or changed height with the slot list as tall as before
@@ -1788,7 +1792,9 @@ function PetsWindow.redraw()
 		bang.Visible = cratesOn and crateCount > 0 and LiveFlags.isOn(CRATE_BANG_FLAG)
 	end
 	-- (cratePics, issue 1937) the held crate type's own picture
-	local crateIcon = CrateRules.icon(crateKind)
+	local crateIcon = if crateKind == DecorCrateRules.KIND
+		then DecorCrateRules.ICON -- (decorRow) only Decor Crates held
+		else CrateRules.icon(crateKind)
 	if p.cratePic:GetAttribute("Shows") ~= crateIcon then
 		p.cratePic:SetAttribute("Shows", crateIcon)
 		Icons.draw(crateIcon, p.cratePic)
@@ -1797,6 +1803,10 @@ function PetsWindow.redraw()
 	p.crates.Size = UDim2.new(1, -2 * CRATES_INSET, 0, cratesH)
 	p.cratesLine.TextSize = s.say
 	p.cratesLine.Text = CrateViewRules.cratesLine(crateCount)
+	-- (decorRow) a Decor Crate holds no pet, so the empty list does not say it does
+	p.empty.Text = if crateKind == DecorCrateRules.KIND
+		then "No pets yet"
+		else "No pets yet. Each crate holds one."
 	p.cratesButton.TextSize = s.say
 	local quick = openNow()
 	p.cratesButton.Text = if quick then "Open" else "Look inside"

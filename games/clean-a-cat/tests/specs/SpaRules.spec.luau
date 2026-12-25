@@ -199,13 +199,16 @@ return function()
 			expect(SpaRules.photoLeft(cat, early + left)).to.equal(nil)
 		end)
 
-		it("waits the whole rest when much is left, and nothing when no photo was asked for", function()
-			local cat = styledCat(100)
-			expect(SpaRules.photoLeft(cat, 101)).to.equal(nil)
-			SpaRules.askPhoto(cat, 101)
-			expect(SpaRules.photoLeft(cat, 105)).to.equal(SpaRules.MIN_VISIT_SECONDS - 5)
-			SpaRules.restart(cat)
-			expect(SpaRules.photoLeft(cat, 105)).to.equal(nil)
-		end)
+		it(
+			"waits the whole rest when much is left, and nothing when no photo was asked for",
+			function()
+				local cat = styledCat(100)
+				expect(SpaRules.photoLeft(cat, 101)).to.equal(nil)
+				SpaRules.askPhoto(cat, 101)
+				expect(SpaRules.photoLeft(cat, 105)).to.equal(SpaRules.MIN_VISIT_SECONDS - 5)
+				SpaRules.restart(cat)
+				expect(SpaRules.photoLeft(cat, 105)).to.equal(nil)
+			end
+		)
 	end)
 end

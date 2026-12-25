@@ -544,7 +544,9 @@ return function()
 			expect(hotel.seconds).to.equal(10)
 			expect(hotel.price).to.equal(1500)
 			expect((BuildRules.item("CatHotel", all) :: BuildRules.Item).seconds).to.equal(10)
-			expect((BuildRules.item("HotelRoom3", all) :: BuildRules.Item).seconds).to.equal(30 * 60)
+			expect((BuildRules.item("HotelRoom3", all) :: BuildRules.Item).seconds).to.equal(
+				30 * 60
+			)
 			expect((BuildRules.item("HotelRoom4", all) :: BuildRules.Item).seconds).to.equal(3600)
 		end)
 
@@ -574,27 +576,32 @@ return function()
 			expect(s.stations.CatHotel).to.equal(true)
 		end)
 
-		it("moves the Second Builder's hotel build too, and leaves one that is nearly done", function()
-			local s: BuildRules.State = {
-				coins = 0,
-				stations = {},
-				builds = { [BuildRules.EXTRA] = { item = "CatHotel", endsAt = 5000 } },
-			}
-			expect(BuildRules.shortenQuick(s, 1000, quick)).to.equal(true)
-			expect(s.builds[BuildRules.EXTRA].endsAt).to.equal(1010)
-			local near: BuildRules.State = {
-				coins = 0,
-				stations = {},
-				builds = { room = { item = "CatHotel", endsAt = 1004 } },
-			}
-			expect(BuildRules.shortenQuick(near, 1000, quick)).to.equal(false)
-			expect(near.builds.room.endsAt).to.equal(1004)
-		end)
+		it(
+			"moves the Second Builder's hotel build too, and leaves one that is nearly done",
+			function()
+				local s: BuildRules.State = {
+					coins = 0,
+					stations = {},
+					builds = { [BuildRules.EXTRA] = { item = "CatHotel", endsAt = 5000 } },
+				}
+				expect(BuildRules.shortenQuick(s, 1000, quick)).to.equal(true)
+				expect(s.builds[BuildRules.EXTRA].endsAt).to.equal(1010)
+				local near: BuildRules.State = {
+					coins = 0,
+					stations = {},
+					builds = { room = { item = "CatHotel", endsAt = 1004 } },
+				}
+				expect(BuildRules.shortenQuick(near, 1000, quick)).to.equal(false)
+				expect(near.builds.room.endsAt).to.equal(1004)
+			end
+		)
 
 		it("starts a new hotel build with the short time", function()
 			local s: BuildRules.State = { coins = 1500, stations = {}, builds = {} }
 			expect(BuildRules.start(s, "CatHotel", 1000, function(flag: string): boolean
-				return flag == "catHotel" or flag == "expansionDoor" or flag == BuildRules.HOTEL_QUICK_FLAG
+				return flag == "catHotel"
+					or flag == "expansionDoor"
+					or flag == BuildRules.HOTEL_QUICK_FLAG
 			end)).to.equal(1500)
 			expect(s.builds.room.endsAt).to.equal(1010)
 		end)
@@ -613,13 +620,17 @@ return function()
 
 		it("builds Spa Level 2 in 30 seconds with the switch on, and only Spa Level 2", function()
 			expect((BuildRules.item("SpaTier2", nil) :: BuildRules.Item).seconds).to.equal(5 * 60)
-			expect((BuildRules.item("SpaTier2", without) :: BuildRules.Item).seconds).to.equal(5 * 60)
+			expect((BuildRules.item("SpaTier2", without) :: BuildRules.Item).seconds).to.equal(
+				5 * 60
+			)
 			local up = BuildRules.item("SpaTier2", quick) :: BuildRules.Item
 			expect(up.seconds).to.equal(30)
 			expect(up.price).to.equal(2500)
 			expect((BuildRules.item("SpaTier2", all) :: BuildRules.Item).seconds).to.equal(30)
 			expect((BuildRules.item("SpaTier3", all) :: BuildRules.Item).seconds).to.equal(3600)
-			expect((BuildRules.item("CatHotel", quick) :: BuildRules.Item).seconds).to.equal(20 * 60)
+			expect((BuildRules.item("CatHotel", quick) :: BuildRules.Item).seconds).to.equal(
+				20 * 60
+			)
 		end)
 
 		it("shows no Finish now price on it while buildProgress is on", function()
@@ -636,25 +647,28 @@ return function()
 			expect(s.builds.room.endsAt).to.equal(1030)
 		end)
 
-		it("ends one that was running with the old time 30 seconds from now, each by its own switch", function()
-			local s: BuildRules.State = {
-				coins = 0,
-				stations = {},
-				builds = {
-					room = { item = "SpaTier2", endsAt = 1300 },
-					[BuildRules.EXTRA] = { item = "CatHotel", endsAt = 2200 },
-				},
-			}
-			expect(BuildRules.shortenQuick(s, 1000, function(_flag: string): boolean
-				return false
-			end)).to.equal(false)
-			expect(BuildRules.shortenQuick(s, 1000, quick)).to.equal(true)
-			expect(s.builds.room.endsAt).to.equal(1030)
-			expect(s.builds[BuildRules.EXTRA].endsAt).to.equal(2200)
-			expect(BuildRules.shortenQuick(s, 1010, quick)).to.equal(false) -- never later, never twice
-			expect(s.builds.room.endsAt).to.equal(1030)
-			expect(BuildRules.finish(s, 1030)[1]).to.equal("SpaTier2")
-		end)
+		it(
+			"ends one that was running with the old time 30 seconds from now, each by its own switch",
+			function()
+				local s: BuildRules.State = {
+					coins = 0,
+					stations = {},
+					builds = {
+						room = { item = "SpaTier2", endsAt = 1300 },
+						[BuildRules.EXTRA] = { item = "CatHotel", endsAt = 2200 },
+					},
+				}
+				expect(BuildRules.shortenQuick(s, 1000, function(_flag: string): boolean
+					return false
+				end)).to.equal(false)
+				expect(BuildRules.shortenQuick(s, 1000, quick)).to.equal(true)
+				expect(s.builds.room.endsAt).to.equal(1030)
+				expect(s.builds[BuildRules.EXTRA].endsAt).to.equal(2200)
+				expect(BuildRules.shortenQuick(s, 1010, quick)).to.equal(false) -- never later, never twice
+				expect(s.builds.room.endsAt).to.equal(1030)
+				expect(BuildRules.finish(s, 1030)[1]).to.equal("SpaTier2")
+			end
+		)
 	end)
 	describe("anyTwoBuilds (issue 4049)", function()
 		local LiveFlags = require(game:GetService("ReplicatedStorage").Shared.LiveFlags)

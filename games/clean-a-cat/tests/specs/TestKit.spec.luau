@@ -5,7 +5,10 @@ return function()
 
 	local function run(body: (env: any) -> (), strict: boolean): any
 		local function quiet(_line: string) end
-		return TestKit.runSpecs({ { name = "Inner", body = body } }, { strict = strict, print = quiet })
+		return TestKit.runSpecs(
+			{ { name = "Inner", body = body } },
+			{ strict = strict, print = quiet }
+		)
 	end
 	local function emptyLoop(env: any)
 		env.it("looks at every pet of an empty list", function()

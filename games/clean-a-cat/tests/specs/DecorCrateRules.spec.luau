@@ -121,6 +121,21 @@ return function()
 			end
 		end)
 
+		it("counts Decor Crates in the Pets window's crates row (decorRow, issue 4523)", function()
+			expect(LiveFlags.OFF_BY_DEFAULT[DecorCrateRules.ROW_FLAG]).to.equal(true)
+			local function row(kind: string?, count: number, decor: number): (string?, number)
+				local rowKind, rowCount = DecorCrateRules.withRow(kind, count, decor)
+				return CrateViewRules.petsRow(true, rowKind, rowCount, false)
+			end
+			local kind, count = row(nil, 0, 2)
+			expect(kind).to.equal(DecorCrateRules.KIND)
+			expect(count).to.equal(2)
+			kind, count = row("gift", 1, 2) -- a pet crate keeps its own picture
+			expect(kind).to.equal("gift")
+			expect(count).to.equal(3)
+			expect((row(nil, 0, 0))).to.equal(nil)
+		end)
+
 		it("shows the prize big, with its own picture (issue 4508)", function()
 			local ToastRules = require(game:GetService("ReplicatedStorage").Shared.ToastRules)
 			local ids: { string } = { DecorCrateRules.COINS }

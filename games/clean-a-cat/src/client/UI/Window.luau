@@ -25,6 +25,7 @@ local Workspace = game:GetService("Workspace")
 local LiveFlags = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LiveFlags"))
 local PhoneFillRules =
 	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("PhoneFillRules"))
+local Settle = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Settle"))
 
 local ButtonInk = require(script.Parent:WaitForChild("ButtonInk"))
 local Comfort = require(script.Parent:WaitForChild("Comfort"))
@@ -1653,13 +1654,16 @@ function Window.new(name: string, title: string, badgeIcon: string, root: Instan
 		body = body,
 		coins = coinChip,
 	}
-	card:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+	-- (settleLoop, issue 4519) keepOnScreen scales the card this listens to
+	card:GetPropertyChangedSignal("AbsoluteSize"):Connect(Settle.wrap(function()
 		-- a closed window is placed again when it opens (Visible below); refitting it while hidden could flip its
 		-- scale back and forth unseen (issue 2651: the CatPass window's WindowScale, 20 times a second)
 		if layer.Visible or covering == w then
 			keepOnScreen(w)
 		end
-	end)
+	end, function(): boolean
+		return LiveFlags.isOn(Settle.FLAG)
+	end))
 	-- (underBar, issue 3809) the card as it really stands, after every pass that placed it: one above the room's top
 	-- (the layer's top edge, which is under Roblox's top bar) moves down to it. Measured, not worked out from the
 	-- placement's own numbers, so it holds whatever pass left it high. Hooked on the first open with the switch on.

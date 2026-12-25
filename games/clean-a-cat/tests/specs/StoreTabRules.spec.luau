@@ -429,17 +429,22 @@ return function()
 			expect(scrolls).to.equal(false)
 		end)
 
-		it("scrolls the bar when it cannot fit, with half a tab at its foot (shopOneBar)", function()
-			for _, room in { 200, 268, 280, 308 } do
-				local size, gap, scrolls = StoreTabRules.oneBar(7, room, 59, 59, 6)
-				expect(scrolls).to.equal(true)
-				expect(size).to.equal(59)
-				local foot = room % (size + gap) -- how much of the last tab in view shows
-				expect(foot > size * 0.35 and foot < size * 0.75).to.equal(true)
+		it(
+			"scrolls the bar when it cannot fit, with half a tab at its foot (shopOneBar)",
+			function()
+				for _, room in { 200, 268, 280, 308 } do
+					local size, gap, scrolls = StoreTabRules.oneBar(7, room, 59, 59, 6)
+					expect(scrolls).to.equal(true)
+					expect(size).to.equal(59)
+					local foot = room % (size + gap) -- how much of the last tab in view shows
+					expect(foot > size * 0.35 and foot < size * 0.75).to.equal(true)
+				end
+				expect(StoreTabRules.oneBarScroll(1, 7, 308, 59, 10)).to.equal(0)
+				expect(StoreTabRules.oneBarScroll(7, 7, 308, 59, 10)).to.equal(
+					7 * 59 + 6 * 10 - 308
+				)
 			end
-			expect(StoreTabRules.oneBarScroll(1, 7, 308, 59, 10)).to.equal(0)
-			expect(StoreTabRules.oneBarScroll(7, 7, 308, 59, 10)).to.equal(7 * 59 + 6 * 10 - 308)
-		end)
+		)
 	end)
 	describe("StoreTabRules Every Pass (issue 2475, switch allPasses)", function()
 		local function input(every: any): StoreTabRules.Input

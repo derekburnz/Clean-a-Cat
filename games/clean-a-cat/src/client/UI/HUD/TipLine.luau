@@ -18,6 +18,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local LiveFlags = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LiveFlags"))
+local Settle = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Settle"))
 
 local Comfort = require(script.Parent.Parent:WaitForChild("Comfort"))
 local Kit = require(script.Parent.Parent:WaitForChild("Kit"))
@@ -343,12 +344,15 @@ function TipLine.build(root: Instance)
 		count = count,
 		say = say,
 	}
-	pill:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+	-- (settleLoop, issue 4519) fit() scales the pill this listens to
+	pill:GetPropertyChangedSignal("AbsoluteSize"):Connect(Settle.wrap(function()
 		fit()
 		for _, listener in listeners do
 			listener()
 		end
-	end)
+	end, function(): boolean
+		return LiveFlags.isOn(Settle.FLAG)
+	end))
 	holder.Parent = root
 	for _, name in { TipLine.FLAG, HUD_FLAG, TipLine.TRAY_FLAG, TipLine.LIP_FLAG } do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. name)

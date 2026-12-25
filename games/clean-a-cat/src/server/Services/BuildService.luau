@@ -609,8 +609,9 @@ end
 -- (townStall, issue 2050) Whether the Travelling Stall may build `id` for the player at once: builds on, the item
 -- offered now, not built, not running and not waiting for its tap, and everything canStart asks before it (the build
 -- before it, a tier's list, the spa's tier) in place. The slot's running build and the coins are not asked: the
--- stall takes its own price and uses no build slot.
-function BuildService.canGiveBuilt(player: Player, id: string): boolean
+-- stall takes its own price and uses no build slot. (decorAny, issue 4522) `anyOrder` true, a Decor Crate's piece: the
+-- build before it and the spa's tier are not asked either, so the crate gives any piece not built yet.
+function BuildService.canGiveBuilt(player: Player, id: string, anyOrder: boolean?): boolean
 	if not LiveFlags.isOn(FLAG) or Guard.oneOf(id, BuildRules.offered(LiveFlags.isOn)) == nil then
 		return false
 	end
@@ -627,13 +628,12 @@ function BuildService.canGiveBuilt(player: Player, id: string): boolean
 	if save.readyBuilds ~= nil and readyOf(save)[id] ~= nil then
 		return false
 	end
-	local free: BuildRules.State = { coins = math.huge, stations = state.stations, builds = {} }
-	return (BuildRules.canStart(free, id, LiveFlags.isOn, 2))
+	return BuildRules.canGive(state.stations, id, LiveFlags.isOn, anyOrder)
 end
 
 -- (townStall) Builds `id` at once for the stall, when canGiveBuilt allows it; the caller has taken the coins.
-function BuildService.giveBuilt(player: Player, id: string): boolean
-	if not BuildService.canGiveBuilt(player, id) then
+function BuildService.giveBuilt(player: Player, id: string, anyOrder: boolean?): boolean
+	if not BuildService.canGiveBuilt(player, id, anyOrder) then
 		return false
 	end
 	local save = DataService.get(player) :: any

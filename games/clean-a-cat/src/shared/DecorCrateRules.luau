@@ -9,6 +9,9 @@
 -- (decorRoll, issue 4508; Derek 2026-12-25: "no animation for decor crate opening (like the rest of crates)") With
 -- that switch the server answers an open with OPENED(piece, pool), and the client plays the crates' own roll
 -- (UI/PetRoll) over the pieces the crate could give, then one prize pop up.
+-- (decorAny, issue 4522) With that switch a crate gives any piece not built yet, whatever the build order or the spa's
+-- level; without it only the next one the Build window offers, so a new spa's crate paid coins with no decor built.
+-- (decorRow, issue 4523) With that switch the Pets window's crates row counts held Decor Crates too.
 -- Pure, so tests/specs/DecorCrateRules.spec.luau covers it; DecorCrateService holds the remote.
 local RollRules = require(script.Parent:WaitForChild("RollRules"))
 local TownStallRules = require(script.Parent:WaitForChild("TownStallRules"))
@@ -21,6 +24,8 @@ DecorCrateRules.ATTRIBUTE = "DecorCrates" -- Player attribute: Decor Crates held
 DecorCrateRules.POOL_ATTRIBUTE = "DecorCratePool" -- Player attribute: the pieces still to get, ids joined by ","
 DecorCrateRules.REMOTE = "OpenDecorCrate" -- () client -> server
 DecorCrateRules.ROLL_FLAG = "decorRoll"
+DecorCrateRules.ANY_FLAG = "decorAny"
+DecorCrateRules.ROW_FLAG = "decorRow"
 DecorCrateRules.OPENED = "DecorCrateOpened" -- (piece, pool) server -> client
 DecorCrateRules.COINS = "coins" -- OPENED's piece when every decor was built and the crate paid REFUND
 DecorCrateRules.ROLL_TIER = 3 -- every landing the same (CrateFlowRules.burstAt): each piece has the same chance
@@ -37,6 +42,15 @@ function DecorCrateRules.clean(raw: unknown): number
 		return 0
 	end
 	return math.clamp(math.floor(raw), 0, DecorCrateRules.MAX)
+end
+
+-- (decorRow) What the Pets window's crates row counts: the pet crates held (`kind` and `count`) and `decor` Decor
+-- Crates. A pet crate keeps its own picture; KIND only when Decor Crates are all there is.
+function DecorCrateRules.withRow(kind: string?, count: number, decor: number): (string?, number)
+	if decor <= 0 then
+		return kind, count
+	end
+	return kind or DecorCrateRules.KIND, count + decor
 end
 
 -- Each piece's chance as words ("25%") for a pool of `n`, or "" with none.

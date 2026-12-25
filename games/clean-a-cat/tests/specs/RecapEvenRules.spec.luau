@@ -39,7 +39,9 @@ return function()
 				)
 			).to.equal(true)
 			expect(
-				RecapEvenRules.loneLeftOn(only("recapLoneLeft", "recapTidy", "recapMiddle", "recapCalm"))
+				RecapEvenRules.loneLeftOn(
+					only("recapLoneLeft", "recapTidy", "recapMiddle", "recapCalm")
+				)
 			).to.equal(false)
 			expect(RecapEvenRules.centreLines(true, false)).to.equal(true)
 			expect(RecapEvenRules.centreLines(true, true)).to.equal(false)
