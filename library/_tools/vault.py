@@ -408,7 +408,7 @@ def report(found: dict) -> str:
         out += [f"- PR {pr}: {reason}" for pr, reason in found["unmatched"]]
         out.append("")
     if found["calls"]:
-        out.append("**Owner's words not yet in the vault** (add a dated line to the preferences page if lasting):")
+        out.append("**Owner's words not yet in the vault** (if lasting: the rule on the preferences page, his words on the history page of the same name):")
         out += [f"- Issue {n} -> `{page}`: {quote}" for n, quote, page in found["calls"]]
         out.append("")
     if found["memory"]:
