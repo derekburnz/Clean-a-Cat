@@ -5,6 +5,9 @@
 -- (HUD/StarterAd); on a phone it stands with the offer tiles (HUD/OfferStack), clear of the jump button. While it is
 -- wanted the pack's ad and tile stay away, and StarterAd says when the spot may show (never in a wash, under a window
 -- or beside Suds's card). Nothing here opens anything or fires a remote.
+-- With the switch offerBeside (issue 4579) it stands left of the 2x money button on a phone and a tablet
+-- (HUD/OfferStack); on a phone in a small form, the two gifts one under the other, where the whole card but the X is the
+-- Join button.
 --   GroupTile.build(root)      the card, hidden
 --   GroupTile.set(view)        what to show, or nil for no tile
 --   GroupTile.on(handlers)     seen(): it came on screen; join() and no(): its two buttons
@@ -18,6 +21,8 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local FreeRewardRules = require(Shared:WaitForChild("FreeRewardRules"))
+local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+local OfferBesideRules = require(Shared:WaitForChild("OfferBesideRules"))
 
 local Arrive = require(script.Parent.Parent.Parent:WaitForChild("Effects"):WaitForChild("Arrive"))
 local Icons = require(script.Parent:WaitForChild("Icons"))
@@ -43,6 +48,18 @@ type Sizes = { width: number, title: number, picture: number }
 local FULL: Sizes = { width = 212, title = 30, picture = 64 }
 local SHORT: Sizes = { width = 224, title = 0, picture = 50 }
 
+-- (offerBeside, issue 4579) the phone's form beside the 2x money button, design px
+local TINY = table.freeze({
+	width = 136,
+	pad = 6,
+	column = 78, -- the gifts' column, left of the X
+	picture = 36, -- its word is right under it: on it, it hid the coin's "x2"
+	join = 38, -- the green part; the tap is the whole card
+	words = 19,
+	dot = 30,
+	out = 5, -- the X's tap reaches this far past the card's right edge
+})
+
 type Piece = { box: Frame, picture: Frame, word: TextLabel }
 type Parts = {
 	root: GuiObject,
@@ -51,7 +68,11 @@ type Parts = {
 	title: TextLabel,
 	pieces: { Piece },
 	join: TextButton,
+	face: Frame, -- the green part of the Join button
+	friends: Frame, -- its picture, in the usual form
+	says: TextLabel,
 	close: TextButton,
+	dot: Frame,
 }
 
 local parts: Parts? = nil
@@ -77,20 +98,12 @@ local function tapSize(least: number, scale: number): number
 	return math.max(least, math.ceil(TAP / scale))
 end
 
-local function redraw()
-	local p = parts
-	if p == nil then
-		return
-	end
-	local shown = view ~= nil and room
-	local scale, short = Kit.screenScale()
-	OfferStack.guest(shown and short)
-	p.card.Visible = shown
-	local v = view
-	if not shown or v == nil then
-		return
-	end
-	local s = if short then SHORT else FULL
+local function besideOn(short: boolean): boolean
+	return OfferBesideRules.on(LiveFlags.isOn, short, UserInputService.TouchEnabled)
+end
+
+-- Lays the card out in its usual form (FULL or SHORT); returns its height.
+local function layUsual(p: Parts, s: Sizes, scale: number, short: boolean): number
 	local close = tapSize(40, scale)
 	local join = tapSize(46, scale)
 	local y = PAD
@@ -101,17 +114,80 @@ local function redraw()
 	-- on a phone the pictures share their line with the X
 	local across = s.width - PAD * 2 - (if short then close - PAD else 0)
 	for index, piece in p.pieces do
+		piece.box.Parent = p.card
 		piece.box.Position = UDim2.fromOffset(PAD + (index - 1) * across / #p.pieces, y)
 		piece.box.Size = UDim2.fromOffset(across / #p.pieces, s.picture + WORDS + 3)
 		piece.picture.Size = UDim2.fromOffset(s.picture, s.picture)
+		piece.word.TextSize = WORDS
 		piece.word.Size = UDim2.new(1, 0, 0, WORDS + 3)
 	end
 	y += s.picture + WORDS + 3 + 6
 	p.join.Position = UDim2.fromOffset(PAD, y)
 	p.join.Size = UDim2.fromOffset(s.width - PAD * 2, join)
+	p.face.Position = UDim2.fromOffset(0, 0)
+	p.face.Size = UDim2.fromScale(1, 1)
+	p.friends.Visible = true
+	p.says.TextSize = 24
+	p.says.Position = UDim2.fromOffset(42, 0)
+	p.says.Size = UDim2.new(1, -48, 1, 0)
 	y += join + PAD
+	p.close.Position = UDim2.fromScale(1, 0)
+	p.dot.Position = UDim2.new(1, -8, 0, 8)
 	p.close.Size = UDim2.fromOffset(close, close)
 	p.card.Size = UDim2.fromOffset(s.width, y)
+	return y
+end
+
+-- (offerBeside) Lays the card out in the TINY form; returns its height.
+local function layTiny(p: Parts, scale: number): number
+	local t = TINY
+	p.title.Visible = false
+	local y = t.pad
+	for _, piece in p.pieces do
+		piece.box.Parent = p.join
+		piece.box.Position = UDim2.fromOffset(t.pad, y)
+		piece.box.Size = UDim2.fromOffset(t.column, t.picture + t.words)
+		piece.picture.Size = UDim2.fromOffset(t.picture, t.picture)
+		piece.word.TextSize = Kit.keepText(t.words)
+		piece.word.Size = UDim2.new(1, 0, 0, t.words)
+		y += t.picture + t.words
+	end
+	y += 3
+	local height = y + t.join + t.pad
+	p.join.Position = UDim2.fromOffset(0, 0)
+	p.join.Size = UDim2.fromOffset(t.width, height)
+	p.face.Position = UDim2.fromOffset(t.pad, y)
+	p.face.Size = UDim2.fromOffset(t.width - t.pad * 2, t.join)
+	p.friends.Visible = false -- the gifts' pictures are inside the button here
+	p.says.TextSize = Kit.keepText(t.words) -- no room to grow with Roblox's larger text sizes
+	p.says.Position = UDim2.fromOffset(0, 0)
+	p.says.Size = UDim2.fromScale(1, 1)
+	local close = tapSize(40, scale)
+	p.close.Position = UDim2.new(1, t.out, 0, -t.out)
+	p.close.Size = UDim2.fromOffset(close, close)
+	p.dot.Position = UDim2.new(1, -t.out - 5, 0, t.out + 5)
+	p.card.Size = UDim2.fromOffset(t.width, height)
+	return height
+end
+
+local function redraw()
+	local p = parts
+	if p == nil then
+		return
+	end
+	local shown = view ~= nil and room
+	local scale, short = Kit.screenScale()
+	local beside = besideOn(short)
+	local stacked = short or beside
+	OfferStack.guest(shown and stacked)
+	p.card.Visible = shown
+	local v = view
+	if not shown or v == nil then
+		return
+	end
+	local y = if beside and short
+		then layTiny(p, scale)
+		else layUsual(p, if short then SHORT else FULL, scale, short)
 
 	local crates = v.crates or 1
 	p.pieces[1].word.Text = if crates > 1
@@ -122,7 +198,7 @@ local function redraw()
 	p.pieces[2].word.Text = if v.boost then "15 min" else `+{FreeRewardRules.LIKE_COINS}`
 
 	local stack = OfferStack.holder()
-	if short and stack then
+	if stacked and stack then
 		p.scale.Scale = 1 -- the stack carries the screen's scale
 		p.card.Parent = stack
 		OfferStack.place()
@@ -219,29 +295,30 @@ function GroupTile.build(root: GuiObject)
 	local join = Instance.new("TextButton")
 	join.Name = "Join"
 	join.Text = ""
-	join.AutoButtonColor = true
-	join.BackgroundColor3 = Kit.WHITE
+	join.AutoButtonColor = false
+	join.BackgroundTransparency = 1
 	join:SetAttribute("Says", "Join our group for a free gift")
-	Kit.corner(join, UDim.new(0, 14))
-	Kit.stroke(join, 3).ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	local face = Instance.new("Frame")
+	face.Name = "Face"
+	face.BackgroundColor3 = Kit.WHITE
+	Kit.corner(face, UDim.new(0, 14))
+	Kit.stroke(face, 3).ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 	local tint = Instance.new("UIGradient")
 	tint.Rotation = 90
 	tint.Color = ColorSequence.new(GREEN_TOP, GREEN_BOTTOM)
-	tint.Parent = join
+	tint.Parent = face
+	face.Parent = join
 	local friends = Instance.new("Frame")
 	friends.Name = "Friends"
 	friends.BackgroundTransparency = 1
 	friends.AnchorPoint = Vector2.new(0, 0.5)
 	friends.Position = UDim2.new(0, 8, 0.5, 0)
 	friends.Size = UDim2.fromOffset(34, 34)
-	friends.Parent = join
+	friends.Parent = face
 	Icons.draw("Friends", friends)
-	local says = Kit.outlined("Word", join)
+	local says = Kit.outlined("Word", face)
 	says.Text = "Join group"
-	says.TextSize = 24
 	says.TextXAlignment = Enum.TextXAlignment.Center
-	says.Position = UDim2.fromOffset(42, 0)
-	says.Size = UDim2.new(1, -48, 1, 0)
 	join.Parent = card
 	Motion.press(join)
 
@@ -251,12 +328,10 @@ function GroupTile.build(root: GuiObject)
 	close.AutoButtonColor = false
 	close.BackgroundTransparency = 1
 	close.AnchorPoint = Vector2.new(1, 0)
-	close.Position = UDim2.fromScale(1, 0)
 	close:SetAttribute("Says", "No thanks")
 	local dot = Instance.new("Frame")
 	dot.Name = "Dot"
 	dot.AnchorPoint = Vector2.new(1, 0)
-	dot.Position = UDim2.new(1, -8, 0, 8)
 	dot.Size = UDim2.fromOffset(30, 30)
 	dot.BackgroundColor3 = RED
 	Kit.corner(dot, UDim.new(0.5, 0))
@@ -287,9 +362,15 @@ function GroupTile.build(root: GuiObject)
 		title = title,
 		pieces = pieces,
 		join = join,
+		face = face,
+		friends = friends,
+		says = says,
 		close = close,
+		dot = dot,
 	}
 	QuestTracker.onChanged(redraw)
+	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. OfferBesideRules.FLAG)
+		:Connect(redraw)
 	local camera = Workspace.CurrentCamera
 	if camera then
 		camera:GetPropertyChangedSignal("ViewportSize"):Connect(redraw)

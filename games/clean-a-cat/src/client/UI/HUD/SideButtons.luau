@@ -29,6 +29,8 @@ local HudStagedRules =
 	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("HudStagedRules"))
 local LiveFlags = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LiveFlags"))
 local PawLess = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("PawLess"))
+local OfferBesideRules =
+	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("OfferBesideRules"))
 local PhoneMenuRules =
 	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("PhoneMenuRules"))
 local QuickFitViewRules =
@@ -654,7 +656,16 @@ local function phoneMenuOn(): boolean
 	return short and LiveFlags.isOn(PhoneMenuRules.FLAG)
 end
 
+-- (offerBeside, issue 4579) the Starter Pack button stands left of the 2x money button, on a tablet too
+local function besideOffers(): boolean
+	local _, short = Kit.screenScale()
+	return OfferBesideRules.on(LiveFlags.isOn, short, UserInputService.TouchEnabled)
+end
+
 local function phoneOffer(window: string): boolean
+	if window == "Starter" and besideOffers() then
+		return starterTiled()
+	end
 	return PhoneMenuRules.offer(phoneMenuOn(), true, window, starterTiled())
 end
 
@@ -811,6 +822,7 @@ function SideButtons.onChanged(fn: () -> ())
 	local names = {
 		StarterViewRules.TILE_FLAG, -- (starterTile) a flip moves the offer between the ad and the quick menu
 		BoostBesideRules.FLAG, -- (boostBeside) a flip moves the coin boost button to or from the coin pill
+		OfferBesideRules.FLAG, -- (offerBeside) a flip moves the Starter Pack to or from the 2x money's left
 		PhoneMenuRules.FLAG, -- (phoneMenu) a flip moves the offers between the quick menu and the right side
 		HUD_FLAG,
 		TIDY_FLAG,
@@ -1227,7 +1239,13 @@ local function redrawQuick(r: Frame, scale: UIScale, screenScale: number, short:
 			and (quickFlag == nil or LiveFlags.isOn(quickFlag))
 		entry.button.Visible = on
 		if at == "offer" and offers then
-			dress(entry, "bare", size)
+			dress(
+				entry,
+				"bare",
+				if short
+					then size
+					else SettingsRules.quickSize(BoostBesideRules.SIZE, hudSize, screenScale) -- (offerBeside)
+			)
 			if entry.button.Parent ~= offers then
 				entry.button.Parent = offers
 			end
@@ -1302,11 +1320,14 @@ local function redrawQuick(r: Frame, scale: UIScale, screenScale: number, short:
 	local declutter = LiveFlags.isOn(DECLUTTER_FLAG)
 	local wider = if declutter then DECLUTTER.wider else CAPTION_WIDER
 	local clear = if declutter then DECLUTTER.clear else QUICK_CAPTION_CLEAR
+	local offersLeft = OfferStack.left() -- (offerBeside) nil unless they stand beside the 2x money
+	local lastHang = 14 -- design px the last button's word may reach past its picture
 	-- Sets each line's gap for the buttons it holds now, `per` to a line; returns the widest line in design px.
 	local unify = short and LiveFlags.isOn(PhoneMenuRules.FLAG)
 	local function spreadLines(per: number): number
 		local widest = 0
 		local gaps: { number } = {}
+		local least = base -- (offerBeside) the smallest gap that keeps the words apart
 		for index, line in lines do
 			line.Visible = count > (index - 1) * per
 			local row: { { width: number, size: number, order: number } } = {}
@@ -1343,6 +1364,11 @@ local function redrawQuick(r: Frame, scale: UIScale, screenScale: number, short:
 				local left, right = row[i - 1], row[i]
 				local need = (left.width + right.width) / 2 + clear - (left.size + right.size) / 2
 				gap = math.max(gap, math.ceil(need))
+				local tight = (left.width + right.width) / 2 / wider * OfferBesideRules.WIDER
+				least = math.max(
+					least,
+					math.ceil(tight + OfferBesideRules.CLEAR - (left.size + right.size) / 2)
+				)
 			end
 			gaps[index] = gap
 		end
@@ -1350,6 +1376,13 @@ local function redrawQuick(r: Frame, scale: UIScale, screenScale: number, short:
 		local shared = PhoneMenuRules.lineGap(gaps, base)
 		for index, line in lines do
 			local gap = if unify then shared else gaps[index] or base
+			if offersLeft and index == 1 and count <= per then
+				-- (offerBeside) the one line of a Galaxy A06 closes up to leave the offers their place
+				local room = (offersLeft - OfferBesideRules.MENU_CLEAR - r.AbsolutePosition.X)
+						/ screenScale
+					- lastHang
+				gap = OfferBesideRules.lineGap(gap, least, room, count, size)
+			end
 			local list = line:FindFirstChildOfClass("UIListLayout") :: UIListLayout?
 			if list then
 				list.Padding = UDim.new(0, gap)
@@ -1421,8 +1454,9 @@ local function redrawQuick(r: Frame, scale: UIScale, screenScale: number, short:
 		end
 		offerGap = math.max(base, math.ceil((wide(a) + wide(b)) / 2 + clear - size))
 	end
-	OfferStack.layout(screenScale, offerGap, offerCount > 0 and not aside and not picturesHeld())
 	BoostSpot.layout(screenScale, spotOn and not aside and not picturesHeld())
+	-- after it: (offerBeside) they stand beside it
+	OfferStack.layout(screenScale, offerGap, offerCount > 0 and not aside and not picturesHeld())
 	if r.Visible then
 		for window, button in pending do
 			pending[window] = nil
@@ -2287,6 +2321,7 @@ function SideButtons.build(root: Instance, open: (window: string) -> ())
 		:Connect(noteUnwashed)
 	noteUnwashed()
 	SideButtons.onChanged(redraw)
+	OfferStack.onMoved(redraw) -- (offerBeside) the menu's one line leaves the offers their place
 	PictureReady.onChanged(function() -- (hudReady) the pictures are in, or the wait is over
 		for _, look in covers do
 			look()

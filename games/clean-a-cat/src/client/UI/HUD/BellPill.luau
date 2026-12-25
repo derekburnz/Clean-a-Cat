@@ -42,6 +42,7 @@ local LiveFlags = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild(
 local RoundFill = require(script.Parent.Parent:WaitForChild("RoundFill"))
 
 local BoostSpot = require(script.Parent:WaitForChild("BoostSpot"))
+local OfferStack = require(script.Parent:WaitForChild("OfferStack"))
 local Icons = require(script.Parent:WaitForChild("Icons"))
 local Kit = require(script.Parent.Parent:WaitForChild("Kit"))
 local QuestTracker = require(script.Parent:WaitForChild("QuestTracker"))
@@ -133,6 +134,13 @@ local function placeBeside(chip: Frame, pill: Frame)
 	local at = pill.AbsolutePosition - holder.AbsolutePosition
 	local middle = pill.AbsoluteSize.Y / 2
 	local left, _, right, bottom = BoostSpot.box()
+	-- (offerBeside, issue 4579) the Starter Pack or the group tile stands left of it: the pop steps past that too
+	local offerLeft, _, offerRight, offerBottom = OfferStack.box()
+	if offerLeft then
+		left = offerLeft
+		right = math.max(right, offerRight)
+		bottom = math.max(bottom, offerBottom)
+	end
 	if left then
 		local edge = left
 		local menu = holder:FindFirstChild("SideButtons")
