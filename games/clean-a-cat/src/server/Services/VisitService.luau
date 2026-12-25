@@ -14,6 +14,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local FriendViewRules = require(Shared:WaitForChild("FriendViewRules"))
 local Guard = require(Shared:WaitForChild("Guard"))
+local HotelRules = require(Shared:WaitForChild("HotelRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local SaveSchema = require(Shared:WaitForChild("SaveSchema"))
 local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
@@ -131,6 +132,8 @@ local function keepOut()
 	if not visitingOn() then
 		return
 	end
+	-- (switch closedAll, issue 4410) the whole walk-in room is closed, and the hotel behind it
+	local room = LiveFlags.isOn(VisitRules.CLOSED_FLAG) and SpaLayout.inside()
 	for _, owner in Players:GetPlayers() do
 		local save = DataService.get(owner)
 		local slot = SpaLayout.slotOf(owner)
@@ -138,6 +141,7 @@ local function keepOut()
 			continue
 		end
 		local pivot = SpaLayout.slotFrame(slot)
+		local hotel = HotelRules.open(save.stations, save.expansionUnlocked == true)
 		for _, visitor in Players:GetPlayers() do
 			if visitor == owner then
 				continue
@@ -148,7 +152,7 @@ local function keepOut()
 				continue
 			end
 			local at = pivot:PointToObjectSpace((root :: BasePart).Position)
-			if not VisitRules.inside(at) then
+			if not VisitRules.inside(at, room, hotel) then
 				continue
 			end
 			local out = pivot * CFrame.new(VisitRules.OUTSIDE); -- facing the street, away from the closed door

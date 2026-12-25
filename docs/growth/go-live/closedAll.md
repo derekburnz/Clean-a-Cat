@@ -1,0 +1,1 @@
+- `closedAll` (issue 4410): with "Visitors can come in" off, another player is put outside from anywhere in the spa and its Cat Hotel, not only from the middle of the room. Needs `visiting`. Server only, no upload or remote. Check on dev with two players: turn visitors off, the second player walks to the tub, the back wall and the hotel. May go on with the next live push.
