@@ -1,32 +1,23 @@
 ---
 name: later
-description: Work parked for later. Derek 2026-12-09: keep "do later" info in files, resolve threads, don't leave idle threads or issues as reminders.
+description: Work parked for later, open items only. Derek 2026-12-09: keep "do later" info in files, never idle threads or issues.
 ---
-- Badges (issue 2146 closed by Derek's call 2026-12-09): all 10 dev badges made 2026-12-10 (PR 2700, owner key; group key lacks badge scope). Derek OK'd live badges 2026-12-12: 10 at most, high quality, no bloat.
-- 1798 page video re-record: queued for the next Sync Studio batch.
-- 2637 Snow Crate: spec PR 2675 done 2026-12-09 (Derek "get them done"); ships with the event behind snowCrate. Build issues 2672 model (first), 2673 gameplay, 2674 ui.
-- 2058 private servers: on in live at 10 Robux, Plus free. Issue still lists a plot check and go-live line; close it with a thread.
-- Snow Crate: the 4-per-event bell purchase count never resets (PR 2678). Add a reset before the next winter event.
-- Page video: Derek 2026-12-09 said recut-1 (from 12-09 takes) is much worse than the previous cut. Keep the previous video; do not use recut-1. Any future retake needs a pale cat, clear mud and real scrub strokes, compared side by side with the old cut first.
-- 2026-12-10 done on live: CatPass1 ticket picture, asset-permissions grant, codes CLEANCAT/BUBBLES + description. Page video: Derek wants new cinematic drafts (4+), video thread on his PC.
-- Research picks (issue 2779, work/2779-next-fixes/picks.md), Derek 2026-12-10: funnel drop fix AFTER ads start; hand-drawn thumbnail = an ad creative type to test; share link in Buffer posts when socials start. Not now: live events Bubble Rush, weekly update day, Spa Stars rebirth.
-- 2026-12-10 Derek: Second Builder and Extra Worker sale price 149 -> 99 Robux (dev and live done; regular 299 crossed out). Helper row: Jo, Sam, player tub, Lou (paid). Sun Deck removed from game. Page video files now in shared work/1798-page-video/current/.
-- Live switch deadlines (PRs 2973, 2974, 2026-12-12): adventTwoDays on live before Dec 24 7 PM ET; presentsAtEnd on live before Jan 4 00:00 UTC; keepPaidItems stays on for good once all live servers run it. Needs Derek's live OK.
-- Derek 2026-12-12 8:55 PM ET (msg cmsg_012Wcs1UsGoT13CTXegMhimgCd9daYqhDpcUPN7hds9A1s): after the QA issues are done (text size 2982/2980, live badges), push everything to live, switches included (adventTwoDays, presentsAtEnd, keepPaidItems etc). Attach that msg to the live push thread.
-- Live badges: all 10 made (PR 2986 + PR 3099, 2026-12-13). Players earn them after the next live push.
-- Page video reshoot (Derek 2026-12-12 9:10 PM ET, OK for Studio takes): after hotel pathing/beds fix, text letter-hole fix and Studio QA test finish and reach dev, start one PC Studio take thread for work/1798-page-video/reshoot-list.md, then the video thread cuts it and posts numbered.
-- Derek 2026-12-12: Fable OK for useful checks/QA work when burning spare usage before a reset.
-- Derek 2026-12-12 9:42 PM ET: overnight, PC and Studio are free to use (controller emulator OK); finish and clear all issues, make assumptions, then the live push per his 8:55 PM ask.
-- Launch sale end (issue 3062, PR 3065): switch saleEnds, sale ends 2027-01-04 00:00 UTC. Live switch needs Derek's OK; on Jan 4 run store-setup regular prices on dev, then live with his OK.
-- Live notifications done 2026-12-15: key + strings made on live (PR 3206), bellReal and notifyReal on in live (Derek yes). notifyAskTrue, codesTabFirst still off on live.
-- Live is v95 (main 8df3043). Next live push is issue 3254 (open, handoff comment lists steps, switch list and holds). Derek 2026-12-16 7:52 AM ET OK'd "push all to live" freely (no ads yet), then 9:38 AM ET: finish all open issues first, then one push; live can wait. Nothing published on 12-16. adventTwoDays, presentsAtEnd, keepPaidItems already on in live. Trap: a gate scene that passes alone can fail in a full run on state an earlier scene left (HudStarterFloatOwned leaves Pass_DoubleCoins, issue 3291); check other threads' open PRs before fixing a red full check.
-- Competitor ad breakdown (issue 3268, 2026-12-16): method saved as growth playbook competitor-ad-breakdown.md. When Derek is about to start ads or a new video round, file a growth issue to run it (needs Chrome on the PC).
-- Doubled wash step words (issue 3226, closed 2026-12-16 unconfirmed): fix stepLineRow (PR 3230) is a guess, never seen on a real phone. At Derek's next phone look on dev ask if Scrub!, Foam! read as one clean word; if still doubled, reopen 3226 and look at the letter-hole plugs (inkPlugs) on that label.
-- 2026-12-16: issue 3351 (Pets off screen with many pets) waits for windowSteady PR (issues 3280/3322) to merge; then start a ui thread. Bells intro thread (issue not filed yet) and event notification ask thread were blocked by the session limit; restart them when slots free.
-- Derek 2026-12-16 10:33 AM ET: done adding fixes for now. Work all open issues and PRs to done, then tell him "all caught up" so he can do quick checks on dev. Live push (issue 3254) after that.
-- 2026-12-16 10:34: hotel expeditions thread (spec in hotel-expeditions.md) also blocked by session limit; nudge it and the bells thread to retry as other threads finish.
-- Also blocked by session limit 10:34: Mocha slim (thread "Slim down the Mocha cat model", no issue yet), PR 3332 preferences needs main merged. Nudge them as slots free.
-- Open follow-up issues needing threads (2026-12-16): 3381 (re-render 108 level 4 card pictures after PR 3408), 3399 (sitting Jade loose pieces), 3402 (Snow Globe odds heading outline), 3351 (Pets off screen, after windowSteady).
-- From PR 3404 (foam), bugs not filed yet: heart shaped hidden marks never use their coat decal (wrong key); wash screen misses world labels that turn on mid wash. File and fix.
-- Live push add-on: run notify-key on live for event_next (Derek's go words at push), fill live slot in NotifyRules.EVENT_MESSAGE_IDS, then eventAsk and eventNotify can go on in live.
-- 2026-12-21: Roblox approved the store video appeal (video quality review); it will show on the game page. No further action.
+Trimmed 2026-12-22 (issue 4073): only items still open. Done items were dropped (badges, live push 3254, private servers 2058, issues 3351 3381 3399 3402, event notification 4028, session limit restarts of 2026-12-16). The full old page is in the repo copy's git history (library/memory/later.md).
+
+## With a date
+- Launch sale end (issue 3062, PR 3065): switch saleEnds, sale ends 2027-01-04 00:00 UTC. On Jan 4 run store-setup regular prices on dev, then live. Sale prices now: Second Builder and Extra Worker 99 Robux (regular 299 crossed out), Derek 2026-12-10.
+- Snow Crate: the 4 per event bell purchase count never resets (PR 2678). Add a reset before the next winter event.
+- Roblox pre-roll ads join fix: see preroll-ads (deadline Feb 15 2027).
+
+## When something else starts
+- When ads start (Derek 2026-12-10, research picks of issue 2779): do the funnel drop fix after ads start; test a hand-drawn thumbnail as an ad creative; file a growth issue to run the competitor ad breakdown first (playbook competitor-ad-breakdown.md, needs Chrome on the PC, issue 3268).
+- When socials start: share link in Buffer posts.
+- Not now (Derek 2026-12-10): live events Bubble Rush, weekly update day, Spa Stars rebirth.
+- Page video: Roblox approved the store video appeal on 2026-12-21, it shows on the game page, nothing to do. Any future retake needs a pale cat, clear mud and real scrub strokes, compared side by side with the old cut first (Derek 2026-12-09). Steps and state: page-video.
+
+## Ask or check at the next chance
+- Doubled wash step words (issue 3226, closed 2026-12-16 unconfirmed): the fix stepLineRow (PR 3230) is a guess, never seen on a real phone. At Derek's next phone look on dev ask if Scrub! and Foam! read as one clean word; if still doubled, reopen and look at the letter-hole plugs (inkPlugs) on that label.
+- From PR 3404 (foam), bugs never filed: heart shaped hidden marks never use their coat decal (wrong key); the wash screen misses world labels that turn on mid wash. Check they still happen, then file.
+- notifyAskTrue and codesTabFirst were off on live on 2026-12-15; check the newest live push note before assuming.
+- decorOwned (PR 3847): unbought coin wallpapers sit in a last "Shop" tab (the thread's pick; the other choice was the Market or Shop).
+- Trap kept from the old page: a gate scene that passes alone can fail in a full run on state an earlier scene left (issue 3291); check other threads' open PRs before fixing a red full check.

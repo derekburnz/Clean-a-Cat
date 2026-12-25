@@ -1,0 +1,11 @@
+---
+name: story-voice
+description: The "in this world" trend voice for story videos (issue 4160): finds, samples, recipe
+---
+- Derek 2026-12-23 8:13 PM ET, on the Kokoro am_adam +4 semitones story voice: "the voice still sounds like a little reverbed and not proper english talking". Then: "do a deep dive on how to get the "in this world" roblox trend voice for free and get it and send me samples to check here make sure the sentences still sound spoken naturually and not robotic".
+- Issue 4160, PR 4162. Full notes in the repo: library/areas/growth/trend-voice-2026-12-23.md. Script: library/areas/growth/videos/engine/voice6.py (same input and output as voice5.py).
+- Samples sent 2026-12-23 evening, shared folder work/4160-trend-voice/samples/ (7 mp3, same 14 Comet and Ember lines, voice only, -20 LUFS). Our pick was 4-michael. DEREK'S PICK, 2026-12-23 9:37 PM ET: "number 2 adam clean for voice". So every story uses `voice6.py --voice am_adam --semis 3 --pace 1.17`, no compressor on the voice in the mix. 9:38 PM: "use that from now on savw to files wherever needed". Saved in the repo by PR 4211: vault game-and-store (Story video voice), voice6.py defaults, playbook, story-kit README. Recipe sent to the video thread the same minute to re-voice Ember (Dec 28) and Comet (Dec 29).
+- Finds: no creator has confirmed the trend voice; guides (all by tool sellers) say ElevenLabs Adam played about 1.3x faster like a tape. ElevenLabs free plan has no commercial license, and Derek said no ElevenLabs (2026-11-24).
+- No echo effect exists in our voice, mix or video file. Likely causes fixed in voice6.py: espeak sounds instead of misaki, am_adam being Kokoro's weakest American male voice, 300 words a minute inside a line, the mix compressor on the voice (leave it off the voice).
+- Cloud setup traps: misaki needs Python 3.12 (uv venv --python 3.12) and spacy-curated-transformers uninstalled; Kokoro and Supertonic files come from GitHub releases (huggingface is blocked). Supertonic male voices 4 and 8 misread "spa froze".
+- A machine cannot rank naturalness: whisper reads every sample, today's too, with no wrong word, and DNSMOS scores are within 0.2. Only Derek's ear decides. Installing a scorer straight from a GitHub repo (torch.hub, pip git+) is blocked in the cloud; torchmetrics DNSMOS from PyPI works.

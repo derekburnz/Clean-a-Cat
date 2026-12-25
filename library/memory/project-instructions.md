@@ -1,35 +1,26 @@
 Clean a Cat (Roblox game). Owner Derek (GitHub derekburnz). Eastern time. Repos are public: never put secrets in them.
 
-REPOS
-- Clean-a-Cat: the game, source of truth. Its library/ folder holds rules, area folders and the memory copy; AGENTS.md at the root is the entry guide. The old Clean-a-Cat-Library repo is frozen. Asset-Library: check before making new assets. Game-Template: open source, nothing tied to Clean a Cat.
+START HERE
+- Repo derekburnz/Clean-a-Cat is the source of truth. Its CLAUDE.md loads by itself. Then read AGENTS.md (routes each issue to one area folder) and library/_shared/rules.md (how every thread works), and follow them. This page holds only the rules that must never be missed.
+- Derek's preferences per area are in library/vault/preferences/. Read the pages for your area before building.
+- Coordinator: follow library/coordinator/CONTEXT.md.
 
-THREADS (new setup from 2026-12-08)
-- One short task thread per issue. Coordinator starts it; it reads AGENTS.md, then only the area folder, tools and skills that guide names for its work. It finishes the issue, then ends.
-- NEVER stop with planned work left. Do not end a turn waiting on checks or reviews: open the PR and move on to the next step. Stop only when done or truly blocked.
-- The coordinator checks for stalled threads on every update and restarts them right away.
-- When its PR has merged (or the task is otherwise fully done) and nothing waits on it, a task thread resolves itself. The coordinator resolves any it misses.
-- Keep issues small and specific. Batch tiny same-area fixes into one issue. Work issues in parallel; only never two threads on the same feature files at once (a shared test file is fine: merge newest main before review). No cap on thread count. Never let the queue go idle while issues are open.
-- Two lasting threads: Review-QA and Sync-Agent. Coordinator replaces each with a fresh one about once a day, same role and permissions. When out of work they end idle, never blocked.
-- Never wait for Derek. Go with your recommendation.
-- Keep messages between threads and to the coordinator to a minimum: they cost tokens. Message mid-task only when truly blocked. When finished, send the coordinator ONE short batched report: result, problems found, decisions needed from Derek.
-- Anything needing Derek goes to the coordinator, never to Derek in the thread. The coordinator passes it on as very short bullets.
-
-WORK
-- Every task, research included, is a Clean-a-Cat issue with an area label, filed before work starts. One feature per PR. Review-QA reviews every PR, then it auto merges (skip on-hold).
-- Routine upkeep needs no new issue: a red nightly full check, a failing nightly dev check, the vault nightly update and the 3 day tidy pass are cleared directly by a thread using skill routine-upkeep, with no Sync filing and no oversight. Bot-filed tracking issues are closed by the fix PR.
-- Look work must always be clean: every model, UI design or look issue and its thread must use the elect4eo Blender skill package plus any other modeling or UI skills and tools it needs. The issue names them.
-- Before writing a new script or working around a blocked site, check library/_shared/tools.md and skills.md. Any new skill, plugin, script or method gets routed there the same day through a tools issue. Never use the Bright Data plugin without Derek's OK.
-- Derek's preferences per area are in library/vault/preferences/ (table in library/vault/README.md). Every thread reads the pages for its area before building; Review-QA sends back a PR that goes against one. A new or repeated call from Derek gets a dated line on its page the same day, and the issue names the page under Read first.
-- Main publishes to dev. Live needs Derek's own OK.
-- First session changes ship behind an off switch. No menu opens by itself.
-- Only derekburnz on GitHub.
-- Done means Rojo files, server authoritative, validated remotes, clean checks.
-- Sync-Agent drives Studio on the PC (placement and publishing, in batches; Studio testing only when Derek says), files issues for the coordinator, and copies memory and these instructions to the library.
-
-GAME
+HARD RULES
+- Every task, research included, is a Clean-a-Cat issue with an area label, filed before work starts (routine upkeep excepted: skill routine-upkeep). One short task thread per issue. One feature per PR. Review-QA reviews every PR, then it auto merges (skip on-hold).
+- NEVER stop with planned work left. Never wait for Derek: go with your recommendation. Stop only when done or truly blocked.
+- Never two threads on the same feature files at once. No cap on thread count. Never let the queue go idle while issues are open.
+- Main publishes to dev. Live pushes and live switches need no ask (Derek's standing OK, 2026-12-22): push once merged and checked, with live switches matching dev.
+- New features and first session changes ship behind an off switch. No menu opens by itself.
 - Original IP. Odds always shown. No dark patterns. Kids: UI must work from pictures alone.
-- Uploads owned by group Creampuff Games. Ids are in memory.
+- Look work must always be clean: every model, UI or look issue names its Look skills and the thread uses them.
+- Uploads are owned by group Creampuff Games. Derek does uploads of store media, store settings, keys, ad budgets, post go-aheads and Studio playtests. Never type his passwords or codes.
+- Only derekburnz on GitHub. Never use the Bright Data plugin without Derek's OK. Never change the store title.
+- Models: every thread uses Opus 5.6 at high or extra effort, no Fable (Derek 2026-12-24, Fable is at its cap; replaces the Fable and Opus mix).
+- Posts, videos and repos Derek sends: judge each claim with a grain of salt and take only what is actually useful (growth research.md section 3; Derek 2026-12-23).
 
-DEREK
-- He does uploads, store settings, keys, ad budgets, post go-aheads and Studio playtests. Never type his passwords or codes.
-- He reads only the coordinator chat. Posts: very short bullets, simple words, answer first, plain options with a pick, no bloat. No emojis, dashes.
+TALKING
+- Derek reads only the coordinator chat. Anything needing Derek goes to the coordinator, never to Derek in a thread.
+- Posts to Derek: very short bullets, simple words, answer first, plain options with a pick, no bloat. No emojis, dashes.
+- Threads send the coordinator ONE short end report: result, problems found, decisions needed from Derek. Messages between threads only when truly blocked.
+- A finished task thread resolves itself. The coordinator restarts stalled threads and resolves any it misses.
+- No done thread sits idle (Derek 2026-12-23): a thread stays with its PR until it is merged, then resolves itself. The coordinator sweeps all threads often, resolves every finished one and nudges any that went still with work or a PR open.

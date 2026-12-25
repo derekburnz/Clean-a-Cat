@@ -1,0 +1,12 @@
+---
+name: pets-list-still
+description: Pets list 1 to 3 px wobble while the window pops in (issue 3868, PR 3869): causes, fix, trace method
+---
+- Not "rounding to allow for": three wrong readings in UI/Window keepOnScreen. (1) tabsAbove ceil'd a size over the pop (8.0000001 gave 9): use WIDE_NOISE. (2) tabFill's spare counted room windowBig already gave the list as held, so the fill crept up per redraw until FILL_BURST stopped it at 282, 283, 285 or 293: heldBare measures the list as drawn. (3) the window is placed before its tab row is built, so frame one kept no room for it: Window.tabsComing, set from WindowTabs.overhang.
+- Fixed inside windowSteady, no new switch. After: 292 px on every open, 24 of 24 (was 17 of 24).
+- Trap: heldBare must count only a GROWN list, not one trimmed to the room: the first version did both and the Advent card ran 11 px past the bottom at smallphonedev, seen only when TabFillGifts and TabFillDaily ran before TabFillAdvent.
+- Method: log each pass (pop, held height, fill, spare, every setHeight) into a _G table from the source, print it from a probe scene with task.spawn(error); 6 opens repeat the same states as 24. Four probes at once on a 4 core cloud box take about 65 s each.
+- Fourth read of the same kind (issue 4261, PR 4264, merged 2026-12-24 4:45 AM ET as 46182d23): windowBig's `floor` of the room around the card. On the phone size the room is exactly 2 design px; under the pop it read 1.9999999, floored to 1, under the least step, so the list grew a frame late (248 then 250). Fix: `+ WIDE_NOISE` in that floor. It blocked the full check on main. Passed after other scenes because the window's book (keepAgain) restores the height only when the width asked is the same; a first open after Window.forget() asks 1000 then 1061. The fill's two floors a few lines down were left alone (no failing case).
+- Trace trick: gate error text is cut near 900 characters and newlines become " | ". Send the trace as 600 character chunks with task.spawn(error, "PROBE001 [" .. chunk .. "]"), lines joined by "~". A probe folder with only one scene file can pass where the real folder fails: copy the whole uigate-scenes folder.
+- Cloud box memory: 18 sizes of --scene at once got killed and left a child running (kill it by pid). Run three plain sizes or two dev sizes at a time.
+- 64 window scenes at all 18 sizes took 56 min in a cloud thread; the dev sizes are nearly all of it.

@@ -1,0 +1,13 @@
+---
+name: join-fast
+description: Slow join: 20 s menu button wait and long loading screen (issue 3997, joinFast): causes, fix, traps
+---
+- Derek 2026-12-22 5:08 PM ET: "gotta make the loading screen faster somehow it takes forever", "ui menus take like 20 seconds to start popping up on load", "if clicking skip screens and ui still takes like 20s+ to load fix asap".
+- Cause 1 (timed in the UI gate: first menu button 20.1 s after the save loads, fifth at 26.1 s): hudStaged (issue 3838) took every join for a first session. firstCalm holds the HUD until the first-wash mark (FirstCatWashed) arrives with the save; a returning player's mark goes not set to true, which SideButtons.setCalm read as "kitten washed", so it waited START_CAP 20 s for a naming card that never comes, then one button per 1.2 s. hudStaged was on in live from 2026-12-22 1:26 AM ET.
+- Cause 2: the loading screen percent followed ContentProvider.RequestQueueSize (street downloads plus our own join preload keep refilling it), so it sat to the 6 s cap; on dev hudReady's hold then ran its full 10 s because ImageLabel.IsLoaded turns true with no changed signal (issue 3999, another thread's fix in HUD/PictureReady).
+- Fix, off switch joinFast: staged arrival only when the mark read false earlier in the session (HudStagedRules.byPlay, SideButtons unwashedSeen); loading screen waits for the save, game:IsLoaded() and the HUD pictures, then 1 s settle from the save (LoadingScreenRules.fastIn, fastPercent, FAST_SETTLE); tip stand-in polled. Rule sim: typical join 6.6 s to 3.1 s, quick save 6.6 s to 2.1 s; a slow save is 1 s longer than before (the settle), on purpose.
+- One output line per join with joinFast on: "JoinTimes: switches read, save in, HUD pictures in, loading screen gone, menu buttons shown" in seconds (UI/JoinTimes). Ask for it (F9 console) before guessing at a slow join.
+- Quick relief without a publish: hudStaged off removes the 20 s wait (new players lose the one at a time arrival).
+- Gate: scene file JoinFast plays a returning join and a first session; HudStaged scenes now set the mark false first. Trap: SideButtons keeps unwashedSeen for the session; a mark set to nil resets it (scene close does that).
+- Not measured on a device: the real save, picture and screen times. Read the JoinTimes line on dev.
+- State: PR 4038 merged 2026-12-22 6:33 PM ET (cf2ba98a); joinFast turns on in dev with that publish. hudStaged was set off on live and dev by the live push thread as relief; it is "set", so it stays off until set true by hand (flags.yml). Once joinFast is on in a place, set hudStaged true there so new players get the staged arrival back; on live both go with the next live push on Derek's word. Not yet seen on a device.

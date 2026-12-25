@@ -9,4 +9,6 @@ YouTube blocks cloud threads (curl gets no answer, the fetch tool gets a bot pag
 
 Instagram reels (2026-12-11): curl and the fetch tool are blocked, but the Claude in Chrome tools work when the PC's Chrome is connected. Open the reel, pause the video with JS, seek it in steps of 0.3 s and draw frames into a canvas grid overlay, then screenshot: the burned-in captions read in about 10 screenshots for 90 s. Chrome not connected: send Sync-Agent the link and go on.
 
-Growth's video notes and takeaways: library areas/growth/video-takeaways-2026-12-05.md and transcripts-*/.
+Chrome not connected (2026-12-23): the desktop app's own browser (Claude_Browser tools, PC linked to the thread) reads public Instagram posts signed out.
+
+The one list of posts and videos Derek sends, waiting and read: library/areas/growth/transcripts/README.md (issue 4065). Add each new link there. Notes sit in the dated folders beside it.

@@ -4,7 +4,7 @@ Read `CONTEXT.md` beside this file first. Work state lives on GitHub; this page 
 
 ## Now (checked 2026-12-24, 8 PM ET)
 - **Focus is Derek's ads.** Live is frozen while they run: no live publish and no live switch change until his next word. No new game work is planned.
-- **Live is version 118** on `90546232`, published 5:34 PM ET (publish run 51679011751). `CLAUDE.md` rule 17, `rules.md` section 5 and the `merge-and-publish` skill still say 117, the build before it.
+- **Live is version 118** on `90546232`, published 5:34 PM ET (publish run 51679011751). `CLAUDE.md` rule 17, `rules.md` section 5 and the `merge-and-publish` skill say so too.
 - **Dev and the Studio copy are on `90546232` too.** The PC clone sits there, detached and clean, and Studio is closed. Move the clone only with a new `versions.sh --record-studio` note.
 - **Main is one merge ahead** (`4452a70e`, PR 4344: ad pictures, Blender scripts and documents, nothing in the game build). Its dev publish failed once because the Rokit download answered 503, and was running again at the time of writing.
 - **Switches:** dev and live matched at 5:38 PM ET but for `firstSure`, held off in live on purpose, and the three dev only ones (`starterAlways`, `ownerTest`, `figureWatch`).
@@ -12,7 +12,7 @@ Read `CONTEXT.md` beside this file first. Work state lives on GitHub; this page 
 - **Open PRs: none.** Nothing is without an owner.
 
 ## Waiting
-- **Memory copy** (`library/memory/`): last synced 2026-12-21. This thread runs on the PC and cannot read project memory, so the next sync needs a cloud thread, or the current text put in the shared folder first.
+- **Memory copy** (`library/memory/`): last synced 2026-12-24 by a cloud task thread. A thread on the PC cannot read project memory, so each sync needs a cloud thread.
 - **Studio queue:** empty.
 
 ## Standing calls from Derek
