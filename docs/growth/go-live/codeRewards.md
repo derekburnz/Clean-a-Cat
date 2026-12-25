@@ -1,0 +1,1 @@
+- `codeRewards` (issue 4617): the Codes tab says exactly what each code gave, with the picture of that reward. Needs codes and codesTidy (cratePics for each crate's own picture). Live with the push that carries it, once dev shows it.

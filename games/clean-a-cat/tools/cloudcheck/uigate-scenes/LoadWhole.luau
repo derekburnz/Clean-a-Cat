@@ -27,6 +27,23 @@ local function expectUp(want, when)
 	end
 end
 
+-- Plays until the frames themselves add up to `seconds`. The limit counts frames, and late in a full run the scenes
+-- before this one leave the shim's clock running ahead of them (22 s on the clock held 20 s of frames), so a wait on the
+-- clock alone ended before the limit did.
+local function frames(seconds)
+	local played = 0
+	local count = game:GetService("RunService").RenderStepped:Connect(function(dt)
+		played += dt
+	end)
+	for _ = 1, 4 * seconds do
+		if played >= seconds then
+			break
+		end
+		h.UIShim.advance(math.min(1, seconds - played))
+	end
+	count:Disconnect()
+end
+
 local function join(visits)
 	h.allButtons(true)
 	for _, name in
@@ -97,9 +114,9 @@ return {
 				need("JoinReady").started()
 				local most =
 					h.UIShim.require("ReplicatedStorage.Shared.LoadWholeRules").MOST_SECONDS
-				h.UIShim.advance(most - 2)
+				frames(most - 2)
 				expectUp(true, "before its limit")
-				h.UIShim.advance(4)
+				frames(4)
 				expectUp(false, "past its limit")
 			end,
 		},

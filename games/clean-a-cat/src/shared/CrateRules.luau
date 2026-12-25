@@ -412,6 +412,17 @@ function CrateRules.icon(kind: string?, isOn: ((flag: string) -> boolean)?): str
 	end
 	return CrateRules.PLAIN_ICON
 end
+
+-- (switch crateNow, issue 4617; Derek 2026-12-25: "the image is kind of an old image of the bubbles crate") The
+-- picture `name` as it is drawn now: the plain crate is the Bubble Crate while it goes by that name.
+CrateRules.NOW_FLAG = "crateNow"
+function CrateRules.drawn(name: string, isOn: ((flag: string) -> boolean)?): string
+	if name ~= CrateRules.PLAIN_ICON or not (isOn or LiveFlags.isOn)(CrateRules.NOW_FLAG) then
+		return name
+	end
+	return CrateRules.icon("normal", isOn)
+end
+
 CrateRules.PET_CHANCES = table.freeze({
 	gift = table.freeze({
 		Starcoat = 23,

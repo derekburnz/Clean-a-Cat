@@ -15,6 +15,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local ArrowGateRules = require(Shared:WaitForChild("ArrowGateRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local SudsRules = require(Shared:WaitForChild("SudsRules"))
 
@@ -38,6 +39,7 @@ function BoxGuideController.want(shown: boolean, distance: number): boolean
 end
 
 local mine = false
+local shownAt: Vector3? = nil -- where our trail leads
 local box: BasePart? = nil
 local searchedAt = -math.huge
 
@@ -64,7 +66,7 @@ end
 local function stop()
 	if mine then
 		mine = false
-		FloorTrail.hide()
+		FloorTrail.hideOwn(shownAt)
 	end
 end
 
@@ -96,7 +98,14 @@ local function check()
 				return -- another step's trail is up; leave it be
 			end
 			mine = true
-			FloorTrail.show(target.Position, true) -- no goalArrow marks: the box has its own arrow (boxArrow); once: the trail follows the feet by itself, and the box stays put
+			shownAt = target.Position
+			FloorTrail.show(
+				target.Position,
+				ArrowGateRules.during(function(): boolean
+					return player:GetAttribute(SudsRules.BOX_ATTRIBUTE) == true
+				end),
+				true
+			) -- no goalArrow marks: the box has its own arrow (boxArrow); once: the trail follows the feet by itself, and the box stays put
 		end
 	else
 		stop()

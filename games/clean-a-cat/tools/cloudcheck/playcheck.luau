@@ -418,7 +418,7 @@ end
 -- places, the crate's counter right, and every helper's pay the sum of the pets beside it.
 function plays.pets()
 	local Expeditions, FuseAll, Best = shared("ExpeditionRules"), shared("FuseAllRules"), shared("EquipBestRules")
-	local ExpansionRules = shared("ExpansionRules")
+	local ExpansionRules, OpenAll = shared("ExpansionRules"), shared("OpenAllRules")
 	local crates, workers = {}, {}
 	for _, kind in CrateRules.KINDS do
 		crates[kind] = 200
@@ -624,6 +624,69 @@ function plays.pets()
 			task.wait(1.5)
 		end
 	end
+	-- (crateOpenAll, issue 4589) Open all: as many pets as crates, the summary adds up, a cap a tap, the counter kept
+	bot:save().decorCrates = 7
+	local haul = nil
+	local pass = bot.onEvent
+	bot.onEvent = function(event, x)
+		pass(event, x)
+		if event == OpenAll.OPENED then
+			haul = x[1]
+		end
+	end
+	local function heldNow()
+		local total = bot:save().decorCrates or 0
+		for _, n in bot:save().crates do
+			total += n
+		end
+		return total
+	end
+	for tap = 1, 40 do
+		local before, pets, coins, singles = heldNow(), #bot:save().pets, bot:save().coins, #opened
+		if before == 0 then
+			break
+		end
+		haul = nil
+		task.wait(2.5)
+		coins = bot:save().coins
+		bot:up(OpenAll.REMOTE)
+		if haul == nil then
+			fail("Open all gave no summary", tap, before)
+			break
+		end
+		local sum = 0
+		for _, got in haul.pets do
+			sum += got.count
+		end
+		local due = math.min(before, OpenAll.MAX)
+		if haul.opened ~= due or heldNow() ~= before - due or haul.left ~= heldNow() then
+			fail("Open all opened another number of crates", tap, `{before} held, {haul.opened} opened, {heldNow()} left`)
+		end
+		if #bot:save().pets - pets ~= sum then
+			fail("Open all's summary is not the pets given", tap, `{sum}, not {#bot:save().pets - pets}`)
+		end
+		if sum + #haul.decor + haul.coins / shared("DecorCrateRules").REFUND ~= haul.opened then
+			fail("Open all gave another number of prizes than crates", tap, sum, #haul.decor, haul.coins)
+		end
+		if haul.coins > 0 and bot:save().coins < coins + haul.coins then
+			fail("Open all's coins were not paid", tap, haul.coins)
+		end
+		if #opened ~= singles then
+			fail("Open all played a roll too", tap)
+		end
+		check(`open all {tap}`)
+		count("opened all")
+		-- a second tap at once opens nothing more
+		local left = heldNow()
+		bot:up(OpenAll.REMOTE)
+		if heldNow() ~= left then
+			fail("a double tap on Open all opened twice", tap)
+		end
+	end
+	if heldNow() ~= 0 then
+		fail("Open all left crates over", heldNow())
+	end
+	atLeast("opened all", 2)
 	atLeast("opened", options.steps / 5)
 	atLeast("fused", 3)
 end
@@ -809,6 +872,9 @@ function plays.town()
 		end,
 		function(bot)
 			bot:up("RequestOpenCrate", pick(CrateRules.KINDS))
+		end,
+		function(bot)
+			bot:up("OpenAllCrates")
 		end,
 		function(bot)
 			bot:up("RequestPatternLook", pick(PatternLookRules.IDS))
@@ -1205,6 +1271,81 @@ function plays.funnel()
 		fail("quit_point does not name the last step")
 	end
 	atLeast("looks", 9)
+end
+
+-- wait (issue 4633): the player stands idle until a waiting cat's heart bar is almost empty, then takes another cat and
+-- keeps washing it. The almost empty one must leave within a few seconds, and the wash must hold the others' bars.
+function plays.wait()
+	local HeartRules, SpecialRules = shared("HeartRules"), shared("SpecialRules")
+	saved(601, { stations = everyBuild(), expansionUnlocked = true, asks = { [SpecialRules.FIRST_DONE] = true } })
+	local bot = join("Wes", 601)
+	local hearts, line, gone = {}, {}, {}
+	bot.onEvent = function(event, x)
+		if event == "CustomerQueue" then
+			line, hearts = x[1], x[4] or {}
+		elseif event == "CustomerLeft" then
+			table.insert(gone, x[2])
+		end
+	end
+	local function left(place)
+		local h = hearts[place]
+		return if h == nil then nil else h[5] or HeartRules.left(h[1], h[2], WS:GetServerTimeNow())
+	end
+	bot:up("RequestCat")
+	for _ = 1, 4 do
+		local low = nil
+		for _ = 1, 4000 do -- idle until a bar behind the door's cat has 1 to 3% left
+			for place = 2, #line do
+				local share = left(place)
+				if share and share > 0.01 and share < 0.03 then
+					low = place
+				end
+			end
+			if low and #line >= 3 and bot:carry() == "door" then
+				break
+			end
+			low = nil
+			task.wait(0.1)
+		end
+		if low == nil then
+			fail("no bar ever ran low", `{#line} in line, carry {bot:carry()}`)
+			return
+		end
+		local kind, before = line[low], #gone
+		bot:nearCounter(1)
+		bot:up("RequestTakeCat", 1)
+		bot:nearTub()
+		bot:up("RequestPlaceCat")
+		task.wait(1)
+		local held = 0 -- the bars the wash holds
+		for place, h in hearts do
+			if (left(place) or 0) > 0.1 and h[5] ~= nil then
+				held += 1
+			end
+		end
+		for _ = 1, 10 do
+			if bot.cat then
+				bot:up("ReportWashBusy", bot.cat.id)
+			end
+			task.wait(1)
+		end
+		if table.find(gone, kind, before + 1) == nil then
+			fail("a cat stays at an empty heart bar", kind, "10 s into the wash")
+		end
+		if #gone > before + 1 then
+			fail("the wash did not hold the other bars", `{#gone - before} left`)
+		end
+		count("low bars")
+		count(if held > 0 then "washes with others held" else "washes with nobody else")
+		if bot.cat then
+			bot:up("RequestGiveUp", bot.cat.id)
+			bot.cat = nil
+		end
+		task.wait(3)
+		bot:up("RequestCat")
+	end
+	atLeast("low bars", 4)
+	atLeast("washes with others held", 1)
 end
 
 -- first (issue 4576): a brand new player on every plot opens the box and washes Suds as fast as the server allows.

@@ -1,0 +1,1 @@
+- Who sent a feedback (switch `feedbackSender`, issue 4603): `server/Services/FeedbackService.luau` (`onSend`), `shared/FeedbackRules.luau` (`entry`; spec `tests/specs/FeedbackRules.spec.luau`), read with `tools/opencloud/feedback.sh`, one user's entries removed with `tools/opencloud/feedback-erase.sh` (`feedback-erase.yml`).

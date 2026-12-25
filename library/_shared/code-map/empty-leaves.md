@@ -1,0 +1,1 @@
+- Cats at an empty patience bar leave, also during a wash (`emptyLeaves`, issue 4633): `shared/HeartRules.luau` (`runsOut`, `LAST_SHARE`), `server/Services/SpaService.luau` (`moveHeld`, `tickHearts`, the hearts in `sendQueue`); spec `tests/specs/HeartRules.spec.luau`, play `wait` in `tools/cloudcheck/playcheck.luau`.

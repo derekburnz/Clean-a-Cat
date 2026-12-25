@@ -44,6 +44,7 @@ PreloadRules.SHOP_ICONS = {
 	StarterViewRules.PET_ICON,
 	StarterViewRules.PLAIN_ICON, -- (starterPlain) Midas with no sparkles
 	"Crate",
+	"CrateBubble", -- (crateNow, issue 4617) what the plain crate draws now
 	"Shop",
 	"Star",
 	"Crown",

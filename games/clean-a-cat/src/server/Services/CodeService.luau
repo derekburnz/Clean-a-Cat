@@ -52,8 +52,18 @@ end
 
 local function usedList(used: { string }): { CodeRules.Used }
 	local pictures: { CodeRules.Used } = {}
+	local told = LiveFlags.isOn(CodeRules.REWARDS_FLAG)
 	for _, code in used do
 		local known = list[code]
+		if told and known then
+			-- (codeRewards) what the code gave: its own picture, how many and its name
+			local shown = CodeRules.shown(known.reward)
+			table.insert(
+				pictures,
+				{ code = code, icon = shown.icon, amount = shown.amount, name = shown.name }
+			)
+			continue
+		end
 		table.insert(
 			pictures,
 			{ code = code, icon = if known then CodeRules.picture(known.reward) else "Gift" }
@@ -63,21 +73,29 @@ local function usedList(used: { string }): { CodeRules.Used }
 end
 
 -- The answer to one player: ok (nil for the list alone), the reward's picture, their used codes and (switch codeWhy,
--- a false answer only) why it paid nothing.
-local function answer(player: Player, ok: boolean?, icon: string?, save: any?, why: string?)
+-- a false answer only) why it paid nothing, or (codeRewards, a true answer only) what it paid, in words.
+local function answer(
+	player: Player,
+	ok: boolean?,
+	icon: string?,
+	save: any?,
+	why: string?,
+	got: string?
+)
 	local used = if save then CodeRules.cleanUsed(save.codesUsed) else {}
 	local reason = if ok == false and LiveFlags.isOn(CodeRules.WHY_FLAG) then why or "bad" else nil
-	NetService.fire(player, CodeRules.RESULT, ok, icon, usedList(used), reason)
+	NetService.fire(player, CodeRules.RESULT, ok, icon, usedList(used), reason, got)
 end
 
--- Pays `reward` into `save`. False when nothing could be paid (a crate kind or supply this server does not know).
-local function pay(player: Player, save: any, reward: CodeRules.Reward): boolean
+-- Pays `reward` into `save` and returns what was paid, in words. Nil when nothing could be paid (a crate kind or supply
+-- this server does not know).
+local function pay(player: Player, save: any, reward: CodeRules.Reward): string?
 	local coins = reward.coins
 	if coins then
 		save.coins += coins
 		WalletService.show(player)
 		Telemetry.economy(player, "coins", "source", coins, save.coins, "Gameplay", "code")
-		return true
+		return CodeRules.gotWords(reward)
 	end
 	local crate = reward.crate
 	if crate then
@@ -85,15 +103,15 @@ local function pay(player: Player, save: any, reward: CodeRules.Reward): boolean
 		if ok then
 			Telemetry.event(player, "crate_earned", reward.count, { "code" })
 		end
-		return ok
+		return if ok then CodeRules.gotWords(reward) else nil
 	end
 	local supply = reward.supply
 	if supply then
 		local SupplyService = require(script.Parent:WaitForChild("SupplyService"))
 		local added, paid = SupplyService.give(player, supply, reward.count)
-		return added > 0 or paid > 0
+		return if added > 0 or paid > 0 then CodeRules.gotWords(reward, added, paid) else nil
 	end
-	return false
+	return nil
 end
 
 local function onRedeem(player: Player, rawText: unknown)
@@ -118,14 +136,19 @@ local function onRedeem(player: Player, rawText: unknown)
 	-- kept as used before paying, so a second try in the same moment can never pay twice
 	local now = CodeRules.remember(CodeRules.prune(used, codes, os.time()), code);
 	(save :: any).codesUsed = now
-	if not pay(player, save, reward) then
+	local got = pay(player, save, reward)
+	if got == nil then
 		-- nothing was paid (a crate kind or supply this server does not know), so the code stays usable
 		(save :: any).codesUsed = used
 		answer(player, false, nil, save, "wait")
 		return
 	end
 	Telemetry.event(player, "code_redeemed", 1, { CodeRules.picture(reward) })
-	answer(player, true, CodeRules.picture(reward), save)
+	if LiveFlags.isOn(CodeRules.REWARDS_FLAG) then
+		answer(player, true, CodeRules.shown(reward).icon, save, nil, got)
+	else
+		answer(player, true, CodeRules.picture(reward), save)
+	end
 end
 
 function CodeService.Init(_services: { [string]: any }) end
@@ -135,9 +158,21 @@ function CodeService.Start()
 	-- a flood before it reaches the handler
 	NetService.on(CodeRules.REMOTE, { perSecond = 1, burst = 3 }, onRedeem)
 	DataService.onLoaded:Connect(function(player: Player, save: any)
-		if on() then
-			answer(player, nil, nil, save)
+		if not on() then
+			return
 		end
+		if LiveFlags.isOn(CodeRules.REWARDS_FLAG) and #CodeRules.cleanUsed(save.codesUsed) > 0 then
+			-- (codeRewards) the list first, so a code used on an earlier visit still says what it gave. Players who
+			-- join together wait for the one read.
+			freshList()
+			while reading do
+				task.wait(0.2)
+			end
+			if player.Parent ~= Players then
+				return
+			end
+		end
+		answer(player, nil, nil, save)
 	end)
 	Players.PlayerRemoving:Connect(function(player: Player)
 		local id = player.UserId

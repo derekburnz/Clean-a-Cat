@@ -87,7 +87,7 @@ return function()
 				expect(seen[name]).to.equal(nil)
 				seen[name] = true
 			end
-			expect(OnboardingV4Rules.COUNT).to.equal(86)
+			expect(OnboardingV4Rules.COUNT).to.equal(85)
 		end)
 
 		it("asks for the quests in the order players get them", function()
@@ -235,7 +235,7 @@ return function()
 			)
 			expect(OnboardingV4Rules.paidWash(logged)).to.equal("cat1_paid")
 			did(logged, OnboardingV4Rules.paidWash(logged) :: string)
-			expect(sent(logged, {}, quests)).to.equal("garden_started")
+			expect(sent(logged, {}, quests)).to.equal("fourth_tub_built")
 		end)
 	end)
 end
