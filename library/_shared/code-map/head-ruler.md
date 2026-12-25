@@ -1,0 +1,1 @@
+- The goal card's heading is measured in a label that never draws (switch `headRuler`, issue 4574): `rulerOf` and `fitHead` in `src/client/UI/HUD/QuestTracker.luau`; gate scene `tools/cloudcheck/uigate-scenes/HeadRuler.luau`.
