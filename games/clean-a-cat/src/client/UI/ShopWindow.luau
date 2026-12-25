@@ -875,6 +875,9 @@ local function drawInfo(p: Parts, s: Sizes, width: number)
 	-- (passInfo, issue 3388) a row of pictures of what you get, each with its short word under it
 	local pics = info.pics
 	local lineCap = #info.lines
+	-- (bigTextTrue, issue 4512) a card of several pictures has no room left on a phone for words at the text floor
+	-- (19 screen px): they draw at the 14 px it stands for there, so the card and its Close stay on the screen
+	local tight = pics ~= nil and #pics > 1 and TextRoom.holds(layer)
 	if pics and #pics > 0 then
 		local shortScreen = (p.holder :: GuiObject).AbsoluteSize.Y < 420
 		local gap = 8
@@ -896,6 +899,17 @@ local function drawInfo(p: Parts, s: Sizes, width: number)
 				labelH,
 				math.ceil(2 * math.max(Kit.drawnSize(labelSize), TEXT_FLOOR) * 1.15) + 4
 			)
+		end
+		if TextRoom.holds(layer) then
+			-- (bigTextTrue, issue 4512) held at their normal size the words need less, and one line when all of them fit
+			local drawn = math.max(labelSize, if tight then TEXT_FLOOR else Kit.floorSize())
+			local lines = 1
+			for _, one in pics do
+				if measure(one.label, drawn) > cellW then
+					lines = 2
+				end
+			end
+			labelH = math.ceil(lines * drawn * 1.15) + 4
 		end
 		local strip = frame("Pics", card)
 		strip.LayoutOrder = 2
@@ -937,6 +951,9 @@ local function drawInfo(p: Parts, s: Sizes, width: number)
 			label.ZIndex = 22
 			label.TextWrapped = true
 			label.TextYAlignment = Enum.TextYAlignment.Top
+			if tight then
+				Kit.keepSmall(label, math.max(labelSize, TEXT_FLOOR))
+			end
 			label.Text = one.label
 		end
 		if shortScreen then
@@ -955,6 +972,9 @@ local function drawInfo(p: Parts, s: Sizes, width: number)
 		row.TextWrapped = true
 		row.AutomaticSize = Enum.AutomaticSize.Y
 		row.Size = UDim2.fromScale(1, 0)
+		if tight then
+			Kit.keepSmall(row, math.max(s.name - 2, TEXT_FLOOR))
+		end
 		row.Text = line
 	end
 	local close = Window.button("Close", "Close", card, GREEN_TOP, GREEN_BOTTOM)
