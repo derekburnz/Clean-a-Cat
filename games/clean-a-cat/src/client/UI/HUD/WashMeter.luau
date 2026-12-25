@@ -76,6 +76,9 @@ local function trackHeight(): number
 	return TRACK_HEIGHT + Kit.textGrow(PERCENT_INK_TEXT)
 end
 local GAP = 8 -- between the step line (or tip pill) and the bar
+WashMeter.CLEAR_FLAG = "meterClear" -- (issue 4445)
+local CLEAR_GAP = 12 -- design px kept between the bar and the coin pill, both outlines included
+local CLEAR_MOST = 60
 local CHEER_SECONDS = 1.3
 local FILL_SECONDS = 0.15 -- the fill eases to each new value, so a drag reads smooth
 
@@ -260,13 +263,19 @@ function WashMeter.set(value: number?, newStep: string?)
 	redraw()
 end
 
-function WashMeter.place(top: number)
+-- (meterClear) `clear`: the real px from the screen's middle to the coin pill's left when the bar stands beside it. A
+-- bar that would reach it moves left, by no more than CLEAR_MOST design px (the step list stands at the left).
+function WashMeter.place(top: number, clear: number?)
 	local p = parts
 	if p == nil then
 		return
 	end
 	local scale = p.scale.Scale
-	p.holder.Position = UDim2.new(0.5, 0, 0, top + GAP * (if scale > 0 then scale else 1))
+	local by = if scale > 0 then scale else 1
+	local left = if clear
+		then math.clamp(WIDTH / 2 * by + CLEAR_GAP * by - clear, 0, CLEAR_MOST * by)
+		else 0
+	p.holder.Position = UDim2.new(0.5, -math.ceil(left), 0, top + GAP * by)
 end
 
 function WashMeter.build(root: Instance)

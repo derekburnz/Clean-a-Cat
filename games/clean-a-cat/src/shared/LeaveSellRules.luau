@@ -30,6 +30,8 @@ LeaveSellRules.FLAG = "leaveSell"
 -- thing, and the banner read "Ready now!: Royal Crate") one message: big cards beside the menu where they fit, else the
 -- banner alone, never both; and the banner's line names the gift first ("Royal Crate, ready now!").
 LeaveSellRules.ONCE_FLAG = "leaveOnce"
+-- (issue 4445) every word inside its card or pill on the smallest phone and at Roblox's largest text
+LeaveSellRules.FIT_FLAG = "leaveFit"
 
 LeaveSellRules.MENU_PX = 860 -- Roblox's menu on a computer (PauseSummaryRules.MENU_PX)
 LeaveSellRules.GAP_PX = 16 -- between a card and the screen's edge, and between a card and the menu
@@ -240,6 +242,16 @@ function LeaveSellRules.layout(width: number, height: number, top: number, once:
 		end
 	end
 	return { cards = cards, banner = banner }
+end
+
+-- (leaveFit) The banner's two lines for `hook` when its second line needs `needs` px at the smallest text and has
+-- `room`: as they are when it fits, else when the gift comes over the gift alone ("READY NOW!" over "Star Crate +2500",
+-- "TOMORROW" over "10 supplies").
+function LeaveSellRules.bannerWords(hook: Hook, needs: number, room: number): (string, string)
+	if needs <= room or hook.key ~= "reward" then
+		return hook.heading, hook.line
+	end
+	return string.upper(hook.small), hook.big
 end
 
 -- The largest text size from `most` down to `least` at which words measuring `wide` px across at size `at` fit a box

@@ -1,0 +1,1 @@
+- The wash bar clear of the coins (meterClear, issue 4445): `placeMeter` in `src/client/UI/HUD/init.luau`, `WashMeter.place` in `src/client/UI/HUD/WashMeter.luau`; switch file `src/shared/LiveFlagSwitches/meterClear.luau`; gate scene `MeterClear` in `tools/cloudcheck/uigate-scenes/LeaveFit.luau`.

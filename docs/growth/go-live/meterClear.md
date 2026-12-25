@@ -1,0 +1,1 @@
+- `meterClear` (the wash bar clear of a long coin count, issue 4445): client only. May go live with the next live push: at Roblox's largest text on a small phone with 100,000 coins or more, wash a cat; the bar ends before the coin pill.

@@ -1,0 +1,1 @@
+- `leaveFit` (the leave screen's words inside their pill and cards on the smallest phone and at Roblox's largest text, issue 4445): client only, needs `leaveSell`. May go live with the next live push: on a small phone open Roblox's own menu with a daily gift waiting; no word leaves its pill.
