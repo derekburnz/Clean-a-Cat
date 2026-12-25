@@ -16,7 +16,7 @@ The first quest is done with the first customer's cat (`firstTwo`), but it count
 
 - Among players still there at three minutes, too many had not claimed it. Some of them may simply be slow washers.
 - Among players still there at five minutes, almost all had. So nobody seems stuck for good.
-- In the code of live 118, the recap card's own "Claim!" points an arrow at the next cat only when no quest is waiting for its Claim (`RecapClaimRules.points`). After the first wash one is waiting, so at that moment no arrow shows, and nothing points at the quest card except its two beats.
+- In the code of live 118, the recap card's own "Claim!" points an arrow at the next cat only when no quest is waiting for its Claim (`RecapClaimRules.points`). After the first wash one is waiting, so nothing points at the quest card except its two beats. The guides that do show (the edge arrow of `openArrow`, on in live since 2026-12-22, and the "Take the cat" finger) lead to the next cat instead. Corrected later the same day: this line first said that no arrow shows. An arrow to that Claim is built and held off (issue 4475, switch `firstClaimArrow`).
 
 This is a possible cause, not a proven one. Issue 4475 holds it, to be decided with the numbers below.
 
