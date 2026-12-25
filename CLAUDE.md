@@ -30,7 +30,7 @@ Loaded in every Claude session in this repo. Read `AGENTS.md` next: it says whic
 14. **Explain a Roblox concept** to Derek the first time it comes up. He may be new to Luau and Studio.
 15. **Issues and claims.** Every request, research included, is a GitHub issue before work starts. The exception is routine upkeep (skill `routine-upkeep`). Why: two threads must not build the same thing.
     - File it from a form in `.github/ISSUE_TEMPLATE/`, with an area label from `.github/labels.json`. Body headings: `library/_templates/issue.md`.
-    - Claim it: `bash games/clean-a-cat/tools/claim.sh <issue> <thread>`. The PR that finishes it says "Closes #N".
+    - Claim it: `bash games/clean-a-cat/tools/claim.sh <issue> <thread>`. The PR says "Closes #N" only when every check is done before the merge, else "Part of #N": an issue closes once its fix is merged and checked (`library/_shared/rules.md` section 2, step 9).
     - Open a "Claim work" issue first for work that takes several PRs or touches a shared file: the design document, `Services/DataService.luau`, `src/shared/SaveSchema.luau`, or a shared module such as `Remotes.luau`.
 16. **Live switches.** Every new feature, and every tutorial or first-session change without exception, ships behind a switch that is off by default. Why: a bad first minute loses players, and a switch flips back in a minute. Files and steps: `library/_shared/rules.md` section 5.
 17. **Publishing.** A merge to main publishes to dev by itself, never to live. Live is open: push each batch there once it is merged and checked on dev, without asking, then match live's switches to dev. A publish reaches new servers only. Steps: `library/_shared/rules.md` section 5 and skill `merge-and-publish`.

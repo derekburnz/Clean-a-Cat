@@ -32,7 +32,8 @@ One short, fresh thread per small issue. The coordinator starts it with a brief 
 2. **Claim:** `bash games/clean-a-cat/tools/claim.sh <issue> <area>-task`. If it is already claimed or has an open PR, tell the coordinator in one line and end.
 3. **Build** on the branch your session gives you. Tiny fixes in one area from one issue may share a PR.
 4. **Check and open the PR.** Run `prepush.sh`, which merges the newest main first (section 4). Push, then open the PR ready for review (section 3). Its body has:
-   - `Closes #N`, or `Part of #N` when it finishes only part. Write the rest on the issue under Where it stands.
+   - `Closes #N` only when nothing is left to check after the merge: docs, tools, tests, or a game change whose Not proven line says "nothing". GitHub closes the issue at the merge, so this line says the check is already done.
+   - `Part of #N` when a check is still owed after the merge (a look on dev, an upload loading, a device or Studio check), or when the PR finishes only part. Write what is left on the issue under Where it stands.
    - The test plan.
    - What an old server does with any save change.
    - For anything a player can notice, three **Proof** lines. **Way in:** the taps from joining the game to the change. **Seen:** the check or scene that walked that way, and the pictures you opened for a look change. **Not proven:** what only Studio, a real device or a live server can show, or "nothing". Say "works" only for what Seen covers.
@@ -42,7 +43,13 @@ One short, fresh thread per small issue. The coordinator starts it with a brief 
 6. **Stay with the PR until it merges.** A conflict with main or a red check is yours to fix, also after the review passed: merge main, `prepush.sh`, push, one line to Review-QA with the new head. An upload or dev check still owed is yours too.
 7. **CHANGES NEEDED** from Review-QA: fix every point, `prepush.sh`, push, one line back.
 8. **Leave a reviewed branch alone.** After you ask for review, push to it only for a CHANGES NEEDED, a conflict or a red check. Any other change goes in a fresh PR. Why: auto-merge may fire at any moment.
-9. **End** when the PR has merged and nothing is owed. Send one end report as your final reply, not also as a message to another thread. Bullets only, each one sentence or less: PR link, what changed for players, problems met, decisions for Derek with your pick. Leave out a bullet with nothing to say. Resolve the thread in the same turn.
+9. **Check, then close** (Derek, 2026-12-25: "when fully finished and checked, actually resolve"). Merged is not done.
+   - `Closes #N`: look that the issue really closed. The merge bot can miss one; close it by hand.
+   - `Part of #N`, all of it built: once the dev publish lands, run the check that was owed. Comment on the issue `Checked: <what was run or opened>, <dev place version or commit>, <result>`, then close it.
+   - The check fails: the issue stays open, or is opened again, with what was seen. Fix it in a new PR.
+   - The check needs the PC: send Sync-Agent the job. The issue and the thread stay open until its answer is on the issue.
+   - Never close an issue on a guess, and never leave a checked one open.
+10. **End** when the PR has merged, the issue is closed and nothing is owed. Send one end report as your final reply, not also as a message to another thread. Bullets only, each one sentence or less: PR link, what changed for players, problems met, decisions for Derek with your pick. Leave out a bullet with nothing to say. Resolve the thread in the same turn.
 
 **Through the whole thread**
 - Never end a turn with planned work left. While a PR waits for review, start the next piece. Stop only when all is done or you are truly blocked. Review-QA and Sync-Agent go idle only when out of work.

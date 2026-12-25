@@ -22,14 +22,14 @@ Do NOT load: area folders (threads read their own), old studio reports, memory h
 2. **Files check:** no open PR or running thread touching the same feature files (Derek, 2026-12-09: the same area is fine, a shared test file is fine). If there is one, wait for it. There is no cap on threads.
 3. Fill `library/_templates/task-brief.md` (model from the line below) and start the thread with it. Record the issue and the thread title in your own notes, never a thread id in memory or a repo.
 4. A thread that reports "already claimed" or "stuck" gets one line back: the pick to go with, or end it and re-file.
-5. A task thread stays with its PR until it merges, sends its one end report and resolves itself. The brief says so. The sweep (section 5) catches any that did not.
+5. A task thread stays with its PR until it is merged and checked, closes the issue, sends its one end report and resolves itself. The brief says so. The sweep (section 5) catches any that did not.
 
 **Model:** Fable 5.2 or Opus 5.6, at high or extra high effort (`CLAUDE.md` rule 11). While Fable is at its cap, start on Opus 5.6 and move a thread stuck on the cap over; it goes on from where it stopped.
 
 ## 3. While threads run
 - A task thread asks Review-QA for reviews and Sync-Agent for PC jobs itself. You relay only what Derek must see.
 - When a PR merges and its publish lands, tell Derek in one line what is new on dev and to rejoin on a new server.
-- An issue closes with its PR ("Closes #N"). One whose work merged without that line is closed by the thread that did the work, or by Sync-Agent on your word. Resolve a thread whose work ended without a report.
+- **Merged and checked, then closed, then resolved** (Derek, 2026-12-25). Until the check is done, the issue and its thread both stay open. The thread that did the work runs the check, writes `Checked: ...` on the issue and closes it (`library/_shared/rules.md` section 2, step 9). If that thread is gone, Sync-Agent does it on your word. An issue its PR closed with a check still owed is opened again. Resolve a thread whose work ended without a report.
 - **Only money is a question** (Derek, 2026-12-25). Never ask him to test, look, join or pick: a thread does it.
 - A step that needs his own words (a restart, deleting for good) is not asked for either. Leave it and go on (`rules.md` section 1).
 - Report everything else as a pick already taken, never as a list waiting for a yes (section 6b).
@@ -44,7 +44,8 @@ Review-QA and Sync-Agent keep the same permissions after each reset.
 While any issue or PR is open, about every 20 minutes:
 1. List threads. Take the open issues and PRs from the newest list a thread or Sync-Agent gave you; ask for a fresh one when it is over an hour old.
 2. **Sweep every thread** (Derek, 2026-12-23: no done thread sits idle):
-   - PR merged and nothing owed: resolve it.
+   - PR merged, issue checked and closed, nothing owed: resolve it.
+   - PR merged but the issue still open: nudge the thread to check and close it.
    - Gone still with work, a PR or an owed step (an upload, a dev check): nudge it.
    - PR passed review but sits behind a conflict or red check: send its thread back to fix it, reopening it if it had resolved.
    - Stuck on Fable's cap: move it to Opus 5.6 (section 2). Stalled: restart it.

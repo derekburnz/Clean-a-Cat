@@ -1,7 +1,7 @@
 # A build or fix: one small change for one fresh thread, done in a day (AGENTS.md). Short issues that name the files
 # and say what done means are finished more often (research doc of 2026-12-08, issue 2085). The coordinator files
 # most of these through the API with the same headings (library/_templates/issue.md). The area dropdown becomes the
-# label by itself (issue-labels.yml). The pull request that finishes it says "Closes" plus the issue number.
+# label by itself (issue-labels.yml). It closes once its fix is merged and checked (library/_shared/rules.md section 2, step 9).
 name: Task
 description: Build or fix one thing. Name the files and say what done means.
 labels: [task]
