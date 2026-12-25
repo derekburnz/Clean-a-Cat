@@ -490,7 +490,7 @@ function PassPitch.draw(page: ScrollingFrame, given: Pitch): boolean
 		return false
 	end
 	local scale, _, tiny = Kit.screenScale()
-	local s = if tiny then SIZES.tiny elseif pitch.short then SIZES.short else SIZES.full
+	local s: Sizes = if tiny then SIZES.tiny elseif pitch.short then SIZES.short else SIZES.full
 	local layout = Instance.new("UIListLayout")
 	layout.SortOrder = Enum.SortOrder.LayoutOrder
 	layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
@@ -503,7 +503,7 @@ function PassPitch.draw(page: ScrollingFrame, given: Pitch): boolean
 	local across = PassPitchRules.columns(pitch.width, s.card)
 	local cardW = math.floor((pitch.width - (across - 1) * gap) / across)
 	if s.beside and not besideFits(cards, cardW, s) then
-		s = table.clone(s)
+		s = table.clone(s :: any) :: Sizes
 		s.beside = false
 	end
 	local cardH = cardHeight(cardW, s)
