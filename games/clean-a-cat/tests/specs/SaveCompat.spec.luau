@@ -98,6 +98,7 @@ return function()
 
 		it("survives the trip there and back: main, live, main", function()
 			if SaveSchema.VERSION > Live.VERSION then
+				expect(Live.VERSION).to.be.a("number")
 				return -- the old server refuses the save, so there is no trip
 			end
 			local first = SaveSchema.migrate(written(SaveSchema), 1000) :: any
@@ -111,6 +112,7 @@ return function()
 			-- the live build's migrate replaces a field whose kind is not its template's kind with its own starting
 			-- value: changing a field's kind in main would make every old server reset it
 			if SaveSchema.VERSION > Live.VERSION then
+				expect(Live.VERSION).to.be.a("number")
 				return
 			end
 			local wrong: { string } = {}

@@ -49,6 +49,10 @@ export type Item = {
 BuildRules.TUBS_FLAG = "tubBuilds"
 local DIRT_FLAG = "dirtLevels" -- DirtRules.FLAG: every step is in from the start, so the old stations go
 local OLD_STATION = table.freeze({ BuildRules.TUBS_FLAG, DIRT_FLAG })
+-- (switch roomsGone, issue 4441) Expeditions took the place of hotel stays, so nobody can book a room and an extra one
+-- gave nothing. While both are on, Hotel Rooms 3 and 4 are out of the game and paid back once (oldRefund).
+BuildRules.ROOMS_GONE_FLAG = "roomsGone"
+local ROOMS_GONE = table.freeze({ BuildRules.ROOMS_GONE_FLAG, "hotelExpeditions" })
 
 -- A WashDraft station as a build item (#267).
 local function later(draft: WashDraft.Station): Item
@@ -191,6 +195,7 @@ BuildRules.ITEMS = table.freeze({
 		flag = "catHotel",
 		alsoFlag = "expansionDoor",
 		windowOnly = true,
+		hiddenWhen = ROOMS_GONE,
 	}) :: Item,
 	HotelRoom4 = table.freeze({
 		name = "Hotel Room 4",
@@ -202,6 +207,7 @@ BuildRules.ITEMS = table.freeze({
 		flag = "catHotel",
 		alsoFlag = "expansionDoor",
 		windowOnly = true,
+		hiddenWhen = ROOMS_GONE,
 	}) :: Item,
 	-- The Build catalogue (switch buildCatalogue, claim issue 1374; CatalogueRules holds what each one adds and where
 	-- its model stands): started from the Build window, never a board row. The Front Garden takes the room slot,
@@ -662,6 +668,11 @@ local function takenOut(id: string, isOn: IsOn): boolean
 	return true
 end
 
+-- (roomsGone, issue 4441) Whether Hotel Rooms 3 and 4 are out of the game: the switch on while expeditions run.
+function BuildRules.roomsGone(isOn: IsOn): boolean
+	return takenOut("HotelRoom3", isOn)
+end
+
 -- Running builds of items switches have taken out of the game (the VIP Room's 12 hours under noVipRoom, issue 1063)
 -- end now: each counts as built, so oldRefund pays it back, and the builder is free at once instead of held by a
 -- build nobody can see. Gives the ids it ended.
@@ -824,6 +835,21 @@ function BuildRules.canStart(
 		return false, `Needs {item.price} coins`
 	end
 	return true, nil
+end
+
+-- Whether `id` may be built at once for a spa with `stations`, coins and running builds aside: not built yet, and what
+-- canStart asks before it in place. (decorAny, issue 4522) `anyOrder` true leaves that last part out.
+function BuildRules.canGive(
+	stations: { [string]: boolean },
+	id: string,
+	isOn: IsOn?,
+	anyOrder: boolean?
+): boolean
+	if anyOrder then
+		return BuildRules.item(id, isOn) ~= nil and stations[id] ~= true
+	end
+	local free: State = { coins = math.huge, stations = stations, builds = {} }
+	return (BuildRules.canStart(free, id, isOn, 2))
 end
 
 -- Starts `id` at `now` when canStart allows it: takes the price and sets the slot's end time. Returns the

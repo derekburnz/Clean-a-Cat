@@ -25,6 +25,7 @@ local Workspace = game:GetService("Workspace")
 local LiveFlags = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LiveFlags"))
 local PhoneFillRules =
 	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("PhoneFillRules"))
+local Settle = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Settle"))
 
 local ButtonInk = require(script.Parent:WaitForChild("ButtonInk"))
 local Contrast = require(script.Parent:WaitForChild("Contrast"))
@@ -209,6 +210,9 @@ Window.FILL_LIFT_FLAG = "fillNoLift"
 -- Switch padRoom (issue 3679): with a gamepad a window is never wider than its room (Window.wide), so on a sideways
 -- notch phone it stays out of the notch strips.
 Window.PAD_ROOM_FLAG = "padRoom"
+-- Switch fillOnce (issue 4425): a placement that began while its card was being redrawn never works out the room to
+-- fill, also when the redraw ends while it runs.
+Window.FILL_ONCE_FLAG = "fillOnce"
 local FILL_SPARE = "FillSpare" -- (tabFill) the card's attributes: design px its frame leaves under what it holds,
 local FILL_USED = "FillUsed" -- and design px of fill its window drew in it
 local FILL_STEP = 2 -- (tabFill) design px: a smaller change of the room left is not worth a redraw
@@ -990,7 +994,8 @@ local function keepOnScreen(w: Window)
 	end
 	local frameGoal: number? = nil
 	local bareH = 0 -- (tabFill) what the card holds without its fill, its lists as drawn
-	if fillOn and w.layer.Visible and not fillPaused[w.card] then
+	local measured = fillOn and w.layer.Visible and not fillPaused[w.card]
+	if measured then
 		bareH = heldBare(w, designH - overhangNow - fillUsed)
 	end
 	if fillCards[w.card] and w.layer.Visible then
@@ -1390,6 +1395,11 @@ local function keepOnScreen(w: Window)
 		-- (TabRowStillQuests on a console)
 		frameMin = math.max(0, math.min(frameMin, (bottom - cardTop) / scale))
 	end
+	if not measured and LiveFlags.isOn(Window.FILL_ONCE_FLAG) then
+		-- (fillOnce) moving the X above made the Profile card draw itself again, which ended the pause its own redraw
+		-- had asked for; the room was then worked out from a card never measured (0 px), far too much
+		fillOn = false
+	end
 	if fillOn and w.layer.Visible and not fillPaused[w.card] then
 		-- (tabFill) the room the group's frame leaves under what the card holds without its fill, never past the
 		-- bottom of the room
@@ -1641,13 +1651,16 @@ function Window.new(name: string, title: string, badgeIcon: string, root: Instan
 		body = body,
 		coins = coinChip,
 	}
-	card:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+	-- (settleLoop, issue 4519) keepOnScreen scales the card this listens to
+	card:GetPropertyChangedSignal("AbsoluteSize"):Connect(Settle.wrap(function()
 		-- a closed window is placed again when it opens (Visible below); refitting it while hidden could flip its
 		-- scale back and forth unseen (issue 2651: the CatPass window's WindowScale, 20 times a second)
 		if layer.Visible or covering == w then
 			keepOnScreen(w)
 		end
-	end)
+	end, function(): boolean
+		return LiveFlags.isOn(Settle.FLAG)
+	end))
 	-- (underBar, issue 3809) the card as it really stands, after every pass that placed it: one above the room's top
 	-- (the layer's top edge, which is under Roblox's top bar) moves down to it. Measured, not worked out from the
 	-- placement's own numbers, so it holds whatever pass left it high. Hooked on the first open with the switch on.
@@ -1937,6 +1950,25 @@ function Window.fit(
 		-- gave them as soon as it is done, before the frame is drawn
 		task.defer(keepAgain, w)
 	end
+end
+
+-- (passRoom, issue 4476) The tallest card, in design px, that `w`'s room holds at the smallest scale placement shrinks
+-- one to, its X tucked into the corner: a taller one has a list cut. The room is keepOnScreen's. Call it after
+-- Window.fit; huge before that.
+function Window.mostTall(w: Window): number
+	local want, camera = asked[w.card], Workspace.CurrentCamera
+	if want == nil or camera == nil then
+		return math.huge
+	end
+	local top = GuiService:GetGuiInset().Y + EDGE
+	if LiveFlags.isOn(Window.EDGE_FLAG) then
+		top += tabsAbove(w) * want.scale
+	end
+	local room = camera.ViewportSize.Y - EDGE - top
+	if LiveFlags.isOn(Window.ROOM_EDGE_FLAG) and Kit.screenScale() > 1 then
+		room -= 2 * math.floor(ROOM_EDGE_SHARE * room)
+	end
+	return room / math.max(want.scale * MIN_FIT, Kit.SCALE_MIN)
 end
 
 -- (tabFill) Design px `w`'s group frame leaves under what its card holds without fill: 0 when the switch is off,

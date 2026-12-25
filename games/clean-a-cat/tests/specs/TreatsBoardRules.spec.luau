@@ -59,24 +59,27 @@ return function()
 			expect(TreatsBoardRules.tap(nil)).to.equal("open")
 		end)
 
-		it("shows a tapped day taken until the server has it (issue 3871, switch treatsSnappy)", function()
-			expect(LiveFlags.OFF_BY_DEFAULT[TreatsBoardRules.SNAPPY_FLAG]).to.equal(true)
-			local function drawn(ready: number?, days: number, pending: number?): string
-				local r, d = TreatsBoardRules.drawn(ready, days, pending)
-				return `{r}/{d}`
+		it(
+			"shows a tapped day taken until the server has it (issue 3871, switch treatsSnappy)",
+			function()
+				expect(LiveFlags.OFF_BY_DEFAULT[TreatsBoardRules.SNAPPY_FLAG]).to.equal(true)
+				local function drawn(ready: number?, days: number, pending: number?): string
+					local r, d = TreatsBoardRules.drawn(ready, days, pending)
+					return `{r}/{d}`
+				end
+				-- no claim sent: the server's own state
+				expect(drawn(3, 2, nil)).to.equal("3/2")
+				-- sent, then half answered (the two attributes come one by one), then answered
+				expect(drawn(3, 2, 3)).to.equal("nil/3")
+				expect(drawn(nil, 2, 3)).to.equal("nil/3")
+				expect(drawn(nil, 3, 3)).to.equal("nil/3")
+				-- day 1 of a fresh card after day 7
+				expect(drawn(1, 7, 1)).to.equal("nil/1")
+				expect(TreatsBoardRules.waits(2, 3)).to.equal(true)
+				expect(TreatsBoardRules.waits(3, 3)).to.equal(false)
+				expect(TreatsBoardRules.waits(3, nil)).to.equal(false)
 			end
-			-- no claim sent: the server's own state
-			expect(drawn(3, 2, nil)).to.equal("3/2")
-			-- sent, then half answered (the two attributes come one by one), then answered
-			expect(drawn(3, 2, 3)).to.equal("nil/3")
-			expect(drawn(nil, 2, 3)).to.equal("nil/3")
-			expect(drawn(nil, 3, 3)).to.equal("nil/3")
-			-- day 1 of a fresh card after day 7
-			expect(drawn(1, 7, 1)).to.equal("nil/1")
-			expect(TreatsBoardRules.waits(2, 3)).to.equal(true)
-			expect(TreatsBoardRules.waits(3, 3)).to.equal(false)
-			expect(TreatsBoardRules.waits(3, nil)).to.equal(false)
-		end)
+		)
 
 		it("draws only the tapped card again on a claim", function()
 			for day = 1, CheckinRules.DAYS do

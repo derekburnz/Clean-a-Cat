@@ -188,6 +188,7 @@ async function runInFreshState(only, print) {
     verbose,
     filter: only ?? args.filter ?? null,
     exact: only != null,
+    strict: true, // a test that checks nothing fails (TestKit, issue 4457)
     print: print ? state.lua.createFunction((line) => print(String(line))) : null,
   });
   const summary = runner.call(state.getProxy.call(testsNode.id)[0], options)[0];

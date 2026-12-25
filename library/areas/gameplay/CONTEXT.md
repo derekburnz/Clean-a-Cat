@@ -27,7 +27,7 @@ Do NOT load: other areas' folders, `docs/growth/`, studio reports.
 1. Claim, build on your branch. Add the switch and its go-live line, each a new file (`tools/addflag.py` here writes both; `library/_shared/rules.md` section 5).
 2. **Board line** (issue 2605, Derek 2026-12-09: he tracks what is done on the town Thank You board): a PR that adds or changes something players see also adds one file `games/clean-a-cat/src/shared/BoardUpdates/<YYYY-MM-DD>-<key>.luau` returning `{ icon, name, date, flag }`: an uploaded `Icons.IMAGES` name, at most 24 letters a child can read, the merge day, and the feature's switch (the line shows only while it is on). One file each, so two PRs never conflict. `tools/board-updates.sh` checks the files and lists merged PRs since the newest one.
 3. Prepush, PR with the test plan and the old-server answer for any save change, Review-QA, merge.
-4. Confirm the publish's upload job ran and the switch turned on in dev. Player-facing change: a short checklist for Derek's dev test, via the coordinator.
+4. Confirm the publish's upload job ran and the switch turned on in dev. Player-facing change: test it yourself (`library/_shared/rules.md` section 6), never a checklist for Derek.
 
 ## May dispatch
 `publish.yml`, `flags.yml` (dev or studio, to turn something off, bring the Studio store in step, or `new-on` after a hand publish), `watch.yml`, `upload-asset.yml` (one run at a time; a queued dispatch behind a pending one is cancelled). A live target only as `rules.md` section 5 says; never `restart-servers.yml` without Derek's own fresh words.

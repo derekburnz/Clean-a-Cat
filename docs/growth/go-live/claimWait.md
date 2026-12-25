@@ -1,0 +1,1 @@
+- `claimWait` (issue 4486): analytics only, one custom event `claim_wait` a finished main quest. No player sees a change. Needs `questTapClaim`. May go on with any live push.

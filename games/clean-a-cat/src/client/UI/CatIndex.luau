@@ -165,6 +165,7 @@ local entries: { [string]: IndexRules.Entry } = {}
 local newCats: { [string]: boolean } = {}
 local marksFound: { [string]: boolean } = {} -- (hiddenMarks) cats whose hidden mark was found
 local tier = 1
+local rushTimes: number? = nil -- (indexOdds) Lucky Day's or a rare rush's
 local rarerShare: number? = nil -- the Spa Sign's share (CatRules.shifted), so the chance line is the rolled one
 local filter = "All"
 local selected: string? = nil
@@ -983,7 +984,7 @@ redraw = function()
 		)
 		p.markValue.Text = if found then "Found!" else HiddenMarkRules.chanceText()
 	end
-	p.chanceValue.Text = IndexViewRules.chanceLine(rarity, tier, rarerShare)
+	p.chanceValue.Text = IndexViewRules.chanceLine(rarity, tier, rarerShare, rushTimes)
 	p.fromValue.Text = `{rarity} customers at your door`
 	p.back.Size = UDim2.fromOffset(s.detailTile, s.button)
 end
@@ -1028,12 +1029,14 @@ function CatIndex.set(
 	newEntries: { [string]: IndexRules.Entry },
 	marks: { [string]: boolean },
 	starTier: number,
-	rarer: number?
+	rarer: number?,
+	rush: number?
 )
 	entries = newEntries
 	newCats = marks
 	tier = starTier
 	rarerShare = rarer
+	rushTimes = rush
 	redraw()
 end
 

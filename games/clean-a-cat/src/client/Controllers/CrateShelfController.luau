@@ -12,6 +12,8 @@
 -- (decorCrates, issue 3582) The Decor Crate's card at the end of the row: how many are held (DecorCrates), its pieces
 -- with this player's own chance (DecorCratePool, from the server) and Open, which sends OpenDecorCrate(); the server
 -- picks and builds the piece.
+-- (decorRoll, issue 4508) Its answer, DecorCrateOpened, plays the crates' roll over the decor pieces, then one prize pop
+-- up. The card keeps its pieces as they were until the roll lands, so it never gives the prize away.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
@@ -34,6 +36,10 @@ local CrateShelfController = {}
 
 local WINDOW_FLAG = CrateViewRules.FLAG
 local owned: { [string]: boolean } = {}
+local ask: ((kind: string) -> ())? = nil -- CrateController.ask, for a card's Open
+local decorAt: number? = nil -- (crateOneTap) os.clock() of the last tap that opened a Decor Crate
+local decorWaits = false -- (decorRoll) a Decor Crate was tapped and its roll has not ended
+local decorPool: unknown = nil -- (decorRoll) the pieces to get as they were at that tap
 local showCrate: ((kind: string) -> boolean)? = nil -- CrateWindowController.show, for a card's odds
 
 function CrateShelfController.on(): boolean
@@ -73,8 +79,11 @@ local function decorCard(): CrateShelfRules.Card?
 		return nil
 	end
 	local held = decorCount()
-	local open =
-		DecorCrateRules.readPool(Players.LocalPlayer:GetAttribute(DecorCrateRules.POOL_ATTRIBUTE))
+	local open = DecorCrateRules.readPool(
+		if decorWaits
+			then decorPool
+			else Players.LocalPlayer:GetAttribute(DecorCrateRules.POOL_ATTRIBUTE)
+	)
 	local pieces = DecorCrateRules.pieces(
 		TownStallRules.decorCrateShown(LiveFlags.isOn),
 		function(id: string): boolean
@@ -96,9 +105,7 @@ local function decorCard(): CrateShelfRules.Card?
 		fromText = "Market",
 		pets = {},
 		rare = chance,
-		rareLine = if #open > 0
-			then `Each {chance}`
-			else `All built: {DecorCrateRules.REFUND} coins`,
+		rareLine = if #open > 0 then `Each {chance}` else `{DecorCrateRules.REFUND} coins`,
 		luck = nil,
 		canOpen = held > 0,
 		canBuy = false,
@@ -167,6 +174,9 @@ function CrateShelfController.Init(controllers: { [string]: any })
 		showCrate = window.show
 	end
 	local crates = controllers.CrateController
+	if crates and type(crates.ask) == "function" then
+		ask = crates.ask
+	end
 	if crates and crates.openShelf then
 		crates.openShelf:Connect(function()
 			CrateShelfController.show()
@@ -179,17 +189,94 @@ function CrateShelfController.Init(controllers: { [string]: any })
 	end)
 end
 
+-- (decorRoll) The wait of a tapped Decor Crate is over: its card shows the pieces as they are now.
+local function decorDone()
+	decorAt = nil
+	decorWaits = false
+	decorPool = nil
+	refresh()
+end
+
+-- (decorRoll) A tap on the Decor Crate's Open: nothing while a roll plays or the tap before still waits.
+local function askDecor(now: number)
+	local CrateTapRules = require(Shared:WaitForChild("CrateTapRules"))
+	if not CrateTapRules.may(decorAt, now, PetRoll.isPlaying()) then
+		return
+	end
+	decorAt = now
+	decorWaits = true
+	decorPool = Players.LocalPlayer:GetAttribute(DecorCrateRules.POOL_ATTRIBUTE)
+	Remotes.event(DecorCrateRules.REMOTE):FireServer()
+	task.delay(CrateTapRules.WAIT, function()
+		if decorAt == now then
+			decorDone() -- no answer came
+		end
+	end)
+end
+
+-- (decorRoll) The server gave `prize`: the roll lands on it, then the prize pops up once.
+function CrateShelfController.decorOpened(prize: unknown, rawPool: unknown)
+	if type(prize) ~= "string" or not DecorCrateRules.isPrize(prize) then
+		return
+	end
+	decorAt = nil -- answered: the tap's own time limit no longer counts
+	while PetRoll.isPlaying() do
+		task.wait(0.1) -- a pet crate opened just before: one roll at a time
+	end
+	local pool = DecorCrateRules.readPool(rawPool)
+	local faces: { [string]: PetRoll.Face } = {}
+	for _, id in { prize, table.unpack(pool) } do
+		local face = DecorCrateRules.face(id)
+		faces[id] = {
+			name = face.name,
+			icon = face.icon,
+			colour = DecorCrateRules.COLOURS.bottom,
+			tier = DecorCrateRules.ROLL_TIER,
+		}
+	end
+	local strip = DecorCrateRules.strip(pool, prize, function(): number
+		return math.random()
+	end)
+	PetRoll.play(strip, true, function()
+		decorDone()
+		UI.toast(DecorCrateRules.prizeText(prize), "info", faces[prize].icon)
+	end, `Opening {DecorCrateRules.NAME}`, faces)
+end
+
 function CrateShelfController.Start()
+	Remotes.event(DecorCrateRules.OPENED).OnClientEvent:Connect(CrateShelfController.decorOpened)
 	UI.onShelfOpen(function(kind: string)
 		if kind == DecorCrateRules.KIND then
+			local CrateTapRules = require(Shared:WaitForChild("CrateTapRules"))
+			local now = os.clock()
+			if LiveFlags.isOn(DecorCrateRules.ROLL_FLAG) then
+				if CrateShelfController.on() and decorCount() > 0 then
+					askDecor(now)
+				end
+				return
+			end
+			if
+				LiveFlags.isOn(CrateTapRules.FLAG)
+				and not CrateTapRules.may(decorAt, now, false, CrateTapRules.DECOR_GAP)
+			then
+				return -- (crateOneTap) the second tap of a double tap
+			end
 			if CrateShelfController.on() and decorCount() > 0 then
+				decorAt = now
 				Remotes.event(DecorCrateRules.REMOTE):FireServer()
 			end
 			return
 		end
 		-- one at a time: the roll plays over the window, and the server checks the crate is held
-		if CrateShelfController.on() and count(kind) > 0 and not PetRoll.isPlaying() then
-			Remotes.event("RequestOpenCrate"):FireServer(kind)
+		local open = ask
+		if
+			open
+			and CrateShelfController.on()
+			and count(kind) > 0
+			and not PetRoll.isPlaying()
+			and not decorWaits -- (decorRoll) a Decor Crate's roll is about to play
+		then
+			open(kind)
 		end
 	end)
 	UI.onShelfOdds(function(kind: string)

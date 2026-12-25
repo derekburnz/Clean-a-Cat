@@ -66,6 +66,11 @@ local musicAllowed = false -- the spaMusic switch (AudioController); the player'
 local musicHeld = false -- (soundTidy) the saved settings are not in yet, so no song starts
 local musicTrack: string? = nil
 local musicEnded: RBXScriptConnection? = nil
+local songSkip: () -> boolean = function(): boolean -- the songSkip switch, from AudioController
+	return false
+end
+local refused: { [string]: boolean } = {} -- (songSkip) songs that did not load this session
+local SONG_WAIT = 15 -- seconds a song may take to load before the next one plays
 local zone: Playlist.Zone = "spa"
 local outdoorAllowed = false -- the xmasMusic switch
 local playerAllowed = false -- the musicPlayer switch
@@ -96,7 +101,7 @@ end
 
 local function hasIds(cueId: string): boolean
 	local cue = Cues[cueId]
-	return cue ~= nil and #cue.ids > 0
+	return cue ~= nil and #cue.ids > 0 and not refused[cueId]
 end
 
 local function newSound(cueId: string, cue: Cue, slot: number): Sound
@@ -309,6 +314,23 @@ local function playNextTrack()
 	playTrack(chooseNext())
 end
 
+-- (songSkip, issue 4515) A song Roblox refuses never loads, so it never ends either and the music stayed silent. After
+-- SONG_WAIT it is left out for the rest of the session and another song plays. The last song that can play is kept, so
+-- a slow connection never empties the list.
+local function skipIfRefused(sound: Sound, track: string)
+	task.delay(SONG_WAIT, function()
+		if musicSound ~= sound or sound.IsLoaded or not songSkip() then
+			return
+		end
+		refused[track] = true
+		if chooseNext() == nil then
+			refused[track] = nil
+			return
+		end
+		playNextTrack()
+	end)
+end
+
 -- Crossfades from the song playing (if any) to `track`.
 playTrack = function(track: string?)
 	if track == nil then
@@ -339,6 +361,7 @@ playTrack = function(track: string?)
 	musicSound = sound
 	musicTrack = track
 	musicEnded = sound.Ended:Connect(playNextTrack)
+	skipIfRefused(sound, track)
 	sound:Play()
 	if washTaken then
 		sound:Pause() -- a new song in the middle of a wash waits, silent, until the wash is over
@@ -411,6 +434,11 @@ function Audio.holdMusic(held: boolean)
 	end
 	musicHeld = held
 	Audio.applySettings(current)
+end
+
+-- (songSkip) `on` says whether the switch is on now.
+function Audio.setSongSkip(on: () -> boolean)
+	songSkip = on
 end
 
 -- Where the player stands: "spa" inside any spa, "outdoor" outside them all.

@@ -10,8 +10,8 @@
 --   UI.setCoins(n)            the HUD coin counter (UI/HUD, switch gameHud, #210)
 --   UI.showBellIntro(share)   the Event Booth intro card frozen with its Skip bar at share, nil hides it (UI/BellIntroCard, switch
 --                             bellIntro, issue 3393)
---   UI.showLoading(pct)       the loading screen frozen at pct, nil hides it (UI/LoadingScreen, switch loadingScreen,
---                             issue 2719; the UI gate scene)
+--   UI.showLoading(pct, slow) the loading screen frozen at pct, nil hides it (UI/LoadingScreen, switch loadingScreen,
+--                             issue 2719; the UI gate scene); `slow` with the slow save line (saveSlow, issue 4461)
 --   UI.setAwayLine(text, seen, helpers) "+1,240 while away" under the coin pill on join (switch awayCoins, issue
 --                              1568); `helpers` puts the helpers' picture in front (helperAway, issue 2785)
 --                              With awayTop (issue 3490) it is its own pill at the top middle instead
@@ -315,10 +315,10 @@ local function syncControls()
 end
 
 -- (switch loadingScreen, issue 2719) draws the loading screen frozen at `pct` for the UI gate; nil takes it away.
-function UI.showLoading(pct: number?)
+function UI.showLoading(pct: number?, slow: boolean?)
 	local playerGui = Players.LocalPlayer:FindFirstChildOfClass("PlayerGui")
 	if playerGui then
-		require(script:WaitForChild("LoadingScreen")).show(playerGui, pct)
+		require(script:WaitForChild("LoadingScreen")).show(playerGui, pct, slow)
 	end
 end
 
@@ -1495,10 +1495,11 @@ function UI.setIndex(
 	entries: { [string]: IndexRules.Entry },
 	newCats: { [string]: boolean },
 	tier: number,
-	rarer: number?
+	rarer: number?,
+	rush: number?
 )
-	CatIndex.set(entries, newCats, tier, rarer)
-	require(script:WaitForChild("IndexTabs")).set(entries, newCats, tier, rarer) -- (indexTabs, issue 2189)
+	CatIndex.set(entries, newCats, tier, rarer, rush)
+	require(script:WaitForChild("IndexTabs")).set(entries, newCats, tier, rarer, rush) -- (indexTabs, issue 2189)
 end
 
 -- (indexMilestones, issue 1505) The Index milestones (IndexMilestones.rows) and the permanent bonuses won.
@@ -2064,6 +2065,11 @@ function UI.setGuide(line: any)
 	HUD.setGuide(line)
 end
 
+-- (firstClaimArrow, issue 4475) the goal card's Claim while it waits for a tap, else nil
+function UI.claimButton(): GuiButton?
+	return HUD.claimButton()
+end
+
 -- (guideClaim, guideGo; issues 1895 and 1894) fn(kind, id) when the player presses the guide step's Claim or Go.
 function UI.onGuidePress(fn: (kind: string, id: string?) -> ())
 	HUD.onGuidePress(fn)
@@ -2206,6 +2212,16 @@ end
 -- then stays in the Shop), `offer` is what it shows or nil (CoinOfferRules.offer).
 function UI.setCoinOffer(on: boolean, offer: any)
 	StarterAd.setOffer(on, offer)
+end
+
+-- (groupAsk, issue 4507) The group tile in the Starter Pack's spot (HUD/GroupTile): what it shows, or nil for none.
+function UI.setGroupTile(view: any)
+	require(script:WaitForChild("HUD"):WaitForChild("GroupTile")).set(view)
+end
+
+-- (groupAsk) seen() when the tile comes on screen, join() and no() on its two buttons. The UI fires no remote.
+function UI.onGroupTile(handlers: any)
+	require(script:WaitForChild("HUD"):WaitForChild("GroupTile")).on(handlers)
 end
 
 -- (coinOffer) buy(key) when the offer's card is tapped, info(key) when its "i" is. The UI fires no remote.

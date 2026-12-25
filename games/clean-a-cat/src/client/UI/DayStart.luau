@@ -18,6 +18,7 @@ local TweenService = game:GetService("TweenService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local DayViewRules = require(Shared:WaitForChild("DayViewRules"))
+local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 
 local Comfort = require(script.Parent:WaitForChild("Comfort"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
@@ -122,7 +123,9 @@ end
 
 local function wide(text: string, size: number): number
 	local drawn = TextService:GetTextSize(text, size, Kit.FONT, Vector2.new(10000, 1000)).X
-	return math.ceil(drawn * ROOM * Comfort.textScale()) + 4
+	-- (bigTextSpots, issue 4473) the rows do not grow with the player's text size, so the words cannot either
+	local grown = if LiveFlags.isOn("bigTextSpots") then 1 else Comfort.textScale()
+	return math.ceil(drawn * ROOM * grown) + 4
 end
 
 local function slide(p: Pieces, to: UDim2, info: TweenInfo)

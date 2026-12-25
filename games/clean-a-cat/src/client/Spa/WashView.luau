@@ -61,6 +61,9 @@ local gliding: WashCamera.Handle? = nil -- (washGlide) the way in's camera, easi
 local homeLook: Vector3? = nil -- (washGlide) where the player's camera looked when the view came up
 local homeFrame: CFrame? = nil -- (calmCamera) the player's camera when the view came up: where the way out ends
 
+-- (switch openLook, issue 4483) turns the player's camera frame for the next way out (WashView.turnHome), or nil
+local turnHome: ((CFrame) -> CFrame?)? = nil
+
 local function glideOn(): boolean
 	return LiveFlags.isOn(WashGlide.FLAG)
 end
@@ -321,7 +324,15 @@ local function release(onDone: (() -> ())?)
 	closeShot = nil
 	aimed = nil
 	local cover = transition
+	local turner, was = turnHome, homeFrame
+	turnHome = nil
 	if view and cover and glideOn() then
+		-- (openLook) the way out ends facing the counter instead of where the player's camera looked on the way in
+		local turned = if turner and was then turner(was) else nil
+		if turned then
+			homeFrame = turned
+			homeLook = turned.LookVector
+		end
 		-- (washGlide) the spa comes back under the veil, then the camera glides back to the player as it falls; the
 		-- controls come back once the camera is there. A big turn or Reduced Motion cuts under the veil instead.
 		local camera = Workspace.CurrentCamera
@@ -358,12 +369,15 @@ local function release(onDone: (() -> ())?)
 				end
 			end
 			if swing then
-				view.exit(back, around, swingTime)
+				view.exit(back, around, swingTime, turned)
 			elseif cut then
 				view.destroy()
+				if camera and turned then
+					camera.CFrame = turned
+				end
 				task.defer(back)
 			else
-				view.exit(back, nil, backTime)
+				view.exit(back, nil, backTime, turned)
 			end
 		end, WashGlide.VEIL_IN)
 		return
@@ -515,6 +529,14 @@ function WashView.set(reason: string, on: boolean, onDone: (() -> ())?)
 	end
 end
 
+-- (switch openLook, issue 4483) The next way out ends at `turn(frame)`, given the player's own camera frame, instead of
+-- at that frame; with a nil answer, or no glide (washGlide off), it goes back as always. For one way out only,
+-- and only the one of the view up now: with none up (a reset while the naming card was open) nothing is kept, so a
+-- later wash never turns.
+function WashView.turnHome(turn: ((CFrame) -> CFrame?)?)
+	turnHome = if wash ~= nil then turn else nil
+end
+
 -- Frames the view on `where` (a spot on the floor that faces the player, like SpaLayout.tubSpot), or back on the
 -- tub with nil: a cat at a later step's station is washed there in the same close-up (Sync-Agent's run on
 -- f01718c: with the view dropped, the Pawdicure's paws were 10 px behind the avatar). An open view eases over.
@@ -637,6 +659,7 @@ end
 -- A new character (a reset) starts with no view: the camera goes back at once and nothing holds it.
 player.CharacterAdded:Connect(function()
 	releaseTurn += 1
+	turnHome = nil
 	entering = false
 	table.clear(held)
 	local glided = gliding

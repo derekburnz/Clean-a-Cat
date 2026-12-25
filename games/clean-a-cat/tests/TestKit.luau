@@ -25,6 +25,10 @@
 	and these checks: ok(), equal(x), near(x, limit), a(typeName) / an(typeName),
 	throw(messagePart?), plus two extensions: deepEqual(x) and contain(item).
 
+	RunOptions.strict (issue 4457; the cloud run sets it): a test that ends without one expect check fails, because a
+	loop over an empty list or an early return looks the same as a pass. So does a FOCUS left in a spec, which
+	quietly turns every other test of its file off, and a spec file with no test in it.
+
 	Owner: qa-playtester. Specs live in tests/specs/*.spec.luau.
 ]]
 
@@ -72,6 +76,7 @@ type SpecEntry = {
 export type RunOptions = {
 	print: ((string) -> ())?,
 	verbose: boolean?,
+	strict: boolean?, -- a test that checks nothing, a FOCUS left in and an empty spec file all fail
 }
 
 local function newNode(kind: "describe" | "it", name: string, parent: Node?): Node
@@ -181,12 +186,15 @@ Expectation.__index = function(self: any, key: string): any
 	return check
 end
 
+local checksMade = 0 -- by every test so far; runNode looks at what one test adds
+
 local function assertCondition(
 	self: any,
 	condition: boolean,
 	message: string,
 	negatedMessage: string
 )
+	checksMade += 1
 	local negate = rawget(self, "_negate") == true
 	if negate then
 		if condition then
@@ -410,6 +418,15 @@ local function buildEnvironment(root: Node)
 	return env
 end
 
+local function addFailing(parent: Node, name: string, why: string)
+	local failing = newNode("it", name, parent)
+	failing.focus = true -- it runs in FOCUS mode too
+	failing.body = function(): ()
+		error(why, 0)
+	end
+	table.insert(parent.children, failing)
+end
+
 local function hasFocus(node: Node): boolean
 	if node.focus then
 		return true
@@ -500,7 +517,13 @@ local function runNode(
 			end
 		end
 		if ok and node.body then
+			local before = checksMade
 			ok, err = callProtected(node.body :: () -> ())
+			if ok and options.strict and checksMade == before then
+				ok, err =
+					false,
+					"This test ended without checking anything: no expect(...) ran. An empty list or an early return?"
+			end
 		end
 		for _, hook in ipairs(collectHooks(node, "afterEach")) do
 			local hookOk, hookErr = callProtected(hook)
@@ -635,6 +658,23 @@ function TestKit.runSpecs(specs: { SpecEntry }, options: RunOptions?): Summary
 		end
 	end
 
+	if opts.strict then
+		for _, specNode in ipairs(root.children) do
+			if #specNode.children == 0 then
+				addFailing(
+					specNode,
+					"(no tests in this spec file)",
+					"The spec file has no describe or it"
+				)
+			elseif hasFocus(specNode) then
+				addFailing(
+					specNode,
+					"(FOCUS left in this spec file)",
+					"A FOCUS test turns every other test of the file off. Take it out before you commit."
+				)
+			end
+		end
+	end
 	local focusMode = hasFocus(root)
 	output(
 		string.format(

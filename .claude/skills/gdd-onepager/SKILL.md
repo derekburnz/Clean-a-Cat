@@ -1,8 +1,6 @@
 ---
 name: gdd-onepager
 description: "Use when writing or updating a design or feature spec: the one-page template (hook, loops, social, monetization, scope, risks, open questions). Not for code or tuning numbers alone."
-paths:
-  - "docs/design/**"
 ---
 
 # GDD one-pager
@@ -42,7 +40,7 @@ Why one page: a spec nobody reads to the end gets built wrong. One page forces t
 
 **Out of scope for now:** list, so nobody builds it by accident.
 
-**Open questions for the owner:** numbered, each with a recommended answer.
+**Picks made:** numbered, each open question with the answer you took and why. The build goes on with them.
 
 **Proposed decision line:** `YYYY-MM-DD: <decision>. Why: <reason>.`
 ```

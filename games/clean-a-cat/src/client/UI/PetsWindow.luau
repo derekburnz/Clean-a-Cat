@@ -35,6 +35,7 @@ local BodyTextRules = require(Shared:WaitForChild("BodyTextRules"))
 local CrateBesideRules = require(Shared:WaitForChild("CrateBesideRules"))
 local CrateRules = require(Shared:WaitForChild("CrateRules"))
 local CrateViewRules = require(Shared:WaitForChild("CrateViewRules"))
+local DecorCrateRules = require(Shared:WaitForChild("DecorCrateRules"))
 local EquipBestRules = require(Shared:WaitForChild("EquipBestRules"))
 local FuseAllRules = require(Shared:WaitForChild("FuseAllRules"))
 local FuseCheerRules = require(Shared:WaitForChild("FuseCheerRules"))
@@ -66,6 +67,7 @@ local SKY_TOP, SKY_BOTTOM = Color3.fromHex("8FD3FE"), Color3.fromHex("4DB2F0")
 -- "x3 > star", and the heading's line of words about fusing goes.
 local CLOSE_CLEAR = 12 -- design px more above Equip Best at the top right, so it stands clear of the window's Close (issue 1816)
 local FUSE_EDGE = 8 -- design px from Fuse to the tile's bottom edge
+local FUSE_GAP = 6 -- (tinyPhone) more design px between a pet's last line and Fuse, out of the tile's empty room
 local FUSE_SHOW_FLAG = "fuseShow"
 local FUSE_SOFT_FLAG = "fuseSoft"
 local FUSE_SOFT_TOP, FUSE_SOFT_BOTTOM = Color3.fromHex("FFFDF6"), Color3.fromHex("FFF0C9")
@@ -602,6 +604,9 @@ local function drawTile(
 		-- share a spot
 		if not shortScreen then
 			spare = 0
+		elseif LiveFlags.isOn("tinyPhone") then
+			-- (issue 4438) the empty room left Fuse standing on the pet's last line
+			spare = math.max(0, spare - FUSE_GAP)
 		end
 		tap.Size = UDim2.new(1, 0, 1, -(fuseHeight(s) + FUSE_EDGE + 4 + spare))
 	end
@@ -1480,37 +1485,40 @@ end
 
 -- (menuTidy, issue 4372) no pets yet: a crate's picture over the words in the middle of the empty list, as every other
 -- empty list shows it (RoomFill.note), as tall as the helpers' rows beside it. It was one small line in a blank half.
-local note: { room: Frame?, on: RBXScriptConnection? } = {}
+-- The crates' own row stands over it in the same column: counted out too, or the column ran past the helpers' and a
+-- phone cut a helper's row (issue 4427).
+local note: { room: Frame?, on: RBXScriptConnection?, fit: (() -> ())?, words: TextLabel? } = {}
 local function keepNote(p: Parts, none: boolean, size: number)
 	local shown = none and RoomFill.on() and LiveFlags.isOn("menuTidy")
 	if shown and note.room == nil then
 		local room = frame("EmptyRoom", p.left)
 		room.LayoutOrder = 3
-		RoomFill.note(room, "Crate", p.empty.Text, 400, 240, size)
+		note.words = RoomFill.note(room, "Crate", p.empty.Text, 400, 240, size).words
 		note.room = room
-		local function follow()
-			room.Size = UDim2.new(
-				1,
-				0,
-				0,
-				math.max(
-					p.slots.Size.Y.Offset
-						- (if p.leftHead.Visible then p.leftHead.Size.Y.Offset + 8 else 0),
-					40
-				)
-			)
+		local function fit()
+			local over = if p.leftHead.Visible then p.leftHead.Size.Y.Offset + 8 else 0
+			if p.crates.Visible and p.crates.Parent == p.left then
+				over += p.crates.Size.Y.Offset + 8
+			end
+			room.Size = UDim2.new(1, 0, 0, math.max(p.slots.Size.Y.Offset - over, 40))
 		end
-		note.on = p.slots:GetPropertyChangedSignal("Size"):Connect(follow)
-		follow()
+		note.on = p.slots:GetPropertyChangedSignal("Size"):Connect(fit)
+		note.fit = fit
 	elseif not shown and note.room then
 		if note.on then
 			note.on:Disconnect()
 		end
 		(note.room :: Frame):Destroy()
-		note.room, note.on = nil, nil
+		note.room, note.on, note.fit, note.words = nil, nil, nil, nil
 	end
 	if shown then
 		p.empty.Visible = false
+	end
+	if note.words then
+		note.words.Text = p.empty.Text -- (decorRow) the words follow the crates held
+	end
+	if note.fit then
+		note.fit() -- the rows over it may have come, gone or changed height with the slot list as tall as before
 	end
 end
 
@@ -1782,7 +1790,9 @@ function PetsWindow.redraw()
 		bang.Visible = cratesOn and crateCount > 0 and LiveFlags.isOn(CRATE_BANG_FLAG)
 	end
 	-- (cratePics, issue 1937) the held crate type's own picture
-	local crateIcon = CrateRules.icon(crateKind)
+	local crateIcon = if crateKind == DecorCrateRules.KIND
+		then DecorCrateRules.ICON -- (decorRow) only Decor Crates held
+		else CrateRules.icon(crateKind)
 	if p.cratePic:GetAttribute("Shows") ~= crateIcon then
 		p.cratePic:SetAttribute("Shows", crateIcon)
 		Icons.draw(crateIcon, p.cratePic)
@@ -1791,6 +1801,10 @@ function PetsWindow.redraw()
 	p.crates.Size = UDim2.new(1, -2 * CRATES_INSET, 0, cratesH)
 	p.cratesLine.TextSize = s.say
 	p.cratesLine.Text = CrateViewRules.cratesLine(crateCount)
+	-- (decorRow) a Decor Crate holds no pet, so the empty list does not say it does
+	p.empty.Text = if crateKind == DecorCrateRules.KIND
+		then "No pets yet"
+		else "No pets yet. Each crate holds one."
 	p.cratesButton.TextSize = s.say
 	local quick = openNow()
 	p.cratesButton.Text = if quick then "Open" else "Look inside"

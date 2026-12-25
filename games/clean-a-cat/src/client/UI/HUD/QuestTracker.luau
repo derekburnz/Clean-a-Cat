@@ -273,6 +273,22 @@ function QuestTracker.claimTap(): GuiButton?
 	return p.tap
 end
 
+-- (switch firstClaimArrow, issue 4475) What a tap claims while a finished quest waits on the shown card, for the arrow;
+-- nil at any other time. It is the whole card (goalTapAll): beside the card the arrow stands clear, while the pill in
+-- its corner is walled in by the card's own words and the Starter Pack under it. Without that, the Claim button.
+function QuestTracker.claimButton(): GuiButton?
+	local p = parts
+	if
+		p == nil
+		or not QuestClaimRules.on(LiveFlags.isOn)
+		or not p.holder.Visible
+		or actKind(if guiding() then guide else nil) ~= "claim"
+	then
+		return nil
+	end
+	return if p.tap.Visible then p.tap else p.act
+end
+
 function QuestTracker.onClaimWaits(fn: () -> ())
 	table.insert(padClaim.listeners, fn)
 end

@@ -25,6 +25,19 @@ function LegendPillRules.nameRoom(width: number, alert: boolean): number
 	return math.max(0, room)
 end
 
+-- (tinyPhone, issue 4438) Where a name `wide` px wide sits: its usual place, or, when that cuts it (the smallest phone's
+-- "Uncommon"), up to the strip and the pill's edge. Returns its left and its room.
+LegendPillRules.TIGHT_LEFT = 13
+LegendPillRules.TIGHT_RIGHT = 2
+function LegendPillRules.namePlace(width: number, alert: boolean, wide: number): (number, number)
+	local room = LegendPillRules.nameRoom(width, alert)
+	if alert or wide <= room then
+		return LegendPillRules.LEFT, room
+	end
+	return LegendPillRules.TIGHT_LEFT,
+		math.max(0, width - LegendPillRules.TIGHT_LEFT - LegendPillRules.TIGHT_RIGHT)
+end
+
 -- The parts of a pill `width` by `height`, with a count `countWide` px wide as drawn: the strip down the left, the
 -- name on the top line, the bar and the count on the second. A pill too narrow for a useful bar gets a bar of width 0.
 function LegendPillRules.layout(width: number, height: number, countWide: number): Layout

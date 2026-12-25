@@ -1,0 +1,1 @@
+- Index chances on Lucky Day and the Snow Crate's pets (indexOdds, issue 4464): `shared/IndexTabRules.luau` (`ODDS_FLAG`, `withCrates`, `catDetail`), `client/Controllers/IndexWindowController.luau`, `client/UI/IndexTabs.luau` (`eventCrates`); spec `tests/specs/IndexOdds.spec.luau`.

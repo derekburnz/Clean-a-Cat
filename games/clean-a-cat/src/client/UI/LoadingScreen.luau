@@ -16,6 +16,9 @@
 -- (switch joinFast, issue 3997; Derek, 2026-12-22: "gotta make the loading screen faster somehow it takes forever")
 -- With the switch on the percent waits only for the save, the HUD's own pictures and the game, then goes to 100 about
 -- a second later (LoadingScreenRules.fastPercent), not for Roblox's whole download queue.
+-- (switch loadWhole, issue 4555; Derek, 2026-12-25: "sometimes loading screen finishes without skipping before
+-- everything (mostly ui is needed) is actually loaded") With it on the screen leaves by itself only once the server's
+-- first state, every HUD picture and the menu buttons are in too (LoadWholeRules, UI/JoinReady).
 -- Skip itself (switch skipClean, issue 3285; Derek, 2026-12-16: "the skip button in the loading screen looks bad"):
 -- a small white pill with a pink rim and lip, the word in berry ink and a pink disc with two white arrows, on a tap
 -- pad taller than the pill. While a gamepad is the input in use it shows the controller's own B picture and B or A
@@ -28,6 +31,7 @@
 --
 --   LoadingScreen.start(playerGui)       once at UI.init: shows it on a later join with the switch on
 --   LoadingScreen.show(playerGui, pct)   draws it frozen at pct (the UI gate's scene); nil pct takes it away
+--   LoadingScreen.again(playerGui)       the join's screen once more (the UI gate's scene)
 --   LoadingScreen.up()                   whether the join's screen is on screen or may still come (UI/JoinTimes)
 local ContentProvider = game:GetService("ContentProvider")
 local Players = game:GetService("Players")
@@ -39,6 +43,7 @@ local UserInputService = game:GetService("UserInputService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local AdHold = require(Shared:WaitForChild("AdHold"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+local LoadWholeRules = require(Shared:WaitForChild("LoadWholeRules"))
 local LoadingScreenRules = require(Shared:WaitForChild("LoadingScreenRules"))
 local LoadingTipRules = require(Shared:WaitForChild("LoadingTipRules"))
 local PawLess = require(Shared:WaitForChild("PawLess"))
@@ -47,6 +52,7 @@ local StarterRules = require(Shared:WaitForChild("StarterRules"))
 
 local Comfort = require(script.Parent:WaitForChild("Comfort"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
+local JoinReady = require(script.Parent:WaitForChild("JoinReady"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
 local PadKey = require(script.Parent:WaitForChild("PadKey"))
 local PictureReady = require(script.Parent:WaitForChild("HUD"):WaitForChild("PictureReady"))
@@ -96,7 +102,7 @@ type Parts = {
 	scale: UIScale,
 	movers: { Mover },
 	hooks: { RBXScriptConnection },
-	tip: ((elapsed: number) -> ())?,
+	tip: ((elapsed: number, slow: boolean?) -> ())?,
 	stepped: RBXScriptConnection?,
 	resized: RBXScriptConnection?,
 	gone: boolean,
@@ -521,8 +527,8 @@ end
 
 -- (loadingTips, issue 3313) The line under Skip: a picture and a short tip or update. The words and a drawn bubble
 -- show at once; the HUD's picture covers the bubble when it has loaded. Returns the function that turns the line to
--- the item for `elapsed` seconds on screen.
-local function tipLine(column: Instance): (elapsed: number) -> ()
+-- the item for `elapsed` seconds on screen, or (saveSlow, issue 4461) to the line that says the save is `slow`.
+local function tipLine(column: Instance): (elapsed: number, slow: boolean?) -> ()
 	local items = LoadingTipRules.items(readUpdates(), LiveFlags.isOn, knownIcon)
 	local player = Players.LocalPlayer
 	local visits = if player then player:GetAttribute(StarterRules.VISITS_ATTRIBUTE) else nil
@@ -565,7 +571,7 @@ local function tipLine(column: Instance): (elapsed: number) -> ()
 			return
 		end
 		shown = index
-		local item = items[index]
+		local item = items[index] or LoadingTipRules.SLOW
 		line.Text = item.say
 		line.TextSize = Kit.fitWide(item.say, TIP_WORD, TIP_ROOM)
 		bubble.Visible = true
@@ -585,8 +591,8 @@ local function tipLine(column: Instance): (elapsed: number) -> ()
 			bubble.Visible = false -- the HUD's own drawn stand-in
 		end
 	end
-	local function turn(elapsed: number)
-		show(LoadingTipRules.index(#items, visits, elapsed))
+	local function turn(elapsed: number, slow: boolean?)
+		show(if slow then #items + 1 else LoadingTipRules.index(#items, visits, elapsed))
 		-- (joinFast, issue 3997) Roblox sets IsLoaded with no changed signal, so the stand-in stayed behind a picture
 		-- that had landed: look each time the line turns (every frame while the screen runs)
 		local image = drawn
@@ -609,7 +615,7 @@ local function buildFront(
 	Frame,
 	UIScale,
 	{ RBXScriptConnection },
-	((elapsed: number) -> ())?
+	((elapsed: number, slow: boolean?) -> ())?
 )
 	local gui = Instance.new("ScreenGui")
 	gui.Name = "LoadingScreenFront"
@@ -658,7 +664,7 @@ local function buildFront(
 	fillShade.Color = ColorSequence.new(PINK_TOP, PINK_BOTTOM)
 	fillShade.Parent = fill
 	-- a gap, then Skip
-	local tip: ((elapsed: number) -> ())? = nil
+	local tip: ((elapsed: number, slow: boolean?) -> ())? = nil
 	if tips then
 		tip = tipLine(column)
 	else
@@ -822,7 +828,10 @@ local function run(parts: Parts, waitSave: boolean?, creep: boolean?)
 	local doneAt: number? = nil
 	-- (joinFast, issue 3997) the screen waits only for the save, the game and the HUD's pictures, then leaves
 	local fast = LiveFlags.isOn(LoadingScreenRules.FAST_FLAG)
-	local inAt: number? = nil -- when the save and the game were first both in
+	local slow = LiveFlags.isOn(LoadingScreenRules.SLOW_FLAG)
+	local inAt: number? = nil -- when the save and the game were first both in (loadWhole: when everything was)
+	local whole = LiveFlags.isOn(LoadWholeRules.FLAG)
+	local waited = 0 -- (loadWhole) seconds waited since the save came in
 	parts.stepped = RunService.RenderStepped:Connect(function(dt: number)
 		if parts.gone then
 			return
@@ -830,7 +839,9 @@ local function run(parts: Parts, waitSave: boolean?, creep: boolean?)
 		local now = os.clock()
 		drift(parts, dt, now)
 		if parts.tip then
-			parts.tip(now - started)
+			local waiting = waitSave == true
+				and player:GetAttribute(StarterRules.VISITS_ATTRIBUTE) == nil
+			parts.tip(now - started, LoadingScreenRules.saysSlow(slow, not waiting, now - started))
 		end
 		if doneAt ~= nil then
 			if now - doneAt >= LoadingScreenRules.HOLD_SECONDS then
@@ -856,11 +867,38 @@ local function run(parts: Parts, waitSave: boolean?, creep: boolean?)
 					print(string.format("LoadingScreen: save took %.1f s", took))
 				end
 			end
-			if saved and LoadingScreenRules.doneNow(visits) then
+			if saved and not whole and LoadingScreenRules.doneNow(visits) then
 				shown = 100 -- a first join: the save is in, so the tutorial starts now
 			end
 		end
-		if fast then
+		if whole then
+			local first = waitSave == true
+				and LoadingScreenRules.doneNow(player:GetAttribute(StarterRules.VISITS_ATTRIBUTE))
+			local missing = LoadWholeRules.missing(JoinReady.look(first, saved ~= false))
+			if missing then
+				inAt = nil -- something went again (a button stepped aside): wait for it to be back
+			elseif inAt == nil then
+				inAt = now
+			end
+			if saved ~= false then
+				waited = LoadWholeRules.waited(waited, dt)
+			end
+			local over = LoadWholeRules.over(waited)
+				or (saved == false and now - started >= LoadingScreenRules.saveMax(slow, saved))
+			if over and missing and shown < 100 then
+				print(`LoadingScreen: left without the {missing}`)
+			end
+			shown = LoadingScreenRules.climb(
+				shown,
+				if first and missing == nil
+					then 100 -- a first join: the tutorial starts now
+					else LoadingScreenRules.wholePercent(
+						now - started,
+						if inAt then now - inAt else nil,
+						over
+					)
+			)
+		elseif fast then
 			if inAt == nil and LoadingScreenRules.fastIn(now - started, saved, game:IsLoaded()) then
 				inAt = now
 			end
@@ -871,7 +909,8 @@ local function run(parts: Parts, waitSave: boolean?, creep: boolean?)
 					if inAt then now - inAt else nil,
 					PictureReady.held(), -- (hudReady) the HUD's buttons are not whole yet
 					queue,
-					creep
+					creep,
+					LoadingScreenRules.saveMax(slow, saved)
 				)
 			)
 		else
@@ -884,7 +923,8 @@ local function run(parts: Parts, waitSave: boolean?, creep: boolean?)
 						queue,
 						game:IsLoaded(),
 						saved,
-						creep
+						creep,
+						LoadingScreenRules.saveMax(slow, saved)
 					),
 					PictureReady.held() -- (hudReady) the HUD's buttons are not whole yet
 				)
@@ -937,19 +977,32 @@ function LoadingScreen.start(playerGui: Instance)
 	end)
 end
 
+-- The UI gate's scene (loadWhole, issue 4555): plays the join's screen once more, as start does.
+function LoadingScreen.again(playerGui: Instance)
+	remove()
+	startedOnce = false
+	decided = false
+	LoadingScreen.start(playerGui)
+end
+
 -- (joinFast, issue 3997) Whether the join's screen is up now or may still come: true from start until it has gone,
 -- or until start has decided this join gets none (UI/JoinTimes reads it for the join's step times).
 function LoadingScreen.up(): boolean
 	return current ~= nil or (startedOnce and not decided)
 end
 
--- Draws the screen frozen at `pct` (the UI gate's scene, at every screen size); nil takes it away.
-function LoadingScreen.show(playerGui: Instance, pct: number?)
+-- Draws the screen frozen at `pct` (the UI gate's scene, at every screen size); nil takes it away. `slow`: with
+-- the line that says the save is slow (saveSlow).
+function LoadingScreen.show(playerGui: Instance, pct: number?, slow: boolean?)
 	if pct == nil then
 		remove()
 		return
 	end
-	setPercent(build(playerGui), math.clamp(math.floor(pct), 0, 100))
+	local parts = build(playerGui)
+	setPercent(parts, math.clamp(math.floor(pct), 0, 100))
+	if slow and parts.tip then
+		parts.tip(0, true)
+	end
 end
 
 return LoadingScreen

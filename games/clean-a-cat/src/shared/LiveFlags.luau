@@ -31,6 +31,9 @@ LiveFlags.CHECK_SECONDS = 60
 -- before the store has answered).
 LiveFlags.READ_ATTRIBUTE = "LiveFlagsRead"
 LiveFlags.READ_WAIT_SECONDS = 8
+-- Set true beside READ_ATTRIBUTE when that first read failed (issue 4462): every switch is still at its default. Gone
+-- once a later read has answered.
+LiveFlags.MISSED_ATTRIBUTE = "LiveFlagsMissed"
 
 LiveFlags.KEYS = {
 	"scrubPrototype", -- the scrub and reveal prototype (Controllers/ScrubController); off by default
@@ -1258,6 +1261,21 @@ function LiveFlags.waitForRead(seconds: number?): boolean
 		task.wait(0.1)
 	end
 	return LiveFlags.read()
+end
+
+-- Did this server give up on its first read, with none answered since (MISSED_ATTRIBUTE)?
+function LiveFlags.missed(): boolean
+	return ReplicatedStorage:GetAttribute(LiveFlags.MISSED_ATTRIBUTE) == true
+end
+
+-- As waitForRead, but a first read that failed does not count: yields until the store has really answered, at most
+-- `seconds`. For what is worked out once per join and lost if every switch still reads off (DataService's load).
+function LiveFlags.waitForAnswer(seconds: number): boolean
+	local deadline = os.clock() + seconds
+	while (not LiveFlags.read() or LiveFlags.missed()) and os.clock() < deadline do
+		task.wait(0.1)
+	end
+	return LiveFlags.read() and not LiveFlags.missed()
 end
 
 return LiveFlags

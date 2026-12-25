@@ -38,6 +38,8 @@
 -- already reports (the carry, SpaService's hooks, the opening's tips, the wash bars, the recap card) plus the opening's
 -- truck_arrived and box_landed. With the switch on, onboarding_v1, the Onboarding funnel of onboarding_v2, playtime_v1,
 -- playtime_v2, wash_v1 and return_v1 send nothing (Telemetry and here); stuck and quit_point follow onboarding_v3.
+--
+-- (switch visitFunnel, issue 4532) visit_v1, the minutes of each visit: VisitFunnelService, called from here.
 local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -61,6 +63,7 @@ local EventFunnelService = require(script.Parent:WaitForChild("EventFunnelServic
 local LeaveTrackService = require(script.Parent:WaitForChild("LeaveTrackService"))
 local NetService = require(script.Parent:WaitForChild("NetService"))
 local Telemetry = require(script.Parent:WaitForChild("Telemetry"))
+local VisitFunnelService = require(script.Parent:WaitForChild("VisitFunnelService"))
 
 local FunnelService = {}
 
@@ -393,7 +396,8 @@ local function logV3(player: Player, state: V3, save: any, moment: Moment?): boo
 	local played = Telemetry.played(player) or 0
 	for _, step in due do
 		local name = TelemetryRules.ONBOARDING_V3_STEPS[step].name
-		if not Telemetry.funnelStep(player, funnel, step, name, { deviceOf(player) }) then
+		local fields = Telemetry.adFields(player, { deviceOf(player) })
+		if not Telemetry.funnelStep(player, funnel, step, name, fields) then
 			break -- not sent (a bad call, or logged already): the order holds
 		end
 		state.lastStepAt = os.clock()
@@ -414,9 +418,8 @@ local function logPlaytimeV3(player: Player, state: V3, save: any): boolean
 	local played = Telemetry.played(player) or 0
 	local moved = state.moved or logged >= TelemetryRules.PLAYTIME_V3_MOVED
 	for _, step in TelemetryRules.playtimeV3Due(logged, played, moved) do
-		if
-			not Telemetry.funnelStep(player, funnel, step, marks[step].name, { deviceOf(player) })
-		then
+		local fields = Telemetry.adFields(player, { deviceOf(player) })
+		if not Telemetry.funnelStep(player, funnel, step, marks[step].name, fields) then
 			break
 		end
 	end
@@ -1049,6 +1052,7 @@ function FunnelService.Start()
 			firstSession[player] = true
 		end
 		startV3(player, save)
+		VisitFunnelService.start(player, save.playSeconds <= 0) -- (visitFunnel, issue 4532) visit_v1
 		-- (adHold, issue 3470) the stuck and early window timers count from the player coming in from behind
 		-- Roblox's pre-roll ad, not from the load
 		AdHold.onConnected(player, function()
@@ -1088,6 +1092,7 @@ function FunnelService.Start()
 			end
 		end
 		quitV3(player, save) -- (cleanFunnels) quit_point
+		VisitFunnelService.quit(player, devices[player])
 		-- (onboardingV2) the same for onboarding_v2, with the device; held steps go first, as "unknown" if need be
 		local watch = watches[player]
 		if watch and watch.first and LiveFlags.isOn(V2_FLAG) then
@@ -1134,6 +1139,7 @@ function FunnelService.Start()
 				end
 				checkV2(player, elapsed)
 				tickV3(player, elapsed)
+				VisitFunnelService.tick(player, devices[player])
 				checkReturn(player)
 			end
 		end

@@ -3,7 +3,7 @@
 -- Index button opens this window instead of the old Cat Index (UI.open sends "CatIndex" here).
 --
 --   IndexTabs.build(root)                     makes the window once and returns its layer (UI registers "IndexTabs")
---   IndexTabs.set(entries, newCats, tier, rarer?)  the stamps IndexController holds, New! marks, star tier, Spa Sign share
+--   IndexTabs.set(entries, newCats, tier, rarer?, rush?)  the stamps IndexController holds, New! marks, star tier, Spa Sign share
 --   IndexTabs.setPets(pets)                   the player's pets (CrateRules.Pet list): the Pets tab counts their kinds
 --   IndexTabs.setWear(wear)                   the CatPass looks owned (PassWearRules.State or nil): the Cosmetics tab
 --   IndexTabs.setMilestones(rows, bonus)      the Index milestones (switch indexMilestones), as IndexMilestones.rows
@@ -272,6 +272,7 @@ local entries: { [string]: IndexRules.Entry } = {}
 local newCats: { [string]: boolean } = {}
 local tier = 1
 local rarerShare: number? = nil
+local rushTimes: number? = nil -- (indexOdds) Lucky Day's or a rare rush's
 local milestoneRows: { IndexMilestones.Row } = {}
 local ownedPets: { [string]: boolean } = {}
 local ownedLooks: { [string]: boolean } = {} -- "<kind>:<id>"
@@ -480,6 +481,19 @@ local function cratesInPlay(): { IndexTabRules.CrateOdds }
 	return out
 end
 
+-- (indexOdds, issue 4464) The Snow Crate and its chances while the winter event that gives it runs, else none.
+local function eventCrates(): { IndexTabRules.CrateOdds }
+	if
+		not LiveFlags.isOn(IndexTabRules.ODDS_FLAG)
+		or not LiveFlags.isOn(CrateRules.SNOW_FLAG)
+		or Workspace:GetAttribute(ChristmasRules.ON_ATTRIBUTE) ~= true
+	then
+		return {}
+	end
+	local kind = CrateRules.SNOW_KIND
+	return { { name = CrateRules.nameOf(kind), odds = CrateRules.odds(kind) } }
+end
+
 -- The Winter Bells event's pets while it runs (the server sets the Workspace attribute), else nil.
 local function petEvent(): IndexTabRules.EventList?
 	if Workspace:GetAttribute(ChristmasRules.ON_ATTRIBUTE) ~= true then
@@ -491,6 +505,7 @@ local function petEvent(): IndexTabRules.EventList?
 			table.insert(ids, item.id)
 		end
 	end
+	ids = IndexTabRules.withCrates(ids, eventCrates())
 	-- (eventGacha) the snow globe's chance for each item it can give, as its card shows them before any roll
 	local chances: { [string]: string }? = nil
 	if LiveFlags.isOn(EventGachaRules.FLAG) then
@@ -565,13 +580,11 @@ local function pageOf(name: string, chip: string?): IndexTabRules.Page
 		)
 	end
 	if name == IndexTabRules.PETS then
-		return IndexTabRules.petPage(
-			ownedPets,
-			chip,
-			cratesInPlay(),
-			CrateRules.rarityOf,
-			petEvent()
-		)
+		local crates = cratesInPlay()
+		for _, crate in eventCrates() do
+			table.insert(crates, crate)
+		end
+		return IndexTabRules.petPage(ownedPets, chip, crates, CrateRules.rarityOf, petEvent())
 	end
 	return IndexTabRules.catPage(
 		entries,
@@ -1278,7 +1291,7 @@ local function drawPanel(item: IndexTabRules.Item?, s: Sizes, portrait: number?)
 		mark.Text = "?"
 	end
 	local detail = if tab == IndexTabRules.CATS
-		then IndexTabRules.catDetail(item, tier, rarerShare)
+		then IndexTabRules.catDetail(item, tier, rarerShare, rushTimes)
 		else IndexTabRules.itemDetail(item, "pet") -- a cosmetic brings its own status line
 	p.panelTitle.Text = if LiveFlags.isOn("menuTidy")
 		then CatRules.displayName(detail.title)
@@ -1442,7 +1455,7 @@ local function fillPop(item: IndexTabRules.Item, s: Sizes)
 		mark.Text = "?"
 	end
 	local detail = if tab == IndexTabRules.CATS
-		then IndexTabRules.catDetail(item, tier, rarerShare)
+		then IndexTabRules.catDetail(item, tier, rarerShare, rushTimes)
 		else IndexTabRules.itemDetail(item, "pet") -- a cosmetic brings its own status line
 	p.popTitle.Text = if LiveFlags.isOn("menuTidy")
 		then CatRules.displayName(detail.title)
@@ -2210,12 +2223,14 @@ function IndexTabs.set(
 	newEntries: { [string]: IndexRules.Entry },
 	marks: { [string]: boolean },
 	starTier: number,
-	rarer: number?
+	rarer: number?,
+	rush: number?
 )
 	entries = newEntries
 	newCats = marks
 	tier = starTier
 	rarerShare = rarer
+	rushTimes = rush
 	queueRedraw()
 end
 

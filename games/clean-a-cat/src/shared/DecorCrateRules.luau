@@ -6,7 +6,14 @@
 -- before any open. A crate opened with every piece already built pays REFUND coins instead, and the card says so.
 -- Held count: the save's `decorCrates` (0 to MAX), shown to the client as the Player attribute ATTRIBUTE. Got from the
 -- Travelling Stall's Decor Crate row (stallStock) while this switch is on; other rewards may give them later.
+-- (decorRoll, issue 4508; Derek 2026-12-25: "no animation for decor crate opening (like the rest of crates)") With
+-- that switch the server answers an open with OPENED(piece, pool), and the client plays the crates' own roll
+-- (UI/PetRoll) over the pieces the crate could give, then one prize pop up.
+-- (decorAny, issue 4522) With that switch a crate gives any piece not built yet, whatever the build order or the spa's
+-- level; without it only the next one the Build window offers, so a new spa's crate paid coins with no decor built.
+-- (decorRow, issue 4523) With that switch the Pets window's crates row counts held Decor Crates too.
 -- Pure, so tests/specs/DecorCrateRules.spec.luau covers it; DecorCrateService holds the remote.
+local RollRules = require(script.Parent:WaitForChild("RollRules"))
 local TownStallRules = require(script.Parent:WaitForChild("TownStallRules"))
 
 local DecorCrateRules = {}
@@ -16,6 +23,12 @@ DecorCrateRules.KIND = "decor" -- its card's kind in the Crates window (not a pe
 DecorCrateRules.ATTRIBUTE = "DecorCrates" -- Player attribute: Decor Crates held
 DecorCrateRules.POOL_ATTRIBUTE = "DecorCratePool" -- Player attribute: the pieces still to get, ids joined by ","
 DecorCrateRules.REMOTE = "OpenDecorCrate" -- () client -> server
+DecorCrateRules.ROLL_FLAG = "decorRoll"
+DecorCrateRules.ANY_FLAG = "decorAny"
+DecorCrateRules.ROW_FLAG = "decorRow"
+DecorCrateRules.OPENED = "DecorCrateOpened" -- (piece, pool) server -> client
+DecorCrateRules.COINS = "coins" -- OPENED's piece when every decor was built and the crate paid REFUND
+DecorCrateRules.ROLL_TIER = 3 -- every landing the same (CrateFlowRules.burstAt): each piece has the same chance
 DecorCrateRules.MAX = 99 -- the most one save holds
 DecorCrateRules.REFUND = 1250 -- coins for a crate opened with every piece already built
 DecorCrateRules.NAME = TownStallRules.DECOR_CRATE_NAME
@@ -29,6 +42,15 @@ function DecorCrateRules.clean(raw: unknown): number
 		return 0
 	end
 	return math.clamp(math.floor(raw), 0, DecorCrateRules.MAX)
+end
+
+-- (decorRow) What the Pets window's crates row counts: the pet crates held (`kind` and `count`) and `decor` Decor
+-- Crates. A pet crate keeps its own picture; KIND only when Decor Crates are all there is.
+function DecorCrateRules.withRow(kind: string?, count: number, decor: number): (string?, number)
+	if decor <= 0 then
+		return kind, count
+	end
+	return kind or DecorCrateRules.KIND, count + decor
 end
 
 -- Each piece's chance as words ("25%") for a pool of `n`, or "" with none.
@@ -86,6 +108,59 @@ function DecorCrateRules.pieces(shown: { string }, canGet: (string) -> boolean):
 		table.insert(out, { id = id, icon = `ShopBuild{id}`, open = canGet(id) })
 	end
 	return out
+end
+
+-- (decorRoll) Whether `raw` is something an open can give: a known piece, or COINS.
+function DecorCrateRules.isPrize(raw: unknown): boolean
+	return raw == DecorCrateRules.COINS
+		or (type(raw) == "string" and table.find(TownStallRules.DECOR_CRATE_POOL, raw) ~= nil)
+end
+
+-- (decorRoll) A prize's name and picture.
+function DecorCrateRules.face(prize: string): { name: string, icon: string }
+	if prize == DecorCrateRules.COINS then
+		return { name = `{DecorCrateRules.REFUND} coins`, icon = "Coins" }
+	end
+	return {
+		name = TownStallRules.nameOf({
+			slot = "s2",
+			id = prize,
+			price = 0,
+			kind = TownStallRules.DECOR,
+		}),
+		icon = `ShopBuild{prize}`,
+	}
+end
+
+-- (decorRoll) The strip that lands on `won` (RollRules.CARDS long, `won` at RollRules.LAND): the other cards come from
+-- `pool`, the pieces this crate could give, each as likely as the next, never the same twice in a row while there is
+-- another. `random()` gives 0 to 1.
+function DecorCrateRules.strip(pool: { string }, won: string, random: () -> number): { string }
+	local out: { string } = table.create(RollRules.CARDS, won)
+	for index = 1, RollRules.CARDS do
+		if index ~= RollRules.LAND then
+			local fits: { string } = {}
+			for _, id in pool do
+				if id ~= out[index - 1] and not (index == RollRules.LAND - 1 and id == won) then
+					table.insert(fits, id)
+				end
+			end
+			out[index] = TownStallRules.decorPick(fits, random())
+				or TownStallRules.decorPick(pool, random())
+				or won
+		end
+	end
+	return out
+end
+
+-- (decorRoll) The one pop up after the roll ("is yours" makes it the big prize pop up, ToastRules.popOf).
+function DecorCrateRules.prizeText(prize: string): string
+	local name = DecorCrateRules.face(prize).name
+	local verb = if string.sub(name, -1) == "s" then "are" else "is"
+	local where = if prize == DecorCrateRules.COINS
+		then "You have every decor"
+		else "In your spa now"
+	return `{name} {verb} yours! {where}`
 end
 
 return table.freeze(DecorCrateRules)

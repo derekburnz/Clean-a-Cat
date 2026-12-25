@@ -1,0 +1,1 @@
+- Main Quest count without quests that cannot come up (questCount, issue 4465): `shared/GuideRules.luau` (`counted`), `shared/GuideViewRules.luau` (`COUNT_FLAG`); spec `tests/specs/QuestCount.spec.luau`.

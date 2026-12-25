@@ -1,0 +1,1 @@
+- `bigTextRows` (rows with Roblox's bigger text sizes, issue 4459): client only, best with `bigTextMenus` on. May go live with the next live push: with the largest text on a small phone open Settings (no words under a switch), a Bubble Crate ("+15% tips" whole) and Who's next? (New! beside the name).

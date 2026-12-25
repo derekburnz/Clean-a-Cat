@@ -18,6 +18,8 @@ local FreeRewardRules = require(script.Parent:WaitForChild("FreeRewardRules"))
 local GiftFlowRules = require(script.Parent:WaitForChild("GiftFlowRules"))
 local GiftRules = require(script.Parent:WaitForChild("GiftRules"))
 local GiftViewRules = require(script.Parent:WaitForChild("GiftViewRules"))
+local GroupAskRules = require(script.Parent:WaitForChild("GroupAskRules"))
+local GroupCratesRules = require(script.Parent:WaitForChild("GroupCratesRules"))
 local TrueWordsRules = require(script.Parent:WaitForChild("TrueWordsRules"))
 
 local FreePetViewRules = {}
@@ -39,6 +41,7 @@ FreePetViewRules.NEEDS = table.freeze({
 
 FreePetViewRules.TITLE = "Free pets"
 FreePetViewRules.GIFT_LINE = "A free pet inside"
+FreePetViewRules.EACH_LINE = "A free pet in each" -- (groupCrates) three crates
 FreePetViewRules.COINS_LINE = "For joining the group"
 FreePetViewRules.PLAY_LINE = `Play {FreeRewardRules.PLAY_SECONDS // 60} minutes`
 FreePetViewRules.YOURS = "Yours!"
@@ -61,6 +64,8 @@ export type Gift = {
 	icon: string, -- the picture (UI/HUD/Icons)
 	name: string,
 	line: string, -- under the name: what it is, or the answer to the last Join or Claim press
+	times: number?, -- (groupCrates) "x3" on the picture's corner: how many of it come
+	boost: number?, -- (groupCrates with groupAsk) the minutes of 2x coins that come with it, on their own chip
 	coins: number?, -- the coins chip on the picture, while they are still to come
 	pets: { CrateRules.Odds }?, -- the pets that can come out, with their chances
 	bar: { fill: number, text: string }?, -- the playtime bar: 0..1 and "12 / 30 min"
@@ -96,8 +101,13 @@ local function groupGift(state: GiftViewRules.State, isOn: (string) -> boolean):
 	local done = groupDone(state)
 	-- a save that took the gift crate before groupVerify (PR 1120): only the coins are left to give
 	local coinsOnly = state.claimed and not done
+	local count = if coinsOnly then 1 else GroupCratesRules.count(isOn)
+	local boosts = count > 1 and not done and GroupAskRules.boosts(isOn)
 	local action: Action? = nil
-	local line = if coinsOnly then FreePetViewRules.COINS_LINE else FreePetViewRules.GIFT_LINE
+	local line = if coinsOnly
+		then FreePetViewRules.COINS_LINE
+		elseif count > 1 then FreePetViewRules.EACH_LINE
+		else FreePetViewRules.GIFT_LINE
 	if not done then
 		local joined = GiftViewRules.joinedNow(state)
 		action = {
@@ -119,8 +129,11 @@ local function groupGift(state: GiftViewRules.State, isOn: (string) -> boolean):
 		icon = if coinsOnly then "Coins" else CrateRules.icon(CrateRules.GIFT_KIND, isOn),
 		name = if coinsOnly
 			then `{FreeRewardRules.LIKE_COINS} coins`
+			elseif count > 1 then `{count} {TrueWordsRules.now(GiftViewRules.CRATE, isOn)}s`
 			else TrueWordsRules.now(GiftViewRules.CRATE, isOn),
 		line = line,
+		times = if count > 1 then count else nil,
+		boost = if boosts then GroupAskRules.BOOST_SECONDS // 60 else nil,
 		coins = if done
 				or coinsOnly
 				or state.coinsPaid == true
@@ -195,9 +208,13 @@ end
 
 -- The quiet line under the cards: the like ask (words only, nothing tied to it), or thanks once every gift is taken.
 -- (freePetSolo) with `solo` the like ask is left out (""): the one card's Join is the only ask.
-function FreePetViewRules.footer(gifts: { Gift }, solo: boolean?): string
+-- (groupCrates, issue 4511) `asks`: the kind like ask stands beside the Join after all, in its own words.
+function FreePetViewRules.footer(gifts: { Gift }, solo: boolean?, asks: boolean?): string
 	for _, gift in gifts do
 		if not gift.done then
+			if asks then
+				return GroupCratesRules.LIKE_ASK
+			end
 			return if solo then "" else GiftViewRules.LIKE_ASK
 		end
 	end

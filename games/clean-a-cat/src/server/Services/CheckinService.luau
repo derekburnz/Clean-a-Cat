@@ -82,6 +82,18 @@ local function show(player: Player)
 	end
 end
 
+-- (groupAsk, issue 4507) Adds `seconds` of play of double wash coins to `player`, after any already running. False,
+-- with nothing added, while the card does not run Lucky Hour.
+function CheckinService.boost(player: Player, seconds: number): boolean
+	local save = DataService.get(player)
+	if save == nil or not plusOn() then
+		return false
+	end
+	save.checkin.lucky = (save.checkin.lucky or 0) + seconds
+	show(player)
+	return true
+end
+
 -- Pays `reward` at week count `times` into the save. Also a live event's free bow (EventBowService, issue 1399), with
 -- `source` "event" for analytics ("checkin" when nil).
 function CheckinService.give(

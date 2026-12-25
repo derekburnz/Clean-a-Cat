@@ -85,6 +85,8 @@ local XMAS_RAIL = Color3.fromHex("7A1C24")
 local XMAS_AHEAD = Color3.fromHex("EEF4FF")
 local SCENE_MIN_H = 700 -- (christmasEvent) real px of screen height the winter scene needs: below it (a Fire 7) the
 -- window would shrink until a crate's chance badge is under the 44 px tap size
+local SCENE_LEAST = 92 -- (passRoom) design px: the least winter scene that still holds the level's badge
+local INFO_PADS, INFO_GAP = 8, 2 -- (passRoom) design px: CatPassInfo's room above and below, and over its sentence
 local SCREEN_MARGIN = 64 -- design px kept clear beside the window
 local SHORT_SHIFT = 8 -- design px below the middle on a short screen
 -- (smallFit) design px: the text floor (Kit.minText's), and the room two lines of it take under a phone tile's picture
@@ -593,7 +595,9 @@ local function drawWearColumn(
 	layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
 	local spacer = frame("Number", holder) -- the level chip's room, so the rows sit beside their labels
 	spacer.LayoutOrder = 1
-	spacer.Size = UDim2.fromOffset(s.num * 2, s.num + lift)
+	-- (passRoom, issue 4476) the list puts `between` under the spacer too, which stood the tiles below their labels
+	local above = if LiveFlags.isOn("passRoom") then lift - between else lift
+	spacer.Size = UDim2.fromOffset(s.num * 2, s.num + above)
 	if column.top then
 		drawCell(column.top, CatPassRules.FREE, index, holder, 2, s)
 	end
@@ -1132,7 +1136,7 @@ local function drawNow()
 	-- it: Largest text on a small phone ran it past them
 	p.points.TextSize = Kit.fitWide(p.points.Text, s.headText - 4, barW - (s.head - 12) - 4)
 	local big = if festive then CatPassViewRules.nextBig(now, LiveFlags.isOn) else nil
-	CatPassXmas.apply(p.xmas, festive, {
+	local xmasLook = {
 		scene = if inScene then s.scene else 0,
 		badgeWord = s.badgeWord,
 		badgeNum = s.badgeNum,
@@ -1148,7 +1152,8 @@ local function drawNow()
 			else "",
 		wardrobe = wardrobe,
 		waiting = CatPassViewRules.waiting(columns),
-	})
+	}
+	CatPassXmas.apply(p.xmas, festive, xmasLook)
 	-- (passAllPic, issue 4263) the gift picture on Claim all's left, the words centred between it and the red count;
 	-- only where the button is wide enough for all three (a head row button cut to its words keeps them alone)
 	do
@@ -1208,6 +1213,33 @@ local function drawNow()
 	local trackTop = if festive then 2 + (s.gap - 4) else s.num + (s.gap - 4)
 	local rows = math.max(top + 2 * s.tileH + rowGap, trackTop + 2 * s.tileH + trackGap)
 	local trackH = rows + 14 -- the scroll bar's room
+	-- (passRoom, issue 4476) on a laptop the Christmas pass was taller than its room and the Paid row was cut in half: the
+	-- sentence under the pictures goes first, then the scene gives up what is still missing
+	if LiveFlags.isOn("passRoom") and shown and not short then
+		local line = p.info.line
+		local info = if p.info.frame.Visible then s.info + INFO_PADS + s.gap else 0
+		local sentence = if info > 0 and line.Visible then line.Size.Y.Offset + INFO_GAP else 0
+		local scene = xmasLook.scene
+		local tall = s.band
+			+ 2 * s.pad
+			- 2
+			+ (if scene > 0 then scene + s.gap else 0)
+			+ headH
+			+ s.gap
+			+ info
+			+ sentence
+			+ trackH
+			+ (if trackBuy or trackAll then s.gap + footH else 0)
+		local over = tall - Window.mostTall(p.window)
+		if over > 0 and sentence > 0 then
+			line.Visible = false
+			over -= sentence
+		end
+		if over > 0 and scene > 0 then
+			xmasLook.scene = math.max(math.floor(scene - over), SCENE_LEAST)
+			CatPassXmas.apply(p.xmas, festive, xmasLook)
+		end
+	end
 	local lift, between = 0, 0
 	if page and RoomFill.on() then
 		-- (roomFill) the outfits page has no foot buttons: their room and the frame's spare go to the track, the two
@@ -1363,8 +1395,15 @@ fillCheck = function()
 	end
 	-- (passSteady, issue 3762) not measured while the open's pop still shrinks the card: every frame of it measured a
 	-- smaller card, grew the tiles and drew the window again (the shake); the pop's last frame measures it settled
-	if steady() and popNow(p.window.layer) < 0.999 then
-		return
+	local pop = if steady() then popNow(p.window.layer) else 1
+	if pop < 0.999 then
+		-- (fillOnce, issue 4425) but the first draw of the session is measured once in the pop, by the pop's own size:
+		-- waiting for its end showed small tiles for 0.3 s and then drew the whole window anew
+		if fillTries > 0 or not LiveFlags.isOn(Window.FILL_ONCE_FLAG) then
+			return
+		end
+	else
+		pop = 1
 	end
 	-- (issue 3856) no track shown yet (the pass has not loaded): the short card would measure as spare room, and the
 	-- grow kept from it (passKeep) drew the track past the bottom of a phone on the next open
@@ -1376,7 +1415,7 @@ fillCheck = function()
 	local room = (camera.ViewportSize.Y - inset - FILL_EDGE) / asked - FILL_SPARE
 	-- the card less its track, both as last laid out (they may lag the last draw together), plus the track as drawn
 	-- without the grow
-	local base = (Window.heldHeight(p.window) - p.middle.AbsoluteSize.Y) / scale
+	local base = (Window.heldHeight(p.window) - p.middle.AbsoluteSize.Y) / (scale * pop)
 		+ p.middle.Size.Y.Offset
 		- 2 * drawnGrow
 	local want = math.clamp(math.floor((room - base) / 2), 0, FILL_MOST)

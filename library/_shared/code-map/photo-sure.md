@@ -1,0 +1,1 @@
+- The held photo of a quick wash pays for sure (photoSure, issue 4440): `shared/SpaRules.luau` (photoLeft), `server/Services/SpaService.luau` (payPhoto); switch file `shared/LiveFlagSwitches/photoSure.luau`.

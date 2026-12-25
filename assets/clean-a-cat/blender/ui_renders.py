@@ -36,6 +36,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
 import bpy  # noqa: E402
+import numpy as np  # noqa: E402
 from mathutils import Matrix, Vector  # noqa: E402
 
 import build_all  # noqa: E402
@@ -190,6 +191,7 @@ WORN_PAD = 1.16                    # room round the bow for the ink outline (ui_
 WORN_BOWS = [(a, True) for a in ICONS if a.startswith("CleanACat_Bow_")]
 WORN_BOWS += [(a, False) for a, _fan in WORN_BOWS if a.endswith("Golden")]
 PLACES_LUAU = os.path.join(HERE, "..", "..", "..", "games", "clean-a-cat", "src", "shared", "BowWornPlaces.luau")
+PORTRAITS = os.path.join(HERE, "..", "ui", "icons", "portraits")
 
 
 def _axes(view):
@@ -232,11 +234,24 @@ def worn_bow(asset, fan, mat, out, makers):
     return path
 
 
+def _drawn_box(name):
+    """The left, top and right of what is drawn in a cat's finished clean portrait (0 to 1), outline and all."""
+    im = bpy.data.images.load(os.path.join(PORTRAITS, f"CleanACat_UI_Portrait_{name}.png"))
+    w, h = im.size
+    px = np.empty(w * h * 4, dtype=np.float32)
+    im.pixels.foreach_get(px)
+    bpy.data.images.remove(im)
+    ys, xs = np.where(px.reshape(h, w, 4)[..., 3] > 0.1)
+    return xs.min() / w, 1 - (ys.max() + 1) / h, (xs.max() + 1) / w
+
+
 def worn_places(mat, makers):
     """Writes src/shared/BowWornPlaces.luau: for each bow picture where its BowSlot is in it and how many studs it
     spans, and for each cat that is washed where its sitting portrait has its BowSlot, how big a stud is in that
-    portrait (the cat's own bow size counted in) and how far its bow is turned from the lean every bow picture has.
-    Nothing is rendered: the numbers come from the same boxes the pictures are framed on."""
+    portrait (the cat's own bow size counted in), how far its bow is turned from the lean every bow picture has, and
+    what the portrait draws and where its near eye is, so the game can make room for the bow (#4492).
+    Nothing is rendered: the numbers come from the same boxes the pictures are framed on, and from the finished clean
+    portraits (run ui_compose.py first when a cat changed)."""
     right, up = _axes(PORTRAIT_VIEW)
     bows = {}
     for asset, fan in WORN_BOWS:
@@ -264,6 +279,14 @@ def worn_places(mat, makers):
         extras = build_all.cat_rbx_extras(f"CleanACat_Cat_{name}_Sit")
         if callable(extras):
             extras = extras()
+
+        def seen(parts):                      # the box these parts take in the portrait: left, top, right, bottom
+            at = [o.matrix_world @ v.co for o in parts for v in o.data.vertices]
+            us, vs = [c.dot(right) for c in at], [c.dot(up) for c in at]
+            return (0.5 + (min(us) - cu) / span, 0.5 - (max(vs) - cv) / span,
+                    0.5 + (max(us) - cu) / span, 0.5 - (min(vs) - cv) / span)
+
+        eye = seen([o for o in objs if o.name.endswith("_Eye1")])          # the eye on the bow's side
         slot = next(m for _part, n, m in extras["attachments"] if n == "BowSlot")
         at = slot.to_translation()
         arm = slot.to_3x3() @ Vector((1.0, 0.0, 0.0))
@@ -271,7 +294,7 @@ def worn_places(mat, makers):
         attributes = extras["attributes"]
         size = float(cats.spec_of(name).get("scale", 1.0)) * attributes.get("BowScale", {}).get("Float64", 1.0)
         places[name] = (0.5 + (at.dot(right) - cu) / span, 0.5 - (at.dot(up) - cv) / span, size / span,
-                        (turn + 180.0) % 360.0 - 180.0, bool(attributes.get("HeadPiece")))
+                        (turn + 180.0) % 360.0 - 180.0, bool(attributes.get("HeadPiece")), _drawn_box(name), eye)
         _clear()
     lines = [
         "--!strict",
@@ -280,9 +303,12 @@ def worn_places(mat, makers):
         "--   BOWS[<Colour><Look>[NoFan]] = { x, y, span, left, top, right, bottom }: where the bow's BowSlot is in its",
         "--       picture (0 to 1 from the left and from the top), how many studs the picture is across, and the box of",
         "--       the picture that is drawn on, outline and all",
-        "--   CATS[<Cat>] = { x, y, stud, turn, plain }: where the cat's clean portrait has its BowSlot, how much of the",
-        "--       portrait one stud of bow covers, the degrees its bow is turned clockwise from the lean every bow picture",
-        "--       has, and 1 when the cat has a head piece (the Golden bow goes on without its fan)",
+        "--   CATS[<Cat>] = { x, y, stud, turn, plain, left, top, right }: where the",
+        "--       cat's clean portrait has its BowSlot, how much of the portrait one stud of bow covers, the degrees its",
+        "--       bow is turned clockwise from the lean every bow picture",
+        "--       has, 1 when the cat has a head piece (the Golden bow goes on without its fan), and the box of the portrait",
+        "--       that is drawn on, outline and all (its bottom is the picture's own)",
+        "--   EYES[<Cat>] = { left, top, right, bottom }: the portrait's eye on the bow's side, for the spec",
         "return table.freeze({",
         "\tBOWS = table.freeze({",
     ]
@@ -290,8 +316,12 @@ def worn_places(mat, makers):
         lines.append(f"\t\t{key} = table.freeze({{ " + ", ".join(f"{v:.4f}" for v in bows[key]) + " }),")
     lines += ["\t}) :: { [string]: { number } },", "\tCATS = table.freeze({"]
     for key in sorted(places):
-        x, y, stud, turn, plain = places[key]
-        lines.append(f"\t\t{key} = table.freeze({{ {x:.4f}, {y:.4f}, {stud:.4f}, {round(turn, 1) + 0.0:g}, {int(plain)} }}),")
+        x, y, stud, turn, plain, drawn, _eye = places[key]
+        box = ", ".join(f"{v:.3f}" for v in drawn)
+        lines.append(f"\t\t{key} = table.freeze({{ {x:.4f}, {y:.4f}, {stud:.4f}, {round(turn, 1) + 0.0:g}, {int(plain)}, {box} }}),")
+    lines += ["\t}) :: { [string]: { number } },", "\tEYES = table.freeze({"]
+    for key in sorted(places):
+        lines.append(f"\t\t{key} = table.freeze({{ " + ", ".join(f"{v:.3f}" for v in places[key][6]) + " }),")
     lines += ["\t}) :: { [string]: { number } },", "})", ""]
     with open(PLACES_LUAU, "w", newline="\n") as f:
         f.write("\n".join(lines))

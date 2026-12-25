@@ -306,6 +306,10 @@ function AudioController.Start()
 			end)
 		end
 	end
+	-- issue 4515: a song Roblox will not load gives way to the next one (switch songSkip)
+	Audio.setSongSkip(function(): boolean
+		return LiveFlags.isOn("songSkip")
+	end)
 	-- issue 2513: Christmas songs outside the spas, the spa songs inside, shuffled (switch xmasMusic)
 	local MusicZone =
 		require(script.Parent.Parent:WaitForChild("Audio"):WaitForChild("MusicZone")) :: any

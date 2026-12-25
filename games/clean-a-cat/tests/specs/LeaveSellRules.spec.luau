@@ -209,6 +209,24 @@ return function()
 			expect(old.line).to.equal(`Ready now!: {old.big}`)
 		end)
 
+		it("says when over the gift on a banner too narrow for one line (leaveFit)", function()
+			local function once(flag: string): boolean
+				return flag == LeaveSellRules.ONCE_FLAG
+			end
+			local now =
+				LeaveSellRules.reward(input({ checkin = true, ready = 1, days = 0 }), once) :: LeaveSellRules.Hook
+			local heading, line = LeaveSellRules.bannerWords(now, 100, 120)
+			expect(heading).to.equal(now.heading)
+			expect(line).to.equal(now.line)
+			heading, line = LeaveSellRules.bannerWords(now, 130, 120)
+			expect(heading).to.equal("READY NOW!")
+			expect(line).to.equal(now.big)
+			local later =
+				LeaveSellRules.reward(input({ checkin = true, days = 2 }), once) :: LeaveSellRules.Hook
+			heading = LeaveSellRules.bannerWords(later, 130, 120)
+			expect(heading).to.equal("TOMORROW")
+		end)
+
 		it("fits words to their box, never under the floor", function()
 			expect(LeaveSellRules.fitSize(500, 100, 250, 76, 14, 1)).to.equal(50)
 			expect(LeaveSellRules.fitSize(500, 100, 250, 40, 14, 1)).to.equal(40)

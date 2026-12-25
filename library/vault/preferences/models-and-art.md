@@ -9,7 +9,7 @@ match: ["mesh", "blender", "portrait", "thumbnail", "texture", "render", "store 
 
 - **Top quality, always:** every model, picture and look issue uses the EL4CTEO Blender skill package (github.com/EL4CTEO/blender-skills) plus `asset-pipeline`; model threads start at effort high. (2026-12-08, 2026-12-09)
 - **Nothing floats:** no floating blocky cats, no loose parts, grounded on the floor. (2026-12-08) Check: [floating-model-parts](../recurring/floating-model-parts.md)
-- **Cats:** round cheeks, no bars beside the eyes, nothing small sticking out past the outline, bows on the head's top corner. ([owner.md](../../_shared/owner.md))
+- **Cats:** round cheeks, no bars beside the eyes, nothing small sticking out past the outline, bows on the head's top corner, never over an eye, in pictures too. ([owner.md](../../_shared/owner.md); 2026-12-25, issue 4492)
 - **Dirt is the hook:** cats look clearly dirty, and mud takes real scrubbing, never clears at once. (2026-12-09)
 - **Dirt comes off in patches** where the player scrubbed, drawn in that dirt level's style. (2026-12-16) Feel: [wash-loop](wash-loop.md)
 - **Snow covers what it sits on:** no colour of the thing under it shows through a snow patch, top to bottom. (2026-12-16, issue 3418)
@@ -26,4 +26,4 @@ match: ["mesh", "blender", "portrait", "thumbnail", "texture", "render", "store 
 - **Pet cosmetics go past hats:** face, back and chest accessories too, each fit-checked on every pet. (2026-12-13)
 - **A station's cat looks like its job:** the Expedition desk cat is an adventurer (hat, pack, flag staff), not a plain cat. (2026-12-22, issue 3909)
 - **Drawn parts look like the real thing,** not white highlights (claw nails as nails); a yellow highlight on the next target is good. (2026-12-17, issue 3498)
-- **Ask which image maker first:** for page detail images, ads and other pictures, ask Derek whether to use Claude (drawn in code or Blender) or Gemini Flow (his Google plan credits, `gemini-connector`; never the Gemini API). (2026-12-18, issue 3487)
+- **Image maker:** page detail images, ads and other pictures are made by Claude (drawn in code or Blender) with no ask. Gemini Flow spends his Google plan credits (`gemini-connector`; never the Gemini API), so use it only when he names it or says yes. (2026-12-18, issue 3487: ask first; since 2026-12-25 he is asked only about money)

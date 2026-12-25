@@ -6,6 +6,7 @@
 -- picture, sits on the muddy before picture, or the after picture's sparkle sits on it. The last scenes fail when a
 -- wash with no bow, or the kitten, gets one. The bow pictures have no ids until their group upload, so the scenes
 -- give two of them a stand-in id and take it back in close.
+-- (bowRoom, issue 4492) the print of a cat with a head piece: the portrait moves over to make room for the bow.
 local h = ...
 
 local Players = game:GetService("Players")
@@ -210,6 +211,23 @@ return {
 				local bow = bowIn(photo, "the photo's print")
 				if bow.Image ~= STAND_IN then
 					error("bowInPictures: the print's bow is not the Golden one without its fan")
+				end
+			end,
+		},
+		{
+			"BowRoomPrint",
+			function()
+				h.flag("bowInPictures", true)
+				h.flag("bowRoom", true)
+				h.hud(true)
+				ids()
+				washed("CleanACat_Cat_Toadstool_Dirty_Sit", "BowSkyGolden")
+				local photo = print()
+				bowIn(photo, "the photo's print")
+				local tile = photo:FindFirstChild("Portrait", true)
+				local picture = tile:FindFirstChild("Image")
+				if picture.Position.X.Scale > 0.49 or picture.Size.X.Scale > 0.921 then
+					error("bowRoom: the portrait did not make room for the bow")
 				end
 			end,
 		},

@@ -52,6 +52,7 @@ local WalletService = require(script.Parent:WaitForChild("WalletService"))
 
 local FLAG = "builds"
 local SCENE_FLAG = "buildScene" -- (issue 3329) the client's ghost and finish scene (Effects/BuildScene)
+local CRATE_WALLS_FLAG = "crateWalls" -- (issue 4442) a wallpaper from a Decor Crate goes on the walls too
 
 local BuildService = {}
 
@@ -268,10 +269,22 @@ local function refundOld(player: Player)
 	end
 	save.coins += coins
 	WalletService.show(player)
-	local text = if table.find(ids, "VipRoom")
-		then `The VIP Room has closed: {coins} coins back`
-		else `Your old stations made room for tubs: {coins} coins back`
-	NetService.notice(player, text)
+	-- (roomsGone, issue 4441) the hotel's rooms say so in their own line, also beside an old station's
+	local rooms = 0
+	for _, id in ids do
+		if HotelRules.isBuild(id) then
+			rooms += (BuildRules.item(id, LiveFlags.isOn) :: BuildRules.Item).price
+		end
+	end
+	if rooms > 0 then
+		NetService.notice(player, `Your extra hotel rooms closed: {rooms} coins back`)
+	end
+	if coins > rooms then
+		local text = if table.find(ids, "VipRoom")
+			then `The VIP Room has closed: {coins - rooms} coins back`
+			else `Your old stations made room for tubs: {coins - rooms} coins back`
+		NetService.notice(player, text)
+	end
 	Telemetry.economy(
 		player,
 		"coins",
@@ -333,9 +346,15 @@ local function finishFor(player: Player)
 		return
 	end
 	for _, id in done do
-		wearBuilt(player, id)
-		NetService.fire(player, "BuildFinished", id)
-		NetService.notice(player, TrueWordsRules.notice(`{BuildRules.ITEMS[id].name} is ready!`))
+		-- (roomsGone, issue 4441) a build that left the game while it ran or waited has no scene: refundOld says it
+		if BuildRules.shown(id, LiveFlags.isOn) then
+			wearBuilt(player, id)
+			NetService.fire(player, "BuildFinished", id)
+			NetService.notice(
+				player,
+				TrueWordsRules.notice(`{BuildRules.ITEMS[id].name} is ready!`)
+			)
+		end
 	end
 	refundOld(player) -- an old station whose build was running when the switches went on
 	StationService.refresh(player)
@@ -590,8 +609,9 @@ end
 -- (townStall, issue 2050) Whether the Travelling Stall may build `id` for the player at once: builds on, the item
 -- offered now, not built, not running and not waiting for its tap, and everything canStart asks before it (the build
 -- before it, a tier's list, the spa's tier) in place. The slot's running build and the coins are not asked: the
--- stall takes its own price and uses no build slot.
-function BuildService.canGiveBuilt(player: Player, id: string): boolean
+-- stall takes its own price and uses no build slot. (decorAny, issue 4522) `anyOrder` true, a Decor Crate's piece: the
+-- build before it and the spa's tier are not asked either, so the crate gives any piece not built yet.
+function BuildService.canGiveBuilt(player: Player, id: string, anyOrder: boolean?): boolean
 	if not LiveFlags.isOn(FLAG) or Guard.oneOf(id, BuildRules.offered(LiveFlags.isOn)) == nil then
 		return false
 	end
@@ -608,17 +628,19 @@ function BuildService.canGiveBuilt(player: Player, id: string): boolean
 	if save.readyBuilds ~= nil and readyOf(save)[id] ~= nil then
 		return false
 	end
-	local free: BuildRules.State = { coins = math.huge, stations = state.stations, builds = {} }
-	return (BuildRules.canStart(free, id, LiveFlags.isOn, 2))
+	return BuildRules.canGive(state.stations, id, LiveFlags.isOn, anyOrder)
 end
 
 -- (townStall) Builds `id` at once for the stall, when canGiveBuilt allows it; the caller has taken the coins.
-function BuildService.giveBuilt(player: Player, id: string): boolean
-	if not BuildService.canGiveBuilt(player, id) then
+function BuildService.giveBuilt(player: Player, id: string, anyOrder: boolean?): boolean
+	if not BuildService.canGiveBuilt(player, id, anyOrder) then
 		return false
 	end
 	local save = DataService.get(player) :: any
 	save.stations[id] = true
+	if LiveFlags.isOn(CRATE_WALLS_FLAG) then
+		wearBuilt(player, id) -- (crateWalls, issue 4442) the Bubble Wallpaper goes on the walls, as when it is built
+	end
 	StationService.refresh(player)
 	send(player)
 	return true
@@ -662,10 +684,21 @@ function BuildService.Start()
 		end
 		refundOld(player)
 	end)
-	for _, flag in { BuildRules.TUBS_FLAG, DirtRules.FLAG, "noVipRoom" } do
+	for _, flag in
+		{
+			BuildRules.TUBS_FLAG,
+			DirtRules.FLAG,
+			"noVipRoom",
+			BuildRules.ROOMS_GONE_FLAG,
+			"hotelExpeditions",
+		}
+	do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
 			:Connect(function()
 				for _, player in Players:GetPlayers() do
+					if LiveFlags.isOn(FLAG) then
+						finishFor(player) -- (roomsGone) one waiting for its tap is built first, so all is paid at once
+					end
 					refundOld(player)
 				end
 			end)

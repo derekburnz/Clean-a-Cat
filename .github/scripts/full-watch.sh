@@ -10,7 +10,7 @@
 #   - a full run is already going, whoever started it: wait (it ends within two hours; its end starts this again). A nightly
 #     run GitHub starts while this one goes waits for it in check.yml's queue `check-full` (issue 4329);
 #   - the newest commit of main whose own check (the quick set every merge gets) is green is the one to check. One
-#     that is red or still running is never given 24 machines;
+#     that is red or still running is never given 26 machines;
 #   - its files already have a full pass (the same commit, or one that differs only in documents): nothing to do;
 #   - its files went red in two full runs: nothing more until main changes (a person or the nightly issue has it;
 #     skill routine-upkeep section 1). One red gets a second run, because a dropped runner turns a run red too;

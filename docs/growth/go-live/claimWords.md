@@ -1,0 +1,1 @@
+- `claimWords` (issue 4466): needs `claimAll` and `achievements`. May go live with the next live push: an award's fifth star names its Bubble Crate.

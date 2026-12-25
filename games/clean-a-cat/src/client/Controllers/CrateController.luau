@@ -18,6 +18,7 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CrateRules = require(Shared:WaitForChild("CrateRules"))
 local CrateViewRules = require(Shared:WaitForChild("CrateViewRules"))
+local DecorCrateRules = require(Shared:WaitForChild("DecorCrateRules"))
 local GiftOnceRules = require(Shared:WaitForChild("GiftOnceRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local Moments = require(Shared:WaitForChild("Moments"))
@@ -67,6 +68,22 @@ local SHELF_FLAG = "crateShelf"
 
 local function shelfOn(): boolean
 	return LiveFlags.isOn(SHELF_FLAG) and LiveFlags.isOn(WINDOW_FLAG)
+end
+
+local askedAt: number? = nil -- (crateOneTap) when an ask to open was sent, until its answer (os.clock)
+
+-- Asks the server to open a crate of `kind`: every Open in every window comes here. (crateOneTap, issue 4430) One at a
+-- time: a second tap before the answer, or while a roll plays, opens nothing.
+function CrateController.ask(kind: string)
+	local CrateTapRules = require(Shared:WaitForChild("CrateTapRules"))
+	if LiveFlags.isOn(CrateTapRules.FLAG) then
+		local now = os.clock()
+		if not CrateTapRules.may(askedAt, now, PetRoll.isPlaying()) then
+			return
+		end
+		askedAt = now
+	end
+	Remotes.event("RequestOpenCrate"):FireServer(kind)
 end
 
 -- (crateShelf) the roll's title names the crate being opened: "Opening Garden Crate"
@@ -185,6 +202,14 @@ local function held(): (string?, number)
 		end
 	end
 	return first, total
+end
+
+-- (decorRow) The Decor Crates held, 0 with their switch off.
+local function decorHeld(): number
+	if not LiveFlags.isOn(DecorCrateRules.FLAG) then
+		return 0
+	end
+	return DecorCrateRules.clean(Players.LocalPlayer:GetAttribute(DecorCrateRules.ATTRIBUTE))
 end
 
 local function percentText(percent: number): string
@@ -379,8 +404,13 @@ local function draw()
 	if menu then
 		hearGifts() -- (giftOnce)
 	end
-	UI.setSideAlert("Pets", menu and kind ~= nil)
-	UI.setPetCrates(CrateViewRules.petsRow(menu, kind, count, canBuy()))
+	-- (decorRow, issue 4523) the row and its "!" count Decor Crates too: the Crates window it opens holds them
+	local rowKind, rowCount = kind, count
+	if menu and shelfOn() and LiveFlags.isOn(DecorCrateRules.ROW_FLAG) then
+		rowKind, rowCount = DecorCrateRules.withRow(kind, count, decorHeld())
+	end
+	UI.setSideAlert("Pets", menu and rowKind ~= nil)
+	UI.setPetCrates(CrateViewRules.petsRow(menu, rowKind, rowCount, canBuy()))
 	if menu then
 		-- (crateMenu) nothing on the plot; the first crate ever gets one line saying where it is (no window opens)
 		if kind ~= nil and count > lastCount and petCount == 0 and rolled == 0 then
@@ -454,7 +484,7 @@ local function draw()
 			if LiveFlags.isOn(WINDOW_FLAG) then
 				CrateController.lookInside:Fire(kind)
 			else
-				Remotes.event("RequestOpenCrate"):FireServer(kind)
+				CrateController.ask(kind)
 			end
 		end)
 		prompt.Parent = base
@@ -499,6 +529,7 @@ local reveal: (rawKind: unknown, rawPet: unknown) -> ()
 -- (petRoll, issue 1246) the side scrolling roll plays first, landing on the pet the server picked; then the lid opens
 -- and the pet shows as before. The first opening (no pets owned before it) cannot be skipped.
 local function onOpened(rawKind: unknown, rawPet: unknown)
+	askedAt = nil -- (crateOneTap) the answer: the roll starts now
 	UI.setOpenedCrate(CrateRules.cleanKind(rawKind)) -- (popRight) the pet card draws this crate
 	local kind = if type(rawPet) == "table" then (rawPet :: any).kind else nil
 	if crate == nil and LiveFlags.isOn(MENU_FLAG) then
@@ -636,6 +667,12 @@ function CrateController.Start()
 			:Connect(draw)
 	end
 	Players.LocalPlayer:GetAttributeChangedSignal(CrateRules.SHOP_ATTRIBUTE):Connect(draw)
+	-- (decorRow) the row follows the Decor Crates held and the switches it reads
+	Players.LocalPlayer:GetAttributeChangedSignal(DecorCrateRules.ATTRIBUTE):Connect(draw)
+	for _, flag in { DecorCrateRules.FLAG, DecorCrateRules.ROW_FLAG, "crateShelf" } do
+		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
+			:Connect(draw)
+	end
 	for _, key in CrateRules.SHOP_KEYS do
 		ReplicatedStorage:GetAttributeChangedSignal(Products.PRICE_PREFIX .. key):Connect(draw)
 	end
@@ -665,7 +702,7 @@ function CrateController.Start()
 			return
 		end
 		if not busy then
-			Remotes.event("RequestOpenCrate"):FireServer(kind)
+			CrateController.ask(kind)
 		end
 	end)
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. MENU_FLAG)

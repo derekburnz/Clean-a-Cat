@@ -252,6 +252,15 @@ function PerkRules.cap(perk: string, big: boolean?, kinds: boolean?, ladder: boo
 	return cap
 end
 
+-- (switch slotTrue, issue 4429) What a row's pets give of `perk` now, as the Pets window says it: their sum, never
+-- more than the most that counts (cap), so no row promises "+90% wash" when 40% is all a player gets. With the switch
+-- off, as it was: the plain sum. `on` is for tests.
+PerkRules.TRUE_FLAG = "slotTrue"
+function PerkRules.shown(perk: string, share: number, on: boolean?): number
+	local real = if on ~= nil then on else LiveFlags.isOn(PerkRules.TRUE_FLAG)
+	return if real then math.min(share, PerkRules.cap(perk)) else share
+end
+
 -- Player attribute: the share faster the player's hand wash steps go (the capped `speed`), nil with none. The
 -- server sets it; ScrubController reads it.
 PerkRules.SPEED_ATTRIBUTE = "HandSpeed"

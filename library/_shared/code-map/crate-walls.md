@@ -1,0 +1,1 @@
+- The Bubble Wallpaper from a Decor Crate goes on the walls at once (switch `crateWalls`, issue 4442): `server/Services/BuildService.luau` (`giveBuilt`, which calls `wearBuilt`).

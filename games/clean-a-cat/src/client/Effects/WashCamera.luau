@@ -219,7 +219,7 @@ function WashCamera.sceneShot(tub: CFrame): CFrame
 end
 
 export type Handle = {
-	exit: (onDone: (() -> ())?, around: Vector3?, seconds: number?) -> (),
+	exit: (onDone: (() -> ())?, around: Vector3?, seconds: number?, turned: CFrame?) -> (),
 	destroy: () -> (),
 	moveTo: (shot: CFrame, glide: boolean?) -> (),
 	steer: (shot: CFrame, seconds: number) -> boolean,
@@ -339,7 +339,12 @@ function WashCamera.enter(
 	if camera == nil then
 		answer()
 		return {
-			exit = function(exitDone: (() -> ())?, _around: Vector3?, _seconds: number?)
+			exit = function(
+				exitDone: (() -> ())?,
+				_around: Vector3?,
+				_seconds: number?,
+				_turned: CFrame?
+			)
 				if exitDone then
 					task.defer(exitDone)
 				end
@@ -494,7 +499,12 @@ function WashCamera.enter(
 	end)
 
 	return {
-		exit = function(exitDone: (() -> ())?, exitAround: Vector3?, exitSeconds: number?)
+		exit = function(
+			exitDone: (() -> ())?,
+			exitAround: Vector3?,
+			exitSeconds: number?,
+			exitTurned: CFrame?
+		)
 			if done or move.leaving then
 				if exitDone then
 					task.defer(exitDone)
@@ -506,7 +516,7 @@ function WashCamera.enter(
 			steerWas = nil
 			move = {
 				from = cam.CFrame,
-				to = home,
+				to = exitTurned or home, -- (openLook) the player's camera, turned to face the counter
 				start = os.clock(),
 				leaving = true,
 				around = exitAround,

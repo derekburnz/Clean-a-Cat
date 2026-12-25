@@ -232,6 +232,10 @@ local clock = 0
 local queue = {}
 local seq = 0
 local cancelled = setmetatable({}, { __mode = "k" })
+-- (issue 4542, "The work count" at the end of this file) looks at and writes to instances so far, and what one takes on
+-- os.clock. Both stay 0 unless a check calls UIShim.countWork: then a step's own clock stands still, as ever.
+UIShim.work = 0
+UIShim.workSeconds = 0
 local BASE_TIME = 1793534400 -- 2026-11-01 12:00 UTC, so dates and day counts are the same every run
 
 local function reportError(err, thread)
@@ -279,7 +283,11 @@ function task.defer(f, ...)
 end
 function task.delay(seconds, f, ...)
 	local thread = threadOf(f)
-	schedule(clock + (seconds or 0), thread, ...)
+	seconds = seconds or 0
+	if UIShim.workSeconds > 0 then
+		seconds = math.max(seconds, 1 / 60) -- never in the frame that asked, as on Roblox (the work count, issue 4542)
+	end
+	schedule(clock + seconds, thread, ...)
 	return thread
 end
 function task.wait(seconds)
@@ -325,7 +333,7 @@ env.os = setmetatable({
 		return math.floor(BASE_TIME + clock)
 	end,
 	clock = function()
-		return clock
+		return clock + UIShim.work * UIShim.workSeconds
 	end,
 }, { __index = realOs })
 env.DateTime = {
@@ -1555,7 +1563,7 @@ local function walkGuis(root, out)
 end
 
 function computeAll()
-	if not layoutDirty then
+	if not layoutDirty or UIShim.headless then -- headless: server-shim.luau, where nobody looks at a screen
 		return
 	end
 	layoutDirty = false
@@ -1768,6 +1776,7 @@ local FLOAT32 = { TextTransparency = true, TextSize = true }
 -- the signal fails in the gate as it does on a device; such code looks at the picture itself until it is in.
 local SILENT = { IsLoaded = true }
 
+local insideOf = methods.GetDescendants -- the plain list, before any count is put on it
 InstanceMT.__newindex = function(self, key, value)
 	if FLOAT32[key] and type(value) == "number" then
 		value = string.unpack("<f", string.pack("<f", value))
@@ -1832,14 +1841,27 @@ InstanceMT.__newindex = function(self, key, value)
 			if value ~= nil and eventSignals[value] then
 				fire(eventSignals[value].ChildAdded, self)
 			end
-			-- DescendantAdded on every ancestor, as Roblox fires it
+			-- DescendantAdded on every ancestor, as Roblox fires it. Roblox names every piece inside as well; here only the
+			-- top piece is named unless a check sets UIShim.everyPiece (issue 4542).
+			local hearing = {}
 			local above = value
 			while above ~= nil do
 				local signals = eventSignals[above]
 				if signals and signals.DescendantAdded then
-					fire(signals.DescendantAdded, self)
+					table.insert(hearing, signals.DescendantAdded)
 				end
 				above = state[above] and state[above].Parent
+			end
+			if #hearing > 0 then
+				local inside = if UIShim.everyPiece then insideOf(self) else {}
+				for _, signal in hearing do
+					fire(signal, self)
+				end
+				for _, piece in inside do
+					for _, signal in hearing do
+						fire(signal, piece)
+					end
+				end
 			end
 			if events and events.AncestryChanged then
 				fire(events.AncestryChanged, self, value)
@@ -2343,6 +2365,11 @@ function classMethod(self, key)
 	return nil
 end
 
+-- For server-shim.luau (issue 4457), which turns this client into a server with several players.
+UIShim.world = World
+UIShim.classMethods = CLASS_METHODS
+UIShim.eventNames = EVENT_NAMES
+
 ------------------------------------------------------------------------------------------------------------------
 -- The client: player, PlayerGui, services
 
@@ -2469,8 +2496,13 @@ function UIShim.advance(seconds, frame)
 			fire(events.Heartbeat, dt)
 			fire(events.PostSimulation, dt)
 		end
+		local before = UIShim.work
 		computeAll()
+		UIShim.work = before -- the stand-in's own layout is no work of the game's
 		fireComputed()
+		if UIShim.frameDone then
+			UIShim.frameDone()
+		end
 		if windowWatchFrame then
 			windowWatchFrame()
 		end
@@ -3078,6 +3110,61 @@ do
 		end
 		return copy
 	end
+end
+
+------------------------------------------------------------------------------------------------------------------
+-- The work count (issue 4542: a join that stood slow devices still for over 15 seconds, issue 4514, passed every check
+-- here, because only the top piece of an arriving tree was named and no step ever took time). freezecheck.mjs asks for
+-- it before the game starts: from then on every piece of an arriving tree fires DescendantAdded, as on Roblox, and
+-- UIShim.work counts each read, write or method call on an instance and each piece a GetDescendants or GetChildren
+-- hands out. The same join gives the same count on every machine. os.clock moves `seconds` a count, so code that
+-- shares a long job over frames (shared/FrameShare) shares it here too.
+--   UIShim.countWork(seconds)  starts the count; the work of a frame ends where UIShim.frameDone is called
+--   UIShim.takeWorkers()       game file -> its share of the work since the last call, from every 32nd count
+local WORK_SAMPLE = 32
+local workers = {}
+local function counted(n)
+	local before = UIShim.work
+	UIShim.work = before + n
+	local samples = UIShim.work // WORK_SAMPLE - before // WORK_SAMPLE
+	if samples > 0 then
+		for level = 3, 14 do
+			local source = debug.info(level, "s")
+			if source == nil then
+				break
+			end
+			if not string.find(source, "-shim", 1, true) and source ~= "[C]" then
+				workers[source] = (workers[source] or 0) + samples * WORK_SAMPLE
+				break
+			end
+		end
+	end
+end
+function UIShim.countWork(seconds)
+	UIShim.everyPiece = true
+	UIShim.workSeconds = seconds
+	local index, newIndex = InstanceMT.__index, InstanceMT.__newindex
+	InstanceMT.__index = function(self, key)
+		counted(1)
+		return index(self, key)
+	end
+	InstanceMT.__newindex = function(self, key, value)
+		counted(1)
+		newIndex(self, key, value)
+	end
+	for _, name in { "GetDescendants", "GetChildren" } do
+		local list = methods[name]
+		methods[name] = function(...)
+			local found = list(...)
+			counted(#found)
+			return found
+		end
+	end
+end
+function UIShim.takeWorkers()
+	local was = workers
+	workers = {}
+	return was
 end
 
 local function pathOf(instance)

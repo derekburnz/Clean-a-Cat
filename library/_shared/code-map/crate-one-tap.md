@@ -1,0 +1,1 @@
+- One crate for a double tap on Open (crateOneTap, issue 4430): `shared/CrateTapRules.luau`, `client/Controllers/CrateController.luau` (ask, used by `CrateShelfController.luau` and `CrateWindowController.luau`); switch file `shared/LiveFlagSwitches/crateOneTap.luau`.

@@ -49,6 +49,7 @@ local function open(tab: string, extra: { string }, readyFirst: boolean): { any 
 	for _, name in extra do
 		h.flag(name, true)
 	end
+	h.flag("roomsGone", false) -- (issue 4441) LockWhyBuild looks at Hotel Room 3's row; a dev size keeps it on
 	local BuildViewRules = h.UIShim.require("ReplicatedStorage.Shared.BuildViewRules")
 	local BuildTabRules = h.UIShim.require("ReplicatedStorage.Shared.BuildTabRules")
 	local HelperTabRules = h.UIShim.require("ReplicatedStorage.Shared.HelperTabRules")
@@ -116,7 +117,17 @@ return {
 		{
 			"LockWhyBuild",
 			function()
-				open("Build", {}, false)
+				local rows = open("Build", {}, false)
+				if isOn("roomsGone") then
+					-- (issue 4441) the rooms left the list, and with them the last row locked behind another build
+					for _, row in rows do
+						if row.id == "HotelRoom3" or row.id == "HotelRoom4" then
+							error(`roomsGone: {row.id} is still in the list`)
+						end
+					end
+					scrollTo("build_CatHotel")
+					return
+				end
 				scrollTo("build_HotelRoom3")
 				needsShown()
 			end,

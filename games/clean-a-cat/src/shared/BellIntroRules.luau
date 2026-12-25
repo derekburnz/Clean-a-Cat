@@ -9,6 +9,9 @@
 -- running, the opening done, bells held, never seen). The client starts the scene when calm and asks the server to mark
 -- it seen with BellIntroSeen() the moment it starts, so a save sees it once and a player who leaves mid-scene is never
 -- shown it twice.
+local CarryRules = require(script.Parent:WaitForChild("CarryRules"))
+local GuideRules = require(script.Parent:WaitForChild("GuideRules"))
+
 local BellIntroRules = {}
 
 BellIntroRules.FLAG = "bellIntro"
@@ -26,6 +29,11 @@ BellIntroRules.AFTER_RESULTS = 1.5
 -- (switch introNoWash, issue 4166; Derek 2026-12-23: "after like 3rd cat showed camera in middle of map during a
 -- wash minigame") the intro also waits while a wash is on its way in or another scripted shot has the camera
 BellIntroRules.WASH_FLAG = "introNoWash"
+-- (switch introDoorCat, issue 4485) a customer's cat waiting at the counter, there in nearly every running spa, no longer
+-- keeps the intro away: only one in the player's arms does. And it waits for the first main quests, so the first
+-- minutes stay the wash's own.
+BellIntroRules.DOOR_FLAG = "introDoorCat"
+BellIntroRules.QUESTS_FIRST = 2 -- main quests claimed before the intro
 BellIntroRules.OPENING_DONE = 2 -- SudsRules.DONE: washed and named, the opening is over
 
 -- Whether the server owes the intro: `on` the switch, `running` the event, `suds` the save's opening stage, `bells`
@@ -71,6 +79,22 @@ function BellIntroRules.washing(
 		return active
 	end
 	return active or wanted or scripted
+end
+
+-- (switch introDoorCat) Whether the player's cat (CarryRules.ATTRIBUTE) keeps the intro waiting. With the switch off
+-- (`on` false) a cat at the counter does too, as before.
+function BellIntroRules.carrying(on: boolean, where: unknown): boolean
+	return if on then where == CarryRules.ARMS else where ~= nil
+end
+
+-- (switch introDoorCat) Whether the guide at `at` (GuideRules.AT_ATTRIBUTE) is still on its list's first quests. With
+-- no guide place there is nothing to wait for.
+function BellIntroRules.tooSoon(on: boolean, at: unknown): boolean
+	if not on or type(at) ~= "number" or at ~= at then
+		return false
+	end
+	local _, base = GuideRules.listAt(at)
+	return at - base <= BellIntroRules.QUESTS_FIRST
 end
 
 -- (switch introAfterRecap, issue 3879) Whether the wash's results still have the screen, so the intro waits: the

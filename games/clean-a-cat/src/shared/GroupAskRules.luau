@@ -1,0 +1,138 @@
+--!strict
+-- GroupAskRules: the group tile (switch groupAsk, issue 4507; Derek 2026-12-25: "not as many people joining group ...
+-- prompt people to join group randomly after like 3rd tutorial step (and say it gives 2x coins for 15 minutes or smth
+-- and do that)", then "a popup on screen that takes place of the starter pack until its done (or declined then replace
+-- that area with the starter pack)"). One small tile stands where the Starter Pack's offer stands (HUD/GroupTile):
+-- the free pet crate, 2x coins for 15 minutes, a green Join and an X. It shows from the end of the tutorial or the
+-- first goal's claim, never opens a menu and never moves over anything.
+--   Join   Roblox's own join prompt, then the one way in every group gift takes (VerifyGroup, GiftService): the server
+--          asks Roblox about the group itself and pays the crate, the 150 coins and the boost together, once a save.
+--   X      saved: the tile never comes back for this save and the Starter Pack has the spot. The gift stays in Rewards
+--          and at the free pet stand.
+-- Roblox's answer about a join made a moment ago can be old on the server for a minute (its staff's note on
+-- PromptJoinAsync), so when the prompt said joined the server looks again at LOOKS and at the next join; the prompt's
+-- own word is never enough to be paid.
+-- The boost is the check in card's Lucky Hour (CheckinRules): the time is added to one already running, a hand wash
+-- never pays more than double for it, and it counts down only while the player plays.
+-- Pure, so tests/specs/GroupAskRules.spec.luau covers it.
+local CheckinRules = require(script.Parent:WaitForChild("CheckinRules"))
+local CrateRules = require(script.Parent:WaitForChild("CrateRules"))
+local GiftRules = require(script.Parent:WaitForChild("GiftRules"))
+local GroupCratesRules = require(script.Parent:WaitForChild("GroupCratesRules"))
+local GuideRules = require(script.Parent:WaitForChild("GuideRules"))
+local StarterRules = require(script.Parent:WaitForChild("StarterRules"))
+
+local GroupAskRules = {}
+
+GroupAskRules.FLAG = "groupAsk"
+GroupAskRules.ATTRIBUTE = "GroupAskDue" -- Player attribute: true while the tile has the spot
+GroupAskRules.REMOTE = "ReportGroupAsk"
+GroupAskRules.NO_KEY = "groupNo" -- save.asks: the player tapped the X
+GroupAskRules.WAIT_KEY = "groupWait" -- save.asks: joined by the prompt's word, not seen by the server yet
+GroupAskRules.FROM_SECONDS = StarterRules.SHOW_FROM -- of play: when the Starter Pack would take the spot
+GroupAskRules.FROM_PLACE = 2 -- or this goal of the guide's list: the first one is claimed
+GroupAskRules.BOOST_SECONDS = CheckinRules.LUCKY_SECONDS
+GroupAskRules.LOOKS = table.freeze({ 5, 15, 35, 65, 95 }) :: { number } -- seconds after a join the server looks again
+GroupAskRules.JOINED = "joined" -- VerifyGroup's argument when the prompt said the player is in the group
+GroupAskRules.THANKS = "Thanks for joining! Your gift is on its way"
+GroupAskRules.NOT_YET = "Not in the group yet" -- (issue 4562) an error or a request still to be accepted
+GroupAskRules.BOOST_LINE = "2x coins"
+
+GroupAskRules.FUNNEL = "group_v1"
+GroupAskRules.STEPS = table.freeze({ "shown", "tapped", "joined" }) :: { string }
+
+-- The switches the tile's words read (GroupCratesRules.count and boosts).
+GroupAskRules.WORD_FLAGS = table.freeze({
+	GroupCratesRules.FLAG,
+	CrateRules.GIFT_FLAG,
+	CheckinRules.FLAG,
+	CheckinRules.PLUS_FLAG,
+	CheckinRules.BEST_FLAG,
+}) :: { string }
+
+type IsOn = (flag: string) -> boolean
+
+-- The tile's Join needs the free pet gift, its verified join and the join prompt.
+function GroupAskRules.on(isOn: IsOn): boolean
+	return isOn(GroupAskRules.FLAG)
+		and isOn(GiftRules.FLAG)
+		and isOn(CrateRules.FLAG)
+		and isOn(GiftRules.VERIFY_FLAG)
+		and isOn(GiftRules.JOIN_PROMPT_FLAG)
+end
+
+-- Whether a join pays the coin boost: only while the check in card runs its clock.
+function GroupAskRules.boosts(isOn: IsOn): boolean
+	return GroupAskRules.on(isOn) and isOn(CheckinRules.FLAG) and CheckinRules.plusOn(isOn)
+end
+
+-- Which goal of the guide's list the player is on (1 the first), 0 with no guide.
+function GroupAskRules.place(at: unknown): number
+	if type(at) ~= "number" or at ~= at then
+		return 0
+	end
+	local _, base = GuideRules.listAt(at)
+	return at - base
+end
+
+export type State = {
+	played: number, -- seconds of play, all visits
+	place: number, -- GroupAskRules.place
+	claimed: boolean, -- the group's gift is theirs
+	declined: boolean,
+	waiting: boolean, -- joined, the gift on its way
+}
+
+function GroupAskRules.due(state: State): boolean
+	if state.claimed or state.declined or state.waiting then
+		return false
+	end
+	return state.played >= GroupAskRules.FROM_SECONDS or state.place >= GroupAskRules.FROM_PLACE
+end
+
+export type Report = "shown" | "join" | "no"
+
+function GroupAskRules.cleanReport(raw: unknown): Report?
+	if raw == "shown" or raw == "join" or raw == "no" then
+		return raw :: Report
+	end
+	return nil
+end
+
+-- What the device sends after the join prompt closed with Roblox's `status` (Enum.GroupMembershipStatus's name, nil
+-- when the prompt failed): JOINED, or true for "look now", or nil to send nothing. `quiet` is the tile's own Join: a
+-- player who closed the prompt there is told nothing.
+function GroupAskRules.afterPrompt(status: string?, quiet: boolean): (true | string)?
+	if status == "Joined" or status == "AlreadyMember" then
+		return GroupAskRules.JOINED
+	end
+	if quiet and status == "None" then
+		return nil
+	end
+	return true
+end
+
+-- The notice for a paid join: what came, all in one line.
+function GroupAskRules.paidText(gift: string?, coins: number, boost: boolean): string
+	local parts: { string } = {}
+	if gift then
+		table.insert(parts, gift)
+	end
+	if coins > 0 then
+		table.insert(parts, `{coins} coins`)
+	end
+	if boost then
+		table.insert(
+			parts,
+			`{CheckinRules.LUCKY_TIMES}x wash coins for {GroupAskRules.BOOST_SECONDS // 60} minutes`
+		)
+	end
+	local last = table.remove(parts)
+	local list = if last == nil
+		then nil
+		elseif #parts == 0 then last
+		else `{table.concat(parts, ", ")} and {last}`
+	return if list then `Thanks for joining! You got {list}` else "Thanks for joining us!"
+end
+
+return table.freeze(GroupAskRules)

@@ -1,0 +1,1 @@
+- The come back tomorrow crate counts the player's own days (returnOwnDay, issue 4450): `server/Services/ReturnGiftService.luau`, `shared/ReturnGiftRules.luau` (day, due); switch file `shared/LiveFlagSwitches/returnOwnDay.luau`.

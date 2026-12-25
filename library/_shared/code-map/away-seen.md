@@ -1,0 +1,1 @@
+- The while away line starts once the loading screen and the pre-roll ad are gone (awaySeen, issue 4448): `client/Controllers/HudController.luau` (showAway), `shared/AwayRules.luau` (holds); switch file `shared/LiveFlagSwitches/awaySeen.luau`.

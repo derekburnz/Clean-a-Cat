@@ -44,6 +44,7 @@ When the overall funnel shows a big drop, add a detail funnel of about twenty st
 - **A changed funnel gets a new name** (`onboarding_v2`). Old data stays under the old name and is never compared across the change.
 - **One group at a time.** If an A/B test splits players, put the arm in a custom field so both arms log the same funnel.
 - **Keep an event budget.** Roblox limits how many analytics events a server sends per minute. Do not log per frame or per small action.
+- **Straight to live.** A funnel that only counts players goes on in live as soon as dev shows its first steps, with no ask (Derek, 2026-12-25; how: `library/_shared/rules.md` section 5).
 - **Tell Growth the minute** every switch, publish and restart happens. Reads split on those minutes.
 - **Leave broken hours out.** If a build was broken for an hour, drop that hour from both sides of a comparison and say so.
 
@@ -55,6 +56,7 @@ Four more tabs, each behind its own switch (off by default, on in dev by itself)
 | `wash_v1` | `washFunnel` | once per customer cat (the kitten's wash is `onboarding_v2`) | 1 picked, 2 in_tub, 3 scrubbed, 4 paid | 1 device, 2 first_session or later_session | A drop at in_tub is the carry; at scrubbed is the wash itself; at paid is the photo and recap. Read first_session apart from later_session. |
 | `shop_v1` | `shopFunnel` | once per Shop visit (opened to bought) | 1 shop_opened, 2 tab_viewed, 3 item_info, 4 prompt_shown, 5 bought | 1 device | The drop after item_info is price or doubt; after prompt_shown is the Roblox prompt (cancelled). The Starter Pack's own prompt is not counted here. |
 | `starter_v1` | `starterFunnel` | once per save | 1 ad_seen, 2 pack_opened, 3 prompt_shown, 4 bought | 1 device | ad_seen to pack_opened is the button, pack_opened to prompt_shown the window and its price. Only saves that saw the button after the switch went on are in it. |
+| `group_v1` | `groupAsk` | once per save | 1 shown, 2 tapped, 3 joined | none | shown to tapped is the tile, tapped to joined Roblox's own prompt. 3 comes only when the server itself saw the player in the group. `health.yml` says in words whether real joins arrive. |
 | `return_v1` | `returnFunnel` | once per brand new save | 1 first_session, 2 day_2, 3 checkin_day_2, 4 day_3, 5 day_7 | 1 device | Day steps are exact UTC days after the first join (days 1, 2 and 6); a day with no visit is not a step. Compare with the Retention page. Only saves created after the switch went on are in it. |
 
 `starter_v1` also has `info_viewed` at step 3 (issue 2155): the pack's window stayed open 3 seconds. It went in before the tab went live, so the name stayed; dev rows from before have prompt_shown at 3.
@@ -109,9 +111,17 @@ Steps 26 and on count only once the first customer's wash is paid (step 25, issu
 
 `playtime_v3`: one run per brand new save, field 1 the device: joined, moved, then 30 s, 1, 2, 3, 4, 5, 10, 15 and 30 minutes, 1, 2, 3, 6 and 12 hours of play, every session counted. A player who never moves stays at joined.
 
+**When players leave: `visit_v1`** (switch `visitFunnel`, issue 4532; Derek, 2026-12-25: "make a funnel for time checking when players leave"). One run per visit, new and returning players alike. Rules in `VisitFunnelRules`, sent by `VisitFunnelService`. With it and the group tile's `group_v1` (switch `groupAsk`) the game sends all ten funnels Roblox takes a day: `onboarding_v3`, `playtime_v3`, `visit_v1`, `wash_v4`, `goals_v2`, `shop_v1`, `starter_v1`, `return_v2`, `event_v1`, `group_v1`. No room for another until one stops; `event_v1` does when Winter Bells ends.
+- Steps: joined, stayed_1m to stayed_10m one minute at a time, stayed_15m, stayed_20m, stayed_30m, stayed_1h. The drop before a step is the visits that ended in that stretch: a drop at stayed_4m is players who left between minutes 3 and 4.
+- Fields: 1 the device, 2 `first_session` or `later_session`, 3 the ad campaign's word (`adWord`). Read `first_session` alone for the ads: later visits are longer.
+- `playtime_v3` adds up all the visits of a new save; `visit_v1` starts at zero each time. Use `visit_v1` for when they leave, `playtime_v3` for how much they play in all.
+- A server closing (a publish with a restart, an update by Roblox) ends its visits too and looks like players leaving: leave that hour out. The minutes 10 to 15, 15 to 20, 20 to 30 and 30 to 60 are longer stretches, so a bigger drop there is normal.
+
 Side events with it: `step_time` (value the seconds played to reach each onboarding_v3 step, field the step), `stuck` (no new step for 30 s in the first 5 minutes: value the step number, fields the step and the device), `quit_point` (a first session's last step as the player leaves, same fields; replaces left_at and left_at_v2).
 
 ## Reading a funnel
+- From the cloud, in words and with no number: `health.yml` with `since` set to the UTC minute of an ad start, a publish or a switch (issue 4472). It lays the funnels side by side, so it also shows what one funnel hides. Seen 2026-12-25: funnels answer the same day, while sessions, joins and custom events (`session_end`, `quit_point`, `stuck`) come about a day late.
+- A goal of `goals_v2` counts when its Claim is tapped (switch `questTapClaim`), not when it is done. So a drop there is players who left or who never tapped: hold it against the play time marks of `playtime_v3`.
 - Read by device. A step that is fine on a computer can lose a third of phone players.
 - The biggest single drop is the first fix.
 - Give the count behind each percentage.
@@ -156,3 +166,9 @@ How to read it: the drop from one step to the next is the players who stopped on
 What counts: a goal is done when the card moves past it. A goal passed without being asked (its switch off) counts with the next goal done, so it shows no drop of its own. Only saves still on their first goal when the switch goes on start the funnel. What happens before the goal card is `onboarding_v3`. A goal added, removed or moved turns the spec red: give the new list a new name once this one has sent on live.
 
 **goals_v2** (switch `shampooEarly`, issue 4293) takes over while that switch is on: 28 steps, the same reading, in the new order (5 buy_bubble_shampoo, 6 use_bubble_shampoo, then the builds) and without the goals taken off the track. Nine funnels of ten with it. A save that started goals_v1 never enters it, so compare the two by day of first join.
+
+Its steps, checked against the goals players get on 2026-12-25 (issue 4533; `ShampooEarly.spec.luau` goes red when they part): 1 first_goal_shown, 2 wash_first_cats, 3 hire_jo, 4 open_play_gift, 5 buy_bubble_shampoo, 6 use_bubble_shampoo, 7 buy_bubble_soap, 8 build_second_tub, 9 claim_check_in_gift, 10 claim_index_reward, 11 open_a_crate, 12 give_jo_a_pet, 13 visit_market, 14 build_waiting_chairs, 15 build_wood_counter, 16 open_more_crates, 17 find_your_gift, 18 level_up_jo, 19 reach_spa_level_2, 20 open_cat_hotel, 21 build_third_tub, 22 hire_sam, 23 wash_more_cats, 24 upgrade_counter, 25 upgrade_seats, 26 reach_spa_level_3, 27 build_fourth_tub, 28 start_garden. `goals_v1` is the old order and gets no new players: in Creator Hub pick `goals_v2`.
+
+**claim_wait** (switch `claimWait`, issue 4486) says why a quest is not counted. One custom event a finished main quest: value the seconds it waited in that visit, field 1 the quest's id, field 2 `claimed` or `left`. Many `left` on `wash1` are players who quit with the first Claim in front of them; a high average on `claimed` is a Claim that is not seen.
+
+**Ad campaigns apart** (switch `adWord`, issue 4363): put one word, `spa`, `cats` or `style`, as launch data on the campaign (Ads Manager > Advanced options, only while it is made). It is then custom field 2 of `onboarding_v3` and `playtime_v3` and custom field 1 of `goals_v2`: the word, `other` (not on our list) or `none`. A save keeps the word of its first join. The word shows in the link and players can share it, so read it as "mostly this campaign". Saves that began before the switch have no value. A campaign with another theme needs its word added to `AdWordRules.WORDS`, and that build live, before it starts.

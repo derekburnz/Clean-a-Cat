@@ -11,13 +11,15 @@ local FreePetSignRules = require(Shared:WaitForChild("FreePetSignRules"))
 local FreePetViewRules = require(Shared:WaitForChild("FreePetViewRules"))
 local FreeRewardRules = require(Shared:WaitForChild("FreeRewardRules"))
 local GiftViewRules = require(Shared:WaitForChild("GiftViewRules"))
+local GroupCratesRules = require(Shared:WaitForChild("GroupCratesRules"))
 local GroupStandRules = require(Shared:WaitForChild("GroupStandRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local StationTitleViewRules = require(Shared:WaitForChild("StationTitleViewRules"))
 local TownPropRules = require(Shared:WaitForChild("TownPropRules"))
 
-local function all(_key: string): boolean
-	return true
+-- one crate a join (groupCrates has its own spec)
+local function all(key: string): boolean
+	return key ~= GroupCratesRules.FLAG
 end
 
 local function state(

@@ -110,6 +110,8 @@ end
 -- (BowWornRules.place). Returns the bow's label. Draws nothing, and returns nil, with the switch off, for no bow, for
 -- a cat that wears none (the kitten), on a stand-in tile (the bow's place is measured on the real picture) and while
 -- that bow's picture has no id or did not load.
+-- (switch bowRoom, issue 4492) The portrait moves over, and gets a little smaller where it must, to make room for the
+-- bow beside the head (BowWornRules.fit); it goes back when the bow's picture does not load.
 function Portraits.wear(tile: Frame, cat: string, bowId: string?): ImageLabel?
 	local old = tile:FindFirstChild(BowWornRules.NAME)
 	if old then
@@ -118,14 +120,21 @@ function Portraits.wear(tile: Frame, cat: string, bowId: string?): ImageLabel?
 	if bowId == nil or not LiveFlags.isOn(BowWornRules.FLAG) then
 		return nil
 	end
-	local place = BowWornRules.place(cat, bowId, PICTURE_SHARE)
-	local picture = tile:FindFirstChild("Image")
+	local fit = if LiveFlags.isOn(BowWornRules.ROOM_FLAG)
+		then BowWornRules.fit(cat, bowId, PICTURE_SHARE)
+		else nil
+	local place = if fit then fit.bow else BowWornRules.place(cat, bowId, PICTURE_SHARE)
+	local picture = tile:FindFirstChild("Image") :: ImageLabel?
 	if place == nil or picture == nil then
 		return nil
 	end
 	local image = Portraits.IMAGES[BowWornRules.image(place.key)]
 	if image == nil or image == "" or Icons.hasFailed(image) then
 		return nil
+	end
+	if fit then
+		picture.Position = UDim2.fromScale(fit.cat.x, fit.cat.y)
+		picture.Size = UDim2.fromScale(fit.cat.size, fit.cat.size)
 	end
 	local bow = Instance.new("ImageLabel")
 	bow.Name = BowWornRules.NAME
@@ -136,10 +145,14 @@ function Portraits.wear(tile: Frame, cat: string, bowId: string?): ImageLabel?
 	bow.Rotation = place.turn
 	bow.Image = image
 	bow.ScaleType = Enum.ScaleType.Fit
-	bow.ZIndex = (picture :: GuiObject).ZIndex + 1
+	bow.ZIndex = picture.ZIndex + 1
 	bow.Parent = tile
 	Icons.onFail(bow, image, function()
 		bow:Destroy()
+		if fit then
+			picture.Position = UDim2.fromScale(0.5, 0.5)
+			picture.Size = UDim2.fromScale(PICTURE_SHARE, PICTURE_SHARE)
+		end
 	end)
 	return bow
 end

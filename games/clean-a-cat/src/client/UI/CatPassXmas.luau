@@ -433,8 +433,11 @@ function CatPassXmas.apply(parts: Parts, on: boolean, look: Look)
 		return
 	end
 	parts.scene.Size = UDim2.new(1, 0, 0, look.scene)
-	parts.badgeWord.TextSize = look.badgeWord
-	parts.badgeNum.TextSize = look.badgeNum
+	-- (bigTextRows, issue 4459) Roblox's bigger text grew the number over "Level" in the round badge, which does not
+	-- grow: both draw at the size they have for everyone else
+	local kept = LiveFlags.isOn("bigTextRows")
+	parts.badgeWord.TextSize = if kept then Kit.keepText(look.badgeWord) else look.badgeWord
+	parts.badgeNum.TextSize = if kept then Kit.keepText(look.badgeNum) else look.badgeNum
 	parts.badgeNum.Text = tostring(look.level)
 	parts.days.Text = look.days
 	local big = look.big

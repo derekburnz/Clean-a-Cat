@@ -18,7 +18,7 @@ Window: since the date of the last write up in `docs/reviews/*-repeat-pass.md`.
 1. **Review verdicts and his quoted words:** `python3 -I library/_tools/vault.py nightly --days <n>` (report only). Read three parts: Seen lines to extend, verdicts no page matches, owner's words not yet in the vault.
 2. **Is the net whole?** Count the verdicts GitHub has: `gh api -X GET search/issues -f q='repo:derekburnz/Clean-a-Cat is:pr "CHANGES NEEDED" created:>=<date>' --jq .total_count`. If the nightly report found far fewer, the verdict wording or the page limit drifted: fix `library/_tools/vault.py` (its selftest holds every wording seen) before anything else. The first pass found 32 of 47 verdicts unseen for this reason.
 3. **Repeat asks:** issues whose Owner's words say "still", "again", "keeps", "i said": `gh api -X GET search/issues -f q='repo:derekburnz/Clean-a-Cat is:issue created:>=<date> "still" in:body' -f per_page=100 --jq '.items[] | [.number,.title] | @tsv'` (then "again"). For each, find the earlier issue.
-4. **His own chat** (what never became an issue: how we run, what he had to say twice to the coordinator). Read the coordinator chat for the window with the chat read tool, 100 a page. A cursor is `<unix microseconds>.<uuid>`: take the uuid from any real cursor and set the time to jump to a date. A page too big to show is saved to a file; run `python3 -I library/_tools/chatwords.py <file> ...` to keep only his lines (a day is 2 to 3 KB). Never paste a page into the thread.
+4. **His own chat** (what never became an issue: how we run, what he had to say twice to the coordinator). Read the coordinator chat for the window with the chat read tool, 100 a page. A cursor is `<unix microseconds>.<uuid>`: take the uuid from any real cursor and set the time to jump to a date. A page too big to show is saved to a file; run `python3 -I library/_tools/chatwords.py <file> ...` to keep only his lines (a day is 2 to 3 KB). Never paste a page into the thread. In the same pages check the coordinator's own posts to him: count those with a paragraph or a bullet over one sentence (`library/coordinator/CONTEXT.md` section 7, issue 4544); any at all is a repeat for the coordinator, with the count.
 5. **Project memory:** `calls-latest` (his calls with times; two entries on one subject is a repeat) and any note whose description says "again" or "still".
 
 ## 2. Decide what is a repeat
@@ -56,4 +56,4 @@ Before ending, for each fix of the pass before this one: did the count stop? A r
 
 ## Report
 
-One end report to the coordinator: how many repeats found, where each went, the issues filed, and what only Derek or the coordinator can change (each with a pick).
+One end report to the coordinator, bullets of one sentence or less: how many repeats found, where each went, the issues filed, and what only Derek or the coordinator can change (each with a pick).

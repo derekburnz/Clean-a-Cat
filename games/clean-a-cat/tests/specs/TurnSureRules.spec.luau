@@ -272,6 +272,7 @@ return function()
 		it(
 			"replay: every dirt level's scrub ends, with no turn of nothing and nothing popped",
 			function()
+				local rubbed = 0
 				for level, numbers in LEVELS do
 					local left = mud(numbers)
 					local state = TurnSureRules.newState()
@@ -310,6 +311,7 @@ return function()
 								error(`level {level}: he stays with no mud to rub in view`)
 							end
 							table.remove(left, pick :: number)
+							rubbed += 1
 							TurnSureRules.rubbed(state)
 						end
 					end
@@ -318,6 +320,7 @@ return function()
 						error(`level {level}: {turns} turns for {#numbers} patches`)
 					end
 				end
+				expect(rubbed > 0).to.equal(true)
 			end
 		)
 

@@ -33,7 +33,7 @@
 # run artifact named full-check-passed-<sha>, and publish.yml refuses a live publish of a commit without one. Quick and
 # full passes keep separate markers, so a quick pass never lets a full run skip anything.
 #
-# A pass ready for live (issue 4248). The full set really takes about 90 minutes of 24 machines, so waiting for it
+# A pass ready for live (issue 4248). The full set really takes about 90 minutes of 26 machines, so waiting for it
 # after Derek said "send it to live" made every live push slow. full-watch.yml now starts the full set by itself on
 # main's newest green commit, one run at a time, and each full pass is also kept under the hash of the files the
 # checks read (full-check-passed-inputs-<hash>), which publish.yml takes for a commit that differs only in documents.
@@ -268,7 +268,10 @@ jobs:
     needs: plan
     if: needs.plan.outputs.skip != 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 24 # (issue 4241) 20 before the join check's 2 minutes joined; 15 before the leak check's 2 (issue 4031)
+    # 30 on pull requests and pushes (issue 4526: 24 before, and a green run took 20). The full set also runs the self tests,
+    # the longer play check and the line checks: 17 to 21 minutes, and past 24 on a slow machine, which stopped it one
+    # second after its last test passed (issue 4520). So it gets 40, like `motion` below.
+    timeout-minutes: ${{ needs.plan.outputs.full == 'true' && 40 || 30 }}
     permissions:
       contents: read
       pull-requests: read # (issue 4236) the vault checks read the pull request's body
@@ -318,8 +321,6 @@ jobs:
       # free pet gift is claimed, and a window a stand's hand prompt opens must close on walking away. Findings with an
       # open issue are listed in ringcheck-known.txt. About 50 seconds; the self test (ringDoorCat off, issue 3309:
       # every ring must then be reported) runs in the full set.
-      - name: Ring check, every station ring opens and closes
-        run: node ringcheck.mjs
       - name: Ring check self test (full set only)
         if: needs.plan.outputs.full == 'true'
         run: node ringcheck.mjs --selftest
@@ -328,8 +329,6 @@ jobs:
       # it before the first player joins, and after an hour of six players' customers no more cats are out than were had
       # in the last quarter hour, with no cat in play ever missing its models. About 15 seconds an hour played; three
       # hours and the self test (stashMore and stashBack off: both must be reported) run in the full set.
-      - name: Stash check, clients hold only the models they draw
-        run: node stashcheck.mjs
       - name: Stash check, three hours and the self test (full set only)
         if: needs.plan.outputs.full == 'true'
         run: node stashcheck.mjs --hours 3 && node stashcheck.mjs --selftest
@@ -339,12 +338,35 @@ jobs:
       # minutes passed, as a new player and as a returning one: no window may be open. A window that may open by
       # itself is a line with its reason in joincheck-known.txt. About 2 minutes; the self test (a window opened
       # from a timer must be reported) runs in the full set.
-      - name: Join check, no window opens by itself
-        timeout-minutes: 6
-        run: node joincheck.mjs
       - name: Join check self test (full set only)
         if: needs.plan.outputs.full == 'true'
         run: node joincheck.mjs --selftest
+
+      # Issue 4542: ads brought slow devices that stood still for over 15 seconds while joining (issue 4514) and every
+      # check was green. The game's own Main.client runs with dev's switches, as a new and as a returning player, and
+      # the reads and writes of each frame are counted, the same number on any machine; a frame over the cap fails and
+      # the files that did it are named. About 45 seconds. The self test (the fixes of issue 4514 off one at a time:
+      # each must be reported) runs in the full set.
+      - name: Freeze check self test (full set only)
+        if: needs.plan.outputs.full == 'true'
+        timeout-minutes: 5
+        run: node freezecheck.mjs --selftest
+
+      # Issue 4457: the whole server, its real save code included, started as Main.server does with dev's switches and
+      # played at random from a fixed seed: washes, pets and crates, every build and Market offer, players coming and
+      # going. What happened must match the check's own sums, and no error may be raised. On 2026-12-25 several bugs sat
+      # between services that each passed their own tests. Four plays, a process each, about a minute and a half. The
+      # longer plays with three seeds and the self test (five fixes off: each bug must be reported) run in the full set.
+      - name: Play check, longer, and its self test (full set only)
+        if: needs.plan.outputs.full == 'true'
+        timeout-minutes: 12
+        run: node playcheck.mjs --full && node playcheck.mjs --selftest
+
+      # The five checks above, side by side: in turn they left most of the machine's cores idle (issue 4457). Each
+      # one's lines are printed whole under its name, and any red one fails the step.
+      - name: Ring, stash, join, freeze and play checks
+        timeout-minutes: 10
+        run: node sidebyside.mjs ringcheck.mjs stashcheck.mjs joincheck.mjs freezecheck.mjs playcheck.mjs
 
       # Issue 3944 (Derek, 2026-12-22: "finishing builds still puts your camera in walls do a qa check for every build
       # and level and make sure this is perfect"): the camera of every build finish scene and Spa Level scene, picked
@@ -396,10 +418,13 @@ jobs:
         working-directory: ${{ github.workspace }}
         run: python3 "$GAME_DIR/tools/opencloud/store-setup.py" --selftest
 
-      # Issue 4362: the health workflow's log is public, so its script may only print words, never a player number.
-      - name: The health read prints words only
+      # Issues 4362, 4541, 4540: the health workflow's log is public, so its scripts may only print words, never a player number or an error's text.
+      - name: The health, ads and errors reads print words only
         working-directory: ${{ github.workspace }}
-        run: python3 -I "$GAME_DIR/tools/opencloud/health.py" --selftest
+        run: |
+          python3 -I "$GAME_DIR/tools/opencloud/health.py" --selftest
+          python3 -I "$GAME_DIR/tools/opencloud/ads.py" --selftest
+          python3 -I "$GAME_DIR/tools/opencloud/errors.py" --selftest
 
       # Issue 4361: GitHub refuses a label with a description over 100 characters, which turned repo-labels red on
       # main after the merge.
@@ -534,10 +559,10 @@ jobs:
   # scene list, each in a process and fresh state of its own and checked against its own baseline keys, so the
   # machines together check exactly what one run of every size checks (--sizes with --parts).
   # Issue 3865: the full check took 80 to 90 minutes on 2026-12-21 and 22 and went red on time limits (issues 3255,
-  # 3311, 3695, 3830 and 3856 raised them one by one). The six sizes in dev's switch state (issue 1465) were the
+  # 3311, 3695, 3830 and 3856 raised them one by one). The sizes in dev's switch state (issue 1465; seven since issue 4482) were the
   # slowest, 50 to 90 minutes though each filled its machine's four cores, so each has two machines, four parts on
   # each. The others ran in one process, 32 to 85 minutes; each now has a machine and runs in two parts.
-  # That is 24 machines; 37 jobs have been seen running at once here (2026-12-21), so pull requests still get theirs.
+  # That is 26 machines; 37 jobs have been seen running at once here (2026-12-21), so pull requests still get theirs.
   # A size too slow again: more parts and machines (DEV_PARTS in uigate.mjs), not a longer limit.
   ui:
     name: UI gate, ${{ matrix.machine.name }}
@@ -562,6 +587,8 @@ jobs:
           - { id: smallphonedev-2, name: "small phone in dev's switch state, half 2", sizes: 'smallphonedev', parts: '5-8' }
           - { id: a06dev-1, name: "shortest phone in dev's switch state, half 1", sizes: 'a06dev', parts: '1-4' }
           - { id: a06dev-2, name: "shortest phone in dev's switch state, half 2", sizes: 'a06dev', parts: '5-8' }
+          - { id: laptopdev-1, name: "laptop in dev's switch state, half 1", sizes: 'laptopdev', parts: '1-4' }
+          - { id: laptopdev-2, name: "laptop in dev's switch state, half 2", sizes: 'laptopdev', parts: '5-8' }
           - { id: desktop, name: 'desktop', sizes: 'desktop', parts: '1-2' }
           - { id: laptop, name: 'laptop', sizes: 'laptop', parts: '1-2' }
           - { id: phone, name: 'phone', sizes: 'phone', parts: '1-2' }

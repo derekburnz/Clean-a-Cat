@@ -1,0 +1,1 @@
+- What a Decor Crate can give (switch `decorAny`, issue 4522): `src/server/Services/DecorCrateService.luau` (pool, build; the Market reads the same pool), `src/server/Services/BuildService.luau` (canGiveBuilt's `anyOrder`), tests `tests/specs/DecorCrateAny.spec.luau`

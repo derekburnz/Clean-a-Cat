@@ -10,9 +10,12 @@
 -- Each handler gets the calling player first and the raw arguments after. NetService drops a call when the
 -- player is over the remote's rate limit, and runs the handler in a pcall so one bad call can't break the remote.
 -- The handler still checks every argument with Guard and every rule (ownership, range, cooldowns) on the server.
+-- (readyFirst, issue 4535) What is sent to a player whose client does not listen yet waits for its ClientReady
+-- (Util/JoinHold), so every listener gets the first state, not the first listener alone.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local JoinHold = require(script.Parent.Parent.Util.JoinHold)
 local LiveFlags = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LiveFlags"))
 local NoticeRules = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("NoticeRules"))
 local RateLimiter = require(script.Parent.Parent.Util.RateLimiter)
@@ -27,6 +30,19 @@ export type Limit = {
 
 local events: { [string]: RemoteEvent } = {}
 local limiters: { RateLimiter.RateLimiter } = {}
+local joining: JoinHold.JoinHold<Player> = JoinHold.new(
+	function(player: Player, name: string, ...: any)
+		events[name]:FireClient(player, ...)
+	end,
+	function(seconds: number, fn: () -> ())
+		task.delay(seconds, fn)
+	end
+)
+
+-- Whether this send waits for the player's client. One who has left is never kept.
+local function waits(player: Player, name: string, ...: any): boolean
+	return player.Parent ~= nil and joining:take(player, LiveFlags.isOn(JoinHold.FLAG), name, ...)
+end
 
 local function ensureFolder(): Folder
 	local folder = ReplicatedStorage:FindFirstChild(Remotes.FolderName)
@@ -81,7 +97,9 @@ function NetService.fire(player: Player, name: string, ...: any)
 		`NetService.fire: {name} is not in Remotes.ServerToClient`
 	)
 	create(name)
-	events[name]:FireClient(player, ...)
+	if not waits(player, name, ...) then
+		events[name]:FireClient(player, ...)
+	end
 end
 
 function NetService.fireAll(name: string, ...: any)
@@ -90,7 +108,20 @@ function NetService.fireAll(name: string, ...: any)
 		`NetService.fireAll: {name} is not in Remotes.ServerToClient`
 	)
 	create(name)
-	events[name]:FireAllClients(...)
+	local anyWaits = false
+	for _, player in Players:GetPlayers() do
+		anyWaits = anyWaits or joining:waiting(player)
+	end
+	if not anyWaits then
+		events[name]:FireAllClients(...)
+		return
+	end
+	-- (readyFirst) someone is still joining: theirs waits in its place behind what they already wait for
+	for _, player in Players:GetPlayers() do
+		if not waits(player, name, ...) then
+			events[name]:FireClient(player, ...)
+		end
+	end
 end
 
 -- A short toast on one player's screen.
@@ -121,10 +152,14 @@ end
 
 function NetService.Start()
 	NetService.on("Ping", { perSecond = 2 }, function(_player: Player) end)
+	NetService.on(JoinHold.REMOTE, { perSecond = 1 }, function(player: Player)
+		joining:free(player)
+	end)
 	Players.PlayerRemoving:Connect(function(player: Player)
 		for _, limiter in limiters do
 			limiter:forget(player)
 		end
+		joining:forget(player)
 	end)
 end
 

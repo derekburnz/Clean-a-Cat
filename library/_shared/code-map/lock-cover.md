@@ -1,0 +1,1 @@
+- The shade on a locked row (lockCover, issue 4459): `LockLook.shade` in `src/client/UI/LockLook.luau`; switch file `src/shared/LiveFlagSwitches/lockCover.luau`; gate scene `tools/cloudcheck/uigate-scenes/LockCover.luau`.

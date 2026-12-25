@@ -108,11 +108,48 @@ local function holdControls(hold: boolean)
 	ControlHold.set("opening", hold)
 end
 
+-- (switch openLook, issue 4483) The player's camera frame `was`, turned round them to face the counter's front cat and
+-- the door the first customer comes in by; nil leaves it as it was.
+local function towardFront(was: CFrame): CFrame?
+	local OpenLookRules = require(Shared:WaitForChild("OpenLookRules"))
+	local CounterRules = require(Shared:WaitForChild("CounterRules"))
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	if character == nil or root == nil or not root:IsA("BasePart") then
+		return nil
+	end
+	local head = (root :: BasePart).Position + Vector3.yAxis * OpenLookRules.HEAD
+	local spots: { Vector3 } = {}
+	local slot = SpaLayout.slotOf(player)
+	local counter = if slot then SpaLayout.counterSpot(CounterRules.SPOT_PREFIX, 1, slot) else nil
+	if counter then
+		table.insert(spots, counter.Position)
+	end
+	table.insert(spots, SpaLayout.spot(SpaLayout.DOOR_SPOT).Position)
+	local way = OpenLookRules.toward(head, spots)
+	if way == nil then
+		return nil
+	end
+	local look = OpenLookRules.look(way, was.LookVector)
+	local far = (was.Position - head).Magnitude
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.FilterDescendantsInstances = { character }
+	params.RespectCanCollide = true
+	local wall = Workspace:Raycast(head, -look * far, params)
+	local distance = OpenLookRules.distance(far, if wall then wall.Distance else nil)
+	return CFrame.lookAt(head - look * distance, head)
+end
+
 -- The close-up wash view goes back to the player's camera, and they can walk again.
 -- The view itself, with the avatar hidden (Derek: "your character gets in way"), is Spa/WashView's, held here under
 -- "opening"; with the switch washView on, ScrubController holds it too while Suds is in the tub.
 -- onDone runs once the view has eased back to the player (WashView.set), so what comes next waits for it.
-function OpeningController.leaveWash(onDone: (() -> ())?)
+-- `opens`: this is "Open the spa!", so the view ends facing the spa's front (openLook).
+function OpeningController.leaveWash(onDone: (() -> ())?, opens: boolean?)
+	if opens and LiveFlags.isOn("openLook") then
+		WashView.turnHome(towardFront)
+	end
 	WashView.set("opening", false, onDone)
 	holdControls(false)
 end

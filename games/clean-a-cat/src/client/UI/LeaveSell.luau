@@ -17,6 +17,7 @@
 local GuiService = game:GetService("GuiService")
 local TextService = game:GetService("TextService")
 
+local Comfort = require(script.Parent:WaitForChild("Comfort"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
 local LeaveSellRules = require(
@@ -91,6 +92,12 @@ local function wide(text: string): number
 	return TextService:GetTextSize(text, MEASURE_AT, Kit.FONT, Vector2.new(100000, 1000)).X
 end
 
+-- (leaveFit, issue 4445) Roblox draws words bigger than their TextSize at a larger text setting, and `wide` measures
+-- them as drawn: the sizes here come down by as much, so words stay in their box. 1 with the switch off.
+local function grown(): number
+	return if LiveFlags.isOn(LeaveSellRules.FIT_FLAG) then math.max(1, Comfort.textScale()) else 1
+end
+
 -- Draws `text` in the box (x, y, w, h) of `w.label`'s parent as large as fits, up to `most` px: on one line, or on
 -- two (split between words where the longer line is shortest) when that comes out larger and `two` allows it.
 local function fit(
@@ -107,9 +114,15 @@ local function fit(
 	label.Position = UDim2.fromOffset(math.floor(x), math.floor(y))
 	label.Size = UDim2.fromOffset(math.max(math.floor(w), 1), math.max(math.floor(h), 1))
 	local shownText = text
+	local by = grown()
 	-- the outline takes room too: keep it inside the box
-	local size =
-		LeaveSellRules.fitSize(wide(text), MEASURE_AT, w - 8, math.min(most, h * 0.82), MIN_TEXT)
+	local size = LeaveSellRules.fitSize(
+		wide(text),
+		MEASURE_AT,
+		w - 8,
+		math.min(most, h * 0.82) / by,
+		MIN_TEXT / by
+	)
 	if two then
 		local list = string.split(text, " ")
 		for cut = 1, #list - 1 do
@@ -120,8 +133,8 @@ local function fit(
 				longest,
 				MEASURE_AT,
 				w - 8,
-				math.min(most, h * 0.44),
-				MIN_TEXT
+				math.min(most, h * 0.44) / by,
+				MIN_TEXT / by
 			)
 			if twoSize > size then
 				size = twoSize
@@ -256,8 +269,14 @@ local function drawHalf(p: HalfParts, hook: LeaveSellRules.Hook?, x: number, w: 
 	drawPic(p.pic, hook.icon)
 	local left = side + 10
 	local room = w - left - 6
-	fit(p.heading, hook.heading, left, 2, room, h * 0.44, 22, false)
-	fit(p.line, hook.line, left, h * 0.42, room, h * 0.56, 30, false)
+	local heading, line = hook.heading, hook.line
+	if LiveFlags.isOn(LeaveSellRules.FIT_FLAG) then
+		-- (issue 4445) on the smallest phone "Star Crate +2500, ready now!" ran past the pill at the smallest text
+		local needs = wide(line) * MIN_TEXT / grown() / MEASURE_AT
+		heading, line = LeaveSellRules.bannerWords(hook, needs, room - 8)
+	end
+	fit(p.heading, heading, left, 2, room, h * 0.44, 22, false)
+	fit(p.line, line, left, h * 0.42, room, h * 0.56, 30, false)
 end
 
 local function redraw()

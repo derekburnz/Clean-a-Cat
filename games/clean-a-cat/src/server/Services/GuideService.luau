@@ -11,6 +11,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local BuildRules = require(Shared:WaitForChild("BuildRules"))
+local ClaimWaitRules = require(Shared:WaitForChild("ClaimWaitRules"))
 local FirstLoudRules = require(Shared:WaitForChild("FirstLoudRules"))
 local GoalAutoRules = require(Shared:WaitForChild("GoalAutoRules"))
 local GuideRules = require(Shared:WaitForChild("GuideRules"))
@@ -54,6 +55,25 @@ local function showReady(player: Player, ready: boolean)
 	local value = if ready then true else nil
 	if player:GetAttribute(GuideRules.READY_ATTRIBUTE) ~= value then
 		player:SetAttribute(GuideRules.READY_ATTRIBUTE, value)
+	end
+end
+
+-- (switch claimWait) the finished quest each player has waiting for its Claim, for the event claim_wait
+local waits: { [Player]: ClaimWaitRules.Wait } = {}
+
+local function waitFor(player: Player, guide: GuideRules.Guide, ready: boolean)
+	local on = LiveFlags.isOn(ClaimWaitRules.FLAG) and QuestClaimRules.on(LiveFlags.isOn)
+	local step = if on and ready then GuideRules.stepNow(guide.at, LiveFlags.isOn) else nil
+	local wait = ClaimWaitRules.keep(waits[player], if step then step.id else nil, os.clock())
+	waits[player] = wait :: any -- nil takes it out
+end
+
+local function waitOver(player: Player, how: string)
+	local wait = waits[player]
+	waits[player] = nil
+	if wait then
+		local value, fields = ClaimWaitRules.event(wait, how, os.clock())
+		Telemetry.event(player, ClaimWaitRules.EVENT, value, fields)
 	end
 end
 
@@ -184,6 +204,7 @@ local function update(player: Player, save: SaveSchema.Save, facts: GuideRules.F
 			save.guideWait = QuestClaimRules.hold(save.guideWait, guide, LiveFlags.isOn)
 		end
 		showReady(player, ready)
+		waitFor(player, guide, ready)
 		show(player, guide)
 		arrived(player, save, guide, beforeAt)
 		-- (goalAutoClaim, issue 3334) the server claims a finished step itself, a beat after the card shows it done
@@ -245,11 +266,14 @@ local function claimNow(player: Player): boolean
 	QuestClaimRules.start(save.guideWait, guide, LiveFlags.isOn, offered) -- (questTapClaim) washes made while it waited
 	save.guideWait = nil
 	pay(player, save, step)
+	waitOver(player, ClaimWaitRules.CLAIMED)
 	WalletService.show(player)
 	-- (christmasEvent, issue 2051) bells for a Next goal claimed
 	local BellService = require(script.Parent:WaitForChild("BellService")) :: any
 	BellService.earn(player, "goal", 1)
-	showReady(player, GuideRules.ready(guide, state, LiveFlags.isOn, offered))
+	local ready = GuideRules.ready(guide, state, LiveFlags.isOn, offered)
+	showReady(player, ready)
+	waitFor(player, guide, ready)
 	show(player, guide)
 	arrived(player, save, guide, beforeAt)
 	return true
@@ -292,6 +316,7 @@ function GuideService.Start()
 	NetService.on(GuideRules.CLAIM_REMOTE, { perSecond = 4, burst = 6 }, onClaim)
 	Players.PlayerRemoving:Connect(function(player: Player)
 		autoWaiting[player] = nil
+		waitOver(player, ClaimWaitRules.LEFT)
 	end)
 	SpaService.washed:Connect(function(player: Player, facts: { [string]: number })
 		local save = DataService.get(player)
