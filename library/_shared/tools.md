@@ -2,7 +2,7 @@
 
 The one lookup for tools, as `skills.md` is for skills. The triager names the tool in an issue's Steps or Read first; a thread that is about to write a script, check or workflow looks here first and uses or extends what exists. Each row says when to use it; how to run it is in the script's own header or the guide named. `python3 -I library/_tools/tools.py` (run by `prepush.sh`) fails when a script or workflow has no row here.
 
-Paths: `tools/` means `games/clean-a-cat/tools/`, `wf` means `.github/workflows/`. Dispatch a workflow as `rules.md` section 3 says; which area may dispatch what is in each area's `CONTEXT.md`. Live targets as `rules.md` section 5 says (frozen since 2026-12-24 until his word); restarts only on his own fresh words.
+Paths: `tools/` means `games/clean-a-cat/tools/`, `wf` means `.github/workflows/`. Dispatch a workflow as `rules.md` section 3 says; which area may dispatch what is in each area's `CONTEXT.md`. Live targets as `rules.md` section 5 says (open, no ask); restarts only on his own fresh words.
 
 ## Every thread
 
@@ -68,7 +68,7 @@ Paths: `tools/` means `games/clean-a-cat/tools/`, `wf` means `.github/workflows/
 
 | Workflow and script | Use when | Who |
 |---|---|---|
-| `publish.yml`, `publish.sh`, `whats-new.sh` | Dev publish by hand when the chain stalled; live only on his word while the freeze holds (`rules.md` section 5), with `commit` and `owner_go_ahead` | tools, gameplay |
+| `publish.yml`, `publish.sh`, `whats-new.sh` | Dev publish by hand when the chain stalled; live once checked on dev (`rules.md` section 5), with `commit` and `owner_go_ahead` | tools, gameplay |
 | `flags.yml`, `flags.sh`, `switch-list.sh` | `show` and `compare` (read only, any thread) before trusting a dev or Studio test; `set`, `new-on` | tools, gameplay |
 | `upload-asset.yml`, `upload-asset.sh` | Pictures and sounds to Roblox, group owned, after the image gate PR merged | review-qa |
 | `asset-permissions.yml`, `asset-permissions.sh` | A picture or sound that does not load on dev or live | tools, review-qa |
