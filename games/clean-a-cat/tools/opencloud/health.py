@@ -391,6 +391,16 @@ def read_players(api, now, since, days, say):
             kept[key] = [(step, *found[step]) for step in sorted(found, key=step_order)]
         return kept[key]
 
+    def gift_joins():
+        """Whether the server has seen players in the group after the gift's Join, tile or not (GiftService)."""
+        steps = {**events("before", "gift_step", "CustomField1")}
+        for word, count in events("since", "gift_step", "CustomField1").items():
+            steps[word] = steps.get(word, 0) + count
+        joined, not_yet = steps.get("verify_joined", 0), steps.get("verify_not_yet", 0)
+        if joined > 0:
+            return f"{OK}: arriving"
+        return f"{BAD}: Join is tapped and no join is seen" if not_yet >= FEW else NO_DATA
+
     def gone(when, start, end, **only):
         """(players who never got from one step of playtime_v3 to a later one, players at the first)."""
         counts = {step: players for step, _, players in funnel(when, "playtime_v3", **only)}
@@ -625,6 +635,7 @@ def read_players(api, now, since, days, say):
     check("Winter Bells (event_v1)", path("event_v1"))
     check("Coming back (return_v2, day_2 needs a night first)", path("return_v2"))
     check("The path after the first wash (onboarding_v3)", path("onboarding_v3", first=26))
+    check("Group gift, join seen by the server (gift_step, about a day behind)", gift_joins)
     say("### How first sessions end (custom events, about a day behind)")
     check("Left while loading (every session)", loading)
     check("Left in the first minute", ended_in(first[:1], FIRST_MINUTE))
