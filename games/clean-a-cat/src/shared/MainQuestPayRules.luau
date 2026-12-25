@@ -2,7 +2,7 @@
 -- MainQuestPayRules (switch mainQuestPays, issue 4575; Derek 2026-12-25: "All the main quests were supposed to be
 -- auto-claimed when finished, especially on mobile, instead of having to manually click."). Every Main Quest pays by
 -- itself; this replaces the tap on Claim of the day before (questTapClaim, issue 4297), which stays underneath. The
--- Quests window's daily and weekly quests keep their Claim.
+-- daily and weekly quests already pay by themselves (QuestService).
 --
 -- The player's own device asks for it with the Claim remote a tap sends, not the server by itself: a quest often ends
 -- under the recap card or inside a menu, and coins paid there would land unseen. So the ask waits until the goal card
