@@ -1,0 +1,1 @@
+- `stashBack` (issue 4355): needs `catStash`. Cats nobody has had for 15 minutes leave every phone again. Live after a dev server has been up for an hour with customers, helpers, hotel guests and window cats all drawn as before.

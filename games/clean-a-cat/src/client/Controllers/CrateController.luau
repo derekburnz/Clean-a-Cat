@@ -112,10 +112,12 @@ end
 local crateClaimAt = -math.huge
 -- (visitorPopOnce, issue 4281) the same for a special visitor's notice ("Sherbet left you a crate!")
 local visitorCrateAt = -math.huge
+-- (crateOneLine, issue 4364) the same for any big notice that gives a crate, whoever gave it
+local crateNoticeAt = -math.huge
 
 -- The first crate's line, saying where the crate is. It stays away when something else already showed that crate:
--- (giftOnce, issue 4145) a gift's roll pop-up, (cratePopOnce, issue 4137) a claim's prize pop up, or (visitorPopOnce,
--- issue 4281) a special visitor's "left you a crate!". With any of the switches on the line waits a moment first,
+-- (giftOnce, issue 4145) a gift's roll pop-up, (cratePopOnce, issue 4137) a claim's prize pop up, (visitorPopOnce,
+-- issue 4281) a special visitor's "left you a crate!", or (crateOneLine, issue 4364) any notice giving one. With any of the switches on the line waits a moment first,
 -- since the gift's message or the notice may land just after the crate; with all off it shows at once, as before.
 local function firstLine(kind: string)
 	local ToastRules = require(Shared:WaitForChild("ToastRules"))
@@ -123,13 +125,14 @@ local function firstLine(kind: string)
 	local gift = LiveFlags.isOn(GiftOnceRules.FLAG)
 	local claim = LiveFlags.isOn(ToastRules.ONCE_FLAG)
 	local visitor = LiveFlags.isOn(ToastRules.VISITOR_FLAG)
-	if not (gift or claim or visitor) then
+	local every = LiveFlags.isOn(ToastRules.LINE_FLAG)
+	if not (gift or claim or visitor or every) then
 		UI.toast(FIRST_LINE, "info", icon)
 		return
 	end
 	local pause = math.max(
 		if gift then GiftOnceRules.WAIT else 0,
-		if claim or visitor then ToastRules.ONCE_WAIT else 0
+		if claim or visitor or every then ToastRules.ONCE_WAIT else 0
 	)
 	task.delay(pause, function()
 		local at = giftCrateAt
@@ -142,7 +145,7 @@ local function firstLine(kind: string)
 		) and ToastRules.firstCrateDue(
 			now - visitorCrateAt,
 			LiveFlags.isOn(ToastRules.VISITOR_FLAG)
-		)
+		) and ToastRules.firstCrateDue(now - crateNoticeAt, LiveFlags.isOn(ToastRules.LINE_FLAG))
 		if due and not fromGift then
 			UI.toast(FIRST_LINE, "info", icon)
 		end
@@ -613,6 +616,9 @@ function CrateController.Start()
 		end
 		if ToastRules.visitorCrate(text, sort) then
 			visitorCrateAt = os.clock()
+		end
+		if ToastRules.crateNotice(text, sort) then
+			crateNoticeAt = os.clock()
 		end
 	end)
 	for _, kind in CrateRules.KINDS do

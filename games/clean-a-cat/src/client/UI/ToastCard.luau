@@ -82,7 +82,9 @@ local POP = TweenInfo.new(0.18, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
 ToastCard.lookOf = ToastRules.lookOf
 -- The big reward popup's switch and words (UI/RewardPop, issue 1024).
 ToastCard.POP_FLAG = ToastRules.POP_FLAG
-ToastCard.popOf = ToastRules.popOf
+function ToastCard.popOf(text: string, kind: ("info" | "warning")?): ToastRules.Pop?
+	return ToastRules.popOf(text, kind, LiveFlags.isOn)
+end
 
 -- True when a cat or pet called `name` has a portrait.
 function ToastCard.isPortrait(name: string): boolean

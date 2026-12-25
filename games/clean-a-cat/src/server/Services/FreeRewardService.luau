@@ -21,6 +21,7 @@ local GiftFlowRules = require(Shared:WaitForChild("GiftFlowRules"))
 local GiftRules = require(Shared:WaitForChild("GiftRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local SaveSchema = require(Shared:WaitForChild("SaveSchema"))
+local ToastRules = require(Shared:WaitForChild("ToastRules"))
 
 local DataService = require(script.Parent:WaitForChild("DataService"))
 local NetService = require(script.Parent:WaitForChild("NetService"))
@@ -150,7 +151,7 @@ local function onClaim(player: Player, rawKey: unknown)
 		Telemetry.event(player, "crate_earned", FreeRewardRules.PLAY_CRATES, { "free_play" })
 		NetService.notice(
 			player,
-			"A free crate is by your tub. Thanks for spending time at the spa!",
+			FreeRewardRules.playText(ToastRules.crateInPets(LiveFlags.isOn)),
 			"info",
 			CrateRules.icon(kind) -- (popRight) that crate's own picture
 		)
