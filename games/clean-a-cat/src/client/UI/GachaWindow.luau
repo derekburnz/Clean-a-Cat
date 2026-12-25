@@ -651,6 +651,12 @@ local function clearTop(s: Sizes, parent: Instance)
 	local strip = box("Top", parent, 1)
 	strip.Size = UDim2.new(1, 0, 0, s.button)
 	local left = side("Chances", strip, false, s.button, s.gap + 4)
+	-- (bigTextRows, issue 4459) Roblox's bigger text pushed Odds under the bells in the corner: the chances and Odds
+	-- draw at the size they have for everyone else, so Odds stays in reach
+	if LiveFlags.isOn("bigTextRows") then
+		s = table.clone(s)
+		s.small, s.text = Kit.keepText(s.small + 2) - 2, Kit.keepText(s.text)
+	end
 	for index, chip in GachaViewRules.chips() do
 		local label = words(chip.text, s.small + 2, left, index)
 		label.TextColor3 = Color3.fromHex(chip.colour)

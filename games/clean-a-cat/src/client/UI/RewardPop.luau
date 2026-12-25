@@ -85,6 +85,7 @@ local DISPLAY_ORDER = 45 -- over the HUD, its tutorial hint and windows; under t
 local CARD_WIDE = 400 -- design px: the card's words
 local CARD_PAD = 18
 local CARD_WORD = 46 -- the big rarity word
+local WORD_MOST = 1.15 -- (bigTextRows, issue 4459) how much bigger than its own size the rarity word may draw
 local CARD_RAYS = 1.5 -- the sunburst stays nearer the picture, in its own room on the card
 local CARD_FILL = 0.06 -- the card's transparency
 RewardPop.openedKind = nil :: string? -- (popRight) the crate kind being opened, for the crate drawn on the pet card
@@ -408,6 +409,10 @@ function RewardPop.show(
 		-- the rarity big and in its colour over the picture, and "Nice!" to close (no buy, no "open another")
 		local word = words("Rarity", RevealRules.word(card.rarity), CARD_WORD, 0)
 		word.TextColor3 = rim
+		if LiveFlags.isOn("bigTextRows") and Comfort.textScale() > 1 then
+			-- (bigTextRows) "LEGENDARY!" grown by Roblox's bigger text ran over both edges of the card
+			word.TextSize = math.floor(word.TextSize * math.min(1, WORD_MOST / Comfort.textScale()))
+		end
 		rarityWord = word
 		local button = Window.button("Nice", "Nice!", stack, GREEN_TOP, GREEN_BOTTOM)
 		button.Size = UDim2.fromOffset( -- never under the 44 px tap floor on a small phone

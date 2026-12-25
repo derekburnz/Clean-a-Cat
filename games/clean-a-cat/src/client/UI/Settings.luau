@@ -74,6 +74,7 @@ local RoomFillRules =
 
 local ButtonPic = require(script.Parent:WaitForChild("ButtonPic"))
 local CameraMode = require(script.Parent:WaitForChild("CameraMode"))
+local Comfort = require(script.Parent:WaitForChild("Comfort"))
 local DeviceWords = require(script.Parent:WaitForChild("DeviceWords"))
 local Dropdown = require(script.Parent:WaitForChild("Dropdown"))
 local HudSize = require(script.Parent:WaitForChild("HudSize"))
@@ -172,6 +173,9 @@ local DROP_FLAG = "settingsDropdowns" -- HUD size and Songs as dropdowns (issue 
 local DROP_WIDTH = 210 -- design px: the most a dropdown takes in its row
 local DROP_WIDTH_SONGS = 290 -- design px: the most the Songs dropdown takes (a song's name is long)
 local DROP_MIN = 150 -- design px: the least, so "Normal" or a song's first word still reads
+local BIG_ROWS_FLAG = "bigTextRows" -- (issue 4459) rows with Roblox's bigger text sizes on the smallest phone
+local DROP_MIN_BIG = 172 -- design px: DROP_MIN while the player's text is bigger, so "Normal" is whole
+local WORDS_GAP = 6 -- design px between a row's words and its switch
 local HUD_SIZE_WORDS: { [string]: string } = { small = "Small", normal = "Normal", large = "Big" }
 local RARE_FLAG = "rareShout" -- RareShoutRules.FLAG: the Rare finds row (issue 2057)
 local ROW_CARDS_FLAG = "menuContrast3" -- each row on a white card (issue 1096, UI/ButtonInk)
@@ -980,7 +984,10 @@ local function drawDrop(row: Row, s: Sizes, columnWidth: number, on: boolean)
 		then math.max(room, DROP_MIN)
 		elseif songs then DROP_WIDTH_SONGS
 		else DROP_WIDTH
-	drop.setSize(math.floor(math.clamp(room, DROP_MIN, most)), CHOICE, s.label - 2)
+	local least = if LiveFlags.isOn(BIG_ROWS_FLAG) and Comfort.textScale() > 1
+		then DROP_MIN_BIG
+		else DROP_MIN
+	drop.setSize(math.floor(math.clamp(room, least, math.max(least, most))), CHOICE, s.label - 2)
 	drop.button.AnchorPoint = Vector2.new(1, 0.5)
 	drop.button.Position = UDim2.new(1, -4 - beside, 0.5, 0)
 	if row.spec.kind == "choice" then
@@ -1158,6 +1165,15 @@ redraw = function()
 			end
 		end
 		row.words.Size = UDim2.fromOffset(0, blockHeight)
+		if row.spec.kind == "toggle" then
+			-- (bigTextRows) with Roblox's bigger text the words stop at the switch: UI/TextRoom sizes them to this box
+			local held = LiveFlags.isOn(BIG_ROWS_FLAG) and Comfort.textScale() > 1
+			row.words.AutomaticSize = if held then Enum.AutomaticSize.None else Enum.AutomaticSize.X
+			if held then
+				row.words.Size =
+					UDim2.new(1, -(s.icon + 14 + s.switchW + 4 + WORDS_GAP), 0, blockHeight)
+			end
+		end
 		local slider, fill, thumb = row.slider, row.fill, row.thumb
 		if slider and fill and thumb then
 			local left = s.icon + 14 + (if grid then GRID_SLIDER_LABEL else s.sliderLabel)

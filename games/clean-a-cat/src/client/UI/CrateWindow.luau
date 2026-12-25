@@ -31,6 +31,7 @@ local PlainWordsRules = require(Shared:WaitForChild("PlainWordsRules"))
 local RoundFill = require(script.Parent:WaitForChild("RoundFill"))
 
 local BonusPic = require(script.Parent:WaitForChild("BonusPic"))
+local Comfort = require(script.Parent:WaitForChild("Comfort"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
 local Portraits = require(script.Parent:WaitForChild("Portraits"))
@@ -44,6 +45,7 @@ local BOX_TOP, BOX_EDGE = Color3.fromHex("FFF6D6"), Color3.fromHex("F0CF6B")
 local BUY_TOP, BUY_BOTTOM = Color3.fromHex("8FD8FF"), Color3.fromHex("4FB3F0") -- quieter than Open crate's green
 local MIN_TAP = 44 -- real px
 local BUY_TIDY_FLAG = "crateBuyTidy"
+local BIG_ROWS_FLAG = "bigTextRows" -- (issue 4459) rows with Roblox's bigger text sizes on the smallest phone
 local LABEL_GAP = 2 -- design px between a Robux row's label and its price button
 local BUY_PIC = 36 -- design px: the crate picture on a Robux row (crateBuyRow, issue 1801)
 local BUY_PIC_MIN = 26 -- real px: its least on a small phone
@@ -845,8 +847,21 @@ local function redraw()
 			gems = gems or crowded(row, s, cellW)
 		end
 	end
+	local rowSizes = s
+	if gems and LiveFlags.isOn(BIG_ROWS_FLAG) and Comfort.textScale() > 1 then
+		-- (bigTextRows) where the pills already gave way to gems, a chance grown by Roblox's bigger text still cut
+		-- "+15% tips" beside it: the chances draw at the size they have for everyone else
+		rowSizes = table.clone(s)
+		rowSizes.chance = s.chance / Comfort.textScale()
+		if slots then
+			slots.chance = 0
+			for _, row in rows do
+				slots.chance = math.max(slots.chance, measure(row.chance, rowSizes.chance))
+			end
+		end
+	end
 	for index, row in rows do
-		drawRow(row, holder, index, s, cellW, gems)
+		drawRow(row, holder, index, rowSizes, cellW, gems)
 	end
 	p.grid.Size = UDim2.new(1, 0, 0, lines * s.rowH + math.max(lines - 1, 0) * rowGap)
 	p.scroll.Size =
