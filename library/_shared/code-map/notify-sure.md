@@ -1,0 +1,1 @@
+- A leave message with no text in this experience never replaces one that has it (notifySure, issue 4447): `server/Services/NotifyService.luau` (dueAtLeave), `shared/NotifyRules.luau` (sendable); switch file `shared/LiveFlagSwitches/notifySure.luau`.

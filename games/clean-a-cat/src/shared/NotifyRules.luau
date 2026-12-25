@@ -159,6 +159,18 @@ function NotifyRules.messageId(kind: string?, gameId: number): string
 	return ids[gameId] or ""
 end
 
+-- (switch notifySure, issue 4447) A hotel or expedition message only counts when experience `gameId` has its text:
+-- before it, an expedition that ended first won over the build in NotifyRules.first, had no text in the live game, and
+-- the player got neither message. A build message always counts (its text can also come from a ServerStorage attribute).
+NotifyRules.SURE_FLAG = "notifySure"
+
+function NotifyRules.sendable(due: Due?, gameId: number): Due?
+	if due == nil or due.kind == nil or NotifyRules.messageId(due.kind, gameId) ~= "" then
+		return due
+	end
+	return nil
+end
+
 -- The event message to queue for a player leaving with `asked` (they saw the event ask) when `next` starts after
 -- `now`; nil when they never saw the ask or no event is coming.
 function NotifyRules.eventAtLeave(

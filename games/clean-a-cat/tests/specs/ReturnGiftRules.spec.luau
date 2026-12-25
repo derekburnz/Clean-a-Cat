@@ -20,6 +20,27 @@ return function()
 			expect(ReturnGiftRules.due(true, true, first, first + 86400)).to.equal(false)
 		end)
 
+		it(
+			"counts the player's own days when their time zone is given (returnOwnDay, 4450)",
+			function()
+				local midnight = 1765152000 -- 2025-12-08 00:00 UTC, 7 PM the day before in New York (-5)
+				local first = midnight + 3600 -- 8 PM in New York
+				expect(ReturnGiftRules.due(true, nil, first, first + 1200, -5)).to.equal(false)
+				expect(ReturnGiftRules.due(true, nil, first, midnight + 5 * 3600, -5)).to.equal(
+					true
+				)
+				expect(ReturnGiftRules.due(true, nil, first, midnight + 22 * 3600, -5)).to.equal(
+					true
+				)
+				-- in UTC both are the same day: the crate the player was promised did not come
+				expect(ReturnGiftRules.due(true, nil, first, midnight + 22 * 3600)).to.equal(false)
+				expect(ReturnGiftRules.due(true, true, first, midnight + 22 * 3600, -5)).to.equal(
+					false
+				)
+				expect(LiveFlags.OFF_BY_DEFAULT[ReturnGiftRules.OWN_DAY_FLAG]).to.equal(true)
+			end
+		)
+
 		it("gives nothing with the switch off or a save with no first join", function()
 			expect(ReturnGiftRules.due(false, nil, 0, 86400)).to.equal(false)
 			expect(ReturnGiftRules.due(true, nil, nil, 86400)).to.equal(false)
