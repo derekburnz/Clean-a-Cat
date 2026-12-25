@@ -105,6 +105,38 @@ return function()
 			end
 		end)
 
+		it("says exactly what a code gives (issue 4617, switch codeRewards)", function()
+			expect(LiveFlags.OFF_BY_DEFAULT[CodeRules.REWARDS_FLAG]).to.equal(true)
+			local function on(flag: string): boolean
+				return flag == "cratePics" or flag == "crateTypes" or flag == "crateKinds"
+			end
+			local function shows(reward: CodeRules.Reward): string
+				local s = CodeRules.shown(reward, on)
+				return `{s.icon} {s.amount} {s.name}`
+			end
+			expect(shows({ coins = 500, count = 1 })).to.equal("Coins 500 Coins")
+			expect(shows({ coins = 100000, count = 1 })).to.equal("Coins 100,000 Coins")
+			expect(CodeRules.shown({ crate = "normal", count = 3 }, on).icon).to.equal(
+				"CrateBubble"
+			)
+			expect(CodeRules.shown({ crate = "good", count = 1 }, on).icon).to.equal("CrateRoyal")
+			expect(CodeRules.shown({ crate = "garden", count = 1 }, on).icon).to.equal(
+				"CrateGarden"
+			)
+			expect(CodeRules.shown({ crate = "garden", count = 2 }, on).amount).to.equal("x2")
+			expect(shows({ supply = "SpeedySoap", count = 5 })).to.equal(
+				"SupplySoap x5 Speedy Soap"
+			)
+			expect(shows({ supply = "Nope", count = 1 })).to.equal("Gift x1 Gift")
+			expect(CodeRules.gotWords({ coins = 1500, count = 1 })).to.equal("1,500 coins")
+			expect(CodeRules.gotWords({ crate = "garden", count = 1 })).to.equal("1 Garden Crate")
+			expect(CodeRules.gotWords({ crate = "garden", count = 3 })).to.equal("3 Garden Crates")
+			local soap: CodeRules.Reward = { supply = "SpeedySoap", count = 5 }
+			expect(CodeRules.gotWords(soap)).to.equal("5 Speedy Soap")
+			expect(CodeRules.gotWords(soap, 2, 30)).to.equal("2 Speedy Soap and 30 coins")
+			expect(CodeRules.gotWords(soap, 0, 50)).to.equal("50 coins")
+		end)
+
 		it("limits tries to one each TRY_GAP seconds and TRIES_PER_MINUTE a minute", function()
 			local ok, tries = CodeRules.canTry({}, 100)
 			expect(ok).to.equal(true)

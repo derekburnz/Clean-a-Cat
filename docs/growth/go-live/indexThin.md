@@ -1,0 +1,1 @@
+- `indexThin` (issue 4594): on a phone the Index tabs, Claim all and rarity headers are thin one-line bars, so more cards show. Needs indexNoGoals on. Client only, no products or uploads. May go live in the next live push once seen on dev.

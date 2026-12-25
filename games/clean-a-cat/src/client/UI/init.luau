@@ -2205,10 +2205,11 @@ end
 function UI.setCodes(
 	ok: boolean?,
 	icon: string?,
-	used: { { code: string, icon: string } },
-	why: string?
+	used: { { code: string, icon: string, amount: string?, name: string? } },
+	why: string?,
+	got: string? -- (codeRewards) what a true answer paid, in words
 )
-	ShopWindow.setCodes(ok, icon, used, why)
+	ShopWindow.setCodes(ok, icon, used, why, got)
 end
 
 -- (storeTabs) shows the store's tab `id`.
