@@ -1,0 +1,1 @@
+- `adWord` (issue 4363): analytics only, the ad campaign's word as a field of three funnels. No player sees a change. Works for a campaign made with a word on it after this is on in live. May go on with any live push.

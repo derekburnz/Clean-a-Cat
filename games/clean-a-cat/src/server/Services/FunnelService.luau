@@ -393,7 +393,8 @@ local function logV3(player: Player, state: V3, save: any, moment: Moment?): boo
 	local played = Telemetry.played(player) or 0
 	for _, step in due do
 		local name = TelemetryRules.ONBOARDING_V3_STEPS[step].name
-		if not Telemetry.funnelStep(player, funnel, step, name, { deviceOf(player) }) then
+		local fields = Telemetry.adFields(player, { deviceOf(player) })
+		if not Telemetry.funnelStep(player, funnel, step, name, fields) then
 			break -- not sent (a bad call, or logged already): the order holds
 		end
 		state.lastStepAt = os.clock()
@@ -414,9 +415,8 @@ local function logPlaytimeV3(player: Player, state: V3, save: any): boolean
 	local played = Telemetry.played(player) or 0
 	local moved = state.moved or logged >= TelemetryRules.PLAYTIME_V3_MOVED
 	for _, step in TelemetryRules.playtimeV3Due(logged, played, moved) do
-		if
-			not Telemetry.funnelStep(player, funnel, step, marks[step].name, { deviceOf(player) })
-		then
+		local fields = Telemetry.adFields(player, { deviceOf(player) })
+		if not Telemetry.funnelStep(player, funnel, step, marks[step].name, fields) then
 			break
 		end
 	end

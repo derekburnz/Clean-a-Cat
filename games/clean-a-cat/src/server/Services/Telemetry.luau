@@ -25,6 +25,7 @@ local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local AdHold = require(Shared:WaitForChild("AdHold"))
+local AdWordRules = require(Shared:WaitForChild("AdWordRules"))
 local DataService = require(script.Parent.DataService)
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local SplitRules = require(Shared:WaitForChild("SplitRules"))
@@ -140,6 +141,25 @@ function Telemetry.funnelStep(
 		)
 	end)
 	return true
+end
+
+-- (switch adWord, issue 4363) `fields` with the word of the ad campaign that brought this save (AdWordRules) as the
+-- next one; the same `fields` with the switch off or for a save that has no word.
+function Telemetry.adFields(player: Player, fields: { string }): { string }
+	local save = DataService.get(player)
+	if save == nil or not LiveFlags.isOn(AdWordRules.FLAG) then
+		return fields
+	end
+	local word = AdWordRules.of(save.funnel, function(): unknown
+		local ok, data = pcall(function(): any
+			return player:GetJoinData()
+		end)
+		return if ok and type(data) == "table" then data.LaunchData else nil
+	end)
+	if word then
+		table.insert(fields, word)
+	end
+	return fields
 end
 
 -- A step of the first session funnel (TelemetryRules.ONBOARDING_STEPS), once per save, behind the switch
