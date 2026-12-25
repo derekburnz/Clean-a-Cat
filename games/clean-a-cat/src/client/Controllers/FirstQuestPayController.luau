@@ -28,10 +28,7 @@ local since: number? = nil -- os.clock() since when the done card is in plain vi
 function FirstQuestPayController.check()
 	if
 		player:GetAttribute(GuideRules.READY_ATTRIBUTE) ~= true
-		or not FirstQuestPayRules.pays(
-			player:GetAttribute(GuideRules.AT_ATTRIBUTE),
-			LiveFlags.isOn
-		)
+		or not FirstQuestPayRules.pays(player:GetAttribute(GuideRules.AT_ATTRIBUTE), LiveFlags.isOn)
 	then
 		since = nil
 		return
