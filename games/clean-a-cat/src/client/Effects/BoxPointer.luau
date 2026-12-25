@@ -10,7 +10,8 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local BoxPointRules = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("BoxPointRules"))
+local BoxPointRules =
+	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("BoxPointRules"))
 
 local BoxPointer = {}
 

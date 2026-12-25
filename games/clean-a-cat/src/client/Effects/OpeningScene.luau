@@ -47,7 +47,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
-local BoxPointRules = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("BoxPointRules"))
+local BoxPointRules =
+	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("BoxPointRules"))
 local LiveFlags = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LiveFlags"))
 
 local Audio = require(script.Parent.Parent:WaitForChild("Audio"))
