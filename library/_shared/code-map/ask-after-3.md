@@ -1,0 +1,1 @@
+- No notification ask in the first 3 minutes of a visit (`askAfter3`, issue 4577): `shared/NotifyAskRules.luau` (`tooEarly`, `tileWait`), `server/Services/NotifyAskService.luau` (check), `client/Controllers/NotifyAskController.luau` (show), `client/Controllers/GroupAskController.luau` (`sinceSeen`); spec `tests/specs/NotifyAskRules.spec.luau`.
