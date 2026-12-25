@@ -1108,7 +1108,9 @@ function QuestTracker.build(root: Instance)
 		player:GetAttributeChangedSignal(name):Connect(claimRedraw)
 	end
 	-- (padClaim) the pill's picture follows the ring and the player's last input
-	Comfort.onInputChanged(claimRedraw)
+	Comfort.onInputChanged(function()
+		claimRedraw()
+	end)
 	GuiService:GetPropertyChangedSignal("SelectedObject"):Connect(function()
 		if QuestTracker.claimTap() then
 			claimRedraw()
