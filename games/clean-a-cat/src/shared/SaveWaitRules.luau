@@ -17,7 +17,8 @@ SaveWaitRules.SWITCH_SECONDS = 20 -- (4462) the longest a join waits for the ser
 -- (leaveKeep) another write of this save that lands after the leave is one sent before it, or a save that another
 -- server has taken over since. In the second case the last write never lands, so the join waits this long at most.
 SaveWaitRules.OTHER_SECONDS = 10
-SaveWaitRules.SORRY = "Roblox is slow right now. Your cats are safe! Please come back in a few minutes."
+SaveWaitRules.SORRY =
+	"Roblox is slow right now. Your cats are safe! Please come back in a few minutes."
 
 -- Whether a join that has waited `waited` seconds for its save is given up.
 function SaveWaitRules.givesUp(on: boolean, missed: boolean, waited: number): boolean
@@ -26,7 +27,10 @@ end
 
 -- Whether `saved`, a copy of the save that just landed, is the one the player left with. The leave adds the visit to
 -- playSeconds and stamps lastSeen, so a copy sent before it differs.
-function SaveWaitRules.isLast(saved: unknown, last: { playSeconds: number, lastSeen: number }): boolean
+function SaveWaitRules.isLast(
+	saved: unknown,
+	last: { playSeconds: number, lastSeen: number }
+): boolean
 	if type(saved) ~= "table" then
 		return false
 	end

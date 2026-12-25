@@ -5,12 +5,15 @@ return function()
 	local Rules = require(Shared.SaveWaitRules)
 
 	describe("SaveWaitRules", function()
-		it("gives a join up only after the limit, with the switch on or the switches unread", function()
-			expect(Rules.givesUp(true, false, Rules.MAX_SECONDS)).to.equal(true)
-			expect(Rules.givesUp(false, true, Rules.MAX_SECONDS)).to.equal(true)
-			expect(Rules.givesUp(false, false, Rules.MAX_SECONDS * 10)).to.equal(false)
-			expect(Rules.givesUp(true, true, Rules.MAX_SECONDS - 1)).to.equal(false)
-		end)
+		it(
+			"gives a join up only after the limit, with the switch on or the switches unread",
+			function()
+				expect(Rules.givesUp(true, false, Rules.MAX_SECONDS)).to.equal(true)
+				expect(Rules.givesUp(false, true, Rules.MAX_SECONDS)).to.equal(true)
+				expect(Rules.givesUp(false, false, Rules.MAX_SECONDS * 10)).to.equal(false)
+				expect(Rules.givesUp(true, true, Rules.MAX_SECONDS - 1)).to.equal(false)
+			end
+		)
 
 		it("waits for the switches well inside that limit", function()
 			expect(Rules.SWITCH_SECONDS > LiveFlags.READ_WAIT_SECONDS).to.equal(true)
