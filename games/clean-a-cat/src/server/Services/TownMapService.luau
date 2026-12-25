@@ -25,6 +25,7 @@ local TownMapRules = require(Shared:WaitForChild("TownMapRules"))
 local TownPropRules = require(Shared:WaitForChild("TownPropRules"))
 local WinterLayerRules = require(Shared:WaitForChild("WinterLayerRules"))
 
+local AssetStashService = require(script.Parent:WaitForChild("AssetStashService"))
 local NetService = require(script.Parent:WaitForChild("NetService"))
 local Telemetry = require(script.Parent:WaitForChild("Telemetry"))
 
@@ -68,7 +69,6 @@ local function drawProps()
 		made.Parent = town
 		stations = made
 	end
-	local assets = ReplicatedStorage:FindFirstChild("Assets")
 	local layout = LiveFlags.isOn(TownPropRules.LAYOUT_FLAG)
 	local aside = LiveFlags.isOn(TownPropRules.ASIDE_FLAG)
 	local front = LiveFlags.isOn(TownPropRules.FRONT_FLAG)
@@ -77,7 +77,7 @@ local function drawProps()
 		local name = TownPropRules.NAME_PREFIX .. prop.station
 		-- (issue 2415) the swap's asset while its switch is on; the prop's own if the swap's model is missing
 		local assetName = TownPropRules.assetOf(prop, LiveFlags.isOn)
-		local asset = if assets then assets:FindFirstChild(assetName) else nil
+		local asset = AssetStashService.find(assetName) -- (stashMore) kept off the phones
 		if (asset == nil or not asset:IsA("Model")) and assetName ~= prop.asset then
 			if not warned[assetName] then
 				warned[assetName] = true
@@ -86,7 +86,7 @@ local function drawProps()
 				)
 			end
 			assetName = prop.asset
-			asset = if assets then assets:FindFirstChild(assetName) else nil
+			asset = AssetStashService.find(assetName)
 		end
 		local placed = (stations :: Instance):FindFirstChild(name)
 		if placed then
@@ -165,9 +165,8 @@ local function dressProps()
 	end
 	local winter = Workspace:GetAttribute(SpaLayout.WINTER_ON_ATTRIBUTE) == true
 	local stations = town:FindFirstChild(TownPropRules.FOLDER)
-	local assets = ReplicatedStorage:FindFirstChild("Assets")
 	local function has(name: string): boolean
-		local found = if assets then assets:FindFirstChild(name) else nil
+		local found = AssetStashService.find(name)
 		return found ~= nil and found:IsA("Model")
 	end
 	local want: { [string]: { layer: string, pivot: CFrame } } = {}
@@ -212,7 +211,7 @@ local function dressProps()
 			(placed :: Model):PivotTo(wanted.pivot)
 			continue
 		end
-		local asset = if assets then assets:FindFirstChild(wanted.layer) else nil
+		local asset = AssetStashService.find(wanted.layer)
 		if asset == nil or not asset:IsA("Model") then
 			continue
 		end

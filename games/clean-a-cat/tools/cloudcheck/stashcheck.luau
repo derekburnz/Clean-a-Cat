@@ -1,10 +1,11 @@
 --!nocheck
 --[[
-	stashcheck.luau (issues 4354 and 4355), run by stashcheck.mjs with the game's own models and dev's switches.
+	stashcheck.luau (issues 4354, 4355 and 4393), run by stashcheck.mjs with the game's own models and dev's switches.
 
-	The server's own AssetStashService, PlotService and StationService run as in Main.server.luau.
+	The server's own AssetStashService, PlotService, StationService and TownMapService run as in Main.server.luau.
 	  server:<name>  a model only the server clones is not in ReplicatedStorage.Assets once Init has run, nor later
 	  stands:<what>  the street or town, every spa plot and the winter layer stand in Workspace, whole
+	  prop:<name>    every town stand whose switches are on stands on the square, whole, with its snow while winter is on
 	  need:<kind>    a stashed cat asked for by a save, a roll or FigureService's way comes back with every model it has
 	  index          a cat that is only in a save's Cat Index stays in the stash; the VIP Room's look-up still finds it
 	  old:<hour>     after hours of six players' customers, rolled by CatRules, no more cats are out than were rolled in
@@ -81,7 +82,7 @@ end
 local whole = heldParts()
 
 local SERVICES = "ServerScriptService.Server.Services."
-local NAMES = { "PlotService", "AssetStashService", "StationService" }
+local NAMES = { "PlotService", "AssetStashService", "StationService", "TownMapService" }
 local services: { [string]: any } = {}
 for _, name in NAMES do
 	services[name] = need(SERVICES .. name)
@@ -160,6 +161,49 @@ if street then
 	if Workspace:GetAttribute(SpaLayout.WINTER_ON_ATTRIBUTE) == true then
 		check("stands:winter", street:FindFirstChild(SpaLayout.WINTER_NAME) ~= nil, "no snow lies")
 	end
+end
+
+-- (issue 4393) the town square's stands, each a whole copy, and their snow
+local TownPropRules = need("ReplicatedStorage.Shared.TownPropRules")
+local WinterLayerRules = need("ReplicatedStorage.Shared.WinterLayerRules")
+if street and SpaLayout.ring() then
+	local town = street:FindFirstChild(SpaLayout.RING_NAME)
+	local stations = if town then town:FindFirstChild(TownPropRules.FOLDER) else nil
+	-- the snow, whatever the shim's date says: the attribute is what TownMapService follows
+	local wasWinter = Workspace:GetAttribute(SpaLayout.WINTER_ON_ATTRIBUTE)
+	Workspace:SetAttribute(SpaLayout.WINTER_ON_ATTRIBUTE, true)
+	UIShim.advance(0.5)
+	local snow = if town then town:FindFirstChild(WinterLayerRules.STALL_FOLDER) else nil
+	local stood, layers = 0, 0
+	for _, prop in TownPropRules.wanted(true, LiveFlags.isOn) do
+		local name = TownPropRules.NAME_PREFIX .. prop.station
+		local asset = TownPropRules.assetOf(prop, LiveFlags.isOn)
+		local model = if stations then stations:FindFirstChild(name) else nil
+		stood += 1
+		check(
+			`prop:{asset}`,
+			model ~= nil
+				and model:GetAttribute(TownPropRules.ASSET_ATTRIBUTE) == asset
+				and countParts(model) >= partsOf[asset],
+			`{name} does not stand, or not whole`
+		)
+		local layer = asset .. WinterLayerRules.SUFFIX
+		if partsOf[layer] then
+			layers += 1
+			local placed = if snow
+				then snow:FindFirstChild(name .. WinterLayerRules.SUFFIX)
+				else nil
+			check(
+				`prop:{layer}`,
+				placed ~= nil and countParts(placed) == partsOf[layer],
+				"the snow does not lie on it"
+			)
+		end
+	end
+	Workspace:SetAttribute(SpaLayout.WINTER_ON_ATTRIBUTE, wasWinter)
+	UIShim.advance(0.5)
+	check("prop:some", stood >= 7 and layers >= 4, `only {stood} stands and {layers} layers wanted`)
+	out(`NOTE {stood} town stands stand, {layers} with snow`)
 end
 
 local function complete(kind: string): boolean
@@ -259,7 +303,8 @@ out(`NOTE with nobody left {parts} parts`)
 
 -- stashMore turned off and on while a player has a special cat: off brings it out with no one asking for it by name
 do
-	local more, back = ReplicatedStorage:GetAttribute(MORE), ReplicatedStorage:GetAttribute(BACK_KEY)
+	local more, back =
+		ReplicatedStorage:GetAttribute(MORE), ReplicatedStorage:GetAttribute(BACK_KEY)
 	ReplicatedStorage:SetAttribute(BACK_KEY, false)
 	ReplicatedStorage:SetAttribute(MORE, false)
 	UIShim.advance(12)
