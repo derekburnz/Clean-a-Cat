@@ -7,7 +7,7 @@ return function()
 	local Remotes = require(Shared.Remotes)
 	local RecapRules = require(Shared.RecapRules)
 
-	local function state(over: { [string]: any }): GroupAskRules.State
+	local function state(over: { [string]: any }): any
 		local s: { [string]: any } =
 			{ played = 0, place = 0, claimed = false, declined = false, waiting = false }
 		for key, value in over do
