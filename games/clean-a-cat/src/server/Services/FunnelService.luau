@@ -40,6 +40,7 @@
 -- playtime_v2, wash_v1 and return_v1 send nothing (Telemetry and here); stuck and quit_point follow onboarding_v3.
 --
 -- (switch visitFunnel, issue 4532) visit_v1, the minutes of each visit: VisitFunnelService, called from here.
+-- (switch buildWait, issue 4590) build_wait, players who leave while a build runs: BuildWaitService, called from here.
 local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -58,6 +59,7 @@ local TelemetryRules = require(Shared:WaitForChild("TelemetryRules"))
 local GuideRules = require(Shared:WaitForChild("GuideRules"))
 local LeaveRules = require(Shared:WaitForChild("LeaveRules"))
 
+local BuildWaitService = require(script.Parent:WaitForChild("BuildWaitService"))
 local DataService = require(script.Parent:WaitForChild("DataService"))
 local EventFunnelService = require(script.Parent:WaitForChild("EventFunnelService"))
 local LeaveTrackService = require(script.Parent:WaitForChild("LeaveTrackService"))
@@ -1053,6 +1055,7 @@ function FunnelService.Start()
 		end
 		startV3(player, save)
 		VisitFunnelService.start(player, save.playSeconds <= 0) -- (visitFunnel, issue 4532) visit_v1
+		BuildWaitService.start(player, save.playSeconds <= 0) -- (buildWait, issue 4590) build_wait
 		-- (adHold, issue 3470) the stuck and early window timers count from the player coming in from behind
 		-- Roblox's pre-roll ad, not from the load
 		AdHold.onConnected(player, function()
@@ -1093,6 +1096,7 @@ function FunnelService.Start()
 		end
 		quitV3(player, save) -- (cleanFunnels) quit_point
 		VisitFunnelService.quit(player, devices[player])
+		BuildWaitService.quit(player)
 		-- (onboardingV2) the same for onboarding_v2, with the device; held steps go first, as "unknown" if need be
 		local watch = watches[player]
 		if watch and watch.first and LiveFlags.isOn(V2_FLAG) then
@@ -1140,6 +1144,7 @@ function FunnelService.Start()
 				checkV2(player, elapsed)
 				tickV3(player, elapsed)
 				VisitFunnelService.tick(player, devices[player])
+				BuildWaitService.tick(player)
 				checkReturn(player)
 			end
 		end
