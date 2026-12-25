@@ -387,17 +387,20 @@ def read_players(api, now, since, days, say):
 
         return work
 
-    def devices():
-        sides = {kind: gone("since", JOINED, ONE_MINUTE, CustomField1=[kind]) for kind in DEVICES}
-        part, whole = (sum(side[at] for side in sides.values()) for at in (0, 1))
-        if whole < FEW:
-            return NO_DATA
-        worse = [
-            kind
-            for kind, (lost, count) in sides.items()
-            if against(lost, count, part - lost, whole - count) == "more than before"
-        ]
-        return f"{LOOK}: more on {', '.join(worse)}" if worse else f"{OK}: no kind of device stands out"
+    def devices(end):
+        def work():
+            sides = {kind: gone("since", JOINED, end, CustomField1=[kind]) for kind in DEVICES}
+            part, whole = (sum(side[at] for side in sides.values()) for at in (0, 1))
+            if whole < FEW:
+                return NO_DATA
+            worse = [
+                kind
+                for kind, (lost, count) in sides.items()
+                if against(lost, count, part - lost, whole - count) == "more than before"
+            ]
+            return f"{LOOK}: more on {', '.join(worse)}" if worse else f"{OK}: no kind of device stands out"
+
+        return work
 
     def path(name, last=None, **only):
         """The steps of a funnel that lose more players than ONE_STEP allows, by the step they never reached."""
@@ -423,11 +426,26 @@ def read_players(api, now, since, days, say):
 
         return work
 
-    def goal_card():
-        """Whether the players who opened the spa also got the goal card: two funnels that should agree."""
-        spa = {label: players for _, label, players in funnel("since", "onboarding_v3")}.get("spa_opened", 0)
-        shown = funnel("since", "goals_v2")
-        return share_word(max(spa - (shown[0][2] if shown else 0), 0), spa, *ONE_STEP)
+    def at_step(name, label, **only):
+        return {shown: players for _, shown, players in funnel("since", name, **only)}.get(label, 0)
+
+    # Two funnels side by side. onboarding_v3 fills in the first customer's steps for a player with an early gift or pet
+    # (issue 4359, builds up to live 118), so how many really washed comes from wash_v3 and goals_v2.
+    new = {"CustomField1": ["first_session"]}
+    milestones = {
+        "spa": lambda: at_step("onboarding_v3", "spa_opened"),
+        "card": lambda: at_step("goals_v2", "first_goal_shown"),
+        "picked": lambda: at_step("wash_v3", "picked", **new),
+        "paid": lambda: at_step("wash_v3", "paid", **new),
+        "two": lambda: at_step("goals_v2", "wash_first_cats"),
+    }
+
+    def between(start, end, levels):
+        def work():
+            whole, there = milestones[start](), milestones[end]()
+            return share_word(max(whole - there, 0), whole, *levels)
+
+        return work
 
     # The player's own choice: a server that closes ends sessions too.
     chosen = ["loading", "opening", "carrying", "washing", "window", "idle"]
@@ -535,10 +553,14 @@ def read_players(api, now, since, days, say):
     say("### How far new players get (funnels, about an hour behind)")
     check("Gone within a minute of play", played(JOINED, ONE_MINUTE, FIRST_MINUTE))
     check("Gone in minutes one to three", played(ONE_MINUTE, THREE_MINUTES, FIRST_THREE))
-    check("First minute by device", devices)
+    check("First minute by device", devices(ONE_MINUTE))
+    check("First three minutes by device", devices(THREE_MINUTES))
     check("Play time, mark by mark", path("playtime_v3", last=10))
     check("Opening and first customer, step by step", path("onboarding_v3", last=25))
-    check("Goal card shown once the spa is open", goal_card)
+    check("Spa open but no goal card", between("spa", "card", ONE_STEP))
+    check("Spa open but no customer's cat picked up", between("spa", "picked", ONE_STEP))
+    check("Picked up a cat but never paid for a wash", between("picked", "paid", ONE_STEP))
+    check("One wash paid but not the first quest's two", between("paid", "two", ONE_STEP))
     check("Washes in the first session, step by step", path("wash_v3", CustomField1=["first_session"]))
     check("Main quests, one by one", path("goals_v2"))
     say("### How first sessions end (custom events, about a day behind)")
@@ -752,6 +774,10 @@ def selftest():
                 "1": ("picked", 991),
                 "2": ("in_tub", 877),
                 "4": ("photo_taken", 611),
+                "5": ("paid", 593),
+                "14": ("spa_opened", 577),
+                "15": ("first_goal_shown", 571),
+                "16": ("wash_first_cats", 541),
                 "26": ("helper_hired", 97),
             }
 
@@ -788,7 +814,9 @@ def selftest():
     assert "Gone within a minute of play: bad; more than before" in text, text
     assert "step by step: bad: lost before a step with no name; look: lost before in_tub" in text, text
     assert "Main quests, one by one: bad: lost before a step with no name, helper_hired; look" in text, text
-    assert text.count("look: more on phone") == 2 and "Wash step as they left: scrub, then rinse" in text, text
+    assert "Spa open but no goal card: ok" in text and "never paid for a wash: bad" in text, text
+    assert "the first quest's two: ok" in text, text
+    assert text.count("look: more on phone") == 3 and "Wash step as they left: scrub, then rinse" in text, text
     assert "most often: helper_hired, then box_landed, then cat_taken" in text, text
     text, failed = players(first_minute=100)
     assert failed == 0 and "Left in the first minute: ok; fewer than before" in text and not digits(text), text
