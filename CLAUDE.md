@@ -44,10 +44,10 @@ Areas, threads and models: `AGENTS.md` and `library/coordinator/CONTEXT.md`. `.c
 5. **Small steps.** One feature per PR with a test plan. Small same-area fixes may share one PR with a list of what changed; a thread may batch several features in one PR with one switch each. Reason: small changes are easy to review and roll back.
 6. **Done means the gate passes** (`games/clean-a-cat/check.sh` or `check.ps1`: rojo sourcemap, luau-lsp, selene, stylua), the vault checks for your work pass and a playtest shows no new console errors.
 7. **Creator Store assets** are checked for scripts before use (skill `roblox-creator-store-security-audit`). Reason: free models are the usual backdoor.
-8. **Original IP only.** Mechanics may be inspired; names, characters, art and audio are ours.
+8. **No other game's or brand's names, characters, art or audio** (Roblox's own rule: it takes such games down). Mechanics and ideas may be copied freely.
 9. **Paid random items** follow `monetization-policy`: odds shown before purchase, also when bought with a currency Robux can buy.
 10. **Young audience.** No dark patterns, filter user text, match the declared maturity label.
-11. **Models.** Every thread, and any helper it starts, runs on Opus 5.6 (Derek, 2026-12-24: "fable is at cap switch everything to opus 5.6 from now on"; replaces the 2026-12-22 mix with Fable 5.2), at high or extra high effort.
+11. **Models.** Every thread, and any helper it starts, runs on Fable 5.2 or Opus 5.6, at high or extra high effort (Derek, 2026-12-25: either one). Fable is at its cap now, so start on Opus 5.6 until its limit resets, then use both.
 12. **Decisions** go in `docs/decisions.md` with date and reason. An entry that adds a workflow, script or rule ends with `Template: yes` or `Template: no`.
 13. **Secrets** stay in environment variables or GitHub secrets, never in the repo, chat or memory. The repo is public: no player names, user ids or sales numbers.
 14. **Explain Roblox concepts** the first time they come up; the owner may be new to Luau and Studio.

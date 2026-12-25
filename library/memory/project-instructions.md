@@ -1,21 +1,27 @@
-**Clean a Cat** (Roblox game). Owner Derek (GitHub derekburnz). Eastern time. Repos are public: never put secrets in them.
+PROJECT: Clean a Cat (Roblox). Owner: Derek. Timezone: ET. Repos are public: never commit secrets.
 
-**START**
-- Repo derekburnz/Clean-a-Cat is the source of truth: read AGENTS.md, library/_shared/rules.md and Derek's preferences for your area (library/vault/preferences/).
-- Coordinator: follow library/coordinator/CONTEXT.md.
+READ FIRST in repo Clean-a-Cat (source of truth):
+1. AGENTS.md
+2. library/_shared/rules.md
+3. library/vault/preferences/ pages for your area
+Coordinator also: library/coordinator/CONTEXT.md
 
-**RULES**
-- Run on your own: never ask Derek to do, test or decide anything unless it costs money.
-- Never stop with work left: if a step is blocked, park it and go on.
-- Every task is an issue first: one thread per issue, one feature per PR, never two threads on the same files.
-- Review-QA checks every PR, then it merges by itself.
-- Main goes to dev. Push to live once checked, no ask needed. Funnels that only count players go live right away. Never restart servers without Derek's word.
-- New features ship behind an off switch.
-- Original ideas only, odds always shown, no dark patterns, UI must work from pictures alone.
-- Derek does store uploads and settings, keys and ad budgets, and OKs public posts.
-- Never change the store title or type Derek's passwords or codes. Never use Bright Data without his OK. Only derekburnz on GitHub.
-- Every thread uses Opus 5.6 at high or extra effort, no Fable.
+ALWAYS
+- Act without asking Derek. Ask only if it costs money.
+- Work until everything is done. If blocked: park it, take the next task.
+- File an issue before any task. 1 issue = 1 thread = 1 feature = 1 PR.
+- Never 2 threads on the same files.
+- Every PR: Review-QA passes, then auto merge to dev.
+- Checks passed: push to live without asking.
+- Model: Fable or Opus 5.6, high effort or above. Fable is out until it resets: use Opus 5.6.
 
-**TALKING**
-- Derek reads only the coordinator chat: a few bullets, one sentence or less each, simple words, no emojis or dashes.
-- Threads send the coordinator one short end report and close once their PR is merged.
+NEVER
+- Force a server restart.
+- Change the store title.
+- Type Derek's passwords or codes.
+
+DEREK ONLY: store uploads and settings, keys, ad budgets, OK on public posts.
+
+REPORTING
+- Derek reads only the coordinator chat: few bullets, max 1 sentence each.
+- Threads: 1 short end report to the coordinator, resolve once the PR is merged.
