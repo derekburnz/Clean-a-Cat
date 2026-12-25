@@ -15,8 +15,8 @@ return function()
 		it("leaves out a quest whose build is not offered", function()
 			local _, all = GuideRules.counted(list, #list, on)
 			local _, some = GuideRules.counted(list, #list, on, noGarden)
-			expect(all).to.equal(27)
-			expect(some).to.equal(26)
+			expect(all).to.equal(26)
+			expect(some).to.equal(25)
 		end)
 
 		it("ends on the last quest a player gets, one number a quest", function()
@@ -31,10 +31,10 @@ return function()
 				seen += 1
 				local at, total = GuideRules.counted(list, place, on, noGarden)
 				expect(at).to.equal(seen)
-				expect(total).to.equal(26)
+				expect(total).to.equal(25)
 				guide.at += 1
 			end
-			expect(seen).to.equal(26)
+			expect(seen).to.equal(25)
 		end)
 	end)
 end

@@ -142,7 +142,9 @@ return function()
 		end)
 
 		-- Red here means the goals changed. A funnel that has sent on live is never edited: the new list gets a new name.
-		for name, isOn in { goals_v2 = without("crateGoalGone"), goals_v3 = on } do
+		local plans: { [string]: (string) -> boolean } =
+			{ goals_v2 = without("crateGoalGone"), goals_v3 = on }
+		for name, isOn in plans do
 			it(`sends its own funnel, {name}, one step a goal in the same order`, function()
 				local funnel, steps = GoalFunnelRules.plan(isOn)
 				expect(funnel).to.equal(name)
