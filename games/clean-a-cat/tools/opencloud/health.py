@@ -437,6 +437,8 @@ def read_players(api, now, since, days, say):
         "card": lambda: at_step("goals_v2", "first_goal_shown"),
         "picked": lambda: at_step("wash_v3", "picked", **new),
         "paid": lambda: at_step("wash_v3", "paid", **new),
+        "three_minutes": lambda: at_step("playtime_v3", "played_3m"),
+        "five_minutes": lambda: at_step("playtime_v3", "played_5m"),
         "two": lambda: at_step("goals_v2", "wash_first_cats"),
     }
 
@@ -561,6 +563,9 @@ def read_players(api, now, since, days, say):
     check("Spa open but no customer's cat picked up", between("spa", "picked", ONE_STEP))
     check("Picked up a cat but never paid for a wash", between("picked", "paid", ONE_STEP))
     check("One wash paid but not the first quest's two", between("paid", "two", ONE_STEP))
+    # A quest counts once its Claim is tapped, so a player who stays and is short of it may not see the Claim.
+    check("Played three minutes, first quest not claimed", between("three_minutes", "two", ONE_STEP))
+    check("Played five minutes, first quest not claimed", between("five_minutes", "two", ONE_STEP))
     check("Washes in the first session, step by step", path("wash_v3", CustomField1=["first_session"]))
     check("Main quests, one by one", path("goals_v2"))
     say("### How first sessions end (custom events, about a day behind)")
@@ -768,7 +773,7 @@ def selftest():
                 if only.get("CustomField1", "tablet") == "phone":
                     return {"1": ("joined", 877), "4": ("1m", 877 - first_minute)}
                 left = 211 if old else first_minute
-                return {"1": ("joined", 1693), "4": ("1m", 1693 - left), "6": ("3m", 1597 - left)}
+                return {"1": ("joined", 1693), "4": ("1m", 1693 - left), "6": ("played_3m", 1597 - left), "8": ("played_5m", 547)}
             return {
                 "3": ("carried 613", 613),
                 "1": ("picked", 991),
@@ -816,6 +821,8 @@ def selftest():
     assert "Main quests, one by one: bad: lost before a step with no name, helper_hired; look" in text, text
     assert "Spa open but no goal card: ok" in text and "never paid for a wash: bad" in text, text
     assert "the first quest's two: ok" in text, text
+    assert "three minutes, first quest not claimed: bad" in text, text
+    assert "five minutes, first quest not claimed: ok" in text, text
     assert text.count("look: more on phone") == 3 and "Wash step as they left: scrub, then rinse" in text, text
     assert "most often: helper_hired, then box_landed, then cat_taken" in text, text
     text, failed = players(first_minute=100)
