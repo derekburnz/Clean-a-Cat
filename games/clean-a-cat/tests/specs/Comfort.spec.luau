@@ -22,6 +22,26 @@ return function()
 		end)
 	end)
 
+	describe("Roblox's bigger text sizes (issue 4512, measured in Studio)", function()
+		local ADDED = { Medium = 0, Large = 4, Larger = 10, Largest = 14 }
+		it("adds screen px whatever the size", function()
+			for name, px in ADDED do
+				expect(Comfort.textAddedOf(name)).to.equal(px)
+				for _, size in { 8, 14, 20, 60 } do
+					expect(math.abs(Comfort.textScaleOf(name, size) * size - (size + px)) < 1e-9).to.equal(
+						true
+					)
+				end
+			end
+			expect(Comfort.textAddedOf(nil)).to.equal(0)
+			expect(Comfort.textAddedOf("Tiny")).to.equal(0)
+		end)
+		it("keeps the old guess for a caller that gives no size", function()
+			expect(Comfort.textScaleOf("Largest")).to.equal(1.5)
+			expect(Comfort.textScaleOf(nil)).to.equal(1)
+		end)
+	end)
+
 	describe("the Settings card's choices (#230)", function()
 		it("either toggle reduces motion; only Less sparkle means less sparkle", function()
 			local robloxOn = Comfort.reducedMotion()

@@ -123,6 +123,10 @@ function PassBanner.apply(p: Parts, look: Look)
 	p.ticket.Position = UDim2.fromOffset(10 + tick // 8, h / 2)
 	p.price.Text = look.price
 	p.price.TextSize = look.priceSize
+	local _, short = Kit.screenScale()
+	if short then
+		Kit.keepSmall(p.price, look.priceSize) -- (bigTextTrue, issue 4512) grown it ran over the pill onto the ticket
+	end
 	local pillH = math.min(h - 18, math.floor(look.priceSize * 1.9))
 	local pillW = math.max(measure(look.price, look.priceSize) + 34, 120)
 	p.pill.Size = UDim2.fromOffset(pillW, pillH)

@@ -143,6 +143,7 @@ local function button(
 	count.TextColor3 = Kit.WHITE
 	-- (issue 3623) the count keeps its size at a larger Roblox text size: "9+" must stay inside the round dot
 	count.TextSize = Kit.keepText(math.floor(ClaimAllButton.DOT * 0.6))
+	Kit.keepSmall(count, math.floor(ClaimAllButton.DOT * 0.6)) -- (bigTextTrue, issue 4512)
 	count.TextXAlignment = Enum.TextXAlignment.Center
 	count.Size = UDim2.fromScale(1, 1)
 	count.ZIndex = 6

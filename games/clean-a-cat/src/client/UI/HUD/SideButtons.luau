@@ -43,6 +43,7 @@ local StarterViewRules =
 
 local Arrive = require(script.Parent.Parent.Parent:WaitForChild("Effects"):WaitForChild("Arrive"))
 local BoostSpot = require(script.Parent:WaitForChild("BoostSpot"))
+local Comfort = require(script.Parent.Parent:WaitForChild("Comfort"))
 local HudSize = require(script.Parent.Parent:WaitForChild("HudSize"))
 local Icons = require(script.Parent:WaitForChild("Icons"))
 local Kit = require(script.Parent.Parent:WaitForChild("Kit"))
@@ -50,6 +51,7 @@ local MenuIcons = require(script.Parent.Parent:WaitForChild("MenuIcons"))
 local Motion = require(script.Parent.Parent:WaitForChild("Motion"))
 local OfferStack = require(script.Parent:WaitForChild("OfferStack"))
 local PictureReady = require(script.Parent:WaitForChild("PictureReady"))
+local TextRoom = require(script.Parent.Parent:WaitForChild("TextRoom"))
 local TipLine = require(script.Parent:WaitForChild("TipLine"))
 
 local SideButtons = {}
@@ -1060,8 +1062,14 @@ local function dress(entry: Button, look: string, size: number)
 	local tagged = quick and CoinBoostViewRules.tagged(LiveFlags.isOn, spec.window, word)
 	priceTag(caption, tagged)
 	if tagged and LiveFlags.isOn("bigTextHud") then
-		-- (issue 4383) with Roblox's largest text the tag grows down, not up over the "x2" on the picture
-		caption.Position += UDim2.fromOffset(0, Kit.textGrow(caption.TextSize))
+		-- (issue 4383) with Roblox's largest text the tag grows down, not up over the "x2" on the picture; (bigTextTrue)
+		-- words held at their normal size are still as tall as the text floor, which is in screen px
+		caption.Position += UDim2.fromOffset(
+			0,
+			if TextRoom.holds(caption)
+				then math.max(0, math.ceil(Kit.floorSize() - caption.TextSize))
+				else Kit.textGrow(caption.TextSize)
+		)
 	end
 	fill.Visible = caption.Visible and LiveFlags.isOn(HOLES_FLAG) and not tagged
 end
@@ -2135,6 +2143,7 @@ end
 function SideButtons.build(root: Instance, open: (window: string) -> ())
 	local frame = Instance.new("Frame")
 	frame.Name = "SideButtons"
+	TextRoom.hold(frame, true) -- (bigTextTrue, issue 4512) the words stand on the pictures: grown they hid half of each
 	frame.BackgroundTransparency = 1
 	frame.Position = UDim2.fromOffset(EDGE.X, EDGE.Y)
 	frame.AutomaticSize = Enum.AutomaticSize.XY
@@ -2170,6 +2179,7 @@ function SideButtons.build(root: Instance, open: (window: string) -> ())
 	pillGui.DisplayOrder = if hudGui then hudGui.DisplayOrder else 0
 	local holder = Instance.new("Frame")
 	holder.Name = "Pills"
+	TextRoom.hold(holder, true)
 	holder.BackgroundTransparency = 1
 	holder.AnchorPoint = Vector2.new(1, 0.5)
 	holder.AutomaticSize = Enum.AutomaticSize.X
@@ -2188,6 +2198,7 @@ function SideButtons.build(root: Instance, open: (window: string) -> ())
 	-- the More tray (switch hudTidy): a cream panel beside the grid with the "more" buttons
 	local panel = Instance.new("Frame")
 	panel.Name = "MoreTray"
+	TextRoom.hold(panel, true)
 	panel.BackgroundColor3 = Kit.CREAM
 	panel.Size = UDim2.fromOffset(0, 0) -- set in redraw from the buttons it holds
 	panel.Visible = false
@@ -2293,6 +2304,7 @@ function SideButtons.build(root: Instance, open: (window: string) -> ())
 		end
 		redraw()
 	end)
+	Comfort.onTextScaleChanged(redraw) -- (bigTextTrue, issue 4512) the price tag's place and the gaps between words
 	HudSize.onChanged(redraw) -- (hudSize) the player's pick, or the switch
 	local camera = workspace.CurrentCamera
 	if camera then

@@ -84,6 +84,7 @@ local SHORT_BELOW = 560 -- design pixels of height
 -- landscape, 338 real px under the top bar at the 0.75 floor), and the tallest windows drop a line (issue 988)
 local TINY_BELOW = 470
 local MIN_TEXT = 19 -- design pixels: 14 real px at the smallest scale (0.75), the screens' floor
+Kit.MIN_TEXT = MIN_TEXT
 
 -- The screen scale, whether the screen is short, and whether it is very short (TINY_BELOW).
 function Kit.screenScale(): (number, boolean, boolean)
@@ -91,6 +92,10 @@ function Kit.screenScale(): (number, boolean, boolean)
 	local size = if camera then camera.ViewportSize else DESIGN
 	local scale = math.clamp(math.min(size.X / DESIGN.X, size.Y / DESIGN.Y), SCALE_MIN, SCALE_MAX)
 	return scale, size.Y / scale < SHORT_BELOW, size.Y / scale < TINY_BELOW
+end
+
+Comfort.screenScale = function(): number
+	return (Kit.screenScale())
 end
 
 function Kit.corner(parent: Instance, radius: UDim)
@@ -147,6 +152,11 @@ function Kit.shrinkToFit(label: TextLabel, size: number)
 	label.TextTruncate = Enum.TextTruncate.AtEnd
 end
 
+-- Kit.minText's floor as drawn, in design px under the screen's scale: it is in screen px (measured, issue 4512).
+function Kit.floorSize(): number
+	return MIN_TEXT / math.max(Kit.screenScale(), 0.01)
+end
+
 -- How tall Kit.outlined words of TextSize `size` draw, in design px: with the switch textSizeFit (issue 2982) grown by
 -- the player's Roblox text size and held at Kit.minText's floor, as Roblox draws them; `size` while it is off. For a
 -- pill or box sized around such words.
@@ -154,7 +164,20 @@ function Kit.drawnSize(size: number): number
 	if not LiveFlags.isOn(Comfort.TEXT_SIZE_FLAG) then
 		return size
 	end
+	local added = Comfort.textAdded()
+	if added > 0 then
+		-- (bigTextTrue, issue 4512) as measured: so many screen px more, and the floor is in screen px too
+		return math.max(size + added, Kit.floorSize())
+	end
 	return math.max(size * Comfort.textScale(), MIN_TEXT)
+end
+
+-- The TextSize that draws words `drawn` design px tall at the player's text size, under a UIScale of `uiScale` (nil:
+-- the screen's). `drawn` while textSizeFit is off. Roblox adds px (bigTextTrue), so it cannot draw words smaller than
+-- what it adds: 15 screen px at Largest.
+function Kit.sized(drawn: number, uiScale: number?): number
+	local added = Comfort.textAdded(uiScale)
+	return if added > 0 then math.max(1, drawn - added) else drawn / Comfort.textScale()
 end
 
 -- The design px Kit.outlined words of TextSize `size` draw taller than `size` (0 while textSizeFit is off): the room a
@@ -170,28 +193,44 @@ end
 -- while the switch is off. For a pill whose height is set by its row (a window's band, a chip row).
 local CAP_HEIGHT = 0.72 -- a capital's height as a share of the text size (the UI gate's capHeight)
 local PILL_MARGIN = 2
-function Kit.pillText(size: number, height: number, outline: number?): number
-	local scale = Comfort.textScale()
+function Kit.pillText(size: number, height: number, outline: number?, uiScale: number?): number
+	local scale = Comfort.textScale(size, uiScale)
 	if scale <= 1 then
 		return size
 	end
 	local most = if outline
 		then (height / 2 - PILL_MARGIN - outline) * 2 / CAP_HEIGHT
 		else (height / 2 - PILL_MARGIN) / (CAP_HEIGHT / 2 + 0.2)
-	return math.max(size, math.floor(math.min(size * scale, most))) / scale
+	return Kit.sized(math.max(size, math.floor(math.min(size * scale, most))), uiScale)
 end
 
 -- The TextSize that draws words at `size` whatever the player's text size (textSizeFit): for a small plate over a
 -- picture that must not hide more of it (the UI gate's coverpic). `size` while the switch is off.
-function Kit.keepText(size: number): number
-	return size / Comfort.textScale()
+function Kit.keepText(size: number, uiScale: number?): number
+	return Kit.sized(size, uiScale)
+end
+
+-- (bigTextTrue, issue 4512) Holds `label` at design size `size` with Roblox's bigger text, under the text floor too:
+-- for a count or a word in a dot or sticker whose room is set. Such words cannot be held by their TextSize alone, as
+-- Roblox adds more px than they are tall. Nothing at the normal text size or with the switch off.
+function Kit.keepSmall(label: TextLabel | TextButton, size: number, uiScale: number?)
+	if Comfort.textAdded(uiScale) <= 0 then
+		return
+	end
+	local found = label:FindFirstChildOfClass("UITextSizeConstraint")
+	local limit: UITextSizeConstraint = if found
+		then found :: UITextSizeConstraint
+		else Instance.new("UITextSizeConstraint")
+	limit.MinTextSize = 1
+	limit.MaxTextSize = math.max(1, math.floor(size * (uiScale or (Kit.screenScale())) + 0.5))
+	limit.Parent = label
 end
 
 -- The TextSize for one line of `text` at design size `size` that must keep within `room` design px across (a pill or
 -- a row that cannot grow, issue 3056): the words grow with the player's text size as far as the room holds, never
 -- smaller than `size` draws with the switch off. `size` while textSizeFit is off.
 function Kit.fitWide(text: string, size: number, room: number): number
-	local scale = Comfort.textScale()
+	local scale = Comfort.textScale(size)
 	if scale <= 1 then
 		return size
 	end
@@ -199,7 +238,7 @@ function Kit.fitWide(text: string, size: number, room: number): number
 	if wide <= 0 then
 		return size
 	end
-	return math.max(size, math.min(size * scale, size * room / wide)) / scale
+	return Kit.sized(math.max(size, math.min(size * scale, size * room / wide)))
 end
 
 function Kit.outlined(name: string, parent: Instance): TextLabel
@@ -232,12 +271,31 @@ local CHIP_FIT_OUTLINE = 2 -- the words' outline with chipFit
 local CHIP_FIT_SLACK = 8 -- design px more room across with chipFit
 local CHIP_FIT_TALL = 8 -- design px over the words' size: their outline above and below and a little air
 
+-- (bigTextTrue, issue 4512) How tall the pill's words draw, in design px: on a phone they keep their normal size with
+-- Roblox's bigger text (the text floor), as a card there has no room for a wider pill.
+local function chipDrawn(): number
+	if Comfort.textAdded() <= 0 then
+		return Kit.drawnSize(CHIP_TEXT)
+	end
+	local _, short = Kit.screenScale()
+	return if short then math.max(CHIP_TEXT, Kit.floorSize()) else Kit.drawnSize(CHIP_TEXT)
+end
+
+local function chipGrow(): number
+	return math.max(0, math.ceil(chipDrawn() - CHIP_TEXT - 1e-6))
+end
+
+local function chipWords(rarity: string): number
+	-- TextService does not know the player's text size: measured at the size drawn
+	local size = if Comfort.textAdded() > 0 then chipDrawn() else CHIP_TEXT
+	return math.ceil(TextService:GetTextSize(rarity, size, Kit.FONT, Vector2.new(10000, 1000)).X)
+end
+
 function Kit.chipWidth(rarity: string, room: number?): number
-	local words =
-		math.ceil(TextService:GetTextSize(rarity, CHIP_TEXT, Kit.FONT, Vector2.new(10000, 1000)).X)
+	local words = chipWords(rarity)
 	local fit = LiveFlags.isOn(Kit.CHIP_FIT_FLAG)
 	-- (textSizeFit, issue 2982) the round ends' room grows with the player's text size, as the words do
-	local grow = Kit.textGrow(CHIP_TEXT)
+	local grow = chipGrow()
 	local full = words
 		+ grow
 		+ 2 * (CHIP_PAD + CHIP_OUTLINE)
@@ -257,9 +315,8 @@ end
 -- when the room is short. Ask this, not chipWidth(rarity, 0), to know whether a pill fits at all: with textSizeFit
 -- chipWidth returns the room itself (the words shrink into it), so a room of 0 read as a pill that always fits.
 function Kit.chipTightWidth(rarity: string): number
-	local words =
-		math.ceil(TextService:GetTextSize(rarity, CHIP_TEXT, Kit.FONT, Vector2.new(10000, 1000)).X)
-	return words + Kit.textGrow(CHIP_TEXT) + 2 * (CHIP_PAD_TIGHT + CHIP_OUTLINE) + CHIP_SLACK
+	local words = chipWords(rarity)
+	return words + chipGrow() + 2 * (CHIP_PAD_TIGHT + CHIP_OUTLINE) + CHIP_SLACK
 end
 
 -- Whether a rarity pill held to `room` must shrink its words (textSizeFit): even its tight width is wider than room.
@@ -267,9 +324,8 @@ local function chipSqueezed(rarity: string, room: number?): boolean
 	if room == nil or not LiveFlags.isOn(Comfort.TEXT_SIZE_FLAG) then
 		return false
 	end
-	local words =
-		math.ceil(TextService:GetTextSize(rarity, CHIP_TEXT, Kit.FONT, Vector2.new(10000, 1000)).X)
-	return words + Kit.textGrow(CHIP_TEXT) + 2 * (CHIP_PAD_TIGHT + CHIP_OUTLINE) + CHIP_SLACK > room
+	local words = chipWords(rarity)
+	return words + chipGrow() + 2 * (CHIP_PAD_TIGHT + CHIP_OUTLINE) + CHIP_SLACK > room
 end
 
 -- A rarity pill ("Uncommon" on green), sized by Kit.chipWidth to fit `room` design px when given.
@@ -288,8 +344,7 @@ function Kit.rarityChip(
 	local fit = LiveFlags.isOn(Kit.CHIP_FIT_FLAG)
 	c.Size = UDim2.fromOffset(
 		Kit.chipWidth(rarity, room),
-		(if fit then math.max(height, CHIP_TEXT + CHIP_FIT_TALL) else height)
-			+ Kit.textGrow(CHIP_TEXT)
+		(if fit then math.max(height, CHIP_TEXT + CHIP_FIT_TALL) else height) + chipGrow()
 	)
 	Kit.corner(c, UDim.new(0.5, 0))
 	Kit.stroke(c, 2)
@@ -299,12 +354,12 @@ function Kit.rarityChip(
 	label.AnchorPoint = Vector2.new(0.5, 0.5)
 	label.Position = UDim2.fromScale(0.5, 0.5)
 	label.Size = UDim2.fromScale(1, 1)
-	label.TextSize = CHIP_TEXT
+	label.TextSize = if Comfort.textAdded() > 0 then Kit.sized(chipDrawn()) else CHIP_TEXT
 	label.Text = rarity
 	if chipSqueezed(rarity, room) then
 		-- (textSizeFit, issue 2982) a pill held to its room: the words shrink inside its ends instead of the pill
 		-- running past the room (a bigger Roblox text size grew "Uncommon" past a Queue card's edge)
-		local inside = 2 * (CHIP_PAD_TIGHT + CHIP_OUTLINE) + Kit.textGrow(CHIP_TEXT)
+		local inside = 2 * (CHIP_PAD_TIGHT + CHIP_OUTLINE) + chipGrow()
 		label.Size = UDim2.new(1, -inside, 1, -2 * CHIP_OUTLINE)
 		Kit.shrinkToFit(label, CHIP_TEXT)
 		-- at the text floor a long name may still be a px or two wider than its box: it keeps its whole word inside

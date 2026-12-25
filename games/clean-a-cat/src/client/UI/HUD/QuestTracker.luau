@@ -56,6 +56,7 @@ local Comfort = require(script.Parent.Parent:WaitForChild("Comfort"))
 local GoalCard = require(script.Parent:WaitForChild("GoalCard"))
 local Icons = require(script.Parent:WaitForChild("Icons"))
 local Kit = require(script.Parent.Parent:WaitForChild("Kit"))
+local TextRoom = require(script.Parent.Parent:WaitForChild("TextRoom"))
 local TipLine = require(script.Parent:WaitForChild("TipLine"))
 
 local QuestTracker = {}
@@ -474,6 +475,7 @@ end
 -- taken at its widest too, with the largest reward on the guide's list in it, so one form serves the whole list and
 -- the heading does not change from one goal to the next. The chip sizes itself a layout pass after its words are
 -- set, so the card's build runs this again when the chip moves.
+local HEAD_LEAST = 12 -- (bigTextTrue, issue 4512) screen px: the smallest the heading's shortest form may draw to end before the chip
 local HEAD_CLEAR = 8 -- design px between the heading's words and the chip: a count that only just fits looks squeezed
 type Fit = { reward: GuiObject, rewardText: TextLabel, heads: { MainQuestRules.Head } }
 local fitting: { [TextLabel]: Fit } = {}
@@ -522,11 +524,30 @@ local function fitHead(head: TextLabel, fit: Fit, scale: number)
 		end
 		rewardText.Text = says
 		local chipStarts = reward.AbsolutePosition.X + reward.AbsoluteSize.X - round - wide
+		local floor: UITextSizeConstraint? = nil
+		if LiveFlags.isOn(Comfort.TRUE_FLAG) then
+			floor = head:FindFirstChildOfClass("UITextSizeConstraint") :: UITextSizeConstraint?
+		end
+		if floor then
+			floor.MinTextSize, floor.MaxTextSize = Kit.MIN_TEXT, 100
+		end
 		for _, form in heads do
 			head.Text = form.widest -- measured as drawn: a larger Roblox text size draws wider than a measure says
 			if head.AbsolutePosition.X + head.TextBounds.X <= chipStarts - HEAD_CLEAR * scale then
 				picked = form
 				break
+			end
+		end
+		if floor then
+			-- the text floor is in screen px, so on the smallest phone even "Main Quest" ran under the chip
+			while
+				floor.MinTextSize > HEAD_LEAST
+				and head.AbsolutePosition.X + head.TextBounds.X
+					> chipStarts - HEAD_CLEAR * scale
+			do
+				local size = floor.MinTextSize - 1
+				-- the most too: a larger Roblox text size adds px, so the TextSize alone cannot draw them this small
+				floor.MinTextSize, floor.MaxTextSize = size, size
 			end
 		end
 	end
@@ -866,6 +887,7 @@ end
 function QuestTracker.build(root: Instance)
 	local holder = Instance.new("Frame")
 	holder.Name = "QuestTracker"
+	TextRoom.hold(holder) -- (bigTextTrue, issue 4512) a goal on three lines pushed Go onto the jump button
 	holder.AnchorPoint = Vector2.new(1, 0)
 	holder.BackgroundTransparency = 1
 	holder.AutomaticSize = Enum.AutomaticSize.XY

@@ -46,9 +46,9 @@ const SMOKE = ['Shop', 'Pets', 'Settings', 'Quests'];
 // smoke set, are built at KEY_SIZES:
 // the smallest phone in the shipped switch state, and in dev's switch state (what players get) a laptop (issue 4482:
 // the PC here had default switches, so a window too tall for a laptop passed), a phone, the shortest phone and the
-// smallest iPad.
+// smallest iPad; and the shortest phone with Roblox's largest text (issue 4512).
 const TOUCHED = 8;
-const KEY_SIZES = ['laptopdev', 'smallphone', 'phonedev', 'a06dev', 'ipadminidev'];
+const KEY_SIZES = ['laptopdev', 'smallphone', 'phonedev', 'a06dev', 'a06bigdev', 'ipadminidev'];
 // Files of the gate itself: a change here reaches every scene.
 const GATE_FILES = /^games\/clean-a-cat\/(tools\/cloudcheck\/(uigate\.mjs|uigate-checks\.mjs|uigate-scenes\.luau|ui-shim\.luau|world-shim\.luau|rojo-tree\.mjs|uigate-baseline\.json|uigate-window-allow\.txt|uigate-wordsonly-allow\.txt)|default\.project\.json)$/;
 // A window module's name without these ends is the window's own name ("ShopWindow" opens as "Shop").

@@ -35,6 +35,7 @@ local StoreTabRules = require(Shared:WaitForChild("StoreTabRules"))
 local ButtonInk = require(script.Parent:WaitForChild("ButtonInk"))
 local ButtonPic = require(script.Parent:WaitForChild("ButtonPic"))
 local CodesPage = require(script.Parent:WaitForChild("CodesPage"))
+local Comfort = require(script.Parent:WaitForChild("Comfort"))
 local CrateOddsStrip = require(script.Parent:WaitForChild("CrateOddsStrip"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
@@ -42,6 +43,7 @@ local PadPop = require(script.Parent:WaitForChild("PadPop"))
 local PassSales = require(script.Parent:WaitForChild("PassSales"))
 local ShopLook = require(script.Parent:WaitForChild("ShopLook"))
 local SmallFit = require(script.Parent:WaitForChild("SmallFit"))
+local TextRoom = require(script.Parent:WaitForChild("TextRoom"))
 local Window = require(script.Parent:WaitForChild("Window"))
 
 local ShopWindow = {}
@@ -521,6 +523,13 @@ local function priceButton(
 	buy:SetAttribute("Says", `Buy {card.name} for {card.price} Robux`)
 	local was = card.was
 	local priceSize, wasSize, gap = ShopViewRules.fitPrice(was, card.price, textSize, room, measure)
+	-- (bigTextTrue, issue 4512) on a phone the prices keep their normal size with Roblox's bigger text, as the button
+	-- has no room for more: grown, the struck price went or the two ran into each other
+	local _, short = Kit.screenScale()
+	if short and Comfort.textAdded() > 0 then
+		priceSize = Kit.keepText(priceSize)
+		wasSize = Kit.keepText(wasSize)
+	end
 	local row = frame("Price", buy)
 	row.Size = UDim2.fromScale(1, 1)
 	local rowList = list(row, true, gap)
@@ -758,6 +767,7 @@ local function drawInfo(p: Parts, s: Sizes, width: number)
 		name = AllPassesRules.NAME
 	end
 	local layer = frame("InfoCard", p.holder)
+	TextRoom.hold(layer) -- (bigTextTrue, issue 4512) grown, a phone's card ran off the screen with its Close button
 	layer.Size = UDim2.fromScale(1, 1)
 	layer.ZIndex = 20
 	layer:SetAttribute("InfoOf", key)

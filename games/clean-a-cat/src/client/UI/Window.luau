@@ -27,6 +27,7 @@ local PhoneFillRules =
 	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("PhoneFillRules"))
 
 local ButtonInk = require(script.Parent:WaitForChild("ButtonInk"))
+local Comfort = require(script.Parent:WaitForChild("Comfort"))
 local Contrast = require(script.Parent:WaitForChild("Contrast"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
@@ -615,8 +616,9 @@ local function showChip(w: Window, show: boolean, tucked: boolean, width: number
 	local chipH = math.max(w.band.Size.Y.Offset - 2 * BADGE_INSET, 1)
 	local textSize = Kit.pillText(COIN_TEXT, chipH)
 	amount.TextSize = textSize
-	local words =
-		TextService:GetTextSize(label.Text, textSize, Kit.FONT, Vector2.new(10000, 1000)).X
+	-- (bigTextTrue, issue 4512) measured at the size drawn: TextService does not know the player's text size
+	local drawn = if Comfort.textAdded() > 0 then Kit.drawnSize(textSize) else textSize
+	local words = TextService:GetTextSize(label.Text, drawn, Kit.FONT, Vector2.new(10000, 1000)).X
 	-- the words, their outline and side bearings, the coin and the pads
 	local chipW = math.ceil(words) + COIN_SLACK + COIN_ICON + COIN_GAP + COIN_PAD * 2
 	if textSize ~= COIN_TEXT or Kit.textGrow(COIN_TEXT) > 0 then

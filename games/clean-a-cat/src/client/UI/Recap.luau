@@ -55,6 +55,7 @@ local RecapTidyRules = require(Shared:WaitForChild("RecapTidyRules"))
 
 local ButtonInk = require(script.Parent:WaitForChild("ButtonInk"))
 local CatWalkOut = require(script.Parent.Parent:WaitForChild("Effects"):WaitForChild("CatWalkOut"))
+local Comfort = require(script.Parent:WaitForChild("Comfort"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
 local Motion = require(script.Parent:WaitForChild("Motion"))
@@ -664,19 +665,20 @@ local function drawRows(
 			measured[index] = {
 				say = sayDrawn,
 				value = valueDrawn,
-				-- measured as Kit.fitWide does: TextService grows the size given by the player's text size itself
+				-- measured as drawn: TextService does not know the player's text size (bigTextTrue, issue 4512; the
+				-- guess before that said it did)
 				wide = TextService:GetTextSize(
 					-- (issue 3249) the doubled tip's short words, (recapEven) the pass row's
 					if even
 						then RecapEvenRules.say(RecapTidyRules.say(row.key, row.say))
 						else RecapTidyRules.say(row.key, row.say),
-					Kit.keepText(sayDrawn),
+					if Comfort.textAdded() > 0 then sayDrawn else Kit.keepText(sayDrawn),
 					Enum.Font.Nunito,
 					far
 				).X, -- Kit.BODY_FACE's family
 				amount = TextService:GetTextSize(
 					`+{row.value}`,
-					Kit.keepText(valueDrawn),
+					if Comfort.textAdded() > 0 then valueDrawn else Kit.keepText(valueDrawn),
 					Kit.FONT,
 					far
 				).X,

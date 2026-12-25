@@ -55,18 +55,7 @@ local function isWords(piece: Instance?): boolean
 end
 
 -- The screen scale of a piece: every UIScale on its way up (a window's fit, a press squash).
-local function scaleOf(piece: Instance): number
-	local scale = 1
-	local at: Instance? = piece
-	while at ~= nil and not at:IsA("LayerCollector") do
-		local found = at:FindFirstChildOfClass("UIScale") :: UIScale?
-		if found then
-			scale *= found.Scale
-		end
-		at = at.Parent
-	end
-	return scale
-end
+local scaleOf = Comfort.scaleOf
 
 -- Whether a GuiObject draws a solid box (a pill, a chip, a button's face): words on it show its colour through their
 -- holes, not the world, so they keep the outline their window chose (a calm button colour framed, decision 1859).
@@ -129,6 +118,16 @@ local function sizeOf(words: Words): number
 	-- by their size constraint, so the outline is 0.2 of the words seen, not of TextSize
 	if not scaled and LiveFlags.isOn(Comfort.TEXT_SIZE_FLAG) then
 		local limit = words:FindFirstChildOfClass("UITextSizeConstraint") :: UITextSizeConstraint?
+		if Comfort.textAdded(1) > 0 then
+			-- (bigTextTrue, issue 4512) Roblox adds screen px and a constraint is in screen px: counted there
+			local scale = math.max(scaleOf(words), 0.01)
+			return TextInkViewRules.drawn(
+				words.TextSize * scale + Comfort.textAdded(1),
+				1,
+				if limit then limit.MinTextSize else nil,
+				if limit then limit.MaxTextSize else nil
+			) / scale
+		end
 		return TextInkViewRules.drawn(
 			words.TextSize,
 			Comfort.textScale(),
@@ -380,7 +379,7 @@ end
 -- window that leaves room for its words' outline (a pill sized to its number).
 function TextInk.edge(size: number, own: number): number
 	return if LiveFlags.isOn(TextInk.FLAG)
-		then TextInkViewRules.thickness(size * Comfort.textScale())
+		then TextInkViewRules.thickness(size * Comfort.textScale(size))
 		else own
 end
 

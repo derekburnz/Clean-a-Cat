@@ -16,10 +16,15 @@
 --                                 keep the HUD TV_INSET in from every edge, since TVs often crop it, and draw text and
 --                                 buttons bigger for a player 8 to 10 feet away (#209)
 --   Comfort.onTenFootChanged(fn)  calls fn(tenFoot) when that changes (the screen, or the switch)
---   Comfort.textScale()           how much bigger Roblox draws fixed-size text for the player's own text size
---                                 (GuiService.PreferredTextSize: 1, then 1.15, 1.3, 1.5 for Large, Larger, Largest),
---                                 behind the switch textSizeFit (issue 2982); 1 while it is off. For a pill sized to
---                                 its words and for TextInk's outline, which Roblox does not grow with the words
+--   Comfort.textScale(size, scale)  how much bigger Roblox draws words of TextSize `size` (nil: 20) under a UIScale of
+--                                 `scale` (nil: the screen's) for the player's own text size
+--                                 (GuiService.PreferredTextSize), behind the switch textSizeFit (issue 2982); 1 while it
+--                                 is off. For a pill sized to its words and for TextInk's outline, which Roblox does
+--                                 not grow with the words
+--   Comfort.textAdded(scale)      (bigTextTrue, issue 4512) the design px Roblox adds to those words, 0 while either
+--                                 switch is off or the setting is the normal one. Never divide a size by textScale to
+--                                 keep it: Kit.keepText and Kit.sized do that right
+--   Comfort.scaleOf(piece)        the product of the UIScales a piece is drawn under
 --   Comfort.onTextScaleChanged(fn)  calls fn(scale) when that changes (the setting, or the switch)
 --
 -- backdrop, autoHeight and tenFoot follow the live switch comfortSettings (off by default, LiveFlags). While it is
@@ -29,8 +34,11 @@
 -- Largest. A screen only has to leave room for it: AutomaticSize or TextWrapped on labels, no TextScaled on body text,
 -- and no MaxTextSize below the words' normal size. The UI gate's phonecomfort run checks that at Largest. What Roblox
 -- does not grow is anything sized in code around the words (a pill as wide as its number) and the words' outline
--- (UIStroke): those read Comfort.textScale() (issue 2982). Roblox does not publish the multipliers; TEXT_SCALE holds
--- the UI gate's (ui-shim.luau) until a Studio measurement replaces both.
+-- (UIStroke): those read Comfort.textScale() (issue 2982).
+-- Roblox adds screen px, it does not multiply (measured in Studio, issue 4512): 4, 10 and 14 for Large, Larger and
+-- Largest, after any UIScale, so small words grow most: at Largest a 14 px word draws at 28, a 60 px one at 74.
+-- TextService:GetTextSize and TextSize do not know the setting; TextBounds does. The switch bigTextTrue turns these
+-- numbers on. TEXT_SCALE is the guess from before, used while it is off.
 local GuiService = game:GetService("GuiService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
@@ -158,21 +166,55 @@ function Comfort.onTenFootChanged(fn: (boolean) -> ())
 end
 
 Comfort.TEXT_SIZE_FLAG = "textSizeFit"
+Comfort.TRUE_FLAG = "bigTextTrue" -- (issue 4512) the measured numbers
 local TEXT_SCALE: { [string]: number } = { Medium = 1, Large = 1.15, Larger = 1.3, Largest = 1.5 }
+local TEXT_ADDED: { [string]: number } = { Medium = 0, Large = 4, Larger = 10, Largest = 14 } -- screen px
+local USUAL = 20 -- the TextSize textScale answers for when the caller names none
 
--- pure: the multiplier for a PreferredTextSize name (1 for an unknown one)
-function Comfort.textScaleOf(name: string?): number
-	return if name ~= nil then TEXT_SCALE[name] or 1 else 1
+-- The screen's UIScale: Kit sets it (Kit requires this module, so it cannot be asked for here).
+Comfort.screenScale = function(): number
+	return 1
 end
 
-function Comfort.textScale(): number
-	if not LiveFlags.isOn(Comfort.TEXT_SIZE_FLAG) then
-		return 1
-	end
+-- GuiService.PreferredTextSize's name, or nil where it cannot be read.
+local function setting(): string?
 	local ok, value = pcall(function()
 		return GuiService.PreferredTextSize
 	end)
-	return if ok and typeof(value) == "EnumItem" then Comfort.textScaleOf(value.Name) else 1
+	return if ok and typeof(value) == "EnumItem" then value.Name else nil
+end
+
+-- pure: the screen px Roblox adds to words for a PreferredTextSize name (0 for an unknown one)
+function Comfort.textAddedOf(name: string?): number
+	return if name ~= nil then TEXT_ADDED[name] or 0 else 0
+end
+
+-- pure: how much larger words of `size` px draw for a PreferredTextSize name: the measured sum when `size` is given,
+-- else the old guess (1 for an unknown name)
+function Comfort.textScaleOf(name: string?, size: number?): number
+	if size ~= nil and size > 0 then
+		return (size + Comfort.textAddedOf(name)) / size
+	end
+	return if name ~= nil then TEXT_SCALE[name] or 1 else 1
+end
+
+-- The player's own setting, whatever textSizeFit says: Roblox grows the words either way.
+function Comfort.textGrown(size: number?, scale: number?): number
+	if LiveFlags.isOn(Comfort.TRUE_FLAG) then
+		return Comfort.textScaleOf(setting(), (size or USUAL) * (scale or Comfort.screenScale()))
+	end
+	return Comfort.textScaleOf(setting())
+end
+
+function Comfort.textScale(size: number?, scale: number?): number
+	return if LiveFlags.isOn(Comfort.TEXT_SIZE_FLAG) then Comfort.textGrown(size, scale) else 1
+end
+
+function Comfort.textAdded(scale: number?): number
+	if not (LiveFlags.isOn(Comfort.TEXT_SIZE_FLAG) and LiveFlags.isOn(Comfort.TRUE_FLAG)) then
+		return 0
+	end
+	return Comfort.textAddedOf(setting()) / math.max(scale or Comfort.screenScale(), 0.01)
 end
 
 function Comfort.onTextScaleChanged(fn: (number) -> ())
@@ -182,9 +224,24 @@ function Comfort.onTextScaleChanged(fn: (number) -> ())
 	pcall(function()
 		GuiService:GetPropertyChangedSignal("PreferredTextSize"):Connect(changed)
 	end)
-	ReplicatedStorage
-		:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. Comfort.TEXT_SIZE_FLAG)
-		:Connect(changed)
+	for _, flag in { Comfort.TEXT_SIZE_FLAG, Comfort.TRUE_FLAG } do
+		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
+			:Connect(changed)
+	end
+end
+
+-- The product of the UIScales `piece` is drawn under.
+function Comfort.scaleOf(piece: Instance): number
+	local scale = 1
+	local at: Instance? = piece
+	while at ~= nil and not at:IsA("LayerCollector") do
+		local found = at:FindFirstChildOfClass("UIScale") :: UIScale?
+		if found then
+			scale *= found.Scale
+		end
+		at = at.Parent
+	end
+	return scale
 end
 
 function Comfort.input(): Enum.PreferredInput

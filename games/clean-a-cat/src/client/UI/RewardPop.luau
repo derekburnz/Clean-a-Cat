@@ -52,6 +52,7 @@ local Pop = require(script.Parent.Parent:WaitForChild("Effects"):WaitForChild("P
 local Portraits = require(script.Parent:WaitForChild("Portraits"))
 local RewardBurst =
 	require(script.Parent.Parent:WaitForChild("Effects"):WaitForChild("RewardBurst"))
+local TextRoom = require(script.Parent:WaitForChild("TextRoom"))
 local Window = require(script.Parent:WaitForChild("Window"))
 
 local RewardPop = {}
@@ -214,6 +215,9 @@ function RewardPop.show(
 
 	local stack = Instance.new("Frame")
 	stack.Name = "Stack"
+	if card then
+		TextRoom.hold(stack) -- (bigTextTrue, issue 4512) the grown card ran off a phone, top and bottom
+	end
 	stack.BackgroundTransparency = 1
 	stack.AnchorPoint = Vector2.new(0.5, 0.5)
 	stack.Position = UDim2.fromScale(0.5, 0.5)
@@ -411,7 +415,9 @@ function RewardPop.show(
 		word.TextColor3 = rim
 		if LiveFlags.isOn("bigTextRows") and Comfort.textScale() > 1 then
 			-- (bigTextRows) "LEGENDARY!" grown by Roblox's bigger text ran over both edges of the card
-			word.TextSize = math.floor(word.TextSize * math.min(1, WORD_MOST / Comfort.textScale()))
+			local size = word.TextSize
+			word.TextSize =
+				math.floor(Kit.sized(size * math.min(WORD_MOST, Comfort.textScale(size, 1)), 1))
 		end
 		rarityWord = word
 		local button = Window.button("Nice", "Nice!", stack, GREEN_TOP, GREEN_BOTTOM)

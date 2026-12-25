@@ -1,11 +1,15 @@
 --!strict
 -- TextRoom: words keep to their box with Roblox's bigger text sizes (switch bigTextMenus, issue 4386). Roblox draws
--- fixed-size text up to 1.5 times bigger for a player who picks Large to Largest (Comfort.textScale), and in a box made
+-- fixed-size text bigger for a player who picks Large to Largest (Comfort.textScale), and in a box made
 -- for the normal size the words were cut or ran over what is beside them. While the player's text is bigger, every text
 -- under a watched root that does not fit its box (TextFits) steps down until it does. It never goes under the size the
 -- normal text size draws, so at worst a word looks as it does for everyone else.
 --
 --   TextRoom.watch(root)    watches the texts under root, now and as they are drawn
+--   TextRoom.hold(piece, always)   (switch bigTextTrue, issue 4512) the words in `piece` stay at their normal size on
+--                           a phone, or on every screen with `always`: for words on or tight beside a picture (the HUD's
+--                           menu, offers and goal card, a Shop card's tag). Set when the piece is built
+--   TextRoom.holds(piece)   whether they do now: such a piece takes no room for grown words
 --
 -- At the normal text size, or with the switch off, nothing is walked, listened to or changed. Left alone: TextScaled
 -- text (Roblox sizes it to its box) and TextInk's own plug letters.
@@ -14,6 +18,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local LiveFlags = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LiveFlags"))
 
 local Comfort = require(script.Parent:WaitForChild("Comfort"))
+local Kit = require(script.Parent:WaitForChild("Kit"))
 local TextInkPlugs = require(script.Parent:WaitForChild("TextInkPlugs"))
 
 local TextRoom = {}
@@ -24,6 +29,9 @@ local STEPS = 4 -- sizes tried between the player's size and the normal one
 local SETTLE = 0.15 -- seconds: a box that is still changing size (a window popping open) is looked at once it rests
 local EDGE = 6 -- real px a list of words keeps free in the button or card round it
 local SAME = 0.001 -- two TextSizes this close are the same one
+local HOLD = "TextHold" -- the attribute TextRoom.hold sets: "short" or "always"
+local CAP = "TextHoldCap" -- the constraint a held word too small for its TextSize to hold gets
+local POPPING = 0.6 -- a UIScale product under this is a piece still popping open: the screen's scale counts then
 local MOST_LOOKS = 4 -- looks for a box size alone, until the words change: two boxes sized to each other never loop
 
 type Words = TextLabel -- or a TextButton: the same text properties
@@ -108,9 +116,64 @@ local function share(words: Words): number
 	return if over > 0 then math.min(keep, (size - over) / size) else keep
 end
 
+function TextRoom.hold(piece: Instance, always: boolean?)
+	piece:SetAttribute(HOLD, if always then "always" else "short")
+end
+
+function TextRoom.holds(piece: Instance): boolean
+	if Comfort.textAdded(1) <= 0 or not LiveFlags.isOn(TextRoom.FLAG) then
+		return false
+	end
+	local at: Instance? = piece
+	while at ~= nil and not at:IsA("LayerCollector") do
+		local how = at:GetAttribute(HOLD)
+		if how ~= nil then
+			local _, short = Kit.screenScale()
+			return short or how == "always"
+		end
+		at = at.Parent
+	end
+	return false
+end
+
+-- Words smaller than what Roblox adds cannot be held by their TextSize: a UITextSizeConstraint's most stops them too.
+-- Words with a text floor (Kit.minText) have their own constraint and are never that small.
+local function cap(words: Words, most: number?)
+	local found = words:FindFirstChild(CAP) :: UITextSizeConstraint?
+	if most == nil or most > Comfort.textAdded(1) + 1 then
+		if found then
+			found:Destroy()
+		end
+		return
+	end
+	if found == nil then
+		if words:FindFirstChildOfClass("UITextSizeConstraint") then
+			return
+		end
+		local made = Instance.new("UITextSizeConstraint")
+		made.Name = CAP
+		made.Parent = words
+		found = made
+	end
+	(found :: UITextSizeConstraint).MaxTextSize = math.max(1, math.floor(most + 0.5))
+end
+
 local function fit(words: Words, entry: Entry)
-	local scale = Comfort.textScale()
+	-- (bigTextTrue, issue 4512) Roblox adds px, so a share of the drawn size is not that share of the TextSize; the least
+	-- is the TextSize that draws the words as large as everyone else sees them
+	local by = Comfort.scaleOf(words)
+	if by < POPPING then
+		by = Kit.screenScale()
+	end
+	local added = Comfort.textAdded(by)
+	local least = Kit.sized(entry.base, by)
 	entry.box = words.AbsoluteSize
+	local held = not words.TextScaled and TextRoom.holds(words)
+	cap(words, if held then entry.base * by else nil)
+	if held then
+		write(words, entry, least)
+		return
+	end
 	write(words, entry, entry.base)
 	if words.Text == "" or words.TextScaled then
 		return
@@ -118,7 +181,7 @@ local function fit(words: Words, entry: Entry)
 	if words.AutomaticSize ~= Enum.AutomaticSize.None then
 		local keep = share(words)
 		if keep < 1 then
-			write(words, entry, entry.base * math.max(keep, 1 / scale))
+			write(words, entry, math.max((entry.base + added) * keep - added, least))
 		end
 		return
 	end
@@ -126,7 +189,7 @@ local function fit(words: Words, entry: Entry)
 		return
 	end
 	for step = 1, STEPS do
-		write(words, entry, entry.base * (1 - (1 - 1 / scale) * step / STEPS))
+		write(words, entry, entry.base - (entry.base - least) * step / STEPS)
 		if words.TextFits then
 			return
 		end
@@ -257,6 +320,7 @@ local function stop()
 		table.insert(list, words)
 	end
 	for _, words in list do
+		cap(words, nil)
 		write(words, entries[words], entries[words].base)
 		forget(words)
 	end

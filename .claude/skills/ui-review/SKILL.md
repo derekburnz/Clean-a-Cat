@@ -48,7 +48,7 @@ Check every changed screen on a phone (about 844 x 390), a small phone (about 66
 - Scale for the big frame, Offset for padding, strokes and icons. Pin shapes with `UIAspectRatioConstraint` and cap them with `UISizeConstraint`, so a window does not stretch across a wide desktop.
 - A phone is not a small desktop: collapse two columns to one and scroll before you shrink text. Check a tall phone as well as a wide one.
 - **The player's Roblox settings win** (#181). Read them through `UI/Comfort.luau`, never per screen:
-  - *Text size* (`GuiService.PreferredTextSize`, up to Largest). Roblox draws fixed-size text bigger itself; leave room with `AutomaticSize` or `TextWrapped`, keep `TextScaled` off body text (it ignores the setting) and never set `MaxTextSize` below the normal size. The UI gate's `phonecomfort` run builds every screen at Largest.
+  - *Text size* (`GuiService.PreferredTextSize`, up to Largest). Roblox draws fixed-size text bigger itself; leave room with `AutomaticSize` or `TextWrapped`, keep `TextScaled` off body text (it ignores the setting) and never set `MaxTextSize` below the normal size. It adds up to 14 screen pixels to every word (issue 4512), so words on or beside a picture are held with `TextRoom.hold` or `Kit.keepSmall`. The UI gate's `phonecomfort` and `a06bigdev` sizes draw every screen at Largest.
   - *See-through backgrounds* (`GuiService.PreferredTransparency`, 0 means solid). Every see-through panel goes through `Comfort.backdrop`.
   - *Reduced motion* (`GuiService.ReducedMotionEnabled`): see section 4.
   - *Input in use* (`UserInputService.PreferredInput`, through `Comfort.input` and `Comfort.onInputChanged`). Swap prompts and layout on it, not on `TouchEnabled`.
