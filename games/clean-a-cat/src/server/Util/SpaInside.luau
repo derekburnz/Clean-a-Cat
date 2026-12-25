@@ -15,6 +15,8 @@ local ThemeInsideRules = require(Shared:WaitForChild("ThemeInsideRules"))
 local ThemeOutsideRules = require(Shared:WaitForChild("ThemeOutsideRules"))
 local WallPatternRules = require(Shared:WaitForChild("WallPatternRules"))
 
+local AssetStashService = require(script.Parent.Parent.Services.AssetStashService)
+
 local SpaInside = {}
 
 local KEY = "PassThemeInsideKey" -- on the theme model: what the pieces were built for
@@ -201,8 +203,7 @@ end
 -- (overheadLooks, issue 3073) A copy of the Assets model `name` (built in the walk-in plot's frame, its pivot the
 -- plot's) at the plot's pivot `pivot`, in `into`. Nothing collides, is touched or is hit by a camera or tap ray.
 local function hangOverhead(into: Model, pivot: CFrame, name: string)
-	local assets = ReplicatedStorage:FindFirstChild("Assets")
-	local asset = if assets then assets:FindFirstChild(name) else nil
+	local asset = AssetStashService.find(name)
 	if asset == nil or not asset:IsA("Model") then
 		return
 	end

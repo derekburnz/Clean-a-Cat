@@ -4,6 +4,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CatPassRules = require(Shared:WaitForChild("CatPassRules"))
 local ChristmasRules = require(Shared:WaitForChild("ChristmasRules"))
+local CrateRules = require(Shared:WaitForChild("CrateRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local ResetRules = require(Shared:WaitForChild("ResetRules"))
 local SaveSchema = require(Shared:WaitForChild("SaveSchema"))
@@ -169,6 +170,37 @@ return function()
 			expect(#earned.pets).to.equal(0)
 			expect(earned.bellsGacha).to.equal(nil)
 		end)
+
+		it(
+			"keeps the unopened crates bought with Robux, not the earned ones (issue 4369)",
+			function()
+				local kind = CrateRules.SHOP_KIND
+				local save = SaveSchema.template(100) :: any
+				save.crates = { [kind] = 2, good = 3 }
+				CrateRules.addBought(save, 5)
+				expect(save.crates[kind]).to.equal(7)
+				local fresh = ResetRules.fresh(save, 500) :: any
+				expect(fresh.crates[kind]).to.equal(5)
+				expect(fresh.crates.good).to.equal(nil)
+				expect(fresh.boughtCrates).to.equal(5)
+				-- three opened between the request and the release: never more than are held
+				save.crates[kind] = 4
+				ResetRules.keep(save, fresh)
+				expect(fresh.crates[kind]).to.equal(4)
+				save.crates[kind] = 0
+				ResetRules.keep(save, fresh)
+				expect(next(fresh.crates)).to.equal(nil)
+				expect(fresh.boughtCrates).to.equal(nil)
+				-- the next buy counts from what is held, not from the old count
+				CrateRules.addBought(save, 1)
+				expect(CrateRules.boughtHeld(save)).to.equal(1)
+				-- a save from before the field keeps no crate, as before
+				save.boughtCrates = nil
+				expect(next((ResetRules.fresh(save, 500) :: any).crates)).to.equal(nil)
+				save.boughtCrates = 0 / 0
+				expect(CrateRules.boughtHeld(save)).to.equal(0)
+			end
+		)
 
 		it("leaves no bells items when none came from Robux", function()
 			local save = SaveSchema.template(100) :: any

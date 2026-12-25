@@ -169,6 +169,26 @@ function SupplyService.give(player: Player, item: string, uses: number): (number
 	return added, coins
 end
 
+-- (issue 4357) Gives a kit the player just paid `price` coins for: what fits, and the price's share back for the rest
+-- (SupplyRules.giveBought). False and nothing given with the switch off, no save, or no room for any of it.
+function SupplyService.giveBought(
+	player: Player,
+	uses: { { item: string, uses: number } },
+	price: number
+): boolean
+	if not LiveFlags.isOn(SupplyRules.FLAG) then
+		return false
+	end
+	local save = supplySave(player)
+	if save == nil or not SupplyRules.fits(save, uses) then
+		return false
+	end
+	SupplyRules.giveBought(save, uses, price, LiveFlags.isOn(SupplyRules.SHOP_FLAG))
+	WalletService.show(player)
+	mirror(player)
+	return true
+end
+
 -- Pays the reward `key` (one of SupplyRules.REWARDS) and returns its words for the caller's notice, or nil with the
 -- switch off, no save or a key that is not a reward: then nothing was given.
 function SupplyService.reward(player: Player, key: string): string?

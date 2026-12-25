@@ -34,6 +34,7 @@ local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
 local WaitAreaRules = require(Shared:WaitForChild("WaitAreaRules"))
 local WorkerRules = require(Shared:WaitForChild("WorkerRules"))
 
+local AssetStashService = require(script.Parent:WaitForChild("AssetStashService"))
 local DataService = require(script.Parent:WaitForChild("DataService"))
 local IndexService = require(script.Parent:WaitForChild("IndexService"))
 local LikeAskService = require(script.Parent:WaitForChild("LikeAskService"))
@@ -96,6 +97,7 @@ local function isOn(): boolean
 end
 
 local function asset(name: string): Model?
+	AssetStashService.need(name) -- (catStash) a stashed cat comes back into Assets before it is drawn
 	local assets = ReplicatedStorage:FindFirstChild("Assets")
 	local found = if assets then assets:FindFirstChild(name) else nil
 	if found and found:IsA("Model") then
@@ -137,6 +139,7 @@ end
 -- (switch helperFetch) The model a helper carries a cat of `kind` as: its held loaf under loafCarry (issue 1138)
 -- when Assets has one, else its sitting body; dirty on the fetch, clean on the walk back.
 local function carriedName(kind: string, clean: boolean): string
+	AssetStashService.need(kind) -- (catStash) every client draws it from Assets
 	local assets = ReplicatedStorage:FindFirstChild("Assets")
 	local name = CarryRules.helperModelName(kind, clean, function(wanted: string): boolean
 		return assets ~= nil and assets:FindFirstChild(wanted) ~= nil
@@ -965,7 +968,11 @@ local function onPass(player: Player, key: string)
 	)
 end
 
-function WorkerService.Init(_services: { [string]: any }) end
+function WorkerService.Init(_services: { [string]: any })
+	AssetStashService.inPlay(function(): unknown
+		return jobs
+	end)
+end
 
 function WorkerService.Start()
 	NetService.on("RequestHireWorker", { perSecond = 1, burst = 2 }, onHire)
