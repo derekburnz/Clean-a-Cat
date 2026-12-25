@@ -1,0 +1,1 @@
+- `photoSure` (issue 4440; a quick wash's photo always pays, also when its timer ends a hair early): needs nothing. Server only. May go live with the next live push.
