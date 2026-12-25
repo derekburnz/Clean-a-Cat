@@ -769,11 +769,22 @@ GuideRules.GONE = table.freeze({
 
 -- (issue 4291) The place and the size of a list as the card counts them ("15 / 31"): `place` on `list` with the goals
 -- GONE takes off under `isOn` left out. No swap of goals moves a GONE one, so the list's own ids are enough.
-function GuideRules.counted(list: { Step }, place: number, isOn: IsOn): (number, number)
+-- (switch questCount, issue 4465) With `offered`, the builds the Build window has, a goal is counted only when it can
+-- come up at all (available): the big plots have no Garden, so its goal is passed over and the last one reads 26 / 26.
+function GuideRules.counted(
+	list: { Step },
+	place: number,
+	isOn: IsOn,
+	offered: Offered?
+): (number, number)
 	local at, total = 0, 0
 	for index, which in list do
 		local gone = GuideRules.GONE[which.id]
-		if gone == nil or not isOn(gone) then
+		local counts = gone == nil or not isOn(gone)
+		if offered ~= nil then
+			counts = GuideRules.available(which, isOn, offered)
+		end
+		if counts then
 			total += 1
 			if index <= place then
 				at += 1

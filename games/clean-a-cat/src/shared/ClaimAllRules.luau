@@ -10,6 +10,8 @@
 -- Collect all already pays every room on the server; Quests pay by themselves; the advent calendar has one door a day;
 -- the Winter Bells presents are a choice each.
 -- Pure, so tests/specs/ClaimAllRules.spec.luau covers it.
+local LiveFlags = require(script.Parent:WaitForChild("LiveFlags"))
+
 local ClaimAllRules = {}
 
 ClaimAllRules.FLAG = "claimAll"
@@ -44,10 +46,11 @@ function ClaimAllRules.questOffer(waiting: number, isOn: (flag: string) -> boole
 	return ClaimAllRules.offer(waiting, isOn)
 end
 
-export type Haul = { count: number, coins: number, words: { string } }
+-- `words` holds each reward's words once, `all` every one of them (claimWords)
+export type Haul = { count: number, coins: number, words: { string }, all: { string } }
 
 function ClaimAllRules.haul(): Haul
-	return { count = 0, coins = 0, words = {} }
+	return { count = 0, coins = 0, words = {}, all = {} }
 end
 
 -- One reward paid into `haul`: its coins are added up into one line, its other words kept once each in order.
@@ -56,13 +59,75 @@ function ClaimAllRules.add(haul: Haul, coins: number?, words: string?)
 	if coins and coins > 0 and coins == coins then
 		haul.coins += math.floor(coins)
 	end
-	if words and words ~= "" and not table.find(haul.words, words) then
-		table.insert(haul.words, words)
+	if words and words ~= "" then
+		table.insert(haul.all, words)
+		if not table.find(haul.words, words) then
+			table.insert(haul.words, words)
+		end
 	end
 end
 
+-- (switch claimWords, issue 4466) Claim all said the same reward once however many came: six Royal Crates read "a
+-- Royal Crate, 2 Royal Crates", and +10% rare cats twice read once. With the switch on the like ones are added up.
+ClaimAllRules.WORDS_FLAG = "claimWords"
+
+-- One reward's words as a number of a thing: "a Royal Crate" and "2 Royal Crates" are 1 and 2 of "Royal Crate",
+-- "+10% tips" is 10 of "% tips". Nil when the words hold no number and name no crate (a title, a look).
+local function read(words: string): (number?, string, string)
+	local amount, rest = string.match(words, "^%+(%d+%.?%d*)(%%? .+)$")
+	if amount and rest then
+		return tonumber(amount), rest, "plus"
+	end
+	local count, name = string.match(words, "^(%d+) (.+)$")
+	if count == nil then
+		count, name = "1", string.match(words, "^an? (.+)$") or words
+	end
+	local crate = string.match(name :: string, "^(.*[Cc]rate)s?$")
+	if crate then
+		return tonumber(count), crate, "crate"
+	elseif string.match(words, "^%d") then
+		return tonumber(count), name :: string, "count"
+	end
+	return nil, words, "once"
+end
+
+-- Every reward's words in `all`, the like ones added up into one, in the order they first came.
+function ClaimAllRules.merged(all: { string }): { string }
+	type Line = { first: string, rest: string, how: string, sum: number, times: number }
+	local lines: { Line } = {}
+	local byKey: { [string]: Line } = {}
+	for _, words in all do
+		for _, piece in string.split((string.gsub(words, " %+ (%d)", ", %1")), ", ") do
+			local amount, rest, how = read(piece)
+			local key = `{how}:{string.lower(rest)}`
+			local line = byKey[key]
+			if line == nil then
+				line = { first = piece, rest = rest, how = how, sum = 0, times = 0 }
+				byKey[key] = line
+				table.insert(lines, line)
+			end
+			line.sum += amount or 0
+			line.times += 1
+		end
+	end
+	local out: { string } = {}
+	for _, line in lines do
+		if line.times == 1 or line.how == "once" then
+			table.insert(out, line.first)
+		elseif line.how == "plus" then
+			table.insert(out, `+{math.floor(line.sum * 10 + 0.5) / 10}{line.rest}`)
+		elseif line.how == "crate" then
+			table.insert(out, `{line.sum} {line.rest}s`)
+		else
+			table.insert(out, `{line.sum} {line.rest}`)
+		end
+	end
+	return out
+end
+
 -- The one notice for a haul: "3 rewards are yours! 175 coins, 4 supplies, Bubble crate". Nil when nothing was paid.
-function ClaimAllRules.summary(haul: Haul): string?
+-- `isOn` reads the switches (LiveFlags.isOn when nil).
+function ClaimAllRules.summary(haul: Haul, isOn: ((flag: string) -> boolean)?): string?
 	if haul.count <= 0 then
 		return nil
 	end
@@ -70,7 +135,9 @@ function ClaimAllRules.summary(haul: Haul): string?
 	if haul.coins > 0 then
 		table.insert(parts, `{haul.coins} coins`)
 	end
-	for _, words in haul.words do
+	local on = isOn or LiveFlags.isOn
+	local list = if on(ClaimAllRules.WORDS_FLAG) then ClaimAllRules.merged(haul.all) else haul.words
+	for _, words in list do
 		table.insert(parts, words)
 	end
 	local title = if haul.count == 1

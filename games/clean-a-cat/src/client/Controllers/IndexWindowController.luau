@@ -11,8 +11,10 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CatRules = require(Shared:WaitForChild("CatRules"))
 local ClaimAllRules = require(Shared:WaitForChild("ClaimAllRules"))
 local CrateRules = require(Shared:WaitForChild("CrateRules"))
+local DayRules = require(Shared:WaitForChild("DayRules"))
 local IndexMilestones = require(Shared:WaitForChild("IndexMilestones"))
 local IndexRules = require(Shared:WaitForChild("IndexRules"))
+local IndexTabRules = require(Shared:WaitForChild("IndexTabRules"))
 local IndexViewRules = require(Shared:WaitForChild("IndexViewRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
@@ -45,7 +47,15 @@ local function show()
 	local entries: { [string]: IndexRules.Entry } = if index then index.entries else {}
 	-- (switch doorSign) the built Spa Sign's share, set by the server's CatalogueService
 	local rarer = CatRules.cleanRarer(Players.LocalPlayer:GetAttribute(CatRules.RARER_ATTRIBUTE))
-	UI.setIndex(entries, newCats, tier(), rarer)
+	-- (indexOdds, issue 4464) Lucky Day or a live event's rare rush, as the server rolls it and the queue shows it
+	local rush: number? = nil
+	if LiveFlags.isOn(IndexTabRules.ODDS_FLAG) then
+		rush = DayRules.rush(
+			ReplicatedStorage:GetAttribute(DayRules.ATTRIBUTE),
+			ReplicatedStorage:GetAttribute(CatRules.RUSH_ATTRIBUTE)
+		)
+	end
+	UI.setIndex(entries, newCats, tier(), rarer, rush)
 	-- (hiddenMarks, issue 3094) the cats whose hidden mark was found, for the detail's Mark stamp
 	CatIndex.setMarks(if index then index.marks else {})
 	if LiveFlags.isOn(IndexMilestones.FLAG) then
@@ -142,6 +152,14 @@ function IndexWindowController.Start()
 	do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
 			:Connect(show)
+	end
+	-- (indexOdds) the chances change as a day event or a rare rush starts and ends
+	for _, name in { DayRules.ATTRIBUTE, CatRules.RUSH_ATTRIBUTE } do
+		ReplicatedStorage:GetAttributeChangedSignal(name):Connect(function()
+			if LiveFlags.isOn(IndexTabRules.ODDS_FLAG) then
+				showWhenSeen()
+			end
+		end)
 	end
 	Players.LocalPlayer:GetAttributeChangedSignal(CatRules.TIER_ATTRIBUTE):Connect(show)
 	Players.LocalPlayer:GetAttributeChangedSignal(CatRules.RARER_ATTRIBUTE):Connect(show)

@@ -1,0 +1,1 @@
+- Claims name every reward (claimWords, issue 4466): `shared/ClaimAllRules.luau` (`merged`, `summary`), `server/Services/AchievementService.luau`; spec `tests/specs/ClaimAllRules.spec.luau`.
