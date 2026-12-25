@@ -1268,6 +1268,7 @@ local function drawOfferPill(row: Frame, s: Sizes, height: number, room: number)
 		button.Text = ""
 	else
 		Kit.minText(button)
+		Kit.keepSmall(button, s.tabText) -- (bigTextTrue, issue 4512) as measured above: grown it left the screen
 	end
 	Kit.corner(button, if ad then UDim.new(0, 12) else UDim.new(0.5, 0))
 	if ad then

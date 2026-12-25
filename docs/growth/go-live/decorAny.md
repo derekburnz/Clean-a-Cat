@@ -1,1 +1,1 @@
-- `decorAny` (Decor Crate gives any decor not built yet, issue 4522): needs `decorCrates`; no new picture. May go live with the live push that carries it, once live is open again.
+- `decorAny` (Decor Crate gives any decor not built yet, issue 4522): needs `decorCrates`; no new picture. May go live with the live push that carries it.

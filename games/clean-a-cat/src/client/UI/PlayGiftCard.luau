@@ -172,6 +172,7 @@ function PlayGiftCard.build(body: Instance, onClaim: () -> (), onClaimAll: () ->
 	countText.Size = UDim2.fromScale(1, 1)
 	countText.Font = Kit.FONT
 	countText.TextSize = 19
+	Kit.keepSmall(countText, 19) -- (bigTextTrue, issue 4512)
 	countText.TextColor3 = Kit.WHITE
 	countText.ZIndex = count.ZIndex + 1
 	countText.Parent = count

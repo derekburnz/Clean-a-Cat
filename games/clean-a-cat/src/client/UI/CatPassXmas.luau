@@ -425,6 +425,7 @@ function CatPassXmas.apply(parts: Parts, on: boolean, look: Look)
 		UDim2.fromOffset(look.dot + (#count - 1) * math.floor(look.dot * 0.6), look.dot)
 	-- (textSizeFit, issue 2982) the count keeps its size at a bigger Roblox text size: the dot is sized for it
 	parts.dotText.TextSize = Kit.keepText(math.max(math.floor(look.dot * 0.5), 14))
+	Kit.keepSmall(parts.dotText, math.max(math.floor(look.dot * 0.5), 14)) -- (bigTextTrue, issue 4512)
 	parts.dotText.Text = count
 
 	local showScene = on and look.scene > 0

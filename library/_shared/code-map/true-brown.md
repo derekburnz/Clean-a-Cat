@@ -1,0 +1,1 @@
+- Dirt is a true brown (trueBrown, issue 4628): `client/Effects/GrimeCoat.luau` (`PIECE_BROWN`, `pieceBrown`, `paintMud` for the mud pieces, `filmed` for the film). Proof: `tests/specs/GrimeCoat.spec.luau`; look sheet `library/areas/motion-fx/tools/true_brown_sheet.py`. The cat card pictures are uploaded renders and keep the old shades until they are drawn again.

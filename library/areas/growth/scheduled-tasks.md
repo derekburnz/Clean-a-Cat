@@ -15,7 +15,7 @@ Scheduled tasks live in the Claude project and die when it is deleted, so they a
 | Benchmark read, D1 | start + 2 days | Growth-Agent | "Benchmark D1 read: next day return for the first full day after the start, against the before number and the lines in the sheet. Also minutes per player and still playing at 5 minutes. Save, add a line to the sheet, tell the owner." |
 | Benchmark read, three days | start + 3 days | Growth-Agent | "Benchmark +3 d read: the same funnels over three full days, to match the before window. Tell the owner only if something is clearly better or worse." |
 | Benchmark read, D7 | start + 8 days | Growth-Agent | "Benchmark D7 read: week later return for the first cohorts, D1 for the week, minutes per player. Save, add a line to the sheet, tell the owner." |
-| Go or no-go read | the decision day set in the sheet | Growth-Agent (on Opus 5.6) | "Go or no-go read. Use the thresholds written in the benchmark sheet before the test began; do not move them. Send the owner the verdict in plain words with one simple chart, and save it to memory." |
+| Go or no-go read | the decision day set in the sheet | Growth-Agent | "Go or no-go read. Use the thresholds written in the benchmark sheet before the test began; do not move them. Send the owner the verdict in plain words with one simple chart, and save it to memory." |
 | Switch read | one full day after a switch went on | Growth-Agent | "Before and after read for switch [name], on at [UTC minute]. Read the funnel step it touches, by device, for the day before against the day after. Say how many players and whether that is too few to trust. Send the result to Design-Agent." |
 
 ## Rules

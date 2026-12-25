@@ -540,6 +540,9 @@ function UI.init()
 			end
 			return bottom
 		end)
+		-- (bigTextTrue, issue 4512) and moves with them when they grow while it is up
+		Comfort.onTextScaleChanged(SudsBubble.refit)
+		require(script:WaitForChild("HUD"):WaitForChild("QuestTracker")).onChanged(SudsBubble.refit)
 	end
 	Recap.build(root) -- the recap card and strip (switch recapCard, off by default), above the HUD and toast
 	windows.CatIndex = CatIndex.build(root) -- the Cat Index window (switch catIndexWindow, #238)
@@ -2082,6 +2085,15 @@ end
 -- (firstClaimArrow, issue 4475) the goal card's Claim while it waits for a tap, else nil
 function UI.claimButton(): GuiButton?
 	return HUD.claimButton()
+end
+
+-- (mainQuestPays, issue 4575) whether the card shows a done quest, and its Claim pressed for the player
+function UI.questWaits(): boolean
+	return HUD.questWaits()
+end
+
+function UI.payQuest()
+	HUD.payQuest()
 end
 
 -- (guideClaim, guideGo; issues 1895 and 1894) fn(kind, id) when the player presses the guide step's Claim or Go.

@@ -132,7 +132,7 @@ Side events with it: `step_time` (value the seconds played to reach each onboard
 
 ## Reading a funnel
 - From the cloud, in words and with no number: `health.yml` with `since` set to the UTC minute of an ad start, a publish or a switch (issue 4472). It lays the funnels side by side, so it also shows what one funnel hides. Seen 2026-12-25: funnels answer the same day, while sessions, joins and custom events (`session_end`, `quit_point`, `stuck`) come about a day late.
-- A goal of `goals_v2` counts when its Claim is tapped (switch `questTapClaim`), not when it is done. So a drop there is players who left or who never tapped: hold it against the play time marks of `playtime_v3`.
+- A goal of `goals_v2` counts when it is paid. With `mainQuestPays` (issue 4575) that is about a second after its card is in view, with no tap; before it, when its Claim was tapped (switch `questTapClaim`), not when it was done. So a drop there is players who left or who never tapped: hold it against the play time marks of `playtime_v3`.
 - Read by device. A step that is fine on a computer can lose a third of phone players.
 - The biggest single drop is the first fix.
 - Give the count behind each percentage.

@@ -50,6 +50,7 @@ local MoreBelow = require(script.Parent:WaitForChild("MoreBelow"))
 local Portraits = require(script.Parent:WaitForChild("Portraits"))
 local ShortLook = require(script.Parent:WaitForChild("ShortLook"))
 local SureButton = require(script.Parent:WaitForChild("SureButton"))
+local TextRoom = require(script.Parent:WaitForChild("TextRoom"))
 local Window = require(script.Parent:WaitForChild("Window"))
 
 local StallCard = {}
@@ -521,6 +522,9 @@ local function cornerPill(
 	label.LayoutOrder = 2
 	label.Text = text
 	label.TextSize = size
+	if select(2, Kit.screenScale()) then
+		Kit.keepSmall(label, math.max(size, Kit.MIN_TEXT)) -- (bigTextTrue, issue 4512) on the picture's corner
+	end
 	label.AutomaticSize = Enum.AutomaticSize.X
 	label.Size = UDim2.fromOffset(0, height)
 	local holder: GuiObject = pill
@@ -1175,6 +1179,7 @@ local function refreshGrid(
 	end
 	clearHolder(holder, s)
 	local top = box("Next", holder)
+	TextRoom.hold(top) -- (bigTextTrue, issue 4512) the shop's own line over the cards: the cards need the room
 	top.LayoutOrder = 1
 	top.Size = UDim2.new(1, 0, 0, s.top)
 	row(top, true, 8)
@@ -1289,6 +1294,7 @@ function StallCard.refresh()
 	Window.fit(w, width, s.band, s.title, s.badge)
 	clearHolder(holder, s)
 	local top = box("Next", holder)
+	TextRoom.hold(top) -- (bigTextTrue, issue 4512) the shop's own line over the cards: the cards need the room
 	top.LayoutOrder = 1
 	top.Size = UDim2.new(1, 0, 0, s.top)
 	row(top, true, 8)

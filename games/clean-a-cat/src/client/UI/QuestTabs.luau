@@ -159,6 +159,7 @@ local function dot(parent: GuiObject, n: number, size: number)
 	Kit.corner(d, UDim.new(0.5, 0))
 	Kit.stroke(d, 2).Color = Kit.WHITE
 	local label = words("Count", d, math.floor(size * 0.6))
+	Kit.keepSmall(label, math.floor(size * 0.6)) -- (bigTextTrue, issue 4512)
 	label.Size = UDim2.fromScale(1, 1)
 	label.TextXAlignment = Enum.TextXAlignment.Center
 	label.TextColor3 = Kit.WHITE
