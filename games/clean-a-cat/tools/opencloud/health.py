@@ -96,6 +96,7 @@ FIRST_CUSTOMER = (
 JOINED, ONE_MINUTE, THREE_MINUTES = "1", "4", "6"
 PACE = ("played_3m", "played_5m", "played_10m", "played_15m", "played_30m", "played_1h")
 DEVICES = ("phone", "tablet", "computer", "console")  # field 1 of playtime_v3
+AD_WORDS = ("spa", "cats", "style", "other")  # field 2 of it while adWord is on (AdWordRules.WORDS), "none" without one
 
 
 # What a refusal is about: these words are looked for in Roblox's answer and only they are printed, never its text.
@@ -437,6 +438,26 @@ def read_players(api, now, since, days, say):
 
         return work
 
+    def ad_words(start, end):
+        """(issue 4660) Whether an ad's players leave faster than those no ad word came with, and how those did against before."""
+
+        def work():
+            sides = {word: gone("since", start, end, CustomField2=[word]) for word in (*AD_WORDS, "none")}
+            lost, whole = sides.pop("none")
+            if whole + sum(count for _, count in sides.values()) < FEW:
+                return NO_DATA
+            told = [
+                f"{word}: {'more' if said == 'more than before' else 'fewer' if said == 'fewer than before' else 'about as many'}"
+                for word, (part, count) in sides.items()
+                if min(count, whole) >= FEW and (said := against(part, count, lost, whole))
+            ]
+            ads_say = "against players with no ad word, " + ", ".join(told) if told else "too few with an ad word to compare"
+            if whole < FEW:
+                return f"{ads_say}; too few with no ad word"
+            return f"{ads_say}; with no ad word, {against(lost, whole, *gone('before', start, end))}"
+
+        return work
+
     def path(name, last=None, first=None, **only):
         """The steps of a funnel that lose more players than ONE_STEP allows, by the step they never reached."""
 
@@ -644,6 +665,8 @@ def read_players(api, now, since, days, say):
     check("Gone in minutes one to three", played(ONE_MINUTE, THREE_MINUTES, FIRST_THREE))
     check("First minute by device", devices(ONE_MINUTE))
     check("First three minutes by device", devices(THREE_MINUTES))
+    check("First minute by ad word", ad_words(JOINED, ONE_MINUTE))
+    check("Minutes one to three by ad word", ad_words(ONE_MINUTE, THREE_MINUTES))
     check("Play time, mark by mark", path("playtime_v3", last=10))
     # visit_v1 to its tenth minute (step 11): the marks after it are long stretches that lose many on a good day too.
     for session, label in (("first_session", "First visits"), ("later_session", "Later visits")):
@@ -897,6 +920,10 @@ def selftest():
             if only["FunnelName"] == "playtime_v3":
                 if only.get("CustomField1", "tablet") == "phone":
                     return {"1": ("joined", 877), "4": ("1m", 877 - first_minute)}
+                if only.get("CustomField2") in ("cats", "style", "other"):
+                    return {"1": ("joined", 7)}
+                if only.get("CustomField2") == "spa":
+                    return {"1": ("joined", 811), "4": ("1m", 797), "6": ("played_3m", 397)}
                 left = 211 if old else first_minute
                 return {"1": ("joined", 1693), "4": ("1m", 1693 - left), "6": ("played_3m", 1597 - left), "8": ("played_5m", 547)}
             whole = {
@@ -957,6 +984,8 @@ def selftest():
     assert "step by step: bad: lost before a step with no name; look: lost before in_tub" in text, text
     for name in GOALS:
         assert f"Main quests, one by one ({name}): bad: lost before a step with no name, helper_hired; look" in text, text
+    assert "First minute by ad word: against players with no ad word, spa: fewer; with no ad word, more than" in text, text
+    assert "one to three by ad word: against players with no ad word, spa: more; with no ad word, " in text, text
     assert "Spa open but no goal card: ok" in text and "never paid for a wash: bad" in text, text
     assert "wash paid but first quest not counted: ok" in text, text
     assert "three minutes, first quest not counted: bad" in text, text

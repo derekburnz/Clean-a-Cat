@@ -1,0 +1,1 @@
+- `trueBrown` (issue 4628): the dirt on every cat is a true brown, never a grey brown (mud pieces and grime film). Colours only. Needs a dev look: a dirty white, grey and black cat on the counter and in the tub have brown mud, and each is fully clean at the reveal. Derek asked for it, so live with the next push once seen on dev.
