@@ -12,6 +12,8 @@ Remotes.FolderName = "Remotes"
 -- Client -> server: (args) and what the server checks.
 Remotes.ClientToServer = {
 	"Ping", -- ()  an example to copy: no arguments, 2 a second at most
+	"ClientReady", -- ()  1 a second; every controller has started, so what waited for this player is sent (switch
+	-- readyFirst, NetService); a second one does nothing
 	-- Owner tools (OwnerModeService, issues 3385 and 3386), the game owner's account only, checked on the server.
 	"RequestOwnerMode", -- (mode: "on" | "off")  1 each 2 seconds (burst 2); switch ownerMode on, the owner, a known word:
 	-- saved for the owner; the passes and free Finish now follow it at the next join
