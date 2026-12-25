@@ -1,8 +1,7 @@
 --!strict
 return function()
-	local Shared = game:GetService("ReplicatedStorage").Shared
-	local LiveFlags = require(Shared.LiveFlags)
-	local Rules = require(Shared.SaveWaitRules)
+	local LiveFlags = require(game:GetService("ReplicatedStorage").Shared.LiveFlags)
+	local Rules = require(game:GetService("ReplicatedStorage").Shared.SaveWaitRules)
 
 	describe("SaveWaitRules", function()
 		it(
