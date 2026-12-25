@@ -12,20 +12,34 @@
 --   GiveUpButton.set(shown, still)         shows or hides it (ScrubController.giveUpChanged, via HudController);
 --                                          `still`: walking is paused (the close-up view)
 --
+-- (switch padGiveUp, issue 4418) On a controller nothing said how to reach it: the select button (UI/PadMenu) rings it,
+-- and it starts with that button's picture, then A's once ringed (UI/PadKey). The ring goes with the button.
+--
+--   GiveUpButton.padTap() -> GuiButton?    the button while the select button should ring it, else nil
+--   GiveUpButton.onChanged(fn)             fn() as it shows or hides
+--
 -- UI never fires remotes: press() is ScrubController.giveUp, which asks the server.
+local GuiService = game:GetService("GuiService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local GiveUpRules = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("GiveUpRules"))
 
+local LiveFlags = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LiveFlags"))
+
+local Comfort = require(script.Parent.Parent:WaitForChild("Comfort"))
 local Kit = require(script.Parent.Parent:WaitForChild("Kit"))
 local Motion = require(script.Parent.Parent:WaitForChild("Motion"))
+local PadKey = require(script.Parent.Parent:WaitForChild("PadKey"))
 
 local GiveUpButton = {}
 
 GiveUpButton.SAYS = "Give up this wash and send the cat back to its owner"
 
+GiveUpButton.PAD_FLAG = "padGiveUp"
+
+local PAD_KEY = 28 -- design px: the controller button's picture
 local BOTTOM = 14 -- design px above the safe area's bottom edge
 local TEXT = 20 -- design px
 local GOLD_TOP = Color3.fromHex("FFE9A8") -- the Take button's warm gold
@@ -39,6 +53,42 @@ local still = false
 local surePressedAt: number? = nil
 local onPress: (() -> ())? = nil
 local turn = 0 -- bumped on each tap, so an old "Sure?" timeout does nothing
+
+local listeners: { () -> () } = {}
+local keyDrawn: string? = nil -- the button picture on the pill and its size
+
+function GiveUpButton.padTap(): GuiButton?
+	return if shown and LiveFlags.isOn(GiveUpButton.PAD_FLAG) then button else nil
+end
+
+function GiveUpButton.onChanged(fn: () -> ())
+	table.insert(listeners, fn)
+end
+
+-- (padGiveUp) the select button's picture before the arrow, A's while the ring is on the pill, none without a gamepad
+local function drawKey(b: TextButton, scale: number)
+	local key: Enum.KeyCode? = nil
+	if GiveUpButton.padTap() ~= nil and Comfort.input() == Enum.PreferredInput.Gamepad then
+		key = if GuiService.SelectedObject == b
+			then Enum.KeyCode.ButtonA
+			else Enum.KeyCode.ButtonSelect
+	end
+	local size = math.floor(PAD_KEY * scale + 0.5)
+	local want = if key then `{key.Name}{size}` else nil
+	if want == keyDrawn then
+		return
+	end
+	keyDrawn = want
+	local old = b:FindFirstChild("PadKey")
+	if old then
+		old:Destroy()
+	end
+	if key then
+		local picture = PadKey.new(key, size, "PadKey")
+		picture.LayoutOrder = 0
+		picture.Parent = b
+	end
+end
 
 local function redraw()
 	local b, l, g = button, label, gradient
@@ -55,6 +105,7 @@ local function redraw()
 	b.Position =
 		UDim2.new(0, GiveUpRules.left(touch, scale, still), 1, -math.floor(BOTTOM * scale + 0.5))
 	l.TextSize = math.floor(TEXT * scale + 0.5)
+	drawKey(b, scale)
 	local asking = surePressedAt ~= nil
 	l.Text = GiveUpRules.word(asking)
 	g.Color = if asking
@@ -97,6 +148,12 @@ function GiveUpButton.set(on: boolean, walkPaused: boolean?)
 	if shown ~= on or still ~= paused then
 		shown, still = on, paused
 		reset()
+		if not on and button and GuiService.SelectedObject == button then
+			GuiService.SelectedObject = nil -- (padGiveUp) a ring left on a hidden button holds the stick
+		end
+		for _, fn in listeners do
+			fn()
+		end
 	end
 end
 
@@ -184,6 +241,9 @@ function GiveUpButton.build(playerGui: Instance, pressed: () -> ())
 	if camera then
 		camera:GetPropertyChangedSignal("ViewportSize"):Connect(redraw)
 	end
+	-- (padGiveUp) the picture follows the ring and the player's last input
+	GuiService:GetPropertyChangedSignal("SelectedObject"):Connect(redraw)
+	Comfort.onInputChanged(redraw)
 	redraw()
 end
 

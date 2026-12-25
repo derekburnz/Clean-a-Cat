@@ -11,11 +11,13 @@
 -- of his Catch a Cat Cafe drop picture in our colours) and is about two thirds of its old height, with a thin edge,
 -- so it reads as a quiet option and not the next thing to press.
 --
---   DropButton.build(playerGui, press)   makes it once, hidden; press() runs when it is pressed
+--   DropButton.build(playerGui, press, windowOpen)   makes it once, hidden; press() runs when it is pressed;
+--                                        windowOpen(): a menu window shows now
 --   DropButton.set(shown)                shows or hides it (CarryController, via UI.setDrop)
 --
 -- 44 design px tall, never under 44 real px (a thumb's tap), above the screen's bottom edge inside the safe area.
 -- The Q key and gamepad ButtonY press it too. UI never fires remotes: press() is CarryController's ask.
+-- (switch padLetGo, issue 4421) not while a menu is open: the pill is behind it, and the press meant the menu.
 -- (switch padGuides, issue 3295) on a gamepad the pill starts with Y's picture (UI/PadKey), the button that drops.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
@@ -39,6 +41,7 @@ local MIN_HEIGHT = 44 -- real px: the smallest tap a thumb hits
 local BOTTOM = 14 -- design px above the safe area's bottom edge
 local TEXT = 20 -- design px
 DropButton.PAD_FLAG = "padGuides"
+DropButton.MENU_FLAG = "padLetGo"
 
 local button: TextButton? = nil
 local label: TextLabel? = nil
@@ -84,7 +87,7 @@ function DropButton.set(on: boolean)
 	end
 end
 
-function DropButton.build(playerGui: Instance, pressed: () -> ())
+function DropButton.build(playerGui: Instance, pressed: () -> (), windowOpen: (() -> boolean)?)
 	onPress = pressed
 	local gui = Instance.new("ScreenGui")
 	gui.Name = "DropBar"
@@ -155,6 +158,9 @@ function DropButton.build(playerGui: Instance, pressed: () -> ())
 			return
 		end
 		if input.KeyCode == Enum.KeyCode.ButtonY or input.KeyCode == Enum.KeyCode.Q then
+			if windowOpen and windowOpen() and LiveFlags.isOn(DropButton.MENU_FLAG) then
+				return
+			end
 			press()
 		end
 	end)

@@ -465,7 +465,7 @@ function UI.init()
 		for _, listener in dropListeners do
 			listener()
 		end
-	end)
+	end, UI.anyWindowOpen)
 	-- (switch giveUp, issue 3363) the small Give up button at the bottom left while a cat is washed
 	GiveUpButton.build(playerGui, function()
 		for _, listener in giveUpListeners do

@@ -118,6 +118,24 @@ return {
 				end
 			end,
 		},
+		{
+			-- (issue 4422) "Get Roblox Plus" costs real money but names no Robux, so GamepadSafeBuy above never saw it
+			"GamepadSafePlus",
+			function()
+				h.flag("gamepadNav", true)
+				h.flag("gamepadSafeBuy", true)
+				gamepad(true)
+				h.UI.open("Plus")
+				h.UIShim.advance(0.5)
+				local selected = game:GetService("GuiService").SelectedObject
+				if selected == nil or selected.Name == "Get" then
+					error(
+						"gamepadSafeBuy: Roblox Plus opens with its buy button ringed (or nothing)",
+						0
+					)
+				end
+			end,
+		},
 	},
 	close = function()
 		gamepad(false)

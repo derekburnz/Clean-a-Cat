@@ -29,6 +29,8 @@
 -- (GiftRevealRules.TICK_*); the stars, name and pill still play behind it. A tap
 -- anywhere on the pop-up skips the animation: straight to the prize with everything in, and the next tap closes. A tap
 -- while the odds list is open does neither.
+-- Switch padRolls (issue 4416): on a controller A does what a tap does (and presses the tick), X opens the odds list
+-- and B goes back from it or taps; the three buttons wear those buttons' pictures (UI/PadRolls).
 -- The white and pink look (issue 2543): cream body, pink band, berry brown outline, no purple. Nothing here buys.
 --
 --   TownGiftRoll.play(reward, left, first)   queues one pop-up; plays now when none is showing
@@ -49,6 +51,7 @@ local TownGiftRules = require(Shared:WaitForChild("TownGiftRules"))
 local Comfort = require(script.Parent:WaitForChild("Comfort"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
+local PadRolls = require(script.Parent:WaitForChild("PadRolls"))
 local Pop = require(script.Parent.Parent:WaitForChild("Effects"):WaitForChild("Pop"))
 local Portraits = require(script.Parent:WaitForChild("Portraits"))
 
@@ -88,6 +91,7 @@ local TWINKLES = { Vector2.new(-104, -52), Vector2.new(102, -60), Vector2.new(-9
 local DISPLAY_ORDER = 47
 local LAND_FLAG = "giftLand"
 local HURRY = 5 -- (giftLand) times as fast once tapped
+local PAD_KEY = 28 -- design px: (padRolls) a controller button's picture on the pop-up's own buttons
 
 local CREAM = Color3.fromHex("FFF8F3")
 local PINK = Color3.fromHex("FF8FB8")
@@ -195,8 +199,8 @@ local function roundButton(name: string, parent: Instance, side: number, fill: C
 	return button
 end
 
--- The info card over the pop-up: every reward, its picture and chance. Returns the card (hidden).
-local function oddsCard(card: Frame, first: boolean): Frame
+-- The info card over the pop-up: every reward, its picture and chance. Returns the card (hidden) and its X.
+local function oddsCard(card: Frame, first: boolean): (Frame, TextButton)
 	local sheet = frame("Odds", card, UDim2.fromScale(1, 1), UDim2.fromOffset(0, 0), CREAM)
 	sheet.ZIndex = 20
 	sheet.Visible = false
@@ -275,7 +279,7 @@ local function oddsCard(card: Frame, first: boolean): Frame
 		chance.Position = UDim2.new(1, -14, 0, 0)
 		chance.Size = UDim2.new(0, 90, 1, 0)
 	end
-	return sheet
+	return sheet, close
 end
 
 local function tween(
@@ -411,7 +415,7 @@ local function play(
 	info.Position = UDim2.new(1, -14, 0.5, 0)
 	local infoPic = frame("Pic", info, UDim2.fromScale(0.72, 0.72), UDim2.fromScale(0.14, 0.14))
 	Icons.draw(Icons.oddsIcon(), infoPic)
-	local sheet = oddsCard(card, first == true)
+	local sheet, sheetClose = oddsCard(card, first == true)
 	info.Activated:Connect(function()
 		sheet.Visible = true
 	end)
@@ -715,6 +719,7 @@ local function play(
 		jitter = 0
 	end
 	local clock = 0 -- (giftLand) the roll's own clock, stepped per frame
+	local padTap: (() -> ())? = nil -- (padRolls) what a controller's A does now: the roll's tap, then the tick
 
 	local function close()
 		if closed then
@@ -751,21 +756,25 @@ local function play(
 			end
 			return GiftRevealRules.mayClose(reward.rarity, t)
 		end
-		ok.Activated:Connect(function()
-			if mayClose(true) then
+		local function tap(onTick: boolean)
+			if mayClose(onTick) then
 				close()
+			elseif early and not onTick then
+				skipped = true
 			end
+		end
+		ok.Activated:Connect(function()
+			tap(true)
 		end)
 		dim.Activated:Connect(function()
 			if early and sheet.Visible then
 				return -- the odds list is being read
 			end
-			if mayClose(false) then
-				close()
-			elseif early then
-				skipped = true
-			end
+			tap(false)
 		end)
+		padTap = function()
+			tap(ok.Visible)
+		end
 		if pose ~= nil then
 			drawFancy(
 				if pose == "lift"
@@ -835,6 +844,7 @@ local function play(
 		end
 		ok.Activated:Connect(close)
 		dim.Activated:Connect(close)
+		padTap = close
 		if pose ~= nil then
 			sheet.Visible = pose == "odds"
 			return
@@ -882,6 +892,32 @@ local function play(
 		end)
 	end
 
+	if PadRolls.showing() then
+		PadRolls.badge(Enum.KeyCode.ButtonA, ok, PAD_KEY)
+		PadRolls.badge(Enum.KeyCode.ButtonX, info, PAD_KEY)
+		PadRolls.badge(Enum.KeyCode.ButtonB, sheetClose, PAD_KEY)
+	end
+	local function padPress(open: boolean)
+		if closed then
+			return
+		elseif sheet.Visible or open then
+			sheet.Visible = open and not sheet.Visible -- the odds list: X opens it, any of the three goes back
+		elseif padTap then
+			padTap()
+		end
+	end
+	PadRolls.hold(screen, {
+		[Enum.KeyCode.ButtonA] = function()
+			padPress(false)
+		end,
+		[Enum.KeyCode.ButtonB] = function()
+			padPress(false)
+		end,
+		[Enum.KeyCode.ButtonX] = function()
+			padPress(true)
+		end,
+	})
+
 	if pose == nil then
 		tween(scale, 0.25, { Scale = fitScale }, Enum.EasingStyle.Back)
 	else
@@ -894,7 +930,7 @@ local function play(
 		landed()
 	else
 		place(startAt)
-		dim.Activated:Connect(function()
+		local function tapRoll()
 			if revealed then
 				return
 			elseif not early then
@@ -907,7 +943,9 @@ local function play(
 				end
 				showReveal()
 			end
-		end)
+		end
+		dim.Activated:Connect(tapRoll)
+		padTap = tapRoll
 		stepping = RunService.RenderStepped:Connect(function(dt: number)
 			if smooth then
 				-- (giftLand) the pet roll's curve straight onto the prize; a tap runs the clock fast, never jumps it

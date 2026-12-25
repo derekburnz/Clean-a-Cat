@@ -215,6 +215,8 @@ function PlusCard.build(root: Instance): Frame
 	footList.HorizontalAlignment = Enum.HorizontalAlignment.Center
 	footList.Parent = foot
 	local get = Window.button("Get", PlusRules.GET, foot, GOLD_TOP, GOLD_BOTTOM)
+	-- (gamepadSafeBuy) a subscription costs real money too: never the gamepad's first pick (its words name no Robux)
+	get:SetAttribute("RobuxBuy", true)
 	get.Activated:Connect(function()
 		if member() then
 			return

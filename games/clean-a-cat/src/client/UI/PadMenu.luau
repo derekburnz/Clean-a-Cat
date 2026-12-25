@@ -14,6 +14,10 @@
 -- keeps its backslash); and a ring outside the quick menu moves onto it, where a second press lets go.
 -- (switch padClaim, issue 4379) while a finished quest waits for its Claim the press rings the goal card first and the
 -- next one goes on to the menu; the guide under the menu waits, as the picture is on the Claim (HUD/QuestTracker).
+-- (switch padGiveUp, issue 4418) in a wash the quick menu is away and the press rings Give up (HUD/GiveUpButton), which
+-- wears the picture itself; a second press lets go.
+-- (switch padLetGo, issue 4421) while a HUD button is ringed the stick moves the ring and not the player, and B did
+-- nothing: B lets go too, where the select button works. The recap's Claim keeps its ring, as it is the only way on.
 -- Mouse and touch never see it, and with the switch off the select button is Roblox's own as before. Client only.
 --
 --   PadMenu.start(playerGui, windowOpen)   windowOpen(): a window shows now (UI/GamepadNav)
@@ -28,6 +32,7 @@ local UserInputService = game:GetService("UserInputService")
 local LiveFlags = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LiveFlags"))
 
 local Comfort = require(script.Parent:WaitForChild("Comfort"))
+local GiveUpButton = require(script.Parent:WaitForChild("HUD"):WaitForChild("GiveUpButton"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
 local PadKey = require(script.Parent:WaitForChild("PadKey"))
 local QuestTracker = require(script.Parent:WaitForChild("HUD"):WaitForChild("QuestTracker"))
@@ -39,6 +44,8 @@ PadMenu.FLAG = "padMenu"
 PadMenu.CLEAR_FLAG = "padClear"
 PadMenu.KEY = Enum.KeyCode.ButtonSelect
 PadMenu.ACTION = "CleanACat_PadMenu"
+PadMenu.LET_GO_FLAG = "padLetGo"
+PadMenu.LET_GO_ACTION = "CleanACat_PadLetGo"
 PadMenu.WORD = "Menu"
 PadMenu.KEY_SIZE = 30 -- design px
 PadMenu.TEXT = 22 -- design px
@@ -47,6 +54,8 @@ PadMenu.GAP = 6 -- real px between the quick menu and the guide under it
 PadMenu.ORDER = { "Shop", "Build", "Pets", "Helpers", "Quests", "Daily", "Settings" }
 -- ContextActionService.High is 2000: ahead of Roblox's own use of the select button
 PadMenu.PRIORITY = Enum.ContextActionPriority.High.Value + 5
+-- under Suds's bubble (High + 5) and an open window (High + 10): their B comes first
+PadMenu.LET_GO_PRIORITY = Enum.ContextActionPriority.High.Value + 2
 
 local layer: ScreenGui? = nil
 local guide: Frame? = nil
@@ -98,6 +107,11 @@ end
 
 function PadMenu.press(): boolean
 	local at = GuiService.SelectedObject
+	local giveUp = GiveUpButton.padTap()
+	if giveUp ~= nil then
+		GuiService.SelectedObject = if at == giveUp then nil else giveUp
+		return true
+	end
 	local claim = QuestTracker.claimTap()
 	if claim ~= nil and at == nil then
 		GuiService.SelectedObject = claim
@@ -126,6 +140,24 @@ local function press(
 	return if PadMenu.press() then Enum.ContextActionResult.Sink else Enum.ContextActionResult.Pass
 end
 
+local function letGo(
+	_action: string,
+	state: Enum.UserInputState,
+	_input: InputObject
+): Enum.ContextActionResult
+	local at = GuiService.SelectedObject
+	if
+		state ~= Enum.UserInputState.Begin
+		or at == nil
+		or not LiveFlags.isOn(PadMenu.LET_GO_FLAG)
+		or at:FindFirstAncestor("Recap") ~= nil
+	then
+		return Enum.ContextActionResult.Pass
+	end
+	GuiService.SelectedObject = nil
+	return Enum.ContextActionResult.Sink
+end
+
 -- (padClear) Roblox's own pick on the select button: off while `ours` is true, else as it was
 local function ownPick(ours: boolean)
 	if ours and autoWas == nil then
@@ -150,7 +182,15 @@ local function bind(want: boolean)
 			PadMenu.PRIORITY,
 			PadMenu.KEY
 		)
+		ContextActionService:BindActionAtPriority(
+			PadMenu.LET_GO_ACTION,
+			letGo,
+			false,
+			PadMenu.LET_GO_PRIORITY,
+			Enum.KeyCode.ButtonB
+		)
 	else
+		ContextActionService:UnbindAction(PadMenu.LET_GO_ACTION)
 		ContextActionService:UnbindAction(PadMenu.ACTION)
 	end
 end
@@ -175,14 +215,15 @@ function PadMenu.sync()
 	local pad = wanted()
 	padSeen = padSeen or pad
 	local clear = LiveFlags.isOn(PadMenu.CLEAR_FLAG) and LiveFlags.isOn(PadMenu.FLAG)
+	local giveUp = GiveUpButton.padTap() ~= nil
 	local reach = (pad or clear)
 		and not isWindowOpen()
-		and not SideButtons.isAside()
-		and PadMenu.first() ~= nil
+		and (giveUp or (not SideButtons.isAside() and PadMenu.first() ~= nil))
 	bind(reach)
 	ownPick(reach and clear and (padSeen or UserInputService.GamepadEnabled))
 	local show = reach
 		and pad
+		and not giveUp
 		and GuiService.SelectedObject == nil
 		and row ~= nil
 		and QuestTracker.claimTap() == nil
@@ -245,6 +286,7 @@ function PadMenu.start(playerGui: PlayerGui, windowOpen: () -> boolean)
 	UserInputService:GetPropertyChangedSignal("GamepadEnabled"):Connect(PadMenu.sync)
 	SideButtons.onChanged(PadMenu.sync)
 	QuestTracker.onClaimWaits(PadMenu.sync)
+	GiveUpButton.onChanged(PadMenu.sync)
 	box:GetPropertyChangedSignal("AbsoluteSize"):Connect(PadMenu.sync)
 	PadMenu.sync()
 end

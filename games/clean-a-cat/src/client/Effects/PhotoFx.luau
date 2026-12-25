@@ -534,12 +534,16 @@ function PhotoFx.start(isOn: () -> boolean)
 	end
 	started = true
 	local Comfort = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("Comfort")) :: any
+	local LiveFlags = require(
+		game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("LiveFlags")
+	)
 	UserInputService.InputBegan:Connect(function(input: InputObject)
 		local kind = input.UserInputType
 		if
 			kind == Enum.UserInputType.MouseButton1
 			or kind == Enum.UserInputType.Touch
 			or input.KeyCode == Enum.KeyCode.ButtonA
+			or (input.KeyCode == Enum.KeyCode.ButtonR2 and LiveFlags.isOn("padGiveUp")) -- the trigger takes it too
 		then
 			pressedAt = os.clock()
 		end

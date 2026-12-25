@@ -12,6 +12,7 @@
 --                                        that follows it shows the pet at once, with no second crate opening
 -- (crateFlow, issue 3741; CrateFlowRules) with the switch on, the roll starts smooth from still once its strip has
 -- drawn, ticks as cards pass the marker, lands bigger for a rarer pet and fades out into the pet card.
+-- (padRolls, issue 4416) on a controller A and B skip it too, and the hint wears A's picture (UI/PadRolls).
 local ContentProvider = game:GetService("ContentProvider")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -28,6 +29,8 @@ local SceneSkips = require(Shared:WaitForChild("SceneSkips"))
 local Comfort = require(script.Parent:WaitForChild("Comfort"))
 local DeviceWords = require(script.Parent:WaitForChild("DeviceWords"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
+local PadKey = require(script.Parent:WaitForChild("PadKey"))
+local PadRolls = require(script.Parent:WaitForChild("PadRolls"))
 local Portraits = require(script.Parent:WaitForChild("Portraits"))
 
 local PetRoll = {}
@@ -37,6 +40,7 @@ local GAP = 12
 local BAND_H = 190
 local HOLD = 0.9 -- seconds the won card stays big before the reveal
 local DIM = 0.4
+local PAD_KEY = 28 -- design px: (padRolls) the button's picture beside "Press to skip"
 
 local playing = false
 local landedAt = -math.huge -- (crateFlow) os.clock() of the last landing
@@ -193,6 +197,7 @@ function PetRoll.play(strip: { string }, canSkip: boolean, done: () -> (), headi
 
 	local skip: TextButton? = nil
 	local skipHint: TextLabel? = nil
+	local skipKey: Frame? = nil -- (padRolls)
 	if canSkip then
 		local button = Instance.new("TextButton")
 		button.Name = "Skip"
@@ -217,6 +222,18 @@ function PetRoll.play(strip: { string }, canSkip: boolean, done: () -> (), headi
 		hint.Parent = gui
 		skip = button
 		skipHint = hint
+		if PadRolls.showing() then
+			-- (padRolls) the button that skips, left of the words; it goes with them
+			local key = PadKey.new(Enum.KeyCode.ButtonA, math.round(PAD_KEY * scale), "PadKey")
+			key.AnchorPoint = Vector2.new(1, 0.5)
+			key.Parent = hint
+			skipKey = key
+			local function beside()
+				key.Position = UDim2.new(0.5, -hint.TextBounds.X / 2 - 8 * scale, 0.5, 0)
+			end
+			hint:GetPropertyChangedSignal("TextBounds"):Connect(beside)
+			beside()
+		end
 	end
 
 	-- (crateFlow) the band's words and cards seen (0) to gone (1), for the grow in and the fade out
@@ -250,6 +267,10 @@ function PetRoll.play(strip: { string }, canSkip: boolean, done: () -> (), headi
 			hint.TextTransparency = k
 			hint.TextStrokeTransparency = 0.4 + 0.6 * k
 		end
+		local key = skipKey
+		if key then
+			key.Visible = k < 0.5
+		end
 	end
 
 	-- where the row sits so card `at` (a float) is in the middle of the band
@@ -262,13 +283,20 @@ function PetRoll.play(strip: { string }, canSkip: boolean, done: () -> (), headi
 	local to = RollRules.LAND
 	local started = os.clock()
 	local skipped = Comfort.reducedMotion()
+	local letGoPad: (() -> ())? = nil
 	if skip then
-		skip.Activated:Connect(function()
+		local function press()
 			if not skipped then
 				SceneSkips.skipped:Fire("crate_roll", os.clock() - started, 0) -- (sceneSkip, issue 1398)
 			end
 			skipped = true
-		end)
+		end
+		skip.Activated:Connect(press)
+		-- (padRolls) nothing rings the clear button over the screen, so a controller's A and B press it here
+		letGoPad = PadRolls.hold(screen, {
+			[Enum.KeyCode.ButtonA] = press,
+			[Enum.KeyCode.ButtonB] = press,
+		})
 	end
 	local finished = false
 	local function finish()
@@ -276,6 +304,9 @@ function PetRoll.play(strip: { string }, canSkip: boolean, done: () -> (), headi
 			return
 		end
 		finished = true
+		if letGoPad then
+			letGoPad() -- the pet's card has its own A and B (UI/RewardPop)
+		end
 		-- (issue 1812) the roll has landed: nothing is left to skip, and the card's own "Tap to close" sits in the
 		-- same place, so the two never show at once
 		if skipHint then

@@ -30,6 +30,7 @@ local Icons =
 	require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("Kit"))
 local LiveFlags = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LiveFlags"))
+local PadKey = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("PadKey"))
 local PawLess = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("PawLess"))
 local PillLayout = require(script.Parent.Parent:WaitForChild("Spa"):WaitForChild("PillLayout"))
 local PromptIconRules =
@@ -174,6 +175,17 @@ local function show(prompt: ProximityPrompt, input: Enum.ProximityPromptInputTyp
 		return
 	end
 	local key = keyText(prompt, input)
+	-- (padNames, issue 4417) on a gamepad the chip is the button's picture for the controller in the player's hands
+	local padChip: Frame? = nil
+	if
+		key
+		and input == Enum.ProximityPromptInputType.Gamepad
+		and LiveFlags.isOn(PadKey.NAMES_FLAG)
+		and PadKey.letter(prompt.GamepadKeyCode) ~= ""
+	then
+		padChip = PadKey.new(prompt.GamepadKeyCode, KEY, "Key")
+	end
+	local keyWide = if padChip then padChip.Size.X.Offset else KEY
 	-- (takePill) the take pill is a little smaller (words and sides; the height stays the 44 px tap) with a hand
 	-- picture in front, so it reads as "take" without words (Review-QA on 1582, Derek's images rule)
 	local take = prompt:GetAttribute(TAKE_ATTRIBUTE) == true and LiveFlags.isOn(TAKE_FLAG)
@@ -192,7 +204,7 @@ local function show(prompt: ProximityPrompt, input: Enum.ProximityPromptInputTyp
 		TextService:GetTextSize(prompt.ActionText, textSize, Kit.FONT, Vector2.new(1000, HEIGHT))
 	local width = side * 2
 		+ math.ceil(words.X)
-		+ (if key then KEY + GAP else 0)
+		+ (if key then keyWide + GAP else 0)
 		+ (if take then TAKE_HAND + TAKE_GAP else 0)
 		+ (if icon then TAKE_HAND + 4 + GAP else 0)
 		+ (if take and LiveFlags.isOn(THEME_FLAG) then 4 else 0) -- (takeTheme) the badge is 4 px wider than the hand
@@ -247,7 +259,10 @@ local function show(prompt: ProximityPrompt, input: Enum.ProximityPromptInputTyp
 	list.SortOrder = Enum.SortOrder.LayoutOrder
 	list.Padding = UDim.new(0, GAP)
 	list.Parent = pill
-	if key then
+	if padChip then
+		padChip.LayoutOrder = 1
+		padChip.Parent = pill
+	elseif key then
 		local chip = Instance.new("TextLabel")
 		chip.Name = "Key"
 		chip.LayoutOrder = 1

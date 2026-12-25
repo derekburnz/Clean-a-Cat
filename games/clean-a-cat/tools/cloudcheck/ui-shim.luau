@@ -2078,9 +2078,65 @@ function methods.IsFocused()
 end
 function methods.CaptureFocus() end
 function methods.ReleaseFocus() end
-function methods.BindAction() end
-function methods.BindActionAtPriority() end
-function methods.UnbindAction() end
+-- ContextActionService keeps its bindings so a scene can press a controller button (UIShim.padPress): the highest
+-- priority first, the newest of equals first, until one does not pass it on. No scene presses anything by itself.
+local actions = {}
+local actionTurn = 0
+local function bindAction(name, press, priority, keys)
+	actionTurn += 1
+	actions[name] = { press = press, priority = priority, turn = actionTurn, keys = keys, name = name }
+end
+function methods.BindAction(_, name, press, _touch, ...)
+	bindAction(name, press, 2000, { ... })
+end
+function methods.BindActionAtPriority(_, name, press, _touch, priority, ...)
+	bindAction(name, press, priority, { ... })
+end
+function methods.UnbindAction(_, name)
+	actions[name] = nil
+end
+-- Presses and lets go of `key`; the name of the action that took it, nil when none did.
+function UIShim.padPress(key)
+	local mine = {}
+	for _, action in actions do
+		if table.find(action.keys, key) then
+			table.insert(mine, action)
+		end
+	end
+	table.sort(mine, function(a, b)
+		if a.priority ~= b.priority then
+			return a.priority > b.priority
+		end
+		return a.turn > b.turn
+	end)
+	local input = {
+		KeyCode = key,
+		UserInputType = Enum.UserInputType.Gamepad1,
+		UserInputState = Enum.UserInputState.Begin,
+	}
+	for _, action in mine do
+		if action.press(action.name, Enum.UserInputState.Begin, input) ~= Enum.ContextActionResult.Pass then
+			input.UserInputState = Enum.UserInputState.End
+			action.press(action.name, Enum.UserInputState.End, input)
+			return action.name
+		end
+	end
+	return nil
+end
+-- "ps" makes the controller in hand a PlayStation one for UserInputService:GetStringForKeyCode, nil an Xbox one
+local padFamily = nil
+local PS_NAMES = {
+	ButtonA = "ButtonCross",
+	ButtonB = "ButtonCircle",
+	ButtonX = "ButtonSquare",
+	ButtonY = "ButtonTriangle",
+}
+function UIShim.setPad(family)
+	padFamily = family
+end
+function methods.GetStringForKeyCode(_, key)
+	return if padFamily == "ps" then PS_NAMES[key.Name] or key.Name else key.Name
+end
 function methods.SetTitle() end
 function methods.SetImage() end
 function methods.SetPosition() end
@@ -2235,6 +2291,7 @@ local OWNERS = {
 	BindAction = { "ContextActionService" },
 	BindActionAtPriority = { "ContextActionService" },
 	UnbindAction = { "ContextActionService" },
+	GetStringForKeyCode = { "UserInputService" },
 	SetTitle = { "ContextActionService" },
 	SetImage = { "ContextActionService" },
 	SetPosition = { "ContextActionService" },

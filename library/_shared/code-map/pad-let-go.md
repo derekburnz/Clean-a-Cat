@@ -1,0 +1,1 @@
+- B lets go of the HUD's ring, and Drop is quiet behind a menu (switch `padLetGo`, issue 4421): `src/client/UI/PadMenu.luau` (`letGo`), `src/client/UI/HUD/DropButton.luau`; gate scenes `tools/cloudcheck/uigate-scenes/PadLetGo.luau`.

@@ -1,0 +1,1 @@
+- `padLetGo` (issue 4421): on a controller B lets go of a ring on the HUD, so the stick walks again; Drop answers Y (Q on a keyboard) only while no menu is open. Needs `padMenu`. Client only, no upload or remote; touch sees no change. Check on dev with a controller. First session change: goes on with the next live push on Derek's word.
