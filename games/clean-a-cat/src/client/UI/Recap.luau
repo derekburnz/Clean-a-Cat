@@ -1584,6 +1584,10 @@ local function redraw()
 	p.rarityChip.BackgroundColor3 = Kit.RARITY[recap.rarity] or Kit.RARITY.Common
 	Kit.rim(p.rarityChip, recap.rarity, Kit.INK)
 	p.rarityText.TextSize = Kit.pillText(s.chipText, s.chip, 3)
+	local held = select(2, Kit.screenScale()) == true
+	if held then
+		Kit.keepSmall(p.rarityText, s.chipText) -- (bigTextTrue, issue 4512) a phone's tags are lower than the text floor
+	end
 	p.rarityText.Text = recap.rarity
 	-- (recapMiddle) at the largest text size on the shortest phone a chip's word stood half a px over its round end
 	for _, tag in { p.rarityChip, p.newChip } do
@@ -1598,6 +1602,9 @@ local function redraw()
 	p.chipRow.Visible = not recap.mascot
 	p.newChip.Size = UDim2.fromOffset(0, s.chip)
 	p.newText.TextSize = Kit.pillText(s.chipText, s.chip, 3)
+	if held then
+		Kit.keepSmall(p.newText, s.chipText)
+	end
 	drawStars(
 		p.stars,
 		recap.stars,
