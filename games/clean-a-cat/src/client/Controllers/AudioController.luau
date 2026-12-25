@@ -276,7 +276,7 @@ end
 function AudioController.Init(controllers: { [string]: any })
 	Audio.start()
 	local settings = controllers.SettingsController
-	if settings and type(settings.onLoaded) == "function" then
+	if settings then
 		settings.onLoaded(function()
 			settingsIn = true
 		end)
