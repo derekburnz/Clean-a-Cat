@@ -1,0 +1,1 @@
+- `askAfter3` (issue 4577): Suds never asks about notifications in the first 3 minutes of a visit (`eventAsk` asked from 1:00), nor in the 30 s after the Join group tile first shows. Needs nothing. May go live with the next live push, on Derek's words of 2026-12-25; the off switch puts back each ask's own time.
