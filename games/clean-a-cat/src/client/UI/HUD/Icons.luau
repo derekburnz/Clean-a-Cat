@@ -1085,6 +1085,12 @@ local function starterPicture(name: string): string
 	return StarterViewRules.picture(name, LiveFlags.isOn(StarterViewRules.PLAIN_FLAG))
 end
 
+-- (crateNow, issue 4617) the plain crate's picture as it is now: the Bubble Crate's
+local function crateNow(name: string): string
+	local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
+	return require(Shared:WaitForChild("CrateRules")).drawn(name)
+end
+
 -- (inviteTop, issue 3290; Derek 2026-12-16: "a simple 2 person outline like most roblox games use") the invite
 -- button's picture: two people side by side as plain white outlines, a round head over round shoulders each, the
 -- second one smaller. Drawn in code (no upload, so no image gate) from round frames with a UIStroke and nothing
@@ -1237,6 +1243,9 @@ function Icons.draw(name: string, parent: GuiObject, faded: boolean?): GuiObject
 		name = "ShopCatPass" -- (passBanner, issue 3376) Derek: the white cat-eared ticket for the CatPass everywhere
 	end
 	name = starterPicture(name)
+	if name == "Crate" then
+		name = crateNow(name)
+	end
 	if name == PLUS_MARK then
 		return drawPlus(parent, fade)
 	end

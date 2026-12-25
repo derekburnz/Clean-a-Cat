@@ -24,7 +24,10 @@
 --                                 sun sets on the way out to town and rises on the way back in
 --   Sky.SLOW_FADE_SECONDS         how long a change of look takes with skySlow on (issue 3605), skyFade on or off
 --   Sky.setSlow(on)               with on, a change between looks fades over SLOW_FADE_SECONDS (EffectsController)
---   Sky.clockTarget(from, to)     pure: the ClockTime to ease to so the clock only runs forward (may be over 24)
+--   Sky.setStill(on)              with on (switch starsStill, issue 4581), a fade hides the stars and moon while the
+--                                 clock runs and brings them out once it stands still (EffectsController)
+--   Sky.clockTarget(from, to)     pure: the ClockTime to ease to, 0 to 24: forward from day to midnight and on to day,
+--                                 back the short way when a fade is turned round halfway
 --   Sky.revert()                  puts back what apply changed and removes what it added
 --   Sky.setNight(on)              asks for the night look (on) or not; TownSky calls it as the player steps out of or
 --                                 into a spa, and the day look (if skyDraft is on) comes back by itself
@@ -239,20 +242,29 @@ local nightWanted = false -- TownSky says the player is outside a spa with townS
 local softWanted = false -- the softLight switch
 local fadeWanted = false -- the skyFade switch
 local slowWanted = false -- the skySlow switch (issue 3605)
+local stillWanted = false -- the starsStill switch (issue 4581)
 local lockWanted: string? = nil -- camera mode's Time of day lock (issue 2793): "day", "dusk" or "night"
 local targets: { [string]: Instance } = {} -- the instance each group of a look was set on, while applied
 local tweens: { Tween } = {} -- the fade running, if any
+local starsTask: thread? = nil -- waits for the clock to stand still before the stars come out (starsStill)
 
 local function stopFade()
+	if starsTask then
+		task.cancel(starsTask)
+		starsTask = nil
+	end
 	for _, tween in tweens do
 		tween:Cancel()
 	end
 	table.clear(tweens)
 end
 
+-- Never past 24: Roblox stops the clock at 0 there, so a fade aimed at 38.5 left the spa in the dark (issue 4648).
 function Sky.clockTarget(from: number, to: number): number
-	local now = from % 24
-	return if to < now then to + 24 else to
+	if to == 0 and from % 24 >= 12 then
+		return 24
+	end
+	return to
 end
 
 local function set(target: Instance, values: { [string]: any }, remember: boolean)
@@ -289,6 +301,27 @@ local function useOrMake(parent: Instance, className: string, values: { [string]
 	return created
 end
 
+-- Stars turn with the clock, and a fade runs it for hours, so they raced over the sky at any fade length. With
+-- starsStill on they (and the moon) are gone while it runs, then come out once and stay put.
+local function starsOut(sky: Instance, goal: { [string]: any }, seconds: number)
+	starsTask = task.delay(seconds, function()
+		starsTask = nil
+		local target = sky :: any
+		target.StarCount = goal.StarCount
+		local moon = TweenService:Create(
+			sky,
+			TweenInfo.new(
+				SkyFadeRules.MOON_SECONDS,
+				Enum.EasingStyle.Sine,
+				Enum.EasingDirection.Out
+			),
+			{ MoonAngularSize = goal.MoonAngularSize }
+		)
+		table.insert(tweens, moon)
+		moon:Play()
+	end)
+end
+
 -- Eases every number and colour of `look` from what shows now; anything else (a switch like CelestialBodiesShown)
 -- is set at once. Only on the instances the first apply set, so revert still puts back the world's own values.
 local function fadeTo(look: any)
@@ -312,6 +345,14 @@ local function fadeTo(look: any)
 					(target :: any)[name] = value
 				end)
 			end
+		end
+		if group == "sky" and stillWanted then
+			local during, after = SkyFadeRules.splitSky(goal)
+			for name, value in SkyFadeRules.HIDDEN do
+				(target :: any)[name] = value
+			end
+			goal = during
+			starsOut(target, after, seconds)
 		end
 		if group == "lighting" and type(goal.ClockTime) == "number" then
 			Lighting.ClockTime = Lighting.ClockTime % 24 -- a fade that ended on 24 starts the next from 0
@@ -430,6 +471,10 @@ end
 
 function Sky.setSlow(on: boolean)
 	slowWanted = on
+end
+
+function Sky.setStill(on: boolean)
+	stillWanted = on
 end
 
 function Sky.watch(flagAttribute: string)

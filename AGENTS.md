@@ -2,6 +2,8 @@
 
 This page only routes. `CLAUDE.md` holds the studio rules and is already loaded. Every path is from the repo root.
 
+**New Claude plan or project, and the old one has stopped?** Read [library/coordinator/handoff.md](library/coordinator/handoff.md) first: what is in flight, what goes live next, what to connect.
+
 ## Read in this order, and nothing else
 1. `library/_shared/rules.md`: how a thread works, from claim to end report.
 2. Your area's `CONTEXT.md`, from the table below. It names the skills, tools and files for each kind of work.

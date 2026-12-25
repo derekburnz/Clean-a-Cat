@@ -371,6 +371,7 @@ function Telemetry.returnedDay2(player: Player, longBuildRunning: boolean)
 	if
 		not TelemetryRules.inFunnel(save.funnel, 2, save.playSeconds)
 		and save.funnel[`{TelemetryRules.ONBOARDING_V3}:1`] ~= true
+		and save.funnel["onboarding_v4:1"] ~= true -- (onboardingV4) OnboardingV4Rules.FUNNEL
 	then
 		return
 	end

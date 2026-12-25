@@ -20,6 +20,8 @@
 --
 -- (switch tagLevel, issue 3911) every card and tag hangs in one row, whatever its counter place (rowOf, fitBars).
 --
+-- (switch tagOneSize, issue 4586) every card and tag is one px size, near or far (oneSize below).
+--
 -- (switch tagInside, issue 3875) the face tags show only while the player is under their own spa's roof (outside below).
 --
 -- A card goes when its cat leaves the counter (packed back into the carrier, taken, or the figure goes) or the switch
@@ -62,6 +64,7 @@ type Shown = {
 	slim: boolean,
 	ring: boolean, -- (rarityRing) the tag is the face in its ring alone
 	scale: number, -- (tagAlways) the tag's size now, by the camera's distance; 1 with the switch off
+	barTall: number?, -- (tagOneSize) the heart bar's height in px; nil with the switch off
 	figure: Model,
 	connections: { RBXScriptConnection },
 }
@@ -185,7 +188,11 @@ local function tagFor(cat: Model, figure: Model, adornee: BasePart): RarityTag.T
 		RarityMarkRules.ring(LiveFlags.isOn),
 		RarityMarkRules.always(LiveFlags.isOn)
 	)
-	if RarityMarkRules.pulses(rarity) and not pulsed[cat] then
+	if
+		RarityMarkRules.pulses(rarity)
+		and not pulsed[cat]
+		and not RarityMarkRules.oneSize(LiveFlags.isOn)
+	then
 		pulsed[cat] = true
 		tag.pulse()
 	end
@@ -225,10 +232,32 @@ local function markTop(cat: Model, entry: Shown)
 		entry.slim,
 		if entry.tag then tagMode else nil,
 		entry.ring,
-		entry.scale
+		entry.scale,
+		entry.barTall
 	)
 	if cat:GetAttribute(RarityMarkRules.OVER_ATTRIBUTE) ~= over then
 		cat:SetAttribute(RarityMarkRules.OVER_ATTRIBUTE, over)
+	end
+end
+
+-- (switch tagOneSize, issue 4586) Every tag and slim bar at the one size this screen's height gives. Nothing is
+-- touched again until the screen itself changes.
+local function oneSize(height: number)
+	local scale = RarityMarkRules.oneScale(height)
+	local bar = CounterCardRules.oneBar(scale)
+	for cat, entry in shown do
+		local barTall = if entry.slim then bar.Y else nil
+		if entry.scale ~= scale or entry.barTall ~= barTall then
+			entry.scale = scale
+			entry.barTall = barTall
+			entry.card.fixed(bar)
+			local tag = entry.tag
+			if tag then
+				tag.scale(scale)
+				tag.place(rowOf(cat), entry.slim, barTall)
+			end
+			markTop(cat, entry)
+		end
 	end
 end
 
@@ -238,6 +267,10 @@ end
 local function sizeTags()
 	local camera = Workspace.CurrentCamera
 	if camera == nil or not RarityMarkRules.always(LiveFlags.isOn) then
+		return
+	end
+	if RarityMarkRules.oneSize(LiveFlags.isOn) then
+		oneSize(camera.ViewportSize.Y)
 		return
 	end
 	local eye = camera.CFrame.Position
@@ -259,7 +292,11 @@ end
 -- narrower rather than over each other (CounterCardRules.slimPx). Measured with the tags, a few times a second.
 local function fitBars()
 	local camera = Workspace.CurrentCamera
-	if camera == nil or not LiveFlags.isOn(CounterCardRules.LEVEL_FLAG) then
+	if
+		camera == nil
+		or not LiveFlags.isOn(CounterCardRules.LEVEL_FLAG)
+		or RarityMarkRules.oneSize(LiveFlags.isOn) -- (tagOneSize) never narrower either
+	then
 		return
 	end
 	local points: { Vector2 } = {}
@@ -319,6 +356,7 @@ local function fitTags()
 	end
 	tagMode = if outside()
 		then "none"
+		elseif RarityMarkRules.oneSize(LiveFlags.isOn) then "full"
 		else RarityMarkRules.mode(
 			RarityMarkRules.room(points),
 			tagMode,
@@ -474,7 +512,7 @@ local function add(cat: Instance, figure: Model)
 	local function placeTag()
 		local tag = entry.tag
 		if tag then
-			tag.place(rowOf(model), slim)
+			tag.place(rowOf(model), slim, entry.barTall)
 		end
 		markTop(model, entry)
 	end
@@ -522,8 +560,8 @@ local function add(cat: Instance, figure: Model)
 	redraw(model)
 	tintMats()
 	fitBars()
+	sizeTags()
 	if entry.tag then
-		sizeTags()
 		fitTags()
 	end
 end
@@ -649,6 +687,7 @@ function CounterCardController.Start()
 		RarityMarkRules.FLAG,
 		RarityMarkRules.RING_FLAG,
 		RarityMarkRules.ALWAYS_FLAG,
+		RarityMarkRules.ONE_FLAG,
 		CounterCrate.CARD_FLAG :: string,
 		STEADY_FLAG,
 	}

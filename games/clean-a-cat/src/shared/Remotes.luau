@@ -188,6 +188,8 @@ Remotes.ClientToServer = {
 	-- Decor Crates (DecorCrateService, behind decorCrates, issue 3582).
 	"OpenDecorCrate", -- ()  1 a second (burst 2); switch on, save loaded, one held: a decor piece the player has not
 	-- built is picked (each the same chance) and built at once, or DecorCrateRules.REFUND coins when all are built
+	"OpenAllCrates", -- ()  1 every 2 seconds; switch crateOpenAll on, save loaded: every crate held is opened, up to
+	-- OpenAllRules.MAX, each as its own open does (OpenAllService, issue 4589)
 	-- Winter Bells (BellService, behind christmasEvent and inside its dates, issue 2051).
 	"ClaimBellGift", -- ()  1 a second: today's booth gift, once a UTC day
 	"BuyBellItem", -- (id: a ChristmasRules item id)  1 a second (burst 3): bells enough and not owned yet
@@ -207,7 +209,11 @@ Remotes.ClientToServer = {
 	-- 2 a second (burst 4); logged once per save (first_move also once per session as playtime_v1's moved), side
 	-- events only in the save's first session; nothing else changes. (issue 2061) Also ("loaded", device: one of
 	-- TelemetryRules.DEVICES), kept for this session's onboarding_v2 fields only, and (step: one of
-	-- TelemetryRules.CLIENT_STEPS_V2) for onboarding_v2, behind onboardingV2
+	-- TelemetryRules.CLIENT_STEPS_V2) for onboarding_v2, behind onboardingV2. (issue 4601) Also ("path_window", window: a
+	-- key of OnboardingV4Rules.WINDOWS) for onboarding_v4, behind onboardingV4
+	-- Shop tabs and taps (ShopTrackService, behind shopTrack, issue 4610).
+	"ReportShop", -- (what: one of ShopTrackRules.WHATS, key: one of ShopTrackRules.TABS or ITEMS, how: one of HOWS)
+	-- 4 a second (burst 12); switch on; logged as shop_visit, shop_tab and shop_tap, nothing else changes
 	-- Build notification (NotifyService, behind longBuildOffer).
 	"ReportOptIn", -- (result: one of NotifyRules.RESULTS)  1 a second; logged as notify_opt_in, nothing else changes
 	-- Invite chip (VisitService, behind inviteChip, issue 1776).
@@ -341,11 +347,14 @@ Remotes.ServerToClient = {
 	"HelperOwner", -- (what: "take" | "back", id: one of WorkerRules.IDS, a: number, kind: string)  "take": that helper
 	-- takes the customer at line place a (as shown) and they go to wait; "back": that helper's wash is done and the cat
 	-- is carried back in a seconds, so its waiting customer takes it home. Owner only (switch helperWait, issue 2893)
-	"CodeResult", -- (ok: boolean?, icon: string?, used: { { code, icon } }, why: string?)  the answer to RedeemCode: true
+	"CodeResult", -- (ok: boolean?, icon: string?, used: { { code, icon, amount?, name? } }, why: string?, got: string?)
+	-- (switch codeRewards: got is what a true answer paid, in words)  the answer to RedeemCode: true
 	-- and the reward's picture, or false (wrong, ended, used and too fast look the same unless switch codeWhy, which
 	-- adds why: one of CodeRules.WHY); nil with the used list alone when the save loads. To that player only (codes)
 	"DecorCrateOpened", -- (piece: a DecorCrateRules piece id or "coins", pool: string)  the Decor Crate the player opened,
 	-- already paid, and the pieces it could give, ids joined by ",", for the roll (decorRoll, issue 4508)
+	"AllCratesOpened", -- (haul: OpenAllRules.Haul)  Open all's summary: the pets, decor and coins that came out, already
+	-- in the save (crateOpenAll, issue 4589)
 	"PetFused", -- (pet: { id, kind, star })  three pets fused into this one, a star higher (switch pets)
 	"Pets", -- (pets: { { id, kind, star, slot? } })  every pet the player owns, after each change (switch pets)
 	"CatStage", -- (catId: number, seq: number, stage: SpaRules.Stage, strokes: number, photoWaiting: boolean)  the server's view

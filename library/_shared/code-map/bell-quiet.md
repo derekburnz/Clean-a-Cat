@@ -1,0 +1,1 @@
+- No bells "+N" pop-up (bellQuiet, issue 4585): `client/UI/HUD/BellPill.luau` (`QUIET_FLAG` in `BellPill.set`), gate scene `tools/cloudcheck/uigate-scenes/BellQuiet.luau`.

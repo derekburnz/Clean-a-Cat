@@ -28,6 +28,7 @@ local PassInfoRules = require(Shared:WaitForChild("PassInfoRules"))
 local Passes = require(Shared:WaitForChild("Passes"))
 local PlainWordsRules = require(Shared:WaitForChild("PlainWordsRules"))
 local SaleRules = require(Shared:WaitForChild("SaleRules"))
+local ShopTrackRules = require(Shared:WaitForChild("ShopTrackRules"))
 local ShopViewRules = require(Shared:WaitForChild("ShopViewRules"))
 local StarterViewRules = require(Shared:WaitForChild("StarterViewRules"))
 local StoreTabRules = require(Shared:WaitForChild("StoreTabRules"))
@@ -220,10 +221,34 @@ local function used(use: string)
 		fn(use)
 	end
 end
+
+-- (shopTrack, issue 4610) who hears which tab shows and what is tapped (ShopWindow.onTrack), and the tab last told
+local track: {
+	listeners: { (what: string, key: string?, how: string?) -> () },
+	tab: string?,
+} =
+	{ listeners = {}, tab = nil }
+
+local function tell(what: string, key: string?, how: string?)
+	for _, fn in track.listeners do
+		fn(what, key, how)
+	end
+end
+
+-- The tab showing, told once it has settled: a window that goes back to the Shop opens it first and picks its tab next.
+local function tellTab()
+	task.defer(function()
+		local p = parts
+		if p and p.window.layer.Visible and track.tab ~= storeTab then
+			track.tab = storeTab
+			tell("tab", storeTab)
+		end
+	end)
+end
 -- (codes) the Codes tab: what is typed, the last answer and the player's used codes (each with its reward's picture)
 local codeText = ""
-local codeAnswer: { ok: boolean, icon: string?, why: string? }? = nil
-local codesUsed: { { code: string, icon: string } } = {}
+local codeAnswer: CodesPage.Answer? = nil
+local codesUsed: { CodesPage.Used } = {}
 local redeemListeners: { (text: string) -> () } = {}
 local CODE_GOOD = Color3.fromHex("2F9A63")
 local CODE_BAD = Color3.fromHex("C8323C")
@@ -471,6 +496,7 @@ local function drawCard(
 		end
 		local key = card.key
 		buy.Activated:Connect(function()
+			tell("tap", key, "buy")
 			for _, listener in buyListeners do
 				task.spawn(listener, key)
 			end
@@ -594,6 +620,7 @@ local function priceButton(
 			onTap()
 			return
 		end
+		tell("tap", key, "buy")
 		for _, listener in buyListeners do
 			task.spawn(listener, key)
 		end
@@ -715,6 +742,7 @@ local function infoDot(card: ShopViewRules.Card, parent: Instance)
 	info.Activated:Connect(function()
 		infoKey = card.key
 		used("info")
+		tell("tap", card.key, "info")
 		redraw()
 	end)
 end
@@ -1115,6 +1143,7 @@ local function asCard(entry: StoreTabRules.Entry): ShopViewRules.Card
 end
 
 local function tellOther(kind: string, key: string)
+	tell("tap", key, ShopTrackRules.howOf(kind, StarterViewRules.BUY_KIND))
 	for _, listener in otherListeners do
 		task.spawn(listener, kind, key)
 	end
@@ -1345,6 +1374,7 @@ local function storeTabButton(tab: StoreTabRules.Tab, parent: Instance, st: Stor
 			storeTab = tab.id
 			infoKey = nil
 			used("tab")
+			tellTab()
 			redraw()
 		end
 	end)
@@ -1419,7 +1449,9 @@ local function drawCodes(scroll: ScrollingFrame, st: Store, width: number)
 			Icons.draw(icon, pic)
 		end
 		local say = words("Says", line, st.name + 2)
-		say.Text = if answer.ok then StoreTabRules.OWNED_WORD else CodesPage.badWords(answer.why)
+		say.Text = if answer.ok
+			then CodesPage.goodWords(answer.got) or StoreTabRules.OWNED_WORD
+			else CodesPage.badWords(answer.why)
 		say.LayoutOrder = 2
 		say.AutomaticSize = Enum.AutomaticSize.X
 		say.Size = UDim2.fromOffset(0, st.name + 12)
@@ -1497,6 +1529,7 @@ local function drawLook(p: Parts, short: boolean, inner: number)
 				storeTab = id
 				infoKey = nil
 				used("tab")
+				tellTab()
 				redraw()
 			end
 		end,
@@ -1740,12 +1773,13 @@ end
 function ShopWindow.setCodes(
 	ok: boolean?,
 	icon: string?,
-	used: { { code: string, icon: string } },
-	why: string?
+	used: { CodesPage.Used },
+	why: string?,
+	got: string? -- (codeRewards) what a true answer paid, in words
 )
 	codesUsed = used
 	if ok ~= nil then
-		codeAnswer = { ok = ok, icon = icon, why = why }
+		codeAnswer = { ok = ok, icon = icon, why = why, got = got }
 		if ok then
 			codeText = ""
 		end
@@ -1767,6 +1801,12 @@ function ShopWindow.onUse(fn: (use: string) -> ())
 	table.insert(useListeners, fn)
 end
 
+-- (shopTrack, issue 4610) fn("tab", id) when a tab shows, fn("tap", item, how) when a card is tapped (how: a
+-- ShopTrackRules.HOWS word) and fn("hidden") when the Shop closes.
+function ShopWindow.onTrack(fn: (what: string, key: string?, how: string?) -> ())
+	table.insert(track.listeners, fn)
+end
+
 -- storeTabs: shows tab `id` (the codes stall opens the store on Codes; the UI gate picks tabs). Unknown ids show
 -- Featured.
 -- (codesWalkUp) the next draw glows tab `id` (the Codes stand opens the Shop on Featured, its Codes tab glowing).
@@ -1783,6 +1823,7 @@ function ShopWindow.showTab(id: string)
 	local p = parts
 	if p and p.window.layer.Visible then
 		redraw()
+		tellTab()
 	end
 end
 
@@ -1801,7 +1842,10 @@ function ShopWindow.build(root: Instance): Frame
 	window.layer:GetPropertyChangedSignal("Visible"):Connect(function()
 		if window.layer.Visible then
 			redraw()
+			tellTab()
 		else
+			track.tab = nil
+			tell("hidden")
 			lastTab = storeTab
 			storeTab = StoreTabRules.FIRST -- (storeTabs) it opens on Featured every time
 			infoKey = nil -- (tapOutClose) a tap on the dim closes it too, so the X is not the only way out
@@ -1825,6 +1869,14 @@ function ShopWindow.build(root: Instance): Frame
 	empty.LayoutOrder = 2
 	empty.FontFace = Kit.BODY_FACE
 	empty.TextColor3 = Kit.INK_SOFT
+
+	-- (shopTrack) the CatPass tab's own two buttons, which UI answers
+	PassSales.onBuy(function()
+		tell("tap", "CatPass", "buy")
+	end)
+	PassSales.onOpen(function()
+		tell("tap", "CatPass", "open")
+	end)
 
 	parts = {
 		window = window,

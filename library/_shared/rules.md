@@ -31,6 +31,8 @@ One short, fresh thread per small issue. The coordinator starts it with a brief 
 1. **Read** the brief, then what `AGENTS.md` lists, and nothing more.
 2. **Claim:** `bash games/clean-a-cat/tools/claim.sh <issue> <area>-task`. If it is already claimed or has an open PR, tell the coordinator in one line and end.
 3. **Build** on the branch your session gives you. Tiny fixes in one area from one issue may share a PR.
+   - **Save as you go** (issue 4556). On work of more than an hour, commit and push the branch at each working step, before its PR exists. Why: a usage limit or a dead machine stops a thread with no warning and takes its unpushed files with it. No PR means no checks run, so this push needs no `prepush.sh`.
+   - Keep one comment on the issue: "Where it stands: branch, done, next". A thread that takes over a cut off issue starts from that line.
 4. **Check and open the PR.** Run `prepush.sh`, which merges the newest main first (section 4). Push, then open the PR ready for review (section 3). Its body has:
    - `Closes #N`, or `Part of #N` when it finishes only part. Write the rest on the issue under Where it stands.
    - The test plan.

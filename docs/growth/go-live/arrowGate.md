@@ -1,0 +1,1 @@
+- `arrowGate` (issue 4607): needs nothing else; goArrow, goAfford and stuckAfford are already on in live. Client only, no remote or save change. May go live with the next push once seen on dev: Go on a goal whose row is locked or whose builder is busy opens Build with no arrow, and the arrow comes once it can be built.

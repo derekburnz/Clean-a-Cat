@@ -35,6 +35,10 @@
 -- carried back (HelperOwner "back"), it curls up in their floor carrier or goes in the one on their arm, and they
 -- walk out happy.
 --
+-- (switch seatApart, issue 4636; WaitAreaRules) No two owners on one place: a place is free by where the others are,
+-- an owner whose cat is on its way back keeps theirs until they have set off, the owners move over when the seats
+-- change, and one who found every place held stands in a second row until a seat is free.
+--
 -- API
 --   OwnerPickup.FLAG
 --   OwnerPickup.expect(place)            the customer at line place `place` is about to hand over their cat
@@ -96,6 +100,7 @@ type Owner = {
 	since: number,
 	index: number,
 	spot: number?, -- (waitLeft) the waiting spot they hold
+	at: Vector3?, -- (seatApart) where that place is, on the floor
 	stop: (() -> ())?, -- (waitLeft) ends the walk they are on
 	arriveAt: number?, -- (waitLeft) os.clock() their walk to the pickup end reaches it
 	carrier: Model?, -- (waitCarrier) their carrier on the floor in front of their seat
@@ -107,7 +112,10 @@ type Owner = {
 local waiting: { Owner } = {}
 -- (helperWait, issue 2900) helpers' customers whose cat is on its way back: off `waiting`, but their seat stays theirs
 -- until they walk off, so no new waiter is put on it meanwhile
+-- (seatApart) every owner who is leaving is here until they are clear of their place, the player's own too
 local handing: { Owner } = {}
+local settling = false -- (seatApart) the loop that keeps the owners on the seats runs
+local SETTLE_SECONDS = 0.5
 local player = Players.LocalPlayer
 
 local function isOn(): boolean
@@ -119,6 +127,32 @@ local function waitArea(): boolean
 	return LiveFlags.isOn(WaitAreaRules.FLAG)
 		and SpaLayout.onPlot(player)
 		and SpaLayout.plotSpot(WaitAreaRules.spotName(1, SpaLayout.inside())) ~= nil
+end
+
+local function apart(): boolean
+	return LiveFlags.isOn(WaitAreaRules.APART_FLAG)
+end
+
+-- (seatApart) `owner` is off `waiting` but still on their place: it stays theirs until letGo.
+local function hold(owner: Owner)
+	if table.find(handing, owner) == nil then
+		table.insert(handing, owner)
+	end
+end
+
+-- `owner` sets off from their place: it is free now, or (seatApart) once they are clear of it.
+local function letGo(owner: Owner)
+	local function free()
+		local held = table.find(handing, owner)
+		if held then
+			table.remove(handing, held)
+		end
+	end
+	if apart() then
+		task.delay(WaitAreaRules.GET_UP, free)
+	else
+		free()
+	end
 end
 
 -- (waitLeft) Do the owners wait in the waiting area rather than stepping aside off the line? The line check asks,
@@ -427,6 +461,10 @@ local function leave(owner: Owner)
 	if at then
 		table.remove(waiting, at)
 		report(owner, 0) -- (helperHandOver) nobody waits for that helper's cat now
+		if apart() then
+			hold(owner)
+			letGo(owner)
+		end
 	end
 	local stop = owner.stop
 	if stop then
@@ -558,6 +596,136 @@ local function walkTo(
 	return stop, seconds
 end
 
+-- (waitCarrier) Once the walk of `seconds` to `stand` is over the owner sets their carrier down there, if they are
+-- still on that walk's place.
+local function setDownAfter(owner: Owner, seconds: number, stand: CFrame)
+	local spot, at, copy = owner.spot, owner.at, owner.copy
+	task.delay(seconds, function()
+		if
+			table.find(waiting, owner)
+			and owner.spot == spot
+			and owner.at == at
+			and copy.Parent ~= nil
+		then
+			setDown(owner, stand)
+		end
+	end)
+end
+
+type Places = { at: { Vector3 }, look: Vector3, seats: { Vector3 } }
+
+-- (seatApart) Every place an owner can wait at now: in front of the seats (or the waiting spots with none built),
+-- beside them, then the second row.
+local function placesNow(): Places
+	local seats, facing = seatPlaces()
+	local inside = SpaLayout.inside()
+	local first = SpaLayout.spot(WaitAreaRules.spotName(1, inside), player)
+	local at: { Vector3 } = {}
+	local look = first.LookVector
+	if facing then
+		look = facing.LookVector
+		at = WaitAreaRules.seatSpots(seats, look, first.Position.Y)
+	else
+		for index = 1, WaitAreaRules.SPOTS do
+			table.insert(at, SpaLayout.spot(WaitAreaRules.spotName(index, inside), player).Position)
+		end
+	end
+	return { at = WaitAreaRules.withRow(at, look), look = look, seats = seats }
+end
+
+-- (seatApart) The places held by every owner but `owner`: where those waiting stand or go, and where those leaving
+-- still are.
+local function heldBy(owner: Owner): { Vector3 }
+	local held: { Vector3 } = {}
+	for _, list in { waiting, handing } do
+		for _, other in list do
+			local at = other.at
+			if other ~= owner and at and other.copy:IsDescendantOf(Workspace) then
+				table.insert(held, at)
+			end
+		end
+	end
+	return held
+end
+
+-- (seatApart) Sends the owner from `from` through `points` to place `spot`: at a seat they sit and set their carrier
+-- down. A carrier already on the floor comes along.
+local function goTo(owner: Owner, spot: number, places: Places, from: CFrame, points: { Vector3 })
+	local stop = owner.stop
+	if stop then
+		stop()
+	end
+	pickUp(owner)
+	local at = places.at[spot]
+	local goal = CFrame.lookAt(at, at + places.look * Vector3.new(1, 0, 1))
+	owner.spot = spot
+	owner.at = at
+	report(owner, spot)
+	owner.copy:SetAttribute(WaitAreaRules.SEAT_ATTRIBUTE, places.seats[spot])
+	local stopWalk, seconds = walkTo(owner.copy, from, points, goal)
+	owner.stop = stopWalk
+	if places.seats[spot] and LiveFlags.isOn(WaitCarrierRules.FLAG) then
+		setDownAfter(owner, seconds, goal)
+	end
+end
+
+-- (seatApart) Puts right who waits where: an owner whose place is gone (the seats changed) goes to the new one, and
+-- one who stands takes a seat that came free.
+local function settle()
+	local places = placesNow()
+	local seats = #places.seats
+	if seats == 0 then
+		return -- none built, or the build is being swapped this moment
+	end
+	local moves: { Owner } = {}
+	for _, owner in waiting do
+		local spot, at = owner.spot, owner.at
+		if spot == nil or at == nil or owner.copy.Parent == nil then
+			continue
+		end
+		local now: Vector3? = places.at[spot]
+		if now == nil or (now - at).Magnitude > 0.1 then
+			owner.at = nil -- their old place holds nobody up
+			table.insert(moves, owner)
+		elseif spot > seats then
+			table.insert(moves, owner)
+		end
+	end
+	for _, owner in moves do
+		local stands = owner.at ~= nil
+		local spot = WaitAreaRules.freePlace(
+			places.at,
+			heldBy(owner),
+			if stands then nil else owner.spot,
+			if stands then seats else nil
+		)
+		if spot == nil then
+			if stands then
+				continue
+			end
+			spot = #places.at
+		end
+		local from = FlatFigures.groundOf(owner.copy) or owner.copy:GetPivot()
+		local to = places.at[spot :: number]
+		goTo(owner, spot :: number, places, from, WaitAreaRules.hop(from.Position, to, places.look))
+	end
+end
+
+-- (seatApart) settle, over and over while anyone waits.
+local function keepSettled()
+	if settling then
+		return
+	end
+	settling = true
+	task.spawn(function()
+		while #waiting > 0 and apart() and waitArea() do
+			settle()
+			task.wait(SETTLE_SECONDS)
+		end
+		settling = false
+	end)
+end
+
 local function arrive(owner: Owner, start: CFrame, copy: Model)
 	copy:PivotTo(start)
 	copy.Parent = folder()
@@ -590,7 +758,18 @@ local function arrive(owner: Owner, start: CFrame, copy: Model)
 		end
 	end
 	owner.index = #waiting
-	if area then
+	if area and apart() then
+		local places = placesNow()
+		local spot = WaitAreaRules.freePlace(places.at, heldBy(owner)) or #places.at
+		goTo(
+			owner,
+			spot,
+			places,
+			start,
+			WaitAreaRules.path(start.Position, start.LookVector, places.at[spot])
+		)
+		keepSettled()
+	elseif area then
 		local taken: { [number]: boolean } = {}
 		for _, other in waiting do
 			if other ~= owner and other.spot then
@@ -623,12 +802,7 @@ local function arrive(owner: Owner, start: CFrame, copy: Model)
 		owner.stop = stopWalk
 		if seatFacing and LiveFlags.isOn(WaitCarrierRules.FLAG) and spot <= #seats then
 			-- (waitCarrier) at their seat they set the carrier down; one beside the seats keeps it on the arm
-			local stand = goal
-			task.delay(seconds, function()
-				if table.find(waiting, owner) and owner.spot == spot and copy.Parent ~= nil then
-					setDown(owner, stand)
-				end
-			end)
+			setDownAfter(owner, seconds, goal)
 		end
 	else
 		stepAside(copy, start, OwnerPickup.asideAt(start, owner.index))
@@ -802,12 +976,14 @@ local function meetAtCarrier(owner: Owner, carrier: Model, cat: Model, kind: str
 		end
 		done = true
 		if owner.copy.Parent == nil or owner.carrier ~= carrier then
+			letGo(owner)
 			return
 		end
 		Effects.burst("bowHearts", pivot.Position + Vector3.new(0, 2.5, 0))
 		seatIn(carrier, owner.kind or kind)
 		local copy = owner.copy
 		task.delay(WaitCarrierRules.CURL_SECONDS, function()
+			letGo(owner)
 			if not copy:IsDescendantOf(Workspace) then
 				return
 			end
@@ -864,11 +1040,18 @@ function OwnerPickup.meet(cat: Model, kind: string?): boolean
 			floorCarrier.Parent ~= nil
 		)
 	then
+		if apart() then
+			hold(owner) -- they sit there until their cat is in the carrier
+		end
 		meetAtCarrier(owner, floorCarrier, cat, kind)
 		return true
 	end
 	local stand = owner.copy:GetPivot()
 	if owner.spot ~= nil and waitArea() then
+		if apart() then
+			hold(owner)
+			letGo(owner)
+		end
 		-- (waitLeft) they come to the entrance for their cat: the cat walks out through the door as it always did
 		local stop = owner.stop
 		if stop then
@@ -938,12 +1121,9 @@ function OwnerPickup.helperBack(id: string, seconds: number, kind: string?)
 	if at then
 		table.remove(waiting, at) -- no other cat comes to them
 	end
-	table.insert(handing, owner) -- their seat stays held until they walk off (issue 2900)
+	hold(owner) -- their seat stays held until they walk off (issue 2900)
 	local function release()
-		local held = table.find(handing, owner)
-		if held then
-			table.remove(handing, held)
-		end
+		letGo(owner)
 	end
 	local wait = if seconds == seconds then math.clamp(seconds, 0, 30) else 0
 	task.delay(wait, function()

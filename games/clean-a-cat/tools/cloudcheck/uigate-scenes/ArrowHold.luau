@@ -6,6 +6,16 @@
 -- light; the ready arrow goes, and never stays behind with no guide that owns it.
 local h = ...
 
+-- (arrowGate, issue 4607) an arrow is shown with its two answers; here the task is always there to do
+local TO_DO = {
+	can = function()
+		return true
+	end,
+	done = function()
+		return false
+	end,
+}
+
 local Players = game:GetService("Players")
 
 local UIShim = h.UIShim
@@ -66,7 +76,7 @@ local function steady(step)
 	if button == nil then
 		error(`ArrowHold scene: no {step} button`, 0)
 	end
-	GuideArrow.point(button, "trip")
+	GuideArrow.point(button, "trip", TO_DO)
 	UIShim.advance(0.6)
 	for look = 1, 5 do
 		GuideController.checkGuide()

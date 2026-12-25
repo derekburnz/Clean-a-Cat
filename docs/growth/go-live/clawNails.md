@@ -1,1 +1,1 @@
-- `clawNails` (issue 3498): waiting claws in the claw step look like real nails (pointed, horn coloured, lit, pink at the root) instead of cream boxes; the yellow next claw is unchanged. Needs `clawPick`. Look only, client only. Live after Derek has clipped claws on dev and says they read as nails.
+- `clawNails` (issue 3498): read by nothing since issue 4598; the nails now come with `clawParts`. Never turn it on in live: servers on 121 or older draw it with `XRayShaded`, the likely cause of the magenta screen on iPhones.

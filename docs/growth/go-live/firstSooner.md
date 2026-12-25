@@ -1,0 +1,1 @@
+- `firstSooner` (issue 4576): needs nothing. First session: a new spa's first customers walk in from its own pavement, so one waits at the counter as the wash of Suds ends. Live once dev shows it on a brand new save.

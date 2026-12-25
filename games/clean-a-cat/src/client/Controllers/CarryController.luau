@@ -125,6 +125,7 @@ local prompt: BasePart? = nil -- the anchor of the current prompt ("Take" at the
 local carried: Model? = nil -- the client-only copy of the cat
 local held: Carry.Handle? = nil
 local trailShown = false -- the floor trail is this controller's (the opening uses it too)
+local trailAt: Vector3? = nil -- where it leads
 local LEAD_FLAG = "doorLead" -- (issue 1227) the trail leads to the cat waiting to be taken, at the door or counter
 -- (issue 1383, Derek 2026-11-30: the tutorial's trail still showed long after it was done) with this switch on, the
 -- trails to the cat to take and to the tub show only until the first session's tutorial ends; the prompts stay
@@ -263,7 +264,7 @@ end
 local function hideTrail()
 	if trailShown then
 		trailShown = false
-		FloorTrail.hide()
+		FloorTrail.hideOwn(trailAt)
 		PickupPointer.hide()
 	end
 end
@@ -923,12 +924,23 @@ local function guiding(): boolean
 	return not (LiveFlags.isOn(FIRST_ONLY_FLAG) and player:GetAttribute(TUTORIAL_DONE) == true)
 end
 
+-- (switch questArrow, issue 4584) Whether the current quest needs a cat, so an arrow may point at one.
+local function questWantsCat(): boolean
+	local rules = require(Shared:WaitForChild("QuestArrowRules"))
+	return rules.wantsCat(function(name: string): unknown
+		return player:GetAttribute(name)
+	end, LiveFlags.isOn)
+end
+
 -- (switch doorLead) While a cat waits to be taken, the floor trail (and with goalArrow its big arrow) leads to it,
 -- with no tap on Suds's "Show me". It goes when the cat is in the player's arms, and the tub's trail takes over.
 local leadToTake: () -> ()
 function leadToTake()
 	if not LiveFlags.isOn(LEAD_FLAG) or where() ~= CarryRules.DOOR or not guiding() then
 		return
+	end
+	if not questWantsCat() then
+		return -- (questArrow) questMoved calls again when the quest changes
 	end
 	local spot, cat = takeSpot()
 	if not satNow(cat) then
@@ -948,13 +960,23 @@ function leadToTake()
 	if trailShown and shown ~= nil and (shown - spot).Magnitude < 0.5 then
 		return -- already leads there
 	end
-	trailShown = true
+	local before = trailAt
+	trailShown, trailAt = true, spot
+	-- (arrowGate) the arrow is for a cat that waits at the door while the quest needs one
+	local why = {
+		can = function(): boolean
+			return guiding() and questWantsCat()
+		end,
+		done = function(): boolean
+			return where() ~= CarryRules.DOOR
+		end,
+	}
 	if pointer then
-		FloorTrail.hide()
-		PickupPointer.show(spot)
+		FloorTrail.hideOwn(before)
+		PickupPointer.show(spot, why)
 	else
 		PickupPointer.hide()
-		FloorTrail.show(spot)
+		FloorTrail.show(spot, why)
 	end
 end
 
@@ -1391,8 +1413,14 @@ end
 function leadToTub()
 	local seat: CFrame = if scrub then scrub.seatSpot() else SpaLayout.tubSpot()
 	if not trailShown and guiding() then
-		trailShown = true
-		FloorTrail.show(SpaLayout.tubSpot().Position)
+		local tub = SpaLayout.tubSpot().Position
+		trailShown, trailAt = true, tub
+		FloorTrail.show(tub, {
+			can = guiding,
+			done = function(): boolean
+				return where() ~= CarryRules.ARMS
+			end,
+		})
 	end
 	-- (switch tubNoPill, issue 2595) the cat goes in by walking up, so the pill is not drawn (PromptController); the
 	-- prompt stays for the walk-up drop's checks and the E key
@@ -1512,7 +1540,7 @@ end
 -- (switch firstPointer, issue 1583) For the first-time pointer (FirstTaskController): where the cat to take is, while
 -- one waits and the player is not already walking up to it; nil otherwise.
 function CarryController.takePoint(): Vector3?
-	if walking or where() ~= CarryRules.DOOR then
+	if walking or where() ~= CarryRules.DOOR or not questWantsCat() then
 		return nil
 	end
 	local spot, cat = takeSpot()
@@ -1656,6 +1684,23 @@ function CarryController.Start()
 		end
 	end
 	player:GetAttributeChangedSignal(TUTORIAL_DONE):Connect(unguide)
+	-- (switch questArrow, issue 4584) the quest moved on or waits for Claim: the arrow at the cat goes at once when the
+	-- quest needs none, and comes when it does
+	local function questMoved()
+		if not LiveFlags.isOn("questArrow") or where() ~= CarryRules.DOOR then
+			return
+		end
+		if questWantsCat() then
+			leadToTake()
+		else
+			hideTrail()
+		end
+	end
+	for _, name in require(Shared:WaitForChild("QuestArrowRules")).ATTRIBUTES do
+		player:GetAttributeChangedSignal(name):Connect(questMoved)
+	end
+	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. "questArrow")
+		:Connect(questMoved)
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. FIRST_ONLY_FLAG)
 		:Connect(unguide)
 	-- (switch helperTubLabel, issue 1335) at a helper tub the carry prompt gives way to that tub's label

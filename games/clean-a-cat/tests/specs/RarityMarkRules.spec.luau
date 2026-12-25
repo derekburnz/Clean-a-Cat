@@ -297,6 +297,64 @@ return function()
 				expect(large.Y > small.Y).to.equal(true)
 			end)
 
+			it(
+				"is one steady size with tagOneSize, apart at the counter on small phones (issue 4586)",
+				function()
+					expect(LiveFlags.OFF_BY_DEFAULT[RarityMarkRules.ONE_FLAG]).to.equal(true)
+					local function only(...: string)
+						local set = { ... }
+						return function(flag: string): boolean
+							return table.find(set, flag) ~= nil
+						end
+					end
+					expect(RarityMarkRules.oneSize(only("tagOneSize"))).to.equal(false)
+					expect(RarityMarkRules.oneSize(only("tagOneSize", "tagAlways"))).to.equal(false)
+					expect(RarityMarkRules.oneSize(only("tagOneSize", "tagAlways", "rarityRing"))).to.equal(
+						true
+					)
+					expect(RarityMarkRules.oneSize(only("tagAlways", "rarityRing"))).to.equal(false)
+					-- every phone gets the same size, a taller screen a bigger one, up to tagBig's size up close
+					for _, height in { 320, 338, 375, 390 } do
+						expect(RarityMarkRules.oneScale(height)).to.equal(RarityMarkRules.ONE_LEAST)
+					end
+					expect(RarityMarkRules.oneScale(nil)).to.equal(RarityMarkRules.ONE_LEAST)
+					expect(RarityMarkRules.oneScale(0 / 0)).to.equal(RarityMarkRules.ONE_LEAST)
+					expect(RarityMarkRules.oneScale(1080)).to.equal(RarityMarkRules.ONE_MOST)
+					expect(RarityMarkRules.oneScale(1080)).to.be.near(
+						RarityMarkRules.scaleAt(0, true),
+						1e-6
+					)
+					expect(
+						RarityMarkRules.ONE_LEAST * RarityMarkRules.FACE >= RarityMarkRules.FACE_MIN
+					).to.equal(true)
+					-- counter places 4.2 studs apart, the camera 22 studs off (Derek's picture), 70 degrees tall: the
+					-- tags and the bars under them stay clear of their neighbours on every screen
+					for _, height in { 338, 375, 390, 820, 1080 } do
+						local scale = RarityMarkRules.oneScale(height)
+						local apart = 4.2 * height / (2 * math.tan(math.rad(35)) * 22)
+						expect(RarityMarkRules.size(true).X * scale < apart).to.equal(true)
+						expect(CounterCardRules.oneBar(scale).X < apart).to.equal(true)
+					end
+					-- the tag rests GAP px over the px bar, and the Take pill over both
+					local bar = CounterCardRules.oneBar(RarityMarkRules.ONE_LEAST)
+					local tall = RarityMarkRules.size(true).Y * RarityMarkRules.ONE_LEAST
+					local up, lift =
+						RarityMarkRules.offset(nil, true, true, RarityMarkRules.ONE_LEAST, bar.Y)
+					expect(up).to.equal(CounterCardRules.SLIM_UP)
+					expect((lift - 0.5) * tall).to.be.near(bar.Y / 2 + RarityMarkRules.GAP, 1e-4)
+					local top = RarityMarkRules.over(
+						nil,
+						true,
+						"full",
+						true,
+						RarityMarkRules.ONE_LEAST,
+						bar.Y
+					)
+					expect(top.X).to.be.near(CounterCardRules.SLIM_UP, 1e-4)
+					expect(top.Y).to.be.near(bar.Y / 2 + tall + 2 * RarityMarkRules.GAP, 1e-3)
+				end
+			)
+
 			it("shows only from inside the spa with tagInside, and only with tagAlways", function()
 				expect(LiveFlags.OFF_BY_DEFAULT[RarityMarkRules.INSIDE_FLAG]).to.equal(true)
 				expect(RarityMarkRules.insideOnly(function(flag: string)

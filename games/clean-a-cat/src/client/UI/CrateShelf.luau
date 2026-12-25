@@ -23,6 +23,10 @@
 --                                   open, the cards' pictures are kept ready to draw
 --   CrateShelf.spot()               (shelfPages) what the yellow arrow points at to open a held pet crate: its card's
 --                                   Open while in view, else the side arrow toward it; nil with none held
+--   CrateShelf.setOpenAll(state)    (crateOpenAll) Open all at the band's right: "off", "ready" or "wait" (tapped)
+--   CrateShelf.onOpenAll(fn)        fn() on its tap
+--   CrateShelf.showHaul(haul)       (crateOpenAll) its summary in the cards' place (UI/CrateHaul) until Nice! or the X;
+--                                   false with the window shut
 -- UI never fires remotes: CrateShelfController does, and the server checks the crate is held and rolls.
 --
 -- (shelfReady, issue 3584; Derek 2026-12-19: "crates menu when opened you can see everything load in quickly but its
@@ -49,7 +53,12 @@
 --
 -- (shelfPages, issue 4290) A row that does not all fit shows whole cards between two side arrows (UI/SidePager) in
 -- place of the scroll bar, and keeps its place when the cards are drawn again.
+--
+-- (crateOpenAll, issue 4589; Derek 2026-12-25: "adding an open all button to the top right of crates so that people can
+-- just skip everything and give them a summary of what they got from it") Open all stands left of the X while the
+-- controller says so. While its summary shows, the cards set meanwhile wait, so the window keeps its frame.
 local ContentProvider = game:GetService("ContentProvider")
+local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TextService = game:GetService("TextService")
@@ -61,11 +70,14 @@ local CrateShelfRules = require(Shared:WaitForChild("CrateShelfRules"))
 local CrateViewRules = require(Shared:WaitForChild("CrateViewRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local MoreBelowRules = require(Shared:WaitForChild("MoreBelowRules"))
+local OpenAllRules = require(Shared:WaitForChild("OpenAllRules"))
 local ShelfPageRules = require(Shared:WaitForChild("ShelfPageRules"))
 
 local Comfort = require(script.Parent:WaitForChild("Comfort"))
+local CrateHaul = require(script.Parent:WaitForChild("CrateHaul"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
+local MenuFrame = require(script.Parent:WaitForChild("MenuFrame"))
 local Motion = require(script.Parent:WaitForChild("Motion"))
 local Portraits = require(script.Parent:WaitForChild("Portraits"))
 local SidePager = require(script.Parent:WaitForChild("SidePager"))
@@ -201,6 +213,13 @@ local pager: SidePager.Pager? = nil -- (shelfPages) the side arrows of the row o
 local cardFrames: { GuiObject } = {} -- the card frames on screen, in the order of `cards`
 local openListeners: { (kind: string) -> () } = {}
 local oddsListeners: { (kind: string) -> () } = {}
+type AllState = "off" | "ready" | "wait"
+local allState: AllState = "off" -- (crateOpenAll)
+local allListeners: { () -> () } = {}
+local haul: OpenAllRules.Haul? = nil -- (crateOpenAll) the summary showing in the cards' place
+local haulCount = 0 -- counts summaries, so each is drawn once
+local haulPopped = 0 -- the last one that popped in
+local heldCards: { CrateShelfRules.Card }? = nil -- the cards set while it shows
 
 local function fire(list: { (kind: string) -> () }, kind: string)
 	for _, fn in list do
@@ -727,6 +746,101 @@ local function fadeInCold()
 	end)
 end
 
+-- (crateOpenAll) Open all in the title band, left of the X: a green pill with the crate and the words, inside a tap as
+-- tall as a thumb needs. Made on the first show; hidden while a summary shows.
+local ALL_RIGHT = 78 -- design px from the card's right edge: the X tucked into the corner, and a gap
+local ALL_INSET = 6 -- design px between the pill and the band's top and bottom
+local function drawOpenAll(s: Sizes, scale: number)
+	local w = window
+	if w == nil then
+		return
+	end
+	local tap = w.band:FindFirstChild("OpenAll") :: TextButton?
+	local shown = allState ~= "off" and haul == nil
+	if tap == nil then
+		if not shown then
+			return
+		end
+		local made = Instance.new("TextButton")
+		made.Name = "OpenAll"
+		made.BackgroundTransparency = 1
+		made.AutoButtonColor = false
+		made.Text = ""
+		made.AnchorPoint = Vector2.new(1, 0.5)
+		made.Position = UDim2.new(1, -ALL_RIGHT, 0.5, 0)
+		made.ZIndex = 2
+		local pill = box("Pill", made)
+		pill.AnchorPoint = Vector2.new(0.5, 0.5)
+		pill.Position = UDim2.fromScale(0.5, 0.5)
+		pill.BackgroundTransparency = 0
+		pill.BackgroundColor3 = Kit.WHITE
+		Kit.corner(pill, UDim.new(0, 14))
+		Kit.stroke(pill, 3)
+		gradient(pill, GREEN_TOP, GREEN_BOTTOM)
+		local row = list(pill, true, 6)
+		row.VerticalAlignment = Enum.VerticalAlignment.Center
+		local pic = box("Pic", pill, 1)
+		Icons.draw(CrateShelfRules.BADGE, pic)
+		outlined("Words", pill).LayoutOrder = 2
+		Motion.press(made)
+		made.Activated:Connect(function()
+			if allState ~= "ready" then
+				return
+			end
+			for _, fn in allListeners do
+				task.spawn(fn)
+			end
+		end)
+		made.Parent = w.band
+		tap = made
+	end
+	local button = tap :: TextButton
+	local changed = button.Visible ~= shown
+	button.Visible = shown
+	if shown then
+		local high = w.band.Size.Y.Offset - 2 * ALL_INSET
+		local size = math.min(s.text + 2, high - 8)
+		local pill = button:FindFirstChild("Pill") :: Frame
+		local pic = pill:FindFirstChild("Pic") :: Frame
+		local label = pill:FindFirstChild("Words") :: TextLabel
+		local side = high - 8
+		-- the room of "Open all" whatever it says, so the pill keeps its size while it waits
+		local wordsW = math.ceil(
+			TextService:GetTextSize(
+				OpenAllRules.WORDS,
+				Kit.drawnSize(size),
+				Kit.FONT,
+				Vector2.new(10000, 1000)
+			).X
+		) + 12
+		label.TextSize = size
+		label.Size = UDim2.fromOffset(wordsW, high)
+		label.Text = if allState == "wait" then "..." else OpenAllRules.WORDS
+		pic.Size = UDim2.fromOffset(side, side)
+		pill.Size = UDim2.fromOffset(side + 6 + wordsW + 16, high)
+		button.Size =
+			UDim2.fromOffset(side + 6 + wordsW + 16, math.max(high, math.ceil(MIN_TAP / scale)))
+	end
+	if changed or shown then
+		MenuFrame.place(w)
+	end
+end
+
+-- (crateOpenAll) The summary goes and the crates come back as they are now.
+local function endHaul()
+	if haul == nil then
+		return
+	end
+	haul = nil
+	local waiting = heldCards
+	heldCards = nil
+	if waiting then
+		CrateShelf.set(waiting)
+	else
+		CrateShelf.refresh()
+	end
+end
+
 -- `ahead` (shelfWhole): draws the cards while the window is still shut, for the open to come.
 local function redraw(ahead: boolean)
 	local w, holder = window, content
@@ -750,8 +864,12 @@ local function redraw(ahead: boolean)
 			tostring(LiveFlags.isOn(MoreBelowRules.FLAG)),
 			tostring(LiveFlags.isOn(ROOM_FLAG)),
 			tostring(LiveFlags.isOn(ShelfPageRules.FLAG)),
+			if haul then `haul{haulCount}` else allState,
 		}, " ")
-		if key == builtKey and holder:FindFirstChild("Shelf", true) ~= nil then
+		if
+			key == builtKey
+			and holder:FindFirstChild(if haul then "Haul" else "Shelf", true) ~= nil
+		then
 			return
 		end
 		builtKey = key
@@ -860,6 +978,29 @@ local function redraw(ahead: boolean)
 		+ s.button
 		+ 5 * s.gap
 		+ 4
+	drawOpenAll(s, scale)
+	local got = haul
+	if got then
+		-- (crateOpenAll) the summary at the cards' own size
+		pager = nil
+		table.clear(cardFrames)
+		local panel, nice = CrateHaul.draw(
+			holder,
+			got,
+			s.width - 2 * s.pad,
+			height + 2 * EDGE + s.bar + 2,
+			w.scale.Scale,
+			endHaul
+		)
+		if haulPopped ~= haulCount then
+			haulPopped = haulCount
+			Motion.popIn(panel)
+			if GuiService.SelectedObject ~= nil then
+				GuiService.SelectedObject = nice -- a controller in use: on Nice!
+			end
+		end
+		return
+	end
 	local scroll = Instance.new("ScrollingFrame")
 	scroll.Name = "Shelf"
 	scroll.BackgroundTransparency = 1
@@ -988,6 +1129,10 @@ function CrateShelf.whenReady(open: () -> ())
 end
 
 function CrateShelf.set(new: { CrateShelfRules.Card })
+	if haul ~= nil then
+		heldCards = new -- (crateOpenAll) they show once the summary goes
+		return
+	end
 	cards = new
 	cardsVersion += 1
 	CrateShelf.refresh()
@@ -1047,6 +1192,28 @@ function CrateShelf.onOpen(fn: (kind: string) -> ())
 	table.insert(openListeners, fn)
 end
 
+function CrateShelf.setOpenAll(state: AllState)
+	if allState ~= state then
+		allState = state
+		CrateShelf.refresh()
+	end
+end
+
+function CrateShelf.onOpenAll(fn: () -> ())
+	table.insert(allListeners, fn)
+end
+
+function CrateShelf.showHaul(new: OpenAllRules.Haul): boolean
+	local w = window
+	if w == nil or not w.layer.Visible then
+		return false
+	end
+	haul = new
+	haulCount += 1
+	CrateShelf.refresh()
+	return true
+end
+
 function CrateShelf.onOdds(fn: (kind: string) -> ())
 	table.insert(oddsListeners, fn)
 end
@@ -1058,6 +1225,9 @@ function CrateShelf.build(root: Instance): Frame
 		w.layer.Visible = false
 	end)
 	w.layer:GetPropertyChangedSignal("Visible"):Connect(function()
+		if not w.layer.Visible then
+			endHaul() -- (crateOpenAll) a reopened window shows the crates
+		end
 		CrateShelf.refresh()
 		if pager then
 			pager.paint()
