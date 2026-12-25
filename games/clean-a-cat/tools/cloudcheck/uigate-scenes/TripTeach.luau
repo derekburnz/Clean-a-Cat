@@ -5,6 +5,16 @@
 -- the board does not hand out that button or shows another page than the lesson expects.
 local h = ...
 
+-- (arrowGate, issue 4607) an arrow is shown with its two answers; here the task is always there to do
+local TO_DO = {
+	can = function()
+		return true
+	end,
+	done = function()
+		return false
+	end,
+}
+
 local UIShim = h.UIShim
 local GuideArrow = UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.GuideArrow")
 
@@ -74,7 +84,7 @@ local function point(step, page, canStart)
 	if button == nil then
 		error("TripTeach scene: no button for " .. step)
 	end
-	GuideArrow.point(button)
+	GuideArrow.point(button, nil, TO_DO)
 	-- the arrow shows, and lies on no other button and no words of the window, its own button's too
 	UIShim.advance(0.6)
 	local gui = game:GetService("Players").LocalPlayer.PlayerGui

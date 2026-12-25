@@ -6,6 +6,7 @@
 local CrateRules = require(script.Parent:WaitForChild("CrateRules"))
 local FreeRewardRules = require(script.Parent:WaitForChild("FreeRewardRules"))
 local GiftRules = require(script.Parent:WaitForChild("GiftRules"))
+local LiveFlags = require(script.Parent:WaitForChild("LiveFlags"))
 local TrueWordsRules = require(script.Parent:WaitForChild("TrueWordsRules"))
 
 local GiftViewRules = {}
@@ -123,11 +124,15 @@ end
 
 local function playStep(free: Free, good: boolean?): Step
 	local reward = if good then `A {string.lower(CrateRules.goodName())}` else rewardText("play") -- (giftFlow) the playtime gift is a good crate
+	-- (crateNow, issue 4617) the crate it really gives, by its own picture
+	local icon = if good and LiveFlags.isOn(CrateRules.NOW_FLAG)
+		then CrateRules.icon(CrateRules.ROYAL_KIND)
+		else CrateRules.PLAIN_ICON
 	local goalMinutes = FreeRewardRules.PLAY_SECONDS // 60
 	if free.playClaimed then
 		return {
 			key = "play",
-			icon = "Crate",
+			icon = icon,
 			title = `Play {goalMinutes} minutes`,
 			line = "Done, enjoy!",
 			done = true,
@@ -140,7 +145,7 @@ local function playStep(free: Free, good: boolean?): Step
 	if left > 0 then
 		return {
 			key = "play",
-			icon = "Crate",
+			icon = icon,
 			title = `Play {goalMinutes} minutes`,
 			line = `{reward} · {math.ceil(left / 60)} min to go`,
 			done = false,
@@ -149,7 +154,7 @@ local function playStep(free: Free, good: boolean?): Step
 	end
 	return {
 		key = "playClaim",
-		icon = "Crate",
+		icon = icon,
 		title = `Play {goalMinutes} minutes`,
 		line = `Your gift is ready · {reward}`,
 		done = false,

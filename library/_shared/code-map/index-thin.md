@@ -1,0 +1,1 @@
+- Thin top bars in the Index on phones (indexThin, issue 4594): the `Thin` table, `drawThinTab`, `drawHeader` and the top row in `redraw` in `client/UI/IndexTabs.luau`, `drawThin` in `client/UI/ClaimAllButton.luau`; gate scene `tools/cloudcheck/uigate-scenes/IndexThin.luau`.

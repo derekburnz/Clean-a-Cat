@@ -9,14 +9,20 @@
 -- Reduced Motion: it holds still. Client only and cosmetic: it never collides, catches a ray or touches anything.
 --
 --   PickupPointer.FLAG
---   PickupPointer.show(spot)   points at the cat at `spot` until hidden (a second show moves it)
+--   PickupPointer.show(spot, why)   points at the cat at `spot` until hidden (a second show moves it), or until `why`
+--                              says it cannot be taken now or is taken (switch arrowGate, ArrowGateRules)
 --   PickupPointer.hide()
 --   PickupPointer.target() -> Vector3?   the spot it points at while shown
 --   PickupPointer.bob(t, still) -> number      pure: studs over its rest at t seconds
 --   PickupPointer.seen(feet, spot) -> boolean  pure: whether the player is near enough that it hides
 local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local ArrowGateRules = require(Shared:WaitForChild("ArrowGateRules"))
+local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 
 local PickupPointer = {}
 
@@ -63,8 +69,12 @@ function PickupPointer.target(): Vector3?
 	return spotAt
 end
 
-function PickupPointer.show(spot: Vector3)
+function PickupPointer.show(spot: Vector3, why: ArrowGateRules.Why)
 	PickupPointer.hide()
+	if not ArrowGateRules.may(why, LiveFlags.isOn) then
+		return
+	end
+	local stays = ArrowGateRules.watch(why, LiveFlags.isOn)
 	local Client = script.Parent.Parent
 	local Effects = require(script.Parent) :: any
 	local Icons =
@@ -101,6 +111,10 @@ function PickupPointer.show(spot: Vector3)
 	stepping = RunService.RenderStepped:Connect(function()
 		local g = gui
 		if g == nil then
+			return
+		end
+		if not stays(os.clock()) then
+			PickupPointer.hide()
 			return
 		end
 		local character = Players.LocalPlayer.Character

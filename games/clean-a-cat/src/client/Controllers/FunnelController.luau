@@ -22,6 +22,7 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local LeaveRules = require(Shared:WaitForChild("LeaveRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+local OnboardingV4Rules = require(Shared:WaitForChild("OnboardingV4Rules"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
 local StarterViewRules = require(Shared:WaitForChild("StarterViewRules"))
 local TelemetryRules = require(Shared:WaitForChild("TelemetryRules"))
@@ -217,6 +218,20 @@ local function reportStarterInfo()
 	end)
 end
 
+-- (onboardingV4, issue 4601) The first time a session each window on the way to a quest opens (OnboardingV4Rules.WINDOWS).
+local function reportPathWindows()
+	local sent: { [string]: boolean } = {}
+	UI.onOpened(function(name: string)
+		if OnboardingV4Rules.WINDOWS[name] == nil or sent[name] then
+			return
+		end
+		if LiveFlags.isOn(OnboardingV4Rules.FLAG) then
+			sent[name] = true
+			Remotes.event("ReportStep"):FireServer(OnboardingV4Rules.WINDOW_REPORT, name)
+		end
+	end)
+end
+
 function FunnelController.Init(controllers: { [string]: any })
 	scrub = controllers.ScrubController
 	recap = controllers.RecapController
@@ -228,6 +243,7 @@ function FunnelController.Start()
 	reportWashV2()
 	reportWhere()
 	reportStarterInfo()
+	reportPathWindows()
 	UI.onShopUse(function(use: string)
 		Remotes.event("ReportStep"):FireServer("shop", use)
 	end)

@@ -16,6 +16,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local ArrowGateRules = require(Shared:WaitForChild("ArrowGateRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local MainQuestRules = require(Shared:WaitForChild("MainQuestRules"))
 local StuckRules = require(Shared:WaitForChild("StuckRules"))
@@ -51,6 +52,7 @@ type Parts = {
 
 local parts: Parts? = nil
 local target: GuiObject? = nil
+local stays: ((now: number) -> boolean)? = nil -- (arrowGate) whether the hand may stay on its button
 local shownAt = 0
 local stepping: RBXScriptConnection? = nil
 
@@ -80,6 +82,9 @@ local function place(t: number)
 	end
 	local scale = Kit.screenScale()
 	local viewport = p.layer.AbsoluteSize
+	if target ~= nil and stays ~= nil and not stays(os.clock()) then
+		target = nil -- (arrowGate) nothing to do there any more
+	end
 	local button = target
 	local rect: StuckRules.Rect? = if button and button.AbsoluteSize.X > 0
 		then rectOf(button)
@@ -121,13 +126,15 @@ function StuckPointer.hide()
 	end
 end
 
-function StuckPointer.show(button: GuiObject?, line: Line)
+-- `why`: can the player do what the hand points at now, is it done (ArrowGateRules): the hand goes, the card stays.
+function StuckPointer.show(button: GuiObject?, line: Line, why: ArrowGateRules.Why)
 	local p = parts
 	if p == nil then
 		return
 	end
 	StuckPointer.hide()
-	target = button
+	target = if ArrowGateRules.may(why, LiveFlags.isOn) then button else nil
+	stays = ArrowGateRules.watch(why, LiveFlags.isOn)
 	p.title.Text = MainQuestRules.title(LiveFlags.isOn) -- (mainQuest, issue 4175) "Main Quest", else "Next goal"
 	p.say.Text = line.text
 	Icons.draw(line.picture, p.picture)

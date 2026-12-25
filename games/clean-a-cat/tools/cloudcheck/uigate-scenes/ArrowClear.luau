@@ -8,6 +8,16 @@
 --   ArrowClearTake     the "Take the cat" finger with the Take button up: the finger and its words are off the pill
 local h = ...
 
+-- (arrowGate, issue 4607) an arrow is shown with its two answers; here the task is always there to do
+local TO_DO = {
+	can = function()
+		return true
+	end,
+	done = function()
+		return false
+	end,
+}
+
 local CLIENT = "StarterPlayer.StarterPlayerScripts.Client."
 local FOV = 70
 
@@ -191,7 +201,7 @@ return {
 						and button:FindFirstAncestor("SideButtons")
 						and shown(button, gui():FindFirstChild("HUD"))
 					then
-						GuideArrow.point(button)
+						GuideArrow.point(button, nil, TO_DO)
 						h.UIShim.advance(0.6)
 						local arrow =
 							gui():FindFirstChild("CleanACat_GuideArrow"):FindFirstChild("Arrow")
@@ -235,7 +245,7 @@ return {
 					table.insert(misses, "no quick menu button to point at")
 				end
 				-- leave it on Shop, walled in on a phone, for the picture
-				GuideArrow.point(h.UI.sideButton("Shop"))
+				GuideArrow.point(h.UI.sideButton("Shop"), nil, TO_DO)
 				h.UIShim.advance(0.6)
 				fail("ArrowClearUpgrade", misses)
 			end,

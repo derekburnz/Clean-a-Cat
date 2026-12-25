@@ -2,10 +2,11 @@
 -- FeedbackRules: "Send feedback" in Settings (issue 1081, Derek 2026-11-27: "add a feedback option in settings").
 -- Behind the switch feedback, off by default. A player taps one of CHOICES and may add a short note; the server
 -- (FeedbackService) runs the note through Roblox's text filter, counts the choice in analytics and keeps the choice
--- and the filtered note in the DataStore STORE, one key per UTC day (dayKey), at most DAY_CAP entries a day. No name
--- or user id is kept. The team reads the entries with the feedback workflow (.github/workflows/feedback.yml, script
--- tools/opencloud/feedback.sh, issue 2046: by hand, or every morning for live and dev), or in Creator Hub > the game >
--- Data Stores, and the counts in its Analytics (custom event "feedback").
+-- and the filtered note in the DataStore STORE, one key per UTC day (dayKey), at most DAY_CAP entries a day. With
+-- feedbackSender on an entry also keeps who sent it (entry, below); off, no name or user id is kept. The team reads
+-- the entries with the feedback workflow (.github/workflows/feedback.yml, script tools/opencloud/feedback.sh, issue
+-- 2046: by hand, or every morning for live and dev), or in Creator Hub > the game > Data Stores, and the counts in
+-- its Analytics (custom event "feedback").
 -- Pure, so tests/specs/FeedbackRules.spec.luau covers it.
 local FeedbackRules = {}
 
@@ -36,6 +37,11 @@ FeedbackRules.MAILBOX_PROMPT = "Prompt" -- the mailbox's Attachment the hand pro
 FeedbackRules.WALK_UP_FLAG = "feedbackWalkUp"
 FeedbackRules.STILL_SECONDS = 0.4
 FeedbackRules.FOCUS_WAIT = 20 -- seconds after the ring opened the card that the cursor may still be given
+-- Switch feedbackSender (issue 4603; Derek 2026-12-25: "Make sure the feedback also records the user that sends it",
+-- "like their username"), off by default: an entry also keeps the username and the user id (a username can change), both
+-- read from the Player on the server. They stay in STORE: never in analytics, on a screen or in a public log. A Roblox
+-- data deletion request is answered with tools/opencloud/feedback-erase.sh.
+FeedbackRules.SENDER_FLAG = "feedbackSender"
 FeedbackRules.REMOTE = "SendFeedback"
 FeedbackRules.STORE = "Feedback_v1"
 FeedbackRules.STUDIO_STORE = "Feedback_v1_Studio" -- a Studio test never mixes with players' feedback
@@ -86,7 +92,29 @@ export type Entry = {
 	note: string?,
 	at: number,
 	placeVersion: number,
+	name: string?, -- (feedbackSender) the sender's username when it was sent
+	userId: number?, -- (feedbackSender) the sender's user id
 }
+
+export type Sender = { Name: string, UserId: number }
+
+-- One entry to keep. `sender` is the Player with feedbackSender on, nil with it off.
+function FeedbackRules.entry(
+	choice: string,
+	note: string?,
+	at: number,
+	placeVersion: number,
+	sender: Sender?
+): Entry
+	return {
+		choice = choice,
+		note = note,
+		at = at,
+		placeVersion = placeVersion,
+		name = if sender then sender.Name else nil,
+		userId = if sender then sender.UserId else nil,
+	}
+end
 
 -- The day's key for time `now` (os.time()): "YYYY-MM-DD" in UTC.
 function FeedbackRules.dayKey(now: number): string

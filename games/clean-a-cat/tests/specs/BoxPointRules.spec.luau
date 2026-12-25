@@ -21,6 +21,16 @@ return function()
 			expect(most > BoxPointRules.LIFT + BoxPointRules.BOB * 0.9).to.equal(true)
 		end)
 
+		it("counts as on the screen by its middle, ahead of the camera only", function()
+			local view = Vector2.new(705, 338)
+			expect(BoxPointRules.onScreen(Vector3.new(350, 200, 10), 84, view)).to.equal(true)
+			-- the box just under the screen's bottom, the arrow still in view
+			expect(BoxPointRules.onScreen(Vector3.new(350, 360, 10), 84, view)).to.equal(true)
+			expect(BoxPointRules.onScreen(Vector3.new(350, 400, 10), 84, view)).to.equal(false)
+			expect(BoxPointRules.onScreen(Vector3.new(-5, 200, 10), 84, view)).to.equal(false)
+			expect(BoxPointRules.onScreen(Vector3.new(350, 200, -10), 84, view)).to.equal(false)
+		end)
+
 		it("holds still with Reduced Motion", function()
 			expect(BoxPointRules.lift(0.3, true)).to.equal(BoxPointRules.LIFT)
 			expect(BoxPointRules.lift(1.1, true)).to.equal(BoxPointRules.LIFT)

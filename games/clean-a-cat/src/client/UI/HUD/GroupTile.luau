@@ -20,6 +20,7 @@ local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local CrateRules = require(Shared:WaitForChild("CrateRules"))
 local FreeRewardRules = require(Shared:WaitForChild("FreeRewardRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local OfferBesideRules = require(Shared:WaitForChild("OfferBesideRules"))
@@ -294,7 +295,13 @@ function GroupTile.build(root: GuiObject)
 		box.Parent = card
 		pieces[index] = { box = box, picture = picture, word = under }
 	end
-	Icons.draw("Crate", pieces[1].picture)
+	-- (crateNow, issue 4617) the join gives the gift crate, so it shows that one
+	Icons.draw(
+		if CrateRules.drawn(CrateRules.PLAIN_ICON) ~= CrateRules.PLAIN_ICON
+			then CrateRules.icon(CrateRules.GIFT_KIND)
+			else CrateRules.PLAIN_ICON,
+		pieces[1].picture
+	)
 
 	local join = Instance.new("TextButton")
 	join.Name = "Join"
