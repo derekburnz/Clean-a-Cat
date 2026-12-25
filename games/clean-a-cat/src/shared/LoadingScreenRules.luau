@@ -40,6 +40,11 @@
 -- player stood in a game where nothing works. With the switch on it stays while the save is still coming, for as long
 -- as the server keeps trying (SaveWaitRules.MAX_SECONDS, then it sends the player off with a message), and after
 -- SLOW_SAY_SECONDS the line under Skip says the cats are safe (LoadingTipRules.SLOW).
+--
+-- Whole (switch loadWhole, issue 4555): the screen waits for all of LoadWholeRules.missing, not only the save and the
+-- game (wholePercent).
+local LoadWholeRules = require(script.Parent:WaitForChild("LoadWholeRules"))
+
 local LoadingScreenRules = {}
 
 LoadingScreenRules.FLAG = "loadingScreen"
@@ -180,6 +185,23 @@ function LoadingScreenRules.fastPercent(
 		end
 	end
 	return math.floor(share * 100 + 1e-6)
+end
+
+-- (loadWhole, issue 4555) The percent (0 to 100, whole) after `elapsed` seconds on screen. `inFor` is how many seconds
+-- ago everything was first in (LoadWholeRules.missing gave nil), nil while something is missing: until then it climbs
+-- to NOT_LOADED_CAP over MIN_SECONDS and creeps toward CREEP_TOP, then goes the rest of the way over SETTLE.
+-- `over`: the wait past the save is used up, or the save itself never came (saveMax): 100 whatever is missing.
+function LoadingScreenRules.wholePercent(elapsed: number, inFor: number?, over: boolean): number
+	if over then
+		return 100
+	end
+	if inFor == nil then
+		return LoadingScreenRules.fastPercent(elapsed, nil, true, 1, true, math.huge)
+	end
+	local top = LoadingScreenRules.NOT_LOADED_CAP
+	local settled = math.clamp(inFor / LoadWholeRules.SETTLE, 0, 1)
+	local timed = math.clamp(elapsed / LoadingScreenRules.MIN_SECONDS, 0, 1)
+	return math.floor(math.min(top + (1 - top) * settled, timed) * 100 + 1e-6)
 end
 
 -- (hudReady, issue 3872) The percent while the HUD's own pictures are still awaited (`held`): never past CREEP_TOP, so
