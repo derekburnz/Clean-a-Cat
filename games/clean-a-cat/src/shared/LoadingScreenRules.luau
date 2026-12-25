@@ -58,7 +58,7 @@ LoadingScreenRules.CREEP_TOP = 0.98 -- (saveCreep) the share a held percent cree
 LoadingScreenRules.CREEP_SECONDS = 10 -- (saveCreep) how slowly it creeps: about two thirds of the way in this long
 LoadingScreenRules.SLOW_SAVE_SECONDS = 5 -- (saveCreep) a save slower than this is noted in the output
 LoadingScreenRules.SLOW_FLAG = "saveSlow"
-LoadingScreenRules.SLOW_MAX_SECONDS = 130 -- (saveSlow) a little past the server's own limit, so it speaks first
+LoadingScreenRules.SLOW_MAX_SECONDS = 150 -- (saveSlow) past the server's limit and one wait between its tries, so it speaks first
 LoadingScreenRules.SLOW_SAY_SECONDS = 15 -- (saveSlow) a save slower than this gets the line that says so
 LoadingScreenRules.FAST_FLAG = "joinFast"
 -- (skipNow, issue 4178; Derek 2026-12-23: "IF SKIPPING loading screen at start nothing loads") Skip also ends the wait
