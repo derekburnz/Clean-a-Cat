@@ -1,0 +1,159 @@
+#!/usr/bin/env node
+// Play check (issue 4457): the real server, played at random, against sums worked out here.
+//
+//   node playcheck.mjs [--full] [--play wash,pets,shop,town] [--seed n] [--on key,key] [--off key,key] [--selftest] [--verbose]
+//
+// Every other check looks at one rule or one screen. This one starts all the server's services together, as
+// Main.server does, on the fake Roblox (server-shim.luau) with every switch dev has on, lets players do what players
+// do in random order, and compares what happened with its own sums (playcheck.luau). Four plays, a process each, side
+// by side: wash, pets, shop and town. The same seed plays the same game, so a red is red again on any machine.
+// An error raised anywhere in the server's code fails the check too.
+// --full plays longer with three seeds. --selftest turns fixes off that this check would have caught before they
+// shipped and passes only when each one is reported.
+// Read only: it changes no file. Exit code 1 on any failure.
+import { spawn } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const gameRoot = path.resolve(here, '..', '..');
+const args = process.argv.slice(2);
+const has = (name) => args.includes(name);
+const list = (name) => {
+  const at = args.indexOf(name);
+  return at >= 0 && args[at + 1] ? args[at + 1].split(',').map((s) => s.trim()).filter(Boolean) : [];
+};
+const verbose = has('--verbose');
+// what the server says on dev too and is right to
+const KNOWN_WARNINGS = ['no event_next message id'];
+const PLAYS = ['wash', 'pets', 'shop', 'town'];
+
+if (has('--one')) await playOne(list('--one')[0]);
+else await playAll();
+
+async function playAll() {
+  const started = Date.now();
+  const only = list('--play');
+  for (const p of only) {
+    if (!PLAYS.includes(p)) {
+      console.error(`Play check: no play ${p} (${PLAYS.join(', ')})`);
+      process.exit(2);
+    }
+  }
+  const jobs = [];
+  const seeds = list('--seed').length ? list('--seed') : has('--full') ? ['1', '2', '3'] : ['1'];
+  if (has('--selftest')) {
+    jobs.push({ play: 'wash', seed: '1', off: ['photoSure', 'washOwn'], want: ['a finished wash never paid', 'the time stars do not fit'] });
+    jobs.push({ play: 'town', seed: '1', off: ['closedAll'], want: ['a stranger stays'] });
+    jobs.push({ play: 'shop', seed: '1', off: ['roomsGone', 'crateWalls'], want: ['a build that changes nothing', "a Decor Crate's piece never showed"] });
+  } else {
+    for (const seed of seeds) for (const play of only.length ? only : PLAYS) jobs.push({ play, seed, off: [], want: null });
+  }
+  let bad = 0;
+  const run = (job) => new Promise((resolve) => {
+    const pass = ['--one', job.play, '--seed', job.seed, '--off', [...list('--off'), ...job.off].join(','), '--on', list('--on').join(',')];
+    if (has('--full')) pass.push('--full');
+    if (verbose) pass.push('--verbose');
+    const child = spawn(process.execPath, [fileURLToPath(import.meta.url), ...pass], { stdio: ['ignore', 'pipe', 'pipe'] });
+    let out = '';
+    child.stdout.on('data', (d) => { out += d; });
+    child.stderr.on('data', (d) => { out += d; });
+    child.on('close', (code) => {
+      if (job.want) {
+        const missed = job.want.filter((w) => !out.includes(w));
+        if (missed.length || code !== 1) {
+          bad += 1;
+          console.error(`Play check self test, ${job.play} with ${job.off.join(' and ')} off: not reported: ${missed.join('; ') || 'nothing'} (exit ${code})\n${out}`);
+        } else console.log(`Play check self test, ${job.play} with ${job.off.join(' and ')} off: reported, as it must be`);
+      } else {
+        process.stdout.write(out);
+        if (code !== 0) bad += 1;
+      }
+      resolve();
+    });
+  });
+  const waiting = [...jobs];
+  const lanes = Math.max(1, Math.min(waiting.length, Number(process.env.CLOUDCHECK_JOBS) || os.availableParallelism()));
+  await Promise.all(Array.from({ length: lanes }, async () => {
+    while (waiting.length) await run(waiting.shift());
+  }));
+  const seconds = ((Date.now() - started) / 1000).toFixed(0);
+  if (bad) {
+    console.error(`Play check: ${bad} of ${jobs.length} plays failed (${seconds} s). Play one again with: node playcheck.mjs --play <play> --seed <seed> --verbose`);
+    process.exit(1);
+  }
+  console.log(`Play check${has('--selftest') ? ' self test' : ''} passed: ${jobs.length} plays (${seconds} s)`);
+}
+
+async function playOne(play) {
+  const { Lua } = await import('@luau-rs/luau');
+  const { buildTree, jsonToLuau } = await import('./rojo-tree.mjs');
+  const { switchKeys } = await import('./switch-list.mjs');
+  const started = Date.now();
+  const seed = Number(list('--seed')[0] ?? 1);
+  const full = has('--full');
+  const tree = buildTree(path.join(gameRoot, 'default.project.json'));
+  const read = (f) => fs.readFileSync(path.join(here, f), 'utf8');
+  const lines = (f) => fs.readFileSync(f, 'utf8').split('\n').map((l) => l.replace(/#.*/, '').trim()).filter(Boolean);
+  const held = new Set(lines(path.join(gameRoot, 'tools/opencloud/dev-switch-hold.txt')));
+  const switches = new Set(switchKeys(gameRoot, 'playcheck').filter((k) => !held.has(k)));
+  for (const k of list('--on')) switches.add(k);
+  for (const k of list('--off')) switches.delete(k);
+  const lua = await Lua.create({ sandbox: false, libraries: 'all' });
+  lua.gcStop(); // run-tests.mjs: the wasm collector can fault on big states
+  lua.globals.set('print', lua.createFunction((...p) => { if (verbose) console.log(p.map(String).join(' ')); }));
+  const hostLoad = lua.createFunction((kind, key, env) => {
+    const file = String(key);
+    if (String(kind) === 'asset') return lua.load(jsonToLuau(fs.readFileSync(file, 'utf8')), { name: path.basename(file) });
+    let source = fs.readFileSync(file, 'utf8');
+    if (file.endsWith('.json')) source = jsonToLuau(source);
+    return lua.load(source, { name: path.relative(gameRoot, file).split(path.sep).join('/'), environment: env });
+  });
+  const world = lua.load(read('world-shim.luau'), { name: 'world-shim' }).call(tree, hostLoad)[0];
+  const ui = lua.load(read('ui-shim.luau'), { name: 'ui-shim' }).call(world, { width: 844, height: 390, touch: true, inset: 58 })[0];
+  const env = world.rawGet('internals').rawGet('env');
+  ui.rawGet('setDate').call(1798167600); // 2026-12-25 03:00 UTC: Winter Bells and the CatPass season both run
+  lua.load(`local folder = game:GetService("ReplicatedStorage")
+    for flag in string.gmatch("${[...switches].join(' ')}", "%w+") do folder:SetAttribute("LiveFlag_" .. flag, true) end`, { environment: env }).call();
+  const server = lua.load(read('server-shim.luau'), { name: 'server-shim' }).call(ui, seed)[0];
+  lua.gcRestart(); // scenecheck.mjs: with the collector off the wasm state runs out of memory
+  const known = lines(path.join(here, 'playcheck-known.txt')).map((l) => l.split(/\s+/)[0]);
+  const options = lua.load(`return {
+    seed = ${seed}, minutes = ${{ wash: full ? 25 : 10, town: full ? 6 : 1.5 }[play] ?? 0}, steps = ${full ? 400 : 150},
+    players = 4, restocks = ${full ? 60 : 20}, tried = {}, noise = { "Coins", "PlayGiftStart", "PlaySeconds", "TownBoardPlaces" },
+    known = { ${known.map((k) => `["${k}"] = true`).join(', ')} },
+  }`).call()[0];
+  const log = lua.createFunction((line) => { if (verbose) fs.writeSync(1, `${((Date.now() - started) / 1000).toFixed(0)} s ${String(line)}\n`); });
+  const check = lua.load(read('playcheck.luau'), { name: 'playcheck', environment: env });
+  const wrapped = lua.load(
+    'local f, a, b, c, d, e = ... return function() local ok, r = xpcall(f, function(m) return tostring(m) .. " " .. debug.traceback() end, a, b, c, d, e) OUT = if ok then r else "FAIL the check itself stopped: " .. tostring(r) end',
+    { environment: env },
+  ).call(check, ui, server, play, log, options)[0];
+  ui.rawGet('run').call(wrapped, 0.1);
+  const errors = new Map(); // an error to how often it came
+  const take = () => {
+    const text = String(ui.rawGet('takeErrors').call()[0] ?? '');
+    for (const entry of text ? text.split('\0\0') : []) {
+      const said = entry.slice(entry.indexOf('\0') + 1);
+      if (KNOWN_WARNINGS.some((w) => said.includes(w))) continue;
+      const key = said.split('\n').slice(0, 4).join(' | ').slice(0, 500);
+      errors.set(key, (errors.get(key) ?? 0) + 1);
+    }
+  };
+  take();
+  // two hours of the game at most; a play ends by itself long before
+  for (let i = 0; i < 7200 && env.rawGet('OUT') == null; i += 1) {
+    ui.rawGet('advance').call(1, 0.1);
+    take();
+  }
+  const out = String(env.rawGet('OUT') ?? 'FAIL the play never ended');
+  const fails = out.split('\n').filter((l) => l.startsWith('FAIL ')).map((l) => l.slice(5));
+  for (const [e, n] of errors) fails.push(`${play}: server error${n > 1 ? ` (${n} times)` : ''}: ${e}`);
+  const did = out.split('\n').find((l) => l.startsWith('DID '))?.slice(4) ?? '';
+  for (const l of out.split('\n').filter((x) => x.startsWith('NOTE '))) console.log(l);
+  for (const f of fails) console.error(`FAIL ${f}`);
+  console.log(`${play}, seed ${seed}: ${fails.length ? `${fails.length} findings` : 'fine'}; ${did} (${((Date.now() - started) / 1000).toFixed(0)} s)`);
+  process.exit(fails.length ? 1 : 0);
+}

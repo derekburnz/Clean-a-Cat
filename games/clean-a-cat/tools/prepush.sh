@@ -253,6 +253,9 @@ tests_two() {
 	# (issue 4241) every controller started, nothing tapped, four minutes passed: no window opens by itself (about 2 minutes)
 	echo "== join check"
 	node joincheck.mjs
+	# (issue 4457) the whole server played at random against sums of its own (about a minute)
+	echo "== play check"
+	node playcheck.mjs
 	# the two heaviest tests here, more than half of the tests' time: --screens leaves them to the pull request's
 	# required check, which runs both before anything merges (issue 4271)
 	if [ "$FULL" = 0 ] && [ "$SCREENS" = 1 ]; then
@@ -325,6 +328,8 @@ node ringcheck.mjs --selftest
 node stashcheck.mjs --hours 3
 node stashcheck.mjs --selftest
 node joincheck.mjs --selftest
+node playcheck.mjs --full
+node playcheck.mjs --selftest
 node scenecheck.mjs --selftest
 # (issue 4016) one builder seen at every build, and the self test that proves it catches a second one
 node buildercheck.mjs

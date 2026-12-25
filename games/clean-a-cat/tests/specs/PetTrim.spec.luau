@@ -50,7 +50,9 @@ return function()
 		end)
 
 		it("gives Common 1 buff, Uncommon and Rare 2, Epic 3 and Legendary all 5", function()
+			local rarities = 0
 			for rarity, kinds in byRarity() do
+				rarities += 1
 				for _, kind in kinds do
 					local perks = PerkRules.ofPet(kind, 1, true, true, true) :: any
 					local count = 0
@@ -64,6 +66,7 @@ return function()
 					end
 				end
 			end
+			expect(rarities).to.equal(#ORDER)
 		end)
 
 		it("keeps every pet above every pet of a lower rarity at the same stars", function()
@@ -147,15 +150,18 @@ return function()
 					local bells = PerkRules.bellsOf(kind, 1, true)
 					return score(perks) + (if bells > 0 then bells - perks.tips else 0)
 				end
+				local pairsSeen = 0
 				for low = 1, #ORDER - 1 do
 					for _, a in pets[ORDER[low + 1]] do
 						for _, b in pets[ORDER[low]] do
+							pairsSeen += 1
 							if now(a) <= now(b) then
 								error(`{a} ({now(a)}) does not beat {b} ({now(b)})`)
 							end
 						end
 					end
 				end
+				expect(pairsSeen >= #ORDER - 1).to.equal(true)
 			end
 		)
 	end)
