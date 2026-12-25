@@ -43,7 +43,7 @@ return function()
 		it("puts buying and using shampoo right after the play gift, before any build", function()
 			expect(table.concat(shown(on), ",")).to.equal(
 				"wash1,hireJo,playGift,shampooBuy,shampoo1,sponge2,secondTub,checkin,indexClaim,crate1,petJo,"
-					.. "visitStall,seats1,counter1,crates3,findGift,joLevel2,spaTier2,hotel,thirdTub,hireSam,wash20,"
+					.. "visitStall,seats1,counter1,findGift,joLevel2,spaTier2,hotel,thirdTub,hireSam,wash20,"
 					.. "counter2,seats2,spaTier3,fourthTub,garden"
 			)
 		end)
@@ -137,37 +137,59 @@ return function()
 			expect(line(4).progress).to.equal("0 / 1")
 			expect(line(5).text).to.equal("Use Bubble Shampoo on a cat")
 			local at, total = GuideRules.counted(GuideRules.EARLY_LIST, #GuideRules.EARLY_LIST, on)
-			expect(at).to.equal(27)
-			expect(total).to.equal(27)
+			expect(at).to.equal(26)
+			expect(total).to.equal(26)
 		end)
 
-		it("sends its own funnel, goals_v2, one step a goal in the same order", function()
-			local funnel, steps = GoalFunnelRules.plan(on)
-			expect(funnel).to.equal("goals_v2")
-			expect((GoalFunnelRules.plan(before))).to.equal("goals_v1")
-			local ids = shown(on)
-			expect(#steps).to.equal(#ids + 1)
-			for index, id in ids do
-				expect(steps[index + 1].goal).to.equal(id)
-			end
-			-- a save walking the whole list sends every step once, in order
-			local logged: { [string]: boolean } = {}
-			local sent: { number } = {}
-			local guide = { at = BASE + 1, count = 0 }
-			for _ = 1, #ids + 1 do
-				for _, step in GoalFunnelRules.due(logged, guide.at, true, on) do
-					logged[GoalFunnelRules.key(step, funnel)] = true
-					table.insert(sent, step)
+		-- Red here means the goals changed. A funnel that has sent on live is never edited: the new list gets a new name.
+		for name, isOn in { goals_v2 = without("crateGoalGone"), goals_v3 = on } do
+			it(`sends its own funnel, {name}, one step a goal in the same order`, function()
+				local funnel, steps = GoalFunnelRules.plan(isOn)
+				expect(funnel).to.equal(name)
+				local ids = shown(isOn)
+				expect(#steps).to.equal(#ids + 1)
+				for index, id in ids do
+					expect(steps[index + 1].goal).to.equal(id)
 				end
-				guide.at += 1
-				GuideRules.ready(guide, {}, on) -- past the goals off the track
+				-- a save walking the whole list sends every step once, in order
+				local logged: { [string]: boolean } = {}
+				local sent: { number } = {}
+				local guide = { at = BASE + 1, count = 0 }
+				for _ = 1, #ids + 1 do
+					for _, step in GoalFunnelRules.due(logged, guide.at, true, isOn) do
+						logged[GoalFunnelRules.key(step, funnel)] = true
+						table.insert(sent, step)
+					end
+					guide.at += 1
+					GuideRules.ready(guide, {}, isOn) -- past the goals off the track
+				end
+				expect(#sent).to.equal(#steps)
+				for index, step in sent do
+					expect(step).to.equal(index)
+				end
+				-- a save already past its first goal does not start it
+				expect(#GoalFunnelRules.due({}, BASE + 6, true, isOn)).to.equal(0)
+			end)
+		end
+
+		it("keeps goals_v1 without the early shampoo goals, crate goal gone or not", function()
+			expect((GoalFunnelRules.plan(before))).to.equal("goals_v1")
+		end)
+
+		it("a save part way through goals_v2 never mixes into goals_v3 (issue 4592)", function()
+			local logged: { [string]: boolean } = {}
+			for step = 1, 12 do
+				logged[GoalFunnelRules.key(step, "goals_v2")] = true
 			end
-			expect(#sent).to.equal(#steps)
-			for index, step in sent do
-				expect(step).to.equal(index)
+			for place = 2, #GuideRules.VARIETY + 1 do
+				expect(#GoalFunnelRules.due(logged, BASE + place, true, on)).to.equal(0)
 			end
-			-- a save already past its first goal does not start it
-			expect(#GoalFunnelRules.due({}, BASE + 6, true, on)).to.equal(0)
+			local v2, v3 = GoalFunnelRules.V2_STEPS, GoalFunnelRules.V3_STEPS
+			expect(#v3).to.equal(#v2 - 1)
+			expect(v3[16].name).to.equal("find_your_gift")
+			for _, step in v3 do
+				expect(step.name).never.to.equal("open_more_crates")
+			end
 		end)
 	end)
 end

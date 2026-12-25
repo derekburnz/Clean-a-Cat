@@ -16,6 +16,7 @@ CrateGoalRules.FLAG = "crateGoal"
 CrateGoalRules.STEP = "crates3" -- the goal's id in GuideRules.VARIETY, kept from when it asked for three
 CrateGoalRules.FIRST_STEP = "crate1" -- the earlier goal "Open a crate"
 CrateGoalRules.VISITOR_GONE_FLAG = "visitorGoalGone" -- takes "Wash a special visitor's cat" off (GuideRules.GONE)
+CrateGoalRules.GONE_FLAG = "crateGoalGone" -- takes "Open 1 crate" off the track (GuideRules.GONE, issue 4592)
 CrateGoalRules.FREE_STAND = "Gift" -- TownPropRules stations
 CrateGoalRules.SHOP_STAND = "Stall"
 

@@ -11,10 +11,14 @@
 -- that order, without the goals taken off the track (GuideRules.GONE). A save that has started goals_v1 stays out of
 -- it: only a save on its first goal starts one.
 --
+-- Switch crateGoalGone (issue 4592) takes "Open 1 crate" off that order, so it has goals_v3 (V3_STEPS): goals_v2 without
+-- open_more_crates. goals_v2 stops as goals_v3 starts, because Roblox takes ten funnels a day and all ten are used.
+--
 -- What is done is read off the save's place in its goals (save.guide.at), so nothing here can change a goal or its
 -- pay. A goal the player's list does not have (goalVariety off), or that was passed because its switch was off or it
 -- was already done, counts as done with the next goal done after it, so it never shows as a drop of its own.
 -- Pure, so tests/specs/GoalFunnelRules.spec.luau covers it.
+local CrateGoalRules = require(script.Parent:WaitForChild("CrateGoalRules"))
 local GuideRules = require(script.Parent:WaitForChild("GuideRules"))
 local ShampooGoalRules = require(script.Parent:WaitForChild("ShampooGoalRules"))
 
@@ -118,9 +122,23 @@ GoalFunnelRules.V2_STEPS = table.freeze({
 	step("start_garden", "garden"),
 }) :: { Step }
 
+GoalFunnelRules.V3_FUNNEL = "goals_v3"
+do
+	local list: { Step } = {}
+	for _, which in GoalFunnelRules.V2_STEPS do
+		if which.goal ~= CrateGoalRules.STEP then
+			table.insert(list, which)
+		end
+	end
+	GoalFunnelRules.V3_STEPS = table.freeze(list) :: { Step }
+end
+
 -- The funnel in play under the switches `isOn`: its name and its steps.
 function GoalFunnelRules.plan(isOn: (flag: string) -> boolean): (string, { Step })
 	if isOn(GuideRules.VARIETY_FLAG) and ShampooGoalRules.early(isOn) then
+		if isOn(CrateGoalRules.GONE_FLAG) then
+			return GoalFunnelRules.V3_FUNNEL, GoalFunnelRules.V3_STEPS
+		end
 		return GoalFunnelRules.V2_FUNNEL, GoalFunnelRules.V2_STEPS
 	end
 	return GoalFunnelRules.FUNNEL, GoalFunnelRules.STEPS
@@ -159,7 +177,7 @@ function GoalFunnelRules.due(
 	for index = 1, #list do
 		local goal = GuideRules.stepNow(base + index, isOn)
 		if goal then
-			-- goals_v2 names the goals themselves; goals_v1 the places a switch swaps goals into
+			-- goals_v2 and goals_v3 name the goals themselves; goals_v1 the places a switch swaps goals into
 			local id = if funnel == GoalFunnelRules.FUNNEL
 				then GoalFunnelRules.placeOf(goal.id, isOn, base)
 				else goal.id
