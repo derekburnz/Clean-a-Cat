@@ -17,7 +17,8 @@ local FirstTakeRules = require(Shared:WaitForChild("FirstTakeRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local ShowHowRules = require(Shared:WaitForChild("ShowHowRules"))
 
-local UIFolder = script.Parent.Parent:WaitForChild("UI")
+local Client = script.Parent.Parent :: Instance
+local UIFolder = Client:WaitForChild("UI")
 local ArrowRoom = require(UIFolder:WaitForChild("ArrowRoom"))
 local Comfort = require(UIFolder:WaitForChild("Comfort"))
 local Icons = require(UIFolder:WaitForChild("HUD"):WaitForChild("Icons"))

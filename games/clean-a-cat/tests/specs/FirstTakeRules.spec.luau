@@ -1,10 +1,10 @@
 --!strict
 return function()
-	local Shared = game:GetService("ReplicatedStorage").Shared
-	local ArrowClearRules = require(Shared.ArrowClearRules)
-	local LiveFlags = require(Shared.LiveFlags)
-	local Rules = require(Shared.FirstTakeRules)
-	local TakeButtonRules = require(Shared.TakeButtonRules)
+	local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
+	local ArrowClearRules = require(Shared:WaitForChild("ArrowClearRules"))
+	local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+	local Rules = require(Shared:WaitForChild("FirstTakeRules"))
+	local TakeButtonRules = require(Shared:WaitForChild("TakeButtonRules"))
 
 	describe("FirstTakeRules (firstTakeBig)", function()
 		it("is off by default", function()
