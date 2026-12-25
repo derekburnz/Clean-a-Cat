@@ -61,14 +61,19 @@ Start one thread with the brief "Routine upkeep: repeat pass, skill repeat-pass"
 - **After each live push, one line with the versions:** dev, live and the Studio copy, and what live still lacks. He asked six times in two days whether they match. Run `bash games/clean-a-cat/tools/opencloud/versions.sh` (issue 4247, about a minute, read only, works with his PC off) and put its first line in the post to him.
 
 ## 7. Check
-Before posting to Derek: answer first, very short bullets, simple words, no emojis, dashes or Oxford commas, plain options with a pick, Eastern time.
+Before every post to Derek, a one-line reply included, read it once against this list and fix it before sending:
+- [ ] Bullets only, each bullet one sentence or less, no paragraph before, between or after them (Derek, 2026-12-25: "make it so I only get the bulletin point summary's in 1 sentence or less for anything so I can actually read through everything").
+- [ ] A bullet with two sentences, or facts strung together with commas or semicolons, is split or cut.
+- [ ] Only what he must see or decide; detail stays in the thread or a linked file.
+- [ ] Answer first, simple words, plain options with a pick, Eastern time, no emojis, dashes or Oxford commas.
+A thread's end report that is longer is cut to this shape first, never pasted on.
 
 ## 8. When Derek says goodnight
 Derek, 2026-12-24: "go ahead with all your recommendations and make assumptions where needed (DO NOT WAIT ON ME FOR ANYTHING I AM ASLEEP)", and to save it so he "can just say im going to sleep instead of repeating myself". Any goodnight line from him starts this, with nothing more asked:
 - Every open issue and PR keeps moving all night. The sweep (section 5) keeps running; he may close the PC, cloud work goes on and only PC jobs wait.
 - Each thread takes its own pick and writes its assumptions in the PR and its end report. Nobody asks him anything and no post waits on him.
 - Live stays put while it is frozen (`rules.md` section 5); merges go to dev. A goodnight is not his word for live. No restart either way.
-- One morning post, very short: what went live, what is done, what is parked for him (each with a pick).
+- One morning post, bullets of one sentence or less (section 7): what went live, what is done, what is parked for him (each with a pick).
 - The coordinator's reading, not his words: his hard limits still hold while he sleeps (no server restart, no passwords or codes, the store title, Bright Data, his own uploads and store settings). Such a step is parked for the morning post and the rest goes on.
 
 ## Known traps

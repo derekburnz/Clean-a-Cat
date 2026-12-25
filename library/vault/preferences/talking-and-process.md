@@ -9,7 +9,8 @@ areas: [all]
 Lasting reasons are in [owner.md](../../_shared/owner.md); this page lists each call with its date so threads stop asking again.
 
 ## Talking
-- Only the coordinator talks to Derek, in the project chat, in very short bullets: answer first, plain options with a pick. Threads send the coordinator one batched end report. (2026-12-08)
+- Only the coordinator talks to Derek, in the project chat: answer first, plain options with a pick. Threads send the coordinator one end report. (2026-12-08)
+- **Bullets only, each one sentence or less,** for every post to Derek and every end report: "so I can actually read through everything sent to coordinator". (2026-12-25, issue 4544; short bullets asked since 2026-12-08)
 - No emojis, no dashes, no Oxford commas. (since 2026-11-11, Cat Cafe too)
 - Never call something "high priority" unless he said so. (Cat Cafe, 2026-11-13)
 - Explain a Roblox concept the first time it comes up. (CLAUDE.md rule 14)
