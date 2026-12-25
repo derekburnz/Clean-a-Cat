@@ -597,6 +597,17 @@ function BubbleController.hurry(): boolean
 	return true
 end
 
+-- (cardAfterClaim, issue 4483) Whether card `id` waits for the first quest's Claim to be tapped.
+local function waitsForClaim(id: string): boolean
+	local rules = require(Shared:WaitForChild("CardAfterClaimRules"))
+	if not LiveFlags.isOn(rules.FLAG) then
+		return false
+	end
+	local guideRules = require(Shared:WaitForChild("GuideRules"))
+	local guideAt = Players.LocalPlayer:GetAttribute(guideRules.AT_ATTRIBUTE)
+	return rules.waits(id, guideAt, UI.claimButton() ~= nil, LiveFlags.isOn)
+end
+
 -- The ask's turn came (askQueue): the bubble due now, if one still is, up for at most ASK_UP_SECONDS.
 local function showAsked()
 	local bubble = if chaining or UI.bubbleShown() then nil else due()
@@ -606,6 +617,10 @@ local function showAsked()
 	end
 	-- (recapPickWide) no guide card before the visit's first finished wash
 	if RecapPickWideRules.waitsForWash(bubble.id, washes, LiveFlags.isOn) then
+		ask.skip(ASK)
+		return
+	end
+	if waitsForClaim(bubble.id) then
 		ask.skip(ASK)
 		return
 	end
@@ -657,6 +672,9 @@ local function check()
 	end
 	if RecapPickWideRules.waitsForWash(bubble.id, washes, LiveFlags.isOn) then
 		return -- (recapPickWide, issue 3212) no guide card at join: it waits for the visit's first finished wash
+	end
+	if waitsForClaim(bubble.id) then
+		return -- (cardAfterClaim) the first quest's Claim comes before any guide card
 	end
 	if ask ~= nil and ask.on() and not BubbleRules.OPENING[bubble.id] then
 		if ask.shown() ~= ASK then
