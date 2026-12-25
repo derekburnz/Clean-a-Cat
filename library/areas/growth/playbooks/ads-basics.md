@@ -32,6 +32,8 @@ For each ad and each campaign: spend, tap rate (CTR), plays, cost per play, clic
 - Read by device. Ad mix changes the device mix, which changes every other number in the game.
 - Ads Manager reporting lags a day or two.
 
+**Without the PC** (issue 4541): run `health.yml` with `ads` on and `since` set to the ad start (a UTC minute). It says in words which campaign and which picture is first by tap rate, from 1,000 views each, one beating another at about half again its rate. It names them by the last four characters of their id, so match those once in Ads Manager and note them in the shared folder. What it cannot say: spend, plays and minutes per dollar (Ads Manager), so it picks pictures, not the winning campaign. A campaign that began later or stopped ran at other hours, and one in its first 24 hours is still learning: neither is a fair match yet.
+
 Starting rules of thumb from a first game (replace with your own once you have data): a decent tap rate is above about 2.5%; cut an ad that stays under about 2% once it has enough impressions; keep at least 8 ads running while learning, so there is something to compare; cut an ad whose cost per play is far above the rest or whose players stay only a few minutes.
 
 ## Ad pictures
