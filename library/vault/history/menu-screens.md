@@ -22,3 +22,4 @@ The calls are in [preferences/menu-screens.md](../preferences/menu-screens.md). 
 | Looks and Spa decor show only what the player owns | 2026-12-22; 2026-12-21 | 3920, 3921, 3835 | "i said to remove this area from looks juts adds bloat" / "remove being able to see locked (not owned) styles from the looks area" |
 | The CatPass decor page holds only CatPass and Winter Bells looks | 2026-12-21 | 3762 | "why can i toggle hammer on in battlepass decor section fix that" |
 | On-screen buttons tied to a world thing | 2026-12-17; 2026-12-19 | 3491, 3568 | "take button sticks on to screen too far away" |
+| The leaving screen is two very bright halves | 2026-12-25 | 4580 | "just instead make it very bright and obvious and a different type of pop-ups that take up 2 halves of your screen, left half and right half, and put it behind the slightly transparent black screen of the leaving menu" |

@@ -30,6 +30,8 @@ end
 
 local function beside(goal: boolean)
 	h.allButtons(true)
+	-- (issue 4585) bellQuiet hides the chip this scene checks; h.flag cannot turn off a switch dev's state pins
+	game:GetService("ReplicatedStorage"):SetAttribute("LiveFlag_bellQuiet", false)
 	for _, name in { "christmasEvent", "hudDeclutter", "bellBeside" } do
 		h.flag(name, true)
 	end

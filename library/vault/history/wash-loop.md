@@ -31,3 +31,5 @@ The calls are in [preferences/wash-loop.md](../preferences/wash-loop.md). This p
 | Cleaner cats get a shorter wash, dirtier and rarer cats more steps | 2026-12-21 | 3804 | "don't always give the full minigames for less dirty cats ... make the drying/perfume/nail clipping steps not mandatory" |
 | The perfume comes before the bow, and it is plain that it has started | 2026-12-22 | 3905 | "the spray step should come before the bow and its also not obvious its started" / "have the perfume bottle like floating in air waiting for start of step ... like how blow dryer does" |
 | The wash has its own upbeat song | 2026-12-22 | 4021 | "make a different music track play during the washing minigame not the same spa chill music make it more upbeat like the homepage video" |
+| An arrow points at a cat only while the quest needs one | 2026-12-25 | 4584 | "stop randomly pointing arrows at cats to go pick up for the next step" / "it just stays there forever" |
+| A cat whose patience bar is as good as empty leaves | 2026-12-25 | 4633 | "Some cats hit 0 patience and they just get stuck on 0 patience. Make sure they actually leave." |

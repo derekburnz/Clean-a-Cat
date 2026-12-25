@@ -12,6 +12,11 @@ Read for the HUD, the loading screen, guide arrows, or a window that opens durin
 - **A new pointing arrow takes its turn and place from `UI/ArrowRoom` and `shared/ArrowClearRules`** (switch `arrowClear`, issue 3884). One shows at a time, clear of buttons and words, never on a paid offer. A new paid HUD offer adds its frame's name to `PAID` there.
 - To prove such a scene fails with the switch off, use a plain size. The dev-state sizes keep every switch on.
 - **Always call `point(target, who)` with the guide's name** from `shared/ArrowHoldRules` (switch `arrowHold`, issue 4300). Guides share one arrow (`UI/GuideArrow`), and one that calls `point(nil)` while it waits makes another's arrow blink. A new guide adds itself to `ORDER` there.
+- **Every arrow is shown with two answers,** `{ can = ..., done = ... }` (`shared/ArrowGateRules`, switch `arrowGate`, issue 4607). Before, each new guide forgot a case and its arrow stayed after the task, or pointed at what could not be done yet.
+  - Show it through `UI/GuideArrow`, `Spa/FloorTrail`, `Effects/PickupPointer` or `Spa/TapArrow`. Use `during(fn)` when the task is there for as long as one fact is true.
+  - Read the fact the task ends on, not a timer. The drawer takes the arrow down when either answer says so and never brings it back: the guide shows it again.
+  - For a goal's window ask `UI/GoalDo.waits(id)`. A new goal that can have nothing to do adds its line to `shared/GoalDoRules`.
+  - End your own floor arrow with `FloorTrail.hideOwn(spot)`. The trail is shared, and `hide()` takes another guide's.
 - **An arrow whose target moved points at nothing.** After a UI change near the start, run the tutorial again on a phone.
 
 **Pictures and the loading screen**

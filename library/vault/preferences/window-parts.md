@@ -26,6 +26,7 @@ Size, place and opening rules: [menus-and-windows](menus-and-windows.md). Single
 - **Big obvious action buttons,** not just small ones at the right side of the box, fine on every device; a ready build is finished from its own row too (switches `bigBuild`, `rowFinish`, issue 3355; since 2026-12-23 the row's Finish gives way to the top bar alone, switch `buildOne`, issue 4141: see menus-and-windows). A prompt that only opens a window opens at a tap, no hold (issue 3346). (2026-12-16)
 - **Arrows are real arrows on the exact button** and go once it is started: a ready build points to Upgrades, then to its Finish button (switches `goStarted`, `readyArrow`, issue 3356). (2026-12-16)
 - **No goal arrow at something the player cannot afford yet:** Go still opens the window, the arrow comes once the coins are there (switch `goAfford`, issue 4295; the idle hand too, switch `stuckAfford`, issue 4365). (2026-12-24)
+- **No arrow at anything the player cannot do now, and none after it is done,** on any guide: a locked row, a busy builder, a gift not ready, nothing to claim, give or fuse. (2026-12-25, issue 4607, switch `arrowGate`)
 - Pick-one choices (HUD size, songs) are dropdowns with text options, not rows of little picture boxes. (2026-12-09)
 - No coin count in a menu's corner (2026-12-09), except a window that spends its own currency, which shows that balance top right (2026-12-19, below). Volume sliders start at 50%. (2026-12-09)
 - No pop-up over a full-screen menu except a warning or a purchase confirmation.

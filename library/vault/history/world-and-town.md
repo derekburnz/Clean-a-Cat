@@ -29,3 +29,5 @@ The calls are in [preferences/world-and-town.md](../preferences/world-and-town.m
 | Wallpaper and ceiling decorations are two picks | 2026-12-22 | 3924 | "some wallpaper adds roof decorations that conflict with the roof decorations spots so make it 2 seperate things like diamond roof and diamond wallpaper" |
 | A Spa button at the bottom middle takes the player home | 2026-12-21; 2026-12-22 | 3767, 3885 | "teleport back to spa button missing from bottom middle when far away from spa" |
 | That button is called "Teleport Spa" | 2026-12-22 | 4005 | "sometimes spa button (rename it teleport spa) stays in view when menus are open" |
+| Cat face bubbles: one steady size | 2026-12-25 | 4586 | "The changing of cat sizes, like the icons at the counter on mobile, looks odd. Just keep it one steady size." |
+| Stars never race over the sky | 2026-12-25 | 4581 | "The stars in the sky shifting super fast look weird" |

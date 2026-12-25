@@ -1,0 +1,1 @@
+- `bellQuiet` (issue 4585): no upload, no remote, no save field (client UI/HUD/BellPill). The Winter Bells "+N" pop-up after washes never shows; bells are earned and spent as before. Works on top of `hudDeclutter`, `bellWait` and `bellBeside`, which stay on. May go live with the live push that carries it (Derek asked for it on 2026-12-25).

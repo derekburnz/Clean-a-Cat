@@ -1,0 +1,1 @@
+- `feedbackSender` (issue 4603): needs `feedback`; server only, no upload, no remote, no save field. Each feedback entry also keeps the sender's username and user id, in the private feedback store only. May go live once an entry sent on dev is kept with its sender and the public log of `feedback.yml` shows neither.

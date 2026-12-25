@@ -276,6 +276,20 @@ end
 WalkRules.JOIN_ATTRIBUTE = "WalkJoin" -- Vector3: where the garden path meets the ring, or no attribute
 WalkRules.KERB_ATTRIBUTE = "WalkKerb" -- Vector3: the spa's pavement, walked after the path, or no attribute
 
+-- Switch firstSooner (issue 4576, Derek 2026-12-25: "after tutorial wash of spuds make the first customer come to
+-- counter much faster players might get confused as to what they are waiting for in the first like 5 seconds"). The
+-- first customer sets off as Suds goes in the tub, but the walk down the garden path and round the ring takes longer
+-- than a quick wash of him, so the player came back to an empty counter. Until a spa has served its first customer
+-- its new customers start on its own pavement (STREET_PLACE) instead: the path is left out, the walk through the
+-- door stays. The first one is then in long before the least time Suds's wash can take (SpaRules.MIN_VISIT_SECONDS),
+-- and they set off while the wash screen hides the town, so nobody at the tub sees them start.
+WalkRules.NEAR_FLAG = "firstSooner"
+
+-- Whether a spa with `stars` earned (nil: no save yet) has its new customers start on its pavement.
+function WalkRules.startsNear(stars: number?): boolean
+	return stars ~= nil and stars <= 0
+end
+
 -- An attribute's value as a point of the walk: the Vector3, or nil for anything else.
 function WalkRules.point(value: unknown): Vector3?
 	return if typeof(value) == "Vector3" then value :: Vector3 else nil

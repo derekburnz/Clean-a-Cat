@@ -33,6 +33,7 @@ One call per line, with its date. His exact words: [history](../history/menus-an
 
 - **Snow Globe window:** "Legendary pity" (not "sure"), no row of result tiles after a roll (the opening pop-up shows them), the shard shop right under the roll cards on their beige so it reads apart from the white pity bar. (2026-12-21, issue 3753, switch `globeTidy`)
 - **A roll goes on the first tap, no confirm.** (2026-12-22, issue 3898, switch `rollNow`; Robux rolls keep Roblox's prompt).
+- **Nothing but the title stays pinned over a phone's list.** The odds, the bell amount and the end date stay the list's first row and scroll away. (2026-12-25, Snow Globe and Winter Bells, issue 4591, switch `topScrolls`)
 - **Every tab at the top has a quick word** with its picture, never a picture alone (2026-12-22, issue 3922, switch `tabWords`)
 - **Tabs down a window's side are one bar, never two columns,** on every device. All of them show at once on a phone, each a full 44 px tap; when there are truly too many the bar scrolls with half a tab and an arrow at its foot. (2026-12-25, Shop, issue 4493, switch `shopOneBar`)
 - **The Upgrades button and window are called Build** (house and hammer picture), because it fits what it is now. (2026-12-22, issue 3939, switch `buildName`)

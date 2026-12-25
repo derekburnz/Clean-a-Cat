@@ -20,3 +20,4 @@ The calls are in [preferences/window-parts.md](../preferences/window-parts.md). 
 | Never a "+0%" line | 2026-12-22 | 3873 | "this pet said +0% money which looks bugged" / "fuse showing overtop of buffs" |
 | A maxed upgrade stays in the list and says Maxed | 2026-12-16; 2026-12-22 | 3362, 4013 | "when its maxed switch the buy button to be a Maxed" / "bow upgrade in tools dissapeared instead of showing" |
 | The result card shows one cat picture, the clean one | 2026-12-23 | 4173 | "the showing dirty to clean on goal sign is not needed just show the clean picture after in top left without the loading from dirty to clean animation" |
+| No arrow at anything the player cannot do now | 2026-12-25 | 4607 | "floating arrows staying after the task is done, or arrows showing when it's something they can't currently do" |

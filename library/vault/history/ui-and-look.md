@@ -30,3 +30,5 @@ The calls are in [preferences/ui-and-look.md](../preferences/ui-and-look.md). Th
 | Rarity colours stay true under the theme | 2026-12-19 | 3583 | "make the epic background of circle look more purple then pink" |
 | The group tile has the Starter Pack's spot first | 2026-12-25 | 4507 | "not as many people joining group ... prompt people to join group randomly after like 3rd tutorial step (and say it gives 2x coins for 15 minutes or smth and do that)" / "a popup on screen that takes place of the starter pack until its done (or declined then replace that area with the starter pack)" |
 | Joining the group gives 3 crates, and the like ask stands beside it | 2026-12-25 | 4511 | "find something that prompts people to please like the game (maybe beside the free pet crate if join group, and like) (but it only checks for group join since like cant be checked), and make the reward better like 3 crates or smth" |
+| Calm screens: the notification ask | 2026-12-25 | 4577 | "Don't ask for reminder popup (turn on noti's) within first 3 minutes" |
+| No bells "+N" pop-up at all | 2026-12-25 | 4585 | "honestly remove the bell pop-ups from washes. It just adds too much bloat" |

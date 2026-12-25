@@ -1,0 +1,1 @@
+- `crateNow` (issue 4617): the old purple crate picture is swapped for the current crate pictures. Needs cratePics and crateTypes. Live with the push that carries it, once dev shows it.

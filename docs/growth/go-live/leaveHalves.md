@@ -1,0 +1,1 @@
+- `leaveHalves` (the leaving screen as two very bright halves behind Roblox's menu, issue 4580): client only, needs `leaveSell`. May go live with the next live push: open Roblox's own menu on a phone with a helper hired; the left half is pink with the next reward, the right half green with the coins an hour, every word clear of Roblox's buttons, and both go at once on close.

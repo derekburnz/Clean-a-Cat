@@ -30,3 +30,4 @@ The calls are in [preferences/menus-and-windows.md](../preferences/menus-and-win
 | A build in progress is big and plain in the Build window | 2026-12-22 | 4023 | "make the in progress builds more obvious" |
 | One bar and one finish control per build | 2026-12-23 | 4141 | "the having 2 build lines and finish liunes seems a bit weird just onl;y use the top one and and make the finish bar the full thing (like how the building in progress bar shows)" |
 | The Spa Level checklist stands at the Build window's left side | 2026-12-23 | 4205 | "put spa level up checklist showing whats needed as a bar along the left side menu of build as its a little too cluttered right now" |
+| Nothing but the title stays pinned over a phone's list | 2026-12-25 | 4591 | "Don't make the odds and bell amount you have inside the snow globe menu sticky on mobile" / "the ends on January 3rd and bells" / "because it takes up a huge part of the screen that they need to see the rest of it" |
