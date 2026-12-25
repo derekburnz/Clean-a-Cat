@@ -30,4 +30,9 @@ function UIController.Start()
 	Remotes.event(LoadWholeRules.REMOTE).OnClientEvent:Connect(JoinReady.sent)
 end
 
+-- Main calls this once every controller has started (loadWhole).
+function UIController.allStarted()
+	JoinReady.started()
+end
+
 return UIController

@@ -1,6 +1,6 @@
 --!strict
 -- JoinReady (switch loadWhole, issue 4555): what of the join is in on this device, for the loading screen.
---   JoinReady.started()          Main: every controller has started, so every remote has its listeners
+--   JoinReady.started()          UIController: every controller has started, so every remote has its listeners
 --   JoinReady.sent()             UIController: the server's JoinSent, which comes after all it sends at join
 --   JoinReady.look(first, saved) all of it now, as LoadWholeRules.missing takes it
 --   JoinReady.menuShown()        whether a menu button a returning player has is on screen (UI/JoinTimes too)
