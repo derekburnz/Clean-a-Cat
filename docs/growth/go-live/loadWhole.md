@@ -1,0 +1,1 @@
+- `loadWhole` (issue 4555): the loading screen leaves by itself only once the menus are really in. Needs `loadingScreen` on; goes with `joinFast`, `hudReady` and `saveWait`, all on in live. May go live with the live push that carries it, once a join on dev shows the buttons and coins there as the screen leaves.

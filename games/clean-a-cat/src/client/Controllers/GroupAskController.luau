@@ -54,6 +54,11 @@ function GroupAskController.Start()
 		end,
 	})
 	player:GetAttributeChangedSignal(GroupAskRules.ATTRIBUTE):Connect(sync)
+	-- (issue 4562) what a join gives follows the switches while the tile stands
+	for _, flag in GroupAskRules.WORD_FLAGS do
+		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
+			:Connect(sync)
+	end
 	sync()
 end
 
