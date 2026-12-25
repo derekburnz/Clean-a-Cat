@@ -4,7 +4,9 @@
 # count, a rate, a time or money; `health.py --selftest` holds that and runs on every pull request and here first.
 # With `since` it reads the new players instead: how first sessions end since a change, an ad start or a publish (issue
 # 4472). With `ads` it reads the ad campaigns and pictures instead: their order by tap rate, in words (issue 4541, ads.py).
-# Scripts: games/clean-a-cat/tools/opencloud/health.py and ads.py. The key is OWNER_KEY (scope universe.analytics:read).
+# With `errors` it names the script errors players meet: script, line, kind and how often in words, new since a place version
+# first (issue 4540, errors.py). It never prints an error's text, which can hold a player's name.
+# Scripts: games/clean-a-cat/tools/opencloud/health.py, ads.py and errors.py. The key is OWNER_KEY (scope universe.analytics:read).
 name: health
 
 on:
@@ -27,6 +29,14 @@ on:
         description: "Compare the ad campaigns and pictures instead, from `since` or the last `days`: an order in words"
         type: boolean
         default: false
+      errors:
+        description: "Name the script errors instead, over the last `days`: script, line and kind, new since `version` first"
+        type: boolean
+        default: false
+      version:
+        description: "With errors: new since this place version (120). Empty: the newest one with players on it"
+        type: string
+        default: ""
       probe:
         description: "Not a health read: ask the performance metrics in several shapes and say which Roblox takes (for a line that is refused)"
         type: boolean
@@ -47,20 +57,25 @@ jobs:
     steps:
       - uses: actions/checkout@v5
         with:
-          sparse-checkout: games/clean-a-cat/tools/opencloud
+          # src: errors.py only names a script that is a file here
+          sparse-checkout: |
+            games/clean-a-cat/tools/opencloud
+            games/clean-a-cat/src
 
       - name: The log can only hold words
         run: |
           python3 -I games/clean-a-cat/tools/opencloud/health.py --selftest
           python3 -I games/clean-a-cat/tools/opencloud/ads.py --selftest
+          python3 -I games/clean-a-cat/tools/opencloud/errors.py --selftest
 
       - name: Read it
         env:
           UNIVERSE_ID: ${{ inputs.target == 'dev' && (vars.ROBLOX_DEV_UNIVERSE_ID || '10778775478') || (vars.ROBLOX_UNIVERSE_ID || '10778773655') }}
+          PLACE_ID: ${{ inputs.target == 'dev' && (vars.ROBLOX_DEV_PLACE_ID || '111265803618777') || (vars.ROBLOX_PLACE_ID || '79301459457383') }}
           ROBLOX_ANALYTICS_KEY: ${{ secrets.OWNER_KEY }}
           DAYS: ${{ inputs.days }}
           SINCE: ${{ inputs.since }}
+          VERSION: ${{ inputs.version }}
           PROBE: ${{ inputs.probe && '--probe' || '' }}
-          PLACE_ID: ${{ inputs.target == 'dev' && (vars.ROBLOX_DEV_PLACE_ID || '111265803618777') || (vars.ROBLOX_PLACE_ID || '79301459457383') }}
-          SCRIPT: errors.py
+          SCRIPT: ${{ inputs.errors && 'errors.py' || inputs.ads && 'ads.py' || 'health.py' }}
         run: python3 -I "games/clean-a-cat/tools/opencloud/$SCRIPT" $PROBE

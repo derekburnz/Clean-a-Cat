@@ -408,12 +408,13 @@ jobs:
         working-directory: ${{ github.workspace }}
         run: python3 "$GAME_DIR/tools/opencloud/store-setup.py" --selftest
 
-      # Issues 4362, 4541: the health workflow's log is public, so its scripts may only print words, never a player number.
-      - name: The health and ads reads print words only
+      # Issues 4362, 4541, 4540: the health workflow's log is public, so its scripts may only print words, never a player number or an error's text.
+      - name: The health, ads and errors reads print words only
         working-directory: ${{ github.workspace }}
         run: |
           python3 -I "$GAME_DIR/tools/opencloud/health.py" --selftest
           python3 -I "$GAME_DIR/tools/opencloud/ads.py" --selftest
+          python3 -I "$GAME_DIR/tools/opencloud/errors.py" --selftest
 
       # Issue 4361: GitHub refuses a label with a description over 100 characters, which turned repo-labels red on
       # main after the merge.
