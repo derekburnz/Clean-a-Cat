@@ -562,8 +562,9 @@ def read_players(api, now, since, days, say):
     check("Spa open but no goal card", between("spa", "card", ONE_STEP))
     check("Spa open but no customer's cat picked up", between("spa", "picked", ONE_STEP))
     check("Picked up a cat but never paid for a wash", between("picked", "paid", ONE_STEP))
-    check("One wash paid but not the first quest's two", between("paid", "two", ONE_STEP))
-    # A quest counts once its Claim is tapped, so a player who stays and is short of it may not see the Claim.
+    # The first quest is done with the first customer's wash (switch firstTwo) and counts once its Claim is tapped
+    # (questTapClaim): a player who stays and is short of it may not see the Claim.
+    check("One wash paid but first quest not claimed", between("paid", "two", ONE_STEP))
     check("Played three minutes, first quest not claimed", between("three_minutes", "two", ONE_STEP))
     check("Played five minutes, first quest not claimed", between("five_minutes", "two", ONE_STEP))
     check("Washes in the first session, step by step", path("wash_v3", CustomField1=["first_session"]))
@@ -663,7 +664,7 @@ def selftest():
         for names in FUNNELS:
             for name in names:
                 text = text.replace(name, "")
-        for known in ("last 3 hours", "v118", "HTTP 401"):
+        for known in ("last 3 hours", "v118", "HTTP 401", "played_3m", "played_5m"):
             text = text.replace(known, "")
         return [letter for letter in text if letter.isdigit()]
 
@@ -820,7 +821,7 @@ def selftest():
     assert "step by step: bad: lost before a step with no name; look: lost before in_tub" in text, text
     assert "Main quests, one by one: bad: lost before a step with no name, helper_hired; look" in text, text
     assert "Spa open but no goal card: ok" in text and "never paid for a wash: bad" in text, text
-    assert "the first quest's two: ok" in text, text
+    assert "wash paid but first quest not claimed: ok" in text, text
     assert "three minutes, first quest not claimed: bad" in text, text
     assert "five minutes, first quest not claimed: ok" in text, text
     assert text.count("look: more on phone") == 3 and "Wash step as they left: scrub, then rinse" in text, text
