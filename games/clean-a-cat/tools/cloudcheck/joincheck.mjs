@@ -12,6 +12,8 @@
 // join (no server runs here; the controllers start with empty state). Those stay with the reader.
 // A window that may open by itself, or a finding with an open issue, is a line in joincheck-known.txt
 // ("<state>:<seconds>:<Window> <why>"): listed there it warns and does not fail.
+// Then two dates pass in the returning player's open game (issues 4388 and 4389): the launch sale's end, after which
+// the Shop shows no sale tag, and the CatPass season's end, after which the Index still shows the looks owned.
 // --selftest opens a window from a timer and passes only when the check reports it.
 // Read only: it changes no file. Exit code 1 on any failure.
 import fs from 'node:fs';
@@ -122,7 +124,7 @@ for (const k of known) {
 }
 if (fails.length > 0 || checks === 0) {
   for (const f of fails) console.error(`FAIL ${f}`);
-  console.error(`Join check: ${fails.length} failed of ${checks} looks (${seconds} s). A window may open from a tap or a ring the player walked into, never by itself: open it from the button, or put a gentle mark on the thing instead.`);
+  console.error(`Join check: ${fails.length} failed of ${checks} looks (${seconds} s). A window may open from a tap or a ring the player walked into, never by itself: open it from the button, or put a gentle mark on the thing instead. A "sale" or "season" line: a screen went stale when that date passed in an open game.`);
   process.exit(1);
 }
-console.log(`Join check passed: ${ran} of ${of} controllers started, ${checks} looks over four minutes, no window opened by itself (${seconds} s)`);
+console.log(`Join check passed: ${ran} of ${of} controllers started, ${checks} looks over four minutes, no window opened by itself, no screen stale after the sale or the season ended (${seconds} s)`);
