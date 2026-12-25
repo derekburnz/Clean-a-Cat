@@ -6,7 +6,8 @@
 --
 --   local tag = RarityTag.new(adornee, parent, kind, rarity, dirt, ring, always)   `ring` (rarityRing): no gem;
 --                            `always` (tagAlways, issue 3286): seen all over the spa, sized by tag.scale
---   tag.place(place, slim)   its counter place and whether the heart bar under it is the slim one
+--   tag.place(place, slim, barTall)   its counter place, whether the heart bar under it is the slim one, and
+--                            (tagOneSize) that bar's height when it is px alone
 --   tag.face(dirt)           the cat's dirt level changed: its face is drawn again
 --   tag.mode(mode)           how much shows: "full", "gem" (the gem alone, or with `ring` a smaller face, when cats
 --                            are close on screen) or "none"
@@ -34,7 +35,7 @@ local RarityTag = {}
 RarityTag.NAME = "RarityTag"
 
 export type Tag = {
-	place: (place: unknown, slim: boolean?) -> (),
+	place: (place: unknown, slim: boolean?, barTall: number?) -> (),
 	face: (dirt: number?) -> (),
 	mode: (mode: RarityMarkRules.Mode) -> (),
 	scale: (scale: number) -> (),
@@ -183,14 +184,16 @@ function RarityTag.new(
 	local sized = 1 -- (tagAlways) the tag's scale now
 	local placeNow: unknown = nil
 	local slimNow: boolean? = false
+	local barNow: number? = nil
 	local function rest()
-		local up, over = RarityMarkRules.offset(placeNow, slimNow, ring, sized)
+		local up, over = RarityMarkRules.offset(placeNow, slimNow, ring, sized, barNow)
 		gui.StudsOffsetWorldSpace = Vector3.new(0, up, 0)
 		gui.SizeOffset = Vector2.new(0, over)
 	end
-	function tag.place(place: unknown, slim: boolean?)
+	function tag.place(place: unknown, slim: boolean?, barTall: number?)
 		placeNow = place
 		slimNow = slim
+		barNow = barTall
 		rest()
 	end
 	function tag.scale(to: number)
