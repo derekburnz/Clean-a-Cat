@@ -2383,6 +2383,11 @@ local function runDue(upTo)
 	end
 end
 
+-- sets the date: os.time() is `unix` from now on. Timers already waiting keep their seconds.
+function UIShim.setDate(unix)
+	BASE_TIME = unix - clock
+end
+
 -- runs the clock forward `seconds`, a frame at a time: due threads, Heartbeat and layout change signals. `frame`
 -- (optional, seconds) makes the frames longer: a scene that only waits out a long gap (the tip queue's 150 s) passes it
 -- in 1 s frames instead of 3,000 frames of 1/20 s, each a full layout pass (about 1,000 s of the CI's UI gate,)

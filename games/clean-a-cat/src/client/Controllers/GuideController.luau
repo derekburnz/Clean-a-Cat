@@ -45,6 +45,7 @@ local Guide = {
 	Arrow = require(Client:WaitForChild("UI"):WaitForChild("GuideArrow")),
 	Build = require(Client:WaitForChild("UI"):WaitForChild("BuildWindow")),
 	Pets = require(Client:WaitForChild("UI"):WaitForChild("PetsWindow")),
+	Tabs = require(Client:WaitForChild("UI"):WaitForChild("WindowTabs")), -- (tabArrow) the tab a window without a HUD button is
 	-- (switch shelfPages, issue 4290) the Crates window, and when a crate goal's arrow leads through it
 	Shelf = require(Client:WaitForChild("UI"):WaitForChild("CrateShelf")),
 	ShelfRules = require(Shared:WaitForChild("ShelfPageRules")),
@@ -332,6 +333,20 @@ local function useNext()
 	end
 end
 
+-- (switch tabArrow, issue 4377) `window` has no HUD button of its own: it is a tab of another (Supplies in Build). The way
+-- back to it is that one's HUD button, then the tab. nil where there is none to show.
+local function tabWay(window: string): GuiObject?
+	local lead = Guide.Tabs.lead(window)
+	if not LiveFlags.isOn("tabArrow") or lead == nil or lead == window then
+		return nil
+	end
+	if UI.isOpen(lead) then
+		return Guide.Tabs.button(window)
+	end
+	local button = if UI.anyWindowOpen() then nil else UI.sideButton(lead)
+	return if button and button.Visible then button else nil
+end
+
 local function checkGuide()
 	local g = guided
 	if g == nil then
@@ -399,7 +414,9 @@ local function checkGuide()
 			Guide.Pets.pickOnOpen(g.target.slot) -- the next open, from the HUD button, starts on the slot too
 		end
 		local button = UI.sideButton(g.window)
-		lit = if button and button.Visible then button else nil
+		lit = if button and button.Visible then button else tabWay(g.window)
+	else
+		lit = tabWay(g.window)
 	end
 	Guide.Arrow.point(lit, "goal")
 end

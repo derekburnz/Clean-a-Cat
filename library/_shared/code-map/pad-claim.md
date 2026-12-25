@@ -1,0 +1,1 @@
+- A quest's Claim on a controller (switch `padClaim`, issue 4379): `src/client/UI/HUD/QuestTracker.luau` (`claimTap`, `padButton`, `onClaimWaits`), `src/client/UI/PadMenu.luau` (`press`, `sync`), `src/client/UI/HUD/GoalCard.luau` (`drawKey`), sizes `src/shared/GoalCardRules.luau`; gate scenes `tools/cloudcheck/uigate-scenes/PadClaim.luau`.

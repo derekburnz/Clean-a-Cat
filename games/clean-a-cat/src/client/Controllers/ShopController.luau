@@ -264,6 +264,10 @@ function ShopController.Start()
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
 			:Connect(refresh)
 	end
+	local saleLeft = SaleRules.untilEnd()
+	if saleLeft then
+		task.delay(saleLeft + 1, refresh) -- the sale tags go in a game that is open when it ends (issue 4389)
+	end
 	refresh()
 end
 

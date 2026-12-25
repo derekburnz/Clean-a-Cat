@@ -61,7 +61,8 @@ local function refresh()
 	if player:GetAttribute(SEASON_ATTRIBUTE) ~= season then
 		player:SetAttribute(SEASON_ATTRIBUTE, season)
 	end
-	UI.setPassWear(if now and LiveFlags.isOn(PassWearRules.FLAG) then wear else nil)
+	-- owned looks outlive the season: the Index lists them between seasons too (issue 4388)
+	UI.setPassWear(if LiveFlags.isOn(PassWearRules.FLAG) then wear else nil)
 	UI.setCatPass(now, if now then price(now) else nil, chancesOn())
 	local waiting = if now then CatPassViewRules.waiting(CatPassViewRules.columns(now)) else 0
 	UI.setSideAlert(WINDOW, waiting > 0)

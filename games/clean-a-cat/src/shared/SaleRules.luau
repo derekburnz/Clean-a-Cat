@@ -123,6 +123,13 @@ function SaleRules.running(isOn: (flag: string) -> boolean, now: number?): boole
 	return not isOn(SaleRules.ENDS_FLAG) or (now or os.time()) < SaleRules.ENDS_AT
 end
 
+-- Seconds from `now` (os.time() when nil) to ENDS_AT, or nil once it has passed: a screen drawn before the end asks for
+-- one more look then, so an open game drops its struck prices too (issue 4389).
+function SaleRules.untilEnd(now: number?): number?
+	local left = SaleRules.ENDS_AT - (now or os.time())
+	return if left > 0 then left else nil
+end
+
 -- The plain end date for a card on the sale ("Sale ends Jan 3"), or nil when saleEnds is off or the sale is not running.
 function SaleRules.endsWords(isOn: (flag: string) -> boolean, now: number?): string?
 	if isOn(SaleRules.ENDS_FLAG) and SaleRules.running(isOn, now) then

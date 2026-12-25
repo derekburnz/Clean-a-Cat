@@ -31,6 +31,7 @@
 -- ending in the check in card's day 7 prize (hidden once the first card is done). The whole card is one tap that
 -- shows the way (the same "go" press as the Go button, which then hides); Claim stays its own button. It reads the
 -- check in Player attributes the check in card reads; nothing opens by itself.
+local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TextService = game:GetService("TextService")
@@ -51,6 +52,7 @@ local QuestViewRules = require(Shared:WaitForChild("QuestViewRules"))
 --                                     guide step's button: kind "claim" while the step waits for its Claim (the
 --                                     line's `ready`), else "go"; id is the step's id
 local CoinFly = require(script.Parent.Parent:WaitForChild("CoinFly"))
+local Comfort = require(script.Parent.Parent:WaitForChild("Comfort"))
 local GoalCard = require(script.Parent:WaitForChild("GoalCard"))
 local Icons = require(script.Parent:WaitForChild("Icons"))
 local Kit = require(script.Parent.Parent:WaitForChild("Kit"))
@@ -250,11 +252,61 @@ end
 
 local claimRedraw: () -> () -- redraw, defined below
 
+-- (switch padClaim, issue 4379) A finished quest waits for a tap on its Claim, and a controller had no way there that
+-- the screen showed: the select button rang Shop. Now it rings the card first (UI/PadMenu), the pill shows that
+-- button's picture and then A, and a Claim made that way lets the ring go, so the stick walks again.
+QuestTracker.PAD_FLAG = "padClaim"
+local padClaim = { waits = false, listeners = {} :: { () -> () } }
+
+-- The card's tap while a Claim waits on it, for a controller; nil at any other time.
+function QuestTracker.claimTap(): GuiButton?
+	local p = parts
+	if
+		p == nil
+		or not LiveFlags.isOn(QuestTracker.PAD_FLAG)
+		or not QuestClaimRules.on(LiveFlags.isOn)
+		or not (p.holder.Visible and p.tap.Visible)
+		or tapKind(guide) ~= "claim"
+	then
+		return nil
+	end
+	return p.tap
+end
+
+function QuestTracker.onClaimWaits(fn: () -> ())
+	table.insert(padClaim.listeners, fn)
+end
+
+-- the button the Claim pill shows: the one that rings the card, then the one that presses it
+local function padButton(): Enum.KeyCode?
+	local tap = QuestTracker.claimTap()
+	if tap == nil or Comfort.input() ~= Enum.PreferredInput.Gamepad then
+		return nil
+	end
+	return if GuiService.SelectedObject == tap
+		then Enum.KeyCode.ButtonA
+		else Enum.KeyCode.ButtonSelect
+end
+
+local function tellWaits()
+	local now = QuestTracker.claimTap() ~= nil
+	if now ~= padClaim.waits then
+		padClaim.waits = now
+		for _, fn in padClaim.listeners do
+			fn()
+		end
+	end
+end
+
 local function press(kind: string?, step: GuideViewRules.Line?)
 	if kind == nil then
 		return
 	end
 	if kind == "claim" and step and QuestClaimRules.on(LiveFlags.isOn) then
+		local tap = QuestTracker.claimTap()
+		if tap and GuiService.SelectedObject == tap then
+			GuiService.SelectedObject = nil -- (padClaim) while a button is ringed the stick moves the ring
+		end
 		claiming.id = step.id
 		claiming.token += 1
 		claiming.quietUntil = os.clock() + QuestClaimRules.SETTLE
@@ -604,6 +656,7 @@ local function redraw()
 			ready = step.ready == true and LiveFlags.isOn(GuideRules.CLAIM_FLAG),
 			tapped = QuestClaimRules.on(LiveFlags.isOn),
 			kind = actKind(step),
+			pad = padButton(),
 			scale = p.scale.Scale,
 		})
 		-- the look is a card: cream and outlined whatever hudPolish says
@@ -721,11 +774,14 @@ local function redraw()
 	announce()
 end
 
-claimRedraw = redraw
+claimRedraw = function()
+	redraw()
+	tellWaits()
+end
 
 function QuestTracker.set(newEntries: { QuestViewRules.Entry })
 	entries = newEntries
-	redraw()
+	claimRedraw()
 end
 
 function QuestTracker.setGuide(line: GuideViewRules.Line?)
@@ -745,14 +801,14 @@ function QuestTracker.setGuide(line: GuideViewRules.Line?)
 			CoinFly.play(from, amount)
 		end
 	end
-	redraw()
+	claimRedraw()
 end
 
 -- true while any window is open (trackerClear)
 function QuestTracker.setCovered(on: boolean)
 	if covered ~= on then
 		covered = on
-		redraw()
+		claimRedraw()
 	end
 end
 
@@ -760,7 +816,7 @@ end
 function QuestTracker.setCalm(on: boolean)
 	if calm ~= on then
 		calm = on
-		redraw()
+		claimRedraw()
 	end
 end
 
@@ -768,14 +824,14 @@ function QuestTracker.setBelow(y: number?)
 	local now = if y then math.ceil(y) else nil
 	if below ~= now then
 		below = now
-		redraw()
+		claimRedraw()
 	end
 end
 
 function QuestTracker.setFocus(on: boolean)
 	if focus ~= on then
 		focus = on
-		redraw()
+		claimRedraw()
 	end
 end
 
@@ -807,7 +863,7 @@ function QuestTracker.build(root: Instance)
 		local now = TipLine.isShown()
 		if now ~= tipShown then
 			tipShown = now
-			redraw()
+			claimRedraw()
 		end
 	end)
 	local scale = Instance.new("UIScale")
@@ -1040,16 +1096,26 @@ function QuestTracker.build(root: Instance)
 			QuestClaimRules.FLAG,
 			GoalCardRules.FLAG,
 			MainQuestRules.FLAG,
+			QuestTracker.PAD_FLAG,
 		}
 	do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. name)
-			:Connect(redraw)
+			:Connect(claimRedraw)
 	end
 	for _, name in
 		{ CheckinRules.READY_ATTRIBUTE, CheckinRules.DAYS_ATTRIBUTE, CheckinRules.WEEK_ATTRIBUTE }
 	do
-		player:GetAttributeChangedSignal(name):Connect(redraw)
+		player:GetAttributeChangedSignal(name):Connect(claimRedraw)
 	end
+	-- (padClaim) the pill's picture follows the ring and the player's last input
+	Comfort.onInputChanged(function()
+		claimRedraw()
+	end)
+	GuiService:GetPropertyChangedSignal("SelectedObject"):Connect(function()
+		if QuestTracker.claimTap() then
+			claimRedraw()
+		end
+	end)
 	refitOn(title, reward) -- (mainQuest) these pieces last as long as the HUD, so the hooks are made once
 	refitOn(fill.header, fill.reward)
 	card:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
@@ -1061,9 +1127,9 @@ function QuestTracker.build(root: Instance)
 	end)
 	local camera = workspace.CurrentCamera
 	if camera then
-		camera:GetPropertyChangedSignal("ViewportSize"):Connect(redraw)
+		camera:GetPropertyChangedSignal("ViewportSize"):Connect(claimRedraw)
 	end
-	redraw()
+	claimRedraw()
 end
 
 return QuestTracker
