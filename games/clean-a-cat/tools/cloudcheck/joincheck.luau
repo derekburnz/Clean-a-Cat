@@ -5,6 +5,8 @@
 --   5 seconds, 30 seconds and 4 minutes after the join.
 -- "No menu opens by itself" (library/vault/recurring/menu-opens-by-itself.md): a window opens from a tap or from a
 -- ring the player walked into, never from joining or from waiting. The character stands far from every ring.
+-- Then two dates pass while the returning player's game is open (issues 4388 and 4389): the launch sale's end, after
+-- which the Shop shows no sale tag, and the CatPass season's end, after which the Index still knows the looks owned.
 -- Prints "CHECK <state>:<seconds>" per look and "FAIL <state>:<seconds>:<Window> open with no tap".
 -- SELFTEST (set by joincheck.mjs --selftest): a window is opened from a timer; the check must report it.
 local h, UIShim, SELFTEST = ...
@@ -55,6 +57,10 @@ root.Parent = character
 character.PrimaryPart = root
 character.Parent = Workspace
 player.Character = character
+
+-- ten minutes before the launch sale ends: the two watches below take eight
+local SaleRules = need("ReplicatedStorage.Shared.SaleRules")
+UIShim.setDate(SaleRules.ENDS_AT - 600)
 
 -- every controller, loaded, Init then Start, as Main.client does. One that cannot load in the cloud's stand-in for
 -- Roblox is noted and left out: the check then says how many it started.
@@ -145,5 +151,87 @@ pcall(function()
 	UI.setInvite(true)
 end)
 watch("returning")
+
+-- 3. two dates pass while the game stays open
+if not SELFTEST then
+	local CatPassRules = need("ReplicatedStorage.Shared.CatPassRules")
+	local IndexTabRules = need("ReplicatedStorage.Shared.IndexTabRules")
+	local PassWearRules = need("ReplicatedStorage.Shared.PassWearRules")
+	local Remotes = need("ReplicatedStorage.Shared.Remotes")
+	local function words(window: string, tab: string?): { string }
+		UI.closeAll()
+		UIShim.advance(0.5)
+		UI.open(window)
+		if tab then
+			UI.showIndexTab(tab)
+		end
+		UIShim.advance(1)
+		local found: { string } = {}
+		for _, label in UIShim.playerGui:GetDescendants() do
+			if (label:IsA("TextLabel") or label:IsA("TextButton")) and label.Text ~= "" then
+				local shown, inside, at = true, false, label
+				while at and at ~= UIShim.playerGui do
+					shown = shown and not (at:IsA("GuiObject") and not at.Visible)
+					inside = inside or at.Name == window
+					at = at.Parent
+				end
+				if shown and inside then
+					table.insert(found, label.Text)
+				end
+			end
+		end
+		UI.closeAll()
+		return found
+	end
+	local function count(list: { string }, piece: string): number
+		local n = 0
+		for _, text in list do
+			if string.find(text, piece, 1, true) then
+				n += 1
+			end
+		end
+		return n
+	end
+
+	for key, regular in SaleRules.REGULAR_PASSES do
+		ReplicatedStorage:SetAttribute(`PassPrice_{key}`, SaleRules.salePriceOf(key, regular))
+	end
+	UIShim.advance(1)
+	out("CHECK sale:before")
+	if count(words("Shop"), "% off") == 0 then
+		out("FAIL sale:before:Shop shows no sale tag while the sale runs, so this look sees nothing")
+	end
+	UIShim.advance(SaleRules.ENDS_AT - os.time() + 5, 10)
+	out("CHECK sale:after")
+	local tags = count(words("Shop"), "% off")
+	if tags > 0 then
+		out(`FAIL sale:after:Shop still shows {tags} sale tags in a game open when the sale ended`)
+	end
+
+	local season = CatPassRules.SEASONS[1]
+	local pass = CatPassRules.clean({ items = { ["outfit:BowTie"] = true, ["theme:Mint"] = true } })
+	local function send(name: string, ...: any)
+		UIShim.fire(Remotes.event(name).OnClientEvent, ...)
+		UIShim.advance(0.5)
+	end
+	local function unknown(): number
+		return count(words("IndexTabs", IndexTabRules.COSMETICS), "???")
+	end
+	send(CatPassRules.STATE_REMOTE, CatPassRules.state(pass, season, os.time(), true))
+	out("CHECK season:before")
+	send(PassWearRules.STATE_REMOTE, PassWearRules.state(CatPassRules.clean(nil), {}, true))
+	local none = unknown()
+	send(PassWearRules.STATE_REMOTE, PassWearRules.state(pass, {}, true))
+	local owned = unknown()
+	if owned >= none then
+		out(`FAIL season:before:IndexTabs shows no owned look ({owned} of {none} not found), so this look sees nothing`)
+	end
+	send(CatPassRules.STATE_REMOTE, nil)
+	out("CHECK season:after")
+	local after = unknown()
+	if after ~= owned then
+		out(`FAIL season:after:IndexTabs forgets owned looks once no CatPass season runs ({after} not found, {owned} before)`)
+	end
+end
 
 return table.concat(lines, "\n")

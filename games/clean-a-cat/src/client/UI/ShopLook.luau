@@ -255,18 +255,24 @@ local function endsChip(pic: Instance, says: string, size: number)
 	label.Text = says
 end
 
+-- The gold tag's words. (shopTrue, issue 4366) The Golden Sponge's tag asks spongeBig, so it says the same number as
+-- the line under it: it read "+20% coins" over "+200% wash coins".
+local function tagWordsOf(entry: StoreTabRules.Entry, isOn: (flag: string) -> boolean): string?
+	return entry.save
+		or StoreTabRules.tagOf(entry.key, if isOn(StoreTabRules.TRUE_FLAG) then isOn else nil)
+end
+
 -- The tag under a card's name: on the launch sale a red "80% off" that pulses (a small card's picture is too small to
 -- carry it), else the gold tag with a real number ("+100% coins"), or nil.
 local function tag(
 	entry: StoreTabRules.Entry,
 	parent: Instance,
 	size: number,
+	isOn: (flag: string) -> boolean,
 	sale: boolean?
 ): Frame?
 	local onSale = sale == true and entry.was ~= nil and not entry.owned and not entry.locked
-	local found: string? = if onSale
-		then saleWords(entry)
-		else entry.save or StoreTabRules.tagOf(entry.key, nil)
+	local found: string? = if onSale then saleWords(entry) else tagWordsOf(entry, isOn)
 	if found == nil or entry.owned then
 		return nil
 	end
@@ -554,7 +560,7 @@ local function hero(entry: StoreTabRules.Entry, page: Instance, ctx: Ctx, s: Siz
 	else
 		starter = nil
 	end
-	local chip = if starter then nil else tag(entry, middle, s.tag)
+	local chip = if starter then nil else tag(entry, middle, s.tag, ctx.isOn)
 	if chip then
 		chip.LayoutOrder = 2
 	end
@@ -613,7 +619,7 @@ local function small(
 	local tagWords = if entry.owned
 		then nil
 		elseif entry.was and not entry.locked then saleWords(entry)
-		else entry.save or StoreTabRules.tagOf(entry.key, nil)
+		else tagWordsOf(entry, ctx.isOn)
 	local textNeed = math.max(
 		measure(entry.name, s.name),
 		if tagWords then measure(tagWords, s.tag) + 16 else 0,
@@ -661,7 +667,7 @@ local function small(
 	name.Size = UDim2.new(1, -dotRoom, 0, nameSize + 6)
 	name.Text = entry.name
 	Kit.shrinkToFit(name, nameSize)
-	local chip = tag(entry, right, s.tag, true)
+	local chip = tag(entry, right, s.tag, ctx.isOn, true)
 	if chip then
 		chip.LayoutOrder = 2
 	end

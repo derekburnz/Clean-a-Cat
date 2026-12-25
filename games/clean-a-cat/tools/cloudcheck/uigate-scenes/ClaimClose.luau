@@ -2,6 +2,8 @@
 -- ClaimClose (issue 4370, switch claimClose): a new player buys Bubble Shampoo on the quest that asks for it. Plays
 -- GuideController's own Go, the buy and the wait for Claim. Fails when Go's arrow is not on Buy, when the Supplies
 -- menu stays open over the done quest, when the card shows no Claim, or when the next quest's Go is not on Use.
+-- ClaimCloseShut (issue 4377, switch tabArrow): the menu is closed before the buy; fails when the arrow is not on the
+-- HUD's Build button, then on the Supplies tab with Build open, then on Buy.
 local h = ...
 
 local CLIENT = "StarterPlayer.StarterPlayerScripts.Client."
@@ -71,7 +73,7 @@ local function look()
 	Guide.check()
 end
 
-local function buy()
+local function openSupplies()
 	h.allButtons(true)
 	for _, name in
 		{
@@ -99,6 +101,10 @@ local function buy()
 			"doneClose",
 			"questTapClaim",
 			"claimClose",
+			"hudQuick",
+			"shopOnly",
+			"windowTabRow",
+			"tabArrow",
 		}
 	do
 		h.flag(name, true)
@@ -111,6 +117,10 @@ local function buy()
 	local arrow = GuideArrow.pointed()
 	assert(h.UI.isOpen("Supplies"), "claimClose: Go did not open Supplies")
 	assert(arrow and arrow.Name == "Buy", "claimClose: no arrow on Buy")
+end
+
+local function buy()
+	openSupplies()
 	set("shampooBuy", true, 0, 10)
 	look()
 end
@@ -136,6 +146,32 @@ return {
 				look()
 				local arrow = GuideArrow.pointed()
 				assert(arrow and arrow.Name == "Use", "claimClose: the next Go has no arrow on Use")
+			end,
+		},
+		{
+			"ClaimCloseShut",
+			function()
+				openSupplies()
+				h.UI.closeAll()
+				look()
+				local side = h.UI.sideButton("Build")
+				assert(side and side.Visible, "tabArrow: no Build button on the HUD")
+				assert(GuideArrow.pointed() == side, "tabArrow: no arrow on Build with Supplies closed")
+				h.UI.open("Build")
+				h.UIShim.advance(0.5)
+				look()
+				local tab = GuideArrow.pointed()
+				assert(tab and tab.Name == "Supplies", "tabArrow: no arrow on the Supplies tab")
+				h.UI.closeAll()
+				h.UI.open("Supplies")
+				h.UIShim.advance(0.5)
+				look()
+				local buyButton = GuideArrow.pointed()
+				assert(buyButton and buyButton.Name == "Buy", "tabArrow: no arrow on Buy again")
+				h.UI.closeAll()
+				h.UI.open("Build")
+				h.UIShim.advance(0.5)
+				look()
 			end,
 		},
 	},

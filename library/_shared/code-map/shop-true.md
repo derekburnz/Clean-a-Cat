@@ -1,0 +1,1 @@
+- The Golden Sponge card's tag and the dim behind the Shop's info card (issue 4366; switch `shopTrue`): `src/client/UI/ShopLook.luau` (tagWordsOf), `src/client/UI/ShopWindow.luau` (drawInfo), `src/shared/StoreTabRules.luau` (TRUE_FLAG).

@@ -396,6 +396,17 @@ jobs:
         working-directory: ${{ github.workspace }}
         run: python3 "$GAME_DIR/tools/opencloud/store-setup.py" --selftest
 
+      # Issue 4362: the health workflow's log is public, so its script may only print words, never a player number.
+      - name: The health read prints words only
+        working-directory: ${{ github.workspace }}
+        run: python3 -I "$GAME_DIR/tools/opencloud/health.py" --selftest
+
+      # Issue 4361: GitHub refuses a label with a description over 100 characters, which turned repo-labels red on
+      # main after the merge.
+      - name: The labels file is one GitHub takes
+        working-directory: ${{ github.workspace }}
+        run: python3 -I .github/scripts/labels-check.py
+
       - name: Dev watch test (starts nothing while a check is queued, only the quick set otherwise)
         working-directory: ${{ github.workspace }}
         run: bash "$GAME_DIR/tools/publish-watch-test.sh"
