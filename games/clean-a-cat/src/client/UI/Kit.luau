@@ -287,19 +287,22 @@ local CHIP_FIT_OUTLINE = 2 -- the words' outline with chipFit
 local CHIP_FIT_SLACK = 8 -- design px more room across with chipFit
 local CHIP_FIT_TALL = 8 -- design px over the words' size: their outline above and below and a little air
 
--- (bigTextTrue, issue 4512) How tall the pill's words draw, in design px: on a phone they keep their normal size with
--- Roblox's bigger text (the text floor), as a card there has no room for a wider pill.
+-- (bigTextTrue, issue 4512) How tall the pill's words draw, in design px: on a phone they keep CHIP_TEXT with Roblox's
+-- bigger text (Kit.keepSmall), as a card there has no room for a wider or taller pill.
 local function chipDrawn(): number
 	if Comfort.textAdded() <= 0 then
 		return Kit.drawnSize(CHIP_TEXT)
 	end
 	local _, short = Kit.screenScale()
-	return if short then math.max(CHIP_TEXT, Kit.floorSize()) else Kit.drawnSize(CHIP_TEXT)
+	return if short then CHIP_TEXT else Kit.drawnSize(CHIP_TEXT)
 end
 
 local function chipGrow(): number
 	return math.max(0, math.ceil(chipDrawn() - CHIP_TEXT - 1e-6))
 end
+
+-- How many design px taller than usual a rarity pill is at the player's text size.
+Kit.chipGrow = chipGrow
 
 local function chipWords(rarity: string): number
 	-- TextService does not know the player's text size: measured at the size drawn
@@ -371,6 +374,9 @@ function Kit.rarityChip(
 	label.Position = UDim2.fromScale(0.5, 0.5)
 	label.Size = UDim2.fromScale(1, 1)
 	label.TextSize = if Comfort.textAdded() > 0 then Kit.sized(chipDrawn()) else CHIP_TEXT
+	if select(2, Kit.screenScale()) then
+		Kit.keepSmall(label, CHIP_TEXT)
+	end
 	label.Text = rarity
 	if chipSqueezed(rarity, room) then
 		-- (textSizeFit, issue 2982) a pill held to its room: the words shrink inside its ends instead of the pill

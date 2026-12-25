@@ -427,7 +427,7 @@ local function tileHeight(s: Sizes, twoLines: boolean?, also: number?, fuse: boo
 	if LiveFlags.isOn("menuTidy") then
 		-- (issue 4372) the rarity pill grows with the player's text size: with the largest text the Fuse pill sat on the
 		-- last bonus
-		alsoH += Kit.textGrow(19)
+		alsoH += Kit.chipGrow()
 	end
 	local fuseH = fuseRoom(s)
 	if fuse ~= nil then
