@@ -5,8 +5,7 @@
 -- (tablet and PC), a number drawn over its label (Profile), a reward line past its room (Index, phones), "safe" cut
 -- (Expeditions, the smallest phone), an empty Pets window with no picture, the last row of an expedition's card over its
 -- foot, "Expeditions full" over its button, and a helper's empty note cut beside two boxes (all the smallest phone).
--- Also the "Start over?" confirm over the window's X and still up at the next open, and "Your pets" not level with
--- Fuse all (tablet and PC).
+-- Also the "Start over?" confirm over the window's X, and "Your pets" not level with Fuse all (tablet and PC).
 -- The Big ones are drawn with Roblox's largest text.
 local h = ...
 
@@ -486,7 +485,7 @@ return {
 			end,
 		},
 		{
-			-- the window's X stands whole over the Reset save confirm, and a window closed with it up opens without it
+			-- the window's X stands whole over the Reset save confirm
 			"MenuTidyStartOver",
 			function()
 				on({
@@ -504,16 +503,6 @@ return {
 				settings.showResetConfirm(true)
 				h.UIShim.advance(0.3)
 				local panel = window:FindFirstChild("ResetConfirm", true)
-				h.UI.close("Settings")
-				h.UIShim.advance(0.3)
-				open("Settings")
-				if panel.Visible then
-					settings.showResetConfirm(false)
-					h.UI.setCanReset(false)
-					error('MenuTidyStartOver: Settings opens on "Start over?" after a close', 0)
-				end
-				settings.showResetConfirm(true)
-				h.UIShim.advance(0.3)
 				if panel.Parent.Close.ZIndex <= panel.ZIndex then
 					error("MenuTidyStartOver: the confirm covers the window's X", 0)
 				end

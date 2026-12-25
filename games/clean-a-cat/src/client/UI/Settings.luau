@@ -1448,18 +1448,12 @@ function SettingsCard.build(root: Instance, onChange: (Settings) -> ()): Frame
 	end)
 	-- (resetAnyone) the Reset save confirm, over the whole card like the song list; hidden until its row is tapped
 	local resetPanel = ResetConfirm.build(window.card)
-	-- (menuTidy, issue 4372) the window's X stands whole over the confirm (an iPad showed half of it, a phone none), and
-	-- a window closed with the confirm up opens on its rows next time, not on "Start over?"
+	-- (menuTidy, issue 4372) the window's X stands whole over the confirm: an iPad showed half of it, a phone none
 	local closeZ = window.close.ZIndex
 	resetPanel:GetPropertyChangedSignal("Visible"):Connect(function()
 		window.close.ZIndex = if resetPanel.Visible and LiveFlags.isOn("menuTidy")
 			then resetPanel.ZIndex + 1
 			else closeZ
-	end)
-	window.layer:GetPropertyChangedSignal("Visible"):Connect(function()
-		if not window.layer.Visible and LiveFlags.isOn("menuTidy") then
-			ResetConfirm.hide()
-		end
 	end)
 	ResetConfirm.onConfirm(function()
 		if resetRow() then

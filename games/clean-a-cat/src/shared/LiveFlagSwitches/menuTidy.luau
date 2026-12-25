@@ -6,5 +6,5 @@
 -- last row over its foot, "Expeditions full" over its button and a helper's note cut beside two boxes. Also cat names
 -- in the Index and Who's next: "Lilac Cloud", not "LilacCloud", and "Marshmallow" over two rows; and with Roblox's
 -- largest text "Send again" over its button and the Fuse pill over a pet's last bonus. And in Settings the X whole over
--- "Start over?", which no longer waits for the next open, and "Your pets" level with Fuse all. Client only.
+-- "Start over?", and "Your pets" level with Fuse all. Client only.
 return { default = "off" }

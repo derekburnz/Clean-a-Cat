@@ -327,18 +327,27 @@ local function redraw()
 	end
 	local pictureRoom = if pictureName then s.button + GAP else 0
 	local wordsWidth = math.max(0, designWidth - wordsLeft - GAP - pictureRoom - buttonWidth - PAD)
+	local buttonRow = false -- the button stands under the words, not beside them
 	-- the card grows to hold the whole line when it wraps past two rows on a narrow phone (#835)
 	local grow = if LiveFlags.isOn(SudsBubble.BIG_FLAG) then Comfort.textScale() else 1
-	local lineH = TextService:GetTextSize(
-		current.line,
-		s.line,
-		Kit.FONT,
-		Vector2.new(math.max(wordsWidth, 1), 2000)
-	).Y * LINE_SLACK
-	if grow > 1 then
-		local _, high = drawnRows(current.line, s.line, wordsWidth, grow)
-		lineH = high * LINE_SLACK
+	local function lineHigh(room: number): number
+		if grow > 1 then
+			local _, high = drawnRows(current.line, s.line, room, grow)
+			return high * LINE_SLACK
+		end
+		return TextService:GetTextSize(
+			current.line,
+			s.line,
+			Kit.FONT,
+			Vector2.new(math.max(room, 1), 2000)
+		).Y * LINE_SLACK
 	end
+	local function titleHigh(size: number, rows: number): number
+		return if rows > 1 or grow > 1
+			then math.ceil(size * grow * TITLE_LINE_H * rows)
+			else s.title
+	end
+	local lineH = lineHigh(wordsWidth)
 	-- switch bubbleTitle (issue 1182): a title too wide for one line wraps to two, and the card grows to hold them
 	local titleSize, titleLines = s.title, 1
 	if LiveFlags.isOn(BubbleRules.TITLE_FLAG) then
@@ -350,10 +359,22 @@ local function redraw()
 			titleSize, titleLines = bigTitle(current.title, s.title, s.line, wordsWidth, grow)
 		end
 	end
-	local titleH = if titleLines > 1 or grow > 1
-		then math.ceil(titleSize * grow * TITLE_LINE_H * titleLines)
-		else s.title
+	local titleH = titleHigh(titleSize, titleLines)
 	local height = math.max(s.height, math.ceil(PAD * 2 + titleH + 4 + lineH))
+	if grow > 1 and LiveFlags.isOn(BubbleRules.TITLE_FLAG) then
+		-- (bigTextHud) words that would stand in a tall thin column beside the button take the card's whole width with
+		-- the button on a row of its own under them, when that makes the card shorter
+		local wide = math.max(0, designWidth - wordsLeft - PAD - CLOSE_DOT / 2)
+		local size, rows = bigTitle(current.title, s.title, s.line, wide, grow)
+		local high = titleHigh(size, rows)
+		local line = lineHigh(wide)
+		local tall = math.max(s.height, math.ceil(PAD * 2 + high + 4 + line + GAP + s.button))
+		if tall < height then
+			wordsWidth, titleSize, titleLines, titleH, lineH = wide, size, rows, high, line
+			height = tall
+			buttonRow = true
+		end
+	end
 	p.card.Size = UDim2.fromOffset(designWidth, height)
 	local holder = p.card.Parent
 	local layer = if holder and holder:IsA("GuiObject")
@@ -427,7 +448,10 @@ local function redraw()
 		Kit.shrinkToFit(p.title, s.title)
 	end
 	p.line.Position = UDim2.fromOffset(wordsLeft, PAD + titleH + 4)
-	p.line.Size = UDim2.fromOffset(wordsWidth, height - PAD * 2 - titleH - 4)
+	p.line.Size = UDim2.fromOffset(
+		wordsWidth,
+		if buttonRow then math.ceil(lineH) else height - PAD * 2 - titleH - 4
+	)
 	p.line.Text = current.line
 	p.line.TextSize = s.line
 
@@ -442,7 +466,7 @@ local function redraw()
 		p.picture.Size = UDim2.fromOffset(s.button, s.button)
 		p.picture.Position = UDim2.fromOffset(
 			designWidth - PAD - buttonWidth - GAP - s.button,
-			(height - s.button) / 2
+			if buttonRow then height - PAD - s.button else (height - s.button) / 2
 		)
 	end
 	p.button.Text = current.button or if current.showMe then BubbleRules.SHOW_ME else BubbleRules.OK

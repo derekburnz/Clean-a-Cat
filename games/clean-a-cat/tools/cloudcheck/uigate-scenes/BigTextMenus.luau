@@ -4,10 +4,11 @@
 -- the switch off: the lines under the Settings switches, "Using" in Supplies and the lines on the Winter Bells booth.
 local h = ...
 
+local column = nil
+
 local function on(keys)
 	h.flag("bigTextMenus", true)
 	h.flag("textSizeFit", true)
-	h.hud(true)
 	for _, key in keys do
 		h.flag(key, true)
 	end
@@ -49,7 +50,19 @@ return {
 		{
 			"BigMenusSettings",
 			function()
-				on({ "settingsCard" })
+				on({
+					"settingsCard",
+					"settingsGrid",
+					"settingsEdges",
+					"settingsDropdowns",
+					"shortText",
+					"shortMenuFit",
+					"windowRoom",
+					"hudQuick",
+					"hudSize",
+					"rareShout",
+					"hintsToggle",
+				})
 				h.UI.setVisitors(true)
 				check("BigMenusSettings", "Settings")
 			end,
@@ -72,8 +85,47 @@ return {
 				check("BigMenusSupplies", "Supplies")
 			end,
 		},
+		{
+			-- a line that grows with its words in a list of fixed width, as "He's your spa cat now!" on Suds's naming
+			-- card, which ran over the card's edge on an iPad with the largest text
+			"BigMenusColumn",
+			function()
+				on({})
+				local scale = h.UIShim
+					.require("StarterPlayer.StarterPlayerScripts.Client.UI.Comfort")
+					.textScale()
+				local gui = game:GetService("Players").LocalPlayer
+					:FindFirstChildOfClass("PlayerGui")
+				column = Instance.new("Frame")
+				column.Name = "BigMenusColumn"
+				column.Size = UDim2.fromOffset(600, 60)
+				column.Position = UDim2.fromOffset(20, 200)
+				column.Parent = gui:FindFirstChildOfClass("ScreenGui")
+				Instance.new("UIListLayout").Parent = column
+				local line = Instance.new("TextLabel")
+				line.AutomaticSize = Enum.AutomaticSize.XY
+				line.TextSize = 24
+				line.Text = "He's your spa cat now!"
+				line.Parent = column
+				h.UIShim.advance(0.5)
+				local room = math.ceil(line.TextBounds.X / math.max(1, scale * 0.85))
+				column.Size = UDim2.fromOffset(room, 60)
+				line.Text = "He's your spa cat now"
+				line.Text = "He's your spa cat now!"
+				h.UIShim.advance(0.5)
+				if line.TextBounds.X > room + 1 then
+					error(
+						`BigMenusColumn: the line is {line.TextBounds.X} wide in a column of {room}`
+					)
+				end
+			end,
+		},
 	},
 	close = function()
+		if column then
+			column:Destroy()
+			column = nil
+		end
 		h.UI.closeAll()
 	end,
 }

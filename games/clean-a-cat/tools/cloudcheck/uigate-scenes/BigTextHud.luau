@@ -45,6 +45,18 @@ local function checkCard(scene)
 	then
 		error(`{scene}: the line runs out of the card`)
 	end
+	-- the words are never a tall thin column: the button goes under them when that makes a shorter card
+	local button = card:FindFirstChild("Go", true)
+	local under = button.AbsolutePosition.Y >= line.AbsolutePosition.Y + line.AbsoluteSize.Y - 1
+	local beside = button.AbsolutePosition.X >= line.AbsolutePosition.X + line.AbsoluteSize.X - 1
+	if not (under or beside) then
+		error(`{scene}: the button lies over the words`)
+	end
+	if card.AbsoluteSize.Y > card.AbsoluteSize.X * 0.62 then
+		error(
+			`{scene}: the card is {card.AbsoluteSize.Y} high for a width of {card.AbsoluteSize.X}`
+		)
+	end
 end
 
 return {

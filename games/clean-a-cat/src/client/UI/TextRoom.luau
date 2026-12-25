@@ -88,6 +88,13 @@ local function share(words: Words): number
 		return keep
 	end
 	local axis: "X" | "Y" = if list.FillDirection == Enum.FillDirection.Horizontal then "X" else "Y"
+	if axis == "Y" and grows(words, "X") then
+		-- a line in a column no wider than its card
+		local column = fixedRoom(parent :: GuiObject, "X")
+		if column and column.AbsoluteSize.X >= 1 and bounds.X > column.AbsoluteSize.X then
+			keep = math.min(keep, column.AbsoluteSize.X / bounds.X)
+		end
+	end
 	local room = fixedRoom(parent :: GuiObject, axis)
 	local size = (bounds :: any)[axis] :: number
 	if room == nil or size <= 0 or not grows(words, axis) then
