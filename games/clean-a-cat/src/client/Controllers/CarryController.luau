@@ -923,12 +923,23 @@ local function guiding(): boolean
 	return not (LiveFlags.isOn(FIRST_ONLY_FLAG) and player:GetAttribute(TUTORIAL_DONE) == true)
 end
 
+-- (switch questArrow, issue 4584) Whether the current quest needs a cat, so an arrow may point at one.
+local function questWantsCat(): boolean
+	local rules = require(Shared:WaitForChild("QuestArrowRules"))
+	return rules.wantsCat(function(name: string): unknown
+		return player:GetAttribute(name)
+	end, LiveFlags.isOn)
+end
+
 -- (switch doorLead) While a cat waits to be taken, the floor trail (and with goalArrow its big arrow) leads to it,
 -- with no tap on Suds's "Show me". It goes when the cat is in the player's arms, and the tub's trail takes over.
 local leadToTake: () -> ()
 function leadToTake()
 	if not LiveFlags.isOn(LEAD_FLAG) or where() ~= CarryRules.DOOR or not guiding() then
 		return
+	end
+	if not questWantsCat() then
+		return -- (questArrow) questMoved calls again when the quest changes
 	end
 	local spot, cat = takeSpot()
 	if not satNow(cat) then
@@ -1512,7 +1523,7 @@ end
 -- (switch firstPointer, issue 1583) For the first-time pointer (FirstTaskController): where the cat to take is, while
 -- one waits and the player is not already walking up to it; nil otherwise.
 function CarryController.takePoint(): Vector3?
-	if walking or where() ~= CarryRules.DOOR then
+	if walking or where() ~= CarryRules.DOOR or not questWantsCat() then
 		return nil
 	end
 	local spot, cat = takeSpot()
@@ -1656,6 +1667,23 @@ function CarryController.Start()
 		end
 	end
 	player:GetAttributeChangedSignal(TUTORIAL_DONE):Connect(unguide)
+	-- (switch questArrow, issue 4584) the quest moved on or waits for Claim: the arrow at the cat goes at once when the
+	-- quest needs none, and comes when it does
+	local function questMoved()
+		if not LiveFlags.isOn("questArrow") or where() ~= CarryRules.DOOR then
+			return
+		end
+		if questWantsCat() then
+			leadToTake()
+		else
+			hideTrail()
+		end
+	end
+	for _, name in require(Shared:WaitForChild("QuestArrowRules")).ATTRIBUTES do
+		player:GetAttributeChangedSignal(name):Connect(questMoved)
+	end
+	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. "questArrow")
+		:Connect(questMoved)
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. FIRST_ONLY_FLAG)
 		:Connect(unguide)
 	-- (switch helperTubLabel, issue 1335) at a helper tub the carry prompt gives way to that tub's label
