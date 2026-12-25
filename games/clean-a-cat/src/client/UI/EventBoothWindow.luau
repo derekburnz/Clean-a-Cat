@@ -43,12 +43,14 @@ local ChristmasRules = require(Shared:WaitForChild("ChristmasRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 
 local BuyGuard = require(script.Parent:WaitForChild("BuyGuard"))
+local Comfort = require(script.Parent:WaitForChild("Comfort"))
 local DeviceWords = require(script.Parent:WaitForChild("DeviceWords"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
 local RoomFill = require(script.Parent:WaitForChild("RoomFill"))
 local ShortLook = require(script.Parent:WaitForChild("ShortLook"))
 local SureButton = require(script.Parent:WaitForChild("SureButton"))
+local TextRoom = require(script.Parent:WaitForChild("TextRoom"))
 local TopScroll = require(script.Parent:WaitForChild("TopScroll"))
 local Window = require(script.Parent:WaitForChild("Window"))
 
@@ -782,7 +784,7 @@ local function clearCrate(
 	local chance = string.match(r.rare, "%d+%.?%d*%%") or r.rare
 	-- (bigTextSpots, issue 4473) "All bought" is wider than the price: with larger text the chance ran under Odds, so
 	-- there it takes a short screen's words, a little smaller
-	local tight = r.full and Kit.keepText(1) < 1 and LiveFlags.isOn("bigTextSpots")
+	local tight = r.full and Comfort.textScale() > 1 and LiveFlags.isOn("bigTextSpots")
 	local brief = short or tight
 	-- (snowNoCap, issue 3751) with no cap there is no count to show
 	local lines = if not r.capped
@@ -805,6 +807,7 @@ local function clearCrate(
 		lines,
 		if tight then c.line * 0.9 else c.line
 	)
+	TextRoom.hold(actions.Parent :: Instance) -- (bigTextTrue, issue 4512) grown, the chance ran under Odds on a phone
 	local odds = wordButton("Odds", "Odds", s, actions, CREAM_TOP, CREAM_BOTTOM, 1)
 	odds:SetAttribute("Says", "Snow Crate chances")
 	odds.Activated:Connect(function()

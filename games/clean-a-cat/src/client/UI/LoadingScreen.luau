@@ -370,6 +370,7 @@ local function padKey(parent: Instance): Frame
 	disc.Text = LoadingScreenRules.padLetter(if okName then name else nil)
 	disc.TextColor3 = Kit.WHITE
 	disc.TextSize = Kit.keepText(math.floor(SKIP_DISC * 0.6))
+	Kit.keepSmall(disc, math.floor(SKIP_DISC * 0.6)) -- (bigTextTrue, issue 4512)
 	disc.Active = false
 	round(disc)
 	local edge = inkStroke(disc, 2, Kit.WHITE)

@@ -238,7 +238,7 @@ local function track(
 		level.Size = UDim2.new(1, 0, 0, math.ceil(s.level * 1.3))
 		level.Text = `Level {pick.level}`
 		if small then
-			SmallFit.keep(level, math.floor(s.level / SmallFit.grow())) -- its line has no room to grow
+			SmallFit.keep(level, math.floor(Kit.keepText(s.level))) -- its line has no room to grow
 		end
 	end
 end
@@ -331,7 +331,7 @@ function PassSales.draw(page: ScrollingFrame, width: number, short: boolean): bo
 	if SmallFit.short() then
 		-- (smallFit, issue 3888) both its lines whole: the box held one and cut the letters of each
 		SmallFit.keep(note, NOTE_SIZE)
-		note.Size = UDim2.new(1, 0, 0, math.ceil(NOTE_SIZE * SmallFit.grow() * 2.6))
+		note.Size = UDim2.new(1, 0, 0, math.ceil(NOTE_SIZE * SmallFit.grow(NOTE_SIZE) * 2.6))
 	end
 	-- (trueWords) the points by the name the CatPass itself gives them ("pass stars")
 	local points = if LiveFlags.isOn(TrueWordsRules.FLAG) then PawLess.words() else "paws"

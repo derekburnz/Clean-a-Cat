@@ -132,7 +132,8 @@ local function hintFor(p: Parts, side: number): number
 	chip.Font = Kit.FONT
 	chip.Text = letter
 	chip.TextColor3 = Kit.WHITE
-	chip.TextSize = Kit.keepText(math.max(14, math.floor(side * 0.6)))
+	chip.TextSize = Kit.keepText(math.max(14, math.floor(side * 0.6)), 1)
+	Kit.keepSmall(chip, math.max(14, math.floor(side * 0.6)), 1) -- (bigTextTrue, issue 4512)
 	chip.Active = false
 	Kit.corner(chip, if kind == "pad" then UDim.new(0.5, 0) else UDim.new(0.3, 0))
 	chip.Parent = p.hint
@@ -169,10 +170,10 @@ local function redraw()
 	local gap = math.floor(GAP * scale + 0.5)
 	local side = math.floor(SIDE * scale + 0.5)
 	local badge = math.floor(height * BADGE + 0.5)
-	local drawn = Kit.pillText(text, height, 0)
+	local drawn = Kit.pillText(text, height, 0, 1)
 	local words = TextService:GetTextSize(
 		TakeButton.LABEL,
-		math.ceil(drawn * Comfort.textScale()),
+		math.ceil(drawn * Comfort.textScale(drawn, 1)),
 		Kit.FONT,
 		Vector2.new(1000, height)
 	)

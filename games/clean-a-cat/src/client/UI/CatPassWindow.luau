@@ -1135,6 +1135,10 @@ local function drawNow()
 	-- (textSizeFit, issue 3056) "40 / 100" grows with the player's text size only as far as the bar's round ends hold
 	-- it: Largest text on a small phone ran it past them
 	p.points.TextSize = Kit.fitWide(p.points.Text, s.headText - 4, barW - (s.head - 12) - 4)
+	local _, short = Kit.screenScale()
+	if short then
+		Kit.keepSmall(p.points, math.max(s.headText - 4, Kit.MIN_TEXT)) -- (bigTextTrue, issue 4512) inside the bar
+	end
 	local big = if festive then CatPassViewRules.nextBig(now, LiveFlags.isOn) else nil
 	local xmasLook = {
 		scene = if inScene then s.scene else 0,
