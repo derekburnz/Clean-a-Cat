@@ -132,10 +132,10 @@ local SIZES = {
 export type Sizes = typeof(SIZES.full)
 -- (shopRoomy) design px: the gap between cards, the big card's height that makes up for it, and a phone's row
 local ROOMY_GAP = 14
-local ROOMY_HERO = { full = 186, short = 128, tiny = 104 }
+local ROOMY_HERO = { short = 128, tiny = 104 }
 local ROOMY_ROWS = 3 -- whole rows a phone's page shows
 local ROOMY_PIC_LEAST = 52 -- a row's picture gives way to this before its button goes under ROOMY_BUY_FAIR
-local ROOMY_PEEK = 4 -- of the next row at the page's foot, so a longer tab reads as one that scrolls
+local ROOMY_PEEK = 2 -- of the next row at the page's foot, so a longer tab reads as one that scrolls
 local ROOMY_ROW_MOST = 90
 local ROOMY_BUY, ROOMY_BUY_FAIR, ROOMY_BUY_LEAST = 150, 120, 100 -- a row's buy button; the least holds two prices, one over the other
 local ROOMY_INSET, ROOMY_BESIDE = 8, 9 -- clear inside a row's card, and on both sides of its words
@@ -176,15 +176,12 @@ export type Ctx = {
 
 function ShopLook.sizes(short: boolean, tiny: boolean?): Sizes
 	local s = if tiny then SIZES.tiny elseif short then SIZES.short else SIZES.full
-	if not LiveFlags.isOn(ShopLook.ROOMY_FLAG) then
+	if not (short or tiny) or not LiveFlags.isOn(ShopLook.ROOMY_FLAG) then
 		return s
 	end
 	local roomy = table.clone(s)
 	roomy.gap = ROOMY_GAP
-	roomy.heroH = if tiny
-		then ROOMY_HERO.tiny
-		elseif short then ROOMY_HERO.short
-		else ROOMY_HERO.full
+	roomy.heroH = if tiny then ROOMY_HERO.tiny else ROOMY_HERO.short
 	return roomy
 end
 
@@ -193,6 +190,14 @@ end
 local function held(): boolean
 	local _, short = Kit.screenScale()
 	return short and LiveFlags.isOn(ShopLook.ROOMY_FLAG)
+end
+
+-- (shopRoomy) A tag's words, on every screen: a small tablet draws its window smaller too. A player's larger text size
+-- does not grow them, a tag has no room beside its card's edge.
+local function keepTag(label: TextLabel, size: number)
+	if LiveFlags.isOn(ShopLook.ROOMY_FLAG) then
+		SmallFit.keep(label, math.floor(math.max(size, TEXT_FLOOR) / SmallFit.grow()))
+	end
 end
 
 local function frame(name: string, parent: Instance): Frame
@@ -338,9 +343,7 @@ local function tag(
 	label.AutomaticSize = Enum.AutomaticSize.X
 	label.Size = UDim2.fromScale(0, 1)
 	label.TextSize = size
-	if held() then
-		SmallFit.keep(label, math.max(size, TEXT_FLOOR))
-	end
+	keepTag(label, size)
 	label.TextColor3 = if onSale then Kit.WHITE else TAG_INK
 	label.Text = says
 	if onSale then
@@ -398,9 +401,7 @@ local function tile(
 		saleText.AnchorPoint = Vector2.new(0, 0.5)
 		saleText.Position = UDim2.fromScale(0, 0.5)
 		saleText.TextSize = tagSize
-		if held() then
-			SmallFit.keep(saleText, math.max(tagSize, TEXT_FLOOR))
-		end
+		keepTag(saleText, tagSize)
 		saleText.ZIndex = 3
 		saleText.Text = saleWords(entry)
 		ShopMotion.pulse(sale)

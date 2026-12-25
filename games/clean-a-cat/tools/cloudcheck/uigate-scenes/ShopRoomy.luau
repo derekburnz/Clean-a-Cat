@@ -64,7 +64,12 @@ local function drawn(label, scale: number)
 	local limit = label:FindFirstChildOfClass("UITextSizeConstraint")
 	local size = math.max(label.TextSize * scale, if limit then limit.MinTextSize else 1)
 	local wide = if label.TextWrapped then label.AbsoluteSize.X else 10000
-	return TextService:GetTextSize(label.Text, size, label.Font, Vector2.new(wide, 10000))
+	return TextService:GetTextSize(
+		string.gsub(label.Text, "<.->", ""),
+		size,
+		label.Font,
+		Vector2.new(wide, 10000)
+	)
 end
 
 local function touch(): boolean
@@ -89,7 +94,7 @@ end
 
 local function checkPage()
 	h.UIShim.advance(0.5)
-	local scale = screen()
+	local scale, short = screen()
 	local page = find("Rail", "Featured").Parent.Parent:FindFirstChild("Cards")
 	local top, foot = page.AbsolutePosition.Y, page.AbsolutePosition.Y + page.AbsoluteSize.Y
 	local cards = {}
@@ -103,11 +108,15 @@ local function checkPage()
 	end
 	for i, card in cards do
 		local a, aEnd = card.AbsolutePosition, card.AbsolutePosition + card.AbsoluteSize
-		if a.X < page.AbsolutePosition.X or aEnd.X > page.AbsolutePosition.X + page.AbsoluteSize.X then
+		if
+			a.X < page.AbsolutePosition.X
+			or aEnd.X > page.AbsolutePosition.X + page.AbsoluteSize.X
+		then
 			error(`ShopRoomy: the {card.Name} card runs past the page`)
 		end
 		for j = i + 1, #cards do
-			local b, bEnd = cards[j].AbsolutePosition, cards[j].AbsolutePosition + cards[j].AbsoluteSize
+			local b, bEnd =
+				cards[j].AbsolutePosition, cards[j].AbsolutePosition + cards[j].AbsoluteSize
 			local apart = math.max(b.X - aEnd.X, a.X - bEnd.X, b.Y - aEnd.Y, a.Y - bEnd.Y)
 			if touch() and apart < APART then
 				error(`ShopRoomy: {card.Name} and {cards[j].Name} stand {apart} px apart`)
@@ -117,13 +126,17 @@ local function checkPage()
 			if label:IsA("TextLabel") and label.Text ~= "" and label.Name ~= "Dot" then
 				local over = label.AbsolutePosition.X + drawn(label, scale).X - (aEnd.X - 3)
 				if over > 0 then
-					error(`ShopRoomy: "{label.Text}" runs {over} px over the {card.Name} card's edge`)
+					error(
+						`ShopRoomy: "{label.Text}" runs {over} px over the {card.Name} card's edge`
+					)
 				end
 			end
 		end
 		local button = card:FindFirstChild("Button")
-		local from, to = button.AbsolutePosition.Y, button.AbsolutePosition.Y + button.AbsoluteSize.Y
-		if touch() and from < foot - SLIVER and to > foot + 1 then
+		local from, to =
+			button.AbsolutePosition.Y, button.AbsolutePosition.Y + button.AbsoluteSize.Y
+		-- a phone's rows are cut to its page; a tablet's page scrolls at whatever height its window has
+		if short and from < foot - SLIVER and to > foot + 1 then
 			error(`ShopRoomy: the {card.Name} card's buy button is cut by the page's foot`)
 		end
 		if from < top - 1 then
@@ -144,7 +157,8 @@ local function checkInfo()
 	end
 	-- the card stands in the middle of its window, so it grows both ways; the gate reads places from under the top bar
 	local middle = card.AbsolutePosition.Y + card.AbsoluteSize.Y / 2
-	local room = workspace.CurrentCamera.ViewportSize.Y - game:GetService("GuiService"):GetGuiInset().Y
+	local room = workspace.CurrentCamera.ViewportSize.Y
+		- game:GetService("GuiService"):GetGuiInset().Y
 	local over = math.max(high / 2 - middle, middle + high / 2 - room)
 	if over > 0 then
 		error(`ShopRoomy: the info card runs {over} px off the screen`)

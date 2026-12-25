@@ -521,6 +521,10 @@ local function priceButton(
 		label.TextColor3 = ownedInk()
 		label.AutomaticSize = Enum.AutomaticSize.X
 		label.Size = UDim2.fromOffset(0, height)
+		if roomyShort() then
+			-- as the prices below: the row's button side has no room for a larger text size
+			SmallFit.keep(label, math.floor(math.max(textSize, TEXT_FLOOR) / SmallFit.grow()))
+		end
 		label.Text = if LiveFlags.isOn(StoreTabRules.FLAG)
 			then StoreTabRules.OWNED_WORD
 			else "Owned"
@@ -561,9 +565,12 @@ local function priceButton(
 	price.TextSize = priceSize
 	if roomyShort() then
 		-- before the words go in: TextInkPlugs' copies take the floor along with them
-		SmallFit.keep(price, priceSize)
+		-- a player's larger text size does not grow them: the button beside the words has no room for it
+		local grow = SmallFit.grow()
+		SmallFit.keep(price, math.floor(priceSize / grow))
+		priceSize = price.TextSize
 		if struck then
-			SmallFit.keep(struck, wasSize)
+			SmallFit.keep(struck, math.floor(wasSize / grow))
 		end
 	end
 	price.Text = ShopViewRules.priceText(card.price)

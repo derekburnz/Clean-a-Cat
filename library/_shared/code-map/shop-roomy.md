@@ -1,1 +1,1 @@
-- More room in the Shop on phones (shopRoomy, issue 4615): `client/UI/ShopLook.luau` (`sizes`, `held`, `rowCard`), `client/UI/ShopWindow.luau` (`roomyShort`: the info card and the prices), gate scenes `tools/cloudcheck/uigate-scenes/ShopRoomy.luau`.
+- More room in the Shop on phones (shopRoomy, issue 4615): `client/UI/ShopLook.luau` (`sizes`, `held`, `keepTag`, `rowCard`), `client/UI/ShopWindow.luau` (`roomyShort`: the info card and the prices), gate scenes `tools/cloudcheck/uigate-scenes/ShopRoomy.luau`.
