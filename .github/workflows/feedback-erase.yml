@@ -1,0 +1,54 @@
+# Remove every Send feedback entry one player sent, in live and dev, for a Roblox data deletion request (right to
+# erasure; issue 4603). Script: games/clean-a-cat/tools/opencloud/feedback-erase.sh. By hand only. With apply off it
+# only counts. The user id never reaches the log: the step reads it from the run's event file and masks it first, so
+# never put inputs.user_id in an env, an if or a run-name here (Actions logs are public, rule 13).
+# Template: yes.
+name: feedback-erase
+
+on:
+  workflow_dispatch:
+    inputs:
+      user_id:
+        description: "The Roblox user id in the deletion request"
+        type: string
+        required: true
+      apply:
+        description: "Remove the entries (off: only count them)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: feedback-erase
+  cancel-in-progress: false
+
+env:
+  LIVE_UNIVERSE_ID: ${{ vars.ROBLOX_UNIVERSE_ID || '10778773655' }}
+  DEV_UNIVERSE_ID: ${{ vars.ROBLOX_DEV_UNIVERSE_ID || '10778775478' }}
+
+jobs:
+  erase:
+    name: Remove one player's feedback
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      LIVE_KEY: ${{ secrets.ROBLOX_PUBLISH_KEY || secrets.OWNER_KEY }}
+      DEV_KEY: ${{ secrets.ROBLOX_GROUP_KEY || secrets.ROBLOX_PUBLISH_KEY || secrets.OWNER_KEY }}
+      APPLY: ${{ inputs.apply && 'apply' || '' }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          sparse-checkout: games/clean-a-cat/tools/opencloud
+
+      - name: Live, then dev
+        working-directory: games/clean-a-cat
+        run: |
+          id=$(jq -r '.inputs.user_id // "" | gsub("\\s"; "")' "$GITHUB_EVENT_PATH")
+          if [ -n "$id" ]; then echo "::add-mask::$id"; fi
+          export ERASE_USER_ID=$id
+          echo "Live:"
+          UNIVERSE_ID=$LIVE_UNIVERSE_ID ROBLOX_PUBLISH_KEY=$LIVE_KEY bash tools/opencloud/feedback-erase.sh $APPLY
+          echo "Dev:"
+          UNIVERSE_ID=$DEV_UNIVERSE_ID ROBLOX_PUBLISH_KEY=$DEV_KEY bash tools/opencloud/feedback-erase.sh $APPLY
