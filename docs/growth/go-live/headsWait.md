@@ -1,0 +1,1 @@
+- `headsWait` (issue 4572, Derek 2026-12-25: other players' big heads over their spas are distracting in the tutorial): needs `ownerHeads` and `firstCalm` on. Other heads stay hidden until the first cat is washed and the first goal shows; the player's own head stays. First session, client only, no save or remote change. May go live once it has shown right on dev.
