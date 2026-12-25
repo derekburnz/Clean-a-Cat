@@ -1,0 +1,1 @@
+- A controller's selection and B on a card or list over an open window (issue 4378; switch `padPops`): `src/client/UI/PadPop.luau`, used by `src/client/UI/ShopWindow.luau` (drawInfo) and `src/client/UI/Dropdown.luau`.

@@ -24,6 +24,7 @@ local DropdownRules =
 local DeviceWords = require(script.Parent:WaitForChild("DeviceWords"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
+local PadPop = require(script.Parent:WaitForChild("PadPop"))
 
 local Dropdown = {}
 
@@ -272,13 +273,16 @@ function Dropdown.new(
 
 	-- An option scrolled wholly out of the list's view hides, so nothing out of sight can take a tap or lie over the
 	-- window (the scroll clips it on a device; hiding also keeps the UI gate's picture checks true).
+	-- A controller's selection only goes to an option that shows, and brings it into view: with the list held by one
+	-- (padPops) every option shows.
 	local function showInView()
+		local held = PadPop.isOpen(list)
 		local from = list.CanvasPosition.Y
 		local to = from + list.Size.Y.Offset
 		local step = DropdownRules.ROW + DropdownRules.GAP
 		for index, id in order do
 			local top = DropdownRules.PAD + (index - 1) * step
-			items[id].button.Visible = top < to and top + DropdownRules.ROW > from
+			items[id].button.Visible = held or top < to and top + DropdownRules.ROW > from
 		end
 	end
 
@@ -319,6 +323,15 @@ function Dropdown.new(
 		list.Size = UDim2.fromOffset(listW, listH)
 	end
 
+	-- (padPops) an open list takes a controller's selection: on the picked option, and B closes only the list
+	local function hold(back: () -> ())
+		local first = items[pickedId or ""] or items[order[1] or ""]
+		if first then
+			PadPop.open(list, first.button, back)
+			showInView()
+		end
+	end
+
 	local function setOpen(open: boolean)
 		list.Visible = open and #options > 0
 		sink.Visible = list.Visible
@@ -336,6 +349,11 @@ function Dropdown.new(
 			-- CanvasPosition is in the list's own unscaled px, like CanvasSize (BuildWindow does the same)
 			list.CanvasPosition = Vector2.new(0, y)
 			showInView()
+			hold(function()
+				d.close()
+			end)
+		else
+			PadPop.close(list, button)
 		end
 	end
 
@@ -354,6 +372,9 @@ function Dropdown.new(
 			buildItems()
 			drawButton()
 			place()
+			if PadPop.isOpen(list) then
+				hold(d.close)
+			end
 		end,
 		setPicked = function(id: string?)
 			pickedId = id

@@ -38,6 +38,7 @@ local CodesPage = require(script.Parent:WaitForChild("CodesPage"))
 local CrateOddsStrip = require(script.Parent:WaitForChild("CrateOddsStrip"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
+local PadPop = require(script.Parent:WaitForChild("PadPop"))
 local PassSales = require(script.Parent:WaitForChild("PassSales"))
 local ShopLook = require(script.Parent:WaitForChild("ShopLook"))
 local SmallFit = require(script.Parent:WaitForChild("SmallFit"))
@@ -693,6 +694,7 @@ local function infoDot(card: ShopViewRules.Card, parent: Instance)
 	info.Size = UDim2.fromOffset(reach, reach)
 	info.ZIndex = 6
 	info:SetAttribute("Says", `{card.name}: what it does`)
+	info:SetAttribute("InfoOf", card.key) -- (padPops) where a controller's selection goes back to
 	local dot = Instance.new("TextLabel")
 	dot.Name = "Dot"
 	dot.AnchorPoint = Vector2.new(1, 0)
@@ -719,11 +721,24 @@ end
 
 -- shopInfo: the info card over the shop: the pass's name, at most three lines, Close. No price and no Buy.
 local function drawInfo(p: Parts, s: Sizes, width: number)
-	local old = p.holder:FindFirstChild("InfoCard")
+	local old = p.holder:FindFirstChild("InfoCard") :: GuiObject?
+	local key = infoKey
 	if old then
+		local from: GuiObject? = nil
+		if key == nil then
+			for _, item in p.grid:GetDescendants() do
+				if
+					item:IsA("GuiObject")
+					and item.Name == "Info"
+					and item:GetAttribute("InfoOf") == old:GetAttribute("InfoOf")
+				then
+					from = item
+				end
+			end
+		end
+		PadPop.close(old, from)
 		old:Destroy()
 	end
-	local key = infoKey
 	local info = if key then ShopViewRules.infoOf(key, LiveFlags.isOn) else nil
 	if key == nil or info == nil or not LiveFlags.isOn(ShopViewRules.INFO_FLAG) then
 		infoKey = nil
@@ -745,6 +760,7 @@ local function drawInfo(p: Parts, s: Sizes, width: number)
 	local layer = frame("InfoCard", p.holder)
 	layer.Size = UDim2.fromScale(1, 1)
 	layer.ZIndex = 20
+	layer:SetAttribute("InfoOf", key)
 	local dim = frame("Backdrop", layer) -- takes presses so a tap beside the card does not reach the cards below
 	-- (shopTrue, issue 4366) three times the holder: the Shop sits low on a phone with a notch, and at one and a half a
 	-- lighter band with a hard edge showed along the top of the screen
@@ -945,6 +961,11 @@ local function drawInfo(p: Parts, s: Sizes, width: number)
 		redraw()
 	end)
 	ButtonInk.watch(card, ButtonInk.REACH_FLAG) -- the info card is not on the window's card (issue 1463)
+	-- (padPops, issue 4378) a controller's selection sits on Close, and B closes this card, not the Shop
+	PadPop.open(layer, close, function()
+		infoKey = nil
+		redraw()
+	end)
 end
 
 -- shopRevamp: the featured card (tall, picture on top) and the small ones (picture on the left).
@@ -1786,6 +1807,10 @@ function ShopWindow.build(root: Instance): Frame
 			infoKey = nil -- (tapOutClose) a tap on the dim closes it too, so the X is not the only way out
 			codeAnswer = nil
 			nudgeTab = nil
+			local info = if parts then parts.holder:FindFirstChild("InfoCard") else nil
+			if info and info:IsA("GuiObject") then
+				PadPop.close(info, nil)
+			end
 		end
 	end)
 
