@@ -95,7 +95,6 @@ local Stash = services.AssetStashService
 local first = heldParts()
 out(`NOTE {whole} parts in the place file's Assets, {first} for the first player to join`)
 
-ReplicatedStorage:SetAttribute(LiveFlags.READ_ATTRIBUTE, true)
 for _, name in NAMES do
 	if services[name].Start then
 		task.spawn(function()
@@ -105,6 +104,32 @@ for _, name in NAMES do
 			end
 		end)
 	end
+end
+-- a save that loads before the switches' first read, when stashMore reads as off
+local MORE = LiveFlags.ATTRIBUTE_PREFIX .. AssetStashRules.MORE_FLAG
+local BACK_KEY = LiveFlags.ATTRIBUTE_PREFIX .. AssetStashRules.BACK_FLAG
+do
+	local was = ReplicatedStorage:GetAttribute(MORE)
+	ReplicatedStorage:SetAttribute(MORE, false)
+	ReplicatedStorage:SetAttribute(LiveFlags.READ_ATTRIBUTE, nil)
+	UIShim.advance(1)
+	need(SERVICES .. "DataService").onLoaded:Fire(
+		game:GetService("Players").LocalPlayer,
+		{ index = { Cosmo = { washed = true } }, bench = { { kind = "Latte" } } }
+	)
+	UIShim.advance(0.5)
+	check(
+		"early:index",
+		assets:FindFirstChild("CleanACat_Cat_Cosmo_Dirty") == nil,
+		"a save in before the switches brought its Index out"
+	)
+	check(
+		"early:bench",
+		assets:FindFirstChild("CleanACat_Cat_Latte_Dirty") ~= nil,
+		"a waiting cat of a save in before the switches has no models"
+	)
+	ReplicatedStorage:SetAttribute(MORE, was)
+	ReplicatedStorage:SetAttribute(LiveFlags.READ_ATTRIBUTE, true)
 end
 UIShim.advance(2)
 log("services started")
@@ -231,6 +256,24 @@ UIShim.advance(BACK + 60 * 40)
 local parts, left = heldParts()
 check("old:empty", left == 0, `{left} cats still out with nobody in the server`)
 out(`NOTE with nobody left {parts} parts`)
+
+-- stashMore turned off and on while a player has a special cat: off brings it out with no one asking for it by name
+do
+	local more, back = ReplicatedStorage:GetAttribute(MORE), ReplicatedStorage:GetAttribute(BACK_KEY)
+	ReplicatedStorage:SetAttribute(BACK_KEY, false)
+	ReplicatedStorage:SetAttribute(MORE, false)
+	UIShim.advance(12)
+	check("flip:off", complete("Moonstag"), "stashMore off did not bring the special cats back")
+	lineOf[1] = { "Moonstag" }
+	ReplicatedStorage:SetAttribute(MORE, true)
+	UIShim.advance(12)
+	check("flip:held", complete("Moonstag"), "a cat in play lost its models when stashMore came on")
+	check("flip:on", not isOut("Djinn"), "a cat nobody has stayed out when stashMore came on")
+	table.clear(lineOf)
+	ReplicatedStorage:SetAttribute(MORE, more)
+	ReplicatedStorage:SetAttribute(BACK_KEY, back)
+	UIShim.advance(12)
+end
 
 -- a save that has washed everything
 local found: { [string]: boolean } = {}

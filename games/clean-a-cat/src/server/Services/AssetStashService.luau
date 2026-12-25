@@ -85,15 +85,21 @@ end
 -- Every cat kind in a save, or in a service's own tables, brought back or kept out.
 local function scan(value: unknown)
 	local found: { [string]: boolean } = {}
-	AssetStashRules.kindsIn(value, LiveFlags.isOn(AssetStashRules.MORE_FLAG), found)
+	-- before the switches' first read stashMore reads as off: the Index waits, and Start scans again after the read
+	local more = LiveFlags.isOn(AssetStashRules.MORE_FLAG) or not LiveFlags.read()
+	AssetStashRules.kindsIn(value, more, found)
 	for kind in found do
 		release(kind)
 	end
 end
 
-local function scanSaves()
+-- Every cat anyone in the server has: in the loaded saves and in the services' own tables.
+local function scanAll()
 	for _, player in game:GetService("Players"):GetPlayers() do
 		scan(DataService.get(player))
+	end
+	for _, list in lists do
+		scan(list())
 	end
 end
 
@@ -152,10 +158,7 @@ end
 
 -- (stashBack) The cats nobody has had for a while go back to the stash.
 local function putBack()
-	scanSaves()
-	for _, list in lists do
-		scan(list())
-	end
+	scanAll()
 	local idle = AssetStashRules.idle(used, os.clock(), BACK_AT_ONCE)
 	if #idle == 0 then
 		return
@@ -183,7 +186,7 @@ function AssetStashService.Start()
 	DataService.onLoaded:Connect(function(_player: Player, save: unknown)
 		scan(save)
 	end)
-	scanSaves()
+	scanAll()
 	LiveFlags.waitForRead(READ_WAIT)
 	local state: string? = nil
 	local nextLook = os.clock() + BACK_SECONDS
@@ -192,7 +195,7 @@ function AssetStashService.Start()
 		local now = `{on}|{LiveFlags.isOn(AssetStashRules.MORE_FLAG)}`
 		if now ~= state then
 			state = now
-			scanSaves() -- nobody in the server loses a cat they have
+			scanAll() -- nobody in the server loses a cat they have
 			follow()
 		end
 		if on and LiveFlags.isOn(AssetStashRules.BACK_FLAG) and os.clock() >= nextLook then
