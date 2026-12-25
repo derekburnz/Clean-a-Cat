@@ -136,7 +136,10 @@ function ClaimAllRules.summary(haul: Haul, isOn: ((flag: string) -> boolean)?): 
 		table.insert(parts, `{haul.coins} coins`)
 	end
 	local on = isOn or LiveFlags.isOn
-	local list = if on(ClaimAllRules.WORDS_FLAG) then ClaimAllRules.merged(haul.all) else haul.words
+	local list: { string } = haul.words
+	if on(ClaimAllRules.WORDS_FLAG) then
+		list = ClaimAllRules.merged(haul.all)
+	end
 	for _, words in list do
 		table.insert(parts, words)
 	end
