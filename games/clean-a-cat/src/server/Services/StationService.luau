@@ -31,6 +31,7 @@ local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
 local TubLookRules = require(Shared:WaitForChild("TubLookRules"))
 local VipRules = require(Shared:WaitForChild("VipRules"))
 
+local AssetStashService = require(script.Parent:WaitForChild("AssetStashService"))
 local DataService = require(script.Parent:WaitForChild("DataService"))
 
 local FLAG = "stations"
@@ -194,19 +195,13 @@ end
 -- Draws stations, pads, the kitten and the VIP door in plot `slot` from a save's `stations` and `builds`.
 -- A resident: the special cat's light sitting twin, else its sitting model, else its plain one (VipRules.residentModel),
 -- with no scripts, anchored and not in the way, on seat `seat` at `scale`.
-local function seatResident(
-	area: Model,
-	assets: Instance,
-	kind: string,
-	seat: number,
-	scale: number
-)
+local function seatResident(area: Model, kind: string, seat: number, scale: number)
 	local spot = attachmentIn(area, `{VipRules.SEAT_PREFIX}{seat}`)
 	local name = VipRules.residentModel(kind, function(asset: string): boolean
-		local found = assets:FindFirstChild(asset)
+		local found = AssetStashService.find(asset)
 		return found ~= nil and found:IsA("Model")
 	end)
-	local base = if name then assets:FindFirstChild(name) else nil
+	local base = if name then AssetStashService.find(name) else nil
 	if spot == nil or base == nil or not base:IsA("Model") then
 		return
 	end
@@ -248,7 +243,7 @@ local function drawVipRoom(folder: Folder, assets: Instance, slot: number, index
 		local seats = VipRules.seatCount(area:GetAttribute(VipRules.SEATS_ATTRIBUTE))
 		local scale = VipRules.scale(area:GetAttribute(VipRules.SCALE_ATTRIBUTE))
 		for seat, kind in VipRules.residents(index, seats) do
-			seatResident(area, assets, kind, seat, scale)
+			seatResident(area, kind, seat, scale)
 		end
 	end
 	area.Parent = folder

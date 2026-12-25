@@ -31,6 +31,9 @@ local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
 local StandRules = require(Shared:WaitForChild("StandRules"))
 local WaitWindowRules = require(Shared:WaitForChild("WaitWindowRules"))
 
+-- (stashMore, issue 4354) the plots, streets and towns are kept in ServerStorage: look them up with its `find`
+local AssetStashService = require(script.Parent:WaitForChild("AssetStashService"))
+
 local SPAWN_NAME = "PH_Spawn" -- the spawn in default.project.json
 local FLOOR_NAME = "PH_Floor" -- the placeholder floor in default.project.json
 local ASSET_WAIT_SECONDS = 10
@@ -360,7 +363,7 @@ local function refreshWinter()
 	local layer: Instance? = folder:FindFirstChild(SpaLayout.WINTER_NAME)
 	if want and layer == nil then
 		local assets = ReplicatedStorage:FindFirstChild("Assets")
-		local asset = if assets then assets:FindFirstChild(SpaLayout.WINTER_ASSET) else nil
+		local asset = if assets then AssetStashService.find(SpaLayout.WINTER_ASSET) else nil
 		if asset == nil or not asset:IsA("Model") then
 			warn(
 				`[PlotService] townWinter is on but {SpaLayout.WINTER_ASSET} is missing; the plain town stays`
@@ -390,8 +393,8 @@ local function place()
 	end
 	local assets = ReplicatedStorage:WaitForChild("Assets", ASSET_WAIT_SECONDS)
 	-- (switch bigSpa) the big spa when it is on and both its plot and street are in the game, else the small one
-	local bigPlot = if assets then assets:FindFirstChild(SpaLayout.BIG_ASSET) else nil
-	local bigStreet = if assets then assets:FindFirstChild(SpaLayout.BIG_STREET_ASSET) else nil
+	local bigPlot = if assets then AssetStashService.find(SpaLayout.BIG_ASSET) else nil
+	local bigStreet = if assets then AssetStashService.find(SpaLayout.BIG_STREET_ASSET) else nil
 	local useBig = LiveFlags.isOn(SpaLayout.BIG_FLAG)
 		and bigPlot ~= nil
 		and bigPlot:IsA("Model")
@@ -404,7 +407,7 @@ local function place()
 	end
 	-- (switch wideStreet, issue 887) the big spa's plots further apart, on the longer street, when it is in the game
 	local wideStreet = if assets and useBig
-		then assets:FindFirstChild(SpaLayout.WIDE_STREET_ASSET)
+		then AssetStashService.find(SpaLayout.WIDE_STREET_ASSET)
 		else nil
 	local useWide = useBig
 		and LiveFlags.isOn(SpaLayout.WIDE_FLAG)
@@ -418,10 +421,10 @@ local function place()
 	-- (switch spaInside, issue 1890) the walk-in room on the deeper street, when it is on, the big spa is placed and
 	-- both its models are in the game. It is a big plot in every other way, so BIG_ATTRIBUTE stays true with it.
 	local insidePlot = if assets and useBig
-		then assets:FindFirstChild(SpaLayout.INSIDE_ASSET)
+		then AssetStashService.find(SpaLayout.INSIDE_ASSET)
 		else nil
 	local insideStreet = if assets and useBig
-		then assets:FindFirstChild(SpaLayout.INSIDE_STREET_ASSET)
+		then AssetStashService.find(SpaLayout.INSIDE_STREET_ASSET)
 		else nil
 	local useInside = useBig
 		and LiveFlags.isOn(SpaLayout.INSIDE_FLAG)
@@ -435,7 +438,7 @@ local function place()
 		)
 	end
 	local asset = if assets
-		then assets:FindFirstChild(
+		then AssetStashService.find(
 			if useInside
 				then SpaLayout.INSIDE_ASSET
 				elseif useBig then SpaLayout.BIG_ASSET
@@ -451,12 +454,16 @@ local function place()
 		return
 	end
 	-- (switch townRing, issue 2047) the town ring instead of the street, when it is on and its town is in the game
-	local town = if assets then assets:FindFirstChild(SpaLayout.RING_ASSET) else nil
+	local town = if assets then AssetStashService.find(SpaLayout.RING_ASSET) else nil
 	local useRing = LiveFlags.isOn(SpaLayout.RING_FLAG) and town ~= nil and town:IsA("Model")
 	if LiveFlags.isOn(SpaLayout.RING_FLAG) and not useRing then
 		warn(
 			`[PlotService] townRing is on but {SpaLayout.RING_ASSET} is missing; placing the street`
 		)
+	end
+	if not useRing then
+		-- (stashMore) every client stands the street's far backdrop: in Assets before PLACED_ATTRIBUTE says so
+		AssetStashService.need(SpaLayout.INSIDE_BACKDROP_ASSET)
 	end
 	-- said before anything is placed, so every spot and pivot below (and on every client) follows the same street
 	ReplicatedStorage:SetAttribute(SpaLayout.RING_ATTRIBUTE, useRing)
@@ -465,7 +472,7 @@ local function place()
 	ReplicatedStorage:SetAttribute(SpaLayout.INSIDE_ATTRIBUTE, useInside)
 	-- (switch counterWall, issue 2579) the walk-in room's counter against the side wall, when its model is in the game
 	local wallAsset = if useInside and LiveFlags.isOn(SpaLayout.COUNTER_WALL_FLAG)
-		then (assets :: Instance):FindFirstChild(SpaLayout.COUNTER_WALL_ASSET)
+		then AssetStashService.find(SpaLayout.COUNTER_WALL_ASSET)
 		else nil
 	local wallCounter: Model? = if wallAsset and wallAsset:IsA("Model")
 		then wallAsset :: Model
@@ -480,7 +487,7 @@ local function place()
 	folder.Name = SpaLayout.PLOTS_FOLDER
 	local streetAsset = if useRing
 		then town
-		else (assets :: Instance):FindFirstChild(
+		else AssetStashService.find(
 			if useInside
 				then SpaLayout.INSIDE_STREET_ASSET
 				elseif useWide then SpaLayout.WIDE_STREET_ASSET
