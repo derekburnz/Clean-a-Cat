@@ -15,7 +15,7 @@ local BOOST = {
 }
 
 local function on(keys)
-	for _, key in { "gameHud", "textSizeFit", "bigTextMenus", "bigTextHud", "bigTextTrue" } do
+	for _, key in { "textSizeFit", "bigTextMenus", "bigTextHud", "bigTextTrue" } do
 		h.flag(key, true)
 	end
 	for _, key in keys do
@@ -33,6 +33,7 @@ local function bottom(piece)
 end
 
 local GOAL = {
+	"gameHud",
 	"questTracker",
 	"guideQuest",
 	"gettingStarted",
@@ -63,6 +64,7 @@ return {
 			"BigTextTrueHud",
 			function()
 				on({
+					"gameHud",
 					"hudQuick",
 					"hudPolish",
 					"coinBoostButton",

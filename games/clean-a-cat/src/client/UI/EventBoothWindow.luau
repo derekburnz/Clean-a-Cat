@@ -49,6 +49,7 @@ local Kit = require(script.Parent:WaitForChild("Kit"))
 local RoomFill = require(script.Parent:WaitForChild("RoomFill"))
 local ShortLook = require(script.Parent:WaitForChild("ShortLook"))
 local SureButton = require(script.Parent:WaitForChild("SureButton"))
+local TextRoom = require(script.Parent:WaitForChild("TextRoom"))
 local Window = require(script.Parent:WaitForChild("Window"))
 
 local EventBoothWindow = {}
@@ -802,6 +803,7 @@ local function clearCrate(
 		lines,
 		if tight then c.line * 0.9 else c.line
 	)
+	TextRoom.hold(actions.Parent :: Instance) -- (bigTextTrue, issue 4512) grown, the chance ran under Odds on a phone
 	local odds = wordButton("Odds", "Odds", s, actions, CREAM_TOP, CREAM_BOTTOM, 1)
 	odds:SetAttribute("Says", "Snow Crate chances")
 	odds.Activated:Connect(function()

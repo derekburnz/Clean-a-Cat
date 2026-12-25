@@ -399,6 +399,9 @@ local function redraw()
 		elseif row.use:FindFirstChild(ButtonPic.PIC) then
 			ButtonPic.set(row.use, nil, 0) -- the switch went off while the window was built
 		end
+		if select(2, Kit.screenScale()) then
+			Kit.keepSmall(row.use, row.use.TextSize) -- (bigTextTrue, issue 4512) Use has a set width
+		end
 		if isReady then
 			paint(row.use, GREEN_TOP, GREEN_BOTTOM)
 			row.use.TextColor3 = Kit.WHITE
