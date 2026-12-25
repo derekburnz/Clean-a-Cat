@@ -113,7 +113,7 @@ local function drawnBox(f: GuiObject, rim: number): (number, number, number, num
 					x0, x1 = math.min(x0, at.X - rim), math.max(x1, at.X + size.X + rim)
 					y1 = math.max(y1, at.Y + size.Y + rim)
 				end
-				look(piece)
+				look(piece :: GuiObject)
 			end
 		end
 	end
@@ -159,7 +159,7 @@ local function placeBeside(r: GuiObject, f: Frame, scale: number)
 				and line:IsA("GuiObject")
 				and line.Visible
 			then
-				local _, _, right, bottom = drawnBox(button, rim)
+				local _, _, right, bottom = drawnBox(button :: GuiObject, rim)
 				menuRight = math.max(menuRight or right, right)
 				menuBottom = math.max(menuBottom or bottom, bottom)
 			end

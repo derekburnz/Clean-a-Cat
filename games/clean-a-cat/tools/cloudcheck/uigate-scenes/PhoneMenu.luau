@@ -58,7 +58,6 @@ local function setUp(on)
 		h.flag(name, true)
 	end
 	h.flag("phoneMenu", on)
-	h.flag("offerBeside", false) -- (issue 4579) it moves the Starter Pack beside the 2x money: scene file OfferBeside
 	local GuideRules = h.UIShim.require("ReplicatedStorage.Shared.GuideRules")
 	local GuideViewRules = h.UIShim.require("ReplicatedStorage.Shared.GuideViewRules")
 	h.UI.setGuide(GuideViewRules.line(GuideRules.PATH_BASE + 5, 0, false, 3))
@@ -82,7 +81,13 @@ local function check(what)
 	local camera = workspace.CurrentCamera
 	local wide = camera.ViewportSize.X
 	local _, short = kit().screenScale()
+	-- (offerBeside, issue 4579) with that switch on the Starter Pack stands beside the 2x money: scene file OfferBeside
+	local moved = game:GetService("UserInputService").TouchEnabled
+		and h.UIShim.require("ReplicatedStorage.Shared.LiveFlags").isOn("offerBeside")
 	if not short then
+		if moved then
+			return
+		end
 		if not ad().shown() then
 			error(`phoneMenu: {what}: a taller screen lost the Starter Pack's ad`)
 		end
@@ -92,7 +97,7 @@ local function check(what)
 	local area = camera.ViewportSize - Vector2.new(0, inset)
 	local card = tracker().box()
 	local cardBottom = if card then card.AbsolutePosition.Y + card.AbsoluteSize.Y else 0
-	for _, window in { "CoinBoost", "Starter" } do
+	for _, window in if moved then { "CoinBoost" } else { "CoinBoost", "Starter" } do
 		local button = side().find(window)
 		if button == nil or not shownIn(button) then
 			error(`phoneMenu: {what}: no {window} offer tile`)
