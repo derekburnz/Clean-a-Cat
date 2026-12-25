@@ -724,6 +724,8 @@ GuideController.go = go
 -- play them one at a time (scene file ArrowHold)
 GuideController.checkGuide = checkGuide
 GuideController.checkReady = checkReady
+-- the card and the done goal's window brought up to date, as on every change of the guide (gate scene file ClaimClose)
+GuideController.refresh = refresh
 
 -- One look at every guide arrow; Start runs it five times a second, a gate scene (GoAfford, ShelfPages) by hand.
 function GuideController.check()

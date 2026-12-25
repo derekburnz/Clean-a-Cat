@@ -1,0 +1,151 @@
+--!nocheck
+-- ClaimClose (issue 4370, switch claimClose): a new player buys Bubble Shampoo on the quest that asks for it. Plays
+-- GuideController's own Go, the buy and the wait for Claim. Fails when Go's arrow is not on Buy, when the Supplies
+-- menu stays open over the done quest, when the card shows no Claim, or when the next quest's Go is not on Use.
+local h = ...
+
+local CLIENT = "StarterPlayer.StarterPlayerScripts.Client."
+local SHARED = "ReplicatedStorage.Shared."
+local GuideArrow = h.UIShim.require(CLIENT .. "UI.GuideArrow")
+local Guide = h.UIShim.require(CLIENT .. "Controllers.GuideController")
+local GuideRules = h.UIShim.require(SHARED .. "GuideRules")
+local LiveFlags = h.UIShim.require(SHARED .. "LiveFlags")
+local SupplyRules = h.UIShim.require(SHARED .. "SupplyRules")
+local Wallet = h.UIShim.require(SHARED .. "Wallet")
+local player = game:GetService("Players").LocalPlayer
+
+local NAMES = {
+	GuideRules.AT_ATTRIBUTE,
+	GuideRules.COUNT_ATTRIBUTE,
+	GuideRules.READY_ATTRIBUTE,
+	SupplyRules.ATTRIBUTE,
+	SupplyRules.READY_ATTRIBUTE,
+	Wallet.ATTRIBUTE,
+}
+local before = {}
+for _, name in NAMES do
+	before[name] = player:GetAttribute(name)
+end
+
+-- The goal card's button while it shows, or nil.
+local function cardButton()
+	local gui = player:FindFirstChildOfClass("PlayerGui")
+	local root = gui and gui:FindFirstChild("QuestTracker", true)
+	for _, found in if root then root:GetDescendants() else {} do
+		if found.Name == "GoalButton" then
+			local up, seen = found, true
+			while up and up ~= gui do
+				if up:IsA("GuiObject") and not up.Visible then
+					seen = false
+				end
+				up = up.Parent
+			end
+			if seen then
+				return found
+			end
+		end
+	end
+	return nil
+end
+
+local function set(id, ready, coins, held)
+	for at = GuideRules.VARIETY_BASE + 1, GuideRules.VARIETY_BASE + #GuideRules.VARIETY do
+		local step = GuideRules.stepNow(at, LiveFlags.isOn)
+		if step and step.id == id then
+			player:SetAttribute(GuideRules.AT_ATTRIBUTE, at)
+		end
+	end
+	player:SetAttribute(GuideRules.COUNT_ATTRIBUTE, if ready then 1 else 0)
+	player:SetAttribute(GuideRules.READY_ATTRIBUTE, if ready then true else nil)
+	player:SetAttribute(Wallet.ATTRIBUTE, coins)
+	player:SetAttribute(SupplyRules.ATTRIBUTE, if held > 0 then `{SupplyRules.SHAMPOO}:{held}` else "")
+	player:SetAttribute(SupplyRules.READY_ATTRIBUTE, nil)
+	h.UI.setCoins(coins)
+	h.UI.setSupplies({ [SupplyRules.SHAMPOO] = held }, {}, {}, coins)
+	Guide.refresh()
+end
+
+local function look()
+	Guide.check()
+	h.UIShim.advance(0.5)
+	Guide.check()
+end
+
+local function buy()
+	h.allButtons(true)
+	for _, name in
+		{
+			"hudQuick",
+			"hudPolish",
+			"goalCardPanel",
+			"questTracker",
+			"trackerClear",
+			"guideQuest",
+			"guideGo",
+			"guideClaim",
+			"goSmall",
+			"goalTapAll",
+			"goalCardFill",
+			"goalPath",
+			"goalVariety",
+			"goalAutoClaim",
+			"goArrow",
+			"spaSupplies",
+			"supplyRow",
+			"supplyShop",
+			"shampooGoal",
+			"visitorGoalGone",
+			"shampooEarly",
+			"doneClose",
+			"questTapClaim",
+			"claimClose",
+		}
+	do
+		h.flag(name, true)
+	end
+	h.hud(true)
+	GuideArrow.point(nil)
+	set("shampooBuy", false, 360, 0)
+	Guide.go("shampooBuy")
+	look()
+	local arrow = GuideArrow.pointed()
+	assert(h.UI.isOpen("Supplies"), "claimClose: Go did not open Supplies")
+	assert(arrow and arrow.Name == "Buy", "claimClose: no arrow on Buy")
+	set("shampooBuy", true, 0, 10)
+	look()
+end
+
+return {
+	scenes = {
+		{
+			"ClaimCloseBought",
+			function()
+				buy()
+				h.UIShim.advance(1)
+				assert(not h.UI.isOpen("Supplies"), "claimClose: Supplies stays open over the done quest")
+				local button = cardButton()
+				assert(button and button.Text == "Claim", "claimClose: the card shows no Claim")
+			end,
+		},
+		{
+			"ClaimCloseNext",
+			function()
+				buy()
+				set("shampoo1", false, 30, 10) -- claimed
+				Guide.go("shampoo1")
+				look()
+				local arrow = GuideArrow.pointed()
+				assert(arrow and arrow.Name == "Use", "claimClose: the next Go has no arrow on Use")
+			end,
+		},
+	},
+	close = function()
+		h.UI.closeAll()
+		for _, name in NAMES do
+			player:SetAttribute(name, before[name])
+		end
+		Guide.check()
+		GuideArrow.point(nil)
+		h.UI.setGuide(nil)
+	end,
+}
