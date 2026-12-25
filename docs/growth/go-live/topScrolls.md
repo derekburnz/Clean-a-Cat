@@ -1,0 +1,1 @@
+- `topScrolls` (issue 4591): client only, needs `eventClear`. On phones the top line of the Snow Globe and Winter Bells windows scrolls away with the list. May go live with the next push once checked on dev; of no use after the event ends on January 3.

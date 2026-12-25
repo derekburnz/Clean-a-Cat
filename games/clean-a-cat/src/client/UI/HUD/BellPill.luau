@@ -28,6 +28,9 @@
 -- the pill on every HUD redraw; drawn a quarter bigger (BESIDE). While the coin pill is hidden it keeps the side place.
 -- With boostBeside (issue 4298) the coin boost button stands there, so the chip goes left of it, or under that row where
 -- the quick menu's one line leaves no room (BoostBesideRules.popDrops).
+--
+-- Switch bellQuiet (issue 4585, Derek 2026-12-25: "remove the bell pop-ups from washes. It just adds too much bloat"):
+-- the chip never shows. Bells are earned as before and the total stays in the Event Booth window.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TextService = game:GetService("TextService")
 local TweenService = game:GetService("TweenService")
@@ -75,6 +78,7 @@ local POP = table.freeze({
 	fill = Color3.fromRGB(18, 18, 21), -- the round icon row's dark
 	see = 0.3,
 })
+local QUIET_FLAG = "bellQuiet" -- the chip never shows
 local MENU_HANG = 6 -- design px the quick menu's words and their outline hang under its frame
 local BESIDE = table.freeze({
 	flag = "bellBeside",
@@ -344,7 +348,8 @@ end
 function BellPill.set(new: BellViewRules.Pill)
 	-- (hudDeclutter) every POP.every gains, the chip with the bells since the last one
 	local was, now = count(state.text), count(new.text)
-	if state.shown and new.shown and was and now and now > was and LiveFlags.isOn(POP.flag) then
+	local pops = LiveFlags.isOn(POP.flag) and not LiveFlags.isOn(QUIET_FLAG)
+	if state.shown and new.shown and was and now and now > was and pops then
 		popGains += 1
 		popBells += now - was
 		if LiveFlags.isOn(BellWaitRules.FLAG) then
