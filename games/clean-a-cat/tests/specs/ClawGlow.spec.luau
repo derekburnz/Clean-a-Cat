@@ -171,10 +171,30 @@ return function()
 			end)
 		end)
 
-		describe("clawNails (issue 3498): waiting claws look like nails", function()
+		describe("clawParts (issue 4598): claws marked with ordinary parts", function()
 			it("ships behind its own switch, off by default", function()
-				expect(LiveFlags.OFF_BY_DEFAULT.clawNails).to.equal(true)
-				expect(ClawGlow.NAIL_FLAG).to.equal("clawNails")
+				expect(LiveFlags.OFF_BY_DEFAULT.clawParts).to.equal(true)
+				expect(ClawGlow.PARTS_FLAG).to.equal("clawParts")
+			end)
+			it("lays the nail from the paw past the tip, the sheath over its root, the yellow on the claw", function()
+				local size = Vector3.new(0.057, 0.054, 0.093)
+				for _, toTip in { 1, -1 } do
+					local nail, quick, lit = ClawGlow.pieces(size, toTip)
+					local paw = Vector3.new(0, 0, -toTip * size.Z / 2)
+					-- each egg starts at the claw's paw end and runs toward the tip
+					for _, egg in { nail, quick } do
+						expect(egg.round).to.equal(true)
+						expect(egg.neon).to.equal(false)
+						local middle = paw + Vector3.new(0, 0, toTip * egg.size.Z / 2)
+						expect((egg.middle - middle).Magnitude < 1e-4).to.equal(true)
+					end
+					expect(nail.size.Z > size.Z).to.equal(true)
+					expect(quick.size.Z < nail.size.Z).to.equal(true)
+					expect(quick.size.X > nail.size.X).to.equal(true)
+					expect(lit.neon).to.equal(true)
+					expect((lit.size - size).Magnitude < 1e-6).to.equal(true)
+					expect(lit.middle.Magnitude < 1e-6).to.equal(true)
+				end
 			end)
 			it("a waiting claw is a nail, the next claw keeps its yellow look", function()
 				local waiting = ClawGlow.look(false, 0.4, false, true, true)

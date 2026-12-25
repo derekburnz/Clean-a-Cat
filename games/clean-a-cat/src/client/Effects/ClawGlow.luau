@@ -70,10 +70,16 @@ ClawGlow.TIP_WIDE = 0.5 -- the tip is this wide, of the claw's own width
 -- tho") clawPick's waiting claws were two flat cream boxes in a berry outline: unlit, square and the brightest thing
 -- on the paw, so they read as UI stickers. With clawNails on, a waiting claw is a nail: a pointed cone in a warm horn
 -- colour from the paw to the claw's tip, lit by the scene (so it has a light and a shaded side, like a real claw), and
--- coming out of a short pink sheath (the quick and the toe) at the paw. Both draw through the water (XRayShaded) and
--- have no outline. The next claw keeps clawPick's yellow boxes and pulse exactly; a nail swaps to them when its turn
--- comes. Needs clawGlow or clawPick on (the effect itself); look only, client only.
-ClawGlow.NAIL_FLAG = "clawNails"
+-- coming out of a short pink sheath (the quick and the toe) at the paw.
+--
+-- (switch clawParts, issue 4598; Derek's iPhone, 2026-12-25: stuck on "All rinsed!", then a magenta screen and a crash)
+-- The nails were ConeHandleAdornments with AdornShading.XRayShaded. Other developers report that this shading turns the
+-- whole screen black or pink on iPhones and iPads and locks it up, and the claw step's first frame is where Derek's
+-- game stopped each time. That drawing is gone for good and clawNails is read by nothing; never use XRay or
+-- XRayShaded again (tools/vault-checks.sh). With clawParts on the step uses no adornment at all: a waiting claw is a
+-- nail of two ordinary parts (a pointed horn and its pink sheath) and the next claw a glowing yellow part, each welded
+-- to the claw, which hides under them on this screen. The close-up's water is nearly clear (clawPick), so they show.
+ClawGlow.PARTS_FLAG = "clawParts"
 ClawGlow.NAIL = Color3.fromHex("DCC2A8") -- a claw's horn: warm, a step darker than ivory, never a white
 ClawGlow.QUICK = Color3.fromHex("E58E9E") -- the pink quick and toe the nail grows out of
 ClawGlow.NAIL_WIDE = 0.65 -- the nail's base radius, of the claw part's thinnest side (0.5 is the part's own)
@@ -82,13 +88,26 @@ ClawGlow.QUICK_WIDE = 1.2 -- the sheath's radius, of the nail's base radius: a c
 ClawGlow.QUICK_LONG = 0.35 -- the sheath's length, of the nail's: only the root is pink, the rest is horn
 
 local FOLDER = "CleanACat_Fx_ClawGlow"
+
+-- (clawParts) one ordinary part of a claw's look: its middle, and where its long side (Z) points, in the claw part's
+-- own space
+export type Piece = {
+	name: string,
+	middle: Vector3,
+	dir: Vector3,
+	up: Vector3,
+	size: Vector3,
+	round: boolean,
+	neon: boolean,
+	colour: Color3,
+}
 local pickOn: () -> boolean = function(): boolean
 	return false
 end
-local nailOn: () -> boolean = function(): boolean
+local function partsOn(): boolean
 	local ok, on = pcall(function(): boolean
 		local LiveFlags = require(Shared:WaitForChild("LiveFlags")) :: any
-		return LiveFlags.isOn(ClawGlow.NAIL_FLAG) == true
+		return LiveFlags.isOn(ClawGlow.PARTS_FLAG) == true
 	end)
 	return ok and on == true
 end
@@ -101,7 +120,7 @@ export type Look = {
 	heat: number, -- 0 the core's own yellow, 1 the pale peak
 	pale: boolean?, -- (clawPick) a waiting claw: ivory, not yellow
 	rimPad: number?, -- (clawPick) the rim's pad when it is not RIM_PAD
-	nail: boolean?, -- (clawNails) a waiting claw drawn as a nail, not as boxes
+	nail: boolean?, -- (clawParts) a waiting claw drawn as a nail
 }
 
 -- The pulse at `t` seconds: 0 at rest, 1 at the peak, a smooth sine PERIOD long. Never NaN.
@@ -180,10 +199,9 @@ function ClawGlow.taper(size: Vector3, toTip: number): (Vector3, Vector3, Vector
 	return baseSize, axis * (-way * tipLong / 2), tipSize, axis * (way * baseLong / 2)
 end
 
--- (clawNails) A claw part's nail and sheath, in the part's own space. `size` is the claw part's, `toTip` +1 or -1:
--- which way along its longest side the tip is. A cone's base sits at its CFrame and it points along the CFrame's
--- LookVector, so both start at the paw end of the part and point to the tip. Returns the nail's root and direction,
--- an up for its frame, its radius and length, then the sheath's radius and length (it shares the nail's frame).
+-- (clawParts) A claw part's nail and sheath, in the part's own space. `size` is the claw part's, `toTip` +1 or -1:
+-- which way along its longest side the tip is. Both start at the paw end of the part and point to the tip. Returns
+-- the nail's root and direction, an up for its frame, its radius and length, then the sheath's radius and length (it shares the nail's frame).
 function ClawGlow.nail(
 	size: Vector3,
 	toTip: number
@@ -201,6 +219,36 @@ function ClawGlow.nail(
 	local radius = thin * ClawGlow.NAIL_WIDE
 	local length = long * ClawGlow.NAIL_LONG
 	return root, dir, up, radius, length, radius * ClawGlow.QUICK_WIDE, length * ClawGlow.QUICK_LONG
+end
+
+-- (clawParts) The three parts of a claw's look: the nail (a stretched egg from the paw to past the claw's tip), its
+-- pink sheath over the root, and the yellow part the claw's own size for its turn.
+function ClawGlow.pieces(size: Vector3, toTip: number): (Piece, Piece, Piece)
+	local root, dir, up, radius, length, quickRadius, quickLength = ClawGlow.nail(size, toTip)
+	local function egg(name: string, wide: number, long: number, colour: Color3): Piece
+		return {
+			name = name,
+			middle = root + dir * (long / 2),
+			dir = dir,
+			up = up,
+			size = Vector3.new(wide * 2, wide * 2, long),
+			round = true,
+			neon = false,
+			colour = colour,
+		}
+	end
+	return egg("ClawNail", radius, length, ClawGlow.NAIL),
+		egg("ClawNailQuick", quickRadius, quickLength, ClawGlow.QUICK),
+		{
+			name = "ClawNext",
+			middle = Vector3.zero,
+			dir = Vector3.zAxis,
+			up = Vector3.yAxis,
+			size = size,
+			round = false,
+			neon = true,
+			colour = ClawGlow.CORE,
+		}
 end
 
 -- The next claw to clip. `paws` lists each front paw in order, and for each claw of it in order whether it is still
@@ -261,8 +309,8 @@ end
 type Mark = {
 	part: BasePart,
 	size: Vector3,
-	core: BoxHandleAdornment,
-	rim: BoxHandleAdornment,
+	core: BoxHandleAdornment?, -- nil with clawParts: no adornment is made
+	rim: BoxHandleAdornment?,
 	-- (clawPick) the narrow tip's two boxes, and the base's and the tip's sizes and places in the part's space
 	tipCore: BoxHandleAdornment?,
 	tipRim: BoxHandleAdornment?,
@@ -270,9 +318,10 @@ type Mark = {
 	baseAt: Vector3?,
 	tipSize: Vector3?,
 	tipAt: Vector3?,
-	-- (clawNails) the nail and its pink sheath, shown while the claw waits; the boxes show when it is next
-	nail: ConeHandleAdornment?,
-	quick: ConeHandleAdornment?,
+	-- (clawParts) the nail and its pink sheath, shown while the claw waits, and the yellow part shown when it is next
+	nail: Part?,
+	quick: Part?,
+	lit: Part?,
 }
 type Claw = { paw: number, index: number, first: BasePart, marks: { Mark }, long: boolean }
 type Shown = {
@@ -284,7 +333,7 @@ type Shown = {
 	startedAt: number,
 	lookedAt: number,
 	pick: boolean, -- (clawPick) read once as the step starts
-	nails: boolean, -- (clawNails) read once as the step starts
+	parts: boolean, -- (clawParts) read once as the step starts
 }
 
 local shown: Shown? = nil
@@ -313,53 +362,55 @@ local function folder(): Folder
 end
 
 local function draw(mark: Mark, look: Look)
-	local nail, quick = mark.nail, mark.quick
-	local asNail = look.nail == true and nail ~= nil
-	if nail then
-		nail.Visible = asNail
+	local nail, quick, lit = mark.nail, mark.quick, mark.lit
+	if nail and quick and lit then
+		local waits = look.nail == true
+		nail.Transparency = if waits then 0 else 1
+		quick.Transparency = if waits then 0 else 1
+		lit.Transparency = if waits then 1 else 0
+		if not waits then
+			local pad = ClawGlow.padded(mark.size, ClawGlow.CORE_PAD, look.grow)
+			lit.Size = mark.size + Vector3.new(pad, pad, pad)
+			lit.Color = ClawGlow.CORE:Lerp(ClawGlow.HOT, look.heat)
+		end
+		return
 	end
-	if quick then
-		quick.Visible = asNail
-	end
-	mark.core.Visible = not asNail
-	mark.rim.Visible = not asNail
-	if mark.tipCore then
-		mark.tipCore.Visible = not asNail
-	end
-	if mark.tipRim then
-		mark.tipRim.Visible = not asNail
-	end
-	if asNail then
+	local coreBox, rimBox = mark.core, mark.rim
+	if coreBox == nil or rimBox == nil then
 		return
 	end
 	local core = ClawGlow.padded(mark.size, ClawGlow.CORE_PAD, look.grow)
 	local rim = ClawGlow.padded(mark.size, look.rimPad or ClawGlow.RIM_PAD, look.grow)
 	local colour = if look.pale then ClawGlow.PALE else ClawGlow.CORE:Lerp(ClawGlow.HOT, look.heat)
 	local baseSize = mark.baseSize or mark.size
-	mark.core.Size = baseSize + Vector3.new(core, core, core)
-	mark.core.Color3 = colour
-	mark.core.Transparency = look.see
-	mark.core.ZIndex = if look.front then 7 else 4
-	mark.rim.Size = baseSize + Vector3.new(rim, rim, rim)
-	mark.rim.Transparency = look.rimSee
-	mark.rim.ZIndex = if look.front then 6 else 3
+	coreBox.Size = baseSize + Vector3.new(core, core, core)
+	coreBox.Color3 = colour
+	coreBox.Transparency = look.see
+	coreBox.ZIndex = if look.front then 7 else 4
+	rimBox.Size = baseSize + Vector3.new(rim, rim, rim)
+	rimBox.Transparency = look.rimSee
+	rimBox.ZIndex = if look.front then 6 else 3
 	local tipCore, tipRim, tipSize = mark.tipCore, mark.tipRim, mark.tipSize
 	if tipCore and tipRim and tipSize then
 		tipCore.Size = tipSize + Vector3.new(core, core, core)
 		tipCore.Color3 = colour
 		tipCore.Transparency = look.see
-		tipCore.ZIndex = mark.core.ZIndex
+		tipCore.ZIndex = coreBox.ZIndex
 		tipRim.Size = tipSize + Vector3.new(rim, rim, rim)
 		tipRim.Transparency = look.rimSee
-		tipRim.ZIndex = mark.rim.ZIndex
+		tipRim.ZIndex = rimBox.ZIndex
 	end
 end
 
 local function drop(claw: Claw)
 	claw.long = false
 	for _, mark in claw.marks do
-		mark.core:Destroy()
-		mark.rim:Destroy()
+		if mark.core then
+			mark.core:Destroy()
+		end
+		if mark.rim then
+			mark.rim:Destroy()
+		end
 		if mark.tipCore then
 			mark.tipCore:Destroy()
 		end
@@ -372,6 +423,10 @@ local function drop(claw: Claw)
 		if mark.quick then
 			mark.quick:Destroy()
 		end
+		if mark.lit then
+			mark.lit:Destroy()
+			mark.part.LocalTransparencyModifier = 0 -- the claw itself again: a snip shortens and fades it
+		end
 	end
 	claw.marks = {}
 end
@@ -383,7 +438,7 @@ local function retarget(s: Shown)
 	end
 	local pawIndex, clawIndex = ClawGlow.nextClaw(s.paws)
 	s.next = nil
-	local rest = ClawGlow.look(false, 0, false, s.pick, s.nails)
+	local rest = ClawGlow.look(false, 0, false, s.pick, s.parts)
 	for _, claw in s.claws do
 		if not claw.long then
 			continue
@@ -460,6 +515,58 @@ local function step(s: Shown)
 	end
 end
 
+-- (clawParts) One ordinary part riding on a claw, unseen until draw shows it.
+local function rider(claw: BasePart, piece: Piece, parent: Instance): Part
+	local part = Instance.new("Part")
+	part.Name = piece.name
+	part.Anchored = false
+	part.CanCollide = false
+	part.CanQuery = false -- a tap still finds the paw
+	part.CanTouch = false
+	part.CastShadow = false
+	part.Massless = true
+	part.Material = if piece.neon then Enum.Material.Neon else Enum.Material.SmoothPlastic
+	part.Color = piece.colour
+	part.Transparency = 1
+	part.Size = piece.size
+	part.CFrame = claw.CFrame * CFrame.lookAt(piece.middle, piece.middle + piece.dir, piece.up)
+	if piece.round then
+		local mesh = Instance.new("SpecialMesh")
+		mesh.MeshType = Enum.MeshType.Sphere
+		mesh.Parent = part
+	end
+	local weld = Instance.new("WeldConstraint")
+	weld.Part0 = claw
+	weld.Part1 = part
+	weld.Parent = part
+	part.Parent = parent
+	return part
+end
+
+-- (clawParts) A claw's nail, its pink sheath and its yellow part, with the claw itself hidden under them.
+local function solid(part: BasePart, toTip: number, parent: Instance): Mark
+	local nail, quick, lit = ClawGlow.pieces(part.Size, toTip)
+	local mark: Mark = {
+		part = part,
+		size = part.Size,
+		nail = rider(part, nail, parent),
+		quick = rider(part, quick, parent),
+		lit = rider(part, lit, parent),
+	}
+	part.LocalTransparencyModifier = 1
+	return mark
+end
+
+-- Which way along its longest side a claw part's tip is: the end further from its paw (the leg Model's middle).
+local function tipWay(part: BasePart, leg: Model): number
+	local longest = math.max(part.Size.X, part.Size.Y, part.Size.Z)
+	local along = if part.Size.X >= longest
+		then part.CFrame.XVector
+		elseif part.Size.Y >= longest then part.CFrame.YVector
+		else part.CFrame.ZVector
+	return if (part.Position - leg:GetBoundingBox().Position):Dot(along) < 0 then -1 else 1
+end
+
 -- The glow for `cat`'s claw step: every claw of it still long. Any other cat's glow goes first.
 function ClawGlow.show(cat: Model)
 	ClawGlow.stop()
@@ -485,9 +592,8 @@ function ClawGlow.show(cat: Model)
 		startedAt = os.clock(),
 		lookedAt = os.clock(),
 		pick = pickOn(),
-		nails = false,
+		parts = partsOn(),
 	}
-	s.nails = s.pick and nailOn()
 	local pawOf: { [Instance]: number } = {}
 	local held: Folder? = nil
 	for _, entry in found do
@@ -519,6 +625,10 @@ function ClawGlow.show(cat: Model)
 		if long then
 			held = held or folder()
 			for _, part in parts do
+				if s.parts then
+					table.insert(claw.marks, solid(part, tipWay(part, leg :: Model), held :: Folder))
+					continue
+				end
 				local rim = Instance.new("BoxHandleAdornment")
 				rim.Name = "ClawGlowRim"
 				rim.Adornee = part
@@ -534,14 +644,7 @@ function ClawGlow.show(cat: Model)
 				core.Parent = held
 				local mark: Mark = { part = part, size = part.Size, core = core, rim = rim }
 				if s.pick then
-					-- the tip is the end of the claw further from its paw (the leg Model's middle)
-					local longest = math.max(part.Size.X, part.Size.Y, part.Size.Z)
-					local along = if part.Size.X >= longest
-						then part.CFrame.XVector
-						elseif part.Size.Y >= longest then part.CFrame.YVector
-						else part.CFrame.ZVector
-					local pawAt = (leg :: Model):GetBoundingBox().Position
-					local toTip = if (part.Position - pawAt):Dot(along) < 0 then -1 else 1
+					local toTip = tipWay(part, leg :: Model)
 					local baseSize, baseAt, tipSize, tipAt = ClawGlow.taper(part.Size, toTip)
 					mark.baseSize, mark.baseAt, mark.tipSize, mark.tipAt =
 						baseSize, baseAt, tipSize, tipAt
@@ -554,34 +657,6 @@ function ClawGlow.show(cat: Model)
 					tipCore.CFrame = CFrame.new(tipAt)
 					tipCore.Parent = held
 					mark.tipRim, mark.tipCore = tipRim, tipCore
-					if s.nails then
-						local root, dir, up, radius, length, quickRadius, quickLength =
-							ClawGlow.nail(part.Size, toTip)
-						local frame = CFrame.lookAt(root, root + dir, up)
-						local quick = Instance.new("ConeHandleAdornment")
-						quick.Name = "ClawNailQuick"
-						quick.Adornee = part
-						quick.CFrame = frame
-						quick.Radius = quickRadius
-						quick.Height = quickLength
-						quick.Color3 = ClawGlow.QUICK
-						quick.Shading = Enum.AdornShading.XRayShaded
-						quick.ZIndex = 1
-						quick.Visible = false
-						quick.Parent = held
-						local nail = Instance.new("ConeHandleAdornment")
-						nail.Name = "ClawNail"
-						nail.Adornee = part
-						nail.CFrame = frame
-						nail.Radius = radius
-						nail.Height = length
-						nail.Color3 = ClawGlow.NAIL
-						nail.Shading = Enum.AdornShading.XRayShaded
-						nail.ZIndex = 2
-						nail.Visible = false
-						nail.Parent = held
-						mark.nail, mark.quick = nail, quick
-					end
 				end
 				table.insert(claw.marks, mark)
 			end

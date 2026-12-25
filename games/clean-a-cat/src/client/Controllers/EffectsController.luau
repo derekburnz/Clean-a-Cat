@@ -432,7 +432,10 @@ function EffectsController.Start()
 			require(script.Parent.Parent:WaitForChild("Effects"):WaitForChild("ClawGlow")) :: any
 		-- (switch clawPick, issue 3324) with it every claw shows as a pale claw and only the next one is yellow
 		ClawGlow.start(function(): boolean
-			return LiveFlags.isOn(ClawGlow.FLAG) or LiveFlags.isOn(ClawGlow.PICK_FLAG)
+			-- (switch clawParts, issue 4598) and with it the marks are ordinary parts, no adornments
+			return LiveFlags.isOn(ClawGlow.FLAG)
+				or LiveFlags.isOn(ClawGlow.PICK_FLAG)
+				or LiveFlags.isOn(ClawGlow.PARTS_FLAG)
 		end, function(): boolean
 			return LiveFlags.isOn(ClawGlow.PICK_FLAG)
 		end)
