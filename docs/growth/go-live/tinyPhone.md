@@ -1,0 +1,1 @@
+- `tinyPhone` (the smallest phone: the Daily cards, the Index's rarity names and a pet's Fuse button, issue 4438): client only. May go live with the next live push: on a small phone open Daily (no line over its card's edge), the Index ("Uncommon" whole) and Pets (Fuse clear of the last line).

@@ -128,7 +128,7 @@ local ROWS: { RowSpec } = {
 		kind = "toggle",
 		icon = "Camera",
 		say = "Camera mode",
-		detail = "Hide all buttons for videos",
+		detail = "Hide buttons for videos",
 	},
 	-- (cameraLook, issue 2793) shown only while camera mode is on; never saved
 	{ key = "cameraTime", kind = "pick", icon = "Sun", say = "Time of day" },

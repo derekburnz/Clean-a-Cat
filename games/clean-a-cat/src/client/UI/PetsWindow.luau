@@ -66,6 +66,7 @@ local SKY_TOP, SKY_BOTTOM = Color3.fromHex("8FD3FE"), Color3.fromHex("4DB2F0")
 -- "x3 > star", and the heading's line of words about fusing goes.
 local CLOSE_CLEAR = 12 -- design px more above Equip Best at the top right, so it stands clear of the window's Close (issue 1816)
 local FUSE_EDGE = 8 -- design px from Fuse to the tile's bottom edge
+local FUSE_GAP = 6 -- (tinyPhone) more design px between a pet's last line and Fuse, out of the tile's empty room
 local FUSE_SHOW_FLAG = "fuseShow"
 local FUSE_SOFT_FLAG = "fuseSoft"
 local FUSE_SOFT_TOP, FUSE_SOFT_BOTTOM = Color3.fromHex("FFFDF6"), Color3.fromHex("FFF0C9")
@@ -602,6 +603,9 @@ local function drawTile(
 		-- share a spot
 		if not shortScreen then
 			spare = 0
+		elseif LiveFlags.isOn("tinyPhone") then
+			-- (issue 4438) the empty room left Fuse standing on the pet's last line
+			spare = math.max(0, spare - FUSE_GAP)
 		end
 		tap.Size = UDim2.new(1, 0, 1, -(fuseHeight(s) + FUSE_EDGE + 4 + spare))
 	end
