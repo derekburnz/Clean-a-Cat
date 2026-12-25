@@ -36,13 +36,16 @@ return function()
 			end
 		end)
 
-		it("holds a first join only for the save, the controllers and the server's sends", function()
-			local rest = { first = true, loaded = false, pictures = false, menu = false }
-			expect(LoadWholeRules.missing(look(rest))).to.equal(nil)
-			for _, key in { "saved", "started", "sent" } do
-				expect(LoadWholeRules.missing(look({ first = true, [key] = false }))).to.be.ok()
+		it(
+			"holds a first join only for the save, the controllers and the server's sends",
+			function()
+				local rest = { first = true, loaded = false, pictures = false, menu = false }
+				expect(LoadWholeRules.missing(look(rest))).to.equal(nil)
+				for _, key in { "saved", "started", "sent" } do
+					expect(LoadWholeRules.missing(look({ first = true, [key] = false }))).to.be.ok()
+				end
 			end
-		end)
+		)
 
 		it("does not wait for menu buttons a player does not have yet", function()
 			expect(LoadWholeRules.menuIn(false, false)).to.equal(true)

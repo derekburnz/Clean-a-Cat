@@ -95,7 +95,8 @@ return {
 			function()
 				join(4)
 				need("JoinReady").started()
-				local most = h.UIShim.require("ReplicatedStorage.Shared.LoadWholeRules").MOST_SECONDS
+				local most =
+					h.UIShim.require("ReplicatedStorage.Shared.LoadWholeRules").MOST_SECONDS
 				h.UIShim.advance(most - 2)
 				expectUp(true, "before its limit")
 				h.UIShim.advance(4)

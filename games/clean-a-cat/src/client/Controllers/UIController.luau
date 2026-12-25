@@ -2,10 +2,10 @@
 -- UIController: starts the UI and passes server notices (toasts) to it.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local JoinReady = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("JoinReady"))
 local LoadWholeRules =
 	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LoadWholeRules"))
 local Remotes = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Remotes"))
-local JoinReady = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("JoinReady"))
 local UI = require(script.Parent.Parent:WaitForChild("UI"))
 
 local UIController = {}
