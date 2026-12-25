@@ -5,6 +5,7 @@
 -- other ask) and shows Design's bubble. Only a tap on Sure! calls PromptOptIn; the X just closes. Either way the
 -- server saves it as shown, so it never comes back. With notifyAsk3 (issue 2299) the server makes it due only after the
 -- tutorial and 3 minutes into the session, and the bubble has the event and daily words with a bell on its button.
+-- With askAfter3 (issue 4577) it also waits a little when the group tile has only just come on screen.
 local ExperienceNotificationService = game:GetService("ExperienceNotificationService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -26,6 +27,7 @@ local NotifyAskController = {}
 
 local player = Players.LocalPlayer
 local ask: any = nil -- AskController
+local groupAsk: any = nil -- GroupAskController
 local canPrompt: boolean? = nil -- nil until Roblox answered
 local asking = false
 local wanted = false
@@ -41,10 +43,20 @@ local function on(): boolean
 		and ask.on()
 end
 
+local sync: () -> ()
+
 local function show()
 	if shown or player:GetAttribute(NotifyAskRules.ATTRIBUTE) ~= true or not on() then
 		ask.skip(ID)
 		wanted = false
+		return
+	end
+	-- (askAfter3) never together with the group tile: back in the line once the tile has stood a while
+	local wait = NotifyAskRules.tileWait(groupAsk.sinceSeen(), LiveFlags.isOn)
+	if wait > 0 then
+		ask.skip(ID)
+		wanted = false
+		task.delay(wait, sync)
 		return
 	end
 	shown = true
@@ -67,7 +79,7 @@ local function show()
 	end)
 end
 
-local function sync()
+function sync()
 	local due = player:GetAttribute(NotifyAskRules.ATTRIBUTE) == true and on() and not shown
 	if not due then
 		if wanted then
@@ -97,6 +109,7 @@ end
 
 function NotifyAskController.Init(controllers: { [string]: any })
 	ask = controllers.AskController
+	groupAsk = controllers.GroupAskController
 end
 
 function NotifyAskController.Start()
