@@ -225,7 +225,6 @@ return {
 		{
 			"MenuTidySupplies",
 			function()
-				h.hud(true)
 				on({ "gapTidy", "spaSupplies", "supplyRow", "supplyShop", "windowFit" })
 				h.UI.setCoins(254613)
 				h.UI.setSupplies(
@@ -257,7 +256,6 @@ return {
 		{
 			"MenuTidyProfile",
 			function()
-				h.hud(true)
 				on({ "profile" })
 				local stats = {
 					seconds = 987654,
@@ -283,7 +281,6 @@ return {
 		{
 			"MenuTidyIndex",
 			function()
-				h.hud(true)
 				on({
 					"catIndexWindow",
 					"indexTabs",

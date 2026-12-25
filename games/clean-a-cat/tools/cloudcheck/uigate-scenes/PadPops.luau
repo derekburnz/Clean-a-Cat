@@ -49,7 +49,6 @@ return {
 		{
 			"PadPopsInfo",
 			function()
-				h.hud(true)
 				on({ "passes", "shopInfo", "storeTabs", "shopLook", "passInfo", "tapOutBack" })
 				local ShopViewRules = h.UIShim.require("ReplicatedStorage.Shared.ShopViewRules")
 				local prices =
