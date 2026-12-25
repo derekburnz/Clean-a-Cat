@@ -8,6 +8,7 @@
 --                A step done fills in the steps before it that the cat skipped (no claws, no perfume, no foam bar),
 --                as onboarding_v3 does, so a skipped step never reads as a drop. The drop from one step to the next
 --                is the players who stopped during that next step. Fields: first_session or later_session, rarity.
+--                (switch sprayFirst, issue 4360) wash_v4 takes its place while the perfume comes before the bow.
 --   session_end  a custom event as each player leaves: value the session's minutes, fields what they were doing
 --                (ACTIVITIES), its detail (the wash step, the open window or none) and the minutes band with
 --                first_ or later_ in front (band).
@@ -33,6 +34,33 @@ LeaveRules.WASH_STEPS = table.freeze({
 	"recap_closed", -- 12 client: the recap card closed
 }) :: { string }
 
+-- (switch sprayFirst, issue 4360) wash_v4: the same steps with the perfume where that switch puts it, before the bow, in
+-- wash_v3's place while it is on. In wash_v3 the device's perfumed came before bow_tied, so it was refused and a player
+-- who quit at the perfume read as one who quit at the bow.
+LeaveRules.SPRAY_WASH = "wash_v4"
+LeaveRules.SPRAY_WASH_STEPS = table.freeze({
+	"picked",
+	"in_tub",
+	"scrubbed",
+	"foamed",
+	"rinsed",
+	"clipped",
+	"brushed",
+	"perfumed", -- 8 client
+	"bow_tied", -- 9 server
+	"photo_taken",
+	"paid",
+	"recap_closed",
+}) :: { string }
+
+-- The wash funnel in play: its name and its steps, with the perfume before the bow (`sprayFirst`) or after it.
+function LeaveRules.washFunnel(sprayFirst: boolean): (string, { string })
+	if sprayFirst then
+		return LeaveRules.SPRAY_WASH, LeaveRules.SPRAY_WASH_STEPS
+	end
+	return LeaveRules.WASH, LeaveRules.WASH_STEPS
+end
+
 -- The server step a client report may only follow, so a made up report never starts a try or passes a server step.
 local after: { [string]: string } = {
 	foamed = "scrubbed",
@@ -42,6 +70,10 @@ local after: { [string]: string } = {
 	recap_closed = "paid",
 }
 LeaveRules.CLIENT_AFTER = table.freeze(after)
+-- (issue 4360) The same for wash_v4: the perfume follows the brushing on the device, so it needs only the scrub.
+local sprayAfter: { [string]: string } = table.clone(after)
+sprayAfter.perfumed = "scrubbed"
+LeaveRules.SPRAY_CLIENT_AFTER = table.freeze(sprayAfter)
 -- What the client may report as a wash step (ReportStep("wash_v2", detail), the tag wash_v2 already uses).
 LeaveRules.REPORTS =
 	table.freeze({ "foamed", "rinsed", "clipped", "perfumed", "recap_closed" }) :: { string }
@@ -53,15 +85,23 @@ LeaveRules.BAR_STEPS = table.freeze({
 	perfume = "perfumed",
 }) :: { [string]: string }
 
--- The steps of wash_v3 to log now, in order, for a try whose last logged step is `last` (0 for none) when `name`
+-- The steps of the wash funnel to log now, in order, for a try whose last logged step is `last` (0 for none) when `name`
 -- happens. Skipped steps before it are filled in. A client report counts only once its server step is in the try.
-function LeaveRules.due(last: number, name: string, fromClient: boolean): { number }
-	local step = table.find(LeaveRules.WASH_STEPS, name)
+-- `sprayFirst`: the try is a wash_v4 one.
+function LeaveRules.due(
+	last: number,
+	name: string,
+	fromClient: boolean,
+	sprayFirst: boolean?
+): { number }
+	local _, steps = LeaveRules.washFunnel(sprayFirst == true)
+	local step = table.find(steps, name)
 	if step == nil or step <= last then
 		return {}
 	end
 	if fromClient then
-		local need = table.find(LeaveRules.WASH_STEPS, LeaveRules.CLIENT_AFTER[name] or "")
+		local needs = if sprayFirst then LeaveRules.SPRAY_CLIENT_AFTER else LeaveRules.CLIENT_AFTER
+		local need = table.find(steps, needs[name] or "")
 		if need == nil or last < need then
 			return {}
 		end
