@@ -49,12 +49,14 @@ PER_PLAYER = [
     ("Crashes on devices", "ClientCrashCount", 0.03, 0.08),
     ("Devices out of memory", "OomUnexpectedExits", 0.03, 0.08),
 ]
+# The wash funnel under both names: builds with the switch sprayFirst on send wash_v4 (issue 4360).
+WASHES = ("wash_v3", "wash_v4")
 # The funnels the game sends (library/areas/growth/playbooks/funnels.md). Two names: one or the other runs.
 FUNNELS = [
     ("onboarding_v3",),
     ("goals_v1", "goals_v2"),
     ("playtime_v3",),
-    ("wash_v3", "wash_v4"),
+    WASHES,
     ("return_v2",),
     ("shop_v1",),
     ("starter_v1",),
@@ -432,14 +434,17 @@ def read_players(api, now, since, days, say):
     def at_step(name, label, **only):
         return {shown: players for _, shown, players in funnel("since", name, **only)}.get(label, 0)
 
+    def washes(label):
+        """First session washes at a step, on wash_v3 and on wash_v4 (its place while sprayFirst is on, live 119 and later)."""
+        return sum(at_step(name, label, CustomField1=["first_session"]) for name in WASHES)
+
     # Two funnels side by side. onboarding_v3 fills in the first customer's steps for a player with an early gift or pet
-    # (issue 4359, builds up to live 118), so how many really washed comes from wash_v3 and goals_v2.
-    new = {"CustomField1": ["first_session"]}
+    # (issue 4359, builds up to live 118), so how many really washed comes from the wash funnels and goals_v2.
     milestones = {
         "spa": lambda: at_step("onboarding_v3", "spa_opened"),
         "card": lambda: at_step("goals_v2", "first_goal_shown"),
-        "picked": lambda: at_step("wash_v3", "picked", **new),
-        "paid": lambda: at_step("wash_v3", "paid", **new),
+        "picked": lambda: washes("picked"),
+        "paid": lambda: washes("paid"),
         "three_minutes": lambda: at_step("playtime_v3", "played_3m"),
         "five_minutes": lambda: at_step("playtime_v3", "played_5m"),
         "two": lambda: at_step("goals_v2", "wash_first_cats"),
@@ -588,14 +593,16 @@ def read_players(api, now, since, days, say):
     check("One wash paid but first quest not claimed", between("paid", "two", ONE_STEP))
     check("Played three minutes, first quest not claimed", between("three_minutes", "two", ONE_STEP))
     check("Played five minutes, first quest not claimed", between("five_minutes", "two", ONE_STEP))
-    check("Washes in the first session, step by step", path("wash_v3", CustomField1=["first_session"]))
+    for name in WASHES:
+        check(f"Washes in the first session, step by step ({name})", path(name, CustomField1=["first_session"]))
     check("Main quests, one by one", path("goals_v2"))
     say("### How far the main quests are by time played")
     for mark in PACE:
         check(mark, pace(mark))
     say("### The other funnels")
     check("Play time after ten minutes", path("playtime_v3", first=9))
-    check("Washes in later sessions, step by step", path("wash_v3", CustomField1=["later_session"]))
+    for name in WASHES:
+        check(f"Washes in later sessions, step by step ({name})", path(name, CustomField1=["later_session"]))
     check("Shop visits (shop_v1)", path("shop_v1"))
     check("Starter Pack (starter_v1)", path("starter_v1"))
     check("Winter Bells (event_v1)", path("event_v1"))
@@ -809,7 +816,7 @@ def selftest():
                     return {"1": ("joined", 877), "4": ("1m", 877 - first_minute)}
                 left = 211 if old else first_minute
                 return {"1": ("joined", 1693), "4": ("1m", 1693 - left), "6": ("played_3m", 1597 - left), "8": ("played_5m", 547)}
-            return {
+            whole = {
                 "3": ("carried 613", 613),
                 "1": ("picked", 991),
                 "2": ("in_tub", 877),
@@ -820,6 +827,12 @@ def selftest():
                 "16": ("wash_first_cats", 541),
                 "26": ("helper_hired", 97),
             }
+            # the new players washed on both sides of the update: a third of each step on wash_v4, the rest on wash_v3
+            if only["FunnelName"] == "wash_v4":
+                return {step: (shown, count // 3) for step, (shown, count) in whole.items()}
+            if only["FunnelName"] == "wash_v3":
+                return {step: (shown, count - count // 3) for step, (shown, count) in whole.items()}
+            return whole
 
         def call(method, url, key, body=None):
             if fail:
