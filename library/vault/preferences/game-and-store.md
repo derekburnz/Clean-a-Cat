@@ -7,7 +7,7 @@ match: ["price", "robux", "coins", "odds", "sale", "game pass", "gamepass", "cat
 ---
 # Game and store
 
-- **Original IP,** odds always shown before a paid random item (also when bought with a currency Robux buys), no dark patterns, young audience. Maturity label Minimal. (project instructions)
+- **Fair to players:** odds always shown before a paid random item (also when bought with a currency Robux buys), no dark patterns, young audience. Maturity label Minimal. UI works from pictures alone. No other game's names, characters or art is Roblox's rule, not a taste of his. (2026-12-25)
 - **Players are usually not young** (2026-12-23, issue 4108, said about social posts): "also no need to leave anything out since our players are young", then "our players are actually not usually young". No social tactic (keyword comments, messages, stories, commenting on other accounts) is left out for age: `library/areas/growth/playbooks/instagram-posts.md`. No dark patterns still stands. The in-game rules above (pictures alone, the maturity label) are unchanged until he says so.
 - **First-session changes** ship behind an off switch, no exception. (CLAUDE.md rule 16) Check: [switch-rules-missed](../recurring/switch-rules-missed.md)
 - **Prices:** clean amounts only (2x 25/5 sale, 3x 50/20, 4x 100/50, Golden Sponge 99/25, others half; Every Pass under all passes on sale). The sale tag shows the real % off and keeps the crossed out regular price; a sale end date is set on launch day and never extended. (2026-12-10) Check: [store-sale-mistakes](../recurring/store-sale-mistakes.md)

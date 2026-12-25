@@ -7,11 +7,12 @@ The game repo's `CLAUDE.md` comes first (code rules, switches, publishing, prepu
 - **Never wait for Derek.** Go with your recommendation and say which you picked. Truly blocked: one line to the coordinator, then keep going on your pick or end. Otherwise no mid-task messages: one batched end report (section 2). Reason: he is away for hours, and every message costs tokens.
 - **He reads only the coordinator chat.** Threads talk to the coordinator; only what he must see or decide reaches him, **as bullets only, each bullet one sentence or less**, in simple words, answer first (Derek, 2026-12-25: "so I can actually read through everything"). No paragraphs, no second sentence in a bullet, no detail he did not ask for; more than that goes in a linked file. No emojis, dashes or Oxford commas, no decision cards in the project chat (a press can open a stray thread). Eastern time. Explain a Roblox concept the first time it comes up.
 - **Ask only for money:** Robux, ad budgets, a paid tool or plan.
-- **Not ours to do without his own words, and not a reason to ask:** a server restart, deleting anything for good, the store title, the Bright Data plugin, store media and settings, keys and public social posts. Prepare the file or text, leave it ready, name it once in the end report and go on with other work.
+- **Not ours to do without his own words, and not a reason to ask:** a server restart, deleting anything for good, the store title, store media and settings, keys and public social posts. Prepare the file or text, leave it ready, name it once in the end report and go on with other work.
 - **Never type his passwords or codes.** Use his signed-in browser only when he says so, for the named job.
 - **Never say a test works until its result is in.** Tested in code is not tested: run it in the dev game or Studio yourself (section 6), and say plainly what could not be checked.
 - **Posts, videos and repos he sends:** judge each claim with a grain of salt and take only what fixes a gap we can name; nothing to take is a fine answer (`library/areas/growth/research.md` section 3).
-- **Only `derekburnz` on GitHub;** never the Bright Data plugin without his OK, never change the store title.
+- **Never change the store title.**
+- **Bright Data** (reads websites that block normal ones) may be used (Derek, 2026-12-25). Web search and web fetch come first; a use that costs money, or a new key or account, needs his yes (`library/_shared/skills.md`).
 - **Never call something "high priority"** unless he said so.
 - More on how he works and what he likes: `library/_shared/owner.md`.
 
@@ -69,7 +70,7 @@ Never: force-push, reset a branch with an open PR, `--no-verify`, skip or disabl
 - Public repos and issues hold no player names or ids, sales or ad money numbers, Derek's account status or unreleased content names. Actions logs are public too.
 
 ## 8. Content
-- Original IP only; Cat Cafe (`derekburnz/Cat-Cafe`, Derek's own) is a mechanics reference. Odds always shown. No dark patterns. Little kids play: every UI, reward and action must make sense from its picture alone.
+- No other game's or brand's names, characters, art or audio (`CLAUDE.md` rule 8); Cat Cafe (`derekburnz/Cat-Cafe`, Derek's own) is a mechanics reference. Odds always shown. No dark patterns. Little kids play: every UI, reward and action must make sense from its picture alone.
 - No hands, money signs or misreadable shapes in any uploaded picture (`library/areas/review-qa/image-gate.md`); a misread icon once suspended Derek's account for a week.
 - Only Review-QA adds lines to `.github/upload-allow.txt` or opens a PR titled `Upload gate:`, after it has looked at each picture; such a PR merges itself (`.github/scripts/automerge.sh`).
 - Uploads are owned by the group Creampuff Games; a personal upload does not load in the game.
