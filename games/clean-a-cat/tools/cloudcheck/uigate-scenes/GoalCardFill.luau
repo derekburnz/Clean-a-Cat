@@ -228,7 +228,8 @@ return {
 				-- "Use Bubble Shampoo on a cat" (1 of 1) stands in wash5's place. The counted goal is then "Wash 20
 				-- cats", and the bar and the count are checked against each other, whatever the goal's size.
 				local LiveFlags = h.UIShim.require("ReplicatedStorage.Shared.LiveFlags")
-				local ShampooGoalRules = h.UIShim.require("ReplicatedStorage.Shared.ShampooGoalRules")
+				local ShampooGoalRules =
+					h.UIShim.require("ReplicatedStorage.Shared.ShampooGoalRules")
 				if ShampooGoalRules.on(LiveFlags.isOn) then
 					check("wash20", 8, nil, false, "Go", false)
 				else
@@ -270,7 +271,11 @@ return {
 				-- guideClaim without goalAutoClaim: a green Claim pill in the foot, not a full width button
 				-- (dev's state pins goalAutoClaim on: there the goal pays by itself and shows no Claim)
 				-- (questTapClaim, issue 4297) pinned on too, it brings the Claim back
-				if pinned("goalAutoClaim") and not pinned("questTapClaim") then
+				-- (mainQuestPays, issue 4575) and with that pinned too, it pays by itself again
+				if
+					pinned("mainQuestPays")
+					or pinned("goalAutoClaim") and not pinned("questTapClaim")
+				then
 					check("wash5", 5, true, true, nil, false)
 				else
 					check("wash5", 5, true, false, "Claim", false)
@@ -282,7 +287,9 @@ return {
 			function()
 				-- goalAutoClaim: the server pays by itself, so no button; the bar is full and the count says Done!
 				-- (questTapClaim pinned on in dev's state: the goal waits for a tap, see QuestTapClaim.luau)
-				local button = if pinned("questTapClaim") then "Claim" else nil
+				local button = if pinned("questTapClaim") and not pinned("mainQuestPays")
+					then "Claim"
+					else nil
 				check("wash5", 5, true, true, button, false)
 			end,
 		},

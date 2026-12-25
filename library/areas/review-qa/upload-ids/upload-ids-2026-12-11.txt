@@ -1,0 +1,9 @@
+# 2026-12-11 tool level board pictures (PR 2925, gate PR 2933, run 48867098807), group owned
+CleanACat_UI_Shop_Tool_SpongeL3 100365446926568
+CleanACat_UI_Shop_Tool_BrushL3 119963452604796
+CleanACat_UI_Shop_Tool_ClipperL2 109612737890813
+CleanACat_UI_Shop_Tool_ClipperL3 80035627078187
+# ShowerL2, ShowerL3 failed the gate (round head on an upright stub); redo needed
+# 2026-12-11 Shower level pictures (PR 2937, gate PR 2938, run 48871194883), group owned
+CleanACat_UI_Shop_Tool_ShowerL2 84532522864003
+CleanACat_UI_Shop_Tool_ShowerL3 87716928199999

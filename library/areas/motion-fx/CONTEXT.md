@@ -4,8 +4,8 @@ One job: make one `vfx`, `animation` or `sound` issue (or a store video cut) cli
 
 ## Inputs
 - Working: the issue, `docs/vfx/clean-a-cat/effects-list.md` (every effect, moment, budget and switch) or `docs/audio/clean-a-cat/sound-list.md`, `docs/art/style-guide.md`. Moment names and model parts: `motion-hooks.md` here.
-- Derek's preferences, always (his dated calls; Review-QA sends back a PR that goes against one): `library/vault/preferences/ui-and-look.md`, `library/vault/preferences/wash-loop.md`. Every other page by subject (issue 4078): the ones this issue's Read first names or the vault comment on it lists; table in `library/vault/README.md`.
-- Look skills, REQUIRED on every vfx or animation issue (`rules.md` section 8): `animation-vfx`, `roblox-mobile-playtest`; for rigs or meshes also `blender-core`, `blender-asset-qa` (github.com/EL4CTEO/blender-skills). The issue's Look skills field names them.
+- Derek's preferences, always: `library/vault/preferences/ui-and-look.md`, `library/vault/preferences/wash-loop.md`. Also the pages this issue's Read first or its vault comment names (table: `library/vault/README.md`). A PR that goes against one is sent back.
+- Look skills, on every vfx or animation issue (`rules.md` section 8): `animation-vfx`, `roblox-mobile-playtest`; for rigs or meshes also `blender-core`, `blender-asset-qa`. The issue's Look skills field names them.
 - Reference, by kind of work:
   - particles, beams, glows: `vfx.md` here, skill `animation-vfx`, `roblox-mobile-playtest`
   - character, customer or prop motion: `animation.md` here, skills `animation-vfx`, `roblox-characters-animation`
@@ -27,7 +27,9 @@ Do NOT load: server code, other areas' folders.
 5. Video: growth plans the shots, Sync-Agent records real gameplay on a local build, this area cuts with `video-tools/` (ffmpeg). A cut made on the PC reaches the shared folder through `library/_tools/pc-inbox.sh` (PC `send`, cloud `get`). Derek watches before any upload or post.
 
 ## Check
-Budgets met on a phone profile, Reduced Motion respected, no more than three flashes a second, no full-screen flash, nothing scary. `prepush.sh --screens` passes (the line checks and the picked UI gate scenes; the whole gate runs nightly; issues 2095, 3702). Review-QA PASS. Seen on dev.
+- Budgets met on a phone profile, Reduced Motion respected.
+- No more than three flashes a second, no full-screen flash, nothing scary.
+- `prepush.sh --screens` passes (`library/_shared/rules.md` section 4), Review-QA PASS, seen on dev.
 
 ## Rules of the lane
 - Effects only listen: never fire remotes, change gameplay state or move a part the server moves.
@@ -54,9 +56,14 @@ Budgets met on a phone profile, Reduced Motion respected, no more than three fla
 - **Choppy recordings** are usually the capture tool (`video-tools/recording-tips.md`).
 - **Set local switches before Play and snapshot the room before recording:** spaInside is read at server start, and one take was redone.
 - **Shell:** never leave a bare `cat` reading stdin; wrap gate steps in `timeout`.
-- **Claws are tiny and near white** (issue 3180): about 0.057 studs thick in the tub and 0.085 apart, 10 px on a phone in the close-up. Size a mark from the claw part's own thickness, never in fixed studs, or neighbours merge. No Studio at hand: `tools/claw_glow_sheet.py` draws the close-up from the model files with the marks painted on top, and a UI gate scene file can build a test cat and fire Moments to smoke test an effect's logic (delete it after).
-- **A keep-clear zone is one exact rule in the part's own frame** (issue 3336): the old foam guard ("nothing in front of the rearmost head part above a line under the chin, nothing within a clump of any head part") left the shoulders, neck and upper back bare on every cat. Say what must stay clear as a plane and a line in the head's frame, and count what the rule drops per area before trusting it. No Studio at hand: `tools/foam_wrap_sheet.py` draws the coat on the tub cats from the model files (before and after) and `--check` lays it on all of them; a layout that takes more than a millisecond or two takes a `pause` callback and is worked out over a few frames.
-- **Hints on world points are gate-checked** (issue 2385): the gate's camera projects only in a scene that calls `UIShim.setProjecting(true)`; `uigate-scenes/WashHints.luau` frames the cat like WashView and fails a hint that leaves the cat or the safe area. Size a motion from the cat's box on the screen, never in design pixels alone: a phone shows the cat about 110 x 150 px.
+- **Claws are tiny and near white** (issue 3180): about 0.057 studs thick in the tub and 0.085 apart. Size a mark from the claw part's own thickness, never in fixed studs, or neighbours merge.
+  - Without Studio, `tools/claw_glow_sheet.py` draws the close-up from the model files with the marks on top.
+  - To smoke test an effect's logic, a UI gate scene file can build a test cat and fire Moments. Delete it after.
+- **A keep-clear zone is one exact rule in the part's own frame** (issue 3336). The old foam guard left the shoulders, neck and upper back bare on every cat. Say what stays clear as a plane and a line in the head's frame, and count what the rule drops per area before you trust it.
+  - Without Studio, `tools/foam_wrap_sheet.py` draws the coat on the tub cats before and after; `--check` lays it on all of them.
+  - A layout that takes more than a millisecond or two takes a `pause` callback and is worked out over a few frames.
+- **Hints on world points are gate-checked** (issue 2385). The gate's camera projects only in a scene that calls `UIShim.setProjecting(true)`. `uigate-scenes/WashHints.luau` fails a hint that leaves the cat or the safe area.
+  - Size a motion from the cat's box on the screen, never in design pixels alone. A phone shows the cat about 110 x 150 px.
 
 ## Files here
 `vfx.md`, `animation.md`, `sound.md` (per kind of work); `video-tools/` (cut scripts, shot lists, recording tips); `tools/` (look sheets drawn from the model files); `page-video-takes-*/` (store video takes, 1798).

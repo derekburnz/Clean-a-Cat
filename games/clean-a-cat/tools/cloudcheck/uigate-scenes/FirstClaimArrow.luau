@@ -73,6 +73,7 @@ local function open(at, done)
 		h.flag(name, true)
 	end
 	h.flag("firstClaimArrow", true)
+	h.flag("mainQuestPays", false)
 	h.hud(true)
 	h.UI.closeAll()
 	h.UI.setCoins(120)
@@ -126,11 +127,25 @@ local function claim()
 	return button
 end
 
+-- (mainQuestPays, issue 4575) A size in dev's switch state may pin that switch on: the quest then pays by itself,
+-- so there is no Claim and no arrow. True when that is so (and checked).
+local function paysItself()
+	open(FIRST, true)
+	if not LiveFlags.isOn("mainQuestPays") then
+		return false
+	end
+	none("the quest pays by itself")
+	return true
+end
+
 return {
 	scenes = {
 		{
 			"FirstClaimArrow",
 			function()
+				if paysItself() then
+					return
+				end
 				open(FIRST, true)
 				local button = claim()
 				local holder = arrow()
@@ -175,6 +190,9 @@ return {
 		{
 			"FirstClaimArrowQuiet",
 			function()
+				if paysItself() then
+					return
+				end
 				open(FIRST + 1, true)
 				none("a later goal")
 				open(FIRST, false)
@@ -238,6 +256,9 @@ return {
 		{
 			"FirstClaimArrowGone",
 			function()
+				if paysItself() then
+					return
+				end
 				open(FIRST, true)
 				local button = claim()
 				h.UIShim.fire(h.UIShim.eventOf(button, "Activated"))
