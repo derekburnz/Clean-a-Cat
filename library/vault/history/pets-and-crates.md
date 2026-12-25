@@ -1,0 +1,14 @@
+---
+name: history-pets-and-crates
+description: Derek's exact words behind the calls in preferences/pets-and-crates.md. Open only to settle what a call means.
+tags: [vault, history]
+---
+# History: Pets, crates and rolls
+
+The calls are in [preferences/pets-and-crates.md](../preferences/pets-and-crates.md). This page is only his words. When two calls differ, the newest wins.
+
+| Call | Date | Issue | His words |
+|---|---|---|---|
+| Rarer is always better | 2026-12-21 | 3761 | "better rarities should have better stats then previous" |
+| A roll starts smooth and lands smooth | 2026-12-21 | 3741, 3810 | "start of cat crate spin is a little laggy" / "make it land smoothly like pet rolls" |
+| A gift opens as a gift | 2026-12-21 | 3810 | "make it actually open a gift" |
