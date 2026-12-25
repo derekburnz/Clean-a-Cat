@@ -98,6 +98,13 @@ local function want(where, claim)
 		+ row.AbsoluteSize.X
 		- last.AbsolutePosition.X
 		- last.AbsoluteSize.X
+	-- (indexThin, issue 4594) on the shortest phones the thin tabs stand beside the window's X and end short of it
+	if h.UIShim.require("ReplicatedStorage.Shared.LiveFlags").isOn("indexThin") then
+		local SmallFit = h.UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.SmallFit")
+		local Kit = h.UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.Kit")
+		local scale, phone = Kit.screenScale()
+		short -= if phone then SmallFit.closeRoom() * scale else 0
+	end
 	if math.abs(short) > 4 then
 		error(`{where}: the top row ends {math.floor(short)} px short of the window's edge`)
 	end

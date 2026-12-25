@@ -21,7 +21,7 @@ local TEXT = GuiService.PreferredTextSize -- the size's own, put back after a sc
 local GROW = if TEXT == Enum.PreferredTextSize.Largest then 1 else 1.5
 
 local function on(keys)
-	GuiService.PreferredTextSize = TEXT
+	h.UIShim.setTextSize(nil)
 	h.flag("menuTidy", true)
 	h.flag("textSizeFit", true)
 	h.flag("bigTextMenus", true) -- words that outgrow their box with the largest text (phonecomfort) are its part
@@ -581,7 +581,9 @@ return {
 					"petTileClear",
 					"textSizeFit",
 				})
-				GuiService.PreferredTextSize = Enum.PreferredTextSize.Largest
+				-- (issue 4673) the shim's own way, so the gate draws every word as Roblox does at that setting: with
+				-- bigTextTrue a held word's TextSize is 1 and Roblox adds the rest
+				h.UIShim.setTextSize("Largest")
 				h.UI.setPets({
 					{ id = 1, kind = "Dragon", star = 1 },
 					{ id = 2, kind = "Dragon", star = 1 },
@@ -602,7 +604,7 @@ return {
 		},
 	},
 	close = function()
-		GuiService.PreferredTextSize = TEXT
+		h.UIShim.setTextSize(nil)
 		h.UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.GlobeOpen").clear()
 		h.UIShim
 			.require("StarterPlayer.StarterPlayerScripts.Client.UI.Settings")
