@@ -1,0 +1,1 @@
+- `starsStill` (issue 4581): the stars and moon stay hidden while the sky changes between a spa's day and the town's night, then come out and stand still, so stars no longer race over the sky (Effects/Sky, SkyFadeRules). Needs `skyDraft`, `townSky` and `skySlow` (or `skyFade`). May go live with the live push that carries it. Off again brings back the turning stars.

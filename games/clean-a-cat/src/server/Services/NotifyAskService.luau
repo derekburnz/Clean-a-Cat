@@ -6,6 +6,7 @@
 -- it is due only once the tutorial is done and the session has lasted 3 minutes, and needs no build or build bell.
 -- With notifyReal (issue 3052) it is due only where this server can send the message the bubble promises.
 -- With eventAsk it is due from 1:00 of the session (see NotifyAskRules), for the next event's message.
+-- With askAfter3 (issue 4577) none of them is due in the first 3 minutes of a visit.
 -- With recapCalm (issue 3182) it is due only while a build is running (RecapCalmRules.reminderDue).
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -65,6 +66,7 @@ local function check(player: Player)
 	-- (eventAsk) the event ask is not about a build, so it does not wait for one.
 	local event = LiveFlags.isOn(NotifyAskRules.EVENT_FLAG)
 	local due = on()
+		and not NotifyAskRules.tooEarly(Telemetry.sessionSeconds(player), LiveFlags.isOn)
 		and (
 			if event
 				then dueFor(player, save)
