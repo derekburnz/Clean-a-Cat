@@ -26,6 +26,7 @@ local frame: Frame? = nil
 local frameScale: UIScale? = nil
 local wanted = false
 local held: number? = nil -- BoostBesideRules.inset's last answer
+local alone: number? = nil -- the same with no button showing, for what stands beside the pill itself (BoostSpot.edge)
 local heldFor: { scale: number, reach: number } = { scale = 0, reach = 0 } -- what it was worked out for
 local watched: GuiObject? = nil
 local listeners: { () -> () } = {}
@@ -45,6 +46,15 @@ local function coinPill(): GuiObject?
 		end
 	end
 	return pill
+end
+
+-- The pill's right edge, which never moves, and its drawn width at rest: it bumps about its right end as coins land (its
+-- own scale), so what stands beside it stays still.
+local function pillReach(pill: GuiObject, scale: number): (number, number)
+	local pillScale = pill:FindFirstChildOfClass("UIScale") :: UIScale?
+	local bump = if pillScale and scale > 0 then math.max(pillScale.Scale / scale, 0.01) else 1
+	return pill.AbsolutePosition.X + pill.AbsoluteSize.X,
+		pill.AbsoluteSize.X / bump + PILL_RIM * scale
 end
 
 -- The drawn button's left and right edges: its square, or its price tag where that is wider.
@@ -73,11 +83,7 @@ function BoostSpot.place()
 		return
 	end
 	local scale = s.Scale
-	-- the pill bumps about its right end as coins land (its own scale): its width at rest, so the button stays still
-	local pillScale = pill:FindFirstChildOfClass("UIScale") :: UIScale?
-	local bump = if pillScale and scale > 0 then math.max(pillScale.Scale / scale, 0.01) else 1
-	local pillRight = pill.AbsolutePosition.X + pill.AbsoluteSize.X
-	local width = pill.AbsoluteSize.X / bump + PILL_RIM * scale
+	local pillRight, width = pillReach(pill, scale)
 	-- the friend chip, where a switch still puts it beside the pill
 	local friends = r:FindFirstChild("Friends")
 	if
@@ -130,6 +136,24 @@ function BoostSpot.box(): (number?, number, number, number)
 		end
 	end
 	return left, f.AbsolutePosition.Y, right, bottom
+end
+
+-- (offerBeside, issue 4579) the left edge and the top of what the offers stand beside: the drawn button, or the coin
+-- pill with no button; nil while the pill is away.
+function BoostSpot.edge(): (number?, number)
+	local s = frameScale
+	local pill = coinPill()
+	if s == nil or pill == nil or not pill.Visible or pill.AbsoluteSize.X <= 0 then
+		return nil, 0
+	end
+	local left, top = BoostSpot.box()
+	if left then
+		return left, top
+	end
+	local pillRight, width = pillReach(pill, s.Scale)
+	local inset = BoostBesideRules.inset(width, alone)
+	alone = inset
+	return pillRight - inset, pill.AbsolutePosition.Y - PILL_RIM * s.Scale
 end
 
 -- fn() each time the button is placed.

@@ -19,6 +19,8 @@ The calls are in [preferences/ui-and-look.md](../preferences/ui-and-look.md). Th
 | A new event says so | 2026-12-22 | 3948 | "maybe a little quick banner middle top of screen when new event starts becaues i ddin't really notice it makes it not 2 annoying but noticable" |
 | Phone menu | 2026-12-24; 2026-12-21 | 3834 | "rework how menu appears on mobile and move 2x money (and change image) and how starter pack shows" |
 | The x2 coins offer stands beside the money | 2026-12-24 | 4298, 4304 | "honestly move this pass on screen to be next to the money up here" / "if someone buys 2x replace this same area with 3x" |
+| The 2x price stands fully below the coin and its x2 | 2026-12-25 | 4579 | "Make sure it's actually below." |
+| The Starter Pack and the Join group tile stand left of the 2x money | 2026-12-25 | 4579 | "Move where the starter cat shows to just be to the left of the 2 times money. Where it is in the space where players put their thumbs to move the camera. Same with moving the pop-up before it to join the group that should be there." |
 | Starter Pack stays plain | 2026-12-23; 2026-12-24 | 4190, 4294 | "the sparkling gold part around starter pack is just obnoxious and not needed remove it" / "random blank bar below start pack cat" |
 | A HUD button never shows empty: "my ui buttons was empty and | 2026-12-22 | 3872 | "my ui buttons was empty and is slowly loading in... this should never happen" |
 | The join is quick | 2026-12-22 | 3997 | "gotta make the loading screen faster somehow it takes forever" / "ui menus take like 20 seconds to start popping up on load" / "needs to be fixed asap" |

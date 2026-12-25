@@ -28,6 +28,8 @@ local CoinBoostViewRules =
 local HudStagedRules =
 	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("HudStagedRules"))
 local LiveFlags = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LiveFlags"))
+local OfferBesideRules =
+	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("OfferBesideRules"))
 local PawLess = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("PawLess"))
 local PhoneMenuRules =
 	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("PhoneMenuRules"))
@@ -656,7 +658,20 @@ local function phoneMenuOn(): boolean
 	return short and LiveFlags.isOn(PhoneMenuRules.FLAG)
 end
 
+-- (offerBeside) sets the quick menu's gaps again, as redrawQuick last drew it; `rested` once the words have their last size
+local refit: ((rested: boolean) -> ())? = nil
+local restedWide: { [TextLabel]: number } = {} -- real px: each name's drawn width then
+
+-- (offerBeside, issue 4579) the Starter Pack button stands left of the 2x money button, on a tablet too
+local function besideOffers(): boolean
+	local _, short = Kit.screenScale()
+	return OfferBesideRules.on(LiveFlags.isOn, short, UserInputService.TouchEnabled)
+end
+
 local function phoneOffer(window: string): boolean
+	if window == "Starter" and besideOffers() then
+		return starterTiled()
+	end
 	return PhoneMenuRules.offer(phoneMenuOn(), true, window, starterTiled())
 end
 
@@ -813,6 +828,7 @@ function SideButtons.onChanged(fn: () -> ())
 	local names = {
 		StarterViewRules.TILE_FLAG, -- (starterTile) a flip moves the offer between the ad and the quick menu
 		BoostBesideRules.FLAG, -- (boostBeside) a flip moves the coin boost button to or from the coin pill
+		OfferBesideRules.FLAG, -- (offerBeside) a flip moves the Starter Pack to or from the 2x money's left
 		PhoneMenuRules.FLAG, -- (phoneMenu) a flip moves the offers between the quick menu and the right side
 		HUD_FLAG,
 		TIDY_FLAG,
@@ -822,6 +838,7 @@ function SideButtons.onChanged(fn: () -> ())
 		POLISH.flag,
 		ROW.flag,
 		CoinBoostViewRules.PRICE_FLAG, -- (boostPrice) a flip dresses the coin boost button's price
+		CoinBoostViewRules.BELOW_FLAG, -- (boostPriceBelow) and moves it under the picture
 		MenuIcons.FLAG,
 		MenuIcons.NAME_FLAG,
 		DECLUTTER_FLAG,
@@ -1061,12 +1078,28 @@ local function dress(entry: Button, look: string, size: number)
 	-- (boostPrice) the coin boost button's price as a price tag; the pill is solid, so no ink fill behind its letters
 	local tagged = quick and CoinBoostViewRules.tagged(LiveFlags.isOn, spec.window, word)
 	priceTag(caption, tagged)
+	-- (boostPriceBelow, issue 4579) beside the coins the tag stands under the whole picture: on it, it hid the "x2"
+	local below = tagged
+		and look == "bare"
+		and place(spec) == "coins"
+		and LiveFlags.isOn(CoinBoostViewRules.BELOW_FLAG)
+	if below then
+		local picture = math.floor(size * CoinBoostViewRules.BELOW_PICTURE)
+		local under = picture + PRICE.rim + 1
+		entry.iconBox.AnchorPoint = Vector2.new(0.5, 0)
+		entry.iconBox.Position = UDim2.fromScale(0.5, 0)
+		entry.iconBox.Size = UDim2.fromOffset(picture, picture)
+		caption.AnchorPoint = Vector2.new(0.5, 0)
+		caption.Position = UDim2.new(0.5, 0, 0, under)
+		-- a tap on the price is a tap on the button
+		button.Size = UDim2.fromOffset(size, under + caption.TextSize + 2 * PRICE.padY)
+	end
 	if tagged and LiveFlags.isOn("bigTextHud") then
 		-- (issue 4383) with Roblox's largest text the tag grows down, not up over the "x2" on the picture; (bigTextTrue)
 		-- or keeps its size, under the text floor too: at the floor it stood on the "x2" and on Quests beside it
 		if TextRoom.holds(caption) then
 			Kit.keepSmall(caption, math.max(caption.TextSize, Kit.MIN_TEXT))
-		else
+		elseif not below then
 			caption.Position += UDim2.fromOffset(0, Kit.textGrow(caption.TextSize))
 		end
 	end
@@ -1234,7 +1267,13 @@ local function redrawQuick(r: Frame, scale: UIScale, screenScale: number, short:
 			and (quickFlag == nil or LiveFlags.isOn(quickFlag))
 		entry.button.Visible = on
 		if at == "offer" and offers then
-			dress(entry, "bare", size)
+			dress(
+				entry,
+				"bare",
+				if short
+					then size
+					else SettingsRules.quickSize(BoostBesideRules.SIZE, hudSize, screenScale) -- (offerBeside)
+			)
 			if entry.button.Parent ~= offers then
 				entry.button.Parent = offers
 			end
@@ -1309,34 +1348,44 @@ local function redrawQuick(r: Frame, scale: UIScale, screenScale: number, short:
 	local declutter = LiveFlags.isOn(DECLUTTER_FLAG)
 	local wider = if declutter then DECLUTTER.wider else CAPTION_WIDER
 	local clear = if declutter then DECLUTTER.clear else QUICK_CAPTION_CLEAR
+	local lastHang = 14 -- design px the last button's word may reach past its picture
 	-- Sets each line's gap for the buttons it holds now, `per` to a line; returns the widest line in design px.
 	local unify = short and LiveFlags.isOn(PhoneMenuRules.FLAG)
+	-- (offerBeside) the words' widths as this redraw wrote them: with Roblox's larger text TextRoom writes a held word's
+	-- TextSize far smaller a moment later, so refit must not measure them again
+	local measured: { [TextLabel]: number } = {}
 	local function spreadLines(per: number): number
 		local widest = 0
 		local gaps: { number } = {}
+		local least = base -- (offerBeside) the smallest gap that keeps the words apart
 		for index, line in lines do
 			line.Visible = count > (index - 1) * per
-			local row: { { width: number, size: number, order: number } } = {}
+			local row: { { width: number, drawn: number, size: number, order: number } } = {}
 			for _, entry in entries do
 				if spread and entry.button.Visible and entry.button.Parent == line then
 					local caption = entry.caption
-					local wide = if caption.Visible and caption.Text ~= ""
-						then TextService:GetTextSize(
-							caption.Text,
-							caption.TextSize,
-							Kit.FONT,
-							Vector2.new(1000, 100)
-						).X
-								* wider
-							-- (boostPrice) a price tag is its words and the pill round them
-							+ (
-								if caption.BackgroundTransparency < 1
-									then 2 * (PRICE.padX + PRICE.rim)
-									else 0
-							)
-						else 0
+					local wide = measured[caption]
+						or if caption.Visible and caption.Text ~= ""
+							then TextService:GetTextSize(
+								caption.Text,
+								caption.TextSize,
+								Kit.FONT,
+								Vector2.new(1000, 100)
+							).X
+									* wider
+								-- (boostPrice) a price tag is its words and the pill round them
+								+ (
+									if caption.BackgroundTransparency < 1
+										then 2 * (PRICE.padX + PRICE.rim)
+										else 0
+								)
+							else 0
+					measured[caption] = wide
 					table.insert(row, {
 						width = wide,
+						drawn = if caption.Visible
+							then (restedWide[caption] or 0) / screenScale
+							else 0,
 						size = entry.button.Size.X.Offset,
 						order = entry.button.LayoutOrder,
 					})
@@ -1350,13 +1399,29 @@ local function redrawQuick(r: Frame, scale: UIScale, screenScale: number, short:
 				local left, right = row[i - 1], row[i]
 				local need = (left.width + right.width) / 2 + clear - (left.size + right.size) / 2
 				gap = math.max(gap, math.ceil(need))
+				local tight = math.max(
+					(left.width + right.width) / 2 / wider * OfferBesideRules.WIDER,
+					(left.drawn + right.drawn) / 2 -- Roblox's larger text draws them wider than their TextSize says
+				)
+				least = math.max(
+					least,
+					math.ceil(tight + OfferBesideRules.CLEAR - (left.size + right.size) / 2)
+				)
 			end
 			gaps[index] = gap
 		end
 		-- (phoneMenu) every line the widest gap, so the buttons stand in lined-up columns
 		local shared = PhoneMenuRules.lineGap(gaps, base)
+		local offersLeft = OfferStack.left() -- (offerBeside) nil unless they stand beside the 2x money
 		for index, line in lines do
 			local gap = if unify then shared else gaps[index] or base
+			if offersLeft and index == 1 and count <= per then
+				-- (offerBeside) the one line of a Galaxy A06 closes up to leave the offers their place
+				local room = (offersLeft - OfferBesideRules.MENU_CLEAR - r.AbsolutePosition.X)
+						/ screenScale
+					- lastHang
+				gap = OfferBesideRules.lineGap(gap, least, room, count, size)
+			end
 			local list = line:FindFirstChildOfClass("UIListLayout") :: UIListLayout?
 			if list then
 				list.Padding = UDim.new(0, gap)
@@ -1369,6 +1434,14 @@ local function redrawQuick(r: Frame, scale: UIScale, screenScale: number, short:
 		return widest
 	end
 	local widest = spreadLines(across)
+	refit = function(rested: boolean)
+		if rested then
+			for _, entry in entries do
+				restedWide[entry.caption] = entry.caption.TextBounds.X
+			end
+		end
+		spreadLines(across)
+	end
 	if thumbOn then
 		local step = 0
 		if thumbFit and across ~= usual then
@@ -1428,8 +1501,9 @@ local function redrawQuick(r: Frame, scale: UIScale, screenScale: number, short:
 		end
 		offerGap = math.max(base, math.ceil((wide(a) + wide(b)) / 2 + clear - size))
 	end
-	OfferStack.layout(screenScale, offerGap, offerCount > 0 and not aside and not picturesHeld())
 	BoostSpot.layout(screenScale, spotOn and not aside and not picturesHeld())
+	-- after it: (offerBeside) they stand beside it
+	OfferStack.layout(screenScale, offerGap, offerCount > 0 and not aside and not picturesHeld())
 	if r.Visible then
 		for window, button in pending do
 			pending[window] = nil
@@ -2297,6 +2371,14 @@ function SideButtons.build(root: Instance, open: (window: string) -> ())
 		:Connect(noteUnwashed)
 	noteUnwashed()
 	SideButtons.onChanged(redraw)
+	OfferStack.onMoved(
+		function(rested: boolean) -- (offerBeside) the menu's one line leaves the offers their place
+			local again = refit
+			if again and quickOn() then
+				again(rested)
+			end
+		end
+	)
 	PictureReady.onChanged(function() -- (hudReady) the pictures are in, or the wait is over
 		for _, look in covers do
 			look()
