@@ -758,13 +758,17 @@ end
 -- off: a save on it moves to the next goal at the server's next check, with no pay, and a save before it never sees
 -- it. The list keeps its place, so no saved `at` moves. The visitor goal went the same way (issue 4280; Derek
 -- 2026-12-24: "remove the wash a special visitors cat goal"); the visitors themselves stay (SpecialRules). So did the
--- muddy one (issue 4291; the same day: "remove wash 2 muddy cats goal not needed").
+-- muddy one (issue 4291; the same day: "remove wash 2 muddy cats goal not needed") and "Open 1 crate" (issue 4592;
+-- 2026-12-25: "remove the open one crate main quest. It just doesn't work well"); the earlier "Open a crate" stays, since
+-- "Give Jo a pet" after it needs that pet. A counting goal finished before its switch went on, and still waiting for
+-- its Claim, is paid first (earned).
 GuideRules.GONE = table.freeze({
 	visitBoards = "boardsGoalGone", -- "Visit the Top Players board"
 	visitBoard = "newsGoalGone", -- "Visit the What's new board"
 	fuse1 = "fuseGoalGone", -- "Fuse three pets"
 	special1 = CrateGoalRules.VISITOR_GONE_FLAG, -- "Wash a special visitor's cat"
 	dirty1 = "muddyGoalGone", -- "Wash 2 muddy cats"
+	[CrateGoalRules.STEP] = CrateGoalRules.GONE_FLAG, -- "Open 1 crate"
 }) :: { [string]: string }
 
 -- (issue 4291) The place and the size of a list as the card counts them ("15 / 31"): `place` on `list` with the goals
@@ -799,7 +803,7 @@ end
 function GuideRules.available(which: Step, isOn: IsOn, offered: Offered?): boolean
 	local gone = GuideRules.GONE[which.id]
 	if gone ~= nil and isOn(gone) then
-		return false -- (boardsGoalGone, newsGoalGone, fuseGoalGone, visitorGoalGone, muddyGoalGone)
+		return false -- (boardsGoalGone, newsGoalGone, fuseGoalGone, visitorGoalGone, muddyGoalGone, crateGoalGone)
 	end
 	for _, flag in which.flags do
 		if not isOn(flag) then
@@ -811,6 +815,14 @@ function GuideRules.available(which: Step, isOn: IsOn, offered: Offered?): boole
 		return false
 	end
 	return true
+end
+
+-- (issue 4592) Whether `guide` is on a goal taken off the track that it had already finished counting: the player
+-- earned it, so it still waits for its Claim (or pays by itself) before the guide moves on. A count starts at 0 on
+-- every goal and a removed goal counts nothing, so only a goal finished before its switch went on gets here.
+local function earned(guide: Guide, current: Step, isOn: IsOn): boolean
+	local gone = GuideRules.GONE[current.id]
+	return gone ~= nil and isOn(gone) and current.counts ~= nil and guide.count >= current.goal
 end
 
 -- Which state steps hold for a save.
@@ -962,7 +974,9 @@ function GuideRules.settle(
 			break
 		end
 		local holds = current.counts == nil and state[current.id] == true
-		if not GuideRules.available(current, isOn, offered) or (entering and holds) then
+		local offTrack = not GuideRules.available(current, isOn, offered)
+			and not earned(guide, current, isOn)
+		if offTrack or (entering and holds) then
 			guide.at += 1 -- skipped
 			guide.count = 0
 			entering = true
@@ -999,7 +1013,7 @@ function GuideRules.ready(guide: Guide, state: State, isOn: IsOn, offered: Offer
 			guide.at, guide.count = 1, 0
 			return false
 		end
-		if GuideRules.available(current, isOn, offered) then
+		if GuideRules.available(current, isOn, offered) or earned(guide, current, isOn) then
 			if current.counts ~= nil then
 				return guide.count >= current.goal
 			end
