@@ -45,7 +45,7 @@ There is one, Jo, and it is good: a helper who washes by herself. It sits behind
 
 ## What was built
 
-Both are first session changes, off on dev and live until Derek or the numbers pick them. Nothing opens by itself.
+Both are first session changes, on in dev so Derek can try them and off in live until he picks them. Nothing opens by itself.
 
 - `openLook`: the camera's glide back from the kitten's wash ends facing the counter and the door. Only that once, never while the player has the controls. It stays in front of the wall behind it.
 - `cardAfterClaim`: Suds's guide cards wait while the first quest shows its Claim. Later quests hold nothing.
