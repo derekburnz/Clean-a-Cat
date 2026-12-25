@@ -11,6 +11,20 @@ local function look(trim: boolean)
 		h.flag(key, true)
 	end
 	h.flag("shopTrim", trim)
+	-- a season, so the CatPass tab is its real sales page
+	h.flag("catPassPaid", true)
+	h.flag("passSales", true)
+	h.UI.setCatPass({
+		season = 1,
+		daysLeft = 23,
+		points = 640,
+		level = 6,
+		inLevel = 40,
+		free = { ["1"] = true },
+		paid = {},
+		owned = false,
+		paidOn = true,
+	}, 199, true)
 end
 
 local function check(count: number, open: string, all: boolean)
