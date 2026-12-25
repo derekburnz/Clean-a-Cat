@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Reads how healthy a game is from Roblox's Analytics Query API and says it in words (issue 4362).
 
-Read only. The Actions log of this repo is public, so a line is a word (ok, look, bad, not enough data yet) and
-never a value: no player count, rate, time or share, and no error text from Roblox. The only numbers printed are
+Read only. The Actions log of this repo is public, so a line is a word (ok, look, bad, not enough data yet, not
+given yet) and never a value: no player count, rate, time or share, and no error text from Roblox. The only numbers printed are
 a place version (v118), which the repo names anyway, an HTTP or error code and the days asked for.
 
 Needs UNIVERSE_ID and ROBLOX_ANALYTICS_KEY (scope universe.analytics:read). DAYS: how many days back (1 to 27).
@@ -23,6 +23,10 @@ from datetime import datetime, timedelta, timezone
 BASE = "https://apis.roblox.com/analytics-query-api/"
 OK, LOOK, BAD = "ok", "look", "bad"
 NO_DATA = "not enough data yet"  # none, or too few plays for a share: the log does not say which
+
+# Roblox refuses its performance numbers for a game it does not offer them for yet; its performance guide says when it
+# does. That refusal is about the universe and nothing in the question (probe run, issue 4397), so it is no fault here.
+NOT_GIVEN = "Roblox does not give this for the game yet"
 
 # Fewer players than this (a player counts once a day) and a share means nothing: one crash would read as bad.
 MIN_PLAYERS = 50
@@ -191,6 +195,9 @@ def read(api, now, days, say):
         try:
             say(f"- {label}: {work()}")
         except ApiError as error:
+            if str(error) == "HTTP 400, code 2001, about universe":
+                say(f"- {label}: {NOT_GIVEN}")
+                return
             failed += 1
             say(f"- {label}: could not be read ({error})")
         except (KeyError, TypeError, ValueError, AttributeError):
@@ -417,6 +424,10 @@ def selftest():
     said = b'{"done":true,"error":{"code":2001,"message":"Granularity 4177 is not supported for KEY-91357, 9643 left"}}'
     assert refusal(400, said) == "HTTP 400, code 2001, about granularity supported", refusal(400, said)
     assert refusal(400, b'{"code":4177,"message":"picked 9643"}') == "HTTP 400" == refusal(400, None)
+
+    text, failed = lines(fail=refusal(400, b'{"error":{"code":2001,"message":"Universe 9643 is not eligible"}}'))
+    text = "\n".join(text)
+    assert failed == 0 and text.count(NOT_GIVEN) > 10 and not digits(text), text
 
     out = []
     probe(world(), now, out.append)
