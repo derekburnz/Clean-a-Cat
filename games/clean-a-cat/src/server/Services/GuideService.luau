@@ -114,6 +114,12 @@ local function stateOf(save: SaveSchema.Save): GuideRules.State
 	return QuestClaimRules.held(GuideRules.state(save :: any), save.guideWait)
 end
 
+-- (issue 4612) What this service claims a goal with, for the goals funnel: what the save has done, and the builds
+-- offered. Reads only.
+function GuideService.progress(save: SaveSchema.Save): (GuideRules.State, GuideRules.Offered)
+	return stateOf(save), offeredNow()
+end
+
 local function pay(player: Player, save: SaveSchema.Save, step: GuideRules.Step)
 	save.coins += step.coins
 	Telemetry.economy(player, "coins", "source", step.coins, save.coins, "Gameplay", "guide_reward")
@@ -397,6 +403,7 @@ function GuideService.Start()
 			GuideRules.GONE.fuse1,
 			GuideRules.GONE.special1, -- (issue 4280)
 			GuideRules.GONE.dirty1, -- (issue 4291)
+			GuideRules.GONE.crates3, -- (issue 4592)
 		}
 	do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)

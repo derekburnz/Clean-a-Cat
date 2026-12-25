@@ -51,12 +51,16 @@ PER_PLAYER = [
 ]
 # The wash funnel under both names: builds with the switch sprayFirst on send wash_v4 (issue 4360).
 WASHES = ("wash_v3", "wash_v4")
+# The main quests funnel under each name: goals_v3 runs while the switch crateGoalGone is on (issue 4592), without
+# goals_v2's open_more_crates. A player is in the one that ran as they met their first quest. goals_v2 counts a quest when it
+# is claimed, goals_v3 when it is finished (issue 4612), so only goals_v2 can show a wash paid and the quest not counted.
+GOALS = ("goals_v2", "goals_v3")
 # The onboarding funnel under both names. The first 25 steps are the same (OnboardingV4Rules).
 ONBOARDINGS = ("onboarding_v3", "onboarding_v4")
 # The funnels the game sends (library/areas/growth/playbooks/funnels.md). Two names: one or the other runs.
 FUNNELS = [
     ("onboarding_v3", "onboarding_v4"),  # v4 in its place with the switch onboardingV4 on (issue 4601)
-    ("goals_v1", "goals_v2"),
+    GOALS,
     ("playtime_v3",),
     ("visit_v1",),
     WASHES,
@@ -487,31 +491,36 @@ def read_players(api, now, since, days, say):
         """First session washes at a step, on wash_v3 and on wash_v4 (its place while sprayFirst is on, live 119 and later)."""
         return sum(at_step(name, label, CustomField1=["first_session"]) for name in WASHES)
 
+    def quests_at(label):
+        """Players at a main quest, on goals_v2 and on goals_v3 (its place while crateGoalGone is on)."""
+        return sum(at_step(name, label) for name in GOALS)
+
     # Two funnels side by side. onboarding_v3 fills in the first customer's steps for a player with an early gift or pet
-    # (issue 4359, builds up to live 118), so how many really washed comes from the wash funnels and goals_v2.
+    # (issue 4359, builds up to live 118), so how many really washed comes from the wash funnels and the quests.
     milestones = {
         "spa": lambda: sum(at_step(name, "spa_opened") for name in ONBOARDINGS),
-        "card": lambda: at_step("goals_v2", "first_goal_shown"),
+        "card": lambda: quests_at("first_goal_shown"),
         "picked": lambda: washes("picked"),
         "paid": lambda: washes("paid"),
         "three_minutes": lambda: at_step("playtime_v3", "played_3m"),
         "five_minutes": lambda: at_step("playtime_v3", "played_5m"),
-        "two": lambda: at_step("goals_v2", "wash_first_cats"),
+        "two": lambda: quests_at("wash_first_cats"),
     }
 
     def pace(mark):
-        """The furthest main quest that at least half as many players claimed as played to `mark`, and the first most did not."""
+        """The furthest main quest that at least half as many players did as played to `mark`, and the first most did not."""
 
         def work():
             whole = at_step("playtime_v3", mark)
             if whole < FEW:
                 return NO_DATA
-            quests = funnel("since", "goals_v2")
-            half = [label for _, label, players in quests if players >= whole / 2]
-            nearly = [label for _, label, players in quests if players >= whole * 0.8]
+            labels = dict.fromkeys(label for name in GOALS for _, label, _ in funnel("since", name))
+            quests = [(label, quests_at(label)) for label in labels]
+            half = [label for label, players in quests if players >= whole / 2]
+            nearly = [label for label, players in quests if players >= whole * 0.8]
             chance = "" if whole >= SOME else ", few players so partly chance"
             if not half:
-                return f"half have not claimed any{chance}"
+                return f"half have not done any{chance}"
             most_have = f", most have {safe(nearly[-1])}" if nearly and nearly[-1] != half[-1] else ""
             return f"half have {safe(half[-1])}{most_have}{chance}"
 
@@ -671,12 +680,13 @@ def read_players(api, now, since, days, say):
     check("Picked up a cat but never paid for a wash", between("picked", "paid", ONE_STEP))
     # The first quest is done with the first customer's wash (switch firstTwo) and counts once its Claim is tapped
     # (questTapClaim): a player who stays and is short of it may not see the Claim.
-    check("One wash paid but first quest not claimed", between("paid", "two", ONE_STEP))
-    check("Played three minutes, first quest not claimed", between("three_minutes", "two", ONE_STEP))
-    check("Played five minutes, first quest not claimed", between("five_minutes", "two", ONE_STEP))
+    check("One wash paid but first quest not counted", between("paid", "two", ONE_STEP))
+    check("Played three minutes, first quest not counted", between("three_minutes", "two", ONE_STEP))
+    check("Played five minutes, first quest not counted", between("five_minutes", "two", ONE_STEP))
     for name in WASHES:
         check(f"Washes in the first session, step by step ({name})", path(name, CustomField1=["first_session"]))
-    check("Main quests, one by one", path("goals_v2"))
+    for name in GOALS:
+        check(f"Main quests, one by one ({name})", path(name))
     say("### How far the main quests are by time played")
     for mark in PACE:
         check(mark, pace(mark))
@@ -933,6 +943,11 @@ def selftest():
                 return {step: (shown, count // 3) for step, (shown, count) in whole.items()}
             if only["FunnelName"] in ("wash_v3", "onboarding_v3"):
                 return {step: (shown, count - count // 3) for step, (shown, count) in whole.items()}
+            # and met their first quest on both sides of the switch crateGoalGone: a third on goals_v3, the rest on goals_v2
+            if only["FunnelName"] == "goals_v3":
+                return {step: (shown, count // 3) for step, (shown, count) in whole.items()}
+            if only["FunnelName"] == "goals_v2":
+                return {step: (shown, count - count // 3) for step, (shown, count) in whole.items()}
             return whole
 
         def call(method, url, key, body=None):
@@ -967,13 +982,14 @@ def selftest():
     assert "New players: more an hour than before" in text and "store's answers: ok" in text, text
     assert "Gone within a minute of play: bad; more than before" in text, text
     assert "step by step: bad: lost before a step with no name; look: lost before in_tub" in text, text
+    for name in GOALS:
+        assert f"Main quests, one by one ({name}): bad: lost before a step with no name, helper_hired; look" in text, text
     assert "First minute by ad word: against players with no ad word, spa: fewer; with no ad word, more than" in text, text
     assert "one to three by ad word: against players with no ad word, spa: more; with no ad word, " in text, text
-    assert "Main quests, one by one: bad: lost before a step with no name, helper_hired; look" in text, text
     assert "Spa open but no goal card: ok" in text and "never paid for a wash: bad" in text, text
-    assert "wash paid but first quest not claimed: ok" in text, text
-    assert "three minutes, first quest not claimed: bad" in text, text
-    assert "five minutes, first quest not claimed: ok" in text, text
+    assert "wash paid but first quest not counted: ok" in text, text
+    assert "three minutes, first quest not counted: bad" in text, text
+    assert "five minutes, first quest not counted: ok" in text, text
     assert text.count("look: more on phone") == 3 and "Wash step as they left: scrub, then rinse" in text, text
     assert "most often: helper_hired, then box_landed, then cat_taken" in text, text
     assert text.count("look: faster than with nothing building on third_tub; most often on garden, then third_tub") == 2, text

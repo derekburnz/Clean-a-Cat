@@ -10,6 +10,7 @@ return function()
 		fuse1 = "Fuse three pets",
 		special1 = "Wash a special visitor's cat",
 		dirty1 = "Wash 2 muddy cats",
+		crates3 = "Open 1 crate",
 	}
 
 	local function on(flag: string): boolean
@@ -24,22 +25,23 @@ return function()
 		error(`no goal {id}`)
 	end
 
-	describe("goals taken off the track (issues 4185, 4280, 4291)", function()
-		it("has one switch for each of the five goals", function()
+	describe("goals taken off the track (issues 4185, 4280, 4291, 4592)", function()
+		it("has one switch for each of the six goals", function()
 			expect(GuideRules.GONE.visitBoards).to.equal("boardsGoalGone")
 			expect(GuideRules.GONE.visitBoard).to.equal("newsGoalGone")
 			expect(GuideRules.GONE.fuse1).to.equal("fuseGoalGone")
 			expect(GuideRules.GONE.special1).to.equal("visitorGoalGone")
 			expect(GuideRules.GONE.dirty1).to.equal("muddyGoalGone")
+			expect(GuideRules.GONE.crates3).to.equal("crateGoalGone")
 			local count = 0
 			for _ in GuideRules.GONE do
 				count += 1
 			end
-			expect(count).to.equal(5)
+			expect(count).to.equal(6)
 		end)
 
 		for id, flag in GuideRules.GONE do
-			-- every switch on but the five that remove a goal
+			-- every switch on but the six that remove a goal
 			local function before(name: string): boolean
 				for _, other in GuideRules.GONE do
 					if other == name then
@@ -48,7 +50,7 @@ return function()
 				end
 				return on(name)
 			end
-			-- only this goal's switch of the five
+			-- only this goal's switch of the six
 			local function only(name: string): boolean
 				for _, other in GuideRules.GONE do
 					if other == name then
@@ -112,21 +114,44 @@ return function()
 				return false
 			end
 			local list = GuideRules.VARIETY
-			local at, total = GuideRules.counted(list, place("crates3"), none)
-			expect(at).to.equal(place("crates3"))
+			local at, total = GuideRules.counted(list, place("indexClaim"), none)
+			expect(at).to.equal(place("indexClaim"))
 			expect(total).to.equal(#list)
-			-- the visitor and the muddy goal come before it, the other three after
-			at, total = GuideRules.counted(list, place("crates3"), on)
-			expect(at).to.equal(place("crates3") - 2)
-			expect(total).to.equal(#list - 5)
+			-- the visitor, the muddy and the crate goal come before it, the other three after
+			at, total = GuideRules.counted(list, place("indexClaim"), on)
+			expect(at).to.equal(place("indexClaim") - 3)
+			expect(total).to.equal(#list - 6)
 			at, total = GuideRules.counted(list, #list, on)
 			expect(at).to.equal(total)
 		end)
 
-		it("with all five on a save still walks to the end of the list", function()
+		it("with all six on a save still walks to the end of the list", function()
 			local guide = { at = BASE + place("visitBoards"), count = 0 }
 			GuideRules.ready(guide, {}, on)
 			expect(GuideRules.GONE[GuideRules.stepNow(guide.at, on).id]).to.equal(nil)
+		end)
+
+		it("pays a crate goal finished before the switch went on, once (issue 4592)", function()
+			local at = BASE + place("crates3")
+			-- waiting for its Claim as the switch goes on
+			local guide = { at = at, count = 1 }
+			expect(GuideRules.ready(guide, {}, on)).to.equal(true)
+			local paid = GuideRules.claim(guide, {}, on)
+			expect(paid.id).to.equal("crates3")
+			expect(paid.coins).to.equal(60)
+			expect(guide.at > at).to.equal(true)
+			expect(GuideRules.claim(guide, {}, on)).to.equal(nil)
+			-- and with goals that pay by themselves
+			local settled = { at = at, count = 1 }
+			local done = GuideRules.settle(settled, {}, on)
+			expect(#done).to.equal(1)
+			expect(done[1].id).to.equal("crates3")
+			expect(#GuideRules.settle(settled, {}, on)).to.equal(0)
+			-- a crate opened after it went counts for nothing
+			local fresh = { at = at, count = 0 }
+			expect(GuideRules.count(fresh, { crate = 1 }, on)).to.equal(false)
+			expect(GuideRules.ready(fresh, {}, on)).to.equal(false)
+			expect(GuideRules.stepNow(fresh.at, on).id).never.to.equal("crates3")
 		end)
 	end)
 end
