@@ -38,6 +38,7 @@
 -- Pure, so tests/specs/FreePetSignRules.spec.luau covers it; UI/FreePetSign draws it, FreePetSignController hangs it.
 local FreePetViewRules = require(script.Parent:WaitForChild("FreePetViewRules"))
 local FreeRewardRules = require(script.Parent:WaitForChild("FreeRewardRules"))
+local GroupCratesRules = require(script.Parent:WaitForChild("GroupCratesRules"))
 local GroupStandRules = require(script.Parent:WaitForChild("GroupStandRules"))
 
 local FreePetSignRules = {}
@@ -47,6 +48,7 @@ FreePetSignRules.ASSET = "CleanACat_Prop_FreePetSign"
 FreePetSignRules.STATION = "Gift" -- GroupStandRules.STATION: the town's Spot_Gift
 FreePetSignRules.SCREEN = "Screen" -- the part the board is drawn on (its Front face)
 FreePetSignRules.HEADLINE = "FREE PET!"
+FreePetSignRules.MANY_HEADLINE = `{GroupCratesRules.CRATES} FREE PETS!` -- (groupCrates, issue 4511) a pet in each crate
 FreePetSignRules.TAP_REACH = 40 -- studs from the stand within which a tap on the board opens the card
 FreePetSignRules.WAIT_FLAG = "freePetWait" -- issue 4180: the words follow what the stand still holds
 FreePetSignRules.READY_HEADLINE = "FREE CRATE!" -- the playtime crate can be taken now
@@ -56,6 +58,8 @@ FreePetSignRules.JOIN_TITLE = "Join the group"
 FreePetSignRules.JOIN_LINE = "Get a free pet"
 FreePetSignRules.CLAIM_TITLE = "You joined!"
 FreePetSignRules.CLAIM_LINE = "Take your free pet"
+FreePetSignRules.JOIN_MANY = `Get {GroupCratesRules.CRATES} free pets`
+FreePetSignRules.CLAIM_MANY = `Take your {GroupCratesRules.CRATES} free pets`
 FreePetSignRules.COINS_LINE = "For joining the group"
 FreePetSignRules.DONE_TITLE = "All yours!"
 FreePetSignRules.GROUP_ICON = "Friends" -- two cats and a heart (UI/HUD/Icons)
@@ -87,6 +91,13 @@ end
 -- `left`: the stand still holds a gift for this player (GroupStandRules.left).
 function FreePetSignRules.loud(station: string, asset: any, left: boolean): boolean
 	return station == FreePetSignRules.STATION and FreePetSignRules.stands(asset) and left
+end
+
+-- The loud words over the stand while the group gift is left.
+function FreePetSignRules.headline(isOn: (string) -> boolean): string
+	return if GroupCratesRules.count(isOn) > 1
+		then FreePetSignRules.MANY_HEADLINE
+		else FreePetSignRules.HEADLINE
 end
 
 -- (freePetWait) What the stand holds for this player: "pet" (the group gift is still to take), "wait" (only the
@@ -212,6 +223,9 @@ function FreePetSignRules.view(gifts: { FreePetViewRules.Gift }, showing: string
 		}
 	end
 	local line = if claims then FreePetSignRules.CLAIM_LINE else FreePetSignRules.JOIN_LINE
+	if gift.times then
+		line = if claims then FreePetSignRules.CLAIM_MANY else FreePetSignRules.JOIN_MANY
+	end
 	if tile.pet == nil then
 		line = FreePetSignRules.COINS_LINE -- an old save with the crate taken: only the coins are left
 	end
