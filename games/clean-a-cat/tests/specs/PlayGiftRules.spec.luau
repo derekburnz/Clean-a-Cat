@@ -107,6 +107,21 @@ return function()
 			expect(PlayGiftRules.steps()).to.equal(PlayGiftRules.STEPS)
 		end)
 
+		it("calls the last gift's crate by its name in the Crates window (issue 4390)", function()
+			local last = PlayGiftRules.HOUR_STEPS[#PlayGiftRules.HOUR_STEPS].reward
+			local function live(_: string): boolean
+				return true
+			end
+			expect(last.crate).to.equal("good")
+			expect(PlayGiftRules.notice(last, live)).to.equal(
+				`Play gift: {CrateRules.nameOf("good", true, true)}!`
+			)
+			expect(PlayGiftRules.notice(last, live)).to.equal("Play gift: Royal Crate!")
+			expect(PlayGiftRules.notice({ coins = 50, text = "50 coins" }, live)).to.equal(
+				"Play gift: 50 coins!"
+			)
+		end)
+
 		it("finds every waiting gift for Claim all, in order", function()
 			expect(PlayGiftRules.readyThrough(record(1, 100, 0))).to.equal(nil)
 			expect(PlayGiftRules.readyThrough(record(1, 120, 0))).to.equal(1)

@@ -253,6 +253,15 @@ function PlayGiftRules.minutesText(index: number): string
 	return if step then `{step.at // 60} min` else ""
 end
 
+-- The notice for a gift just taken: "Play gift: Royal Crate!", a crate by its current name (CheckinRules.nameOf, issue
+-- 4390). `isOn` stands in for LiveFlags.isOn in tests.
+function PlayGiftRules.notice(
+	reward: CheckinRules.Reward,
+	isOn: ((flag: string) -> boolean)?
+): string
+	return `Play gift: {CheckinRules.nameOf(reward, isOn)}!`
+end
+
 -- Today's seconds from the attribute START_ATTRIBUTE and the server time now; nil when the attribute is not a number.
 function PlayGiftRules.secondsFrom(startRaw: unknown, serverNow: number): number?
 	if type(startRaw) ~= "number" or startRaw ~= startRaw then
