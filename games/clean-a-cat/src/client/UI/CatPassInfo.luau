@@ -14,6 +14,7 @@ local CatPassInfoViewRules = require(Shared:WaitForChild("CatPassInfoViewRules")
 local CatPassKeepRules = require(Shared:WaitForChild("CatPassKeepRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 
+local Comfort = require(script.Parent:WaitForChild("Comfort"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
 
@@ -86,7 +87,9 @@ local function drawStep(
 	chip.LayoutOrder = order
 	chip:SetAttribute("Hint", step.says)
 	local pic = look.height - 6
-	local wordsW = math.ceil(look.text * (#step.words * 0.62 + 0.6))
+	-- (bigTextMenus, issue 4386) with Roblox's largest text "Reward" ran under the next step
+	local grow = if LiveFlags.isOn("bigTextMenus") then Comfort.textScale() else 1
+	local wordsW = math.ceil(look.text * (#step.words * 0.62 + 0.6) * grow)
 	chip.Size = UDim2.fromOffset(pic + 4 + wordsW + (if step.paid then 14 else 0), look.height)
 	if step.paid then
 		chip.BackgroundTransparency = 0
