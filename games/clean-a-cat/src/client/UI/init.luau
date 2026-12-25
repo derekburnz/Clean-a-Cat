@@ -2070,6 +2070,15 @@ function UI.claimButton(): GuiButton?
 	return HUD.claimButton()
 end
 
+-- (firstQuestPays, issue 4575) whether the card shows the done first quest, and its Claim pressed for the player
+function UI.firstQuestWaits(): boolean
+	return HUD.firstQuestWaits()
+end
+
+function UI.payFirstQuest()
+	HUD.payFirstQuest()
+end
+
 -- (guideClaim, guideGo; issues 1895 and 1894) fn(kind, id) when the player presses the guide step's Claim or Go.
 function UI.onGuidePress(fn: (kind: string, id: string?) -> ())
 	HUD.onGuidePress(fn)
