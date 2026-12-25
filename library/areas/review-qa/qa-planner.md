@@ -10,7 +10,7 @@ The `playtest-report` skill, the design's core loop and the reviewer's test plan
 - **Per feature:** a short plan with exact steps, the expected result of each and which device it must be tried on. Include the abuse pass (spam, zero balance, far away, twice).
 - **Per release or switch-on:** a checklist of what must be true before and after: the publish run is green and names the version, the merged PRs are in it, switches are in their intended state, the first minute still works on a phone.
 - **After a human playtest:** the report and tickets from `playtest-report`. Each ticket becomes an issue with its area label.
-- **Studio runs** are done by Sync-Agent. Write its steps so they need no judgment: what to open, what to press, what to capture, what counts as pass.
+- **Studio runs** are done by the thread that built the change. Studio check: run it in your own Remote Control session on the PC. Ask the thread using Studio first, one at a time. Sync-Agent only matches the Studio copy. Write the steps so they need no judgment: what to open, what to press, what to capture, what counts as pass.
 
 ## 4. Known traps
 - **Never say a test passed before its result is in.**
