@@ -1,0 +1,1 @@
+- `lockCover` (the dark shade on a locked Build row, issue 4459): client only, needs `lockDark` on (it is). May go live with the next live push: open Build with a locked row, no pale strip at its ends.

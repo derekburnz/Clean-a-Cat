@@ -33,6 +33,7 @@ local QueueViewRules = require(Shared:WaitForChild("QueueViewRules"))
 local RoundFill = require(script.Parent:WaitForChild("RoundFill"))
 local SpaRules = require(Shared:WaitForChild("SpaRules"))
 
+local Comfort = require(script.Parent:WaitForChild("Comfort"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
 local Portraits = require(script.Parent:WaitForChild("Portraits"))
@@ -41,6 +42,7 @@ local Window = require(script.Parent:WaitForChild("Window"))
 local QueueWindow = {}
 
 QueueWindow.FLAG = "queueWindow"
+local BIG_ROWS_FLAG = "bigTextRows" -- (issue 4459) rows with Roblox's bigger text sizes on the smallest phone
 
 local GREEN_TOP, GREEN_BOTTOM = Color3.fromHex("7BE85A"), Color3.fromHex("3DBF3F")
 local NEW_PINK = Color3.fromHex("FF86CF")
@@ -478,6 +480,15 @@ local function drawCard(
 		new.AnchorPoint = Vector2.new(0, 0.5)
 		new.Position = UDim2.fromOffset(-left, 0)
 		new.Rotation = -8
+		if short and LiveFlags.isOn(BIG_ROWS_FLAG) and Comfort.textScale() > 1 then
+			-- (bigTextRows) grown by Roblox's bigger text it covered the first letters of the name beside the picture:
+			-- on a short card it stays the size it has for everyone else
+			local text = new:FindFirstChild("Text") :: TextLabel
+			text.TextSize = CHIP_TEXT / Comfort.textScale()
+			new.Size = UDim2.fromOffset(0, 26)
+			local pad = new:FindFirstChildOfClass("UIPadding") :: UIPadding
+			pad.PaddingLeft, pad.PaddingRight = UDim.new(0, CHIP_PAD), UDim.new(0, CHIP_PAD)
+		end
 		new.ZIndex = 3
 	end
 	if card.vip and not short then

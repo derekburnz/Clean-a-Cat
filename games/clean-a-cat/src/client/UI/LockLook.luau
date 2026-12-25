@@ -25,6 +25,7 @@ local Kit = require(script.Parent:WaitForChild("Kit"))
 local LockLook = {}
 
 LockLook.FLAG = "lockDark"
+LockLook.COVER_FLAG = "lockCover" -- (issue 4459) the shade reaches the card's own edges
 LockLook.SHADE = Color3.fromHex("2B1B3D") -- the ink, so it darkens the white and pink theme without greying it
 LockLook.SHADE_SEE = 0.42 -- the shade's transparency: the item still shows, plainly not ready
 LockLook.TIER_FILL = Color3.fromHex("FFFFFF") -- the "opens at tier N" disc on a locked row
@@ -54,6 +55,14 @@ function LockLook.shade(card: GuiObject, radius: number): Frame
 	shade.BackgroundTransparency = LockLook.see()
 	shade.ZIndex = SHADE_Z
 	shade.Active = false
+	local pad = card:FindFirstChildOfClass("UIPadding")
+	if pad and LiveFlags.isOn(LockLook.COVER_FLAG) then
+		-- (lockCover) the card's padding pulls its children in, so the shade left a pale strip at both ends of the card
+		local left, right, top, bottom =
+			pad.PaddingLeft, pad.PaddingRight, pad.PaddingTop, pad.PaddingBottom
+		shade.Position = UDim2.fromOffset(-left.Offset, -top.Offset)
+		shade.Size = UDim2.new(1, left.Offset + right.Offset, 1, top.Offset + bottom.Offset)
+	end
 	Kit.corner(shade, UDim.new(0, radius))
 	shade.Parent = card
 	return shade
