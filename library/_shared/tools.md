@@ -2,7 +2,7 @@
 
 The one lookup for tools, as `skills.md` is for skills. The triager names the tool in an issue's Steps or Read first; a thread that is about to write a script, check or workflow looks here first and uses or extends what exists. Each row says when to use it; how to run it is in the script's own header or the guide named. `python3 -I library/_tools/tools.py` (run by `prepush.sh`) fails when a script or workflow has no row here.
 
-Paths: `tools/` means `games/clean-a-cat/tools/`, `wf` means `.github/workflows/`. Dispatch a workflow as `rules.md` section 3 says; which area may dispatch what is in each area's `CONTEXT.md`. Live targets as `rules.md` section 5 says (frozen since 2026-12-24 until his word); restarts only on his own fresh words.
+Paths: `tools/` means `games/clean-a-cat/tools/`, `wf` means `.github/workflows/`. Dispatch a workflow as `rules.md` section 3 says; which area may dispatch what is in each area's `CONTEXT.md`. Live targets as `rules.md` section 5 says (frozen since 2026-12-24 until his word, except funnels that only count players); restarts only on his own fresh words.
 
 ## Every thread
 

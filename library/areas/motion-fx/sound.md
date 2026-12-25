@@ -10,7 +10,7 @@ The `audio-pipeline` skill, `roblox-audio`, `find-resources` and the sound list.
 - Plan first: every sound is a cue row before any file is found or made.
 - Source in the order `audio-pipeline` gives. Log the license the moment a file is picked.
 - Run the audio gate on every new file. You cannot hear, so the gate measures and a person listens: give the owner a short listening list with exact Studio steps.
-- Uploads go under the game's owner and use quota. Ask the owner before a batch, and get their pick before uploading drafts.
+- Uploads go under the game's owner and use quota. Pick the best take yourself and upload only that one, so quota is not spent on drafts (Derek, 2026-12-25: no asks unless it costs money).
 - All playback is on the client, through cue ids. No asset ids outside the cue table.
 
 ## 4. Known traps

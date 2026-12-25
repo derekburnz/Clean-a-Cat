@@ -29,7 +29,7 @@ match: ["price", "robux", "coins", "odds", "sale", "game pass", "gamepass", "cat
 - **Rarity pay:** rarer cats pay more, but no tier dwarfs the rest, so every cat feels worth washing. (2026-12-09)
 - **No A/B or split tests;** split switches stay off. (2026-12-07)
 - **Friend or other bonuses** live in the money boosts card, not as HUD chips. (Cat Cafe, 2026-11-13)
-- **Stats:** report first-session drops, funnel steps and playtime; early 7-day stats do not matter in the first week of ads. (Cat Cafe, 2026-11-13) A funnel follows the goals, to see which goal players stop at: "make a funnel that follows the goals to see what goal people stop at" (2026-12-22, issue 4010, switch `goalFunnel`)
+- **Stats:** report first-session drops, funnel steps and playtime; early 7-day stats do not matter in the first week of ads. (Cat Cafe, 2026-11-13) A funnel follows the goals, to see which goal players stop at: "make a funnel that follows the goals to see what goal people stop at" (2026-12-22, issue 4010, switch `goalFunnel`) A funnel that only counts goes to live at once, also while live is frozen. (2026-12-25)
 - **After launch:** update every week; every trial runs one week, then ask keep or remove. (2026-12-05)
 - **Public repo:** no money figures, sales numbers or account status in docs, issues or the library. Check: [public-repo-leaks](../recurring/public-repo-leaks.md)
 - **Store page video:** follow the repo steps ([gameplay-take](../../areas/motion-fx/video-tools/page-video/gameplay-take.md): HUD on, game camera, 1x, real 1920x1080, under 45 s) and record only after the in-shot fixes are in. "make sure next time pc is online that it is recorded properly" (2026-12-19, issue 3567)
