@@ -1,7 +1,7 @@
 --!strict
 -- ShopVisits (issue 4610, switch shopTrack): what it sends for what a client reports.
 return function()
-	local Shared = game:GetService("ReplicatedStorage").Shared
+	local Shared = (game:GetService("ReplicatedStorage") :: any).Shared
 	local LiveFlags = require(Shared.LiveFlags)
 	local Remotes = require(Shared.Remotes)
 	local ShopTrackRules = require(Shared.ShopTrackRules)

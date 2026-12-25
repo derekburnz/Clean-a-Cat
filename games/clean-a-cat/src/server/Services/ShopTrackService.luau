@@ -19,8 +19,16 @@ function ShopTrackService.Init(_services: { [string]: any }) end
 
 function ShopTrackService.Start()
 	local visits: ShopVisits.ShopVisits<Player> = ShopVisits.new(Telemetry.event, LiveFlags.isOn)
-	NetService.on(ShopTrackRules.REMOTE, { perSecond = 4, burst = 12 }, visits.report)
-	Players.PlayerRemoving:Connect(visits.leave)
+	NetService.on(
+		ShopTrackRules.REMOTE,
+		{ perSecond = 4, burst = 12 },
+		function(player: Player, what: unknown, key: unknown, how: unknown)
+			visits.report(player, what, key, how)
+		end
+	)
+	Players.PlayerRemoving:Connect(function(player: Player)
+		visits.leave(player)
+	end)
 end
 
 return ShopTrackService

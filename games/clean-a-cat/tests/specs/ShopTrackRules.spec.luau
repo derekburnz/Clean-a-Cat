@@ -1,6 +1,6 @@
 --!strict
 return function()
-	local Shared = game:GetService("ReplicatedStorage").Shared
+	local Shared = (game:GetService("ReplicatedStorage") :: any).Shared
 	local ShopTrackRules = require(Shared.ShopTrackRules)
 	local StarterViewRules = require(Shared.StarterViewRules)
 	local StoreTabRules = require(Shared.StoreTabRules)
