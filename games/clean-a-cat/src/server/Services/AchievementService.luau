@@ -18,6 +18,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local AchievementRules = require(Shared:WaitForChild("AchievementRules"))
 local ClaimAllRules = require(Shared:WaitForChild("ClaimAllRules"))
+local CrateRules = require(Shared:WaitForChild("CrateRules"))
 local Guard = require(Shared:WaitForChild("Guard"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local SaveSchema = require(Shared:WaitForChild("SaveSchema"))
@@ -203,23 +204,26 @@ local function onEvent(player: Player, name: string, value: number?)
 end
 
 -- One tier of `key` paid when it is ready: marks it, pays its coins (and crate) and fires `claimed`. Returns the
--- coins and the title it unlocked (nil when none, or titles off), or nil when nothing was ready.
+-- coins, the title it unlocked (nil when none, or titles off) and, with claimWords on (issue 4466), the kind of crate
+-- given, for the notice; or nil when nothing was ready.
 local function payTier(
 	player: Player,
 	save: any,
 	record: AchievementRules.Record,
 	write: () -> (),
 	key: string
-): (number?, TitleRules.Title?)
+): (number?, TitleRules.Title?, string?)
 	local tier, reward = AchievementRules.claim(record, key, LiveFlags.isOn)
 	if tier == nil or reward == nil then
-		return nil, nil
+		return nil, nil, nil
 	end
 	write()
 	local coins = reward.coins
+	local crate: string? = nil
 	if reward.crate then
 		if PetService.give(player, reward.crate, 1) then
 			Telemetry.event(player, "crate_earned", 1, { SKU })
+			crate = if LiveFlags.isOn(ClaimAllRules.WORDS_FLAG) then reward.crate else nil
 		else
 			coins += AchievementRules.COINS_STEP * AchievementRules.CRATE_EVERY -- pets off: its worth in coins
 		end
@@ -234,7 +238,7 @@ local function payTier(
 		end
 	end
 	AchievementService.claimed:Fire(player, tier)
-	return coins, if titlesOn() then unlocked else nil
+	return coins, if titlesOn() then unlocked else nil, crate
 end
 
 local function onClaim(player: Player, rawKey: unknown, ...: unknown)
@@ -247,12 +251,20 @@ local function onClaim(player: Player, rawKey: unknown, ...: unknown)
 		return
 	end
 	local record, write = recordOf(save)
-	local coins, unlocked = payTier(player, save, record, write, key)
+	local coins, unlocked, crate = payTier(player, save, record, write, key)
 	if coins == nil then
 		return
 	end
 	WalletService.show(player)
-	if unlocked then
+	if crate then
+		-- (claimWords) "+500 coins! A Bubble Crate. New title: Bubble Pro", with the crate's own picture
+		local text = `+{coins} coins! A {CrateRules.nameOf(crate)}`
+		if unlocked then
+			text = `{text}. New title: {unlocked.name}`
+			PetService.show(player) -- its perk counts now
+		end
+		NetService.notice(player, text, "info", CrateRules.icon(crate, LiveFlags.isOn))
+	elseif unlocked then
 		NetService.notice(player, `+{coins} coins! New title: {unlocked.name}`, "info", "Crown")
 		PetService.show(player) -- its perk counts now
 	else
@@ -272,11 +284,16 @@ function AchievementService.claimAll(player: Player, haul: ClaimAllRules.Haul)
 	local titled = false
 	for _, t in AchievementRules.TRACKS do
 		while haul.count < ClaimAllRules.MAX do
-			local coins, unlocked = payTier(player, save, record, write, t.key)
+			local coins, unlocked, crate = payTier(player, save, record, write, t.key)
 			if coins == nil then
 				break
 			end
-			ClaimAllRules.add(haul, coins, if unlocked then `New title: {unlocked.name}` else nil)
+			local title: string? = if unlocked then `New title: {unlocked.name}` else nil
+			if crate then
+				local words = `a {CrateRules.nameOf(crate)}` -- (claimWords)
+				title = if title then `{words}, {title}` else words
+			end
+			ClaimAllRules.add(haul, coins, title)
 			titled = titled or unlocked ~= nil
 		end
 	end

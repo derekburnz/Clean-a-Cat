@@ -1495,10 +1495,11 @@ function UI.setIndex(
 	entries: { [string]: IndexRules.Entry },
 	newCats: { [string]: boolean },
 	tier: number,
-	rarer: number?
+	rarer: number?,
+	rush: number?
 )
-	CatIndex.set(entries, newCats, tier, rarer)
-	require(script:WaitForChild("IndexTabs")).set(entries, newCats, tier, rarer) -- (indexTabs, issue 2189)
+	CatIndex.set(entries, newCats, tier, rarer, rush)
+	require(script:WaitForChild("IndexTabs")).set(entries, newCats, tier, rarer, rush) -- (indexTabs, issue 2189)
 end
 
 -- (indexMilestones, issue 1505) The Index milestones (IndexMilestones.rows) and the permanent bonuses won.

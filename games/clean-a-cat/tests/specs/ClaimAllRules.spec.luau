@@ -53,6 +53,43 @@ return function()
 			)
 		end)
 
+		-- (claimWords, issue 4466)
+		it("adds like rewards up with claimWords on, and says each once with it off", function()
+			local on = function(flag: string): boolean
+				return flag == ClaimAllRules.WORDS_FLAG
+			end
+			local off = function(_flag: string): boolean
+				return false
+			end
+			local haul = ClaimAllRules.haul()
+			for _, words in
+				{
+					"a Royal Crate, +5 Silk Ribbon",
+					"+10% rare cats",
+					"a Royal Crate",
+					"+10% rare cats",
+					"2 Royal Crates",
+					"New title: Saver",
+					"5 Bubble Shampoo",
+					"2 Bubble Shampoo + 2 Speedy Soap",
+					"Bubble crate",
+				}
+			do
+				ClaimAllRules.add(haul, nil, words)
+			end
+			expect(ClaimAllRules.summary(haul, on)).to.equal(
+				"9 rewards are yours! 4 Royal Crates, +5 Silk Ribbon, +20% rare cats, New title: Saver, "
+					.. "7 Bubble Shampoo, 2 Speedy Soap, Bubble crate"
+			)
+			ClaimAllRules.add(haul, nil, "Bubble crate")
+			expect(table.concat(ClaimAllRules.merged(haul.all), ", "):match("2 Bubble crates")).to.be.ok()
+			local once = ClaimAllRules.haul()
+			ClaimAllRules.add(once, nil, "a Royal Crate")
+			ClaimAllRules.add(once, nil, "a Royal Crate")
+			expect(ClaimAllRules.summary(once, off)).to.equal("2 rewards are yours! a Royal Crate")
+			expect(ClaimAllRules.summary(once, on)).to.equal("2 rewards are yours! 2 Royal Crates")
+		end)
+
 		it("says nothing for an empty haul", function()
 			expect(ClaimAllRules.summary(ClaimAllRules.haul())).to.equal(nil)
 		end)

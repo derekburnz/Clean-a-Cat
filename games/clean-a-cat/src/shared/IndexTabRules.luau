@@ -199,6 +199,23 @@ function IndexTabRules.isEventPet(pet: string): boolean
 	return EVENT_PETS[pet] == true
 end
 
+-- (switch indexOdds, issue 4464) Lucky Day's chances on the Cats tab, and while a winter event runs the Snow Crate's
+-- pets on the event's chip with their chances, where they read "Not from crates".
+IndexTabRules.ODDS_FLAG = "indexOdds"
+
+-- `ids`, an event's pets, with the pets of `crates` (the event's own crates) after them, each once.
+function IndexTabRules.withCrates(ids: { string }, crates: { CrateOdds }): { string }
+	local out = table.clone(ids)
+	for _, crate in crates do
+		for _, line in crate.odds do
+			if line.percent > 0 and not table.find(out, line.pet) then
+				table.insert(out, line.pet)
+			end
+		end
+	end
+	return out
+end
+
 -- The Pets tab: every pet a crate in play can give or a gift source has, by rarity (CrateRules.rarityOf through
 -- `rarityOf`), plus any pet the player owns that neither lists. While an event runs (`event`) its pets have their own
 -- Event chip, first and picked by default; once it ends an event pet shows only if owned. `owned` holds the kinds the
@@ -438,12 +455,13 @@ function IndexTabRules.itemDetail(item: Item, kind: string): Detail
 end
 
 -- The side panel for a cat: its chance at the player's star tier and Spa Sign share, found or not, and where it comes from.
-function IndexTabRules.catDetail(item: Item, tier: number?, rarer: number?): Detail
+-- `rush` (switch indexOdds, issue 4464): Lucky Day's or a rare rush's, as the door rolls now; nil for none.
+function IndexTabRules.catDetail(item: Item, tier: number?, rarer: number?, rush: number?): Detail
 	local special = item.rarity == CatRules.SPECIAL
 	return {
 		title = item.name,
 		status = `{item.rarity} cat • {if item.found then "washed" else "not found yet"}`,
-		chance = IndexViewRules.chanceLine(item.rarity, tier, rarer),
+		chance = IndexViewRules.chanceLine(item.rarity, tier, rarer, rush),
 		where = if special
 			then "A special visitor brings it now and then"
 			else `{item.rarity} customers at your door`,

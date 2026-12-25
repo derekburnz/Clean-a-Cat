@@ -9,6 +9,7 @@
 --
 -- One step at a time with its picture, so a child who cannot read sees what to do next; the coins it pays show beside
 -- it with the coin picture.
+local BuildRules = require(script.Parent:WaitForChild("BuildRules"))
 local GoalVarietyRules = require(script.Parent:WaitForChild("GoalVarietyRules"))
 local GuideRules = require(script.Parent:WaitForChild("GuideRules"))
 local LiveFlags = require(script.Parent:WaitForChild("LiveFlags"))
@@ -171,6 +172,23 @@ function GuideViewRules.pictureOf(line: Line, isOn: (flag: string) -> boolean): 
 	return if better and isOn(GuideViewRules.PICS_FLAG) then better else line.picture
 end
 
+-- (switch questCount, issue 4465) The builds the Build window has now, so a goal for a build that is not there is not
+-- counted; nil with the switch off, and every goal is counted as before. The server passes the same goals over
+-- (GuideService's offeredNow).
+GuideViewRules.COUNT_FLAG = "questCount"
+local function offeredNow(): GuideRules.Offered?
+	if not LiveFlags.isOn(GuideViewRules.COUNT_FLAG) then
+		return nil
+	end
+	local set: { [string]: boolean } = {}
+	for _, id in BuildRules.offered(LiveFlags.isOn) do
+		set[id] = true
+	end
+	return function(id: string): boolean
+		return set[id] == true
+	end
+end
+
 -- `small` is whether the switch guideSmall is on (GuideRules.SMALL_FLAG): the step's smaller goal and pay.
 -- `levels` is whether toolLevels is on (GuideRules.LEVELS_FLAG): PATH's swapped steps. `pace` is goalPace and `word`
 -- goalLevelWord (GuideRules.PACE_FLAG, WORD_FLAG), `loud` firstLoud (GuideRules.LOUD_FLAG). `ended` is goalEnd
@@ -228,7 +246,7 @@ function GuideViewRules.line(
 	spot -= base
 	local place: number?, total: number? = nil, nil
 	if list[spot] then
-		place, total = GuideRules.counted(list, spot, LiveFlags.isOn) -- (issue 4291) removed goals are not counted
+		place, total = GuideRules.counted(list, spot, LiveFlags.isOn, offeredNow()) -- (issue 4291) removed goals are not counted
 	end
 	local done = if type(count) == "number" and count == count
 		then math.max(0, math.floor(count))

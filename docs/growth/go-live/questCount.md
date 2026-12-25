@@ -1,0 +1,1 @@
+- `questCount` (issue 4465): client only, first session wording, so off on live until a live push carries it. May go live once a new player's card reads Main Quest 1 / 26 on dev.
