@@ -16,6 +16,7 @@ AdWordRules.NONE = "none" -- no word: not from an ad with one
 local PREFIX = "ad:"
 local STARTS = {
 	`{TelemetryRules.ONBOARDING_V3}:1`,
+	"onboarding_v4:1", -- (onboardingV4) OnboardingV4Rules.FUNNEL
 	`{TelemetryRules.PLAYTIME_V3}:1`,
 }
 
