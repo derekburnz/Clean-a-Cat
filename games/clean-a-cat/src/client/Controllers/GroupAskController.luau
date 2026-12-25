@@ -8,6 +8,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local GroupAskRules = require(Shared:WaitForChild("GroupAskRules"))
+local GroupCratesRules = require(Shared:WaitForChild("GroupCratesRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
 
@@ -22,7 +23,12 @@ local told = false -- "shown" was sent this visit
 
 local function sync()
 	local due = player:GetAttribute(GroupAskRules.ATTRIBUTE) == true and not declined
-	UI.setGroupTile(if due then { boost = GroupAskRules.boosts(LiveFlags.isOn) } else nil)
+	UI.setGroupTile(if due
+		then {
+			boost = GroupAskRules.boosts(LiveFlags.isOn),
+			crates = GroupCratesRules.count(LiveFlags.isOn),
+		}
+		else nil)
 end
 
 function GroupAskController.Init(controllers: { [string]: any })
