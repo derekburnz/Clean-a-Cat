@@ -30,6 +30,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local OwnerTestRules = require(Shared:WaitForChild("OwnerTestRules"))
+local PriceReadRules = require(Shared:WaitForChild("PriceReadRules"))
 local Products = require(Shared:WaitForChild("Products"))
 local SaveSchema = require(Shared:WaitForChild("SaveSchema"))
 local Signal = require(Shared:WaitForChild("Signal"))
@@ -45,7 +46,6 @@ export type Grant = (player: Player, save: SaveSchema.Save, receipt: { [string]:
 
 local SAVE_WAIT = 15 -- seconds a receipt waits for the player's save to load
 local CONFIRM_WAIT = 20 -- seconds it waits for the write that holds the grant
-local PRICE_RETRY = 60 -- seconds between tries at reading a price Roblox did not give
 
 local PurchaseService = {}
 
@@ -174,14 +174,16 @@ local function processReceipt(receipt: { [string]: any }): Enum.ProductPurchaseD
 end
 
 local priceWarned: { [string]: boolean } = {}
+local priceReadAt: { [string]: number } = {} -- os.clock() of each price's last good read
 
--- Reads every created product's price into its attribute, trying again later for any Roblox did not give.
+-- Reads every created product's price into its attribute, then again every ten minutes, so a price changed on
+-- Roblox shows in a server that is already running (issue 4396). One Roblox does not give is asked for again each
+-- minute, and the last known price stays meanwhile.
 local function readPrices()
 	while true do
-		local missing = false
 		for key in Products.IDS do
 			local id = Products.priceId(key) -- the dev ids in a local Studio copy, so prices show (issue 1147)
-			if id == nil or priceOf(key) ~= nil then
+			if id == nil or not PriceReadRules.due(priceReadAt[key], os.clock()) then
 				continue
 			end
 			local ok, info = pcall(function()
@@ -189,9 +191,9 @@ local function readPrices()
 			end)
 			local price = if ok and type(info) == "table" then (info :: any).PriceInRobux else nil
 			if type(price) == "number" and price > 0 then
+				priceReadAt[key] = os.clock()
 				ReplicatedStorage:SetAttribute(Products.PRICE_PREFIX .. key, price)
-			else
-				missing = true
+			elseif priceOf(key) == nil then
 				if not priceWarned[key] then
 					-- once per key, so a dev server's console (F9, Server) names why a price is missing (issue 1080)
 					priceWarned[key] = true
@@ -203,10 +205,7 @@ local function readPrices()
 				end
 			end
 		end
-		if not missing then
-			return
-		end
-		task.wait(PRICE_RETRY)
+		task.wait(PriceReadRules.RETRY)
 	end
 end
 

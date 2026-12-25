@@ -1,0 +1,1 @@
+- Robux prices shown (issue 4396): read again every ten minutes by a running server `src/shared/PriceReadRules.luau` (`due`), `src/server/Services/PassService.luau` and `PurchaseService.luau` (`readPrices`); spec `tests/specs/PriceReadRules.spec.luau`.
