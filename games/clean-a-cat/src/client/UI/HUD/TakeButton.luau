@@ -133,6 +133,7 @@ local function hintFor(p: Parts, side: number): number
 	chip.Text = letter
 	chip.TextColor3 = Kit.WHITE
 	chip.TextSize = Kit.keepText(math.max(14, math.floor(side * 0.6)), 1)
+	Kit.keepSmall(chip, math.max(14, math.floor(side * 0.6)), 1) -- (bigTextTrue, issue 4512)
 	chip.Active = false
 	Kit.corner(chip, if kind == "pad" then UDim.new(0.5, 0) else UDim.new(0.3, 0))
 	chip.Parent = p.hint

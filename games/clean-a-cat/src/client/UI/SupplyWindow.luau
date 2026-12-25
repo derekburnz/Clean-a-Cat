@@ -518,6 +518,7 @@ local function makeRow(item: string, order: number, parent: Instance): Row
 	local count = Kit.outlined("Count", frame)
 	count.AutomaticSize = Enum.AutomaticSize.X
 	count.TextSize = COUNT_TEXT
+	Kit.keepSmall(count, COUNT_TEXT) -- (bigTextTrue, issue 4512) on the picture's corner, in a box of set height
 	count.ZIndex = 4
 
 	local name = words("Name", frame, 24)

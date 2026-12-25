@@ -1063,13 +1063,12 @@ local function dress(entry: Button, look: string, size: number)
 	priceTag(caption, tagged)
 	if tagged and LiveFlags.isOn("bigTextHud") then
 		-- (issue 4383) with Roblox's largest text the tag grows down, not up over the "x2" on the picture; (bigTextTrue)
-		-- words held at their normal size are still as tall as the text floor, which is in screen px
-		caption.Position += UDim2.fromOffset(
-			0,
-			if TextRoom.holds(caption)
-				then math.max(0, math.ceil(Kit.floorSize() - caption.TextSize))
-				else Kit.textGrow(caption.TextSize)
-		)
+		-- or keeps its size, under the text floor too: at the floor it stood on the "x2" and on Quests beside it
+		if TextRoom.holds(caption) then
+			Kit.keepSmall(caption, math.max(caption.TextSize, Kit.MIN_TEXT))
+		else
+			caption.Position += UDim2.fromOffset(0, Kit.textGrow(caption.TextSize))
+		end
 	end
 	fill.Visible = caption.Visible and LiveFlags.isOn(HOLES_FLAG) and not tagged
 end

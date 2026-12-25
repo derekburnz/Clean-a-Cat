@@ -32,6 +32,7 @@ local EDGE = 6 -- real px a list of words keeps free in the button or card round
 local SAME = 0.001 -- two TextSizes this close are the same one
 local HOLD = "TextHold" -- the attribute TextRoom.hold sets: "short" or "always"
 local CAP = "TextHoldCap" -- the constraint a held word too small for its TextSize to hold gets
+local KEPT = 9 -- screen px: no window draws words this small, so such a TextSize is one Kit.keepText worked out
 local MOST_LOOKS = 4 -- looks for a box size alone, until the words change: two boxes sized to each other never loop
 
 type Words = TextLabel -- or a TextButton: the same text properties
@@ -166,6 +167,12 @@ local function fit(words: Words, entry: Entry)
 	local least = Kit.sized(entry.base, by)
 	entry.box = words.AbsoluteSize
 	local held = not words.TextScaled and TextRoom.holds(words)
+	if held and entry.base * by < KEPT then
+		-- the window already took the added px off (Kit.keepText): once is enough
+		cap(words, nil)
+		write(words, entry, entry.base)
+		return
+	end
 	cap(words, if held then entry.base * by else nil)
 	if held then
 		write(words, entry, least)

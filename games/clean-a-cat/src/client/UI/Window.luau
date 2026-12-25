@@ -65,6 +65,7 @@ local COIN_SPEND: { [string]: boolean } = {
 local function decorSpends(layer: Frame): boolean
 	return layer.Name == "SpaDecor" and LiveFlags.isOn("shortEvery")
 end
+local TITLE_AIR = 30 -- design px a grown title keeps free for its outline and the band's round ends
 local COIN_TEXT = 24 -- design px: 18 real px at the 0.75 floor
 local COIN_ICON = 26 -- design px
 local COIN_GAP = 8 -- design px between the coin and its number, and between the chip and the X or the title
@@ -1939,6 +1940,10 @@ function Window.fit(
 		w.badge.Position = UDim2.fromOffset(-6, -14)
 		w.title.Position = UDim2.new(0, left, 0.5, 0)
 		w.badge.Size = UDim2.fromOffset(badge, badge)
+	end
+	if Comfort.textAdded() > 0 then
+		-- (bigTextTrue, issue 4512) a long title grows only as far as the band holds it beside the X
+		w.title.TextSize = Kit.fitWide(w.title.Text, title, width - left - CLOSE - TITLE_AIR)
 	end
 	MenuFrame.home(w, left)
 	keepOnScreen(w)

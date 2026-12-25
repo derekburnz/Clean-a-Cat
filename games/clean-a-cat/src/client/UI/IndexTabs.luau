@@ -72,6 +72,7 @@ local Kit = require(script.Parent:WaitForChild("Kit"))
 local MoreBelow = require(script.Parent:WaitForChild("MoreBelow"))
 local Portraits = require(script.Parent:WaitForChild("Portraits"))
 local SmallFit = require(script.Parent:WaitForChild("SmallFit"))
+local TextRoom = require(script.Parent:WaitForChild("TextRoom"))
 local Window = require(script.Parent:WaitForChild("Window"))
 -- (legendPolish, issue 3513) the legend's pills and the list's themed scroll track, in one table (the local limit)
 local Polish = {
@@ -617,6 +618,10 @@ local function drawTab(
 		label.Position = UDim2.fromOffset(taken, 6)
 		label.Size = UDim2.new(1, -taken - TabPics.EDGE, 0, label.Size.Y.Offset)
 		label.TextSize = fitSize(name, 22, width - taken - TabPics.EDGE, TabPics.FLOOR)
+		local _, short = Kit.screenScale()
+		if short then
+			Kit.keepSmall(label, label.TextSize) -- (bigTextTrue, issue 4512) beside its picture, as measured
+		end
 		count.Position = UDim2.new(0, taken, 1, -4)
 		count.Size = UDim2.new(1, -taken - TabPics.EDGE, 0, count.Size.Y.Offset)
 	end
@@ -2366,6 +2371,7 @@ function IndexTabs.build(root: Instance): Frame
 		popScale.Scale = window.scale.Scale
 	end)
 	local popCard = frame("PopCard", popHolder)
+	TextRoom.hold(popCard) -- (bigTextTrue, issue 4512) grown, its lines pushed a phone's card under Roblox's buttons
 	popCard.AnchorPoint = Vector2.new(0.5, 0.5)
 	popCard.Position = window.card.Position
 	popCard.Size = UDim2.fromOffset(POP_W, 0)

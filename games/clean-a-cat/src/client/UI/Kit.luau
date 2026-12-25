@@ -213,17 +213,33 @@ end
 -- (bigTextTrue, issue 4512) Holds `label` at design size `size` with Roblox's bigger text, under the text floor too:
 -- for a count or a word in a dot or sticker whose room is set. Such words cannot be held by their TextSize alone, as
 -- Roblox adds more px than they are tall. Nothing at the normal text size or with the switch off.
+local KEPT_SMALL = "KeptSmall" -- the attribute of a label held so, and the name of a constraint made for it
 function Kit.keepSmall(label: TextLabel | TextButton, size: number, uiScale: number?)
-	if Comfort.textAdded(uiScale) <= 0 then
+	local bigger = Comfort.textAdded(uiScale) > 0
+	if not bigger and label:GetAttribute(KEPT_SMALL) == nil then
 		return
 	end
-	local found = label:FindFirstChildOfClass("UITextSizeConstraint")
-	local limit: UITextSizeConstraint = if found
-		then found :: UITextSizeConstraint
-		else Instance.new("UITextSizeConstraint")
-	limit.MinTextSize = 1
-	limit.MaxTextSize = math.max(1, math.floor(size * (uiScale or (Kit.screenScale())) + 0.5))
-	limit.Parent = label
+	label:SetAttribute(KEPT_SMALL, if bigger then true else nil)
+	local limit = label:FindFirstChildOfClass("UITextSizeConstraint") :: UITextSizeConstraint?
+	if not bigger then
+		-- the player went back to the normal text size
+		if limit and limit.Name == KEPT_SMALL then
+			limit:Destroy()
+		elseif limit then
+			limit.MinTextSize = MIN_TEXT
+			limit.MaxTextSize = 100
+		end
+		return
+	end
+	if limit == nil then
+		local made = Instance.new("UITextSizeConstraint")
+		made.Name = KEPT_SMALL
+		made.Parent = label
+		limit = made
+	end
+	local held = limit :: UITextSizeConstraint
+	held.MinTextSize = 1
+	held.MaxTextSize = math.max(1, math.floor(size * (uiScale or (Kit.screenScale())) + 0.5))
 end
 
 -- The TextSize for one line of `text` at design size `size` that must keep within `room` design px across (a pill or
