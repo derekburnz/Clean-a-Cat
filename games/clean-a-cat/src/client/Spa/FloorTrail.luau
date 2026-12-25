@@ -275,7 +275,7 @@ local function corners(from: Vector3, to: Vector3): ({ Vector3 }, boolean)
 		local frame = SpaLayout.slotFrame(slot)
 		local out: { Vector3 } = {}
 		local a, b = frame:PointToObjectSpace(from), frame:PointToObjectSpace(to)
-		local way = if LiveFlags.isOn(TrailRules.SHORT_FLAG)
+		local way: { Vector3 } = if LiveFlags.isOn(TrailRules.SHORT_FLAG)
 			then TrailRules.shortWay(a, b, barEnd(slot))
 			else TrailRules.route(a, b)
 		for i, p in way do

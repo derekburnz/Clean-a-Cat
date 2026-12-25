@@ -201,7 +201,9 @@ return function()
 				local a, b = points[i - 1], points[i]
 				local dz = b.Z - a.Z
 				local function xAt(z: number): number
-					return if dz == 0 then a.X else a.X + (b.X - a.X) * math.clamp((z - a.Z) / dz, 0, 1)
+					return if dz == 0
+						then a.X
+						else a.X + (b.X - a.X) * math.clamp((z - a.Z) / dz, 0, 1)
 				end
 				local low, high = math.min(a.Z, b.Z), math.max(a.Z, b.Z)
 				if low < 2.4 and high > -1.7 then
@@ -269,37 +271,46 @@ return function()
 			expect(#TrailRules.shortWay(Vector3.new(-14, 0.5, -24), cat, LONG)).to.equal(3)
 		end)
 
-		it("never runs through the counter or a wall, and is never a detour next to the old way", function()
-			local spots = {
-				DOOR,
-				DESK,
-				Vector3.new(5, 0.5, 17), -- the tub
-				Vector3.new(-22.5, 0.5, 21), -- the builder
-				Vector3.new(-17.5, 0.5, 28.5), -- Jo
-				Vector3.new(-22.4, 0.5, -9.5), -- the gift stand
-				Vector3.new(21.2, 0.5, -11), -- the crate
-				Vector3.new(0, 0.5, -30.6), -- the box in the street
-			}
-			for places = 3, 6 do
-				local barEnd = TrailRules.wallBarEnd(places)
-				for x = -22, 22, 4 do
-					for z = -30, 56, 4 do
-						local from = Vector3.new(x, 0.5, z)
-						if hit({ from, from }, barEnd - 1) == nil then
-							for _, spot in spots do
-								local way = TrailRules.shortWay(from, spot, barEnd)
-								local why = hit(way, barEnd)
-								if why then
-									error(`{from} to {spot}, {places} places: through the {why}`)
-								end
-								local back = TrailRules.shortWay(spot, from, barEnd)
-								expect(math.abs(length(back) - length(way)) < 1e-3).to.equal(true)
-								local old = TrailRules.route(from, spot)
-								if hit(old, barEnd) == nil then
-									local more = length(way) - length(old)
-									-- a few studs at most: the middle of a doorway, where the old way grazed its frame
-									if more > 3 then
-										error(`{from} to {spot}, {places} places: {more} longer`)
+		it(
+			"never runs through the counter or a wall, and is never a detour next to the old way",
+			function()
+				local spots = {
+					DOOR,
+					DESK,
+					Vector3.new(5, 0.5, 17), -- the tub
+					Vector3.new(-22.5, 0.5, 21), -- the builder
+					Vector3.new(-17.5, 0.5, 28.5), -- Jo
+					Vector3.new(-22.4, 0.5, -9.5), -- the gift stand
+					Vector3.new(21.2, 0.5, -11), -- the crate
+					Vector3.new(0, 0.5, -30.6), -- the box in the street
+				}
+				for places = 3, 6 do
+					local barEnd = TrailRules.wallBarEnd(places)
+					for x = -22, 22, 4 do
+						for z = -30, 56, 4 do
+							local from = Vector3.new(x, 0.5, z)
+							if hit({ from, from }, barEnd - 1) == nil then
+								for _, spot in spots do
+									local way = TrailRules.shortWay(from, spot, barEnd)
+									local why = hit(way, barEnd)
+									if why then
+										error(
+											`{from} to {spot}, {places} places: through the {why}`
+										)
+									end
+									local back = TrailRules.shortWay(spot, from, barEnd)
+									expect(math.abs(length(back) - length(way)) < 1e-3).to.equal(
+										true
+									)
+									local old = TrailRules.route(from, spot)
+									if hit(old, barEnd) == nil then
+										local more = length(way) - length(old)
+										-- a few studs at most: the middle of a doorway, where the old way grazed its frame
+										if more > 3 then
+											error(
+												`{from} to {spot}, {places} places: {more} longer`
+											)
+										end
 									end
 								end
 							end
@@ -307,7 +318,7 @@ return function()
 					end
 				end
 			end
-		end)
+		)
 	end)
 
 	describe("TrailRules.floorHeights (trailRound)", function()
