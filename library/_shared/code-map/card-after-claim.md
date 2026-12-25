@@ -1,0 +1,1 @@
+- Guide cards wait for the first quest's Claim (switch `cardAfterClaim`, issue 4483): rules `src/shared/CardAfterClaimRules.luau` (spec `tests/specs/CardAfterClaimRules.spec.luau`); `src/client/Controllers/BubbleController.luau` waitsForClaim, asked in check and showAsked; the Claim is `UI.claimButton`.

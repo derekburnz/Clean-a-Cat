@@ -136,12 +136,12 @@ local function show(recap: any, nextCat: () -> ())
 				end
 			end
 			if opening then
-				opening.leaveWash(home)
+				opening.leaveWash(home, true)
 			else
 				home()
 			end
 		elseif recap.mascot and opening then
-			opening.leaveWash(onward)
+			opening.leaveWash(onward, true)
 		else
 			onward()
 		end
