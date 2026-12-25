@@ -18,6 +18,7 @@ One call per line, with its date. His exact words: [history](../history/wash-loo
 - **Goals ask for little and point only at what the player can do now:** the crate goal is 1 crate, and its arrow is on Pets only while a crate is held. (2026-12-22, issue 4024, switch `crateGoal`)
 - **No goal asks for a special visitor.** They still come, but no goal waits on one. (2026-12-24, issue 4280, switch `visitorGoalGone`)
 - **No muddy cat goal, and an arrow is never on an empty spot.** Go on a wash goal points only at a cat that is really on the counter. (2026-12-24, issues 4291 and 4292, switches `muddyGoalGone`, `goRealCat`)
+- **No "Open 1 crate" main quest.** The earlier "Open a crate" stays, since "Give Jo a pet" needs its pet. (2026-12-25, issue 4592, switch `crateGoalGone`)
 - **An arrow points at a cat only while the current Main Quest needs one,** and goes the moment that quest is done; the first cats of the opening keep theirs. Never while the tutorial cat is still in its crate. (2026-12-25, issue 4584, switch `questArrow`; 2026-12-24, issue 4277, switch `takeSat`)
 - **Early goals mix it up:** not a run of build goals. Buying in Supplies and using shampoo come before the first builds, and buying means the Supplies tab, not the Market. (2026-12-24, issue 4293, switch `shampooEarly`)
 - **A muddy cat goal counts any cat that looks muddy** (dirt level 2 and up, washed by hand); helpers leave one waiting and Go points at it; the goal itself went on 2026-12-24, the line above. (2026-12-22, issue 4009, switch `mudSure`)
