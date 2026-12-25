@@ -42,8 +42,7 @@ end
 ShopTrackRules.TABS = table.freeze(tabs) :: { string }
 
 -- Every card key the Shop can show (StoreTabRules.Entry.key).
-local items: { string } =
-	{ AllPassesRules.KEY, "StarterPack", "CatPass", StoreTabRules.THANK_YOU }
+local items: { string } = { AllPassesRules.KEY, "StarterPack", "CatPass", StoreTabRules.THANK_YOU }
 for _, list in { Passes.KEYS, LooksPackRules.KEYS, CrateRules.SHOP_KEYS } do
 	for _, key in list do
 		table.insert(items, key)
@@ -53,7 +52,9 @@ ShopTrackRules.ITEMS = table.freeze(items) :: { string }
 
 -- How a tapped card counts, by the kind ShopWindow tells its listeners (`buyKind` is StarterViewRules.BUY_KIND).
 function ShopTrackRules.howOf(kind: string, buyKind: string): string
-	return if kind == "crate" or kind == "starter" or kind == "catpass"
+	return if kind == "crate"
+			or kind == "starter"
+			or kind == "catpass"
 		then "open"
 		elseif kind == buyKind or kind == "pack" or kind == "thankyou" then "buy"
 		else "info"
