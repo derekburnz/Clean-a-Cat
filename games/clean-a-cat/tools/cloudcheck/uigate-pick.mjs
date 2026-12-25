@@ -296,6 +296,7 @@ console.log(`  ${names.length - run.length - left.length} scene(s) the change wa
 if (args.dry) process.exit(0);
 
 const started = Date.now();
+const proofAtStart = proofCode();
 const out = path.resolve(args.out || path.join(os.tmpdir(), 'uigate-pick'));
 // one size per core: all of them at once ran a 4 core, 16 GB cloud box out of memory (each size's state holds about 1 GB)
 const jobs = Number(args.jobs) > 0 ? Number(args.jobs) : os.availableParallelism();
@@ -365,15 +366,22 @@ process.exit(0);
 
 // The line for the pull request body (issue 4538): the code of the very change this run built, worked out by
 // vault-checks.sh, which the pull request check works out again. Only after a pass, only for the usual run (no --base,
-// no smaller --max) and only when what was built is what is committed.
+// no smaller --max) and only when what was built is what is committed, at the start and still at the end: a commit made
+// while the scenes ran is code this run never built.
 function printProof() {
   if (args.base || (args.max !== undefined && Number(args.max) < 16)) return;
-  if (git('status', '--porcelain', '--', `${GAME_REL}src`).trim() !== '') {
-    console.log('No proof code: src/ has changes that are not committed. Commit them and run this again for the line the pull request needs.');
+  const code = proofCode();
+  if (code === undefined || code !== proofAtStart) {
+    console.log('No proof code: src/ had changes that were not committed, or changed while this ran. Commit them and run this again for the line the pull request needs.');
     return;
   }
-  const code = execFileSync('bash', [path.join(gameRoot, 'tools', 'vault-checks.sh'), '--proof'], { cwd: repoRoot, encoding: 'utf8' }).trim();
   if (code) console.log(`For the pull request body: prepush --screens passed, proof ${code}`);
+}
+
+// the code of what is committed now ('' when no client or shared code changed), undefined while src/ has other changes
+function proofCode() {
+  if (git('status', '--porcelain', '--', `${GAME_REL}src`).trim() !== '') return undefined;
+  return execFileSync('bash', [path.join(gameRoot, 'tools', 'vault-checks.sh'), '--proof'], { cwd: repoRoot, encoding: 'utf8' }).trim();
 }
 
 // uigate.mjs with these arguments, its lines shown as they come (show) and kept for reading back
