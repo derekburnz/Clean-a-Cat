@@ -194,9 +194,9 @@ local function onClaim(player: Player)
 		else nil
 	NetService.notice(
 		player,
-		`Day {day}: {if plus then CheckinRules.textFor(reward, times) else reward.text}!{if supply
-			then ` {supply}`
-			else ""}`
+		`Day {day}: {if plus
+			then CheckinRules.textFor(reward, times)
+			else CheckinRules.nameOf(reward)}!{if supply then ` {supply}` else ""}`
 	)
 	Telemetry.event(player, "checkin_claimed", day)
 end
