@@ -10,8 +10,8 @@
 --   UI.setCoins(n)            the HUD coin counter (UI/HUD, switch gameHud, #210)
 --   UI.showBellIntro(share)   the Event Booth intro card frozen with its Skip bar at share, nil hides it (UI/BellIntroCard, switch
 --                             bellIntro, issue 3393)
---   UI.showLoading(pct)       the loading screen frozen at pct, nil hides it (UI/LoadingScreen, switch loadingScreen,
---                             issue 2719; the UI gate scene)
+--   UI.showLoading(pct, slow) the loading screen frozen at pct, nil hides it (UI/LoadingScreen, switch loadingScreen,
+--                             issue 2719; the UI gate scene); `slow` with the slow save line (saveSlow, issue 4461)
 --   UI.setAwayLine(text, seen, helpers) "+1,240 while away" under the coin pill on join (switch awayCoins, issue
 --                              1568); `helpers` puts the helpers' picture in front (helperAway, issue 2785)
 --                              With awayTop (issue 3490) it is its own pill at the top middle instead
@@ -315,10 +315,10 @@ local function syncControls()
 end
 
 -- (switch loadingScreen, issue 2719) draws the loading screen frozen at `pct` for the UI gate; nil takes it away.
-function UI.showLoading(pct: number?)
+function UI.showLoading(pct: number?, slow: boolean?)
 	local playerGui = Players.LocalPlayer:FindFirstChildOfClass("PlayerGui")
 	if playerGui then
-		require(script:WaitForChild("LoadingScreen")).show(playerGui, pct)
+		require(script:WaitForChild("LoadingScreen")).show(playerGui, pct, slow)
 	end
 end
 

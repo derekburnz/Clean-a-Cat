@@ -1,6 +1,7 @@
 --!strict
 -- LiveFlagService: reads the live switches from their DataStore every LiveFlags.CHECK_SECONDS and copies each
--- to a ReplicatedStorage attribute. A failed read keeps what the server had. Studio uses its own store name,
+-- to a ReplicatedStorage attribute. A failed read keeps what the server had; while the first one has not worked yet
+-- it is tried again every MISSED_RETRY_SECONDS (LiveFlags.missed, issue 4462). Studio uses its own store name,
 -- so a test in Studio can never flip a switch for live players.
 -- Budget: one DataStore read a minute per server for every switch, from the entry LiveFlags.ALL_ENTRY (#325; one
 -- read per switch hit 58 a minute, near the 60 plus 10 per player budget the saves share). A store that has no
@@ -15,6 +16,7 @@ local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local LiveFlagService = {}
 
 local FIRST_RETRY_SECONDS = 1 -- between tries of a failed first read, inside LiveFlags.READ_WAIT_SECONDS
+local MISSED_RETRY_SECONDS = 3 -- between tries after that, until the store has answered once
 
 local function publish(key: string, stored: unknown)
 	ReplicatedStorage:SetAttribute(
@@ -50,13 +52,16 @@ local function readAll(store: DataStore): "done" | "missing" | "failed"
 	return "done"
 end
 
-local function refresh(store: DataStore)
-	if readAll(store) ~= "missing" then
-		return
+-- Returns whether the store answered.
+local function refresh(store: DataStore): boolean
+	local all = readAll(store)
+	if all ~= "missing" then
+		return all == "done"
 	end
 	for _, key in LiveFlags.KEYS do
 		readOne(store, key)
 	end
+	return true
 end
 
 -- The first read is marked done when every answer is in, or after READ_WAIT_SECONDS; a switch still unanswered then
@@ -84,6 +89,10 @@ local function firstRead(store: DataStore)
 			task.wait(0.05)
 		end
 	end
+	if all == "failed" and not RunService:IsStudio() then
+		-- (issue 4462) not in Studio, where a place without API access never gets an answer
+		ReplicatedStorage:SetAttribute(LiveFlags.MISSED_ATTRIBUTE, true)
+	end
 	ReplicatedStorage:SetAttribute(LiveFlags.READ_ATTRIBUTE, true)
 end
 
@@ -109,8 +118,11 @@ function LiveFlagService.Start()
 	end
 	firstRead(store)
 	while true do
-		task.wait(LiveFlags.CHECK_SECONDS)
-		refresh(store)
+		local missed = LiveFlags.missed()
+		task.wait(if missed then MISSED_RETRY_SECONDS else LiveFlags.CHECK_SECONDS)
+		if refresh(store) and missed then
+			ReplicatedStorage:SetAttribute(LiveFlags.MISSED_ATTRIBUTE, nil)
+		end
 	end
 end
 

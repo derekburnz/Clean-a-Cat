@@ -38,6 +38,7 @@ local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local ProfileStore = require(script.Parent.Parent.Vendor.ProfileStore)
 local SaveSchema = require(Shared:WaitForChild("SaveSchema"))
 local SaveStampRules = require(Shared:WaitForChild("SaveStampRules"))
+local SaveWaitRules = require(Shared:WaitForChild("SaveWaitRules"))
 local Signal = require(Shared:WaitForChild("Signal"))
 
 type Save = SaveSchema.Save
@@ -60,6 +61,8 @@ DataService.onLoaded = Signal.new() :: Signal.Signal<Player, Save>
 local sessions: { [Player]: Session } = {}
 local finalizers: { (player: Player, save: Save) -> () } = {}
 local store: any = nil
+-- (leaveKeep, issue 4460) by user id: the released save whose last write has not landed yet
+local leaving: { [number]: any } = {}
 
 function DataService.get(player: Player): Save?
 	local session = sessions[player]
@@ -133,15 +136,61 @@ local function finalize(player: Player, session: Session)
 	session.profile.Data = session.save
 end
 
+-- (leaveKeep, issue 4460) Remembers a save being let go of until its last write lands: ProfileStore tries that write
+-- until it works, and a load of the same save before then would read the one from before it.
+local function keepUntilSaved(player: Player, profile: any)
+	if not LiveFlags.isOn(SaveWaitRules.KEEP_FLAG) or not profile:IsActive() then
+		return
+	end
+	local userId = player.UserId
+	local last = { playSeconds = profile.Data.playSeconds, lastSeen = profile.Data.lastSeen }
+	leaving[userId] = profile
+	local function done()
+		if leaving[userId] == profile then
+			leaving[userId] = nil
+		end
+	end
+	profile.OnAfterSave:Connect(function(saved: any)
+		if SaveWaitRules.isLast(saved, last) then
+			done()
+		else
+			task.delay(SaveWaitRules.OTHER_SECONDS, done)
+		end
+	end)
+end
+
 local function load(player: Player)
+	local began = os.clock()
+	local function givenUp(): boolean
+		return SaveWaitRules.givesUp(
+			LiveFlags.isOn(SaveWaitRules.FLAG),
+			LiveFlags.missed(),
+			os.clock() - began
+		)
+	end
+	local function cancelled(): boolean
+		return player.Parent ~= Players or givenUp()
+	end
+	-- (issue 4462) The first player of a new server can be here before the switches are. What onLoaded works out once
+	-- (coins earned while away, the come back crate) would be lost with every switch still off, so wait for them. No
+	-- switch of its own: it could not be read yet.
+	LiveFlags.waitForAnswer(SaveWaitRules.SWITCH_SECONDS)
+	while leaving[player.UserId] ~= nil and not cancelled() do
+		task.wait(0.1)
+	end
+	if player.Parent ~= Players then
+		return
+	end
 	local profile = store:StartSessionAsync(DataService.KEY_PREFIX .. player.UserId, {
-		Cancel = function()
-			return player.Parent ~= Players
-		end,
+		Cancel = cancelled,
 	})
 	if profile == nil then
 		-- Never play on a blank save: it would overwrite the real one later.
-		player:Kick("Your save could not be loaded. Please rejoin in a minute.")
+		player:Kick(
+			if givenUp()
+				then SaveWaitRules.SORRY
+				else "Your save could not be loaded. Please rejoin in a minute."
+		)
 		return
 	end
 	profile:AddUserId(player.UserId) -- GDPR: lets Roblox find and erase this player's data on request
@@ -216,6 +265,7 @@ local function release(player: Player)
 		session.profile.Data = replacement
 	end
 	sessions[player] = nil
+	keepUntilSaved(player, session.profile)
 	session.profile:EndSession()
 end
 
