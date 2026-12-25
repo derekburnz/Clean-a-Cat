@@ -1,0 +1,1 @@
+- `crateOneTap` (issue 4430; a double tap on Open opens one crate with one roll, never two on top of each other): needs `pets`. Client only. May go live with the next live push.

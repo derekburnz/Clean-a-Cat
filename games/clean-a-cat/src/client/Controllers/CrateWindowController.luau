@@ -25,6 +25,8 @@ local CrateWindowController = {}
 local shownKind: string? = nil
 local owned: { [string]: boolean } = {}
 
+local ask: ((kind: string) -> ())? = nil -- CrateController.ask, for the window's Open crate
+
 local function count(kind: string): number
 	local raw = Players.LocalPlayer:GetAttribute(CrateRules.CRATE_ATTRIBUTE_PREFIX .. kind)
 	return if type(raw) == "number" then math.max(0, math.floor(raw)) else 0
@@ -91,6 +93,9 @@ end
 
 function CrateWindowController.Init(controllers: { [string]: any })
 	local crates = controllers.CrateController
+	if crates and type(crates.ask) == "function" then
+		ask = crates.ask
+	end
 	if crates and crates.lookInside then
 		crates.lookInside:Connect(function(raw: string)
 			CrateWindowController.show(raw)
@@ -100,8 +105,9 @@ end
 
 function CrateWindowController.Start()
 	UI.onCrateOpen(function(kind: string)
-		if on() and count(kind) > 0 then
-			Remotes.event("RequestOpenCrate"):FireServer(kind)
+		local open = ask
+		if open and on() and count(kind) > 0 then
+			open(kind)
 		end
 	end)
 	UI.onCrateBuy(function(key: string)

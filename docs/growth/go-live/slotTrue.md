@@ -1,0 +1,1 @@
+- `slotTrue` (issue 4429; the Pets window's rows show what the pets really give: beside a helper only what works there, and never more than the most that counts): needs nothing. Words only, no bonus changes. Client only. May go live with the next live push.
