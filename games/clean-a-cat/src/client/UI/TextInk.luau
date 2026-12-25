@@ -385,14 +385,13 @@ local function onScreen(piece: Instance): boolean
 end
 
 local function nextIn(line: Line): UIStroke?
-	local stroke = line.list[line.from]
-	if stroke == nil then
+	if line.from > #line.list then
 		line.from = 1
 		table.clear(line.list)
 		return nil
 	end
 	line.from += 1
-	return stroke
+	return line.list[line.from - 1]
 end
 
 local work: () -> ()
