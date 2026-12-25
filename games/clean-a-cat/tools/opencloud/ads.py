@@ -28,7 +28,7 @@ FEW_VIEWS = "not enough views yet"
 # Players from ads against the others: fewer than this on a side and a difference is chance.
 MIN_PLAYERS = 50
 LONGER, SHORTER = 1.25, 0.8
-QUIET = timedelta(hours=6)  # no views this long before the newest ones: a campaign has stopped
+QUIET = timedelta(hours=3)  # no views this long before the newest ones: a campaign has stopped
 ORDER = "first second third fourth fifth sixth seventh eighth ninth tenth".split()
 
 
@@ -93,6 +93,8 @@ def tell_order(counts, names, say, notes=None):
         place = ORDER[at] if at < len(ORDER) else "further down"
         if len(found) == 1 and len(same) > 1:
             place = "no clear difference"
+        elif len(found) == 1:
+            place = "enough views, but nothing to compare it with yet" if few else "the only one"
         elif len(same) > 1:
             place += ", no clear difference between them"
         say(f"- {called(same)}: {place}" + (", partly chance" if chance else ""))
@@ -290,6 +292,9 @@ def selftest():
     assert failed == 0, text
     assert "- ...afae: first\n" in text, text
     assert "- ...bfbe, ...dfde (stopped): second, no clear difference between them\n" in text, text
+    alone = lines(table=[("a", 0, 1013, 31), ("a", 1, 977, 3), ("b", 3, 9643, 193)])[0]
+    assert "- ...afed: enough views, but nothing to compare it with yet\n- ...bfed: not enough" in alone, alone
+    assert "campaign ...bfbe\n- ...dfed: the only one\n" in alone, alone
     assert "- ...cfce (began later): not enough views yet\n" in text and "less sure" in text, text
     inside = text.split("### Pictures in campaign ...afae\n")[1].split("###")[0]
     assert inside == "- ...afed: first\n- ...bfed: second\n- ...cfed: not enough views yet\n", inside
