@@ -1339,6 +1339,11 @@ local function payPhoto(player: Player, cat: SpaRules.Cat)
 	end
 	local coins = SpaRules.photo(cat, os.clock(), LiveFlags.isOn("photoBeat"))
 	if coins <= 0 then
+		-- (photoSure, issue 4440) a held photo whose timer ended a hair early still pays
+		local left = SpaRules.photoLeft(cat, os.clock(), LiveFlags.isOn("photoBeat"))
+		if left and LiveFlags.isOn(SpaRules.PHOTO_SURE_FLAG) then
+			task.delay(left, payPhoto, player, cat)
+		end
 		return
 	end
 	Telemetry.onboarding(player, "first_photo")

@@ -185,4 +185,27 @@ return function()
 			end
 		)
 	end)
+
+	describe("SpaRules.photoLeft (photoSure, issue 4440)", function()
+		it("gives a photo whose timer ended a hair early a wait after which it pays", function()
+			local cat = styledCat(100)
+			SpaRules.askPhoto(cat, 101)
+			local early = 100 + SpaRules.MIN_VISIT_SECONDS - 1e-13
+			expect(early < 100 + SpaRules.MIN_VISIT_SECONDS).to.equal(true)
+			expect(SpaRules.photo(cat, early)).to.equal(0)
+			local left = SpaRules.photoLeft(cat, early) :: number
+			expect(left).to.equal(SpaRules.PHOTO_AGAIN)
+			expect(SpaRules.photo(cat, early + left)).to.equal(SpaRules.PHOTO_COINS)
+			expect(SpaRules.photoLeft(cat, early + left)).to.equal(nil)
+		end)
+
+		it("waits the whole rest when much is left, and nothing when no photo was asked for", function()
+			local cat = styledCat(100)
+			expect(SpaRules.photoLeft(cat, 101)).to.equal(nil)
+			SpaRules.askPhoto(cat, 101)
+			expect(SpaRules.photoLeft(cat, 105)).to.equal(SpaRules.MIN_VISIT_SECONDS - 5)
+			SpaRules.restart(cat)
+			expect(SpaRules.photoLeft(cat, 105)).to.equal(nil)
+		end)
+	end)
 end

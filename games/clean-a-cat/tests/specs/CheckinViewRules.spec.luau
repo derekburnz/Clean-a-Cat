@@ -244,6 +244,13 @@ return function()
 			expect(CheckinViewRules.tileName("2 Royal Crates")).to.equal("2 Royal")
 			expect(CheckinViewRules.tileName("2 crates")).to.equal("2 crates")
 		end)
+
+		it("(tinyPhone) says a crate day in fewer words for a narrow card", function()
+			expect(CheckinViewRules.doesTiny("2 pets inside")).to.equal("2 pets")
+			expect(CheckinViewRules.doesTiny("A pet inside")).to.equal("A pet")
+			expect(CheckinViewRules.doesTiny("A pet +1000")).to.equal("Pet +1000")
+			expect(CheckinViewRules.doesTiny("3 Rare cats")).to.equal("3 Rare cats")
+		end)
 	end)
 
 	describe("CheckinViewRules.fillRows", function()
