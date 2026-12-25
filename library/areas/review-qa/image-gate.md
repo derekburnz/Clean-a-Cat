@@ -75,3 +75,8 @@ detail-4-cats-waiting-at-the-counter 72331ad4ea9e, detail-5-pets-from-crates 280
 - PASS (12): CatPass30, FirstHelper, FirstLegendary, FirstPet, FirstWash, FiveStarWash, IndexFull, IndexHalf, SpaTier2, TutorialDone, Washed100, Washed1000. Single digits on SpaTier2/3 count as short badges.
 - FAIL: FirstBuild and SpaTier3 (whole disc a peach fill, about RGB 251,203,172: a large skin tone field); FirstCustomer (dark brown upright body column filling the lower half). Redraw on mint, blue or lilac, and a lighter coat or head-only framing.
 - A badge takes its picture when the badge is created, so a plain Image upload does not make a badge.
+
+## 2026-12-25: PR 4669, 10 Cat Pass pictures (issue 4616)
+- First round: 5 passed and 6 failed. Second round at d5f709f7: all 10 PASS at full size, 48, 24 and as silhouettes. The allow lines went in with PR 4669 and the files in PR 4674 match them byte for byte.
+- Reindeer antlers is dropped for good and shows its icon: two knobbed rods fail small.
+- Still to do: the upload from main, then the ids.
