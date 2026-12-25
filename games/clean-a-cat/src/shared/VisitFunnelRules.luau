@@ -13,7 +13,8 @@ local VisitFunnelRules = {}
 
 VisitFunnelRules.FLAG = "visitFunnel"
 VisitFunnelRules.FUNNEL = "visit_v1"
-VisitFunnelRules.MINUTES = table.freeze({ 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 15, 20, 30, 60 }) :: { number }
+VisitFunnelRules.MINUTES =
+	table.freeze({ 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 15, 20, 30, 60 }) :: { number }
 
 -- The step names by number: joined, then stayed_1m to stayed_30m and stayed_1h.
 local steps: { string } = { "joined" }
