@@ -626,7 +626,10 @@ function ClawGlow.show(cat: Model)
 			held = held or folder()
 			for _, part in parts do
 				if s.parts then
-					table.insert(claw.marks, solid(part, tipWay(part, leg :: Model), held :: Folder))
+					table.insert(
+						claw.marks,
+						solid(part, tipWay(part, leg :: Model), held :: Folder)
+					)
 					continue
 				end
 				local rim = Instance.new("BoxHandleAdornment")
