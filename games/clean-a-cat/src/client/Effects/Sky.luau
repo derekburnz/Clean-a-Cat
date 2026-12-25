@@ -306,7 +306,11 @@ local function starsOut(sky: Instance, goal: { [string]: any }, seconds: number)
 		target.StarCount = goal.StarCount
 		local moon = TweenService:Create(
 			sky,
-			TweenInfo.new(SkyFadeRules.MOON_SECONDS, Enum.EasingStyle.Sine, Enum.EasingDirection.Out),
+			TweenInfo.new(
+				SkyFadeRules.MOON_SECONDS,
+				Enum.EasingStyle.Sine,
+				Enum.EasingDirection.Out
+			),
 			{ MoonAngularSize = goal.MoonAngularSize }
 		)
 		table.insert(tweens, moon)

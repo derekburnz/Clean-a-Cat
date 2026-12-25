@@ -28,8 +28,11 @@ return function()
 		end)
 
 		it("never eases the stars or moon while the clock runs", function()
-			local during, after =
-				SkyFadeRules.splitSky({ StarCount = 3000, MoonAngularSize = 20, SunAngularSize = 0 })
+			local during, after = SkyFadeRules.splitSky({
+				StarCount = 3000,
+				MoonAngularSize = 20,
+				SunAngularSize = 0,
+			})
 			expect(during.StarCount).to.equal(nil)
 			expect(during.MoonAngularSize).to.equal(nil)
 			expect(during.SunAngularSize).to.equal(0)
