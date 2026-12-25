@@ -22,11 +22,13 @@ local RunService = game:GetService("RunService")
 
 local Client = script.Parent.Parent
 local Audio = require(Client:WaitForChild("Audio"))
+local SoundTidy = require(Client:WaitForChild("Audio"):WaitForChild("SoundTidy"))
 local CoinBump = require(script.Parent:WaitForChild("CoinBump"))
 local Comfort = require(Client:WaitForChild("UI"):WaitForChild("Comfort"))
 local Icons = require(Client:WaitForChild("UI"):WaitForChild("HUD"):WaitForChild("Icons"))
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local R = require(Shared:WaitForChild("ClaimCoinsRules"))
 local RecapRules = require(Shared:WaitForChild("RecapRules"))
 local Wallet = require(Shared:WaitForChild("Wallet"))
@@ -185,7 +187,10 @@ function ClaimCoins.start(uiModule: any, isOn: () -> boolean)
 			release()
 			return
 		end
-		Audio.play("uiClick")
+		-- (soundTidy, issue 4394) the tap has its own click already (Audio/UiSounds, switch tapSound)
+		if SoundTidy.claimClick(LiveFlags.isOn(SoundTidy.FLAG), LiveFlags.isOn("tapSound")) then
+			Audio.play("uiClick")
+		end
 		Audio.play("giftClaim")
 		if from == nil or Comfort.reducedMotion() then
 			release()
