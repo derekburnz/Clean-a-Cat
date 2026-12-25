@@ -1,0 +1,1 @@
+- Still stars while the sky changes (starsStill, issue 4581): `shared/SkyFadeRules.luau` (splitSky, HIDDEN), used in `client/Effects/Sky.luau` (starsOut, setStill), switch read in `client/Controllers/EffectsController.luau`; spec `tests/specs/SkyFadeRules.spec.luau`.
