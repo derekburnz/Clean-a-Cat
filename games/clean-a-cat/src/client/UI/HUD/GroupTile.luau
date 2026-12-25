@@ -26,6 +26,7 @@ local Kit = require(script.Parent.Parent:WaitForChild("Kit"))
 local Motion = require(script.Parent.Parent:WaitForChild("Motion"))
 local OfferStack = require(script.Parent:WaitForChild("OfferStack"))
 local QuestTracker = require(script.Parent:WaitForChild("QuestTracker"))
+local TextRoom = require(script.Parent.Parent:WaitForChild("TextRoom"))
 
 local GroupTile = {}
 
@@ -106,6 +107,7 @@ local function redraw()
 		piece.box.Size = UDim2.fromOffset(across / #p.pieces, s.picture + WORDS + 3)
 		piece.picture.Size = UDim2.fromOffset(s.picture, s.picture)
 		piece.word.Size = UDim2.new(1, 0, 0, WORDS + 3)
+		Kit.keepSmall(piece.word, WORDS) -- (bigTextTrue, issue 4512) the two stand side by side
 	end
 	y += s.picture + WORDS + 3 + 6
 	p.join.Position = UDim2.fromOffset(PAD, y)
@@ -193,6 +195,7 @@ function GroupTile.build(root: GuiObject)
 	local scale = Instance.new("UIScale")
 	scale.Name = "HudScale"
 	scale.Parent = card
+	TextRoom.hold(card, true) -- (bigTextTrue, issue 4512) as the offers: grown words hid its picture
 
 	local title = word("Title", card, 25, Kit.INK)
 	title.Text = "Free gift!"

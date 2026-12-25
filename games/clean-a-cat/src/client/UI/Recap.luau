@@ -56,6 +56,7 @@ local Settle = require(Shared:WaitForChild("Settle"))
 
 local ButtonInk = require(script.Parent:WaitForChild("ButtonInk"))
 local CatWalkOut = require(script.Parent.Parent:WaitForChild("Effects"):WaitForChild("CatWalkOut"))
+local Comfort = require(script.Parent:WaitForChild("Comfort"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
 local Motion = require(script.Parent:WaitForChild("Motion"))
@@ -670,19 +671,20 @@ local function drawRows(
 			measured[index] = {
 				say = sayDrawn,
 				value = valueDrawn,
-				-- measured as Kit.fitWide does: TextService grows the size given by the player's text size itself
+				-- measured as drawn: TextService does not know the player's text size (bigTextTrue, issue 4512; the
+				-- guess before that said it did)
 				wide = TextService:GetTextSize(
 					-- (issue 3249) the doubled tip's short words, (recapEven) the pass row's
 					if even
 						then RecapEvenRules.say(RecapTidyRules.say(row.key, row.say))
 						else RecapTidyRules.say(row.key, row.say),
-					Kit.keepText(sayDrawn),
+					if Comfort.textAdded() > 0 then sayDrawn else Kit.keepText(sayDrawn),
 					Enum.Font.Nunito,
 					far
 				).X, -- Kit.BODY_FACE's family
 				amount = TextService:GetTextSize(
 					`+{row.value}`,
-					Kit.keepText(valueDrawn),
+					if Comfort.textAdded() > 0 then valueDrawn else Kit.keepText(valueDrawn),
 					Kit.FONT,
 					far
 				).X,
@@ -1583,6 +1585,10 @@ local function redraw()
 	p.rarityChip.BackgroundColor3 = Kit.RARITY[recap.rarity] or Kit.RARITY.Common
 	Kit.rim(p.rarityChip, recap.rarity, Kit.INK)
 	p.rarityText.TextSize = Kit.pillText(s.chipText, s.chip, 3)
+	local held = select(2, Kit.screenScale()) == true
+	if held then
+		Kit.keepSmall(p.rarityText, s.chipText) -- (bigTextTrue, issue 4512) a phone's tags are lower than the text floor
+	end
 	p.rarityText.Text = recap.rarity
 	-- (recapMiddle) at the largest text size on the shortest phone a chip's word stood half a px over its round end
 	for _, tag in { p.rarityChip, p.newChip } do
@@ -1597,6 +1603,9 @@ local function redraw()
 	p.chipRow.Visible = not recap.mascot
 	p.newChip.Size = UDim2.fromOffset(0, s.chip)
 	p.newText.TextSize = Kit.pillText(s.chipText, s.chip, 3)
+	if held then
+		Kit.keepSmall(p.newText, s.chipText)
+	end
 	drawStars(
 		p.stars,
 		recap.stars,

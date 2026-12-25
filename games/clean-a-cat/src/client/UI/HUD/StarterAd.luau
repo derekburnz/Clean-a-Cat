@@ -77,6 +77,7 @@ local Icons = require(script.Parent:WaitForChild("Icons"))
 local Kit = require(script.Parent.Parent:WaitForChild("Kit"))
 local Motion = require(script.Parent.Parent:WaitForChild("Motion"))
 local QuestTracker = require(script.Parent:WaitForChild("QuestTracker"))
+local TextRoom = require(script.Parent.Parent:WaitForChild("TextRoom"))
 
 local StarterAd = {}
 
@@ -985,6 +986,7 @@ function StarterAd.build(root: Instance, open: () -> ())
 	-- the holder carries the screen scale; the card inside keeps its own UIScale free for the attention bob
 	local holder = Instance.new("Frame")
 	holder.Name = "StarterAd"
+	TextRoom.hold(holder) -- (bigTextTrue)
 	holder.BackgroundTransparency = 1
 	holder.AnchorPoint = Vector2.new(1, 0)
 	holder.AutomaticSize = Enum.AutomaticSize.Y
