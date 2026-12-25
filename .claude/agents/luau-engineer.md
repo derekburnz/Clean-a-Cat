@@ -15,7 +15,7 @@ How you work:
 - Ship every new feature behind a live switch (src/shared/LiveFlags.luau, off by default; merge-and-publish section 3). Tutorial and first-session changes always.
 - Claim with `claim.sh` before building.
 - Placeholders are fine for a rough draft. Name them with a `PH_` prefix so the asset-artist can swap them.
-- UI: expose client-side state through the Controllers; the ui-designer owns src/client/UI/. Agree the interface in src/client/UI/README.md.
+- UI: expose client-side state through the Controllers; the ui-designer owns src/client/UI/. Agree the interface in src/client/Controllers/README.md.
 - Sound and effects: do not create Sounds or build effects inside controllers. Fire named moment signals; the sound-designer and vfx-animator subscribe to them and own src/client/Audio/ and src/client/Effects/.
 - Done means `prepush.sh` passes. Commit messages: `feat(shop): buy flow v1`, `fix(save): retry on load`.
 

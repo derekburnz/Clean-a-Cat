@@ -33,7 +33,7 @@
 # run artifact named full-check-passed-<sha>, and publish.yml refuses a live publish of a commit without one. Quick and
 # full passes keep separate markers, so a quick pass never lets a full run skip anything.
 #
-# A pass ready for live (issue 4248). The full set really takes about 90 minutes of 26 machines, so waiting for it
+# A pass ready for live (issue 4248). The full set really takes about 90 minutes of 28 machines, so waiting for it
 # after Derek said "send it to live" made every live push slow. full-watch.yml now starts the full set by itself on
 # main's newest green commit, one run at a time, and each full pass is also kept under the hash of the files the
 # checks read (full-check-passed-inputs-<hash>), which publish.yml takes for a commit that differs only in documents.
@@ -418,12 +418,13 @@ jobs:
         working-directory: ${{ github.workspace }}
         run: python3 "$GAME_DIR/tools/opencloud/store-setup.py" --selftest
 
-      # Issues 4362, 4541: the health workflow's log is public, so its scripts may only print words, never a player number.
-      - name: The health and ads reads print words only
+      # Issues 4362, 4541, 4540: the health workflow's log is public, so its scripts may only print words, never a player number or an error's text.
+      - name: The health, ads and errors reads print words only
         working-directory: ${{ github.workspace }}
         run: |
           python3 -I "$GAME_DIR/tools/opencloud/health.py" --selftest
           python3 -I "$GAME_DIR/tools/opencloud/ads.py" --selftest
+          python3 -I "$GAME_DIR/tools/opencloud/errors.py" --selftest
 
       # Issue 4361: GitHub refuses a label with a description over 100 characters, which turned repo-labels red on
       # main after the merge.
@@ -558,10 +559,10 @@ jobs:
   # scene list, each in a process and fresh state of its own and checked against its own baseline keys, so the
   # machines together check exactly what one run of every size checks (--sizes with --parts).
   # Issue 3865: the full check took 80 to 90 minutes on 2026-12-21 and 22 and went red on time limits (issues 3255,
-  # 3311, 3695, 3830 and 3856 raised them one by one). The sizes in dev's switch state (issue 1465; seven since issue 4482) were the
+  # 3311, 3695, 3830 and 3856 raised them one by one). The sizes in dev's switch state (issue 1465; eight since issue 4512) were the
   # slowest, 50 to 90 minutes though each filled its machine's four cores, so each has two machines, four parts on
   # each. The others ran in one process, 32 to 85 minutes; each now has a machine and runs in two parts.
-  # That is 26 machines; 37 jobs have been seen running at once here (2026-12-21), so pull requests still get theirs.
+  # That is 28 machines; 37 jobs have been seen running at once here (2026-12-21), so pull requests still get theirs.
   # A size too slow again: more parts and machines (DEV_PARTS in uigate.mjs), not a longer limit.
   ui:
     name: UI gate, ${{ matrix.machine.name }}
@@ -588,6 +589,8 @@ jobs:
           - { id: a06dev-2, name: "shortest phone in dev's switch state, half 2", sizes: 'a06dev', parts: '5-8' }
           - { id: laptopdev-1, name: "laptop in dev's switch state, half 1", sizes: 'laptopdev', parts: '1-4' }
           - { id: laptopdev-2, name: "laptop in dev's switch state, half 2", sizes: 'laptopdev', parts: '5-8' }
+          - { id: a06bigdev-1, name: "shortest phone at the largest text size, half 1", sizes: 'a06bigdev', parts: '1-4' }
+          - { id: a06bigdev-2, name: "shortest phone at the largest text size, half 2", sizes: 'a06bigdev', parts: '5-8' }
           - { id: desktop, name: 'desktop', sizes: 'desktop', parts: '1-2' }
           - { id: laptop, name: 'laptop', sizes: 'laptop', parts: '1-2' }
           - { id: phone, name: 'phone', sizes: 'phone', parts: '1-2' }

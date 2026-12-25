@@ -124,7 +124,7 @@ end
 local function wide(text: string, size: number): number
 	local drawn = TextService:GetTextSize(text, size, Kit.FONT, Vector2.new(10000, 1000)).X
 	-- (bigTextSpots, issue 4473) the rows do not grow with the player's text size, so the words cannot either
-	local grown = if LiveFlags.isOn("bigTextSpots") then 1 else Comfort.textScale()
+	local grown = if LiveFlags.isOn("bigTextSpots") then 1 else Comfort.textScale(size)
 	return math.ceil(drawn * ROOM * grown) + 4
 end
 

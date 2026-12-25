@@ -10,7 +10,7 @@ export const PROFILES = [
   // the phone again with the player's comfort settings at their limits (#181): Roblox's largest text size and fully
   // solid backgrounds (GuiService.PreferredTextSize = Largest, PreferredTransparency = 0), with the comfortSettings
   // switch on so the screens' answer to those settings is what gets checked
-  { name: 'phonecomfort', width: 844, height: 390, touch: true, inset: 58, textSize: 'Largest', transparency: 0, flags: ['comfortSettings'] },
+  { name: 'phonecomfort', width: 844, height: 390, touch: true, inset: 58, textSize: 'Largest', transparency: 0, flags: ['comfortSettings', 'textSizeFit', 'bigTextMenus', 'bigTextTrue'] },
 ];
 
 // More devices, run on their own with --devices: a tablet held
@@ -53,6 +53,10 @@ export const DEVSTATE_PROFILES = [
   // (issue 4482) the laptop in dev's switch state: every size above is a touch screen, and between 720 and 1080 px high
   // a mouse window has the least room. The Christmas Pass's Paid row was cut there on live (issue 4476), unseen here
   { name: 'laptopdev', width: 1366, height: 768, touch: false, inset: 58, devState: true },
+  // (issue 4512) the shortest phone with Roblox's largest text, in dev's switch state. Only phonecomfort drew the
+  // largest text, on a taller phone with the default switches, so Studio's Galaxy A06 showed words over half of every
+  // menu picture that no size here had seen
+  { name: 'a06bigdev', width: 705, height: 338, touch: true, inset: 58, textSize: 'Largest', devState: true },
 ];
 
 // Tablets (players on tablets can leave sooner than on phones), run on their own with --tablets. The
@@ -80,9 +84,11 @@ export const LIMITS = {
   near: 1, // px between what two buttons draw (outlines left out: touching outlines are a look), or text under one
   catcher: 0.2, // a pressable this share of the screen or more is a catcher or a cover (a dim, a reel), not a button
   textInk: 0.2, // a word's outline over its text size with the switch textInk (shared/TextInkViewRules.luau SHARE)
+  textInkMost: 0.6, // the widest outline words may have, as a share of their size (issue 4512)
   textInkPale: 1.5, // a solid box under this contrast with its words hides their holes (TextInkViewRules PALE)
   inkFold: 0.04, // an outline thicker than this share of its words' size folds in their holes (TextInkViewRules FOLD)
   coverPic: 0.15, // share of a window's picture a word or button on top of it may hide (issue 2317)
+  coverOwn: 0.34, // share of a HUD button's own picture its word may hide (issue 4512): up to 31% at the normal text size (the text floor on the smallest phone)
   centre: 2, // px a window's middle may sit from the screen's middle, across (issue 2317)
   cardfit: 2, // px a window's card may run past the screen's bottom or up under the top bar (issue 2483)
   pillMargin: 2, // px between an outlined word and the round end of its pill
@@ -126,7 +132,7 @@ const STARTER_PIECES = /^HUD\/(Root\/(Menu|Toast)|Example)(\/|$)/; // the templa
 // loadsin stays a warning until the windows' pictures are preloaded (18 windows, its own issue).
 const WINDOW_CHECKS_GATED = { loadsin: false, emptyspace: true };
 const GATED_AS_DEV = new Set([
-  'pillfit', 'coverpct', 'textink', 'cardfit', 'inkplugs',
+  'pillfit', 'coverpct', 'textink', 'cardfit', 'inkplugs', 'coverhud',
   ...Object.keys(WINDOW_CHECKS_GATED).filter((check) => WINDOW_CHECKS_GATED[check]),
 ]);
 
@@ -433,6 +439,9 @@ export function checkScene(profile, scene) {
     if (dev && !onBox && lightWords && node.text !== undefined && node.ts && node.ts2[2] > 0.3 && /[\p{L}\p{N}]/u.test(node.text)) {
       if (node.ts2[1] + 1 < LIMITS.textInk * node.ts) {
         add('textink', node, `its ${px(node.ts2[1])} px outline on ${px(node.ts)} px words is under ${LIMITS.textInk} of the size: letter holes stay open${label(node)}`);
+      } else if (node.ts2[1] > LIMITS.textInkMost * node.ts) {
+        // (issue 4512) an outline worked out while its button still popped open was hundreds of px wide and stayed
+        add('textink', node, `its ${px(node.ts2[1])} px outline on ${px(node.ts)} px words is over ${LIMITS.textInkMost} of the size: it covers what is round the words${label(node)}`);
       }
     }
     // inkplugs (issue 2715): wherever the switch inkPlugs is on (dev's state, or --flag), every word whose outline is thick enough to fold in its holes (a
@@ -577,6 +586,28 @@ export function checkScene(profile, scene) {
           const check = /%/.test(cover.node.text ?? '') ? 'coverpct' : 'coverpic';
           add(check, cover.node, `hides ${share}% of the picture ${pic.node.path}${label(cover.node)}`);
         }
+      }
+    }
+  }
+
+  // Issue 4512: a HUD button's word stands on the foot of its own picture (Shop, Build, Pets), and little kids read the
+  // picture. The rule above leaves a button's own picture out, so the largest text hid over a third of each and nothing
+  // said so. The picture is every image piece of the button together; words drawn inside the picture ("x2") are part of it.
+  for (const { node: button } of shown) {
+    if (!button.press || !button.path.startsWith(`${HUD_GUI}/`) || WINDOW_PART.test(button.path)) continue;
+    const inside = shown.filter(({ node }) => node.path.startsWith(`${button.path}/`));
+    const images = inside.filter(({ node, rect }) => node.image && (node.imageT ?? 0) < 0.95 && rect.x2 - rect.x1 >= 20 && rect.y2 - rect.y1 >= 20);
+    if (images.length === 0) continue;
+    const whole = images.reduce(
+      (box, { rect: r }) => ({ x1: Math.min(box.x1, r.x1), y1: Math.min(box.y1, r.y1), x2: Math.max(box.x2, r.x2), y2: Math.max(box.y2, r.y2) }),
+      { x1: Infinity, y1: Infinity, x2: -Infinity, y2: -Infinity },
+    );
+    for (const { node } of inside) {
+      if (!node.text?.trim() || node.path.slice(button.path.length + 1).includes('/')) continue;
+      const drawn = drawnRect(node, true);
+      const both = drawn && intersect(drawn, whole);
+      if (both && area(both) > LIMITS.coverOwn * area(whole)) {
+        add('coverhud', node, `hides ${Math.round((100 * area(both)) / area(whole))}% of its button's picture${label(node)}`);
       }
     }
   }

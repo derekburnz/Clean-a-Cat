@@ -27,6 +27,7 @@ local ShowHowRules = require(Shared:WaitForChild("ShowHowRules"))
 local BoostSpot = require(script.Parent:WaitForChild("BoostSpot"))
 local Kit = require(script.Parent.Parent:WaitForChild("Kit"))
 local QuestTracker = require(script.Parent:WaitForChild("QuestTracker"))
+local TextRoom = require(script.Parent.Parent:WaitForChild("TextRoom"))
 
 local OfferStack = {}
 
@@ -268,6 +269,7 @@ function OfferStack.build(parent: GuiObject)
 	root = parent
 	local holder = Instance.new("Frame")
 	holder.Name = "Offers"
+	TextRoom.hold(holder, true) -- (bigTextTrue) the price hid the "x2" on the picture
 	holder.BackgroundTransparency = 1
 	holder.AnchorPoint = Vector2.new(1, 0)
 	holder.AutomaticSize = Enum.AutomaticSize.XY

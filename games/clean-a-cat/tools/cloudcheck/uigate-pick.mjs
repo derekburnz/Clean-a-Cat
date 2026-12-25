@@ -46,9 +46,9 @@ const SMOKE = ['Shop', 'Pets', 'Settings', 'Quests'];
 // smoke set, are built at KEY_SIZES:
 // the smallest phone in the shipped switch state, and in dev's switch state (what players get) a laptop (issue 4482:
 // the PC here had default switches, so a window too tall for a laptop passed), a phone, the shortest phone and the
-// smallest iPad.
+// smallest iPad; and the shortest phone with Roblox's largest text (issue 4512).
 const TOUCHED = 8;
-const KEY_SIZES = ['laptopdev', 'smallphone', 'phonedev', 'a06dev', 'ipadminidev'];
+const KEY_SIZES = ['laptopdev', 'smallphone', 'phonedev', 'a06dev', 'a06bigdev', 'ipadminidev'];
 // Files of the gate itself: a change here reaches every scene.
 const GATE_FILES = /^games\/clean-a-cat\/(tools\/cloudcheck\/(uigate\.mjs|uigate-checks\.mjs|uigate-scenes\.luau|ui-shim\.luau|world-shim\.luau|rojo-tree\.mjs|uigate-baseline\.json|uigate-window-allow\.txt|uigate-wordsonly-allow\.txt)|default\.project\.json)$/;
 // A window module's name without these ends is the window's own name ("ShopWindow" opens as "Shop").
@@ -296,6 +296,7 @@ console.log(`  ${names.length - run.length - left.length} scene(s) the change wa
 if (args.dry) process.exit(0);
 
 const started = Date.now();
+const proofAtStart = proofCode();
 const out = path.resolve(args.out || path.join(os.tmpdir(), 'uigate-pick'));
 // one size per core: all of them at once ran a 4 core, 16 GB cloud box out of memory (each size's state holds about 1 GB)
 const jobs = Number(args.jobs) > 0 ? Number(args.jobs) : os.availableParallelism();
@@ -308,6 +309,7 @@ const ran = `${everySize.length} scenes at all ${sizes.length} gated sizes, ${ke
 const minutes = () => ((Date.now() - started) / 60000).toFixed(1);
 if (runs.every((r) => r.status === 0)) {
   console.log(`Screen check passed in ${minutes()} min (${ran}).`);
+  printProof();
   process.exit(0);
 }
 // A picked list is a scene order the full gate never runs, and some scenes read state an earlier one left (the order
@@ -359,7 +361,28 @@ if (held.length > 0) {
   process.exit(1);
 }
 console.log(`Screen check passed in ${minutes()} min with order notes only (${ran}).`);
+printProof();
 process.exit(0);
+
+// The line for the pull request body (issue 4538): the code of the very change this run built, worked out by
+// vault-checks.sh, which the pull request check works out again. Only after a pass, only for the usual run (no --base,
+// no smaller --max) and only when what was built is what is committed, at the start and still at the end: a commit made
+// while the scenes ran is code this run never built.
+function printProof() {
+  if (args.base || (args.max !== undefined && Number(args.max) < 16)) return;
+  const code = proofCode();
+  if (code === undefined || code !== proofAtStart) {
+    console.log('No proof code: src/ had changes that were not committed, or changed while this ran. Commit them and run this again for the line the pull request needs.');
+    return;
+  }
+  if (code) console.log(`For the pull request body: prepush --screens passed, proof ${code}`);
+}
+
+// the code of what is committed now ('' when no client or shared code changed), undefined while src/ has other changes
+function proofCode() {
+  if (git('status', '--porcelain', '--', `${GAME_REL}src`).trim() !== '') return undefined;
+  return execFileSync('bash', [path.join(gameRoot, 'tools', 'vault-checks.sh'), '--proof'], { cwd: repoRoot, encoding: 'utf8' }).trim();
+}
 
 // uigate.mjs with these arguments, its lines shown as they come (show) and kept for reading back
 function gate(gateArgs, show) {

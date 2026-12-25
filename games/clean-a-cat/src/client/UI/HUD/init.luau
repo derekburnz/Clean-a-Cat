@@ -45,6 +45,7 @@ local PhoneSteps = require(script:WaitForChild("PhoneSteps"))
 local QuestTracker = require(script:WaitForChild("QuestTracker"))
 local StepList = require(script:WaitForChild("StepList"))
 local TextInk = require(script.Parent:WaitForChild("TextInk"))
+local TextRoom = require(script.Parent:WaitForChild("TextRoom"))
 local TipLine = require(script:WaitForChild("TipLine"))
 local WashMeter = require(script:WaitForChild("WashMeter"))
 
@@ -459,11 +460,17 @@ local function redraw()
 	p.coinIcon.Size = if slim
 		then UDim2.fromOffset(HUD.POLISH_COIN.icon, HUD.POLISH_COIN.icon)
 		else UDim2.fromOffset(s.coinIcon, s.coinIcon)
-	p.coinText.TextSize = if slim then HUD.POLISH_COIN.text else s.coinText
+	local coinSize = if slim then HUD.POLISH_COIN.text else s.coinText
+	if TextRoom.holds(p.coinText) then
+		-- (bigTextTrue) its outline does not grow either; at once, not when TextRoom looks: the 2x coins offer stands
+		-- beside the pill at the width it has now
+		coinSize = Kit.keepText(coinSize)
+	end
+	p.coinText.TextSize = coinSize
 	-- (textInk, issue 2313) the number's outline grows with it and inks its holes (a 9 on the cream pill read as a
 	-- blob, Derek 2026-12-09): the pill grows by the outline's extra, so it stays inside the pill's rim
 	local inkRoom = if pill
-		then math.max(0, TextInk.edge(p.coinText.TextSize, COIN_OUTLINE) - COIN_OUTLINE)
+		then math.max(0, TextInk.edge(coinSize, COIN_OUTLINE) - COIN_OUTLINE)
 		else 0
 	p.coinPad.PaddingLeft = UDim.new(0, if pill then PILL_PAD.Y else 0)
 	p.coinPad.PaddingRight = UDim.new(0, if pill then PILL_PAD.X + inkRoom else 0)
@@ -789,6 +796,7 @@ function HUD.build(rootFrame: Frame)
 	coinRow.VerticalAlignment = Enum.VerticalAlignment.Center
 	-- the pill (switch hudTidy): drawn always, shown only with the switch
 	coinsFrame.BackgroundColor3 = Kit.CREAM
+	TextRoom.hold(coinsFrame) -- (bigTextTrue) the count and its outline ran over the pill's round ends
 	Kit.corner(coinsFrame, UDim.new(0.5, 0))
 	local coinEdge = Kit.stroke(coinsFrame, 4)
 	coinEdge.ApplyStrokeMode = Enum.ApplyStrokeMode.Border

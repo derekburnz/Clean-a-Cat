@@ -14,6 +14,8 @@ local BoostBesideRules = require(
 	game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("BoostBesideRules")
 )
 
+local TextRoom = require(script.Parent.Parent:WaitForChild("TextRoom"))
+
 local BoostSpot = {}
 
 local PILL_RIM = 4 -- design px: the coin pill's outline, drawn outside it (HUD/init)
@@ -177,6 +179,7 @@ function BoostSpot.build(parent: GuiObject)
 	root = parent
 	local holder = Instance.new("Frame")
 	holder.Name = "BoostSpot"
+	TextRoom.hold(holder, true) -- (bigTextTrue) the price hid the "x2" on the picture
 	holder.BackgroundTransparency = 1
 	holder.AnchorPoint = Vector2.new(1, 0)
 	holder.AutomaticSize = Enum.AutomaticSize.XY

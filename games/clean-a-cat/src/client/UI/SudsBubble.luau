@@ -38,6 +38,7 @@ local Kit = require(script.Parent:WaitForChild("Kit"))
 local Motion = require(script.Parent:WaitForChild("Motion"))
 local PadKey = require(script.Parent:WaitForChild("PadKey"))
 local Portraits = require(script.Parent:WaitForChild("Portraits"))
+local TextRoom = require(script.Parent:WaitForChild("TextRoom"))
 
 local SudsBubble = {}
 
@@ -209,6 +210,7 @@ local lift = 0 -- real px the card sits higher, over the compact recap strip (is
 -- (switch calmCards, issue 3164) the bottom of the top right pieces (coin pill, friend tag) in the card's
 -- layer, in real px; set by UI. A card that waited for calm sits under them at the top right.
 local calmTop: (() -> number)? = nil
+local REFIT = 0.25 -- seconds: (bigTextTrue) the pieces above rest before the card is placed under them again
 local CALM_GAP = 10 -- real px between those pieces and the card's X
 local CALM_LOW = 0.72 -- of the screen's height: the lowest the top right card may reach
 
@@ -350,10 +352,12 @@ local function redraw()
 	local wordsWidth = math.max(0, designWidth - wordsLeft - GAP - pictureRoom - buttonWidth - PAD)
 	local buttonRow = false -- the button stands under the words, not beside them
 	-- the card grows to hold the whole line when it wraps past two rows on a narrow phone (#835)
-	local grow = if LiveFlags.isOn(SudsBubble.BIG_FLAG) then Comfort.textScale() else 1
+	local big = LiveFlags.isOn(SudsBubble.BIG_FLAG) and not TextRoom.holds(p.card)
+	local grow = if big then Comfort.textScale(s.title) else 1
+	local lineGrow = if big then Comfort.textScale(s.line) else 1
 	local function lineHigh(room: number): number
 		if grow > 1 then
-			local _, high = drawnRows(current.line, s.line, room, grow)
+			local _, high = drawnRows(current.line, s.line, room, lineGrow)
 			return high * LINE_SLACK
 		end
 		return TextService:GetTextSize(
@@ -589,6 +593,7 @@ end
 function SudsBubble.build(root: Frame)
 	local card = Instance.new("Frame")
 	card.Name = "SudsBubble"
+	TextRoom.hold(card) -- (bigTextTrue) grown on a phone the card reached over the goal card
 	card.AnchorPoint = Vector2.new(0.5, 1)
 	card.BackgroundColor3 = Kit.CREAM
 	card.BorderSizePixel = 0
@@ -679,6 +684,7 @@ function SudsBubble.build(root: Frame)
 	close.Parent = card
 	local dot = Instance.new("TextLabel")
 	dot.Name = "Dot"
+	TextRoom.hold(dot, true) -- (bigTextTrue) a grown X spilt over its ring
 	dot.AnchorPoint = Vector2.new(0.5, 0.5)
 	dot.Position = UDim2.fromScale(0.5, 0.5)
 	dot.Size = UDim2.fromOffset(CLOSE_DOT, CLOSE_DOT)
@@ -776,6 +782,20 @@ end
 function SudsBubble.setCalmTop(fn: (() -> number)?)
 	calmTop = fn
 	redraw()
+end
+
+-- (bigTextTrue, issue 4512) The top right pieces changed height while a card stands under them: with the text size
+-- changed in Roblox's menu the goal card grew under "Find us again!". Looked at once their new layout is in.
+local refitWaits = false
+function SudsBubble.refit()
+	if refitWaits or shown == nil or calmTop == nil or not LiveFlags.isOn(Comfort.TRUE_FLAG) then
+		return
+	end
+	refitWaits = true
+	task.delay(REFIT, function()
+		refitWaits = false
+		redraw()
+	end)
 end
 
 -- Lifts the card `px` real px higher, so it sits above the compact recap strip and never over it (issue 626).

@@ -956,7 +956,7 @@ local function drawResult(
 	if LiveFlags.isOn("menuTidy") then
 		-- (issue 4372) with Roblox's largest text "Send again" ran over its button's edges
 		buttonW = math.min(
-			math.floor(buttonW * Comfort.textScale()),
+			math.floor(buttonW * Comfort.textScale(s.text)),
 			math.floor((inner - 24 - s.gap * 2) / 2)
 		)
 	end

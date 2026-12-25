@@ -1244,6 +1244,7 @@ local function drawOfferPill(row: Frame, s: Sizes, height: number, room: number)
 	button:SetAttribute("Says", `{BuildViewRules.BUSY_NAME}. {BuildViewRules.BUSY_SAY}`)
 	button:SetAttribute("RobuxBuy", true) -- (gamepadSafeBuy, issue 3006) never the gamepad's first pick
 	Kit.minText(button)
+	Kit.keepSmall(button, s.tabText) -- (bigTextTrue, issue 4512) as measured above: grown it left the screen
 	Kit.corner(button, if ad then UDim.new(0, 12) else UDim.new(0.5, 0))
 	if ad then
 		-- the room left over goes between the tabs and the card, so the card sits at the row's right end

@@ -98,6 +98,12 @@ local function grown(): number
 	return if LiveFlags.isOn(LeaveSellRules.FIT_FLAG) then math.max(1, Comfort.textScale()) else 1
 end
 
+-- (bigTextTrue, issue 4512) the screen px Roblox adds to words here (this screen has no UIScale), 0 with the switch off:
+-- then a size is worked out as drawn and the TextSize is that less what Roblox adds, as `wide` does not count it.
+local function added(): number
+	return if LiveFlags.isOn(LeaveSellRules.FIT_FLAG) then Comfort.textAdded(1) else 0
+end
+
 -- Draws `text` in the box (x, y, w, h) of `w.label`'s parent as large as fits, up to `most` px: on one line, or on
 -- two (split between words where the longer line is shortest) when that comes out larger and `two` allows it.
 local function fit(
@@ -114,7 +120,8 @@ local function fit(
 	label.Position = UDim2.fromOffset(math.floor(x), math.floor(y))
 	label.Size = UDim2.fromOffset(math.max(math.floor(w), 1), math.max(math.floor(h), 1))
 	local shownText = text
-	local by = grown()
+	local plus = added()
+	local by = if plus > 0 then 1 else grown()
 	-- the outline takes room too: keep it inside the box
 	local size = LeaveSellRules.fitSize(
 		wide(text),
@@ -143,7 +150,7 @@ local function fit(
 		end
 	end
 	label.Text = shownText
-	label.TextSize = size
+	label.TextSize = if plus > 0 then Kit.sized(size, 1) else size
 	target.edge.Thickness = math.clamp(math.floor(size * 0.09 + 0.5), 2, 6)
 end
 
@@ -272,7 +279,7 @@ local function drawHalf(p: HalfParts, hook: LeaveSellRules.Hook?, x: number, w: 
 	local heading, line = hook.heading, hook.line
 	if LiveFlags.isOn(LeaveSellRules.FIT_FLAG) then
 		-- (issue 4445) on the smallest phone "Star Crate +2500, ready now!" ran past the pill at the smallest text
-		local needs = wide(line) * MIN_TEXT / grown() / MEASURE_AT
+		local needs = wide(line) * MIN_TEXT / (if added() > 0 then 1 else grown()) / MEASURE_AT
 		heading, line = LeaveSellRules.bannerWords(hook, needs, room - 8)
 	end
 	fit(p.heading, heading, left, 2, room, h * 0.44, 22, false)

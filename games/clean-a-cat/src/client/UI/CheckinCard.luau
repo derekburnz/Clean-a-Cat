@@ -465,6 +465,10 @@ local function drawBigTile(
 		-- flat middle on a small phone
 		n.Size = UDim2.new(1, -8, 0, tagH)
 		n.TextSize = Kit.fitWide("Tomorrow", s.n, width - 8 - 10) -- one size for the three tags
+		local _, small = Kit.screenScale()
+		if small then
+			Kit.keepSmall(n, math.max(s.n, Kit.MIN_TEXT)) -- (bigTextTrue, issue 4512) at the text floor "Tomorrow" ran past its tag
+		end
 		Kit.corner(n, UDim.new(0, 8))
 	elseif tile.got then
 		n.TextTransparency = 0.45
