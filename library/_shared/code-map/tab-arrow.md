@@ -1,0 +1,1 @@
+- Goal arrow to a menu that is a tab of another (switch `tabArrow`, issue 4377): `src/client/Controllers/GuideController.luau` (`tabWay`, in `checkGuide`), `src/client/UI/WindowTabs.luau` (`button`); gate scene file `ClaimClose`.
