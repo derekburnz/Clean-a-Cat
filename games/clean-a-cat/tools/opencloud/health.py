@@ -615,7 +615,7 @@ def read_players(api, now, since, days, say):
     for session, label in (("first_session", "First visits"), ("later_session", "Later visits")):
         check(f"{label}, minute by minute (visit_v1)", path("visit_v1", last=11, CustomField2=[session]))
     for name in ONBOARDINGS:
-        check(f"Opening and first customer, step by step ({name})", path(name, last=25))
+        check(f"Opening and first customer in {name}, step by step", path(name, last=25))
     # From first_recap_closed (25) to the second cat's recap (39), where half of the new players were lost.
     check("First recap to the second cat (onboarding_v4)", path("onboarding_v4", first=25, last=39))
     check("Spa open but no goal card", between("spa", "card", ONE_STEP))
@@ -870,9 +870,10 @@ def selftest():
                 "26": ("helper_hired", 97),
             }
             # the new players washed on both sides of the update: a third of each step on wash_v4, the rest on wash_v3
-            if only["FunnelName"] == "wash_v4":
+            # and a third began on onboarding_v4 (issue 4601)
+            if only["FunnelName"] in ("wash_v4", "onboarding_v4"):
                 return {step: (shown, count // 3) for step, (shown, count) in whole.items()}
-            if only["FunnelName"] == "wash_v3":
+            if only["FunnelName"] in ("wash_v3", "onboarding_v3"):
                 return {step: (shown, count - count // 3) for step, (shown, count) in whole.items()}
             return whole
 
