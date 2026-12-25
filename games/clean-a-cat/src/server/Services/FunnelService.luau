@@ -39,7 +39,12 @@
 -- truck_arrived and box_landed. With the switch on, onboarding_v1, the Onboarding funnel of onboarding_v2, playtime_v1,
 -- playtime_v2, wash_v1 and return_v1 send nothing (Telemetry and here); stuck and quit_point follow onboarding_v3.
 --
+-- (switch onboardingV4, issue 4601) onboarding_v4 in onboarding_v3's place, from the same watch (OnboardingV4Rules): the
+-- same first 25 steps, then the steps after the first customer's recap. Its details are remembered in the save as they
+-- happen (rememberV4): windows opened (the client's path_window), the Hire tap, the second and third cat's wash.
+--
 -- (switch visitFunnel, issue 4532) visit_v1, the minutes of each visit: VisitFunnelService, called from here.
+-- (switch buildWait, issue 4590) build_wait, players who leave while a build runs: BuildWaitService, called from here.
 local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -50,6 +55,8 @@ local CarryRules = require(Shared:WaitForChild("CarryRules"))
 local CatRules = require(Shared:WaitForChild("CatRules"))
 local Guard = require(Shared:WaitForChild("Guard"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+local OnboardingV4Rules = require(Shared:WaitForChild("OnboardingV4Rules"))
+local ShampooGoalRules = require(Shared:WaitForChild("ShampooGoalRules"))
 local StarterRules = require(Shared:WaitForChild("StarterRules"))
 local SudsRules = require(Shared:WaitForChild("SudsRules"))
 local SupplyRules = require(Shared:WaitForChild("SupplyRules"))
@@ -58,6 +65,7 @@ local TelemetryRules = require(Shared:WaitForChild("TelemetryRules"))
 local GuideRules = require(Shared:WaitForChild("GuideRules"))
 local LeaveRules = require(Shared:WaitForChild("LeaveRules"))
 
+local BuildWaitService = require(script.Parent:WaitForChild("BuildWaitService"))
 local DataService = require(script.Parent:WaitForChild("DataService"))
 local EventFunnelService = require(script.Parent:WaitForChild("EventFunnelService"))
 local LeaveTrackService = require(script.Parent:WaitForChild("LeaveTrackService"))
@@ -352,6 +360,8 @@ type V3 = {
 	stuck: { [number]: boolean }, -- last steps a stuck event was already sent for
 	moved: boolean, -- the player's first input came this session
 	done: boolean, -- both funnels finished or out: nothing more to read
+	quests: OnboardingV4Rules.Quests?, -- (onboardingV4) where the save is in its quests, read again when that moves
+	questsAt: string?,
 }
 local v3s: { [Player]: V3 } = {}
 local early: { [Player]: { Moment } } = {} -- moments before the save loaded
@@ -378,9 +388,70 @@ local function v3FactsOf(
 	return facts
 end
 
+local function v4On(): boolean
+	return cleanOn() and LiveFlags.isOn(OnboardingV4Rules.FLAG)
+end
+
+-- The furthest step of the onboarding funnel in play: its number, its name and how many steps it has.
+local function lastOnboarding(save: any): (number, string, number)
+	if v4On() then
+		local step, name = OnboardingV4Rules.last(save.funnel)
+		return step, name, OnboardingV4Rules.COUNT
+	end
+	local step, name = TelemetryRules.lastStepV3(save.funnel)
+	return step, name, TelemetryRules.ONBOARDING_V3_COUNT
+end
+
+-- (onboardingV4) Where the save is in its quests; nil until the switches are read and it has a guide.
+local function questsOf(state: V3, save: any): OnboardingV4Rules.Quests?
+	if save.guide == nil or not LiveFlags.isOn(GuideRules.FLAG) or not LiveFlags.read() then
+		return nil
+	end
+	local guide = GuideRules.clean(save.guide)
+	local at = `{guide.at}:{guide.count}`
+	if state.questsAt ~= at then
+		state.questsAt = at
+		state.quests = OnboardingV4Rules.quests(guide, LiveFlags.isOn)
+	end
+	return state.quests
+end
+
+-- logV3 for onboarding_v4: True when the save is still in the funnel and not finished.
+local function logV4(player: Player, state: V3, save: any, moment: Moment?): boolean
+	local logged = OnboardingV4Rules.last(save.funnel)
+	if
+		(logged == 0 and not OnboardingV4Rules.mayStart(save.funnel, state.first))
+		or logged >= OnboardingV4Rules.COUNT
+	then
+		return false
+	end
+	local due = OnboardingV4Rules.due(
+		save.funnel,
+		v3FactsOf(player, save, state, logged),
+		GuideRules.state(save),
+		questsOf(state, save),
+		if moment then moment.name else nil,
+		if moment then moment.fromClient else nil
+	)
+	local played = Telemetry.played(player) or 0
+	for _, step in due do
+		local name = OnboardingV4Rules.name(step) :: string
+		local fields = Telemetry.adFields(player, { deviceOf(player) })
+		if not Telemetry.funnelStep(player, OnboardingV4Rules.FUNNEL, step, name, fields) then
+			break
+		end
+		state.lastStepAt = os.clock()
+		Telemetry.event(player, "step_time", math.floor(played), { name })
+	end
+	return #due == 0 or due[#due] < OnboardingV4Rules.COUNT
+end
+
 -- Logs what is due in onboarding_v3 for the save, with `moment` the one happening now (nil for none). True when the
 -- save is still in the funnel and not finished.
 local function logV3(player: Player, state: V3, save: any, moment: Moment?): boolean
+	if v4On() then
+		return logV4(player, state, save, moment)
+	end
 	local funnel = TelemetryRules.ONBOARDING_V3
 	local count = TelemetryRules.ONBOARDING_V3_COUNT
 	local logged = TelemetryRules.lastLogged(save.funnel, funnel, count)
@@ -469,8 +540,28 @@ local function checkV3(player: Player, moment: Moment?)
 	state.done = not inOnboarding and not inPlaytime
 end
 
+-- (onboardingV4) A detail of the path happened (OnboardingV4Rules.PATH's marks): kept in the save, then sent if due.
+local function rememberV4(player: Player, name: string?)
+	local save = DataService.get(player)
+	if name and save and v4On() and OnboardingV4Rules.remember(save.funnel, name) then
+		checkV3(player, nil)
+	end
+end
+
 local function momentV3(player: Player, name: string, fromClient: boolean)
 	checkV3(player, { name = name, fromClient = fromClient })
+	local save = DataService.get(player)
+	if save then
+		rememberV4(player, OnboardingV4Rules.washStep(save.funnel, name, fromClient))
+	end
+end
+
+-- (onboardingV4) A customer's wash paid: the save's count of them, and the second and third one's step.
+local function paidV4(player: Player)
+	local save = DataService.get(player)
+	if save and v4On() then
+		rememberV4(player, OnboardingV4Rules.paidWash(save.funnel))
+	end
 end
 
 -- Once a tick: the facts, the play time marks, and a stuck player in their first minutes.
@@ -479,14 +570,23 @@ local function tickV3(player: Player, elapsed: number)
 	if state == nil or not cleanOn() then
 		return
 	end
+	if
+		v4On()
+		and table.find(
+			SupplyRules.readyList(player:GetAttribute(SupplyRules.READY_ATTRIBUTE)),
+			ShampooGoalRules.ITEM
+		)
+	then
+		rememberV4(player, "shampoo_readied")
+	end
 	checkV3(player, nil)
 	local save = DataService.get(player)
 	if not state.first or save == nil or AdHold.waiting(player) then
 		return -- (adHold, issue 3470) never stuck behind Roblox's pre-roll ad
 	end
 	if TelemetryRules.isStuck(elapsed, os.clock() - state.lastStepAt) then
-		local step, name = TelemetryRules.lastStepV3(save.funnel)
-		if step > 0 and step < TelemetryRules.ONBOARDING_V3_COUNT and not state.stuck[step] then
+		local step, name, count = lastOnboarding(save)
+		if step > 0 and step < count and not state.stuck[step] then
 			state.stuck[step] = true
 			Telemetry.event(player, "stuck", step, { name, deviceOf(player) })
 		end
@@ -496,6 +596,8 @@ end
 local function startV3(player: Player, save: any)
 	v3s[player] = {
 		waitFrom = os.clock(),
+		quests = nil,
+		questsAt = nil,
 		queue = early[player] or {},
 		first = save.playSeconds <= 0,
 		lastStepAt = os.clock(),
@@ -515,9 +617,13 @@ local function quitV3(player: Player, save: any)
 	if state ~= nil and state.first and cleanOn() then
 		state.waitFrom = -math.huge
 		checkV3(player, nil)
-		local step, name = TelemetryRules.lastStepV3(save.funnel)
+		local step, name = lastOnboarding(save)
 		if step > 0 then
-			Telemetry.event(player, "quit_point", step, { name, deviceOf(player) })
+			local fields = { name, deviceOf(player) }
+			if v4On() then
+				table.insert(fields, OnboardingV4Rules.washedWord(save.funnel))
+			end
+			Telemetry.event(player, "quit_point", step, fields)
 		end
 	end
 	v3s[player] = nil
@@ -738,6 +844,9 @@ local function onEvent(player: Player, name: string, value: number?, fields: { s
 	if name == "wash_done" then
 		washStep(player, "paid")
 		washV2Step(player, "paid", false)
+		paidV4(player)
+	elseif name == "crate_earned" then
+		rememberV4(player, "crate_got")
 	elseif name == "purchase_step" and fields and fields[2] ~= "cancelled" then
 		local key, what = fields[1], fields[2]
 		if key == StarterRules.PRODUCT then
@@ -923,6 +1032,13 @@ local function onReportStep(player: Player, rawStep: unknown, rawDetail: unknown
 		end
 		return
 	end
+	if rawStep == OnboardingV4Rules.WINDOW_REPORT then
+		-- (onboardingV4) a window on the way to a quest opened on the device
+		if type(rawDetail) == "string" then
+			rememberV4(player, OnboardingV4Rules.WINDOWS[rawDetail])
+		end
+		return
+	end
 	if rawStep == "window_at" then
 		EventFunnelService.window(player, rawDetail) -- (eventFunnel, issue 2987) the event booth opened
 	end
@@ -988,6 +1104,8 @@ function FunnelService.Start()
 		-- (issue 2155) steps SpaService and BuildService check: scrubbed, brushed, bow_tied, photo_taken, build_collected
 		if name == "build_collected" then
 			onBuildCollected(player)
+		elseif name == "hire_asked" then
+			rememberV4(player, "hire_tapped") -- (onboardingV4) WorkerService heard a Hire tap
 		elseif watches[player] ~= nil then
 			washV2Step(player, name, false)
 			momentV3(player, name, false) -- (cleanFunnels) scrubbed, brushed, bow_tied, photo_taken
@@ -1053,6 +1171,7 @@ function FunnelService.Start()
 		end
 		startV3(player, save)
 		VisitFunnelService.start(player, save.playSeconds <= 0) -- (visitFunnel, issue 4532) visit_v1
+		BuildWaitService.start(player, save.playSeconds <= 0) -- (buildWait, issue 4590) build_wait
 		-- (adHold, issue 3470) the stuck and early window timers count from the player coming in from behind
 		-- Roblox's pre-roll ad, not from the load
 		AdHold.onConnected(player, function()
@@ -1093,6 +1212,7 @@ function FunnelService.Start()
 		end
 		quitV3(player, save) -- (cleanFunnels) quit_point
 		VisitFunnelService.quit(player, devices[player])
+		BuildWaitService.quit(player)
 		-- (onboardingV2) the same for onboarding_v2, with the device; held steps go first, as "unknown" if need be
 		local watch = watches[player]
 		if watch and watch.first and LiveFlags.isOn(V2_FLAG) then
@@ -1140,6 +1260,7 @@ function FunnelService.Start()
 				checkV2(player, elapsed)
 				tickV3(player, elapsed)
 				VisitFunnelService.tick(player, devices[player])
+				BuildWaitService.tick(player)
 				checkReturn(player)
 			end
 		end

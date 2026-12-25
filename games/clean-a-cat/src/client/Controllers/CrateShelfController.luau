@@ -14,6 +14,9 @@
 -- picks and builds the piece.
 -- (decorRoll, issue 4508) Its answer, DecorCrateOpened, plays the crates' roll over the decor pieces, then one prize pop
 -- up. The card keeps its pieces as they were until the roll lands, so it never gives the prize away.
+-- (crateOpenAll, issue 4589) Open all shows with two or more crates held and a pet owned (OpenAllRules.shows). Its tap
+-- sends OpenAllCrates(); the answer, AllCratesOpened, shows one summary in the window and no roll. From the tap to the
+-- answer the cards stay as they were and no other crate opens.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
@@ -25,6 +28,7 @@ local CrateShelfRules = require(Shared:WaitForChild("CrateShelfRules"))
 local CrateViewRules = require(Shared:WaitForChild("CrateViewRules"))
 local DecorCrateRules = require(Shared:WaitForChild("DecorCrateRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+local OpenAllRules = require(Shared:WaitForChild("OpenAllRules"))
 local Products = require(Shared:WaitForChild("Products"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
 local TownStallRules = require(Shared:WaitForChild("TownStallRules"))
@@ -40,6 +44,7 @@ local ask: ((kind: string) -> ())? = nil -- CrateController.ask, for a card's Op
 local decorAt: number? = nil -- (crateOneTap) os.clock() of the last tap that opened a Decor Crate
 local decorWaits = false -- (decorRoll) a Decor Crate was tapped and its roll has not ended
 local decorPool: unknown = nil -- (decorRoll) the pieces to get as they were at that tap
+local allAt: number? = nil -- (crateOpenAll) os.clock() of an Open all with no summary yet
 local showCrate: ((kind: string) -> boolean)? = nil -- CrateWindowController.show, for a card's odds
 
 function CrateShelfController.on(): boolean
@@ -140,8 +145,28 @@ local function cards(): { CrateShelfRules.Card }
 	return out
 end
 
+-- (crateOpenAll) Every crate held: pet crates, and Decor Crates with their switch on.
+local function heldAll(): number
+	local total = if LiveFlags.isOn(DecorCrateRules.FLAG) then decorCount() else 0
+	for _, kind in CrateRules.KINDS do
+		total += count(kind)
+	end
+	return total
+end
+
+local function showOpenAll()
+	UI.setShelfOpenAll(
+		if not LiveFlags.isOn(OpenAllRules.FLAG)
+			then "off"
+			elseif allAt ~= nil then "wait"
+			elseif OpenAllRules.shows(heldAll(), next(owned) ~= nil) then "ready"
+			else "off"
+	)
+end
+
 local function refresh()
-	if CrateShelfController.on() then
+	if CrateShelfController.on() and allAt == nil then
+		showOpenAll()
 		UI.setCrateShelf(cards())
 	end
 end
@@ -151,6 +176,7 @@ function CrateShelfController.show(): boolean
 	if not CrateShelfController.on() then
 		return false
 	end
+	showOpenAll()
 	UI.setCrateShelf(cards(), true)
 	return true
 end
@@ -168,6 +194,12 @@ local function cleanOwned(raw: unknown): { [string]: boolean }
 	return out
 end
 
+-- The player's pets as the server sent them: which kinds they own.
+function CrateShelfController.setPets(raw: unknown)
+	owned = cleanOwned(raw)
+	refresh()
+end
+
 function CrateShelfController.Init(controllers: { [string]: any })
 	local window = controllers.CrateWindowController
 	if window and type(window.show) == "function" then
@@ -183,10 +215,7 @@ function CrateShelfController.Init(controllers: { [string]: any })
 		end)
 	end
 	-- the server sends the whole list once the save loads and again after each change
-	Remotes.event("Pets").OnClientEvent:Connect(function(raw: unknown)
-		owned = cleanOwned(raw)
-		refresh()
-	end)
+	Remotes.event("Pets").OnClientEvent:Connect(CrateShelfController.setPets)
 end
 
 -- (decorRoll) The wait of a tapped Decor Crate is over: its card shows the pieces as they are now.
@@ -243,9 +272,53 @@ function CrateShelfController.decorOpened(prize: unknown, rawPool: unknown)
 	end, `Opening {DecorCrateRules.NAME}`, faces)
 end
 
+-- (crateOpenAll) A tap on Open all: nothing while a roll plays or another open waits for its answer.
+function CrateShelfController.askAll()
+	if
+		not LiveFlags.isOn(OpenAllRules.FLAG)
+		or not CrateShelfController.on()
+		or allAt ~= nil
+		or decorWaits
+		or PetRoll.isPlaying()
+		or heldAll() < OpenAllRules.LEAST
+	then
+		return
+	end
+	local now = os.clock()
+	allAt = now
+	showOpenAll()
+	Remotes.event(OpenAllRules.REMOTE):FireServer()
+	task.delay(OpenAllRules.WAIT, function()
+		if allAt == now then
+			allAt = nil -- no answer came
+			refresh()
+		end
+	end)
+end
+
+-- (crateOpenAll) The server opened them: one summary in the window, or one line when the player shut it meanwhile.
+function CrateShelfController.allOpened(raw: unknown)
+	local haul = OpenAllRules.read(raw)
+	if haul then
+		while PetRoll.isPlaying() do
+			task.wait(0.1) -- a crate opened just before: its roll ends first
+		end
+		if not UI.showCrateHaul(haul) then
+			UI.toast(OpenAllRules.title(haul), "info", CrateShelfRules.BADGE)
+		end
+	end
+	allAt = nil
+	refresh()
+end
+
 function CrateShelfController.Start()
+	Remotes.event(OpenAllRules.OPENED).OnClientEvent:Connect(CrateShelfController.allOpened)
+	UI.onShelfOpenAll(CrateShelfController.askAll)
 	Remotes.event(DecorCrateRules.OPENED).OnClientEvent:Connect(CrateShelfController.decorOpened)
 	UI.onShelfOpen(function(kind: string)
+		if allAt ~= nil then
+			return -- (crateOpenAll) every crate is being opened
+		end
 		if kind == DecorCrateRules.KIND then
 			local CrateTapRules = require(Shared:WaitForChild("CrateTapRules"))
 			local now = os.clock()
@@ -302,6 +375,7 @@ function CrateShelfController.Start()
 			CrateRules.SHOP_FLAG,
 			CrateRules.SNOW_FLAG,
 			DecorCrateRules.FLAG,
+			OpenAllRules.FLAG,
 		}
 	do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)

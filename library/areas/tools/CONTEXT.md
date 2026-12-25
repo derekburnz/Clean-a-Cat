@@ -31,7 +31,7 @@ The workflow's own run on a branch is green; Review-QA PASS; the next real run a
 - **After a live push, say the versions** with `bash games/clean-a-cat/tools/opencloud/versions.sh` (issue 4247): its first line goes in the end report. A publish run started by hand shows main's tip as its head sha, so never read the live commit off the run list; the script reads it from the build job's log.
 - **A waiting publish can be cancelled by a newer waiting run** in the same concurrency group. Check the queue first.
 - **Actions logs on a public repo are public,** hand runs too. Never print a key, player name, user id or player note.
-- **Rokit's installer hits GitHub's API.** Authenticate it with the job's token.
+- **Rokit's installer hits GitHub's API.** A workflow installs it with `games/clean-a-cat/tools/install-rokit.sh`, which signs in with the job's token and tries a refused download again (issue 4504).
 - **Tool version bumps** (StyLua above all) reformat everything. One bump per PR, nothing else in it.
 - **Roblox answers 5xx or "busy" now and then;** GitHub returns a single 503 now and then. Retry before concluding.
 - **Since PR 1667 `check.yml` keeps a pass marker** per job and merge sha, so a second run of the same merge skips its steps.
