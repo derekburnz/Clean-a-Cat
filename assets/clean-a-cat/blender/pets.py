@@ -996,7 +996,7 @@ def sun_moon(ctx):
     G = ctx.piece("Glow", "head", (0, 0.24, 0.44))
     c = Vector((0, 0.24, 0.44))
     P.box((0, 0.24, 0.04), (0.3, 0.12, 0.1), GOLD)
-    P.box((0, 0.25, 0.13), (0.08, 0.06, 0.2), GOLD)
+    P.box((0, 0.25, 0.15), (0.08, 0.06, 0.24), GOLD)                         # its post, up into the disc
     for k in range(8):
         a = math.radians(45 * k + 22.5)
         Rm = _ry(-math.degrees(a) + 90)
