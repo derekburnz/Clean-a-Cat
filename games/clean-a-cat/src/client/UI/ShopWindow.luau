@@ -732,7 +732,7 @@ local function drawInfo(p: Parts, s: Sizes, width: number)
 					and item.Name == "Info"
 					and item:GetAttribute("InfoOf") == old:GetAttribute("InfoOf")
 				then
-					from = item
+					from = item :: GuiObject
 				end
 			end
 		end
@@ -1809,7 +1809,7 @@ function ShopWindow.build(root: Instance): Frame
 			nudgeTab = nil
 			local info = if parts then parts.holder:FindFirstChild("InfoCard") else nil
 			if info and info:IsA("GuiObject") then
-				PadPop.close(info, nil)
+				PadPop.close(info :: GuiObject, nil)
 			end
 		end
 	end)

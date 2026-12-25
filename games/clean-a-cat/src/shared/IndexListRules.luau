@@ -76,7 +76,7 @@ end
 
 -- (menuTidy, issue 4372) the one-word names too wide for a phone's card, each in two halves; a name with a space parts
 -- at the space.
-local HALVES: { [string]: string } = table.freeze({
+local HALVES = table.freeze({
 	Blueberry = "Blue-\nberry",
 	Bubblegum = "Bubble-\ngum",
 	Butterscotch = "Butter-\nscotch",
@@ -98,7 +98,7 @@ function IndexListRules.twoRows(name: string): string?
 	if first and rest then
 		return `{first}\n{rest}`
 	end
-	return HALVES[name]
+	return (HALVES :: { [string]: string })[name]
 end
 
 return table.freeze(IndexListRules)

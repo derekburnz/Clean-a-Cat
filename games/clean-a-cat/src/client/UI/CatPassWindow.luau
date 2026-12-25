@@ -1168,12 +1168,10 @@ local function drawNow()
 			-- (menuTidy, issue 4372) no room for the gift on a phone's head row: the words still keep clear of the
 			-- count, which covered "all" once ten or more rewards waited
 			right = dotRoom
-			if pad == nil then
-				pad = Instance.new("UIPadding")
-				pad.Name = ButtonPic.PAD
-				pad.Parent = p.claimAll
-			end
-			(pad :: UIPadding).PaddingRight = UDim.new(0, right)
+			local made: UIPadding = pad or Instance.new("UIPadding")
+			made.Name = ButtonPic.PAD
+			made.PaddingRight = UDim.new(0, right)
+			made.Parent = p.claimAll
 		end
 		dot.Position = UDim2.new(1, right - 8, 0.5, 0) -- the padding moves the count too: back to 8 px from the edge
 	end

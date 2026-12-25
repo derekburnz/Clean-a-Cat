@@ -25,7 +25,7 @@ local SETTLE = 0.15 -- seconds: a box that is still changing size (a window popp
 local EDGE = 6 -- real px a list of words keeps free in the button or card round it
 local MOST_LOOKS = 4 -- looks for a box size alone, until the words change: two boxes sized to each other never loop
 
-type Words = TextLabel | TextButton
+type Words = TextLabel -- or a TextButton: the same text properties
 type Entry = {
 	base: number, -- the TextSize the window gave it
 	mine: number, -- the TextSize written here last
@@ -52,7 +52,8 @@ end
 
 local function grows(piece: GuiObject, axis: "X" | "Y"): boolean
 	local auto = piece.AutomaticSize
-	return auto == Enum.AutomaticSize.XY or auto == (Enum.AutomaticSize :: any)[axis]
+	return auto == Enum.AutomaticSize.XY
+		or auto == (if axis == "X" then Enum.AutomaticSize.X else Enum.AutomaticSize.Y)
 end
 
 -- The first piece round `parent` whose size does not follow what is in it, or nil in a list that scrolls that way.
@@ -87,7 +88,7 @@ local function share(words: Words): number
 		return keep
 	end
 	local axis: "X" | "Y" = if list.FillDirection == Enum.FillDirection.Horizontal then "X" else "Y"
-	local room = fixedRoom(parent, axis)
+	local room = fixedRoom(parent :: GuiObject, axis)
 	local size = (bounds :: any)[axis] :: number
 	if room == nil or size <= 0 or not grows(words, axis) then
 		return keep
@@ -177,7 +178,7 @@ local function follow(piece: Instance)
 	if not (piece:IsA("TextLabel") or piece:IsA("TextButton")) or TextInkPlugs.owns(piece) then
 		return
 	end
-	local words = piece :: Words
+	local words = (piece :: any) :: Words
 	if entries[words] then
 		return
 	end
