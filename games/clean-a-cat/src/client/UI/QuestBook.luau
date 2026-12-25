@@ -721,6 +721,9 @@ local function pillPic(pill: TextButton, picture: string, scale: number)
 	word.TextXAlignment = Enum.TextXAlignment.Left
 	word.TextColor3 = pill.TextColor3
 	word.Text = label
+	if select(2, Kit.screenScale()) then
+		Kit.keepSmall(word, 20) -- (bigTextTrue, issue 4512) as wide as the pill was measured for
+	end
 end
 
 -- (questPassAwards, issue 2215) the Awards and Pass pills: a picture before the word, so they read from the picture
