@@ -16,6 +16,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local LiveFlags = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LiveFlags"))
+local LookOnce = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LookOnce"))
 
 local Comfort = require(script.Parent:WaitForChild("Comfort"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
@@ -293,6 +294,7 @@ local function follow(piece: Instance)
 end
 
 local function start(root: Instance)
+	local walked = LookOnce.new() -- (lookOnce, issue 4514) pieces whose insides were followed with a frame round them
 	for _, piece in root:GetDescendants() do
 		follow(piece)
 	end
@@ -301,9 +303,13 @@ local function start(root: Instance)
 		root.DescendantAdded:Connect(function(piece: Instance)
 			follow(piece)
 			-- a window built whole and then parented
-			if piece:IsA("GuiBase2d") then
+			local once = LiveFlags.isOn(LookOnce.FLAG)
+			if piece:IsA("GuiBase2d") and (not once or walked.fresh(piece)) then
 				for _, inside in piece:GetDescendants() do
 					follow(inside)
+					if once then
+						walked.fresh(inside)
+					end
 				end
 			end
 		end)

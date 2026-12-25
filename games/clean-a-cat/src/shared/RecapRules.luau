@@ -246,7 +246,8 @@ function RecapRules.nameOf(recap: Recap, isOn: (flag: string) -> boolean): strin
 end
 
 -- The card's coin rows, in order; a row worth 0 is left out.
-function RecapRules.rows(recap: Recap): { Row }
+-- `luckyLine`: (groupAsk, issue 4507) what Lucky Hour's row says in place of its name.
+function RecapRules.rows(recap: Recap, luckyLine: string?): { Row }
 	local rows: { Row } = {}
 	local function add(key: string, say: string, value: number)
 		if value > 0 then
@@ -282,7 +283,7 @@ function RecapRules.rows(recap: Recap): { Row }
 	add("pass", recap.passLine or "Pass bonus", recap.pass or 0)
 	add("plus", PlusRules.RECAP_LINE, recap.plus or 0)
 	add("opening", "Grand opening gift", recap.opening or 0)
-	add("lucky", "Lucky Hour", recap.lucky or 0)
+	add("lucky", luckyLine or "Lucky Hour", recap.lucky or 0)
 	add("event", "Live event", recap.event or 0)
 	add("day", recap.dayLine or "Day event", recap.day or 0)
 	local supply = SupplyRules.INFO[recap.supplyItem or ""]

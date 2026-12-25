@@ -26,6 +26,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local FrameShare = require(Shared:WaitForChild("FrameShare"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local TextInkViewRules = require(Shared:WaitForChild("TextInkViewRules"))
 
@@ -323,7 +324,7 @@ local function followWords(words: Instance)
 	end
 end
 
-local function follow(stroke: UIStroke)
+local function followNow(stroke: UIStroke)
 	if strokes[stroke] then
 		return
 	end
@@ -357,6 +358,80 @@ local function follow(stroke: UIStroke)
 		followWords(parent)
 	end
 	apply(stroke)
+end
+
+-- (inkSpread, issue 4514) Following one outline is up to a hundred reads and writes and four labels, and the HUD
+-- arrives at a join with hundreds of outlines at once: all in one go it stood slow devices still for seconds. While a
+-- frame has room an outline is followed at once, as before; past that it waits for the next frames, words on screen
+-- first. An outline that waits needs no listeners: it is read as it is when its turn comes, once, however often its
+-- window or the warm theme changed it in between.
+local share = FrameShare.new()
+local waiting: { [UIStroke]: boolean } = setmetatable({}, { __mode = "k" }) :: any
+type Line = { from: number, list: { UIStroke } }
+local shownLine: Line = { from = 1, list = {} }
+local hiddenLine: Line = { from = 1, list = {} }
+local turnSet = false
+
+local function onScreen(piece: Instance): boolean
+	local at = piece.Parent
+	while at and at:IsA("GuiObject") do
+		if not (at :: GuiObject).Visible then
+			return false
+		end
+		at = at.Parent
+	end
+	return true
+end
+
+local function nextIn(line: Line): UIStroke?
+	if line.from > #line.list then
+		line.from = 1
+		table.clear(line.list)
+		return nil
+	end
+	line.from += 1
+	return line.list[line.from - 1]
+end
+
+local work: () -> ()
+local function timed(stroke: UIStroke)
+	local began = os.clock()
+	followNow(stroke)
+	share.took(os.clock() - began)
+	if not turnSet then
+		turnSet = true
+		task.delay(0, function()
+			turnSet = false
+			share.nextFrame()
+			work()
+		end)
+	end
+end
+
+work = function()
+	while share.room() do
+		local stroke = nextIn(shownLine) or nextIn(hiddenLine)
+		if stroke == nil then
+			return
+		end
+		waiting[stroke] = nil
+		if stroke.Parent ~= nil then -- taken away while it waited: it is seen again if it comes back
+			timed(stroke)
+		end
+	end
+end
+
+local function follow(stroke: UIStroke)
+	if strokes[stroke] or waiting[stroke] then
+		return
+	elseif not LiveFlags.isOn(FrameShare.FLAG) then
+		followNow(stroke)
+	elseif share.room() then
+		timed(stroke)
+	else
+		waiting[stroke] = true
+		table.insert((if onScreen(stroke) then shownLine else hiddenLine).list, stroke)
+	end
 end
 
 -- The outlines are copied out first: applying one can follow new ones (inkCover's plug outlines), and adding keys to

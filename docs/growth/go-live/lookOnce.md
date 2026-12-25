@@ -1,0 +1,1 @@
+- `lookOnce` (issue 4514): the menus' colours are worked out once a piece at a join, not eight times, so slow devices freeze for less time. Needs nothing. Nothing looks different. May go on with any live push; look at the Error report for "over 15 seconds" on the new version a day later.

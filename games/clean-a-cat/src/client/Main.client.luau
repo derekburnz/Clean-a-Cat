@@ -9,8 +9,21 @@ for _, module in controllersFolder:GetChildren() do
 		controllers[module.Name] = require(module) :: any
 	end
 end
+-- (switch joinBreath, issue 4514) The UI is built first and one frame passes before the rest: building it and starting
+-- everything in one go stood slow devices still. Only here: once one controller listens to a remote, a frame's wait
+-- would hand that remote's first event to it alone, and the later listeners would miss it.
+local LiveFlags =
+	require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("LiveFlags"))
+local first = controllers.UIController
+if first and LiveFlags.isOn("joinBreath") then
+	task.wait()
+	first.Init(controllers)
+	task.wait()
+else
+	first = nil
+end
 for _, controller in controllers do
-	if controller.Init then
+	if controller.Init and controller ~= first then
 		controller.Init(controllers)
 	end
 end

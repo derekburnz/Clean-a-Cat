@@ -7,6 +7,7 @@
 -- holds and places them. Nothing here opens anything or fires a remote.
 --   OfferStack.build(root)                 the holder, in the HUD root beside SideButtons' frame
 --   OfferStack.holder()                    the frame the offer buttons are parented to
+--   OfferStack.guest(on)                   (groupAsk, issue 4507) HUD/GroupTile's card stands in it: it shows for that too
 --   OfferStack.layout(scale, gap, shown)   its scale (SideButtons' row scale), the gap between tiles, and whether it shows
 local GuiService = game:GetService("GuiService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -17,6 +18,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local PhoneMenuRules = require(Shared:WaitForChild("PhoneMenuRules"))
 local ShowHowRules = require(Shared:WaitForChild("ShowHowRules"))
 
+local Kit = require(script.Parent.Parent:WaitForChild("Kit"))
 local QuestTracker = require(script.Parent:WaitForChild("QuestTracker"))
 local TextRoom = require(script.Parent.Parent:WaitForChild("TextRoom"))
 
@@ -32,6 +34,7 @@ local frameScale: UIScale? = nil
 local list: UIListLayout? = nil
 local watched: GuiObject? = nil -- the goal card whose moves re-place the tiles
 local watching: { RBXScriptConnection } = {}
+local tiles, visitor = false, false -- whether the offer tiles show, and the group tile
 
 -- The bottom and right edge of what the tiles stand under: the goal card, else the coin pill, else the root's corner.
 local function anchor(r: GuiObject, scale: number): (number, number)
@@ -127,8 +130,19 @@ function OfferStack.layout(scale: number, gap: number, shown: boolean)
 	end
 	s.Scale = scale
 	l.Padding = UDim.new(0, gap)
-	f.Visible = shown
+	tiles = shown
+	f.Visible = tiles or visitor
 	OfferStack.place()
+end
+
+function OfferStack.guest(on: boolean)
+	visitor = on
+	local f, s = frame, frameScale
+	if f and s and f.Visible ~= (tiles or visitor) then
+		s.Scale = Kit.screenScale()
+		f.Visible = tiles or visitor
+		OfferStack.place()
+	end
 end
 
 function OfferStack.build(parent: GuiObject)

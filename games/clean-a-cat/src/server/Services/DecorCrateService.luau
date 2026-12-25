@@ -73,6 +73,16 @@ function DecorCrateService.give(player: Player, count: number): boolean
 	return true
 end
 
+-- Tells the player what the crate gave: (decorRoll, issue 4508) the roll plays and its pop up names the prize, so the
+-- notice stays away; with that switch off, the notice.
+local function tell(player: Player, prize: string, pool: { string }, text: string)
+	if LiveFlags.isOn(DecorCrateRules.ROLL_FLAG) then
+		NetService.fire(player, DecorCrateRules.OPENED, prize, table.concat(pool, ","))
+	else
+		NetService.done(player, text)
+	end
+end
+
 local function onOpen(player: Player)
 	if not DecorCrateService.on() then
 		return
@@ -101,7 +111,12 @@ local function onOpen(player: Player)
 			"Gameplay",
 			"decor_crate"
 		)
-		NetService.done(player, `You have every decor! +{DecorCrateRules.REFUND} coins`)
+		tell(
+			player,
+			DecorCrateRules.COINS,
+			pool,
+			`You have every decor! +{DecorCrateRules.REFUND} coins`
+		)
 		show(player)
 		return
 	end
@@ -113,7 +128,7 @@ local function onOpen(player: Player)
 	Telemetry.event(player, "decor_crate_open", 1, { piece })
 	local name =
 		TownStallRules.nameOf({ slot = "s2", id = piece, price = 0, kind = TownStallRules.DECOR })
-	NetService.done(player, `{name} is in your spa!`)
+	tell(player, piece, pool, `{name} is in your spa!`)
 	show(player)
 end
 

@@ -1,0 +1,118 @@
+--!strict
+return function()
+	local Shared = (game:GetService("ReplicatedStorage") :: any).Shared
+	local GroupAskRules = require(Shared.GroupAskRules)
+	local GuideRules = require(Shared.GuideRules)
+	local LiveFlags = require(Shared.LiveFlags)
+	local Remotes = require(Shared.Remotes)
+	local RecapRules = require(Shared.RecapRules)
+
+	local function state(over: { [string]: any }): any
+		local s: { [string]: any } =
+			{ played = 0, place = 0, claimed = false, declined = false, waiting = false }
+		for key, value in over do
+			s[key] = value
+		end
+		return s :: any
+	end
+	local function without(...: string): (string) -> boolean
+		local off = { ... }
+		return function(flag: string): boolean
+			return table.find(off, flag) == nil
+		end
+	end
+
+	describe("GroupAskRules", function()
+		it("ships behind a switch that starts off, with its remote listed", function()
+			expect(LiveFlags.OFF_BY_DEFAULT[GroupAskRules.FLAG]).to.equal(true)
+			expect(table.find(Remotes.ClientToServer, GroupAskRules.REMOTE)).to.be.ok()
+		end)
+
+		it("needs the gift and its verified join; the boost also needs the card's clock", function()
+			expect(GroupAskRules.on(without())).to.equal(true)
+			for _, flag in { "groupAsk", "giftStand", "pets", "groupVerify", "joinPromptCheck" } do
+				expect(GroupAskRules.on(without(flag))).to.equal(false)
+				expect(GroupAskRules.boosts(without(flag))).to.equal(false)
+			end
+			expect(GroupAskRules.boosts(without())).to.equal(true)
+			expect(GroupAskRules.boosts(without("checkinCard"))).to.equal(false)
+			expect(GroupAskRules.boosts(without("checkinPlus", "checkinBest"))).to.equal(false)
+		end)
+
+		it(
+			"is due from the tutorial's end or the first goal's claim, until a join or a no",
+			function()
+				expect(GroupAskRules.due(state({ played = 164, place = 1 }))).to.equal(false)
+				expect(GroupAskRules.due(state({ played = 165 }))).to.equal(true)
+				expect(GroupAskRules.due(state({ place = 2 }))).to.equal(true)
+				for _, stop in { "claimed", "declined", "waiting" } do
+					expect(GroupAskRules.due(state({ played = 9999, place = 9, [stop] = true }))).to.equal(
+						false
+					)
+				end
+			end
+		)
+
+		it("reads the guide's place in any of its lists", function()
+			expect(GroupAskRules.place(nil)).to.equal(0)
+			expect(GroupAskRules.place(GuideRules.PATH_BASE + 1)).to.equal(1)
+			expect(GroupAskRules.place(GuideRules.PATH_BASE + 2)).to.equal(2)
+			expect(GroupAskRules.place(GuideRules.VARIETY_BASE + 1)).to.equal(1)
+		end)
+
+		it("takes three reports and nothing else", function()
+			for _, good in { "shown", "join", "no" } do
+				expect(GroupAskRules.cleanReport(good)).to.equal(good)
+			end
+			for _, bad in { "joined", true, 1, {} } :: { any } do
+				expect(GroupAskRules.cleanReport(bad)).to.equal(nil)
+			end
+		end)
+
+		it(
+			"tells the server what the prompt said, and nothing after a tile's closed prompt",
+			function()
+				expect(GroupAskRules.afterPrompt("Joined", true)).to.equal("joined")
+				expect(GroupAskRules.afterPrompt("AlreadyMember", false)).to.equal("joined")
+				expect(GroupAskRules.afterPrompt("None", true)).to.equal(nil)
+				expect(GroupAskRules.afterPrompt("None", false)).to.equal(true)
+				expect(GroupAskRules.afterPrompt("JoinRequestPending", true)).to.equal(true)
+				expect(GroupAskRules.afterPrompt(nil, true)).to.equal(true)
+			end
+		)
+
+		it("looks past the minute Roblox's answer can be old, in order", function()
+			local last = 0
+			for _, at in GroupAskRules.LOOKS do
+				expect(at > last).to.equal(true)
+				last = at
+			end
+			expect(last > 60).to.equal(true)
+		end)
+
+		it("says everything a join paid in one line", function()
+			expect(GroupAskRules.paidText("a gift crate", 150, true)).to.equal(
+				"Thanks for joining! You got a gift crate, 150 coins and 2x wash coins for 15 minutes"
+			)
+			expect(GroupAskRules.paidText("a gift crate", 0, false)).to.equal(
+				"Thanks for joining! You got a gift crate"
+			)
+			expect(GroupAskRules.paidText(nil, 0, false)).to.equal("Thanks for joining us!")
+		end)
+
+		it("names the boost's recap row as the tile does", function()
+			local recap: any = { coins = 40, tip = 0, bonus = 0, total = 80 }
+			recap.lucky = 40
+			local function says(line: string?): boolean
+				for _, row in RecapRules.rows(recap, line) do
+					if row.key == "lucky" then
+						return row.say == (line or "Lucky Hour")
+					end
+				end
+				return false
+			end
+			expect(says(nil)).to.equal(true)
+			expect(says(GroupAskRules.BOOST_LINE)).to.equal(true)
+		end)
+	end)
+end

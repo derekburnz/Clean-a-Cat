@@ -136,7 +136,11 @@ Remotes.ClientToServer = {
 	"VerifyGroup", -- ()  switch groupVerify, one answered tap per 10 s (else GroupVerify "wait"): the server asks Roblox
 	-- whether the player is in the group; on a join, the stand's gift and 150 coins, each once per save (issue 1111)
 	-- (afterPrompt: true | nil) switch joinPromptCheck (issue 2602): true when sent after Roblox's join prompt closed;
-	-- that tap waits 3 s instead of 10 and the server reads the group afresh. The prompt's own answer is never sent
+	-- that tap waits 3 s instead of 10 and the server reads the group afresh. The prompt's own answer is never trusted
+	-- ("joined") switch groupAsk (issue 4507): as true, and the prompt said joined: when the server does not see it
+	-- yet it looks again for up to 95 s and at the next join, and pays only once it does
+	"ReportGroupAsk", -- (what: "shown" | "join" | "no")  1 a second; only while GroupAskDue is set: the group tile came
+	-- on screen or its Join was tapped (logged once a save), or its X was (saved, the tile never comes back)
 	-- Free Rewards rows on the gift card (FreeRewardService, behind freeRewards, giftStand and pets).
 	"ReportAsk", -- (id: string, answer: "yes" | "no" | "closed" | nil)  2 a second; an AskRules id the queue showed
 	-- (answer nil) or that was answered: logged as ask_shown / ask_answered, at most 60 a visit (AskReportService)
@@ -338,6 +342,8 @@ Remotes.ServerToClient = {
 	"CodeResult", -- (ok: boolean?, icon: string?, used: { { code, icon } }, why: string?)  the answer to RedeemCode: true
 	-- and the reward's picture, or false (wrong, ended, used and too fast look the same unless switch codeWhy, which
 	-- adds why: one of CodeRules.WHY); nil with the used list alone when the save loads. To that player only (codes)
+	"DecorCrateOpened", -- (piece: a DecorCrateRules piece id or "coins", pool: string)  the Decor Crate the player opened,
+	-- already paid, and the pieces it could give, ids joined by ",", for the roll (decorRoll, issue 4508)
 	"PetFused", -- (pet: { id, kind, star })  three pets fused into this one, a star higher (switch pets)
 	"Pets", -- (pets: { { id, kind, star, slot? } })  every pet the player owns, after each change (switch pets)
 	"CatStage", -- (catId: number, seq: number, stage: SpaRules.Stage, strokes: number, photoWaiting: boolean)  the server's view

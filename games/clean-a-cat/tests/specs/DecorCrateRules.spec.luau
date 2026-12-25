@@ -91,5 +91,57 @@ return function()
 			end
 			expect(seen > 0).to.equal(true)
 		end)
+
+		it("rolls only what the crate could give and lands on the prize (issue 4508)", function()
+			local RollRules = require(game:GetService("ReplicatedStorage").Shared.RollRules)
+			local rng = Random.new(4508)
+			local function random(): number
+				return rng:NextNumber()
+			end
+			for _, pool in
+				{
+					{ "FishTank", "RugSet", "Chandelier" },
+					{ "FishTank", "RugSet" },
+					{ "FishTank" },
+					{},
+				}
+			do
+				local won = pool[1] or DecorCrateRules.COINS
+				for _ = 1, 50 do
+					local strip = DecorCrateRules.strip(pool, won, random)
+					expect(#strip).to.equal(RollRules.CARDS)
+					expect(strip[RollRules.LAND]).to.equal(won)
+					for index, id in strip do
+						expect(id == won or table.find(pool, id) ~= nil).to.equal(true)
+						if #pool > 2 and index > 1 then
+							expect(id ~= strip[index - 1]).to.equal(true)
+						end
+					end
+				end
+			end
+		end)
+
+		it("shows the prize big, with its own picture (issue 4508)", function()
+			local ToastRules = require(game:GetService("ReplicatedStorage").Shared.ToastRules)
+			local ids: { string } = { DecorCrateRules.COINS }
+			for _, id in TownStallRules.DECOR_CRATE_POOL do
+				table.insert(ids, id)
+			end
+			for _, id in ids do
+				local text, icon = DecorCrateRules.prizeText(id), DecorCrateRules.face(id).icon
+				expect(DecorCrateRules.isPrize(id)).to.equal(true)
+				expect(ToastRules.popOf(text, "info")).to.be.ok()
+				local picture = ToastRules.pictureOf(text, icon, function(): boolean
+					return false
+				end)
+				expect(picture and picture.name).to.equal(icon)
+			end
+			expect(DecorCrateRules.prizeText("FishTank")).to.equal(
+				"Fish Tank is yours! In your spa now"
+			)
+			expect(DecorCrateRules.isPrize("CatHotel")).to.equal(false)
+			expect(DecorCrateRules.isPrize(nil)).to.equal(false)
+			expect(table.find(Remotes.ServerToClient, DecorCrateRules.OPENED)).to.be.ok()
+		end)
 	end)
 end
