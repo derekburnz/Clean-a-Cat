@@ -77,6 +77,31 @@ return function()
 			expect(AssetStashRules.isServerOnly("Moonstag")).to.equal(false)
 			expect(AssetStashRules.isServerOnly("CleanACat_Build_FrontGarden")).to.equal(false)
 		end)
+		it(
+			"never brings back the town's stands and their snow, but keeps the code stall (#4393)",
+			function()
+				for _, name in
+					{
+						"CleanACat_Prop_Leaderboards",
+						"CleanACat_Prop_LeaderboardsWide",
+						"CleanACat_Prop_LeaderboardsWideWinter",
+						"CleanACat_Prop_TravelStall",
+						"CleanACat_Prop_GroupStand",
+						"CleanACat_Prop_FreePetStand",
+						"CleanACat_Prop_FreePetSign",
+						"CleanACat_Prop_CodeStallWinter",
+					}
+				do
+					expect(AssetStashRules.groupOf(name)).to.equal(name)
+					expect(AssetStashRules.isServerOnly(name)).to.equal(true)
+					expect(AssetStashRules.isOn(name, switches({ "catStash" }))).to.equal(false)
+					expect(AssetStashRules.isOn(name, switches({ "catStash", "stashMore" }))).to.equal(
+						true
+					)
+				end
+				expect(AssetStashRules.groupOf("CleanACat_Prop_CodeStall")).to.equal(nil)
+			end
+		)
 		it("keeps what a client clones in Assets: the rooms and doors of a build scene", function()
 			for _, name in
 				{ "CleanACat_Area_VipRoom", "CleanACat_Area_HotelPlay", "CleanACat_Area_WashRoom" }
