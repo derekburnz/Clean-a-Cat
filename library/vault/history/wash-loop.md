@@ -16,6 +16,7 @@ The calls are in [preferences/wash-loop.md](../preferences/wash-loop.md). This p
 | Goals ask for little and point only at what the player can do now | 2026-12-22 | 4024 | "for open 3 crates make it 1 crate (3 seems a bit much if they already used all) and dont point at pets men with an arrow for this goal unless they actually have the crates" |
 | No goal asks for a special visitor | 2026-12-24 | 4280 | "remove the wash a special visitors cat goal" |
 | No muddy cat goal, and an arrow is never on an empty spot | 2026-12-24 | 4291, 4292 | "remove wash 2 muddy cats goal not needed and it just points blanky to no cat" |
+| No "Open 1 crate" main quest | 2026-12-25 | 4592 | "remove the open one crate main quest. It just doesn't work well" |
 | Early goals mix it up | 2026-12-24 | 4293 | "put the use bubble shampoo goal earlier too many reptitive builds first, and make them buy something from the supplies section first" |
 | A muddy cat goal counts any cat that looks muddy | 2026-12-24; 2026-12-22 | 4009 | "wash 2 muddy cats goal doesn't work stuck on 1/2" |
 | In the scrub the cat turns the moment no mud the player can see is left in front | 2026-12-21; 2026-12-22 | 3788, 4019 | "cat not always turning even tho done all dirt on front side" / "sometimes zero dirt left on front but is on back but doesnt turn" |
