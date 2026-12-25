@@ -6,6 +6,7 @@ The one list of posts, reels and videos Derek sends (since 2026-12-23, issue 406
 
 | Link | Read | Notes |
 |---|---|---|
+| [DhXvWvvBpy9](https://www.instagram.com/reel/DhXvWvvBpy9/) hyperworkai, the same twelve tips again, plus retiring old switches | 2026-12-25 | [notes](2026-12-25/hyperworkai-boris-cherny-setup-notes.md) |
 | [DeOWWyHCofX](https://www.instagram.com/reel/DeOWWyHCofX/) artofthepossible.ai, agents that check their own work | 2026-12-25 | [notes](2026-12-25/artofthepossible-verification-notes.md) |
 | [Dg6JCnTiw3O](https://www.instagram.com/reel/Dg6JCnTiw3O/) cristiancruz, one map file, tested | 2026-12-25 | [notes](2026-12-25/cristiancruz-feature-map-notes.md) |
 | [Dgvvi5Txj8U](https://www.instagram.com/reel/Dgvvi5Txj8U/) jens.heitmann, four repos | 2026-12-25 | [notes](2026-12-25/jensheitmann-four-repos-notes.md) |
