@@ -1,0 +1,22 @@
+# PR 3013 pet accessory pictures, group owned, upload run 49064649550 (Review-QA)
+OutfitBandana 120469347870920
+OutfitBellCollar 98664805918765
+OutfitExplorerPack 133383577619822
+OutfitFairyWings 129223228902995
+OutfitHeartShades 117071586529988
+OutfitRoundSpecs 85012908396707
+OutfitSnowGoggles 125267341635660
+PackAdventure 74061510652829
+PackDreamy 116668347525283
+# OutfitCozyCape: failed the image gate (reads as a flag), redraw needed
+OutfitCozyCape 97178023636134  # round 3, run 49066514271
+# PR 3020 pattern look tiles, group owned, upload run 49070803710 (Review-QA)
+ThemeCandyStripes 123833932128850
+ThemeDiamonds 75586565597558
+ThemePicnicPlaid 104528492785580
+ThemePawPrints 82207800602575
+Portrait_Toffee 105587865658502 run 49118649983 (no candy, 3040)
+Portrait_Toffee_Dirty1 73152530059169 run 49118649983
+Portrait_Toffee_Dirty2 96124310373698 run 49118649983
+Portrait_Toffee_Dirty3 102026048717886 run 49118649983
+Portrait_Toffee_Dirty4 122631195345122 run 49118649983
