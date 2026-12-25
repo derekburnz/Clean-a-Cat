@@ -1,0 +1,1 @@
+- Decor Crates in the Pets window's crates row (switch `decorRow`, issue 4523): `src/shared/DecorCrateRules.luau` (withRow), `src/client/Controllers/CrateController.luau` (draw), tests `tests/specs/DecorCrateRules.spec.luau`, gate scene `tools/cloudcheck/uigate-scenes/DecorRow.luau`

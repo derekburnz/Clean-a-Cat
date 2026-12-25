@@ -837,6 +837,21 @@ function BuildRules.canStart(
 	return true, nil
 end
 
+-- Whether `id` may be built at once for a spa with `stations`, coins and running builds aside: not built yet, and what
+-- canStart asks before it in place. (decorAny, issue 4522) `anyOrder` true leaves that last part out.
+function BuildRules.canGive(
+	stations: { [string]: boolean },
+	id: string,
+	isOn: IsOn?,
+	anyOrder: boolean?
+): boolean
+	if anyOrder then
+		return BuildRules.item(id, isOn) ~= nil and stations[id] ~= true
+	end
+	local free: State = { coins = math.huge, stations = stations, builds = {} }
+	return (BuildRules.canStart(free, id, isOn, 2))
+end
+
 -- Starts `id` at `now` when canStart allows it: takes the price and sets the slot's end time. Returns the
 -- coins spent (0 when refused).
 function BuildRules.start(

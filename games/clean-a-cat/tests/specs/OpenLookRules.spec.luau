@@ -33,7 +33,8 @@ return function()
 
 		it("keeps the player's own tilt, but never the sky or the floor alone", function()
 			local function tilt(degrees: number): number
-				local was = Vector3.new(0, -math.sin(math.rad(degrees)), math.cos(math.rad(degrees)))
+				local was =
+					Vector3.new(0, -math.sin(math.rad(degrees)), math.cos(math.rad(degrees)))
 				return -math.deg(math.asin(OpenLookRules.look(-Vector3.zAxis, was).Y))
 			end
 			expect(tilt(15)).to.be.near(15, 0.01)

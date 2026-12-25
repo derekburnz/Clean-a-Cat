@@ -146,10 +146,13 @@ return function()
 				end
 			end
 		)
-		it("counts the seconds to the end, for one more look at an open game (issue 4389)", function()
-			expect(SaleRules.untilEnd(SaleRules.ENDS_AT - 90)).to.equal(90)
-			expect(SaleRules.untilEnd(SaleRules.ENDS_AT)).to.equal(nil)
-			expect(SaleRules.untilEnd(SaleRules.ENDS_AT + 86400)).to.equal(nil)
-		end)
+		it(
+			"counts the seconds to the end, for one more look at an open game (issue 4389)",
+			function()
+				expect(SaleRules.untilEnd(SaleRules.ENDS_AT - 90)).to.equal(90)
+				expect(SaleRules.untilEnd(SaleRules.ENDS_AT)).to.equal(nil)
+				expect(SaleRules.untilEnd(SaleRules.ENDS_AT + 86400)).to.equal(nil)
+			end
+		)
 	end)
 end

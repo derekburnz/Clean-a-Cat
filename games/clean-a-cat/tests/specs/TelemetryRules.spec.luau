@@ -498,18 +498,23 @@ return function()
 				expect(boxed.visitor_cat_washed).to.equal(true)
 			end)
 
-			it("keeps an early gift or pet from marking the first wash as done (issue 4359)", function()
-				-- "Open the spa!" tapped, the daily gift and a free pet taken, no cat washed yet
-				local facts = { suds_named = true, checkin_claimed = true, crate_opened = true }
-				expect(TelemetryRules.v3Due(14, facts)).to.deepEqual({})
-				expect(TelemetryRules.v3Due(14, facts, "customer_at_door", false)).to.deepEqual({ 15 })
-				expect(TelemetryRules.v3Due(17, facts, "scrubbed", false)).to.deepEqual({ 18 })
-				-- the first wash paid: they count at once
-				facts.first_coins = true
-				local due = TelemetryRules.v3Due(23, facts)
-				expect(due[1]).to.equal(24)
-				expect(due[#due]).to.equal(TelemetryRules.v3StepNumber("crate_opened"))
-			end)
+			it(
+				"keeps an early gift or pet from marking the first wash as done (issue 4359)",
+				function()
+					-- "Open the spa!" tapped, the daily gift and a free pet taken, no cat washed yet
+					local facts = { suds_named = true, checkin_claimed = true, crate_opened = true }
+					expect(TelemetryRules.v3Due(14, facts)).to.deepEqual({})
+					expect(TelemetryRules.v3Due(14, facts, "customer_at_door", false)).to.deepEqual({
+						15,
+					})
+					expect(TelemetryRules.v3Due(17, facts, "scrubbed", false)).to.deepEqual({ 18 })
+					-- the first wash paid: they count at once
+					facts.first_coins = true
+					local due = TelemetryRules.v3Due(23, facts)
+					expect(due[1]).to.equal(24)
+					expect(due[#due]).to.equal(TelemetryRules.v3StepNumber("crate_opened"))
+				end
+			)
 
 			it("names the last onboarding_v3 step reached", function()
 				local step, name = TelemetryRules.lastStepV3({})

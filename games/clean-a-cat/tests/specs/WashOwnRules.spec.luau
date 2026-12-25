@@ -37,7 +37,8 @@ return function()
 		end)
 
 		it("brushes with the tool owned as the cat goes into the tub", function()
-			local isOn = flags({ "washPace", "starterSlow", "brushQuick", "proBrush", "toolLevels" })
+			local isOn =
+				flags({ "washPace", "starterSlow", "brushQuick", "proBrush", "toolLevels" })
 			local cat = SpaRules.newCat(1, 0)
 			expect(WashOwnRules.strokes(cat, owns({}), isOn)).to.equal(6)
 			expect(WashOwnRules.strokes(cat, owns({ "ProBrush" }), isOn)).to.equal(4)
@@ -47,7 +48,8 @@ return function()
 		end)
 
 		it("keeps the kitten's and the tutorial customers' brushing as it was", function()
-			local isOn = flags({ "washPace", "starterSlow", "brushQuick", "proBrush", "toolLevels" })
+			local isOn =
+				flags({ "washPace", "starterSlow", "brushQuick", "proBrush", "toolLevels" })
 			local kitten = SpaRules.newCat(1, 0)
 			kitten.mascot = true
 			expect(WashOwnRules.strokes(kitten, owns({ "ProBrush" }), isOn)).to.equal(5)
