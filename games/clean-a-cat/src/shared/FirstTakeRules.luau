@@ -23,7 +23,11 @@ export type Box = { min: Vector2, max: Vector2 }
 
 -- Whether the arrow may show at all: the switch on, a cat waiting (`waiting`), and a save read (`saved`: the tasks it
 -- has met, nil until then) that never took one.
-function FirstTakeRules.wanted(on: boolean, waiting: boolean, saved: { [string]: boolean }?): boolean
+function FirstTakeRules.wanted(
+	on: boolean,
+	waiting: boolean,
+	saved: { [string]: boolean }?
+): boolean
 	return on and waiting and saved ~= nil and saved[FirstTakeRules.TASK] ~= true
 end
 

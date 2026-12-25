@@ -32,7 +32,16 @@ local function start()
 	h.UIShim.setProjecting(true)
 	h.hud(true)
 	for _, name in
-		{ "washShowHow", "stepHint", "firstPointer", "hintOnCat", "showHand", "pawSmall", "hintClear", "arrowClear" }
+		{
+			"washShowHow",
+			"stepHint",
+			"firstPointer",
+			"hintOnCat",
+			"showHand",
+			"pawSmall",
+			"hintClear",
+			"arrowClear",
+		}
 	do
 		h.flag(name, true)
 	end

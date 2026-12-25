@@ -40,7 +40,9 @@ return function()
 			local arrow = Rules.arrowBox(tip, 80)
 			expect(arrow.max.Y < tip.Y).to.equal(true)
 			for t = 0, 2, 0.05 do
-				expect(arrow.max.Y - Rules.lift(t, 80, false) - 80 >= arrow.min.Y - 0.01).to.equal(true)
+				expect(arrow.max.Y - Rules.lift(t, 80, false) - 80 >= arrow.min.Y - 0.01).to.equal(
+					true
+				)
 			end
 			expect(Rules.lift(0.3, 80, true)).to.equal(0)
 			local over, right, left = table.unpack(Rules.wordBoxes(arrow, words))
