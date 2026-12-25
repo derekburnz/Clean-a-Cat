@@ -6,8 +6,8 @@ The working library of the game repo `derekburnz/Clean-a-Cat`: what a thread rea
 
 | Folder | Holds |
 |---|---|
-| `_shared/` | what every thread may need: `rules.md`, `skills.md`, `tools.md`, `code-map.md`, `owner.md`, `ids-and-secrets.md`, `media.md` (videos and big pictures on the release), `choices.md` (set up this way on purpose), `moved.md` (where a moved or deleted page went) |
-| `vault/` | Derek's preferences and the recurring issues with their checks ([home](vault/README.md)) |
+| `_shared/` | what every thread may need: `rules.md`, `folders.md` (what is where, and which area owns it), `skills.md`, `tools.md`, `code-map.md`, `owner.md`, `ids-and-secrets.md`, `media.md` (videos and big pictures on the release), `choices.md` (set up this way on purpose), `moved.md` (where a moved or deleted page went) |
+| `vault/` | Derek's preferences and the recurring issues with their checks ([home](vault/README.md)); `history/` has his exact words behind a rule |
 | `areas/<area>/` | `CONTEXT.md` (the contract for that kind of work), `traps/` by kind of work where the area has them, its tools and references, `past-work/` for dated one-offs a page still links |
 | `coordinator/` | the coordinator guide, new project setup, notes on other games |
 | `_templates/` | the task brief, the issue body, the lasting thread status file, the `CONTEXT.md` shape |

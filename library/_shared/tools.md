@@ -10,9 +10,9 @@ Paths: `tools/` means `games/clean-a-cat/tools/`, `wf` means `.github/workflows/
 |---|---|---|
 | `tools/claim.sh` | Before any work on an issue | `rules.md` section 2 |
 | `tools/prepush.sh` | Before every push (`--screens` for UI, effects, customer motion; `--full` for nightly and live) | `CLAUDE.md`, `rules.md` section 4 |
-| `tools/newbranch.sh` | Starting again on your branch after your PR merged | `CLAUDE.md` Known traps |
+| `tools/newbranch.sh` | Starting again on your branch after your PR merged | `CLAUDE.md` Commands |
 | `games/clean-a-cat/check.sh`, `check.ps1` | The gate with the pinned Rokit tools (prepush runs it) | `CLAUDE.md` rule 6 |
-| `tools/githooks/pre-push`, `.claude/hooks/hard-rules.sh` | Nothing to run: they refuse force pushes, pushes to main and other hard rule breaks | `CLAUDE.md` Known traps |
+| `tools/githooks/pre-push`, `.claude/hooks/hard-rules.sh` | Nothing to run: they refuse force pushes, pushes to main and other hard rule breaks | `CLAUDE.md` Never |
 | `library/_tools/links.py`, `skills.py`, `tools.py` | A library change: links resolve, every skill and every tool is routed (prepush runs all three) | `library/CLAUDE.md` |
 | `library/_tools/readcost.py`, `library/_tools/paths.py` | The tidy pass, or after moving or deleting library files: what a fresh thread reads per area in KB, and backticked repo paths in the guides that no longer exist (report only; read a hit before changing it) | their headers, `docs/reviews/2026-12-23-icm-architect.md` |
 | `library/_tools/vault.py` | The check lines for your area (`checks <area>`), which vault checks fit an issue; Review-QA's nightly vault update | `library/vault/README.md` |

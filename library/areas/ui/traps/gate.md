@@ -1,12 +1,28 @@
 # UI traps: the UI gate and its scenes
 
-Read when you add or change a gate scene, or a gate finding does not match the real game. Split out of `library/areas/ui/CONTEXT.md` (issue 4073) so a thread reads only the traps for its kind of work. A new trap goes on the page it fits, one line, only if a thread would trip on it again.
+Read when you add or change a gate scene, or when a gate finding does not match the real game. Add a new trap on the page it fits, and only if a thread would trip on it again.
 
-- **A notch phone held sideways** (gate size `notchphone`, issue 2275) keeps 47 px at each side out of the safe area, and Roblox cuts off anything a ScreenGui draws there. Size a window from its layer's `AbsoluteSize.X`, not `camera.ViewportSize.X`; a full screen cover (fade, wipe, dim) gets `ScreenInsets = None` so it leaves no bar at the sides, and holds no button near its edges.
-- **The dev-state gate** builds with every dev switch on, which normal CI does not; a new HUD button can overflow only there.
-- **The cloud gate draws text a little smaller than a real phone** (Studio at 667 x 375, issue 2483: tab words about 15% wider, rows a few px taller), so a window that fits by 2 px in the gate ran off the bottom in Studio. Leave real room, and measure words with about 1.2 on top before deciding they fit. The gate's `cardfit` check fails a card past the bottom; switch `windowRoom` trims the list of one that still is.
-- **The cloud gate cannot load asset images,** so a real picture renders blank; do not "fix" a blank that is a real id.
-- **The gate's phone is 844 px wide; Studio's iPhone 14 game view is 749 x 388 and a Galaxy A06's 705 x 338.** A piece placed beside a card can fit at 844 and have no room on the device (issue 3212: the recap's waiting cat faces beside the wide card). Run such a scene at `a06dev` and `smallphonedev` too, and make it fail when the piece is missing, not only when it overlaps.
-- **A scene file hands its window back as it found it** (issue 3895): every gate scene shares one client. A file that opens a window under `windowFit` and `tabFrame` leaves the card with the frame height it was given (`Window.fit` keeps the card's Y offset when the switches go back off) and its lists scrolled; the next file's scene of that window, without those switches, drew the card too tall and shrank (PetTileClear at ipadmini failed `tap` only after the fuse scenes, never alone). In `close`: card `Size` Y offset 0, each list's `CanvasPosition` zero, `Window.forget()` (`tidy` in `uigate-scenes/PetRows.luau`). To find such a leak: run the two scenes as a pair, then halve the first file's switch list.
-- **A moment shorter than 2.5 s is gone when the gate looks** (issue 3886): the gate takes its picture and runs its own checks 2.5 s after a scene's code ends (1.5 s to settle, then the 1 s jitter watch). Hand the trigger to the clock with `task.delay` so the moment is mid-way at that time, and check its pieces in a second `task.delay` just before (scene file `FuseCheer.luau`, `fuseAt`); an error in a delayed thread is counted like any other. A see-through sheet over a window's lists fails `coverpic` (the pictures under it count as seen) and its words run into the list's: make the sheet whole, in the window's own colour, and put the moment's words INSIDE the sheet (its children), since the gate lets a word lie on a picture only when an opaque parent of the word covers it; a sheet beside the words passed at 16 sizes and failed at two tablets by where the list happened to stand.
-- **Suds's like card stands at the bottom of a phone only while the goal card is up** (issue 4110): under dev's switches (calmCards, likeOneX) it sits at the top right under the goal card, and falls back to the bottom middle when that would end too low. A scene of the like card with no goal card (`setGuide`) draws it at the top right at every dev size and passed while the live game had it under the Teleport Spa button. Set the guide as `uigate-scenes/SpaClearCard.luau` does.
+**The gate is not a real device**
+- **It draws text smaller.** In Studio at 667 x 375 tab words are about 15% wider and rows a few px taller (issue 2483). Measure words with about 1.2 on top before you decide they fit. The check `cardfit` fails a card past the bottom; switch `windowRoom` trims the list of one that still is.
+- **It cannot load asset images,** so a real picture draws blank. Do not "fix" a blank that is a real id.
+- **Its phone is 844 px wide.** Studio's iPhone 14 view is 749 x 388 and a Galaxy A06's is 705 x 338, so a piece placed beside a card can have no room there (issue 3212). Run such a scene at `a06dev` and `smallphonedev` too, and make it fail when the piece is missing, not only when it overlaps.
+- **The dev-state gate has every dev switch on.** Normal CI does not, so a new HUD button can overflow only there.
+
+**A notch phone held sideways** (gate size `notchphone`, issue 2275)
+- It keeps 47 px at each side out of the safe area, and Roblox cuts off what a ScreenGui draws there.
+- Size a window from its layer's `AbsoluteSize.X`, not `camera.ViewportSize.X`.
+- A full screen cover (fade, wipe, dim) gets `ScreenInsets = None`, so it leaves no bar at the sides, and holds no button near its edges.
+
+**A scene hands its window back as it found it** (issue 3895)
+- Every gate scene shares one client. A window opened under `windowFit` and `tabFrame` keeps its frame height and scroll, and the next file's scene then draws it too tall.
+- In `close`: set the card's `Size` Y offset to 0 and each list's `CanvasPosition` to zero, then call `Window.forget()`. Copy `tidy` in `uigate-scenes/PetRows.luau`.
+- To find such a leak, run the two scenes as a pair, then halve the first file's switch list.
+
+**A moment shorter than 2.5 s is gone when the gate looks** (issue 3886)
+- The gate looks 2.5 s after a scene's code ends. Start the moment with `task.delay` so it is half way then, and check its pieces in a second `task.delay` just before. Copy `fuseAt` in `FuseCheer.luau`. An error in a delayed thread is counted like any other.
+- A see-through sheet over a window's lists fails `coverpic`. Make the sheet solid, in the window's own colour.
+- Put the moment's words inside the sheet, as its children. Why: the gate lets a word lie on a picture only when an opaque parent of the word covers the picture. Words beside the sheet passed at 16 sizes and failed on two tablets.
+
+**A scene of Suds's like card sets the goal card first** (issue 4110)
+- Under dev's switches (`calmCards`, `likeOneX`) the like card stands under the goal card at the top right, and at the bottom middle when that would end too low.
+- With no goal card (`setGuide`) the scene passed while the live game had the card under the Teleport Spa button. Set the guide as `uigate-scenes/SpaClearCard.luau` does.
