@@ -271,6 +271,9 @@ tests_two() {
 	# (issue 4241) every controller started, nothing tapped, four minutes passed: no window opens by itself (about 2 minutes)
 	echo "== join check"
 	node joincheck.mjs
+	# (issue 4542) the game's own start, counted: no frame of a join does so much that a slow phone stands still (about 45 seconds)
+	echo "== freeze check"
+	node freezecheck.mjs
 	# (issue 4457) the whole server played at random against sums of its own (about a minute)
 	echo "== play check"
 	node playcheck.mjs
@@ -347,6 +350,7 @@ node ringcheck.mjs --selftest
 node stashcheck.mjs --hours 3
 node stashcheck.mjs --selftest
 node joincheck.mjs --selftest
+node freezecheck.mjs --selftest
 node playcheck.mjs --full
 node playcheck.mjs --selftest
 node scenecheck.mjs --selftest
