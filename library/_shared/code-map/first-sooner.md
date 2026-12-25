@@ -1,0 +1,1 @@
+- First customer in sooner after Suds (firstSooner, issue 4576): `shared/WalkRules.luau` (`NEAR_FLAG`, `startsNear`), `server/Services/FigureService.luau` (`startsNear`, `walkInStart`'s `near`); spec `tests/specs/WalkRules.spec.luau`, the `first` play in `tools/cloudcheck/playcheck.luau`.
