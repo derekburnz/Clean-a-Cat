@@ -41,7 +41,7 @@ local SIZES = {
 		was = 30,
 		card = 190,
 		shape = 1.5, -- a card's picture: its width over its height (they are drawn at 1.5 and cropped)
-		beside = false, -- the level stands beside the name, not under it
+		beside = false, -- the level stands beside the name, not under it, where every name has the room
 		name = 20,
 		level = 17,
 		note = 18,
@@ -92,6 +92,7 @@ local BACK = Color3.fromHex("FFE9B0") -- behind a picture while it loads
 local BUY_TOP, BUY_BOTTOM = Color3.fromHex("7BE85A"), Color3.fromHex("3DBF3F")
 local OPEN_TOP, OPEN_BOTTOM = Color3.fromHex("FFFFFF"), Color3.fromHex("FFE7EF")
 local SALE_RED = Color3.fromHex("E83A3A")
+local LEVEL_SHARE = 0.36 -- of a card's words, the level's part where it stands beside the name
 local SLACK = 1.15 -- a phone draws words a little wider than they are measured
 
 export type Pitch = {
@@ -372,7 +373,7 @@ local function rewardCard(
 	picture(card, box)
 	local under = 5 + box.Size.Y.Offset + 2
 	local room = width - 16
-	local levelW = if s.beside then math.floor(room * 0.36) else room
+	local levelW = if s.beside then math.floor(room * LEVEL_SHARE) else room
 	local name =
 		words("Name", tile, card.words, s.name, if s.beside then room - levelW - 4 else room)
 	name.Position = UDim2.fromOffset(8, under)
@@ -390,6 +391,19 @@ local function rewardCard(
 		level.Position = UDim2.fromOffset(8, under + name.Size.Y.Offset - 2)
 	end
 	tile.Size = UDim2.fromOffset(width, height)
+end
+
+-- Every card's name can stand beside its level in a card `width` wide without shrinking by more than a tenth.
+local function besideFits(cards: { PassPitchRules.Card }, width: number, s: Sizes): boolean
+	local room = (width - 16) * (1 - LEVEL_SHARE) - 4
+	for _, card in cards do
+		local wide =
+			TextService:GetTextSize(card.words, s.name, Kit.FONT, Vector2.new(10000, 1000)).X
+		if wide * SLACK * 0.9 > room then
+			return false
+		end
+	end
+	return true
 end
 
 local function cardHeight(width: number, s: Sizes): number
@@ -488,6 +502,10 @@ function PassPitch.draw(page: ScrollingFrame, given: Pitch): boolean
 	local gap = PassPitchRules.GAP
 	local across = PassPitchRules.columns(pitch.width, s.card)
 	local cardW = math.floor((pitch.width - (across - 1) * gap) / across)
+	if s.beside and not besideFits(cards, cardW, s) then
+		s = table.clone(s)
+		s.beside = false
+	end
 	local cardH = cardHeight(cardW, s)
 	local rows = math.ceil(#cards / across)
 	for row = 1, rows do

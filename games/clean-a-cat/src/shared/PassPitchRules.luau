@@ -20,7 +20,7 @@ PassPitchRules.FLAG = "passPitch"
 -- The picture of each paid look and pet, by its reward's item. "" until it is uploaded: its card then shows the reward's
 -- icon, as a new season's reward with no picture yet does.
 PassPitchRules.PICS = table.freeze({
-	ReindeerAntlers = "",
+	ReindeerAntlers = "", -- stays empty: small, its two knobbed rods fail the image gate, so its icon shows
 	SnowflakeCollar = "",
 	StringLights = "",
 	SnowyRoof = "",
