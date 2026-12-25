@@ -32,6 +32,7 @@ local HireLeadRules = require(Shared:WaitForChild("HireLeadRules"))
 local JoinQuiet = require(Shared:WaitForChild("JoinQuiet"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local MudGoalRules = require(Shared:WaitForChild("MudGoalRules"))
+local QuestArrowRules = require(Shared:WaitForChild("QuestArrowRules"))
 local QueueViewRules = require(Shared:WaitForChild("QueueViewRules"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
 local ShampooGoalRules = require(Shared:WaitForChild("ShampooGoalRules"))
@@ -601,6 +602,17 @@ end
 -- (switch goRealCat, issue 4292) While Go's arrow leads to a cat it stays on one that is there: it moves on when a
 -- helper takes that cat, goes with none left, and comes when the next one sits down.
 local function lineCheck()
+	-- (questArrow, issue 4584) the quest moved on, waits for Claim or needs no cat any more: the cat arrow goes now
+	if
+		(line.phase == GoTubRules.CAT or line.untilAt ~= nil)
+		and not QuestArrowRules.goMayPoint(attribute, LiveFlags.isOn)
+	then
+		line.untilAt = nil
+		if line.phase == GoTubRules.CAT then
+			lineEnd()
+		end
+		return
+	end
 	local untilAt = line.untilAt
 	if untilAt == nil then
 		return
@@ -681,6 +693,11 @@ function go(id: string?)
 		return
 	end
 	if window and UI.openIfShown(window) then
+		return
+	end
+	-- (questArrow, issue 4584) a quest with no cat in it never falls back to an arrow at the next cat
+	if where.spot == LINE_SPOT and not QuestArrowRules.goMayPoint(attribute, LiveFlags.isOn) then
+		lineEnd()
 		return
 	end
 	if where.spot == LINE_SPOT and LiveFlags.isOn(GoTubRules.FLAG) then
