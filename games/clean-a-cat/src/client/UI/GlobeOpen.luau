@@ -291,6 +291,7 @@ local function statusPill(
 	local label = if item.new
 		then inked("Words", pill, text, size)
 		else words("Words", pill, text, size, ICE_INK)
+	Kit.keepSmall(label, size) -- (bigTextTrue, issue 4512) the pill's height is set
 	label.AutomaticSize = Enum.AutomaticSize.XY
 	label.LayoutOrder = 2
 	return pill
@@ -485,6 +486,7 @@ local function summaryView(stage: Frame, items: { GlobeOpenRules.Item }): Frame
 			local rim = Kit.stroke(badge, 2)
 			rim.Color = BERRY
 			local label = inked("Words", badge, "New!", 20)
+			Kit.keepSmall(label, 20) -- (bigTextTrue, issue 4512) the badge's height is set
 			label.AnchorPoint = Vector2.new(0.5, 0.5)
 			label.Position = UDim2.fromScale(0.5, 0.5)
 		else

@@ -106,6 +106,7 @@ local function redraw()
 		piece.box.Size = UDim2.fromOffset(across / #p.pieces, s.picture + WORDS + 3)
 		piece.picture.Size = UDim2.fromOffset(s.picture, s.picture)
 		piece.word.Size = UDim2.new(1, 0, 0, WORDS + 3)
+		Kit.keepSmall(piece.word, WORDS) -- (bigTextTrue, issue 4512) the two stand side by side
 	end
 	y += s.picture + WORDS + 3 + 6
 	p.join.Position = UDim2.fromOffset(PAD, y)

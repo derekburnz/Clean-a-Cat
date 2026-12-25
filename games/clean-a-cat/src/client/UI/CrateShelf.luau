@@ -388,6 +388,9 @@ local function drawCard(
 	local count = outlined("Words", pill)
 	count.Size = UDim2.fromScale(1, 1)
 	count.TextSize = pillText
+	if not s.countGrows then
+		Kit.keepSmall(count, math.min(s.text, s.cardBand - 10)) -- (bigTextTrue, issue 4512) as pillSize counts it
+	end
 	count.Text = says
 	count.ZIndex = 4
 	band:SetAttribute("Says", says)
