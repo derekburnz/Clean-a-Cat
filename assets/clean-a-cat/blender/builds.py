@@ -740,6 +740,8 @@ def _parasol(d, x, y, z0, z1, top, canopy, r=2.1):
     canopy's colour and cream, and a gold finial."""
     d.cyl_base((x, y, z0), 0.06, top - z0 - 0.05, "offwhite", segments=6, bevel=False)
     d.cyl_base((x, y, z1), r, top - z1, canopy, segments=12, bevel=False, radius2=0.12)
+    # its rim, out to the valance: in Roblox the cone is stacked discs, whose lowest stops 0.16 short of it (#4395)
+    d.cyl_base((x, y, z1 - 0.06), r - 0.06, 0.12, canopy, segments=12, bevel=False)
     d.sphere((x, y, top + 0.06), 0.12, "gold_mid", segments=8, rings=5)
     n = 12
     for i in range(n):
