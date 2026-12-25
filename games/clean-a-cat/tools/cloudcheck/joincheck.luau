@@ -58,9 +58,9 @@ character.PrimaryPart = root
 character.Parent = Workspace
 player.Character = character
 
--- fifteen minutes before the launch sale ends: the two watches below take nine
+-- ten minutes before the launch sale ends: the two watches below take eight
 local SaleRules = need("ReplicatedStorage.Shared.SaleRules")
-UIShim.setDate(SaleRules.ENDS_AT - 900)
+UIShim.setDate(SaleRules.ENDS_AT - 600)
 
 -- every controller, loaded, Init then Start, as Main.client does. One that cannot load in the cloud's stand-in for
 -- Roblox is noted and left out: the check then says how many it started.
@@ -201,7 +201,7 @@ if not SELFTEST then
 	if count(words("Shop"), "% off") == 0 then
 		out("FAIL sale:before:Shop shows no sale tag while the sale runs, so this look sees nothing")
 	end
-	UIShim.advance(SaleRules.ENDS_AT - os.time() + 5, 5)
+	UIShim.advance(SaleRules.ENDS_AT - os.time() + 5, 10)
 	out("CHECK sale:after")
 	local tags = count(words("Shop"), "% off")
 	if tags > 0 then
