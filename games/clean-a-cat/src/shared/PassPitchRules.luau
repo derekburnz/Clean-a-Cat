@@ -1,0 +1,145 @@
+--!strict
+-- PassPitchRules (switch passPitch, issue 4616): what the Shop's CatPass tab sells, from the CatPass's own paid track
+-- (CatPassRules.rewards), so the page never promises a thing the pass does not give.
+--   cards(rewards)          the paid rewards a player can see on a cat or in the spa, by level, each with its picture
+--   extras(rewards)         the rest added up: coins and Finish nows
+--   ready(state)            how many paid rewards a buyer gets at once: every level already reached (CatPassRules.buy)
+--   columns(width, least)   how many cards stand side by side
+--   sale(...)               the true regular price to cross out and its tag, or nil: SaleRules decides, so a price is
+--                           crossed out only while Roblox really sells the pass for less than its regular price
+-- The pictures are drawn from the game's own models (assets/clean-a-cat/blender/pass_previews.py). Their ids live here
+-- and not in UI/HUD/Icons: every Icons picture is fetched as a player joins, and these are only for a player who looks
+-- at the Shop. Pure, so tests/specs/PassPitchRules.spec.luau covers it.
+local CatPassRules = require(script.Parent:WaitForChild("CatPassRules"))
+local SaleRules = require(script.Parent:WaitForChild("SaleRules"))
+
+local PassPitchRules = {}
+
+PassPitchRules.FLAG = "passPitch"
+
+-- The picture of each paid look and pet, by its reward's item. "" until it is uploaded: its card then shows the reward's
+-- icon, as a new season's reward with no picture yet does.
+PassPitchRules.PICS = table.freeze({
+	ReindeerAntlers = "", -- stays empty: small, its two knobbed rods fail the image gate, so its icon shows
+	SnowflakeCollar = "",
+	StringLights = "",
+	SnowyRoof = "",
+	LitTree = "",
+	FlowerCrown = "",
+	Scarf = "",
+	TopHat = "",
+	Peach = "",
+	Lilac = "",
+	Pompom = "",
+}) :: { [string]: string }
+
+local SHOWN = table.freeze({ outfit = true, theme = true, pet = true }) :: { [string]: boolean }
+
+export type Card = {
+	item: string,
+	kind: string, -- "outfit", "theme" or "pet"
+	words: string, -- "Reindeer antlers"
+	level: number,
+	icon: string, -- the UI Icons key under the picture while it loads
+	picture: string, -- the picture's id, "" for none
+}
+
+function PassPitchRules.cards(rewards: { CatPassRules.Reward }): { Card }
+	local out: { Card } = {}
+	for level, first in rewards do
+		local reward: CatPassRules.Reward? = first
+		while reward do
+			local item = reward.item
+			if item and SHOWN[reward.kind] then
+				table.insert(out, {
+					item = item,
+					kind = reward.kind,
+					words = reward.text,
+					level = level,
+					icon = reward.icon,
+					picture = PassPitchRules.PICS[item] or "",
+				})
+			end
+			reward = reward.also
+		end
+	end
+	return out
+end
+
+-- The card that stands beside the price: the highest level one of `kind`, else the last of them all.
+function PassPitchRules.star(cards: { Card }, kind: string): Card
+	for index = #cards, 1, -1 do
+		if cards[index].kind == kind then
+			return cards[index]
+		end
+	end
+	return cards[#cards]
+end
+
+export type Extras = { coins: number, finishes: number }
+
+function PassPitchRules.extras(rewards: { CatPassRules.Reward }): Extras
+	local out = { coins = 0, finishes = 0 }
+	for _, reward in rewards do
+		if reward.kind == "coins" then
+			out.coins += reward.coins or 0
+		elseif reward.kind == "credit" then
+			out.finishes += reward.count or 1
+		end
+	end
+	return out
+end
+
+-- 114000 as "114,000".
+function PassPitchRules.grouped(n: number): string
+	local text = tostring(math.floor(n))
+	local changed = 1
+	while changed > 0 do
+		text, changed = string.gsub(text, "^(%d+)(%d%d%d)", "%1,%2")
+	end
+	return text
+end
+
+function PassPitchRules.ready(state: CatPassRules.State): number
+	if state.owned then
+		return 0
+	end
+	return math.clamp(math.floor(state.level), 0, CatPassRules.LEVELS)
+end
+
+-- The line under the price: what a buyer gets at once, or that every level adds one.
+function PassPitchRules.promise(state: CatPassRules.State): string
+	local ready = PassPitchRules.ready(state)
+	if ready == 1 then
+		return "Get 1 reward right away"
+	elseif ready > 1 then
+		return `Get {ready} rewards right away`
+	end
+	return "A prize on every level"
+end
+
+PassPitchRules.GAP = 10 -- design px between two cards
+PassPitchRules.MOST = 4 -- cards side by side
+
+-- As many cards as fit side by side with each at least `least` design px wide: 1 to MOST.
+function PassPitchRules.columns(width: number, least: number): number
+	local gap = PassPitchRules.GAP
+	return math.clamp(math.floor((width + gap) / (least + gap)), 1, PassPitchRules.MOST)
+end
+
+export type Sale = { was: number, off: string?, ends: string? }
+
+function PassPitchRules.sale(
+	product: string,
+	price: number,
+	isOn: (flag: string) -> boolean,
+	now: number?
+): Sale?
+	local was = SaleRules.was(SaleRules.REGULAR_PRODUCTS, product, price, isOn, now)
+	if was == nil then
+		return nil
+	end
+	return { was = was, off = SaleRules.offWords(was, price), ends = SaleRules.endsWords(isOn, now) }
+end
+
+return table.freeze(PassPitchRules)

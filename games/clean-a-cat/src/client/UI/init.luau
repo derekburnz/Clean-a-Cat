@@ -567,6 +567,12 @@ function UI.init()
 			UI.open("CatPass")
 		end
 	end)
+	-- (passPitch, issue 4616) that page's pictures load as the Shop opens, never at the join
+	windows.Shop:GetPropertyChangedSignal("Visible"):Connect(function()
+		if windows.Shop.Visible then
+			sales.preload()
+		end
+	end)
 	windows.Starter = StarterWindow.build(root) -- the Spa Starter Pack (switch starterPack with passes, issue 519)
 	windows.Gift = GiftCard.build(root) -- the gift stand's free pet (switch giftStand with pets, issue 521)
 	-- the play gifts card from its HUD button (switch playGifts, issue 2157; PlayGiftController opens it)
