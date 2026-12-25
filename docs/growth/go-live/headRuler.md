@@ -1,0 +1,1 @@
+- `headRuler` (issue 4574, the goal card never shows its measuring text): needs `mainQuest` on, no upload. May go on in live with the live push that carries it.
