@@ -1,0 +1,3 @@
+#!/bin/bash
+# sh.sh out size scale cols scenes...
+o=$1; z=$2; k=$3; c=$4; shift 4; cd /tmp/png; python3 /tmp/sheet.py /tmp/$o.jpg $c $k $(for x in "$@"; do [ -f $z-$x.png ] && echo $z-$x.png; done)

@@ -60,7 +60,10 @@ local function set(id, ready, coins, held)
 	player:SetAttribute(GuideRules.COUNT_ATTRIBUTE, if ready then 1 else 0)
 	player:SetAttribute(GuideRules.READY_ATTRIBUTE, if ready then true else nil)
 	player:SetAttribute(Wallet.ATTRIBUTE, coins)
-	player:SetAttribute(SupplyRules.ATTRIBUTE, if held > 0 then `{SupplyRules.SHAMPOO}:{held}` else "")
+	player:SetAttribute(
+		SupplyRules.ATTRIBUTE,
+		if held > 0 then `{SupplyRules.SHAMPOO}:{held}` else ""
+	)
 	player:SetAttribute(SupplyRules.READY_ATTRIBUTE, nil)
 	h.UI.setCoins(coins)
 	h.UI.setSupplies({ [SupplyRules.SHAMPOO] = held }, {}, {}, coins)
@@ -133,8 +136,19 @@ return {
 			function()
 				buy()
 				h.UIShim.advance(1)
-				assert(not h.UI.isOpen("Supplies"), "claimClose: Supplies stays open over the done quest")
+				assert(
+					not h.UI.isOpen("Supplies"),
+					"claimClose: Supplies stays open over the done quest"
+				)
 				local button = cardButton()
+				if game:GetService("ReplicatedStorage"):GetAttribute("UIGatePin_mainQuestPays") then
+					-- (issue 4575) dev's state: the quest pays by itself, so the card shows it done with no button
+					assert(
+						button == nil or not button.Visible,
+						"claimClose: a button on a quest that pays by itself"
+					)
+					return
+				end
 				assert(button and button.Text == "Claim", "claimClose: the card shows no Claim")
 			end,
 		},
@@ -157,7 +171,10 @@ return {
 				look()
 				local side = h.UI.sideButton("Build")
 				assert(side and side.Visible, "tabArrow: no Build button on the HUD")
-				assert(GuideArrow.pointed() == side, "tabArrow: no arrow on Build with Supplies closed")
+				assert(
+					GuideArrow.pointed() == side,
+					"tabArrow: no arrow on Build with Supplies closed"
+				)
 				h.UI.open("Build")
 				h.UIShim.advance(0.5)
 				look()

@@ -1199,6 +1199,15 @@ function HUD.claimButton(): GuiButton?
 	return QuestTracker.claimButton()
 end
 
+-- (mainQuestPays, issue 4575) whether the card shows a done quest, and its Claim pressed for the player
+function HUD.questWaits(): boolean
+	return QuestTracker.questWaits()
+end
+
+function HUD.payQuest()
+	QuestTracker.payQuest()
+end
+
 function HUD.onGuidePress(fn: (kind: string, id: string?) -> ())
 	QuestTracker.onGuidePress(fn)
 end
