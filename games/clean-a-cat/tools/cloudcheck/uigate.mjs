@@ -422,7 +422,8 @@ const GATED_PROFILES = [...PROFILES, ...TABLET_PROFILES, ...DEVSTATE_PROFILES, .
 //   Two, not more, because uigate-scenes.luau's list (461 of 1,028 scenes) cannot be cut (partNames).
 const DEV_PARTS = 8;
 const SIZE_PARTS = 2;
-const partsOf = (profile) => (args.scene ? 1 : profile.devState ? DEV_PARTS : SIZE_PARTS);
+// - A size may name its own number (phonecomfort, issue 4512: four, as its later half alone took two hours).
+const partsOf = (profile) => (args.scene ? 1 : (profile.parts ?? (profile.devState ? DEV_PARTS : SIZE_PARTS)));
 if (args.list) {
   await printAndExit(GATED_PROFILES.map((profile) => profile.name));
 }

@@ -594,7 +594,7 @@ jobs:
           - { id: desktop, name: 'desktop', sizes: 'desktop', parts: '1-2' }
           - { id: laptop, name: 'laptop', sizes: 'laptop', parts: '1-2' }
           - { id: phone, name: 'phone', sizes: 'phone', parts: '1-2' }
-          - { id: phonecomfort, name: 'phone at the largest text size', sizes: 'phonecomfort', parts: '1-2' }
+          - { id: phonecomfort, name: 'phone at the largest text size', sizes: 'phonecomfort', parts: '1-4' }
           - { id: ipadmini, name: 'iPad mini', sizes: 'ipadmini', parts: '1-2' }
           - { id: ipad43, name: 'iPad', sizes: 'ipad43', parts: '1-2' }
           - { id: ipadpro, name: 'iPad Pro', sizes: 'ipadpro', parts: '1-2' }
