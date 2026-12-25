@@ -51,9 +51,11 @@ PER_PLAYER = [
 ]
 # The wash funnel under both names: builds with the switch sprayFirst on send wash_v4 (issue 4360).
 WASHES = ("wash_v3", "wash_v4")
+# The onboarding funnel under both names. The first 25 steps are the same (OnboardingV4Rules).
+ONBOARDINGS = ("onboarding_v3", "onboarding_v4")
 # The funnels the game sends (library/areas/growth/playbooks/funnels.md). Two names: one or the other runs.
 FUNNELS = [
-    ("onboarding_v3",),
+    ("onboarding_v3", "onboarding_v4"),  # v4 in its place with the switch onboardingV4 on (issue 4601)
     ("goals_v1", "goals_v2"),
     ("playtime_v3",),
     ("visit_v1",),
@@ -466,7 +468,7 @@ def read_players(api, now, since, days, say):
     # Two funnels side by side. onboarding_v3 fills in the first customer's steps for a player with an early gift or pet
     # (issue 4359, builds up to live 118), so how many really washed comes from the wash funnels and goals_v2.
     milestones = {
-        "spa": lambda: at_step("onboarding_v3", "spa_opened"),
+        "spa": lambda: sum(at_step(name, "spa_opened") for name in ONBOARDINGS),
         "card": lambda: at_step("goals_v2", "first_goal_shown"),
         "picked": lambda: washes("picked"),
         "paid": lambda: washes("paid"),
@@ -612,7 +614,10 @@ def read_players(api, now, since, days, say):
     # visit_v1 to its tenth minute (step 11): the marks after it are long stretches that lose many on a good day too.
     for session, label in (("first_session", "First visits"), ("later_session", "Later visits")):
         check(f"{label}, minute by minute (visit_v1)", path("visit_v1", last=11, CustomField2=[session]))
-    check("Opening and first customer, step by step", path("onboarding_v3", last=25))
+    for name in ONBOARDINGS:
+        check(f"Opening and first customer in {name}, step by step", path(name, last=25))
+    # From first_recap_closed (25) to the second cat's recap (39), where half of the new players were lost.
+    check("First recap to the second cat (onboarding_v4)", path("onboarding_v4", first=25, last=39))
     check("Spa open but no goal card", between("spa", "card", ONE_STEP))
     check("Spa open but no customer's cat picked up", between("spa", "picked", ONE_STEP))
     check("Picked up a cat but never paid for a wash", between("picked", "paid", ONE_STEP))
@@ -637,6 +642,7 @@ def read_players(api, now, since, days, say):
     check("Winter Bells (event_v1)", path("event_v1"))
     check("Coming back (return_v2, day_2 needs a night first)", path("return_v2"))
     check("The path after the first wash (onboarding_v3)", path("onboarding_v3", first=26))
+    check("The quests after the second cat, inside each (onboarding_v4)", path("onboarding_v4", first=39))
     check("Group gift, join seen by the server (gift_step, about a day behind)", gift_joins)
     say("### How first sessions end (custom events, about a day behind)")
     check("Left while loading (every session)", loading)
@@ -733,7 +739,7 @@ def selftest():
         for names in FUNNELS:
             for name in names:
                 text = text.replace(name, "")
-        for names in ("group_v1", "shop_v1", "starter_v1", "event_v1", "return_v2", "day_2", "onboarding_v3"):
+        for names in ("group_v1", "shop_v1", "starter_v1", "event_v1", "return_v2", "day_2", "onboarding_v3", "onboarding_v4"):
             text = text.replace(names, "")
         for known in ("last 3 hours", "v118", "HTTP 401", *PACE):
             text = text.replace(known, "")
@@ -864,9 +870,10 @@ def selftest():
                 "26": ("helper_hired", 97),
             }
             # the new players washed on both sides of the update: a third of each step on wash_v4, the rest on wash_v3
-            if only["FunnelName"] == "wash_v4":
+            # and a third began on onboarding_v4 (issue 4601)
+            if only["FunnelName"] in ("wash_v4", "onboarding_v4"):
                 return {step: (shown, count // 3) for step, (shown, count) in whole.items()}
-            if only["FunnelName"] == "wash_v3":
+            if only["FunnelName"] in ("wash_v3", "onboarding_v3"):
                 return {step: (shown, count - count // 3) for step, (shown, count) in whole.items()}
             return whole
 

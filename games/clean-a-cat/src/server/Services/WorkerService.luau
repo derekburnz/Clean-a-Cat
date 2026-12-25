@@ -549,6 +549,7 @@ local function onHire(player: Player, rawId: unknown)
 	if id == nil then
 		return
 	end
+	Telemetry.hook(player, "hire_asked") -- (onboardingV4, issue 4601) a Hire tap, also one with too few coins
 	local ok, reason = WorkerRules.canHire(save, id, LiveFlags.isOn)
 	if not ok then
 		NetService.notice(player, reason or "Can't hire yet", "warning")
