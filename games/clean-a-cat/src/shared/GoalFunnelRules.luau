@@ -14,12 +14,20 @@
 -- Switch crateGoalGone (issue 4592) takes "Open 1 crate" off that order, so it has goals_v3 (V3_STEPS): goals_v2 without
 -- open_more_crates. goals_v2 stops as goals_v3 starts, because Roblox takes ten funnels a day and all ten are used.
 --
--- What is done is read off the save's place in its goals (save.guide.at), so nothing here can change a goal or its
--- pay. A goal the player's list does not have (goalVariety off), or that was passed because its switch was off or it
+-- (issue 4612; Derek, 2026-12-25: "it says that there's a huge drop-off in wash first cats, but then onboarding v3 shows
+-- something different") What counts as done:
+--   * goals_v1 and goals_v2 read the save's place in its goals (save.guide.at), which moves when a goal is claimed. So a
+--     player who washed the cat and left before the Claim looks like one who never washed it.
+--   * goals_v3 counts a goal once it is finished, claimed or not (finishedAt), and with it every goal after it that is
+--     finished too. It is for new players only: a save that started goals_v1 or goals_v2 stays out.
+-- goals_v2 has sent on live, so it keeps its way of counting.
+--
+-- Nothing here can change a goal or its pay. A goal the player's list does not have (goalVariety off), or that was passed because its switch was off or it
 -- was already done, counts as done with the next goal done after it, so it never shows as a drop of its own.
 -- Pure, so tests/specs/GoalFunnelRules.spec.luau covers it.
 local CrateGoalRules = require(script.Parent:WaitForChild("CrateGoalRules"))
 local GuideRules = require(script.Parent:WaitForChild("GuideRules"))
+local QuestClaimRules = require(script.Parent:WaitForChild("QuestClaimRules"))
 local ShampooGoalRules = require(script.Parent:WaitForChild("ShampooGoalRules"))
 
 local GoalFunnelRules = {}
@@ -122,11 +130,13 @@ GoalFunnelRules.V2_STEPS = table.freeze({
 	step("start_garden", "garden"),
 }) :: { Step }
 
+-- (issue 4612) Without the Garden too: the Build window does not have it where the hotel wing stands
+-- (BuildRules.wingParks), so no player gets that goal, and a step for it would count players who never built one.
 GoalFunnelRules.V3_FUNNEL = "goals_v3"
 do
 	local list: { Step } = {}
 	for _, which in GoalFunnelRules.V2_STEPS do
-		if which.goal ~= CrateGoalRules.STEP then
+		if which.goal ~= CrateGoalRules.STEP and which.goal ~= "garden" then
 			table.insert(list, which)
 		end
 	end
@@ -149,16 +159,62 @@ function GoalFunnelRules.key(index: number, funnel: string?): string
 	return `{funnel or GoalFunnelRules.FUNNEL}:{index}`
 end
 
+-- (issue 4612) Whether the save may be in goals_v3 now, so what it has finished is worth looking up: that funnel runs, the
+-- save is not through it, never started an older one, and has started this one or is still on its first goal.
+function GoalFunnelRules.follows(
+	logged: { [string]: boolean },
+	at: number,
+	isOn: (flag: string) -> boolean
+): boolean
+	local funnel, steps = GoalFunnelRules.plan(isOn)
+	if
+		funnel ~= GoalFunnelRules.V3_FUNNEL
+		or logged[GoalFunnelRules.key(#steps, funnel)]
+		or logged[GoalFunnelRules.key(1, GoalFunnelRules.FUNNEL)]
+		or logged[GoalFunnelRules.key(1, GoalFunnelRules.V2_FUNNEL)]
+	then
+		return false
+	end
+	local _, base = GuideRules.listAt(at)
+	return logged[GoalFunnelRules.key(1, funnel)] == true or at == base + 1
+end
+
+-- (issue 4612) The place `guide` would be at with every finished goal claimed: past the current goal when it is done, and
+-- past each one after it that is done too. `state` and `offered` are what GuideService claims with, `wait` is
+-- save.guideWait (what was washed while a goal waited for its Claim). `guide` itself is not changed.
+function GoalFunnelRules.finishedAt(
+	guide: GuideRules.Guide,
+	state: GuideRules.State,
+	wait: unknown,
+	isOn: (flag: string) -> boolean,
+	offered: GuideRules.Offered?
+): number
+	local ahead: GuideRules.Guide = { at = guide.at, count = guide.count }
+	for _ = 1, #GuideRules.VARIETY do
+		if GuideRules.claim(ahead, state, isOn, offered) == nil then
+			break
+		end
+		QuestClaimRules.start(wait, ahead, isOn, offered)
+	end
+	return ahead.at
+end
+
 -- The steps to send now, in order. `logged` is save.funnel, `at` the save's place in its goals (save.guide.at) and
--- `shown` whether the goal card is up (Suds is home). Only a save still on its first goal starts the funnel: one from
+-- `shown` whether the goal card is up (Suds is home). `finished` is the place with every finished goal claimed
+-- (finishedAt), for goals_v3; the older funnels do not look at it. Only a save still on its first goal starts the funnel: one from
 -- before the switch went on, further along, stays out and never looks like a new player.
 function GoalFunnelRules.due(
 	logged: { [string]: boolean },
 	at: number,
 	shown: boolean,
-	isOn: (flag: string) -> boolean
+	isOn: (flag: string) -> boolean,
+	finished: number?
 ): { number }
 	local funnel, steps = GoalFunnelRules.plan(isOn)
+	local newest = funnel == GoalFunnelRules.V3_FUNNEL
+	if newest and not GoalFunnelRules.follows(logged, at, isOn) then
+		return {}
+	end
 	local count = #steps
 	if logged[GoalFunnelRules.key(count, funnel)] or not GuideRules.onPath(at) then
 		return {} -- finished, or on the old list from before the spa tiers, which has other goals
@@ -171,6 +227,9 @@ function GoalFunnelRules.due(
 			return {}
 		end
 		table.insert(due, 1)
+	end
+	if newest and finished ~= nil then
+		place = math.max(place, finished - base)
 	end
 	-- each goal of the save's own list: true once the save is past it
 	local passed: { [string]: boolean } = {}

@@ -149,6 +149,9 @@ return function()
 				local funnel, steps = GoalFunnelRules.plan(isOn)
 				expect(funnel).to.equal(name)
 				local ids = shown(isOn)
+				if name == "goals_v3" then
+					expect(table.remove(ids)).to.equal("garden") -- never offered beside the hotel wing (issue 4612)
+				end
 				expect(#steps).to.equal(#ids + 1)
 				for index, id in ids do
 					expect(steps[index + 1].goal).to.equal(id)
@@ -187,7 +190,7 @@ return function()
 				expect(#GoalFunnelRules.due(logged, BASE + place, true, on)).to.equal(0)
 			end
 			local v2, v3 = GoalFunnelRules.V2_STEPS, GoalFunnelRules.V3_STEPS
-			expect(#v3).to.equal(#v2 - 1)
+			expect(#v3).to.equal(#v2 - 2) -- without open_more_crates and start_garden
 			expect(v3[16].name).to.equal("find_your_gift")
 			for _, step in v3 do
 				expect(step.name).never.to.equal("open_more_crates")
