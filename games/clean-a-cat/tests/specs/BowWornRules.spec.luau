@@ -148,7 +148,7 @@ return function()
 	describe("BowWornRules.fit", function()
 		-- how much of the eye's box the bow's two loops cover: each half of the drawn box as an ellipse, turned with it
 		local function overEye(cat: string, bow: any, face: any): number
-			local at = BowWornPlaces.CATS[cat]
+			local eye = BowWornPlaces.EYES[cat]
 			local box = BowWornPlaces.BOWS[bow.key]
 			local angle = math.rad(-bow.turn)
 			local cos, sin = math.cos(angle), math.sin(angle)
@@ -156,8 +156,8 @@ return function()
 			local hit = 0
 			for i = 1, 10 do
 				for j = 1, 10 do
-					local px = at[9] + (at[11] - at[9]) * (i - 0.5) / 10
-					local py = at[10] + (at[12] - at[10]) * (j - 0.5) / 10
+					local px = eye[1] + (eye[3] - eye[1]) * (i - 0.5) / 10
+					local py = eye[2] + (eye[4] - eye[2]) * (j - 0.5) / 10
 					local dx = (face.x + (px - 0.5) * face.size - bow.x) / bow.size
 					local dy = (face.y + (py - 0.5) * face.size - bow.y) / bow.size
 					local bx, by = 0.5 + dx * cos - dy * sin, 0.5 + dx * sin + dy * cos
@@ -187,7 +187,9 @@ return function()
 			expect(table.concat(covered, ", ")).to.equal("")
 			-- his report: the old place covers half of Toadstool's eye with the Golden bow
 			local old = BowWornRules.place("Toadstool", "BowPinkGolden", 0.92)
-			expect(overEye("Toadstool", old, { x = 0.5, y = 0.5, size = 0.92 }) > 0.4).to.equal(true)
+			expect(overEye("Toadstool", old, { x = 0.5, y = 0.5, size = 0.92 }) > 0.4).to.equal(
+				true
+			)
 		end)
 		it("keeps the cat and his bow inside the tile, never much smaller", function()
 			for cat, at in BowWornPlaces.CATS do

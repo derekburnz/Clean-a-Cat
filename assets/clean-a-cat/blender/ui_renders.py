@@ -303,11 +303,12 @@ def worn_places(mat, makers):
         "--   BOWS[<Colour><Look>[NoFan]] = { x, y, span, left, top, right, bottom }: where the bow's BowSlot is in its",
         "--       picture (0 to 1 from the left and from the top), how many studs the picture is across, and the box of",
         "--       the picture that is drawn on, outline and all",
-        "--   CATS[<Cat>] = { x, y, stud, turn, plain, left, top, right, eye left, top, right, bottom }: where the",
+        "--   CATS[<Cat>] = { x, y, stud, turn, plain, left, top, right }: where the",
         "--       cat's clean portrait has its BowSlot, how much of the portrait one stud of bow covers, the degrees its",
         "--       bow is turned clockwise from the lean every bow picture",
-        "--       has, 1 when the cat has a head piece (the Golden bow goes on without its fan), the box of the portrait",
-        "--       that is drawn on, outline and all (its bottom is the picture's own), and the box of the eye by the bow",
+        "--       has, 1 when the cat has a head piece (the Golden bow goes on without its fan), and the box of the portrait",
+        "--       that is drawn on, outline and all (its bottom is the picture's own)",
+        "--   EYES[<Cat>] = { left, top, right, bottom }: the portrait's eye on the bow's side, for the spec",
         "return table.freeze({",
         "\tBOWS = table.freeze({",
     ]
@@ -315,9 +316,12 @@ def worn_places(mat, makers):
         lines.append(f"\t\t{key} = table.freeze({{ " + ", ".join(f"{v:.4f}" for v in bows[key]) + " }),")
     lines += ["\t}) :: { [string]: { number } },", "\tCATS = table.freeze({"]
     for key in sorted(places):
-        x, y, stud, turn, plain, drawn, eye = places[key]
-        boxes = ", ".join(f"{v:.3f}" for v in (*drawn, *eye))
-        lines.append(f"\t\t{key} = table.freeze({{ {x:.4f}, {y:.4f}, {stud:.4f}, {round(turn, 1) + 0.0:g}, {int(plain)}, {boxes} }}),")
+        x, y, stud, turn, plain, drawn, _eye = places[key]
+        box = ", ".join(f"{v:.3f}" for v in drawn)
+        lines.append(f"\t\t{key} = table.freeze({{ {x:.4f}, {y:.4f}, {stud:.4f}, {round(turn, 1) + 0.0:g}, {int(plain)}, {box} }}),")
+    lines += ["\t}) :: { [string]: { number } },", "\tEYES = table.freeze({"]
+    for key in sorted(places):
+        lines.append(f"\t\t{key} = table.freeze({{ " + ", ".join(f"{v:.3f}" for v in places[key][6]) + " }),")
     lines += ["\t}) :: { [string]: { number } },", "})", ""]
     with open(PLACES_LUAU, "w", newline="\n") as f:
         f.write("\n".join(lines))
