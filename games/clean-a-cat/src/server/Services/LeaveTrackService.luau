@@ -1,6 +1,6 @@
 --!strict
--- LeaveTrackService (switch leaveTrack, issue 2634): wash_v3 and session_end (LeaveRules). It hears what the game
--- already says (the CarryCat attribute, SpaService's hooks, wash_done) and what the device reports through
+-- LeaveTrackService (switch leaveTrack, issue 2634): wash_v3 (wash_v4 while sprayFirst puts the perfume before the bow,
+-- issue 4360) and session_end (LeaveRules). It hears what the game already says (the CarryCat attribute, SpaService's hooks, wash_done) and what the device reports through
 -- FunnelService's ReportStep (the wash bars, the wash step and the open window), and sends nothing with the switch
 -- off. No name or id goes out: a try's session id is a random GUID and every field is a fixed short word.
 local HttpService = game:GetService("HttpService")
@@ -14,6 +14,7 @@ local CatRules = require(Shared:WaitForChild("CatRules"))
 local Guard = require(Shared:WaitForChild("Guard"))
 local LeaveRules = require(Shared:WaitForChild("LeaveRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+local SprayFirstRules = require(Shared:WaitForChild("SprayFirstRules"))
 local SudsRules = require(Shared:WaitForChild("SudsRules"))
 
 local DataService = require(script.Parent:WaitForChild("DataService"))
@@ -21,7 +22,7 @@ local Telemetry = require(script.Parent:WaitForChild("Telemetry"))
 
 local LeaveTrackService = {}
 
-type Try = { id: string, step: number, rarity: string }
+type Try = { id: string, step: number, rarity: string, spray: boolean } -- spray: a wash_v4 run (issue 4360)
 type State = {
 	joinedAt: number, -- os.clock() as the player joined
 	loaded: boolean,
@@ -30,7 +31,7 @@ type State = {
 	carry: unknown, -- the CarryCat attribute as last seen
 	washAt: string, -- the device's wash step (LeaveRules.WASH_AT)
 	window: string, -- the device's open window (LeaveRules.WINDOWS)
-	try: Try?, -- this cat's wash_v3 run
+	try: Try?, -- this cat's wash_v3 or wash_v4 run
 	connection: RBXScriptConnection?,
 }
 
@@ -63,20 +64,26 @@ function LeaveTrackService.washStep(player: Player, name: string, fromClient: bo
 		local kind = player:GetAttribute(CarryRules.KIND_ATTRIBUTE)
 		local rarity = if type(kind) == "string" then CatRules.rarityOf(kind) else nil
 		state.try = -- a new cat: a run left open ends here
-			{ id = HttpService:GenerateGUID(false), step = 0, rarity = LeaveRules.rarity(rarity) }
+			{
+				id = HttpService:GenerateGUID(false),
+				step = 0,
+				rarity = LeaveRules.rarity(rarity),
+				spray = LiveFlags.isOn(SprayFirstRules.FLAG), -- kept for the whole wash
+			}
 	end
 	local try = state.try
 	if try == nil then
 		return -- no cat picked with the switch on: no run to put the step in
 	end
 	local session = if state.first then "first_session" else "later_session"
-	for _, step in LeaveRules.due(try.step, name, fromClient) do
+	local funnel, steps = LeaveRules.washFunnel(try.spray)
+	for _, step in LeaveRules.due(try.step, name, fromClient, try.spray) do
 		if
 			not Telemetry.tabTry(
 				player,
 				LeaveRules.FLAG,
-				LeaveRules.WASH,
-				LeaveRules.WASH_STEPS,
+				funnel,
+				steps,
 				try.id,
 				step,
 				{ session, try.rarity }
@@ -86,7 +93,7 @@ function LeaveTrackService.washStep(player: Player, name: string, fromClient: bo
 		end
 		try.step = step
 	end
-	if try.step >= #LeaveRules.WASH_STEPS then
+	if try.step >= #steps then
 		state.try = nil
 	end
 end

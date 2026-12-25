@@ -68,6 +68,39 @@ return function()
 			end
 		end)
 
+		it("has the perfume before the bow in wash_v4, for sprayFirst (issue 4360)", function()
+			local name, steps = LeaveRules.washFunnel(true)
+			expect(name ~= LeaveRules.WASH).to.equal(true)
+			expect(TelemetryRules.validName(name)).to.equal(true)
+			local function at(step: string): number
+				return table.find(steps, step) :: number
+			end
+			expect(at("perfumed") + 1).to.equal(at("bow_tied"))
+			-- the same steps as wash_v3, no more and no fewer
+			expect(#steps).to.equal(#LeaveRules.WASH_STEPS)
+			for _, step in LeaveRules.WASH_STEPS do
+				expect(table.find(steps, step) ~= nil).to.equal(true)
+			end
+			-- the device's report counts where it happens, then the server's bow
+			expect(LeaveRules.due(at("brushed"), "perfumed", true, true)).to.deepEqual({
+				at("perfumed"),
+			})
+			expect(LeaveRules.due(at("perfumed"), "bow_tied", false, true)).to.deepEqual({
+				at("bow_tied"),
+			})
+			-- a cat with no perfume shows no drop, and no report starts a run
+			expect(LeaveRules.due(at("brushed"), "bow_tied", false, true)).to.deepEqual({
+				at("perfumed"),
+				at("bow_tied"),
+			})
+			expect(#LeaveRules.due(at("in_tub"), "perfumed", true, true)).to.equal(0)
+			for _, report in LeaveRules.REPORTS do
+				expect(at(LeaveRules.SPRAY_CLIENT_AFTER[report]) < at(report)).to.equal(true)
+			end
+			-- off, nothing changes
+			expect((LeaveRules.washFunnel(false))).to.equal("wash_v3")
+		end)
+
 		it("names the wash step from the step bar and the meter", function()
 			expect(LeaveRules.washAt(nil, nil)).to.equal("none")
 			expect(LeaveRules.washAt("dirty", "scrub")).to.equal("scrub")
