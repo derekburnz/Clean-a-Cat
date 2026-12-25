@@ -10,8 +10,8 @@ Docs: create.roblox.com/docs/cloud/guides/analytics. `--selftest` runs without a
 few metrics in several shapes and says which ones Roblox takes, for when a line is refused (issue 4397).
 
 SINCE (a UTC minute such as 2026-12-25T02:57) reads the new players instead (issue 4472): how first sessions since then
-end, against the DAYS before it. It uses the game's own custom events, which Roblox gives by the hour, where funnels
-are a day late.
+and how far they get, against the DAYS before it. The funnels arrive within the hour (seen 2026-12-25); sessions, joins
+and custom events come about a day late.
 """
 
 import http.client
@@ -65,6 +65,8 @@ FUNNELS = [
 # play bounce, 61 to 180 s), set there before any data. Shares of first sessions the player ended: look past, bad past.
 FIRST_MINUTE = (0.15, 0.30)
 FIRST_THREE = (0.15, 0.25)
+# Our own lines, set before any data was read: the share of players at a funnel step who never reach the next one.
+ONE_STEP = (0.10, 0.20)
 LOADING = (0.05, 0.15)  # of all sessions: left before the save loaded
 SAVE_ERRORS = (0.01, 0.05)  # of the save store's answers
 FEW, SOME = 10, 50  # under FEW nothing is said, under SOME the line says that chance is in it
@@ -78,6 +80,11 @@ OPENING = (
 FIRST_CUSTOMER = (
     "spa_opened customer_at_door cat_taken cat_in_tub cat_mud_off cat_foamed cat_rinsed cat_brushed cat_bow cat_photo"
 ).split()
+
+
+# Steps of playtime_v3 (TelemetryRules.PLAYTIME_V3_MARKS) by number: joined, a minute played, three minutes played.
+JOINED, ONE_MINUTE, THREE_MINUTES = "1", "4", "6"
+DEVICES = ("phone", "tablet", "computer", "console")  # field 1 of playtime_v3
 
 
 # What a refusal is about: these words are looked for in Roblox's answer and only they are printed, never its text.
@@ -139,7 +146,7 @@ class Api:
                 busy = ("HTTP 429", "HTTP 500", "HTTP 503", "HTTP 504", "no answer")
                 if attempt == 2 or not str(error).startswith(busy):
                     raise
-                self.wait(5 * (attempt + 1))
+                self.wait((20 if str(error).startswith("HTTP 429") else 5) * (attempt + 1))
         for _ in range(20):
             if reply.get("done"):
                 break
@@ -198,8 +205,8 @@ def funnel_word(steps):
     return f"{OK}: arriving, most players stop between {safe(before[0])} and {safe(after[0])}"
 
 
-# The shape of our own step names: scrubbed, min_5, wash20, cat_2_done. No space, no capital, no number over 99.
-STEP_NAME = re.compile(r"[a-z]+[0-9]{0,2}(_([a-z]+[0-9]{0,2}|[0-9]{1,2}))*")
+# The shape of our own step names: scrubbed, min_5, played_30s, wash20, cat_2_done. No space, no capital, no number over 99.
+STEP_NAME = re.compile(r"[a-z]+[0-9]{0,2}(_([a-z]+[0-9]{0,2}|[0-9]{1,2}[smh]?))*")
 
 
 def safe(name):
@@ -355,6 +362,62 @@ def read_players(api, now, since, days, say):
             kept[key] = {value: total for value, (_, total) in found.items()}
         return kept[key]
 
+    def funnel(when, name, **only):
+        """[(step number, its name, players)] of one funnel on one side, in order. Asked once."""
+        key = (when, name, repr(sorted(only.items())))
+        if key not in kept:
+            wanted = [{"dimension": "FunnelName", "values": [name], "operation": "In"}]
+            wanted += [{"dimension": cut, "values": values, "operation": "In"} for cut, values in only.items()]
+            start, end = spans[when]
+            body = {"metric": "FunnelUserTotalCount", "granularity": "None", "breakdown": ["FunnelStep"], "filter": wanted}
+            found = by_key(api.ask({**body, "startTime": stamp(start), "endTime": stamp(end)}))
+            kept[key] = [(step, *found[step]) for step in sorted(found, key=step_order)]
+        return kept[key]
+
+    def gone(when, start, end, **only):
+        """(players who never got from one step of playtime_v3 to a later one, players at the first)."""
+        counts = {step: players for step, _, players in funnel(when, "playtime_v3", **only)}
+        whole = counts.get(start, 0)
+        return max(whole - counts.get(end, 0), 0), whole
+
+    def played(start, end, levels):
+        def work():
+            word = share_word(*gone("since", start, end), *levels)
+            return word if word == NO_DATA else f"{word}; {against(*gone('since', start, end), *gone('before', start, end))}"
+
+        return work
+
+    def devices():
+        sides = {kind: gone("since", JOINED, ONE_MINUTE, CustomField1=[kind]) for kind in DEVICES}
+        part, whole = (sum(side[at] for side in sides.values()) for at in (0, 1))
+        if whole < FEW:
+            return NO_DATA
+        worse = [
+            kind
+            for kind, (lost, count) in sides.items()
+            if against(lost, count, part - lost, whole - count) == "more than before"
+        ]
+        return f"{LOOK}: more on {', '.join(worse)}" if worse else f"{OK}: no kind of device stands out"
+
+    def path(name, last=None, **only):
+        """The steps of a funnel that lose more players than ONE_STEP allows, by the step they never reached."""
+
+        def work():
+            steps = funnel("since", name, **only)
+            if last:
+                steps = [one for one in steps if one[0].isdigit() and int(one[0]) <= last]
+            if not steps or steps[0][2] < FEW:
+                return NO_DATA
+            found = {LOOK: [], BAD: []}
+            for (_, _, here), (_, label, there) in zip(steps, steps[1:]):
+                word = level_word(1 - there / here, "high", *ONE_STEP) if here >= FEW else OK
+                if word != OK:
+                    found[word].append(safe(label) + ("" if here >= SOME else " (few players)"))
+            told = [f"{word}: lost before {', '.join(names)}" for word in (BAD, LOOK) if (names := found[word])]
+            return "; ".join(told) if told else f"{OK}: no step loses many"
+
+        return work
+
     # The player's own choice: a server that closes ends sessions too.
     chosen = ["loading", "opening", "carrying", "washing", "window", "idle"]
 
@@ -458,11 +521,18 @@ def read_players(api, now, since, days, say):
     say("### Errors since then")
     check("Server crashes", server_crashes)
     check("The save store's answers", saves)
-    say("### How first sessions end")
+    say("### How far new players get (funnels, about an hour behind)")
+    check("Gone within a minute of play", played(JOINED, ONE_MINUTE, FIRST_MINUTE))
+    check("Gone in minutes one to three", played(ONE_MINUTE, THREE_MINUTES, FIRST_THREE))
+    check("First minute by device", devices)
+    check("Opening and first customer, step by step", path("onboarding_v3", last=25))
+    check("Washes in the first session, step by step", path("wash_v3", CustomField1=["first_session"]))
+    check("Main quests, one by one", path("goals_v2"))
+    say("### How first sessions end (custom events, about a day behind)")
     check("Left while loading (every session)", loading)
     check("Left in the first minute", ended_in(first[:1], FIRST_MINUTE))
     check("Left in minutes one to three", ended_in(first[1:2], FIRST_THREE))
-    check("First minute by device", phones)
+    check("Left early by device", phones)
     check("Stopped in the opening", stopped(OPENING))
     check("Stopped in the first customer's wash", stopped(FIRST_CUSTOMER))
     check("Last step reached, most often", lambda: most(events("since", "quit_point", "CustomField1")))
@@ -605,7 +675,7 @@ def selftest():
     assert "between a step with no name and a step with no name" in text and not digits(text), text
     for name in ("4417", "picked 4177", "4177 picked", "picked_4177", "Step 1 picked 88", "picked (3)", "a@b.c", ""):
         assert safe(name) == "a step with no name", name
-    for name in ("scrubbed", "min_30", "day_2", "wash20", "cat_2_done", "spa_tier_2_started", "customer_at_door"):
+    for name in ("scrubbed", "min_30", "played_30s", "day_2", "wash20", "cat_2_done", "spa_tier_2_started", "customer_at_door"):
         assert safe(name) == name, name
 
     # a line that drops while the answer is read is a line in the log, not the end of the run
@@ -654,10 +724,33 @@ def selftest():
                 ("stuck", "CustomField1"): {"box_landed": 317},
             }.get((name, by), {None: 1693})
 
+        def steps(body):
+            only = {one["dimension"]: one["values"][0] for one in body["filter"]}
+            old = body["endTime"] < stamp(now)
+            if few:
+                return {"1": ("joined", 7)}
+            if only["FunnelName"] == "playtime_v3":
+                if only.get("CustomField1", "tablet") == "phone":
+                    return {"1": ("joined", 877), "4": ("1m", 877 - first_minute)}
+                left = 211 if old else first_minute
+                return {"1": ("joined", 1693), "4": ("1m", 1693 - left), "6": ("3m", 1597 - left)}
+            return {
+                "3": ("carried 613", 613),
+                "1": ("picked", 991),
+                "2": ("in_tub", 877),
+                "4": ("photo_taken", 611),
+                "26": ("helper_hired", 97),
+            }
+
         def call(method, url, key, body=None):
             if fail:
                 raise ApiError(fail)
-            if body["metric"] == "CustomEventCount":
+            if body["metric"] == "FunnelUserTotalCount":
+                values = [
+                    series([n], {"dimension": "FunnelStep", "value": v, "displayValue": shown})
+                    for v, (shown, n) in steps(body).items()
+                ]
+            elif body["metric"] == "CustomEventCount":
                 cut = (body.get("breakdown") or [None])[0]
                 values = [series([n], cut and {"dimension": cut, "value": v}) for v, n in event(body).items()]
             elif body["metric"] == "DataStoreRequestsByStatus":
@@ -679,7 +772,10 @@ def selftest():
     assert "Left in the first minute: bad; more than before" in text, text
     assert "Left in minutes one to three: ok; no clear change from before" in text, text
     assert "New players: more an hour than before" in text and "store's answers: ok" in text, text
-    assert "look: more on phone" in text and "Wash step as they left: scrub, then rinse" in text, text
+    assert "Gone within a minute of play: bad; more than before" in text, text
+    assert "step by step: bad: lost before a step with no name; look: lost before in_tub" in text, text
+    assert "Main quests, one by one: bad: lost before a step with no name, helper_hired; look" in text, text
+    assert text.count("look: more on phone") == 2 and "Wash step as they left: scrub, then rinse" in text, text
     assert "most often: helper_hired, then box_landed, then cat_taken" in text, text
     text, failed = players(first_minute=100)
     assert failed == 0 and "Left in the first minute: ok; fewer than before" in text and not digits(text), text
@@ -727,36 +823,6 @@ def main():
         probe(api, now, say)
         return
     since = os.environ.get("SINCE", "").strip()
-    if since == "shapes":
-        d = lambda day, h=0: datetime(2026, 12, day, h, tzinfo=timezone.utc)
-        spans = {"21 to 23": (d(21), d(23)), "23": (d(23), d(24)), "24": (d(24), d(25)), "24 late": (d(24, 22), d(25)), "25": (d(25), now), "25 from 3": (d(25, 3), now)}
-        def size(v):
-            t = sum(numbers(v))
-            return "none" if t <= 0 else "few" if t < 10 else "some" if t < 50 else "enough"
-        def q(label, metric, gran, by, wanted, span):
-            body = {"metric": metric, "granularity": gran, "startTime": stamp(span[0]), "endTime": stamp(span[1])}
-            if by: body["breakdown"] = [by]
-            if wanted: body["filter"] = [{"dimension": k, "values": v, "operation": "In"} for k, v in wanted.items()]
-            try:
-                v = api.ask(body)
-                keys = ", ".join(sorted({safe(re.sub(r"\W+", "_", k.lower()).strip("_")) for k in by_key(v)})) if by else ""
-                say(f"- {label}: {size(v)} {keys}")
-            except ApiError as e:
-                say(f"- {label}: refused ({e})")
-        for name, span in spans.items():
-            say(f"### {name}")
-            for g in ("OneHour", "OneDay", "None"):
-                q(f"session_end {g}", "CustomEventCount", g, None, {"CustomEventName": ["session_end"]}, span)
-            q("session_end f1", "CustomEventCount", "None", "CustomField1", {"CustomEventName": ["session_end"]}, span)
-            q("session_end f3", "CustomEventCount", "None", "CustomField3", {"CustomEventName": ["session_end"]}, span)
-            q("step_time f1", "CustomEventCount", "OneHour", "CustomField1", {"CustomEventName": ["step_time"]}, span)
-            for f in ("onboarding_v3", "goals_v2", "wash_v3"):
-                q(f, "FunnelUserTotalCount", "None", None, {"FunnelName": [f], "FunnelStep": ["1"]}, span)
-            q("dau", "DailyActiveUsers", "OneDay", None, None, span)
-            q("dau source", "DailyActiveUsers", "OneDay", "FirstPlayAcquisitionSource", None, span)
-            q("visits", "Visits", "OneDay", None, None, span)
-            q("session buckets", "TotalSessionsEndedInBucket", "OneDay", "SessionTimeBucket", None, span)
-        return
     if since:
         try:
             when = datetime.strptime(since.rstrip("Z"), "%Y-%m-%dT%H:%M").replace(tzinfo=timezone.utc)
