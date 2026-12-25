@@ -1,0 +1,1 @@
+- `seatApart` (issue 4636): needs `ownerPickup` and `waitLeft` (and `waitSeats` for the seats). No upload, no remote, no save field. A fix: goes on live with the push that carries it once `seatcheck.mjs` passes and dev shows owners on separate seats.

@@ -27,6 +27,7 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local AdHold = require(Shared:WaitForChild("AdHold"))
+local BoxPointRules = require(Shared:WaitForChild("BoxPointRules"))
 local CarryRules = require(Shared:WaitForChild("CarryRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local OpeningTipRules = require(Shared:WaitForChild("OpeningTipRules"))
@@ -219,7 +220,7 @@ local function stopLeading()
 	clearPlacer()
 	if leading then
 		leading = false
-		FloorTrail.hide()
+		FloorTrail.hideOwn(SpaLayout.tubSpot().Position)
 		UI.setTip(nil)
 	end
 end
@@ -374,7 +375,12 @@ end
 local function leadToTub()
 	leading = true
 	local tub = SpaLayout.tubSpot()
-	FloorTrail.show(tub.Position)
+	FloorTrail.show(
+		tub.Position,
+		require(Shared:WaitForChild("ArrowGateRules")).during(function(): boolean
+			return handle ~= nil and not placing -- he is in the arms, not yet on his way into the tub
+		end)
+	)
 	UI.setTip(washTip())
 	hintShown("wash")
 	clearPlacer()
@@ -694,9 +700,14 @@ end
 
 -- (switch openArrow, issue 3837) Where the kitten is being led while he is in the player's arms ("Take him to the
 -- tub"), else nil: OpenArrowController's edge arrow points there while it is off the screen.
+-- (switch boxPoint, issue 4599) Before that, the closed box while it waits to be opened.
 function OpeningController.leadSpot(): Vector3?
 	if not leading then
-		return nil
+		local scene = handle
+		if scene == nil or boxState() ~= true or not LiveFlags.isOn(BoxPointRules.FLAG) then
+			return nil
+		end
+		return scene.waiting()
 	end
 	return (if scrub then scrub.seatSpot() else SpaLayout.tubSpot()).Position
 end

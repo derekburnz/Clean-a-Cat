@@ -1,0 +1,20 @@
+{
+  "name": "CleanACat",
+  "globIgnorePaths": ["**/README.md", "**/.gitkeep"],
+  "tree": {
+    "$path": "default.project.json",
+    "Lighting": {
+      "$className": "Lighting",
+      "$properties": {
+        "Technology": "Voxel",
+        "Brightness": 1.981,
+        "LightingStyle": "Soft",
+        "PrioritizeLightingQuality": false
+      },
+      "ToneMapping": {
+        "$className": "ColorGradingEffect",
+        "$properties": { "TonemapperPreset": "Retro" }
+      }
+    }
+  }
+}

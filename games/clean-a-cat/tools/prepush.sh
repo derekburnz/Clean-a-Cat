@@ -219,12 +219,16 @@ tests_one() {
 	bash "$GAME/tools/automerge-test.sh"
 	bash "$GAME/tools/publish-watch-test.sh"
 	bash "$GAME/tools/full-watch-test.sh"
+	bash "$GAME/tools/install-rokit-test.sh"
 	# (issue 4243) a store sale price run that names no keys changes nothing (no network)
 	# shellcheck disable=SC2086
 	$PY -I "$GAME/tools/opencloud/store-setup.py" --selftest
 	# (issue 4362) the health read's public log holds words, never a player number (no network)
 	# shellcheck disable=SC2086
 	$PY -I "$GAME/tools/opencloud/health.py" --selftest
+	# (issue 4556) the night report calls work cut off only when it is, and leaves no part out (no network)
+	# shellcheck disable=SC2086
+	$PY -I "$GAME/tools/night-report.py" --selftest
 	# (issue 4541) the same for the ads read: an order in words, never a rate, a count or money
 	# shellcheck disable=SC2086
 	$PY -I "$GAME/tools/opencloud/ads.py" --selftest

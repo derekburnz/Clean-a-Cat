@@ -14,6 +14,8 @@
 --                                                          topWidth(tap) wide and h tall) with its red count inside;
 --                                                          `bare` (questClaimRow) leaves the words out where a row
 --                                                          has no room for them: the gift and the count, bareWidth wide
+--   ClaimAllButton.drawThin(parent, order, tap, h, waiting, fn)  (indexThin) the compact button drawn only h tall,
+--                                                          topWidth(h) wide, while its tap stays `tap` tall
 --   ClaimAllButton.bareWidth(tap)                          the bare compact button's width
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -196,6 +198,33 @@ function ClaimAllButton.drawTop(
 	b.Activated:Connect(function()
 		fn()
 	end)
+	return holder
+end
+
+-- (indexThin, issue 4594) the look moves to a face in the middle of a clear button that is a full tap tall
+function ClaimAllButton.drawThin(
+	parent: Instance,
+	order: number,
+	tap: number,
+	h: number,
+	waiting: number,
+	fn: () -> ()
+): Frame
+	local holder = ClaimAllButton.drawTop(parent, order, h, h, waiting, fn)
+	local b = holder:FindFirstChild("ClaimAll") :: TextButton
+	local face = frame("Face", b)
+	face.AnchorPoint = Vector2.new(0.5, 0.5)
+	face.Position = UDim2.fromScale(0.5, 0.5)
+	face.Size = UDim2.new(1, 0, 0, h)
+	face.BackgroundTransparency = 0
+	face.BackgroundColor3 = b.BackgroundColor3
+	for _, piece in b:GetChildren() do
+		if piece.Name ~= "Face" then
+			piece.Parent = face
+		end
+	end
+	b.BackgroundTransparency = 1
+	b.Size = UDim2.new(1, -6, 0, tap)
 	return holder
 end
 

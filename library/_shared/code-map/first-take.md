@@ -1,0 +1,1 @@
+- Big arrow over a new player's very first cat (firstTakeBig, issue 4602): `shared/FirstTakeRules.luau` (when, how big, where it fits), `client/Controllers/FirstTakeController.luau` (draws it), `shared/ArrowClearRules.luau` (`ORDER.take`); spec `tests/specs/FirstTakeRules.spec.luau`, UI gate scenes FirstTakeFar and FirstTakeNear (`uigate-scenes/FirstTake.luau`).

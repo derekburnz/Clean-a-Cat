@@ -1,0 +1,71 @@
+<!doctype html>
+<!-- Leaving screen as two very bright halves (issue 4580, switch leaveHalves). Real px; open with ?w=844&h=390&inset=47
+     (a notch phone), ?w=705&h=338 (the shortest phone), ?w=1180&h=820, ?w=1920&h=1080, and &menu=0 to hide the
+     stand-in for Roblox's own menu, &one=1 for the reward alone, &long=1 for the longest gift. The numbers are the ones in
+     src/shared/LeaveSellRules.luau (halves). The dim, the panel and the four buttons stand in for Roblox's menu as
+     measured on Derek's phone picture of 2026-12-25; nothing of ours can draw over them. -->
+<html><head><meta charset="utf-8"><title>Leaving screen: two bright halves</title>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka+One&display=block" rel="stylesheet">
+<style>
+  html,body{margin:0;overflow:hidden;font-family:"Fredoka One",system-ui,sans-serif}
+  #screen{position:relative;overflow:hidden}
+  #screen>*{position:absolute}
+  .t{position:absolute;color:#fff;text-align:center;white-space:pre;display:flex;align-items:center;justify-content:center;line-height:1.05;
+     paint-order:stroke fill;-webkit-text-stroke:var(--s,4px) #662E37}
+  img{position:absolute;object-fit:contain}
+  .menu{background:#232326f7;border-radius:12px;color:#aaa;font:600 15px system-ui;display:flex;align-items:center;justify-content:center}
+  .rb{background:#19191b;border-radius:22px}
+</style></head><body><div id="screen"></div>
+<script>
+const q = new URLSearchParams(location.search), n = (k, d) => +(q.get(k) || d);
+const W = n('w', 844), H = n('h', 390), INSET = n('inset', 0), TOP = 58;
+const icons = '../icons/hud/CleanACat_Icon_Hud_';
+let hooks = [
+  { key: 'reward', icon: icons + 'SupplyShampoo.png', heading: 'DAY 2 REWARD', top: 'DAY 2 TOMORROW', big: '10 supplies', line: '10 supplies', small: 'Tomorrow' },
+  { key: 'earn', icon: icons + 'Coins.png', heading: 'EARNS OFFLINE', top: 'EARNS OFFLINE', big: '+61', line: '+61 an hour', small: 'an hour', note: 'up to 1,472 a day' },
+];
+if (q.get('long')) Object.assign(hooks[0], { icon: icons + 'Crate.png', top: 'DAY 7 READY NOW!', heading: 'DAY 7 REWARD', big: 'Star Crate +2500', line: 'Star Crate +2500', small: 'Ready now!' });
+if (q.get('one')) hooks = [hooks[0]];
+const FACE = { reward: ['#FF77B8', '#FF55A6'], earn: ['#64EF85', '#3DEB66'] };
+const S = document.getElementById('screen'); S.style.width = W + 'px'; S.style.height = H + 'px';
+const el = (cls, x, y, w, h) => { const d = document.createElement('div'); d.className = cls; Object.assign(d.style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' }); S.appendChild(d); return d; };
+const pic = (src, x, y, s) => { const i = document.createElement('img'); i.src = src; Object.assign(i.style, { left: x + 'px', top: y + 'px', width: s + 'px', height: s + 'px' }); S.appendChild(i); };
+const ctx = document.createElement('canvas').getContext('2d');
+const wide = (t) => { ctx.font = '100px "Fredoka One"'; return ctx.measureText(t).width; };
+const fitSize = (w, box, most) => Math.max(14, Math.min(Math.floor(most), Math.floor(box * 100 / (w * 1.15))));
+function fit(text, x, y, w, h, most, two) {
+  let size = fitSize(wide(text), w - 8, Math.min(most, h * 0.82)), shown = text;
+  if (two) { const l = text.split(' '); for (let c = 1; c < l.length; c++) { const a = l.slice(0, c).join(' '), b = l.slice(c).join(' ');
+    const s = fitSize(Math.max(wide(a), wide(b)), w - 8, Math.min(most, h * 0.44)); if (s > size) { size = s; shown = a + '\n' + b; } } }
+  const d = el('t', x, y, w, h); d.textContent = shown; d.style.fontSize = size + 'px'; d.style.setProperty('--s', 2 * Math.max(2, Math.min(6, Math.round(size * 0.09))) + 'px');
+}
+// LeaveSellRules.halves
+function halves() {
+  const free = Math.floor((W - 860) / 2 - 32);
+  if (free >= 110) { const s = Math.min(free, 480), y = TOP + 16, h = Math.floor(H * 0.96) - y; const out = Math.floor(((W - 860) / 2 - s) / 2);
+    return { side: true, split: W / 2, left: { x: out, y, w: s, h }, right: { x: W - out - s, y, w: s, h } }; }
+  const L = INSET + 256 + 8, R = W - INSET - 8, mid = (L + R) / 2;
+  return { side: false, split: mid, left: { x: L, y: 1, w: mid - 12 - L, h: 58 }, right: { x: mid + 12, y: 1, w: R - mid - 12, h: 58 }, strip: INSET + 18 };
+}
+function draw() {
+  const L = halves(), solo = hooks.length === 1;
+  const bg = (key, clip) => { const d = el('', 0, 0, W, H); d.style.background = `linear-gradient(${FACE[key][0]},${FACE[key][1]})`; if (clip) d.style.clipPath = clip; };
+  bg(hooks[0].key); const top = L.split, bot = W - L.split;
+  if (!solo) { bg(hooks[1].key, `polygon(${top}px 0,100% 0,100% 100%,${bot}px 100%,${top}px 60px)`); const b = 4; const d = el('', 0, 0, W, H); d.style.background = '#fff'; d.style.clipPath = `polygon(${top - b}px 0,${top + b}px 0,${top + b}px 60px,${bot + b}px 100%,${bot - b}px 100%,${top - b}px 60px)`; }
+  hooks.forEach((k, i) => { let r = i ? L.right : L.left;
+    if (L.side) { const pad = 8, w = r.w - 16, h = Math.min(r.h - 16, w * 3), t = r.y + (r.h - h) / 2, x = r.x + pad;
+      fit(k.heading, x, t, w, h * .2, 76, true); const s = Math.min(w * .95, h * .38); pic(k.icon, x + (w - s) / 2, t + h * .21, s);
+      fit(k.big, x, t + h * .6, w, h * .18, 110, true); fit(k.small, x, t + h * .79, w, h * .1, 48); if (k.note) fit(k.note, x, t + h * .89, w, h * .11, 30, true);
+    } else { if (solo) r = { x: L.left.x, y: 1, w: L.right.x + L.right.w - L.left.x, h: 58 };
+      const s = 52; pic(k.icon, r.x, r.y + 3, s); const x = r.x + s + 4, w = r.w - s - 4;
+      fit(k.top, x, r.y, w, 25, 22); fit(k.line, x, r.y + 23, w, 35, 32);
+      if (L.strip >= 60) { const p = 52, px = i ? W - L.strip + 5 : L.strip - 5 - p; pic(k.icon, px, 64, p); pic(k.icon, px, H - 62, p); }
+    } });
+  if (q.get('menu') === '0') return;
+  if (L.side) { el('menu', (W - 840) / 2, H * .17, 840, H * .68).textContent = "Roblox's own menu"; el('rb', 16, 8, 44, 44); el('rb', 68, 8, 176, 44); return; }
+  el('', 0, 0, W, H).style.background = 'rgba(0,0,0,.5)';
+  el('menu', INSET + 18, 61, W - 2 * (INSET + 18), H).textContent = "Roblox's own menu";
+  el('rb', INSET + 16, 12, 44, 44); el('rb', INSET + 68, 12, 184, 44);
+}
+document.fonts.load('100px "Fredoka One"').then(draw, draw);
+</script></body></html>

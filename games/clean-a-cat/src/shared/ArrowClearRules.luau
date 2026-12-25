@@ -6,7 +6,8 @@
 --     with no clear spot it leans over its own target's picture, or on a small target takes the least bad unpaid
 --     spot, and with none of those it does not show
 --   * one arrow shows at a time (ORDER): the guide's (UI/GuideArrow), then the screen edge's
---     (OpenArrowController), then the task finger (UI/HUD/ShowHow), then the one over the cat (Effects/PickupPointer)
+--     (OpenArrowController), then the big one over a new player's first cat (FirstTakeController), then the task
+--     finger (UI/HUD/ShowHow), then the one over the cat (Effects/PickupPointer)
 -- Pure, so tests/specs/ArrowClearRules.spec.luau covers it; UI/ArrowRoom reads the screen for it.
 local ArrowClearRules = {}
 
@@ -14,7 +15,7 @@ ArrowClearRules.FLAG = "arrowClear"
 ArrowClearRules.GAP = 6 -- design px kept between an arrow and what it keeps clear of
 ArrowClearRules.SHARES = table.freeze({ 1, 0.75 }) -- of an arrow's size, tried in turn where room is short
 ArrowClearRules.ORDER =
-	table.freeze({ guide = 1, edge = 2, finger = 3, pickup = 4 }) :: { [string]: number }
+	table.freeze({ guide = 1, edge = 2, take = 3, finger = 4, pickup = 5 }) :: { [string]: number }
 ArrowClearRules.LEAN_SHARES = table.freeze({ 0.75, 0.5 }) -- the same, for an arrow over its own target's picture
 
 -- A box on the screen that holds a button or words; `paid`: a tap on it spends Robux.

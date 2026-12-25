@@ -194,6 +194,50 @@ return function()
 			assert(phone.banner)
 		end)
 
+		it("splits every screen in two halves clear of Roblox's buttons (issue 4580)", function()
+			for _, s in { { 844, 390, 47 }, { 705, 338, 0 }, { 667, 375, 0 }, { 1024, 600, 0 } } do
+				for _, bar in { 0, 184, 300, 9000 } do
+					local at = LeaveSellRules.halves(s[1], s[2], 58, s[3], s[3], bar)
+					assert(at)
+					expect(at.beside).to.equal(false)
+					expect(at.left.x >= s[3] + LeaveSellRules.BAR_PX).to.equal(true)
+					expect(at.left.x + at.left.w < at.split).to.equal(true)
+					expect(at.right.x > at.split).to.equal(true)
+					expect(at.right.x + at.right.w <= s[1] - s[3]).to.equal(true)
+					expect(at.left.w > 120).to.equal(true)
+					expect(at.left.w).to.equal(at.right.w)
+					expect(at.right.y + at.right.h <= LeaveSellRules.MENU_TOP_PX).to.equal(true)
+					expect(#at.pics).to.equal(if s[3] > 0 then 4 else 0)
+				end
+			end
+			for _, s in { { 1180, 820 }, { 1920, 1080 } } do
+				local at = LeaveSellRules.halves(s[1], s[2], 58, 0, 0, 184)
+				assert(at)
+				expect(at.beside).to.equal(true)
+				expect(at.split).to.equal(s[1] / 2)
+				local menuLeft = (s[1] - LeaveSellRules.MENU_PX) / 2
+				expect(at.left.x + at.left.w <= menuLeft).to.equal(true)
+				expect(at.right.x >= s[1] - menuLeft).to.equal(true)
+			end
+			expect(LeaveSellRules.halves(0 / 0, 390, 58, 0, 0, 184)).to.equal(nil)
+		end)
+
+		it("says when and what on a half (issue 4580)", function()
+			local reward = LeaveSellRules.reward(input({ checkin = true, days = 1 }))
+			assert(reward)
+			local over, under = LeaveSellRules.halfWords(reward)
+			expect(over).to.equal("DAY 2 TOMORROW")
+			expect(under).to.equal(reward.big)
+			local ready = LeaveSellRules.reward(input({ checkin = true, days = 6, ready = 7 }))
+			assert(ready)
+			expect((LeaveSellRules.halfWords(ready))).to.equal("DAY 7 READY NOW!")
+			local earn = LeaveSellRules.earn(input({ windowCats = 4 }))
+			assert(earn)
+			local top, coins = LeaveSellRules.halfWords(earn)
+			expect(top).to.equal("EARNS OFFLINE")
+			expect(coins).to.equal(`{earn.big} an hour`)
+		end)
+
 		it("names the gift first on the banner with leaveOnce (issue 3706)", function()
 			local function once(flag: string): boolean
 				return flag == LeaveSellRules.ONCE_FLAG

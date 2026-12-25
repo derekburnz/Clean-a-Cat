@@ -5,6 +5,16 @@
 -- with noStepCount (the checklist alone on a big screen, the step's words alone on a short one, the bow step).
 local h = ...
 
+-- (arrowGate, issue 4607) an arrow is shown with its two answers; here the task is always there to do
+local TO_DO = {
+	can = function()
+		return true
+	end,
+	done = function()
+		return false
+	end,
+}
+
 local UIShim = h.UIShim
 local BubbleRules = UIShim.require("ReplicatedStorage.Shared.BubbleRules")
 local GuideArrow = UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.GuideArrow")
@@ -77,7 +87,7 @@ return {
 			"ShowMeArrowRow",
 			function()
 				buildOpen()
-				GuideArrow.point(BuildWindow.buttonFor("tool", "BubbleSoap"))
+				GuideArrow.point(BuildWindow.buttonFor("tool", "BubbleSoap"), nil, TO_DO)
 				assert(GuideArrow.isShown(), "no arrow beside Bubble Soap's Buy")
 			end,
 		},
@@ -88,7 +98,7 @@ return {
 				h.flag("showMeArrow", true)
 				local button = h.UI.sideButton("Build")
 				assert(button, "no HUD Build button")
-				GuideArrow.point(button)
+				GuideArrow.point(button, nil, TO_DO)
 			end,
 		},
 		{
