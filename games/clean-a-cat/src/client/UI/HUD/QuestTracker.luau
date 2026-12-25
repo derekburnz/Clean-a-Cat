@@ -501,14 +501,14 @@ end
 -- (switch headRuler, issue 4574) A label inside `label` with the same letters that never draws: the widest words are
 -- measured in it. Measured in the card's own heading they could show for a moment ("Main Quest 88 / 26").
 QuestTracker.RULER_FLAG = "headRuler"
-local rulers: { [TextLabel]: TextLabel } = {}
+local rulers: { [TextLabel]: TextLabel? } = {}
 local function rulerOf(label: TextLabel): TextLabel
 	if not LiveFlags.isOn(QuestTracker.RULER_FLAG) then
 		return label
 	end
-	local ruler = rulers[label]
-	if ruler == nil then
-		ruler = Instance.new("TextLabel")
+	local made = rulers[label]
+	local ruler = made or Instance.new("TextLabel")
+	if not made then
 		ruler.Name = "Ruler"
 		ruler.BackgroundTransparency = 1
 		ruler.TextTransparency = 1
