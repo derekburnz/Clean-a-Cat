@@ -1,21 +1,21 @@
 --!strict
--- FirstQuestPayController (switch firstQuestPays, issue 4575): a new player's first Main Quest pays by itself. Once it
--- is done and its card has been in plain view for a moment (FirstQuestPayRules), this presses the card's Claim for the
--- player: the same remote as the tap, checked and paid by the server. Later quests are never pressed. With the switch
--- off, or once the first quest is paid: no work.
+-- MainQuestPayController (switch mainQuestPays, issue 4575): a finished Main Quest pays by itself. Once its card has
+-- been in plain view for a moment (MainQuestPayRules), this presses the card's Claim for the player: the same remote as
+-- the tap, checked and paid by the server. Several finished quests pay one after another. With the switch off, or with
+-- no quest waiting: no work.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
-local FirstQuestPayRules = require(Shared:WaitForChild("FirstQuestPayRules"))
 local GuideRules = require(Shared:WaitForChild("GuideRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+local MainQuestPayRules = require(Shared:WaitForChild("MainQuestPayRules"))
 
 local Client = script.Parent.Parent
 local LoadingScreen = require(Client:WaitForChild("UI"):WaitForChild("LoadingScreen"))
 local UI = require(Client:WaitForChild("UI"))
 
-local FirstQuestPayController = {}
+local MainQuestPayController = {}
 
 local CHECK_SECONDS = 0.2
 
@@ -23,43 +23,48 @@ local player = Players.LocalPlayer
 local scrub: any = nil -- ScrubController: a washed cat whose recap is on its way
 local recap: any = nil -- RecapController: a recap that waits for its photo print
 local since: number? = nil -- os.clock() since when the done card is in plain view
+local recapAt = -math.huge -- os.clock() when a recap was last seen open
 
 -- One look; Start runs it five times a second, the UI gate's scene by hand.
-function FirstQuestPayController.check()
+function MainQuestPayController.check()
 	if
 		player:GetAttribute(GuideRules.READY_ATTRIBUTE) ~= true
-		or not FirstQuestPayRules.pays(player:GetAttribute(GuideRules.AT_ATTRIBUTE), LiveFlags.isOn)
+		or not MainQuestPayRules.on(LiveFlags.isOn)
 	then
 		since = nil
 		return
 	end
 	local now = os.clock()
-	since = FirstQuestPayRules.track(since, {
-		covered = not UI.firstQuestWaits(),
+	if UI.recapOpen() then
+		recapAt = now
+	end
+	since = MainQuestPayRules.track(since, {
+		covered = not UI.questWaits(),
 		busy = UI.busy(),
+		landing = now - recapAt < MainQuestPayRules.LAND,
 		washing = UI.washing()
 			or (scrub ~= nil and scrub.leaving())
 			or (recap ~= nil and recap.coming()),
 		loading = LoadingScreen.up(),
 	}, now)
-	if FirstQuestPayRules.due(since, now) then
+	if MainQuestPayRules.due(since, now) then
 		since = nil -- no answer from the server: the card waits again, and so does the next ask
-		UI.payFirstQuest()
+		UI.payQuest()
 	end
 end
 
-function FirstQuestPayController.Init(controllers: { [string]: any })
+function MainQuestPayController.Init(controllers: { [string]: any })
 	scrub = controllers.ScrubController
 	recap = controllers.RecapController
 end
 
-function FirstQuestPayController.Start()
+function MainQuestPayController.Start()
 	task.spawn(function()
 		while true do
 			task.wait(CHECK_SECONDS)
-			FirstQuestPayController.check()
+			MainQuestPayController.check()
 		end
 	end)
 end
 
-return FirstQuestPayController
+return MainQuestPayController

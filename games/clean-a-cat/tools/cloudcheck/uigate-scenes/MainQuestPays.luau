@@ -1,14 +1,14 @@
 --!nocheck
--- FirstQuestPays (issue 4575, switch firstQuestPays): the first Main Quest pays by itself after the 2nd cat. Each scene
--- fails (a script error, which the gate counts) on a miss.
---   FirstQuestPaysDone   the done first quest's card shows Done! with no Claim, a tap on it does nothing, and nothing is
---                        asked for while the recap is up
---   FirstQuestPaysNext   with the recap gone the claim is asked for once, the coins fly and the next quest shows; done,
---                        that one shows its Claim and is never asked for without a tap
+-- MainQuestPays (issue 4575, switch mainQuestPays): a finished Main Quest pays by itself. Each scene fails (a script
+-- error, which the gate counts) on a miss.
+--   MainQuestPaysDone   the done quest's card shows Done! with no Claim, a tap on it does nothing, and nothing is asked
+--                       for while the recap or a window is up
+--   MainQuestPaysNext   in plain view the claim is asked for once, the coins fly and the next quest shows; that one is
+--                       paid the same way when it is done
 local h = ...
 
 local CLIENT = "StarterPlayer.StarterPlayerScripts.Client."
-local Pay = h.UIShim.require(CLIENT .. "Controllers.FirstQuestPayController")
+local Pay = h.UIShim.require(CLIENT .. "Controllers.MainQuestPayController")
 local Comfort = h.UIShim.require(CLIENT .. "UI.Comfort")
 local CoinFly = h.UIShim.require(CLIENT .. "UI.CoinFly")
 local GuideRules = h.UIShim.require("ReplicatedStorage.Shared.GuideRules")
@@ -78,7 +78,7 @@ local function open()
 			"goalCardFill",
 			"goalAutoClaim",
 			"questTapClaim",
-			"firstQuestPays",
+			"mainQuestPays",
 		}
 	do
 		h.flag(name, true)
@@ -101,20 +101,20 @@ end
 local function noClaim()
 	local count = piece("Count")
 	if piece("GoalButton") or not count or not string.find(count.Text, "Done!", 1, true) then
-		error("firstQuestPays: the done first quest does not show Done! alone", 0)
+		error("mainQuestPays: the done quest does not show Done! alone", 0)
 	end
 end
 
 return {
 	scenes = {
 		{
-			"FirstQuestPaysDone",
+			"MainQuestPaysDone",
 			function()
 				open()
 				noClaim()
 				h.UIShim.fire(h.UIShim.eventOf(piece("StartedTap"), "Activated"))
 				if #asked > 0 then
-					error("firstQuestPays: a tap on the done card asks for something", 0)
+					error("mainQuestPays: a tap on the done card asks for something", 0)
 				end
 				h.UI.showRecap({
 					cat = "Cotton",
@@ -130,24 +130,30 @@ return {
 				})
 				h.UIShim.advance(1)
 				if not h.UI.recapOpen() then
-					error("firstQuestPays: the scene's recap did not open", 0)
+					error("mainQuestPays: the scene's recap did not open", 0)
 				end
 				run(3)
 				if #asked > 0 then
-					error("firstQuestPays: it pays under the recap, where nobody sees it", 0)
+					error("mainQuestPays: it pays under the recap, where nobody sees it", 0)
 				end
 				h.UIShim.require(CLIENT .. "UI.Recap").close()
+				h.UI.open("Shop")
+				run(2)
+				if #asked > 0 then
+					error("mainQuestPays: it pays under an open window", 0)
+				end
+				h.UI.closeAll()
 				h.UIShim.advance(0.6)
 				noClaim()
 			end,
 		},
 		{
-			"FirstQuestPaysNext",
+			"MainQuestPaysNext",
 			function()
 				open()
-				run(1.8)
+				run(1)
 				if #asked ~= 1 or asked[1] ~= "claim" then
-					error(`firstQuestPays: {#asked} asks for the first quest, not one claim`, 0)
+					error(`mainQuestPays: {#asked} asks for one done quest, not one claim`, 0)
 				end
 				noClaim()
 				goal(FIRST + 1, false) -- the server paid and moved on
@@ -155,15 +161,18 @@ return {
 					not (Comfort.reducedMotion() or Comfort.lessSparkle())
 					and CoinFly.flying() < 3
 				then
-					error("firstQuestPays: no coins fly", 0)
+					error("mainQuestPays: no coins fly", 0)
 				end
 				run(1.6)
-				goal(FIRST + 1, true)
-				run(3)
-				local button = piece("GoalButton")
-				if #asked ~= 1 or not button or button.Text ~= GuideViewRules.CLAIM then
-					error("firstQuestPays: the second quest does not wait for its Claim", 0)
+				if #asked ~= 1 then
+					error("mainQuestPays: it asks for a quest that is not done", 0)
 				end
+				goal(FIRST + 1, true)
+				run(1)
+				if #asked ~= 2 or asked[2] ~= "claim" then
+					error("mainQuestPays: the second quest does not pay by itself", 0)
+				end
+				noClaim()
 			end,
 		},
 	},

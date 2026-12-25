@@ -1189,13 +1189,13 @@ function HUD.claimButton(): GuiButton?
 	return QuestTracker.claimButton()
 end
 
--- (firstQuestPays, issue 4575) whether the card shows the done first quest, and its Claim pressed for the player
-function HUD.firstQuestWaits(): boolean
-	return QuestTracker.firstQuestWaits()
+-- (mainQuestPays, issue 4575) whether the card shows a done quest, and its Claim pressed for the player
+function HUD.questWaits(): boolean
+	return QuestTracker.questWaits()
 end
 
-function HUD.payFirstQuest()
-	QuestTracker.payFirstQuest()
+function HUD.payQuest()
+	QuestTracker.payQuest()
 end
 
 function HUD.onGuidePress(fn: (kind: string, id: string?) -> ())

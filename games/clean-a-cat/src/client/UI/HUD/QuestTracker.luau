@@ -38,13 +38,13 @@ local TextService = game:GetService("TextService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CheckinRules = require(Shared:WaitForChild("CheckinRules"))
-local FirstQuestPayRules = require(Shared:WaitForChild("FirstQuestPayRules"))
 local GettingStartedViewRules = require(Shared:WaitForChild("GettingStartedViewRules"))
 local GoalAutoRules = require(Shared:WaitForChild("GoalAutoRules"))
 local GoalCardRules = require(Shared:WaitForChild("GoalCardRules"))
 local GuideRules = require(Shared:WaitForChild("GuideRules"))
 local GuideViewRules = require(Shared:WaitForChild("GuideViewRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+local MainQuestPayRules = require(Shared:WaitForChild("MainQuestPayRules"))
 local MainQuestRules = require(Shared:WaitForChild("MainQuestRules"))
 local QuestClaimRules = require(Shared:WaitForChild("QuestClaimRules"))
 local QuestViewRules = require(Shared:WaitForChild("QuestViewRules"))
@@ -157,9 +157,9 @@ end
 -- taken at once. `quietUntil`: no Go before this, so a double tap on Claim never opens the next goal's window.
 local claiming = { id = nil :: string?, token = 0, quietUntil = 0 }
 
--- (switch firstQuestPays, issue 4575) the shown quest is the first one, which pays by itself: no Claim, nothing to tap
+-- (switch mainQuestPays, issue 4575) a done Main Quest pays by itself: no Claim, nothing to tap
 local function paysItself(): boolean
-	return FirstQuestPayRules.pays(player:GetAttribute(GuideRules.AT_ATTRIBUTE), LiveFlags.isOn)
+	return MainQuestPayRules.on(LiveFlags.isOn)
 end
 
 function QuestTracker.onGuidePress(fn: (kind: string, id: string?) -> ())
@@ -723,7 +723,7 @@ local function redraw()
 		-- (goalAutoClaim, issue 3334) a finished goal the server is about to pay: a green tick, no button
 		local paying = step.ready == true
 			and LiveFlags.isOn(GuideRules.CLAIM_FLAG)
-			and GoalAutoRules.on(LiveFlags.isOn)
+			and (GoalAutoRules.on(LiveFlags.isOn) or paysItself())
 		if paying then
 			row.count.Text = "✓"
 			row.count.TextColor3 = Kit.tick()
@@ -801,8 +801,8 @@ claimRedraw = function()
 	tellWaits()
 end
 
--- (firstQuestPays, issue 4575) Whether the shown card is the done first quest that has not been asked for yet.
-function QuestTracker.firstQuestWaits(): boolean
+-- (mainQuestPays, issue 4575) Whether the shown card is a done quest that has not been asked for yet.
+function QuestTracker.questWaits(): boolean
 	local p = parts
 	return p ~= nil
 		and p.holder.Visible
@@ -813,9 +813,9 @@ function QuestTracker.firstQuestWaits(): boolean
 		and paysItself()
 end
 
--- (firstQuestPays) Claims it as the player's tap on Claim would.
-function QuestTracker.payFirstQuest()
-	if QuestTracker.firstQuestWaits() then
+-- (mainQuestPays) Claims it as the player's tap on Claim would.
+function QuestTracker.payQuest()
+	if QuestTracker.questWaits() then
 		press("claim", guide)
 	end
 end
@@ -1138,7 +1138,7 @@ function QuestTracker.build(root: Instance)
 			GoalCardRules.FLAG,
 			MainQuestRules.FLAG,
 			QuestTracker.PAD_FLAG,
-			FirstQuestPayRules.FLAG,
+			MainQuestPayRules.FLAG,
 		}
 	do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. name)
