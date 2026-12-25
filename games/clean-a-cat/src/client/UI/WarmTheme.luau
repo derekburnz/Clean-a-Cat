@@ -20,6 +20,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local GachaViewRules = require(Shared:WaitForChild("GachaViewRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+local LookOnce = require(Shared:WaitForChild("LookOnce"))
 local WarmThemeRules = require(Shared:WaitForChild("WarmThemeRules"))
 
 local Kit = require(script.Parent:WaitForChild("Kit"))
@@ -136,6 +137,7 @@ local function set(piece: Instance, property: string, role: Role, on: boolean)
 end
 
 local followed: { [Instance]: boolean } = setmetatable({}, { __mode = "k" }) :: any
+local lookedAt = LookOnce.new() -- (lookOnce, issue 4514) pieces coloured since a switch last changed
 local roots: { Instance } = {}
 local started = false
 
@@ -186,6 +188,7 @@ local function follow(piece: Instance)
 end
 
 local function applyAll(root: Instance, on: boolean)
+	lookedAt.again() -- a piece that is off the screen now is looked at when it comes back
 	for property, role in rolesOf(root) do
 		set(root, property, role, on)
 	end
@@ -203,7 +206,12 @@ local function start(root: Instance)
 	end
 	-- Roblox fires DescendantAdded for each piece of a subtree that arrives at once; a piece's own descendants are
 	-- looked at too, so a whole window built before it is parented is covered either way.
+	-- With lookOnce each piece is looked at once: the signals for what is inside do not walk through it all again.
 	root.DescendantAdded:Connect(function(added: Instance)
+		local once = LiveFlags.isOn(LookOnce.FLAG)
+		if once and not lookedAt.fresh(added) then
+			return
+		end
 		local on = LiveFlags.isOn(WarmTheme.FLAG)
 		-- one at a time, not unpacked into one table: a whole HUD arrives with thousands of pieces, past Luau's
 		-- limit on how many values one call can return (issue 2715: the text plugs took the HUD past it)
@@ -215,7 +223,9 @@ local function start(root: Instance)
 		end
 		look(added)
 		for _, piece in added:GetDescendants() do
-			look(piece)
+			if not once or lookedAt.fresh(piece) then
+				look(piece)
+			end
 		end
 	end)
 	applyAll(root, true)
