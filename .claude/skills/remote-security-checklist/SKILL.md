@@ -1,10 +1,6 @@
 ---
 name: remote-security-checklist
 description: "Use when writing or reviewing any RemoteEvent or RemoteFunction handler, purchase, world interaction or save code: validate type, range and ownership, rate limits, cooldowns, distance, text filtering, DataStore locking. Not for client-only UI."
-paths:
-  - "games/clean-a-cat/src/server/**"
-  - "games/clean-a-cat/src/shared/Remotes.luau"
-  - "games/clean-a-cat/src/shared/SaveSchema.luau"
 ---
 
 # Remote security checklist

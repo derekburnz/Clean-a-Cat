@@ -10,7 +10,7 @@ Derek asked for this on 2026-12-11 (issue 2897): "re-occuring issues and prefere
 It is plain linked markdown, so it lives in git and every thread reads it like any library file. Derek can open the repo folder (or just `library/vault/`) as a vault in Obsidian on his PC to browse it with search, backlinks and the graph. Obsidian's own settings folder `.obsidian/` is in `.gitignore` and never committed.
 
 ## Read this first
-- **Building:** before you open a PR, run every line of [checks.md](checks.md) that fits your kind of work. It is the short list; each line links the page with the why and the past cases.
+- **Building:** before you open a PR, run every check line for your area: `python3 -I library/_tools/vault.py checks <area>` prints them from [checks.md](checks.md) (issue 4546: a tools thread reads 3 KB, not 15). Name a second area when your change touches its files; each line links the page with the why and the past cases.
 - **Reviewing (Review-QA):** run the same lines for the PR's kind. A miss on a line marked **fail** is CHANGES NEEDED.
 - **Preferences:** read the pages your area always reads and the pages your issue names (table below). Each line is Derek's own call with its date. A new call he makes goes on its page the same day.
 
