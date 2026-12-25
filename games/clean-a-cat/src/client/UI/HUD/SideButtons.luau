@@ -28,9 +28,9 @@ local CoinBoostViewRules =
 local HudStagedRules =
 	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("HudStagedRules"))
 local LiveFlags = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LiveFlags"))
-local PawLess = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("PawLess"))
 local OfferBesideRules =
 	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("OfferBesideRules"))
+local PawLess = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("PawLess"))
 local PhoneMenuRules =
 	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("PhoneMenuRules"))
 local QuickFitViewRules =

@@ -16,7 +16,11 @@ OfferBesideRules.WIDER = 1.2
 OfferBesideRules.CLEAR = 3
 
 -- Whether the offers stand there now. `isOn` answers for a switch, `short` is a phone held sideways (Kit.screenScale).
-function OfferBesideRules.on(isOn: (key: string) -> boolean, short: boolean, touch: boolean): boolean
+function OfferBesideRules.on(
+	isOn: (key: string) -> boolean,
+	short: boolean,
+	touch: boolean
+): boolean
 	return touch
 		and isOn(OfferBesideRules.FLAG)
 		and isOn("boostBeside")

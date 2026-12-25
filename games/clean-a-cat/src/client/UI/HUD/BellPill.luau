@@ -42,9 +42,9 @@ local LiveFlags = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild(
 local RoundFill = require(script.Parent.Parent:WaitForChild("RoundFill"))
 
 local BoostSpot = require(script.Parent:WaitForChild("BoostSpot"))
-local OfferStack = require(script.Parent:WaitForChild("OfferStack"))
 local Icons = require(script.Parent:WaitForChild("Icons"))
 local Kit = require(script.Parent.Parent:WaitForChild("Kit"))
+local OfferStack = require(script.Parent:WaitForChild("OfferStack"))
 local QuestTracker = require(script.Parent:WaitForChild("QuestTracker"))
 local TextInk = require(script.Parent.Parent:WaitForChild("TextInk"))
 
