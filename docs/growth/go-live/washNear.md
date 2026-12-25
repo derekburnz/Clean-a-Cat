@@ -1,0 +1,1 @@
+- `washNear` (issue 4629): on a phone the wash camera stands closer and the cat is 9 to 29% larger, with the tool table, the bows and the photo camera still in view. Needs `washScreen` and `toolTableRight`. Client only, no save or remote change. May go live with the next live push once dev has it on.

@@ -10,6 +10,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local BowTableRules =
@@ -18,6 +19,8 @@ local ClawSnipRules =
 	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ClawSnipRules"))
 local LiveFlags = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LiveFlags"))
 local SpaLayout = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("SpaLayout"))
+local WashNearRules =
+	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("WashNearRules"))
 local WashScreenRules =
 	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("WashScreenRules"))
 
@@ -158,6 +161,16 @@ local function restsOn(shot: CFrame): boolean
 		and SteadyView.same(was.Position, was.LookVector, shot.Position, shot.LookVector)
 end
 
+-- (switch washNear, issue 4629) Is this a phone whose wash frames the cat larger? Only with the tool table on the
+-- screen's right and the photo camera on its left (toolTableRight): the room beside him is worked out for those.
+function WashView.near(): boolean
+	local camera = Workspace.CurrentCamera
+	return camera ~= nil
+		and LiveFlags.isOn(WashNearRules.FLAG)
+		and LiveFlags.isOn(BowTableRules.RIGHT_FLAG)
+		and WashNearRules.phone(UserInputService.TouchEnabled, camera.ViewportSize)
+end
+
 -- The shot for `where` and its cat: with the wash screen (switch washScreen) a front view at his eye level
 -- (WashScreenRules.frontFrom), else Effects/WashCamera's.
 local function shotFor(where: CFrame, cat: Model?): CFrame
@@ -185,8 +198,14 @@ local function shotFor(where: CFrame, cat: Model?): CFrame
 		local box, size = cat:GetBoundingBox()
 		-- (issue 924) framed smaller and a little lower than the old shot, clear of the step dots and the tool tray
 		local fov = WashCamera.SCENE.fov
-		local distance = WashScreenRules.frontDistance(size.Y, fov)
-		local look = box.Position + Vector3.yAxis * WashScreenRules.frontLookUp(distance, fov)
+		-- (switch washNear, issue 4629) larger on a phone, as close as the tool table and the photo camera allow
+		local fill = if screen and WashView.near()
+			then WashNearRules.fill(size.Y, fov, screen.ViewportSize)
+			else nil
+		local drop = if fill then WashNearRules.drop(fill) else nil
+		local distance = WashScreenRules.frontDistance(size.Y, fov, fill)
+		local look = box.Position
+			+ Vector3.yAxis * WashScreenRules.frontLookUp(distance, fov, drop)
 		local from = WashScreenRules.frontFrom(look, facingOf(cat, where), distance, eyeHeight(cat))
 		-- (switch toolTableRight, issue 2599) the tool table stands on the cat's right: on a narrow screen the shot
 		-- slides right just enough that its far end stays on the screen (BowTableRules.rightPan; none on 16:9)
@@ -194,7 +213,9 @@ local function shotFor(where: CFrame, cat: Model?): CFrame
 		if camera and LiveFlags.isOn(BowTableRules.RIGHT_FLAG) then
 			local flat = Vector3.new(look.X - from.X, 0, look.Z - from.Z)
 			if flat.Magnitude > 0.01 then
-				local pan = BowTableRules.rightPan(flat.Magnitude, fov, camera.ViewportSize)
+				local pan = if fill
+					then WashNearRules.pan(flat.Magnitude, fov, camera.ViewportSize)
+					else BowTableRules.rightPan(flat.Magnitude, fov, camera.ViewportSize)
 				local right = flat.Unit:Cross(Vector3.yAxis) * pan
 				from += right
 				look += right
