@@ -1,11 +1,11 @@
 --!strict
 -- LoadWholeRules (switch loadWhole, issue 4555): the loading screen leaves by itself only once the menus are in.
 return function()
-	local Shared = game:GetService("ReplicatedStorage").Shared
-	local LiveFlags = require(Shared.LiveFlags)
-	local LoadWholeRules = require(Shared.LoadWholeRules)
-	local LoadingScreenRules = require(Shared.LoadingScreenRules)
-	local Remotes = require(Shared.Remotes)
+	local ReplicatedStorage = game:GetService("ReplicatedStorage")
+	local LiveFlags = require(ReplicatedStorage.Shared.LiveFlags)
+	local LoadWholeRules = require(ReplicatedStorage.Shared.LoadWholeRules)
+	local LoadingScreenRules = require(ReplicatedStorage.Shared.LoadingScreenRules)
+	local Remotes = require(ReplicatedStorage.Shared.Remotes)
 
 	local function look(change: { [string]: boolean }?): any
 		local all: { [string]: boolean } = {
