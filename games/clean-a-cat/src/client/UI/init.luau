@@ -1301,6 +1301,20 @@ function UI.onShelfOpen(fn: (kind: string) -> ())
 	require(script:WaitForChild("CrateShelf")).onOpen(fn)
 end
 
+-- (crateOpenAll, issue 4589) The Crates window's Open all: its state ("off", "ready", "wait"), its tap, and its summary
+-- (OpenAllRules.Haul); showCrateHaul is false with the window shut.
+function UI.setShelfOpenAll(state: "off" | "ready" | "wait")
+	require(script:WaitForChild("CrateShelf")).setOpenAll(state)
+end
+
+function UI.onShelfOpenAll(fn: () -> ())
+	require(script:WaitForChild("CrateShelf")).onOpenAll(fn)
+end
+
+function UI.showCrateHaul(haul: any): boolean
+	return require(script:WaitForChild("CrateShelf")).showHaul(haul)
+end
+
 function UI.onShelfOdds(fn: (kind: string) -> ())
 	require(script:WaitForChild("CrateShelf")).onOdds(fn)
 end

@@ -338,10 +338,10 @@ function GuideService.Start()
 		end
 	end)
 	-- (goalVariety, issue 3365) a crate opened counts for "Open 3 crates"
-	PetService.opened:Connect(function(player: Player)
+	PetService.opened:Connect(function(player: Player, count: number?)
 		local save = DataService.get(player)
 		if save then
-			update(player, save, { crate = 1 })
+			update(player, save, { crate = count or 1 })
 		end
 	end)
 	-- (shampooEarly, issue 4293) a pack of Bubble Shampoo bought in the Supplies tab

@@ -55,9 +55,11 @@ WASHES = ("wash_v3", "wash_v4")
 # goals_v2's open_more_crates. A player is in the one that ran as they met their first quest. goals_v2 counts a quest when it
 # is claimed, goals_v3 when it is finished (issue 4612), so only goals_v2 can show a wash paid and the quest not counted.
 GOALS = ("goals_v2", "goals_v3")
+# The onboarding funnel under both names. The first 25 steps are the same (OnboardingV4Rules).
+ONBOARDINGS = ("onboarding_v3", "onboarding_v4")
 # The funnels the game sends (library/areas/growth/playbooks/funnels.md). Two names: one or the other runs.
 FUNNELS = [
-    ("onboarding_v3",),
+    ("onboarding_v3", "onboarding_v4"),  # v4 in its place with the switch onboardingV4 on (issue 4601)
     GOALS,
     ("playtime_v3",),
     ("visit_v1",),
@@ -78,6 +80,7 @@ LOADING = (0.05, 0.15)  # of all sessions: left before the save loaded
 SAVE_ERRORS = (0.01, 0.05)  # of the save store's answers
 FEW, SOME = 10, 50  # under FEW nothing is said, under SOME the line says that chance is in it
 SURE = 2.0  # how many standard errors apart two shares are before one is called more or fewer
+TIME_LEFT = ("0_15s", "15_60s", "1_5m", "5_30m", "30m_2h", "2h_up")  # BuildWaitRules.BANDS
 BANDS = ("0_1m", "1_3m", "3_5m", "5_10m", "10_20m", "20_40m", "40m_up")  # LeaveRules.BANDS
 # onboarding_v3 (TelemetryRules) up to the first customer's recap; its list is frozen, a change is a new name.
 OPENING = (
@@ -371,14 +374,14 @@ def read_players(api, now, since, days, say):
 
     kept = {}
 
-    def events(when, name, by, **only):
-        """{the field's word: how many} of one custom event on one side. Asked once."""
-        key = (when, name, by, repr(sorted(only.items())))
+    def events(when, name, by, metric="CustomEventCount", **only):
+        """{the field's word: how many} of one custom event on one side, or another metric of it. Asked once."""
+        key = (when, name, by, metric, repr(sorted(only.items())))
         if key not in kept:
             wanted = [{"dimension": "CustomEventName", "values": [name], "operation": "In"}]
             wanted += [{"dimension": cut, "values": values, "operation": "In"} for cut, values in only.items()]
             start, end = spans[when]
-            body = {"metric": "CustomEventCount", "granularity": "OneHour", "breakdown": [by], "filter": wanted}
+            body = {"metric": metric, "granularity": "OneHour", "breakdown": [by], "filter": wanted}
             found = by_key(api.ask({**body, "startTime": stamp(start), "endTime": stamp(end)}))
             kept[key] = {value: total for value, (_, total) in found.items()}
         return kept[key]
@@ -474,7 +477,7 @@ def read_players(api, now, since, days, say):
     # Two funnels side by side. onboarding_v3 fills in the first customer's steps for a player with an early gift or pet
     # (issue 4359, builds up to live 118), so how many really washed comes from the wash funnels and the quests.
     milestones = {
-        "spa": lambda: at_step("onboarding_v3", "spa_opened"),
+        "spa": lambda: sum(at_step(name, "spa_opened") for name in ONBOARDINGS),
         "card": lambda: quests_at("first_goal_shown"),
         "picked": lambda: washes("picked"),
         "paid": lambda: washes("paid"),
@@ -585,6 +588,30 @@ def read_players(api, now, since, days, say):
         names = [kind.lower() for kind in worse if kind.isalpha()]
         return f"{LOOK}: more on {', '.join(sorted(names))}" if worse else f"{OK}: no kind of device stands out"
 
+    def builds(session):
+        """Whether players leave faster while a build runs than with nothing building, and on which build."""
+        only = {"CustomField3": [f"{session}_{left}" for left in (*TIME_LEFT, "done", "none")]}
+        left = events("since", "build_wait", "CustomField1", CustomField2=["left"], **only)
+        spent = events("since", "build_wait", "CustomField1", "CustomEventSumValue", **only)
+        idle, idle_time = left.get("none", 0), spent.get("none", 0)
+        left = {name: count for name, count in left.items() if name != "none" and count > 0}
+        if sum(left.values()) < FEW:
+            return NO_DATA
+        most_left = f"most often on {most(left)}"
+        if idle < FEW:
+            return f"{most_left}; too few left with nothing building to compare with"
+
+        def faster(names):  # players who left for each second spent, against the seconds with nothing building
+            lost, time_ = (sum(side.get(name, 0) for name in names) for side in (left, spent))
+            return lost >= FEW and against(lost, time_, idle, idle_time) == "more than before"
+
+        worse = sorted((name for name in left if faster([name])), key=lambda name: -left[name])
+        if worse:
+            return f"{LOOK}: faster than with nothing building on {', '.join(map(safe, worse))}; {most_left}"
+        if faster(left):
+            return f"{LOOK}: faster than with nothing building, no one build stands out; {most_left}"
+        return f"{OK}: no faster than with nothing building; {most_left}"
+
     def server_crashes():
         start, end = (stamp(when) for when in spans["since"])
         body = {"metric": "ServerCrashCount", "granularity": "OneHour", "startTime": start, "endTime": end}
@@ -621,7 +648,10 @@ def read_players(api, now, since, days, say):
     # visit_v1 to its tenth minute (step 11): the marks after it are long stretches that lose many on a good day too.
     for session, label in (("first_session", "First visits"), ("later_session", "Later visits")):
         check(f"{label}, minute by minute (visit_v1)", path("visit_v1", last=11, CustomField2=[session]))
-    check("Opening and first customer, step by step", path("onboarding_v3", last=25))
+    for name in ONBOARDINGS:
+        check(f"Opening and first customer in {name}, step by step", path(name, last=25))
+    # From first_recap_closed (25) to the second cat's recap (39), where half of the new players were lost.
+    check("First recap to the second cat (onboarding_v4)", path("onboarding_v4", first=25, last=39))
     check("Spa open but no goal card", between("spa", "card", ONE_STEP))
     check("Spa open but no customer's cat picked up", between("spa", "picked", ONE_STEP))
     check("Picked up a cat but never paid for a wash", between("picked", "paid", ONE_STEP))
@@ -647,6 +677,7 @@ def read_players(api, now, since, days, say):
     check("Winter Bells (event_v1)", path("event_v1"))
     check("Coming back (return_v2, day_2 needs a night first)", path("return_v2"))
     check("The path after the first wash (onboarding_v3)", path("onboarding_v3", first=26))
+    check("The quests after the second cat, inside each (onboarding_v4)", path("onboarding_v4", first=39))
     check("Group gift, join seen by the server (gift_step, about a day behind)", gift_joins)
     say("### How first sessions end (custom events, about a day behind)")
     check("Left while loading (every session)", loading)
@@ -660,6 +691,8 @@ def read_players(api, now, since, days, say):
     washing = {"CustomField1": ["washing"], "CustomField3": first}
     check("Wash step as they left", lambda: most(events("since", "session_end", "CustomField2", **washing)))
     check("Stuck for half a minute at", lambda: most(events("since", "stuck", "CustomField1")))
+    check("Left while a build ran, first sessions (build_wait)", lambda: builds("first"))
+    check("Left while a build ran, later sessions (build_wait)", lambda: builds("later"))
     return failed
 
 
@@ -743,7 +776,7 @@ def selftest():
         for names in FUNNELS:
             for name in names:
                 text = text.replace(name, "")
-        for names in ("group_v1", "shop_v1", "starter_v1", "event_v1", "return_v2", "day_2", "onboarding_v3"):
+        for names in ("group_v1", "shop_v1", "starter_v1", "event_v1", "return_v2", "day_2", "onboarding_v3", "onboarding_v4"):
             text = text.replace(names, "")
         for known in ("last 3 hours", "v118", "HTTP 401", *PACE):
             text = text.replace(known, "")
@@ -841,6 +874,10 @@ def selftest():
                 return {"joined": 7}
             if name == "session_end" and by == "CustomField3":
                 return {"first_0_1m": quick, "first_1_3m": 97, "first_40m_up": 1693 - quick, "later_5_10m": 8317}
+            if name == "build_wait":
+                if body["metric"] == "CustomEventSumValue":
+                    return {"none": 90011, "third_tub": 9001, "garden": 80021}
+                return {"none": 101, "third_tub": 47, "garden": 53}
             if by == "Platform":
                 early = len(only["CustomField3"]) == 1
                 return {"Phone": 593 if early else 877, "Desktop": 11 if early else 816}
@@ -874,9 +911,10 @@ def selftest():
                 "26": ("helper_hired", 97),
             }
             # the new players washed on both sides of the update: a third of each step on wash_v4, the rest on wash_v3
-            if only["FunnelName"] == "wash_v4":
+            # and a third began on onboarding_v4 (issue 4601)
+            if only["FunnelName"] in ("wash_v4", "onboarding_v4"):
                 return {step: (shown, count // 3) for step, (shown, count) in whole.items()}
-            if only["FunnelName"] == "wash_v3":
+            if only["FunnelName"] in ("wash_v3", "onboarding_v3"):
                 return {step: (shown, count - count // 3) for step, (shown, count) in whole.items()}
             # and met their first quest on both sides of the switch crateGoalGone: a third on goals_v3, the rest on goals_v2
             if only["FunnelName"] == "goals_v3":
@@ -893,7 +931,7 @@ def selftest():
                     series([n], {"dimension": "FunnelStep", "value": v, "displayValue": shown})
                     for v, (shown, n) in steps(body).items()
                 ]
-            elif body["metric"] == "CustomEventCount":
+            elif body["metric"] in ("CustomEventCount", "CustomEventSumValue"):
                 cut = (body.get("breakdown") or [None])[0]
                 values = [series([n], cut and {"dimension": cut, "value": v}) for v, n in event(body).items()]
             elif body["metric"] == "DataStoreRequestsByStatus":
@@ -925,6 +963,7 @@ def selftest():
     assert "five minutes, first quest not counted: ok" in text, text
     assert text.count("look: more on phone") == 3 and "Wash step as they left: scrub, then rinse" in text, text
     assert "most often: helper_hired, then box_landed, then cat_taken" in text, text
+    assert text.count("look: faster than with nothing building on third_tub; most often on garden, then third_tub") == 2, text
     assert "- played_3m: half have wash_first_cats, most have" in text, text
     assert f"- played_10m: {NO_DATA}" in text, text
     text, failed = players(first_minute=100)
