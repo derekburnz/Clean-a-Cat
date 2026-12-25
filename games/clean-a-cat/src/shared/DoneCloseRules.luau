@@ -4,12 +4,18 @@
 -- auto close menu so that they can see the goal finishing and next step immediately"). The goals whose Go leads to a
 -- button inside a window (GuideViewRules.target: a tool upgrade, a build, a hire, a level, a helper's pet) close that
 -- window the moment the goal is done, unless the next goal is done in the same window. GuideController calls it.
+-- Switch claimClose (issue 4370): with questTapClaim the next goal only starts after the tap on Claim, and the card with
+-- that Claim steps away while a window is open (trackerClear). So a done goal then closes its window also when the next
+-- goal is in the same one (Buy Bubble Shampoo then Use it, Bubble Soap then the Second Tub), or the player would stand
+-- in an open menu with no arrow and no Claim.
 -- Pure, so tests/specs/DoneCloseRules.spec.luau covers it.
 local GuideViewRules = require(script.Parent:WaitForChild("GuideViewRules"))
+local QuestClaimRules = require(script.Parent:WaitForChild("QuestClaimRules"))
 
 local DoneCloseRules = {}
 
 DoneCloseRules.FLAG = "doneClose"
+DoneCloseRules.CLAIM_FLAG = "claimClose"
 
 -- The window to close now that the goal `doneId` is done and `nextId` is the goal after it (nil when not known yet),
 -- or nil.
@@ -25,7 +31,14 @@ function DoneCloseRules.closes(
 	if window == nil then
 		return nil
 	end
-	if nextId ~= nil and nextId ~= doneId and GuideViewRules.go(nextId, isOn).window == window then
+	-- (claimClose) the done goal waits for its Claim, which only shows with the window closed
+	local claims = isOn(DoneCloseRules.CLAIM_FLAG) and QuestClaimRules.on(isOn)
+	if
+		not claims
+		and nextId ~= nil
+		and nextId ~= doneId
+		and GuideViewRules.go(nextId, isOn).window == window
+	then
 		return nil -- the next goal is in this same window
 	end
 	return window
