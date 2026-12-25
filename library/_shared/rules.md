@@ -47,7 +47,7 @@ One short, fresh thread per small issue. The coordinator starts it with a brief 
    - `Closes #N`: look that the issue really closed. The merge bot can miss one; close it by hand.
    - `Part of #N`, all of it built: once the dev publish lands, run the check that was owed. Comment on the issue `Checked: <what was run or opened>, <dev place version or commit>, <result>`, then close it.
    - The check fails: the issue stays open, or is opened again, with what was seen. Fix it in a new PR.
-   - The check needs the PC: send Sync-Agent the job. The issue and the thread stay open until its answer is on the issue.
+   - The check needs Studio: run it yourself (section 6). The issue and the thread stay open until the result is on the issue.
    - Never close an issue on a guess, and never leave a checked one open.
 10. **End** when the PR has merged, the issue is closed and nothing is owed. Send one end report as your final reply, not also as a message to another thread. Bullets only, each one sentence or less: PR link, what changed for players, problems met, decisions for Derek with your pick. Leave out a bullet with nothing to say. Resolve the thread in the same turn.
 
@@ -133,11 +133,11 @@ One short, fresh thread per small issue. The coordinator starts it with a brief 
 - Studio reads its own switch store, `CleanACat_Flags_dev`. Compare it with dev before you trust a Studio test.
 
 ## 6. Studio, PC and other threads
-- Studio runs only on Derek's PC, through the Sync-Agent thread. For placement, publishing or a recording, message Sync-Agent with exact steps. Why: two Remote Control sessions on one Studio collide.
-- **A playtest is yours, never a checklist for Derek.** First run what the cloud can (the UI gate, the scene and random play checks in `library/_shared/tools.md`). Then Studio through Sync-Agent.
+- **Studio check:** run it in your own Remote Control session on the PC. Ask the thread using Studio first, one at a time. Why: two sessions on one Studio collide. Sync-Agent only matches the Studio copy. How: `library/areas/sync/studio-pc.md`.
+- **A playtest is yours, never a checklist for Derek.** First run what the cloud can (the UI gate, the scene and random play checks in `library/_shared/tools.md`). Then the Studio check above.
 - PC off, or a thing Studio cannot show (real touch, a real phone's speed): merge on the checks that ran, and write what was not checked in the end report.
 - **Never two threads on the same feature files at once.** The same area is fine, and so is a shared test file: merge main before review. There is no cap on the number of threads.
-- Message another thread only when your work depends on it: Review-QA for reviews, Sync-Agent for PC jobs. Never hand a task thread extra work; ask the coordinator for a new issue.
+- Message another thread only when your work depends on it: Review-QA for reviews, the thread using Studio for its turn. Never hand a task thread extra work; ask the coordinator for a new issue.
 - Review-QA (`library/areas/review-qa/`) and Sync-Agent (`library/areas/sync/`) are the lasting threads. The coordinator replaces each about once a day, and the fresh one starts from its folder's `CONTEXT.md` and `status.md`.
 
 ## 7. Files and memory

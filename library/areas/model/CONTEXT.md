@@ -28,7 +28,7 @@ Do NOT load: Luau beyond the code that places the model, other areas' folders.
   - a model: `python ../../../library/areas/model/tools/manifest_row.py <Name> [--render]`
   - cats: `../../../library/areas/model/tools/manifest_cat_rows.py --only <Cat> --render`
 - Reading a model file: the root has no `name` (the file name is the name); a part's place is `properties.CFrame.CFrame.{position,orientation}`; attributes are typed (`{"Vector3":[x,y,z]}`, `{"Float64": n}`).
-- In-game pictures go through Review-QA's image gate, then `upload-asset.yml` under the group. Store art is Derek's to upload (files to drag in: `store-art/`, newest `picked-` folder). Studio looks go through Sync-Agent.
+- In-game pictures go through Review-QA's image gate, then `upload-asset.yml` under the group. Store art is Derek's to upload (files to drag in: `store-art/`, newest `picked-` folder). A Studio look is yours to run (`library/_shared/rules.md` section 6).
 
 ## Check
 Five checks after every build:

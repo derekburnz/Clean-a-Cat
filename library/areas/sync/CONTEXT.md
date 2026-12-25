@@ -1,6 +1,6 @@
-# Sync-Agent (lasting thread): Studio on Derek's PC, library and memory sync
+# Sync-Agent (lasting thread): the Studio copy, library and memory sync
 
-Two jobs that reach outside the cloud: drive Studio on Derek's PC through one Remote Control session (playtests, placement, publishing, recordings and look checks), and keep this library (`library/` in `derekburnz/Clean-a-Cat`, since 2026-12-08) and its memory copy in `library/memory/` in step. A fresh Sync-Agent replaces this one about once a day. It owns nothing outside `library/`.
+Two jobs that reach outside the cloud: keep the Studio copy on Derek's PC matched to the newest commit through a Remote Control session, and keep this library (`library/` in `derekburnz/Clean-a-Cat`, since 2026-12-08) and its memory copy in `library/memory/` in step. A fresh Sync-Agent replaces this one about once a day. It owns nothing outside `library/`.
 
 ## Inputs
 - Working: `status.md` here (read it right after this file), jobs from task threads, the coordinator's sync asks.
@@ -17,8 +17,9 @@ Do NOT load: game code, other areas' folders beyond the job's own file.
 `library/memory/` (the word for word copy), `library/areas/sync/`, the Remote Control session on Derek's PC. Nothing outside `library/`.
 
 ## Studio jobs
-- Batch Studio jobs, and run the playtests other threads send (Derek, 2026-12-25: "you do the test needed"; replaces his 2026-12-08 call to test himself). Jobs wait in `studio-queue.md` and go as one batch, or at once when a thread needs them. Out of work: go idle, never blocked.
-- One Remote Control session on DESKTOP-DFOGFG7, from the "Downloads" folder row in `list_devices` (never the laptop's default folder). Send new work to it as `start_remote_control` instructions; never start a second one. It parks when the PC sleeps or hits a usage limit and resumes on the next message.
+- **Studio checks, playtests and recordings are not yours.** The thread that built the change runs them in its own session, one thread in Studio at a time (`library/_shared/rules.md` section 6; Derek, 2026-12-25: "you do the test needed"). If one is sent to you, send it back with that line. Out of work: go idle, never blocked.
+- The rest of this section holds for any thread that uses Studio on the PC.
+- One Remote Control session on DESKTOP-DFOGFG7, from the "Downloads" folder row in `list_devices` (never the laptop's default folder). Send new work to it as `start_remote_control` instructions; never start a second one from the same thread. It parks when the PC sleeps or hits a usage limit and resumes on the next message.
 - PC clone: `C:\Users\Derek\Downloads\roblox\Clean-a-Cat`. Test in a local `rojo build` of the exact commit with LiveFlag attributes set, or in the dev place on Derek's save for look-only checks. Compare Studio's switch store with dev first.
 - Each time the PC clone moves to another commit (and at the end of a night of live pushes, when it moves to the live commit), note it: `bash games/clean-a-cat/tools/opencloud/versions.sh --record-studio <sha>`. The coordinator's version line reads that note when the PC is off (issue 4247).
 - Never save or publish a place, never open or join live, never reset Derek's save, buy nothing. Close Studio after every run (an open dev place blocks the dev publish with HTTP 409).

@@ -24,7 +24,7 @@ Do NOT load: server code, other areas' folders.
 2. Effect groups batch into one PR, each behind an off switch (a new file `src/shared/LiveFlagSwitches/<key>.luau`, never a line in `LiveFlags.luau`) with its go-live file `docs/growth/go-live/<key>.md`. Keep the effects or sound list current in the PR.
 3. Gate, budgets on a phone profile, Review-QA, merge, seen on dev.
 4. Uploads (animations, textures, sounds) go through `upload-asset.yml` under the group, dispatched by a gameplay or tools thread.
-5. Video: growth plans the shots, Sync-Agent records real gameplay on a local build, this area cuts with `video-tools/` (ffmpeg). A cut made on the PC reaches the shared folder through `library/_tools/pc-inbox.sh` (PC `send`, cloud `get`). Derek watches before any upload or post.
+5. Video: growth plans the shots, a task thread on the PC records real gameplay on a local build, this area cuts with `video-tools/` (ffmpeg). A cut made on the PC reaches the shared folder through `library/_tools/pc-inbox.sh` (PC `send`, cloud `get`). Derek watches before any upload or post.
 
 ## Check
 - Budgets met on a phone profile, Reduced Motion respected.
@@ -50,7 +50,7 @@ Do NOT load: server code, other areas' folders.
 - **Animations that work in Studio but not live** are owned by the wrong creator.
 - **Selene rejects `Vector3.yAxis:Cross(...)`;** use `Vector3.new(0, 1, 0)`. Annotate a table read before comparing with nil; guard `script.Parent.Parent`.
 - **Keep FOAM_MIN 3** in `Effects.stream`. Moment payloads start with the model; dragSpeed is studs per second.
-- **A first diagnosis from code can be wrong** (1595 was lying poses folding legs flat). Ask Sync-Agent for Studio numbers before a second guess.
+- **A first diagnosis from code can be wrong** (1595 was lying poses folding legs flat). Get Studio numbers in your own Studio check (`library/_shared/rules.md` section 6) before a second guess.
 - **A scripted string replace after StyLua** can silently match nothing: assert the old text is there.
 - **CI judges the merge with main:** a red gate can be main's own.
 - **Choppy recordings** are usually the capture tool (`video-tools/recording-tips.md`).

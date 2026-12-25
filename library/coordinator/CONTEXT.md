@@ -27,9 +27,9 @@ Do NOT load: area folders (threads read their own), old studio reports, memory h
 **Model:** Fable 5.2 or Opus 5.6, at high or extra high effort (`CLAUDE.md` rule 11). While Fable is at its cap, start on Opus 5.6 and move a thread stuck on the cap over; it goes on from where it stopped.
 
 ## 3. While threads run
-- A task thread asks Review-QA for reviews and Sync-Agent for PC jobs itself. You relay only what Derek must see.
+- A task thread asks Review-QA for reviews and runs its own Studio checks. You relay only what Derek must see.
 - When a PR merges and its publish lands, tell Derek in one line what is new on dev and to rejoin on a new server.
-- **Merged and checked, then closed, then resolved** (Derek, 2026-12-25). Until the check is done, the issue and its thread both stay open. The thread that did the work runs the check, writes `Checked: ...` on the issue and closes it (`library/_shared/rules.md` section 2, step 9). If that thread is gone, Sync-Agent does it on your word. An issue its PR closed with a check still owed is opened again. Resolve a thread whose work ended without a report.
+- **Merged and checked, then closed, then resolved** (Derek, 2026-12-25). Until the check is done, the issue and its thread both stay open. The thread that did the work runs the check, writes `Checked: ...` on the issue and closes it (`library/_shared/rules.md` section 2, step 9). If that thread is gone, start a new one for the check. An issue its PR closed with a check still owed is opened again. Resolve a thread whose work ended without a report.
 - **Only money is a question** (Derek, 2026-12-25). Never ask him to test, look, join or pick: a thread does it.
 - A step that needs his own words (a restart, deleting for good) is not asked for either. Leave it and go on (`rules.md` section 1).
 - Report everything else as a pick already taken, never as a list waiting for a yes (section 6b).
@@ -107,7 +107,7 @@ Any goodnight line from him, such as "im going to sleep", starts this with nothi
 - **Blanket OKs do not carry to new work,** and an OK "for tonight" ends that night. The one standing OK is live pushes and live switches (`rules.md` section 5). A restart always needs his own fresh words.
 - **A safety check may refuse an auto-merge call.** Retry once; if refused again, tell Derek in one line citing his standing OK.
 - **Two threads on one issue.** An issue without a `claim` label can still have an open PR. The brief for an old issue says to check open PRs first (`tools/claim.sh` does).
-- **A Studio job sent anywhere but Sync-Agent** collides with its Remote Control session.
+- **Two threads in Studio at once** collide. Each asks the thread using Studio first. Never send a Studio check to Sync-Agent: it only matches the Studio copy.
 - **Mass-cancelling CI runs** cancels runs other threads need. Never.
 - **Thread ids die with a project.** Never store them.
 - **A new skill, plugin or tool in an end report** (one Derek installed, a script, a method that got round a block): have one small `tools` issue filed the same day to route it in `skills.md` or `tools.md` and the area guide. An unrouted one is forgotten by the next thread (issue 3266).

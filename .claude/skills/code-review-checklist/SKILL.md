@@ -51,7 +51,7 @@ Findings: <severity, file:line, what goes wrong for a player, the fix> (none for
 
 Restart: <none needed | needed, and why>
 QoL: <what the player notices>
-Sync test (dev, <switch> on): <steps Sync-Agent runs in Studio and what to expect, including no console errors>
+Sync test (dev, <switch> on): <steps the author runs in Studio and what to expect, including no console errors>
 ```
 
-On PASS or SAME_CODE, arm auto-merge with a merge commit (`gh api -X PUT repos/derekburnz/Clean-a-Cat/pulls/N/ccr/auto_merge -f merge_method=MERGE`). If GitHub answers that the PR is already clean, merge it at the reviewed sha instead. Skip PRs labelled `on-hold`. Then send Sync-Agent the Sync test line and tell the author.
+On PASS or SAME_CODE, arm auto-merge with a merge commit (`gh api -X PUT repos/derekburnz/Clean-a-Cat/pulls/N/ccr/auto_merge -f merge_method=MERGE`). If GitHub answers that the PR is already clean, merge it at the reviewed sha instead. Skip PRs labelled `on-hold`. Then tell the author, with the Sync test line: the author runs it.
