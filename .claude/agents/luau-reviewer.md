@@ -1,6 +1,6 @@
 ---
 name: luau-reviewer
-description: Read-only reviewer that checks Luau changes for exploits, data loss, performance problems and style after luau-engineer or ui-designer finishes. Use proactively after any code change and before any merge. Does not edit files.
+description: Read-only reviewer that checks Luau changes for exploits, data loss, performance problems and style in a diff. Use only when the thread asks for a second read of its own change; every pull request is reviewed by the Review-QA thread. Does not edit files.
 tools: Read, Grep, Glob, Bash
 model: opus
 ---
