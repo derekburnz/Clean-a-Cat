@@ -1,10 +1,6 @@
 ---
 name: asset-pipeline
 description: "Use for any model, prop or environment going from Blender into the game: scale, triangle budgets, naming, pivots, UVs, FBX export, Studio import, Rojo model files, PH_ placeholders. Not for upload ids (blender-to-roblox). Blender detail: the name-only blender-* skills; blender-asset-qa is the mandatory gate."
-paths:
-  - "assets/clean-a-cat/blender/**"
-  - "assets/clean-a-cat/rbx/**"
-  - "assets/clean-a-cat/exports/**"
 ---
 
 # Asset pipeline (Blender to Studio to Rojo)

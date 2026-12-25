@@ -1,8 +1,6 @@
 ---
 name: playtest-report
 description: "Use after a feature lands or a human playtest: the feedback form, the Studio smoke test, summary and ticket format, severity scale. Not for code review (code-review-checklist). Phone checks: the name-only skill roblox-mobile-playtest."
-paths:
-  - "docs/playtests/**"
 ---
 
 # Playtest report

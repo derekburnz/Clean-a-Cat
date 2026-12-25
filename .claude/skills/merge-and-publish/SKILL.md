@@ -1,11 +1,6 @@
 ---
 name: merge-and-publish
 description: "Use when a PR is reviewed and ready to merge, when a publish, rollback or switch change is asked for, or when a merge, publish or flags run fails. Not for reviewing code (code-review-checklist). Release checklists: the name-only skill roblox-release-operations."
-paths:
-  - ".github/workflows/publish.yml"
-  - ".github/workflows/flags.yml"
-  - ".github/scripts/automerge.sh"
-  - "games/clean-a-cat/src/shared/LiveFlags.luau"
 ---
 
 # Merge and publish

@@ -1,8 +1,6 @@
 ---
 name: gdd-onepager
 description: "Use when writing or updating a design or feature spec: the one-page template (hook, loops, social, monetization, scope, risks, open questions). Not for code or tuning numbers alone."
-paths:
-  - "docs/design/**"
 ---
 
 # GDD one-pager
