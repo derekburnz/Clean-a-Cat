@@ -1,0 +1,103 @@
+#!/usr/bin/env bash
+# Tests for .github/scripts/live-when-ready.sh, which finishes a live push once its full check passed (issue 4640).
+# It runs against a pretend `gh` (no network, no token), one state of GitHub per case, and checks what it starts:
+# the publish and then the switches, in that order, and nothing at all without a pass, off main or without the words.
+# Run by the `quick` job.
+set -euo pipefail
+ROOT=$(git -C "$(dirname "$0")" rev-parse --show-toplevel)
+SCRIPT="$ROOT/.github/scripts/live-when-ready.sh"
+WORK=$(mktemp -d)
+trap 'rm -rf "$WORK"' EXIT
+export MOCK="$WORK/m"
+mkdir -p "$WORK/bin"
+SHA=$(printf 'b%.0s' {1..40})
+HASH=$(printf 'c%.0s' {1..40})
+
+# The pretend gh: answers from the case's files and notes every start. After a rerun the check's second state counts.
+cat >"$WORK/bin/gh" <<'GH'
+#!/usr/bin/env bash
+args="$*"
+filter=.
+for ((i = 1; i <= $#; i++)); do
+	if [ "${!i}" = --jq ]; then
+		next=$((i + 1))
+		filter=${!next}
+	fi
+done
+case "$args" in
+"api -X POST repos/o/r/actions/runs/7/rerun-failed-jobs"*) echo rerun >>"$MOCK/started.log"; mv "$MOCK/check2.json" "$MOCK/check.json" ;;
+"api -X POST repos/o/r/actions/workflows/"*)
+	echo "$args" | sed -E 's/.*workflows\/([a-z]+)\.yml.*/\1/' >>"$MOCK/started.log"
+	echo "$args" >>"$MOCK/calls.log"
+	case "$args" in *publish.yml*) id=8 ;; *) id=9 ;; esac
+	echo '{"workflow_run_id":'$id'}' | jq -r "$filter"
+	;;
+"api repos/o/r/compare/main..."*) jq -r "$filter" "$MOCK/compare.json" ;;
+"api repos/o/r/actions/artifacts?name=full-check-passed-inputs-"*) jq -r "$filter" "$MOCK/same.json" ;;
+"api repos/o/r/actions/artifacts?name="*) jq -r "$filter" "$MOCK/exact.json" ;;
+"api repos/o/r/actions/runs/7 "*) jq -r "$filter" "$MOCK/check.json" ;;
+"api repos/o/r/actions/runs/"[89]" "*) echo '{"status":"completed","conclusion":"success"}' | jq -r "$filter" ;;
+"api repos/o/r/actions/runs/8/jobs"*) echo '{"jobs":[{"id":80,"conclusion":"success"}]}' | jq -r "$filter" ;;
+"api repos/o/r/actions/runs/9/jobs"*) echo '{"jobs":[{"id":90,"conclusion":"success"}]}' | jq -r "$filter" ;;
+"api repos/o/r/actions/jobs/80/logs") cat "$MOCK/publish.log" ;;
+"api repos/o/r/actions/jobs/90/logs") cat "$MOCK/flags.log" ;;
+*) echo "live-when-ready-test: a gh call the test does not know: gh $args" >&2; exit 9 ;;
+esac
+GH
+printf '#!/usr/bin/env bash\necho %s\n' "$HASH" >"$WORK/bin/hash-of"
+chmod +x "$WORK/bin/gh" "$WORK/bin/hash-of"
+
+NONE='{"artifacts":[]}'
+ONE='{"artifacts":[{"expired":false,"workflow_run":{"repository_id":1,"head_repository_id":1}}]}'
+FORK='{"artifacts":[{"expired":false,"workflow_run":{"repository_id":1,"head_repository_id":2}}]}'
+RED='{"status":"completed","conclusion":"failure"}'
+# The commit is on main, its own full check passed, the publish and both switches go through.
+fresh() {
+	rm -rf "$MOCK"
+	mkdir "$MOCK"
+	: >"$MOCK/started.log"
+	: >"$MOCK/calls.log"
+	echo "$ONE" >"$MOCK/exact.json"
+	echo "$NONE" >"$MOCK/same.json"
+	echo '{"status":"behind"}' >"$MOCK/compare.json"
+	echo '{"status":"in_progress","conclusion":null}' >"$MOCK/check.json"
+	echo "$RED" >"$MOCK/check2.json"
+	echo "12:00 Published version 5 of place 1 (9M)" >"$MOCK/publish.log"
+	printf '12:01 aFix = true (ON in every server)\n12:01 bFix = true (ON in every server)\n' >"$MOCK/flags.log"
+}
+wrong=0 tried=0
+expect() { # expect <ends 0 or 1> <what it starts, in order> <name>
+	local end=0 got out
+	tried=$((tried + 1))
+	out=$(PATH="$WORK/bin:$PATH" GH_TOKEN=x GITHUB_REPOSITORY=o/r GITHUB_STEP_SUMMARY='' STEP_SECONDS=0 WAIT_LOOKS=4 RUN_LOOKS=2 \
+		INPUTS_HASH_CMD="$WORK/bin/hash-of" COMMIT=${TRY_COMMIT-$SHA} CHECK_RUN=7 SWITCHES=${TRY_SWITCHES-aFix,bFix} \
+		GO_AHEAD=${TRY_WORDS-push it} bash "$SCRIPT" 2>&1) || end=1
+	got=$(paste -sd' ' "$MOCK/started.log")
+	if [ "$end" != "$1" ] || [ "$got" != "$2" ]; then
+		echo "live-when-ready-test: \"$3\" ended $end and started \"$got\", wanted $1 and \"$2\". Output: $out" >&2
+		wrong=$((wrong + 1))
+	fi
+}
+
+fresh; expect 0 "publish flags" "a pass on the commit: publish, then the switches"
+if ! grep -q 'inputs\[restart_servers\]=false' "$MOCK/calls.log" || grep -q 'owner_skip_full_check' "$MOCK/calls.log" ||
+	! grep -q "inputs\[commit\]=$SHA" "$MOCK/calls.log"; then
+	echo "live-when-ready-test: the publish must name the commit, restart nothing and skip no check: $(cat "$MOCK/calls.log")" >&2
+	wrong=$((wrong + 1))
+fi
+fresh; echo "$NONE" >"$MOCK/exact.json"; echo "$ONE" >"$MOCK/same.json"; expect 0 "publish flags" "a pass on the very same files counts"
+fresh; TRY_SWITCHES='' expect 0 "publish" "no switches named: only the publish"
+fresh; echo "$NONE" >"$MOCK/exact.json"; expect 1 "" "the check never ends: nothing is published"
+fresh; echo "$FORK" >"$MOCK/exact.json"; expect 1 "" "a fork's pass does not count"
+fresh; echo "$NONE" >"$MOCK/exact.json"; echo "$RED" >"$MOCK/check.json"; expect 1 "rerun" "red twice: one more try, nothing published"
+fresh; echo '{"status":"diverged"}' >"$MOCK/compare.json"; expect 1 "" "a passed commit that is not on main waits and is never published"
+fresh; echo "Publish held" >"$MOCK/publish.log"; expect 1 "publish" "a held publish turns no switch on"
+fresh; echo "12:01 aFix = true (ON in every server)" >"$MOCK/flags.log"; expect 1 "publish flags" "a switch the log does not confirm ends red"
+fresh; TRY_WORDS=' ' expect 1 "" "no words of the owner: nothing"
+fresh; TRY_COMMIT=main expect 1 "" "a branch name is not a commit"
+
+if [ "$wrong" != 0 ]; then
+	echo "live-when-ready-test: $wrong of $tried cases came out wrong" >&2
+	exit 1
+fi
+echo "live-when-ready-test: $tried cases, all as expected"

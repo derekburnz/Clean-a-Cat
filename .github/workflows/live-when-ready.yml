@@ -1,0 +1,56 @@
+# Finishes a live push that waits on its full check, with nobody watching (issue 4640; the steps and what stops
+# them are in .github/scripts/live-when-ready.sh). Start it by hand right after the full check of the commit you
+# picked: it waits for the pass, publishes that commit to live and turns the named switches on. It never restarts a
+# server and never skips the full check. To call it off, cancel its run.
+name: live-when-ready
+
+on:
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: "The full sha to push once its full check passed and it is on main"
+        type: string
+        required: true
+      check_run:
+        description: "The number of the full check run it waits for (its failed jobs run once more if it goes red)"
+        type: string
+        default: ""
+      switches:
+        description: "Switches to turn on in live after the publish, split by commas, in the order they go on"
+        type: string
+        default: ""
+      owner_go_ahead:
+        description: "Derek's own words that say this may go live"
+        type: string
+        required: true
+
+permissions:
+  actions: write
+  contents: read
+
+# One waiting push at a time; a second one queues behind it.
+concurrency:
+  group: live-when-ready
+  cancel-in-progress: false
+
+jobs:
+  push:
+    name: Wait for the full check, publish live, turn the switches on
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+          filter: blob:none
+          sparse-checkout: |
+            .github/scripts
+            games/clean-a-cat/tools/check-inputs.sh
+          sparse-checkout-cone-mode: false
+      - run: bash .github/scripts/live-when-ready.sh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          COMMIT: ${{ inputs.commit }}
+          CHECK_RUN: ${{ inputs.check_run }}
+          SWITCHES: ${{ inputs.switches }}
+          GO_AHEAD: ${{ inputs.owner_go_ahead }}
