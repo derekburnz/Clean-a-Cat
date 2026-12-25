@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The one check every thread runs before `git push` (CLAUDE.md, "Before every push"). It runs what GitHub runs on a
+# The one check every thread runs before `git push` (CLAUDE.md, "Commands"). It runs what GitHub runs on a
 # pull request, against the branch merged with the newest main, so a push that passes here passes there:
 #   1. merges origin/main into the branch (GitHub tests the PR merged with main; stops on a conflict)
 #   2. the gate job: check.sh with the exact tool versions pinned in rokit.toml (rojo, luau-lsp, selene, stylua)

@@ -1,21 +1,25 @@
-# Clean a Cat: start here
+# Which guide to read
 
-This page only routes: what to read, and which area folder an issue goes to. `CLAUDE.md` (the studio rules) loads in every thread by itself. How a thread works from claim to end report, messages, reviews and merging are in `library/_shared/rules.md`. Public repo: no secrets, player names, user ids or money numbers.
-
-The old library repo `derekburnz/Clean-a-Cat-Library` is frozen since 2026-12-08: every library path is `library/...` here. The top of `library/` holds one page, `library/CLAUDE.md` (a short map), and folders (Derek, 2026-12-22, issue 4073).
+This page only routes. `CLAUDE.md` holds the studio rules and is already loaded. Every path is from the repo root.
 
 ## Read in this order, and nothing else
-1. This file.
-2. `library/_shared/rules.md`: rules every thread follows (owner, a task thread's life, GitHub and merging, prepush, switches, publish).
-3. Your area's `CONTEXT.md` from the table below. It names the skills, tools and extra files for each kind of work in that area.
-4. The vault (`library/vault/`, issue 2897): the check lines for your area, printed by `python3 -I library/_tools/vault.py checks <area>` (add a second area when your change touches its files; do not open the whole of [checks.md](library/vault/checks.md), issue 4546), run before you open a PR, and the [preferences](library/vault/README.md#preferences) pages your area always reads plus the ones your issue names (the table there says which; issue 4078). These are Derek's calls and the issues that kept coming back; a miss is CHANGES NEEDED.
-5. Exactly what the issue's `Read first` and `Look skills` fields name, and nothing more. If a field is empty or names a skill that does not exist, look it up in `library/_shared/skills.md` (every skill, what it is for, which areas use it, how it loads) and fix the issue body. When no skill there fits the work and one might do it better, skill `find-skills` looks for one outside (Derek, 2026-12-22): it never installs anything, you finish the task with what we have and name the find in your end report, and a `tools` issue reads and routes the found skill before any thread uses it.
-6. Before you write a new script, check or workflow, or work around a site or app you cannot reach: `library/_shared/tools.md` (every tool, workflow and method, and when to use it). Use or extend what is there.
+1. `library/_shared/rules.md`: how a thread works, from claim to end report.
+2. Your area's `CONTEXT.md`, from the table below. It names the skills, tools and files for each kind of work.
+3. Derek's preference pages: the ones your area always reads, plus the ones your issue names. The table in [library/vault/README.md](library/vault/README.md#preferences) says which.
+4. What the issue's `Read first` and `Look skills` fields name. If one is empty or names a skill that does not exist, find the right one in `library/_shared/skills.md` and fix the issue body.
 
-Every path is from this repo's root: library files start with `library/`, game files with `games/`, `docs/`, `assets/` or `.github/`. Skills are `.claude/skills/<name>/SKILL.md`. About 22 skills are listed to every thread; the rest are set to `name-only` in `.claude/settings.json` (`skillOverrides`): only their name is listed, and they load when a CONTEXT file or a person names them (`/name`). Call a skill and its first line names another repo (`Base directory for this skill: .../Cat-Cafe/...`)? Drop it and read ours at the path above: the Cat-Cafe repo has skills and helper roles (`.claude/agents/`) with the same names (issue 4546). Videos and big pictures of the library are on a release, not in git: `library/_shared/media.md`. The cloud shared folder (pictures, videos, decisions page, references) is laid out in `library/coordinator/shared-folder-CLAUDE.md`.
+Then, when you need them:
+- **Before you open a PR,** run the checks for your area: `python3 -I library/_tools/vault.py checks <area>`. Name a second area when your change touches its files. Do not open all of `library/vault/checks.md`. A miss is CHANGES NEEDED.
+- **Before you write a script, check or workflow,** or work around a site or app you cannot reach, look in `library/_shared/tools.md` and use or extend what is there.
+- **To find a feature's files,** read `library/_shared/code-map.md`. The issue's Files field comes from it.
+- **To find whose folder something is,** read `library/_shared/folders.md`.
+- **When no skill of ours fits,** use skill `find-skills`. It never installs anything: finish with what we have and name the find in your end report. A `tools` issue reads and routes the found skill before any thread uses it.
+
+## Skills
+- A skill is `.claude/skills/<name>/SKILL.md`. Some show only their name in your list (`skillOverrides` in `.claude/settings.json`); load one when a guide, an issue or a person names it.
+- After a skill loads, check its first line. If `Base directory for this skill:` names another repo, such as Cat-Cafe, drop it and read ours at the path above. Why: Cat-Cafe has skills and helper roles (`.claude/agents/`) with the same names.
 
 ## Route by the issue's label
-
 | Issue label or ask | Area folder | Thread |
 |---|---|---|
 | `gameplay` (server, remotes, saves, Config, world placement in code) | [areas/gameplay](library/areas/gameplay/CONTEXT.md) | task |
@@ -29,10 +33,11 @@ Every path is from this repo's root: library files start with `library/`, game f
 | Studio on Derek's PC, library and memory sync | [areas/sync](library/areas/sync/CONTEXT.md) | lasting |
 | Coordinator: writing issues, starting threads, daily resets | [coordinator](library/coordinator/CONTEXT.md) | coordinator |
 
-An issue that spans areas goes to its first pipeline step (design, then build, then review, then QA). No thread signs off its own work.
+- An issue that spans areas goes to its first pipeline step: design, then build, then review, then QA.
+- A look issue (model, store-art, ui, vfx, animation, look design) must have its `Look skills` field filled: `library/_shared/rules.md` section 8.
 
-**Look issues** (model, store-art, ui, vfx, animation, look design) carry a required `Look skills` field: the rule is `library/_shared/rules.md` section 8, the skills per kind of look are in `library/_shared/skills.md` (Look issues).
-
-**Code map.** `library/_shared/code-map.md` lists the real files for each feature; the issue's Files field comes from it (how to correct or add a line: `rules.md` section 7).
-
-**Where things live.** The map of `library/` is `library/CLAUDE.md`. Work state lives on GitHub (issues, PRs, checks), never in a page here.
+## Where other things are
+- Work state is on GitHub (issues, PRs, checks), never in a page here.
+- The map of `library/` is `library/CLAUDE.md`. Its videos and big pictures are on a release: `library/_shared/media.md`.
+- The cloud shared folder is laid out in `library/coordinator/shared-folder-CLAUDE.md`.
+- The repo `derekburnz/Clean-a-Cat-Library` is retired. Everything it held is in `library/`.

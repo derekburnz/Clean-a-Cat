@@ -12,7 +12,7 @@ One job: build or fix one `ui` issue in `games/clean-a-cat/src/client/UI/`, work
 Do NOT load: server services beyond the controller the screen reads, other areas' folders.
 
 ## Owns
-`src/client/UI/` (looks and wiring), pure view rules `src/shared/*ViewRules.luau` with specs, `assets/clean-a-cat/ui/`, picture ids in `HUD/Icons.luau` and `Portraits.luau`. Hot shared files: the toast and HUD modules (`library/_shared/rules.md`, game `CLAUDE.md` "Before every push").
+`src/client/UI/` (looks and wiring), pure view rules `src/shared/*ViewRules.luau` with specs, `assets/clean-a-cat/ui/`, picture ids in `HUD/Icons.luau` and `Portraits.luau`. Hot shared files: the toast and HUD modules (`CLAUDE.md`, "Whose files").
 
 ## Process
 1. A new screen or a visible redesign: HTML mockup first in `assets/clean-a-cat/ui/screens/`, picture to the coordinator, then the Luau port.

@@ -21,7 +21,7 @@ Do NOT load: area folders (threads read their own), old studio reports, memory h
 4. A thread that reports "already claimed" or "stuck" gets one line back: the pick to go with, or end it and re-file.
 5. A task thread stays with its PR until it merges (it fixes a conflict or red check itself), then sends its one end report and resolves itself (Derek, 2026-12-08: he should not have to go through finished threads; 2026-12-23: "stop letting threads that are done sit idle clear and resolve them if done"). The brief says so; the sweep (section 5) resolves any finished one that did not and nudges any that went still.
 
-**Model:** every thread, and any helper it starts, runs on Opus 5.6 (Derek, 2026-12-24: "fable is at cap switch everything to opus 5.6 from now on"; replaces the 2026-12-22 mix with Fable 5.2), at high or extra high effort. A thread still on Fable is moved over and goes on from where it stopped.
+**Model:** every thread, and any helper it starts, runs on Opus 5.6 or Fable 5.2, at high or extra high effort (`CLAUDE.md` rule 11). Fable is at its cap now: use Opus 5.6 until it resets, and move a thread still on Fable over to go on from where it stopped.
 
 ## 3. While threads run
 - A task thread asks Review-QA for reviews and Sync-Agent for PC jobs itself. You relay only what Derek must see.
@@ -74,7 +74,7 @@ Derek, 2026-12-24: "go ahead with all your recommendations and make assumptions 
 - Each thread takes its own pick and writes its assumptions in the PR and its end report. Nobody asks him anything and no post waits on him.
 - Checked batches go to live as on any day (`rules.md` section 5). No restart.
 - One morning post, bullets of one sentence or less (section 7): what went live, what is done, what is parked for him (each with a pick).
-- The coordinator's reading, not his words: his hard limits still hold while he sleeps (no server restart, no passwords or codes, the store title, Bright Data, his own uploads and store settings). Such a step is parked for the morning post and the rest goes on.
+- The coordinator's reading, not his words: his hard limits still hold while he sleeps (no server restart, no passwords or codes, the store title, anything that costs money, his own uploads and store settings). Such a step is parked for the morning post and the rest goes on.
 
 ## Known traps
 - **A decision card in the project chat** can open a stray thread. Ask in plain text.
