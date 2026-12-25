@@ -67,7 +67,7 @@ Rules in `image-gate.md`.
 1. Make a sheet per picture at full size, 48 px, 24 px and a silhouette; alpha min is 0.
 2. Gate PR: on the Review-QA branch append `sha256  path` lines to `.github/upload-allow.txt`, prepush, push, and open it ready for review with a title starting `Upload gate:`. It merges itself on green from any `claude/` branch (PR 2013, issue 2089).
 3. Once the gate PR and the art PR are both merged, dispatch `upload-asset.yml` with `ref=main`, `inputs[path]` (comma separated), `inputs[type]=Image`. One run at a time, at most 20 images a run (Derek, 2026-12-08).
-4. Read ids with `grep -o 'Uploaded .* as Image [0-9]*'` from the job log and save them in the shared folder `notes/upload-ids/upload-ids-<date>.txt`.
+4. Read ids with `grep -o 'Uploaded .* as Image [0-9]*'` from the job log and save them in `library/areas/review-qa/upload-ids/upload-ids-<date>.txt`.
 
 ## Known traps
 - **A new state field** must be copied at every hop from server to screen; search each hop, green checks prove nothing. Same for a new function nobody calls (grep its callers).
@@ -88,6 +88,7 @@ Rules in `image-gate.md`.
 ## Files here
 - `status.md`: the live state (template `library/_templates/status.md`). `image-gate.md`, `qa-planner.md`, `device-tester.md`. `reports/`: policy review 1448.
 - `tools/pr_qa.sh`: the model PR check. It runs `run_qa.py` (Blender QA) on FBX files and the model area's `grounded.py` on `.model.json` files.
+- `tools/server-play/`: the real server played in the cloud by pretend players: random play, outages, coming back (its README).
 - `tools/navcrawl/`: the navigation crawler (issue 2714). After `npm ci` in `tools/cloudcheck`: `W=667 H=375 node library/areas/review-qa/tools/navcrawl/navcrawl.mjs > /tmp/nav.txt`.
   - It taps every button with dev's switches on and prints each window's X and every way in, about ten minutes a size.
   - For a QA pass run 667 x 375, 705 x 338, 844 x 390 and a tablet, and compare with the last pass's map in the shared folder.
