@@ -25,4 +25,11 @@ function BoxPointRules.lift(t: number, still: boolean): number
 		+ BoxPointRules.BOB * math.abs(math.sin(t * math.pi / BoxPointRules.BEAT))
 end
 
+-- Whether the arrow's middle is on the screen: `tip` is its tip as the camera sees it (px, Z the depth ahead), `px` its
+-- box, `view` the screen. While it is, no edge arrow points to the box too (issue 4642).
+function BoxPointRules.onScreen(tip: Vector3, px: number, view: Vector2): boolean
+	local middle = tip.Y - px / 2
+	return tip.Z > 0 and tip.X >= 0 and tip.X <= view.X and middle >= 0 and middle <= view.Y
+end
+
 return table.freeze(BoxPointRules)

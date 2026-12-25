@@ -116,6 +116,14 @@ local function home(at: Vector3): boolean
 		<= TripTeachRules.HOME_GAP
 end
 
+-- The first expedition's lesson is over, or switched off.
+local function lessonOver(): boolean
+	local seen = BubbleRules.unpack(player:GetAttribute(BubbleRules.ATTRIBUTE))
+	return reported
+		or not TripTeachRules.on(LiveFlags.isOn)
+		or (seen ~= nil and seen[TripTeachRules.MARK] == true)
+end
+
 local function stopTrail()
 	if trailTo ~= nil then
 		-- only a trail that is still ours: another guide may have pointed it somewhere since
@@ -131,7 +139,7 @@ local function stopArrow()
 	local lit = pointing
 	if lit ~= nil then
 		if GuideArrow.pointed() == lit then
-			GuideArrow.point(nil, "trip")
+			GuideArrow.clear("trip")
 		end
 		pointing = nil
 	end
@@ -175,7 +183,12 @@ local function walk(now: number)
 	local goal = TripTeachRules.goal(door:PointToObjectSpace(at).Z, door:PointToObjectSpace(desk).Z)
 	local spot = if goal == "desk" then desk else door.Position
 	if trailTo ~= spot or FloorTrail.target() ~= spot then
-		FloorTrail.show(spot)
+		FloorTrail.show(spot, {
+			can = function(): boolean
+				return deskAt() ~= nil and free()
+			end,
+			done = lessonOver,
+		})
 		if not FloorTrail.isShown() then
 			-- the trail's own switch is off: nothing to lead with, and no show used up
 			trailTo = nil
@@ -229,7 +242,12 @@ local function look()
 		return
 	end
 	pointing = lit
-	GuideArrow.point(lit, "trip")
+	GuideArrow.point(lit, "trip", {
+		can = function(): boolean
+			return UI.expeditionPiece(step) == lit
+		end,
+		done = lessonOver,
+	})
 end
 
 function TripTeachController.Init(controllers: { [string]: any })

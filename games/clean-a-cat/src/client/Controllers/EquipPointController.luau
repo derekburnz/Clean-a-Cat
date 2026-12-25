@@ -61,7 +61,15 @@ function EquipPointController.check()
 		return
 	end
 	if mine ~= nil or (want ~= nil and pointed == nil) then
-		Arrow.point(want, "best")
+		Arrow.point(want, "best", {
+			can = function(): boolean
+				return UI.petsBestTarget() ~= nil
+			end,
+			done = function(): boolean
+				local marks = Players.LocalPlayer:GetAttribute(BubbleRules.ATTRIBUTE)
+				return not EquipPointRules.owed(BubbleRules.unpack(marks), pressed)
+			end,
+		})
 		mine = want
 	end
 end

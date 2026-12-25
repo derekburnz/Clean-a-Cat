@@ -12,6 +12,11 @@
 -- Typed text is only compared on the server: it is never shown to anyone else or kept. Pure, so
 -- tests/specs/CodeRules.spec.luau covers it.
 
+local CrateRules = require(script.Parent:WaitForChild("CrateRules"))
+local CrateViewRules = require(script.Parent:WaitForChild("CrateViewRules"))
+local SupplyRules = require(script.Parent:WaitForChild("SupplyRules"))
+local SupplyViewRules = require(script.Parent:WaitForChild("SupplyViewRules"))
+
 local CodeRules = {}
 
 CodeRules.FLAG = "codes"
@@ -36,7 +41,10 @@ CodeRules.WHY = table.freeze({ "bad", "ended", "used", "wait" })
 
 export type Reward = { coins: number?, crate: string?, supply: string?, count: number }
 export type Code = { reward: Reward, ends: number } -- ends: the first second after its end day, Unix seconds
-export type Used = { code: string, icon: string }
+-- amount and name (codeRewards): what the code gave, "x3" and "Bubble Crate"; nil with the switch off or for a code that
+-- is no longer in the list
+export type Used = { code: string, icon: string, amount: string?, name: string? }
+export type Shown = { icon: string, amount: string, name: string }
 
 local DAY = 24 * 3600
 
@@ -212,6 +220,56 @@ function CodeRules.picture(reward: Reward): string
 		return "Crate"
 	end
 	return "Gift"
+end
+
+-- (switch codeRewards, issue 4617; Derek 2026-12-25: "it just shows you got coins or crate. It doesn't say any details
+-- on how much") What a reward shows.
+CodeRules.REWARDS_FLAG = "codeRewards"
+
+local function commas(n: number): string
+	local out = tostring(math.floor(n))
+	local changed = 1
+	while changed > 0 do
+		out, changed = string.gsub(out, "^(%d+)(%d%d%d)", "%1,%2")
+	end
+	return out
+end
+
+-- The reward's own picture (an Icons name), how many ("1,000" coins, "x3" of anything else) and its name.
+function CodeRules.shown(reward: Reward, isOn: ((flag: string) -> boolean)?): Shown
+	local coins, crate, supply = reward.coins, reward.crate, reward.supply
+	if coins then
+		return { icon = "Coins", amount = commas(coins), name = "Coins" }
+	elseif crate then
+		return {
+			icon = CrateRules.icon(crate, isOn),
+			amount = `x{reward.count}`,
+			name = CrateViewRules.title(crate),
+		}
+	end
+	local info = if supply then SupplyRules.INFO[supply] else nil
+	return {
+		icon = if supply then SupplyViewRules.PICTURES[supply] or "Gift" else "Gift",
+		amount = `x{reward.count}`,
+		name = if info then info.name else "Gift",
+	}
+end
+
+-- What was paid, in words: "500 coins", "1 Bubble Crate", "3 Bubble Crates", "5 Speedy Soap". A supply past what a save
+-- holds is paid in coins (SupplyRules.give): `added` uses went in and `coins` were paid for the rest.
+function CodeRules.gotWords(reward: Reward, added: number?, coins: number?): string
+	if reward.coins then
+		return `{commas(reward.coins)} coins`
+	end
+	local name = CodeRules.shown(reward).name
+	if reward.crate then
+		return `{reward.count} {name}{if reward.count > 1 then "s" else ""}`
+	end
+	local uses, extra = added or reward.count, coins or 0
+	if extra <= 0 then
+		return `{uses} {name}`
+	end
+	return if uses > 0 then `{uses} {name} and {commas(extra)} coins` else `{commas(extra)} coins`
 end
 
 -- A try at `now` (os.clock seconds) after the earlier tries `tries` (their times): allowed or not, and the tries kept

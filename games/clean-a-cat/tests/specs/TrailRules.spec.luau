@@ -179,6 +179,148 @@ return function()
 		end)
 	end)
 
+	-- (issue 4627) the picture Derek sent: from the wash floor out to the entrance and back to the back door
+	describe("TrailRules.shortWay (trailShort)", function()
+		local LONG = TrailRules.BAR_END_X
+		local DOOR = Vector3.new(12, 0.5, 32.5) -- SpotGardenDoor
+		local DESK = Vector3.new(19.6, 0.5, 34) -- the expedition desk in the hotel
+
+		local function length(points: { Vector3 }): number
+			local sum = 0
+			for i = 2, #points do
+				local a, b = points[i - 1], points[i]
+				sum += Vector3.new(b.X - a.X, 0, b.Z - a.Z).Magnitude
+			end
+			return sum
+		end
+
+		-- What the way runs into: the counter, or the middle of the front or back wall away from its doorway; nil
+		-- when clear. Worked out, not sampled: the grid below walks thousands of ways.
+		local function hit(points: { Vector3 }, barEnd: number): string?
+			for i = 2, #points do
+				local a, b = points[i - 1], points[i]
+				local dz = b.Z - a.Z
+				local function xAt(z: number): number
+					return if dz == 0
+						then a.X
+						else a.X + (b.X - a.X) * math.clamp((z - a.Z) / dz, 0, 1)
+				end
+				local low, high = math.min(a.Z, b.Z), math.max(a.Z, b.Z)
+				if low < 2.4 and high > -1.7 then
+					local x = math.max(xAt(-1.7), xAt(2.4))
+					if x > barEnd and math.min(xAt(-1.7), xAt(2.4)) < 24 then
+						return "counter"
+					end
+				end
+				local front, back = xAt(-16.5), xAt(32.5)
+				if low < -16.5 and high > -16.5 and math.abs(front) < 24 then
+					if front < -9 or front > -1 then
+						return "front wall"
+					end
+				end
+				if low < 32.5 and high > 32.5 and math.abs(back) < 24 then
+					if back < 8.5 or back > 15.5 then
+						return "back wall"
+					end
+				end
+			end
+			return nil
+		end
+
+		it("goes straight from the wash floor to the back door, never by the entrance", function()
+			local from = Vector3.new(-8, 0.5, 24)
+			local old = TrailRules.route(from, DOOR)
+			expect(length(old) > 60).to.equal(true) -- the bug: out to the front door and back
+			local way = TrailRules.shortWay(from, DOOR, LONG)
+			expect(#way).to.equal(2)
+			expect(length(way) < 25).to.equal(true)
+		end)
+
+		it("goes through the back door between the wash floor and the hotel, both ways", function()
+			local tub = Vector3.new(5, 0.5, 17)
+			local way = TrailRules.shortWay(tub, DESK, LONG)
+			expect(#way).to.equal(3)
+			expect(way[2].X).to.equal(TrailRules.BACK_DOOR.X)
+			expect(#TrailRules.shortWay(DESK, tub, LONG)).to.equal(3)
+			-- both ends in the hotel: straight
+			expect(#TrailRules.shortWay(Vector3.new(-10, 0.5, 40), DESK, LONG)).to.equal(2)
+		end)
+
+		it("goes from the street through both doors and round the counter to the hotel", function()
+			local way = TrailRules.shortWay(Vector3.new(-14, 0.5, -24), DESK, LONG)
+			expect(way[2].X).to.equal(TrailRules.DOOR.X)
+			expect(way[#way - 1].X).to.equal(TrailRules.BACK_DOOR.X)
+			expect(hit(way, LONG)).to.equal(nil)
+		end)
+
+		it("keeps close to a short wall counter's own end", function()
+			-- 3 places, a new spa: the counter ends at x 7.2, so the way from the door to the tub is straight
+			local barEnd = TrailRules.wallBarEnd(3)
+			expect(math.abs(barEnd - 7.2) < 1e-6).to.equal(true)
+			local tub = Vector3.new(5, 0.5, 17)
+			expect(#TrailRules.shortWay(Vector3.new(-5, 0.5, -10), tub, barEnd)).to.equal(2)
+			expect(#TrailRules.route(Vector3.new(-5, 0.5, -10), tub) > 2).to.equal(true)
+			-- all 6 places reach about where the plot's own counter did
+			expect(math.abs(TrailRules.wallBarEnd(6) - LONG) < 0.5).to.equal(true)
+		end)
+
+		it("reaches a cat on the counter from the side the player is on", function()
+			local cat = Vector3.new(13, 3.38, 1.1)
+			expect(#TrailRules.shortWay(Vector3.new(5, 0.5, 17), cat, LONG)).to.equal(2)
+			expect(#TrailRules.shortWay(Vector3.new(10, 0.5, -8), cat, LONG)).to.equal(2)
+			expect(#TrailRules.shortWay(Vector3.new(-14, 0.5, -24), cat, LONG)).to.equal(3)
+		end)
+
+		it(
+			"never runs through the counter or a wall, and is never a detour next to the old way",
+			function()
+				local spots = {
+					DOOR,
+					DESK,
+					Vector3.new(5, 0.5, 17), -- the tub
+					Vector3.new(-22.5, 0.5, 21), -- the builder
+					Vector3.new(-17.5, 0.5, 28.5), -- Jo
+					Vector3.new(-22.4, 0.5, -9.5), -- the gift stand
+					Vector3.new(21.2, 0.5, -11), -- the crate
+					Vector3.new(0, 0.5, -30.6), -- the box in the street
+				}
+				for places = 3, 6 do
+					local barEnd = TrailRules.wallBarEnd(places)
+					for x = -22, 22, 4 do
+						for z = -30, 56, 4 do
+							local from = Vector3.new(x, 0.5, z)
+							if hit({ from, from }, barEnd - 1) == nil then
+								for _, spot in spots do
+									local way = TrailRules.shortWay(from, spot, barEnd)
+									local why = hit(way, barEnd)
+									if why then
+										error(
+											`{from} to {spot}, {places} places: through the {why}`
+										)
+									end
+									local back = TrailRules.shortWay(spot, from, barEnd)
+									expect(math.abs(length(back) - length(way)) < 1e-3).to.equal(
+										true
+									)
+									local old = TrailRules.route(from, spot)
+									if hit(old, barEnd) == nil then
+										local more = length(way) - length(old)
+										-- a few studs at most: the middle of a doorway, where the old way grazed its frame
+										if more > 3 then
+											error(
+												`{from} to {spot}, {places} places: {more} longer`
+											)
+										end
+									end
+								end
+							end
+						end
+					end
+				end
+			end
+		)
+	end)
+
 	describe("TrailRules.floorHeights (trailRound)", function()
 		it("keeps samples over a prop's top on the floor", function()
 			local out = TrailRules.floorHeights(

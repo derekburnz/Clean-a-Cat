@@ -296,6 +296,14 @@ return function()
 			expect(HeartRules.holds(300, 269, 60, 0, true, idle)).to.equal(false) -- 31 s idle: the line moves
 			expect(HeartRules.holds(300, 299, 240, 0, true, idle)).to.equal(false) -- the long cap still holds
 		end)
+		it("lets only a bar on its last bit run out through a hold (emptyLeaves)", function()
+			expect(HeartRules.runsOut(0, 100, 94)).to.equal(false) -- 6% left: held as before
+			expect(HeartRules.runsOut(0, 100, 96)).to.equal(true)
+			expect(HeartRules.runsOut(0, 100, 99.8)).to.equal(true) -- drawn as 0
+			expect(HeartRules.runsOut(0, 100, 130)).to.equal(true)
+			expect(HeartRules.runsOut(50, 100, 40)).to.equal(false) -- starts later: full
+			expect(HeartRules.runsOut(0, 0, 40)).to.equal(false) -- no bar (its cat is already taken)
+		end)
 		it("names the phase of the spa between washes (holdPauses)", function()
 			expect(HeartRules.phase(false, nil, nil)).to.equal("none")
 			expect(HeartRules.phase(true, "door", "dirty")).to.equal("door")

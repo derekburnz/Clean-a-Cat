@@ -53,6 +53,11 @@ return function()
 			-- past the last seat the row goes on, as OwnerPickup stands them
 			local third = HelperReturnRules.ownerAt(3, spotAt, seats, front)
 			expect(math.abs(third.X - 14) < 1e-6).to.equal(true)
+			-- (seatApart) the fourth stands in the second row, in front of the first seat; without it the row's end
+			local fourth = HelperReturnRules.ownerAt(4, spotAt, seats, front, true)
+			expect(math.abs(fourth.X - 10) < 1e-6).to.equal(true)
+			expect(fourth.Z > first.Z + 4).to.equal(true)
+			expect(HelperReturnRules.ownerAt(4, spotAt, seats, front)).to.equal(third)
 		end)
 
 		it("walks round the counter's open end into the lobby, clear of the counter", function()

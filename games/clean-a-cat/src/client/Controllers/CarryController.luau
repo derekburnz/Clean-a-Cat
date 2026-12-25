@@ -125,6 +125,7 @@ local prompt: BasePart? = nil -- the anchor of the current prompt ("Take" at the
 local carried: Model? = nil -- the client-only copy of the cat
 local held: Carry.Handle? = nil
 local trailShown = false -- the floor trail is this controller's (the opening uses it too)
+local trailAt: Vector3? = nil -- where it leads
 local LEAD_FLAG = "doorLead" -- (issue 1227) the trail leads to the cat waiting to be taken, at the door or counter
 -- (issue 1383, Derek 2026-11-30: the tutorial's trail still showed long after it was done) with this switch on, the
 -- trails to the cat to take and to the tub show only until the first session's tutorial ends; the prompts stay
@@ -263,7 +264,7 @@ end
 local function hideTrail()
 	if trailShown then
 		trailShown = false
-		FloorTrail.hide()
+		FloorTrail.hideOwn(trailAt)
 		PickupPointer.hide()
 	end
 end
@@ -959,13 +960,23 @@ function leadToTake()
 	if trailShown and shown ~= nil and (shown - spot).Magnitude < 0.5 then
 		return -- already leads there
 	end
-	trailShown = true
+	local before = trailAt
+	trailShown, trailAt = true, spot
+	-- (arrowGate) the arrow is for a cat that waits at the door while the quest needs one
+	local why = {
+		can = function(): boolean
+			return guiding() and questWantsCat()
+		end,
+		done = function(): boolean
+			return where() ~= CarryRules.DOOR
+		end,
+	}
 	if pointer then
-		FloorTrail.hide()
-		PickupPointer.show(spot)
+		FloorTrail.hideOwn(before)
+		PickupPointer.show(spot, why)
 	else
 		PickupPointer.hide()
-		FloorTrail.show(spot)
+		FloorTrail.show(spot, why)
 	end
 end
 
@@ -1402,8 +1413,14 @@ end
 function leadToTub()
 	local seat: CFrame = if scrub then scrub.seatSpot() else SpaLayout.tubSpot()
 	if not trailShown and guiding() then
-		trailShown = true
-		FloorTrail.show(SpaLayout.tubSpot().Position)
+		local tub = SpaLayout.tubSpot().Position
+		trailShown, trailAt = true, tub
+		FloorTrail.show(tub, {
+			can = guiding,
+			done = function(): boolean
+				return where() ~= CarryRules.ARMS
+			end,
+		})
 	end
 	-- (switch tubNoPill, issue 2595) the cat goes in by walking up, so the pill is not drawn (PromptController); the
 	-- prompt stays for the walk-up drop's checks and the E key

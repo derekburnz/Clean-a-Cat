@@ -11,6 +11,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local ArrowGateRules = require(Shared:WaitForChild("ArrowGateRules"))
 local CarryRules = require(Shared:WaitForChild("CarryRules"))
 local CrateGoalRules = require(Shared:WaitForChild("CrateGoalRules"))
 local GoAffordRules = require(Shared:WaitForChild("GoAffordRules"))
@@ -22,6 +23,7 @@ local StuckRules = require(Shared:WaitForChild("StuckRules"))
 local Wallet = require(Shared:WaitForChild("Wallet"))
 
 local BuildWindow = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("BuildWindow"))
+local GoalDo = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("GoalDo"))
 local SideButtons =
 	require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("HUD"):WaitForChild("SideButtons"))
 local StuckPointer = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("StuckPointer"))
@@ -97,6 +99,10 @@ function StuckPointerController.buttonFor(id: string?): GuiObject?
 	then
 		return nil
 	end
+	-- (arrowGate) nothing to do in the goal's window now (a locked row, no gift ready): no hand on its button either
+	if GoalDo.waits(id) then
+		return nil
+	end
 	local where = GuideViewRules.go(id)
 	local window = JoinQuiet.goWindow(where.window, where.spot, LiveFlags.isOn) -- (noOldCrateArrow) Pets for a crate
 	if window == nil or SideButtons.isAside() then
@@ -139,10 +145,17 @@ local function check()
 	end
 	lastGoal, lastShownAt, shownAt = line.id, now, now
 	usefulSinceShown = false
-	StuckPointer.show(StuckPointerController.buttonFor(line.id), {
-		text = line.text,
-		picture = GuideViewRules.pictureOf(line, LiveFlags.isOn),
-	})
+	local id = line.id
+	StuckPointer.show(
+		StuckPointerController.buttonFor(id),
+		{
+			text = line.text,
+			picture = GuideViewRules.pictureOf(line, LiveFlags.isOn),
+		},
+		ArrowGateRules.during(function(): boolean
+			return StuckPointerController.buttonFor(id) ~= nil
+		end)
+	)
 end
 
 local function pressGo()

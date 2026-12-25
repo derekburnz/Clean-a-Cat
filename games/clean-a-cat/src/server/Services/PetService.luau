@@ -22,6 +22,7 @@ local Guard = require(Shared:WaitForChild("Guard"))
 local HotelRules = require(Shared:WaitForChild("HotelRules"))
 local IndexMilestones = require(Shared:WaitForChild("IndexMilestones"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+local OpenAllRules = require(Shared:WaitForChild("OpenAllRules"))
 local Passes = require(Shared:WaitForChild("Passes"))
 local PerkRules = require(Shared:WaitForChild("PerkRules"))
 
@@ -37,7 +38,8 @@ local SECOND_PASS = "SecondPetSlot" -- Passes key: a second slot for the player 
 
 local PetService = {}
 
--- Fires (player) each time a crate is opened. For the "Open 3 crates" goal (goalVariety).
+-- Fires (player, count) when crates are opened: one, or many at once with Open all (crateOpenAll). For the "Open 3
+-- crates" goal (goalVariety).
 PetService.opened = (require(Shared:WaitForChild("Signal")) :: any).new()
 
 local random = Random.new()
@@ -291,6 +293,62 @@ local function onOpen(player: Player, rawKind: unknown)
 	PetService.show(player)
 	RareShoutService.found(player, pet.kind, "pet") -- (rareShout, issue 2057) a Legendary: a banner on every server
 	LikeAskService.moment(player, "crate")
+end
+
+-- The pet crates `player` holds, every kind together.
+function PetService.cratesHeld(player: Player): number
+	local save = DataService.get(player)
+	local total = 0
+	if save and LiveFlags.isOn(CrateRules.FLAG) then
+		for _, kind in CrateRules.KINDS do
+			total += save.crates[kind] or 0
+		end
+	end
+	return total
+end
+
+-- (crateOpenAll, issue 4589) Opens up to `most` of the pet crates `player` holds, each as onOpen does. Returns what came
+-- out, one entry a kind of pet, and how many were opened. OpenAllService tells the player, in one summary.
+function PetService.openAll(player: Player, most: number): ({ OpenAllRules.PetGot }, number)
+	local save = DataService.get(player)
+	if save == nil or not LiveFlags.isOn(CrateRules.FLAG) then
+		return {}, 0
+	end
+	local owned: { [string]: boolean } = {}
+	for _, pet in save.pets do
+		owned[pet.kind] = true
+	end
+	local got: { string } = {}
+	local tally: { [string]: { [string]: number } } = {} -- by crate kind, then rarity
+	for _, kind in CrateRules.KINDS do
+		while #got < most do
+			local pet = CrateRules.open(save, kind, nextNumber)
+			if pet == nil then
+				break
+			end
+			table.insert(got, pet.kind)
+			local rarity = CrateRules.rarityOf(pet.kind) or "Common"
+			local byRarity = tally[kind] or {}
+			tally[kind] = byRarity
+			byRarity[rarity] = (byRarity[rarity] or 0) + 1
+		end
+	end
+	if #got == 0 then
+		return {}, 0
+	end
+	PetService.opened:Fire(player, #got)
+	for kind, byRarity in tally do
+		for rarity, count in byRarity do
+			Telemetry.event(player, "crate_opened", count, { kind, rarity })
+		end
+	end
+	PetService.show(player)
+	local pets = OpenAllRules.group(got, owned)
+	for _, pet in pets do
+		RareShoutService.found(player, pet.kind, "pet") -- one banner at most: it keeps a player's shouts apart
+	end
+	LikeAskService.moment(player, "crate")
+	return pets, #got
 end
 
 -- (switch hotelPets) The ids of the save's pets asleep in the Cat Hotel: away until checkout, so not placed or fused.
