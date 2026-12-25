@@ -23,11 +23,13 @@ local CrateRules = require(Shared:WaitForChild("CrateRules"))
 local FreeRewardRules = require(Shared:WaitForChild("FreeRewardRules"))
 local GiftFlowRules = require(Shared:WaitForChild("GiftFlowRules"))
 local GiftRules = require(Shared:WaitForChild("GiftRules"))
+local GroupAskRules = require(Shared:WaitForChild("GroupAskRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local PlainWordsRules = require(Shared:WaitForChild("PlainWordsRules"))
 local SaveSchema = require(Shared:WaitForChild("SaveSchema"))
 local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
 
+local CheckinService = require(script.Parent:WaitForChild("CheckinService"))
 local DataService = require(script.Parent:WaitForChild("DataService"))
 local NetService = require(script.Parent:WaitForChild("NetService"))
 local PetService = require(script.Parent:WaitForChild("PetService"))
@@ -313,6 +315,90 @@ local function onFavourite(player: Player, raw: unknown)
 	show(player)
 end
 
+-- Gives a player the server found in the group what is left of the join's gift, each part once per save. The caller
+-- holds claiming[player]; this lets go of it.
+local function payJoin(player: Player, save: SaveSchema.Save)
+	local grant = GiftRules.verifyGrant(true, save.giftClaimed, save.freeRewards.like)
+	local crate = LiveFlags.isOn(CrateRules.GIFT_FLAG)
+	local given = false
+	if grant.pet then
+		given = if crate
+			then GiftRules.giveCrate(save :: any, CrateRules.GIFT_KIND)
+			else GiftRules.give(save :: any, CrateRules.PLAYER_SLOT) ~= nil
+		if given then
+			Telemetry.event(player, "gift_claimed", 1, { if crate then "crate" else "pet" })
+		end
+	end
+	if grant.coins then
+		save.freeRewards.like = true
+		save.coins += FreeRewardRules.LIKE_COINS
+		WalletService.show(player)
+		Telemetry.economy(
+			player,
+			"coins",
+			"source",
+			FreeRewardRules.LIKE_COINS,
+			save.coins,
+			"Gameplay",
+			"group_verify"
+		)
+		player:SetAttribute(FreeRewardRules.LIKE_CLAIMED_ATTRIBUTE, true)
+	end
+	-- (groupAsk, issue 4507) 15 minutes of double wash coins come with the gift, so once a save as it does
+	local asking = GroupAskRules.on(LiveFlags.isOn)
+	local boost = given
+		and GroupAskRules.boosts(LiveFlags.isOn)
+		and CheckinService.boost(player, GroupAskRules.BOOST_SECONDS)
+	if asking then
+		save.asks[GroupAskRules.WAIT_KEY] = nil
+		if given then
+			Telemetry.tabOnce(
+				player,
+				GroupAskRules.FLAG,
+				GroupAskRules.FUNNEL,
+				GroupAskRules.STEPS,
+				3
+			)
+		end
+	end
+	if given then
+		PetService.show(player)
+		DataService.saveAndConfirm(player, function(saved: { [string]: any }): boolean
+			return saved.giftClaimed == true
+		end, SAVE_WAIT)
+	end
+	claiming[player] = nil
+	if player.Parent ~= Players then
+		return
+	end
+	show(player)
+	if given then
+		drawStands()
+	end
+	local gift = if crate then "a gift crate" else GiftRules.PET
+	if asking and (given or grant.coins) then
+		NetService.notice(
+			player,
+			GroupAskRules.paidText(
+				if given then gift else nil,
+				if grant.coins then FreeRewardRules.LIKE_COINS else 0,
+				boost
+			)
+		)
+		return
+	end
+	NetService.notice(
+		player,
+		if given and grant.coins
+			then `+{FreeRewardRules.LIKE_COINS} coins and {gift}! Thank you for joining us`
+			elseif
+				given
+			then `{if crate then "A gift crate" else GiftRules.PET} is yours! Thank you for joining us`
+			elseif grant.coins then `+{FreeRewardRules.LIKE_COINS} coins! Thank you for joining us`
+			else "You're in the group. Thank you for joining us!"
+	)
+end
+
 local function onClaim(player: Player)
 	if not on() or claiming[player] then
 		return
@@ -341,6 +427,10 @@ local function onClaim(player: Player)
 				"warning"
 			)
 		end
+		return
+	end
+	if GroupAskRules.on(LiveFlags.isOn) then
+		payJoin(player, save) -- (groupAsk) the same gift whichever way it is claimed, the boost with it
 		return
 	end
 	-- (switch giftCrate, issue 859) a gift crate to open, with its chances shown, instead of Starcoat straight away
@@ -393,6 +483,54 @@ local function onClaim(player: Player)
 	)
 end
 
+-- (groupAsk, issue 4507) Roblox's join prompt said joined and the server does not see it yet: it looks again at
+-- GroupAskRules.LOOKS and pays the moment it does. The save remembers, so the next join looks too.
+local looking: { [Player]: boolean } = {}
+local function lookAgain(player: Player, save: SaveSchema.Save)
+	save.asks[GroupAskRules.WAIT_KEY] = true
+	if looking[player] then
+		return
+	end
+	looking[player] = true
+	task.spawn(function()
+		local waited = 0
+		for _, at in GroupAskRules.LOOKS do
+			task.wait(at - waited)
+			waited = at
+			if player.Parent ~= Players or save.giftClaimed then
+				break
+			end
+			if claiming[player] then
+				continue
+			end
+			claiming[player] = true
+			local member = inGroupFresh(player)
+			if player.Parent ~= Players or not member then
+				claiming[player] = nil
+				continue
+			end
+			setAttribute(player, GiftRules.GROUP_ATTRIBUTE, true)
+			player:SetAttribute(GiftRules.VERIFY_ATTRIBUTE, "joined")
+			payJoin(player, save)
+			break
+		end
+		looking[player] = nil
+	end)
+end
+
+-- (groupAsk) A join promised its gift on an earlier visit: paid now if the server sees it, else the tile comes back.
+local function payPromised(player: Player, save: SaveSchema.Save)
+	if not GroupAskRules.on(LiveFlags.isOn) or save.asks[GroupAskRules.WAIT_KEY] ~= true then
+		return
+	end
+	if player:GetAttribute(GiftRules.GROUP_ATTRIBUTE) ~= true then
+		save.asks[GroupAskRules.WAIT_KEY] = nil
+	elseif player.Parent == Players and not claiming[player] then
+		claiming[player] = true
+		payJoin(player, save)
+	end
+end
+
 -- (groupVerify, issue 1111) The board's Verify: the server asks Roblox about the group on each answered tap and, on a
 -- join, gives what is left of the stand's gift and the 150 coins, each once per save. Nothing else is asked for.
 -- (joinPromptCheck, issue 2602) `raw` true: sent by the device after Roblox's join prompt closed. Anything else is a
@@ -405,7 +543,8 @@ local function onVerify(player: Player, raw: unknown)
 	if save == nil then
 		return
 	end
-	local afterPrompt = raw == true and LiveFlags.isOn(GiftRules.JOIN_PROMPT_FLAG)
+	local saidJoined = raw == GroupAskRules.JOINED and GroupAskRules.on(LiveFlags.isOn)
+	local afterPrompt = (raw == true or saidJoined) and LiveFlags.isOn(GiftRules.JOIN_PROMPT_FLAG)
 	local now = os.clock()
 	if afterPrompt then
 		if not GiftRules.promptVerifyReady(promptedAt[player], now) then
@@ -425,7 +564,11 @@ local function onVerify(player: Player, raw: unknown)
 		return
 	end
 	setAttribute(player, GiftRules.GROUP_ATTRIBUTE, member)
-	player:SetAttribute(GiftRules.VERIFY_ATTRIBUTE, if member then "joined" else "notYet")
+	local late = not member and saidJoined and not save.giftClaimed
+	player:SetAttribute(
+		GiftRules.VERIFY_ATTRIBUTE,
+		if member then "joined" elseif late then "wait" else "notYet"
+	)
 	Telemetry.event(
 		player,
 		"gift_step",
@@ -434,60 +577,15 @@ local function onVerify(player: Player, raw: unknown)
 	)
 	if not member then
 		claiming[player] = nil
+		if late then
+			lookAgain(player, save)
+			NetService.notice(player, GroupAskRules.THANKS)
+			return
+		end
 		NetService.notice(player, PlainWordsRules.now(GiftRules.NOT_YET_TEXT), "warning")
 		return
 	end
-	local grant = GiftRules.verifyGrant(member, save.giftClaimed, save.freeRewards.like)
-	local crate = LiveFlags.isOn(CrateRules.GIFT_FLAG)
-	local given = false
-	if grant.pet then
-		given = if crate
-			then GiftRules.giveCrate(save :: any, CrateRules.GIFT_KIND)
-			else GiftRules.give(save :: any, CrateRules.PLAYER_SLOT) ~= nil
-		if given then
-			Telemetry.event(player, "gift_claimed", 1, { if crate then "crate" else "pet" })
-		end
-	end
-	if grant.coins then
-		save.freeRewards.like = true
-		save.coins += FreeRewardRules.LIKE_COINS
-		WalletService.show(player)
-		Telemetry.economy(
-			player,
-			"coins",
-			"source",
-			FreeRewardRules.LIKE_COINS,
-			save.coins,
-			"Gameplay",
-			"group_verify"
-		)
-		player:SetAttribute(FreeRewardRules.LIKE_CLAIMED_ATTRIBUTE, true)
-	end
-	if given then
-		PetService.show(player)
-		DataService.saveAndConfirm(player, function(saved: { [string]: any }): boolean
-			return saved.giftClaimed == true
-		end, SAVE_WAIT)
-	end
-	claiming[player] = nil
-	if player.Parent ~= Players then
-		return
-	end
-	show(player)
-	if given then
-		drawStands()
-	end
-	local gift = if crate then "a gift crate" else GiftRules.PET
-	NetService.notice(
-		player,
-		if given and grant.coins
-			then `+{FreeRewardRules.LIKE_COINS} coins and {gift}! Thank you for joining us`
-			elseif
-				given
-			then `{if crate then "A gift crate" else GiftRules.PET} is yours! Thank you for joining us`
-			elseif grant.coins then `+{FreeRewardRules.LIKE_COINS} coins! Thank you for joining us`
-			else "You're in the group. Thank you for joining us!"
-	)
+	payJoin(player, save)
 end
 
 function GiftService.Init(_services: { [string]: any }) end
@@ -497,15 +595,19 @@ function GiftService.Start()
 	NetService.on("RequestGiftCheck", { perSecond = 0.5, burst = 2 }, check)
 	NetService.on("RequestGiftClaim", { perSecond = 0.5, burst = 2 }, onClaim)
 	NetService.on(GiftRules.VERIFY_REMOTE, { perSecond = 0.5, burst = 2 }, onVerify)
-	DataService.onLoaded:Connect(function(player: Player, _save: SaveSchema.Save)
+	DataService.onLoaded:Connect(function(player: Player, save: SaveSchema.Save)
 		show(player)
-		task.spawn(check, player)
+		task.spawn(function()
+			check(player)
+			payPromised(player, save)
+		end)
 		drawStands()
 	end)
 	Players.PlayerRemoving:Connect(function(player: Player)
 		claiming[player] = nil
 		verifiedAt[player] = nil
 		promptedAt[player] = nil
+		looking[player] = nil
 		task.defer(drawStands)
 	end)
 	for _, flag in

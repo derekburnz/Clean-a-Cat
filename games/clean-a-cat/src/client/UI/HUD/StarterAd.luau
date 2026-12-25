@@ -72,6 +72,7 @@ local StarterViewRules = require(Shared:WaitForChild("StarterViewRules"))
 
 local Comfort = require(script.Parent.Parent:WaitForChild("Comfort"))
 local CounterCard = require(script.Parent.Parent:WaitForChild("CounterCard"))
+local GroupTile = require(script.Parent:WaitForChild("GroupTile"))
 local Icons = require(script.Parent:WaitForChild("Icons"))
 local Kit = require(script.Parent.Parent:WaitForChild("Kit"))
 local Motion = require(script.Parent.Parent:WaitForChild("Motion"))
@@ -324,7 +325,7 @@ end
 
 -- starterTile: true while the offer stands in the quick menu: the mode is on and the pack is offered to this player.
 function StarterAd.tiled(): boolean
-	return tileMode() and allOn()
+	return tileMode() and allOn() and not GroupTile.wanted()
 end
 
 -- coinOfferTile: the coin offer the quick menu's coin boost button shows now in place of this card, or nil.
@@ -352,6 +353,7 @@ end
 -- Whether the ad is drawn at all.
 local function showing(): boolean
 	return allOn()
+		and not GroupTile.wanted() -- (groupAsk, issue 4507) the group tile has the spot until a join or its X
 		and not tileMode()
 		and not coinTileMode()
 		and not aside
@@ -611,6 +613,7 @@ local function redraw()
 	if p == nil then
 		return
 	end
+	GroupTile.setRoom(not aside and not hush)
 	unghost() -- starterStay: the true see-through amounts first; the end of this redraw draws the ghost again
 	local tileNow = StarterAd.tiled()
 	local coinTile = StarterAd.coinTiled()
@@ -967,6 +970,10 @@ end
 -- The ad's card and its SAVE tag (which sticks out past the card's left) while they show, so a notice card can sit
 -- clear of them (ToastCard, issue 925).
 function StarterAd.boxes(): { GuiObject }
+	local group = GroupTile.box()
+	if group then
+		return { group } -- (groupAsk) it stands in the ad's place
+	end
 	local p = parts
 	if p == nil or not p.holder.Visible then
 		return {}
@@ -1406,6 +1413,8 @@ function StarterAd.build(root: Instance, open: () -> ())
 		:Connect(checkClear)
 	Players.LocalPlayer:GetAttributeChangedSignal(StarterRules.ENDS_ATTRIBUTE):Connect(redraw)
 	QuestTracker.onChanged(redraw)
+	GroupTile.build(root :: GuiObject)
+	GroupTile.onChanged(redraw)
 	Players.LocalPlayer.AttributeChanged:Connect(function(name: string)
 		if string.sub(name, 1, #Passes.ATTRIBUTE_PREFIX) == Passes.ATTRIBUTE_PREFIX then
 			redraw() -- a pass of the pack bought on its own, or granted by the pack
