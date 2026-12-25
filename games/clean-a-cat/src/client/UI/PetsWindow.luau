@@ -1480,7 +1480,9 @@ end
 
 -- (menuTidy, issue 4372) no pets yet: a crate's picture over the words in the middle of the empty list, as every other
 -- empty list shows it (RoomFill.note), as tall as the helpers' rows beside it. It was one small line in a blank half.
-local note: { room: Frame?, on: RBXScriptConnection? } = {}
+-- The crates' own row stands over it in the same column: counted out too, or the column ran past the helpers' and a
+-- phone cut a helper's row (issue 4427).
+local note: { room: Frame?, on: RBXScriptConnection?, fit: (() -> ())? } = {}
 local function keepNote(p: Parts, none: boolean, size: number)
 	local shown = none and RoomFill.on() and LiveFlags.isOn("menuTidy")
 	if shown and note.room == nil then
@@ -1488,29 +1490,27 @@ local function keepNote(p: Parts, none: boolean, size: number)
 		room.LayoutOrder = 3
 		RoomFill.note(room, "Crate", p.empty.Text, 400, 240, size)
 		note.room = room
-		local function follow()
-			room.Size = UDim2.new(
-				1,
-				0,
-				0,
-				math.max(
-					p.slots.Size.Y.Offset
-						- (if p.leftHead.Visible then p.leftHead.Size.Y.Offset + 8 else 0),
-					40
-				)
-			)
+		local function fit()
+			local over = if p.leftHead.Visible then p.leftHead.Size.Y.Offset + 8 else 0
+			if p.crates.Visible and p.crates.Parent == p.left then
+				over += p.crates.Size.Y.Offset + 8
+			end
+			room.Size = UDim2.new(1, 0, 0, math.max(p.slots.Size.Y.Offset - over, 40))
 		end
-		note.on = p.slots:GetPropertyChangedSignal("Size"):Connect(follow)
-		follow()
+		note.on = p.slots:GetPropertyChangedSignal("Size"):Connect(fit)
+		note.fit = fit
 	elseif not shown and note.room then
 		if note.on then
 			note.on:Disconnect()
 		end
 		(note.room :: Frame):Destroy()
-		note.room, note.on = nil, nil
+		note.room, note.on, note.fit = nil, nil, nil
 	end
 	if shown then
 		p.empty.Visible = false
+	end
+	if note.fit then
+		note.fit() -- the rows over it may have come, gone or changed height with the slot list as tall as before
 	end
 end
 
