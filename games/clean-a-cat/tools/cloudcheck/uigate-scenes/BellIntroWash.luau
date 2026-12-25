@@ -140,9 +140,53 @@ local function wash()
 	end
 end
 
+-- (switch introDoorCat, issue 4485) a cat waiting at the counter does not hold the intro back, one in the arms does, and
+-- the first two main quests come first.
+local function counter()
+	local player = Players.LocalPlayer
+	local GuideRules = h.UIShim.require("ReplicatedStorage.Shared.GuideRules")
+	local ok, why = pcall(function()
+		for _, name in { "bellIntro", "introAfterRecap", "introNoWash", "introDoorCat" } do
+			h.flag(name, true)
+		end
+		h.UI.showBellIntro(nil)
+		h.UI.closeAll()
+		player:SetAttribute("BellIntro", true)
+		player:SetAttribute("CarryCat", "door")
+		player:SetAttribute(GuideRules.AT_ATTRIBUTE, GuideRules.VARIETY_BASE + 2)
+		h.UIShim.advance(2)
+		if Intro.calm() then
+			error(
+				"introDoorCat: the intro would start before the first two main quests are claimed",
+				0
+			)
+		end
+		player:SetAttribute(GuideRules.AT_ATTRIBUTE, GuideRules.VARIETY_BASE + 3)
+		if not Intro.calm() then
+			error("introDoorCat: a cat waiting at the counter keeps the intro away", 0)
+		end
+		player:SetAttribute("CarryCat", "arms")
+		if Intro.calm() then
+			error("introDoorCat: the intro would start with a cat in the arms", 0)
+		end
+		player:SetAttribute("CarryCat", "door")
+		h.flag("introDoorCat", false)
+		if not LiveFlags.isOn("introDoorCat") and Intro.calm() then
+			error("introDoorCat: with the switch off the old check is not back", 0)
+		end
+	end)
+	player:SetAttribute("BellIntro", nil)
+	player:SetAttribute("CarryCat", nil)
+	player:SetAttribute(GuideRules.AT_ATTRIBUTE, nil)
+	if not ok then
+		error(why, 0)
+	end
+end
+
 return {
 	scenes = {
 		{ "BellIntroWash", wash },
+		{ "BellIntroCounter", counter },
 	},
 	close = function()
 		h.UI.showBellIntro(nil)

@@ -1,14 +1,14 @@
-# Review-QA status (2026-12-25 10:10 UTC, 5:10 AM ET)
+# Review-QA status (2026-12-25 11:55 UTC, 6:55 AM ET)
 
 The lasting thread keeps only this file current, overwritten each time, never a diary. A fresh thread reads it after `CONTEXT.md` and picks up from it. Git history keeps older states.
 
 ## In flight
-- Derek's night call (2026-12-24, 9:57 PM ET): cloud checks in waves until the morning of 2026-12-25. Threads fix what they find, on dev only, and their pull requests come here.
-- Nothing waits for a review but what comes in next. PR 4470 (the play check, tests only) has passed and merges by itself.
-- Merged tonight after review, all on dev (version 1220, no server errors): 4347 to 4469, the save fixes for when Roblox is slow or down (4469) last. Phones there hold 24,624 parts they do not draw, down from 52,569 (`docs/playtests/speed-budget.md`).
-- Newest full check that passed: a2d6c227 (4458 is its last merge). The one before failed on `PetsSlotsFillNone` alone, fixed by PR 4449.
-- Learned from 4419: Roblox keeps `TextSize` in 32 bits, so code that compares a size it wrote with the one it reads back needs a little slack (0.001). The UI gate rounds it the same way since then.
-- Live is version 118 on 90546232 and lacks all of it. In live, never turn `goalTouch` off while `questTapClaim` is on: Main Quests could not be claimed on touch. Dev has the fix (PR 4402).
+- Derek (2026-12-25, 5:58 AM ET) asked for the funnel drop offs to be found and fixed (issues 4483 to 4486) and is asleep. Threads fix on dev only, and their pull requests come here.
+- **Live is version 119 on 29f31130** (6:22 AM ET, on his "Push one update", no restart, 38 switches on) and is frozen again. Checked: full check green, smoke test ok, 7,904 street parts, every upload allowed. Not done: one join, leave and rejoin on a real device.
+- On main and not in live 119: PRs 4470, 4477, 4478 (`passRoom`, `bigTextSpots`), 4480 (`firstClaimArrow`, held off on dev too) and 4487 (a fix inside `bigTextMenus`, which is on in live).
+- Off in live on purpose: `stashMore`, `stashBack` and `soundTidy` until someone has looked or listened on dev, and `firstSure` (below).
+- Dev is version 1221 or newer, no server errors. Newest files with a full check pass: 1ac8203e (`tools/full-pass.sh` names it); the next full run started 6:25 AM ET.
+- Main runs a play check now (PR 4470): the whole server played at random. The same seed plays the same game, so a red there is not chance.
 
 ## Conditions set that a later PR must meet
 - **Live freeze:** no live push and no live switch change until Derek's new word (`CLAUDE.md` rule 17). A pull request that needs one waits on dev.
