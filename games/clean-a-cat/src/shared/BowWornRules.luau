@@ -12,12 +12,16 @@
 --   BowWornRules.image(key) -> string            its name in UI/PortraitIds ("BowWorn_PinkDouble")
 --   BowWornRules.place(cat, bowId, share?) -> Place?
 --                                                the bow picture's square on the cat's portrait tile
+--   BowWornRules.fit(cat, bowId, share?) -> Fit? (switch bowRoom) the same square, and the portrait's own, moved and
+--                                                made smaller together so the bow has room beside the head
 --   BowWornRules.worn(cat) -> string?            the bow id a wash model wears now (its WornBow's BowId), nil when none
 local BowWornPlaces = require(script.Parent:WaitForChild("BowWornPlaces"))
 
 local BowWornRules = {}
 
 BowWornRules.FLAG = "bowInPictures"
+BowWornRules.ROOM_FLAG = "bowRoom"
+BowWornRules.EDGE = 0.03 -- (bowRoom) of the tile's side, kept free round the cat and his bow
 BowWornRules.PREFIX = "BowWorn_"
 BowWornRules.NAME = "WornBow" -- Spa/BowFit's name for the bow model in the cat's head
 BowWornRules.ID = "BowId" -- the attribute BowFit writes on it
@@ -29,6 +33,11 @@ export type Place = {
 	y: number, -- and of its height from its top
 	size: number, -- the square's side, of the tile's side
 	turn: number, -- degrees clockwise about the square's middle
+}
+
+export type Fit = {
+	bow: Place,
+	cat: { x: number, y: number, size: number }, -- the portrait picture's square on the tile
 }
 
 -- Which picture shows bow `bowId` ("BowPink", "BowMintDouble": SpaRules.BOWS with a BowRules look) on `cat`.
@@ -54,17 +63,14 @@ function BowWornRules.image(key: string): string
 	return BowWornRules.PREFIX .. key
 end
 
--- Where the bow picture goes on a portrait tile whose picture fills `share` of it, centred (UI/Portraits draws it at
--- 0.92). The picture's bow slot meets the portrait's, the bow is as big as the model's is beside that cat, and it is
--- turned as that cat wears it. A bow that would hang past the tile's edge is moved in by just that much, so nothing
--- pokes out of the frame; one wider than the tile is centred on that side.
-function BowWornRules.place(cat: unknown, bowId: unknown, share: number?): Place?
-	local key = BowWornRules.key(cat, bowId)
-	if key == nil then
-		return nil
-	end
+-- Bow picture `key` on `cat`'s portrait, in parts of that picture: the square's middle, its side, its turn, and the
+-- box its drawn part takes (left, top, right, bottom), which may reach past the portrait's edge.
+local function onPortrait(
+	key: string,
+	cat: string
+): (number, number, number, number, number, number, number, number)
 	local bow = BowWornPlaces.BOWS[key]
-	local at = BowWornPlaces.CATS[cat :: string]
+	local at = BowWornPlaces.CATS[cat]
 	local size = bow[3] * at[3]
 	local turn = at[4]
 	local angle = math.rad(turn)
@@ -86,6 +92,19 @@ function BowWornRules.place(cat: unknown, bowId: unknown, share: number?): Place
 		top = math.min(top, cy)
 		bottom = math.max(bottom, cy)
 	end
+	return x, y, size, turn, left, top, right, bottom
+end
+
+-- Where the bow picture goes on a portrait tile whose picture fills `share` of it, centred (UI/Portraits draws it at
+-- 0.92). The picture's bow slot meets the portrait's, the bow is as big as the model's is beside that cat, and it is
+-- turned as that cat wears it. A bow that would hang past the tile's edge is moved in by just that much, so nothing
+-- pokes out of the frame; one wider than the tile is centred on that side.
+function BowWornRules.place(cat: unknown, bowId: unknown, share: number?): Place?
+	local key = BowWornRules.key(cat, bowId)
+	if key == nil then
+		return nil
+	end
+	local x, y, size, turn, left, top, right, bottom = onPortrait(key, cat :: string)
 	local k = math.clamp(share or 1, 0.1, 1)
 	local function tile(value: number): number
 		return 0.5 + (value - 0.5) * k
@@ -108,6 +127,36 @@ function BowWornRules.place(cat: unknown, bowId: unknown, share: number?): Place
 		y = tile(y) + keep(top, bottom),
 		size = size * k,
 		turn = turn,
+	}
+end
+
+-- (switch bowRoom, issue 4492; Derek, 2026-12-25: "the bow looks weird in picture") place() moves a bow that hangs
+-- past the tile in by itself. On a cat with a head piece, whose bow stands beside the head, that put it over his eye.
+-- Here the bow stays on its slot, as on the model, and the cat and his bow move as one: made smaller only when the two
+-- are wider or taller than the tile, on the same bottom edge (the chest is cut there), then over by just enough.
+function BowWornRules.fit(cat: unknown, bowId: unknown, share: number?): Fit?
+	local key = BowWornRules.key(cat, bowId)
+	if key == nil then
+		return nil
+	end
+	local x, y, size, turn, left, top, right = onPortrait(key, cat :: string)
+	local at = BowWornPlaces.CATS[cat :: string]
+	left = math.min(left, at[6])
+	top = math.min(top, at[7])
+	right = math.max(right, at[8])
+	local edge = BowWornRules.EDGE
+	local whole = math.clamp(share or 1, 0.1, 1)
+	local floor = 0.5 + whole / 2 -- the portrait's bottom edge on the tile
+	local k = math.min(whole, (1 - 2 * edge) / (right - left), (floor - edge) / (1 - top))
+	local from = 0.5 - k / 2 -- the portrait's left edge on the tile
+	if from + right * k > 1 - edge then
+		from = 1 - edge - right * k
+	elseif from + left * k < edge then
+		from = edge - left * k
+	end
+	return {
+		bow = { key = key, x = from + x * k, y = floor - (1 - y) * k, size = size * k, turn = turn },
+		cat = { x = from + k / 2, y = floor - k / 2, size = k },
 	}
 end
 
