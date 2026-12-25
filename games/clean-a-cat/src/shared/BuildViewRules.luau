@@ -153,7 +153,7 @@ local TUB_DOES = "One more cat waits, +2 coins a cat"
 -- (counterSteps) the tub's line once the counter's places come from the Counter steps
 BuildViewRules.TUB_STEPS_DOES = "One more tub, +2 coins a cat"
 -- (roomsGone, issue 4441) the Cat Hotel's line once expeditions took the place of stays that paid
-BuildViewRules.HOTEL_TRIPS_DOES = "Send your pets on expeditions"
+BuildViewRules.HOTEL_TRIPS_DOES = "Opens expeditions"
 local DOES: { [string]: string } = {
 	SecondTub = TUB_DOES,
 	ThirdTub = TUB_DOES,
