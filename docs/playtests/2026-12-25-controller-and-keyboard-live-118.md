@@ -7,7 +7,7 @@ Can the whole game be played with only a controller, and with only a keyboard an
 ## How it was checked
 
 - 162 gate scenes, every menu window and pop up among them, were driven by a pretend controller: what is ringed when it opens, whether the stick reaches every button, whether a ring is ever left behind another card, and what B does.
-- The HUD scenes were driven again after pressing the select button, and the tabs of five window groups were stepped with the bumpers.
+- The HUD scenes were driven again after pressing the select button, and LB and RB were pressed in 16 menu screens to step their tabs.
 - The places that listen to a controller or key outside the menu windows were read in the code: prompts, wash, crate and gift rolls, build scenes, opening scene, loading screen, day banner.
 - The Settings choices were followed from the card to what they change.
 
@@ -25,7 +25,7 @@ Can the whole game be played with only a controller, and with only a keyboard an
 
 - Every menu window rings a first button, reaches all its buttons and closes with B. With 4422 fixed, the first button is never a real money buy.
 - After the select button every HUD button can be reached: the quick menu, the top pills, the goal card, the boost, the starter pack and Teleport Spa.
-- LB and RB step the tabs and the ring lands on the new tab's first button.
+- LB and RB step the row of tabs above a window, both ways, and the ring lands in the new window: Settings and Profile, Pets and Looks, Build with Supplies and Decor. No other window has such a row. The tabs inside a window (Index, Quests, the Shop's list) are reached with the stick, not the bumpers, and show no bumper picture.
 - Take, Drop, wash hand, tool table, claws, bow, photo, recap, build finish and loading Skip all answer a controller, and their guides match the button.
 - Keyboard: E, F, G, R, T and Q prompts show the key they use, and only one prompt answers while a cat is carried. Words read Click on a PC and Press on a controller.
 - Settings: Less screen shake and Less sparkle reach every effect with motion or particles, also ones already running (snow, petals, stands). The daily treats board is the one exception: its small bob keeps going until the board is next drawn. Hints, HUD size and the sliders do what they say.

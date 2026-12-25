@@ -153,7 +153,7 @@ function PadKey.dress(disc: TextLabel, key: Enum.KeyCode, plain: string, size: n
 	picture.Position = UDim2.fromScale(0.5, 0.5)
 	picture.Size = UDim2.new(1, 4, 1, 4) -- over the disc's own white edge
 	picture.ScaleType = Enum.ScaleType.Fit
-	picture.Image = image
+	picture.Image = image :: string
 	picture.Active = false
 	picture.ZIndex = disc.ZIndex + 1
 	picture.Parent = disc
