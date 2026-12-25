@@ -530,9 +530,11 @@ function WashView.set(reason: string, on: boolean, onDone: (() -> ())?)
 end
 
 -- (switch openLook, issue 4483) The next way out ends at `turn(frame)`, given the player's own camera frame, instead of
--- at that frame; with a nil answer, or no glide (washGlide off), it goes back as always. For one way out only.
+-- at that frame; with a nil answer, or no glide (washGlide off), it goes back as always. For one way out only,
+-- and only the one of the view up now: with none up (a reset while the naming card was open) nothing is kept, so a
+-- later wash never turns.
 function WashView.turnHome(turn: ((CFrame) -> CFrame?)?)
-	turnHome = turn
+	turnHome = if wash ~= nil then turn else nil
 end
 
 -- Frames the view on `where` (a spot on the floor that faces the player, like SpaLayout.tubSpot), or back on the
