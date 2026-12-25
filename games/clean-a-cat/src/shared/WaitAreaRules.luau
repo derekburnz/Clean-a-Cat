@@ -37,6 +37,18 @@ WaitAreaRules.SEAT_PREFIX = "Seat" -- its seat attachments: Seat1 nearest the en
 WaitAreaRules.SEAT_FRONT = 1.5 -- studs in front of a seat where its owner stands
 WaitAreaRules.SEAT_ATTRIBUTE = "OwnerSeat" -- on a waiting owner's figure: their seat's place (Vector3), for a pose
 
+-- (switch seatApart, issue 4636) Derek, 2026-12-25: "Certain customers in the waiting area are sitting inside each
+-- other", "specifically on the bench upgrade area". A place was free by its number, so an owner still on it (their
+-- clean cat coming back), the seats changing under seated owners (an upgrade, a helper hired) or no place left at all
+-- put two on one spot. Now a place is free only when nobody is within CLEAR of it, wherever they stand; owners move to
+-- the new seats when the seats change; and with every place held a newcomer stands in a second row (withRow) and
+-- takes the first seat that comes free.
+WaitAreaRules.APART_FLAG = "seatApart"
+WaitAreaRules.CLEAR = 2.4 -- studs between two owners: the widest is 2.3, the seats are 2.7 apart
+WaitAreaRules.ROW = 4.4 -- studs from the first row out to the second: past the carriers and the cats that come to them
+WaitAreaRules.STEP = 2.9 -- studs sideways an owner moves straight along the row: one seat, never through a neighbour
+WaitAreaRules.GET_UP = 1.6 -- seconds a place stays held after its owner sets off: up from the seat and a body clear
+
 -- The most owners who wait at once with `seats` seats built: every seat, and never fewer than SPOTS.
 function WaitAreaRules.most(seats: number): number
 	local whole = if seats == seats then math.floor(seats) else 0
@@ -76,6 +88,71 @@ function WaitAreaRules.seatSpots(seats: { Vector3 }, front: Vector3, floor: numb
 		table.insert(out, last + step * extra)
 	end
 	return out
+end
+
+local function flat(v: Vector3): Vector3
+	return Vector3.new(v.X, 0, v.Z)
+end
+
+-- (seatApart) `places` with the second row after them, one in front of each, ROW studs the way they face (`look`).
+function WaitAreaRules.withRow(places: { Vector3 }, look: Vector3): { Vector3 }
+	local out = table.clone(places)
+	local ahead = flat(look)
+	ahead = if ahead.Magnitude > 1e-4 then ahead.Unit else Vector3.new(0, 0, -1)
+	for _, place in places do
+		table.insert(out, place + ahead * WaitAreaRules.ROW)
+	end
+	return out
+end
+
+-- (seatApart) The place to take among the first `upto` of `places` (all without it): `first` when it is free, else
+-- the lowest free one, nil when none is. Free: none of `held`, where the other owners are or go, is within CLEAR.
+function WaitAreaRules.freePlace(
+	places: { Vector3 },
+	held: { Vector3 },
+	first: number?,
+	upto: number?
+): number?
+	local function free(index: number): boolean
+		for _, at in held do
+			if flat(at - places[index]).Magnitude < WaitAreaRules.CLEAR then
+				return false
+			end
+		end
+		return true
+	end
+	local last = math.min(upto or #places, #places)
+	if first and first >= 1 and first <= last and free(first) then
+		return first
+	end
+	for index = 1, last do
+		if free(index) then
+			return index
+		end
+	end
+	return nil
+end
+
+-- (seatApart) The walk of an owner already in the waiting area from `from` to the place `to`, the row facing `look`:
+-- one seat along they step straight over; further they go out to the second row first, never through a neighbour.
+function WaitAreaRules.hop(from: Vector3, to: Vector3, look: Vector3): { Vector3 }
+	local ahead = flat(look)
+	ahead = if ahead.Magnitude > 1e-4 then ahead.Unit else Vector3.new(0, 0, -1)
+	local offset = flat(from - to)
+	local depth = offset:Dot(ahead)
+	local side = offset - ahead * depth
+	local lane = if side.Magnitude > WaitAreaRules.STEP
+		then math.max(depth, WaitAreaRules.ROW)
+		else depth
+	local points: { Vector3 } = {}
+	local last = offset
+	for _, point in { side + ahead * lane, ahead * lane, Vector3.zero } do
+		if (point - last).Magnitude > 0.05 then
+			table.insert(points, to + point)
+			last = point
+		end
+	end
+	return points
 end
 
 -- The name of waiting spot `index` (1 first); past the last it is the last.

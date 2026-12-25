@@ -43,7 +43,7 @@
 -- actual brown.") the drab and dust shades that pale and dark fur took are nearly grey, on the mud pieces and in the
 -- film, and brown mixed into grey or blue fur turns grey. With the switch on every mud piece wears a true brown
 -- (PIECE_BROWN, by the shade it was built in), and the film (filmed) pulls toward a warm brown: all the way on warm
--- fur, less on pale fur and never paler than a warm tan, and least on grey, blue and black fur, which keeps its own
+-- fur, less on white fur and never greyer than a warm tan, and least on every other coat, which keeps its own
 -- colour so the patches carry the dirt. Look sheet: library/areas/motion-fx/tools/true_brown_sheet.py (same numbers).
 --   GrimeCoat.pieceBrown(color) -> Color3?              pure: the true brown for a mud piece's built shade, else nil
 --   GrimeCoat.filmed(dry, amount, filthy, brown) -> Color3  pure: fur `dry` under its whole film, `brown` the switch
@@ -100,9 +100,10 @@ GrimeCoat.BROWN_FILM = Color3.fromHex("7A4C22")
 GrimeCoat.BROWN_FILTHY = Color3.fromHex("55351A")
 GrimeCoat.BROWN_DARK = Color3.fromHex("7A5432") -- on dark fur
 GrimeCoat.WARM_FUR = 0.12 -- fur this much redder than it is blue is warm
-GrimeCoat.PALE_LESS = 0.7 -- pale fur takes this much of the film
-GrimeCoat.COOL_LESS = 0.45 -- grey, blue and black fur this much
-GrimeCoat.TAN = 0.28 -- pale and warm fur under the film is at least this saturated ...
+GrimeCoat.WHITE_FUR = 0.09 -- pale fur less saturated than this is white; pale mint or lilac keeps its own colour
+GrimeCoat.PALE_LESS = 0.7 -- white fur takes this much of the film
+GrimeCoat.COOL_LESS = 0.45 -- grey, blue, black, mint and lilac fur this much
+GrimeCoat.TAN = 0.28 -- white and warm fur under the film is at least this saturated ...
 GrimeCoat.TAN_AT = 0.35 -- ... from this much film on, less under less film
 GrimeCoat.SKIP_DARK = 0.12 -- parts darker than this (pupils, noses) keep their colour
 
@@ -213,7 +214,8 @@ function GrimeCoat.filmed(dry: Color3, amount: number, filthy: boolean?, brown: 
 		elseif filthy then GrimeCoat.BROWN_FILTHY
 		else GrimeCoat.BROWN_FILM
 	local warm = dry.R - dry.B > GrimeCoat.WARM_FUR
-	local pale = lum > GrimeCoat.PALE
+	local _, own = dry:ToHSV()
+	local pale = lum > GrimeCoat.PALE and own < GrimeCoat.WHITE_FUR
 	local share = amount * strength
 	if not warm then
 		share *= if pale then GrimeCoat.PALE_LESS else GrimeCoat.COOL_LESS
@@ -243,9 +245,10 @@ local function paintMud(model: Model)
 		end
 		for _, part in piece:GetDescendants() do
 			if part:IsA("BasePart") then
-				local to = GrimeCoat.pieceBrown(part.Color)
+				local block = part :: BasePart
+				local to = GrimeCoat.pieceBrown(block.Color)
 				if to then
-					part.Color = to
+					block.Color = to
 				end
 			end
 		end

@@ -1,13 +1,14 @@
 #!/usr/bin/env node
 // Play check (issue 4457): the real server, played at random, against sums worked out here.
 //
-//   node playcheck.mjs [--full] [--play wash,pets,shop,town,group,first] [--seed n] [--on key,key] [--off key,key] [--selftest] [--verbose]
+//   node playcheck.mjs [--full] [--play wash,pets,shop,town,group,first,funnel,wait] [--seed n] [--on key,key] [--off key,key] [--selftest] [--verbose]
 //
 // Every other check looks at one rule or one screen. This one starts all the server's services together, as
 // Main.server does, on the fake Roblox (server-shim.luau) with every switch dev has on, lets players do what players
-// do in random order, and compares what happened with its own sums (playcheck.luau). Six plays, a process each, side
-// by side: wash, pets, shop, town, group (what a group join pays, issue 4507) and first (a new player's first
-// customer, issue 4576). The same seed plays the same game, so a red is red again on any machine.
+// do in random order, and compares what happened with its own sums (playcheck.luau). Eight plays, a process each, side
+// by side: wash, pets, shop, town, group (what a group join pays, issue 4507), first (a new player's first
+// customer, issue 4576), funnel (what onboarding_v4 sends for a new player, issue 4601) and wait
+// (an empty heart bar during a wash, issue 4633). The same seed plays the same game, so a red is red again on any machine.
 // An error raised anywhere in the server's code fails the check too.
 // --full plays longer with three seeds. --selftest turns fixes off that this check would have caught before they
 // shipped and passes only when each one is reported.
@@ -29,7 +30,7 @@ const list = (name) => {
 const verbose = has('--verbose');
 // what the server says on dev too and is right to
 const KNOWN_WARNINGS = ['no event_next message id'];
-const PLAYS = ['wash', 'pets', 'shop', 'town', 'group', 'first'];
+const PLAYS = ['wash', 'pets', 'shop', 'town', 'group', 'first', 'funnel', 'wait'];
 
 if (has('--one')) await playOne(list('--one')[0]);
 else await playAll();
@@ -49,6 +50,7 @@ async function playAll() {
     jobs.push({ play: 'wash', seed: '1', off: ['photoSure', 'washOwn'], want: ['a finished wash never paid', 'the time stars do not fit'] });
     jobs.push({ play: 'town', seed: '1', off: ['closedAll'], want: ['a stranger stays'] });
     jobs.push({ play: 'first', seed: '1', off: ['firstSooner'], want: ['the first customer comes too late'] });
+    jobs.push({ play: 'wait', seed: '1', off: ['emptyLeaves'], want: ['a cat stays at an empty heart bar'] });
     jobs.push({ play: 'shop', seed: '1', off: ['roomsGone', 'crateWalls'], want: ['a build that changes nothing', "a Decor Crate's piece never showed"] });
   } else {
     for (const seed of seeds) for (const play of only.length ? only : PLAYS) jobs.push({ play, seed, off: [], want: null });

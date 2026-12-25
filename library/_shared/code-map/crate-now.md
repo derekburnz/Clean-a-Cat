@@ -1,0 +1,1 @@
+- Old crate picture swapped everywhere (crateNow, issue 4617): `shared/CrateRules.luau` (`drawn`), `client/UI/HUD/Icons.luau` (`draw`), `shared/GiftViewRules.luau`, `client/UI/HUD/GroupTile.luau`, `client/Effects/HotelRoll.luau` (`picture`); spec `tests/specs/CrateNow.spec.luau`.

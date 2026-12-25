@@ -39,7 +39,7 @@ BROWN = {hx(a): hx(b) for a, b in {
     "5A4632": "5E3D20", "735A43": "764E2A", "6B6252": "6B4626", "7E735F": "7D5631", "877B6A": "7A5432"}.items()}
 FILM, FILM_FILTHY, FILM_DARK = hx("7A4C22"), hx("55351A"), hx("7A5432")
 WARM, WARM_FULL = 0.28, 0.35
-PALE_LESS, COOL_LESS = 0.7, 0.45
+WHITE_FUR, PALE_LESS, COOL_LESS = 0.09, 0.7, 0.45
 
 
 def lum(c):
@@ -58,7 +58,7 @@ def film(dry, amount, filthy, brown):
             "3F2E20" if filthy else "5A4632")
         return lerp(dry, to, amount * strength)
     to = FILM_DARK if dark else FILM_FILTHY if filthy else FILM
-    pale, warm = lum(dry) > 0.72, dry[0] - dry[2] > 0.12
+    pale, warm = lum(dry) > 0.72 and colorsys.rgb_to_hsv(*dry)[1] < WHITE_FUR, dry[0] - dry[2] > 0.12
     a = amount * strength * (1 if warm else PALE_LESS if pale else COOL_LESS)
     out = lerp(dry, to, a)
     if not (pale or warm):

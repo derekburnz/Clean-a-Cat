@@ -29,6 +29,8 @@
 --   box is gone; Carry's own hop into the tub keeps TruckDrop.HOP's timing.
 --   Both onDone callbacks fire exactly once, deferred, even when the call does nothing (not landed yet, already
 --   opened or carried, no kitten, destroyed) or the scene is destroyed part way.
+--   handle.waiting() -> Vector3?   where the closed box stands while it waits to be opened: landed, not opened yet,
+--                                   the camera back with the player and its big arrow off the screen; else nil
 --   handle.destroy()   removes everything this scene made and gives the camera back
 --   OpeningScene.arrowBob(t, still) -> number   pure: how far the box arrow (switch boxArrow) bobs up at scene time t
 --   OpeningScene.holdCamera(getOrigin) -> release   holds the camera from the moment a new save's box is known, before
@@ -45,9 +47,14 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
+local ArrowGateRules =
+	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ArrowGateRules"))
+local BoxPointRules =
+	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("BoxPointRules"))
 local LiveFlags = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LiveFlags"))
 
 local Audio = require(script.Parent.Parent:WaitForChild("Audio"))
+local BoxPointer = require(script.Parent:WaitForChild("BoxPointer"))
 local Carry = require(script.Parent:WaitForChild("Carry"))
 local CatMotion = require(script.Parent:WaitForChild("CatMotion"))
 local Effects = require(script.Parent)
@@ -91,6 +98,7 @@ export type Handle = {
 	open: (onDone: (() -> ())?) -> (),
 	pickUp: (character: Model, onDone: (() -> ())?) -> (),
 	placeIn: (target: Vector3 | CFrame, onDone: (() -> ())?, endScale: number?) -> (),
+	waiting: () -> Vector3?,
 	destroy: () -> (),
 }
 
@@ -614,7 +622,14 @@ function OpeningScene.play(origin: CFrame, options: Options?): Handle
 	local click: ClickDetector? = nil
 	local arrow: BillboardGui? = nil
 	local arrowY = 0
+	local pointer: BoxPointer.Pointer? = nil -- (boxPoint) the big arrow, in the small one's place
+	local tapped: () -> ()
 	local function dropArrow()
+		local big = pointer
+		pointer = nil
+		if big then
+			big.destroy()
+		end
 		local shown = arrow
 		arrow = nil
 		if shown then
@@ -624,10 +639,29 @@ function OpeningScene.play(origin: CFrame, options: Options?): Handle
 	local function showArrow()
 		local found: Instance? = box.PrimaryPart or box:FindFirstChildWhichIsA("BasePart", true)
 		local over: BasePart? = if found and found:IsA("BasePart") then found :: BasePart else nil
-		if over == nil or not LiveFlags.isOn(OpeningScene.ARROW_FLAG) then
+		if over == nil then
 			return
 		end
 		local frameNow, size = box:GetBoundingBox()
+		if LiveFlags.isOn(BoxPointRules.FLAG) then
+			local top = frameNow.Position.Y + size.Y / 2 - (over :: BasePart).Position.Y
+			pointer = BoxPointer.new(
+				over :: BasePart,
+				top,
+				ArrowGateRules.during(function(): boolean
+					return landed and opened == nil and not destroyed
+				end),
+				function()
+					tapped()
+				end
+			)
+			if pointer then
+				return
+			end
+		end
+		if not LiveFlags.isOn(OpeningScene.ARROW_FLAG) then
+			return
+		end
 		arrowY = frameNow.Position.Y + size.Y / 2 + ARROW_LIFT - (over :: BasePart).Position.Y
 		local gui = Instance.new("BillboardGui")
 		gui.Name = "CleanACat_BoxArrow"
@@ -646,7 +680,7 @@ function OpeningScene.play(origin: CFrame, options: Options?): Handle
 		gui.Parent = over
 		arrow = gui
 	end
-	local function tapped()
+	function tapped()
 		if landed and opened == nil and opts.onTap then
 			opts.onTap()
 		end
@@ -808,6 +842,10 @@ function OpeningScene.play(origin: CFrame, options: Options?): Handle
 				shown.StudsOffsetWorldSpace =
 					Vector3.new(0, arrowY + OpeningScene.arrowBob(t, reduced), 0)
 			end
+			local big = pointer
+			if big then
+				big.step(t, reduced)
+			end
 			local n = TruckDrop.wiggleIndex(t)
 			if n and n ~= lastWiggle then
 				lastWiggle = n
@@ -909,6 +947,15 @@ function OpeningScene.play(origin: CFrame, options: Options?): Handle
 				return
 			end
 			held.placeIn(target, onDone, endScale)
+		end,
+		waiting = function(): Vector3?
+			if not landed or opened or destroyed or holdingShot then
+				return nil
+			end
+			if pointer and pointer.seen() then
+				return nil -- the arrow on the box shows it: one arrow at a time (issue 4642)
+			end
+			return box:GetPivot().Position
 		end,
 		destroy = function()
 			if destroyed then

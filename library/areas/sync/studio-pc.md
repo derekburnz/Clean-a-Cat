@@ -9,7 +9,7 @@ Written by the Remote Control session on 2026-11-26; the facts below are the las
 - PC auto-memory: C:\Users\Derek\.claude\projects\C--Users-Derek-Downloads\memory\ (clean-a-cat-studio-testing.md, clean-a-cat-github-rules.md).
 
 ## Build and open a test place
-1. `cd C:/Users/Derek/Downloads/roblox/Clean-a-Cat && git fetch -q origin && git checkout -q --detach origin/main && git log --oneline -1` (report the sha). Then `cd games/clean-a-cat && rojo build default.project.json -o "<scratchpad>/CleanACat_q<sha>.rbxl"`.
+1. `cd C:/Users/Derek/Downloads/roblox/Clean-a-Cat && git fetch -q origin && git checkout -q --detach origin/main && git log --oneline -1` (report the sha). Then `cd games/clean-a-cat && rojo build studio.project.json -o "<scratchpad>/CleanACat_q<sha>.rbxl"`. `studio.project.json` is the same game plus the lighting mode Studio converts old files to, so its "Lighting Technology Migration" message stays away (issue 4559); never publish a build of it.
 2. From PowerShell: `Start-Process -FilePath "$env:LOCALAPPDATA\Roblox\Versions\version-8d7a1009c17e4ff8\RobloxStudioBeta.exe" -ArgumentList '"<full path>.rbxl"'`; wait about 50 s; list_roblox_studios for the new studio id.
 3. Close the previous scratch window by PID, only after the title matches `*\scratchpad\CleanACat_q*.rbxl - Roblox Studio` (an unfiltered kill was refused by the permission classifier; closing normally leaves an unclickable "Save changes?" dialog, so stop the process).
 4. Inject test patches in Edit with execute_luau, before Play (local copy only, never save):

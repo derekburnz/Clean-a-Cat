@@ -1,0 +1,35 @@
+--!strict
+-- BoxPointRules (switch boxPoint, issue 4599): the size and the bounce of the big arrow on the opening's closed box
+-- (Effects/BoxPointer). Pure, so tests/specs/BoxPointRules.spec.luau covers it.
+local BoxPointRules = {}
+
+BoxPointRules.FLAG = "boxPoint"
+BoxPointRules.SIZE = 110 -- design px: the arrow's box, as big as the floor trail's goal arrow (boxArrow's was 64)
+BoxPointRules.LEAST = 84 -- real px: never smaller, so a small phone's arrow is still big and easy to tap
+BoxPointRules.LIFT = 0.3 -- studs from the box's top to the arrow's tip at rest
+BoxPointRules.BOB = 0.7 -- studs it bounces up
+BoxPointRules.BEAT = 0.55 -- seconds a bounce takes (the other guide arrows' own)
+BoxPointRules.REACH = 40 -- studs: a tap on the arrow opens the box from here, as a tap on the box itself does
+
+-- The arrow's box in real px on a screen of `scale` (Kit.screenScale).
+function BoxPointRules.size(scale: number): number
+	return math.max(BoxPointRules.LEAST, math.floor(BoxPointRules.SIZE * scale + 0.5))
+end
+
+-- How far over the box's top the tip stands at `t` seconds; `still` (Reduced Motion) holds it at rest.
+function BoxPointRules.lift(t: number, still: boolean): number
+	if still then
+		return BoxPointRules.LIFT
+	end
+	return BoxPointRules.LIFT
+		+ BoxPointRules.BOB * math.abs(math.sin(t * math.pi / BoxPointRules.BEAT))
+end
+
+-- Whether the arrow's middle is on the screen: `tip` is its tip as the camera sees it (px, Z the depth ahead), `px` its
+-- box, `view` the screen. While it is, no edge arrow points to the box too (issue 4642).
+function BoxPointRules.onScreen(tip: Vector3, px: number, view: Vector2): boolean
+	local middle = tip.Y - px / 2
+	return tip.Z > 0 and tip.X >= 0 and tip.X <= view.X and middle >= 0 and middle <= view.Y
+end
+
+return table.freeze(BoxPointRules)

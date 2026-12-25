@@ -144,7 +144,9 @@ return function()
 			for level = 1, 4 do
 				local amount = GrimeCoat.amount(level, 0, 0.5, level == 4, true)
 				for _, dry in { WHITE, ORANGE } do
-					expect(isBrown(GrimeCoat.filmed(dry, amount, level == 4, true), 0.22)).to.equal(true)
+					expect(isBrown(GrimeCoat.filmed(dry, amount, level == 4, true), 0.22)).to.equal(
+						true
+					)
 				end
 			end
 		end)
@@ -154,6 +156,12 @@ return function()
 				local after = GrimeCoat.filmed(dry, 0.5, false, true)
 				expect(math.abs(after.G - dry.G) < math.abs(before.G - dry.G)).to.equal(true)
 			end
+		end)
+		it("keeps a pale mint and a pale lilac cat their own colour, not tan", function()
+			local mint = GrimeCoat.filmed(Color3.fromRGB(168, 230, 207), 0.5, false, true)
+			expect(mint.G > mint.R and mint.G > mint.B).to.equal(true)
+			local lilac = GrimeCoat.filmed(Color3.fromRGB(222, 205, 240), 0.35, false, true)
+			expect(lilac.B > lilac.G).to.equal(true)
 		end)
 		it("still darkens more the dirtier the cat", function()
 			local last = math.huge
@@ -165,7 +173,9 @@ return function()
 			end
 		end)
 		it("changes nothing with the switch off or no film", function()
-			expect(GrimeCoat.filmed(GREY, 0.5, true, false)).to.equal(GrimeCoat.mix(GREY, 0.5, true))
+			expect(GrimeCoat.filmed(GREY, 0.5, true, false)).to.equal(
+				GrimeCoat.mix(GREY, 0.5, true)
+			)
 			expect(GrimeCoat.filmed(WHITE, 0, false, true)).to.equal(WHITE)
 		end)
 	end)

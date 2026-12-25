@@ -10,6 +10,7 @@ The one list of posts, reels and videos Derek sends (since 2026-12-23, issue 406
 | [Dg6JCnTiw3O](https://www.instagram.com/reel/Dg6JCnTiw3O/) cristiancruz, one map file, tested | 2026-12-25 | [notes](2026-12-25/cristiancruz-feature-map-notes.md) |
 | [Dgvvi5Txj8U](https://www.instagram.com/reel/Dgvvi5Txj8U/) jens.heitmann, four repos | 2026-12-25 | [notes](2026-12-25/jensheitmann-four-repos-notes.md) |
 | [Dg-8dPfEwXG](https://www.instagram.com/p/Dg-8dPfEwXG/) the.ai.chapter, KERNEL prompts | 2026-12-25 | [notes](2026-12-25/theaichapter-kernel-prompts-notes.md) |
+| [DhWcK9gNVO0](https://www.instagram.com/reel/DhWcK9gNVO0/) jono_catliff, work through the night, report in the morning | 2026-12-25 | [notes](2026-12-25/jonocatliff-sleepytoken-notes.md) |
 | [DhVayFsq9ly](https://www.instagram.com/reel/DhVayFsq9ly/) hamza.sghir.ai, Anthropic's setup audit | 2026-12-25 | [notes](2026-12-25/hamzasghir-setup-audit-notes.md) |
 | [Dg4IJCdhv81](https://www.instagram.com/reel/Dg4IJCdhv81/) itisjiwan, what skills cost | 2026-12-25 | [notes](2026-12-25/itisjiwan-skill-cost-notes.md) |
 | [DhU86UrDHoe](https://www.instagram.com/p/DhU86UrDHoe/) evolving.ai, Boris Cherny's twelve Claude Code tips | 2026-12-24 | [notes](2026-12-24/evolvingai-boris-cherny-twelve-tips-notes.md) |
