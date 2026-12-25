@@ -34,7 +34,7 @@ on:
         type: boolean
         default: false
       version:
-        description: "With errors: new since this place version (120). Empty: the newest one with players on it"
+        description: "With errors: new since this place version (120). Give it after a push. Empty: the newest one an error came from"
         type: string
         default: ""
       probe:

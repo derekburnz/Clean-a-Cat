@@ -7,7 +7,8 @@ in this checkout, a line number, a kind from KINDS, a place version (v120) and o
 in VERSION or later. A line number is the one in the build that sent it, not in main.
 
 Needs UNIVERSE_ID, PLACE_ID and ROBLOX_ANALYTICS_KEY (scope universe.analytics:read). DAYS: how many days back (1 to 27).
-VERSION: new since this place version (empty: the newest one with players on it). `--selftest` runs without a key or the
+VERSION: new since this place version (empty: the newest one an error came
+from, so give it after a push: a build with no errors yet is not seen). `--selftest` runs without a key or the
 network. Docs: create.roblox.com/docs/cloud/guides/error-reporting
 """
 
@@ -89,10 +90,12 @@ def often(count):
     return "many times" if count >= MANY else "some times" if count >= SOME else "once"
 
 
-def newest_version(api, now):
-    span = {"startTime": stamp(now - timedelta(hours=3)), "endTime": stamp(now)}
-    body = {"metric": "PeakConcurrentPlayers", "granularity": "HalfHour", "breakdown": ["PlaceVersion"], **span}
-    return max((int(key) for key, (_, total) in by_key(api.ask(body)).items() if key.isdigit() and total > 0), default=None)
+def newest_version(api, place, start, end):
+    """The newest place version an error came from. (Roblox does not give this game its players by version yet.)"""
+    here = [{"dimension": "Place", "values": [place], "operation": "In"}]
+    body = {"metric": "ErrorCount", "granularity": "None", "breakdown": ["PlaceVersion"], "filter": here}
+    found = by_key(api.ask({**body, "startTime": stamp(start), "endTime": stamp(end)}))
+    return max((int(key) for key, (_, total) in found.items() if key.isdigit() and total > 0), default=None)
 
 
 def details(api, place, hashes, start, end):
@@ -116,9 +119,9 @@ def details(api, place, hashes, start, end):
 def read(api, place, now, days, version, files, say):
     """Says the errors new since a version, then the older ones that still happen."""
     start = now - timedelta(days=days)
-    version = version or newest_version(api, now)
+    version = version or newest_version(api, place, start, now)
     if version is None:
-        say("- nobody has played in the last 3 hours, so give the version to count from")
+        say("- no error came from any version in these days")
         return
     body = {"metric": "ErrorCount", "granularity": "None", "breakdown": ["MessageHash"]}
     seen = by_key(api.ask({**body, "startTime": stamp(start), "endTime": stamp(now)}))
@@ -182,7 +185,7 @@ def selftest():
         (4, 120, name, name, f"{name} said ServerScriptService.Server.Main:90210", f"{name} 90210"),
     ]  # fmt: skip
 
-    def world(table=usual, fail=None, playing=True, busy=0):
+    def world(table=usual, fail=None, sent=True, busy=0):
         left = [busy]
 
         def call(_method, url, _key, asked=None):
@@ -202,10 +205,12 @@ def selftest():
                         for at, (_, first, side, level, text, trace) in rows
                     ]
                 }  # fmt: skip
-            if asked["metric"] == "ErrorCount":
+            assert asked["metric"] == "ErrorCount"
+            if asked["breakdown"] == ["MessageHash"]:
                 values = {str(at): row[0] for at, row in enumerate(table)}
             else:
-                values = {"119": 3, "120": 4177, "121": 0} if playing else {}
+                assert asked["filter"][0]["values"] == ["5"]
+                values = {"119": 3, "120": 4177, "121": 0} if sent else {}
             series = [
                 {"breakdowns": [{"value": key, "displayValue": name}], "dataPoints": [{"value": value}]}
                 for key, value in values.items()
@@ -234,7 +239,7 @@ def selftest():
     assert "Main.client.luau:498" in old and "Main.client.luau:498" not in new, text
     assert "New since v121\n- error, server, src/server/Main.server.luau:88" in lines(121), "a version by hand"
     assert lines(table=[]).count("- none") == 2
-    assert "give the version" in lines(playing=False)
+    assert "no error came" in lines(sent=False)
     crowd = [(9, 120, "Server", "Error", f"ServerScriptService.Server.Main:{at}: {name}", "") for at in range(1, 1102)]
     text = lines(table=crowd)
     assert text.count("Main.server.luau") == SHOWN and "and more" in text and "rarest" in text, text
@@ -260,7 +265,7 @@ def leaks(text, files):
     plain = re.compile(
         r"### New since v[0-9]+|### From before v[0-9]+, still seen in these days|- none|- and more that happen less often"
         r"|- the rarest errors were left out of this read"
-        r"|- nobody has played in the last 3 hours, so give the version to count from"
+        r"|- no error came from any version in these days"
     )
     paths = set(files.values())
     found = []
