@@ -1,0 +1,1 @@
+- `crateWalls` (issue 4442): the Bubble Wallpaper from a Decor Crate shows on the walls at once. Needs `wallpaperOn`, `wallLooks` and `decorCrates` (on in live). Server only, no upload, no remote, no save field. Check on dev: with plain walls and no Bubble Wallpaper built, open Decor Crates until it comes. May go on with the next live push.
