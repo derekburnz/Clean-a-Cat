@@ -4,7 +4,7 @@ One job: build or fix one `gameplay` issue in Luau, server authoritative, behind
 
 ## Inputs
 - Working: the issue, and its spec in `docs/design/clean-a-cat/` if it names one.
-- Derek's preferences, always (his dated calls; Review-QA sends back a PR that goes against one): `library/vault/preferences/wash-loop.md`, `library/vault/preferences/game-and-store.md`. Every other page by subject (issue 4078): the ones this issue's Read first names or the vault comment on it lists; table in `library/vault/README.md`.
+- Derek's preferences, always: `library/vault/preferences/wash-loop.md`, `library/vault/preferences/game-and-store.md`. Also the pages this issue's Read first or its vault comment names (table: `library/vault/README.md`). A PR that goes against one is sent back.
 - Reference, always: skills `luau-conventions`, `remote-security-checklist`, `merge-and-publish`.
 - Reference, by kind of work:
   - a remote, purchase or world interaction: `remote-security-checklist` (already above), `monetization-policy` if it costs Robux or is random
@@ -25,15 +25,22 @@ Do NOT load: other areas' folders, `docs/growth/`, studio reports.
 
 ## Process
 1. Claim, build on your branch. Add the switch and its go-live line, each a new file (`tools/addflag.py` here writes both; `library/_shared/rules.md` section 5).
-2. **Board line** (issue 2605, Derek 2026-12-09: he tracks what is done on the town Thank You board): a PR that adds or changes something players see also adds one file `games/clean-a-cat/src/shared/BoardUpdates/<YYYY-MM-DD>-<key>.luau` returning `{ icon, name, date, flag }`: an uploaded `Icons.IMAGES` name, at most 24 letters a child can read, the merge day, and the feature's switch (the line shows only while it is on). One file each, so two PRs never conflict. `tools/board-updates.sh` checks the files and lists merged PRs since the newest one.
+2. **Board line** (issue 2605; Derek follows what is done on the town Thank You board): a PR that adds or changes something players see adds one file `games/clean-a-cat/src/shared/BoardUpdates/<YYYY-MM-DD>-<key>.luau`.
+   - It returns `{ icon, name, date, flag }`: an uploaded `Icons.IMAGES` name, at most 24 letters a child can read, the merge day, and the feature's switch. The line shows only while the switch is on.
+   - `tools/board-updates.sh` checks the files and lists merged PRs since the newest one.
 3. Prepush, PR with the test plan and the old-server answer for any save change, Review-QA, merge.
 4. Confirm the publish's upload job ran and the switch turned on in dev. Player-facing change: test it yourself (`library/_shared/rules.md` section 6), never a checklist for Derek.
 
 ## May dispatch
-`publish.yml`, `flags.yml` (dev or studio, to turn something off, bring the Studio store in step, or `new-on` after a hand publish), `watch.yml`, `upload-asset.yml` (one run at a time; a queued dispatch behind a pending one is cancelled). A live target only as `rules.md` section 5 says; never `restart-servers.yml` without Derek's own fresh words.
+- `publish.yml`, `watch.yml`.
+- `flags.yml` for dev or studio: to turn something off, bring the Studio store in step, or `new-on` after a hand publish.
+- `upload-asset.yml`, one run at a time. A queued run behind a waiting one is cancelled.
+- A live target only as `rules.md` section 5 says. Never `restart-servers.yml` without Derek's own fresh words.
 
 ## Check
-`prepush.sh` passes (`--screens` for customer motion, effects or anything on screen: the picked UI gate scenes and, for effects or customers, the line checks, issue 3702; the map check and whole UI gate run nightly on GitHub, issue 2095), Review-QA PASS at the head, publish upload job ran, Derek's look on dev for anything a player sees.
+- `prepush.sh` passes, with `--screens` for customer motion, effects or anything on screen (`library/_shared/rules.md` section 4).
+- Review-QA PASS at the head, and the publish's upload job ran.
+- You looked at it on dev when players can see it.
 
 ## Known traps
 - **200 local limit** also hits client modules (a server check does not catch it). Hang new state on a table, require inside functions. `ScrubController.luau` is near the limit.
@@ -53,14 +60,27 @@ Do NOT load: other areas' folders, `docs/growth/`, studio reports.
 - **Read the PR's last comment after every push;** review comments do not always wake the thread.
 - **Products and Passes pick ids per experience** (`Products.currentGame`).
 - **A posed cat is not a cat at rest:** copy, measure or attach to a cat with `CatMotion.atRest` (hovering eyes 1516, floating bow 1605).
-- **The wash steps live in ScrubController,** not the wash screen: a step's order is `LaterStepRules` (later steps, `split`, `BRUSH_LAST`), its tool is `PickToolRules` and `Spa/ToolOnCat`, its words and picture `WashDraft` and `UI/HUD` (`HUD.STEPS`), its bar `WashMeter`, and the grade's step count `DirtRules.timedSteps` on the server. `WashScreenRules` and `WashScreenController` are only the room around the shot (issue 2074).
-- **The wash screen keeps by name:** any Workspace or Terrain child named `CleanACat_Fx*` counted as the wash's own effect, so a helper's water line stayed on in the wash (issue 2619). A new effect that is not the wash's is named `CleanACat_Fx_Helper*` or goes in `WashScreenRules.FOREIGN_FX`; a new figure model is named `CleanACat_NPC_*` or `CleanACat_Cat_*`, or goes in `WashScreenRules.FIGURE_FOLDERS`.
-- **A line place is where a customer is going, not where they stand:** after a take the places and counter spots change at once and the step up starts 1.2 s later, so anything that acts on "the cat at place N" asks `FigureService.standing` first (issue 4194: helper cats stacked on one spot).
-- **The real SpaService and WorkerService run in the fake game** (`tools/cloudcheck`, as `linecheck.mjs` boots it): give `DataService.get` a `SaveSchema.template` save, swap `NetService.on` to keep the handlers and call `RequestCat` yourself (the shim's remotes are inert), wrap `SpaService.takeForWorker` to measure. That replayed issues 4194 and 4195 with one, two and three helpers.
-- **Town ring plots are turned** (slots 2 to 6 face the fountain): anything laid out along a plot's X or Z (walks, aisles, offsets) works in the plot's frame (`SpaLayout.slotPose`, `HelperFetchRules.toPlot`/`routeOn`) and turns back, never in world X and Z (issue 2844).
+- **The wash steps live in ScrubController,** not the wash screen (issue 2074):
+  - a step's order: `LaterStepRules` (later steps, `split`, `BRUSH_LAST`)
+  - its tool: `PickToolRules` and `Spa/ToolOnCat`
+  - its words and picture: `WashDraft` and `UI/HUD` (`HUD.STEPS`); its bar: `WashMeter`
+  - the grade's step count: `DirtRules.timedSteps` on the server
+  - `WashScreenRules` and `WashScreenController` are only the room around the shot.
+- **The wash screen keeps things by name** (issue 2619): any Workspace or Terrain child named `CleanACat_Fx*` counts as the wash's own effect.
+  - Name another effect `CleanACat_Fx_Helper*` or add it to `WashScreenRules.FOREIGN_FX`.
+  - Name a figure model `CleanACat_NPC_*` or `CleanACat_Cat_*`, or add it to `WashScreenRules.FIGURE_FOLDERS`.
+- **A line place is where a customer is going, not where they stand** (issue 4194). After a take the places change at once and the step up starts 1.2 s later. Anything that acts on "the cat at place N" asks `FigureService.standing` first.
+- **To test helpers, run the real SpaService and WorkerService in the fake game** (`tools/cloudcheck`, booted as `linecheck.mjs` does; issues 4194, 4195):
+  - give `DataService.get` a `SaveSchema.template` save
+  - swap `NetService.on` to keep the handlers and call `RequestCat` yourself, because the shim's remotes do nothing
+  - wrap `SpaService.takeForWorker` to measure.
+- **Town ring plots are turned** (slots 2 to 6 face the fountain, issue 2844). Work out walks, aisles and offsets in the plot's frame (`SpaLayout.slotPose`, `HelperFetchRules.toPlot`/`routeOn`) and turn back, never in world X and Z.
 
 ## Files here
-- `tools/`: `board-updates.sh` (the Thank You board's update files, above), `nextpr.sh`, `openpr.sh`, `lsp.sh` (CI's luau-lsp on a worktree), `addflag.py <repo root> <key> '<what it does>' '<go-live line>'`, `shot.js` (UI gate SVG to PNG), `chain.sh`, `waitpub.sh` (wait for a publish run). Set `THREAD_BRANCH` and `S` first; they assume the game repo at `/home/claude/Clean-a-Cat`, so pass your path.
+- `tools/`: set `THREAD_BRANCH` and `S` first, and pass your repo path (they assume `/home/claude/Clean-a-Cat`).
+  - `board-updates.sh` (above), `nextpr.sh`, `openpr.sh`, `chain.sh`
+  - `lsp.sh`: CI's luau-lsp on a worktree. `waitpub.sh`: wait for a publish run. `shot.js`: UI gate SVG to PNG.
+  - `addflag.py <repo root> <key> '<what it does>' '<go-live line>'`
 - `tools/topdown/`: top-down layout pictures of the spa plots from the model files (stands, tub, door paths, helper walks), for before and after pictures of a placement change (issue 2839). `town.py` there draws Bubble Square with the station props, walks and rings (issue 3307).
 - `tool-trials-1803.md`: tool picks and the 2026-12-15 keep or remove calls on the trials.
 - `build-catalogue-2026-11-30.md`: the reasons behind the builds catalogue numbers (final numbers are in `tuning.md`).
