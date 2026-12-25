@@ -199,8 +199,10 @@ local function pillSize(says: string, s: Sizes): (number, number, number)
 	-- TextInk.edge takes the player's text size itself: a count that keeps its size keeps its outline too
 	local extra =
 		math.max(0, TextInk.edge(if s.countGrows then drawn else Kit.keepText(size), 3) - 3)
-	if not s.countGrows and Comfort.textAdded() > 0 then
-		extra += 1 -- (bigTextTrue, issue 4512) TextInk's outline on held words is a hair wider than on ones that grow
+	if not s.countGrows and (Comfort.textAdded() > 0 or LiveFlags.isOn(Kit.FLOOR_FLAG)) then
+		-- (bigTextTrue, issue 4512; textFloorTrue, issue 4517) TextInk's outline follows the words as drawn, at their
+		-- least size too: a hair wider than on ones that grow
+		extra += 1
 	end
 	return math.ceil(#says * drawn * 0.62) + 24 + 2 * extra,
 		drawn + 6 + 2 * extra,
