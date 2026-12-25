@@ -202,7 +202,9 @@ return function()
 			expect(sub("3 crates are yours! Tap one to open", both)).to.equal("Open them in Pets")
 			-- with a crate still standing in the spa, or the switch off, the old words
 			local old = "It's waiting on your spa floor"
-			expect(sub("A crate is yours! Tap it to open", only(ToastRules.LINE_FLAG))).to.equal(old)
+			expect(sub("A crate is yours! Tap it to open", only(ToastRules.LINE_FLAG))).to.equal(
+				old
+			)
 			expect(sub("A crate is yours! Tap it to open", only("crateMenu"))).to.equal(old)
 			expect(ToastRules.crateInPets(both)).to.equal(true)
 			expect(ToastRules.crateInPets(nil)).to.equal(false)

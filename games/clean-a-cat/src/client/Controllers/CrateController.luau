@@ -145,10 +145,7 @@ local function firstLine(kind: string)
 		) and ToastRules.firstCrateDue(
 			now - visitorCrateAt,
 			LiveFlags.isOn(ToastRules.VISITOR_FLAG)
-		) and ToastRules.firstCrateDue(
-			now - crateNoticeAt,
-			LiveFlags.isOn(ToastRules.LINE_FLAG)
-		)
+		) and ToastRules.firstCrateDue(now - crateNoticeAt, LiveFlags.isOn(ToastRules.LINE_FLAG))
 		if due and not fromGift then
 			UI.toast(FIRST_LINE, "info", icon)
 		end
