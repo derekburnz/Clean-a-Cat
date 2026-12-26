@@ -125,6 +125,24 @@ local function box(piece)
 	return piece.AbsolutePosition, piece.AbsolutePosition + piece.AbsoluteSize
 end
 
+-- Whether the box lies whole inside the ring, round corners and all (its line is drawn outside its box).
+local function inRing(ring, w1, w2)
+	local r1, r2 = box(ring)
+	local round = ring:FindFirstChildOfClass("UICorner").CornerRadius.Offset
+	for _, x in { w1.X, w2.X } do
+		for _, y in { w1.Y, w2.Y } do
+			local out = Vector2.new(
+				math.max(r1.X + round - x, x - (r2.X - round), 0),
+				math.max(r1.Y + round - y, y - (r2.Y - round), 0)
+			)
+			if out.Magnitude > round + 0.5 then
+				return false
+			end
+		end
+	end
+	return true
+end
+
 local function meets(a1, a2, b1, b2)
 	return math.min(a2.X, b2.X) - math.max(a1.X, b1.X) > 1
 		and math.min(a2.Y, b2.Y) - math.max(a1.Y, b1.Y) > 1
@@ -154,6 +172,9 @@ return {
 							local w1, w2 = box(piece)
 							if piece.AbsoluteSize.X > 0 and meets(w1, w2, d1, d2) then
 								error("hireSpot: the dim lies on the button's words", 0)
+							end
+							if piece.AbsoluteSize.X > 0 and not inRing(gui.Ring, w1, w2) then
+								error("hireSpot: the ring lies on the button's words", 0)
 							end
 						end
 					end

@@ -7,6 +7,8 @@
 --   HireSpot.hide()
 --   HireSpot.isShown()
 --
+-- Not UI/Spotlight (tutorialDim): that one counts as busy (UI.busy), brings its own arrow and words, and lies under the
+-- HUD's own top layers, so it would hold up walk-up windows and show a second arrow.
 -- It takes no touch and holds nothing up (UI.busy does not know it), so every button and the world under the dim still
 -- work. Its layer is built the first time it shows. It follows the button, and is out of sight while the button is.
 -- Reduced Motion: no pulse and no fade.
@@ -29,7 +31,7 @@ local DIM_SHOW = 0.62 -- how see-through the dim is: slight, the spa stays easy 
 local FADE = 0.35 -- seconds it takes to come
 local PAD = 3 -- design px of light round the button and its caption
 local STROKE = 5 -- design px: the gold ring
-local CORNER = 16 -- design px
+local CORNER = 10 -- design px: a small round, clear of the caption and with little of the square light past it
 local GOLD = Color3.fromHex("FFD84D") -- the gold of the goal card's Go
 local PULSE = 9 -- design px the outer ring grows as it fades
 local PULSE_SECONDS = 1.1 -- in step with the yellow arrow's nudge
@@ -42,6 +44,7 @@ type Parts = {
 	ringLine: UIStroke,
 	pulse: Frame,
 	pulseLine: UIStroke,
+	corners: { UICorner },
 }
 type Reach = { before: Vector2, after: Vector2, readAt: number }
 
@@ -51,17 +54,18 @@ local reach: Reach? = nil -- how far the button's caption and picture stand out 
 local shownAt = 0
 local stepping: RBXScriptConnection? = nil
 
-local function outline(name: string, parent: Instance): (Frame, UIStroke)
+local function outline(name: string, parent: Instance): (Frame, UIStroke, UICorner)
 	local f = Instance.new("Frame")
 	f.Name = name
 	f.BackgroundTransparency = 1
 	f.Active = false
 	f.ZIndex = 2
 	f.Parent = parent
-	Kit.corner(f, UDim.new(0, CORNER))
+	local corner = Instance.new("UICorner")
+	corner.Parent = f
 	local line = Kit.stroke(f, STROKE)
 	line.Color = GOLD
-	return f, line
+	return f, line, corner
 end
 
 local function build(): Parts?
@@ -89,8 +93,8 @@ local function build(): Parts?
 		dim.Parent = layer
 		dims[index] = dim
 	end
-	local ring, ringLine = outline("Ring", layer)
-	local pulse, pulseLine = outline("Pulse", layer)
+	local ring, ringLine, ringCorner = outline("Ring", layer)
+	local pulse, pulseLine, pulseCorner = outline("Pulse", layer)
 	layer.Parent = playerGui
 	local made: Parts = {
 		layer = layer,
@@ -99,6 +103,7 @@ local function build(): Parts?
 		ringLine = ringLine,
 		pulse = pulse,
 		pulseLine = pulseLine,
+		corners = { ringCorner, pulseCorner },
 	}
 	parts = made
 	return made
@@ -170,6 +175,9 @@ local function place()
 	local ringMax = ArrowClearRules.low(max, screen - edge)
 	put(p.ring, ringMin, ringMax)
 	p.ringLine.Thickness = line
+	for _, corner in p.corners do
+		corner.CornerRadius = UDim.new(0, CORNER * scale)
+	end
 	p.ringLine.Transparency = 1 - come
 	p.pulse.Visible = not still
 	if not still then
