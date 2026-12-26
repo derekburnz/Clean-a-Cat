@@ -1,6 +1,6 @@
 # Carry on from another Claude plan
 
-Read this when you are new here and the last Claude plan has stopped: its chats, project memory, shared folder and scheduled tasks are out of reach, and GitHub is all there is. Written 2026-12-25, last brought up to date at 5:45 PM ET. Anything GitHub shows newer than that wins over section 3.
+Read this when you are new here and the last Claude plan has stopped: its chats, project memory, shared folder and scheduled tasks are out of reach, and GitHub is all there is. Written 2026-12-25, last brought up to date at 7:35 PM ET. Anything GitHub shows newer than that wins over section 3.
 
 ## 1. First steps, in this order
 1. Read `AGENTS.md`, `library/_shared/rules.md` and `library/coordinator/CONTEXT.md`. `CLAUDE.md` loads by itself.
@@ -22,28 +22,27 @@ No pull request is signed off by the session that wrote it. With no Review-QA th
 
 **Nothing to set up for Roblox.** The keys are GitHub secrets of this repo and do not belong to a Claude plan: `ROBLOX_PUBLISH_KEY`, `ROBLOX_GROUP_KEY` and `OWNER_KEY`. Publishing, switches, uploads and health reads work from GitHub Actions as before (`library/_shared/ids-and-secrets.md`).
 
-## 3. Where things stand (5:45 PM ET)
-- **Live** is version 122 since 5:25 PM ET, commit `738d088a1`, with all its switches on since 5:36 PM ET and no restart (#4571, closed). Servers that were already running keep 121 until they empty. **Dev** follows main by itself after each merge. For the newest facts run `bash games/clean-a-cat/tools/opencloud/versions.sh`: versions, what live still lacks, and every switch that differs.
-- **The next live update** is #4662: commit `76d31b2a9`, expected about 7 PM ET. It waits only on its full check, [run 51855830795](https://github.com/derekburnz/Clean-a-Cat/actions/runs/51855830795). The issue lists its switches and what to look at first. `mainQuestPays`, `arrowGate`, `washNear` and `clawParts` stay off in live until their Studio checks pass.
-- **What merges after that commit** goes in the update after it, the same way: so far `trueBrown` (#4628) and the fix for windows that loop with bigger text (#4659).
+## 3. Where things stand (7:35 PM ET)
+- **Live** is version 122 since 5:25 PM ET, commit `738d088a1`, no restart (#4571, closed). **Dev** follows main by itself after each merge. For the newest facts run `bash games/clean-a-cat/tools/opencloud/versions.sh`: versions, what live still lacks, and every switch that differs.
+- **The next live update** is #4662. The first try, `76d31b2a9`, failed its full check and was not published. The commit now is `8b5f0e917`, the head of `claude/project-thread-wa08rx`, with the fixes.
+  - Its full check is [run 51869068750](https://github.com/derekburnz/Clean-a-Cat/actions/runs/51869068750), done at about 8:50 PM ET.
+  - [Run 51869071034](https://github.com/derekburnz/Clean-a-Cat/actions/runs/51869071034) waits for that check and for the commit to be on main. Then it publishes to live with no restart and turns the switches on, with no Claude plan needed.
+  - **So that branch must merge to main, with a merge commit.** A new commit on the branch is fine only if `8b5f0e917` stays in its history.
+  - The newest note on #4662 has the switches and what to do if a run stops red.
+- **The update after that** takes what is on main and not in `8b5f0e917`: `shopRoomy` (#4615), `passPitch` (#4616), `offerBeside` and `boostPriceBelow` (#4579).
 - **The purple screen crash** is #4598. The likely cause is off in live, and #4662 takes it out of the code; whether that cured it is not proven yet.
 - **Derek's order that day:** "Focus on finishing the most important tasks, specifically for mobile and crashes, etc., and push those to live ASAP". Ads are running, so new players on phones come first.
 
-### Open pull requests
-All are built. "Conflict" means: merge main into the branch, keep both sides, run `prepush.sh`, get a quick review of the new head. GitHub shows the newest state of each.
-- Passed review: #4667 (goal card's measuring number, #4574), #4670 (no "Quest done" pop-up, #4635), #4671 (vault pages, one call per line).
-- Passed review, then a conflict: #4655 (more room in the Shop), #4661 (a live push that finishes by itself), #4631 (quest funnel).
-- #4631 holds #4618 too, so close #4618 once #4631 is in. `crateGoalGone` goes on in live only when both are in live's build.
-- #4666 (Starter and group tiles beside the money, #4579): Review-QA asked for one change, the menu names at the largest text on the smallest phone.
-- #4669 lets the Cat Pass page's pictures upload. The page itself is branch `claude/project-thread-r8z9bd` with no pull request yet (#4616).
-
-### Not started
-#4652 (New! tag over the prize picture), #4624 (retire old switches), #4657 (dirty cat card pictures in true brown, after #4628 is on dev).
+### Open work
+- #4681, small words at their real size on phones (#4517): Review-QA asked for changes.
+- Merged, waiting for a look in Studio: #4607 (`arrowGate`), #4628 (`trueBrown`), #4615 (`shopRoomy`), #4633 (`emptyLeaves`), #4636 (`seatApart`). Each issue says what to look at.
+- Not started: #4652 (New! tag over the prize picture), #4624 (retire old switches), #4657 (dirty cat card pictures in true brown, after #4628 is checked).
 
 ## 4. How a live push goes
 Skill `merge-and-publish` has every step. In short:
 1. `bash games/clean-a-cat/tools/full-pass.sh` names the newest main commit with a full check pass. None: start `check.yml` with that `commit`, about 90 minutes.
 2. `publish.yml`: `target` live, that `commit`, `restart_servers` false, and Derek's words in `owner_go_ahead`: "live freeze is ended just don't force restart" (2026-12-25).
+   `live-when-ready.yml` does this step and the next by itself once the check is green (#4640).
 3. `flags.yml`: `target` live, `action` set, the switches the push carries. The log must read `name = true (ON in every server)` for each.
 4. `live-save-fixture.sh` with the new commit, in a small pull request.
 5. A few hours later `health.yml` with `errors` on and the new `version`.
@@ -55,9 +54,10 @@ Never restart servers. That needs fresh words from Derek for that one restart.
 |---|---|---|
 | `clawNails` | likely cause of the purple screen crash (#4598) | never |
 | `clawParts` | the new claws, merged in #4634 | somebody has looked at the claw step in Studio |
-| `mainQuestPays` | Main Quests pay by themselves (#4575); in the build of #4662 | its Studio check passes. Keep `questTapClaim` on with it |
 | `arrowGate` | arrows that wait until a thing can be done (#4607); in the build of #4662 | its Studio check passes |
 | `washNear` | wash camera closer on phones (#4629); in the build of #4662 | its Studio check passes |
+| `trueBrown` | dirt a true brown (#4628); in the build of #4662 | its Studio look passes |
+| `keepFull` | lists keep their height (#4677); in the build of #4662 | its line in `docs/growth/go-live/` is met |
 | `stashBack` | nobody has watched it work for an hour | its line in `docs/growth/go-live/` is met |
 | `doorLead` | its arrow stayed up through later quests | `questArrow` is on (it is since 5:36 PM ET) and no server runs 121 |
 | `joinBreath` | empties the Build window on servers without `readyFirst` | no server runs 121 |
@@ -90,7 +90,7 @@ Once each, by hand or as a task:
 
 | When (ET) | What |
 |---|---|
-| Dec 25, about 7 PM | The live update of #4662 is out with no restart: read "Published version" in the `publish` run, then its switches |
+| Dec 25, about 9 PM | The live update of #4662 is out with no restart: read "Published version" in the `publish` run, then its switches. Then read the live script errors once and check that new players still pass the first quests (`goals_v3`); if not, turn `mainQuestPays` off |
 | Dec 25, from 4:30 PM | `health.yml` on live, `since` 2026-12-25T19:14Z: washes, first quest, Shop, booth, crashes, saves, and the line "Group joins (group_v1)". If that line says bad, turn `groupAsk` and `groupCrates` off together. Again with `errors` on and `version` 122: are the freezes gone (`lookOnce`, `inkSpread`) and did "called itself too deep" fall (`settleLoop`)? |
 | Dec 26, 2:47 PM | Derek asked for this: playtime by device (phone, tablet, PC, console), which devices meet problems more often and where they leave in the funnels, and players by country and gender. From Creator Hub analytics and our funnels, grouped numbers only, never in this public repo. Compare phones before and after the crash fix. Start a fix for each clear device problem |
 | Dec 26 on | The numbers that decide `firstClaimArrow` (#4475) |
