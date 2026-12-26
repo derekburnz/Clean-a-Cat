@@ -521,10 +521,16 @@ function TextInk.watch(root: Instance)
 				:Connect(flipped)
 		end
 		-- (textSizeFit) the player's text size or the switch changes how big the words draw
-		Comfort.onTextScaleChanged(function()
+		local function sizes()
 			if started then
 				applyAll()
 			end
+		end
+		Comfort.onTextScaleChanged(sizes)
+		-- (textFloorTrue) so does another least size: the plugs hold a copy of it. A step later, as a window that
+		-- changed size may still get its scale
+		Comfort.onFloorChanged(function()
+			task.defer(sizes)
 		end)
 	end
 	if started then

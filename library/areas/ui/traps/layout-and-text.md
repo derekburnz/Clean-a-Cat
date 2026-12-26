@@ -12,7 +12,7 @@ Read when you lay out or resize a window, a list, a card or text. Add a new trap
 - **A board's SurfaceGui in the world is not under the PlayerGui,** so `warmTheme` never recolours it and `Kit.INK` stays purple. Give world board text the warm ink itself (`UI/BoardReadView`, issue 3315). Three rows is what reads from a walk away on the What's new board (5.4 by 5 studs).
 
 **Text size**
-- **`Kit.minText`'s floor is screen pixels** (issues 3888, 4517). A UIScale does not scale it: a bare 19 draws at 19 px on a phone, a third too large for its box. Switch `textFloorTrue` sets it for the screen with `Kit.floorPx()` (14 on a phone, 19 on a PC); give a floor of your own that number too. The gate counts it the same way.
+- **`Kit.minText`'s floor is screen pixels** (issues 3888, 4517). A UIScale does not scale it: a bare 19 draws at 19 px on a phone, a third too large for its box. Switch `textFloorTrue` sets it for the screen with `Kit.floorPx()` (14 on a phone, 19 at 1280 x 720, 25 at 1920 x 1080); give a floor of your own that number too. The gate counts it the same way.
   - In a tight box use `Kit.shrinkToFit` or `UI/SmallFit`. Call `SmallFit.keep` before you set the words (issue 4615): `TextInkPlugs` copies the size floor when the words change, so a later call leaves copies at 19 px behind words of 14.
 - **Roblox's bigger text setting adds screen pixels, it does not multiply** (measured, issue 4512): Large 4, Larger 10, Largest 14, after every UIScale. Words of 14 px double on a phone and hide the picture they stand on.
   - `TextBounds` knows it. `TextSize` and `TextService:GetTextSize` do not. Never divide a TextSize by `Comfort.textScale()`.

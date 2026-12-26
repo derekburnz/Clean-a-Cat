@@ -114,7 +114,7 @@ end
 
 -- Kit.minText's floor in screen px, as Roblox counts a UITextSizeConstraint (measured, issue 4512). MIN_TEXT is in
 -- design px, so a phone drew every small word a third too large for the room its screen was laid out with, and ran it
--- over its neighbours. (switch textFloorTrue, issue 4517) At the screen's scale: 14 px on a phone, 19 on a PC.
+-- over its neighbours. (switch textFloorTrue, issue 4517) At the screen's scale: 14 px on a phone, 19 in a 1280 x 720 window, 25 at 1920 x 1080.
 Kit.FLOOR_FLAG = "textFloorTrue"
 function Kit.floorPx(): number
 	if not LiveFlags.isOn(Kit.FLOOR_FLAG) then
@@ -125,16 +125,21 @@ end
 
 -- The floors Kit.minText made and the size each was given: they follow the screen's size and the switch, but for one
 -- its window has changed since.
-local floors: { [UITextSizeConstraint]: number } = setmetatable({}, { __mode = "k" }) :: any
+local floors: { [UITextSizeConstraint]: number } = {} -- one goes when its constraint is destroyed
 local floorsHeard = false
 
 local function floorAgain()
 	local px = Kit.floorPx()
+	local moved = false
 	for floor, was in floors do
 		if was ~= px and floor.MinTextSize == was then
 			floor.MinTextSize = px
 			floors[floor] = px
+			moved = true
 		end
+	end
+	if moved then
+		Comfort.floorChanged() -- the copies TextInk lays on such words hold a floor of their own
 	end
 end
 
@@ -164,6 +169,9 @@ function Kit.minText(label: TextLabel | TextButton)
 	floor.MinTextSize = px
 	floor.MaxTextSize = 100
 	floors[floor] = px
+	floor.Destroying:Connect(function()
+		floors[floor] = nil
+	end)
 	floor.Parent = label
 end
 
