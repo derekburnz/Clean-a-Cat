@@ -92,7 +92,6 @@ local function open(at)
 		true,
 		true
 	)
-	Spot.wire()
 	-- another quest first, so the light starts afresh
 	player:SetAttribute(GuideRules.AT_ATTRIBUTE, at + 1)
 	Guide.check()

@@ -27,6 +27,8 @@ local scrub: any = nil -- ScrubController: a wash step under way
 local opened = false -- Helpers was opened since the quest came up
 local since: number? = nil
 
+local wire: () -> () -- defined below
+
 -- One look; Start runs it five times a second, the UI gate's scene by hand.
 function HireSpotController.check()
 	local on = LiveFlags.isOn(HireSpotRules.FLAG)
@@ -34,6 +36,7 @@ function HireSpotController.check()
 		since = nil
 		return -- switch off: no work
 	end
+	wire()
 	local step = GuideRules.stepNow(player:GetAttribute(GuideRules.AT_ATTRIBUTE), LiveFlags.isOn)
 	local id = if step then step.id else nil
 	if id ~= HireSpotRules.STEP then
@@ -65,9 +68,9 @@ function HireSpotController.check()
 	end
 end
 
--- What takes it away in the same frame. Once only; Start calls it, and so does the UI gate, which runs no check loop.
+-- What takes it away in the same frame. Once only, from the first look with the switch on.
 local wired = false
-function HireSpotController.wire()
+function wire()
 	if wired then
 		return
 	end
@@ -93,7 +96,6 @@ function HireSpotController.Init(controllers: { [string]: any })
 end
 
 function HireSpotController.Start()
-	HireSpotController.wire()
 	task.spawn(function()
 		while true do
 			task.wait(CHECK_SECONDS)
