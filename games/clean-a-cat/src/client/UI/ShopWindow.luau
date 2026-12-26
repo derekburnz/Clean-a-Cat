@@ -1838,12 +1838,13 @@ function ShopWindow.passChanged()
 	if wasAt == nil or wasAt.Y <= 0 or page == nil or not page:IsA("ScrollingFrame") then
 		return
 	end
-	page.CanvasPosition = wasAt
+	local scroll = page :: ScrollingFrame
+	scroll.CanvasPosition = wasAt
 	-- the page's own height is only known once it is laid out, and until then the engine may put it back at its top
 	task.spawn(function()
 		RunService.Heartbeat:Wait()
-		if page.Parent ~= nil and page.CanvasPosition.Y < 1 then
-			page.CanvasPosition = wasAt
+		if scroll.Parent ~= nil and scroll.CanvasPosition.Y < 1 then
+			scroll.CanvasPosition = wasAt
 		end
 	end)
 end
