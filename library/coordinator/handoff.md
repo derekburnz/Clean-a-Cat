@@ -1,11 +1,11 @@
 # Carry on from another Claude plan
 
-Read this when you are new here and the last Claude plan has stopped: its chats, project memory, shared folder and scheduled tasks are out of reach, and GitHub is all there is. Written 2026-12-25, last brought up to date at 7:35 PM ET. Anything GitHub shows newer than that wins over section 3.
+Read this when you are new here and the last Claude plan has stopped: its chats, project memory, shared folder and scheduled tasks are out of reach, and GitHub is all there is. Written 2026-12-25, last brought up to date at 8:20 PM ET. Anything GitHub shows newer than that wins over section 3.
 
 ## 1. First steps, in this order
 1. Read `AGENTS.md`, `library/_shared/rules.md` and `library/coordinator/CONTEXT.md`. `CLAUDE.md` loads by itself.
 2. List open issues and open pull requests. Each issue being worked on has a comment that says where it stands: what is done, the branch, what is left and how to check it. Read the newest one.
-3. Do the work in this order: the live update (#4662), pull requests that passed review but did not merge, pull requests waiting for review, pushed branches with no pull request, the rest. Section 3 names each.
+3. Do the work in this order: the live push (#4662), the looks in Studio that were skipped, the open pull request, the other open issues. Section 3 names each.
 4. Claims of the old plan no longer hold. Once it has stopped, take an issue with `bash games/clean-a-cat/tools/claim.sh <issue> <who> --take-over`. While both plans run, leave claimed issues alone.
 5. An old branch is `claude/project-thread-<six letters>`. If your session may push only to its own branch, start that one from the old branch (`git checkout -B <yours> origin/<old>`), open a new pull request and close the old one with a link.
 
@@ -22,21 +22,16 @@ No pull request is signed off by the session that wrote it. With no Review-QA th
 
 **Nothing to set up for Roblox.** The keys are GitHub secrets of this repo and do not belong to a Claude plan: `ROBLOX_PUBLISH_KEY`, `ROBLOX_GROUP_KEY` and `OWNER_KEY`. Publishing, switches, uploads and health reads work from GitHub Actions as before (`library/_shared/ids-and-secrets.md`).
 
-## 3. Where things stand (7:35 PM ET)
-- **Live** is version 122 since 5:25 PM ET, commit `738d088a1`, no restart (#4571, closed). **Dev** follows main by itself after each merge. For the newest facts run `bash games/clean-a-cat/tools/opencloud/versions.sh`: versions, what live still lacks, and every switch that differs.
-- **The next live update** is #4662. The first try, `76d31b2a9`, failed its full check and was not published. The commit now is `8b5f0e917`, the head of `claude/project-thread-wa08rx`, with the fixes.
-  - Its full check is [run 51869068750](https://github.com/derekburnz/Clean-a-Cat/actions/runs/51869068750), done at about 8:50 PM ET.
-  - [Run 51869071034](https://github.com/derekburnz/Clean-a-Cat/actions/runs/51869071034) waits for that check and for the commit to be on main. Then it publishes to live with no restart and turns the switches on, with no Claude plan needed.
-  - **So that branch must merge to main, with a merge commit.** A new commit on the branch is fine only if `8b5f0e917` stays in its history.
-  - The newest note on #4662 has the switches and what to do if a run stops red.
-- **The update after that** takes what is on main and not in `8b5f0e917`: `shopRoomy` (#4615), `passPitch` (#4616), `offerBeside` and `boostPriceBelow` (#4579).
-- **The purple screen crash** is #4598. The likely cause is off in live, and #4662 takes it out of the code; whether that cured it is not proven yet.
-- **Derek's order that day:** "Focus on finishing the most important tasks, specifically for mobile and crashes, etc., and push those to live ASAP". Ads are running, so new players on phones come first.
+## 3. Where things stand (8:20 PM ET)
+The old account reached its limit on 2026-12-25, and its threads closed after writing down where they stopped. **Everything left is in the open issues.** The newest comment on each says what is done, what is left and how to check it. Claims may be taken over.
 
-### Open work
-- #4681, small words at their real size on phones (#4517): Review-QA asked for changes.
-- Merged, waiting for a look in Studio: #4607 (`arrowGate`), #4628 (`trueBrown`), #4615 (`shopRoomy`), #4633 (`emptyLeaves`), #4636 (`seatApart`). Each issue says what to look at.
-- Not started: #4652 (New! tag over the prize picture), #4624 (retire old switches), #4657 (dirty cat card pictures in true brown, after #4628 is checked).
+- **Live push: #4662.** Its newest long note has every step, the switches, what runs by itself and what to do if it stops. Read it before anything else. When this was written live was version 122 (commit `738d088a1`), and a waiting run was set to publish `8b5f0e917` and turn its switches on by itself once the full check is green. That commit is on main.
+- **What is live now:** `bash games/clean-a-cat/tools/opencloud/versions.sh`. Trust it over this page.
+- **After that push:** read the script errors and the funnels (#4686), then start the third update, whose steps are on #4662 too.
+- **Several fixes go out without a Studio check.** Derek asked for a final push of everything done, so these passed only the automatic tests: `arrowGate` (#4607), `washNear` (#4629), `trueBrown` (#4628), `mainQuestPays` (#4575), `questQuiet` (#4635), `feedbackSender` (#4603), `seatApart` (#4636), `emptyLeaves` (#4633), and `shopRoomy` (#4615) in the third update. Play each once in Studio. If one is wrong, turn that one switch off in live; no publish is needed. Its issue stays open until it was looked at.
+- **The purple screen crash** is #4598. The likely cause is off in live; whether that cured it is not proven yet.
+- **Derek's order that day:** "Focus on finishing the most important tasks, specifically for mobile and crashes, etc., and push those to live ASAP". Ads are running, so new players on phones come first. Next after the push: #4685 (slow devices stand still while the screen loads).
+- **The one open pull request** is #4681 (small words at their real size on phones, #4517). Its newest version needs a review.
 
 ## 4. How a live push goes
 Skill `merge-and-publish` has every step. In short:
@@ -50,13 +45,12 @@ Skill `merge-and-publish` has every step. In short:
 Never restart servers. That needs fresh words from Derek for that one restart.
 
 ## 5. Switches off in live on purpose
+Where this list and the newest note on #4662 differ, #4662 is right.
+
 | Switch | Why | On again when |
 |---|---|---|
 | `clawNails` | likely cause of the purple screen crash (#4598) | never |
 | `clawParts` | the new claws, merged in #4634 | somebody has looked at the claw step in Studio |
-| `arrowGate` | arrows that wait until a thing can be done (#4607); in the build of #4662 | its Studio check passes |
-| `washNear` | wash camera closer on phones (#4629); in the build of #4662 | its Studio check passes |
-| `trueBrown` | dirt a true brown (#4628); in the build of #4662 | its Studio look passes |
 | `keepFull` | lists keep their height (#4677); in the build of #4662 | its line in `docs/growth/go-live/` is met |
 | `stashBack` | nobody has watched it work for an hour | its line in `docs/growth/go-live/` is met |
 | `doorLead` | its arrow stayed up through later quests | `questArrow` is on (it is since 5:36 PM ET) and no server runs 121 |
