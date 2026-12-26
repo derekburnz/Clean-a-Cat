@@ -37,6 +37,7 @@ local ShopMotion = require(script.Parent:WaitForChild("ShopMotion"))
 local SmallFit = require(script.Parent:WaitForChild("SmallFit"))
 local StarterHero = require(script.Parent:WaitForChild("StarterHero"))
 local TextRoom = require(script.Parent:WaitForChild("TextRoom"))
+local Window = require(script.Parent:WaitForChild("Window"))
 
 local ShopLook = {}
 
@@ -1121,11 +1122,19 @@ function ShopLook.draw(grid: Frame, ctx: Ctx)
 		local page = frame("Cards", grid)
 		page.LayoutOrder = 2
 		page.Size = UDim2.fromOffset(width, s.height)
+		local fills = ctx.isOn(Window.KEEP_FULL_FLAG)
+		if fills then
+			-- (keepFull, issue 4705) as tall as the grid, which keeps the height a taller tab gave it (windowSteady)
+			page.Size = UDim2.new(0, width, 1, 0)
+		end
 		local inset = Instance.new("UIPadding")
 		inset.PaddingTop, inset.PaddingBottom = UDim.new(0, 6), UDim.new(0, 2)
 		inset.PaddingLeft, inset.PaddingRight = UDim.new(0, 4), UDim.new(0, 4)
 		inset.Parent = page
 		featured(page, ctx, s, width - 8)
+		if fills then
+			RoomFill.spread(page) -- its two rows share the room left, as every other tab's do
+		end
 		return
 	end
 	local page = Instance.new("ScrollingFrame")

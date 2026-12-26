@@ -30,6 +30,7 @@ TextRoom.KEPT = "TextKept" -- the attribute of held words of any size that their
 
 local STEPS = 4 -- sizes tried between the player's size and the normal one
 local SETTLE = 0.15 -- seconds: a box that is still changing size (a window popping open) is looked at once it rests
+local LONGEST = 1.5 -- seconds: a box that never rests is looked at this long after its first change all the same
 local EDGE = 6 -- real px a list of words keeps free in the button or card round it
 local SAME = 0.001 -- two TextSizes this close are the same one
 local HOLD = "TextHold" -- the attribute TextRoom.hold sets: "short" or "always"
@@ -43,6 +44,7 @@ type Entry = {
 	mine: number, -- the TextSize written here last
 	box: Vector2, -- the box it was last fitted to
 	looks: number,
+	opens: boolean, -- its window was popping open at the last change of its box
 	links: { RBXScriptConnection },
 }
 
@@ -52,7 +54,7 @@ local rootLinks: { RBXScriptConnection } = {}
 local running = false
 local soon: { [Words]: boolean } = {}
 local soonWaits = false
-local later: { [Words]: boolean } = {}
+local later: { [Words]: { first: number, last: number } } = {} -- os.clock() of a word's first and last box change
 local laterWaits = false
 
 local function write(words: Words, entry: Entry, size: number)
@@ -232,15 +234,43 @@ local function lookSoon(words: Words)
 	end
 end
 
+-- Whether the window or card `words` stand in is still popping open (UI/Motion), or was shut in the middle of it.
+local function popping(words: Words): boolean
+	return math.abs(Comfort.scaleOf(words) - Comfort.restScaleOf(words)) > SAME
+end
+
+-- Looks at `words` once its window has opened and its box has been still for SETTLE (issue 4705). Counted from the first
+-- change, the wait ended while the window still popped open, and the words were fitted to a box smaller than theirs.
 local function lookLater(words: Words)
-	later[words] = true
-	if not laterWaits then
-		laterWaits = true
-		task.delay(SETTLE, function()
-			laterWaits = false
-			run(later)
-		end)
+	local now = os.clock()
+	local entry = later[words]
+	if entry then
+		entry.last = now
+	else
+		later[words] = { first = now, last = now }
 	end
+	if laterWaits then
+		return
+	end
+	laterWaits = true
+	task.spawn(function()
+		while next(later) ~= nil do
+			task.wait(SETTLE / 3)
+			local clock = os.clock()
+			local rested: { [Words]: boolean } = {}
+			for each, at in later do
+				local still = clock - at.last >= SETTLE and not popping(each)
+				if still or clock - at.first >= LONGEST then
+					rested[each] = true
+				end
+			end
+			for each in rested do
+				later[each] = nil
+			end
+			run(rested)
+		end
+		laterWaits = false
+	end)
 end
 
 local function forget(words: Words)
@@ -268,6 +298,7 @@ local function follow(piece: Instance)
 		mine = words.TextSize,
 		box = Vector2.zero,
 		looks = 0,
+		opens = false,
 		links = {},
 	}
 	entries[words] = entry
@@ -290,10 +321,19 @@ local function follow(piece: Instance)
 	listen(
 		words:GetPropertyChangedSignal("AbsoluteSize"),
 		Settle.wrap(function()
-			if words.AbsoluteSize ~= entry.box and entry.looks < MOST_LOOKS then
+			if words.AbsoluteSize == entry.box then
+				return
+			end
+			-- (issue 4705) a window that keeps its words (Build, the Index) used up their looks in its first few opens, and
+			-- they kept the size they had in the middle of a pop: each time one opens, and once it rests, they start again
+			local opens = popping(words)
+			if opens ~= entry.opens then
+				entry.opens = opens
+				entry.looks = 0
+			end
+			if entry.looks < MOST_LOOKS then
 				if not later[words] then
-					-- one look for every change before it: a window that pops open changes the box on each frame, which
-					-- used up the looks before it stood still
+					-- one look for every change before it
 					entry.looks += 1
 				end
 				lookLater(words)
