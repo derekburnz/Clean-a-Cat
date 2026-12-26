@@ -141,6 +141,7 @@ Window.FRAME_FIRST_FLAG = "tabFrameFirst"
 -- a toggle on a Galaxy A06 in the gate). Now Window keeps what placement did to each list and box and puts it back
 -- right after the redraw (keepAgain), while the room and the width asked are the same.
 Window.STEADY_FLAG = "windowSteady"
+Window.KEEP_FULL_FLAG = "keepFull" -- (issue 4677)
 local SETTLE = 0.6 -- (tabRowFirst) seconds after a window takes its group's place that its own passes still settle
 local GROWN_BY = "GrownBy" -- (tabRowFirst) a list's attributes: design px windowBig grew it by, and to what height
 local GROWN_TO = "GrownTo"
@@ -570,6 +571,16 @@ local function heldBare(w: Window, now: number): number
 	return hold.bare + now - at
 end
 
+-- (switch keepFull, issue 4677) True for a list whose rows changed since placement grew it, when what it holds now still
+-- fills that height: the card stands as tall as before, so a list left at its drawn height leaves an empty band under it.
+local function fillsStill(w: Window, item: GuiObject, height: number): boolean
+	if not LiveFlags.isOn(Window.KEEP_FULL_FLAG) or not item:IsA("ScrollingFrame") then
+		return false
+	end
+	local scale = w.scale.Scale * popOf(w)
+	return (item :: ScrollingFrame).AbsoluteCanvasSize.Y / scale >= height
+end
+
 -- (windowSteady) Right after `w` drew itself again (Window.fit, then the rest of its redraw): every list or box it
 -- drew back at the height it had before placement, with as many rows as then, in the same room, takes the height
 -- placement gave it, before the frame is drawn. Its new size places the window again as usual.
@@ -585,7 +596,7 @@ local function keepAgain(w: Window)
 			and item.Size.Y.Scale == 0
 			and math.abs(item.Size.Y.Offset - entry.from) < 0.5
 			and math.abs(entry.to - entry.from) >= 0.05
-			and rowsOf(item) == entry.rows
+			and (rowsOf(item) == entry.rows or fillsStill(w, item, entry.to))
 			and item:GetAttribute(Window.FOLLOWS_ATTR) ~= true -- (slotsFill) its own window sizes it now
 		then
 			local size = item.Size

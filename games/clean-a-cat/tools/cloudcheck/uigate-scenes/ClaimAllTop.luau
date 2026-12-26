@@ -60,6 +60,11 @@ local function want(where)
 	end
 	local rowRight = row.AbsolutePosition.X + row.AbsoluteSize.X
 	local right = top.AbsolutePosition.X + top.AbsoluteSize.X
+	-- (indexThin, issue 4594) on the shortest phones the thin row stands beside the window's X and ends short of it
+	if h.UIShim.require("ReplicatedStorage.Shared.LiveFlags").isOn("indexThin") then
+		local SmallFit = h.UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.SmallFit")
+		rowRight -= SmallFit.closeRoom() * row.Tabs.AbsoluteSize.X / row.Tabs.Size.X.Offset
+	end
 	if math.abs(rowRight - right) > 2 then
 		error(
 			`{where}: Claim all ends {math.floor(rowRight - right)} px short of the top row's right edge`
