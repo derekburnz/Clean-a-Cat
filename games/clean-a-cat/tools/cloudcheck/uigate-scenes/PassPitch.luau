@@ -122,6 +122,9 @@ return {
 				if page:FindFirstChild("ReindeerAntlers", true) == nil then
 					error("PassPitchEvent: the Winter Bells looks are missing")
 				end
+				if page:FindFirstChild("EventNote", true) == nil then
+					error("PassPitchEvent: nothing says by when the Winter Bells prizes must be claimed")
+				end
 			end,
 		},
 	},

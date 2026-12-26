@@ -48,6 +48,20 @@ return function()
 			expect(cards[1].item).to.equal("FlowerCrown")
 		end)
 
+		it("says by when an event prize must be claimed, and only then", function()
+			local during = PassPitchRules.cards(paid(true))
+			expect(during[1].by).to.equal("Jan 3")
+			expect(during[2].by).to.equal(nil)
+			expect(PassPitchRules.eventNote(during)).to.equal("Winter Bells prizes: claim by Jan 3")
+			expect(PassPitchRules.eventNote(PassPitchRules.cards(paid(false)))).to.equal(nil)
+		end)
+
+		it("puts no event prize beside the price", function()
+			local during = PassPitchRules.cards(paid(true))
+			expect(PassPitchRules.star(during, "theme").item).to.equal("Lilac")
+			expect(PassPitchRules.star(during, "pet").item).to.equal("Pompom")
+		end)
+
 		it("has a place for a picture of every card", function()
 			for _, card in PassPitchRules.cards(paid(true)) do
 				expect(PassPitchRules.PICS[card.item]).to.be.ok()

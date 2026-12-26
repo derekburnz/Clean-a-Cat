@@ -4,10 +4,14 @@
 -- here, side by side at the right edge straight under the goal card (or under the coin pill when no goal card
 -- shows), out of the left quick menu. Where they would come down beside Roblox's jump button they step left of it.
 -- HUD/SideButtons owns the buttons, their looks and taps (PhoneMenuRules.offer says which go here); this module only
--- holds and places them. Nothing here opens anything or fires a remote.
+-- holds and places them. With the switch offerBeside (issue 4579) they stand left of the 2x money button at the top
+-- right instead (OfferBesideRules), on a tablet too, away while the coin pill is. Nothing here opens anything or fires a remote.
 --   OfferStack.build(root)                 the holder, in the HUD root beside SideButtons' frame
 --   OfferStack.holder()                    the frame the offer buttons are parented to
 --   OfferStack.guest(on)                   (groupAsk, issue 4507) HUD/GroupTile's card stands in it: it shows for that too
+--   OfferStack.left()                      (offerBeside) the drawn left edge while they stand beside the 2x money, or nil
+--   OfferStack.box()                       (offerBeside) left, top, right and bottom then, or nil
+--   OfferStack.onMoved(fn)                 fn(rested) when left() changes, and with true once the words have their last size
 --   OfferStack.layout(scale, gap, shown)   its scale (SideButtons' row scale), the gap between tiles, and whether it shows
 local GuiService = game:GetService("GuiService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -15,9 +19,12 @@ local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+local OfferBesideRules = require(Shared:WaitForChild("OfferBesideRules"))
 local PhoneMenuRules = require(Shared:WaitForChild("PhoneMenuRules"))
 local ShowHowRules = require(Shared:WaitForChild("ShowHowRules"))
 
+local BoostSpot = require(script.Parent:WaitForChild("BoostSpot"))
 local Kit = require(script.Parent.Parent:WaitForChild("Kit"))
 local QuestTracker = require(script.Parent:WaitForChild("QuestTracker"))
 local TextRoom = require(script.Parent.Parent:WaitForChild("TextRoom"))
@@ -27,6 +34,8 @@ local OfferStack = {}
 local EDGE = 14 -- design px from the root's right edge when no goal card shows, as the compact goal card
 local SCREEN_CLEAR = 4 -- real px kept between the words and the screen's right edge
 local CAPTION_HANG = 14 -- design px the words under the tiles hang below them
+local SETTLE = 0.6 -- seconds: (offerBeside) a second look once the words have their last size
+local WORD_RIM = 3 -- design px: the words' outline
 
 local root: GuiObject? = nil
 local frame: Frame? = nil
@@ -35,6 +44,9 @@ local list: UIListLayout? = nil
 local watched: GuiObject? = nil -- the goal card whose moves re-place the tiles
 local watching: { RBXScriptConnection } = {}
 local tiles, visitor = false, false -- whether the offer tiles show, and the group tile
+local drawnLeft: number? = nil -- (offerBeside) OfferStack.left()
+local looking = false -- a second look is on its way
+local movedListeners: { (rested: boolean) -> () } = {}
 
 -- The bottom and right edge of what the tiles stand under: the goal card, else the coin pill, else the root's corner.
 local function anchor(r: GuiObject, scale: number): (number, number)
@@ -88,10 +100,116 @@ local function watchCard()
 	end
 end
 
+-- A frame's drawn box with its words': left, top, right, bottom. Pieces inside a hidden one do not count: the group tile
+-- and the Starter Pack button wait hidden in the same holder.
+local function drawnBox(f: GuiObject, rim: number): (number, number, number, number)
+	local x0, y0 = f.AbsolutePosition.X, f.AbsolutePosition.Y
+	local x1, y1 = x0 + f.AbsoluteSize.X, y0 + f.AbsoluteSize.Y
+	local function look(parent: GuiObject)
+		for _, piece in parent:GetChildren() do
+			if piece:IsA("GuiObject") and piece.Visible then
+				if piece:IsA("TextLabel") and piece.Text ~= "" then
+					local at, size = piece.AbsolutePosition, piece.AbsoluteSize
+					x0, x1 = math.min(x0, at.X - rim), math.max(x1, at.X + size.X + rim)
+					y1 = math.max(y1, at.Y + size.Y + rim)
+				end
+				look(piece :: GuiObject)
+			end
+		end
+	end
+	look(f)
+	return x0, y0, x1, y1
+end
+
+local function setLeft(new: number?)
+	local old = drawnLeft
+	if old == new or (old and new and math.abs(old - new) < 1) then
+		return
+	end
+	drawnLeft = new
+	for _, fn in movedListeners do
+		fn(false)
+	end
+end
+
+-- (offerBeside) Left of the 2x money button, its top level with it; away while the coin pill is.
+local function placeBeside(r: GuiObject, f: Frame, scale: number)
+	local edge, top = BoostSpot.edge()
+	local show = edge ~= nil and (tiles or visitor)
+	if f.Visible ~= show then
+		f.Visible = show
+	end
+	if edge == nil or not show then
+		setLeft(nil)
+		return
+	end
+	watchCard()
+	local rim = WORD_RIM * scale
+	local x0, y0, x1, y1 = drawnBox(f, rim)
+	local hang = x1 - (f.AbsolutePosition.X + f.AbsoluteSize.X)
+	local menuRight: number?, menuBottom: number? = nil, nil
+	local menu = r:FindFirstChild("SideButtons")
+	if menu and menu:IsA("GuiObject") and menu.Visible then
+		for _, button in menu:GetDescendants() do
+			local line = button.Parent
+			if
+				button:IsA("GuiButton")
+				and button.Visible
+				and line ~= nil
+				and line:IsA("GuiObject")
+				and line.Visible
+			then
+				local _, _, right, bottom = drawnBox(button :: GuiObject, rim)
+				menuRight = math.max(menuRight or right, right)
+				menuBottom = math.max(menuBottom or bottom, bottom)
+			end
+		end
+	end
+	local card = QuestTracker.box()
+	local cardLeft = if card and card.Visible then card.AbsolutePosition.X else nil
+	if card and cardLeft and top + y1 - y0 > card.AbsolutePosition.Y then
+		edge = math.min(edge, cardLeft) -- beside the coin pill itself they would come down onto the goal card
+	end
+	local right, y = OfferBesideRules.spot(edge, top, x1 - x0, menuRight, menuBottom, cardLeft)
+	local want = UDim2.fromOffset(
+		math.floor(right - hang - r.AbsolutePosition.X + 0.5),
+		math.floor(y - r.AbsolutePosition.Y + 0.5)
+	)
+	if f.Position ~= want then
+		f.Position = want
+		if not looking then
+			-- words change size a moment after they are drawn (a larger Roblox text size, a font that loads)
+			looking = true
+			task.delay(SETTLE, function()
+				OfferStack.place()
+				for _, fn in movedListeners do
+					fn(true) -- the menu's line, by its names' last widths
+				end
+				looking = false
+				OfferStack.place()
+			end)
+		end
+	end
+	setLeft(edge - OfferBesideRules.GAP - (x1 - x0))
+end
+
+local function besideOn(): boolean
+	local _, short = Kit.screenScale()
+	return OfferBesideRules.on(LiveFlags.isOn, short, UserInputService.TouchEnabled)
+end
+
 -- Puts the holder under the goal card, clear of the jump button.
 function OfferStack.place()
 	local r, f, s = root, frame, frameScale
-	if r == nil or f == nil or s == nil or not f.Visible then
+	if r == nil or f == nil or s == nil then
+		return
+	end
+	if besideOn() then
+		placeBeside(r, f, s.Scale)
+		return
+	end
+	setLeft(nil)
+	if not f.Visible then
 		return
 	end
 	watchCard()
@@ -117,6 +235,22 @@ function OfferStack.place()
 		math.floor(x - r.AbsolutePosition.X + 0.5),
 		math.floor(y - r.AbsolutePosition.Y + 0.5)
 	)
+end
+
+function OfferStack.left(): number?
+	return drawnLeft
+end
+
+function OfferStack.box(): (number?, number, number, number)
+	local f, s = frame, frameScale
+	if f == nil or s == nil or drawnLeft == nil or not f.Visible then
+		return nil, 0, 0, 0
+	end
+	return drawnBox(f, WORD_RIM * s.Scale)
+end
+
+function OfferStack.onMoved(fn: (rested: boolean) -> ())
+	table.insert(movedListeners, fn)
 end
 
 function OfferStack.holder(): Frame?
@@ -167,6 +301,36 @@ function OfferStack.build(parent: GuiObject)
 	frame, frameScale, list = holder, scale, row
 	holder:GetPropertyChangedSignal("AbsoluteSize"):Connect(OfferStack.place)
 	QuestTracker.onChanged(OfferStack.place)
+	-- (offerBeside) the 2x money button moves with the coin pill, and both step away together
+	local function besideMoved()
+		if besideOn() then
+			OfferStack.place()
+		end
+	end
+	BoostSpot.onPlaced(besideMoved)
+	local spot = BoostSpot.holder()
+	if spot then
+		spot:GetPropertyChangedSignal("Visible"):Connect(besideMoved)
+	end
+	local menu = parent:FindFirstChild("SideButtons")
+	if menu then
+		for _, name in { "AbsoluteSize", "Visible" } do
+			menu:GetPropertyChangedSignal(name):Connect(besideMoved)
+		end
+	end
+	local function watchPill(pill: Instance)
+		if pill.Name == "Coins" and pill:IsA("GuiObject") then
+			for _, name in { "AbsoluteSize", "Visible" } do
+				pill:GetPropertyChangedSignal(name):Connect(besideMoved)
+			end
+		end
+	end
+	local coins = parent:FindFirstChild("Coins")
+	if coins then
+		watchPill(coins)
+	else
+		parent.ChildAdded:Connect(watchPill)
+	end
 	local camera = Workspace.CurrentCamera
 	if camera then
 		camera:GetPropertyChangedSignal("ViewportSize"):Connect(OfferStack.place)

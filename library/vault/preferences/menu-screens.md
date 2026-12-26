@@ -20,6 +20,7 @@ Rules for every window are on [menus-and-windows](menus-and-windows.md); this pa
 - **Shop coin passes show one step at a time:** no 3x Coins card, not even a greyed one, until 2x Coins is owned (2026-12-24, issue 4301, switch `tripleWait`; replaces the greyed "Needs 2x" card of issue 2181)
 - **Expedition Desk:** a board like mobile expedition games: crews away with a time bar and Collect on their card, expedition cards with picture, time and rewards, a crew page with full reward words and a chance bar. (2026-12-19, issue 3571)
 - **Shop Packs tab shows what each pack looks like** in the game, pictures under its card, never a blank page round two cards (2026-12-22, issue 3899, switch `packPreview`)
+- **Shop on phones has clear room:** gaps between cards, buy buttons beside the words, and nothing past its card or the screen, the "i" cards too (2026-12-25, issue 4615, switch `shopRoomy`)
 - **Market** (the town stand once called Pet Stall and Travelling Stall; 2026-12-22, issue 3942; code names keep Stall): stock that resets every 5 minutes, with clear item cards; crates and Decor Crates may be stock. (2026-12-19, issue 3576) Its price buttons keep clear of the card's edge and the words over them (2026-12-22, issue 3887, switch `marketRoom`)
 - **Daily rewards** sell coming back tomorrow: big pictures, Claim on today's card. No build skips as rewards ("kinda lame"). (2026-12-16)
 - **The daily gift goal leads to Daily, and today's gift can be claimed,** never "come back tomorrow" and never the timed gifts page. (2026-12-23, issue 4136, switch `dailyGoal`)

@@ -66,6 +66,7 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CoinOfferRules = require(Shared:WaitForChild("CoinOfferRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+local OfferBesideRules = require(Shared:WaitForChild("OfferBesideRules"))
 local Passes = require(Shared:WaitForChild("Passes"))
 local StarterRules = require(Shared:WaitForChild("StarterRules"))
 local StarterViewRules = require(Shared:WaitForChild("StarterViewRules"))
@@ -303,7 +304,8 @@ local function tileMode(): boolean
 	local _, short = Kit.screenScale()
 	return StarterViewRules.tiled(
 		LiveFlags.isOn(StarterViewRules.TILE_FLAG),
-		short,
+		-- (offerBeside, issue 4579) a tablet too: its thumbs turn the camera where the ad stands
+		short or OfferBesideRules.on(LiveFlags.isOn, short, UserInputService.TouchEnabled),
 		LiveFlags.isOn("hudQuick"),
 		coin.on
 	)
@@ -1402,6 +1404,7 @@ function StarterAd.build(root: Instance, open: () -> ())
 			COMPACT_FLAG, -- hudCompact: a flip refits the card at once
 			StarterViewRules.TILE_FLAG, -- starterTile: a flip hides the ad or brings it back at once
 			"hudQuick", -- starterTile needs the quick menu
+			OfferBesideRules.FLAG, -- offerBeside: a flip hides a tablet's ad or brings it back at once
 			CoinOfferRules.TILE_FLAG, -- coinOfferTile: a flip hides the offer's card or brings it back at once
 			COIN_BUTTON_FLAG, -- coinOfferTile needs the quick menu's coin boost button
 		}
