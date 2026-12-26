@@ -114,6 +114,25 @@ return {
 				h.UIShim.advance(1)
 			end,
 		},
+		{
+			-- the server sends the pass every minute: the page must stay where the player scrolled it
+			"PassPitchKeep",
+			function()
+				local page = open("PassPitchKeep", false, 6, 199, false)
+				page.CanvasPosition = Vector2.new(0, 120)
+				h.UIShim.advance(1)
+				local at = page.CanvasPosition.Y
+				if at < 1 then
+					error("PassPitchKeep: the page has nothing to scroll")
+				end
+				h.UI.setCatPass(pass(false, 6), 199, true)
+				h.UIShim.advance(1)
+				local _, after = shown("Buy")
+				if after == nil or math.abs(after.CanvasPosition.Y - at) > 1 then
+					error("PassPitchKeep: the page jumped when the pass was sent again")
+				end
+			end,
+		},
 		-- last: turning the event on between scenes redraws the Shop
 		{
 			"PassPitchEvent",
