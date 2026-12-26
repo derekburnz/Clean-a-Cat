@@ -17,6 +17,7 @@ Read when you add or change a gate scene, or when a gate finding does not match 
 - Every gate scene shares one client. A window opened under `windowFit` and `tabFrame` keeps its frame height and scroll, and the next file's scene then draws it too tall.
 - In `close`: set the card's `Size` Y offset to 0 and each list's `CanvasPosition` to zero, then call `Window.forget()`. Copy `tidy` in `uigate-scenes/PetRows.luau`.
 - To find such a leak, run the two scenes as a pair, then halve the first file's switch list.
+- A file's `close` runs after every scene of the gate, not only its own. Put anything that draws or fills a window (`h.storeTabsState`) behind a `shown` flag the scene sets, or the Shop grows up into the coin pill in scenes that never asked for it (issue 4705). Copy `uigate-scenes/TapOutBack.luau`. The leak shows at sizes without dev's switches, so run `HudQuickTabs` at `notchphone` after adding a Shop scene.
 
 **A moment shorter than 2.5 s is gone when the gate looks** (issue 3886)
 - The gate looks 2.5 s after a scene's code ends. Start the moment with `task.delay` so it is half way then, and check its pieces in a second `task.delay` just before. Copy `fuseAt` in `FuseCheer.luau`. An error in a delayed thread is counted like any other.

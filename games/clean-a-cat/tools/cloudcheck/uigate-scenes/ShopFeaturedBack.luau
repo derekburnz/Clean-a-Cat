@@ -4,6 +4,10 @@
 -- short of the rail's row, or its last row leaves more than a card gap's share under it.
 local h = ...
 
+-- whether this scene ran: close puts the Shop back only then. It runs after every scene of the gate, and storeTabsState
+-- leaves the Shop's cards on, which grows the Shop up into the coin pill in scenes that have none of it
+local shown = false
+
 local function cards()
 	local gui = game:GetService("Players").LocalPlayer:FindFirstChildOfClass("PlayerGui")
 	for _, piece in gui:GetDescendants() do
@@ -19,6 +23,7 @@ return {
 		{
 			"ShopFeaturedBack",
 			function()
+				shown = true
 				h.storeTabsState(false)
 				for _, key in { "shopLook", "windowSteady", "windowBig", "roomFill", "keepFull" } do
 					h.flag(key, true)
@@ -50,6 +55,9 @@ return {
 		},
 	},
 	close = function()
-		h.storeTabsState(false)
+		if shown then
+			shown = false
+			h.storeTabsState(false)
+		end
 	end,
 }
