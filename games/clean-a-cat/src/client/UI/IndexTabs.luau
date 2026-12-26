@@ -653,6 +653,7 @@ local function drawThinTab(button: TextButton, name: string, countText: string, 
 	label.Position = UDim2.fromOffset(left, 0)
 	label.Size = UDim2.new(0, room, 1, 0)
 	SmallFit.keep(label, Kit.keepText(Thin.name))
+	Kit.keepSmall(label, Thin.name) -- (bigTextTrue, issue 4673) the room is measured for this size
 	label.Text = name
 	if not Thin.counts then
 		return
@@ -663,6 +664,7 @@ local function drawThinTab(button: TextButton, name: string, countText: string, 
 	count.Position = UDim2.new(1, -Thin.EDGE, 0, 0)
 	count.Size = UDim2.new(0, countW, 1, 0)
 	SmallFit.keep(count, Kit.keepText(Thin.COUNT))
+	Kit.keepSmall(count, Thin.COUNT)
 	count.Text = countText
 end
 

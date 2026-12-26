@@ -729,6 +729,7 @@ local function drawTile(
 	if asleep > 0 then
 		-- (textSizeFit, issue 2982) the plate keeps its size at a bigger Roblox text size, so it never hides more of the cat
 		local zzz = words("Asleep", pic, Kit.keepText(18))
+		Kit.keepSmall(zzz, 18) -- (bigTextTrue, issue 4673)
 		zzz.AnchorPoint = Vector2.new(if #group.slots > 0 then 1 else 0.5, 0.5)
 		-- beside a slot tick it hangs under the tick, off the picture the same way (issue 3861: right of the tick it hid a
 		-- third of the cat)

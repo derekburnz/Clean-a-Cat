@@ -1,0 +1,1 @@
+- A window opened again with other rows than before keeps its list as tall as its frame (switch `keepFull`, issue 4677): `fillsStill` and `keepAgain` in `src/client/UI/Window.luau`; gate scene `tools/cloudcheck/uigate-scenes/ShopTrue.luau` (ShopTrueTag, right after ShopTrack, at ipadminidev).
