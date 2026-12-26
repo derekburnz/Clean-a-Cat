@@ -1,0 +1,211 @@
+--!strict
+-- HireSpot (switch hireSpot, issues 4708 and 4709): the look of the lit Helpers button. The screen dims slightly except
+-- round one HUD button and its caption, in a gold ring that pulses; the guide's yellow arrow (UI/GuideArrow) stands
+-- beside it as always. When it shows is HireSpotController's.
+--
+--   HireSpot.show(button)   lights `button`; again with the same button does nothing
+--   HireSpot.hide()
+--   HireSpot.isShown()
+--
+-- It takes no touch and holds nothing up (UI.busy does not know it), so every button and the world under the dim still
+-- work. Its layer is built the first time it shows. It follows the button, and is out of sight while the button is.
+-- Reduced Motion: no pulse and no fade.
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local ArrowClearRules =
+	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ArrowClearRules"))
+
+local ArrowRoom = require(script.Parent:WaitForChild("ArrowRoom"))
+local Comfort = require(script.Parent:WaitForChild("Comfort"))
+local Kit = require(script.Parent:WaitForChild("Kit"))
+
+local HireSpot = {}
+
+local ORDER = 6 -- over the HUD and its Take and Drop buttons (5), under the finger (20) and the yellow arrow (30)
+local DIM = Color3.fromHex("2A2320") -- warm charcoal
+local DIM_SHOW = 0.62 -- how see-through the dim is: slight, the spa stays easy to see
+local FADE = 0.35 -- seconds it takes to come
+local PAD = 3 -- design px of light round the button and its caption
+local STROKE = 5 -- design px: the gold ring
+local CORNER = 16 -- design px
+local GOLD = Color3.fromHex("FFD84D") -- the gold of the goal card's Go
+local PULSE = 9 -- design px the outer ring grows as it fades
+local PULSE_SECONDS = 1.1 -- in step with the yellow arrow's nudge
+local OVER = 200 -- px the dim runs past the screen's edges
+
+type Parts = {
+	layer: ScreenGui,
+	dims: { Frame },
+	ring: Frame,
+	ringLine: UIStroke,
+	pulse: Frame,
+	pulseLine: UIStroke,
+}
+type Reach = { before: Vector2, after: Vector2, readAt: number }
+
+local parts: Parts? = nil
+local target: GuiObject? = nil
+local reach: Reach? = nil -- how far the button's caption and picture stand out past its own box
+local shownAt = 0
+local stepping: RBXScriptConnection? = nil
+
+local function outline(name: string, parent: Instance): (Frame, UIStroke)
+	local f = Instance.new("Frame")
+	f.Name = name
+	f.BackgroundTransparency = 1
+	f.Active = false
+	f.ZIndex = 2
+	f.Parent = parent
+	Kit.corner(f, UDim.new(0, CORNER))
+	local line = Kit.stroke(f, STROKE)
+	line.Color = GOLD
+	return f, line
+end
+
+local function build(): Parts?
+	if parts then
+		return parts
+	end
+	local playerGui = Players.LocalPlayer:FindFirstChildOfClass("PlayerGui")
+	if playerGui == nil then
+		return nil
+	end
+	local layer = Instance.new("ScreenGui")
+	layer.Name = "CleanACat_HireSpot"
+	layer.ResetOnSpawn = false
+	layer.ScreenInsets = Enum.ScreenInsets.None -- the dim leaves no bar beside a notch
+	layer.DisplayOrder = ORDER
+	layer.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+	layer.Enabled = false
+	local dims: { Frame } = {}
+	for index = 1, 4 do
+		local dim = Instance.new("Frame")
+		dim.Name = `Dim{index}`
+		dim.BackgroundColor3 = DIM
+		dim.BorderSizePixel = 0
+		dim.Active = false
+		dim.Parent = layer
+		dims[index] = dim
+	end
+	local ring, ringLine = outline("Ring", layer)
+	local pulse, pulseLine = outline("Pulse", layer)
+	layer.Parent = playerGui
+	local made: Parts = {
+		layer = layer,
+		dims = dims,
+		ring = ring,
+		ringLine = ringLine,
+		pulse = pulse,
+		pulseLine = pulseLine,
+	}
+	parts = made
+	return made
+end
+
+local function onScreen(gui: GuiObject): boolean
+	if gui.AbsoluteSize.X <= 0 then
+		return false
+	end
+	local at: Instance? = gui
+	while at do
+		if at:IsA("GuiObject") and not (at :: GuiObject).Visible then
+			return false
+		elseif at:IsA("ScreenGui") then
+			return (at :: ScreenGui).Enabled
+		end
+		at = at.Parent
+	end
+	return false
+end
+
+local function put(piece: Frame, min: Vector2, max: Vector2)
+	piece.Position = UDim2.fromOffset(min.X, min.Y)
+	piece.Size = UDim2.fromOffset(math.max(0, max.X - min.X), math.max(0, max.Y - min.Y))
+end
+
+local function place()
+	local p, lit = parts, target
+	if p == nil or lit == nil then
+		return
+	end
+	if not onScreen(lit) then
+		p.layer.Enabled = false
+		return
+	end
+	p.layer.Enabled = true
+	local now = os.clock()
+	local at, size = lit.AbsolutePosition, lit.AbsoluteSize
+	local kept = reach
+	if kept == nil or now - kept.readAt >= ArrowRoom.EVERY then
+		local _, own = ArrowRoom.around(lit)
+		kept = { before = at - own.min, after = own.max - (at + size), readAt = now }
+		reach = kept
+	end
+	local far = kept :: Reach
+	local scale = Kit.screenScale()
+	local still = Comfort.reducedMotion()
+	local origin = ArrowRoom.origin(p.layer)
+	local screen = p.layer.AbsoluteSize
+	local pad = Vector2.one * PAD * scale
+	-- whole pixels, rounded outward, so no lighter seam runs between the four panels
+	local min = at - origin - far.before - pad
+	local max = at - origin + size + far.after + pad
+	min = Vector2.new(math.floor(min.X), math.floor(min.Y))
+	max = Vector2.new(math.ceil(max.X), math.ceil(max.Y))
+	local low, high = -Vector2.one * OVER, screen + Vector2.one * OVER
+	put(p.dims[1], low, Vector2.new(high.X, min.Y))
+	put(p.dims[2], Vector2.new(low.X, max.Y), high)
+	put(p.dims[3], Vector2.new(low.X, min.Y), Vector2.new(min.X, max.Y))
+	put(p.dims[4], Vector2.new(max.X, min.Y), Vector2.new(high.X, max.Y))
+	local come = if still then 1 else math.clamp((now - shownAt) / FADE, 0, 1)
+	for _, dim in p.dims do
+		dim.BackgroundTransparency = 1 - (1 - DIM_SHOW) * come
+	end
+	-- the ring keeps inside the screen where the button stands at its edge
+	local line = STROKE * scale
+	local edge = Vector2.one * line
+	local ringMin = ArrowClearRules.high(min, edge)
+	local ringMax = ArrowClearRules.low(max, screen - edge)
+	put(p.ring, ringMin, ringMax)
+	p.ringLine.Thickness = line
+	p.ringLine.Transparency = 1 - come
+	p.pulse.Visible = not still
+	if not still then
+		local wave = (now - shownAt) / PULSE_SECONDS % 1
+		local grow = Vector2.one * PULSE * scale * wave
+		put(p.pulse, ringMin - grow, ringMax + grow)
+		p.pulseLine.Thickness = line
+		p.pulseLine.Transparency = 1 - come * (1 - wave) * 0.7
+	end
+end
+
+function HireSpot.isShown(): boolean
+	return target ~= nil
+end
+
+function HireSpot.hide()
+	target, reach = nil, nil
+	local connection = stepping
+	if connection then
+		connection:Disconnect()
+		stepping = nil
+	end
+	if parts then
+		parts.layer.Enabled = false
+	end
+end
+
+function HireSpot.show(button: GuiObject)
+	if target == button or build() == nil then
+		return
+	end
+	HireSpot.hide()
+	target = button
+	shownAt = os.clock()
+	place()
+	stepping = RunService.RenderStepped:Connect(place)
+end
+
+return HireSpot

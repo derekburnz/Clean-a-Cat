@@ -40,6 +40,7 @@ One call per line, with its date. His exact words: [history](../history/wash-loo
 - **Wash arrows are the game's real arrow picture and never outlive their step:** the bow's and the camera's are gone when the step or wash is done or given up. (2026-12-22, issue 3918, switch `tapArrow`)
 - **No goal card after the fixed goals.** No endless "Wash N cats" card or arrow once the guide's goals are done. (2026-12-21, issue 3734)
 - **Tutorial tips stop after the first cats.** "Take the cat" does not pop up again past the first goal, and not on a hire step; there the arrow leads to Helpers, then Hire, until tapped. (2026-12-21, issues 3798, 3806)
+- **At the first Hire Jo quest the screen dims slightly round the Helpers button,** with the arrow on it, until Helpers is opened. It never blocks play and never shows during a wash or over a menu. (2026-12-25, issues 4708 and 4709, switch `hireSpot`)
 - **A finished Main Quest pays by itself,** on every device: Done! shows, the coins fly in plain view and the next quest comes up, with nothing to tap. (2026-12-25, issue 4575, switch `mainQuestPays`; replaces the tap on Claim of 2026-12-24, issue 4297, switch `questTapClaim`). The daily and weekly quests already pay by themselves; the award stars in the Quests window keep their Claim.
 - **A goal done in a window closes it,** so the goal card shows it done and the next goal at once. (2026-12-21, issue 3807)
 - **Tap targets are easy, not just bigger:** put the button by the thing it acts on (Take sits on or right under the cat) and make it easy to see. (2026-12-16)
