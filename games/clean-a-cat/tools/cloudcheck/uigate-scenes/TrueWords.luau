@@ -1,7 +1,7 @@
 --!nocheck
 -- TrueWords (issue 4398, switch trueWords): the lines that say a thing's real name, each drawn where a player reads it:
 -- the "Free pet" tab, the Royal Crate's "Daily days 1 and 6", Starcoat's stand in the Index, the pass stars on the
--- CatPass sales page and Suds's first upgrade card. A scene fails when its line is not on screen.
+-- CatPass sales page (and on the page passPitch draws in its place) and Suds's first upgrade card. A scene fails when its line is not on screen.
 local h = ...
 
 local CLIENT = "StarterPlayer.StarterPlayerScripts.Client."
@@ -28,6 +28,31 @@ local function seen(line)
 		end
 	end
 	error(`trueWords: "{line}" is not on screen`, 0)
+end
+
+-- The Shop's CatPass tab: the page passPitch draws, or the sales page it replaced (issue 4705). h.flag cannot turn off a
+-- switch dev's state pins.
+local function passTab(pitch)
+	on("catPass", "catPassPaid", "passBanner", "passSales", "passOpenFast", "shopLook")
+	on("pawLess")
+	game:GetService("ReplicatedStorage"):SetAttribute("LiveFlag_passPitch", pitch)
+	h.storeTabsState(false)
+	h.UI.setCatPass({
+		season = 1,
+		daysLeft = 23,
+		points = 640,
+		level = 6,
+		inLevel = 40,
+		free = { ["1"] = true },
+		paid = {},
+		owned = false,
+		paidOn = true,
+	}, 199, true)
+	h.UI.setStore({}, nil, true, 199, 25, nil)
+	h.UI.open("Shop")
+	h.UIShim.advance(2)
+	h.UIShim.require(CLIENT .. "UI.ShopWindow").showTab("CatPass")
+	h.UIShim.advance(1)
 end
 
 return {
@@ -105,26 +130,15 @@ return {
 		{
 			"TrueWordsPassSales",
 			function()
-				on("catPass", "catPassPaid", "passBanner", "passSales", "passOpenFast", "shopLook")
-				on("pawLess")
-				h.storeTabsState(false)
-				h.UI.setCatPass({
-					season = 1,
-					daysLeft = 23,
-					points = 640,
-					level = 6,
-					inLevel = 40,
-					free = { ["1"] = true },
-					paid = {},
-					owned = false,
-					paidOn = true,
-				}, 199, true)
-				h.UI.setStore({}, nil, true, 199, 25, nil)
-				h.UI.open("Shop")
-				h.UIShim.advance(2)
-				h.UIShim.require(CLIENT .. "UI.ShopWindow").showTab("CatPass")
-				h.UIShim.advance(1)
+				passTab(false)
 				seen("every 100 pass stars fill a level")
+			end,
+		},
+		{
+			"TrueWordsPassPitch",
+			function()
+				passTab(true)
+				seen("Quests and washed cats give pass stars, and 100 fill a level.")
 			end,
 		},
 		{

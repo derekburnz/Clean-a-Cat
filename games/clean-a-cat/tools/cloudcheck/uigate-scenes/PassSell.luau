@@ -4,6 +4,8 @@
 -- tab as a sales page (not bought, bought, no season). The gate's own checks (overlap, cardfit, strokeclip, jitter)
 -- judge each picture at every size; the scene adds a script error when the banner is missing while the paid track
 -- sells, or the sales page's banner is missing on the Shop's CatPass tab.
+-- The three PassSales scenes check the page as it is with passPitch off; with it on (dev) the tab is another page, which
+-- the PassPitch scenes check (issue 4705).
 local h = ...
 
 local function pass(owned, waiting)
@@ -38,6 +40,12 @@ local function on()
 	h.flag("passOpenFast", true)
 	h.flag("shopLook", true)
 	h.storeTabsState(false)
+end
+
+-- h.flag cannot turn off a switch dev's state pins
+local function oldPage()
+	on()
+	game:GetService("ReplicatedStorage"):SetAttribute("LiveFlag_passPitch", false)
 end
 
 return {
@@ -87,7 +95,7 @@ return {
 		{
 			"PassSalesPage",
 			function()
-				on()
+				oldPage()
 				h.UI.setCatPass(pass(false, true), 199, true)
 				h.UI.setStore({}, nil, true, 199, 25, nil)
 				h.UI.open("Shop")
@@ -104,7 +112,7 @@ return {
 		{
 			"PassSalesBought",
 			function()
-				on()
+				oldPage()
 				h.UI.setCatPass(pass(true, true), 199, true)
 				h.UI.setStore({}, nil, true, 199, 25, nil)
 				h.UI.open("Shop")
@@ -118,7 +126,7 @@ return {
 		{
 			"PassSalesNoSeason",
 			function()
-				on()
+				oldPage()
 				h.UI.setCatPass(nil, nil, false)
 				h.UI.setStore({}, nil, true, 199, 25, nil)
 				h.UI.open("Shop")
