@@ -579,7 +579,9 @@ jobs:
   # 3311, 3695, 3830 and 3856 raised them one by one). The sizes in dev's switch state (issue 1465; eight since issue 4512) were the
   # slowest, 50 to 90 minutes though each filled its machine's four cores, so each has two machines, four parts on
   # each. The others ran in one process, 32 to 85 minutes; each now has a machine and runs in two parts.
-  # That is 28 machines; 37 jobs have been seen running at once here (2026-12-21), so pull requests still get theirs.
+  # Issue 4705: at the largest text size the shortest phone hit the 120 minute limit and the phone took 108, so those two
+  # sizes run two parts on a machine: four machines and two.
+  # That is 31 machines; 37 jobs have been seen running at once here (2026-12-21), so pull requests still get theirs.
   # A size too slow again: more parts and machines (DEV_PARTS in uigate.mjs), not a longer limit.
   ui:
     name: UI gate, ${{ matrix.machine.name }}
@@ -606,12 +608,15 @@ jobs:
           - { id: a06dev-2, name: "shortest phone in dev's switch state, half 2", sizes: 'a06dev', parts: '5-8' }
           - { id: laptopdev-1, name: "laptop in dev's switch state, half 1", sizes: 'laptopdev', parts: '1-4' }
           - { id: laptopdev-2, name: "laptop in dev's switch state, half 2", sizes: 'laptopdev', parts: '5-8' }
-          - { id: a06bigdev-1, name: "shortest phone at the largest text size, half 1", sizes: 'a06bigdev', parts: '1-4' }
-          - { id: a06bigdev-2, name: "shortest phone at the largest text size, half 2", sizes: 'a06bigdev', parts: '5-8' }
+          - { id: a06bigdev-1, name: "shortest phone at the largest text size, quarter 1", sizes: 'a06bigdev', parts: '1-2' }
+          - { id: a06bigdev-2, name: "shortest phone at the largest text size, quarter 2", sizes: 'a06bigdev', parts: '3-4' }
+          - { id: a06bigdev-3, name: "shortest phone at the largest text size, quarter 3", sizes: 'a06bigdev', parts: '5-6' }
+          - { id: a06bigdev-4, name: "shortest phone at the largest text size, quarter 4", sizes: 'a06bigdev', parts: '7-8' }
           - { id: desktop, name: 'desktop', sizes: 'desktop', parts: '1-2' }
           - { id: laptop, name: 'laptop', sizes: 'laptop', parts: '1-2' }
           - { id: phone, name: 'phone', sizes: 'phone', parts: '1-2' }
-          - { id: phonecomfort, name: 'phone at the largest text size', sizes: 'phonecomfort', parts: '1-4' }
+          - { id: phonecomfort-1, name: 'phone at the largest text size, half 1', sizes: 'phonecomfort', parts: '1-2' }
+          - { id: phonecomfort-2, name: 'phone at the largest text size, half 2', sizes: 'phonecomfort', parts: '3-4' }
           - { id: ipadmini, name: 'iPad mini', sizes: 'ipadmini', parts: '1-2' }
           - { id: ipad43, name: 'iPad', sizes: 'ipad43', parts: '1-2' }
           - { id: ipadpro, name: 'iPad Pro', sizes: 'ipadpro', parts: '1-2' }

@@ -1,1 +1,1 @@
-- `keepFull` (issue 4677, no empty band under a list when its window opens again with other rows): needs `windowSteady` on, no upload. Client only. May go on in live once the UI gate has passed with it on in dev's switch state.
+- `keepFull` (issue 4677, no empty band under a list when its window opens again with other rows): needs `windowSteady` on (and `roomFill` for the Shop's Featured tab, issue 4705), no upload. Client only. May go on in live once the UI gate has passed with it on in dev's switch state.
