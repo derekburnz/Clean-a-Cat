@@ -16,6 +16,7 @@
 -- in white words with an ink outline on the green button, so it reads on a phone. The Crates and Starter Pack pages join when bought crates (issue 514) and the starter pack (issue
 -- 519) land. UI never fires remotes: ShopController asks the server, which opens Roblox's prompt.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 local TextService = game:GetService("TextService")
 local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
@@ -1823,12 +1824,28 @@ function ShopWindow.setStore(
 	end
 end
 
--- (passSales, issue 3377) The CatPass changed: the sales page on the Shop's CatPass tab is drawn again.
+-- (passSales, issue 3377) The CatPass changed: the sales page on the Shop's CatPass tab is drawn again. The server sends
+-- the pass once a minute, so the new page opens where the player had scrolled the old one, not at its top.
 function ShopWindow.passChanged()
 	local p = parts
-	if p and p.window.layer.Visible and storeTab == "CatPass" and PassSales.on() then
-		redraw()
+	if not (p and p.window.layer.Visible and storeTab == "CatPass" and PassSales.on()) then
+		return
 	end
+	local before = p.grid:FindFirstChild("Cards")
+	local wasAt = if before and before:IsA("ScrollingFrame") then before.CanvasPosition else nil
+	redraw()
+	local page = p.grid:FindFirstChild("Cards")
+	if wasAt == nil or wasAt.Y <= 0 or page == nil or not page:IsA("ScrollingFrame") then
+		return
+	end
+	page.CanvasPosition = wasAt
+	-- the page's own height is only known once it is laid out, and until then the engine may put it back at its top
+	task.spawn(function()
+		RunService.Heartbeat:Wait()
+		if page.Parent ~= nil and page.CanvasPosition.Y < 1 then
+			page.CanvasPosition = wasAt
+		end
+	end)
 end
 
 -- (codes) fn(text) when Redeem is pressed with what is typed.
