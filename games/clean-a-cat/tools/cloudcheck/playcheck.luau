@@ -1241,7 +1241,12 @@ function plays.funnel()
 	expectAt("first_coins", "the first wash is paid")
 	report("wash_v2", "recap_closed")
 	task.wait(3)
-	bot:up("RequestGuideClaim") -- in case the quest still waits for a tap
+	task.spawn(function() -- as MainQuestPayController does (mainQuestPays): each quest is paid as soon as it is done
+		while not bot.gone do
+			bot:up("RequestGuideClaim")
+			task.wait(0.5)
+		end
+	end)
 	expectAt("first_quest_paid", "the first recap is closed")
 
 	take()

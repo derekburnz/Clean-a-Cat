@@ -22,6 +22,7 @@ return function()
 		newsGoalGone = true,
 		fuseGoalGone = true,
 		muddyGoalGone = true,
+		crateGoalGone = true,
 	}
 	local function isOn(flag: string): boolean
 		return ON[flag] == true
@@ -100,6 +101,39 @@ return function()
 				end
 			end
 		end)
+
+		it("has no step for a quest taken off the list", function()
+			for _, which in OnboardingV4Rules.PATH do
+				if which.goal then
+					expect(GuideRules.GONE[which.goal]).to.equal(nil)
+				end
+			end
+		end)
+
+		it(
+			"sends each quest once and in order when it pays the moment it is done (mainQuestPays)",
+			function()
+				local logged = loggedTo("first_recap_closed")
+				expect(OnboardingV4Rules.paidWash(logged)).to.equal("cat1_paid")
+				did(logged, OnboardingV4Rules.paidWash(logged) :: string)
+				local last = OnboardingV4Rules.OPENING
+				for place = BASE + 1, BASE + #GuideRules.EARLY_LIST + 1 do
+					local quests = OnboardingV4Rules.quests({ at = place, count = 0 }, isOn)
+					local due = OnboardingV4Rules.due(logged, {}, {}, quests, nil, nil)
+					for _, step in due do
+						expect(step).to.equal(last + 1)
+						last = step
+						logged[`onboarding_v4:{step}`] = true
+					end
+					-- paid now is counted now: the step of every quest behind the guide is sent, none ahead of it
+					local at = OnboardingV4Rules.PATH[last - OnboardingV4Rules.OPENING + 1]
+					if at and at.goal then
+						expect(quests.passed[at.goal]).to.equal(nil)
+					end
+				end
+				expect(last).to.equal(OnboardingV4Rules.COUNT)
+			end
+		)
 
 		it("reads only states and windows the game has", function()
 			local states = GuideRules.state({

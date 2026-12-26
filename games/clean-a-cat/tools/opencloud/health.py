@@ -56,6 +56,7 @@ WASHES = ("wash_v3", "wash_v4")
 # is claimed, goals_v3 when it is finished (issue 4612), so only goals_v2 can show a wash paid and the quest not counted.
 GOALS = ("goals_v2", "goals_v3")
 # The onboarding funnel under both names. The first 25 steps are the same (OnboardingV4Rules).
+RECAP_STEP, PAID_STEP, HIRED_STEP = "25", "26", "29"  # onboarding_v4's own numbers (OnboardingV4Rules)
 ONBOARDINGS = ("onboarding_v3", "onboarding_v4")
 # The funnels the game sends (library/areas/growth/playbooks/funnels.md). Two names: one or the other runs.
 FUNNELS = [
@@ -423,6 +424,22 @@ def read_players(api, now, since, days, say):
 
         return work
 
+    def after_recap():
+        """Whether more new players get past the first recap than before: to the first quest's pay, and to the first hire."""
+
+        def lost(when, end):
+            counts = {step: players for step, _, players in funnel(when, "onboarding_v4")}
+            whole = counts.get(RECAP_STEP, 0)
+            return max(whole - counts.get(end, 0), 0), whole
+
+        if lost("since", HIRED_STEP)[1] < FEW:
+            return NO_DATA
+        told = [
+            f"lost before {name}, {against(*lost('since', end), *lost('before', end))}"
+            for end, name in ((PAID_STEP, "first_quest_paid"), (HIRED_STEP, "helper_hired"))
+        ]
+        return "; ".join(told)
+
     def devices(end):
         def work():
             sides = {kind: gone("since", JOINED, end, CustomField1=[kind]) for kind in DEVICES}
@@ -675,11 +692,12 @@ def read_players(api, now, since, days, say):
         check(f"Opening and first customer in {name}, step by step", path(name, last=25))
     # From first_recap_closed (25) to the second cat's recap (39), where half of the new players were lost.
     check("First recap to the second cat (onboarding_v4)", path("onboarding_v4", first=25, last=39))
+    check("After the first recap, against before (onboarding_v4)", after_recap)
     check("Spa open but no goal card", between("spa", "card", ONE_STEP))
     check("Spa open but no customer's cat picked up", between("spa", "picked", ONE_STEP))
     check("Picked up a cat but never paid for a wash", between("picked", "paid", ONE_STEP))
-    # The first quest is done with the first customer's wash (switch firstTwo) and counts once its Claim is tapped
-    # (questTapClaim): a player who stays and is short of it may not see the Claim.
+    # The first quest is done with the first customer's wash (switch firstTwo) and counts once it is paid: by its Claim
+    # (questTapClaim), or by itself when its card is in plain view (mainQuestPays), so there is no Claim to miss then.
     check("One wash paid but first quest not counted", between("paid", "two", ONE_STEP))
     check("Played three minutes, first quest not counted", between("three_minutes", "two", ONE_STEP))
     check("Played five minutes, first quest not counted", between("five_minutes", "two", ONE_STEP))
@@ -940,7 +958,11 @@ def selftest():
             # the new players washed on both sides of the update: a third of each step on wash_v4, the rest on wash_v3
             # and a third began on onboarding_v4 (issue 4601)
             if only["FunnelName"] in ("wash_v4", "onboarding_v4"):
-                return {step: (shown, count // 3) for step, (shown, count) in whole.items()}
+                third = {step: (shown, count // 3) for step, (shown, count) in whole.items()}
+                if only["FunnelName"] == "onboarding_v4":
+                    third |= {"25": ("first_recap_closed", 179), "26": ("first_quest_paid", 83 if old else 163)}
+                    third["29"] = ("helper_hired", 73)
+                return third
             if only["FunnelName"] in ("wash_v3", "onboarding_v3"):
                 return {step: (shown, count - count // 3) for step, (shown, count) in whole.items()}
             # and met their first quest on both sides of the switch crateGoalGone: a third on goals_v3, the rest on goals_v2
@@ -986,6 +1008,8 @@ def selftest():
         assert f"Main quests, one by one ({name}): bad: lost before a step with no name, helper_hired; look" in text, text
     assert "First minute by ad word: against players with no ad word, spa: fewer; with no ad word, more than" in text, text
     assert "one to three by ad word: against players with no ad word, spa: more; with no ad word, " in text, text
+    recap = "against before (onboarding_v4): lost before first_quest_paid, fewer than before; lost before helper_hired, no clear"
+    assert recap in text, text
     assert "Spa open but no goal card: ok" in text and "never paid for a wash: bad" in text, text
     assert "wash paid but first quest not counted: ok" in text, text
     assert "three minutes, first quest not counted: bad" in text, text
