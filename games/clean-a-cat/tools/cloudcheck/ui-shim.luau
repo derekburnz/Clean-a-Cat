@@ -1140,10 +1140,8 @@ local function renderedTextSize(self, w, h, k)
 	if constraint then
 		-- screen px here too: a floor of 19 under a 0.7 scale draws 19, not 13.3 (measured in Studio, issue 4512). The
 		-- floor holds the grown size and does not grow itself.
-		-- At the normal text size the gate still counts the floor in design px, as it always has: the words of a phone
-		-- draw up to 5 px taller in the game than here (issue 4517 lists what that shows).
-		local least = (rawProp(constraint, "MinTextSize") or 1) * (if TEXT_ADD > 0 then 1 else k)
-		size = math.clamp(size, least, math.max(least, (rawProp(constraint, "MaxTextSize") or 100) * (if TEXT_ADD > 0 then 1 else k)))
+		local least = rawProp(constraint, "MinTextSize") or 1
+		size = math.clamp(size, least, math.max(least, rawProp(constraint, "MaxTextSize") or 100))
 	end
 	-- text draws at whole pixel sizes, so under a UIScale a row's width does not shrink smoothly with the scale. Code
 	-- that resizes from its own width can then flip between two sizes every frame (rows that shake)

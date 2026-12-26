@@ -198,7 +198,9 @@ async function runProfile(profile, shard = parseShard(args.shard)) {
   // --flag a,b: those live switches read true from the start, as on a server that has them on (the UI builds its
   // windows once, at setup)
   // a profile can name its own switches too (phonecomfort turns on comfortSettings)
-  const flags = [process.env.UIGATE_FLAG || '', ...(profile.flags || [])].join(',');
+  // (issue 4517) textFloorTrue at every size: without it a phone's small words draw larger than their screens have room
+  // for, which is what the switch is there to end
+  const flags = [process.env.UIGATE_FLAG || '', 'textFloorTrue', ...(profile.flags || [])].join(',');
   for (const flag of flags.split(',').filter((f) => /^[A-Za-z0-9]+$/.test(f))) {
     lua.load(`game:GetService("ReplicatedStorage"):SetAttribute("LiveFlag_${flag}", true)`, { name: 'uigate-flag', environment: env }).call();
   }

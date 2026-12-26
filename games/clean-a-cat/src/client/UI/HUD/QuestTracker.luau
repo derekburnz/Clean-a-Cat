@@ -561,7 +561,7 @@ local function fitHead(head: TextLabel, fit: Fit, scale: number)
 			floor = headRuler:FindFirstChildOfClass("UITextSizeConstraint") :: UITextSizeConstraint?
 		end
 		if floor then
-			floor.MinTextSize, floor.MaxTextSize = Kit.MIN_TEXT, 100
+			floor.MinTextSize, floor.MaxTextSize = Kit.floorPx(), 100
 		end
 		for _, form in heads do
 			headRuler.Text = form.widest -- measured as drawn: a larger Roblox text size draws wider than a measure says

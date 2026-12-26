@@ -76,8 +76,8 @@ a size. After a scene of another file those waits run in frames of a second inst
 who picked those settings sees it (#181). `a06bigdev` is the shortest phone with the largest text in dev's switch state
 (issue 4512). Roblox adds a fixed number of screen px to every word, after any UIScale: 4, 10 and 14 for Large, Larger and
 Largest (`TEXT_ADDED` in `ui-shim.luau`, measured in Studio, issue 4512); `TextService:GetTextSize` does not count it. A
-UITextSizeConstraint is in screen px; at the normal text size the shim still takes it in design px, so a phone's
-smallest words draw up to 5 px taller in the game than here (issue 4517). `UIShim.setTextSize("Largest")` changes
+UITextSizeConstraint is in screen px at every text size (issue 4517), and every size runs with the switch `textFloorTrue`
+on, which sets the text floor for the screen. `UIShim.setTextSize("Largest")` changes
 the setting in the middle of a scene. Text that outgrows its box shows as a `fit` note, like on every other size; taps, tiny text and anything pushed
 off screen or under the top bar fail as usual.
 

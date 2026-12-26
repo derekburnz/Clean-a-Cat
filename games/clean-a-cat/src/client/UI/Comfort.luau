@@ -24,6 +24,7 @@
 --   Comfort.textAdded(scale)      (bigTextTrue, issue 4512) the design px Roblox adds to those words, 0 while either
 --                                 switch is off or the setting is the normal one. Never divide a size by textScale to
 --                                 keep it: Kit.keepText and Kit.sized do that right
+--   Comfort.onFloorChanged(fn)    calls fn() when Kit's least size of words already drawn changed (floorChanged tells it)
 --   Comfort.scaleOf(piece)        the product of the UIScales a piece is drawn under
 --   Comfort.restScaleOf(piece)    the same once it stands still
 --   Comfort.onTextScaleChanged(fn)  calls fn(scale) when that changes (the setting, or the switch)
@@ -228,6 +229,18 @@ function Comfort.onTextScaleChanged(fn: (number) -> ())
 	for _, flag in { Comfort.TEXT_SIZE_FLAG, Comfort.TRUE_FLAG } do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
 			:Connect(changed)
+	end
+end
+
+-- (textFloorTrue, issue 4517) Kit tells it when the least size of words already drawn changed.
+local floorHeard: { () -> () } = {}
+function Comfort.onFloorChanged(fn: () -> ())
+	table.insert(floorHeard, fn)
+end
+
+function Comfort.floorChanged()
+	for _, fn in floorHeard do
+		fn()
 	end
 end
 
