@@ -2489,8 +2489,10 @@ function UIShim.advance(seconds, frame)
 	local step = frame or FRAME
 	while clock < target - 1e-9 do
 		local frameEnd = math.min(target, clock + step)
-		runDue(frameEnd)
+		-- the whole frame's length, taken before runDue moves the clock to each timer it runs: counted after it, a timer
+		-- that was due late in the frame left the frame's springs almost no time, and a window took seconds to pop open
 		local dt = frameEnd - clock
+		runDue(frameEnd)
 		clock = frameEnd
 		local events = eventSignals[RunService]
 		if events then

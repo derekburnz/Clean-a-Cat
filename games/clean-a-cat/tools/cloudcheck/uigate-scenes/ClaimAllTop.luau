@@ -36,7 +36,9 @@ local function apart(one, two)
 end
 
 local function want(where)
-	task.wait()
+	-- (issue 4705) at rest: with Roblox's largest text the px it adds do not shrink with the window's opening pop, so for a
+	-- few frames the words are wider beside the button than they are once it is open
+	h.UIShim.advance(3)
 	local top = nil
 	for _, d in gui():GetDescendants() do
 		if d.Name == "ClaimAllRow" and shown(d) then

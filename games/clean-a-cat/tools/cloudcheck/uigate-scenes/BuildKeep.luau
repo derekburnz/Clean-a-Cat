@@ -5,6 +5,10 @@
 -- size or colour from the same window drawn whole.
 local h = ...
 
+-- seconds: long enough for the window to have popped open and its words to have settled (UI/TextRoom, issue 4705). The
+-- two drawings are compared at rest: one was drawn as the window opened, the other in the open window
+local REST = 3
+
 local FLAGS = {
 	"buildWindow",
 	"buildTabs",
@@ -190,7 +194,7 @@ return {
 					h.UIShim.advance(0.5)
 					change()
 					h.UI.open("Build")
-					h.UIShim.advance(1)
+					h.UIShim.advance(REST)
 				end
 				local probe = 0
 				-- the window as it stands against the same window drawn whole: any switch that changes drops what was kept
@@ -200,7 +204,7 @@ return {
 					probe += 1
 					storage:SetAttribute("LiveFlag_buildKeepProbe", probe)
 					BuildWindow.refresh()
-					h.UIShim.advance(1)
+					h.UIShim.advance(REST)
 					for name, card in rows() do
 						if before[name] == card then
 							error(`BuildKeep: {step}: the compare drawing kept {name}`)
