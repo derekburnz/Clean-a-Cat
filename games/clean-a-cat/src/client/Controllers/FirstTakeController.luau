@@ -147,9 +147,12 @@ local function draw(p: Parts): boolean
 			table.insert(zones, { min = zone.min - origin, max = zone.max - origin })
 		end
 	end
-	local scale = Kit.screenScale()
+	local scale, short = Kit.screenScale()
 	local size = FirstTakeRules.size(scale)
-	p.say.TextSize = math.max(MIN_TEXT, math.floor(TEXT * scale + 0.5))
+	local say = math.max(MIN_TEXT, math.floor(TEXT * scale + 0.5))
+	-- (bigTextTrue, issue 4673) on a phone the words keep this size with Roblox's bigger text: grown, they found no
+	-- clear room and stayed away
+	p.say.TextSize = if short then Kit.keepText(say, 1) else say
 	-- the camera's px start at the screen's corner, the layer's where the notch ends
 	local tip = Vector2.new(seen.X, seen.Y) - (origin + GuiService:GetGuiInset())
 	local room = p.layer.AbsoluteSize

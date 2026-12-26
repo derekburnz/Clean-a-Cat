@@ -214,9 +214,11 @@ return {
 				h.UI.setCatPass(catPassState(1270), nil, true)
 				h.UI.open("CatPass")
 				h.UIShim.advance(0.6)
-				GuiService.PreferredTextSize = before
 				local badge = gui():FindFirstChild("LevelBadge", true)
 				local size = badge.Number.TextSize
+				-- (issue 4673) back to the usual text size with the window open: the gate reads every word after it
+				GuiService.PreferredTextSize = before
+				h.UIShim.advance(0.2)
 				if badge.Visible and size > 28 then
 					error(`BigTextRows: the level's number draws at {size} over its word`, 0)
 				end

@@ -231,13 +231,14 @@ function Comfort.onTextScaleChanged(fn: (number) -> ())
 	end
 end
 
--- The product of the UIScales `piece` is drawn under.
-function Comfort.scaleOf(piece: Instance): number
+-- The product of the UIScales `piece` is drawn under; `rest` leaves out Motion's, which ends at 1.
+local MOTION = "MotionScale" -- the UIScale UI/Motion pops and presses a piece with
+local function scaleUnder(piece: Instance, rest: boolean): number
 	local scale = 1
 	local at: Instance? = piece
 	while at ~= nil and not at:IsA("LayerCollector") do
 		local found = at:FindFirstChildOfClass("UIScale") :: UIScale?
-		if found then
+		if found and not (rest and found.Name == MOTION) then
 			scale *= found.Scale
 		end
 		at = at.Parent
@@ -245,11 +246,16 @@ function Comfort.scaleOf(piece: Instance): number
 	return scale
 end
 
--- The scale a piece rests at: the same, but the screen's while it still pops open (a scale near 0 made its words count
--- as hundreds of px tall, issue 4512).
+function Comfort.scaleOf(piece: Instance): number
+	return scaleUnder(piece, false)
+end
+
+-- The scale a piece rests at: without the pop it opens with (the pixels Roblox adds are divided by it, so words drawn
+-- in the middle of a pop kept another outline than ones drawn after it, issue 4673), and the screen's while another
+-- scale is still near 0 (it made words count as hundreds of px tall, issue 4512).
 local POPPING = 0.6 -- no window, press or squash rests under this
 function Comfort.restScaleOf(piece: Instance): number
-	local scale = Comfort.scaleOf(piece)
+	local scale = scaleUnder(piece, true)
 	return if scale < POPPING then Comfort.screenScale() else scale
 end
 

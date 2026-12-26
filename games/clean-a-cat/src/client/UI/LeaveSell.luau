@@ -180,6 +180,10 @@ local function fit(
 	end
 	label.Text = shownText
 	label.TextSize = if plus > 0 then Kit.sized(size, 1) else size
+	if LiveFlags.isOn(LeaveSellRules.FIT_FLAG) then
+		-- (bigTextTrue, issue 4673) words smaller than what Roblox adds cannot be held by their TextSize alone
+		Kit.keepSmall(label, math.floor(size), 1)
+	end
 	target.edge.Thickness = math.clamp(math.floor(size * 0.09 + 0.5), 2, 6)
 end
 
