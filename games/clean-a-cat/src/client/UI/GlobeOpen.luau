@@ -406,8 +406,11 @@ local function itemView(
 	layout.SortOrder = Enum.SortOrder.LayoutOrder
 	layout.Parent = pills
 	local chip = Kit.rarityChip(pills, item.rarity, 32, 1)
+	-- this card draws small, so "Legendary" met the rim: a wider pill
 	if Comfort.textAdded() > 0 then
-		chip.Size += UDim2.fromOffset(10, 0) -- (bigTextTrue, issue 4512) this card draws small: "Legendary" met the rim
+		chip.Size += UDim2.fromOffset(10, 0) -- (bigTextTrue, issue 4512)
+	elseif LiveFlags.isOn(Kit.FLOOR_FLAG) then
+		chip.Size += UDim2.fromOffset(6, 0) -- (textFloorTrue, issue 4517)
 	end
 	piece(chip, GiftRevealRules.chipAt(item.rarity))
 	local status = statusPill(pills, item, 22, 2)
