@@ -1,0 +1,69 @@
+--!strict
+-- HireSpotRules (issues 4708 and 4709, switch hireSpot): the Helpers button is lit for the first "Hire Jo" quest only,
+-- in a calm moment, and any one thing that comes first takes it away.
+return function()
+	local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
+	local Rules = require(Shared:WaitForChild("HireSpotRules"))
+	local GuideRules = require(Shared:WaitForChild("GuideRules"))
+	local GuideViewRules = require(Shared:WaitForChild("GuideViewRules"))
+
+	local function facts(change: { [string]: any }?): any
+		local out: { [string]: any } = {
+			on = true,
+			step = "hireJo",
+			ready = false,
+			opened = false,
+			pointed = true,
+			hints = true,
+			carrying = false,
+			washing = false,
+			busy = false,
+		}
+		for key, value in change or {} do
+			out[key] = value
+		end
+		return out
+	end
+
+	describe("HireSpotRules", function()
+		it("is for a step the guide has, whose window is Helpers", function()
+			local found = false
+			for _, step in GuideRules.VARIETY do
+				found = found or step.id == Rules.STEP
+			end
+			expect(found).to.equal(true)
+			expect(GuideViewRules.go(Rules.STEP).window).to.equal(Rules.WINDOW)
+		end)
+		it("lights the button when Jo can be hired and nothing else goes on", function()
+			expect(Rules.due(facts())).to.equal(true)
+		end)
+		it("stays off for each thing that comes first", function()
+			for key, value in
+				{
+					on = false,
+					step = "hireSam",
+					ready = true,
+					opened = true,
+					pointed = false,
+					hints = false,
+					carrying = true,
+					washing = true,
+					busy = true,
+				} :: { [string]: any }
+			do
+				expect(Rules.due(facts({ [key] = value }))).to.equal(false)
+			end
+		end)
+		it("waits for a calm moment, and starts over after a break", function()
+			local since = Rules.track(nil, true, 10)
+			expect(since).to.equal(10)
+			expect(Rules.shows(since, 10.1)).to.equal(false)
+			since = Rules.track(since, true, 11)
+			expect(since).to.equal(10)
+			expect(Rules.shows(since, 11)).to.equal(true)
+			since = Rules.track(since, false, 12)
+			expect(since).to.equal(nil)
+			expect(Rules.shows(since, 99)).to.equal(false)
+		end)
+	end)
+end

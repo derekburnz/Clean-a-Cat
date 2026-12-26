@@ -1,0 +1,271 @@
+--!nocheck
+-- HireSpot (issues 4708 and 4709, switch hireSpot): at the first "Hire Jo" quest the screen dims slightly round the
+-- Helpers button and the guide's yellow arrow is on it. The real GuideController puts the arrow there. Each scene
+-- fails (a script error, which the gate counts) on a miss.
+--   HireSpot       the button and its caption lie in the light whole, the dim covers the rest of the screen, takes no
+--                  touch, and the arrow shows, on the screen and off the button
+--   HireSpotQuiet  no light with a cat in the arms, a window open, too few coins, Hints off, a later quest, switch off
+--   HireSpotGone   opening Helpers ends it in the same frame; it stays gone once the window closes, the arrow does not
+local h = ...
+
+local CLIENT = "StarterPlayer.StarterPlayerScripts.Client."
+local SHARED = "ReplicatedStorage.Shared."
+local GuideArrow = h.UIShim.require(CLIENT .. "UI.GuideArrow")
+local Hints = h.UIShim.require(CLIENT .. "UI.Hints")
+local HireSpot = h.UIShim.require(CLIENT .. "UI.HireSpot")
+local Guide = h.UIShim.require(CLIENT .. "Controllers.GuideController")
+local Spot = h.UIShim.require(CLIENT .. "Controllers.HireSpotController")
+local GuideRules = h.UIShim.require(SHARED .. "GuideRules")
+local GuideViewRules = h.UIShim.require(SHARED .. "GuideViewRules")
+local HelperViewRules = h.UIShim.require(SHARED .. "HelperViewRules")
+local CarryRules = h.UIShim.require(SHARED .. "CarryRules")
+local MenuRules = h.UIShim.require(SHARED .. "MenuRules")
+local Wallet = h.UIShim.require(SHARED .. "Wallet")
+local LiveFlags = h.UIShim.require(SHARED .. "LiveFlags")
+local player = game:GetService("Players").LocalPlayer
+
+local HIRE = GuideRules.VARIETY_BASE + 2
+
+-- outside dev's switch state: what the arrow and the HUD need, as live has them
+local CHAIN = {
+	"hudQuick",
+	"hudPolish",
+	"goalCardPanel",
+	"questTracker",
+	"guideQuest",
+	"guideGo",
+	"guideClaim",
+	"goalPics",
+	"gettingStarted",
+	"goalTapAll",
+	"hudDeclutter",
+	"goalPath",
+	"goalVariety",
+	"hintsToggle",
+	"helpersWindow",
+	"workers",
+	"menuOnly",
+	"goArrow",
+	"goAfford",
+	"hireLead",
+	"joPrice",
+	"arrowClear",
+	"arrowHold",
+	"arrowGate",
+}
+
+local JO = "WorkerLevel_Jo"
+local joWas = nil
+
+local function look()
+	Guide.check()
+	Spot.check()
+	h.UIShim.advance(1)
+	Guide.check()
+	Spot.check()
+	h.UIShim.advance(0.6)
+end
+
+local function open(at)
+	h.allButtons(true)
+	for _, name in CHAIN do
+		h.flag(name, true)
+	end
+	h.flag("hireSpot", true)
+	h.hud(true)
+	h.UI.closeAll()
+	h.UI.hideBubble()
+	Hints.set(true)
+	h.UI.setCoins(320)
+	player:SetAttribute(Wallet.ATTRIBUTE, 320)
+	player:SetAttribute(CarryRules.ATTRIBUTE, CarryRules.DOOR)
+	player:SetAttribute(GuideRules.READY_ATTRIBUTE, nil)
+	if joWas == nil then
+		joWas = player:GetAttribute(JO)
+	end
+	player:SetAttribute(JO, nil) -- the gate's player has hired Jo
+	player:SetAttribute(MenuRules.OPEN_ATTRIBUTE, true) -- the server's word that Jo can be paid for: the button shows
+	h.UI.setHelpers(
+		HelperViewRules.rows(function()
+			return nil
+		end, {}, LiveFlags.isOn),
+		true,
+		true
+	)
+	-- another quest first, so the light starts afresh
+	player:SetAttribute(GuideRules.AT_ATTRIBUTE, at + 1)
+	Guide.check()
+	Spot.check()
+	player:SetAttribute(GuideRules.AT_ATTRIBUTE, at)
+	h.UI.setGuide(GuideViewRules.line(at, 0, false, false))
+	h.UIShim.advance(1)
+	look()
+end
+
+local function layer()
+	return player.PlayerGui:FindFirstChild("CleanACat_HireSpot")
+end
+
+local function none(what)
+	local gui = layer()
+	if HireSpot.isShown() or (gui and gui.Enabled) then
+		error(`hireSpot: {what}: the light shows`, 0)
+	end
+end
+
+local function lit(what)
+	local gui = layer()
+	if not HireSpot.isShown() or gui == nil or not gui.Enabled then
+		error(`hireSpot: {what}: no light on Helpers`, 0)
+	end
+	return gui
+end
+
+local function box(piece)
+	return piece.AbsolutePosition, piece.AbsolutePosition + piece.AbsoluteSize
+end
+
+-- Whether the box lies whole inside the ring, round corners and all (its line is drawn outside its box).
+local function inRing(ring, w1, w2)
+	local r1, r2 = box(ring)
+	local round = ring:FindFirstChildOfClass("UICorner").CornerRadius.Offset
+	for _, x in { w1.X, w2.X } do
+		for _, y in { w1.Y, w2.Y } do
+			local out = Vector2.new(
+				math.max(r1.X + round - x, x - (r2.X - round), 0),
+				math.max(r1.Y + round - y, y - (r2.Y - round), 0)
+			)
+			if out.Magnitude > round + 0.5 then
+				return false
+			end
+		end
+	end
+	return true
+end
+
+local function meets(a1, a2, b1, b2)
+	return math.min(a2.X, b2.X) - math.max(a1.X, b1.X) > 1
+		and math.min(a2.Y, b2.Y) - math.max(a1.Y, b1.Y) > 1
+end
+
+return {
+	scenes = {
+		{
+			"HireSpot",
+			function()
+				open(HIRE)
+				local gui = lit("Jo can be hired")
+				local button = h.UI.sideButton("Helpers")
+				local b1, b2 = box(button)
+				local area = 0
+				for index = 1, 4 do
+					local dim = gui:FindFirstChild(`Dim{index}`)
+					local d1, d2 = box(dim)
+					if dim.Active then
+						error("hireSpot: the dim takes the touch", 0)
+					end
+					if meets(b1, b2, d1, d2) then
+						error("hireSpot: the dim lies on the Helpers button", 0)
+					end
+					for _, piece in button:GetDescendants() do
+						if piece:IsA("TextLabel") and piece.Text ~= "" and piece.Visible then
+							local w1, w2 = box(piece)
+							if piece.AbsoluteSize.X > 0 and meets(w1, w2, d1, d2) then
+								error("hireSpot: the dim lies on the button's words", 0)
+							end
+							if piece.AbsoluteSize.X > 0 and not inRing(gui.Ring, w1, w2) then
+								error("hireSpot: the ring lies on the button's words", 0)
+							end
+						end
+					end
+					area += dim.AbsoluteSize.X * dim.AbsoluteSize.Y
+				end
+				local size = gui.AbsoluteSize
+				if area < size.X * size.Y * 0.8 then
+					error("hireSpot: the dim does not cover the screen", 0)
+				end
+				local top = player.PlayerGui:FindFirstChild("CleanACat_GuideArrow")
+				local arrow = top and top:FindFirstChild("Arrow")
+				if
+					GuideArrow.pointed() ~= button
+					or not (top and top.Enabled and arrow and arrow.Visible)
+				then
+					error("hireSpot: no yellow arrow by the lit button", 0)
+				end
+				local a1, a2 = box(arrow)
+				if meets(a1, a2, b1, b2) then
+					error("hireSpot: the arrow lies on the button", 0)
+				end
+			end,
+		},
+		{
+			"HireSpotQuiet",
+			function()
+				open(HIRE)
+				lit("before")
+				player:SetAttribute(CarryRules.ATTRIBUTE, CarryRules.ARMS)
+				none("a cat in the arms, same frame")
+				player:SetAttribute(CarryRules.ATTRIBUTE, CarryRules.DOOR)
+				look()
+				lit("the cat put down")
+				h.UI.open("Shop")
+				h.UIShim.advance(0.1)
+				none("a window open")
+				look()
+				none("a window open for a while")
+				h.UI.closeAll()
+				look()
+				lit("the Shop closed")
+				h.UI.setCoins(20)
+				player:SetAttribute(Wallet.ATTRIBUTE, 20)
+				look()
+				none("too few coins")
+				open(HIRE)
+				Hints.set(false)
+				look()
+				none("Hints off")
+				open(HIRE + 1)
+				none("a later quest")
+				open(HIRE)
+				h.flag("hireSpot", false)
+				look()
+				-- a size in dev's switch state may pin the switch
+				if not LiveFlags.isOn("hireSpot") then
+					none("the switch off")
+				end
+			end,
+		},
+		{
+			"HireSpotGone",
+			function()
+				open(HIRE)
+				lit("before")
+				h.UI.open("Helpers")
+				h.UIShim.advance(0.1)
+				none("Helpers open")
+				h.UI.closeAll()
+				look()
+				none("Helpers was opened")
+				if GuideArrow.pointed() ~= h.UI.sideButton("Helpers") then
+					error("hireSpot: the plain arrow went with the light", 0)
+				end
+			end,
+		},
+	},
+	close = function()
+		player:SetAttribute(GuideRules.AT_ATTRIBUTE, nil)
+		player:SetAttribute(CarryRules.ATTRIBUTE, nil)
+		if joWas ~= nil then
+			player:SetAttribute(JO, joWas)
+			joWas = nil
+			player:SetAttribute(MenuRules.OPEN_ATTRIBUTE, nil)
+		end
+		Spot.check()
+		Guide.check()
+		HireSpot.hide()
+		GuideArrow.point(nil)
+		Hints.set(true)
+		h.UI.setGuide(nil)
+		h.UI.closeAll()
+	end,
+}

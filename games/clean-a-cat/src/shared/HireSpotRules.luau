@@ -1,0 +1,51 @@
+--!strict
+-- HireSpotRules (switch hireSpot, issues 4708 and 4709; Derek 2026-12-25: "slightly dim screen and point to helpers on
+-- side more obviously for that step"): when the screen dims slightly round the HUD's Helpers button. Only the first
+-- "Hire Jo" quest gets it, and only while all of these hold:
+--   * the guide's yellow arrow is on that button (hireLead), so Jo can be paid for and hired now
+--   * nothing else goes on: no wash, no cat in the arms, no window, card or recap, no loading screen
+--   * Hints are on (Settings)
+--   * the player has not opened Helpers since this quest came up in this visit; a rejoin shows it again
+-- and once they have held for SETTLE seconds. The first that fails takes it away at once.
+-- Pure, so tests/specs/HireSpotRules.spec.luau covers it; HireSpotController asks it and UI/HireSpot draws it.
+local HireSpotRules = {}
+
+HireSpotRules.FLAG = "hireSpot"
+HireSpotRules.STEP = "hireJo" -- the GuideRules step it is for
+HireSpotRules.WINDOW = "Helpers"
+HireSpotRules.SETTLE = 0.6 -- seconds of calm before it shows
+
+export type Facts = {
+	on: boolean, -- the switch
+	step: string?, -- the guide's step now; nil until the save loads
+	ready: boolean, -- the step waits for its pay
+	opened: boolean, -- Helpers was opened since the step came up
+	pointed: boolean, -- the guide's arrow is on the Helpers button
+	hints: boolean, -- the player's Hints setting
+	carrying: boolean, -- a cat is in the arms
+	washing: boolean, -- a wash is under way
+	busy: boolean, -- a window, a card, the recap or the loading screen is up
+}
+
+function HireSpotRules.due(facts: Facts): boolean
+	return facts.on
+		and facts.step == HireSpotRules.STEP
+		and not facts.ready
+		and not facts.opened
+		and facts.pointed
+		and facts.hints
+		and not facts.carrying
+		and not facts.washing
+		and not facts.busy
+end
+
+-- Since when it is due (nil: it is not), from the last look's answer.
+function HireSpotRules.track(since: number?, due: boolean, now: number): number?
+	return if due then since or now else nil
+end
+
+function HireSpotRules.shows(since: number?, now: number): boolean
+	return since ~= nil and now - since >= HireSpotRules.SETTLE
+end
+
+return table.freeze(HireSpotRules)

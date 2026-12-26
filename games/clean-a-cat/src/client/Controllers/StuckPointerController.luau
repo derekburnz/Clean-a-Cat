@@ -24,6 +24,7 @@ local Wallet = require(Shared:WaitForChild("Wallet"))
 
 local BuildWindow = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("BuildWindow"))
 local GoalDo = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("GoalDo"))
+local HireSpot = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("HireSpot"))
 local SideButtons =
 	require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("HUD"):WaitForChild("SideButtons"))
 local StuckPointer = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("StuckPointer"))
@@ -120,7 +121,7 @@ local function moment(line: GuideViewRules.Line?, now: number): StuckRules.Momen
 		on = LiveFlags.isOn(StuckRules.FLAG),
 		idle = now - lastUseful,
 		washing = scrub ~= nil and scrub.stage() ~= nil,
-		busy = UI.busy() or TipLine.isShown(),
+		busy = UI.busy() or TipLine.isShown() or HireSpot.isShown(), -- (hireSpot) Helpers is lit already
 		goal = if line then line.id else nil,
 		ready = line ~= nil and line.ready == true,
 		lastGoal = lastGoal,
