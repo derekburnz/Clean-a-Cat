@@ -2,6 +2,7 @@
 -- PassPitchRules (switch passPitch, issue 4616): what the Shop's CatPass tab sells, from the CatPass's own paid track
 -- (CatPassRules.rewards), so the page never promises a thing the pass does not give.
 --   cards(rewards)          the paid rewards a player can see on a cat or in the spa, by level, each with its picture
+--   eventNote(cards)        by when the Winter Bells prizes must be claimed, nil with none shown
 --   extras(rewards)         the rest added up: coins and Finish nows
 --   ready(state)            how many paid rewards a buyer gets at once: every level already reached (CatPassRules.buy)
 --   columns(width, least)   how many cards stand side by side
@@ -11,6 +12,7 @@
 -- and not in UI/HUD/Icons: every Icons picture is fetched as a player joins, and these are only for a player who looks
 -- at the Shop. Pure, so tests/specs/PassPitchRules.spec.luau covers it.
 local CatPassRules = require(script.Parent:WaitForChild("CatPassRules"))
+local ChristmasRules = require(script.Parent:WaitForChild("ChristmasRules"))
 local SaleRules = require(script.Parent:WaitForChild("SaleRules"))
 
 local PassPitchRules = {}
@@ -19,21 +21,25 @@ PassPitchRules.FLAG = "passPitch"
 
 -- The picture of each paid look and pet, by its reward's item. "" until it is uploaded: its card then shows the reward's
 -- icon, as a new season's reward with no picture yet does.
+-- Group upload of 2026-12-25, run 51864035576; Review-QA's gate PR 4669.
 PassPitchRules.PICS = table.freeze({
 	ReindeerAntlers = "", -- stays empty: small, its two knobbed rods fail the image gate, so its icon shows
-	SnowflakeCollar = "",
-	StringLights = "",
-	SnowyRoof = "",
-	LitTree = "",
-	FlowerCrown = "",
-	Scarf = "",
-	TopHat = "",
-	Peach = "",
-	Lilac = "",
-	Pompom = "",
+	SnowflakeCollar = "rbxassetid://91284238173576",
+	StringLights = "rbxassetid://123210051194751",
+	SnowyRoof = "rbxassetid://92283824847284",
+	LitTree = "rbxassetid://114816371403355",
+	FlowerCrown = "rbxassetid://75345073287330",
+	Scarf = "rbxassetid://122233484593101",
+	TopHat = "rbxassetid://115011232272404",
+	Peach = "rbxassetid://135150893106754",
+	Lilac = "rbxassetid://91189567736708",
+	Pompom = "rbxassetid://105244188089713",
 }) :: { [string]: string }
 
 local SHOWN = table.freeze({ outfit = true, theme = true, pet = true }) :: { [string]: boolean }
+
+-- "Ends Jan 3" as "Jan 3": one date, the one the Winter Bells window says.
+PassPitchRules.EVENT_BY = (string.gsub(ChristmasRules.FINISH_TEXT, "^Ends ", ""))
 
 export type Card = {
 	item: string,
@@ -42,6 +48,7 @@ export type Card = {
 	level: number,
 	icon: string, -- the UI Icons key under the picture while it loads
 	picture: string, -- the picture's id, "" for none
+	by: string?, -- an event prize: the last day it can be claimed, "Jan 3" (after it the level gives its season's prize)
 }
 
 function PassPitchRules.cards(rewards: { CatPassRules.Reward }): { Card }
@@ -58,6 +65,7 @@ function PassPitchRules.cards(rewards: { CatPassRules.Reward }): { Card }
 					level = level,
 					icon = reward.icon,
 					picture = PassPitchRules.PICS[item] or "",
+					by = if reward.event then PassPitchRules.EVENT_BY else nil,
 				})
 			end
 			reward = reward.also
@@ -66,14 +74,25 @@ function PassPitchRules.cards(rewards: { CatPassRules.Reward }): { Card }
 	return out
 end
 
--- The card that stands beside the price: the highest level one of `kind`, else the last of them all.
+-- The card that stands beside the price: the highest level one of `kind` that is no event prize (those have a last
+-- day, which only their own cards say), else the last of them all.
 function PassPitchRules.star(cards: { Card }, kind: string): Card
 	for index = #cards, 1, -1 do
-		if cards[index].kind == kind then
+		if cards[index].kind == kind and cards[index].by == nil then
 			return cards[index]
 		end
 	end
 	return cards[#cards]
+end
+
+-- The line under the cards while an event prize is among them, nil when none is.
+function PassPitchRules.eventNote(cards: { Card }): string?
+	for _, card in cards do
+		if card.by then
+			return `Winter Bells prizes: claim by {card.by}`
+		end
+	end
+	return nil
 end
 
 export type Extras = { coins: number, finishes: number }

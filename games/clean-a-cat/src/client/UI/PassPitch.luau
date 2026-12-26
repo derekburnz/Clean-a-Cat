@@ -49,7 +49,7 @@ local SIZES = {
 		gap = 12,
 	},
 	short = {
-		hero = 146,
+		hero = 136,
 		title = 24,
 		line = 16,
 		buyW = 250,
@@ -373,6 +373,25 @@ local function rewardCard(
 	box.Position = UDim2.fromOffset(5, 5)
 	box.Size = UDim2.fromOffset(width - 10, math.floor((width - 10) / s.shape))
 	picture(card, box)
+	if card.by then
+		-- an event prize is given only until the event ends: its picture says the last day
+		local tag = frame("By", box)
+		tag.BackgroundTransparency = 0
+		tag.BackgroundColor3 = CARD_FILL
+		tag.Position = UDim2.fromOffset(4, 4)
+		tag.ZIndex = 3
+		Kit.corner(tag, UDim.new(0, 8))
+		local day = words("Day", tag, `By {card.by}`, s.level, width - 34)
+		day.ZIndex = 4
+		tag.Size = UDim2.fromOffset(
+			math.ceil(
+				TextService:GetTextSize(day.Text, s.level, Kit.FONT, Vector2.new(10000, 1000)).X
+					* SLACK
+			) + 12,
+			day.Size.Y.Offset + 2
+		)
+		day.Size = UDim2.fromScale(1, 1)
+	end
 	local under = 5 + box.Size.Y.Offset + 2
 	local room = width - 16
 	local levelW = if s.beside then math.floor(room * LEVEL_SHARE) else room
@@ -520,19 +539,23 @@ function PassPitch.draw(page: ScrollingFrame, given: Pitch): boolean
 		end
 	end
 
-	extras(page, PassPitchRules.extras(rewards), rows + 2, pitch.width, s)
+	local claimBy = PassPitchRules.eventNote(cards)
+	if claimBy then
+		note(page, "EventNote", claimBy, rows + 2, pitch.width, s)
+	end
+	extras(page, PassPitchRules.extras(rewards), rows + 3, pitch.width, s)
 	note(
 		page,
 		"Note",
 		`Each prize unlocks at its level. Quests and washed cats give {PawLess.words()}, and {CatPassRules.LEVEL_POINTS} fill a level. {CatPassInfoViewRules.endsText(
 			pitch.state.daysLeft
 		)}.`,
-		rows + 3,
+		rows + 4,
 		pitch.width,
 		s
 	)
 	local open = Window.button("Open", "See every level", page, OPEN_TOP, OPEN_BOTTOM)
-	open.LayoutOrder = rows + 4
+	open.LayoutOrder = rows + 5
 	open.Size = UDim2.fromOffset(
 		math.min(pitch.width, 320),
 		math.max(s.open, math.ceil(44 / scale) + 1) -- a 44 px tap at the window's scale
