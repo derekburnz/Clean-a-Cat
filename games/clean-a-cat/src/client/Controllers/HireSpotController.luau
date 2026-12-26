@@ -11,12 +11,12 @@ local GuideRules = require(Shared:WaitForChild("GuideRules"))
 local HireSpotRules = require(Shared:WaitForChild("HireSpotRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 
-local UIFolder = script.Parent.Parent:WaitForChild("UI")
-local Arrow = require(UIFolder:WaitForChild("GuideArrow"))
-local Hints = require(UIFolder:WaitForChild("Hints"))
-local HireSpot = require(UIFolder:WaitForChild("HireSpot"))
-local LoadingScreen = require(UIFolder:WaitForChild("LoadingScreen"))
-local UI = require(UIFolder)
+local Client = script.Parent.Parent
+local Arrow = require(Client:WaitForChild("UI"):WaitForChild("GuideArrow"))
+local Hints = require(Client:WaitForChild("UI"):WaitForChild("Hints"))
+local HireSpot = require(Client:WaitForChild("UI"):WaitForChild("HireSpot"))
+local LoadingScreen = require(Client:WaitForChild("UI"):WaitForChild("LoadingScreen"))
+local UI = require(Client:WaitForChild("UI"))
 
 local HireSpotController = {}
 
