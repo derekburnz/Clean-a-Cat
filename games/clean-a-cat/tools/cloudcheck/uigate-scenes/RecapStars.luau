@@ -315,10 +315,10 @@ return {
 			"RecapStarsBurst",
 			function()
 				show("three")
-				task.delay(1.5, function()
+				task.delay(0.3, function()
 					h.UI.showRecap(CARDS.most)
 				end)
-				task.delay(1.5 + 0.12 + 0.13 * 4 + 0.28 + 0.2, function()
+				task.delay(0.3 + 0.12 + 0.13 * 4 + 0.28 + 0.2, function()
 					local burst = find("Burst", "Stars")
 					local claim = find("NextCat", "Card")
 					if not (burst and #burst:GetChildren() >= 5) and not game:GetService("GuiService").ReducedMotionEnabled then
