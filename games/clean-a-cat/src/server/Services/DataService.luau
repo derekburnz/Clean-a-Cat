@@ -161,6 +161,18 @@ local function keepUntilSaved(player: Player, profile: any)
 	end)
 end
 
+-- (issue 4764) Whether this server still holds the save from the player's visit before this one: the leave steps
+-- (beforeRelease) can wait on Roblox before the save is let go of.
+local function heldFromBefore(player: Player): boolean
+	local holders: { number } = {}
+	for other in sessions do
+		if other ~= player then
+			table.insert(holders, other.UserId)
+		end
+	end
+	return SaveWaitRules.stillHeld(holders, player.UserId)
+end
+
 local function load(player: Player)
 	local began = os.clock()
 	local function givenUp(): boolean
@@ -177,7 +189,9 @@ local function load(player: Player)
 	-- (coins earned while away, the come back crate) would be lost with every switch still off, so wait for them. No
 	-- switch of its own: it could not be read yet.
 	LiveFlags.waitForAnswer(SaveWaitRules.SWITCH_SECONDS)
-	while leaving[player.UserId] ~= nil and not cancelled() do
+	-- (issue 4764) ProfileStore raises an error for a save this server still holds, and the player was left in the game
+	-- with no save at all for that visit. No switch of its own: it only ever waits where the join broke before.
+	while (heldFromBefore(player) or leaving[player.UserId] ~= nil) and not cancelled() do
 		task.wait(0.1)
 	end
 	if player.Parent ~= Players then
