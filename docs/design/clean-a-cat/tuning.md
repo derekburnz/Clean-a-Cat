@@ -301,6 +301,17 @@ Quests (daily and weekly) are not a path: they count washes, bows, dirty cats, s
 
 onboarding_v2 is left as it is until it has run a week (issue 2061): changing a step once logged means a new name. It lists helper_hired last (30), but with openingBonus Jo is hired at about 1:45, between steps 16 and 17, and Roblox counts the steps before a logged step as done, so v2 reads as if those players reached step 29. onboarding_v3 should follow this table: helper_hired after first_coins, then play gift, first tool, first build, check in, visitor, crate, pet, Spa Tier 2.
 
+### 11d. The Main Quest in 10 steps (issue 4758, switch questTen, not built yet)
+
+Replaces 11c's list once `questTen` is on. The words, the minutes, the coin check and the rule for old saves are in `features/main-quest-ten.md`.
+
+| key | value | why | changed |
+|---|---|---|---|
+| `quest.ten.pay` | Wash 2 cats 25, Hire Jo 60, Use Bubble Shampoo 50, Build a Second Tub 30, Claim a Daily gift 50, Open a crate 50, Give Jo a pet 60, Reach Spa Level 2 200, Get a Market gift 100, Open the Cat Hotel 200 (825 in all) | From quest 2 to quest 9 a player is never short of coins, even with no wash; no quest pays less than before | 2026-12-27 |
+| `quest.ten.end` | one Royal Crate with the last quest's pay | A spare pet for the first expedition from the new hotel | 2026-12-27 |
+| `build.SpaTier2` with `spaEarly` (issue 4765) | 250 coins, needs the Second Tub only (was 2,500 and also the Wood Counter and Waiting Chairs) | The one big unlock of the first session, at about minute 5 instead of 30 to 60 (issue 4707) | 2026-12-27 |
+| `hotel.unlock` with `spaEarly` (issue 4765) | 400 coins (was 1,500) | The last quest is about 3 washes away, not about 30 | 2026-12-27 |
+
 ## 12. Check in card
 
 Days played, not days in a row. Missing a day loses nothing.
@@ -561,3 +572,17 @@ Average wash line plus tip per rarity (base x average dirt pay + tip, rareSteps 
 Economy check (no passes, events or supplies; 13.6 flat coins a card from bow and builds, the figure that makes today's special read 10x): the average customer pays 30.0 at tier 1 and 34.9 at tier 3 (was 27.6 and 33.4), because more rare cats come. An 11.5 minute stretch (about 34 customers and one special visitor) pays about 1,616 coins at tier 1 (was 1,674, 3.5% less) and 1,785 at tier 3 (was 1,872, 4.6% less). Upgrade prices and the early pace table hold; the Common based worker guard rail (section 7) does not move. Workers earn a little less on Rare and rarer cats, so their share of the player's pay only goes down.
 
 Odds: customer rarity is earned, never bought, so this is not a paid random item, but the chance board, the Cat Index rarity lines and the queue all read the tier number the server sets, so with the switch on they show the new numbers exactly as rolled.
+
+## 25. Cosmetic Crate (issue 4742, switch `cosmeticCrates`, off by default; Gameplay builds in 4743; `features/cosmetic-crate.md`)
+
+| key | value | why |
+|---|---|---|
+| `cosmetic.chance` | Rare 70, Epic 24, Legendary 6 (7, 4 and 2 looks: 10%, 6% and 3% each) | adds to 100; whole numbers a child can compare |
+| `cosmetic.repeat` | never a look already owned; a finished rarity pays Rare 1,000, Epic 2,000, Legendary 5,000 coins | never under 100 bells' worth at the event's end (1,000 coins) |
+| `cosmetic.luck` | the 20th crate in a row with no Legendary gives one | the Snow Globe's own promise |
+| `cosmetic.daily` | 1 at the third daily quest, 1 at the 20 minute play gift | about 2.98 a day in all for an active player, 1.39 on a short day |
+| `cosmetic.week` | 1 on Daily card days 6 and 7, 2 for all weekly quests | on top of what those give |
+| `cosmetic.townGift` | 10%, taken from "150 coins" (32 to 22) | the table still adds to 100 |
+| `cosmetic.once` | Main Quest 2, Trophies tiers 3, 8, 13 and 18, free Cat Pass 8 this season | a quick start on the set |
+| `crate.bubble.pets` | Bubble Crate gains Flurry, Mitten, Pom, Tassel, Frost, Sleet, Icicle, Jingle, Snowball; rarity chances stay 42, 28, 18, 9, 3 | event pets come from a normal crate |
+| `bells.swap` | 100 bells, 1 free roll or 25 shards = 1 crate, at most 40; the rest 10 coins a bell | one globe roll's price |
