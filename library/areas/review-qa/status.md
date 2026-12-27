@@ -1,22 +1,19 @@
-# Review-QA status (2026-12-25 23:45 UTC, 6:45 PM ET)
+# Review-QA status (2026-12-27 22:30 UTC, 5:30 PM ET)
 
 The lasting thread keeps only this file current, overwritten each time, never a diary. A fresh thread reads it after `CONTEXT.md` and picks up from it. Git history keeps older states.
 
 ## In flight
-- **Live is version 122 on 738d088a1** since 5:25 PM ET, no restart; its switches are on since 5:36 PM ET. The live push thread watches it.
-- **The second live update (issue 4662)** was held back: the full check of 76d31b2a (run 51855830795) went red in dev's switch state. Three faults are fixed on the live push thread's branch `claude/project-thread-wa08rx` (issue 4673), whose pull request comes here. The fourth is `ShopTrueTag` at `ipadminidev` (issue 4677): an empty band under the Shop's list on an iPad mini, only after a scene that opened the Shop with other cards. It gets an allow line and does not hold the update.
-- PR 4666 (`offerBeside`, `boostPriceBelow`) is passed at 6f98977a; its thread merges main in once more, and no new review is needed for that alone.
-- Off in live until their Studio checks pass: `mainQuestPays`, `arrowGate`, `washNear`, `clawParts`. Off for good: `clawNails`, `rareShout`.
-- `boxPoint` and `onboardingV4` stay on in live. Off there on purpose: `firstClaimArrow`, `stashMore`, `stashBack` and `soundTidy` until someone has looked or listened on dev, `joinBreath` and `firstSure` (below).
-- Looks still owed on dev: `firstTakeBig` with a fresh save, `trueBrown`, `questQuiet`, `headRuler`, `passPitch`, `shopRoomy`, and `offerBeside` once merged.
-- The large text loop fix (PR 4668, issue 4659) can only be proven in live's error read after the next push.
-- gemini-connector PR 4 has CHANGES NEEDED at ed0a02af; that repo has no CI, and its own thread merges it.
+- **Live is version 124 on f9578ae8** since 2026-12-26, 8:18 AM ET, no restart. Dev is on 71788d98, main's tip. Issue 4662 holds the steps of the next live push.
+- **The full check is red on main's tip** (issue 4718): the next live push waits for its fix, so its pull request is reviewed before all others.
+- On in dev and not in live: `clawParts`, `stashBack` and `clawNails` (off in both) are suspects for the phone crash (issue 4598); `firstSure` waits on its condition below and `soundTidy` until someone has listened on dev; `hireSpot` and `textFloorTrue` need the next push; `tripTeach` was turned off in live on 2026-12-27 until issue 4719's fix is there.
+- Being built, each with its own pull request to come: issues 4718, 4719 (`tripTeach`), 4721 (expedition wins on rejoin), 4722 (main quests pay at once), 4723 (early funnel drop-offs).
+- Looks still owed on dev or live: `firstTakeBig` with a fresh save, `trueBrown`, `questQuiet`, `headRuler`, `passPitch`, `shopRoomy`, `offerBeside`, `hireSpot`, `textFloorTrue`.
+- The large text loop fix (PR 4668, issue 4659) can only be proven in live's error read.
 - Only a real device or account can show these: how late Roblox reports a new group member's join (4516) and the join freeze on a slow phone (4518).
-- Dev is version 1244 (be63aa98): 0 boot errors, 2 warnings, street placed, 1,306 of 1,334 switches on. The street holds 7,904 parts of its budget of 8,000.
+- The street held 7,904 parts of its budget of 8,000 on 2026-12-25.
 
 ## Conditions set that a later PR must meet
 - **Live is open again** (Derek, 2026-12-25; `CLAUDE.md` rule 17): checked work goes live with no ask, never with a restart.
-- **joinBreath** goes on in live only together with **readyFirst** (issue 4535).
 - **The lighting lines (PR 4565)** have no switch: before they go to live, the spa and the street are looked at in the real Roblox player on dev next to live 121, day and night.
 - **passPitch** (PR 4674) goes on in live only once its 10 pictures are uploaded and their ids are on main, and while Winter Bells runs only with a note near the cards that its prizes must be claimed by Jan 3.
 - **crateGoalGone** (PR 4631) needs a live build that holds it; `goals_v2` stops as `goals_v3` starts.

@@ -24,3 +24,4 @@ The calls are in [preferences/menu-screens.md](../preferences/menu-screens.md). 
 | The CatPass decor page holds only CatPass and Winter Bells looks | 2026-12-21 | 3762 | "why can i toggle hammer on in battlepass decor section fix that" |
 | On-screen buttons tied to a world thing | 2026-12-17; 2026-12-19 | 3491, 3568 | "take button sticks on to screen too far away" |
 | The leaving screen is two very bright halves | 2026-12-25 | 4580 | "just instead make it very bright and obvious and a different type of pop-ups that take up 2 halves of your screen, left half and right half, and put it behind the slightly transparent black screen of the leaving menu" |
+| The floor line never leads to the expeditions | 2026-12-27 | 4719 | "this arrow line should never be in the game not even when its first unlocked instead only once on unlock have the yellow arrow pointing to the stand at the end (not the line)" |

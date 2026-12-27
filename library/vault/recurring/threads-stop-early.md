@@ -11,7 +11,7 @@ match: ["stopped early", "work left", "idle", "waiting on checks"]
 
 **Keeps happening:** Threads ended waiting on checks or on Derek; the queue sat idle overnight with about 40 open issues; Derek had to say "continue".
 
-**Seen:** Derek 2026-12-05, 2026-12-08 10:24 AM, 2026-12-09 5:15 AM (project instructions and memory `calls-process`).
+**Seen:** Derek 2026-12-05, 2026-12-08 10:24 AM, 2026-12-09 5:15 AM (project instructions and memory `calls-process`). Nightly: PRs 4716 (2026-12-27).
 
 **Check:** Before ending a turn: is any planned step left? Do it now. PR open ready for review, issue says where it stands, one end report. Coordinator: on every wake list threads, restart stalled ones and start threads for open issues in free areas.
 
