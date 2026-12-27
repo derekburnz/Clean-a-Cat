@@ -7,9 +7,6 @@
 -- and its front (-Z) facing the fountain, each behind its own switch; TownMapService places them. A prop whose model
 -- is not in ReplicatedStorage.Assets is left out with a warning. The props are looks only: what each station does
 -- comes with its own issue (leaderboards 2049, stall 2050, booth 2051).
--- (issue 2376) A prop with `block` also gets one invisible box that players bump into (BLOCK_NAME), `size` studs
--- with its middle `at` studs from the prop's pivot, so nobody stands inside a prop whose parts let them through. A
--- prop with `offMap` has no pin or trip on the town map card (its spot is not one of TownMapRules.STATIONS).
 -- (issue 2415) A prop with `swap` stands `swap.asset` instead of `asset` while `swap.flag` is on (TownPropRules.assetOf):
 -- the leaderboards' four board row while topSupporters is on, so the Top Supporters list has board 4. TownMapService
 -- marks each placed prop with the asset it is (ASSET_ATTRIBUTE) and swaps it when the wanted asset changes.
@@ -18,16 +15,15 @@
 --
 -- (stationLayout, issue 2567, Derek 2026-12-09: "Certain stations are a little too close together ... the bubble is not
 -- inside the station for one, and also make it clear what they actually are. Can use writing up top") with the switch
--- on: the mailbox and the advent board leave their squeezed spots for their own (SPREAD: turned from a gap station's
--- spot round the fountain onto a spa's bearing, nearer the fountain, so nothing stands in the spas' walk out); each
+-- on: the mailbox leaves its squeezed spot for its own (SPREAD: turned from a gap station's spot round the fountain onto
+-- a spa's bearing, nearer the fountain, so nothing stands in the spas' walk out); each
 -- station's walk-up ring is centred on the station and circles it (bodyOf: the solid part of the model, ringRadius);
--- every prop gets the invisible box players bump into (its body, unless it has `block` or its own barrier); and a
+-- every prop gets the invisible box players bump into (BLOCK_NAME: its body, unless it has its own barrier); and a
 -- short name floats over each (TITLES, UI/StationTitle).
 --
--- (standsAside, issue 3307, Derek 2026-12-16: "advent calendar is a little too much in the walkway ... the feedback
--- stand should move also its in the path walkway") with that switch on too, the two stand at their ASIDE spots: off
--- the spa walk lines (where SPREAD put them, on the paw stripes of spa 3 and spa 4), on the outer paving beside the
--- walk, 15 degrees from their neighbour station.
+-- (standsAside, issue 3307, Derek 2026-12-16: "the feedback stand should move also its in the path walkway") with that
+-- switch on too, the mailbox stands at its ASIDE spot: off the spa walk line (where SPREAD put it, on the paw stripe of
+-- spa 3), on the outer paving beside the walk, 15 degrees from its neighbour station.
 --
 -- (ringFront, issue 3527, Derek 2026-12-17: "make the symbols in the circles can move stations around and make them
 -- bigger if needed") with that switch on too, a stand's ring no longer circles it: it lies on the paving in front of
@@ -38,7 +34,7 @@
 -- spa walks (each 20 studs wide, its middle on a spa's bearing): the mailbox's ring came 6 studs from a walk's middle
 -- and opened the Send feedback card on a player walking past (Review-QA, PR 3533). So with ringFront the stands stand at
 -- FRONT_SPOTS: the mailbox goes beside the Ideas Board (the only other gap with no ring of its own), the board turned
--- the other way, and the advent board and the Event Booth share their gap evenly. Every ring's rim then stays at
+-- the other way. The Event Booth has its gap to itself and stands in the middle of it (issue 4713). Every ring's rim then stays at
 -- least 10.5 studs from a walk's middle, 1 stud clear of every other ring and of every body (topdown town.py).
 --
 -- (ringBack, issue 3598, Derek 2026-12-19: "lots of the station circles are just creeping onto the middle road can move
@@ -55,15 +51,12 @@
 -- tests/specs/TownPropRules.spec.luau covers it.
 local TownPropRules = {}
 
-export type Block = { size: Vector3, at: Vector3 }
 export type Swap = { flag: string, asset: string, over: Swap? }
 export type Prop = {
 	station: string,
 	asset: string,
 	flag: string,
 	needs: string?,
-	block: Block?,
-	offMap: boolean?,
 	swap: Swap?,
 }
 
@@ -71,7 +64,7 @@ TownPropRules.FOLDER = "Stations" -- Workspace.SpaPlots.Town.Stations
 TownPropRules.NAME_PREFIX = "Town" -- each prop is named Town<station>, so nothing that finds a stand by its
 -- model's name in a spa (the gift stand's glow, the street's board and code stall) takes it for its own
 TownPropRules.SPOT_PREFIX = "Spot_" -- as TownMapRules.SPOT_PREFIX
-TownPropRules.BLOCK_NAME = "Blocker" -- the invisible box a prop with `block` gets
+TownPropRules.BLOCK_NAME = "Blocker" -- the invisible box a prop's body gets
 TownPropRules.ASSET_ATTRIBUTE = "TownAsset" -- on each placed prop: the asset it was cloned from
 TownPropRules.LAYOUT_FLAG = "stationLayout"
 TownPropRules.LAYOUT_ATTRIBUTE = "TownLayout" -- on each placed prop: whether it was placed with stationLayout on
@@ -100,17 +93,6 @@ TownPropRules.PROPS = table.freeze({
 		flag = "feedbackMailbox",
 		needs = "feedback",
 	}),
-	-- (issue 2376) Model-Agent's advent board (issue 2343) at the town's Spot_Advent, while the advent calendar is
-	-- offered; AdventBoardController swings each player's opened doors and draws its ring. Its parts let players
-	-- through, so one box the size of the board (not the presents in front) stops them.
-	table.freeze({
-		station = "Advent",
-		asset = "CleanACat_Prop_AdventBoard",
-		flag = "advent",
-		needs = "christmasEvent",
-		block = table.freeze({ size = Vector3.new(11.6, 18, 3.4), at = Vector3.new(0, 9, 0.65) }),
-		offMap = true,
-	}),
 	-- (issue 2341) Model-Agent's group reward stand (issue 2340) at the town's Spot_Gift (GroupStandRules); it has its
 	-- own invisible barrier. (issue 2403) Its pin and trip on the town map show while it stands (TownMapRules.shown).
 	-- (freePetStand, issue 3600) The new free pet stand in its place: a gift crate the pets pop out of
@@ -131,23 +113,19 @@ TownPropRules.PROPS = table.freeze({
 }) :: { Prop }
 -- (stationLayout) Stations that move off their own Spot_: `from` a gap station's spot, turned `turn` degrees round the
 -- fountain (the town map's bearing: -30 is half a gap clockwise, onto the next spa's bearing) and `radius` studs out.
--- The mailbox stood 15 degrees from the Stall and the advent board 16 from the Event Booth (both rings touched); on
--- the spa bearings at 36 studs each is about 27 studs from its two neighbours.
+-- The mailbox stood 15 degrees from the Stall (their rings touched); on the spa bearing at 36 studs it is about 27 studs
+-- from its two neighbours.
 export type Spread = { from: string, turn: number, radius: number }
 TownPropRules.SPREAD = table.freeze({
 	Feedback = table.freeze({ from = "Stall", turn = -30, radius = 36 }),
-	Advent = table.freeze({ from = "EventBooth", turn = -30, radius = 36 }),
 }) :: { [string]: Spread }
--- (standsAside, issue 3307) The same two, off the walks: a spa walk is 20 studs wide and its paw stripe runs on over
--- the square to the ring road, so a prop 36 studs out on a spa's bearing stood in the middle of the way to the
--- fountain. Half a gap is about 28 studs of paving from a walk's middle to a station's, too little for the 11 stud
--- board to clear both, so each stands about 15 degrees from its neighbour station, as far out as the paving and the winter
--- lights over its edge (radius 59.5 up, 6.4 studs high) let the 18 stud tall board and the mailbox's snow go: the
--- board's body starts 9 studs from the walk's middle and the mailbox's 11, 4 and 6 studs from the neighbour's body.
--- Their rings and their neighbours' come within a stud of each other; WalkUpRules.apart trims any that touch.
+-- (standsAside, issue 3307) The mailbox off the walk: a spa walk is 20 studs wide and its paw stripe runs on over the
+-- square to the ring road, so a prop 36 studs out on a spa's bearing stood in the middle of the way to the fountain. It
+-- stands about 15 degrees from its neighbour station, as far out as the paving and the winter lights over its edge
+-- (radius 59.5 up, 6.4 studs high) let its snow go: its body starts 11 studs from the walk's middle and 6 from the
+-- neighbour's body. Its ring and the neighbour's come within a stud of each other; WalkUpRules.apart trims any that touch.
 TownPropRules.ASIDE = table.freeze({
 	Feedback = table.freeze({ from = "Stall", turn = -15, radius = 54 }),
-	Advent = table.freeze({ from = "EventBooth", turn = -14.5, radius = 57 }),
 }) :: { [string]: Spread }
 -- Two spots straight across the fountain from each other: their middle is the fountain.
 TownPropRules.ACROSS = table.freeze({ "Stall", "Board" }) :: { string }
@@ -169,7 +147,6 @@ TownPropRules.BODIES = table.freeze({
 	CleanACat_Prop_CodeStall = body(6.8, 8, 3.6, 0, -0.6),
 	CleanACat_Prop_IdeasBoard = body(9.8, 8, 1.6, 0, -0.1),
 	CleanACat_Prop_FeedbackMailbox = body(5.8, 7, 3.4, 0.1, 0.8),
-	CleanACat_Prop_AdventBoard = body(11.2, 8, 4.1, 0, -1.05),
 	CleanACat_Prop_GroupStand = body(8, 8, 7.1, 0, -0.35, false),
 	-- (freePetStand) its round dais, 7.4 across, is the widest part a player meets
 	CleanACat_Prop_FreePetStand = body(7.4, 8, 7.4, 0, 0, false),
@@ -193,8 +170,6 @@ TownPropRules.FRONT_ATTRIBUTE = "TownFront" -- on each placed prop: whether it w
 TownPropRules.FRONT_SPOTS = table.freeze({
 	Feedback = table.freeze({ from = "Board", turn = -9, radius = 53.9 }),
 	Board = table.freeze({ from = "Board", turn = 7.5, radius = 52 }),
-	EventBooth = table.freeze({ from = "EventBooth", turn = 8.5, radius = 54 }),
-	Advent = table.freeze({ from = "EventBooth", turn = -8.5, radius = 55.1 }),
 }) :: { [string]: Spread }
 
 -- (ringBack, issue 3598) Stands moved back toward the paving's edge, their rings with them. Same bearings as
@@ -209,10 +184,9 @@ TownPropRules.BACK_LIMIT = 58.5 -- studs from the fountain a stand's back may re
 TownPropRules.BACK_GAP = 0.5 -- studs of floor between the body's front and the ring
 TownPropRules.BACK_SPOTS = table.freeze({
 	Stall = table.freeze({ from = "Stall", turn = 0, radius = 54.9 }),
-	EventBooth = table.freeze({ from = "EventBooth", turn = 8.5, radius = 54.9 }),
+	EventBooth = table.freeze({ from = "EventBooth", turn = 0, radius = 54.9 }),
 	Codes = table.freeze({ from = "Codes", turn = 0, radius = 56.5 }),
 	Feedback = table.freeze({ from = "Board", turn = -9, radius = 54.4 }),
-	Advent = table.freeze({ from = "EventBooth", turn = -8.5, radius = 57.2 }),
 	Gift = table.freeze({ from = "Gift", turn = 0, radius = 54.5 }),
 }) :: { [string]: Spread }
 TownPropRules.BACK_RINGS = table.freeze({
@@ -220,7 +194,6 @@ TownPropRules.BACK_RINGS = table.freeze({
 	EventBooth = 5.15,
 	Codes = 5.8,
 	Feedback = 5.5,
-	Advent = 5.8,
 	Gift = 4.1,
 }) :: { [string]: number }
 -- (freePetStand, issue 3600) Stations that step back only while they stand as one of these assets: the free pet
@@ -240,7 +213,6 @@ TownPropRules.TITLES = table.freeze({
 	Codes = "Codes",
 	Board = "Ideas Board",
 	Feedback = "Feedback",
-	Advent = "Advent Calendar",
 	Gift = "Free Pet",
 }) :: { [string]: string }
 

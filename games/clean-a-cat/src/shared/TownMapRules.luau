@@ -233,15 +233,21 @@ function TownMapRules.homeWord(teleport: boolean): string
 	return if teleport then TownMapRules.TELEPORT_WORD else TownMapRules.SPA_WORD
 end
 
+-- (homeGone, issue 4763; Derek 2026-12-27: "remove the teleport back to spa button (the one that pops up when far away
+-- from spa)") With the switch on the Home button never shows, near or far, in any of its looks: the "Teleport Spa" or
+-- "Spa" pill, or the older round house. The map's own trip home stays.
+TownMapRules.GONE_FLAG = "homeGone"
+
 -- Whether the Home button shows: `shown` as TownMapController last asked, with no cat carried, and with `teleport`
--- never while a menu is open (`covered`).
+-- never while a menu is open (`covered`). Never with `gone`.
 function TownMapRules.homeShows(
 	shown: boolean,
 	carrying: boolean,
 	covered: boolean,
-	teleport: boolean
+	teleport: boolean,
+	gone: boolean
 ): boolean
-	return shown and not carrying and not (teleport and covered)
+	return shown and not gone and not carrying and not (teleport and covered)
 end
 
 -- (spaClearCard, issue 4110; the Studio check after the live push of 2026-12-23: on a phone in town the Teleport Spa

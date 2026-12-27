@@ -286,7 +286,7 @@ SideButtons.BUTTONS = {
 		row = 3,
 		quickCaption = "Daily",
 		quickIcon = "Calendar",
-		-- (rewardsOne, issue 3529) the Rewards button: a present at Quests' old place, leading Play gifts and Advent
+		-- (rewardsOne, issue 3529) the Rewards button: a present at Quests' old place, leading Play gifts
 		rowAt = { flag = RewardsOneRules.FLAG, row = RewardsOneRules.ROW },
 		iconAt = { flag = RewardsOneRules.FLAG, icon = RewardsOneRules.ICON },
 		tidy = "more",
@@ -1769,7 +1769,7 @@ function SideButtons.setNote(window: string, text: string?)
 end
 
 -- (crateMenu, issue 1518) A red "!" on button `window` while `on`; a button in the More tray lights More's dot too.
--- (rewardsOne, issue 3529) `window` may also be a Rewards tab with no button (Advent, Gift): the Rewards button's "!"
+-- (rewardsOne, issue 3529) `window` may also be a Rewards tab with no button (Gift): the Rewards button's "!"
 -- is lit while any of its tabs waits (RewardsOneRules.lit); each tab's own "!" stays its own (SideButtons.waiting).
 function SideButtons.setAlert(window: string, on: boolean)
 	ownAlert[window] = on
@@ -1788,7 +1788,7 @@ function SideButtons.waiting(window: string): boolean
 			return ownAlert[window] == true or entry.note.Visible
 		end
 	end
-	-- (rewardsOne) a Rewards tab with no button of its own (Advent, the free cat)
+	-- (rewardsOne) a Rewards tab with no button of its own (the free cat)
 	return rewardsOn() and RewardsOneRules.isTab(window) and ownAlert[window] == true
 end
 

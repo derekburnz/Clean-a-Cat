@@ -856,7 +856,7 @@ return function()
 					return key ~= ChristmasRules.FLAG
 				end
 				local beforeBells = ChristmasRules.START - 1 -- Sat 2026-12-12 14:59:59 UTC
-				expect(ChristmasRules.running(true, beforeBells)).to.equal(false) -- Bells, shop and advent still wait
+				expect(ChristmasRules.running(true, beforeBells)).to.equal(false) -- Bells and shop still wait
 				expect(SpaLayout.winterOn(true, noEvent, beforeBells)).to.equal(true)
 				expect(SpaLayout.WINTER_START < ChristmasRules.START).to.equal(true)
 				expect(SpaLayout.WINTER_FINISH).to.equal(ChristmasRules.FINISH)

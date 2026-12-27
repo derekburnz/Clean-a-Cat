@@ -161,13 +161,23 @@ return function()
 			expect(TownMapRules.TELEPORT_FLAG).to.equal("teleportSpa")
 			expect(TownMapRules.homeWord(true)).to.equal("Teleport Spa")
 			expect(TownMapRules.homeWord(false)).to.equal("Spa")
-			-- shown, carrying, covered, teleport
-			expect(TownMapRules.homeShows(true, false, false, true)).to.equal(true)
-			expect(TownMapRules.homeShows(true, false, true, true)).to.equal(false)
-			expect(TownMapRules.homeShows(true, true, false, true)).to.equal(false)
-			expect(TownMapRules.homeShows(false, false, false, true)).to.equal(false)
+			-- shown, carrying, covered, teleport, gone
+			expect(TownMapRules.homeShows(true, false, false, true, false)).to.equal(true)
+			expect(TownMapRules.homeShows(true, false, true, true, false)).to.equal(false)
+			expect(TownMapRules.homeShows(true, true, false, true, false)).to.equal(false)
+			expect(TownMapRules.homeShows(false, false, false, true, false)).to.equal(false)
 			-- the switch off: only what the controller asked, as before
-			expect(TownMapRules.homeShows(true, false, true, false)).to.equal(true)
+			expect(TownMapRules.homeShows(true, false, true, false, false)).to.equal(true)
+		end)
+
+		it("never shows the Home button once it is taken away (homeGone, issue 4763)", function()
+			expect(TownMapRules.GONE_FLAG).to.equal("homeGone")
+			for _, teleport in { true, false } do -- the pill, and what stood there before it
+				expect(TownMapRules.homeShows(true, false, false, teleport, false)).to.equal(true)
+				expect(TownMapRules.homeShows(true, false, false, teleport, true)).to.equal(false)
+			end
+			-- the map's own trip home is still a trip
+			expect(TownMapRules.spot("Home", 6)).to.equal("Home")
 		end)
 
 		it("knows when a card stands on the Home button (spaClearCard, issue 4110)", function()

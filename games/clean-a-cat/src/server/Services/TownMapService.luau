@@ -9,7 +9,7 @@
 -- as the swap's asset while the swap's switch is on, and is swapped in place when that changes.
 -- (issue 2434) While the winter town stands, each placed prop whose asset has a winter layer (WinterLayerRules) gets
 -- it on its pivot, in the town's StationsWinter folder; it goes when winter ends, the prop goes or its asset swaps.
--- (stationLayout, issue 2567) With the switch on the mailbox and advent board stand at their SPREAD spots and every
+-- (stationLayout, issue 2567) With the switch on the mailbox stands at its SPREAD spot and every
 -- prop with a body but no box or barrier of its own gets the invisible box players bump into; turning it places
 -- every prop again. Trips to a station follow the same spot. (standsAside, issue 3307) With that switch on too the two
 -- stand at their ASIDE spots, beside the spa walks; turning it places them again.
@@ -131,12 +131,8 @@ local function drawProps()
 			end
 		end
 		model:PivotTo(spot)
-		local block: TownPropRules.Block? = prop.block
 		local solid = if layout then TownPropRules.bodyOf(assetName) else nil
-		if block == nil and solid and solid.bump then
-			block = { size = solid.size, at = solid.at }
-		end
-		if block then
+		if solid and solid.bump then
 			-- (issue 2376) one invisible box players bump into, so nobody stands inside the prop
 			local blocker = Instance.new("Part")
 			blocker.Name = TownPropRules.BLOCK_NAME
@@ -146,8 +142,8 @@ local function drawProps()
 			blocker.CanTouch = false
 			blocker.CastShadow = false
 			blocker.Transparency = 1
-			blocker.Size = block.size
-			blocker.CFrame = spot * CFrame.new(block.at)
+			blocker.Size = solid.size
+			blocker.CFrame = spot * CFrame.new(solid.at)
 			blocker.Parent = model
 		end
 		model.Parent = stations
