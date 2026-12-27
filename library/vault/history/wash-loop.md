@@ -45,3 +45,4 @@ The calls are in [preferences/wash-loop.md](../preferences/wash-loop.md). This p
 | Pets walk without a jingle | 2026-12-24 | 4303 | "turn that off" |
 | An arrow points at a cat only while the quest needs one | 2026-12-24; 2026-12-25 | 4277, 4584 | "wait until on counter" / "it's pointing at a cat when my next main quest is open a playtime gift, so it makes no sense" |
 | A finished Main Quest pays by itself | 2026-12-25 | 4575 | "All the main quests were supposed to be auto-claimed when finished, especially on mobile, instead of having to manually click." |
+| A finished Main Quest pays at once | 2026-12-27 | 4722 | "the not making main quests autoclaim fast enough" |
