@@ -197,6 +197,11 @@ local function load(player: Player)
 	if player.Parent ~= Players then
 		return
 	end
+	if heldFromBefore(player) then
+		-- (issue 4764) the wait was given up with the save still held: asking for it now would only raise that error
+		player:Kick(SaveWaitRules.SORRY)
+		return
+	end
 	local profile = store:StartSessionAsync(DataService.KEY_PREFIX .. player.UserId, {
 		Cancel = cancelled,
 	})

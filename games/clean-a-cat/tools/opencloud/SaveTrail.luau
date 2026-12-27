@@ -18,8 +18,9 @@ local ServerScriptService = game:GetService("ServerScriptService")
 local DAYS = 7
 local RUN_SECONDS = 150 -- a task may run 180
 local PAUSE = 0.5 -- between two store calls: the running game shares the same allowance
-local SAMPLE = 40 -- how many other saves with expeditions are read
+local SAMPLE = 40 -- how many other saves that won or collected are read
 local COPIES = 24 -- the newest copies of one save
+local RANK: { [string]: number } = { reset = 1, ["went back"] = 2, lost = 3 } -- a save counts once, by its worst
 
 local began = os.clock()
 
@@ -81,7 +82,11 @@ local function trail(store: DataStore, key: string): { any }?
 end
 
 local function word(count: number): string
-	return if count == 0 then "none" elseif count == 1 then "one" elseif count < 5 then "a few" else "many"
+	return if count == 0
+		then "none"
+		elseif count == 1 then "one"
+		elseif count < 5 then "a few"
+		else "many"
 end
 
 local function yes(value: boolean): string
@@ -113,15 +118,21 @@ local function owner(store: DataStore, prefix: string)
 	for index, copy in copies do
 		local now = copy.facts
 		local change = if index == 1 then "first copy" else step(copies[index - 1].facts, now)
+		-- the log is public: when a copy was made says when one known person played, so only a drop shows its hour
+		local when = if change == "kept" or change == "first copy"
+			then ""
+			else ` ({os.date("!%m-%d %H", copy.at)} h UTC)`
 		print(
-			`- {os.date("!%m-%d %H:%M", copy.at)} UTC: {change}; wins {word(now.wins)}, crew out {yes(now.out)}, first trip mark {yes(now.mark)}`
+			`- copy {index}: {change}{when}; wins {word(now.wins)}, crew out {yes(now.out)}, first trip mark {yes(
+				now.mark
+			)}`
 		)
 	end
 end
 
 local function sample(store: DataStore, prefix: string)
 	local seen: { [string]: number } = { kept = 0, lost = 0, reset = 0, ["went back"] = 0 }
-	local read = 0
+	local read, nothing = 0, 0
 	local lostAt: { string } = {}
 	local ok = pcall(function()
 		local pages = store:ListKeysAsync(prefix, 50, "", true)
@@ -132,12 +143,17 @@ local function sample(store: DataStore, prefix: string)
 				end
 				task.wait(PAUSE)
 				local now = facts((store:GetAsync(key.KeyName)))
-				-- a save that never sent a crew has nothing to lose here, but one that lost it all looks the same
 				if now == nil or now.played < 1800 then
 					continue
 				end
 				local copies = trail(store, key.KeyName) or {}
-				if #copies < 2 then
+				-- a save that never won or collected had nothing to lose, so it is no proof that wins are kept
+				local had = false
+				for _, copy in copies do
+					had = had or copy.facts.wins > 0 or copy.facts.mark
+				end
+				if #copies < 2 or not had then
+					nothing += 1
 					continue
 				end
 				read += 1
@@ -145,8 +161,13 @@ local function sample(store: DataStore, prefix: string)
 				for index = 2, #copies do
 					local change = step(copies[index - 1].facts, copies[index].facts)
 					if change ~= "kept" then
-						worst = change
-						table.insert(lostAt, `{change} at {os.date("!%m-%d %H:%M", copies[index].at)} UTC`)
+						if RANK[change] > (RANK[worst] or 0) then
+							worst = change
+						end
+						table.insert(
+							lostAt,
+							`{change} ({os.date("!%m-%d %H", copies[index].at)} h UTC)`
+						)
 					end
 				end
 				seen[worst] += 1
@@ -159,15 +180,20 @@ local function sample(store: DataStore, prefix: string)
 		end
 	end)
 	print(
-		`Other saves (a small sample{if ok then "" else ", cut short: the store stopped answering"}): kept {word(seen.kept)}, lost {word(seen.lost)}, went back {word(seen["went back"])}, reset {word(seen.reset)}`
+		`Other saves (a small sample{if ok then "" else ", cut short: the store stopped answering"}): kept {word(
+			seen.kept
+		)}, lost {word(seen.lost)}, went back {word(seen["went back"])}, reset {word(seen.reset)}, nothing to lose {word(
+			nothing
+		)}`
 	)
 	for index = 1, math.min(#lostAt, 12) do
 		print(`- {lostAt[index]}`)
 	end
 end
 
-local DataService =
-	require(ServerScriptService:WaitForChild("Server"):WaitForChild("Services"):WaitForChild("DataService"))
+local DataService = require(
+	ServerScriptService:WaitForChild("Server"):WaitForChild("Services"):WaitForChild("DataService")
+)
 local store = DataStoreService:GetDataStore(DataService.STORE_NAME)
 owner(store, DataService.KEY_PREFIX)
 sample(store, DataService.KEY_PREFIX)
