@@ -24,6 +24,10 @@ Icons.IMAGES = {
 	Camera = "rbxassetid://81858835488207",
 	Perfume = "rbxassetid://110619578940495", -- the perfume step (rareSteps, issue 1721): Model-Agent's PR 1908, upload run 47706917390
 	Star = "rbxassetid://79608175953496",
+	-- (recapStars, issue 4762) the wash card's score: a big gold star with a dark edge and a shine, and the same star
+	-- empty with a grey edge (library/areas/ui/tools/recap_star.py)
+	StarBig = "rbxassetid://0",
+	StarEmpty = "rbxassetid://0",
 	Paw = "rbxassetid://107223055953057",
 	Heart = "rbxassetid://76458853696811",
 	-- (feedbackPics, issue 3889) the Send feedback choices: a worried cat, a ladybug, a light bulb (hud_icons.py;
@@ -422,6 +426,8 @@ local STAND_INS: { [string]: StandIn } = {
 	OutfitTopHat = { glyph = "🎩", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	Camera = { glyph = "📷", fill = Color3.fromHex("8FD3FE"), round = false },
 	Star = { glyph = "⭐", fill = Color3.fromHex("FFC94D"), round = true, bare = true },
+	StarBig = { glyph = "⭐", fill = Color3.fromHex("FFC94D"), round = true, bare = true },
+	StarEmpty = { glyph = "☆", fill = Color3.fromHex("EFEFEF"), round = true, bare = true },
 	Paw = { glyph = "🐾", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	PassStar = { glyph = "⭐", fill = Color3.fromHex("BFF5E6"), round = true }, -- (pawLess) until its upload lands
 	Heart = { glyph = "💗", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
