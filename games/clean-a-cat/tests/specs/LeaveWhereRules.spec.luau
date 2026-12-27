@@ -11,7 +11,11 @@ return function()
 		return { gap = gap, hotel = hotel == true, other = other == true }
 	end
 	-- Where a player who left at clock `now` reads after the looks, each { clock, look }.
-	local function left(looks: { { any } }, now: number, closing: boolean?): (string, string, number)
+	local function left(
+		looks: { { any } },
+		now: number,
+		closing: boolean?
+	): (string, string, number)
 		local stay = Rules.new()
 		for _, one in looks do
 			Rules.see(stay, one[2], one[1])
@@ -47,7 +51,9 @@ return function()
 			expect(says(out, 80)).to.equal("town far_over_1m 60")
 			-- between NEAR and FAR it stays far on the way in, and is not far on the way out
 			local middle = (TownMapRules.NEAR + TownMapRules.FAR) / 2
-			expect(says({ { 0, look(FAR) }, { 30, look(middle) } }, 70)).to.equal("town far_over_1m 70")
+			expect(says({ { 0, look(FAR) }, { 30, look(middle) } }, 70)).to.equal(
+				"town far_over_1m 70"
+			)
 			expect(says({ { 0, look(0) }, { 30, look(middle) } }, 70)).to.equal("by_own_spa home 0")
 			-- a stop at home starts the count again
 			expect(says({ { 0, look(FAR) }, { 50, look(0) }, { 60, look(FAR) } }, 70)).to.equal(

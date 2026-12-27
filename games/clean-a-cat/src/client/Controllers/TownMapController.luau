@@ -192,9 +192,7 @@ function TownMapController.Start()
 			local ok, problem = pcall(function()
 				UI.setTownCarrying(carrying()) -- does nothing unless it changed: the switch homeDoorCat can turn any time
 				-- (homeGone, issue 4763) no button any more, so nobody needs to know how far the player is
-				UI.setTownHome(
-					not LiveFlags.isOn(TownMapRules.GONE_FLAG) and usable() and away()
-				)
+				UI.setTownHome(not LiveFlags.isOn(TownMapRules.GONE_FLAG) and usable() and away())
 				return nil :: any
 			end)
 			if not ok then

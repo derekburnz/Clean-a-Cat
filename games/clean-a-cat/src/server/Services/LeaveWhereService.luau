@@ -47,8 +47,7 @@ local function look(player: Player, at: Vector3, now: number): LeaveWhereRules.L
 	local seen: LeaveWhereRules.Look = { gap = gap, hotel = false, other = false }
 	if gap <= TownMapRules.HOME_MARGIN then
 		local hotel = SpaLayout.station(HotelRules.AREA_NAME, player)
-		seen.hotel = hotel ~= nil
-			and TownMapRules.homeGap(within(`h{own}`, hotel, at, now)) <= 0
+		seen.hotel = hotel ~= nil and TownMapRules.homeGap(within(`h{own}`, hotel, at, now)) <= 0
 		return seen
 	end
 	for slot = 1, SpaLayout.PLOT_COUNT do
@@ -97,13 +96,8 @@ function LeaveWhereService.quit(player: Player)
 		return
 	end
 	local now = os.clock()
-	local value, fields = LeaveWhereRules.event(
-		visit.stay,
-		closing,
-		now,
-		now - (visit.startedAt or now),
-		visit.first
-	)
+	local value, fields =
+		LeaveWhereRules.event(visit.stay, closing, now, now - (visit.startedAt or now), visit.first)
 	Telemetry.event(player, LeaveWhereRules.EVENT, value, fields)
 end
 
