@@ -30,6 +30,7 @@ local alone: number? = nil -- the same with no button showing, for what stands b
 local heldFor: { scale: number, reach: number } = { scale = 0, reach = 0 } -- what it was worked out for
 local watched: GuiObject? = nil
 local listeners: { () -> () } = {}
+local price: Instance? = nil -- the price tag listened to
 
 -- The coin pill, watched from the first time it is there.
 local function coinPill(): GuiObject?
@@ -69,6 +70,16 @@ local function edges(f: Frame, rim: number): (number, number)
 	return left, right
 end
 
+-- The price hangs past the button's square, so the holder's size does not tell when it changes: "39 Robux" at Roblox's
+-- largest text, then held at its normal size, left the button 28 px too far from the coins (scene BoostBesideThree).
+local function followPrice(f: Frame)
+	local tag = f:FindFirstChild("Caption", true)
+	if tag and tag ~= price and tag:IsA("TextLabel") then
+		price = tag
+		tag:GetPropertyChangedSignal("AbsoluteSize"):Connect(BoostSpot.place)
+	end
+end
+
 function BoostSpot.place()
 	local r, f, s = root, frame, frameScale
 	if r == nil or f == nil or s == nil then
@@ -82,6 +93,7 @@ function BoostSpot.place()
 	if pill == nil or not show then
 		return
 	end
+	followPrice(f)
 	local scale = s.Scale
 	local pillRight, width = pillReach(pill, scale)
 	-- the friend chip, where a switch still puts it beside the pill
