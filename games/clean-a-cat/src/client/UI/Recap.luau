@@ -693,13 +693,14 @@ local function drawRows(
 	local pair: Frame? = nil
 	-- (groupAsk, issue 4507) the boost is "2x coins" on the group tile, so its row says the same
 	local GroupAskRules = require(Shared:WaitForChild("GroupAskRules"))
-	local rows: { RecapStarsRules.Row } = RecapRules.rows(
+	local plainRows = RecapRules.rows(
 		recap,
 		if LiveFlags.isOn(GroupAskRules.FLAG) then GroupAskRules.BOOST_LINE else nil
-	) :: { any }
-	if joined then
-		rows = RecapStarsRules.rows(rows) -- (recapStars) the small bonuses in one row
-	end
+	)
+	-- (recapStars) the small bonuses in one row
+	local rows: { RecapStarsRules.Row } = if joined
+		then RecapStarsRules.rows(plainRows)
+		else plainRows :: { any }
 	-- (recapTidy) a paired row is half as wide: less padding and a closer picture leave the words more room
 	local sidePad = if tidy and paired then 10 else 14
 	local iconGap = if tidy and paired then 8 else 10
@@ -1601,7 +1602,8 @@ local function redraw()
 	end
 	if big then
 		-- the badge's star says nothing the big ones do not, so the title has the band's middle to itself
-		local want = RecapStarsRules.SIZE[if not short then "full" elseif tiny then "tiny" else "short"]
+		local sizes = RecapStarsRules.SIZE
+		local want = if not short then sizes.full elseif tiny then sizes.tiny else sizes.short
 		s.star = RecapStarsRules.side(want, s.width - 2 * s.pad - s.who - BODY_GAP)
 		s.total += RecapStarsRules.TOTAL_MORE
 	end

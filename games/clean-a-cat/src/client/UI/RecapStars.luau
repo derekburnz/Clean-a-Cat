@@ -56,13 +56,13 @@ local function set(holder: Frame, index: number, scale: number)
 	local box = holder:FindFirstChild(`Star{index}`)
 	local gold = if box then box:FindFirstChild("Gold") else nil
 	local empty = if box then box:FindFirstChild("Empty") else nil
-	local size = if gold then gold:FindFirstChildOfClass("UIScale") else nil
-	if gold and gold:IsA("GuiObject") and size then
-		size.Scale = math.max(scale, 0.01)
-		gold.Visible = scale > 0
+	local size = if gold then gold:FindFirstChildOfClass("UIScale") :: UIScale? else nil
+	if gold and size then
+		size.Scale = math.max(scale, 0.01);
+		(gold :: GuiObject).Visible = scale > 0
 	end
-	if empty and empty:IsA("GuiObject") then
-		empty.Visible = scale < 1
+	if empty then
+		(empty :: GuiObject).Visible = scale < 1
 	end
 end
 
@@ -139,7 +139,7 @@ local function makeBits(holder: Frame): { Bit }
 		local image = Icons.draw(RecapStars.GOLD, box)
 		table.insert(bits, {
 			box = box,
-			image = if image:IsA("ImageLabel") then image else nil,
+			image = if image:IsA("ImageLabel") then image :: ImageLabel else nil,
 			angle = (index - 1) / count * 2 * math.pi,
 			far = if index % 2 == 0 then 1.4 else 1,
 			spin = if index % 2 == 0 then 160 else -160,
