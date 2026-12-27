@@ -333,6 +333,10 @@ Every day gives something the player can feel in the next few minutes, the card 
 
 Server: Gameplay-Engineer (the Star crate kind, the Lucky Hour boost, the week count in the save). Card: Design-Agent.
 
+### With the switch `dailyRich` (issue 4739; Derek 2026-12-27: "promise a really good reward for day 2 and update loot table no need to be stingy")
+
+The list in play since: day 1 a Royal Crate, 2 a sure Epic pet (Dragon), 3 two Royal Crates, 4 two Star Crates, 5 three Royal Crates, 6 three Star Crates, 7 a sure Legendary pet (King) and 2,000 coins × week. The worth of each day and why: `features/checkin-best.md`.
+
 ## 13. Notifications (the tip jar is gone)
 
 The tip jar was removed on Derek's word (2026-12-08, issue 2311): `jar.rate` (30 coins an hour per hired worker while away) and `jar.cap` (8 hours) no longer apply. Coins a save still held in its jar are paid once on its next load (`JarRules.leftover`, with a full jar's bonus as a tap paid it).

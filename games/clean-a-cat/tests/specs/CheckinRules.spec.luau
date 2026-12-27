@@ -258,4 +258,78 @@ return function()
 			expect(CheckinRules.rewards(false, true, true)[day :: number].short).to.equal("3 Bombs")
 		end)
 	end)
+
+	describe("CheckinRules dailyRich (issue 4739)", function()
+		local CrateRules = require(game:GetService("ReplicatedStorage").Shared.CrateRules)
+		local list = CheckinRules.rewards(false, true, true, true)
+
+		it("takes the list's place only when asked, with checkinBest on", function()
+			expect(#list).to.equal(CheckinRules.DAYS)
+			expect(list).to.equal(CheckinRules.RICH_REWARDS)
+			expect(CheckinRules.rewards(true, true, false, true)).to.equal(list)
+			expect(CheckinRules.rewards(false, true, true, false)).to.equal(
+				CheckinRules.NO_SKIP_REWARDS
+			)
+			expect(CheckinRules.rewards(false, true, true)).to.equal(CheckinRules.NO_SKIP_REWARDS) -- the switch is off
+			expect(CheckinRules.rewards(true, false, true, true)).to.equal(CheckinRules.PLUS_REWARDS)
+		end)
+
+		it("gives a sure Epic pet on day 2 and a sure Legendary on day 7", function()
+			expect(CrateRules.rarityOf(list[2].pet :: string)).to.equal("Epic")
+			expect(CrateRules.rarityOf(list[7].pet :: string)).to.equal("Legendary")
+			-- pets off: something is still paid
+			expect((list[2].worth :: number) > 0).to.equal(true)
+			expect((list[7].worth :: number) > (list[2].worth :: number)).to.equal(true)
+			for _, reward in list do
+				expect(reward.credit).to.equal(nil) -- no build skips (issue 3288)
+				expect(reward.bow).to.equal(nil)
+			end
+		end)
+
+		it("is never worth less than the day before, from day 2 on", function()
+			-- a pet is worth how many times rarer than a Common its rarity is in the Bubble Crate
+			local chances = CrateRules.TYPE_CHANCES.normal
+			local function worth(rarity: string): number
+				return chances.Common / chances[rarity]
+			end
+			local before = 0
+			for day, reward in list do
+				local value = 0
+				if reward.pet then
+					value = worth(CrateRules.rarityOf(reward.pet) :: string)
+				elseif reward.crate then
+					for _, entry in CrateRules.odds(reward.crate, true, true) do
+						value += entry.percent / 100 * worth(entry.rarity) * (reward.crates or 1)
+					end
+				end
+				if value < before then
+					error(`day {day} is worth {value}, the day before {before}`)
+				end
+				before = value
+			end
+			expect(before).to.equal(14) -- day 7, the best of all
+		end)
+
+		it("says each gift in words, the coins with the week count", function()
+			local function royal(flag: string): boolean
+				return flag == "crateTypes" or flag == "crateKinds" or flag == "trueWords"
+			end
+			local said = {}
+			for _, reward in list do
+				table.insert(said, CheckinRules.textFor(reward, 1.5, royal))
+			end
+			expect(table.concat(said, ", ")).to.equal(
+				"Royal Crate, Epic Dragon pet, 2 Royal Crates, 2 Star Crates, 3 Royal Crates, 3 Star Crates, "
+					.. "Legendary King pet + 3000 coins"
+			)
+		end)
+
+		it("goes on at its day for a card begun on the older list", function()
+			local card: CheckinRules.CheckIn = { days = 4, lastDay = 10, weeks = 1 }
+			expect(CheckinRules.ready(card, 10, 9999)).to.equal(nil) -- today's is taken: not paid again
+			local day = CheckinRules.claim(card, 11, 9999, false, true)
+			expect(day).to.equal(5)
+			expect(card.weeks).to.equal(1)
+		end)
+	end)
 end

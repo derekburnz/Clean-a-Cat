@@ -253,6 +253,39 @@ return function()
 		end)
 	end)
 
+	describe("dailyRich (issue 4739)", function()
+		local CheckinRules = require(game:GetService("ReplicatedStorage").Shared.CheckinRules)
+		local Icons = require(
+			game:GetService("StarterPlayer").StarterPlayerScripts.Client.UI.HUD.Icons
+		)
+		local list = CheckinRules.RICH_REWARDS
+
+		it("shows a pet day as the pet itself, with a picture that is there", function()
+			expect(CheckinViewRules.icon(list[2])).to.equal("PetWhole_Dragon")
+			expect(CheckinViewRules.icon(list[7])).to.equal("PetWhole_King")
+			for _, reward in list do
+				if reward.pet then
+					expect((Icons.IMAGES[CheckinViewRules.icon(reward)] or "") ~= "").to.equal(true)
+				end
+			end
+		end)
+
+		it("says a pet day in a few words, day 7 with its coins", function()
+			expect(CheckinViewRules.name(list[2], 1)).to.equal("Epic pet")
+			expect(CheckinViewRules.what(list[2], 1)).to.equal("Epic pet")
+			expect(CheckinViewRules.does(list[2], 1)).to.equal("A sure Epic pet: Dragon")
+			expect(CheckinViewRules.doesShort(list[2], 1)).to.equal("Dragon")
+			expect(CheckinViewRules.count(list[2])).to.equal(nil)
+			expect(CheckinViewRules.name(list[7], 1)).to.equal("Legendary")
+			expect(CheckinViewRules.what(list[7], 1.5)).to.equal("Legendary +3000")
+			expect(CheckinViewRules.does(list[7], 1)).to.equal("Legendary King pet +2000 coins")
+			expect(CheckinViewRules.doesShort(list[7], 2.5)).to.equal("King +5000")
+			expect(CheckinViewRules.tileName("2 Star Crates")).to.equal("2 Star")
+			expect(CheckinViewRules.doesTiny("King +2000")).to.equal("+2000")
+			expect(CheckinViewRules.doesTiny("Dragon")).to.equal("Dragon")
+		end)
+	end)
+
 	describe("CheckinViewRules.fillRows", function()
 		it("keeps one row while it needs no more height", function()
 			local rows, w, h = CheckinViewRules.fillRows(1208, 268, 10, 90, 5)
