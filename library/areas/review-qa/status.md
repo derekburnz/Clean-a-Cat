@@ -1,4 +1,4 @@
-# Review-QA status (2026-12-27 23:40 UTC, 6:40 PM ET)
+# Review-QA status (2026-12-27 23:52 UTC, 6:52 PM ET)
 
 The lasting thread keeps only this file current, overwritten each time, never a diary. A fresh thread reads it after `CONTEXT.md` and picks up from it. Git history keeps older states.
 
@@ -6,7 +6,7 @@ The lasting thread keeps only this file current, overwritten each time, never a 
 - **Live is version 124 on f9578ae8** since 2026-12-26, 8:18 AM ET, no restart. Dev is on 71788d98, main's tip. Issue 4662 holds the steps of the next live push.
 - **The full check was red on main's tip** (issue 4718). Its fix, PR 4778, is merged: the next live push waits for a full pass on a commit that has it.
 - Merged on 2026-12-27, their looks on dev still owed: PRs 4777 (`tripOnce`), 4776 (`homeGone`, `leaveWhere`), 4781 (advent calendar out), 4779 (`brushHold`).
-- Passed and waiting for their turn: PRs 4786 (`coinsBare`), 4773 (`supporterAmounts`), 4768 (`mainQuestNow`), 4784 (`buildInstant`), 4782 (`dailyRich`), 4775 (`boxWalkOpen`, `secondTake`, `giftLead`), 4770 (quick rejoin, `save-trail`). Several touch the same lines of `docs/decisions.md` and `playcheck.mjs`, so each merges main after the one before it.
+- Passed and waiting for their turn: PRs 4786 (`coinsBare`), 4773 (`supporterAmounts`), 4768 (`mainQuestNow`), 4784 (`buildInstant`), 4782 (`dailyRich`), 4775 (`boxWalkOpen`, `secondTake`, `giftLead`), 4770 (quick rejoin, `save-trail`), 4788 (`recapStars`). PR 4785 (`groupGift`) has one small fix to make. Several touch the same lines of `docs/decisions.md` and `playcheck.mjs`, so each merges main after the one before it.
 - On in dev and not in live: `clawParts`, `stashBack` and `clawNails` (off in both) are suspects for the phone crash (issue 4598); `firstSure` waits on its condition below and `soundTidy` until someone has listened on dev; `hireSpot` and `textFloorTrue` need the next push; `tripTeach` was turned off in live on 2026-12-27 until issue 4719's fix is there.
 - Looks still owed on dev or live: `firstTakeBig` with a fresh save, `trueBrown`, `questQuiet`, `headRuler`, `passPitch`, `shopRoomy`, `offerBeside`, `hireSpot`, `textFloorTrue`.
 - The large text loop fix (PR 4668, issue 4659) can only be proven in live's error read.
