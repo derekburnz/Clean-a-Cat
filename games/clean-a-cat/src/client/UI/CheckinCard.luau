@@ -812,9 +812,7 @@ function CheckinCard.build(root: Instance): Frame
 	ReplicatedStorage
 		:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. CheckinViewRules.SHOW_FLAG)
 		:Connect(redraw)
-	for _, key in
-		{ CheckinViewRules.BIG_FLAG, CheckinRules.NO_SKIP_FLAG, CheckinRules.RICH_FLAG }
-	do
+	for _, key in { CheckinViewRules.BIG_FLAG, CheckinRules.NO_SKIP_FLAG, CheckinRules.RICH_FLAG } do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. key)
 			:Connect(redraw)
 	end

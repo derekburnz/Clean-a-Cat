@@ -255,9 +255,8 @@ return function()
 
 	describe("dailyRich (issue 4739)", function()
 		local CheckinRules = require(game:GetService("ReplicatedStorage").Shared.CheckinRules)
-		local Icons = require(
-			game:GetService("StarterPlayer").StarterPlayerScripts.Client.UI.HUD.Icons
-		)
+		local Icons =
+			require(game:GetService("StarterPlayer").StarterPlayerScripts.Client.UI.HUD.Icons)
 		local list = CheckinRules.RICH_REWARDS
 
 		it("shows a pet day as the pet itself, with a picture that is there", function()

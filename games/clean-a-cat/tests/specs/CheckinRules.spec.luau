@@ -271,7 +271,9 @@ return function()
 				CheckinRules.NO_SKIP_REWARDS
 			)
 			expect(CheckinRules.rewards(false, true, true)).to.equal(CheckinRules.NO_SKIP_REWARDS) -- the switch is off
-			expect(CheckinRules.rewards(true, false, true, true)).to.equal(CheckinRules.PLUS_REWARDS)
+			expect(CheckinRules.rewards(true, false, true, true)).to.equal(
+				CheckinRules.PLUS_REWARDS
+			)
 		end)
 
 		it("gives a sure Epic pet on day 2 and a sure Legendary on day 7", function()
