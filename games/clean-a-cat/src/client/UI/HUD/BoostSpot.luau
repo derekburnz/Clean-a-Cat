@@ -10,9 +10,9 @@
 --   BoostSpot.box()                    left, top, right and bottom of the drawn button in real px while it shows, or nil
 local Workspace = game:GetService("Workspace")
 
-local BoostBesideRules = require(
-	game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("BoostBesideRules")
-)
+local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
+local BoostBesideRules = require(Shared:WaitForChild("BoostBesideRules"))
+local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 
 local TextRoom = require(script.Parent.Parent:WaitForChild("TextRoom"))
 
@@ -30,6 +30,7 @@ local alone: number? = nil -- the same with no button showing, for what stands b
 local heldFor: { scale: number, reach: number } = { scale = 0, reach = 0 } -- what it was worked out for
 local watched: GuiObject? = nil
 local listeners: { () -> () } = {}
+local price: Instance? = nil -- the price tag listened to
 
 -- The coin pill, watched from the first time it is there.
 local function coinPill(): GuiObject?
@@ -49,12 +50,12 @@ local function coinPill(): GuiObject?
 end
 
 -- The pill's right edge, which never moves, and its drawn width at rest: it bumps about its right end as coins land (its
--- own scale), so what stands beside it stays still.
+-- own scale), so what stands beside it stays still. With coinsBare (issue 4756) there is no rim: the coin is its left end.
 local function pillReach(pill: GuiObject, scale: number): (number, number)
 	local pillScale = pill:FindFirstChildOfClass("UIScale") :: UIScale?
 	local bump = if pillScale and scale > 0 then math.max(pillScale.Scale / scale, 0.01) else 1
 	return pill.AbsolutePosition.X + pill.AbsoluteSize.X,
-		pill.AbsoluteSize.X / bump + PILL_RIM * scale
+		pill.AbsoluteSize.X / bump + (if LiveFlags.isOn("coinsBare") then 0 else PILL_RIM * scale)
 end
 
 -- The drawn button's left and right edges: its square, or its price tag where that is wider.
@@ -67,6 +68,16 @@ local function edges(f: Frame, rim: number): (number, number)
 		end
 	end
 	return left, right
+end
+
+-- The price hangs past the button's square, so the holder's size does not tell when it changes: "39 Robux" at Roblox's
+-- largest text, then held at its normal size, left the button 28 px too far from the coins (scene BoostBesideThree).
+local function followPrice(f: Frame)
+	local tag = f:FindFirstChild("Caption", true)
+	if tag and tag ~= price and tag:IsA("TextLabel") then
+		price = tag
+		tag:GetPropertyChangedSignal("AbsoluteSize"):Connect(BoostSpot.place)
+	end
 end
 
 function BoostSpot.place()
@@ -82,6 +93,7 @@ function BoostSpot.place()
 	if pill == nil or not show then
 		return
 	end
+	followPrice(f)
 	local scale = s.Scale
 	local pillRight, width = pillReach(pill, scale)
 	-- the friend chip, where a switch still puts it beside the pill
