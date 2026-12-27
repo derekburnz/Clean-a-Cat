@@ -1911,7 +1911,11 @@ local function rubAt(v: Visit, cat: Cat, point: Vector3, travel: number, hit: In
 		LiveFlags.isOn(ScrubRules.GRIT_FLAG), -- (scrubGrit, issue 2600) mud takes real scrubbing
 		radius,
 		fair -- (scrubFair, issue 3145) every honest rub counts, never one swipe a patch
-	) / (PerkRules.hand(Players.LocalPlayer:GetAttribute(PerkRules.SPEED_ATTRIBUTE)) * ScrubController.dayHand())
+	)
+		/ (
+			PerkRules.hand(Players.LocalPlayer:GetAttribute(PerkRules.SPEED_ATTRIBUTE))
+			* ScrubController.dayHand()
+		)
 	-- (scrubReach, issue 1606) paw mud at the water line is also reached from the leg just over the water
 	local reach = LiveFlags.isOn(ScrubRules.REACH_FLAG)
 	local baseY = cat.model:GetPivot().Position.Y
