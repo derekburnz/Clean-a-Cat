@@ -307,9 +307,9 @@ Replaces 11c's list once `questTen` is on. The words, the minutes, the coin chec
 
 | key | value | why | changed |
 |---|---|---|---|
-| `quest.ten.pay` | Wash 2 cats 25, Hire Jo 60, Use Bubble Shampoo 50, Build a Second Tub 30, Claim a Daily gift 50, Open a crate 50, Give Jo a pet 60, Reach Spa Level 2 200, Get a Market gift 100, Open the Cat Hotel 200 (825 in all) | From quest 2 to quest 9 a player is never short of coins, even with no wash; no quest pays less than before | 2026-12-27 |
+| `quest.ten.pay` | Wash 2 cats 25, Hire Jo 60, Use Bubble Shampoo 50, Build a Second Tub 30, Claim a Daily gift 50, Open a crate 50, Give Jo a pet 60, Get a Market gift 100, Reach Spa Level 2 200, Open the Cat Hotel 200 (825 in all) | From quest 2 to quest 9 a player is never short of coins, even with no wash; no quest pays less than before | 2026-12-27 |
 | `quest.ten.end` | one Royal Crate with the last quest's pay | A spare pet for the first expedition from the new hotel | 2026-12-27 |
-| `build.SpaTier2` with `spaEarly` (issue 4765) | 250 coins, needs the Second Tub only (was 2,500 and also the Wood Counter and Waiting Chairs) | The one big unlock of the first session, at about minute 5 instead of 30 to 60 (issue 4707) | 2026-12-27 |
+| `build.SpaTier2` with `spaEarly` (issue 4765) | 250 coins, needs the Second Tub only (was 2,500 and also the Wood Counter and Waiting Chairs) | The one big unlock of the first session, at about 5:30 instead of minute 30 to 60 (issue 4707) | 2026-12-27 |
 | `hotel.unlock` with `spaEarly` (issue 4765) | 400 coins (was 1,500) | The last quest is about 3 washes away, not about 30 | 2026-12-27 |
 
 ## 12. Check in card
