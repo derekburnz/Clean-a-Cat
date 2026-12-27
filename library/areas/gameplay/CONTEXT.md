@@ -74,6 +74,8 @@ Do NOT load: other areas' folders, `docs/growth/`, studio reports.
   - give `DataService.get` a `SaveSchema.template` save
   - swap `NetService.on` to keep the handlers and call `RequestCat` yourself, because the shim's remotes do nothing
   - wrap `SpaService.takeForWorker` to measure.
+- **To test the wash by hand, run the real ScrubController in a gate scene** (`tools/cloudcheck/uigate-scenes/BrushHold.luau`, issue 4728): it fires presses at UserInputService on a real cat model.
+  - Run the body in its own thread and fail when it did not finish: a scene that waits for ever reads as a pass.
 - **Town ring plots are turned** (slots 2 to 6 face the fountain, issue 2844). Work out walks, aisles and offsets in the plot's frame (`SpaLayout.slotPose`, `HelperFetchRules.toPlot`/`routeOn`) and turn back, never in world X and Z.
 
 ## Files here
