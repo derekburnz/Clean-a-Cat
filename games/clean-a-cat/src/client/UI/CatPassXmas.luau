@@ -37,6 +37,8 @@ local BIG_SLACK = 1.2
 local BIG_ROOM = 8 + 8 -- design px: the label's inset in the box and the ink outline's room past the letters
 local BIG_MAX_MORE = 48 -- design px the box may grow past its own width, so the scene keeps its picture
 
+local BADGE_WORD = 0.162 -- "Level" in the round badge, as a share of the scene's height: its outline keeps inside the rim
+
 local BAND_TOP, BAND_BOTTOM = Color3.fromHex("2B3C8F"), Color3.fromHex("5468C9")
 local PANEL = Color3.fromHex("B8323A")
 local SKY_TOP, SKY_BOTTOM = Color3.fromHex("1F2A66"), Color3.fromHex("6C82D6")
@@ -227,6 +229,13 @@ local function buildBadge(scene: Frame): (Frame, TextLabel, TextLabel)
 	word.Position = UDim2.fromScale(0.5, 0.15)
 	word.ZIndex = 3
 	word.Text = "Level"
+	-- (issue 4718) no text floor here: the floor is in screen px, so in a window drawn smaller than the screen's scale (a
+	-- laptop, an iPad mini) it held the word at its size while the badge shrank, and "Level" crossed the rim. `apply` sizes
+	-- it to the badge instead, as large as the floor drew it in a badge at full size
+	local floor = word:FindFirstChildOfClass("UITextSizeConstraint")
+	if floor then
+		floor.MinTextSize = 1
+	end
 	local number = Kit.outlined("Number", badge)
 	number.AnchorPoint = Vector2.new(0.5, 0.5)
 	number.Position = UDim2.fromScale(0.5, 0.6)
@@ -437,7 +446,8 @@ function CatPassXmas.apply(parts: Parts, on: boolean, look: Look)
 	-- (bigTextRows, issue 4459) Roblox's bigger text grew the number over "Level" in the round badge, which does not
 	-- grow: both draw at the size they have for everyone else
 	local kept = LiveFlags.isOn("bigTextRows")
-	parts.badgeWord.TextSize = if kept then Kit.keepText(look.badgeWord) else look.badgeWord
+	local word = math.min(look.badgeWord, look.scene * BADGE_WORD)
+	parts.badgeWord.TextSize = if kept then Kit.keepText(word) else word
 	parts.badgeNum.TextSize = if kept then Kit.keepText(look.badgeNum) else look.badgeNum
 	parts.badgeNum.Text = tostring(look.level)
 	parts.days.Text = look.days
