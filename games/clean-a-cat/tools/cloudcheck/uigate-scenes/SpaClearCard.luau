@@ -13,6 +13,8 @@ local function town(goal)
 	for _, name in { "townRing", "townMap", "homeFar", "teleportSpa", "sudsBubble", "spaClearCard" } do
 		h.flag(name, true)
 	end
+	-- (homeGone, issue 4763) gone in dev's switch state; these scenes are the button as it was
+	game:GetService("ReplicatedStorage"):SetAttribute("LiveFlag_homeGone", false)
 	h.allButtons(true)
 	local player = game:GetService("Players").LocalPlayer
 	player:SetAttribute("TutorialDone", true)

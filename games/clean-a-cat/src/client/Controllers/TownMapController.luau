@@ -2,7 +2,7 @@
 -- TownMapController: the town map card and the Home button (TownMapRules, switch townMap with the ring placed, issue
 -- 2047). It keeps the card's six roofs (who has each spa), dims Go and Home while a cat is carried, shows Home while
 -- the player is outside their own plot (with homeFar, issue 3767: only once TownMapRules.FAR out, until back inside
--- NEAR), and sends TownTravel(spot) when Go or Home is pressed; the server checks the trip and moves the character.
+-- NEAR; with homeGone, issue 4763, never), and sends TownTravel(spot) when Go or Home is pressed; the server checks the trip and moves the character.
 -- Nothing opens by itself, and nothing shows before the tutorial ends (OutdoorWalkRules.ATTRIBUTE).
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -191,7 +191,10 @@ function TownMapController.Start()
 			-- (issue 4005) an error here must not end the looks: the button would stay up over every menu
 			local ok, problem = pcall(function()
 				UI.setTownCarrying(carrying()) -- does nothing unless it changed: the switch homeDoorCat can turn any time
-				UI.setTownHome(usable() and away())
+				-- (homeGone, issue 4763) no button any more, so nobody needs to know how far the player is
+				UI.setTownHome(
+					not LiveFlags.isOn(TownMapRules.GONE_FLAG) and usable() and away()
+				)
 				return nil :: any
 			end)
 			if not ok then
