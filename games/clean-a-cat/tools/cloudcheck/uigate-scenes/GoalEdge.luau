@@ -36,6 +36,12 @@ local function rimOf(frame)
 	return rim.Thickness * scale
 end
 
+-- where the coins end: the pill's rim, or with coinsBare (issue 4756) the outline of the number
+local function coinsRight(coins)
+	local last = if rimOf(coins) > 0 then coins else coins:FindFirstChild("Amount")
+	return last.AbsolutePosition.X + last.AbsoluteSize.X + rimOf(last)
+end
+
 local function show(on)
 	h.allButtons(true)
 	for _, name in
@@ -91,7 +97,7 @@ return {
 				if not card or not card.Parent.Visible then
 					error("goalEdge: no goal card")
 				end
-				local pillRight = coins.AbsolutePosition.X + coins.AbsoluteSize.X + rimOf(coins)
+				local pillRight = coinsRight(coins)
 				local cardRight = card.AbsolutePosition.X + card.AbsoluteSize.X + rimOf(card)
 				if math.abs(pillRight - cardRight) > 2 then
 					error(
