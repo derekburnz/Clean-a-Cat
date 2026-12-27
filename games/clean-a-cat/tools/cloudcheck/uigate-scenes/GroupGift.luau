@@ -6,6 +6,8 @@
 --   GroupGift          the FREE gift, with the widest count of coins
 --   GroupGiftCard      its card: three crates, 10 minutes of 2x coins and 150 coins
 --   GroupGiftNotYet    the card after a join prompt closed with no join
+--   GroupGiftTwoTaps   Claim tapped twice with the real controllers: one join prompt, and once it closes with no join the
+--                      card says so (the second tap left it on "Checking..."); a tap after that opens the prompt again
 --   GroupGiftNoBoost   the card with no 2x coins to give (the check in card is off): two rewards
 --   BoostClock         the 2x coins time left under the coins, the goal card under it
 --   BoostClockOff      the same with the switch off: no clock
@@ -137,6 +139,81 @@ local function card(note)
 	end
 end
 
+-- The real Claim: GroupAskController and GiftController, with Roblox's join prompt open for `PROMPT` seconds, then
+-- closed with no join.
+local PROMPT = 1.5
+local wired = false
+
+-- The controllers wait for their remotes, which only a server makes. They go with the scene.
+local made = {}
+local function remotes(names)
+	local storage = game:GetService("ReplicatedStorage")
+	local folderName = shared("Remotes").FolderName
+	local folder = storage:FindFirstChild(folderName)
+	if folder == nil then
+		folder = Instance.new("Folder")
+		folder.Name = folderName
+		folder.Parent = storage
+		table.insert(made, folder)
+	end
+	for _, name in names do
+		if folder:FindFirstChild(name) == nil then
+			local remote = Instance.new("RemoteEvent")
+			remote.Name = name
+			remote.Parent = folder
+			table.insert(made, remote)
+		end
+	end
+end
+
+local function twoTaps()
+	card(nil)
+	local prompts = 0
+	h.UIShim.classMethods.PromptJoinAsync = {
+		owners = { "GroupService" },
+		fn = function()
+			prompts += 1
+			task.wait(PROMPT)
+			return Enum.GroupMembershipStatus.None
+		end,
+	}
+	remotes({ shared("GroupAskRules").REMOTE, shared("GiftRules").VERIFY_REMOTE })
+	if not wired then
+		wired = true
+		local CONTROLLERS = "StarterPlayer.StarterPlayerScripts.Client.Controllers."
+		local Ask = h.UIShim.require(CONTROLLERS .. "GroupAskController")
+		Ask.Init({ GiftController = h.UIShim.require(CONTROLLERS .. "GiftController") })
+		Ask.Start()
+	end
+	card(nil) -- the controller took the offer down: this stand-in player is not due one
+	local GroupGiftRules = shared("GroupGiftRules")
+	local layer = piece("Root"):FindFirstChild(GroupGiftRules.WINDOW)
+	local function tap()
+		h.UIShim.fire(h.UIShim.eventOf(layer:FindFirstChild("Claim", true), "Activated"))
+	end
+	local function expect(note, count, when)
+		local seen = false
+		for _, label in layer:GetDescendants() do
+			seen = seen or label:IsA("TextLabel") and label.Text == GroupGiftRules.NOTES[note]
+		end
+		if not seen or prompts ~= count then
+			error(`groupGift: {when}, "{note}" shows: {seen}, prompts opened: {prompts} of {count}`)
+		end
+	end
+	tap()
+	h.UIShim.advance(0.2)
+	tap()
+	h.UIShim.advance(0.2)
+	expect("checking", 1, "after two taps")
+	h.UIShim.advance(PROMPT + 0.3)
+	expect("notYet", 1, "after the prompt closed")
+	tap()
+	h.UIShim.advance(0.2)
+	expect("checking", 2, "after a tap once it closed")
+	h.UIShim.advance(PROMPT + 0.3)
+	expect("notYet", 2, "after the second prompt closed")
+end
+
 local function clock(on)
 	setUp()
 	h.UI.setGroupTile(nil)
@@ -188,6 +265,10 @@ return {
 			end,
 		},
 		{
+			"GroupGiftTwoTaps",
+			twoTaps,
+		},
+		{
 			"GroupGiftNoBoost",
 			function()
 				h.UI.closeAll()
@@ -216,6 +297,11 @@ return {
 		},
 	},
 	close = function()
+		for _, thing in made do
+			thing:Destroy()
+		end
+		table.clear(made)
+		h.UIShim.classMethods.PromptJoinAsync = nil
 		h.UI.setGroupTile(nil)
 		h.UI.setCoinBoost(nil)
 		h.UI.groupGiftNote(nil)

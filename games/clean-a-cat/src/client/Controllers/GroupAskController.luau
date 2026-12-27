@@ -66,8 +66,12 @@ local function join(closed: ((asked: boolean) -> ())?)
 	gift.joinThenVerify(true, closed)
 end
 
--- (groupGift) The card's Claim: Roblox's prompt, then the server's own look at the group, answered on the card.
+-- (groupGift) The card's Claim: Roblox's prompt, then the server's own look at the group, answered on the card. A tap
+-- while the prompt is on its way does nothing: it opens no second one, so nothing would answer it.
 local function claim()
+	if not gift.canJoin() then
+		return
+	end
 	claims += 1
 	local mine = claims
 	UI.groupGiftNote("checking")
