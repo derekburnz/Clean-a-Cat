@@ -168,6 +168,15 @@ local function sendTotal(player: Player, record: SupporterRules.Record)
 	end
 end
 
+-- (supporterAmounts) Keeps a player off this server's board for as long as they are here, or lets them back on it.
+local function keepHidden(player: Player, hidden: boolean)
+	if hidden then
+		hides[player.UserId] = math.huge
+	else
+		hides[player.UserId] = nil
+	end
+end
+
 local publish: () -> ()
 
 function SupporterService.count(player: Player, save: SaveSchema.Save, robux: unknown)
@@ -412,7 +421,7 @@ local function onLoaded(player: Player, save: SaveSchema.Save)
 		state.dirty = true -- the store follows the save, also after a write an old visit lost
 	end
 	if amountsOn() then
-		hides[player.UserId] = if record.hidden then math.huge else nil
+		keepHidden(player, record.hidden)
 		sendTotal(player, record)
 		publish() -- their row and their own place at once, not at the next read
 	end
@@ -439,7 +448,7 @@ local function onHide(player: Player, raw: unknown)
 	state.dirty = true
 	state.urgent = true
 	if amountsOn() then
-		hides[player.UserId] = if hidden then math.huge else nil
+		keepHidden(player, hidden)
 	end
 	publish() -- off (or back on) this server's board at once
 end
@@ -531,9 +540,7 @@ function SupporterService.Start()
 				-- (supporterAmounts) flipped while players are in: their totals and hides, and the rows with or without
 				wasAmounts = not wasAmounts
 				for player, state in states do
-					hides[player.UserId] = if wasAmounts and state.record.hidden
-						then math.huge
-						else nil
+					keepHidden(player, wasAmounts and state.record.hidden)
 					sendTotal(player, state.record)
 				end
 				publish()
