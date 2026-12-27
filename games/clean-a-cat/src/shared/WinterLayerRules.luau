@@ -6,8 +6,8 @@
 -- Stalls: each prop TownMapService places (TownPropRules) whose asset has a model named <asset>Winter in
 -- ReplicatedStorage.Assets gets a copy of it on the prop's pivot, in the town's StationsWinter folder (not inside the
 -- prop, so nothing that reads a prop's parts or screens finds snow). A swapped prop gets its swap's layer
--- (CleanACat_Prop_LeaderboardsWide wears CleanACat_Prop_LeaderboardsWideWinter). The Event Booth and the Advent Board
--- are Christmas pieces already and have none.
+-- (CleanACat_Prop_LeaderboardsWide wears CleanACat_Prop_LeaderboardsWideWinter). The Event Booth
+-- is a Christmas piece already and has none.
 -- Spa fronts: CleanACat_Area_SpaFrontWinter at each of the six plot pivots, owned or closed, in Workspace.SpaPlots'
 -- SpaFrontsWinter folder. Its show pieces (..._Show_Tier<n>_..., the tier 2 awning snow) follow the plot's own show
 -- pieces (SpaTierRules.showTiers and pieceShown, as SpaShowService does), and stand on no closed spa.

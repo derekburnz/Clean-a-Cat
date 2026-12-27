@@ -13,6 +13,8 @@ return {
 				h.flag("townRing", true)
 				h.flag("townMap", true)
 				h.flag("homeFar", true)
+				-- (homeGone, issue 4763) gone in dev's switch state; this scene is the button as it was
+				game:GetService("ReplicatedStorage"):SetAttribute("LiveFlag_homeGone", false)
 				h.allButtons(true)
 				game:GetService("Players").LocalPlayer:SetAttribute("TutorialDone", true)
 				h.UI.setTownHome(true)

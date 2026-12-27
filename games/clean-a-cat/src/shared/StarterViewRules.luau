@@ -315,14 +315,18 @@ function StarterViewRules.ghost(usual: number): number
 end
 
 -- Whether the ad goes beside the quest tracker: only with the switch on, with the tracker showing (`reserved` > 0
--- design px), and when less than `least` of the ad would fit under it (`fit`, 1 is all of it).
+-- design px), and when less than `least` of the ad would fit under it (`fit`, 1 is all of it). An ad that is beside it
+-- already (`was`) stays there until BACK_ROOM times that much fits: its words do not shrink with it, so a small ad
+-- measures a little taller than a large one, and at the edge it jumped between the two places on every frame (issue 4718).
+local BACK_ROOM = 1.2
 function StarterViewRules.beside(
 	fit: number,
 	least: number,
 	reserved: number,
-	stay: boolean
+	stay: boolean,
+	was: boolean?
 ): boolean
-	return stay and reserved > 0 and fit < least
+	return stay and reserved > 0 and fit < (if was then least * BACK_ROOM else least)
 end
 
 -- Switch adJumpClear (issue 1321, Sync-Agent's sweep 7: on an iPhone 7 the ad sat over Roblox's jump button, so a tap

@@ -10,8 +10,8 @@
 -- works without reading. Nothing opens by itself, and the UI never fires a remote.
 --
 --   WindowTabs.build(open)                open(window) runs on a tab's tap
---   WindowTabs.add(lead, window, icon, shown)  adds a tab to `lead`'s group (a later feature's own window, e.g. the
---                                         advent calendar in Daily or Profile in Settings); shown() says if it may show
+--   WindowTabs.add(lead, window, icon, shown)  adds a tab to `lead`'s group (a later feature's own window, e.g.
+--                                         Profile in Settings); shown() says if it may show
 --   WindowTabs.show(window, frame)        a window opened (UI.onOpened): the column shows while `frame` stays visible
 --   WindowTabs.waitingFrom(fn)            fn(window) -> boolean: a tab's red "!" (SideButtons.waiting); returns the old fn
 --   WindowTabs.button(window)             (tabArrow, issue 4377) that window's tab in the row showing now, or nil
@@ -175,7 +175,6 @@ local WORDS: { [string]: string } = {
 	PlayGifts = "Gifts", -- (issue 3004) the window is registered as PlayGiftLadder.WINDOW, "PlayGifts"
 	Gift = "Free cat",
 	Checkin = "Daily",
-	Advent = "Advent",
 	Settings = "Settings",
 	Profile = "Profile",
 }
@@ -872,7 +871,7 @@ function showAgain(window: string, frame: GuiObject)
 	end
 	-- right after the title, but never under the window's X (issue 2398: with a large text size the title grew and
 	-- the last tab sat under the X): the row moves left to end clear of it. Placed again whenever the X or the title
-	-- moves, since a window can fit its width after it opened (issue 2636: the Advent card narrowed and its X came
+	-- moves, since a window can fit its width after it opened (issue 2636: a card narrowed and its X came
 	-- down over the last tab)
 	local close = frame:FindFirstChild("Close", true)
 	local closeBox: GuiObject? = if close and close:IsA("GuiObject")

@@ -64,8 +64,7 @@ def plots(town):
 
 STATIONS = (("Leaderboards", "CleanACat_Prop_LeaderboardsWide"), ("Stall", "CleanACat_Prop_TravelStall"),
             ("EventBooth", "CleanACat_Prop_EventBooth"), ("Codes", "CleanACat_Prop_CodeStall"),
-            ("Board", "CleanACat_Prop_IdeasBoard"), ("Feedback", "CleanACat_Prop_FeedbackMailbox"),
-            ("Advent", "CleanACat_Prop_AdventBoard"))
+            ("Board", "CleanACat_Prop_IdeasBoard"), ("Feedback", "CleanACat_Prop_FeedbackMailbox"))
 SPA_DRESS = "CleanACat_Area_SpaFrontWinter"
 
 

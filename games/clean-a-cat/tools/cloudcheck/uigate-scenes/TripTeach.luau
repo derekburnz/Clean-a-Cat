@@ -1,5 +1,5 @@
 --!nocheck
--- TripTeach (issue 4202, switch tripTeach): the first expedition's lesson. The yellow guide arrow beside each button
+-- TripTeach (issue 4202, switch tripOnce): the first expedition's lesson. The yellow guide arrow beside each button
 -- the lesson points at, as TripTeachController places it: the Garden Patrol card on a fresh board, Auto fill on the
 -- crew page with nobody picked, Send once a crew is picked, and Collect on a back crew's card. Each scene fails when
 -- the board does not hand out that button or shows another page than the lesson expects.
@@ -50,7 +50,7 @@ local function open(crews)
 	h.flag("expeditionBoard", true)
 	h.flag("expeditionDesk", true)
 	h.flag("arrowClear", true)
-	h.flag("tripTeach", true)
+	h.flag("tripOnce", true)
 	h.UI.setExpeditions({ open = true, wins = {}, crews = crews or {}, now = os.time() }, 0, pets())
 	h.UI.open("Expeditions")
 	-- a result card another file's scene left on the board (every scene shares one client): Done, as a player would

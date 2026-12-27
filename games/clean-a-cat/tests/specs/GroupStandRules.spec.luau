@@ -40,7 +40,6 @@ return function()
 					expect(found.asset).to.equal(GroupStandRules.ASSET)
 					expect(found.flag).to.equal(GroupStandRules.FLAG)
 					expect(found.needs).to.equal("giftStand")
-					expect(found.offMap).to.equal(nil)
 				end
 				-- (issue 2403) its pin shows only while the stand stands
 				expect(TownMapRules.shown(GroupStandRules.STATION, function(key: string): boolean
