@@ -570,7 +570,7 @@ local function fit()
 	local k = math.min(1, (height - startTop) / natural)
 	-- starterStay: nothing fits under the quest tracker, so the ad goes beside it, at the tracker's own height
 	local goBeside = not compact
-		and StarterViewRules.beside(k, MIN_FIT, QuestTracker.reserved(), stays())
+		and StarterViewRules.beside(k, MIN_FIT, QuestTracker.reserved(), stays(), beside)
 	if compact then
 		startTop = COMPACT_TOP
 		k = math.min(1, (COMPACT_BOTTOM - COMPACT_TOP) / natural)
