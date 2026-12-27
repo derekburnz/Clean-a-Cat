@@ -55,7 +55,7 @@ local function open()
 			"expeditionBoard",
 			"expeditionDesk",
 			"arrowClear",
-			"tripTeach",
+			"tripOnce",
 			"arrowHold",
 		}
 	do
