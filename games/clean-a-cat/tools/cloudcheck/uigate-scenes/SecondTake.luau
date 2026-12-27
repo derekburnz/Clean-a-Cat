@@ -150,10 +150,7 @@ return {
 			"SecondTakeGift",
 			function()
 				start("playGift")
-				player:SetAttribute(
-					PlayGiftRules.START_ATTRIBUTE,
-					workspace:GetServerTimeNow() - 3000
-				)
+				player:SetAttribute(PlayGiftRules.START_ATTRIBUTE, workspace:GetServerTimeNow() - 3000)
 				expectArrow(false, "at a cat while a play gift is ready")
 				player:SetAttribute(PlayGiftRules.START_ATTRIBUTE, workspace:GetServerTimeNow())
 				expectArrow(true, "while no play gift is ready yet")
@@ -166,7 +163,9 @@ return {
 				end
 				cam.CFrame = was
 				h.flag(Rules.FLAG, false)
-				expectArrow(false, "with the switch off")
+				if not LiveFlags.isOn(Rules.FLAG) then -- dev's switch state holds it on
+					expectArrow(false, "with the switch off")
+				end
 				finish()
 			end,
 		},

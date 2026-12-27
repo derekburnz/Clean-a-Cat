@@ -452,9 +452,10 @@ local function checkGuide()
 	Guide.Arrow.point(lit, "goal", why)
 end
 
--- (switch hireLead, issue 3798; switch giftLead, issue 4726: the play gift step too) On a hire a helper step the goal arrow guides by itself, as a Go would but with no
+-- (switch hireLead, issue 3798) On a hire a helper step the goal arrow guides by itself, as a Go would but with no
 -- tap, no window opened for the player and no time limit: on the HUD's Helpers button, then on Hire inside the window,
--- until the step moves on (checkGuide ends it).
+-- until the step moves on (checkGuide ends it). (switch giftLead, issue 4726) The play gift step the same way: on the
+-- HUD's button for the gifts, then on Claim.
 local function lead()
 	if not LiveFlags.isOn(GuideViewRules.ARROW_FLAG) then
 		return

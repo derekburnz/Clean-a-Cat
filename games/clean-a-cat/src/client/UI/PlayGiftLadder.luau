@@ -8,6 +8,7 @@
 --   PlayGiftLadder.setShown(on)             whether the button may show (PlayGiftController decides)
 --   PlayGiftLadder.onClaim(fn)              fn() when the card's Claim is pressed
 --   PlayGiftLadder.onClaimAll(fn)           (claimAll, issue 2549) fn() when Claim all is pressed (two or more wait)
+--   PlayGiftLadder.claimButton()            (giftLead) the open card's button that takes a waiting gift, or nil
 --   PlayGiftLadder.close()                  hides the card
 --
 -- The button is a round present just under the side buttons, with a ring round it that fills toward the next gift

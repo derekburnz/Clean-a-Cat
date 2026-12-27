@@ -5,8 +5,8 @@
 -- One arrow at a time (UI/ArrowRoom): it waits for the guide's and the screen edge's, and the finger and the small
 -- pointer over the cat wait for it. With no clear room for it on the screen it stays away and the finger guides.
 -- It runs only while that first cat waits. It only shows: no remote, no tap taken.
--- (switch secondTake, issue 4725, SecondTakeRules) The same arrow once more for the second customer's cat, while a cat is
--- the way on. Taking that cat is told to the server as one more met step, and OpenArrowController leads to it while it
+-- (switch secondTake, issue 4725, SecondTakeRules) The same arrow once more for the second customer's cat, while a cat
+-- is the way on. Taking that cat is told to the server as one more met step, and OpenArrowController leads to it while it
 -- is off the screen (FirstTakeController.leadSpot).
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")

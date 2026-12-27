@@ -6,9 +6,11 @@
 --   * "Take the cat" with a cat waiting at the counter: that cat (CarryController.takePoint, the one the Take button
 --     and the finger name)
 --   * "Put the cat in the tub" with a cat in the arms: the tub (CarryController.tubPoint)
---   * (switch secondTake, issue 4725) the second customer's cat, while its big arrow may show (FirstTakeController.leadSpot)
--- "Take the cat" and the tub only while the guide is on its list's first goal (OpenArrowRules.early). The moment the target is on
--- the screen the arrow goes and the show-how finger or the floor trail takes over. It hides while a window is open.
+--   * (switch secondTake, issue 4725) the second customer's cat, while its big arrow may show
+--     (FirstTakeController.leadSpot)
+-- "Take the cat" and the tub only while the guide is on its list's first goal (OpenArrowRules.early). The moment the
+-- target is on the screen the arrow goes and the show-how finger or the floor trail takes over. It hides while a
+-- window is open.
 -- (switch arrowClear, issue 3884) It keeps off every HUD button and word, never lies on a paid offer
 -- (ArrowClearRules.nudge), and waits while the guide's arrow shows; the task finger waits for it (UI/ArrowRoom).
 -- It only shows: no remote, no touch taken, and it never turns the camera or moves the player.

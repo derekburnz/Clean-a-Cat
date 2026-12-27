@@ -66,6 +66,7 @@ One call per line, with its date. His exact words: [history](../history/wash-loo
 - **A new part is taught when the player reaches it,** with a short pointer: Equip Best the next time Pets opens after the first crates (issue 4168, switch `bestPoint`), expeditions once the Cat Hotel opens (issue 4202, switch `tripTeach`). (2026-12-23)
 - **No blank moment on the way into the wash:** the tutorial kitten hops into the tub as every customer cat does (issue 4130, switch `sudsHop`), and the wash opens with a quick scene, never a plain blue screen (issue 4179, switch `bubbleVeil`). (2026-12-23)
 - **The blow dry shows a very gentle ripple in the fur,** never jittery. (2026-12-23, issue 4176, switch `furRipple`)
+- **The steps new players stop at do themselves or point at themselves:** the first box opens as the player walks up and then it is one tap on Take (issue 4724, switch `boxWalkOpen`), the big arrow comes back for the second cat (issue 4725, switch `secondTake`), and the play gift quest leads to its Claim (issue 4726, switch `giftLead`). His words: "make them more obvious for those steps". (2026-12-27)
 - **Pets walk without a jingle.** (2026-12-24, issue 4303, no switch)
 - **Playable on every device:** phone, PC and controller, each with its own button guides. (2026-12-16)
 

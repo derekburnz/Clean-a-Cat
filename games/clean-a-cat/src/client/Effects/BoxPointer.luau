@@ -4,8 +4,8 @@
 -- only the box, so a tap on it does what a tap on the box does; for that it lives in the PlayerGui (a billboard in the
 -- world takes no tap). Effects/OpeningScene makes it as the box lands and destroys it as the box opens.
 --
---   BoxPointer.new(over, top, why, onTap, say) -> Pointer?   `over`: the box's part; `top`: studs from its middle to the
---                                                  box's top; `why`: can it be opened now, is it done
+--   BoxPointer.new(over, top, why, onTap, say) -> Pointer?   `over`: the box's part; `top`: studs from its middle
+--                                                  to the box's top; `why`: can it be opened now, is it done
 --                                                  (switch arrowGate, ArrowGateRules); `say`: words in a pill over
 --                                                  the arrow, part of its tap (boxWalkOpen: "Take" over Suds)
 --   pointer.step(t, still)                         places it at scene time t
