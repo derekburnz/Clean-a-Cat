@@ -18,4 +18,5 @@ How many buffs each rarity has: [game-and-store](game-and-store.md). What a rand
 - **A gift opens as a gift:** finding one plays the real gift roll with its reward, not only a "You found your gift!" line. (2026-12-21, issue 3810, switch `goalGiftOpen`)
 - **A roll works whenever its window is open,** also after the player has walked off the station: "make it always work" (2026-12-21, Snow Globe, issue 3774, switch `rollAnywhere`)
 - **Every crate has the opening roll,** the Decor Crate too. (2026-12-25, issue 4531)
+- **Crates the player holds come first,** and the crate row always opens on its first slots, with an arrow to go right. (2026-12-25, issue 4698)
 - **The fuse all confirm is plain at a glance.** (2026-12-23, issue 4196, switch `fuseAllClear`; one card per pet with what comes out is the thread's pick)
