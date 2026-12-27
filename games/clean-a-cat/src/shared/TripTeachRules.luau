@@ -19,8 +19,7 @@
 --       "collect"  beside Collect on a back crew's card
 --       "none"     nothing: not due, a crew is out, or another page shows
 --   TripTeachRules.taught(view, seen)  true once the lesson is over for this save
---   TripTeachRules.unlock(was, open, on)   whether the hotel opened in this session, from each state the server sends
---   TripTeachRules.standDue(...)           whether the arrow over the check-in may show
+--   TripTeachRules.standDue(...)       whether the arrow over the check-in may show
 local CrateRules = require(script.Parent:WaitForChild("CrateRules"))
 local ExpeditionBoardRules = require(script.Parent:WaitForChild("ExpeditionBoardRules"))
 local ExpeditionDeskRules = require(script.Parent:WaitForChild("ExpeditionDeskRules"))
@@ -37,9 +36,6 @@ TripTeachRules.STAND_SECONDS = 30 -- how long that arrow shows in all; opening t
 TripTeachRules.HOME_GAP = 8 -- studs out from the own plot's box where it still shows (the forecourt)
 
 export type Step = "none" | "stand" | "easy" | "fill" | "send" | "collect"
--- "unknown": no state yet, or the expeditions' switches are not read; "shut": the hotel is not open; "now": it opened
--- in this session; "old": it was open when the player came
-export type Unlock = "unknown" | "shut" | "now" | "old"
 export type Facts = {
 	on: boolean, -- TripTeachRules.on
 	hints: boolean, -- the player's Hints setting
@@ -111,29 +107,18 @@ function TripTeachRules.step(facts: Facts): Step
 	return if facts.free and facts.stand then "stand" else "none"
 end
 
--- `was` with one more state from the server: `open` is the state's, `on` whether this client sees the expeditions'
--- switches on. A new server says "not open" to everyone until it has read its switches, so only a "not open" heard
--- with the switches on counts as a hotel that is not there yet.
-function TripTeachRules.unlock(was: Unlock, open: boolean, on: boolean): Unlock
-	if was == "now" or was == "old" then
-		return was
-	end
-	if open then
-		return if was == "shut" then "now" else "old"
-	end
-	return if on then "shut" else was
-end
-
--- Only in the session that opened the hotel, and once per save: `started` is an arrow that began in this session (its
+-- Once per save, and only in the session that opened the hotel: `opened` is the server's "the Cat Hotel's build is done"
+-- (BuildFinished). Never read it from the expeditions' own state turning open: a new server says "not open" until it has
+-- read its switches, so on a rejoin that looks like an unlock. `started` is an arrow that began in this session (its
 -- mark is in the save by then), `ended` one the player answered by opening the window, `shown` its seconds so far.
 function TripTeachRules.standDue(
-	unlock: Unlock,
+	opened: boolean,
 	seen: { [string]: boolean }?,
 	started: boolean,
 	ended: boolean,
 	shown: number
 ): boolean
-	if unlock ~= "now" or seen == nil or ended or shown >= TripTeachRules.STAND_SECONDS then
+	if not opened or seen == nil or ended or shown >= TripTeachRules.STAND_SECONDS then
 		return false
 	end
 	return started or not seen[TripTeachRules.STAND_MARK]

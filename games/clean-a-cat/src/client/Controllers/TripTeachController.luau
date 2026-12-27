@@ -23,6 +23,7 @@ local CrateRules = require(Shared:WaitForChild("CrateRules"))
 local ExpeditionDeskRules = require(Shared:WaitForChild("ExpeditionDeskRules"))
 local ExpeditionRules = require(Shared:WaitForChild("ExpeditionRules"))
 local ExpeditionViewRules = require(Shared:WaitForChild("ExpeditionViewRules"))
+local HotelRules = require(Shared:WaitForChild("HotelRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
 local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
@@ -50,7 +51,7 @@ local desks: any = nil
 local reported = false
 
 local pointing: GuiObject? = nil -- the button our arrow is beside
-local unlock: TripTeachRules.Unlock = "unknown" -- whether the hotel opened in this session
+local opened = false -- the Cat Hotel's build was finished in this session
 local standAt: Vector3? = nil -- where our arrow over the check-in is; nil while there is none
 local standStarted = false -- it has shown in this session
 local standEnded = false -- the player opened the window after it did
@@ -213,7 +214,7 @@ local function look(dt: number)
 		window = window,
 		page = page,
 		canStart = canStart,
-		stand = TripTeachRules.standDue(unlock, seen, standStarted, standEnded, standShown),
+		stand = TripTeachRules.standDue(opened, seen, standStarted, standEnded, standShown),
 		free = isFree and (standAt ~= nil or now - (freeSince or now) >= SETTLE),
 	})
 	if step == "stand" then
@@ -253,7 +254,11 @@ function TripTeachController.Start()
 		if view.now > 0 then
 			skew = view.now - os.time()
 		end
-		unlock = TripTeachRules.unlock(unlock, view.open, ExpeditionRules.on(LiveFlags.isOn))
+	end)
+	Remotes.event("BuildFinished").OnClientEvent:Connect(function(id: unknown)
+		if id == HotelRules.ID then
+			opened = true
+		end
 	end)
 	Remotes.event("Pets").OnClientEvent:Connect(function(raw: unknown)
 		pets = cleanPets(raw)

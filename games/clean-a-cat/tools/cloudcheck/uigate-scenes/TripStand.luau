@@ -18,6 +18,7 @@ local BubbleRules = UIShim.require(SHARED .. "BubbleRules")
 local CarryRules = UIShim.require(SHARED .. "CarryRules")
 local ExpeditionDeskRules = UIShim.require(SHARED .. "ExpeditionDeskRules")
 local ExpeditionRules = UIShim.require(SHARED .. "ExpeditionRules")
+local HotelRules = UIShim.require(SHARED .. "HotelRules")
 local Remotes = UIShim.require(SHARED .. "Remotes")
 local SpaLayout = UIShim.require(SHARED .. "SpaLayout")
 local TripTeachRules = UIShim.require(SHARED .. "TripTeachRules")
@@ -84,7 +85,7 @@ local function remotes()
 		folder.Parent = storage
 		table.insert(made, folder)
 	end
-	for _, name in { ExpeditionRules.STATE_EVENT, ExpeditionRules.PAID_EVENT, "Pets", "ReportBubbleSeen" } do
+	for _, name in { ExpeditionRules.STATE_EVENT, ExpeditionRules.PAID_EVENT, "BuildFinished", "Pets", "ReportBubbleSeen" } do
 		if folder:FindFirstChild(name) == nil then
 			local remote = Instance.new("RemoteEvent")
 			remote.Name = name
@@ -173,6 +174,10 @@ local function tell(open, crews)
 	)
 end
 
+local function built(id)
+	UIShim.fire(Remotes.event("BuildFinished").OnClientEvent, id)
+end
+
 local function drawn(name)
 	return workspace:FindFirstChild(name) ~= nil
 end
@@ -212,9 +217,8 @@ return {
 				tell(true)
 				nothing(8, "on a rejoin")
 				start()
-				h.flag("hotelExpeditions", false)
 				tell(false)
-				h.flag("hotelExpeditions", true)
+				UIShim.advance(1)
 				tell(true)
 				nothing(8, "on a rejoin to a new server")
 				start()
@@ -229,7 +233,9 @@ return {
 			function()
 				start()
 				tell(false)
+				built("ThirdTub")
 				nothing(3, "before the hotel is open")
+				built(HotelRules.ID)
 				tell(true)
 				UIShim.advance(4)
 				arrowOnly()
@@ -251,6 +257,7 @@ return {
 			function()
 				start()
 				tell(false)
+				built(HotelRules.ID)
 				tell(true)
 				UIShim.advance(4)
 				arrowOnly()

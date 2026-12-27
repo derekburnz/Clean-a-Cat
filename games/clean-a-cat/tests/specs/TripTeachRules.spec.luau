@@ -143,42 +143,19 @@ return function()
 			).to.equal("collect")
 		end)
 
-		-- the states a server sends, one after the other, with this client's switches on or not
-		local function unlock(states: { { open: boolean, on: boolean } }): TripTeachRules.Unlock
-			local at: TripTeachRules.Unlock = "unknown"
-			for _, state in states do
-				at = TripTeachRules.unlock(at, state.open, state.on)
-			end
-			return at
-		end
-		local SHUT, OPEN = { open = false, on = true }, { open = true, on = true }
-
-		it("knows a hotel opened in this session from one that was there at the join", function()
-			expect(unlock({})).to.equal("unknown")
-			expect(unlock({ SHUT })).to.equal("shut")
-			expect(unlock({ SHUT, SHUT, OPEN })).to.equal("now")
-			expect(unlock({ SHUT, OPEN, OPEN })).to.equal("now")
-			-- a rejoin (Derek 2026-12-27: "issue on rejoin where it always points to expedition room")
-			expect(unlock({ OPEN })).to.equal("old")
-			expect(unlock({ OPEN, SHUT, OPEN })).to.equal("old")
-			-- a rejoin on a new server: "not open" until it has read its switches is no unlock
-			expect(unlock({ { open = false, on = false }, OPEN })).to.equal("old")
-		end)
-
 		it("shows the arrow over the check-in once, never on a rejoin", function()
 			local due = TripTeachRules.standDue
-			expect(due("now", {}, false, false, 0)).to.equal(true)
-			for _, was in { "unknown", "shut", "old" } :: { TripTeachRules.Unlock } do
-				expect(due(was, {}, false, false, 0)).to.equal(false)
-			end
-			expect(due("now", nil, false, false, 0)).to.equal(false)
+			expect(due(true, {}, false, false, 0)).to.equal(true)
+			-- a rejoin (Derek 2026-12-27: "issue on rejoin where it always points to expedition room")
+			expect(due(false, {}, false, false, 0)).to.equal(false)
+			expect(due(true, nil, false, false, 0)).to.equal(false)
 			-- shown before (the save's mark), but the one that began in this session goes on
 			local marked = { [TripTeachRules.STAND_MARK] = true }
-			expect(due("now", marked, false, false, 0)).to.equal(false)
-			expect(due("now", marked, true, false, 5)).to.equal(true)
+			expect(due(true, marked, false, false, 0)).to.equal(false)
+			expect(due(true, marked, true, false, 5)).to.equal(true)
 			-- over once the window opened or its time is up
-			expect(due("now", marked, true, true, 5)).to.equal(false)
-			expect(due("now", marked, true, false, TripTeachRules.STAND_SECONDS)).to.equal(false)
+			expect(due(true, marked, true, true, 5)).to.equal(false)
+			expect(due(true, marked, true, false, TripTeachRules.STAND_SECONDS)).to.equal(false)
 		end)
 	end)
 end
