@@ -95,6 +95,7 @@ PreloadRules.HUD_FIRST = {
 	"ShopCatPass", -- the ticket with passBanner on
 	"Settings",
 	"ShopCoins2x", -- the coin boost button
+	"GiftOpen", -- (groupGift) the group's FREE gift
 	StarterViewRules.PET_ICON, -- the Starter button
 	StarterViewRules.PLAIN_ICON, -- (starterPlain) the Starter button with no sparkles
 }

@@ -108,6 +108,8 @@ Icons.IMAGES = {
 	CrateBubble = "rbxassetid://131291371266207",
 	CrateGarden = "rbxassetid://120353575891550",
 	CrateGift = "rbxassetid://74587881089553",
+	-- (groupGift, issue 4748) the group's FREE gift: the gift crate open and heaped with coins and little crates
+	GiftOpen = "rbxassetid://74587881089553",
 	CrateRoyal = "rbxassetid://136379330031671",
 	CrateStar = "rbxassetid://133692314302823",
 	CrateSnow = "rbxassetid://116324925811525", -- (snowCrate) group upload 2026-12-10 (PR 2684)
@@ -468,6 +470,7 @@ local STAND_INS: { [string]: StandIn } = {
 	CrateBubble = { glyph = "📦", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	CrateGarden = { glyph = "📦", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	CrateGift = { glyph = "🎁", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
+	GiftOpen = { glyph = "🎁", fill = Color3.fromHex("FFFFFF"), round = true, bare = true }, -- (groupGift)
 	CrateRoyal = { glyph = "📦", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	CrateStar = { glyph = "📦", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	CrateSnow = { glyph = "📦", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },

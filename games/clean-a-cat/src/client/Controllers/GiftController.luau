@@ -98,7 +98,8 @@ end
 local joining = false -- (joinPromptCheck) the join prompt is open: a second tap waits for it
 
 -- `quiet` (groupAsk, issue 4507): the group tile's Join, where a closed prompt is told nothing.
-function GiftController.joinThenVerify(quiet: boolean?)
+-- (groupGift, issue 4748) `closed(asked)` once the prompt is gone; `asked`: the server was asked to check.
+function GiftController.joinThenVerify(quiet: boolean?, closed: ((asked: boolean) -> ())?)
 	if not on() or joining then
 		return
 	end
@@ -119,6 +120,9 @@ function GiftController.joinThenVerify(quiet: boolean?)
 		end
 		if answer ~= nil then
 			Remotes.event(GiftRules.VERIFY_REMOTE):FireServer(answer)
+		end
+		if closed then
+			closed(answer ~= nil)
 		end
 	end)
 end
