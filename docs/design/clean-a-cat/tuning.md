@@ -301,6 +301,17 @@ Quests (daily and weekly) are not a path: they count washes, bows, dirty cats, s
 
 onboarding_v2 is left as it is until it has run a week (issue 2061): changing a step once logged means a new name. It lists helper_hired last (30), but with openingBonus Jo is hired at about 1:45, between steps 16 and 17, and Roblox counts the steps before a logged step as done, so v2 reads as if those players reached step 29. onboarding_v3 should follow this table: helper_hired after first_coins, then play gift, first tool, first build, check in, visitor, crate, pet, Spa Tier 2.
 
+### 11d. The Main Quest in 10 steps (issue 4758, switch questTen, not built yet)
+
+Replaces 11c's list once `questTen` is on. The words, the minutes, the coin check and the rule for old saves are in `features/main-quest-ten.md`.
+
+| key | value | why | changed |
+|---|---|---|---|
+| `quest.ten.pay` | Wash 2 cats 25, Hire Jo 60, Use Bubble Shampoo 50, Build a Second Tub 30, Claim a Daily gift 50, Open a crate 50, Give Jo a pet 60, Reach Spa Level 2 200, Get a Market gift 100, Open the Cat Hotel 200 (825 in all) | From quest 2 to quest 9 a player is never short of coins, even with no wash; no quest pays less than before | 2026-12-27 |
+| `quest.ten.end` | one Royal Crate with the last quest's pay | A spare pet for the first expedition from the new hotel | 2026-12-27 |
+| `build.SpaTier2` with `spaEarly` (issue 4765) | 250 coins, needs the Second Tub only (was 2,500 and also the Wood Counter and Waiting Chairs) | The one big unlock of the first session, at about minute 5 instead of 30 to 60 (issue 4707) | 2026-12-27 |
+| `hotel.unlock` with `spaEarly` (issue 4765) | 400 coins (was 1,500) | The last quest is about 3 washes away, not about 30 | 2026-12-27 |
+
 ## 12. Check in card
 
 Days played, not days in a row. Missing a day loses nothing.
