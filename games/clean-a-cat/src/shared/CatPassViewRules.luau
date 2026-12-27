@@ -188,7 +188,7 @@ export type WearColumn = {
 
 -- The picture a reward of this item has on a track, so the page and the track show the same one.
 -- (christmasEvent, issue 2149) a Winter Bells item has the Christmas Shop's picture.
--- (adventStar, issue 2225) a kept look has the advent card's own picture (AdventRules.iconOf: the star).
+-- (adventStar, issue 2225) a kept look has its own picture (CosmeticsViewRules.KEPT_ICON: the star).
 -- (switch wearPictures, issue 3778) Derek on dev, 2026-12-21: "lots of decor images missing". The season lookup below
 -- reads the tracks as they are now, and while the Christmas Pass runs its Bow tie, Mint walls and the paid outfits and
 -- walls are swapped for Winter Bells items, so none was found and every tile drew the page's row picture (the cat

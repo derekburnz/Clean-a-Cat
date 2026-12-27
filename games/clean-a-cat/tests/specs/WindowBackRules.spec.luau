@@ -20,9 +20,6 @@ return function()
 			expect(WindowBackRules.parentFor("Rename", openSet({ "Helpers" }))).to.equal("Helpers")
 			expect(WindowBackRules.parentFor("Pets", openSet({ "Helpers" }))).to.equal("Helpers")
 			expect(WindowBackRules.parentFor("Shop", openSet({ "Helpers" }))).to.equal("Helpers")
-			expect(WindowBackRules.parentFor("Advent", openSet({ "EventBooth" }))).to.equal(
-				"EventBooth"
-			)
 			expect(WindowBackRules.parentFor("SnowGlobe", openSet({ "EventBooth" }))).to.equal(
 				"EventBooth"
 			)
@@ -56,7 +53,7 @@ return function()
 
 		it("has no parent when opened from the HUD or another window", function()
 			expect(WindowBackRules.parentFor("Pets", openSet({}))).to.equal(nil)
-			expect(WindowBackRules.parentFor("Advent", openSet({ "Checkin" }))).to.equal(nil)
+			expect(WindowBackRules.parentFor("SnowGlobe", openSet({ "Checkin" }))).to.equal(nil)
 			expect(WindowBackRules.parentFor("Crate", openSet({ "Quests" }))).to.equal(nil)
 			expect(WindowBackRules.parentFor("Settings", openSet({ "Pets" }))).to.equal(nil)
 			expect(WindowBackRules.parentFor("CatPass", openSet({ "Quests" }))).to.equal(nil)

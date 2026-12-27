@@ -244,7 +244,7 @@ CrateRules.POWERS = table.freeze({
 	Queen = "luck",
 }) :: { [string]: string }
 -- (switch snowCrate, issue 2673; spec features/snow-crate.md) The Snow Crate, kind "snow": earned only during a
--- winter event (500 bells at the Event Booth, at most SNOW_MAX an event, and advent doors 12 and 22), never sold.
+-- winter event (500 bells at the Event Booth, at most SNOW_MAX an event), never sold.
 -- A kind every server knows, so a held one is never lost; nothing gives one while the switch is off.
 -- Its pets' bonus is Bells: while a winter event runs (bellsOn) each one adds BELLS[rarity] to the bells of every
 -- task (ChristmasRules.EARN), from any slot, stars multiplying, all together at most BELLS_CAP (PerkRules.bells);

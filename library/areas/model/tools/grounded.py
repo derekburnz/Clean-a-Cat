@@ -1,4 +1,4 @@
-"""Is every part of a Part-built model held up by something? (issue 2343, the advent board: "nothing floating")
+"""Is every part of a Part-built model held up by something? (issue 2343: "nothing floating")
 
 The build's own check (blender-asset-qa, in gates.py) passes a piece that touches any other piece, so two pieces
 that touch only each other would pass while both hang in the air. This walks the Parts of a
@@ -11,8 +11,8 @@ SpecialMesh Sphere at its drawn size (the Part's Size times the mesh's Scale). A
 when no direction separates them by more than TOUCH: the gap is measured along each shape's own face directions and
 a spread of others, as rbx_bowfit.py does it.
 
-    python3 library/areas/model/tools/grounded.py CleanACat_Prop_AdventBoard [more names]
-    python3 library/areas/model/tools/grounded.py --rbx /tmp/pr_models CleanACat_Prop_AdventBoard
+    python3 library/areas/model/tools/grounded.py CleanACat_Prop_EventBooth [more names]
+    python3 library/areas/model/tools/grounded.py --rbx /tmp/pr_models CleanACat_Prop_EventBooth
 
 --rbx reads the .model.json files from another folder (Review-QA's pr_qa.sh puts a PR's and main's copies there).
 --with Base checks a layer that stands on another model (a winter dress on its asset, snow on the town ring): Base's

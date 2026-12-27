@@ -4,7 +4,6 @@
 -- and the stands' red "!" (UI/ReadyBang, issue 2339). One entry in STATIONS per stand:
 --   Codes        (codesWalkUp with codeStall) the street's and the town's Codes stand open the Shop on Featured with
 --                the Codes tab glowing, so the store is seen first
---   Advent       (advent with christmasEvent) the advent board opens the advent card; "!" while today's door waits
 --   Stall        (walkUpStands with townStall) the Travelling Stall's keeper opens the stall card (issue 2320)
 --   Feedback     (walkUpStands with feedbackMailbox and feedbackWalkUp, issue 2418) the mailbox opens the Send
 --                feedback card; a keyboard player gets the cursor only after standing still (FeedbackStandController)
@@ -19,8 +18,7 @@
 -- With walkUpStands on, every stand gets the same drawn ring (StandRing: RADIUS, in front of the stand, its colour and
 -- picture; a ring built into the model is hidden), fitted inside the server's reach (WalkUpRules.fit) and kept apart
 -- from its neighbours (WalkUpRules.apart); with stationLayout on (issue 2567) a town stand's ring is centred on it and
--- circles it (TownPropRules.ringRadius), its picture lying between the stand's front and the rim. With ringFront on too (issue 3527) the ring lies in front of the stand instead (TownPropRules.frontOffset, FRONT_RADIUS), its picture in the middle. Off, the Codes stand keeps its model's small ring and the advent board its
--- gold ring, as they shipped.
+-- circles it (TownPropRules.ringRadius), its picture lying between the stand's front and the rim. With ringFront on too (issue 3527) the ring lies in front of the stand instead (TownPropRules.frontOffset, FRONT_RADIUS), its picture in the middle. Off, the Codes stand keeps its model's small ring, as it shipped.
 -- The rule: walking onto a ring opens its window, walking off closes a window the ring opened (with ringKeepsOwn, issue
 -- 3113, only while that same opening is still up: once shut by hand, a window opened again by hand stays open). Once a visit, only while
 -- calm (no window, recap or dim step up, no wash, no cat carried, the first session's tutorial over; with ringDoorCat,
@@ -36,8 +34,6 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
-local AdventBoardRules = require(Shared:WaitForChild("AdventBoardRules"))
-local AdventRules = require(Shared:WaitForChild("AdventRules"))
 local CarryRules = require(Shared:WaitForChild("CarryRules"))
 local ExpeditionDeskRules = require(Shared:WaitForChild("ExpeditionDeskRules"))
 local ExpeditionViewRules = require(Shared:WaitForChild("ExpeditionViewRules"))
@@ -118,11 +114,6 @@ local function oneStand(name: string): () -> { Model }
 	end
 end
 
-local function adventView(): any
-	local advent = controllers.AdventController
-	return if advent then advent.view() else nil
-end
-
 local STATIONS: { Station } = {
 	{
 		-- (codesWalkUp, issue 2335) Derek: "have it open into the store so that people have to see the store first ...
@@ -162,28 +153,6 @@ local STATIONS: { Station } = {
 			if codesTab then
 				UI.nudgeShopTab("Codes")
 			end
-		end,
-	},
-	{
-		-- (advent, issue 2376) the board's gold ring, moved here from AdventBoardController so there is one ring rule
-		name = "Advent",
-		on = function()
-			local view = adventView()
-			return view ~= nil and view.offered == true
-		end,
-		drawn = function()
-			return true
-		end,
-		models = oneStand(AdventBoardRules.STATION),
-		colour = GOLD,
-		icon = "Calendar",
-		window = AdventRules.WINDOW,
-		open = function()
-			UI.open(AdventRules.WINDOW)
-		end,
-		bang = function()
-			local view = adventView()
-			return view ~= nil and AdventBoardRules.bang(view.running == true, view.today)
 		end,
 	},
 	{

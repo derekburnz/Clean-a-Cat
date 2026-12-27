@@ -8,7 +8,7 @@
 --   face    ROWS updates at most, each a headline, one sentence (line) and its date in words ("Dec 15"): the newest
 --           updates that are not small fixes; small fixes fill a row only when nothing else does. The rows go by date,
 --           newest first, a running event (an entry with a last day that has not passed) too: it only adds its small
---           square pictures (Derek, 2026-12-22: "organize whats new by date advent calendar should not be at top").
+--           square pictures (Derek, 2026-12-22: "organize whats new by date").
 --           One foot line under them: the next update's day (boardNext), else how many small fixes of the last
 --           NEW_DAYS days the rows leave out, else that Look has more, else the thank you for players' ideas.
 --   window  every update, newest first, each with its longer words (more, else line), and the small fixes in a

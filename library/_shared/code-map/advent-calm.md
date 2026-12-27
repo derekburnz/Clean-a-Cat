@@ -1,1 +1,0 @@
-- Advent doors to come drawn plain, only today's door gold (adventCalm, issue 4008): `shared/AdventViewRules.luau` (paint), `client/UI/AdventCard.luau` (door); spec `tests/specs/AdventViewRules.spec.luau`; gate scene `tools/cloudcheck/uigate-scenes/AdventCalm.luau`.

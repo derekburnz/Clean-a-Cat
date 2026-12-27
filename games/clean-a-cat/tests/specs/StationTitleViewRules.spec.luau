@@ -53,7 +53,7 @@ return function()
 			expect(math.abs(StationTitleViewRules.width("Codes") - codes) < 1e-9).to.equal(true)
 			expect(StationTitleViewRules.width("A")).to.equal(StationTitleViewRules.MIN_STUDS)
 			expect(
-				StationTitleViewRules.width("Advent Calendar")
+				StationTitleViewRules.width("Winter Event")
 					> StationTitleViewRules.width("Codes")
 			).to.equal(true)
 		end)

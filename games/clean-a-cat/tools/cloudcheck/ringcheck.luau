@@ -112,7 +112,6 @@ local names = {
 	"GiftController",
 	"GiftCardController",
 	"FeedbackStandController",
-	"AdventController",
 	"BoardController",
 	"WalkUpController",
 }

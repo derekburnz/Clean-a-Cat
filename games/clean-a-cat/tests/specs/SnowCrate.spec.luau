@@ -3,7 +3,6 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
-local AdventRules = require(Shared:WaitForChild("AdventRules"))
 local ChristmasRules = require(Shared:WaitForChild("ChristmasRules"))
 local CrateRules = require(Shared:WaitForChild("CrateRules"))
 local PerkRules = require(Shared:WaitForChild("PerkRules"))
@@ -177,20 +176,6 @@ return function()
 			expect(ChristmasRules.canBuySnow(false, 5000, 4, true)).to.equal(false)
 			expect(ChristmasRules.snowBought(9, true)).to.equal(9)
 			expect(ChristmasRules.snowBought(9, false)).to.equal(4)
-		end)
-	end)
-
-	describe("Snow Crate advent doors (snowCrate, issue 2673)", function()
-		it("adds one on doors 12 and 22 only, and nothing with the switch off", function()
-			for door = 1, AdventRules.DOORS do
-				local want = if door == 12 or door == 22 then 1 else 0
-				expect(AdventRules.snowCrates(door, true)).to.equal(want)
-				expect(AdventRules.snowCrates(door, false)).to.equal(0)
-				expect(AdventRules.rewardText(door, false)).to.equal(AdventRules.REWARDS[door].text)
-			end
-			expect(AdventRules.rewardText(22, true)).to.equal(
-				`{AdventRules.REWARDS[22].text} + Snow Crate`
-			)
 		end)
 	end)
 end
