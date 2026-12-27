@@ -5,6 +5,9 @@
 -- One arrow at a time (UI/ArrowRoom): it waits for the guide's and the screen edge's, and the finger and the small
 -- pointer over the cat wait for it. With no clear room for it on the screen it stays away and the finger guides.
 -- It runs only while that first cat waits. It only shows: no remote, no tap taken.
+-- (switch secondTake, issue 4725, SecondTakeRules) The same arrow once more for the second customer's cat, while a cat is
+-- the way on. Taking that cat is told to the server as one more met step, and OpenArrowController leads to it while it
+-- is off the screen (FirstTakeController.leadSpot).
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -14,11 +17,17 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CarryRules = require(Shared:WaitForChild("CarryRules"))
 local FirstTakeRules = require(Shared:WaitForChild("FirstTakeRules"))
+local GoAffordRules = require(Shared:WaitForChild("GoAffordRules"))
+local GuideRules = require(Shared:WaitForChild("GuideRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+local QuestArrowRules = require(Shared:WaitForChild("QuestArrowRules"))
+local Remotes = require(Shared:WaitForChild("Remotes"))
+local SecondTakeRules = require(Shared:WaitForChild("SecondTakeRules"))
 local ShowHowRules = require(Shared:WaitForChild("ShowHowRules"))
 
 local ArrowRoom = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("ArrowRoom"))
 local Comfort = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("Comfort"))
+local GoalDo = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("GoalDo"))
 local Icons =
 	require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("Kit"))
@@ -40,6 +49,43 @@ local spot: Vector3? = nil
 local lookedAt, zonesAt = -math.huge, -math.huge
 local zones: { FirstTakeRules.Box } = {}
 local close = false
+local second = false -- (secondTake) the arrow running is the second cat's
+
+local function attribute(name: string): unknown
+	return player:GetAttribute(name)
+end
+
+-- (goAfford) no early quest's target is a Build row
+local function neverShort(_kind: string, _id: string): boolean
+	return false
+end
+
+local function questNow(): string?
+	local step = GuideRules.stepNow(attribute(GuideRules.AT_ATTRIBUTE), LiveFlags.isOn)
+	return if step then step.id else nil
+end
+
+-- (secondTake) Whether a cat is the way on now.
+local function secondDue(): boolean
+	local id = questNow()
+	return SecondTakeRules.due(
+		id,
+		attribute(GuideRules.READY_ATTRIBUTE) == true,
+		QuestArrowRules.wantsCat(attribute, LiveFlags.isOn),
+		GoAffordRules.waits(id, attribute, neverShort, LiveFlags.isOn) or GoalDo.waits(id)
+	)
+end
+
+-- The cat the arrow is for, or nil.
+local function catSpot(): Vector3?
+	local at: any = nil
+	if carry and not second then
+		at = carry.takePoint()
+	elseif carry and secondDue() then
+		at = carry.takePoint(true)
+	end
+	return if typeof(at) == "Vector3" then at else nil
+end
 
 local function build(): Parts?
 	if parts then
@@ -123,8 +169,7 @@ local function draw(p: Parts): boolean
 	local now = os.clock()
 	if now - lookedAt >= LOOK_EVERY then
 		lookedAt = now
-		local at: any = if carry then carry.takePoint() else nil
-		spot = if typeof(at) == "Vector3" then at else nil
+		spot = catSpot()
 	end
 	local camera = Workspace.CurrentCamera
 	local at = spot
@@ -188,12 +233,27 @@ local function step()
 	end
 end
 
+local lastCarry: unknown = nil
+
 local function refresh()
-	local wanted = FirstTakeRules.wanted(
+	local saved = ShowHowRules.metList(player:GetAttribute(ShowHowRules.MET_ATTRIBUTE))
+	local carried = player:GetAttribute(CarryRules.ATTRIBUTE)
+	local waiting = carried == CarryRules.DOOR
+	local first = FirstTakeRules.wanted(
 		LiveFlags.isOn(FirstTakeRules.FLAG) and LiveFlags.isOn(ShowHowRules.FIRST_FLAG),
-		player:GetAttribute(CarryRules.ATTRIBUTE) == CarryRules.DOOR,
-		ShowHowRules.metList(player:GetAttribute(ShowHowRules.MET_ATTRIBUTE))
+		waiting,
+		saved
 	)
+	local isNext = SecondTakeRules.next(
+		LiveFlags.isOn(SecondTakeRules.FLAG) and LiveFlags.isOn(ShowHowRules.FIRST_FLAG),
+		saved
+	)
+	if isNext and carried == CarryRules.ARMS and lastCarry ~= CarryRules.ARMS then
+		Remotes.event(ShowHowRules.MET_REMOTE):FireServer(SecondTakeRules.TASK)
+	end
+	lastCarry = carried
+	second = isNext and waiting and SecondTakeRules.early(questNow())
+	local wanted = first or second
 	if wanted and stepping == nil then
 		if build() == nil then
 			return
@@ -205,12 +265,17 @@ local function refresh()
 		stepping:Disconnect()
 		stepping = nil
 		hide()
-		-- the first cat is taken: nothing of this is needed again
+		-- the cat is taken: nothing of this is needed until a second one
 		if parts then
 			parts.layer:Destroy()
 			parts = nil
 		end
 	end
+end
+
+-- (secondTake) Where the second cat is while its arrow may show, for the edge arrow (OpenArrowController); else nil.
+function FirstTakeController.leadSpot(): Vector3?
+	return if second then spot else nil
 end
 
 function FirstTakeController.Init(controllers: { [string]: any })
@@ -220,7 +285,8 @@ end
 function FirstTakeController.Start()
 	player:GetAttributeChangedSignal(CarryRules.ATTRIBUTE):Connect(refresh)
 	player:GetAttributeChangedSignal(ShowHowRules.MET_ATTRIBUTE):Connect(refresh)
-	for _, flag in { FirstTakeRules.FLAG, ShowHowRules.FIRST_FLAG } do
+	player:GetAttributeChangedSignal(GuideRules.AT_ATTRIBUTE):Connect(refresh)
+	for _, flag in { FirstTakeRules.FLAG, SecondTakeRules.FLAG, ShowHowRules.FIRST_FLAG } do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
 			:Connect(refresh)
 	end

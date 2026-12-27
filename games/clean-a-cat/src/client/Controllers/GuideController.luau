@@ -47,6 +47,9 @@ local Guide = {
 	Arrow = require(Client:WaitForChild("UI"):WaitForChild("GuideArrow")),
 	Build = require(Client:WaitForChild("UI"):WaitForChild("BuildWindow")),
 	Do = require(Client:WaitForChild("UI"):WaitForChild("GoalDo")), -- (arrowGate)
+	-- (switch giftLead, issue 4726) the play gift quest leads by itself to Claim in this window
+	Gifts = require(Client:WaitForChild("UI"):WaitForChild("PlayGiftLadder")),
+	GiftRules = require(Shared:WaitForChild("GiftLeadRules")),
 	Pets = require(Client:WaitForChild("UI"):WaitForChild("PetsWindow")),
 	Tabs = require(Client:WaitForChild("UI"):WaitForChild("WindowTabs")), -- (tabArrow) the tab a window without a HUD button is
 	-- (switch shelfPages, issue 4290) the Crates window, and when a crate goal's arrow leads through it
@@ -257,6 +260,9 @@ end
 -- The button inside `window` that `target` names, or nil.
 local function inside(window: string, target: GuideViewRules.Target?): GuiObject?
 	local frame = UI.windowFrame(window)
+	if guided and frame and Guide.GiftRules.claims(guided.id, LiveFlags.isOn) then
+		return Guide.Gifts.claimButton()
+	end
 	if target == nil or frame == nil then
 		return nil
 	end
@@ -446,7 +452,7 @@ local function checkGuide()
 	Guide.Arrow.point(lit, "goal", why)
 end
 
--- (switch hireLead, issue 3798) On a hire a helper step the goal arrow guides by itself, as a Go would but with no
+-- (switch hireLead, issue 3798; switch giftLead, issue 4726: the play gift step too) On a hire a helper step the goal arrow guides by itself, as a Go would but with no
 -- tap, no window opened for the player and no time limit: on the HUD's Helpers button, then on Hire inside the window,
 -- until the step moves on (checkGuide ends it).
 local function lead()
@@ -456,8 +462,10 @@ local function lead()
 	local at = player:GetAttribute(GuideRules.AT_ATTRIBUTE)
 	local step = GuideRules.stepNow(at, LiveFlags.isOn)
 	local id = if step then step.id else nil
+	local ready = player:GetAttribute(GuideRules.READY_ATTRIBUTE)
 	if
-		not HireLeadRules.leads(id, player:GetAttribute(GuideRules.READY_ATTRIBUTE), LiveFlags.isOn)
+		not HireLeadRules.leads(id, ready, LiveFlags.isOn)
+		and not Guide.GiftRules.leads(id, ready, LiveFlags.isOn)
 	then
 		return
 	end
@@ -819,7 +827,7 @@ GuideController.refresh = refresh
 
 -- One look at every guide arrow; Start runs it five times a second, a gate scene (GoAfford, ShelfPages) by hand.
 function GuideController.check()
-	lead() -- (hireLead)
+	lead() -- (hireLead, giftLead)
 	leadCrate() -- (shelfPages)
 	GuideController.checkGuide()
 	useNext() -- (shampooEarly)

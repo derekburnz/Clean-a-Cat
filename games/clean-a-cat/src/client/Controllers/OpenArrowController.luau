@@ -6,7 +6,8 @@
 --   * "Take the cat" with a cat waiting at the counter: that cat (CarryController.takePoint, the one the Take button
 --     and the finger name)
 --   * "Put the cat in the tub" with a cat in the arms: the tub (CarryController.tubPoint)
--- The last two only while the guide is on its list's first goal (OpenArrowRules.early). The moment the target is on
+--   * (switch secondTake, issue 4725) the second customer's cat, while its big arrow may show (FirstTakeController.leadSpot)
+-- "Take the cat" and the tub only while the guide is on its list's first goal (OpenArrowRules.early). The moment the target is on
 -- the screen the arrow goes and the show-how finger or the floor trail takes over. It hides while a window is open.
 -- (switch arrowClear, issue 3884) It keeps off every HUD button and word, never lies on a paid offer
 -- (ArrowClearRules.nudge), and waits while the guide's arrow shows; the task finger waits for it (UI/ArrowRoom).
@@ -39,6 +40,7 @@ local ORDER = 29 -- just under UI/GuideArrow's layer (30): over the HUD, under t
 local player = Players.LocalPlayer
 local carry: any = nil
 local opening: any = nil
+local take: any = nil -- FirstTakeController
 
 type Parts = { layer: ScreenGui, holder: Frame, picture: GuiObject? }
 local parts: Parts? = nil
@@ -76,6 +78,10 @@ local function target(): Vector3?
 	local lead: any = if opening then opening.leadSpot() else nil
 	if typeof(lead) == "Vector3" then
 		return lead
+	end
+	local nextCat: any = if take then take.leadSpot() else nil
+	if typeof(nextCat) == "Vector3" then
+		return nextCat
 	end
 	if carry == nil or not OpenArrowRules.early(player:GetAttribute(GuideRules.AT_ATTRIBUTE)) then
 		return nil
@@ -213,6 +219,7 @@ end
 function OpenArrowController.Init(controllers: { [string]: any })
 	carry = controllers.CarryController
 	opening = controllers.OpeningController
+	take = controllers.FirstTakeController
 end
 
 function OpenArrowController.Start()

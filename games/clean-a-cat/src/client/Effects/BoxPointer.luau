@@ -4,9 +4,10 @@
 -- only the box, so a tap on it does what a tap on the box does; for that it lives in the PlayerGui (a billboard in the
 -- world takes no tap). Effects/OpeningScene makes it as the box lands and destroys it as the box opens.
 --
---   BoxPointer.new(over, top, why, onTap) -> Pointer?   `over`: the box's part; `top`: studs from its middle to the
+--   BoxPointer.new(over, top, why, onTap, say) -> Pointer?   `over`: the box's part; `top`: studs from its middle to the
 --                                                  box's top; `why`: can it be opened now, is it done
---                                                  (switch arrowGate, ArrowGateRules)
+--                                                  (switch arrowGate, ArrowGateRules); `say`: words in a pill over
+--                                                  the arrow, part of its tap (boxWalkOpen: "Take" over Suds)
 --   pointer.step(t, still)                         places it at scene time t
 --   pointer.seen() -> boolean                      whether it is on the screen now (issue 4642)
 --   pointer.destroy()
@@ -33,7 +34,8 @@ function BoxPointer.new(
 	over: BasePart,
 	top: number,
 	why: ArrowGateRules.Why,
-	onTap: () -> ()
+	onTap: () -> (),
+	say: string?
 ): Pointer?
 	local playerGui = Players.LocalPlayer:FindFirstChildOfClass("PlayerGui")
 	if playerGui == nil then
@@ -68,6 +70,24 @@ function BoxPointer.new(
 	holder.Rotation = -90 -- the picture points left
 	holder.Parent = button
 	Icons.draw("Pointer", holder)
+	local words: TextLabel? = nil
+	if say then
+		-- the words' pill, as the one over a new player's first cat (Controllers/FirstTakeController)
+		holder.AnchorPoint = Vector2.new(0.5, 1)
+		holder.Position = UDim2.fromScale(0.5, 1)
+		local pill = Instance.new("TextLabel")
+		pill.Name = "Say"
+		pill.AnchorPoint = Vector2.new(0.5, 0)
+		pill.Position = UDim2.fromScale(0.5, 0)
+		pill.BackgroundColor3 = Kit.CREAM
+		pill.Font = Kit.FONT
+		pill.TextColor3 = Kit.INK
+		pill.Text = say
+		Kit.corner(pill, UDim.new(0, 14))
+		Kit.stroke(pill, 3).ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+		pill.Parent = button
+		words = pill
+	end
 
 	button.Activated:Connect(function()
 		local character = Players.LocalPlayer.Character
@@ -86,7 +106,16 @@ function BoxPointer.new(
 		local px = BoxPointRules.size((Kit.screenScale()))
 		if px ~= drawn then
 			drawn = px
-			gui.Size = UDim2.fromOffset(px, px)
+			local pill = words
+			if pill then
+				local tall, text = BoxPointRules.words(px)
+				holder.Size = UDim2.fromOffset(px, px)
+				pill.Size = UDim2.new(1, -6, 0, tall)
+				pill.TextSize = Kit.keepText(text, 1)
+				gui.Size = UDim2.fromOffset(px + 6, px + tall + BoxPointRules.WORDS_GAP + 3)
+			else
+				gui.Size = UDim2.fromOffset(px, px)
+			end
 		end
 		gui.StudsOffsetWorldSpace = Vector3.new(0, top + BoxPointRules.lift(t, still), 0)
 	end

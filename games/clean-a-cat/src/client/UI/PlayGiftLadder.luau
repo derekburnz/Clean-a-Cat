@@ -428,6 +428,18 @@ function PlayGiftLadder.isOpen(): boolean
 	return p ~= nil and p.window.layer.Visible
 end
 
+-- (switch giftLead, issue 4726) The open card's button that takes a waiting gift, for the guide's arrow; nil with none.
+function PlayGiftLadder.claimButton(): GuiObject?
+	local p = parts
+	if p == nil or not p.window.layer.Visible then
+		return nil
+	end
+	if p.board.root.Visible then
+		return PlayGiftBoard.claimButton(p.board)
+	end
+	return if p.foot.Visible and p.claim.Visible then p.claim else nil
+end
+
 function PlayGiftLadder.close()
 	local p = parts
 	if p then
