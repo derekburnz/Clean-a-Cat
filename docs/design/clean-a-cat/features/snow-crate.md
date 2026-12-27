@@ -1,5 +1,7 @@
 # Snow Crate
 
+**Ending (2026-12-27, issue 4742):** `cosmetic-crate.md` says where every item here goes and what leftovers turn into. It wins where the two differ.
+
 Issue 2637. Spec: design. Build: gameplay (crate kind, sources, the bells perk), ui (its card), model (eight pets and their portraits). Switch `snowCrate`, off by default (rule 16); it needs `christmasEvent` for its sources and `crateShelf` for its card. Odds rules: `monetization-policy`, `crate-types.md`, `crate-shelf.md`.
 
 Derek's words (2026-12-09 12:47 PM ET):
