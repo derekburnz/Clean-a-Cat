@@ -1,5 +1,7 @@
 # Christmas event: Winter Bells
 
+**Ending (2026-12-27, issue 4742):** `cosmetic-crate.md` says where every item here goes and what leftovers turn into. It wins where the two differ.
+
 Spec: Design-Agent. Build: Gameplay-Engineer. Models: Model-Agent. Snow, lights and the bell burst: Motion-FX-Agent. Switch `christmasEvent`, off by default (rule 16), needs `eventBooth` (town-map.md). It replaces the earlier "no Christmas before launch" call (Derek, 2026-12-08).
 
 Derek's words (2026-12-08):
