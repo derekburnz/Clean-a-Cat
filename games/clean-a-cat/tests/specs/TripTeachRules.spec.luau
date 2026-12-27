@@ -41,6 +41,7 @@ local function facts(change: { [string]: any }?): TripTeachRules.Facts
 		window = false,
 		page = nil,
 		canStart = false,
+		stand = true,
 		free = true,
 	}
 	for key, value in change or {} do
@@ -59,7 +60,7 @@ return function()
 			end
 			expect(TripTeachRules.on(all())).to.equal(true)
 			for _, flag in
-				{ "tripTeach", "expeditionBoard", "expeditionDesk", "hotelExpeditions", "catHotel" }
+				{ "tripOnce", "expeditionBoard", "expeditionDesk", "hotelExpeditions", "catHotel" }
 			do
 				expect(TripTeachRules.on(all(flag))).to.equal(false)
 			end
@@ -68,11 +69,13 @@ return function()
 		it("keeps its mark in the save's list", function()
 			expect(table.find(BubbleRules.MARKS, TripTeachRules.MARK)).to.be.ok()
 			expect(table.find(BubbleRules.IDS, TripTeachRules.MARK)).to.be.ok()
+			expect(table.find(BubbleRules.MARKS, TripTeachRules.STAND_MARK)).to.be.ok()
 		end)
 
-		it("leads to the check-in while the window is shut and the player is free", function()
-			expect(TripTeachRules.step(facts())).to.equal("walk")
+		it("points at the check-in only while its arrow is due and the player is free", function()
+			expect(TripTeachRules.step(facts())).to.equal("stand")
 			expect(TripTeachRules.step(facts({ free = false }))).to.equal("none")
+			expect(TripTeachRules.step(facts({ stand = false }))).to.equal("none")
 		end)
 
 		it(
@@ -122,9 +125,9 @@ return function()
 			)
 		end)
 
-		it("leads back and points at Collect once the crew is back", function()
+		it("points at Collect once the crew is back, and at nothing outside the window", function()
 			local back = view({ ["1"] = crew(NOW - 1) })
-			expect(TripTeachRules.step(facts({ view = back }))).to.equal("walk")
+			expect(TripTeachRules.step(facts({ view = back }))).to.equal("none")
 			expect(TripTeachRules.step(facts({ view = back, free = false }))).to.equal("none")
 			expect(TripTeachRules.step(facts({ view = back, window = true, page = "board" }))).to.equal(
 				"collect"
@@ -140,21 +143,42 @@ return function()
 			).to.equal("collect")
 		end)
 
-		it("rests the trail between shows and stops after a few", function()
-			expect(TripTeachRules.trailDue(0, nil, 0)).to.equal(true)
-			expect(TripTeachRules.trailDue(1, 100, 100 + TripTeachRules.TRAIL_REST - 1)).to.equal(
-				false
-			)
-			expect(TripTeachRules.trailDue(1, 100, 100 + TripTeachRules.TRAIL_REST)).to.equal(true)
-			expect(TripTeachRules.trailDue(TripTeachRules.TRAIL_SHOWS, nil, 1e6)).to.equal(false)
+		-- the states a server sends, one after the other, with this client's switches on or not
+		local function unlock(states: { { open: boolean, on: boolean } }): TripTeachRules.Unlock
+			local at: TripTeachRules.Unlock = "unknown"
+			for _, state in states do
+				at = TripTeachRules.unlock(at, state.open, state.on)
+			end
+			return at
+		end
+		local SHUT, OPEN = { open = false, on = true }, { open = true, on = true }
+
+		it("knows a hotel opened in this session from one that was there at the join", function()
+			expect(unlock({})).to.equal("unknown")
+			expect(unlock({ SHUT })).to.equal("shut")
+			expect(unlock({ SHUT, SHUT, OPEN })).to.equal("now")
+			expect(unlock({ SHUT, OPEN, OPEN })).to.equal("now")
+			-- a rejoin (Derek 2026-12-27: "issue on rejoin where it always points to expedition room")
+			expect(unlock({ OPEN })).to.equal("old")
+			expect(unlock({ OPEN, SHUT, OPEN })).to.equal("old")
+			-- a rejoin on a new server: "not open" until it has read its switches is no unlock
+			expect(unlock({ { open = false, on = false }, OPEN })).to.equal("old")
 		end)
 
-		it("leads to the back door until the player is through it", function()
-			expect(TripTeachRules.goal(-20, 12)).to.equal("door") -- in the spa, the desk beyond the wall
-			expect(TripTeachRules.goal(0.5, 12)).to.equal("door") -- in the doorway
-			expect(TripTeachRules.goal(3, 12)).to.equal("desk")
-			expect(TripTeachRules.goal(-3, -12)).to.equal("desk") -- the door's facing turned the other way
-			expect(TripTeachRules.goal(3, -12)).to.equal("door")
+		it("shows the arrow over the check-in once, never on a rejoin", function()
+			local due = TripTeachRules.standDue
+			expect(due("now", {}, false, false, 0)).to.equal(true)
+			for _, was in { "unknown", "shut", "old" } :: { TripTeachRules.Unlock } do
+				expect(due(was, {}, false, false, 0)).to.equal(false)
+			end
+			expect(due("now", nil, false, false, 0)).to.equal(false)
+			-- shown before (the save's mark), but the one that began in this session goes on
+			local marked = { [TripTeachRules.STAND_MARK] = true }
+			expect(due("now", marked, false, false, 0)).to.equal(false)
+			expect(due("now", marked, true, false, 5)).to.equal(true)
+			-- over once the window opened or its time is up
+			expect(due("now", marked, true, true, 5)).to.equal(false)
+			expect(due("now", marked, true, false, TripTeachRules.STAND_SECONDS)).to.equal(false)
 		end)
 	end)
 end

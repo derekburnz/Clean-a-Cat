@@ -45,3 +45,4 @@ The calls are in [preferences/wash-loop.md](../preferences/wash-loop.md). This p
 | Pets walk without a jingle | 2026-12-24 | 4303 | "turn that off" |
 | An arrow points at a cat only while the quest needs one | 2026-12-24; 2026-12-25 | 4277, 4584 | "wait until on counter" / "it's pointing at a cat when my next main quest is open a playtime gift, so it makes no sense" |
 | A finished Main Quest pays by itself | 2026-12-25 | 4575 | "All the main quests were supposed to be auto-claimed when finished, especially on mobile, instead of having to manually click." |
+| No floor line to the expeditions, ever | 2026-12-27 | 4719 | "this arrow line should never be in the game not even when its first unlocked instead only once on unlock have the yellow arrow pointing to the stand at the end (not the line)" |
