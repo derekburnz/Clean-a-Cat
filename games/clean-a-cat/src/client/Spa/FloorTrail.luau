@@ -4,7 +4,7 @@
 -- bobs over it. Behind the live switch tutorialTrail, off by default (rule 16: every first-session change ships
 -- behind its own switch). Client only and cosmetic: the parts never collide, catch a ray or touch anything.
 --
---   FloorTrail.show(spot, plain?)   points the way to `spot` (a world position) until hidden
+--   FloorTrail.show(spot, why, plain?, slim?, spotOnly?)   points the way to `spot` (a world position) until hidden
 --   FloorTrail.hide()
 --   FloorTrail.isShown()
 --   FloorTrail.target()     the spot it leads to while shown, else nil
@@ -97,6 +97,7 @@ local shownWhy: ArrowGateRules.Why? = nil -- (arrowGate) can the player do it no
 local stays: ((now: number) -> boolean)? = nil -- (arrowGate) whether the trail shown may stay
 local shownPlain = false -- shown with `plain` (no goal marks), kept for a re-show on a switch change
 local soft = false -- (goalSlim) a goal's Go: the slim line and the small arrow over the spot, no floor ring
+local bare = false -- (tripOnce) only the arrow over the spot: nothing on the floor, no line and no ring
 local goal = false -- the spot is marked the goalArrow way (big arrow, bigger ring, both looks)
 local arrowHidden = false -- (onePointer) the pill pointer points at the pill here, so the arrow over the spot hides
 
@@ -305,7 +306,7 @@ local function drawSpot(target: Vector3, floorY: number, still: boolean)
 	local r = ring
 	if r then
 		r.CFrame = CFrame.new(target.X, floorY + 0.05, target.Z) * CFrame.Angles(0, 0, math.rad(90))
-		r.Transparency = if soft
+		r.Transparency = if soft or bare
 			then 1
 			elseif still then 0.55
 			else 0.55 + 0.2 * (0.5 + 0.5 * math.sin(clock * 2 * math.pi / 2.2))
@@ -373,6 +374,19 @@ local function dropLine()
 		drawn.destroy()
 	end
 	dropBent()
+end
+
+-- (tripOnce, issue 4719) Only the arrow bobbing over the spot.
+local function drawBare(dt: number)
+	local target = spot
+	if target == nil then
+		return
+	end
+	local still = Comfort.reducedMotion()
+	if not still then
+		clock += dt
+	end
+	drawSpot(target, target.Y, still)
 end
 
 -- The guide line, redrawn from the feet each frame; gone while the player is near the spot. With goalArrow the
@@ -473,6 +487,7 @@ function FloorTrail.hide()
 	folder, ring, marker, arrows = nil, nil, nil, {}
 	goal = false
 	soft = false
+	bare = false
 	shownWhy, stays = nil, nil
 end
 
@@ -523,7 +538,7 @@ local function markSpot(f: Folder, target: Vector3)
 	box.Parent = gui
 	Icons.draw("Pointer", box)
 	gui.Enabled = not arrowHidden
-	if soft then
+	if soft or bare then
 		r.Transparency = 1 -- (goalSlim) the spot is up on the counter: a floor ring there would sit inside it
 	end
 	ring, marker = r, gui
@@ -533,7 +548,14 @@ end
 -- `plain`: never the goalArrow marks (the opening's box has Motion-FX's own arrow, switch boxArrow, issue 1226).
 -- `slim` (switch goalSlim, issue 2623): a goal's Go, a slight line and the small arrow over the spot (the first cat
 -- on the counter), with no floor ring.
-function FloorTrail.show(target: Vector3, why: ArrowGateRules.Why, plain: boolean?, slim: boolean?)
+-- `spotOnly` (switch tripOnce, issue 4719): the arrow over the spot and nothing else, no line, arrows or ring.
+function FloorTrail.show(
+	target: Vector3,
+	why: ArrowGateRules.Why,
+	plain: boolean?,
+	slim: boolean?,
+	spotOnly: boolean?
+)
 	FloorTrail.hide()
 	if not ArrowGateRules.may(why, LiveFlags.isOn) then
 		return
@@ -547,7 +569,18 @@ function FloorTrail.show(target: Vector3, why: ArrowGateRules.Why, plain: boolea
 	goal = LiveFlags.isOn(FloorTrail.GOAL_FLAG) and plain ~= true
 	shownPlain = plain == true
 	soft = slim == true and LiveFlags.isOn(FloorTrail.SLIM_FLAG)
+	bare = spotOnly == true
 	phase, clock = 0, 0
+	if bare then
+		local f = Instance.new("Folder")
+		f.Name = "PH_TutorialSpot"
+		markSpot(f, target)
+		f.Parent = Workspace
+		folder = f
+		stepping = RunService.RenderStepped:Connect(step(drawBare))
+		drawBare(0)
+		return
+	end
 	if wantLine then
 		local f = Instance.new("Folder") -- kept so the feet's ray skips it, as with the chevrons
 		f.Name = "PH_TutorialLine"
@@ -578,7 +611,7 @@ local function onSwitch()
 		return false
 	end)
 	if LiveFlags.isOn(FloorTrail.FLAG) or LiveFlags.isOn(FloorTrail.LINE_FLAG) then
-		FloorTrail.show(target, why, shownPlain, soft) -- the other look, the same spot
+		FloorTrail.show(target, why, shownPlain, soft, bare) -- the other look, the same spot
 	else
 		FloorTrail.hide()
 	end

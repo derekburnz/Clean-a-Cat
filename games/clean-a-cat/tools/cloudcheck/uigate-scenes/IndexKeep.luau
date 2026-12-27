@@ -7,6 +7,10 @@
 -- pieces can be seen or found by name.
 local h = ...
 
+-- seconds: long enough for the words to have settled (UI/TextRoom, issue 4718): with Roblox's largest text a word is
+-- fitted to its box a moment after it is drawn, and the two drawings are compared at rest
+local REST = 3
+
 local FLAGS = {
 	"catIndexWindow",
 	"indexTabs",
@@ -142,6 +146,7 @@ local function walkSteps()
 	for _, step in STEPS do
 		stamps(step[2], step[3])
 		show(step[4])
+		h.UIShim.advance(REST)
 		out[step[1]] = look()
 	end
 	return out
@@ -163,7 +168,7 @@ return {
 				)
 				stamps(4, { Muffin = true })
 				h.UI.open("CatIndex")
-				h.UIShim.advance(1)
+				h.UIShim.advance(REST)
 				local fresh = walkSteps()
 
 				h.flag("indexKeep", true)
