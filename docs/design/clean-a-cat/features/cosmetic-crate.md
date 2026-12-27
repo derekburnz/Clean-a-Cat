@@ -82,7 +82,7 @@ Once only, on top:
 
 | Source | Crates |
 |---|---|
-| Main Quest: one step near the middle and the last step (4758 names them) | 2 |
+| Main Quest: quests 8 and 10 of the ten (`main-quest-ten.md`) | 2 |
 | Trophies: tiers 3, 8, 13 and 18 of each of the 6 tracks | up to 24 |
 | Cat Pass free track, this season (below) | 8 |
 
