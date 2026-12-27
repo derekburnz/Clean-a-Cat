@@ -18,7 +18,9 @@
 --       through the cat's middle that faces the camera (nil when it never does)
 --   WashToolRules.tilt(at, centre, look) -> Vector3  the "up" the floating tool is laid on: half back at the camera,
 --       half away from the cat, so its working face leans toward him and the player still sees its top
+--   WashToolRules.dryer(owns, isOn, has) -> string  the blow dryer beside the cat (Spa/HandDryer), by its level
 local ClawSnipRules = require(script.Parent:WaitForChild("ClawSnipRules"))
+local DryStepRules = require(script.Parent:WaitForChild("DryStepRules"))
 local LaterStepRules = require(script.Parent:WaitForChild("LaterStepRules"))
 local ToolRules = require(script.Parent:WaitForChild("ToolRules"))
 
@@ -48,6 +50,10 @@ WashToolRules.LEVEL_MODELS = table.freeze({
 	Clipper = table.freeze({
 		[2] = "CleanACat_Tool_ClipperLoop",
 		[3] = "CleanACat_Tool_ClipperGolden",
+	}),
+	Dryer = table.freeze({ -- (switch dryerLevels, issue 4729)
+		[2] = "CleanACat_Tool_DryerTurbo",
+		[3] = "CleanACat_Tool_DryerGolden",
 	}),
 }) :: { [string]: { [number]: string } }
 
@@ -106,6 +112,14 @@ function WashToolRules.stepTool(
 		return levelled("Brush", usual, owns, isOn, has)
 	end
 	return nil
+end
+
+function WashToolRules.dryer(
+	owns: (string) -> boolean,
+	isOn: (string) -> boolean,
+	has: (string) -> boolean
+): string
+	return levelled("Dryer", DryStepRules.TOOL, owns, isOn, has)
 end
 
 function WashToolRules.follows(kind: string, pressed: boolean, isOn: (string) -> boolean): boolean

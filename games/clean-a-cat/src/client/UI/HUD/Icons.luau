@@ -888,6 +888,8 @@ local STAND_INS: { [string]: StandIn } = {
 		round = true,
 		bare = true,
 	},
+	ShopToolDryerL2 = { glyph = "💨", fill = Color3.fromHex("FFFFFF"), round = true, bare = true }, -- issue 4729
+	ShopToolDryerL3 = { glyph = "💨", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	ShopToolShowerL2 = {
 		glyph = "🚿",
 		fill = Color3.fromHex("FFFFFF"),

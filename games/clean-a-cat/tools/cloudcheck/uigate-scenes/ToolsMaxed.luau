@@ -18,6 +18,8 @@ local FLAGS = {
 	"toolRows",
 	"toolsMaxed",
 	"toolSteep",
+	"dryerLevels", -- (issue 4729) the Blow Dryer's row, sold while dryHold is on
+	"dryHold",
 	"tierSlots",
 	"washPace",
 	"bowTiers",

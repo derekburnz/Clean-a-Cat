@@ -142,14 +142,16 @@ function DryStepRules.helpAfter(slow: boolean): number
 	return if slow then DryStepRules.SLOW_HELP_AFTER else DryStepRules.HELP_AFTER
 end
 
--- The seconds blown after `dt` more, up to the hold for `slow`.
-function DryStepRules.blowFor(blown: number, dt: number, slow: boolean): number
+-- The seconds blown after `dt` more, up to the hold for `slow`. `times` (switch dryerLevels, issue 4729) is how many
+-- times as quick the player's Blow Dryer level blows (ToolRules.times "dryTimes"), 1 or nil without one: the bar, the
+-- drying coat and the puffs all run off the seconds blown, so they keep step with it.
+function DryStepRules.blowFor(blown: number, dt: number, slow: boolean, times: number?): number
 	local hold = DryStepRules.holdSeconds(slow)
 	local had = math.clamp(number(blown, 0), 0, hold)
 	if dt ~= dt or dt <= 0 then
 		return had
 	end
-	return math.min(had + math.min(dt, 0.1), hold)
+	return math.min(had + math.min(dt, 0.1) * math.max(number(times or 1, 1), 1), hold)
 end
 
 function DryStepRules.fillFor(blown: number, slow: boolean): number

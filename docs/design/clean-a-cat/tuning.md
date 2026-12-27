@@ -101,7 +101,7 @@ One hand tool per kind of step, as in the Tools window mock (`tools.html`). Each
 | `tool.Brush` | L2 120, L3 600 | | 2026-11-25 |
 | `tool.Tweezers` | L2 120, L3 600 | | 2026-11-25 |
 | `tool.Shower` | L2 250, L3 1,200 | | 2026-11-25 |
-| `tool.Dryer` | L2 600, L3 2,000 | | 2026-11-25 |
+| `tool.Dryer` (switch `dryerLevels`, issue 4729) | L2 600, L3 2,000; the dry takes 3.5 s, then 2.5 s, then 1.6 s | A bigger step than the others' 15%, so it is felt; 1.6 s stays over the server's least second a step | 2026-12-27 |
 | `tool.NailClipper` | L2 400, L3 1,500 (no star gate, issue 2969) | Claws are in every wash now; the price places it | 2026-12-13 |
 | `tool.levelSpeed` | −15% step time per level | | 2026-11-25 |
 | `tool.GoldenSponge` | game pass 99 Robux, the Sponge at its best plus gold bubbles, +20% on cats washed by hand | Pass, never sold for coins | 2026-11-25 |
@@ -116,6 +116,7 @@ Derek, 2026-12-22: "also make tools upgrades (later ones especially more expensi
 | Brush | 120, 300, **400** | 600, 1,500, **6,000** |
 | Shower | 250, 600, **1,200** | 1,200, 3,000, **12,000** |
 | Clipper | 400, 900, **2,000** | 1,500, 4,000, **20,000** |
+| Dryer (issue 4729) | 600, 900, **2,000** | 2,000, 4,000, **20,000** |
 
 Why these: section 24's stretch (34 customers and a special in 11.5 minutes) is about 8,400 coins an hour of steady washing at tier 1 and about 12,000 with late builds (`features/late-upgrade-pay.md`, about 30% more). With `toolRows` every tool and bow together cost 13,680 coins, about an hour and a half; now 56,930, about five to six hours. The top tools stand beside the builds of the same stage (Grooming Room 12,000, Spa Tier 3 20,000) and under Gold Tubs (40,000). The Sponge's level 2 is the first buy of the first session and does not move; the Brush's is the goal "Upgrade the Brush" and moves by 100 only.
 
