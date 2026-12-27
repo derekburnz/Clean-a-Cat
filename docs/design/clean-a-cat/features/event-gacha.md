@@ -1,5 +1,7 @@
 # Event gacha (Snow Globe rolls)
 
+**Ending (2026-12-27, issue 4742):** `cosmetic-crate.md` says where every item here goes and what leftovers turn into. It wins where the two differ.
+
 Issue 2194. Asked by Derek on 2026-12-08 ("I think the skin gacha is the way I would like to do our event also"). Style references: ref-23 and ref-24 in the shared folder `references/town-circle-2026-12-08/` (style only, nothing copied).
 
 ## Hook
