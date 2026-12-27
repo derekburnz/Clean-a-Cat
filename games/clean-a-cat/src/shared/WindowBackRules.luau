@@ -29,7 +29,6 @@ WindowBackRules.PARENTS = {
 	Rename = { "Helpers" }, -- Helpers > Rename
 	Pets = { "Helpers" }, -- Helpers > a helper's pet
 	Shop = { "Helpers" }, -- Helpers > Lou's pass
-	Advent = { "EventBooth" }, -- Event Booth > Advent
 	SnowGlobe = { "EventBooth" }, -- Event Booth > Snow Globe
 	Profile = { "Settings" }, -- Settings > the Profile tab (switch padKeep, issue 3294)
 } :: { [string]: { string } }

@@ -216,7 +216,6 @@ windows("WindowsA", {
 windows("WindowsB", {
 	{ "SnowGlobe", "SnowGlobeEmpty", 10 },
 	{ "EventBooth", "Bells", 10 },
-	{ "Advent", "AdventSoon", 260 },
 	{ "PlayGifts", "PlayGiftsCard", 45 },
 	{ "Gift", "Gift", 45 },
 	{ "CatPass", "CatPassInfo", 10 },

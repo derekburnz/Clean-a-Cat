@@ -947,8 +947,8 @@ function plays.shop()
 end
 
 -- town: several players come, play anything and leave at any moment, some with their spa closed to visitors. No two on
--- one plot, every plot as it was once its owner has left, nobody left standing in a closed spa, and what each player
--- left with is what they come back to.
+-- one plot, every plot as it was once its owner has left, nobody left standing in a closed spa, what each player
+-- left with is what they come back to, and each leave says where the player stood (leave_where, issue 4763).
 function plays.town()
 	local TownStallRules, PatternLookRules = shared("TownStallRules"), shared("PatternLookRules")
 	task.wait(5)
@@ -1121,6 +1121,63 @@ function plays.town()
 				fail("a stranger stays in a spa closed to visitors", spot)
 			end
 		end
+	end
+
+	-- (leaveWhere, issue 4763) one leave_where a leave, with the place the player stood at and how long they were far
+	local LeaveWhereRules = shared("LeaveWhereRules")
+	if isOn(LeaveWhereRules.FLAG) then
+		local function leaves(player)
+			local found = {}
+			for _, entry in Server.telemetry do
+				if entry.name == LeaveWhereRules.EVENT and entry.player == player then
+					table.insert(found, entry)
+				end
+			end
+			return found
+		end
+		local fountain = SpaLayout.RING_CENTRE
+		local function hall(bot)
+			local hotel = SpaLayout.station(shared("HotelRules").AREA_NAME, bot.player)
+			return if hotel then hotel:GetBoundingBox().Position else nil
+		end
+		local walks = {
+			{ "own_spa", "home", 3, function(bot) return SpaLayout.tubSpot(bot.player).Position end },
+			{ "hotel", "home", 3, hall },
+			{ "town", "far_under_1m", 5, function() return fountain end },
+			{ "town", "far_over_1m", 70, function() return fountain end },
+			{ "other_spa", "far_under_1m", 5, function() return SpaLayout.slotFrame(owner:slot()).Position end },
+		}
+		for n, walk in walks do
+			local place, howFar, stay, at = table.unpack(walk)
+			saved(310 + n, { stations = everyBuild(), expansionUnlocked = true })
+			local bot = join("Leaver" .. n, 310 + n)
+			local spot = at(bot)
+			if spot == nil then
+				fail("no place to leave from", place)
+				continue
+			end
+			for _ = 1, stay do -- again each second: a closed spa puts a stranger out
+				bot:near(spot)
+				task.wait(1)
+			end
+			bot:leave(n % 2 == 0)
+			task.wait(5)
+			local sent = leaves(bot.player)
+			local one = sent[1]
+			local fields = one and one.fields or {}
+			count("leaves")
+			if #sent ~= 1 or fields.CustomField01 ~= place or fields.CustomField02 ~= howFar then
+				fail(
+					"a leave says the wrong place",
+					`{#sent} events`,
+					`{fields.CustomField01} {fields.CustomField02} {fields.CustomField03}`,
+					`wanted {place} {howFar}`
+				)
+			elseif (howFar == "home") ~= (one.value == 0) then
+				fail("a leave counts the wrong seconds away", place, one.value)
+			end
+		end
+		atLeast("leaves", 5)
 	end
 	atLeast("joined", options.players * 2)
 	atLeast("acts", options.minutes * 60)

@@ -6,7 +6,8 @@
 --   with ringBack on, every ring of a stand that steps back keeps its inner rim off the tan road round the fountain
 --   (TownPropRules.ROAD_EDGE studs out or more; issue 3600: the free pet stand stepped back with a full size ring).
 --   the Spa button in town (homeFar): shown far out, also with a cat waiting at the counter, hidden with one in the arms;
---   with teleportSpa, the button and the stands' names go at once when a menu opens and come back when it closes.
+--   with teleportSpa, the button and the stands' names go at once when a menu opens and come back when it closes;
+--   with homeGone (issue 4763), no button at all, near or far, and the map's own trip home still asks the server.
 -- Prints one line per finding: "RING <key>", "CHECK <key>" and "FAIL <key> <what>", key = <station>:<state>:<step>.
 local h, UIShim = ...
 local UI = h.UI
@@ -112,7 +113,6 @@ local names = {
 	"GiftController",
 	"GiftCardController",
 	"FeedbackStandController",
-	"AdventController",
 	"BoardController",
 	"WalkUpController",
 }
@@ -322,6 +322,10 @@ do
 		end
 	end
 	if LiveFlags.isOn(TownMapRules.FLAG) and LiveFlags.isOn(TownMapRules.FAR_FLAG) then
+		-- (homeGone, issue 4763) dev has the button taken away: these steps are the button as it was
+		local GONE = LiveFlags.ATTRIBUTE_PREFIX .. TownMapRules.GONE_FLAG
+		local gone = LiveFlags.isOn(TownMapRules.GONE_FLAG)
+		ReplicatedStorage:SetAttribute(GONE, false)
 		look("home", home, CarryRules.DOOR, false)
 		look("far", far, nil, true)
 		look("far-cat-waiting", far, CarryRules.DOOR, true)
@@ -384,6 +388,20 @@ do
 			end
 		end
 		look("back-home", home, CarryRules.DOOR, false)
+		-- and with it taken away: at home, far out, and far out with the older round house in the pill's place
+		look("far-before-gone", far, nil, true)
+		ReplicatedStorage:SetAttribute(GONE, true)
+		look("gone-far", far, nil, false)
+		look("gone-home", home, CarryRules.DOOR, false)
+		local FAR = LiveFlags.ATTRIBUTE_PREFIX .. TownMapRules.FAR_FLAG
+		ReplicatedStorage:SetAttribute(FAR, false)
+		look("gone-far-old", far, nil, false)
+		local old = player.PlayerGui:FindFirstChild("HomeBar"):FindFirstChild("Home")
+		if old and old.Visible then
+			out("FAIL SpaButton:gone-far-old the older round Home button came back")
+		end
+		ReplicatedStorage:SetAttribute(FAR, true)
+		ReplicatedStorage:SetAttribute(GONE, gone)
 	end
 end
 
