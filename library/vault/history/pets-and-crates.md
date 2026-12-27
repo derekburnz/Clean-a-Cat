@@ -14,3 +14,4 @@ The calls are in [preferences/pets-and-crates.md](../preferences/pets-and-crates
 | A gift opens as a gift | 2026-12-21 | 3810 | "make it actually open a gift" |
 | Every crate has the opening roll | 2026-12-25 | 4531 | "no animation for decor crate opening (like the rest of crates)" |
 | The fuse all confirm is plain at a glance | 2026-12-23 | 4196 | "make the fuse all menu better" |
+| Crates the player holds come first | 2026-12-25 | 4698 | "always have crates that you have qty of brought to first slots so you can claim them easier instead of scrolling and crate menu always opens on first slots and can click arrow to go right" |
