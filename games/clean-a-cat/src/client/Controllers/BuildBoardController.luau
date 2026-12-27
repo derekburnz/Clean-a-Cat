@@ -202,7 +202,10 @@ local function refreshPrompts()
 		else
 			prompt.Enabled = true
 			prompt.ActionText = `Build {item.name}`
-			prompt.ObjectText = `{item.price} coins, {countdown(item.seconds)}`
+			-- (buildInstant, issue 4733) a build that takes no time shows only its price
+			prompt.ObjectText = if item.seconds > 0
+				then `{item.price} coins, {countdown(item.seconds)}`
+				else `{item.price} coins`
 		end
 	end
 end
@@ -377,7 +380,13 @@ function BuildBoardController.Start()
 	-- An item's own switch (the Bubble Bath's, the Pawdicure's) changed: the board is drawn again with or without it.
 	-- menuOnly or the Build window came or went: the Build prompts come or go
 	for _, flag in
-		{ MenuRules.FLAG, MenuRules.BUILD_FLAG, FinishPillRules.FLAG, FinishPillRules.PIN_FLAG }
+		{
+			MenuRules.FLAG,
+			MenuRules.BUILD_FLAG,
+			FinishPillRules.FLAG,
+			FinishPillRules.PIN_FLAG,
+			BuildRules.ALL_NOW_FLAG,
+		}
 	do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
 			:Connect(refreshPrompts)

@@ -75,6 +75,9 @@ function LaunchFx.start(isOn: (flag: string) -> boolean)
 	local LiveFlags =
 		require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LiveFlags")) :: any
 
+	local BuildRules =
+		require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("BuildRules")) :: any
+
 	-- the tubs ---------------------------------------------------------------------------------------------------
 	local lookAt = -math.huge -- os.clock() of the last look change
 	local puffed: { [Instance]: boolean } = setmetatable({}, { __mode = "k" }) :: any
@@ -119,6 +122,9 @@ function LaunchFx.start(isOn: (flag: string) -> boolean)
 	player:GetAttributeChangedSignal(LaunchFx.LOOK_ATTRIBUTE):Connect(function()
 		if not isOn(LaunchFx.TUB_FLAG) or player:GetAttribute(LaunchFx.LOOK_ATTRIBUTE) == nil then
 			return
+		end
+		if BuildRules.allNow(isOn) then
+			return -- (buildInstant, issue 4733) the new tub has its own finish scene (BuildScene)
 		end
 		lookAt = os.clock()
 		table.clear(puffed)
