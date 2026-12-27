@@ -576,3 +576,17 @@ Average wash line plus tip per rarity (base x average dirt pay + tip, rareSteps 
 Economy check (no passes, events or supplies; 13.6 flat coins a card from bow and builds, the figure that makes today's special read 10x): the average customer pays 30.0 at tier 1 and 34.9 at tier 3 (was 27.6 and 33.4), because more rare cats come. An 11.5 minute stretch (about 34 customers and one special visitor) pays about 1,616 coins at tier 1 (was 1,674, 3.5% less) and 1,785 at tier 3 (was 1,872, 4.6% less). Upgrade prices and the early pace table hold; the Common based worker guard rail (section 7) does not move. Workers earn a little less on Rare and rarer cats, so their share of the player's pay only goes down.
 
 Odds: customer rarity is earned, never bought, so this is not a paid random item, but the chance board, the Cat Index rarity lines and the queue all read the tier number the server sets, so with the switch on they show the new numbers exactly as rolled.
+
+## 25. Cosmetic Crate (issue 4742, switch `cosmeticCrates`, off by default; Gameplay builds in 4743; `features/cosmetic-crate.md`)
+
+| key | value | why |
+|---|---|---|
+| `cosmetic.chance` | Rare 70, Epic 24, Legendary 6 (7, 4 and 2 looks: 10%, 6% and 3% each) | adds to 100; whole numbers a child can compare |
+| `cosmetic.repeat` | never a look already owned; a finished rarity pays Rare 1,000, Epic 2,000, Legendary 5,000 coins | never under 100 bells' worth at the event's end (1,000 coins) |
+| `cosmetic.luck` | the 20th crate in a row with no Legendary gives one | the Snow Globe's own promise |
+| `cosmetic.daily` | 1 at the third daily quest, 1 at the 20 minute play gift | about 2.98 a day in all for an active player, 1.39 on a short day |
+| `cosmetic.week` | 1 on Daily card days 6 and 7, 2 for all weekly quests | on top of what those give |
+| `cosmetic.townGift` | 10%, taken from "150 coins" (32 to 22) | the table still adds to 100 |
+| `cosmetic.once` | Main Quest 2, Trophies tiers 3, 8, 13 and 18, free Cat Pass 8 this season | a quick start on the set |
+| `crate.bubble.pets` | Bubble Crate gains Flurry, Mitten, Pom, Tassel, Frost, Sleet, Icicle, Jingle, Snowball; rarity chances stay 42, 28, 18, 9, 3 | event pets come from a normal crate |
+| `bells.swap` | 100 bells, 1 free roll or 25 shards = 1 crate, at most 40; the rest 10 coins a bell | one globe roll's price |

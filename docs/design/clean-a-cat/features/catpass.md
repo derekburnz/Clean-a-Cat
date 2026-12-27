@@ -63,6 +63,8 @@ The same things as before, moved forward, with two more Finish now cards in plac
 - The server grants it from the purchase receipt, once.
 
 ## Christmas Pass (passChristmas, issue 2207)
+**Ending (2026-12-27, issue 4742):** `cosmetic-crate.md`, "Cat Pass, this season", replaces the bells, rolls and event dates below.
+
 While Winter Bells runs (christmasEvent and its dates, Dec 12 to Jan 4) and `passChristmas` is on, some levels give Christmas items. Same 30 levels, same points, same price. Coins, supplies, Finish now, Royal Crates and the season pet do not change. Claimed levels keep what they gave; only unclaimed levels change.
 
 Free track:
