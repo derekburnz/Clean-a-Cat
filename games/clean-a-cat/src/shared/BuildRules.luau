@@ -594,7 +594,7 @@ function BuildRules.item(id: string, isOn: IsOn?): Item?
 		item = onLine(id, item, isOn)
 	end
 	if item and isOn and isOn(SpaTierRules.FREE_FLAG) and SpaTierRules.up(id) then
-		return withoutPrice(item)
+		item = withoutPrice(item)
 	end
 	if item and BuildRules.instant(id, isOn) then
 		return withoutTime(item)

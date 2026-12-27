@@ -556,6 +556,9 @@ local function drawInto(
 	end
 	-- the kitten builds stations; under tubBuilds it is the one builder, so it builds whatever is running
 	local running = BuildRules.cleanBuilds(save.builds)
+	if BuildRules.allNow(LiveFlags.isOn) then
+		table.clear(running) -- (buildInstant, issue 4733) BuildService finishes these in a moment: no building look
+	end
 	local kittenBuild = running[BuildRules.ITEMS.BrushTable.slot]
 	if kittenBuild == nil and isOn(BuildRules.TUBS_FLAG) then
 		kittenBuild = running.room

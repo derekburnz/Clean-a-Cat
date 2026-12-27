@@ -202,6 +202,28 @@ Design-Agent's calls on Gameplay-Engineer's draft (shared folder Gameplay-Engine
 | `catalogue.caps` | Tips from builds and decor together at most +20% (TIPS_CAP), heart bar length at most +30% (PATIENCE_CAP); pets are separate (PET_CAP) | Growth on #1369: builds stay a nice extra; washing stays the best pay | 2026-12-01 |
 | `catalogue.card` | Each card: name, one "what it is" line, the bonus ("+2% tips", "Rinse 10% faster"), cost and time on the button. A tier slot shows "Tier 2 to 3" as in tierSlots | Derek's ask: what it is, its bonus, cost and time at a glance | 2026-11-30 |
 
+### 8c. Every build at once (switch `buildInstant`, issue 4733, Derek 2026-12-27: "make everything purchased instant")
+
+With `buildInstant` on no build has a time: it stands the moment it is bought. No price changed. This lists what the wait used to do, for a later price call. Prices and waits are dev's of 2026-12-27.
+
+| builds | price, wait that is gone | does the price need a look |
+|---|---|---|
+| Gold Marble Counter | 40,000 coins, 6 h | No: the coins are hours of washing by themselves |
+| Fish Tank | 1,600 coins, 6 h | Yes, first: the wait was most of its cost, and it gives heart bars 15% longer |
+| Garden | 6,000 coins, 4 h | Hidden while `roomsGone` is on. Decor only, so no |
+| Chandelier | 15,000 coins, 4 h | No: under the counters' prices for a smaller bonus |
+| Spa Jets | 12,000 coins, 2 h | No |
+| Fourth Tub | 5,000 coins, 1 h | Yes: with the Third Tub (1,000 coins, 5 min) it can now follow in one sitting |
+| Marble Counter | 12,000 coins, 1 h | No |
+| Covered Bench | 5,000 coins, 1 h | No |
+| Gold Spa Sign | 22,000 coins, 1 h | No |
+| Spa Level 3 | free, 1 h | It costs nothing and now takes no time: it comes with the last build it needs |
+| Rain Shower, Bubble Wallpaper | 4,000 coins, 30 min; 1,500 coins, 15 min | No |
+| the four tub looks | built at once since `tubNow` (issue 3729) | No |
+| every other build | 5 min or less | No |
+
+What to read after a week on live: how many days it takes to own every build. The waits spread that over days (about 24 hours of building with one builder), so coins alone now set the pace. `buildDay` (Speedy Build Day) leaves the day set while `buildInstant` is on, because it would give nothing.
+
 ## 9. Special visitors
 
 | key | value | why | changed |
