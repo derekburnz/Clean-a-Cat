@@ -184,6 +184,9 @@ Upgrades follow the sponge's pattern: tier 2 is a step up in shape and colour th
 | Brush (ProBrush, BrushL3) | `CleanACat_Tool_Brush` | `CleanACat_Tool_BrushFluffy` | `CleanACat_Tool_BrushGolden`, its star now lit | ProBrush, BrushL3 |
 | Shower (ShowerL2, ShowerL3) | `CleanACat_Tool_Shower` | `CleanACat_Tool_ShowerRain` | `CleanACat_Tool_ShowerGolden` with a lit gem on the collar (a star would pass its 400 triangles) | ShowerL2, ShowerL3 |
 | Nail Clipper (ClipperL2, ClipperL3) | `CleanACat_Tool_ClipperSoft` | `CleanACat_Tool_ClipperLoop`: lilac handles ending in open finger loops, a bubblegum trim band, pink button | `CleanACat_Tool_ClipperGolden`: the loop trimmer in gold, a lit star on the rivet in place of the button | ClipperL2, ClipperL3 |
+| Blow Dryer (DryerL2, DryerL3; #4729, switch `dryerLevels`) | `CleanACat_Tool_Dryer` | `CleanACat_Tool_DryerTurbo`: a longer lilac barrel with a mint band, a mint grip and a wide flared nozzle with an open, crossed mouth | `CleanACat_Tool_DryerGolden`: the turbo dryer in gold, a lit star on each side of the barrel | DryerL2, DryerL3 |
+
+The dryer levels keep the dryer's grip and its `Air` attachment at the mouth. Sheet of every tool's levels: `docs/concepts/clean-a-cat/2026-12-27-dryer-levels-4729.png`.
 
 The clipper levels keep the trimmer's contract (`Tip`, `Grip`, child Models `<Name>_JawTop` and `<Name>_JawBottom` pivoted on the rivet, `Handle` nearest the hole) and its 650 triangle budget. Sheet: `docs/concepts/clean-a-cat/2026-12-11-tool-levels-2916.png` (`library/areas/model/tools/toollevels_sheet.py`).
 
