@@ -1,7 +1,7 @@
 --!strict
 -- The Daily card's richer gifts (issue 4739)
 return {
-	icon = "PetWhole_Dragon",
+	icon = "Calendar",
 	name = "Better daily gifts",
 	date = "2026-12-27",
 	flag = "dailyRich",
