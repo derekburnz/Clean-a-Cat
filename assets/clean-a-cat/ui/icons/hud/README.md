@@ -201,3 +201,4 @@ Sponge, Brush, Perfume and Camera and as a black shape. Gated in PR 4209 and upl
 `CleanACat_Icon_Hud_StarBig` (gold, dark edge, a shine) and `CleanACat_Icon_Hud_StarEmpty` (the same star, a grey edge
 and a pale middle) are the wash card's score (issue 4762, switch `recapStars`): seen from 40 px up. Drawn flat, not in
 Blender: `library/areas/ui/tools/recap_star.py` writes the two SVGs. Change that and draw again; don't edit by hand.
+Uploaded by the group in upload run 52188154023: StarBig 119743016995956, StarEmpty 114754636685306.

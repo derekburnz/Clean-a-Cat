@@ -25,9 +25,9 @@ Icons.IMAGES = {
 	Perfume = "rbxassetid://110619578940495", -- the perfume step (rareSteps, issue 1721): Model-Agent's PR 1908, upload run 47706917390
 	Star = "rbxassetid://79608175953496",
 	-- (recapStars, issue 4762) the wash card's score: a big gold star with a dark edge and a shine, and the same star
-	-- empty with a grey edge (library/areas/ui/tools/recap_star.py)
-	StarBig = "rbxassetid://0",
-	StarEmpty = "rbxassetid://0",
+	-- empty with a grey edge (library/areas/ui/tools/recap_star.py); upload run 52188154023
+	StarBig = "rbxassetid://119743016995956",
+	StarEmpty = "rbxassetid://114754636685306",
 	Paw = "rbxassetid://107223055953057",
 	Heart = "rbxassetid://76458853696811",
 	-- (feedbackPics, issue 3889) the Send feedback choices: a worried cat, a ladybug, a light bulb (hud_icons.py;
