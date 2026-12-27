@@ -16,6 +16,7 @@
 --     stroke, and a swipe's end counts only when the swipe has counted nothing yet
 --   * brushing counts only on a press that began in the brush step: a press that scrubbed, lathered or rinsed never
 --     brushes, however long it is held
+--     (switch brushHold, issue 4728, takes this back: BrushHoldRules)
 --
 -- Photo (1.39 to 1.45 s to the card, and no print seen). Why, from the code: the beat spent 0.62 s on blinks and the
 -- flash, the print then ticked 0.6 s with the cat's poof starting 0.15 s into it and the card drawn over its second
