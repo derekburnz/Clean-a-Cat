@@ -232,7 +232,7 @@ local function buildBadge(scene: Frame): (Frame, TextLabel, TextLabel)
 	-- (issue 4718) no text floor here: the floor is in screen px, so in a window drawn smaller than the screen's scale (a
 	-- laptop, an iPad mini) it held the word at its size while the badge shrank, and "Level" crossed the rim. `apply` sizes
 	-- it to the badge instead, as large as the floor drew it in a badge at full size
-	local floor = word:FindFirstChildOfClass("UITextSizeConstraint")
+	local floor = word:FindFirstChildOfClass("UITextSizeConstraint") :: UITextSizeConstraint?
 	if floor then
 		floor.MinTextSize = 1
 	end
