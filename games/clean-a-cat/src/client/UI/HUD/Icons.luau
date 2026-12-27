@@ -109,7 +109,7 @@ Icons.IMAGES = {
 	CrateGarden = "rbxassetid://120353575891550",
 	CrateGift = "rbxassetid://74587881089553",
 	-- (groupGift, issue 4748) the group's FREE gift: the gift crate open and heaped with coins and little crates
-	GiftOpen = "rbxassetid://74587881089553",
+	GiftOpen = "rbxassetid://125858037736543",
 	CrateRoyal = "rbxassetid://136379330031671",
 	CrateStar = "rbxassetid://133692314302823",
 	CrateSnow = "rbxassetid://116324925811525", -- (snowCrate) group upload 2026-12-10 (PR 2684)
