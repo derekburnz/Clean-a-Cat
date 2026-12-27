@@ -87,7 +87,7 @@ local OVERHANG = 20 -- design px the X stands above the card
 -- stands higher, so it sits on the band and not on the first row; and the windows of one tab group keep the scale and
 -- the top edge of the one open just before, so a tab never moves or resizes the window.
 Window.FIT_FLAG = "windowFit"
--- Switch windowRoom (issue 2483, Studio look check on dev at 667 x 375: Shop, Advent, Build, Cats and Looks started
+-- Switch windowRoom (issue 2483, Studio look check on dev at 667 x 375: Shop, Build, Cats and Looks started
 -- low and ran off the bottom). On the smallest phones a window is already at the smallest scale (Kit.SCALE_MIN, the
 -- text floor), so it cannot shrink any more; with this on, a card still past the bottom takes the rows that do not fit
 -- off its list (which then scrolls), so the whole card, its bottom edge too, stays on the screen.
@@ -108,8 +108,8 @@ Window.STILL_FLAG = "tabRowStill"
 -- every card of the group has the same left edge and the band's tab row never moves across.
 Window.WIDE_FLAG = "tabRowWide"
 -- (tabRoom, issue 3474) a tab group's shared width never runs past the room of the window being fit: a sibling's
--- width remembered while its layer was hidden (read as the whole screen, notch strips and all) made the Advent card
--- as wide as the screen on a sideways notch phone, its X, doors and OPEN under the notch
+-- width remembered while its layer was hidden (read as the whole screen, notch strips and all) made a card as
+-- wide as the screen on a sideways notch phone, its X and buttons under the notch
 Window.TAB_ROOM_FLAG = "tabRoom"
 -- Switch tabRowCalm (issue 2860, QA round 4): a heading resize while the window is being placed does not place it
 -- again inside itself (WindowTabs keeps a red "!" from widening its pill, the other half of the switch).
@@ -132,7 +132,7 @@ Window.FRAME_FLAG = "tabFrame"
 -- open left behind). Needs tabFrame and tabRowWide.
 Window.FRAME_FIRST_FLAG = "tabFrameFirst"
 -- Switch windowSteady (issue 3280, Derek's phone test on dev 2026-12-16: "the ui is resizing/stretching a bit inside
--- the group rewards/like menu", "the advent calendar menu was resizing when claiming stuff", "settings menu also
+-- the group rewards/like menu", "settings menu also
 -- resizing on certain toggles clicked"). Two causes. (1) The open's pop (Motion.popIn: a UIScale named MotionScale on
 -- the layer, 85 % to full size) draws everything smaller for about 0.2 s, and the window was placed on every frame of
 -- it from those smaller sizes: its scale, place and lists came out for a smaller room. Now what is read under the pop
@@ -533,8 +533,8 @@ local function setHeight(w: Window, item: GuiObject, height: number)
 end
 
 -- (windowSteady, issue 3868) True while a list or box in `w`'s body stands taller than its window drew it (windowBig).
--- Not one trimmed to the room: its window drew more fill than there is room for, and asking for less each time ran the
--- Advent card 11 px past the bottom of a 667 x 375 phone.
+-- Not one trimmed to the room: its window drew more fill than there is room for, and asking for less each time ran a
+-- card 11 px past the bottom of a 667 x 375 phone.
 local function listGrown(w: Window): boolean
 	local book = kept[w.card]
 	if book == nil then
@@ -1747,7 +1747,7 @@ function Window.new(name: string, title: string, badgeIcon: string, root: Instan
 		local draw = openDraws[layer]
 		if draw and layer.Visible then
 			-- (issue 3647) the card is drawn for this open first: placed from what it showed when it closed, a
-			-- reopened card kept a placement of its old drawing (the advent X stood over the coin pill on a phone)
+			-- reopened card kept a placement of its old drawing (its X stood over the coin pill on a phone)
 			draw()
 		end
 		keepOnScreen(w)

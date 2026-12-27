@@ -42,9 +42,8 @@ return function()
 			expect(layerFor("Leaderboards", true)).to.equal("CleanACat_Prop_LeaderboardsWideWinter")
 		end)
 
-		it("gives the Christmas pieces none", function()
+		it("gives the Christmas piece none", function()
 			expect(layerFor("EventBooth", false)).to.equal(nil)
-			expect(layerFor("Advent", false)).to.equal(nil)
 		end)
 
 		it("stands nothing outside winter or when the game lacks the layer", function()

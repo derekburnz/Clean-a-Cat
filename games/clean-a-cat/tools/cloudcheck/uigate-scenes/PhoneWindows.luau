@@ -1,5 +1,5 @@
 --!nocheck
--- PhoneWindows (issue 2483, switch windowRoom): the Studio look check on dev at 667 x 375 found Shop, Advent, Build,
+-- PhoneWindows (issue 2483, switch windowRoom): the Studio look check on dev at 667 x 375 found Shop, Build,
 -- Cats and Looks starting low and running off the bottom, Build's last tab sticking out and Check in cutting "Skips a
 -- 1 h build". Build here has a running build pinned over its four tabs (the tallest it gets) with the windows' dev
 -- switches on; the gate's cardfit check fails a card past the screen's bottom. With windowRoom on the list gives up the

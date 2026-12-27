@@ -241,7 +241,7 @@ return {
 			"TabWordsRewards",
 			function()
 				h.hud(true)
-				check({ "Checkin", "Advent", "PlayGifts", "Checkin" })
+				check({ "Checkin", "PlayGifts", "Checkin" })
 			end,
 		},
 		{

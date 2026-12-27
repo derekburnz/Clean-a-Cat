@@ -1,13 +1,13 @@
 --!strict
--- StandRing: the glowing ring on the ground in front of a town stand (WalkUpRules, WalkUpController; issue 2320; the
--- advent board's ring of issue 2376 moved here so every stand draws the same one). A rim of neon pieces in the
+-- StandRing: the glowing ring on the ground in front of a town stand (WalkUpRules, WalkUpController; issues
+-- 2320 and 2376: every stand draws the same one). A rim of neon pieces in the
 -- stand's colour, a faint floor and the stand's picture lying in the middle, its top toward the stand so it reads for
 -- a player walking up. Made on this device only and never collides or is hit by clicks.
 --
 --   StandRing.place(model, radius, anchors)  the ring's middle (flat, on the stand's ground) in front of the first of
 --                                            `anchors` the model has, touching it, plus the studs from the model's
 --                                            pivot to that front; with none of them, NO_ANCHOR_FRONT studs in front of
---                                            its pivot (issue 2567: the advent board has none, so its ring never drew)
+--                                            its pivot (issue 2567)
 --   StandRing.around(model, at, halfDepth, radius)   (stationLayout, issue 2567) a ring centred on the station: its
 --                                            middle (the body's middle `at`, in the pivot's frame, on the ground) and
 --                                            where its picture lies, between the body's front (`halfDepth` studs from
@@ -29,8 +29,7 @@ StandRing.NAME = "WalkUpRing"
 local SEGMENTS = 28 -- the rim's pieces
 local RIM_STUDS = 0.45 -- the rim's width
 local ICON_SHARE = 0.42 -- the picture's width, of the ring's
-local NO_ANCHOR_FRONT = 3.5 -- studs from the pivot to the front of a stand with no front attachment (the advent
--- board's front is 3.1 studs out)
+local NO_ANCHOR_FRONT = 3.5 -- studs from the pivot to the front of a stand with no front attachment
 local KEY_ATTRIBUTE = "RingKey"
 local HIDDEN_ATTRIBUTE = "WalkUpHidden" -- on a model's own ring part: its transparency before it was hidden
 -- name endings of the ring parts Model-Agent built into some stands (codes_stand.py, feedback_stand.py)
@@ -55,7 +54,7 @@ function StandRing.place(model: Model, radius: number, anchors: { string }): (Ve
 			return near + front * radius, math.max(offset, 0)
 		end
 	end
-	-- (issue 2567) a stand with none of them (the advent board) still gets its ring, NO_ANCHOR_FRONT studs out
+	-- (issue 2567) a stand with none of them still gets its ring, NO_ANCHOR_FRONT studs out
 	local front = flatFront(model)
 	local base = pivot.Position
 	return base + front * (NO_ANCHOR_FRONT + radius), NO_ANCHOR_FRONT

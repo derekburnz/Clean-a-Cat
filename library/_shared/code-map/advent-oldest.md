@@ -1,1 +1,0 @@
-- Advent card offers the oldest waiting door first (adventOldest, issue 3289): `shared/AdventViewRules.luau` (ready), read in `client/UI/AdventCard.luau`; spec `tests/specs/AdventViewRules.spec.luau`.
