@@ -86,7 +86,7 @@ jq -r '"LOOK stores listed \(.dataStores | length), marked removed: \([.dataStor
 get "$base/$STORE/entries?maxPageSize=100&showDeleted=true"
 echo "LOOK keys HTTP $status $(jq -c '{code, error: (.error.code? // null)}' <<<"$body" 2>/dev/null | head -c 150)"
 jq -r '.dataStoreEntries[]? | "LOOK key \(.id) state \(.state // "?")"' <<<"$body" || true
-for key in 2026-12-28 2026-12-22; do
+for key in 2026-12-28 2026-12-27 2026-12-26 2026-12-25 2026-12-24 2026-12-23 2026-12-22 2026-12-21 2026-12-20; do
 	get "$base/$STORE/entries/$key:listRevisions?maxPageSize=20"
 	echo "LOOK versions of $key HTTP $status"
 	jq -r '.dataStoreEntries[]? | "LOOK version \(.revisionCreateTime) state \(.state // "?")"' <<<"$body" || true
