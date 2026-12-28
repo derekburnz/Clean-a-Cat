@@ -99,7 +99,7 @@ end
 
 function BowGuide.show(cat: Model, bowId: string, scale: number)
 	BowGuide.hide(cat)
-	-- BowFit puts the bow where it will sit; the worn bow it would replace is put back after. (bowAtRest) The whole
+	-- BowFit puts the bow where it will sit; the worn bow it would replace is put back after. The whole
 	-- swap runs with the cat as built, so the copy of the worn bow goes back on the slot too.
 	local ghost: Model? = nil
 	BowFit.atRest(cat, function()

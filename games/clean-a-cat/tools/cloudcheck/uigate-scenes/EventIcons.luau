@@ -8,7 +8,6 @@ local h = ...
 local function day(event, gap)
 	h.flag("dayEvents", true)
 	h.flag("dayTheme", true)
-	h.flag("dayLower", true)
 	h.flag("buildDay", true)
 	h.flag("eventIcons", true)
 	h.allButtons(true)

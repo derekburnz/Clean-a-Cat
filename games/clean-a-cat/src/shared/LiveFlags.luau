@@ -53,14 +53,11 @@ LiveFlags.KEYS = {
 	"rewardPop", -- a pet, crate, gift, check-in day or purchase shows as a big popup in the middle with its picture on a sunburst (UI/RewardPop, ToastRules, issue 1024); off by default
 	"contextAsks", -- pop ups only when they guide a next action: announcement cards cut, guide cards name the action and start the floor trail, the notification ask waits for a first build, the special visitor and first crate get guide cards (BubbleRules, issue 877); off by default
 	"openingBonus", -- a brand new spa's first customer tops the player up to Jo's price with a one-time Grand opening gift line (WorkerRules.openingGift, issue 913); off by default
-	"sudsVoice", -- one soft meow when Suds's speech bubble appears (Audio/SudsVoice, issue 827); off by default
 	"trailBold", -- the guide line in gold with a dark outline so it reads on the spa floor (Effects/TrailLine, Derek 2026-11-26); off by default
 	"zoomCap", -- the camera zooms out at most CameraZoomController.MAX_ZOOM studs so the map ends stay hidden (issue 895); off by default
-	"photoFx", -- the photo camera's LED blinks faster, the flash fires and a printed card slides out the back (Effects/PhotoFx, issue 862); off by default
 	"carryBlink", -- a cat scaled after its rig was built (carried Suds) blinks with eyes at its own size (Effects/CatMotion, issue 903); off by default
 	"washPops", -- little words and a combo count pop over the cat during the wash, with soft chimes (Effects/WashPops, issue 902); off by default
 	"joArrive", -- Jo walks in to his hire pad with a short camera shot when the first helper card starts its trail (Effects/JoArrive, issue 913); off by default
-	"tubLife", -- the tub's foam settles and breathes, bubbles rise and pop, the tap runs with a ripple (Effects/TubLife, issue 879); off by default
 	"catWalkStand", -- a washed cat walks out on its standing model with a leg trot, not sitting (Effects/CatWalkOut); off by default
 	"pillPointer", -- a gold hand bobs over the prompt pill at the end of a guided walk (Controllers/PillPointerController); off by default
 	"boxGuide", -- the guide line back to the closed box when the player walks away before opening it (Controllers/BoxGuideController); off by default
@@ -119,7 +116,6 @@ LiveFlags.KEYS = {
 	"washScreen", -- the wash minigame on its own screen: a clean room around the shot, no Walk button, prompt pills, player list or regular HUD, a bubbly wipe in and out (WashScreenController, issue 856); off by default
 	"smallPrompts", -- every tap prompt (pick him up, open the box, the boards) drawn as a small pill beside its thing instead of Roblox's big black button (Controllers/PromptController); off by default
 	"worldBackdrop", -- the draft world behind the street: hills, houses and trees the road runs into (Model-Agent's CleanACat_Area_Backdrop, BackdropController), this player's own copy; off by default
-	"skyDraft", -- the draft sky and light: pastel haze, soft clouds, warm tint and gentle bloom (Effects/Sky), this player's own; off by default
 	"streetLoadTest", -- dev place only: fills every empty plot with a full plot for the phone frame check (StreetLoadService); off by default
 	"latherFoam", -- the Bubble Bath lathers foam onto the fur where the player rubs, then it rinses off by itself once he is covered (the owner's 2026-11-25 note, ScrubController); off by default
 	"trailLine", -- the tutorial's guide: one see-through green line from the player's feet to the spot with an arrowhead, instead of the floor chevrons (Spa/FloorTrail, Effects/TrailLine, #451); off by default
@@ -363,7 +359,6 @@ LiveFlags.KEYS = {
 	"dayEvents", -- (issue 1576, Derek 2026-12-03: "add random day events that show the ongoing one with a timer") a day event runs for 2 h of every 3 h block from 00:00 UTC, the same on every server from the clock alone (DayRules, DayService): Lucky Day (Rare and rarer customers twice as often, never past 60%, and every shown chance reads it), Big Tips Day (+50% tip on a hand wash), Quick Wash Day (hand steps a quarter quicker) and Bow Day (bow coins twice); none touches a crate or a helper; the screen line is Design-Agent's half under the same switch; off by default
 	"firstPointer", -- the save remembers which wash steps and spa tasks the player has started (save.met, RequestStepMet, Player attribute MetSteps), so the show-how pointer can show on the first meeting of each step ever and stay until they start (MetService, MetRules, issue 1583; the pointer itself is Motion-FX's half in UI/HUD/ShowHow); off by default
 	"bigSteps", -- (issue 1594, Derek 2026-12-03: "everything should at least be 10% can make it more expensive if needed for balancing") every bonus the game shows is +10% or more, with prices to match (Design, tuning section 17): the Counter +10/20/30/40% tips, decor in tens, the Spa Sign 10/20/30%, the first two Rinsers 10 and 15% (CatalogueRules.BIG_PERKS, BuildRules prices); pet tips 10/15/20/30/40% and every extra pet perk a ten or more (CrateRules.BIG_BOOST, PerkRules.BIG_PETS, BIG_CAPS); the Cat Index permanent bonuses +10% each (IndexMilestones bigShare); helpers 10/15/20% faster at levels 2 to 4 with level 4 the top and a helper pet cap of +50% (WorkerRules); a flip brings every old number back; off by default
-	"bowAtRest", -- a bow, and the bow step's yellow outline, are put on with the cat as built instead of in whatever idle pose it stood in, so the bow sits on the head's slot and no longer beside the head by however far the head had turned (Spa/BowFit.atRest, issue 1605); needs catRest; client only; off by default
 	"washClear", -- the wash screen also hides the Tools board and the Builder's board (their plain back covered the left of the view), and never keeps a part longer than 12 studs as the station's, so a plot wall beside a tub at the edge is hidden too (WashScreenController, WashScreenRules, Spa/BoardProp, issue 1605); client only; off by default
 	"spaSupplies", -- spa supplies, items that are used up (issues 1571 and 1615, Derek 2026-12-03: "the idea behind having products that have uses might be a good idea"): a save holds uses of Bubble Shampoo (+25% coins on the next hand wash), Speedy Soap (that wash 30% quicker), Silk Ribbon (the next bow pays twice) and the Catnip Bubble Bomb (the next customer is Rare or better); coin packs only (RequestBuySupply), one readied at a time (RequestReadySupply), a use is spent only when it does its job (SupplyRules, SupplyService)
 	"buildOrder", -- the Build list shows what can be built now first, cheapest first, then what still waits on something, cheapest first, then what is built; sorted when the window opens and kept while it shows (issue 1648, from the dev check of 2026-12-03: the Garden at 25,000 coins stood above the Cat Hotel at 1,500; BuildViewRules.order and arrange)
@@ -410,7 +405,7 @@ LiveFlags.KEYS = {
 	"checkinShow", -- the Check-in card shows its gifts better: bigger pictures on a glow, the picture stays after a day is taken with a small corner tick, one plain line under each gift on what it does, and day 7 drawn as the big prize (CheckinViewRules.does, UI/CheckinCard, issue 1737); client only; off by default
 	"builderRounds", -- on the owner's device the builder works round the build that runs: a copy of him walks round the station spot or site (near side, a flank, near side, the other flank), faces it, stands a moment and hammers, then moves on; the real one by the board is hidden meanwhile and shows again when the build stops; Reduced Motion: he stays by the board (Effects/BuilderRounds, needs humanBuilder, issue 1739); client only; off by default
 	"helperPuff", -- with helperMud, each step of a helper's wash that takes mud off the cat drops a few mud chunks from where it went, and the last step sparkles; only within 120 studs of the camera (Effects/HelperPuff, issue 1763, the puff half); client only; off by default
-	"helperTubLife", -- with tubLife on, a hired helper's wash stand comes alive while the helper washes: water runs from above the rim with a ripple, a few clear bubbles rise and pop, and the foam drifts in slow circles and bobs higher; between washes the water and bubbles go and the foam only breathes (Effects/TubLife, issue 1932); client only; off by default
+	"helperTubLife", -- a hired helper's wash stand comes alive while the helper washes: water runs from above the rim with a ripple, a few clear bubbles rise and pop, and the foam drifts in slow circles and bobs higher; between washes the water and bubbles go and the foam only breathes (Effects/TubLife, issue 1932); client only; off by default
 	"stepCues", -- a little pink mist puffs where the finger holds on each perfume spritz (rareSteps), and a wrong tool tap at the side table (pickTool) plays the soft "not yet" sound (Effects/StepCues, Presets perfumeMist; issues 1721 and 1752); client only; off by default
 	"pickupPointer", -- the guide to the cat waiting to be taken (doorLead) is a small bouncing pointer just over the cat, the game's Pointer icon pointing down, with nothing on the floor; it hides while the player is within 7 studs of the cat; Reduced Motion: it holds still (Effects/PickupPointer, CarryController, issue 1902); first session; client only; off by default
 	"petReveal", -- the crate's pet reveal card is light cream with its rim, rays and glow in the pet's rarity colour, and opens a crate: the crate shakes harder and harder (longer for a rarer pet), a burst in the rarity colour (bigger for rarer) blows it open, the pet pops in and the rarity word slams in from 1.6 times its size; Reduced Motion: a short crossfade; "Nice!" and the tap to close work from the first frame (Effects/CrateReveal, UI/RewardPop, issue 1889); client only; off by default
@@ -458,7 +453,6 @@ LiveFlags.KEYS = {
 	"busyBuy", -- (with busyOffer; issue 1863, Derek 2026-12-06) a tap on the Build window's "2 builders" offer asks the server for the Second Builder purchase prompt at once (RequestPass) instead of opening the Shop's info card (BuildWindowController); client only; off by default
 	"slotPics", -- (issues 1893 and 1862, Derek 2026-12-06) a slot row in the Pets window says what its pets give as small pictures with a number (a coin "+30%", a sparkle "+10% rare") in place of the sentence, and the pet box on a Pets or Helpers row is filled with its pet's rarity colour (CrateViewRules.slotBits, UI/PetsWindow, UI/HelpersWindow); client only; off by default
 	"starsPlain", -- (with fiveStars; issues 1869 and 1885, Derek 2026-12-06) the wash result shows five stars, gold where earned and faded where not, then "3/5": the bolt, heart and sparkle pictures for missed stars and the rarer cat's "+N" pill are gone (UI/Recap); client only; off by default
-	"dayLower", -- (with dayTheme; issue 1866, Derek 2026-12-06) the day and events pill at the top middle sits 8 design px lower (UI/DayBanner); client only; off by default
 	"fuseSoft", -- (with fuseShow; issue 1872, Derek 2026-12-06) the Pets window's Fuse button is a small cream pill just round its "x3 > star" trade with a thinner edge, instead of a bright bar across the tile; still a 44 px tap (UI/PetsWindow); client only; off by default
 	"newCoats", -- (issues 1770 and 1887, Derek 2026-12-04: "look through some of the cooler cats ... mainly look through epic +") eight new cat coats join the line, the chance board and the Cat Index: five Epic (Splash, Toadstool, Maple, Peppermint, Firefly) and three Legendary (Harvest Moon, Pharaoh, Wisp); the chances per rarity do not change, an Epic customer is one of more Epic cats; their models wait in the server's stash until one is needed (catStash); held off in dev until their Index portraits are uploaded (CatRules.NEW_ROSTER, AssetStashRules); off by default
 	"rarityMark", -- Each cat on the counter carries a small tag: its own face and a gem in its rarity's colour and shape (issue 1724)
@@ -495,7 +489,6 @@ LiveFlags.KEYS = {
 	"catPass", -- the CatPass (issue 1883): quests, Next goals and hand washes give paw points, 30 levels a season, a free reward on each; CatPassService and the CatPass window
 	"passWear", -- CatPass outfits and spa themes show in the game (issue 1883, claim issue 1979; Derek 2026-12-06: "cat outfits for pets and spa themes ... make sure they work properly"): a claimed outfit was only saved as owned; now the outfit a player picks is worn by all their pets on every screen (CleanACat_Outfit_<id> on the head or neck) and the theme they pick stands in their spa (CleanACat_Theme_<id> at SpotWallpaper); a claimed one goes on by itself while nothing of its kind is on, and the CatPass window lists what is owned to change it or take it off (PassWearRules, PassWearService, Spa/PetOutfit, PetController); needs catPass; server and client; off by default
 	"dropButton", -- a Drop button at the bottom middle of the screen while a cat is carried (issue 1981, Derek 2026-12-07: "the q to put back thing is really buggy and should just be a like 'drop' button on the bottom of screen (don't have it for tutorial steps)"): it takes the place of the "Put back" pill at the counter, shows wherever the player stands once the tutorial is done, and the server takes the put back from anywhere (the cat goes to its own kept place with its own heart bar); the Q key and gamepad Y press it (HUD/DropButton, CarryController, SpaService onCatBack); needs catBack; server and client; off by default
-	"backStands", -- (issue 2000; Sync-Agent's Studio check 2026-12-07) after a put back the cat's owner stands at their counter place at once with the cat on the counter; before, they were sent to the street and walked in again with a crate like a new customer, which looked like a new customer after every put back (FigureService.back and redrawInPlace); needs catBack and lineReuse; server only; off by default
 	"toolAuto", -- wash steps pick the right tool by themselves (issue 1999, Derek 2026-12-07: "certain things like the trimming claws should auto equip the proper tool don't make them select tools from the bottom of screen also thats just adding too much friction"): with pickTool on, each hand step's tool leaves the side table for the hand by itself the moment its step starts; the tools still sit on the table and the step's one still pops, nothing waits for a tap, no paw points and the row of tools at the bottom never shows (Spa/PickTool); every hand step has one tool, so there was never a real choice; needs pickTool; client only; off by default
 	"trailDoor", -- (issue 2004, first minute; Sync-Agent's launch path run 2026-12-07) in the walk-in spa the floor trail goes through the doorway whenever the front wall is between the player and the spot it leads to: the guide line bends at the door and the green arrows lead to the door first; before, it ran straight into the shop's front window and a new player who followed it was stuck at the wall (Spa/FloorTrail, WalkRules.doorVia, SpaLayout.DOOR_SPOT); needs spaInside; client only; off by default
 	"firstCalm", -- (issue 2005, first minute; Sync-Agent's launch path run 2026-12-07) until the first cat is washed the HUD shows only what the step needs: of the side buttons only Settings stays (Shop, Build, the rest, the More button and its red badge wait), and the Next goal card with its Go button and both event lines wait too; the server marks the player with the attribute FirstCatWashed at load and checks every second (the kitten is washed and named, or the spa has a star, or 10 minutes of play), so a returning player has everything at once (SettledRules, SettledService, FirstCalmController, UI.setFirstCalm); no remote, nothing saved; off by default
@@ -602,13 +595,10 @@ LiveFlags.OFF_BY_DEFAULT = {
 	boxGuide = true,
 	pillPointer = true,
 	catWalkStand = true,
-	tubLife = true,
 	joArrive = true,
 	washPops = true,
 	carryBlink = true,
-	photoFx = true,
 	zoomCap = true,
-	sudsVoice = true,
 	joPrice = true,
 	washPace = true,
 	gradeStars = true,
@@ -656,7 +646,6 @@ LiveFlags.OFF_BY_DEFAULT = {
 	proBrush = true,
 	openingBox = true,
 	carryHold = true,
-	skyDraft = true,
 	worldBackdrop = true,
 	photoCamera = true,
 	washView = true,
@@ -916,7 +905,6 @@ LiveFlags.OFF_BY_DEFAULT = {
 	moreArrow = true,
 	firstPointer = true,
 	bigSteps = true,
-	bowAtRest = true,
 	washClear = true,
 	spaSupplies = true,
 	buildOrder = true,
@@ -1011,7 +999,6 @@ LiveFlags.OFF_BY_DEFAULT = {
 	busyBuy = true,
 	slotPics = true,
 	starsPlain = true,
-	dayLower = true,
 	fuseSoft = true,
 	newCoats = true,
 	rarityMark = true,
@@ -1058,7 +1045,6 @@ LiveFlags.OFF_BY_DEFAULT = {
 	spaTiers = true,
 	hotelPets = true,
 	toolAuto = true,
-	backStands = true,
 	dropButton = true,
 	passWear = true,
 	crateTypes = true,

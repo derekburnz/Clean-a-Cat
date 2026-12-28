@@ -2926,13 +2926,12 @@ local SCENES = {
 			UI.open("Pets")
 		end,
 	},
-	-- dayLower (issue 1866): the gold day line a little lower in the top bar row
+	-- (issue 1866): the gold day line a little lower in the top bar row
 	{
 		"DayLineLower",
 		function()
 			flag("dayEvents", true)
 			flag("dayTheme", true)
-			flag("dayLower", true)
 			allButtons(true)
 			hud(true)
 			UI.setCoins(999999)
