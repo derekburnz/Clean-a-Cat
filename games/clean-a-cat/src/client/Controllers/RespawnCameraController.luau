@@ -15,6 +15,9 @@
 -- placed behind the character at its own distance and the module's 15 degree tilt, then Custom again, and looks a
 -- few frames later, at most MAX_ASKS times. It runs after the module's step. A scripted shot such as the opening or
 -- the wash view is never touched, and the moment the player turns or zooms the camera, it is theirs.
+-- With the switch putOutView (issue 4914) the same turn happens when the server puts the player out of a spa: they
+-- stand on the pavement facing its shut front, and the camera, often still inside the spa, goes behind them. That
+-- first turn does not wait for a player who stands still: they were walking in.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -23,6 +26,7 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+local VisitRules = require(Shared:WaitForChild("VisitRules"))
 
 local FLAG = "respawnCamera"
 local BIND_NAME = "CleanACatRespawnCamera"
@@ -33,6 +37,7 @@ local ASK_GAP = 3 -- frames after a turn before the camera is looked at again
 local TILT = math.rad(15) -- the module's own downward tilt behind a new character (ClassicCamera INITIAL_CAMERA_ANGLE)
 local MIN_DISTANCE = 4
 local MAX_DISTANCE = 40
+local ARRIVED = 12 -- studs from where the server put the player: nearer, and the move has reached this device
 local STILL = 0.1 -- a MoveDirection shorter than this is a character standing still
 
 local RespawnCameraController = {}
@@ -95,11 +100,13 @@ local function release()
 	end
 end
 
-local function watch(character: Model)
+-- Turns the camera behind `character`, when `flag` is on: behind the way it faces, or with `to` (where the server put
+-- the player) behind the way that faces, once the character is there.
+local function watch(character: Model, flag: string, to: CFrame?)
 	local player = Players.LocalPlayer
 	RunService:UnbindFromRenderStep(BIND_NAME)
 	release()
-	if not LiveFlags.isOn(FLAG) then
+	if not LiveFlags.isOn(flag) then
 		return
 	end
 	local started = os.clock()
@@ -108,6 +115,7 @@ local function watch(character: Model)
 	local pause = 0
 	-- after the camera module's own step, so the placed camera is what this frame shows
 	RunService:BindToRenderStep(BIND_NAME, Enum.RenderPriority.Camera.Value + 1, function()
+		local sure = if to then asks == 0 else false -- a player just put out is turned once, whatever they do
 		if placed then
 			-- the module has seen Scriptable and dropped its last transform: hand the camera back where it was put
 			release()
@@ -116,7 +124,7 @@ local function watch(character: Model)
 		end
 		if
 			os.clock() - started > WINDOW_SECONDS
-			or playerTurned
+			or (playerTurned and not sure)
 			or asks >= MAX_ASKS
 			or player.Character ~= character
 		then
@@ -136,11 +144,14 @@ local function watch(character: Model)
 			or root == nil
 			or not character:IsDescendantOf(Workspace)
 			or not following(camera, character)
-			or humanoid.MoveDirection.Magnitude > STILL
+			or (humanoid.MoveDirection.Magnitude > STILL and not sure)
 		then
 			return
 		end
-		local facing = flat(root.CFrame.LookVector)
+		if to and (root.Position - to.Position).Magnitude > ARRIVED then
+			return
+		end
+		local facing = flat(if to then to.LookVector else root.CFrame.LookVector)
 		local looking = flat(camera.CFrame.LookVector)
 		if facing == nil or looking == nil then
 			return
@@ -169,7 +180,14 @@ function RespawnCameraController.Start()
 			first = false
 			return
 		end
-		watch(character)
+		watch(character, FLAG)
+	end)
+	player:GetAttributeChangedSignal(VisitRules.PUT_OUT_AT):Connect(function()
+		local to = player:GetAttribute(VisitRules.PUT_OUT_TO)
+		local character = player.Character
+		if typeof(to) == "CFrame" and character then
+			watch(character, VisitRules.PUT_OUT_FLAG, to)
+		end
 	end)
 end
 
