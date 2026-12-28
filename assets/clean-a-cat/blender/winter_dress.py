@@ -18,7 +18,7 @@ DressOf (the asset it lies on).
   CleanACat_Prop_FeedbackMailboxWinter  on the feedback stand
   CleanACat_Prop_LeaderboardsWinter     on the three board row; CleanACat_Prop_LeaderboardsWideWinter on the four
                                         board row
-The Event Booth and the advent board have their own Christmas looks already.
+The Event Booth has its own Christmas look already.
 
 A stall's snow is fitted to the stall's exported Part model (assets/clean-a-cat/rbx/<Stall>.model.json), not to its
 Blender build: `snow_caps` lays a snow slab on every part's top face that is open to the sky, sunk 0.04 into it, so

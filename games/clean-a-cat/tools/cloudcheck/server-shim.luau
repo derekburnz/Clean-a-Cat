@@ -385,11 +385,11 @@ do
 	eventNames[name] = true
 end
 
-local function note(name, value)
-	table.insert(Server.telemetry, { name = name, value = value })
+local function note(name, value, player, fields)
+	table.insert(Server.telemetry, { name = name, value = value, player = player, fields = fields })
 end
-function methods.LogCustomEvent(_, _player, name, value)
-	note(name, value)
+function methods.LogCustomEvent(_, player, name, value, fields)
+	note(name, value, player, fields)
 end
 function methods.LogFunnelStepEvent(_, _player, funnel, _session, step)
 	note(`{funnel}:{step}`)

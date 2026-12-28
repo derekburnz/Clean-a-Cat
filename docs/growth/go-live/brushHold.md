@@ -1,0 +1,1 @@
+- `brushHold` (issue 4728): a press held from the rinse, the last claw or the kitten's scrub goes on as brushing with no new press; the bar still opens at 0. Made for `washFinal` (without it a held press brushed already). Client only, nothing sent or saved. May go live with the next push once dev has it on.

@@ -197,8 +197,6 @@ Remotes.ClientToServer = {
 	"BellIntroSeen", -- ()  1 a second (switch bellIntro, issue 3393): the Event Booth intro began; marks it seen, only while owed
 	"BuySnowCrate", -- ()  1 a second (burst 2); switch snowCrate on, the event running, at the booth, fewer than
 	-- ChristmasRules.SNOW_MAX bought this event (save.bellsSnow) and SNOW_PRICE bells: the bells go, a Snow Crate comes
-	-- Advent calendar (AdventService, behind advent with christmasEvent and inside its dates, issue 2178).
-	"OpenAdventDoor", -- (door: whole number 1 to 24)  1 a second (burst 2): only on that door's own UTC day, once
 	-- Snow globe rolls (EventGachaService, behind eventGacha and the running event, issue 2194).
 	"RollEventGacha", -- (size: 1 | 5 | 10)  1 a second (burst 2): at the booth, bells enough (EventGachaRules.BELLS)
 	"BuyGachaShardItem", -- (id: an EventGachaRules.FEATURED id)  1 a second (burst 2): not owned, shards enough

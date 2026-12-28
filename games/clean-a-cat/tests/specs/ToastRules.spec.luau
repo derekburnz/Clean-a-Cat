@@ -170,7 +170,6 @@ return function()
 				"Your gift crate is here! Thank you for joining us", -- GiftService
 				"A gift crate is yours! Thank you for joining us",
 				"Snow Crate!", -- BellService
-				"Door 18: Bubble Crate!", -- AdventService
 				QuestRules.noticeText({}, true, "Garden Crate") :: string, -- QuestService
 				"Day 1: Royal Crate!", -- the Daily card
 				"Sherbet left you a crate!", -- SpaService

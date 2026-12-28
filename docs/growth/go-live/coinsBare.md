@@ -1,0 +1,1 @@
+- `coinsBare` (issue 4756): needs `hudTidy` on. The coin count at the top right loses its white pill and edge; the coin and the outlined number stay. Client only. May go live with the next live push once seen on dev.

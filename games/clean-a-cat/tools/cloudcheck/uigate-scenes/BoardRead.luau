@@ -101,7 +101,7 @@ return {
 						},
 						{
 							icon = "Calendar",
-							name = "Advent calendar",
+							name = "Winter calendar",
 							date = "2026-12-14",
 							last = "2026-12-24",
 							line = "Open one door each day until December 24.",

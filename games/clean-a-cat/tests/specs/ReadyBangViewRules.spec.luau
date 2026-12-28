@@ -59,7 +59,7 @@ return function()
 			expect(ReadyBangViewRules.shows(true, true, false, false)).to.equal(true)
 		end)
 
-		it("keeps the advent board's first plain ! while walkUpStands is off", function()
+		it("keeps the first plain ! while walkUpStands is off", function()
 			local look = ReadyBangViewRules.look(false, false)
 			expect(look.over).to.equal(ReadyBangViewRules.OLD_OVER)
 			expect(look.bob).to.equal(0)

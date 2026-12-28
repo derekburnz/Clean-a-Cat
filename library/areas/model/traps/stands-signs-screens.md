@@ -5,7 +5,7 @@ Read for a town stand, a sign, a board or anything with a Screen or words on it.
 **Stands**
 - **A stand that must block players gets one invisible `_Barrier` box,** not solid parts (`codes_stand.py`). Add the asset to `NO_QUERY_BARRIERS` in `rbx_export.py` so the camera and taps pass through. Start the box a little off the ground, or its underside shares the ground's plane and the qa check fails.
 - **A client prop under Workspace with `CanQuery` off is invisible to part queries,** so a view that hides clutter by query keeps it.
-- **A door or lid that turns is its own object with its origin on the hinge** (`finalize(..., location=hinge)`). Give it a strap that reaches the frame, or it touches nothing when shut (`advent.py`).
+- **A door or lid that turns is its own object with its origin on the hinge** (`finalize(..., location=hinge)`). Give it a strap that reaches the frame, or it touches nothing when shut.
 - **A keeper that stands on the stand's own pieces:** `stand_cats.keeper(..., step=None)` builds no step, and `stand_cats.top_for(spec, feet)` gives the `top` to pass (`feedback_stand.py`).
 - **A pad on the town square that reaches the ring road** lies across its curb, 0.08 over the square: make the pad 0.12 high. Name it `_WalkCircle` (the exporter's walk-in circle) and its picture `_RingIcon_Decor` (taps pass through).
 - A stand's sheet can reuse `tools/codes_sheet.py`, as `tools/feedback_sheet.py` does.

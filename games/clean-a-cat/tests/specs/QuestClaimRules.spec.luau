@@ -52,7 +52,7 @@ return function()
 			function()
 				local function without(off: string?): (string) -> boolean
 					return function(flag: string)
-						return flag ~= off
+						return flag ~= off and flag ~= "mainQuestNow" -- (issue 4722) with it the server pays
 					end
 				end
 				expect(QuestClaimRules.on(without(nil))).to.equal(true)

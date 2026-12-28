@@ -1835,7 +1835,8 @@ InstanceMT.__newindex = function(self, key, value)
 		end
 		local events = eventSignals[self]
 		if events and events.Changed and not SILENT[key] then
-			fire(events.Changed, key)
+			-- a NumberValue and its kind hand their new value over, everything else the property's name (issue 4728)
+			fire(events.Changed, if key == "Value" then value else key)
 		end
 		if key == "Parent" then
 			if old ~= nil and eventSignals[old] then
@@ -2231,7 +2232,16 @@ function methods.WorldToViewportPoint(self, point)
 	return V.Vector3.new(x, y, depth), depth > 0 and x >= 0 and x <= size.X and y >= 0 and y <= size.Y
 end
 methods.WorldToScreenPoint = methods.WorldToViewportPoint
-function methods.ViewportPointToRay()
+-- (issue 4728) with setProjecting on, the ray through that point of the screen, the way back of WorldToViewportPoint
+function methods.ViewportPointToRay(self, x, y)
+	if projecting and x ~= nil and y ~= nil then
+		local props = state[self].props
+		local size = props.ViewportSize
+		local f = (size.Y / 2) / math.tan(math.rad(props.FieldOfView) / 2)
+		local toward = V.Vector3.new((x - size.X / 2) / f, (size.Y / 2 - y) / f, -1)
+		local direction = props.CFrame:VectorToWorldSpace(toward).Unit
+		return { Origin = props.CFrame.Position, Direction = direction, Unit = nil }
+	end
 	return { Origin = V.Vector3.new(0, 0, 0), Direction = V.Vector3.new(0, 0, -1), Unit = nil }
 end
 methods.ScreenPointToRay = methods.ViewportPointToRay
