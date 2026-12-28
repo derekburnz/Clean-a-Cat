@@ -1,0 +1,1 @@
+- `feedbackText` (issue 5033): needs `feedback`, best with `feedbackNoteKept`; server and client, no upload, no new remote, no save field. Send feedback is a large text box first; a tap on a choice alone is no longer sent or kept. May go live once an entry typed on dev is kept with its note.

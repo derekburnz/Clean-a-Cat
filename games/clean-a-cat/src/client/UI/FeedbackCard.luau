@@ -3,7 +3,8 @@
 -- settings"). Opened only from its Settings button, never by itself.
 --
 --   FeedbackCard.build(root)   makes the window once and returns its layer ("Feedback")
---   FeedbackCard.reset()       clears the pick and the note (each time Settings opens it)
+--   FeedbackCard.reset()       clears the pick and the note (each time Settings opens it; not with feedbackText)
+--   FeedbackCard.setFull(full) (feedbackText) no sends left this visit: the card says so and takes no text
 --   FeedbackCard.focus()       the cursor in the note (feedbackWalkUp: a keyboard player standing at the mailbox)
 --   FeedbackCard.onSend(fn)    fn(choice, note) when Send is pressed: choice one of FeedbackRules.CHOICES, note "" or text
 --
@@ -12,6 +13,10 @@
 -- you itself (FeedbackRules.THANKS), so nothing here says thanks twice. UI never fires remotes: FeedbackController
 -- asks the server. With the switch feedbackPics (issue 3889) each choice has its own picture (PICTURES) at the left of
 -- its words, so a child who cannot read can pick one.
+-- With the switch feedbackText (issue 5033, Derek 2026-12-28) the card is about typing: the text box comes first and is
+-- large, the choices are one small optional row under it, and Send lights up once words are typed. Tapping a choice, or
+-- Send with nothing typed, puts the cursor in the box, whose hint asks about that choice (ASKS). What was typed stays
+-- when the card closes, until it is sent.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
@@ -38,6 +43,21 @@ FeedbackCard.WORDS = table.freeze({
 	bug = "I found a bug",
 	idea = "I have an idea",
 }) :: { [string]: string }
+-- (feedbackText) the choices' words in one row of four, and the box's hint: before a choice, for each, and when full.
+FeedbackCard.TAGS = table.freeze({
+	love = "Love it",
+	hard = "Too hard",
+	bug = "Bug",
+	idea = "Idea",
+}) :: { [string]: string }
+FeedbackCard.ASK = "Type here! What should we add or fix?"
+FeedbackCard.ASKS = table.freeze({
+	love = "Type here! What do you love?",
+	hard = "Type here! What is too hard?",
+	bug = "Type here! What went wrong?",
+	idea = "Type here! What is your idea?",
+}) :: { [string]: string }
+FeedbackCard.FULL = "Thank you! You can write to us again tomorrow."
 -- (feedbackPics, issue 3889) each choice's picture, a name in HUD/Icons.
 FeedbackCard.PICS_FLAG = "feedbackPics"
 FeedbackCard.PICTURES = table.freeze({
@@ -67,6 +87,8 @@ local SIZES = {
 		choiceText = 24,
 		picture = 48,
 		box = 88,
+		bigBox = 170,
+		tagText = 21,
 		boxText = 22,
 		button = 60,
 		text = 24,
@@ -81,6 +103,8 @@ local SIZES = {
 		choiceText = 21,
 		picture = 46,
 		box = 64,
+		bigBox = 112,
+		tagText = 19,
 		boxText = 20,
 		button = 54,
 		text = 21,
@@ -93,20 +117,39 @@ type Parts = {
 	pad: UIPadding,
 	grid: Frame,
 	choices: { [string]: TextButton },
+	holder: ScrollingFrame,
 	box: TextBox,
 	send: TextButton,
 }
 
 local parts: Parts? = nil
 local picked: string? = nil
+local full = false -- (feedbackText) no sends left this visit
+local lit = false -- (feedbackText) whether Send was last drawn lit
 local sendListeners: { (choice: string, note: string) -> () } = {}
+
+local function textFirst(): boolean
+	return LiveFlags.isOn(FeedbackRules.TEXT_FLAG)
+end
+
+-- Whether Send would send now: words typed with feedbackText, a choice picked without.
+local function ready(p: Parts): boolean
+	if textFirst() then
+		return not full and FeedbackRules.cleanNote(p.box.Text, FeedbackRules.TEXT_MAX) ~= nil
+	end
+	return picked ~= nil
+end
+
+local function wordsOf(id: string): string
+	return (if textFirst() then FeedbackCard.TAGS[id] else FeedbackCard.WORDS[id]) or id
+end
 
 -- (feedbackPics) The picture and the words of a choice, side by side in its button; the button's own words go. With
 -- the switch off the button's own words are all there is, and nothing is made.
 local function picture(button: TextButton, id: string, on: boolean, s: Sizes)
 	local pic = button:FindFirstChild("Picture") :: Frame?
 	local words = button:FindFirstChild("Words") :: TextLabel?
-	button.Text = if on then "" else FeedbackCard.WORDS[id] or id
+	button.Text = if on then "" else wordsOf(id)
 	if not on then
 		if pic and words then
 			pic.Visible, words.Visible = false, false
@@ -125,7 +168,6 @@ local function picture(button: TextButton, id: string, on: boolean, s: Sizes)
 		label.BackgroundTransparency = 1
 		label.Font = Kit.FONT
 		label.TextColor3 = Kit.INK
-		label.Text = FeedbackCard.WORDS[id] or id
 		label.TextWrapped = true
 		Kit.minText(label)
 		label.Parent = button
@@ -138,7 +180,8 @@ local function picture(button: TextButton, id: string, on: boolean, s: Sizes)
 	local left = PIC_SIDE + s.picture + PIC_SIDE / 2
 	shownWords.Position = UDim2.fromOffset(left, 0)
 	shownWords.Size = UDim2.new(1, -left - PIC_SIDE / 2, 1, 0)
-	shownWords.TextSize = s.choiceText
+	shownWords.Text = wordsOf(id)
+	shownWords.TextSize = if textFirst() then s.tagText else s.choiceText
 end
 
 local function redraw()
@@ -151,7 +194,8 @@ local function redraw()
 	-- (phoneFill, issue 3239) wider on a phone, the four choices in one row, and the window is then drawn larger
 	local width, phone =
 		Window.phoneWidth(p.window, math.min(s.width, Kit.screenWidth(scale) - SCREEN_MARGIN))
-	local perRow = if phone then #FeedbackRules.CHOICES else 2
+	local typing = textFirst()
+	local perRow = if phone or typing then #FeedbackRules.CHOICES else 2
 	local lines = math.ceil(#FeedbackRules.CHOICES / perRow)
 	Window.fit(p.window, width, s.band, s.title, s.badge, if short then SHORT_SHIFT else nil)
 	local pad = UDim.new(0, s.pad)
@@ -170,7 +214,7 @@ local function redraw()
 			button.Size = UDim2.new(1 / perRow, -10 * (perRow - 1) / perRow, 0, rowHeight)
 			button.Position =
 				UDim2.new(column / perRow, column * 10 / perRow, 0, row * (rowHeight + 10))
-			button.TextSize = s.choiceText
+			button.TextSize = if typing then s.tagText else s.choiceText
 			picture(button, id, pics, s)
 			button.BackgroundColor3 = if picked == id then PICKED else Kit.WHITE
 			local edge = button:FindFirstChildOfClass("UIStroke") :: UIStroke?
@@ -180,39 +224,49 @@ local function redraw()
 			end
 		end
 	end
-	p.box.Size = UDim2.new(1, 0, 0, math.max(s.box, tap))
+	p.holder.LayoutOrder, p.grid.LayoutOrder = if typing then 1 else 2, if typing then 2 else 1
+	p.box.TextEditable = not (typing and full)
+	local boxHigh = math.max(if typing then s.bigBox else s.box, tap)
+	p.holder.Size = UDim2.new(1, 0, 0, boxHigh)
+	p.box.Size = UDim2.new(1, 0, 0, boxHigh) -- the least: it grows with its text and the holder scrolls
 	p.box.TextSize = s.boxText
-	p.box.PlaceholderText = PlainWordsRules.now(FeedbackCard.HINT) -- each time the card is laid out, so it follows the switch
+	p.box.PlaceholderText = if not typing
+		then PlainWordsRules.now(FeedbackCard.HINT) -- each time the card is laid out, so it follows the switch
+		elseif full then FeedbackCard.FULL
+		else FeedbackCard.ASKS[picked or ""] or FeedbackCard.ASK
 	p.send.Size = UDim2.new(1, 0, 0, math.max(s.button, tap))
 	p.send.TextSize = s.text
 	if LiveFlags.isOn("feedbackSendPics") then
 		-- (feedbackSendPics, issue 4268, off by default) a tick on Send
 		ButtonPic.set(p.send, "Check", ButtonPic.side(math.max(s.button, tap)))
 	end
+	local canSend = ready(p)
+	lit = canSend
 	local gradient = p.send:FindFirstChildOfClass("UIGradient") :: UIGradient?
 	if gradient then
-		gradient.Color = if picked
+		gradient.Color = if canSend
 			then ColorSequence.new(GREEN_TOP, GREEN_BOTTOM)
 			else ColorSequence.new(GREY_TOP, GREY_BOTTOM)
 	end
-	p.send.Active = picked ~= nil
-	p.send.AutoButtonColor = picked ~= nil
+	p.send.Active = canSend or typing -- (feedbackText) a tap with nothing typed goes to the box
+	p.send.AutoButtonColor = canSend
 end
 
--- Keeps the note to NOTE_MAX characters (bytes, as the server counts) without splitting a letter.
+-- Keeps the note to FeedbackRules.noteMax characters (bytes, as the server counts) without splitting a letter.
 local function tidy(box: TextBox)
 	local text = box.Text
-	if #text <= FeedbackRules.NOTE_MAX then
+	local most = FeedbackRules.noteMax(LiveFlags.isOn)
+	if #text <= most then
 		return
 	end
-	local cut = string.sub(text, 1, FeedbackRules.NOTE_MAX)
+	local cut = string.sub(text, 1, most)
 	while #cut > 0 and utf8.len(cut) == nil do
 		cut = string.sub(cut, 1, #cut - 1)
 	end
 	box.Text = cut
 end
 
-function FeedbackCard.reset()
+local function clear()
 	picked = nil
 	local p = parts
 	if p then
@@ -221,10 +275,30 @@ function FeedbackCard.reset()
 	redraw()
 end
 
+function FeedbackCard.reset()
+	if textFirst() then
+		redraw() -- what was typed and not sent stays
+	else
+		clear()
+	end
+end
+
+function FeedbackCard.setFull(now: boolean)
+	if full ~= now then
+		full = now
+		redraw()
+	end
+end
+
 -- (feedbackWalkUp, issue 2418) The cursor in the note, while the card shows and nothing else has the keyboard.
 function FeedbackCard.focus()
 	local p = parts
-	if p == nil or not p.window.layer.Visible or UserInputService:GetFocusedTextBox() ~= nil then
+	if
+		p == nil
+		or not p.window.layer.Visible
+		or not p.box.TextEditable
+		or UserInputService:GetFocusedTextBox() ~= nil
+	then
 		return
 	end
 	p.box:CaptureFocus()
@@ -248,15 +322,20 @@ end
 local function send()
 	local p = parts
 	local choice = picked
-	if p == nil or choice == nil then
+	if p == nil then
+		return
+	elseif not ready(p) then
+		if textFirst() then
+			FeedbackCard.focus()
+		end
 		return
 	end
 	local note = p.box.Text
 	p.window.layer.Visible = false
 	for _, listener in sendListeners do
-		task.spawn(listener, choice, note)
+		task.spawn(listener, choice or FeedbackRules.NO_CHOICE, note)
 	end
-	FeedbackCard.reset()
+	clear()
 end
 
 function FeedbackCard.build(root: Instance): Frame
@@ -294,14 +373,42 @@ function FeedbackCard.build(root: Instance): Frame
 		edge.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 		button.Parent = grid
 		button.Activated:Connect(function()
+			if textFirst() and picked == id then
+				picked = nil -- an optional tag comes off again
+				redraw()
+				return
+			end
 			FeedbackCard.pick(id)
+			local p = parts
+			if p and textFirst() and not ready(p) then
+				FeedbackCard.focus()
+			end
 		end)
 		choices[id] = button
 	end
 
+	-- a text longer than the box scrolls in it (Roblox's largest text on a small phone)
+	local holder = Instance.new("ScrollingFrame")
+	holder.Name = "NoteHolder"
+	holder.LayoutOrder = 2
+	holder.BackgroundColor3 = Kit.WHITE
+	holder.BorderSizePixel = 0
+	holder.CanvasSize = UDim2.new()
+	holder.AutomaticCanvasSize = Enum.AutomaticSize.Y
+	holder.ScrollingDirection = Enum.ScrollingDirection.Y
+	holder.ScrollBarThickness = 6
+	holder.ScrollBarImageColor3 = Kit.INK_SOFT
+	holder.Selectable = false -- a gamepad goes to the box itself
+	holder:SetAttribute(Window.FOLLOWS_ATTR, true) -- the window never trims or grows it
+	Kit.corner(holder, UDim.new(0, 14))
+	local boxEdge = Kit.stroke(holder, 3)
+	boxEdge.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	holder.Parent = window.body
+
 	local box = Instance.new("TextBox")
 	box.Name = "Note"
-	box.LayoutOrder = 2
+	box.AutomaticSize = Enum.AutomaticSize.Y
+	box.BackgroundTransparency = 1
 	box.ClearTextOnFocus = false
 	box.MultiLine = true
 	box.TextWrapped = true
@@ -311,18 +418,23 @@ function FeedbackCard.build(root: Instance): Frame
 	box.TextColor3 = Kit.INK
 	box.PlaceholderText = PlainWordsRules.now(FeedbackCard.HINT)
 	box.PlaceholderColor3 = Kit.INK_SOFT
-	box.BackgroundColor3 = Kit.WHITE
 	box.Text = ""
-	Kit.corner(box, UDim.new(0, 14))
-	local boxEdge = Kit.stroke(box, 3)
-	boxEdge.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 	local boxPad = Instance.new("UIPadding")
 	boxPad.PaddingLeft, boxPad.PaddingRight = UDim.new(0, 12), UDim.new(0, 12)
 	boxPad.PaddingTop, boxPad.PaddingBottom = UDim.new(0, 8), UDim.new(0, 8)
 	boxPad.Parent = box
-	box.Parent = window.body
+	box.Parent = holder
+	box:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+		if box:IsFocused() and box.CursorPosition > #box.Text then
+			holder.CanvasPosition = Vector2.new(0, box.AbsoluteSize.Y) -- the line being typed stays in view
+		end
+	end)
 	box:GetPropertyChangedSignal("Text"):Connect(function()
 		tidy(box)
+		local p = parts
+		if p and textFirst() and ready(p) ~= lit then
+			redraw()
+		end
 	end)
 
 	local sendButton = Window.button("Send", "Send", window.body, GREY_TOP, GREY_BOTTOM)
@@ -336,6 +448,7 @@ function FeedbackCard.build(root: Instance): Frame
 		pad = pad,
 		grid = grid,
 		choices = choices,
+		holder = holder,
 		box = box,
 		send = sendButton,
 	}
@@ -344,6 +457,9 @@ function FeedbackCard.build(root: Instance): Frame
 			redraw()
 		end
 	end)
+	ReplicatedStorage
+		:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. FeedbackRules.TEXT_FLAG)
+		:Connect(redraw)
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. FeedbackRules.FLAG)
 		:Connect(function()
 			if not LiveFlags.isOn(FeedbackRules.FLAG) then
