@@ -23,6 +23,7 @@ export type Tool = {
 	icon: string?,
 	rinseTimes: number?, -- how many times as quick the rinse soaks the foam (the Shower)
 	clawTimes: number?, -- how many times as quick a held press clips a paw (the Nail Clipper)
+	dryTimes: number?, -- how many times as quick a held press dries the cat (the Blow Dryer)
 	-- (issue 2975, spec features/late-upgrade-pay.md call 5) a switch that must also be on for the tool to be sold;
 	-- an owner keeps it and its level either way (the Super Brush needs washPace: without it its 1.7 strokes round
 	-- to the Pro Brush's 2)
@@ -38,7 +39,13 @@ export type Tool = {
 ToolRules.LEVELS_FLAG = "toolLevels"
 ToolRules.LEVEL_SPEED = 0.15 -- step time taken off by each level
 ToolRules.LEVEL_ATTRIBUTE_PREFIX = "ToolLevel_"
-ToolRules.KINDS = table.freeze({ "Sponge", "Brush", "Shower", "Clipper" }) :: { string }
+ToolRules.KINDS = table.freeze({ "Sponge", "Brush", "Shower", "Clipper", "Dryer" }) :: { string }
+-- (issue 4729; Derek 2026-12-27: "add upgrades to make blow dryer faster") The Blow Dryer's levels need this switch on
+-- top of toolLevels: with it off there is no Dryer row or shelf, nothing of it is sold and a level owned does not
+-- count. Each level is a bigger step than the other tools' 15%, so it is felt: DryStepRules' 3.5 s hold takes 2.5 s at
+-- level 2 and 1.6 s at level 3. Sold only while the dry is the player's own hold (saleFlag dryHold).
+ToolRules.DRYER_FLAG = "dryerLevels"
+ToolRules.KIND_FLAGS = table.freeze({ Dryer = ToolRules.DRYER_FLAG }) :: { [string]: string }
 ToolRules.MAX_LEVEL = 3
 -- (switch toolRows, issue 3362; Derek 2026-12-16: "make the tool upgrades more expensive and have them be like a set
 -- tool that doesn't move") With it on, each hand tool is one fixed row that keeps its place, its picture and price
@@ -56,6 +63,8 @@ ToolRules.ROW_PRICES = table.freeze({
 	ShowerL3 = 3000,
 	ClipperL2 = 900,
 	ClipperL3 = 4000,
+	DryerL2 = 900,
+	DryerL3 = 4000,
 }) :: { [string]: number }
 -- (switch toolSteep, issue 4014; Derek 2026-12-22: "also make tools upgrades (later ones especially more expensive)")
 -- On top of toolRows, the levels cost more again and level 3 the most: a level 3 is a goal for the evening, beside the
@@ -72,6 +81,8 @@ ToolRules.STEEP_PRICES = table.freeze({
 	ShowerL3 = 12000,
 	ClipperL2 = 2000,
 	ClipperL3 = 20000,
+	DryerL2 = 2000,
+	DryerL3 = 20000,
 }) :: { [string]: number }
 -- (switch toolsMaxed, issue 4013) a tool or bow with nothing left to buy keeps its row, reading Maxed
 -- (BuildViewRules.upgrades)
@@ -150,6 +161,26 @@ ToolRules.TOOLS = table.freeze({
 		level = 3,
 		needs = "ClipperL2",
 	}) :: Tool,
+	-- (dryerLevels, issue 4729)
+	DryerL2 = table.freeze({
+		name = "Pro Dryer",
+		price = 600,
+		dryTimes = 3.5 / 2.5,
+		flag = ToolRules.LEVELS_FLAG,
+		kind = "Dryer",
+		level = 2,
+		saleFlag = "dryHold", -- DryStepRules.HOLD_FLAG
+	}) :: Tool,
+	DryerL3 = table.freeze({
+		name = "Super Dryer",
+		price = 2000,
+		dryTimes = 3.5 / 1.6,
+		flag = ToolRules.LEVELS_FLAG,
+		kind = "Dryer",
+		level = 3,
+		needs = "DryerL2",
+		saleFlag = "dryHold",
+	}) :: Tool,
 }) :: { [string]: Tool }
 
 -- board order; every id is a key of TOOLS. The first two keep their shelves on the Tools board model.
@@ -162,6 +193,8 @@ ToolRules.IDS = table.freeze({
 	"ShowerL3",
 	"ClipperL2",
 	"ClipperL3",
+	"DryerL2",
+	"DryerL3",
 })
 ToolRules.ATTRIBUTE_PREFIX = "Tool_" -- the server sets Player attribute Tool_<id> = true for each owned tool
 ToolRules.PROMPT_REACH = 10 -- studs; the board's prompt shows within this distance
@@ -230,6 +263,12 @@ function ToolRules.buy(wallet: Wallet, id: string, isOn: ((flag: string) -> bool
 	return price
 end
 
+-- Whether the level line `kind` is in the game: always, or with its own switch on as well (KIND_FLAGS).
+function ToolRules.kindOn(kind: string, isOn: (flag: string) -> boolean): boolean
+	local own: string? = ToolRules.KIND_FLAGS[kind]
+	return own == nil or (isOn(own) and isOn(ToolRules.LEVELS_FLAG))
+end
+
 -- Whether tool `id` is in the game under the switches `isOn`: its own switch is on (or it has none), or it is a step
 -- of a level line and toolLevels is on (so the Pro Brush, held on dev, is the Brush's level 2 with the levels).
 function ToolRules.live(id: string, isOn: (flag: string) -> boolean): boolean
@@ -237,8 +276,14 @@ function ToolRules.live(id: string, isOn: (flag: string) -> boolean): boolean
 	if tool == nil then
 		return false
 	end
-	if tool.kind ~= nil and isOn(ToolRules.LEVELS_FLAG) then
-		return true
+	local kind = tool.kind
+	if kind ~= nil then
+		if not ToolRules.kindOn(kind, isOn) then
+			return false
+		end
+		if isOn(ToolRules.LEVELS_FLAG) then
+			return true
+		end
 	end
 	local flag = tool.flag
 	return flag == nil or isOn(flag)
@@ -299,10 +344,16 @@ function ToolRules.idAt(kind: string, level: number): string?
 end
 
 -- The Tools board's shelves. With toolLevels off, the tools that are not only level steps (Bubble Soap and the Pro
--- Brush, the shelves the board model has), as before; with it on, one shelf a kind (KINDS).
+-- Brush, the shelves the board model has), as before; with it on, one shelf a kind (KINDS) in the game.
 function ToolRules.shelves(isOn: (flag: string) -> boolean): { string }
 	if isOn(ToolRules.LEVELS_FLAG) then
-		return table.clone(ToolRules.KINDS)
+		local kinds: { string } = {}
+		for _, kind in ToolRules.KINDS do
+			if ToolRules.kindOn(kind, isOn) then
+				table.insert(kinds, kind)
+			end
+		end
+		return kinds
 	end
 	local out: { string } = {}
 	for _, id in ToolRules.IDS do
@@ -352,16 +403,19 @@ function ToolRules.rows(isOn: (flag: string) -> boolean, owns: (id: string) -> b
 	return out
 end
 
--- (toolLevels) How many times as quick the rinse (`field` "rinseTimes") or the claw clip ("clawTimes") goes with
--- the owned tools: the best owned tool in the game, 1 without one.
+-- (toolLevels) How many times as quick the rinse (`field` "rinseTimes"), the claw clip ("clawTimes") or the blow dry
+-- ("dryTimes") goes with the owned tools: the best owned tool in the game, 1 without one.
 function ToolRules.times(
-	field: "rinseTimes" | "clawTimes",
+	field: "rinseTimes" | "clawTimes" | "dryTimes",
 	owns: (id: string) -> boolean,
 	isOn: (flag: string) -> boolean
 ): number
 	local best = 1
 	for id, tool in ToolRules.TOOLS do
-		local times: number? = if field == "rinseTimes" then tool.rinseTimes else tool.clawTimes
+		local times: number? = if field == "rinseTimes"
+			then tool.rinseTimes
+			elseif field == "clawTimes" then tool.clawTimes
+			else tool.dryTimes
 		if times and times > best and owns(id) and ToolRules.live(id, isOn) then
 			best = times
 		end
