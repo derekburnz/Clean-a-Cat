@@ -36,6 +36,7 @@ export type Step = {
 	-- switch took it out, or the hotel wing parks the Garden on the big plots), and its state is read from the save
 	build: string?,
 	built: boolean?, -- true: done once the build is finished (stations); else once it is started or built
+	holds: string?, -- the State entry a state step reads when it is not its own id
 }
 
 -- Where a save is in the guide.
@@ -68,6 +69,10 @@ export type Owned = {
 	-- (goalVariety) what the player did for the variety goals (GoalVarietyRules.clean); a save may leave it out
 	goalMore: unknown?,
 	marketFree: unknown?, -- (marketFree) the Market's free first item is taken
+	-- (questTen) whether Bubble Shampoo was used (ShampooGoalRules.used); a test may leave them out
+	supplies: { [string]: number }?,
+	supplyReady: unknown?,
+	shampooFirst: unknown?,
 }
 
 type IsOn = (flag: string) -> boolean
@@ -97,10 +102,12 @@ local function step(
 end
 
 -- (issue 2305) `which` as a build step for BuildRules id `id`, done once it is built when `built`, else once started.
-local function build(which: Step, id: string, built: boolean): Step
+-- `holds`: the State entry it reads when that is not its own id.
+local function build(which: Step, id: string, built: boolean, holds: string?): Step
 	local copy = table.clone(which :: any)
 	copy.build = id
 	copy.built = built
+	copy.holds = holds
 	return (table.freeze(copy) :: any) :: Step
 end
 
@@ -421,11 +428,13 @@ GuideRules.MARKET_FREE = step(
 	"townStall"
 )
 
--- `which` as the switches `isOn` word it: the Market goal's free item wording (marketFree), else itself.
+-- `which` as the switches `isOn` word it: the Market goal's free item wording (marketFree), else itself. (questTen) TEN
+-- has its own words for it.
 function GuideRules.marketed(which: Step?, isOn: (flag: string) -> boolean): Step?
 	if
 		which ~= nil
 		and which.id == GoalVarietyRules.MARKET_STEP
+		and not table.find(GuideRules.TEN, which)
 		and TownStallRules.freeOn(isOn)
 	then
 		return GuideRules.MARKET_FREE
@@ -502,15 +511,112 @@ do
 	GuideRules.EARLY_LIST = table.freeze(list) :: { Step }
 end
 
+-- Switch questTen (issue 4759; docs/design/clean-a-cat/features/main-quest-ten.md; Derek 2026-12-27: "keep the main
+-- quest less long (ideally around 10 steps ... more focused on teaching them the actual game instead of repetitive
+-- quests"). TEN is a list of its own at TEN_BASE, so an old save's place still reads right and no save field is new. No
+-- other goal switch swaps, words or removes a step of it, and nothing comes after the last one (endsOn). follow moves a
+-- save on it and off it. Every line is at most 18 letters, so the card can have one size (issue 4760).
+GuideRules.TEN_FLAG = "questTen"
+GuideRules.TEN_BASE = 30000
+GuideRules.TEN = table.freeze({
+	step("wash1", "Wash 2 cats", 2, 25, "QuestWash", "wash"), -- Suds is the first (GuideService's head start)
+	step("hireJo", "Hire Jo", 1, 60, "StaffJo", nil, "workers"),
+	step(
+		ShampooGoalRules.USE_STEP,
+		"Use Bubble Shampoo",
+		1,
+		50,
+		ShampooGoalRules.PICTURE,
+		nil,
+		"spaSupplies"
+	),
+	build(
+		step(
+			"secondTub",
+			"Build a Second Tub",
+			1,
+			30,
+			"ShopBuildSecondTub",
+			nil,
+			"builds",
+			"tubBuilds"
+		),
+		"SecondTub",
+		true
+	),
+	step("checkin", "Claim a Daily gift", 1, 50, "Calendar", nil, "checkinCard"),
+	step("crate1", "Open a crate", 1, 50, "Crate", nil, "pets"),
+	step("petJo", "Give Jo a pet", 1, 60, "QuestJoPet", nil, "pets", "workers"),
+	-- the free first item (TownStallRules.freeOn); without it there is no gift to get
+	step(
+		GoalVarietyRules.MARKET_STEP,
+		"Get a Market gift",
+		1,
+		100,
+		"TownPinStall",
+		nil,
+		"townRing",
+		"townStall",
+		"marketFree",
+		"stallStock",
+		"spaSupplies"
+	),
+	build(
+		step(
+			"spaTier2",
+			"Reach Spa Level 2",
+			1,
+			200,
+			"ShopBuildSpaTier2",
+			nil,
+			"builds",
+			"spaTiers",
+			"buildLines"
+		),
+		"SpaTier2",
+		true
+	),
+	build(
+		step(
+			"hotel",
+			"Open the Cat Hotel",
+			1,
+			200,
+			"Hotel",
+			nil,
+			"builds",
+			"catHotel",
+			"expansionDoor"
+		),
+		"CatHotel",
+		true,
+		"hotelBuilt" -- "hotel" is true from the start of the build on, for the other lists
+	),
+}) :: { Step }
+-- The other lists' id of a TEN step, where it is not the same one
+local TEN_OLD_ID: { [string]: string } = table.freeze({
+	[ShampooGoalRules.USE_STEP] = ShampooGoalRules.STEP,
+}) :: any
+
+-- Whether the guide follows TEN under the switches `isOn`.
+function GuideRules.tenOn(isOn: (flag: string) -> boolean): boolean
+	return isOn(GuideRules.TEN_FLAG) and GuideRules.pathOn(isOn)
+end
+
 -- Switch goalEnd (issue 3734; Derek 2026-12-21: "just remove next goal after all tutorial goals are done no need to
 -- reptitively show wash 9 cats and an arrow its annoying"). Past its fixed list the guide has nothing left: the endless
 -- "Wash N cats" step (MORE_ID) never counts, so it never pays or toasts, and GuideViewRules gives the card no line.
 GuideRules.END_FLAG = "goalEnd"
 GuideRules.MORE_ID = "washMore"
 
--- Whether `which` is the endless step that goalEnd ends, under the switches `isOn`.
+-- Whether nothing comes after the fixed list: goalEnd, or (questTen) the ten.
+function GuideRules.endsOn(isOn: (flag: string) -> boolean): boolean
+	return isOn(GuideRules.END_FLAG) or GuideRules.tenOn(isOn)
+end
+
+-- Whether `which` is the endless step that endsOn ends, under the switches `isOn`.
 function GuideRules.ended(which: Step?, isOn: (flag: string) -> boolean): boolean
-	return which ~= nil and which.id == GuideRules.MORE_ID and isOn(GuideRules.END_FLAG)
+	return which ~= nil and which.id == GuideRules.MORE_ID and GuideRules.endsOn(isOn)
 end
 
 -- Switch dirtyGoal (issue 3369): "Wash a dirty cat" counts a dirt level 3 or 4 cat washed by hand, which a common cat
@@ -524,7 +630,7 @@ GuideRules.DIRTY_STEP = "dirty1"
 GuideRules.WORD_FLAG = "goalLevelWord"
 
 -- The longest list, for the loops that walk past skipped steps.
-local LONGEST = math.max(#GuideRules.STEPS, #GuideRules.PATH, #GuideRules.VARIETY)
+local LONGEST = math.max(#GuideRules.STEPS, #GuideRules.PATH, #GuideRules.VARIETY, #GuideRules.TEN)
 
 -- Switch guideSmall (issue 1746, Derek 2026-12-04: "things like clean 10 cats are a little bigger of a jump keep it to
 -- smaller numbers so people feel the progress and accomplishment and want to continue"; Design-Agent's table on the
@@ -572,8 +678,12 @@ local function baseOf(which: boolean | number | nil): number
 	return if which then GuideRules.PATH_BASE else 0
 end
 
--- Which list the switches `isOn` put a guide on: its base (0 STEPS, PATH_BASE, or VARIETY_BASE with goalVariety).
+-- Which list the switches `isOn` put a guide on: its base (0 STEPS, PATH_BASE, VARIETY_BASE with goalVariety, or
+-- TEN_BASE with questTen).
 function GuideRules.baseFor(isOn: (flag: string) -> boolean): number
+	if GuideRules.tenOn(isOn) then
+		return GuideRules.TEN_BASE
+	end
 	if GuideRules.pathOn(isOn) and isOn(GuideRules.VARIETY_FLAG) then
 		return GuideRules.VARIETY_BASE
 	end
@@ -585,13 +695,16 @@ function GuideRules.new(path: (boolean | number)?): Guide
 	return { at = baseOf(path) + 1, count = 0 }
 end
 
--- Whether `at` is a place on PATH or VARIETY (goalPath), not on STEPS.
+-- Whether `at` is a place on PATH, VARIETY or TEN, not on STEPS.
 function GuideRules.onPath(at: number): boolean
 	return at > GuideRules.PATH_BASE
 end
 
 -- The list `at` is a place on, and that list's base.
 function GuideRules.listAt(at: number): ({ Step }, number)
+	if at > GuideRules.TEN_BASE then
+		return GuideRules.TEN, GuideRules.TEN_BASE
+	end
 	if at > GuideRules.VARIETY_BASE then
 		return GuideRules.VARIETY, GuideRules.VARIETY_BASE
 	elseif at > GuideRules.PATH_BASE then
@@ -667,6 +780,9 @@ local function stepOf(
 	end
 	local place = at - base
 	local fixed = list[place]
+	if fixed and base == GuideRules.TEN_BASE then
+		return fixed -- (questTen) as written, whatever the other goal switches say
+	end
 	if fixed and early and base == GuideRules.VARIETY_BASE then
 		-- (indexEarly) the Index goal and the gift hunt trade places
 		local other = GuideRules.EARLY_SWAPS[fixed.id]
@@ -733,7 +849,7 @@ function GuideRules.stepAt(
 	return found
 end
 
--- The step at `at` under the switches `isOn` reads (guideSmall, toolLevels, goalPace, goalLevelWord,
+-- The step at `at` under the switches `isOn` reads (a place on TEN reads none of them: guideSmall, toolLevels, goalPace, goalLevelWord,
 -- firstLoud, crateGoal, firstTwo, shampooGoal, indexEarly, shampooEarly, marketFree).
 function GuideRules.stepNow(at: unknown, isOn: IsOn): Step?
 	local found = GuideRules.stepAt(
@@ -883,6 +999,9 @@ function GuideRules.state(owned: Owned): State
 		end
 	end
 	out.hotel = out.hotel == true or owned.expansionUnlocked == true
+	-- (questTen) the hotel stands, and Bubble Shampoo was used once
+	out.hotelBuilt = owned.stations.CatHotel == true or owned.expansionUnlocked == true
+	out[ShampooGoalRules.USE_STEP] = ShampooGoalRules.used(owned :: any)
 	-- (goalVariety) the gift and the stands
 	for id, done in GoalVarietyRules.state(owned.goalMore, nil, owned.marketFree) do
 		out[id] = done
@@ -890,16 +1009,98 @@ function GuideRules.state(owned: Owned): State
 	return out
 end
 
+local function allOff(_flag: string): boolean
+	return false
+end
+
+-- Whether a state step is done.
+local function doneState(which: Step, state: State): boolean
+	return which.counts == nil and state[which.holds or which.id] == true
+end
+
+-- Where each step of the list with that base stands under `isOn`, by its id, and the list's length.
+local function placesOn(base: number, isOn: IsOn): ({ [string]: number }, number)
+	local places: { [string]: number } = {}
+	local list = GuideRules.listNow(base + 1, isOn)
+	for index = 1, #list do
+		local which = GuideRules.stepNow(base + index, isOn)
+		if which then
+			places[which.id] = index
+		end
+	end
+	return places, #list
+end
+
+-- (questTen) Moves a guide from another list to TEN: past the last of the ten its old list is past, so nothing is paid
+-- twice, then past the ones done already, which pay nothing. A save on the old first quest keeps its count. The caller
+-- pays a reward that waits on the old list before it moves the save.
+local function toTen(guide: Guide, isOn: IsOn, state: State)
+	local _, fromBase = GuideRules.listAt(guide.at)
+	local place = guide.at - fromBase
+	local places, length = placesOn(fromBase, isOn)
+	local target = 1
+	for index, which in GuideRules.TEN do
+		local old = places[TEN_OLD_ID[which.id] or which.id]
+		if old ~= nil and old < place then
+			target = index + 1
+		end
+	end
+	if place > length then
+		target = #GuideRules.TEN + 1
+	end
+	local same = target == 1 and places[GuideRules.TEN[1].id] == place
+	while GuideRules.TEN[target] and doneState(GuideRules.TEN[target], state) do
+		target += 1
+	end
+	guide.at = GuideRules.TEN_BASE + target
+	if not same then
+		guide.count = 0
+	end
+end
+
+-- (questTen) Back from TEN to the list with that base: the same quest there, else the next of the ten it has; past the
+-- end stays past the end.
+local function offTen(guide: Guide, base: number, isOn: IsOn)
+	local place = guide.at - GuideRules.TEN_BASE
+	local places, length = placesOn(base, isOn)
+	local target, same = length + 1, false
+	for index = place, #GuideRules.TEN do
+		local id = GuideRules.TEN[index].id
+		local found = places[TEN_OLD_ID[id] or id]
+		if found then
+			target, same = found, index == place
+			break
+		end
+	end
+	guide.at = base + target
+	if not same then
+		guide.count = 0
+	end
+end
+
 -- (goalPath) Moves a guide to PATH when `path` is on, or back to STEPS when it is off, and says whether it moved. A
 -- save goes to the same step on the other list when that list has it, else to the next one of its own steps that the
 -- other list has; past the end it keeps its "Wash N cats" round. The count stays only on the same step. Steps of the
 -- other list before the new place are passed, as a save that did them in another order. The caller treats the step
 -- it lands on as just started (a state step already done is skipped with no pay, or waits for Claim).
-function GuideRules.follow(guide: Guide, path: boolean | number): boolean
+-- (questTen) On to TEN and off it the move has rules of its own (toTen, offTen), which need `isOn` and `state`.
+function GuideRules.follow(
+	guide: Guide,
+	path: boolean | number,
+	isOn: IsOn?,
+	state: State?
+): boolean
 	local base = baseOf(path)
 	local from, fromBase = GuideRules.listAt(guide.at)
 	if fromBase == base then
 		return false
+	end
+	if base == GuideRules.TEN_BASE then
+		toTen(guide, isOn or allOff, state or {})
+		return true
+	elseif fromBase == GuideRules.TEN_BASE then
+		offTen(guide, base, isOn or allOff)
+		return true
 	end
 	local into: { Step } = if base == GuideRules.VARIETY_BASE
 		then GuideRules.VARIETY
@@ -973,7 +1174,7 @@ function GuideRules.settle(
 			guide.at, guide.count = 1, 0
 			break
 		end
-		local holds = current.counts == nil and state[current.id] == true
+		local holds = doneState(current, state)
 		local offTrack = not GuideRules.available(current, isOn, offered)
 			and not earned(guide, current, isOn)
 		if offTrack or (entering and holds) then
@@ -1017,7 +1218,7 @@ function GuideRules.ready(guide: Guide, state: State, isOn: IsOn, offered: Offer
 			if current.counts ~= nil then
 				return guide.count >= current.goal
 			end
-			return state[current.id] == true
+			return doneState(current, state)
 		end
 		guide.at += 1 -- skipped
 		guide.count = 0

@@ -43,6 +43,10 @@ ShampooGoalRules.BUY_COINS = 30
 
 ShampooGoalRules.FIRST_FLAG = "shampooFirst"
 
+-- (switch questTen, issue 4759) The Main Quest's one shampoo quest, "Use Bubble Shampoo": done when Use is pressed, with
+-- no wash in it. Go leads to Buy while none is held, then to Use on the same row.
+ShampooGoalRules.USE_STEP = "shampooUse"
+
 export type Stage = "buy" | "use" | "cat" | "earn"
 local BUY: Stage, USE: Stage, CAT: Stage, EARN: Stage = "buy", "use", "cat", "earn"
 ShampooGoalRules.BUY = BUY
@@ -116,12 +120,32 @@ function ShampooGoalRules.stage(get: (name: string) -> unknown, isOn: IsOn): Sta
 	return EARN
 end
 
+-- (questTen) Whether a save has used Bubble Shampoo: it is ready for a wash, or the first pack was bought and is used up.
+function ShampooGoalRules.used(save: {
+	supplies: { [string]: number }?,
+	supplyReady: unknown?,
+	shampooFirst: unknown?,
+}): boolean
+	local held = SupplyRules.count(save.supplies or {}, ShampooGoalRules.ITEM)
+	if held <= 0 then
+		return save.shampooFirst == true
+	end
+	return table.find(SupplyRules.readyList(save.supplyReady), ShampooGoalRules.ITEM) ~= nil
+end
+
 -- The stage for the goal `id`, or nil for another goal or with the goal switched off.
 function ShampooGoalRules.stageFor(id: string?, get: (name: string) -> unknown, isOn: IsOn): Stage?
 	if id == ShampooGoalRules.BUY_STEP and ShampooGoalRules.early(isOn) then
 		-- (shampooEarly) a pack has to be bought, whatever is held already
 		local coins = get(Wallet.ATTRIBUTE)
 		return if type(coins) == "number" and coins >= priceFor(get, isOn) then BUY else EARN
+	end
+	if id == ShampooGoalRules.USE_STEP and isOn(SupplyRules.FLAG) then
+		local stage: Stage = ShampooGoalRules.stage(get, isOn)
+		if stage == CAT then
+			return USE -- ready is done: never on to a cat
+		end
+		return stage
 	end
 	if id ~= ShampooGoalRules.STEP or not ShampooGoalRules.on(isOn) then
 		return nil

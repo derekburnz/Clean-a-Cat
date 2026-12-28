@@ -75,6 +75,7 @@ local GO: { [string]: Go } = {
 	-- ready, or while there is none to use and too few coins for a pack (ShampooGoalRules.stage)
 	[ShampooGoalRules.STEP] = { window = ShampooGoalRules.WINDOW, spot = "line" },
 	[ShampooGoalRules.BUY_STEP] = { window = ShampooGoalRules.WINDOW, spot = "line" }, -- (shampooEarly)
+	[ShampooGoalRules.USE_STEP] = { window = ShampooGoalRules.WINDOW, spot = "line" }, -- (questTen)
 }
 -- (goalVariety) a stand visit points at the stand itself: spot "stand:<station>"
 GuideViewRules.STAND_SPOT = "stand:"
@@ -107,6 +108,7 @@ local TARGETS: { [string]: Target } = {
 	petJo = { slot = "Jo1" }, -- PetsWindow's slot id for Jo's first pet
 	[ShampooGoalRules.STEP] = { supply = ShampooGoalRules.ITEM },
 	[ShampooGoalRules.BUY_STEP] = { supply = ShampooGoalRules.ITEM }, -- (shampooEarly) its Buy alone
+	[ShampooGoalRules.USE_STEP] = { supply = ShampooGoalRules.ITEM }, -- (questTen)
 }
 
 -- The button inside Go's window for the step with this id, or nil.
@@ -234,12 +236,16 @@ function GuideViewRules.line(
 		),
 		LiveFlags.isOn -- (marketFree, issue 4172) the Market goal's free item wording; the switch itself is read
 	)
-	if current == nil or (ended and current.id == GuideRules.MORE_ID) then
+	if current == nil then
 		return nil
 	end
 	-- (gettingStarted) where the step sits in its fixed list: PATH (goalPath) or STEPS; nil for a "Wash N cats" past it
 	local spot = at :: number
 	local list, base = GuideRules.listAt(spot)
+	-- (questTen) nothing comes after the ten, with goalEnd or without
+	if current.id == GuideRules.MORE_ID and (ended or base == GuideRules.TEN_BASE) then
+		return nil
+	end
 	if isFirst and base == GuideRules.VARIETY_BASE then
 		list = GuideRules.EARLY_LIST -- (shampooEarly)
 	end

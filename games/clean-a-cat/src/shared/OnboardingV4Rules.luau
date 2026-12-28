@@ -249,11 +249,15 @@ function OnboardingV4Rules.quests(guide: GuideRules.Guide, isOn: IsOn): Quests
 	for index = 1, #list do
 		local which = GuideRules.stepNow(base + index, isOn)
 		if which then
-			out.listed[which.id] = true
+			-- (questTen) its "Use Bubble Shampoo" is this funnel's shampoo_used
+			local id = if which.id == ShampooGoalRules.USE_STEP
+				then ShampooGoalRules.STEP
+				else which.id
+			out.listed[id] = true
 			if index < place then
-				out.passed[which.id] = true
+				out.passed[id] = true
 			elseif index == place then
-				out.current = which.id
+				out.current = id
 				out.reached = which.counts ~= nil and guide.count >= which.goal
 			end
 		end

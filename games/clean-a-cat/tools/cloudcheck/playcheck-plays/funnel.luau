@@ -8,6 +8,7 @@ local Play = {
 }
 
 function Play.run()
+	RS:SetAttribute("LiveFlag_questTen", false) -- the list before the ten (the play ten has them)
 	local Rules = shared("OnboardingV4Rules")
 	Server.telemetry = {}
 	local function sent()
