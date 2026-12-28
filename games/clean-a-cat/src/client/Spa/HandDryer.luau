@@ -13,6 +13,7 @@
 --                                            the player's press; false when the tool's model is not in the game
 --   HandDryer.blow(spot)                     the waiting dryer blows at `spot` (the press on or beside the cat): it
 --                                            comes over to it, hum and air start; nil stops the air and it goes back
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
@@ -22,8 +23,10 @@ local Comfort = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("Co
 local DryStepRules = require(Shared:WaitForChild("DryStepRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local Moments = require(Shared:WaitForChild("Moments"))
+local ToolRules = require(Shared:WaitForChild("ToolRules"))
 local ToolSideRules = require(Shared:WaitForChild("ToolSideRules"))
 local WashScreenRules = require(Shared:WaitForChild("WashScreenRules"))
+local WashToolRules = require(Shared:WaitForChild("WashToolRules"))
 
 local HandDryer = {}
 
@@ -40,14 +43,24 @@ type Held = {
 local held: Held? = nil
 local warned = false
 
+-- (switch dryerLevels, issue 4729) An upgrade counts only while the Tools board is on, as in ScrubController.
+local function owns(id: string): boolean
+	return LiveFlags.isOn("toolsBoard")
+		and Players.LocalPlayer:GetAttribute(ToolRules.ATTRIBUTE_PREFIX .. id) == true
+end
+
 -- A copy of the tool, set up like ToolOnCat's: never waits for the asset, which is in long before the first wash.
 local function copy(): (Model?, Attachment?)
 	local assets = ReplicatedStorage:FindFirstChild("Assets")
-	local asset = if assets then assets:FindFirstChild(DryStepRules.TOOL) else nil
+	-- (dryerLevels) the model of the player's Blow Dryer level; the plain dryer at level 1
+	local name = WashToolRules.dryer(owns, LiveFlags.isOn, function(each: string): boolean
+		return assets ~= nil and assets:FindFirstChild(each) ~= nil
+	end)
+	local asset = if assets then assets:FindFirstChild(name) else nil
 	if not (asset and asset:IsA("Model")) then
 		if not warned then
 			warned = true
-			warn(`HandDryer: ReplicatedStorage.Assets.{DryStepRules.TOOL} is missing`)
+			warn(`HandDryer: ReplicatedStorage.Assets.{name} is missing`)
 		end
 		return nil, nil
 	end
@@ -72,7 +85,7 @@ local function copy(): (Model?, Attachment?)
 		model:Destroy()
 		if not warned then
 			warned = true
-			warn(`HandDryer: {DryStepRules.TOOL} has no Attachment "{DryStepRules.AIR}"`)
+			warn(`HandDryer: {name} has no Attachment "{DryStepRules.AIR}"`)
 		end
 		return nil, nil
 	end

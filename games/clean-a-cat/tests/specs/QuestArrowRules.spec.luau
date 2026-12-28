@@ -76,8 +76,10 @@ return function()
 
 		it("with too few coins for the shampoo, only the player's own Go leads to a cat", function()
 			local poor = player("shampooBuy", { [Wallet.ATTRIBUTE] = 0 })
-			expect(QuestArrowRules.wantsCat(poor, on)).to.equal(false)
-			expect(QuestArrowRules.goMayPoint(poor, on)).to.equal(true)
+			local before = switches("shampooFirst") -- (issue 4700) with it no arrow at a cat: ShampooFirst.spec
+			expect(QuestArrowRules.wantsCat(poor, before)).to.equal(false)
+			expect(QuestArrowRules.goMayPoint(poor, before)).to.equal(true)
+			expect(QuestArrowRules.goMayPoint(poor, on)).to.equal(false)
 			local rich = player("shampooBuy", { [Wallet.ATTRIBUTE] = 1e6 })
 			expect(QuestArrowRules.goMayPoint(rich, on)).to.equal(false)
 		end)
