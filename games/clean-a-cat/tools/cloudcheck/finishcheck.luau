@@ -19,6 +19,8 @@
 	  calm     no camera to take (another scene has it): no camera scene, but the tub glows and the pill shows
 	  skip     a tap part way: the real tub is seen again at once
 	  button   (sceneSkipButton, issue 4737) only the Skip button ends a scene; taps, clicks and A elsewhere play on
+	  finale   (questFinale, issue 4761) the Main Quest's final scene waits for a calm moment, plays once and gives the
+	           camera, walking and the HUD back however it ends (--only finale)
 	With buildInstant on (issue 4733; Derek, 2026-12-27: "just make it show the build finish scene right away after
 	buying a build") nothing runs or waits: each build is heard as finished the moment it is bought, no builder and no
 	part of a building area may be seen in any frame, the tub looks have their scene too, and
@@ -749,6 +751,276 @@ local function whole(key: string, mark: boolean)
 	after(key)
 end
 
+-- finale (questFinale, issue 4761; Derek, 2026-12-27: "if they manage to complete all 10 quests then can show them a
+-- final cutscene"): the Main Quest's final scene, asked for as MainQuestPayController's own loop does. It waits while a
+-- cat is in the arms, a window is open, a build's scene plays or the player is away; then it plays its two swings with
+-- the words and the rest of the HUD away, tells the server once and never plays again. However it ends (to its end, by
+-- Skip on its first moment and part way, by a respawn, in Reduced Motion) the camera, walking and the HUD come back.
+local function finale()
+	local CLIENT = "StarterPlayer.StarterPlayerScripts.Client."
+	local Finale = need("ReplicatedStorage.Shared.QuestFinaleRules")
+	local CarryRules = need("ReplicatedStorage.Shared.CarryRules")
+	local QuestFinale = need(EFFECTS .. "QuestFinale")
+	local Card = need(CLIENT .. "UI.QuestFinaleCard")
+	local Comfort = need(CLIENT .. "UI.Comfort")
+	local ControlHold = need(CLIENT .. "Spa.ControlHold")
+	local Controller = need(CLIENT .. "Controllers.MainQuestPayController")
+	local UI = need(CLIENT .. "UI")
+	local gui = player:FindFirstChildOfClass("PlayerGui")
+	local HOME = CFrame.new(tubSpot + Vector3.new(6, 9, -14), tubSpot)
+
+	local told = 0
+	local realEvent = Remotes.event
+	rawset(Remotes, "event", function(name)
+		if name == Finale.REMOTE then
+			return {
+				FireServer = function(_, ...)
+					told += if select("#", ...) == 0 then 1 else 100
+				end,
+			}
+		end
+		return realEvent(name)
+	end)
+	local toasts: { string } = {}
+	local realToast = UI.toast
+	rawset(UI, "toast", function(text, ...)
+		table.insert(toasts, text)
+		return realToast(text, ...)
+	end)
+
+	local was = player.Character
+	local body = Instance.new("Model")
+	body.Name = "Body"
+	local root = Instance.new("Part")
+	root.Name = "HumanoidRootPart"
+	root.Parent = body
+	body.Parent = Workspace
+	player.Character = body
+	local function stand(away: number)
+		root.CFrame = CFrame.new(tubSpot + Vector3.new(away, 3, 0))
+	end
+
+	-- the screens on now, by name: what must be back afterwards
+	local function screens(): string
+		local names: { string } = {}
+		for _, child in gui:GetChildren() do
+			if child:IsA("ScreenGui") and child.Enabled then
+				table.insert(names, child.Name)
+			end
+		end
+		table.sort(names)
+		return table.concat(names, " ")
+	end
+	local function layer(name: string): Instance?
+		for _, child in gui:GetChildren() do
+			if child.Name == name and child:FindFirstChild("Words") then
+				return child
+			end
+		end
+		return nil
+	end
+	local function skipButton(): Instance?
+		local found = gui:FindFirstChild("SceneSkip")
+		return if found then found:FindFirstChild("Skip") else nil
+	end
+	-- the controller's loop for `seconds`; `eachFrame` sees every frame
+	local function run(seconds: number, eachFrame: ((number) -> ())?)
+		for i = 1, math.ceil(seconds / FRAME) do
+			UIShim.advance(FRAME)
+			if i % 10 == 0 then
+				Controller.finale()
+			end
+			if eachFrame then
+				eachFrame(i * FRAME)
+			end
+		end
+	end
+	local STAYS = { [Card.NAME] = true, SceneSkip = true, TouchGui = true, PreloadWarm = true }
+	-- the first screen in `want` that is off now
+	local function missing(want: string): string?
+		local now = ` {screens()} `
+		for name in string.gmatch(want, "%S+") do
+			if not string.find(now, ` {name} `, 1, true) then
+				return name
+			end
+		end
+		return nil
+	end
+	local function begin(due: boolean)
+		drawSpa({ CatHotel = true }, {})
+		camera.CameraType = Enum.CameraType.Custom
+		camera.CFrame = HOME
+		UI.closeAll()
+		UI.closePop() -- a skip's notice of the crate is a reward popup
+		stand(0)
+		UIShim.advance(1)
+		told = 0
+		table.clear(toasts)
+		player:SetAttribute(Finale.ATTRIBUTE, if due then true else nil)
+	end
+	local function runTo(seconds: number): boolean -- until the scene plays
+		for _ = 1, math.ceil(seconds / 0.5) do
+			run(0.5)
+			if QuestFinale.isPlaying() then
+				return true
+			end
+		end
+		return false
+	end
+	local before = ""
+	local function ended(key: string)
+		check(`{key}:over`, not QuestFinale.isPlaying(), "the final scene still plays")
+		check(`{key}:camera-back`, camera.CameraType == Enum.CameraType.Custom, `the camera is left {camera.CameraType}`)
+		check(`{key}:controls-back`, not ControlHold.holds(QuestFinale.HOLD), "walking is still held")
+		check(`{key}:free`, not BuildMoment.busy(), "the scene is still marked as playing after it ended")
+		check(`{key}:hud-back`, missing(before) == nil, `{missing(before)} did not come back after it`)
+		check(`{key}:tidy`, gui:FindFirstChild(Card.NAME) == nil and skipButton() == nil, "words or Skip are left standing")
+		check(`{key}:told`, told == 1, `the server was told {told} times that it began`)
+		run(2.5)
+		check(`{key}:once`, not QuestFinale.isPlaying() and told == 1, "it played a second time")
+	end
+
+	-- nothing due, or something else going on: it waits
+	begin(false)
+	before = screens()
+	check("finale-none", not runTo(2.5), "it plays for a player it is not due for")
+	begin(true)
+	player:SetAttribute(CarryRules.ATTRIBUTE, CarryRules.ARMS)
+	check("finale-carry", not runTo(2.5), "it plays with a cat in the arms")
+	player:SetAttribute(CarryRules.ATTRIBUTE, nil)
+	UI.open("Shop")
+	check("finale-window", not runTo(2.5), "it plays over an open window")
+	UI.closeAll()
+	stand(400)
+	check("finale-away", not runTo(2.5), "it plays away from the player's own spa")
+	stand(0)
+	UIShim.fire(finished.OnClientEvent, STATION_BUILD)
+	UIShim.advance(FRAME)
+	check("finale-build:busy", BuildScene.busy(), "BuildScene.busy does not say a finish scene plays")
+	local together = false
+	run(9, function()
+		together = together or (BuildScene.busy() and QuestFinale.isPlaying())
+	end)
+	check("finale-build:apart", not together, "it plays during a build's finish scene")
+	check("finale-build:after", told == 1, "it does not play once the build's scene is over")
+	UIShim.advance(7)
+
+	-- to its end
+	begin(true)
+	before = screens()
+	local cameraWas = camera.CFrame
+	check("finale-whole:plays", runTo(4), "it never plays")
+	UIShim.advance(FRAME) -- its first frame: the camera is on the street
+	local cuts, still, wordsAt, prizeAt, lasted, hud, last = 0, 0, nil, nil, 0, "", camera.CFrame.Position
+	for i = 1, 200 do
+		UIShim.advance(FRAME)
+		if not QuestFinale.isPlaying() then
+			break
+		end
+		lasted = i * FRAME
+		local moved = (camera.CFrame.Position - last).Magnitude
+		last = camera.CFrame.Position
+		if moved > 4 then
+			cuts += 1
+		elseif moved < 0.001 then
+			still += 1
+		end
+		if camera.CameraType ~= Enum.CameraType.Scriptable or not ControlHold.holds(QuestFinale.HOLD) then
+			hud = "the camera or walking is the player's"
+		end
+		local card = layer(Card.NAME)
+		local words = card and card:FindFirstChild("Words")
+		if words and words.Title.Visible and not wordsAt then
+			wordsAt = lasted
+			if words.Title.Text ~= Finale.WORDS then
+				hud = `the words are {words.Title.Text}`
+			end
+		end
+		if words and words.Prize.Visible and not prizeAt then
+			prizeAt = lasted
+		end
+		for name in string.gmatch(screens(), "%S+") do
+			if not STAYS[name] then
+				hud = `{name} shows over it`
+			end
+		end
+	end
+	check("finale-whole:long", lasted > 5 and lasted < 7, `it lasts {lasted} seconds`)
+	check("finale-whole:shots", cuts <= 1 and still <= 2, `{cuts} jumps inside it and {still} frames standing still`)
+	check("finale-whole:inside", cuts == 1, "it never cuts to the inside of the spa")
+	check("finale-whole:words", wordsAt ~= nil and prizeAt ~= nil and prizeAt > wordsAt, "the words or the crate never show")
+	check("finale-whole:screen", hud == "", hud)
+	check("finale-whole:quiet", #toasts == 0, "a notice repeats the crate the scene showed")
+	check(
+		"finale-whole:place",
+		(camera.CFrame.Position - cameraWas.Position).Magnitude < 1,
+		"the camera does not come back to where it was"
+	)
+	ended("finale-whole")
+
+	-- Skip as soon as it works, before the crate was seen, and late, after it
+	for _, at in { 1, 4.5 } do
+		local key = `finale-skip{at}`
+		begin(true)
+		before = screens()
+		runTo(4)
+		UIShim.advance(at)
+		local skip = skipButton()
+		check(`{key}:there`, QuestFinale.isPlaying() and skip ~= nil, "no Skip button")
+		if skip then
+			UIShim.fire(UIShim.eventOf(skip, "Activated"))
+		end
+		check(`{key}:ends`, not QuestFinale.isPlaying(), "a press on Skip does not end it at once")
+		local want = if at < 3 then 1 else 0
+		check(`{key}:notice`, #toasts == want and (want == 0 or toasts[1] == Finale.prize()), `{#toasts} notices of the crate, not {want}`)
+		UIShim.advance(FRAME * 2)
+		ended(key)
+	end
+
+	-- a respawn part way
+	begin(true)
+	before = screens()
+	runTo(4)
+	UIShim.advance(2)
+	UIShim.fire(player.CharacterAdded, player.Character)
+	UIShim.advance(FRAME * 2)
+	ended("finale-respawn")
+
+	-- Reduced Motion: one still picture, the words at once
+	begin(true)
+	before = screens()
+	local realReduced = Comfort.reducedMotion
+	rawset(Comfort, "reducedMotion", function()
+		return true
+	end)
+	runTo(4)
+	UIShim.advance(FRAME)
+	local eye = camera.CFrame.Position
+	local card = layer(Card.NAME)
+	check("finale-still:words", card ~= nil and card.Words.Title.Visible and card.Words.Prize.Visible, "the words do not stand at once")
+	local swung = 0
+	for _ = 1, 40 do
+		UIShim.advance(FRAME)
+		swung = math.max(swung, (camera.CFrame.Position - eye).Magnitude)
+	end
+	check("finale-still:still", QuestFinale.isPlaying() and swung < 0.001, `the picture moves {swung} studs in Reduced Motion`)
+	UIShim.advance(4)
+	rawset(Comfort, "reducedMotion", realReduced)
+	ended("finale-still")
+
+	rawset(Remotes, "event", realEvent)
+	rawset(UI, "toast", realToast)
+	player:SetAttribute(Finale.ATTRIBUTE, nil)
+	player.Character = was
+	body:Destroy()
+	drawSpa({}, {})
+	UIShim.advance(1)
+end
+if ONLY == "finale" then
+	finale()
+	return table.concat(lines, "\n")
+end
+
 whole("first", false)
 whole("later", true)
 
@@ -882,6 +1154,10 @@ do
 	UIShim.advance(FRAME * 2)
 	after("button-off")
 	setFlag(wasOn)
+end
+
+if ONLY == nil or ONLY == "" then
+	finale()
 end
 
 
