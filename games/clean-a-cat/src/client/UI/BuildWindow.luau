@@ -1918,10 +1918,12 @@ function redraw()
 	-- start): the Build picture big in the list's room and one line, not a blank list under the strip
 	if total == 0 and tubFrame == nil and RoomFill.on() then
 		order += 1
+		-- (buildInstant, issue 4734) builds take no time, so none is ever on its way
+		local onWay = pinHigh > 0 and not LiveFlags.isOn("buildInstant")
 		local note = RoomFill.note(
 			p.scroller,
-			if pinHigh > 0 then "Clock" else "Check",
-			if pinHigh > 0 then BUILDING_NOW else CAUGHT_UP,
+			if onWay then "Clock" else "Check",
+			if onWay then BUILDING_NOW else CAUGHT_UP,
 			listWide - 2 * s.pad,
 			roomLeft(tabsHigh),
 			s.head

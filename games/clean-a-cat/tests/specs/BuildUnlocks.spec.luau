@@ -123,7 +123,8 @@ return function()
 			expect(up.pieces).to.equal(nil)
 			local list = rows(withPieces, { "SecondTub", "Counter1", "WaitSeats1", "SpaTier2" })
 			local three = find(list, "SpaTier3") :: BuildViewRules.Row
-			expect(#(three.pieces or {})).to.equal(4)
+			-- (issue 4872) the Brush Table is not in the game with these switches, so it is no line to tick
+			expect(#(three.pieces or {})).to.equal(3)
 			expect((find(list, "ThirdTub") :: BuildViewRules.Row).piece).to.equal(1)
 		end)
 
