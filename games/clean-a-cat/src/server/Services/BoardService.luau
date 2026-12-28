@@ -7,6 +7,8 @@
 -- The entry is written only by tools/opencloud/board.sh (the team's own words and our own icon names).
 -- (issue 2605, switch boardUpdates) The repo's update files (Shared.BoardUpdates, one ModuleScript per update) are
 -- added to the entry's news, each only while its own switch is on (BoardRules.withUpdates).
+-- (issue 4928) An update with a start or an end shows only between them, on the CatPass's clock (CatPassRules.now), and
+-- the board is read again within seconds of one passing.
 local DataStoreService = game:GetService("DataStoreService")
 local HttpService = game:GetService("HttpService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -14,6 +16,7 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local BoardRules = require(Shared:WaitForChild("BoardRules"))
+local CatPassRules = require(Shared:WaitForChild("CatPassRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
 
@@ -24,6 +27,9 @@ local BoardService = {}
 local store: DataStore? = nil
 local lastRead = -math.huge
 local warned = false
+-- (issue 4928) the board as last read is right from readAt until changeAt, when an update starts or ends (nil: none does)
+local readAt = 0
+local changeAt: number? = nil
 
 local function on(): boolean
 	return LiveFlags.isOn(BoardRules.FLAG)
@@ -125,6 +131,10 @@ local function read()
 		return
 	end
 	lastRead = os.clock()
+	local updates = if updatesOn() then repoUpdates() else {}
+	local now = CatPassRules.now()
+	readAt = now
+	changeAt = BoardRules.nextChange(updates, now)
 	local ok, raw = fetch()
 	if not ok then
 		-- the last good board stays; the next read tries again. (boardUpdates) With no board yet, the repo's
@@ -135,12 +145,18 @@ local function read()
 		raw = nil
 	end
 	local value: unknown = if updatesOn()
-		then BoardRules.withUpdates(raw, repoUpdates(), LiveFlags.isOn)
+		then BoardRules.withUpdates(raw, updates, LiveFlags.isOn, now)
 		else raw
 	local encoded = HttpService:JSONEncode(BoardRules.clean(value))
 	if ReplicatedStorage:GetAttribute(BoardRules.ATTRIBUTE) ~= encoded then
 		ReplicatedStorage:SetAttribute(BoardRules.ATTRIBUTE, encoded)
 	end
+end
+
+-- (issue 4928) True once an update has started or ended since the last read, or the dev test clock was turned back.
+local function timePassed(): boolean
+	local now = CatPassRules.now()
+	return now < readAt or (changeAt ~= nil and now >= changeAt)
 end
 
 function BoardService.Init(_services: { [string]: any }) end
@@ -158,7 +174,7 @@ function BoardService.Start()
 	task.spawn(function()
 		while true do
 			place()
-			if on() and os.clock() - lastRead >= BoardRules.READ_SECONDS then
+			if on() and (os.clock() - lastRead >= BoardRules.READ_SECONDS or timePassed()) then
 				read()
 			end
 			task.wait(5)
