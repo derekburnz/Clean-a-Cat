@@ -376,6 +376,7 @@ export type Row = {
 	piece: number?, -- (buildPieces) this build's number among the pieces of the next spa tier, drawn on its picture
 	maxed: boolean?, -- (toolRows, toolsMaxed) a hand tool or the bow at its top level: the row stays, its button reads Maxed and cannot be tapped
 	pieces: { Piece }?, -- (buildPieces) a waiting tier up: every piece it needs, numbered, each with its picture
+	needs: { string }?, -- (spaTiers) a tier up: every build it asks for, built or not, as the switches make its list
 }
 
 -- (switch buildPieces, issue 2213; Derek's barber references, b04: "add the numbered row and one picture per
@@ -566,6 +567,7 @@ function BuildViewRules.builds(
 			end
 			if up then
 				row.tier = up.tier
+				row.needs = SpaTierRules.now(up, isOn).needs
 			end
 			if built[id] or (instant and running ~= nil and running.item == id) then
 				-- (tubNow) a tub look still running from before the switch is built by the server at once
@@ -713,7 +715,15 @@ function BuildViewRules.numberPieces(rows: { Row }, built: { [string]: boolean }
 	end
 	local numberOf: { [string]: number } = {}
 	local pieces: { Piece } = {}
-	for index, need in nextUp.needs do
+	local needs: { string } = nextUp.needs
+	for _, row in rows do
+		if row.kind == "build" and row.id == nextUp.id then
+			needs = row.needs or needs -- (spaEarly) the list the row itself goes by
+		end
+	end
+	for index, wanted in needs do
+		-- (spaEarly) Spa Level 3's Painted Counter with no Wood Counter yet: the piece is the step to build now
+		local need = BuildLineRules.nextStep(wanted, built)
 		numberOf[need] = index
 		table.insert(pieces, {
 			number = index,
@@ -923,12 +933,35 @@ for _, up in SpaTierRules.TIERS do
 	end
 end
 
--- (buildStepOrder) where a waiting row stands: its spa tier section, then its rank inside it
-local function stepOf(row: Row, isOn: IsOn): (number, number)
+-- (spaEarly, issue 4765) the first steps Spa Level 2 no longer asks for (the Wood Counter, the Waiting Chairs) and the
+-- place their lines have among Spa Level 3's pieces, which still need them
+local laterAt: { [string]: number } = {}
+for _, need in SpaTierRules.TIERS[1].needs do
+	if not table.find(SpaTierRules.EARLY.needs, need) then
+		local line = BuildLineRules.lineOf(need)
+		for index, later in SpaTierRules.TIERS[2].needs do
+			if line and table.find(line.ids, later) then
+				laterAt[need] = index
+			end
+		end
+	end
+end
+
+-- (buildStepOrder) where a waiting row stands: its spa tier section, then its rank inside it. `early` true while the
+-- spa still waits for Spa Level 2.
+local function stepOf(row: Row, isOn: IsOn, early: boolean): (number, number)
 	if row.kind ~= "build" or not isOn(SpaTierRules.FLAG) then
 		return SpaTierRules.FIRST, STEP_REST
 	end
 	local section = SpaTierRules.opensAt(row.id)
+	local later = laterAt[row.id]
+	if later and isOn(SpaTierRules.EARLY_FLAG) then
+		-- (spaEarly) below Spa Level 2 until that is built, then with Spa Level 3's pieces, so the Cat Hotel leads
+		if early then
+			return section, STEP_REST
+		end
+		return section + 1, STEP_PIECE + later
+	end
 	if SpaTierRules.up(row.id) then
 		return section, STEP_UP
 	end
@@ -977,6 +1010,12 @@ type Stepped = {
 local function stepKeys(rows: { Row }, isOn: IsOn): { string }
 	local tiers = isOn(BuildViewRules.TIER_FLAG)
 	local list: { Stepped } = {}
+	local early = false
+	for _, row in rows do
+		if row.kind == "build" and row.id == SpaTierRules.EARLY.id and row.state ~= "done" then
+			early = true
+		end
+	end
 	for index, row in rows do
 		local group = ORDER_GROUP[row.state] or 4
 		if group == 3 or fixedTool(row, isOn) then
@@ -985,7 +1024,7 @@ local function stepKeys(rows: { Row }, isOn: IsOn): { string }
 		local section, rank = SpaTierRules.FIRST, STEP_REST
 		local price = 0
 		if group == 2 and not fixedTool(row, isOn) then
-			section, rank = stepOf(row, isOn)
+			section, rank = stepOf(row, isOn, early)
 			price = priceOf(row, isOn)
 		end
 		list[index] = {
