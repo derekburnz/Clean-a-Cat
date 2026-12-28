@@ -1,0 +1,1 @@
+- `washTubsHide` (issue 4687, helper tubs and their cats stay out of the wash minigame): needs washScreen and washStage on. May go live with the next live push once a wash on a turned plot (slot 2, 3, 5 or 6) with Lou hired was looked at in Studio or on dev: no helper tub or cat at any step, and all of them back after.

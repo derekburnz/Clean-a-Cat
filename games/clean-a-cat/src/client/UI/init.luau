@@ -8,8 +8,6 @@
 --   UI.onOpened(fn)           fn(name) each time UI.open shows a window (the funnel's window_opened, FunnelController)
 --   UI.toast(text, kind)      a short line at the top of the screen for a few seconds
 --   UI.setCoins(n)            the HUD coin counter (UI/HUD, switch gameHud, #210)
---   UI.showBellIntro(share)   the Event Booth intro card frozen with its Skip bar at share, nil hides it (UI/BellIntroCard, switch
---                             bellIntro, issue 3393)
 --   UI.showLoading(pct, slow) the loading screen frozen at pct, nil hides it (UI/LoadingScreen, switch loadingScreen,
 --                             issue 2719; the UI gate scene); `slow` with the slow save line (saveSlow, issue 4461)
 --   UI.setAwayLine(text, seen, helpers) "+1,240 while away" under the coin pill on join (switch awayCoins, issue
@@ -317,14 +315,6 @@ function UI.showLoading(pct: number?, slow: boolean?)
 	local playerGui = Players.LocalPlayer:FindFirstChildOfClass("PlayerGui")
 	if playerGui then
 		require(script:WaitForChild("LoadingScreen")).show(playerGui, pct, slow)
-	end
-end
-
--- (switch bellIntro, issue 3393) draws the Event Booth intro card frozen at Skip bar `share` for the UI gate; nil hides it.
-function UI.showBellIntro(share: number?)
-	local playerGui = Players.LocalPlayer:FindFirstChildOfClass("PlayerGui")
-	if playerGui then
-		require(script:WaitForChild("BellIntroCard")).show(playerGui, share)
 	end
 end
 
@@ -1471,7 +1461,7 @@ function UI.setWashPlan(later: { string })
 	HUD.setPlan(later)
 end
 
-function UI.setTip(tip: { step: number, total: number, say: string }?)
+function UI.setTip(tip: { step: number, total: number, say: string, hidden: boolean? }?)
 	HUD.setTip(tip)
 end
 
@@ -1852,12 +1842,19 @@ function UI.showPauseSummary(on: boolean)
 end
 
 -- (leaveSell, issue 3299) The big hooks over the pause summary's backdrop: LeaveSellRules.hooks, or nil for the
--- pause summary's own cards. Shown and hidden with the pause summary.
-function UI.setLeaveSell(hooks: { any }?)
+-- pause summary's own cards. Shown and hidden with the pause summary. `loud` (leaveLoud, issue 4740): the hooks are
+-- LeaveLoudRules.hooks, and UI/LeaveLoud draws them in place of UI/LeaveSell.
+function UI.setLeaveSell(hooks: { any }?, loud: boolean?)
 	require(script:WaitForChild("PauseSummary")).setPlain(hooks ~= nil)
 	local LeaveSell = require(script:WaitForChild("LeaveSell"))
-	LeaveSell.set(hooks or {})
-	LeaveSell.setShown(hooks ~= nil)
+	LeaveSell.set(if loud then {} else hooks or {})
+	LeaveSell.setShown(hooks ~= nil and not loud)
+	require(script:WaitForChild("LeaveLoud")).show(if loud then hooks else nil)
+end
+
+-- (leaveLoud) Fetches the pictures (Icons names) the loud leaving screen would show now, so they are there as it opens.
+function UI.warmLeaveLoud(icons: { string })
+	require(script:WaitForChild("LeaveLoud")).warm(icons)
 end
 
 -- fn(helperId) when a helper's Takes button is pressed in the Helpers window.

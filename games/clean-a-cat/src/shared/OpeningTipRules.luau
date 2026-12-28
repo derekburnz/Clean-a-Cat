@@ -5,10 +5,12 @@
 -- tip's place in the count, so with boxTip off it reads 2/3 after "1/3 Pick him up" instead of jumping to 3/3.
 -- (switch boxWalkOpen, issue 4724) The box opens as the player walks up and Suds is taken with one tap, so the first
 -- two tips say "Walk to the box" and "Take him".
+-- (switch takeTipClear, issue 4802) Close to the box the big arrow stands high on the screen and "Take him" covered part
+-- of its "Take". Both say the same, so the tip is hidden while that arrow is on the screen.
 -- Pure, so tests/specs/OpeningTipRules.spec.luau covers it; OpeningController shows them.
 local OpeningTipRules = {}
 
-export type Tip = { step: number, total: number, say: string }
+export type Tip = { step: number, total: number, say: string, hidden: boolean? }
 type IsOn = (flag: string) -> boolean
 
 OpeningTipRules.BOX_FLAG = "boxTip"
@@ -18,6 +20,7 @@ OpeningTipRules.TUB_SAY = "Take him to the tub"
 OpeningTipRules.WALK_FLAG = "boxWalkOpen" -- BoxWalkRules.FLAG
 OpeningTipRules.WALK_SAY = "Walk to the box"
 OpeningTipRules.TAKE_SAY = "Take him"
+OpeningTipRules.CLEAR_FLAG = "takeTipClear"
 
 local PICK = table.freeze({ step = 1, total = 3, say = "Pick him up" }) :: Tip
 local WASH = table.freeze({ step = 2, total = 3, say = "Wash him" }) :: Tip
@@ -32,10 +35,16 @@ function OpeningTipRules.open(isOn: IsOn): Tip
 	return open
 end
 
-function OpeningTipRules.pick(isOn: IsOn): Tip
+-- `arrowSeen`: the big arrow with "Take" is on the screen now.
+function OpeningTipRules.pick(isOn: IsOn, arrowSeen: boolean?): Tip
 	local pick = if isOn(OpeningTipRules.BOX_FLAG) then PICK_BOX else PICK
 	if isOn(OpeningTipRules.WALK_FLAG) then
-		return { step = pick.step, total = pick.total, say = OpeningTipRules.TAKE_SAY }
+		return {
+			step = pick.step,
+			total = pick.total,
+			say = OpeningTipRules.TAKE_SAY,
+			hidden = arrowSeen == true and isOn(OpeningTipRules.CLEAR_FLAG),
+		}
 	end
 	return pick
 end
