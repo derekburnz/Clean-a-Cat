@@ -200,6 +200,24 @@ return function()
 		end)
 	end)
 
+	describe("The Main Quests that bring a Cosmetic Crate", function()
+		it("are Reach Spa Level 2 and Open the Cat Hotel, both in the list", function()
+			local GuideRules = require(Shared:WaitForChild("GuideRules"))
+			local ids = {}
+			for _, step in GuideRules.VARIETY do
+				ids[step.id] = true
+			end
+			local crates = 0
+			for id, count in CosmeticCrateRules.MAIN_QUESTS do
+				expect(ids[id]).to.equal(true)
+				crates += count
+			end
+			expect(crates).to.equal(2)
+			expect(CosmeticCrateRules.MAIN_QUESTS.spaTier2).to.equal(1)
+			expect(CosmeticCrateRules.MAIN_QUESTS.hotel).to.equal(1)
+		end)
+	end)
+
 	describe("A notice that gives a Cosmetic Crate", function()
 		local function right(): boolean
 			return true

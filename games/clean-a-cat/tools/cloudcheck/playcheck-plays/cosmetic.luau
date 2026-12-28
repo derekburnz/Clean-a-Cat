@@ -106,6 +106,58 @@ function Play.run()
 		fail("a crate nobody holds opened", prize)
 	end
 	bot:leave()
+
+	-- the two Main Quests that bring one: the crate and its notice once, with the coins
+	local GuideRules = shared("GuideRules")
+	local base = GuideRules.baseFor(isOn)
+	for id, finish in
+		{
+			spaTier2 = function(save)
+				save.stations.SpaTier2 = true
+			end,
+			hotel = function(save)
+				save.stations.CatHotel = true
+				save.expansionUnlocked = true
+			end,
+		}
+	do
+		local at
+		for place = base + 1, base + 60 do
+			local step = GuideRules.stepNow(place, isOn)
+			if step and step.id == id then
+				at = place
+				break
+			end
+		end
+		if at == nil then
+			fail("no such Main Quest", id)
+			continue
+		end
+		saved(902, { guide = { at = at, count = 0 } })
+		bot = join("Bea", 902)
+		local notices = 0
+		bot.onEvent = function(event, x)
+			if event == "Notice" and x[2] == `Main Quest: {Rules.plusText(1)}!` and x[3] == Rules.ICON then
+				notices += 1
+			end
+		end
+		task.wait(2)
+		if Rules.clean(bot:save().cosmeticCrates) ~= 0 then
+			fail("a Main Quest crate before the quest was done", id)
+		end
+		finish(bot:save())
+		task.wait(5)
+		if bot:attr("GuideAt") == at then
+			fail("the Main Quest is not paid", id)
+		elseif bot:save().cosmeticCrates ~= Rules.MAIN_QUESTS[id] or notices ~= 1 then
+			fail("a Main Quest crate did not come once", id, bot:save().cosmeticCrates, notices)
+		else
+			count("quest crates")
+		end
+		bot:leave()
+		task.wait(5)
+	end
+	atLeast("quest crates", 2)
 end
 
 return Play
