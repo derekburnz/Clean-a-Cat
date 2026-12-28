@@ -31,6 +31,8 @@ export type Tile = {
 	doesShort: string, -- (windowRoom) the same in the fewest words, for a small phone's tile: "2x coins"
 	last: boolean, -- (checkinShow) the card's last day, drawn as the big prize
 	count: string?, -- (checkinBig) how many, on the picture's corner: "x2", "x10"; nil for one thing
+	full: string, -- (dailyCards) the gift's whole name for a wide card: "2 Royal Crates", "Epic Dragon pet"
+	coinsToo: number?, -- (dailyCards) coins that come with a pet or a crate: a coin picture stands beside it
 }
 
 local function whole(raw: unknown, low: number, high: number): number?
@@ -292,6 +294,63 @@ function CheckinViewRules.tag(today: boolean, waiting: boolean): string
 	return if waiting then "Next" else "Tomorrow"
 end
 
+-- Switch dailyCards (issue 4749, Derek 2026-12-27: "make our daily rewards similar to this format (without the buttons
+-- for days that overlap/go outside of the box"): two rows of bright cards, days 1 to 4 over 5, 6 and a day 7 two cards
+-- wide. UI/DailyCards draws them; UI/CheckinCard lays them out. Needs what checkinBig needs, and takes its place.
+CheckinViewRules.CARDS_FLAG = CheckinRules.CARDS_FLAG
+CheckinViewRules.CARDS_TOP = 4 -- cards in the top row
+CheckinViewRules.CARDS_TITLE = "Daily Rewards"
+
+-- (dailyCards) A gift's whole name, as the wide cards have the room for it.
+function CheckinViewRules.fullName(reward: CheckinRules.Reward, week: number?): string
+	if coinsOnly(reward) then
+		return `{CheckinRules.coinsFor(reward, week or 1)} coins`
+	elseif reward.pet then
+		return reward.text
+	end
+	return reward.short or textOf(reward)
+end
+
+-- (dailyCards) The width of card `day` and the height of every card, in rows `inner` wide and `high` tall together,
+-- with `gap` between cards and rows. Day 7 is two cards and their gap wide, so both rows end at the same edge.
+function CheckinViewRules.cardSize(
+	day: number,
+	inner: number,
+	high: number,
+	gap: number
+): (number, number)
+	local one =
+		math.floor((inner - (CheckinViewRules.CARDS_TOP - 1) * gap) / CheckinViewRules.CARDS_TOP)
+	local wide = if day == CheckinRules.DAYS then 2 * one + gap else one
+	return wide, math.floor((high - gap) / 2)
+end
+
+-- (dailyCards) The time left until the next gift, `seconds` away, in whole minutes rounded up so it never promises the
+-- gift early: "5h 12m", "12m"; "Soon" at 0, while the server turns the day over. Nil when the time is not known (a
+-- server from before the switch) or cannot be a day's wait.
+function CheckinViewRules.timeLeft(seconds: number?): string?
+	if seconds == nil or seconds ~= seconds or seconds > 86400 + 60 then
+		return nil
+	elseif seconds <= 0 then
+		return "Soon"
+	end
+	local minutes = math.ceil(seconds / 60)
+	return if minutes < 60 then `{minutes}m` else `{minutes // 60}h {minutes % 60}m`
+end
+
+-- (dailyCards) What the foot of a card says. "claim" is today's button; "next" is the card after it, whose words are
+-- the time left when it is known.
+export type Foot = "claimed" | "claim" | "next" | "later"
+
+function CheckinViewRules.foot(tile: Tile, nextDay: number?): Foot
+	if tile.today then
+		return "claim"
+	elseif tile.got then
+		return "claimed"
+	end
+	return if tile.day == nextDay then "next" else "later"
+end
+
 -- The seven tiles. A day 1 waiting after day 7 starts a fresh card, so nothing shows ticked then. With `plus`
 -- (switch checkinPlus, issue 1286) they are Design's new rewards at week count `week`, the ones the server gives.
 function CheckinViewRules.tiles(
@@ -317,6 +376,10 @@ function CheckinViewRules.tiles(
 			name = CheckinViewRules.name(reward, week),
 			last = day == CheckinRules.DAYS,
 			count = CheckinViewRules.count(reward),
+			full = CheckinViewRules.fullName(reward, week),
+			coinsToo = if reward.coins and not coinsOnly(reward)
+				then CheckinRules.coinsFor(reward, week or 1)
+				else nil,
 		})
 	end
 	return out

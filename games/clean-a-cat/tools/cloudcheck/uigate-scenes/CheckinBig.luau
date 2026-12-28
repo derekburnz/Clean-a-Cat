@@ -6,6 +6,8 @@
 local h = ...
 
 local function card(ready, days)
+	-- (dailyCards, issue 4749) the cards before it: dev has that switch on
+	game:GetService("ReplicatedStorage"):SetAttribute("LiveFlag_dailyCards", false)
 	h.flag("checkinCard", true)
 	h.flag("checkinShow", true)
 	h.flag("checkinBest", true)
