@@ -1311,7 +1311,6 @@ def selftest():
                 "14": ("spa_opened", 577),
                 "15": ("first_goal_shown", 571),
                 "16": ("wash_first_cats", 541),
-                "24": ("first_coins", 547),
                 "26": ("helper_hired", 97),
             }
             # the new players washed on both sides of the update: a third of each step on wash_v4, the rest on wash_v3
@@ -1319,10 +1318,12 @@ def selftest():
             if only["FunnelName"] in ("wash_v4", "onboarding_v4"):
                 third = {step: (shown, count // 3) for step, (shown, count) in whole.items()}
                 if only["FunnelName"] == "onboarding_v4":
-                    third |= {"25": ("first_recap_closed", 179), "26": ("first_quest_paid", 83 if old else 163)}
+                    third |= {"24": ("first_coins", 547 // 3), "25": ("first_recap_closed", 179), "26": ("first_quest_paid", 83 if old else 163)}
                     third["29"] = ("helper_hired", 73)
                 return third
             if only["FunnelName"] in ("wash_v3", "onboarding_v3"):
+                if only["FunnelName"] == "onboarding_v3":
+                    whole |= {"24": ("first_coins", 547)}
                 return {step: (shown, count - count // 3) for step, (shown, count) in whole.items()}
             # and met their first quest on both sides of the switch crateGoalGone: a third on goals_v3, the rest on goals_v2
             if only["FunnelName"] == "goals_v3":
