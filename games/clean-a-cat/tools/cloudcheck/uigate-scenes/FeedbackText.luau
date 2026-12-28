@@ -3,7 +3,8 @@
 -- choice, and with no sends left. Fails when the text box is not above the choices or not the biggest piece, when Send
 -- lights up for a choice alone or stays grey with words typed, when a text is lost by closing the card, or when a send
 -- does not pass on the words. FeedbackTextKeyboard: on a touch screen a keyboard covers the box's lower part, and the
--- last line must stand above it.
+-- last line must stand above it and the bar on top of its keys. FeedbackTextLines: twelve short lines, all reached by
+-- scrolling. (The stand-in has no fault of Roblox's own automatic sizes: that one only shows in Studio, issue 5033.)
 local h = ...
 
 local LONG = string.sub(string.rep("I want a bath for big fluffy cats and more bubbles. ", 6), 1, 300)
@@ -90,13 +91,18 @@ return {
 				end
 				local holder, box = find("NoteHolder"), find("Note")
 				local inset = game:GetService("GuiService"):GetGuiInset().Y
-				local keyTop = holder.AbsolutePosition.Y + holder.AbsoluteSize.Y * 0.65
+				-- a third of the box covered, or less where one line and the keyboard's bar need more
+				box.Text = "a"
+				h.UIShim.advance(0.1)
+				local room = math.max(holder.AbsoluteSize.Y * 0.65, box.TextBounds.Y + 16 + 32)
+				local keyTop = holder.AbsolutePosition.Y + room
 				local view = workspace.CurrentCamera.ViewportSize
 				local isFocused = h.UIShim.classMethods.IsFocused
 				local focused = isFocused.fn
 				isFocused.fn = function() -- the stand-in has no focus of its own
 					return true
 				end
+				h.UIShim.canvasInScreenPx = true -- as Studio counts (issue 5033)
 				local ok, err = pcall(function()
 					input.OnScreenKeyboardPosition = Vector2.new(0, keyTop + inset)
 					input.OnScreenKeyboardSize = Vector2.new(view.X, view.Y - keyTop - inset)
@@ -104,22 +110,40 @@ return {
 					box.Text = LONG
 					box.CursorPosition = #LONG + 1
 					h.UIShim.advance(0.3)
-					local last = box.AbsolutePosition.Y + box.AbsoluteSize.Y
-					if last > keyTop + 1 then
-						error(`FeedbackTextKeyboard: the last line ends {last - keyTop} px behind the keyboard`)
+					local last = box.AbsolutePosition.Y + 8 * holder.AbsoluteSize.Y / holder.Size.Y.Offset + box.TextBounds.Y
+					if last > keyTop - 28 then
+						error(`FeedbackTextKeyboard: the last line ends {last - keyTop} px behind the keyboard, its bar not counted`)
 					end
 					if last < holder.AbsolutePosition.Y + 8 then
 						error("FeedbackTextKeyboard: the last line scrolled out at the top")
 					end
 				end)
 				isFocused.fn = focused
+				h.UIShim.canvasInScreenPx = nil
 				input.OnScreenKeyboardVisible = false
 				h.UIShim.advance(0.1)
 				if not ok then
 					error(err)
 				end
-				if find("UnderText").PaddingBottom.Offset ~= 0 then
+				local text = box.TextBounds.Y + 16
+				if holder.AbsoluteCanvasSize.Y > math.max(holder.AbsoluteSize.Y, text) + 8 then
 					error("FeedbackTextKeyboard: the room for the keyboard stays after it goes")
+				end
+			end,
+		},
+		{
+			"FeedbackTextLines",
+			function()
+				open(true)
+				local holder, box = find("NoteHolder"), find("Note")
+				box.Text = string.rep("cats\n", 11) .. "cats"
+				h.UIShim.advance(0.1)
+				holder.CanvasPosition = Vector2.new(0, 10000)
+				h.UIShim.advance(0.1)
+				local last = box.AbsolutePosition.Y + 8 * holder.AbsoluteSize.Y / holder.Size.Y.Offset + box.TextBounds.Y
+				local bottom = holder.AbsolutePosition.Y + holder.AbsoluteSize.Y
+				if last > bottom + 1 then
+					error(`FeedbackTextLines: {last - bottom} px of the text cannot be scrolled to`)
 				end
 			end,
 		},
