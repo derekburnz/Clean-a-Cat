@@ -35,9 +35,8 @@
 --
 --   FoamCoat.on() -> boolean
 --   FoamCoat.wrap() -> boolean                   (foamWrap) the coat wraps the whole cat (Effects/FoamWrap)
---   FoamCoat.soft() -> boolean                   (foamSoft) the clumps are soft sunk domes, not balls
---   FoamCoat.lift(r, soft) -> number             pure: how far a clump's middle sits out from its slab's face
---   FoamCoat.tone(u) -> Color3                   pure: (foamSoft) the clump's off-white for a roll in [0, 1)
+--   FoamCoat.lift(r, sunk) -> number             pure: how far a clump's middle sits out from its slab's face
+--   FoamCoat.tone(u) -> Color3                   pure: the clump's off-white for a roll in [0, 1)
 --   FoamCoat.fits(cat) -> boolean                 the cat has lather areas (the old foam stays off for it)
 --   FoamCoat.start(cat)                           the Foam up step started (BathStart): watch for its puffs
 --   FoamCoat.full(cat)                            he is covered (BathFoamy): every clump left pops in
@@ -69,12 +68,9 @@ FoamCoat.ORDER = "LatherOrder" -- the area Models' attribute (1 to 12, the growi
 FoamCoat.AREA = "LatherArea" -- "Cap", "Tuft", "LegL", ... on the same Models
 FoamCoat.PUFFS = 14 -- ScrubController's LATHER.count: the puffs that fill the Foam up bar
 FoamCoat.PUFF_NAME = "^PH_Suds%d+$"
--- Spacing between clumps, as a share of the cat's width, by device tier; a clump is ROUND times that across, so
--- neighbours overlap into lumps. KEEP of the grid gets a clump, so a few gaps show fur.
+-- Spacing between clumps, as a share of the cat's width, by device tier; a clump is SOFT_ROUND times that across, so
+-- neighbours overlap into lumps. SOFT_KEEP of the grid gets a clump, so a few gaps show fur.
 FoamCoat.SPACING = table.freeze({ low = 0.27, high = 0.2 })
-FoamCoat.ROUND = table.freeze({ 1.05, 1.6 })
-FoamCoat.KEEP = 0.84
-FoamCoat.LUMP = table.freeze({ low = 0, high = 0.5 }) -- chance a clump gets a second, smaller ball on its side
 FoamCoat.MAX = table.freeze({ low = 110, high = 260 }) -- clump parts on one cat at most
 FoamCoat.CAP_SIZE = 0.7 -- cap clumps are smaller, so the head keeps its shape
 FoamCoat.NEAR = 0.6 -- share of each new puff's clumps that pop in round it; the rest follow LatherOrder
@@ -89,21 +85,20 @@ FoamCoat.BUBBLES = 6
 FoamCoat.TIDY_FLAG = "foamTidy"
 FoamCoat.TIDY_SIZE = 0.8
 FoamCoat.TIDY_SPACING = 0.9
--- (switch foamSoft, issue 2774) Derek, 2026-12-10: "honestly the foam part of the wash still looks pretty bad". The
+-- (issue 2774) Derek, 2026-12-10: "honestly the foam part of the wash still looks pretty bad". The
 -- coat read as white plastic balls stuck on the cat: bright smooth spheres, flat white under the tub light, mostly
--- sitting on top of the fur with bald gaps between. With the switch on each clump is a soft dome instead: its middle
+-- sitting on top of the fur with bald gaps between. So each clump is a soft dome instead: its middle
 -- sunk SOFT_SINK of its radius into the fur so only a low cap shows, bigger (SOFT_ROUND) so neighbours melt into one
 -- lumpy coat, a little further apart (SOFT_SPACING) so the part count stays about the same, fewer gaps (SOFT_KEEP),
 -- and three white tones (SOFT_TONES) with a faint cool shade so it keeps some depth. The lump on top of a clump
 -- stays round and sits higher, for a fluffy edge. First capture on dev (2026-12-10, Legendary Glacier): the Snow
 -- material read grey under the tub light, so the clumps are SmoothPlastic and brighter again; and the cheek clumps,
 -- sunk into the head's flat sides, showed as flat dots on it, so cheeks sit out on the head as round puffs.
-FoamCoat.SOFT_FLAG = "foamSoft"
 FoamCoat.SOFT_SINK = 0.35
 FoamCoat.SOFT_ROUND = table.freeze({ 1.45, 2.05 })
 FoamCoat.SOFT_SPACING = 1.15
 FoamCoat.SOFT_KEEP = 0.94
-FoamCoat.SOFT_LUMP = table.freeze({ low = 0.15, high = 0.6 })
+FoamCoat.SOFT_LUMP = table.freeze({ low = 0.15, high = 0.6 }) -- chance a clump gets a second, smaller ball on it
 FoamCoat.SOFT_MATERIAL = Enum.Material.SmoothPlastic
 FoamCoat.SOFT_TONES = table.freeze({
 	Color3.fromRGB(255, 255, 255),
@@ -116,17 +111,11 @@ FoamCoat.BUBBLE_SECONDS = 1.2
 local FOLDER = "CleanACat_Fx_FoamCoat"
 local CLUMP_NAME = "CleanACat_Fx_FoamClump" -- the CleanACat_Fx prefix: the wash screen counts it as a wash effect
 local BUBBLE_NAME = "CleanACat_Fx_LatherBubble"
-local WHITE = Color3.fromRGB(255, 255, 255)
-local SHADE = Color3.fromRGB(236, 243, 252) -- a few clumps a hair blue, so the foam has some depth
 local POP_SECONDS = 0.18
 local WASH_SECONDS = 0.3
 
 function FoamCoat.on(): boolean
 	return LiveFlags.isOn(FoamCoat.FLAG)
-end
-
-function FoamCoat.soft(): boolean
-	return LiveFlags.isOn(FoamCoat.SOFT_FLAG)
 end
 
 FoamCoat.WRAP_FLAG = FoamWrap.FLAG
@@ -137,10 +126,10 @@ function FoamCoat.wrap(): boolean
 	return LiveFlags.isOn(FoamCoat.WRAP_FLAG)
 end
 
--- How far a clump of radius `r` sits out from its slab's face: a little out (the old ball on the fur) or, soft,
+-- How far a clump of radius `r` sits out from its slab's face: a little out (the cheeks' puffs) or, sunk,
 -- sunk into it so only a low dome shows.
-function FoamCoat.lift(r: number, soft: boolean): number
-	return if soft then -FoamCoat.SOFT_SINK * r else 0.15 * r
+function FoamCoat.lift(r: number, sunk: boolean): number
+	return if sunk then -FoamCoat.SOFT_SINK * r else 0.15 * r
 end
 
 -- The tone for a roll `u` in [0, 1): the shares in SOFT_SHARE pick from SOFT_TONES.
@@ -364,13 +353,12 @@ local function facesOut(kind: string, n: Vector3, fromMiddle: Vector3): boolean
 	return n.Y > 0.7 or n:Dot(fromMiddle) > 1e-3
 end
 
--- (switch foamCheeks, issue 2599) Derek on dev, 2026-12-09: "can make foam go on the cheeks/side of cats heads when
--- foaming it up it looks a little odd going on the top but not side just not the front face is my only ask". With the
--- switch, clumps also go on both sides of the head's biggest part (in the cat's own space, he faces -Z): from
+-- (issue 2599) Derek on dev, 2026-12-09: "can make foam go on the cheeks/side of cats heads when
+-- foaming it up it looks a little odd going on the top but not side just not the front face is my only ask". So
+-- clumps also go on both sides of the head's biggest part (in the cat's own space, he faces -Z): from
 -- CHEEK_LOW to CHEEK_HIGH of its height and from CHEEK_FRONT of its depth in front of its middle to its back, so the
 -- eyes, nose and mouth on its front stay clear. They are welded to the cap's slab, so they turn with the head's area
 -- and come and go with the cap in LatherOrder.
-FoamCoat.CHEEK_FLAG = "foamCheeks"
 FoamCoat.CHEEK_LOW = 0.15
 FoamCoat.CHEEK_HIGH = 0.85
 FoamCoat.CHEEK_FRONT = 0.1
@@ -417,9 +405,7 @@ local function cheeks(
 	local frame = pivot:ToObjectSpace(head.CFrame)
 	local half = head.Size / 2
 	local step = spacing * FoamCoat.CAP_SIZE
-	local soft = FoamCoat.soft()
-	local round = if soft then FoamCoat.SOFT_ROUND else FoamCoat.ROUND
-	local keep = if soft then FoamCoat.SOFT_KEEP else FoamCoat.KEEP
+	local round = FoamCoat.SOFT_ROUND
 	local r0 = step
 		* (round[1] + round[2])
 		/ 4
@@ -437,13 +423,13 @@ local function cheeks(
 	for _, sideSign in { -1, 1 } do
 		for i = 1, ny do
 			for j = 1, nz do
-				if rng:NextNumber() > keep then
+				if rng:NextNumber() > FoamCoat.SOFT_KEEP then
 					continue
 				end
 				local r = r0 * rng:NextNumber(0.85, 1.15)
 				local y = y1 + (i - 0.5) / ny * (y2 - y1)
 				local z = z1 + (j - 0.5) / nz * (z2 - z1)
-				-- (foamSoft) never sunk here: a dome sunk into the head's flat side reads as a flat dot on it
+				-- never sunk here: a dome sunk into the head's flat side reads as a flat dot on it
 				local inHead = Vector3.new(sideSign * (half.X + FoamCoat.lift(r, false)), y, z)
 				local world = pivot:PointToWorldSpace(frame:PointToWorldSpace(inHead))
 				local here = slab.CFrame:PointToObjectSpace(world)
@@ -494,11 +480,8 @@ end
 local function layout(cat: Model): { Spot }
 	local tier = effects().tier()
 	local high = tier ~= "low"
-	local soft = FoamCoat.soft()
-	local lumps = if soft then FoamCoat.SOFT_LUMP else FoamCoat.LUMP
-	local lump = if high then lumps.high else lumps.low
-	local round = if soft then FoamCoat.SOFT_ROUND else FoamCoat.ROUND
-	local keep = if soft then FoamCoat.SOFT_KEEP else FoamCoat.KEEP
+	local lump = if high then FoamCoat.SOFT_LUMP.high else FoamCoat.SOFT_LUMP.low
+	local round = FoamCoat.SOFT_ROUND
 	local rng = Random.new()
 	local slabs = slabsOf(cat)
 	local middle = Vector3.zero
@@ -515,7 +498,7 @@ local function layout(cat: Model): { Spot }
 	local spacing = width
 		* (if high then FoamCoat.SPACING.high else FoamCoat.SPACING.low)
 		* (if tidy then FoamCoat.TIDY_SPACING else 1)
-		* (if soft then FoamCoat.SOFT_SPACING else 1)
+		* FoamCoat.SOFT_SPACING
 	local others: { [BasePart]: Box } = {}
 	for _, slab in slabs do
 		others[slab] = boxOf(slab, -0.04) -- a little inside, so clumps on a shared edge stay
@@ -551,7 +534,7 @@ local function layout(cat: Model): { Spot }
 			local nv = FoamCoat.cells(reachV * 2, step)
 			for i = 1, nu do
 				for j = 1, nv do
-					if rng:NextNumber() > keep then
+					if rng:NextNumber() > FoamCoat.SOFT_KEEP then
 						continue -- a gap: fur shows here
 					end
 					local r = step
@@ -567,7 +550,7 @@ local function layout(cat: Model): { Spot }
 						+ rng:NextNumber(-0.3, 0.3) * step
 					a = math.clamp(a, -(reachU - insetU), reachU - insetU)
 					b = math.clamp(b, -(reachV - insetV), reachV - insetV)
-					local here = u * a + v * b + axis * (depth + FoamCoat.lift(r, soft))
+					local here = u * a + v * b + axis * (depth + FoamCoat.lift(r, true))
 					local world = slab.CFrame:PointToWorldSpace(here)
 					local clear = true
 					for other, box in others do
@@ -587,7 +570,7 @@ local function layout(cat: Model): { Spot }
 						local side = (u * rng:NextNumber(-1, 1) + v * rng:NextNumber(-1, 1))
 						side = if side.Magnitude > 1e-3 then side.Unit else u
 						local small = r * rng:NextNumber(0.55, 0.8)
-						local at = here + side * r * 0.7 + axis * r * (if soft then 0.45 else 0.25)
+						local at = here + side * r * 0.7 + axis * r * 0.45
 						table.insert(balls, { at = CFrame.new(at), size = small * 2 })
 					end
 					local spot: Spot =
@@ -597,10 +580,8 @@ local function layout(cat: Model): { Spot }
 			end
 		end
 	end
-	-- (switch foamCheeks, issue 2599) the cheeks and the sides of the head take foam too, behind the face
-	if LiveFlags.isOn(FoamCoat.CHEEK_FLAG) then
-		cheeks(cat, slabs, pivot, spacing, rng, spots)
-	end
+	-- (issue 2599) the cheeks and the sides of the head take foam too, behind the face
+	cheeks(cat, slabs, pivot, spacing, rng, spots)
 	-- the phone budget: drop clumps at random until the parts fit
 	local max = if high then FoamCoat.MAX.high else FoamCoat.MAX.low
 	local parts = 0
@@ -750,15 +731,11 @@ local function live(spot: Spot): boolean
 end
 
 function FoamCoat.clump(on: BasePart, at: CFrame, size: number, holder: Instance): BasePart
-	local soft = FoamCoat.soft() or FoamCoat.wrap() -- the wrap's puffs are always the soft white tones
 	local part = Instance.new("Part")
 	part.Name = CLUMP_NAME
 	part.Shape = Enum.PartType.Ball
-	part.Material = if soft then FoamCoat.SOFT_MATERIAL else Enum.Material.SmoothPlastic
-	part.Color = if soft
-		then FoamCoat.tone(math.random())
-		elseif math.random() < 0.75 then WHITE
-		else SHADE
+	part.Material = FoamCoat.SOFT_MATERIAL
+	part.Color = FoamCoat.tone(math.random())
 	part.CastShadow = false
 	part.CanCollide = false
 	part.CanQuery = false

@@ -1,7 +1,7 @@
 --!strict
 -- StaffPose: pure curves for the spa staff at work (issue #528: "worker wash loop"). Model-Agent's staff
 -- (CleanACat_NPC_Staff_Jo, _Sam, _Lou) have the townsfolk's five joints, each turned about its own X; both arms hang
--- straight (CarryArmDegrees 0). A positive turn about X swings an arm forward, a negative head pitch looks down.
+-- straight (CarryArmDegrees 0). A positive turn about X swings an arm forward, a positive head pitch looks down.
 --
 -- While a worker washes (Gameplay sets the Washing attribute on the staff model, with workers in #509) both arms
 -- reach forward over the cat and rub in turn, a soft scrub, with the head bent to look at the work and a small nod in
@@ -37,18 +37,9 @@ function StaffPose.freeArms(pose: Pose)
 end
 
 -- Lays the wash pose over `pose` by `amount` (0 to 1, the blend times how much the worker is standing still).
--- `down` (switch headLook, issue 1322): CustomerMotion turns the head by -headPitch about X, and a positive X turn
--- tips a head that faces -Z up, so a positive headPitch looks down (as HelperWash's does). The looks here were written
--- negative and tipped the head up; with `down` they look down as they were meant to.
-function StaffPose.scrub(
-	pose: Pose,
-	now: number,
-	seed: number,
-	amount: number,
-	still: boolean,
-	down: boolean?
-)
-	local sign = if down then 1 else -1
+-- (issue 1322) CustomerMotion turns the head by -headPitch about X, and a positive X turn tips a head that faces -Z
+-- up, so a positive headPitch looks down (as HelperWash's does).
+function StaffPose.scrub(pose: Pose, now: number, seed: number, amount: number, still: boolean)
 	local a = math.clamp(amount, 0, 1)
 	if a <= 0 then
 		return
@@ -60,7 +51,7 @@ function StaffPose.scrub(
 	pose.armL = mix(pose.armL, StaffPose.REACH + StaffPose.RUB * rub)
 	pose.armR = mix(pose.armR, StaffPose.REACH - StaffPose.RUB * rub)
 	local nod = StaffPose.NOD * math.abs(rub)
-	pose.headPitch = mix(pose.headPitch, sign * (StaffPose.LOOK_DOWN + nod))
+	pose.headPitch = mix(pose.headPitch, StaffPose.LOOK_DOWN + nod)
 	pose.headYaw = mix(pose.headYaw, 0)
 end
 
@@ -68,15 +59,14 @@ StaffPose.CARRY = math.rad(62) -- both arms forward under the cat
 StaffPose.CARRY_LOOK = math.rad(8)
 
 -- Lays the carry pose over `pose` by `amount` (0 to 1). It holds steady at a walk too, since the arms hold the cat.
-function StaffPose.carry(pose: Pose, amount: number, down: boolean?)
-	local sign = if down then 1 else -1
+function StaffPose.carry(pose: Pose, amount: number)
 	local a = math.clamp(amount, 0, 1)
 	if a <= 0 then
 		return
 	end
 	pose.armL += (StaffPose.CARRY - pose.armL) * a
 	pose.armR += (StaffPose.CARRY - pose.armR) * a
-	pose.headPitch += (sign * StaffPose.CARRY_LOOK - pose.headPitch) * a
+	pose.headPitch += (StaffPose.CARRY_LOOK - pose.headPitch) * a
 end
 
 StaffPose.HAMMER_HZ = 1.3 -- strikes a second
@@ -100,14 +90,7 @@ function StaffPose.hammerLift(u: number): number
 end
 
 -- Lays the hammering pose over `pose` by `amount`. Reduced Motion holds the hammer still, halfway up.
-function StaffPose.hammer(
-	pose: Pose,
-	now: number,
-	seed: number,
-	amount: number,
-	still: boolean,
-	down: boolean?
-)
+function StaffPose.hammer(pose: Pose, now: number, seed: number, amount: number, still: boolean)
 	local a = math.clamp(amount, 0, 1)
 	if a <= 0 then
 		return
@@ -116,7 +99,7 @@ function StaffPose.hammer(
 	local arm = StaffPose.HAMMER_DOWN + (StaffPose.HAMMER_UP - StaffPose.HAMMER_DOWN) * h
 	pose.armR += (arm - pose.armR) * a
 	pose.armL += (StaffPose.STEADY - pose.armL) * a
-	pose.headPitch += ((if down then 1 else -1) * StaffPose.HAMMER_LOOK - pose.headPitch) * a
+	pose.headPitch += (StaffPose.HAMMER_LOOK - pose.headPitch) * a
 	pose.headYaw += (0 - pose.headYaw) * a
 end
 
@@ -145,14 +128,7 @@ function StaffPose.paintArm(u: number): (number, number)
 end
 
 -- Lays the sawing pose over `pose` by `amount`. Reduced Motion holds the saw still in the middle.
-function StaffPose.saw(
-	pose: Pose,
-	now: number,
-	seed: number,
-	amount: number,
-	still: boolean,
-	down: boolean?
-)
+function StaffPose.saw(pose: Pose, now: number, seed: number, amount: number, still: boolean)
 	local a = math.clamp(amount, 0, 1)
 	if a <= 0 then
 		return
@@ -160,20 +136,13 @@ function StaffPose.saw(
 	local arm = if still then StaffPose.SAW_ARM else StaffPose.sawArm(StaffPose.SAW_HZ * now + seed)
 	pose.armR += (arm - pose.armR) * a
 	pose.armL += (StaffPose.STEADY - pose.armL) * a
-	pose.headPitch += ((if down then 1 else -1) * StaffPose.SAW_LOOK - pose.headPitch) * a
+	pose.headPitch += (StaffPose.SAW_LOOK - pose.headPitch) * a
 	pose.headYaw += (0 - pose.headYaw) * a
 end
 
 -- Lays the painting pose over `pose` by `amount`: the head looks up as the brush goes up. Reduced Motion holds the
 -- brush still, halfway up.
-function StaffPose.paint(
-	pose: Pose,
-	now: number,
-	seed: number,
-	amount: number,
-	still: boolean,
-	down: boolean?
-)
+function StaffPose.paint(pose: Pose, now: number, seed: number, amount: number, still: boolean)
 	local a = math.clamp(amount, 0, 1)
 	if a <= 0 then
 		return
@@ -183,7 +152,7 @@ function StaffPose.paint(
 	pose.armR += (arm - pose.armR) * a
 	pose.armL += (StaffPose.PAINT_FREE - pose.armL) * a
 	local look = StaffPose.PAINT_LOOK * (1 - 2 * h) -- down at the bottom of the stroke, up at the top
-	pose.headPitch += ((if down then 1 else -1) * look - pose.headPitch) * a
+	pose.headPitch += (look - pose.headPitch) * a
 	pose.headYaw += (0 - pose.headYaw) * a
 end
 

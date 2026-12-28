@@ -69,7 +69,6 @@ CustomerMotion.PARTS_FLAG = "jointParts"
 -- (switch washHome, issue 1343) when a wash ends the helper's step in, lean and sideways arms ease back to 0 instead of
 -- snapping in one frame (Model's trace: Jo jumped 2.11 studs from the wash spot to his stand)
 CustomerMotion.HOME_FLAG = "washHome"
-CustomerMotion.LOOK_FLAG = "headLook" -- the staff's and customers' looks down tip the head down, not up (issue 1322)
 CustomerMotion.STEP_HOME = 4.5 -- studs a second the step in comes home at most (2.11 studs in about half a second)
 CustomerMotion.TURN_HOME = 8 -- rate a second the lean and the arms' sideways turn ease home at
 
@@ -790,9 +789,8 @@ local function update(rig: Rig, now: number)
 	CustomerPose.sample(rig.pose, rig.phase, rig.amount, pitch, yaw)
 	-- the cat's heart bar, set by Gameplay on the customer (issue #528)
 	local fill = rig.model:GetAttribute("HeartFill")
-	local down = LiveFlags.isOn(CustomerMotion.LOOK_FLAG)
 	if type(fill) == "number" then
-		CustomerPose.mood(rig.pose, fill, now, rig.seed, 1 - rig.amount, still, down)
+		CustomerPose.mood(rig.pose, fill, now, rig.seed, 1 - rig.amount, still)
 	end
 	if rig.staff then
 		StaffPose.freeArms(rig.pose)
@@ -827,7 +825,7 @@ local function update(rig: Rig, now: number)
 				rig.lean = CustomerMotion.turnHome(wasLean, dt)
 				rig.step = CustomerMotion.stepHome(wasStep, dt)
 			end
-			StaffPose.scrub(rig.pose, now, rig.seed, amount, still, down)
+			StaffPose.scrub(rig.pose, now, rig.seed, amount, still)
 		else
 			rig.sideL = sideL
 			rig.sideR = sideR
@@ -837,7 +835,7 @@ local function update(rig: Rig, now: number)
 		local carrying = LiveFlags.isOn(HelperFetchRules.FLAG)
 			and CustomerMotion.holding(rig.model, Workspace:GetServerTimeNow())
 		rig.carry = CustomerPose.approach(rig.carry, if carrying then 1 else 0, StaffPose.BLEND, dt)
-		StaffPose.carry(rig.pose, rig.carry, down)
+		StaffPose.carry(rig.pose, rig.carry)
 	end
 	if rig.builder then
 		-- (switch builderKit, issue 3349) BuilderRounds marks a builder with no place to work idle: no swing
@@ -849,11 +847,11 @@ local function update(rig: Rig, now: number)
 		local tool = rig.model:GetAttribute("BuildTool")
 		local work = rig.hammer * (1 - rig.amount)
 		if tool == "saw" then
-			StaffPose.saw(rig.pose, now, rig.seed, work, still, down)
+			StaffPose.saw(rig.pose, now, rig.seed, work, still)
 		elseif tool == "paint" then
-			StaffPose.paint(rig.pose, now, rig.seed, work, still, down)
+			StaffPose.paint(rig.pose, now, rig.seed, work, still)
 		else
-			StaffPose.hammer(rig.pose, now, rig.seed, work, still, down)
+			StaffPose.hammer(rig.pose, now, rig.seed, work, still)
 		end
 	end
 	-- a customer setting their cat's crate down on the counter reaches the carrying arm forward (issue #757)
