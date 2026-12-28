@@ -23,7 +23,8 @@ local LooksPackRules = {}
 LooksPackRules.FLAG = "looksPacks"
 LooksPackRules.REMOTE = "RequestLooksPack" -- client to server: a pack key; the server opens Roblox's prompt
 LooksPackRules.REQUEST_PER_SECOND = 0.5
-LooksPackRules.PROMPT_SECONDS = 5 -- the least gap between two prompts for one player
+LooksPackRules.PROMPT_SECONDS = 2 -- the least gap between two prompts for one player: the packs stand side by side (issue
+-- 4752), so a prompt closed on one and a click on the next within 5 seconds did nothing
 LooksPackRules.ATTRIBUTE_PREFIX = "LooksPack_" -- Player attribute: true for each pack the player owns
 LooksPackRules.TAB = "Packs" -- the Shop tab (StoreTabRules)
 

@@ -7,7 +7,7 @@ Read when you lay out or resize a window, a list, a card or text. Add a new trap
 - **`Active = true` on a Frame does not block buttons under it.** Use a blank sink button.
 - **`AbsolutePosition` is below the top inset,** even when the gui ignores it. Add the inset for anything placed from a world position.
 - **`ScreenInsets = None` puts text under the notch.**
-- **Scroll canvas numbers are on-screen pixels** under a UIScale.
+- **Scroll canvas numbers are on-screen pixels** under a UIScale. An opening window pops from 85% to full size, so a list scrolled as it opens ends short (issue 4752: 140 px on a phone). Hold the place until the list's drawn size stands still (`scrollTo` in `UI/ShopPage`). The gate's shim does this only with `UIShim.canvasInScreenPx`.
 - **SurfaceGui axes differ from the part's.** On a default part's Top face the canvas top left is the part's (-X, +Z) corner, canvas +X runs along -Z and +Y along +X. Probe before drawing.
 - **A board's SurfaceGui in the world is not under the PlayerGui,** so `warmTheme` never recolours it and `Kit.INK` stays purple. Give world board text the warm ink itself (`UI/BoardReadView`, issue 3315). Three rows is what reads from a walk away on the What's new board (5.4 by 5 studs).
 

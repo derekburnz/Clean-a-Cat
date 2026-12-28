@@ -29,6 +29,17 @@ Add a line when a script is written, before it is filmed. Search this table befo
 
 The hook shapes of the eight December videos were named during the move, from the table in [instagram-posts](../playbooks/instagram-posts.md) section 2; only `guess-the-word` had its shape written down when it was made. Two share the opening idea of the dirtiest cat (`the-muddiest-cat`, `four-years-no-bath`): pick another for the next one.
 
+## What Derek turned down
+Read this before writing a script, and add a line the day he says no to a video or asks for a change (issue 5007). Why: his notes sat in several places, so a new script could repeat one. A standing rule still goes on its preferences page too.
+
+| Date | Video | What he said | So |
+|---|---|---|---|
+| 2026-12-23 | guess-the-word | "this one is mid" | No guessing game over a muddy cat |
+| 2026-12-23 | pink-cat-close-up, round 1 | "the fluffy model looks weird fix" | The cat as the game has it, nothing added |
+| 2026-12-23 | ember-heater | "i meant use cool cats similar to the ember story... not use ember" | A cat he names is an example of the look, not the pick |
+| 2026-12-23 | ember-heater | "just stop using pink and rainbow ones over and over" | A striking cat no recent video starred |
+| 2026-12-23 | stories with the older voice | "a little reverbed and not proper english" | `voice6.py` with its default voice |
+
 ## What is not here
 - The video files, the models (`.glb`, `.fbx`) and the frame sheets stay in the shared folder, `work/3870-simple-videos/` (rounds 1 to 4, `test-1`, `words-1`, `close-up-1`), newer ones in `work/<issue>-<name>/`. The repo is public and holds text; big files follow [media](../../../_shared/media.md).
 - Earlier rounds of a story (older voices, older scenes) stay in the shared folder too. The repo keeps the last version of each.

@@ -63,6 +63,9 @@ const hostLoad = lua.createFunction((kind, key, env) => {
 const world = lua.load(read('world-shim.luau'), { name: 'world-shim' }).call(tree, hostLoad)[0];
 const ui = lua.load(read('ui-shim.luau'), { name: 'ui-shim' }).call(world, { width: 844, height: 390, touch: true, inset: 58 })[0];
 const env = world.rawGet('internals').rawGet('env');
+// dev's own product and pass ids (Products.IDS_BY_GAME), before anything loads: in no game every id is 0 and a card such
+// as Every Pass never shows
+lua.load('game.GameId = 10778775478', { environment: env }).call();
 const scenes = lua.load(read('uigate-scenes.luau'), { name: 'uigate-scenes', environment: env }).call(ui)[0];
 const helpers = scenes.rawGet('helpers').call()[0];
 for (const flag of switches) {
