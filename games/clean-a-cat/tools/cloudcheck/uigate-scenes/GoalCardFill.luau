@@ -307,6 +307,7 @@ return {
 				end
 				-- the server paid it and the card moved on: coins fly
 				h.UI.setGuide(line("hireJo", 0, nil))
+				h.UI.payQuest() -- (mainQuestNow, issue 4722) in dev's state MainQuestPayController lets them go
 				local Comfort =
 					h.UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.Comfort")
 				local still = Comfort.reducedMotion() or Comfort.lessSparkle()
@@ -328,6 +329,7 @@ return {
 				switches(true, true)
 				h.UI.setGuide(line("wash5", 5, true))
 				h.UI.setGuide(line("hireJo", 0, nil))
+				h.UI.payQuest()
 				h.UIShim.advance(2)
 				if flying() ~= 0 or gui():FindFirstChild("CoinFly", true) then
 					error("goalAutoFly: a coin is still on screen after the flight")
