@@ -55,13 +55,24 @@ local function base(owned)
 	h.UI.open("CatIndex")
 end
 
--- No event block or word anywhere in the window, and every card of `ids` in it.
+-- Whether `piece` and everything round it is shown: the other layout's side panel is kept, hidden, with older words.
+local function shown(piece)
+	while piece and not piece:IsA("LayerCollector") do
+		if piece:IsA("GuiObject") and not piece.Visible then
+			return false
+		end
+		piece = piece.Parent
+	end
+	return true
+end
+
+-- No event block or word shown anywhere in the window, and every card of `ids` in it.
 local function normal(ids)
 	local window = layer()
 	check(window:FindFirstChild("HeadEvent", true) == nil, "an event header")
 	check(window:FindFirstChild("JumpEvent", true) == nil, "an event legend button")
 	for _, piece in window:GetDescendants() do
-		if piece:IsA("TextLabel") then
+		if piece:IsA("TextLabel") and shown(piece) then
 			local text = string.lower(string.gsub(piece.Text, "%s+", " "))
 			for _, word in WORDS do
 				check(string.find(text, word, 1, true) == nil, `"{piece.Text}" is shown`)
