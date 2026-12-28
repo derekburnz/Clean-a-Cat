@@ -42,7 +42,7 @@ One call per line, with its date. His exact words: [history](../history/wash-loo
 - **No goal card after the fixed goals.** No endless "Wash N cats" card or arrow once the guide's goals are done. (2026-12-21, issue 3734)
 - **Tutorial tips stop after the first cats.** "Take the cat" does not pop up again past the first goal, and not on a hire step; there the arrow leads to Helpers, then Hire, until tapped. (2026-12-21, issues 3798, 3806)
 - **At the first Hire Jo quest the screen dims slightly round the Helpers button,** with the arrow on it, until Helpers is opened. It never blocks play and never shows during a wash or over a menu. (2026-12-25, issues 4708 and 4709, switch `hireSpot`)
-- **A finished Main Quest pays by itself,** on every device: Done! shows, the coins fly in plain view and the next quest comes up, with nothing to tap. (2026-12-25, issue 4575, switch `mainQuestPays`; replaces the tap on Claim of 2026-12-24, issue 4297, switch `questTapClaim`). The daily and weekly quests already pay by themselves; the award stars in the Quests window keep their Claim.
+- **A finished Main Quest pays by itself,** on every device: Done! shows, the coins fly in plain view and the next quest comes up, with nothing to tap. (2026-12-25, issue 4575, switch `mainQuestPays`; replaces the tap on Claim of 2026-12-24, issue 4297, switch `questTapClaim`). At once, never after a wait: paid within half a second of being done, also under a recap or a menu. (2026-12-27, issue 4722, switch `mainQuestNow`) The daily and weekly quests already pay by themselves; the award stars in the Quests window keep their Claim.
 - **A goal done in a window closes it,** so the goal card shows it done and the next goal at once. (2026-12-21, issue 3807)
 - **Tap targets are easy, not just bigger:** put the button by the thing it acts on (Take sits on or right under the cat) and make it easy to see. (2026-12-16)
 - **Take shows only when close:** the Take button comes only a few steps from the counter cat and goes when the player walks away; never from across the spa. (2026-12-17, issue 3491; again 2026-12-19, issue 3568)
@@ -69,6 +69,7 @@ One call per line, with its date. His exact words: [history](../history/wash-loo
 - **No floor line to the expeditions, ever:** the yellow arrow over the stand shows once, when the hotel unlocks, never on a rejoin. (2026-12-27, issue 4719, switch `tripOnce`)
 - **No blank moment on the way into the wash:** the tutorial kitten hops into the tub as every customer cat does (issue 4130, switch `sudsHop`), and the wash opens with a quick scene, never a plain blue screen (issue 4179, switch `bubbleVeil`). (2026-12-23)
 - **The blow dry shows a very gentle ripple in the fur,** never jittery. (2026-12-23, issue 4176, switch `furRipple`)
+- **The steps new players stop at do themselves or point at themselves:** the first box opens as the player walks up and then it is one tap on Take (issue 4724, switch `boxWalkOpen`), the big arrow comes back for the second cat (issue 4725, switch `secondTake`), and the play gift quest leads to its Claim (issue 4726, switch `giftLead`). His words: "make them more obvious for those steps". (2026-12-27)
 - **Pets walk without a jingle.** (2026-12-24, issue 4303, no switch)
 - **Playable on every device:** phone, PC and controller, each with its own button guides. (2026-12-16)
 

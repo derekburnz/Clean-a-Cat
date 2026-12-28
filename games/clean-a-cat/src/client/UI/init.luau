@@ -579,6 +579,8 @@ function UI.init()
 	windows.Achievements = require(script:WaitForChild("AchievementCard")).build(root)
 	-- (plusPerks, issue 2531) the Roblox Plus perks card from the top bar's small "+"; required here to spare a local
 	windows.Plus = require(script:WaitForChild("PlusCard")).build(root)
+	-- (groupGift, issue 4748) what a join gives, from a tap on the FREE gift only; required here to spare a local
+	windows.GroupGift = require(script:WaitForChild("GroupGiftCard")).build(root)
 	-- (hudQuick, issue 2193) picture tabs that make a few windows read as one: Pets and Looks in Cats, Supplies in
 	-- Shop, the free cat in Claim, the CatPass and Trophies in Quests while
 	-- questPassAwards is off, Profile in Settings; required here to spare a top level local
@@ -2058,6 +2060,10 @@ function UI.questWaits(): boolean
 	return HUD.questWaits()
 end
 
+function UI.questPaid(): boolean
+	return HUD.questPaid()
+end
+
 function UI.payQuest()
 	HUD.payQuest()
 end
@@ -2220,6 +2226,20 @@ end
 -- (groupAsk) seen() when the tile comes on screen, join() and no() on its two buttons. The UI fires no remote.
 function UI.onGroupTile(handlers: any)
 	require(script:WaitForChild("HUD"):WaitForChild("GroupTile")).on(handlers)
+end
+
+-- (groupGift, issue 4748) The reward card behind the FREE gift: what a join gives now, its answer line ("checking",
+-- "notYet" or nil) and claim() on its one button. The UI fires no remote and opens no prompt.
+function UI.setGroupGift(rewards: any)
+	require(script:WaitForChild("GroupGiftCard")).set(rewards)
+end
+
+function UI.groupGiftNote(note: any)
+	require(script:WaitForChild("GroupGiftCard")).note(note)
+end
+
+function UI.onGroupGiftClaim(claim: () -> ())
+	require(script:WaitForChild("GroupGiftCard")).onClaim(claim)
 end
 
 -- (coinOffer) buy(key) when the offer's card is tapped, info(key) when its "i" is. The UI fires no remote.

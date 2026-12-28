@@ -221,6 +221,7 @@ QuestTracker.PANEL_FLAG = "goalCardPanel"
 -- Switch awayLineClear (issue 3071): on join the "+N while away" line under the coin pill (awayCoins) sat under this
 -- card on a phone. While it shows the HUD gives the line's bottom (setBelow) and the card starts under it.
 QuestTracker.AWAY_FLAG = "awayLineClear"
+QuestTracker.CLOCK_FLAG = "groupGift" -- (issue 4748) and the 2x coins time left (HUD/BoostClock)
 local below: number? = nil -- real px from the root's top: the bottom of the away line, nil while none shows
 local pushed = 0 -- design px the card sits lower than its place for the away line, so the Starter Pack ad moves too
 local covered = false
@@ -632,8 +633,11 @@ local function redraw()
 	snug(p)
 	local top = (if compact then COMPACT_TOP else TOP) * scale
 	local base = top
-	if below ~= nil and LiveFlags.isOn(QuestTracker.AWAY_FLAG) then
-		top = math.max(top, below) -- (awayLineClear) under the away line while it shows
+	if
+		below ~= nil
+		and (LiveFlags.isOn(QuestTracker.AWAY_FLAG) or LiveFlags.isOn(QuestTracker.CLOCK_FLAG))
+	then
+		top = math.max(top, below) -- (awayLineClear) under the away line while it shows, and the 2x coins clock
 	end
 	pushed = (top - base) / math.max(scale, 0.01)
 	local right = (if compact then COMPACT_EDGE else EDGE) * scale
@@ -856,9 +860,21 @@ claimRedraw = function()
 	tellWaits()
 end
 
--- (mainQuestPays, issue 4575) Whether the shown card is a done quest that has not been asked for yet.
+-- (switch mainQuestNow, issue 4722) A quest the server has paid while its card may be out of sight: the card keeps it,
+-- done, until payQuest lets its coins fly and brings up `line`, the quest that came after it.
+local paidQuest: { line: GuideViewRules.Line, amount: number }? = nil
+
+function QuestTracker.questPaid(): boolean
+	return paidQuest ~= nil
+end
+
+-- (mainQuestPays, issue 4575) Whether the shown card is a done quest that has not been asked for yet, or (mainQuestNow)
+-- one that is paid and still to be shown.
 function QuestTracker.questWaits(): boolean
 	local p = parts
+	if paidQuest then
+		return p ~= nil and p.holder.Visible
+	end
 	return p ~= nil
 		and p.holder.Visible
 		and guiding()
@@ -868,8 +884,25 @@ function QuestTracker.questWaits(): boolean
 		and paysItself()
 end
 
--- (mainQuestPays) Claims it as the player's tap on Claim would.
+local function flyCoins(amount: number)
+	local p = parts
+	if p and amount > 0 and QuestTracker.isShown() then
+		CoinFly.play(if p.fill.frame.Visible then p.fill.reward else p.reward, amount)
+	end
+end
+
+-- (mainQuestPays) Claims it as the player's tap on Claim would; (mainQuestNow) shows the pay the server has made.
 function QuestTracker.payQuest()
+	local paid = paidQuest
+	if paid then
+		if QuestTracker.questWaits() then
+			paidQuest = nil
+			guide = paid.line
+			flyCoins(paid.amount)
+			claimRedraw()
+		end
+		return
+	end
 	if QuestTracker.questWaits() then
 		press("claim", guide)
 	end
@@ -881,7 +914,22 @@ function QuestTracker.set(newEntries: { QuestViewRules.Entry })
 end
 
 function QuestTracker.setGuide(line: GuideViewRules.Line?)
-	local before = guide
+	local held = paidQuest
+	local before = if held then held.line else guide
+	if line and MainQuestPayRules.now(LiveFlags.isOn) then
+		local amount = GoalAutoRules.paid(before, line)
+		if amount > 0 and before then
+			-- paid just now: the done quest stays on the card until it is seen (MainQuestPayController)
+			guide = before
+			paidQuest = { line = line, amount = amount + (if held then held.amount else 0) }
+			claimRedraw()
+			return
+		elseif held then
+			held.line = line
+			return
+		end
+	end
+	paidQuest = nil
 	guide = line
 	if claiming.id ~= nil and (line == nil or line.ready ~= true or line.id ~= claiming.id) then
 		claiming.id = nil -- (questTapClaim) the server answered
@@ -889,13 +937,8 @@ function QuestTracker.setGuide(line: GuideViewRules.Line?)
 	end
 	-- (switch goalAutoClaim, issue 3334) a finished goal was just paid by the server and the card moved on: coins
 	-- fly from the card's reward to the coin balance. Only a show: the pay is the server's and is done.
-	local p = parts
-	if p and GoalAutoRules.flies(LiveFlags.isOn) and QuestTracker.isShown() then
-		local amount = GoalAutoRules.paid(before, line)
-		if amount > 0 then
-			local from = if p.fill.frame.Visible then p.fill.reward else p.reward
-			CoinFly.play(from, amount)
-		end
+	if GoalAutoRules.flies(LiveFlags.isOn) then
+		flyCoins(GoalAutoRules.paid(before, line))
 	end
 	claimRedraw()
 end
@@ -1196,6 +1239,7 @@ function QuestTracker.build(root: Instance)
 			QuestTracker.RULER_FLAG,
 			QuestTracker.PAD_FLAG,
 			MainQuestPayRules.FLAG,
+			MainQuestPayRules.NOW_FLAG,
 		}
 	do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. name)

@@ -226,6 +226,7 @@ windows("WindowsC", {
 	{ "Starter", "Starter", 175 },
 	{ "Supplies", "Supplies", 120 },
 	{ "Expeditions", "Hotel", 180 },
+	{ "GroupGift", "GroupGiftCard", 130 }, -- (groupGift, issue 4748) keeps its pieces
 })
 
 -- The self test (--selftest): each of these piles up on purpose, one per count, and must be reported.

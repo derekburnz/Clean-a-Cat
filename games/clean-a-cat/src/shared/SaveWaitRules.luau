@@ -25,6 +25,13 @@ function SaveWaitRules.givesUp(on: boolean, missed: boolean, waited: number): bo
 	return (on or missed) and waited >= SaveWaitRules.MAX_SECONDS
 end
 
+-- (issue 4764) Whether a join by `userId` waits: one of `holders`, the user ids of the other players whose saves this
+-- server holds, is the same person from the visit before. A quick rejoin gets a new Player while the old one's leave
+-- steps still run.
+function SaveWaitRules.stillHeld(holders: { number }, userId: number): boolean
+	return table.find(holders, userId) ~= nil
+end
+
 -- Whether `saved`, a copy of the save that just landed, is the one the player left with. The leave adds the visit to
 -- playSeconds and stamps lastSeen, so a copy sent before it differs.
 function SaveWaitRules.isLast(

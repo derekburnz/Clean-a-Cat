@@ -10,6 +10,12 @@ BoxPointRules.LIFT = 0.3 -- studs from the box's top to the arrow's tip at rest
 BoxPointRules.BOB = 0.7 -- studs it bounces up
 BoxPointRules.BEAT = 0.55 -- seconds a bounce takes (the other guide arrows' own)
 BoxPointRules.REACH = 40 -- studs: a tap on the arrow opens the box from here, as a tap on the box itself does
+BoxPointRules.WORDS_GAP = 4 -- real px between the arrow and the words over it (boxWalkOpen)
+
+-- How tall the words' pill over an arrow of `px` is, and the size of its text (real px): "Take" fills the pill's width.
+function BoxPointRules.words(px: number): (number, number)
+	return math.floor(px * 0.42 + 0.5), math.floor(px * 0.3 + 0.5)
+end
 
 -- The arrow's box in real px on a screen of `scale` (Kit.screenScale).
 function BoxPointRules.size(scale: number): number

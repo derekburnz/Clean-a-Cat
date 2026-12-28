@@ -24,6 +24,10 @@ Icons.IMAGES = {
 	Camera = "rbxassetid://81858835488207",
 	Perfume = "rbxassetid://110619578940495", -- the perfume step (rareSteps, issue 1721): Model-Agent's PR 1908, upload run 47706917390
 	Star = "rbxassetid://79608175953496",
+	-- (recapStars, issue 4762) the wash card's score: a big gold star with a dark edge and a shine, and the same star
+	-- empty with a grey edge (library/areas/ui/tools/recap_star.py); upload run 52188154023
+	StarBig = "rbxassetid://119743016995956",
+	StarEmpty = "rbxassetid://114754636685306",
 	Paw = "rbxassetid://107223055953057",
 	Heart = "rbxassetid://76458853696811",
 	-- (feedbackPics, issue 3889) the Send feedback choices: a worried cat, a ladybug, a light bulb (hud_icons.py;
@@ -108,6 +112,8 @@ Icons.IMAGES = {
 	CrateBubble = "rbxassetid://131291371266207",
 	CrateGarden = "rbxassetid://120353575891550",
 	CrateGift = "rbxassetid://74587881089553",
+	-- (groupGift, issue 4748) the group's FREE gift: the gift crate open and heaped with coins and little crates
+	GiftOpen = "rbxassetid://125858037736543",
 	CrateRoyal = "rbxassetid://136379330031671",
 	CrateStar = "rbxassetid://133692314302823",
 	CrateSnow = "rbxassetid://116324925811525", -- (snowCrate) group upload 2026-12-10 (PR 2684)
@@ -422,6 +428,8 @@ local STAND_INS: { [string]: StandIn } = {
 	OutfitTopHat = { glyph = "🎩", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	Camera = { glyph = "📷", fill = Color3.fromHex("8FD3FE"), round = false },
 	Star = { glyph = "⭐", fill = Color3.fromHex("FFC94D"), round = true, bare = true },
+	StarBig = { glyph = "⭐", fill = Color3.fromHex("FFC94D"), round = true, bare = true },
+	StarEmpty = { glyph = "☆", fill = Color3.fromHex("EFEFEF"), round = true, bare = true },
 	Paw = { glyph = "🐾", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	PassStar = { glyph = "⭐", fill = Color3.fromHex("BFF5E6"), round = true }, -- (pawLess) until its upload lands
 	Heart = { glyph = "💗", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
@@ -468,6 +476,7 @@ local STAND_INS: { [string]: StandIn } = {
 	CrateBubble = { glyph = "📦", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	CrateGarden = { glyph = "📦", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	CrateGift = { glyph = "🎁", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
+	GiftOpen = { glyph = "🎁", fill = Color3.fromHex("FFFFFF"), round = true, bare = true }, -- (groupGift)
 	CrateRoyal = { glyph = "📦", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	CrateStar = { glyph = "📦", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	CrateSnow = { glyph = "📦", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },

@@ -16,11 +16,18 @@
 --   - each player can hide themselves (the face button at the board's foot): their entry is taken out of the store
 --     and comes back only when they show themselves again;
 --   - names are display names as Roblox gives them (Roblox filters them).
+-- (issue 4712, switch supporterAmounts) Derek, 2026-12-25: "show an amount supported and make it update without players
+-- needing to rejoin"; 2026-12-27: "just a cat icon shown for profile instead of the players character". That replaces
+-- "never Robux amounts" above: with the switch on each row also carries the player's total and their user id (for the
+-- face, never shown as text), and the foot shows the player's own total, still no place below the board and no gap to
+-- the next one. The other guards stay, and a hidden player's name, id and total are never sent to anyone else.
 -- Ties share a place ("1, 2, 2, 4"), so equal supporters are equal on the board too.
 -- Pure, so tests/specs/SupporterRules.spec.luau covers it.
 local SupporterRules = {}
 
 SupporterRules.FLAG = "topSupporters"
+SupporterRules.AMOUNTS_FLAG = "supporterAmounts" -- LiveFlagSwitches/supporterAmounts.luau (issue 4712)
+SupporterRules.TOTAL_REMOTE = "SupporterTotal" -- the player's own total, to that player alone
 SupporterRules.ATTRIBUTE = "TopSupporters" -- ReplicatedStorage: JSON of { Row }
 SupporterRules.PLACE_ATTRIBUTE = "TopSupporterPlace" -- Player: their place, only while it is on the board
 SupporterRules.SUPPORTED_ATTRIBUTE = "TopSupporterThanks" -- Player: true once they have supported (the foot's heart)
@@ -34,6 +41,9 @@ SupporterRules.SHOWN = 10 -- names on the board
 SupporterRules.READ_TOP = 100 -- read so a hidden or nameless entry does not leave a gap
 SupporterRules.MAX_SPEND = 1000000 -- the most one purchase can add; anything above is a bad value, not a buy
 SupporterRules.HIDE_PER_SECOND = 0.5 -- RequestSupporterHide: one each 2 seconds
+SupporterRules.HIDE_KEPT = 300 -- (issue 4712) seconds a hide still counts here after its player left: the store's next
+-- reads may still hold the entry
+SupporterRules.SIGN = "\u{E002}" -- Roblox's own Robux sign, drawn by its emoji font (nothing to upload)
 
 -- Where the board stands (issue 2415): board 4 of the leaderboards' four board row, the board whose Ranks attribute is
 -- RANKS (LeaderboardRules.screenIn; TownPropRules stands that row while this switch is on). Without that row
@@ -51,7 +61,8 @@ SupporterRules.SCREEN = "Screen"
 SupporterRules.SCREEN_SIZE = Vector3.new(7, 8.6, 0.06) -- as a leaderboard's screen
 
 export type Record = { spent: number, hidden: boolean }
-export type Row = { name: string, place: number }
+-- id and robux (issue 4712): only with supporterAmounts on
+export type Row = { name: string, place: number, id: number?, robux: number? }
 
 -- A whole number of Robux from 0 up; anything else is 0.
 local function whole(value: unknown): number
@@ -127,10 +138,12 @@ export type Entry = { key: string, value: number }
 -- The board from a sorted page (best first): entries above 0, not hidden and with a name, at most SHOWN, each with
 -- its place among those shown (ties share). `nameOf(key)` gives a display name or nil; `hidden(key)` says a
 -- player in this server hides themselves (their store entry may not be gone yet). Also each shown key's place.
+-- `amounts` (issue 4712): each row also has the user id and the total.
 function SupporterRules.board(
 	page: { Entry },
 	nameOf: (string) -> string?,
-	hidden: (string) -> boolean
+	hidden: (string) -> boolean,
+	amounts: boolean?
 ): ({ Row }, { [string]: number })
 	local kept: { Entry } = {}
 	local names: { string } = {}
@@ -153,10 +166,38 @@ function SupporterRules.board(
 	local rows: { Row } = {}
 	local byKey: { [string]: number } = {}
 	for i, entry in kept do
-		rows[i] = { name = names[i], place = placed[i] }
+		rows[i] = {
+			name = names[i],
+			place = placed[i],
+			id = if amounts then tonumber(entry.key) else nil,
+			robux = if amounts then entry.value else nil,
+		}
 		byKey[entry.key] = placed[i]
 	end
 	return rows, byKey
+end
+
+-- (issue 4712) The page with the players of this server at what their saves say now (`here`: key -> total, 0 for one
+-- who hides or has spent nothing), best first: the store is read only each READ_SECONDS, a purchase shows at once.
+function SupporterRules.withHere(page: { Entry }, here: { [string]: number }): { Entry }
+	local out: { Entry } = {}
+	for _, entry in page do
+		if here[entry.key] == nil then
+			table.insert(out, entry)
+		end
+	end
+	for key, value in here do
+		if value > 0 then
+			table.insert(out, { key = key, value = value })
+		end
+	end
+	table.sort(out, function(a: Entry, b: Entry): boolean
+		if a.value ~= b.value then
+			return a.value > b.value
+		end
+		return a.key < b.key -- equal totals keep one order from draw to draw
+	end)
+	return out
 end
 
 -- The foot line: the place while on the board, a thank you once they have supported, else "You". Never a number
@@ -183,15 +224,27 @@ function SupporterRules.footShort(place: number?, supported: boolean, hidden: bo
 end
 
 -- (issue 2885) Which row is the player's own: the row at their place whose name is theirs, else the only row at
--- their place (names can change between reads). Nil while hidden or off the board. No user id reaches devices for
--- this board, so place and name are all there is.
+-- their place (names can change between reads). Nil while hidden or off the board. (issue 4712) With ids on the rows
+-- it is the row with the player's own id (`me`) and nothing else.
 function SupporterRules.mineIndex(
 	rows: { Row },
 	place: number?,
 	name: string,
-	hidden: boolean
+	hidden: boolean,
+	me: number?
 ): number?
-	if hidden or place == nil then
+	if hidden then
+		return nil
+	end
+	if me ~= nil and rows[1] ~= nil and rows[1].id ~= nil then
+		for i, row in rows do
+			if row.id == me then
+				return i
+			end
+		end
+		return nil
+	end
+	if place == nil then
 		return nil
 	end
 	local atPlace: { number } = {}
@@ -236,7 +289,13 @@ function SupporterRules.decode(raw: unknown): { Row }
 		local name: unknown = (row :: any).name
 		local place: unknown = (row :: any).place
 		if type(name) == "string" and type(place) == "number" and place >= 1 and place == place then
-			table.insert(out, { name = name:sub(1, 40), place = math.floor(place) })
+			local id, robux = whole((row :: any).id), whole((row :: any).robux)
+			table.insert(out, {
+				name = name:sub(1, 40),
+				place = math.floor(place),
+				id = if id > 0 then id else nil,
+				robux = if robux > 0 then robux else nil,
+			})
 		end
 	end
 	return out

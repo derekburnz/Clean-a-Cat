@@ -46,6 +46,7 @@ GiftRules.GROUP_ONLY_FLAG = "giftGroupOnly"
 GiftRules.VERIFY_FLAG = "groupVerify"
 GiftRules.VERIFY_REMOTE = "VerifyGroup"
 GiftRules.VERIFY_ATTRIBUTE = "GroupVerify"
+GiftRules.LOOKED_ATTRIBUTE = "GroupLooked" -- (groupGift, issue 4748) Player attribute: the join's group check is done
 GiftRules.VERIFY_COOLDOWN = 10
 GiftRules.VERIFY_ANSWERS = table.freeze({ "joined", "notYet", "wait" })
 GiftRules.NOT_YET_TEXT = "Join the group, then tap Verify" -- the group only (Growth-Agent on #1111)

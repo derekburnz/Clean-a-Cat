@@ -137,7 +137,7 @@ return function()
 			expect(SupporterRules.footShort(3, true, true)).to.equal("Hidden")
 			expect(SupporterRules.footShort(nil, true, false)).to.equal("Thank you!")
 			expect(SupporterRules.footShort(nil, false, false)).to.equal("You")
-			local rows = {
+			local rows: { SupporterRules.Row } = {
 				{ name = "Ada", place = 1 },
 				{ name = "Bo", place = 2 },
 				{ name = "Cy", place = 2 },
