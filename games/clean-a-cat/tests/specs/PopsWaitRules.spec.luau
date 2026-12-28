@@ -14,6 +14,7 @@ return function()
 			arms = false,
 			fetch = false,
 			walk = false,
+			finale = false,
 		}
 		for k, v in over or {} do
 			(l :: any)[k] = v
@@ -39,6 +40,17 @@ return function()
 			expect(PopsWaitRules.holds(look({ window = true }), true)).to.equal(false)
 			expect(PopsWaitRules.holds(look({ window = true, tub = true }), true)).to.equal(false)
 		end)
+
+		it(
+			"holds a popup for the Main Quest's final scene, over an open window too (issue 4990)",
+			function()
+				expect(PopsWaitRules.holds(look({ finale = true }), true)).to.equal(true)
+				expect(PopsWaitRules.holds(look({ finale = true, window = true }), true)).to.equal(
+					true
+				)
+				expect(PopsWaitRules.holds(look({ finale = true }), false)).to.equal(false)
+			end
+		)
 
 		it("shows a held popup once the player has stood free a moment", function()
 			local since = PopsWaitRules.track(nil, true, 10)
