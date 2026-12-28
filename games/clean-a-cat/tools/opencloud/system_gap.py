@@ -238,6 +238,7 @@ def read(api, since, now, system, say):
         only = {"systems": both, "CustomField1": kind}
         jobs.append((f"By minutes on a {kind}", reached("playtime_v3", MARKS, **only)))
         jobs.append((f"By steps on a {kind}", reached("onboarding_v4", PATH, **only)))
+        jobs.append((f"By steps on a {kind}, since the first recap", reached("onboarding_v4", PATH[5:], RECAP, **only)))
     jobs += [
         "### After the first visit, and the pace",
         ("Who comes back the next day", back),
