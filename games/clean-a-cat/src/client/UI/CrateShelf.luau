@@ -494,7 +494,7 @@ local function drawCard(
 			widest = math.max(widest, textWide(chance.text, s.small))
 		end
 		local left = s.cardW - 2 * s.pad - s.gap - gemW - 4 - widest
-		picSize = math.clamp(left, math.floor(s.pic / 2), s.pic)
+		picSize = math.clamp(left, math.floor(s.pic * 0.4), s.pic)
 	end
 	local tall = topHeight(s, lineCount(card))
 	local top = box("Top", f, 2)

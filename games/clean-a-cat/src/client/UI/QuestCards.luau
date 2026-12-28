@@ -507,7 +507,9 @@ function QuestCards.crate(crate: Crate, s: Sizes): Item
 		name = if crate.daily then "DailyCrate" else "Crate",
 		draw = function(list)
 			local c = card(list, if crate.taken then "done" else "gold", s)
-			local right = s.pad * 2 + s.reward
+			-- (cosmeticCrates) two prizes side by side want half a prize more room
+			local wide = if extra then math.floor(s.reward * 1.5) else s.reward
+			local right = s.pad * 2 + wide
 			if chances then
 				local open: () -> () = chances
 				-- what is inside stays one tap away before the crate is won (CLAUDE.md rule 9)
@@ -550,17 +552,17 @@ function QuestCards.crate(crate: Crate, s: Sizes): Item
 				s
 			)
 			if extra then
-				-- both prizes in the reward's place: the crate up at the left, what comes with it over its foot
-				local side = math.floor(s.reward * 0.72)
+				-- both prizes in the reward's place: the crate, then what comes with it and how many
+				local side = math.min(math.floor(wide / 2), s.card - 2 * s.pad)
 				local box = frame("Reward", c)
 				box.AnchorPoint = Vector2.new(1, 0.5)
 				box.Position = UDim2.new(1, -s.pad, 0.5, 0)
-				box.Size = UDim2.fromOffset(s.reward, s.card - 2 * s.pad)
+				box.Size = UDim2.fromOffset(wide, s.card - 2 * s.pad)
 				for index, name in { crate.picture, extra.picture } do
 					local pic = frame(if index == 1 then "Pic" else "Extra", box)
 					local at = index - 1
-					pic.AnchorPoint = Vector2.new(at, at)
-					pic.Position = UDim2.fromScale(at, at)
+					pic.AnchorPoint = Vector2.new(at, 0.5)
+					pic.Position = UDim2.fromScale(at, 0.5)
 					pic.Size = UDim2.fromOffset(side, side)
 					pic.ZIndex = index
 					Icons.draw(name, pic)
