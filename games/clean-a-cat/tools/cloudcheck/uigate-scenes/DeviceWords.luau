@@ -34,7 +34,8 @@ local function lines()
 				at = at.Parent
 			end
 			if shown then
-				table.insert(found, piece.Text)
+				-- a notice sets its own line breaks (popSteady, issue 4757): its words read on over them
+				table.insert(found, (string.gsub(piece.Text, "%s+", " ")))
 			end
 		end
 	end

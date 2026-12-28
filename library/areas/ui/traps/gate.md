@@ -33,3 +33,4 @@ Read when you add or change a gate scene, or when a gate finding does not match 
 **A scene of Suds's like card sets the goal card first** (issue 4110)
 - Under dev's switches (`calmCards`, `likeOneX`) the like card stands under the goal card at the top right, and at the bottom middle when that would end too low.
 - With no goal card (`setGuide`) the scene passed while the live game had the card under the Teleport Spa button. Set the guide as `uigate-scenes/SpaClearCard.luau` does.
+- **A check that looks for words on the screen reads over line breaks** (issue 4757). `popSteady` sets a notice's and a pop-up's line breaks in `Text`, so "Quest done" can be "Quest\ndone" at the largest text. Search `string.gsub(item.Text, "%s+", " ")`; a search for words that must not show would miss them quietly.
