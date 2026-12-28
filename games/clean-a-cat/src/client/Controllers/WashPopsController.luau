@@ -13,8 +13,10 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local LaterStepRules = require(Shared:WaitForChild("LaterStepRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local Moments = require(Shared:WaitForChild("Moments"))
+local PerfumeBeatRules = require(Shared:WaitForChild("PerfumeBeatRules"))
 
 local WashPopsController = {}
 
@@ -80,6 +82,9 @@ function WashPopsController.Start()
 			local passed = WashPops.marksPassed(meterFill, fill)
 			meterFill = fill
 			local cat = lastCat
+			if step == LaterStepRules.PERFUME and LiveFlags.isOn(PerfumeBeatRules.FLAG) then
+				return -- (perfumeBeat, issue 4730) each circle says how it went itself, and "Nice!" lay over its "Perfect!"
+			end
 			if #passed == 0 or not on() or cat == nil or cat.Parent == nil then
 				return
 			end

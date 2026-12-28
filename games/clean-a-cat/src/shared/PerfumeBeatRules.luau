@@ -22,7 +22,7 @@ local PerfumeBeatRules = {}
 PerfumeBeatRules.FLAG = "perfumeBeat"
 PerfumeBeatRules.STAGE = LaterStepRules.PERFUME -- the step bar's name for it
 PerfumeBeatRules.COUNT = 5 -- circles
-PerfumeBeatRules.LEAD = 1.3 -- seconds from the step's start to the first circle's moment
+PerfumeBeatRules.LEAD = 2 -- seconds from the step's start to the first circle's moment: it comes up after "So fluffy!" goes
 PerfumeBeatRules.FIRST_LEAD = 2.6 -- the same the first time a player meets it: the pointer tip shows the tap first
 PerfumeBeatRules.GAP = 0.9 -- seconds between two circles' moments
 PerfumeBeatRules.SHOW = 1.15 -- seconds a circle is on the screen before its moment, its ring closing
@@ -43,6 +43,7 @@ PerfumeBeatRules.RING_FROM = 2.4 -- the ring's size as a circle appears, in circ
 PerfumeBeatRules.RING_STILL = 1.3 -- its size with Reduced Motion, where only its colour changes
 PerfumeBeatRules.SIZE = 84 -- design px: a circle across
 PerfumeBeatRules.LEAST = 52 -- real px: never smaller, on any screen
+PerfumeBeatRules.FRESH = 0.7 -- how far a circle keeps from every place used already, in circles, where he has room
 PerfumeBeatRules.REACH = 1.35 -- a press counts this far out, in circle radii
 PerfumeBeatRules.SAY = "Tap when the ring closes"
 PerfumeBeatRules.WORDS =
@@ -326,10 +327,11 @@ function PerfumeBeatRules.clear(
 end
 
 -- Where circle `index` of the set `set` goes on the screen. `low` and `high` are the corners of the cat's box there,
--- `before` the circle before it, which can still be up; `onCat` says whether a point is on him. Its own spot, or that
--- spot moved toward his middle, or another of the spots, or any place over him: the first that is on him, clear and
--- off the circle before. When none is, on him gives way first, then the room between two; last of all it is moved
--- inside the screen.
+-- `before` the circles before it, in order: the last can still be up; `onCat` says whether a point is on him. Its own
+-- spot, or that spot moved toward his middle, or another of the spots, or any place over him: the first that is on him,
+-- clear, off the last circle and off every place used already, so a small cat on a phone gets more than two places.
+-- When none is, new places give way first, then on him, then the room between two; last of all it is moved inside the
+-- screen.
 function PerfumeBeatRules.place(
 	index: number,
 	set: number,
@@ -339,7 +341,7 @@ function PerfumeBeatRules.place(
 	min: Vector2,
 	max: Vector2,
 	zones: { Zone },
-	before: Vector2?,
+	before: { Vector2 },
 	onCat: (Vector2) -> boolean
 ): Vector2
 	local function spot(which: number, at: number): Vector2
@@ -374,15 +376,23 @@ function PerfumeBeatRules.place(
 	table.move(grid, 1, #grid, #tries + 1, tries)
 	for _, want in
 		{
-			{ cat = true, apart = true },
-			{ cat = false, apart = true },
-			{ cat = false, apart = false },
+			{ cat = true, apart = true, fresh = PerfumeBeatRules.FRESH },
+			{ cat = true, apart = true, fresh = PerfumeBeatRules.FRESH / 2 },
+			{ cat = true, apart = true, fresh = 0 },
+			{ cat = false, apart = true, fresh = 0 },
+			{ cat = false, apart = false, fresh = 0 },
 		}
 	do
 		for _, at in tries do
-			local apart = before == nil or (at - before).Magnitude >= side * 1.1
+			local last: Vector2? = before[#before]
+			local apart = last == nil or (at - last).Magnitude >= side * 1.1
+			local fresh = true
+			for _, used in before do
+				fresh = fresh and (at - used).Magnitude >= side * want.fresh
+			end
 			if
 				PerfumeBeatRules.clear(at, side, min, max, zones)
+				and fresh
 				and (apart or not want.apart)
 				and (not want.cat or onCat(at))
 			then
