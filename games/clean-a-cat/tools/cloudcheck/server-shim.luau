@@ -18,6 +18,7 @@
 --   Server.boards()                               sorted reads of ordered stores and JSON work (off unless a play asks:
 --                                                 every other play sees empty leaderboards), read JSON back with
 --                                                 Server.decoded(text)
+--   Server.close(name)                            runs what service `name` gave BindToClose, back when it returns
 --   Server.boot() -> { [name]: service }          loads, Inits and Starts every service in Main.server's order
 local UIShim, seed = ...
 local World = UIShim.world
@@ -362,6 +363,18 @@ function methods.SubscribeAsync()
 	return { Connected = true, Disconnect = function() end }
 end
 function methods.PublishAsync() end
+
+local closers = {}
+function methods.BindToClose(_, fn)
+	table.insert(closers, fn)
+end
+function Server.close(name)
+	for _, fn in closers do
+		if string.find(debug.info(fn, "s"), name, 1, true) then
+			fn()
+		end
+	end
+end
 function methods.SetExperimentalFeatures() end
 
 ------------------------------------------------------------------------------------------------------------------

@@ -37,6 +37,25 @@ return function()
 			expect(FeedbackRules.kept(nil)).to.equal(nil)
 		end)
 
+		it("says why a typed text was not kept (issue 4710, feedbackNoteKept)", function()
+			expect(LiveFlags.OFF_BY_DEFAULT[FeedbackRules.KEPT_FLAG]).to.equal(true)
+			local function check(filtered: string?, note: string?, lost: string?)
+				local gotNote, gotLost = FeedbackRules.read(filtered)
+				expect(gotNote).to.equal(note)
+				expect(gotLost).to.equal(lost)
+			end
+			check("I love Suds", "I love Suds", nil)
+			check("I love ####", "I love ####", nil)
+			check("", nil, "empty")
+			check("  ", nil, "empty")
+			check("#### ##", nil, "hidden")
+			check(nil, nil, "error")
+			local entry = FeedbackRules.entry("idea", nil, 5, 7, nil, "empty")
+			expect(entry.noteLost).to.equal("empty")
+			expect(entry.note).to.equal(nil)
+			expect(FeedbackRules.entry("idea", nil, 5, 7, nil).noteLost).to.equal(nil)
+		end)
+
 		it("adds to the day up to its cap and starts a broken day again", function()
 			local entry: FeedbackRules.Entry =
 				{ choice = "love", note = nil, at = 1, placeVersion = 7 }

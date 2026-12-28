@@ -42,6 +42,13 @@ FeedbackRules.FOCUS_WAIT = 20 -- seconds after the ring opened the card that the
 -- read from the Player on the server. They stay in STORE: never in analytics, on a screen or in a public log. A Roblox
 -- data deletion request is answered with tools/opencloud/feedback-erase.sh.
 FeedbackRules.SENDER_FLAG = "feedbackSender"
+-- Switch feedbackNoteKept (issue 4710; Derek 2026-12-25: "feedback choices being saved but not text"), off by default:
+-- the filter is asked up to FILTER_TRIES times, FILTER_WAIT seconds apart, when it fails or answers nothing for a text
+-- that had something in it (`read`, below), and an entry whose text could not be kept says why in noteLost.
+FeedbackRules.KEPT_FLAG = "feedbackNoteKept"
+FeedbackRules.FILTER_TRIES = 3
+FeedbackRules.FILTER_WAIT = 1.5
+FeedbackRules.CLOSE_WAIT = 20 -- seconds a closing server waits for feedback on its way (Roblox gives 30)
 FeedbackRules.REMOTE = "SendFeedback"
 FeedbackRules.STORE = "Feedback_v1"
 FeedbackRules.STUDIO_STORE = "Feedback_v1_Studio" -- a Studio test never mixes with players' feedback
@@ -87,6 +94,10 @@ end
 -- The tap choices, in the window's order: our ids (the window's words are Design-Agent's).
 FeedbackRules.CHOICES = table.freeze({ "love", "hard", "bug", "idea" }) :: { string }
 
+-- Why typed text was not kept: the filter answered nothing ("empty"), could not be asked ("error"), or hid all of it
+-- ("hidden"). Also the analytics field in place of no_note, so each is a valid one.
+export type Lost = "empty" | "error" | "hidden"
+
 export type Entry = {
 	choice: string,
 	note: string?,
@@ -94,17 +105,19 @@ export type Entry = {
 	placeVersion: number,
 	name: string?, -- (feedbackSender) the sender's username when it was sent
 	userId: number?, -- (feedbackSender) the sender's user id
+	noteLost: Lost?, -- (feedbackNoteKept) text was typed and none of it kept: why. Never the text itself
 }
 
 export type Sender = { Name: string, UserId: number }
 
--- One entry to keep. `sender` is the Player with feedbackSender on, nil with it off.
+-- One entry to keep. `sender` is the Player with feedbackSender on, nil with it off; `lost` only with feedbackNoteKept.
 function FeedbackRules.entry(
 	choice: string,
 	note: string?,
 	at: number,
 	placeVersion: number,
-	sender: Sender?
+	sender: Sender?,
+	lost: Lost?
 ): Entry
 	return {
 		choice = choice,
@@ -113,6 +126,7 @@ function FeedbackRules.entry(
 		placeVersion = placeVersion,
 		name = if sender then sender.Name else nil,
 		userId = if sender then sender.UserId else nil,
+		noteLost = lost,
 	}
 end
 
@@ -140,6 +154,18 @@ function FeedbackRules.kept(filtered: string?): string?
 		return nil
 	end
 	return filtered
+end
+
+-- (feedbackNoteKept) What the filter's answer to a typed text gives: the note to keep, or why there is none. `filtered`
+-- is nil when the filter could not be asked.
+function FeedbackRules.read(filtered: string?): (string?, Lost?)
+	if filtered == nil then
+		return nil, "error"
+	elseif string.match(filtered, "^%s*$") ~= nil then
+		return nil, "empty"
+	end
+	local note = FeedbackRules.kept(filtered)
+	return note, if note == nil then "hidden" else nil
 end
 
 -- The day's list with `entry` added: a list that is not a list starts again; a full day keeps what it has.

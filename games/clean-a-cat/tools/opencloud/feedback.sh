@@ -13,8 +13,10 @@
 #   studio  read Studio playtests' feedback (Feedback_v1_Studio) instead of the players'
 #
 # Each entry is the tap choice (love, hard, bug or idea), the note when one was kept, the time, the build and, since
-# issue 4603 (switch feedbackSender), the sender's username and user id. Prints one line per entry, then the counts
-# per choice. Needs curl and jq.
+# issue 4603 (switch feedbackSender), the sender's username and user id. Since issue 4710 (switch feedbackNoteKept) an
+# entry whose typed text could not be kept says why: "note lost: empty" (Roblox's filter answered nothing), "error" (it
+# could not be asked) or "hidden" (it hid all of the text). "(no note)" then means nothing was typed; on an older entry
+# it can be either. Prints one line per entry, then the counts per choice. Needs curl and jq.
 #
 # Notes and senders: the server keeps a note only after Roblox's text filter, but the filter does not stop a child
 # typing a username ("add me bob123"), and every Actions log on a public repo is public (rule 13). So in GitHub
@@ -93,10 +95,10 @@ for ((back = DAYS - 1; back >= 0; back--)); do
 	# time UTC, choice, build, note, sender (only where notes show); a note's line breaks and pipes become spaces so one entry stays one line
 	while IFS= read -r line; do
 		out "- $line"
-	done < <(jq -r --argjson show "$notes" '.[] | "\((.at // 0) | strftime("%H:%M")) UTC  \(.choice // "?")  build \(.placeVersion // "?")  \(if (.note | type) != "string" then "(no note)" elif $show == 1 then (.note | gsub("[\\r\\n|]"; " ")) else "(note kept)" end)\(if $show == 1 and (.name | type) == "string" then "  from \(.name) (\(.userId // "?"))" elif (.name | type) == "string" and (.userId | type) == "number" then "  (sender kept)" else "" end)"' <<<"$list")
+	done < <(jq -r --argjson show "$notes" '.[] | "\((.at // 0) | strftime("%H:%M")) UTC  \(.choice // "?")  build \(.placeVersion // "?")  \(if (.noteLost | IN("empty", "error", "hidden")) then "(note lost: \(.noteLost))" elif (.note | type) != "string" then "(no note)" elif $show == 1 then (.note | gsub("[\\r\\n|]"; " ")) else "(note kept)" end)\(if $show == 1 and (.name | type) == "string" then "  from \(.name) (\(.userId // "?"))" elif (.name | type) == "string" and (.userId | type) == "number" then "  (sender kept)" else "" end)"' <<<"$list")
 	jq -c --argjson add "$list" '. + $add' "$all" >"$all.next" && mv "$all.next" "$all"
 done
 
 out ""
 out "### Counts"
-out "$(jq -r 'length as $n | "total \($n), with a note \([.[] | select((.note | type) == "string")] | length)", (group_by(.choice) | map("\(.[0].choice // "?"): \(length)") | join(", "))' "$all")"
+out "$(jq -r 'length as $n | "total \($n), with a note \([.[] | select((.note | type) == "string")] | length), note lost \([.[] | select(.noteLost | IN("empty", "error", "hidden"))] | length)", (group_by(.choice) | map("\(.[0].choice // "?"): \(length)") | join(", "))' "$all")"

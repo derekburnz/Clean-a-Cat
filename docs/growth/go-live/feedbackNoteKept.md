@@ -1,0 +1,1 @@
+- `feedbackNoteKept` (issue 4710): needs `feedback`; server only, no upload, no remote, no save field. Typed feedback text is asked of Roblox's filter again when that fails, and an entry whose text could not be kept says why. May go live once an entry with typed text sent on dev is kept with its note.

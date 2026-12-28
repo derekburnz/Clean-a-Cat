@@ -7,6 +7,8 @@
 -- the day's key of the DataStore FeedbackRules.STORE, with the sender's username and user id when feedbackSender is on
 -- (issue 4603; taken from the Player, never from the client, and never sent to analytics or a log). A thank-you toast either way, and the
 -- Player attribute FeedbackSent counts the sends of this visit for Settings.
+-- With feedbackNoteKept (issue 4710) the filter is asked again when it fails or answers nothing, text that still can't be
+-- kept leaves its reason on the entry and in analytics, and the entry is kept though the player leaves meanwhile.
 local DataStoreService = game:GetService("DataStoreService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -49,6 +51,43 @@ local function filter(player: Player, note: string): string?
 	return if ok and type(result) == "string" then result else nil
 end
 
+-- (feedbackNoteKept) The note to keep of `typed`, or why there is none. Asks again when the filter fails or answers
+-- nothing: Roblox has an open report of empty answers on busy servers. All #s is its real answer, so that is not asked
+-- again. FilterStringAsync refuses a player who has left, so then only its last result is read again. Yields.
+local function ask(player: Player, typed: string): (string?, FeedbackRules.Lost?)
+	local result: TextFilterResult? = nil
+	local note: string?, lost: FeedbackRules.Lost? = nil, "error"
+	for try = 1, FeedbackRules.FILTER_TRIES do
+		if try > 1 then
+			task.wait(FeedbackRules.FILTER_WAIT)
+		end
+		if player.Parent == Players then
+			pcall(function()
+				result = TextService:FilterStringAsync(
+					typed,
+					player.UserId,
+					Enum.TextFilterContext.PublicChat
+				)
+			end)
+		end
+		local held = result
+		if held then
+			local ok, text = pcall(function()
+				return held:GetNonChatStringForBroadcastAsync()
+			end)
+			note, lost = FeedbackRules.read(if ok and type(text) == "string" then text else nil)
+			if note or lost == "hidden" then
+				break
+			end
+		end
+	end
+	if lost then
+		-- the reason only: the text, and an error that may quote it, stay out of the log
+		warn(`[FeedbackService] typed feedback text was not kept: {lost}`)
+	end
+	return note, lost
+end
+
 local function store(): DataStore?
 	local ok, result = pcall(function()
 		return DataStoreService:GetDataStore(
@@ -84,6 +123,25 @@ local function keep(entry: FeedbackRules.Entry)
 	end
 end
 
+local onTheWay = 0 -- (feedbackNoteKept) sends not in the store yet, for a server that closes
+
+-- (feedbackNoteKept) A checked send, from its thanks to the store. The thanks comes first: asking the filter again can
+-- take seconds. Yields.
+local function take(player: Player, choice: string, typed: string?, sender: FeedbackRules.Sender?)
+	onTheWay += 1
+	local at = os.time()
+	NetService.notice(player, FeedbackRules.THANKS)
+	local note: string?, lost: FeedbackRules.Lost? = nil, nil
+	if typed then
+		note, lost = ask(player, typed)
+	end
+	if player.Parent == Players then -- analytics takes no event of a player who has left
+		Telemetry.event(player, "feedback", 1, { choice, if note then "note" else lost or "no_note" })
+	end
+	keep(FeedbackRules.entry(choice, note, at, game.PlaceVersion, sender, lost))
+	onTheWay -= 1
+end
+
 local function onSend(player: Player, rawChoice: unknown, rawNote: unknown)
 	if not LiveFlags.isOn(FeedbackRules.FLAG) then
 		return
@@ -96,15 +154,19 @@ local function onSend(player: Player, rawChoice: unknown, rawNote: unknown)
 	sent[player.UserId] = count
 	player:SetAttribute(FeedbackRules.SENT_ATTRIBUTE, count)
 	local typed = FeedbackRules.cleanNote(rawNote)
+	local sender: FeedbackRules.Sender? = if LiveFlags.isOn(FeedbackRules.SENDER_FLAG)
+		then { Name = player.Name, UserId = player.UserId }
+		else nil
+	if LiveFlags.isOn(FeedbackRules.KEPT_FLAG) then
+		take(player, choice, typed, sender)
+		return
+	end
 	local note = if typed then FeedbackRules.kept(filter(player, typed)) else nil
 	if player.Parent ~= Players then
 		return
 	end
 	Telemetry.event(player, "feedback", 1, { choice, if note then "note" else "no_note" })
 	NetService.notice(player, FeedbackRules.THANKS)
-	local sender: FeedbackRules.Sender? = if LiveFlags.isOn(FeedbackRules.SENDER_FLAG)
-		then { Name = player.Name, UserId = player.UserId }
-		else nil
 	keep(FeedbackRules.entry(choice, note, os.time(), game.PlaceVersion, sender))
 end
 
@@ -112,6 +174,13 @@ function FeedbackService.Init(_services: { [string]: any }) end
 
 function FeedbackService.Start()
 	NetService.on(FeedbackRules.REMOTE, { perSecond = 1 / 30, burst = 1 }, onSend)
+	-- (feedbackNoteKept) the last player leaving closes the server: what they just sent still reaches the store
+	game:BindToClose(function()
+		local waited = 0
+		while onTheWay > 0 and waited < FeedbackRules.CLOSE_WAIT do
+			waited += task.wait(0.1)
+		end
+	end)
 	-- a rejoin today shows the sends already made, so Settings does not offer a send the server will refuse
 	Players.PlayerAdded:Connect(function(player: Player)
 		local count = sentToday(player)
