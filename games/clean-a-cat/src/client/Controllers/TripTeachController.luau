@@ -1,11 +1,11 @@
 --!strict
--- TripTeachController: the first expedition, taught in place (issue 4202, switch tripTeach; Derek 2026-12-23: "add a
+-- TripTeachController: the first expedition, taught in place (issue 4202, switch tripOnce; Derek 2026-12-23: "add a
 -- context tutorial after cat hotel unlocked showing expiditions"). TripTeachRules.step picks the one pointer that is
 -- due from what this controller sees; here it is only drawn:
---   * "walk": the floor trail (Spa/FloorTrail, the tutorial's own) from the player's feet to the back door, and once
---     they are through it to the Expedition check-in. It shows for TRAIL_SECONDS, rests, and comes back at most
---     TRAIL_SHOWS times a session for each part (send, collect). It never takes over another guide's trail and only
---     hides one it showed itself.
+--   * "stand": the yellow arrow over the Expedition check-in (Spa/FloorTrail's spot arrow, with no line on the floor),
+--     once, in the session that opens the hotel: STAND_SECONDS in all, or until the Expeditions window opens. The save
+--     keeps that it showed (ReportBubbleSeen "tripStand"), and a rejoin never brings it back (switch tripOnce, issue
+--     4719). It never takes over another guide's trail and only hides what it showed itself.
 --   * "easy", "fill", "send", "collect": the yellow guide arrow (UI/GuideArrow) beside that button of the Expeditions
 --     board. It takes its turn and place from UI/ArrowRoom, and never takes the arrow from another guide: it points
 --     only while the arrow is free or already its own.
@@ -20,10 +20,10 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local BubbleRules = require(Shared:WaitForChild("BubbleRules"))
 local CarryRules = require(Shared:WaitForChild("CarryRules"))
 local CrateRules = require(Shared:WaitForChild("CrateRules"))
-local ExpansionRules = require(Shared:WaitForChild("ExpansionRules"))
 local ExpeditionDeskRules = require(Shared:WaitForChild("ExpeditionDeskRules"))
 local ExpeditionRules = require(Shared:WaitForChild("ExpeditionRules"))
 local ExpeditionViewRules = require(Shared:WaitForChild("ExpeditionViewRules"))
+local HotelRules = require(Shared:WaitForChild("HotelRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
 local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
@@ -39,7 +39,7 @@ local UI = require(Client:WaitForChild("UI"))
 local TripTeachController = {}
 
 local EVERY = 0.25 -- seconds between looks
-local SETTLE = 2 -- seconds the player stands free before the trail starts
+local SETTLE = 2 -- seconds the player stands free before the arrow over the check-in shows
 local BOX_SECONDS = 5 -- the plot's box is measured again this often (a build changes it)
 
 local player = Players.LocalPlayer
@@ -51,10 +51,11 @@ local desks: any = nil
 local reported = false
 
 local pointing: GuiObject? = nil -- the button our arrow is beside
-local trailTo: Vector3? = nil -- where our trail leads; nil while it is not ours
-local trailUntil = 0
-local restedAt: number? = nil
-local shows: { [string]: number } = { send = 0, collect = 0 }
+local opened = false -- the Cat Hotel's build was finished in this session
+local standAt: Vector3? = nil -- where our arrow over the check-in is; nil while there is none
+local standStarted = false -- it has shown in this session
+local standEnded = false -- the player opened the window after it did
+local standShown = 0 -- seconds it has shown
 local freeSince: number? = nil
 local box: { at: number, plot: Model, frame: CFrame, size: Vector3 }? = nil
 
@@ -97,7 +98,7 @@ local function deskAt(): Vector3?
 end
 
 -- Whether `at` is at the player's own spa: inside its plot's box or within HOME_GAP of it (TownMapRules.homeGap, the
--- measure the Spa pill uses). The trail never starts from the town or a neighbour's spa.
+-- measure the Spa pill uses). The arrow never shows from the town or a neighbour's spa.
 local function home(at: Vector3): boolean
 	local slot = SpaLayout.slotOf(player)
 	local plot = if slot then SpaLayout.plotModel(slot) else nil
@@ -124,15 +125,12 @@ local function lessonOver(): boolean
 		or (seen ~= nil and seen[TripTeachRules.MARK] == true)
 end
 
-local function stopTrail()
-	if trailTo ~= nil then
-		-- only a trail that is still ours: another guide may have pointed it somewhere since
-		if FloorTrail.target() == trailTo then
-			FloorTrail.hide()
-		end
-		trailTo = nil
-		restedAt = os.clock()
+local function stopStand()
+	-- only an arrow that is still ours: another guide may have pointed it somewhere since
+	if standAt ~= nil and FloorTrail.target() == standAt then
+		FloorTrail.hide()
 	end
+	standAt = nil
 end
 
 local function stopArrow()
@@ -156,56 +154,50 @@ local function free(): boolean
 		and player:GetAttribute(CarryRules.ATTRIBUTE) ~= CarryRules.ARMS
 		and (stage == nil or stage == "waiting")
 		and (camera == nil or camera.CameraType == Enum.CameraType.Custom)
-		and (not FloorTrail.isShown() or (trailTo ~= nil and FloorTrail.target() == trailTo))
+		and (not FloorTrail.isShown() or (standAt ~= nil and FloorTrail.target() == standAt))
 end
 
-local function walk(now: number)
+-- The arrow over the check-in, `dt` seconds after the last look.
+local function stand(dt: number)
 	local desk, at = deskAt(), rootAt()
 	if desk == nil or at == nil or not home(at) then
-		stopTrail()
+		stopStand()
 		return
 	end
-	local part = if next(view.crews) ~= nil then "collect" else "send"
-	if trailTo == nil then
-		if not TripTeachRules.trailDue(shows[part], restedAt, now) then
-			return
-		end
-		shows[part] += 1
-		trailUntil = now + TripTeachRules.TRAIL_SECONDS
-	elseif
-		now > trailUntil
-		or Vector3.new(at.X - desk.X, 0, at.Z - desk.Z).Magnitude <= TripTeachRules.ARRIVE
-	then
-		stopTrail()
+	if standAt == desk and FloorTrail.target() == desk then
+		standShown += dt
 		return
 	end
-	local door = SpaLayout.spot(ExpansionRules.SPOT)
-	local goal = TripTeachRules.goal(door:PointToObjectSpace(at).Z, door:PointToObjectSpace(desk).Z)
-	local spot = if goal == "desk" then desk else door.Position
-	if trailTo ~= spot or FloorTrail.target() ~= spot then
-		FloorTrail.show(spot, {
-			can = function(): boolean
-				return deskAt() ~= nil and free()
-			end,
-			done = lessonOver,
-		})
-		if not FloorTrail.isShown() then
-			-- the trail's own switch is off: nothing to lead with, and no show used up
-			trailTo = nil
-			shows[part] -= 1
-			return
-		end
-		trailTo = spot
+	FloorTrail.show(desk, {
+		can = function(): boolean
+			return deskAt() ~= nil and free()
+		end,
+		done = function(): boolean
+			return lessonOver() or UI.isOpen(ExpeditionViewRules.WINDOW)
+		end,
+	}, nil, nil, true)
+	if FloorTrail.target() ~= desk then
+		standAt = nil -- the arrow's own switch is off: nothing showed
+		return
+	end
+	standAt = desk
+	if not standStarted then
+		standStarted = true
+		Remotes.event("ReportBubbleSeen"):FireServer(TripTeachRules.STAND_MARK)
 	end
 end
 
-local function look()
+local function look(dt: number)
 	local now = os.clock()
 	local seen = BubbleRules.unpack(player:GetAttribute(BubbleRules.ATTRIBUTE))
 	if reported and seen ~= nil then
 		seen[TripTeachRules.MARK] = true -- told the server this session; the attribute follows
 	end
 	local page, canStart = UI.expeditionLook()
+	local window = UI.isOpen(ExpeditionViewRules.WINDOW)
+	if window and standStarted then
+		standEnded = true
+	end
 	local isFree = free()
 	if not isFree then
 		freeSince = nil
@@ -219,17 +211,18 @@ local function look()
 		view = view,
 		pets = pets,
 		now = os.time() + skew,
-		window = UI.isOpen(ExpeditionViewRules.WINDOW),
+		window = window,
 		page = page,
 		canStart = canStart,
-		free = isFree and (trailTo ~= nil or now - (freeSince or now) >= SETTLE),
+		stand = TripTeachRules.standDue(opened, seen, standStarted, standEnded, standShown),
+		free = isFree and (standAt ~= nil or now - (freeSince or now) >= SETTLE),
 	})
-	if step == "walk" then
+	if step == "stand" then
 		stopArrow()
-		walk(now)
+		stand(dt)
 		return
 	end
-	stopTrail()
+	stopStand()
 	local lit = if step == "none" then nil else UI.expeditionPiece(step)
 	if lit == nil then
 		stopArrow()
@@ -262,6 +255,11 @@ function TripTeachController.Start()
 			skew = view.now - os.time()
 		end
 	end)
+	Remotes.event("BuildFinished").OnClientEvent:Connect(function(id: unknown)
+		if id == HotelRules.ID then
+			opened = true
+		end
+	end)
 	Remotes.event("Pets").OnClientEvent:Connect(function(raw: unknown)
 		pets = cleanPets(raw)
 	end)
@@ -278,8 +276,7 @@ function TripTeachController.Start()
 	end)
 	task.spawn(function()
 		while true do
-			task.wait(EVERY)
-			look()
+			look(task.wait(EVERY))
 		end
 	end)
 end

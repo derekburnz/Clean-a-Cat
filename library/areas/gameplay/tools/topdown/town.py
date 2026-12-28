@@ -1,18 +1,18 @@
 """Bubble Square from above with the station props on their spots, from the Rojo model files (issue 3307).
 
     python3 -I town.py '[{"title":"After","out":"/tmp/after.png","view":[-80,15,-95,0],
-                          "spread":{"Advent":["EventBooth",-14.5,57],"Feedback":["Stall",-15,54]}}]'
+                          "spread":{"Feedback":["Stall",-15,54]}}]'
 
 `spread` is TownPropRules' SPREAD or ASIDE: station -> [from, turn, radius]; stations not named stand on their own
 Spot_. `view` is x0, x1, z0, z1 in studs from the fountain. `"front": true` (ringFront, issue 3527) draws each walk-up
 stand's ring in front of it, with its picture as a white square in the middle. TownPropRules.FRONT_SPOTS as `spread`:
-{"Advent":["EventBooth",-8.5,55.1],"EventBooth":["EventBooth",8.5,54],"Feedback":["Board",-9,53.9],"Board":["Board",7.5,52]} The dashed boxes are the 20 stud spa walks carried on to
+{"Feedback":["Board",-9,53.9],"Board":["Board",7.5,52]} The dashed boxes are the 20 stud spa walks carried on to
 the ring road; the red circles are the walk-up rings (body plus RING_MARGIN). Winter layers and the winter town are
 drawn. Parts whose bottom is over 3 studs up are left out (lights, lamp heads).
 The tan road round the fountain (radius 26.3 to 41.7, issue 3598) is drawn as a brown band with its outer edge
 dashed. `"back": true` (ringBack) draws each ring with TownPropRules.BACK_RINGS' size and BACK_GAP; give
-TownPropRules.BACK_SPOTS as `spread`: {"Stall":["Stall",0,54.9],"EventBooth":["EventBooth",8.5,54.9],
-"Codes":["Codes",0,56.5],"Feedback":["Board",-9,54.4],"Advent":["EventBooth",-8.5,57.2],"Board":["Board",7.5,52]}
+TownPropRules.BACK_SPOTS as `spread`: {"Stall":["Stall",0,54.9],"EventBooth":["EventBooth",0,54.9],
+"Codes":["Codes",0,56.5],"Feedback":["Board",-9,54.4],"Board":["Board",7.5,52]}
 `"freePet": true` (freePetStand, issue 3600) stands the new free pet stand at Gift with its body, and with `"back"` its
 BACK_RINGS ring; add "Gift":["Gift",0,54.5] to `spread` (only the new stand steps back: TownPropRules.BACK_ONLY).
 `"freePet": "sign"` (freePetSign, issue 4054) stands the free pet sign there instead, the same way.
@@ -25,16 +25,16 @@ from matplotlib.patches import Circle, Wedge
 STATIONS = {"Leaderboards": "CleanACat_Prop_LeaderboardsWide", "Stall": "CleanACat_Prop_TravelStall",
             "EventBooth": "CleanACat_Prop_EventBooth", "Codes": "CleanACat_Prop_CodeStall",
             "Board": "CleanACat_Prop_IdeasBoard", "Gift": "CleanACat_Prop_GroupStand",
-            "Feedback": "CleanACat_Prop_FeedbackMailbox", "Advent": "CleanACat_Prop_AdventBoard"}
-BODIES = {"Feedback": (5.8, 3.4, 0.1, 0.8), "Advent": (11.2, 4.1, 0, -1.05)}
+            "Feedback": "CleanACat_Prop_FeedbackMailbox"}
+BODIES = {"Feedback": (5.8, 3.4, 0.1, 0.8)}
 RINGM = 3
 # (ringFront, issue 3527) every walk-up stand's body (TownPropRules.BODIES: width, depth, middle x, middle z) and
 # the ring in front of it: FRONT_GAP studs clear of the body's front, FRONT_RADIUS, picture ICON_SHARE of its width
 WALKUP = {"Stall": (10.1, 6.5, -0.15, -0.25), "EventBooth": (8.8, 5.4, 0, 0.7), "Codes": (6.8, 3.6, 0, -0.6),
-          "Feedback": (5.8, 3.4, 0.1, 0.8), "Advent": (11.2, 4.1, 0, -1.05), "Gift": (8, 7.1, 0, -0.35)}
+          "Feedback": (5.8, 3.4, 0.1, 0.8), "Gift": (8, 7.1, 0, -0.35)}
 FRONT_RADIUS, FRONT_GAP, ICON_SHARE = 6, 1, 0.42
 # (ringBack, issue 3598) TownPropRules.BACK_RINGS and BACK_GAP; the road's edges (the Square's tan disk and its rim)
-BACK_RINGS = {"Stall": 4.4, "EventBooth": 5.15, "Codes": 5.8, "Feedback": 5.5, "Advent": 5.8}
+BACK_RINGS = {"Stall": 4.4, "EventBooth": 5.15, "Codes": 5.8, "Feedback": 5.5}
 BACK_GAP, ROAD_IN, ROAD_OUT = 0.5, 26.3, 41.7
 # (freePetStand, issue 3600) the new free pet stand at Gift: its asset, its body and its ringBack ring
 FREE_PET = ("CleanACat_Prop_FreePetStand", (7.4, 7.4, 0, 0), 4.1)

@@ -12,11 +12,18 @@
 -- matches the save), after a purchase, at most once each SupporterRules.WRITE_SECONDS, and on leave. A player who
 -- hides themselves (RequestSupporterHide) has their entry taken out at once and leaves the board on this server
 -- right away. The top is read each SupporterRules.READ_SECONDS; display names come from Roblox (filtered by it) and
--- no user id leaves the server. Every device gets the rows (names and places only, never Robux) in a ReplicatedStorage
--- attribute, and each player their own place, thank you and hidden marks in Player attributes; SupporterBoardController
+-- no user id leaves the server (but see supporterAmounts below). Every device gets the rows (names and places) in a
+-- ReplicatedStorage attribute, and each player their own place, thank you and hidden marks in Player attributes; SupporterBoardController
 -- draws them on board 4 of the leaderboards' four board row (issue 2415: TownMapService stands that row while
 -- topSupporters and townBoards are on), else on a placeholder stand this service puts on the square (townBoards off,
 -- or the row's model missing). The placeholder goes as soon as the row's board 4 stands.
+--
+-- (issue 4712, switch supporterAmounts) The rows also carry each player's total and user id (the face), and the board no
+-- longer waits for the next read: a purchase, a hide and a player's join put this server's players into the last read at
+-- what their saves say (SupporterRules.withHere) and send it at once. That costs no store call. Other servers get it
+-- from the store: the write a few seconds after the purchase, then their next read. A player's own total goes to them
+-- alone (the remote SupporterTotal; a Player attribute would reach every device). A hide is remembered here for
+-- HIDE_KEPT seconds after its player leaves, so a read that still holds their entry does not show them again.
 local DataStoreService = game:GetService("DataStoreService")
 local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
@@ -53,10 +60,15 @@ local states: { [Player]: State } = {}
 local names: { [number]: string } = {}
 local lastPage: { SupporterRules.Entry }? = nil
 local store: OrderedDataStore? = nil
+local hides: { [number]: number } = {} -- (supporterAmounts) user id -> os.clock() until which they stay off the board
 local warned = false
 
 local function on(): boolean
 	return LiveFlags.isOn(SupporterRules.FLAG) and SpaLayout.ring()
+end
+
+local function amountsOn(): boolean
+	return LiveFlags.isOn(SupporterRules.AMOUNTS_FLAG)
 end
 
 local function warnOnce(message: string)
@@ -149,6 +161,24 @@ local function flush(player: Player, force: boolean?)
 	state.writing = false
 end
 
+-- (supporterAmounts) The player's own total, to them alone, for the foot of the board.
+local function sendTotal(player: Player, record: SupporterRules.Record)
+	if amountsOn() then
+		NetService.fire(player, SupporterRules.TOTAL_REMOTE, record.spent)
+	end
+end
+
+-- (supporterAmounts) Keeps a player off this server's board for as long as they are here, or lets them back on it.
+local function keepHidden(player: Player, hidden: boolean)
+	if hidden then
+		hides[player.UserId] = math.huge
+	else
+		hides[player.UserId] = nil
+	end
+end
+
+local publish: () -> ()
+
 function SupporterService.count(player: Player, save: SaveSchema.Save, robux: unknown)
 	if not on() then
 		return
@@ -164,25 +194,49 @@ function SupporterService.count(player: Player, save: SaveSchema.Save, robux: un
 	state.record = record
 	state.dirty = true
 	state.urgent = true -- a new supporter shows on the next read, not a minute later
+	if amountsOn() then
+		sendTotal(player, record)
+		publish()
+	end
 end
 
 -- Hidden players in this server, whose store entry may not be gone yet.
 local function hiddenHere(key: string): boolean
 	local id = tonumber(key)
+	local untilWhen = if id then hides[id] else nil
+	if untilWhen ~= nil and os.clock() < untilWhen then
+		return true
+	end
 	local player = if id then Players:GetPlayerByUserId(id) else nil
 	return player ~= nil and player:GetAttribute(SupporterRules.HIDDEN_ATTRIBUTE) == true
 end
 
+-- (supporterAmounts) The last read with this server's players at what their saves say now. Kept as the last read, so a
+-- player who buys and leaves does not fall back until the next one.
+local function freshen(page: { SupporterRules.Entry }): { SupporterRules.Entry }
+	local here: { [string]: number } = {}
+	for player, state in states do
+		here[tostring(player.UserId)] = SupporterRules.stored(state.record) or 0
+		names[player.UserId] = player.DisplayName
+	end
+	return SupporterRules.withHere(page, here)
+end
+
 -- Sends the board from the last read: the rows to every device and each player's own place.
-local function publish()
+publish = function()
 	local page = lastPage
 	if page == nil or not on() then
 		return
 	end
+	local amounts = amountsOn()
+	if amounts then
+		page = freshen(page)
+		lastPage = page
+	end
 	local rows, byKey = SupporterRules.board(page, function(key: string): string?
 		local id = tonumber(key)
 		return if id then names[id] else nil
-	end, hiddenHere)
+	end, hiddenHere, amounts)
 	ReplicatedStorage:SetAttribute(SupporterRules.ATTRIBUTE, HttpService:JSONEncode(rows))
 	for _, player in Players:GetPlayers() do
 		setAttribute(player, SupporterRules.PLACE_ATTRIBUTE, byKey[tostring(player.UserId)])
@@ -366,6 +420,11 @@ local function onLoaded(player: Player, save: SaveSchema.Save)
 	if record.spent > 0 or record.hidden then
 		state.dirty = true -- the store follows the save, also after a write an old visit lost
 	end
+	if amountsOn() then
+		keepHidden(player, record.hidden)
+		sendTotal(player, record)
+		publish() -- their row and their own place at once, not at the next read
+	end
 end
 
 local function onHide(player: Player, raw: unknown)
@@ -388,6 +447,9 @@ local function onHide(player: Player, raw: unknown)
 	state.record = record
 	state.dirty = true
 	state.urgent = true
+	if amountsOn() then
+		keepHidden(player, hidden)
+	end
 	publish() -- off (or back on) this server's board at once
 end
 
@@ -405,6 +467,9 @@ local function settle(player: Player)
 end
 
 local function stop(player: Player)
+	if hides[player.UserId] ~= nil then
+		hides[player.UserId] = os.clock() + SupporterRules.HIDE_KEPT
+	end
 	settle(player)
 	states[player] = nil
 end
@@ -412,6 +477,7 @@ end
 -- The switch or the ring went off: nothing more is shown, and the board goes.
 local function clear()
 	lastPage = nil
+	table.clear(hides)
 	ReplicatedStorage:SetAttribute(SupporterRules.ATTRIBUTE, nil)
 	for _, player in Players:GetPlayers() do
 		player:SetAttribute(SupporterRules.PLACE_ATTRIBUTE, nil)
@@ -450,6 +516,7 @@ function SupporterService.Start()
 	task.spawn(function()
 		local lastRead = -math.huge
 		local wasOn = false
+		local wasAmounts = amountsOn()
 		while true do
 			local isOn = on()
 			if not isOn then
@@ -469,11 +536,25 @@ function SupporterService.Start()
 				end
 			end
 			wasOn = true
+			if amountsOn() ~= wasAmounts then
+				-- (supporterAmounts) flipped while players are in: their totals and hides, and the rows with or without
+				wasAmounts = not wasAmounts
+				for player, state in states do
+					keepHidden(player, wasAmounts and state.record.hidden)
+					sendTotal(player, state.record)
+				end
+				publish()
+			end
 			placeBoard(true)
 			for player in states do
 				task.spawn(function()
 					flush(player, false)
 				end)
+			end
+			for id, untilWhen in hides do
+				if os.clock() >= untilWhen then
+					hides[id] = nil
+				end
 			end
 			if os.clock() - lastRead >= SupporterRules.READ_SECONDS then
 				lastRead = os.clock()

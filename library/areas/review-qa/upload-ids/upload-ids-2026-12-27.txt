@@ -1,0 +1,2 @@
+# Open gift crate (issue 4748, gate PR 4771). Group owned. Run 52185647876, 2026-12-27.
+CleanACat_UI_Shop_GiftOpen	125858037736543

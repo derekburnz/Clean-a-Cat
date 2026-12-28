@@ -11,6 +11,8 @@ PreloadRules.FIRST = { "Suds", "Midas" } -- the portraits the opening shows (Mee
 -- Icons the opening's cards draw: the Meet Suds! card's stars, rows and coins, and the Starter ad's pictures.
 PreloadRules.WARM_ICONS = {
 	"Star",
+	"StarBig", -- (recapStars) the wash card's five stars, gold and empty
+	"StarEmpty",
 	"Coins",
 	"Paw",
 	"Heart",
@@ -95,6 +97,7 @@ PreloadRules.HUD_FIRST = {
 	"ShopCatPass", -- the ticket with passBanner on
 	"Settings",
 	"ShopCoins2x", -- the coin boost button
+	"GiftOpen", -- (groupGift) the group's FREE gift
 	StarterViewRules.PET_ICON, -- the Starter button
 	StarterViewRules.PLAIN_ICON, -- (starterPlain) the Starter button with no sparkles
 }

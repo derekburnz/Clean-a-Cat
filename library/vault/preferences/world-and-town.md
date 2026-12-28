@@ -49,5 +49,6 @@ One call per line, with its date. His exact words: [history](../history/world-an
 - **Stars never race over the sky:** hidden while the sky changes, then out and still. (2026-12-25, issue 4581, switch `starsStill`)
 - More patterned wallpapers and sign skins, not only solid colours. (2026-12-12)
 - **Wallpaper and ceiling decorations are two picks:** a wallpaper never hangs its own set over the one in the roof spot. (2026-12-22, issue 3924, switch `roofSplit`)
-- **A Spa button at the bottom middle takes the player home** whenever they are far from their spa, also while a customer waits; gone near the spa. (2026-12-21, issue 3767; again 2026-12-22, issue 3885)
-- **That button is called "Teleport Spa"** and never shows while a menu is open; the names over the town stands step away with it. (2026-12-22, issue 4005, switch `teleportSpa`)
+- **No teleport button in town:** nothing pops up to take the player home when they are far from their spa; the map keeps its own trip home. How many players leave while away from their spa is counted. (2026-12-27, issue 4763, switches `homeGone`, `leaveWhere`; replaces the Spa button of 2026-12-21 and 2026-12-22, issues 3767, 3885, 4005)
+- **No like posts at the spas:** no heart sign at a spa's gate and no mention of liking a spa. The ask to like the game itself stays. (2026-12-27, issue 4738)
+- **The names over the town stands step away while a menu is open.** (2026-12-22, issue 4005, switch `teleportSpa`)

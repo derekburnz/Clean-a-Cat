@@ -240,8 +240,11 @@ return {
 		{
 			"TabWordsRewards",
 			function()
+				-- the row's two tabs: Daily, and Gifts, which is in this window only with these two (issue 4713)
+				turnOn("playGifts")
+				turnOn("rewardsOne")
 				h.hud(true)
-				check({ "Checkin", "Advent", "PlayGifts", "Checkin" })
+				check({ "Checkin", "PlayGifts", "Checkin" })
 			end,
 		},
 		{

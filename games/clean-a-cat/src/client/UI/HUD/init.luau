@@ -81,6 +81,10 @@ HUD.DECLUTTER = table.freeze({
 	fill = Color3.fromRGB(18, 18, 21), -- as Roblox's own top bar buttons and the round icon row
 	see = 0.3,
 })
+-- Switch coinsBare (issue 4756, Derek 2026-12-27: "remove the white border bubble around coins its just not needed and
+-- ads more bloat to screen"): no pill, the coin and its outlined number alone. The number's ink ends where the pill's
+-- rim did, on the goal card's right edge, and the coin starts the row (BoostSpot stands beside it).
+HUD.BARE_FLAG = "coinsBare"
 -- (switch noStepCount, issue 2595, Derek 2026-12-09: "just use the chart on the left side checklist and nothing else
 -- and remove all the step bubbles/step # of # out of the game") The wash's top line goes while the left checklist
 -- shows. Where it has no checklist (a short screen, the bow step) the top line keeps only the step's words: no
@@ -452,8 +456,9 @@ local function redraw()
 		lift = math.min(lift, math.max(0, rootTop + 8 - (barBottom + BAR_CLEAR)))
 	end
 	p.coins.Position = UDim2.new(1, -EDGE, 0, 8 - lift)
-	p.coins.BackgroundTransparency = if pill then 0 else 1
-	p.coinEdge.Enabled = pill
+	local bare = pill and LiveFlags.isOn(HUD.BARE_FLAG)
+	p.coins.BackgroundTransparency = if pill and not bare then 0 else 1
+	p.coinEdge.Enabled = pill and not bare
 	-- (hudPolish, issue 2310) a smaller coin pill on a phone: Derek, "I don't even think you need as big of text"
 	local polish = LiveFlags.isOn(HUD.POLISH_FLAG)
 	local slim = polish and short
@@ -474,8 +479,16 @@ local function redraw()
 	local inkRoom = if pill
 		then math.max(0, TextInk.edge(coinSize, COIN_OUTLINE) - COIN_OUTLINE)
 		else 0
-	p.coinPad.PaddingLeft = UDim.new(0, if pill then PILL_PAD.Y else 0)
-	p.coinPad.PaddingRight = UDim.new(0, if pill then PILL_PAD.X + inkRoom else 0)
+	p.coinPad.PaddingLeft = UDim.new(0, if pill and not bare then PILL_PAD.Y else 0)
+	-- (coinsBare) the pill's rim was drawn 4 px outside it: the ink ends on that line. Top and bottom keep the pill's
+	-- room, so the coin stays at its height and nothing under it moves
+	p.coinPad.PaddingRight = UDim.new(
+		0,
+		if bare
+			then math.max(0, inkRoom + COIN_OUTLINE - p.coinEdge.Thickness)
+			elseif pill then PILL_PAD.X + inkRoom
+			else 0
+	)
 	p.coinPad.PaddingTop = UDim.new(0, if pill then PILL_PAD.Y + inkRoom else 0)
 	p.coinPad.PaddingBottom = UDim.new(0, if pill then PILL_PAD.Y + inkRoom else 0)
 	p.coinText.Text = Wallet.format(coinShown or coins)
@@ -554,13 +567,16 @@ local function redraw()
 	if wordEdge then
 		wordEdge.Enabled = bareChip
 	end
+	-- (groupGift, issue 4748) the 2x coins time left under the pill, through a wash too (required here: this module is
+	-- near Luau's limit of top-level locals)
+	require(script:WaitForChild("BoostClock")).layout(scale, on() and not away, p.coins)
 	p.friends.ZIndex = if tucked then 0 else 1 -- (topRightClear) under the coin pill's end
 	if bareChip or tucked or dark then
 		-- (hudPolish) on the coin pill's row, just left of it: the card under the coins keeps its column to itself
 		local chipHigh = (if dark then HUD.DECLUTTER.size else FRIEND_TEXT + 14) * scale
 		p.friends.Position = UDim2.new(
 			1,
-			-EDGE - p.coins.AbsoluteSize.X + (if tucked then CHIP_TUCK else -8) * scale,
+			-EDGE - p.coins.AbsoluteSize.X + (if tucked and not bare then CHIP_TUCK else -8) * scale,
 			0,
 			8 - lift + math.max(0, (p.coins.AbsoluteSize.Y - chipHigh) / 2)
 		)
@@ -577,6 +593,10 @@ local function redraw()
 	if chipAway ~= nil and p.friends.Visible then
 		local chipHigh = math.max((FRIEND_TEXT + 14) * scale, p.friendChip.AbsoluteSize.Y)
 		awayBottom = p.friends.Position.Y.Offset + chipHigh + AWAY_GAP * scale
+	end
+	local clockFoot = require(script:WaitForChild("BoostClock")).foot()
+	if clockFoot then
+		awayBottom = math.max(awayBottom or 0, clockFoot) -- (groupGift) and under the 2x coins time left
 	end
 	QuestTracker.setBelow(awayBottom)
 
@@ -818,6 +838,15 @@ function HUD.build(rootFrame: Frame)
 	coinText.LayoutOrder = 2
 	-- (christmasEvent, issue 2051) the Winter Bells count and day bar after the coins, only while the event runs
 	BellPill.build(coinsFrame, 3)
+	-- (groupGift, issue 4748) the 2x coins time left, under the pill; moved with the pill's height
+	require(script:WaitForChild("BoostClock")).build(rootFrame, redraw)
+	coinsFrame:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+		require(script:WaitForChild("BoostClock")).layout(
+			screenScale(),
+			on() and not away,
+			coinsFrame
+		)
+	end)
 
 	-- Friend chip, under the coins (switch friendBonus): "2 friends · +20%".
 	local friendsFrame, friendsScale =
@@ -1063,6 +1092,8 @@ function HUD.build(rootFrame: Frame)
 		:Connect(redraw)
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. HUD.POLISH_FLAG)
 		:Connect(redraw)
+	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. HUD.BARE_FLAG)
+		:Connect(redraw)
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. TextInk.FLAG)
 		:Connect(redraw)
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. HUD.DECLUTTER.flag)
@@ -1204,6 +1235,10 @@ function HUD.questWaits(): boolean
 	return QuestTracker.questWaits()
 end
 
+function HUD.questPaid(): boolean
+	return QuestTracker.questPaid()
+end
+
 function HUD.payQuest()
 	QuestTracker.payQuest()
 end
@@ -1278,6 +1313,11 @@ function HUD.setCoinsAway(on: boolean)
 	if p then
 		p.coins.Visible = home.coins and not away
 		p.friends.Visible = home.friends and not away
+		require(script:WaitForChild("BoostClock")).layout(
+			screenScale(),
+			LiveFlags.isOn(HUD.FLAG) and not away,
+			p.coins
+		)
 	end
 end
 

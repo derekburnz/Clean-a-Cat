@@ -168,7 +168,8 @@ local function sceneRound(name)
 end
 case("HudFaces", nil, sceneRound("HudBuildTrack"), 30)
 case("ShopOpen", nil, sceneRound("Shop"), 270)
-case("QuestsOpen", nil, sceneRound("QuestsTabs"), 260)
+-- (questCards keeps its cards from one opening to the next, issue 4750: 252 before)
+case("QuestsOpen", nil, sceneRound("QuestsTabs"), 70)
 -- the Cat Hotel shut and opened again inside one tick, as a tab tap away and back does, counted while it is open:
 -- every loop still going draws the window again each second
 case("HotelReopen", function()
@@ -216,7 +217,6 @@ windows("WindowsA", {
 windows("WindowsB", {
 	{ "SnowGlobe", "SnowGlobeEmpty", 10 },
 	{ "EventBooth", "Bells", 10 },
-	{ "Advent", "AdventSoon", 260 },
 	{ "PlayGifts", "PlayGiftsCard", 45 },
 	{ "Gift", "Gift", 45 },
 	{ "CatPass", "CatPassInfo", 10 },
@@ -227,6 +227,7 @@ windows("WindowsC", {
 	{ "Starter", "Starter", 175 },
 	{ "Supplies", "Supplies", 120 },
 	{ "Expeditions", "Hotel", 180 },
+	{ "GroupGift", "GroupGiftCard", 130 }, -- (groupGift, issue 4748) keeps its pieces
 })
 
 -- The self test (--selftest): each of these piles up on purpose, one per count, and must be reported.

@@ -197,8 +197,6 @@ Remotes.ClientToServer = {
 	"BellIntroSeen", -- ()  1 a second (switch bellIntro, issue 3393): the Event Booth intro began; marks it seen, only while owed
 	"BuySnowCrate", -- ()  1 a second (burst 2); switch snowCrate on, the event running, at the booth, fewer than
 	-- ChristmasRules.SNOW_MAX bought this event (save.bellsSnow) and SNOW_PRICE bells: the bells go, a Snow Crate comes
-	-- Advent calendar (AdventService, behind advent with christmasEvent and inside its dates, issue 2178).
-	"OpenAdventDoor", -- (door: whole number 1 to 24)  1 a second (burst 2): only on that door's own UTC day, once
 	-- Snow globe rolls (EventGachaService, behind eventGacha and the running event, issue 2194).
 	"RollEventGacha", -- (size: 1 | 5 | 10)  1 a second (burst 2): at the booth, bells enough (EventGachaRules.BELLS)
 	"BuyGachaShardItem", -- (id: an EventGachaRules.FEATURED id)  1 a second (burst 2): not owned, shards enough
@@ -264,10 +262,6 @@ Remotes.ClientToServer = {
 	-- the table, true: it was picked up. catId must be the player's cat in the tub with its hand work still on the
 	-- clock. The server measures the wait itself and takes it off the wash's seconds, at most
 	-- PickToolRules.CREDIT_MAX a pick and MAX_PICKS picks a wash; a wait with work reported inside it earns nothing
-	-- Spa hearts (SpaHeartService, behind spaHearts, issue 2187).
-	"LikeSpa", -- (slot: int 1..SpaLayout.PLOT_COUNT)  1 a second, bursts of 2; switch on, plots placed, another player's
-	-- spa with their save loaded, both with real user ids, the character within SpaHeartRules.REACH studs of that spa's
-	-- heart sign, not liked before (SpaHeartRules.canLike): one heart more in the owner's save; no reward
 	-- The Profile card (ProfileService, behind profile, issue 2192).
 	"RequestProfile", -- ()  1 a second (burst 2); switch on, save loaded: Profile answers with the player's own numbers
 	-- Saved settings (SettingsService, behind saveSettings, issue 2316).
@@ -332,8 +326,8 @@ Remotes.ServerToClient = {
 	"HotelPaid", -- (room: number, coins: number, gift: "coins" | "bow" | "crate", giftText: string, kind: string)  a stay
 	-- checked out: its coins (the bonus included) and its thank-you gift, for the reward popup (catHotel)
 	"PhotoPaid", -- (catId: number, coins: number, total: number, recap: RecapRules.Recap?)  the photo paid; total is the save's coins; recap for a customer, or the kitten's score card (mascot), while recapCard is on
-	"Quests", -- (quests: { { id, text, goal, progress, coins, weekly: boolean, done: boolean } }, weeklyCrate: boolean)  the open
-	-- quests, today's daily ones first, and whether this week's crate is taken (switch quests)
+	"Quests", -- (quests: { { id, text, goal, progress, coins, weekly: boolean, done: boolean } }, weeklyCrate: boolean, dayEnds: number)  the open
+	-- quests, today's daily ones first, whether this week's crate is taken, and the os.time() the daily ones reset (switch quests)
 	"Achievements", -- (rows: { AchievementRules.Row }, titles: { TitleRules.Entry }?)  the Trophies card's tracks: tier
 	-- claimed, count, next target, ready, reward (switch achievements; sent once the card is open); and with
 	-- achievementTitles the titles, owned or not, and the one worn
@@ -364,12 +358,12 @@ Remotes.ServerToClient = {
 	-- with it (the counter is full) or stands at the counter again; the owner leaves the waiting area either way
 	"RareShout", -- (who: string, what: string, sort: "pet" | "cat")  someone on some server got a Legendary pet from a
 	-- crate or washed a Legendary customer: a 4 s gold banner with its picture (switch rareShout, issue 2057). Never a user id
-	"SpaHeartLiked", -- (slots: { number })  (spaHearts, issue 2187) the plot slots whose current owner this player has
-	-- liked, to that player alone, whenever it changes; no names or ids
 	"Profile", -- (view: { name: string, all: { [key]: number }, week: { [key]: number } })  the answer to RequestProfile:
 	-- the player's own display name and the Profile card's numbers (ProfileRules.view), to that player only (switch profile)
 	"PlayerSettings", -- (settings: SettingsRules.Settings)  the player's saved Settings card values, cleaned
 	-- (SettingsRules.clean), once when the save loads and only if it holds some (switches saveSettings and settingsCard)
+	"SupporterTotal", -- (robux: number)  the Robux this player has spent in the game, as the Top Supporters board counts it,
+	-- to that player alone, when the save loads and after each purchase (switch supporterAmounts, issue 4712)
 	"JoinSent", -- ()  once, after everything the server sends when the save loads: the loading screen may leave (switch
 	-- loadWhole, LoadWholeRules; sent with the switch off too, it changes nothing)
 }

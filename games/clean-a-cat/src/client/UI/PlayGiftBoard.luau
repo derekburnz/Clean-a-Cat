@@ -1094,6 +1094,24 @@ function PlayGiftBoard.draw(
 	return math.floor((fill or 0) / rows) * rows
 end
 
+-- (switch giftLead, issue 4726) The button that takes a waiting gift now: the strip's Claim or Claim all, else the
+-- oldest claimable card; nil with none to take.
+function PlayGiftBoard.claimButton(board: Board): GuiObject?
+	local top = board.top
+	if top and top.root.Visible then
+		return if top.claim.Visible then top.claim else nil
+	end
+	if board.all.Visible then
+		return board.all
+	end
+	for _, card in board.cards do
+		if card.state == "claim" then
+			return card.button
+		end
+	end
+	return nil
+end
+
 function PlayGiftBoard.hide(board: Board)
 	board.root.Visible = false
 end

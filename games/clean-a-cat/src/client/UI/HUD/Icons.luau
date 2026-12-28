@@ -24,6 +24,10 @@ Icons.IMAGES = {
 	Camera = "rbxassetid://81858835488207",
 	Perfume = "rbxassetid://110619578940495", -- the perfume step (rareSteps, issue 1721): Model-Agent's PR 1908, upload run 47706917390
 	Star = "rbxassetid://79608175953496",
+	-- (recapStars, issue 4762) the wash card's score: a big gold star with a dark edge and a shine, and the same star
+	-- empty with a grey edge (library/areas/ui/tools/recap_star.py); upload run 52188154023
+	StarBig = "rbxassetid://119743016995956",
+	StarEmpty = "rbxassetid://114754636685306",
 	Paw = "rbxassetid://107223055953057",
 	Heart = "rbxassetid://76458853696811",
 	-- (feedbackPics, issue 3889) the Send feedback choices: a worried cat, a ladybug, a light bulb (hud_icons.py;
@@ -108,6 +112,8 @@ Icons.IMAGES = {
 	CrateBubble = "rbxassetid://131291371266207",
 	CrateGarden = "rbxassetid://120353575891550",
 	CrateGift = "rbxassetid://74587881089553",
+	-- (groupGift, issue 4748) the group's FREE gift: the gift crate open and heaped with coins and little crates
+	GiftOpen = "rbxassetid://125858037736543",
 	CrateRoyal = "rbxassetid://136379330031671",
 	CrateStar = "rbxassetid://133692314302823",
 	CrateSnow = "rbxassetid://116324925811525", -- (snowCrate) group upload 2026-12-10 (PR 2684)
@@ -154,6 +160,10 @@ Icons.IMAGES = {
 	-- (starterPlain, issue 4190) Midas whole with nothing round him: the whole-pet portrait the Pets window already
 	-- draws (PortraitIds PetWhole_Midas, CleanACat_UI_Portrait_PetWhole_Midas), so no new upload
 	ShopStarterPetPlain = "rbxassetid://135116722117675",
+	-- (dailyRich, issue 4739) the Daily card's two pet days (CheckinViewRules.icon): the whole-pet portraits the Pets
+	-- window already draws (PortraitIds, the same names), so no new upload
+	PetWhole_Dragon = "rbxassetid://75767336271883",
+	PetWhole_King = "rbxassetid://71021851709328",
 	-- each build, tool and paid bow its own picture (issue 1122, Model-Agent's group uploads 2026-11-27 after the image
 	-- gate; BuildViewRules.buildIcon, toolIcon and bowIcon pick these names)
 	ShopBuildBrushTable = "rbxassetid://134838156181235",
@@ -422,6 +432,8 @@ local STAND_INS: { [string]: StandIn } = {
 	OutfitTopHat = { glyph = "🎩", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	Camera = { glyph = "📷", fill = Color3.fromHex("8FD3FE"), round = false },
 	Star = { glyph = "⭐", fill = Color3.fromHex("FFC94D"), round = true, bare = true },
+	StarBig = { glyph = "⭐", fill = Color3.fromHex("FFC94D"), round = true, bare = true },
+	StarEmpty = { glyph = "☆", fill = Color3.fromHex("EFEFEF"), round = true, bare = true },
 	Paw = { glyph = "🐾", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	PassStar = { glyph = "⭐", fill = Color3.fromHex("BFF5E6"), round = true }, -- (pawLess) until its upload lands
 	Heart = { glyph = "💗", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
@@ -468,6 +480,7 @@ local STAND_INS: { [string]: StandIn } = {
 	CrateBubble = { glyph = "📦", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	CrateGarden = { glyph = "📦", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	CrateGift = { glyph = "🎁", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
+	GiftOpen = { glyph = "🎁", fill = Color3.fromHex("FFFFFF"), round = true, bare = true }, -- (groupGift)
 	CrateRoyal = { glyph = "📦", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	CrateStar = { glyph = "📦", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	CrateSnow = { glyph = "📦", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
@@ -530,6 +543,8 @@ local STAND_INS: { [string]: StandIn } = {
 		round = true,
 		bare = true,
 	},
+	PetWhole_Dragon = { glyph = "🐱", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
+	PetWhole_King = { glyph = "🐱", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	-- (looksPacks, issue 2361) until the pictures are uploaded: the packs and their six looks
 	ShopPackStylish = { glyph = "🕶️", fill = Color3.fromHex("FFB3C7"), round = true },
 	ShopPackRoyal = { glyph = "👑", fill = Color3.fromHex("F2C1D0"), round = true },

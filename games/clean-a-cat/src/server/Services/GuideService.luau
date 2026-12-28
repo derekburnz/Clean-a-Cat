@@ -16,6 +16,7 @@ local FirstLoudRules = require(Shared:WaitForChild("FirstLoudRules"))
 local GoalAutoRules = require(Shared:WaitForChild("GoalAutoRules"))
 local GuideRules = require(Shared:WaitForChild("GuideRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+local MainQuestPayRules = require(Shared:WaitForChild("MainQuestPayRules"))
 local QuestClaimRules = require(Shared:WaitForChild("QuestClaimRules"))
 local SaveSchema = require(Shared:WaitForChild("SaveSchema"))
 local ShampooGoalRules = require(Shared:WaitForChild("ShampooGoalRules"))
@@ -93,14 +94,14 @@ end
 local autoWaiting: { [Player]: boolean } = {}
 local autoClaim: (player: Player) -> ()
 
--- (goalAutoClaim) The current step is done: the card shows it done for GoalAutoRules.BEAT seconds, then the server
--- claims it. One wait a player at a time, so several finished steps pay one after another.
+-- (goalAutoClaim, mainQuestNow) The current step is done: the card shows it done for GoalAutoRules.beat seconds, then
+-- the server claims it. One wait a player at a time, so several finished steps pay one after another.
 local function autoSoon(player: Player)
 	if autoWaiting[player] then
 		return
 	end
 	autoWaiting[player] = true
-	task.delay(GoalAutoRules.BEAT, function()
+	task.delay(GoalAutoRules.beat(LiveFlags.isOn), function()
 		autoWaiting[player] = nil
 		if player.Parent ~= nil then
 			autoClaim(player)
@@ -392,6 +393,7 @@ function GuideService.Start()
 			GuideRules.SMALL_FLAG,
 			GuideRules.LEVELS_FLAG,
 			GuideRules.PACE_FLAG,
+			MainQuestPayRules.NOW_FLAG, -- (mainQuestNow) quests waiting for the device are paid as it goes on
 			QuestClaimRules.FLAG, -- (questTapClaim) off: a goal waiting for its tap is claimed by the server again
 			GuideRules.CRATE_FLAG, -- (crateGoal) a count past one crate ends the goal as the switch goes on
 			GuideRules.SHAMPOO_FLAG, -- (shampooGoal) the goal in its place changes as the switch moves

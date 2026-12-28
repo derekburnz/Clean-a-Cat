@@ -20,8 +20,6 @@
 --   UI.onRecapClosing(fn)     fn(how, recap, from) as a recap card closes (Effects/ClaimCoins, #3770)
 --   UI.setBells(pill, booth)  Winter Bells: the bell pill in the coin pill and the Event Booth window it opens
 --                             (HUD/BellPill, EventBoothWindow, switch christmasEvent, issue 2051)
---   UI.setAdvent(shown, ready, card) / UI.onAdventOpen(fn)  the advent calendar from the Event Booth window
---                             (UI/AdventCard, switch advent, issue 2178)
 --   UI.setWashStage(stage)    the HUD wash step bar and tool tray for a ScrubController stage; nil hides them
 --   UI.setWashMeter(f, step) the bar that fills while the player works an area step (UI/HUD/WashMeter, switch
 --                             washMeter); f from 0 to 1, nil hides it
@@ -581,8 +579,10 @@ function UI.init()
 	windows.Achievements = require(script:WaitForChild("AchievementCard")).build(root)
 	-- (plusPerks, issue 2531) the Roblox Plus perks card from the top bar's small "+"; required here to spare a local
 	windows.Plus = require(script:WaitForChild("PlusCard")).build(root)
+	-- (groupGift, issue 4748) what a join gives, from a tap on the FREE gift only; required here to spare a local
+	windows.GroupGift = require(script:WaitForChild("GroupGiftCard")).build(root)
 	-- (hudQuick, issue 2193) picture tabs that make a few windows read as one: Pets and Looks in Cats, Supplies in
-	-- Shop, the free cat in Claim, the advent calendar in Daily, the CatPass and Trophies in Quests while
+	-- Shop, the free cat in Claim, the CatPass and Trophies in Quests while
 	-- questPassAwards is off, Profile in Settings; required here to spare a top level local
 	do
 		local WindowTabs = require(script:WaitForChild("WindowTabs"))
@@ -690,13 +690,7 @@ function UI.init()
 		WindowTabs.add(PlayGiftLadder.WINDOW, PlayGiftLadder.WINDOW, "Gift", always)
 		WindowTabs.add(PlayGiftLadder.WINDOW, "Gift", "Pets", giftShown)
 		WindowTabs.add("Checkin", "Checkin", "Calendar", always)
-		-- (advent) the calendar beside the daily check in while it runs; UI.setAdvent marks the card
-		local function adventShown(): boolean
-			local frame: Frame? = windows.Advent
-			return frame ~= nil and frame:GetAttribute("Offered") == true
-		end
-		WindowTabs.add("Checkin", "Advent", "BellsLitTree", adventShown)
-		-- (rewardsOne, issue 3529; Derek 2026-12-17: "merge playgifts/dailygifts/advent calendar into one and use red
+		-- (rewardsOne, issue 3529; Derek 2026-12-17: "merge playgifts/dailygifts ... into one and use red
 		-- exclamation marks to show rewards ready") the Daily window leads one Rewards group: the play gifts card and
 		-- the free cat are its tabs too, the play gifts' own group stands down, and a tap on the Rewards button opens
 		-- the first tab with a reward ready (else Daily). Each tab keeps its own red "!"; the button's is any of them.
@@ -713,7 +707,6 @@ function UI.init()
 		WindowTabs.retire(PlayGiftLadder.WINDOW, rewardsOne)
 		local rewardShown: { [string]: () -> boolean } = {
 			Checkin = always,
-			Advent = adventShown,
 			[PlayGiftLadder.WINDOW] = playTab,
 			Gift = giftTab,
 		}
@@ -778,14 +771,9 @@ function UI.init()
 		giftAlert()
 		WindowTabs.add("Settings", "Settings", "Settings", always)
 		WindowTabs.add("Settings", "Profile", "Profile", has("Profile")) -- (profile, issue 2192)
-		-- (windowTabRow, issue 2551) the advent calendar has no HUD button: its tab's red "!" is today's door waiting
 		WindowTabs.waitingFrom(function(window: string): boolean
-			local frame: Frame? = windows[window]
 			if WindowTabs.borrowed[window] then
 				return false -- (crateBang) its button shows a tab's "!", not its own
-			end
-			if window == "Advent" and frame and LiveFlags.isOn(WindowTabs.ROW_FLAG) then
-				return frame:GetAttribute("Ready") == true
 			end
 			return SideButtons.waiting(window)
 		end)
@@ -840,11 +828,6 @@ function UI.init()
 	windows.EventBooth = require(script:WaitForChild("EventBoothWindow")).build(root)
 	require(script:WaitForChild("HUD"):WaitForChild("BellPill")).onPress(function()
 		UI.open("EventBooth")
-	end)
-	-- (advent, issue 2178) the advent calendar, opened only from its button in the Event Booth window
-	windows.Advent = require(script:WaitForChild("AdventCard")).build(root)
-	require(script:WaitForChild("EventBoothWindow")).onAdvent(function()
-		UI.open("Advent")
 	end)
 	-- (crateShelf, issue 2622) the Crates window, one card per crate, opened from the Pets window's crates row
 	windows.CrateShelf = require(script:WaitForChild("CrateShelf")).build(root)
@@ -1208,27 +1191,6 @@ end
 function UI.boothReady(): boolean
 	local frame: Frame? = windows.EventBooth
 	return frame ~= nil and frame:GetAttribute("Ready") == true
-end
-
--- (advent, issue 2178) The advent calendar: `shown` puts its button in the Event Booth window, `ready` makes it glow
--- while today's door waits, and `card` is the AdventCard.State. The card closes by itself if the calendar stops.
-function UI.setAdvent(shown: boolean, ready: boolean, card: any)
-	require(script:WaitForChild("EventBoothWindow")).setAdvent(shown, ready)
-	require(script:WaitForChild("AdventCard")).set(card)
-	local frame = windows.Advent
-	if frame then
-		frame:SetAttribute("Offered", shown) -- (hudQuick) its tab in the Daily window shows only while it runs
-		frame:SetAttribute("Ready", shown and ready) -- (windowTabRow) its tab's red "!" until today's door is opened
-	end
-	SideButtons.setAlert("Advent", shown and ready) -- (rewardsOne) lights the Rewards button too
-	if frame and frame.Visible and not shown then
-		frame.Visible = false
-	end
-end
-
--- (advent) fn(door) on a tap on today's door.
-function UI.onAdventOpen(fn: (door: number) -> ())
-	require(script:WaitForChild("AdventCard")).onOpen(fn)
 end
 
 -- (cosmeticsMenu, issue 2195) the Looks window's state (a CosmeticsWindow.State), and fn(kind, item) on a tap that
@@ -2077,9 +2039,14 @@ function UI.onCatPassChances(fn: (kind: string) -> ())
 end
 
 -- The quest book: the server's quests (QuestViewRules.clean), the weekly crate taken, and whether its chance list
--- can open (QuestController).
-function UI.setQuests(entries: { QuestViewRules.Entry }, crateTaken: boolean, chances: boolean)
-	QuestBook.set(entries, crateTaken, chances)
+-- can open (QuestController); `dayEnds` (questCards) is when the daily quests reset, nil when not known.
+function UI.setQuests(
+	entries: { QuestViewRules.Entry },
+	crateTaken: boolean,
+	chances: boolean,
+	dayEnds: number?
+)
+	QuestBook.set(entries, crateTaken, chances, dayEnds)
 	HUD.setQuests(entries) -- the tracker under the coins (switch questTracker, issue 1250)
 end
 
@@ -2096,6 +2063,10 @@ end
 -- (mainQuestPays, issue 4575) whether the card shows a done quest, and its Claim pressed for the player
 function UI.questWaits(): boolean
 	return HUD.questWaits()
+end
+
+function UI.questPaid(): boolean
+	return HUD.questPaid()
 end
 
 function UI.payQuest()
@@ -2260,6 +2231,20 @@ end
 -- (groupAsk) seen() when the tile comes on screen, join() and no() on its two buttons. The UI fires no remote.
 function UI.onGroupTile(handlers: any)
 	require(script:WaitForChild("HUD"):WaitForChild("GroupTile")).on(handlers)
+end
+
+-- (groupGift, issue 4748) The reward card behind the FREE gift: what a join gives now, its answer line ("checking",
+-- "notYet" or nil) and claim() on its one button. The UI fires no remote and opens no prompt.
+function UI.setGroupGift(rewards: any)
+	require(script:WaitForChild("GroupGiftCard")).set(rewards)
+end
+
+function UI.groupGiftNote(note: any)
+	require(script:WaitForChild("GroupGiftCard")).note(note)
+end
+
+function UI.onGroupGiftClaim(claim: () -> ())
+	require(script:WaitForChild("GroupGiftCard")).onClaim(claim)
 end
 
 -- (coinOffer) buy(key) when the offer's card is tapped, info(key) when its "i" is. The UI fires no remote.

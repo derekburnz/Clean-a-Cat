@@ -16,6 +16,9 @@
 -- player's movement held while it is up. "Open the spa!" on his naming card eases it back out (RecapController calls
 -- leaveWash). No window or menu opens by itself, and nothing is done for the player.
 --
+-- (switch boxWalkOpen, issue 4724, BoxWalkRules) Walking up to the landed box opens it as a tap would, and Suds gets the
+-- box's big arrow with "Take" over it: a tap on that takes him.
+--
 -- It starts the instant it can (Derek: hook them instantly, no standing still): the server marks the box as the save
 -- loads, and on a plot the box's spot is known without the character, so the shot starts without waiting for it.
 -- The console says how long after the join the truck started, to measure on a phone.
@@ -27,7 +30,9 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local AdHold = require(Shared:WaitForChild("AdHold"))
+local ArrowGateRules = require(Shared:WaitForChild("ArrowGateRules"))
 local BoxPointRules = require(Shared:WaitForChild("BoxPointRules"))
+local BoxWalkRules = require(Shared:WaitForChild("BoxWalkRules"))
 local CarryRules = require(Shared:WaitForChild("CarryRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local OpeningTipRules = require(Shared:WaitForChild("OpeningTipRules"))
@@ -37,7 +42,9 @@ local SudsRules = require(Shared:WaitForChild("SudsRules"))
 local WashScreenRules = require(Shared:WaitForChild("WashScreenRules"))
 
 local Client = script.Parent.Parent
+local BoxPointer = require(Client:WaitForChild("Effects"):WaitForChild("BoxPointer"))
 local Carry = require(Client:WaitForChild("Effects"):WaitForChild("Carry"))
+local Comfort = require(Client:WaitForChild("UI"):WaitForChild("Comfort"))
 local ControlHold = require(Client:WaitForChild("Spa"):WaitForChild("ControlHold"))
 local FloorTrail = require(Client:WaitForChild("Spa"):WaitForChild("FloorTrail"))
 local OpeningScene = require(Client:WaitForChild("Effects"):WaitForChild("OpeningScene"))
@@ -65,7 +72,6 @@ local POTHOLE_NAME = OpeningScene.BUMP_NAME
 local POTHOLE_FADE = TweenInfo.new(0.6, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 -- the tip line's steps: OpeningTipRules (switches boxTip, issue 1230, and tubNoPill, issue 2595)
 local TIP_FLAG = OpeningTipRules.BOX_FLAG
-local TIP_OPEN = OpeningTipRules.OPEN
 -- seconds from the scene's start to the frame the box is still on the ground and the camera is the player's again
 -- (TruckDrop.BEATS.settle and .done; with no shot the box has landed by then too)
 local TIP_OPEN_AFTER = 5.1
@@ -93,6 +99,7 @@ local handle: OpeningScene.Handle? = nil
 local tappedAt = -math.huge
 local leading = false -- the trail and tip point at the tub until he is set down there
 local picker: Instance? = nil -- the prompt and click on the kitten in the box
+local takeArrow: BoxPointer.Pointer? = nil -- (boxWalkOpen) the big arrow over him
 local placer: BasePart? = nil -- the tub's prompt while he is carried
 local placing = false -- he is being set down: his hop plays while the server hands him out
 local landed = false -- his hop into the tub has landed (switch placeAfterHop: only then is the server asked)
@@ -178,6 +185,11 @@ local function hintFollowed(name: string)
 end
 
 local function clearPicker()
+	local arrow = takeArrow
+	takeArrow = nil
+	if arrow then
+		arrow.destroy()
+	end
 	local found = picker
 	picker = nil
 	if found then
@@ -454,6 +466,54 @@ local function walkUpTo(character: Model, target: Vector3, onArrive: () -> (), o
 	task.delay(WALK_SECONDS, finish)
 end
 
+-- (boxWalkOpen) The box's big arrow over the kitten in it, `body`, with "Take": a tap on it is a tap on him. It goes
+-- with his prompt (clearPicker).
+local function showTakeArrow(scene: OpeningScene.Handle, body: BasePart, onTap: () -> ())
+	local kitten = scene.kitten
+	if kitten == nil then
+		return
+	end
+	local box, size = kitten:GetBoundingBox()
+	local arrow = BoxPointer.new(
+		body,
+		box.Position.Y + size.Y / 2 - body.Position.Y,
+		ArrowGateRules.during(function(): boolean
+			return handle == scene and picker ~= nil and boxState() == false
+		end),
+		onTap,
+		BoxWalkRules.TAKE
+	)
+	if arrow == nil then
+		return
+	end
+	takeArrow = arrow
+	task.spawn(function()
+		while takeArrow == arrow do
+			arrow.step(os.clock(), Comfort.reducedMotion())
+			RunService.PreRender:Wait()
+		end
+	end)
+end
+
+-- (boxWalkOpen) While `scene`'s box waits closed, walking up to it opens it, as a tap would.
+local function watchWalkUp(scene: OpeningScene.Handle, open: () -> ())
+	while handle == scene and boxState() == true do
+		local character = player.Character
+		local root = if character then character:FindFirstChild("HumanoidRootPart") else nil
+		if
+			BoxWalkRules.opens(
+				LiveFlags.isOn(BoxWalkRules.FLAG),
+				scene.closedAt(),
+				if root and root:IsA("BasePart") then (root :: BasePart).Position else nil,
+				UI.anyWindowOpen()
+			)
+		then
+			open() -- asked again every RETAP_SECONDS until the server answers
+		end
+		task.wait(BoxWalkRules.EVERY)
+	end
+end
+
 -- The kitten peeked out of the open box: "Pick him up", and a tap on him walks the player up to the box, then lifts
 -- him into their arms (Derek: no teleport into the arms).
 local offerPickUp: (scene: OpeningScene.Handle) -> ()
@@ -501,7 +561,17 @@ function offerPickUp(scene: OpeningScene.Handle)
 		return
 	end
 	clearPicker()
-	picker = tapTarget(body :: BasePart, "Pick up", PICK_REACH, CLICK_REACH.pick, pickUp)
+	local take = LiveFlags.isOn(BoxWalkRules.FLAG)
+	picker = tapTarget(
+		body :: BasePart,
+		if take then BoxWalkRules.TAKE else "Pick up",
+		PICK_REACH,
+		CLICK_REACH.pick,
+		pickUp
+	)
+	if take then
+		showTakeArrow(scene, body :: BasePart, pickUp)
+	end
 	UI.setTip(pickTip())
 	pickTipShown = true
 	hintShown("pick")
@@ -624,6 +694,9 @@ local function play()
 	handle = scene
 	releaseHold = nil -- the scene has the camera now
 	sayStarted()
+	if LiveFlags.isOn(BoxWalkRules.FLAG) then
+		task.spawn(watchWalkUp, scene, onTap)
+	end
 	-- (cleanFunnels, issue 2304) onboarding_v3's truck_arrived and box_landed; the server logs them only where the
 	-- save stands, so a replay or a rejoin before the tap moves nothing
 	Remotes.event("ReportStep"):FireServer("truck_arrived")
@@ -633,7 +706,7 @@ local function play()
 			Remotes.event("ReportStep"):FireServer("box_landed")
 		end
 		if handle == scene and boxState() == true and LiveFlags.isOn(TIP_FLAG) then
-			UI.setTip(TIP_OPEN)
+			UI.setTip(OpeningTipRules.open(LiveFlags.isOn))
 			openTipShown = true
 		end
 	end)
@@ -704,6 +777,11 @@ end
 function OpeningController.leadSpot(): Vector3?
 	if not leading then
 		local scene = handle
+		-- (boxWalkOpen) then the kitten in the open box, while his own arrow is off the screen
+		local arrow = takeArrow
+		if scene and arrow and scene.kitten then
+			return if arrow.seen() then nil else scene.kitten:GetPivot().Position
+		end
 		if scene == nil or boxState() ~= true or not LiveFlags.isOn(BoxPointRules.FLAG) then
 			return nil
 		end

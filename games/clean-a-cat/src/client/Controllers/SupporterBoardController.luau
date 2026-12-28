@@ -10,6 +10,9 @@
 -- a dark board, cream row pills with round rank badges and faces, the player's own row ringed in sky blue, and a
 -- sky foot bar reading "You: #3" with the same face button. A face is a player in this server with that name, else a
 -- paw: no user id leaves the server for this board.
+-- (issue 4712) With the switch supporterAmounts on as well, a row shows the player's total with Roblox's Robux sign on
+-- the right and their own character by the user id the server sends, as the other leaderboards do, and the foot bar
+-- shows this player's own total (the remote SupporterTotal). The server sends the rows again after each purchase.
 local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -22,6 +25,7 @@ local Remotes = require(Shared:WaitForChild("Remotes"))
 local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
 local SupporterRules = require(Shared:WaitForChild("SupporterRules"))
 local TownPropRules = require(Shared:WaitForChild("TownPropRules"))
+local Wallet = require(Shared:WaitForChild("Wallet"))
 
 local Client = script.Parent.Parent
 local BoardScreen = require(Client:WaitForChild("UI"):WaitForChild("BoardScreen"))
@@ -41,11 +45,14 @@ local MEDALS = { Color3.fromHex("E8B020"), Color3.fromHex("A9B4C2"), Color3.from
 
 local LOOK_FLAG = "boardLook" -- LiveFlagSwitches/boardLook.luau (issues 2883, 2885)
 local CLEAN = BoardScreen.CLEAN
+local SCORE_WIDE = 90 -- (issue 4712) a total's box: "888,888" at 18 px on a real phone; the name ends where it starts
+local FOOT_PLACE = 142 -- the foot's words beside a total: "Thank you!" at 22 px
 
 local player = Players.LocalPlayer
 local gui: SurfaceGui? = nil
 local guiClean = false -- the look `gui` was made in
 local sentAt = -math.huge
+local myTotal = 0 -- (issue 4712) this player's own total, as the server last sent it
 
 local function on(): boolean
 	return LiveFlags.isOn(SupporterRules.FLAG) and SpaLayout.ring()
@@ -118,6 +125,43 @@ local function faceOf(name: string): string?
 		end
 	end
 	return nil
+end
+
+-- A row's face: by the user id the server sent (issue 4712), else by name.
+local function faceFor(row: SupporterRules.Row): string?
+	if row.id ~= nil then
+		return `rbxthumb://type=AvatarHeadShot&id={row.id}&w=48&h=48`
+	end
+	return faceOf(row.name)
+end
+
+-- (issue 4712) The foot's own total and its Robux sign, at the right end of the bar; none when `total` is nil.
+local function drawTotal(foot: Frame, total: number?)
+	local place = foot:FindFirstChild("Place") :: TextLabel
+	for _, name in { "Total", "Sign" } do
+		local old = foot:FindFirstChild(name)
+		if old then
+			old:Destroy()
+		end
+	end
+	place.Size = if total then UDim2.new(0, FOOT_PLACE, 1, 0) else UDim2.new(1, -68, 1, 0)
+	if total == nil then
+		return
+	end
+	local sign = BoardScreen.sign(foot, SupporterRules.SIGN, 20)
+	sign.AnchorPoint = Vector2.new(1, 0.5)
+	sign.Position = UDim2.new(1, -8, 0.5, 0)
+	BoardScreen.outlined(sign, 2)
+	local score = text(
+		foot,
+		"Total",
+		Wallet.format(total),
+		UDim2.new(1, -(60 + FOOT_PLACE + 32), 1, 0),
+		UDim2.fromOffset(60 + FOOT_PLACE, 0),
+		Enum.TextXAlignment.Right
+	)
+	score.TextSize = 20
+	BoardScreen.outlined(score, 2)
 end
 
 -- The SurfaceGui, made once per look: paper, the heart and title, an empty list and the foot with the face button.
@@ -259,14 +303,19 @@ local function draw()
 		then math.floor(rawPlace)
 		else nil
 	local isHidden = hidden()
+	local amounts = clean and LiveFlags.isOn(SupporterRules.AMOUNTS_FLAG)
 	if clean then
-		local mine = SupporterRules.mineIndex(rows, myPlace, player.DisplayName, isHidden)
+		local mine =
+			SupporterRules.mineIndex(rows, myPlace, player.DisplayName, isHidden, player.UserId)
 		for i, row in rows do
 			BoardScreen.cleanRow(list, i, {
 				place = row.place,
 				name = row.name,
 				mine = i == mine,
-				image = faceOf(row.name),
+				image = faceFor(row),
+				score = if amounts and row.robux then Wallet.format(row.robux) else nil,
+				scoreWide = if amounts and row.robux then SCORE_WIDE else nil,
+				sign = if amounts and row.robux then SupporterRules.SIGN else nil,
 			})
 		end
 	else
@@ -316,6 +365,7 @@ local function draw()
 	footPlace.Text = if clean
 		then SupporterRules.footShort(myPlace, supported, isHidden)
 		else SupporterRules.footText(myPlace, supported, isHidden)
+	drawTotal(foot, if amounts and not isHidden and myTotal > 0 then myTotal else nil)
 end
 
 function SupporterBoardController.Init(_controllers: { [string]: any }) end
@@ -330,6 +380,13 @@ function SupporterBoardController.Start()
 	-- (issue 3306) the tidy rows, UI/BoardScreen's own switch
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. BoardScreen.TIDY_FLAG)
 		:Connect(draw)
+	ReplicatedStorage
+		:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. SupporterRules.AMOUNTS_FLAG)
+		:Connect(draw)
+	Remotes.event(SupporterRules.TOTAL_REMOTE).OnClientEvent:Connect(function(raw: unknown)
+		myTotal = SupporterRules.clean({ spent = raw }).spent
+		draw()
+	end)
 	-- (issue 2885) a clean row's face is a player in this server: redraw as players come and go
 	Players.PlayerAdded:Connect(function()
 		draw()

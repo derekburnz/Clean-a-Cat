@@ -618,7 +618,7 @@ export function checkScene(profile, scene) {
   for (const { node } of cardShown) {
     const off = node.x + node.w / 2 - W / 2;
     if (Math.abs(off) > LIMITS.centre) add('centre', node, `the window's middle is ${px(off)} px from the screen's middle`);
-    // Issue 2483 (Studio look check on dev, 667 x 375: Shop, Advent, Build, Cats and Looks ran off the bottom): the
+    // Issue 2483 (Studio look check on dev, 667 x 375: Shop, Build, Cats and Looks ran off the bottom): the
     // card itself, outline and all, stays between Roblox's top bar and the screen's bottom. The offscreen check sees
     // only words and buttons, so a card whose last row was cut passed it.
     const below = node.y + node.h - H;

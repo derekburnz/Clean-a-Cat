@@ -55,7 +55,13 @@ local function run(seconds)
 	end
 end
 
+-- (mainQuestNow, issue 4722) dev's state: the server pays by itself, so the device asks for nothing (MainQuestNow.luau)
+local function serverPays()
+	return game:GetService("ReplicatedStorage"):GetAttribute("UIGatePin_mainQuestNow") ~= nil
+end
+
 local function open()
+	h.flag("mainQuestNow", false)
 	h.allButtons(true)
 	for _, name in
 		{
@@ -110,6 +116,9 @@ return {
 		{
 			"MainQuestPaysDone",
 			function()
+				if serverPays() then
+					return
+				end
 				open()
 				noClaim()
 				h.UIShim.fire(h.UIShim.eventOf(piece("StartedTap"), "Activated"))
@@ -150,6 +159,9 @@ return {
 		{
 			"MainQuestPaysNext",
 			function()
+				if serverPays() then
+					return
+				end
 				open()
 				run(1)
 				if #asked ~= 1 or asked[1] ~= "claim" then

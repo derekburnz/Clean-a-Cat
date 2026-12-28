@@ -217,6 +217,11 @@ return function()
 				expect(StarterViewRules.beside(0.2, 0.6, 0, true)).to.equal(false) -- no tracker: issue 857's hide
 				expect(StarterViewRules.beside(0.6, 0.6, 180, true)).to.equal(false) -- it fits under the tracker
 				expect(StarterViewRules.beside(1, 0.6, 180, true)).to.equal(false)
+				-- (issue 4718) beside it already: a little more room is not enough to go back under, plenty is
+				expect(StarterViewRules.beside(0.63, 0.6, 180, true, true)).to.equal(true)
+				expect(StarterViewRules.beside(0.63, 0.6, 180, true, false)).to.equal(false)
+				expect(StarterViewRules.beside(0.75, 0.6, 180, true, true)).to.equal(false)
+				expect(StarterViewRules.beside(0.63, 0.6, 0, true, true)).to.equal(false) -- the tracker went
 			end
 		)
 	end)

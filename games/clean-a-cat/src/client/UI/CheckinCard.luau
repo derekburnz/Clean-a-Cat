@@ -666,7 +666,7 @@ local function redraw()
 			tall = BIG_TILE_H.short + math.clamp(spare, 0, BIG_SHORT_MORE)
 		end
 		-- (tabFill, issue 3595) the cards take the room the Rewards window's frame leaves under them (a taller tab,
-		-- Play gifts or Advent, sets the frame), so no blank band shows under the row; where that room is enough for
+		-- Play gifts, sets the frame), so no blank band shows under the row; where that room is enough for
 		-- bigger pictures in two rows (four over three, each card wider), they take two
 		local fill = Window.fillSpare(p.window)
 		tall += fill
@@ -812,7 +812,7 @@ function CheckinCard.build(root: Instance): Frame
 	ReplicatedStorage
 		:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. CheckinViewRules.SHOW_FLAG)
 		:Connect(redraw)
-	for _, key in { CheckinViewRules.BIG_FLAG, CheckinRules.NO_SKIP_FLAG } do
+	for _, key in { CheckinViewRules.BIG_FLAG, CheckinRules.NO_SKIP_FLAG, CheckinRules.RICH_FLAG } do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. key)
 			:Connect(redraw)
 	end

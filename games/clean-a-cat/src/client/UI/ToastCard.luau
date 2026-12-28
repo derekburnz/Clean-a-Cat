@@ -20,6 +20,7 @@ local TweenService = game:GetService("TweenService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+local PopSteadyRules = require(Shared:WaitForChild("PopSteadyRules"))
 local ToastRules = require(Shared:WaitForChild("ToastRules"))
 
 local Comfort = require(script.Parent:WaitForChild("Comfort"))
@@ -76,6 +77,9 @@ local NEAR_Y = 0.24 -- of the screen's height: the bubble's top
 -- no picture had its tab all the same, an empty block of colour. With the switch on it is only its words, centred.
 ToastCard.PLAIN_FLAG = "toastPlain"
 local PLAIN_SIDE = 20 -- px of room each side of the words of a notice with no picture
+-- (switch popSteady, issue 4757) The bubble's line breaks are set once, from the words as shown ("Press" is wider than
+-- the "Tap" that was sent) and as tall as the player's text size draws them, so no word drops to a new line while the
+-- bubble grows, and two lines are about as long as each other.
 local POP = TweenInfo.new(0.18, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
 
 -- The card's type for a notice (ToastRules, pure and covered by its spec).
@@ -270,6 +274,21 @@ function ToastCard.style(
 	end
 	local room = widest - padLeft - padRight -- the words' own width inside the card's padding
 	local words = TextService:GetTextSize(text, textSize, Kit.FONT, Vector2.new(room, 1000))
+	if middle and LiveFlags.isOn(PopSteadyRules.FLAG) then
+		local added = Comfort.textAdded(1)
+		local size = PopSteadyRules.measureSize(textSize, added)
+		local function measure(line: string): number
+			return TextService:GetTextSize(line, size, Kit.FONT, Vector2.new(10000, 1000)).X
+		end
+		local said = if label.Text ~= "" then label.Text else text
+		local lines = PopSteadyRules.lines(said, room - 8, measure)
+		local longest = 0
+		for _, line in lines do
+			longest = math.max(longest, measure(line))
+		end
+		label.Text = table.concat(lines, "\n")
+		words = Vector2.new(longest, #lines * (textSize + added) * PopSteadyRules.LINE)
+	end
 	local width = math.min(words.X + (if middle then 8 else 2), room) + padLeft + padRight -- (a little slack: no early wrap)
 	local right = rightGap(root, around or {}, TOP, TOP + math.max(label.Size.Y.Offset, 40))
 	label.AnchorPoint = Vector2.new(1, 0)

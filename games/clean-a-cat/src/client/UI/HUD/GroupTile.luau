@@ -8,9 +8,11 @@
 -- With the switch offerBeside (issue 4579) it stands left of the 2x money button on a phone and a tablet
 -- (HUD/OfferStack); on a phone in a small form, the two gifts one under the other, where the whole card but the X is the
 -- Join button.
+-- With the switch groupGift (issue 4748) the white card is gone: the FREE gift (HUD/GroupGiftTile) stands in the same
+-- places instead, and its tap opens the reward card (UI/GroupGiftCard) in place of Roblox's prompt.
 --   GroupTile.build(root)      the card, hidden
 --   GroupTile.set(view)        what to show, or nil for no tile
---   GroupTile.on(handlers)     seen(): it came on screen; join() and no(): its two buttons
+--   GroupTile.on(handlers)     seen(): it came on screen; join() and no(): its two buttons; open(): the FREE gift
 --   GroupTile.wanted()         whether it has the spot
 --   GroupTile.setRoom(on)      whether the spot may show now
 --   GroupTile.box()            its card while it is on screen, else nil
@@ -27,6 +29,7 @@ local OfferBesideRules = require(Shared:WaitForChild("OfferBesideRules"))
 
 local Arrive = require(script.Parent.Parent.Parent:WaitForChild("Effects"):WaitForChild("Arrive"))
 local Comfort = require(script.Parent.Parent:WaitForChild("Comfort"))
+local GroupGiftTile = require(script.Parent:WaitForChild("GroupGiftTile"))
 local Icons = require(script.Parent:WaitForChild("Icons"))
 local Kit = require(script.Parent.Parent:WaitForChild("Kit"))
 local Motion = require(script.Parent.Parent:WaitForChild("Motion"))
@@ -36,8 +39,9 @@ local TextRoom = require(script.Parent.Parent:WaitForChild("TextRoom"))
 
 local GroupTile = {}
 
-export type View = { boost: boolean, crates: number? } -- crates: how many a join gives (GroupCratesRules)
-export type Handlers = { seen: () -> (), join: () -> (), no: () -> () }
+-- crates: how many a join gives (GroupCratesRules); gift: (groupGift) the FREE gift in place of the card
+export type View = { boost: boolean, crates: number?, gift: boolean? }
+export type Handlers = { seen: () -> (), join: () -> (), no: () -> (), open: (() -> ())? }
 
 local EDGE, TOP = 22, 108 -- design px: the pack's ad's own place (StarterAd)
 local BOTTOM_TOUCH, BOTTOM = 120, 16 -- design px kept clear above the bottom edge, with the jump button and without
@@ -79,6 +83,7 @@ type Parts = {
 }
 
 local parts: Parts? = nil
+local giftTile: GroupGiftTile.Tile? = nil -- (groupGift)
 local view: View? = nil
 local room = false
 local arrived = false
@@ -174,9 +179,40 @@ local function layTiny(p: Parts, scale: number): number
 	return height
 end
 
+-- Puts `card` in its place: with the offer tiles, or at the right edge under the goal card; `high` is its height.
+local function place(root: GuiObject, card: Frame, own: UIScale, high: number, stacked: boolean)
+	local scale = Kit.screenScale()
+	local stack = OfferStack.holder()
+	if stacked and stack then
+		own.Scale = 1 -- the stack carries the screen's scale
+		card.Parent = stack
+		OfferStack.place()
+		return
+	end
+	own.Scale = scale
+	card.Parent = root
+	local top, right = TOP + QuestTracker.reserved(), EDGE
+	local clear = if UserInputService.TouchEnabled then BOTTOM_TOUCH else BOTTOM
+	if (top + high + clear) * scale > root.AbsoluteSize.Y then
+		top, right = TOP, EDGE + QuestTracker.span() -- no room under the goal card: beside it, as the ad
+	end
+	card.Position = UDim2.new(1, -right * scale, 0, top * scale)
+end
+
+local function arrive(button: GuiButton)
+	if arrived then
+		return
+	end
+	arrived = true
+	Arrive.play(button)
+	if handlers then
+		handlers.seen()
+	end
+end
+
 local function redraw()
-	local p = parts
-	if p == nil then
+	local p, g = parts, giftTile
+	if p == nil or g == nil then
 		return
 	end
 	local shown = view ~= nil and room
@@ -184,9 +220,16 @@ local function redraw()
 	local beside = besideOn(short)
 	local stacked = short or beside
 	OfferStack.guest(shown and stacked)
-	p.card.Visible = shown
 	local v = view
+	local gift = v ~= nil and v.gift == true
+	p.card.Visible = shown and not gift
+	g.card.Visible = shown and gift
 	if not shown or v == nil then
+		return
+	end
+	if gift then
+		place(p.root, g.card, g.scale, GroupGiftTile.lay(g, scale, beside and short), stacked)
+		arrive(g.tap)
 		return
 	end
 	local y = if beside and short
@@ -201,28 +244,8 @@ local function redraw()
 	Icons.draw(if v.boost then "Boost2x" else "Coins", p.pieces[2].picture)
 	p.pieces[2].word.Text = if v.boost then "15 min" else `+{FreeRewardRules.LIKE_COINS}`
 
-	local stack = OfferStack.holder()
-	if stacked and stack then
-		p.scale.Scale = 1 -- the stack carries the screen's scale
-		p.card.Parent = stack
-		OfferStack.place()
-	else
-		p.scale.Scale = scale
-		p.card.Parent = p.root
-		local top, right = TOP + QuestTracker.reserved(), EDGE
-		local clear = if UserInputService.TouchEnabled then BOTTOM_TOUCH else BOTTOM
-		if (top + y + clear) * scale > p.root.AbsoluteSize.Y then
-			top, right = TOP, EDGE + QuestTracker.span() -- no room under the goal card: beside it, as the ad
-		end
-		p.card.Position = UDim2.new(1, -right * scale, 0, top * scale)
-	end
-	if not arrived then
-		arrived = true
-		Arrive.play(p.join)
-		if handlers then
-			handlers.seen()
-		end
-	end
+	place(p.root, p.card, p.scale, y, stacked)
+	arrive(p.join)
 end
 
 function GroupTile.set(new: View?)
@@ -248,7 +271,10 @@ function GroupTile.setRoom(on: boolean)
 end
 
 function GroupTile.box(): GuiObject?
-	local p = parts
+	local p, g = parts, giftTile
+	if g and g.card.Visible then
+		return g.card
+	end
 	return if p and p.card.Visible then p.card else nil
 end
 
@@ -365,6 +391,18 @@ function GroupTile.build(root: GuiObject)
 			handlers.no()
 		end
 	end)
+	local gift = GroupGiftTile.build(function()
+		local open = if handlers then handlers.open else nil
+		if open then
+			open()
+		end
+	end, function()
+		if handlers then
+			handlers.no()
+		end
+	end)
+	gift.card.Parent = root
+	giftTile = gift
 	card.Parent = root
 	parts = {
 		root = root,

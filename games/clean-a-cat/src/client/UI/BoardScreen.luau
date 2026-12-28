@@ -380,6 +380,7 @@ export type CleanRow = {
 	image: string?,
 	score: string?,
 	unit: string?,
+	sign: string?, -- (issue 4712) a letter in the unit picture's place: Roblox's Robux sign (SupporterRules.SIGN)
 	scoreWide: number?, -- (issue 3319) the number box's width when the score is a time; nil: SCORE
 }
 
@@ -551,6 +552,17 @@ local function cleanRows(paper: Frame, screen: LeaderboardRules.Screen, opts: Op
 	end
 end
 
+-- (issue 4712) Roblox's Robux sign after a number, in a box `size` across. Roblox draws it from its emoji font whatever
+-- the label's font is; it has a label of its own, so the number beside it shows even where a device lacks the sign.
+function BoardScreen.sign(parent: Instance, sign: string, size: number): TextLabel
+	local l = label("Sign", parent, size)
+	l.TextXAlignment = Enum.TextXAlignment.Center
+	l.TextTruncate = Enum.TextTruncate.None
+	l.Size = UDim2.fromOffset(size, size)
+	l.Text = sign
+	return l
+end
+
 -- One clean row (issue 2883), shared with the Top Supporters board (issue 2885): a cream pill (pale sky with a sky
 -- ring when it is the player's own), the round rank badge, the round face and the name; the score and its unit
 -- picture on the right when given. Row `i` of `list`, C_ROW px apart.
@@ -620,6 +632,11 @@ function BoardScreen.cleanRow(list: Instance, i: number, row: CleanRow): Frame
 		local unit = picture("Unit", pill, row.unit, 18, 0, unitTop)
 		unit.AnchorPoint = Vector2.new(1, 0)
 		unit.Position = UDim2.new(1, -8, 0, unitTop)
+	elseif row.sign then
+		local sign = BoardScreen.sign(pill, row.sign, 18)
+		sign.TextColor3 = CLEAN.ink
+		sign.AnchorPoint = Vector2.new(1, 0.5)
+		sign.Position = UDim2.new(1, -8, 0.5, 0)
 	end
 	return pill
 end

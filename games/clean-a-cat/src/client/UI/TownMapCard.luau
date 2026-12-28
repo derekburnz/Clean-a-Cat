@@ -10,7 +10,7 @@
 --   TownMapCard.setNew(station, on)       a small red dot on that station's pin (only for something new)
 --   TownMapCard.setHome(shown)            the Home button at the bottom middle, while the player is away (with
 --                                         homeFar, issue 3767: a pill with the house and the word "Spa", and with
---                                         teleportSpa, issue 4005, "Teleport Spa")
+--                                         teleportSpa, issue 4005, "Teleport Spa"); never with homeGone (issue 4763)
 --   TownMapCard.setCard(min, max)         where one of Suds's cards stands on screen, nil when gone: with spaClearCard
 --                                         (issue 4110) the Home button steps away while the card is on its place
 --   TownMapCard.setCovered(on)            a window or the big reward popup is up: with teleportSpa the Home button
@@ -548,7 +548,8 @@ local function redrawHome()
 		homeShown,
 		carrying,
 		homeCovered,
-		LiveFlags.isOn(TownMapRules.TELEPORT_FLAG)
+		LiveFlags.isOn(TownMapRules.TELEPORT_FLAG),
+		LiveFlags.isOn(TownMapRules.GONE_FLAG) -- (issue 4763) the button is taken away
 	)
 	local pill = LiveFlags.isOn(TownMapRules.FAR_FLAG)
 	shownNow = shownNow and not underCard(pill) -- (spaClearCard, issue 4110) never on one of Suds's cards
@@ -813,6 +814,9 @@ function TownMapCard.build(root: Instance, playerGui: Instance): Frame
 		:Connect(redrawHome)
 	ReplicatedStorage
 		:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. TownMapRules.CARD_FLAG)
+		:Connect(redrawHome)
+	ReplicatedStorage
+		:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. TownMapRules.GONE_FLAG)
 		:Connect(redrawHome)
 
 	gui.Parent = playerGui
