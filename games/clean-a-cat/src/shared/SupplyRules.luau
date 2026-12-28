@@ -95,6 +95,16 @@ for _, info in BIG do
 end
 table.freeze(BIG)
 
+-- What a Catnip Bubble Bomb says as it is used up, or nil for nothing (switch bombQuiet, issue 4691: Derek asked twice
+-- for this pop-up to go).
+SupplyRules.QUIET_FLAG = "bombQuiet"
+function SupplyRules.bombWords(isOn: (string) -> boolean): string?
+	if isOn(SupplyRules.QUIET_FLAG) then
+		return nil
+	end
+	return `{INFO.CatnipBomb.name}! A rare cat is on the way`
+end
+
 -- The item's facts as the switch makes them, or nil for a name that is no item.
 function SupplyRules.info(item: string, big: boolean?): Info?
 	return if big then BIG[item] else INFO[item]

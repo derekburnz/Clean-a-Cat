@@ -56,6 +56,58 @@ return function()
 			expect(SpecialRules.dueAt(10, 0, false, always(0), true)).to.equal(240)
 		end)
 
+		it("with moreSpecials brings one 2 to 4 minutes after a join, then every 5 to 8", function()
+			local function due(value: number, met: boolean, often: number?): number
+				return SpecialRules.dueAt(1000, 1000, true, always(value), false, often, true, met) - 1000
+			end
+			expect(due(0, false)).to.equal(120)
+			expect(due(0.5, false)).to.equal(180)
+			expect(due(0.999999, false) < 240.01).to.equal(true)
+			expect(due(0, true)).to.equal(300)
+			expect(due(0.5, true)).to.equal(390)
+			expect(due(0.999999, true) < 480.01).to.equal(true)
+			-- never slower than the VIP Room's or a live event's pace was, and the scripted first one does not move
+			expect(due(1, true) <= SpecialRules.VIP_EVERY_MAX).to.equal(true)
+			expect(due(0, true, 2)).to.equal(150)
+			expect(SpecialRules.dueAt(10, 0, false, always(0), false, 1, true, false)).to.equal(240)
+		end)
+
+		it("gives many visits the number of visitors tuning.md says (issue 4703)", function()
+			local random = Random.new(4703)
+			local function next(): number
+				return random:NextNumber()
+			end
+			-- visitors met in a visit of `minutes`, each a minute at the spa, and the share of visits with none
+			local function visits(minutes: number, more: boolean): (number, number)
+				local met, none = 0, 0
+				for _ = 1, 4000 do
+					local now, here = 0, 0
+					while true do
+						now = SpecialRules.dueAt(now, 0, true, next, false, 1, more, here > 0)
+						if now > minutes * 60 then
+							break
+						end
+						here += 1
+						now += 60
+					end
+					met += here
+					none += if here == 0 then 1 else 0
+				end
+				return met / 4000, none / 4000
+			end
+			local function near(value: number, want: number): boolean
+				return math.abs(value - want) < 0.06
+			end
+			local before, noneBefore = visits(10, false)
+			local after, noneAfter = visits(10, true)
+			expect(near(before, 0.29)).to.equal(true)
+			expect(near(noneBefore, 0.71)).to.equal(true)
+			expect(near(after, 1.33)).to.equal(true)
+			expect(noneAfter).to.equal(0)
+			expect(near((visits(30, false)), 2.02)).to.equal(true)
+			expect(near((visits(30, true)), 4.05)).to.equal(true)
+		end)
+
 		it("brings one soon while the goal asks for a visitor (specialGoal, issue 1940)", function()
 			local LiveFlags = require(game:GetService("ReplicatedStorage").Shared.LiveFlags)
 			local GuideRules = require(game:GetService("ReplicatedStorage").Shared.GuideRules)

@@ -10,6 +10,20 @@ return function()
 		return { coins = coins, supplies = held, supplyReady = ready or "" }
 	end
 
+	describe("SupplyRules bombWords", function()
+		it("says nothing with bombQuiet on (issue 4691)", function()
+			local function only(key: string): (string) -> boolean
+				return function(flag: string): boolean
+					return flag == key
+				end
+			end
+			expect(SupplyRules.bombWords(only("bombQuiet"))).to.equal(nil)
+			expect(SupplyRules.bombWords(only("spaSupplies"))).to.equal(
+				"Catnip Bubble Bomb! A rare cat is on the way"
+			)
+		end)
+	end)
+
 	describe("SupplyRules packs", function()
 		it("sells three packs for coins and never the Silk Ribbon", function()
 			local save = saveWith(1000)
