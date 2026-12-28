@@ -1,0 +1,1 @@
+- `crateHeldFirst` (issue 4698): the crates a player holds come first in the Crates window, which always opens at its first slots. Needs `crateShelf`; the side arrows are `shelfPages`. Client only, no save, price or odds change. May go live with the live push that carries it.
