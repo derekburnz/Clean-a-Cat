@@ -708,7 +708,7 @@ local function drawHead(p: Parts, high: number, title: number)
 	local note = shown:FindFirstChild("Note") :: TextLabel
 	note.Text = if ready == nil and taken >= CheckinRules.DAYS
 		then CheckinViewRules.note(ready, taken)
-		else PlainWordsRules.now(CheckinViewRules.LEAD)
+		else CheckinViewRules.CARDS_LEAD
 	Kit.shrinkToFit(note, 19)
 end
 

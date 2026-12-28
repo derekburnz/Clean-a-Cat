@@ -300,6 +300,8 @@ end
 CheckinViewRules.CARDS_FLAG = CheckinRules.CARDS_FLAG
 CheckinViewRules.CARDS_TOP = 4 -- cards in the top row
 CheckinViewRules.CARDS_TITLE = "Daily Rewards"
+-- beside the title: LEAD in one short line, as LEAD itself is cut there while plainWords is off
+CheckinViewRules.CARDS_LEAD = "A gift each day you play. Miss a day? You lose nothing."
 
 -- (dailyCards) A gift's whole name, as the wide cards have the room for it.
 function CheckinViewRules.fullName(reward: CheckinRules.Reward, week: number?): string
