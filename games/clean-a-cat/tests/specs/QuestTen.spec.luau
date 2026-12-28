@@ -263,7 +263,7 @@ return function()
 
 	describe("a save from an old list (questTen)", function()
 		it("lands where the spec's table says", function()
-			local want = {
+			local want: { [string]: number } = {
 				wash1 = 1,
 				hireJo = 2,
 				playGift = 3,
