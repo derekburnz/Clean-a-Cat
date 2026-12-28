@@ -1,0 +1,1 @@
+- `faceFront` (issue 4695): the cat in the tub faces the camera at the start of every wash step and for the photo, also when the cat before him was given up while turned. Client only, nothing sent or saved. May go live once dev has it on and the Studio look on issue 4695 passed.
