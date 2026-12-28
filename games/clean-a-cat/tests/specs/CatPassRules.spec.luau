@@ -32,6 +32,8 @@ return function()
 			expect(CatPassRules.seasonAt(SEASON.endsAt - 1)).to.equal(SEASON)
 			local after = CatPassRules.seasonAt(SEASON.endsAt)
 			expect(after == nil or after.number == 2).to.equal(true)
+			local last = CatPassRules.SEASONS[#CatPassRules.SEASONS]
+			expect(CatPassRules.seasonAt(last.endsAt)).to.equal(nil)
 		end)
 
 		it("says how long until a season starts or ends", function()
@@ -55,6 +57,43 @@ return function()
 				expect(products[season.product]).to.equal(nil)
 				products[season.product] = true
 			end
+		end)
+
+		-- (issue 4769) an owner of a look who got it again would get nothing for that level
+		it("gives every look and pet in one season only", function()
+			local seen: { [string]: number } = {}
+			for _, season in CatPassRules.SEASONS do
+				for _, track in { CatPassRules.FREE, CatPassRules.PAID } do
+					for _, reward in CatPassRules.rewards(season, track, false, false) do
+						local item = reward.item
+						if item and (CatPassRules.KEPT[reward.kind] or reward.kind == "pet") then
+							expect(seen[item] == nil or seen[item] == season.number).to.equal(true)
+							seen[item] = season.number
+							expect(CatPassRules.seasonOf(item)).to.equal(season)
+						end
+					end
+				end
+			end
+			expect(CatPassRules.seasonOf("SantaHat")).to.equal(nil)
+		end)
+
+		it("lists a season's looks only while that season runs, and any other always", function()
+			for _, season in CatPassRules.SEASONS do
+				for _, item in { season.free[1].item, season.paid[5].item, season.pet } do
+					expect(CatPassRules.listed(item, season.startsAt - 1)).to.equal(
+						season.number == 1
+					)
+					expect(CatPassRules.listed(item, season.startsAt)).to.equal(true)
+					expect(CatPassRules.listed(item, season.endsAt - 1)).to.equal(true)
+					expect(CatPassRules.listed(item, season.endsAt)).to.equal(false)
+				end
+			end
+			expect(CatPassRules.listed("SantaHat", 0)).to.equal(true)
+		end)
+
+		it("reads the seasons on the server's clock", function()
+			expect(math.abs(CatPassRules.now() - os.time()) < 86400).to.equal(true)
+			expect(CatPassRules.now() % 1).to.equal(0)
 		end)
 	end)
 
@@ -277,6 +316,124 @@ return function()
 		end)
 	end)
 
+	-- (issue 4769) season 2, Starry Nights: its own looks on season 1's levels
+	describe("CatPassRules season 2", function()
+		local TWO = CatPassRules.SEASONS[2]
+		local ONE_ENDS = SEASON.endsAt
+
+		it("starts the second season 1 ends, Jan 6 at 7 PM Eastern, for four weeks", function()
+			expect(TWO.startsAt).to.equal(ONE_ENDS)
+			local at = os.date("!*t", TWO.startsAt) :: any
+			expect(`{at.year}-{at.month}-{at.day} {at.hour}:{at.min}`).to.equal("2027-1-7 0:0")
+			expect(TWO.endsAt - TWO.startsAt).to.equal(28 * 86400)
+		end)
+
+		it("gives each look on its level, and the same kinds of things as season 1", function()
+			local free = CatPassRules.rewards(TWO, CatPassRules.FREE, false, false)
+			expect(free[6].item).to.equal("MoonCollar")
+			expect(free[10].item).to.equal("Moonbeam")
+			expect(free[18].item).to.equal("NightCap")
+			expect(free[29].item).to.equal("ShootingStar")
+			expect(free[30].item).to.equal("Snooze")
+			local early = CatPassRules.rewards(TWO, CatPassRules.PAID, true, false)
+			expect(early[1].item).to.equal("RainbowCloud")
+			expect(early[1].kind).to.equal("back")
+			expect(early[1].icon).to.equal("OutfitRainbowCloud")
+			expect(early[4].item).to.equal("Rainbow")
+			expect(early[8].item).to.equal("StarShades")
+			expect(early[8].kind).to.equal("face")
+			expect(early[15].item).to.equal("StarryNight")
+			expect(early[15].icon).to.equal("ThemeStarryNight")
+			expect(early[20].item).to.equal("StargazerHat")
+			expect(early[30].item).to.equal("Snooze")
+			expect((early[30].also :: CatPassRules.Reward).item).to.equal("GoldSnooze")
+			for _, order in { false, true } do
+				for _, track in { CatPassRules.FREE, CatPassRules.PAID } do
+					local was = CatPassRules.rewards(SEASON, track, order, false)
+					local now = CatPassRules.rewards(TWO, track, order, false)
+					for level = 1, CatPassRules.LEVELS do
+						-- everything but the looks and the pet is as it was
+						if CatPassRules.KEPT[was[level].kind] then
+							expect(CatPassRules.KEPT[now[level].kind]).to.equal(true)
+						else
+							expect(now[level].kind).to.equal(was[level].kind)
+							expect(now[level].coins).to.equal(was[level].coins)
+							expect(now[level].count).to.equal(was[level].count)
+						end
+					end
+				end
+			end
+		end)
+
+		it("never has a Winter Bells reward, whatever the event says", function()
+			for _, track in { CatPassRules.FREE, CatPassRules.PAID } do
+				expect(CatPassRules.rewards(TWO, track, true, true)).to.equal(
+					CatPassRules.rewards(TWO, track, true, false)
+				)
+			end
+		end)
+
+		it(
+			"moves a save on: last season's rewards once, then level 0 with no paid track",
+			function()
+				local pass = fresh()
+				pass.points = 550
+				pass.owned = true
+				pass.free["1"] = true
+				pass.paid["1"] = true
+				pass.items["outfit:BowTie"] = true
+				pass.wear.outfit = "BowTie"
+				local owed = CatPassRules.roll(pass, ONE_ENDS)
+				expect(#owed).to.equal(8) -- free 2 to 5 and paid 2 to 5
+				for _, reward in owed do
+					local item = reward.item
+					if item and CatPassRules.KEPT[reward.kind] then
+						expect(CatPassRules.seasonOf(item)).to.equal(SEASON)
+					end
+				end
+				expect(#CatPassRules.roll(pass, ONE_ENDS)).to.equal(0)
+				expect(#CatPassRules.roll(CatPassRules.clean(pass), ONE_ENDS + 60)).to.equal(0)
+				expect(pass.season).to.equal(2)
+				expect(CatPassRules.level(pass.points)).to.equal(0)
+				expect(pass.owned).to.equal(false)
+				expect(#CatPassRules.waiting(pass)).to.equal(0)
+				expect(pass.items["outfit:BowTie"]).to.equal(true)
+				expect(pass.wear.outfit).to.equal("BowTie")
+				-- the paid track is bought and claimed as season 2's
+				pass.points = 100
+				local bought = CatPassRules.buy(pass, TWO) :: { CatPassRules.Reward }
+				expect(bought[1]).to.equal(CatPassRules.rewards(TWO, CatPassRules.PAID)[1])
+			end
+		)
+
+		it(
+			"gives season 2's paid track for a season 1 receipt that comes after the change",
+			function()
+				local pass = fresh()
+				CatPassRules.roll(pass, ONE_ENDS + 5)
+				pass.points = 100
+				local rewards, how = CatPassRules.honour(pass, SEASON, ONE_ENDS + 30)
+				expect(how).to.equal("now")
+				expect(#rewards).to.equal(1)
+				expect(rewards[1]).to.equal(CatPassRules.rewards(TWO, CatPassRules.PAID)[1])
+				expect(pass.owned).to.equal(true)
+				expect(pass.credit).to.equal(false)
+				-- and the season's pass is not sold again to a save that has it
+				local _, again = CatPassRules.honour(pass, TWO, ONE_ENDS + 60)
+				expect(again).to.equal("credit")
+			end
+		)
+
+		it("sells nothing before the product is made", function()
+			local Products = require(game:GetService("ReplicatedStorage").Shared.Products)
+			local SaleRules = require(game:GetService("ReplicatedStorage").Shared.SaleRules)
+			for _, season in CatPassRules.SEASONS do
+				expect(Products.NONE[season.product]).to.equal(0)
+				expect(SaleRules.REGULAR_PRODUCTS[season.product]).to.equal(199)
+			end
+		end)
+	end)
+
 	describe("CatPassRules points", function()
 		it("gives the spec's points inside each day's limit", function()
 			local pass = fresh()
@@ -483,6 +640,9 @@ return function()
 			endsAt = 2,
 			pet = SEASON.pet,
 			product = "CatPass99",
+			free = SEASON.free,
+			paid = SEASON.paid,
+			event = false,
 		}
 
 		it("buys for its own season as before", function()
@@ -519,16 +679,18 @@ return function()
 		it(
 			"keeps a credit when no season can take it, and the next season owns its paid track",
 			function()
-				-- the save rolled out of the season before the receipt came, and no season runs
+				-- the save rolled out of the last season before the receipt came, and no season runs
 				local pass = fresh()
-				CatPassRules.roll(pass, AFTER)
+				local last = CatPassRules.SEASONS[#CatPassRules.SEASONS]
+				local REST = last.endsAt + 30
+				CatPassRules.roll(pass, REST)
 				expect(pass.season).to.equal(0)
-				local rewards, how = CatPassRules.honour(pass, SEASON, AFTER)
+				local rewards, how = CatPassRules.honour(pass, last, REST)
 				expect(how).to.equal("credit")
 				expect(#rewards).to.equal(0)
 				expect(pass.credit).to.equal(true)
 				-- it waits between seasons, and survives the save
-				expect(#CatPassRules.roll(pass, AFTER + 60)).to.equal(0)
+				expect(#CatPassRules.roll(pass, REST + 60)).to.equal(0)
 				local saved = CatPassRules.clean(pass)
 				expect(saved.credit).to.equal(true)
 				expect(saved.owned).to.equal(false)

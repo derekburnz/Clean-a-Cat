@@ -51,7 +51,7 @@ local function paidOn(season: CatPassRules.Season): boolean
 	return on()
 		and LiveFlags.isOn(CatPassRules.PAID_FLAG)
 		and PurchaseService.priced(season.product)
-		and CatPassRules.sells(season, os.time()) -- not in a season's last minutes (issue 1968)
+		and CatPassRules.sells(season, CatPassRules.now()) -- not in a season's last minutes (issue 1968)
 end
 
 -- (switch passChristmas, issue 2207) The reward a Christmas Pass level really gives now: a Winter Bells item already
@@ -157,9 +157,9 @@ local function give(
 		end
 	elseif kind == "pet" and reward.item then
 		PetService.givePet(player, reward.item, reward.star or 1)
-	elseif kind == "outfit" or kind == "theme" or kind == "frame" then
+	elseif CatPassRules.KEPT[kind] then
 		pass.items[CatPassRules.itemKey(reward)] = true
-		-- (switch passWear) a first outfit or theme goes on by itself, and the window's lists are sent again
+		-- (switch passWear) a first outfit, accessory or theme goes on by itself, and the window's lists are sent again
 		PassWearService.given(player, pass, reward)
 	end
 	if coins > 0 then
@@ -204,7 +204,7 @@ local function show(player: Player, pass: CatPassRules.Pass?, season: CatPassRul
 	NetService.fire(
 		player,
 		CatPassRules.STATE_REMOTE,
-		CatPassRules.state(pass, season, os.time(), paidOn(season))
+		CatPassRules.state(pass, season, CatPassRules.now(), paidOn(season))
 	)
 end
 
@@ -220,13 +220,13 @@ local function current(
 	local pass = CatPassRules.clean((save :: any).catPass)
 	local data = save :: any
 	data.catPass = pass
-	local owed = CatPassRules.roll(pass, os.time())
+	local owed = CatPassRules.roll(pass, CatPassRules.now())
 	if #owed > 0 then
 		giveAll(player, save, pass, owed, "catpass_season_end")
 		NetService.notice(player, `CatPass: {#owed} rewards from last season are yours!`)
 		Telemetry.event(player, "catpass_season_end", #owed)
 	end
-	local season = CatPassRules.seasonAt(os.time())
+	local season = CatPassRules.seasonAt(CatPassRules.now())
 	if season == nil or pass.season ~= season.number then
 		return nil, nil
 	end
@@ -385,7 +385,7 @@ local function grantPaid(season: CatPassRules.Season): PurchaseService.Grant
 		local pass = CatPassRules.clean((save :: any).catPass)
 		local data = save :: any
 		data.catPass = pass
-		local now = os.time()
+		local now = CatPassRules.now()
 		-- before the roll, so a save still in the receipt's season keeps the points it earned there
 		local rewards, how = CatPassRules.honour(pass, season, now)
 		if #rewards > 0 then
