@@ -41,6 +41,7 @@ local CatPassRules = require(Shared:WaitForChild("CatPassRules"))
 local CatalogueRules = require(Shared:WaitForChild("CatalogueRules"))
 local ChristmasRules = require(Shared:WaitForChild("ChristmasRules"))
 local CollectionRules = require(Shared:WaitForChild("CollectionRules"))
+local CosmeticCrateRules = require(Shared:WaitForChild("CosmeticCrateRules"))
 local CounterLookRules = require(Shared:WaitForChild("CounterLookRules"))
 local Guard = require(Shared:WaitForChild("Guard"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
@@ -49,6 +50,7 @@ local PassWearRules = require(Shared:WaitForChild("PassWearRules"))
 local PatternLookRules = require(Shared:WaitForChild("PatternLookRules"))
 local RoofLookRules = require(Shared:WaitForChild("RoofLookRules"))
 local SaveSchema = require(Shared:WaitForChild("SaveSchema"))
+local Signal = require(Shared:WaitForChild("Signal"))
 local SolidWallRules = require(Shared:WaitForChild("SolidWallRules"))
 local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
 local ThemeInsideRules = require(Shared:WaitForChild("ThemeInsideRules"))
@@ -69,6 +71,9 @@ local SpaOutside = require(script.Parent.Parent.Util.SpaOutside)
 local SpaPlain = require(script.Parent.Parent.Util.SpaPlain)
 
 local PassWearService = {}
+
+-- (cosmeticCrates) a look went into a player's save (gotten): CosmeticCrateService shows the chances left
+PassWearService.got = Signal.new() :: Signal.Signal<Player>
 
 local FLOOR_FLAG = "themeFloor"
 
@@ -414,15 +419,22 @@ end
 -- on. Its wear is `pass`'s own, so a pick on the view lands in `pass`.
 -- (collectionBonus, issue 2191) With that switch on they stay wearable after the event too: an owned look is kept.
 -- (adventStar, issue 2225) With that switch on, the advent star once door 24 is in the save.
+-- (cosmeticCrates, issue 4743) With that switch on both show whatever the two others say, and a star from a crate too.
 local function viewOf(save: SaveSchema.Save?, pass: CatPassRules.Pass): CatPassRules.Pass
 	if save == nil then
 		return pass
 	end
 	local view = pass
-	if LiveFlags.isOn(ChristmasRules.FLAG) or LiveFlags.isOn(CollectionRules.FLAG) then
+	local crates = CosmeticCrateRules.on()
+	if LiveFlags.isOn(ChristmasRules.FLAG) or LiveFlags.isOn(CollectionRules.FLAG) or crates then
 		view = PassWearRules.withOwned(view, ChristmasRules.cleanOwned((save :: any).bellsItems))
 	end
-	if LiveFlags.isOn(PassWearRules.KEPT_FLAG) then
+	if crates then
+		local data = save :: any
+		if CosmeticCrateRules.ownsStar(data.bellsItems, data.adventOpened) then
+			view = PassWearRules.withKept(view, { AdventRules.STAR })
+		end
+	elseif LiveFlags.isOn(PassWearRules.KEPT_FLAG) then
 		view = PassWearRules.withKept(
 			view,
 			PassWearRules.kept(AdventRules.clean((save :: any).adventOpened))
@@ -478,6 +490,7 @@ end
 -- (wallpaperOn, issue 3994) BuildService calls it for a built wall look whose build just finished (`source` "build").
 function PassWearService.gotten(player: Player, kind: string, id: string, source: string?)
 	showCollection(player)
+	PassWearService.got:Fire(player)
 	if not on() or table.find(PassWearRules.KINDS, kind) == nil then
 		return
 	end
@@ -576,6 +589,7 @@ function PassWearService.Start()
 			CatPassRules.FLAG,
 			ChristmasRules.FLAG,
 			CollectionRules.FLAG,
+			CosmeticCrateRules.FLAG,
 			PassWearRules.KEPT_FLAG,
 			PassWearRules.BUILT_FLAG,
 			ThemeOutsideRules.FLAG,

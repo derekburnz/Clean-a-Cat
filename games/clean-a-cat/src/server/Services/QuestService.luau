@@ -10,6 +10,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local CosmeticCrateRules = require(Shared:WaitForChild("CosmeticCrateRules"))
 local CrateRules = require(Shared:WaitForChild("CrateRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local QuestCardViewRules = require(Shared:WaitForChild("QuestCardViewRules"))
@@ -157,6 +158,21 @@ local function onWashed(player: Player, facts: QuestRules.Facts)
 	end
 	if crate then
 		supply("weeklyAll")
+	end
+	-- (switch cosmeticCrates, issue 4743) one for the day's third quest, two for the whole week's
+	local looks = 0
+	if QuestRules.dailyCrate(save.quests, done, CosmeticCrateRules.DAILY_AT) then
+		looks += CosmeticCrateRules.DAILY
+	end
+	if crate then
+		looks += CosmeticCrateRules.WEEKLY
+	end
+	if looks > 0 then
+		local CosmeticCrateService =
+			require(script.Parent:WaitForChild("CosmeticCrateService")) :: any
+		if CosmeticCrateService.give(player, looks, "quest") then
+			table.insert(supplies, CosmeticCrateRules.plusText(looks))
+		end
 	end
 	if #supplies > 0 then
 		local line = table.concat(supplies, ", ")

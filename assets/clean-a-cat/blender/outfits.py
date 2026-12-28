@@ -64,7 +64,7 @@ PREFIX = "CleanACat_Outfit_"
 BUDGET = 1500
 NECK_R = 0.34                  # the collar's radius: a pet's neck at PetScale
 GOLD, GOLD_LIGHT, NEON_SKY = "gold_mid", "gold_light", "eye_sky"
-STAR_GOLD, STAR_LIGHT = palette.GOLD_PLAIN, palette.GOLD_PLAIN_LIGHT   # season 2's golds: lit in the game (LIT_GOLD)
+STAR_GOLD, STAR_LIGHT = palette.GOLD_PLAIN, palette.GOLD_PLAIN_LIGHT   # season 2's golds: lit in the game (SEASON_GOLD)
 
 
 def _rz(deg):
@@ -673,7 +673,7 @@ def outfit_rbx_extras(name):
             attributes["Pack"] = PACKS[name]
         if name in SEASONS:                            # won in a later Cat Pass season (#4803)
             attributes["Season"] = SEASONS[name]
-            rbx_export.SWATCH_LOOKS[PREFIX + name] = palette.LIT_GOLD
+            rbx_export.SWATCH_LOOKS[PREFIX + name] = palette.SEASON_GOLD
         return {"attachments": [(PREFIX + name, "OutfitSlot", Matrix.Identity(4))], "attributes": attributes}
     return make
 

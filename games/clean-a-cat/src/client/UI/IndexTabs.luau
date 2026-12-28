@@ -53,6 +53,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CatRules = require(Shared:WaitForChild("CatRules"))
 local ChristmasRules = require(Shared:WaitForChild("ChristmasRules"))
 local ClaimAllRules = require(Shared:WaitForChild("ClaimAllRules"))
+local CosmeticCrateRules = require(Shared:WaitForChild("CosmeticCrateRules"))
 local CrateRules = require(Shared:WaitForChild("CrateRules"))
 local CrateViewRules = require(Shared:WaitForChild("CrateViewRules"))
 local EventGachaRules = require(Shared:WaitForChild("EventGachaRules"))
@@ -562,8 +563,9 @@ local function looks(): { IndexTabRules.Cosmetic }
 					then `Bells{id}`
 					elseif kind == "theme" then `Theme{id}`
 					else `Outfit{id}`,
-				where = if christmas and shop
-					then `The Winter Bells shop, {shop.price} bells`
+				where = if CosmeticCrateRules.on() and CosmeticCrateRules.lookOf(id)
+					then "Cosmetic Crates, from quests and gifts" -- (cosmeticCrates, issue 4743)
+					elseif christmas and shop then `The Winter Bells shop, {shop.price} bells`
 					elseif packName then `The Shop: the {packName}` -- (looksPacks, issue 2361)
 					else "The CatPass: reach its level",
 				event = christmas,
