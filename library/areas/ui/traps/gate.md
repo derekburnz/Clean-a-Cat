@@ -38,3 +38,6 @@ Read when you add or change a gate scene, or when a gate finding does not match 
 - With no goal card (`setGuide`) the scene passed while the live game had the card under the Teleport Spa button. Set the guide as `uigate-scenes/SpaClearCard.luau` does.
 - **A check that looks for words on the screen reads over line breaks** (issue 4757). `popSteady` sets a notice's and a pop-up's line breaks in `Text`, so "Quest done" can be "Quest\ndone" at the largest text. Search `string.gsub(item.Text, "%s+", " ")`; a search for words that must not show would miss them quietly.
 - **A "built N pieces" scene counts the whole screen** (issue 4876). `UIShim.made` counts every piece the game makes, not only the window's. When such a scene fails in the full check and passes alone, run it after the scenes before it in its part (`node uigate.mjs --names --plan`) and record what is made: MarketKeep went red over the HUD's 2x coins price, and the waste was real.
+
+**A scene that writes a property and checks what the game made of it waits a frame first** (issue 4890)
+- The game may gather one step's writes and draw once, as `inkSteady` does for button outlines. Call `UIShim.advance(0.02)` after the write, then look. Copy `SettingsFeedbackResetInkHide` in `uigate-scenes.luau`.
