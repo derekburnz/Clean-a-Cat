@@ -1467,6 +1467,10 @@ local function redraw()
 		return
 	end
 	local as = shownAs()
+	if as == nil and p.layer.Visible and p.backdrop.Visible then
+		-- (giftsNoFlash, issue 4741) a window opened over the card: its own dark sheet takes this one's place at once
+		require(script.Parent:WaitForChild("WindowDim")).gone()
+	end
 	p.layer.Visible = as ~= nil
 	if recap == nil or as == nil then
 		midRef, wideNow = nil, false
