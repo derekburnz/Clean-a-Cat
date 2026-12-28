@@ -59,10 +59,11 @@ local function build(slot: number, asset: string, spot: CFrame): boolean
 	if source == nil then
 		return false -- not here yet: the next look tries again
 	end
-	local model = source:Clone()
+	local model = source:Clone() :: Model
 	model.Name = GuestTubRules.NAME
-	for _, part in model:GetDescendants() do
-		if part:IsA("BasePart") then
+	for _, item in model:GetDescendants() do
+		if item:IsA("BasePart") then
+			local part = item :: BasePart
 			part.Anchored = true
 			part.CanQuery = false
 			part.CanTouch = false

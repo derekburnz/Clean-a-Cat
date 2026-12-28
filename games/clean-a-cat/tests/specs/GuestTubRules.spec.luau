@@ -1,9 +1,11 @@
 --!strict
-return function()
-	local Shared = game:GetService("ReplicatedStorage").Shared
-	local GuestTubRules = require(Shared.GuestTubRules)
-	local TubLookRules = require(Shared.TubLookRules)
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local GuestTubRules = require(Shared:WaitForChild("GuestTubRules"))
+local TubLookRules = require(Shared:WaitForChild("TubLookRules"))
+
+return function()
 	local function all(_name: string): boolean
 		return true
 	end
