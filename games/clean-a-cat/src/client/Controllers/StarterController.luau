@@ -9,9 +9,11 @@
 -- visit and once on the next two, never after the window has been opened (Effects/Attention). The window never opens
 -- by itself. The first time it is opened, RequestStarterOpened tells the server; Get pack sends RequestStarter, and the
 -- server opens Roblox's own purchase prompt, which is the player's real confirm. When the offer ends, the window
--- closes and the button goes.
+-- closes and the button goes. Every "now" here is the server's clock: a device's own can be minutes off, which the 20
+-- minutes (switch starterTwenty, issue 4746) would show as a wrong time or no pack at all.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local BuilderGoneRules = require(Shared:WaitForChild("BuilderGoneRules"))
@@ -31,7 +33,7 @@ local StarterController = {}
 local WINDOW = StarterViewRules.WINDOW
 local CARD_FLAG = "starterCard" -- HUD/StarterAd.CARD_FLAG
 local NOTE_SECONDS = 1 -- read each second so the chip turns with the window's line (issue 636); the words only
--- change once a minute, so nothing visibly ticks
+-- change once a minute, so nothing visibly ticks, but for starterTwenty's "19:35"
 local CHECK_SECONDS = 1
 
 local player = Players.LocalPlayer
@@ -48,7 +50,7 @@ end
 
 local function endsAt(): number?
 	local raw = player:GetAttribute(StarterRules.ENDS_ATTRIBUTE)
-	if type(raw) ~= "number" or raw <= os.time() then
+	if type(raw) ~= "number" or raw <= Workspace:GetServerTimeNow() then
 		return nil
 	end
 	return raw
@@ -78,8 +80,9 @@ local function setNote(force: boolean)
 	local ends = endsAt()
 	local text: string? = if on() and ends
 		then StarterViewRules.hudNote(
-			StarterViewRules.left(ends, os.time()),
-			LiveFlags.isOn(StarterViewRules.NO_CLOCK_FLAG)
+			StarterViewRules.left(ends, Workspace:GetServerTimeNow()),
+			LiveFlags.isOn(StarterViewRules.NO_CLOCK_FLAG),
+			LiveFlags.isOn(StarterRules.TWENTY_FLAG)
 		)
 		else nil
 	if text ~= lastNote then
@@ -182,6 +185,7 @@ function StarterController.Start()
 			StarterRules.TRIPLE_FLAG, -- starterTriple: 3x Coins in the pack, the plain worth line
 			BuilderGoneRules.FLAG, -- builderGone: the Extra Worker in the pack
 			BuilderGoneRules.NEEDS,
+			StarterRules.TWENTY_FLAG, -- starterTwenty: the time left with its seconds
 		}
 	do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
