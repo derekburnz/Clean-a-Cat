@@ -1,6 +1,6 @@
 --!nocheck
 -- RewardsOne (switch rewardsOne, issue 3529; Derek 2026-12-17: "the quests should be in the time reward slot and the
--- swap its spots but merge playgifts/dailygifts/advent calendar into one and use red exclamation marks to show
+-- swap its spots but merge playgifts/dailygifts ... into one and use red exclamation marks to show
 -- rewards ready"): the round row with the Rewards present where Quests stood, Quests in the left quick menu where
 -- Claim stood, no Claim button, and the Rewards window's tabs. Each scene fails when Quests still stands in the round
 -- row, when Claim still has a button, or when a ready play gift does not light the Rewards button's red "!".

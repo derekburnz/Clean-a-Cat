@@ -539,6 +539,8 @@ end
 -- never brushes), `swipe` the strokes the brush swipe under way has counted, `lift` is set while a swipe's end is
 -- counted; `anchor` is where the cat stood when the claw close-up was taken, `last` where at the last look, and
 -- `shotAt` the os.clock() of that shot.
+-- (switch brushHold, issue 4728) `clawPress` is the press held since the claw step, `brushOpen` whether the brush step
+-- took input at the last look (ScrubController.brushOpens).
 function ScrubController.finalOn()
 	local Final = require(Shared:WaitForChild("WashFinalRules"))
 	return Final, LiveFlags.isOn(Final.FLAG)
@@ -552,6 +554,8 @@ ScrubController.final = {
 	anchor = nil :: CFrame?,
 	last = nil :: CFrame?,
 	shotAt = -math.huge,
+	clawPress = nil :: InputObject?,
+	brushOpen = false,
 }
 
 -- (washTrim) The claw step's held finger: a slide snips each long claw it passes (ScrubController.slide).
@@ -1556,6 +1560,7 @@ local function dropPress()
 		ScrubController.pointerMoved:Fire(nil, nil, nil)
 	end
 	activeInput = nil
+	ScrubController.final.clawPress = nil
 	ToolOnCat.hide()
 	local v = visit
 	if v then
@@ -4274,10 +4279,58 @@ local function onPointer(input: InputObject)
 	elseif brushStep then
 		local Final, finalOn = ScrubController.finalOn()
 		local final = ScrubController.final
-		if Final.brushes(finalOn, final.press, final.workPress) then
+		-- (switch brushHold, issue 4728) a press held over from the step before brushes too
+		local Hold = require(Shared:WaitForChild("BrushHoldRules"))
+		if
+			Hold.counts(
+				LiveFlags.isOn(Hold.FLAG),
+				Final.brushes(finalOn, final.press, final.workPress)
+			)
+		then
 			brushAt(v, cat, travel, result.Instance)
 		end
 	end
+end
+
+-- (switch brushHold, issue 4728; Derek: "when minigame switches to brush it makes you let go and re hold down left
+-- click") Each frame: as the brush step starts to take input, a press still held goes on as brushing. The press that
+-- cut the last claw is taken over, the brush is in the hand at once, and the stroke starts over, so only movement made
+-- from here on fills the bar. `mouse` is the last mouse movement: a held button's own input stays where it was pressed.
+function ScrubController.brushOpens(mouse: InputObject?)
+	local final = ScrubController.final
+	local Hold = require(Shared:WaitForChild("BrushHoldRules"))
+	if not LiveFlags.isOn(Hold.FLAG) then
+		final.brushOpen = false
+		return
+	end
+	local v = visit
+	local open = v ~= nil
+		and v.cat ~= nil
+		and not v.steppedOut
+		and v.shaking == nil
+		and LaterStepRules.canBrush(v.stage, v.step, #v.later, v.brushLast)
+		and ScrubController.picking(v) == nil
+	local opens = Hold.opens(final.brushOpen, open)
+	final.brushOpen = open
+	if not opens then
+		return
+	end
+	local claw = final.clawPress
+	if claw ~= nil and activeInput == nil then
+		final.clawPress = nil
+		activeInput = claw
+		holdCamera(claw.UserInputType == Enum.UserInputType.Touch)
+		holdControls(claw.UserInputType == Enum.UserInputType.Touch)
+	end
+	local active = activeInput
+	if active == nil then
+		return
+	end
+	local at = if active.UserInputType == Enum.UserInputType.MouseButton1 then mouse else active
+	if at ~= nil then
+		onPointer(at)
+	end
+	endStroke()
 end
 
 -- The bow `bowId` goes on the cat (a tap on its button, or with bowDrag a drop on the cat).
@@ -5454,6 +5507,7 @@ local function enable()
 			-- (stepsFinish, issue 3163) R2 snips in the claw step even when a tool in the hand also took the press
 			busy(v)
 			snipTap(v, v.cat :: Cat, input)
+			ScrubController.final.clawPress = input -- (brushHold)
 			return
 		end
 		if processed or activeInput ~= nil or not isPress(input) or not v then
@@ -5496,6 +5550,7 @@ local function enable()
 			-- (clawSnip) a tap snips at once: no hold, and anywhere on the screen counts (the nearest claw)
 			snipTap(v, v.cat :: Cat, input)
 			ScrubController.slideFrom(input) -- (washTrim) a slide on from this press snips the claws it passes
+			ScrubController.final.clawPress = input -- (brushHold) still held as the brush opens, it brushes
 			return
 		end
 		-- (scrubReach, issue 1606) in the close-up the camera is fixed, so a press beside the cat is no camera drag:
@@ -5549,6 +5604,9 @@ local function enable()
 	trove:Connect(UserInputService.InputEnded, function(input: InputObject)
 		if input == ScrubController.slideState.input then
 			ScrubController.slideState.input = nil -- (washTrim) the claw step's finger lifted
+		end
+		if input == ScrubController.final.clawPress then
+			ScrubController.final.clawPress = nil -- (brushHold)
 		end
 		if input == activeInput then
 			ScrubController.strokeEnded(visit) -- (washTrim, issue 3192) a brush swipe that ends counts
@@ -5641,6 +5699,7 @@ local function enable()
 		ScrubController.padTick(dt) -- (padWash) the gamepad's wash hand follows the left stick
 		ScrubController.clawFollow(visit) -- (stepsFinish) the claw close-up follows a cat that moved
 		ScrubController.clipKeep(visit) -- (clipStay, issue 3325) the clipper stays under the next claw
+		ScrubController.brushOpens(lastMouse) -- (brushHold, issue 4728) a held press goes on as brushing
 		ScrubController.cleanTurnTick(visit) -- (turnClean, issue 3788) he turns once the side in view is clean
 		-- (rinseSlow, issue 1313) a finger held still on him keeps the shower spraying there
 		local hold = rinseHold

@@ -13,23 +13,23 @@ return function()
 		it("lights the button when any shown tab has a reward ready", function()
 			expect(RewardsOneRules.lit({}, all)).to.equal(false)
 			expect(RewardsOneRules.lit({ PlayGifts = true }, all)).to.equal(true)
-			expect(RewardsOneRules.lit({ Advent = true }, all)).to.equal(true)
+			expect(RewardsOneRules.lit({ Gift = true }, all)).to.equal(true)
 			expect(RewardsOneRules.lit({ Quests = true }, all)).to.equal(false)
 		end)
 
 		it("ignores a tab that may not show", function()
-			local function noAdvent(window: string): boolean
-				return window ~= "Advent"
+			local function noGift(window: string): boolean
+				return window ~= "Gift"
 			end
-			expect(RewardsOneRules.lit({ Advent = true }, noAdvent)).to.equal(false)
-			expect(RewardsOneRules.pick({ Advent = true }, noAdvent)).to.equal("Checkin")
+			expect(RewardsOneRules.lit({ Gift = true }, noGift)).to.equal(false)
+			expect(RewardsOneRules.pick({ Gift = true }, noGift)).to.equal("Checkin")
 		end)
 
 		it("opens the first tab with a reward ready, else Daily", function()
 			expect(RewardsOneRules.pick({}, all)).to.equal("Checkin")
 			expect(RewardsOneRules.pick({ PlayGifts = true }, all)).to.equal("PlayGifts")
-			expect(RewardsOneRules.pick({ PlayGifts = true, Advent = true }, all)).to.equal(
-				"Advent"
+			expect(RewardsOneRules.pick({ Gift = true, PlayGifts = true }, all)).to.equal(
+				"PlayGifts"
 			)
 			expect(RewardsOneRules.pick({ PlayGifts = true, Checkin = true }, all)).to.equal(
 				"Checkin"
@@ -59,7 +59,7 @@ return function()
 			local function noPlay(window: string): boolean
 				return window ~= "PlayGifts"
 			end
-			expect(RewardsOneRules.pick({ Advent = true }, noPlay, "PlayGifts")).to.equal("Advent")
+			expect(RewardsOneRules.pick({ Gift = true }, noPlay, "PlayGifts")).to.equal("Gift")
 		end)
 
 		it("knows its tabs", function()

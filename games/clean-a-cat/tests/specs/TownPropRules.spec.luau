@@ -8,44 +8,13 @@ return function()
 		it("puts every station on the map behind a switch that starts off", function()
 			local onMap = 0
 			for _, prop in TownPropRules.PROPS do
-				if prop.offMap then
-					expect(table.find(TownMapRules.STATIONS, prop.station)).to.equal(nil)
-				else
-					expect(table.find(TownMapRules.STATIONS, prop.station)).to.be.ok()
-					onMap += 1
-				end
+				expect(table.find(TownMapRules.STATIONS, prop.station)).to.be.ok()
+				onMap += 1
 				expect(table.find(LiveFlags.KEYS, prop.flag)).to.be.ok()
 				expect(LiveFlags.OFF_BY_DEFAULT[prop.flag]).to.equal(true)
 			end
 			expect(onMap).to.equal(#TownMapRules.STATIONS)
 		end)
-
-		it(
-			"stands the advent board only with advent and christmasEvent on, with one box to bump into",
-			function()
-				local function adventOnly(key: string): boolean
-					return key == "advent"
-				end
-				local function both(key: string): boolean
-					return key == "advent" or key == "christmasEvent"
-				end
-				expect(#TownPropRules.wanted(true, adventOnly)).to.equal(0)
-				expect(#TownPropRules.wanted(false, both)).to.equal(0)
-				local some = TownPropRules.wanted(true, both)
-				expect(#some).to.equal(1)
-				expect(some[1].station).to.equal("Advent")
-				expect(some[1].asset).to.equal("CleanACat_Prop_AdventBoard")
-				expect(some[1].offMap).to.equal(true)
-				local block = some[1].block
-				expect(block).to.be.ok()
-				if block then
-					-- the board is 11.7 wide and 18 tall from the ground at its pivot; the box stands on the ground
-					expect(block.size.Y).to.equal(18)
-					expect(block.at.Y - block.size.Y / 2).to.equal(0)
-					expect(block.size.X <= 12).to.equal(true)
-				end
-			end
-		)
 
 		it(
 			"stands the feedback mailbox only with feedback on too, beside the Stall's spot until the model has its own",
@@ -168,7 +137,7 @@ return function()
 			end
 		)
 		it(
-			"spreads the mailbox and advent board, rings round each body, a name each (stationLayout, issue 2567)",
+			"spreads the mailbox, rings round each body, a name each (stationLayout, issue 2567)",
 			function()
 				expect(LiveFlags.OFF_BY_DEFAULT[TownPropRules.LAYOUT_FLAG]).to.equal(true)
 				-- a town like the model's: Stall due west, Board due east, the fountain at the middle
@@ -196,16 +165,13 @@ return function()
 						moved.radius
 					)
 				end
-				local feedback, advent = spread("Feedback"), spread("Advent")
-				-- 36 studs out, on spa 3's and spa 4's bearings, at the spots' height
+				local feedback = spread("Feedback")
+				-- 36 studs out, on spa 3's bearing, at the spots' height
 				local fx, fz = TownMapRules.ringPoint(TownMapRules.spaAngle(3), 36)
 				expect(flat(feedback, centre + Vector3.new(fx, 0, fz)) < 0.01).to.equal(true)
-				local ax, az = TownMapRules.ringPoint(TownMapRules.spaAngle(4), 36)
-				expect(flat(advent, centre + Vector3.new(ax, 0, az)) < 0.01).to.equal(true)
 				expect(math.abs(feedback.Y - centre.Y) < 1e-6).to.equal(true)
 				-- every station at least 25 studs from every other
 				spots.Feedback = feedback
-				spots.Advent = advent
 				local placed: { Vector3 } = {}
 				for _, prop in TownPropRules.PROPS do
 					local spot = spots[prop.station]
@@ -241,7 +207,7 @@ return function()
 			end
 		)
 		it(
-			"stands the mailbox and advent board beside the walks, clear of them and of their neighbours (standsAside, issue 3307)",
+			"stands the mailbox beside the walk, clear of it and of its neighbour (standsAside, issue 3307)",
 			function()
 				expect(LiveFlags.OFF_BY_DEFAULT[TownPropRules.ASIDE_FLAG]).to.equal(true)
 				local centre = Vector3.new(10, 2, -20)
@@ -270,7 +236,7 @@ return function()
 				local count = 0
 				for station, moved in TownPropRules.ASIDE do
 					count += 1
-					-- only the two stationLayout moved, each beside the station it was spread from
+					-- only the one stationLayout moved, beside the station it was spread from
 					expect(TownPropRules.SPREAD[station].from).to.equal(moved.from)
 					local body, other = bodyFor(station), bodyFor(moved.from)
 					local pivot = TownPropRules.spreadPoint(
@@ -299,7 +265,7 @@ return function()
 					local between = Vector3.new(middle.X - next.X, 0, middle.Z - next.Z).Magnitude
 					expect(between - body.size.X / 2 - other.size.X / 2 >= 4).to.equal(true)
 				end
-				expect(count).to.equal(2)
+				expect(count).to.equal(1)
 			end
 		)
 		it(
@@ -335,7 +301,6 @@ return function()
 				local assets: { [string]: string } = {
 					Feedback = "CleanACat_Prop_FeedbackMailbox",
 					EventBooth = "CleanACat_Prop_EventBooth",
-					Advent = "CleanACat_Prop_AdventBoard",
 					Stall = "CleanACat_Prop_TravelStall",
 					Board = "CleanACat_Prop_IdeasBoard",
 				}
@@ -367,7 +332,6 @@ return function()
 					-- the stand stays on the paving (radius under 58)
 					expect(at.Magnitude < 58).to.equal(true)
 				end
-				expect((rings.Advent - rings.EventBooth).Magnitude >= 2 * radius + 1).to.equal(true)
 				expect((rings.Feedback - rings.Stall).Magnitude >= 2 * radius + 1).to.equal(true)
 				expect((rings.Feedback - rings.Board).Magnitude >= 2 * radius + 1).to.equal(true)
 				expect(TownPropRules.FRONT_SPOTS.Stall).to.equal(nil) -- its buy is range checked from Spot_Stall
@@ -390,7 +354,6 @@ return function()
 				local assets: { [string]: string } = {
 					Feedback = "CleanACat_Prop_FeedbackMailbox",
 					EventBooth = "CleanACat_Prop_EventBooth",
-					Advent = "CleanACat_Prop_AdventBoard",
 					Stall = "CleanACat_Prop_TravelStall",
 					Codes = "CleanACat_Prop_CodeStall",
 					Gift = "CleanACat_Prop_FreePetStand",
@@ -438,10 +401,9 @@ return function()
 						end
 					end
 				end
-				expect(
-					(rings.Advent - rings.EventBooth).Magnitude
-						>= sizes.Advent + sizes.EventBooth + 1
-				).to.equal(true)
+				-- (issue 4713) the Event Booth stands in the middle of its gap, where the advent board shared it
+				expect(TownPropRules.BACK_SPOTS.EventBooth.turn).to.equal(0)
+				expect(TownPropRules.FRONT_SPOTS.EventBooth).to.equal(nil)
 				-- the Pet Stall's ring and its leave edge stay well inside the buy's 20 studs from Spot_Stall
 				expect((rings.Stall - spots.Stall).Magnitude + sizes.Stall + 2 <= 18).to.equal(true)
 				-- (freePetStand, issue 3600) only the new free pet stand steps back: the group stand keeps its spot and ring

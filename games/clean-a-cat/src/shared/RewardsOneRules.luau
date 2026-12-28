@@ -1,8 +1,8 @@
 --!strict
 -- RewardsOneRules (switch rewardsOne, issue 3529; Derek 2026-12-17: "the quests should be in the time reward slot and
--- the swap its spots but merge playgifts/dailygifts/advent calendar into one and use red exclamation marks to show
--- rewards ready"). With hudQuick on, the play gifts card, the daily check in and the advent calendar are tabs of one
--- Rewards window led by the daily check in (UI/init, UI/WindowTabs), opened from one round present in the top row at
+-- the swap its spots but merge playgifts/dailygifts ... into one and use red exclamation marks to show
+-- rewards ready"). With hudQuick on, the play gifts card and the free cat are tabs of one Rewards window
+-- led by the daily check in (UI/init, UI/WindowTabs), opened from one round present in the top row at
 -- Quests' old place; Quests stands in the left quick menu at Claim's old place (HUD/SideButtons). The button's red
 -- "!" shows while any tab has a reward ready, and a tap opens the first tab that has one. Pure rules; client only.
 local RewardsOneRules = {}
@@ -14,7 +14,7 @@ RewardsOneRules.QUESTS_ORDER = 5 -- Quests' place in the left quick menu: where 
 RewardsOneRules.ROW = 2 -- the Rewards button's place in the top row: where Quests stood (Invite 0.9, CatPass 2.5)
 
 -- The tabs, in their order in the window; a tap on the button opens the first of these with a reward ready.
-RewardsOneRules.TABS = table.freeze({ "Checkin", "Advent", "PlayGifts", "Gift" }) :: { string }
+RewardsOneRules.TABS = table.freeze({ "Checkin", "PlayGifts", "Gift" }) :: { string }
 
 -- True when the window `window` is one of the Rewards tabs.
 function RewardsOneRules.isTab(window: string): boolean

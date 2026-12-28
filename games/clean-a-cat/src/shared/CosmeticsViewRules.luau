@@ -251,7 +251,7 @@ export type Tile = {
 }
 
 -- The item's picture in Icons: Bells<id> for a Winter Bells item, Outfit<id> or Theme<id> for a CatPass one, and
--- (adventStar, issue 2225) the advent card's star for a kept look.
+-- (adventStar, issue 2225) the star's picture for a kept look.
 -- (wallLooks, issue 2578) a built look has its build's Shop picture (ShopBuild<id>).
 -- (roofSplit, issue 3924) a roof look has a picture of what it hangs (Roof<look>).
 CosmeticsViewRules.KEPT_ICON = "Star"

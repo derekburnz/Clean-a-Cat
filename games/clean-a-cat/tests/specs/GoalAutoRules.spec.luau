@@ -27,14 +27,14 @@ return function()
 		it(
 			"leaves the claim to the player's tap with questTapClaim, coins still flying (issue 4297)",
 			function()
-				local function all(_flag: string): boolean
-					return true
+				local function all(flag: string): boolean
+					return flag ~= "mainQuestNow" -- (issue 4722) with it the server pays: MainQuestPayRules.spec
 				end
 				expect(GoalAutoRules.on(all)).to.equal(false)
 				expect(GoalAutoRules.flies(all)).to.equal(true)
 				-- goalAutoClaim off: a tap still finds the goal quickly and flies the coins
 				local function tapOnly(flag: string): boolean
-					return flag ~= GoalAutoRules.FLAG
+					return flag ~= GoalAutoRules.FLAG and flag ~= "mainQuestNow"
 				end
 				expect(GoalAutoRules.flies(tapOnly)).to.equal(true)
 				expect(GoalAutoRules.checkEvery(tapOnly)).to.equal(GoalAutoRules.CHECK)

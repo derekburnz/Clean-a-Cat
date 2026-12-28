@@ -3,6 +3,9 @@
 -- fake Roblox of server-shim.luau. A play does what players do, in random order from a fixed seed, and works out on
 -- its own what should have happened; anything else is a FAIL line. See README.md, "The play check".
 local UIShim, Server, play, log, options = ...
+if play == "supporters" then
+	game.GameId = 10778775478 -- the dev game, before anything loads, so its products have ids (Products)
+end
 
 local RS, WS = game:GetService("ReplicatedStorage"), game:GetService("Workspace")
 local function shared(name)
@@ -840,8 +843,8 @@ function plays.shop()
 end
 
 -- town: several players come, play anything and leave at any moment, some with their spa closed to visitors. No two on
--- one plot, every plot as it was once its owner has left, nobody left standing in a closed spa, and what each player
--- left with is what they come back to.
+-- one plot, every plot as it was once its owner has left, nobody left standing in a closed spa, what each player
+-- left with is what they come back to, and each leave says where the player stood (leave_where, issue 4763).
 function plays.town()
 	local TownStallRules, PatternLookRules = shared("TownStallRules"), shared("PatternLookRules")
 	task.wait(5)
@@ -996,6 +999,63 @@ function plays.town()
 				fail("a stranger stays in a spa closed to visitors", spot)
 			end
 		end
+	end
+
+	-- (leaveWhere, issue 4763) one leave_where a leave, with the place the player stood at and how long they were far
+	local LeaveWhereRules = shared("LeaveWhereRules")
+	if isOn(LeaveWhereRules.FLAG) then
+		local function leaves(player)
+			local found = {}
+			for _, entry in Server.telemetry do
+				if entry.name == LeaveWhereRules.EVENT and entry.player == player then
+					table.insert(found, entry)
+				end
+			end
+			return found
+		end
+		local fountain = SpaLayout.RING_CENTRE
+		local function hall(bot)
+			local hotel = SpaLayout.station(shared("HotelRules").AREA_NAME, bot.player)
+			return if hotel then hotel:GetBoundingBox().Position else nil
+		end
+		local walks = {
+			{ "own_spa", "home", 3, function(bot) return SpaLayout.tubSpot(bot.player).Position end },
+			{ "hotel", "home", 3, hall },
+			{ "town", "far_under_1m", 5, function() return fountain end },
+			{ "town", "far_over_1m", 70, function() return fountain end },
+			{ "other_spa", "far_under_1m", 5, function() return SpaLayout.slotFrame(owner:slot()).Position end },
+		}
+		for n, walk in walks do
+			local place, howFar, stay, at = table.unpack(walk)
+			saved(310 + n, { stations = everyBuild(), expansionUnlocked = true })
+			local bot = join("Leaver" .. n, 310 + n)
+			local spot = at(bot)
+			if spot == nil then
+				fail("no place to leave from", place)
+				continue
+			end
+			for _ = 1, stay do -- again each second: a closed spa puts a stranger out
+				bot:near(spot)
+				task.wait(1)
+			end
+			bot:leave(n % 2 == 0)
+			task.wait(5)
+			local sent = leaves(bot.player)
+			local one = sent[1]
+			local fields = one and one.fields or {}
+			count("leaves")
+			if #sent ~= 1 or fields.CustomField01 ~= place or fields.CustomField02 ~= howFar then
+				fail(
+					"a leave says the wrong place",
+					`{#sent} events`,
+					`{fields.CustomField01} {fields.CustomField02} {fields.CustomField03}`,
+					`wanted {place} {howFar}`
+				)
+			elseif (howFar == "home") ~= (one.value == 0) then
+				fail("a leave counts the wrong seconds away", place, one.value)
+			end
+		end
+		atLeast("leaves", 5)
 	end
 	atLeast("joined", options.players * 2)
 	atLeast("acts", options.minutes * 60)
@@ -1278,6 +1338,98 @@ function plays.funnel()
 	atLeast("looks", 9)
 end
 
+-- quests (issue 4722): Main Quests finished in every way there is, with no device asking for the pay. Each must be paid
+-- within half a second of being done, once, and several done before their turn one after another.
+function plays.quests()
+	local GuideRules = shared("GuideRules")
+	local BASE = GuideRules.VARIETY_BASE
+	local bots = 0
+	local function at(id) -- a player whose current quest is `id`
+		for place = BASE + 1, BASE + #GuideRules.VARIETY do
+			local step = GuideRules.stepNow(place, isOn)
+			if step and step.id == id then
+				bots += 1
+				saved(700 + bots, { guide = { at = place, count = 0 } })
+				return join("Quin" .. bots, 700 + bots), place, step
+			end
+		end
+		return fail("no such quest", id)
+	end
+	-- seconds until the quest at `place` is paid, 5 at most
+	local function paidIn(bot, place)
+		local began = os.clock()
+		while bot:attr("GuideAt") == place and os.clock() - began < 5 do
+			task.wait(0.02)
+		end
+		return os.clock() - began
+	end
+	local function finish(id, how)
+		local bot, place, step = at(id)
+		if bot == nil then
+			return
+		end
+		task.wait(1 + roll())
+		if bot:attr("GuideAt") ~= place then
+			return fail("the quest was not waiting", id, bot:attr("GuideAt"), place)
+		end
+		local coins = 0
+		local paid = services.GuideService.paid:Connect(function(player)
+			coins += if player == bot.player then 1 else 0
+		end)
+		how(bot, step)
+		local took = paidIn(bot, place)
+		if took > 0.5 then
+			fail("a finished quest is paid late", id, string.format("%.2f s", took))
+		end
+		task.wait(1)
+		if took < 5 and coins ~= 1 then
+			fail("a finished quest is not paid once", id, coins)
+		end
+		paid:Disconnect()
+		count("quests")
+		bot:leave()
+	end
+	finish("hireJo", function(bot)
+		Server.send(bot.player, "RequestHireWorker", "Jo")
+		task.wait(0.05)
+	end)
+	finish(GuideRules.stepNow(BASE + 1, isOn).id, function(bot, step) -- a count: helpers' and the player's own washes both come this way
+		bot:save().guide.count = step.goal - 1
+		services.SpaService.washed:Fire(bot.player, {})
+	end)
+	-- three done before their turn: paid one after another, none twice
+	local bot, first = at("sponge2")
+	if bot then
+		local save, due, ids = bot:save(), 0, {}
+		for place = first, first + 2 do
+			local step = GuideRules.stepNow(place, isOn)
+			due += step.coins
+			table.insert(ids, step.id)
+			if step.build then
+				save.stations[step.build] = true
+			end
+		end
+		if table.concat(ids, ",") ~= "sponge2,secondTub,checkin" then
+			fail("the quests moved: pick three others for this check", table.concat(ids, ","))
+		end
+		save.checkin = save.checkin or {}
+		save.checkin.lastDay = 1
+		local paid = 0
+		local hook = services.GuideService.paid:Connect(function(player)
+			paid += if player == bot.player then 1 else 0
+		end)
+		local before = save.coins
+		save.tools.BubbleSoap = true
+		task.wait(1.2)
+		hook:Disconnect()
+		count("quests")
+		if paid ~= 3 or bot:attr("GuideAt") ~= first + 3 or save.coins - before < due then
+			fail("a finished quest is paid late", "three at once", paid, save.coins - before, due)
+		end
+	end
+	atLeast("quests", 3)
+end
+
 -- wait (issue 4633): the player stands idle until a waiting cat's heart bar is almost empty, then takes another cat and
 -- keeps washing it. The almost empty one must leave within a few seconds, and the wash must hold the others' bars.
 function plays.wait()
@@ -1491,9 +1643,101 @@ function plays.daily()
 	atLeast("checks", 7 * 15)
 end
 
+-- supporters (issue 4712, switch supporterAmounts): the Top Supporters board while people play. A purchase must move the
+-- board for everyone in the server at once, with each row's total and user id, count once when Roblox sends its receipt
+-- twice, and reach the store for the other servers; a player's own total goes to them alone; and nothing of a player
+-- who hides is sent, also after they leave while the store still holds their entry.
+function plays.supporters()
+	local Rules, Products = shared("SupporterRules"), shared("Products")
+	local store = Server.store("ordered " .. Rules.STORE)
+	store["900"], store["703"] = 150, 500 -- 703 hid themselves; their entry is still there
+	saved(701, { supporter = { spent = 100, hidden = false } })
+	saved(702, {})
+	saved(703, { supporter = { spent = 500, hidden = true } })
+	local function rows()
+		return Server.decoded(RS:GetAttribute(Rules.ATTRIBUTE)) or {}
+	end
+	-- the board as "id=total@place id=total@place"
+	local function board()
+		local out = {}
+		for _, row in rows() do
+			table.insert(out, `{row.id}={row.robux}@{row.place}`)
+		end
+		return table.concat(out, " ")
+	end
+	local function expect(kind, want)
+		local got = board()
+		if got ~= want then
+			fail(kind, `the board says "{got}", not "{want}"`)
+		end
+		count("looks at the board")
+	end
+	local function player(name, id)
+		local bot = join(name, id)
+		bot.totals = {}
+		bot.onEvent = function(event, x)
+			if event == Rules.TOTAL_REMOTE then
+				table.insert(bot.totals, x[1])
+			end
+		end
+		return bot
+	end
+	local function buy(bot, spent, purchase)
+		local answer = game:GetService("MarketplaceService").ProcessReceipt({
+			ProductId = Products.id("ThankYou"),
+			PlayerId = bot.player.UserId,
+			PurchaseId = purchase,
+			CurrencyType = Enum.CurrencyType.Robux,
+			CurrencySpent = spent,
+		})
+		if answer ~= Enum.ProductPurchaseDecision.PurchaseGranted then
+			fail("a purchase was not granted", bot.name, answer)
+		end
+		count("purchases")
+		task.wait(0.5)
+	end
+	local ann, hid, bea = player("Ann", 701), player("Hid", 703), player("Bea", 702)
+	task.wait(Rules.READ_SECONDS + 5)
+	expect("a hidden player or a wrong total", "900=150@1 701=100@2")
+	buy(bea, 120, "buy-1")
+	expect("the board did not move at a purchase", "900=150@1 702=120@2 701=100@3")
+	buy(bea, 120, "buy-1")
+	expect("a receipt sent twice counted twice", "900=150@1 702=120@2 701=100@3")
+	buy(ann, 60, "buy-2")
+	expect("the order did not change", "701=160@1 900=150@2 702=120@3")
+	if ann:attr(Rules.PLACE_ATTRIBUTE) ~= 1 or bea:attr(Rules.PLACE_ATTRIBUTE) ~= 3 then
+		fail("an own place is wrong", ann:attr(Rules.PLACE_ATTRIBUTE), bea:attr(Rules.PLACE_ATTRIBUTE))
+	end
+	if ann.totals[#ann.totals] ~= 160 or bea.totals[#bea.totals] ~= 120 or #hid.totals ~= 0 then
+		fail("an own total is wrong or went to someone else", #ann.totals, #bea.totals, #hid.totals)
+	end
+	task.wait(Rules.URGENT_SECONDS + 4)
+	if store["701"] ~= 160 or store["702"] ~= 120 or store["703"] ~= nil then
+		fail("the store does not hold what other servers read", store["701"], store["702"], store["703"])
+	end
+	bea:up("RequestSupporterHide", true)
+	expect("a hide did not take the row away", "701=160@1 900=150@2")
+	bea:leave()
+	task.wait(1)
+	store["702"] = 120 -- a read soon after can still hold what was taken out
+	task.wait(Rules.READ_SECONDS + 5)
+	expect("a hidden player who left came back", "701=160@1 900=150@2")
+	ann:leave()
+	task.wait(1)
+	local cy = player("Cy", 704)
+	expect("a buyer who left fell back", "701=160@1 900=150@2")
+	cy:leave()
+	hid:leave()
+	atLeast("purchases", 3)
+	atLeast("looks at the board", 7)
+end
+
 ------------------------------------------------------------------------------------------------------------------
 
 log("loading the server")
+if play == "supporters" then
+	Server.boards()
+end
 services = Server.boot()
 log("the server runs")
 task.wait(1)
