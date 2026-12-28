@@ -113,6 +113,7 @@ local function openSupplies()
 	do
 		h.flag(name, true)
 	end
+	h.flag("shampooFirst", false) -- (issue 4700) with it the tab stays open for Use: scene file ShampooFirst
 	h.hud(true)
 	GuideArrow.point(nil)
 	set("shampooBuy", false, 360, 0)

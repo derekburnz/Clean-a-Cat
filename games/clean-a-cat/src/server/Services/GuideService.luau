@@ -19,6 +19,7 @@ local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local MainQuestPayRules = require(Shared:WaitForChild("MainQuestPayRules"))
 local QuestClaimRules = require(Shared:WaitForChild("QuestClaimRules"))
 local SaveSchema = require(Shared:WaitForChild("SaveSchema"))
+local ShampooFirstRules = require(Shared:WaitForChild("ShampooFirstRules"))
 local ShampooGoalRules = require(Shared:WaitForChild("ShampooGoalRules"))
 local SudsRules = require(Shared:WaitForChild("SudsRules"))
 local SupplyRules = require(Shared:WaitForChild("SupplyRules"))
@@ -132,6 +133,7 @@ end
 -- Shampoo on a cat", a save with no Bubble Shampoo and too few coins for a pack gets the difference, so a new player
 -- can always buy it when the goal comes up (ShampooGoalRules.topUp). A place only moves forward, so once a save.
 -- (shampooEarly, issue 4293) the buy goal before it gets the same, whatever is held: a pack has to be bought for it.
+-- (shampooFirst, issue 4700) no gift while the cheap first pack is there to buy, or for a pack bought before its quest.
 local function arrived(
 	player: Player,
 	save: SaveSchema.Save,
@@ -143,6 +145,12 @@ local function arrived(
 	end
 	local now = GuideRules.stepNow(guide.at, LiveFlags.isOn)
 	if now == nil or (now.id ~= ShampooGoalRules.STEP and now.id ~= ShampooGoalRules.BUY_STEP) then
+		return
+	end
+	if
+		ShampooFirstRules.due(save :: any, LiveFlags.isOn)
+		or ShampooFirstRules.boughtEarly(save :: any, guide, LiveFlags.isOn)
+	then
 		return
 	end
 	local supplies: unknown = (save :: any).supplies
@@ -203,6 +211,10 @@ local function update(player: Player, save: SaveSchema.Save, facts: GuideRules.F
 		else
 			GuideRules.count(guide, facts, LiveFlags.isOn, offered)
 		end
+	end
+	-- (shampooFirst, issue 4700) the pack was bought before its quest came up: the quest is done
+	if ShampooFirstRules.boughtEarly(save :: any, guide, LiveFlags.isOn) then
+		guide.count = math.max(guide.count, 1)
 	end
 	if LiveFlags.isOn(GuideRules.CLAIM_FLAG) then
 		-- guideClaim (issue 1895): nothing pays by itself; a step done waits for the player's tap
@@ -399,6 +411,7 @@ function GuideService.Start()
 			GuideRules.SHAMPOO_FLAG, -- (shampooGoal) the goal in its place changes as the switch moves
 			GuideRules.EARLY_FLAG, -- (indexEarly) the Index goal and the gift hunt trade places
 			ShampooGoalRules.EARLY_FLAG, -- (shampooEarly) the order of the goals changes
+			ShampooGoalRules.FIRST_FLAG, -- (shampooFirst) a pack bought before its quest counts
 			-- (issue 4185) a save on a removed goal moves on at once
 			GuideRules.GONE.visitBoards,
 			GuideRules.GONE.visitBoard,

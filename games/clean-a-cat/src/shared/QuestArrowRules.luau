@@ -50,7 +50,7 @@ local function needs(get: Get, isOn: IsOn, earn: boolean): boolean
 	-- the shampoo quests: the cat is next only once the shampoo is ready
 	local stage = ShampooGoalRules.stageFor(step.id, get, isOn)
 	if stage ~= nil then
-		return stage == ShampooGoalRules.CAT or (earn and stage == ShampooGoalRules.EARN)
+		return stage == ShampooGoalRules.CAT or (earn and ShampooGoalRules.toCat(stage, isOn))
 	end
 	return step.counts ~= nil and QuestArrowRules.CAT_COUNTS[step.counts] == true
 end
