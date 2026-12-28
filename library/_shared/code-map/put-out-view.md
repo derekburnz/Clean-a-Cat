@@ -1,0 +1,1 @@
+- Where a visitor put out of a spa stands and looks (putOutView, issue 4914): `shared/VisitRules.luau` (`outside`), `server/Services/VisitService.luau` (`putOut`, the Player attributes PutOutTo and PutOutAt), `client/Controllers/RespawnCameraController.luau` (turns the camera behind them, as after a respawn); gate scene `tools/cloudcheck/uigate-scenes/PutOutView.luau`.
