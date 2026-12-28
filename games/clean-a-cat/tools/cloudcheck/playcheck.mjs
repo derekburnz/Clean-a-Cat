@@ -64,7 +64,7 @@ function playNames() {
   return fs.readdirSync(PLAYS_DIR).filter((f) => f.endsWith('.luau')).map((f) => f.slice(0, -'.luau'.length)).sort();
 }
 
-// By name: { issue, about, seconds, minutes?, shadows?, warnings?, selftest? } (README.md, "A new play").
+// By name: { issue, about, seconds, minutes?, warnings?, selftest? } (README.md, "A new play").
 async function readPlays(names) {
   const { Lua } = await import('@luau-rs/luau');
   const lua = await Lua.create({ sandbox: false, libraries: 'all' });
@@ -174,9 +174,6 @@ async function playOne(play) {
   const lines = (f) => fs.readFileSync(f, 'utf8').split('\n').map((l) => l.replace(/#.*/, '').trim()).filter(Boolean);
   const held = new Set(lines(path.join(gameRoot, 'tools/opencloud/dev-switch-hold.txt')));
   const switches = new Set(switchKeys(gameRoot, 'playcheck').filter((k) => !held.has(k)));
-  // shadowTrim takes the shadow off small parts, and for that the server walks every part of every model once at its start:
-  // most of a short play's time (issue 4844). No play judges a shadow, so only the plays that say so run that walk.
-  if (!about.shadows) switches.delete('shadowTrim');
   for (const k of list('--on')) switches.add(k);
   for (const k of list('--off')) switches.delete(k);
   const lua = await Lua.create({ sandbox: false, libraries: 'all' });

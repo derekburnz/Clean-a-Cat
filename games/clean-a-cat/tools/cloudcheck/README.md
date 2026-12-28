@@ -103,7 +103,6 @@ local Play = {
 	about = "one line for --list",
 	seconds = 20, -- about how long it runs; the longest start first
 	minutes = { quick = 10, full = 25 }, -- only for a play that runs on the clock: options.minutes
-	shadows = true, -- only for a long play: the switch shadowTrim stays on, whose walk over every model takes most of a short play's time
 	warnings = { "[Service] words" }, -- only for what it makes the server warn about on purpose
 	selftest = { -- each: switches turned off, and the words of the findings that must then come
 		{ off = { "key" }, want = { "the finding" } },

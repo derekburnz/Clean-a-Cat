@@ -5,7 +5,6 @@ local Play = {
 	issue = 4457,
 	about = "every build, Decor Crate piece and Market offer: the price is right and the buy changes something",
 	seconds = 35,
-	shadows = true,
 	selftest = {
 		{
 			off = { "roomsGone", "crateWalls" },

@@ -5,7 +5,6 @@ local Play = {
 	issue = 4457,
 	about = "crates, places, fusing, Equip Best and trips: no pet twice, lost or in two places",
 	seconds = 25,
-	shadows = true,
 }
 
 function Play.run()
