@@ -13,7 +13,6 @@
 -- present, so a first one goes on by itself as a claim's does.
 -- (adventStar, issue 2225) The advent star (AdventRules.STAR), kept once door 24 is in the save's adventOpened, can be
 -- worn as a theme while adventStar is on, also after the event: the rules see it through PassWearRules.withKept.
--- AdventService calls `gotten` when door 24 opens, so it goes on by itself while no theme is on.
 -- (wallLooks, issue 2578) A built wall look (PassWearRules.BUILT: the Bubble Wallpaper once built) can be worn as a
 -- theme while wallLooks is on: the rules see it through PassWearRules.withBuilt. It is not put on by itself (plain
 -- walls by default), and its model is the build's own, the walk-in room's where it has one (CatalogueRules.modelFor).
@@ -476,7 +475,6 @@ end
 
 -- (christmasEvent) BellService gave Winter Bells item `id` (bought or a present), already in the save's bellsItems:
 -- an outfit or look goes on by itself while nothing of its kind is on, and the window's lists are sent again.
--- (adventStar) AdventService calls it the same way for the star, once door 24 is in the save's adventOpened.
 -- (wallpaperOn, issue 3994) BuildService calls it for a built wall look whose build just finished (`source` "build").
 function PassWearService.gotten(player: Player, kind: string, id: string, source: string?)
 	showCollection(player)

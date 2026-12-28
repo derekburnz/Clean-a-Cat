@@ -4,6 +4,7 @@
 return function()
 	local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 	local Rules = require(Shared:WaitForChild("MainQuestPayRules"))
+	local GoalAutoRules = require(Shared:WaitForChild("GoalAutoRules"))
 	local ClaimCoinsRules = require(Shared:WaitForChild("ClaimCoinsRules"))
 
 	local function flags(off: string?): (string) -> boolean
@@ -29,6 +30,25 @@ return function()
 		end)
 	end)
 
+	describe("MainQuestPayRules.now (issue 4722)", function()
+		it("stands on mainQuestPays and questTapClaim", function()
+			expect(Rules.now(flags())).to.equal(true)
+			for _, off in { Rules.NOW_FLAG, Rules.FLAG, "questTapClaim", "guideClaim" } do
+				expect(Rules.now(flags(off))).to.equal(false)
+			end
+		end)
+		it("has the server pay, in half a second at most", function()
+			expect(GoalAutoRules.on(flags())).to.equal(true)
+			expect(GoalAutoRules.checkEvery(flags()) + GoalAutoRules.beat(flags()) <= 0.5).to.equal(
+				true
+			)
+			-- off: the device asks, as before
+			expect(GoalAutoRules.on(flags(Rules.NOW_FLAG))).to.equal(false)
+			expect(GoalAutoRules.beat(flags(Rules.NOW_FLAG))).to.equal(GoalAutoRules.BEAT)
+			expect(GoalAutoRules.checkEvery(flags(Rules.NOW_FLAG))).to.equal(GoalAutoRules.CHECK)
+		end)
+	end)
+
 	describe("MainQuestPayRules.due", function()
 		it("pays once the card was in plain view for HOLD seconds", function()
 			local since = Rules.track(nil, look(), 10)
@@ -43,6 +63,11 @@ return function()
 				expect(Rules.due(since, 20)).to.equal(false)
 				expect(Rules.track(since, look(), 21)).to.equal(21)
 			end
+		end)
+		it("shows a quest the server has paid sooner than it asks for one (issue 4722)", function()
+			expect(Rules.due(10, 10 + Rules.SHOW, true)).to.equal(true)
+			expect(Rules.due(10, 10 + Rules.SHOW)).to.equal(false)
+			expect(Rules.due(nil, 10, true)).to.equal(false)
 		end)
 		it("lets a usual recap's coins land first", function()
 			expect(Rules.LAND + Rules.HOLD >= ClaimCoinsRules.length(ClaimCoinsRules.MOST)).to.equal(

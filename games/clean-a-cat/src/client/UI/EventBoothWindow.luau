@@ -15,8 +15,6 @@
 --   EventBoothWindow.onBuy(fn)       fn(id) on a confirmed buy
 --   EventBoothWindow.onPresent(fn)   fn(id) on a present's pick
 --   EventBoothWindow.arm(id)         shows a price as tapped once (the UI gate's scene)
---   EventBoothWindow.setAdvent(shown, ready)  (switch advent, issue 2178) the advent calendar's button in the day row,
---                                    with a glowing rim while today's door waits; onAdvent(fn) gets fn() on a tap
 --   EventBoothWindow.setGacha(on)    (eventGacha, issue 2194) the Snow Globe button takes the shop's place
 --   EventBoothWindow.onGlobe(fn)     fn() on the Snow Globe button
 --   (snowCrate, issue 2674) the Snow Crate row above the shop: the crate, "Epic+ 12%", the crates bought this event
@@ -69,7 +67,6 @@ export type State = {
 local GLOBE_GIFT_FLAG = "globeGift" -- (issue 3752) the red "!" on the Snow Globe's Open while a free roll waits
 local ALERT_RED = Color3.fromHex("E83A3A") -- the tabs' red "!" (WindowTabs)
 local CLEAR_FLAG = "eventClear" -- (issue 3587) the clear layout: clearRefresh below
-local REWARDS_ONE = "rewardsOne" -- (issue 3529) the advent calendar is a Rewards tab: no second way in here
 local KEEP_FLAG = "boothKeep" -- (issue 3897) the cards built before the open and kept: keepOn, part
 local SNOW_ID = "SnowCrate" -- the row's armed id, apart from every item id
 local CREAM_TOP, CREAM_BOTTOM = Color3.fromHex("FFFDF6"), Color3.fromHex("FFF0C9")
@@ -133,8 +130,6 @@ local armedAt = 0
 local giftListeners: { () -> () } = {}
 local buyListeners: { (id: string) -> () } = {}
 local presentListeners: { (id: string) -> () } = {}
-local adventListeners: { () -> () } = {}
-local advent = { shown = false, ready = false }
 local gachaOn = false
 local globeFree = 0 -- (globeGift, issue 3752) free Snow Globe rolls waiting
 local globeListeners: { () -> () } = {}
@@ -424,25 +419,6 @@ local function dayRow(s: Sizes, parent: Instance)
 	row(ends, true, 6, true)
 	icon(BellViewRules.CALENDAR_ICON, s.icon, ends, 1)
 	words(ChristmasRules.FINISH_TEXT, s.small, ends, 2).TextColor3 = Kit.WHITE
-	if advent.shown then
-		-- (advent) the advent calendar: a calendar button, with a glowing rim while today's door waits
-		local b = picButton("Advent", BellViewRules.CALENDAR_ICON, "", s, r, RED_TOP, RED_BOTTOM)
-		b.LayoutOrder = 4
-		b:SetAttribute(
-			"Says",
-			if advent.ready then "Advent calendar: today's door waits" else "Advent calendar"
-		)
-		if advent.ready then
-			local glow = b:FindFirstChildOfClass("UIStroke") :: UIStroke?
-			if glow then
-				glow.Color = GOLD_TOP
-				glow.Thickness = 6
-			end
-		end
-		b.Activated:Connect(function()
-			fire(adventListeners)
-		end)
-	end
 end
 
 -- (snowCrate) The Snow Crate row: picture and its Epic chance, the crates bought this event, the odds and the price.
@@ -875,34 +851,6 @@ local function clearGift(s: Sizes, c: typeof(CLEAR.full), parent: Instance, orde
 		{ if ready then `{ChristmasRules.GIFT} free bells, every day` else "Come back tomorrow" },
 		c.line
 	)
-	-- (one way into each screen) with rewardsOne the advent calendar is a tab of the Rewards window, so the booth
-	-- shows no second way in; without it, the button says what it is
-	if advent.shown and not LiveFlags.isOn(REWARDS_ONE) then
-		local b = picButton(
-			"Advent",
-			BellViewRules.CALENDAR_ICON,
-			"Advent",
-			s,
-			actions,
-			RED_TOP,
-			RED_BOTTOM
-		)
-		b.LayoutOrder = 2
-		b:SetAttribute(
-			"Says",
-			if advent.ready then "Advent calendar: today's door waits" else "Advent calendar"
-		)
-		if advent.ready then
-			local glow = b:FindFirstChildOfClass("UIStroke") :: UIStroke?
-			if glow then
-				glow.Color = GOLD_TOP
-				glow.Thickness = 6
-			end
-		end
-		b.Activated:Connect(function()
-			fire(adventListeners)
-		end)
-	end
 	if not ready then
 		local done = box("Done", actions)
 		done.LayoutOrder = 1
@@ -1012,7 +960,7 @@ local function clearRefresh(s: Sizes, short: boolean, holder: Frame)
 			clearTop(s, inside)
 		end)
 	end
-	part("DailyGiftRow", keyOf({ state.gift, advent.shown, advent.ready }), inside, function()
+	part("DailyGiftRow", keyOf(state.gift), inside, function()
 		clearGift(s, c, inside, if state.gift then 5 else 9)
 	end)
 	local waiting = #state.presents > 0
@@ -1173,7 +1121,6 @@ function EventBoothWindow.draw()
 			SureButton.isOn(),
 			TopScroll.on(short),
 			LiveFlags.isOn(GLOBE_GIFT_FLAG),
-			LiveFlags.isOn(REWARDS_ONE),
 			if LiveFlags.isOn("padGaps") then DeviceWords.say("Tap") else "",
 		}
 		key = keyOf(reads)
@@ -1294,19 +1241,6 @@ end
 function EventBoothWindow.arm(id: string)
 	armed, armedAt = id, os.clock()
 	EventBoothWindow.refresh()
-end
-
--- (advent) Shows the advent calendar's button, and its glow while today's door waits.
-function EventBoothWindow.setAdvent(shown: boolean, ready: boolean)
-	if advent.shown == shown and advent.ready == ready then
-		return
-	end
-	advent = { shown = shown, ready = ready }
-	EventBoothWindow.refresh()
-end
-
-function EventBoothWindow.onAdvent(fn: () -> ())
-	table.insert(adventListeners, fn)
 end
 
 function EventBoothWindow.onGift(fn: () -> ())

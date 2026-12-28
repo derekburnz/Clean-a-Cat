@@ -45,6 +45,7 @@
 --
 -- (switch visitFunnel, issue 4532) visit_v1, the minutes of each visit: VisitFunnelService, called from here.
 -- (switch buildWait, issue 4590) build_wait, players who leave while a build runs: BuildWaitService, called from here.
+-- (switch leaveWhere, issue 4763) leave_where, where players stand as they leave: LeaveWhereService, called from here.
 local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -69,6 +70,7 @@ local BuildWaitService = require(script.Parent:WaitForChild("BuildWaitService"))
 local DataService = require(script.Parent:WaitForChild("DataService"))
 local EventFunnelService = require(script.Parent:WaitForChild("EventFunnelService"))
 local LeaveTrackService = require(script.Parent:WaitForChild("LeaveTrackService"))
+local LeaveWhereService = require(script.Parent:WaitForChild("LeaveWhereService"))
 local NetService = require(script.Parent:WaitForChild("NetService"))
 local Telemetry = require(script.Parent:WaitForChild("Telemetry"))
 local VisitFunnelService = require(script.Parent:WaitForChild("VisitFunnelService"))
@@ -1172,6 +1174,7 @@ function FunnelService.Start()
 		startV3(player, save)
 		VisitFunnelService.start(player, save.playSeconds <= 0) -- (visitFunnel, issue 4532) visit_v1
 		BuildWaitService.start(player, save.playSeconds <= 0) -- (buildWait, issue 4590) build_wait
+		LeaveWhereService.start(player, save.playSeconds <= 0) -- (leaveWhere, issue 4763) leave_where
 		-- (adHold, issue 3470) the stuck and early window timers count from the player coming in from behind
 		-- Roblox's pre-roll ad, not from the load
 		AdHold.onConnected(player, function()
@@ -1213,6 +1216,7 @@ function FunnelService.Start()
 		quitV3(player, save) -- (cleanFunnels) quit_point
 		VisitFunnelService.quit(player, devices[player])
 		BuildWaitService.quit(player)
+		LeaveWhereService.quit(player)
 		-- (onboardingV2) the same for onboarding_v2, with the device; held steps go first, as "unknown" if need be
 		local watch = watches[player]
 		if watch and watch.first and LiveFlags.isOn(V2_FLAG) then
@@ -1261,6 +1265,7 @@ function FunnelService.Start()
 				tickV3(player, elapsed)
 				VisitFunnelService.tick(player, devices[player])
 				BuildWaitService.tick(player)
+				LeaveWhereService.tick(player)
 				checkReturn(player)
 			end
 		end

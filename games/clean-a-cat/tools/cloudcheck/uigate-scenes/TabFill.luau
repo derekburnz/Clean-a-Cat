@@ -1,7 +1,7 @@
 --!nocheck
 -- TabFill (switch tabFill, issue 3595; Derek 2026-12-19 on a PC: "sometimes menus like the daily reward menu show a
 -- bunch of empty space and it looks weird", then "same with gifts menu ... but on the right side of the menu"): the
--- Rewards window's tabs (Daily, Advent, Gifts) share one frame (tabFrame), and each tab now fills it. Each scene opens
+-- Rewards window's tabs (Daily, Gifts) share one frame (tabFrame), and each tab now fills it. Each scene opens
 -- one tab, then another, as a player taps them, and fails (a script error) when the shown tab leaves more than
 -- MAX_GAP design px blank under its content or beside Gifts' board, or when the frame changed size on the tab tap.
 local h = ...
@@ -31,23 +31,14 @@ local function menu()
 			"windowTabRow",
 			"rewardsOne",
 			"christmasEvent",
-			"advent",
 			"snowCrate",
-			"adventLook",
 			"tabFill",
-			"textSizeFit", -- (issue 3626) Advent's door amounts keep their size at the largest text (Kit.keepText)
+			"textSizeFit",
 		}
 	do
 		h.flag(name, true)
 	end
 	side().setOffered("PlayGifts", true)
-	local AdventRules = h.UIShim.require("ReplicatedStorage.Shared.AdventRules")
-	local at = AdventRules.DECEMBER_1 + 19 * 86400 + 9 * 3600
-	h.UI.setAdvent(true, true, {
-		doors = AdventRules.doors({ 12, 13, 14, 15, 16, 17, 18, 19 }, at, true),
-		nextText = nil,
-		startText = nil,
-	})
 	-- each scene is a first open of the group in a visit (tabFrameFirst's whole room frame where it applies)
 	h.UI.closeAll()
 	h.UIShim.advance(1.5)
@@ -150,30 +141,6 @@ return {
 			"TabFillGifts",
 			function()
 				pair("Checkin", "PlayGifts", true)
-			end,
-		},
-		{
-			"TabFillAdvent",
-			function()
-				-- Advent's first open: the frame is the Gifts card as built (tabFrameFirst), and the doors fill it
-				menu()
-				if framed() then
-					filled("Advent", tab("Advent"))
-				end
-			end,
-		},
-		-- (issue 3626) Advent after Gifts or Daily keeps the group's frame and width (the tab row does not move) and
-		-- its OPEN stays a full 44 px tap (the gate's tap check), with the doors' amounts clear of their coins
-		{
-			"TabFillGiftsAdvent",
-			function()
-				pair("PlayGifts", "Advent", true)
-			end,
-		},
-		{
-			"TabFillDailyAdvent",
-			function()
-				pair("Checkin", "Advent", true)
 			end,
 		},
 	},

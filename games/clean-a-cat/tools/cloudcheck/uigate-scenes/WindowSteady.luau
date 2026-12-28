@@ -1,7 +1,7 @@
 --!nocheck
 -- WindowSteady (issues 3280 and 3322, switches windowSteady and tabFade; Derek's phone test on dev 2026-12-16: "the ui
--- is resizing/stretching a bit inside the group rewards/like menu", "the advent calendar menu was resizing when
--- claiming stuff", "settings menu also resizing on certain toggles clicked", "on switching between tabs in menus like
+-- is resizing/stretching a bit inside the group rewards/like menu", "settings menu also resizing on
+-- certain toggles clicked", "on switching between tabs in menus like
 -- looks/pets screen feels like it flashes a little").
 --   WindowSteadyPop*: a window placed while it still pops in (Motion.popIn, 85 % to full size) keeps one scale, one
 --   place and one height for every list from the first frame to the settled one.

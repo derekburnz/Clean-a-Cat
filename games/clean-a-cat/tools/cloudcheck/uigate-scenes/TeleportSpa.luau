@@ -11,6 +11,8 @@ local function town()
 	h.flag("townMap", true)
 	h.flag("homeFar", true)
 	h.flag("teleportSpa", true)
+	-- (homeGone, issue 4763) gone in dev's switch state; these scenes are the button as it was
+	game:GetService("ReplicatedStorage"):SetAttribute("LiveFlag_homeGone", false)
 	h.allButtons(true)
 	game:GetService("Players").LocalPlayer:SetAttribute("TutorialDone", true)
 	h.UI.setTownHome(true)

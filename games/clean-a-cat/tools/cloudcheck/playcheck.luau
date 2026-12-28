@@ -970,8 +970,8 @@ function plays.builds()
 end
 
 -- town: several players come, play anything and leave at any moment, some with their spa closed to visitors. No two on
--- one plot, every plot as it was once its owner has left, nobody left standing in a closed spa, and what each player
--- left with is what they come back to.
+-- one plot, every plot as it was once its owner has left, nobody left standing in a closed spa, what each player
+-- left with is what they come back to, and each leave says where the player stood (leave_where, issue 4763).
 function plays.town()
 	local TownStallRules, PatternLookRules = shared("TownStallRules"), shared("PatternLookRules")
 	task.wait(5)
@@ -1126,6 +1126,63 @@ function plays.town()
 				fail("a stranger stays in a spa closed to visitors", spot)
 			end
 		end
+	end
+
+	-- (leaveWhere, issue 4763) one leave_where a leave, with the place the player stood at and how long they were far
+	local LeaveWhereRules = shared("LeaveWhereRules")
+	if isOn(LeaveWhereRules.FLAG) then
+		local function leaves(player)
+			local found = {}
+			for _, entry in Server.telemetry do
+				if entry.name == LeaveWhereRules.EVENT and entry.player == player then
+					table.insert(found, entry)
+				end
+			end
+			return found
+		end
+		local fountain = SpaLayout.RING_CENTRE
+		local function hall(bot)
+			local hotel = SpaLayout.station(shared("HotelRules").AREA_NAME, bot.player)
+			return if hotel then hotel:GetBoundingBox().Position else nil
+		end
+		local walks = {
+			{ "own_spa", "home", 3, function(bot) return SpaLayout.tubSpot(bot.player).Position end },
+			{ "hotel", "home", 3, hall },
+			{ "town", "far_under_1m", 5, function() return fountain end },
+			{ "town", "far_over_1m", 70, function() return fountain end },
+			{ "other_spa", "far_under_1m", 5, function() return SpaLayout.slotFrame(owner:slot()).Position end },
+		}
+		for n, walk in walks do
+			local place, howFar, stay, at = table.unpack(walk)
+			saved(310 + n, { stations = everyBuild(), expansionUnlocked = true })
+			local bot = join("Leaver" .. n, 310 + n)
+			local spot = at(bot)
+			if spot == nil then
+				fail("no place to leave from", place)
+				continue
+			end
+			for _ = 1, stay do -- again each second: a closed spa puts a stranger out
+				bot:near(spot)
+				task.wait(1)
+			end
+			bot:leave(n % 2 == 0)
+			task.wait(5)
+			local sent = leaves(bot.player)
+			local one = sent[1]
+			local fields = one and one.fields or {}
+			count("leaves")
+			if #sent ~= 1 or fields.CustomField01 ~= place or fields.CustomField02 ~= howFar then
+				fail(
+					"a leave says the wrong place",
+					`{#sent} events`,
+					`{fields.CustomField01} {fields.CustomField02} {fields.CustomField03}`,
+					`wanted {place} {howFar}`
+				)
+			elseif (howFar == "home") ~= (one.value == 0) then
+				fail("a leave counts the wrong seconds away", place, one.value)
+			end
+		end
+		atLeast("leaves", 5)
 	end
 	atLeast("joined", options.players * 2)
 	atLeast("acts", options.minutes * 60)
@@ -1406,6 +1463,98 @@ function plays.funnel()
 		fail("quit_point does not name the last step")
 	end
 	atLeast("looks", 9)
+end
+
+-- quests (issue 4722): Main Quests finished in every way there is, with no device asking for the pay. Each must be paid
+-- within half a second of being done, once, and several done before their turn one after another.
+function plays.quests()
+	local GuideRules = shared("GuideRules")
+	local BASE = GuideRules.VARIETY_BASE
+	local bots = 0
+	local function at(id) -- a player whose current quest is `id`
+		for place = BASE + 1, BASE + #GuideRules.VARIETY do
+			local step = GuideRules.stepNow(place, isOn)
+			if step and step.id == id then
+				bots += 1
+				saved(700 + bots, { guide = { at = place, count = 0 } })
+				return join("Quin" .. bots, 700 + bots), place, step
+			end
+		end
+		return fail("no such quest", id)
+	end
+	-- seconds until the quest at `place` is paid, 5 at most
+	local function paidIn(bot, place)
+		local began = os.clock()
+		while bot:attr("GuideAt") == place and os.clock() - began < 5 do
+			task.wait(0.02)
+		end
+		return os.clock() - began
+	end
+	local function finish(id, how)
+		local bot, place, step = at(id)
+		if bot == nil then
+			return
+		end
+		task.wait(1 + roll())
+		if bot:attr("GuideAt") ~= place then
+			return fail("the quest was not waiting", id, bot:attr("GuideAt"), place)
+		end
+		local coins = 0
+		local paid = services.GuideService.paid:Connect(function(player)
+			coins += if player == bot.player then 1 else 0
+		end)
+		how(bot, step)
+		local took = paidIn(bot, place)
+		if took > 0.5 then
+			fail("a finished quest is paid late", id, string.format("%.2f s", took))
+		end
+		task.wait(1)
+		if took < 5 and coins ~= 1 then
+			fail("a finished quest is not paid once", id, coins)
+		end
+		paid:Disconnect()
+		count("quests")
+		bot:leave()
+	end
+	finish("hireJo", function(bot)
+		Server.send(bot.player, "RequestHireWorker", "Jo")
+		task.wait(0.05)
+	end)
+	finish(GuideRules.stepNow(BASE + 1, isOn).id, function(bot, step) -- a count: helpers' and the player's own washes both come this way
+		bot:save().guide.count = step.goal - 1
+		services.SpaService.washed:Fire(bot.player, {})
+	end)
+	-- three done before their turn: paid one after another, none twice
+	local bot, first = at("sponge2")
+	if bot then
+		local save, due, ids = bot:save(), 0, {}
+		for place = first, first + 2 do
+			local step = GuideRules.stepNow(place, isOn)
+			due += step.coins
+			table.insert(ids, step.id)
+			if step.build then
+				save.stations[step.build] = true
+			end
+		end
+		if table.concat(ids, ",") ~= "sponge2,secondTub,checkin" then
+			fail("the quests moved: pick three others for this check", table.concat(ids, ","))
+		end
+		save.checkin = save.checkin or {}
+		save.checkin.lastDay = 1
+		local paid = 0
+		local hook = services.GuideService.paid:Connect(function(player)
+			paid += if player == bot.player then 1 else 0
+		end)
+		local before = save.coins
+		save.tools.BubbleSoap = true
+		task.wait(1.2)
+		hook:Disconnect()
+		count("quests")
+		if paid ~= 3 or bot:attr("GuideAt") ~= first + 3 or save.coins - before < due then
+			fail("a finished quest is paid late", "three at once", paid, save.coins - before, due)
+		end
+	end
+	atLeast("quests", 3)
 end
 
 -- wait (issue 4633): the player stands idle until a waiting cat's heart bar is almost empty, then takes another cat and
