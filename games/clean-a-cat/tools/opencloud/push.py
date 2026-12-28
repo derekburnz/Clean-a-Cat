@@ -181,7 +181,7 @@ def selftest():
     def points(values, step=HALF_HOUR):
         return [{"time": stamp(end - step * (len(values) - at)), "value": value} for at, value in enumerate(values)]
 
-    def world(new=(31,) * 20, fail=None, **values):
+    def world(new=(31,) * 24, fail=None, **values):
         """`new`: players on v125 in the last half hours. `values`: {metric: (each half hour on v125, on v124)}."""
         usual = {
             "ErrorCount": (3, 3), "ClientCrashCount": (0.2, 0.2), "OomUnexpectedExits": (0, 0.1), "ClientFpsP50": (57, 58),
@@ -196,12 +196,12 @@ def selftest():
             assert body["startTime"] < body["endTime"], body
             if metric == "ItemMonetizationRevenue":
                 fresh, stale = usual[metric]
-                series = [{"dataPoints": points([stale] * 62 + [fresh] * 10, timedelta(hours=1))}]
+                series = [{"dataPoints": points([stale] * 60 + [fresh] * 12, timedelta(hours=1))}]
             elif metric == "ServerCrashCount":
                 series = [{"dataPoints": points([usual[metric][0]])}]
             else:
                 assert body["breakdown"] == ["PlaceVersion"] and body["filter"][0]["values"] == ["5"], body
-                fresh, stale = (new, [47] * 124) if metric == "PeakConcurrentPlayers" else ([usual[metric][0]] * len(new), [usual[metric][1]] * 124)
+                fresh, stale = (new, [31] * 124) if metric == "PeakConcurrentPlayers" else ([usual[metric][0]] * len(new), [usual[metric][1]] * 124)
                 series = [
                     {"breakdowns": [{"value": name, "displayValue": "Kitty 90210"}], "dataPoints": points(list(found))}
                     for name, found in (("125", fresh), ("124", stale))
@@ -224,7 +224,7 @@ def selftest():
     assert "Held against: v124" in text and LOOK not in text and BAD not in text and NOT_YET not in text, text
     assert "Sales: ok: no drop to see" in text and "Server crashes: ok: none" in text, text
     assert "Script errors and warnings: bad: many more" in lines(ErrorCount=(31, 3))
-    assert "Script errors and warnings: look: more" in lines(ErrorCount=(4, 3))
+    assert "Script errors and warnings: look: more" in lines(ErrorCount=(5, 3))
     assert "Crashes on devices: bad: many more" in lines(ClientCrashCount=(3, 0.2))
     assert "Devices out of memory: ok: none so far" in text, text
     assert "typical: bad: much worse" in lines(ClientFpsP50=(31, 58)) and "typical: ok: better" in lines(ClientFpsP50=(58, 31))
