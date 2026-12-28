@@ -12,6 +12,8 @@
 -- The first crew's check-in (ExpeditionPaid) saves the mark (ReportBubbleSeen "firstTrip", kept in the save like a
 -- shown bubble), and the lesson never shows again. It keeps its own copy of the server's Expeditions state and the
 -- player's pets (the events ExpeditionController reads). It opens nothing, presses nothing and decides nothing.
+-- (switch tripAfterWash, issue 4837) The arrow over the check-in waits only while a wash is under way or the washed cat
+-- leaves (HireSpotRules.washing). Without it a finished wash counts as one until the next cat sits down.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
@@ -23,6 +25,7 @@ local CrateRules = require(Shared:WaitForChild("CrateRules"))
 local ExpeditionDeskRules = require(Shared:WaitForChild("ExpeditionDeskRules"))
 local ExpeditionRules = require(Shared:WaitForChild("ExpeditionRules"))
 local ExpeditionViewRules = require(Shared:WaitForChild("ExpeditionViewRules"))
+local HireSpotRules = require(Shared:WaitForChild("HireSpotRules"))
 local HotelRules = require(Shared:WaitForChild("HotelRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
@@ -38,6 +41,7 @@ local UI = require(Client:WaitForChild("UI"))
 
 local TripTeachController = {}
 
+local AFTER_FLAG = "tripAfterWash" -- (issue 4837) the arrow comes after a wash too, not only at an empty tub
 local EVERY = 0.25 -- seconds between looks
 local SETTLE = 2 -- seconds the player stands free before the arrow over the check-in shows
 local BOX_SECONDS = 5 -- the plot's box is measured again this often (a build changes it)
@@ -143,16 +147,27 @@ local function stopArrow()
 	end
 end
 
+-- Whether the tub's cat is being washed or is on its way out.
+local function washing(): boolean
+	if scrub == nil then
+		return false
+	end
+	local stage: string? = scrub.stage()
+	if LiveFlags.isOn(AFTER_FLAG) then
+		return HireSpotRules.washing(stage, scrub.leaving())
+	end
+	return stage ~= nil and stage ~= "waiting"
+end
+
 -- Nothing else holds the player: no window or recap, no wash, no cat in the arms, no scene's camera, and no trail of
 -- another guide.
 local function free(): boolean
 	local camera = Workspace.CurrentCamera
-	local stage: string? = if scrub then scrub.stage() else nil
 	return not UI.busy()
 		and not UI.washing()
 		and not UI.bubbleShown()
 		and player:GetAttribute(CarryRules.ATTRIBUTE) ~= CarryRules.ARMS
-		and (stage == nil or stage == "waiting")
+		and not washing()
 		and (camera == nil or camera.CameraType == Enum.CameraType.Custom)
 		and (not FloorTrail.isShown() or (standAt ~= nil and FloorTrail.target() == standAt))
 end
