@@ -16,6 +16,10 @@
 -- longer finishes by itself. It leaves its slot, so the builder is free, and waits in save.readyBuilds until the
 -- player taps its pill on the left (RequestCollectBuild); then it is built with the same moment and notice. With the
 -- switch off, waiting builds are built by themselves on the next tick.
+--
+-- Built at once (switch buildInstant, issue 4733; Derek, 2026-12-27: "make everything purchased instant"): a build is
+-- finished the moment it is paid for (BuildRules.instant), with its finish scene: no slot, no timer, no tap, no builder.
+-- A build a save still has running or waiting is finished on the next tick or at the join, with one line and no scenes.
 local GroupService = game:GetService("GroupService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -306,7 +310,9 @@ local function finishFor(player: Player)
 	local done: { string }
 	local held = 0
 	-- (tubNow, issue 3729) a tub look that was building when the switch went on is built now
+	-- (buildInstant, issue 4733) and so is every build
 	local instant = BuildRules.endInstant(state, LiveFlags.isOn)
+	local allNow = BuildRules.allNow(LiveFlags.isOn)
 	-- (hotelQuick, issue 4188; spaQuick, issue 4289) a Cat Hotel or Spa Level 2 build that was running with the old time
 	-- ends in its quick time
 	local sooner = BuildRules.shortenQuick(state, now, LiveFlags.isOn)
@@ -345,6 +351,25 @@ local function finishFor(player: Player)
 		end
 		return
 	end
+	if allNow then
+		-- (buildInstant) builds from before the switch, paid for then: they just stand, with one line and no scene each
+		local names: { string } = {}
+		for _, id in done do
+			if BuildRules.shown(id, LiveFlags.isOn) then
+				wearBuilt(player, id)
+				table.insert(names, BuildRules.ITEMS[id].name)
+			end
+		end
+		if #names > 0 then
+			NetService.notice(
+				player,
+				TrueWordsRules.notice(
+					if #names == 1 then `{names[1]} is ready!` else "Your builds are ready!"
+				)
+			)
+		end
+		table.clear(done)
+	end
 	for _, id in done do
 		-- (roomsGone, issue 4441) a build that left the game while it ran or waited has no scene: refundOld says it
 		if BuildRules.shown(id, LiveFlags.isOn) then
@@ -375,6 +400,11 @@ local function onBuild(player: Player, rawId: unknown)
 	if id == nil or save == nil or not reach then
 		return
 	end
+	-- (buildInstant, issue 4733) what still runs or waits from before the switch is built first: it is never sold again,
+	-- and a build that needs it is not refused
+	if BuildRules.allNow(LiveFlags.isOn) then
+		finishFor(player)
+	end
 	local state = stateOf(save)
 	local track = trackOn()
 	-- (buildTrack) a build that waits for its tap is not built yet: say so instead of "Build the Second Tub first"
@@ -401,11 +431,20 @@ local function onBuild(player: Player, rawId: unknown)
 			return
 		end
 		WalletService.show(player)
+		-- (buildInstant) its pieces leave the asset stash now, for the client's finish scene
+		if BuildRules.allNow(LiveFlags.isOn) and LiveFlags.isOn(SCENE_FLAG) then
+			needPiece(id)
+		end
 		finishedEarly(player, id)
 		if spent > 0 then
 			Telemetry.economy(player, "coins", "sink", spent, state.coins, "Shop", id)
 		end
 		Telemetry.onboarding(player, "first_upgrade")
+		if BuildRules.allNow(LiveFlags.isOn) then
+			-- the funnels keep their steps: the build started and was finished with this one tap
+			Telemetry.onboarding(player, "first_build_started")
+			Telemetry.hook(player, "build_collected")
+		end
 		return
 	end
 	-- (spaTiersFree) a free tier up spends 0, so a start shows in the slot and not in the coins
@@ -654,7 +693,8 @@ function BuildService.Init(_services: { [string]: any })
 end
 
 function BuildService.Start()
-	NetService.on("RequestBuild", { perSecond = 1, burst = 2 }, onBuild)
+	-- (buildInstant, issue 4733) several builds can be bought in a row, so quick taps are not dropped
+	NetService.on("RequestBuild", { perSecond = 2, burst = 4 }, onBuild)
 	NetService.on("RequestFinish", { perSecond = 1, burst = 2 }, onFinish)
 	NetService.on(HotelSkipRules.REMOTE, { perSecond = 0.5, burst = 2 }, onHotelSkip)
 	NetService.on(FinishPillRules.SEEN_REMOTE, { perSecond = 1, burst = 2 }, onFinishSeen)
@@ -703,7 +743,7 @@ function BuildService.Start()
 				end
 			end)
 	end
-	for _, flag in { FLAG, FinishRules.FLAG, BuildReadyRules.FLAG } do
+	for _, flag in { FLAG, FinishRules.FLAG, BuildReadyRules.FLAG, BuildRules.ALL_NOW_FLAG } do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
 			:Connect(function()
 				if LiveFlags.isOn(FLAG) then

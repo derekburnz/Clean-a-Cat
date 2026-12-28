@@ -105,6 +105,16 @@ local function shown(goal, window, why)
 	assert(Stuck.buttonFor(goal) == button, `no idle hand at {window}: {why}`)
 end
 
+-- A busy builder holds a row only with buildInstant off (issue 4733: a bought build stands at once). Dev has the switch
+-- on, so it is held off here and put back.
+local function timed(hold)
+	local storage = game:GetService("ReplicatedStorage")
+	storage:SetAttribute(
+		"LiveFlag_buildInstant",
+		not hold and storage:GetAttribute("UIGatePin_buildInstant") == true
+	)
+end
+
 return {
 	scenes = {
 		{
@@ -123,6 +133,7 @@ return {
 		{
 			"ArrowGateBusy",
 			function()
+				timed(true)
 				flags()
 				local hotel = GuideViewRules.target("hotel").row
 				local built = { SecondTub = true, SpaTier2 = true }
@@ -204,6 +215,7 @@ return {
 		},
 	},
 	close = function()
+		timed(false)
 		player:SetAttribute(GuideRules.AT_ATTRIBUTE, nil)
 		player:SetAttribute(PlayGiftRules.START_ATTRIBUTE, nil)
 		player:SetAttribute(PlayGiftRules.GOT_ATTRIBUTE, nil)
