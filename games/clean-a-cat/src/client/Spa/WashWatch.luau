@@ -45,7 +45,7 @@ WashWatch.FOLDER = "CleanACat_Fx_WatchedWash"
 -- the folder's attribute: the plot whose tub stands in it, so whoever draws other players' tubs leaves that one out
 WashWatch.SLOT_ATTRIBUTE = "Slot"
 
-local PIECES: { "Mud" | "Tangle" | "Claw" } = { "Mud", "Tangle", "Claw" }
+local PIECES: { string } = { "Mud", "Tangle", "Claw" }
 
 type Scene = {
 	folder: Folder,
@@ -261,9 +261,8 @@ local function step(dt: number)
 	showTool(s, camera, now)
 	showCircle(s, camera)
 	if now then
-		local at = camera:WorldToViewportPoint(
-			shot.Position + shot:VectorToWorldSpace(WashWatchRules.toward(now)) * 5
-		)
+		local way: Vector3 = shot:VectorToWorldSpace(WashWatchRules.toward(now))
+		local at = camera:WorldToViewportPoint(shot.Position + way * 5)
 		WatchHand.set(Vector2.new(at.X, at.Y), wash.down)
 	else
 		WatchHand.set(nil, false)

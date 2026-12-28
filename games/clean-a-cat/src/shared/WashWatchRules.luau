@@ -122,7 +122,8 @@ local function planOf(raw: unknown): { string }?
 		return nil
 	end
 	local plan: { string } = {}
-	for _, step in if raw == "" then {} else string.split(raw, ",") do
+	local steps: { string } = if raw == "" then {} else string.split(raw, ",")
+	for _, step in steps do
 		local id = Guard.id(step)
 		if id == nil then
 			return nil
@@ -133,10 +134,13 @@ local function planOf(raw: unknown): { string }?
 end
 
 function WashWatchRules.read(raw: unknown, tub: Vector3?): Wash?
-	if type(raw) ~= "table" or #raw ~= FIELDS then
+	if type(raw) ~= "table" then
 		return nil
 	end
-	local list = raw :: { unknown }
+	local list = (raw :: any) :: { unknown }
+	if #list ~= FIELDS then
+		return nil
+	end
 	local id = Guard.int(list[1], 0, 1e6)
 	local cat = Guard.id(list[2])
 	local dirt = Guard.int(list[3], 0, 10)
@@ -268,7 +272,7 @@ end
 -- Until issue 4755 sends what is left of each: the mud is on for the scrub, the tangles until he is brushed, and the
 -- long claws until they are cut.
 function WashWatchRules.shows(
-	piece: "Mud" | "Tangle" | "Claw",
+	piece: string, -- "Mud", "Tangle" or "Claw"
 	stage: string,
 	plan: { string }
 ): boolean
