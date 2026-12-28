@@ -2060,6 +2060,10 @@ function UI.questWaits(): boolean
 	return HUD.questWaits()
 end
 
+function UI.questPaid(): boolean
+	return HUD.questPaid()
+end
+
 function UI.payQuest()
 	HUD.payQuest()
 end
