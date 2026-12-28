@@ -7,7 +7,8 @@ Every thread reads this after `CLAUDE.md`, which it does not repeat. Other pages
 - Never ask Derek to do, test or decide anything unless it costs money: Robux, an ad budget, a paid tool or plan. (2026-12-25)
 - Tests, looks, picks and checks are ours. Run them, decide, and report what was done and which option you picked.
 - When something free could only be done by him, do it another way. If there is none, leave it out and list it in the end report as not done.
-- Never wait for him. Truly blocked: send the coordinator one line, then go on with your pick or end. Why: he is away for hours.
+- Never wait for him, and never sit blocked. Take the option you would recommend, write it in the PR, and go on. Why: he is away for hours. (2026-12-27)
+- Only a step on the list below may wait. Park that step, tell the coordinator in one line, and finish everything else.
 
 **Not ours without his own words, and not a reason to ask**
 - A server restart, deleting anything for good, store media and settings, keys, public social posts. Prepare the file or text, name it once in the end report, and go on.
@@ -54,8 +55,9 @@ One short, fresh thread per small issue. The coordinator starts it with a brief 
 10. **End** when the PR has merged, the issue is closed and nothing is owed. Send one end report as your final reply, not also as a message to another thread. Bullets only, each one sentence or less: PR link, what changed for players, problems met, decisions for Derek with your pick. Leave out a bullet with nothing to say. Resolve the thread in the same turn.
 
 **Through the whole thread**
-- Never end a turn with planned work left. While a PR waits for review, start the next piece. Stop only when all is done or you are truly blocked. Review-QA and Sync-Agent go idle only when out of work.
-- Send no message mid-task except the review line and a truly blocked line. Why: each one costs tokens.
+- Never end a turn with planned work left. While a PR waits for review, start the next piece. Stop only when all is done or every step left waits on something you can name. Review-QA and Sync-Agent go idle only when out of work.
+- **Never idle** (Derek, 2026-12-27). Done: resolve the thread. Not done: keep working. A turn that ends with work left says what it waits for (a PR's checks, a live version, a Studio turn) and sets what wakes it, a PR watch or a timed check.
+- Send no message mid-task except the review line and a parked step. Why: each one costs tokens.
 - When Derek says goodnight, work goes on all night: take your own pick, write each assumption in the PR and the end report, and ask him nothing. The routine is in `library/coordinator/CONTEXT.md` section 8.
 - Take screenshots only when the issue is about looks (UI, models, effects). Why: reading pictures costs tokens.
 

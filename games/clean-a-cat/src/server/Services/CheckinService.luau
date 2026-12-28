@@ -50,6 +50,7 @@ local function show(player: Player)
 	if save == nil or not LiveFlags.isOn(CheckinRules.FLAG) then
 		player:SetAttribute(CheckinRules.READY_ATTRIBUTE, nil)
 		player:SetAttribute(CheckinRules.DAYS_ATTRIBUTE, nil)
+		player:SetAttribute(CheckinRules.NEXT_ATTRIBUTE, nil)
 		return
 	end
 	local ready = CheckinRules.ready(
@@ -63,6 +64,13 @@ local function show(player: Player)
 	end
 	if player:GetAttribute(CheckinRules.DAYS_ATTRIBUTE) ~= save.checkin.days then
 		player:SetAttribute(CheckinRules.DAYS_ATTRIBUTE, save.checkin.days)
+	end
+	-- (dailyCards) when the next day's gift opens, by the same day count as the claim
+	local nextAt = if LiveFlags.isOn(CheckinRules.CARDS_FLAG)
+		then CheckinRules.nextAt(SaveSchema.day(save, os.time()), save.quests.tz)
+		else nil
+	if player:GetAttribute(CheckinRules.NEXT_ATTRIBUTE) ~= nextAt then
+		player:SetAttribute(CheckinRules.NEXT_ATTRIBUTE, nextAt)
 	end
 	-- (checkinPlus) the week count and Lucky Hour's end, for Design's card
 	local plus = plusOn()
@@ -252,7 +260,7 @@ function CheckinService.Start()
 				show(player)
 			end
 		end)
-	for _, flag in { CheckinRules.PLUS_FLAG, CheckinRules.BEST_FLAG } do
+	for _, flag in { CheckinRules.PLUS_FLAG, CheckinRules.BEST_FLAG, CheckinRules.CARDS_FLAG } do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
 			:Connect(function()
 				for _, player in Players:GetPlayers() do

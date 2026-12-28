@@ -24,8 +24,10 @@
 -- (shopTrim, issue 3580) Derek 2026-12-19: "remove boosts and crate section of store like tabs of the left they are juts
 -- not needed for now". With the switch on, the Boosts and Crates tabs are gone; the coin boosts join the Passes tab
 -- (Input.boostsInPasses) and a call for Boosts opens Passes. Crates still sell from the crate window as before.
+-- (passTabRests, issue 4804) Between CatPass seasons there is no CatPass tab and no CatPass card: passShown.
 -- Pure, so tests/specs/StoreTabRules.spec.luau covers it.
 local AllPassesRules = require(script.Parent:WaitForChild("AllPassesRules"))
+local CatPassRules = require(script.Parent:WaitForChild("CatPassRules"))
 local LooksPackRules = require(script.Parent:WaitForChild("LooksPackRules"))
 local Passes = require(script.Parent:WaitForChild("Passes"))
 local ShopViewRules = require(script.Parent:WaitForChild("ShopViewRules"))
@@ -83,7 +85,7 @@ export type Input = {
 	passes: { ShopViewRules.Card }, -- ShopViewRules.cards
 	crates: { { key: string, label: string, price: number, crates: number? } }, -- CrateViewRules.shopRows
 	starter: { price: number?, name: string }?, -- while the pack's clock runs, else nil
-	catPass: boolean, -- the CatPass is on
+	catPass: boolean, -- the CatPass shows (passShown)
 	catPassPrice: number?, -- (shopLook) the season's paid track in Robux, when Roblox's price is known
 	thankYouPrice: number?, -- (thankYouItem) the Thank You item's Robux price; nil hides its card
 	buyersFirst: boolean?, -- (featuredBuys) Featured holds only what players buy; Thank You moves to Passes
@@ -185,15 +187,26 @@ end
 
 type IsOn = (flag: string) -> boolean
 
+-- Switch passTabRests (issue 4804): whether the Shop shows the CatPass at `now` (server time). Between seasons its card
+-- had no price and opened a window with no levels, so the tab and the card go when a season ends and come back by
+-- themselves when the next one starts. With the switch off they stay as long as catPass is on.
+StoreTabRules.REST_FLAG = "passTabRests"
+
+function StoreTabRules.passShown(isOn: IsOn, now: number): boolean
+	return isOn(StoreTabRules.CATPASS_FLAG)
+		and (not isOn(StoreTabRules.REST_FLAG) or CatPassRules.seasonAt(now) ~= nil)
+end
+
 -- The tabs shown, in order: CatPass only with catPass on, Codes only with codes on, Boosts and Crates only with
--- shopTrim off.
-function StoreTabRules.tabs(isOn: IsOn): { Tab }
+-- shopTrim off. (passTabRests) `catPass` is passShown's answer; false leaves the CatPass tab out.
+function StoreTabRules.tabs(isOn: IsOn, catPass: boolean?): { Tab }
 	local out: { Tab } = {}
 	local trim = isOn(StoreTabRules.TRIM_FLAG)
+	local rests = catPass == false and isOn(StoreTabRules.REST_FLAG)
 	for _, entry in StoreTabRules.TABS do
 		local shown = if entry.id == "Boosts" or entry.id == "Crates"
 			then not trim
-			elseif entry.id == "CatPass" then isOn(StoreTabRules.CATPASS_FLAG)
+			elseif entry.id == "CatPass" then isOn(StoreTabRules.CATPASS_FLAG) and not rests
 			elseif entry.id == "Codes" then isOn(StoreTabRules.CODES_FLAG)
 			elseif entry.id == LooksPackRules.TAB then isOn(LooksPackRules.FLAG)
 			else true
@@ -205,11 +218,11 @@ function StoreTabRules.tabs(isOn: IsOn): { Tab }
 end
 
 -- A tab id from anything: one of the shown tabs, else FIRST. (shopTrim) Boosts gives Passes, where the boosts are.
-function StoreTabRules.clean(raw: unknown, isOn: IsOn): string
+function StoreTabRules.clean(raw: unknown, isOn: IsOn, catPass: boolean?): string
 	if raw == "Boosts" and isOn(StoreTabRules.TRIM_FLAG) then
 		return "Passes"
 	end
-	for _, entry in StoreTabRules.tabs(isOn) do
+	for _, entry in StoreTabRules.tabs(isOn, catPass) do
 		if entry.id == raw then
 			return entry.id
 		end

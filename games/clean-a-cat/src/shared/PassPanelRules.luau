@@ -33,20 +33,13 @@ function PassPanelRules.width(window: number): number
 	)
 end
 
--- An owner's next prize to look at: the lowest one on a level not reached yet; nil past the last. A level's own prize
--- goes before its event one, which has a last day.
+-- An owner's next prize to look at: the one that leads the lowest level not reached yet, as that level's own tile shows
+-- it (`cards` holds a level's leading prize first: the event's, while it runs); nil past the last.
 function PassPanelRules.next(cards: { PassPitchRules.Card }, level: number): PassPitchRules.Card?
 	local found: PassPitchRules.Card? = nil
 	for _, card in cards do
-		if card.level > level then
-			local sooner = found == nil or card.level < found.level
-			local own = found ~= nil
-				and card.level == found.level
-				and found.by ~= nil
-				and card.by == nil
-			if sooner or own then
-				found = card
-			end
+		if card.level > level and (found == nil or card.level < found.level) then
+			found = card
 		end
 	end
 	return found

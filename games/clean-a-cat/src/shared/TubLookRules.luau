@@ -14,6 +14,7 @@ local TubLookRules = {}
 
 TubLookRules.FLAG = "tubLook"
 TubLookRules.ATTRIBUTE = "TubLook" -- on the Player: the look's name, or nil while the switch is off
+TubLookRules.MODEL_ATTRIBUTE = "TubAsset" -- on the wash tub the client built: the asset it was made from
 TubLookRules.BASE_ASSET = "CleanACat_Station_Tub"
 TubLookRules.PLAIN = "Porcelain" -- the look of BASE_ASSET itself: what every tub is with the switch off
 TubLookRules.LOOK_WAIT = 2 -- seconds the wash tub waits for ATTRIBUTE after joining before it builds the start look
