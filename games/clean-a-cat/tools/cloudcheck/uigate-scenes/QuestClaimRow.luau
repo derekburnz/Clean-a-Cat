@@ -164,14 +164,18 @@ local function wantRow(where, awards)
 end
 
 -- rows a row gap apart (not spread): no gap between rows wider than a third of a row; `fromTop` also checks the
--- first row starts at the list's top (This week's crate card comes first there)
+-- list starts at its top, with the first row or (cosmeticCrates, issue 4743) the day's crate card right above it.
+-- This week's crate card comes first there, so it asks for no `fromTop`
 local function wantTight(where, count, fromTop)
 	local cards = find("Cards")
 	if cards == nil then
 		error(`{where}: no quest list`)
 	end
-	local rows = {}
+	local rows, crate = {}, nil
 	for _, child in cards:GetChildren() do
+		if child:IsA("GuiObject") and child.Name == "DailyCrate" and child.Visible then
+			crate = child
+		end
 		if child:IsA("GuiObject") and child.Name:match("^Quest%d") and child.Visible then
 			table.insert(rows, child)
 		end
@@ -182,6 +186,12 @@ local function wantTight(where, count, fromTop)
 	table.sort(rows, function(a, b)
 		return a.AbsolutePosition.Y < b.AbsolutePosition.Y
 	end)
+	if crate then
+		table.insert(rows, 1, crate) -- it must be first, and as close to the first quest as the quests to each other
+		if crate.AbsolutePosition.Y > rows[2].AbsolutePosition.Y then
+			error(`{where}: the day's crate is not over the quests`)
+		end
+	end
 	for i = 2, #rows do
 		local gap = rows[i].AbsolutePosition.Y - (rows[i - 1].AbsolutePosition.Y + rows[i - 1].AbsoluteSize.Y)
 		if gap > rows[i].AbsoluteSize.Y / 3 then

@@ -116,7 +116,9 @@ return {
 				ladder.setShown(true)
 				ladder.set(1210, 4)
 				h.UI.open("PlayGifts")
-				check("NoSkipGifts", {}, "SupplyBomb")
+				-- (cosmeticCrates, issue 4743) the 20 minute gift is a Cosmetic Crate with that switch on, as on dev
+				local crate = h.UIShim.require("ReplicatedStorage.Shared.CosmeticCrateRules")
+				check("NoSkipGifts", {}, if crate.on() then crate.ICON else "SupplyBomb")
 			end,
 		},
 		{

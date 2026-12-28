@@ -3772,6 +3772,7 @@ local SCENES = {
 			UI.open("Quests")
 		end,
 	},
+	-- A whole week done and its crate taken: three daily and all three weekly quests, as many as the game gives.
 	{
 		"QuestsTaken",
 		function()
@@ -3795,10 +3796,35 @@ local SCENES = {
 						done = true,
 					},
 					{
+						id = "wash5",
+						text = "Wash 5 customer cats",
+						goal = 5,
+						progress = 1,
+						coins = 50,
+					},
+					{
+						id = "wStars20",
+						text = "Get 3 stars on 20 cats",
+						goal = 20,
+						progress = 20,
+						coins = 300,
+						weekly = true,
+						done = true,
+					},
+					{
 						id = "wSpecial2",
 						text = "Wash 2 special visitors' cats",
 						goal = 2,
 						progress = 2,
+						coins = 300,
+						weekly = true,
+						done = true,
+					},
+					{
+						id = "wDirt4x10",
+						text = "Wash 10 cats at dirt level 4",
+						goal = 10,
+						progress = 10,
 						coins = 300,
 						weekly = true,
 						done = true,
