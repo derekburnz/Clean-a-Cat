@@ -26,3 +26,4 @@ The calls are in [preferences/game-and-store.md](../preferences/game-and-store.m
 | Tub look upgrades are instant | 2026-12-21 | 3729 | "make these type of tub upgrades no timer" / "make sure construction areas never ruin minigame scene" |
 | Few buffs per pet | 2026-12-22 | 3873 | "not every pet has to give like all 5 buffs save that for mainly legendary" / "tone down uncommon->epic pets to only be like 2-3 buffs max" |
 | Tool upgrades are expensive, the later levels most | 2026-12-16; 2026-12-22 | 3362, 4014 | "make the tool upgrades more expensive" / "also make tools upgrades (later ones especially more expensive)" |
+| No scene cuts in to show the event | 2026-12-25; 2026-12-27 | 4699 | "remove the random cutscene that shows the middle of the map on main quest like 3" |
