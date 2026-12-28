@@ -1023,4 +1023,87 @@ return function()
 			end
 		)
 	end)
+
+	describe("CatPassRules lost looks given back (issue 4976)", function()
+		local LOOKS = {
+			"outfit:FlowerCrown",
+			"theme:Peach",
+			"outfit:Scarf",
+			"theme:Lilac",
+			"outfit:TopHat",
+			"frame:GoldPompom",
+		}
+
+		local function claimedAll(): CatPassRules.Pass
+			local pass = fresh()
+			pass.points = CatPassRules.MAX_POINTS
+			pass.owned = true
+			for level = 1, CatPassRules.LEVELS do
+				pass.free[tostring(level)] = true
+				pass.paid[tostring(level)] = true
+			end
+			return pass
+		end
+
+		it("gives a buyer each claimed paid level's own look, once", function()
+			local pass = claimedAll()
+			expect(#CatPassRules.giveBack(pass)).to.equal(#LOOKS)
+			for _, key in LOOKS do
+				expect(pass.items[key]).to.equal(true)
+			end
+			expect(#CatPassRules.giveBack(pass)).to.equal(0)
+		end)
+
+		it("gives nothing for the free track, whose winter looks came in place of its own", function()
+			local pass = claimedAll()
+			CatPassRules.giveBack(pass)
+			for _, look in SEASON.free do
+				expect(pass.items[`{look.kind}:{look.item}`]).to.equal(nil)
+			end
+		end)
+
+		it("gives only what is missing, for claimed levels, and changes nothing else", function()
+			local rewards = CatPassRules.rewards(SEASON, CatPassRules.PAID, nil, false, nil, false)
+			local first, second: number? = nil, nil
+			for level, reward in rewards do
+				if reward.item and reward.kind ~= "pet" then
+					if first == nil then
+						first = level
+					elseif second == nil then
+						second = level
+					end
+				end
+			end
+			local pass = fresh()
+			pass.points = 2000
+			pass.owned = true
+			pass.paid[tostring(first)] = true
+			pass.wear.outfit = "SantaHat"
+			local back = CatPassRules.giveBack(pass)
+			expect(#back).to.equal(1)
+			expect(back[1]).to.equal(CatPassRules.itemKey(rewards[first :: number]))
+			expect(pass.items[CatPassRules.itemKey(rewards[second :: number])]).to.equal(nil)
+			expect(pass.points).to.equal(2000)
+			expect(pass.paid[tostring(second)]).to.equal(nil)
+			expect(next(pass.free)).to.equal(nil)
+			expect(pass.wear.outfit).to.equal("SantaHat")
+		end)
+
+		it("gives nothing to a save that did not buy, or is in no season", function()
+			local pass = claimedAll()
+			pass.owned = false
+			expect(#CatPassRules.giveBack(pass)).to.equal(0)
+			pass.owned = true
+			pass.season = 0
+			expect(#CatPassRules.giveBack(pass)).to.equal(0)
+		end)
+
+		it("still knows season 1's levels after it ended, until roll clears them", function()
+			local pass = claimedAll()
+			expect(#CatPassRules.giveBack(pass)).to.equal(#LOOKS)
+			CatPassRules.roll(pass, SEASON.endsAt + 10)
+			expect(pass.items["theme:Peach"]).to.equal(true)
+			expect(#CatPassRules.giveBack(pass)).to.equal(0)
+		end)
+	end)
 end

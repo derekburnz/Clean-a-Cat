@@ -224,6 +224,18 @@ local function show(player: Player, pass: CatPassRules.Pass?, season: CatPassRul
 	)
 end
 
+-- The save's own pass record, cleaned. (issue 4976) A look its claimed paid levels gave and the save lost is put back
+-- first, before a roll clears those levels; nothing goes on by itself, and the window's lists are sent again.
+local function open(player: Player, save: SaveSchema.Save): CatPassRules.Pass
+	local pass = CatPassRules.clean((save :: any).catPass)
+	local data = save :: any
+	data.catPass = pass
+	if #CatPassRules.giveBack(pass) > 0 then
+		PassWearService.refresh(player)
+	end
+	return pass
+end
+
 -- The player's pass at the season running now, or nil with the switch off or between seasons. A season that ended
 -- pays what it still owed first.
 local function current(
@@ -233,9 +245,7 @@ local function current(
 	if not on() then
 		return nil, nil
 	end
-	local pass = CatPassRules.clean((save :: any).catPass)
-	local data = save :: any
-	data.catPass = pass
+	local pass = open(player, save)
 	local owed = CatPassRules.roll(pass, CatPassRules.now())
 	if #owed > 0 then
 		giveAll(player, save, pass, owed, "catpass_season_end")
@@ -398,9 +408,7 @@ end
 -- season running now, or a credit for the next one.
 local function grantPaid(season: CatPassRules.Season): PurchaseService.Grant
 	return function(player: Player, save: SaveSchema.Save, _receipt: { [string]: any }): boolean
-		local pass = CatPassRules.clean((save :: any).catPass)
-		local data = save :: any
-		data.catPass = pass
+		local pass = open(player, save)
 		local now = CatPassRules.now()
 		-- before the roll, so a save still in the receipt's season keeps the points it earned there
 		local rewards, how = CatPassRules.honour(pass, season, now)
