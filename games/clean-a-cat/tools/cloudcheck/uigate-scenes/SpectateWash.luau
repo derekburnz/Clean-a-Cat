@@ -156,6 +156,26 @@ local function person(name, id, slot)
 	return player
 end
 
+-- The wash's own random numbers (the foam's sizes and turns, which the rinse has to reach), so whatever an earlier
+-- scene left running takes none of them, and each wash gets the same ones.
+local dice = Random.new(1)
+local function ownDice()
+	local env = getfenv(ScrubController.watched)
+	local real = math
+	rawset(
+		env,
+		"math",
+		setmetatable({
+			random = function()
+				return dice:NextNumber()
+			end,
+		}, { __index = real })
+	)
+	return function()
+		rawset(env, "math", nil)
+	end
+end
+
 -- Runs `body` with all of the above in place, and puts everything back whatever happens. `keep` leaves what is on the
 -- screen for the picture; close() puts it back then.
 local putBack = nil
@@ -175,8 +195,10 @@ local function staged(body, keep)
 	local prototypeWas = ReplicatedStorage:GetAttribute(PROTOTYPE)
 	local slotWas = me:GetAttribute(SpaLayout.SLOT_ATTRIBUTE)
 	local placedWas = ReplicatedStorage:GetAttribute(SpaLayout.PLACED_ATTRIBUTE)
+	local realDice = ownDice()
 	putBack = function()
 		putBack = nil
+		realDice()
 		if again then
 			again:Disconnect()
 			again = nil
@@ -324,7 +346,7 @@ local started = false
 -- { at, eye, stage, fill, bar, hand (the pointer in the window's px, while it is pressed) }.
 local function washed(kind)
 	local seen = {}
-	math.randomseed(4754) -- the same spots to wash every time
+	dice = Random.new(4754) -- the same foam to rinse off every time
 	if not started then
 		started = true
 		task.spawn(ScrubController.Start)
@@ -505,11 +527,14 @@ local function live()
 			fail("something was sent with no cat in the tub")
 		end
 		local seen = washed(kind)
-		if #alone ~= #seen then
-			fail(`the watched wash took {#seen} looks, unwatched {#alone}`)
-		end
+		-- up to the perfume: its circles stand elsewhere each time it is played (PerfumeBeat)
 		for index, now in seen do
 			local was = alone[index]
+			if was == nil then
+				fail(`the watched wash took {#seen} looks, unwatched {#alone}`)
+			elseif was.stage == "perfume" and now.stage == "perfume" then
+				break
+			end
 			if was.stage ~= now.stage or was.fill ~= now.fill or (was.eye.Position - now.eye.Position).Magnitude > 0.01 then
 				fail(`look {index} of the wash is different for being watched ({was.stage}, {now.stage})`)
 			end
