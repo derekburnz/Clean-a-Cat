@@ -8,7 +8,7 @@
 --   StarterAd.build(root, open)   makes the card once, hidden; open() runs when it is pressed
 --   StarterAd.onBuy(fn)           with starterCard: fn runs when the card itself is tapped (the purchase prompt)
 --   StarterAd.set(items, pack)    the three items (StarterViewRules) and the pack's price, or nil while unknown
---   StarterAd.setNote(text)       the time-left chip (StarterViewRules.hudText), nil hides it
+--   StarterAd.setNote(text)       the time-left chip (StarterViewRules.hudNote), nil hides it
 --   StarterAd.setAside(on)        hides it with the side buttons during a wash
 --   StarterAd.button()            the pressable card (StarterController's bob, the tutorial's pointer)
 --
@@ -795,8 +795,17 @@ local function redraw()
 	p.tag.Text = if percent then `SAVE {percent}%` else ""
 	p.tag.TextSize = s.tag
 
-	p.note.Visible = noteText ~= nil and not calm -- starterCard: no clock on the card (Derek's plan answer, 1069)
+	-- starterCard: no clock on the card (Derek's plan answer, 1069), but the 20 minutes always show (starterTwenty)
+	local clock = LiveFlags.isOn(StarterRules.TWENTY_FLAG) and not coin.on
+	p.note.Visible = noteText ~= nil and (clock or not calm)
 	p.note.Text = noteText or ""
+	-- on the one-picture card the time is the last line under the price, so the card is measured with it
+	local under = clock and calm
+	p.note.LayoutOrder = 9
+	local noteHome: Instance = if under then p.card else p.holder
+	if p.note.Parent ~= noteHome then
+		p.note.Parent = noteHome
+	end
 	p.card:SetAttribute(
 		"Says",
 		if offer
@@ -844,8 +853,18 @@ function StarterAd.onOffer(buy: (key: string) -> (), info: (key: string) -> ())
 end
 
 function StarterAd.setNote(text: string?)
+	local p = parts
+	-- (starterTwenty) the time changes every second: only its words, not the whole card
+	local ticks = p ~= nil
+		and text ~= nil
+		and noteText ~= nil
+		and LiveFlags.isOn(StarterRules.TWENTY_FLAG)
 	noteText = text
-	redraw()
+	if p and ticks then
+		p.note.Text = text or ""
+	else
+		redraw()
+	end
 end
 
 function StarterAd.setAside(on: boolean)
@@ -1403,6 +1422,7 @@ function StarterAd.build(root: Instance, open: () -> ())
 			StarterRules.TRIPLE_FLAG, -- starterTriple: 3x Coins in the pack, the plain worth line
 			BuilderGoneRules.FLAG, -- builderGone: the Extra Worker in the pack
 			BuilderGoneRules.NEEDS,
+			StarterRules.TWENTY_FLAG, -- starterTwenty: the time under the price
 			StarterAd.STRIP_FLAG, -- starterStrip: a flip redraws the card at once
 			StarterAd.INFO_FLAG, -- adInfoClear: off puts the "i" back at once
 			StarterViewRules.JUMP_FLAG, -- adJumpClear: a flip refits the card at once
