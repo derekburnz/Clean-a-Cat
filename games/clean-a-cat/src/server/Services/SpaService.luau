@@ -7,7 +7,8 @@
 -- Customers (behind `customers` as well): each player has a queue of QUEUE_SIZE customers at the door, each
 -- holding a cat rolled from CatRules. The next cat comes from the front of the queue and the queue refills at
 -- once, so it is never empty. The photo hands the cat back: the customer pays CatRules.pay (coins plus tip)
--- and stars instead of PHOTO_COINS. The first customer of a save (no stars yet) always brings a common cat.
+-- and stars instead of PHOTO_COINS. The first customer of a save (no stars yet) always brings a common cat, or with
+-- `firstEpic` (issue 4732) FirstEpicRules' Epic cat.
 -- With `queuePick` on as well, the player may pick which waiting customer is next (RequestPickCustomer, #201): it
 -- only reorders the line, so it can never reroll or skip paying for a cat.
 -- With `sudsWash` on, a brand new save's first cat is the opening's kitten (SudsRules, #285): ahead of strays and
@@ -187,11 +188,35 @@ local visitorDue: { [Player]: number } = {}
 local visitorPending: { [Player]: string } = {}
 local visitedThisSession: { [Player]: boolean } = {}
 
+-- (switch firstEpic, issue 4732) The Epic cat this save's first customer brings, or nil when it is not owed (one was
+-- served, or it is out already). `handing`: the cat out now is being replaced, so it does not count. The devices read
+-- its name off the player until it is paid for.
+local function firstEpicFor(player: Player, handing: boolean): string?
+	local rules = require(Shared:WaitForChild("FirstEpicRules"))
+	if not LiveFlags.isOn(rules.FLAG) then
+		return nil
+	end
+	local save = DataService.get(player)
+	local cat = cats[player]
+	local kind = rules.kind(CatRules.roster()[rules.RARITY])
+	local out = if cat and not handing then cat.kind else nil
+	if kind == nil or not rules.due(true, if save then save.stars else nil, kind, out) then
+		return nil
+	end
+	CatRules.using(kind) -- (catStash) its models are brought back as a rolled cat's are
+	player:SetAttribute(rules.ATTRIBUTE, kind)
+	return kind
+end
+
 local function rollCustomer(player: Player): string
 	local save = DataService.get(player)
 	local queue = queues[player]
 	-- The first customer of a save is common: no stars yet and nobody queued ahead of them.
 	local first = (save == nil or save.stars <= 0) and (queue == nil or #queue == 0)
+	local epic = if first then firstEpicFor(player, false) else nil
+	if epic then
+		return epic
+	end
 	-- (switch doorSign) the built Spa Sign moves a share of each roll one rarity up, as the board shows
 	local rarer = if save then BuildRules.catalogueRarer(save.stations, LiveFlags.isOn) else 0
 	-- (switch petPerks) and so do the pets beside the player, under their own cap
@@ -342,8 +367,15 @@ local function newOrder(player: Player, kind: string, place: number, orders: { O
 	end
 	local span = lastsFor(player, kind)
 	local since, lasts = barStart(Workspace:GetServerTimeNow(), span, orders)
+	local needs = rollNeeds(kind, dirt)
+	local FirstEpicRules = require(Shared:WaitForChild("FirstEpicRules"))
+	if
+		fresh and FirstEpicRules.isCat(true, player:GetAttribute(FirstEpicRules.ATTRIBUTE), kind)
+	then
+		needs = FirstEpicRules.needs(needs) -- (firstEpic) the wash a common cat's would be
+	end
 	return {
-		needs = rollNeeds(kind, dirt),
+		needs = needs,
 		dirt = dirt,
 		since = since,
 		lasts = lasts,
@@ -680,6 +712,13 @@ local function newCat(player: Player): SpaRules.Cat
 	if LiveFlags.isOn(CUSTOMERS_FLAG) then
 		-- The front customer hands over their cat; queueFor refills the line when it is next read.
 		local line = queueFor(player)
+		-- (firstEpic) the first cat a save is handed is its Epic, also when the one that came before was given up or
+		-- replaced unwashed and somebody else stands in front by now
+		local epic = firstEpicFor(player, true)
+		if epic and line[1] ~= epic then
+			table.insert(ordersFor(player), 1, newOrder(player, epic, 1, {}))
+			table.insert(line, 1, epic)
+		end
 		cat.kind = table.remove(line, 1)
 		local order = table.remove(ordersFor(player), 1)
 		if order then
@@ -1032,7 +1071,8 @@ end
 -- it was taken.
 local function takeFromCounter(player: Player, cat: SpaRules.Cat, place: number): boolean
 	local save = DataService.get(player)
-	-- a new spa's first customer is the guaranteed common cat: as with picks, the counter opens once one is served
+	-- a new spa's first customer is the guaranteed cat (common, or firstEpic's): as with picks, the counter opens
+	-- once one is served
 	if save == nil or save.stars <= 0 or cat.kind == nil then
 		return false
 	end
@@ -1258,8 +1298,8 @@ local function onPickCustomer(player: Player, rawIndex: unknown)
 	if index == nil or queues[player] == nil or carrying[player] == CarryRules.DOOR then
 		return
 	end
-	-- A new save's first customer is the guaranteed common cat; picking past it would skip that. Picks open once a
-	-- customer has been served (stars > 0), the same moment the chance board lights.
+	-- A new save's first customer is the guaranteed cat (common, or firstEpic's); picking past it would skip that.
+	-- Picks open once a customer has been served (stars > 0), the same moment the chance board lights.
 	local save = DataService.get(player)
 	if save == nil or save.stars <= 0 then
 		return
@@ -1747,6 +1787,10 @@ local function payPhoto(player: Player, cat: SpaRules.Cat)
 	end
 	local starsBefore = save.stars
 	save.stars += pay.stars
+	local epicMark = require(Shared:WaitForChild("FirstEpicRules")).ATTRIBUTE
+	if player:GetAttribute(epicMark) ~= nil then
+		player:SetAttribute(epicMark, nil) -- (firstEpic) the first customer is served: every cat after is rolled
+	end
 	player:SetAttribute(BOARD_LIT, true)
 	player:SetAttribute(CatRules.TIER_ATTRIBUTE, CatRules.tierFor(save.stars, LiveFlags.isOn))
 	if LiveFlags.isOn(RECAP_FLAG) then

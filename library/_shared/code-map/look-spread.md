@@ -1,0 +1,2 @@
+- Hidden menu pieces looked at a few each frame, or when their window shows (lookSpread, issue 4685): `src/client/UI/LookTurns.luau` with `src/client/UI/WarmTheme.luau` (`turns`, `start`) and `src/client/UI/TextInk.luau` (`seeOld`, `onScreen`); gate scene `LookSpreadHidden` (`uigate-scenes/LookSpread.luau`) and `tools/cloudcheck/freezecheck.mjs`.
+- A button's outlined words written once for a change (inkSteady, issue 4783): `src/client/UI/ButtonInk.luau` (`giveEdge`, `again`); gate scene `InkSteadyClaim` (`uigate-scenes/InkSteady.luau`).
