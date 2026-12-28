@@ -25,6 +25,7 @@ pictures with a thick ink outline, `CleanACat_UI_ShopCard_<Name>.png`: `Coins2x`
 `ExtraWorker`, `GoldenSponge`, `EveryPass`, `CatPass1`, `ThankYou`, `StarterPet`, `PackStylish`, `PackRoyal`,
 `PackAdventure`, `PackDreamy`. They stand beside the `CleanACat_UI_Shop_` pictures above and do not replace them: today's
 Shop keeps its pictures until the one page Shop (#4752) turns on behind its switch.
+Uploaded to the group on 2026-12-28 (run 52225922465); their ids are `ShopCard<Name>` in `Icons.luau`.
 
 Drawn by Google Flow (Nano Banana) from our own pictures above, so each shows what the pass gives, then cut out, brightened
 and badged by `blender/shop_cutout.py`. Change one by drawing it again and running that script, never by hand. How to ask

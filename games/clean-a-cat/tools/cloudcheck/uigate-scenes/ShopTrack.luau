@@ -1,7 +1,8 @@
 --!nocheck
 -- ShopTrack (issue 4610, switch shopTrack): what the Shop tells its listeners as a player opens it, goes to another tab,
 -- opens an info card, taps a price and leaves by the X. Fails when a tab or a tap is missing, told twice or told in the
--- wrong order. Nothing of it shows, so the picture is the Passes tab as it always was.
+-- wrong order. (shopFunnelV2, issue 4711) Then what ShopTrackController sends the server on the way: "away" for a window
+-- that is not the Shop's, none for one the Shop opened, "done" once no window is open. Nothing of it shows, so the picture is the Passes tab as it always was.
 local h = ...
 
 local heard: { string } = {}
@@ -27,6 +28,33 @@ local function expectHeard(want: string)
 	if got ~= want then
 		error(`ShopTrack: heard "{got}", not "{want}"`, 0)
 	end
+end
+
+-- What ShopTrackController sends while `walk` runs, as "what:key:how" words.
+local controller: any = nil
+local function sentIn(walk: () -> ()): string
+	local Remotes = h.UIShim.require("ReplicatedStorage.Shared.Remotes")
+	local real = Remotes.event
+	local sent: { string } = {}
+	rawset(Remotes, "event", function(name: string)
+		return {
+			FireServer = function(_, what: string, key: string?, how: string?)
+				if name == "ReportShop" then
+					table.insert(sent, `{what}:{key or ""}:{how or ""}`)
+				end
+			end,
+		}
+	end)
+	if controller == nil then
+		controller = h.UIShim.require("StarterPlayer.StarterPlayerScripts.Client.Controllers.ShopTrackController")
+		controller.Start()
+	end
+	local ok, why = pcall(walk)
+	rawset(Remotes, "event", real)
+	if not ok then
+		error(why, 0)
+	end
+	return table.concat(sent, " ")
 end
 
 return {
@@ -62,6 +90,27 @@ return {
 					return type(says) == "string" and says:match("^Buy Second Builder for") ~= nil
 				end)
 				expectHeard("hidden:: tab:Codes: tab:Passes: tap:SecondBuilder:buy")
+
+				h.flag("shopTrack", false) -- the funnel's switch alone is enough
+				h.flag("shopFunnelV2", true)
+				local sent = sentIn(function()
+					for _, window in { "Shop", "CatPass", "Shop", "Build", "Shop" } do
+						h.UI.open(window)
+						h.UIShim.advance(0.2)
+					end
+					h.UI.close("Shop")
+					h.UIShim.advance(1)
+				end)
+				h.flag("shopFunnelV2", false)
+				h.flag("shopTrack", true)
+				local want =
+					"tab:Featured: hidden:: tab:Featured: hidden:: away:: tab:Featured: hidden:: done::"
+				if sent ~= want then
+					error(`ShopTrack: the server was told "{sent}", not "{want}"`, 0)
+				end
+				h.UI.open("Shop") -- the picture
+				h.UI.showShopTab("Passes")
+				h.UIShim.advance(0.2)
 			end,
 		},
 	},

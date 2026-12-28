@@ -25,6 +25,14 @@ GOLD_DEEP = "gold_dark"           # what a near-black coat colour becomes
 METAL_SWATCHES = ("gold_light", "gold_mid", "gold_dark")
 # Swatches Roblox draws see-through, with their Transparency (#111): a soap bubble. The pictures draw them the same.
 CLEAR_SWATCHES = {"bubble": 0.4}
+# Gold that reads as gold in the spa (#4803, #4830). The metal golds mirror the grey blue room and go dark brown, and a
+# plain gold goes olive by day and brown at night, so a gold piece that must read is lit: Neon in a deep gold, since
+# Roblox shows a lit part's green about 3.3 times stronger (measured in #4830's Studio pictures: #C98F2A came out lemon,
+# #B9762E orange). Build the piece in LIT_GOLD's plain swatches, so its cards stay gold, and give the game the lit look
+# with rbx_export.SWATCH_LOOKS. LIT_SHOWN is what a lit gold looks like in the game, for pictures drawn from the export.
+GOLD_PLAIN, GOLD_PLAIN_LIGHT = "coat_star", "coat_star_light"
+LIT_GOLD = {GOLD_PLAIN: ("#C08042", "Neon"), GOLD_PLAIN_LIGHT: ("#C88F2A", "Neon")}
+LIT_SHOWN = {"#C08042": "#FFCD28", "#C88F2A": "#FFF06A"}
 SPA = ("spa_cream", "spa_mint", "spa_bubblegum", "spa_sky", "mud")   # the five style guide colours
 
 # (name, hex) in index order. Row comments match the style guide tables.
