@@ -47,6 +47,7 @@ local CLAIMED = Color3.fromHex("2E8B3A")
 local CORNER = 16
 local CLIP = 5 -- the rays stop this far inside the edge, where the round corners cannot show them
 local PAD = 8 -- kept clear inside the card's edge
+local EDGE = 3 -- the foot's words keep this far from its ends
 local BARS = 6 -- each crosses the whole card, so twice as many rays
 local WIDE = 1.45 -- a card this many times wider than tall has its picture beside its words
 local PIC_LEAST = 0.55 -- the second line goes when the picture would be a smaller share of the card's height
@@ -76,18 +77,35 @@ local function frame(name: string, parent: Instance): Frame
 	return f
 end
 
-local function fits(text: string, size: number, room: number): boolean
-	local drawn = math.max(Kit.drawnSize(size), Kit.floorSize())
-	local wide = TextService:GetTextSize(text, drawn, Kit.FONT, Vector2.new(10000, 1000)).X
-	return wide * WIDER + 6 <= room
+-- The room `text` needs at size `drawn`, in design px.
+local function needs(text: string, drawn: number): number
+	return TextService:GetTextSize(text, drawn, Kit.FONT, Vector2.new(10000, 1000)).X * WIDER + 6
 end
 
--- White words with a dark outline in a box of a set size: they shrink to it and never leave it.
-local function outlined(name: string, parent: Instance, size: number): TextLabel
+local function holds(text: string, drawn: number, room: number): boolean
+	return needs(text, drawn) <= room
+end
+
+local function fits(text: string, size: number, room: number): boolean
+	return holds(text, math.max(Kit.drawnSize(size), Kit.floorSize()), room)
+end
+
+-- Writes `text` at the largest size up to `size` that fits `room` px. A label that both shrinks and cuts was cut at
+-- its full size on a phone in Studio ("Legendary King...", issue 4749), so its size limit is one that fits already.
+local function put(label: TextLabel, text: string, size: number, room: number)
+	local fit = size
+	while fit > Kit.MIN_TEXT and not holds(text, fit, room) do
+		fit = math.max(Kit.MIN_TEXT, fit - 1)
+	end
+	Kit.shrinkToFit(label, fit)
+	label.Text = text
+end
+
+-- White words with a dark outline for a box of a set size (`put` writes them).
+local function outlined(name: string, parent: Instance): TextLabel
 	local label = Kit.outlined(name, parent)
 	label.AutomaticSize = Enum.AutomaticSize.None
 	label.ZIndex = 4
-	Kit.shrinkToFit(label, size)
 	return label
 end
 
@@ -235,7 +253,7 @@ function DailyCards.say(clock: Clock, seconds: number?)
 		then choose({ `Tomorrow {left}`, left }, clock.size, clock.room)
 		else choose({ "Tomorrow", "Next" }, clock.size, clock.room)
 	if clock.label.Text ~= text then
-		clock.label.Text = text
+		put(clock.label, text, clock.size, clock.room)
 	end
 end
 
@@ -272,7 +290,7 @@ local function foot(
 	elseif kind == "next" then
 		picture = if fits("23h 59m", room.foot, wide - pic - 16) then "Clock" else nil
 	end
-	local from = if picture then pic + 10 else 6
+	local from = if picture then pic + 10 else EDGE
 	local words: TextLabel
 	if kind == "next" then
 		-- a white plate with ink words: news, not a button
@@ -284,25 +302,26 @@ local function foot(
 		words.TextColor3 = Kit.INK
 		words.ZIndex = 4
 		words.Parent = plate
-		Kit.shrinkToFit(words, room.foot)
 	else
-		words = outlined("Words", plate, room.foot)
+		words = outlined("Words", plate)
+		local text: string
 		if kind == "claim" then
 			plate.Name = "ClaimPill"
 			shade(plate, GREEN_TOP, GREEN_BOTTOM)
 			local rim = Kit.stroke(plate, 3)
 			rim.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-			words.Text = CheckinViewRules.BIG_CLAIM
+			text = CheckinViewRules.BIG_CLAIM
 		elseif kind == "claimed" then
 			plate.BackgroundColor3 = CLAIMED
-			words.Text = "Claimed"
+			text = "Claimed"
 		else
 			plate.BackgroundColor3 = Kit.INK
-			words.Text = `Day {tile.day}`
+			text = `Day {tile.day}`
 		end
+		put(words, text, room.foot, wide - from - EDGE)
 	end
 	words.Position = UDim2.fromOffset(from, 0)
-	words.Size = UDim2.new(1, -from - 6, 1, 0)
+	words.Size = UDim2.new(1, -from - EDGE, 1, 0)
 	if picture then
 		local box = frame("Pic", plate)
 		box.AnchorPoint = Vector2.new(0, 0.5)
@@ -319,7 +338,7 @@ local function foot(
 		Icons.draw(picture, art)
 	end
 	if kind == "next" then
-		local clock = { label = words, room = wide - from - 6, size = room.foot }
+		local clock = { label = words, room = wide - from - EDGE, size = room.foot }
 		DailyCards.say(clock, room.left)
 		return clock
 	end
@@ -350,6 +369,11 @@ function DailyCards.draw(tile: CheckinViewRules.Tile, parent: Frame, room: Room)
 	local second = true
 	if beside then
 		side = math.floor(math.min(tall - 2 * PAD, width * (if tile.last then 0.4 else 0.46)))
+		if not tile.last then
+			-- the smallest phone: the picture gives way to a whole "Claimed" beside it
+			local words = needs("Claimed", room.foot) + 2 * EDGE
+			side = math.floor(math.min(side, width - 2 * PAD - 4 - words))
+		end
 		x, y = PAD + side / 2, tall / 2
 		wordsX = PAD + side + 4
 		if tile.coinsToo then
@@ -395,18 +419,22 @@ function DailyCards.draw(tile: CheckinViewRules.Tile, parent: Frame, room: Room)
 	local free = tall - 2 * PAD - room.footTall -- the room over the foot
 	local lines = nameH + (if second then lineH else 0)
 	local nameY = if beside then PAD + math.max(0, math.floor((free - lines) / 2)) else PAD - 2
-	local name = outlined("What", card, room.name)
+	local name = outlined("What", card)
 	name.Position = UDim2.fromOffset(wordsX, nameY)
 	name.Size = UDim2.fromOffset(wordsW, nameH)
 	-- day 7's bigger name may shrink some way before its short form is used
-	name.Text =
-		choose({ tile.full, tile.name }, if tile.last then room.name * 0.7 else room.name, wordsW)
+	local least = if tile.last then room.name * 0.7 else room.name
+	local names = { tile.full, tile.name }
+	if tile.last then
+		table.insert(names, 2, (string.gsub(tile.full, " pet$", ""))) -- "Legendary King" before "Legendary"
+	end
+	put(name, choose(names, least, wordsW), room.name, wordsW)
 	local says = if tile.coinsToo then `+{tile.coinsToo} coins` else tile.doesShort
 	if second and not string.find(name.Text, says, 1, true) then
-		local line = outlined("Does", card, room.line)
+		local line = outlined("Does", card)
 		line.Position = UDim2.fromOffset(wordsX, nameY + nameH)
 		line.Size = UDim2.fromOffset(wordsW, lineH)
-		line.Text = choose({ says, CheckinViewRules.doesTiny(says) }, room.line, wordsW)
+		put(line, choose({ says, CheckinViewRules.doesTiny(says) }, room.line, wordsW), room.line, wordsW)
 	end
 
 	local kind, onChances = tile.crate, room.onChances

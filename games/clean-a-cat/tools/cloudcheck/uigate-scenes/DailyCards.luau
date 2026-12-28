@@ -73,6 +73,13 @@ local function check(want)
 				if piece.TextBounds.X > piece.AbsoluteSize.X + 1 then
 					error(`DailyCards: day {day}'s "{piece.Text}" is cut`, 0)
 				end
+				-- Roblox cut day 7's name at its full size where this gate shrinks it first: the full size must fit
+				local most = piece:FindFirstChildOfClass("UITextSizeConstraint").MaxTextSize
+				local wide = game:GetService("TextService")
+					:GetTextSize(piece.Text, most, piece.Font, Vector2.new(10000, 1000)).X
+				if wide * 1.05 > piece.AbsoluteSize.X then -- drawn a little wider than measured
+					error(`DailyCards: day {day}'s "{piece.Text}" fits only once it shrinks`, 0)
+				end
 			end
 		end
 		if want[day] and not string.find(foot(card), want[day]) then
