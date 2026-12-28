@@ -739,6 +739,9 @@ local function redraw()
 			kind = actKind(step),
 			pad = padButton(),
 			scale = p.scale.Scale,
+			-- (questBar, issue 4760) the card of one size with a part of its bar for each quest
+			steps = GoalCardRules.steps(step.place, step.total, step.ready, LiveFlags.isOn),
+			pays = paysItself() or GoalAutoRules.on(LiveFlags.isOn),
 		})
 		-- the look is a card: cream and outlined whatever hudPolish says
 		p.card.BackgroundTransparency = 0
@@ -1235,6 +1238,7 @@ function QuestTracker.build(root: Instance)
 			GoalAutoRules.FLAG,
 			QuestClaimRules.FLAG,
 			GoalCardRules.FLAG,
+			GoalCardRules.BAR_FLAG,
 			MainQuestRules.FLAG,
 			QuestTracker.RULER_FLAG,
 			QuestTracker.PAD_FLAG,

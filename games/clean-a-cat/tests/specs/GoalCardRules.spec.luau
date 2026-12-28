@@ -42,5 +42,44 @@ return function()
 			expect(GoalCardRules.bar(176, 0, 0)).to.equal(176)
 			expect(GoalCardRules.bar(176, 90, 64)).to.equal(0) -- under BAR_LEAST: the count keeps the room
 		end)
+
+		it("counts the quests done on the bar, only for a short list with questBar on (issue 4760)", function()
+			local function on()
+				return true
+			end
+			local function steps(place: number?, total: number?, ready: boolean?)
+				local found = GoalCardRules.steps(place, total, ready, on)
+				return if found then found.done else nil
+			end
+			expect(LiveFlags.OFF_BY_DEFAULT[GoalCardRules.BAR_FLAG]).to.equal(true)
+			expect(steps(1, 10, false)).to.equal(0)
+			expect(steps(1, 10, true)).to.equal(1)
+			expect(steps(5, 10, nil)).to.equal(4)
+			expect(steps(10, 10, false)).to.equal(9)
+			expect(steps(10, 10, true)).to.equal(10)
+			expect(steps(3, 26, false)).to.equal(nil) -- the old, long list
+			expect(steps(nil, nil, false)).to.equal(nil)
+			expect(GoalCardRules.steps(1, 10, false, function(flag: string)
+				return flag ~= GoalCardRules.BAR_FLAG
+			end)).to.equal(nil)
+			local fifth = GoalCardRules.steps(5, 10, false, on) :: GoalCardRules.Steps
+			expect(GoalCardRules.part(fifth, 4)).to.equal("done")
+			expect(GoalCardRules.part(fifth, 5)).to.equal("now")
+			expect(GoalCardRules.part(fifth, 6)).to.equal("left")
+			local paid = GoalCardRules.steps(5, 10, true, on) :: GoalCardRules.Steps
+			expect(GoalCardRules.part(paid, 5)).to.equal("done")
+			expect(GoalCardRules.part(paid, 6)).to.equal("left") -- the next quest is not on the card yet
+		end)
+
+		it("sizes the words by the screen alone, two rows high (issue 4760)", function()
+			expect(GoalCardRules.stepsBody(19, 1)).to.equal(54) -- a PC: 22 px words
+			expect(GoalCardRules.stepsBody(14, 0.6375)).to.equal(54) -- a phone, its card at 0.85 of 0.75
+			expect(GoalCardRules.stepsBody(19, 0.6375) > 54).to.equal(true) -- textFloorTrue off: larger words, more room
+			expect(GoalCardRules.stepsBody(1, 1) >= GoalCardRules.TILE).to.equal(true)
+			expect(GoalCardRules.stepsButton(true)).to.equal(GoalCardRules.GO)
+			expect(GoalCardRules.stepsButton(false)).to.equal(GoalCardRules.CLAIM_PICTURED)
+			expect(GoalCardRules.count("1 / 2")).to.equal("1/2")
+			expect(GoalCardRules.count(nil)).to.equal("")
+		end)
 	end)
 end

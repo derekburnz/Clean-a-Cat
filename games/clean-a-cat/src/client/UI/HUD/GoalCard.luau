@@ -7,6 +7,13 @@
 --   [ picture ]  Hire Jo
 --   [  tile   ]  [====      ] 2 / 5  ( Go )
 --
+-- (switch questBar, issue 4760) A quest of the ten step Main Quest has one size of card at every step:
+--
+--   Main Quest 1/10             (coin) +25
+--   [ picture ]  Wash 2 cats           1/2
+--   [  tile   ]  (room for two rows)
+--   [##|##|  |  |  |  |  |  |  |  ]   ( Go )     a part for each quest, full once it is done
+--
 --   GoalCard.build(card, order) -> Pieces     makes the frame once, hidden, as the card's child at `order`
 --   GoalCard.draw(pieces, view)               one goal: header, reward, picture, words, bar, count and button
 --   pieces.button                             the Go or Claim pill: a sign, not a tap of its own (the card is the tap)
@@ -26,13 +33,24 @@ local Comfort = require(script.Parent.Parent:WaitForChild("Comfort"))
 local Icons = require(script.Parent:WaitForChild("Icons"))
 local Kit = require(script.Parent.Parent:WaitForChild("Kit"))
 local PadKey = require(script.Parent.Parent:WaitForChild("PadKey"))
+local TextRoom = require(script.Parent.Parent:WaitForChild("TextRoom"))
 
 local GoalCard = {}
 
 local HEAD, HEAD_TEXT = 20, 16 -- design px: the header line and its words (as the old card's title line)
 local COUNT_TEXT = 16
 local BUTTON_TEXT = 18
+local TICK_TEXT = 26 -- (questBar) the tick where Go stood
 local CHIP_FILL, CHIP_LINE = Color3.fromHex("FFF1C7"), Color3.fromHex("F0CF6B") -- UI/Recap's total chip
+
+-- (questBar) the bar with a part for each quest, made at its first draw
+type StepBar = {
+	frame: Frame,
+	track: Frame,
+	parts: { Frame },
+	states: { string }, -- what each part shows (GoalCardRules.part)
+	tick: TextLabel, -- a done quest's green tick, where Go stood
+}
 
 export type Pieces = {
 	frame: Frame,
@@ -42,7 +60,11 @@ export type Pieces = {
 	tile: Frame,
 	picture: Frame,
 	words: TextLabel,
+	body: Frame,
+	right: Frame,
 	foot: Frame,
+	steps: StepBar?,
+	stepped: boolean, -- laid out for questBar now
 	bar: Frame,
 	barFill: Frame,
 	count: TextLabel,
@@ -66,6 +88,8 @@ export type View = {
 	kind: string?, -- the button: "go", "claim" or nil for none
 	pad: Enum.KeyCode?, -- (padClaim, issue 4379) the controller button that reaches or presses Claim now
 	scale: number, -- the card's drawn scale, to measure the count in design px
+	steps: GoalCardRules.Steps?, -- (questBar, issue 4760) how far along the list this quest is; nil for the old look
+	pays: boolean?, -- (questBar) a done quest pays by itself, so no Claim ever needs room
 }
 
 local function plain(name: string, parent: Instance): Frame
@@ -243,7 +267,11 @@ function GoalCard.build(card: Instance, order: number): Pieces
 		tile = tile,
 		picture = picture,
 		words = goalWords,
+		body = body,
+		right = right,
 		foot = foot,
+		steps = nil,
+		stepped = false,
 		bar = bar,
 		barFill = barFill,
 		count = count,
@@ -284,6 +312,114 @@ local function drawKey(p: Pieces, code: Enum.KeyCode?): Frame?
 		end
 	end
 	return p.key
+end
+
+-- (questBar) Lays the pieces for the card of one size, or back as build made them.
+local function layFor(p: Pieces, stepped: boolean)
+	local R = GoalCardRules
+	p.stepped = stepped
+	local auto = if stepped then Enum.AutomaticSize.None else Enum.AutomaticSize.Y
+	p.body.AutomaticSize, p.right.AutomaticSize, p.words.AutomaticSize = auto, auto, auto
+	p.words.TextYAlignment = if stepped then Enum.TextYAlignment.Center else Enum.TextYAlignment.Top
+	p.bar.Visible = not stepped
+	-- the foot runs under the picture too, and the count stands beside the words
+	p.foot.Parent = if stepped then p.frame else p.right
+	p.foot.LayoutOrder = if stepped then 3 else 2
+	p.foot.Size = UDim2.new(1, 0, 0, if stepped then R.FOOT + R.STEPS_GAP else R.FOOT)
+	p.button.AnchorPoint = Vector2.new(1, if stepped then 1 else 0.5)
+	p.button.Position = if stepped then UDim2.new(1, -2, 1, -1) else UDim2.new(1, -2, 0.5, 0)
+	p.count.Parent = if stepped then p.words else p.foot
+	TextRoom.hold(p.frame, stepped) -- one size with Roblox's bigger text too, on every screen
+	if p.steps then
+		p.steps.frame.Visible = stepped
+	end
+	if not stepped then
+		p.body.Size = UDim2.new(1, 0, 0, R.TILE)
+		p.right.Size = UDim2.new(1, -(R.TILE + R.GAP), 0, 0)
+		p.words.Size = UDim2.new(1, 0, 0, R.WORDS + 2)
+		p.tile.Position = UDim2.fromOffset(0, 0)
+	end
+end
+
+local function stepBar(p: Pieces, total: number): StepBar
+	local R = GoalCardRules
+	local made = p.steps
+	if made and #made.parts == total then
+		return made
+	elseif made then
+		made.frame:Destroy()
+	end
+	local frame = plain("Steps", p.foot)
+	frame.Size = UDim2.fromScale(1, 1)
+	-- an ink track: what shows between and round the parts is their outline
+	local track = plain("StepBar", frame)
+	track.BackgroundTransparency = 0
+	track.BackgroundColor3 = Kit.INK
+	track.AnchorPoint = Vector2.new(0, 0.5)
+	track.Position = UDim2.new(0, 0, 1, -R.FOOT / 2)
+	Kit.corner(track, UDim.new(0, 6))
+	local inside = plain("Inside", track)
+	inside.Position = UDim2.fromOffset(R.STEPS_RIM, R.STEPS_RIM)
+	inside.Size = UDim2.new(1, -R.STEPS_RIM, 1, -2 * R.STEPS_RIM)
+	local parts: { Frame } = {}
+	for index = 1, total do
+		local part = plain(`Step{index}`, inside)
+		part.BackgroundTransparency = 0
+		part.Position = UDim2.fromScale((index - 1) / total, 0)
+		part.Size = UDim2.new(1 / total, -R.STEPS_RIM, 1, 0)
+		Kit.corner(part, UDim.new(0, 4))
+		table.insert(parts, part)
+	end
+	local tick = words("StepTick", frame, TICK_TEXT, true)
+	tick.AnchorPoint = Vector2.new(1, 1)
+	tick.Position = UDim2.fromScale(1, 1)
+	tick.Text = "✓"
+	local bar: StepBar = { frame = frame, track = track, parts = parts, states = {}, tick = tick }
+	p.steps = bar
+	return bar
+end
+
+local STEP_COLOR = { done = Kit.GOLD, now = Kit.WHITE, left = Kit.LINE }
+local STEP_INFO = TweenInfo.new(0.4, Enum.EasingStyle.Sine, Enum.EasingDirection.Out)
+
+-- (questBar) The words, the count and the bar. No size here asks what the step says, only what the screen is.
+local function drawSteps(p: Pieces, view: View, steps: GoalCardRules.Steps, buttonWide: number)
+	local R = GoalCardRules
+	local scale = math.max(view.scale, 0.01)
+	local high = R.stepsBody(Kit.floorPx(), scale)
+	p.body.Size = UDim2.new(1, 0, 0, high)
+	p.right.Size = UDim2.new(1, -(R.TILE + R.GAP), 0, high)
+	p.tile.Position = UDim2.fromOffset(0, math.floor((high - R.TILE) / 2))
+
+	local says = if view.ready then "" else R.count(view.progress)
+	p.count.Text = says
+	p.count.Visible = says ~= ""
+	p.count.TextColor3 = Kit.GOLD_INK
+	local countWide = if says == "" then 0 else math.ceil(p.count.TextBounds.X / scale) + 2
+	p.count.Size = UDim2.fromOffset(countWide, R.FOOT)
+	p.count.Position = UDim2.new(1, R.PIECE_GAP, 0.5, 0)
+	p.words.Size = UDim2.new(1, if countWide > 0 then -(countWide + R.PIECE_GAP) else 0, 0, high)
+
+	local bar = stepBar(p, steps.total)
+	local side = math.max(R.stepsButton(view.pays == true), buttonWide)
+	bar.track.Size = UDim2.new(1, -(side + 2 + R.STEPS_SIDE), 0, R.STEPS_BAR)
+	bar.tick.Visible = view.ready and view.kind == nil
+	bar.tick.TextColor3 = Kit.tick()
+	bar.tick.Size = UDim2.fromOffset(side, R.FOOT)
+	for index, part in bar.parts do
+		local state = R.part(steps, index)
+		local was = bar.states[index]
+		if was == state then
+			continue
+		end
+		bar.states[index] = state
+		local color = STEP_COLOR[state]
+		if was ~= nil and state == "done" and not Comfort.reducedMotion() then
+			TweenService:Create(part, STEP_INFO, { BackgroundColor3 = color }):Play()
+		else
+			part.BackgroundColor3 = color
+		end
+	end
 end
 
 function GoalCard.draw(p: Pieces, view: View)
@@ -327,6 +463,15 @@ function GoalCard.draw(p: Pieces, view: View)
 		p.button.TextColor3 = Kit.INK
 	end
 	p.button.Size = UDim2.fromOffset(math.max(buttonWide, 1), R.FOOT - 2)
+
+	local steps = view.steps
+	if (steps ~= nil) ~= p.stepped then
+		layFor(p, steps ~= nil)
+	end
+	if steps then
+		drawSteps(p, view, steps, buttonWide)
+		return
+	end
 
 	-- the count: "2 / 5", or a tick and "Done!" for a finished goal with no button to tap (it pays by itself)
 	local done = view.ready and kind == nil
