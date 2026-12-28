@@ -324,8 +324,12 @@ return {
 		{
 			"HireSpotWashed",
 			function()
-				if workspace.CurrentCamera.ViewportSize.X ~= WASH_WIDTH then
-					return
+				h.flag("washView", false)
+				if
+					workspace.CurrentCamera.ViewportSize.X ~= WASH_WIDTH
+					or LiveFlags.isOn("washView")
+				then
+					return -- another size; or dev's switch state, whose wash camera the gate has no stand-in for
 				end
 				open(HIRE)
 				lit("before")
