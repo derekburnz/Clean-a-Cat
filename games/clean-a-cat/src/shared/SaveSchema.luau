@@ -142,6 +142,10 @@ export type Save = {
 	-- counted for the quest after it meanwhile. Top level, not in guide, because an old server rebuilds guide without
 	-- unknown keys. Nil while none waits; an old server keeps it untouched. Read with QuestClaimRules.read.
 	guideWait: { id: string, nextId: string?, count: number }?,
+	-- (switch questFinale, issue 4761; QuestFinaleRules) "due" once the tenth Main Quest was paid with its Royal Crate and
+	-- its final scene has still to play, "seen" from the scene's start on. Nil in every other save, one that was past the
+	-- tenth quest before the switch too; an old server keeps it untouched (and plays no scene).
+	questFinale: string?,
 	readyBuilds: { [string]: number }?, -- builds whose time is up and that wait for the player's tap, item id = the
 	-- os.time() they were ready (BuildReadyRules, switch buildTrack, issue 1511). Not in a new save; nil when none wait.
 	oldRefunds: { [string]: boolean }, -- builds whose coins were paid back once a switch took them out (BuildRules.oldRefund)
@@ -172,7 +176,8 @@ export type Save = {
 	receipts: { string }, -- the newest PurchaseIds already granted (at most RECEIPTS_KEPT), so a product is never
 	-- granted twice
 	starterEndsAt: number, -- os.time() the starter pack offer ends: stamped once by SaveSchema.stampStarter as
-	-- createdAt + 72 hours (the owner's call: 72 hours from first join) while it is 0, and never moved after
+	-- createdAt + 72 hours (the owner's call: 72 hours from first join) while it is 0, and moved once
+	-- after: (starterTwenty, issue 4746) to 20 minutes from the group offer's answer (StarterRules.startTwenty)
 	starterPet: boolean, -- the starter pack's golden pet was given (StarterRules.givePet, issue 1090)
 	starterOpened: boolean, -- the player opened the starter pack window once: its button never bobs again (issue 528)
 	visits: number, -- joins of this save, the first included (the starter pack button bobs on visits 2 to 4)

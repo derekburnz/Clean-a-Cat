@@ -1,0 +1,1 @@
+- The arrow to the Market's free gift (switch `marketLead`, issue 4950): which quest and how long `src/shared/MarketLeadRules.luau`, drawn by `src/client/Controllers/GuideController.luau` (`go`, `checkMarket`). Proved by `tests/specs/MarketLeadRules.spec.luau` and the gate scene `tools/cloudcheck/uigate-scenes/MarketLead.luau`.

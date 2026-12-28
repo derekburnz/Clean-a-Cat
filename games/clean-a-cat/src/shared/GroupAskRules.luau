@@ -100,13 +100,37 @@ export type State = {
 	declined: boolean,
 	waiting: boolean, -- joined, the gift on its way
 	member: boolean?, -- (groupGift) the server found them in the group: not asked to join
+	packRuns: boolean?, -- (starterTwenty) the Starter Pack's 20 minutes run: the spot is the pack's until they end
 }
 
+-- Whether the player is far enough in for an offer in this spot.
+function GroupAskRules.from(state: State): boolean
+	return state.played >= GroupAskRules.FROM_SECONDS or state.place >= GroupAskRules.FROM_PLACE
+end
+
 function GroupAskRules.due(state: State): boolean
-	if state.claimed or state.declined or state.waiting or state.member then
+	if state.claimed or state.declined or state.waiting or state.member or state.packRuns then
 		return false
 	end
-	return state.played >= GroupAskRules.FROM_SECONDS or state.place >= GroupAskRules.FROM_PLACE
+	return GroupAskRules.from(state)
+end
+
+-- (starterTwenty, issue 4746) Whether the Starter Pack's 20 minutes may start: the group offer was answered (its X, a
+-- join, or the server found a member, who is never asked). `asks` is GroupAskRules.on: with no group offer in the game
+-- the pack waits for nothing. `settled` (CalmRules) holds it back only for a player who answered nothing by hand.
+function GroupAskRules.packReady(asks: boolean, state: State, settled: boolean): boolean
+	if not GroupAskRules.from(state) then
+		return false
+	end
+	if asks then
+		if state.claimed or state.declined or state.waiting then
+			return true
+		end
+		if not state.member then
+			return false
+		end
+	end
+	return settled
 end
 
 export type Report = "shown" | "open" | "join" | "no" -- open: (groupGift) the gift was tapped

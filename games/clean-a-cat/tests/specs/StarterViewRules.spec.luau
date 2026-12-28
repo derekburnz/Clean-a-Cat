@@ -114,6 +114,20 @@ return function()
 			expect(StarterViewRules.windowNote(12 * 60, false)).to.equal("Ends in 12m")
 		end)
 
+		it(
+			"shows the 20 minutes with their seconds, whatever starterNoClock says (issue 4746)",
+			function()
+				for _, calm in { true, false } do
+					expect(StarterViewRules.hudNote(1200, calm, true)).to.equal("20:00")
+					expect(StarterViewRules.hudNote(1175, calm, true)).to.equal("19:35")
+					expect(StarterViewRules.hudNote(65, calm, true)).to.equal("1:05")
+					expect(StarterViewRules.hudNote(0, calm, true)).to.equal("0:00")
+					expect(StarterViewRules.windowNote(599, calm, true)).to.equal("Ends in 9:59")
+				end
+				expect(StarterViewRules.clockText(2 * 3600 + 60)).to.equal("2h 1m")
+			end
+		)
+
 		it("takes the sparkles, rays and glow away with starterPlain (issue 4190)", function()
 			expect(StarterViewRules.PLAIN_FLAG).to.equal("starterPlain")
 			expect(StarterViewRules.picture(StarterViewRules.PET_ICON, false)).to.equal(

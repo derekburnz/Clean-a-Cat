@@ -12,6 +12,7 @@ errors yet is not seen). `--selftest` runs without a key or the network.
 Docs: create.roblox.com/docs/cloud/guides/error-reporting
 """
 
+import html
 import os
 import re
 import sys
@@ -61,8 +62,21 @@ WORDS = (
     "capability permission asset sound animation mesh image texture font decal load fetch network remote replication "
     "player teleport group badge product purchase receipt profile session key budget throttled missing assets "
     "expected nil number string table cframe vector3 infinite nan deprecated children humanoid animator tween camera "
-    "prompt text filter message signal connection callback failed cannot invalid already"
+    "prompt text filter message signal connection callback failed cannot invalid already require module "
+    "streaming actor package plugin core command frame gui sync shared wait child"
 ).split()
+# (issue 4953) What a script waits for is named only when it is a word in quotes in our own code, a file of ours or one that
+# Roblox's own scripts wait for. The path before it is never printed: it can hold a player's name.
+NEVER_COMES = "waits for something that never comes"
+WAITED = re.compile(r"infinite yield possible(.*?)WaitFor\w+\W+(\w+)", re.I | re.S)
+ROBLOX_NAMES = (
+    "Humanoid HumanoidRootPart Head Torso UpperTorso LowerTorso Animator Animate PlayerModule PlayerScripts PlayerGui Backpack "
+    "Character CameraModule ControlModule RbxCharacterSounds BubbleChat Chat leaderstats DefaultChatSystemChatEvents Health"
+).split()
+NOT_IN_CODE = "one not in our code"
+# Then where it is waited for says whose it is: a word of this list, the last one in the path. CoreGui is Roblox's own.
+UNDER = "CoreGui CorePackages RobloxGui PlayerGui PlayerScripts PlayerModule Backpack Workspace ReplicatedStorage ReplicatedFirst Players".split()
+UNNAMED = tuple(f"{NOT_IN_CODE} under {place}" for place in [*UNDER, "somewhere else"])
 NOT_OURS = "no script of ours named"
 GONE = "a script of ours that is not in this checkout"
 
@@ -79,15 +93,39 @@ def scripts(src):
     return found
 
 
+def waited_names(src):
+    """Every word in quotes in our own scripts (some wait for a name from a list), every file's name, and Roblox's own."""
+    quoted = re.compile(r"""["']([A-Za-z][A-Za-z0-9_]{1,39})["']""")
+    paths = list(src.rglob("*.luau"))
+    words = {name for path in paths for name in quoted.findall(path.read_text(encoding="utf-8"))}
+    return words | {path.name.split(".")[0] for path in paths} | set(ROBLOX_NAMES)
+
+
+WAITED_NAMES = waited_names(SRC)
+
+
 def kind_of(text):
     return next((kind for kind, pattern in KINDS if re.search(pattern, text, re.I)), OTHER)
+
+
+def in_words(text):
+    """The words of ours a text holds, " (event, depth)", or nothing."""
+    words = [word for word in WORDS if re.search(rf"\b{word}\b", text, re.I)][:6]
+    return f" ({', '.join(words)})" if words else ""
 
 
 def said(text):
     """The kind, and for "other" the words of ours the text holds: "other (event, depth)"."""
     kind = kind_of(text)
-    words = [word for word in WORDS if re.search(rf"\b{word}\b", text, re.I)][:6] if kind == OTHER else []
-    return kind + (f" ({', '.join(words)})" if words else "")
+    if kind == NEVER_COMES:
+        waits = WAITED.search(html.unescape(text))
+        if not waits:
+            return kind + in_words(re.sub(r"infinite yield", "", text, flags=re.I))
+        if waits[2] in WAITED_NAMES:
+            return f"{kind} ({waits[2]})"
+        places = [place for place in re.findall(r"\w+", waits[1]) if place in UNDER]
+        return f"{kind} ({NOT_IN_CODE} under {places[-1] if places else 'somewhere else'})"
+    return kind + (in_words(text) if kind == OTHER else "")
 
 
 def where(message, trace, files):
@@ -201,6 +239,10 @@ def selftest():
         (13, 120, "Server", "Error", f"Script timeout: exhausted allowed execution time {name}",
          f"Script 'ReplicatedStorage.Packages.Thing', Line 4\nScript '{config}', Line 77\nScript 'ServerScriptService.Server.Main', Line 9"),
         (3, 119, "Client", "Warning", f"Infinite yield possible on 'Players.{name}.PlayerScripts.Client:WaitForChild(\"90210\")'", ""),
+        (4, 119, "Client", "Warning", "Infinite yield possible on 'ReplicatedStorage.Shared:WaitForChild(\"LiveFlags\")'", ""),
+        (4, 119, "Client", "Warning", f"Infinite yield possible on 'Workspace.{name}:WaitForChild(\"HumanoidRootPart\")'", ""),
+        (3, 119, "Client", "Warning", f"Infinite yield possible on remote of {name}", ""),
+        (3, 119, "Client", "Warning", f"Infinite yield possible on 'Players:WaitForChild(\"{name}\")'", ""),
         (61, 118, "Client", "Error", f"{client}.Main:498: attempt to index nil with 'x90210'", ""),
         (5, 120, "Client", "Error", f"Failed to load sound rbxassetid://90210 for {name}", f"Script '{client}.UI', Line 31"),
         (2, 120, "Server", "Error", f"ServerScriptService.Server.{name}:90210: {name}", ""),
@@ -259,7 +301,10 @@ def selftest():
     assert "- error, device, src/client/UI/init.luau:31: asset refused, some times\n" in new, text
     assert f"- error, server, {GONE}: other, some times\n" in new, text
     assert f"- error, unknown side, {NOT_OURS}: other, some times\n" in new, text
-    assert f"- warning, device, {NOT_OURS}: waits for something that never comes, some times" in old, text
+    assert f"- warning, device, {NOT_OURS}: {NEVER_COMES} ({NOT_IN_CODE} under Players), some times" in old, text
+    assert f"- warning, device, {NOT_OURS}: {NEVER_COMES} (remote), some times" in old, text
+    assert f"- warning, device, {NOT_OURS}: {NEVER_COMES} (LiveFlags), some times" in old, text
+    assert f"- warning, device, {NOT_OURS}: {NEVER_COMES} (HumanoidRootPart), some times" in old, text
     assert "- warning, server, src/server/Services/DataService.luau: other (event, depth), some times" in new, text
     assert "Main.client.luau:498" in old and "Main.client.luau:498" not in new, text
     assert "New since v121\n- error, server, src/server/Main.server.luau:88" in lines(121), "a version by hand"
@@ -276,7 +321,8 @@ def selftest():
     # the leak check itself: a name, a text or a number put in a line is caught
     for bad in (f"- error, server, {name}: other, once", "- error, server, src/server/Main.server.luau:8: other, 7319 times",
                 "- error, server, src/server/Nope.luau:8: other, once", "- attempt to index nil with x",
-                "- error, server, src/server/Main.server.luau:8: other (event, kitty), once"):  # fmt: skip
+                "- error, server, src/server/Main.server.luau:8: other (event, kitty), once",
+                f"- warning, device, {NOT_OURS}: {NEVER_COMES} (Kitty), once"):  # fmt: skip
         assert leaks(bad, files), bad
     print("errors self test passed: only our script paths, lines, kinds and versions, in usual, busy, empty and refused answers.")
 
@@ -286,7 +332,7 @@ def leaks(text, files):
     kinds = "|".join(re.escape(kind) for kind in [kind for kind, _ in KINDS] + [OTHER])
     line = re.compile(
         rf"- (?:error|warning), (?:device|server|unknown side), (?P<at>{re.escape(NOT_OURS)}|{re.escape(GONE)}|(?P<path>[^:]+?)(?::[0-9]{{1,5}})?): "
-        rf"(?:{kinds}|{OTHER} \((?P<words>[a-z0-9, ]+)\)), (?:once|some times|many times)(?:; the same script and kind was there before, so maybe only its text or line changed)?"
+        rf"(?:{kinds}|(?:{OTHER}|{NEVER_COMES}) \((?P<inside>[A-Za-z0-9_, ]+)\)), (?:once|some times|many times)(?:; the same script and kind was there before, so maybe only its text or line changed)?"
     )
     plain = re.compile(
         r"### New since v[0-9]+|### From before v[0-9]+, still seen in these days|- none|- and more that happen less often"
@@ -297,7 +343,9 @@ def leaks(text, files):
     found = []
     for one in text.split("\n"):
         fits = line.fullmatch(one)
-        if not plain.fullmatch(one) and not (fits and (fits["path"] is None or fits["path"] in paths) and set((fits["words"] or WORDS[0]).split(", ")) <= set(WORDS)):
+        inside = fits and fits["inside"] or WORDS[0]
+        ours = set(inside.split(", ")) <= set(WORDS) or (NEVER_COMES in one and (inside in WAITED_NAMES or inside in UNNAMED))
+        if not plain.fullmatch(one) and not (fits and (fits["path"] is None or fits["path"] in paths) and ours):
             found.append(one)
     return found
 

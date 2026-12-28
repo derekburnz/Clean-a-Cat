@@ -28,6 +28,7 @@ local ExpeditionViewRules = require(Shared:WaitForChild("ExpeditionViewRules"))
 local HireSpotRules = require(Shared:WaitForChild("HireSpotRules"))
 local HotelRules = require(Shared:WaitForChild("HotelRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+local QuestFinaleRules = require(Shared:WaitForChild("QuestFinaleRules"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
 local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
 local TownMapRules = require(Shared:WaitForChild("TownMapRules"))
@@ -168,6 +169,7 @@ local function free(): boolean
 		and not UI.bubbleShown()
 		and player:GetAttribute(CarryRules.ATTRIBUTE) ~= CarryRules.ARMS
 		and not washing()
+		and player:GetAttribute(QuestFinaleRules.ATTRIBUTE) ~= true -- the Main Quest's final scene comes first
 		and (camera == nil or camera.CameraType == Enum.CameraType.Custom)
 		and (not FloorTrail.isShown() or (standAt ~= nil and FloorTrail.target() == standAt))
 end

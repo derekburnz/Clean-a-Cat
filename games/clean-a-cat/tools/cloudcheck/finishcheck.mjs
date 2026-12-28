@@ -18,6 +18,7 @@
 // With buildInstant on (issue 4733) builds are finished as they are bought: no builder or building area may be seen,
 // and three builds bought in a row play one after another (--only row plays just those). --off buildInstant plays the
 // builds that take time.
+// The Main Quest's final scene (issue 4761) is played there too: --only finale plays just that.
 // --selftest turns finishShow, finishEvery, dropClean and ghostGone (and buildInstant) off and passes only when the new save's finish is then
 // reported as showing nothing and the Wood Counter's as showing no light, popping in and a blue copy (proof the check can fail).
 // Read only: it changes no file. Exit code 1 on any failure. A few minutes; about 1 with --only.
@@ -109,7 +110,7 @@ if (errs) {
   // an error thrown inside the game's own code while the check ran: the check did not see what it thinks it saw
   const shown = errs.replace(/\0/g, ' | ').slice(0, 3000);
   if (verbose) console.error('ERRORS:', shown);
-  if (/BuildScene|BuildMoment|BuilderRounds|BuilderPuff|GainPop|Effects\/init/.test(errs)) fails.push(`CHECK ERROR the finish scene's code raised an error: ${shown.slice(0, 400)}`);
+  if (/BuildScene|BuildMoment|BuilderRounds|BuilderPuff|GainPop|QuestFinale|MainQuestPayController|Effects\/init/.test(errs)) fails.push(`CHECK ERROR the finish scene's code raised an error: ${shown.slice(0, 400)}`);
 }
 if (selftest) {
   const nothing = fails.filter((l) => l.startsWith('first:scene') || l.startsWith('first:drop'));
@@ -126,5 +127,9 @@ if (fails.length > 0 || checks === 0) {
   for (const f of fails) console.error(`FAIL ${f}`);
   console.error(`Finish check: ${fails.length} failed of ${checks} checks (${seconds} s)`);
   process.exit(1);
+}
+if (onlyArg === 'finale') {
+  console.log(`Finish check passed: ${checks} checks of the final scene (${seconds} s)`);
+  process.exit(0);
 }
 console.log(`Finish check passed: ${checks} checks, every build's finish shows its scene, ${switches.has('buildInstant') ? 'no builder' : 'builder'}, drop and light (${seconds} s)`);

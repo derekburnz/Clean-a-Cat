@@ -10,6 +10,8 @@ local GiftRules = require(Shared:WaitForChild("GiftRules"))
 local GroupAskRules = require(Shared:WaitForChild("GroupAskRules"))
 local GuideRules = require(Shared:WaitForChild("GuideRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+local SaveSchema = require(Shared:WaitForChild("SaveSchema"))
+local StarterRules = require(Shared:WaitForChild("StarterRules"))
 
 local DataService = require(script.Parent:WaitForChild("DataService"))
 local NetService = require(script.Parent:WaitForChild("NetService"))
@@ -19,21 +21,37 @@ local CHECK_SECONDS = 1
 
 local GroupAskService = {}
 
+local function stateOf(player: Player, save: SaveSchema.Save): GroupAskRules.State
+	return {
+		played = Telemetry.played(player) or save.playSeconds,
+		place = GroupAskRules.place(player:GetAttribute(GuideRules.AT_ATTRIBUTE)),
+		claimed = save.giftClaimed == true,
+		declined = save.asks[GroupAskRules.NO_KEY] == true,
+		waiting = save.asks[GroupAskRules.WAIT_KEY] == true,
+		-- (groupGift, issue 4748) never "Join our group" to a member
+		member = GroupAskRules.gifts(LiveFlags.isOn)
+			and player:GetAttribute(GiftRules.GROUP_ATTRIBUTE) == true,
+		-- (starterTwenty) a join Roblox never confirmed asks again only once the pack's minutes are over
+		packRuns = LiveFlags.isOn(StarterRules.TWENTY_FLAG)
+			and StarterRules.twentyRuns(save, os.time()),
+	}
+end
+
 -- Whether the tile has the spot for this player now. StarterService asks too: its pack is not on screen then.
 function GroupAskService.due(player: Player): boolean
 	local save = DataService.get(player)
 	return save ~= nil
 		and GroupAskRules.on(LiveFlags.isOn)
-		and GroupAskRules.due({
-			played = Telemetry.played(player) or save.playSeconds,
-			place = GroupAskRules.place(player:GetAttribute(GuideRules.AT_ATTRIBUTE)),
-			claimed = save.giftClaimed == true,
-			declined = save.asks[GroupAskRules.NO_KEY] == true,
-			waiting = save.asks[GroupAskRules.WAIT_KEY] == true,
-			-- (groupGift, issue 4748) never "Join our group" to a member
-			member = GroupAskRules.gifts(LiveFlags.isOn)
-				and player:GetAttribute(GiftRules.GROUP_ATTRIBUTE) == true,
-		})
+		and GroupAskRules.due(stateOf(player, save))
+end
+
+-- (starterTwenty, issue 4746) Whether the Starter Pack's clock may start now (GroupAskRules.packReady).
+function GroupAskService.packReady(player: Player, save: SaveSchema.Save, settled: boolean): boolean
+	local state = stateOf(player, save)
+	if player:GetAttribute(GiftRules.LOOKED_ATTRIBUTE) ~= true then
+		state.waiting = false -- a join promised on an earlier visit: GiftService has not looked for it yet
+	end
+	return GroupAskRules.packReady(GroupAskRules.on(LiveFlags.isOn), state, settled)
 end
 
 local function check(player: Player)

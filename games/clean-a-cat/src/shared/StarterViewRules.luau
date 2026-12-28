@@ -229,13 +229,31 @@ function StarterViewRules.windowText(seconds: number): string
 	return `Ends in {StarterViewRules.hudText(seconds)}`
 end
 
--- The HUD chip with the switch starterNoClock in `calm`: NO_CLOCK, else the time left (hudText).
-function StarterViewRules.hudNote(seconds: number, calm: boolean): string
+-- (switch starterTwenty, issue 4746, Derek 2026-12-27: "have a timer") The 20 minutes left as "19:35", down to "0:00". It
+-- shows although starterNoClock is on: that call was about the 72 hours. Nothing else changes near the end.
+StarterViewRules.TWENTY_FLAG = StarterRules.TWENTY_FLAG
+
+function StarterViewRules.clockText(seconds: number): string
+	if seconds >= 3600 then
+		return StarterViewRules.hudText(seconds)
+	end
+	return string.format("%d:%02d", seconds // 60, seconds % 60)
+end
+
+-- The HUD chip with the switch starterNoClock in `calm`: NO_CLOCK, else the time left (hudText). `clock` is
+-- starterTwenty: always the time left, with its seconds.
+function StarterViewRules.hudNote(seconds: number, calm: boolean, clock: boolean?): string
+	if clock then
+		return StarterViewRules.clockText(seconds)
+	end
 	return if calm then StarterViewRules.NO_CLOCK else StarterViewRules.hudText(seconds)
 end
 
 -- The window's line the same way: NO_CLOCK, else "Ends in ..." (windowText).
-function StarterViewRules.windowNote(seconds: number, calm: boolean): string
+function StarterViewRules.windowNote(seconds: number, calm: boolean, clock: boolean?): string
+	if clock then
+		return `Ends in {StarterViewRules.clockText(seconds)}`
+	end
 	return if calm then StarterViewRules.NO_CLOCK else StarterViewRules.windowText(seconds)
 end
 

@@ -55,6 +55,7 @@ local Guide = {
 	-- (switch shelfPages, issue 4290) the Crates window, and when a crate goal's arrow leads through it
 	Shelf = require(Client:WaitForChild("UI"):WaitForChild("CrateShelf")),
 	ShelfRules = require(Shared:WaitForChild("ShelfPageRules")),
+	Market = require(Shared:WaitForChild("MarketLeadRules")), -- (marketLead, issue 4950)
 }
 
 local GuideController = {}
@@ -860,6 +861,10 @@ function go(id: string?)
 			return whereFor(id).spot == where.spot and place(where.spot) ~= nil
 		end,
 		done = function(): boolean
+			-- (marketLead) at the Market: the arrow on FREE takes over (checkMarket)
+			if Guide.Market.leads(id, LiveFlags.isOn) and UI.isOpen(Guide.Market.WINDOW) then
+				return true
+			end
 			return GoGoneRules.gone(
 				true,
 				shown,
@@ -885,12 +890,47 @@ function go(id: string?)
 			end
 		end
 	end
-	task.delay(GuideViewRules.GO_SECONDS, function()
+	task.delay(Guide.Market.seconds(id, LiveFlags.isOn), function()
 		-- only our own arrow: a tutorial step that pointed somewhere else since keeps its own
 		if mine == trailToken and FloorTrail.target() == spot then
 			FloorTrail.hide()
 		end
 	end)
+end
+
+-- (switch marketLead, issue 4950) On the quest that takes the Market's free gift the yellow arrow is on FREE while the
+-- Market is open, with or without a Go before it, until the gift is taken.
+local freeLit: GuiObject? = nil
+local function checkMarket()
+	local at = player:GetAttribute(GuideRules.AT_ATTRIBUTE)
+	local step = GuideRules.stepNow(at, LiveFlags.isOn)
+	local window = Guide.Market.WINDOW
+	local lit: GuiObject? = nil
+	if
+		step ~= nil
+		and Guide.Market.leads(step.id, LiveFlags.isOn)
+		and LiveFlags.isOn(GuideViewRules.ARROW_FLAG)
+		and player:GetAttribute(GuideRules.READY_ATTRIBUTE) ~= true
+		and UI.isOpen(window)
+	then
+		local frame = UI.windowFrame(window)
+		lit = if frame then findButton(frame, Guide.Market.BUTTON) else nil
+	end
+	if lit then
+		freeLit = lit
+		Guide.Arrow.point(
+			lit,
+			"goal",
+			goalWhy(at, function(): boolean
+				return UI.isOpen(window)
+			end)
+		)
+	elseif freeLit then
+		if Guide.Arrow.pointed() == freeLit then
+			Guide.Arrow.clear("goal")
+		end
+		freeLit = nil
+	end
 end
 
 local function pressed(kind: string, id: string?)
@@ -922,6 +962,7 @@ function GuideController.check()
 	GuideController.checkReady()
 	lineCheck() -- (goRealCat) nothing to do while no Go leads to a cat
 	spotCheck() -- (goGone) nothing to do while no such Go is showing
+	checkMarket() -- (marketLead) nothing to do away from the Market or on another quest
 end
 
 function GuideController.Init(controllers: { [string]: any })
