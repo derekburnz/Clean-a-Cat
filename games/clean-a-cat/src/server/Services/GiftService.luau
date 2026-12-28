@@ -300,6 +300,7 @@ local function check(player: Player)
 	local member = inGroup(player)
 	if player.Parent == Players then
 		setAttribute(player, GiftRules.GROUP_ATTRIBUTE, member)
+		setAttribute(player, GiftRules.LOOKED_ATTRIBUTE, true) -- (groupGift) GroupAskService waits for it
 	end
 end
 
@@ -349,9 +350,11 @@ local function payJoin(player: Player, save: SaveSchema.Save)
 	end
 	-- (groupAsk, issue 4507) 15 minutes of double wash coins come with the gift, so once a save as it does
 	local asking = GroupAskRules.on(LiveFlags.isOn)
+	-- (groupGift, issue 4748) 10 minutes with the FREE gift
+	local seconds = GroupAskRules.boostSeconds(LiveFlags.isOn)
 	local boost = given
 		and GroupAskRules.boosts(LiveFlags.isOn)
-		and CheckinService.boost(player, GroupAskRules.BOOST_SECONDS)
+		and CheckinService.boost(player, seconds)
 	if asking then
 		save.asks[GroupAskRules.WAIT_KEY] = nil
 		if given then
@@ -385,7 +388,8 @@ local function payJoin(player: Player, save: SaveSchema.Save)
 			GroupAskRules.paidText(
 				if given then gift else nil,
 				if grant.coins then FreeRewardRules.LIKE_COINS else 0,
-				boost
+				boost,
+				seconds
 			)
 		)
 		return

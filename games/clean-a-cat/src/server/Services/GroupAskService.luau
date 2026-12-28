@@ -6,6 +6,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local GiftRules = require(Shared:WaitForChild("GiftRules"))
 local GroupAskRules = require(Shared:WaitForChild("GroupAskRules"))
 local GuideRules = require(Shared:WaitForChild("GuideRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
@@ -29,11 +30,21 @@ function GroupAskService.due(player: Player): boolean
 			claimed = save.giftClaimed == true,
 			declined = save.asks[GroupAskRules.NO_KEY] == true,
 			waiting = save.asks[GroupAskRules.WAIT_KEY] == true,
+			-- (groupGift, issue 4748) never "Join our group" to a member
+			member = GroupAskRules.gifts(LiveFlags.isOn)
+				and player:GetAttribute(GiftRules.GROUP_ATTRIBUTE) == true,
 		})
 end
 
 local function check(player: Player)
 	local due = GroupAskService.due(player)
+	if
+		due
+		and GroupAskRules.gifts(LiveFlags.isOn)
+		and player:GetAttribute(GiftRules.LOOKED_ATTRIBUTE) ~= true
+	then
+		due = false -- a moment after the join: the server has not asked Roblox about the group yet
+	end
 	local want = if due then true else nil
 	if player:GetAttribute(GroupAskRules.ATTRIBUTE) ~= want then
 		player:SetAttribute(GroupAskRules.ATTRIBUTE, want)
@@ -50,6 +61,10 @@ local function onReport(player: Player, raw: unknown)
 		save.asks[GroupAskRules.NO_KEY] = true
 		Telemetry.event(player, "gift_step", 1, { "group_no" })
 		check(player)
+		return
+	end
+	if report == "open" then
+		Telemetry.event(player, "gift_step", 1, { "group_open" }) -- (groupGift) the card came up
 		return
 	end
 	Telemetry.tabOnce(

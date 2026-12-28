@@ -14,6 +14,9 @@
 -- own word is never enough to be paid.
 -- The boost is the check in card's Lucky Hour (CheckinRules): the time is added to one already running, a hand wash
 -- never pays more than double for it, and it counts down only while the player plays.
+-- (groupGift, issue 4748; Derek 2026-12-27) The tile is an open gift with FREE under it and its tap opens the reward card
+-- (GroupGiftRules, UI/GroupGiftCard), whose Claim is the Join. The join's 2x coins then run 10 minutes, its own time
+-- (GroupAskRules.boostSeconds), and a player the server already found in the group is not asked.
 -- Pure, so tests/specs/GroupAskRules.spec.luau covers it.
 local CheckinRules = require(script.Parent:WaitForChild("CheckinRules"))
 local CrateRules = require(script.Parent:WaitForChild("CrateRules"))
@@ -32,6 +35,8 @@ GroupAskRules.WAIT_KEY = "groupWait" -- save.asks: joined by the prompt's word, 
 GroupAskRules.FROM_SECONDS = StarterRules.SHOW_FROM -- of play: when the Starter Pack would take the spot
 GroupAskRules.FROM_PLACE = 2 -- or this goal of the guide's list: the first one is claimed
 GroupAskRules.BOOST_SECONDS = CheckinRules.LUCKY_SECONDS
+GroupAskRules.GIFT_FLAG = "groupGift"
+GroupAskRules.GIFT_BOOST_SECONDS = 10 * 60 -- (groupGift) Derek: "2x coins for 10 minutes would be good"
 GroupAskRules.LOOKS = table.freeze({ 5, 15, 35, 65, 95 }) :: { number } -- seconds after a join the server looks again
 GroupAskRules.JOINED = "joined" -- VerifyGroup's argument when the prompt said the player is in the group
 GroupAskRules.THANKS = "Thanks for joining! Your gift is on its way"
@@ -48,6 +53,7 @@ GroupAskRules.WORD_FLAGS = table.freeze({
 	CheckinRules.FLAG,
 	CheckinRules.PLUS_FLAG,
 	CheckinRules.BEST_FLAG,
+	GroupAskRules.GIFT_FLAG,
 }) :: { string }
 
 type IsOn = (flag: string) -> boolean
@@ -66,6 +72,18 @@ function GroupAskRules.boosts(isOn: IsOn): boolean
 	return GroupAskRules.on(isOn) and isOn(CheckinRules.FLAG) and CheckinRules.plusOn(isOn)
 end
 
+-- (groupGift) Whether the FREE gift and its reward card stand in for the white tile.
+function GroupAskRules.gifts(isOn: IsOn): boolean
+	return GroupAskRules.on(isOn) and isOn(GroupAskRules.GIFT_FLAG)
+end
+
+-- Seconds of 2x coins a join pays now. Every word and payment reads it here; Lucky Hour keeps its own.
+function GroupAskRules.boostSeconds(isOn: IsOn): number
+	return if GroupAskRules.gifts(isOn)
+		then GroupAskRules.GIFT_BOOST_SECONDS
+		else GroupAskRules.BOOST_SECONDS
+end
+
 -- Which goal of the guide's list the player is on (1 the first), 0 with no guide.
 function GroupAskRules.place(at: unknown): number
 	if type(at) ~= "number" or at ~= at then
@@ -81,19 +99,20 @@ export type State = {
 	claimed: boolean, -- the group's gift is theirs
 	declined: boolean,
 	waiting: boolean, -- joined, the gift on its way
+	member: boolean?, -- (groupGift) the server found them in the group: not asked to join
 }
 
 function GroupAskRules.due(state: State): boolean
-	if state.claimed or state.declined or state.waiting then
+	if state.claimed or state.declined or state.waiting or state.member then
 		return false
 	end
 	return state.played >= GroupAskRules.FROM_SECONDS or state.place >= GroupAskRules.FROM_PLACE
 end
 
-export type Report = "shown" | "join" | "no"
+export type Report = "shown" | "open" | "join" | "no" -- open: (groupGift) the gift was tapped
 
 function GroupAskRules.cleanReport(raw: unknown): Report?
-	if raw == "shown" or raw == "join" or raw == "no" then
+	if raw == "shown" or raw == "open" or raw == "join" or raw == "no" then
 		return raw :: Report
 	end
 	return nil
@@ -112,8 +131,13 @@ function GroupAskRules.afterPrompt(status: string?, quiet: boolean): (true | str
 	return true
 end
 
--- The notice for a paid join: what came, all in one line.
-function GroupAskRules.paidText(gift: string?, coins: number, boost: boolean): string
+-- The notice for a paid join: what came, all in one line. `seconds` is the boost's time (boostSeconds).
+function GroupAskRules.paidText(
+	gift: string?,
+	coins: number,
+	boost: boolean,
+	seconds: number?
+): string
 	local parts: { string } = {}
 	if gift then
 		table.insert(parts, gift)
@@ -124,7 +148,7 @@ function GroupAskRules.paidText(gift: string?, coins: number, boost: boolean): s
 	if boost then
 		table.insert(
 			parts,
-			`{CheckinRules.LUCKY_TIMES}x wash coins for {GroupAskRules.BOOST_SECONDS // 60} minutes`
+			`{CheckinRules.LUCKY_TIMES}x wash coins for {(seconds or GroupAskRules.BOOST_SECONDS) // 60} minutes`
 		)
 	end
 	local last = table.remove(parts)

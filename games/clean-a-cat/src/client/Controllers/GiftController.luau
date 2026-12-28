@@ -12,6 +12,7 @@
 --   GiftController.check()        asks the server to check the group again (the card's refresh)
 --   GiftController.joinThenVerify()  (joinPromptCheck, issue 2602) the board's Verify for a player the server has not
 --                                found in the group: Roblox's join prompt first, then VerifyGroup(true) once it closes
+--   GiftController.canJoin()      (groupGift, issue 4748) false while that prompt is open: a tap then does nothing
 --   GiftController.claim()        asks for the pet; the server checks both again and gives it once
 --
 -- The like has no prompt and no check on Roblox: the card asks for it in words and never ticks it.
@@ -97,9 +98,15 @@ end
 
 local joining = false -- (joinPromptCheck) the join prompt is open: a second tap waits for it
 
+-- (groupGift, issue 4748) True while joinThenVerify would open the prompt: it is not open already.
+function GiftController.canJoin(): boolean
+	return on() and not joining
+end
+
 -- `quiet` (groupAsk, issue 4507): the group tile's Join, where a closed prompt is told nothing.
-function GiftController.joinThenVerify(quiet: boolean?)
-	if not on() or joining then
+-- (groupGift, issue 4748) `closed(asked)` once the prompt is gone; `asked`: the server was asked to check.
+function GiftController.joinThenVerify(quiet: boolean?, closed: ((asked: boolean) -> ())?)
+	if not GiftController.canJoin() then
 		return
 	end
 	joining = true
@@ -119,6 +126,9 @@ function GiftController.joinThenVerify(quiet: boolean?)
 		end
 		if answer ~= nil then
 			Remotes.event(GiftRules.VERIFY_REMOTE):FireServer(answer)
+		end
+		if closed then
+			closed(answer ~= nil)
 		end
 	end)
 end
