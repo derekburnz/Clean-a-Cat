@@ -62,7 +62,7 @@ local function spotsOf(data: any): { Named }
 		end
 	end
 	walk(data, nil)
-	table.sort(out, function(a, b)
+	table.sort(out, function(a: Named, b: Named): boolean
 		return a.name < b.name
 	end)
 	return out

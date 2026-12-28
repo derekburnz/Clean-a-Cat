@@ -347,7 +347,7 @@ function HotelPathRules.route(room: Room, ax: number, az: number, bx: number, bz
 	-- make the way shorter.
 	local nodes = room.nodes
 	local n = #nodes
-	local left: { number } = table.create(n) -- the straight line from each corner to b: no way there is shorter
+	local left: { number } = {} -- the straight line from each corner to b: no way there is shorter
 	local dist: { [number]: number } = {}
 	local prev: { [number]: number } = {}
 	local done: { [number]: boolean } = {}
