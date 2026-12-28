@@ -55,6 +55,20 @@ SpaTierRules.TIERS = table.freeze({
 
 SpaTierRules.MAX = SpaTierRules.FIRST + #SpaTierRules.TIERS
 
+-- (switch spaEarly, issue 4765; docs/design/clean-a-cat/features/main-quest-ten.md) Spa Tier 2 as the one big unlock of
+-- the first session: it needs the Second Tub alone and costs 250 coins. The Wood Counter and the Waiting Chairs stay
+-- tier 1 builds at their own prices, and Spa Tier 3 still leads through both. BuildRules gives the Cat Hotel its lower
+-- price with the same switch.
+SpaTierRules.EARLY_FLAG = "spaEarly"
+SpaTierRules.EARLY = table.freeze({
+	tier = 2,
+	id = "SpaTier2",
+	name = "Spa Tier 2",
+	needs = table.freeze({ "SecondTub" }),
+	price = 250,
+	seconds = 5 * 60,
+}) :: Tier
+
 local upOf: { [string]: Tier } = {}
 local sectionOf: { [string]: number } = {} -- a tier up's needs sit in the section before it
 for _, up in SpaTierRules.TIERS do
@@ -67,6 +81,14 @@ end
 -- The tier up that build `id` is, or nil for any other build.
 function SpaTierRules.up(id: string): Tier?
 	return upOf[id]
+end
+
+-- The tier up `up` as the switches `isOn` make it: under spaEarly, Spa Tier 2 with its lower price and shorter list.
+function SpaTierRules.now(up: Tier, isOn: ((flag: string) -> boolean)?): Tier
+	if up.id == SpaTierRules.EARLY.id and isOn and isOn(SpaTierRules.EARLY_FLAG) then
+		return SpaTierRules.EARLY
+	end
+	return up
 end
 
 -- The spa's tier with `built` (a save's stations): 1, and one more for each tier up built in order. A tier up built
