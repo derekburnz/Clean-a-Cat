@@ -1474,9 +1474,16 @@ local function payPhoto(player: Player, cat: SpaRules.Cat)
 		-- seconds on its own clock and the heart bar's share at the pick-up; the tutorial's washes get every star
 		local earned: { boolean }? = nil
 		if LiveFlags.isOn(FiveStarRules.FLAG) then
-			earned = if cat.tutorial
+			local stars = if cat.tutorial
 				then FiveStarRules.all()
 				else FiveStarRules.earned(seconds, handSteps, cat.heartLeft)
+			local beat = cat.beat
+			if beat then
+				-- (perfumeBeat, issue 4730) a well timed perfume wins back one missed star, never the fifth
+				local Beat = require(Shared:WaitForChild("PerfumeBeatRules"))
+				stars = Beat.winBack(stars, Beat.share(beat.perfect, beat.good), seconds > 0)
+			end
+			earned = stars
 		end
 		local score = if earned then FiveStarRules.score(earned) else nil
 		local formula = HeartRules.pay(kind, {
@@ -1620,11 +1627,24 @@ local function payPhoto(player: Player, cat: SpaRules.Cat)
 		more.dayLine = DayRules.name(dayEvent)
 		extra = more
 	end
+	-- (perfumeBeat, issue 4730) the perfume's circles hit in time pay a share of the wash's own coins, on a line of its own
+	local beat = cat.beat
+	if beat then
+		local Beat = require(Shared:WaitForChild("PerfumeBeatRules"))
+		local own = pay.coins + (more.speed or 0) + (more.early or 0) + (more.dirt or 0)
+		local beatExtra = Beat.bonus(own, Beat.share(beat.perfect, beat.good))
+		if beatExtra > 0 then
+			more.beat = beatExtra
+			more.beatHits = beat.perfect + beat.good
+			extra = more
+		end
+	end
 	coins = pay.coins
 		+ (more.speed or 0)
 		+ (more.early or 0)
 		+ (more.dirt or 0)
 		+ (more.bow or 0)
+		+ (more.beat or 0)
 		+ pay.tip
 		+ bonus
 		+ dayExtra
@@ -1896,6 +1916,7 @@ local function onBrushStroke(player: Player, rawId: unknown, rawSeq: unknown)
 			end
 		end
 		if fluffed then
+			cat.fluffedAt = now -- (perfumeBeat) no perfume is played before this
 			Telemetry.hook(player, "brushed") -- (washFunnelV2, issue 2155)
 		end
 	end)
@@ -1910,6 +1931,43 @@ local function onPickBow(player: Player, rawId: unknown, rawSeq: unknown, rawBow
 				-- the bow ends the hand steps: the wash grade counts from the tub to here (tuning pay.starTimes)
 				cat.washSeconds = os.clock() - (cat.washFrom :: number)
 			end
+		end
+	end)
+end
+
+-- (switch perfumeBeat, issue 4730) The perfume's circles are over: how many were Perfect and how many Good. Taken once a
+-- wash, for a brushed cat not photographed yet whose wash has the perfume step, and held to what the step and the time
+-- since the last brush stroke allow (PerfumeBeatRules.allowed). It only adds to the pay (payPhoto).
+local function onPerfume(
+	player: Player,
+	rawId: unknown,
+	rawSeq: unknown,
+	rawPerfect: unknown,
+	rawGood: unknown
+)
+	withCat(player, rawId, rawSeq, function(cat)
+		local Beat = require(Shared:WaitForChild("PerfumeBeatRules"))
+		local Epic = require(Shared:WaitForChild("FirstEpicRules"))
+		local from = cat.fluffedAt
+		if
+			not LiveFlags.isOn(Beat.FLAG)
+			or cat.beat ~= nil
+			or from == nil
+			or (cat.stage ~= "fluffed" and cat.stage ~= "styled")
+			or cat.photoTaken
+			or not Beat.stepFor(
+				cat.kind,
+				cat.dirt,
+				cat.mascot == true,
+				Epic.isCat(LiveFlags.isOn(Epic.FLAG), player:GetAttribute(Epic.ATTRIBUTE), cat.kind),
+				LiveFlags.isOn
+			)
+		then
+			return
+		end
+		local perfect, good = Beat.allowed(rawPerfect, rawGood, os.clock() - from)
+		if perfect ~= nil and good ~= nil then
+			cat.beat = { perfect = perfect, good = good }
 		end
 	end)
 end
@@ -2603,6 +2661,7 @@ function SpaService.Start()
 	NetService.on("ReportScrubbed", { perSecond = 2 }, onScrubbed)
 	NetService.on("ReportBrushStroke", { perSecond = 8 }, onBrushStroke)
 	NetService.on("RequestPickBow", { perSecond = 2 }, onPickBow)
+	NetService.on("ReportPerfume", { perSecond = 1, burst = 2 }, onPerfume)
 	NetService.on("RequestPhoto", { perSecond = 2 }, onPhoto)
 	NetService.on("RequestPickCustomer", { perSecond = 1, burst = 2 }, onPickCustomer)
 	NetService.on("RequestOpenBox", { perSecond = 1 }, onOpenBox)
