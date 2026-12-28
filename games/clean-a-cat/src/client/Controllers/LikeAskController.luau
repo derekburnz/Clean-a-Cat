@@ -17,6 +17,7 @@ local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
 
 local Client = script.Parent.Parent
+local AskGoes = require(Client:WaitForChild("UI"):WaitForChild("AskGoes"))
 local UI = require(Client:WaitForChild("UI"))
 
 local LikeAskController = {}
@@ -85,6 +86,7 @@ local function sync()
 		UI.showLikeAsk(now, function(kind)
 			answer(id, kind)
 		end)
+		AskGoes.start(UI.bubbleBlocked) -- (askGoes) left alone, it goes by itself
 	end, function()
 		-- the queue took it down (MAX_SHOWN or a clear): the bubble's gone callback answers "closed"
 		UI.hideBubble()

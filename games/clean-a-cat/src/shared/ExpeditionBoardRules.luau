@@ -21,6 +21,13 @@ function ExpeditionBoardRules.on(isOn: (flag: string) -> boolean): boolean
 	return isOn(ExpeditionBoardRules.FLAG) and ExpeditionRules.on(isOn)
 end
 
+-- (switch crewBackWord, issue 4870) A win counts only at Collect, so a crew that is back and not collected leaves the
+-- next expedition at "0/3 wins" on every join, which read as wins that were lost (issue 4721). With it on, the back
+-- crew's card and the locked card after it both say to collect.
+ExpeditionBoardRules.BACK_FLAG = "crewBackWord"
+ExpeditionBoardRules.BACK_WORD = "Back! Tap Collect"
+ExpeditionBoardRules.BACK_SURE_WORD = "Collect your win!" -- a crew that cannot miss (firstSure)
+
 -- Each expedition's look: the picture (an approved Icons name), the card's colour, how many paws of difficulty and
 -- the difficulty word. `picture` is the theme's own art (issue 3622: a cat in the explorer hat in a garden, at a fish
 -- stall, on a roof under the moon, on a cloud island); `icon` is the stand-in drawn until its group upload lands.
@@ -178,14 +185,15 @@ export type Card = {
 	ink: string,
 	bonus: { string },
 	locked: boolean,
-	lockText: string?, -- "Win Easy" (the card before's word), above a bar "1/3 wins"
+	lockText: string?, -- "Win Easy" or "Collect Easy" (the card before's word), above a bar "1/3 wins"
 	have: number, -- wins toward the unlock
 	needWins: number,
 	away: boolean, -- a crew is on this one now
 }
 
--- The four board cards, in order.
-function ExpeditionBoardRules.cards(view: ExpeditionViewRules.View): { Card }
+-- The four board cards, in order. `backNow`: (crewBackWord) the server's time, to name a crew that is back on the locked
+-- card its win counts for; nil while the switch is off.
+function ExpeditionBoardRules.cards(view: ExpeditionViewRules.View, backNow: number?): { Card }
 	local state: ExpeditionRules.State = { wins = view.wins, crews = view.crews }
 	local out: { Card } = {}
 	for i, entry in ExpeditionRules.LIST do
@@ -195,10 +203,13 @@ function ExpeditionBoardRules.cards(view: ExpeditionViewRules.View): { Card }
 		local have = if before
 			then math.min(view.wins[before.key] or 0, ExpeditionRules.WINS_TO_UNLOCK)
 			else 0
-		local away = false
+		local away, waiting = false, false
 		for _, crew in view.crews do
 			if crew.key == entry.key then
 				away = true
+			end
+			if before and crew.key == before.key and backNow and crew.endsAt <= backNow then
+				waiting = true
 			end
 		end
 		table.insert(out, {
@@ -214,7 +225,7 @@ function ExpeditionBoardRules.cards(view: ExpeditionViewRules.View): { Card }
 			bonus = ExpeditionBoardRules.bonusIcons(entry, view.nextBow),
 			locked = locked,
 			lockText = if locked and before
-				then `Win {ExpeditionBoardRules.theme(before.key).level}`
+				then `{if waiting then "Collect" else "Win"} {ExpeditionBoardRules.theme(before.key).level}`
 				else nil,
 			have = have,
 			needWins = ExpeditionRules.WINS_TO_UNLOCK,
@@ -237,8 +248,13 @@ export type CrewCard = {
 	ready: boolean,
 }
 
--- The two crew cards: a crew away with its time bar, a crew back (Collect on its card), or a free crew.
-function ExpeditionBoardRules.crewCards(view: ExpeditionViewRules.View, now: number): { CrewCard }
+-- The two crew cards: a crew away with its time bar, a crew back (Collect on its card), or a free crew. `sayCollect`:
+-- the switch crewBackWord.
+function ExpeditionBoardRules.crewCards(
+	view: ExpeditionViewRules.View,
+	now: number,
+	sayCollect: boolean?
+): { CrewCard }
 	local out: { CrewCard } = {}
 	for slot = 1, ExpeditionRules.SLOTS do
 		local crew = view.crews[tostring(slot)]
@@ -247,6 +263,12 @@ function ExpeditionBoardRules.crewCards(view: ExpeditionViewRules.View, now: num
 			local theme = ExpeditionBoardRules.theme(expedition.key)
 			local total = math.max(crew.endsAt - crew.startAt, 1)
 			local left = crew.endsAt - now
+			local back = "Back!"
+			if sayCollect then
+				back = if crew.sure
+					then ExpeditionBoardRules.BACK_SURE_WORD
+					else ExpeditionBoardRules.BACK_WORD
+			end
 			table.insert(out, {
 				slot = tostring(slot),
 				free = false,
@@ -256,7 +278,7 @@ function ExpeditionBoardRules.crewCards(view: ExpeditionViewRules.View, now: num
 				colour = theme.colour,
 				pets = table.clone(crew.pets),
 				progress = math.clamp(1 - left / total, 0, 1),
-				line = if left <= 0 then "Back!" else `{ExpeditionViewRules.timeText(left)} left`,
+				line = if left <= 0 then back else `{ExpeditionViewRules.timeText(left)} left`,
 				ready = left <= 0,
 			})
 		else
