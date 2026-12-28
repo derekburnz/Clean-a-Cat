@@ -33,7 +33,11 @@ function FeedbackController.Start()
 		if not LiveFlags.isOn(FeedbackRules.FLAG) or sent() >= FeedbackRules.PER_VISIT then
 			return
 		end
-		Remotes.event(FeedbackRules.REMOTE):FireServer(choice, FeedbackRules.cleanNote(note))
+		Remotes.event(FeedbackRules.REMOTE)
+			:FireServer(
+				choice,
+				FeedbackRules.cleanNote(note, FeedbackRules.noteMax(LiveFlags.isOn))
+			)
 	end)
 	player:GetAttributeChangedSignal(FeedbackRules.SENT_ATTRIBUTE):Connect(refresh)
 	for _, flag in { FeedbackRules.FLAG, FeedbackRules.MAILBOX_FLAG } do

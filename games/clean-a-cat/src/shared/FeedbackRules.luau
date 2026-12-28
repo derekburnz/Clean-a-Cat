@@ -49,6 +49,12 @@ FeedbackRules.KEPT_FLAG = "feedbackNoteKept"
 FeedbackRules.FILTER_TRIES = 3
 FeedbackRules.FILTER_WAIT = 1.5
 FeedbackRules.CLOSE_WAIT = 20 -- seconds a closing server waits for feedback on its way (Roblox gives 30)
+-- Switch feedbackText (issue 5033; Derek 2026-12-28: "make the feedback thing more centred around sending text"), off
+-- by default: typed words are the feedback. The card's text box comes first and is large, a send needs words (the
+-- server keeps nothing for one without), and the choice is an optional tag: NO_CHOICE stands in when none was tapped.
+FeedbackRules.TEXT_FLAG = "feedbackText"
+FeedbackRules.TEXT_MAX = 300 -- characters (bytes), in place of NOTE_MAX
+FeedbackRules.NO_CHOICE = "text"
 FeedbackRules.REMOTE = "SendFeedback"
 FeedbackRules.STORE = "Feedback_v1"
 FeedbackRules.STUDIO_STORE = "Feedback_v1_Studio" -- a Studio test never mixes with players' feedback
@@ -135,14 +141,19 @@ function FeedbackRules.dayKey(now: number): string
 	return os.date("!%Y-%m-%d", now) :: string
 end
 
--- A note as typed, trimmed: nil when there is none or it is too long or not text.
-function FeedbackRules.cleanNote(raw: unknown): string?
+-- The longest note a player may type now.
+function FeedbackRules.noteMax(isOn: (string) -> boolean): number
+	return if isOn(FeedbackRules.TEXT_FLAG) then FeedbackRules.TEXT_MAX else FeedbackRules.NOTE_MAX
+end
+
+-- A note as typed, trimmed: nil when there is none or it is longer than `most` (NOTE_MAX) or not text.
+function FeedbackRules.cleanNote(raw: unknown, most: number?): string?
 	if type(raw) ~= "string" then
 		return nil
 	end
 	local text = string.gsub(raw, "^%s+", "")
 	text = string.gsub(text, "%s+$", "")
-	if #text == 0 or #text > FeedbackRules.NOTE_MAX or utf8.len(text) == nil then
+	if #text == 0 or #text > (most or FeedbackRules.NOTE_MAX) or utf8.len(text) == nil then
 		return nil
 	end
 	return text
