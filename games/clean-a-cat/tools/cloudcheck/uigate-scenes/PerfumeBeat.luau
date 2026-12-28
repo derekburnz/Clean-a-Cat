@@ -173,21 +173,35 @@ local function onCat(cat, x, y)
 	return workspace:Raycast(ray.Origin, ray.Direction * 200, params) ~= nil
 end
 
+-- What the server's NetService makes in the game. The controller hears these for good, so they are kept, but they stand
+-- only while a scene here washes: a later scene's controllers would run on them (issue 4890).
+local own, made = nil, {}
 local function remotes()
 	local folder = ReplicatedStorage:FindFirstChild(Remotes.FolderName)
 	if folder == nil then
-		folder = Instance.new("Folder")
+		own = own or Instance.new("Folder")
+		folder = own
 		folder.Name = Remotes.FolderName
 		folder.Parent = ReplicatedStorage
 	end
 	for _, list in { Remotes.ClientToServer, Remotes.ServerToClient } do
 		for _, name in list do
 			if folder:FindFirstChild(name) == nil then
-				local remote = Instance.new("RemoteEvent")
+				local remote = made[name] or Instance.new("RemoteEvent")
+				made[name] = remote
 				remote.Name = name
 				remote.Parent = folder
 			end
 		end
+	end
+end
+
+local function away()
+	for _, remote in made do
+		remote.Parent = nil
+	end
+	if own then
+		own.Parent = nil
 	end
 end
 
@@ -207,9 +221,10 @@ local function staged(on, kinds, body)
 		UIShim.setProjecting(true)
 		local pad = ScrubController.pad
 		local realPoint, realFrame = pad.point, workspace.CurrentCamera.CFrame
+		local realType = workspace.CurrentCamera.CameraType
+		remotes()
 		if not started then
 			started = true
-			remotes()
 			task.spawn(ScrubController.Start)
 		end
 		local sent = {}
@@ -234,7 +249,10 @@ local function staged(on, kinds, body)
 		h.flag("scrubPrototype", false)
 		advance(4)
 		rawset(Remotes, "event", real)
+		away()
 		pad.point = realPoint
+		-- left Scriptable, the idle hand and the check-in's arrow took every later scene for a cutscene (issue 4890)
+		workspace.CurrentCamera.CameraType = realType
 		workspace.CurrentCamera.CFrame = realFrame
 		UIShim.setProjecting(false)
 		if ok and PerfumeBeat.running() then
@@ -516,6 +534,10 @@ end
 return {
 	close = function()
 		PerfumeBeat.stop()
+		if stand then
+			stand:Destroy() -- left standing, it was a stranger in the wash of WashTubsHide (issue 4890)
+			stand = nil
+		end
 		UIShim.setProjecting(false)
 		h.UI.setWashMeter(nil, nil)
 		h.UI.setWashStage(nil)
