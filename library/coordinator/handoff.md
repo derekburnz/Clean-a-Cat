@@ -67,7 +67,7 @@ They live in the old plan. Turn them off there before you make them here, or the
 |---|---|---|
 | Setup audit | 4:49 AM ET on days 1, 4, 7 and so on to 28 | "Follow the section Setup audit, every 3 days, of the skill routine-upkeep, from the newest main. If the section is missing, say so in one line and stop. Send the coordinator one short report, or nothing if nothing is found." |
 
-The coordinator does these without a stored task, each counted from its last write up (`docs/reviews/` for the repeat pass): the idle check while work is open (`CONTEXT.md` section 5), the tidy pass every 3 days (section 6) the repeat pass every 7 days (section 6b) and a batch of old switches out of the code every 7 days (skill `routine-upkeep` section 9, counted from the newest merged PR titled "Old switches out").
+The coordinator does these without a stored task, each counted from its last write up (`docs/reviews/` for the repeat pass): the idle check while work is open (`CONTEXT.md` section 5), the tidy pass every 3 days (section 6), the repeat pass every 7 days (section 6b) and a batch of old switches out of the code every 7 days (skill `routine-upkeep` section 9, counted from the newest merged PR titled "Old switches out").
 
 Planned social posts sit in Buffer and go out by themselves.
 
