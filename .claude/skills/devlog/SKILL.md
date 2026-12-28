@@ -15,7 +15,7 @@ The devlog (`docs/devlog.md`, newest entry first) is the raw material for the ow
 **How the agents did it:** which agent did what, one line each; anything the pipeline caught (reviewer blocker, QA ticket) and how it was fixed.
 **What broke:** the honest list, with the fix or the open ticket.
 **Metrics:** playtest count, fun score, D1/D7 retention and session length once live; "none yet" is fine.
-**Screenshot:** path under docs/concepts/clean-a-cat/ with a caption.
+**Screenshot:** path in the shared folder or under docs/concepts/clean-a-cat/, with a caption.
 **Next:** the next milestone's exit criteria in one line.
 **Resume bullet draft:** "Built and launched Clean a Cat on Roblox using a multi-agent Claude pipeline (specialized agents, Roblox Studio and Blender integrations, automated review and publishing); <metric>."
 ```
