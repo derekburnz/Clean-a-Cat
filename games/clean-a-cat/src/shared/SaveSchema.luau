@@ -234,6 +234,10 @@ export type Save = {
 	-- slots "s1" to "s6", one entry per buy; read with TownStallRules.cleanBuys.
 	decorCrates: number?, -- (switch decorCrates, issue 3582) Decor Crates held, 0 to DecorCrateRules.MAX. Not in a new
 	-- save; nil until the first one. Read with DecorCrateRules.clean.
+	-- (switch cosmeticCrates, issue 4743; CosmeticCrateRules) Cosmetic Crates held, 0 to 99, and the crates opened in a
+	-- row with no Legendary, 0 to 19. Nil until the first crate; an old server keeps both untouched.
+	cosmeticCrates: number?,
+	cosmeticLuck: number?,
 	friendWash: { day: number, count: number }?, -- (switch friendWash, issue 2059) friend washes this player finished
 	-- today at friends' tubs: the player's calendar day (SaveSchema.day) and the count, at most FriendWashRules.DAY_CAP.
 	-- Not in a new save; read with FriendWashRules.clean.

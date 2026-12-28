@@ -305,6 +305,7 @@ function LeaveLinesController.Start()
 			CheckinRules.PLUS_FLAG,
 			CheckinRules.BEST_FLAG,
 			CheckinRules.RICH_FLAG,
+			"cosmeticCrates", -- (issue 4743) days 6 and 7 and the 20 minute play gift
 			LeaveLineRules.SCREEN_FLAG,
 			PauseSummaryRules.FLAG,
 			LeaveSellRules.FLAG,

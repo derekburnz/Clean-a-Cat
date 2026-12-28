@@ -61,6 +61,23 @@ return function()
 			expect(tiles[5].name).to.equal("12,500")
 		end)
 
+		it("lists the looks from Cosmetic Crates, rarest first (issue 4743)", function()
+			local won = haul({
+				pets = { { kind = "Clover", count = 3, fresh = false } },
+				looks = { "SnowflakeCollar", "AdventStar", "nothing" },
+				decor = { "FishTank" },
+			})
+			local read = OpenAllRules.read(won)
+			expect(#read.looks).to.equal(2)
+			local ids = {}
+			for _, tile in OpenAllRules.tiles(read) do
+				table.insert(ids, tile.id)
+			end
+			expect(table.concat(ids, " ")).to.equal("FishTank AdventStar SnowflakeCollar Clover")
+			expect(OpenAllRules.title(read)).to.equal("You got 3 pets, 2 looks and 1 decor!")
+			expect(OpenAllRules.read(haul({ looks = { "AdventStar" } }))).never.to.equal(nil)
+		end)
+
 		it("says what came out", function()
 			local pets = { { kind = "Clover", count = 3, fresh = false } }
 			expect(OpenAllRules.title(haul({ pets = pets }))).to.equal("You got 3 pets!")

@@ -55,6 +55,7 @@ local TEXT_FLOOR = 19 -- Kit's MIN_TEXT: no text is drawn smaller
 local SCREEN_MARGIN = 64 -- design px kept clear beside the window
 local SHORT_SHIFT = 4 -- design px below the middle on a short screen (Window's default is 33)
 local SHORT_LINES = 4 -- lines of pets a short screen shows before the list scrolls (crateTypes' ten pets are five)
+local FULL_LINES = 5 -- the same on a bigger screen (cosmeticCrates: the Bubble Crate's 19 pets are ten)
 local GRID_EDGE = 4 -- design px kept clear inside the pet list, for the rows' outlines
 local SCROLL_BAR = 8 -- design px: the pet list's scroll bar, beside the rows
 
@@ -221,10 +222,19 @@ end
 local function crowded(row: CrateViewRules.Row, s: Sizes, cellW: number): boolean
 	local whoW = whoWidth(row, s, cellW)
 	local nameW = if slots then slots.name else measure(row.pet, s.name)
-	if nameW + 8 + Kit.chipWidth(row.rarity) + FIT_SLACK <= whoW then
+	local mixed = LiveFlags.isOn(CrateRules.MIXED_FLAG)
+	-- (cosmeticCrates) with one row's pill under its name every row's is (crateRowSlots), so this one's needs room there
+	local under = mixed and slots ~= nil and not slots.beside
+	if not under and nameW + 8 + Kit.chipWidth(row.rarity) + FIT_SLACK <= whoW then
 		return false -- the pill sits beside the name
 	end
-	return Kit.chipTightWidth(row.rarity) + PILL_GAP + measure(shortBoost(row), s.boost) + FIT_SLACK
+	-- and the coin picture in front of the boost: without it "Uncommon" stood 1.6 px over its rim on an iPhone 14
+	local picRoom = if mixed then BonusPic.room(row.power or shortBoost(row), s.boost) else 0
+	return Kit.chipTightWidth(row.rarity)
+			+ picRoom
+			+ PILL_GAP
+			+ measure(shortBoost(row), s.boost)
+			+ FIT_SLACK
 		> whoW
 end
 
@@ -413,7 +423,8 @@ local function drawRow(
 		boost.AutomaticSize = Enum.AutomaticSize.X
 		boost.Size = UDim2.fromOffset(0, s.boost + 4)
 	end
-	boost.Text = if fits then full else short
+	local said = if fits then full else short
+	boost.Text = said
 	if oddsRead and not fits then
 		Kit.shrinkToFit(boost, s.boost)
 	end
@@ -422,7 +433,8 @@ local function drawRow(
 		boost.Size =
 			UDim2.fromOffset(picRoom + measure(boost.Text, s.boost) + FIT_SLACK, s.boost + 4)
 	end
-	BonusPic.decorate(boost, boost.Text, s.boost)
+	-- by the words asked for: ShortText may have cut the label's to "+10%" already, which names no picture
+	BonusPic.decorate(boost, said, s.boost)
 	-- (petPerks, issue 1503) what the pet does beyond tips: its own line where the row has room for it (in full, or
 	-- in the fewest words), else "+20% tips, 2 more" on the boost line; a tap on the row shows them all in a notice
 	local also = alsoLine
@@ -812,7 +824,7 @@ local function redraw()
 	local luck = CrateRules.luckLine(shownKind) ~= nil -- its rule makes the line under the list longer
 	local shown = if short
 		then math.min(lines, if luck then SHORT_LINES - 1 else SHORT_LINES)
-		else lines
+		else math.min(lines, FULL_LINES)
 	local scrolls = shown < lines
 	local holder: GuiObject = if scrolls then p.scroll else p.grid
 	local layout = if scrolls then p.scrollLayout else p.gridLayout

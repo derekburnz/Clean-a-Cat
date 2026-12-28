@@ -4,6 +4,7 @@
 -- on this card, 0 to 7). Seven tiles, one per day played, not days in a row: no streak, nothing is lost by missing a
 -- day, and the words never say "don't lose it". Pure, so tests/specs/CheckinViewRules.spec.luau covers it.
 local CheckinRules = require(script.Parent:WaitForChild("CheckinRules"))
+local CosmeticCrateRules = require(script.Parent:WaitForChild("CosmeticCrateRules"))
 local CrateRules = require(script.Parent:WaitForChild("CrateRules"))
 local SupplyRules = require(script.Parent:WaitForChild("SupplyRules"))
 
@@ -33,6 +34,7 @@ export type Tile = {
 	count: string?, -- (checkinBig) how many, on the picture's corner: "x2", "x10"; nil for one thing
 	full: string, -- (dailyCards) the gift's whole name for a wide card: "2 Royal Crates", "Epic Dragon pet"
 	coinsToo: number?, -- (dailyCards) coins that come with a pet or a crate: a coin picture stands beside it
+	cosmeticToo: string?, -- (cosmeticCrates) the picture of the Cosmetic Crate that comes on top, beside the prize
 }
 
 local function whole(raw: unknown, low: number, high: number): number?
@@ -65,6 +67,8 @@ local function coinsOnly(reward: CheckinRules.Reward): boolean
 		and not reward.credit
 end
 
+local LOOK_INSIDE = "A new look inside" -- (cosmeticCrates) what a Cosmetic Crate on its own does
+
 -- (checkinBest) each supply's picture (UI/HUD/Icons)
 CheckinViewRules.SUPPLY_ICONS = table.freeze({
 	BubbleShampoo = "SupplyShampoo",
@@ -96,6 +100,9 @@ function CheckinViewRules.icon(reward: CheckinRules.Reward): string
 		-- (cratePics, issue 1937) the crate type's own picture; the gift box while there is none
 		local pic = CrateRules.icon(reward.crate)
 		return if pic == CrateRules.PLAIN_ICON then "Gift" else pic
+	end
+	if CheckinRules.onlyCosmetic(reward) then
+		return CosmeticCrateRules.ICON
 	end
 	return "Coins"
 end
@@ -176,7 +183,7 @@ function CheckinViewRules.does(reward: CheckinRules.Reward, week: number?): stri
 		local coins = CheckinRules.coinsFor(reward, week or 1)
 		return if coins > 0 then `{pets} +{coins} coins` else pets
 	end
-	return "Coins to spend"
+	return if CheckinRules.onlyCosmetic(reward) then LOOK_INSIDE else "Coins to spend"
 end
 
 -- (checkinShow) The tile's name line: a crate that also pays coins is just its name, since the plain line under it
@@ -248,7 +255,7 @@ function CheckinViewRules.doesShort(reward: CheckinRules.Reward, week: number?):
 		local coins = CheckinRules.coinsFor(reward, week or 1)
 		return if coins > 0 then `{pets} +{coins}` else `{pets} inside`
 	end
-	return "Coins" -- under the tile's number and coin picture
+	return if CheckinRules.onlyCosmetic(reward) then "New look" else "Coins" -- under the tile's number and coin picture
 end
 
 -- Switch tinyPhone (issue 4438): the smallest phone's cards are narrower than "2 pets inside" and "A pet +1000" at the
@@ -259,6 +266,9 @@ CheckinViewRules.TINY_FLAG = "tinyPhone"
 
 function CheckinViewRules.doesTiny(short: string): string
 	local tiny = string.gsub(short, "^(.+) inside$", "%1")
+	if string.sub(tiny, -#CheckinRules.LOOK_LINE) == CheckinRules.LOOK_LINE then
+		return string.sub(tiny, 1, -#CheckinRules.LOOK_LINE - 1) -- (cosmeticCrates) the crate's picture says it
+	end
 	if string.match(tiny, "^%a+ %+%d+$") then
 		return (string.gsub(tiny, "^%a+ ", "")) -- a named pet with coins
 	end
@@ -382,6 +392,7 @@ function CheckinViewRules.tiles(
 			coinsToo = if reward.coins and not coinsOnly(reward)
 				then CheckinRules.coinsFor(reward, week or 1)
 				else nil,
+			cosmeticToo = if reward.cosmetic then CosmeticCrateRules.ICON else nil,
 		})
 	end
 	return out

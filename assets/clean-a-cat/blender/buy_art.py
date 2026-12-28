@@ -23,6 +23,7 @@ its own, different in shape and colour at card size and never only by a small ta
   shop_PackDreamy     the Dreamy Pack (#2995): the fairy wings, heart shades and bell collar on a lilac stage
   shop_Crate1         one pet crate; shop_Crate5 a stack of five and "x5"
   shop_Crate<Kind>    one crate of each kind (#1937): Bubble, Garden, Royal, Star and Gift
+  shop_CrateCosmetic  the Cosmetic Crate (#4743), coral with a coat hanger on its lid; no model of it is exported
   shop_GiftOpen       the group gift (#4748): the gift crate open and heaped with coins, two little crates in the heap
   shop_Finish<n>      a stopwatch in its tier's colour, the hand further round each tier, with the tier's time
   shop_Build_<Id>     the Build catalogue's rows too (builds.py): the Front Garden, the counter tiers (a short stretch
@@ -41,6 +42,7 @@ import bpy
 from mathutils import Matrix, Vector
 
 import common
+import crates as crate_models
 import outfits
 import shop_art
 import themes
@@ -507,6 +509,16 @@ def gift_open(mat, makers):
 GIFT_LID = 128.0                # how far the group gift's lid is thrown back, in degrees
 
 
+def crate_cosmetic(mat, makers):
+    """The Cosmetic Crate (#4743): the coat hanger crate, turned as the others are. Built here, as no model of it is
+    exported (crates.PICTURE_ONLY)."""
+    objs = crate_models.build_pet_crate(mat, kind="Cosmetic")
+    bpy.context.view_layer.update()
+    objs = _move(objs, turn=-16)
+    objs.append(_twinkles(objs, mat, ((-0.04, 0.98, 0.14), (1.02, 0.7, 0.1))))
+    return objs
+
+
 CRATE_KINDS = {"Bubble": "CleanACat_Prop_CrateBubble", "Garden": "CleanACat_Prop_CrateGarden",
                "Royal": "CleanACat_Prop_CrateRoyal", "Star": "CleanACat_Prop_CrateStar",
                "Gift": "CleanACat_Prop_GiftCrate", "Snow": "CleanACat_Prop_CrateSnow"}
@@ -864,6 +876,7 @@ SHOTS = {
     "shop_Crate5": crates(5),
     "shop_GiftOpen": gift_open,
     **{"shop_Crate" + k: crate_kind(m) for k, m in CRATE_KINDS.items()},
+    "shop_CrateCosmetic": crate_cosmetic,
     **{"shop_Theme" + k: spa_theme(k) for k in themes.THEMES},
     **{"shop_Theme" + k: xmas_look(k) for k in xmas.CARDS},
     **{"shop_Outfit" + k: outfit(k) for k in outfits.OUTFITS},

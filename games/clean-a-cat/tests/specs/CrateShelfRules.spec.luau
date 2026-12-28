@@ -3,6 +3,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CheckinRules = require(Shared:WaitForChild("CheckinRules"))
+local CosmeticCrateRules = require(Shared:WaitForChild("CosmeticCrateRules"))
 local CrateRules = require(Shared:WaitForChild("CrateRules"))
 local CrateShelfRules = require(Shared:WaitForChild("CrateShelfRules"))
 
@@ -231,6 +232,61 @@ return function()
 		it("puts a crate new to the open window at the end", function()
 			local was = { "normal", "garden", "good", "snow" }
 			expect(order({ star = 1 }, was)).to.equal("normal0 garden0 good0 snow0 star1")
+		end)
+	end)
+
+	describe("CrateShelfRules.cosmeticCard (cosmeticCrates, issue 4743)", function()
+		local function row(counts: { [string]: number }): string
+			local cards = CrateShelfRules.afterRoyal(
+				CrateShelfRules.cards({
+					counts = counts,
+					owned = {},
+					types = true,
+					kinds = true,
+					snowEvent = true,
+					isOn = allOn,
+				}),
+				CrateShelfRules.cosmeticCard(0, {}, 20)
+			)
+			local kinds = {}
+			for _, card in cards do
+				table.insert(kinds, card.kind)
+			end
+			return table.concat(kinds, " ")
+		end
+
+		it("stands right after Royal, held or not", function()
+			expect(row({})).to.equal("normal garden good cosmetic snow")
+			expect(row({ star = 1, gift = 1 })).to.equal(
+				"normal garden good cosmetic snow star gift"
+			)
+		end)
+
+		it("shows every look and every chance before the open, adding to 100", function()
+			local card = CrateShelfRules.cosmeticCard(2, { "KnitScarf" }, 12)
+			expect(card.canOpen).to.equal(true)
+			expect(#(card.looks :: any)).to.equal(#CosmeticCrateRules.LOOKS)
+			expect(#(card.chances :: any)).to.equal(3)
+			expect(card.luck).to.equal("Legendary in 12")
+			expect(CrateShelfRules.cosmeticCard(0, {}, nil).luck).to.equal(nil)
+			expect(CrateShelfRules.cosmeticCard(0, {}, nil).canOpen).to.equal(false)
+		end)
+
+		it("redraws the row with a look won, a crate given or the luck counted", function()
+			local function key(held: number, owned: { string }, left: number?): string
+				return CrateShelfRules.cardsKey({ CrateShelfRules.cosmeticCard(held, owned, left) })
+			end
+			local first = CosmeticCrateRules.LOOKS[1].id
+			local was = key(1, {}, 20)
+			expect(key(1, {}, 20)).to.equal(was)
+			expect(key(2, {}, 20)).never.to.equal(was)
+			expect(key(1, { first }, 20)).never.to.equal(was)
+			expect(key(1, {}, 19)).never.to.equal(was)
+		end)
+
+		it("says Snow pets bring tips once the Bubble Crate holds them too", function()
+			expect(CrateShelfRules.does("snow", true, true)).to.equal("bells")
+			expect(CrateShelfRules.does("snow", true, true, true)).to.equal("tips")
 		end)
 	end)
 

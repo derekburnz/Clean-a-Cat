@@ -1,0 +1,1 @@
+- `cosmeticCrates` the Cosmetic Crate, its sources and the event pets in the Bubble Crate (issue 4743). Needs crateShelf, crateTypes, passWear and keepPaidItems on, and the group owned crate picture loading. May go live once checked on dev.
