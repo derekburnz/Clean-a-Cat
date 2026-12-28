@@ -83,6 +83,24 @@ return function()
 			expect(EquipNowRules.icon({})).to.equal(nil)
 		end)
 
+		it(
+			"a spa look that comes with its roof look shows itself on the button (issue 4743)",
+			function()
+				local worn = state(
+					{},
+					{ "Wreath", "WreathRoof", "LitTree", "LitTreeRoof" },
+					{ themeHoliday = "Wreath", themeRoof = "WreathRoof" }
+				)
+				local tree = { kind = "theme", id = "LitTree", at = 1 }
+				local roof = { kind = "theme", id = "LitTreeRoof", at = 1 }
+				local offer = EquipNowRules.offer({ tree, roof }, worn, 2, 60)
+				expect(ids(offer)).to.equal("LitTree,LitTreeRoof")
+				expect(EquipNowRules.icon(offer)).to.equal("BellsLitTree")
+				-- the roof look alone is what goes on, so it shows itself
+				expect(EquipNowRules.icon({ roof })).to.equal("RoofLitTree")
+			end
+		)
+
 		it("a roll's reveal offers only that roll's looks", function()
 			local looks = {
 				{ kind = "outfit", id = "TopHat", at = 1 },
