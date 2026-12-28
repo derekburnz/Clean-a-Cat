@@ -147,7 +147,7 @@ Argument contracts live in a comment above each name and in `Guard.luau` as type
 - `Config.luau`: tuning numbers grouped by system (`Config.Shop.RefreshSeconds`). Numbers come from `docs/design/clean-a-cat/tuning.md`; keep the doc and the file in sync.
 - `Catalog.luau`: every purchasable or collectable thing with a stable string id (`"upgrade_speed_2"`). Ids never change once a profile has saved them.
 - `Types.luau`: `export type` for profiles and game objects. The client receives trimmed copies, never the server record.
-- `LiveFlags.luau`: the live switches. Wrap a new feature in `LiveFlags.isOn("name")` (see merge-and-publish section 3).
+- `LiveFlags.luau`: reads the live switches. A new switch is its own file in `LiveFlagSwitches/`. Wrap a new feature in `LiveFlags.isOn("name")` (see merge-and-publish section 3).
 
 ## 8. Client controllers and UI
 - Controllers hold client state and expose signals and getters. UI modules subscribe; UI never fires remotes directly.
