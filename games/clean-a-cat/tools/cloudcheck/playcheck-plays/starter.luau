@@ -9,7 +9,10 @@ local Play = {
 	selftest = {
 		{
 			off = { "starterTwenty" },
-			want = { "the pack is on offer before the group offer is answered", "the clock is not 20 minutes" },
+			want = {
+				"the pack is on offer before the group offer is answered",
+				"the clock is not 20 minutes",
+			},
 		},
 	},
 }
@@ -102,7 +105,13 @@ function Play.run()
 	expect(ends(bot) == at, "the clock moved", "a rejoin", at, ends(bot))
 	RS:SetAttribute("LiveFlag_starterTwenty", false) -- turned off for a while: the same offer, no second one
 	task.wait(2)
-	expect(bot:save().starterEndsAt == at, "the clock moved", "the switch off", at, bot:save().starterEndsAt)
+	expect(
+		bot:save().starterEndsAt == at,
+		"the clock moved",
+		"the switch off",
+		at,
+		bot:save().starterEndsAt
+	)
 	RS:SetAttribute("LiveFlag_starterTwenty", wasOn)
 	task.wait(left(at) - 3)
 	expect(ends(bot) == at, "the pack went before zero")
@@ -110,7 +119,11 @@ function Play.run()
 	expect(ends(bot) == nil, "the pack is still there after zero")
 	expect(prompts(bot) == 0, "the pack can be bought after zero")
 	task.wait(30)
-	expect(ends(bot) == nil and bot:save().starterEndsAt == at, "the offer came twice", "after zero")
+	expect(
+		ends(bot) == nil and bot:save().starterEndsAt == at,
+		"the offer came twice",
+		"after zero"
+	)
 	-- Roblox's prompt was up at zero: the receipt comes after it
 	buy(bot, "starter-late")
 	expect(bot:save().passes.SecondPetSlot == true, "a buy started before zero was not granted")
@@ -132,7 +145,10 @@ function Play.run()
 	bot = join("Joined", 1202)
 	task.wait(5)
 	expect(ends(bot) == at, "the clock moved", "an unconfirmed join", at, ends(bot))
-	expect(bot:attr(GroupAskRules.ATTRIBUTE) ~= true, "the group offer stands over the running pack")
+	expect(
+		bot:attr(GroupAskRules.ATTRIBUTE) ~= true,
+		"the group offer stands over the running pack"
+	)
 	task.wait(left(at) + 3)
 	expect(ends(bot) == nil, "the pack is still there after zero")
 	expect(bot:attr(GroupAskRules.ATTRIBUTE) == true, "an unconfirmed join never asks again")
@@ -180,7 +196,10 @@ function Play.run()
 	-- a new player: nothing in the first minutes
 	bot = join("New", 1208)
 	task.wait(20)
-	expect(ends(bot) == nil and bot:save().starterEndsAt == 0, "a new player's clock runs in the tutorial")
+	expect(
+		ends(bot) == nil and bot:save().starterEndsAt == 0,
+		"a new player's clock runs in the tutorial"
+	)
 	bot:leave()
 
 	-- dev's starterAlways: an offer that is over runs again, 20 minutes at a time

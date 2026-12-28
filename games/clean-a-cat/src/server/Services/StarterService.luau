@@ -282,7 +282,11 @@ local function grant(player: Player, save: SaveSchema.Save, _receipt: { [string]
 		-- (starterTwenty) minutes into the 20, with the field "twenty"; hours into the 72 without it
 		if StarterRules.twentyStarted(save)
 			then StarterRules.minutesIn(save.starterEndsAt, os.time())
-			else StarterRules.hoursIn(save.starterEndsAt, os.time(), SaveSchema.STARTER_SECONDS),
+			else StarterRules.hoursIn(
+				save.starterEndsAt,
+				os.time(),
+				SaveSchema.STARTER_SECONDS
+			),
 		clockField(save)
 	)
 	task.defer(function()

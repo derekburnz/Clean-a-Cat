@@ -44,18 +44,21 @@ return function()
 			expect(StarterRules.startTwenty(ResetRules.fresh(save, 900000), 900000)).to.equal(true)
 		end)
 
-		it("puts the 20 minutes in place of what is left of the 72 hours, never after them", function()
-			local left = SaveSchema.template(1000)
-			SaveSchema.stampStarter(left)
-			local ends = left.starterEndsAt
-			expect(StarterRules.startTwenty(left, ends - 60)).to.equal(true)
-			expect(left.starterEndsAt).to.equal(ends - 60 + StarterRules.TWENTY_SECONDS)
-			local over = SaveSchema.template(1000)
-			SaveSchema.stampStarter(over)
-			expect(StarterRules.startTwenty(over, ends)).to.equal(false)
-			expect(over.starterEndsAt).to.equal(ends)
-			expect(StarterRules.twentyStarted(over)).to.equal(false)
-		end)
+		it(
+			"puts the 20 minutes in place of what is left of the 72 hours, never after them",
+			function()
+				local left = SaveSchema.template(1000)
+				SaveSchema.stampStarter(left)
+				local ends = left.starterEndsAt
+				expect(StarterRules.startTwenty(left, ends - 60)).to.equal(true)
+				expect(left.starterEndsAt).to.equal(ends - 60 + StarterRules.TWENTY_SECONDS)
+				local over = SaveSchema.template(1000)
+				SaveSchema.stampStarter(over)
+				expect(StarterRules.startTwenty(over, ends)).to.equal(false)
+				expect(over.starterEndsAt).to.equal(ends)
+				expect(StarterRules.twentyStarted(over)).to.equal(false)
+			end
+		)
 
 		it("is offered from the tutorial's end until its end, and never after", function()
 			local ends = 100000

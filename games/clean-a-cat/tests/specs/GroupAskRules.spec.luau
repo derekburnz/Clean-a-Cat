@@ -23,29 +23,34 @@ return function()
 	end
 
 	describe("GroupAskRules", function()
-		it("lets the Starter Pack's 20 minutes start only once the offer is answered (4746)", function()
-			local ready = GroupAskRules.packReady
-			-- not answered: never, however long they play
-			expect(ready(true, state({ played = 9999, place = 9 }), true)).to.equal(false)
-			-- answered by hand: at once, also before the first session has settled
-			for _, answer in { "claimed", "declined", "waiting" } do
-				expect(ready(true, state({ place = 2, [answer] = true }), false)).to.equal(true)
-				expect(ready(true, state({ played = 165, [answer] = true }), false)).to.equal(true)
-				-- a gift taken in the first minutes does not bring the pack into the tutorial
-				expect(ready(true, state({ played = 164, place = 1, [answer] = true }), true)).to.equal(
-					false
-				)
+		it(
+			"lets the Starter Pack's 20 minutes start only once the offer is answered (4746)",
+			function()
+				local ready = GroupAskRules.packReady
+				-- not answered: never, however long they play
+				expect(ready(true, state({ played = 9999, place = 9 }), true)).to.equal(false)
+				-- answered by hand: at once, also before the first session has settled
+				for _, answer in { "claimed", "declined", "waiting" } do
+					expect(ready(true, state({ place = 2, [answer] = true }), false)).to.equal(true)
+					expect(ready(true, state({ played = 165, [answer] = true }), false)).to.equal(
+						true
+					)
+					-- a gift taken in the first minutes does not bring the pack into the tutorial
+					expect(ready(true, state({ played = 164, place = 1, [answer] = true }), true)).to.equal(
+						false
+					)
+				end
+				-- a member is never asked: as soon as the first session has settled
+				expect(ready(true, state({ played = 165, member = true }), true)).to.equal(true)
+				expect(ready(true, state({ played = 165, member = true }), false)).to.equal(false)
+				-- no group offer in the game: nothing to wait for
+				expect(ready(false, state({ played = 165 }), true)).to.equal(true)
+				expect(ready(false, state({ played = 165 }), false)).to.equal(false)
+				-- while the pack's minutes run the spot is the pack's
+				expect(GroupAskRules.due(state({ played = 9999, packRuns = true }))).to.equal(false)
+				expect(GroupAskRules.due(state({ played = 9999, packRuns = false }))).to.equal(true)
 			end
-			-- a member is never asked: as soon as the first session has settled
-			expect(ready(true, state({ played = 165, member = true }), true)).to.equal(true)
-			expect(ready(true, state({ played = 165, member = true }), false)).to.equal(false)
-			-- no group offer in the game: nothing to wait for
-			expect(ready(false, state({ played = 165 }), true)).to.equal(true)
-			expect(ready(false, state({ played = 165 }), false)).to.equal(false)
-			-- while the pack's minutes run the spot is the pack's
-			expect(GroupAskRules.due(state({ played = 9999, packRuns = true }))).to.equal(false)
-			expect(GroupAskRules.due(state({ played = 9999, packRuns = false }))).to.equal(true)
-		end)
+		)
 
 		it(
 			"gives the join its own 10 minutes with groupGift, and leaves Lucky Hour at 15",

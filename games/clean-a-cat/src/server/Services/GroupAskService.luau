@@ -46,11 +46,7 @@ function GroupAskService.due(player: Player): boolean
 end
 
 -- (starterTwenty, issue 4746) Whether the Starter Pack's clock may start now (GroupAskRules.packReady).
-function GroupAskService.packReady(
-	player: Player,
-	save: SaveSchema.Save,
-	settled: boolean
-): boolean
+function GroupAskService.packReady(player: Player, save: SaveSchema.Save, settled: boolean): boolean
 	local state = stateOf(player, save)
 	if player:GetAttribute(GiftRules.LOOKED_ATTRIBUTE) ~= true then
 		state.waiting = false -- a join promised on an earlier visit: GiftService has not looked for it yet
