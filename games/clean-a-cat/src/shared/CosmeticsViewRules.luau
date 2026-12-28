@@ -225,12 +225,13 @@ function CosmeticsViewRules.tabTiles(
 	wear: PassWearRules.State?,
 	collection: boolean,
 	shards: ((id: string) -> number?)?,
-	patterns: boolean? -- (patternLooks) the switch: the pattern looks are listed only with it on
+	patterns: boolean?, -- (patternLooks) the switch: the pattern looks are listed only with it on
+	now: number? -- which CatPass season runs (CatPassRules.listed); nil: now
 ): { Tile }
 	local out: { Tile } = {}
 	local kinds: { string } = if tab.kinds then tab.kinds else { tab.kind }
 	for _, kind in kinds do
-		for _, tile in CosmeticsViewRules.tiles(kind, wear, collection, shards, patterns) do
+		for _, tile in CosmeticsViewRules.tiles(kind, wear, collection, shards, patterns, now) do
 			table.insert(out, tile)
 		end
 	end

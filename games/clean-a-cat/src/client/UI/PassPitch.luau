@@ -318,7 +318,10 @@ local function hero(
 	local title = words(
 		"Title",
 		column,
-		if pitch.state.owned then "You have the CatPass" else "Get the CatPass",
+		if pitch.state.owned
+			then "You have the CatPass"
+			elseif sells then "Get the CatPass"
+			else "The CatPass", -- (issue 4769) a season whose paid track is not on sale yet asks for nothing
 		s.title,
 		middle
 	)
@@ -342,6 +345,9 @@ local function hero(
 				return -- the sale's line takes the one place under the button
 			end
 		end
+	end
+	if not sells and not pitch.state.owned then
+		return
 	end
 	local line = words(
 		"Promise",
