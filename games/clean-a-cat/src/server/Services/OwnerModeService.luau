@@ -14,6 +14,10 @@
 --   Spectate time (switch ownerSpectateTime, issue 4714): each accepted RequestSpectate is answered with SpectateTime,
 --     to that owner alone: the watched player's play time in all and this visit (Telemetry, the save's playSeconds). It
 --     waits while their save loads or Roblox's ad still plays for them. The owner's device counts on from there.
+--   Spectate wash (switch ownerSpectateWash, issue 4754): the watched player's device is told so (WashWatched, to that
+--     device alone) and sends the wash on its screen (ReportWash) until it is told to stop. A report from anyone nobody
+--     watches is dropped; one from a watched player is checked and built anew (WashWatchRules) and goes to their owner
+--     alone (SpectateWash). It is only shown: nothing here reads it.
 local DataStoreService = game:GetService("DataStoreService")
 local GroupService = game:GetService("GroupService")
 local Players = game:GetService("Players")
@@ -25,6 +29,8 @@ local AdHold = require(Shared:WaitForChild("AdHold"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local OwnerModeRules = require(Shared:WaitForChild("OwnerModeRules"))
 local Signal = require(Shared:WaitForChild("Signal"))
+local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
+local WashWatchRules = require(Shared:WaitForChild("WashWatchRules"))
 
 local NetService = require(script.Parent:WaitForChild("NetService"))
 local Telemetry = require(script.Parent:WaitForChild("Telemetry"))
@@ -42,6 +48,7 @@ local lookedUp = false
 local modeOn: { [Player]: boolean } = {} -- the owner's saved mode, once loaded
 local watching: { [Player]: number } = {} -- owner -> the user id being watched
 local timeWaits: { [Player]: boolean? } = {} -- owners whose watched player has no play time to send yet
+local washTold: { [Player]: boolean? } = {} -- players whose device was told to send its wash
 local hidden: { [Player]: { parts: { [Instance]: number }, anchored: boolean } } = {}
 local store: DataStore? = nil
 
@@ -204,11 +211,58 @@ local function hide(player: Player)
 	hidden[player] = kept
 end
 
+-- (ownerSpectateWash) Tells each device whose watching changed: called after every change of `watching`.
+local function tellWatched()
+	local now: { [Player]: boolean? } = {}
+	if LiveFlags.isOn(WashWatchRules.FLAG) and LiveFlags.isOn(OwnerModeRules.SPECTATE_FLAG) then
+		for _, id in watching do
+			local target = Players:GetPlayerByUserId(id)
+			if target then
+				now[target] = true
+			end
+		end
+	end
+	for target in table.clone(washTold) do
+		if not now[target] then
+			washTold[target] = nil
+			if target.Parent == Players then
+				NetService.fire(target, WashWatchRules.WATCHED_REMOTE, false)
+			end
+		end
+	end
+	for target in now do
+		if not washTold[target] then
+			washTold[target] = true
+			NetService.fire(target, WashWatchRules.WATCHED_REMOTE, true)
+		end
+	end
+end
+
+-- (ownerSpectateWash) A watched player's wash, on to the owner who watches them.
+local function onWash(player: Player, raw: unknown)
+	if not washTold[player] then
+		return
+	end
+	local wash = if raw == false
+		then nil
+		else WashWatchRules.read(raw, SpaLayout.tubSpot(player).Position)
+	if wash == nil and raw ~= false then
+		return
+	end
+	local out: any = if wash then WashWatchRules.pack(wash) else false
+	for owner, id in watching do
+		if id == player.UserId then
+			NetService.fire(owner, WashWatchRules.WASH_REMOTE, id, out)
+		end
+	end
+end
+
 local function unhide(player: Player)
 	local kept = hidden[player]
 	hidden[player] = nil
 	watching[player] = nil
 	timeWaits[player] = nil
+	tellWatched()
 	if kept == nil then
 		return
 	end
@@ -267,6 +321,7 @@ local function onSpectate(player: Player, raw: unknown)
 	watching[player] = id
 	hide(player)
 	sendTime(player)
+	tellWatched()
 end
 
 local function streamLoop()
@@ -300,6 +355,11 @@ function OwnerModeService.Start()
 	end
 	NetService.on(OwnerModeRules.MODE_REMOTE, { perSecond = 0.5, burst = 2 }, onMode)
 	NetService.on(OwnerModeRules.SPECTATE_REMOTE, { perSecond = 4, burst = 6 }, onSpectate)
+	NetService.on(
+		WashWatchRules.REPORT_REMOTE,
+		{ perSecond = WashWatchRules.PER_SECOND, burst = WashWatchRules.BURST },
+		onWash
+	)
 	local function added(player: Player)
 		task.spawn(load, player)
 		player.CharacterAdded:Connect(function()
@@ -316,6 +376,8 @@ function OwnerModeService.Start()
 		timeWaits[player] = nil
 		task.defer(function()
 			modeOn[player] = nil
+			washTold[player] = nil
+			tellWatched()
 		end)
 	end)
 	task.spawn(function()
@@ -335,6 +397,7 @@ function OwnerModeService.Start()
 						unhide(player)
 					end
 				end
+				tellWatched()
 			end)
 	end
 	ReplicatedStorage
@@ -344,6 +407,8 @@ function OwnerModeService.Start()
 				sendTime(owner)
 			end
 		end)
+	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. WashWatchRules.FLAG)
+		:Connect(tellWatched)
 	task.spawn(streamLoop)
 end
 
