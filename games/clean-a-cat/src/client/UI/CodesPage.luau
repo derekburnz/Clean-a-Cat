@@ -57,6 +57,7 @@ export type Opts = {
 	used: { Used },
 	onText: (string) -> (),
 	onRedeem: () -> (),
+	section: boolean?, -- (shopPage, issue 4752) the last section of the Shop's one page: its rows keep their own gaps
 }
 
 local function frame(name: string, parent: Instance): Frame
@@ -311,8 +312,31 @@ local function shake(box: TextBox)
 	end)
 end
 
+-- (shopPage, issue 4752) How tall the page's rows stand, for the section they are in: the same rows as `draw` below.
+function CodesPage.height(o: Opts): number
+	local gap = if o.short then 8 else 12
+	local answer = o.answer
+	local got = answer ~= nil and answer.ok and CodesPage.goodWords(answer.got) ~= nil
+	local high = o.tap + gap + o.name + (if got then 26 else 14) + gap
+	if #o.used == 0 then
+		return high + (if o.short then 64 else 88)
+	end
+	if LiveFlags.isOn(CodesPage.WHY_FLAG) then
+		high += o.name + 8 + gap
+	end
+	local perRow, rowH = CodesPage.tiles(o.width, o.short, gap)
+	for _, used in o.used do
+		if used.name ~= nil then
+			perRow, rowH = 2, if o.short then 72 else 92
+			break
+		end
+	end
+	local rows = math.ceil(#o.used / perRow)
+	return high + rows * rowH + (rows - 1) * gap
+end
+
 -- Draws the page into `page` (the Shop's scrolling page, which already lists its children top to bottom).
-function CodesPage.draw(page: ScrollingFrame, o: Opts)
+function CodesPage.draw(page: GuiObject, o: Opts)
 	local gap = if o.short then 8 else 12
 	local width = o.width
 	local holder = frame("CodesPage", page)
@@ -331,7 +355,9 @@ function CodesPage.draw(page: ScrollingFrame, o: Opts)
 	end
 	if #o.used == 0 then
 		none(holder, o, width)
-		RoomFill.spread(page, holder) -- (roomFill, issue 3646) the rows spread over the page, no blank band under them
+		if not o.section then
+			RoomFill.spread(page, holder) -- (roomFill, issue 3646) the rows spread over the page, no blank band under them
+		end
 		return
 	end
 	if LiveFlags.isOn(CodesPage.WHY_FLAG) then
@@ -378,7 +404,9 @@ function CodesPage.draw(page: ScrollingFrame, o: Opts)
 			tile(shelf, used, index, w, o.short, o.name)
 		end
 	end
-	RoomFill.spread(page, holder)
+	if not o.section then
+		RoomFill.spread(page, holder)
+	end
 end
 
 return CodesPage

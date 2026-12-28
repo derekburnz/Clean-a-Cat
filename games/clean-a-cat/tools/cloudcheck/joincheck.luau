@@ -200,7 +200,9 @@ if not SELFTEST then
 	UIShim.advance(1)
 	out("CHECK sale:before")
 	if count(words("Shop"), "% off") == 0 then
-		out("FAIL sale:before:Shop shows no sale tag while the sale runs, so this look sees nothing")
+		out(
+			"FAIL sale:before:Shop shows no sale tag while the sale runs, so this look sees nothing"
+		)
 	end
 	UIShim.advance(SaleRules.ENDS_AT - os.time() + 5, 10)
 	out("CHECK sale:after")
@@ -225,19 +227,24 @@ if not SELFTEST then
 	send(PassWearRules.STATE_REMOTE, PassWearRules.state(pass, {}, true))
 	local owned = unknown()
 	if owned >= none then
-		out(`FAIL season:before:IndexTabs shows no owned look ({owned} of {none} not found), so this look sees nothing`)
+		out(
+			`FAIL season:before:IndexTabs shows no owned look ({owned} of {none} not found), so this look sees nothing`
+		)
 	end
 	send(CatPassRules.STATE_REMOTE, nil)
 	out("CHECK season:after")
 	local after = unknown()
 	if after ~= owned then
-		out(`FAIL season:after:IndexTabs forgets owned looks once no CatPass season runs ({after} not found, {owned} before)`)
+		out(
+			`FAIL season:after:IndexTabs forgets owned looks once no CatPass season runs ({after} not found, {owned} before)`
+		)
 	end
 
 	-- (issue 4804) the last season's last seconds pass with the Shop open on its CatPass tab: the tab goes, Featured
 	-- shows. (issue 4769) a season that another follows at once keeps it: the Shop stays where it is.
 	local function shopTabs(): { string }
 		local ids: { string } = {}
+		local sections: { [string]: number } = {} -- (shopPage, issue 4752) the one page: each section's place down it
 		for _, piece in UIShim.playerGui:GetDescendants() do
 			if piece.Name == "Rail" and piece:FindFirstChild("Featured") then
 				for _, tab in piece:GetChildren() do
@@ -245,7 +252,15 @@ if not SELFTEST then
 						table.insert(ids, tab.Name)
 					end
 				end
+			elseif piece.Name == "Title" and piece:FindFirstChild("Pill") and piece.Parent then
+				table.insert(ids, piece.Parent.Name)
+				sections[piece.Parent.Name] = piece.Parent.Position.Y.Offset
 			end
+		end
+		if next(sections) then
+			table.sort(ids, function(a, b)
+				return (sections[a] or 0) < (sections[b] or 0)
+			end)
 		end
 		return ids
 	end
@@ -294,10 +309,14 @@ if not SELFTEST then
 	out("CHECK season:shopover")
 	if CatPassRules.seasonAt(CatPassRules.now()) == nil then
 		if table.find(shopTabs(), "CatPass") then
-			out("FAIL season:shopover:Shop keeps its CatPass tab in a game open when the season ended")
+			out(
+				"FAIL season:shopover:Shop keeps its CatPass tab in a game open when the season ended"
+			)
 		end
-		if heard ~= "Featured" or not UI.isOpen("Shop") then
-			out(`FAIL season:shopover:Shop is on {heard}, not Featured, once the season ended`)
+		local first = if UIShim.require("ReplicatedStorage.Shared.LiveFlags").isOn("shopPage")
+			then shopTabs()[1] else "Featured"
+		if heard ~= first or not UI.isOpen("Shop") then
+			out(`FAIL season:shopover:Shop is on {heard}, not {first}, once the season ended`)
 		end
 	end
 	UI.closeAll()

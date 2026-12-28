@@ -893,6 +893,7 @@ function UI.init()
 	end)
 	HelpersWindow.onPass(function()
 		UI.open("Shop") -- Lou's pass is one of the Shop's cards
+		ShopWindow.openedFor("Passes")
 	end)
 	windows.Settings = SettingsCard.build(root, function(settings: SettingsRules.Settings)
 		for _, listener in settingsListeners do
@@ -989,7 +990,7 @@ function UI.init()
 				local tab = if parent == "Shop" then ShopWindow.lastTab() else nil
 				UI.open(parent)
 				if tab then
-					ShopWindow.showTab(tab) -- (issue 2771) back on the tab the player left
+					ShopWindow.showTab(tab, true) -- (issue 2771) back on the tab the player left
 				end
 				back.reopening = false
 			end)

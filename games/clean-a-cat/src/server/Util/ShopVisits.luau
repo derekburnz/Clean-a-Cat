@@ -7,6 +7,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CatPassRules = require(Shared:WaitForChild("CatPassRules"))
 local Guard = require(Shared:WaitForChild("Guard"))
+local ShopPageRules = require(Shared:WaitForChild("ShopPageRules"))
 local ShopTrackRules = require(Shared:WaitForChild("ShopTrackRules"))
 local StoreTabRules = require(Shared:WaitForChild("StoreTabRules"))
 
@@ -33,8 +34,13 @@ function ShopVisits.new<K>(
 		ShopTrackRules.hide(visit, os.clock())
 		local shown: { string } = {}
 		-- (passTabRests) between seasons the player had no CatPass tab to open, so "All tabs" does not wait for it
-		for _, tab in StoreTabRules.tabs(isOn, StoreTabRules.passShown(isOn, CatPassRules.now())) do
-			table.insert(shown, tab.id)
+		local catPass = StoreTabRules.passShown(isOn, CatPassRules.now())
+		if ShopPageRules.on(isOn) then
+			shown = ShopPageRules.always(isOn, catPass)
+		else
+			for _, tab in StoreTabRules.tabs(isOn, catPass) do
+				table.insert(shown, tab.id)
+			end
 		end
 		send(
 			who,
