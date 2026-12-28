@@ -101,12 +101,6 @@ local parts: Parts? = nil
 local picked: string? = nil
 local sendListeners: { (choice: string, note: string) -> () } = {}
 
-local function screenWidth(scale: number): number
-	local camera = Workspace.CurrentCamera
-	local width = if camera then camera.ViewportSize.X else 1280
-	return width / scale
-end
-
 -- (feedbackPics) The picture and the words of a choice, side by side in its button; the button's own words go. With
 -- the switch off the button's own words are all there is, and nothing is made.
 local function picture(button: TextButton, id: string, on: boolean, s: Sizes)
@@ -156,7 +150,7 @@ local function redraw()
 	local s: Sizes = if short then SIZES.short else SIZES.full
 	-- (phoneFill, issue 3239) wider on a phone, the four choices in one row, and the window is then drawn larger
 	local width, phone =
-		Window.phoneWidth(p.window, math.min(s.width, screenWidth(scale) - SCREEN_MARGIN))
+		Window.phoneWidth(p.window, math.min(s.width, Kit.screenWidth(scale) - SCREEN_MARGIN))
 	local perRow = if phone then #FeedbackRules.CHOICES else 2
 	local lines = math.ceil(#FeedbackRules.CHOICES / perRow)
 	Window.fit(p.window, width, s.band, s.title, s.badge, if short then SHORT_SHIFT else nil)

@@ -35,7 +35,6 @@ local BAND_TOP, BAND_BOTTOM = Color3.fromHex("6A3A9E"), Color3.fromHex("45226B")
 local GREEN_TOP, GREEN_BOTTOM = Color3.fromHex("7BE85A"), Color3.fromHex("3DBF3F")
 local TRACK, TRACK_FILL = Color3.fromHex("E9E4DC"), Color3.fromHex("4FCF93")
 local GLOW, GLOW_EDGE = Color3.fromHex("FFE98F"), Color3.fromHex("E8A21A")
-local MIN_TAP = 44 -- real px
 local LADDER_TOP = 8 -- design px between the band and the track's pictures, room for a waiting gift's glow
 local TICK_SHARE = 0.38 -- the tick's side as a share of the picture's: it hides under 15% of the picture
 
@@ -101,10 +100,6 @@ local function frame(name: string, parent: Instance): Frame
 	f.BorderSizePixel = 0
 	f.Parent = parent
 	return f
-end
-
-local function tapSize(size: number): number
-	return math.max(size, math.ceil(MIN_TAP / Kit.screenScale()))
 end
 
 function PlayGiftCard.build(body: Instance, onClaim: () -> (), onClaimAll: () -> ()): Card
@@ -228,7 +223,7 @@ local function drawHero(c: Card, s: Sizes, width: number, seconds: number, got: 
 	Icons.draw(hero.icon, c.heroPic)
 
 	local ready = hero.state == "ready"
-	local claimH = tapSize(s.claimH)
+	local claimH = Kit.tapSize(s.claimH)
 	c.claim.Visible = ready
 	if ready then
 		c.claim.Size = UDim2.fromOffset(s.claimW, claimH)

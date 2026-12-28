@@ -33,7 +33,6 @@ local AchievementCard = {}
 
 AchievementCard.WINDOW = AchievementRules.WINDOW
 
-local MIN_TAP = 44 -- real px
 local SCREEN_MARGIN = 64 -- design px kept clear beside the card
 
 local GREEN_TOP, GREEN_BOTTOM = Color3.fromHex("7BE85A"), Color3.fromHex("3DBF3F")
@@ -104,16 +103,6 @@ local function words(name: string, parent: Instance, size: number): TextLabel
 	return label
 end
 
-local function screenWidth(scale: number): number
-	local camera = Workspace.CurrentCamera
-	return (if camera then camera.ViewportSize.X else 1280) / scale
-end
-
-local function tapSize(size: number): number
-	local scale = Kit.screenScale()
-	return math.max(size, math.ceil(MIN_TAP / scale))
-end
-
 local function picture(name: string, icon: string, parent: Instance, side: number): Frame
 	local box = frame(name, parent)
 	box.Size = UDim2.fromOffset(side, side)
@@ -163,7 +152,7 @@ local function drawTile(row: AchievementRules.Row, order: number, s: Sizes, pare
 	end
 
 	-- the right corner: Claim when a tier waits, a tick when every tier is done, else what the next tier gives
-	local side = tapSize(s.tileH - 28)
+	local side = Kit.tapSize(s.tileH - 28)
 	local right = frame("Reward", tile)
 	right.AnchorPoint = Vector2.new(1, 0.5)
 	right.Position = UDim2.new(1, -10, 0.5, 0)
@@ -320,7 +309,7 @@ local function draw(p: Parts)
 	end
 	local scale, short = Kit.screenScale()
 	local s: Sizes = if short then SIZES.short else SIZES.full
-	local width = math.min(Window.wide(s.width, p.window), screenWidth(scale) - SCREEN_MARGIN)
+	local width = math.min(Window.wide(s.width, p.window), Kit.screenWidth(scale) - SCREEN_MARGIN)
 	Window.fit(p.window, width, s.band, s.title, s.badge)
 	local pad = UDim.new(0, s.pad)
 	p.pad.PaddingLeft, p.pad.PaddingRight, p.pad.PaddingTop, p.pad.PaddingBottom =
