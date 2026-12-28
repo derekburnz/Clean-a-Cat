@@ -33,7 +33,7 @@ Why 599: it sits under the two big passes together (Second Builder plus Extra Wo
 - On join the server asks Roblox about `AllPasses` like any pass and keeps it in `save.passes.AllPasses`.
 - A pass made later: its id lands in `Passes.IDS_BY_GAME`, the next server's `owns` covers it. No migration.
 - The switch `allPasses` only opens the sale. An owner keeps every pass with it off; only the `passes` switch takes passes away (the existing rollback).
-- Old servers do not know `AllPasses`: an owner there has only the passes they bought singly. Keep the sale off until the build with this code is on every live server (a normal publish and the switch on later does this).
+- Old servers do not know `AllPasses`: an owner there has only the passes they bought singly. The sale does not wait for those servers to empty: it opens only on servers with this code, and the owner has every pass on the next one they join.
 
 ## The card
 Mockup states new, some, yours (`all-passes-card.html`). One wide card, read from pictures: the pictures of every pass it gives in a row, owned ones greyed with a tick, then a dashed sparkle "+" tile for "every new pass". Right side: the one by one total struck through, the green price button, a yellow "Save 346 (36%)" tag. Bought: "Yours" and every picture ticked.

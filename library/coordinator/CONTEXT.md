@@ -107,6 +107,7 @@ Any goodnight line from him, such as "im going to sleep", starts this with nothi
 
 ## Known traps
 - **A decision card in the project chat** can open a stray thread. Ask in plain text.
+- **A thread that waits for older servers to empty** goes on at once: push, or turn the switch on (`rules.md` section 5). A restart stays forbidden.
 - **Blanket OKs do not carry to new work,** and an OK "for tonight" ends that night. The one standing OK is live pushes and live switches (`rules.md` section 5). A restart always needs his own fresh words.
 - **A safety check may refuse an auto-merge call.** Retry once; if refused again, tell Derek in one line citing his standing OK.
 - **Two threads on one issue.** An issue without a `claim` label can still have an open PR. The brief for an old issue says to check open PRs first (`tools/claim.sh` does).
