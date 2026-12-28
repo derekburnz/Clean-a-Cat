@@ -8,6 +8,8 @@
 --                      coins, with the 2x money button and the widest count of coins, its X off its middle
 --   GroupGiftTap       (issue 4992, switch groupGiftTap) the X's tap starts right of the gift's picture, also
 --                      with groupGiftClear off, on every screen; the red dot by the picture
+--   GroupGiftPress     (issue 5031, switch groupGiftPress) held down, the gift and its X squash as drawn and their taps
+--                      keep their size and place; let go, both are whole again
 --   GroupGiftLowAlone  the same for a new player, few coins and no 2x money button: clear of the front customer as seen
 --                      from the tub; then with the 2x coins clock running
 --   GroupGiftWaits     (groupGiftClear) with the real controllers: no gift while the Hire Jo light is to come or shows, also
@@ -251,6 +253,36 @@ local function tapBeside(tile)
 	end
 end
 
+local function press()
+	h.flag("springUi", true)
+	h.flag("groupGiftPress", true)
+	h.flag("groupGiftTap", true)
+	local tile = low(325, false)
+	local touch = { UserInputType = Enum.UserInputType.Touch, KeyCode = Enum.KeyCode.Unknown }
+	local function box(at)
+		local p, s = at.AbsolutePosition, at.AbsoluteSize
+		return string.format("%.1f %.1f %.1f %.1f", p.X, p.Y, s.X, s.Y)
+	end
+	for button, drawn in { Open = "Picture", No = "Dot" } do
+		local tap = tile:FindFirstChild(button, true)
+		local piece = tap:FindFirstChild(drawn, true)
+		local before, whole = box(tap), box(piece)
+		h.UIShim.fire(h.UIShim.eventOf(tap, "InputBegan"), touch)
+		h.UIShim.advance(0.5)
+		if box(tap) ~= before then
+			error(`groupGiftPress: held, the tap of {button} went from {before} to {box(tap)}`)
+		end
+		if box(piece) == whole then
+			error(`groupGiftPress: {drawn} does not squash`)
+		end
+		h.UIShim.fire(h.UIShim.eventOf(tap, "InputEnded"), touch)
+		h.UIShim.advance(2)
+		if box(piece) ~= whole then
+			error(`groupGiftPress: let go, {drawn} is {box(piece)}, not {whole}`)
+		end
+	end
+end
+
 local function tapScene()
 	h.flag("groupGiftTap", true)
 	tapBeside((low(999999, true)))
@@ -423,6 +455,10 @@ return {
 		{
 			"GroupGiftTap",
 			tapScene,
+		},
+		{
+			"GroupGiftPress",
+			press,
 		},
 		{
 			"GroupGiftLowAlone",
