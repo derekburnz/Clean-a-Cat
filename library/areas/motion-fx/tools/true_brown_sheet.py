@@ -39,7 +39,7 @@ BROWN = {hx(a): hx(b) for a, b in {
     "5A4632": "5E3D20", "735A43": "764E2A", "6B6252": "6B4626", "7E735F": "7D5631", "877B6A": "7A5432"}.items()}
 FILM, FILM_FILTHY, FILM_DARK = hx("7A4C22"), hx("55351A"), hx("7A5432")
 WARM, WARM_FULL = 0.28, 0.35
-WHITE_FUR, PALE_LESS, COOL_LESS = 0.09, 0.7, 0.45
+WHITE_FUR, PALE_LESS, COOL_LESS = 0.09, 0.35, 0.45
 
 
 def lum(c):
