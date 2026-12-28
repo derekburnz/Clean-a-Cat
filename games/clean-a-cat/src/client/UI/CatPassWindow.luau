@@ -973,7 +973,8 @@ local function drawNow()
 		then math.max(s.claimW, ALL_PIC_WIDE)
 		else s.claimW
 	if sell and not short then
-		claimW, footH = PANEL_CLAIM_W, tapSize(s.foot) -- (passPanel) Claim all in the head row, not a foot
+		claimW = PANEL_CLAIM_W -- (passPanel) Claim all in the head row, not a foot
+		footH = tapSize(s.foot)
 	end
 	-- (passWear) the outfits and themes page has neither: it is only for putting things on
 	local page = wardrobe and wearState ~= nil

@@ -261,7 +261,9 @@ function PassPanel.build(card: Frame, buy: () -> ()): Parts
 	button.AnchorPoint = Vector2.new(0, 1)
 	button.ZIndex = 3
 	button:SetAttribute("RobuxBuy", true) -- (gamepadSafeBuy, issue 3006) never the gamepad's first pick
-	button.Activated:Connect(buy)
+	button.Activated:Connect(function()
+		buy()
+	end)
 	local crown = frame("Crown", button)
 	crown.AnchorPoint = Vector2.new(0, 0.5)
 	Icons.draw("Crown", crown)
