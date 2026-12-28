@@ -69,6 +69,7 @@ Do NOT load: other areas' folders, `docs/growth/`, studio reports.
 - **The wash screen keeps things by name** (issue 2619): any Workspace or Terrain child named `CleanACat_Fx*` counts as the wash's own effect.
   - Name another effect `CleanACat_Fx_Helper*` or add it to `WashScreenRules.FOREIGN_FX`.
   - Name a figure model `CleanACat_NPC_*` or `CleanACat_Cat_*`, or add it to `WashScreenRules.FIGURE_FOLDERS`.
+  - The wash room is turned with the plot (issue 4687): a check of what stands in it goes through `toRoom`, never along world X and Z. A helper's cat is `WorkerCat_<id>`, hidden with its stand.
 - **A line place is where a customer is going, not where they stand** (issue 4194). After a take the places change at once and the step up starts 1.2 s later. Anything that acts on "the cat at place N" asks `FigureService.standing` first.
 - **To test helpers, run the real SpaService and WorkerService in the fake game** (`tools/cloudcheck`, booted as `linecheck.mjs` does; issues 4194, 4195):
   - give `DataService.get` a `SaveSchema.template` save

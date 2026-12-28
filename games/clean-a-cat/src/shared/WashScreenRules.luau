@@ -113,6 +113,29 @@ function WashScreenRules.heldName(name: string, on: boolean): string
 	return if on then WashScreenRules.CARRIED else name
 end
 
+-- Switch washTubsHide (issue 4687; Derek 2026-12-25: "helpers tubs /helpers tubs cats showing in corner of minigame").
+-- The room is drawn turned with the plot, but what stands in it was looked for in a square along the world's own X and
+-- Z. On the town ring four of the six plots are turned 60 or 120 degrees, so two of the room's corners were never
+-- looked at: Lou's wash stand (12 studs left of the tub and 10.8 behind it) stood in one of them in plain view, with
+-- the cat in it. With the switch:
+--   * the room is looked at in its own axes (turned), so all of it is cleared on every plot;
+--   * every helper's wash stand, the cat and the helper at it, and the Second, Third and Fourth Tub are hidden by what
+--     they are, wherever they stand and whenever they load (WashScreenController's helperStand; needs washStage).
+WashScreenRules.TUBS_FLAG = "washTubsHide"
+
+-- (washTubsHide) `point` turned round `spot` into the axes of a room that faces `ahead`: what inRoom and reaches take
+-- for a turned room. A room that faces the world's own -Z changes nothing. `ahead` is read flat.
+function WashScreenRules.turned(point: Vector3, spot: Vector3, ahead: Vector3): Vector3
+	local flat = Vector3.new(ahead.X, 0, ahead.Z)
+	if flat.Magnitude < 0.01 then
+		return point
+	end
+	local front = flat.Unit
+	local d = point - spot
+	-- the room's right is front x up, its back is -front
+	return spot + Vector3.new(d.Z * front.X - d.X * front.Z, d.Y, -(d.X * front.X + d.Z * front.Z))
+end
+
 -- Is a Workspace or Terrain child named `name` one of the wash's own effects? With `stage` (switch washStage) a
 -- helper's or another figure's effects are not.
 function WashScreenRules.washFx(name: string, stage: boolean): boolean
