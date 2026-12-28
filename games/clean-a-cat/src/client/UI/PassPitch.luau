@@ -510,6 +510,129 @@ local function extras(
 	end
 end
 
+-- (shopPage, issue 4752) The CatPass on one wide card of the Shop's page: the season's best reward as the big picture at
+-- the left, the name and the promise over a row of more rewards, the price at the right with the way into the CatPass
+-- under it. `card` is the coloured card (`high` tall), `ink` how its words are written on it. Returns the price button's
+-- holder; nil when the season has nothing to show.
+local BRIEF_INSET, BRIEF_GAP = 14, 12
+local BRIEF_LEAST = 64 -- design px: a reward narrower than this is not drawn
+function PassPitch.brief(
+	card: Frame,
+	pitch: Pitch,
+	high: number,
+	buyW: number,
+	tap: number,
+	ink: (label: TextLabel) -> ()
+): Frame?
+	local season = CatPassRules.season(pitch.state.season)
+	local cards: { PassPitchRules.Card } = {}
+	if season then
+		cards = PassPitchRules.cards(CatPassRules.rewards(season, CatPassRules.PAID))
+	end
+	if #cards == 0 then
+		return nil
+	end
+	local _, _, tiny = Kit.screenScale()
+	local s: Sizes = if tiny then SIZES.tiny elseif pitch.short then SIZES.short else SIZES.full
+	local bigH = high - 2 * BRIEF_INSET
+	local bigW = math.floor(math.min(bigH * 1.4, pitch.width * 0.28))
+	local star = PassPitchRules.star(cards, "pet")
+	local big = frame("Big", card)
+	big.Position = UDim2.fromOffset(BRIEF_INSET, BRIEF_INSET)
+	big.Size = UDim2.fromOffset(bigW, bigH)
+	picture(star, big)
+	Kit.stroke(big, 3).Color = CARD_EDGE
+
+	local left = BRIEF_INSET + bigW + BRIEF_GAP
+	local room = pitch.width - left - BRIEF_GAP - buyW - BRIEF_INSET
+	local column = frame("Words", card)
+	column.Position = UDim2.fromOffset(left, 0)
+	column.Size = UDim2.new(0, room, 1, 0)
+	local stack = list(column, false, 4)
+	stack.HorizontalAlignment = Enum.HorizontalAlignment.Left
+	local price = pitch.price
+	local sells = price ~= nil and CatPassViewRules.canBuy(pitch.state)
+	local title = words(
+		"Name",
+		column,
+		if pitch.state.owned then "You have the CatPass" else "CatPass",
+		s.title,
+		room
+	)
+	title.LayoutOrder = 1
+	title.TextXAlignment = Enum.TextXAlignment.Left
+	ink(title)
+	local says = words(
+		"What",
+		column,
+		if pitch.state.owned
+			then "All yours as you level up"
+			else PassPitchRules.promise(pitch.state),
+		s.line,
+		room
+	)
+	says.LayoutOrder = 2
+	says.TextXAlignment = Enum.TextXAlignment.Left
+	ink(says)
+	-- more of its rewards, as many as stand beside each other at a size worth looking at
+	local rowH = high - 2 * BRIEF_INSET - title.Size.Y.Offset - says.Size.Y.Offset - 8
+	local each = math.max(math.floor(rowH * 1.4), BRIEF_LEAST)
+	local others: { PassPitchRules.Card } = {}
+	local best = PassPitchRules.star(cards, "theme")
+	for _, one in cards do
+		if one ~= star and one ~= best and one.picture ~= "" and one.by == nil then
+			table.insert(others, one)
+		end
+	end
+	table.insert(others, 1, best)
+	local most = math.min(#others, (room + BRIEF_GAP) // (each + BRIEF_GAP), PassPitchRules.MOST)
+	if rowH >= BRIEF_LEAST / 2 and most > 0 then
+		local row = frame("Rewards", column)
+		row.LayoutOrder = 3
+		row.Size = UDim2.fromOffset(room, rowH)
+		list(row, true, BRIEF_GAP).HorizontalAlignment = Enum.HorizontalAlignment.Left
+		for index = 1, most do
+			local box = frame(`Reward{index}`, row)
+			box.LayoutOrder = index
+			box.Size = UDim2.fromOffset(each, rowH)
+			picture(others[index], box)
+			Kit.stroke(box, 3).Color = CARD_EDGE
+		end
+	end
+
+	local side = frame("Side", card)
+	side.AnchorPoint = Vector2.new(1, 0.5)
+	side.Position = UDim2.new(1, -BRIEF_INSET, 0.5, 0)
+	side.Size = UDim2.fromOffset(buyW, high - 2 * BRIEF_INSET)
+	list(side, false, if pitch.short then 6 else 10)
+	local holder = frame("Button", side)
+	holder.LayoutOrder = 1
+	local wide = table.clone(s :: any) :: Sizes
+	wide.buyH = math.max(tap, math.min(s.buyH, high - 2 * BRIEF_INSET - tap - 10))
+	if sells and price then
+		-- a place of its own size round the button, so the button can grow in it
+		holder.Size = UDim2.fromOffset(buyW, wide.buyH)
+		local grows = frame("Grow", holder)
+		grows.AnchorPoint = Vector2.new(0.5, 0.5)
+		grows.Position = UDim2.fromScale(0.5, 0.5)
+		grows.Size = UDim2.fromScale(1, 1)
+		buyButton(grows, pitch, price, wide, buyW)
+	else
+		holder.Visible = false
+	end
+	local open = Window.button("Open", "See every level", side, OPEN_TOP, OPEN_BOTTOM)
+	open.LayoutOrder = 2
+	open.Size = UDim2.fromOffset(buyW, tap)
+	open.TextColor3 = Kit.INK
+	open.TextStrokeTransparency = 1
+	open.TextSize = s.name
+	open:SetAttribute("Says", "Open the CatPass")
+	open.Activated:Connect(function()
+		pitch.open()
+	end)
+	return holder
+end
+
 function PassPitch.draw(page: ScrollingFrame, given: Pitch): boolean
 	local pitch = table.clone(given)
 	pitch.width -= 2 * RIM

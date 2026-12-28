@@ -40,6 +40,13 @@ return function()
 			end
 		end)
 
+		it("waits for the Hire Jo light, and only while no Starter Pack fills the spot", function()
+			expect(GroupGiftRules.waits(true, without())).to.equal(true)
+			expect(GroupGiftRules.waits(false, without())).to.equal(false)
+			expect(GroupGiftRules.waits(true, without("groupGiftClear"))).to.equal(false)
+			expect(GroupGiftRules.waits(true, without("starterTwenty"))).to.equal(false)
+		end)
+
 		it("reads the clock down to nothing", function()
 			expect(GroupGiftRules.clock(1600, 1000)).to.equal("10:00")
 			expect(GroupGiftRules.clock(1600, 1019)).to.equal("9:41")

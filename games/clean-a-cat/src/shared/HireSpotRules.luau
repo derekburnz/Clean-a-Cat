@@ -49,6 +49,19 @@ function HireSpotRules.due(facts: Facts): boolean
 		and not facts.busy
 end
 
+-- (groupGiftClear, issue 4981) Whether this visit's light is still to come or shows now: from the quest coming up until
+-- Helpers is opened or Jo is hired. A window, a wash or a cat in the arms takes the light away only for a while, so none
+-- of them ends this. It reads fewer facts than due.
+function HireSpotRules.ahead(
+	on: boolean,
+	step: string?,
+	ready: boolean,
+	opened: boolean,
+	hints: boolean
+): boolean
+	return on and step == HireSpotRules.STEP and not ready and not opened and hints
+end
+
 -- Since when it is due (nil: it is not), from the last look's answer.
 function HireSpotRules.track(since: number?, due: boolean, now: number): number?
 	return if due then since or now else nil

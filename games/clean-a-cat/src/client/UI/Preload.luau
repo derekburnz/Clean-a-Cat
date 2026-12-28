@@ -19,6 +19,8 @@ local LiveFlags = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild(
 local PictureReady = require(script.Parent:WaitForChild("HUD"):WaitForChild("PictureReady"))
 local Portraits = require(script.Parent:WaitForChild("Portraits"))
 local PreloadRules = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("PreloadRules"))
+local ShopPageRules =
+	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ShopPageRules"))
 local WashTidyRules =
 	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("WashTidyRules"))
 
@@ -194,7 +196,8 @@ function Preload.start()
 				table.insert(prefer, cat)
 			end
 		end
-		for _, id in PreloadRules.order(Icons.IMAGES, Portraits.IMAGES, prefer, shop, hud) do
+		local cards = ShopPageRules.on(LiveFlags.isOn) -- the big pictures of the Shop's one page
+		for _, id in PreloadRules.order(Icons.IMAGES, Portraits.IMAGES, prefer, shop, hud, cards) do
 			local label = Instance.new("ImageLabel")
 			label.Image = id
 			table.insert(labels, label)

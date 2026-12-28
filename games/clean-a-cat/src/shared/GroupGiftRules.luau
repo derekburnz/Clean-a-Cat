@@ -6,10 +6,12 @@
 -- Pure, so tests/specs/GroupGiftRules.spec.luau covers it.
 local CrateRules = require(script.Parent:WaitForChild("CrateRules"))
 local GroupAskRules = require(script.Parent:WaitForChild("GroupAskRules"))
+local StarterRules = require(script.Parent:WaitForChild("StarterRules"))
 
 local GroupGiftRules = {}
 
 GroupGiftRules.FLAG = GroupAskRules.GIFT_FLAG
+GroupGiftRules.CLEAR_FLAG = "groupGiftClear" -- (issue 4981) GroupGiftRules.waits, and its lower size (HUD/GroupGiftTile)
 GroupGiftRules.WINDOW = "GroupGift"
 GroupGiftRules.ICON = "GiftOpen"
 GroupGiftRules.FREE = "FREE"
@@ -27,6 +29,13 @@ GroupGiftRules.NOTES = table.freeze({
 
 type IsOn = (flag: string) -> boolean
 export type Reward = { key: string, icon: string, says: string }
+
+-- (groupGiftClear, issue 4981) Whether the gift waits while the Hire Jo light is still to come (HireSpotRules.ahead): a
+-- new player gets one thing to look at. With no starterTwenty the Starter Pack would take the empty spot meanwhile and
+-- give it back a minute later, so then it does not wait.
+function GroupGiftRules.waits(ahead: boolean, isOn: IsOn): boolean
+	return ahead and isOn(GroupGiftRules.CLEAR_FLAG) and isOn(StarterRules.TWENTY_FLAG)
+end
 
 -- What a join gives this player now, in the card's order. `coins` is nil once those were paid before.
 function GroupGiftRules.rewards(crates: number, coins: number?, isOn: IsOn): { Reward }
