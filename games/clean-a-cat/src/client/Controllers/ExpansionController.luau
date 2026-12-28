@@ -81,6 +81,9 @@ local function mode(): string?
 		return nil -- the server takes no build with builds off, so no prompt that does nothing
 	end
 	if player:GetAttribute(HotelRules.BUILDING_ATTRIBUTE) == true then
+		if BuildRules.allNow(LiveFlags.isOn) then
+			return nil -- (buildInstant, issue 4734) the server finishes it in a moment: no wait to skip
+		end
 		if LiveFlags.isOn(HotelSkipRules.FLAG) then
 			return "groupSkip" -- (hotelGroupSkip, issue 3371) a tap opens the card; it never opens by itself
 		end
@@ -171,6 +174,7 @@ function ExpansionController.Start()
 			HotelSkipRules.FLAG,
 			FinishPillRules.PIN_FLAG,
 			MENU_FLAG,
+			BuildRules.ALL_NOW_FLAG,
 			"spaEarly", -- SpaTierRules.EARLY_FLAG: the hotel's price in the prompt (issue 4765)
 			BuildViewRules.FLAG, -- buildWindow, which FinishPillRules.active reads too
 		}

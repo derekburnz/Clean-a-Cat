@@ -289,6 +289,7 @@ return {
 			-- one piece stands and the Second Tub is being built: a tick, a hammer and an empty ring
 			"SpaSideProgress",
 			function()
+				timed(true)
 				local running = { station = { item = "SecondTub", endsAt = os.time() + 130 } }
 				open(true, { Counter1 = true }, running, {}, 1)
 				local card = side("SpaTier2")
