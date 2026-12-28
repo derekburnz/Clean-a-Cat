@@ -2,8 +2,8 @@
 -- HandDryer (switch handDryer, issue 3177; Shared.DryStepRules has the rule and the numbers): the hand Blow Dryer
 -- beside the cat in the tub for the wash's dry. A copy of Model's CleanACat_Tool_Dryer is held to the right of the
 -- screen, over the cat, its nozzle aimed at his middle, waving a little as a hand would; Moments.DryStart and DryStop
--- run the dryer's hum (AudioController) and its warm air from the tool's Air attachment (EffectsController, switch
--- dryEffects). Client only and cosmetic, like Spa/ToolOnCat's tool: the copy is anchored, never collides or catches
+-- run the dryer's hum (AudioController) and its warm air from the tool's Air attachment (EffectsController).
+-- Client only and cosmetic, like Spa/ToolOnCat's tool: the copy is anchored, never collides or catches
 -- a ray, and is marked as the wash's own so the wash screen's room never hides it. Nothing is sent or saved.
 --
 --   HandDryer.run(cat, seconds) -> boolean   dries `cat` for `seconds` and yields until it is over; false at once,

@@ -351,15 +351,18 @@ end
 
 -- Runs the clock to a whole second, `room` seconds or more before the next power of two. The wash waits 0.1 s four times
 -- for a 0.4 s pause and the like, so which look a step ends on hangs on how the clock's last digits round: from a
--- whole second they round the same way every time.
+-- whole second they round the same way every time. The last tenth is a step of its own: UIShim.advance stops once it is
+-- within a billionth of a second, so quarter steps alone could end at 259.9999999999977 and one wash rounded the other
+-- way, by which scenes had run before.
 local function wholeSecond(room)
 	local now = os.clock()
-	local at = math.ceil(now)
+	local at = math.ceil(now + 0.1)
 	local power = 2 ^ math.ceil(math.log(math.max(at, 1), 2))
 	if power - at < room then
 		at = power
 	end
-	UIShim.advance(at - now, 0.25)
+	UIShim.advance(at - now - 0.1, 0.25)
+	UIShim.advance(at - os.clock(), 0.25)
 end
 
 local catId = 0

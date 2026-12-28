@@ -38,6 +38,7 @@ The calls are in [preferences/wash-loop.md](../preferences/wash-loop.md). This p
 | Give up always works and clears the customer too | 2026-12-23 | 4169, 4170 | "if someone gives up the waiting customer stays which fills up all waiting spots" |
 | The first wash goal is 2 cats in all | 2026-12-23 | 4134 | "a little too repetitive for start" |
 | The goals are called Main Quest | 2026-12-23 | 4175 | "main quest, or storyline" |
+| The Main Quest is about ten short quests that teach the game | 2026-12-27 | 4758, 4765 | "keep the main quest less long (ideally around 10 steps with a progress bar and consistent sizing (so remove some text if needed pre step)) and more focused on teaching them the actual game instead of repetitive quests and if they manage to complete all 10 quests then can show them a final cutscene and be like "Create the best Spa!", and then rest of game is whatever they want to do self guided (stops the repetitive feeling of forcing players to just wash cats over and over again for lots of steps)" |
 | The Market goal ends with an item in hand | 2026-12-23 | 4172 | "make first item a scripted free one" |
 | One arrow per step | 2026-12-23 | 4129 | "no need 2 arrows for the camera tutorial step" |
 | No blank moment on the way into the wash | 2026-12-23 | 4179 | "not just the plain blue screen for a second" |

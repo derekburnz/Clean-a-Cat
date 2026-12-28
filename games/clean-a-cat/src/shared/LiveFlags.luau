@@ -37,8 +37,6 @@ LiveFlags.MISSED_ATTRIBUTE = "LiveFlagsMissed"
 
 LiveFlags.KEYS = {
 	"scrubPrototype", -- the scrub and reveal prototype (Controllers/ScrubController); off by default
-	"scrubEffects", -- foam and mud particles while scrubbing (Controllers/EffectsController); off by default
-	"revealEffects", -- sparkles and water droplets when a cat comes clean (Controllers/EffectsController); off by default
 	"fluffEffects", -- fur puffs, the fluffed glow and bow hearts (Controllers/EffectsController); off by default
 	"spaMusic", -- the two spa songs on the spa floor (Audio, AudioController, issue 529); off by default
 	"uiSounds", -- soft open and close sounds for windows and the More tray (Audio/UiSounds, issue 800); off by default
@@ -62,10 +60,7 @@ LiveFlags.KEYS = {
 	"pillPointer", -- a gold hand bobs over the prompt pill at the end of a guided walk (Controllers/PillPointerController); off by default
 	"boxGuide", -- the guide line back to the closed box when the player walks away before opening it (Controllers/BoxGuideController); off by default
 	"coinBump", -- the HUD coin pill bumps, counts up and gives one coinPop on a gain (Effects/CoinBump, issue 826); off by default
-	"counterSounds", -- a soft thud as a crate is set down and a meow as the cat steps out, own plot (Effects/CounterCrate, issue 828); off by default
-	"claimFx", -- a claim sound and three sparkles when a Free Reward or the gift pet is claimed (Effects/ClaimFx, issue 802); off by default
 	"catMotion", -- cat idle, blink, ear twitch, shake-off and happy wiggle (Effects/CatMotion); off by default
-	"dryEffects", -- warm air wisps from the dryer nozzle (Controllers/EffectsController); off by default
 	"toolsBoard", -- the Tools board and Bubble Soap (ToolService, Controllers/ToolsBoardController); off by default
 	"customers", -- customers at the door bring rolled cats and pay on return (SpaService, Controllers/DoorController); off by default
 	"strays", -- strays, the display window and its tips (SpaService, WindowService, Controllers/WindowController); off by default
@@ -261,7 +256,6 @@ LiveFlags.KEYS = {
 	"slowPrint", -- the photo camera's print creeps out of the back slowly like a Polaroid, developing from dark to white, and the wipe back to the spa waits for it (Effects/PhotoFx, BubbleWipe, issue 1252); client only; off by default
 	"carrySize", -- a cat picked up by the player or a helper keeps the size it had waiting (CounterRules.CAT_SCALE) instead of growing in the arms (CarryController, HelperFetchController, Effects/Carry, issue 1266); client only; off by default
 	"rinseSlow", -- the rinse takes longer (a foam puff shrinks as it soaks and pops after 0.28 s of spray to itself) and the shower is held the right way up, grip down the screen and head spraying down; the spray is shared by the puffs in reach and a finger held still keeps spraying, so the whole rinse takes about twice as long (ScrubController, Spa/ToolOnCat, issues 1273 and 1313); client only; off by default
-	"bubbleSides", -- the wash tub's clear bubbles start in the water's outer ring and never on the camera's side, so none pops up in front of the cat's face (Effects/TubLife, issue 1275); client only; off by default
 	"petWalk", -- a following pet walks instead of gliding: it faces its way, steps its legs in a walk, trot or gallop with a small bob, and breathes and swishes its tail standing (Effects/PetGait, PetController, issue 1279); client only; off by default
 	"tubSplash", -- a cat hopping onto the tub seat lands with a small water splash, and with Reduced Motion takes the seat size at once; a washed cat shrinks back to its waiting size over the hop out (Effects/Carry, Effects/CatWalkOut, issue 1296); client only; off by default
 	"staffClear", -- a helper carrying a loaf holds it out along the arms, clear of their head and hair, at most a little past the hands (Effects/StaffCarry, issue 1322); client only; off by default
@@ -405,7 +399,6 @@ LiveFlags.KEYS = {
 	"checkinShow", -- the Check-in card shows its gifts better: bigger pictures on a glow, the picture stays after a day is taken with a small corner tick, one plain line under each gift on what it does, and day 7 drawn as the big prize (CheckinViewRules.does, UI/CheckinCard, issue 1737); client only; off by default
 	"builderRounds", -- on the owner's device the builder works round the build that runs: a copy of him walks round the station spot or site (near side, a flank, near side, the other flank), faces it, stands a moment and hammers, then moves on; the real one by the board is hidden meanwhile and shows again when the build stops; Reduced Motion: he stays by the board (Effects/BuilderRounds, needs humanBuilder, issue 1739); client only; off by default
 	"helperPuff", -- with helperMud, each step of a helper's wash that takes mud off the cat drops a few mud chunks from where it went, and the last step sparkles; only within 120 studs of the camera (Effects/HelperPuff, issue 1763, the puff half); client only; off by default
-	"helperTubLife", -- a hired helper's wash stand comes alive while the helper washes: water runs from above the rim with a ripple, a few clear bubbles rise and pop, and the foam drifts in slow circles and bobs higher; between washes the water and bubbles go and the foam only breathes (Effects/TubLife, issue 1932); client only; off by default
 	"stepCues", -- a little pink mist puffs where the finger holds on each perfume spritz (rareSteps), and a wrong tool tap at the side table (pickTool) plays the soft "not yet" sound (Effects/StepCues, Presets perfumeMist; issues 1721 and 1752); client only; off by default
 	"pickupPointer", -- the guide to the cat waiting to be taken (doorLead) is a small bouncing pointer just over the cat, the game's Pointer icon pointing down, with nothing on the floor; it hides while the player is within 7 studs of the cat; Reduced Motion: it holds still (Effects/PickupPointer, CarryController, issue 1902); first session; client only; off by default
 	"petReveal", -- the crate's pet reveal card is light cream with its rim, rays and glow in the pet's rarity colour, and opens a crate: the crate shakes harder and harder (longer for a rarer pet), a burst in the rarity colour (bigger for rarer) blows it open, the pet pops in and the rarity word slams in from 1.6 times its size; Reduced Motion: a short crossfade; "Nice!" and the tap to close work from the first frame (Effects/CrateReveal, UI/RewardPop, issue 1889); client only; off by default
@@ -583,13 +576,9 @@ LiveFlags.KEYS = {
 
 LiveFlags.OFF_BY_DEFAULT = {
 	scrubPrototype = true,
-	scrubEffects = true,
-	revealEffects = true,
 	fluffEffects = true,
 	spaMusic = true,
 	uiSounds = true,
-	claimFx = true,
-	counterSounds = true,
 	coinBump = true,
 	trailBold = true,
 	boxGuide = true,
@@ -611,7 +600,6 @@ LiveFlags.OFF_BY_DEFAULT = {
 	counterSlim = true,
 	helperPopFx = true,
 	catMotion = true,
-	dryEffects = true,
 	toolsBoard = true,
 	customers = true,
 	strays = true,
@@ -795,7 +783,6 @@ LiveFlags.OFF_BY_DEFAULT = {
 	slowPrint = true,
 	carrySize = true,
 	rinseSlow = true,
-	bubbleSides = true,
 	petWalk = true,
 	tubSplash = true,
 	staffClear = true,
@@ -951,7 +938,6 @@ LiveFlags.OFF_BY_DEFAULT = {
 	checkinShow = true,
 	builderRounds = true,
 	helperPuff = true,
-	helperTubLife = true,
 	stepCues = true,
 	pickupPointer = true,
 	petReveal = true,

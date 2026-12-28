@@ -7,7 +7,8 @@
 --   QuestBarFifth   quest 5: four parts full
 --   QuestBarLast    quest 10: nine parts full
 --   QuestBarDone    quest 3 done and paying by itself: three parts full and a tick where Go stood
---   QuestBarClaim   the same with a Claim to tap (mainQuestPays off; dev's state keeps it on)
+--   QuestBarOld     quest 5 with questBarGreen off (issue 5044): finished yellow, in progress white, as before
+--   QuestBarClaim   the same as QuestBarDone with a Claim to tap (mainQuestPays off; dev's state keeps it on)
 local h = ...
 
 local CLIENT = "StarterPlayer.StarterPlayerScripts.Client."
@@ -41,6 +42,7 @@ local FLAGS = {
 	"goalPath",
 	"questTen",
 	"questBar",
+	"questBarGreen",
 }
 
 local function check(ok, what)
@@ -66,15 +68,20 @@ local function boxOf(piece)
 	return string.format("%.2f,%.2f %.2fx%.2f", at.X, at.Y, size.X, size.Y)
 end
 
-local function partsAre(full, what)
+-- `now` is the part of the quest in progress, nil when the card's quest is done
+local function partsAre(full, now, what, old)
 	local bar = tracker():FindFirstChild("StepBar", true)
 	check(bar and bar.Parent.Visible, `no bar on {what}`)
 	for index = 1, 10 do
 		local part = bar:FindFirstChild(`Step{index}`, true)
 		check(part, `the bar has no part {index} on {what}`)
+		local color = if index <= full
+			then (if old then Kit.GOLD else Kit.TICK)
+			elseif index == now then (if old then Kit.WHITE else Kit.GOLD)
+			else Kit.LINE
 		check(
-			(part.BackgroundColor3 == Kit.GOLD) == (index <= full),
-			`part {index} is wrong on {what}, {full} are done`
+			part.BackgroundColor3 == color,
+			`part {index} is the wrong color on {what}, {full} are done`
 		)
 	end
 	check(bar:FindFirstChild("Step11", true) == nil, "the bar has more than ten parts")
@@ -100,7 +107,7 @@ local function walk()
 			for name, box in now do
 				check(box == boxes[name], `the {name} moved on {what}: {boxes[name]}, now {box}`)
 			end
-			partsAre(if done then index else index - 1, what)
+			partsAre(if done then index else index - 1, if done then nil else index, what)
 			local room, drawn = words.AbsoluteSize, words.TextBounds
 			check(
 				drawn.X <= room.X + 0.5 and drawn.Y <= room.Y + 0.5,
@@ -108,8 +115,9 @@ local function walk()
 			)
 			-- Studio draws words about 15% wider than the gate: the longest single word still has room
 			for word in string.gmatch(words.Text, "%S+") do
-				local wide = game:GetService("TextService")
-					:GetTextSize(word, words.TextSize, words.Font, Vector2.new(10000, 1000)).X
+				local wide =
+					game:GetService("TextService")
+						:GetTextSize(word, words.TextSize, words.Font, Vector2.new(10000, 1000)).X
 				check(wide * 1.2 <= words.Size.X.Offset + 176, `"{word}" is wider than its row`)
 			end
 			if count.Visible then
@@ -145,7 +153,8 @@ return {
 			function()
 				open(true, true)
 				draw(1, 1, false)
-				local count = tracker():FindFirstChild("GoalFill", true):FindFirstChild("Count", true)
+				local count =
+					tracker():FindFirstChild("GoalFill", true):FindFirstChild("Count", true)
 				check(count.Visible and count.Text == "1/2", `quest 1 counts {count.Text}`)
 			end,
 		},
@@ -154,6 +163,18 @@ return {
 			function()
 				open(true)
 				draw(5, 0, false)
+			end,
+		},
+		{
+			"QuestBarOld",
+			function()
+				open(true)
+				h.flag("questBarGreen", false)
+				draw(5, 0, false)
+				-- dev's switch state keeps the switch on, so there the bar stays green
+				local pinned = game:GetService("ReplicatedStorage")
+					:GetAttribute("UIGatePin_questBarGreen")
+				partsAre(4, 5, "quest 5 with questBarGreen off", not pinned)
 			end,
 		},
 		{
@@ -170,7 +191,10 @@ return {
 				draw(3, 1, true)
 				local fill = tracker():FindFirstChild("GoalFill", true)
 				check(fill:FindFirstChild("StepTick", true).Visible, "a done quest has no tick")
-				check(not fill:FindFirstChild("GoalButton", true).Visible, "a done quest has a button")
+				check(
+					not fill:FindFirstChild("GoalButton", true).Visible,
+					"a done quest has a button"
+				)
 			end,
 		},
 		{

@@ -2106,7 +2106,6 @@ function ShopWindow.build(root: Instance): Frame
 			StoreTabRules.CATPASS_FLAG,
 			StoreTabRules.LOOK_FLAG,
 			PassInfoRules.FLAG,
-			ShopPageRules.FLAG,
 		}
 	do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
@@ -2116,6 +2115,15 @@ function ShopWindow.build(root: Instance): Frame
 				end
 			end)
 	end
+	-- (shopPage) drawn again while closed too: UI/Window measures what stands in a window as it opens, before this
+	-- module draws it, and the one page left there made the tabs' window too tall for an iPad mini
+	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. ShopPageRules.FLAG)
+		:Connect(function()
+			redraw()
+			if not window.layer.Visible then
+				storeTab = StoreTabRules.FIRST -- a page with no Featured section put its first one here
+			end
+		end)
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. Passes.FLAG)
 		:Connect(function()
 			if not LiveFlags.isOn(Passes.FLAG) then
