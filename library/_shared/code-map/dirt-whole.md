@@ -1,0 +1,1 @@
+- Dirt on a cat whose pieces arrive late, as on a helper's stand (switch `dirtWhole`, issue 4925): `client/Effects/GrimeCoat.luau` (`watchArrivals`, `catchUp`). Proof: gate scene `HelperCatDirt` (`tools/cloudcheck/uigate-scenes/HelperCatDirt.luau`).

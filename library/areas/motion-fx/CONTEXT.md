@@ -42,6 +42,7 @@ Do NOT load: server code, other areas' folders.
 - **Specs cannot use Instance.new, events, CFrame or TweenInfo;** requiring UI/Kit from Effects breaks them (UI/HUD/Icons and UI/Comfort are fine). Keep maths in pure functions. A frozen table indexed by a string needs `{[string]: boolean}`.
 - **Every budget field must exist in every tier,** or that device errors.
 - **Tagged templates in ReplicatedStorage carry tags:** check an instance is under Workspace before treating it as live.
+- **A model from the server arrives empty** (issue 4925): `DescendantAdded` names it before its pieces are here, and one `task.defer` later only a few are. Look again as pieces arrive. A copy cloned on the device is whole at once, so the counter can look right while a helper's stand does not.
 - **Instance-keyed tables leak:** drop on `Destroying`, sweep keys no longer `IsDescendantOf(game)`. Never scan `Workspace:GetDescendants()` per event; collect in a DescendantAdded watcher.
 - **Hide figures with each part's own Transparency** (saved and restored), not LocalTransparencyModifier, which CustomerWalkController writes.
 - **Camera effects** save and restore the camera type and subject on skip, on a destroyed target and at the end. A skip tap ignores `gameProcessed` input except gamepad A.
