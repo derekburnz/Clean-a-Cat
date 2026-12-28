@@ -39,9 +39,12 @@ function PassPanelRules.next(cards: { PassPitchRules.Card }, level: number): Pas
 	local found: PassPitchRules.Card? = nil
 	for _, card in cards do
 		if card.level > level then
-			if found == nil or card.level < found.level then
-				found = card
-			elseif card.level == found.level and found.by ~= nil and card.by == nil then
+			local sooner = found == nil or card.level < found.level
+			local own = found ~= nil
+				and card.level == found.level
+				and found.by ~= nil
+				and card.by == nil
+			if sooner or own then
 				found = card
 			end
 		end
