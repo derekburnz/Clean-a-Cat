@@ -7,6 +7,8 @@
 --   ArrowRoom.free(kind)                whether it may: no arrow before it in the order shows. Always with the switch off
 --   ArrowRoom.origin(layer)             a layer's top left corner in AbsolutePosition's own space
 --   ArrowRoom.hud()                     every button and every piece of words the HUD shows now
+--   ArrowRoom.pictures()                what words must keep off too and hud() leaves out: the coin pill with its picture
+--                                       and the idle hint's card (UI/StuckPointer), each while it shows
 --   ArrowRoom.around(target)            the same for the screen `target` is on, without the target and what holds it,
 --                                       the target's own box with its words and pictures, and each of its words
 --   ArrowRoom.pick(target, origin, screen, sizes, kept, fits)   the side of `target` an arrow stands on (Pick), read
@@ -187,6 +189,43 @@ function ArrowRoom.hud(): { Zone }
 			if layer and layer:IsA("ScreenGui") and layer.Enabled then
 				read(layer, nil, nil, layer.AbsoluteSize, out)
 			end
+		end
+	end
+	return out
+end
+
+-- Whether `piece` and everything it sits in is shown.
+local function isShown(piece: GuiObject): boolean
+	local at: Instance? = piece
+	while at do
+		if at:IsA("GuiObject") and not (at :: GuiObject).Visible then
+			return false
+		elseif at:IsA("ScreenGui") then
+			return (at :: ScreenGui).Enabled
+		end
+		at = at.Parent
+	end
+	return false
+end
+
+function ArrowRoom.pictures(): { Zone }
+	local out: { Zone } = {}
+	local playerGui = Players.LocalPlayer:FindFirstChildOfClass("PlayerGui")
+	if playerGui == nil then
+		return out
+	end
+	local hud = playerGui:FindFirstChild("HUD")
+	local coin = if hud then hud:FindFirstChild("CoinIcon", true) else nil
+	local idle = playerGui:FindFirstChild("StuckPointer")
+	local card = if idle then idle:FindFirstChild("Card") else nil
+	for _, piece in { if coin then coin.Parent else nil, card } :: { Instance? } do
+		if piece and piece:IsA("GuiObject") and isShown(piece :: GuiObject) then
+			local box = piece :: GuiObject
+			table.insert(out, {
+				min = box.AbsolutePosition,
+				max = box.AbsolutePosition + box.AbsoluteSize,
+				paid = false,
+			})
 		end
 	end
 	return out

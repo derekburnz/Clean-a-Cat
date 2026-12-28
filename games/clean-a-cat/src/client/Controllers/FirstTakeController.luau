@@ -8,10 +8,13 @@
 -- (switch secondTake, issue 4725, SecondTakeRules) The same arrow once more for the second customer's cat, while a cat
 -- is the way on. Taking that cat is told to the server as one more met step, and OpenArrowController leads to it while it
 -- is off the screen (FirstTakeController.leadSpot).
+-- (switch takeWordsClear, issue 5019) Its words also keep off the coin picture and the idle hint's card, on two lines
+-- where one has no clear room.
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local TextService = game:GetService("TextService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -43,12 +46,13 @@ local TEXT, MIN_TEXT = 24, 18 -- the words' size: design px, and the least real 
 local player = Players.LocalPlayer
 local carry: any = nil
 
-type Parts = { layer: ScreenGui, arrow: Frame, words: Frame, say: TextLabel }
+type Parts = { layer: ScreenGui, arrow: Frame, words: Frame, say: TextLabel, line: string }
 local parts: Parts? = nil
 local stepping: RBXScriptConnection? = nil
 local spot: Vector3? = nil
 local lookedAt, zonesAt = -math.huge, -math.huge
 local zones: { FirstTakeRules.Box } = {}
+local wordZones: { FirstTakeRules.Box } = {} -- (takeWordsClear) and what only the words keep off
 local close = false
 local second = false -- (secondTake) the arrow running is the second cat's
 
@@ -125,10 +129,10 @@ local function build(): Parts?
 	Kit.corner(words, UDim.new(0, 14))
 	local edge = Kit.stroke(words, 3)
 	local pad = Instance.new("UIPadding")
-	pad.PaddingLeft = UDim.new(0, 14)
-	pad.PaddingRight = UDim.new(0, 14)
-	pad.PaddingTop = UDim.new(0, 6)
-	pad.PaddingBottom = UDim.new(0, 6)
+	pad.PaddingLeft = UDim.new(0, FirstTakeRules.PAD.X)
+	pad.PaddingRight = UDim.new(0, FirstTakeRules.PAD.X)
+	pad.PaddingTop = UDim.new(0, FirstTakeRules.PAD.Y)
+	pad.PaddingBottom = UDim.new(0, FirstTakeRules.PAD.Y)
 	pad.Parent = words
 	local say = Instance.new("TextLabel")
 	say.Name = "Say"
@@ -139,7 +143,8 @@ local function build(): Parts?
 	say.TextColor3 = Kit.INK
 	-- (firstEpic, issue 4732) a new player's Epic: the words say so, in its colour
 	local epic = FirstEpicRules.sayFor(FirstTakeRules.TASK, attribute, LiveFlags.isOn)
-	say.Text = epic or ShowHowRules.TASK_SAY[FirstTakeRules.TASK]
+	local line = epic or ShowHowRules.TASK_SAY[FirstTakeRules.TASK]
+	say.Text = line
 	if epic then
 		edge.Color = Kit.RARITY[FirstEpicRules.RARITY]
 	end
@@ -147,7 +152,7 @@ local function build(): Parts?
 	say.Parent = words
 	words.Parent = layer
 	layer.Parent = playerGui
-	parts = { layer = layer, arrow = arrow, words = words, say = say }
+	parts = { layer = layer, arrow = arrow, words = words, say = say, line = line }
 	return parts
 end
 
@@ -168,6 +173,24 @@ local function away(at: Vector3): number
 	end
 	local gap = (root :: BasePart).Position - at
 	return Vector3.new(gap.X, 0, gap.Z).Magnitude
+end
+
+-- (takeWordsClear) Puts the words, drawn `drawn` px tall, by the arrow clear of everything; false with no room for them.
+local function placeWords(p: Parts, arrowBox: FirstTakeRules.Box, room: Vector2, drawn: number): boolean
+	local says = { p.line, FirstTakeRules.twoLines(p.line) }
+	local pills = {}
+	for index, text in says do
+		pills[index] = FirstTakeRules.pill(
+			TextService:GetTextSize(text, drawn, Kit.FONT, Vector2.new(10000, 1000))
+		)
+	end
+	local which, box = FirstTakeRules.wordsAt(arrowBox, pills, room, wordZones)
+	if which == nil or box == nil then
+		return false
+	end
+	p.say.Text = says[which]
+	p.words.Position = UDim2.fromOffset((box.min.X + box.max.X) / 2, box.max.Y)
+	return true
 end
 
 -- Draws the arrow; false when it has no place now.
@@ -197,6 +220,16 @@ local function draw(p: Parts): boolean
 		for _, zone in ArrowRoom.hud() do
 			table.insert(zones, { min = zone.min - origin, max = zone.max - origin })
 		end
+		if LiveFlags.isOn(FirstTakeRules.WORDS_FLAG) then
+			wordZones = table.clone(zones)
+			local gap = Vector2.one * FirstTakeRules.GAP -- both have an outline round them, as the words do
+			for _, zone in ArrowRoom.pictures() do
+				table.insert(wordZones, {
+					min = zone.min - origin - gap,
+					max = zone.max - origin + gap,
+				})
+			end
+		end
 	end
 	local scale, short = Kit.screenScale()
 	local size = FirstTakeRules.size(scale)
@@ -216,6 +249,11 @@ local function draw(p: Parts): boolean
 	p.arrow.Size = UDim2.fromOffset(size, size)
 	p.arrow.Position = UDim2.fromOffset(tip.X, arrowBox.max.Y - lift)
 	p.arrow.Visible = true
+	if LiveFlags.isOn(FirstTakeRules.WORDS_FLAG) then
+		p.words.Visible = placeWords(p, arrowBox, room, if short then say else say * Comfort.textScale(say, 1))
+		return true
+	end
+	p.say.Text = p.line
 	local clear = false
 	for _, box in FirstTakeRules.wordBoxes(arrowBox, p.words.AbsoluteSize) do
 		if FirstTakeRules.fits(box, room, zones) then

@@ -11,6 +11,11 @@ FirstTakeRules.FLAG = "firstTakeBig"
 -- (issue 4806) On a phone the event clock at the top middle stood right over the cat as seen from the tub, and the arrow
 -- stayed away for some 20 px of it. With this switch it slides down on the cat until it is clear.
 FirstTakeRules.UNDER_FLAG = "takeUnderClock"
+-- (issue 5019) "Take the Epic cat" lay on the coin picture on a phone and on the idle card's words on an iPad. With this
+-- switch its words keep off both, and stand on two lines where one line has no clear room.
+FirstTakeRules.WORDS_FLAG = "takeWordsClear"
+FirstTakeRules.PAD = Vector2.new(14, 6) -- real px between the words and their pill's edge, on each side
+FirstTakeRules.SLACK = 1.05 -- a pill is counted this much wider than its words measure
 FirstTakeRules.TASK = "takeCat" -- ShowHowRules.TASK_SAY's id: what the save remembers once a cat was taken
 FirstTakeRules.SIZE = 112 -- design px: the arrow's box (the finger's is about half)
 FirstTakeRules.MIN_SIZE = 72 -- real px, on a small phone
@@ -78,6 +83,44 @@ function FirstTakeRules.wordBoxes(arrow: Box, words: Vector2): { Box }
 		table.insert(out, { min = from, max = from + words })
 	end
 	return out
+end
+
+-- `text` on two lines, broken at the space nearest its middle; as it is with no space.
+function FirstTakeRules.twoLines(text: string): string
+	local best: number? = nil
+	for at = 1, #text do
+		if string.sub(text, at, at) == " " then
+			if best == nil or math.abs(at - #text / 2) < math.abs(best - #text / 2) then
+				best = at
+			end
+		end
+	end
+	if best == nil then
+		return text
+	end
+	return string.sub(text, 1, best - 1) .. "\n" .. string.sub(text, best + 1)
+end
+
+-- The pill round words that measure `words` px.
+function FirstTakeRules.pill(words: Vector2): Vector2
+	return Vector2.new(math.ceil(words.X * FirstTakeRules.SLACK), words.Y) + FirstTakeRules.PAD * 2
+end
+
+-- Which of `pills` (px, best first) stands clear by the arrow, and where; nil when none does.
+function FirstTakeRules.wordsAt(
+	arrow: Box,
+	pills: { Vector2 },
+	screen: Vector2,
+	zones: { Box }
+): (number?, Box?)
+	for index, pill in pills do
+		for _, box in FirstTakeRules.wordBoxes(arrow, pill) do
+			if FirstTakeRules.fits(box, screen, zones) then
+				return index, box
+			end
+		end
+	end
+	return nil, nil
 end
 
 -- Whether `box` is whole on a screen of `screen` px and off every one of `zones` (the HUD's buttons and words).
