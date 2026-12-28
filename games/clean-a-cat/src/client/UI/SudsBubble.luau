@@ -9,6 +9,7 @@
 --                                       another bubble taking its place); closed is true only for the player's X
 --   SudsBubble.hide()
 --   SudsBubble.isShown(), SudsBubble.current()   whether a bubble shows, and which
+--   SudsBubble.inSight()                whether its card is drawn now: a wash keeps a bubble that is up out of sight
 --   SudsBubble.onPlaced(fn)             fn(min, max) with the card's corners on screen each time it moves, nil when gone
 --
 -- The button and the X only close the card; whatever "Show me" does is the caller's (it points the way and never
@@ -141,6 +142,11 @@ end
 
 function SudsBubble.current(): BubbleRules.Bubble?
 	return shown
+end
+
+function SudsBubble.inSight(): boolean
+	local p = parts
+	return p ~= nil and p.card.Visible
 end
 
 local function viewport(): Vector2
