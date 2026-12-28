@@ -189,9 +189,18 @@ TRUE_BROWN = {"mud": "#5E3D20", "mud_wet": "#764E2A", "mud_drab": "#6B4626", "mu
               "mud_dust_wet": "#7A5432"}
 
 
-def write_brown_png(path):
-    """The palette texture as the game shows it on a dirty cat: the mud swatches in TRUE_BROWN. For pictures only."""
-    return _write_grid_png(path, TEXTURE_NAME + "_Brown", lambda sw, hx: hex_to_rgb(TRUE_BROWN.get(sw, hx)), "sRGB")
+# On these brown furs TRUE_BROWN is the fur's own colour (Cocoa and Hazel: a colour difference of 3, where every other cat
+# has 15 or more), so the mud on their pictures is a deep brown that shows.
+BROWN_FUR = ("fur_brown", "coat_toffee_dark", "fur_toffee", "fur_bramble")
+DEEP_BROWN = {"mud": "#3F2813", "mud_wet": "#4A2F17", "mud_drab": "#3F2813", "mud_drab_wet": "#4A2F17",
+              "mud_dust_wet": "#4A2F17"}
+
+
+def write_brown_png(path, deep=False):
+    """The palette texture as a dirty cat's picture shows it: the mud swatches in TRUE_BROWN, or in DEEP_BROWN."""
+    browns = DEEP_BROWN if deep else TRUE_BROWN
+    name = TEXTURE_NAME + ("_DeepBrown" if deep else "_Brown")
+    return _write_grid_png(path, name, lambda sw, hx: hex_to_rgb(browns.get(sw, hx)), "sRGB")
 
 
 def write_metal_png(path):

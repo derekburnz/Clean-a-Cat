@@ -148,17 +148,19 @@ def _clear():
     common.PRIMS.clear()
 
 
-BROWN_PALETTE = []                 # the texture _true_brown draws with, made once a run
+BROWN_PALETTE = {}                 # the textures _true_brown draws with, each made once a run: deep or not -> image
 
 
 @contextlib.contextmanager
-def _true_brown(mat, out):
-    """While a dirty cat is drawn, its mud wears the browns the game paints it (palette.TRUE_BROWN, #4657)."""
+def _true_brown(name, mat, out):
+    """While a dirty cat is drawn, its mud wears the browns the game paints it (palette.TRUE_BROWN, #4657), or the deep
+    brown on a cat whose fur is that brown itself (palette.BROWN_FUR)."""
     tex = mat.node_tree.nodes["Principled BSDF"].inputs["Base Color"].links[0].from_node
     built = tex.image
-    if not BROWN_PALETTE:
-        BROWN_PALETTE.append(palette.write_brown_png(os.path.join(out, "palette_brown.png")))
-    tex.image = BROWN_PALETTE[0]
+    deep = cats.spec_of(name)["fur"] in palette.BROWN_FUR
+    if deep not in BROWN_PALETTE:
+        BROWN_PALETTE[deep] = palette.write_brown_png(os.path.join(out, f"palette_{'deep' if deep else 'true'}_brown.png"), deep)
+    tex.image = BROWN_PALETTE[deep]
     try:
         yield
     finally:
@@ -183,7 +185,7 @@ def portrait(name, mat, out, dirty=False, level=None):
     bpy.context.view_layer.update()
     lo, hi = _portrait_focus(objs)      # a special cat's head piece is part of its picture, so less chest shows
     path = os.path.join(out, f"portrait_{name}{'_Dirty' if dirty else ''}{level or ''}.png")
-    with _true_brown(mat, out) if dirty else contextlib.nullcontext():
+    with _true_brown(name, mat, out) if dirty else contextlib.nullcontext():
         shot(objs, path, PORTRAIT_RAW, PORTRAIT_VIEW, focus=(lo, hi), pad=1.1)
     _clear()
     return path
