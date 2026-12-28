@@ -92,7 +92,7 @@ function MainQuestPayController.finale(): boolean
 		freeSince = nil
 		return false
 	end
-	local Effects = Client:WaitForChild("Effects")
+	local Effects = (Client :: Instance):WaitForChild("Effects")
 	local BuildMoment = require(Effects:WaitForChild("BuildMoment")) :: any
 	local BuildScene = require(Effects:WaitForChild("BuildScene")) :: any
 	local camera = Workspace.CurrentCamera

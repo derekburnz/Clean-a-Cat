@@ -68,9 +68,12 @@ end
 local function hideHud(playerGui: Instance): () -> ()
 	local took: { ScreenGui } = {}
 	for _, child in playerGui:GetChildren() do
-		if child:IsA("ScreenGui") and child.Enabled and not KEEP[child.Name] then
-			child.Enabled = false
-			table.insert(took, child)
+		if child:IsA("ScreenGui") and not KEEP[child.Name] then
+			local gui = child :: ScreenGui
+			if gui.Enabled then
+				gui.Enabled = false
+				table.insert(took, gui)
+			end
 		end
 	end
 	return function()
