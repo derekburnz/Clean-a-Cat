@@ -14,10 +14,13 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local DirtRules = require(Shared:WaitForChild("DirtRules"))
+local DryStepRules = require(Shared:WaitForChild("DryStepRules"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
 local WashWatchRules = require(Shared:WaitForChild("WashWatchRules"))
 
+local HandDryer = require(script.Parent:WaitForChild("HandDryer"))
 local PerfumeBeat = require(script.Parent:WaitForChild("PerfumeBeat"))
+local ToolOnCat = require(script.Parent:WaitForChild("ToolOnCat"))
 local WashView = require(script.Parent:WaitForChild("WashView"))
 
 local WashShare = {}
@@ -141,6 +144,7 @@ local function read(): WashWatchRules.Wash?
 		down = down or seen,
 		beat = beat,
 		beatIn = math.clamp(beatIn, -10, 10),
+		left = (if state.tool == DryStepRules.TOOL then HandDryer.side() else ToolOnCat.side()) < 0,
 	}
 end
 

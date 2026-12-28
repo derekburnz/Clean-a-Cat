@@ -127,6 +127,7 @@ end
 local BUILDER_SPOT = SpaLayout.BUILDER_SPOT
 local LINE_SPOT = "line" -- GuideViewRules' spot for every wash, bow and visitor step: the next cat in line
 local trailToken = 0
+local goSpot: Vector3? = nil -- (stuckGo) where Go's floor arrow was last put
 
 -- (mudSure, issue 4009) the dirt levels of the line as the server last sent it, front first
 local lineDirts: { [number]: number } = {}
@@ -689,6 +690,7 @@ local function lineShow(phase: GoTubRules.Phase)
 		return
 	end
 	line.phase, line.spot = phase, spot
+	goSpot = spot
 	FloorTrail.show(
 		spot,
 		ArrowGateRules.during(function(): boolean
@@ -855,6 +857,7 @@ function go(id: string?)
 		gift = where.spot == "gift",
 		at = player:GetAttribute(GuideRules.AT_ATTRIBUTE),
 	}
+	goSpot = spot
 	FloorTrail.show(spot, {
 		can = function(): boolean
 			-- the goal still leads here (a crate got at the stand leads on to its window), and the place is there
@@ -945,6 +948,10 @@ end
 
 -- (stuckPointer, issue 2211) the stuck pointer's Go does what the goal card's Go does (StuckPointerController)
 GuideController.go = go
+-- (stuckGo, issue 4968) whether Go's floor arrow is up now; a tutorial's or another guide's arrow is not Go's
+function GuideController.leading(): boolean
+	return goSpot ~= nil and FloorTrail.target() == goSpot
+end
 -- one look of the goal's and of the ready build's arrow, as GuideController.check does it; also the UI gate's way to
 -- play them one at a time (scene file ArrowHold)
 GuideController.checkGuide = checkGuide

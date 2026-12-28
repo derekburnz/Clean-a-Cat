@@ -1,0 +1,1 @@
+- The idle hand waits for Go (issue 4968, switch `stuckGo`): `led` and `guidePressed` in `src/client/Controllers/StuckPointerController.luau`; whether Go's floor arrow is up is `GuideController.leading` in `src/client/Controllers/GuideController.luau`. Gate scene `tools/cloudcheck/uigate-scenes/StuckGo.luau`.
