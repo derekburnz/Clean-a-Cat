@@ -1584,7 +1584,7 @@ local function drawLook(p: Parts, short: boolean, inner: number)
 	local nudge = nudgeTab
 	nudgeTab = nil
 	ShopLook.draw(p.grid, {
-		tabs = StoreTabRules.tabs(LiveFlags.isOn),
+		tabs = StoreTabRules.tabs(LiveFlags.isOn, storeExtras.catPass),
 		current = storeTab,
 		entries = entries,
 		short = short,
@@ -1628,7 +1628,7 @@ local function drawStore(p: Parts, short: boolean, inner: number)
 	local st: Store = if short then STORE.short else STORE.full
 	p.grid.Size = UDim2.new(1, 0, 0, st.height)
 	p.gridLayout.Padding = UDim.new(0, st.gap)
-	storeTab = StoreTabRules.clean(storeTab, LiveFlags.isOn)
+	storeTab = StoreTabRules.clean(storeTab, LiveFlags.isOn, storeExtras.catPass)
 	if LiveFlags.isOn(StoreTabRules.LOOK_FLAG) then
 		drawLook(p, short, inner)
 		return
@@ -1649,7 +1649,7 @@ local function drawStore(p: Parts, short: boolean, inner: number)
 	tabPad.Parent = column
 	local tabList = list(column, false, st.gap)
 	tabList.HorizontalAlignment = Enum.HorizontalAlignment.Center
-	for index, tab in StoreTabRules.tabs(LiveFlags.isOn) do
+	for index, tab in StoreTabRules.tabs(LiveFlags.isOn, storeExtras.catPass) do
 		storeTabButton(tab, column, st, index)
 	end
 	local scroll = Instance.new("ScrollingFrame")
@@ -1820,6 +1820,7 @@ function ShopWindow.setStore(
 	local p = parts
 	if p and p.window.layer.Visible and LiveFlags.isOn(StoreTabRules.FLAG) then
 		redraw()
+		tellTab() -- (passTabRests) the season ended on the CatPass tab: Featured shows now
 	end
 end
 
@@ -1887,7 +1888,7 @@ function ShopWindow.nudge(id: string)
 end
 
 function ShopWindow.showTab(id: string)
-	storeTab = StoreTabRules.clean(id, LiveFlags.isOn)
+	storeTab = StoreTabRules.clean(id, LiveFlags.isOn, storeExtras.catPass)
 	local p = parts
 	if p and p.window.layer.Visible then
 		redraw()
