@@ -1,12 +1,181 @@
 --!nocheck
 -- cosmetic (issue 4743, switch cosmeticCrates): Cosmetic Crates opened one at a time until every look is won. No look
 -- comes twice, only a finished rarity pays, a Legendary comes at the 20th crate at the latest, the card's own list held
--- the prize, a look can be worn at once, and all of it is there after a rejoin.
+-- the prize, a look can be worn at once, and all of it is there after a rejoin. Then each place in play that gives one:
+-- the two Main Quests, the daily and weekly quests, the Daily card, the 20 minute play gift, a town gift and the
+-- trophies, each its number of crates once, and none with the switch off.
 local Play = {
 	issue = 4743,
 	about = "Cosmetic Crates opened until every look is won",
 	seconds = 2,
 }
+
+-- Every other source, played by a new player each: `on` is the switch.
+local function sources(on)
+	local Rules, SaveSchema = shared("CosmeticCrateRules"), shared("SaveSchema")
+	RS:SetAttribute(`LiveFlag_{Rules.FLAG}`, on)
+	local who = if on then 920 else 960
+	local function player(changes)
+		who += 1
+		saved(who, changes)
+		return join(`Src{who}`, who)
+	end
+	local function held(bot)
+		return Rules.clean(bot:save().cosmeticCrates)
+	end
+	-- `act` must bring `want` crates with the switch on and none with it off
+	local function brings(what, bot, want, act)
+		local before = held(bot)
+		act()
+		local got = held(bot) - before
+		if got ~= (if on then want else 0) then
+			fail("a source gave the wrong number of crates", what, if on then "on" else "off", got, want)
+		elseif want > 0 then
+			count(if on then "source crates" else "sources off")
+		end
+	end
+
+	-- quests: one at the day's third done, two once the whole week's are
+	local QuestRules = shared("QuestRules")
+	local bot = player({})
+	task.wait(1)
+	services.SpaService.washed:Fire(bot.player, {}) -- draws today's quests
+	local book = bot:save().quests
+	local function finish(id)
+		local q = QuestRules.get(id)
+		services.SpaService.washed:Fire(bot.player, { [q.counts] = q.goal })
+		task.wait(0.1)
+	end
+	local function doneToday()
+		local n = 0
+		for _, id in book.daily do
+			n += if book.claimed[id] then 1 else 0
+		end
+		return n
+	end
+	local week = {}
+	for _, q in QuestRules.weekly(isOn) do
+		table.insert(week, q.id)
+	end
+	if #book.daily < Rules.DAILY_AT or #week == 0 then
+		fail("no quests to finish", #book.daily, #week)
+	end
+	for _, list in { book.daily, week } do
+		for _, id in table.clone(list) do
+			local before, had, days, weekly = held(bot), book.claimed[id], doneToday(), book.weeklyCrate
+			finish(id)
+			local want = 0
+			if days < Rules.DAILY_AT and doneToday() >= Rules.DAILY_AT then
+				want += Rules.DAILY
+				count(if on then "source crates" else "sources off")
+			end
+			if book.weeklyCrate and not weekly then
+				want += Rules.WEEKLY
+				count(if on then "source crates" else "sources off")
+			end
+			if not had and not book.claimed[id] then
+				fail("a quest did not finish", id)
+			end
+			if held(bot) - before ~= (if on then want else 0) then
+				fail("a quest gave the wrong number of crates", id, held(bot) - before, want)
+			end
+		end
+	end
+	brings("quests already done", bot, 0, function()
+		for _, id in table.clone(book.daily) do
+			finish(id)
+		end
+	end)
+	bot:leave()
+
+	-- the Daily card: days 6 and 7, one each
+	local CheckinRules = shared("CheckinRules")
+	for day = 5, 7 do
+		bot = player({ checkin = { days = day - 1, lastDay = 1, weeks = 0, lucky = 0 } })
+		task.wait(6) -- CheckinService looks every 5 s
+		if bot:attr(CheckinRules.READY_ATTRIBUTE) ~= day then
+			fail("the Daily gift does not wait", day, bot:attr(CheckinRules.READY_ATTRIBUTE))
+		end
+		brings(`Daily day {day}`, bot, if table.find(Rules.CHECKIN_DAYS, day) then 1 else 0, function()
+			bot:up("RequestCheckin")
+			task.wait(1)
+			bot:up("RequestCheckin") -- a second tap pays nothing
+		end)
+		bot:leave()
+	end
+
+	-- the play gift at 20 minutes: not a moment before, and once
+	local PlayGiftRules = shared("PlayGiftRules")
+	local at = Rules.PLAY_MINUTES * 60
+	bot = player({})
+	for index, step in PlayGiftRules.steps() do
+		if step.at == at then
+			local save = bot:save()
+			save.playGifts = { day = SaveSchema.day(save, os.time()), seconds = at - 8, got = index - 1 }
+		end
+	end
+	brings("the play gift too soon", bot, 0, function()
+		bot:up(PlayGiftRules.REMOTE)
+	end)
+	task.wait(14)
+	brings("the play gift", bot, Rules.PLAY, function()
+		bot:up(PlayGiftRules.REMOTE)
+		task.wait(1.5)
+		bot:up(PlayGiftRules.REMOTE)
+	end)
+	bot:leave()
+
+	-- town gifts: only the ones that say so, about one in ten
+	local TownGiftRules = shared("TownGiftRules")
+	bot = player({ townGifts = { day = 0, count = 0 } })
+	local said
+	bot.onEvent = function(event, x)
+		if event == TownGiftRules.REMOTE then
+			said = x[1]
+		end
+	end
+	local boxes = if on then 400 else 60
+	local crates = 0
+	for _ = 1, boxes do
+		said = nil
+		bot:save().cosmeticCrates = 0
+		if not services.TownGiftService.openFor(bot.player, Vector3.zero) then
+			fail("a town gift did not open", TownGiftRules.FLAG)
+			break
+		end
+		task.wait(0.1)
+		local got = held(bot)
+		if got ~= (if said == "cosmeticCrate" then 1 else 0) then
+			fail("a town gift gave another thing than it said", said, got)
+		end
+		crates += got
+	end
+	local share = crates / boxes * 100
+	if on and math.abs(share - Rules.TOWN_CHANCE) > 6 then
+		fail("a town gift's crate is not at its chance", share)
+	elseif not on and crates > 0 then
+		fail("a town gift gave a crate with the switch off", crates)
+	else
+		count(if on then "source crates" else "sources off")
+	end
+	bot:leave()
+
+	-- trophies: tiers 3, 8, 13 and 18 of a track
+	local AchievementRules = shared("AchievementRules")
+	bot = player({ achievements = { counts = { wash = AchievementRules.MAX_COUNT }, tiers = {} } })
+	for tier = 1, AchievementRules.MAX_TIER do
+		brings(`trophy tier {tier}`, bot, if table.find(Rules.TROPHY_TIERS, tier) then 1 else 0, function()
+			task.wait(0.4)
+			bot:up(AchievementRules.CLAIM_REMOTE, "wash")
+		end)
+		if bot:save().achievements.tiers.wash ~= tier then
+			fail("a trophy was not paid", tier, bot:save().achievements.tiers.wash)
+		end
+	end
+	bot:leave()
+	-- two from quests, two Daily days, the play gift, town gifts and four trophies
+	atLeast(if on then "source crates" else "sources off", 10)
+end
 
 function Play.run()
 	local Rules, PassWearRules = shared("CosmeticCrateRules"), shared("PassWearRules")
@@ -158,6 +327,8 @@ function Play.run()
 		task.wait(5)
 	end
 	atLeast("quest crates", 2)
+	sources(true)
+	sources(false)
 end
 
 return Play
