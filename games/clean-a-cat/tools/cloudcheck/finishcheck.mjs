@@ -15,7 +15,10 @@
 // just those): a camera scene, a builder who hammers, pieces dropping in, light on landing, dust.
 // Each build's pieces are measured too (issue 4177): the shortest way any piece came in from (0: it popped in on
 // its spot), pieces that came in out of order along the build, and the copy against the server's own model.
-// --selftest turns finishShow, finishEvery, dropClean and ghostGone off and passes only when the new save's finish is then
+// With buildInstant on (issue 4733) builds are finished as they are bought: no builder or building area may be seen,
+// and three builds bought in a row play one after another (--only row plays just those). --off buildInstant plays the
+// builds that take time.
+// --selftest turns finishShow, finishEvery, dropClean and ghostGone (and buildInstant) off and passes only when the new save's finish is then
 // reported as showing nothing and the Wood Counter's as showing no light, popping in and a blue copy (proof the check can fail).
 // Read only: it changes no file. Exit code 1 on any failure. A few minutes; about 1 with --only.
 import fs from 'node:fs';
@@ -38,7 +41,8 @@ const forcedOn = listArg('--on');
 const forcedOff = listArg('--off');
 // the self test plays one other build: enough to prove a finish with no light on landing is reported
 const onlyArg = listArg('--only').join(',') || (selftest ? 'Counter1' : '');
-const SELFTEST_OFF = ['finishShow', 'finishEvery', 'dropClean', 'ghostGone'];
+// buildInstant off too: builds then run and wait, which is where the blue copy stood
+const SELFTEST_OFF = ['finishShow', 'finishEvery', 'dropClean', 'ghostGone', 'buildInstant'];
 if (selftest) forcedOff.push(...SELFTEST_OFF);
 
 const started = Date.now();
@@ -123,4 +127,4 @@ if (fails.length > 0 || checks === 0) {
   console.error(`Finish check: ${fails.length} failed of ${checks} checks (${seconds} s)`);
   process.exit(1);
 }
-console.log(`Finish check passed: ${checks} checks, every build's finish shows its scene, builder, drop and light (${seconds} s)`);
+console.log(`Finish check passed: ${checks} checks, every build's finish shows its scene, ${switches.has('buildInstant') ? 'no builder' : 'builder'}, drop and light (${seconds} s)`);

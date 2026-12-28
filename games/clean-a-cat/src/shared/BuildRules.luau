@@ -558,9 +558,21 @@ end
 -- waits for nor holds the builder.
 BuildRules.NOW_FLAG = "tubNow"
 
+-- (switch buildInstant, issue 4733, Derek 2026-12-27: "make it show the build finish scene right away after buying a
+-- build ... make everything purchased instant") every build is bought, not built: it stands finished the moment it is
+-- paid for, and no builder or building area is drawn anywhere. It covers tubNow's tub looks too.
+BuildRules.ALL_NOW_FLAG = "buildInstant"
+
+function BuildRules.allNow(isOn: IsOn?): boolean
+	return isOn ~= nil and isOn(BuildRules.ALL_NOW_FLAG)
+end
+
 function BuildRules.instant(id: string, isOn: IsOn?): boolean
 	local base = BuildRules.ITEMS[id]
-	return base ~= nil and base.alsoFlag == "tubLook" and isOn ~= nil and isOn(BuildRules.NOW_FLAG)
+	if base == nil or isOn == nil then
+		return false
+	end
+	return BuildRules.allNow(isOn) or (base.alsoFlag == "tubLook" and isOn(BuildRules.NOW_FLAG))
 end
 
 -- (tubNow) an item as it is with no time: one frozen copy of each, made the first time.
@@ -582,7 +594,7 @@ function BuildRules.item(id: string, isOn: IsOn?): Item?
 		item = onLine(id, item, isOn)
 	end
 	if item and isOn and isOn(SpaTierRules.FREE_FLAG) and SpaTierRules.up(id) then
-		return withoutPrice(item)
+		item = withoutPrice(item)
 	end
 	if item and BuildRules.instant(id, isOn) then
 		return withoutTime(item)
@@ -590,8 +602,8 @@ function BuildRules.item(id: string, isOn: IsOn?): Item?
 	return item
 end
 
--- (tubNow) Running builds of instant items end now: each counts as built, so a tub look started before the switch
--- went on stops holding the builder. Gives the ids it ended.
+-- (tubNow, buildInstant) Running builds of instant items end now: each counts as built, so one started before the
+-- switch went on is not waited for. Gives the ids it ended.
 function BuildRules.endInstant(state: State, isOn: IsOn): { string }
 	local ended: { string } = {}
 	for _, slot in BuildRules.SLOTS do
@@ -808,9 +820,12 @@ function BuildRules.canStart(
 	end
 	-- a build that already runs is never started a second time (anyTwoBuilds: its own slot busy no longer says so)
 	local running = BuildRules.buildOf(state.builds, id)
-		or BuildRules.blocker(state.builds, item.slot, isOn, builders)
-	-- (tubNow) an instant step takes no builder, so a running build does not hold it back
-	if running ~= nil and not BuildRules.instant(id, isOn) then
+	-- (tubNow, buildInstant) an instant build takes no builder, so another running build does not hold it back; its
+	-- own running build was paid for already and is never sold twice
+	if running == nil and not BuildRules.instant(id, isOn) then
+		running = BuildRules.blocker(state.builds, item.slot, isOn, builders)
+	end
+	if running ~= nil then
 		local busy = BuildRules.ITEMS[running.item]
 		return false, `Wait for the {if busy then busy.name else "build"} to finish`
 	end
@@ -867,7 +882,7 @@ function BuildRules.start(
 	local item = BuildRules.item(id, isOn) :: Item
 	state.coins -= item.price
 	if BuildRules.instant(id, isOn) then
-		-- (tubNow) built on purchase: the slot stays as it is, so a build running there goes on
+		-- (tubNow, buildInstant) built on purchase: the slot stays as it is, so a build running there goes on
 		state.stations[id] = true
 	else
 		-- (anyTwoBuilds) its own slot busy: canStart allowed it, so it is the Second Builder's build

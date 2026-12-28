@@ -74,8 +74,19 @@ local function rowsOf(built, running, ready, builders, at: number)
 	return rows, upgrades
 end
 
+-- The timed build these scenes check shows only with buildInstant off (issue 4733: a bought build stands at once). Dev
+-- has the switch on, so it is held off here and put back.
+local function timed(hold)
+	local storage = game:GetService("ReplicatedStorage")
+	storage:SetAttribute(
+		"LiveFlag_buildInstant",
+		not hold and storage:GetAttribute("UIGatePin_buildInstant") == true
+	)
+end
+
 -- the Build window on its Buildings tab as the game's controller fills it: the rows, then the running builds
 local function open(on: boolean, built, running, ready: { string }, builders: number)
+	timed(true)
 	for _, name in FLAGS do
 		h.flag(name, true)
 	end
@@ -392,4 +403,7 @@ return {
 			end,
 		},
 	},
+	close = function()
+		timed(false)
+	end,
 }

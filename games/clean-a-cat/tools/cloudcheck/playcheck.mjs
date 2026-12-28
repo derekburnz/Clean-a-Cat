@@ -1,12 +1,12 @@
 #!/usr/bin/env node
 // Play check (issue 4457): the real server, played at random, against sums worked out here.
 //
-//   node playcheck.mjs [--full] [--play wash,pets,shop,town,group,first,epic,funnel,wait,quests,shampoo,supporters,daily] [--seed n] [--on key,key] [--off key,key] [--selftest] [--verbose]
+//   node playcheck.mjs [--full] [--play wash,pets,shop,builds,town,group,first,epic,funnel,wait,quests,shampoo,supporters,daily] [--seed n] [--on key,key] [--off key,key] [--selftest] [--verbose]
 //
 // Every other check looks at one rule or one screen. This one starts all the server's services together, as
 // Main.server does, on the fake Roblox (server-shim.luau) with every switch dev has on, lets players do what players
-// do in random order, and compares what happened with its own sums (playcheck.luau). Thirteen plays, a process each, side
-// by side: wash, pets, shop, town, group (what a group join pays, issue 4507), first (a new player's first
+// do in random order, and compares what happened with its own sums (playcheck.luau). Fourteen plays, a process each, side
+// by side: wash, pets, shop, builds (bought is built, issue 4733), town, group (what a group join pays, issue 4507), first (a new player's first
 // customer, issue 4576), epic (that customer's cat is an Epic, issue 4732), funnel (what onboarding_v4 sends for a new player, issue 4601), wait
 // (an empty heart bar during a wash, issue 4633), quests (a finished Main Quest is paid at once, issue 4722), shampoo (the first
 // Bubble Shampoo pack's price, issue 4700), supporters (the Top
@@ -32,7 +32,7 @@ const list = (name) => {
 const verbose = has('--verbose');
 // what the server says on dev too and is right to
 const KNOWN_WARNINGS = ['no event_next message id'];
-const PLAYS = ['wash', 'pets', 'shop', 'town', 'group', 'first', 'epic', 'funnel', 'wait', 'quests', 'shampoo', 'supporters', 'daily'];
+const PLAYS = ['wash', 'pets', 'shop', 'builds', 'town', 'group', 'first', 'epic', 'funnel', 'wait', 'quests', 'shampoo', 'supporters', 'daily'];
 
 if (has('--one')) await playOne(list('--one')[0]);
 else await playAll();

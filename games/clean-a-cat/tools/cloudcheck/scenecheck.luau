@@ -714,7 +714,7 @@ local summary: { string } = {}
 
 -- Why a build with no model plays no finish scene, for the few that need none.
 local function noSceneWhy(id: string): string?
-	if BuildRules.instant(id, isOn) then
+	if BuildRules.instant(id, isOn) and not BuildRules.allNow(isOn) then
 		return "built at once on purchase, the new tub's own reveal is Effects/LaunchFx"
 	end
 	if

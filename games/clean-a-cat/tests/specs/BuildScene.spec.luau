@@ -327,4 +327,23 @@ return function()
 			end)
 		end
 	)
+	describe("builds bought at once (buildInstant, issue 4733)", function()
+		local BuildOpen = require(Client:WaitForChild("Effects"):WaitForChild("BuildOpen")) :: any
+		it("holds a few builds in the row and shortens the scenes while one waits", function()
+			expect(BuildScene.QUEUE >= 2).to.equal(true)
+			expect(BuildScene.HURRY > 1 and BuildScene.HURRY <= 2).to.equal(true)
+			-- three builds in a row are over in under twelve seconds
+			local three = 2 * BuildScene.total() / BuildScene.HURRY + BuildScene.total()
+			expect(three < 12).to.equal(true)
+		end)
+		it("lets the last of a full row play before its turn runs out", function()
+			expect(BuildScene.TURN_WAIT > BuildScene.levelTotal()).to.equal(true)
+		end)
+		it("opens the bare back door inside the work, wide open before the sparkles", function()
+			expect(BuildScene.DOOR_AT > 0).to.equal(true)
+			expect(BuildScene.DOOR_AT + BuildOpen.SWING + BuildOpen.LEAF_FADE <= BuildScene.WORK).to.equal(
+				true
+			)
+		end)
+	end)
 end
