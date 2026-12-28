@@ -105,7 +105,7 @@ function StuckRules.cardAt(card: Vector2, viewport: Vector2, margin: number): Ve
 end
 
 -- (stuckClear) Where the card's middle goes: the least way from `at`, its place above, that keeps it off every zone (the
--- HUD's buttons and words, and the hand). `at` itself with no such place on the screen.
+-- HUD's buttons and words, and the hand). nil with no such place on the screen.
 function StuckRules.cardClear(
 	at: Vector2,
 	card: Vector2,
@@ -113,10 +113,10 @@ function StuckRules.cardClear(
 	margin: number,
 	zones: { ArrowClearRules.Zone },
 	gap: number
-): Vector2
+): Vector2?
 	local half = card / 2
 	local edge = half + Vector2.one * margin
-	return ArrowClearRules.clearOf(at, half, zones, edge, viewport - edge, gap) or at
+	return ArrowClearRules.clearOf(at, half, zones, edge, viewport - edge, gap)
 end
 
 return table.freeze(StuckRules)

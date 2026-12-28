@@ -60,7 +60,9 @@ local parts: Parts? = nil
 local target: GuiObject? = nil
 local stays: ((now: number) -> boolean)? = nil -- (arrowGate) whether the hand may stay on its button
 local pick: ArrowRoom.Pick? = nil -- (stuckClear) the side of the button the hand stands on
-local cardZones: { list: { ArrowClearRules.Zone }, readAt: number }? = nil -- (stuckClear) what the card keeps off
+local cardRead = -math.huge -- (stuckClear) when the card's place was worked out
+local cardSize = Vector2.zero -- (stuckClear) and how big the card was then
+local cardMiddle = Vector2.zero -- (stuckClear) the place
 local shownAt = 0
 local stepping: RBXScriptConnection? = nil
 
@@ -82,66 +84,86 @@ local function rectOf(g: GuiObject): StuckRules.Rect
 	return { at = g.AbsolutePosition, size = g.AbsoluteSize }
 end
 
+-- (stuckClear) What the card keeps off with the hand at `try`: the rest of the HUD, the button and the whole bounce.
+local function withHand(
+	try: ArrowRoom.Pick,
+	button: GuiObject,
+	origin: Vector2
+): { ArrowClearRules.Zone }
+	local zones = table.clone(try.zones)
+	local corner = button.AbsolutePosition - origin
+	table.insert(zones, {
+		min = corner - try.before,
+		max = corner + button.AbsoluteSize + try.after,
+		paid = false,
+	})
+	local far, drawn = ArrowRoom.spot(try, button, origin, 0)
+	local near = ArrowRoom.spot(try, button, origin, 1)
+	if far and near then
+		local half = Vector2.one * drawn / 2
+		table.insert(zones, {
+			min = ArrowClearRules.low(far, near) - half,
+			max = ArrowClearRules.high(far, near) + half,
+			paid = false,
+		})
+	end
+	return zones
+end
+
 -- (stuckClear) The hand beside `button` (nil: none), clear of the rest of the HUD, `wave` (0 to 1) of its bounce nearer
--- than it rests, and the card clear of both, from its usual top left `at`.
+-- than it rests, and the card clear of both, from its usual top left `at`. The hand is smaller where the card would
+-- have no room beside it (the shortest phone with the largest text).
 local function placeClear(p: Parts, button: GuiObject?, scale: number, wave: number, at: Vector2)
 	local origin = ArrowRoom.origin(p.layer)
 	local viewport = p.layer.AbsoluteSize
-	local keepOff = cardZones
+	local card = p.card.AbsoluteSize
+	local gap = ArrowClearRules.GAP * scale
+	local usual = at + card / 2
+	if card ~= cardSize then -- its words were just laid out
+		pick, cardRead, cardSize = nil, -math.huge, card
+	end
+	local function room(zones: { ArrowClearRules.Zone }): Vector2?
+		return StuckRules.cardClear(usual, card, viewport, MARGIN * scale, zones, gap)
+	end
 	local spot: Vector2? = nil
-	local drawn = 0
 	if button then
-		local box, gap = HAND * scale, ArrowClearRules.GAP * scale
-		local kept = ArrowRoom.pick(button, origin, viewport, {
-			{ box = box, gap = gap, nudge = StuckRules.BOUNCE * scale },
-			{ box = box, gap = 0, nudge = StuckRules.TIGHT_BOUNCE * scale },
-		}, pick)
-		spot, drawn = ArrowRoom.spot(kept, button, origin, wave)
-		if kept ~= pick or keepOff == nil then
-			pick = kept
-			local zones = table.clone(kept.zones)
-			table.insert(zones, {
-				min = button.AbsolutePosition - origin - kept.before,
-				max = button.AbsolutePosition - origin + button.AbsoluteSize + kept.after,
-				paid = false,
-			})
-			local far, near =
-				ArrowRoom.spot(kept, button, origin, 0), ArrowRoom.spot(kept, button, origin, 1)
-			if far and near then
-				local half = Vector2.one * drawn / 2
-				table.insert(zones, {
-					min = ArrowClearRules.low(far, near) - half,
-					max = ArrowClearRules.high(far, near) + half,
-					paid = false,
-				})
+		local box, tight = HAND * scale, StuckRules.TIGHT_BOUNCE * scale
+		local kept = ArrowRoom.pick(
+			button,
+			origin,
+			viewport,
+			{
+				{ box = box, gap = gap, nudge = StuckRules.BOUNCE * scale },
+				{ box = box, gap = 0, nudge = tight },
+				{ box = box / 2, gap = 0, nudge = tight },
+			},
+			pick,
+			function(try)
+				return room(withHand(try, button, origin)) ~= nil
 			end
-			keepOff = { list = zones, readAt = kept.readAt }
+		)
+		if kept ~= pick then
+			pick = kept
+			cardMiddle = room(withHand(kept, button, origin)) or usual
 		end
-		p.hand.Size = UDim2.fromOffset(drawn, drawn)
+		local drawn
+		spot, drawn = ArrowRoom.spot(kept, button, origin, wave)
 		if spot then
+			p.hand.Size = UDim2.fromOffset(drawn, drawn)
 			p.hand.Position = UDim2.fromOffset(spot.X, spot.Y)
 			p.handIcon.Rotation = ArrowClearRules.TURN[kept.side :: string]
 		end
-	elseif keepOff == nil or os.clock() - keepOff.readAt >= ArrowRoom.EVERY then
+	elseif os.clock() - cardRead >= ArrowRoom.EVERY then
+		cardRead = os.clock()
 		local zones = ArrowRoom.hud()
 		for _, zone in zones do
 			zone.min -= origin
 			zone.max -= origin
 		end
-		keepOff = { list = zones, readAt = os.clock() }
+		cardMiddle = room(zones) or usual
 	end
 	p.hand.Visible = spot ~= nil
-	cardZones = keepOff
-	local card = p.card.AbsoluteSize
-	local middle = StuckRules.cardClear(
-		at + card / 2,
-		card,
-		viewport,
-		MARGIN * scale,
-		if keepOff then keepOff.list else {},
-		ArrowClearRules.GAP * scale
-	)
-	p.card.Position = UDim2.fromOffset(middle.X - card.X / 2, middle.Y - card.Y / 2)
+	p.card.Position = UDim2.fromOffset(cardMiddle.X - card.X / 2, cardMiddle.Y - card.Y / 2)
 end
 
 -- Places the hand and the card for this frame, `t` seconds after it showed.
@@ -161,8 +183,7 @@ local function place(t: number)
 		else nil
 	p.cardScale.Scale = scale
 	p.go.Size = UDim2.new(1, 0, 0, math.max(GO_H, TAP / scale))
-	local cardSize = p.card.AbsoluteSize
-	local at = StuckRules.cardAt(cardSize, viewport, MARGIN * scale)
+	local at = StuckRules.cardAt(p.card.AbsoluteSize, viewport, MARGIN * scale)
 	local bounce = StuckRules.bounce(t, Comfort.reducedMotion())
 	if LiveFlags.isOn(StuckRules.CLEAR_FLAG) then
 		placeClear(p, if rect then button else nil, scale, bounce / StuckRules.BOUNCE, at)
@@ -189,7 +210,7 @@ end
 
 function StuckPointer.hide()
 	target = nil
-	pick, cardZones = nil, nil
+	pick, cardRead = nil, -math.huge
 	local connection = stepping
 	if connection then
 		connection:Disconnect()

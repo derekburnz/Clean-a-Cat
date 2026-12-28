@@ -118,7 +118,7 @@ return function()
 			expect(under.X).to.equal(350)
 			expect(under.Y).to.equal(62 + 6 + 50)
 			local all = { min = Vector2.new(0, 0), max = screen, paid = false }
-			expect(StuckRules.cardClear(at, card, screen, 10, { all }, 6)).to.equal(at)
+			expect(StuckRules.cardClear(at, card, screen, 10, { all }, 6)).to.equal(nil)
 		end)
 	end)
 end

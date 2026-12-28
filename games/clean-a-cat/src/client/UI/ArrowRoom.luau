@@ -9,9 +9,10 @@
 --   ArrowRoom.hud()                     every button and every piece of words the HUD shows now
 --   ArrowRoom.around(target)            the same for the screen `target` is on, without the target and what holds it,
 --                                       the target's own box with its words and pictures, and each of its words
---   ArrowRoom.pick(target, origin, screen, sizes, kept)   the side of `target` an arrow stands on (Pick), read again
---                                       every ArrowRoom.EVERY seconds: give it back what it gave last as `kept`. The first
---                                       of `sizes` with a clear place is taken, else the last
+--   ArrowRoom.pick(target, origin, screen, sizes, kept, fits)   the side of `target` an arrow stands on (Pick), read
+--                                       again every ArrowRoom.EVERY seconds: give it back what it gave last as `kept`. The
+--                                       first of `sizes` with a clear place that `fits` (nil: any does), else the first
+--                                       with a clear place, else the last
 --   ArrowRoom.spot(pick, target, origin, wave)   the arrow's middle in its layer and its size there, `wave` (0 to 1) of
 --                                       its nudge nearer than it rests; nil with no place for it
 -- Zones are in AbsolutePosition's space (0 down is under Roblox's top bar). Reading them walks a screen's pieces, so
@@ -237,7 +238,8 @@ function ArrowRoom.pick(
 	origin: Vector2,
 	screen: Vector2,
 	sizes: { Size },
-	kept: Pick?
+	kept: Pick?,
+	fits: ((pick: Pick) -> boolean)?
 ): Pick
 	local now = os.clock()
 	if kept and now - kept.readAt < ArrowRoom.EVERY then
@@ -256,17 +258,8 @@ function ArrowRoom.pick(
 		then kept.side
 		elseif at.X + size.X / 2 > screen.X / 2 then "left"
 		else "right"
-	local pick: Pick = {
-		side = nil,
-		size = sizes[1],
-		share = 1,
-		lean = 0,
-		lift = 0,
-		before = at - min,
-		after = max - (at + size),
-		zones = zones,
-		readAt = now,
-	}
+	local clear: Pick? = nil
+	local last: Pick? = nil
 	for _, try in sizes do
 		local side, share, lean, lift, covered = ArrowClearRules.side(
 			min,
@@ -278,12 +271,26 @@ function ArrowRoom.pick(
 			first,
 			words
 		)
-		pick.side, pick.size, pick.share, pick.lean, pick.lift = side, try, share, lean, lift
+		local pick: Pick = {
+			side = side,
+			size = try,
+			share = share,
+			lean = lean,
+			lift = lift,
+			before = at - min,
+			after = max - (at + size),
+			zones = zones,
+			readAt = now,
+		}
+		last = pick
 		if side and covered == 0 then
-			break
+			if fits == nil or fits(pick) then
+				return pick
+			end
+			clear = clear or pick
 		end
 	end
-	return pick
+	return (clear or last) :: Pick
 end
 
 function ArrowRoom.spot(
