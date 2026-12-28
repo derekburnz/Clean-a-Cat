@@ -340,6 +340,19 @@ local function pointer(kind)
 	return self
 end
 
+-- Runs the clock to a whole second, `room` seconds or more before the next power of two. The wash waits 0.1 s four times
+-- for a 0.4 s pause and the like, so which look a step ends on hangs on how the clock's last digits round: from a
+-- whole second they round the same way every time.
+local function wholeSecond(room)
+	local now = os.clock()
+	local at = math.ceil(now)
+	local power = 2 ^ math.ceil(math.log(math.max(at, 1), 2))
+	if power - at < room then
+		at = power
+	end
+	UIShim.advance(at - now, 0.25)
+end
+
 local catId = 0
 local started = false
 -- Washes a cat up to the perfume's third circle, then puts the wash away. Returns what the screen showed at each look:
@@ -517,6 +530,7 @@ local function live()
 		workspace.CurrentCamera.CameraType = Enum.CameraType.Custom
 		washed(kind) -- the first wash of a visit takes a little longer than every one after it
 		-- nobody watches: nothing is sent, and this is how the wash goes
+		wholeSecond(200)
 		local alone = washed(kind)
 		if #sent > 0 or WashShare.sending() then
 			fail(`{#sent} washes were sent while nobody watched`)
@@ -526,6 +540,7 @@ local function live()
 		if #sent > 0 then
 			fail("something was sent with no cat in the tub")
 		end
+		wholeSecond(0)
 		local seen = washed(kind)
 		-- up to the perfume: its circles stand elsewhere each time it is played (PerfumeBeat)
 		for index, now in seen do
