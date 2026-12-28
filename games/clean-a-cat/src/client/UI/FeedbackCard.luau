@@ -16,7 +16,9 @@
 -- With the switch feedbackText (issue 5033, Derek 2026-12-28) the card is about typing: the text box comes first and is
 -- large, the choices are one small optional row under it, and Send lights up once words are typed. Tapping a choice, or
 -- Send with nothing typed, puts the cursor in the box, whose hint asks about that choice (ASKS). What was typed stays
--- when the card closes, until it is sent.
+-- when the card closes, until it is sent. While a phone's keyboard covers part of the box, the box scrolls so the line
+-- being typed stays above it (keepLineSeen); the window itself never moves for it.
+local GuiService = game:GetService("GuiService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
@@ -73,6 +75,7 @@ local PICKED = Color3.fromHex("FFE98F")
 local SCREEN_MARGIN = 64
 local SHORT_SHIFT = -40 -- design px above the middle on a short screen: the phone's keyboard comes up from below
 local MIN_TAP = 44 -- real px
+local NOTE_EDGE = 8 -- design px above and below the note's words
 local PIC_SIDE = 8 -- design px left of a choice's picture, and between it and the words
 local PIC_ROOM = 10 -- design px a choice is taller than its picture
 
@@ -118,6 +121,7 @@ type Parts = {
 	grid: Frame,
 	choices: { [string]: TextButton },
 	holder: ScrollingFrame,
+	under: UIPadding,
 	box: TextBox,
 	send: TextButton,
 }
@@ -184,6 +188,30 @@ local function picture(button: TextButton, id: string, on: boolean, s: Sizes)
 	shownWords.TextSize = if textFirst() then s.tagText else s.choiceText
 end
 
+-- Scrolls the note so the line being typed is seen, above a phone's keyboard too. The part of the box behind the
+-- keyboard becomes room under the text (`under`) instead of the box's own least height, so the end of the scroll is
+-- always the last line standing on the keyboard. Scrolls only with the cursor at the end of the text.
+local function keepLineSeen(holder: ScrollingFrame, under: UIPadding, box: TextBox)
+	local high, design = holder.AbsoluteSize.Y, holder.Size.Y.Offset
+	if high <= 0 or design <= 0 then
+		return
+	end
+	local scale = high / design
+	local keyTop: number? = nil
+	if textFirst() and box:IsFocused() and UserInputService.OnScreenKeyboardVisible then
+		-- from the whole screen's top; AbsolutePosition counts from under the top bar
+		keyTop = UserInputService.OnScreenKeyboardPosition.Y - GuiService:GetGuiInset().Y
+	end
+	local least = (box.TextSize + 2 * NOTE_EDGE) * scale
+	local seen = FeedbackRules.seenAbove(holder.AbsolutePosition.Y, high, keyTop, least)
+	local shown = math.floor(seen / scale + 0.01)
+	box.Size = UDim2.new(1, 0, 0, shown)
+	under.PaddingBottom = UDim.new(0, design - shown)
+	if box:IsFocused() and box.CursorPosition > #box.Text then
+		holder.CanvasPosition = Vector2.new(0, holder.AbsoluteCanvasSize.Y) -- past the end: Roblox stops it there
+	end
+end
+
 local function redraw()
 	local p = parts
 	if p == nil then
@@ -228,7 +256,9 @@ local function redraw()
 	p.box.TextEditable = not (typing and full)
 	local boxHigh = math.max(if typing then s.bigBox else s.box, tap)
 	p.holder.Size = UDim2.new(1, 0, 0, boxHigh)
-	p.box.Size = UDim2.new(1, 0, 0, boxHigh) -- the least: it grows with its text and the holder scrolls
+	-- the box's least height: it grows with its text and the holder scrolls (less while a keyboard covers it)
+	p.box.Size = UDim2.new(1, 0, 0, boxHigh)
+	keepLineSeen(p.holder, p.under, p.box)
 	p.box.TextSize = s.boxText
 	p.box.PlaceholderText = if not typing
 		then PlainWordsRules.now(FeedbackCard.HINT) -- each time the card is laid out, so it follows the switch
@@ -421,14 +451,22 @@ function FeedbackCard.build(root: Instance): Frame
 	box.Text = ""
 	local boxPad = Instance.new("UIPadding")
 	boxPad.PaddingLeft, boxPad.PaddingRight = UDim.new(0, 12), UDim.new(0, 12)
-	boxPad.PaddingTop, boxPad.PaddingBottom = UDim.new(0, 8), UDim.new(0, 8)
+	boxPad.PaddingTop, boxPad.PaddingBottom = UDim.new(0, NOTE_EDGE), UDim.new(0, NOTE_EDGE)
 	boxPad.Parent = box
 	box.Parent = holder
-	box:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
-		if box:IsFocused() and box.CursorPosition > #box.Text then
-			holder.CanvasPosition = Vector2.new(0, box.AbsoluteSize.Y) -- the line being typed stays in view
-		end
-	end)
+	local under = Instance.new("UIPadding")
+	under.Name = "UnderText"
+	under.Parent = holder
+	local function follow()
+		keepLineSeen(holder, under, box)
+	end
+	box:GetPropertyChangedSignal("TextBounds"):Connect(follow)
+	box:GetPropertyChangedSignal("CursorPosition"):Connect(follow)
+	box.Focused:Connect(follow)
+	box.FocusLost:Connect(follow)
+	holder:GetPropertyChangedSignal("AbsoluteCanvasSize"):Connect(follow) -- the room under the text is there now
+	UserInputService:GetPropertyChangedSignal("OnScreenKeyboardVisible"):Connect(follow)
+	UserInputService:GetPropertyChangedSignal("OnScreenKeyboardPosition"):Connect(follow)
 	box:GetPropertyChangedSignal("Text"):Connect(function()
 		tidy(box)
 		local p = parts
@@ -449,6 +487,7 @@ function FeedbackCard.build(root: Instance): Frame
 		grid = grid,
 		choices = choices,
 		holder = holder,
+		under = under,
 		box = box,
 		send = sendButton,
 	}
