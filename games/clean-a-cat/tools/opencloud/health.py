@@ -1014,6 +1014,9 @@ def read_players(api, now, since, days, say, place=""):
     # drop from paid to first_coins is who is counted, and only one from first_coins to the quest is a quest not counted.
     check("One wash paid but not in the onboarding funnel", between("paid", "coins", ONE_STEP))
     check("One wash paid but first quest not counted", between("coins", "two", ONE_STEP))
+    check("The old line: paid against the first quest", between("paid", "two", ONE_STEP))
+    check("Reached the first quest but no first coins", between("two", "coins", ONE_STEP))
+    check("First coins but no paid wash", between("coins", "paid", ONE_STEP))
     check("Played three minutes, first quest not counted", between("three_minutes", "two", ONE_STEP))
     check("Played five minutes, first quest not counted", between("five_minutes", "two", ONE_STEP))
     for name in WASHES:
