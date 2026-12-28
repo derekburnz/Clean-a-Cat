@@ -636,6 +636,13 @@ local usedHook: ((kind: string) -> ())? = nil
 function CatRules.onRolled(hook: (kind: string) -> ())
 	usedHook = hook
 end
+-- Tells it of a cat that comes without a roll (firstEpic's).
+function CatRules.using(kind: string)
+	local used = usedHook
+	if used then
+		used(kind)
+	end
+end
 
 -- Whether a roll at these chances can bring a cat of rarity `atLeast` or rarer at all (a new spa's first tier may
 -- not): the Catnip Bubble Bomb is only spent when it can.
@@ -655,7 +662,8 @@ end
 
 -- One customer's cat. `random()` returns a number in [0, 1) (Random.new():NextNumber in the game). `tier` is the
 -- spa's star tier (1 when nil) and `rarer` the Spa Sign's share (shifted; none when nil). The very first customer of
--- a save (`first`) always brings a common cat, so the board only lights up once its chances are true.
+-- a save (`first`) always brings a common cat, so the board only lights up once its chances are true. (With the switch
+-- firstEpic, issue 4732, SpaService sends FirstEpicRules' Epic cat in its place, with no roll.)
 -- (switch spaSupplies) `atLeast` keeps the roll to that rarity and rarer ones, by the same chances among those (the
 -- Catnip Bubble Bomb); with no chance of any of them (CatRules.rollsFrom) it is the normal roll.
 function CatRules.roll(
@@ -693,10 +701,7 @@ function CatRules.roll(
 	local cats = CatRules.roster()[rarity]
 	local index = math.clamp(math.floor(random() * #cats) + 1, 1, #cats)
 	local kind = cats[index]
-	local used = usedHook
-	if used then
-		used(kind)
-	end
+	CatRules.using(kind)
 	return kind
 end
 

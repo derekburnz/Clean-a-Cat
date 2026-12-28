@@ -16,6 +16,7 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CarryRules = require(Shared:WaitForChild("CarryRules"))
+local FirstEpicRules = require(Shared:WaitForChild("FirstEpicRules"))
 local FirstTakeRules = require(Shared:WaitForChild("FirstTakeRules"))
 local GoAffordRules = require(Shared:WaitForChild("GoAffordRules"))
 local GuideRules = require(Shared:WaitForChild("GuideRules"))
@@ -87,6 +88,15 @@ local function catSpot(): Vector3?
 	return if typeof(at) == "Vector3" then at else nil
 end
 
+-- (firstEpic, issue 4732) Whether the cat waiting is the new player's Epic: the words say so, in its colour.
+local function isEpic(): boolean
+	return FirstEpicRules.isCat(
+		LiveFlags.isOn(FirstEpicRules.FLAG),
+		attribute(FirstEpicRules.ATTRIBUTE),
+		attribute(CarryRules.KIND_ATTRIBUTE)
+	)
+end
+
 local function build(): Parts?
 	if parts then
 		return parts
@@ -122,7 +132,7 @@ local function build(): Parts?
 	words.Active = false
 	words.Visible = false
 	Kit.corner(words, UDim.new(0, 14))
-	Kit.stroke(words, 3)
+	local edge = Kit.stroke(words, 3)
 	local pad = Instance.new("UIPadding")
 	pad.PaddingLeft = UDim.new(0, 14)
 	pad.PaddingRight = UDim.new(0, 14)
@@ -137,6 +147,10 @@ local function build(): Parts?
 	say.Font = Kit.FONT
 	say.TextColor3 = Kit.INK
 	say.Text = ShowHowRules.TASK_SAY[FirstTakeRules.TASK]
+	if isEpic() then
+		say.Text = FirstEpicRules.SAY
+		edge.Color = Kit.RARITY[FirstEpicRules.RARITY]
+	end
 	say.Active = false
 	say.Parent = words
 	words.Parent = layer
