@@ -147,6 +147,59 @@ function Play.run()
 		fail("season 1 does not run on this play's day")
 	end
 
+	-- (issue 4976) a buyer whose season looks were lost before the fix gets them at the join, once, and wears nothing new
+	local function lost(uid)
+		local paid, free = {}, {}
+		for level = 1, 20 do
+			paid[tostring(level)], free[tostring(level)] = true, true
+		end
+		saved(uid, {
+			bellsItems = { "ReindeerAntlers", "StringLights" },
+			bellsSource = { ReindeerAntlers = "robux", StringLights = "robux" },
+			catPass = {
+				season = 1,
+				points = 20 * CatPassRules.LEVEL_POINTS,
+				owned = true,
+				free = free,
+				paid = paid,
+				wear = { outfit = "ReindeerAntlers", theme = "StringLights" },
+			},
+		})
+	end
+	local function hasLooks(bot, who)
+		local pass = bot:save().catPass
+		for level, reward in CatPassRules.rewards(CatPassRules.SEASONS[1], CatPassRules.PAID, nil, false, nil, false) do
+			if level <= 20 and CatPassRules.KEPT[reward.kind] then
+				count("looks back")
+				expect(pass.items[CatPassRules.itemKey(reward)] == true, `{who}: a lost look did not come back`, reward.item)
+			end
+		end
+		for _, look in CatPassRules.SEASONS[1].free do
+			expect(pass.items[`{look.kind}:{look.item}`] == nil, `{who}: a free look nobody lost came`, look.item)
+		end
+		expect(
+			pass.wear.outfit == "ReindeerAntlers" and pass.wear.theme == "StringLights",
+			`{who}: what was worn changed`
+		)
+		local owned = 0
+		for _ in pass.items do
+			owned += 1
+		end
+		return owned
+	end
+	lost(722)
+	local lola = join("Lola", 722)
+	task.wait(2)
+	local owned, coinsThen = hasLooks(lola, "Lola"), lola:save().coins
+	expect(lola:save().catPass.points == 20 * CatPassRules.LEVEL_POINTS, "Lola: the points changed")
+	lola:leave()
+	task.wait(5)
+	lola = join("Lola", 722)
+	task.wait(2)
+	expect(hasLooks(lola, "Lola again") == owned and lola:save().coins == coinsThen, "Lola: given twice")
+	lola:leave()
+	task.wait(1)
+
 	-- season 2 starts: what season 1 still owes comes from the same lists, once
 	saved(721, {
 		catPass = { season = 1, points = 9 * CatPassRules.LEVEL_POINTS, owned = true, free = { ["4"] = true }, paid = {} },
@@ -169,6 +222,13 @@ function Play.run()
 	task.wait(3)
 	expect(crates(last) == 1, "season 1's end paid twice", crates(last))
 	last:leave()
+	-- (issue 4976) one who first comes back in season 2 gets the lost looks too, before the levels are cleared
+	lost(723)
+	local late = join("Tardy", 723)
+	task.wait(3)
+	expect(late:save().catPass.season == 2, "Tardy is not in season 2", late:save().catPass.season)
+	hasLooks(late, "Tardy")
+	late:leave()
 	WS:SetAttribute(ChristmasRules.SHIFT_ATTRIBUTE, nil)
 	game.GameId = realGame
 	task.wait(1)
@@ -212,6 +272,7 @@ function Play.run()
 	clean(bot, "Flip")
 	bot:leave()
 	atLeast("swaps", #CASES)
+	atLeast("looks back", 12)
 end
 
 return Play

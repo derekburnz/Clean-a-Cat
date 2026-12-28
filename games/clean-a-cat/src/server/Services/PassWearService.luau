@@ -483,6 +483,9 @@ local function refreshAll()
 	end
 end
 
+-- (issue 4976) CatPassService put a lost look back into the save: the lists are sent again, and nothing goes on.
+PassWearService.refresh = refresh
+
 -- CatPassService gave `reward` into `pass` (the save's own record): an outfit or theme goes on by itself while
 -- nothing of its kind is on, and the window's lists are sent again either way.
 function PassWearService.given(player: Player, pass: CatPassRules.Pass, reward: CatPassRules.Reward)
