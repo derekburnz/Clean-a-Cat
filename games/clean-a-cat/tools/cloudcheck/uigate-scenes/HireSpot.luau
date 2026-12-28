@@ -5,6 +5,8 @@
 --   HireSpot       the button and its caption lie in the light whole, the dim covers the rest of the screen, takes no
 --                  touch, and the arrow shows, on the screen and off the button
 --   HireSpotQuiet  no light with a cat in the arms, a window open, too few coins, Hints off, a later quest, switch off
+--   HireSpotWashed the real ScrubController washes a cat to its photo: no light during the wash or while the cat leaves,
+--                  and light after it, though the tub still says "done" (it did not come in Studio, Dec 27)
 --   HireSpotGone   opening Helpers ends it in the same frame; it stays gone once the window closes, the arrow does not
 local h = ...
 
@@ -22,6 +24,8 @@ local CarryRules = h.UIShim.require(SHARED .. "CarryRules")
 local MenuRules = h.UIShim.require(SHARED .. "MenuRules")
 local Wallet = h.UIShim.require(SHARED .. "Wallet")
 local LiveFlags = h.UIShim.require(SHARED .. "LiveFlags")
+local Remotes = h.UIShim.require(SHARED .. "Remotes")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local player = game:GetService("Players").LocalPlayer
 
 local HIRE = GuideRules.VARIETY_BASE + 2
@@ -148,6 +152,88 @@ local function meets(a1, a2, b1, b2)
 		and math.min(a2.Y, b2.Y) - math.max(a1.Y, b1.Y) > 1
 end
 
+-- Every remote, as the server's NetService makes them.
+local function remotes()
+	local folder = ReplicatedStorage:FindFirstChild(Remotes.FolderName)
+	if folder == nil then
+		folder = Instance.new("Folder")
+		folder.Name = Remotes.FolderName
+		folder.Parent = ReplicatedStorage
+	end
+	for _, list in { Remotes.ClientToServer, Remotes.ServerToClient } do
+		for _, name in list do
+			if folder:FindFirstChild(name) == nil then
+				local remote = Instance.new("RemoteEvent")
+				remote.Name = name
+				remote.Parent = folder
+			end
+		end
+	end
+end
+
+local WASH_WIDTH = 844 -- the wash takes the gate a while and its answer is the same at every size: one phone
+local CAT_ID = 4708
+
+-- Washes Suds to his photo with the real controller, as the Studio runs do (its test step finishes each drag).
+local function wash()
+	local Scrub = h.UIShim.require(CLIENT .. "Controllers.ScrubController")
+	remotes()
+	h.flag("scrubPrototype", true)
+	h.UIShim.advance(0.2)
+	if Scrub.stage() == nil then -- no scene before this one started it
+		task.spawn(Scrub.Start)
+		h.UIShim.advance(0.2)
+	end
+	Spot.Init({ ScrubController = Scrub })
+	h.UIShim.fire(
+		Remotes.event("CatReady").OnClientEvent,
+		CAT_ID,
+		"Suds",
+		{ "smell" },
+		{},
+		nil,
+		5,
+		1,
+		false
+	)
+	h.UIShim.advance(0.2)
+	if Scrub.stage() ~= "dirty" then
+		error(`hireSpot: no cat to wash (stage {Scrub.stage()})`, 0)
+	end
+	look()
+	none("a dirty cat in the tub")
+	for turn = 1, 40 do
+		if Scrub.stage() == "styled" then
+			break
+		end
+		workspace:SetAttribute("CleanACat_TestStep", turn)
+		h.UIShim.advance(0.5)
+	end
+	if Scrub.stage() ~= "styled" then
+		error(`hireSpot: the wash stopped at {Scrub.stage()}`, 0)
+	end
+	look()
+	none("the photo to take")
+	h.UIShim.fire(Remotes.event("PhotoPaid").OnClientEvent, CAT_ID, 25, 325, nil)
+	Spot.check()
+	if not Scrub.leaving() then
+		error("hireSpot: the washed cat is not on its way out", 0)
+	end
+	none("the washed cat on its way out")
+	for _ = 1, 40 do
+		if not Scrub.leaving() then
+			break
+		end
+		h.UIShim.advance(0.25)
+	end
+	if Scrub.stage() ~= "done" or Scrub.leaving() then
+		error(`hireSpot: after the wash the tub says {Scrub.stage()}, not done`, 0)
+	end
+	h.UI.closeAll()
+	look()
+	lit("after a finished wash")
+end
+
 return {
 	scenes = {
 		{
@@ -232,6 +318,33 @@ return {
 				-- a size in dev's switch state may pin the switch
 				if not LiveFlags.isOn("hireSpot") then
 					none("the switch off")
+				end
+			end,
+		},
+		{
+			"HireSpotWashed",
+			function()
+				if workspace.CurrentCamera.ViewportSize.X ~= WASH_WIDTH then
+					return
+				end
+				open(HIRE)
+				lit("before")
+				-- in a thread of its own, so a wait that never ends fails the scene and does not leave it unread
+				local ok, why = false, "hireSpot: the wash stopped part way, waiting for something"
+				local studio = h.UIShim.classMethods.IsStudio
+				local real = studio.fn
+				studio.fn = function()
+					return true -- the test step listens in Studio only
+				end
+				task.spawn(function()
+					ok, why = pcall(wash)
+				end)
+				studio.fn = real
+				Spot.Init({})
+				h.flag("scrubPrototype", false)
+				h.UIShim.advance(0.2)
+				if not ok then
+					error(why, 0)
 				end
 			end,
 		},
