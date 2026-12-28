@@ -13,13 +13,17 @@
 -- for its Claim (the goal card already shows that). It goes after SHOW_SECONDS, at once on anything useful, and when
 -- one of those things comes up. Reduced Motion holds the hand still. Pure, so tests/specs/StuckRules.spec.luau
 -- covers it; UI/StuckPointer draws it and Controllers/StuckPointerController feeds it.
+local ArrowClearRules = require(script.Parent:WaitForChild("ArrowClearRules"))
+
 local StuckRules = {}
 
 StuckRules.FLAG = "stuckPointer"
+StuckRules.CLEAR_FLAG = "stuckClear" -- (issue 4824) the hand stands clear of other buttons and words
 StuckRules.IDLE_SECONDS = 45 -- with nothing useful done, then the hint
 StuckRules.AGAIN_SECONDS = 240 -- the same goal's hint at most once in this long
 StuckRules.SHOW_SECONDS = 15 -- how long the hint stays, if nothing useful happens first
 StuckRules.BOUNCE = 14 -- design px the hand travels down and back
+StuckRules.TIGHT_BOUNCE = 6 -- the same on a button walled in on every side (stuckClear)
 StuckRules.BOUNCE_HZ = 1.4 -- bounces a second
 
 export type Moment = {
@@ -71,6 +75,8 @@ export type Rect = { at: Vector2, size: Vector2 }
 -- Where the hand goes for a button at `button` (screen px): its middle just over the button's top, pointing down
 -- ("down"). With no room above it (a button at the top of the screen, under Roblox's top bar), it sits under the
 -- button and its caption (`caption` px), pointing up ("up"); beside it, it would cover the next button in the row.
+-- It knows no other button, so on one in the second row it covers the one above; with switch stuckClear the hand takes
+-- the yellow arrow's place instead (ArrowClearRules.side through UI/ArrowRoom).
 function StuckRules.handAt(
 	button: Rect,
 	hand: number,
@@ -96,6 +102,21 @@ function StuckRules.cardAt(card: Vector2, viewport: Vector2, margin: number): Ve
 	)
 	local y = math.clamp(viewport.Y * 0.2, margin, math.max(margin, viewport.Y - margin - card.Y))
 	return Vector2.new(x, y)
+end
+
+-- (stuckClear) Where the card's middle goes: the least way from `at`, its place above, that keeps it off every zone (the
+-- HUD's buttons and words, and the hand). `at` itself with no such place on the screen.
+function StuckRules.cardClear(
+	at: Vector2,
+	card: Vector2,
+	viewport: Vector2,
+	margin: number,
+	zones: { ArrowClearRules.Zone },
+	gap: number
+): Vector2
+	local half = card / 2
+	local edge = half + Vector2.one * margin
+	return ArrowClearRules.clearOf(at, half, zones, edge, viewport - edge, gap) or at
 end
 
 return table.freeze(StuckRules)

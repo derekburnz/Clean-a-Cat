@@ -24,6 +24,7 @@ return function()
 	describe("StuckRules (issue 2211)", function()
 		it("is off by default", function()
 			expect(LiveFlags.OFF_BY_DEFAULT[StuckRules.FLAG]).to.equal(true)
+			expect(LiveFlags.OFF_BY_DEFAULT[StuckRules.CLEAR_FLAG]).to.equal(true)
 		end)
 
 		it("shows only after the idle time", function()
@@ -105,6 +106,19 @@ return function()
 			local tiny = StuckRules.cardAt(card, Vector2.new(320, 140), 10)
 			expect(tiny.X).to.equal(10)
 			expect(tiny.Y).to.equal(10)
+		end)
+
+		it("moves the card the least way off the HUD and the hand (stuckClear)", function()
+			local card, screen = Vector2.new(200, 100), Vector2.new(700, 300)
+			local at = Vector2.new(350, 100)
+			local far = { min = Vector2.new(0, 0), max = Vector2.new(60, 60), paid = false }
+			expect(StuckRules.cardClear(at, card, screen, 10, { far }, 6)).to.equal(at)
+			local row = { min = Vector2.new(0, 10), max = Vector2.new(500, 62), paid = false }
+			local under = StuckRules.cardClear(at, card, screen, 10, { row }, 6)
+			expect(under.X).to.equal(350)
+			expect(under.Y).to.equal(62 + 6 + 50)
+			local all = { min = Vector2.new(0, 0), max = screen, paid = false }
+			expect(StuckRules.cardClear(at, card, screen, 10, { all }, 6)).to.equal(at)
 		end)
 	end)
 end

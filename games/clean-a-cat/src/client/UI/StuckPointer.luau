@@ -12,15 +12,21 @@
 -- It only shows and never opens anything: Go is the only thing in it that takes a press, and what Go does is the
 -- caller's. The hand and the card take no touch, so the button under the hand still works. Reduced Motion: the hand
 -- holds still.
+--
+-- (switch stuckClear, issue 4824) The hand stands on the side of the button where it covers no other button and no
+-- words, as the yellow arrow does (ArrowClearRules.side), and never on a paid button: with no such place only the card
+-- shows. The card keeps off the hand and the HUD's buttons and words.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local ArrowClearRules = require(Shared:WaitForChild("ArrowClearRules"))
 local ArrowGateRules = require(Shared:WaitForChild("ArrowGateRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local MainQuestRules = require(Shared:WaitForChild("MainQuestRules"))
 local StuckRules = require(Shared:WaitForChild("StuckRules"))
 
+local ArrowRoom = require(script.Parent:WaitForChild("ArrowRoom"))
 local Comfort = require(script.Parent:WaitForChild("Comfort"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
@@ -53,6 +59,8 @@ type Parts = {
 local parts: Parts? = nil
 local target: GuiObject? = nil
 local stays: ((now: number) -> boolean)? = nil -- (arrowGate) whether the hand may stay on its button
+local pick: ArrowRoom.Pick? = nil -- (stuckClear) the side of the button the hand stands on
+local cardZones: { list: { ArrowClearRules.Zone }, readAt: number }? = nil -- (stuckClear) what the card keeps off
 local shownAt = 0
 local stepping: RBXScriptConnection? = nil
 
@@ -74,6 +82,68 @@ local function rectOf(g: GuiObject): StuckRules.Rect
 	return { at = g.AbsolutePosition, size = g.AbsoluteSize }
 end
 
+-- (stuckClear) The hand beside `button` (nil: none), clear of the rest of the HUD, `wave` (0 to 1) of its bounce nearer
+-- than it rests, and the card clear of both, from its usual top left `at`.
+local function placeClear(p: Parts, button: GuiObject?, scale: number, wave: number, at: Vector2)
+	local origin = ArrowRoom.origin(p.layer)
+	local viewport = p.layer.AbsoluteSize
+	local keepOff = cardZones
+	local spot: Vector2? = nil
+	local drawn = 0
+	if button then
+		local box, gap = HAND * scale, ArrowClearRules.GAP * scale
+		local kept = ArrowRoom.pick(button, origin, viewport, {
+			{ box = box, gap = gap, nudge = StuckRules.BOUNCE * scale },
+			{ box = box, gap = 0, nudge = StuckRules.TIGHT_BOUNCE * scale },
+		}, pick)
+		spot, drawn = ArrowRoom.spot(kept, button, origin, wave)
+		if kept ~= pick or keepOff == nil then
+			pick = kept
+			local zones = table.clone(kept.zones)
+			table.insert(zones, {
+				min = button.AbsolutePosition - origin - kept.before,
+				max = button.AbsolutePosition - origin + button.AbsoluteSize + kept.after,
+				paid = false,
+			})
+			local far, near =
+				ArrowRoom.spot(kept, button, origin, 0), ArrowRoom.spot(kept, button, origin, 1)
+			if far and near then
+				local half = Vector2.one * drawn / 2
+				table.insert(zones, {
+					min = ArrowClearRules.low(far, near) - half,
+					max = ArrowClearRules.high(far, near) + half,
+					paid = false,
+				})
+			end
+			keepOff = { list = zones, readAt = kept.readAt }
+		end
+		p.hand.Size = UDim2.fromOffset(drawn, drawn)
+		if spot then
+			p.hand.Position = UDim2.fromOffset(spot.X, spot.Y)
+			p.handIcon.Rotation = ArrowClearRules.TURN[kept.side :: string]
+		end
+	elseif keepOff == nil or os.clock() - keepOff.readAt >= ArrowRoom.EVERY then
+		local zones = ArrowRoom.hud()
+		for _, zone in zones do
+			zone.min -= origin
+			zone.max -= origin
+		end
+		keepOff = { list = zones, readAt = os.clock() }
+	end
+	p.hand.Visible = spot ~= nil
+	cardZones = keepOff
+	local card = p.card.AbsoluteSize
+	local middle = StuckRules.cardClear(
+		at + card / 2,
+		card,
+		viewport,
+		MARGIN * scale,
+		if keepOff then keepOff.list else {},
+		ArrowClearRules.GAP * scale
+	)
+	p.card.Position = UDim2.fromOffset(middle.X - card.X / 2, middle.Y - card.Y / 2)
+end
+
 -- Places the hand and the card for this frame, `t` seconds after it showed.
 local function place(t: number)
 	local p = parts
@@ -93,14 +163,19 @@ local function place(t: number)
 	p.go.Size = UDim2.new(1, 0, 0, math.max(GO_H, TAP / scale))
 	local cardSize = p.card.AbsoluteSize
 	local at = StuckRules.cardAt(cardSize, viewport, MARGIN * scale)
+	local bounce = StuckRules.bounce(t, Comfort.reducedMotion())
+	if LiveFlags.isOn(StuckRules.CLEAR_FLAG) then
+		placeClear(p, if rect then button else nil, scale, bounce / StuckRules.BOUNCE, at)
+		return
+	end
 	p.card.Position = UDim2.fromOffset(at.X, at.Y)
 	if rect == nil then
 		p.hand.Visible = false
 		return
 	end
+	local push = bounce * scale
 	local hand = HAND * scale
 	local spot, facing = StuckRules.handAt(rect, hand, MARGIN * scale, CAPTION * scale)
-	local push = StuckRules.bounce(t, Comfort.reducedMotion()) * scale
 	p.hand.Size = UDim2.fromOffset(hand, hand)
 	if facing == "down" then
 		p.handIcon.Rotation = -90 -- the left-pointing Pointer hand turned to point down
@@ -114,6 +189,7 @@ end
 
 function StuckPointer.hide()
 	target = nil
+	pick, cardZones = nil, nil
 	local connection = stepping
 	if connection then
 		connection:Disconnect()
