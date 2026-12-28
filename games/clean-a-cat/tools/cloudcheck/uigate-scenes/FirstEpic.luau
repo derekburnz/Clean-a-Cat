@@ -133,8 +133,11 @@ local function start()
 	epic.Init({ CarryController = carry })
 	if not ready then
 		ready = true
-		rawset(h.UIShim.require(CLIENT .. "Effects"), "burst", function(_, at)
+		rawset(h.UIShim.require(CLIENT .. "Effects"), "burst", function(name, at)
 			bursts += 1
+			if name ~= "epicSparkle" then
+				fail(`the sparkle is {name}: too small to see from the tub`)
+			end
 			-- his body goes 1.9 studs over the take point: lower, the sparkle is inside him (issue 4834)
 			if cat and at.Y - cat.Y < 2 then
 				low = at.Y - cat.Y
