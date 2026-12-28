@@ -79,7 +79,10 @@ local function partsAre(full, now, what, old)
 			then (if old then Kit.GOLD else Kit.tick())
 			elseif index == now then (if old then Kit.WHITE else Kit.GOLD)
 			else Kit.LINE
-		check(part.BackgroundColor3 == color, `part {index} is the wrong color on {what}, {full} are done`)
+		check(
+			part.BackgroundColor3 == color,
+			`part {index} is the wrong color on {what}, {full} are done`
+		)
 	end
 	check(bar:FindFirstChild("Step11", true) == nil, "the bar has more than ten parts")
 end
@@ -112,8 +115,9 @@ local function walk()
 			)
 			-- Studio draws words about 15% wider than the gate: the longest single word still has room
 			for word in string.gmatch(words.Text, "%S+") do
-				local wide = game:GetService("TextService")
-					:GetTextSize(word, words.TextSize, words.Font, Vector2.new(10000, 1000)).X
+				local wide =
+					game:GetService("TextService")
+						:GetTextSize(word, words.TextSize, words.Font, Vector2.new(10000, 1000)).X
 				check(wide * 1.2 <= words.Size.X.Offset + 176, `"{word}" is wider than its row`)
 			end
 			if count.Visible then
@@ -149,7 +153,8 @@ return {
 			function()
 				open(true, true)
 				draw(1, 1, false)
-				local count = tracker():FindFirstChild("GoalFill", true):FindFirstChild("Count", true)
+				local count =
+					tracker():FindFirstChild("GoalFill", true):FindFirstChild("Count", true)
 				check(count.Visible and count.Text == "1/2", `quest 1 counts {count.Text}`)
 			end,
 		},
@@ -166,7 +171,10 @@ return {
 				open(true)
 				h.flag("questBarGreen", false)
 				draw(5, 0, false)
-				partsAre(4, 5, "quest 5 with questBarGreen off", true)
+				-- dev's switch state keeps the switch on, so there the bar stays green
+				local pinned = game:GetService("ReplicatedStorage")
+					:GetAttribute("UIGatePin_questBarGreen")
+				partsAre(4, 5, "quest 5 with questBarGreen off", not pinned)
 			end,
 		},
 		{
@@ -183,7 +191,10 @@ return {
 				draw(3, 1, true)
 				local fill = tracker():FindFirstChild("GoalFill", true)
 				check(fill:FindFirstChild("StepTick", true).Visible, "a done quest has no tick")
-				check(not fill:FindFirstChild("GoalButton", true).Visible, "a done quest has a button")
+				check(
+					not fill:FindFirstChild("GoalButton", true).Visible,
+					"a done quest has a button"
+				)
 			end,
 		},
 		{
