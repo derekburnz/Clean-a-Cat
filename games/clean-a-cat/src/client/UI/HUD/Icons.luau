@@ -117,7 +117,7 @@ Icons.IMAGES = {
 	CrateRoyal = "rbxassetid://136379330031671",
 	CrateStar = "rbxassetid://133692314302823",
 	CrateSnow = "rbxassetid://116324925811525", -- (snowCrate) group upload 2026-12-10 (PR 2684)
-	CrateCosmetic = "", -- (cosmeticCrates, issue 4743) the coral crate with a coat hanger; "" until its group upload
+	CrateCosmetic = "rbxassetid://119501453040174", -- (cosmeticCrates, issue 4743) the coral crate with a coat hanger, group upload 2026-12-28
 	-- the CatPass spa themes (issues 1883 and 1983; group upload 2026-12-07, gate PR 1943)
 	ThemeMint = "rbxassetid://76681052876828",
 	ThemePeach = "rbxassetid://129881349592412",
