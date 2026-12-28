@@ -39,8 +39,8 @@ local DataService = require(script.Parent:WaitForChild("DataService"))
 local LikeAskService = require(script.Parent:WaitForChild("LikeAskService"))
 local NetService = require(script.Parent:WaitForChild("NetService"))
 local OwnerTestService = require(script.Parent:WaitForChild("OwnerTestService"))
+local ShopTrackService = require(script.Parent:WaitForChild("ShopTrackService"))
 local SupporterService = require(script.Parent:WaitForChild("SupporterService"))
-local Telemetry = require(script.Parent:WaitForChild("Telemetry"))
 
 export type Grant = (player: Player, save: SaveSchema.Save, receipt: { [string]: any }) -> boolean
 
@@ -110,7 +110,7 @@ function PurchaseService.prompt(player: Player, key: string): boolean
 		warn(`PurchaseService: prompt for {key} failed: {err}`)
 		return false
 	end
-	Telemetry.event(player, "purchase_step", 1, { key, "prompt" })
+	ShopTrackService.purchase(player, key, "prompt")
 	return true
 end
 
@@ -161,7 +161,7 @@ local function processReceipt(receipt: { [string]: any }): Enum.ProductPurchaseD
 			-- (topSupporters) Roblox's own number, in the same write as the receipt, so it is counted once
 			SupporterService.count(player, save, receipt.CurrencySpent)
 		end
-		Telemetry.event(player, "purchase_step", 1, { key, "granted" })
+		ShopTrackService.purchase(player, key, "granted")
 		LikeAskService.moment(player, "purchase") -- (likeAsk) two minutes later, off the purchase screen
 	end
 	local stored = DataService.saveAndConfirm(player, function(saved)
@@ -221,7 +221,7 @@ function PurchaseService.Start()
 				return
 			end
 			if not bought then
-				Telemetry.event(player, "purchase_step", 1, { key, "cancelled" })
+				ShopTrackService.purchase(player, key, "cancelled")
 				LikeAskService.bad(player)
 			end
 			PurchaseService.closed:Fire(player, key, bought)

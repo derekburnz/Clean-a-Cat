@@ -16,7 +16,7 @@ For issue #530 and Gameplay-Engineer. Funnel name stays `onboarding_v1`; these a
 | ask_answered | the player answers | ask, answer (yes, no, closed) |
 | gift_claimed | the free pet is claimed | favourite (checked true), group (checked true) |
 | shop_opened | the shop is opened | from (button or pack_button) |
-| purchase_step | each step of a buy | product, step (prompt, cancelled, granted) |
+| purchase_step | each step of a buy | product, step (prompt, cancelled, granted), place (shop or other, switch `shopFunnelV2`) |
 | skip_offer_seen | a Finish now button is first shown for a build | tier |
 | skip_bought | a skip is bought | tier, first_long_build (true or false) |
 | skip_credit_used | a skip credit is used | tier |
