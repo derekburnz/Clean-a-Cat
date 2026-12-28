@@ -899,4 +899,128 @@ return function()
 			expect(CatPassRules.canClaim(pass, CatPassRules.FREE, 10)).to.equal(true)
 		end)
 	end)
+
+	describe("CatPassRules without Winter Bells (bellsGone, issue 4744)", function()
+		local ChristmasRules = require(game:GetService("ReplicatedStorage").Shared.ChristmasRules)
+		local CosmeticCrateRules =
+			require(game:GetService("ReplicatedStorage").Shared.CosmeticCrateRules)
+		local PassPitchRules = require(game:GetService("ReplicatedStorage").Shared.PassPitchRules)
+		local FREE, PAID = CatPassRules.FREE, CatPassRules.PAID
+
+		local function gone(track: string, early: boolean?): { CatPassRules.Reward }
+			return CatPassRules.rewards(SEASON, track, early, false, true, true)
+		end
+		local function plain(track: string, early: boolean?): { CatPassRules.Reward }
+			return CatPassRules.rewards(SEASON, track, early, false, true, false)
+		end
+
+		it("fills every level of both tracks with no bell and no globe roll", function()
+			for _, early in { false, true } do
+				for _, track in { FREE, PAID } do
+					local rewards = gone(track, early)
+					expect(#rewards).to.equal(CatPassRules.LEVELS)
+					for _, first in rewards do
+						local reward: CatPassRules.Reward? = first
+						while reward do
+							expect(reward.kind ~= "bells" and reward.kind ~= "roll").to.equal(true)
+							expect(string.find(string.lower(reward.text), "bell")).to.equal(nil)
+							expect(reward.text ~= "" and reward.icon ~= "").to.equal(true)
+							reward = reward.also
+						end
+					end
+				end
+			end
+		end)
+
+		it(
+			"puts the design's Cosmetic Crates on the free track, the rest as the season's own",
+			function()
+				local want: { [number]: number } =
+					{ [4] = 1, [9] = 1, [13] = 2, [21] = 2, [27] = 2 }
+				local base = plain(FREE)
+				for level, reward in gone(FREE) do
+					local count = want[level]
+					if count then
+						expect(reward.kind).to.equal("cosmetic")
+						expect(reward.count).to.equal(count)
+						expect(reward.icon).to.equal(CosmeticCrateRules.ICON)
+						expect(reward.instead).to.equal(base[level])
+					else
+						expect(reward).to.equal(base[level])
+					end
+				end
+			end
+		)
+
+		it("keeps every paid reward, five winter looks beside them, and nothing random", function()
+			for _, early in { false, true } do
+				local base = plain(PAID, early)
+				local looks = 0
+				for level, reward in gone(PAID, early) do
+					expect(reward.kind ~= "cosmetic").to.equal(true)
+					if reward.event then
+						looks += 1
+						expect(reward.kept).to.equal(true)
+						expect(reward.source).to.equal(ChristmasRules.PAID)
+						expect(reward.also).to.equal(base[level])
+						local look = CosmeticCrateRules.lookOf(reward.item) :: any
+						local coins = CosmeticCrateRules.COINS[look.rarity]
+						expect(coins >= 1000).to.equal(true)
+						local owned = CatPassRules.ownedCoins(reward, coins)
+						expect(owned.coins).to.equal(coins)
+						expect(owned.also).to.equal(base[level]) -- an owner loses no level
+					else
+						expect(reward).to.equal(base[level])
+					end
+				end
+				expect(looks).to.equal(5)
+			end
+		end)
+
+		it("sells the winter looks with no last day", function()
+			local dated, undated = 0, 0
+			for _, card in
+				PassPitchRules.cards(CatPassRules.rewards(SEASON, PAID, true, true, true))
+			do
+				dated += if card.by then 1 else 0
+			end
+			for _, card in PassPitchRules.cards(gone(PAID, true)) do
+				undated += if card.by then 1 else 0
+			end
+			expect(dated > 0).to.equal(true)
+			expect(undated).to.equal(0)
+		end)
+
+		it("leaves season 2 as it was", function()
+			local two = CatPassRules.SEASONS[2]
+			for _, track in { FREE, PAID } do
+				expect(CatPassRules.rewards(two, track, true, false, true, true)).to.equal(
+					CatPassRules.rewards(two, track, true, false, true, false)
+				)
+			end
+		end)
+
+		it(
+			"pays season 1's unclaimed levels from these lists when season 2 starts, once",
+			function()
+				local real = LiveFlags.isOn;
+				(LiveFlags :: any).isOn = function(flag: string): boolean
+					return flag == ChristmasRules.GONE_FLAG or flag == ChristmasRules.CRATE_FLAG
+				end
+				local pass = fresh()
+				pass.points = 9 * CatPassRules.LEVEL_POINTS
+				pass.free["4"] = true -- claimed before: it stays claimed
+				local owed = CatPassRules.roll(pass, SEASON.endsAt + 10)
+				local again = CatPassRules.roll(pass, SEASON.endsAt + 20);
+				(LiveFlags :: any).isOn = real
+				expect(#owed).to.equal(8)
+				local crates = 0
+				for _, reward in owed do
+					crates += if reward.kind == "cosmetic" then reward.count or 0 else 0
+				end
+				expect(crates).to.equal(1) -- level 9's
+				expect(#again).to.equal(0)
+			end
+		)
+	end)
 end

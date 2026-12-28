@@ -81,7 +81,7 @@ function TownMapRules.shown(station: string, isOn: (string) -> boolean): boolean
 	end
 	for _, prop in TownPropRules.PROPS do
 		if prop.station == station then
-			return isOn(prop.flag) and (prop.needs == nil or isOn(prop.needs))
+			return TownPropRules.stands(prop, isOn)
 		end
 	end
 	return true

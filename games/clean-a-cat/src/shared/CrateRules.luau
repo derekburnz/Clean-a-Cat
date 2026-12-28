@@ -293,7 +293,7 @@ function CrateRules.bellsOn(on: boolean?): boolean
 		return on
 	end
 	return LiveFlags.isOn(CrateRules.SNOW_FLAG)
-		and ChristmasRules.running(LiveFlags.isOn(ChristmasRules.FLAG), ChristmasRules.now())
+		and ChristmasRules.running(ChristmasRules.on(), ChristmasRules.now())
 end
 
 CrateRules.LUCK_COUNT = 10

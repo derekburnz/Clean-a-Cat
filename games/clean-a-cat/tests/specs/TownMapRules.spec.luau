@@ -106,8 +106,8 @@ return function()
 				local function none(_key: string): boolean
 					return false
 				end
-				local function all(_key: string): boolean
-					return true
+				local function all(key: string): boolean
+					return key ~= "bellsGone" -- (issue 4744) the one switch that takes a stand away
 				end
 				for _, station in TownMapRules.STATIONS do
 					expect(TownMapRules.shown(station, all)).to.equal(true)

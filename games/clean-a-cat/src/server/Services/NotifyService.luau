@@ -145,7 +145,7 @@ local function nextDated(now: number): NotifyRules.EventStart?
 	if listed then
 		dated = { id = listed.id, start = listed.start } :: NotifyRules.EventStart
 	end
-	if LiveFlags.isOn(ChristmasRules.FLAG) then
+	if ChristmasRules.on() then
 		-- the dev test clock moves the start with it
 		local start = ChristmasRules.START - (ChristmasRules.now() - os.time())
 		if start > now and (dated == nil or start < dated.start) then

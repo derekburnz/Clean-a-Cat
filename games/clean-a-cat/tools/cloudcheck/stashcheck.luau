@@ -202,7 +202,8 @@ if street and SpaLayout.ring() then
 	end
 	Workspace:SetAttribute(SpaLayout.WINTER_ON_ATTRIBUTE, wasWinter)
 	UIShim.advance(0.5)
-	check("prop:some", stood >= 7 and layers >= 4, `only {stood} stands and {layers} layers wanted`)
+	-- (bellsGone, issue 4744) six since the Event Booth is out; its own checks are in BellSwapRules.spec
+	check("prop:some", stood >= 6 and layers >= 4, `only {stood} stands and {layers} layers wanted`)
 	out(`NOTE {stood} town stands stand, {layers} with snow`)
 end
 

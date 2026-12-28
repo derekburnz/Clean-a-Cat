@@ -80,7 +80,7 @@ function PassPitchRules.cards(rewards: { CatPassRules.Reward }): { Card }
 					level = level,
 					icon = reward.icon,
 					picture = PassPitchRules.PICS[item] or "",
-					by = if reward.event then PassPitchRules.EVENT_BY else nil,
+					by = if reward.event and not reward.kept then PassPitchRules.EVENT_BY else nil,
 				})
 			end
 			reward = reward.also

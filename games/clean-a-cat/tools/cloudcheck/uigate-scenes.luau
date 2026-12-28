@@ -7005,7 +7005,9 @@ function Scenes.close()
 	flag("spaTiers", false) -- (BuildSpaTiers) the tier row and tier locks show only in their own scene
 	flag("waitSeats", false)
 	flag("buildTabs", false)
-	if game:GetService("ReplicatedStorage"):GetAttribute("UIGatePin_christmasEvent") then
+	local RS = game:GetService("ReplicatedStorage")
+	-- (bellsGone, issue 4744) that switch takes the event out, so with it on in dev no scene keeps the bells
+	if RS:GetAttribute("UIGatePin_christmasEvent") and not RS:GetAttribute("UIGatePin_bellsGone") then
 		-- (issue 3058) in dev's switch state the event runs, as on dev and live this month: every scene keeps the
 		-- bell pill (a long count, the day bar part full and the gift's red dot) and the event's look
 		local BellViewRules = UIShim.require("ReplicatedStorage.Shared.BellViewRules")
