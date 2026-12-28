@@ -68,6 +68,11 @@ local player = Players.LocalPlayer
 -- once. `seen` is the step last looked at, `closed` the guide place already handled.
 local done = { seen = nil :: { at: number, id: string }?, closed = nil :: number? }
 
+-- (switch shampooFirst, issue 4700) The pack was just bought in the open Supplies tab: the tab stays, the arrow goes to
+-- Use on the same row, and pressing it closes the tab (useNow). True from the buy until the quest "Use Bubble Shampoo"
+-- is guided as after a Go, or the way is left.
+local useSoon = false
+
 local function closeDone()
 	local at = player:GetAttribute(GuideRules.AT_ATTRIBUTE)
 	local before = done.seen
@@ -77,18 +82,28 @@ local function closeDone()
 		return
 	end
 	local window: string? = nil
+	local finished: string? = nil
 	if now and type(at) == "number" and player:GetAttribute(GuideRules.READY_ATTRIBUTE) == true then
 		if done.closed ~= at then
 			done.closed = at
+			finished = now.id
 			local after = GuideRules.stepNow(at + 1, LiveFlags.isOn)
 			window = DoneCloseRules.closes(now.id, if after then after.id else nil, LiveFlags.isOn)
 		end
 	elseif before and type(at) == "number" and at > before.at and done.closed ~= before.at then
 		done.closed = before.at
+		finished = before.id
 		window = DoneCloseRules.closes(before.id, if now then now.id else nil, LiveFlags.isOn)
 	end
 	if window and UI.isOpen(window) then
 		UI.close(window)
+	end
+	if
+		finished == ShampooGoalRules.BUY_STEP
+		and ShampooGoalRules.firstOn(LiveFlags.isOn)
+		and UI.isOpen(ShampooGoalRules.WINDOW)
+	then
+		useSoon = true
 	end
 end
 
@@ -206,9 +221,9 @@ local function whereFor(id: string?): GuideViewRules.Go
 		end
 	end
 	-- (shampooGoal, issue 4167) the shampoo is ready, or there is none to use and too few coins for a pack: the way
-	-- is the next cat, not the Supplies tab
-	local stage = ShampooGoalRules.stageFor(id, attribute, LiveFlags.isOn)
-	if stage == ShampooGoalRules.CAT or stage == ShampooGoalRules.EARN then
+	-- is the next cat, not the Supplies tab; (shampooFirst, issue 4700) with too few coins the Supplies tab all the same
+	local stage: ShampooGoalRules.Stage? = ShampooGoalRules.stageFor(id, attribute, LiveFlags.isOn)
+	if ShampooGoalRules.toCat(stage, LiveFlags.isOn) then
 		return { spot = LINE_SPOT }
 	end
 	return GuideViewRules.go(id)
@@ -411,6 +426,7 @@ local function checkGuide()
 	then
 		-- (shampooEarly) the buy goal done: its Use comes next in the same tab
 		bought = g.id == ShampooGoalRules.BUY_STEP
+			and not ShampooGoalRules.firstOn(LiveFlags.isOn) -- (shampooFirst) useNow leads on
 			and (
 				player:GetAttribute(GuideRules.AT_ATTRIBUTE) ~= g.at
 				or player:GetAttribute(GuideRules.READY_ATTRIBUTE) == true
@@ -450,6 +466,71 @@ local function checkGuide()
 		lit = tabWay(g.window)
 	end
 	Guide.Arrow.point(lit, "goal", why)
+end
+
+-- (switch shampooFirst, issue 4700) After the buy, with or without a Go before it: while the paid quest still shows as
+-- done the arrow is on Use already; once "Use Bubble Shampoo" is the quest it is guided as after a Go, so the arrow
+-- also finds the way back when the tab is closed first. Use pressed: the tab closes and the arrow leads to the next cat.
+local function useNow()
+	if not useSoon then
+		return
+	end
+	local at = player:GetAttribute(GuideRules.AT_ATTRIBUTE)
+	local ready = player:GetAttribute(GuideRules.READY_ATTRIBUTE) == true
+	local step = GuideRules.stepNow(at, LiveFlags.isOn)
+	local id: string = if step then step.id else ""
+	local window = ShampooGoalRules.WINDOW
+	local stage: ShampooGoalRules.Stage = ShampooGoalRules.stage(attribute, LiveFlags.isOn)
+	if id == ShampooGoalRules.BUY_STEP then
+		if stage == ShampooGoalRules.CAT then
+			if UI.isOpen(window) then
+				dropArrow()
+				UI.close(window)
+			end
+			return
+		end
+		local target = GuideViewRules.target(ShampooGoalRules.STEP)
+		local frame = if UI.isOpen(window) then UI.windowFrame(window) else nil
+		local row = if frame
+				and target
+				and target.supply
+			then frame:FindFirstChild(target.supply, true)
+			else nil
+		local use = if row and stage == ShampooGoalRules.USE
+			then row:FindFirstChild(ShampooGoalRules.button(stage) :: string)
+			else nil
+		if use and use:IsA("GuiObject") then
+			Guide.Arrow.point(
+				use :: GuiObject,
+				"goal",
+				ArrowGateRules.during(function(): boolean
+					return UI.isOpen(window)
+						and ShampooGoalRules.stage(attribute, LiveFlags.isOn)
+							== ShampooGoalRules.USE
+				end)
+			)
+		end
+		return
+	end
+	useSoon = false
+	if id ~= ShampooGoalRules.STEP or ready then
+		dropArrow()
+	elseif stage ~= ShampooGoalRules.CAT then
+		guided = {
+			id = id,
+			window = window,
+			target = GuideViewRules.target(id),
+			at = at,
+			untilAt = os.clock() + GuideViewRules.ARROW_SECONDS,
+		}
+		checkGuide()
+	else
+		dropArrow()
+		if UI.isOpen(window) then
+			UI.close(window)
+		end
+		go(id)
+	end
 end
 
 -- (switch hireLead, issue 3798) On a hire a helper step the goal arrow guides by itself, as a Go would but with no
@@ -832,6 +913,7 @@ function GuideController.check()
 	leadCrate() -- (shelfPages)
 	GuideController.checkGuide()
 	useNext() -- (shampooEarly)
+	useNow() -- (shampooFirst) nothing to do until a pack was bought
 	GuideController.checkReady()
 	lineCheck() -- (goRealCat) nothing to do while no Go leads to a cat
 	spotCheck() -- (goGone) nothing to do while no such Go is showing

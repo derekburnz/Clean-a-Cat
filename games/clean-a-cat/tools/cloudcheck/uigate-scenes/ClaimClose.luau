@@ -1,7 +1,8 @@
 --!nocheck
 -- ClaimClose (issue 4370, switch claimClose): a new player buys Bubble Shampoo on the quest that asks for it. Plays
 -- GuideController's own Go, the buy and the wait for Claim. Fails when Go's arrow is not on Buy, when the Supplies
--- menu stays open over the done quest, when the card shows no Claim, or when the next quest's Go is not on Use.
+-- menu stays open over the done quest (with shampooFirst, issue 4700: when it does not), when the card shows no Claim,
+-- or when the next quest's Go is not on Use.
 -- ClaimCloseShut (issue 4377, switch tabArrow): the menu is closed before the buy; fails when the arrow is not on the
 -- HUD's Build button, then on the Supplies tab with Build open, then on Buy.
 local h = ...
@@ -136,6 +137,11 @@ return {
 			function()
 				buy()
 				h.UIShim.advance(1)
+				if LiveFlags.isOn("shampooFirst") then
+					-- (issue 4700) dev's state: the menu stays for Use, then closes (scene file ShampooFirst)
+					assert(h.UI.isOpen("Supplies"), "shampooFirst: Supplies closed over the buy")
+					return
+				end
 				assert(
 					not h.UI.isOpen("Supplies"),
 					"claimClose: Supplies stays open over the done quest"

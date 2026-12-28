@@ -1626,6 +1626,94 @@ function plays.funnel()
 	atLeast("looks", 9)
 end
 
+-- shampoo (issue 4700): the quest "Buy Bubble Shampoo" on the real server. The first pack costs 10 coins (or all a
+-- poorer player has), once a save: never again for a fast second tap, a rejoin, a save past the quest or one that
+-- bought before. Use is still there to press after a rejoin.
+function plays.shampoo()
+	local GuideRules = shared("GuideRules")
+	local FULL = SupplyRules.info(SupplyRules.SHAMPOO, isOn(SupplyRules.SHOP_FLAG)).price
+	local BASE = GuideRules.VARIETY_BASE
+	local place = {}
+	for at = BASE + 1, BASE + #GuideRules.VARIETY do
+		place[GuideRules.stepNow(at, isOn).id] = at
+	end
+	local bots = 0
+	local function new(id, coins, more)
+		bots += 1
+		local changes = { guide = { at = place[id], count = 0 }, coins = coins }
+		for key, value in more or {} do
+			changes[key] = value
+		end
+		saved(800 + bots, changes)
+		return join("Sham" .. bots, 800 + bots)
+	end
+	local function held(bot)
+		return SupplyRules.count(bot:save().supplies, SupplyRules.SHAMPOO)
+	end
+	-- what one press on Buy takes, and the uses it gives
+	local function press(bot)
+		local save = bot:save()
+		local coins, packs = save.coins, held(bot)
+		Server.send(bot.player, "RequestBuySupply", SupplyRules.SHAMPOO)
+		task.wait(0.1) -- before the quest's own pay (GoalAutoRules.beat)
+		count("presses")
+		return coins - save.coins, held(bot) - packs
+	end
+	local function expect(what, got, want)
+		if got ~= want then
+			fail("the first shampoo", what, `{got}, not {want}`)
+		end
+		count("looks")
+	end
+
+	-- plenty of coins, few and none: the pack is bought, then Use is the quest
+	for _, coins in { 5000, 85, 10, 4, 0 } do
+		local bot = new("shampooBuy", coins)
+		expect("shown as the first", bot:attr(SupplyRules.FIRST_ATTRIBUTE), true)
+		expect("coins before the buy", bot:save().coins, coins)
+		local took, got = press(bot)
+		expect(`price with {coins} coins`, took, math.min(10, coins))
+		expect("uses in the pack", got, 10)
+		expect("shown after the buy", bot:attr(SupplyRules.FIRST_ATTRIBUTE), nil)
+		-- a second tap of the same finger buys nothing
+		local again, more = press(bot)
+		expect("the fast second tap", again + more, 0)
+		task.wait(2)
+		expect("the quest after the buy", bot:attr("GuideAt"), place.shampoo1)
+		-- a rejoin between the buy and Use
+		local id = bot.player.UserId
+		bot:leave()
+		task.wait(5)
+		bot = join("Again" .. bots, id)
+		expect("the quest after a rejoin", bot:attr("GuideAt"), place.shampoo1)
+		expect("the pack after a rejoin", held(bot), 10)
+		bot:save().coins = 5000
+		task.wait(2)
+		expect("the second pack", (press(bot)), FULL)
+		Server.send(bot.player, "RequestReadySupply", SupplyRules.SHAMPOO, true)
+		task.wait(0.1)
+		expect("Use", bot:attr(SupplyRules.READY_ATTRIBUTE), SupplyRules.SHAMPOO)
+		bot:leave()
+	end
+	-- an old save past the quest bought its first pack at the full price
+	local old = new("shampoo1", 5000, { supplies = { [SupplyRules.SHAMPOO] = 3 } })
+	expect("an old save's price tag", old:attr(SupplyRules.FIRST_ATTRIBUTE), nil)
+	expect("an old save's pack", (press(old)), FULL)
+	old:leave()
+	-- bought before the quest came up: the quest is paid by itself, with no gift of coins and no second cheap pack
+	local early = new("hireJo", 90)
+	expect("bought early", (press(early)), 10)
+	task.wait(2)
+	early:save().guide = { at = place.shampooBuy, count = 0 }
+	local coins = early:save().coins
+	task.wait(1.5)
+	expect("the quest of an early buyer", early:attr("GuideAt"), place.shampoo1)
+	expect("an early buyer's pay", early:save().coins - coins, GuideRules.BUY_STEP.coins)
+	early:save().coins = 5000
+	expect("an early buyer's second pack", (press(early)), FULL)
+	atLeast("looks", 60)
+end
+
 -- quests (issue 4722): Main Quests finished in every way there is, with no device asking for the pay. Each must be paid
 -- within half a second of being done, once, and several done before their turn one after another.
 function plays.quests()
