@@ -189,8 +189,7 @@ function CarryStayController.Start()
 		end
 		changed()
 	end
-	ReplicatedStorage
-		:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. CarryStayRules.FLAG)
+	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. CarryStayRules.FLAG)
 		:Connect(wire)
 	wire()
 end

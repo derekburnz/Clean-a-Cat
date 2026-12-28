@@ -102,18 +102,21 @@ return function()
 			end
 		end)
 
-		it("a player stopped at a door counts as leaving, and does not flicker at the edge", function()
-			expect(CarryStayRules.leaving(walk(at(DOOR.X, 0), at(DOOR.X, -30)), false)).to.equal(
-				true
-			)
-			expect(CarryStayRules.leaving(walk(at(BACK.X, 20), at(BACK.X, 45)), false)).to.equal(
-				true
-			)
-			local edge = at(DOOR.X, CarryStayRules.FRONT + CarryStayRules.DOOR_DEPTH + 1)
-			expect(CarryStayRules.leaving(edge, false)).to.equal(false)
-			expect(CarryStayRules.leaving(edge, true)).to.equal(true)
-			expect(CarryStayRules.leaving(at(DOOR.X, -30), false)).to.equal(true)
-		end)
+		it(
+			"a player stopped at a door counts as leaving, and does not flicker at the edge",
+			function()
+				expect(CarryStayRules.leaving(walk(at(DOOR.X, 0), at(DOOR.X, -30)), false)).to.equal(
+					true
+				)
+				expect(CarryStayRules.leaving(walk(at(BACK.X, 20), at(BACK.X, 45)), false)).to.equal(
+					true
+				)
+				local edge = at(DOOR.X, CarryStayRules.FRONT + CarryStayRules.DOOR_DEPTH + 1)
+				expect(CarryStayRules.leaving(edge, false)).to.equal(false)
+				expect(CarryStayRules.leaving(edge, true)).to.equal(true)
+				expect(CarryStayRules.leaving(at(DOOR.X, -30), false)).to.equal(true)
+			end
+		)
 
 		it("the line shows at once, then not again for a while", function()
 			expect(CarryStayRules.says(true, 5, -math.huge)).to.equal(true)

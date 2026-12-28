@@ -37,7 +37,8 @@ export type Wall = { at: Vector3, size: Vector3 }
 
 -- The two walls, across the whole front and the whole back.
 function CarryStayRules.walls(): { Wall }
-	local size = Vector3.new(CarryStayRules.HALF_WIDTH * 2, CarryStayRules.HEIGHT, CarryStayRules.THICK)
+	local size =
+		Vector3.new(CarryStayRules.HALF_WIDTH * 2, CarryStayRules.HEIGHT, CarryStayRules.THICK)
 	local half = CarryStayRules.THICK / 2
 	local y = CarryStayRules.HEIGHT / 2
 	return {
