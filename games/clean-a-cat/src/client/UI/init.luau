@@ -266,6 +266,7 @@ local function syncControls()
 	end
 	-- (teleportSpa, issue 4005) the town's Teleport Spa button goes the moment a menu opens
 	require(script:WaitForChild("TownMapCard")).setCovered(anyOpen or popShown)
+	SceneSkip.setCovered(anyOpen or popShown)
 	-- with windowClear (issue 1038) the HUD's buttons step aside while a window is open, so the window never sits
 	-- over them
 	if anyOpen ~= windowOpen then

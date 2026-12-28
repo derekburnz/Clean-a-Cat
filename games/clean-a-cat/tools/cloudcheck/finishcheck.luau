@@ -842,7 +842,15 @@ do
 		local key = `button-{way}`
 		begin()
 		check(`{key}:there`, plays() and skipButton() ~= nil, "no Skip button on the scene's first frame")
-		UIShim.advance(1.5)
+		-- a quick second tap on Build, where Skip now stands (seen in Studio, issue 4733)
+		UIShim.advance(0.3)
+		local early = skipButton()
+		if early then
+			UIShim.fire(UIShim.eventOf(early, "Activated"))
+		end
+		UIShim.padPress(Enum.KeyCode.ButtonB)
+		check(`{key}:double-tap`, plays(), "the second tap of a double tap on Build skipped the scene")
+		UIShim.advance(1.2)
 		press(Enum.UserInputType.Touch)
 		press(Enum.UserInputType.MouseButton1)
 		press(Enum.UserInputType.Gamepad1, Enum.KeyCode.ButtonA)

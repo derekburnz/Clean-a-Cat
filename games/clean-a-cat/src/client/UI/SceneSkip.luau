@@ -2,7 +2,8 @@
 -- SceneSkip: the Skip button of a build's finish scene (switch sceneSkipButton, issue 4737). Derek, 2026-12-27: "make
 -- the build animation a skip button in bottom right not tap to skip because people will accidentally tap and ksip it".
 -- A white pill with the word Skip and a fast forward picture, in the bottom right corner from the scene's first frame
--- to its last. Only a press on it skips: a tap, click or jump press anywhere else does nothing. On a gamepad it starts
+-- to its last. Only a press on it skips: a tap, click or jump press anywhere else does nothing, and nor does one on it
+-- in the first READY_AFTER seconds (the second tap of a double tap on Build). On a gamepad it starts
 -- with B's picture (UI/PadKey) and B presses it, never A, which is jump.
 --
 --   SceneSkip.show(onSkip) -> remove    draws it; onSkip() on a press, at most once. remove() takes it away; one shown
@@ -10,6 +11,8 @@
 --   SceneSkip.isShown() -> boolean      while it shows the phone's thumbstick and jump button hide (UI.syncControls):
 --                                       the jump button's place is this corner
 --   SceneSkip.onShownChanged(fn)        fn() when that changes
+--   SceneSkip.setCovered(on)            a window or pop-up is up over the scene (UI.syncControls): Skip steps aside, and
+--                                       B is the window's again
 --
 -- It decides nothing: BuildMoment.skipOn (both finish scenes) says what a skip ends.
 local ContextActionService = game:GetService("ContextActionService")
@@ -27,8 +30,10 @@ SceneSkip.NAME = "SceneSkip"
 SceneSkip.LABEL = "Skip"
 SceneSkip.KEY = Enum.KeyCode.ButtonB
 SceneSkip.ACTION = "CleanACat_SceneSkip"
--- a B meant for the window the scene just closed must not skip it
-SceneSkip.PAD_AFTER = 0.6
+-- Seconds from the scene's start in which a press does nothing. A buy closes the Build window and starts the scene, and
+-- on every screen the Build buttons' column runs into this corner, so a quick second tap on Build lands on Skip (seen
+-- in Studio, issue 4733); a B meant for that window comes in the same moment.
+SceneSkip.READY_AFTER = 0.6
 
 local INK = Color3.fromHex("662E37")
 local PINK = Color3.fromHex("EC5F8D")
@@ -44,6 +49,8 @@ local LEFT, GAP, RIGHT = 14, 6, 8
 local WIDER = 1.2 -- a device draws words a little wider than they measure
 
 local remove: (() -> ())? = nil
+local shownButton: TextButton? = nil
+local covered = false
 local listeners: { () -> () } = {}
 
 local function tell()
@@ -58,6 +65,14 @@ end
 
 function SceneSkip.onShownChanged(fn: () -> ())
 	table.insert(listeners, fn)
+end
+
+function SceneSkip.setCovered(on: boolean)
+	covered = on
+	local button = shownButton
+	if button then
+		button.Visible = not on
+	end
 end
 
 -- The fast forward picture: two white arrows on a pink disc, as the loading screen's Skip.
@@ -114,6 +129,7 @@ function SceneSkip.show(onSkip: () -> ()): () -> ()
 	button.BorderSizePixel = 0
 	button.AnchorPoint = Vector2.new(1, 1)
 	button.Selectable = false -- a gamepad presses it with B, so a jump press (A) never can
+	button.Visible = not covered
 	button.Modal = true -- frees a mouse held at the middle of the screen (first person, shift lock)
 	button:SetAttribute("Says", "Skip to the end")
 	Kit.corner(button, UDim.new(0.5, 0))
@@ -157,12 +173,13 @@ function SceneSkip.show(onSkip: () -> ()): () -> ()
 	end
 	place()
 	button.Parent = gui
+	shownButton = button
 	gui.Parent = playerGui
 
 	local began = os.clock()
 	local pressed = false
 	local function press()
-		if not pressed then
+		if not pressed and os.clock() - began >= SceneSkip.READY_AFTER then
 			pressed = true
 			onSkip()
 		end
@@ -184,7 +201,10 @@ function SceneSkip.show(onSkip: () -> ()): () -> ()
 	ContextActionService:BindActionAtPriority(
 		SceneSkip.ACTION,
 		function(_name: string, state: Enum.UserInputState): Enum.ContextActionResult
-			if state == Enum.UserInputState.Begin and os.clock() - began >= SceneSkip.PAD_AFTER then
+			if covered then
+				return Enum.ContextActionResult.Pass
+			end
+			if state == Enum.UserInputState.Begin then
 				press()
 			end
 			return Enum.ContextActionResult.Sink
@@ -199,6 +219,7 @@ function SceneSkip.show(onSkip: () -> ()): () -> ()
 			return
 		end
 		remove = nil
+		shownButton = nil
 		ContextActionService:UnbindAction(SceneSkip.ACTION)
 		for _, hook in hooks do
 			hook:Disconnect()

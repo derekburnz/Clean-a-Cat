@@ -4,7 +4,7 @@
 -- over the full HUD at every size, with Suds's bubble up, and on a controller. It fails (a script error) when Skip is
 -- missing, under 44 px, outside the bottom right corner or off the screen, when the phone's thumbstick and jump button
 -- still show under it or do not come back after it, when it covers Suds's X, or when the controller's button is not
--- drawn on it, does not press it, or A presses it. That a tap elsewhere plays on is finishcheck's (`button:`).
+-- drawn on it, does not press it, or A presses it, or when it stands over an open window. That a tap elsewhere plays on is finishcheck's (`button:`).
 local h = ...
 
 local Players = game:GetService("Players")
@@ -110,6 +110,27 @@ return {
 				local BubbleRules = h.UIShim.require("ReplicatedStorage.Shared.BubbleRules")
 				h.UI.showBubble(BubbleRules.get("longBuild"))
 				draw(false)
+			end,
+		},
+		{
+			-- a window opened while the scene plays: Skip steps aside and B is the window's; it is back once that closes
+			"SceneSkipWindow",
+			function()
+				local skip = draw(true)
+				h.UI.open("Settings")
+				h.UIShim.advance(0.5)
+				if skip.Visible then
+					fail("Skip stands over an open window")
+				end
+				h.UIShim.padPress(Enum.KeyCode.ButtonB)
+				if skips ~= 0 then
+					fail("B skipped the scene under an open window")
+				end
+				h.UI.closeAll()
+				h.UIShim.advance(0.5)
+				if not skip.Visible then
+					fail("Skip did not come back after the window closed")
+				end
 			end,
 		},
 		{
