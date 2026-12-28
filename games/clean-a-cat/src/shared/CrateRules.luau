@@ -140,6 +140,21 @@ typePets.snow = table.freeze({
 	Epic = table.freeze({ "Icicle" }),
 	Legendary = table.freeze({ "Snowball" }),
 })
+-- (switch cosmeticCrates, issue 4743; design features/cosmetic-crate.md) The nine Winter Bells pets move into the Bubble
+-- Crate, so it and its gold crate hold these. A rarity keeps its chance and splits it between more pets: Common 10.5%
+-- each, Uncommon 7%, Rare 4.5%, Epic 2.25%, Legendary 1%. A Snow Crate still held keeps its own list.
+CrateRules.MIXED_FLAG = "cosmeticCrates"
+local mixedPets = table.freeze({
+	Common = table.freeze({ "Clover", "Ghost", "Flurry", "Mitten" }),
+	Uncommon = table.freeze({ "Ooze", "Glitch", "Pom", "Tassel" }),
+	Rare = table.freeze({ "Angler", "Nebula", "Frost", "Sleet" }),
+	Epic = table.freeze({ "Dragon", "Pearl", "Icicle", "Jingle" }),
+	Legendary = table.freeze({ "Blaze", "Halo", "Snowball" }),
+})
+CrateRules.MIXED_PETS = table.freeze({
+	normal = mixedPets,
+	goldBubble = mixedPets,
+}) :: { [string]: { [string]: { string } } }
 -- (goldCrates) each gold crate holds its plain crate's pets (only its Epic and Legendary ones can come out)
 typePets.goldBubble = typePets.normal
 typePets.goldGarden = typePets.garden
@@ -299,6 +314,29 @@ function CrateRules.kindsOn(kinds: boolean?, types: boolean?): boolean
 		return kinds
 	end
 	return LiveFlags.isOn(CrateRules.KINDS_FLAG)
+end
+
+-- The pets by rarity in crate `kind` now, the one table the chance list and the roll both read. `mixed` is for tests
+-- (the switch cosmeticCrates when nil).
+function CrateRules.petsOf(
+	kind: string,
+	types: boolean?,
+	kinds: boolean?,
+	mixed: boolean?
+): { [string]: { string } }
+	if not CrateRules.typed(kind, types, kinds) then
+		return CrateRules.PETS
+	end
+	local more = CrateRules.MIXED_PETS[kind]
+	if more then
+		if mixed == nil then
+			mixed = LiveFlags.isOn(CrateRules.MIXED_FLAG)
+		end
+		if mixed then
+			return more
+		end
+	end
+	return CrateRules.TYPE_PETS[kind]
 end
 
 -- Whether crate `kind` uses its type's pets and chances now: the Bubble Crate with crateTypes, the Royal Crate
@@ -540,16 +578,18 @@ function CrateRules.cleanKind(raw: unknown): string?
 end
 
 -- The chance list of crate `kind`: every pet with its percent and its boost at star 1, rarest last. The roll uses this
--- very list. `ladder` is for tests.
-function CrateRules.odds(kind: string, types: boolean?, kinds: boolean?, ladder: boolean?): { Odds }
+-- very list. `ladder` and `mixed` are for tests.
+function CrateRules.odds(
+	kind: string,
+	types: boolean?,
+	kinds: boolean?,
+	ladder: boolean?,
+	mixed: boolean?
+): { Odds }
 	local clean = CrateRules.cleanKind(kind) or "normal"
 	local typed = CrateRules.typed(clean, types, kinds)
 	local chances = if typed then CrateRules.TYPE_CHANCES[clean] else CrateRules.CHANCES[clean]
-	-- typed, not an if-expression: CI's checker cannot loop over the union of the two tables' types
-	local petsOf: { [string]: { string } } = CrateRules.PETS
-	if typed then
-		petsOf = CrateRules.TYPE_PETS[clean]
-	end
+	local petsOf = CrateRules.petsOf(clean, types, kinds, mixed)
 	local out: { Odds } = {}
 	local perPet = CrateRules.PET_CHANCES[clean]
 	if perPet then
@@ -607,19 +647,17 @@ function CrateRules.roll(
 	random: () -> number,
 	sure: boolean?,
 	types: boolean?,
-	kinds: boolean?
+	kinds: boolean?,
+	mixed: boolean?
 ): string
 	if sure then
 		local clean = CrateRules.cleanKind(kind) or "normal"
-		local pets: { [string]: { string } } = CrateRules.PETS
-		if CrateRules.typed(clean, types, kinds) then
-			pets = CrateRules.TYPE_PETS[clean]
-		end
+		local pets = CrateRules.petsOf(clean, types, kinds, mixed)
 		local legendary = random() * 100 >= CrateRules.LUCK_EPIC
 		local names = pets[if legendary then "Legendary" else "Epic"]
 		return names[math.clamp(math.floor(random() * #names) + 1, 1, #names)]
 	end
-	local list = CrateRules.odds(kind, types, kinds)
+	local list = CrateRules.odds(kind, types, kinds, nil, mixed)
 	local pick = random() * 100
 	local total = 0
 	for _, entry in list do

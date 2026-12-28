@@ -8,12 +8,16 @@
 --   CosmeticRollLand   it lands on the look the server gave
 --   CosmeticRollPrize  the roll is gone and one prize pop up names the look
 --   CosmeticRollCoins  a finished rarity: it lands on its coins
+--   CosmeticBubble     the Bubble Crate's card with its 19 pets, beside the others
+--   CosmeticBubbleOdds its chance list: the nine new pets with their chances
 --   CosmeticHaul       Open all's summary: pets, looks and coins
 local h = ...
 
 local CLIENT = "StarterPlayer.StarterPlayerScripts.Client."
 local Shelf = h.UIShim.require(CLIENT .. "Controllers.CrateShelfController")
+local Window = h.UIShim.require(CLIENT .. "Controllers.CrateWindowController")
 local CrateRules = h.UIShim.require("ReplicatedStorage.Shared.CrateRules")
+local LiveFlags = h.UIShim.require("ReplicatedStorage.Shared.LiveFlags")
 local Rules = h.UIShim.require("ReplicatedStorage.Shared.CosmeticCrateRules")
 local player = game:GetService("Players").LocalPlayer
 
@@ -31,6 +35,7 @@ local FLAGS = {
 	"rollBurst",
 	"rewardPop",
 	"toastCards",
+	"petOddsRead",
 	Rules.FLAG,
 }
 
@@ -68,7 +73,6 @@ local function open(held, owned, luck)
 	for _, flag in FLAGS do
 		h.flag(flag, true)
 	end
-	h.hud(true)
 	h.UI.closeAll()
 	h.UI.closePop()
 	if gui("CleanACat_PetRoll") then
@@ -76,7 +80,10 @@ local function open(held, owned, luck)
 		h.UI.closePop()
 	end
 	for _, kind in CrateRules.KINDS do
-		player:SetAttribute(CrateRules.CRATE_ATTRIBUTE_PREFIX .. kind, if kind == "normal" then 1 else 0)
+		player:SetAttribute(
+			CrateRules.CRATE_ATTRIBUTE_PREFIX .. kind,
+			if kind == "normal" then 1 else 0
+		)
 	end
 	player:SetAttribute(Rules.ATTRIBUTE, held)
 	player:SetAttribute(Rules.OWNED_ATTRIBUTE, owned)
@@ -123,11 +130,18 @@ return {
 			function()
 				open(2, SOME, 12)
 				local found = card()
-				check(found.LayoutOrder == find("Card_good").LayoutOrder + 1, "it is not after Royal")
+				check(
+					LiveFlags.isOn("crateHeldFirst") -- then the held crates stand first
+						or found.LayoutOrder == find("Card_good").LayoutOrder + 1,
+					"it is not after Royal"
+				)
 				check(found:FindFirstChild("ChanceLegendary", true), "no Legendary chance")
 				check(found:FindFirstChild("Luck", true), "no luck line")
 				check(found:FindFirstChild(`Look_{ALL[1]}`, true):FindFirstChild("Tick"), "no tick")
-				check(found:FindFirstChild(`Look_{ALL[2]}`, true):FindFirstChild("Tick") == nil, "a tick")
+				check(
+					found:FindFirstChild(`Look_{ALL[2]}`, true):FindFirstChild("Tick") == nil,
+					"a tick"
+				)
 			end,
 		},
 		{
@@ -192,6 +206,28 @@ return {
 			end,
 		},
 		{
+			"CosmeticBubble",
+			function()
+				player:SetAttribute(CrateRules.LUCK_ATTRIBUTE_PREFIX .. "normal", 4)
+				open(2, SOME, 12)
+				local bubble = find("Card_normal")
+				for _, odd in CrateRules.odds("normal") do
+					check(bubble:FindFirstChild(`Pet_{odd.pet}`, true), `{odd.pet} is missing`)
+				end
+				check(bubble:FindFirstChild("Pet_Snowball", true), "no new pet in the Bubble Crate")
+			end,
+		},
+		{
+			"CosmeticBubbleOdds",
+			function()
+				open(2, SOME, 12)
+				h.UI.closeAll()
+				Window.show("normal")
+				h.UIShim.advance(1)
+				check(says("2.25%"), "no chance for the new Epics")
+			end,
+		},
+		{
 			"CosmeticHaul",
 			function()
 				open(4, SOME, 12)
@@ -219,6 +255,7 @@ return {
 		for _, kind in CrateRules.KINDS do
 			player:SetAttribute(CrateRules.CRATE_ATTRIBUTE_PREFIX .. kind, nil)
 		end
+		player:SetAttribute(CrateRules.LUCK_ATTRIBUTE_PREFIX .. "normal", nil)
 		player:SetAttribute(Rules.ATTRIBUTE, nil)
 		player:SetAttribute(Rules.OWNED_ATTRIBUTE, nil)
 		player:SetAttribute(Rules.LUCK_ATTRIBUTE, nil)

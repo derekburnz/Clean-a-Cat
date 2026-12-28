@@ -10,6 +10,7 @@
 -- and the chance board's own numbers (IndexViewRules.chanceLine); it never decides a stamp.
 local CatRules = require(script.Parent:WaitForChild("CatRules"))
 local CrateRules = require(script.Parent:WaitForChild("CrateRules"))
+local CrateViewRules = require(script.Parent:WaitForChild("CrateViewRules"))
 local IndexRules = require(script.Parent:WaitForChild("IndexRules"))
 local IndexViewRules = require(script.Parent:WaitForChild("IndexViewRules"))
 local TrueWordsRules = require(script.Parent:WaitForChild("TrueWordsRules"))
@@ -241,7 +242,7 @@ function IndexTabRules.petPage(
 			if line.percent > 0 then
 				add(line.pet)
 				local list = chances[line.pet] or {}
-				table.insert(list, `{crate.name} {CatRules.percentText(line.percent)}`)
+				table.insert(list, `{crate.name} {CrateViewRules.percentText(line.percent)}`)
 				chances[line.pet] = list
 			end
 		end

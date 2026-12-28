@@ -55,6 +55,7 @@ local TEXT_FLOOR = 19 -- Kit's MIN_TEXT: no text is drawn smaller
 local SCREEN_MARGIN = 64 -- design px kept clear beside the window
 local SHORT_SHIFT = 4 -- design px below the middle on a short screen (Window's default is 33)
 local SHORT_LINES = 4 -- lines of pets a short screen shows before the list scrolls (crateTypes' ten pets are five)
+local FULL_LINES = 5 -- the same on a bigger screen (cosmeticCrates: the Bubble Crate's 19 pets are ten)
 local GRID_EDGE = 4 -- design px kept clear inside the pet list, for the rows' outlines
 local SCROLL_BAR = 8 -- design px: the pet list's scroll bar, beside the rows
 
@@ -812,7 +813,7 @@ local function redraw()
 	local luck = CrateRules.luckLine(shownKind) ~= nil -- its rule makes the line under the list longer
 	local shown = if short
 		then math.min(lines, if luck then SHORT_LINES - 1 else SHORT_LINES)
-		else lines
+		else math.min(lines, FULL_LINES)
 	local scrolls = shown < lines
 	local holder: GuiObject = if scrolls then p.scroll else p.grid
 	local layout = if scrolls then p.scrollLayout else p.gridLayout
