@@ -127,7 +127,6 @@ local function drawTile(
 	end
 	name.Size = UDim2.new(1, -12, 0, low)
 	Kit.shrinkToFit(name, tier.name)
-	name.TextWrapped = low > tier.name + 4
 	if tile.rarity then
 		Kit.rarityChip(inside, tile.rarity, tier.word + 6, 3, tier.wide - 12)
 	elseif tile.word then

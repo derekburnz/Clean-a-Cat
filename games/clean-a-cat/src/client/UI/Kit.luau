@@ -175,8 +175,11 @@ function Kit.minText(label: TextLabel | TextButton)
 	floor.Parent = label
 end
 
--- A one-line name in a box of fixed width: it draws at `size` when it fits, shrinks as far as the text floor when it
--- does not, and only past that ends with "..." (#262). Call it on every redraw, as the screen's scale can change.
+-- A one-line name in a box of fixed width: it draws at `size` when it fits and shrinks as far as the text floor when it
+-- does not (#262). TextWrapped stays on: TextScaled only works on wrapped text, and turning TextWrapped off turns it
+-- off, so the words stood at full size and were cut ("Legendary King..." on the Daily page, issue 4861). Words too long
+-- at the floor lose their last word with no "..."; the UI gate's `cut` check fails those. Call it on every redraw, as
+-- the screen's scale can change.
 -- TextScaled text keeps to its box when the player picks a larger text size, so a long name never spills its card.
 -- TextScaled works in screen pixels: a UIScale does not scale a UITextSizeConstraint, so its sizes take the screen
 -- scale here (a floor of 19 under a 0.75 scale would draw 19 px text, too big for the box, on an iPhone 14).
@@ -204,8 +207,8 @@ function Kit.shrinkToFit(label: TextLabel, size: number)
 	limit.MaxTextSize = math.max(size, MIN_TEXT) * most
 	label.TextSize = size
 	label.TextScaled = true
-	label.TextWrapped = false
-	label.TextTruncate = Enum.TextTruncate.AtEnd
+	label.TextWrapped = true
+	label.TextTruncate = Enum.TextTruncate.None
 end
 
 -- Kit.minText's floor as drawn, in design px under the screen's scale: it is in screen px (measured, issue 4512).
@@ -439,10 +442,9 @@ function Kit.rarityChip(
 		-- running past the room (a bigger Roblox text size grew "Uncommon" past a Queue card's edge)
 		local inside = 2 * (CHIP_PAD_TIGHT + CHIP_OUTLINE) + chipGrow()
 		label.Size = UDim2.new(1, -inside, 1, -2 * CHIP_OUTLINE)
-		Kit.shrinkToFit(label, CHIP_TEXT)
 		-- at the text floor a long name may still be a px or two wider than its box: it keeps its whole word inside
-		-- the pill's padding rather than ending in "..."
-		label.TextTruncate = Enum.TextTruncate.None
+		-- the pill's padding
+		Kit.shrinkToFit(label, CHIP_TEXT)
 	end
 	if fit then
 		local outline = label:FindFirstChildOfClass("UIStroke") :: UIStroke?

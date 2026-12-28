@@ -392,6 +392,17 @@ export function checkScene(profile, scene) {
         add('cut', node, `text about ${px(node.twx)} px wide is cut off with "..." in a ${px(node.iw)} px box${label(node)}`);
       }
     }
+    // (issue 4861) a TextScaled label shrinks to its box as far as its UITextSizeConstraint's floor. Where even that
+    // is too big, Roblox leaves out the line that does not fit and draws no "...": "Legendary King" for a "Legendary
+    // King pet" (measured in Studio).
+    if (node.text !== undefined && node.scaled && node.iw !== undefined) {
+      const exact = node.font === 'FredokaOne';
+      const wide = exact ? node.twx > node.iw + 0.5 : node.twx > node.iw + 4 && node.twx > node.iw * 1.15;
+      const tall = exact ? node.th > node.ih + 0.5 : node.th > node.ih + 4 && node.th > node.ih * 1.15;
+      if (wide || tall) {
+        add('cut', node, `at its smallest size (${px(node.ts)} px) the text needs ${px(node.twx)} x ${px(node.th)} px and has ${px(node.iw)} x ${px(node.ih)}, so words are left out${label(node)}`);
+      }
+    }
     // Cut off outlines: a Border stroke draws outside
     // its box, so a card flush with the edge of the list or grid that clips it loses that side of its outline. Only
     // an edge whose box is inside the clip counts, and only while the list's row it sits in is all in view; a row
