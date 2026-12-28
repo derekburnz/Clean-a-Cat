@@ -3,13 +3,17 @@
 -- its card or the screen. Words are measured as a phone draws them (Kit.minText's floor is screen px, which the gate's
 -- pictures do not show at the normal text size), so with the switch off these scenes fail: Every Pass's gold tag runs
 -- over its card, its info card runs off the screen, cards stand under 8 px apart and a buy button is cut by the foot.
+-- Every Pass's tag has the game's own words for the launch sale, the longest it says, and no tag may run under its
+-- card's buy button: "Save 373 (45%) vs regular prices" did on a phone, and ran off its card on a computer.
 local h = ...
+
+local AllPassesRules = h.UIShim.require("ReplicatedStorage.Shared.AllPassesRules")
 
 local APART = 8 -- real px between two cards on a touch screen
 local SLIVER = 4 -- real px of the next row's button that still read as that card's edge
 local shown = false
 
-local function shop(pack: boolean)
+local function shop(pack: boolean, sale: boolean?)
 	shown = true
 	h.storeTabsState(pack)
 	for _, key in
@@ -37,13 +41,24 @@ local function shop(pack: boolean)
 	do
 		h.flag(key, true)
 	end
+	if sale then
+		h.flag("launchSale", true)
+	end
+	local _, save = AllPassesRules.words({
+		keys = {},
+		each = 1071,
+		price = 399,
+		saves = 672,
+		percent = 60,
+		regular = true,
+	})
 	h.UI.setStore(
 		{},
 		if pack then { price = 99, name = "Spa Starter Pack" } else nil,
 		true,
 		299,
 		25,
-		{ price = 599, each = 945, save = "Save 346 (36%)", owned = false },
+		{ price = 399, each = 1071, save = save, owned = false },
 		{
 			{ key = "StylishPack", price = 199, owned = false },
 			{ key = "RoyalPack", price = 199, owned = false },
@@ -135,6 +150,23 @@ local function checkPage()
 		local button = card:FindFirstChild("Button")
 		local from, to =
 			button.AbsolutePosition.Y, button.AbsolutePosition.Y + button.AbsoluteSize.Y
+		for _, chip in card:GetDescendants() do
+			local label = (chip.Name == "Tag" or chip.Name == "Sale") and chip:FindFirstChild("Text")
+			if label then
+				local high, low =
+					chip.AbsolutePosition.Y, chip.AbsolutePosition.Y + chip.AbsoluteSize.Y
+				-- the chip ends as far past its words as it starts before them
+				local pad = label.AbsolutePosition.X - chip.AbsolutePosition.X
+				local over = label.AbsolutePosition.X
+					+ drawn(label, scale).X
+					+ pad
+					- button.AbsolutePosition.X
+				local beside = chip.AbsolutePosition.X < button.AbsolutePosition.X
+				if beside and high < to and low > from and over > 0 then
+					error(`ShopRoomy: "{label.Text}" runs {over} px under the {card.Name} card's button`)
+				end
+			end
+		end
 		-- a phone's rows are cut to its page; a tablet's page scrolls at whatever height its window has
 		if short and from < foot - SLIVER and to > foot + 1 then
 			error(`ShopRoomy: the {card.Name} card's buy button is cut by the page's foot`)
@@ -165,11 +197,11 @@ local function checkInfo()
 	end
 end
 
-local function scene(name: string, pack: boolean, tab: string, info: string?)
+local function scene(name: string, pack: boolean, tab: string, info: string?, sale: boolean?)
 	return {
 		name,
 		function()
-			shop(pack)
+			shop(pack, sale)
 			h.UI.showShopTab(tab)
 			if info then
 				h.UI.showShopInfo(info)
@@ -189,6 +221,7 @@ return {
 		scene("ShopRoomyPassesSale", true, "Passes"),
 		scene("ShopRoomyPacks", false, "Packs"),
 		scene("ShopRoomyInfoEveryPass", false, "Passes", "AllPasses"),
+		scene("ShopRoomyInfoEveryPassSale", true, "Passes", "AllPasses", true),
 		scene("ShopRoomyInfoPack", false, "Packs", "StylishPack"),
 		scene("ShopRoomyInfoSponge", false, "Passes", "GoldenSponge"),
 	},

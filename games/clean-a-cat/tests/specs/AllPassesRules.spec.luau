@@ -126,7 +126,7 @@ return function()
 				nil
 			)
 		end)
-		it("counts regular prices while the launch sale is on, and says so (issue 2858)", function()
+		it("counts regular prices while the launch sale is on, and the total says so (issue 2858)", function()
 			local SALE: { [string]: number } = {
 				DoubleCoins = 5,
 				TripleCoins = 20,
@@ -165,7 +165,7 @@ return function()
 			expect(value.regular).to.equal(true)
 			local a, b = AllPassesRules.words(value)
 			expect(a).to.equal("1071 at regular prices")
-			expect(b).to.equal("Save 672 (60%) vs regular prices")
+			expect(b).to.equal("Save 672 (60%)") -- short: it stands beside the price button (issue 4615)
 			-- an unpriced pass still hides it
 			local function missing(key: string): number?
 				return if key == "Lou" then nil else SALE[key]

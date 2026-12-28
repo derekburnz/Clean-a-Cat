@@ -9,6 +9,7 @@ local AllPassesRules = require(script.Parent:WaitForChild("AllPassesRules"))
 local BuilderGoneRules = require(script.Parent:WaitForChild("BuilderGoneRules"))
 local LooksPackRules = require(script.Parent:WaitForChild("LooksPackRules"))
 local PassWearRules = require(script.Parent:WaitForChild("PassWearRules"))
+local SaleRules = require(script.Parent:WaitForChild("SaleRules"))
 
 local PassInfoRules = {}
 
@@ -130,7 +131,10 @@ function PassInfoRules.infoOf(key: string, isOn: ((flag: string) -> boolean)?): 
 		return {
 			lines = {
 				"Every game pass in one buy, and every new pass later.",
-				"The card shows what you save against buying each one.",
+				-- (issue 4615) the card's short tag has no room to say which prices the launch sale's saving counts
+				if isOn ~= nil and SaleRules.running(isOn)
+					then "The saving counts every pass at its regular price."
+					else "The card shows what you save against buying each one.",
 				"Passes you already own are left out of what you save.",
 			},
 			pics = pics,
