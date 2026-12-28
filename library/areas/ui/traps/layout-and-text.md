@@ -34,6 +34,8 @@ Read when you lay out or resize a window, a list, a card or text. Add a new trap
 - **A window that sits small on a phone goes in `shared/PhoneFillRules.luau`** (switch `phoneFill`, issue 3239). Its redraw asks `Window.phoneWidth` for a wider card, and `Window` draws it up to 1.4 times larger. The scene `PhoneFill` fails a listed window under its least share of the phone's width.
 - Its scale is then no longer `Kit.screenScale()`: words sized in screen px go through `Kit.shrinkToFit`.
 - A window in a tab group must not grow, because its tabs share one scale.
+- **A UIScale on a row inside a list resizes the whole card** (reward pop-ups that twitched, issue 4757). The list lays the scaled size out, so a word that lands at 1.6 blew a 326 px card up to 498 px for a third of a second. Give the row a frame of its own size and scale the word inside it. The same for numbers that count up in centred words (they push the line sideways) and a button that comes late (open its room smoothly). Scene `PopSteady` measures a pop-up on every frame.
+- **Set line breaks need `TextWrapped = false`** (issue 4757). Under a card that grows in, Roblox's bigger text does not shrink with it, so a wrapped line broke again on the way in.
 - **A row grown with a UIScale loses word room and gets a thicker outline** (Pets slot bars, issue 4146). Cap the growth by the row's width (`PetEvenRules.barMost`), lay the words out for a little less than the width divided by the scale, and divide the row's own outline by the scale. No gate finding showed the cut words.
 - A tile sized after it is drawn must be in the tile cache's signature, or it stays grown when the switch goes off.
 
