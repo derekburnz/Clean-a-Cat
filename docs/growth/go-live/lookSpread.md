@@ -1,0 +1,1 @@
+- `lookSpread` (issue 4685): the hidden menus get their warm colours a few pieces each frame at a join, or when a menu is opened, so slow devices do not stand still. Needs nothing. Nothing looks different. May go on with the live push that carries it; look at the Error report for "over 15 seconds" from `WarmTheme` and `TextInk` on that version a day later.

@@ -17,6 +17,8 @@
 -- (crateOpenAll, issue 4589) Open all shows with two or more crates held and a pet owned (OpenAllRules.shows). Its tap
 -- sends OpenAllCrates(); the answer, AllCratesOpened, shows one summary in the window and no roll. From the tap to the
 -- answer the cards stay as they were and no other crate opens.
+-- (crateHeldFirst, issue 4698) The crates held come first (CrateShelfRules.slots). The order is set while the window is
+-- shut; while it is open every card keeps its slot, also one that runs out.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
@@ -33,6 +35,7 @@ local Products = require(Shared:WaitForChild("Products"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
 local TownStallRules = require(Shared:WaitForChild("TownStallRules"))
 
+local CrateShelf = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("CrateShelf"))
 local PetRoll = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("PetRoll"))
 local UI = require(script.Parent.Parent:WaitForChild("UI"))
 
@@ -45,6 +48,7 @@ local decorAt: number? = nil -- (crateOneTap) os.clock() of the last tap that op
 local decorWaits = false -- (decorRoll) a Decor Crate was tapped and its roll has not ended
 local decorPool: unknown = nil -- (decorRoll) the pieces to get as they were at that tap
 local allAt: number? = nil -- (crateOpenAll) os.clock() of an Open all with no summary yet
+local slots: { string } = {} -- (crateHeldFirst) the kinds of the cards last set, left to right
 local showCrate: ((kind: string) -> boolean)? = nil -- CrateWindowController.show, for a card's odds
 
 function CrateShelfController.on(): boolean
@@ -131,16 +135,26 @@ local function cards(): { CrateShelfRules.Card }
 	end
 	local snowEvent = LiveFlags.isOn(CrateRules.SNOW_FLAG)
 		and Workspace:GetAttribute(ChristmasRules.ON_ATTRIBUTE) == true
+	local heldFirst = LiveFlags.isOn(CrateShelfRules.HELD_FLAG)
+	local was = if heldFirst and UI.isOpen(CrateShelfRules.WINDOW) then slots else nil
 	local out = CrateShelfRules.cards({
 		counts = counts,
 		owned = owned,
 		luck = luck,
 		canBuy = canBuy(),
+		keep = was,
 		snowEvent = snowEvent,
 	})
 	local decor = decorCard()
 	if decor then
 		table.insert(out, decor)
+	end
+	if heldFirst then
+		out = CrateShelfRules.slots(out, was)
+		slots = {}
+		for _, card in out do
+			table.insert(slots, card.kind)
+		end
 	end
 	return out
 end
@@ -312,6 +326,12 @@ function CrateShelfController.allOpened(raw: unknown)
 end
 
 function CrateShelfController.Start()
+	-- (crateHeldFirst) the cards take their places for the next open as the window shuts, so that open draws nothing
+	CrateShelf.onShut(function()
+		if LiveFlags.isOn(CrateShelfRules.HELD_FLAG) then
+			refresh()
+		end
+	end)
 	Remotes.event(OpenAllRules.OPENED).OnClientEvent:Connect(CrateShelfController.allOpened)
 	UI.onShelfOpenAll(CrateShelfController.askAll)
 	Remotes.event(DecorCrateRules.OPENED).OnClientEvent:Connect(CrateShelfController.decorOpened)
@@ -369,6 +389,7 @@ function CrateShelfController.Start()
 	for _, flag in
 		{
 			CrateShelfRules.FLAG,
+			CrateShelfRules.HELD_FLAG,
 			CrateRules.TYPES_FLAG,
 			CrateRules.KINDS_FLAG,
 			CrateRules.PICS_FLAG,
