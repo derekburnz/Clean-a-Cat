@@ -12,7 +12,10 @@
 --   ShopMotion.shine(card, base, light)  one soft light band crosses the card every few seconds (the card's
 --                              background turns white and a UIGradient draws `base` with the moving `light` band)
 --   ShopMotion.nudge(face)     a tab's face grows three times and settles (the Codes tab after the stand opens the Shop)
+--   ShopMotion.grow(card, button, rise)  (shopPage, issue 4752) a card grows a little under the mouse or a controller's
+--                              selection on its button, and shrinks while pressed; no card moves under a finger's scroll
 local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
 
 local Comfort = require(script.Parent:WaitForChild("Comfort"))
 
@@ -128,6 +131,84 @@ function ShopMotion.nudge(face: GuiObject)
 		true
 	)
 	TweenService:Create(scaleOn(face), info, { Scale = NUDGE_SCALE }):Play()
+end
+
+local GROW_SECONDS = 0.12
+local PRESS_CARD, PRESS_BUTTON = 0.985, 0.95
+local PRESSES: { [Enum.UserInputType]: boolean } = {
+	[Enum.UserInputType.MouseButton1] = true,
+	[Enum.UserInputType.Touch] = true,
+}
+
+-- `card` and `button` stand on their middles (AnchorPoint 0.5) in places of their own size, so growing moves nothing
+-- else. A `button` that breathes only makes its card grow. `rise` and `pop` are the card's and the button's scale while
+-- picked. With Reduce Motion or on low graphics the sizes change at once.
+function ShopMotion.grow(card: GuiObject, button: GuiObject?, rise: number, pop: number)
+	local press = if button then button:FindFirstChildWhichIsA("GuiButton", true) else nil
+	-- a button that breathes keeps to that: two tweens on one scale stop each other
+	local still = button ~= nil and button:FindFirstChild("ShopMotionScale") ~= nil
+	local over, overButton, picked, down = false, false, false, false
+	local function to(object: GuiObject, scale: number)
+		local held = scaleOn(object)
+		if ShopMotion.on() then
+			local info =
+				TweenInfo.new(GROW_SECONDS, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+			TweenService:Create(held, info, { Scale = scale }):Play()
+		else
+			held.Scale = scale
+		end
+	end
+	local function now()
+		to(card, if down then PRESS_CARD elseif over or picked then rise else 1)
+		if button and not still then
+			to(button, if down then PRESS_BUTTON elseif overButton or picked then pop else 1)
+		end
+	end
+	local function mouse(): boolean
+		return UserInputService:GetLastInputType() ~= Enum.UserInputType.Touch
+	end
+	card.MouseEnter:Connect(function()
+		over = mouse()
+		now()
+	end)
+	card.MouseLeave:Connect(function()
+		over, down = false, false
+		now()
+	end)
+	if press == nil then
+		return
+	end
+	press.MouseEnter:Connect(function()
+		overButton = mouse()
+		now()
+	end)
+	press.MouseLeave:Connect(function()
+		overButton, down = false, false
+		now()
+	end)
+	press.SelectionGained:Connect(function()
+		picked = true
+		now()
+	end)
+	press.SelectionLost:Connect(function()
+		picked, down = false, false
+		now()
+	end)
+	local function isPress(input: InputObject): boolean
+		return PRESSES[input.UserInputType] == true or input.KeyCode == Enum.KeyCode.ButtonA
+	end
+	press.InputBegan:Connect(function(input: InputObject)
+		if isPress(input) then
+			down = true
+			now()
+		end
+	end)
+	press.InputEnded:Connect(function(input: InputObject)
+		if isPress(input) then
+			down = false
+			now()
+		end
+	end)
 end
 
 return ShopMotion

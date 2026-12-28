@@ -1,0 +1,37 @@
+<!doctype html>
+<!-- The Shop as one page (issue 4752, switch shopPage). Open with #phone (844x390) or #pc (1280x720); #phone-all and #pc-all show the whole page. -->
+<meta charset="utf-8"><title>Shop, one page</title>
+<style>
+*{box-sizing:border-box;margin:0}body{background:#bfe3c8;font-family:"Fredoka One",Fredoka,"Baloo 2",sans-serif;color:#fff;font-weight:700}
+.win{background:#fff7fa;border:4px solid #662e37;border-radius:24px;margin:0 auto;overflow:hidden}
+.band{background:linear-gradient(#ff9cc2,#ff7eb0);height:var(--band);display:flex;align-items:center;padding:0 22px;font-size:var(--big);-webkit-text-stroke:6px #662e37;paint-order:stroke fill;border-bottom:4px solid #662e37}
+.page{padding:10px 16px;height:var(--page);overflow:hidden}.all .page{height:auto}
+.head{display:flex;align-items:center;gap:12px;height:var(--head);margin-bottom:var(--gap)}.head:before,.head:after{content:"";flex:1;height:4px;border-radius:2px;background:#f2a9c4}
+.head b{background:#662e37;border-radius:99px;padding:3px 24px;font-size:var(--headt)}
+section{margin-bottom:calc(var(--gap)*1.4)}.row{display:grid;gap:var(--gap)}.two{grid-template-columns:1fr 1fr}.three{grid-template-columns:1fr 1fr 1fr}.wide{grid-template-columns:1fr}
+.card{height:var(--h);border:4px solid #662e37;border-radius:20px;display:flex;align-items:center;gap:10px;padding:8px;background:linear-gradient(var(--a),var(--b));position:relative}
+.card img{height:calc(var(--h) - 24px);width:calc(var(--h) - 24px);object-fit:contain;flex:none;background:radial-gradient(#ffffffaa,#fff0 70%)}
+.t{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:4px}
+.t b{font-size:var(--name);line-height:1.05;-webkit-text-stroke:5px #3b1a20;paint-order:stroke fill}.t i{font-style:normal;font-size:var(--line);-webkit-text-stroke:3px #3b1a20;paint-order:stroke fill}
+.buy{background:linear-gradient(#7be85a,#3dbf3f);border:4px solid #3b1a20;border-radius:14px;height:var(--buy);display:flex;align-items:center;justify-content:center;font-size:var(--price);-webkit-text-stroke:4px #14501c;paint-order:stroke fill}
+.big{--h:var(--hero)}.big .t b{font-size:calc(var(--name)*1.35)}.big .buy{width:32%;flex:none;height:calc(var(--buy)*1.25);font-size:calc(var(--price)*1.25)}
+.gold{outline:5px solid #ffc93c;outline-offset:-9px}.rain{border:0}.rain:before{content:"";position:absolute;inset:-4px;border-radius:24px;padding:7px;background:linear-gradient(90deg,#ff5a5a,#ffb52e,#ffe94d,#5fdc5a,#4db8ff,#ff7ed0);-webkit-mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
+.tag{position:absolute;top:-8px;right:14px;background:#e83a3a;border:3px solid #3b1a20;border-radius:9px;font-size:var(--line);padding:0 8px}
+.items{display:flex;gap:8px}.items img{height:var(--it);width:var(--it);background:#fff6d6;border:3px solid #f2b630;border-radius:12px}
+.rew{display:grid;grid-template-columns:repeat(5,1fr);gap:var(--gap);margin-top:var(--gap)}.rew img{width:100%;height:var(--rw);object-fit:cover;border:3px solid #f2b630;border-radius:12px}
+.code{display:flex;gap:10px}.code div:first-child{flex:1;background:#fff;color:#a77;border:3px solid #662e37;border-radius:14px;padding:0 14px;display:flex;align-items:center;font-size:var(--name)}.code .buy{width:200px}
+.phone{--band:42px;--page:240px;--big:24px;--head:25px;--headt:16px;--gap:9px;--h:96px;--hero:132px;--name:18px;--line:13px;--buy:36px;--price:16px;--it:44px;--rw:64px;width:790px}
+.pc{--band:72px;--page:470px;--big:38px;--head:42px;--headt:26px;--gap:14px;--h:152px;--hero:210px;--name:27px;--line:18px;--buy:54px;--price:24px;--it:70px;--rw:120px;width:1160px}
+</style><body><script>
+const I='../icons/',S=n=>I+'shop/CleanACat_UI_ShopCard_'+n+'.png',P=n=>I+'pass/CleanACat_UI_PassPreview_'+n+'.png',K=(n,s)=>I+'packs/CleanACat_UI_PackPreview_'+n+'_'+s+'.png'
+const c=(img,n,l,p,a,b,k='',extra='')=>`<div class="card ${k}" style="--a:${a};--b:${b}"><img src="${S(img)}">`+(k.includes('big')?`<div class=t><b>${n}</b>${l}</div><div class=buy>${p} Robux</div>`:`<div class=t><b>${n}</b><i>${l}</i><div class=buy>${p} Robux</div></div>`)+extra+'</div>'
+const sec=(t,h)=>`<section><div class=head><b>${t}</b></div>${h}</section>`
+const h=location.hash.slice(1)||'pc',k=h.startsWith('phone')?'phone':'pc'
+document.body.innerHTML=`<div class="win ${k} ${h.endsWith('all')?'all':''}"><div class=band>Shop</div><div class=page>`
++sec('Special offer',`<div class="row wide">${c('StarterPet','Spa Starter Pack','<i>4 things for one price</i><div class=items>'+['Coins2x','ExtraWorker','PetSlot2','StarterPet'].map(x=>`<img src="${S(x)}">`).join('')+'</div>',99,'#ffe98f','#ffb52e','big gold')}</div>`)
++sec('Cat Pass',`<div class="row wide">${c('CatPass1','Cat Pass','<i>A paid reward on every level</i>',299,'#3d5bc4','#1f2f7d','big gold')}</div><div class=rew>${['StargazerHat','LitTree','RainbowCloud','MoonCollar','StarryNight'].map(x=>`<img src="${P(x)}">`).join('')}</div>`)
++sec('More coins',`<div class="row three">${c('Coins2x','2x Coins','+100% coins',99,'#58b7ff','#2476e8')}${c('Coins3x','3x Coins','+200% coins',199,'#ff8a5c','#e8443a')}${c('Coins4x','4x Coins','+300% coins',299,'#ffb347','#f0761a')}</div>`)
++sec('Passes',`<div class="row wide">${c('EveryPass','Every Pass','<i>Every pass, now and later</i><i>Save 672 (60%)</i>',399,'#e8384f','#a81737','big rain')}</div><div class="row two" style="margin-top:var(--gap)">${c('PetSlot2','Second Pet Slot','You and helpers',149,'#ff7eb0','#e23b7a')}${c('ExtraWorker','Extra Worker','A third helper',199,'#58b7ff','#2476e8')}${c('GoldenSponge','Golden Sponge','+200% wash coins',149,'#2cc7c9','#148a9e')}${c('ThankYou','Thank You','A gold heart by your name',25,'#ff9ab8','#e85586')}</div>`)
++sec('Looks',`<div class="row two">${[['Stylish','#ff7eb0','#e23b7a'],['Royal','#e8504f','#b3202f'],['Adventure','#2cc7c9','#148a9e'],['Dreamy','#7cc8ff','#3f86e0']].map(([n,a,b])=>c('Pack'+n,n+' Pack','3 looks',199,a,b)).join('')}</div>`)
++sec('Codes',`<div class=code><div>Type a code</div><div class=buy>Redeem</div></div>`)+'</div></div>'
+</script>
