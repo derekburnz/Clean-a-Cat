@@ -799,7 +799,6 @@ local DIRT_FLAGS = {
 	"clipWater",
 	"toolOnCat",
 	"washTool",
-	"clipSide",
 	"clipStay",
 	"bowDrag",
 }

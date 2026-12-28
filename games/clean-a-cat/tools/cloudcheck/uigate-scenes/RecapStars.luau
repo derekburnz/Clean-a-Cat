@@ -11,7 +11,6 @@ local h = ...
 local ON = {
 	"recapCard",
 	"recapCalm",
-	"recapNextFit",
 	"recapClaim",
 	"claimPic",
 	"recapMiddle",

@@ -94,7 +94,7 @@ return {
 			"RecapBeforeAfterFull",
 			function()
 				h.flag("recapBeforeAfter", true)
-				h.flag("recapNextFit", true)
+				h.flag(true)
 				h.recap(true)
 				holds("Card")
 			end,
@@ -111,7 +111,7 @@ return {
 			"RecapBeforeAfterRows",
 			function()
 				h.flag("recapBeforeAfter", true)
-				h.flag("recapNextFit", true)
+				h.flag(true)
 				rows(2)
 				holds("Card")
 			end,
