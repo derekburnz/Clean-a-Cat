@@ -17,6 +17,7 @@
 --   EquipNowRules.icon(looks)                 the button's picture: the newest look itself
 local CosmeticsViewRules = require(script.Parent:WaitForChild("CosmeticsViewRules"))
 local PassWearRules = require(script.Parent:WaitForChild("PassWearRules"))
+local RoofLookRules = require(script.Parent:WaitForChild("RoofLookRules"))
 
 local EquipNowRules = {}
 
@@ -150,11 +151,16 @@ function EquipNowRules.without(looks: { Look }, gone: { Look }): { Look }
 	return out
 end
 
--- The button's picture in Icons: the newest offered look itself, so the button shows what goes on. nil with none.
+-- The button's picture in Icons: the newest offered look itself, so the button shows what goes on. nil with none. A
+-- roof look offered with the spa look it came with shows that one, the prize on the pop up ("Lit tree", issue 4743).
 function EquipNowRules.icon(looks: { Look }): string?
 	local newest = looks[#looks]
 	if newest == nil then
 		return nil
+	end
+	local roof = RoofLookRules.get(newest.id)
+	if roof ~= nil and #EquipNowRules.among(looks, { roof.base }) > 0 then
+		return CosmeticsViewRules.icon(newest.kind, roof.base)
 	end
 	return CosmeticsViewRules.icon(newest.kind, newest.id)
 end
