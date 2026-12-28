@@ -46,6 +46,13 @@ LEVELS = [
 ]
 
 
+# How far a level is from the other side's, in parts of it
+FAR = [(-0.25, "much lower"), (-0.10, "lower"), (-0.04, "a little lower"), (0.04, "the same"), (0.10, "a little higher"), (0.25, "higher"), (float("inf"), "much higher")]
+# Held side by side, by these kinds of players and by these metrics of LEVELS
+KINDS = [("OperatingSystem", SYSTEMS), ("Platform", ("Phone", "Tablet", "Computer", "Console"))]
+BESIDE = [("frame rate", "ClientFpsP50"), ("slowest tenth", "ClientFpsP10"), ("work a frame", "ClientCpuTimeAvg"), ("memory", "ClientMemoryUsagePercentageP90")]
+
+
 def word_for(value, table):
     return next(word for edge, word in table if value < edge)
 
@@ -72,9 +79,9 @@ def read(api, place, now, days, version, say):
             failed += 1
             say(f"- {label}: could not be read (an answer in a shape this script does not know)")
 
-    def split(metric, granularity="HalfHour", system=None):
+    def split(metric, granularity="HalfHour", system=None, cut="OperatingSystem"):
         """Roblox's series of a metric, one for each place version, of one system's players when it is named."""
-        only = here + ([{"dimension": "OperatingSystem", "values": [system], "operation": "In"}] if system else [])
+        only = here + ([{"dimension": cut, "values": [system], "operation": "In"}] if system else [])
         found = api.ask({"metric": metric, "granularity": granularity, "breakdown": ["PlaceVersion"], "filter": only, **span})
         return [one for one in found if one.get("breakdowns")]  # one with no version named is nobody's (seen 2026-12-28)
 
@@ -152,6 +159,42 @@ def read(api, place, now, days, version, say):
 
         return work
 
+    def beside(cut, kind):
+        """The new version against the older ones in the same half hours only, while both had players of this kind: the time
+        of day and who plays then can not be the reason. Each half hour counts by the smaller side of it."""
+
+        def work():
+            crowd = split("PeakConcurrentPlayers", system=kind, cut=cut)
+            new_on = times(crowd, mine)
+            old_on = {name: times(crowd, name) for name in older}
+            both = {hour for hour in new_on if any(hour in found for found in old_on.values())}
+            new_hours = sum(new_on[hour] for hour in both) / 2
+            old_hours = sum(found.get(hour, 0) for found in old_on.values() for hour in both) / 2
+            if len(both) < 3 or min(new_hours, old_hours) < ENOUGH / 4:
+                return NOT_YET
+            told = []
+            for words, metric in BESIDE:
+                series = split(metric, system=kind, cut=cut)
+                new, old = times(series, mine), {name: times(series, name) for name in older}
+                pairs = []
+                for hour in both & set(new):
+                    held = [(old_on[name].get(hour, 0), old[name][hour]) for name in older if hour in old[name] and old_on[name].get(hour)]
+                    if held:
+                        people = sum(count for count, _ in held)
+                        usual = sum(count * value for count, value in held) / people
+                        pairs.append((new_on[hour] * people / (new_on[hour] + people), new[hour] / usual - 1))
+                if len(pairs) < 3:
+                    told.append(f"{words} {NOT_YET}")
+                    continue
+                weight = sum(one for one, _ in pairs)
+                far = sum(one * value for one, value in pairs) / weight
+                error = sum((one * (value - far)) ** 2 for one, value in pairs) ** 0.5 / weight
+                sure = abs(far) > SURE * error * (len(pairs) / (len(pairs) - 1)) ** 0.5
+                told.append(f"{words} {word_for(far, FAR)}" + ("" if abs(far) < 0.04 else " (surely)" if sure else " (may be chance)"))
+            return f"{', '.join(told)}; {word_for(new_hours, PLAY)} on the new one, {word_for(old_hours, PLAY)} on the old"
+
+        return work
+
     def since_first():
         """The minute of the new version's first players, as Roblox writes it."""
         return min(on_it)
@@ -194,6 +237,10 @@ def read(api, place, now, days, version, say):
     say("### The middle of its half hours, against the versions before it")
     for label, metric, worse, look, bad in LEVELS:
         check(label, level(metric, worse, look, bad))
+    say("### In the same half hours only, the new version against the older ones still running")
+    for cut, kinds in KINDS:
+        for kind in kinds:
+            check(kind, beside(cut, kind))
     say("### Since its first players, every version together")
     check("Server crashes", server_crashes)
     check("Sales", sales)
@@ -259,6 +306,8 @@ def selftest():
     assert "Devices out of memory: ok: none so far" in text, text
     assert "typical: bad: much worse than before, on Android\n" in lines(ClientFpsP50=(31, 58)), lines(ClientFpsP50=(31, 58))
     assert "typical: look: worse than before, but on no system by itself" in lines(ClientFpsP50=(31, 58), worse_on=())
+    assert "- Android: frame rate much lower (surely), slowest tenth the same" in lines(ClientFpsP50=(31, 58)), lines(ClientFpsP50=(31, 58))
+    assert "- iOS: frame rate the same" in lines(ClientFpsP50=(31, 58)), lines(ClientFpsP50=(31, 58))
     assert "typical: ok: better" in lines(ClientFpsP50=(58, 31))
     assert "fullest tenth: look: worse" in lines(ClientMemoryUsagePercentageP90=(0.71, 0.61))
     assert "typical visit: look: worse" in lines(SessionDurationSecondsP50=(300, 449))
@@ -270,7 +319,8 @@ def selftest():
     none = lines(version=126)
     assert "no player seen on it yet" in none and "online now" not in none, none
     assert "no version before it" in lines(version=124)
-    assert lines(fail="HTTP 403", bad=len(RATES + LEVELS) + 2).count("could not be read (HTTP 403)") == len(RATES + LEVELS) + 2
+    refused = len(RATES + LEVELS) + 2 + sum(len(kinds) for _, kinds in KINDS)
+    assert lines(fail="HTTP 403", bad=refused).count("could not be read (HTTP 403)") == refused
     print("push self test passed: only words and place versions, with much, little and no play, better, worse and refused.")
 
 
