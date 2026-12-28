@@ -50,6 +50,11 @@
 -- clean. A cat whose main fur is one of BROWN_FUR wears its mud in two deep browns (PIECE_DEEP) instead; every other
 -- cat keeps the true brown. Needs trueBrown on. The card pictures use the same shades and furs
 -- (assets/clean-a-cat/blender/palette.py DEEP_BROWN and BROWN_FUR): change both together.
+--
+-- (switch dirtWhole, issue 4925) a cat the server puts on a helper's stand reaches the device as an empty model, its
+-- pieces a moment later, so a coat done once met only the first few and the rest of the mud stayed grey. With the
+-- switch on every later piece gets its brown and its film too, and the brown fur choice above is made again from the
+-- fur that is here by then.
 --   GrimeCoat.pieceBrown(color, deep?) -> Color3?       pure: the brown for a mud piece's built shade, else nil
 --   GrimeCoat.brownFur(fur) -> boolean                  pure: whether mud on this main fur is drawn deep
 --   GrimeCoat.mainFur(coat) -> Color3?                  pure: the colour that fills most of a coat's parts
@@ -122,6 +127,7 @@ GrimeCoat.BROWN_FUR = table.freeze({
 	Color3.fromHex("A27A55"),
 	Color3.fromHex("8E4A2C"),
 }) :: { Color3 }
+GrimeCoat.WHOLE_FLAG = "dirtWhole"
 GrimeCoat.BROWN_FILM = Color3.fromHex("7A4C22")
 GrimeCoat.BROWN_FILTHY = Color3.fromHex("55351A")
 GrimeCoat.BROWN_DARK = Color3.fromHex("7A5432") -- on dark fur
@@ -335,16 +341,19 @@ local function skipped(part: BasePart, root: Instance): boolean
 	return false
 end
 
--- The colour that fills most of the coat of `model`, before any film: what the mud has to stand out from.
-local function mainFur(model: Model): Color3?
+-- The colour that fills most of the coat of `model`, before any film: what the mud has to stand out from. `dry` has the
+-- clean colour of the parts the film is already on.
+local function mainFur(model: Model, dry: { [BasePart]: Color3 }?): Color3?
 	local coat: { Fur } = {}
 	for _, item in model:GetDescendants() do
-		if item:IsA("BasePart") and not skipped(item :: BasePart, model) then
-			local size = (item :: BasePart).Size
-			table.insert(
-				coat,
-				{ color = (item :: BasePart).Color, fill = size.X * size.Y * size.Z }
-			)
+		if not item:IsA("BasePart") then
+			continue
+		end
+		local part = item :: BasePart
+		local clean: Color3? = if dry then dry[part] else nil
+		if clean or not skipped(part, model) then
+			local size = part.Size
+			table.insert(coat, { color = clean or part.Color, fill = size.X * size.Y * size.Z })
 		end
 	end
 	return GrimeCoat.mainFur(coat)
@@ -352,8 +361,10 @@ end
 
 -- (trueBrown) every mud piece of `model`, cakes and drips too, from its built shade to its true brown, or to its deep
 -- brown on brown fur (deepBrown). Only a built shade changes, so a second pass does nothing. It runs before the film
--- goes on, so the fur still has its own colour, and the fur is looked at only when there is mud to paint.
-local function paintMud(model: Model)
+-- goes on, so the fur still has its own colour, and the fur is looked at only when there is mud to paint. (dirtWhole)
+-- `built` keeps each part's built shade and `dry` the clean fur, so a cat painted from its first few pieces is painted
+-- right once the rest are here.
+local function paintMud(model: Model, built: { [BasePart]: Color3 }?, dry: { [BasePart]: Color3 }?)
 	local deep: boolean? = if LiveFlags.isOn(GrimeCoat.DEEP_FLAG) then nil else false
 	for _, piece in model:GetDescendants() do
 		if not piece:IsA("Model") or not string.find(piece.Name, "_Mud%d+$") then
@@ -362,15 +373,19 @@ local function paintMud(model: Model)
 		for _, part in piece:GetDescendants() do
 			if part:IsA("BasePart") then
 				local block = part :: BasePart
-				local to = GrimeCoat.pieceBrown(block.Color)
+				local shade: Color3 = (if built then built[block] else nil) or block.Color
+				local to = GrimeCoat.pieceBrown(shade)
 				if to and deep == nil then
-					local fur = mainFur(model)
+					local fur = mainFur(model, dry)
 					deep = fur ~= nil and GrimeCoat.brownFur(fur)
 				end
 				if to and deep then
-					to = GrimeCoat.pieceBrown(block.Color, true)
+					to = GrimeCoat.pieceBrown(shade, true)
 				end
 				if to then
+					if built then
+						built[block] = shade
+					end
 					block.Color = to
 				end
 			end
@@ -613,18 +628,97 @@ local function track(model: Model)
 	redraw(model)
 end
 
+-- (dirtWhole) The dirty cats whose later pieces are watched for, each with its mud's built shades.
+type Arriving = { built: { [BasePart]: Color3 }, watch: { RBXScriptConnection } }
+local arriving: { [Model]: Arriving } = {}
+
+-- More of `model` is here: the new mud gets its brown and the new fur its film. The tub's cat is a copy made whole on
+-- this device and BrushShine owns its coat, so it is left alone.
+local function catchUp(model: Model, whole: Arriving)
+	if tubCleared[model] or washed[model] or BrushShine.coatOf(model) then
+		return
+	end
+	local coat = coats[model]
+	if brownOn() then
+		paintMud(model, whole.built, if coat then coat.dry else nil)
+	end
+	if coat == nil then
+		return
+	end
+	for _, item in model:GetDescendants() do
+		if item:IsA("BasePart") then
+			local part = item :: BasePart
+			local had: Color3? = coat.dry[part]
+			if had == nil and not skipped(part, model) then
+				coat.dry[part] = part.Color
+			end
+		end
+	end
+	coat.level = levelOf(model)
+	coat.share = measure(model, coat.level, coat.dry)
+	redraw(model)
+end
+
+local function watchArrivals(model: Model): Arriving
+	local had: Arriving? = arriving[model]
+	if had then
+		return had
+	end
+	local whole: Arriving = { built = {}, watch = {} }
+	arriving[model] = whole
+	local pending = false
+	table.insert(
+		whole.watch,
+		model.DescendantAdded:Connect(function(item: Instance)
+			if pending or not item:IsA("BasePart") then
+				return
+			end
+			pending = true
+			-- once for all the pieces that came together
+			task.defer(function()
+				pending = false
+				if arriving[model] == whole and model.Parent then
+					catchUp(model, whole)
+				end
+			end)
+		end)
+	)
+	table.insert(
+		whole.watch,
+		model.AncestryChanged:Connect(function()
+			if not model:IsDescendantOf(game) then
+				arriving[model] = nil
+				for _, connection in whole.watch do
+					connection:Disconnect()
+				end
+			end
+		end)
+	)
+	return whole
+end
+
 local function consider(item: Instance)
 	if not item:IsA("Model") or item:GetAttribute(GrimeCoat.DIRTY_ATTRIBUTE) ~= true then
 		return
 	end
 	local model = item :: Model
+	-- listening before the first look below, so no piece falls between the two
+	-- (a model that is gone again by now would never be let go)
+	local whole = if LiveFlags.isOn(GrimeCoat.WHOLE_FLAG) and model:IsDescendantOf(Workspace)
+		then watchArrivals(model)
+		else nil
 	-- deferred: a copy is trimmed and handed to BrushShine in the same frame it is parented
 	task.defer(function()
 		if model.Parent == nil then
 			return
 		end
 		if brownOn() then
-			paintMud(model)
+			local coat = coats[model]
+			paintMud(
+				model,
+				if whole then whole.built else nil,
+				if whole and coat then coat.dry else nil
+			)
 		end
 		if LiveFlags.isOn(GrimeCoat.FLAG) then
 			track(model)
