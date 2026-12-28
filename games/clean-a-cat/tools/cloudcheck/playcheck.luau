@@ -1740,6 +1740,83 @@ function plays.first()
 	atLeast("cats taken at once", plots)
 end
 
+-- daily (issue 4739): every day of the Daily card pays what the card and the leaving screen promised for it, once. Each
+-- day is a save already in the middle of a card, so a card begun on the older list goes on at its day too.
+function plays.daily()
+	local CheckinRules, CheckinViewRules = shared("CheckinRules"), shared("CheckinViewRules")
+	local LeaveSellRules = shared("LeaveSellRules")
+	local best = isOn(CheckinRules.BEST_FLAG)
+	if not (isOn(CheckinRules.FLAG) and best and isOn(CheckinRules.RICH_FLAG)) then
+		fail("the switches of the richer Daily list are off")
+		return
+	end
+	-- written out here on purpose: a change of the list must be made in both places
+	local WANT = {
+		{ crate = "good", crates = 1 },
+		{ pet = "Dragon", rarity = "Epic" },
+		{ crate = "good", crates = 2 },
+		{ crate = "star", crates = 2 },
+		{ crate = "good", crates = 3 },
+		{ crate = "star", crates = 3 },
+		{ pet = "King", rarity = "Legendary", coins = 2000 },
+	}
+	local function expect(ok, what, ...)
+		count("checks")
+		if not ok then
+			fail(what, ...)
+		end
+	end
+	local function held(save)
+		local out = { coins = save.coins, pets = #save.pets, crates = {} }
+		for _, kind in CrateRules.KINDS do
+			out.crates[kind] = save.crates[kind] or 0
+		end
+		return out
+	end
+	for day, want in WANT do
+		saved(500 + day, { checkin = { days = day - 1, lastDay = 1, weeks = 0, lucky = 0 } })
+		local bot = join(`Daily{day}`, 500 + day)
+		task.wait(6) -- CheckinService looks every 5 s
+		local ready, days = bot:attr(CheckinRules.READY_ATTRIBUTE), bot:attr(CheckinRules.DAYS_ATTRIBUTE)
+		expect(ready == day, `day {day}: waits on a card with {day - 1} days taken`, ready, days)
+		local tile = CheckinViewRules.tiles(ready, days or 0, true, 1, best)[day]
+		local hook = LeaveSellRules.reward({ checkin = true, ready = ready, days = days or 0, best = best, windowCats = 0 }, isOn)
+		expect(hook ~= nil and hook.icon == tile.icon, `day {day}: the leaving screen shows the card's picture`)
+		local before = held(bot:save())
+		bot:up("RequestCheckin")
+		task.wait(1)
+		local save = bot:save()
+		local after = held(save)
+		for _, kind in CrateRules.KINDS do
+			local more = if kind == want.crate then want.crates else 0
+			local got = after.crates[kind] - before.crates[kind]
+			expect(got == more, `day {day}: {kind} crates`, got, more)
+		end
+		expect(tile.crate == want.crate, `day {day}: the card shows its crate`, tile.crate)
+		expect(after.coins - before.coins == (want.coins or 0), `day {day}: the coins`, after.coins - before.coins)
+		expect(after.pets - before.pets == (if want.pet then 1 else 0), `day {day}: the pets`, after.pets - before.pets)
+		if want.pet then
+			local pet = save.pets[#save.pets]
+			expect(pet ~= nil and pet.kind == want.pet and pet.star == 1, `day {day}: the pet`, pet and pet.kind)
+			expect(CrateRules.rarityOf(want.pet) == want.rarity, `day {day}: its rarity`)
+			expect(pet ~= nil and pet.slot == CrateRules.PLAYER_SLOT, `day {day}: it walks beside a player with a free slot`)
+			expect(string.find(tile.icon, want.pet, 1, true) ~= nil, `day {day}: the card shows the pet`, tile.icon)
+		end
+		bot:up("RequestCheckin")
+		task.wait(1.5)
+		bot:up("RequestCheckin")
+		task.wait(1)
+		local again = held(bot:save())
+		expect(again.coins == after.coins and again.pets == after.pets, `day {day}: a second claim pays nothing`)
+		for _, kind in CrateRules.KINDS do
+			expect(again.crates[kind] == after.crates[kind], `day {day}: a second claim gives no {kind} crate`)
+		end
+		bot:leave()
+		task.wait(2)
+	end
+	atLeast("checks", 7 * 15)
+end
+
 -- supporters (issue 4712, switch supporterAmounts): the Top Supporters board while people play. A purchase must move the
 -- board for everyone in the server at once, with each row's total and user id, count once when Roblox sends its receipt
 -- twice, and reach the store for the other servers; a player's own total goes to them alone; and nothing of a player

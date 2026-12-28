@@ -40,4 +40,28 @@ Both use the stores that exist (SupplyService, the saved Finish now credits). No
 - A save with every bow owned gets the same list as any other.
 - The week count changes only day 7's coins.
 
+## The richer list (issue 4739, switch `dailyRich`)
+
+Derek, 2026-12-27: "promise a really good reward for day 2 and update loot table no need to be stingy".
+
+It takes the place of the table above, and of `checkinNoSkip` (issue 3288), while the switch is on. `CheckinRules.RICH_REWARDS`.
+
+| Day | Before (`checkinNoSkip`) | Now | Worth | Why |
+|---|---|---|---|---|
+| 1 | Royal Crate | Royal Crate | 3.2 | The free first gift. A pet on the first day |
+| 2 | 10 supplies | **a sure Epic pet, Dragon** | 4.7 | What the leaving screen promises a new player. The pet's own picture, so a child wants it without reading |
+| 3 | 3 Bombs | 2 Royal Crates | 6.5 | Two pets, no Commons |
+| 4 | 2 Bubble Crates | 2 Star Crates | 7.0 | Two pets, each Rare or better |
+| 5 | Lucky Hour | 3 Royal Crates | 9.7 | Three pets: a fuse comes sooner |
+| 6 | 2 Royal Crates | 3 Star Crates | 10.5 | Three pets, each Rare or better |
+| 7 | Star Crate and 1,000 coins | **a sure Legendary pet, King,** and 2,000 coins | 14.0 and the coins | The prize to come back for all week. The coins still grow with the week count (up to 5,000) |
+
+- **Worth:** a pet counts how many times rarer than a Common its rarity is in the Bubble Crate (Common 1, Uncommon 1.5, Rare 2.3, Epic 4.7, Legendary 14); a crate is the average of its chance list. No day is worth less than the day before it. The spec sums it from the live chance lists, so a changed crate that breaks the order fails.
+- **Why a named pet and not a crate on day 2:** a Royal Crate is day 1's picture already, and "Epic or better" from a crate is a chance to explain. A pet is one picture, one promise, no odds.
+- **Again next week:** the same two pets come again. Three of one pet fuse into a star higher, so a repeat is never wasted.
+- **Free crates keep their chances** on the card's badge. Nothing here is sold.
+- **Pets off:** day 2 pays 1,000 coins and day 7 pays 3,000 more.
+- **Gone from this card:** supplies, Bombs and Lucky Hour. Play gifts, the Market and the group gift still give them.
+- **Saves:** no new field. A card in the middle goes on at its day, and a day already taken is not paid again.
+
 Template: no.
