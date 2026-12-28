@@ -2154,6 +2154,19 @@ function plays.daily()
 		local waits = promised("before the claim")
 		expect(waits ~= nil and waits.heading ~= "TOMORROW", `day {day}: it does not say tomorrow while today's waits`)
 		local before = held(bot:save())
+		-- (dailyCards, issue 4749) the card's time left ends the second the server's own day count turns
+		if isOn(CheckinRules.CARDS_FLAG) then
+			local SaveSchema = shared("SaveSchema")
+			local at, now, save = bot:attr(CheckinRules.NEXT_ATTRIBUTE), os.time(), bot:save()
+			expect(
+				type(at) == "number"
+					and SaveSchema.day(save, at - 1) == SaveSchema.day(save, now)
+					and SaveSchema.day(save, at) == SaveSchema.day(save, now) + 1,
+				`day {day}: the next gift's time`,
+				at,
+				now
+			)
+		end
 		bot:up("RequestCheckin")
 		task.wait(1)
 		local save = bot:save()
