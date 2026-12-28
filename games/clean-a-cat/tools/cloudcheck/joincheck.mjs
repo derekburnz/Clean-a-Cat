@@ -126,7 +126,7 @@ for (const k of known) {
 }
 if (fails.length > 0 || checks === 0) {
   for (const f of fails) console.error(`FAIL ${f}`);
-  console.error(`Join check: ${fails.length} failed of ${checks} looks (${seconds} s). A window may open from a tap or a ring the player walked into, never by itself: open it from the button, or put a gentle mark on the thing instead. A "sale" or "season" line: a screen went stale when that date passed in an open game.`);
+  console.error(`Join check: ${fails.length} failed of ${checks} looks (${seconds} s). A window may open from a tap or a ring the player walked into, never by itself: open it from the button, or put a gentle mark on the thing instead. A "sale" or "season" line: a screen went stale when that date passed in an open game. A "starter" line: one tap on the Starter Pack's pile did not ask the server for exactly one buy prompt.`);
   process.exit(1);
 }
 console.log(`Join check passed: ${ran} of ${of} controllers started, ${checks} looks over four minutes, no window opened by itself, no screen stale after the sale or the season ended (${seconds} s)`);
