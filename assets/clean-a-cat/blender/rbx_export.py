@@ -244,7 +244,7 @@ def prim_parts(name, kind, M4, swatch, extra):
 # has not loaded or approved it.
 TEXTURES = {}
 LOOKS = {}  # object name -> ([r, g, b] in 0..1, Material): a look from outside the palette (style_icons' samples)
-SWATCH_LOOKS = {}  # asset -> {swatch: (hex, Material)}: how the game draws a swatch of this asset (palette.LIT_GOLD, #4803)
+SWATCH_LOOKS = dict(palette.SPA_GOLD)  # asset -> {swatch: (hex, Material)}: how the game draws a swatch of this asset (palette.LIT_GOLD, #4803)
 SWATCH_MATERIALS = {}  # asset -> {swatch: Material}: a statue cast in bronze or carved in jade (luckycat.py, F88)
 
 
