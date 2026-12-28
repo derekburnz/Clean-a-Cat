@@ -1538,9 +1538,10 @@ local function update()
 end
 
 -- (switch firstPointer, issue 1583) For the first-time pointer (FirstTaskController): where the cat to take is, while
--- one waits and the player is not already walking up to it; nil otherwise.
-function CarryController.takePoint(): Vector3?
-	if walking or where() ~= CarryRules.DOOR or not questWantsCat() then
+-- one waits and the player is not already walking up to it; nil otherwise. `anyQuest` (secondTake): also when the
+-- quest is not done with a cat; the caller has its own answer to that.
+function CarryController.takePoint(anyQuest: boolean?): Vector3?
+	if walking or where() ~= CarryRules.DOOR or not (anyQuest or questWantsCat()) then
 		return nil
 	end
 	local spot, cat = takeSpot()
