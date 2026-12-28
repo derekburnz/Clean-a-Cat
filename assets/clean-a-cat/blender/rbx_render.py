@@ -21,6 +21,8 @@ import os
 
 import numpy as np
 
+import palette
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 RBX = os.path.join(HERE, "..", "rbx")
 
@@ -73,6 +75,9 @@ def parts(node, path="", out=None):
                 mscale = np.array(s.get("Vector3", s) if isinstance(s, dict) else s, dtype=float)
         col = p.get("Color", [0.6, 0.6, 0.6])
         col = col.get("Color3", col) if isinstance(col, dict) else col
+        if p.get("Material") == "Neon":                  # a lit gold is a deep colour that the game shows bright
+            col = next((palette.hex_to_rgb(shown) for deep, shown in palette.LIT_SHOWN.items()
+                        if max(abs(a - b) for a, b in zip(col, palette.hex_to_rgb(deep))) < 0.003), col)
         out.append(dict(
             path=path, name=name, m=_m(p["CFrame"]), size=np.array(p["Size"], dtype=float) * mscale,
             color=tuple(col), alpha=1.0 - _num(p.get("Transparency"), 0.0), shape=shape,
