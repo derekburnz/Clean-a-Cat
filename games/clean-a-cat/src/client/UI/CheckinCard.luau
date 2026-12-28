@@ -694,7 +694,7 @@ local function drawHead(p: Parts, high: number, title: number)
 		local note = words("Note", made, 19)
 		note.AnchorPoint = Vector2.new(1, 0.5)
 		note.Position = UDim2.fromScale(1, 0.5)
-		note.Size = UDim2.new(0.6, 0, 1, 0)
+		note.Size = UDim2.fromScale(0.6, 1)
 		note.FontFace = Kit.BODY_FACE
 		note.TextColor3 = Kit.INK_SOFT
 		note.TextXAlignment = Enum.TextXAlignment.Right
