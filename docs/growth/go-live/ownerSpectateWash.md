@@ -1,0 +1,1 @@
+- `ownerSpectateWash` (issue 4754): the owner's screen goes into the wash of the player he spectates. Needs `ownerSpectate` on. Owner only; the watched player sees no change and their device sends about 2 KB a second while watched, nothing otherwise. No save, price or upload. May go on with the live push that carries it, after the look on dev with two players.

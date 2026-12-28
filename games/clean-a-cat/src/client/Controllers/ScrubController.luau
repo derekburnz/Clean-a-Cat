@@ -6030,6 +6030,40 @@ function ScrubController.stage(): string?
 	return if v then hudStage(v) else nil
 end
 
+-- (switch ownerSpectateWash, issue 4754) The wash as Spa/WashShare sends it to the game's owner: the cat's model, the
+-- step and the step list as the HUD names them, the bar, and the tool in the hand (nil while it waits on the table).
+-- Nil with no cat, or while the player has stepped out. It only reads.
+function ScrubController.watched(): {
+	model: Model,
+	away: boolean,
+	stage: string,
+	plan: { string },
+	bar: string?,
+	fill: number,
+	tool: string?,
+}?
+	local v = visit
+	local cat = if v then v.cat else nil
+	if v == nil or cat == nil or v.steppedOut or v.stage == "waiting" then
+		return nil
+	end
+	local tool: string? = nil
+	if v.step == "dry" then
+		tool = require(Shared:WaitForChild("DryStepRules")).TOOL
+	elseif ScrubController.picking(v) == nil and hudStage(v) ~= "fluffed" then
+		tool = ToolOnCat.modelFor(v.stage, LaterStepRules.toolStep(v.step, v.rinsing), ownsUpgrade)
+	end
+	return {
+		model = cat.model,
+		away = v.away,
+		stage = hudStage(v),
+		plan = v.plan,
+		bar = meterStep,
+		fill = if meterStep then meterFill else 0,
+		tool = tool,
+	}
+end
+
 -- True from the photo until the cat leaves and the recap card (or the next cat's request) comes: the stage already
 -- says "done", but the cat is still in the tub and the card is on its way, so no help bubble should show yet.
 function ScrubController.leaving(): boolean
