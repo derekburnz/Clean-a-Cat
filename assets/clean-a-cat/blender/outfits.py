@@ -33,6 +33,14 @@ A Face piece's pivot is the face's middle at eye height (the eyes' front is FACE
 pivot is the middle of the back's top, front -Y, and it ends before the rump (pets.BACK_END) where the star-up
 stars stand. A Back piece takes the place of the pet's own back piece (`_Prop2`), as a Head outfit takes `_Prop`.
 
+Cat Pass season 2, "Starry Nights" (#4803, catpass.md): six new pieces, attribute `Season` 2, won on the pass only:
+  CleanACat_Outfit_RainbowCloud   Back, paid level 1: a big rainbow over the pet's back, each end in a white cloud
+  CleanACat_Outfit_StarShades     Face, paid level 8: gold star sunglasses with violet star lenses
+  CleanACat_Outfit_StargazerHat   Head, paid level 20: a tall bent night blue hat, gold band, moon and stars
+  CleanACat_Outfit_MoonCollar     Neck, free level 6: a lilac collar with a gold crescent moon under the chin
+  CleanACat_Outfit_NightCap       Head, free level 18: a striped sky sleeping cap flopping to one side, a star on its tip
+  CleanACat_Outfit_ShootingStar   Head, free level 29: a big gold star with a three colour tail across the head
+
   Attachment `OutfitSlot`    the pivot: where the game puts the outfit. A Head outfit's pivot sits on the crown,
                              like a bow's `BowSlot`, with its front toward -Y (the model's front, -Z in Roblox).
                              A Neck outfit's pivot is the middle of the neck, the band closing round it.
@@ -469,6 +477,126 @@ def cozy_cape(b):
     for sx in (1, -1):
         b.sphere((sx * 0.3, BACK_FRONT - 0.035, top + 0.05), 0.045, GOLD, segments=8, rings=5)
 
+
+# -- Cat Pass season 2, "Starry Nights" (#4803): three free and three paid pieces -----------------------------------
+NIGHT, CLOUD = "galaxy_blue", "offwhite"
+RAINBOW = ("neon_pink", "fur_apricot", "pastel_butter", "spa_mint", "spa_sky")      # outside in
+
+
+def _crescent(b, c, r, wide, depth, sw, turn=0.0, segments=9, rot=None):
+    """A crescent moon in the XZ plane round c, its horns open toward `turn` degrees (0: +X), `wide` at its belly
+    and thin at both horns. Each piece a hair deeper than the last, so no two share a face. `rot` turns it whole."""
+    R0 = rot or Matrix.Identity(3)
+    a0, a1 = math.radians(turn + 48), math.radians(turn + 312)
+    step = (a1 - a0) / segments
+    for k in range(segments):
+        t = a0 + step * (k + 0.5)
+        w = wide * (0.22 + 0.78 * math.sin(math.pi * (k + 0.5) / segments))
+        mid = r - w / 2                                              # a round outer edge, the belly growing inward
+        at = Vector(c) + R0 @ Vector((mid * math.cos(t), 0.0, mid * math.sin(t)))
+        b.box(tuple(at), (w, depth + 0.004 * (k % 3), step * r * 1.12), sw, rot=R0 @ _ry(-math.degrees(t)), bevel=False)
+
+
+def rainbow_cloud(b):
+    """A big rainbow standing across the pet's back, behind its head: five bands, each end in a puffy white cloud,
+    the clouds joined over the back by a low bank that sits in the fur. Seen from the front it frames the head, from
+    behind it is a whole rainbow."""
+    y, foot, n, t = 0.03, 0.1, 10, 0.085
+    for i, sw in enumerate(RAINBOW):
+        r = 1.0 - i * (t - 0.004)
+        for k in range(n):
+            a = math.pi * (k + 0.5) / n
+            mid = r - t / 2
+            b.box((mid * math.cos(a), y, foot + mid * math.sin(a)),
+                  (t, 0.13 + 0.012 * i + 0.004 * (k % 2), math.pi / n * r * 1.04), sw, rot=_ry(-math.degrees(a)), bevel=False)
+    b.box((0, y, 0.028), (1.2, 0.15, 0.126), CLOUD)                                    # the bank over the back
+    b.sphere((0, y, 0.06), 0.16, CLOUD, segments=8, rings=5, scale=(1.5, 1.0, 0.7))
+    for sx in (1, -1):                                                              # a cloud at each end
+        for dx, dz, r in ((0.8, 0.1, 0.25), (0.56, 0.05, 0.19), (1.04, 0.04, 0.18), (0.9, 0.24, 0.16)):
+            b.sphere((sx * dx, y - 0.004 * (sx > 0), dz), r, CLOUD, segments=8, rings=5, scale=(1.0, 0.86, 0.9))
+
+
+def star_shades(b):
+    """Gold star sunglasses: a big gold star round each eye, a violet star lens a step in front of it and a white
+    glint, a bridge and two arms. A round gold plate behind each star covers the eye in the star's notches."""
+    for sx in (1, -1):
+        at = sx * EYE_X
+        b.cyl((at, FRAME_Y + 0.004, 0.0), 0.2, 0.034, GOLD, segments=14, rot=FACE_UP, bevel=False)
+        b.star((at, FRAME_Y - 0.012 - 0.003 * (sx > 0), 0.0), 0.31, 0.175, 0.045, GOLD, rot=FACE_UP)
+        b.star((at, FRAME_Y - 0.047, 0.0), 0.215, 0.12, 0.034, "aurora_violet", rot=FACE_UP)
+        b.sphere((at - 0.055, FRAME_Y - 0.068, 0.065), 0.03, "offwhite", segments=6, rings=4, scale=(1, 0.5, 1))
+    b.box((0, FRAME_Y, 0.05), (0.14, 0.036, 0.05), GOLD)
+    _temples(b, GOLD, EYE_X + 0.2)
+
+
+def stargazer_hat(b):
+    """A stargazer's hat: a wide night blue brim, a tall crown in three steps bending back to one side, a gold band,
+    a crescent moon on the front, stars round it and a gold star on the tip."""
+    b.cyl((0, 0, 0.035), 0.56, 0.07, NIGHT, segments=16)                                # the brim
+    b.ring((0, 0, 0.115), 0.375, 0.06, 0.11, GOLD, segments=14, bevel=False)            # the band
+    b.cyl((0, 0, 0.26), 0.365, 0.44, NIGHT, segments=14, radius2=0.25)
+    lean = _ry(-16) @ Matrix.Rotation(math.radians(-12), 3, "X")
+    low = Vector((0, 0, 0.45))
+    b.cyl(tuple(low + lean @ Vector((0, 0, 0.13))), 0.25, 0.32, NIGHT, segments=12, radius2=0.14, rot=lean)
+    more = _ry(-44) @ Matrix.Rotation(math.radians(-16), 3, "X")
+    top = low + lean @ Vector((0, 0, 0.27))
+    b.cyl(tuple(top + more @ Vector((0, 0, 0.1))), 0.145, 0.26, NIGHT, segments=10, radius2=0.05, rot=more)
+    b.star(tuple(top + more @ Vector((0, 0, 0.27))), 0.13, 0.06, 0.055, GOLD, rot=_ry(-14) @ Matrix.Rotation(math.pi / 2, 3, "X"))
+    slope = Matrix.Rotation(math.radians(-15), 3, "X")                                   # the crown's own slope
+    _crescent(b, (0.02, -0.325, 0.3), 0.13, 0.085, 0.05, GOLD_LIGHT, turn=20, segments=7, rot=slope)
+    for deg, z, r, size in ((-34, 0.25, 0.325, 0.07), (-150, 0.31, 0.31, 0.085), (0, 0.33, 0.3, 0.085),
+                            (90, 0.28, 0.32, 0.1), (45, 0.2, 0.335, 0.065), (140, 0.2, 0.335, 0.065)):
+        a = math.radians(deg)
+        b.star((r * math.cos(a), r * math.sin(a), z), size, size * 0.46, 0.05, GOLD_LIGHT,
+               rot=_rz(deg + 90) @ Matrix.Rotation(math.radians(75), 3, "X"))
+
+
+MOON_H = 0.16
+
+
+def moon_collar(b):
+    """A lilac collar with a gold crescent moon under the chin, resting on a small white cloud. No star in the moon's
+    arms, here or anywhere in season 2: a crescent holding a star is a flag's and a faith's sign, not a night sky."""
+    _collar(b, "velvet_lilac", h=MOON_H)
+    c = Vector((0, -0.075, -NECK_R - 0.17))
+    b.box((0, -0.07, -NECK_R + 0.0), (0.06, 0.06, 0.12), GOLD, bevel=False)                # the loop
+    _crescent(b, tuple(c), 0.19, 0.12, 0.075, GOLD, turn=35)
+    for k, (dx, dz, r) in enumerate(((-0.1, -0.15, 0.075), (0.02, -0.14, 0.095), (0.13, -0.155, 0.07))):  # its cloud
+        b.sphere(tuple(c + Vector((dx, -0.02 - 0.004 * k, dz))), r, CLOUD, segments=8, rings=5, scale=(1.1, 0.8, 0.85))
+
+
+def night_cap(b):
+    """A sleeping cap: a cream roll round the brow, a soft sky crown with a cream stripe, the long end flopping over
+    one side in stripes and a gold star on its tip. Round pieces of one width each, so the end reads as soft cloth."""
+    b.ring((0, 0, 0.075), 0.41, 0.12, 0.15, "spa_cream", segments=12, bevel=False)
+    b.sphere((0, 0, 0.2), 0.375, "spa_sky", segments=12, rings=8, scale=(1.0, 1.0, 0.65))
+    at = Vector((0.08, 0, 0.36))
+    for k, (deg, ln, r) in enumerate(((68, 0.19, 0.185), (96, 0.17, 0.165), (124, 0.17, 0.14), (152, 0.16, 0.115),
+                                      (170, 0.13, 0.09))):
+        R = _ry(deg)
+        sw = ("spa_cream", "spa_sky")[k % 2]
+        b.cyl(tuple(at + R @ Vector((0, 0, ln / 2))), r, ln + 0.05, sw, segments=10, rot=R, bevel=False)
+        at = at + R @ Vector((0, 0, ln))
+    b.star(tuple(at + Vector((0.01, -0.01, -0.1))), 0.17, 0.08, 0.07, GOLD, rot=_ry(12) @ Matrix.Rotation(math.pi / 2, 3, "X"))
+
+
+def shooting_star(b):
+    """A shooting star across the head: a big gold star low on one side, its three colour tail streaming up over the
+    other, both riding a low bank of cloud between the ears that holds them."""
+    c = Vector((-0.17, -0.1, 0.31))
+    lean = _ry(-15)
+    for k, (sw, off, ln) in enumerate((("neon_pink", 0.12, 0.72), ("pastel_butter", 0.0, 0.92), ("spa_sky", -0.12, 0.72))):
+        for j, (at, part, w) in enumerate(((0.0, 0.66, 0.128), (0.6, 0.4, 0.082))):         # thinner to its end
+            mid = c + lean @ Vector((ln * (at + part / 2), 0.012 * k, off * (1 - 0.38 * at)))
+            b.box(tuple(mid), (ln * part, 0.12 + 0.012 * k - 0.02 * j, w), sw, rot=lean, bevel=False)
+    stand = lean @ Matrix.Rotation(math.pi / 2, 3, "X")
+    b.star(tuple(c), 0.32, 0.15, 0.17, GOLD, rot=stand)
+    b.star(tuple(c + Vector((0, -0.09, 0))), 0.18, 0.085, 0.04, GOLD_LIGHT, rot=stand)
+    b.box((0.0, -0.03, 0.036), (0.3, 0.18, 0.12), CLOUD, rot=_rz(14), bevel=False)                          # the cloud's flat foot
+    for x, r in ((-0.12, 0.135), (0.02, 0.17), (0.14, 0.13)):
+        b.sphere((x, -0.02, 0.1), r, CLOUD, segments=8, rings=5, scale=(1.0, 1.1, 0.95))
+
+
 # name: (how it is drawn, Head, Neck, Face or Back, paid track, the event it is bought in)
 OUTFITS = {
     "BowTie": (bow_tie, "Neck", False, None),
@@ -494,7 +622,15 @@ OUTFITS = {
     "CozyCape": (cozy_cape, "Back", False, "Christmas"),
     "Bandana": (bandana, "Chest", False, None),
     "BellCollar": (bell_collar, "Chest", False, None),
+    "RainbowCloud": (rainbow_cloud, "Back", True, None),
+    "StarShades": (star_shades, "Face", True, None),
+    "StargazerHat": (stargazer_hat, "Head", True, None),
+    "MoonCollar": (moon_collar, "Neck", False, None),
+    "NightCap": (night_cap, "Head", False, None),
+    "ShootingStar": (shooting_star, "Head", False, None),
 }
+# the Cat Pass season an outfit is won in, an attribute `Season` on the model (season 1's were made before it)
+SEASONS = {n: 2 for n in ("RainbowCloud", "StarShades", "StargazerHat", "MoonCollar", "NightCap", "ShootingStar")}
 # the looks packs (#2361): outfit -> the pack (a game pass key) it comes in, an attribute `Pack` on the model
 PACKS = {"CoolCap": "StylishPack", "GoldChain": "StylishPack", "Tiara": "RoyalPack", "PearlCollar": "RoyalPack",
          "ExplorerPack": "AdventurePack", "Bandana": "AdventurePack", "RoundSpecs": "AdventurePack",
@@ -532,6 +668,8 @@ def outfit_rbx_extras(name):
             attributes["Event"] = event
         if name in PACKS:                              # sold in a looks pack (#2361)
             attributes["Pack"] = PACKS[name]
+        if name in SEASONS:                            # won in a later Cat Pass season (#4803)
+            attributes["Season"] = SEASONS[name]
         return {"attachments": [(PREFIX + name, "OutfitSlot", Matrix.Identity(4))], "attributes": attributes}
     return make
 

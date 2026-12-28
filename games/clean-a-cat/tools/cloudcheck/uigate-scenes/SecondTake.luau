@@ -6,10 +6,13 @@
 --                    the cat behind the player
 --   SecondTakeCat    the shampoo is ready, so the quest wants a cat: the arrow and its words, big; taking the cat tells
 --                    the server once, and the arrow is gone for good
+--   SecondTakeClock  (issue 4806, switch takeUnderClock) the cat stands right under the event clock, as from the tub on
+--                    a phone: the arrow still comes, whole and clear of the clock
 local h = ...
 
 local CLIENT = "StarterPlayer.StarterPlayerScripts.Client."
 local SHARED = "ReplicatedStorage.Shared."
+local DayRules = h.UIShim.require(SHARED .. "DayRules")
 local FirstTakeRules = h.UIShim.require(SHARED .. "FirstTakeRules")
 local GuideRules = h.UIShim.require(SHARED .. "GuideRules")
 local LiveFlags = h.UIShim.require(SHARED .. "LiveFlags")
@@ -37,6 +40,9 @@ local ON = {
 	"firstTakeBig",
 	Rules.FLAG,
 }
+
+local DAY = { "dayEvents", "dayTheme", "dayLower", "eventIcons", "eventTimeLeft" }
+local TOUCH = 20 -- px the arrow's own spot runs into the clock (the Studio look on issue 4725)
 
 local cat = nil
 local feet = nil
@@ -131,6 +137,13 @@ local function finish()
 	player:SetAttribute(SupplyRules.READY_ATTRIBUTE, nil)
 	player:SetAttribute(PlayGiftRules.START_ATTRIBUTE, nil)
 	h.flag(Rules.FLAG, false)
+	h.flag(FirstTakeRules.UNDER_FLAG, false)
+	for _, name in DAY do
+		h.flag(name, false)
+	end
+	for _, name in { DayRules.ATTRIBUTE, DayRules.ENDS_ATTRIBUTE } do
+		game:GetService("ReplicatedStorage"):SetAttribute(name, nil)
+	end
 	h.UIShim.advance(0.2)
 	if feet then
 		player.Character = feet.was
@@ -194,6 +207,46 @@ return {
 				expectArrow(false, "at the third cat")
 				player:SetAttribute("MetSteps", "takeCat,tubCat") -- up again for the picture
 				h.UIShim.advance(0.6)
+			end,
+		},
+		{
+			"SecondTakeClock",
+			function()
+				start("shampoo1")
+				local storage = game:GetService("ReplicatedStorage")
+				for _, name in DAY do
+					h.flag(name, true)
+				end
+				h.flag(FirstTakeRules.UNDER_FLAG, true)
+				storage:SetAttribute(DayRules.ATTRIBUTE, "BigTips")
+				storage:SetAttribute(DayRules.ENDS_ATTRIBUTE, workspace:GetServerTimeNow() + 360)
+				player:SetAttribute(SupplyRules.ATTRIBUTE, `{SupplyRules.SHAMPOO}:3`)
+				player:SetAttribute(SupplyRules.READY_ATTRIBUTE, SupplyRules.SHAMPOO)
+				h.UIShim.advance(9) -- the event's own "started!" banner goes first
+				local clock = player.PlayerGui:FindFirstChild("DayLine", true)
+				if clock == nil or not clock.Visible then
+					error("SecondTake: no event clock at the top middle", 0)
+				end
+				local _, arrow = part("CleanACat_FirstTake", "Arrow")
+				local foot = clock.AbsolutePosition.Y + clock.AbsoluteSize.Y
+				local size = arrow.AbsoluteSize.X
+				local tall = size * (1 + FirstTakeRules.BOUNCE)
+				local want = foot + tall + FirstTakeRules.GAP - TOUCH
+				-- the cat goes up until the arrow's own spot runs TOUCH px into the clock
+				local inset = game:GetService("GuiService"):GetGuiInset().Y
+				local cam = workspace.CurrentCamera
+				for high = -10, 12, 0.05 do
+					cat = Vector3.new(0, high, -16)
+					local tip = cam:WorldToViewportPoint(cat + Vector3.new(0, FirstTakeRules.UP, 0))
+					if tip.Y - inset <= want then
+						break
+					end
+				end
+				expectArrow(true, "at a cat under the event clock")
+				_, arrow = part("CleanACat_FirstTake", "Arrow")
+				if arrow.AbsolutePosition.Y < foot then
+					error("SecondTake: the arrow lies on the event clock", 0)
+				end
 			end,
 		},
 	},
