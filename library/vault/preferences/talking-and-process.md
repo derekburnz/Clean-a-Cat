@@ -22,7 +22,7 @@ Lasting reasons are in [owner.md](../../_shared/owner.md); this page lists each 
 - Every piece of work starts as an issue, research included, filed before work starts. (2026-12-08) Each thing he reports gets its own issue. (said again 2026-12-22, 2026-12-23)
 - Never stop with planned work left; never wait for Derek, go with your recommendation. (2026-12-05, 2026-12-08; six more times 2026-12-22 to 2026-12-24) Post picks as done. See [threads-stop-early](../recurring/threads-stop-early.md).
 - Never let the queue go idle while issues are open; work issues in parallel; only two threads on the same feature files is a problem, a shared test file is not. (2026-12-09)
-- **No done thread sits idle.** A thread stays with its PR until it merges, then resolves itself; the coordinator sweeps. Issues close as work merges. (2026-12-08; 2026-12-23, issue 4244)
+- **No thread sits idle or blocked.** Done: resolved. Not done: it keeps working. Blocked: the coordinator answers with its own pick. (2026-12-08; 2026-12-23, issue 4244; 2026-12-27, issue 4839)
 - Threads run on Fable 5.2 or Opus 5.6, either one; Opus only while Fable is at its cap. (2026-12-25; the no Fable call of 2026-12-24 was only for the cap)
 - **Goodnight:** all work goes on and nobody waits for him. Routine: `library/coordinator/ CONTEXT.md` section 8. (2026-12-24)
 - Save "do later" information in files, never as idle threads or open reminder issues. (2026-12-09)

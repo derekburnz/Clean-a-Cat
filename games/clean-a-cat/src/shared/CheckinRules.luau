@@ -170,6 +170,16 @@ CheckinRules.RICH_REWARDS = table.freeze({
 	} :: Reward),
 }) :: { Reward }
 
+-- (switch dailyCards, issue 4749) Player attribute: the server time (Unix seconds) the player's next calendar day begins,
+-- when the next gift can be claimed. Set by CheckinService only while the switch is on; the card's time left reads it.
+CheckinRules.CARDS_FLAG = "dailyCards"
+CheckinRules.NEXT_ATTRIBUTE = "CheckinNextAt"
+
+-- When the day after day number `today` (SaveSchema.day) begins, for a save in time zone `tz` (hours; UTC when nil).
+function CheckinRules.nextAt(today: number, tz: number?): number
+	return (today + 1) * 86400 - (tz or 0) * 3600
+end
+
 -- Whether the card works as checkinPlus does (the week count, Lucky Hour): with checkinPlus or checkinBest on.
 function CheckinRules.plusOn(isOn: (flag: string) -> boolean): boolean
 	return isOn(CheckinRules.PLUS_FLAG) or isOn(CheckinRules.BEST_FLAG)
