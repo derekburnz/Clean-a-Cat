@@ -71,6 +71,29 @@ return function()
 			bad.bowTier = "Diamond"
 			expect(RecapRules.clean(bad)).to.equal(nil)
 		end)
+
+		it(
+			"shows the perfume's circles before the tip and counts them in the total (issue 4730)",
+			function()
+				local cat = CatRules.ROSTER.Epic[1]
+				local pay = CatRules.pay(cat)
+				local recap = RecapRules.make(cat, pay, 0, 10, false, { beat = 9, beatHits = 4 })
+				local rows = RecapRules.rows(recap)
+				expect(rows[2].key).to.equal("beat")
+				expect(rows[2].say).to.equal("Perfume beat 4/5")
+				expect(rows[2].value).to.equal(9)
+				expect(rows[3].key).to.equal("tip")
+				expect(RecapRules.total(recap)).to.equal(pay.coins + pay.tip + 9)
+				local cleaned = RecapRules.clean(recap) :: RecapRules.Recap
+				expect(cleaned.beat).to.equal(9)
+				expect(cleaned.beatHits).to.equal(4)
+				local bad = table.clone(recap) :: any
+				bad.beatHits = 9
+				expect(RecapRules.clean(bad)).to.equal(nil)
+				-- none hit: no line, and a server without the perfume game sends none
+				expect(#RecapRules.rows(RecapRules.make(cat, pay, 0, 10, false))).to.equal(2)
+			end
+		)
 	end)
 
 	describe("RecapRules.clean", function()

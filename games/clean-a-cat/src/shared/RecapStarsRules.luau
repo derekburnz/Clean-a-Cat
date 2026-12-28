@@ -33,6 +33,7 @@ RecapStarsRules.OWN = table.freeze({
 	wash = true,
 	speed = true, -- what the stars paid
 	tip = true,
+	beat = true, -- (perfumeBeat) what the perfume's circles paid: the player sees their hits
 	pass = true, -- bought
 	lucky = true, -- 2x coins
 	opening = true, -- a gift given once
