@@ -146,6 +146,12 @@ function FeedbackRules.noteMax(isOn: (string) -> boolean): number
 	return if isOn(FeedbackRules.TEXT_FLAG) then FeedbackRules.TEXT_MAX else FeedbackRules.NOTE_MAX
 end
 
+-- (feedbackText) How many px of a text box `high` px tall with its top at `top` are seen above a phone's keyboard whose
+-- top is at `keyTop` (nil: no keyboard); at least `least` (one line), however high the keyboard. All real px.
+function FeedbackRules.seenAbove(top: number, high: number, keyTop: number?, least: number): number
+	return if keyTop then math.clamp(keyTop - top, math.min(least, high), high) else high
+end
+
 -- A note as typed, trimmed: nil when there is none or it is longer than `most` (NOTE_MAX) or not text.
 function FeedbackRules.cleanNote(raw: unknown, most: number?): string?
 	if type(raw) ~= "string" then

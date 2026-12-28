@@ -49,6 +49,15 @@ return function()
 			expect(string.match(FeedbackRules.NO_CHOICE, "^[a-z_]+$")).to.be.ok()
 		end)
 
+		it("keeps the line being typed above a phone's keyboard (issue 5033)", function()
+			local seen = FeedbackRules.seenAbove
+			expect(seen(100, 90, nil, 30)).to.equal(90) -- no keyboard
+			expect(seen(100, 90, 300, 30)).to.equal(90) -- a keyboard below the box
+			expect(seen(100, 90, 160, 30)).to.equal(60) -- a third behind it
+			expect(seen(100, 90, 90, 30)).to.equal(30) -- all behind it: one line's room is kept
+			expect(seen(100, 20, 90, 30)).to.equal(20)
+		end)
+
 		it("keeps a filtered note only when something is left", function()
 			expect(FeedbackRules.kept("I love Suds")).to.equal("I love Suds")
 			expect(FeedbackRules.kept("#### ##")).to.equal(nil)
