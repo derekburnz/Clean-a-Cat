@@ -1,6 +1,8 @@
 # Decisions
 
-What was decided and why, newest at the bottom. Append, never rewrite: when a decision changes, add a new line that says what it replaces. On a merge conflict keep both sides, main's first.
+**Closed since 2026-12-28 (issue 4808): never add a line here.** A new decision is a file of its own in `docs/decisions/`; [its README](decisions/README.md) says how. `tools/vault-checks.sh` fails a pull request that adds one here.
+
+What was decided and why up to that day, newest at the bottom. Never rewrite one: when a decision changes, the new file says what it replaces.
 
 Format: `YYYY-MM-DD: <decision>. Why: <reason>. (who decided)`
 
