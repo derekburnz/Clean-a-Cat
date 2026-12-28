@@ -1463,7 +1463,16 @@ end
 
 -- (switch ownerSpectateWash, issue 4754) The step list and the bar of the wash the game's owner watches (Spa/WashWatch):
 -- only drawn, with none of the hints a wash of the player's own gets.
-function UI.setWatchedWash(stage: string?, plan: { string }, fraction: number?, step: string?)
+function UI.setWatchedWash(
+	stage: string?,
+	plan: { string },
+	fraction: number?,
+	step: string?,
+	over: boolean?
+)
+	if over then
+		HUD.letGo()
+	end
 	HUD.setStage(stage)
 	HUD.setPlan(plan)
 	HUD.setMeter(fraction, step)

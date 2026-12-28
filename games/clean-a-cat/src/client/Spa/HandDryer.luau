@@ -13,6 +13,9 @@
 --                                            the player's press; false when the tool's model is not in the game
 --   HandDryer.blow(spot)                     the waiting dryer blows at `spot` (the press on or beside the cat): it
 --                                            comes over to it, hum and air start; nil stops the air and it goes back
+--   HandDryer.side() -> number               (toolSides) the side it is held on: 1 the screen's right, -1 the left
+--   HandDryer.hold(side)                     (ownerSpectateWash, issue 4754) held on that side whatever the press says:
+--                                            the owner's copy of a dryer that a watched player holds
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -38,6 +41,7 @@ type Held = {
 	spot: Vector3?, -- (dryHold) where the player's press is, while it blows
 	at: Vector3?, -- (dryHold) the mouth now, eased toward where it should be
 	side: number, -- (toolSides, issue 3736) 1 on the screen's right of the spot, -1 on its left
+	led: boolean?, -- (ownerSpectateWash, issue 4754) the side was told (HandDryer.hold): the press does not change it
 }
 
 local held: Held? = nil
@@ -149,7 +153,7 @@ local function show(cat: Model): Held?
 		-- (switch toolSides, issue 3736) held on the side of him the press is on, not always on his right
 		local right = camera.CFrame.RightVector
 		if now and now.model == model and LiveFlags.isOn(ToolSideRules.FLAG) then
-			if spot then
+			if spot and not now.led then
 				now.side = ToolSideRules.side((spot - middle):Dot(right), half, now.side)
 			end
 			right = ToolSideRules.right(right, now.side)
@@ -204,6 +208,18 @@ function HandDryer.blow(spot: Vector3?)
 	elseif spot == nil and now.blowing then
 		now.blowing = false
 		Moments.DryStop:Fire(now.cat)
+	end
+end
+
+function HandDryer.side(): number
+	local now = held
+	return if now then now.side else 1
+end
+
+function HandDryer.hold(side: number)
+	local now = held
+	if now then
+		now.side, now.led = side, true
 	end
 end
 
