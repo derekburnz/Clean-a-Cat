@@ -86,6 +86,17 @@ local function atHome(): boolean
 		<= QuestFinaleRules.HOME_GAP
 end
 
+local scene: any = nil -- Effects/QuestFinale, once it was asked to play
+
+-- (questFinale, issue 4990) Whether the final scene plays or is about to: reward popups wait for its end. Away from the
+-- spa it can be long in coming, so nothing waits for it there.
+local function finaleNear(): boolean
+	if scene ~= nil and scene.isPlaying() then
+		return true
+	end
+	return player:GetAttribute(QuestFinaleRules.ATTRIBUTE) == true and atHome()
+end
+
 -- (questFinale, issue 4761) One look for the final scene; true when it began. No work while none is due.
 function MainQuestPayController.finale(): boolean
 	if player:GetAttribute(QuestFinaleRules.ATTRIBUTE) ~= true then
@@ -115,8 +126,8 @@ function MainQuestPayController.finale(): boolean
 		return false
 	end
 	freeSince = nil
-	local QuestFinale = require(Effects:WaitForChild("QuestFinale")) :: any
-	if not QuestFinale.play() then
+	scene = require(Effects:WaitForChild("QuestFinale")) :: any
+	if not scene.play() then
 		return false
 	end
 	player:SetAttribute(QuestFinaleRules.ATTRIBUTE, nil) -- the server's own answer follows
@@ -127,6 +138,7 @@ end
 function MainQuestPayController.Init(controllers: { [string]: any })
 	scrub = controllers.ScrubController
 	recap = controllers.RecapController
+	UI.setFinaleLook(finaleNear)
 end
 
 function MainQuestPayController.Start()
