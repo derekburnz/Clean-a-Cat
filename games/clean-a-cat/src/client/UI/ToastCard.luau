@@ -272,24 +272,32 @@ function ToastCard.style(
 			then math.max(220, math.min(MIDDLE_W, screenW - 2 * clear))
 			else MIDDLE_W
 	end
-	local room = widest - padLeft - padRight -- the words' own width inside the card's padding
-	local words = TextService:GetTextSize(text, textSize, Kit.FONT, Vector2.new(room, 1000))
-	if middle and LiveFlags.isOn(PopSteadyRules.FLAG) then
-		local added = Comfort.textAdded(1)
-		local size = PopSteadyRules.measureSize(textSize, added)
-		local function measure(line: string): number
-			return TextService:GetTextSize(line, size, Kit.FONT, Vector2.new(10000, 1000)).X
+	local said = if label.Text ~= "" then label.Text else text
+	-- the words broken into lines in a card at most `most` wide, their size, and the card's width around them
+	local function broken(most: number): (string?, Vector2, number)
+		local room = most - padLeft - padRight -- the words' own width inside the card's padding
+		local words = TextService:GetTextSize(text, textSize, Kit.FONT, Vector2.new(room, 1000))
+		local shown: string? = nil
+		if middle and LiveFlags.isOn(PopSteadyRules.FLAG) then
+			local added = Comfort.textAdded(1)
+			local size = PopSteadyRules.measureSize(textSize, added)
+			local function measure(line: string): number
+				return TextService:GetTextSize(line, size, Kit.FONT, Vector2.new(10000, 1000)).X
+			end
+			local lines = PopSteadyRules.lines(said, room - 8, measure)
+			local longest = 0
+			for _, line in lines do
+				longest = math.max(longest, measure(line))
+			end
+			shown = table.concat(lines, "\n")
+			words = Vector2.new(longest, #lines * (textSize + added) * PopSteadyRules.LINE)
 		end
-		local said = if label.Text ~= "" then label.Text else text
-		local lines = PopSteadyRules.lines(said, room - 8, measure)
-		local longest = 0
-		for _, line in lines do
-			longest = math.max(longest, measure(line))
-		end
-		label.Text = table.concat(lines, "\n")
-		words = Vector2.new(longest, #lines * (textSize + added) * PopSteadyRules.LINE)
+		-- (a little slack: no early wrap)
+		return shown,
+			words,
+			math.min(words.X + (if middle then 8 else 2), room) + padLeft + padRight
 	end
-	local width = math.min(words.X + (if middle then 8 else 2), room) + padLeft + padRight -- (a little slack: no early wrap)
+	local shown, words, width = broken(widest)
 	local right = rightGap(root, around or {}, TOP, TOP + math.max(label.Size.Y.Offset, 40))
 	label.AnchorPoint = Vector2.new(1, 0)
 	label.Position = UDim2.new(1, -right, 0, TOP)
@@ -299,7 +307,6 @@ function ToastCard.style(
 	if middle then
 		-- (toastMiddle) the bubble: centred, a little above the middle, round ends, and a quick pop in
 		local height = math.max(MIDDLE_H, math.ceil(words.Y) + 16)
-		label.Size = UDim2.fromOffset(width, height)
 		if LiveFlags.isOn(ToastCard.TOP_FLAG) then
 			-- (toastTop) the top middle, below the wash meter and anything at the top right that reaches the column
 			local pieces: { GuiObject } = table.clone(around or {})
@@ -324,22 +331,40 @@ function ToastCard.style(
 					end
 				end
 			end
-			local middleX = if root then root.AbsoluteSize.X / 2 else 0
-			label.AnchorPoint = Vector2.new(0.5, 0)
-			label.Position = UDim2.new(
-				0.5,
-				0,
-				0,
-				math.max(
-					topBelow(root, pieces, middleX - width / 2, middleX + width / 2, height),
-					if LiveFlags.isOn(ToastCard.NEAR_FLAG) and root
-						then math.floor(root.AbsoluteSize.Y * NEAR_Y)
-						else 0
+			local screen = if root then root.AbsoluteSize else Vector2.zero
+			local start = if LiveFlags.isOn(ToastCard.NEAR_FLAG)
+				then math.floor(screen.Y * NEAR_Y)
+				else 0
+			local function topOf(wide: number, high: number): number
+				local middleX = screen.X / 2
+				return math.max(
+					topBelow(root, pieces, middleX - wide / 2, middleX + wide / 2, high),
+					start
 				)
-			)
+			end
+			local top = topOf(width, height)
+			if root and top > math.max(TOP_GAP, start) then
+				-- (issue 5038) made narrow to stand beside the Starter Pack's pile, it still met it and went under it, and
+				-- with Roblox's largest text it was too tall to end on the screen: under it there is room for its full width
+				local wideShown, wideWords, wide =
+					broken(math.max(widest, math.min(MIDDLE_W, screen.X - 2 * EDGE)))
+				local wideHigh = math.max(MIDDLE_H, math.ceil(wideWords.Y) + 16)
+				local wideTop = topOf(wide, wideHigh)
+				if wideTop + wideHigh < top + height then
+					shown, width, height, top = wideShown, wide, wideHigh, wideTop
+				end
+				-- whatever stands in its column, all of it stays on the screen
+				top = math.max(TOP_GAP, math.min(top, screen.Y - height - TOP_GAP))
+			end
+			label.AnchorPoint = Vector2.new(0.5, 0)
+			label.Position = UDim2.new(0.5, 0, 0, top)
 		else
 			label.AnchorPoint = Vector2.new(0.5, 0.5)
 			label.Position = UDim2.fromScale(0.5, MIDDLE_Y)
+		end
+		label.Size = UDim2.fromOffset(width, height)
+		if shown then
+			label.Text = shown
 		end
 		if bubble then
 			bubble.CornerRadius = UDim.new(0, 18)
