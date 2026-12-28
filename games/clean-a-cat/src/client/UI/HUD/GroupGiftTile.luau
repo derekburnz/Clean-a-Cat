@@ -8,6 +8,7 @@
 --   GroupGiftTile.lay(tile, scale, small) -> height   sizes for the screen; small: beside the 2x money on a phone
 -- (groupGiftClear, issue 4981) On phones and tablets it is low enough to stand above the goal card, right beside the
 -- coins (HUD/OfferStack puts it there by its height): left of the goal card it lay over the front customer's heart bar.
+-- (groupGiftTap, issue 4992) The X's tap starts right of the picture: a tap on the gift's edge said no for good.
 local UserInputService = game:GetService("UserInputService")
 
 local Icons = require(script.Parent:WaitForChild("Icons"))
@@ -44,6 +45,8 @@ local LOW: Sizes = { picture = 84, word = 32, side = 34, over = 28, dot = 28 }
 local LOW_WIDE: Sizes = { picture = 92, word = 36, side = 32, over = 30, dot = 30 }
 
 local TAP = 46 -- real px: the least tap either way
+local TAP_BESIDE = 44 -- (groupGiftTap) the same, so the gift stands no further to the left than it must
+local DOT_GAP = 6 -- design px (groupGiftTap) from the picture to the X
 local OUT = 6 -- design px the X's tap reaches past the piece's corner, away from the gift
 local GREEN = Color3.fromHex("7BE85A")
 local GLOW = Color3.fromHex("C9FFB0")
@@ -113,7 +116,6 @@ function GroupGiftTile.build(open: () -> (), no: () -> ()): Tile
 	local dot = Instance.new("Frame")
 	dot.Name = "Dot"
 	dot.AnchorPoint = Vector2.new(1, 0)
-	dot.Position = UDim2.new(1, -OUT, 0, OUT)
 	dot.BackgroundColor3 = RED
 	Kit.corner(dot, UDim.new(0.5, 0))
 	Kit.stroke(dot, 3)
@@ -161,7 +163,10 @@ end
 
 function GroupGiftTile.lay(tile: Tile, scale: number, small: boolean): number
 	local s = sizes(small)
-	local width = s.picture + s.side
+	local beside = LiveFlags.isOn(GroupGiftRules.TAP_FLAG)
+	local close = math.max(40, math.ceil((if beside then TAP_BESIDE else TAP) / scale))
+	-- 1 px between the picture and the tap
+	local width = s.picture + (if beside then 1 + close - OUT else s.side)
 	local height = s.picture - s.over + s.word
 	tile.card.Size = UDim2.fromOffset(width, height)
 	tile.tap.Size = UDim2.fromScale(1, 1)
@@ -171,9 +176,11 @@ function GroupGiftTile.lay(tile: Tile, scale: number, small: boolean): number
 	tile.word.TextSize = s.word
 	Kit.keepSmall(tile.word, s.word)
 	tile.word.Position = UDim2.new(0, s.picture / 2, 1, 0)
-	local close = math.max(40, math.ceil(TAP / scale))
 	tile.close.Size = UDim2.fromOffset(close, close)
 	tile.dot.Size = UDim2.fromOffset(s.dot, s.dot)
+	tile.dot.Position = if beside
+		then UDim2.fromOffset(DOT_GAP + s.dot, OUT) -- by the gift, not at its tap's far end
+		else UDim2.new(1, -OUT, 0, OUT)
 	return height
 end
 
