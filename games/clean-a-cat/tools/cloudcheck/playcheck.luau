@@ -1744,7 +1744,7 @@ end
 -- day is a save already in the middle of a card, so a card begun on the older list goes on at its day too.
 function plays.daily()
 	local CheckinRules, CheckinViewRules = shared("CheckinRules"), shared("CheckinViewRules")
-	local LeaveSellRules = shared("LeaveSellRules")
+	local LeaveSellRules, LeaveLoudRules = shared("LeaveSellRules"), shared("LeaveLoudRules")
 	local best = isOn(CheckinRules.BEST_FLAG)
 	if not (isOn(CheckinRules.FLAG) and best and isOn(CheckinRules.RICH_FLAG)) then
 		fail("the switches of the richer Daily list are off")
@@ -1782,6 +1782,29 @@ function plays.daily()
 		local tile = CheckinViewRules.tiles(ready, days or 0, true, 1, best)[day]
 		local hook = LeaveSellRules.reward({ checkin = true, ready = ready, days = days or 0, best = best, windowCats = 0 }, isOn)
 		expect(hook ~= nil and hook.icon == tile.icon, `day {day}: the leaving screen shows the card's picture`)
+		-- (leaveLoud, issue 4740) the next day's gift, promised while today's waits and again once it is taken
+		local nextDay = day % #WANT + 1
+		local promise = CheckinViewRules.tiles(nil, 0, true, 1, best)[nextDay]
+		local function promised(when)
+			local loud = LeaveLoudRules.tomorrow({
+				checkin = true,
+				ready = bot:attr(CheckinRules.READY_ATTRIBUTE),
+				days = bot:attr(CheckinRules.DAYS_ATTRIBUTE) or 0,
+				best = best,
+				windowCats = 0,
+			}, isOn)
+			local rarity = WANT[nextDay].rarity
+			expect(
+				loud ~= nil
+					and loud.icon == promise.icon
+					and (rarity == nil or string.find(loud.big, string.upper(rarity), 1, true) ~= nil),
+				`day {day}: the loud leaving screen promises day {nextDay} {when}`,
+				loud and loud.big
+			)
+			return loud
+		end
+		local waits = promised("before the claim")
+		expect(waits ~= nil and waits.heading ~= "TOMORROW", `day {day}: it does not say tomorrow while today's waits`)
 		local before = held(bot:save())
 		bot:up("RequestCheckin")
 		task.wait(1)
@@ -1802,6 +1825,8 @@ function plays.daily()
 			expect(pet ~= nil and pet.slot == CrateRules.PLAYER_SLOT, `day {day}: it walks beside a player with a free slot`)
 			expect(string.find(tile.icon, want.pet, 1, true) ~= nil, `day {day}: the card shows the pet`, tile.icon)
 		end
+		local taken = promised("after the claim")
+		expect(taken ~= nil and taken.heading == "TOMORROW", `day {day}: it says tomorrow once today's is taken`)
 		bot:up("RequestCheckin")
 		task.wait(1.5)
 		bot:up("RequestCheckin")
@@ -1814,7 +1839,7 @@ function plays.daily()
 		bot:leave()
 		task.wait(2)
 	end
-	atLeast("checks", 7 * 15)
+	atLeast("checks", 7 * 19)
 end
 
 -- supporters (issue 4712, switch supporterAmounts): the Top Supporters board while people play. A purchase must move the

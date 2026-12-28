@@ -7,18 +7,23 @@
 -- PauseSummaryRules' rows. It hides the moment Escape (or a gamepad's B or Start) is pressed, before Roblox's close
 -- animation ends, and again on MenuClosed; if the menu is still open after KEY_HIDE_SECONDS it shows again.
 -- (leaveSell, issue 3299) With that switch on too, UI/LeaveSell's two big hooks (LeaveSellRules) take the cards' place.
+-- (leaveLoud, issue 4740) With that switch on as well UI/LeaveLoud's two loud halves (LeaveLoudRules) take theirs; they
+-- are fed again each second while the menu is open, as a play gift's minutes run on.
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
+local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CheckinRules = require(Shared:WaitForChild("CheckinRules"))
 local HelperViewRules = require(Shared:WaitForChild("HelperViewRules"))
 local LeaveLineRules = require(Shared:WaitForChild("LeaveLineRules"))
+local LeaveLoudRules = require(Shared:WaitForChild("LeaveLoudRules"))
 local LeaveSellRules = require(Shared:WaitForChild("LeaveSellRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local PauseSummaryRules = require(Shared:WaitForChild("PauseSummaryRules"))
+local PlayGiftRules = require(Shared:WaitForChild("PlayGiftRules"))
 local Wallet = require(Shared:WaitForChild("Wallet"))
 local WorkerRules = require(Shared:WaitForChild("WorkerRules"))
 
@@ -83,8 +88,8 @@ local function summaryInput(state: LeaveLineRules.State): PauseSummaryRules.Inpu
 	}
 end
 
-local function refresh()
-	local state: LeaveLineRules.State = {
+local function checkinState(): LeaveLineRules.State
+	return {
 		checkin = LiveFlags.isOn(CheckinRules.FLAG),
 		ready = number(player:GetAttribute(CheckinRules.READY_ATTRIBUTE)),
 		days = number(player:GetAttribute(CheckinRules.DAYS_ATTRIBUTE)) or 0,
@@ -92,6 +97,84 @@ local function refresh()
 		best = LiveFlags.isOn(CheckinRules.BEST_FLAG),
 		week = number(player:GetAttribute(CheckinRules.WEEK_ATTRIBUTE)),
 	}
+end
+
+-- (leaveLoud) The hooks' input: the check in state, the play gift clock (the attributes PlayGiftController reads) and
+-- the open quests with what they pay.
+local function loudHooks(
+	state: LeaveLineRules.State,
+	input: PauseSummaryRules.Input
+): { LeaveLoudRules.Hook }
+	local list: { LeaveLoudRules.Quest } = {}
+	local open = if quests then quests.entries() else nil
+	if type(open) == "table" then
+		for _, e in open :: { any } do
+			table.insert(list, {
+				id = tostring(e.id),
+				text = tostring(e.text),
+				goal = number(e.goal) or 0,
+				progress = number(e.progress) or 0,
+				coins = number(e.coins) or 0,
+				done = e.done == true,
+			})
+		end
+	end
+	local clock = if LiveFlags.isOn(PlayGiftRules.FLAG)
+		then PlayGiftRules.secondsFrom(
+			player:GetAttribute(PlayGiftRules.START_ATTRIBUTE),
+			Workspace:GetServerTimeNow()
+		)
+		else nil
+	return LeaveLoudRules.hooks({
+		checkin = state.checkin,
+		ready = state.ready,
+		days = state.days,
+		plus = state.plus,
+		best = state.best,
+		week = state.week,
+		windowCats = input.windowCats,
+		helperLevels = input.helperLevels,
+		playSeconds = clock,
+		playGot = PlayGiftRules.gotFrom(player:GetAttribute(PlayGiftRules.GOT_ATTRIBUTE)),
+		quests = list,
+	}, LiveFlags.isOn)
+end
+
+local function loudOn(): boolean
+	return LiveFlags.isOn(LeaveLoudRules.FLAG)
+		and LiveFlags.isOn(LeaveSellRules.FLAG)
+		and LiveFlags.isOn(PauseSummaryRules.FLAG)
+end
+
+local function showLoud(state: LeaveLineRules.State, input: PauseSummaryRules.Input)
+	local hooks = loudHooks(state, input)
+	UI.setLeaveSell(if #hooks > 0 then hooks else nil, true)
+end
+
+-- (leaveLoud) Its pictures are fetched ahead, a moment after what they show changes, never as the menu opens.
+local WARM_AFTER = 3
+local warming = false
+local function warmSoon()
+	if warming or not loudOn() then
+		return
+	end
+	warming = true
+	task.delay(WARM_AFTER, function()
+		warming = false
+		if not loudOn() then
+			return
+		end
+		local state = checkinState()
+		local icons: { string } = {}
+		for _, hook in loudHooks(state, summaryInput(state)) do
+			table.insert(icons, hook.icon)
+		end
+		UI.warmLeaveLoud(icons)
+	end)
+end
+
+local function refresh()
+	local state = checkinState()
 	local open = GuiService.MenuIsOpen
 	if LiveFlags.isOn(PauseSummaryRules.FLAG) then
 		UI.showLeaveLines(false)
@@ -101,6 +184,11 @@ local function refresh()
 				LeaveLineRules.visitText(visit),
 				PauseSummaryRules.rows(input, LiveFlags.isOn)
 			)
+			if loudOn() then
+				showLoud(state, input)
+				UI.showPauseSummary(true)
+				return
+			end
 			-- (leaveSell, issue 3299) the two big hooks take the cards' place while there is one to show
 			local hooks = if LiveFlags.isOn(LeaveSellRules.FLAG)
 				then LeaveSellRules.hooks({
@@ -133,6 +221,28 @@ local function refresh()
 	UI.showLeaveLines(LiveFlags.isOn(LeaveLineRules.FLAG) and open)
 end
 
+-- (leaveLoud) While the menu stays open the hooks are looked at again each second. One loop an open.
+local opens = 0
+local function follow()
+	opens += 1
+	local mine = opens
+	if not loudOn() then
+		return
+	end
+	task.spawn(function()
+		while true do
+			task.wait(1)
+			if opens ~= mine or not GuiService.MenuIsOpen or not loudOn() then
+				return
+			end
+			if os.clock() >= hiddenUntil then
+				local state = checkinState()
+				showLoud(state, summaryInput(state))
+			end
+		end
+	end)
+end
+
 function LeaveLinesController.Init(controllers: { [string]: any })
 	windows = controllers.WindowController
 	quests = controllers.QuestController
@@ -152,6 +262,7 @@ function LeaveLinesController.Start()
 		hiddenUntil = 0
 		openedAt = os.clock()
 		refresh()
+		follow()
 	end)
 	GuiService.MenuClosed:Connect(refresh)
 	GuiService:GetPropertyChangedSignal("MenuIsOpen"):Connect(refresh)
@@ -175,6 +286,18 @@ function LeaveLinesController.Start()
 	player:GetAttributeChangedSignal(CheckinRules.READY_ATTRIBUTE):Connect(refresh)
 	player:GetAttributeChangedSignal(CheckinRules.DAYS_ATTRIBUTE):Connect(refresh)
 	player:GetAttributeChangedSignal(CheckinRules.WEEK_ATTRIBUTE):Connect(refresh)
+	for _, attribute in
+		{
+			CheckinRules.READY_ATTRIBUTE,
+			CheckinRules.DAYS_ATTRIBUTE,
+			PlayGiftRules.START_ATTRIBUTE,
+			PlayGiftRules.GOT_ATTRIBUTE,
+		}
+	do
+		player:GetAttributeChangedSignal(attribute):Connect(warmSoon)
+	end
+	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. LeaveLoudRules.FLAG)
+		:Connect(warmSoon)
 	for _, flag in
 		{
 			LeaveLineRules.FLAG,
@@ -186,12 +309,14 @@ function LeaveLinesController.Start()
 			PauseSummaryRules.FLAG,
 			LeaveSellRules.FLAG,
 			LeaveSellRules.HALVES_FLAG,
+			LeaveLoudRules.FLAG,
 		}
 	do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
 			:Connect(refresh)
 	end
 	refresh()
+	warmSoon()
 end
 
 return LeaveLinesController
