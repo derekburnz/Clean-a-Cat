@@ -1020,11 +1020,14 @@ local GLYPH = {
 	Arial = 0.5,
 	BuilderSans = 0.5,
 }
--- (issue 4861) FredokaOne as Roblox draws it, for TextScaled labels: a TextSize is the height of the font's whole line,
--- not its em, and each letter is rounded to whole pixels. It gives every width measured in Studio (issues 4512 and 4861:
--- three words at 12 to 30 px and "Helpers" at 19 to 34) to within a pixel. The table above, used for every other label
--- and for GetTextSize, is about 15% wider.
-local FREDOKA_DRAWN = { avg = 0.62, ascii = FREDOKA_ONE, share = 0.818, each = 0.5 }
+-- (issue 4861) The game's two fonts as Roblox draws them, for TextScaled labels: a TextSize is the height of the font's
+-- whole line, not its em, and each letter is rounded to whole pixels. They give the widths measured in Studio (issues
+-- 4512 and 4861: four lines of words at 12 to 60 px) to within about 1%. The table above, used for every other label
+-- and for GetTextSize, is about 15% wider for FredokaOne and 30% for Nunito.
+local DRAWN = {
+	FredokaOne = { avg = 0.62, ascii = FREDOKA_ONE, share = 0.82, each = 0.5 },
+	Nunito = { avg = 0.6, ascii = NUNITO_BOLD, share = 0.735, each = 0.4 },
+}
 local function familyName(self)
 	local face = rawProp(self, "FontFace")
 	local family = face and face.Family or ""
@@ -1110,10 +1113,7 @@ end
 
 local function glyphsOf(self)
 	local family = familyName(self)
-	if family == "FredokaOne" and rawProp(self, "TextScaled") then
-		return FREDOKA_DRAWN
-	end
-	return GLYPH[family] or 0.5
+	return rawProp(self, "TextScaled") and DRAWN[family] or GLYPH[family] or 0.5
 end
 
 local function textConstraint(self)

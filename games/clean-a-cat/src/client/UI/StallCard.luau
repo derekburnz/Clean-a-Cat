@@ -49,6 +49,7 @@ local Kit = require(script.Parent:WaitForChild("Kit"))
 local MoreBelow = require(script.Parent:WaitForChild("MoreBelow"))
 local Portraits = require(script.Parent:WaitForChild("Portraits"))
 local ShortLook = require(script.Parent:WaitForChild("ShortLook"))
+local SmallFit = require(script.Parent:WaitForChild("SmallFit"))
 local SureButton = require(script.Parent:WaitForChild("SureButton"))
 local TextRoom = require(script.Parent:WaitForChild("TextRoom"))
 local Window = require(script.Parent:WaitForChild("Window"))
@@ -438,10 +439,10 @@ local function smallWords(
 )
 	local label = Kit.outlined(name, parent)
 	label.LayoutOrder = order
-	label.Text = text
-	label.TextWrapped = true
 	label.Size = UDim2.new(1, -8, 0, lines * (size + 2))
 	Kit.shrinkToFit(label, size)
+	SmallFit.keep(label, size) -- a long line goes under the text floor rather than lose its last words (issue 4861)
+	label.Text = text
 	return label
 end
 

@@ -396,7 +396,7 @@ export function checkScene(profile, scene) {
     // is too big, Roblox leaves out the line that does not fit and draws no "...": "Legendary King" for a "Legendary
     // King pet" (measured in Studio).
     if (node.text !== undefined && node.scaled && node.iw !== undefined) {
-      const exact = node.font === 'FredokaOne';
+      const exact = node.font === 'FredokaOne' || node.font === 'Nunito'; // ui-shim's DRAWN: measured widths
       const wide = exact ? node.twx > node.iw + 0.5 : node.twx > node.iw + 4 && node.twx > node.iw * 1.15;
       const tall = exact ? node.th > node.ih + 0.5 : node.th > node.ih + 4 && node.th > node.ih * 1.15;
       if (wide || tall) {
