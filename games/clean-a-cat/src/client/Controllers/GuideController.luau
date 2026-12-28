@@ -222,7 +222,7 @@ local function whereFor(id: string?): GuideViewRules.Go
 	end
 	-- (shampooGoal, issue 4167) the shampoo is ready, or there is none to use and too few coins for a pack: the way
 	-- is the next cat, not the Supplies tab; (shampooFirst, issue 4700) with too few coins the Supplies tab all the same
-	local stage = ShampooGoalRules.stageFor(id, attribute, LiveFlags.isOn)
+	local stage: ShampooGoalRules.Stage? = ShampooGoalRules.stageFor(id, attribute, LiveFlags.isOn)
 	if ShampooGoalRules.toCat(stage, LiveFlags.isOn) then
 		return { spot = LINE_SPOT }
 	end
@@ -480,7 +480,7 @@ local function useNow()
 	local step = GuideRules.stepNow(at, LiveFlags.isOn)
 	local id: string = if step then step.id else ""
 	local window = ShampooGoalRules.WINDOW
-	local stage = ShampooGoalRules.stage(attribute, LiveFlags.isOn)
+	local stage: ShampooGoalRules.Stage = ShampooGoalRules.stage(attribute, LiveFlags.isOn)
 	if id == ShampooGoalRules.BUY_STEP then
 		if stage == ShampooGoalRules.CAT then
 			if UI.isOpen(window) then
