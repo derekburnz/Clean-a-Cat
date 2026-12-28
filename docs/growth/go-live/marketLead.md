@@ -1,0 +1,1 @@
+- `marketLead` (issue 4950): Go's arrow to the Market stays until the Market opens, then the yellow arrow is on FREE. Client only, no save, remote or price. Needs `guideGo`, `goArrow`, `arrowGate` and `marketFree`; right with `questTen` on or off. May go live with the live push that carries it.
