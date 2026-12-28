@@ -385,13 +385,14 @@ def most(counts, names=3):
     return ", then ".join(safe(name) for name in top) + ("" if total >= SOME else " (few players so partly chance)")
 
 
-def read_players(api, now, since, days, say):
+def read_players(api, now, since, days, say, place=""):
     """The new players since a minute, against the days before it. Returns how many lines could not be read."""
     failed = 0
     hour = timedelta(hours=1)
     # Roblox gives whole hours: the hour the change falls in belongs to neither side
     floor = since.replace(minute=0, second=0, microsecond=0)
     spans = {"since": (floor if floor == since else floor + hour, now), "before": (floor - timedelta(days=days), floor)}
+    spans["all"] = (spans["before"][0], now)
     first = [f"first_{band}" for band in BANDS]
 
     def check(label, work):
@@ -422,8 +423,8 @@ def read_players(api, now, since, days, say):
             kept[key] = {value: total for value, (_, total) in found.items()}
         return kept[key]
 
-    def funnel(when, name, **only):
-        """[(step number, its name, players)] of one funnel on one side, in order. Asked once."""
+    def funnel(when, name, last=None, **only):
+        """[(step number, its name, players)] of one funnel on one side, in order, up to step `last`. Asked once."""
         key = (when, name, repr(sorted(only.items())))
         if key not in kept:
             wanted = [{"dimension": "FunnelName", "values": [name], "operation": "In"}]
@@ -432,7 +433,7 @@ def read_players(api, now, since, days, say):
             body = {"metric": "FunnelUserTotalCount", "granularity": "None", "breakdown": ["FunnelStep"], "filter": wanted}
             found = by_key(api.ask({**body, "startTime": stamp(start), "endTime": stamp(end)}))
             kept[key] = [(step, *found[step]) for step in sorted(found, key=step_order)]
-        return kept[key]
+        return [one for one in kept[key] if last is None or (one[0].isdigit() and int(one[0]) <= last)]
 
     def gift_joins():
         """Whether the server has seen players in the group after the gift's Join, tile or not (GiftService)."""
@@ -808,6 +809,52 @@ def read_players(api, now, since, days, say):
         worse = standing_out(early, {name: count for name, (_, count) in sides.items()})
         return f"{share_word(lost, whole, *LOADING)}; by system {worse}"
 
+    def steps_by_system(name, last):
+        """The steps of a funnel that one system loses more players at than the others, system by system."""
+
+        def work():
+            found, everyone = {}, 0
+            for system in lost_by("since", HALF_MINUTE, "OperatingSystem")[1]:
+                steps = funnel("since", name, last=last, OperatingSystem=[system])
+                everyone += steps[0][2] if steps else 0
+                for (_, _, here), (step, shown, there) in zip(steps, steps[1:]):
+                    found.setdefault((step_order(step), shown), {})[system] = (max(here - there, 0), here)
+            if everyone < FEW:
+                return NO_DATA
+            told = []
+            for (_, shown), sides in sorted(found.items()):
+                worse = standing_out({one: part for one, (part, _) in sides.items()}, {one: n for one, (_, n) in sides.items()})
+                if worse.startswith(LOOK):
+                    told.append(f"{safe(shown)} {worse.removeprefix(f'{LOOK}: ')}")
+            return f"{LOOK}: " + "; ".join(told) if told else f"{OK}: no step stands out on one system"
+
+        return work
+
+    def crashes(metric, by, when="since"):
+        """Which kinds have more of these than their share of the players online says, hour by hour. Without `place` Roblox
+        refuses a split by version."""
+
+        def work():
+            start, end = spans[when]
+            body = {"granularity": "OneHour", "breakdown": [by], "startTime": stamp(start), "endTime": stamp(end)}
+            if by == "PlaceVersion":
+                body["filter"] = [{"dimension": "Place", "values": [place], "operation": "In"}]
+            count = {name: total for name, (_, total) in by_key(api.ask({**body, "metric": metric})).items()}
+            online = {name: total for name, (_, total) in by_key(api.ask({**body, "metric": "PeakConcurrentPlayers"})).items()}
+            total, whole = sum(count.values()), sum(online.values())
+            if total <= 0:
+                return f"{OK}: none"
+            if total < FEW or whole <= 0:
+                return "a few, too few to split"
+            more = []
+            for name in sorted(online, key=lambda name: -online[name]):
+                usual = total * online[name] / whole  # how many it would have if all were alike
+                if usual > 0 and count.get(name, 0) - usual > SURE * max(usual, 1) ** 0.5:
+                    more.append((f"v{name}" if by == "PlaceVersion" and name.isdigit() else called(name)))
+            return f"{LOOK}: more on {', '.join(more)}" if more else f"{OK}: none stands out"
+
+        return work
+
     def short_visits(by):
         """The countries, languages or sources with enough new players whose average visit is short against everyone's."""
 
@@ -901,9 +948,16 @@ def read_players(api, now, since, days, say):
     check("Short visits by country", short_visits("Country"))
     check("Short visits by language", short_visits("Locale"))
     check("Short visits by where they came from", short_visits("FirstPlayAcquisitionSource"))
+    say("### Crashes, against the players online")
+    for words, metric in (("Crashes on devices", "ClientCrashCount"), ("Out of memory", "OomUnexpectedExits")):
+        check(f"{words} by system", crashes(metric, "OperatingSystem"))
+        check(f"{words} by kind of device", crashes(metric, "Platform"))
+        check(f"{words} by version, the days before too", crashes(metric, "PlaceVersion", "all"))
     say("### How far new players get (funnels, the same day)")
     check("In the game but never moved", step_lost(JOINED, MOVED, LOADING))
     check("Moved but gone within half a minute of play", step_lost(MOVED, HALF_MINUTE_STEP, ONE_STEP))
+    check("Steps of the opening that lose more on one system", steps_by_system("onboarding_v4", 25))
+    check("Minutes that lose more on one system", steps_by_system("playtime_v3", 10))
     check("Gone within a minute of play", played(JOINED, ONE_MINUTE, FIRST_MINUTE))
     check("Gone in minutes one to three", played(ONE_MINUTE, THREE_MINUTES, FIRST_THREE))
     check("First minute by device", devices(ONE_MINUTE))
@@ -1246,6 +1300,13 @@ def selftest():
             elif body["metric"] in ("CustomEventCount", "CustomEventSumValue"):
                 cut = (body.get("breakdown") or [None])[0]
                 values = [series([n], cut and {"dimension": cut, "value": v}) for v, n in event(body).items()]
+            elif body["metric"] in ("ClientCrashCount", "OomUnexpectedExits", "PeakConcurrentPlayers"):
+                kinds = ("118", "117") if body["breakdown"] == ["PlaceVersion"] else ("iOS", "Android")
+                many = {"ClientCrashCount": (97, 41), "OomUnexpectedExits": (0, 0), "PeakConcurrentPlayers": (613, 877)}
+                values = [
+                    series([n], {"dimension": body["breakdown"][0], "value": kind})
+                    for kind, n in zip(kinds, many[body["metric"]])
+                ]
             elif body["metric"] in ROBLOX:
                 cut = (body.get("breakdown") or [None])[0]
                 first = [one for one in body.get("filter") or [] if one["dimension"] == "SessionTimeBucket"]
@@ -1263,7 +1324,7 @@ def selftest():
     def players(**kind):
         out = []
         # the change is a day and seven hours back, so one whole day is after it
-        failed = read_players(players_world(**kind), now, now - timedelta(hours=31, minutes=3), 3, out.append)
+        failed = read_players(players_world(**kind), now, now - timedelta(hours=31, minutes=3), 3, out.append, "7")
         return "\n".join(out), failed
 
     text, failed = players(first_minute=641)
@@ -1291,6 +1352,8 @@ def selftest():
     assert f"- played_10m: {NO_DATA}" in text, text
     assert "New players gone in the first half minute: bad; more than before" in text, text
     assert "first half minute by age: look: more on Phone\n" in text, text
+    assert "Crashes on devices by system: look: more on iOS" in text and "Out of memory by system: ok: none" in text, text
+    assert "Crashes on devices by version, the days before too: look: more on v118" in text, text
     assert "Short visits by country: look: short for BR; most players: US, BR" in text, text
     assert "Tabs seen in a visit, most often: Only Featured, then Featured-Codes, then one with no name" in text, text
     assert "Visits with nothing tapped: most visits" in text, text
@@ -1354,7 +1417,7 @@ def main():
         if not now - timedelta(days=27) <= when <= now - timedelta(hours=2):
             sys.exit("SINCE is between 27 days and 2 hours ago.")
         say(f"## New players since {stamp(when)}, against the {days} days before, in words")
-        failed = read_players(api, now, when, int(days), say)
+        failed = read_players(api, now, when, int(days), say, os.environ.get("PLACE_ID", ""))
     else:
         say(f"## Health, the last {days} days, in words")
         failed = read(api, now, int(days), say)
