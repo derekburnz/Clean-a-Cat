@@ -1,0 +1,1 @@
+- The colors of the Main Quest bar, green for finished and yellow for in progress (switch `questBarGreen`, issue 5044): `stepColor` in `src/client/UI/HUD/GoalCard.luau`. Proved by the gate scenes `tools/cloudcheck/uigate-scenes/QuestBar.luau`, which check every part at all ten quests, and by `QuestBarOld` with the switch off.
