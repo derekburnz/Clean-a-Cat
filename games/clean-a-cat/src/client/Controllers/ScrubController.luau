@@ -4911,12 +4911,19 @@ local function onCatReady(
 		-- (rareSteps) an Epic, Legendary or special cat gets the perfume after its bow
 		-- (dirtSteps, issue 3804) and any cat at the top dirt level
 		local dirtSteps = require(Shared:WaitForChild("DirtStepRules"))
-		v.spritz = if dirtSteps.perfumes(
-				DirtRules.clean(rawDirt),
-				LaterStepRules.perfumed(kind, mascot, LiveFlags.isOn),
-				mascot or kind == nil,
-				LiveFlags.isOn(dirtSteps.FLAG) and LiveFlags.isOn(LaterStepRules.PERFUME_FLAG)
-			)
+		-- (firstEpic, issue 4732) but not a new player's first customer's: his wash stays as short as a common cat's
+		local firstEpic = require(Shared:WaitForChild("FirstEpicRules"))
+		v.spritz = if not firstEpic.isCat(
+					LiveFlags.isOn(firstEpic.FLAG),
+					Players.LocalPlayer:GetAttribute(firstEpic.ATTRIBUTE),
+					kind
+				)
+				and dirtSteps.perfumes(
+					DirtRules.clean(rawDirt),
+					LaterStepRules.perfumed(kind, mascot, LiveFlags.isOn),
+					mascot or kind == nil,
+					LiveFlags.isOn(dirtSteps.FLAG) and LiveFlags.isOn(LaterStepRules.PERFUME_FLAG)
+				)
 			then 0
 			else nil
 		armLater(v, cat)
