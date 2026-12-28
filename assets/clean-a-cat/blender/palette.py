@@ -38,6 +38,23 @@ LIT_SHOWN = {"#C08042": "#FFCD28", "#C88F2A": "#FFF06A"}
 GOLD_PLAIN_DEEP = "eye_amber"
 LIT_GOLD_ROOM = {GOLD_PLAIN: LIT_GOLD[GOLD_PLAIN], GOLD_PLAIN_DEEP: ("#B9762E", "Neon")}
 LIT_SHOWN["#B9762E"] = "#FDAD0C"
+# The older metal golds in the spa (#4873): the builders and the pictures keep the metal swatches, and the game gets these.
+# WORN is for small pieces on a cat or a pet. CALM is for what stands in the room or is held near the camera: a softer
+# lit gold in three tones, so a big face does not glare at night and keeps its edges without shading.
+# Not here on purpose: the gold cats and Midas (metal is their look), and what stands outside in the sun.
+WORN_GOLD = {"gold_mid": LIT_GOLD[GOLD_PLAIN], "gold_light": ("#B9762E", "Neon"), "gold_dark": ("#B9762E", "Neon")}
+CALM_GOLD = {"gold_light": ("#8C7C4C", "Neon"), "gold_mid": ("#807042", "Neon"), "gold_dark": ("#705E36", "Neon")}
+SPA_GOLD = {"CleanACat_" + n: WORN_GOLD for n in (
+    *("Outfit_" + o for o in ("BellCollar", "CoolCap", "CozyCape", "Crown", "ElfHat", "ExplorerPack", "GoldChain",
+                              "PearlCollar", "RoundSpecs", "SnowflakeCollar", "TopHat")),
+    *(f"Bow_{c}{t}" for c in ("Pink", "Sky", "Mint") for t in ("Golden", "Royal")))}
+SPA_GOLD.update({"CleanACat_" + n: CALM_GOLD for n in (
+    "Build_Counter3", "Build_Counter4", "Build_CounterWall3", "Build_CounterWall4", "Build_Rinser1", "Build_Rinser2",
+    "Build_Rinser3", "Build_Rinser4", "Build_TowelRack", "Build_GroomingRoom", "Build_CafeCorner", "Build_WaitSeats3",
+    "Station_Tub", "Station_Tub_Gold", "Station_Tub_Marble", "Station_BrushTableUp", "Station_BubbleBath",
+    "Station_Dryer", "Station_FrontDesk", "Station_Pawdicure", "Tool_BrushGolden", "Tool_ClipperGolden",
+    "Tool_DryerGolden", "Tool_ShowerGolden", "Tool_SpongeGolden", "Tool_SpongeSparkle", "Tool_Perfume",
+    "Theme_LitTree", "Theme_Wreath", "Area_WashRoom")})
 SPA = ("spa_cream", "spa_mint", "spa_bubblegum", "spa_sky", "mud")   # the five style guide colours
 
 # (name, hex) in index order. Row comments match the style guide tables.
