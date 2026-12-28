@@ -7,6 +7,7 @@
 -- carries its struck regular price (launchSale); both redraw when their switch changes.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local AllPassesRules = require(Shared:WaitForChild("AllPassesRules"))
@@ -59,7 +60,11 @@ end
 -- (storeTabs) the Starter Pack while its clock runs
 local function starter(): { price: number?, name: string }?
 	local ends = player:GetAttribute(StarterRules.ENDS_ATTRIBUTE)
-	if not LiveFlags.isOn(StarterRules.FLAG) or type(ends) ~= "number" or ends <= os.time() then
+	if
+		not LiveFlags.isOn(StarterRules.FLAG)
+		or type(ends) ~= "number"
+		or ends <= Workspace:GetServerTimeNow()
+	then
 		return nil
 	end
 	return {

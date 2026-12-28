@@ -8,6 +8,9 @@
 -- went through, and a purchase confirmed just before zero is still honoured after it.
 -- (switch starterAfterReset, issue 2780) After "Reset my game" the offer's clock starts again; an owner is never sold
 -- the pack twice, and only on dev or in Studio does a reset owner still see the offer (StarterRules.preview).
+-- (switch starterTwenty, issue 4746) The offer is 20 minutes in place of the 72 hours, started once a save when the Join
+-- group offer is answered (GroupAskService.packReady). Until then there is no pack anywhere. The offer is then looked
+-- at every second, so it comes at the X and goes at zero.
 -- Behind the LiveFlags switch starterPack, with passes on too.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -35,6 +38,7 @@ local Telemetry = require(script.Parent:WaitForChild("Telemetry"))
 local WorkerService = require(script.Parent:WaitForChild("WorkerService"))
 
 local CHECK_SECONDS = 15 -- how often the offer is looked at again (the tutorial's end, the clock's zero)
+local TWENTY_CHECK_SECONDS = 1 -- (starterTwenty) the same: a second counts in 20 minutes
 local EXPIRED_ASK = "starterExpired" -- save.asks key: pack_expired was logged
 local SHOWN_ASK = "starterShown" -- save.asks key: pack_offer_shown was logged (the button's first show)
 
@@ -47,6 +51,10 @@ local StarterService = {}
 local ALWAYS_FLAG = "starterAlways"
 local freshEnds: { [Player]: number } = {}
 
+local function twenty(): boolean
+	return LiveFlags.isOn(StarterRules.TWENTY_FLAG)
+end
+
 local function always(): boolean
 	return game.GameId == Products.DEV_GAME_ID and LiveFlags.isOn(ALWAYS_FLAG)
 end
@@ -58,7 +66,8 @@ local function endsOf(player: Player, save: SaveSchema.Save): number
 	end
 	local fresh = freshEnds[player]
 	if fresh == nil or fresh <= os.time() then
-		fresh = os.time() + SaveSchema.STARTER_SECONDS
+		fresh = os.time()
+			+ (if twenty() then StarterRules.TWENTY_SECONDS else SaveSchema.STARTER_SECONDS)
 		freshEnds[player] = fresh
 	end
 	return fresh
@@ -82,22 +91,42 @@ local function preview(save: SaveSchema.Save): boolean
 	)
 end
 
-local function offered(player: Player, save: SaveSchema.Save): boolean
-	-- (switch calmStart, issue 1604) no offer until the first session has settled: the tutorial's time is up and the
-	-- first cat is washed. starterAlways (dev) no longer skips it, so a new save on dev waits as one on live does.
-	if
-		LiveFlags.isOn(CalmRules.FLAG)
-		and not CalmRules.settled(
+-- (switch calmStart, issue 1604) no offer until the first session has settled: the tutorial's time is up and the
+-- first cat is washed. starterAlways (dev) no longer skips it, so a new save on dev waits as one on live does.
+local function settled(player: Player, save: SaveSchema.Save): boolean
+	return not LiveFlags.isOn(CalmRules.FLAG)
+		or CalmRules.settled(
 			Telemetry.played(player) or save.playSeconds,
 			SudsRules.cleanStage(save.suds) >= SudsRules.DONE or save.stars > 0
 		)
-	then
+end
+
+-- (starterTwenty) Whether the pack may show: its 20 minutes were started. On dev with starterAlways an offer that is
+-- over runs again and again, so there it is enough that the group offer is answered.
+local function twentyOpen(player: Player, save: SaveSchema.Save): boolean
+	if StarterRules.twentyStarted(save) then
+		return true
+	end
+	return always()
+		and save.starterEndsAt > 0
+		and os.time() >= save.starterEndsAt
+		and GroupAskService.packReady(player, save, settled(player, save))
+end
+
+local function offered(player: Player, save: SaveSchema.Save): boolean
+	local short = twenty()
+	if short then
+		if not twentyOpen(player, save) then
+			return false
+		end
+	elseif not settled(player, save) then
 		return false
 	end
 	return StarterRules.offered(
 		endsOf(player, save),
 		os.time(),
-		if always() then math.huge else Telemetry.played(player) or save.playSeconds,
+		-- (starterTwenty) the clock starts only once the player is far enough in
+		if short or always() then math.huge else Telemetry.played(player) or save.playSeconds,
 		function(key: string): boolean
 			return not preview(save) and ownsPass(player, save, key)
 		end,
@@ -105,10 +134,41 @@ local function offered(player: Player, save: SaveSchema.Save): boolean
 	)
 end
 
+-- (starterTwenty) Starts the 20 minutes the moment the group offer is answered, once a save, and never for a player who
+-- owns a part of the pack. Saved at once, so a server that dies does not give the minutes a second time.
+local function startTwenty(player: Player, save: SaveSchema.Save)
+	if
+		StarterRules.twentyStarted(save)
+		or not GroupAskService.packReady(player, save, settled(player, save))
+	then
+		return
+	end
+	local function owns(key: string): boolean
+		return not preview(save) and ownsPass(player, save, key)
+	end
+	if
+		StarterRules.ownsAny(owns, StarterRules.contents(LiveFlags.isOn))
+		or not StarterRules.startTwenty(save, os.time())
+	then
+		return
+	end
+	task.spawn(DataService.saveAndConfirm, player, function(): boolean
+		return true
+	end, 0)
+end
+
+-- The one field of a pack event on the 20 minute clock, so its numbers can be read apart from the 72 hours'.
+local function clockField(save: SaveSchema.Save): { string }?
+	return if StarterRules.twentyStarted(save) then { StarterRules.TWENTY_FIELD } else nil
+end
+
 local function show(player: Player)
 	local save = DataService.get(player)
 	if save == nil then
 		return
+	end
+	if on() and twenty() then
+		startTwenty(player, save)
 	end
 	local open = on() and offered(player, save)
 	local ends = if open then endsOf(player, save) else nil
@@ -116,7 +176,8 @@ local function show(player: Player)
 	local away = GroupAskService.due(player)
 	if open and not away and save.asks[SHOWN_ASK] ~= true then
 		save.asks[SHOWN_ASK] = true
-		Telemetry.event(player, "pack_offer_shown", 1) -- the button's first show, once per save (Review-QA on #615)
+		-- the button's first show, once per save (Review-QA on #615)
+		Telemetry.event(player, "pack_offer_shown", 1, clockField(save))
 	end
 	if player:GetAttribute(StarterRules.ENDS_ATTRIBUTE) ~= ends then
 		player:SetAttribute(StarterRules.ENDS_ATTRIBUTE, ends)
@@ -137,14 +198,14 @@ local function show(player: Player)
 	then
 		save.asks[EXPIRED_ASK] = true
 		if not StarterRules.boughtBefore(save.passes, LiveFlags.isOn) then
-			Telemetry.event(player, "pack_expired", 1)
+			Telemetry.event(player, "pack_expired", 1, clockField(save))
 		end
 	end
 end
 
--- Starts the 72 hours once, the first join with the switch on.
+-- Starts the 72 hours once, the first join with the switch on. (starterTwenty) Never then: startTwenty has the clock.
 local function stamp(_player: Player, save: SaveSchema.Save)
-	if not on() or save.starterEndsAt ~= 0 then
+	if not on() or twenty() or save.starterEndsAt ~= 0 then
 		return
 	end
 	SaveSchema.stampStarter(save, os.time())
@@ -218,7 +279,15 @@ local function grant(player: Player, save: SaveSchema.Save, _receipt: { [string]
 	Telemetry.event(
 		player,
 		"pack_bought",
-		StarterRules.hoursIn(save.starterEndsAt, os.time(), SaveSchema.STARTER_SECONDS)
+		-- (starterTwenty) minutes into the 20, with the field "twenty"; hours into the 72 without it
+		if StarterRules.twentyStarted(save)
+			then StarterRules.minutesIn(save.starterEndsAt, os.time())
+			else StarterRules.hoursIn(
+				save.starterEndsAt,
+				os.time(),
+				SaveSchema.STARTER_SECONDS
+			),
+		clockField(save)
 	)
 	task.defer(function()
 		WorkerService.quietly(function() -- (builderGone) the pack's own line names the Extra Worker
@@ -280,6 +349,7 @@ function StarterService.Start()
 			StarterRules.RESET_FLAG,
 			BuilderGoneRules.FLAG,
 			BuilderGoneRules.NEEDS,
+			StarterRules.TWENTY_FLAG,
 		}
 	do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
@@ -295,7 +365,7 @@ function StarterService.Start()
 	end
 	task.spawn(function()
 		while true do
-			task.wait(CHECK_SECONDS)
+			task.wait(if twenty() then TWENTY_CHECK_SECONDS else CHECK_SECONDS)
 			for _, player in Players:GetPlayers() do
 				show(player)
 			end

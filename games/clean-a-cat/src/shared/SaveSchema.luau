@@ -172,7 +172,8 @@ export type Save = {
 	receipts: { string }, -- the newest PurchaseIds already granted (at most RECEIPTS_KEPT), so a product is never
 	-- granted twice
 	starterEndsAt: number, -- os.time() the starter pack offer ends: stamped once by SaveSchema.stampStarter as
-	-- createdAt + 72 hours (the owner's call: 72 hours from first join) while it is 0, and never moved after
+	-- createdAt + 72 hours (the owner's call: 72 hours from first join) while it is 0, and moved once
+	-- after: (starterTwenty, issue 4746) to 20 minutes from the group offer's answer (StarterRules.startTwenty)
 	starterPet: boolean, -- the starter pack's golden pet was given (StarterRules.givePet, issue 1090)
 	starterOpened: boolean, -- the player opened the starter pack window once: its button never bobs again (issue 528)
 	visits: number, -- joins of this save, the first included (the starter pack button bobs on visits 2 to 4)
