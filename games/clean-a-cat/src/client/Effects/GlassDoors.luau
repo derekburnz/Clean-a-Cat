@@ -35,6 +35,9 @@ GlassDoors.OPEN_SIDE = 4.5 -- studs to either side of the doorway's middle: a li
 GlassDoors.OPEN_DEPTH = 8 -- studs in front of or behind the doors: a running player is half a second away
 GlassDoors.STAY_SIDE = 5.5 -- the wider zone that keeps open doors open, so a walker on the edge never flutters them
 GlassDoors.STAY_DEPTH = 9.5
+-- (switch carryStay, issue 4701) on the local player, set by their own game (CarryStayController) while a wall keeps them
+-- in with a cat in their arms: the doors do not open for them, so what stops them can be seen
+GlassDoors.SHUT_ATTRIBUTE = "GlassDoorsShut"
 GlassDoors.HEIGHT = 12 -- studs above or below the floor that still count (not the roof deck's sun bathers)
 GlassDoors.HOLD = 0.6 -- seconds the doors wait after the last walker left
 GlassDoors.OPEN_SECONDS = 0.55
@@ -101,6 +104,9 @@ end
 local function walkers(): { Vector3 }
 	local out: { Vector3 } = {}
 	for _, player in Players:GetPlayers() do
+		if player:GetAttribute(GlassDoors.SHUT_ATTRIBUTE) == true then
+			continue -- (carryStay) kept in with a cat in their arms: the doors stay shut for them
+		end
 		local character = player.Character
 		local root = if character then character:FindFirstChild("HumanoidRootPart") else nil
 		if root and root:IsA("BasePart") then

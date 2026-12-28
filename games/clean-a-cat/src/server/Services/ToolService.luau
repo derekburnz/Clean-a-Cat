@@ -35,9 +35,10 @@ local function showOwned(player: Player, tools: { [string]: boolean })
 		return tools[id] == true
 	end
 	for _, kind in ToolRules.KINDS do
+		local shown = levels and ToolRules.kindOn(kind, LiveFlags.isOn)
 		player:SetAttribute(
 			ToolRules.LEVEL_ATTRIBUTE_PREFIX .. kind,
-			if levels then ToolRules.level(kind, owns, LiveFlags.isOn) else nil
+			if shown then ToolRules.level(kind, owns, LiveFlags.isOn) else nil
 		)
 	end
 end
@@ -130,9 +131,11 @@ function ToolService.Start()
 		showOwned(player, save.tools)
 		showBow(player, save)
 	end)
-	-- (toolLevels) the levels come and go with the switch
-	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. ToolRules.LEVELS_FLAG)
-		:Connect(showAll)
+	-- (toolLevels, dryerLevels) the levels come and go with their switches
+	for _, flag in { ToolRules.LEVELS_FLAG, ToolRules.DRYER_FLAG } do
+		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
+			:Connect(showAll)
+	end
 	-- Saves that loaded before this service started.
 	for _, player in Players:GetPlayers() do
 		local save = DataService.get(player)

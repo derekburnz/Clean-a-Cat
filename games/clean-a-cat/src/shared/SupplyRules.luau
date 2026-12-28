@@ -100,6 +100,17 @@ function SupplyRules.info(item: string, big: boolean?): Info?
 	return if big then BIG[item] else INFO[item]
 end
 
+-- Switch shampooFirst (issue 4700, ShampooFirstRules): a save's first pack of Bubble Shampoo costs this many coins, or
+-- all the player has when that is less. FIRST_ATTRIBUTE is true on the Player while that pack is still to be bought.
+SupplyRules.FIRST_PRICE = 10
+SupplyRules.FIRST_ATTRIBUTE = "SupplyFirst"
+function SupplyRules.firstPrice(coins: unknown): number
+	if type(coins) ~= "number" or coins ~= coins then
+		return SupplyRules.FIRST_PRICE
+	end
+	return math.clamp(math.floor(coins), 0, SupplyRules.FIRST_PRICE)
+end
+
 -- Rewards that give uses, each on top of what that reward already pays, never in its place (Design's products.md):
 --   dailyAll   the day's last daily quest done, so every daily is
 --   weeklyAll  every weekly quest done (with the weekly crate)
@@ -277,8 +288,14 @@ function SupplyRules.use(save: Save, item: string): boolean
 	return true
 end
 
--- Whether `save` can buy a pack of `item`, and the words when it cannot.
-function SupplyRules.canBuy(save: Save, item: string, big: boolean?): (boolean, string?)
+-- Whether `save` can buy a pack of `item`, and the words when it cannot. `own`: a price of its own in place of the
+-- pack's (the first Bubble Shampoo, firstPrice).
+function SupplyRules.canBuy(
+	save: Save,
+	item: string,
+	big: boolean?,
+	own: number?
+): (boolean, string?)
 	local info = SupplyRules.info(item, big)
 	if info == nil or info.pack == nil or info.price == nil then
 		return false, "That is not for sale"
@@ -286,19 +303,20 @@ function SupplyRules.canBuy(save: Save, item: string, big: boolean?): (boolean, 
 	if SupplyRules.count(save.supplies, item) + info.pack > SupplyRules.MAX then
 		return false, `You have plenty of {info.name}`
 	end
-	if save.coins < info.price then
-		return false, `{info.name} costs {info.price} coins`
+	local price = own or info.price
+	if save.coins < price then
+		return false, `{info.name} costs {price} coins`
 	end
 	return true, nil
 end
 
 -- Buys a pack of `item`. Returns the coins spent, 0 when it could not.
-function SupplyRules.buy(save: Save, item: string, big: boolean?): number
-	if not SupplyRules.canBuy(save, item, big) then
+function SupplyRules.buy(save: Save, item: string, big: boolean?, own: number?): number
+	if not SupplyRules.canBuy(save, item, big, own) then
 		return 0
 	end
 	local info = SupplyRules.info(item, big) :: Info
-	local price, pack = info.price :: number, info.pack :: number
+	local price, pack = own or info.price :: number, info.pack :: number
 	save.coins -= price
 	save.supplies[item] = SupplyRules.count(save.supplies, item) + pack
 	return price

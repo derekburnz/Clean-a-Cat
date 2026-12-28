@@ -15,6 +15,10 @@
 -- market)"): the goal comes right after the play gift, ahead of the first builds (GuideRules.EARLY_LIST), and the goal
 -- "Buy Bubble Shampoo" (BUY_STEP) comes just before it. Only a pack bought in the Supplies tab counts (the fact
 -- BUY_FACT, sent by SupplyService); one got from the Market or a gift does not. The top up comes with the buy goal.
+-- Switch shampooFirst (issue 4700; Derek 2026-12-25: "pressing go on the buy bubble shampoo quest step points at a cat
+-- instead of the shop if not enough money", "instead of closing menu after purchase just has you click use for next
+-- step after before it closes menu"): the first pack costs 10 coins (ShampooFirstRules), Go opens the Supplies tab
+-- whatever the coins (toCat), and the tab stays open after the buy with the arrow on Use.
 -- Pure, so tests/specs/ShampooGoalRules.spec.luau and ShampooEarly.spec.luau cover it.
 local SupplyRules = require(script.Parent:WaitForChild("SupplyRules"))
 local Wallet = require(script.Parent:WaitForChild("Wallet"))
@@ -37,6 +41,8 @@ ShampooGoalRules.BUY_FACT = "shampooBuy" -- GuideRules.Facts: a pack of Bubble S
 ShampooGoalRules.BUY_TEXT = "Buy Bubble Shampoo"
 ShampooGoalRules.BUY_COINS = 30
 
+ShampooGoalRules.FIRST_FLAG = "shampooFirst"
+
 export type Stage = "buy" | "use" | "cat" | "earn"
 local BUY: Stage, USE: Stage, CAT: Stage, EARN: Stage = "buy", "use", "cat", "earn"
 ShampooGoalRules.BUY = BUY
@@ -58,10 +64,23 @@ function ShampooGoalRules.early(isOn: IsOn): boolean
 		and ShampooGoalRules.on(isOn)
 end
 
+-- (shampooFirst) Whether the cheap first pack and the way through Buy and Use in one go are on.
+function ShampooGoalRules.firstOn(isOn: IsOn): boolean
+	return isOn(ShampooGoalRules.FIRST_FLAG) and ShampooGoalRules.on(isOn)
+end
+
 -- What a pack of Bubble Shampoo costs under the switches `isOn` (supplyShop makes it three times as much).
 function ShampooGoalRules.price(isOn: IsOn): number
 	local info = SupplyRules.info(ShampooGoalRules.ITEM, isOn(SupplyRules.SHOP_FLAG))
 	return if info and info.price then info.price else 0
+end
+
+-- What the next pack costs the player whose attributes `get` reads: (shampooFirst) their first one has its own price.
+local function priceFor(get: (name: string) -> unknown, isOn: IsOn): number
+	if ShampooGoalRules.firstOn(isOn) and get(SupplyRules.FIRST_ATTRIBUTE) == true then
+		return SupplyRules.firstPrice(get(Wallet.ATTRIBUTE))
+	end
+	return ShampooGoalRules.price(isOn)
 end
 
 -- The coins the server gives as the goal becomes current: what is missing for one pack, for a save that holds no
@@ -91,7 +110,7 @@ function ShampooGoalRules.stage(get: (name: string) -> unknown, isOn: IsOn): Sta
 		return if isReady then CAT else USE
 	end
 	local coins = get(Wallet.ATTRIBUTE)
-	if type(coins) == "number" and coins >= ShampooGoalRules.price(isOn) then
+	if type(coins) == "number" and coins >= priceFor(get, isOn) then
 		return BUY
 	end
 	return EARN
@@ -102,14 +121,18 @@ function ShampooGoalRules.stageFor(id: string?, get: (name: string) -> unknown, 
 	if id == ShampooGoalRules.BUY_STEP and ShampooGoalRules.early(isOn) then
 		-- (shampooEarly) a pack has to be bought, whatever is held already
 		local coins = get(Wallet.ATTRIBUTE)
-		return if type(coins) == "number" and coins >= ShampooGoalRules.price(isOn)
-			then BUY
-			else EARN
+		return if type(coins) == "number" and coins >= priceFor(get, isOn) then BUY else EARN
 	end
 	if id ~= ShampooGoalRules.STEP or not ShampooGoalRules.on(isOn) then
 		return nil
 	end
 	return ShampooGoalRules.stage(get, isOn)
+end
+
+-- Whether Go leads to the next cat at `stage` and not to the Supplies tab: with the shampoo ready, and without
+-- shampooFirst also while the coins are short.
+function ShampooGoalRules.toCat(stage: Stage?, isOn: IsOn): boolean
+	return stage == CAT or (stage == EARN and not ShampooGoalRules.firstOn(isOn))
 end
 
 -- The name of the button on the Supplies row the arrow is on at `stage` (UI/SupplyWindow's "Buy" and "Use"), or nil
