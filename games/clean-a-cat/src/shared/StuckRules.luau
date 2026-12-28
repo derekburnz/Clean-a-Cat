@@ -116,7 +116,27 @@ function StuckRules.cardClear(
 ): Vector2?
 	local half = card / 2
 	local edge = half + Vector2.one * margin
-	return ArrowClearRules.clearOf(at, half, zones, edge, viewport - edge, gap)
+	local most = viewport - edge
+	local best = ArrowClearRules.clearOf(at, half, zones, edge, most, gap)
+	if best then
+		return best
+	end
+	-- (issue 5016) straight up, down or to a side has no room (the shortest phone with the largest text and the Starter Pack's pile
+	-- up): beside a zone, then up or down from there
+	local tried: { [number]: boolean } = {}
+	for _, zone in zones do
+		for _, x in { zone.min.X - half.X - gap, zone.max.X + half.X + gap } do
+			if x < edge.X or x > most.X or tried[x] then
+				continue
+			end
+			tried[x] = true
+			local spot = ArrowClearRules.clearOf(Vector2.new(x, at.Y), half, zones, edge, most, gap)
+			if spot and (best == nil or (spot - at).Magnitude < (best - at).Magnitude) then
+				best = spot
+			end
+		end
+	end
+	return best
 end
 
 return table.freeze(StuckRules)

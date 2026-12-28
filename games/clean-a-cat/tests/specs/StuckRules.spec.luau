@@ -120,5 +120,17 @@ return function()
 			local all = { min = Vector2.new(0, 0), max = screen, paid = false }
 			expect(StuckRules.cardClear(at, card, screen, 10, { all }, 6)).to.equal(nil)
 		end)
+
+		it("goes beside and down when no straight move has room", function()
+			-- a row of buttons over the whole width, and a tall offer under its right half (issue 5016)
+			local card, screen = Vector2.new(200, 100), Vector2.new(700, 200)
+			local at = Vector2.new(350, 60)
+			local row = { min = Vector2.new(0, 0), max = Vector2.new(700, 60), paid = false }
+			local offer = { min = Vector2.new(400, 0), max = Vector2.new(700, 120), paid = true }
+			local spot = StuckRules.cardClear(at, card, screen, 10, { row, offer }, 6)
+			expect(spot).to.be.ok()
+			expect(spot.X).to.equal(400 - 6 - 100)
+			expect(spot.Y).to.equal(60 + 6 + 50)
+		end)
 	end)
 end
