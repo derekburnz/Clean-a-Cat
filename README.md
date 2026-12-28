@@ -8,7 +8,7 @@ Every merge to `main` publishes to the dev copy of the game. Live gets a build o
 - **Every agent:** `CLAUDE.md` (studio rules), then `AGENTS.md`, which routes each issue by its label to one area folder in `library/`.
 - **Before a PR or a review:** `library/vault/checks.md` (the recurring-issue checks) and the owner's preferences in `library/vault/preferences/`.
 - **Setting up a PC, GitHub and the Roblox key:** `docs/setup-guide.md`.
-- **The design:** `docs/design/clean-a-cat/gdd.md`. **Decisions and why:** `docs/decisions.md`.
+- **The design:** `docs/design/clean-a-cat/gdd.md`. **Decisions and why:** `docs/decisions/`, and `docs/decisions.md` for those before 2026-12-28.
 
 ## Layout
 | Path | Holds |

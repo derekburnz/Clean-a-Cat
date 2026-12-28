@@ -88,7 +88,8 @@ local function drawKitten(
 	running: BuildRules.Build?,
 	shown: boolean
 )
-	if not shown then
+	-- (buildInstant, issue 4733) builds take no time: nobody is at work anywhere
+	if not shown or BuildRules.allNow(LiveFlags.isOn) then
 		return
 	end
 	local humanAsset = if LiveFlags.isOn(SpaLayout.BUILDER_FLAG)
@@ -367,6 +368,19 @@ local function drawGarden(
 	model.Parent = folder
 end
 
+-- (buildInstant, issue 4733; Derek: "remove the ... construction areas from the game") The locked back door as a plain
+-- shut door: its caution tape, sawhorse, planks, paint pots and cone go. The door, its frame and its barrier stay.
+local function plainDoor(door: Model)
+	if not BuildRules.allNow(LiveFlags.isOn) then
+		return
+	end
+	for _, child in door:GetChildren() do
+		if string.sub(child.Name, -#ExpansionRules.SITE_SUFFIX) == ExpansionRules.SITE_SUFFIX then
+			child:Destroy()
+		end
+	end
+end
+
 -- (expansionDoor) The back door: the building site while locked, the open door once unlocked (issue 1041).
 local function drawBackDoor(folder: Folder, assets: Instance, slot: number, unlocked: boolean)
 	local assetName = if unlocked then ExpansionRules.OPEN_ASSET else ExpansionRules.LOCKED_ASSET
@@ -380,6 +394,9 @@ local function drawBackDoor(folder: Folder, assets: Instance, slot: number, unlo
 	end
 	local model = (asset :: Model):Clone() :: Model
 	model.Name = ExpansionRules.MODEL_NAME
+	if not unlocked then
+		plainDoor(model)
+	end
 	model:SetAttribute(ExpansionRules.ATTRIBUTE, unlocked)
 	model:PivotTo(SpaLayout.slotSpot(ExpansionRules.SPOT, slot))
 	anchorAll(model)
@@ -426,6 +443,7 @@ local function drawHotel(
 			model:SetAttribute("EndsAt", build.endsAt)
 			buildingLabel(model, item.name, build.endsAt)
 		elseif not open then
+			plainDoor(model)
 			label(model, item.name, `{item.price} coins`)
 		end
 		model:PivotTo(SpaLayout.slotSpot(ExpansionRules.SPOT, slot))
@@ -538,6 +556,9 @@ local function drawInto(
 	end
 	-- the kitten builds stations; under tubBuilds it is the one builder, so it builds whatever is running
 	local running = BuildRules.cleanBuilds(save.builds)
+	if BuildRules.allNow(LiveFlags.isOn) then
+		table.clear(running) -- (buildInstant, issue 4733) BuildService finishes these in a moment: no building look
+	end
 	local kittenBuild = running[BuildRules.ITEMS.BrushTable.slot]
 	if kittenBuild == nil and isOn(BuildRules.TUBS_FLAG) then
 		kittenBuild = running.room
@@ -768,6 +789,10 @@ function StationService.Start()
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. BuilderAwayRules.FLAG)
 		:Connect(refreshAll)
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. FLAG)
+		:Connect(refreshAll)
+	-- (buildInstant, issue 4733) the builder and the back door's building site go or come back
+	ReplicatedStorage
+		:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. BuildRules.ALL_NOW_FLAG)
 		:Connect(refreshAll)
 	ReplicatedStorage
 		:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. SpaLayout.BUILDER_FLAG)
