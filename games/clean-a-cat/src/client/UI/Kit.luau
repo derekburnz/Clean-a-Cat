@@ -296,7 +296,12 @@ end
 -- for a count or a word in a dot or sticker whose room is set. Such words cannot be held by their TextSize alone, as
 -- Roblox adds more px than they are tall. Nothing at the normal text size or with the switch off.
 local KEPT_SMALL = "KeptSmall" -- the attribute of a label held so, and the name of a constraint made for it
-function Kit.keepSmall(label: TextLabel | TextButton, size: number, uiScale: number?)
+-- (issue 4673) The labels held so and what they were given: a piece that is built once (a window's tab, the Index's
+-- legend, a controller key) is held anew when the player picks another text size, with no redraw of its own.
+type Small = { size: number, uiScale: number?, kept: number } -- kept: what Kit.keepText gives for `size` now
+local smalls: { [TextLabel | TextButton]: Small } = {} -- one goes when it is destroyed
+local smallsHeard = false
+local function holdSmall(label: TextLabel | TextButton, size: number, uiScale: number?)
 	local bigger = Comfort.textAdded(uiScale) > 0
 	if not bigger and label:GetAttribute(KEPT_SMALL) == nil then
 		return
@@ -322,6 +327,31 @@ function Kit.keepSmall(label: TextLabel | TextButton, size: number, uiScale: num
 	local held = limit :: UITextSizeConstraint
 	held.MinTextSize = 1
 	held.MaxTextSize = math.max(1, math.floor(size * (uiScale or (Kit.screenScale())) + 0.5))
+end
+
+function Kit.keepSmall(label: TextLabel | TextButton, size: number, uiScale: number?)
+	if LiveFlags.isOn(Comfort.TRUE_FLAG) then
+		if not smallsHeard then
+			smallsHeard = true
+			Comfort.onTextScaleChanged(function()
+				for each, given in smalls do
+					local kept = Kit.keepText(given.size, given.uiScale)
+					if given.kept ~= given.size and math.abs(each.TextSize - given.kept) < 0.01 then
+						each.TextSize = kept -- it was made smaller for the text size before
+					end
+					given.kept = kept
+					holdSmall(each, given.size, given.uiScale)
+				end
+			end)
+		end
+		if smalls[label] == nil then
+			label.Destroying:Connect(function()
+				smalls[label] = nil
+			end)
+		end
+		smalls[label] = { size = size, uiScale = uiScale, kept = Kit.keepText(size, uiScale) }
+	end
+	holdSmall(label, size, uiScale)
 end
 
 -- The TextSize for one line of `text` at design size `size` that must keep within `room` design px across (a pill or

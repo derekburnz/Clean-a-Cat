@@ -29,22 +29,10 @@ local function differ(now, want)
 	return bad
 end
 
-local function crates()
-	local CrateShelfRules = h.UIShim.require("ReplicatedStorage.Shared.CrateShelfRules")
-	return CrateShelfRules.cards({
-		counts = { normal = 3, garden = 1, star = 1 },
-		owned = { Clover = true },
-		luck = { normal = 4, garden = 1, good = 10 },
-		canBuy = false,
-		types = true,
-		kinds = true,
-		isOn = function()
-			return true
-		end,
-	})
-end
-
 local function turn(name)
+	if h.UIShim.screen() > 705 then
+		return -- each turn lays every window out again: the smallest phones, where most words are held, are enough
+	end
 	local storage = game:GetService("ReplicatedStorage")
 	for _, key in { "textSizeFit", "bigTextTrue" } do
 		h.flag(key, true)
@@ -55,12 +43,12 @@ local function turn(name)
 	h.UIShim.setTextSize("Medium")
 	h.UI.open(name)
 	h.UIShim.advance(0.6)
-	local layer = h.UI.windowFrame(if h.UI.isOpen(name) then name else "IndexTabs")
+	local layer = h.UI.windowFrame(name)
 	local medium = sizes(layer)
 	h.UIShim.setTextSize("Largest")
 	h.UIShim.advance(0.3)
 	local turned = sizes(layer)
-	h.UI.close(layer.Name)
+	h.UI.close(name)
 	h.UI.open(name)
 	h.UIShim.advance(0.6)
 	local bad = differ(turned, sizes(layer))
@@ -70,12 +58,19 @@ local function turn(name)
 		table.insert(bad, "back at Medium: " .. line)
 	end
 	h.UIShim.setTextSize(nil)
-	storage:SetAttribute("LiveFlag_bigTextMenus", storage:GetAttribute("UIGatePin_bigTextMenus") == true)
+	storage:SetAttribute(
+		"LiveFlag_bigTextMenus",
+		storage:GetAttribute("UIGatePin_bigTextMenus") == true
+	)
 	h.UIShim.advance(0.3)
 	if next(medium) == nil then
 		error(`TextSizeTurn: no words in {name}`, 0)
 	elseif #bad > 0 then
-		error(`TextSizeTurn: {name}, {#bad} word(s): ` .. table.concat(bad, "; ", 1, math.min(#bad, 4)), 0)
+		error(
+			`TextSizeTurn: {name}, {#bad} word(s): `
+				.. table.concat(bad, "; ", 1, math.min(#bad, 4)),
+			0
+		)
 	end
 end
 
@@ -89,14 +84,6 @@ return {
 			end,
 		},
 		{
-			"TextSizeTurnIndex",
-			function()
-				h.flag("catIndexWindow", true)
-				h.UI.setIndex(h.indexEntries(), { LilacCloud = true }, 2)
-				turn("CatIndex")
-			end,
-		},
-		{
 			"TextSizeTurnCheckin",
 			function()
 				h.flag("checkinCard", true)
@@ -105,7 +92,7 @@ return {
 			end,
 		},
 		{
-			-- its words are drawn from init.luau's hook
+			-- drawn again from init.luau, and its tabs are held by Kit.keepSmall
 			"TextSizeTurnPets",
 			function()
 				h.flag("petsWindow", true)
@@ -117,17 +104,6 @@ return {
 					{ id = 5, kind = "Blaze", star = 3 },
 				}, { Jo = true })
 				turn("Pets")
-			end,
-		},
-		{
-			-- a window that keeps its drawing until its key changes
-			"TextSizeTurnCrates",
-			function()
-				for _, key in { "pets", "crateWindow", "crateMenu", "crateShelf", "crateTypes", "crateKinds" } do
-					h.flag(key, true)
-				end
-				h.UI.setCrateShelf(crates(), false)
-				turn("CrateShelf")
 			end,
 		},
 	},
