@@ -43,13 +43,13 @@ Do NOT load: other areas' folders unless a PR touches them.
    - Skip plain documents PRs; they merge themselves on green (`library/_shared/rules.md` section 3).
    - A tiny code fix (a few lines, one file, no price, odds, save or remote change) goes first with a short review: diff read, checks green, one-line verdict.
 8. A CHANGES NEEDED reason that has a vault page: add the PR number to that page's Seen line in your next status PR. A reason seen twice with no page: add a page and a line in `checks.md` (vault README, Keeping it current).
-9. After a merge: close its issue with one line naming the PR, close dead drafts, check main's CI and the dev publish (with its upload job and any new switch). Keep `status.md` current. Out of work: go idle, never blocked.
+9. After a merge: see that a `Closes #N` issue really closed. A `Part of #N` issue stays open until its thread has run the check and written the result on it (`library/_shared/rules.md` section 2, step 9). Close dead drafts, check main's CI and the dev publish (with its upload job and any new switch). Keep `status.md` current. Out of work: go idle, never blocked.
 
 ## QoL checklist (every UI or gameplay PR; a clear miss is CHANGES NEEDED)
 1. Phone size: menus scroll on touch, buttons not squished, pictures not clipped.
 2. Responsive: prompts and menus react at once, images preloaded.
 3. Pop-up noise: nothing over a full-screen menu except warnings and purchase confirmations; any new pop-up type gated and rate-limited.
-4. Next-step cues: claimable or ready things marked, unaffordable ones grey.
+4. Next-step cues: claimable or ready things marked, unaffordable ones clear red (Derek, 2026-12-16, issue 3372), locked or owned ones grey.
 5. Clear wording: descriptions say exactly what the item gives; renames reach every label. Pictures for little kids: a bonus or action shown by text alone is a miss.
 
 ## Fails outright

@@ -28,53 +28,16 @@ No fake countdown timers, no "only 2 left", no "your friend just bought", no spe
 
 Never reward likes, favourites or follows, and never promise a prize at a future like count. A thank-you code for a mark already reached, open to everyone, is the most that is safe.
 
-## 4. PolicyService snippet (src/server/Services/PolicyService.luau)
-```lua
---!strict
--- PolicyService wrapper: fetch once per player, cache, default to the most restrictive values on failure.
-local Players = game:GetService("Players")
-local RobloxPolicy = game:GetService("PolicyService")
-
-export type Policy = { paidRandomRestricted: boolean, paidTradingAllowed: boolean }
-
-local cache: { [Player]: Policy } = {}
-local PolicyService = {}
-
-local function fetch(player: Player): Policy
-	local ok, info = pcall(RobloxPolicy.GetPolicyInfoForPlayerAsync, RobloxPolicy, player)
-	if not ok then
-		warn(`PolicyService failed for {player.Name}; using restrictive defaults`)
-		return { paidRandomRestricted = true, paidTradingAllowed = false }
-	end
-	return {
-		paidRandomRestricted = info.ArePaidRandomItemsRestricted == true,
-		paidTradingAllowed = info.IsPaidItemTradingAllowed == true,
-	}
-end
-
-function PolicyService.Get(player: Player): Policy
-	local policy = cache[player]
-	if not policy then
-		policy = fetch(player)
-		cache[player] = policy
-	end
-	return policy
-end
-
-function PolicyService.Start()
-	Players.PlayerAdded:Connect(function(player)
-		task.spawn(PolicyService.Get, player)
-	end)
-	Players.PlayerRemoving:Connect(function(player)
-		cache[player] = nil
-	end)
-end
-
-return PolicyService
-```
+## 4. Where the policy check lives
+There is no shared policy module. Copy the shape of `readPolicy` in `src/server/Services/CrateShopService.luau` (`TownStallService.luau` has the same one):
+- Read it on the server, in a `pcall`, a few tries, once per player, and keep the answer until they leave.
+- Until there is a clear answer, and after every try has failed, treat the player as restricted: the random item stays hidden and the server refuses to sell it.
+- Check it again on the server when the player asks to buy, not only when the shop is drawn.
+- A receipt that is already paid is always granted.
+- Trading paid items would need `IsPaidItemTradingAllowed` read the same way, with false on failure.
 
 ## 5. The game's own monetization calls
-Record each idea here (or in `library/areas/growth/monetization.md`) when it is decided, so reviewers have one table to check against. The rows below show the usual verdicts for a new game; replace them with the game's real items.
+Record each idea here (or in `library/areas/growth/monetization.md`) when it is decided, so reviewers have one table to check against. What the game sells now is in `src/shared/Passes.luau` and `src/shared/Products.luau`. The rows below are the starting verdicts; each holds until a decision in `docs/decisions/` changes it.
 
 | Idea | Type | Policy | Usual verdict |
 |---|---|---|---|
@@ -88,7 +51,7 @@ Record each idea here (or in `library/areas/growth/monetization.md`) when it is 
 
 ## 6. Review checklist
 - Does any Robux path end in a random outcome? Then: odds visible before purchase, sum to 100, PolicyService checked, hidden where restricted.
-- Is every price read from the server's Catalog and shown before confirm?
+- Is every price read by the server and shown before confirm? Robux prices come from Roblox (`PassService`, `PurchaseService`), coin prices from the item's shared module (`BuildRules.item`).
 - Is `ProcessReceipt` idempotent and saved before it returns granted?
 - Any copy that pressures? Remove it.
 - Does store text say exactly what the item gives (numbers, durations, contents)?

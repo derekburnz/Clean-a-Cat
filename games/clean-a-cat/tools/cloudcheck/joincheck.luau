@@ -234,7 +234,8 @@ if not SELFTEST then
 		out(`FAIL season:after:IndexTabs forgets owned looks once no CatPass season runs ({after} not found, {owned} before)`)
 	end
 
-	-- (issue 4804) the season's last seconds pass with the Shop open on its CatPass tab: the tab goes, Featured shows
+	-- (issue 4804) the last season's last seconds pass with the Shop open on its CatPass tab: the tab goes, Featured
+	-- shows. (issue 4769) a season that another follows at once keeps it: the Shop stays where it is.
 	local function shopTabs(): { string }
 		local ids: { string } = {}
 		for _, piece in UIShim.playerGui:GetDescendants() do
@@ -255,20 +256,43 @@ if not SELFTEST then
 		end
 	end)
 	-- a timer that waits keeps its seconds when the date is set, so the Shop's controller starts once more on that date
-	UIShim.setDate(season.endsAt - 30)
-	all.ShopController.Start()
-	UI.closeAll()
-	UIShim.advance(0.5)
-	UI.open("Shop")
-	UI.showShopTab("CatPass")
-	UIShim.advance(1)
-	out("CHECK season:shopopen")
-	if heard ~= "CatPass" or table.find(shopTabs(), "CatPass") == nil then
-		out(`FAIL season:shopopen:Shop shows no CatPass tab while the season runs (on {heard})`)
+	local function toItsEnd(ending: CatPassRules.Season)
+		UIShim.setDate(ending.endsAt - 30)
+		all.ShopController.Start()
+		UI.closeAll()
+		UIShim.advance(0.5)
+		UI.open("Shop")
+		UI.showShopTab("CatPass")
+		UIShim.advance(1)
+		out(`CHECK season:shopopen{ending.number}`)
+		if heard ~= "CatPass" or table.find(shopTabs(), "CatPass") == nil then
+			out(
+				`FAIL season:shopopen{ending.number}:Shop shows no CatPass tab while the season runs (on {heard})`
+			)
+		end
+		UIShim.advance(ending.endsAt - os.time() + 5)
 	end
-	UIShim.advance(season.endsAt - os.time() + 5)
+	local seasons = CatPassRules.SEASONS
+	for index, ending in seasons do
+		local follows = seasons[index + 1]
+		if follows == nil or follows.startsAt > ending.endsAt then
+			continue
+		end
+		toItsEnd(ending)
+		out(`CHECK season:shopnext{ending.number}`)
+		if
+			CatPassRules.seasonAt(CatPassRules.now()) ~= follows
+			or table.find(shopTabs(), "CatPass") == nil
+			or not UI.isOpen("Shop")
+		then
+			out(
+				`FAIL season:shopnext{ending.number}:Shop lost its CatPass tab as season {follows.number} started (on {heard})`
+			)
+		end
+	end
+	toItsEnd(seasons[#seasons])
 	out("CHECK season:shopover")
-	if CatPassRules.seasonAt(os.time()) == nil then
+	if CatPassRules.seasonAt(CatPassRules.now()) == nil then
 		if table.find(shopTabs(), "CatPass") then
 			out("FAIL season:shopover:Shop keeps its CatPass tab in a game open when the season ended")
 		end

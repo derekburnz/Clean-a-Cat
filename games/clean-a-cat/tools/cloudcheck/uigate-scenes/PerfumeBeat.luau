@@ -535,7 +535,7 @@ return {
 	close = function()
 		PerfumeBeat.stop()
 		if stand then
-			stand:Destroy() -- left standing, it was a stranger in the wash of WashTubsHide (issue 4890)
+			stand:Destroy() -- left in the world, the wash of a later scene met it as another player
 			stand = nil
 		end
 		UIShim.setProjecting(false)

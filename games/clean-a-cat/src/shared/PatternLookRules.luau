@@ -127,6 +127,25 @@ PatternLookRules.FRONT_SIGNS = table.freeze({
 		ink = rgb(242, 193, 78),
 		ink2 = rgb(255, 249, 242),
 	}),
+	-- CatPass season 2 (issue 4769)
+	Moonbeam = table.freeze({
+		kind = "dots",
+		paper = rgb(250, 226, 140),
+		ink = rgb(255, 249, 242),
+		ink2 = rgb(143, 211, 254),
+	}),
+	Rainbow = table.freeze({
+		kind = "dots",
+		paper = rgb(150, 212, 246),
+		ink = rgb(255, 249, 242),
+		ink2 = rgb(255, 150, 180),
+	}),
+	StarryNight = table.freeze({
+		kind = "dots",
+		paper = rgb(150, 140, 220),
+		ink = rgb(255, 249, 242),
+		ink2 = rgb(255, 226, 140),
+	}),
 }) :: { [string]: Sign }
 
 -- How many of the looks `coins` buy: it changes exactly when a price turns from too dear to affordable or back, so a

@@ -15,6 +15,7 @@
 -- its coin price, and a tap on it asks to buy it (`buy`, PatternLookRules.REMOTE through CosmeticsController). With
 -- the switch off they are not listed at all.
 local AdventRules = require(script.Parent:WaitForChild("AdventRules"))
+local CatPassRules = require(script.Parent:WaitForChild("CatPassRules"))
 local ChristmasRules = require(script.Parent:WaitForChild("ChristmasRules"))
 local CollectionRules = require(script.Parent:WaitForChild("CollectionRules"))
 local DecorCrateRules = require(script.Parent:WaitForChild("DecorCrateRules"))
@@ -224,12 +225,13 @@ function CosmeticsViewRules.tabTiles(
 	wear: PassWearRules.State?,
 	collection: boolean,
 	shards: ((id: string) -> number?)?,
-	patterns: boolean? -- (patternLooks) the switch: the pattern looks are listed only with it on
+	patterns: boolean?, -- (patternLooks) the switch: the pattern looks are listed only with it on
+	now: number? -- which CatPass season runs (CatPassRules.listed); nil: now
 ): { Tile }
 	local out: { Tile } = {}
 	local kinds: { string } = if tab.kinds then tab.kinds else { tab.kind }
 	for _, kind in kinds do
-		for _, tile in CosmeticsViewRules.tiles(kind, wear, collection, shards, patterns) do
+		for _, tile in CosmeticsViewRules.tiles(kind, wear, collection, shards, patterns, now) do
 			table.insert(out, tile)
 		end
 	end
@@ -288,7 +290,8 @@ function CosmeticsViewRules.tiles(
 	wear: PassWearRules.State?,
 	collection: boolean,
 	shards: ((id: string) -> number?)?,
-	patterns: boolean?
+	patterns: boolean?,
+	now: number? -- which CatPass season runs (CatPassRules.listed); nil: now
 ): { Tile }
 	local items: { string } = PassWearRules.ITEMS[kind] or {}
 	local owned: { string } = if wear then wear.owned[kind] or {} else {}
@@ -303,6 +306,8 @@ function CosmeticsViewRules.tiles(
 				or PassWearRules.isBuilt(kind, id)
 				or PassWearRules.isPack(kind, id)
 				or PassWearRules.isRoof(kind, id) -- (roofSplit) it comes with its look
+				-- a CatPass look only while its season runs: nobody can get it before or after (issue 4769)
+				or not CatPassRules.listed(id, now)
 			) and not table.find(owned, id)
 		then
 			continue

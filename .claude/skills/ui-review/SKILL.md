@@ -8,7 +8,7 @@ description: "Use before building, changing or reviewing any screen, HUD piece, 
 The house rules for the game's screens, in one place. Use it with:
 
 - `roblox-gui` for layout, safe insets, input, gamepad focus and cleanup (the engineering rules).
-- `roblox-ui-genre-studs` for the simulator look (outlines, colour meanings, HUD zones, motion numbers). Its numbers are starting values. Where it and the game's own theme differ, the game's `Theme.luau` and this file win.
+- `roblox-ui-genre-studs` for the simulator look (outlines, colour meanings, HUD zones, motion numbers). Its numbers are starting values. Where it and the game's own theme differ, the game's `Kit.luau` and this file win.
 - `roblox-ui` when you need how one engine API works (StyleSheets, flex layouts, CanvasGroup, RichText). `roblox-input` for controls, the Input Action System and button prompts per device. On text filtering, `remote-security-checklist` wins over both.
 
 Derek's dated calls for this game come first: `library/vault/preferences/ui-and-look.md` and `library/vault/preferences/menus-and-windows.md` (plus `wash-loop.md` for anything on the wash screen). Read them before building and before signing off; where this file and a dated call differ, the call wins.
@@ -18,7 +18,7 @@ These are the owner's default tastes from a first game. Setup confirms them, and
 ## 1. Boundaries
 - The UI is a view. It reads the state it is given and reports presses. It never fires a remote and never decides an outcome. A Claim button shows "..." until the server says the claim happened.
 - Logic that can be tested goes in a pure module with no Roblox services, so it can be unit tested without Studio.
-- Colours, sizes and fonts come from one `Theme.luau`. No hex codes in a screen.
+- Colours, sizes and fonts come from one `Kit.luau`. No hex codes in a screen.
 - No pure purple (Derek, 2026-12-09, issue 2543: "It's just very clashy, the pure purple. Don't use that design."). The window look is white and soft pink: cream or white body, soft pink title band, raspberry panels, a warm berry brown ink (662E37) for text and outlines. No lilac bodies, deep purple panels or purple outlines in new UI; the switch `warmTheme` maps the old ones (`WarmThemeRules`). Only the Epic and Special rarity colours stay purple.
 
 ## 2. Standing rules
@@ -27,7 +27,7 @@ These are the owner's default tastes from a first game. Setup confirms them, and
 - **HUD status is outlined text with no box.** Only pressable things look like buttons. A number with a plate behind it reads as a button.
 - **A red "!" or count means something to claim or new to buy.** Never light it for news the player cannot act on. A buy button the player cannot afford yet is the one clear red of `UI/ShortLook` (Derek, 2026-12-16, issue 3372; before that grey, which the warm theme drew pink); anything locked, owned or not usable is grey.
 - **Fewer pop-ups.** No banner for every small event, and none while a full-screen menu is open except warnings and purchase confirmations. Many rewards at once get one Claim all and one summary.
-- **One window at a time.** A new window replaces the old. Only the window's X or its key closes it.
+- **One window at a time.** A new window replaces the old. It closes on its X, its key or a tap outside, and a window opened from another goes back one step (Derek, 2026-12-16 and 2026-12-23; `library/vault/preferences/menus-and-windows.md`).
 - **No menu opens by itself.** The player opens every window. A window that pops open unasked reads as an ad and gets closed unread.
 - **Tutorial steps are tapped by the player:** dim the screen, point an arrow at the one thing to press and wait. Never press it for them, and never auto-open the menu the step is about.
 - **Clear wording.** A description says exactly what the item gives (numbers, durations, contents). A rename reaches every label.
@@ -102,12 +102,12 @@ Adapted from the debugging rules in the same izzyfrm repo. Look before you rebui
 - **SurfaceGuis that hold sliding pieces** need `ClipsDescendants = true`, or the pieces draw past the part.
 
 ## 8. Device check in Studio (a must before a screen is signed off)
-Roblox ships its own Studio skills, and the Studio MCP serves them through `list_roblox_skills` and `get_roblox_skill` (Studio 0.748; the old `skill` tool is gone). Sync-Agent runs them on the Studio PC (#178).
+Roblox ships its own Studio skills, and the Studio MCP serves them through `list_roblox_skills` and `get_roblox_skill` (Studio 0.748; the old `skill` tool is gone). The thread that built the change runs them, in its own Remote Control session on the PC (`library/_shared/rules.md` section 6).
 - **Device check, every screen:** `rbx-device-simulator-lua` captures the screen at four presets: iPhone 14 (the same 844 x 390 screen as the owner's iPhone 12), iPad 10th gen, Xbox One and an average Windows PC. A screen is not signed off until Review-QA has seen all four captures from a build of the change, not only the HTML mockup. The captures go in the playtest report (see `playtest-report`).
 - The emulator sets the screen size and the graphics level only, not a phone's speed. Treat its frame rate as the PC's.
 
 ## 9. Before you open the pull request
-- The gate passes (`./check.sh`).
+- The gate passes: `prepush.sh --screens` (`library/_shared/rules.md` section 4).
 - A visible change has a before and after picture or an HTML mockup saved in the repo or the shared folder, and the pull request says what to look at in Studio.
 - The pull request quotes the owner's words for the ask it answers.
 - A change to the tutorial or first session sits behind an off switch.

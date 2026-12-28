@@ -26,6 +26,8 @@ CatPassLayout.SHORT_PIC_SHARE = 0.5
 -- The picture of each kind of reward, for a reward whose own picture is not in the game yet.
 CatPassLayout.KIND_PICTURES = table.freeze({
 	outfit = "Bow",
+	face = "Bow",
+	back = "Bow",
 	theme = "Build",
 	crate = "Crate",
 	other = "Gift",
