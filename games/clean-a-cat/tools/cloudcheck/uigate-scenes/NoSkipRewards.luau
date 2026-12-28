@@ -51,7 +51,7 @@ local function check(name, wants, picture)
 			if string.find(piece.Text, "Finish", 1, true) then
 				error(`{name}: "{piece.Text}" still shows`)
 			end
-			seen[piece.Text] = true
+			seen[(string.gsub(piece.Text, "\n", " "))] = true -- (popSteady) sets a pop-up's line breaks itself
 		end
 	end
 	if not drawn then
