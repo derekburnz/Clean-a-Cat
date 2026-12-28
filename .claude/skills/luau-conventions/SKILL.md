@@ -169,6 +169,7 @@ end
 - Layouts via `UIListLayout` or `UIGridLayout`, sizes in `UDim2.fromScale` with `UIAspectRatioConstraint` or `UISizeConstraint`, never pixel offsets alone.
 
 ## 9. Style and comments
+- **Look before you write** (issue 4720). Before a new function or module, ask in this order: is it needed at all, do we have it already (`library/_shared/code-map.md`, a grep of `src/`, `UI/Kit.luau` for screens), does Roblox do it. Then write the least that works. A helper two files need goes in a shared module, not in both: 21 files each had their own `screenWidth`, and a notch fix reached one of them. Never save lines on remote checks, saves or error handling.
 - StyLua formats; do not argue with it. Tabs, 100 columns, double quotes.
 - Comment the why, not the what. A one-line header per file; a short comment above any validation branch explaining the exploit it blocks.
 - No globals, no `wait()` (use `task.wait()`), no `spawn()` (use `task.spawn` or `task.defer`), no `Instance.new` with a parent argument.
