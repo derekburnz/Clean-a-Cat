@@ -376,6 +376,47 @@ return {
 			end,
 		},
 		{
+			"ShopPageCodesPad",
+			function()
+				-- from the codes stand with a controller, twice: the page ends on the code box though the window still
+				-- pops to full size as it scrolls (issue 4752's Studio look), and the first button picked is on screen
+				local input = game:GetService("UserInputService")
+				local GuiService = game:GetService("GuiService")
+				h.flag("gamepadNav", true)
+				h.flag("padKeep", true)
+				h.flag("gamepadSafeBuy", true)
+				setup(true)
+				local before = input.PreferredInput
+				input.PreferredInput = Enum.PreferredInput.Gamepad
+				h.UIShim.setLastInput(Enum.UserInputType.Gamepad1)
+				for opening, screenPx in { false, true, true } do
+					h.UIShim.canvasInScreenPx = screenPx
+					h.UI.closeAll()
+					h.UIShim.advance(0.4)
+					h.UI.open("Shop")
+					h.UI.showShopTab("Codes")
+					h.UIShim.advance(1, 1 / 60) -- a real frame at a time, or the pop is over in a few
+					local list = page()
+					landed(list, "Codes")
+					whole(
+						list.Codes:FindFirstChild("Redeem", true),
+						list,
+						`Redeem, opening {opening}`
+					)
+					local picked = GuiService.SelectedObject
+					if picked == nil or not picked:IsDescendantOf(list) then
+						fail(
+							`opening {opening} picks {picked and picked.Name or "nothing"} on the page`
+						)
+					end
+					whole(picked, list, `the controller's first button, {picked.Name},`)
+				end
+				h.UIShim.canvasInScreenPx = false
+				input.PreferredInput = before
+				h.UIShim.setLastInput(nil)
+			end,
+		},
+		{
 			"ShopPageCodesUsed",
 			function()
 				local list = at("Codes")
