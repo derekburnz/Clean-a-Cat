@@ -3,9 +3,10 @@
 -- from its button in the side menu, never by itself.
 --
 --   SupplyWindow.build(root)                       makes the window once and returns its layer ("Supplies")
---   SupplyWindow.show(held, ready, odds, coins)    the uses held per item, the ready items (one at most, or with
+--   SupplyWindow.show(held, ready, odds, coins, first)  the uses held per item, the ready items (one at most, or with
 --                                                  supplyStack any mix), the Catnip Bubble Bomb's chances and the
---                                                  player's coins
+--                                                  player's coins; `first` is the first Bubble Shampoo pack's own
+--                                                  price while it is there to buy (shampooFirst), else nil
 --   SupplyWindow.onReady(fn)                       fn(item or nil, on) when Use or Ready is pressed (nil puts it
 --                                                  away; with supplyStack fn(item, true or false) for that row's
 --                                                  own tick)
@@ -117,6 +118,7 @@ local shownHeld: { [string]: number } = {}
 local shownReady: { string } = {}
 local shownOdds: { SupplyViewRules.Odd } = {}
 local shownCoins = 0
+local shownFirst: number? = nil -- (shampooFirst) the Bubble Shampoo row's price while the first pack is there to buy
 local readyListeners: { (item: string?, on: boolean?) -> () } = {}
 local buyListeners: { (item: string) -> () } = {}
 local emptyListeners: { (item: string) -> () } = {}
@@ -419,7 +421,11 @@ local function redraw()
 			buy.Size = UDim2.fromOffset(buyW, buttonH)
 			buy.Position = UDim2.fromOffset(inner - 10 - buyW, buttonY)
 			buy.TextSize = 22
-			local price = info.price or 0
+			local price: number = info.price or 0
+			local first = shownFirst
+			if first ~= nil and row.item == SupplyRules.SHAMPOO then
+				price = first :: number
+			end
 			local room = SupplyRules.count(shownHeld, row.item) + (info.pack or 0)
 				<= SupplyRules.MAX
 			-- (shortEvery, issue 4017) too few coins is the clear red; a full shelf stays pale
@@ -488,9 +494,10 @@ function SupplyWindow.show(
 	held: { [string]: number },
 	ready: { string },
 	odds: { SupplyViewRules.Odd },
-	coins: number
+	coins: number,
+	first: number?
 )
-	shownHeld, shownReady, shownOdds, shownCoins = held, ready, odds, coins
+	shownHeld, shownReady, shownOdds, shownCoins, shownFirst = held, ready, odds, coins, first
 	redraw()
 end
 

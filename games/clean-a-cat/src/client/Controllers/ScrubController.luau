@@ -1631,10 +1631,11 @@ end
 -- this file is near Luau's 200 locals.
 -- (switch spaSupplies, issue 1615) A Speedy Soap on this wash multiplies it: the server sets the Player attribute
 -- SupplyRules.SPEED_ATTRIBUTE from the tub until the wash pays, and SupplyRules.hand trusts no more than its 30%.
--- (switch toolLevels, issue 2915) How many times as quick the rinse ("rinseTimes") or the claw clip ("clawTimes")
--- goes with the Shower or Nail Clipper the server says the player owns; 1 without one or with the Tools board off. A
+-- (switch toolLevels, issue 2915) How many times as quick the rinse ("rinseTimes"), the claw clip ("clawTimes") or the
+-- blow dry ("dryTimes", switch dryerLevels, issue 4729) goes with the Shower, Nail Clipper or Blow Dryer the server
+-- says the player owns; 1 without one or with the Tools board off. A
 -- field, not a local: this file is near Luau's 200 locals.
-function ScrubController.toolTimes(field: "rinseTimes" | "clawTimes"): number
+function ScrubController.toolTimes(field: "rinseTimes" | "clawTimes" | "dryTimes"): number
 	if not LiveFlags.isOn(TOOLS_FLAG) then
 		return 1
 	end
@@ -5762,7 +5763,7 @@ local function enable()
 				local spot = if pressed and lastHit then lastHit else cat.model:GetPivot().Position
 				hand.blow(spot)
 				local had = blown
-				blown = rules.blowFor(blown, dt, slow)
+				blown = rules.blowFor(blown, dt, slow, ScrubController.toolTimes("dryTimes"))
 				v.dry = blown
 				if slow then
 					setWet(cat, rules.dryWet(blown))
