@@ -919,7 +919,10 @@ local SUPER = {
 	BindableFunction = "Instance",
 }
 
-local function isA(className, target)
+-- target -> className -> the answer, kept because a walk over a spa asks a million times. Whoever adds to SUPER empties it
+-- (ui-shim.luau, through internals.isAKnown).
+local isAKnown = {}
+local function isAWalk(className, target)
 	local current = className
 	while current do
 		if current == target then
@@ -931,6 +934,19 @@ local function isA(className, target)
 		current = SUPER[current] or "Instance"
 	end
 	return false
+end
+local function isA(className, target)
+	local known = isAKnown[target]
+	if known == nil then
+		known = {}
+		isAKnown[target] = known
+	end
+	local answer = known[className]
+	if answer == nil then
+		answer = isAWalk(className, target)
+		known[className] = answer
+	end
+	return answer
 end
 
 local DEFAULT_SIZE = {
@@ -1075,34 +1091,61 @@ local function descendants(self, out)
 	return out
 end
 
-local function boundingBox(self)
-	-- the parts' corners in the model pivot's orientation (as Roblox's GetBoundingBox does)
-	local s = state[self]
-	local pivot = methods.GetPivot(self)
-	local rot = pivot.Rotation
-	local inv = inverse(rot)
-	local minX, minY, minZ, maxX, maxY, maxZ = huge, huge, huge, -huge, -huge, -huge
-	for _, d in descendants(self) do
-		local ds = state[d]
-		if isA(ds.ClassName, "BasePart") then
-			local frame = ds.props.CFrame
-			local size = ds.props.Size
-			for _, sx in { -0.5, 0.5 } do
-				for _, sy in { -0.5, 0.5 } do
-					for _, sz in { -0.5, 0.5 } do
-						local p = mulPoint(inv, mulPoint(frame, v3(size.X * sx, size.Y * sy, size.Z * sz)))
-						minX, minY, minZ = math.min(minX, p.X), math.min(minY, p.Y), math.min(minZ, p.Z)
-						maxX, maxY, maxZ = math.max(maxX, p.X), math.max(maxY, p.Y), math.max(maxZ, p.Z)
-					end
-				end
-			end
+-- The first descendant `is` says yes to, in the order of GetDescendants, with no list made of the rest: the server's
+-- loops look for one named part in a whole spa many times a second (issue 4844).
+local function firstInside(self, is)
+	for _, child in state[self].children do
+		if is(state[child]) then
+			return child
+		end
+		local found = firstInside(child, is)
+		if found ~= nil then
+			return found
 		end
 	end
+	return nil
+end
+
+local function boundingBox(self)
+	-- the parts' corners in the model pivot's orientation (as Roblox's GetBoundingBox does). A box's corners reach
+	-- its centre plus and minus the size's half along each turned axis, so no corner is worked out by itself: a whole
+	-- spa is measured many times a second, and that was a third of a long play (issue 4844)
+	local pivot = methods.GetPivot(self)
+	local rot = pivot.Rotation
+	local ra, rb, rc, rd, re, rf, rg, rh, ri = rot[4], rot[5], rot[6], rot[7], rot[8], rot[9], rot[10], rot[11], rot[12]
+	local minX, minY, minZ, maxX, maxY, maxZ = huge, huge, huge, -huge, -huge, -huge
+	local abs, min, max = math.abs, math.min, math.max
+	local function measure(list)
+		for _, d in list do
+			local ds = state[d]
+			if isA(ds.ClassName, "BasePart") then
+				local f = ds.props.CFrame
+				local size = ds.props.Size
+				local hx, hy, hz = size.X / 2, size.Y / 2, size.Z / 2
+				local x, y, z = f[1], f[2], f[3]
+				local a, b, c, d1, e, f1, g, h, i = f[4], f[5], f[6], f[7], f[8], f[9], f[10], f[11], f[12]
+				-- the turn is undone with its transpose, as inverse() does
+				local px, py, pz = ra * x + rd * y + rg * z, rb * x + re * y + rh * z, rc * x + rf * y + ri * z
+				local ex = abs(ra * a + rd * d1 + rg * g) * hx
+					+ abs(ra * b + rd * e + rg * h) * hy
+					+ abs(ra * c + rd * f1 + rg * i) * hz
+				local ey = abs(rb * a + re * d1 + rh * g) * hx
+					+ abs(rb * b + re * e + rh * h) * hy
+					+ abs(rb * c + re * f1 + rh * i) * hz
+				local ez = abs(rc * a + rf * d1 + ri * g) * hx
+					+ abs(rc * b + rf * e + ri * h) * hy
+					+ abs(rc * c + rf * f1 + ri * i) * hz
+				minX, minY, minZ = min(minX, px - ex), min(minY, py - ey), min(minZ, pz - ez)
+				maxX, maxY, maxZ = max(maxX, px + ex), max(maxY, py + ey), max(maxZ, pz + ez)
+			end
+			measure(ds.children)
+		end
+	end
+	measure(state[self].children)
 	if minX == huge then
 		return pivot, v3(0, 0, 0)
 	end
 	local centre = mulPoint(rot, v3((minX + maxX) / 2, (minY + maxY) / 2, (minZ + maxZ) / 2))
-	local _ = s
 	return rot + centre, v3(maxX - minX, maxY - minY, maxZ - minZ)
 end
 
@@ -1212,12 +1255,9 @@ function methods.GetDescendants(self)
 end
 function methods.FindFirstChild(self, name, recursive)
 	if recursive then
-		for _, d in descendants(self) do
-			if state[d].Name == name then
-				return d
-			end
-		end
-		return nil
+		return firstInside(self, function(d)
+			return d.Name == name
+		end)
 	end
 	return findChild(self, name)
 end
@@ -1229,8 +1269,12 @@ function methods.WaitForChild(self, name)
 	return child
 end
 function methods.FindFirstChildWhichIsA(self, className, recursive)
-	local list = if recursive then descendants(self) else state[self].children
-	for _, d in list do
+	if recursive then
+		return firstInside(self, function(d)
+			return isA(d.ClassName, className)
+		end)
+	end
+	for _, d in state[self].children do
 		if isA(state[d].ClassName, className) then
 			return d
 		end
@@ -1993,15 +2037,46 @@ end
 
 Shim.assetsLoaded = 0
 
+-- A model a check marks `later` (playcheck.mjs, issue 4844) stands in the tree by name and class, and is read from its
+-- file the first time anything asks for more of it than that: its children, properties or attributes. A play touches
+-- a few hundred of the thousand models, and reading them all was most of a short play's time.
+local function buildLater(node, name)
+	local inst = newInstance(node.later)
+	state[inst] = setmetatable({ ClassName = node.later, Name = name, assetName = name, destroyed = false }, {
+		__index = function(s, key)
+			if key == "Parent" then
+				return nil
+			end
+			setmetatable(s, nil)
+			local read = fromData(hostLoad("asset", node.path)(), name)
+			for field, value in state[read] do
+				if s[field] == nil then
+					s[field] = value
+				end
+			end
+			for _, child in s.children do
+				state[child].Parent = inst
+			end
+			resolveRefs(inst)
+			Shim.assetsLoaded += 1
+			return s[key]
+		end,
+	})
+	return inst
+end
+
 local function build(node, parent)
 	local inst
 	if parent ~= nil and node.json and string.sub(node.name, -6) == ".model" then
 		local name = string.sub(node.name, 1, -7)
-		local data = hostLoad("asset", node.path)()
-		inst = fromData(data, name)
-		state[inst].assetName = name
-		resolveRefs(inst)
-		Shim.assetsLoaded += 1
+		if node.later then
+			inst = buildLater(node, name)
+		else
+			inst = fromData(hostLoad("asset", node.path)(), name)
+			state[inst].assetName = name
+			resolveRefs(inst)
+			Shim.assetsLoaded += 1
+		end
 	else
 		if parent == nil then
 			inst = game
@@ -2142,6 +2217,7 @@ Shim.internals = {
 	findChild = findChild,
 	isA = isA,
 	SUPER = SUPER,
+	isAKnown = isAKnown,
 	EVENTS = EVENTS,
 	DEFAULTS = DEFAULTS,
 	env = baseEnv,

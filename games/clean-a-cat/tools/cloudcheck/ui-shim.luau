@@ -74,6 +74,7 @@ for className, super in
 do
 	SUPER[className] = super
 end
+table.clear(I.isAKnown) -- answers from before these classes were known
 
 ------------------------------------------------------------------------------------------------------------------
 -- Value types the world shim keeps generic

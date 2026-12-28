@@ -6,6 +6,7 @@ local Play = {
 	issue = 4733,
 	about = "bought is built at once, paid once, with one finish scene and no builder or building site",
 	seconds = 30,
+	shadows = true,
 }
 
 function Play.run()

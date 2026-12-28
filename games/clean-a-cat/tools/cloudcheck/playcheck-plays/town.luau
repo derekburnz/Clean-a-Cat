@@ -7,6 +7,7 @@ local Play = {
 	about = "players come, play anything and leave at any moment: plots, closed spas and saves stay right",
 	seconds = 63,
 	minutes = { quick = 1.5, full = 6 },
+	shadows = true,
 	selftest = {
 		{ off = { "closedAll" }, want = { "a stranger stays" } },
 		{ off = { "visitSpas" }, want = { "a visitor is left in a spa" } },
