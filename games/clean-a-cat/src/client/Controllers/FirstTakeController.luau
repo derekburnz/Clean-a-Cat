@@ -201,8 +201,9 @@ local function draw(p: Parts): boolean
 	-- the camera's px start at the screen's corner, the layer's where the notch ends
 	local tip = Vector2.new(seen.X, seen.Y) - (origin + GuiService:GetGuiInset())
 	local room = p.layer.AbsoluteSize
-	local arrowBox = FirstTakeRules.arrowBox(tip, size)
-	if not FirstTakeRules.fits(arrowBox, room, zones) then
+	local arrowBox =
+		FirstTakeRules.place(tip, size, room, zones, LiveFlags.isOn(FirstTakeRules.UNDER_FLAG))
+	if arrowBox == nil then
 		return false
 	end
 	local lift = FirstTakeRules.lift(now, size, Comfort.reducedMotion())
