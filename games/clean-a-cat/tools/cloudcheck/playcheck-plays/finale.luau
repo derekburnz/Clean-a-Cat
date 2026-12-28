@@ -44,7 +44,10 @@ function Play.run()
 	end
 
 	-- the last quest done for real
-	saved(951, { guide = { at = LAST, count = 0 }, stations = built(false), coins = 100000, crates = {} })
+	saved(
+		951,
+		{ guide = { at = LAST, count = 0 }, stations = built(false), coins = 100000, crates = {} }
+	)
 	local bot = join("Fay", 951)
 	task.wait(3)
 	expect("nothing is due before the hotel", bot:attr(Finale.ATTRIBUTE), nil)
@@ -88,7 +91,10 @@ function Play.run()
 		{ "the old list", GuideRules.VARIETY_BASE + #GuideRules.VARIETY + 1 },
 	}
 	for index, case in ends do
-		saved(952 + index, { guide = { at = case[2], count = 0 }, stations = built(true), crates = {} })
+		saved(
+			952 + index,
+			{ guide = { at = case[2], count = 0 }, stations = built(true), crates = {} }
+		)
 		local old = join("Finn" .. index, 952 + index)
 		task.wait(6)
 		expect(`nothing for a save past the end of {case[1]}`, old:attr(Finale.ATTRIBUTE), nil)
@@ -104,7 +110,11 @@ function Play.run()
 	task.wait(8)
 	expect("past the last quest with the hotel built", early:attr("GuideAt"), LAST + 1)
 	expect("a crate only with the quest's pay", crates(early), if paid[early.player] then 1 else 0)
-	expect("a scene only with the quest's pay", early:attr(Finale.ATTRIBUTE), if paid[early.player] then true else nil)
+	expect(
+		"a scene only with the quest's pay",
+		early:attr(Finale.ATTRIBUTE),
+		if paid[early.player] then true else nil
+	)
 	early:leave()
 	atLeast("finished saves", #ends)
 end

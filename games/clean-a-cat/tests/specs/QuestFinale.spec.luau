@@ -67,9 +67,7 @@ return function()
 			return out
 		end
 		it("waits while anything else goes on", function()
-			for _, busy in
-				{ "loading", "menu", "quest", "washing", "carrying", "scene", "away" }
-			do
+			for _, busy in { "loading", "menu", "quest", "washing", "carrying", "scene", "away" } do
 				expect(Rules.track(10, look(busy), 20)).to.equal(nil)
 			end
 		end)

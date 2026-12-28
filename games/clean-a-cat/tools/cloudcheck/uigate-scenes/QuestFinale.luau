@@ -68,7 +68,12 @@ end
 
 -- The box of a label's words, from what they measure on this screen.
 local function ink(label, scale)
-	local wide = TextService:GetTextSize(label.Text, label.TextSize, label.Font, Vector2.new(10000, 1000)).X * scale
+	local wide = TextService:GetTextSize(
+		label.Text,
+		label.TextSize,
+		label.Font,
+		Vector2.new(10000, 1000)
+	).X * scale
 	local b = box(label)
 	local middle = (b[1] + b[3]) / 2
 	if wide > b[3] - b[1] + 0.5 then

@@ -212,17 +212,26 @@ function QuestFinale.frontSwing(
 		return nil
 	end
 	local aspect = if viewport.Y > 0 then viewport.X / viewport.Y else 16 / 9
-	return swingFor({
-		focus = level.look,
-		toward = level.front,
-		dist = BuildScene.levelFrame(level.width, level.height, fov, aspect),
-		turn = 0,
-		spread = 0,
-		closer = QuestFinale.FRONT_CLOSER,
-		step = QuestFinale.FRONT_STEPS[1],
-		box = level.box,
-		size = level.size,
-	}, QuestFinale.FRONT_SPREADS, QuestFinale.FRONT_TURNS, QuestFinale.FRONT_STEPS, viewport, fov, skip, extras)
+	return swingFor(
+		{
+			focus = level.look,
+			toward = level.front,
+			dist = BuildScene.levelFrame(level.width, level.height, fov, aspect),
+			turn = 0,
+			spread = 0,
+			closer = QuestFinale.FRONT_CLOSER,
+			step = QuestFinale.FRONT_STEPS[1],
+			box = level.box,
+			size = level.size,
+		},
+		QuestFinale.FRONT_SPREADS,
+		QuestFinale.FRONT_TURNS,
+		QuestFinale.FRONT_STEPS,
+		viewport,
+		fov,
+		skip,
+		extras
+	)
 end
 
 -- The inside swing: high over the counter, toward the tub and the helpers. `tub` is the wash tub's spot, `helper` the
@@ -344,7 +353,8 @@ function QuestFinale.play(): boolean
 		end
 	end
 	local restore = BuildScene.grabCamera(camera)
-	local front, room = QuestFinale.shots(restore.from, camera.ViewportSize, camera.FieldOfView, skip)
+	local front, room =
+		QuestFinale.shots(restore.from, camera.ViewportSize, camera.FieldOfView, skip)
 	local swings: { [string]: Swing } = {}
 	if front or room then
 		swings.front = (front or room) :: Swing -- with only one of them clear, that one plays the whole scene

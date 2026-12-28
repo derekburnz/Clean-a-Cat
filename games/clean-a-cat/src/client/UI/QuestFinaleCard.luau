@@ -18,8 +18,8 @@ local TextService = game:GetService("TextService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local QuestFinaleRules = require(Shared:WaitForChild("QuestFinaleRules"))
 
-local RevealFx = require(script.Parent.Parent:WaitForChild("Effects"):WaitForChild("RevealFx"))
 local Effects = require(script.Parent.Parent:WaitForChild("Effects"))
+local RevealFx = require(script.Parent.Parent:WaitForChild("Effects"):WaitForChild("RevealFx"))
 
 local Comfort = require(script.Parent:WaitForChild("Comfort"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
@@ -122,8 +122,7 @@ function QuestFinaleCard.show(still: boolean): Card
 			piece.AnchorPoint = Vector2.new(0.5, 0.5)
 			piece.BorderSizePixel = 0
 			piece.BackgroundColor3 = RevealFx.COLORS[(i - 1) % #RevealFx.COLORS + 1]
-			piece.Size =
-				UDim2.fromOffset(RevealFx.PIECE_PX, math.floor(RevealFx.PIECE_PX / 2))
+			piece.Size = UDim2.fromOffset(RevealFx.PIECE_PX, math.floor(RevealFx.PIECE_PX / 2))
 			piece.Visible = false
 			piece.Active = false
 			piece.Parent = paper
