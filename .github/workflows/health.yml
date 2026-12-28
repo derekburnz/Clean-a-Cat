@@ -6,7 +6,9 @@
 # 4472). With `ads` it reads the ad campaigns and pictures instead: their order by tap rate, in words (issue 4541, ads.py).
 # With `errors` it names the script errors players meet: script, line, kind and how often in words, new since a place version
 # first (issue 4540, errors.py). It never prints an error's text, which can hold a player's name.
-# Scripts: games/clean-a-cat/tools/opencloud/health.py, ads.py and errors.py. The key is OWNER_KEY (scope universe.analytics:read).
+# With `since` and `system` it holds one system's new players against the others: do they stop at an earlier point of the
+# game, or only sooner on the clock (issue 4825, system_gap.py).
+# Scripts: games/clean-a-cat/tools/opencloud/health.py, ads.py, errors.py and system_gap.py. The key is OWNER_KEY (scope universe.analytics:read).
 name: health
 
 on:
@@ -37,6 +39,11 @@ on:
         description: "With errors: new since this place version (120). Give it after a push. Empty: the newest one an error came from"
         type: string
         default: ""
+      system:
+        description: "With since: one system's new players against the others, by minutes and by steps"
+        type: choice
+        options: [all, iOS, Android, Windows, OSX, Xbox, PlayStation]
+        default: all
       probe:
         description: "Not a health read: ask the performance metrics in several shapes and say which Roblox takes (for a line that is refused)"
         type: boolean
@@ -67,6 +74,7 @@ jobs:
           python3 -I games/clean-a-cat/tools/opencloud/health.py --selftest
           python3 -I games/clean-a-cat/tools/opencloud/ads.py --selftest
           python3 -I games/clean-a-cat/tools/opencloud/errors.py --selftest
+          python3 -I games/clean-a-cat/tools/opencloud/system_gap.py --selftest
 
       - name: Read it
         env:
@@ -76,6 +84,7 @@ jobs:
           DAYS: ${{ inputs.days }}
           SINCE: ${{ inputs.since }}
           VERSION: ${{ inputs.version }}
+          SYSTEM: ${{ inputs.system }}
           PROBE: ${{ inputs.probe && '--probe' || '' }}
-          SCRIPT: ${{ inputs.errors && 'errors.py' || inputs.ads && 'ads.py' || inputs.since != '' && 'system_gap.py' || 'health.py' }}
+          SCRIPT: ${{ inputs.errors && 'errors.py' || inputs.ads && 'ads.py' || inputs.since != '' && inputs.system != 'all' && 'system_gap.py' || 'health.py' }}
         run: python3 -I "games/clean-a-cat/tools/opencloud/$SCRIPT" $PROBE
