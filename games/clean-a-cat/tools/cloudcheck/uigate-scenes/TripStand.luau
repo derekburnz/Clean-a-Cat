@@ -42,6 +42,10 @@ local FLAGS = {
 	"arrowHold",
 	"tripOnce",
 	"tripAfterWash",
+	-- the reward pop up of TripStandUnlock, and it stays until it is tapped
+	"rewardPop",
+	"toastCards",
+	"popsWait",
 }
 
 local set = nil -- what one scene put in the world
