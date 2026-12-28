@@ -231,18 +231,19 @@ def read(api, spans, system, say):
                     body = {"metric": metric, "granularity": "OneDay", "breakdown": ["CustomField1"], "filter": wanted(cuts)}
                     body.update(startTime=stamp(start), endTime=stamp(end))
                     sides[one, metric] = {step: total for step, (_, total) in by_key(ask(body)).items()}
-            told = []
+            told, seen = [], 0
             for step, count in sides[system, "CustomEventCount"].items():
                 rest = sides[None, "CustomEventCount"].get(step, 0) - count
                 if min(count, rest) < FEW:
                     continue
+                seen += 1
                 mine = sides[system, "CustomEventSumValue"].get(step, 0) / count
                 other = (sides[None, "CustomEventSumValue"].get(step, 0) - sides[system, "CustomEventSumValue"].get(step, 0)) / rest
                 ratio = mine / other if other > 0 else 1
                 word = "slower" if ratio > 1.25 else "faster" if ratio < 0.8 else None
                 if word:
                     told.append((mine, f"{safe(step)} {word}"))
-            return ", ".join(text for _, text in sorted(told)) or "as fast as the others at every step"
+            return ", ".join(text for _, text in sorted(told)) or ("too few" if not seen else "") or "as fast as the others at every step"
 
         return work
 
@@ -283,41 +284,85 @@ def read(api, spans, system, say):
 
         return work
 
+    def average(when, metric, by, one, **cuts):
+        """{the breakdown's value: the middle of its days} of a daily average, on one system or on all."""
+        start, end = spans[when]
+        body = {"metric": metric, "granularity": "OneDay", "breakdown": [by], "startTime": stamp(start), "endTime": stamp(end)}
+        body["filter"] = wanted({"IsNewUser": ["New"], **({"OperatingSystem": [one]} if one else {}), **cuts})
+        days = {str(one["breakdowns"][0].get("value")): numbers([one]) for one in ask(body)}
+        return {name: sum(found) / (1 if metric == "DailyActiveUsers" else len(found)) for name, found in days.items() if found}
+
+    def visits(when, by):
+        """New players' average visit in each group of a crowd, this system against Android, and with the crowd held alike."""
+
+        def work():
+            sides = {}
+            for one in (system, "Android"):
+                players = average(when, "DailyActiveUsers", by, one)
+                length = average(when, "AverageSessionLengthMinutes", by, one)
+                sides[one] = {name: (players[name], length[name]) for name in players if players[name] >= FEW and length.get(name)}
+            mine, other = sides[system], sides["Android"]
+            both = sorted((name for name in mine if name in other), key=lambda name: -mine[name][0])
+            if not both:
+                return "too few players"
+
+            def word(ratio):
+                return "about as long" if 0.85 < ratio < 1.18 else ("much " if ratio < 0.6 or ratio > 1.67 else "") + ("shorter" if ratio < 1 else "longer")
+
+            weight = {name: mine[name][0] * other[name][0] / (mine[name][0] + other[name][0]) for name in both}
+            whole = sum(weight[name] * mine[name][1] for name in both) / sum(weight[name] * other[name][1] for name in both)
+            total, other_total = sum(n for n, _ in mine.values()), sum(n for n, _ in other.values())
+            told = []
+            for name in both[:7]:
+                part = says(mine[name][0], total, other[name][0], other_total)
+                told.append(f"{called(name)}: visits {word(mine[name][1] / other[name][1])}, players {part}")
+            return f"held alike, against Android visits are {word(whole)} [{'; '.join(told)}]"
+
+        return work
+
+    def back(metric):
+        def work():
+            start, end = spans["before"][0], spans["since"][1]
+            body = {"metric": metric, "granularity": "OneDay", "breakdown": ["OperatingSystem"], "startTime": stamp(start), "endTime": stamp(end)}
+            values = {name: total for name, (_, total) in by_key(ask(body)).items() if total > 0}
+            return "lowest first: " + ", ".join(called(name) for name in sorted(values, key=values.get)) if values else "no data"
+
+        return work
+
+    def even():
+        """For each minute mark, the step of the opening that as many players reach, on each system: the same mark at a
+        later step says that the system plays faster, not that it leaves at an earlier point of the game."""
+        told = []
+        for mark in ("4", "5", "6", "7", "8", "9"):
+            words = []
+            for one in (system, "Android"):
+                time_, path = steps("since", "playtime_v3", OperatingSystem=[one]), steps("since", "onboarding_v4", OperatingSystem=[one])
+                share = time_[mark][1] / time_["1"][1]
+                near = min((step for step in path if step.isdigit() and int(step) <= 40), key=lambda step: abs(path[step][1] / path["1"][1] - share))
+                words.append(f"{called(one)} {safe(path[near][0])}")
+            told.append(f"\n  - as many as play to {safe(time_[mark][0])} reach: {', '.join(words)}")
+        return "".join(told)
+
     def jobs():
-        yield "### One system against each other one (Roblox's numbers, whole days)"
-        for words, when in (("since", "since"), ("before", "before"), ("both and longer", "long")):
-            for second in ("30", "60", "120", "180"):
-                yield (f"Gone before {second} seconds, {words}", lambda w=when, s=second: versus(left(w, s, "OperatingSystem")))
-        yield ("Gone in the first minute, day by day", day_by_day("60"))
-        yield "### Is it who comes: the parts of the crowd that are bigger or smaller"
-        for words, by in CROWDS:
-            yield (f"New players by {words}", mix("since", by))
-        yield "### The gap with the crowd held alike"
-        for when in ("since", "long"):
-            for second in ("60", "180"):
-                for words, by in CROWDS:
-                    yield (f"Before {second} seconds, {when}, by {words}", crowd(when, second, by))
-                    yield (f"Before {second} seconds, {when}, by {words}, against Android alone", crowd(when, second, by, "Android"))
-        yield "### The funnels, same day"
-        for when in ("since", "before"):
-            yield (f"Play time since joining, {when}", reached(when, "playtime_v3", MARKS))
-            yield (f"Opening, since joining, {when}", reached(when, "onboarding_v4", ("2", "4", "5", "8", "13", "14", "16", "24", "25")))
-        for kind in ("phone", "tablet"):
-            yield (f"Play time on a {kind}", reached("since", "playtime_v3", MARKS, CustomField1=[kind]))
-        for word in ("first_session",):
-            yield ("First visits, minute by minute", reached("since", "visit_v1", ("2", "3", "4", "5"), CustomField2=[word]))
+        late = ("14", "16", "24", "25", "26", "27", "28", "29", "30", "38", "39", "40", "41", "43")
+        yield "### Time against steps"
+        yield ("The step each minute mark stands beside", even)
+        yield ("Play time since joining", reached("since", "playtime_v3", ("5", "6", "7", "8", "9", "10", "11")))
+        yield ("The path since joining", reached("since", "onboarding_v4", late))
+        yield ("The path since the first recap closed", reached("since", "onboarding_v4", late[4:], start="25"))
+        yield ("Play time from three minutes on", reached("since", "playtime_v3", ("7", "8", "9", "10", "11"), start="6"))
+        yield ("The first customer's wash", reached("since", "wash_v4", ("2", "3", "4", "5", "7", "9", "10", "11", "12"), CustomField1=["first_session"]))
+        yield "### Is it who comes"
+        for words, by in CROWDS[:3]:
+            for when in ("since", "long"):
+                yield (f"New players by {words}, {when}", visits(when, by))
+        yield "### Do they come back"
+        for metric in ("D1Retention", "D1RetentionRate", "Day1Retention", "AverageSessionLengthMinutes"):
+            yield (metric, back(metric))
         yield "### Before the custom events stopped"
         yield ("Seconds to reach a step", pace("events", "step_time"))
-        first = [f"first_{band}" for band in ("0_1m", "1_3m")]
-        yield ("Doing as they left, first three minutes", where("events", "session_end", "CustomField1", CustomField3=first))
-        yield ("Wash step or window as they left", where("events", "session_end", "CustomField2", CustomField3=first))
-        yield ("Last step reached", where("events", "quit_point", "CustomField1"))
-        yield ("Stuck at", where("events", "stuck", "CustomField1"))
-        yield "### The device"
-        for metric in ("ClientFpsP50", "ClientFpsP10", "ClientMemoryUsagePercentageP90"):
-            yield (metric, levels(metric))
 
-    with ThreadPoolExecutor(5) as pool:  # an answer takes seconds to be made, and there are many
+    with ThreadPoolExecutor(8) as pool:  # an answer takes seconds to be made, and there are many
         for line, lost in pool.map(answer, jobs()):
             say(line)
             failed += lost
@@ -342,10 +387,10 @@ def selftest():
             by = body["breakdown"][0]
             cuts = {one["dimension"]: one["values"][0] for one in body.get("filter") or []}
             mine = cuts.get("OperatingSystem")
-            names = {"OperatingSystem": ["iOS", "Android", "Windows"], "FunnelStep": ["1", "2", "3", "4", "5", "6"]}.get(by, ["US", "BR 7313"])
+            names = {"OperatingSystem": ["iOS", "Android", "Windows"], "FunnelStep": [str(step) for step in range(1, 44)]}.get(by, ["US", "BR 7313"])
             out = []
             for at, name in enumerate(names):
-                value = 7313 - 611 * at if by == "FunnelStep" else 7313
+                value = 7313 - 111 * at if by == "FunnelStep" else 7313
                 value -= 13 * int(cuts.get("SessionTimeBucket", "0")) if (mine or name) == "iOS" else 0
                 value = value if mine or by != "US" else 3 * value
                 cut = {"dimension": by, "value": name, "displayValue": "moved" if by == "FunnelStep" else name}
