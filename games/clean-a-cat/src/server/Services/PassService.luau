@@ -42,8 +42,8 @@ local LikeAskService = require(script.Parent:WaitForChild("LikeAskService"))
 local NetService = require(script.Parent:WaitForChild("NetService"))
 local OwnerModeService = require(script.Parent:WaitForChild("OwnerModeService"))
 local OwnerTestService = require(script.Parent:WaitForChild("OwnerTestService"))
+local ShopTrackService = require(script.Parent:WaitForChild("ShopTrackService"))
 local SupporterService = require(script.Parent:WaitForChild("SupporterService"))
-local Telemetry = require(script.Parent:WaitForChild("Telemetry"))
 
 local SAVE_WAIT = 15 -- seconds a completed purchase waits for the player's save to load
 
@@ -257,7 +257,7 @@ local function onRequest(player: Player, rawKey: unknown)
 		warn(`PassService: prompt for {key} failed: {err}`)
 		return
 	end
-	Telemetry.event(player, "purchase_step", 1, { key, "prompt" })
+	ShopTrackService.purchase(player, key, "prompt")
 end
 
 local function onFinished(player: Player, passId: number, bought: boolean)
@@ -266,7 +266,7 @@ local function onFinished(player: Player, passId: number, bought: boolean)
 		return
 	end
 	if not bought then
-		Telemetry.event(player, "purchase_step", 1, { key, "cancelled" })
+		ShopTrackService.purchase(player, key, "cancelled")
 		LikeAskService.bad(player)
 		return
 	end
@@ -287,7 +287,7 @@ local function onFinished(player: Player, passId: number, bought: boolean)
 		-- can be bought once
 		SupporterService.count(player, save, priceOf(key))
 	end
-	Telemetry.event(player, "purchase_step", 1, { key, "granted" })
+	ShopTrackService.purchase(player, key, "granted")
 	LikeAskService.moment(player, "purchase")
 	if on() then
 		NetService.notice(player, `{nameOf(key)} is yours. Thank you!`)

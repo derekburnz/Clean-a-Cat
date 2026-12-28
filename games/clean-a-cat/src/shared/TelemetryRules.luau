@@ -318,6 +318,7 @@ TelemetryRules.WASH_TRY_STEPS = table.freeze({
 	"scrubbed", -- 3 its mud is gone (the client sees the server's CatStage leave dirty)
 	"paid", -- 4 the wash paid (wash_done)
 })
+-- (issue 4711) shop_v1 counts prompts from outside the Shop too; shop_v2 (ShopTrackRules, switch shopFunnelV2) replaces it
 TelemetryRules.SHOP = "shop_v1"
 TelemetryRules.SHOP_FLAG = "shopFunnel"
 TelemetryRules.SHOP_STEPS = table.freeze({
