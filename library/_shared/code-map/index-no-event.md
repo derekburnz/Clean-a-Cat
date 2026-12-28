@@ -1,0 +1,1 @@
+- Old event pets and looks in the normal Index lists (indexNoEvent, issue 4745; needs cosmeticCrates): `shared/IndexTabRules.luau` (`noEvent`, `crateLook`, `petPage`'s last argument), `client/UI/IndexTabs.luau` (`petEvent`, `eventCrates`, `looks`); spec `tests/specs/IndexNoEvent.spec.luau`, gate scenes `tools/cloudcheck/uigate-scenes/IndexNoEvent.luau`.

@@ -118,6 +118,9 @@ PreloadRules.HUD_FIRST = {
 	"GiftOpen", -- (groupGift) the group's FREE gift
 	StarterViewRules.PET_ICON, -- the Starter button
 	StarterViewRules.PLAIN_ICON, -- (starterPlain) the Starter button with no sparkles
+	"ShopPetSlot2", -- (starterStack) the other things in the Starter Pack's pile
+	"ShopCoins3x",
+	"ShopExtraWorker",
 }
 PreloadRules.HUD_HOLD = 10 -- seconds from the client's start: after this the buttons show whatever is still loading
 PreloadRules.HUD_ALONE = 5 -- seconds the rest of the join preload waits for the HUD's pictures at most

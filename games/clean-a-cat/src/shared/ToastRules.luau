@@ -168,6 +168,9 @@ function ToastRules.pictureOf(
 	local function has(words: string): boolean
 		return string.find(lower, words, 1, true) ~= nil
 	end
+	if icon ~= nil and has(" yours!") and CosmeticCrateRules.isLookIcon(icon) then
+		return { kind = "icon", name = icon } -- (cosmeticCrates, issue 4743) a won look shows itself, not a gift
+	end
 	-- a crate first: "Ginger left you a crate!" gives the crate, not the cat
 	if has("crate") then
 		if right then

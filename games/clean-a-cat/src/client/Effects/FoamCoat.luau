@@ -43,6 +43,10 @@
 --   FoamCoat.full(cat)                            he is covered (BathFoamy): every clump left pops in
 --   FoamCoat.popped(cat, at, left)                one puff rinsed off (SudsPopped)
 --   FoamCoat.clear(cat, now?)                     the shake or the end: the coat goes top first; `now`: this frame
+--   FoamCoat.each(cat, fn)                        (ownerSpectateDirt, issue 4755) fn(key, part, at, size) for every
+--                                                 clump on `cat` now: the part it rides, its place in that part's
+--                                                 space, its size; `key` is the same table for as long as it is on
+--   FoamCoat.clump(part, at, size, holder)        one clump pops in on `part`; FoamCoat.melt(clump, delay) takes it
 --   FoamCoat.cells(length, spacing) -> number     pure: clumps along one side of a face
 --   FoamCoat.shownFor(puffs, total) -> number     pure: clumps shown once `puffs` of PUFFS puffs are on
 --   FoamCoat.keptFor(left, peak, total) -> number pure: clumps kept once the rinse leaves `left` of `peak` puffs
@@ -745,6 +749,70 @@ local function live(spot: Spot): boolean
 	return spot.shown and spot.slab.Parent ~= nil
 end
 
+function FoamCoat.clump(on: BasePart, at: CFrame, size: number, holder: Instance): BasePart
+	local soft = FoamCoat.soft() or FoamCoat.wrap() -- the wrap's puffs are always the soft white tones
+	local part = Instance.new("Part")
+	part.Name = CLUMP_NAME
+	part.Shape = Enum.PartType.Ball
+	part.Material = if soft then FoamCoat.SOFT_MATERIAL else Enum.Material.SmoothPlastic
+	part.Color = if soft
+		then FoamCoat.tone(math.random())
+		elseif math.random() < 0.75 then WHITE
+		else SHADE
+	part.CastShadow = false
+	part.CanCollide = false
+	part.CanQuery = false
+	part.CanTouch = false
+	part.Massless = true
+	part.Anchored = false
+	part.Size = Vector3.one * size * 0.2
+	part.CFrame = on.CFrame * at
+	local weld = Instance.new("WeldConstraint")
+	weld.Part0 = on
+	weld.Part1 = part
+	weld.Parent = part
+	part.Parent = holder
+	TweenService:Create(
+		part,
+		TweenInfo.new(POP_SECONDS, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
+		{ Size = Vector3.one * size }
+	):Play()
+	return part
+end
+
+-- Washes one clump off, now that its turn has come.
+local function melt(part: BasePart)
+	if part.Parent then
+		local tween = TweenService:Create(
+			part,
+			TweenInfo.new(WASH_SECONDS, Enum.EasingStyle.Quad, Enum.EasingDirection.In),
+			{ Size = part.Size * 0.3, Transparency = 1 }
+		)
+		tween.Completed:Connect(function()
+			part:Destroy()
+		end)
+		tween:Play()
+	end
+end
+
+function FoamCoat.melt(part: BasePart, delay: number)
+	task.delay(delay, melt, part)
+end
+
+function FoamCoat.each(cat: Model, fn: (any, BasePart, Vector3, number) -> ())
+	local coat = coats[cat]
+	if coat == nil then
+		return
+	end
+	for _, spot in coat.spots do
+		if spot.shown and #spot.parts > 0 then -- one that waits for its turn to pop in is not on him yet
+			for _, ball in spot.balls do
+				fn(ball, spot.slab, ball.at.Position, ball.size)
+			end
+		end
+	end
+end
+
 local function show(spot: Spot, delay: number)
 	if spot.shown then
 		return
@@ -755,35 +823,8 @@ local function show(spot: Spot, delay: number)
 			return
 		end
 		local holder = folder()
-		local soft = FoamCoat.soft() or FoamCoat.wrap() -- the wrap's puffs are always the soft white tones
 		for _, ball in spot.balls do
-			local part = Instance.new("Part")
-			part.Name = CLUMP_NAME
-			part.Shape = Enum.PartType.Ball
-			part.Material = if soft then FoamCoat.SOFT_MATERIAL else Enum.Material.SmoothPlastic
-			part.Color = if soft
-				then FoamCoat.tone(math.random())
-				elseif math.random() < 0.75 then WHITE
-				else SHADE
-			part.CastShadow = false
-			part.CanCollide = false
-			part.CanQuery = false
-			part.CanTouch = false
-			part.Massless = true
-			part.Anchored = false
-			part.Size = Vector3.one * ball.size * 0.2
-			part.CFrame = spot.slab.CFrame * ball.at
-			local weld = Instance.new("WeldConstraint")
-			weld.Part0 = spot.slab
-			weld.Part1 = part
-			weld.Parent = part
-			part.Parent = holder
-			table.insert(spot.parts, part)
-			TweenService:Create(
-				part,
-				TweenInfo.new(POP_SECONDS, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
-				{ Size = Vector3.one * ball.size }
-			):Play()
+			table.insert(spot.parts, FoamCoat.clump(spot.slab, ball.at, ball.size, holder))
 		end
 	end
 	if delay > 0 then
@@ -808,17 +849,7 @@ local function wash(spot: Spot, delay: number, now: boolean?)
 	end
 	task.delay(delay, function()
 		for _, part in parts do
-			if part.Parent then
-				local tween = TweenService:Create(
-					part,
-					TweenInfo.new(WASH_SECONDS, Enum.EasingStyle.Quad, Enum.EasingDirection.In),
-					{ Size = part.Size * 0.3, Transparency = 1 }
-				)
-				tween.Completed:Connect(function()
-					part:Destroy()
-				end)
-				tween:Play()
-			end
+			melt(part)
 		end
 	end)
 end

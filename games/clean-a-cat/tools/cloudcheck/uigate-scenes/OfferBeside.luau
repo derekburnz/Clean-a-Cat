@@ -143,7 +143,10 @@ local function check(what, group, boost)
 		end
 		return
 	end
-	local offer = if group then hud("GroupTile").box() else hud("SideButtons").find("Starter")
+	-- (starterStack, issue 4747) the pile in place of the pack's button
+	local offer = if group
+		then hud("GroupTile").box()
+		else hud("StarterStack").card() or hud("SideButtons").find("Starter")
 	if offer == nil or not shownIn(offer) or offer.Parent.Name ~= "Offers" then
 		error(`offerBeside: {what}: the offer is not on screen`)
 	end

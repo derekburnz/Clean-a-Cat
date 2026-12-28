@@ -18,6 +18,8 @@
 --                                               else nil and the button goes home
 --   BowDrag.cancel()                            puts a held bow back (a lost touch, the step ending)
 --   BowDrag.active() -> boolean
+--   BowDrag.holding() -> (string?, Vector3?)    (ownerSpectateDirt, issue 4755) the bow in the hand, as BowFit.wear
+--                                               takes it, and where it is; nil with none
 --   BowDrag.alongRay(origin, direction, depth) -> Vector3   pure: the point `depth` studs along the ray
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -51,6 +53,19 @@ end
 
 function BowDrag.active(): boolean
 	return held ~= nil
+end
+
+function BowDrag.holding(): (string?, Vector3?)
+	local h = held
+	if h == nil then
+		return nil, nil
+	end
+	local look = h.button:FindFirstChild(BowDrag.LOOK_NAME)
+	local name = if look then look:GetAttribute("BowDragLook") else nil
+	local kind = if type(name) == "string"
+		then string.match(name, "^" .. BowFit.assetName("") .. "(%w+)$")
+		else nil
+	return if kind then "Bow" .. kind else h.bowId, h.button.Position
 end
 
 function BowDrag.alongRay(origin: Vector3, direction: Vector3, depth: number): Vector3
