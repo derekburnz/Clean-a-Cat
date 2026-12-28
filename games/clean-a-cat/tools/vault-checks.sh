@@ -159,7 +159,7 @@ proven() { # HEAD KEY
 		if [ -n "$(git ls-tree -r --name-only "$1" -- "$GAME_REL/tests" "$GAME_REL/tools/cloudcheck" | grep -E "(^|/)${file//./\\.}\$" | head -n 1)" ]; then
 			return 0
 		fi
-	done < <(grep -oE '[A-Za-z0-9_]+\.spec(\.luau)?|uigate-scenes/[A-Za-z0-9_]+\.luau|[a-z]+checks?\.(mjs|luau)' <<<"$lines" | sort -u)
+	done < <(grep -oE '[A-Za-z0-9_]+\.spec(\.luau)?|(uigate-scenes|playcheck-plays)/[A-Za-z0-9_]+\.luau|[a-z]+checks?\.(mjs|luau)' <<<"$lines" | sort -u)
 	return 1
 }
 
@@ -508,6 +508,7 @@ selftest() {
 	try "a switch whose line names a spec that is not there fails" 1 'printf "return { default = \"off\" }\n" >"$SWITCH_DIR/newKey.luau"; printf -- "- newKey\n" >"$GOLIVE_DIR/newKey.md"; printf -- "- New thing (newKey): spec tests/specs/Thing.spec.luau\n" >"$CODEMAP_DIR/new-thing.md"'
 	try "a switch whose line names its spec passes" 0 'printf "return { default = \"off\" }\n" >"$SWITCH_DIR/newKey.luau"; printf -- "- newKey\n" >"$GOLIVE_DIR/newKey.md"; printf -- "- New thing (newKey): spec tests/specs/Thing.spec.luau\n" >"$CODEMAP_DIR/new-thing.md"; mkdir -p "$GAME_REL/tests/specs"; printf "return {}\n" >"$GAME_REL/tests/specs/Thing.spec.luau"'
 	try "a switch whose line names its gate scene passes" 0 'printf "return { default = \"off\" }\n" >"$SWITCH_DIR/newKey.luau"; printf -- "- newKey\n" >"$GOLIVE_DIR/newKey.md"; printf -- "- New thing (newKey): scene tools/cloudcheck/uigate-scenes/Thing.luau\n" >"$CODEMAP_DIR/new-thing.md"; printf "return {}\n" >"$SCENE_DIR/Thing.luau"'
+	try "a switch whose line names its play passes" 0 'printf "return { default = \"off\" }\n" >"$SWITCH_DIR/newKey.luau"; printf -- "- newKey\n" >"$GOLIVE_DIR/newKey.md"; printf -- "- New thing (newKey): play tools/cloudcheck/playcheck-plays/thing.luau\n" >"$CODEMAP_DIR/new-thing.md"; mkdir -p "$GAME_REL/tools/cloudcheck/playcheck-plays"; printf "return {}\n" >"$GAME_REL/tools/cloudcheck/playcheck-plays/thing.luau"'
 	try "a key added to KEYS fails" 1 'sed -i.bak "s/^\t\"oldKey\", -- old$/\t\"oldKey\", -- old\n\t\"added\", -- new/" "$FLAGS_FILE"; rm -f "$FLAGS_FILE.bak"'
 	try "a key added to OFF_BY_DEFAULT fails" 1 'sed -i.bak "s/^\toldKey = true,$/\toldKey = true,\n\tadded = true,/" "$FLAGS_FILE"; rm -f "$FLAGS_FILE.bak"'
 	try "a comment changed in KEYS passes" 0 'sed -i.bak "s/-- old$/-- older/" "$FLAGS_FILE"; rm -f "$FLAGS_FILE.bak"'
