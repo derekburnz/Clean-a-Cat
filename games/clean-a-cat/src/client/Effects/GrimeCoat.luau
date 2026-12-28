@@ -223,7 +223,10 @@ local function same(a: Color3, b: Color3): boolean
 end
 
 function GrimeCoat.pieceBrown(color: Color3, deep: boolean?): Color3?
-	for _, pair in if deep then GrimeCoat.PIECE_DEEP else GrimeCoat.PIECE_BROWN do
+	local pairsOf: { { from: Color3, to: Color3 } } = if deep
+		then GrimeCoat.PIECE_DEEP
+		else GrimeCoat.PIECE_BROWN
+	for _, pair in pairsOf do
 		if same(pair.from, color) then
 			return pair.to
 		end
