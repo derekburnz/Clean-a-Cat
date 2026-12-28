@@ -214,6 +214,7 @@ type Visit = {
 	dry: number?, -- (dryHold, issue 3327) seconds blown dry in the player's own dry step; nil outside it
 	dryAt: number?, -- (dryHold) os.clock() the dry step began
 	sideYaw: number, -- (washSides) radians he has turned from the front since the last step's shake
+	front: CFrame?, -- (faceFront, issue 4695) the seat he sits on, which faces the camera
 	-- (mudSight, issue 1828) for the cat `cat`: the mud patches (by index) a press from the camera cannot reach, as
 	-- last looked at `at` (os.clock), when he last turned, and the backstop's count
 	sight: {
@@ -741,6 +742,42 @@ local function turnBy(v: Visit, cat: Cat, yaw: number)
 	tween:Play()
 end
 
+-- (switch faceFront, issue 4695; Derek 2026-12-25: "sometimes during wash cats get stuck on an angle") Turns the cat
+-- to face the way his seat faces, the camera, measured from how he stands now (FaceFrontRules): `v.sideYaw` outlived
+-- the cat it was summed for. A turn still running is waited for, once: one begun after it is a newer step's own.
+-- False with the switch off. A field, not a local: this file is near Luau's 200 locals.
+function ScrubController.faceFront(v: Visit, cat: Cat): boolean
+	local Front = require(Shared:WaitForChild("FaceFrontRules"))
+	if not LiveFlags.isOn(Front.FLAG) then
+		return false
+	end
+	local model = cat.model
+	local function face()
+		local front = v.front
+		if front == nil or turningCat == model then
+			return
+		end
+		local yaw = Front.yawTo(model:GetPivot().LookVector, front.LookVector)
+		if yaw ~= 0 then
+			turnBy(v, cat, yaw)
+		end
+		v.sideYaw = 0
+	end
+	if turningCat ~= model then
+		face()
+		return true
+	end
+	task.spawn(function()
+		while turningCat == model do
+			task.wait()
+		end
+		if visit == v and v.cat == cat and model.Parent then
+			face()
+		end
+	end)
+	return true
+end
+
 -- (washSides, issue 899) Half way through the scrub, the lather and the rinse the cat turns once, so the player
 -- works on another side: the hidden mud or foam comes round, the lather turns a quarter (WashSidesRules).
 -- (brushTurn) The brush too: half way round.
@@ -811,7 +848,11 @@ end
 local function shakeOff(v: Visit, cat: Cat, step: string, after: (() -> ())?)
 	v.shaking = step
 	-- (washSides) he turns back to the front as he shakes, so the next step starts facing the camera
-	if LiveFlags.isOn(WashSidesRules.FLAG) and math.abs(v.sideYaw) > 1e-3 then
+	if
+		not ScrubController.faceFront(v, cat)
+		and LiveFlags.isOn(WashSidesRules.FLAG)
+		and math.abs(v.sideYaw) > 1e-3
+	then
 		turnBy(v, cat, -v.sideYaw)
 	end
 	v.held = step
@@ -863,6 +904,9 @@ local function setStage(v: Visit, stage: Stage)
 	doneAt = if stage == "done" then os.clock() else nil
 	ToolOnCat.hide() -- the next touch shows the new step's tool (switch toolOnCat)
 	ScrubController.brushCue(v)
+	if v.cat and require(Shared:WaitForChild("FaceFrontRules")).at(stage) then
+		ScrubController.faceFront(v, v.cat) -- (faceFront) however he stood, he faces the camera for this step
+	end
 	ScrubController.stageChanged:Fire(hudStage(v))
 	if visit == v then
 		updateWashView(v)
@@ -2504,6 +2548,7 @@ local function seatAt(v: Visit, cat: Cat, id: string?)
 		cat.model:ScaleTo(scale)
 	end
 	cat.model:PivotTo(target :: CFrame)
+	v.front = target
 	if visit == v then
 		-- the close-up follows the cat: framed on the station's seat, dropped to about the floor (the tub's shot is
 		-- framed from its floor spot) and turned the way he faces there, so the shot is on his face, not his side and
@@ -2830,6 +2875,7 @@ local function nextLater(v: Visit, cat: Cat)
 	v.rinsing = false -- the bath's rinse is over with the bath (issue 1924: the shower stayed for the brush)
 	-- each step at its own station when it stands in the plot (Model-Agent's CatSeat), else in the tub
 	seatAt(v, cat, if step then CatRules.NEED_STATION[step] else nil)
+	ScrubController.faceFront(v, cat)
 	if step == "smell" then
 		v.swirl = 0
 		v.lather = v.split or LiveFlags.isOn(LATHER.flag) -- (foamSplit) Foam up always lathers, then the rinse
@@ -2887,6 +2933,7 @@ local function rinseOff(v: Visit, cat: Cat)
 		-- (washMeter) the player sprays it off with the shower (rinseAt), as in the owner's salon video
 		endStroke()
 		ToolOnCat.hide()
+		ScrubController.faceFront(v, cat) -- (faceFront) the foam left him on his side: the last quarter round
 		syncMeter(v)
 		return
 	end
@@ -4686,6 +4733,7 @@ local function startCat(v: Visit, asset: Model, seat: CFrame, catId: number, dir
 	end
 	local cat = buildCat(asset, v.folder, seat, dirt)
 	v.cat = cat
+	v.front = seat
 	v.away = false -- a new cat sits in the tub
 	WashView.frame(nil, cat.model)
 	v.steppedOut = false
@@ -5373,6 +5421,7 @@ local function buildVisit(folder: Folder): Visit
 		slow = false,
 		spritz = nil,
 		sideYaw = 0,
+		front = nil,
 		sight = {
 			cat = nil,
 			at = -math.huge,

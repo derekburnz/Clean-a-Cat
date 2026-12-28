@@ -283,6 +283,71 @@ local function withoutPrice(row: BuildViewRules.Row, say: string): string
 	return say
 end
 
+-- (buildPrice) What a button's coin and price need across, and the button with its word over them. `large` for the big
+-- buttons (bigBuild).
+local function priceParts(price: number, text: number, large: boolean): (number, number)
+	return if large then PRICE_COIN + 4 else PRICE_COIN,
+		math.ceil(measure(tostring(price), text)) + 2
+end
+
+local function priceWide(price: number, text: number, large: boolean): number
+	local coinSide, priceW = priceParts(price, text, large)
+	return coinSide + 4 + priceW + 24
+end
+
+local function payButton(
+	button: TextButton,
+	action: string,
+	price: number,
+	wordText: number,
+	text: number,
+	large: boolean,
+	short: boolean?
+)
+	local coinSide, priceW = priceParts(price, text, large)
+	button.Text = ""
+	local word = words("Word", button, wordText)
+	word.AnchorPoint = Vector2.new(0.5, 0.5)
+	word.Position = UDim2.fromScale(0.5, 0.3)
+	word.Size = UDim2.new(1, -8, 0.5, 0)
+	word.TextXAlignment = Enum.TextXAlignment.Center
+	word.TextColor3 = button.TextColor3
+	word.TextStrokeColor3 = button.TextStrokeColor3
+	word.TextStrokeTransparency = 0
+	word.Text = action
+	local left = -(coinSide + 4 + priceW) / 2
+	local coin = frame("Coin", button)
+	coin.AnchorPoint = Vector2.new(0, 0.5)
+	coin.Position = UDim2.new(0.5, left, 0.72, 0)
+	coin.Size = UDim2.fromOffset(coinSide, coinSide)
+	Icons.draw("Coins", coin)
+	local cost = words("Price", button, text)
+	cost.AnchorPoint = Vector2.new(0, 0.5)
+	cost.Position = UDim2.new(0.5, left + coinSide + 4, 0.72, 0)
+	cost.Size = UDim2.fromOffset(priceW, coinSide)
+	cost.TextColor3 = Kit.INK
+	cost.Text = tostring(price)
+	local ShortLook = require(script.Parent:WaitForChild("ShortLook")) :: any
+	if short and ShortLook.every() then
+		ShortLook.words(cost, true) -- (shortEvery, issue 4017) the price reads on the red
+	end
+end
+
+-- (spaEarly, issue 4765) The price the next Spa Level's own button carries, as a row's button does; nil while the level
+-- costs nothing (spaTiersFree) or a switch is off.
+local function levelPrice(row: BuildViewRules.Row): number?
+	local price = row.price
+	if
+		price
+		and price > 0
+		and LiveFlags.isOn(PRICE_FLAG)
+		and LiveFlags.isOn("spaEarly") -- SpaTierRules.EARLY_FLAG
+	then
+		return price
+	end
+	return nil
+end
+
 -- A row's line as drawn: with the switch plainWords "Tier 2 to 3" reads "Level 2 to 3" (issue 1445).
 local function sayOf(row: BuildViewRules.Row): string
 	local say = if LiveFlags.isOn(BuildViewRules.READ_FLAG)
@@ -573,40 +638,20 @@ local function drawRow(
 		button.TextSize = textSize
 		local price = row.price
 		if price and LiveFlags.isOn(PRICE_FLAG) then
-			local priceSay = tostring(price)
-			local priceText = if big then s.say + 6 else s.say + 2
-			local coinSide = if big then PRICE_COIN + 4 else PRICE_COIN
-			local priceW = math.ceil(measure(priceSay, priceText)) + 2
+			width =
+				math.max(width, priceWide(price, if big then s.say + 6 else s.say + 2, big ~= nil))
 			local high =
 				math.min(height - 10, math.max(if big then big.height else buttonH, PRICE_HIGH))
-			width = math.max(width, coinSide + 4 + priceW + 24)
 			button.Size = UDim2.fromOffset(width, high)
-			button.Text = ""
-			local word = words("Word", button, textSize)
-			word.AnchorPoint = Vector2.new(0.5, 0.5)
-			word.Position = UDim2.fromScale(0.5, 0.3)
-			word.Size = UDim2.new(1, -8, 0.5, 0)
-			word.TextXAlignment = Enum.TextXAlignment.Center
-			word.TextColor3 = button.TextColor3
-			word.TextStrokeColor3 = button.TextStrokeColor3
-			word.TextStrokeTransparency = 0
-			word.Text = action
-			local left = (width - (coinSide + 4 + priceW)) / 2
-			local coin = frame("Coin", button)
-			coin.AnchorPoint = Vector2.new(0, 0.5)
-			coin.Position = UDim2.new(0, left, 0.72, 0)
-			coin.Size = UDim2.fromOffset(coinSide, coinSide)
-			Icons.draw("Coins", coin)
-			local cost = words("Price", button, priceText)
-			cost.AnchorPoint = Vector2.new(0, 0.5)
-			cost.Position = UDim2.new(0, left + coinSide + 4, 0.72, 0)
-			cost.Size = UDim2.fromOffset(priceW, coinSide)
-			cost.TextColor3 = Kit.INK
-			cost.Text = priceSay
-			local ShortLook = require(script.Parent:WaitForChild("ShortLook")) :: any
-			if row.short and ShortLook.every() then
-				ShortLook.words(cost, true) -- (shortEvery, issue 4017) the price reads on the red
-			end
+			payButton(
+				button,
+				action,
+				price,
+				textSize,
+				if big then s.say + 6 else s.say + 2,
+				big ~= nil,
+				row.short
+			)
 		end
 		button:SetAttribute(
 			"Says",
@@ -896,8 +941,16 @@ local function drawTierBar(row: BuildViewRules.Row, s: Sizes, holder: Frame, wid
 			else Window.button("Action", action, card, GREEN_TOP, GREEN_BOTTOM)
 		button.AnchorPoint = Vector2.new(1, 0.5)
 		button.Position = UDim2.fromScale(1, 0.5)
-		button.Size = UDim2.fromOffset(wide, buttonH)
 		button.TextSize = s.buttonText
+		local price = levelPrice(row)
+		if price then
+			wide = math.max(wide, priceWide(price, s.say + 2, false))
+			button.Size =
+				UDim2.fromOffset(wide, math.min(height - 10, math.max(buttonH, PRICE_HIGH)))
+			payButton(button, action, price, s.buttonText, s.say + 2, false, row.short)
+		else
+			button.Size = UDim2.fromOffset(wide, buttonH)
+		end
 		button:SetAttribute("Says", `{action} {row.name}, {sayOf(row)}`)
 		drawnButtons[card.Name] = button
 		local kind, id = row.kind, row.id
@@ -1066,6 +1119,9 @@ local function sideFoot(row: BuildViewRules.Row, s: Sizes): number
 		return 0
 	end
 	local buttonH = math.max(s.button, math.ceil(MIN_TAP / Kit.screenScale()))
+	if row.state == "buy" and levelPrice(row) then
+		buttonH = math.max(buttonH, PRICE_HIGH)
+	end
 	return if row.state == "buy" then buttonH + 14 else s.say + 26
 end
 
@@ -1103,8 +1159,13 @@ local function drawSide(
 			else Window.button("Action", action, foot, GREEN_TOP, GREEN_BOTTOM)
 		button.AnchorPoint = Vector2.new(0, 1)
 		button.Position = UDim2.new(0, 3, 1, -3)
-		button.Size = UDim2.new(1, -6, 0, buttonH)
 		button.TextSize = s.buttonText
+		local price = levelPrice(row)
+		if price then
+			buttonH = math.max(buttonH, PRICE_HIGH)
+			payButton(button, action, price, s.buttonText, s.say + 2, false, row.short)
+		end
+		button.Size = UDim2.new(1, -6, 0, buttonH)
 		button:SetAttribute("Says", `{action} {row.name}, {sayOf(row)}`)
 		drawnButtons[card.Name] = button
 		local kind, id = row.kind, row.id

@@ -128,7 +128,7 @@ function BuildSideRules.pieces(row: BuildViewRules.Row): { BuildViewRules.Piece 
 	if up == nil then
 		return out
 	end
-	for index, need in up.needs do
+	for index, need in row.needs or up.needs do
 		local item = BuildRules.ITEMS[need]
 		table.insert(out, {
 			number = index,
