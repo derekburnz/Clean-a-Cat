@@ -1,0 +1,1 @@
+- Other players' wash tubs on this device (guestTubs, issue 4913): `shared/GuestTubRules.luau` (which model, how near the camera), `client/Controllers/GuestTubController.luau` (the clones, `Workspace.GuestTubs`; the player's own tub is `ScrubController.ensureTub`); spec `tests/specs/GuestTubRules.spec.luau`, gate scene `tools/cloudcheck/uigate-scenes/GuestTubs.luau`.

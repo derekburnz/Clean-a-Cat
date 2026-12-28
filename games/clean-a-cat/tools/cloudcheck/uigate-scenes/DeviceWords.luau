@@ -65,7 +65,15 @@ local function pinned(name)
 	return game:GetService("ReplicatedStorage"):GetAttribute("UIGatePin_" .. name) == true
 end
 
+-- A build waits for its tap only with buildInstant off (issue 4734: with it on no pill shows). Dev has the switch on, so
+-- it is held off here and put back.
+local function timed(hold)
+	game:GetService("ReplicatedStorage")
+		:SetAttribute("LiveFlag_buildInstant", not hold and pinned("buildInstant"))
+end
+
 local function readyPill()
+	timed(true)
 	h.allButtons(true)
 	h.flag("buildTrack", true)
 	h.UI.setBuildTrack(
@@ -223,6 +231,7 @@ return {
 		},
 	},
 	close = function()
+		timed(false)
 		input(nil)
 	end,
 }

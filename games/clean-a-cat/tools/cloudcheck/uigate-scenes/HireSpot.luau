@@ -7,6 +7,8 @@
 --   HireSpotQuiet  no light with a cat in the arms, a window open, too few coins, Hints off, a later quest, switch off
 --   HireSpotWashed the real ScrubController washes a cat to its photo: no light during the wash or while the cat leaves,
 --                  and light after it, though the tub still says "done" (it did not come in Studio, Dec 27)
+--   HireSpotWindow (issue 4741, switch giftsNoFlash) another window opened while the light dims the screen: its dark sheet
+--                  fades on from the light's dark, not from nothing (seen in Studio: bright for three frames, then dark)
 --   HireSpotGone   opening Helpers ends it in the same frame; it stays gone once the window closes, the arrow does not
 local h = ...
 
@@ -364,6 +366,54 @@ return {
 						none(`a cat in the tub ({moment})`)
 					end
 				end)
+			end,
+		},
+		{
+			"HireSpotWindow",
+			function()
+				open(HIRE)
+				h.flag("giftsNoFlash", true)
+				local light = lit("before"):FindFirstChild("Dim1").BackgroundTransparency
+				-- the most see-through the sheet of `name` is made as it opens (the gate's tweens end as they start)
+				local function clearest(name)
+					local sheet = h.UI.windowFrame(name):FindFirstChild("Backdrop")
+					local most = 0
+					local watch = sheet
+						:GetPropertyChangedSignal("BackgroundTransparency")
+						:Connect(function()
+							most = math.max(most, sheet.BackgroundTransparency)
+						end)
+					h.UI.open(name)
+					watch:Disconnect()
+					return most, sheet.BackgroundTransparency
+				end
+				local function dark(what, most, rest)
+					if math.abs(most - light) > 0.01 or rest > light then
+						error(
+							`giftsNoFlash: {what}: the sheet starts at {most} and rests at {rest}, the light's dim is {light}`,
+							0
+						)
+					end
+				end
+				dark("the light goes as the window opens", clearest("Settings"))
+				none("Settings open")
+				h.UI.closeAll()
+				look()
+				lit("Settings closed")
+				HireSpot.hide()
+				dark("the light went just before", clearest("Quests"))
+				h.UI.closeAll()
+				look()
+				lit("Quests closed")
+				HireSpot.hide()
+				h.UIShim.advance(0.5)
+				local most = clearest("Shop")
+				if most < 1 then
+					error(
+						`giftsNoFlash: with no light the sheet starts at {most}, not from nothing`,
+						0
+					)
+				end
 			end,
 		},
 		{
