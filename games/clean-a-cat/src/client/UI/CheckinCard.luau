@@ -25,6 +25,7 @@ local CrateRules = require(Shared:WaitForChild("CrateRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local PlainWordsRules = require(Shared:WaitForChild("PlainWordsRules"))
 
+local DailyCards = require(script.Parent:WaitForChild("DailyCards"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
 local MenuIcons = require(script.Parent:WaitForChild("MenuIcons"))
@@ -107,6 +108,15 @@ local BIG_SHORT_MORE = 30 -- design px a short card may grow on a taller phone, 
 local NEXT_GLOW = Color3.fromHex("F6D8E4") -- the Next card's soft pink glow (no purple: issue 2543)
 local NEXT_PINK = Color3.fromHex("E58BB0") -- its edge, and NEXT_GLOW its tag: pink, not checkinToday's lilac
 
+-- (switch dailyCards, issue 4749) two rows of bright cards (UI/DailyCards) under a "Daily Rewards" line with a
+-- calendar, which a phone leaves out: its tab says Daily with the same calendar.
+local CARDS = {
+	full = { high = 408, name = 26, line = 19, foot = 22, footTall = 38, head = 44, title = 32 },
+	short = { high = 240, name = 21, line = 17, foot = 19, footTall = 32, head = 0, title = 0 },
+}
+local CARDS_LAST = 1.35 -- day 7's name is this much larger
+local CLAIMED_FOR = 0.6 -- seconds the card shows Claimed before it closes for the prize's pop-up
+
 type Parts = {
 	window: Window.Window,
 	pad: UIPadding,
@@ -117,6 +127,7 @@ type Parts = {
 	foot: Frame,
 	note: TextLabel,
 	claim: TextButton,
+	head: Frame?, -- (dailyCards) the calendar and title line, made when first needed
 }
 
 local parts: Parts? = nil
@@ -609,19 +620,176 @@ local function clearDays(days: Frame)
 	end
 end
 
+-- (dailyCards) The words with the time left on the next day's card, and when that day begins in server time.
+local clock: DailyCards.Clock? = nil
+local drawn: string? = nil -- what the cards standing now were drawn from; nil when none stand
+local opens = 0 -- counts the openings, so an old opening's loop or late close never touches a newer one
+
+local function secondsLeft(): number?
+	local at = Players.LocalPlayer:GetAttribute(CheckinRules.NEXT_ATTRIBUTE)
+	return if type(at) == "number" then at - Workspace:GetServerTimeNow() else nil
+end
+
+-- Keeps the time left true while the page is open: only its words change.
+local function runClock()
+	opens += 1
+	local mine = opens
+	if not LiveFlags.isOn(CheckinViewRules.CARDS_FLAG) then
+		return
+	end
+	task.spawn(function()
+		while true do
+			task.wait(1)
+			local p = parts
+			if p == nil or opens ~= mine or not p.window.layer.Visible then
+				return
+			end
+			local shown = clock
+			if shown then
+				DailyCards.say(shown, secondsLeft())
+			end
+		end
+	end)
+end
+
+local redraw: () -> ()
+
 -- Claim was pressed: the card closes, so the player sees the server's notice, and the listeners send the ask.
 local function claimNow()
 	local p = parts
 	if ready == nil or p == nil then
 		return
 	end
-	p.window.layer.Visible = false
+	if LiveFlags.isOn(CheckinViewRules.CARDS_FLAG) then
+		-- the day says Claimed in the same frame; CheckinController puts the server's state back if it said no
+		ready, taken = nil, ready :: number
+		redraw()
+		local mine = opens
+		task.delay(CLAIMED_FOR, function()
+			if opens == mine then
+				p.window.layer.Visible = false
+			end
+		end)
+	else
+		p.window.layer.Visible = false
+	end
 	for _, listener in claimListeners do
 		task.spawn(listener)
 	end
 end
 
-local function redraw()
+-- (dailyCards) The line over the cards: the calendar, "Daily Rewards" and, at its right, that no day is ever lost.
+local function drawHead(p: Parts, high: number, title: number)
+	local head = p.head
+	if head == nil then
+		local made = frame("Head", p.window.body)
+		made.LayoutOrder = 1
+		local pic = frame("Pic", made)
+		pic.Size = UDim2.fromOffset(high, high)
+		Icons.draw("Calendar", pic)
+		local say = Kit.outlined("Title", made)
+		say.AnchorPoint = Vector2.new(0, 0.5)
+		say.Position = UDim2.new(0, high + 10, 0.5, 0)
+		say.Text = CheckinViewRules.CARDS_TITLE
+		local note = words("Note", made, 19)
+		note.AnchorPoint = Vector2.new(1, 0.5)
+		note.Position = UDim2.fromScale(1, 0.5)
+		note.Size = UDim2.fromScale(0.6, 1)
+		note.FontFace = Kit.BODY_FACE
+		note.TextColor3 = Kit.INK_SOFT
+		note.TextXAlignment = Enum.TextXAlignment.Right
+		p.head, head = made, made
+	end
+	local shown = head :: Frame
+	shown.Visible = true
+	shown.Size = UDim2.new(1, 0, 0, high)
+	local say = shown:FindFirstChild("Title") :: TextLabel
+	say.TextSize = Kit.fitWide(say.Text, title, 330)
+	local note = shown:FindFirstChild("Note") :: TextLabel
+	note.Text = if ready == nil and taken >= CheckinRules.DAYS
+		then CheckinViewRules.note(ready, taken)
+		else CheckinViewRules.CARDS_LEAD
+	Kit.shrinkToFit(note, 19)
+end
+
+-- (dailyCards) The seven cards in two rows, `inner` design px wide, as tall as `spare` more px than the least allow.
+local function drawCards(
+	p: Parts,
+	tiles: { CheckinViewRules.Tile },
+	short: boolean,
+	inner: number,
+	gap: number,
+	spare: number,
+	nextDay: number?
+)
+	local c = if short then CARDS.short else CARDS.full
+	p.lead.Visible = false
+	if c.head > 0 then
+		drawHead(p, c.head, c.title)
+	elseif p.head then
+		p.head.Visible = false
+	end
+	local fill = Window.fillSpare(p.window)
+	local high = c.high + spare + fill
+	p.days.Size = UDim2.new(1, 0, 0, high + 8)
+	Window.filled(p.window, fill)
+	p.foot.Visible = false
+	-- opened again with nothing changed, the cards stand as they were: only the time left moved on
+	local from = {
+		`{tostring(ready)} {taken} {tostring(nextDay)} {tostring(canSeeChances)} {tostring(short)}`,
+		`{inner} {high} {gap} {(Kit.screenScale())}`,
+		`{Kit.drawnSize(c.name)} {Kit.floorSize()} {LiveFlags.isOn(OddsBadge.SOFT_FLAG)}`,
+	}
+	for _, tile in tiles do
+		table.insert(from, `{tile.full} {tile.doesShort} {tile.icon} {tile.coinsToo}`)
+	end
+	local now = table.concat(from, "|")
+	if drawn == now then
+		if clock then
+			DailyCards.say(clock, secondsLeft())
+		end
+		return
+	end
+	clearDays(p.days)
+	drawn = now
+	p.daysLayout.FillDirection = Enum.FillDirection.Vertical
+	local rows: { Frame } = {}
+	for line = 1, 2 do
+		local row = frame(`Row{line}`, p.days)
+		row.LayoutOrder = line
+		local layout = list(row, true, gap)
+		layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+		rows[line] = row
+	end
+	clock = nil
+	local left = secondsLeft()
+	for _, tile in tiles do
+		local width, tall = CheckinViewRules.cardSize(tile.day, inner, high, gap)
+		local row = rows[if tile.day > CheckinViewRules.CARDS_TOP then 2 else 1]
+		row.Size = UDim2.new(1, 0, 0, tall)
+		local made = DailyCards.draw(tile, row, {
+			width = width,
+			tall = tall,
+			name = if tile.last then math.floor(c.name * CARDS_LAST) else c.name,
+			line = c.line,
+			foot = c.foot,
+			footTall = c.footTall,
+			nextDay = nextDay,
+			left = left,
+			onClaim = claimNow,
+			onChances = if canSeeChances
+				then function(kind: string)
+					for _, listener in chanceListeners do
+						task.spawn(listener, kind)
+					end
+				end
+				else nil,
+		})
+		clock = made or clock
+	end
+end
+
+function redraw()
 	local p = parts
 	if p == nil then
 		return
@@ -644,7 +812,6 @@ local function redraw()
 	local inner = width - 2 * s.pad
 	local tileW = math.floor((inner - (CheckinRules.DAYS - 1) * s.gap) / CheckinRules.DAYS)
 	p.daysLayout.Padding = UDim.new(0, s.gap)
-	clearDays(p.days)
 	-- (checkinPlus) the rewards the server gives now, at this card's week count
 	local best = LiveFlags.isOn(CheckinRules.BEST_FLAG) -- (checkinBest) the newest list, as the server gives it
 	local plus = CheckinRules.plusOn(LiveFlags.isOn)
@@ -654,17 +821,26 @@ local function redraw()
 	local after = if ready then ready + 1 else taken + 1
 	local nextDay: number? = if after <= CheckinRules.DAYS then after else nil
 	local claimText = CheckinViewRules.claimText(ready, plus, week, best)
+	-- a phone taller than the shortest one gives the cards the height it has to spare
+	local camera = Workspace.CurrentCamera
+	local screenY = if camera then camera.ViewportSize.Y else BIG_SHORT_SCREEN
+	local spare = if short
+		then math.clamp(math.floor((screenY - BIG_SHORT_SCREEN) / scale), 0, BIG_SHORT_MORE)
+		else 0
+	if LiveFlags.isOn(CheckinViewRules.CARDS_FLAG) then
+		local tiles = CheckinViewRules.tiles(ready, taken, plus, week, best)
+		drawCards(p, tiles, short, inner, s.gap, spare, nextDay)
+		return
+	end
+	clearDays(p.days)
+	clock, drawn = nil, nil
+	if p.head then
+		p.head.Visible = false
+	end
 	local big = LiveFlags.isOn(CheckinViewRules.BIG_FLAG)
 	if big then
 		-- (checkinBig) no foot row: today's card is the Claim button
-		local tall = BIG_TILE_H.full
-		if short then
-			-- a phone taller than the shortest one gives the cards the height it has to spare
-			local camera = Workspace.CurrentCamera
-			local screenY = if camera then camera.ViewportSize.Y else BIG_SHORT_SCREEN
-			local spare = math.floor((screenY - BIG_SHORT_SCREEN) / scale)
-			tall = BIG_TILE_H.short + math.clamp(spare, 0, BIG_SHORT_MORE)
-		end
+		local tall = (if short then BIG_TILE_H.short else BIG_TILE_H.full) + spare
 		-- (tabFill, issue 3595) the cards take the room the Rewards window's frame leaves under them (a taller tab,
 		-- Play gifts, sets the frame), so no blank band shows under the row; where that room is enough for
 		-- bigger pictures in two rows (four over three, each card wider), they take two
@@ -743,6 +919,7 @@ function CheckinCard.build(root: Instance): Frame
 	window.layer:GetPropertyChangedSignal("Visible"):Connect(function()
 		if window.layer.Visible then
 			redraw()
+			runClock()
 		end
 	end)
 	Window.onFill(window, function()
@@ -793,6 +970,7 @@ function CheckinCard.build(root: Instance): Frame
 		foot = foot,
 		note = note,
 		claim = claim,
+		head = nil,
 	}
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. CheckinRules.FLAG)
 		:Connect(function()
@@ -812,11 +990,24 @@ function CheckinCard.build(root: Instance): Frame
 	ReplicatedStorage
 		:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. CheckinViewRules.SHOW_FLAG)
 		:Connect(redraw)
-	for _, key in { CheckinViewRules.BIG_FLAG, CheckinRules.NO_SKIP_FLAG, CheckinRules.RICH_FLAG } do
+	for _, key in
+		{
+			CheckinViewRules.BIG_FLAG,
+			CheckinRules.NO_SKIP_FLAG,
+			CheckinRules.RICH_FLAG,
+			CheckinViewRules.CARDS_FLAG,
+		}
+	do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. key)
 			:Connect(redraw)
 	end
 	Players.LocalPlayer:GetAttributeChangedSignal(CheckinRules.WEEK_ATTRIBUTE):Connect(redraw)
+	Players.LocalPlayer:GetAttributeChangedSignal(CheckinRules.NEXT_ATTRIBUTE):Connect(function()
+		local shown = clock
+		if shown then
+			DailyCards.say(shown, secondsLeft())
+		end
+	end)
 	local camera = Workspace.CurrentCamera
 	if camera then
 		camera:GetPropertyChangedSignal("ViewportSize"):Connect(redraw)
