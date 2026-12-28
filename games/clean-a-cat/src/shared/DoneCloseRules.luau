@@ -8,9 +8,12 @@
 -- that Claim steps away while a window is open (trackerClear). So a done goal then closes its window also when the next
 -- goal is in the same one (Buy Bubble Shampoo then Use it, Bubble Soap then the Second Tub), or the player would stand
 -- in an open menu with no arrow and no Claim.
+-- Switch shampooFirst (issue 4700): "Buy Bubble Shampoo" never closes the Supplies tab. The next thing to press is Use on
+-- the same row, and pressing it closes the tab (GuideController's useNow).
 -- Pure, so tests/specs/DoneCloseRules.spec.luau covers it.
 local GuideViewRules = require(script.Parent:WaitForChild("GuideViewRules"))
 local QuestClaimRules = require(script.Parent:WaitForChild("QuestClaimRules"))
+local ShampooGoalRules = require(script.Parent:WaitForChild("ShampooGoalRules"))
 
 local DoneCloseRules = {}
 
@@ -26,6 +29,9 @@ function DoneCloseRules.closes(
 ): string?
 	if not isOn(DoneCloseRules.FLAG) or doneId == nil or GuideViewRules.target(doneId) == nil then
 		return nil
+	end
+	if doneId == ShampooGoalRules.BUY_STEP and ShampooGoalRules.firstOn(isOn) then
+		return nil -- (shampooFirst) Use comes next, on the same row
 	end
 	local window = GuideViewRules.go(doneId, isOn).window
 	if window == nil then
