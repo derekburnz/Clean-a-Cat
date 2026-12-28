@@ -76,7 +76,7 @@ local function partsAre(full, now, what, old)
 		local part = bar:FindFirstChild(`Step{index}`, true)
 		check(part, `the bar has no part {index} on {what}`)
 		local color = if index <= full
-			then (if old then Kit.GOLD else Kit.tick())
+			then (if old then Kit.GOLD else Kit.TICK)
 			elseif index == now then (if old then Kit.WHITE else Kit.GOLD)
 			else Kit.LINE
 		check(

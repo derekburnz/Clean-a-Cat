@@ -381,10 +381,11 @@ local function stepBar(p: Pieces, total: number): StepBar
 end
 
 local STEP_COLOR = { done = Kit.GOLD, now = Kit.WHITE, left = Kit.LINE }
--- (switch questBarGreen, issue 5044) finished is green, in progress is yellow
+-- (switch questBarGreen, issue 5044) finished is green, in progress is yellow. The light green: Kit.tick()'s deep one
+-- sinks into the dark rim round the parts.
 local function stepColor(state: string): Color3
 	if LiveFlags.isOn(GoalCardRules.GREEN_FLAG) then
-		return if state == "done" then Kit.tick() elseif state == "now" then Kit.GOLD else Kit.LINE
+		return if state == "done" then Kit.TICK elseif state == "now" then Kit.GOLD else Kit.LINE
 	end
 	return STEP_COLOR[state]
 end
