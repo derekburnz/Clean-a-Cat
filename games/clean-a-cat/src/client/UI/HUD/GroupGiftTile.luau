@@ -8,6 +8,8 @@
 --   GroupGiftTile.lay(tile, scale, small) -> height   sizes for the screen; small: beside the 2x money on a phone
 -- (groupGiftClear, issue 4981) On phones and tablets it is low enough to stand above the goal card, right beside the
 -- coins (HUD/OfferStack puts it there by its height): left of the goal card it lay over the front customer's heart bar.
+-- (groupGiftPress, issue 5031) A press squashes the picture and the red dot, not their taps: a tap on the gift's foot was
+-- outside the shrunk button when the finger lifted, and did nothing.
 -- (groupGiftTap, issue 4992) The X's tap starts right of the picture: a tap on the gift's edge said no for good.
 local UserInputService = game:GetService("UserInputService")
 
@@ -76,6 +78,13 @@ function GroupGiftTile.build(open: () -> (), no: () -> ()): Tile
 	tap.BackgroundTransparency = 1
 	tap:SetAttribute("Says", "Free gift for joining our group")
 	tap.Parent = card
+	local body = Instance.new("Frame") -- all that is drawn of it: a press squashes this about its middle
+	body.Name = "Body"
+	body.AnchorPoint = Vector2.new(0.5, 0.5)
+	body.Position = UDim2.fromScale(0.5, 0.5)
+	body.Size = UDim2.fromScale(1, 1)
+	body.BackgroundTransparency = 1
+	body.Parent = tap
 	local glow = Instance.new("Frame")
 	glow.Name = "Glow"
 	glow.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -92,19 +101,21 @@ function GroupGiftTile.build(open: () -> (), no: () -> ()): Tile
 		Kit.corner(layer, UDim.new(0.5, 0))
 		layer.Parent = glow
 	end
-	glow.Parent = tap
+	glow.Parent = body
 	local picture = Instance.new("Frame")
 	picture.Name = "Picture"
 	picture.BackgroundTransparency = 1
 	picture.ZIndex = 2
-	picture.Parent = tap
+	picture.Parent = body
 	Icons.draw(GroupGiftRules.ICON, picture)
-	local word = Kit.outlined("Free", tap)
+	local word = Kit.outlined("Free", body)
 	word.Text = GroupGiftRules.FREE
 	word.TextColor3 = GREEN
 	word.AnchorPoint = Vector2.new(0.5, 1)
 	word.ZIndex = 3
-	Motion.press(tap)
+	Motion.press(tap, function()
+		return if LiveFlags.isOn(GroupGiftRules.PRESS_FLAG) then body else tap
+	end)
 
 	local close = Instance.new("TextButton")
 	close.Name = "No"
@@ -117,7 +128,7 @@ function GroupGiftTile.build(open: () -> (), no: () -> ()): Tile
 	close:SetAttribute("Says", "No thanks")
 	local dot = Instance.new("Frame")
 	dot.Name = "Dot"
-	dot.AnchorPoint = Vector2.new(1, 0)
+	dot.AnchorPoint = Vector2.new(0.5, 0.5)
 	dot.BackgroundColor3 = RED
 	Kit.corner(dot, UDim.new(0.5, 0))
 	Kit.stroke(dot, 3)
@@ -133,7 +144,9 @@ function GroupGiftTile.build(open: () -> (), no: () -> ()): Tile
 	mark.Parent = dot
 	dot.Parent = close
 	close.Parent = card
-	Motion.press(close)
+	Motion.press(close, function()
+		return if LiveFlags.isOn(GroupGiftRules.PRESS_FLAG) then dot else close
+	end)
 
 	tap.Activated:Connect(function()
 		open()
@@ -184,8 +197,8 @@ function GroupGiftTile.lay(tile: Tile, scale: number, small: boolean): number
 	tile.close.Size = UDim2.fromOffset(close, close)
 	tile.dot.Size = UDim2.fromOffset(s.dot, s.dot)
 	tile.dot.Position = if beside
-		then UDim2.fromOffset(DOT_GAP + s.dot, OUT) -- by the gift, not at its tap's far end
-		else UDim2.new(1, -OUT, 0, OUT)
+		then UDim2.fromOffset(DOT_GAP + s.dot / 2, OUT + s.dot / 2) -- by the gift, not at its tap's far end
+		else UDim2.new(1, -OUT - s.dot / 2, 0, OUT + s.dot / 2)
 	return height
 end
 
