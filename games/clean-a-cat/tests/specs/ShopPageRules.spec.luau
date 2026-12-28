@@ -1,11 +1,13 @@
 --!strict
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
 return function()
-	local Shared = (game:GetService("ReplicatedStorage") :: any).Shared
-	local LiveFlags = require(Shared.LiveFlags)
-	local PreloadRules = require(Shared.PreloadRules)
-	local ShopPageRules = require(Shared.ShopPageRules)
-	local ShopTrackRules = require(Shared.ShopTrackRules)
-	local StoreTabRules = require(Shared.StoreTabRules)
+	local Shared = ReplicatedStorage:WaitForChild("Shared")
+	local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+	local PreloadRules = require(Shared:WaitForChild("PreloadRules"))
+	local ShopPageRules = require(Shared:WaitForChild("ShopPageRules"))
+	local ShopTrackRules = require(Shared:WaitForChild("ShopTrackRules"))
+	local StoreTabRules = require(Shared:WaitForChild("StoreTabRules"))
 
 	local ON = {
 		shopPage = true,

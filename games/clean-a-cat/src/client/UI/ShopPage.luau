@@ -95,6 +95,7 @@ local INSET = 10 -- inside a card
 local RISE = 7 -- a card grows this many design px each side, at most
 local RISE_MOST = 0.03
 local POP, POP_MOST = 6, 0.05 -- its price button too
+local LINE_LEAST = 11 -- screen px: a card's line beside a pet is never smaller
 local TIME_GAP, TIME_WIDE = 6, 170 -- the Starter Pack's time left: clear of its price button, its widest
 local SLACK = 1.15 -- a phone draws words a little wider than they are measured
 
@@ -311,6 +312,29 @@ local function onSale(entry: StoreTabRules.Entry): boolean
 end
 
 -- A card's column of words at `left`, `room` wide: the name, then the sale's tag or the one line of what it does.
+-- The line under a card's name, "" for none.
+local function lineFor(entry: StoreTabRules.Entry, ctx: Ctx): string
+	local line = ShopLook.lineOf(entry, ctx.isOn)
+	return if line ~= "" then line else StoreTabRules.tagOf(entry.key, ctx.isOn) or ""
+end
+
+-- Whether every pack on `each` wide cards has room for a pet in its looks at the right, with its line still
+-- large enough to read: all of them show one, or none.
+local function showsPets(packs: { StoreTabRules.Entry }, ctx: Ctx, s: Sizes, each: number): boolean
+	if not ctx.isOn(PackPreviewRules.FLAG) then
+		return false
+	end
+	local room = each - 4 * INSET - 4 - 2 * (s.card - 2 * INSET)
+	local least = LINE_LEAST / Kit.screenScale()
+	for _, entry in packs do
+		local long = math.max(wideOf(lineFor(entry, ctx), s.line), 1)
+		if entry.kind ~= "pack" or s.line * math.min(1, room / long) < least then
+			return false
+		end
+	end
+	return true
+end
+
 local function said(
 	entry: StoreTabRules.Entry,
 	card: Frame,
@@ -336,10 +360,7 @@ local function said(
 		white(name)
 	end
 	local sale = onSale(entry)
-	local line = ShopLook.lineOf(entry, ctx.isOn)
-	if line == "" then
-		line = StoreTabRules.tagOf(entry.key, ctx.isOn) or ""
-	end
+	local line = lineFor(entry, ctx)
 	if line ~= "" and (wide or not sale) then
 		local what = words("What", column, line, s.line, room)
 		what.LayoutOrder = 2
@@ -364,15 +385,16 @@ local function small(
 	s: Sizes,
 	x: number,
 	y: number,
-	width: number
+	width: number,
+	pets: boolean
 )
 	local _, card = cardAt(parent, entry, x, y, width, s.card)
 	local side = s.card - 2 * INSET
 	-- (looks packs) a pet in the pack's looks at the card's right, where the words keep their room
 	local shows: string? = nil
-	if entry.kind == "pack" and ctx.isOn(PackPreviewRules.FLAG) then
+	if pets then
 		local pics = PackPreviewRules.picsOf(entry.key)
-		if pics[1] and width - 4 * INSET - 2 * side >= 180 then
+		if pics[1] then
 			shows = pics[1].icon
 		end
 	end
@@ -500,8 +522,8 @@ local function wide(
 	local buyW = math.min(s.wideBuyW, math.floor(width * 0.3))
 	if entry.kind == "catpass" then
 		local holder = PassSales.brief(card, width, s.wide, buyW, ctx.tap(44), ctx.short, white)
-		if holder and typeof(holder) == "Instance" then
-			rise(card, (holder :: Frame):FindFirstChild("Grow") :: GuiObject?, width, buyW)
+		if holder then
+			rise(card, holder:FindFirstChild("Grow") :: GuiObject?, width, buyW)
 			return
 		end
 	end
@@ -553,7 +575,9 @@ local function section(
 			end
 		end
 	end
-	for index, row in StoreTabRules.tidyRows(one.entries, ShopPageRules.across(one.id)) do
+	local across = ShopPageRules.across(one.id)
+	local pets = showsPets(one.entries, ctx, s, (width - (across - 1) * s.gap) // across)
+	for index, row in StoreTabRules.tidyRows(one.entries, across) do
 		if index > 1 then
 			y += s.gap
 		end
@@ -565,7 +589,7 @@ local function section(
 		else
 			local each = (width - (#row - 1) * s.gap) // #row
 			for at, entry in row do
-				small(parent, entry, ctx, s, (at - 1) * (each + s.gap), y, each)
+				small(parent, entry, ctx, s, (at - 1) * (each + s.gap), y, each, pets)
 			end
 			y += s.card
 		end
@@ -705,7 +729,7 @@ local function renew(p: Page)
 	for _, one in p.drawn do
 		for _, spot in one.frame:GetChildren() do
 			local card = if spot.Name == "Spot" then spot:FindFirstChildWhichIsA("Frame") else nil
-			local held = if card then card:FindFirstChildWhichIsA("UIScale") else nil
+			local held = if card then card:FindFirstChildWhichIsA("UIScale") :: UIScale? else nil
 			if held then
 				held.Scale = 1
 			end
@@ -760,16 +784,15 @@ function ShopPage.draw(grid: Frame, ctx: Ctx)
 	if ctx.tiny and camera and camera.ViewportSize.Y / Kit.screenScale() >= TINY_SCREEN then
 		high = TINY_PAGE
 	end
-	grid.Size = UDim2.new(1, 0, 0, high)
 	local size = `{ctx.inner} {high} {ctx.short} {ctx.tap(0)} {Kit.drawnSize(20)} {ShopMotion.on()}`
 	local p = page
 	if p == nil or p.size ~= size or p.scroll.Parent ~= grid then
 		p = newPage(grid, ctx, high, size)
 		page = p
+		grid.Size = UDim2.new(1, 0, 0, high)
 	end
 	local shown = p :: Page
-	-- (windowBig) a kept list goes back to its drawn height with its holder: UI/Window grows both again from there
-	shown.scroll.Size = UDim2.fromOffset(ctx.inner, high)
+	-- (windowBig) a kept page keeps the height UI/Window grew it to, and so does its holder: neither is set again
 	local opened = fresh
 	fresh = false
 	if opened then

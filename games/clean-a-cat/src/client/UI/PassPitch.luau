@@ -513,7 +513,7 @@ end
 -- (shopPage, issue 4752) The CatPass on one wide card of the Shop's page: the season's best reward as the big picture at
 -- the left, the name and the promise over a row of more rewards, the price at the right with the way into the CatPass
 -- under it. `card` is the coloured card (`high` tall), `ink` how its words are written on it. Returns the price button's
--- holder; false when the season has nothing to show.
+-- holder; nil when the season has nothing to show.
 local BRIEF_INSET, BRIEF_GAP = 14, 12
 local BRIEF_LEAST = 64 -- design px: a reward narrower than this is not drawn
 function PassPitch.brief(
@@ -523,14 +523,14 @@ function PassPitch.brief(
 	buyW: number,
 	tap: number,
 	ink: (label: TextLabel) -> ()
-): Frame | boolean
+): Frame?
 	local season = CatPassRules.season(pitch.state.season)
 	local cards: { PassPitchRules.Card } = {}
 	if season then
 		cards = PassPitchRules.cards(CatPassRules.rewards(season, CatPassRules.PAID))
 	end
 	if #cards == 0 then
-		return false
+		return nil
 	end
 	local _, _, tiny = Kit.screenScale()
 	local s: Sizes = if tiny then SIZES.tiny elseif pitch.short then SIZES.short else SIZES.full

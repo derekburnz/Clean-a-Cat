@@ -253,7 +253,7 @@ function PassSales.mark(): string
 	return `{now.season} {now.owned} {price or 0} {PassPitchRules.promise(now)} {PassPitch.on()}`
 end
 
--- (shopPage) The CatPass as one wide card (PassPitch.brief); false when there is no season or passPitch is off (the
+-- (shopPage) The CatPass as one wide card (PassPitch.brief); nil when there is no season or passPitch is off (the
 -- page then shows its plain card).
 function PassSales.brief(
 	card: Frame,
@@ -263,10 +263,10 @@ function PassSales.brief(
 	tap: number,
 	short: boolean,
 	ink: (label: TextLabel) -> ()
-): Frame | boolean
+): Frame?
 	local now = state
 	if now == nil or not (PassSales.on() and PassPitch.on()) then
-		return false
+		return nil
 	end
 	return PassPitch.brief(card, {
 		state = now,
