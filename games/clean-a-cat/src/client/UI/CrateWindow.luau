@@ -190,6 +190,10 @@ local PILL_GAP = 10
 -- (issue 2838) design px the pill's word keeps clear of its rim each side: past that it shrinks, never spills
 local PILL_INSET = 5
 
+-- (cosmeticCrates) design px more than its tightest a pill needs: at its tightest "Uncommon" stood 1.6 px over its rim on
+-- an iPhone 14, so a list with less room than this shows gems
+local PILL_HAIR = 10
+
 local function measure(text: string, size: number): number
 	local drawn = math.max(size, TEXT_FLOOR)
 	return math.ceil(TextService:GetTextSize(text, drawn, Kit.FONT, Vector2.new(10000, 1000)).X)
@@ -225,7 +229,12 @@ local function crowded(row: CrateViewRules.Row, s: Sizes, cellW: number): boolea
 	if nameW + 8 + Kit.chipWidth(row.rarity) + FIT_SLACK <= whoW then
 		return false -- the pill sits beside the name
 	end
-	return Kit.chipTightWidth(row.rarity) + PILL_GAP + measure(shortBoost(row), s.boost) + FIT_SLACK
+	local hair = if LiveFlags.isOn(CrateRules.MIXED_FLAG) then PILL_HAIR else 0
+	return Kit.chipTightWidth(row.rarity)
+			+ hair
+			+ PILL_GAP
+			+ measure(shortBoost(row), s.boost)
+			+ FIT_SLACK
 		> whoW
 end
 

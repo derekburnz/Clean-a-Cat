@@ -494,7 +494,10 @@ local function drawCard(
 			widest = math.max(widest, textWide(chance.text, s.small))
 		end
 		local left = s.cardW - 2 * s.pad - s.gap - gemW - 4 - widest
-		picSize = math.clamp(left, math.floor(s.pic * 0.4), s.pic)
+		picSize = math.min(left, s.pic)
+		if picSize < s.pic * 0.4 then
+			picSize = 0 -- too small to read as a crate: the lines take the whole width
+		end
 	end
 	local tall = topHeight(s, lineCount(card))
 	local top = box("Top", f, 2)
@@ -502,6 +505,7 @@ local function drawCard(
 	list(top, true, s.gap).HorizontalAlignment = Enum.HorizontalAlignment.Left
 	local pic = box("Pic", top, 1)
 	pic.Size = UDim2.fromOffset(picSize, picSize)
+	pic.Visible = picSize > 0
 	Icons.draw(card.icon, pic, not held)
 	if card.gold then
 		-- (goldCrates, issue 2628) a gold star on the crate's corner: this one gives Epic or better only
@@ -513,7 +517,7 @@ local function drawCard(
 		Icons.draw("Star", star)
 	end
 	local side = box("Side", top, 2)
-	side.Size = UDim2.new(1, -(picSize + s.gap), 1, 0)
+	side.Size = UDim2.new(1, -(if picSize > 0 then picSize + s.gap else 0), 1, 0)
 	local sideList = list(side, false, 2)
 	sideList.HorizontalAlignment = Enum.HorizontalAlignment.Left
 	sideList.VerticalAlignment = Enum.VerticalAlignment.Center
@@ -1000,8 +1004,10 @@ local function redraw(ahead: boolean)
 		s.cardBand = math.max(s.cardBand, pillH + 6)
 	end
 	local footed = false -- (cosmeticCrates) the Cosmetic Crate's card is in the row
+	local dense = false -- and a card holds more than any did before: 19 pets
 	for _, card in cards do
 		footed = footed or card.looks ~= nil
+		dense = dense or tileCount(card) > 2 * DENSE_ROW
 	end
 	local side = EDGE + (if LiveFlags.isOn(MoreBelowRules.FLAG) then SIDE_ROOM else 0) -- design px at each side
 	local camera = Workspace.CurrentCamera
@@ -1067,7 +1073,7 @@ local function redraw(ahead: boolean)
 		want = n * s.cardW + (n - 1) * s.cardGap + 2 * s.pad + 2 * side
 		page = found
 	end
-	if footed and short then
+	if (footed or dense) and short then
 		-- (cosmeticCrates) more pets on a line, each as big as the card's width lets it
 		s.perRow = math.max(s.perRow, DENSE_ROW)
 		s.tile = math.min(

@@ -1,6 +1,6 @@
 --!strict
 return function()
-	local Shared = game:GetService("ReplicatedStorage").Shared
+	local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared") :: any
 	local AdventRules = require(Shared.AdventRules)
 	local ChristmasRules = require(Shared.ChristmasRules)
 	local CosmeticCrateRules = require(Shared.CosmeticCrateRules)
@@ -55,7 +55,7 @@ return function()
 		end)
 
 		it("gives each look its chance in the design's table", function()
-			local want = { Rare = 10, Epic = 6, Legendary = 3 }
+			local want: { [string]: number } = { Rare = 10, Epic = 6, Legendary = 3 }
 			for _, row in CosmeticCrateRules.odds({}) do
 				expect(math.abs(row.percent - want[row.rarity]) < 1e-9).to.equal(true)
 			end

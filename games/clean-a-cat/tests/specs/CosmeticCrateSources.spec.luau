@@ -2,16 +2,16 @@
 -- Where Cosmetic Crates come from (switch cosmeticCrates, issue 4743): the daily card, the play gift, the town gifts,
 -- the quests and the trophies each give theirs with the switch on and are as they were with it off.
 return function()
-	local Shared = game:GetService("ReplicatedStorage").Shared
-	local AchievementRules = require(Shared.AchievementRules)
-	local CheckinRules = require(Shared.CheckinRules)
-	local CheckinViewRules = require(Shared.CheckinViewRules)
-	local CosmeticCrateRules = require(Shared.CosmeticCrateRules)
-	local LeaveLoudRules = require(Shared.LeaveLoudRules)
-	local PlayGiftRules = require(Shared.PlayGiftRules)
-	local QuestRules = require(Shared.QuestRules)
-	local ToastRules = require(Shared.ToastRules)
-	local TownGiftRules = require(Shared.TownGiftRules)
+	local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
+	local AchievementRules = require(Shared:WaitForChild("AchievementRules"))
+	local CheckinRules = require(Shared:WaitForChild("CheckinRules"))
+	local CheckinViewRules = require(Shared:WaitForChild("CheckinViewRules"))
+	local CosmeticCrateRules = require(Shared:WaitForChild("CosmeticCrateRules"))
+	local LeaveLoudRules = require(Shared:WaitForChild("LeaveLoudRules"))
+	local PlayGiftRules = require(Shared:WaitForChild("PlayGiftRules"))
+	local QuestRules = require(Shared:WaitForChild("QuestRules"))
+	local ToastRules = require(Shared:WaitForChild("ToastRules"))
+	local TownGiftRules = require(Shared:WaitForChild("TownGiftRules"))
 
 	local FLAG = CosmeticCrateRules.FLAG
 
@@ -209,13 +209,12 @@ return function()
 		end
 
 		it("shows its own picture, a pet crate beside it first", function()
-			for text, icon in
-				{
-					["Play gift: Cosmetic Crate!"] = CosmeticCrateRules.ICON,
-					["Quest done: Wash 3 cats! +30 coins. +1 Cosmetic Crate"] = CosmeticCrateRules.ICON,
-					["Day 6: 3 Star Crates + Cosmetic Crate!"] = "CrateStar",
-				}
-			do
+			local want: { [string]: string } = {
+				["Play gift: Cosmetic Crate!"] = CosmeticCrateRules.ICON,
+				["Quest done: Wash 3 cats! +30 coins. +1 Cosmetic Crate"] = CosmeticCrateRules.ICON,
+				["Day 6: 3 Star Crates + Cosmetic Crate!"] = "CrateStar",
+			}
+			for text, icon in want do
 				local picture = ToastRules.pictureOf(text, nil, none, right)
 				expect(picture and picture.name).to.equal(icon)
 				expect(ToastRules.popOf(text, nil)).to.be.ok()

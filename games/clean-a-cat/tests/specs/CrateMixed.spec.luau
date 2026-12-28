@@ -24,24 +24,23 @@ return function()
 		it("lists all 19 pets with the design's chances, adding to 100", function()
 			local list, total = chances("normal", true)
 			expect(total).to.be.near(100, 1e-6)
-			for pet, percent in
-				{
-					Clover = 10.5,
-					Flurry = 10.5,
-					Mitten = 10.5,
-					Ooze = 7,
-					Pom = 7,
-					Tassel = 7,
-					Nebula = 4.5,
-					Frost = 4.5,
-					Sleet = 4.5,
-					Pearl = 2.25,
-					Icicle = 2.25,
-					Jingle = 2.25,
-					Halo = 1,
-					Snowball = 1,
-				}
-			do
+			local want: { [string]: number } = {
+				Clover = 10.5,
+				Flurry = 10.5,
+				Mitten = 10.5,
+				Ooze = 7,
+				Pom = 7,
+				Tassel = 7,
+				Nebula = 4.5,
+				Frost = 4.5,
+				Sleet = 4.5,
+				Pearl = 2.25,
+				Icicle = 2.25,
+				Jingle = 2.25,
+				Halo = 1,
+				Snowball = 1,
+			}
+			for pet, percent in want do
 				expect(list[pet]).to.be.near(percent, 1e-6)
 			end
 			local n = 0

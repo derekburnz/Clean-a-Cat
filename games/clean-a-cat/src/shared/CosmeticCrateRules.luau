@@ -46,7 +46,7 @@ CosmeticCrateRules.COINS =
 	table.freeze({ Rare = 1000, Epic = 2000, Legendary = 5000 }) :: { [Rarity]: number }
 
 local function look(id: string, kind: string, rarity: Rarity): Look
-	return table.freeze({ id = id, kind = kind, rarity = rarity })
+	return table.freeze({ id = id, kind = kind, rarity = rarity }) :: any
 end
 
 CosmeticCrateRules.LOOKS = table.freeze({
