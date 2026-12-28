@@ -15,7 +15,7 @@
 --     (it stood over the spa for 1.3 s in the first Studio look) or a piece of the wash behind, or when the dryer or
 --     the perfume is not on the side of the cat the washer holds it on
 -- SpectateDirtLive (issue 4755, switch ownerSpectateDirt) does the same for what is on the cat, through a whole wash:
--- mud at dirt level 3, foam, rinse, claws, brush, perfume and the bow. The owner's cat must look as the washer's did
+-- mud at dirt level 3, foam, rinse, claws and the clipper, brush, perfume and the bow. The owner's cat must look as the washer's did
 -- within half a second (every mud patch, tangle and claw, the fur's colour, the foam and where it sits, the bow, the
 -- water), also when the owner starts to watch in any step, with nothing left behind, and the wash must stay under
 -- 5 KB a second.
@@ -794,6 +794,10 @@ local DIRT_FLAGS = {
 	"clawClear",
 	"clawPick",
 	"clipWater",
+	"toolOnCat",
+	"washTool",
+	"clipSide",
+	"clipStay",
 	"bowDrag",
 }
 local FOAM = "CleanACat_Fx_FoamClump"
@@ -852,6 +856,15 @@ local function shot(cat, foam, tub)
 			out.water = part.LocalTransparencyModifier
 		end
 	end
+	out.eye = pivot:PointToObjectSpace(workspace.CurrentCamera.CFrame.Position)
+	-- the clipper, by where its jaws are on him and which way its grip points
+	for _, tool in workspace:GetChildren() do
+		local tip = string.find(tool.Name, "^CleanACat_Tool_Clipper") and tool:FindFirstChild("Tip", true)
+		if tip then
+			out.clip = pivot:PointToObjectSpace(tip.WorldPosition)
+			out.grip = pivot:VectorToObjectSpace(tool:GetPivot().LookVector)
+		end
+	end
 	return out
 end
 
@@ -891,6 +904,15 @@ local function differs(was, now)
 	end
 	if math.abs(was.water - now.water) > 0.01 then
 		out.water = `the water is {now.water} see-through, not {was.water}`
+	end
+	if (was.clip == nil) ~= (now.clip == nil) then
+		out.clip = `the clipper is at {now.clip}, not {was.clip}`
+	elseif was.clip and (was.eye - now.eye).Magnitude > 0.25 then
+		out.clip = nil -- it is held toward the camera, and the owner's still moves in on the paw
+	elseif was.clip and (was.clip - now.clip).Magnitude > 0.15 then
+		out.clip = `the clipper is {(was.clip - now.clip).Magnitude} studs off`
+	elseif was.clip and was.grip:Dot(now.grip) < 0.95 then
+		out.clip = `the clipper points along {now.grip}, not {was.grip}`
 	end
 	if (was.held == nil) ~= (now.held == nil) then
 		out.held = `the bow in the hand is {now.held}, not {was.held}`
@@ -971,7 +993,7 @@ local function dirt()
 		beat = RunService.Heartbeat:Connect(glue)
 		workspace.CurrentCamera.CameraType = Enum.CameraType.Custom
 		watched(true)
-		local shots, most, wore = {}, 0, false
+		local shots, most, wore, clipped = {}, 0, false, false
 		local starts, stage, since = {}, nil, nil
 		local seen = washed(kind, {
 			dirt = 3,
@@ -991,6 +1013,7 @@ local function dirt()
 				end
 				most = math.max(most, #now.foam)
 				wore = wore or now.bow ~= nil
+				clipped = clipped or now.clip ~= nil
 			end,
 			bow = function(cat, hand, look)
 				hand.up()
@@ -1038,6 +1061,9 @@ local function dirt()
 			end
 			fail(`{#shots} looks, mud left {table.concat(left, " ")}: the washer's own wash had {most} clumps of foam and {if wore then "a" else "no"} bow ({told})`)
 		end
+		if not clipped then
+			fail("the washer's own clipper never showed")
+		end
 		-- what it weighs
 		local tub, total, peak, window, foams = SpaLayout.tubSpot(me).Position, 0, 0, {}, 0
 		for index, packet in sent do
@@ -1081,7 +1107,7 @@ local function dirt()
 		pickRow("spectate", "21")
 		advance(2)
 		-- the whole wash, at the pace it was sent
-		local start, index, steady, compared = os.clock(), 1, 1, {}
+		local start, index, steady, compared, clips = os.clock(), 1, 1, {}, 0
 		while true do
 			while index <= #sent and sent[index].at - sent[1].at <= os.clock() - start do
 				arrive(21, sent[index].wash)
@@ -1122,6 +1148,9 @@ local function dirt()
 			if off and (#mine.foam < fewest - 12 or #mine.foam > mostNow + 12) then
 				off.foam = `{#mine.foam} clumps of foam, not {fewest} to {mostNow}`
 			end
+			if mine.clip and (mine.eye - shots[steady].eye).Magnitude < 0.25 then
+				clips += 1
+			end
 			local _, why = next(off or {})
 			if why then
 				fail(`{shots[steady].stage}, {math.floor((at - shots[1].at) * 10) / 10} s in: {why}`)
@@ -1132,6 +1161,9 @@ local function dirt()
 			if not compared[name] then
 				fail(`{name} was never compared ({told})`)
 			end
+		end
+		if clips < 8 then
+			fail(`the owner's clipper was only compared {clips} times ({told})`)
 		end
 		clean("after the whole wash", home)
 	end, false, DIRT_FLAGS)
