@@ -126,6 +126,8 @@ One short, fresh thread per small issue. The coordinator starts it with a brief 
 **Push to live** (`CLAUDE.md` rule 17). Which commit and how: skill `merge-and-publish` section 2.
 - Live is open. Once a batch is merged and checked on dev, push it with no ask. Then set live's switches to match dev, except one whose go-live file says to wait.
 - One live push at a time: look for a running one first.
+- **Never wait for older servers to empty,** before a push or a switch (Derek, 2026-12-28). A switch does nothing on a server without its code.
+- **A save that meets an older server must be safe before the merge.** Older code cannot be changed, so the new code writes only what it leaves alone. Test it (`SaveCompat.spec`) and say it in the PR. A go-live file never says to wait for servers.
 - `owner_go_ahead` on a live publish or switch change is Derek's words of 2026-12-25: "live freeze is ended just don't force restart". Without them the run stops red.
 - A server restart needs his own fresh words. The quote above never covers one. Why: a restart disconnects everyone.
 - **A switch that only counts players goes live at once** (analytics events; nothing a player sees, no save, remote or price change). When dev shows its first steps, turn it on in live if live's build has its code. If not, push the newest commit with a full check pass that has it. Tell the growth thread the minute.
