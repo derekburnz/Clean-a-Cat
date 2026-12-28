@@ -44,6 +44,8 @@ CoinBoostViewRules.BACK_SECONDS = 60 -- of this session: a tutorial mark seen be
 CoinBoostViewRules.PRICE_FLAG = "boostPrice" -- (issue 4212) the price under the picture is a green price tag
 CoinBoostViewRules.BELOW_FLAG = "boostPriceBelow" -- (issue 4579) the tag stands under the picture, not over its "x2"
 CoinBoostViewRules.BELOW_PICTURE = 0.82 -- the picture's side then, of the button's: both end above the goal card
+CoinBoostViewRules.RAINBOW_FLAG = "starterStack" -- (issue 4747) its "x2" and its price in rainbow colours, no pill
+CoinBoostViewRules.RAINBOW_WORDS = 1.4 -- the price's size then, of the menu words': "5" and a sign is short
 CoinBoostViewRules.WINDOW = "CoinBoost" -- its HUD/SideButtons entry; a tap opens the Shop, not a window of its own
 CoinBoostViewRules.READY_ATTRIBUTE = "TutorialDone" -- Player attribute: the first session's tutorial has ended
 CoinBoostViewRules.HIDE_SECONDS = 180 -- of this session before it shows
@@ -70,6 +72,14 @@ function CoinBoostViewRules.tagged(isOn: IsOn, window: string, word: string): bo
 		and word ~= ""
 		and isOn(CoinBoostViewRules.FLAG)
 		and isOn(CoinBoostViewRules.PRICE_FLAG)
+end
+
+-- (starterStack, issue 4747) Whether they are drawn in the rainbow the Starter Pack's price has.
+function CoinBoostViewRules.rainbow(isOn: IsOn, window: string, word: string): boolean
+	return window == CoinBoostViewRules.WINDOW
+		and word ~= ""
+		and isOn(CoinBoostViewRules.FLAG)
+		and isOn(CoinBoostViewRules.RAINBOW_FLAG)
 end
 
 -- Seconds of this session the button waits. `readyAt` is the session second at which the tutorial's mark was first

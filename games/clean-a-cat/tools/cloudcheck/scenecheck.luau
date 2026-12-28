@@ -1092,6 +1092,12 @@ if only == nil or only[FINALE] then
 	for id in spas[#spas].built do
 		needPiece(id)
 	end
+	local LINE = 0.42
+	local people: { [string]: Vector3 } = {
+		tub = SpaLayout.slotTubSpot(slot).Position,
+		Jo = SpaLayout.slotSpot("SpotWorkerJo", slot).Position,
+		Sam = SpaLayout.slotSpot("SpotWorkerSam", slot).Position,
+	}
 	local walls: { string } = { "plain" }
 	for _, id in offered do
 		if BuildScene.arrivesLate(id) then
@@ -1136,6 +1142,23 @@ if only == nil or only[FINALE] then
 							screen.size,
 							nil
 						)
+						-- (seen in Studio) the tub and the first two helpers stand in the picture, under the words and
+						-- the crate's line (LINE of the screen from the top; UI/QuestFinaleCard)
+						if why == nil and name == "room" then
+							local pose = QuestFinale.poseOf(swing, i / 6)
+							for who, spot in people do
+								local at = pose:PointToObjectSpace(spot + Vector3.new(0, 3, 0))
+								local tall = math.tan(math.rad(FOV) / 2) * -at.Z
+								local x = at.X / (tall * screen.size.X / screen.size.Y)
+								local y = 0.5 - at.Y / tall / 2
+								opts.log(string.format("%s:%d %s at %.2f, %.2f", key, i, who, 0.5 + x / 2, y))
+								if at.Z > -1 or math.abs(x) > 0.96 or y > 0.96 then
+									why = refuse(`{key}:{i}`, `{who} is out of the picture`)
+								elseif y < LINE then
+									why = refuse(`{key}:{i}`, `{who} stands behind the words`)
+								end
+							end
+						end
 						count += 1
 						if why then
 							bad += 1

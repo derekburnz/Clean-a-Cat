@@ -1,0 +1,13 @@
+--!strict
+-- starterStack (issue 4747; Derek 2026-12-27: "make the starter pack similar to this game how it does it, shows a stack
+-- of a couple of the items together with a rainbow on the robux to sell it well (do that also for 2x money text) and the
+-- coloring changes so its easy to see and have a timer"): the Starter Pack's offer on the screen is a pile of the
+-- things it holds with thick dark outlines on a soft glow, the time left in fat white numbers across the top and the
+-- Robux price across the bottom, its colours sliding slowly through the rainbow. The same on every screen, where the
+-- pack stood before (left of the 2x money on a phone and a tablet, under the goal card on a computer and a TV). A tap
+-- asks for Roblox's buy prompt at once, the "i" opens the window with the details. The 2x money button's word and price
+-- get the same rainbow, with no green pill. The rainbow stands still with Reduced Motion and stops while hidden.
+-- Client only: no price, save or remote change. Read by StarterStackRules, HUD/StarterAd, HUD/StarterStack,
+-- HUD/SideButtons and HUD/CoinTile. The clock needs starterTwenty; without it the pile shows no time.
+-- Go-live line: docs/growth/go-live/starterStack.md.
+return { default = "off" }

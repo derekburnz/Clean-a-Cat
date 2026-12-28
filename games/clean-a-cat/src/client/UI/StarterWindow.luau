@@ -57,7 +57,6 @@ local FIT_FLAG = "starterFit"
 local STACK_GAP = 6 -- design px between the "Worth" line and Get pack when stacked
 local BUY_PAD, BUY_PAD_TIGHT = 30, 14 -- design px each side inside Get pack; tight when the buy row is short of room
 local BUY_GAP = 16 -- design px between the buy row's pieces
-local TICK_SECONDS = 1 -- read each second, in step with the HUD chip (issue 636); the words change once a minute
 
 -- Sizes in design pixels: full, then compact for a short screen (a phone held sideways).
 local SIZES = {
@@ -598,14 +597,15 @@ function StarterWindow.build(root: Instance): Frame
 	window.layer:GetPropertyChangedSignal("Visible"):Connect(function()
 		if window.layer.Visible then
 			redraw()
-			-- the window's "Ends in" line changes once a minute at most while it is open, and stops when it closes
+			-- the window's "Ends in" line is read while it is open, and stops when it closes
 			-- (issue 4031) one loop per open: shut and opened again inside a tick, the old loop went on beside the new
 			opens += 1
 			local own = opens
 			task.spawn(function()
 				while window.layer.Visible and own == opens do
 					tick()
-					task.wait(TICK_SECONDS)
+					-- at each whole second of the server's clock, in step with the HUD's time (issues 636, 4747)
+					task.wait(StarterViewRules.untilNext(endsAt, Workspace:GetServerTimeNow()))
 				end
 			end)
 		end

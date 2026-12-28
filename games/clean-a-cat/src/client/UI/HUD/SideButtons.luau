@@ -53,6 +53,7 @@ local MenuIcons = require(script.Parent.Parent:WaitForChild("MenuIcons"))
 local Motion = require(script.Parent.Parent:WaitForChild("Motion"))
 local OfferStack = require(script.Parent:WaitForChild("OfferStack"))
 local PictureReady = require(script.Parent:WaitForChild("PictureReady"))
+local Rainbow = require(script.Parent.Parent:WaitForChild("Rainbow"))
 local TextRoom = require(script.Parent.Parent:WaitForChild("TextRoom"))
 local TipLine = require(script.Parent:WaitForChild("TipLine"))
 
@@ -839,6 +840,7 @@ function SideButtons.onChanged(fn: () -> ())
 		ROW.flag,
 		CoinBoostViewRules.PRICE_FLAG, -- (boostPrice) a flip dresses the coin boost button's price
 		CoinBoostViewRules.BELOW_FLAG, -- (boostPriceBelow) and moves it under the picture
+		CoinBoostViewRules.RAINBOW_FLAG, -- (starterStack) its word and price in rainbow colours, with no pill
 		MenuIcons.FLAG,
 		MenuIcons.NAME_FLAG,
 		DECLUTTER_FLAG,
@@ -1089,7 +1091,19 @@ local function dress(entry: Button, look: string, size: number)
 	fill.TextSize = caption.TextSize
 	-- (boostPrice) the coin boost button's price as a price tag; the pill is solid, so no ink fill behind its letters
 	local tagged = quick and CoinBoostViewRules.tagged(LiveFlags.isOn, spec.window, word)
-	priceTag(caption, tagged)
+	-- (starterStack, issue 4747) in place of the pill the price and the "x2" on the picture slide through the rainbow
+	local rainbow = look == "bare" and CoinBoostViewRules.rainbow(LiveFlags.isOn, spec.window, word)
+	priceTag(caption, tagged and not rainbow)
+	if spec.window == CoinBoostViewRules.WINDOW then
+		Rainbow.paint(caption, rainbow)
+		local mark = entry.iconBox:FindFirstChild("Word", true)
+		if mark and mark:IsA("TextLabel") then
+			Rainbow.paint(mark :: TextLabel, rainbow)
+		end
+	end
+	if rainbow then
+		caption.TextSize = math.floor(caption.TextSize * CoinBoostViewRules.RAINBOW_WORDS + 0.5)
+	end
 	-- (boostPriceBelow, issue 4579) beside the coins the tag stands under the whole picture: on it, it hid the "x2"
 	local below = tagged
 		and look == "bare"
@@ -1115,7 +1129,8 @@ local function dress(entry: Button, look: string, size: number)
 			caption.Position += UDim2.fromOffset(0, Kit.textGrow(caption.TextSize))
 		end
 	end
-	fill.Visible = caption.Visible and LiveFlags.isOn(HOLES_FLAG) and not tagged
+	fill.TextSize = caption.TextSize
+	fill.Visible = caption.Visible and LiveFlags.isOn(HOLES_FLAG) and (not tagged or rainbow)
 end
 
 -- (hudQuick) Places the pills at the right end of Roblox's top bar row, centred on its buttons.

@@ -74,7 +74,8 @@ end
 -- (offerBeside) the chip against the Starter Pack, the quick menu, the coins and the goal card
 local function pastOffer(chip, coins, goal: boolean)
 	local HUD = "StarterPlayer.StarterPlayerScripts.Client.UI.HUD."
-	local offer = h.UIShim.require(HUD .. "SideButtons").find("Starter")
+	-- (starterStack, issue 4747) the pile in place of the pack's button
+	local offer = h.UIShim.require(HUD .. "StarterStack").card() or h.UIShim.require(HUD .. "SideButtons").find("Starter")
 	if offer == nil or not shownIn(offer) or offer.Parent.Name ~= "Offers" then
 		error("BellBesideOffer: the Starter Pack is not beside the coins")
 	end
