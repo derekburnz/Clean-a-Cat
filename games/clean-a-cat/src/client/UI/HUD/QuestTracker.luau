@@ -221,6 +221,7 @@ QuestTracker.PANEL_FLAG = "goalCardPanel"
 -- Switch awayLineClear (issue 3071): on join the "+N while away" line under the coin pill (awayCoins) sat under this
 -- card on a phone. While it shows the HUD gives the line's bottom (setBelow) and the card starts under it.
 QuestTracker.AWAY_FLAG = "awayLineClear"
+QuestTracker.CLOCK_FLAG = "groupGift" -- (issue 4748) and the 2x coins time left (HUD/BoostClock)
 local below: number? = nil -- real px from the root's top: the bottom of the away line, nil while none shows
 local pushed = 0 -- design px the card sits lower than its place for the away line, so the Starter Pack ad moves too
 local covered = false
@@ -632,8 +633,11 @@ local function redraw()
 	snug(p)
 	local top = (if compact then COMPACT_TOP else TOP) * scale
 	local base = top
-	if below ~= nil and LiveFlags.isOn(QuestTracker.AWAY_FLAG) then
-		top = math.max(top, below) -- (awayLineClear) under the away line while it shows
+	if
+		below ~= nil
+		and (LiveFlags.isOn(QuestTracker.AWAY_FLAG) or LiveFlags.isOn(QuestTracker.CLOCK_FLAG))
+	then
+		top = math.max(top, below) -- (awayLineClear) under the away line while it shows, and the 2x coins clock
 	end
 	pushed = (top - base) / math.max(scale, 0.01)
 	local right = (if compact then COMPACT_EDGE else EDGE) * scale
