@@ -305,15 +305,13 @@ function StarterStack.show(view: View?)
 		end
 		return
 	end
+	if parts == nil and make then
+		parts = make()
+	end
 	local p = parts
 	if p == nil then
-		if make == nil then
-			return
-		end
-		p = make()
-		parts = p
+		return
 	end
-	assert(p)
 	local scale, short = Kit.screenScale()
 	local stacked = StarterStack.stacked()
 	drawPile(p, view.pieces)

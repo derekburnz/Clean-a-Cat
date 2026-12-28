@@ -277,8 +277,11 @@ function OfferStack.layout(scale: number, gap: number, shown: boolean)
 end
 
 function OfferStack.guest(on: boolean, who: string?)
-	guests[who or "group"] = if on then true else nil
-	visitor = next(guests) ~= nil
+	guests[who or "group"] = on
+	visitor = false
+	for _, here in guests do
+		visitor = visitor or here
+	end
 	local f, s = frame, frameScale
 	if f and s and f.Visible ~= (tiles or visitor) then
 		s.Scale = Kit.screenScale()
