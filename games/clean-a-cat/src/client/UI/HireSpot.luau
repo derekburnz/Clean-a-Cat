@@ -6,6 +6,7 @@
 --   HireSpot.show(button)   lights `button`; again with the same button does nothing
 --   HireSpot.hide()
 --   HireSpot.isShown()
+--   HireSpot.dark()         how see-through its dim is now, or was if it went a moment ago; 1 with none (UI/WindowDim)
 --
 -- Not UI/Spotlight (tutorialDim): that one counts as busy (UI.busy), brings its own arrow and words, and lies under the
 -- HUD's own top layers, so it would hold up walk-up windows and show a second arrow.
@@ -36,6 +37,7 @@ local GOLD = Color3.fromHex("FFD84D") -- the gold of the goal card's Go
 local PULSE = 9 -- design px the outer ring grows as it fades
 local PULSE_SECONDS = 1.1 -- in step with the yellow arrow's nudge
 local OVER = 200 -- px the dim runs past the screen's edges
+local JUST_GONE = 0.05 -- seconds: a window that opens now takes the dim's place
 
 type Parts = {
 	layer: ScreenGui,
@@ -53,6 +55,7 @@ local target: GuiObject? = nil
 local reach: Reach? = nil -- how far the button's caption and picture stand out past its own box
 local shownAt = 0
 local stepping: RBXScriptConnection? = nil
+local goneAt, goneAs = -math.huge, 1 -- when the dim last went out of sight, and how see-through it was
 
 local function outline(name: string, parent: Instance): (Frame, UIStroke, UICorner)
 	local f = Instance.new("Frame")
@@ -130,13 +133,20 @@ local function put(piece: Frame, min: Vector2, max: Vector2)
 	piece.Size = UDim2.fromOffset(math.max(0, max.X - min.X), math.max(0, max.Y - min.Y))
 end
 
+local function putOut(p: Parts)
+	if p.layer.Enabled then
+		goneAt, goneAs = os.clock(), p.dims[1].BackgroundTransparency
+		p.layer.Enabled = false
+	end
+end
+
 local function place()
 	local p, lit = parts, target
 	if p == nil or lit == nil then
 		return
 	end
 	if not onScreen(lit) then
-		p.layer.Enabled = false
+		putOut(p)
 		return
 	end
 	p.layer.Enabled = true
@@ -201,8 +211,16 @@ function HireSpot.hide()
 		stepping = nil
 	end
 	if parts then
-		parts.layer.Enabled = false
+		putOut(parts)
 	end
+end
+
+function HireSpot.dark(): number
+	local p = parts
+	if p and p.layer.Enabled then
+		return p.dims[1].BackgroundTransparency
+	end
+	return if os.clock() - goneAt < JUST_GONE then goneAs else 1
 end
 
 function HireSpot.show(button: GuiObject)

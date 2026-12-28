@@ -104,7 +104,10 @@ local function refreshBell(now: number)
 		return
 	end
 	-- (pillBell, issue 1837) the bell is on the build's pill in the Build window then, and this one stands down
-	local long = if LiveFlags.isOn(BELL_FLAG) and not BellPillRules.active(LiveFlags.isOn)
+	-- (buildInstant, issue 4734) builds take no time: no bell and no "Ready in 8 h"
+	local long = if LiveFlags.isOn(BELL_FLAG)
+			and not BellPillRules.active(LiveFlags.isOn)
+			and not BuildRules.allNow(LiveFlags.isOn)
 		then longRunning(now)
 		else nil
 	-- (notifyReal, issue 3052) no bell where the server cannot send the message it promises
@@ -178,7 +181,9 @@ local function refreshPrompts()
 	local inMenu = MenuRules.build(LiveFlags.isOn)
 	-- (finishPill, issue 1755; Derek: "don't use bubbles like this aroudn the shop it adds bloat") with builds started
 	-- in the window, a running build has no prompt at all: its countdown and Finish now are on its pill there
-	local quiet = inMenu and FinishPillRules.active(LiveFlags.isOn)
+	-- (buildInstant, issue 4734) nor when builds take no time: one still running is built by the server in a moment
+	local quiet = (inMenu and FinishPillRules.active(LiveFlags.isOn))
+		or BuildRules.allNow(LiveFlags.isOn)
 	for id, prompt in prompts do
 		local item = BuildRules.item(id, LiveFlags.isOn) :: BuildRules.Item
 		-- (anyTwoBuilds) its build wherever it runs: its own slot or the Second Builder's
