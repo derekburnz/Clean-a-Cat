@@ -69,6 +69,7 @@ type Scene = {
 }
 
 local scrub: any = nil
+local listening = false
 local watched: Player? = nil
 local scene: Scene? = nil
 local frame: RBXScriptConnection? = nil
@@ -385,10 +386,28 @@ local function onWash(id: number, raw: unknown)
 	dress(s, was)
 end
 
+-- Listens from the first player watched on, so only the owner's device ever does.
+local function listen()
+	if listening then
+		return
+	end
+	listening = true
+	Remotes.event(WashWatchRules.WASH_REMOTE).OnClientEvent:Connect(onWash)
+	Players.PlayerRemoving:Connect(function(who: Player)
+		if who == watched then
+			WashWatch.follow(nil)
+		end
+	end)
+end
+
 function WashWatch.follow(who: Player?)
-	if who ~= watched then
-		watched = who
-		drop()
+	if who == watched or scrub == nil then
+		return
+	end
+	watched = who
+	drop()
+	if who then
+		listen()
 	end
 end
 
@@ -398,12 +417,6 @@ end
 
 function WashWatch.start(scrubController: any)
 	scrub = scrubController
-	Remotes.event(WashWatchRules.WASH_REMOTE).OnClientEvent:Connect(onWash)
-	Players.PlayerRemoving:Connect(function(who: Player)
-		if who == watched then
-			WashWatch.follow(nil)
-		end
-	end)
 end
 
 return WashWatch
