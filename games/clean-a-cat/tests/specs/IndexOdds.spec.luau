@@ -1,5 +1,6 @@
 --!strict
 return function()
+	local CatPassRules = require(game:GetService("ReplicatedStorage").Shared.CatPassRules)
 	local CatRules = require(game:GetService("ReplicatedStorage").Shared.CatRules)
 	local CrateRules = require(game:GetService("ReplicatedStorage").Shared.CrateRules)
 	local DayRules = require(game:GetService("ReplicatedStorage").Shared.DayRules)
@@ -47,7 +48,8 @@ return function()
 				IndexTabRules.EVENT,
 				{ crate },
 				CrateRules.rarityOf,
-				{ title = "Winter Bells", ids = ids }
+				{ title = "Winter Bells", ids = ids },
+				CatPassRules.SEASONS[1].startsAt
 			)
 			expect(page.have).to.equal(1)
 			expect(page.total).to.equal(#ids + 3) -- and the three gift pets that are no event's

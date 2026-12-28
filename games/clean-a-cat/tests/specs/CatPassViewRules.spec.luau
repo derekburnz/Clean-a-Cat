@@ -213,23 +213,25 @@ return function()
 					owned = { outfit = { "BowTie", "CoolCap" }, theme = { "Mint", "Disco" } },
 					wear = {},
 				}
-				local seen = 0
 				local function wearOn(key: string): boolean
 					return key == CatPassViewRules.WEAR_PICTURES_FLAG
 				end
-				for _, column in CatPassViewRules.wardrobe(state, wearOn) do
-					for _, tile in { column.top, column.bottom } do
-						if tile then
-							seen += 1
-							local kind = tile.wearKind or ""
-							expect(tile.icon).to.equal(
-								CosmeticsViewRules.icon(kind, tile.wearItem or "")
-							)
-							expect(tile.icon ~= "Pets" and tile.icon ~= "Build").to.equal(true)
+				for _, season in CatPassRules.SEASONS do -- each season's own looks while it runs
+					local seen = 0
+					for _, column in CatPassViewRules.wardrobe(state, wearOn, season.startsAt) do
+						for _, tile in { column.top, column.bottom } do
+							if tile then
+								seen += 1
+								local kind = tile.wearKind or ""
+								expect(tile.icon).to.equal(
+									CosmeticsViewRules.icon(kind, tile.wearItem or "")
+								)
+								expect(tile.icon ~= "Pets" and tile.icon ~= "Build").to.equal(true)
+							end
 						end
 					end
+					expect(seen >= 9).to.equal(true)
 				end
-				expect(seen >= 9).to.equal(true)
 			end
 		)
 	end)

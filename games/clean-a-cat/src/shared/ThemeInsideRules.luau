@@ -51,6 +51,9 @@ ThemeInsideRules.INSIDE = table.freeze({
 	Lilac = P.Lilac.front,
 	Disco = P.Disco.sides,
 	Royal = P.Royal.sides,
+	Moonbeam = P.Moonbeam.front, -- CatPass season 2 (issue 4769)
+	Rainbow = P.Rainbow.front,
+	StarryNight = P.StarryNight.front,
 	BubbleWallpaper = P.BubbleWallpaper.front, -- (issue 2833) the paper's own blue
 	-- (patternLooks, issue 2997) the pattern looks' pale papers, under their patterns (WallPatternRules)
 	CandyStripes = rgb(255, 238, 243),
@@ -73,6 +76,9 @@ ThemeInsideRules.TRIM = table.freeze({
 	Disco = P.Disco.accent,
 	-- (issue 4862) cream, not its gold accent: plain gold in this room reads olive by day and brown at night
 	Royal = rgb(255, 249, 242),
+	Moonbeam = rgb(255, 249, 242),
+	Rainbow = rgb(255, 249, 242),
+	StarryNight = rgb(255, 249, 242),
 	BubbleWallpaper = rgb(255, 249, 242),
 	-- (patternLooks) the plot's cream, so the rails stay one colour with the door casings
 	CandyStripes = rgb(255, 249, 242),
@@ -191,6 +197,9 @@ ThemeInsideRules.CEILINGS = table.freeze({
 	PicnicPlaid = table.freeze({ ceiling = rgb(224, 243, 233), beam = rgb(96, 186, 150) }),
 	Diamonds = table.freeze({ ceiling = rgb(236, 230, 250), beam = rgb(148, 121, 190) }),
 	PawPrints = table.freeze({ ceiling = rgb(252, 236, 216), beam = rgb(232, 118, 152) }),
+	Moonbeam = table.freeze({ ceiling = rgb(255, 245, 210), beam = rgb(143, 211, 254) }),
+	Rainbow = table.freeze({ ceiling = rgb(222, 241, 252), beam = rgb(255, 150, 180) }),
+	StarryNight = table.freeze({ ceiling = rgb(220, 215, 245), beam = rgb(142, 124, 240) }),
 }) :: { [string]: Ceiling }
 
 -- (ceilingLooks) The ceiling colours of the worn look `item`, or nil (no wall look, or nothing worn).
