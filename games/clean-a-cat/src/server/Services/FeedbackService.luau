@@ -153,10 +153,9 @@ local function onSend(player: Player, rawChoice: unknown, rawNote: unknown)
 		return
 	end
 	local textFirst = LiveFlags.isOn(FeedbackRules.TEXT_FLAG)
-	local choice = Guard.oneOf(rawChoice, FeedbackRules.CHOICES)
-	if choice == nil and textFirst and rawChoice == FeedbackRules.NO_CHOICE then
-		choice = FeedbackRules.NO_CHOICE
-	end
+	local choice: string? = if textFirst and rawChoice == FeedbackRules.NO_CHOICE
+		then FeedbackRules.NO_CHOICE
+		else Guard.oneOf(rawChoice, FeedbackRules.CHOICES)
 	local typed = FeedbackRules.cleanNote(rawNote, FeedbackRules.noteMax(LiveFlags.isOn))
 	if textFirst and typed == nil then
 		return
