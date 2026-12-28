@@ -11,12 +11,16 @@
 --                                         the bow in the hand go in `holder`
 --   WashLookDraw.show(wash)               puts him as `wash` says: at once the first time, then with the fades
 --   WashLookDraw.step(dt)                 the bow in the hand eases on between two washes
+--   WashLookDraw.clip(tool) -> boolean    the clipper `tool` under the next claw, or on the one just cut, as the washer has
+--                                         it (switch clipStay); false when the pointer has it
 --   WashLookDraw.close()                  lets him go, before he is destroyed
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
+local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ClawSnipRules = require(Shared:WaitForChild("ClawSnipRules"))
+local ClipStayRules = require(Shared:WaitForChild("ClipStayRules"))
 local DirtRules = require(Shared:WaitForChild("DirtRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local ScrubRules = require(Shared:WaitForChild("ScrubRules"))
@@ -32,6 +36,7 @@ local CatMotion = require(Client:WaitForChild("Effects"):WaitForChild("CatMotion
 local ClawGlow = require(Client:WaitForChild("Effects"):WaitForChild("ClawGlow"))
 local FoamCoat = require(Client:WaitForChild("Effects"):WaitForChild("FoamCoat"))
 local GrimeCoat = require(Client:WaitForChild("Effects"):WaitForChild("GrimeCoat"))
+local ToolOnCat = require(script.Parent:WaitForChild("ToolOnCat"))
 local WashLookRead = require(script.Parent:WaitForChild("WashLookRead"))
 
 local WashLookDraw = {}
@@ -50,6 +55,9 @@ type Cat = {
 	mud: { WashLookRead.Piece },
 	tangles: { WashLookRead.Piece },
 	claws: { WashLookRead.Piece },
+	paws: { { number } }, -- his claws by the leg they are on, in the order they are cut
+	cut: number?, -- the claw the clipper bites, until biteUntil
+	biteUntil: number,
 	full: { [BasePart]: Vector3 }, -- a mud part's size before it was rubbed
 	filmed: { [number]: boolean }, -- the patches whose film is gone too
 	anchors: { [number]: BasePart },
@@ -118,6 +126,25 @@ local function coatOf(model: Model, pieces: { { WashLookRead.Piece } }): { [Base
 	return coat
 end
 
+-- The claws by the leg they are on, as ScrubController groups them.
+local function pawsOf(claws: { WashLookRead.Piece }): { { number } }
+	local paws: { { number } } = {}
+	local pawOf: { [Instance]: { number } } = {}
+	for index, claw in claws do
+		local leg = claw.model.Parent
+		if leg then
+			local paw = pawOf[leg]
+			if paw == nil then
+				paw = {}
+				pawOf[leg] = paw
+				table.insert(paws, paw)
+			end
+			table.insert(paw, index)
+		end
+	end
+	return paws
+end
+
 function WashLookDraw.open(model: Model, tub: Model?, holder: Instance, dirt: number)
 	WashLookDraw.close()
 	if dirt > 0 then
@@ -153,6 +180,9 @@ function WashLookDraw.open(model: Model, tub: Model?, holder: Instance, dirt: nu
 		mud = mud,
 		tangles = tangles,
 		claws = claws,
+		paws = pawsOf(claws),
+		cut = nil,
+		biteUntil = 0,
 		full = {},
 		filmed = {},
 		anchors = WashLookRead.anchors(model),
@@ -253,6 +283,17 @@ local function showPieces(list: { WashLookRead.Piece }, off: number, was: number
 		if was == nil or gone ~= bit32.btest(was, bit) then
 			put(piece, not gone, rays, was ~= nil)
 		end
+	end
+end
+
+-- The clipper goes onto a claw that was just cut.
+local function bite(c: Cat, look: WashLookRules.Look, was: WashLookRules.Look?, stage: string)
+	local cut = if was and stage == "claws"
+		then bit32.band(look.claws, bit32.bnot(was.claws))
+		else 0
+	if cut ~= 0 then
+		c.cut = bit32.countrz(cut) + 1
+		c.biteUntil = 0 -- WashLookDraw.clip closes its jaws and starts the clock
 	end
 end
 
@@ -429,6 +470,7 @@ function WashLookDraw.show(wash: WashWatchRules.Wash)
 	showFilm(c, look, wash.stage ~= "dirty")
 	showPieces(c.tangles, look.tangles, if was then was.tangles else nil, true)
 	showPieces(c.claws, look.claws, if was then was.claws else nil, false)
+	bite(c, look, was, wash.stage)
 	showCoat(c, look, was)
 	showGlow(c, look, was, wash.stage)
 	if was == nil or was.water ~= look.water then
@@ -438,6 +480,51 @@ function WashLookDraw.show(wash: WashWatchRules.Wash)
 		showFoam(c, look.shaking)
 	end
 	showBow(c, wash)
+end
+
+local function long(c: Cat): number?
+	local cut = if c.was then c.was.claws else 0
+	local paws: { { boolean } } = {}
+	for index, paw in c.paws do
+		paws[index] = {}
+		for order, claw in paw do
+			paws[index][order] = not bit32.btest(cut, 2 ^ (claw - 1))
+		end
+	end
+	local paw, order = ClipStayRules.nextClaw(paws)
+	return if paw and order then c.paws[paw][order] else nil
+end
+
+function WashLookDraw.clip(tool: string?): boolean
+	local c = cat
+	local camera = Workspace.CurrentCamera
+	if
+		c == nil
+		or camera == nil
+		or c.was == nil
+		or not LiveFlags.isOn(ClawSnipRules.FLAG)
+		or not LiveFlags.isOn(ClipStayRules.FLAG)
+	then
+		return false
+	end
+	local now = os.clock()
+	local fresh = c.cut ~= nil and c.biteUntil == 0
+	if fresh then
+		c.biteUntil = now + ClipStayRules.BITE
+	elseif now >= c.biteUntil then
+		c.cut = nil
+	end
+	local claw = c.claws[c.cut or long(c) or 0]
+	if claw == nil then
+		ToolOnCat.hide() -- it goes with the last claw
+		return true
+	end
+	local tip = (claw.model:GetBoundingBox()).Position
+	local held = ClawSnipRules.held(tip, camera.CFrame.Position)
+	if ToolOnCat.clip(tool, held, c.cut ~= nil) and fresh then
+		ToolOnCat.snip(ClipStayRules.JAW)
+	end
+	return true
 end
 
 function WashLookDraw.step(dt: number)
