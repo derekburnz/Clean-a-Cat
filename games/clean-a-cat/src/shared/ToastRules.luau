@@ -154,7 +154,7 @@ function ToastRules.pictureOf(
 		return { kind = "icon", name = icon } -- (decorRoll, issue 4508) a decor piece shows itself, not "yours" as a gift
 	end
 	if icon == "ShopCoins2x" then
-		return { kind = "icon", name = icon } -- (issue 4931) claimed 2x time shows the 2x, not "coins" as the plain coin
+		return { kind = "icon", name = icon :: string } -- (issue 4931) claimed 2x time shows the 2x, not a plain coin
 	end
 	local lower = string.lower(text)
 	local function has(words: string): boolean
