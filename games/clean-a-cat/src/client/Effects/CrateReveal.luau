@@ -20,7 +20,12 @@
 --   CrateReveal.play(holder, word, rarity, colour, reduced, draw)   plays it; `draw` puts the crate picture in a frame
 --   CrateReveal.wordOnly(word, reduced)            (crateFlow, issue 3741) after a pet roll the pet already showed on
 --                                                  the roll: only the rarity word slams in; no crate, no burst
+--   both take `steady` last (popSteady, issue 4757): the word lands from a little over its size with no wobble
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+
+local PopSteadyRules =
+	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("PopSteadyRules"))
 
 local CrateReveal = {}
 
@@ -99,7 +104,8 @@ function CrateReveal.play(
 	rarity: string?,
 	colour: Color3,
 	reduced: boolean,
-	draw: (parent: GuiObject) -> ()
+	draw: (parent: GuiObject) -> (),
+	steady: boolean?
 )
 	local tier = CrateReveal.tier(rarity)
 	local shakeFor = if reduced then 0 else CrateReveal.shakeSeconds(tier)
@@ -194,11 +200,15 @@ function CrateReveal.play(
 			petScale.Scale = popScale(u / CrateReveal.POP)
 			if word and wordScale then
 				local w = math.clamp(u / CrateReveal.SLAM_SECONDS, 0, 1)
-				wordScale.Scale = CrateReveal.slam(w)
+				wordScale.Scale = if steady
+					then PopSteadyRules.wordScale(w)
+					else CrateReveal.slam(w)
 				word.TextTransparency = 1 - math.clamp(u / 0.06, 0, 1)
 				fadeStroke(word, word.TextTransparency)
 				-- a small shake as it lands (a turn: the card's list sets its place)
-				word.Rotation = CrateReveal.jolt(u - CrateReveal.SLAM_SECONDS)
+				if not steady then
+					word.Rotation = CrateReveal.jolt(u - CrateReveal.SLAM_SECONDS)
+				end
 			end
 		end
 		if t >= (if reduced then CrateReveal.FADE else finish) then
@@ -219,7 +229,7 @@ function CrateReveal.play(
 	end)
 end
 
-function CrateReveal.wordOnly(word: TextLabel?, reduced: boolean)
+function CrateReveal.wordOnly(word: TextLabel?, reduced: boolean, steady: boolean?)
 	if word == nil then
 		return
 	end
@@ -242,10 +252,15 @@ function CrateReveal.wordOnly(word: TextLabel?, reduced: boolean)
 			-- a beat after the card comes up, so the word lands on a still card
 			local u = t - CrateReveal.WORD_WAIT
 			if u > 0 then
-				wordScale.Scale = CrateReveal.slam(math.clamp(u / CrateReveal.SLAM_SECONDS, 0, 1))
+				local w = math.clamp(u / CrateReveal.SLAM_SECONDS, 0, 1)
+				wordScale.Scale = if steady
+					then PopSteadyRules.wordScale(w)
+					else CrateReveal.slam(w)
 				label.TextTransparency = 1 - math.clamp(u / 0.06, 0, 1)
 				fadeStroke(label, label.TextTransparency)
-				label.Rotation = CrateReveal.jolt(u - CrateReveal.SLAM_SECONDS)
+				if not steady then
+					label.Rotation = CrateReveal.jolt(u - CrateReveal.SLAM_SECONDS)
+				end
 			end
 			ended = ended or u >= CrateReveal.SLAM_SECONDS + CrateReveal.JOLT
 		end
