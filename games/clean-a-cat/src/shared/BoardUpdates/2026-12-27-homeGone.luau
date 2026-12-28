@@ -1,11 +1,10 @@
 --!strict
--- The Teleport Spa button is gone; the map takes players home (issue 4763)
+-- The Teleport Spa button is gone (issue 4763). No word of the Map: the round menu (hudQuick) has no Map button.
 return {
 	icon = "Home",
-	name = "Home is on the Map",
+	name = "No Teleport Spa button",
 	date = "2026-12-27",
 	flag = "homeGone",
-	line = "Open the Map and tap your house to go home.",
-	more = "The Teleport Spa button at the bottom of the screen is gone.",
+	line = "Walk back to your spa when you are out in town.",
 	small = true,
 }

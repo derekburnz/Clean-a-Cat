@@ -235,7 +235,7 @@ end
 
 -- (homeGone, issue 4763; Derek 2026-12-27: "remove the teleport back to spa button (the one that pops up when far away
 -- from spa)") With the switch on the Home button never shows, near or far, in any of its looks: the "Teleport Spa" or
--- "Spa" pill, or the older round house. The map's own trip home stays.
+-- "Spa" pill, or the older round house. The map's own trip home stays (hudQuick shows no Map button).
 TownMapRules.GONE_FLAG = "homeGone"
 
 -- Whether the Home button shows: `shown` as TownMapController last asked, with no cat carried, and with `teleport`
