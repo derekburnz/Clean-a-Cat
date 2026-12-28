@@ -5047,10 +5047,13 @@ table.insert(SCENES, {
 		button.Text = words .. " "
 		button.Text = words
 		button.TextTransparency = 1
+		-- (inkSteady, issue 4783) the outline is drawn again when the step's writes are all in, still in the same frame
+		UIShim.advance(0.02)
 		if button:FindFirstChild("InkWords") then
 			error("ButtonInk: the outline stayed after the window hid the words")
 		end
 		button.TextTransparency = 0
+		UIShim.advance(0.02)
 		if not button:FindFirstChild("InkWords") then
 			error("ButtonInk: the outline did not come back when the words showed again")
 		end

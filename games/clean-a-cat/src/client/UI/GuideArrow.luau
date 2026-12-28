@@ -55,17 +55,7 @@ local heldBy: ArrowHoldRules.Holder? = nil -- (arrowHold) the guide whose arrow 
 local stays: ((now: number) -> boolean)? = nil -- (arrowGate) whether the arrow shown may stay
 local stepping: RBXScriptConnection? = nil
 
--- (arrowClear) the side picked for the target, kept until the screen is read again
-type Pick = {
-	side: ArrowClearRules.Side?,
-	share: number,
-	lift: number, -- and how far over its middle it then stands, clear of the caption
-	lean: number, -- how far it leans in over the target, walled in on every side
-	before: Vector2, -- how far the target's words reach past its own box, up and left
-	after: Vector2, -- and down and right
-	readAt: number,
-}
-local pick: Pick? = nil
+local pick: ArrowRoom.Pick? = nil -- (arrowClear) the side picked for the target
 
 local function build(): Parts?
 	if parts then
@@ -129,57 +119,21 @@ local function onScreen(gui: GuiObject): boolean
 	return item ~= nil
 end
 
--- (arrowClear) The arrow on the side of `lit` that covers nothing else; `nudge` px nearer than it rests.
-local function placeClear(p: Parts, lit: GuiObject, scale: number, box: number, nudge: number)
+-- (arrowClear) The arrow on the side of `lit` that covers nothing else; `wave` (0 to 1) of its nudge nearer than it rests.
+local function placeClear(p: Parts, lit: GuiObject, scale: number, wave: number)
 	local origin = ArrowRoom.origin(p.layer)
-	local at, size = lit.AbsolutePosition - origin, lit.AbsoluteSize
-	local gap = ArrowClearRules.GAP * scale
-	local reach = gap + NUDGE * scale
-	local now = os.clock()
-	local kept = pick
-	if kept == nil or now - kept.readAt >= ArrowRoom.EVERY then
-		local zones, own, words = ArrowRoom.around(lit)
-		for _, list in { zones, words } do
-			for _, zone in list do
-				zone.min -= origin
-				zone.max -= origin
-			end
-		end
-		local min, max = own.min - origin, own.max - origin
-		local screen = p.layer.AbsoluteSize
-		local first: ArrowClearRules.Side = if kept and kept.side
-			then kept.side
-			elseif at.X + size.X / 2 > screen.X / 2 then "left"
-			else "right"
-		local side, share, lean, lift =
-			ArrowClearRules.side(min, max, screen, box, reach, zones, first, words)
-		kept = {
-			side = side,
-			share = share,
-			lean = lean,
-			lift = lift,
-			before = at - min,
-			after = max - (at + size),
-			readAt = now,
-		}
-		pick = kept
-	end
-	local chosen = kept :: Pick
-	if chosen.side == nil then
+	local size = { box = SIZE * scale, gap = ArrowClearRules.GAP * scale, nudge = NUDGE * scale }
+	local kept = ArrowRoom.pick(lit, origin, p.layer.AbsoluteSize, { size }, pick)
+	pick = kept
+	local spot, drawn = ArrowRoom.spot(kept, lit, origin, wave)
+	if spot == nil then
 		p.holder.Visible = false
 		return
 	end
-	local side = chosen.side :: string
-	local min, max = at - chosen.before, at + size + chosen.after
-	local away = ArrowClearRules.AWAY[side]
-	local drawn = box * chosen.share
-	local spot = (min + max) / 2
-		- Vector2.new(0, chosen.lift)
-		+ away * ((max - min) / 2 + Vector2.one * (reach - chosen.lean - nudge + drawn / 2))
 	p.holder.Size = UDim2.fromOffset(drawn, drawn)
 	p.holder.Position = UDim2.fromOffset(spot.X, spot.Y)
 	if p.picture then
-		p.picture.Rotation = ArrowClearRules.TURN[side]
+		p.picture.Rotation = ArrowClearRules.TURN[kept.side :: string]
 	end
 	p.holder.Visible = true
 end
@@ -200,7 +154,7 @@ local function draw()
 		if not Comfort.reducedMotion() then
 			wave = 0.5 - 0.5 * math.cos(os.clock() / NUDGE_SECONDS * 2 * math.pi)
 		end
-		placeClear(p, lit, scale, box, wave * NUDGE * scale)
+		placeClear(p, lit, scale, wave)
 		return
 	end
 	local screen = p.layer.AbsoluteSize
