@@ -56,7 +56,8 @@ function HireSpotController.check()
 			pointed = button ~= nil and Arrow.pointed() == button,
 			hints = Hints.shown(),
 			carrying = player:GetAttribute(CarryRules.ATTRIBUTE) == CarryRules.ARMS,
-			washing = UI.washing() or (scrub ~= nil and scrub.stage() ~= nil),
+			washing = UI.washing()
+				or (scrub ~= nil and HireSpotRules.washing(scrub.stage(), scrub.leaving())),
 			busy = UI.busy() or UI.bubbleShown() or LoadingScreen.up(),
 		}),
 		now
