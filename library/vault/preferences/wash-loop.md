@@ -51,6 +51,7 @@ One call per line, with its date. His exact words: [history](../history/wash-loo
 - **Take goes to the cat in front of the player:** the Take button moves to the counter cat the player steps in front of and faces, not the last one. (2026-12-21, issue 3732, switch `takeFace`)
 - **The patience bar stops when the wash starts;** waiting cats do not leave while the player washes or reads a card. (issue 1247, 2026-12-15)
 - **A cat whose patience bar is as good as empty leaves,** also during a wash. (2026-12-25, issue 4633, switch `emptyLeaves`; the exception to the line above)
+- **A build's finish scene is skipped only by a Skip button at the bottom right,** never by a tap on the screen, so nobody skips it by accident. (2026-12-27, issue 4737, switch `sceneSkipButton`)
 - **No unskippable cutscene, no camera or cat turning by itself** against the player. (2026-11-23)
 - **The wash camera holds still while the player works:** it never shifts a moment after a click or a tap. (2026-12-22, issue 4011, switch `viewSteady`)
 - **On phones the wash camera is close to the cat,** and still shows everything the step needs. (2026-12-25, issue 4629, switch `washNear`)
