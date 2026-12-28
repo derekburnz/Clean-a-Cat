@@ -139,7 +139,7 @@ local function place(p: Play, camera: Camera): boolean
 		local result = Workspace:Raycast(ray.Origin, ray.Direction * 200, p.params)
 		return if result then result.Position else nil, ray
 	end
-	local before: Vector2? = nil
+	local before: { Vector2 } = {}
 	for index = 1, PerfumeBeatRules.COUNT do
 		local at = PerfumeBeatRules.place(
 			index,
@@ -155,7 +155,7 @@ local function place(p: Play, camera: Camera): boolean
 				return (hit(spot)) ~= nil
 			end
 		)
-		before = at
+		table.insert(before, at)
 		local point, ray = hit(at)
 		if point == nil then
 			-- beside him: as deep as his middle

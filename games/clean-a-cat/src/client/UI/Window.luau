@@ -589,6 +589,29 @@ local function fillsStill(w: Window, item: GuiObject, height: number): boolean
 	return (item :: ScrollingFrame).AbsoluteCanvasSize.Y / scale >= height
 end
 
+-- (issue 4917) True for a box (`path`) around a list placement grew that has other rows now and stays as its window drew
+-- it: the box stays as drawn too. Kept at the old list's height, it stood 148 px taller than the list in it, an empty
+-- band under the Shop's shorter tab.
+local function listLeft(w: Window, items: { [string]: Kept }, path: string): boolean
+	local under = path .. "/"
+	for inner, entry in items do
+		if string.sub(inner, 1, #under) == under and math.abs(entry.to - entry.from) >= 0.05 then
+			local list = findPath(w.body, inner)
+			if
+				list == nil
+				or (
+					math.abs(list.Size.Y.Offset - entry.from) < 0.5
+					and rowsOf(list) ~= entry.rows
+					and not fillsStill(w, list, entry.to)
+				)
+			then
+				return true
+			end
+		end
+	end
+	return false
+end
+
 -- (windowSteady) Right after `w` drew itself again (Window.fit, then the rest of its redraw): every list or box it
 -- drew back at the height it had before placement, with as many rows as then, in the same room, takes the height
 -- placement gave it, before the frame is drawn. Its new size places the window again as usual.
@@ -606,6 +629,7 @@ local function keepAgain(w: Window)
 			and math.abs(entry.to - entry.from) >= 0.05
 			and (rowsOf(item) == entry.rows or fillsStill(w, item, entry.to))
 			and item:GetAttribute(Window.FOLLOWS_ATTR) ~= true -- (slotsFill) its own window sizes it now
+			and not listLeft(w, book.items, path)
 		then
 			local size = item.Size
 			item.Size = UDim2.new(size.X.Scale, size.X.Offset, 0, entry.to)
@@ -1241,7 +1265,10 @@ local function keepOnScreen(w: Window)
 					-- counts (a window still sliding in had less room for a moment and shrank for good: 2 % narrower, its
 					-- row 9 px across on a Fire 7)
 					local fits = math.min(want.scale, (bottom - top) / ownH)
-					local keep = if held and fresh then held.scale else want.scale
+					-- (issue 4897) its own place while it settles is no tab's: the first pass of an open may measure
+					-- the taller card it held before, and the window stayed at that smaller scale over an empty band
+					local own = not fromTab and held ~= nil and held.name == w.layer.Name
+					local keep = if held and fresh and not own then held.scale else want.scale
 					scale = math.min(math.max(scale, fits), keep)
 					cardH = ownH * scale
 					tallH = tallest * scale

@@ -759,7 +759,8 @@ local function step(dt: number)
 			say = nil -- (kidWords) the step line says it, beside its picture: the finger's words stopped repeating it
 		end
 		if beat then
-			say = PerfumeBeatRules.SAY -- when to tap is said nowhere else
+			-- when to tap is said nowhere else; a player who knows it sees the finger alone: words could cover a circle
+			say = if known then nil else PerfumeBeatRules.SAY
 		end
 		if taskSpot then
 			if not ArrowRoom.free("finger") then
