@@ -1,0 +1,1 @@
+- `giftsNoFlash` (the Play gifts window opens at its real size the first time too, so the screen does not flash, issue 4741): client only. May go live with the live push that carries it, once the first open after a join is seen in Studio with no flash, from the round Rewards button and from the Daily tab, at a computer and a phone size.
