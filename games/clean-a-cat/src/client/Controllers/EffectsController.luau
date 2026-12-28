@@ -1,8 +1,7 @@
 --!strict
 -- EffectsController: plays effects on the game's moments (Shared.Moments). It only listens.
--- Scrub effects sit behind the LiveFlags switch `scrubEffects`, reveal effects behind `revealEffects` and brush and bow
--- effects behind `fluffEffects`, and the cats' procedural motion (Effects/CatMotion) behind `catMotion`, all off by
--- default, because they change the first session. Dryer air is behind `dryEffects`. There is no stink smoke
+-- Brush and bow effects sit behind the LiveFlags switch `fluffEffects` and the cats' procedural motion
+-- (Effects/CatMotion) behind `catMotion`, both off by default. There is no stink smoke
 -- (Derek, 2026-11-25: mud on the coat shows a dirty cat). The opening truck and box scene (Effects/OpeningScene) is
 -- started by Controllers/OpeningController.
 local Players = game:GetService("Players")
@@ -32,15 +31,11 @@ local VisitorArrival =
 	require(script.Parent.Parent:WaitForChild("Effects"):WaitForChild("VisitorArrival"))
 local WorkerBar = require(script.Parent.Parent:WaitForChild("Effects"):WaitForChild("WorkerBar"))
 
-local SCRUB_FLAG = "scrubEffects"
-local REVEAL_FLAG = "revealEffects"
 local FLUFF_FLAG = "fluffEffects"
 local WINDOW_WALK_FLAG = "windowWalk" -- a washed stray walks to its window cushion (issue 1190)
 local WALK_OUT_FLAG = "catWalkOut"
-local CLAIM_FLAG = "claimFx" -- issue 802: claim sound and sparkles
 local CHEER_FLAG = "cheerFx" -- issue 1164: a finished build glows and sparkles, a check in claim sparkles
 local MOTION_FLAG = "catMotion"
-local DRY_FLAG = "dryEffects"
 local SHARED_CARRY_FLAG = "carryShared"
 local CUSTOMER_WALK_FLAG = "customerWalk"
 local WASH_METER_FLAG = "washMeter"
@@ -254,10 +249,6 @@ function EffectsController.Start()
 		end)
 	end
 
-	local function scrubOn(): boolean
-		return LiveFlags.isOn(SCRUB_FLAG)
-	end
-
 	-- The foam stops on its own FOAM_IDLE seconds after the last ScrubMove: Sync's sweep on 56601b4 found it running
 	-- at Rate 3 over the empty tub from the photo to the next scrub (the stop Moments did not always come after the
 	-- last move).
@@ -282,9 +273,9 @@ function EffectsController.Start()
 				return
 			elseif FoamCoat.on() and FoamCoat.fits(cat) then
 				return -- (foamCoat) the soap goes on in Foam up as the coat, not as blobs or bubbles here
-			elseif scrubOn() and FoamStick.on() then
+			elseif FoamStick.on() then
 				FoamStick.add(cat, hitPoint, normal)
-			elseif scrubOn() then
+			else
 				Effects.stream(foamPreset, hitPoint, dragSpeed)
 				foamAt = os.clock()
 				if not foamWatch then
@@ -544,21 +535,19 @@ function EffectsController.Start()
 			end
 		end)
 	end
-	-- A Free Reward or the gift pet claimed: one sound and three sparkles where the player tapped (switch claimFx)
+	-- A Free Reward or the gift pet claimed: one sound and three sparkles where the player tapped
 	do
 		local ClaimFx =
 			require(script.Parent.Parent:WaitForChild("Effects"):WaitForChild("ClaimFx")) :: any
 		local UI = require(script.Parent.Parent:WaitForChild("UI")) :: any
-		ClaimFx.start(UI, function(): boolean
-			return LiveFlags.isOn(CLAIM_FLAG)
-		end)
+		ClaimFx.start(UI)
 	end
 	Moments.ScrubStop:Connect(function()
 		Effects.stopStream(foamPreset)
 	end)
 	Moments.CatClean:Connect(function(cat: Model)
 		CatMotion.shake(cat)
-		if not LiveFlags.isOn(REVEAL_FLAG) or not cat:IsDescendantOf(workspace) then
+		if not cat:IsDescendantOf(workspace) then
 			return
 		end
 		local center = coatPoint(cat)
@@ -637,11 +626,7 @@ function EffectsController.Start()
 					)
 				furRipple.start(cat, airAttachment)
 			end
-			if
-				not LiveFlags.isOn(DRY_FLAG)
-				or not airAttachment
-				or not airAttachment:IsA("Attachment")
-			then
+			if not airAttachment or not airAttachment:IsA("Attachment") then
 				return
 			end
 			local nozzle = airAttachment :: Attachment
@@ -777,9 +762,7 @@ function EffectsController.Start()
 
 	Moments.MudPatchCleared:Connect(
 		function(_cat: Model, patchPosition: Vector3, _patchesLeft: number)
-			if scrubOn() then
-				Effects.burst("mudChunks", patchPosition)
-			end
+			Effects.burst("mudChunks", patchPosition)
 		end
 	)
 end

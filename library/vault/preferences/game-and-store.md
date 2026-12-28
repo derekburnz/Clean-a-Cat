@@ -18,7 +18,7 @@ One call per line, with its date. His exact words: [history](../history/game-and
 - **Goals never repeat an early tutorial goal later,** and counts climb gently (5 to 10 washes, helper washes count); the cat hotel is the first goal after Spa Level 2 (2026-12-16, issue 3368) and can be built as soon as that level is (2026-12-22, issue 4000, switch `hotelEarly`)
 - **The Cat Hotel builds in 10 seconds.** A build that opens a fun part of the game is not a long wait. (2026-12-23, issue 4188, switch `hotelQuick`)
 - **Spa Level 2 builds in 30 seconds.** (2026-12-24, issue 4289, switch `spaQuick`)
-- **Event extras are obvious:** after the tutorial, the first event currency a player gets plays a quick scene showing where it is spent. (2026-12-16, issue 3393)
+- **Event extras are obvious** (2026-12-16, issue 3393), **but no scene cuts in to show them:** the first bells scene, with its view of the middle of the map, is gone and does not come back. (2026-12-27, issue 4699)
 - **Decor is easy to get:** Decor Crates a player can earn, hold and open (odds shown like every crate); the travelling stall may sell them. (2026-12-19, issues 3582, 3576)
 - **Reward words are honest:** a reward the player cannot get (a bow they all own) is never shown as a prize. (2026-12-19, issue 3572)
 - **Cosmetics are looks only;** owning many gives a collection bonus; no luck is sold. (2026-12-08)
