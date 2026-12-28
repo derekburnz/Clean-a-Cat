@@ -77,20 +77,6 @@ out "## Player feedback ($STORE, universe $UNIVERSE_ID)"
 if [ "$notes" = 0 ]; then
 	out "Notes and senders are hidden here because this log is public. Read them in Creator Hub > the game > Data Stores > $STORE, or run feedback.sh on the PC."
 fi
-# Throwaway look (issue 4710), never merged: is the store or a key marked as removed? Read only, no text or name printed.
-base=https://apis.roblox.com/cloud/v2/universes/$UNIVERSE_ID/data-stores
-get "$base?maxPageSize=100&showDeleted=true"
-echo "LOOK stores HTTP $status"
-jq -r '.dataStores[]? | select(.id | startswith("Feedback")) | "LOOK store \(.id) state \(.state // "?") removed \(.deleteTime // "-") gone for good \(.expireTime // "-")"' <<<"$body" || true
-jq -r '"LOOK stores listed \(.dataStores | length), marked removed: \([.dataStores[]? | select((.state // "") == "DELETED") | .id] | join(" "))"' <<<"$body" || true
-get "$base/$STORE/entries?maxPageSize=100&showDeleted=true"
-echo "LOOK keys HTTP $status $(jq -c '{code, error: (.error.code? // null)}' <<<"$body" 2>/dev/null | head -c 150)"
-jq -r '.dataStoreEntries[]? | "LOOK key \(.id) state \(.state // "?")"' <<<"$body" || true
-for key in 2026-12-28 2026-12-27 2026-12-26 2026-12-25 2026-12-24 2026-12-23 2026-12-22 2026-12-21 2026-12-20; do
-	get "$base/$STORE/entries/$key:listRevisions?maxPageSize=20"
-	echo "LOOK versions of $key HTTP $status"
-	jq -r '.dataStoreEntries[]? | "LOOK version \(.revisionCreateTime) state \(.state // "?")"' <<<"$body" || true
-done
 for ((back = DAYS - 1; back >= 0; back--)); do
 	key=$(date -u -d "$DAY - $back day" +%Y-%m-%d) # FeedbackRules.dayKey
 	get "https://apis.roblox.com/cloud/v2/universes/$UNIVERSE_ID/data-stores/$STORE/entries/$key"
