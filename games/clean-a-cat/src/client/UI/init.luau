@@ -1842,12 +1842,19 @@ function UI.showPauseSummary(on: boolean)
 end
 
 -- (leaveSell, issue 3299) The big hooks over the pause summary's backdrop: LeaveSellRules.hooks, or nil for the
--- pause summary's own cards. Shown and hidden with the pause summary.
-function UI.setLeaveSell(hooks: { any }?)
+-- pause summary's own cards. Shown and hidden with the pause summary. `loud` (leaveLoud, issue 4740): the hooks are
+-- LeaveLoudRules.hooks, and UI/LeaveLoud draws them in place of UI/LeaveSell.
+function UI.setLeaveSell(hooks: { any }?, loud: boolean?)
 	require(script:WaitForChild("PauseSummary")).setPlain(hooks ~= nil)
 	local LeaveSell = require(script:WaitForChild("LeaveSell"))
-	LeaveSell.set(hooks or {})
-	LeaveSell.setShown(hooks ~= nil)
+	LeaveSell.set(if loud then {} else hooks or {})
+	LeaveSell.setShown(hooks ~= nil and not loud)
+	require(script:WaitForChild("LeaveLoud")).show(if loud then hooks else nil)
+end
+
+-- (leaveLoud) Fetches the pictures (Icons names) the loud leaving screen would show now, so they are there as it opens.
+function UI.warmLeaveLoud(icons: { string })
+	require(script:WaitForChild("LeaveLoud")).warm(icons)
 end
 
 -- fn(helperId) when a helper's Takes button is pressed in the Helpers window.
