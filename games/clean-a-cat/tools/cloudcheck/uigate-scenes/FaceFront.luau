@@ -4,7 +4,10 @@
 -- scrub, and the next ones are washed in the same tub. With the switch on it fails (a script error, which the gate
 -- counts) when a cat does not face the camera within SETTLE seconds of the start of a step: the foam, the rinse, the
 -- brush and the photo. With the switch off it fails when the cat after the given up one does face it after his scrub:
--- the bug is then not what this scene measures. Nothing is drawn; the scene shows no window.
+-- the bug is then not what this scene measures.
+-- FaceFrontGlide: a lightly dirty cat sits down while the camera is still at the tub's other side, on its way into the
+-- close-up. With the switch on he keeps facing the shot; off he turns for the camera and stays off the shot (the
+-- Studio look saw 45 degrees). Nothing is drawn; the scene shows no window.
 local h = ...
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -12,6 +15,7 @@ local UIS = game:GetService("UserInputService")
 local UIShim = h.UIShim
 local CLIENT = "StarterPlayer.StarterPlayerScripts.Client."
 local ScrubController = UIShim.require(CLIENT .. "Controllers.ScrubController")
+local WashView = UIShim.require(CLIENT .. "Spa.WashView")
 local LiveFlags = UIShim.require("ReplicatedStorage.Shared.LiveFlags")
 local Remotes = UIShim.require("ReplicatedStorage.Shared.Remotes")
 
@@ -47,6 +51,7 @@ local FLAGS = {
 	"mudSight",
 	"turnClean",
 	"turnSure",
+	"lowDirt",
 }
 
 local function fail(what)
@@ -139,6 +144,7 @@ local function rubber(hand)
 end
 
 local catId = 0
+local catSpot = Vector3.zero
 local front = Vector3.zAxis -- where the cat faced as he sat down: the camera
 local function seat(kind, needs)
 	catId += 1
@@ -150,6 +156,7 @@ local function seat(kind, needs)
 	end
 	frame(cat)
 	front = cat:GetPivot().LookVector
+	catSpot = cat:GetPivot().Position
 	return cat
 end
 
@@ -246,6 +253,55 @@ local function faces(rub, what)
 	end
 end
 
+-- A cat with a little mud sits down while the camera is on its way in from the tub's other side. The gate has no wash
+-- camera, so the close-up is stood in for: held from the start, its shot known after `RISE` frames. How far off the
+-- shot he stands once the camera is there.
+local RISE = 6
+local function glideIn()
+	seat("Biscuit", { "smell" })
+	local camera = workspace.CurrentCamera
+	local shot = camera.CFrame
+	UIShim.fire(Remotes.event("CatGaveUp").OnClientEvent, catId)
+	advance(20)
+	local middle = catSpot
+	camera.CFrame = CFrame.new(middle)
+		* CFrame.Angles(0, math.pi / 2, 0)
+		* CFrame.new(-middle)
+		* shot
+	local holds, shotOf = WashView.holds, WashView.shot
+	local up = false
+	WashView.holds = function()
+		return true
+	end
+	WashView.shot = function()
+		return if up then shot else nil
+	end
+	local ok, why = pcall(function()
+		catId += 1
+		UIShim.fire(
+			Remotes.event("CatReady").OnClientEvent,
+			catId,
+			"Biscuit",
+			{ "smell" },
+			{},
+			nil,
+			5,
+			1,
+			false
+		)
+		advance(RISE)
+		up = true
+		advance(30)
+		camera.CFrame = shot
+		advance(60)
+	end)
+	WashView.holds, WashView.shot = holds, shotOf
+	if not ok then
+		error(why, 0)
+	end
+	return off()
+end
+
 local started = false
 -- Runs `body` with the real controller and the gate's camera on him, and always puts both away. At one size: which
 -- way he faces is the same at all of them.
@@ -322,6 +378,27 @@ return {
 					)
 				end
 				hand.up()
+			end),
+		},
+		{
+			"FaceFrontGlide",
+			staged(true, function()
+				local at = glideIn()
+				if at > NEAR then
+					fail(
+						`he turned {math.floor(at)} degrees off the shot while the camera glided in`
+					)
+				end
+			end),
+		},
+		{
+			"FaceFrontGlideOff",
+			staged(false, function()
+				if glideIn() < 20 then
+					fail(
+						"with the switch off he kept to the shot: this scene no longer shows the bug"
+					)
+				end
 			end),
 		},
 	},

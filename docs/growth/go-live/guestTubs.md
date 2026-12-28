@@ -1,0 +1,1 @@
+- `guestTubs` (issue 4913): a visitor sees the wash tub in another player's spa, in its own look. Best with `visitSpas`, harmless without. No upload, remote or save change. May go on with the next live push, once a visitor has seen the tub on dev or in Studio.

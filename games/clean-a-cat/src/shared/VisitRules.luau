@@ -13,6 +13,7 @@
 --     default not invisible barrier"): the invisible wall PlotController put round every other plot is gone, so a
 --     spa with an owner is open to walk into. A spa nobody has stays shut: a solid piece stands in its doorways,
 --     where its shut doors are, and whoever is still inside when the owner leaves is put out on the pavement.
+--   - Put out (switch putOutView, issue 4914): whoever is put out faces the shut spa, and their camera turns behind them.
 -- Pure, so tests/specs/VisitRules.spec.luau covers it; VisitService, PlotController and SpaService use it.
 
 local VisitRules = {}
@@ -62,6 +63,12 @@ VisitRules.DOORWAYS = table.freeze({
 -- nobody walking past behind an empty spa is moved.
 VisitRules.HOTEL_CLEAR_SECONDS = 5
 
+-- (switch putOutView, issue 4914) Player attributes the server sets on a visitor it puts out: where they stand and
+-- face, then the moment. The moment is new each time, so the same spot twice still tells the visitor's device.
+VisitRules.PUT_OUT_FLAG = "putOutView"
+VisitRules.PUT_OUT_TO = "PutOutTo"
+VisitRules.PUT_OUT_AT = "PutOutAt"
+
 -- What keeps this player out of a plot on their own device: "none"; "doors", only its doorways are solid; or "ring",
 -- the invisible wall all round it. `mine` their own plot, `taken` somebody has it, `room` the walk-in plots stand.
 function VisitRules.barrier(
@@ -87,6 +94,12 @@ end
 function VisitRules.leftInside(point: Vector3, room: boolean, since: number?): boolean
 	local hotel = since ~= nil and since < VisitRules.HOTEL_CLEAR_SECONDS
 	return VisitRules.inside(point, room, hotel)
+end
+
+-- (putOutView) Where a visitor put out of the plot at `pivot` stands: on the pavement, facing the shut spa, so the camera
+-- behind them is on the street side.
+function VisitRules.outside(pivot: CFrame): CFrame
+	return pivot * CFrame.new(VisitRules.OUTSIDE) * CFrame.Angles(0, math.pi, 0)
 end
 
 -- The share friends add: 10% each, at most 30%; 0 with none.

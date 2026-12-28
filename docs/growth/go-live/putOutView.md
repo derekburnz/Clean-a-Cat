@@ -1,0 +1,1 @@
+- `putOutView` (issue 4914): a visitor put out of a spa faces its shut front, with the camera behind them. Needs `visiting` or `visitSpas` (nobody is put out without them). No upload, remote or save change. May go on with the next live push, once it was seen on a phone on dev or in Studio.

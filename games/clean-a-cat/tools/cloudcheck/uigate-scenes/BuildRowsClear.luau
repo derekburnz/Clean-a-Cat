@@ -112,6 +112,16 @@ local function needsShown()
 	error("lockWhy: no locked row says Needs")
 end
 
+-- A build waits for its tap only with buildInstant off (issue 4734: with it on the row reads Built). Dev has the switch
+-- on, so it is held off here and put back.
+local function timed(hold)
+	local storage = game:GetService("ReplicatedStorage")
+	storage:SetAttribute(
+		"LiveFlag_buildInstant",
+		not hold and storage:GetAttribute("UIGatePin_buildInstant") == true
+	)
+end
+
 return {
 	scenes = {
 		{
@@ -142,6 +152,7 @@ return {
 		{
 			"RowFinishBigBuild",
 			function()
+				timed(true)
 				local builds = open("Build", { "rowFinish", "bigBuild" }, true)
 				local readyId = nil
 				for _, row in builds do
@@ -180,4 +191,7 @@ return {
 			end,
 		},
 	},
+	close = function()
+		timed(false)
+	end,
 }
