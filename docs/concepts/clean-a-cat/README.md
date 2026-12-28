@@ -2,7 +2,7 @@
 
 Pictures a guide points at: the style guide, the icon pages and the build scripts. `previews/` has one picture per model and the `sheet_*.png` files are the build's own contact sheets (`build_all.py --render`).
 
-**What belongs here.** A check sheet, a before and after or a playtest capture for one issue goes in the shared folder `work/<issue>-<name>/`, or on the pull request. It comes here only when a guide page names it, and goes when nothing names it any more (issue 5012 took out the 236 that nothing named). Git history keeps every deleted picture: `git log --diff-filter=D --name-only -- docs/concepts`.
+**What belongs here.** A check sheet, a before and after or a playtest capture for one issue goes in the shared folder `work/<issue>-<name>/`, or on the pull request. It comes here only when a guide page names it, and goes when nothing names it any more (issue 5012 took out the 234 that nothing named). Git history keeps every deleted picture: `git log --diff-filter=D --name-only -- docs/concepts`.
 
 Most pictures are explained in the guide that names them (`git grep <file name>`). The rest, one line each: file, what it shows, date.
 
