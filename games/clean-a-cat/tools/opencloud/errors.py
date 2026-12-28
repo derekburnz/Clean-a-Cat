@@ -12,6 +12,7 @@ errors yet is not seen). `--selftest` runs without a key or the network.
 Docs: create.roblox.com/docs/cloud/guides/error-reporting
 """
 
+import html
 import os
 import re
 import sys
@@ -63,10 +64,10 @@ WORDS = (
     "expected nil number string table cframe vector3 infinite nan deprecated children humanoid animator tween camera "
     "prompt text filter message signal connection callback failed cannot invalid already"
 ).split()
-# (issue 4953) What a script waits for is named only when it is a word in quotes in our own code, a file of ours or one that Roblox's own scripts wait
-# for. The path before it is never printed: it can hold a player's name.
+# (issue 4953) What a script waits for is named only when it is a word in quotes in our own code, a file of ours or one that
+# Roblox's own scripts wait for. The path before it is never printed: it can hold a player's name.
 NEVER_COMES = "waits for something that never comes"
-WAITED = re.compile(r"""infinite yield possible on (.*?):WaitForChild\(\\?["']([^"'\\]+)""", re.I | re.S)
+WAITED = re.compile(r"infinite yield possible(.*?)WaitForChild\W+(\w+)", re.I | re.S)
 ROBLOX_NAMES = (
     "Humanoid HumanoidRootPart Head Torso UpperTorso LowerTorso Animator Animate PlayerModule PlayerScripts PlayerGui Backpack "
     "Character CameraModule ControlModule RbxCharacterSounds BubbleChat Chat leaderstats DefaultChatSystemChatEvents Health"
@@ -106,19 +107,24 @@ def kind_of(text):
     return next((kind for kind, pattern in KINDS if re.search(pattern, text, re.I)), OTHER)
 
 
+def in_words(text):
+    """The words of ours a text holds, " (event, depth)", or nothing."""
+    words = [word for word in WORDS if re.search(rf"\b{word}\b", text, re.I)][:6]
+    return f" ({', '.join(words)})" if words else ""
+
+
 def said(text):
     """The kind, and for "other" the words of ours the text holds: "other (event, depth)"."""
     kind = kind_of(text)
     if kind == NEVER_COMES:
-        waits = WAITED.search(text)
+        waits = WAITED.search(html.unescape(text))
         if not waits:
-            return kind
+            return kind + in_words(re.sub(r"infinite yield", "", text, flags=re.I))
         if waits[2] in WAITED_NAMES:
             return f"{kind} ({waits[2]})"
         places = [place for place in re.findall(r"\w+", waits[1]) if place in UNDER]
         return f"{kind} ({NOT_IN_CODE} under {places[-1] if places else 'somewhere else'})"
-    words = [word for word in WORDS if re.search(rf"\b{word}\b", text, re.I)][:6] if kind == OTHER else []
-    return kind + (f" ({', '.join(words)})" if words else "")
+    return kind + (in_words(text) if kind == OTHER else "")
 
 
 def where(message, trace, files):
@@ -234,6 +240,7 @@ def selftest():
         (3, 119, "Client", "Warning", f"Infinite yield possible on 'Players.{name}.PlayerScripts.Client:WaitForChild(\"90210\")'", ""),
         (4, 119, "Client", "Warning", "Infinite yield possible on 'ReplicatedStorage.Shared:WaitForChild(\"LiveFlags\")'", ""),
         (4, 119, "Client", "Warning", f"Infinite yield possible on 'Workspace.{name}:WaitForChild(\"HumanoidRootPart\")'", ""),
+        (3, 119, "Client", "Warning", f"Infinite yield possible on remote of {name}", ""),
         (3, 119, "Client", "Warning", f"Infinite yield possible on 'Players:WaitForChild(\"{name}\")'", ""),
         (61, 118, "Client", "Error", f"{client}.Main:498: attempt to index nil with 'x90210'", ""),
         (5, 120, "Client", "Error", f"Failed to load sound rbxassetid://90210 for {name}", f"Script '{client}.UI', Line 31"),
@@ -294,6 +301,7 @@ def selftest():
     assert f"- error, server, {GONE}: other, some times\n" in new, text
     assert f"- error, unknown side, {NOT_OURS}: other, some times\n" in new, text
     assert f"- warning, device, {NOT_OURS}: {NEVER_COMES} ({NOT_IN_CODE} under Players), some times" in old, text
+    assert f"- warning, device, {NOT_OURS}: {NEVER_COMES} (remote), some times" in old, text
     assert f"- warning, device, {NOT_OURS}: {NEVER_COMES} (LiveFlags), some times" in old, text
     assert f"- warning, device, {NOT_OURS}: {NEVER_COMES} (HumanoidRootPart), some times" in old, text
     assert "- warning, server, src/server/Services/DataService.luau: other (event, depth), some times" in new, text
@@ -323,7 +331,7 @@ def leaks(text, files):
     kinds = "|".join(re.escape(kind) for kind in [kind for kind, _ in KINDS] + [OTHER])
     line = re.compile(
         rf"- (?:error|warning), (?:device|server|unknown side), (?P<at>{re.escape(NOT_OURS)}|{re.escape(GONE)}|(?P<path>[^:]+?)(?::[0-9]{{1,5}})?): "
-        rf"(?:{kinds}|{OTHER} \((?P<words>[a-z0-9, ]+)\)|{NEVER_COMES} \((?P<waited>[A-Za-z0-9_ ]+)\)), (?:once|some times|many times)(?:; the same script and kind was there before, so maybe only its text or line changed)?"
+        rf"(?:{kinds}|(?:{OTHER}|{NEVER_COMES}) \((?P<inside>[A-Za-z0-9_, ]+)\)), (?:once|some times|many times)(?:; the same script and kind was there before, so maybe only its text or line changed)?"
     )
     plain = re.compile(
         r"### New since v[0-9]+|### From before v[0-9]+, still seen in these days|- none|- and more that happen less often"
@@ -334,7 +342,9 @@ def leaks(text, files):
     found = []
     for one in text.split("\n"):
         fits = line.fullmatch(one)
-        if not plain.fullmatch(one) and not (fits and (fits["path"] is None or fits["path"] in paths) and set((fits["words"] or WORDS[0]).split(", ")) <= set(WORDS) and (fits["waited"] or UNNAMED[0]) in WAITED_NAMES | set(UNNAMED)):
+        inside = fits and fits["inside"] or WORDS[0]
+        ours = set(inside.split(", ")) <= set(WORDS) or (NEVER_COMES in one and (inside in WAITED_NAMES or inside in UNNAMED))
+        if not plain.fullmatch(one) and not (fits and (fits["path"] is None or fits["path"] in paths) and ours):
             found.append(one)
     return found
 
