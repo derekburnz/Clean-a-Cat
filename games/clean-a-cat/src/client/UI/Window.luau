@@ -1228,7 +1228,10 @@ local function keepOnScreen(w: Window)
 					-- counts (a window still sliding in had less room for a moment and shrank for good: 2 % narrower, its
 					-- row 9 px across on a Fire 7)
 					local fits = math.min(want.scale, (bottom - top) / ownH)
-					local keep = if held and fresh then held.scale else want.scale
+					-- (issue 4897) its own place while it settles is no tab's: the first pass of an open may measure
+					-- the taller card it held before, and the window stayed at that smaller scale over an empty band
+					local own = not fromTab and held ~= nil and held.name == w.layer.Name
+					local keep = if held and fresh and not own then held.scale else want.scale
 					scale = math.min(math.max(scale, fits), keep)
 					cardH = ownH * scale
 					tallH = tallest * scale
