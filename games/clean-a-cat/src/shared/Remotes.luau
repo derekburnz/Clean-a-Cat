@@ -251,8 +251,8 @@ Remotes.ClientToServer = {
 	"CollectExpedition", -- (slot: int 1..2)  1 a second; the same checks of place; the ended crew in `slot` leaves the
 	-- save first, then the server rolls success and reward and pays
 	-- Send feedback (FeedbackService, behind feedback, issue 1081).
-	"SendFeedback", -- (choice: one of FeedbackRules.CHOICES, note: string?)  once in 30 seconds and 3 a visit; switch on;
-	-- the note, at most FeedbackRules.NOTE_MAX characters, is filtered before it is kept; a bad note is dropped
+	"SendFeedback", -- (choice: one of FeedbackRules.CHOICES, note: string?)  3 a day; switch on; with feedbackText the note is needed and the choice may be NO_CHOICE;
+	-- the note, at most FeedbackRules.noteMax characters, is filtered before it is kept; a bad note is dropped
 	-- Codes in the store (CodeService, behind codes, issue 1769).
 	"RedeemCode", -- (text: string)  one each 2 seconds and 10 a minute; switch on, save loaded; CodeRules.normalize,
 	-- then the code list from the DataStore: a known, unended code this save has not used pays once; a wrong and a used

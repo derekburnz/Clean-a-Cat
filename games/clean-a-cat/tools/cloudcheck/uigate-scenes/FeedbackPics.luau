@@ -25,7 +25,9 @@ local function check()
 			error(`FeedbackPics: {button.Name} has no picture of its own`)
 		end
 		seen[name] = true
-		if words.Text ~= FeedbackCard.WORDS[id] or button.Text ~= "" then
+		-- (feedbackText, on in dev's switch state) the short words of its one row
+		local said = words.Text == FeedbackCard.WORDS[id] or words.Text == FeedbackCard.TAGS[id]
+		if not said or button.Text ~= "" then
 			error(`FeedbackPics: {button.Name} does not show its words once`)
 		end
 		local low, high = button.AbsolutePosition, button.AbsolutePosition + button.AbsoluteSize

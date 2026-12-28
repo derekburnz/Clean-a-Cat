@@ -85,7 +85,8 @@ function Play.run()
 		answers, asked = case.filter, 0
 		local bot = join(`P{id}`, id)
 		local before = #bot.notices
-		Server.send(bot.player, Rules.REMOTE, "idea", case.typed)
+		local choice = case.choice or "idea"
+		Server.send(bot.player, Rules.REMOTE, choice, case.typed)
 		if case.leave then
 			task.wait(case.leave)
 			bot:leave()
@@ -103,6 +104,15 @@ function Play.run()
 		local kept = entries()
 		local entry = kept[1]
 		count("feedbacks sent")
+		if case.none then -- (feedbackText) a tap alone keeps nothing, counts nothing and uses up no send
+			if #kept ~= 0 or #Server.telemetry ~= 0 or #bot.notices ~= before then
+				fail("a feedback without words was taken", case.name, `{#kept} entries`)
+			elseif bot.player:GetAttribute(Rules.SENT_ATTRIBUTE) ~= nil then
+				fail("a feedback without words used up a send", case.name)
+			end
+			bot:leave()
+			return
+		end
 		if #kept ~= 1 then
 			fail(
 				if case.leave then "a feedback of a player who left is gone" else "not one entry for one send",
@@ -111,7 +121,7 @@ function Play.run()
 			)
 			return
 		end
-		if entry.choice ~= "idea" or entry.note ~= case.note then
+		if entry.choice ~= choice or entry.note ~= case.note then
 			fail("the entry is wrong", case.name, entry.choice, entry.note)
 		end
 		if case.typed and entry.note == nil and entry.noteLost == nil then
@@ -152,7 +162,7 @@ function Play.run()
 			{ name = "empty", typed = TYPED, filter = { "" }, lost = "empty", asked = 3 },
 			{ name = "all hashes", typed = TYPED, filter = { "##### #######" }, lost = "hidden", asked = 1 },
 			{ name = "an error", typed = TYPED, filter = { "error" }, lost = "error", asked = 3 },
-			{ name = "nothing typed", filter = { CLEAN }, asked = 0 },
+			{ name = "nothing typed", filter = { CLEAN }, asked = 0, none = isOn(Rules.TEXT_FLAG) },
 			-- a later try
 			{ name = "fine at the third try", typed = TYPED, filter = { "", "error", CLEAN }, note = CLEAN, asked = 3 },
 			{ name = "an error in the answer", typed = TYPED, filter = { "late error", CLEAN }, note = CLEAN, asked = 2 },
@@ -164,6 +174,24 @@ function Play.run()
 		}
 	do
 		send(case)
+	end
+	if isOn(Rules.TEXT_FLAG) then
+		send({ name = "only spaces", typed = "   ", filter = { CLEAN }, none = true })
+		send({ name = "words with no choice", choice = Rules.NO_CHOICE, typed = TYPED, filter = { CLEAN }, note = CLEAN, asked = 1 })
+		local long = string.rep("a", Rules.TEXT_MAX)
+		send({ name = "a long text", typed = long, filter = { long }, note = long, asked = 1 })
+		-- three thoughts one after another: each is kept, a fourth is not
+		clear()
+		answers, asked = { CLEAN }, 0
+		local bot = join("P899", 899)
+		for _ = 1, Rules.PER_VISIT + 1 do
+			Server.send(bot.player, Rules.REMOTE, "bug", TYPED)
+			task.wait(1)
+		end
+		if #entries() ~= Rules.PER_VISIT then
+			fail("feedbacks sent one after another were lost", #entries(), `not {Rules.PER_VISIT}`)
+		end
+		bot:leave()
 	end
 	if #warned == 0 then
 		fail("a lost text is not in the log")

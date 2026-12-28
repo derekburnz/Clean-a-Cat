@@ -12,7 +12,7 @@
 #   days    how many days to read, ending on that day (default 1, at most 31)
 #   studio  read Studio playtests' feedback (Feedback_v1_Studio) instead of the players'
 #
-# Each entry is the tap choice (love, hard, bug or idea), the note when one was kept, the time, the build and, since
+# Each entry is the tap choice (love, hard, bug or idea, or "text" when words were sent with no choice, issue 5033), the note when one was kept, the time, the build and, since
 # issue 4603 (switch feedbackSender), the sender's username and user id. Since issue 4710 (switch feedbackNoteKept) an
 # entry whose typed text could not be kept says why: "note lost: empty" (Roblox's filter answered nothing), "error" (it
 # could not be asked) or "hidden" (it hid all of the text). "(no note)" then means nothing was typed; on an older entry
