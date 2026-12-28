@@ -12,6 +12,7 @@
 -- The save keeps save.achievements (Record): counts and tiers claimed by track key. Pure, so
 -- tests/specs/AchievementRules.spec.luau covers it; AchievementService counts and pays, AchievementController and
 -- UI/AchievementCard show it.
+local CosmeticCrateRules = require(script.Parent:WaitForChild("CosmeticCrateRules"))
 local QuestRules = require(script.Parent:WaitForChild("QuestRules"))
 
 local AchievementRules = {}
@@ -119,7 +120,9 @@ function AchievementRules.target(t: Track, tier: number): number?
 	return t.targets[listed] * 2 ^ (tier - listed)
 end
 
-export type Reward = { coins: number, crate: string? }
+-- `cosmetic`: (switch cosmeticCrates, issue 4743) Cosmetic Crates, on tiers CosmeticCrateRules.TROPHY_TIERS of each track,
+-- where no other crate comes.
+export type Reward = { coins: number, crate: string?, cosmetic: number? }
 
 -- What claiming tier `tier` gives. `isOn` reads the switches (goldCrates); nil gives no gold crate.
 function AchievementRules.reward(tier: number, isOn: IsOn?): Reward
@@ -130,7 +133,12 @@ function AchievementRules.reward(tier: number, isOn: IsOn?): Reward
 	if crate and gold and isOn and isOn(AchievementRules.GOLD_FLAG) then
 		crate = gold
 	end
-	return { coins = coins, crate = crate }
+	local cosmetic = if isOn
+			and CosmeticCrateRules.on(isOn)
+			and table.find(CosmeticCrateRules.TROPHY_TIERS, tier)
+		then 1
+		else nil
+	return { coins = coins, crate = crate, cosmetic = cosmetic }
 end
 
 -- The save's part.
@@ -223,7 +231,8 @@ export type Row = {
 	done: boolean, -- every tier claimed
 	coins: number, -- the next tier's coins
 	crate: boolean, -- the next tier also gives a crate
-	crateKind: string?, -- (goldCrates) which crate: "normal", or a gold one at tiers 10, 15 and 20
+	crateKind: string?, -- (goldCrates) which crate: "normal", or a gold one at tiers 10, 15 and 20; (cosmeticCrates)
+	-- CosmeticCrateRules.KIND at a tier that gives a Cosmetic Crate
 }
 
 function AchievementRules.rows(record: Record, isOn: IsOn): { Row }
@@ -244,8 +253,8 @@ function AchievementRules.rows(record: Record, isOn: IsOn): { Row }
 				ready = AchievementRules.ready(record, t),
 				done = nextTarget == nil,
 				coins = reward.coins,
-				crate = reward.crate ~= nil,
-				crateKind = reward.crate,
+				crate = reward.crate ~= nil or reward.cosmetic ~= nil,
+				crateKind = if reward.cosmetic then CosmeticCrateRules.KIND else reward.crate,
 			})
 		end
 	end

@@ -17,6 +17,7 @@ QuestCardViewRules.DAILY_NEXT = "New quests in" -- before the time, where one li
 QuestCardViewRules.WEEKLY_NEXT = "New week in"
 QuestCardViewRules.SOON = "New soon" -- at zero, until the server sends the new quests (it looks once a minute)
 QuestCardViewRules.CRATE = "Weekly crate"
+QuestCardViewRules.DAILY_CRATE = "Daily crate" -- (cosmeticCrates) over the day's quests
 QuestCardViewRules.TOMORROW = "Tomorrow" -- with no time from the server (an older build)
 
 local DAY = 86400
@@ -37,7 +38,7 @@ end
 
 -- Every line a card may have to hold, for measuring the room a column needs.
 function QuestCardViewRules.lines(): { string }
-	local out = { QuestCardViewRules.CRATE }
+	local out = { QuestCardViewRules.CRATE, QuestCardViewRules.DAILY_CRATE }
 	for _, list in { QuestRules.DAILY, QuestRules.DAILY_MORE, QuestRules.WEEKLY } do
 		for _, q in list do
 			table.insert(out, QuestCardViewRules.say(q.id, q.text))
@@ -75,6 +76,11 @@ end
 -- Under the weekly crate's bar: "1/3 weekly quests".
 function QuestCardViewRules.crateCount(done: number, total: number): string
 	return `{done}/{total} weekly quests`
+end
+
+-- (cosmeticCrates) Under the daily crate's bar: "1/3 daily quests".
+function QuestCardViewRules.dailyCrateCount(done: number, total: number): string
+	return `{done}/{total} daily quests`
 end
 
 -- When the week's quests reset (os.time()): the next Monday 00:00 UTC, as QuestRules.week counts.

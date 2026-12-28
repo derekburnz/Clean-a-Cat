@@ -67,11 +67,12 @@ local function start(counts, decor)
 	open()
 end
 
--- the cards' kinds, left to right as drawn
+-- the cards' kinds, left to right as drawn; the Cosmetic Crate, always in the row with its switch on, has scenes of its
+-- own (CosmeticCrate.luau)
 local function order()
 	local cards = {}
 	for _, card in piece("Shelf"):GetChildren() do
-		if card:IsA("GuiObject") and card:GetAttribute("Kind") then
+		if card:IsA("GuiObject") and card:GetAttribute("Kind") and card:GetAttribute("Kind") ~= "cosmetic" then
 			table.insert(cards, card)
 		end
 	end

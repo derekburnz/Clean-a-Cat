@@ -14,6 +14,7 @@
 -- below reads the ladder in play (steps()). A save keeps how many gifts it took, so a switch flip in the middle of a
 -- day carries that count to the other ladder.
 local CheckinRules = require(script.Parent:WaitForChild("CheckinRules"))
+local CosmeticCrateRules = require(script.Parent:WaitForChild("CosmeticCrateRules"))
 local LiveFlags = require(script.Parent:WaitForChild("LiveFlags"))
 local SupplyRules = require(script.Parent:WaitForChild("SupplyRules"))
 
@@ -142,16 +143,44 @@ end
 PlayGiftRules.NO_SKIP_STEPS = withoutSkip(PlayGiftRules.STEPS, "2 Bombs")
 PlayGiftRules.NO_SKIP_HOUR_STEPS = withoutSkip(PlayGiftRules.HOUR_STEPS, "x2")
 
+-- (switch cosmeticCrates, issue 4743) `ladder` with its gift at CosmeticCrateRules.PLAY_MINUTES as a Cosmetic Crate, in
+-- place of what noSkipRewards put there. Made once for each ladder.
+local cosmeticLadders: { [{ Step }]: { Step } } = {}
+function PlayGiftRules.withCosmetic(ladder: { Step }): { Step }
+	local made = cosmeticLadders[ladder]
+	if made then
+		return made
+	end
+	local out = table.clone(ladder)
+	for index, step in ladder do
+		if step.at == CosmeticCrateRules.PLAY_MINUTES * 60 then
+			out[index] = table.freeze({
+				at = step.at,
+				reward = table.freeze({
+					cosmetic = CosmeticCrateRules.PLAY,
+					worth = CosmeticCrateRules.OVER,
+					text = CosmeticCrateRules.NAME,
+					short = "Crate",
+				}) :: CheckinRules.Reward,
+			}) :: Step
+		end
+	end
+	cosmeticLadders[ladder] = table.freeze(out) :: { Step }
+	return cosmeticLadders[ladder]
+end
+
 -- The most gifts any ladder has: a save's count is kept up to it, so a switch flip loses nothing.
 PlayGiftRules.MAX_STEPS = math.max(#PlayGiftRules.STEPS, #PlayGiftRules.HOUR_STEPS)
 
--- The ladder in play: HOUR_STEPS with playGiftSteps on, else STEPS; with noSkipRewards on, the same with no skip in it.
+-- The ladder in play: HOUR_STEPS with playGiftSteps on, else STEPS; with noSkipRewards on, the same with no skip in it;
+-- with cosmeticCrates on, any of them with a Cosmetic Crate at 20 minutes.
 function PlayGiftRules.steps(): { Step }
 	local hour = LiveFlags.isOn(PlayGiftRules.STEPS_FLAG)
+	local ladder = if hour then PlayGiftRules.HOUR_STEPS else PlayGiftRules.STEPS
 	if LiveFlags.isOn(PlayGiftRules.NO_SKIP_FLAG) then
-		return if hour then PlayGiftRules.NO_SKIP_HOUR_STEPS else PlayGiftRules.NO_SKIP_STEPS
+		ladder = if hour then PlayGiftRules.NO_SKIP_HOUR_STEPS else PlayGiftRules.NO_SKIP_STEPS
 	end
-	return if hour then PlayGiftRules.HOUR_STEPS else PlayGiftRules.STEPS
+	return if CosmeticCrateRules.on() then PlayGiftRules.withCosmetic(ladder) else ladder
 end
 
 PlayGiftRules.MAX_TICK = 30 -- seconds: a longer gap between two server ticks (a stall) counts as this much

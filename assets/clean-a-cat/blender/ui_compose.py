@@ -44,19 +44,21 @@ ROUND_EDGE = 0.035                       # of the final size: room inside the ci
 
 
 # (#3511) a whole-pet picture whose coat read as a skin tone field at the image gate: its peach and tan pixels turn
-# to a coral pink. Picture only.
-RETINT = {"portrait_PetWhole_Petal": (0.96, 1.35)}     # name: (new hue 0 to 1, saturation factor)
+# to a coral pink. (#4743) The Cosmetic Crate's pinks turn to coral, a colour the palette does not have. Pictures only.
+ORANGE, PINK = (8, 34), (232, 255)                     # Pillow hues, 0 to 255
+RETINT = {"portrait_PetWhole_Petal": (0.96, 1.35, ORANGE),      # name: (new hue 0 to 1, saturation factor, from)
+          "shop_CrateCosmetic": (0.018, 0.95, PINK)}
 
 
-def _retint(im, hue, sat):
-    """im with its orange-hued pixels (peach, tan, apricot) moved to `hue`, saturation times `sat`."""
+def _retint(im, hue, sat, hues):
+    """im with its pixels of `hues` (orange: peach, tan, apricot) moved to `hue`, saturation times `sat`."""
     alpha = im.getchannel("A")
     h, s, v = im.convert("RGB").convert("HSV").split()
     hp, sp = h.load(), s.load()
     new_h = round(hue * 255)
     for y in range(im.height):
         for x in range(im.width):
-            if 8 <= hp[x, y] <= 34 and sp[x, y] > 25:          # orange hues, not greys or whites
+            if hues[0] <= hp[x, y] <= hues[1] and sp[x, y] > 25:          # not greys or whites
                 hp[x, y] = new_h
                 sp[x, y] = min(255, round(sp[x, y] * sat))
     out = Image.merge("HSV", (h, s, v)).convert("RGBA")

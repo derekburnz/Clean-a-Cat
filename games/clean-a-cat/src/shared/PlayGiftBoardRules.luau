@@ -109,7 +109,7 @@ function PlayGiftBoardRules.what(index: number): string
 	if step == nil then
 		return ""
 	end
-	if step.reward.crate then
+	if step.reward.crate or step.reward.cosmetic then
 		return "Crate" -- the crate's own picture says which; "Bubble crate" did not fit a phone's card
 	end
 	return CheckinViewRules.what(step.reward)
