@@ -247,7 +247,7 @@ local function setCat(spot: Spot, kind: unknown, dirtRaw: unknown, progress: num
 		end
 	end
 	if not still then
-		HelperPuff.play(gone, level == 0)
+		HelperPuff.play(gone, level == 0, cat)
 	end
 	for _, piece in gone do
 		piece:Destroy()

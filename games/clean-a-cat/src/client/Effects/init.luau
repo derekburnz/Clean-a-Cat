@@ -10,6 +10,7 @@
 --                                                   attachment), rate from strength 0..1
 --   Effects.stopStream(preset)
 --   Effects.burst(preset, position, color?)         one burst at a point, optionally tinted
+--   Effects.burstFrom(preset, cframe)               one burst along cframe's +Y
 --   Effects.glow(model, seconds)                    a soft outline glow that fades out, then is destroyed
 --   Effects.popIn(model, anchor, seconds)           grows a small client-only model from nothing (Back Out), holding
 --                                                   `anchor` (an Attachment in it) still, e.g. a bow on its BowSlot
@@ -190,6 +191,18 @@ function Effects.burst(name: string, position: Vector3, color: Color3?)
 	end
 	entry.emitter.Color = if color then ColorSequence.new(color) else sequenceColor(preset.color)
 	entry.attachment.WorldPosition = position
+	entry.emitter:Emit(Tier.burst(preset.burst, lessSparkle()))
+end
+
+function Effects.burstFrom(name: string, cframe: CFrame)
+	if not started then
+		return
+	end
+	local entry, preset = get(name)
+	if entry == nil or preset == nil or preset.burst <= 0 then
+		return
+	end
+	entry.attachment.WorldCFrame = cframe
 	entry.emitter:Emit(Tier.burst(preset.burst, lessSparkle()))
 end
 
