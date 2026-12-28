@@ -8,7 +8,9 @@
 -- right instead (OfferBesideRules), on a tablet too, away while the coin pill is. Nothing here opens anything or fires a remote.
 --   OfferStack.build(root)                 the holder, in the HUD root beside SideButtons' frame
 --   OfferStack.holder()                    the frame the offer buttons are parented to
---   OfferStack.guest(on)                   (groupAsk, issue 4507) HUD/GroupTile's card stands in it: it shows for that too
+--   OfferStack.guest(on, who)              (groupAsk, issue 4507) a card of its own stands in it (HUD/GroupTile's, or
+--                                          HUD/StarterStack's as `who`): it shows for that too
+--   OfferStack.stand(root, card, own, high, stacked)   puts such a card in it, or at the right edge under the goal card
 --   OfferStack.left()                      (offerBeside) the drawn left edge while they stand beside the 2x money, or nil
 --   OfferStack.box()                       (offerBeside) left, top, right and bottom then, or nil
 --   OfferStack.onMoved(fn)                 fn(rested) when left() changes, and with true once the words have their last size
@@ -36,6 +38,10 @@ local SCREEN_CLEAR = 4 -- real px kept between the words and the screen's right 
 local CAPTION_HANG = 14 -- design px the words under the tiles hang below them
 local SETTLE = 0.6 -- seconds: (offerBeside) a second look once the words have their last size
 local WORD_RIM = 3 -- design px: the words' outline
+-- a card that stands at the right edge instead, design px: the pack's ad's own place (StarterAd), and what is kept clear
+-- above the bottom edge, with the jump button and without
+local CARD_EDGE, CARD_TOP = 22, 108
+local CARD_BOTTOM_TOUCH, CARD_BOTTOM = 120, 16
 
 local root: GuiObject? = nil
 local frame: Frame? = nil
@@ -43,7 +49,8 @@ local frameScale: UIScale? = nil
 local list: UIListLayout? = nil
 local watched: GuiObject? = nil -- the goal card whose moves re-place the tiles
 local watching: { RBXScriptConnection } = {}
-local tiles, visitor = false, false -- whether the offer tiles show, and the group tile
+local tiles, visitor = false, false -- whether the offer tiles show, and a card of another module (a guest)
+local guests: { [string]: boolean } = {} -- who stands in it: "group" and (starterStack) "starter", never both
 local drawnLeft: number? = nil -- (offerBeside) OfferStack.left()
 local looking = false -- a second look is on its way
 local movedListeners: { (rested: boolean) -> () } = {}
@@ -269,14 +276,35 @@ function OfferStack.layout(scale: number, gap: number, shown: boolean)
 	OfferStack.place()
 end
 
-function OfferStack.guest(on: boolean)
-	visitor = on
+function OfferStack.guest(on: boolean, who: string?)
+	guests[who or "group"] = if on then true else nil
+	visitor = next(guests) ~= nil
 	local f, s = frame, frameScale
 	if f and s and f.Visible ~= (tiles or visitor) then
 		s.Scale = Kit.screenScale()
 		f.Visible = tiles or visitor
 		OfferStack.place()
 	end
+end
+
+-- Puts `card` in its place: with the offer tiles, or at the right edge under the goal card. `own` is the card's scale
+-- and `high` its height in design px.
+function OfferStack.stand(r: GuiObject, card: Frame, own: UIScale, high: number, stacked: boolean)
+	local scale = Kit.screenScale()
+	if stacked and frame then
+		own.Scale = 1 -- the holder carries the screen's scale
+		card.Parent = frame
+		OfferStack.place()
+		return
+	end
+	own.Scale = scale
+	card.Parent = r
+	local top, right = CARD_TOP + QuestTracker.reserved(), CARD_EDGE
+	local clear = if UserInputService.TouchEnabled then CARD_BOTTOM_TOUCH else CARD_BOTTOM
+	if (top + high + clear) * scale > r.AbsoluteSize.Y then
+		top, right = CARD_TOP, CARD_EDGE + QuestTracker.span() -- no room under the goal card: beside it, as the ad
+	end
+	card.Position = UDim2.new(1, -right * scale, 0, top * scale)
 end
 
 function OfferStack.build(parent: GuiObject)

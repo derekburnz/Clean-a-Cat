@@ -864,6 +864,9 @@ function DayBanner.build(root: Frame, hidden: () -> boolean, held: (() -> boolea
 		if noteOn and LiveFlags.isOn(DECLUTTER_FLAG) then
 			-- (hudDeclutter) the few seconds' note never lies over the Starter ad on a small phone
 			local ad = topPiece("StarterAd")
+			if ad == nil or not ad.Visible then
+				ad = topPiece("StarterStack") -- (starterStack) the pile in its place
+			end
 			if ad and ad.Visible and note.AbsoluteSize.X > 0 then
 				local a, as = ad.AbsolutePosition, ad.AbsoluteSize
 				local n, ns = note.AbsolutePosition, note.AbsoluteSize

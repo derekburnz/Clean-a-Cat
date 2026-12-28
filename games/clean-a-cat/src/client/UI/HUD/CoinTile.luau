@@ -15,6 +15,7 @@ local CoinOfferRules = require(Shared:WaitForChild("CoinOfferRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local PhoneMenuRules = require(Shared:WaitForChild("PhoneMenuRules"))
 local ShopViewRules = require(Shared:WaitForChild("ShopViewRules"))
+local StarterStackRules = require(Shared:WaitForChild("StarterStackRules"))
 
 local SideButtons = require(script.Parent:WaitForChild("SideButtons"))
 local StarterAd = require(script.Parent:WaitForChild("StarterAd"))
@@ -31,6 +32,13 @@ local function icon(name: string): string
 	return PhoneMenuRules.boostIcon(LiveFlags.isOn(PhoneMenuRules.FLAG), name)
 end
 
+-- (starterStack, issue 4747) "5" and Roblox's Robux sign in rainbow colours in place of "5 Robux"
+local function words(price: number, usual: string): string
+	return if LiveFlags.isOn(CoinBoostViewRules.RAINBOW_FLAG)
+		then StarterStackRules.price(price)
+		else usual
+end
+
 local function sync()
 	local offer = StarterAd.coinTiled()
 	local own = boost
@@ -38,11 +46,11 @@ local function sync()
 		SideButtons.setLook(
 			WINDOW,
 			icon(offer.icon),
-			ShopViewRules.priceText(offer.price),
+			words(offer.price, ShopViewRules.priceText(offer.price)),
 			CoinOfferRules.tileSays(offer)
 		)
 	elseif own then
-		SideButtons.setLook(WINDOW, icon(own.icon), own.caption, own.says)
+		SideButtons.setLook(WINDOW, icon(own.icon), words(own.price, own.caption), own.says)
 	end
 	SideButtons.setOffered(WINDOW, offer ~= nil or own ~= nil)
 end

@@ -32,14 +32,10 @@ local StarterController = {}
 
 local WINDOW = StarterViewRules.WINDOW
 local CARD_FLAG = "starterCard" -- HUD/StarterAd.CARD_FLAG
-local NOTE_SECONDS = 1 -- read each second so the chip turns with the window's line (issue 636); the words only
--- change once a minute, so nothing visibly ticks, but for starterTwenty's "19:35"
-local CHECK_SECONDS = 1
 
 local player = Players.LocalPlayer
 local sentOpened = false
 local bobbed = false -- the button bobs once per visit at most
-local noteAt = -math.huge
 local lastNote: string? = nil
 local ASK_ID = "starterButton"
 local asks: any = nil -- AskController, when loaded
@@ -71,12 +67,9 @@ local function refresh()
 	UI.setStarter(StarterViewRules.items(passPrice, LiveFlags.isOn), pack, endsAt())
 end
 
-local function setNote(force: boolean)
-	local now = os.clock()
-	if not force and now - noteAt < NOTE_SECONDS then
-		return
-	end
-	noteAt = now
+-- Read at each whole second of the server's clock (StarterViewRules.untilNext), so the chip turns with the window's line
+-- (issue 636); only new words are written.
+local function setNote()
 	local ends = endsAt()
 	local text: string? = if on() and ends
 		then StarterViewRules.hudNote(
@@ -129,11 +122,11 @@ local function tick()
 			UI.close(WINDOW)
 		end
 		if lastNote ~= nil then
-			setNote(true)
+			setNote()
 		end
 		return
 	end
-	setNote(false)
+	setNote()
 	tryBob()
 end
 
@@ -159,7 +152,7 @@ function StarterController.Start()
 	end)
 	player:GetAttributeChangedSignal(StarterRules.ENDS_ATTRIBUTE):Connect(function()
 		refresh()
-		setNote(true)
+		setNote()
 	end)
 	ReplicatedStorage:GetAttributeChangedSignal(Products.PRICE_PREFIX .. StarterRules.PRODUCT)
 		:Connect(refresh)
@@ -191,15 +184,15 @@ function StarterController.Start()
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
 			:Connect(function()
 				refresh()
-				setNote(true)
+				setNote()
 			end)
 	end
 	refresh()
-	setNote(true)
+	setNote()
 	task.spawn(function()
 		while true do
 			tick()
-			task.wait(CHECK_SECONDS)
+			task.wait(StarterViewRules.untilNext(endsAt(), Workspace:GetServerTimeNow()))
 		end
 	end)
 end
