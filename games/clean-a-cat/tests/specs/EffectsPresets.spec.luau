@@ -41,6 +41,14 @@ return function()
 			end
 		end)
 
+		it("draws the first Epic cat's sparkle to be seen from the tub", function()
+			for _, presets in PresetData.emitters do
+				expect(presets.epicSparkle.size[1] >= 1).to.equal(true)
+				expect(presets.epicSparkle.lightEmission).to.equal(0)
+				expect(presets.revealSparkle.size[1]).to.equal(0.3)
+			end
+		end)
+
 		it("caps Highlights per tier", function()
 			expect(PresetData.budgets.low.maxHighlights).to.equal(2)
 			expect(PresetData.budgets.high.maxHighlights <= 4).to.equal(true)
