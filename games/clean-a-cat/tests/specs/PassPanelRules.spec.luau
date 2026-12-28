@@ -49,12 +49,15 @@ return function()
 			expect(done.card.item).to.equal(SEASON.pet)
 		end)
 
-		it("puts a level's own prize before its event one", function()
+		it("shows the prize that leads the level, as its tile does", function()
+			local plain =
+				PassPitchRules.cards(CatPassRules.rewards(SEASON, CatPassRules.PAID, true, false))
+			expect((PassPanelRules.next(plain, 6) :: PassPitchRules.Card).item).to.equal("Scarf")
 			local cards =
 				PassPitchRules.cards(CatPassRules.rewards(SEASON, CatPassRules.PAID, true, true))
-			local card = PassPanelRules.next(cards, 0) :: PassPitchRules.Card
-			expect(card.item).to.equal("FlowerCrown")
-			expect(card.by).to.equal(nil)
+			local card = PassPanelRules.next(cards, 6) :: PassPitchRules.Card
+			expect(card.item).to.equal("SnowflakeCollar")
+			expect(card.level).to.equal(8)
 			expect(PassPanelRules.next(cards, 30)).to.equal(nil)
 		end)
 

@@ -158,6 +158,11 @@ done
 
 die() { echo "versions: $*" >&2; exit 2; }
 api() { gh api "$@" 2>/dev/null; }
+# job_log <job id>: its log. A newer gh (on GitHub's machines since Dec 2026) refuses a log with colour codes in it
+# unless it is told to print them; an older one does not know that word.
+job_log() {
+	api --allow-escape-sequences "repos/$REPO/actions/jobs/$1/logs" || api "repos/$REPO/actions/jobs/$1/logs"
+}
 full_sha() { api "repos/$REPO/commits/$1" --jq .sha; } # any commit name GitHub knows -> the full sha
 
 # ---- note the Studio copy's commit ----
@@ -232,7 +237,7 @@ while read -r id event at; do
 		if grep -q -E '^[0-9]+ (success|failure) Give live Use permission' <<<"$jobs"; then
 			job=$(grep -E '^[0-9]+ success Build with Rojo' <<<"$jobs" | head -1 | cut -d' ' -f1)
 			if [ -n "$job" ]; then
-				facts=$(api "repos/$REPO/actions/jobs/$job/logs" | publish_log_facts)
+				facts=$(job_log "$job" | publish_log_facts)
 				read -r target commit version <<<"$facts"
 				if [ "${target:-}" = live ]; then
 					LIVE=$(full_sha "$commit") || LIVE=$commit
@@ -265,7 +270,7 @@ read_compare() { # <run id> -> 0 and sets GAP, PURPOSE, REVERSE when that run's 
 	local job facts key
 	job=$(api "repos/$REPO/actions/runs/$1/jobs?per_page=10" --jq '.jobs[0].id') || return 1
 	[ -n "$job" ] || return 1
-	facts=$(api "repos/$REPO/actions/jobs/$job/logs" | compare_log_facts)
+	facts=$(job_log "$job" | compare_log_facts)
 	[ -n "$facts" ] || return 1
 	GAP="" PURPOSE=$(sed -n 's/^purpose: *//p' <<<"$facts")
 	# a switch named in dev-only-switches.txt is on in dev only on purpose, not a gap

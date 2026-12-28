@@ -8,7 +8,7 @@ description: "Use for rough visuals before a build: style options, a Studio gray
 Claude does not paint. Rough visuals come from the real tools: Roblox Studio generation tools for grayboxes, Blender for one hero asset, HTML or SVG for UI mockups. This doubles as a test of the pipeline.
 
 ## 1. Style options
-Offer three named styles in words before building anything. For each: a palette with 5 hex codes, the shape language (rounded, chunky or angular), the camera (third person over the shoulder or raised), the lighting mood and one reference word. Record the winner in `docs/decisions.md` and write it up as `docs/art/style-guide.md`. Keep the other two as alternates.
+Offer three named styles in words before building anything. For each: a palette with 5 hex codes, the shape language (rounded, chunky or angular), the camera (third person over the shoulder or raised), the lighting mood and one reference word. Record the winner in `docs/decisions/` and write it up as `docs/art/style-guide.md`. Keep the other two as alternates.
 
 ## 2. Studio graybox (style neutral until a style is picked)
 One hero area: the place where the core loop happens, plus the first place the player travels to.
@@ -24,7 +24,7 @@ The thing players will see most (the main character, creature or prop). Follow a
 An HTML or SVG page at `assets/clean-a-cat/ui/hud.html` showing the two or three numbers the player needs, the main buttons and one toast. Phone portrait and landscape at minimum. Real copy, the style palette, 44 px touch targets. Screenshot to `docs/concepts/clean-a-cat/<date>-hud-<device>.png`.
 
 ## 5. Comparison page for the vote
-`docs/concepts/clean-a-cat/comparison.html`: the three style options side by side, each with its palette, the graybox under its lighting preset, the hero asset and the HUD recoloured. One sentence per option on what it would cost to maintain (textures against flat colours). The owner shares it; the vote result goes in `docs/decisions.md`.
+`docs/concepts/clean-a-cat/comparison.html`: the three style options side by side, each with its palette, the graybox under its lighting preset, the hero asset and the HUD recoloured. One sentence per option on what it would cost to maintain (textures against flat colours). The owner shares it; the vote result goes in `docs/decisions/`.
 
 ## 6. Rules
 - Original art only. Never placeholder characters or art lifted from another game in a render or mockup.

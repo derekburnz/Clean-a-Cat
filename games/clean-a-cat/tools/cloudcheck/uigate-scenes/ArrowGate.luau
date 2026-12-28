@@ -102,7 +102,26 @@ local function shown(goal, window, why)
 	local button = h.UI.sideButton(window)
 	assert(button and button.Visible, `no {window} button on the HUD`)
 	assert(GuideArrow.pointed() == button, `no arrow at {window}: {why}`)
+	if isOn("stuckAfterWash") then
+		-- (issue 4821) one arrow a step: the hand leaves the button to the arrow, and may have it with the arrow away
+		assert(Stuck.buttonFor(goal) == nil, `the arrow and the idle hand both at {window}: {why}`)
+		GuideArrow.clear()
+		assert(Stuck.buttonFor(goal) == button, `no idle hand at {window}: {why}`)
+		look()
+		assert(GuideArrow.pointed() == button, `the arrow did not come back at {window}: {why}`)
+		return
+	end
 	assert(Stuck.buttonFor(goal) == button, `no idle hand at {window}: {why}`)
+end
+
+-- A busy builder holds a row only with buildInstant off (issue 4733: a bought build stands at once). Dev has the switch
+-- on, so it is held off here and put back.
+local function timed(hold)
+	local storage = game:GetService("ReplicatedStorage")
+	storage:SetAttribute(
+		"LiveFlag_buildInstant",
+		not hold and storage:GetAttribute("UIGatePin_buildInstant") == true
+	)
 end
 
 return {
@@ -123,6 +142,7 @@ return {
 		{
 			"ArrowGateBusy",
 			function()
+				timed(true)
 				flags()
 				local hotel = GuideViewRules.target("hotel").row
 				local built = { SecondTub = true, SpaTier2 = true }
@@ -204,6 +224,7 @@ return {
 		},
 	},
 	close = function()
+		timed(false)
 		player:SetAttribute(GuideRules.AT_ATTRIBUTE, nil)
 		player:SetAttribute(PlayGiftRules.START_ATTRIBUTE, nil)
 		player:SetAttribute(PlayGiftRules.GOT_ATTRIBUTE, nil)

@@ -172,11 +172,11 @@ local function remotes()
 end
 
 local WASH_WIDTH = 844 -- the wash takes the gate a while and its answer is the same at every size: one phone
-local CAT_ID = 4708
+local catId = 4708
 
--- Washes Suds to his photo with the real controller, as the Studio runs do (its test step finishes each drag).
-local function wash()
-	local Scrub = h.UIShim.require(CLIENT .. "Controllers.ScrubController")
+-- Washes Suds to his photo with the real controller, as the Studio runs do (its test step finishes each drag), and
+-- calls at(moment) on the way: "dirty" in the tub, "styled" with the photo to take, "leaving", "done" once he is gone.
+local function wash(Scrub, at)
 	remotes()
 	h.flag("scrubPrototype", true)
 	h.UIShim.advance(0.2)
@@ -184,10 +184,10 @@ local function wash()
 		task.spawn(Scrub.Start)
 		h.UIShim.advance(0.2)
 	end
-	Spot.Init({ ScrubController = Scrub })
+	catId += 1
 	h.UIShim.fire(
 		Remotes.event("CatReady").OnClientEvent,
-		CAT_ID,
+		catId,
 		"Suds",
 		{ "smell" },
 		{},
@@ -198,10 +198,9 @@ local function wash()
 	)
 	h.UIShim.advance(0.2)
 	if Scrub.stage() ~= "dirty" then
-		error(`hireSpot: no cat to wash (stage {Scrub.stage()})`, 0)
+		error(`washCat: no cat to wash (stage {Scrub.stage()})`, 0)
 	end
-	look()
-	none("a dirty cat in the tub")
+	at("dirty")
 	for turn = 1, 40 do
 		if Scrub.stage() == "styled" then
 			break
@@ -210,16 +209,14 @@ local function wash()
 		h.UIShim.advance(0.5)
 	end
 	if Scrub.stage() ~= "styled" then
-		error(`hireSpot: the wash stopped at {Scrub.stage()}`, 0)
+		error(`washCat: the wash stopped at {Scrub.stage()}`, 0)
 	end
-	look()
-	none("the photo to take")
-	h.UIShim.fire(Remotes.event("PhotoPaid").OnClientEvent, CAT_ID, 25, 325, nil)
-	Spot.check()
+	at("styled")
+	h.UIShim.fire(Remotes.event("PhotoPaid").OnClientEvent, catId, 25, 325, nil)
 	if not Scrub.leaving() then
-		error("hireSpot: the washed cat is not on its way out", 0)
+		error("washCat: the washed cat is not on its way out", 0)
 	end
-	none("the washed cat on its way out")
+	at("leaving")
 	for _ = 1, 40 do
 		if not Scrub.leaving() then
 			break
@@ -227,11 +224,39 @@ local function wash()
 		h.UIShim.advance(0.25)
 	end
 	if Scrub.stage() ~= "done" or Scrub.leaving() then
-		error(`hireSpot: after the wash the tub says {Scrub.stage()}, not done`, 0)
+		error(`washCat: after the wash the tub says {Scrub.stage()}, not done`, 0)
 	end
 	h.UI.closeAll()
-	look()
-	lit("after a finished wash")
+	at("done")
+end
+
+-- h.washCat(controller, at): the wash above for a scene of `controller`, which gets the real ScrubController (also used
+-- by StuckAfterWash.luau). False with nothing washed at a size it does not run at.
+function h.washCat(controller, at)
+	h.flag("washView", false)
+	if workspace.CurrentCamera.ViewportSize.X ~= WASH_WIDTH or LiveFlags.isOn("washView") then
+		return false -- another size; or dev's switch state, whose wash camera the gate has no stand-in for
+	end
+	local Scrub = h.UIShim.require(CLIENT .. "Controllers.ScrubController")
+	controller.Init({ ScrubController = Scrub })
+	-- in a thread of its own, so a wait that never ends fails the scene and does not leave it unread
+	local ok, why = false, "washCat: the wash stopped part way, waiting for something"
+	local studio = h.UIShim.classMethods.IsStudio
+	local real = studio.fn
+	studio.fn = function()
+		return true -- the test step listens in Studio only
+	end
+	task.spawn(function()
+		ok, why = pcall(wash, Scrub, at)
+	end)
+	studio.fn = real
+	controller.Init({})
+	h.flag("scrubPrototype", false)
+	h.UIShim.advance(0.2)
+	if not ok then
+		error(why, 0)
+	end
+	return true
 end
 
 return {
@@ -324,32 +349,21 @@ return {
 		{
 			"HireSpotWashed",
 			function()
-				h.flag("washView", false)
-				if
-					workspace.CurrentCamera.ViewportSize.X ~= WASH_WIDTH
-					or LiveFlags.isOn("washView")
-				then
-					return -- another size; or dev's switch state, whose wash camera the gate has no stand-in for
-				end
 				open(HIRE)
 				lit("before")
-				-- in a thread of its own, so a wait that never ends fails the scene and does not leave it unread
-				local ok, why = false, "hireSpot: the wash stopped part way, waiting for something"
-				local studio = h.UIShim.classMethods.IsStudio
-				local real = studio.fn
-				studio.fn = function()
-					return true -- the test step listens in Studio only
-				end
-				task.spawn(function()
-					ok, why = pcall(wash)
+				h.washCat(Spot, function(moment)
+					if moment == "leaving" then
+						Spot.check()
+						none("the washed cat on its way out")
+						return
+					end
+					look()
+					if moment == "done" then
+						lit("after a finished wash")
+					else
+						none(`a cat in the tub ({moment})`)
+					end
 				end)
-				studio.fn = real
-				Spot.Init({})
-				h.flag("scrubPrototype", false)
-				h.UIShim.advance(0.2)
-				if not ok then
-					error(why, 0)
-				end
 			end,
 		},
 		{

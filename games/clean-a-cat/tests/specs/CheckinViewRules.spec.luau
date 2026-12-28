@@ -285,6 +285,58 @@ return function()
 		end)
 	end)
 
+	describe("dailyCards (issue 4749)", function()
+		local CheckinRules = require(game:GetService("ReplicatedStorage").Shared.CheckinRules)
+		local list = CheckinRules.RICH_REWARDS
+
+		it("ends both rows at the same edge, day 7 two cards and their gap wide", function()
+			local one, tall = CheckinViewRules.cardSize(1, 1208, 430, 10)
+			local last, same = CheckinViewRules.cardSize(7, 1208, 430, 10)
+			expect(one).to.equal(294)
+			expect(tall).to.equal(210)
+			expect(last).to.equal(598)
+			expect(same).to.equal(tall)
+			expect(2 * one + last + 2 * 10).to.equal(4 * one + 3 * 10)
+		end)
+
+		it("names a gift whole", function()
+			expect(CheckinViewRules.fullName(list[2], 1)).to.equal("Epic Dragon pet")
+			expect(CheckinViewRules.fullName(list[4], 1)).to.equal("2 Star crates") -- trueWords off
+			expect(CheckinViewRules.fullName({ coins = 150, scaled = true, text = "" }, 2)).to.equal(
+				"300 coins"
+			)
+		end)
+
+		it("rounds the time left up, and says nothing it does not know", function()
+			expect(CheckinViewRules.timeLeft(5 * 3600 + 12 * 60)).to.equal("5h 12m")
+			expect(CheckinViewRules.timeLeft(3599)).to.equal("1h 0m")
+			expect(CheckinViewRules.timeLeft(61)).to.equal("2m")
+			expect(CheckinViewRules.timeLeft(1)).to.equal("1m")
+			expect(CheckinViewRules.timeLeft(0)).to.equal("Soon")
+			expect(CheckinViewRules.timeLeft(nil)).to.equal(nil)
+			expect(CheckinViewRules.timeLeft(3 * 86400)).to.equal(nil)
+		end)
+
+		it("opens the next day exactly when the day count turns, in any time zone", function()
+			for _, tz in { -12, -5, 0, 9, 14 } do
+				local now = 1798423942
+				local today = (now + tz * 3600) // 86400
+				local at = CheckinRules.nextAt(today, tz)
+				expect(at > now and at - now <= 86400).to.equal(true)
+				expect((at - 1 + tz * 3600) // 86400).to.equal(today)
+				expect((at + tz * 3600) // 86400).to.equal(today + 1)
+			end
+		end)
+
+		it("says one thing at each card's foot", function()
+			local tiles = CheckinViewRules.tiles(3, 2)
+			expect(CheckinViewRules.foot(tiles[2], 4)).to.equal("claimed")
+			expect(CheckinViewRules.foot(tiles[3], 4)).to.equal("claim")
+			expect(CheckinViewRules.foot(tiles[4], 4)).to.equal("next")
+			expect(CheckinViewRules.foot(tiles[5], 4)).to.equal("later")
+		end)
+	end)
+
 	describe("CheckinViewRules.fillRows", function()
 		it("keeps one row while it needs no more height", function()
 			local rows, w, h = CheckinViewRules.fillRows(1208, 268, 10, 90, 5)

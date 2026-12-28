@@ -18,6 +18,10 @@
 -- Suds's "Show me", the recap's "Next cat" and the shop info card's "Close". Their cards are watched too, each with
 -- the switch inkReach as a second key, so their words change only while both switches are on.
 --
+-- inkSteady (issues 4783, 4685): the words are drawn again once for a change, however many properties of the button it
+-- wrote, and their outline is written only when the button gives it a new colour or thickness. Every redraw wrote the
+-- button's own over what UI/WarmTheme and UI/TextInk had made of it, and they put theirs back, again and again.
+--
 --   ButtonInk.watch(card)        applies the above to the window card and everything in it, now and as it changes
 --   ButtonInk.watch(card, also)  the same, but only while the switch `also` is on as well
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -40,6 +44,7 @@ ButtonInk.SOFT_TOP, ButtonInk.SOFT_BOTTOM = Color3.fromHex("FFF6EC"), Color3.fro
 -- O, a or 0 is a calm green framed in green, not a bright blot framed in ink. White on the dark green is 6.6 to 1.
 ButtonInk.GREEN_FLAG = "greenWords"
 ButtonInk.EVERY_FLAG = "inkEvery" -- (issue 3517) see ButtonInk.own
+ButtonInk.STEADY_FLAG = "inkSteady"
 ButtonInk.GREEN_TOP = Color3.fromHex("7BE85A") -- the shared green button's gradient top
 ButtonInk.GREEN_EDGE = Color3.fromHex("1F6B34")
 ButtonInk.GREEN_OUTLINE = 2 -- design px
@@ -68,6 +73,9 @@ local MIRROR = {
 	"TextTruncate",
 	"ZIndex",
 }
+
+-- The kinds of piece this module changes.
+local INKED = { TextButton = true, TextLabel = true, UIGradient = true }
 
 -- Every watched card, with the second switch it waits for (nil for a window card).
 local cards: { { card: Frame, also: string? } } = {}
@@ -179,6 +187,27 @@ function ButtonInk.edgeOf(button: Instance): (Color3, number)
 	return Kit.INK, ButtonInk.OUTLINE
 end
 
+-- The colour and thickness each outline was last given here.
+local given: { [UIStroke]: { colour: Color3, thickness: number } } = setmetatable(
+	{},
+	{ __mode = "k" }
+) :: any
+
+local function giveEdge(edge: UIStroke, button: TextButton)
+	local colour, thickness = ButtonInk.edgeOf(button)
+	local last = given[edge]
+	if
+		last ~= nil
+		and last.colour == colour
+		and last.thickness == thickness
+		and LiveFlags.isOn(ButtonInk.STEADY_FLAG)
+	then
+		return -- what it shows now is what WarmTheme and TextInk made of this very edge
+	end
+	given[edge] = { colour = colour, thickness = thickness }
+	edge.Color, edge.Thickness = colour, thickness
+end
+
 local function outline(button: TextButton, on: boolean)
 	local found = button:FindFirstChild(LABEL)
 	local label: TextLabel? = if found and found:IsA("TextLabel") then found :: TextLabel else nil
@@ -204,8 +233,7 @@ local function outline(button: TextButton, on: boolean)
 		local words: TextLabel = label :: TextLabel
 		local found = words:FindFirstChildOfClass("UIStroke")
 		if found then
-			local edge = found :: UIStroke
-			edge.Color, edge.Thickness = ButtonInk.edgeOf(button)
+			giveEdge(found :: UIStroke, button)
 		end
 		copy(button, words)
 		words.TextTransparency = ownTransparency(button)
@@ -300,6 +328,16 @@ end
 -- writes look like the window's, so the outlined words hid themselves and the buttons showed no words at all.
 local followed: { [Instance]: boolean } = setmetatable({}, { __mode = "k" }) :: any
 
+-- (inkSteady) The buttons whose words are drawn again when this step's writes are all in, each with its own redraw.
+local redraws: { [TextButton]: () -> () } = {}
+local function redrawAll()
+	local list = redraws
+	redraws = {}
+	for _, redraw in list do
+		redraw()
+	end
+end
+
 -- A window that redraws a button or a label: its new words or colour are its own, applied again while on.
 local function follow(piece: Instance, also: string?)
 	if followed[piece] then
@@ -308,16 +346,34 @@ local function follow(piece: Instance, also: string?)
 	followed[piece] = true
 	if piece:IsA("TextButton") then
 		local button = piece :: TextButton
-		local function again()
+		local function redraw()
 			-- (inkEvery) a button followed for the switch keeps its words also while it sits on a watched card
 			if inked(also) or (also == ButtonInk.EVERY_FLAG and onCard(button)) then
 				outline(button, true)
 			end
 		end
+		local function again()
+			if not LiveFlags.isOn(ButtonInk.STEADY_FLAG) then
+				redraw()
+				return
+			end
+			if next(redraws) == nil then
+				task.defer(redrawAll)
+			end
+			redraws[button] = redraw
+		end
 		for _, property in MIRROR do
 			button:GetPropertyChangedSignal(property):Connect(again)
 		end
-		button:GetPropertyChangedSignal("TextColor3"):Connect(again)
+		-- a button destroyed before its redraw is not drawn again: a write on it is never heard, so its count in
+		-- `pending` would keep it for the whole session (the quest book's tabs, leakcheck QuestsOpen)
+		button.Destroying:Connect(function()
+			redraws[button] = nil
+			pending[button] = nil
+		end)
+		-- at once, also with inkSteady: words turned dark get the button's own edge back, before the window that turned
+		-- them writes an edge of its own
+		button:GetPropertyChangedSignal("TextColor3"):Connect(redraw)
 		button:GetPropertyChangedSignal("TextTransparency"):Connect(function()
 			local mine: number? = pending[button]
 			if mine ~= nil then
@@ -395,6 +451,9 @@ function ButtonInk.watch(card: Frame, also: string?)
 		follow(piece, also)
 	end
 	card.DescendantAdded:Connect(function(piece: Instance)
+		if not INKED[piece.ClassName] then
+			return -- most of a window: one look, not one for each kind there is
+		end
 		follow(piece, also)
 		apply(piece, inked(also))
 	end)

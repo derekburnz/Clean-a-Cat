@@ -51,8 +51,8 @@ local function daily(ready, days)
 	for day = 1, 7 do
 		local card = row:FindFirstChild(`Day{day}`, true)
 		for _, name in { "What", "Does" } do
-			local line = card:FindFirstChild(name, true)
-			if line.TextBounds.X > card.AbsoluteSize.X - 2 then
+			local line = card:FindFirstChild(name, true) -- (dailyCards) "Does" only where there is room
+			if line and line.TextBounds.X > card.AbsoluteSize.X - 2 then
 				error(`DailyRich: day {day}'s "{line.Text}" runs past its card`, 0)
 			end
 		end

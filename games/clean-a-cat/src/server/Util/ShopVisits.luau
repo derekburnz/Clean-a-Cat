@@ -31,7 +31,8 @@ function ShopVisits.new<K>(
 		end
 		ShopTrackRules.hide(visit, os.clock())
 		local shown: { string } = {}
-		for _, tab in StoreTabRules.tabs(isOn) do
+		-- (passTabRests) between seasons the player had no CatPass tab to open, so "All tabs" does not wait for it
+		for _, tab in StoreTabRules.tabs(isOn, StoreTabRules.passShown(isOn, os.time())) do
 			table.insert(shown, tab.id)
 		end
 		send(
@@ -79,7 +80,7 @@ function ShopVisits.new<K>(
 			ShopTrackRules.hide(visit, os.clock())
 		elseif what == "done" then
 			finish(who)
-		else
+		elseif what == "tap" then
 			local item = Guard.oneOf(rawKey, ShopTrackRules.ITEMS)
 			local how = Guard.oneOf(rawHow, ShopTrackRules.HOWS)
 			local tap = if item and how then ShopTrackRules.tap(visit, item, how) else nil

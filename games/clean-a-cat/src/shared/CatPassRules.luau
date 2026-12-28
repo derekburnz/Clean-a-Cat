@@ -96,6 +96,20 @@ function CatPassRules.seasonAt(now: number): Season?
 	return nil
 end
 
+-- Seconds from `now` to the next moment a season starts or ends, or nil with none left: a screen drawn before it asks
+-- for one more look then, so an open game follows the season too (issue 4804).
+function CatPassRules.untilChange(now: number): number?
+	local soonest: number? = nil
+	for _, season in CatPassRules.SEASONS do
+		for _, at in { season.startsAt, season.endsAt } do
+			if at > now and (soonest == nil or at < soonest) then
+				soonest = at
+			end
+		end
+	end
+	return if soonest then soonest - now else nil
+end
+
 function CatPassRules.season(number: number): Season?
 	for _, season in CatPassRules.SEASONS do
 		if season.number == number then

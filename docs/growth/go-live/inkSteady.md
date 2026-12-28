@@ -1,0 +1,1 @@
+- `inkSteady` (issues 4783 and 4685): the outline of a button's words is written once for a change, so it no longer switches between two colours while a card opens. Needs nothing. Nothing looks different at rest. May go on with the live push that carries it, together with `lookSpread`.
