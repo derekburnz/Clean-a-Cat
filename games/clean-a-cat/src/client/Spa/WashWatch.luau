@@ -148,11 +148,12 @@ local function drop()
 		BeatCircles.close()
 	end
 	ToolOnCat.hide()
+	ToolOnCat.hold(nil)
 	WatchHand.set(nil, false)
 	WashView.takeBack()
 	old.folder:Destroy()
 	local fill, bar = scrub.meter()
-	UI.setWatchedWash(scrub.stage(), scrub.plan(), fill, bar)
+	UI.setWatchedWash(scrub.stage(), scrub.plan(), fill, bar, true)
 end
 
 local function shotOf(eye: Vector3, view: Vector3): CFrame
@@ -173,6 +174,12 @@ local function showTool(s: Scene, camera: Camera, aim: Vector2?)
 		if not dryer then
 			HandDryer.stop()
 		end
+	end
+	-- on the side the washer has it: from here a press near his middle can look like the other one
+	local side = if wash.left then -1 else 1
+	ToolOnCat.hold(side)
+	if s.drying then
+		HandDryer.hold(side)
 	end
 	if aim == nil or wash.tool == nil or (dryer and not s.drying) then
 		ToolOnCat.hide()
