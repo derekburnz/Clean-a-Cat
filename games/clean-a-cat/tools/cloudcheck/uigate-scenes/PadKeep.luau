@@ -61,6 +61,9 @@ return {
 						"PadKeepRedraw: the selection died with its button and the window took none back"
 					)
 				end
+				-- the Shop's one page (issue 4752) keeps a card whose content did not change, so the card that lost its
+				-- "i" here is taken away: the next scene to set the Shop's cards gets it whole (PadPopsInfo looks for it)
+				h.UI.setShop({})
 				h.UI.closeAll()
 				h.UIShim.advance(0.2)
 			end,
