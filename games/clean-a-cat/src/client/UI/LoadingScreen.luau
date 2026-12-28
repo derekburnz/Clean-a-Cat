@@ -881,7 +881,8 @@ local function run(parts: Parts, waitSave: boolean?, creep: boolean?)
 		if whole then
 			local first = waitSave == true
 				and LoadingScreenRules.doneNow(player:GetAttribute(StarterRules.VISITS_ATTRIBUTE))
-			local missing = LoadWholeRules.missing(JoinReady.look(first, saved ~= false), firstWaits)
+			local missing =
+				LoadWholeRules.missing(JoinReady.look(first, saved ~= false), firstWaits)
 			if first and missing == "game" and heldAt == nil then
 				heldAt = now
 			end

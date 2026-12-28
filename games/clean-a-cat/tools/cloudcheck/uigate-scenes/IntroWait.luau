@@ -68,7 +68,8 @@ local function play(seconds, seen)
 		local now = {
 			gone = not screenUp(),
 			landed = openPrompt() ~= nil,
-			back = seen.landed ~= nil and workspace.CurrentCamera.CameraType == Enum.CameraType.Custom,
+			back = seen.landed ~= nil
+				and workspace.CurrentCamera.CameraType == Enum.CameraType.Custom,
 			tip = TipLine.shown() ~= nil,
 		}
 		for name, is in now do
@@ -135,7 +136,10 @@ local function join(saveFirst)
 	rawset(Remotes, "event", function(name)
 		return {
 			FireServer = function(_, step)
-				table.insert(told, { name = if name == "ReportStep" then step else name, at = since() })
+				table.insert(
+					told,
+					{ name = if name == "ReportStep" then step else name, at = since() }
+				)
 			end,
 			OnClientEvent = {
 				Connect = function()
@@ -181,7 +185,10 @@ local function expect(ok, say, seen)
 	if not ok then
 		local list = {}
 		for _, name in { "gone", "landed", "back", "tip", "said" } do
-			table.insert(list, `{name} {if seen[name] then string.format("%.2f", seen[name]) else "never"}`)
+			table.insert(
+				list,
+				`{name} {if seen[name] then string.format("%.2f", seen[name]) else "never"}`
+			)
 		end
 		error(`introWait: {say} ({table.concat(list, ", ")})`, 0)
 	end
@@ -243,7 +250,11 @@ return {
 				join(false)
 				loadedNow = true
 				local seen = play(8, {})
-				expect(seen.gone and seen.gone <= 1.1, "a loaded game waits longer than before", seen)
+				expect(
+					seen.gone and seen.gone <= 1.1,
+					"a loaded game waits longer than before",
+					seen
+				)
 				boxFirst(seen)
 				expect(
 					seen.landed - truckAt <= QUICK.landed and seen.back - truckAt <= QUICK.back,
