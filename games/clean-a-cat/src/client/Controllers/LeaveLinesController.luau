@@ -181,6 +181,7 @@ function LeaveLinesController.Start()
 			CheckinRules.FLAG,
 			CheckinRules.PLUS_FLAG,
 			CheckinRules.BEST_FLAG,
+			CheckinRules.RICH_FLAG,
 			LeaveLineRules.SCREEN_FLAG,
 			PauseSummaryRules.FLAG,
 			LeaveSellRules.FLAG,

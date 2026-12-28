@@ -160,6 +160,10 @@ Icons.IMAGES = {
 	-- (starterPlain, issue 4190) Midas whole with nothing round him: the whole-pet portrait the Pets window already
 	-- draws (PortraitIds PetWhole_Midas, CleanACat_UI_Portrait_PetWhole_Midas), so no new upload
 	ShopStarterPetPlain = "rbxassetid://135116722117675",
+	-- (dailyRich, issue 4739) the Daily card's two pet days (CheckinViewRules.icon): the whole-pet portraits the Pets
+	-- window already draws (PortraitIds, the same names), so no new upload
+	PetWhole_Dragon = "rbxassetid://75767336271883",
+	PetWhole_King = "rbxassetid://71021851709328",
 	-- each build, tool and paid bow its own picture (issue 1122, Model-Agent's group uploads 2026-11-27 after the image
 	-- gate; BuildViewRules.buildIcon, toolIcon and bowIcon pick these names)
 	ShopBuildBrushTable = "rbxassetid://134838156181235",
@@ -539,6 +543,8 @@ local STAND_INS: { [string]: StandIn } = {
 		round = true,
 		bare = true,
 	},
+	PetWhole_Dragon = { glyph = "🐱", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
+	PetWhole_King = { glyph = "🐱", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	-- (looksPacks, issue 2361) until the pictures are uploaded: the packs and their six looks
 	ShopPackStylish = { glyph = "🕶️", fill = Color3.fromHex("FFB3C7"), round = true },
 	ShopPackRoyal = { glyph = "👑", fill = Color3.fromHex("F2C1D0"), round = true },
