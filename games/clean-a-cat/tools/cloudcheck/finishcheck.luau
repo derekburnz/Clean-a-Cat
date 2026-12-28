@@ -986,6 +986,30 @@ local function finale()
 	UIShim.advance(FRAME * 2)
 	ended("finale-respawn")
 
+	-- the camera's spots cannot be found (an error): the words still come, over the player's own view, and it is over once
+	begin(true)
+	before = screens()
+	local realShots = QuestFinale.shots
+	rawset(QuestFinale, "shots", function()
+		error("finishcheck: no shots", 0)
+	end)
+	local ran, why = pcall(runTo, 4)
+	rawset(QuestFinale, "shots", realShots)
+	for _, list in { UIShim.errors, UIShim.warnings } do -- the warning it is meant to give is no fault
+		for i = #list, 1, -1 do
+			if string.find(tostring(list[i]), "finishcheck: no shots", 1, true) then
+				table.remove(list, i)
+			end
+		end
+	end
+	check("finale-noshot:plays", ran and QuestFinale.isPlaying(), `an error in finding the camera's spots stops it: {why}`)
+	UIShim.advance(3.5)
+	local shown = layer(Card.NAME)
+	check("finale-noshot:words", shown ~= nil and shown.Words.Title.Visible, "the words do not come")
+	check("finale-noshot:view", camera.CameraType == Enum.CameraType.Custom, "the camera is taken with nowhere to go")
+	UIShim.advance(4)
+	ended("finale-noshot")
+
 	-- Reduced Motion: one still picture, the words at once
 	begin(true)
 	before = screens()

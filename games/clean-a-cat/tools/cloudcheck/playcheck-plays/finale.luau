@@ -43,13 +43,24 @@ function Play.run()
 		return back
 	end
 
-	-- the last quest done for real
-	saved(
-		951,
-		{ guide = { at = LAST, count = 0 }, stations = built(false), coins = 100000, crates = {} }
-	)
+	-- the last quest done for real, with two helpers at work the whole time
+	local function helper()
+		return { mode = "first", level = 1, hiredAt = os.time() - 86400 }
+	end
+	saved(951, {
+		guide = { at = LAST, count = 0 },
+		stations = built(false),
+		coins = 100000,
+		crates = {},
+		workers = { Jo = helper(), Sam = helper() },
+	})
 	local bot = join("Fay", 951)
 	task.wait(3)
+	local helpers = 0
+	for _ in bot:save().workers do
+		helpers += 1
+	end
+	expect("helpers at work", helpers, 2)
 	expect("nothing is due before the hotel", bot:attr(Finale.ATTRIBUTE), nil)
 	bot:up(Finale.REMOTE)
 	task.wait(1.5)
