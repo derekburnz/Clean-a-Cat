@@ -257,6 +257,24 @@ local function needs(stroke: UIStroke, words: Instance, size: number): (boolean,
 	return TextInkViewRules.plugs(stroke.Thickness, size)
 end
 
+-- (issue 4876) The outline that draws the letters, for a border on the same label (the 2x coins price: outlined words in
+-- a pill with a rim). The plugs are that outline's: the border's turn took them away and the next turn built them
+-- again, on every change.
+local function lettersBeside(stroke: UIStroke, words: Instance): UIStroke?
+	if stroke.ApplyStrokeMode == Enum.ApplyStrokeMode.Contextual then
+		return nil
+	end
+	for _, child in words:GetChildren() do
+		if
+			child:IsA("UIStroke")
+			and (child :: UIStroke).ApplyStrokeMode == Enum.ApplyStrokeMode.Contextual
+		then
+			return child :: UIStroke
+		end
+	end
+	return nil
+end
+
 -- A gradient on the words that moves (a shine sweeping them) moves on the face too.
 local function followTint(words: Instance)
 	local theirs = words:FindFirstChildOfClass("UIGradient")
@@ -272,7 +290,8 @@ local function followTint(words: Instance)
 	end)
 end
 
-function TextInkPlugs.update(stroke: UIStroke, words: Instance, size: number, off: boolean?)
+function TextInkPlugs.update(from: UIStroke, words: Instance, size: number, off: boolean?)
+	local stroke = lettersBeside(from, words) or from
 	local ok, edge, reach = needs(stroke, words, size)
 	if off then
 		ok = false

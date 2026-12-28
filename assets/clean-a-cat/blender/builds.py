@@ -99,6 +99,7 @@ import math
 from mathutils import Matrix, Vector
 
 import common
+import palette
 import plot
 from common import RB, Builder
 import stations as st
@@ -426,31 +427,39 @@ def build_fish_tank(mat):
 def build_chandelier(mat):
     """Hung from its pivot on the ceiling (z=0) down to about z=-3.3: a plate, a chain, a gold ring of six candles
     with warm flames (`_Glow`) and twelve crystal drops, a finial under it."""
+    # lit in the game, not Metal, which reads olive brown under the ceiling (#4859)
+    gold, shade = palette.GOLD_PLAIN, palette.GOLD_PLAIN_DEEP
     b, d, g = Builder(), Builder(), Builder()
-    b.cyl_base((0, 0, -0.14), 0.5, 0.16, "gold_mid", segments=10, bevel=False)                   # the ceiling plate
-    d.box_base((0, 0, -1.3), (0.07, 0.07, 1.18), "gold_dark", bevel=False)                       # the chain
-    d.cyl_base((0, 0, -2.65), 0.14, 1.37, "gold_light", segments=8, bevel=False)                 # the stem
-    d.sphere((0, 0, -2.7), 0.24, "gold_light", segments=8, rings=5)                               # the finial
+    b.cyl_base((0, 0, -0.14), 0.5, 0.16, gold, segments=10, bevel=False)                   # the ceiling plate
+    d.box_base((0, 0, -1.3), (0.07, 0.07, 1.18), gold, bevel=False)                       # the chain
+    d.cyl_base((0, 0, -2.65), 0.14, 1.37, shade, segments=8, bevel=False)                 # the stem
+    d.sphere((0, 0, -2.7), 0.24, shade, segments=8, rings=5)                               # the finial
     R, zr = 1.2, -2.35
     n = 12
     for i in range(n):                                                                            # the ring
         a = 2 * math.pi * (i + 0.5) / n
         d.box((R * math.cos(a), R * math.sin(a), zr), (0.12, 2 * math.pi * R / n + 0.04, 0.12),
-              "gold_mid", bevel=False, rot=Matrix.Rotation(a, 3, "Z"))
+              gold, bevel=False, rot=Matrix.Rotation(a, 3, "Z"))
     for i in range(6):                                                                            # arms and candles
         a = 2 * math.pi * i / 6
         cx, cy = R * math.cos(a), R * math.sin(a)
-        d.box((cx / 2, cy / 2, zr - 0.02), (R, 0.08, 0.08), "gold_mid", bevel=False, rot=Matrix.Rotation(a, 3, "Z"))
-        d.cyl_base((cx, cy, zr + 0.05), 0.12, 0.08, "gold_light", segments=8, bevel=False)          # the cup
+        d.box((cx / 2, cy / 2, zr - 0.02), (R, 0.08, 0.08), gold, bevel=False, rot=Matrix.Rotation(a, 3, "Z"))
+        d.cyl_base((cx, cy, zr + 0.05), 0.12, 0.08, shade, segments=8, bevel=False)          # the cup
         d.cyl_base((cx, cy, zr + 0.12), 0.07, 0.38, "offwhite", segments=6, bevel=False)            # the candle
         g.sphere((cx, cy, zr + 0.57), 0.08, "lamp_warm", segments=6, rings=4, scale=(1, 1, 1.5))    # the flame
     for i in range(n):                                                                            # crystal drops
         a = 2 * math.pi * (i + 0.5) / n
         dx, dy = R * math.cos(a), R * math.sin(a)
-        d.box((dx, dy, zr - 0.17), (0.03, 0.03, 0.26), "gold_light", bevel=False)
+        d.box((dx, dy, zr - 0.17), (0.03, 0.03, 0.26), shade, bevel=False)
         d.sphere((dx, dy, zr - 0.38), 0.09, "pearl", segments=4, rings=3, scale=(1, 1, 1.8))
     return [_tris(b.finalize(CHANDELIER, mat)), _tris(d.finalize(CHANDELIER + "_Decor", mat)),
             _tris(g.finalize(CHANDELIER + "_Glow", mat))]
+
+
+def chandelier_rbx_extras():
+    import rbx_export  # here, not at the top: rbx_export needs bpy, and this file's numbers are read without it
+    rbx_export.SWATCH_LOOKS[CHANDELIER] = palette.LIT_GOLD_ROOM
+    return {}
 
 
 def build_rug(mat):
@@ -879,7 +888,7 @@ for _t in (0, 1, 2, 3):
 ASSETS.update({PLANT: (build_potted_plant, 800), PAPER: (build_wallpaper, 6000),
                PAPER_INSIDE: (build_wallpaper_inside, 9000), TANK: (build_fish_tank, 2500),
                CHANDELIER: (build_chandelier, 2500), RUG: (build_rug, 800)})
-EXTRAS = {}
+EXTRAS = {CHANDELIER: chandelier_rbx_extras}
 for _t in (1, 2, 3, 4):
     ASSETS[RINSER % _t] = (lambda mat, t=_t: build_rinser(t, mat), 1500)
     EXTRAS[RINSER % _t] = rinser_rbx_extras(_t)
