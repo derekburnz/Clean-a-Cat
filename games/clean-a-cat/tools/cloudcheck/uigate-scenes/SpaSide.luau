@@ -241,6 +241,16 @@ local function chooseTab(name: string)
 	task.wait()
 end
 
+-- The timed build these scenes check shows only with buildInstant off (issue 4733: a bought build stands at once). Dev
+-- has the switch on, so it is held off here and put back.
+local function timed(hold)
+	local storage = game:GetService("ReplicatedStorage")
+	storage:SetAttribute(
+		"LiveFlag_buildInstant",
+		not hold and storage:GetAttribute("UIGatePin_buildInstant") == true
+	)
+end
+
 return {
 	scenes = {
 		{
@@ -342,6 +352,7 @@ return {
 			-- the level itself being built: the hammer and "Building", no second bar (buildOne)
 			"SpaSideBuilding",
 			function()
+				timed(true)
 				local built = table.clone(LEVEL2)
 				for _, id in { "ThirdTub", "Counter2", "WaitSeats2", "BrushTable" } do
 					built[id] = true
@@ -423,6 +434,7 @@ return {
 		},
 	},
 	close = function()
+		timed(false)
 		h.UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.BuildWindow").choose("Build")
 	end,
 }

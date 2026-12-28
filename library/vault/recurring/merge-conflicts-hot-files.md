@@ -13,7 +13,7 @@ match: ["conflict", "dirty with main", "out of date with main"]
 
 **Seen:** PRs 1783, 2091, 2442, 2556; about 19 change requests. Nightly: PRs 2281, 3020 (2026-12-13). Nightly: PRs 3114 (2026-12-15). Nightly: PRs 3395 (2026-12-17). Nightly: PRs 3740, 3782, 3786, 3796, 3983 (2026-12-24). Nightly: PRs 4278, 4330 (2026-12-24). Nightly: PRs 4609, 4637 (2026-12-27).
 
-**Check:** Before review: `git fetch origin main && git merge origin/main`, then `git merge-tree --write-tree origin/main HEAD` is clean. Before touching a hot file, list open PRs that touch it (`gh api "repos/derekburnz/Clean-a-Cat/pulls?state=open&per_page=100"` then `pulls/<n>/files`). Append-only lists are one file per entry (issue 2246).
+**Check:** Before review: `git fetch origin main && git merge origin/main`, then `git merge-tree --write-tree origin/main HEAD` is clean. Before touching a hot file, list open PRs that touch it (`gh api "repos/derekburnz/Clean-a-Cat/pulls?state=open&per_page=100"` then `pulls/<n>/files`). Append-only lists are one file per entry (issue 2246), decisions too (issue 4808, scripted: `tools/vault-checks.sh`).
 
 **Who checks:** Author; Review-QA.
 
