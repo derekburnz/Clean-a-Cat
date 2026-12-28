@@ -65,9 +65,10 @@ export type Wash = {
 	down: boolean, -- and whether it is pressed
 	beat: Vector3?, -- the perfume's next circle on him (Spa/PerfumeBeat), nil while none waits
 	beatIn: number, -- and the seconds to its moment, below 0 after it
+	left: boolean, -- the dryer or the perfume is held on the screen's left of the cat, not its right (ToolSideRules)
 }
 
-local FIELDS = 19
+local FIELDS = 20
 
 function WashWatchRules.pack(wash: Wash): { any }
 	return {
@@ -90,6 +91,7 @@ function WashWatchRules.pack(wash: Wash): { any }
 		wash.beat or false,
 		math.floor(wash.beatIn * 1000 + 0.5) / 1000,
 		wash.scale,
+		wash.left,
 	}
 end
 
@@ -154,6 +156,7 @@ function WashWatchRules.read(raw: unknown, tub: Vector3?): Wash?
 	local beat = if list[17] == false then nil else point(list[17], tub)
 	local beatIn = Guard.number(list[18], -10, 10)
 	local scale = Guard.number(list[19], 0.2, 5)
+	local left = Guard.bool(list[20])
 	if
 		id == nil
 		or cat == nil
@@ -171,6 +174,7 @@ function WashWatchRules.read(raw: unknown, tub: Vector3?): Wash?
 		or down == nil
 		or beatIn == nil
 		or scale == nil
+		or left == nil
 		or (beat == nil and list[17] ~= false)
 	then
 		return nil
@@ -224,6 +228,7 @@ function WashWatchRules.read(raw: unknown, tub: Vector3?): Wash?
 		beat = beat,
 		beatIn = beatIn,
 		scale = scale,
+		left = left,
 	}
 end
 

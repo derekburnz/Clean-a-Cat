@@ -11,6 +11,7 @@
 -- group in that same order (slots). Pure, so tests/specs/CrateShelfRules.spec.luau covers it; client only, nothing saved.
 local CheckinRules = require(script.Parent:WaitForChild("CheckinRules"))
 local ChristmasRules = require(script.Parent:WaitForChild("ChristmasRules"))
+local CosmeticCrateRules = require(script.Parent:WaitForChild("CosmeticCrateRules"))
 local CrateRules = require(script.Parent:WaitForChild("CrateRules"))
 local LiveFlags = require(script.Parent:WaitForChild("LiveFlags"))
 local TrueWordsRules = require(script.Parent:WaitForChild("TrueWordsRules"))
@@ -100,6 +101,10 @@ export type Card = {
 	-- open ones), the chance line's words in place of "Epic+", and no odds button (the chances are on the card)
 	decor: { { id: string, icon: string, open: boolean } }?,
 	rareLine: string?,
+	-- (cosmeticCrates, issue 4743) the Cosmetic Crate's card: its looks in place of pets, the ones owned ticked, and every
+	-- chance on the card itself, a line for each rarity, so it has no odds button either
+	looks: { CosmeticCrateRules.Tile }?,
+	chances: { CosmeticCrateRules.Line }?,
 }
 
 export type Inputs = {
@@ -112,13 +117,23 @@ export type Inputs = {
 	keep: { string }?, -- (crateHeldFirst) kinds that keep their card with none held: on show in the open window
 	snowEvent: boolean?, -- (snowCrate) the switch on and a winter event running: the Snow Crate shows with none held
 	isOn: ((flag: string) -> boolean)?, -- for the picture (cratePics); LiveFlags when nil
+	mixed: boolean?, -- cosmeticCrates (tests; its switch when nil): Snow pets come from the Bubble Crate too
 }
 
 -- What crate `kind`'s pets do: "speed" or "luck" when its pets have that power (CrateRules.POWERS), "bells" for the
--- Snow pets (snowCrate), else "tips".
-function CrateShelfRules.does(kind: string, types: boolean?, kinds: boolean?): string
+-- Snow pets (snowCrate), else "tips". `noBells` (cosmeticCrates): the Snow pets inside bring tips, as in the Bubble Crate
+-- and with no winter event.
+function CrateShelfRules.does(
+	kind: string,
+	types: boolean?,
+	kinds: boolean?,
+	noBells: boolean?
+): string
 	for _, entry in CrateRules.odds(kind, types, kinds) do
 		if CrateRules.isBellsPet(entry.pet) then
+			if noBells then
+				return "tips"
+			end
 			return "bells"
 		end
 		local power = CrateRules.POWERS[entry.pet]
@@ -240,7 +255,9 @@ function CrateShelfRules.cards(inputs: Inputs): { Card }
 				{ pet = entry.pet, rarity = entry.rarity, owned = inputs.owned[entry.pet] == true }
 			)
 		end
-		local does = CrateShelfRules.does(kind, types, kinds)
+		local mixed = if inputs.mixed == nil then CosmeticCrateRules.on() else inputs.mixed
+		local noBells = mixed and not (kind == CrateRules.SNOW_KIND and inputs.snowEvent == true)
+		local does = CrateShelfRules.does(kind, types, kinds, noBells)
 		local colours = CrateShelfRules.COLOURS[kind]
 		local from = CrateShelfRules.FROM[kind]
 		local luck: string? = nil
@@ -269,6 +286,47 @@ function CrateShelfRules.cards(inputs: Inputs): { Card }
 			gold = CrateRules.isGold(kind),
 		})
 	end
+	return out
+end
+
+-- (cosmeticCrates, issue 4743) The Cosmetic Crate's card, always shown: `owned` its looks owned, `luckLeft` the crates
+-- to its sure Legendary (nil once both are owned).
+function CrateShelfRules.cosmeticCard(held: number, owned: { string }, luckLeft: number?): Card
+	return {
+		kind = CosmeticCrateRules.KIND,
+		name = CosmeticCrateRules.NAME,
+		icon = CosmeticCrateRules.ICON,
+		count = held,
+		top = CosmeticCrateRules.COLOURS.top,
+		bottom = CosmeticCrateRules.COLOURS.bottom,
+		does = "looks",
+		doesIcon = CosmeticCrateRules.ICON,
+		doesText = "New looks",
+		fromIcon = "Gift",
+		fromText = "Quests and gifts",
+		pets = {},
+		rare = "",
+		luck = CosmeticCrateRules.luckText(luckLeft),
+		canOpen = held > 0,
+		canBuy = false,
+		gold = false,
+		looks = CosmeticCrateRules.tiles(owned),
+		chances = CosmeticCrateRules.lines(owned),
+	}
+end
+
+-- `cards` with `card` right after the Royal Crate's place.
+function CrateShelfRules.afterRoyal(cards: { Card }, card: Card): { Card }
+	local royal = table.find(CrateShelfRules.ORDER, CrateRules.ROYAL_KIND) or 0
+	local at = 1
+	for index, other in cards do
+		local place = table.find(CrateShelfRules.ORDER, other.kind)
+		if place and place <= royal then
+			at = index + 1
+		end
+	end
+	local out = table.clone(cards)
+	table.insert(out, at, card)
 	return out
 end
 
@@ -323,6 +381,12 @@ function CrateShelfRules.cardsKey(cards: { Card }): string
 			for _, piece in decor do
 				add("piece", piece.id, piece.icon, piece.open)
 			end
+		end
+		for _, look in card.looks or ({} :: { CosmeticCrateRules.Tile }) do
+			add("look", look.id, look.icon, look.rarity, look.owned)
+		end
+		for _, line in card.chances or ({} :: { CosmeticCrateRules.Line }) do
+			add("chance", line.rarity, line.text)
 		end
 	end
 	return table.concat(parts, "|")

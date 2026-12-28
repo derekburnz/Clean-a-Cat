@@ -4,7 +4,7 @@
 -- player's gate sign. Nothing is sent by the client: there is no remote, and the list comes only from the save.
 --   * the Spa Sign upgrade tier from the save's finished stations;
 --   * the Winter Bells looks the save owns (bellsItems), while they count as owned (christmasEvent on, or
---     collectionBonus on, as PassWearService's view).
+--     collectionBonus or cosmeticCrates on, as PassWearService's view).
 -- Sent again on load, whenever the plot is drawn again (a build finished: StationService.onDrawn), when the
 -- collection count changes (a look bought or given), on the switches, and every SWEEP seconds as a backstop.
 -- Behind the LiveFlags switch signDecor: off clears the attribute, so every sign is plain.
@@ -18,6 +18,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CatPassRules = require(Shared:WaitForChild("CatPassRules"))
 local ChristmasRules = require(Shared:WaitForChild("ChristmasRules"))
 local CollectionRules = require(Shared:WaitForChild("CollectionRules"))
+local CosmeticCrateRules = require(Shared:WaitForChild("CosmeticCrateRules"))
 local Guard = require(Shared:WaitForChild("Guard"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local SignDecorRules = require(Shared:WaitForChild("SignDecorRules"))
@@ -43,7 +44,11 @@ local function ownedOf(player: Player): { string }?
 	end
 	local data = save :: any
 	local looks: { string } = {}
-	if LiveFlags.isOn(ChristmasRules.FLAG) or LiveFlags.isOn(CollectionRules.FLAG) then
+	if
+		LiveFlags.isOn(ChristmasRules.FLAG)
+		or LiveFlags.isOn(CollectionRules.FLAG)
+		or CosmeticCrateRules.on()
+	then
 		looks = ChristmasRules.cleanOwned(data.bellsItems)
 	end
 	return SignDecorRules.decor(data.stations, looks)
@@ -127,7 +132,13 @@ function SignDecorService.Start()
 		end
 	end)
 	for _, flag in
-		{ SignDecorRules.FLAG, ChristmasRules.FLAG, CollectionRules.FLAG, CatPassRules.FLAG }
+		{
+			SignDecorRules.FLAG,
+			ChristmasRules.FLAG,
+			CollectionRules.FLAG,
+			CosmeticCrateRules.FLAG,
+			CatPassRules.FLAG,
+		}
 	do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
 			:Connect(refreshAll)

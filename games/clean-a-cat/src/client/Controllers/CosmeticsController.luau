@@ -14,6 +14,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CollectionRules = require(Shared:WaitForChild("CollectionRules"))
+local CosmeticCrateRules = require(Shared:WaitForChild("CosmeticCrateRules"))
 local CosmeticsViewRules = require(Shared:WaitForChild("CosmeticsViewRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local PassWearRules = require(Shared:WaitForChild("PassWearRules"))
@@ -66,12 +67,14 @@ local function refresh()
 	local collection = LiveFlags.isOn(CollectionRules.FLAG)
 	local shards = shardPrices()
 	local patterns = LiveFlags.isOn(PatternLookRules.FLAG)
+	local crate = CosmeticCrateRules.on()
 	local coins = coinsNow()
 	within = PatternLookRules.within(coins)
 	local tiles: { [string]: { CosmeticsViewRules.Tile } } = {}
 	-- (petAccessories) the Accessories tab while that switch is on
 	for _, tab in CosmeticsViewRules.tabsNow(LiveFlags.isOn(PassWearRules.ACCESSORY_FLAG)) do
-		tiles[tab.kind] = CosmeticsViewRules.tabTiles(tab, wear, collection, shards, patterns)
+		tiles[tab.kind] =
+			CosmeticsViewRules.tabTiles(tab, wear, collection, shards, patterns, nil, crate)
 		if LiveFlags.isOn(ShortLookRules.EVERY_FLAG) then
 			CosmeticsViewRules.markShort(tiles[tab.kind], coins)
 		end
@@ -162,6 +165,7 @@ function CosmeticsController.Start()
 			CosmeticsViewRules.GACHA_FLAG,
 			SignDecorRules.FLAG,
 			PatternLookRules.FLAG,
+			CosmeticCrateRules.FLAG,
 			PassWearRules.ACCESSORY_FLAG, -- (petAccessories) the Accessories tab
 			ShortLookRules.EVERY_FLAG,
 		}

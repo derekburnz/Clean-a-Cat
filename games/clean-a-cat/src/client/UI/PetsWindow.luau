@@ -32,6 +32,7 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local BodyTextRules = require(Shared:WaitForChild("BodyTextRules"))
+local CosmeticCrateRules = require(Shared:WaitForChild("CosmeticCrateRules"))
 local CrateBesideRules = require(Shared:WaitForChild("CrateBesideRules"))
 local CrateRules = require(Shared:WaitForChild("CrateRules"))
 local CrateViewRules = require(Shared:WaitForChild("CrateViewRules"))
@@ -1795,6 +1796,9 @@ function PetsWindow.redraw()
 	-- (cratePics, issue 1937) the held crate type's own picture
 	local crateIcon = if crateKind == DecorCrateRules.KIND
 		then DecorCrateRules.ICON -- (decorRow) only Decor Crates held
+		elseif
+			crateKind == CosmeticCrateRules.KIND
+		then CosmeticCrateRules.ICON -- (cosmeticCrates) the same
 		else CrateRules.icon(crateKind)
 	if p.cratePic:GetAttribute("Shows") ~= crateIcon then
 		p.cratePic:SetAttribute("Shows", crateIcon)
@@ -1804,8 +1808,9 @@ function PetsWindow.redraw()
 	p.crates.Size = UDim2.new(1, -2 * CRATES_INSET, 0, cratesH)
 	p.cratesLine.TextSize = s.say
 	p.cratesLine.Text = CrateViewRules.cratesLine(crateCount)
-	-- (decorRow) a Decor Crate holds no pet, so the empty list does not say it does
+	-- (decorRow) a Decor or Cosmetic Crate holds no pet, so the empty list does not say it does
 	p.empty.Text = if crateKind == DecorCrateRules.KIND
+			or crateKind == CosmeticCrateRules.KIND
 		then "No pets yet"
 		else "No pets yet. Each crate holds one."
 	p.cratesButton.TextSize = s.say

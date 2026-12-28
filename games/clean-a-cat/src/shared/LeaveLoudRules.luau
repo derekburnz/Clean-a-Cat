@@ -71,7 +71,7 @@ function LeaveLoudRules.gift(
 ): (string, number)
 	local coins = CheckinRules.coinsFor(reward, week)
 	local name: string
-	if reward.crate then
+	if reward.crate or CheckinRules.onlyCosmetic(reward) then
 		name = CheckinRules.nameOf(reward, isOn)
 	elseif reward.supplies and not reward.credit then
 		local uses = 0

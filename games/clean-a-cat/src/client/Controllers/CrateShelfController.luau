@@ -17,6 +17,9 @@
 -- (crateOpenAll, issue 4589) Open all shows with two or more crates held and a pet owned (OpenAllRules.shows). Its tap
 -- sends OpenAllCrates(); the answer, AllCratesOpened, shows one summary in the window and no roll. From the tap to the
 -- answer the cards stay as they were and no other crate opens.
+-- (cosmeticCrates, issue 4743) The Cosmetic Crate's card, right after Royal and always shown: how many are held, its looks
+-- with this player's own chances and its luck, from the server's attributes (CosmeticCrateRules). Its Open sends
+-- OpenCosmeticCrate(); the answer plays the crates' roll and one prize pop up, as the Decor Crate's does.
 -- (crateHeldFirst, issue 4698) The crates held come first (CrateShelfRules.slots). The order is set while the window is
 -- shut; while it is open every card keeps its slot, also one that runs out.
 local Players = game:GetService("Players")
@@ -25,6 +28,7 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ChristmasRules = require(Shared:WaitForChild("ChristmasRules"))
+local CosmeticCrateRules = require(Shared:WaitForChild("CosmeticCrateRules"))
 local CrateRules = require(Shared:WaitForChild("CrateRules"))
 local CrateShelfRules = require(Shared:WaitForChild("CrateShelfRules"))
 local CrateViewRules = require(Shared:WaitForChild("CrateViewRules"))
@@ -36,6 +40,7 @@ local Remotes = require(Shared:WaitForChild("Remotes"))
 local TownStallRules = require(Shared:WaitForChild("TownStallRules"))
 
 local CrateShelf = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("CrateShelf"))
+local Kit = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("Kit"))
 local PetRoll = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("PetRoll"))
 local UI = require(script.Parent.Parent:WaitForChild("UI"))
 
@@ -47,6 +52,10 @@ local ask: ((kind: string) -> ())? = nil -- CrateController.ask, for a card's Op
 local decorAt: number? = nil -- (crateOneTap) os.clock() of the last tap that opened a Decor Crate
 local decorWaits = false -- (decorRoll) a Decor Crate was tapped and its roll has not ended
 local decorPool: unknown = nil -- (decorRoll) the pieces to get as they were at that tap
+local lookAt: number? = nil -- (cosmeticCrates) os.clock() of the last tap that opened a Cosmetic Crate
+local lookWaits = false -- a Cosmetic Crate was tapped and its roll has not ended
+local lookOwned: unknown = nil -- its card's looks and luck as they were at that tap
+local lookLuck: unknown = nil
 local allAt: number? = nil -- (crateOpenAll) os.clock() of an Open all with no summary yet
 local slots: { string } = {} -- (crateHeldFirst) the kinds of the cards last set, left to right
 local showCrate: ((kind: string) -> boolean)? = nil -- CrateWindowController.show, for a card's odds
@@ -123,6 +132,30 @@ local function decorCard(): CrateShelfRules.Card?
 	}
 end
 
+local function cosmeticCount(): number
+	return CosmeticCrateRules.clean(Players.LocalPlayer:GetAttribute(CosmeticCrateRules.ATTRIBUTE))
+end
+
+-- (cosmeticCrates) The Cosmetic Crate's card, or nil with the switch off. It keeps its looks and luck as they were until
+-- the roll lands, so it never gives the prize away.
+local function cosmeticCard(): CrateShelfRules.Card?
+	if not CosmeticCrateRules.on() then
+		return nil
+	end
+	local player = Players.LocalPlayer
+	local has = if lookWaits
+		then lookOwned
+		else player:GetAttribute(CosmeticCrateRules.OWNED_ATTRIBUTE)
+	local left = if lookWaits
+		then lookLuck
+		else player:GetAttribute(CosmeticCrateRules.LUCK_ATTRIBUTE)
+	return CrateShelfRules.cosmeticCard(
+		cosmeticCount(),
+		CosmeticCrateRules.readOwned(has),
+		if type(left) == "number" then left else nil
+	)
+end
+
 local function cards(): { CrateShelfRules.Card }
 	local counts: { [string]: number } = {}
 	local luck: { [string]: number } = {}
@@ -145,6 +178,10 @@ local function cards(): { CrateShelfRules.Card }
 		keep = was,
 		snowEvent = snowEvent,
 	})
+	local looks = cosmeticCard()
+	if looks then
+		out = CrateShelfRules.afterRoyal(out, looks)
+	end
 	local decor = decorCard()
 	if decor then
 		table.insert(out, decor)
@@ -159,9 +196,12 @@ local function cards(): { CrateShelfRules.Card }
 	return out
 end
 
--- (crateOpenAll) Every crate held: pet crates, and Decor Crates with their switch on.
+-- (crateOpenAll) Every crate held: pet crates, and Decor and Cosmetic Crates with their switches on.
 local function heldAll(): number
 	local total = if LiveFlags.isOn(DecorCrateRules.FLAG) then decorCount() else 0
+	if CosmeticCrateRules.on() then
+		total += cosmeticCount()
+	end
 	for _, kind in CrateRules.KINDS do
 		total += count(kind)
 	end
@@ -286,6 +326,69 @@ function CrateShelfController.decorOpened(prize: unknown, rawPool: unknown)
 	end, `Opening {DecorCrateRules.NAME}`, faces)
 end
 
+-- (cosmeticCrates) The wait of a tapped Cosmetic Crate is over: its card shows its looks as they are now.
+local function looksDone()
+	lookAt = nil
+	lookWaits = false
+	lookOwned, lookLuck = nil, nil
+	refresh()
+end
+
+-- (cosmeticCrates) A tap on the Cosmetic Crate's Open: nothing while a roll plays or another open still waits.
+local function askCosmetic()
+	local CrateTapRules = require(Shared:WaitForChild("CrateTapRules"))
+	local now = os.clock()
+	if
+		not CrateShelfController.on()
+		or cosmeticCount() <= 0
+		or decorWaits
+		or not CrateTapRules.may(lookAt, now, PetRoll.isPlaying())
+	then
+		return
+	end
+	local player = Players.LocalPlayer
+	lookAt = now
+	lookWaits = true
+	lookOwned = player:GetAttribute(CosmeticCrateRules.OWNED_ATTRIBUTE)
+	lookLuck = player:GetAttribute(CosmeticCrateRules.LUCK_ATTRIBUTE)
+	Remotes.event(CosmeticCrateRules.REMOTE):FireServer()
+	task.delay(CrateTapRules.WAIT, function()
+		if lookAt == now then
+			looksDone() -- no answer came
+		end
+	end)
+end
+
+-- (cosmeticCrates) The server gave `prize` to a player who owned `rawOwned`: the roll lands on it, then it pops up once.
+function CrateShelfController.cosmeticOpened(prize: unknown, rawOwned: unknown)
+	if type(prize) ~= "string" or not CosmeticCrateRules.isPrize(prize) then
+		return
+	end
+	lookAt = nil -- answered: the tap's own time limit no longer counts
+	while PetRoll.isPlaying() do
+		task.wait(0.1) -- a crate opened just before: one roll at a time
+	end
+	local had = CosmeticCrateRules.readOwned(rawOwned)
+	local strip = CosmeticCrateRules.strip(had, prize, function(): number
+		return math.random()
+	end)
+	local faces: { [string]: PetRoll.Face } = {}
+	for _, id in strip do
+		local face = CosmeticCrateRules.face(id)
+		faces[id] = {
+			name = face.name,
+			icon = face.icon,
+			colour = Kit.RARITY[CosmeticCrateRules.rarityOf(id)]
+				or CosmeticCrateRules.COLOURS.bottom,
+			tier = CosmeticCrateRules.tier(id),
+		}
+	end
+	PetRoll.play(strip, true, function()
+		looksDone()
+		UI.toast(CosmeticCrateRules.prizeText(prize), "info", faces[prize].icon)
+	end, `Opening {CosmeticCrateRules.NAME}`, faces)
+end
+
 -- (crateOpenAll) A tap on Open all: nothing while a roll plays or another open waits for its answer.
 function CrateShelfController.askAll()
 	if
@@ -293,6 +396,7 @@ function CrateShelfController.askAll()
 		or not CrateShelfController.on()
 		or allAt ~= nil
 		or decorWaits
+		or lookWaits
 		or PetRoll.isPlaying()
 		or heldAll() < OpenAllRules.LEAST
 	then
@@ -335,9 +439,18 @@ function CrateShelfController.Start()
 	Remotes.event(OpenAllRules.OPENED).OnClientEvent:Connect(CrateShelfController.allOpened)
 	UI.onShelfOpenAll(CrateShelfController.askAll)
 	Remotes.event(DecorCrateRules.OPENED).OnClientEvent:Connect(CrateShelfController.decorOpened)
+	Remotes.event(CosmeticCrateRules.OPENED).OnClientEvent
+		:Connect(CrateShelfController.cosmeticOpened)
 	UI.onShelfOpen(function(kind: string)
 		if allAt ~= nil then
 			return -- (crateOpenAll) every crate is being opened
+		end
+		if lookWaits then
+			return -- (cosmeticCrates) a Cosmetic Crate's roll is about to play
+		end
+		if kind == CosmeticCrateRules.KIND then
+			askCosmetic()
+			return
 		end
 		if kind == DecorCrateRules.KIND then
 			local CrateTapRules = require(Shared:WaitForChild("CrateTapRules"))
@@ -386,8 +499,18 @@ function CrateShelfController.Start()
 	player:GetAttributeChangedSignal(CrateRules.SHOP_ATTRIBUTE):Connect(refresh)
 	player:GetAttributeChangedSignal(DecorCrateRules.ATTRIBUTE):Connect(refresh)
 	player:GetAttributeChangedSignal(DecorCrateRules.POOL_ATTRIBUTE):Connect(refresh)
+	for _, attribute in
+		{
+			CosmeticCrateRules.ATTRIBUTE,
+			CosmeticCrateRules.OWNED_ATTRIBUTE,
+			CosmeticCrateRules.LUCK_ATTRIBUTE,
+		}
+	do
+		player:GetAttributeChangedSignal(attribute):Connect(refresh)
+	end
 	for _, flag in
 		{
+			CosmeticCrateRules.FLAG,
 			CrateShelfRules.FLAG,
 			CrateShelfRules.HELD_FLAG,
 			CrateRules.TYPES_FLAG,

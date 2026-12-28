@@ -7,6 +7,7 @@
 -- The server answers OPENED(haul); this module reads that answer and makes the summary's tiles, words and sizes.
 -- Pure, so tests/specs/OpenAllRules.spec.luau covers it; OpenAllService holds the remote.
 local CatRules = require(script.Parent:WaitForChild("CatRules"))
+local CosmeticCrateRules = require(script.Parent:WaitForChild("CosmeticCrateRules"))
 local CrateRules = require(script.Parent:WaitForChild("CrateRules"))
 local DecorCrateRules = require(script.Parent:WaitForChild("DecorCrateRules"))
 
@@ -26,7 +27,8 @@ export type Haul = {
 	left: number, -- crates still held (over MAX)
 	pets: { PetGot }, -- each kind of pet once; `fresh`: none was owned before
 	decor: { string }, -- the pieces built
-	coins: number, -- from Decor Crates with every piece already built
+	coins: number, -- from Decor Crates with every piece already built, and looks a Cosmetic Crate has no more of
+	looks: { string }?, -- (cosmeticCrates, issue 4743) the looks won from Cosmetic Crates
 }
 
 -- Whether the button shows: enough crates held, and a pet owned, so the first crate ever keeps its roll.
@@ -96,7 +98,20 @@ function OpenAllRules.read(raw: unknown): Haul?
 			end
 		end
 	end
-	if out.opened == 0 or (#out.pets == 0 and #out.decor == 0 and out.coins == 0) then
+	local looks: { string } = {}
+	if type(from.looks) == "table" then
+		for _, id in from.looks do
+			if CosmeticCrateRules.lookOf(id) then
+				table.insert(looks, id)
+			end
+		end
+	end
+	if #looks > 0 then
+		out.looks = looks
+	end
+	if
+		out.opened == 0 or (#out.pets == 0 and #out.decor == 0 and #looks == 0 and out.coins == 0)
+	then
 		return nil
 	end
 	return out
@@ -121,7 +136,7 @@ export type Tile = {
 	fresh: boolean,
 }
 
--- The summary's tiles: decor first (always new), then the pets, rarest first and new ones before the rest, coins last.
+-- The summary's tiles: decor and looks first (always new), then the pets, rarest first and new ones before the rest, coins last.
 function OpenAllRules.tiles(haul: Haul): { Tile }
 	local out: { Tile } = {}
 	for _, id in haul.decor do
@@ -133,6 +148,25 @@ function OpenAllRules.tiles(haul: Haul): { Tile }
 			name = face.name,
 			rarity = nil,
 			word = nil, -- its name takes both lines: "Bubble Wallpaper"
+			count = 1,
+			fresh = true,
+		})
+	end
+	local looks = table.clone(haul.looks or {} :: { string })
+	table.sort(looks, function(a: string, b: string): boolean
+		local ra, rb = CosmeticCrateRules.tier(a), CosmeticCrateRules.tier(b)
+		return if ra ~= rb then ra > rb else a < b
+	end)
+	for _, id in looks do
+		local face = CosmeticCrateRules.face(id)
+		local rarity = CosmeticCrateRules.rarityOf(id)
+		table.insert(out, {
+			id = id,
+			pet = nil,
+			icon = face.icon,
+			name = face.name,
+			rarity = rarity,
+			word = rarity,
 			count = 1,
 			fresh = true,
 		})
@@ -179,7 +213,7 @@ function OpenAllRules.tiles(haul: Haul): { Tile }
 	return out
 end
 
--- "You got 12 pets and 2 decor!"; coins alone when that is all.
+-- "You got 12 pets, 3 looks and 2 decor!"; coins alone when that is all.
 function OpenAllRules.title(haul: Haul): string
 	local parts: { string } = {}
 	local pets = 0
@@ -189,13 +223,18 @@ function OpenAllRules.title(haul: Haul): string
 	if pets > 0 then
 		table.insert(parts, `{pets} {if pets == 1 then "pet" else "pets"}`)
 	end
+	local looks = #(haul.looks or {} :: { string })
+	if looks > 0 then
+		table.insert(parts, `{looks} {if looks == 1 then "look" else "looks"}`)
+	end
 	if #haul.decor > 0 then
 		table.insert(parts, `{#haul.decor} decor`)
 	end
 	if #parts == 0 then
 		table.insert(parts, `{OpenAllRules.number(haul.coins)} coins`)
 	end
-	return `You got {table.concat(parts, " and ")}!`
+	local last = table.remove(parts) :: string
+	return `You got {if #parts > 0 then `{table.concat(parts, ", ")} and {last}` else last}!`
 end
 
 -- A tile's sizes, design px: the picture, the name's and the word's text.

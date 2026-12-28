@@ -14,6 +14,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local BuildRules = require(Shared:WaitForChild("BuildRules"))
 local ClaimWaitRules = require(Shared:WaitForChild("ClaimWaitRules"))
+local CosmeticCrateRules = require(Shared:WaitForChild("CosmeticCrateRules"))
 local FirstLoudRules = require(Shared:WaitForChild("FirstLoudRules"))
 local GoalAutoRules = require(Shared:WaitForChild("GoalAutoRules"))
 local GoalFunnelRules = require(Shared:WaitForChild("GoalFunnelRules"))
@@ -183,6 +184,21 @@ local function pay(player: Player, save: SaveSchema.Save, step: GuideRules.Step,
 	end
 	Telemetry.economy(player, "coins", "source", step.coins, save.coins, "Gameplay", "guide_reward")
 	Telemetry.event(player, "guide_done", 1, { step.id })
+	-- (switch cosmeticCrates, issue 4743) two quests bring a Cosmetic Crate too; the goal card says only the coins, so
+	-- the crate gets a notice of its own
+	local looks = CosmeticCrateRules.MAIN_QUESTS[step.id]
+	if looks and LiveFlags.isOn(CosmeticCrateRules.FLAG) then
+		local CosmeticCrateService =
+			require(script.Parent:WaitForChild("CosmeticCrateService")) :: any
+		if CosmeticCrateService.give(player, looks, "main_quest") then
+			NetService.notice(
+				player,
+				`Main Quest: {CosmeticCrateRules.plusText(looks)}!`,
+				"info",
+				CosmeticCrateRules.ICON
+			)
+		end
+	end
 	GuideService.paid:Fire(player)
 end
 
