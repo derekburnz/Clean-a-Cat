@@ -849,6 +849,8 @@ SHOTS = {
     "shop_Tool_ShowerL3": shower("CleanACat_Tool_ShowerGolden"),
     "shop_Tool_ClipperL2": tool("CleanACat_Tool_ClipperLoop"),
     "shop_Tool_ClipperL3": tool("CleanACat_Tool_ClipperGolden"),
+    "shop_Tool_DryerL2": tool("CleanACat_Tool_DryerTurbo"),       # (#4729) no air out of the mouth: three waves read as fingers
+    "shop_Tool_DryerL3": tool("CleanACat_Tool_DryerGolden"),
     "shop_Bow_Silk": bow("Double", 2),
     "shop_Bow_Satin": bow("Royal", 2),
     "shop_Bow_Golden": bow("Golden", 3),
@@ -900,6 +902,7 @@ VIEWS = {
     "shop_Tool_BubbleSoap": (24, 24), "shop_Tool_ProBrush": (24, 24),
     **{f"shop_Tool_{t}": (24, 24) for t in ("SpongeL3", "BrushL3", "ShowerL2", "ShowerL3")},
     **{f"shop_Tool_{t}": (24, 60) for t in ("ClipperL2", "ClipperL3")},
+    **{f"shop_Tool_{t}": (-54, 14) for t in ("DryerL2", "DryerL3")},   # from the side: barrel, mouth and grip show
     "shop_Build_FrontGarden": (24, 34), "shop_Build_RugSet": (22, 36), "shop_Build_PottedPlants": (24, 20),
     "shop_Build_BubbleWallpaper": (30, 14), "shop_Build_FishTank": (18, 12), "shop_Build_Chandelier": (24, 16),
     **{f"shop_Build_Counter{t}": (20, 26) for t in (1, 2, 3, 4)},

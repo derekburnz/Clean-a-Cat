@@ -21,7 +21,7 @@ One call per line, with its date. His exact words: [history](../history/wash-loo
 - **No "Open 1 crate" main quest.** The earlier "Open a crate" stays, since "Give Jo a pet" needs its pet. (2026-12-25, issue 4592, switch `crateGoalGone`)
 - **An arrow points at a cat only while the current Main Quest needs one,** and goes the moment that quest is done; the first cats of the opening keep theirs. Never while the tutorial cat is still in its crate. (2026-12-25, issue 4584, switch `questArrow`; 2026-12-24, issue 4277, switch `takeSat`)
 - **Early goals mix it up:** not a run of build goals. Buying in Supplies and using shampoo come before the first builds, and buying means the Supplies tab, not the Market. (2026-12-24, issue 4293, switch `shampooEarly`)
-- **The Buy bubble shampoo quest leads to the Shop,** never to a cat. The first one costs about 10 coins, so it can always be bought, and Use comes before the window closes. (2026-12-25, issue 4700)
+- **The Buy bubble shampoo quest leads to the Shop,** never to a cat. The first one costs about 10 coins, so it can always be bought, and Use comes before the window closes. (2026-12-25, issue 4700, switch `shampooFirst`)
 - **A muddy cat goal counts any cat that looks muddy** (dirt level 2 and up, washed by hand); helpers leave one waiting and Go points at it; the goal itself went on 2026-12-24, the line above. (2026-12-22, issue 4009, switch `mudSure`)
 - **Dirt is the hook:** cats look clearly dirty and mud takes real scrubbing, never clears at once. (2026-12-09)
 - **Dirt comes off only where the player scrubbed,** in patches drawn in that dirt level's style, not as one fade over the whole cat. (2026-12-16)

@@ -149,6 +149,21 @@ return function()
 			)
 		end)
 
+		it("shows the blow dryer of the player's level (dryerLevels, issue 4729)", function()
+			local on = flags({ "toolLevels", "dryerLevels" })
+			local plain = "CleanACat_Tool_Dryer"
+			local both = owning({ "DryerL2", "DryerL3" })
+			expect(WashToolRules.dryer(owning({}), on, everything)).to.equal(plain)
+			expect(WashToolRules.dryer(owning({ "DryerL2" }), on, everything)).to.equal(
+				"CleanACat_Tool_DryerTurbo"
+			)
+			expect(WashToolRules.dryer(both, on, everything)).to.equal("CleanACat_Tool_DryerGolden")
+			expect(WashToolRules.dryer(both, levels, everything)).to.equal(plain)
+			expect(WashToolRules.dryer(both, on, function(name: string): boolean
+				return name == plain
+			end)).to.equal(plain)
+		end)
+
 		it("falls back a level while a model is not in the game", function()
 			local noGold = function(name: string): boolean
 				return name ~= "CleanACat_Tool_ShowerGolden"
