@@ -17,6 +17,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CatPassRules = require(Shared:WaitForChild("CatPassRules"))
 local ChristmasRules = require(Shared:WaitForChild("ChristmasRules"))
 local ClaimAllRules = require(Shared:WaitForChild("ClaimAllRules"))
+local CosmeticCrateRules = require(Shared:WaitForChild("CosmeticCrateRules"))
 local Guard = require(Shared:WaitForChild("Guard"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local PawLess = require(Shared:WaitForChild("PawLess"))
@@ -25,6 +26,7 @@ local SaveSchema = require(Shared:WaitForChild("SaveSchema"))
 
 local BellService = require(script.Parent:WaitForChild("BellService"))
 local BuildService = require(script.Parent:WaitForChild("BuildService")) :: any
+local CosmeticCrateService = require(script.Parent:WaitForChild("CosmeticCrateService"))
 local DataService = require(script.Parent:WaitForChild("DataService"))
 local EventGachaService = require(script.Parent:WaitForChild("EventGachaService"))
 local GuideService = require(script.Parent:WaitForChild("GuideService"))
@@ -59,6 +61,15 @@ end
 -- item owned already still gives its `also`, so an owner never loses a level.
 local function settle(save: SaveSchema.Save, reward: CatPassRules.Reward): CatPassRules.Reward?
 	local fallback = reward.instead
+	if reward.kept then
+		-- (bellsGone, issue 4744) a winter look with no last day; one owned already pays its rarity's coins
+		local owned = ChristmasRules.cleanOwned((save :: any).bellsItems)
+		local look = CosmeticCrateRules.lookOf(reward.item)
+		if look and table.find(owned, look.id) then
+			return CatPassRules.ownedCoins(reward, CosmeticCrateRules.COINS[look.rarity])
+		end
+		return reward
+	end
 	if reward.kind == "bells" then
 		return if BellService.running() then reward else fallback
 	end
@@ -122,6 +133,11 @@ local function give(
 	elseif kind == "bells" then
 		-- (passChristmas) settle has checked the event runs; a refusal still pays the level's own reward
 		if not BellService.fromPass(player, save, count) and reward.instead then
+			passed += give(player, save, pass, reward.instead, from)
+		end
+	elseif kind == "cosmetic" then
+		-- (bellsGone) free track only
+		if not CosmeticCrateService.give(player, count, from) and reward.instead then
 			passed += give(player, save, pass, reward.instead, from)
 		end
 	elseif kind == "coins" then
@@ -456,6 +472,8 @@ function CatPassService.Start()
 			CatPassRules.PAID_FLAG,
 			CatPassRules.XMAS_FLAG,
 			CatPassRules.NO_SKIP_FLAG,
+			ChristmasRules.GONE_FLAG,
+			ChristmasRules.CRATE_FLAG,
 		}
 	do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)

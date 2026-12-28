@@ -218,7 +218,7 @@ end
 
 -- What one level gives on one track.
 export type Reward = {
-	-- "coins", "supply", "crate", "credit", "boost", "outfit", "face", "back", "theme", "pet", "frame", "bells" or "roll"
+	-- "coins", "supply", "crate", "credit", "boost", "outfit", "face", "back", "theme", "pet", "frame", "bells", "roll" or "cosmetic"
 	kind: string,
 	coins: number?,
 	item: string?, -- a SupplyRules item, an outfit, accessory or theme key, the pet's kind
@@ -235,6 +235,7 @@ export type Reward = {
 	event: boolean?, -- an outfit or theme that is a Winter Bells item (ChristmasRules.ITEMS), kept in save.bellsItems
 	paid: boolean?, -- set by roll on a paid-track reward owed at season end, so its coins are logged as Robux (issue 2257)
 	source: string?, -- for an event item, its ChristmasRules source: "pass" on the free track, "robux" on the paid one
+	kept: boolean?, -- (bellsGone, issue 4744) an event item the level gives with no last day, the event being gone
 	instead: Reward?, -- given in its place when it cannot be given: the event item is owned already, or the event ended
 }
 
@@ -581,10 +582,57 @@ local function christmasPaid(base: { Reward }): { Reward }
 	return track
 end
 
+-- (switch bellsGone, issue 4744; design features/cosmetic-crate.md, "Cat Pass, this season") Winter Bells is taken out
+-- while season 1 still runs. Its tracks then hold no bell, no globe roll and no date, up to the season's own end (roll
+-- pays what is left from these same lists):
+--   * Free track: GONE_CRATES at the levels that gave bells and rolls; the levels that gave a winter look give the
+--     season's own again.
+--   * Paid track: the five winter looks stay, each with the season's own look beside it, for good (`kept`). One already
+--     owned pays coins instead (CatPassService). No crate stands here: nothing random comes with Robux.
+CatPassRules.GONE_CRATES =
+	table.freeze({ [4] = 1, [9] = 1, [13] = 2, [21] = 2, [27] = 2 }) :: { [number]: number }
+
+local function goneFree(base: { Reward }): { Reward }
+	local track = table.clone(base)
+	for level, count in CatPassRules.GONE_CRATES do
+		track[level] = made({
+			kind = "cosmetic",
+			count = count,
+			text = if count == 1 then "1 Cosmetic Crate" else `{count} Cosmetic Crates`,
+			icon = "CrateCosmetic", -- CosmeticCrateRules.ICON (which needs these rules)
+			instead = base[level],
+		})
+	end
+	return track
+end
+
+local function gonePaid(base: { Reward }): { Reward }
+	local track = christmasPaid(base)
+	for level, reward in track do
+		if reward.event then
+			local copy: Reward = table.clone(reward :: any) :: any
+			copy.kept = true
+			track[level] = made(copy)
+		end
+	end
+	return track
+end
+
+-- (bellsGone) What a level gives when its `kept` winter look is owned already: `amount` coins, and what comes also.
+function CatPassRules.ownedCoins(reward: Reward, amount: number): Reward
+	return made({
+		kind = "coins",
+		coins = amount,
+		text = `{amount} coins`,
+		icon = "Coins",
+		also = reward.also,
+	})
+end
+
 -- Whether the Christmas tracks are in use at the event clock's now: both switches and the event's dates.
 function CatPassRules.christmas(): boolean
 	return LiveFlags.isOn(CatPassRules.XMAS_FLAG)
-		and ChristmasRules.running(LiveFlags.isOn(ChristmasRules.FLAG), ChristmasRules.now())
+		and ChristmasRules.running(ChristmasRules.on(), ChristmasRules.now())
 end
 
 local tracks: { [string]: { Reward } } = {}
@@ -592,31 +640,39 @@ local tracks: { [string]: { Reward } } = {}
 -- The 30 rewards of `track` ("free" or "paid") in `season`, by level. `early` is the passPaidEarly switch (read
 -- from LiveFlags when nil): the paid track in its new order. `xmas` is the Christmas Pass (CatPassRules.christmas()
 -- when nil). `noSkip` is the noSkipRewards switch (read when nil): no saved Finish now on either track.
+-- `gone` is the tracks once Winter Bells is taken out (ChristmasRules.gone() when both it and `xmas` are nil).
 function CatPassRules.rewards(
 	season: Season,
 	track: string,
 	early: boolean?,
 	xmas: boolean?,
-	noSkip: boolean?
+	noSkip: boolean?,
+	gone: boolean?
 ): { Reward }
 	local paid = track == CatPassRules.PAID
 	local new = paid
 		and (if early == nil then LiveFlags.isOn(CatPassRules.PAID_EARLY_FLAG) else early)
 	-- the event ends before season 2 starts, and its items belong to season 1's levels alone
 	local festive = season.event and (if xmas == nil then CatPassRules.christmas() else xmas)
+	local after = season.event
+		and not festive
+		and (if gone ~= nil then gone elseif xmas == nil then ChristmasRules.gone() else false)
 	local bare = if noSkip == nil then LiveFlags.isOn(CatPassRules.NO_SKIP_FLAG) else noSkip
 	local key = `{season.number}.{track}{if new then ".early" else ""}{if festive
 		then ".xmas"
+		elseif after then ".gone"
 		else ""}{if bare then ".noskip" else ""}`
 	local found = tracks[key]
 	if found == nil then
-		local base = if festive
-			then CatPassRules.rewards(season, track, new, false, bare)
+		local base = if festive or after
+			then CatPassRules.rewards(season, track, new, false, bare, false)
 			elseif new then paidEarlyTrack(season)
 			elseif paid then paidTrack(season)
 			else freeTrack(season)
 		if festive then
 			base = if paid then christmasPaid(base) else christmasFree(base)
+		elseif after then
+			base = if paid then gonePaid(base) else goneFree(base)
 		elseif bare then
 			base = withoutSkips(
 				base,

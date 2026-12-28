@@ -10,6 +10,7 @@
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
+local LiveFlags = require(script.Parent:WaitForChild("LiveFlags"))
 local Products = require(script.Parent:WaitForChild("Products"))
 local SaveKeep = require(script.Parent:WaitForChild("SaveKeep"))
 
@@ -17,6 +18,11 @@ local ChristmasRules = {}
 
 ChristmasRules.FLAG = "christmasEvent"
 ChristmasRules.BOOTH_FLAG = "eventBooth"
+-- (issue 4744; Derek 2026-12-27: "remove bell event from game") The event is taken out before its last day: no bells,
+-- booth, snow globe or presents. BellSwapRules turns what a save still holds into Cosmetic Crates and coins, so it
+-- counts only while those crates are on too. The looks and pets stay owned; the town's snow and lights stay up.
+ChristmasRules.GONE_FLAG = "bellsGone"
+ChristmasRules.CRATE_FLAG = "cosmeticCrates" -- CosmeticCrateRules.FLAG (which needs these rules)
 -- The one config row for the dates (spec: if launch moves, the start moves with it here).
 -- Thu 2026-12-10 00:00 UTC (issue 2685; Derek 2026-12-09 7:03 PM ET: "can add them now ... the event is more an
 -- unofficial start for the christmas stuff already in the game, I want to make sure everything works now"). Was Sat
@@ -185,6 +191,17 @@ function ChristmasRules.clockShifted(): boolean
 		Products.DEV_GAME_ID,
 		RunService:IsStudio()
 	)
+end
+
+-- (bellsGone) Whether the event is taken out. `isOn` (a test) reads the switches; LiveFlags otherwise.
+function ChristmasRules.gone(isOn: ((flag: string) -> boolean)?): boolean
+	local read = isOn or LiveFlags.isOn
+	return read(ChristmasRules.GONE_FLAG) and read(ChristmasRules.CRATE_FLAG)
+end
+
+-- Whether the event may run at all, whatever the date: its switch on and not taken out.
+function ChristmasRules.on(isOn: ((flag: string) -> boolean)?): boolean
+	return (isOn or LiveFlags.isOn)(ChristmasRules.FLAG) and not ChristmasRules.gone(isOn)
 end
 
 -- Whether the event runs at `now` with the switch `on`.

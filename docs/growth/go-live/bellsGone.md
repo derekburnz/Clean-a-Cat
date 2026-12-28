@@ -1,0 +1,1 @@
+- `bellsGone` Winter Bells taken out, leftovers become Cosmetic Crates and coins (issue 4744). Needs cosmeticCrates on (without it nothing changes) and its crate picture loading. Turn it on with or after cosmeticCrates, once checked on dev. Off again: the event comes back until Jan 3, 7 PM Eastern, but a save already swapped keeps what it got.
