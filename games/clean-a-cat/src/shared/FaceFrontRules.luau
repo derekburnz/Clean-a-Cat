@@ -12,6 +12,9 @@
 --
 -- The foam turns him three quarters of the way round (FoamTurnRules) and the rinse began there, on his side. With the
 -- switch on he comes round the last quarter to the front as the rinse starts.
+-- A second way he sat at an angle (the Studio look of 2026-12-28: cats with 7 patches of mud sat 45 degrees off until they
+-- were scrubbed): the scrub's look for a clean side was taken from the camera while it still glided in from where the
+-- player stood. With the switch on it is taken from the close-up's own shot (ScrubController.eye).
 -- Pure: ScrubController.faceFront turns him; tests/specs/FaceFrontRules.spec.luau covers this.
 local FaceFrontRules = {}
 
