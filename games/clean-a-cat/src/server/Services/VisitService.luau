@@ -12,6 +12,7 @@
 --     VisitService.friends(player) gives it to SpaService's pay.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local FriendViewRules = require(Shared:WaitForChild("FriendViewRules"))
@@ -142,8 +143,18 @@ local function putOut(visitor: Player, pivot: CFrame, within: (Vector3) -> boole
 	if not within(at) then
 		return
 	end
-	local out = pivot * CFrame.new(VisitRules.OUTSIDE); -- facing the street, away from the closed door
-	(character :: Model):PivotTo(CFrame.lookAt(out.Position, out.Position + Vector3.new(0, 0, -1)))
+	if LiveFlags.isOn(VisitRules.PUT_OUT_FLAG) then
+		-- (issue 4914) facing the shut spa; their device turns the camera behind them (RespawnCameraController)
+		local to = VisitRules.outside(pivot);
+		(character :: Model):PivotTo(to)
+		visitor:SetAttribute(VisitRules.PUT_OUT_TO, to)
+		visitor:SetAttribute(VisitRules.PUT_OUT_AT, Workspace:GetServerTimeNow())
+	else
+		local out = pivot * CFrame.new(VisitRules.OUTSIDE); -- facing the street, away from the closed door
+		(character :: Model):PivotTo(
+			CFrame.lookAt(out.Position, out.Position + Vector3.new(0, 0, -1))
+		)
+	end
 	local now = os.clock()
 	if now - (noticed[visitor] or -math.huge) >= NOTICE_SECONDS then
 		noticed[visitor] = now

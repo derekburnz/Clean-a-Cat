@@ -192,7 +192,7 @@ local PILL_INSET = 5
 
 -- (cosmeticCrates) design px more than its tightest a pill needs: at its tightest "Uncommon" stood 1.6 px over its rim on
 -- an iPhone 14, so a list with less room than this shows gems
-local PILL_HAIR = 10
+local PILL_HAIR = 6
 
 local function measure(text: string, size: number): number
 	local drawn = math.max(size, TEXT_FLOOR)

@@ -67,8 +67,12 @@ local function build(): ScreenGui
 		end)
 		return b
 	end
-	button("Prev", 1, 110, Color3.fromHex("FFFFFF"), Color3.fromHex("F3E9DF"), "prev").TextColor3 =
-		Kit.INK
+	-- dark words on a white button wear no edge: Window.button's dark one is for white words (issue 4912)
+	local function dark(b: TextButton)
+		b.TextColor3 = Kit.INK
+		b.TextStrokeTransparency = 1
+	end
+	dark(button("Prev", 1, 110, Color3.fromHex("FFFFFF"), Color3.fromHex("F3E9DF"), "prev"))
 	-- the white plate carries the outline, the label sits inside it: a UIStroke on a label would outline its letters
 	local plate = Instance.new("Frame")
 	plate.Name = "Who"
@@ -91,8 +95,7 @@ local function build(): ScreenGui
 	Kit.minText(label)
 	label.Parent = plate
 	nameLabel = label
-	button("Next", 3, 110, Color3.fromHex("FFFFFF"), Color3.fromHex("F3E9DF"), "next").TextColor3 =
-		Kit.INK
+	dark(button("Next", 3, 110, Color3.fromHex("FFFFFF"), Color3.fromHex("F3E9DF"), "next"))
 	button("Exit", 4, 110, Color3.fromHex("FF7062"), Color3.fromHex("E83A3A"), "exit")
 	return screen
 end
