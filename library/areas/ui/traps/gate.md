@@ -33,3 +33,4 @@ Read when you add or change a gate scene, or when a gate finding does not match 
 **A scene of Suds's like card sets the goal card first** (issue 4110)
 - Under dev's switches (`calmCards`, `likeOneX`) the like card stands under the goal card at the top right, and at the bottom middle when that would end too low.
 - With no goal card (`setGuide`) the scene passed while the live game had the card under the Teleport Spa button. Set the guide as `uigate-scenes/SpaClearCard.luau` does.
+- **A "built N pieces" scene counts the whole screen** (issue 4876). `UIShim.made` counts every piece the game makes, not only the window's. When such a scene fails in the full check and passes alone, run it after the scenes before it in its part (`node uigate.mjs --names --plan`) and record what is made: MarketKeep went red over the HUD's 2x coins price, and the waste was real.
