@@ -205,6 +205,7 @@ Its steps, checked against the goals players get on 2026-12-25 (issue 4533; `Sha
 - Compare the two only at steps with the same name, and mind the order: the shampoo is 4th here and 6th there, the Second Tub 5th and 8th. Later steps cost less here (`spaEarly`), so more players at Spa Level 2 is the plan, not proof that the list is better. That is the share still playing at 5 and 10 minutes in `playtime_v3`.
 - Read the quests here, not in `onboarding_v4`: there a quest that left the list counts as done by itself, and so does everything after `cat_hotel`.
 - `health.yml` reads all three.
+- Live: `questTen` on since 2026-12-28 15:57 UTC, with `spaEarly`, `questBar`, `questFinale` and `marketLead` (servers of version 126). Read from 2026-12-29. Players still on version 125 servers after a new one show as past every quest in `onboarding_v4`.
 
 **claim_wait** (switch `claimWait`, issue 4486) says why a quest is not counted. One custom event a finished main quest: value the seconds it waited in that visit, field 1 the quest's id, field 2 `claimed` or `left`. Many `left` on `wash1` are players who quit with the first Claim in front of them; a high average on `claimed` is a Claim that is not seen.
 
