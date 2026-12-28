@@ -170,6 +170,10 @@ return {
 		{
 			"FirstEpicSteps",
 			function()
+				h.flag("washView", false)
+				if LiveFlags.isOn("washView") then
+					return -- dev's switch state, whose wash camera the gate has no stand-in for (as in BrushHold)
+				end
 				for _, name in
 					{ "scrubPrototype", "dirtLevels", "dirtSteps", "rareSteps", Rules.FLAG }
 				do
