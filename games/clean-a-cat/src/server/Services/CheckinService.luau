@@ -14,6 +14,7 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local BowRules = require(Shared:WaitForChild("BowRules"))
 local CheckinRules = require(Shared:WaitForChild("CheckinRules"))
+local CrateRules = require(Shared:WaitForChild("CrateRules"))
 local Guard = require(Shared:WaitForChild("Guard"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local SaveSchema = require(Shared:WaitForChild("SaveSchema"))
@@ -127,6 +128,15 @@ function CheckinService.give(
 	if crate and PetService.give(player, crate, count) then
 		Telemetry.event(player, "crate_earned", count, { from })
 	end
+	-- (dailyRich) a sure pet; with pets off, its worth in coins
+	local pet = reward.pet
+	if pet then
+		if LiveFlags.isOn(CrateRules.FLAG) and PetService.givePet(player, pet, 1, true) then
+			Telemetry.event(player, "pet_earned", 1, { pet, from })
+		else
+			coins += reward.worth or 0
+		end
+	end
 	if reward.lucky then
 		save.checkin.lucky = (save.checkin.lucky or 0) + reward.lucky
 	end
@@ -208,7 +218,9 @@ local function onClaim(player: Player)
 		player,
 		`Day {day}: {if plus
 			then CheckinRules.textFor(reward, times)
-			else CheckinRules.nameOf(reward)}!{if supply then ` {supply}` else ""}`
+			else CheckinRules.nameOf(reward)}!{if supply then ` {supply}` else ""}`,
+		nil,
+		reward.pet -- (dailyRich) its face on the pop-up
 	)
 	Telemetry.event(player, "checkin_claimed", day)
 end
