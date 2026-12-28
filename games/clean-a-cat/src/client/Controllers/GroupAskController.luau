@@ -6,6 +6,7 @@
 -- With the switch groupGift (issue 4748) the tile is the FREE gift: its tap opens the reward card (UI/GroupGiftCard),
 -- whose Claim is the Join, and the server's answer shows on that card. The card goes when the offer does (paid, on its
 -- way, or no longer due); closing it leaves the gift on the screen.
+-- (groupGiftClear, issue 4981) It waits until the lit Helpers button of the first Hire Jo quest has gone for good.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -24,6 +25,7 @@ local GroupAskController = {}
 
 local player = Players.LocalPlayer
 local gift: any = nil -- GiftController
+local spot: any = nil -- HireSpotController
 local declined = false -- the X was tapped: the tile goes at once, before the server's answer
 local told: { [string]: boolean } = {} -- "shown" and "open", each sent once a visit
 local seenAt: number? = nil -- os.clock() when the tile first came on screen this visit
@@ -45,7 +47,8 @@ local function sync()
 	else
 		UI.close(GroupGiftRules.WINDOW)
 	end
-	UI.setGroupTile(if due
+	local waits = gifts and spot ~= nil and GroupGiftRules.waits(spot.ahead(), LiveFlags.isOn)
+	UI.setGroupTile(if due and not waits
 		then {
 			boost = GroupAskRules.boosts(LiveFlags.isOn),
 			crates = crates,
@@ -110,6 +113,7 @@ end
 
 function GroupAskController.Init(controllers: { [string]: any })
 	gift = controllers.GiftController
+	spot = controllers.HireSpotController
 end
 
 function GroupAskController.Start()
@@ -142,6 +146,12 @@ function GroupAskController.Start()
 	for _, flag in GroupAskRules.WORD_FLAGS do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
 			:Connect(sync)
+	end
+	ReplicatedStorage
+		:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. GroupGiftRules.CLEAR_FLAG)
+		:Connect(sync)
+	if spot then
+		spot.onAhead(sync)
 	end
 	sync()
 end

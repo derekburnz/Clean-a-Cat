@@ -1,6 +1,6 @@
 --!strict
 -- FIXTURE, not game code: src/shared/SaveSchema.luau as the build on live has it.
--- Live build: 85c972578012748ac31550d757c36b814d914fb0
+-- Live build: 4efe1f9d06eb7a6007abf195e16f2d1679b91747
 -- Written by tools/live-save-fixture.sh; never edit by hand. tests/specs/SaveCompat.spec.luau reads it.
 -- SaveSchema: what one player's save holds, and how an old save is brought up to date. Pure (no Roblox services),
 -- so tests/specs/SaveSchema.spec.luau checks it.
@@ -106,8 +106,8 @@ export type Save = {
 	bellsDay: { [string]: any }?,
 	bellsItems: { string }?,
 	bellsEnded: boolean?,
-	-- (switch bellIntro, issue 3393; BellIntroRules) true once the Event Booth intro scene began. Nil in a save that never
-	-- saw it; an old server keeps it untouched.
+	-- (issue 3393) true once the Event Booth intro scene began. The scene is out of the game (issue 4699): nothing reads
+	-- or writes it now, and it is kept so a save that has it loads the same on every server.
 	bellsIntro: boolean?,
 	-- (switch snowCrate, issue 2673; ChristmasRules.snowBought) Snow Crates bought at the Event Booth this event, 0 to
 	-- ChristmasRules.SNOW_MAX. Nil in a save that never bought one; an old server keeps it untouched. The part bell of
@@ -137,10 +137,18 @@ export type Save = {
 	-- level, not in goalMore, because an old server rewrites goalMore without unknown keys on every stand visit. Nil in
 	-- a save that never took it; an old server keeps it untouched (and offers no free item itself).
 	marketFree: boolean?,
+	-- (switch shampooFirst, issue 4700; ShampooFirstRules) true from the first pack of Bubble Shampoo bought in the
+	-- Supplies tab on, so the cheap first pack is sold once. Nil in a save that bought none since this field; an old
+	-- server keeps it untouched (and sells every pack at the full price).
+	shampooFirst: boolean?,
 	-- (switch questTapClaim, issue 4297; QuestClaimRules) the finished Main Quest that waits for its Claim, and what was
 	-- counted for the quest after it meanwhile. Top level, not in guide, because an old server rebuilds guide without
 	-- unknown keys. Nil while none waits; an old server keeps it untouched. Read with QuestClaimRules.read.
 	guideWait: { id: string, nextId: string?, count: number }?,
+	-- (switch questFinale, issue 4761; QuestFinaleRules) "due" once the tenth Main Quest was paid with its Royal Crate and
+	-- its final scene has still to play, "seen" from the scene's start on. Nil in every other save, one that was past the
+	-- tenth quest before the switch too; an old server keeps it untouched (and plays no scene).
+	questFinale: string?,
 	readyBuilds: { [string]: number }?, -- builds whose time is up and that wait for the player's tap, item id = the
 	-- os.time() they were ready (BuildReadyRules, switch buildTrack, issue 1511). Not in a new save; nil when none wait.
 	oldRefunds: { [string]: boolean }, -- builds whose coins were paid back once a switch took them out (BuildRules.oldRefund)
@@ -171,7 +179,8 @@ export type Save = {
 	receipts: { string }, -- the newest PurchaseIds already granted (at most RECEIPTS_KEPT), so a product is never
 	-- granted twice
 	starterEndsAt: number, -- os.time() the starter pack offer ends: stamped once by SaveSchema.stampStarter as
-	-- createdAt + 72 hours (the owner's call: 72 hours from first join) while it is 0, and never moved after
+	-- createdAt + 72 hours (the owner's call: 72 hours from first join) while it is 0, and moved once
+	-- after: (starterTwenty, issue 4746) to 20 minutes from the group offer's answer (StarterRules.startTwenty)
 	starterPet: boolean, -- the starter pack's golden pet was given (StarterRules.givePet, issue 1090)
 	starterOpened: boolean, -- the player opened the starter pack window once: its button never bobs again (issue 528)
 	visits: number, -- joins of this save, the first included (the starter pack button bobs on visits 2 to 4)
@@ -231,9 +240,8 @@ export type Save = {
 	friendWash: { day: number, count: number }?, -- (switch friendWash, issue 2059) friend washes this player finished
 	-- today at friends' tubs: the player's calendar day (SaveSchema.day) and the count, at most FriendWashRules.DAY_CAP.
 	-- Not in a new save; read with FriendWashRules.clean.
-	spaHearts: { count: number, likers: { string } }?, -- (switch spaHearts, issue 2187) hearts other players gave this
-	-- spa: the count and the likers' keys (user ids as strings, newest last, at most SpaHeartRules.MAX_KEPT), kept on the
-	-- server and never sent to a client. Not in a new save; read with SpaHeartRules.clean.
+	spaHearts: { count: number, likers: { string } }?, -- (issue 2187) hearts other players gave this
+	-- spa. The heart signs are gone (issue 4738): nothing reads or writes it, and an old save keeps what it holds.
 	achievements: { counts: { [string]: number }, tiers: { [string]: number }, worn: string? }?, -- (switch
 	-- achievements, issue 2184) tiered achievements: each track's count and tiers claimed, by AchievementRules track
 	-- key, and (achievementTitles) the worn title's TitleRules key. Not in a new save; nil until the switch is first on

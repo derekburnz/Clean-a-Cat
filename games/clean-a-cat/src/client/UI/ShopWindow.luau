@@ -29,6 +29,7 @@ local PassInfoRules = require(Shared:WaitForChild("PassInfoRules"))
 local Passes = require(Shared:WaitForChild("Passes"))
 local PlainWordsRules = require(Shared:WaitForChild("PlainWordsRules"))
 local SaleRules = require(Shared:WaitForChild("SaleRules"))
+local ShopPageRules = require(Shared:WaitForChild("ShopPageRules"))
 local ShopTrackRules = require(Shared:WaitForChild("ShopTrackRules"))
 local ShopViewRules = require(Shared:WaitForChild("ShopViewRules"))
 local StarterViewRules = require(Shared:WaitForChild("StarterViewRules"))
@@ -44,6 +45,7 @@ local Kit = require(script.Parent:WaitForChild("Kit"))
 local PadPop = require(script.Parent:WaitForChild("PadPop"))
 local PassSales = require(script.Parent:WaitForChild("PassSales"))
 local ShopLook = require(script.Parent:WaitForChild("ShopLook"))
+local ShopPage = require(script.Parent:WaitForChild("ShopPage"))
 local SmallFit = require(script.Parent:WaitForChild("SmallFit"))
 local TextRoom = require(script.Parent:WaitForChild("TextRoom"))
 local Window = require(script.Parent:WaitForChild("Window"))
@@ -229,10 +231,26 @@ end
 local track: {
 	listeners: { (what: string, key: string?, how: string?) -> () },
 	tab: string?,
+	told: { [string]: boolean }, -- (shopPage) the sections told since the Shop opened
+	place: number, -- (shopPage) how far down the page stood as the Shop last closed
 } =
-	{ listeners = {}, tab = nil }
+	{ listeners = {}, tab = nil, told = {}, place = 0 }
+
+-- (shopPage, issue 4752) the Shop is one page of sections, not tabs: `storeTab` is the section last landed on or seen
+local function paged(): boolean
+	return ShopPageRules.on(LiveFlags.isOn)
+end
 
 local function tell(what: string, key: string?, how: string?)
+	if what == "tap" and key and paged() then
+		-- a tap counts for the section its card is in, also when it came before that section counted as seen
+		local id = ShopPage.sectionOf(key)
+		if id and id ~= track.tab then
+			track.tab = id
+			track.told[id] = true
+			tell("tab", id)
+		end
+	end
 	for _, fn in track.listeners do
 		fn(what, key, how)
 	end
@@ -244,6 +262,7 @@ local function tellTab()
 		local p = parts
 		if p and p.window.layer.Visible and track.tab ~= storeTab then
 			track.tab = storeTab
+			track.told[storeTab] = true
 			tell("tab", storeTab)
 		end
 	end)
@@ -252,6 +271,7 @@ end
 local codeText = ""
 local codeAnswer: CodesPage.Answer? = nil
 local codesUsed: { CodesPage.Used } = {}
+local codesDrawn = 0 -- (shopPage) counts what the Codes section has had to show
 local redeemListeners: { (text: string) -> () } = {}
 local CODE_GOOD = Color3.fromHex("2F9A63")
 local CODE_BAD = Color3.fromHex("C8323C")
@@ -1449,28 +1469,33 @@ local function storeTabButton(tab: StoreTabRules.Tab, parent: Instance, st: Stor
 	end)
 end
 
+-- (codesTidy, issue 2569) what the tidy Codes page is drawn from
+local function codesOpts(st: Store, width: number): CodesPage.Opts
+	return {
+		width = width,
+		short = st == STORE.short,
+		name = st.name,
+		tap = tapSize(st.buy),
+		text = codeText,
+		answer = codeAnswer,
+		used = codesUsed,
+		onText = function(text: string)
+			codeText = text
+		end,
+		onRedeem = function()
+			local typed = codeText
+			for _, listener in redeemListeners do
+				task.spawn(listener, typed)
+			end
+		end,
+	}
+end
+
 -- (codes) the Codes tab: the box, Redeem, the last answer and the used codes. A wrong code shakes the box.
 local function drawCodes(scroll: ScrollingFrame, st: Store, width: number)
 	if LiveFlags.isOn(CodesPage.FLAG) then
 		-- (codesTidy, issue 2569) the tidy page: box and Redeem in one row, a hint line, used codes as tiles
-		CodesPage.draw(scroll, {
-			width = width - 14,
-			short = st == STORE.short,
-			name = st.name,
-			tap = tapSize(st.buy),
-			text = codeText,
-			answer = codeAnswer,
-			used = codesUsed,
-			onText = function(text: string)
-				codeText = text
-			end,
-			onRedeem = function()
-				local typed = codeText
-				for _, listener in redeemListeners do
-					task.spawn(listener, typed)
-				end
-			end,
-		})
+		CodesPage.draw(scroll, codesOpts(st, width - 14))
 		return
 	end
 	local box = Instance.new("TextBox")
@@ -1559,10 +1584,9 @@ local function drawCodes(scroll: ScrollingFrame, st: Store, width: number)
 	end
 end
 
--- (shopLook) the Cat Cafe look: UI/ShopLook draws the rail and the cards; the buttons, info dots and code box are
--- this module's own, so buying works as before.
-local function drawLook(p: Parts, short: boolean, inner: number)
-	local input: StoreTabRules.Input = {
+-- What the cards are made from now.
+local function storeInput(): StoreTabRules.Input
+	return {
 		passes = cards,
 		crates = storeExtras.crates :: any,
 		starter = storeExtras.starter,
@@ -1577,6 +1601,76 @@ local function drawLook(p: Parts, short: boolean, inner: number)
 		boostsInPasses = LiveFlags.isOn(StoreTabRules.TRIM_FLAG),
 		starterInPasses = LiveFlags.isOn(StoreTabRules.STARTER_PASSES_FLAG),
 	}
+end
+
+-- The "i" of a card, on its picture's corner.
+local function entryInfo(entry: StoreTabRules.Entry, pic: GuiObject)
+	if entry.kind == "crate" then
+		-- (issue 2486) a crate's "i" opens its full chance list
+		CrateOddsStrip.dot(pic, entry.name, function()
+			tellOther(entry.kind, entry.key)
+		end)
+		return
+	elseif entry.kind == "starter" then
+		starterDot(entry, pic)
+		return
+	end
+	infoDot(asCard(entry), pic)
+end
+
+-- (shopPage, issue 4752) the Shop as one page: UI/ShopPage draws the sections, with this module's own buttons, info
+-- dots and code box, so buying works as before. A section that has not changed is left as it stands.
+local function drawPage(p: Parts, short: boolean, inner: number)
+	local input = storeInput()
+	local sections = ShopPageRules.sections(input, LiveFlags.isOn)
+	local wanted = ShopPageRules.clean(storeTab, sections)
+	local left = wanted ~= storeTab and track.tab == storeTab
+	storeTab = wanted
+	local _, _, tiny = Kit.screenScale()
+	local prices: { string } = {}
+	for _, card in cards do
+		table.insert(prices, `{card.key}{card.price}`)
+	end
+	ShopPage.draw(p.grid, {
+		sections = sections,
+		short = short,
+		tiny = tiny,
+		inner = inner,
+		tap = tapSize,
+		button = entryButton,
+		info = entryInfo,
+		codes = function(body: Frame, width: number): number
+			local o = codesOpts(if short then STORE.short else STORE.full, width)
+			o.section = true
+			CodesPage.draw(body, o)
+			return CodesPage.height(o)
+		end,
+		codesMark = tostring(codesDrawn),
+		starterMark = table.concat(prices, " "),
+		isOn = LiveFlags.isOn,
+		seen = function(id: string)
+			if not p.window.layer.Visible then
+				return
+			end
+			storeTab = id
+			if not track.told[id] then
+				-- told at once: two short sections can be seen in the same moment (an iPad's tall page)
+				used("tab")
+				track.tab = id
+				track.told[id] = true
+				tell("tab", id)
+			end
+		end,
+	})
+	if left then
+		ShopPage.go(storeTab) -- the section the player was at is gone (a season ended): the page's top
+	end
+end
+
+-- (shopLook) the Cat Cafe look: UI/ShopLook draws the rail and the cards; the buttons, info dots and code box are
+-- this module's own, so buying works as before.
+local function drawLook(p: Parts, short: boolean, inner: number)
+	local input = storeInput()
 	local entries = if storeTab == StoreTabRules.FIRST
 		then StoreTabRules.featuredLook(input)
 		else StoreTabRules.entries(storeTab, input)
@@ -1603,19 +1697,7 @@ local function drawLook(p: Parts, short: boolean, inner: number)
 			end
 		end,
 		button = entryButton,
-		info = function(entry: StoreTabRules.Entry, pic: GuiObject)
-			if entry.kind == "crate" then
-				-- (issue 2486) a crate's "i" opens its full chance list
-				CrateOddsStrip.dot(pic, entry.name, function()
-					tellOther(entry.kind, entry.key)
-				end)
-				return
-			elseif entry.kind == "starter" then
-				starterDot(entry, pic)
-				return
-			end
-			infoDot(asCard(entry), pic)
-		end,
+		info = entryInfo,
 		codes = function(page: ScrollingFrame, width: number)
 			drawCodes(page, if short then STORE.short else STORE.full, width)
 		end,
@@ -1671,20 +1753,7 @@ local function drawStore(p: Parts, short: boolean, inner: number)
 	scrollPad.PaddingTop, scrollPad.PaddingBottom = UDim.new(0, 12), UDim.new(0, 4)
 	scrollPad.PaddingLeft, scrollPad.PaddingRight = UDim.new(0, 4), UDim.new(0, 10)
 	scrollPad.Parent = scroll
-	local input: StoreTabRules.Input = {
-		passes = cards,
-		crates = storeExtras.crates :: any,
-		starter = storeExtras.starter,
-		catPass = storeExtras.catPass,
-		thankYouPrice = storeExtras.thankYouPrice,
-		buyersFirst = LiveFlags.isOn(StoreTabRules.BUYS_FLAG),
-		everyPass = storeExtras.everyPass,
-		fillOwned = LiveFlags.isOn(StoreTabRules.FULL_FLAG),
-		packs = storeExtras.packs,
-		tidyGrid = LiveFlags.isOn(StoreTabRules.GRID_FLAG),
-		boostsInPasses = LiveFlags.isOn(StoreTabRules.TRIM_FLAG),
-		starterInPasses = LiveFlags.isOn(StoreTabRules.STARTER_PASSES_FLAG),
-	}
+	local input = storeInput()
 	if storeTab == "Codes" then
 		drawCodes(scroll, st, cardsW)
 		return
@@ -1736,6 +1805,14 @@ redraw = function()
 	p.pad.PaddingLeft, p.pad.PaddingRight, p.pad.PaddingTop, p.pad.PaddingBottom =
 		pad, pad, UDim.new(0, s.pad - 4), pad
 
+	if paged() then
+		buyTop, buyBottom = GREEN_TOP, GREEN_BOTTOM
+		drawPage(p, short, width - 2 * s.pad)
+		p.grid.Visible = true
+		p.empty.Visible = false
+		drawInfo(p, s, width)
+		return
+	end
 	for _, child in p.grid:GetChildren() do
 		if child:IsA("GuiObject") then
 			child:Destroy()
@@ -1829,6 +1906,10 @@ end
 -- the pass once a minute, so the new page opens where the player had scrolled the old one, not at its top.
 function ShopWindow.passChanged()
 	local p = parts
+	if p and p.window.layer.Visible and paged() then
+		redraw() -- only the CatPass's card, when it shows something new
+		return
+	end
 	if not (p and p.window.layer.Visible and storeTab == "CatPass" and PassSales.on()) then
 		return
 	end
@@ -1865,6 +1946,7 @@ function ShopWindow.setCodes(
 	got: string? -- (codeRewards) what a true answer paid, in words
 )
 	codesUsed = used
+	codesDrawn += 1
 	if ok ~= nil then
 		codeAnswer = { ok = ok, icon = icon, why = why, got = got }
 		if ok then
@@ -1872,7 +1954,7 @@ function ShopWindow.setCodes(
 		end
 	end
 	local p = parts
-	if p and p.window.layer.Visible and storeTab == "Codes" then
+	if p and p.window.layer.Visible and (storeTab == "Codes" or paged()) then
 		redraw()
 	end
 end
@@ -1898,6 +1980,10 @@ end
 -- Featured.
 -- (codesWalkUp) the next draw glows tab `id` (the Codes stand opens the Shop on Featured, its Codes tab glowing).
 function ShopWindow.nudge(id: string)
+	if paged() then
+		ShopWindow.showTab(id) -- (shopPage) no tab to glow: the page opens on that section
+		return
+	end
 	nudgeTab = id
 	local p = parts
 	if p and p.window.layer.Visible then
@@ -1905,12 +1991,34 @@ function ShopWindow.nudge(id: string)
 	end
 end
 
-function ShopWindow.showTab(id: string)
+-- (shopPage) `again`: the player comes back from a window the Shop opened, so the page stands exactly where it was.
+function ShopWindow.showTab(id: string, again: boolean?)
+	if paged() then
+		storeTab = id
+		local open = parts
+		if open and open.window.layer.Visible then
+			redraw()
+			if again then
+				ShopPage.back(track.place)
+			else
+				ShopPage.go(storeTab)
+			end
+			tellTab()
+		end
+		return
+	end
 	storeTab = StoreTabRules.clean(id, LiveFlags.isOn, storeExtras.catPass)
 	local p = parts
 	if p and p.window.layer.Visible then
 		redraw()
 		tellTab()
+	end
+end
+
+-- (shopPage) the Shop opened for something in section `id`: the page lands there. Nothing while the Shop has tabs.
+function ShopWindow.openedFor(id: string)
+	if paged() then
+		ShopWindow.showTab(id)
 	end
 end
 
@@ -1932,11 +2040,17 @@ function ShopWindow.build(root: Instance): Frame
 			tellTab()
 		else
 			track.tab = nil
+			table.clear(track.told)
+			track.place = ShopPage.place()
+			ShopPage.closed()
 			tell("hidden")
 			lastTab = storeTab
 			storeTab = StoreTabRules.FIRST -- (storeTabs) it opens on Featured every time
 			infoKey = nil -- (tapOutClose) a tap on the dim closes it too, so the X is not the only way out
-			codeAnswer = nil
+			if codeAnswer then
+				codeAnswer = nil
+				codesDrawn += 1
+			end
 			nudgeTab = nil
 			local info = if parts then parts.holder:FindFirstChild("InfoCard") else nil
 			if info and info:IsA("GuiObject") then
@@ -1987,6 +2101,15 @@ function ShopWindow.build(root: Instance): Frame
 				redraw()
 			end
 		end)
+	-- (shopPage) the page is kept between openings, and a switch can change any card
+	ReplicatedStorage.AttributeChanged:Connect(function(name: string)
+		if string.sub(name, 1, #LiveFlags.ATTRIBUTE_PREFIX) == LiveFlags.ATTRIBUTE_PREFIX then
+			ShopPage.forget()
+			if window.layer.Visible and paged() then
+				redraw()
+			end
+		end
+	end)
 	for _, flag in
 		{
 			StoreTabRules.FLAG,
@@ -1994,6 +2117,7 @@ function ShopWindow.build(root: Instance): Frame
 			StoreTabRules.CATPASS_FLAG,
 			StoreTabRules.LOOK_FLAG,
 			PassInfoRules.FLAG,
+			ShopPageRules.FLAG,
 		}
 	do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
