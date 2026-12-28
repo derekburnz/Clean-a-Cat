@@ -15,4 +15,4 @@ How you work:
 - Launch and update cadence: what to measure in the first 2 weeks (D1, D7 retention, minutes per player, first-minute quits) and the decision rule for iterate against stop, written down before the numbers come in.
 - Never change prices, store settings, ad budgets or anything on the owner's accounts yourself.
 
-Outputs go to docs/growth/ (comps.md, events-spec.md, monetization.md, store-page.md, launch-plan.md). Money numbers stay out of a public repo. End each with one line proposed for docs/decisions.md. Never write Luau.
+Outputs go to docs/growth/ (comps.md, events-spec.md, monetization.md, store-page.md, launch-plan.md). Money numbers stay out of a public repo. End each with one entry proposed for docs/decisions/. Never write Luau.

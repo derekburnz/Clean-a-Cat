@@ -18,6 +18,13 @@
 	  later    the same with the tutorial mark
 	  calm     no camera to take (another scene has it): no camera scene, but the tub glows and the pill shows
 	  skip     a tap part way: the real tub is seen again at once
+	With buildInstant on (issue 4733; Derek, 2026-12-27: "just make it show the build finish scene right away after
+	buying a build") nothing runs or waits: each build is heard as finished the moment it is bought, no builder and no
+	part of a building area may be seen in any frame, the tub looks have their scene too, and
+	  row      three builds bought in a row play one after another, each held back until its own scene, and the camera
+	           comes back; one bought while its piece is still on its way from the server plays once it is here; more
+	           than fit in the row just stand
+	  before   a save's build that runs from before the switch draws no builder and no building area
 	Fails on any miss, and on an error raised in the scene's code.
 ]]
 local _h, UIShim, log, ONLY = ...
@@ -128,8 +135,9 @@ end
 BuilderPuff.start(function(): boolean
 	return LiveFlags.isOn(BuilderPuff.FLAG)
 end)
+local AT_ONCE = need("ReplicatedStorage.Shared.BuildRules").allNow(LiveFlags.isOn) -- (buildInstant)
 BuilderRounds.start(function(): boolean
-	return LiveFlags.isOn(BuilderRounds.FLAG)
+	return LiveFlags.isOn(BuilderRounds.FLAG) and not AT_ONCE
 end)
 out(
 	`NOTE plot {plot.Name} inside={SpaLayout.inside()} rounds={LiveFlags.isOn(BuilderRounds.FLAG)} away={LiveFlags.isOn(
@@ -222,6 +230,38 @@ local function count(): (number, string)
 	end
 	table.sort(where)
 	return n, table.concat(where, " + ")
+end
+-- (buildInstant) How many parts of a builder, his toolbox or a building area a player can see now.
+local TOOLBOX = "Toolbox"
+local function siteSeen(): number
+	local n = 0
+	local function add(root: Instance)
+		for _, d in root:GetDescendants() do
+			if d:IsA("BasePart") and d.Transparency < GONE and d.LocalTransparencyModifier < GONE then
+				n += 1
+			end
+		end
+	end
+	local rounds = Workspace:FindFirstChild(BuilderRounds.FOLDER_NAME)
+	if rounds then
+		add(rounds)
+	end
+	for _, d in Workspace:GetDescendants() do
+		if (d.Name == NAME or d.Name == TOOLBOX) and d:IsA("Model") and not (rounds and d:IsDescendantOf(rounds)) then
+			add(d)
+		end
+	end
+	local folder = plot:FindFirstChild(SpaLayout.STATIONS_FOLDER)
+	for _, d in if folder then folder:GetDescendants() else {} do
+		if
+			d:IsA("BasePart")
+			and (string.find(d.Name, "BackDoorLocked_Decor$") or string.find(d.Name, "BackDoorBuilding"))
+			and d.Transparency < GONE
+		then
+			n += 1
+		end
+	end
+	return n
 end
 local one = { STATION_BUILD }
 local BuildScene = need(EFFECTS .. "BuildScene")
@@ -412,7 +452,7 @@ end
 
 -- Why a build with no model plays no finish scene, for the few that need none.
 local function noSceneWhy(id: string): string?
-	if BuildRules.instant(id, isOn) then
+	if BuildRules.instant(id, isOn) and not AT_ONCE then
 		return "built at once on purchase, the new tub's own reveal is Effects/LaunchFx"
 	end
 	if
@@ -449,6 +489,7 @@ type Seen = {
 	travel: number, -- the shortest way any piece came in from, in studs (0: it popped in on its spot)
 	order: number, -- how often a piece came in further back along the build than one of its layer before it
 	swap: number, -- studs between the copy's box and the server's own model as the scene ends
+	site: number, -- (buildInstant) most parts of a builder or a building area in sight
 	ghost: number, -- (issue 4210) most parts of a ready build's blue copy in sight, waiting or in its scene
 }
 -- Plays the first build up to its tap, taps, and watches `seconds` frame by frame. `skipAt`: seconds in at which the
@@ -471,12 +512,18 @@ local function play(
 	player:SetAttribute("TutorialDone", if mark then true else nil)
 	camera.CameraType = Enum.CameraType.Custom
 	camera.CFrame = CFrame.new(tubSpot + Vector3.new(6, 9, -14), tubSpot)
-	drawSpa(stood, running)
-	sendState(running, builtList, {})
-	UIShim.advance(if buildId then 1.5 else 3)
-	drawSpa(stood, running) -- time up: it waits for its tap, the builder puts the hammer down
-	sendState({}, builtList, running)
-	UIShim.advance(if buildId then 1.6 else 2)
+	if AT_ONCE then
+		drawSpa(stood, {})
+		sendState({}, builtList, {})
+		UIShim.advance(0.5)
+	else
+		drawSpa(stood, running)
+		sendState(running, builtList, {})
+		UIShim.advance(if buildId then 1.5 else 3)
+		drawSpa(stood, running) -- time up: it waits for its tap, the builder puts the hammer down
+		sendState({}, builtList, running)
+		UIShim.advance(if buildId then 1.6 else 2)
+	end
 	if before then
 		before()
 	end
@@ -519,7 +566,11 @@ local function play(
 		order = 0,
 		swap = 0,
 		ghost = ghostWas,
+		site = 0,
 	}
+	-- a tub look: the server's word and ScrubController's new tub arrive a moment after the buy
+	local TubLookRules = need("ReplicatedStorage.Shared.TubLookRules")
+	local look: number? = if AT_ONCE then table.find(TubLookRules.IDS, id) else nil
 	local cameFrom: { [Instance]: Vector3 } = {}
 	local endsAt: { [Instance]: Vector3 } = {}
 	local sizes: { [Instance]: Vector3 } = {}
@@ -534,6 +585,19 @@ local function play(
 			seenNow.camera += 1
 		end
 		seenNow.ghost = math.max(seenNow.ghost, ghostSeen())
+		if AT_ONCE then
+			seenNow.site = math.max(seenNow.site, siteSeen())
+		end
+		if look and t >= 0.4 then
+			player:SetAttribute(TubLookRules.ATTRIBUTE, TubLookRules.LOOKS[look])
+			ownTub:SetAttribute(
+				TubLookRules.MODEL_ATTRIBUTE,
+				TubLookRules.asset(TubLookRules.LOOKS[look], function(name: string): boolean
+					return ReplicatedStorage.Assets:FindFirstChild(name) ~= nil
+				end)
+			)
+			look = nil
+		end
 		if tubParts[1].LocalTransparencyModifier >= GONE then
 			seenNow.veiled += 1
 		end
@@ -667,7 +731,11 @@ end
 local function whole(key: string, mark: boolean)
 	local s = play(key, mark, 7)
 	check(`{key}:scene`, s.camera > 0, "no camera scene played: the finish showed nothing")
-	check(`{key}:builder`, s.hammer > 0, "no builder hammered in the finish scene")
+	if AT_ONCE then
+		check(`{key}:no-builder`, s.hammer == 0 and s.site == 0, `{s.site} parts of a builder or a building area were in sight`)
+	else
+		check(`{key}:builder`, s.hammer > 0, "no builder hammered in the finish scene")
+	end
 	check(`{key}:drop`, s.fell >= 5, `nothing dropped in at the tub ({s.fell} frames with a falling piece)`)
 	check(`{key}:veil`, s.veiled > 0, "the real tub stayed in sight under its dropping copy")
 	check(`{key}:lit`, s.lit > 0, "the landed pieces never lit up")
@@ -701,12 +769,18 @@ do
 	player:SetAttribute("TutorialDone", true)
 	camera.CameraType = Enum.CameraType.Custom
 	camera.CFrame = CFrame.new(tubSpot + Vector3.new(6, 9, -14), tubSpot)
-	draw(one)
-	sendState(one, {}, {})
-	UIShim.advance(3)
-	draw(one)
-	sendState({}, {}, one)
-	UIShim.advance(2)
+	if AT_ONCE then
+		draw({})
+		sendState({}, {}, {})
+		UIShim.advance(1)
+	else
+		draw(one)
+		sendState(one, {}, {})
+		UIShim.advance(3)
+		draw(one)
+		sendState({}, {}, one)
+		UIShim.advance(2)
+	end
 	UIShim.fire(finished.OnClientEvent, STATION_BUILD)
 	sendState({}, { STATION_BUILD }, {})
 	UIShim.advance(1.6) -- part way through the drop
@@ -762,12 +836,19 @@ local function opensDoor(id: string, before: { [string]: boolean })
 		player:SetAttribute("TutorialDone", nil)
 		camera.CameraType = Enum.CameraType.Custom
 		camera.CFrame = CFrame.new(tubSpot + Vector3.new(6, 9, -14), tubSpot)
-		drawSpa(before, { id })
-		sendState({ id }, builtList, {})
-		UIShim.advance(1.5)
-		drawSpa(before, { id })
-		sendState({}, builtList, { id })
-		UIShim.advance(1.6)
+		if AT_ONCE then
+			drawSpa(before, {})
+			sendState({}, builtList, {})
+			UIShim.advance(0.5)
+			check(`{key}:plain-door`, siteSeen() == 0, `{siteSeen()} parts of a building site stand at the locked back door`)
+		else
+			drawSpa(before, { id })
+			sendState({ id }, builtList, {})
+			UIShim.advance(1.5)
+			drawSpa(before, { id })
+			sendState({}, builtList, { id })
+			UIShim.advance(1.6)
+		end
 		if early then
 			drawSpa(done, {})
 		end
@@ -856,8 +937,13 @@ local function opensDoor(id: string, before: { [string]: boolean })
 		}
 	end
 	local function shows(key: string, s: any)
-		check(`{key}:scene`, s.camera > 0 and s.hammer > 0, "no camera scene, or no builder hammering")
-		check(`{key}:down`, s.off > 0, "the building site was not taken down")
+		if AT_ONCE then
+			check(`{key}:scene`, s.camera > 0, "no camera scene")
+			check(`{key}:no-builder`, s.hammer == 0 and s.off == 0, "a builder or a piece of a building site was in the scene")
+		else
+			check(`{key}:scene`, s.camera > 0 and s.hammer > 0, "no camera scene, or no builder hammering")
+			check(`{key}:down`, s.off > 0, "the building site was not taken down")
+		end
 		check(`{key}:swing`, s.turned > 0, "the door did not swing open")
 		check(`{key}:clear`, s.site == 0, `{s.site} pieces of the site were still up as the door began to open`)
 		check(`{key}:pill`, s.pill > 0 and s.glow > 0 and s.bursts >= 3, "no pill, glow or dust")
@@ -879,6 +965,181 @@ local function opensDoor(id: string, before: { [string]: boolean })
 	UIShim.advance(1)
 	local left = openStands()
 	check(`{id}:rejoin`, left == nil, `on a rejoin the way is not open: {left}`)
+end
+
+-- (buildInstant, issue 4733) Builds bought one right after another: `ids` `gap` seconds apart. Watches that their
+-- scenes play one after another in the order bought, never two at once, that no build is seen before its own scene and
+-- every build is after the last, and that the camera comes back. `late`: seconds the first one's piece takes to
+-- arrive. `cutAt`: a respawn cuts the scene that plays then. `scenes`: how many of them play one.
+local function row(key: string, ids: { string }, gap: number, seconds: number, scenes: number, late: number?, cutAt: number?)
+	local stood: { [string]: boolean } = {}
+	for _, id in ids do
+		needsOf(id, stood)
+	end
+	for _, id in ids do
+		stood[id] = nil
+		needPiece(id)
+	end
+	player:SetAttribute("TutorialDone", nil)
+	camera.CameraType = Enum.CameraType.Custom
+	camera.CFrame = CFrame.new(tubSpot + Vector3.new(6, 9, -14), tubSpot)
+	local builtList: { string } = {}
+	for other in stood do
+		table.insert(builtList, other)
+	end
+	drawSpa(stood, {})
+	sendState({}, builtList, {})
+	UIShim.advance(0.5)
+	-- the pieces of a build in the catalogue: gone from the assets until `late`
+	local held: { Instance } = {}
+	local place = CatalogueRules.PLACES[ids[1]]
+	if late and place then
+		for _, name in { place.model, CatalogueRules.modelFor(place.model, true) } do
+			local asset = ReplicatedStorage.Assets:FindFirstChild(name)
+			if asset then
+				table.insert(held, asset)
+				asset.Parent = nil
+			end
+		end
+		assert(#held > 0, `no piece of {ids[1]} to hold back`)
+	end
+	local function realSeen(id: string): boolean?
+		local folder = plot:FindFirstChild(CatalogueRules.FOLDER)
+		local any: boolean? = nil
+		for _, model in if folder then folder:GetChildren() else {} do
+			if string.sub(model.Name, 1, #id + 1) == `{id}_` then
+				any = any or seen(model)
+			end
+		end
+		return any
+	end
+	local order: { string } = {}
+	local ended: { [string]: boolean } = {}
+	local both, early, site, back = 0, 0, 0, 0
+	local wasOn = false
+	local bought = 0
+	local t = 0
+	while t < seconds do
+		if bought < #ids and t >= bought * gap then
+			bought += 1
+			local id = ids[bought]
+			-- the server's order (BuildService.finishedEarly): the word, the spa drawn again, the Builds list
+			UIShim.fire(finished.OnClientEvent, id)
+			stood[id] = true
+			table.insert(builtList, id)
+			drawSpa(stood, {})
+			sendState({}, builtList, {})
+		end
+		if late and t >= late then
+			late = nil
+			for _, asset in held do
+				asset.Parent = ReplicatedStorage.Assets
+			end
+		end
+		if cutAt and t >= cutAt then
+			cutAt = nil
+			UIShim.fire(player.CharacterAdded, player.Character)
+		end
+		UIShim.advance(FRAME)
+		t += FRAME
+		local folder = Workspace:FindFirstChild(BuildScene.FOLDER)
+		local playingNow: { string } = {}
+		for _, child in if folder then folder:GetChildren() else {} do
+			local id = string.match(child.Name, "^Scene_(.+)$")
+			if id then
+				table.insert(playingNow, id)
+				if not table.find(order, id) then
+					table.insert(order, id)
+				end
+			end
+		end
+		local on = camera.CameraType == Enum.CameraType.Scriptable
+		if wasOn and not on then
+			back += 1
+		end
+		wasOn = on
+		for i, id in ids do
+			if table.find(playingNow, id) then
+				ended[id] = true
+				if realSeen(id) then
+					both += 1 -- the real one under its own copy
+				end
+			elseif i <= bought and i <= scenes and not ended[id] and realSeen(id) then
+				early += 1
+			end
+		end
+		if on and #playingNow > 1 then
+			local copies = 0
+			for _, id in playingNow do
+				if folder:FindFirstChild(`Scene_{id}`):FindFirstChild(id) then
+					copies += 1
+				end
+			end
+			if copies > 1 then
+				both += 1
+			end
+		end
+		site = math.max(site, siteSeen())
+	end
+	out(
+		`NOTE {key}: scenes {table.concat(order, " then ")}, camera given back {back} times, two at once {both}, seen before its scene {early}, building area {site}`
+	)
+	log(`{key} played`)
+	local want = table.concat(ids, ",", 1, scenes)
+	check(`{key}:order`, table.concat(order, ",") == want, `the scenes played were {table.concat(order, ", ")}, wanted {want}`)
+	check(`{key}:one-at-a-time`, both == 0, `{both} frames with a build seen twice or two scenes at once`)
+	check(`{key}:held`, early == 0, `{early} frames with a build in sight before its own scene`)
+	check(`{key}:no-site`, site == 0, `{site} parts of a builder or a building area were in sight`)
+	check(`{key}:back`, back >= 1 and camera.CameraType == Enum.CameraType.Custom, "the camera did not come back")
+	for _, id in ids do
+		check(`{key}:{id}-stands`, realSeen(id) == true, `{id} does not stand in sight after the scenes`)
+	end
+	after(key, ids[#ids])
+end
+
+if AT_ONCE and (ONLY == nil or ONLY == "" or string.find(ONLY, "row")) then
+	-- a save whose build still runs from before the switch: nobody works on it
+	drawSpa({}, { STATION_BUILD })
+	sendState({ STATION_BUILD }, {}, {})
+	UIShim.advance(3)
+	check("before:no-builder", count() == 0 and siteSeen() == 0, `{siteSeen()} parts of a builder or a building area stand round a build from before the switch`)
+	drawSpa({}, {})
+	sendState({}, {}, {})
+	UIShim.advance(1)
+	local rowIds: { string } = {}
+	for _, id in BuildRules.offered(isOn) do
+		local place = CatalogueRules.PLACES[id]
+		if
+			place
+			and #rowIds < 5
+			and not BuildLineRules.hidden(id, isOn(BuildLineRules.PARK_FLAG))
+			and noSceneWhy(id) == nil
+			and BuildScene.subjectOf(id) == nil
+			and not BuildScene.arrivesLate(id)
+		then
+			needPiece(id)
+			local solid = BuildScene.solidOf(id, {})
+			-- one build of each line: a later step of a line takes the earlier one's place
+			local line = string.match(id, "^(%a+)")
+			local taken = false
+			for _, other in rowIds do
+				taken = taken or string.match(other, "^(%a+)") == line
+			end
+			if solid and #solid:GetChildren() > 0 and not taken then
+				table.insert(rowIds, id)
+			end
+			if solid then
+				solid:Destroy()
+			end
+		end
+	end
+	assert(#rowIds == 5, `only {#rowIds} builds to buy in a row`)
+	local three = { rowIds[1], rowIds[2], rowIds[3] }
+	row("row", three, 0.3, 15, 3)
+	row("row-same-moment", three, 0, 15, 3)
+	row("row-late", three, 0.3, 15, 3, 0.8)
+	row("row-cut", three, 0.3, 14, 3, nil, 2)
+	row("row-long", rowIds, 0.1, 20, 1 + BuildScene.QUEUE)
 end
 
 local offered = BuildRules.offered(isOn)
@@ -930,7 +1191,11 @@ for _, id in offered do
 	if s.camera == 0 then
 		table.insert(faults, "no camera scene")
 	end
-	if s.hammer == 0 then
+	if AT_ONCE then
+		if s.hammer > 0 or s.site > 0 then
+			table.insert(faults, `a builder or a building area in sight ({s.site} parts)`)
+		end
+	elseif s.hammer == 0 then
 		table.insert(faults, "no builder hammering")
 	end
 	if s.fell < 3 then
