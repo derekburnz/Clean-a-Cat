@@ -54,7 +54,7 @@ A new feature ships behind a switch, off by default: a new file in `src/shared/L
 
 Code reaches a server only when that server starts, so a switch turned on is live only on servers new enough to contain the feature. Servers older than the publish ignore a key they do not know.
 
-A feature that changes saved data needs more care: an older server must not drop or mangle a save a newer server wrote. Keep its switch off until no server older than the publish is running; never ask for a restart to speed it up.
+A feature that changes saved data needs more care: an older server must not drop or mangle a save a newer server wrote. Build that in and test it before the merge (skill `remote-security-checklist`, Mixed servers). Then turn the switch on with its push: never wait for older servers to empty (Derek, 2026-12-28), and never ask for a restart. Unsafe with an older server? The switch stays off until a new pull request makes the new code's save safe, not until servers empty.
 
 Every change to the tutorial or the first session ships behind a switch, with no exception. A broken first minute loses new players before anyone can react.
 
