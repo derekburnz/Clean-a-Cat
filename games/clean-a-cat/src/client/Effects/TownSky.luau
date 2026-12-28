@@ -4,7 +4,8 @@
 -- and cosmetic, this player's own, like every Effect.
 --
 --   night    while the player stands outside every spa plot, Sky switches to its night look (Sky.NIGHT: deep blue and
---            purple, stars, a moon); stepping into any spa puts the normal light back (the day look). Only while the ring is placed (townRing), since the street has no town circle.
+--            purple, stars, a moon); stepping into any spa puts the normal light back (the day look).
+--            Only while the ring is placed (townRing), since the street has no town circle.
 --   snow     a camera-following emitter of soft flakes, on only while the player is outside; none inside, and none
 --            at all with Reduced Motion. While the Winter Bells snow (WinterFx) already runs, this one stands down.
 --
