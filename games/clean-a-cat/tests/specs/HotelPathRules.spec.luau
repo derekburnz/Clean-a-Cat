@@ -37,9 +37,13 @@ local function roomJson(): any
 	return if ok and type(data) == "table" then data else nil
 end
 
--- The play spots' X and Z in the room's frame, from the model's attachments on its first part.
-local function spotsOf(data: any): { [string]: HotelPathRules.Point }
-	local out: { [string]: HotelPathRules.Point } = {}
+type Spot = { x: number, z: number, fx: number, fz: number }
+type Wall = { far: number, out: number }
+
+-- The play spots' X and Z in the room's frame and the way each looks (fx, fz), from the model's attachments on its
+-- first part.
+local function spotsOf(data: any): { [string]: Spot }
+	local out: { [string]: Spot } = {}
 	local function walk(node: any, parent: any)
 		local props = node.properties or {}
 		if node.className == "Attachment" and parent and props.CFrame then
@@ -49,7 +53,11 @@ local function spotsOf(data: any): { [string]: HotelPathRules.Point }
 			-- the part's turn applied to the attachment's offset (rows of the rotation matrix)
 			local x = base[1] + o[1][1] * p[1] + o[1][2] * p[2] + o[1][3] * p[3]
 			local z = base[3] + o[3][1] * p[1] + o[3][2] * p[2] + o[3][3] * p[3]
-			out[node.name] = { x = x, z = z }
+			-- a cat's face is on its -Z side: the turn's third column, turned with the part, the other way round
+			local t = props.CFrame.CFrame.orientation
+			local fx = -(o[1][1] * t[1][3] + o[1][2] * t[2][3] + o[1][3] * t[3][3])
+			local fz = -(o[3][1] * t[1][3] + o[3][2] * t[2][3] + o[3][3] * t[3][3])
+			out[node.name] = { x = x, z = z, fx = fx, fz = fz }
 		end
 		for _, child in node.children or {} do
 			walk(child, props)
@@ -248,6 +256,43 @@ return function()
 			end
 			-- some walks really do go round something (the tunnel's middle from its side, the trees, the beds)
 			expect(bent > 20).to.equal(true)
+		end)
+
+		it("turns every guest resting by a wall to face the room, in the real playroom", function()
+			local data = roomJson()
+			if data == nil then
+				return
+			end
+			local attrs = data.attributes or {}
+			local bounds = HotelPathRules.parseBounds(attrs[HotelPathRules.BOUNDS_ATTRIBUTE])
+			expect(bounds).to.be.ok()
+			local b = bounds :: HotelPathRules.Bounds
+			local spots = spotsOf(data)
+			local seen: { [string]: number } = { shelf = 0, perch = 0, bed = 0, condo = 0 }
+			for k, kind in string.split(attrs.PlayKinds, ",") do
+				if seen[kind] == nil then
+					continue -- a bowl's cat faces its bowl; trees, toys and the tunnel stand out in the room
+				end
+				seen[kind] += 1
+				local spot = spots[`SpotHotelPlay{k}`]
+				expect(spot).to.be.ok()
+				-- how far each wall is, and how much the cat looks into the room from it (1 is straight out)
+				local walls: { Wall } = {
+					{ far = spot.x - b.x0, out = spot.fx },
+					{ far = b.x1 - spot.x, out = -spot.fx },
+					{ far = spot.z - b.z0, out = spot.fz },
+					{ far = b.z1 - spot.z, out = -spot.fz },
+				}
+				table.sort(walls, function(one: Wall, two: Wall)
+					return one.far < two.far
+				end)
+				if walls[1].out < 0.7 then
+					error(`SpotHotelPlay{k} ({kind}) does not face the room from its wall`)
+				end
+			end
+			expect(seen.shelf).to.equal(2)
+			expect(seen.perch).to.equal(2)
+			expect(seen.bed >= 1 and seen.condo >= 1).to.equal(true)
 		end)
 
 		it("sends a cat into the tunnel's middle by an end, in the real playroom", function()

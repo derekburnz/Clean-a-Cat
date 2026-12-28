@@ -99,6 +99,46 @@ What a player gets when things change:
 - An owner of the paid track loses nothing: every paid level still gives its season item, coins and Finish now.
 - Levels 9 and 21 give free snow globe roll tokens (issue 2243, PR 2444), spent as the x1 roll at the booth before any bells, with the odds shown on the card first. Tokens count for collection luck (source `pass`). If the snow globe is switched off, or the event is over, a roll gives its price in bells (100 each) or the level's season reward instead. Tokens left when the event ends turn into coins at 100 bells each. A player holds at most 10.
 
+## Season 2: Starry Nights (issue 4803)
+Jan 6 to Feb 3, 2027, both at 7 PM ET, 4 weeks at 199 Robux as season 1. A night sky for January: moon, stars, clouds and a rainbow, nothing of Christmas. Same levels and counts as season 1; only the looks and the pet change. The code comes with issue 4769.
+
+**Free track**
+
+| Level | Reward | Id | What it is |
+|---|---|---|---|
+| 6 | Moon collar | outfit `MoonCollar` | Neck: a gold crescent moon on a little cloud under the chin |
+| 10 | Moonbeam walls | theme `Moonbeam` | Butter yellow walls, sky blue beams, a moon on the banners |
+| 18 | Night cap | outfit `NightCap` | Head: a striped sleeping cap flopping over, a star on its tip |
+| 29 | Shooting star | outfit `ShootingStar` | Head: a big gold star with a three colour tail |
+| 30 | Snooze | pet `Snooze`, Epic | A sleepy moon cat with cloud wings, from nowhere else this season |
+
+**Paid track** (every reward fixed, nothing random)
+
+| Level | Reward | Id | What it is |
+|---|---|---|---|
+| 1 | Rainbow cloud | outfit `RainbowCloud` | Back: a whole rainbow behind the head, a cloud at each end. The best one, so a buyer sees it first |
+| 4 | Rainbow walls | theme `Rainbow` | Sky blue walls, lanterns in five colours, a rainbow over the middle of the room |
+| 8 | Star shades | outfit `StarShades` | Face: gold star sunglasses |
+| 15 | Starry night walls | theme `StarryNight` | Violet walls, gold beams, a gold moon with three stars over the middle |
+| 20 | Stargazer hat | outfit `StargazerHat` | Head: a tall bent night blue hat with a moon and stars |
+| 30 | Snooze at 2 stars and its gold frame | pet `Snooze`, frame `GoldSnooze` | As season 1's pet |
+
+**Where they are worn.** Rainbow cloud is a Back piece and Star shades a Face piece, so both go on over a hat or a collar. Season 1's were all Head and Neck.
+
+**Wall colours for the code** (the reward pictures are drawn with these):
+
+| Theme | Walls | Trim | Ceiling | Beams |
+|---|---|---|---|---|
+| Moonbeam | 250, 226, 140 | 255, 249, 242 | 255, 245, 210 | 143, 211, 254 |
+| Rainbow | 150, 212, 246 | 255, 249, 242 | 222, 241, 252 | 255, 150, 180 |
+| StarryNight | 150, 140, 220 | 242, 193, 78 | 220, 215, 245 | 242, 193, 78 |
+
+They go in `ThemeInsideRules` (`INSIDE`, `TRIM`, `CEILINGS`) and `ThemeOutsideRules.PALETTES`. Each look also has a roof of its own, so it needs a line in `RoofLookRules.ROOFS` with `own` true, as Mint has.
+
+**A star never sits in the moon's arms** on any of these: that is a flag's and a faith's sign.
+
+Template: no.
+
 ## Rules for young players
 - Days left show as a plain number beside a calendar picture. No ticking clock, no "hurry" words.
 - When a season ends, every reward already earned and not claimed is given by itself.
