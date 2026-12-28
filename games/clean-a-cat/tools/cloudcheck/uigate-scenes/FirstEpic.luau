@@ -21,12 +21,15 @@ local function fail(what)
 	error("firstEpic: " .. what, 0)
 end
 
+local made = {} -- the remotes this file made: taken away again, so no later scene runs on them
+
 local function remotes()
 	local folder = ReplicatedStorage:FindFirstChild(Remotes.FolderName)
 	if folder == nil then
 		folder = Instance.new("Folder")
 		folder.Name = Remotes.FolderName
 		folder.Parent = ReplicatedStorage
+		table.insert(made, folder)
 	end
 	for _, list in { Remotes.ClientToServer, Remotes.ServerToClient } do
 		for _, name in list do
@@ -34,6 +37,7 @@ local function remotes()
 				local remote = Instance.new("RemoteEvent")
 				remote.Name = name
 				remote.Parent = folder
+				table.insert(made, remote)
 			end
 		end
 	end
@@ -133,8 +137,11 @@ local function start()
 	epic.Init({ CarryController = carry })
 	if not ready then
 		ready = true
-		rawset(h.UIShim.require(CLIENT .. "Effects"), "burst", function(_, at)
+		rawset(h.UIShim.require(CLIENT .. "Effects"), "burst", function(name, at)
 			bursts += 1
+			if name ~= "epicSparkle" then
+				fail(`the sparkle is {name}: too small to see from the tub`)
+			end
 			-- his body goes 1.9 studs over the take point: lower, the sparkle is inside him (issue 4834)
 			if cat and at.Y - cat.Y < 2 then
 				low = at.Y - cat.Y
@@ -194,6 +201,10 @@ local function finish()
 		feet = nil
 	end
 	h.UIShim.setProjecting(false)
+	for _, each in made do
+		each:Destroy()
+	end
+	table.clear(made)
 end
 
 return {
