@@ -18,6 +18,7 @@
 	  later    the same with the tutorial mark
 	  calm     no camera to take (another scene has it): no camera scene, but the tub glows and the pill shows
 	  skip     a tap part way: the real tub is seen again at once
+	  button   (sceneSkipButton, issue 4737) only the Skip button ends a scene; taps, clicks and A elsewhere play on
 	With buildInstant on (issue 4733; Derek, 2026-12-27: "just make it show the build finish scene right away after
 	buying a build") nothing runs or waits: each build is heard as finished the moment it is bought, no builder and no
 	part of a building area may be seen in any frame, the tub looks have their scene too, and
@@ -788,6 +789,91 @@ do
 	UIShim.fire(player.CharacterAdded, player.Character) -- a respawn ends the scene at once, as a skip tap does
 	UIShim.advance(FRAME * 2)
 	after("skip")
+end
+
+-- button (sceneSkipButton, issue 4737; Derek, 2026-12-27: "make the build animation a skip button in bottom right not tap
+-- to skip because people will accidentally tap and ksip it"): with the scene part way, a tap, a click, a held jump and A
+-- anywhere play on; a press on Skip ends it at once with the camera back and nothing left. With the switch off the
+-- same tap ends it (the old way out), so this shows the taps reach the scene's own listener.
+do
+	local UserInputService = game:GetService("UserInputService")
+	local FLAG = "sceneSkipButton"
+	local wasOn = isOn(FLAG)
+	local gui = player:FindFirstChildOfClass("PlayerGui")
+	local function begin()
+		player:SetAttribute("TutorialDone", true)
+		camera.CameraType = Enum.CameraType.Custom
+		camera.CFrame = CFrame.new(tubSpot + Vector3.new(6, 9, -14), tubSpot)
+		drawSpa({}, {})
+		sendState({}, {}, {})
+		UIShim.advance(1)
+		if not AT_ONCE then
+			drawSpa({}, { STATION_BUILD })
+			sendState({ STATION_BUILD }, {}, {})
+			UIShim.advance(3)
+			sendState({}, {}, { STATION_BUILD })
+			UIShim.advance(2)
+		end
+		UIShim.fire(finished.OnClientEvent, STATION_BUILD)
+		sendState({}, { STATION_BUILD }, {})
+		UIShim.advance(FRAME)
+	end
+	local function plays(): boolean
+		return BuildMoment.busy() and camera.CameraType == Enum.CameraType.Scriptable
+	end
+	local function skipButton(): Instance?
+		local layer = gui:FindFirstChild("SceneSkip")
+		return if layer then layer:FindFirstChild("Skip") else nil
+	end
+	local function press(kind: any, key: any)
+		UIShim.fire(UserInputService.InputBegan, {
+			UserInputType = kind,
+			KeyCode = key or Enum.KeyCode.Unknown,
+			UserInputState = Enum.UserInputState.Begin,
+			Position = Vector3.new(300, 200, 0),
+		}, false)
+	end
+	local function setFlag(on: boolean)
+		ReplicatedStorage:SetAttribute(`LiveFlag_{FLAG}`, on)
+		ReplicatedStorage:SetAttribute(`UIGatePin_{FLAG}`, on)
+	end
+	setFlag(true)
+	for _, way in { "press", "pad" } do
+		local key = `button-{way}`
+		begin()
+		check(`{key}:there`, plays() and skipButton() ~= nil, "no Skip button on the scene's first frame")
+		UIShim.advance(1.5)
+		press(Enum.UserInputType.Touch)
+		press(Enum.UserInputType.MouseButton1)
+		press(Enum.UserInputType.Gamepad1, Enum.KeyCode.ButtonA)
+		press(Enum.UserInputType.Keyboard, Enum.KeyCode.Space)
+		UIShim.padPress(Enum.KeyCode.ButtonA)
+		UIShim.advance(FRAME * 2)
+		check(`{key}:plays-on`, plays(), "a tap, click or jump press away from the button ended the scene")
+		local skip = skipButton()
+		if skip and way == "press" then
+			UIShim.fire(UIShim.eventOf(skip, "Activated"))
+		else
+			UIShim.padPress(Enum.KeyCode.ButtonB)
+		end
+		check(`{key}:ends`, not BuildMoment.busy(), "a press on Skip did not end the scene at once")
+		check(`{key}:gone`, skipButton() == nil, "Skip is left standing after the scene")
+		UIShim.advance(FRAME * 2)
+		after(key)
+	end
+	begin()
+	UIShim.advance(8)
+	check("button-whole:gone", skipButton() == nil, "Skip is left standing after a scene that played to its end")
+	after("button-whole")
+	setFlag(false)
+	begin()
+	check("button-off:none", plays() and skipButton() == nil, "with the switch off a Skip button shows")
+	UIShim.advance(1.5)
+	press(Enum.UserInputType.Touch)
+	check("button-off:tap", not BuildMoment.busy(), "with the switch off a tap no longer ends the scene")
+	UIShim.advance(FRAME * 2)
+	after("button-off")
+	setFlag(wasOn)
 end
 
 

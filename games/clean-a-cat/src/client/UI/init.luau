@@ -101,6 +101,7 @@ local QueueWindow = require(script:WaitForChild("QueueWindow"))
 local Recap = require(script:WaitForChild("Recap"))
 local RenameCard = require(script:WaitForChild("RenameCard"))
 local RewardPop = require(script:WaitForChild("RewardPop"))
+local SceneSkip = require(script:WaitForChild("SceneSkip"))
 local SettingsCard = require(script:WaitForChild("Settings"))
 local ShopWindow = require(script:WaitForChild("ShopWindow"))
 local ShowHow = require(script:WaitForChild("HUD"):WaitForChild("ShowHow"))
@@ -303,6 +304,7 @@ local function syncControls()
 	local hide = ((anyOpen or popShown) and LiveFlags.isOn(CONTROLS_FLAG))
 		or recapSide
 		or recapMiddle
+		or SceneSkip.isShown() -- (sceneSkipButton, issue 4737) Skip stands where the jump button is
 	if hide == controlsHidden then
 		return
 	end
@@ -995,6 +997,7 @@ function UI.init()
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. CONTROLS_FLAG)
 		:Connect(syncControls)
 	Recap.onShownChanged(syncControls)
+	SceneSkip.onShownChanged(syncControls)
 	local function liftBubble()
 		SudsBubble.setLift(Recap.stripTop() + if Recap.stripShown() then BUBBLE_OVER_STRIP else 0)
 	end
