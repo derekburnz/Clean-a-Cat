@@ -48,7 +48,7 @@ P.INSIDE["Lilac"] = (P._rgb(201, 184, 232), P._rgb(148, 121, 190), P._rgb(232, 2
 # season 2 (#4803): wall, trim, ceiling, beams. The game takes the same numbers (catpass.md, "Season 2")
 P.INSIDE["Moonbeam"] = (P._rgb(250, 226, 140), P._rgb(255, 249, 242), P._rgb(255, 245, 210), P._rgb(143, 211, 254))
 P.INSIDE["Rainbow"] = (P._rgb(150, 212, 246), P._rgb(255, 249, 242), P._rgb(222, 241, 252), P._rgb(255, 150, 180))
-P.INSIDE["StarryNight"] = (P._rgb(150, 140, 220), P._rgb(242, 193, 78), P._rgb(220, 215, 245), P._rgb(242, 193, 78))
+P.INSIDE["StarryNight"] = (P._rgb(150, 140, 220), P._rgb(242, 193, 78), P._rgb(220, 215, 245), P._rgb(142, 124, 240))
 # season 2's looks hang something over the middle: seen from the front door, clear of the top seventh
 SEASON2_VIEW = ((-3.0, 4.9, -15.6), (0.0, 6.3, 2.0), 16, (-2.4, 0.5, -4.6))
 SEASON2 = ("Moonbeam", "Rainbow", "StarryNight")

@@ -119,7 +119,7 @@ Jan 6 to Feb 3, 2027, both at 7 PM ET, 4 weeks at 199 Robux as season 1. A night
 | 1 | Rainbow cloud | outfit `RainbowCloud` | Back: a whole rainbow behind the head, a cloud at each end. The best one, so a buyer sees it first |
 | 4 | Rainbow walls | theme `Rainbow` | Sky blue walls, lanterns in five colours, a rainbow over the middle of the room |
 | 8 | Star shades | outfit `StarShades` | Face: gold star sunglasses |
-| 15 | Starry night walls | theme `StarryNight` | Violet walls, gold beams, a gold moon with three stars over the middle |
+| 15 | Starry night walls | theme `StarryNight` | Violet walls and beams, a lit gold moon with three stars over the middle |
 | 20 | Stargazer hat | outfit `StargazerHat` | Head: a tall bent night blue hat with a moon and stars |
 | 30 | Snooze at 2 stars and its gold frame | pet `Snooze`, frame `GoldSnooze` | As season 1's pet |
 
