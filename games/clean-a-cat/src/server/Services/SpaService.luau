@@ -1324,7 +1324,7 @@ local function onPickCustomer(player: Player, rawIndex: unknown)
 	local front = ordersFor(player)[1]
 	if SpaRules.pickNext(line, index) then
 		SpaRules.pickNext(ordersFor(player), index) -- the cat's order moves with it
-		if front and front ~= picked and front.kept ~= true and LiveFlags.isOn("pickOneEarly") then
+		if front and front ~= picked and front.kept ~= true then
 			-- (issue 2948) the customer pushed back from the front loses what a pick stamped on them, so picking
 			-- back and forth cannot leave every waiting customer with the early bonus and a full heart star
 			front.early, front.heartLeft = nil, nil

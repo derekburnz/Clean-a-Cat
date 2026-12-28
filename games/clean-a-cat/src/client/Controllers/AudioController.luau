@@ -148,7 +148,7 @@ local HANDLERS: { [string]: (...any) -> () } = {
 		Audio.play("bowPop")
 	end,
 	PhotoTaken = function()
-		-- with photoFx the shutter plays at its flash instead (Effects/PhotoFx, issue 862)
+		-- the shutter plays at the photo beat's flash instead (Effects/PhotoFx, issue 862)
 		if not photoFxPlaying() then
 			Audio.play("camera")
 		end
@@ -353,14 +353,10 @@ function AudioController.Start()
 	-- issue 827: one soft meow when Suds's bubble appears
 	local SudsVoice =
 		require(script.Parent.Parent:WaitForChild("Audio"):WaitForChild("SudsVoice")) :: any
-	SudsVoice.start(function(): boolean
-		return LiveFlags.isOn("sudsVoice")
-	end)
+	SudsVoice.start()
 	-- issue 862: the photo moment's blink, flash and print
 	PhotoFx = require(script.Parent.Parent:WaitForChild("Effects"):WaitForChild("PhotoFx")) :: any
-	PhotoFx.start(function(): boolean
-		return LiveFlags.isOn("photoFx")
-	end)
+	PhotoFx.start()
 	-- issue 826: the coin pill bumps, counts up and gives one coinPop on a gain
 	local CoinBump =
 		require(script.Parent.Parent:WaitForChild("Effects"):WaitForChild("CoinBump")) :: any

@@ -28,7 +28,6 @@ local function all(on: boolean, friends: number)
 			"questTracker",
 			"dayEvents",
 			"dayTheme",
-			"dayLower",
 			"eventIcons",
 			"eventTimeLeft",
 		}

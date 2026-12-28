@@ -4,9 +4,8 @@
 -- a pastel pink haze on the horizon fading to lavender, big soft clouds, gentle bloom and a slight warm tint.
 -- Model-Agent drafts the world and background around it.
 --
--- Client only, like every Effect: Lighting changes made here are this player's own and never replicate. Behind the
--- switch `skyDraft` (off by default, on in the dev experience): Sky.watch applies it while the switch is on and puts
--- every value it changed back when it goes off, so the switch is an instant rollback.
+-- Client only, like every Effect: Lighting changes made here are this player's own and never replicate. Sky.start
+-- puts the day look on.
 --
 -- API
 --   Sky.LOOK                      every value it sets, in one table, so a change of mind is a one-line edit
@@ -30,8 +29,8 @@
 --                                 back the short way when a fade is turned round halfway
 --   Sky.revert()                  puts back what apply changed and removes what it added
 --   Sky.setNight(on)              asks for the night look (on) or not; TownSky calls it as the player steps out of or
---                                 into a spa, and the day look (if skyDraft is on) comes back by itself
---   Sky.watch(flagAttribute)      applies or reverts as ReplicatedStorage's attribute turns true or not
+--                                 into a spa, and the day look comes back by itself
+--   Sky.start()                   puts the day look on, or the look asked for by then
 --   Sky.DUSK                      the dusk look (issue 2793, switch cameraLook): a low warm sun, peach and rose haze,
 --                                 long soft shadows; only camera mode's Time of day lock uses it
 --   Sky.setLock(name)             camera mode's Time of day lock (issue 2793): "day", "dusk" or "night" wins over the
@@ -237,7 +236,7 @@ local saved: { Saved } = {} -- properties apply changed on instances it did not 
 local made: { Instance } = {} -- instances apply added
 local applied = false
 local appliedLook = "day"
-local dayWanted = false -- the skyDraft switch
+local dayWanted = false -- Sky.start has run
 local nightWanted = false -- TownSky says the player is outside a spa with townSky on
 local softWanted = false -- the softLight switch
 local fadeWanted = false -- the skyFade switch
@@ -425,7 +424,7 @@ function Sky.revert()
 	table.clear(made)
 end
 
--- Camera mode's lock wins; then night while asked for; else the day look while skyDraft is on; else nothing.
+-- Camera mode's lock wins; then night while asked for; else the day look once started; else nothing.
 local function reconcile()
 	local lock = lockWanted
 	local night = if lock ~= nil then lock == "night" else nightWanted
@@ -477,13 +476,9 @@ function Sky.setStill(on: boolean)
 	stillWanted = on
 end
 
-function Sky.watch(flagAttribute: string)
-	local function check()
-		dayWanted = ReplicatedStorage:GetAttribute(flagAttribute) == true
-		reconcile()
-	end
-	ReplicatedStorage:GetAttributeChangedSignal(flagAttribute):Connect(check)
-	check()
+function Sky.start()
+	dayWanted = true
+	reconcile()
 end
 
 return Sky

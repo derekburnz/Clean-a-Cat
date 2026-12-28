@@ -1,7 +1,7 @@
 --!strict
 -- TubLife: the wash tub looks alive (Derek's playtest, 2026-11-26: "make the water actually flowing/bubbles coming off
 -- and popping and foam moving or stagnant but less trying to be floating so it looks less like a stale boring dull
--- model"). Behind the switch tubLife, off by default. Client only and cosmetic: it moves the tub's own decoration
+-- model"). Client only and cosmetic: it moves the tub's own decoration
 -- parts on this device, never the tub, the cat or anything that collides.
 --
 -- On every CleanACat_Station_Tub in Workspace (the wash tub and the station tubs):
@@ -13,14 +13,14 @@
 --
 -- Phone budget: tubs further than FAR studs from the camera are left still; updates run at STEP (30 a second) with
 -- one BulkMoveTo per tub; only a popping bubble changes size. Reduced Motion (Effects.reducedMotion): the foam settles
--- and the bubbles sit on the water, with no movement. The switch off puts every part back as the model had it.
+-- and the bubbles sit on the water, with no movement.
 --
 --   TubLife.bubble(t, life) -> (rise, wobble, pop)   pure: a bubble's rise (0 to 1), sideways wobble (-1 to 1) and pop
 --                                                    (0 none to 1 gone) at t seconds into a life of `life` seconds
 --   TubLife.ripple(t) -> (size, seen)                pure: the ripple ring's width share (0 to 1) and how shown (0 to 1)
 --   TubLife.sideSpot(x, z, towardCamera) -> boolean  pure: (switch bubbleSides) whether a spot at (x, z), as shares
 --                                                    of the water's half size, is out of the cat's way and not in front
---   TubLife.start(isOn)                              binds once; isOn() is read every few frames
+--   TubLife.start()                                  binds once
 --
 -- Switch helperTubLife (issue 1932; Derek's evening playtest, 2026-12-06: "the stagnant designs of the helper tubs do
 -- not look as good with just stuck foam and no water running"). A hired helper's wash stand (a station with Worker and
@@ -498,7 +498,7 @@ end
 
 local started = false
 
-function TubLife.start(isOn: () -> boolean)
+function TubLife.start()
 	if started then
 		return
 	end
@@ -530,7 +530,6 @@ function TubLife.start(isOn: () -> boolean)
 		watch(d)
 	end
 
-	local was = false
 	local clock = 0
 	RunService.Heartbeat:Connect(function(dt: number)
 		clock += dt
@@ -538,17 +537,6 @@ function TubLife.start(isOn: () -> boolean)
 			return
 		end
 		clock = 0
-		local on = isOn()
-		if not on then
-			if was then
-				was = false
-				for _, tub in tubs do
-					restore(tub)
-				end
-			end
-			return
-		end
-		was = true
 		local camera = Workspace.CurrentCamera
 		local eye = if camera then camera.CFrame.Position else Vector3.zero
 		local now = os.clock()
@@ -563,7 +551,7 @@ function TubLife.start(isOn: () -> boolean)
 				end
 			elseif (model:GetPivot().Position - eye).Magnitude <= TubLife.FAR then
 				if (tub.ripple == nil and tub.stream) or (tub.stand and tub.fx == nil) then
-					-- the switch went off and on: rebuild the ripple
+					-- helperTubLife went off and on: rebuild the ripple
 					local fresh = build(model)
 					if fresh then
 						tubs[model] = fresh

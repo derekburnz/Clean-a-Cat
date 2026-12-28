@@ -222,13 +222,10 @@ return function()
 				local stays: { [string]: HotelRules.Stay } = {}
 				local guest: HotelRules.Guest = { kind = "Muffin", rarity = "Common" }
 				local stay = HotelRules.book(stays, 1, 10, guest, 1000, true)
-				expect(HotelRules.payStay(stay, false, true)).to.equal(
-					HotelRules.payStay(stay, true, true)
-				)
-				expect(HotelRules.payStay(stay, false, false)).to.equal(0) -- the old way, with the switch off
+				expect(HotelRules.payStay(stay, false)).to.equal(HotelRules.payStay(stay, true))
 				-- a stay booked before hotelBig (no `minutes`) keeps its hour pay
 				local old = HotelRules.book(stays, 2, 60, guest, 1000, false)
-				expect(HotelRules.payStay(old, false, true)).to.equal(HotelRules.pay(1, "Common"))
+				expect(HotelRules.payStay(old, false)).to.equal(HotelRules.pay(1, "Common"))
 			end
 		)
 

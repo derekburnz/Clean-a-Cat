@@ -161,10 +161,9 @@ local building: { [string]: boolean } = {}
 local lines: { [Player]: LineLooks.Line } = {}
 -- (switch catBack) the customer each player served last and their look, until the next serve or a put back
 local lastServed: { [Player]: { kind: string, look: number } } = {}
--- (switch backStands, issue 2000; Sync-Agent's Studio check, 2026-12-07: "after every put back, the owner is sent out
+-- (issue 2000; Sync-Agent's Studio check, 2026-12-07: "after every put back, the owner is sent out
 -- to the street and walks back in with a crate, just like a new customer") the look that came back with a put back,
 -- until the next redraw: that customer is drawn at their place at once
-local BACK_STANDS_FLAG = "backStands"
 local returned: { [Player]: number } = {}
 -- The look numbers of the townsfolk last put in each player's plot, front first, so the next draw knows who moved.
 local shown: { [Player]: { number } } = {}
@@ -1017,7 +1016,7 @@ local function redrawInPlace(player: Player, slot: number, line: LineLooks.Line,
 	end
 	local walkIn = now + (if stepping then STEP_UP_DELAY else 0)
 	local arrivals = 0
-	-- (backStands) the look that came back with a put back; cleared when this redraw has drawn it, so a newer
+	-- (issue 2000) the look that came back with a put back; cleared when this redraw has drawn it, so a newer
 	-- redraw that takes over while a figure loads still knows it
 	local standing = returned[player]
 	local kept: { [Instance]: boolean } = {}
@@ -1038,7 +1037,7 @@ local function redrawInPlace(player: Player, slot: number, line: LineLooks.Line,
 			end
 			continue
 		end
-		-- (switch backStands, issue 2000) the customer whose cat was put back stands at their place at once, their
+		-- (issue 2000) the customer whose cat was put back stands at their place at once, their
 		-- cat on the counter: no walk in from the street and no crate, which read as a new customer every time
 		local stands = standing ~= nil and look == standing
 		local entry, join, kerb = walkInStart(slot, startsNear(player))
@@ -1311,9 +1310,7 @@ function FigureService.back(player: Player, kind: string, index: number)
 	local line = LineLooks.back(lines[player], kind, was.look, index)
 	if line then
 		lines[player] = line
-		if LiveFlags.isOn(BACK_STANDS_FLAG) then
-			returned[player] = was.look
-		end
+		returned[player] = was.look
 	end
 end
 

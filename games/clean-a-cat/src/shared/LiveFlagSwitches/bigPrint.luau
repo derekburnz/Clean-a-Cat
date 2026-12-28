@@ -5,5 +5,5 @@
 -- Galaxy A06), pops out of the camera's top as the print starts, develops, and flies into the recap card as the
 -- print ends, so the card still comes about 1.06 s after the snap. Clear of the touch controls; with Reduced Motion
 -- it shows still and fades. Read by Effects/PhotoFx at each tap, drawn by Effects/BigPrint. Client only. Needs
--- printTick (and photoFx); made for washFinal's timings (with quickPrint, quickerPrint, washNoWait, loopQuick).
+-- printTick; made for washFinal's timings (with quickPrint, quickerPrint, washNoWait, loopQuick).
 return { default = "off" }
