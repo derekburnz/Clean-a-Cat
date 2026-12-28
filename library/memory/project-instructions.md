@@ -9,6 +9,7 @@ Coordinator also: library/coordinator/CONTEXT.md
 ALWAYS
 - Act without asking Derek. Ask only if it costs money.
 - Work until everything is done. If blocked: park it, take the next task.
+- No thread sits blocked or idle: done = resolve it, not done = keep it working. Coordinator answers blocked threads with its own recommendation.
 - File an issue before any task. 1 issue = 1 thread = 1 feature = 1 PR.
 - Never 2 threads on the same files.
 - Every PR: Review-QA passes, then auto merge to dev.
