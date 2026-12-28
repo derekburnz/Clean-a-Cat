@@ -148,7 +148,8 @@ return function()
 			local folder = Shared:FindFirstChild(BoardRules.UPDATES_FOLDER) :: Instance
 			local all: { unknown } = {}
 			for _, file in folder:GetChildren() do
-				table.insert(all, (require :: any)(file))
+				local update: unknown = (require :: any)(file)
+				table.insert(all, update)
 			end
 			local function on(): boolean
 				return true
