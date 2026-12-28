@@ -10,7 +10,7 @@ Read this before you write outside your own area's folders, or to find where a k
 | Rojo project, tool configs, check gate | `games/clean-a-cat/` | tools |
 | CI, Open Cloud publish, live switches | `.github/`, `games/clean-a-cat/tools/opencloud/` | tools |
 | Tool versions | `rokit.toml` | tools |
-| Design docs and decisions | `docs/design/clean-a-cat/`, `docs/decisions.md` | design |
+| Design docs and decisions | `docs/design/clean-a-cat/`, `docs/decisions/` (before 2026-12-28: `docs/decisions.md`) | design |
 | Style guide, concepts | `docs/art/style-guide.md`, `docs/concepts/clean-a-cat/` | model |
 | UI mockups | `assets/clean-a-cat/ui/` | design, ui |
 | 3D sources, exports, Rojo model files | `assets/clean-a-cat/{blender,exports,rbx}/` (`rbx` becomes `ReplicatedStorage.Assets`) | model |
