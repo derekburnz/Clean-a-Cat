@@ -420,6 +420,9 @@ function DailyCards.draw(tile: CheckinViewRules.Tile, parent: Frame, room: Room)
 		local half = hit.Size.X.Offset / 2
 		hit.ZIndex = 6
 		local badge = hit:FindFirstChild("Badge")
+		if badge and badge:IsA("TextLabel") then
+			Kit.keepSmall(badge :: TextLabel, (badge :: TextLabel).TextSize) -- the sign stays in its round with bigger player text
+		end
 		if beside and badge and badge:IsA("GuiObject") then
 			-- small in the card's corner, clear of the prize; its tap reaches further in
 			local mark = badge :: GuiObject

@@ -622,6 +622,7 @@ end
 
 -- (dailyCards) The words with the time left on the next day's card, and when that day begins in server time.
 local clock: DailyCards.Clock? = nil
+local drawn: string? = nil -- what the cards standing now were drawn from; nil when none stand
 local opens = 0 -- counts the openings, so an old opening's loop or late close never touches a newer one
 
 local function secondsLeft(): number?
@@ -730,6 +731,26 @@ local function drawCards(
 	end
 	local fill = Window.fillSpare(p.window)
 	local high = c.high + spare + fill
+	p.days.Size = UDim2.new(1, 0, 0, high + 8)
+	Window.filled(p.window, fill)
+	p.foot.Visible = false
+	-- opened again with nothing changed, the cards stand as they were: only the time left moved on
+	local from = {
+		`{tostring(ready)} {taken} {tostring(nextDay)} {inner} {high} {gap} {tostring(short)} {tostring(canSeeChances)} {(Kit.screenScale())}`,
+		`{Kit.drawnSize(c.name)} {Kit.floorSize()} {LiveFlags.isOn(OddsBadge.SOFT_FLAG)}`,
+	}
+	for _, tile in tiles do
+		table.insert(from, `{tile.full} {tile.doesShort} {tile.icon} {tile.coinsToo}`)
+	end
+	local now = table.concat(from, "|")
+	if drawn == now then
+		if clock then
+			DailyCards.say(clock, secondsLeft())
+		end
+		return
+	end
+	clearDays(p.days)
+	drawn = now
 	p.daysLayout.FillDirection = Enum.FillDirection.Vertical
 	local rows: { Frame } = {}
 	for line = 1, 2 do
@@ -765,9 +786,6 @@ local function drawCards(
 		})
 		clock = made or clock
 	end
-	p.days.Size = UDim2.new(1, 0, 0, high + 8)
-	Window.filled(p.window, fill)
-	p.foot.Visible = false
 end
 
 function redraw()
@@ -793,7 +811,6 @@ function redraw()
 	local inner = width - 2 * s.pad
 	local tileW = math.floor((inner - (CheckinRules.DAYS - 1) * s.gap) / CheckinRules.DAYS)
 	p.daysLayout.Padding = UDim.new(0, s.gap)
-	clearDays(p.days)
 	-- (checkinPlus) the rewards the server gives now, at this card's week count
 	local best = LiveFlags.isOn(CheckinRules.BEST_FLAG) -- (checkinBest) the newest list, as the server gives it
 	local plus = CheckinRules.plusOn(LiveFlags.isOn)
@@ -814,7 +831,8 @@ function redraw()
 		drawCards(p, tiles, short, inner, s.gap, spare, nextDay)
 		return
 	end
-	clock = nil
+	clearDays(p.days)
+	clock, drawn = nil, nil
 	if p.head then
 		p.head.Visible = false
 	end
