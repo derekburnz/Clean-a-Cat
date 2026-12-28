@@ -1,0 +1,1 @@
+- `giftsNoFlash` (no flash as a window opens: the dark sheet behind every window covers the screen from the first frame and fades in, and Play gifts opens at its real size the first time too, issue 4741): client only. May go live with the live push that carries it, once Studio shows no bright edges on a phone and no flash on a computer for Play gifts, Shop, Quests and Settings.
