@@ -3,8 +3,9 @@
 -- error, which the gate counts) when the card does not show five stars with as many gold ones as the score, when a
 -- star is not taller than the total and Claim!, when the score is said again (the corner badge, "3/5"), when the
 -- rows' coins do not add up to the total, when a row's words or joined pictures come under its amount, when the total
--- or Claim! leaves the card or the room, when Claim! is not there in the card's first frame, or when rows that do not
--- fit do not scroll.
+-- or Claim! leaves the card or the room, when Claim! is not there in the card's first frame, when rows that do not
+-- fit do not scroll, or when the bar and the fade that say so (issue 4813) are not in view before any touch, cover a
+-- whole row's amount, stay at the list's end or show beside rows that fit.
 local h = ...
 
 local ON = {
@@ -182,6 +183,64 @@ local function show(what)
 	return recap
 end
 
+-- (issue 4813) the bar at the scrolling rows' side and the fade over the cut one
+local function checkMore(scroll, fail)
+	local card = find("Card", "Recap")
+	local track, fade = find("ScrollTrack", "RowsBox"), find("MoreFade", "RowsBox")
+	local thumb = track and track:FindFirstChild("Thumb")
+	if not (thumb and thumb.Visible and thumb.AbsoluteSize.Y > 0) then
+		fail("no scroll bar in view before a touch")
+		return
+	elseif not fade then
+		fail("no fade over the cut row")
+		return
+	end
+	if scroll.ScrollBarThickness ~= 0 then
+		fail("the list's own bar shows beside the track")
+	end
+	if not inside(track, card, 0.5) or not inside(thumb, track, 0.5) then
+		fail("the scroll bar leaves the card")
+	end
+	if thumb.AbsoluteSize.Y >= track.AbsoluteSize.Y - 1 then
+		fail("the bar is as long as its track: it says nothing is below")
+	end
+	local whole, cut = 0, 0
+	for _, row in scroll:GetDescendants() do
+		if row:IsA("GuiObject") and string.sub(row.Name, 1, 4) == "Row_" then
+			local value = row:FindFirstChild("Value")
+			if right(row) > track.AbsolutePosition.X then
+				fail("%s runs under the scroll bar", row.Name)
+			end
+			if bottom(row) <= bottom(scroll) + 0.5 then
+				whole += 1
+				if bottom(value) > fade.AbsolutePosition.Y + 2 then
+					fail("%s: the fade lies on its amount", row.Name)
+				end
+			elseif row.AbsolutePosition.Y < bottom(scroll) then
+				cut += 1
+			end
+		end
+	end
+	if whole == 0 or cut == 0 then
+		fail("%d whole rows in view and %d cut ones", whole, cut)
+	end
+	-- down to the end: the thumb is at its track's foot and the fade is gone; then back up
+	local top = thumb.AbsolutePosition.Y
+	scroll.CanvasPosition = Vector2.new(0, 10000)
+	h.UIShim.advance(0.1)
+	if thumb.AbsolutePosition.Y <= top or math.abs(bottom(thumb) - bottom(track)) > 1.5 then
+		fail("the bar does not follow the list to its end")
+	end
+	if fade.Visible then
+		fail("the fade stays at the list's end")
+	end
+	scroll.CanvasPosition = Vector2.zero
+	h.UIShim.advance(0.1)
+	if not fade.Visible or math.abs(thumb.AbsolutePosition.Y - top) > 1 then
+		fail("the bar and the fade do not come back at the top")
+	end
+end
+
 local function check(what)
 	local recap = show(what)
 	local fails = {}
@@ -258,6 +317,11 @@ local function check(what)
 		end
 	end
 	local scroll = find("RowsScroll", "Card")
+	if scroll then
+		checkMore(scroll, fail)
+	elseif find("ScrollTrack", "Card") or find("MoreFade", "Card") then
+		fail("a scroll bar or a fade beside rows that fit")
+	end
 	if what == "most" then
 		if not scroll then
 			-- a big screen has room for all of them

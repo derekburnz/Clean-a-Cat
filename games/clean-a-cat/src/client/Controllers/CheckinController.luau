@@ -32,6 +32,7 @@ local UI = require(script.Parent.Parent:WaitForChild("UI"))
 
 local CHECK_SECONDS = 1
 local SETTLE_SECONDS = 1.5 -- the screen stays free this long before the card opens by itself
+local CLAIM_WAIT = 5 -- (dailyCards) seconds the card's own Claimed stands before the server's state is drawn again
 local WINDOW = "Checkin"
 local ASK = "checkin" -- AskRules id
 
@@ -167,6 +168,10 @@ function CheckinController.Start()
 	UI.onCheckinClaim(function()
 		if on() and state() ~= nil then
 			Remotes.event("RequestCheckin"):FireServer()
+			if LiveFlags.isOn(CheckinViewRules.CARDS_FLAG) then
+				-- the card says Claimed from the tap on; the server's own state again, in case it said no
+				task.delay(CLAIM_WAIT, refresh)
+			end
 		end
 	end)
 	UI.onCheckinChances(function(kind: string)

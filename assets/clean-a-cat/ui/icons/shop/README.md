@@ -18,6 +18,18 @@ the ink outline all round). Render, don't edit by hand.
 | `CleanACat_UI_Shop_PetSlot2.png` | the second pet slot: two pets with "+1" |
 | `CleanACat_UI_Shop_StarterPet.png` | the starter pack (#1090): Midas the golden pet, whole, wings out, with sparkles. Never a sponge (Derek) |
 
+## The vibrant set for the one page Shop (#4753)
+
+Derek, 2026-12-27: "Make the ui much more in your face and vibrant images also to help sell it". Fourteen glossy cartoon
+pictures with a thick ink outline, `CleanACat_UI_ShopCard_<Name>.png`: `Coins2x`, `Coins3x`, `Coins4x`, `PetSlot2`,
+`ExtraWorker`, `GoldenSponge`, `EveryPass`, `CatPass1`, `ThankYou`, `StarterPet`, `PackStylish`, `PackRoyal`,
+`PackAdventure`, `PackDreamy`. They stand beside the `CleanACat_UI_Shop_` pictures above and do not replace them: today's
+Shop keeps its pictures until the one page Shop (#4752) turns on behind its switch.
+
+Drawn by Google Flow (Nano Banana) from our own pictures above, so each shows what the pass gives, then cut out, brightened
+and badged by `blender/shop_cutout.py`. Change one by drawing it again and running that script, never by hand. How to ask
+Flow for one: `library/areas/model/traps/drawn-pictures.md`.
+
 ## One picture per thing to buy (#1122)
 
 Derek, 2026-11-27: "I am seeing certain items to buy sharing same icon fix that". No two buyable things share a

@@ -19,6 +19,7 @@
 --   VisitorArrival.arrive(visitor, again?)   plays it; a second call for the same figure does nothing. With
 --                                    `again` (the line was redrawn: a new figure for a visitor already seen this
 --                                    visit) only the star comes back, already in place: no glow, sparkles or pop
+--   VisitorArrival.glow(model, color?)            the outline alone, gold or `color`
 --   VisitorArrival.glowAt(t) -> number           pure: the outline's see-through (0 to 1) at `t` seconds
 --   VisitorArrival.star(t, seed) -> (lift, degrees, scale)   pure: the star's bob at `t` seconds
 local RunService = game:GetService("RunService")
@@ -180,8 +181,9 @@ local function followMark(visitor: Model, gui: BillboardGui, still: boolean)
 	update()
 end
 
-local function glow(visitor: Model)
-	local highlight = Effects.highlight(visitor, GOLD_LIGHT, GOLD)
+-- The outline alone, in `color` (gold for a visitor; the Epic lilac for a new player's first cat, FirstEpicController).
+function VisitorArrival.glow(visitor: Model, color: Color3?)
+	local highlight = Effects.highlight(visitor, color or GOLD_LIGHT, color or GOLD)
 	if highlight == nil then
 		return
 	end
@@ -224,7 +226,7 @@ function VisitorArrival.arrive(visitor: Model, again: boolean?)
 		elseif Effects.lessSparkle() then { 0 }
 		else VisitorArrival.SPARKLE_BEATS
 	if not again then
-		glow(visitor)
+		VisitorArrival.glow(visitor)
 	end
 	for _, at in beats do
 		task.delay(at, function()

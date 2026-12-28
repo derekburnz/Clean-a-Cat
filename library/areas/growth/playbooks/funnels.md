@@ -133,6 +133,13 @@ Side events with it: `step_time` (value the seconds played to reach each onboard
 
 ## Reading a funnel
 - From the cloud, in words and with no number: `health.yml` with `since` set to the UTC minute of an ad start, a publish or a switch (issue 4472). It lays the funnels side by side, so it also shows what one funnel hides. Seen 2026-12-25: funnels answer the same day, while sessions, joins and custom events (`session_end`, `quit_point`, `stuck`) come about a day late.
+- **Custom events can stop with no error.** Seen 2026-12-27: live had none after December 24 UTC, all names at once, while the funnels went on and the code that sends them had not changed (issue 4826). `health.yml` with `since` says the newest day of each ("Newest day of the custom events"). Look at that line before you read "not enough data yet" as "nobody did it".
+- **Who leaves first** (issue 4693): the same read has "Who leaves first", from Roblox's own numbers, so it also holds players who left before our first step. It splits the first half minute and the first minute by device, system, age and gender, and says whether a group did that before the change too. Half a minute is the finest Roblox gives: ten seconds cannot be read.
+  - `TotalSessionsEndedInBucket` is who is **still there** at each half minute, not who ended there, whatever its name says. Who left is the difference.
+  - `SessionDurationSeconds` percentiles did not fit any other number we have (its shortest tenth was minutes long while many left in the first), so do not read leaving from them.
+  - "Never got as far as a loaded save" holds Roblox's new players against our first step. "Steps of the opening that lose more on one system" finds a step that is only bad on one kind of phone.
+  - Crashes, memory and frame rate are given for the game since about December 27, by system and by version.
+- A paid wash against the first quest: `wash_v4` holds more players than the quests do, so set `first_coins` against `wash_first_cats` instead. The old line set `paid` against it and read bad with nothing wrong.
 - A goal of `goals_v2` counts when it is paid. With `mainQuestPays` (issue 4575) that is about a second after its card is in view, with no tap; before it, when its Claim was tapped (switch `questTapClaim`), not when it was done. So a drop there is players who left or who never tapped: hold it against the play time marks of `playtime_v3`. `goals_v3` counts a goal when it is finished, paid or not.
 - Read by device. A step that is fine on a computer can lose a third of phone players.
 - The biggest single drop is the first fix.
@@ -199,7 +206,7 @@ Its steps, checked against the goals players get on 2026-12-25 (issue 4533; `Sha
 - Was the button needed? Creator Hub > Analytics > Custom events > `leave_where`, filter field 1 without `server_close`, `no_spa` and `unknown`, break down by field 2. The share is `far_under_1m` plus `far_over_1m` over all. Take the full days before `homeGone` went on and as many after, with the counts. More `far_over_1m` after it means players got lost in town and the button was needed; no clear change means it was not. A player who only walks out to look round leaves far too, so it is the change that counts, not the level.
 - In words from the cloud: `health.yml`, `since` the minute `homeGone` went on in live, line "Left while far from their spa". About a day late, as all custom events are.
 - `town_travel` with field 1 `spa` counts the trips to a spa, by the button and by the map together: it falls when the button goes, and what is left is the map.
-- Live: `leaveWhere` on: not yet. `homeGone` on: not yet, one full day after it. Write both minutes here.
+- Live: `leaveWhere` on since 2026-12-28 04:05 UTC (new servers from version 125 on). `homeGone` on: not yet, due 2026-12-29 04:06 UTC, one full day after it. Write that minute here.
 
 **Ad campaigns apart** (switch `adWord`, issue 4363): put one word, `spa`, `cats` or `style`, as launch data on the campaign (Ads Manager > Advanced options, only while it is made). It is then custom field 2 of `onboarding_v3` and `playtime_v3` and custom field 1 of `goals_v2` and `goals_v3`: the word, `other` (not on our list) or `none`. A save keeps the word of its first join. The word shows in the link and players can share it, so read it as "mostly this campaign". Saves that began before the switch have no value. A campaign with another theme needs its word added to `AdWordRules.WORDS`, and that build live, before it starts.
 
@@ -213,6 +220,7 @@ Derek, 2026-12-25: "see when people open up store, which tabs they view ... and 
 | `shop_tap` | each item tapped, once a visit for each way | 1 | the item | the tab | `buy` (asks for Roblox's prompt), `open` (opens its own window), `info` (the "i") |
 
 - The Shop opens on Featured, so nearly every visit has it: a player who came for a code reads `Featured-Codes`, not `Only Codes`.
+- In words from the cloud: `health.yml` with `since`, "The Shop, tab by tab": tabs seen, opened and opened on, visits with nothing tapped, prices tapped and from which tab.
 - `shop_tap` is the tap, not the sale: `purchase_step` says whether the prompt was granted or cancelled.
 - A crate, the CatPass or the Starter Pack opened from the Shop and back is one visit. The device is Creator Hub's platform filter.
 - The game names about 90 custom events of Roblox's 100: count them before adding another.

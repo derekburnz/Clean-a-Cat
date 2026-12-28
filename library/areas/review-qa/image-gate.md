@@ -80,3 +80,11 @@ detail-4-cats-waiting-at-the-counter 72331ad4ea9e, detail-5-pets-from-crates 280
 - First round: 5 passed and 6 failed. Second round at d5f709f7: all 10 PASS at full size, 48, 24 and as silhouettes. The allow lines went in with PR 4669 and the files in PR 4674 match them byte for byte.
 - Reindeer antlers is dropped for good and shows its icon: two knobbed rods fail small.
 - Still to do: the upload from main, then the ids.
+
+## 2026-12-28: PR 4819, 21 pictures of Cat Pass season 2 (issue 4803)
+- At ce307483: ten pass previews, two Snooze portraits, nine shop icons. All 21 PASS at full size, 48, 24 and as silhouettes; the sums match the files.
+- Still to do: the upload from main once PR 4819 is in (two runs, 20 a run at most), then the ids.
+
+## 2026-12-28: PR 4833, 14 drawn Shop card pictures (issue 4753)
+- At a8252899: all 14 PASS at full size, 96, 48 and 24 px and as silhouettes; the sums match. ExtraWorker is a dressed bust with no hands and no blush; PackStylish's ball stands among other things on a wide stage.
+- Its thread uploads them in one run once PR 4833 and the lines are in.
