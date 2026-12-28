@@ -38,6 +38,7 @@ local function roomJson(): any
 end
 
 type Spot = { x: number, z: number, fx: number, fz: number }
+type Wall = { far: number, out: number }
 
 -- The play spots' X and Z in the room's frame and the way each looks (fx, fz), from the model's attachments on its
 -- first part.
@@ -276,13 +277,13 @@ return function()
 				local spot = spots[`SpotHotelPlay{k}`]
 				expect(spot).to.be.ok()
 				-- how far each wall is, and how much the cat looks into the room from it (1 is straight out)
-				local walls = {
+				local walls: { Wall } = {
 					{ far = spot.x - b.x0, out = spot.fx },
 					{ far = b.x1 - spot.x, out = -spot.fx },
 					{ far = spot.z - b.z0, out = spot.fz },
 					{ far = b.z1 - spot.z, out = -spot.fz },
 				}
-				table.sort(walls, function(one, two)
+				table.sort(walls, function(one: Wall, two: Wall)
 					return one.far < two.far
 				end)
 				if walls[1].out < 0.7 then
