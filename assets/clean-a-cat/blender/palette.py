@@ -39,10 +39,11 @@ GOLD_PLAIN_DEEP = "eye_amber"
 LIT_GOLD_ROOM = {GOLD_PLAIN: LIT_GOLD[GOLD_PLAIN], GOLD_PLAIN_DEEP: ("#B9762E", "Neon")}
 LIT_SHOWN["#B9762E"] = "#FDAD0C"
 # The older metal golds in the spa (#4873): the builders and the pictures keep the metal swatches, and the game gets these.
-# WORN is for small pieces on a cat or a pet. CALM is for what stands in the room or is held near the camera: a softer
+# WORN is for small pieces on a cat or a pet, a shade under LIT_GOLD, which glowed bright yellow with a halo at night
+# there (Studio look of 2026-12-28). CALM is for what stands in the room or is held near the camera: a softer
 # lit gold in three tones, so a big face does not glare at night and keeps its edges without shading.
 # Not here on purpose: the gold cats and Midas (metal is their look), and what stands outside in the sun.
-WORN_GOLD = {"gold_mid": LIT_GOLD[GOLD_PLAIN], "gold_light": ("#B9762E", "Neon"), "gold_dark": ("#B9762E", "Neon")}
+WORN_GOLD = {"gold_mid": ("#A0783F", "Neon"), "gold_light": ("#9A6A34", "Neon"), "gold_dark": ("#9A6A34", "Neon")}
 CALM_GOLD = {"gold_light": ("#8C7C4C", "Neon"), "gold_mid": ("#807042", "Neon"), "gold_dark": ("#705E36", "Neon")}
 SPA_GOLD = {"CleanACat_" + n: WORN_GOLD for n in (
     *("Outfit_" + o for o in ("BellCollar", "CoolCap", "CozyCape", "Crown", "ElfHat", "ExplorerPack", "GoldChain",
