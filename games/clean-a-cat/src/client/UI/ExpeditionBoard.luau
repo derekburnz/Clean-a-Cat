@@ -240,6 +240,11 @@ local function sure(): boolean
 	)
 end
 
+-- (crewBackWord, issue 4870) Whether the board says that a back crew's win counts at Collect.
+local function sayCollect(): boolean
+	return LiveFlags.isOn(Board.BACK_FLAG)
+end
+
 local redraw: () -> ()
 
 local function go(newPage: string, key: string?)
@@ -260,7 +265,7 @@ end
 
 -- The words of a crew card's time bar and its fill, set every second without a rebuild (a rebuild would drop a tap).
 local function tick()
-	local cards = Board.crewCards(view, now())
+	local cards = Board.crewCards(view, now(), sayCollect())
 	for _, bar in bars do
 		for _, card in cards do
 			if card.slot == bar.slot then
@@ -475,7 +480,7 @@ local function drawBoard(parent: Frame, inner: number, height: number, s: Sizes,
 	crews.Size = UDim2.fromOffset(inner, crewH)
 	list(crews, true, s.gap)
 	local crewW = math.floor((inner - s.gap) / 2)
-	for _, card in Board.crewCards(view, now()) do
+	for _, card in Board.crewCards(view, now(), sayCollect()) do
 		crewCard(crews, card, crewW, crewH, s, tap)
 	end
 	local trips = frame("Trips", parent)
@@ -484,7 +489,7 @@ local function drawBoard(parent: Frame, inner: number, height: number, s: Sizes,
 	trips.Size = UDim2.fromOffset(inner, tripH)
 	list(trips, true, s.gap)
 	local tripW = math.floor((inner - 3 * s.gap) / 4)
-	for order, card in Board.cards(view) do
+	for order, card in Board.cards(view, if sayCollect() then now() else nil) do
 		tripCard(trips, card, tripW, tripH, s)
 		local made = trips:FindFirstChild(`Trip{card.key}`) :: GuiObject?
 		if made then
@@ -1007,6 +1012,7 @@ local function signature(scale: number, width: number, height: number): string
 		table.concat(wins, ","),
 		view.nextBow or "",
 		if sure() then "sure" else "",
+		if sayCollect() then "say" else "",
 		tostring(scale),
 		tostring(width),
 		tostring(height),

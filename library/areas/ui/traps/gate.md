@@ -28,8 +28,12 @@ Read when you add or change a gate scene, or when a gate finding does not match 
 - The px Roblox adds do not shrink with a window's opening pop, so words are wider beside their button for a few frames. Advance 3 s before you compare sizes or places at `a06bigdev` and `phonecomfort`.
 - A scene that is red in the full check and passes alone: take its part's list from `node uigate.mjs --names --plan`, and run it with the few scenes just before it, or with the ones that touch the same window or the text size.
 
+**A controller a scene started keeps listening** (issue 4837)
+- A fresh copy started in one scene hears the remotes the next scene fires, and draws there too. Tie what it needs to its own scene, as `start` in `uigate-scenes/TripStand.luau` ties the check-in, so it goes quiet afterwards.
+
 **A scene that turns off a switch dev has on** writes the attribute itself: `h.flag(name, false)` does nothing for a pinned switch. When a new switch replaces a page, its old scenes turn that switch off and the new page gets its own.
 
 **A scene of Suds's like card sets the goal card first** (issue 4110)
 - Under dev's switches (`calmCards`, `likeOneX`) the like card stands under the goal card at the top right, and at the bottom middle when that would end too low.
 - With no goal card (`setGuide`) the scene passed while the live game had the card under the Teleport Spa button. Set the guide as `uigate-scenes/SpaClearCard.luau` does.
+- **A check that looks for words on the screen reads over line breaks** (issue 4757). `popSteady` sets a notice's and a pop-up's line breaks in `Text`, so "Quest done" can be "Quest\ndone" at the largest text. Search `string.gsub(item.Text, "%s+", " ")`; a search for words that must not show would miss them quietly.

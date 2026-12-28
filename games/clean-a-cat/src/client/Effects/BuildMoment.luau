@@ -11,7 +11,8 @@
 --   camera   Scriptable for the moment only; it always goes back to the type and subject it had, also when
 --            the moment is skipped, the build goes away or the camera is replaced
 --   skip     a tap, click or gamepad A after SKIP_AFTER seconds ends it at once; a touch on the thumbstick or a
---            button does not count
+--            button does not count. (switch sceneSkipButton, issue 4737) only the Skip button at the bottom right
+--            (UI/SceneSkip) ends it, from the first moment; a tap, click or jump press elsewhere does nothing
 --   comfort  Reduced Motion or Less shake: no moment at all (BuildCheer's glow still plays under cheerFx)
 --   never    during the wash, before the tutorial has ended, while another moment plays, or further than RANGE studs
 --   builder  a client copy of the plot's "Builder" (CustomerMotion swings his hammer while its Building mark is set);
@@ -64,6 +65,7 @@ BuildMoment.SHOW_AT = 0.7 -- share of the hammering after which the build fades 
 BuildMoment.SHOW_SECONDS = 0.35
 BuildMoment.OUT = 0.5 -- seconds the camera takes to go back
 BuildMoment.SKIP_AFTER = 0.3
+BuildMoment.SKIP_FLAG = "sceneSkipButton"
 BuildMoment.DUST_EVERY = 0.55 -- seconds between puffs while hammering
 BuildMoment.RANGE = 150 -- studs from the camera
 BuildMoment.SHOW_RANGE = 300 -- (buildShow) the Build window opens from anywhere on the plot or the street
@@ -248,6 +250,41 @@ local function inWash(): boolean
 	end
 	local okActive, active = pcall(WashView.active)
 	return okActive and active == true
+end
+
+-- The way out of a finish scene that began at `began` (os.clock), for this moment and both BuildScene scenes: `skip` is
+-- called when the player asks for its end. Returns what stops listening.
+--   sceneSkipButton (issue 4737; Derek, 2026-12-27: "make the build animation a skip button in bottom right not tap to
+--   skip because people will accidentally tap and ksip it"): the Skip button and nothing else
+--   without it: a tap, click or gamepad A once `after` seconds have passed
+function BuildMoment.skipOn(began: number, after: number, skip: () -> ()): () -> ()
+	local ReplicatedStorage = game:GetService("ReplicatedStorage")
+	local flags = ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LiveFlags")
+	if (require(flags) :: any).isOn(BuildMoment.SKIP_FLAG) then
+		local client = script.Parent and script.Parent.Parent
+		local module = (client :: Instance):WaitForChild("UI"):WaitForChild("SceneSkip")
+		return (require(module) :: any).show(skip)
+	end
+	local tap = UserInputService.InputBegan:Connect(function(input: InputObject, processed: boolean)
+		-- a touch the game already used (the thumbstick, a button) is not a skip: a walking phone player keeps the moment
+		if processed and input.KeyCode ~= Enum.KeyCode.ButtonA then
+			return -- gamepad A is also jump, so it can arrive as used; it still skips
+		end
+		local kind = input.UserInputType
+		if
+			os.clock() - began >= after
+			and (
+				kind == Enum.UserInputType.Touch
+				or kind == Enum.UserInputType.MouseButton1
+				or input.KeyCode == Enum.KeyCode.ButtonA
+			)
+		then
+			skip()
+		end
+	end)
+	return function()
+		tap:Disconnect()
+	end
 end
 
 -- A hammering copy of the plot's builder, standing at `at`; nil when the plot has none.
@@ -474,15 +511,15 @@ local function runDrop(scene: DropScene, onStart: (() -> ())?): boolean
 	local began = os.clock()
 	local sparkled = false
 	local connection: RBXScriptConnection? = nil
-	local tap: RBXScriptConnection? = nil
+	local stopSkip: (() -> ())? = nil
 	local function finish()
 		if connection then
 			connection:Disconnect()
 			connection = nil
 		end
-		if tap then
-			tap:Disconnect()
-			tap = nil
+		if stopSkip then
+			stopSkip()
+			stopSkip = nil
 		end
 		giveBack(builder, start ~= nil)
 		for _, p in parts do
@@ -512,22 +549,7 @@ local function runDrop(scene: DropScene, onStart: (() -> ())?): boolean
 		end
 		playing = false
 	end
-	tap = UserInputService.InputBegan:Connect(function(input: InputObject, processed: boolean)
-		if processed and input.KeyCode ~= Enum.KeyCode.ButtonA then
-			return
-		end
-		local kind = input.UserInputType
-		if
-			os.clock() - began >= BuildMoment.SKIP_AFTER
-			and (
-				kind == Enum.UserInputType.Touch
-				or kind == Enum.UserInputType.MouseButton1
-				or input.KeyCode == Enum.KeyCode.ButtonA
-			)
-		then
-			finish()
-		end
-	end)
+	stopSkip = BuildMoment.skipOn(began, BuildMoment.SKIP_AFTER, finish)
 	local function step()
 		local t = os.clock() - began
 		local beat = BuildMoment.dropAt(t)
@@ -779,15 +801,15 @@ function BuildMoment.play(
 	local dusted = 0
 	local sparkled = false
 	local connection: RBXScriptConnection? = nil
-	local tap: RBXScriptConnection? = nil
+	local stopSkip: (() -> ())? = nil
 	local function finish()
 		if connection then
 			connection:Disconnect()
 			connection = nil
 		end
-		if tap then
-			tap:Disconnect()
-			tap = nil
+		if stopSkip then
+			stopSkip()
+			stopSkip = nil
 		end
 		show(1)
 		giveBack(builder, start ~= nil)
@@ -807,23 +829,7 @@ function BuildMoment.play(
 		end
 		playing = false
 	end
-	tap = UserInputService.InputBegan:Connect(function(input: InputObject, processed: boolean)
-		-- a touch the game already used (the thumbstick, a button) is not a skip: a walking phone player keeps the moment
-		if processed and input.KeyCode ~= Enum.KeyCode.ButtonA then
-			return -- gamepad A is also jump, so it can arrive as used; it still skips
-		end
-		local kind = input.UserInputType
-		if
-			os.clock() - began >= BuildMoment.SKIP_AFTER
-			and (
-				kind == Enum.UserInputType.Touch
-				or kind == Enum.UserInputType.MouseButton1
-				or input.KeyCode == Enum.KeyCode.ButtonA
-			)
-		then
-			finish()
-		end
-	end)
+	stopSkip = BuildMoment.skipOn(began, BuildMoment.SKIP_AFTER, finish)
 	local function step()
 		local t = os.clock() - began
 		local beat = BuildMoment.at(t)
