@@ -45,7 +45,7 @@ return function()
 			expect(TubLife.sideSpot(0, -0.9, nil)).to.equal(true)
 		end)
 	end)
-	describe("helper stands (helperTubLife)", function()
+	describe("helper stands (issue 1932)", function()
 		it(
 			"drifts a washing stand's foam in a small circle and bobs it higher, and only bobs it otherwise",
 			function()

@@ -18,11 +18,11 @@
 --   TubLife.bubble(t, life) -> (rise, wobble, pop)   pure: a bubble's rise (0 to 1), sideways wobble (-1 to 1) and pop
 --                                                    (0 none to 1 gone) at t seconds into a life of `life` seconds
 --   TubLife.ripple(t) -> (size, seen)                pure: the ripple ring's width share (0 to 1) and how shown (0 to 1)
---   TubLife.sideSpot(x, z, towardCamera) -> boolean  pure: (switch bubbleSides) whether a spot at (x, z), as shares
+--   TubLife.sideSpot(x, z, towardCamera) -> boolean  pure: (issue 1275) whether a spot at (x, z), as shares
 --                                                    of the water's half size, is out of the cat's way and not in front
 --   TubLife.start()                                  binds once
 --
--- Switch helperTubLife (issue 1932; Derek's evening playtest, 2026-12-06: "the stagnant designs of the helper tubs do
+-- Helper stands (issue 1932; Derek's evening playtest, 2026-12-06: "the stagnant designs of the helper tubs do
 -- not look as good with just stuck foam and no water running"). A hired helper's wash stand (a station with Worker and
 -- Hired) is brought to life the same way, and its parts are found by their name's ending (the server renames the
 -- stand to the helper's id). A stand has no bubbles of its own, so a few clear bubbles are made for it (PH_ parts in
@@ -33,7 +33,7 @@
 -- budget: FAR from the camera nothing moves, one BulkMoveTo per stand.
 --   TubLife.drift(now, phase, washing) -> (x, z, bob)  pure: a foam blob's drift and bob in studs at tub scale 1
 --
--- Switch bubbleSides (issue 1275; Derek 2026-11-29: "bubbles sometimes pop up infront of cats face which is
+-- Bubbles at the sides (issue 1275; Derek 2026-11-29: "bubbles sometimes pop up infront of cats face which is
 -- distracting make it more on the sides"): a new bubble starts in the water's outer ring, where the cat isn't, and
 -- never on the side facing the camera.
 local RunService = game:GetService("RunService")
@@ -57,7 +57,6 @@ TubLife.STREAM_WOBBLE = 0.12 -- of the stream's width
 TubLife.STREAM_HZ = 7
 TubLife.RIPPLE_SECONDS = 0.7
 TubLife.RIPPLE_WIDTH = 1.4 -- studs at tub scale 1
-TubLife.STAND_FLAG = "helperTubLife"
 TubLife.STAND_BUBBLES = 5
 TubLife.STAND_DRIFT = 0.1 -- studs: a washing stand's foam drifts in a circle this wide
 TubLife.STAND_BOB = 2 -- times the foam's bob while washing
@@ -98,7 +97,7 @@ type Bubble = {
 	life: number,
 	from: Vector3, -- this life's start on the water
 }
-type Foam = { part: BasePart, home: CFrame, rest: CFrame, phase: number }
+type Foam = { part: BasePart, rest: CFrame, phase: number }
 type Tub = {
 	model: Model,
 	scale: number,
@@ -111,13 +110,12 @@ type Tub = {
 	streamHome: Vector3?,
 	ripple: BasePart?,
 	rippleAt: Vector3?,
-	stand: boolean, -- (helperTubLife) a helper's wash stand
+	stand: boolean, -- a helper's wash stand
 	fx: Folder?, -- its made bubbles
 }
 
 local rng = Random.new()
 
-TubLife.SIDES_FLAG = "bubbleSides"
 TubLife.SIDE_INNER = 0.6 -- of the water's half size: closer to the middle is where the cat sits
 TubLife.SIDE_FRONT = 0.3 -- a spot whose direction from the middle is this much toward the camera is in front
 
@@ -136,31 +134,13 @@ function TubLife.sideSpot(x: number, z: number, towardCamera: Vector3?): boolean
 	return Vector3.new(x, 0, z).Unit:Dot(flat.Unit) <= TubLife.SIDE_FRONT
 end
 
-local function flagOn(key: string): boolean
-	local ok, on = pcall(function(): boolean
-		local shared = game:GetService("ReplicatedStorage"):FindFirstChild("Shared")
-		local module = shared and shared:FindFirstChild("LiveFlags")
-		return module ~= nil and (require(module :: ModuleScript) :: any).isOn(key) == true
-	end)
-	return ok and on == true
-end
-
--- (helperTubLife) A hired helper's wash stand: a station the server marked with Worker and Hired.
+-- A hired helper's wash stand: a station the server marked with Worker and Hired.
 local function isStand(d: Instance): boolean
 	return d:IsA("Model")
 		and type(d:GetAttribute("Worker")) == "string"
 		and d:GetAttribute("Hired") == true
 end
 
-local function sidesOn(): boolean
-	local ok, on = pcall(function(): boolean
-		local shared = game:GetService("ReplicatedStorage"):FindFirstChild("Shared")
-		local module = shared and shared:FindFirstChild("LiveFlags")
-		return module ~= nil
-			and (require(module :: ModuleScript) :: any).isOn(TubLife.SIDES_FLAG) == true
-	end)
-	return ok and on == true
-end
 local tubs: { [Model]: Tub } = {}
 
 local function partsIn(model: Instance?): { BasePart }
@@ -184,7 +164,7 @@ local function child(model: Model, suffix: string): Instance?
 	if exact then
 		return exact
 	end
-	-- (helperTubLife) a stand keeps its parts' names when the server renames it to the helper's id
+	-- a stand keeps its parts' names when the server renames it to the helper's id
 	for _, c in model:GetChildren() do
 		if c.Name ~= STAND_FX and string.sub(c.Name, -#suffix) == suffix then
 			return c
@@ -193,7 +173,7 @@ local function child(model: Model, suffix: string): Instance?
 	return nil
 end
 
--- (helperTubLife) A made part: anchored, never touched or hit.
+-- A made part: anchored, never touched or hit.
 local function fxPart(
 	name: string,
 	size: Vector3,
@@ -220,22 +200,21 @@ end
 -- A spot on the water for a new bubble: anywhere inside the middle of the water's top, in its own frame.
 local function waterSpot(tub: Tub, radius: number): Vector3
 	local half = tub.waterSize * 0.38
+	-- the fallback when no try below lands
 	local local_ = Vector3.new(rng:NextNumber(-half.X, half.X), 0, rng:NextNumber(-half.Z, half.Z))
-	if sidesOn() then
-		-- (bubbleSides) the outer ring, away from the camera's side; the water's own frame, as shares of half
-		local camera = Workspace.CurrentCamera
-		local toward = if camera
-			then tub.waterBox:VectorToObjectSpace(camera.CFrame.Position - tub.waterBox.Position)
-			else nil
-		local wide = tub.waterSize * 0.45
-		for _ = 1, 12 do
-			local angle = rng:NextNumber(0, 2 * math.pi)
-			local reach = rng:NextNumber(TubLife.SIDE_INNER, 1)
-			local x, z = math.cos(angle) * reach, math.sin(angle) * reach
-			if TubLife.sideSpot(x, z, toward) then
-				local_ = Vector3.new(x * wide.X, 0, z * wide.Z)
-				break
-			end
+	-- (issue 1275) the outer ring, away from the camera's side; the water's own frame, as shares of half
+	local camera = Workspace.CurrentCamera
+	local toward = if camera
+		then tub.waterBox:VectorToObjectSpace(camera.CFrame.Position - tub.waterBox.Position)
+		else nil
+	local wide = tub.waterSize * 0.45
+	for _ = 1, 12 do
+		local angle = rng:NextNumber(0, 2 * math.pi)
+		local reach = rng:NextNumber(TubLife.SIDE_INNER, 1)
+		local x, z = math.cos(angle) * reach, math.sin(angle) * reach
+		if TubLife.sideSpot(x, z, toward) then
+			local_ = Vector3.new(x * wide.X, 0, z * wide.Z)
+			break
 		end
 	end
 	local p = tub.waterBox:PointToWorldSpace(local_)
@@ -360,10 +339,7 @@ local function build(model: Model): Tub?
 				rest = rest - Vector3.new(0, bottom - goal, 0)
 			end
 		end
-		table.insert(
-			tub.foam,
-			{ part = p, home = p.CFrame, rest = rest, phase = rng:NextNumber(0, math.pi * 2) }
-		)
+		table.insert(tub.foam, { part = p, rest = rest, phase = rng:NextNumber(0, math.pi * 2) })
 	end
 	local stream: BasePart? = partsIn(child(model, "_Stream"))[1]
 	if stream then
@@ -390,32 +366,7 @@ local function build(model: Model): Tub?
 	return tub
 end
 
-local function restore(tub: Tub)
-	for _, b in tub.bubbles do
-		if b.part.Parent then
-			b.part.CFrame, b.part.Size, b.part.Transparency = b.home, b.size, b.seen
-		end
-	end
-	for _, f in tub.foam do
-		if f.part.Parent then
-			f.part.CFrame = f.home
-		end
-	end
-	local stream, home = tub.stream, tub.streamHome
-	if stream and home and stream.Parent then
-		stream.Size = home
-	end
-	if tub.ripple then
-		tub.ripple:Destroy()
-		tub.ripple = nil
-	end
-	if tub.fx then
-		tub.fx:Destroy() -- (helperTubLife) the made bubbles go; a rebuild makes them again
-		tub.fx = nil
-	end
-end
-
--- (helperTubLife) Whether the stand's helper is washing a cat now.
+-- Whether the stand's helper is washing a cat now.
 local function washing(tub: Tub): boolean
 	for _, c in tub.model:GetChildren() do
 		if string.sub(c.Name, 1, #STAFF_PREFIX) == STAFF_PREFIX then
@@ -541,23 +492,10 @@ function TubLife.start()
 		local eye = if camera then camera.CFrame.Position else Vector3.zero
 		local now = os.clock()
 		local still = Effects.reducedMotion()
-		local standsOn = flagOn(TubLife.STAND_FLAG)
 		for model, tub in tubs do
 			if model.Parent == nil then
 				tubs[model] = nil
-			elseif tub.stand and not standsOn then
-				if tub.fx or tub.ripple then
-					restore(tub) -- (helperTubLife) off: the stand as the model had it
-				end
 			elseif (model:GetPivot().Position - eye).Magnitude <= TubLife.FAR then
-				if (tub.ripple == nil and tub.stream) or (tub.stand and tub.fx == nil) then
-					-- helperTubLife went off and on: rebuild the ripple
-					local fresh = build(model)
-					if fresh then
-						tubs[model] = fresh
-						tub = fresh
-					end
-				end
 				update(tub, now, still)
 			end
 		end

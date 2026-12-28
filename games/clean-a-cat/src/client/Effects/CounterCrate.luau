@@ -37,9 +37,8 @@ local CatMotion = require(script.Parent:WaitForChild("CatMotion"))
 local CatWalkOut = require(script.Parent:WaitForChild("CatWalkOut"))
 local Effects = require(script.Parent)
 
--- Issue 828 (switch counterSounds): a soft thud as the crate is set down and a small meow as the cat steps out, on the
+-- Issue 828: a soft thud as the crate is set down and a small meow as the cat steps out, on the
 -- player's own plot only. Required lazily so the pure specs never load Audio.
-local SOUND_FLAG = "counterSounds"
 local THUD_PITCH = 1.25 -- a small carrier, not a box off a truck
 local soundParts: { LiveFlags: any, SpaLayout: any, Audio: any }? = nil
 local function sounds(): { LiveFlags: any, SpaLayout: any, Audio: any }
@@ -56,12 +55,9 @@ local function sounds(): { LiveFlags: any, SpaLayout: any, Audio: any }
 	return loaded :: { LiveFlags: any, SpaLayout: any, Audio: any }
 end
 
--- True when the counter sounds are on and `figure` stands in the local player's own plot.
+-- True when `figure` stands in the local player's own plot.
 local function ownSounds(figure: Model): boolean
 	local s = sounds()
-	if not s.LiveFlags.isOn(SOUND_FLAG) then
-		return false
-	end
 	local ok, slot = pcall(s.SpaLayout.slotOf, Players.LocalPlayer)
 	if not ok or type(slot) ~= "number" then
 		return false
@@ -317,7 +313,7 @@ type Entry = {
 	crateParts: { Instance }?, -- the copy's parts for its fade, collected once (issue 821)
 	crateSeen: number?, -- the fade last written, so an unchanged frame writes nothing
 	waitHidden: boolean?, -- the waiting cat is hidden once before CounterSetAt, not every frame
-	ownSounds: boolean?, -- issue 828: this crate plays its thud and meow (own plot, counterSounds on)
+	ownSounds: boolean?, -- issue 828: this crate plays its thud and meow (own plot)
 	meowed: boolean?,
 	sawWalk: boolean?, -- issue 871: this customer was seen walking in, so their set-down waits for them
 	arrivedAt: number?, -- server time they stood on their mat, after a walk this device saw
