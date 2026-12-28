@@ -29,6 +29,7 @@ PLAY = [(10, "hardly any play yet"), (50, "a little play"), (250, "some play"), 
 ENOUGH = 10
 # A share of the players online now that are on the new version
 NOW_ON = [(0.1, "hardly anyone"), (0.4, "some"), (0.6, "about half"), (0.95, "most"), (float("inf"), "nearly all")]
+SYSTEMS = ("iOS", "Android", "Windows", "OSX", "PlayStation", "Xbox")
 # (what it says, metric, how many times the others' rate before it is worth a look, or bad)
 RATES = [
     ("Script errors and warnings", "ErrorCount", 1.5, 3),
@@ -67,13 +68,15 @@ def read(api, place, now, days, version, say):
                 return
             failed += 1
             say(f"- {label}: could not be read ({error})")
-        except (KeyError, TypeError, ValueError, AttributeError):
+        except (KeyError, IndexError, TypeError, ValueError, AttributeError):
             failed += 1
             say(f"- {label}: could not be read (an answer in a shape this script does not know)")
 
-    def split(metric, granularity="HalfHour"):
-        """Roblox's series of a metric, one for each place version."""
-        return api.ask({"metric": metric, "granularity": granularity, "breakdown": ["PlaceVersion"], "filter": here, **span})
+    def split(metric, granularity="HalfHour", system=None):
+        """Roblox's series of a metric, one for each place version, of one system's players when it is named."""
+        only = here + ([{"dimension": "OperatingSystem", "values": [system], "operation": "In"}] if system else [])
+        found = api.ask({"metric": metric, "granularity": granularity, "breakdown": ["PlaceVersion"], "filter": only, **span})
+        return [one for one in found if one.get("breakdowns")]  # one with no version named is nobody's (seen 2026-12-28)
 
     def times(series, name=None):
         """{the half hour: players online} of one version, or of all of them together."""
@@ -109,19 +112,43 @@ def read(api, place, now, days, version, say):
 
         return work
 
+    def sides(metric, system=None):
+        """The half hours of the new version, and of the versions before it."""
+        values = {}
+        for one in split(metric, system=system):
+            values.setdefault(str(one["breakdowns"][0].get("value")), []).extend(value for value in numbers([one]) if value > 0)
+        return values.get(mine) or [], [value for name in older for value in values.get(name) or []]
+
     def level(metric, worse, look, bad):
+        """Whether the middle moved the worse way, further than as many half hours of the versions before it did by chance,
+        and on which systems: a new version's first players can simply have weaker devices."""
+        sign = 1 if worse == "high" else -1
+
+        def moved(new, old):
+            """(how far in parts of the old middle, whether one in ten stretches of the old half hours was as bad)."""
+            far = sign * (middle(new) - middle(old)) / middle(old)
+            stretches = [sign * middle(old[at : at + len(new)]) for at in range(0, len(old) - len(new) + 1)]
+            as_bad = sum(one >= sign * middle(new) for one in stretches)
+            return far, bool(stretches) and as_bad * 10 >= len(stretches)
+
         def work():
             if new_play < ENOUGH or old_play < ENOUGH:
                 return NOT_YET
-            values = {str(one["breakdowns"][0].get("value")): numbers([one]) for one in split(metric)}
-            values = {name: [value for value in found if value > 0] for name, found in values.items()}
-            new, old = values.get(mine) or [], [value for name in older for value in values.get(name) or []]
+            new, old = sides(metric)
             if len(new) < 3 or len(old) < 3:
                 return NOT_YET
-            moved = (middle(new) - middle(old)) / middle(old) * (1 if worse == "high" else -1)
-            if moved > look:
-                return f"{BAD}: much worse than before" if moved > bad else f"{LOOK}: worse than before"
-            return f"{OK}: better than before" if moved < -look else f"{OK}: about as before"
+            far, usual = moved(new, old)
+            if far <= look:
+                return f"{OK}: better than before" if far < -look else f"{OK}: about as before"
+            if usual:
+                return f"{OK}: lower than most of the time before, but no more than at times before" if worse == "low" else f"{OK}: higher than most of the time before, but no more than at times before"
+            on = []
+            for system in SYSTEMS:
+                new, old = sides(metric, system)
+                if len(new) >= 3 and len(old) >= 3 and moved(new, old)[0] > look:
+                    on.append(system)
+            where = f", on {', '.join(on)}" if on else ", but on no system by itself, so more likely who plays"
+            return (f"{BAD}: much worse than before" if far > bad and on else f"{LOOK}: worse than before") + where
 
         return work
 
@@ -181,7 +208,7 @@ def selftest():
     def points(values, step=HALF_HOUR):
         return [{"time": stamp(end - step * (len(values) - at)), "value": value} for at, value in enumerate(values)]
 
-    def world(new=(31,) * 24, fail=None, **values):
+    def world(new=(31,) * 24, fail=None, worse_on=("Android",), **values):
         """`new`: players on v125 in the last half hours. `values`: {metric: (each half hour on v125, on v124)}."""
         usual = {
             "ErrorCount": (3, 3), "ClientCrashCount": (0.2, 0.2), "OomUnexpectedExits": (0, 0.1), "ClientFpsP50": (57, 58),
@@ -206,7 +233,10 @@ def selftest():
                     {"breakdowns": [{"value": name, "displayValue": "Kitty 90210"}], "dataPoints": points(list(found))}
                     for name, found in (("125", fresh), ("124", stale))
                     if found
-                ]
+                ] + [{"breakdowns": [], "dataPoints": points([90210])}]
+                platform = [one["values"][0] for one in body["filter"] if one["dimension"] == "OperatingSystem"]
+                if platform and platform[0] not in worse_on:  # nobody on it, or as before
+                    series = [{**one, "dataPoints": points([57] * len(one["dataPoints"]))} for one in series[:2]]
             return {"done": True, "response": {"values": series}}
 
         return Api("1", "KEY-91357", call, lambda _: None)
@@ -227,7 +257,9 @@ def selftest():
     assert "Script errors and warnings: look: more" in lines(ErrorCount=(5, 3))
     assert "Crashes on devices: bad: many more" in lines(ClientCrashCount=(3, 0.2))
     assert "Devices out of memory: ok: none so far" in text, text
-    assert "typical: bad: much worse" in lines(ClientFpsP50=(31, 58)) and "typical: ok: better" in lines(ClientFpsP50=(58, 31))
+    assert "typical: bad: much worse than before, on Android\n" in lines(ClientFpsP50=(31, 58)), lines(ClientFpsP50=(31, 58))
+    assert "typical: look: worse than before, but on no system by itself" in lines(ClientFpsP50=(31, 58), worse_on=())
+    assert "typical: ok: better" in lines(ClientFpsP50=(58, 31))
     assert "fullest tenth: look: worse" in lines(ClientMemoryUsagePercentageP90=(0.71, 0.61))
     assert "typical visit: look: worse" in lines(SessionDurationSecondsP50=(300, 449))
     assert "Server crashes: look" in lines(ServerCrashCount=(1, 0)) and "Server crashes: bad" in lines(ServerCrashCount=(7, 0))
