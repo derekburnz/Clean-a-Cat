@@ -9,6 +9,8 @@
 -- Pure, so tests/specs/StarterRules.spec.luau covers it; StarterService runs it. Behind the LiveFlags switch
 -- starterPack (with passes on too, since the pack gives passes).
 
+local BuilderGoneRules = require(script.Parent:WaitForChild("BuilderGoneRules"))
+
 local StarterRules = {}
 
 StarterRules.FLAG = "starterPack"
@@ -34,11 +36,21 @@ StarterRules.TRIPLE_CONTENTS =
 StarterRules.TRIPLE_BUILDER_CONTENTS =
 	table.freeze({ "SecondPetSlot", "TripleCoins", "SecondBuilder" }) :: { string }
 
--- The pack's three passes now: with starterBuilder the Second Builder in place of the Golden Sponge, with
--- starterTriple 3x Coins in place of 2x Coins. `isOn` is LiveFlags.isOn.
+-- (switch builderGone, issue 4735) The Second Builder is gone, so the pack that had it gives the Extra Worker (Lou) in
+-- its place: the same 299 regular and 99 sale price, so what the pack is worth stays true.
+StarterRules.HELPER_CONTENTS =
+	table.freeze({ "SecondPetSlot", "DoubleCoins", BuilderGoneRules.HELPER }) :: { string }
+StarterRules.TRIPLE_HELPER_CONTENTS =
+	table.freeze({ "SecondPetSlot", "TripleCoins", BuilderGoneRules.HELPER }) :: { string }
+
+-- The pack's three passes now: with starterBuilder the Second Builder in place of the Golden Sponge (the Extra Worker
+-- with builderGone), with starterTriple 3x Coins in place of 2x Coins. `isOn` is LiveFlags.isOn.
 function StarterRules.contents(isOn: ((key: string) -> boolean)?): { string }
 	local builder = isOn ~= nil and isOn(StarterRules.BUILDER_FLAG)
 	local triple = isOn ~= nil and isOn(StarterRules.TRIPLE_FLAG)
+	if builder and BuilderGoneRules.on(isOn) then
+		return if triple then StarterRules.TRIPLE_HELPER_CONTENTS else StarterRules.HELPER_CONTENTS
+	end
 	if triple then
 		return if builder
 			then StarterRules.TRIPLE_BUILDER_CONTENTS
@@ -54,6 +66,7 @@ StarterRules.NAMES = table.freeze({
 	DoubleCoins = "2x Coins",
 	TripleCoins = "3x Coins",
 	SecondBuilder = "a second builder",
+	Lou = "an Extra Worker", -- (builderGone)
 }) :: { [string]: string }
 
 -- "a, b and c" from `keys` (a pack's contents), with `first` ahead when given.
@@ -93,8 +106,20 @@ local function holdsAll(passes: { [string]: boolean }, keys: { string }): boolea
 end
 
 -- Whether `passes` (save.passes) hold all three passes of the pack in any of its forms (CONTENTS, BUILDER_CONTENTS
--- and the starterTriple two): the pack was bought (or all three were).
-function StarterRules.boughtBefore(passes: { [string]: boolean }): boolean
+-- and the starterTriple two, and with builderGone the Extra Worker's two): the pack was bought (or all three were).
+function StarterRules.boughtBefore(
+	passes: { [string]: boolean },
+	isOn: ((key: string) -> boolean)?
+): boolean
+	if
+		BuilderGoneRules.on(isOn)
+		and (
+			holdsAll(passes, StarterRules.HELPER_CONTENTS)
+			or holdsAll(passes, StarterRules.TRIPLE_HELPER_CONTENTS)
+		)
+	then
+		return true
+	end
 	return holdsAll(passes, StarterRules.CONTENTS)
 		or holdsAll(passes, StarterRules.BUILDER_CONTENTS)
 		or holdsAll(passes, StarterRules.TRIPLE_CONTENTS)

@@ -5,7 +5,7 @@ Issue 2475, switch `allPasses` (off). Derek, 2026-12-09: "a pass that gives all 
 ## What it is
 One Roblox game pass, "Every Pass". Owning it counts as owning every game pass in `shared/Passes` that is made on that experience. A pass added to `Passes.KEYS` later is covered the moment its id is made: no rejoin, nothing to claim, no change to this pass.
 
-Included: 2x, 3x and 4x Coins (it pays 4x once 4x is made; the rungs never stack), Second Builder, Golden Sponge, Extra Worker, 2nd pet slot, and every new game pass.
+Included: 2x, 3x and 4x Coins (it pays 4x once 4x is made; the rungs never stack), Second Builder, Golden Sponge, Extra Worker, 2nd pet slot, and every new game pass. With switches `builderGone` and `buildInstant` (issue 4735) the Second Builder is out of the list, the pictures and the saving: 772 one by one at regular prices, saves 373.
 
 Not included, and the card says "every pass", never "everything": developer products (Starter Pack, CatPass paid track, crates, finish now, Thank You, supplies) and anything bought with Robux more than once. A future paid pass that should not be in it would break the promise, so the rule is: every new game pass joins it. Anything that must stay out is made a developer product instead.
 

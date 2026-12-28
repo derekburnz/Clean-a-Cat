@@ -156,7 +156,7 @@ Guard rail with `foamSplit` (issue 2074, re-run 2026-12-08 by Gameplay, estimate
 | `build.FourthTub` | 5,000 coins, 4 h | "Up to four tubs" | 2026-11-25 |
 | `build.VipRoom` | removed | Derek, 2026-11-27 (issue 1063): "remove the vip room entirely and switch it to just be one door at the back". The back wall keeps one door, the cat hotel's (issue 1049). Special visitors stay and are served in the main spa | 2026-11-27 |
 | `build.Garden` | 6,000 coins, 4 h (was 25,000 coins, 24 h; 20 h with buildCatalogue) | Decor only since the tip jar went (issue 2400): it sits under every effect build in its band (Cat Cafe Corner 9,000 and 6 h, Grooming Room 12,000 and 8 h) and above the Front Garden (2,500, 1 h). Players who built it keep it | 2026-12-09 |
-| `build.slots` | 1 builder; 2 with the Second Builder pass | | 2026-11-25 |
+| `build.slots` | 1 builder; 2 with the Second Builder pass; with switches `builderGone` and `buildInstant` (issue 4735) neither: builds are done at once and the pass is gone | | 2026-11-25 |
 | `finishNow.price` | ≤2 min 5, ≤1 h 15, ≤4 h 35, ≤12 h 75, more 99 Robux; hidden under 15 s left | The edges Derek picked on the plan page (q2-skipprice, 2026-11-25); the code had 5 min, 30 min, 2 h and 8 h until issue 881. A fresh Third Tub (30 min) costs 15, a Fourth Tub or the Garden (4 h) 35. Waiting is always free | 2026-11-26 |
 
 What each build does once finished (answers Gameplay-Engineer on issue 515, 2026-11-26):
@@ -390,11 +390,13 @@ The tip jar was removed on Derek's word (2026-12-08, issue 2311): `jar.rate` (30
 | key | value | changed |
 |---|---|---|
 | `pass.DoubleCoins` | 199 | 2026-11-25 |
-| `pass.SecondBuilder` | 299 | 2026-11-25 |
+| `pass.SecondBuilder` | 299; not sold with switches `builderGone` and `buildInstant` (issue 4735) | 2026-11-25 |
+| `builderGone.swap` | the first the owner lacks: Extra Worker, second pet slot, a looks pack on sale, else 2,000 coins | 2026-12-28 |
+| `builderGone.finish` | a Finish now receipt that still comes in: 100, 300, 600, 1,200 or 2,000 coins by tier | 2026-12-28 |
 | `pass.GoldenSponge` | 99 | 2026-11-25 |
 | `pass.Lou` | 249 | 2026-11-25 |
 | `pass.SecondPetSlot` | 249 | 2026-11-25 |
-| `starterPack` | 199 for Second pet slot, 3x Coins and Second Builder plus Midas with switch starterTriple (issue 2360): worth 587 at regular prices (249 + 39 + 299), shown in plain words, never struck, no SAVE tag. Before it: 199 for Second pet slot, 2x Coins and Second Builder plus Midas (starter-only Epic pet), worth 598 at regular prices, saves 66%; 72 hours from first join on the server clock, no clock shown, then gone. Was 299, then 199 for Golden Sponge, Second pet slot and 2x Coins | 2026-11-27 |
+| `starterPack` | With switches `builderGone` and `buildInstant` (issue 4735) the Second Builder's place goes to the Extra Worker, at the same price, so every total below stays. 199 for Second pet slot, 3x Coins and Second Builder plus Midas with switch starterTriple (issue 2360): worth 587 at regular prices (249 + 39 + 299), shown in plain words, never struck, no SAVE tag. Before it: 199 for Second pet slot, 2x Coins and Second Builder plus Midas (starter-only Epic pet), worth 598 at regular prices, saves 66%; 72 hours from first join on the server clock, no clock shown, then gone. Was 299, then 199 for Golden Sponge, Second pet slot and 2x Coins | 2026-11-27 |
 
 ## 15. The pace number
 

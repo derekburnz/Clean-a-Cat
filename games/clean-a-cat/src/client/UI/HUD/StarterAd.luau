@@ -64,6 +64,7 @@ local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local BuilderGoneRules = require(Shared:WaitForChild("BuilderGoneRules"))
 local CoinOfferRules = require(Shared:WaitForChild("CoinOfferRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local OfferBesideRules = require(Shared:WaitForChild("OfferBesideRules"))
@@ -230,7 +231,7 @@ local coin = {
 }
 
 -- The big picture's Icons name: Midas with starterPet, else the Second Builder's picture once it replaced the Golden
--- Sponge in the pack (starterBuilder, issue 1097), else the Golden Sponge.
+-- Sponge in the pack (starterBuilder, issue 1097; the Extra Worker's with builderGone), else the Golden Sponge.
 function StarterAd.heroIcon(): string
 	local offer = if coin.on then coin.offer else nil
 	if offer then
@@ -239,7 +240,10 @@ function StarterAd.heroIcon(): string
 	if LiveFlags.isOn(StarterViewRules.PET_FLAG) then
 		return StarterViewRules.PET_ICON
 	end
-	return if LiveFlags.isOn(StarterRules.BUILDER_FLAG) then "ShopBuilder2" else StarterAd.HERO
+	if not LiveFlags.isOn(StarterRules.BUILDER_FLAG) then
+		return StarterAd.HERO
+	end
+	return if BuilderGoneRules.on(LiveFlags.isOn) then "ShopExtraWorker" else "ShopBuilder2"
 end
 
 local function allOn(): boolean
@@ -1397,6 +1401,8 @@ function StarterAd.build(root: Instance, open: () -> ())
 			StarterViewRules.PLAIN_FLAG, -- starterPlain: a flip takes the rays, glow and sparkles away at once
 			StarterRules.BUILDER_FLAG,
 			StarterRules.TRIPLE_FLAG, -- starterTriple: 3x Coins in the pack, the plain worth line
+			BuilderGoneRules.FLAG, -- builderGone: the Extra Worker in the pack
+			BuilderGoneRules.NEEDS,
 			StarterAd.STRIP_FLAG, -- starterStrip: a flip redraws the card at once
 			StarterAd.INFO_FLAG, -- adInfoClear: off puts the "i" back at once
 			StarterViewRules.JUMP_FLAG, -- adJumpClear: a flip refits the card at once

@@ -20,6 +20,7 @@
 -- valued at its regular price (SaleRules.REGULAR_PASSES, the price it goes back to when the sale ends), and the tag
 -- says so: "Save 672 (60%) vs regular prices". Roblox's own price must still be known, so an unpriced pass still
 -- hides the card. Off the sale, Roblox's price is the regular price and the words stay "Save X (Y%)".
+local BuilderGoneRules = require(script.Parent:WaitForChild("BuilderGoneRules"))
 local Products = require(script.Parent:WaitForChild("Products"))
 local SaleRules = require(script.Parent:WaitForChild("SaleRules"))
 
@@ -67,8 +68,12 @@ local RUNG_NEEDS = table.freeze({
 	QuadCoins = table.freeze({ "coinLadder", "quadCoins" }),
 }) :: { [string]: { string } }
 
--- Whether pass `key` can be bought one by one today, by the ladder's path if it is a rung.
+-- Whether pass `key` can be bought one by one today, by the ladder's path if it is a rung. (builderGone, issue 4735)
+-- The Second Builder can't, so it is never part of the saving.
 function AllPassesRules.sellable(key: string, isOn: (flag: string) -> boolean): boolean
+	if BuilderGoneRules.gone(key, isOn) then
+		return false
+	end
 	local needs: { string }? = RUNG_NEEDS[key]
 	if needs == nil then
 		return true

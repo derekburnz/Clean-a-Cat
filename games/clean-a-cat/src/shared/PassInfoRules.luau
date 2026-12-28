@@ -6,6 +6,7 @@
 -- its looks and say it is looks only: no coins, no luck, nothing random (monetization-policy). The price and the buy
 -- button stay on the card, never on the info card. Pure, so tests/specs/PassInfoRules.spec.luau covers it.
 local AllPassesRules = require(script.Parent:WaitForChild("AllPassesRules"))
+local BuilderGoneRules = require(script.Parent:WaitForChild("BuilderGoneRules"))
 local LooksPackRules = require(script.Parent:WaitForChild("LooksPackRules"))
 local PassWearRules = require(script.Parent:WaitForChild("PassWearRules"))
 
@@ -104,8 +105,12 @@ local function packLines(pack: LooksPackRules.Pack): { string }
 	return lines
 end
 
--- The info for a pass, a pack or Every Pass; nil for any other key (a crate has its own chance list).
-function PassInfoRules.infoOf(key: string): Info?
+-- The info for a pass, a pack or Every Pass; nil for any other key (a crate has its own chance list). (builderGone,
+-- issue 4735; `isOn` is LiveFlags.isOn) The Second Builder has none then, and is no picture of Every Pass's.
+function PassInfoRules.infoOf(key: string, isOn: ((flag: string) -> boolean)?): Info?
+	if BuilderGoneRules.gone(key, isOn) then
+		return nil
+	end
 	local pass = PASS_INFO[key]
 	if pass then
 		return pass
@@ -118,7 +123,7 @@ function PassInfoRules.infoOf(key: string): Info?
 		local pics: { Pic } = {}
 		for _, passKey in { "QuadCoins", "SecondBuilder", "GoldenSponge", "Lou", "SecondPetSlot" } do
 			local one = PASS_INFO[passKey]
-			if one and one.pics[1] then
+			if one and one.pics[1] and not BuilderGoneRules.gone(passKey, isOn) then
 				table.insert(pics, one.pics[1])
 			end
 		end

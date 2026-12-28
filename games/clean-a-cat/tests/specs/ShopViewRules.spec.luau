@@ -70,8 +70,8 @@ return function()
 					return 99
 				end, function(key: string): boolean
 					return key == owned
-				end, function(): boolean
-					return true
+				end, function(flag: string): boolean
+					return flag ~= "builderGone" -- (issue 4735) else the Second Builder has no card
 				end)
 				expect(#cards).to.equal(
 					if owned == "DoubleCoins" then #Passes.KEYS - 1 else #Passes.KEYS - 2
