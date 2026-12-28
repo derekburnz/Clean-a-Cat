@@ -72,7 +72,7 @@ return function()
 			expect(box.max.Y - box.min.Y).to.equal(own.max.Y - own.min.Y)
 			expect(box.min.Y - own.min.Y <= size * Rules.SLIDE).to.equal(true)
 			-- its own spot when that is clear, and none when the slide would take it too far or onto a button
-			expect(Rules.place(tip, size, screen, {}, true).min.Y).to.equal(own.min.Y)
+			expect((Rules.place(tip, size, screen, {}, true) :: Rules.Box).min.Y).to.equal(own.min.Y)
 			local deep = { min = Vector2.new(314, 0), max = Vector2.new(436, 110) }
 			expect(Rules.place(tip, size, screen, { deep }, true)).to.equal(nil)
 			local button = { min = Vector2.new(340, 150), max = Vector2.new(400, 190) }
