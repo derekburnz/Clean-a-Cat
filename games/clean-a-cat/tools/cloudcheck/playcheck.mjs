@@ -54,6 +54,7 @@ async function playAll() {
     jobs.push({ play: 'first', seed: '1', off: ['firstSooner'], want: ['the first customer comes too late'] });
     jobs.push({ play: 'epic', seed: '1', off: ['firstEpic'], want: ['the first cat after Suds is no Epic'] });
     jobs.push({ play: 'quests', seed: '1', off: ['mainQuestNow'], want: ['a finished quest is paid late'] });
+    jobs.push({ play: 'shampoo', seed: '1', off: ['shampooFirst'], want: ['the first shampoo'] });
     jobs.push({ play: 'wait', seed: '1', off: ['emptyLeaves'], want: ['a cat stays at an empty heart bar'] });
     jobs.push({ play: 'supporters', seed: '1', off: ['supporterAmounts'], want: ['the board did not move at a purchase'] });
     jobs.push({ play: 'shop', seed: '1', off: ['roomsGone', 'crateWalls'], want: ['a build that changes nothing', "a Decor Crate's piece never showed"] });
