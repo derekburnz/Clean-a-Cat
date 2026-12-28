@@ -8,7 +8,6 @@ local h = ...
 local function day(event, gap)
 	h.flag("dayEvents", true)
 	h.flag("dayTheme", true)
-	h.flag("dayLower", true)
 	h.flag("buildDay", true)
 	h.flag("eventIcons", true)
 	h.flag("eventTimeLeft", true)
@@ -59,7 +58,7 @@ return {
 	close = function()
 		h.UI.setDayCardOpen(false)
 		for _, name in
-			{ "dayEvents", "dayTheme", "dayLower", "buildDay", "eventIcons", "eventTimeLeft" }
+			{ "dayEvents", "dayTheme", "buildDay", "eventIcons", "eventTimeLeft" }
 		do
 			h.flag(name, false)
 		end

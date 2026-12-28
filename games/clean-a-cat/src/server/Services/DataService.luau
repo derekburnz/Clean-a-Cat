@@ -251,7 +251,7 @@ local function load(player: Player)
 		-- (issue 2952) every write this server makes while it holds the save carries a fresh leave time, so a save
 		-- taken by another server (a fast rejoin, a second device) or left by a crash does not count the whole last
 		-- session as time away. A normal leave goes through release, which clears sessions[player] first.
-		if sessions[player] == session and LiveFlags.isOn("saveSeenStamp") then
+		if sessions[player] == session then
 			session.save.lastSeen = os.time()
 		end
 	end)

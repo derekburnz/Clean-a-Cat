@@ -12,7 +12,6 @@ local function start(event, during)
 		{
 			"dayEvents",
 			"dayTheme",
-			"dayLower",
 			"buildDay",
 			"eventIcons",
 			"eventTimeLeft",

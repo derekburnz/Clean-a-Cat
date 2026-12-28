@@ -41,7 +41,7 @@ local ON = {
 	Rules.FLAG,
 }
 
-local DAY = { "dayEvents", "dayTheme", "dayLower", "eventIcons", "eventTimeLeft" }
+local DAY = { "dayEvents", "dayTheme", "eventIcons", "eventTimeLeft" }
 local TOUCH = 20 -- px the arrow's own spot runs into the clock (the Studio look on issue 4725)
 
 local cat = nil
