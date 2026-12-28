@@ -39,7 +39,14 @@ OVERHEADS = {
     "PawPrints": (1, (0, 2), (1.0, 0.59, 0.70)),
 }
 APRICOT = (0.95, 0.56, 0.32)      # the Peach lantern a step deeper: a big plain peach round read as skin at the image gate
-OWN = ("Mint", "Peach", "Lilac", "Disco", "Royal")
+BUTTER = (1.0, 0.86, 0.40)        # the Moonbeam lantern a step deeper (issue 4927): the pale butter drew as tan
+VIOLET = (142 / 255, 124 / 255, 240 / 255)
+GOLD = (1.0, 0.80, 0.16)          # the lit gold as the game shows it (palette.LIT_SHOWN)
+OWN = ("Mint", "Peach", "Lilac", "Disco", "Royal", "Moonbeam", "Rainbow", "StarryNight")
+CREAM = (0.98, 0.96, 0.92)
+# look: (its middle piece's height, how far under the beam it starts, its cord's colour)
+MIDDLE = {"Royal": (1.9, 0.75, CREAM), "Rainbow": (2.2, 1.05, CREAM), "StarryNight": (3.4, 0.6, GOLD)}
+FLAGS = {"StarryNight": VIOLET}   # the bunting's flags to draw where the nearest two miss the look's own colour
 
 
 def extent(ps):
@@ -119,12 +126,16 @@ def scene(look):
         middle = [p for p in middle if p["m"][1, 3] < 14.8]                    # the crown without its cord
     if look == "Peach":
         middle = [dict(p, color=APRICOT) if p["size"].max() > 1 else p for p in middle]
-    items.append(hang(middle, 0, 0.75, 1.9 if look == "Royal" else 2.5, (0.98, 0.96, 0.92)))
+    if look == "Moonbeam":
+        middle = [dict(p, color=BUTTER) if p["size"].max() > 1 else p for p in middle]
+    tall, drop, cord = MIDDLE.get(look, (2.5, 0.75, CREAM))
+    items.append(hang(middle, 0, drop, tall, cord))
     flags = {}
     for p in ps:
         if p["size"].max() < 0.6 and p["m"][1, 3] > 15.3 and abs(p["m"][0, 3]) > 2.5:
             flags.setdefault((round(p["m"][0, 3], 1), round(p["m"][2, 3], 1)), []).append(p)
-    whole = [f for f in flags.values() if len(f) == 3]
+    whole = [f for f in flags.values() if len(f) == 3
+             and (look not in FLAGS or np.abs(np.subtract(f[0]["color"], FLAGS[look])).max() < 0.02)]
     whole.sort(key=lambda f: (abs(f[0]["m"][0, 3]), f[0]["m"][0, 3], f[0]["m"][2, 3]))
     for i, x in enumerate((-2.1, 2.1)):
         items.append(hang(whole[i], x, 0.05, 1.5, WOOD))
