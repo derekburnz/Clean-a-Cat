@@ -1,6 +1,6 @@
 # Choices in this repo
 
-What is set up this way on purpose, one line each, so a reader does not "fix" it. The reasons and dates are in `docs/decisions.md`; the rules are in `CLAUDE.md`, `AGENTS.md` and `library/_shared/rules.md`. This repo began from the Game-Template starter; the template's own choices live in that repo.
+What is set up this way on purpose, one line each, so a reader does not "fix" it. The reasons and dates are in `docs/decisions/` and `docs/decisions.md`; the rules are in `CLAUDE.md`, `AGENTS.md` and `library/_shared/rules.md`. This repo began from the Game-Template starter; the template's own choices live in that repo.
 
 ## Repo and tools
 - One game, `games/clean-a-cat/`, synced by Rojo. Code lives in files; Studio holds the world only.
