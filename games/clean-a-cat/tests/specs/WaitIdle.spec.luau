@@ -38,6 +38,18 @@ return function()
 				expect(seen[act]).to.equal(true)
 			end
 		end)
+		it("never plays music under a hat, and still plays the rest", function()
+			local seen: { [string]: boolean } = {}
+			local last: string? = nil
+			for n = 1, 200 do
+				local act = WaitIdle.pick(0.11, n, last, false, true)
+				seen[act] = true
+				last = act
+			end
+			for _, act in WaitIdle.ACTS do
+				expect(seen[act] == true).to.equal(act ~= "music")
+			end
+		end)
 		it("gives two owners different running orders", function()
 			local same = 0
 			for n = 1, 40 do
@@ -46,6 +58,28 @@ return function()
 				end
 			end
 			expect(same < 30).to.equal(true)
+		end)
+	end)
+
+	-- (issue 4697) heights of the real townsfolk models, over the head block's top
+	describe("WaitIdle.wearsHat", function()
+		local HEAD = 5
+		local function over(...: number): boolean
+			local tops = {}
+			for _, up in { ... } do
+				table.insert(tops, HEAD + up)
+			end
+			return WaitIdle.wearsHat(HEAD, tops)
+		end
+		it("finds a hat that comes up level with the band or over it", function()
+			expect(over(0.24, -0.22)).to.equal(true) -- a winter beanie: the band's top lay in its top
+			expect(over(0.26, 0.69)).to.equal(true) -- a Santa hat
+			expect(over(0.18, 0.44)).to.equal(true) -- a sun hat
+			expect(over(0.36)).to.equal(true) -- a crown
+		end)
+		it("leaves flat hair under the band alone", function()
+			expect(over(0.12, -0.1, 0.21)).to.equal(false)
+			expect(over()).to.equal(false)
 		end)
 	end)
 

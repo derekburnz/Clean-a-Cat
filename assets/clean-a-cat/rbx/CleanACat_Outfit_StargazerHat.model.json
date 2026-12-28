@@ -1,0 +1,5014 @@
+{
+ "className": "Model",
+ "attributes": {
+  "Rojo_Target_PrimaryPart": "CleanACat_Outfit_StargazerHat/0",
+  "PartBuilt": true,
+  "Outfit": true,
+  "OutfitId": "StargazerHat",
+  "Wear": "Head",
+  "Paid": true,
+  "Season": 2
+ },
+ "children": [
+  {
+   "name": "CleanACat_Outfit_StargazerHat",
+   "className": "Part",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0,
+       0.15,
+       0.0
+      ],
+      "orientation": [
+       [
+        0.0,
+        -1.0,
+        0.0
+       ],
+       [
+        1.0,
+        0.0,
+        0.0
+       ],
+       [
+        0.0,
+        0.0,
+        1.0
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.22,
+     0.6725,
+     0.6725
+    ],
+    "Color": [
+     0.2314,
+     0.298,
+     0.549
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": true,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth",
+    "Shape": "Cylinder",
+    "PivotOffset": {
+     "CFrame": {
+      "position": [
+       -0.15,
+       0.0,
+       0.0
+      ],
+      "orientation": [
+       [
+        0.0,
+        1.0,
+        0.0
+       ],
+       [
+        -1.0,
+        0.0,
+        0.0
+       ],
+       [
+        0.0,
+        0.0,
+        1.0
+       ]
+      ]
+     }
+    }
+   },
+   "attributes": {
+    "Rojo_Id": "CleanACat_Outfit_StargazerHat/0"
+   },
+   "children": [
+    {
+     "name": "OutfitSlot",
+     "className": "Attachment",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -0.15,
+         0.0,
+         0.0
+        ],
+        "orientation": [
+         [
+          0.0,
+          1.0,
+          0.0
+         ],
+         [
+          -1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.0,
+          1.0
+         ]
+        ]
+       }
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "CleanACat_Outfit_StargazerHat",
+   "className": "Part",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0,
+       0.035,
+       0.0
+      ],
+      "orientation": [
+       [
+        0.0,
+        -1.0,
+        0.0
+       ],
+       [
+        1.0,
+        0.0,
+        0.0
+       ],
+       [
+        0.0,
+        0.0,
+        1.0
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.07,
+     1.12,
+     1.12
+    ],
+    "Color": [
+     0.2314,
+     0.298,
+     0.549
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": true,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth",
+    "Shape": "Cylinder"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_StargazerHat",
+   "className": "Part",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -0.3364,
+       0.115,
+       0.0768
+      ],
+      "orientation": [
+       [
+        0.9749,
+        0.0,
+        0.2225
+       ],
+       [
+        0.0,
+        1.0,
+        0.0
+       ],
+       [
+        -0.2225,
+        0.0,
+        0.9749
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.06,
+     0.11,
+     0.1802
+    ],
+    "Color": [
+     0.949,
+     0.7569,
+     0.3059
+    ],
+    "Material": "Metal",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_StargazerHat",
+   "className": "Part",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -0.2697,
+       0.115,
+       0.2151
+      ],
+      "orientation": [
+       [
+        0.7818,
+        0.0,
+        0.6235
+       ],
+       [
+        0.0,
+        1.0,
+        0.0
+       ],
+       [
+        -0.6235,
+        0.0,
+        0.7818
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.06,
+     0.11,
+     0.1802
+    ],
+    "Color": [
+     0.949,
+     0.7569,
+     0.3059
+    ],
+    "Material": "Metal",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_StargazerHat",
+   "className": "Part",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -0.1497,
+       0.115,
+       0.3108
+      ],
+      "orientation": [
+       [
+        0.4339,
+        0.0,
+        0.901
+       ],
+       [
+        0.0,
+        1.0,
+        0.0
+       ],
+       [
+        -0.901,
+        0.0,
+        0.4339
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.06,
+     0.11,
+     0.1802
+    ],
+    "Color": [
+     0.949,
+     0.7569,
+     0.3059
+    ],
+    "Material": "Metal",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_StargazerHat",
+   "className": "Part",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0,
+       0.115,
+       0.345
+      ],
+      "orientation": [
+       [
+        0.0,
+        0.0,
+        1.0
+       ],
+       [
+        0.0,
+        1.0,
+        0.0
+       ],
+       [
+        -1.0,
+        0.0,
+        0.0
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.06,
+     0.11,
+     0.1802
+    ],
+    "Color": [
+     0.949,
+     0.7569,
+     0.3059
+    ],
+    "Material": "Metal",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_StargazerHat",
+   "className": "Part",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.1497,
+       0.115,
+       0.3108
+      ],
+      "orientation": [
+       [
+        -0.4339,
+        0.0,
+        0.901
+       ],
+       [
+        0.0,
+        1.0,
+        0.0
+       ],
+       [
+        -0.901,
+        0.0,
+        -0.4339
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.06,
+     0.11,
+     0.1802
+    ],
+    "Color": [
+     0.949,
+     0.7569,
+     0.3059
+    ],
+    "Material": "Metal",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_StargazerHat",
+   "className": "Part",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.2697,
+       0.115,
+       0.2151
+      ],
+      "orientation": [
+       [
+        -0.7818,
+        0.0,
+        0.6235
+       ],
+       [
+        0.0,
+        1.0,
+        0.0
+       ],
+       [
+        -0.6235,
+        0.0,
+        -0.7818
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.06,
+     0.11,
+     0.1802
+    ],
+    "Color": [
+     0.949,
+     0.7569,
+     0.3059
+    ],
+    "Material": "Metal",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_StargazerHat",
+   "className": "Part",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.3364,
+       0.115,
+       0.0768
+      ],
+      "orientation": [
+       [
+        -0.9749,
+        0.0,
+        0.2225
+       ],
+       [
+        0.0,
+        1.0,
+        0.0
+       ],
+       [
+        -0.2225,
+        0.0,
+        -0.9749
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.06,
+     0.11,
+     0.1802
+    ],
+    "Color": [
+     0.949,
+     0.7569,
+     0.3059
+    ],
+    "Material": "Metal",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_StargazerHat",
+   "className": "Part",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.3364,
+       0.115,
+       -0.0768
+      ],
+      "orientation": [
+       [
+        -0.9749,
+        0.0,
+        -0.2225
+       ],
+       [
+        0.0,
+        1.0,
+        0.0
+       ],
+       [
+        0.2225,
+        0.0,
+        -0.9749
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.06,
+     0.11,
+     0.1802
+    ],
+    "Color": [
+     0.949,
+     0.7569,
+     0.3059
+    ],
+    "Material": "Metal",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_StargazerHat",
+   "className": "Part",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.2697,
+       0.115,
+       -0.2151
+      ],
+      "orientation": [
+       [
+        -0.7818,
+        0.0,
+        -0.6235
+       ],
+       [
+        0.0,
+        1.0,
+        0.0
+       ],
+       [
+        0.6235,
+        0.0,
+        -0.7818
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.06,
+     0.11,
+     0.1802
+    ],
+    "Color": [
+     0.949,
+     0.7569,
+     0.3059
+    ],
+    "Material": "Metal",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_StargazerHat",
+   "className": "Part",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.1497,
+       0.115,
+       -0.3108
+      ],
+      "orientation": [
+       [
+        -0.4339,
+        0.0,
+        -0.901
+       ],
+       [
+        0.0,
+        1.0,
+        0.0
+       ],
+       [
+        0.901,
+        0.0,
+        -0.4339
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.06,
+     0.11,
+     0.1802
+    ],
+    "Color": [
+     0.949,
+     0.7569,
+     0.3059
+    ],
+    "Material": "Metal",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_StargazerHat",
+   "className": "Part",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0,
+       0.115,
+       -0.345
+      ],
+      "orientation": [
+       [
+        0.0,
+        0.0,
+        -1.0
+       ],
+       [
+        0.0,
+        1.0,
+        0.0
+       ],
+       [
+        1.0,
+        0.0,
+        0.0
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.06,
+     0.11,
+     0.1802
+    ],
+    "Color": [
+     0.949,
+     0.7569,
+     0.3059
+    ],
+    "Material": "Metal",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_StargazerHat",
+   "className": "Part",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -0.1497,
+       0.115,
+       -0.3108
+      ],
+      "orientation": [
+       [
+        0.4339,
+        0.0,
+        -0.901
+       ],
+       [
+        0.0,
+        1.0,
+        0.0
+       ],
+       [
+        0.901,
+        0.0,
+        0.4339
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.06,
+     0.11,
+     0.1802
+    ],
+    "Color": [
+     0.949,
+     0.7569,
+     0.3059
+    ],
+    "Material": "Metal",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_StargazerHat",
+   "className": "Part",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -0.2697,
+       0.115,
+       -0.2151
+      ],
+      "orientation": [
+       [
+        0.7818,
+        0.0,
+        -0.6235
+       ],
+       [
+        0.0,
+        1.0,
+        0.0
+       ],
+       [
+        0.6235,
+        0.0,
+        0.7818
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.06,
+     0.11,
+     0.1802
+    ],
+    "Color": [
+     0.949,
+     0.7569,
+     0.3059
+    ],
+    "Material": "Metal",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_StargazerHat",
+   "className": "Part",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -0.3364,
+       0.115,
+       -0.0768
+      ],
+      "orientation": [
+       [
+        0.9749,
+        0.0,
+        -0.2225
+       ],
+       [
+        0.0,
+        1.0,
+        0.0
+       ],
+       [
+        0.2225,
+        0.0,
+        0.9749
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.06,
+     0.11,
+     0.1802
+    ],
+    "Color": [
+     0.949,
+     0.7569,
+     0.3059
+    ],
+    "Material": "Metal",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_StargazerHat",
+   "className": "Part",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0,
+       0.37,
+       0.0
+      ],
+      "orientation": [
+       [
+        0.0,
+        -1.0,
+        0.0
+       ],
+       [
+        1.0,
+        0.0,
+        0.0
+       ],
+       [
+        0.0,
+        0.0,
+        1.0
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.22,
+     0.5575,
+     0.5575
+    ],
+    "Color": [
+     0.2314,
+     0.298,
+     0.549
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": true,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth",
+    "Shape": "Cylinder"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_StargazerHat",
+   "className": "Part",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0063,
+       0.4719,
+       0.0049
+      ],
+      "orientation": [
+       [
+        0.2696,
+        -0.9613,
+        -0.0573
+       ],
+       [
+        0.9403,
+        0.2756,
+        -0.1999
+       ],
+       [
+        0.2079,
+        0.0,
+        0.9781
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.1067,
+     0.4633,
+     0.4633
+    ],
+    "Color": [
+     0.2314,
+     0.298,
+     0.549
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth",
+    "Shape": "Cylinder"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_StargazerHat",
+   "className": "Part",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.035,
+       0.5722,
+       0.027
+      ],
+      "orientation": [
+       [
+        0.2696,
+        -0.9613,
+        -0.0573
+       ],
+       [
+        0.9403,
+        0.2756,
+        -0.1999
+       ],
+       [
+        0.2079,
+        0.0,
+        0.9781
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.1067,
+     0.39,
+     0.39
+    ],
+    "Color": [
+     0.2314,
+     0.298,
+     0.549
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth",
+    "Shape": "Cylinder"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_StargazerHat",
+   "className": "Part",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0638,
+       0.6725,
+       0.0492
+      ],
+      "orientation": [
+       [
+        0.2696,
+        -0.9613,
+        -0.0573
+       ],
+       [
+        0.9403,
+        0.2756,
+        -0.1999
+       ],
+       [
+        0.2079,
+        0.0,
+        0.9781
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.1067,
+     0.3167,
+     0.3167
+    ],
+    "Color": [
+     0.2314,
+     0.298,
+     0.549
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth",
+    "Shape": "Cylinder"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_StargazerHat",
+   "className": "Part",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0817,
+       0.7131,
+       0.0598
+      ],
+      "orientation": [
+       [
+        0.6677,
+        -0.7193,
+        -0.1915
+       ],
+       [
+        0.6915,
+        0.6947,
+        -0.1983
+       ],
+       [
+        0.2756,
+        0.0,
+        0.9613
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.0867,
+     0.2583,
+     0.2583
+    ],
+    "Color": [
+     0.2314,
+     0.298,
+     0.549
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth",
+    "Shape": "Cylinder"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_StargazerHat",
+   "className": "Part",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.1396,
+       0.773,
+       0.0837
+      ],
+      "orientation": [
+       [
+        0.6677,
+        -0.7193,
+        -0.1915
+       ],
+       [
+        0.6915,
+        0.6947,
+        -0.1983
+       ],
+       [
+        0.2756,
+        0.0,
+        0.9613
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.0867,
+     0.195,
+     0.195
+    ],
+    "Color": [
+     0.2314,
+     0.298,
+     0.549
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth",
+    "Shape": "Cylinder"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_StargazerHat",
+   "className": "Part",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.1974,
+       0.8329,
+       0.1076
+      ],
+      "orientation": [
+       [
+        0.6677,
+        -0.7193,
+        -0.1915
+       ],
+       [
+        0.6915,
+        0.6947,
+        -0.1983
+       ],
+       [
+        0.2756,
+        0.0,
+        0.9613
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.0867,
+     0.1317,
+     0.1317
+    ],
+    "Color": [
+     0.2314,
+     0.298,
+     0.549
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth",
+    "Shape": "Cylinder"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_StargazerHat",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.2415,
+       0.9604,
+       0.1306
+      ],
+      "orientation": [
+       [
+        0.0,
+        0.2419,
+        0.9703
+       ],
+       [
+        0.0,
+        0.9703,
+        -0.2419
+       ],
+       [
+        -1.0,
+        0.0,
+        0.0
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.055,
+     0.13,
+     0.0563
+    ],
+    "Color": [
+     0.949,
+     0.7569,
+     0.3059
+    ],
+    "Material": "Metal",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_StargazerHat",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.2961,
+       0.9468,
+       0.1306
+      ],
+      "orientation": [
+       [
+        0.0,
+        0.2419,
+        -0.9703
+       ],
+       [
+        0.0,
+        0.9703,
+        0.2419
+       ],
+       [
+        1.0,
+        0.0,
+        0.0
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.0542,
+     0.13,
+     0.0563
+    ],
+    "Color": [
+     0.949,
+     0.7569,
+     0.3059
+    ],
+    "Material": "Metal",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_StargazerHat",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.316,
+       0.9232,
+       0.1306
+      ],
+      "orientation": [
+       [
+        0.0,
+        0.9976,
+        0.0698
+       ],
+       [
+        0.0,
+        0.0698,
+        -0.9976
+       ],
+       [
+        -1.0,
+        0.0,
+        0.0
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.0534,
+     0.13,
+     0.0563
+    ],
+    "Color": [
+     0.949,
+     0.7569,
+     0.3059
+    ],
+    "Material": "Metal",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_StargazerHat",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.3199,
+       0.867,
+       0.1306
+      ],
+      "orientation": [
+       [
+        0.0,
+        0.9976,
+        -0.0698
+       ],
+       [
+        0.0,
+        0.0698,
+        0.9976
+       ],
+       [
+        1.0,
+        0.0,
+        0.0
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.0525,
+     0.13,
+     0.0563
+    ],
+    "Color": [
+     0.949,
+     0.7569,
+     0.3059
+    ],
+    "Material": "Metal",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_StargazerHat",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.3035,
+       0.8408,
+       0.1306
+      ],
+      "orientation": [
+       [
+        0.0,
+        0.3746,
+        -0.9272
+       ],
+       [
+        0.0,
+        -0.9272,
+        -0.3746
+       ],
+       [
+        -1.0,
+        0.0,
+        0.0
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.0517,
+     0.13,
+     0.0563
+    ],
+    "Color": [
+     0.949,
+     0.7569,
+     0.3059
+    ],
+    "Material": "Metal",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_StargazerHat",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.2513,
+       0.8198,
+       0.1306
+      ],
+      "orientation": [
+       [
+        0.0,
+        0.3746,
+        0.9272
+       ],
+       [
+        0.0,
+        -0.9272,
+        0.3746
+       ],
+       [
+        1.0,
+        0.0,
+        0.0
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.0509,
+     0.13,
+     0.0563
+    ],
+    "Color": [
+     0.949,
+     0.7569,
+     0.3059
+    ],
+    "Material": "Metal",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_StargazerHat",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.2214,
+       0.8272,
+       0.1306
+      ],
+      "orientation": [
+       [
+        0.0,
+        -0.766,
+        -0.6428
+       ],
+       [
+        0.0,
+        -0.6428,
+        0.766
+       ],
+       [
+        -1.0,
+        0.0,
+        0.0
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.0501,
+     0.13,
+     0.0563
+    ],
+    "Color": [
+     0.949,
+     0.7569,
+     0.3059
+    ],
+    "Material": "Metal",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_StargazerHat",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.1852,
+       0.8703,
+       0.1306
+      ],
+      "orientation": [
+       [
+        0.0,
+        -0.766,
+        0.6428
+       ],
+       [
+        0.0,
+        -0.6428,
+        -0.766
+       ],
+       [
+        1.0,
+        0.0,
+        0.0
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.0492,
+     0.13,
+     0.0563
+    ],
+    "Color": [
+     0.949,
+     0.7569,
+     0.3059
+    ],
+    "Material": "Metal",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_StargazerHat",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.1831,
+       0.9011,
+       0.1306
+      ],
+      "orientation": [
+       [
+        0.0,
+        -0.848,
+        0.5299
+       ],
+       [
+        0.0,
+        0.5299,
+        0.848
+       ],
+       [
+        -1.0,
+        0.0,
+        0.0
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.0484,
+     0.13,
+     0.0563
+    ],
+    "Color": [
+     0.949,
+     0.7569,
+     0.3059
+    ],
+    "Material": "Metal",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_StargazerHat",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.2129,
+       0.9489,
+       0.1306
+      ],
+      "orientation": [
+       [
+        0.0,
+        -0.848,
+        -0.5299
+       ],
+       [
+        0.0,
+        0.5299,
+        -0.848
+       ],
+       [
+        1.0,
+        0.0,
+        0.0
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.0476,
+     0.13,
+     0.0563
+    ],
+    "Color": [
+     0.949,
+     0.7569,
+     0.3059
+    ],
+    "Material": "Metal",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_StargazerHat",
+   "className": "Part",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -0.0262,
+       0.4092,
+       -0.2957
+      ],
+      "orientation": [
+       [
+        0.0548,
+        0.9985,
+        0.0
+       ],
+       [
+        -0.9645,
+        0.053,
+        -0.2588
+       ],
+       [
+        -0.2584,
+        0.0142,
+        0.9659
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.0335,
+     0.0958,
+     0.05
+    ],
+    "Color": [
+     0.9843,
+     0.8941,
+     0.6039
+    ],
+    "Material": "Metal",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_StargazerHat",
+   "className": "Part",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0367,
+       0.3795,
+       -0.3037
+      ],
+      "orientation": [
+       [
+        -0.5674,
+        0.8234,
+        0.0
+       ],
+       [
+        -0.7954,
+        -0.5481,
+        -0.2588
+       ],
+       [
+        -0.2131,
+        -0.1469,
+        0.9659
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.06,
+     0.0958,
+     0.054
+    ],
+    "Color": [
+     0.9843,
+     0.8941,
+     0.6039
+    ],
+    "Material": "Metal",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_StargazerHat",
+   "className": "Part",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0665,
+       0.3267,
+       -0.3179
+      ],
+      "orientation": [
+       [
+        -0.9526,
+        0.3043,
+        0.0
+       ],
+       [
+        -0.2939,
+        -0.9201,
+        -0.2588
+       ],
+       [
+        -0.0788,
+        -0.2465,
+        0.9659
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.0784,
+     0.0958,
+     0.058
+    ],
+    "Color": [
+     0.9843,
+     0.8941,
+     0.6039
+    ],
+    "Material": "Metal",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_StargazerHat",
+   "className": "Part",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0622,
+       0.2711,
+       -0.3327
+      ],
+      "orientation": [
+       [
+        -0.9397,
+        -0.342,
+        0.0
+       ],
+       [
+        0.3304,
+        -0.9077,
+        -0.2588
+       ],
+       [
+        0.0885,
+        -0.2432,
+        0.9659
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.085,
+     0.0958,
+     0.05
+    ],
+    "Color": [
+     0.9843,
+     0.8941,
+     0.6039
+    ],
+    "Material": "Metal",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_StargazerHat",
+   "className": "Part",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0285,
+       0.2259,
+       -0.3449
+      ],
+      "orientation": [
+       [
+        -0.5341,
+        -0.8454,
+        0.0
+       ],
+       [
+        0.8166,
+        -0.5159,
+        -0.2588
+       ],
+       [
+        0.2188,
+        -0.1382,
+        0.9659
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.0784,
+     0.0958,
+     0.054
+    ],
+    "Color": [
+     0.9843,
+     0.8941,
+     0.6039
+    ],
+    "Material": "Metal",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_StargazerHat",
+   "className": "Part",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -0.0295,
+       0.2039,
+       -0.3508
+      ],
+      "orientation": [
+       [
+        0.0946,
+        -0.9955,
+        0.0
+       ],
+       [
+        0.9616,
+        0.0914,
+        -0.2588
+       ],
+       [
+        0.2577,
+        0.0245,
+        0.9659
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.06,
+     0.0958,
+     0.058
+    ],
+    "Color": [
+     0.9843,
+     0.8941,
+     0.6039
+    ],
+    "Material": "Metal",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_StargazerHat",
+   "className": "Part",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -0.0975,
+       0.2202,
+       -0.3464
+      ],
+      "orientation": [
+       [
+        0.6838,
+        -0.7297,
+        0.0
+       ],
+       [
+        0.7048,
+        0.6605,
+        -0.2588
+       ],
+       [
+        0.1888,
+        0.177,
+        0.9659
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.0335,
+     0.0958,
+     0.05
+    ],
+    "Color": [
+     0.9843,
+     0.8941,
+     0.6039
+    ],
+    "Material": "Metal",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_StargazerHat",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -0.2704,
+       0.2838,
+       -0.1642
+      ],
+      "orientation": [
+       [
+        -0.8008,
+        0.2146,
+        0.5592
+       ],
+       [
+        0.2588,
+        0.9659,
+        0.0
+       ],
+       [
+        -0.5401,
+        0.1447,
+        -0.829
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.05,
+     0.07,
+     0.0301
+    ],
+    "Color": [
+     0.9843,
+     0.8941,
+     0.6039
+    ],
+    "Material": "Metal",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_StargazerHat",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -0.2535,
+       0.2838,
+       -0.1892
+      ],
+      "orientation": [
+       [
+        0.8008,
+        0.2146,
+        -0.5592
+       ],
+       [
+        -0.2588,
+        0.9659,
+        0.0
+       ],
+       [
+        0.5401,
+        0.1447,
+        0.829
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.0493,
+     0.07,
+     0.0301
+    ],
+    "Color": [
+     0.9843,
+     0.8941,
+     0.6039
+    ],
+    "Material": "Metal",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_StargazerHat",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -0.248,
+       0.2743,
+       -0.2018
+      ],
+      "orientation": [
+       [
+        -0.8008,
+        0.5981,
+        -0.0313
+       ],
+       [
+        0.2588,
+        0.2985,
+        -0.9187
+       ],
+       [
+        -0.5401,
+        -0.7437,
+        -0.3938
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.0485,
+     0.07,
+     0.0301
+    ],
+    "Color": [
+     0.9843,
+     0.8941,
+     0.6039
+    ],
+    "Material": "Metal",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_StargazerHat",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -0.249,
+       0.2466,
+       -0.2137
+      ],
+      "orientation": [
+       [
+        0.8008,
+        0.5981,
+        0.0313
+       ],
+       [
+        -0.2588,
+        0.2985,
+        0.9187
+       ],
+       [
+        0.5401,
+        -0.7437,
+        0.3938
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.0478,
+     0.07,
+     0.0301
+    ],
+    "Color": [
+     0.9843,
+     0.8941,
+     0.6039
+    ],
+    "Material": "Metal",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_StargazerHat",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -0.2553,
+       0.2312,
+       -0.2117
+      ],
+      "orientation": [
+       [
+        -0.8008,
+        0.1551,
+        -0.5785
+       ],
+       [
+        0.2588,
+        -0.7815,
+        -0.5678
+       ],
+       [
+        -0.5401,
+        -0.6044,
+        0.5856
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.047,
+     0.07,
+     0.0301
+    ],
+    "Color": [
+     0.9843,
+     0.8941,
+     0.6039
+    ],
+    "Material": "Metal",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_StargazerHat",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -0.2727,
+       0.2141,
+       -0.1941
+      ],
+      "orientation": [
+       [
+        0.8008,
+        0.1551,
+        0.5785
+       ],
+       [
+        -0.2588,
+        -0.7815,
+        0.5678
+       ],
+       [
+        0.5401,
+        -0.6044,
+        -0.5856
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.0463,
+     0.07,
+     0.0301
+    ],
+    "Color": [
+     0.9843,
+     0.8941,
+     0.6039
+    ],
+    "Material": "Metal",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_StargazerHat",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -0.2821,
+       0.2141,
+       -0.1802
+      ],
+      "orientation": [
+       [
+        -0.8008,
+        -0.5023,
+        -0.3263
+       ],
+       [
+        0.2588,
+        -0.7815,
+        0.5678
+       ],
+       [
+        -0.5401,
+        0.3702,
+        0.7558
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.0455,
+     0.07,
+     0.0301
+    ],
+    "Color": [
+     0.9843,
+     0.8941,
+     0.6039
+    ],
+    "Material": "Metal",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_StargazerHat",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -0.2919,
+       0.2312,
+       -0.1574
+      ],
+      "orientation": [
+       [
+        0.8008,
+        -0.5023,
+        0.3263
+       ],
+       [
+        -0.2588,
+        -0.7815,
+        -0.5678
+       ],
+       [
+        0.5401,
+        0.3702,
+        -0.7558
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.0448,
+     0.07,
+     0.0301
+    ],
+    "Color": [
+     0.9843,
+     0.8941,
+     0.6039
+    ],
+    "Material": "Metal",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_StargazerHat",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -0.2914,
+       0.2466,
+       -0.1508
+      ],
+      "orientation": [
+       [
+        -0.8008,
+        -0.4655,
+        0.3769
+       ],
+       [
+        0.2588,
+        0.2985,
+        0.9187
+       ],
+       [
+        -0.5401,
+        0.8332,
+        -0.1185
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.044,
+     0.07,
+     0.0301
+    ],
+    "Color": [
+     0.9843,
+     0.8941,
+     0.6039
+    ],
+    "Material": "Metal",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_StargazerHat",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -0.28,
+       0.2743,
+       -0.1544
+      ],
+      "orientation": [
+       [
+        0.8008,
+        -0.4655,
+        -0.3769
+       ],
+       [
+        -0.2588,
+        0.2985,
+        -0.9187
+       ],
+       [
+        0.5401,
+        0.8332,
+        0.1185
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.0433,
+     0.07,
+     0.0301
+    ],
+    "Color": [
+     0.9843,
+     0.8941,
+     0.6039
+    ],
+    "Material": "Metal",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_StargazerHat",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.2498,
+       0.3511,
+       -0.1654
+      ],
+      "orientation": [
+       [
+        0.8365,
+        -0.2241,
+        0.5
+       ],
+       [
+        0.2588,
+        0.9659,
+        0.0
+       ],
+       [
+        -0.483,
+        0.1294,
+        0.866
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.05,
+     0.085,
+     0.0366
+    ],
+    "Color": [
+     0.9843,
+     0.8941,
+     0.6039
+    ],
+    "Material": "Metal",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_StargazerHat",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.2681,
+       0.3511,
+       -0.1336
+      ],
+      "orientation": [
+       [
+        -0.8365,
+        -0.2241,
+        -0.5
+       ],
+       [
+        -0.2588,
+        0.9659,
+        0.0
+       ],
+       [
+        0.483,
+        0.1294,
+        -0.866
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.0492,
+     0.085,
+     0.0366
+    ],
+    "Color": [
+     0.9843,
+     0.8941,
+     0.6039
+    ],
+    "Material": "Metal",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_StargazerHat",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.279,
+       0.3395,
+       -0.1209
+      ],
+      "orientation": [
+       [
+        0.8365,
+        0.4063,
+        0.3677
+       ],
+       [
+        0.2588,
+        0.2985,
+        -0.9186
+       ],
+       [
+        -0.483,
+        0.8636,
+        0.1445
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.0485,
+     0.085,
+     0.0366
+    ],
+    "Color": [
+     0.9843,
+     0.8941,
+     0.6039
+    ],
+    "Material": "Metal",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_StargazerHat",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.2925,
+       0.3059,
+       -0.1157
+      ],
+      "orientation": [
+       [
+        -0.8365,
+        0.4063,
+        -0.3677
+       ],
+       [
+        -0.2588,
+        0.2985,
+        0.9186
+       ],
+       [
+        0.483,
+        0.8636,
+        -0.1445
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.0477,
+     0.085,
+     0.0366
+    ],
+    "Color": [
+     0.9843,
+     0.8941,
+     0.6039
+    ],
+    "Material": "Metal",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_StargazerHat",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.2937,
+       0.2872,
+       -0.1236
+      ],
+      "orientation": [
+       [
+        0.8365,
+        0.4752,
+        -0.2728
+       ],
+       [
+        0.2588,
+        -0.7815,
+        -0.5678
+       ],
+       [
+        -0.483,
+        0.4043,
+        -0.7767
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.047,
+     0.085,
+     0.0366
+    ],
+    "Color": [
+     0.9843,
+     0.8941,
+     0.6039
+    ],
+    "Material": "Metal",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_StargazerHat",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.2837,
+       0.2664,
+       -0.152
+      ],
+      "orientation": [
+       [
+        -0.8365,
+        0.4752,
+        0.2728
+       ],
+       [
+        -0.2588,
+        -0.7815,
+        0.5678
+       ],
+       [
+        0.483,
+        0.4043,
+        0.7767
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.0462,
+     0.085,
+     0.0366
+    ],
+    "Color": [
+     0.9843,
+     0.8941,
+     0.6039
+    ],
+    "Material": "Metal",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_StargazerHat",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.2735,
+       0.2664,
+       -0.1697
+      ],
+      "orientation": [
+       [
+        0.8365,
+        -0.1126,
+        -0.5363
+       ],
+       [
+        0.2588,
+        -0.7815,
+        0.5678
+       ],
+       [
+        -0.483,
+        -0.6137,
+        -0.6246
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.0455,
+     0.085,
+     0.0366
+    ],
+    "Color": [
+     0.9843,
+     0.8941,
+     0.6039
+    ],
+    "Material": "Metal",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_StargazerHat",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.2539,
+       0.2872,
+       -0.1925
+      ],
+      "orientation": [
+       [
+        -0.8365,
+        -0.1126,
+        0.5363
+       ],
+       [
+        -0.2588,
+        -0.7815,
+        -0.5678
+       ],
+       [
+        0.483,
+        -0.6137,
+        0.6246
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.0447,
+     0.085,
+     0.0366
+    ],
+    "Color": [
+     0.9843,
+     0.8941,
+     0.6039
+    ],
+    "Material": "Metal",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_StargazerHat",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.2464,
+       0.3059,
+       -0.1955
+      ],
+      "orientation": [
+       [
+        0.8365,
+        -0.5448,
+        -0.0587
+       ],
+       [
+        0.2588,
+        0.2985,
+        0.9187
+       ],
+       [
+        -0.483,
+        -0.7836,
+        0.3907
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.044,
+     0.085,
+     0.0366
+    ],
+    "Color": [
+     0.9843,
+     0.8941,
+     0.6039
+    ],
+    "Material": "Metal",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_StargazerHat",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.2442,
+       0.3395,
+       -0.1812
+      ],
+      "orientation": [
+       [
+        -0.8365,
+        -0.5448,
+        0.0587
+       ],
+       [
+        -0.2588,
+        0.2985,
+        -0.9187
+       ],
+       [
+        0.483,
+        -0.7836,
+        -0.3907
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.0432,
+     0.085,
+     0.0366
+    ],
+    "Color": [
+     0.9843,
+     0.8941,
+     0.6039
+    ],
+    "Material": "Metal",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_StargazerHat",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -0.289,
+       0.3711,
+       0.0183
+      ],
+      "orientation": [
+       [
+        -0.9659,
+        0.2588,
+        0.0
+       ],
+       [
+        0.2588,
+        0.9659,
+        0.0
+       ],
+       [
+        0.0,
+        0.0,
+        -1.0
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.05,
+     0.085,
+     0.0366
+    ],
+    "Color": [
+     0.9843,
+     0.8941,
+     0.6039
+    ],
+    "Material": "Metal",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_StargazerHat",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -0.289,
+       0.3711,
+       -0.0183
+      ],
+      "orientation": [
+       [
+        0.9659,
+        0.2588,
+        0.0
+       ],
+       [
+        -0.2588,
+        0.9659,
+        0.0
+       ],
+       [
+        0.0,
+        0.0,
+        1.0
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.0492,
+     0.085,
+     0.0366
+    ],
+    "Color": [
+     0.9843,
+     0.8941,
+     0.6039
+    ],
+    "Material": "Metal",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_StargazerHat",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -0.2921,
+       0.3595,
+       -0.0348
+      ],
+      "orientation": [
+       [
+        -0.9659,
+        0.08,
+        -0.2462
+       ],
+       [
+        0.2588,
+        0.2985,
+        -0.9187
+       ],
+       [
+        0.0,
+        -0.9511,
+        -0.309
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.0485,
+     0.085,
+     0.0366
+    ],
+    "Color": [
+     0.9843,
+     0.8941,
+     0.6039
+    ],
+    "Material": "Metal",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_StargazerHat",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -0.3011,
+       0.3259,
+       -0.0461
+      ],
+      "orientation": [
+       [
+        0.9659,
+        0.08,
+        0.2462
+       ],
+       [
+        -0.2588,
+        0.2985,
+        0.9187
+       ],
+       [
+        0.0,
+        -0.9511,
+        0.309
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.0477,
+     0.085,
+     0.0366
+    ],
+    "Color": [
+     0.9843,
+     0.8941,
+     0.6039
+    ],
+    "Material": "Metal",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_StargazerHat",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -0.3061,
+       0.3072,
+       -0.0398
+      ],
+      "orientation": [
+       [
+        -0.9659,
+        -0.2094,
+        -0.1521
+       ],
+       [
+        0.2588,
+        -0.7815,
+        -0.5678
+       ],
+       [
+        0.0,
+        -0.5878,
+        0.809
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.047,
+     0.085,
+     0.0366
+    ],
+    "Color": [
+     0.9843,
+     0.8941,
+     0.6039
+    ],
+    "Material": "Metal",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_StargazerHat",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -0.3117,
+       0.2864,
+       -0.0102
+      ],
+      "orientation": [
+       [
+        0.9659,
+        -0.2094,
+        0.1521
+       ],
+       [
+        -0.2588,
+        -0.7815,
+        0.5678
+       ],
+       [
+        0.0,
+        -0.5878,
+        -0.809
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.0462,
+     0.085,
+     0.0366
+    ],
+    "Color": [
+     0.9843,
+     0.8941,
+     0.6039
+    ],
+    "Material": "Metal",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_StargazerHat",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -0.3117,
+       0.2864,
+       0.0102
+      ],
+      "orientation": [
+       [
+        -0.9659,
+        -0.2094,
+        0.1521
+       ],
+       [
+        0.2588,
+        -0.7815,
+        0.5678
+       ],
+       [
+        0.0,
+        0.5878,
+        0.809
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.0455,
+     0.085,
+     0.0366
+    ],
+    "Color": [
+     0.9843,
+     0.8941,
+     0.6039
+    ],
+    "Material": "Metal",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_StargazerHat",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -0.3061,
+       0.3072,
+       0.0398
+      ],
+      "orientation": [
+       [
+        0.9659,
+        -0.2094,
+        -0.1521
+       ],
+       [
+        -0.2588,
+        -0.7815,
+        -0.5678
+       ],
+       [
+        0.0,
+        0.5878,
+        -0.809
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.0447,
+     0.085,
+     0.0366
+    ],
+    "Color": [
+     0.9843,
+     0.8941,
+     0.6039
+    ],
+    "Material": "Metal",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_StargazerHat",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -0.3011,
+       0.3259,
+       0.0461
+      ],
+      "orientation": [
+       [
+        -0.9659,
+        0.08,
+        0.2462
+       ],
+       [
+        0.2588,
+        0.2985,
+        0.9187
+       ],
+       [
+        0.0,
+        0.9511,
+        -0.309
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.044,
+     0.085,
+     0.0366
+    ],
+    "Color": [
+     0.9843,
+     0.8941,
+     0.6039
+    ],
+    "Material": "Metal",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_StargazerHat",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -0.2921,
+       0.3595,
+       0.0348
+      ],
+      "orientation": [
+       [
+        0.9659,
+        0.08,
+        -0.2462
+       ],
+       [
+        -0.2588,
+        0.2985,
+        -0.9187
+       ],
+       [
+        0.0,
+        0.9511,
+        0.309
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.0432,
+     0.085,
+     0.0366
+    ],
+    "Color": [
+     0.9843,
+     0.8941,
+     0.6039
+    ],
+    "Material": "Metal",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_StargazerHat",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0215,
+       0.3283,
+       0.3071
+      ],
+      "orientation": [
+       [
+        0.0,
+        0.0,
+        -1.0
+       ],
+       [
+        0.2588,
+        0.9659,
+        0.0
+       ],
+       [
+        0.9659,
+        -0.2588,
+        0.0
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.05,
+     0.1,
+     0.0431
+    ],
+    "Color": [
+     0.9843,
+     0.8941,
+     0.6039
+    ],
+    "Material": "Metal",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_StargazerHat",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -0.0215,
+       0.3283,
+       0.3071
+      ],
+      "orientation": [
+       [
+        0.0,
+        0.0,
+        1.0
+       ],
+       [
+        -0.2588,
+        0.9659,
+        0.0
+       ],
+       [
+        -0.9659,
+        -0.2588,
+        0.0
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.0492,
+     0.1,
+     0.0431
+    ],
+    "Color": [
+     0.9843,
+     0.8941,
+     0.6039
+    ],
+    "Material": "Metal",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_StargazerHat",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -0.0409,
+       0.3147,
+       0.3107
+      ],
+      "orientation": [
+       [
+        0.0,
+        -0.9511,
+        -0.309
+       ],
+       [
+        0.2588,
+        0.2985,
+        -0.9187
+       ],
+       [
+        0.9659,
+        -0.08,
+        0.2462
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.0485,
+     0.1,
+     0.0431
+    ],
+    "Color": [
+     0.9843,
+     0.8941,
+     0.6039
+    ],
+    "Material": "Metal",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_StargazerHat",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -0.0542,
+       0.2751,
+       0.3213
+      ],
+      "orientation": [
+       [
+        0.0,
+        -0.9511,
+        0.309
+       ],
+       [
+        -0.2588,
+        0.2985,
+        0.9186
+       ],
+       [
+        -0.9659,
+        -0.08,
+        -0.2462
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.0477,
+     0.1,
+     0.0431
+    ],
+    "Color": [
+     0.9843,
+     0.8941,
+     0.6039
+    ],
+    "Material": "Metal",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_StargazerHat",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -0.0468,
+       0.2532,
+       0.3272
+      ],
+      "orientation": [
+       [
+        0.0,
+        -0.5878,
+        0.809
+       ],
+       [
+        0.2588,
+        -0.7815,
+        -0.5678
+       ],
+       [
+        0.9659,
+        0.2094,
+        0.1521
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.047,
+     0.1,
+     0.0431
+    ],
+    "Color": [
+     0.9843,
+     0.8941,
+     0.6039
+    ],
+    "Material": "Metal",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_StargazerHat",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -0.012,
+       0.2287,
+       0.3337
+      ],
+      "orientation": [
+       [
+        0.0,
+        -0.5878,
+        -0.809
+       ],
+       [
+        -0.2588,
+        -0.7815,
+        0.5678
+       ],
+       [
+        -0.9659,
+        0.2094,
+        -0.1521
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.0462,
+     0.1,
+     0.0431
+    ],
+    "Color": [
+     0.9843,
+     0.8941,
+     0.6039
+    ],
+    "Material": "Metal",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_StargazerHat",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.012,
+       0.2287,
+       0.3337
+      ],
+      "orientation": [
+       [
+        0.0,
+        0.5878,
+        0.809
+       ],
+       [
+        0.2588,
+        -0.7815,
+        0.5678
+       ],
+       [
+        0.9659,
+        0.2094,
+        -0.1521
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.0455,
+     0.1,
+     0.0431
+    ],
+    "Color": [
+     0.9843,
+     0.8941,
+     0.6039
+    ],
+    "Material": "Metal",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_StargazerHat",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0468,
+       0.2532,
+       0.3272
+      ],
+      "orientation": [
+       [
+        0.0,
+        0.5878,
+        -0.809
+       ],
+       [
+        -0.2588,
+        -0.7815,
+        -0.5678
+       ],
+       [
+        -0.9659,
+        0.2094,
+        0.1521
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.0447,
+     0.1,
+     0.0431
+    ],
+    "Color": [
+     0.9843,
+     0.8941,
+     0.6039
+    ],
+    "Material": "Metal",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_StargazerHat",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0542,
+       0.2751,
+       0.3213
+      ],
+      "orientation": [
+       [
+        0.0,
+        0.9511,
+        -0.309
+       ],
+       [
+        0.2588,
+        0.2985,
+        0.9186
+       ],
+       [
+        0.9659,
+        -0.08,
+        -0.2462
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.044,
+     0.1,
+     0.0431
+    ],
+    "Color": [
+     0.9843,
+     0.8941,
+     0.6039
+    ],
+    "Material": "Metal",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_StargazerHat",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0409,
+       0.3147,
+       0.3107
+      ],
+      "orientation": [
+       [
+        0.0,
+        0.9511,
+        0.309
+       ],
+       [
+        -0.2588,
+        0.2985,
+        -0.9187
+       ],
+       [
+        -0.9659,
+        -0.08,
+        0.2462
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.0432,
+     0.1,
+     0.0431
+    ],
+    "Color": [
+     0.9843,
+     0.8941,
+     0.6039
+    ],
+    "Material": "Metal",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_StargazerHat",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -0.221,
+       0.2314,
+       0.2408
+      ],
+      "orientation": [
+       [
+        -0.683,
+        0.183,
+        -0.7071
+       ],
+       [
+        0.2588,
+        0.9659,
+        0.0
+       ],
+       [
+        0.683,
+        -0.183,
+        -0.7071
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.05,
+     0.065,
+     0.028
+    ],
+    "Color": [
+     0.9843,
+     0.8941,
+     0.6039
+    ],
+    "Material": "Metal",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_StargazerHat",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -0.2408,
+       0.2314,
+       0.221
+      ],
+      "orientation": [
+       [
+        0.683,
+        0.183,
+        0.7071
+       ],
+       [
+        -0.2588,
+        0.9659,
+        0.0
+       ],
+       [
+        -0.683,
+        -0.183,
+        0.7071
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.0492,
+     0.065,
+     0.028
+    ],
+    "Color": [
+     0.9843,
+     0.8941,
+     0.6039
+    ],
+    "Material": "Metal",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_StargazerHat",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -0.2514,
+       0.2226,
+       0.2138
+      ],
+      "orientation": [
+       [
+        -0.683,
+        -0.6159,
+        -0.3926
+       ],
+       [
+        0.2588,
+        0.2985,
+        -0.9187
+       ],
+       [
+        0.683,
+        -0.7291,
+        -0.0445
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.0485,
+     0.065,
+     0.028
+    ],
+    "Color": [
+     0.9843,
+     0.8941,
+     0.6039
+    ],
+    "Material": "Metal",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_StargazerHat",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -0.2624,
+       0.1968,
+       0.2126
+      ],
+      "orientation": [
+       [
+        0.683,
+        -0.6159,
+        0.3926
+       ],
+       [
+        -0.2588,
+        0.2985,
+        0.9187
+       ],
+       [
+        -0.683,
+        -0.7291,
+        0.0445
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.0477,
+     0.065,
+     0.028
+    ],
+    "Color": [
+     0.9843,
+     0.8941,
+     0.6039
+    ],
+    "Material": "Metal",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_StargazerHat",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -0.2617,
+       0.1825,
+       0.2187
+      ],
+      "orientation": [
+       [
+        -0.683,
+        -0.5637,
+        0.4645
+       ],
+       [
+        0.2588,
+        -0.7815,
+        -0.5678
+       ],
+       [
+        0.683,
+        -0.2676,
+        0.6796
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.047,
+     0.065,
+     0.028
+    ],
+    "Color": [
+     0.9843,
+     0.8941,
+     0.6039
+    ],
+    "Material": "Metal",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_StargazerHat",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -0.2487,
+       0.1667,
+       0.2377
+      ],
+      "orientation": [
+       [
+        0.683,
+        -0.5637,
+        -0.4645
+       ],
+       [
+        -0.2588,
+        -0.7815,
+        0.5678
+       ],
+       [
+        -0.683,
+        -0.2676,
+        -0.6796
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.0462,
+     0.065,
+     0.028
+    ],
+    "Color": [
+     0.9843,
+     0.8941,
+     0.6039
+    ],
+    "Material": "Metal",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_StargazerHat",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -0.2377,
+       0.1667,
+       0.2487
+      ],
+      "orientation": [
+       [
+        -0.683,
+        0.2676,
+        0.6796
+       ],
+       [
+        0.2588,
+        -0.7815,
+        0.5678
+       ],
+       [
+        0.683,
+        0.5637,
+        0.4645
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.0455,
+     0.065,
+     0.028
+    ],
+    "Color": [
+     0.9843,
+     0.8941,
+     0.6039
+    ],
+    "Material": "Metal",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_StargazerHat",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -0.2187,
+       0.1825,
+       0.2617
+      ],
+      "orientation": [
+       [
+        0.683,
+        0.2676,
+        -0.6796
+       ],
+       [
+        -0.2588,
+        -0.7815,
+        -0.5678
+       ],
+       [
+        -0.683,
+        0.5637,
+        -0.4645
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.0447,
+     0.065,
+     0.028
+    ],
+    "Color": [
+     0.9843,
+     0.8941,
+     0.6039
+    ],
+    "Material": "Metal",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_StargazerHat",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -0.2126,
+       0.1968,
+       0.2624
+      ],
+      "orientation": [
+       [
+        -0.683,
+        0.7291,
+        -0.0445
+       ],
+       [
+        0.2588,
+        0.2985,
+        0.9187
+       ],
+       [
+        0.683,
+        0.6159,
+        -0.3926
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.044,
+     0.065,
+     0.028
+    ],
+    "Color": [
+     0.9843,
+     0.8941,
+     0.6039
+    ],
+    "Material": "Metal",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_StargazerHat",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -0.2138,
+       0.2226,
+       0.2514
+      ],
+      "orientation": [
+       [
+        0.683,
+        0.7291,
+        0.0445
+       ],
+       [
+        -0.2588,
+        0.2985,
+        -0.9187
+       ],
+       [
+        -0.683,
+        0.6159,
+        0.3926
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.0432,
+     0.065,
+     0.028
+    ],
+    "Color": [
+     0.9843,
+     0.8941,
+     0.6039
+    ],
+    "Material": "Metal",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_StargazerHat",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.2592,
+       0.2314,
+       0.1992
+      ],
+      "orientation": [
+       [
+        0.7399,
+        -0.1983,
+        -0.6428
+       ],
+       [
+        0.2588,
+        0.9659,
+        0.0
+       ],
+       [
+        0.6209,
+        -0.1664,
+        0.766
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.05,
+     0.065,
+     0.028
+    ],
+    "Color": [
+     0.9843,
+     0.8941,
+     0.6039
+    ],
+    "Material": "Metal",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_StargazerHat",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.2412,
+       0.2314,
+       0.2206
+      ],
+      "orientation": [
+       [
+        -0.7399,
+        -0.1983,
+        0.6428
+       ],
+       [
+        -0.2588,
+        0.9659,
+        0.0
+       ],
+       [
+        -0.6209,
+        -0.1664,
+        -0.766
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.0492,
+     0.065,
+     0.028
+    ],
+    "Color": [
+     0.9843,
+     0.8941,
+     0.6039
+    ],
+    "Material": "Metal",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_StargazerHat",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.2349,
+       0.2226,
+       0.2318
+      ],
+      "orientation": [
+       [
+        0.7399,
+        -0.6726,
+        -0.0101
+       ],
+       [
+        0.2588,
+        0.2985,
+        -0.9187
+       ],
+       [
+        0.6209,
+        0.6771,
+        0.3949
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.0485,
+     0.065,
+     0.028
+    ],
+    "Color": [
+     0.9843,
+     0.8941,
+     0.6039
+    ],
+    "Material": "Metal",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_StargazerHat",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.2346,
+       0.1968,
+       0.2429
+      ],
+      "orientation": [
+       [
+        -0.7399,
+        -0.6726,
+        0.0101
+       ],
+       [
+        -0.2588,
+        0.2985,
+        0.9187
+       ],
+       [
+        -0.6209,
+        0.6771,
+        -0.3949
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.0477,
+     0.065,
+     0.028
+    ],
+    "Color": [
+     0.9843,
+     0.8941,
+     0.6039
+    ],
+    "Material": "Metal",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_StargazerHat",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.2406,
+       0.1825,
+       0.2416
+      ],
+      "orientation": [
+       [
+        0.7399,
+        -0.2174,
+        0.6366
+       ],
+       [
+        0.2588,
+        -0.7815,
+        -0.5678
+       ],
+       [
+        0.6209,
+        0.5849,
+        -0.522
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.047,
+     0.065,
+     0.028
+    ],
+    "Color": [
+     0.9843,
+     0.8941,
+     0.6039
+    ],
+    "Material": "Metal",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_StargazerHat",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.2585,
+       0.1667,
+       0.227
+      ],
+      "orientation": [
+       [
+        -0.7399,
+        -0.2174,
+        -0.6366
+       ],
+       [
+        -0.2588,
+        -0.7815,
+        0.5678
+       ],
+       [
+        -0.6209,
+        0.5849,
+        0.522
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.0462,
+     0.065,
+     0.028
+    ],
+    "Color": [
+     0.9843,
+     0.8941,
+     0.6039
+    ],
+    "Material": "Metal",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_StargazerHat",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.2685,
+       0.1667,
+       0.2151
+      ],
+      "orientation": [
+       [
+        0.7399,
+        0.5382,
+        0.4035
+       ],
+       [
+        0.2588,
+        -0.7815,
+        0.5678
+       ],
+       [
+        0.6209,
+        -0.3157,
+        -0.7175
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.0455,
+     0.065,
+     0.028
+    ],
+    "Color": [
+     0.9843,
+     0.8941,
+     0.6039
+    ],
+    "Material": "Metal",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_StargazerHat",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.2798,
+       0.1825,
+       0.195
+      ],
+      "orientation": [
+       [
+        -0.7399,
+        0.5382,
+        -0.4035
+       ],
+       [
+        -0.2588,
+        -0.7815,
+        -0.5678
+       ],
+       [
+        -0.6209,
+        -0.3157,
+        0.7175
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.0447,
+     0.065,
+     0.028
+    ],
+    "Color": [
+     0.9843,
+     0.8941,
+     0.6039
+    ],
+    "Material": "Metal",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_StargazerHat",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.2799,
+       0.1968,
+       0.1889
+      ],
+      "orientation": [
+       [
+        0.7399,
+        0.5501,
+        -0.3872
+       ],
+       [
+        0.2588,
+        0.2985,
+        0.9187
+       ],
+       [
+        0.6209,
+        -0.78,
+        0.0785
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.044,
+     0.065,
+     0.028
+    ],
+    "Color": [
+     0.9843,
+     0.8941,
+     0.6039
+    ],
+    "Material": "Metal",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_StargazerHat",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.2691,
+       0.2226,
+       0.1911
+      ],
+      "orientation": [
+       [
+        -0.7399,
+        0.5501,
+        0.3872
+       ],
+       [
+        -0.2588,
+        0.2985,
+        -0.9187
+       ],
+       [
+        -0.6209,
+        -0.78,
+        -0.0785
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.0432,
+     0.065,
+     0.028
+    ],
+    "Color": [
+     0.9843,
+     0.8941,
+     0.6039
+    ],
+    "Material": "Metal",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  }
+ ],
+ "properties": {
+  "WorldPivotData": {
+   "OptionalCFrame": {
+    "position": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "orientation": [
+     [
+      1.0,
+      0.0,
+      0.0
+     ],
+     [
+      0.0,
+      1.0,
+      0.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ]
+    ]
+   }
+  }
+ }
+}
