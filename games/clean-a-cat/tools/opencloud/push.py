@@ -47,7 +47,15 @@ LEVELS = [
 
 
 # How far a level is from the other side's, in parts of it
-FAR = [(-0.25, "much lower"), (-0.10, "lower"), (-0.04, "a little lower"), (0.04, "the same"), (0.10, "a little higher"), (0.25, "higher"), (float("inf"), "much higher")]
+FAR = [
+    (-0.25, "much lower"),
+    (-0.10, "lower"),
+    (-0.04, "a little lower"),
+    (0.04, "the same"),
+    (0.10, "a little higher"),
+    (0.25, "higher"),
+    (float("inf"), "much higher"),
+]
 # Held side by side, by these kinds of players and by these metrics of LEVELS
 # Phones are never one kind: iPhones draw faster than most Android phones, so the mix alone would move the middle
 # Under half of ENOUGH hours on the new version a kind is not named: one slow computer would speak for all of them
@@ -157,7 +165,11 @@ def read(api, place, now, days, version, say):
             if far <= look:
                 return f"{OK}: better than before" if far < -look else f"{OK}: about as before"
             if usual:
-                return f"{OK}: lower than most of the time before, but no more than at times before" if worse == "low" else f"{OK}: higher than most of the time before, but no more than at times before"
+                return (
+                    f"{OK}: lower than most of the time before, but no more than at times before"
+                    if worse == "low"
+                    else f"{OK}: higher than most of the time before, but no more than at times before"
+                )
             on = []
             for system in SYSTEMS:
                 kind = {"OperatingSystem": system}
@@ -328,7 +340,10 @@ def selftest():
     assert "typical: look: worse than before, but on no system by itself" in lines(ClientFpsP50=(31, 58), thin=("Android",)), "one slow computer"
     swung = lines(ClientFpsP50=(31, 58), swings=("Android",))
     assert "typical: look: worse than before, but on no system by itself" in swung and "all before, as often before" in swung, swung
-    assert "frame rate: much lower against all before and much lower beside them, hardly chance" in lines(ClientFpsP50=(31, 58)).split("- Android phones")[1].split("\n")[0], lines(ClientFpsP50=(31, 58))
+    assert (
+        "frame rate: much lower against all before and much lower beside them, hardly chance"
+        in lines(ClientFpsP50=(31, 58)).split("- Android phones")[1].split("\n")[0]
+    ), lines(ClientFpsP50=(31, 58))
     assert "frame rate: the same against" in lines(ClientFpsP50=(31, 58)).split("- iPhones")[1].split("\n")[0], lines(ClientFpsP50=(31, 58))
     assert "typical: ok: better" in lines(ClientFpsP50=(58, 31))
     assert "fullest tenth: look: worse" in lines(ClientMemoryUsagePercentageP90=(0.71, 0.61))
