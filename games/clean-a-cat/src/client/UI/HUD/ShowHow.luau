@@ -65,6 +65,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ArrowClearRules = require(Shared:WaitForChild("ArrowClearRules"))
 local ClawSnipRules = require(Shared:WaitForChild("ClawSnipRules"))
 local EveryTipRules = require(Shared:WaitForChild("EveryTipRules"))
+local FirstEpicRules = require(Shared:WaitForChild("FirstEpicRules"))
 local FirstTaskRules = require(Shared:WaitForChild("FirstTaskRules"))
 local GuideRules = require(Shared:WaitForChild("GuideRules"))
 local KidWordsRules = require(Shared:WaitForChild("KidWordsRules"))
@@ -189,6 +190,17 @@ local function saved(): { [string]: boolean }?
 	return if player
 		then ShowHowRules.metList(player:GetAttribute(ShowHowRules.MET_ATTRIBUTE))
 		else nil
+end
+
+-- A spa task's words; a new player's Epic cat has its own (firstEpic).
+local function taskSay(id: string): string
+	local player = Players.LocalPlayer
+	local epic = if player
+		then FirstEpicRules.sayFor(id, function(name: string): unknown
+			return player:GetAttribute(name)
+		end, LiveFlags.isOn)
+		else nil
+	return epic or ShowHowRules.TASK_SAY[id]
 end
 
 -- (firstPointer) Tells the server once that the player started step `id`, so the save remembers it.
@@ -708,7 +720,7 @@ local function step(dt: number)
 			) :: string
 			elseif game then ShowHowRules.HINT_MOTION[game]
 			else "tap"
-		say = if game then ShowHowRules.SAY[game] else ShowHowRules.TASK_SAY[taskId :: string]
+		say = if game then ShowHowRules.SAY[game] else taskSay(taskId :: string)
 		if every and game and say == nil then
 			say = EveryTipRules.SAY[game] -- (everyTip) the dry's and the perfume's words
 		end
