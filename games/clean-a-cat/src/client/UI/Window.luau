@@ -848,9 +848,10 @@ end
 
 -- (tabRowFirst, issue 2868) Takes design px off that list: up to `need`, no more than windowBig grew it by, and at
 -- least `must` (what its card runs past the room now, at the scale it has), never under ROOM_MIN. False when there is
--- none or nothing to take. A list grown while the window still slid in (a smaller scale for a moment) ran past the room
--- once it settled, and the window shrank instead: its tab row moved 9 px (Build on a Fire 7); and a window that drew
--- its list to the room itself (Build) reached the bottom on the first open but not after a tab tap.
+-- none, nothing to take, or the card stays as tall without it.
+-- A list grown while the window still slid in (a smaller scale for a moment) ran past the room once it settled, and
+-- the window shrank instead: its tab row moved 9 px (Build on a Fire 7); and a window that drew its list to the room
+-- itself (Build) reached the bottom on the first open but not after a tab tap.
 local function trimTallest(w: Window, need: number, must: number): boolean
 	local list = tallestList(w)
 	if list == nil then
@@ -866,6 +867,17 @@ local function trimTallest(w: Window, need: number, must: number): boolean
 	list:SetAttribute(GROWN_BY, by)
 	list:SetAttribute(GROWN_TO, high)
 	setHeight(w, list, high)
+	-- (issue 4752) in a box of set height (the Shop's row, around its empty page) the list is cut and the card stays as
+	-- tall: no new size comes to place the window, so this pass goes on, or the coin pill stayed under the X
+	local parent: Instance? = list.Parent
+	while parent and parent ~= w.body and parent:IsA("GuiObject") do
+		local box = parent :: GuiObject
+		local auto = box.AutomaticSize
+		if auto ~= Enum.AutomaticSize.Y and auto ~= Enum.AutomaticSize.XY then
+			return false
+		end
+		parent = box.Parent
+	end
 	return true
 end
 
