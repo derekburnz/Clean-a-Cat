@@ -86,9 +86,12 @@ local function pieces()
 end
 
 local function cross(a, b)
-	local a1, a2 = a.AbsolutePosition - Vector2.one * EDGE, a.AbsolutePosition + a.AbsoluteSize + Vector2.one * EDGE
+	local a1, a2 =
+		a.AbsolutePosition - Vector2.one * EDGE,
+		a.AbsolutePosition + a.AbsoluteSize + Vector2.one * EDGE
 	local b1, b2 = b.AbsolutePosition, b.AbsolutePosition + b.AbsoluteSize
-	return math.min(a2.X, b2.X) > math.max(a1.X, b1.X) and math.min(a2.Y, b2.Y) > math.max(a1.Y, b1.Y)
+	return math.min(a2.X, b2.X) > math.max(a1.X, b1.X)
+		and math.min(a2.Y, b2.Y) > math.max(a1.Y, b1.Y)
 end
 
 -- Walks the cat over `spots`: at how many the arrow shows, the words with it, on two lines, and lie on `thing`
@@ -135,7 +138,8 @@ local function leftOf(icon)
 			for x = 0, 34, 0.5 do
 				for y = 0, 24, 0.5 do
 					local at = cam:WorldToViewportPoint(Vector3.new(x, y + Rules.UP, -16))
-					local miss = math.abs(at.X - middle.X + off) + math.abs(at.Y - inset - middle.Y - under)
+					local miss = math.abs(at.X - middle.X + off)
+						+ math.abs(at.Y - inset - middle.Y - under)
 					if miss < near then
 						best, near = Vector3.new(x, y, -16), miss
 					end

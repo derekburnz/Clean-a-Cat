@@ -176,7 +176,12 @@ local function away(at: Vector3): number
 end
 
 -- (takeWordsClear) Puts the words, drawn `drawn` px tall, by the arrow clear of everything; false with no room for them.
-local function placeWords(p: Parts, arrowBox: FirstTakeRules.Box, room: Vector2, drawn: number): boolean
+local function placeWords(
+	p: Parts,
+	arrowBox: FirstTakeRules.Box,
+	room: Vector2,
+	drawn: number
+): boolean
 	local says = { p.line, FirstTakeRules.twoLines(p.line) }
 	local pills = {}
 	for index, text in says do
@@ -250,7 +255,8 @@ local function draw(p: Parts): boolean
 	p.arrow.Position = UDim2.fromOffset(tip.X, arrowBox.max.Y - lift)
 	p.arrow.Visible = true
 	if LiveFlags.isOn(FirstTakeRules.WORDS_FLAG) then
-		p.words.Visible = placeWords(p, arrowBox, room, if short then say else say * Comfort.textScale(say, 1))
+		p.words.Visible =
+			placeWords(p, arrowBox, room, if short then say else say * Comfort.textScale(say, 1))
 		return true
 	end
 	p.say.Text = p.line
