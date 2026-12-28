@@ -51,7 +51,8 @@ local searchedAt = -math.huge
 
 -- (boxGuideFind) The opening's box once it has landed: only then does it carry its ClickDetector.
 function BoxGuideController.landedBox(scene: Instance?): Instance?
-	for _, model in if scene then scene:GetChildren() else {} do
+	local pieces: { Instance } = if scene then scene:GetChildren() else {}
+	for _, model in pieces do
 		if model:FindFirstChildWhichIsA("ClickDetector") then
 			return model
 		end
@@ -70,9 +71,7 @@ local function findBox(): BasePart?
 	end
 	searchedAt = os.clock()
 	local found: Instance? = if LiveFlags.isOn(BoxGuideController.FIND_FLAG)
-		then BoxGuideController.landedBox(
-			Workspace:FindFirstChild(BoxGuideController.SCENE_NAME)
-		)
+		then BoxGuideController.landedBox(Workspace:FindFirstChild(BoxGuideController.SCENE_NAME))
 		else Workspace:FindFirstChild(BoxGuideController.BOX_NAME, true)
 	if found and found:IsA("Model") then
 		local model = found :: Model
