@@ -1460,6 +1460,14 @@ function UI.setWashMeter(fraction: number?, step: string?)
 	end
 end
 
+-- (switch ownerSpectateWash, issue 4754) The step list and the bar of the wash the game's owner watches (Spa/WashWatch):
+-- only drawn, with none of the hints a wash of the player's own gets.
+function UI.setWatchedWash(stage: string?, plan: { string }, fraction: number?, step: string?)
+	HUD.setStage(stage)
+	HUD.setPlan(plan)
+	HUD.setMeter(fraction, step)
+end
+
 -- The later steps ("bath", "claws") this cat's wash takes, for the step bar (#267).
 function UI.setWashPlan(later: { string })
 	HUD.setPlan(later)

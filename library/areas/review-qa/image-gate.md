@@ -88,3 +88,13 @@ detail-4-cats-waiting-at-the-counter 72331ad4ea9e, detail-5-pets-from-crates 280
 ## 2026-12-28: PR 4833, 14 drawn Shop card pictures (issue 4753)
 - At a8252899: all 14 PASS at full size, 96, 48 and 24 px and as silhouettes; the sums match. ExtraWorker is a dressed bust with no hands and no blush; PackStylish's ball stands among other things on a wide stage.
 - Its thread uploads them in one run once PR 4833 and the lines are in.
+
+## 2026-12-28: PR 4915, 436 muddy cat card pictures in the true brown (issue 4657)
+- All 436 PASS. The allow lines went in with PR 4918. Its thread uploads them, 20 a run at most, then the ids.
+
+## 2026-12-28: the Cosmetic Crate's Shop picture (issue 4743)
+- `CleanACat_UI_Shop_CrateCosmetic.png` PASS, sum 17b976ee. The allow line went in with PR 4918.
+
+## 2026-12-28: PR 4932, 3 roof pictures of Cat Pass season 2 (issue 4927)
+- At 64fd82dd: Moonbeam, Rainbow and Starry Night, all 3 PASS at full size, 96, 48 and 24 px and as silhouettes; the sums match the files.
+- Still to do: the upload once PR 4932 and the lines are on main, then the ids in `Icons.luau`.
