@@ -11,6 +11,10 @@
 -- (switch stuckAfterWash, issue 4821) The hand waits only while a wash is under way (HireSpotRules.washing). Without it
 -- the empty tub counts as a wash too, from the join on, so the hand never comes in a spa. The time also starts over
 -- after a wash or anything else the hand waits for, so it comes a full wait later and not on top of it.
+--
+-- (switch stuckGo, issue 4968) A press on the goal card's Go is useful too, and the hint waits while Go's floor arrow
+-- leads the player: it stood in the middle of the screen, in front of the arrow they followed. The time starts when
+-- that arrow goes.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
@@ -47,9 +51,12 @@ local EVERY = 0.5 -- seconds between checks
 local AFFORD_FLAG = "stuckAfford" -- (issue 4365) no hand at something the player cannot pay for yet
 local AFTER_FLAG = "stuckAfterWash" -- (issue 4821) the hand comes after a wash, not only with no tub at all
 
+local GO_FLAG = "stuckGo" -- (issue 4968) the hand waits for Go
+
 local player = Players.LocalPlayer
 local scrub: any = nil
 local guideGo: ((id: string?) -> ())? = nil -- GuideController.go: what the goal card's Go does
+local goLeads: (() -> boolean)? = nil -- GuideController.leading: Go's floor arrow is up
 local lastUseful = os.clock()
 local usefulSinceShown = false
 local lastGoal: string? = nil
@@ -151,12 +158,17 @@ local function held(): boolean
 		or (camera ~= nil and camera.CameraType == Enum.CameraType.Scriptable)
 end
 
+-- (stuckGo) The player follows Go's floor arrow.
+local function led(): boolean
+	return LiveFlags.isOn(GO_FLAG) and goLeads ~= nil and goLeads()
+end
+
 local function moment(line: GuideViewRules.Line?, now: number): StuckRules.Moment
 	return {
 		on = LiveFlags.isOn(StuckRules.FLAG),
 		idle = now - lastUseful,
 		washing = washing(),
-		busy = UI.busy() or TipLine.isShown() or HireSpot.isShown() or held(), -- (hireSpot) Helpers is lit already
+		busy = UI.busy() or TipLine.isShown() or HireSpot.isShown() or held() or led(), -- (hireSpot) Helpers is lit already
 		goal = if line then line.id else nil,
 		ready = line ~= nil and line.ready == true,
 		lastGoal = lastGoal,
@@ -169,7 +181,7 @@ function StuckPointerController.check()
 	local now = os.clock()
 	local line = currentLine()
 	local m = moment(line, now)
-	if (m.washing or m.busy) and LiveFlags.isOn(AFTER_FLAG) then
+	if ((m.washing or m.busy) and LiveFlags.isOn(AFTER_FLAG)) or led() then
 		lastUseful = now
 	end
 	local since = shownAt
@@ -208,10 +220,18 @@ local function pressGo()
 	end
 end
 
+-- (stuckGo) A press on the goal card's button.
+function StuckPointerController.guidePressed(kind: string)
+	if kind == "go" and LiveFlags.isOn(GO_FLAG) then
+		useful()
+	end
+end
+
 function StuckPointerController.Init(controllers: { [string]: any })
 	scrub = controllers.ScrubController
 	local guide = controllers.GuideController
 	guideGo = if guide then guide.go else nil
+	goLeads = if guide then guide.leading else nil
 end
 
 function StuckPointerController.Start()
@@ -231,6 +251,7 @@ function StuckPointerController.Start()
 		scrub.stageChanged:Connect(useful)
 	end
 	UI.onWindowsChanged(useful)
+	UI.onGuidePress(StuckPointerController.guidePressed)
 	while true do
 		task.wait(EVERY)
 		StuckPointerController.check()
