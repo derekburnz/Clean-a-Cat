@@ -63,7 +63,7 @@ WORDS = (
     "expected nil number string table cframe vector3 infinite nan deprecated children humanoid animator tween camera "
     "prompt text filter message signal connection callback failed cannot invalid already"
 ).split()
-# (issue 4953) What a script waits for is named only when it is a name in our own code or one that Roblox's own scripts wait
+# (issue 4953) What a script waits for is named only when it is a word in quotes in our own code, a file of ours or one that Roblox's own scripts wait
 # for. The path before it is never printed: it can hold a player's name.
 NEVER_COMES = "waits for something that never comes"
 WAITED = re.compile(r"""infinite yield possible on .*?:WaitForChild\(\\?["']([^"'\\]+)""", re.I | re.S)
@@ -89,9 +89,11 @@ def scripts(src):
 
 
 def waited_names(src):
-    """Every name our own scripts wait for, and Roblox's own."""
-    asked = re.compile(r"""WaitForChild\(\s*["']([A-Za-z_]{2,40})["']""")
-    return {name for path in src.rglob("*.luau") for name in asked.findall(path.read_text(encoding="utf-8"))} | set(ROBLOX_NAMES)
+    """Every word in quotes in our own scripts (some wait for a name from a list), every file's name, and Roblox's own."""
+    quoted = re.compile(r"""["']([A-Za-z][A-Za-z0-9_]{1,39})["']""")
+    paths = list(src.rglob("*.luau"))
+    words = {name for path in paths for name in quoted.findall(path.read_text(encoding="utf-8"))}
+    return words | {path.name.split(".")[0] for path in paths} | set(ROBLOX_NAMES)
 
 
 WAITED_NAMES = waited_names(SRC)
@@ -313,7 +315,7 @@ def leaks(text, files):
     kinds = "|".join(re.escape(kind) for kind in [kind for kind, _ in KINDS] + [OTHER])
     line = re.compile(
         rf"- (?:error|warning), (?:device|server|unknown side), (?P<at>{re.escape(NOT_OURS)}|{re.escape(GONE)}|(?P<path>[^:]+?)(?::[0-9]{{1,5}})?): "
-        rf"(?:{kinds}|{OTHER} \((?P<words>[a-z0-9, ]+)\)|{NEVER_COMES} \((?P<waited>[A-Za-z_ ]+)\)), (?:once|some times|many times)(?:; the same script and kind was there before, so maybe only its text or line changed)?"
+        rf"(?:{kinds}|{OTHER} \((?P<words>[a-z0-9, ]+)\)|{NEVER_COMES} \((?P<waited>[A-Za-z0-9_ ]+)\)), (?:once|some times|many times)(?:; the same script and kind was there before, so maybe only its text or line changed)?"
     )
     plain = re.compile(
         r"### New since v[0-9]+|### From before v[0-9]+, still seen in these days|- none|- and more that happen less often"
