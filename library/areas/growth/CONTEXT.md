@@ -52,6 +52,7 @@ Every percentage has its player count and says when too few to trust; official s
 
 ## Known traps
 - **Analytics lag** about a day, acquisition more. Lead with first-session drops, funnel steps and D1 in the first week. Dashboard day labels can be UTC or shifted: check before comparing.
+- **Fewer left at each minute is not yet leaving earlier.** A system can stop at the same steps in less time. Read the minutes beside the steps before you look for a fault on one device: `health.yml` with `since` and `system` (issue 4825: iPhone and iPad against Android).
 - **A funnel whose steps changed is a new funnel;** a later step can fill in a missed earlier one.
 - **Custom events** send only a few fields; an extra one is dropped silently. A missing event is more often a logging bug.
 - **Website purchases never reach a game server.** Count sales from the transactions page.
