@@ -1461,7 +1461,7 @@ function UI.setWashPlan(later: { string })
 	HUD.setPlan(later)
 end
 
-function UI.setTip(tip: { step: number, total: number, say: string }?)
+function UI.setTip(tip: { step: number, total: number, say: string, hidden: boolean? }?)
 	HUD.setTip(tip)
 end
 
