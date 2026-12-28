@@ -29,6 +29,7 @@ local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local PlainWordsRules = require(Shared:WaitForChild("PlainWordsRules"))
 
 local ButtonPic = require(script.Parent:WaitForChild("ButtonPic"))
+local GamepadNav = require(script.Parent:WaitForChild("GamepadNav"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
 local Window = require(script.Parent:WaitForChild("Window"))
@@ -464,6 +465,18 @@ function FeedbackCard.build(root: Instance): Frame
 	boxPad.PaddingTop, boxPad.PaddingBottom = UDim.new(0, NOTE_EDGE), UDim.new(0, NOTE_EDGE)
 	boxPad.Parent = box
 	box.Parent = holder
+	-- a gamepad's ring follows the box's real height, far past the card, so the holder's own edge turns gold instead
+	local noRing = Instance.new("Frame")
+	noRing.BackgroundTransparency = 1
+	box.SelectionImageObject = noRing
+	local edgeInk, edgeWide = boxEdge.Color, boxEdge.Thickness
+	box.SelectionGained:Connect(function()
+		edgeInk, edgeWide = boxEdge.Color, boxEdge.Thickness
+		boxEdge.Color, boxEdge.Thickness = GamepadNav.RING, GamepadNav.RING_PX
+	end)
+	box.SelectionLost:Connect(function()
+		boxEdge.Color, boxEdge.Thickness = edgeInk, edgeWide
+	end)
 	local function follow()
 		keepLineSeen(holder, box)
 	end

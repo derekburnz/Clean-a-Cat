@@ -145,6 +145,17 @@ return {
 				if last > bottom + 1 then
 					error(`FeedbackTextLines: {last - bottom} px of the text cannot be scrolled to`)
 				end
+				-- a gamepad on the box: the ring that follows its real height is gone, the edge of what shows is gold
+				local edge = holder:FindFirstChildOfClass("UIStroke")
+				local ink = edge.Color
+				h.UIShim.fire(h.UIShim.eventOf(box, "SelectionGained"))
+				if box.SelectionImageObject == nil or edge.Color == ink then
+					error("FeedbackTextLines: a gamepad on the text box shows no ring of its own")
+				end
+				h.UIShim.fire(h.UIShim.eventOf(box, "SelectionLost"))
+				if edge.Color ~= ink then
+					error("FeedbackTextLines: the gamepad's gold edge stays")
+				end
 			end,
 		},
 		{
