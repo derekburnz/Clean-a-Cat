@@ -6041,6 +6041,8 @@ function ScrubController.watched(): {
 	bar: string?,
 	fill: number,
 	tool: string?,
+	low: boolean, -- (ownerSpectateDirt, issue 4755) the water is seen through for the mud on his paws
+	shaking: boolean, -- he shakes a full bar's foam or water off
 }?
 	local v = visit
 	local cat = if v then v.cat else nil
@@ -6061,6 +6063,8 @@ function ScrubController.watched(): {
 		bar = meterStep,
 		fill = if meterStep then meterFill else 0,
 		tool = tool,
+		low = clearView.low,
+		shaking = v.shaking ~= nil,
 	}
 end
 

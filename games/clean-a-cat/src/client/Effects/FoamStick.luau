@@ -12,6 +12,8 @@
 --   FoamStick.on() -> boolean
 --   FoamStick.add(cat, point, normal)     a blob at `point` when the scrub has moved SPACING studs since the last
 --   FoamStick.clear(cat, now?)            every blob on `cat` shrinks away; with `now` they go this frame (the photo)
+--   FoamStick.each(cat, fn)               (ownerSpectateDirt, issue 4755) fn(blob, part, at, size) for every blob on
+--                                         `cat`: the part it is on, its place in that part's space and its full size
 --   FoamStick.due(lastAt, point) -> boolean   pure: whether `point` is far enough from the last blob for a new one
 --   FoamStick.snapped(gap) -> boolean         pure: whether a hit `gap` studs off the fur is put onto the fur
 --
@@ -293,6 +295,21 @@ function FoamStick.add(cat: Model, point: Vector3, normal: Vector3)
 		end
 		shrink(blob)
 	end)
+end
+
+function FoamStick.each(cat: Model, fn: (any, BasePart, Vector3, number) -> ())
+	local own = onCat[cat]
+	if own == nil then
+		return
+	end
+	for _, blob in own.list do
+		local weld = blob:FindFirstChildOfClass("WeldConstraint")
+		local to = if weld then weld.Part0 else nil
+		local size: number? = blob:GetAttribute("FoamSize") :: any
+		if to and size then
+			fn(blob, to, to.CFrame:PointToObjectSpace(blob.Position), size)
+		end
+	end
 end
 
 function FoamStick.clear(cat: Model, now: boolean?)
