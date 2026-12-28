@@ -220,6 +220,41 @@ return function()
 				expect(DryStepRules.doneFor(DryStepRules.HOLD_SECONDS, false)).to.equal(true)
 				expect(DryStepRules.doneFor(DryStepRules.HOLD_SECONDS, true)).to.equal(false)
 			end)
+			it("dries in 3.5, 2.5 and 1.6 s at levels 1, 2 and 3 (dryerLevels, issue 4729)", function()
+				local ToolRules = require(Shared:WaitForChild("ToolRules")) :: any
+				local WashTimingRules = require(Shared:WaitForChild("WashTimingRules")) :: any
+				local function seconds(owned: { string }, frame: number, on: boolean): number
+					local times = ToolRules.times("dryTimes", function(id: string): boolean
+						return table.find(owned, id) ~= nil
+					end, function(flag: string): boolean
+						return flag ~= ToolRules.DRYER_FLAG or on
+					end)
+					local blown, frames = 0, 0
+					while not DryStepRules.doneFor(blown, true) and frames < 1000 do
+						blown = DryStepRules.blowFor(blown, frame, true, times)
+						frames += 1
+					end
+					return frames * frame
+				end
+				-- the same on a fast phone and on a slow one
+				for _, frame in { 1 / 60, 1 / 15 } do
+					expect(seconds({}, frame, true)).to.be.near(3.5, frame + 1e-6)
+					expect(seconds({ "DryerL2" }, frame, true)).to.be.near(2.5, frame + 1e-6)
+					expect(seconds({ "DryerL2", "DryerL3" }, frame, true)).to.be.near(
+						1.6,
+						frame + 1e-6
+					)
+					expect(seconds({ "DryerL2", "DryerL3" }, frame, false)).to.be.near(
+						3.5,
+						frame + 1e-6
+					)
+				end
+				-- the server's least time a step still takes the quickest dry as a hand wash
+				expect(seconds({ "DryerL3" }, 1 / 60, true) > WashTimingRules.STEP_FLOOR).to.equal(
+					true
+				)
+				expect(DryStepRules.blowFor(0, 0.1, true, 0 / 0)).to.be.near(0.1, 1e-9)
+			end)
 			it("the brush leaves the coat damp and the dryer dries it as the bar fills", function()
 				expect(DryStepRules.brushWet(0, 6, true)).to.be.near(1, 1e-9)
 				expect(DryStepRules.brushWet(6, 6, true)).to.be.near(DryStepRules.DAMP, 1e-9)

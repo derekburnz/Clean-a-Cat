@@ -1,0 +1,1 @@
+- `shampooFirst` (issue 4700): needs shampooGoal, shampooEarly, spaSupplies, supplyShop, doneClose and goArrow. First session. One new optional top level save key, `shampooFirst`; an old server keeps it untouched and sells every pack at the full price. A save past the quest "Buy Bubble Shampoo" pays the full price. May go live with the push that carries it, once checked on dev.
