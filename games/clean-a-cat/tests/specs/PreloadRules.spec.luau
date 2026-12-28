@@ -62,6 +62,28 @@ return function()
 			end
 		end)
 
+		it("(issue 4753) leaves the one page Shop's pictures out until that page asks", function()
+			local withCards = { ShopCardCoins2x = "big two", Zed = "z" }
+			local list = Preload.order(withCards, portraits, {})
+			expect(table.concat(list, ",")).to.equal("suds,midas,z")
+			list = Preload.order(withCards, portraits, {}, false, false, true)
+			expect(table.concat(list, ",")).to.equal("suds,midas,big two,z")
+			local Icons = require(
+				game:GetService("StarterPlayer")
+					:WaitForChild("StarterPlayerScripts")
+					:WaitForChild("Client")
+					:WaitForChild("UI")
+					:WaitForChild("HUD")
+					:WaitForChild("Icons")
+			) :: any
+			expect(#Preload.SHOP_CARDS).to.equal(14)
+			for _, name in Preload.SHOP_CARDS do
+				expect(string.match(Icons.IMAGES[name] or "", "^rbxassetid://%d+$") ~= nil).to.equal(
+					true
+				)
+			end
+		end)
+
 		it(
 			"(hudDeclutter, issue 2713) loads and keeps warm the HUD's own pictures first",
 			function()
