@@ -32,6 +32,9 @@
 -- (catPassInfo, issue 2315; Derek 2026-12-08: the pass needs "the description as to what it actually is") A row of
 -- pictures under the head says what the pass is (UI/CatPassInfo), the days left read "Ends in 12 days", and the
 -- season pet's tile shows the pet's own face. Off: as before.
+--
+-- (passPanel, issue 4751) The paid track sells in a tall panel at the window's left (UI/PassPanel) that stays while the
+-- levels scroll, in place of the unlock banner; Claim all then sits in the head row on every screen, and no foot shows.
 local ContentProvider = game:GetService("ContentProvider")
 local GuiService = game:GetService("GuiService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -45,6 +48,7 @@ local CatPassRules = require(Shared:WaitForChild("CatPassRules"))
 local CatPassViewRules = require(Shared:WaitForChild("CatPassViewRules"))
 local CrateRules = require(Shared:WaitForChild("CrateRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+local PassPanelRules = require(Shared:WaitForChild("PassPanelRules"))
 local PassWearRules = require(Shared:WaitForChild("PassWearRules"))
 local PawLess = require(Shared:WaitForChild("PawLess"))
 local RoundFill = require(script.Parent:WaitForChild("RoundFill"))
@@ -62,6 +66,7 @@ local Kit = require(script.Parent:WaitForChild("Kit"))
 local MenuFrame = require(script.Parent:WaitForChild("MenuFrame"))
 local OddsBadge = require(script.Parent:WaitForChild("OddsBadge"))
 local PassBanner = require(script.Parent:WaitForChild("PassBanner"))
+local PassPanel = require(script.Parent:WaitForChild("PassPanel"))
 local Portraits = require(script.Parent:WaitForChild("Portraits"))
 local RoomFill = require(script.Parent:WaitForChild("RoomFill"))
 local SmallFit = require(script.Parent:WaitForChild("SmallFit"))
@@ -113,6 +118,10 @@ local FILL_EDGE = 8 -- real px kept clear under the card
 local FILL_MOST = 90 -- design px a tile grows at most
 local FAST_FLAG = "passOpenFast" -- (issue 3376) one draw per frame, pictures fetched before the first open
 local BANNER_EXTRA = 16 -- design px the unlock banner is taller than the plain button
+local PANEL_CLAIM_W = 200 -- (passPanel) design px: the gift, "Claim all" and the count in a big screen's head row
+local PANEL_ENDS_W = 1100 -- (passPanel) design px: under this window width the days read "23 days", so the bar has room
+local PANEL_BAR_MIN = 124 -- (passPanel) design px the points bar keeps there; Claim all gives up what is missing
+local PANEL_GAP = 14 -- (passPanel) design px between the panel and what stands beside it
 local BANNER_MIN_LINE = 380 -- design px of banner width under which its second line is left out
 local SMOOTH_FLAG = "passOpenSmooth" -- (issue 3520) the columns in view drawn on open, the rest a few a frame after
 local SMOOTH_EDGE = 2 -- columns past each side of the view filled in the open frame
@@ -230,6 +239,7 @@ type Parts = {
 	xmas: CatPassXmas.Parts,
 	info: CatPassInfo.Parts,
 	banner: PassBanner.Parts,
+	panel: PassPanel.Parts?, -- (passPanel) built on the first draw that shows it
 }
 
 local parts: Parts? = nil
@@ -885,10 +895,6 @@ local function drawNow()
 	Window.fit(p.window, width, s.band, s.title, s.badge, if short then SHORT_SHIFT else nil)
 	-- (roomFill, issue 3646) what the tab group's frame leaves under the outfits page goes to its rows
 	local fill = 0
-	local pad = UDim.new(0, s.pad)
-	p.pad.PaddingLeft, p.pad.PaddingRight, p.pad.PaddingTop, p.pad.PaddingBottom =
-		pad, pad, UDim.new(0, s.pad - 2), pad
-	p.stack.Padding = UDim.new(0, s.gap)
 
 	if wearState == nil then
 		wardrobe = false -- (passWear) the switch went off: back to the track
@@ -899,6 +905,21 @@ local function drawNow()
 		columns = CatPassViewRules.columns(now, LiveFlags.isOn)
 	end
 	local shown = now ~= nil and #columns > 0
+	-- (passPanel, issue 4751) the panel at the left takes `side` design px; everything else keeps to its right
+	local sell = if now
+			and shown
+			and PassPanel.on()
+		then PassPanelRules.look(now, CatPassViewRules.canBuy(now) and paidPrice ~= nil)
+		else nil
+	local panelW = if sell then PassPanelRules.width(width) else 0
+	local side = if sell then panelW + PANEL_GAP else 0
+	local pad = UDim.new(0, s.pad)
+	p.pad.PaddingLeft, p.pad.PaddingRight, p.pad.PaddingTop, p.pad.PaddingBottom =
+		UDim.new(0, s.pad + side), pad, UDim.new(0, s.pad - 2), pad
+	p.stack.Padding = UDim.new(0, s.gap)
+	if sell == nil and p.panel then
+		p.panel.panel.Visible = false
+	end
 	-- (christmasEvent) the Christmas look while the event runs; the plain look otherwise
 	festive = shown
 		and CatPassViewRules.festive(
@@ -945,25 +966,30 @@ local function drawNow()
 
 	-- the foot's two buttons: the paid track's, and Claim all. On a short screen they sit in the head row instead,
 	-- so the window is one row shorter and stays on a small phone's screen.
-	local banner = PassBanner.on()
+	local banner = PassBanner.on() and sell == nil
 	local footH = tapSize(s.foot + (if banner then BANNER_EXTRA else 0))
 	-- (passAllPic) a short screen's Claim all is a little wider, so the gift, the words and the red count all fit
 	local claimW = if LiveFlags.isOn(ALL_PIC_FLAG)
 		then math.max(s.claimW, ALL_PIC_WIDE)
 		else s.claimW
+	if sell and not short then
+		claimW = PANEL_CLAIM_W -- (passPanel) Claim all in the head row, not a foot
+		footH = tapSize(s.foot)
+	end
 	-- (passWear) the outfits and themes page has neither: it is only for putting things on
 	local page = wardrobe and wearState ~= nil
 	-- (issue 2838) the rewards page's buttons: the outfits page keeps their room, so the window keeps one size and its
 	-- page button stays under the finger (on an iPad the window shrank 148 px and a second tap missed the button)
-	local trackBuy = CatPassViewRules.canBuy(now) and paidPrice ~= nil
+	local trackBuy = sell == nil and CatPassViewRules.canBuy(now) and paidPrice ~= nil
 	local trackAll = CatPassViewRules.claimAll(columns)
 	local buy = trackBuy and not page
 	local all = trackAll and not page
-	local inHead = short and (trackBuy or trackAll)
-	local home: Instance = if short then p.head else p.foot
+	local oneRow = short or sell ~= nil
+	local inHead = oneRow and (trackBuy or trackAll)
+	local home: Instance = if oneRow then p.head else p.foot
 	p.buy.Parent, p.claimAll.Parent = home, home
 	p.buy.LayoutOrder, p.claimAll.LayoutOrder = 6, 7
-	p.foot.Visible = (trackBuy or trackAll) and not short
+	p.foot.Visible = (trackBuy or trackAll) and not oneRow
 	p.foot.Size = UDim2.new(1, 0, 0, footH)
 	p.buy.Visible = buy and not banner
 	p.banner.button.Parent, p.banner.button.LayoutOrder = home, 6
@@ -995,6 +1021,22 @@ local function drawNow()
 			if short then s.buyW else (width - 2 * s.pad) - (if all then claimW + s.gap else 0)
 		)
 	end
+	if sell then
+		local shownIn = p.panel or PassPanel.build(p.window.card, CatPassWindow.buy)
+		p.panel = shownIn
+		PassPanel.apply(shownIn, {
+			show = sell,
+			x = s.pad,
+			y = p.window.band.Size.Y.Offset + s.pad - 2,
+			width = panelW,
+			below = s.pad,
+			short = short,
+			price = ShopViewRules.priceText(paidPrice or 0),
+			buyWord = `Unlock {paidWord}`,
+			ownWord = `{paidWord} unlocked`,
+			says = `Buy the {paidWord} track for {paidPrice or 0} Robux`,
+		})
+	end
 	-- (passBanner) the CatPass ticket in the badge and the head in place of the old paw
 	-- (pawLess) the head beside "40 / 100" is a pass star, a point; the badge and band stay the pass itself
 	local ticket = PassBanner.on()
@@ -1015,7 +1057,7 @@ local function drawNow()
 	p.claimAll.Size = UDim2.fromOffset(claimW, footH)
 
 	-- the head: the level, the points in it and the days left
-	local inner = width - 2 * s.pad
+	local inner = width - 2 * s.pad - side
 	local headH = if inHead then footH else s.head
 	p.head.Size = UDim2.new(1, 0, 0, headH)
 	p.headList.Padding = UDim.new(0, s.gap)
@@ -1034,7 +1076,7 @@ local function drawNow()
 	p.calendar.Size = UDim2.fromOffset(s.head - 8, s.head - 8)
 	p.days.TextSize = s.headText - 2
 	-- (catPassInfo) "Ends in 23 days" where the head has room; a short screen's head holds the two buttons too
-	local ends = described() and not short
+	local ends = described() and not short and not (sell ~= nil and width < PANEL_ENDS_W)
 	p.days.Text = if ends
 		then CatPassInfoViewRules.endsText(now.daysLeft)
 		else CatPassViewRules.daysText(now)
@@ -1069,7 +1111,7 @@ local function drawNow()
 		else CatPassViewRules.PAID_LABEL
 	local levelW: number = math.ceil(s.headText * 5.2)
 	-- (catPassInfo) "Ends in 12 days" needs more room than "12 days"
-	local daysW: number = math.ceil(s.headText * (if described() and not short then 7.4 else 4.6))
+	local daysW: number = math.ceil(s.headText * (if ends then 7.4 else 4.6))
 	if short and fits() then
 		-- (shortMenuFit) "Level 30" and "23 days" in boxes their words fill, so the head row keeps the X's corner
 		levelW = math.ceil(s.headText * 4.4)
@@ -1106,6 +1148,14 @@ local function drawNow()
 			over -= cut
 		end
 		if over > 0 and inHead and trackAll then
+			local cut = math.min(over, claimW - FIT_CLAIM_MIN)
+			p.claimAll.Size = UDim2.fromOffset(claimW - cut, footH)
+			taken -= cut
+		end
+	end
+	if sell and not short and inHead and trackAll then
+		local over = PANEL_BAR_MIN - (inner - taken) -- (passPanel) the row is narrower beside the panel
+		if over > 0 then
 			local cut = math.min(over, claimW - FIT_CLAIM_MIN)
 			p.claimAll.Size = UDim2.fromOffset(claimW - cut, footH)
 			taken -= cut
@@ -1197,7 +1247,7 @@ local function drawNow()
 		-- the sentence only on a tall screen: on a Fire 7 (600 px) its room would shrink the window under the tap size
 		lineText = if sceneFits then s.infoLine else 0,
 		gap = s.gap,
-		width = width - 2 * s.pad,
+		width = inner,
 	})
 
 	-- the track
@@ -1233,7 +1283,7 @@ local function drawNow()
 			+ info
 			+ sentence
 			+ trackH
-			+ (if trackBuy or trackAll then s.gap + footH else 0)
+			+ (if (trackBuy or trackAll) and not oneRow then s.gap + footH else 0)
 		local over = tall - Window.mostTall(p.window)
 		if over > 0 and sentence > 0 then
 			line.Visible = false
@@ -1467,6 +1517,9 @@ end
 
 function CatPassWindow.set(newState: CatPassRules.State?, price: number?, chances: boolean)
 	state, paidPrice, canSeeChances = newState, price, chances
+	if newState ~= nil and PassPanel.on() then
+		PassPanel.warm(newState)
+	end
 	if newState ~= nil and not warmed and LiveFlags.isOn(FAST_FLAG) then
 		warm(newState)
 	end
@@ -1717,6 +1770,7 @@ function CatPassWindow.build(root: Instance): Frame
 		xmas = CatPassXmas.build(window, { free = freeLabel, paid = paidLabel }, claimAll),
 		info = info,
 		banner = banner,
+		panel = nil,
 	}
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. CatPassRules.FLAG)
 		:Connect(function()
