@@ -41,6 +41,7 @@ One call per line, with its date. His exact words: [history](../history/menus-an
 - **No section for one plain row.** (2026-12-22, issue 3940, switch `decorInBuild`)
 - **A build in progress is big and plain in the Build window,** never one small pill: its picture, the time left and a thick bar that fills, on the strip, on its own row and on the Spa Level card (2026-12-22, issue 4023, switch `buildNow`)
 - **One bar and one finish control per build:** only the strip at the Build window's top shows a build's progress bar and takes the finish tap, and the finish bar is as wide as the building bar; the build's own row keeps a small hammer or tick, no second bar and no Finish button (2026-12-23, issue 4141, switch `buildOne`; replaces the row's bar of `buildNow` and the row's Finish of `rowFinish`)
+- **No build timer and no builders in any menu:** no bar, Finish button, bell, 2 builders button or word about waiting, and the rows start right under the tabs (2026-12-27, issue 4734, switch `buildInstant`; replaces the two lines above once it is on)
 - **The Spa Level checklist stands at the Build window's left side,** not as a wide card over the tabs: the level, its count and each needed build with a tick, so the main area is only tabs and rows (2026-12-23, issue 4205, switch `spaSide`)
 
 What goes inside a window (claims, buttons, rewards, odds, arrows): [window-parts](window-parts.md). Calls on single screens (Rewards, Daily, advent, shop, expeditions, stall, leave, Index, What's new, Settings): [menu-screens](menu-screens.md).

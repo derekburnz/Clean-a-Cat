@@ -416,8 +416,8 @@ local BUSY_WAIT = "Wait for the "
 BuildViewRules.BUSY_ROWS_FLAG = "busyRows"
 
 function BuildViewRules.busyOffer(rows: { Row }, builders: number, isOn: IsOn): boolean
-	if not isOn(BuildViewRules.BUSY_FLAG) or builders >= 2 then
-		return false
+	if not isOn(BuildViewRules.BUSY_FLAG) or builders >= 2 or BuildRules.allNow(isOn) then
+		return false -- (buildInstant, issue 4734) builds take no time, so no builder is ever busy
 	end
 	for _, row in rows do
 		if
@@ -567,10 +567,14 @@ function BuildViewRules.builds(
 			end
 			if up then
 				row.tier = up.tier
-				row.needs = SpaTierRules.now(up, isOn).needs
+				row.needs = needs -- (issue 4872) only builds in the game: the Brush Table's line could never be ticked
 			end
-			if built[id] or (instant and running ~= nil and running.item == id) then
-				-- (tubNow) a tub look still running from before the switch is built by the server at once
+			if
+				built[id]
+				or (instant and (readyNow[id] or (running ~= nil and running.item == id)))
+			then
+				-- (tubNow, buildInstant) one still running or waiting for its tap from before the switch is built by the
+				-- server at once
 				row.state, row.say = "done", "Built"
 			elseif readyNow[id] then
 				-- (buildTrack, issue 1957) its time is up and it left its slot, so it is in neither list: without
