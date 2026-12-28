@@ -13,6 +13,9 @@
 --   sound    the soft giftClaim cue (none for the check-in, which plays its own)
 --   comfort  Reduced Motion: nothing moves, the pop just fades in with its final words. Less sparkle: four sparkles
 --            and no confetti.
+--   steady   (popSteady, issue 4757) `parts.steady`: PopSteadyRules' one smooth grow for the card and the item, no tilt,
+--            no counting (the words are final from the first frame), and a tap that closes it early never jumps it to
+--            its rest first
 --
 --   local stop = RewardBurst.play(parts)   start; stop() ends it at once (the pop closes on a tap)
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -22,6 +25,8 @@ local Client = script.Parent.Parent
 local Audio = require(Client:WaitForChild("Audio"))
 local Comfort = require(Client:WaitForChild("UI"):WaitForChild("Comfort"))
 local Icons = require(Client:WaitForChild("UI"):WaitForChild("HUD"):WaitForChild("Icons"))
+local PopSteadyRules =
+	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("PopSteadyRules"))
 local R = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("RewardBurstRules"))
 
 local RewardBurst = {}
@@ -54,6 +59,7 @@ export type Parts = {
 	subText: string,
 	hint: TextLabel?,
 	sound: string?,
+	steady: boolean?, -- (popSteady)
 }
 
 type Bit = { gui: GuiObject, angle: number, speed: number, spin: number, size: number, life: number }
@@ -82,10 +88,12 @@ local function settle(parts: Parts)
 	if raysScale then
 		raysScale.Scale = 1
 	end
-	parts.title.Text = parts.titleText
-	local sub = parts.sub
-	if sub then
-		sub.Text = parts.subText
+	if not parts.steady then
+		parts.title.Text = parts.titleText
+		local sub = parts.sub
+		if sub then
+			sub.Text = parts.subText
+		end
 	end
 	hintSeen(parts.hint, 1)
 end
@@ -181,6 +189,7 @@ end
 function RewardBurst.play(parts: Parts): () -> ()
 	local reduced = Comfort.reducedMotion()
 	local less = Comfort.lessSparkle()
+	local steady = parts.steady == true
 	local sound = parts.sound
 	if sound then
 		Audio.play(sound)
@@ -205,7 +214,7 @@ function RewardBurst.play(parts: Parts): () -> ()
 	local side = 0
 	local began = os.clock()
 	local connection: RBXScriptConnection? = nil
-	local function stop()
+	local function stop(ended: boolean?)
 		local running = connection
 		if running then
 			running:Disconnect()
@@ -219,30 +228,42 @@ function RewardBurst.play(parts: Parts): () -> ()
 		for i, ring in parts.glow do
 			ring.BackgroundTransparency = glowBase[i]
 		end
+		if steady and not ended then
+			return -- (popSteady) closed while it still grew: it fades from the size it has
+		end
 		settle(parts)
 	end
 	local function step()
 		local t = os.clock() - began
 		if t >= R.SETTLED or parts.back.Parent == nil then
-			stop()
+			stop(true)
 			return
 		end
-		parts.cardScale.Scale = R.cardScale(t)
-		parts.itemScale.Scale = R.itemScale(t)
-		parts.item.Rotation = R.itemTurn(t)
 		local scale = raysScale :: UIScale
-		scale.Scale = R.raysScale(t)
-		parts.rays.Rotation = R.raysTurn(t)
+		if steady then
+			parts.cardScale.Scale = PopSteadyRules.cardScale(t)
+			parts.itemScale.Scale = PopSteadyRules.itemScale(t)
+			scale.Scale = PopSteadyRules.raysScale(t)
+			parts.rays.Rotation = PopSteadyRules.raysTurn(t)
+		else
+			parts.cardScale.Scale = R.cardScale(t)
+			parts.itemScale.Scale = R.itemScale(t)
+			parts.item.Rotation = R.itemTurn(t)
+			scale.Scale = R.raysScale(t)
+			parts.rays.Rotation = R.raysTurn(t)
+		end
 		-- the glow flashes brighter as the item lands, then eases back
 		local flash = math.max(0, 1 - math.abs(t - R.ITEM_PEAK_AT) / 0.25)
 		for i, ring in parts.glow do
 			ring.BackgroundTransparency = glowBase[i] - (glowBase[i] - 0.05) * flash
 		end
-		local k = R.countK(t)
-		parts.title.Text = R.countUp(parts.titleText, k)
-		local sub = parts.sub
-		if sub then
-			sub.Text = R.countUp(parts.subText, k)
+		if not steady then
+			local k = R.countK(t)
+			parts.title.Text = R.countUp(parts.titleText, k)
+			local sub = parts.sub
+			if sub then
+				sub.Text = R.countUp(parts.subText, k)
+			end
 		end
 		hintSeen(parts.hint, math.clamp((t - R.HINT_AT) / 0.2, 0, 1))
 		if bits == nil and t >= R.BURST_AT then
@@ -259,7 +280,9 @@ function RewardBurst.play(parts: Parts): () -> ()
 	end
 	step()
 	connection = RunService.RenderStepped:Connect(step)
-	return stop
+	return function()
+		stop()
+	end
 end
 
 return RewardBurst
