@@ -7,8 +7,13 @@
 --
 -- Useful: coins changed, the Next goal moved, counted or became ready, a wash step began or ended, a cat was picked up
 -- or put down, a window opened or closed.
+--
+-- (switch stuckAfterWash, issue 4821) The hand waits only while a wash is under way (HireSpotRules.washing). Without it
+-- the empty tub counts as a wash too, from the join on, so the hand never comes in a spa. The time also starts over
+-- after a wash or anything else the hand waits for, so it comes a full wait later and not on top of it.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ArrowGateRules = require(Shared:WaitForChild("ArrowGateRules"))
@@ -17,14 +22,19 @@ local CrateGoalRules = require(Shared:WaitForChild("CrateGoalRules"))
 local GoAffordRules = require(Shared:WaitForChild("GoAffordRules"))
 local GuideRules = require(Shared:WaitForChild("GuideRules"))
 local GuideViewRules = require(Shared:WaitForChild("GuideViewRules"))
+local HireSpotRules = require(Shared:WaitForChild("HireSpotRules"))
 local JoinQuiet = require(Shared:WaitForChild("JoinQuiet"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local StuckRules = require(Shared:WaitForChild("StuckRules"))
+local SudsRules = require(Shared:WaitForChild("SudsRules"))
 local Wallet = require(Shared:WaitForChild("Wallet"))
 
 local BuildWindow = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("BuildWindow"))
 local GoalDo = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("GoalDo"))
+local GuideArrow = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("GuideArrow"))
 local HireSpot = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("HireSpot"))
+local LoadingScreen =
+	require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("LoadingScreen"))
 local SideButtons =
 	require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("HUD"):WaitForChild("SideButtons"))
 local StuckPointer = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("StuckPointer"))
@@ -36,6 +46,7 @@ local StuckPointerController = {}
 
 local EVERY = 0.5 -- seconds between checks
 local AFFORD_FLAG = "stuckAfford" -- (issue 4365) no hand at something the player cannot pay for yet
+local AFTER_FLAG = "stuckAfterWash" -- (issue 4821) the hand comes after a wash, not only with no tub at all
 
 local player = Players.LocalPlayer
 local scrub: any = nil
@@ -113,15 +124,41 @@ function StuckPointerController.buttonFor(id: string?): GuiObject?
 	if button == nil or not onScreen(button) or button.AbsoluteSize.X <= 0 then
 		return nil
 	end
+	-- (stuckAfterWash) one arrow a step: no hand on a button the yellow arrow is on already, the card alone
+	if LiveFlags.isOn(AFTER_FLAG) and GuideArrow.pointed() == button then
+		return nil
+	end
 	return button
+end
+
+local function washing(): boolean
+	if not LiveFlags.isOn(AFTER_FLAG) then
+		return scrub ~= nil and scrub.stage() ~= nil
+	end
+	return UI.washing()
+		or (scrub ~= nil and HireSpotRules.washing(scrub.stage(), scrub.leaving()))
+end
+
+-- (stuckAfterWash) What the tub's stage kept the hand away from by accident: the loading screen, a scene that has the
+-- camera, Suds's box, a cat in the arms (its own arrow leads to the tub) and Suds's help bubble.
+local function held(): boolean
+	if not LiveFlags.isOn(AFTER_FLAG) then
+		return false
+	end
+	local camera = Workspace.CurrentCamera
+	return LoadingScreen.up()
+		or UI.bubbleShown()
+		or player:GetAttribute(CarryRules.ATTRIBUTE) == CarryRules.ARMS
+		or player:GetAttribute(SudsRules.BOX_ATTRIBUTE) ~= nil
+		or (camera ~= nil and camera.CameraType == Enum.CameraType.Scriptable)
 end
 
 local function moment(line: GuideViewRules.Line?, now: number): StuckRules.Moment
 	return {
 		on = LiveFlags.isOn(StuckRules.FLAG),
 		idle = now - lastUseful,
-		washing = scrub ~= nil and scrub.stage() ~= nil,
-		busy = UI.busy() or TipLine.isShown() or HireSpot.isShown(), -- (hireSpot) Helpers is lit already
+		washing = washing(),
+		busy = UI.busy() or TipLine.isShown() or HireSpot.isShown() or held(), -- (hireSpot) Helpers is lit already
 		goal = if line then line.id else nil,
 		ready = line ~= nil and line.ready == true,
 		lastGoal = lastGoal,
@@ -129,10 +166,14 @@ local function moment(line: GuideViewRules.Line?, now: number): StuckRules.Momen
 	}
 end
 
-local function check()
+-- One look; Start runs it twice a second, the UI gate's scene by hand.
+function StuckPointerController.check()
 	local now = os.clock()
 	local line = currentLine()
 	local m = moment(line, now)
+	if (m.washing or m.busy) and LiveFlags.isOn(AFTER_FLAG) then
+		lastUseful = now
+	end
 	local since = shownAt
 	if since ~= nil then
 		if StuckRules.gone(m, now - since, usefulSinceShown) then
@@ -194,7 +235,7 @@ function StuckPointerController.Start()
 	UI.onWindowsChanged(useful)
 	while true do
 		task.wait(EVERY)
-		check()
+		StuckPointerController.check()
 	end
 end
 
