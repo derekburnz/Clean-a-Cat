@@ -234,6 +234,9 @@ export type Save = {
 	-- slots "s1" to "s6", one entry per buy; read with TownStallRules.cleanBuys.
 	decorCrates: number?, -- (switch decorCrates, issue 3582) Decor Crates held, 0 to DecorCrateRules.MAX. Not in a new
 	-- save; nil until the first one. Read with DecorCrateRules.clean.
+	-- (switch bellsGone, issue 4744; BellSwapRules) true once the bells, globe rolls, presents and shards left in this save
+	-- became Cosmetic Crates and coins. Nil until then; an old server keeps it untouched.
+	bellsSwapped: boolean?,
 	-- (switch cosmeticCrates, issue 4743; CosmeticCrateRules) Cosmetic Crates held, 0 to 99, and the crates opened in a
 	-- row with no Legendary, 0 to 19. Nil until the first crate; an old server keeps both untouched.
 	cosmeticCrates: number?,

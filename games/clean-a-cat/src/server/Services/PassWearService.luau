@@ -415,6 +415,18 @@ local function passOf(save: SaveSchema.Save): CatPassRules.Pass
 	return CatPassRules.clean((save :: any).catPass)
 end
 
+-- Writes what `pass` (from passOf) has on into the save. The save keeps its own record: CatPassService may be in the
+-- middle of a claim on it, and a new table in its place lost what that claim wrote next (issue 4744: a paid level's
+-- winter look went on by itself, and the season's own look given with it was gone).
+local function keepWear(save: SaveSchema.Save, pass: CatPassRules.Pass)
+	local data = save :: any
+	if type(data.catPass) == "table" then
+		data.catPass.wear = pass.wear
+	else
+		data.catPass = pass
+	end
+end
+
 -- `pass` as the rules should see it: (christmasEvent) with the Winter Bells items the save owns, while the switch is
 -- on. Its wear is `pass`'s own, so a pick on the view lands in `pass`.
 -- (collectionBonus, issue 2191) With that switch on they stay wearable after the event too: an owned look is kept.
@@ -501,8 +513,7 @@ function PassWearService.gotten(player: Player, kind: string, id: string, source
 	local pass = passOf(save)
 	local view = viewOf(save, pass)
 	if PassWearRules.putOn(view, kind, id, slotsOn()) then
-		local data = save :: any
-		data.catPass = pass
+		keepWear(save, pass)
 		Telemetry.event(player, "pass_wear", 1, { kind, id, source or "bells" })
 	end
 	apply(player, view)
@@ -521,8 +532,7 @@ function PassWearService.bought(player: Player, id: string)
 	local pass = passOf(save)
 	local view = viewOf(save, pass)
 	if PassWearRules.set(view, PassWearRules.THEME, id, slotsOn()) then
-		local data = save :: any
-		data.catPass = pass
+		keepWear(save, pass)
 		Telemetry.event(player, "pass_wear", 1, { PassWearRules.THEME, id, "coins" })
 	end
 	apply(player, view)
@@ -547,8 +557,7 @@ local function onWear(player: Player, rawKind: unknown, rawItem: unknown, ...: u
 	if not PassWearRules.set(view, kind, item, slotsOn()) then
 		return -- not owned, or no change
 	end
-	local data = save :: any
-	data.catPass = pass
+	keepWear(save, pass)
 	Telemetry.event(player, "pass_wear", 1, { kind, item, "pick" })
 	apply(player, view)
 end

@@ -123,7 +123,8 @@ local function open(kind)
 				end
 			end
 		end
-		if tiles ~= 6 or fuses ~= 1 or not bells then
+		-- (bellsGone, issue 4744) with the event taken out, as in dev, a Snow pet says its tips
+		if tiles ~= 6 or fuses ~= 1 or bells == ChristmasRules.gone() then
 			error(`PetTileClear: {tiles} tiles, {fuses} Fuse buttons, bells {bells}`, 0)
 		end
 	end)

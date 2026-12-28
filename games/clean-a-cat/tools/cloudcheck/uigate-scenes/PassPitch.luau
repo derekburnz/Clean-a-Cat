@@ -141,8 +141,10 @@ return {
 				if page:FindFirstChild("ReindeerAntlers", true) == nil then
 					error("PassPitchEvent: the Winter Bells looks are missing")
 				end
-				if page:FindFirstChild("EventNote", true) == nil then
-					error("PassPitchEvent: nothing says by when the Winter Bells prizes must be claimed")
+				-- (bellsGone, issue 4744) with the event taken out, as in dev, the looks stay and no date does
+				local dated = page:FindFirstChild("EventNote", true) ~= nil
+				if dated == ChristmasRules.gone() then
+					error("PassPitchEvent: the day to claim by must show while the event runs, and only then")
 				end
 			end,
 		},

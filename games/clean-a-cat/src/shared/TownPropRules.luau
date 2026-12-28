@@ -49,6 +49,8 @@
 -- of the spas (PathJoin<k>). A new customer starts PATH_LEAD studs up the path nearest their spa's pavement, walks
 -- to its end, along the ring to the pavement and on to their place (WalkRules.route; FigureService). Pure, so
 -- tests/specs/TownPropRules.spec.luau covers it.
+local ChristmasRules = require(script.Parent:WaitForChild("ChristmasRules"))
+
 local TownPropRules = {}
 
 export type Swap = { flag: string, asset: string, over: Swap? }
@@ -58,6 +60,7 @@ export type Prop = {
 	flag: string,
 	needs: string?,
 	swap: Swap?,
+	gone: ((isOn: (string) -> boolean) -> boolean)?, -- true once the prop is taken out for good
 }
 
 TownPropRules.FOLDER = "Stations" -- Workspace.SpaPlots.Town.Stations
@@ -83,6 +86,7 @@ TownPropRules.PROPS = table.freeze({
 		station = "EventBooth",
 		asset = "CleanACat_Prop_EventBooth",
 		flag = "eventBooth",
+		gone = ChristmasRules.gone, -- (bellsGone, issue 4744) no booth once Winter Bells is taken out
 	}),
 	table.freeze({ station = "Codes", asset = "CleanACat_Prop_CodeStall", flag = "codeStall" }),
 	table.freeze({ station = "Board", asset = "CleanACat_Prop_IdeasBoard", flag = "streetBoard" }),
@@ -342,6 +346,14 @@ function TownPropRules.spotFrame(
 	return find(TownPropRules.SPOT_PREFIX .. station)
 end
 
+-- Whether `prop` stands on the ring: its switch and the one it needs are on, and nothing took it out.
+function TownPropRules.stands(prop: Prop, isOn: (string) -> boolean): boolean
+	local gone = prop.gone
+	return isOn(prop.flag)
+		and (prop.needs == nil or isOn(prop.needs))
+		and not (gone ~= nil and gone(isOn))
+end
+
 -- The props that stand now: none off the ring, else each whose switch is on.
 function TownPropRules.wanted(ring: boolean, isOn: (string) -> boolean): { Prop }
 	local out: { Prop } = {}
@@ -349,7 +361,7 @@ function TownPropRules.wanted(ring: boolean, isOn: (string) -> boolean): { Prop 
 		return out
 	end
 	for _, prop in TownPropRules.PROPS do
-		if isOn(prop.flag) and (prop.needs == nil or isOn(prop.needs)) then
+		if TownPropRules.stands(prop, isOn) then
 			table.insert(out, prop)
 		end
 	end

@@ -79,6 +79,9 @@ function CatPassViewRules.words(reward: CatPassRules.Reward, isOn: IsOn?): strin
 	elseif kind == "roll" then
 		-- (issue 2243) "x2" beside the snow globe picture
 		return `x{count}`
+	elseif kind == "cosmetic" then
+		-- (bellsGone, issue 4744) the picture says which crate
+		return if count == 1 then "Crate" else `{count} crates`
 	elseif kind == "supply" then
 		return `{count} {SUPPLY_WORDS[reward.item or ""] or "supplies"}`
 	elseif kind == "crate" then
@@ -407,6 +410,7 @@ CatPassViewRules.EVENT_TITLE = "Christmas Pass" -- Derek 2026-12-08: the game la
 CatPassViewRules.NEXT_BIG = "Next big reward"
 CatPassViewRules.BIG_KINDS = table.freeze({
 	crate = true,
+	cosmetic = true,
 	outfit = true,
 	face = true,
 	back = true,

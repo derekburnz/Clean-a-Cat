@@ -43,8 +43,8 @@ return function()
 		)
 
 		it("stands nothing off the ring and only the props whose switch is on", function()
-			local function all(_key: string): boolean
-				return true
+			local function all(key: string): boolean
+				return key ~= "bellsGone" -- (issue 4744) the one switch that takes a stand away
 			end
 			local function boardsOnly(key: string): boolean
 				return key == "townBoards"
