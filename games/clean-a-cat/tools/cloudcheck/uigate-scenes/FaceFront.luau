@@ -317,7 +317,9 @@ return {
 				local hand, rub = start("Tabby", { "smell" })
 				rubUntil(rub, step("lather"), "the foam")
 				if settles(rub) then
-					fail("with the switch off he faced the camera: this scene no longer shows the bug")
+					fail(
+						"with the switch off he faced the camera: this scene no longer shows the bug"
+					)
 				end
 				hand.up()
 			end),

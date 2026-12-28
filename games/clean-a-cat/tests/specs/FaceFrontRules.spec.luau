@@ -16,7 +16,9 @@ return function()
 		end)
 
 		it("turns him from any angle back to the way his seat faces", function()
-			for _, front in { Vector3.new(0, 0, -1), Vector3.new(1, 0, 0), Vector3.new(-0.6, 0, 0.8) } do
+			for _, front in
+				{ Vector3.new(0, 0, -1), Vector3.new(1, 0, 0), Vector3.new(-0.6, 0, 0.8) }
+			do
 				for degrees = -180, 180, 15 do
 					local look = turned(front, math.rad(degrees))
 					local back = turned(look, FaceFrontRules.yawTo(look, front))
