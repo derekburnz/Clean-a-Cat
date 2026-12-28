@@ -326,6 +326,32 @@ return {
 			end,
 		},
 		{
+			"ShopPageEmpty",
+			function()
+				-- the moment before the prices have come: a note and the codes, in the same window; then the cards
+				setup(false)
+				h.UI.setShop({})
+				h.UI.setStore({}, nil, false)
+				h.UIShim.advance(0.5)
+				local list = page()
+				whole(
+					list:FindFirstChild("Empty") or fail("no note on the empty page"),
+					list,
+					"the note"
+				)
+				whole(list.Codes:FindFirstChildWhichIsA("TextBox", true), list, "the code box")
+				oneHeight(list)
+				store(true, true)
+				h.UIShim.advance(0.5)
+				if list:FindFirstChild("Empty") then
+					fail("the note stays beside the cards")
+				end
+				oneHeight(list)
+				h.UI.setStore({}, nil, false)
+				h.UIShim.advance(0.5)
+			end,
+		},
+		{
 			"ShopPageCoins",
 			function()
 				at("Boosts", true, true)

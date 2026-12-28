@@ -37,6 +37,7 @@ local RoomFill = require(script.Parent:WaitForChild("RoomFill"))
 local ShopLook = require(script.Parent:WaitForChild("ShopLook"))
 local ShopMotion = require(script.Parent:WaitForChild("ShopMotion"))
 local SmallFit = require(script.Parent:WaitForChild("SmallFit"))
+local Window = require(script.Parent:WaitForChild("Window"))
 
 local ShopPage = {}
 
@@ -91,6 +92,8 @@ local TINY_PAGE, TINY_SCREEN = 297, 450 -- a very short phone at least this tall
 local SIDE = 14 -- clear each side of the cards: a card that grows keeps inside the page
 local BAR = 8 -- the scroll bar's own strip at the right
 local TOP, FOOT = 8, 12
+local GAP_EMPTY, EMPTY_LEAST = 12, 110 -- the empty page's note: clear of the codes under it, its least height
+local ALWAYS_TALL = 2000 -- design px: more than any screen's window
 local INSET = 10 -- inside a card
 local RISE = 7 -- a card grows this many design px each side, at most
 local RISE_MOST = 0.03
@@ -742,6 +745,24 @@ function ShopPage.sectionOf(key: string): string?
 	return if ctx then ShopPageRules.sectionOf(key, ctx.sections) else nil
 end
 
+-- Before the prices have come there is nothing to sell: the note takes the height the codes leave, whatever UI/Window
+-- grew the page to.
+local function fillEmpty(p: Page)
+	local empty = p.scroll:FindFirstChild("Empty") :: Frame?
+	if empty == nil then
+		return
+	end
+	local codes = p.drawn[1]
+	local under = if codes then codes.height + GAP_EMPTY else 0
+	local high = math.max(EMPTY_LEAST, p.scroll.Size.Y.Offset - TOP - FOOT - under)
+	empty.Size = UDim2.fromOffset(empty.Size.X.Offset, high)
+	if codes then
+		p.tops[1] = TOP + high + GAP_EMPTY
+		codes.frame.Position = UDim2.fromOffset(SIDE, p.tops[1])
+	end
+	p.scroll.CanvasSize = UDim2.fromOffset(0, TOP + high + under + FOOT)
+end
+
 local function newPage(grid: Frame, ctx: Ctx, high: number, size: string): Page
 	for _, child in grid:GetChildren() do
 		if child:IsA("GuiObject") then
@@ -771,6 +792,7 @@ local function newPage(grid: Frame, ctx: Ctx, high: number, size: string): Page
 		check(p)
 	end)
 	scroll:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+		fillEmpty(p)
 		check(p)
 	end)
 	return p
@@ -838,14 +860,24 @@ function ShopPage.draw(grid: Frame, ctx: Ctx)
 	for _, gone in old do
 		gone.frame:Destroy()
 	end
-	local note = shown.scroll:FindFirstChild("EmptyNote")
+	shown.scroll.CanvasSize = UDim2.fromOffset(0, math.max(0, y - s.gap - 6 + FOOT))
+	local note = shown.scroll:FindFirstChild("Empty")
 	if note then
 		note:Destroy()
 	end
-	if #ctx.sections == 0 then
-		RoomFill.note(shown.scroll, "Shop", ShopViewRules.EMPTY, 300, high - 12, s.name)
+	local bare = true
+	for _, one in ctx.sections do
+		bare = bare and #one.entries == 0
 	end
-	shown.scroll.CanvasSize = UDim2.fromOffset(0, math.max(0, y - s.gap - 6 + FOOT))
+	-- UI/Window grows a list by its rows out of sight; the empty page has none, so it asks for the height the cards take
+	shown.scroll:SetAttribute(Window.TALLEST_ATTR, if bare then ALWAYS_TALL else nil)
+	if bare then
+		local empty = frame("Empty", shown.scroll)
+		empty.Position = UDim2.fromOffset(SIDE, TOP)
+		empty.Size = UDim2.fromOffset(width, EMPTY_LEAST)
+		fillEmpty(shown)
+		RoomFill.note(empty, "Shop", ShopViewRules.EMPTY, width, empty.Size.Y.Offset, s.name)
+	end
 	if anchorId and from > 1 then -- a page at its top stays there
 		for index, one in shown.drawn do
 			if one.id == anchorId and math.abs(shown.tops[index] + into - from) >= 1 then
