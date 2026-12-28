@@ -17,12 +17,12 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ScrubRules = require(Shared:WaitForChild("ScrubRules"))
 local WashLookRules = require(Shared:WaitForChild("WashLookRules"))
 
-local Effects = script.Parent.Parent:WaitForChild("Effects")
+local Client = script.Parent.Parent
 local BowDrag = require(script.Parent:WaitForChild("BowDrag"))
 local BrushParts = require(script.Parent:WaitForChild("BrushParts"))
-local BrushShine = require(Effects:WaitForChild("BrushShine"))
-local FoamCoat = require(Effects:WaitForChild("FoamCoat"))
-local FoamStick = require(Effects:WaitForChild("FoamStick"))
+local BrushShine = require(Client:WaitForChild("Effects"):WaitForChild("BrushShine"))
+local FoamCoat = require(Client:WaitForChild("Effects"):WaitForChild("FoamCoat"))
+local FoamStick = require(Client:WaitForChild("Effects"):WaitForChild("FoamStick"))
 local WashView = require(script.Parent:WaitForChild("WashView"))
 
 local WashLookRead = {}
@@ -45,7 +45,8 @@ type Cat = {
 local now: Cat? = nil
 
 function WashLookRead.pieces(cat: Model, kind: string): { Piece }
-	local found: { { order: number, piece: Piece } } = {}
+	type Found = { order: number, piece: Piece }
+	local found: { Found } = {}
 	for _, item in cat:GetDescendants() do
 		local order = if item:IsA("Model") then ScrubRules.pieceNumber(item.Name, kind) else nil
 		if order then
@@ -58,7 +59,7 @@ function WashLookRead.pieces(cat: Model, kind: string): { Piece }
 			table.insert(found, { order = order, piece = { model = item :: Model, parts = parts } })
 		end
 	end
-	table.sort(found, function(a, b): boolean
+	table.sort(found, function(a: Found, b: Found): boolean
 		return a.order < b.order
 	end)
 	local out: { Piece } = {}
@@ -196,8 +197,10 @@ local function groupOf(cat: Cat, part: BasePart): number
 		return had
 	end
 	local top: Instance = part
-	while top.Parent ~= nil and top.Parent ~= cat.model do
-		top = top.Parent :: Instance
+	local up: Instance? = part.Parent
+	while up ~= nil and up ~= (cat.model :: Instance) do
+		top = up
+		up = up.Parent
 	end
 	local group = WashLookRules.group(top.Name)
 	local anchor: BasePart? = cat.anchors[group]

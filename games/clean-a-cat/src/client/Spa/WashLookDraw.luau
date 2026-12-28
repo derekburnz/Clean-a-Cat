@@ -23,15 +23,15 @@ local ScrubRules = require(Shared:WaitForChild("ScrubRules"))
 local WashLookRules = require(Shared:WaitForChild("WashLookRules"))
 local WashWatchRules = require(Shared:WaitForChild("WashWatchRules"))
 
-local Effects = script.Parent.Parent:WaitForChild("Effects")
+local Client = script.Parent.Parent
 local BowDrag = require(script.Parent:WaitForChild("BowDrag"))
 local BowFit = require(script.Parent:WaitForChild("BowFit"))
 local BrushParts = require(script.Parent:WaitForChild("BrushParts"))
-local BrushShine = require(Effects:WaitForChild("BrushShine"))
-local CatMotion = require(Effects:WaitForChild("CatMotion")) :: any
-local ClawGlow = require(Effects:WaitForChild("ClawGlow"))
-local FoamCoat = require(Effects:WaitForChild("FoamCoat"))
-local GrimeCoat = require(Effects:WaitForChild("GrimeCoat"))
+local BrushShine = require(Client:WaitForChild("Effects"):WaitForChild("BrushShine"))
+local CatMotion = require(Client:WaitForChild("Effects"):WaitForChild("CatMotion")) :: any
+local ClawGlow = require(Client:WaitForChild("Effects"):WaitForChild("ClawGlow"))
+local FoamCoat = require(Client:WaitForChild("Effects"):WaitForChild("FoamCoat"))
+local GrimeCoat = require(Client:WaitForChild("Effects"):WaitForChild("GrimeCoat"))
 local WashLookRead = require(script.Parent:WaitForChild("WashLookRead"))
 
 local WashLookDraw = {}
@@ -400,8 +400,9 @@ local function showBow(c: Cat, wash: WashWatchRules.Wash)
 	local bow = (asset :: Model):Clone() :: Model
 	bow.Name = inHand
 	bow:ScaleTo(BowDrag.BUTTON_SCALE)
-	for _, part in bow:GetDescendants() do
-		if part:IsA("BasePart") then
+	for _, item in bow:GetDescendants() do
+		if item:IsA("BasePart") then
+			local part = item :: BasePart
 			part.Anchored = true
 			part.CanCollide = false
 			part.CanQuery = false

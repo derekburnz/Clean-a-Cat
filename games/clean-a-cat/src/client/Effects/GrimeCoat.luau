@@ -786,7 +786,9 @@ function GrimeCoat.start()
 	for _, item in Workspace:GetDescendants() do
 		consider(item)
 	end
-	Moments.MudPatchCleared:Connect(GrimeCoat.cleared)
+	Moments.MudPatchCleared:Connect(function(cat: Model, at: Vector3, left: number)
+		GrimeCoat.cleared(cat, at, left)
+	end)
 	Moments.CatClean:Connect(GrimeCoat.clean)
 end
 
