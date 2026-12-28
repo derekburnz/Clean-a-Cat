@@ -61,8 +61,8 @@ type Cover = (swap: () -> (), glideAt: number?) -> ()
 local transition: Cover? = nil
 local entering = false -- a way in is waiting for its cover
 -- (ownerSpectateWash, issue 4754) while the view is lent to another player's wash (WashView.lend): what this player's
--- own wash asked to have framed meanwhile, put back at the end
-local lent: { spot: CFrame?, cat: Model? }? = nil
+-- own wash asked to have framed meanwhile, and where the camera was, both put back at the end
+local lent: { spot: CFrame?, cat: Model?, home: CFrame? }? = nil
 local gliding: WashCamera.Handle? = nil -- (washGlide) the way in's camera, easing before the room's swap
 local homeLook: Vector3? = nil -- (washGlide) where the player's camera looked when the view came up
 local homeFrame: CFrame? = nil -- (calmCamera) the player's camera when the view came up: where the way out ends
@@ -674,7 +674,8 @@ function WashView.lend(where: CFrame, cat: Model, shot: CFrame): boolean
 	if guest == nil and (wash ~= nil or entering or gliding ~= nil or next(held) ~= nil) then
 		return false
 	end
-	lent = guest or { spot = spot, cat = framed }
+	local camera = Workspace.CurrentCamera
+	lent = guest or { spot = spot, cat = framed, home = if camera then camera.CFrame else nil }
 	spot, framed = where, cat
 	if wash == nil then
 		releaseTurn += 1
@@ -713,6 +714,10 @@ function WashView.takeBack()
 	aimed = nil
 	if view then
 		view.destroy()
+		local camera = Workspace.CurrentCamera
+		if camera and guest.home then
+			camera.CFrame = guest.home :: CFrame
+		end
 		hideCharacter(false)
 		ControlHold.set(HOLD_REASON, false)
 		changed()

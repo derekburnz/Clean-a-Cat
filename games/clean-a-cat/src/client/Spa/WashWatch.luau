@@ -42,6 +42,8 @@ local WashWatch = {}
 
 -- a name the wash screen counts as the wash's own (WashScreenRules.washFx), so its room never hides what is in it
 WashWatch.FOLDER = "CleanACat_Fx_WatchedWash"
+-- the folder's attribute: the plot whose tub stands in it, so whoever draws other players' tubs leaves that one out
+WashWatch.SLOT_ATTRIBUTE = "Slot"
 
 local PIECES: { "Mud" | "Tangle" | "Claw" } = { "Mud", "Tangle", "Claw" }
 
@@ -251,7 +253,9 @@ local function step(dt: number)
 	WashView.lentShot(shot)
 
 	local goal, aim = wash.aim, s.aim
-	s.aim = if goal and aim then aim:Lerp(goal, share) else goal
+	s.aim = if goal and aim
+		then aim:Lerp(goal, WashWatchRules.follow(dt, WashWatchRules.AIM_EASE))
+		else goal
 	local now = s.aim
 	showTool(s, camera, now)
 	showCircle(s, camera)
@@ -288,6 +292,7 @@ local function build(who: Player, wash: WashWatchRules.Wash)
 	end
 	local folder = Instance.new("Folder")
 	folder.Name = WashWatch.FOLDER
+	folder:SetAttribute(WashWatch.SLOT_ATTRIBUTE, SpaLayout.slotOf(who))
 	local tubName = TubLookRules.asset(
 		who:GetAttribute(TubLookRules.ATTRIBUTE),
 		function(name: string): boolean

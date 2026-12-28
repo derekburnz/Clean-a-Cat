@@ -11,7 +11,7 @@
 --   due(since, changed) -> boolean   does the device send now, `since` seconds after its last one
 --   aim(direction) / toward(aim)     the pointer as a slope from the middle of the camera's view and back: the same
 --                                    spot of the cat on every screen, whatever its shape and size
---   follow(dt) -> number             the share of the way to the newest wash the owner's screen eases in a frame
+--   follow(dt, ease?) -> number      the share of the way to the newest wash the owner's screen eases in a frame
 --   shows(piece, stage, plan) -> boolean   are the cat's mud, tangles or long claws still on at this step
 local Guard = require(script.Parent:WaitForChild("Guard"))
 
@@ -30,6 +30,7 @@ WashWatchRules.REACH = 150 -- studs from the washer's own tub: the camera glides
 WashWatchRules.MOST_AIM = 8 -- the furthest slope a pointer on a real screen can have, and more
 WashWatchRules.MOST_PLAN = 160 -- letters
 WashWatchRules.EASE = 16 -- a second: how fast the owner's screen catches up; a tenth of a second behind at most
+WashWatchRules.AIM_EASE = 28 -- the hand's own: a scrub goes back and forth twice a second, and eased slower it looks short
 WashWatchRules.JUMP = 8 -- studs: a camera that moved further than this between two washes was cut, not eased
 
 -- The steps as the HUD names them (ScrubController.stage).
@@ -260,8 +261,8 @@ function WashWatchRules.toward(aim: Vector2): Vector3
 	return Vector3.new(aim.X, aim.Y, -1).Unit
 end
 
-function WashWatchRules.follow(dt: number): number
-	return 1 - math.exp(-WashWatchRules.EASE * math.max(dt, 0))
+function WashWatchRules.follow(dt: number, ease: number?): number
+	return 1 - math.exp(-(ease or WashWatchRules.EASE) * math.max(dt, 0))
 end
 
 -- Until issue 4755 sends what is left of each: the mud is on for the scrub, the tangles until he is brushed, and the

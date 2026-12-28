@@ -462,6 +462,13 @@ _G.Vector3.xAxis = _G.Vector3.new(1, 0, 0)
 _G.Vector3.yAxis = _G.Vector3.new(0, 1, 0)
 _G.Vector3.zAxis = _G.Vector3.new(0, 0, 1)
 _G.Vector2 = makeVector({ "X", "Y" })
+-- typeof names a vector as Roblox does (issue 4754): a check of a remote's argument asks for it
+_G.Vector3.__type, _G.Vector2.__type = "Vector3", "Vector2"
+local nativeTypeof = typeof
+_G.typeof = function(value)
+	local meta = type(value) == "table" and getmetatable(value)
+	return type(meta) == "table" and rawget(meta, "__type") or nativeTypeof(value)
+end
 
 -- UDim / UDim2 / NumberRange
 local UDim = {}
