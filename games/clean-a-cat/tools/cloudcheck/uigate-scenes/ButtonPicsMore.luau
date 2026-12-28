@@ -93,6 +93,16 @@ local function entry(id, text, goal, progress, coins, weekly)
 	}
 end
 
+-- The old quest rows and tabs these scenes check show only with questCards off (issue 4750; the new window's own scenes:
+-- QuestCards.luau). Dev has the switch on, so it is held off here and put back.
+local function oldRows(hold)
+	local storage = game:GetService("ReplicatedStorage")
+	storage:SetAttribute(
+		"LiveFlag_questCards",
+		not hold and storage:GetAttribute("UIGatePin_questCards") == true
+	)
+end
+
 return {
 	scenes = {
 		{
@@ -130,6 +140,7 @@ return {
 		{
 			"ButtonPicsQuestTabs",
 			function()
+				oldRows(true)
 				for _, key in
 					{
 						"quests",
@@ -364,6 +375,7 @@ return {
 		},
 	},
 	close = function()
+		oldRows(false)
 		h.UI.hideBubble()
 		h.UI.close("HotelSkip")
 		h.UI.close("Feedback")
