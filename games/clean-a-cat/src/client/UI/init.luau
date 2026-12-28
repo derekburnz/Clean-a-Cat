@@ -2636,7 +2636,13 @@ end
 function pops.needless(text: string): boolean
 	local ToastRules = require(Shared:WaitForChild("ToastRules"))
 	local open = UI.isOpen("Crate") or UI.isOpen("CrateShelf")
-	return ToastRules.needless(text, open, LiveFlags.isOn(ToastRules.RIGHT_FLAG))
+	-- (crateLineRight, issue 4947) the same line, naming the crates that came
+	local first = require(Shared:WaitForChild("CrateLineRules")).isLine(text)
+	return ToastRules.needless(
+		if first then ToastRules.FIRST_CRATE else text,
+		open,
+		LiveFlags.isOn(ToastRules.RIGHT_FLAG)
+	)
 end
 
 -- (popRight) the crate window opened under that notice's popup (the Free cat's claim opens it a moment later): it goes

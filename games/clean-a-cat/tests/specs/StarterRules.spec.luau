@@ -23,6 +23,43 @@ return function()
 			expect(StarterRules.SHOW_FROM).to.equal(SpaRules.TUTORIAL_ENDS_AT)
 		end)
 
+		it("runs 20 minutes once with starterTwenty (issue 4746)", function()
+			expect(LiveFlags.OFF_BY_DEFAULT[StarterRules.TWENTY_FLAG]).to.equal(true)
+			local save = SaveSchema.template(1000)
+			expect(StarterRules.twentyStarted(save)).to.equal(false)
+			expect(StarterRules.startTwenty(save, 5000)).to.equal(true)
+			expect(save.starterEndsAt).to.equal(6200)
+			expect(StarterRules.twentyRuns(save, 6199)).to.equal(true)
+			expect(StarterRules.twentyRuns(save, 6200)).to.equal(false)
+			-- never twice: while it runs, after it ran out, after a save and a load, and on a server without the switch
+			for _, now in { 5001, 6200, 900000 } do
+				expect(StarterRules.startTwenty(save, now)).to.equal(false)
+			end
+			local back = SaveSchema.migrate(save, 900000) :: SaveSchema.Save
+			expect(StarterRules.startTwenty(back, 900000)).to.equal(false)
+			expect(SaveSchema.stampStarter(back, 900000)).to.equal(6200)
+			expect(StarterRules.minutesIn(6200, 5000)).to.equal(0)
+			expect(StarterRules.minutesIn(6200, 5000 + 7 * 60 + 59)).to.equal(7)
+			-- Reset my game starts over, as it did with the 72 hours
+			expect(StarterRules.startTwenty(ResetRules.fresh(save, 900000), 900000)).to.equal(true)
+		end)
+
+		it(
+			"puts the 20 minutes in place of what is left of the 72 hours, never after them",
+			function()
+				local left = SaveSchema.template(1000)
+				SaveSchema.stampStarter(left)
+				local ends = left.starterEndsAt
+				expect(StarterRules.startTwenty(left, ends - 60)).to.equal(true)
+				expect(left.starterEndsAt).to.equal(ends - 60 + StarterRules.TWENTY_SECONDS)
+				local over = SaveSchema.template(1000)
+				SaveSchema.stampStarter(over)
+				expect(StarterRules.startTwenty(over, ends)).to.equal(false)
+				expect(over.starterEndsAt).to.equal(ends)
+				expect(StarterRules.twentyStarted(over)).to.equal(false)
+			end
+		)
+
 		it("is offered from the tutorial's end until its end, and never after", function()
 			local ends = 100000
 			expect(StarterRules.offered(ends, 1000, StarterRules.SHOW_FROM - 1, none)).to.equal(

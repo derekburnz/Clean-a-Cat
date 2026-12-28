@@ -348,10 +348,10 @@ Icons.IMAGES = {
 	RoofMint = "rbxassetid://112954731861571",
 	RoofPeach = "rbxassetid://72739647296378",
 	RoofLilac = "rbxassetid://118386411440127",
-	-- (issue 4769) the season 2 looks have no roof picture yet: the look's own picture stands in
-	RoofMoonbeam = "rbxassetid://109934421233494",
-	RoofRainbow = "rbxassetid://131567427312504",
-	RoofStarryNight = "rbxassetid://91883428838488",
+	-- CatPass season 2 (issue 4927; group uploads of 2026-12-28)
+	RoofMoonbeam = "rbxassetid://91155599602471",
+	RoofRainbow = "rbxassetid://84301510236394",
+	RoofStarryNight = "rbxassetid://78690924841710",
 	RoofWreath = "rbxassetid://118060165276486",
 	RoofLitTree = "rbxassetid://79339763327390",
 	RoofGingerbreadCounter = "rbxassetid://109177275961755",
