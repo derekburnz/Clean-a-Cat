@@ -23,7 +23,7 @@ local FLAGS = {
 }
 local FRAME = 1 / 30
 local SLACK = 1.5 -- px: rounding of a size read back through the card's scale
-local JUMP = 20 -- px a frame a late button's room may open by
+local JUMP = 0.4 -- of a late button's whole room: the most it may open by in one frame
 local closers = {}
 
 local function playerGui()
@@ -89,7 +89,7 @@ local function watch(name, stack, seconds, opens)
 		end
 		if opens then
 			local grew = now.tall - last.tall
-			if grew < -SLACK or grew > JUMP then
+			if grew < -SLACK or grew > SLACK + JUMP * (rest.tall - frames[1].tall) then
 				error(`{at}: the card's height jumped by {grew} px`)
 			end
 		elseif math.abs(now.tall - rest.tall) > SLACK then

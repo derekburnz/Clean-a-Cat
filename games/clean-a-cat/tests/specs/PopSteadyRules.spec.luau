@@ -28,7 +28,8 @@ return function()
 
 	describe("PopSteadyRules", function()
 		it("grows the card and the item once past their size and never back under it", function()
-			for _, curve in { R.cardScale, R.itemScale } do
+			local curves: { (number) -> number } = { R.cardScale, R.itemScale }
+			for _, curve in curves do
 				expect(turns(curve, 0.6)).to.equal(1)
 				expect(curve(0) < 1).to.equal(true)
 				expect(curve(0.6)).to.equal(1)
