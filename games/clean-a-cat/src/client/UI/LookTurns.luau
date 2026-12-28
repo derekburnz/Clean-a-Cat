@@ -141,7 +141,9 @@ local function uncovered(cover: Cover)
 				place(turn, box)
 			else
 				take(turn)
-				lookNow(turn.look, turn.piece)
+				if turn.piece.Parent ~= nil then
+					lookNow(turn.look, turn.piece)
+				end
 			end
 		end
 	end

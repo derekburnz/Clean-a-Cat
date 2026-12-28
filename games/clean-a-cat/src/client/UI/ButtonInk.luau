@@ -365,6 +365,12 @@ local function follow(piece: Instance, also: string?)
 		for _, property in MIRROR do
 			button:GetPropertyChangedSignal(property):Connect(again)
 		end
+		-- a button destroyed before its redraw is not drawn again: a write on it is never heard, so its count in
+		-- `pending` would keep it for the whole session (the quest book's tabs, leakcheck QuestsOpen)
+		button.Destroying:Connect(function()
+			redraws[button] = nil
+			pending[button] = nil
+		end)
 		-- at once, also with inkSteady: words turned dark get the button's own edge back, before the window that turned
 		-- them writes an edge of its own
 		button:GetPropertyChangedSignal("TextColor3"):Connect(redraw)
