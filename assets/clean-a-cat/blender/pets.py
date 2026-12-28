@@ -1319,7 +1319,7 @@ def moon_crown(ctx):
         P.box(tuple(c + Vector((mid * math.cos(t), 0.0, mid * math.sin(t)))), (wide, 0.13 + 0.004 * (k % 3), step * r * 1.12),
               palette.GOLD_PLAIN, rot=_ry(-math.degrees(t)))
     for sx in (-1, 1):
-        G.star((sx * 0.25, -0.15, 0.09), 0.1, 0.046, 0.06, NEON_GOLD, rot=_rz(sx * 8) @ _rx(90))
+        G.star((sx * 0.25, -0.15, 0.09), 0.1, 0.046, 0.06, palette.GOLD_PLAIN, rot=_rz(sx * 8) @ _rx(90))
     for x, y, rr in ((-0.2, -0.02, 0.13), (0.0, -0.06, 0.15), (0.2, -0.02, 0.13)):                 # the cloud
         P.ico((x, y, 0.05), rr, "offwhite", scale=(1.1, 1.0, 0.8))
 
@@ -1337,10 +1337,10 @@ def cloud_wings(ctx):
                                            (0.74, 0.42, 0.22, "offwhite"), (0.87, 0.54, 0.17, "offwhite"),
                                            (0.58, 0.12, 0.17, "fur_rose"), (0.79, 0.25, 0.15, "fur_rose"))):
             P.sphere((sx * x, y + 0.012 * k, z), r, sw, scale=(1.0, 0.62, 0.92), segments=8, rings=4)
-        G.star((sx * 0.56, y - 0.155, 0.31), 0.12, 0.055, 0.06, NEON_GOLD, rot=_rz(sx * 6) @ _rx(90))
+        G.star((sx * 0.56, y - 0.155, 0.31), 0.12, 0.055, 0.06, palette.GOLD_PLAIN, rot=_rz(sx * 6) @ _rx(90))
     tip, dv, th, a_, _b = _tail_axes(ctx)
     T = ctx.piece("Tail_Star_Glow", "tail", tuple(tip))
-    T.star(tuple(tip + dv * 0.14), 0.19, 0.085, 0.08, NEON_GOLD, rot=_rx(78))
+    T.star(tuple(tip + dv * 0.14), 0.19, 0.085, 0.08, palette.GOLD_PLAIN, rot=_rx(78))
     T.bar(tuple(tip - dv * 0.04), tuple(tip + dv * 0.1), 0.08, 0.05, palette.GOLD_PLAIN, up=tuple(a_))
 
 
@@ -1807,7 +1807,7 @@ def pet_rbx_extras(name):
             attributes["Starter"] = True
         if spec.get("pass_pet"):                         # a CatPass season's pet (#1883): no crate holds it
             attributes["Pass"] = True
-        # crowns, stars and socks are lit gold in the game, Midas all of him, and Snooze's moon a paler one (#4803, #4916)
+        # crowns, stars and socks are lit gold in the game, Midas all of him, and Snooze's moon and stars a paler one (#4803, #4916)
         rbx_export.SWATCH_LOOKS[PREFIX + name] = palette.CALM_GOLD if name == "Midas" else palette.PET_GOLD
         if name == "Snooze":
             rbx_export.SWATCH_LOOKS[PREFIX + name] = {**palette.PET_GOLD, **palette.MOON_GOLD}

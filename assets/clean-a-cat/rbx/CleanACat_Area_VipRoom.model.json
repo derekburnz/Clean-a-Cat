@@ -3532,11 +3532,11 @@
      0.38
     ],
     "Color": [
-     0.9647,
-     0.8745,
-     0.6275
+     0.502,
+     0.4392,
+     0.2588
     ],
-    "Material": "SmoothPlastic",
+    "Material": "Neon",
     "Anchored": true,
     "CanCollide": true,
     "CanTouch": false,
@@ -3581,11 +3581,11 @@
      0.38
     ],
     "Color": [
-     0.9647,
-     0.8745,
-     0.6275
+     0.502,
+     0.4392,
+     0.2588
     ],
-    "Material": "SmoothPlastic",
+    "Material": "Neon",
     "Anchored": true,
     "CanCollide": true,
     "CanTouch": false,
@@ -3630,11 +3630,11 @@
      0.4
     ],
     "Color": [
-     0.9647,
-     0.8745,
-     0.6275
+     0.502,
+     0.4392,
+     0.2588
     ],
-    "Material": "SmoothPlastic",
+    "Material": "Neon",
     "Anchored": true,
     "CanCollide": true,
     "CanTouch": false,
@@ -3679,11 +3679,11 @@
      0.22
     ],
     "Color": [
-     0.9647,
-     0.8745,
-     0.6275
+     0.502,
+     0.4392,
+     0.2588
     ],
-    "Material": "SmoothPlastic",
+    "Material": "Neon",
     "Anchored": true,
     "CanCollide": false,
     "CanTouch": false,
@@ -3728,11 +3728,11 @@
      0.45
     ],
     "Color": [
-     0.9647,
-     0.8745,
-     0.6275
+     0.502,
+     0.4392,
+     0.2588
     ],
-    "Material": "SmoothPlastic",
+    "Material": "Neon",
     "Anchored": true,
     "CanCollide": false,
     "CanTouch": false,
@@ -3778,11 +3778,11 @@
      0.31
     ],
     "Color": [
-     0.9647,
-     0.8745,
-     0.6275
+     0.502,
+     0.4392,
+     0.2588
     ],
-    "Material": "SmoothPlastic",
+    "Material": "Neon",
     "Anchored": true,
     "CanCollide": false,
     "CanTouch": false,
@@ -3828,11 +3828,11 @@
      0.17
     ],
     "Color": [
-     0.9647,
-     0.8745,
-     0.6275
+     0.502,
+     0.4392,
+     0.2588
     ],
-    "Material": "SmoothPlastic",
+    "Material": "Neon",
     "Anchored": true,
     "CanCollide": false,
     "CanTouch": false,
@@ -3928,11 +3928,11 @@
      0.45
     ],
     "Color": [
-     0.9647,
-     0.8745,
-     0.6275
+     0.502,
+     0.4392,
+     0.2588
     ],
-    "Material": "SmoothPlastic",
+    "Material": "Neon",
     "Anchored": true,
     "CanCollide": false,
     "CanTouch": false,
@@ -3978,11 +3978,11 @@
      0.31
     ],
     "Color": [
-     0.9647,
-     0.8745,
-     0.6275
+     0.502,
+     0.4392,
+     0.2588
     ],
-    "Material": "SmoothPlastic",
+    "Material": "Neon",
     "Anchored": true,
     "CanCollide": false,
     "CanTouch": false,
@@ -4028,11 +4028,11 @@
      0.17
     ],
     "Color": [
-     0.9647,
-     0.8745,
-     0.6275
+     0.502,
+     0.4392,
+     0.2588
     ],
-    "Material": "SmoothPlastic",
+    "Material": "Neon",
     "Anchored": true,
     "CanCollide": false,
     "CanTouch": false,
@@ -4128,11 +4128,11 @@
      0.45
     ],
     "Color": [
-     0.9647,
-     0.8745,
-     0.6275
+     0.502,
+     0.4392,
+     0.2588
     ],
-    "Material": "SmoothPlastic",
+    "Material": "Neon",
     "Anchored": true,
     "CanCollide": false,
     "CanTouch": false,
@@ -4178,11 +4178,11 @@
      0.31
     ],
     "Color": [
-     0.9647,
-     0.8745,
-     0.6275
+     0.502,
+     0.4392,
+     0.2588
     ],
-    "Material": "SmoothPlastic",
+    "Material": "Neon",
     "Anchored": true,
     "CanCollide": false,
     "CanTouch": false,
@@ -4228,11 +4228,11 @@
      0.17
     ],
     "Color": [
-     0.9647,
-     0.8745,
-     0.6275
+     0.502,
+     0.4392,
+     0.2588
     ],
-    "Material": "SmoothPlastic",
+    "Material": "Neon",
     "Anchored": true,
     "CanCollide": false,
     "CanTouch": false,
