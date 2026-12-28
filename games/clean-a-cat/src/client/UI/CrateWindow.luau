@@ -423,7 +423,8 @@ local function drawRow(
 		boost.AutomaticSize = Enum.AutomaticSize.X
 		boost.Size = UDim2.fromOffset(0, s.boost + 4)
 	end
-	boost.Text = if fits then full else short
+	local said = if fits then full else short
+	boost.Text = said
 	if oddsRead and not fits then
 		Kit.shrinkToFit(boost, s.boost)
 	end
@@ -432,7 +433,8 @@ local function drawRow(
 		boost.Size =
 			UDim2.fromOffset(picRoom + measure(boost.Text, s.boost) + FIT_SLACK, s.boost + 4)
 	end
-	BonusPic.decorate(boost, boost.Text, s.boost)
+	-- by the words asked for: ShortText may have cut the label's to "+10%" already, which names no picture
+	BonusPic.decorate(boost, said, s.boost)
 	-- (petPerks, issue 1503) what the pet does beyond tips: its own line where the row has room for it (in full, or
 	-- in the fewest words), else "+20% tips, 2 more" on the boost line; a tap on the row shows them all in a notice
 	local also = alsoLine

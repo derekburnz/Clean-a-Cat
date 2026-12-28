@@ -17,6 +17,7 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CosmeticCrateRules = require(Shared:WaitForChild("CosmeticCrateRules"))
+local CrateLineRules = require(Shared:WaitForChild("CrateLineRules"))
 local CrateRules = require(Shared:WaitForChild("CrateRules"))
 local CrateViewRules = require(Shared:WaitForChild("CrateViewRules"))
 local DecorCrateRules = require(Shared:WaitForChild("DecorCrateRules"))
@@ -99,6 +100,7 @@ local crate: Model? = nil
 local rug: Model? = nil -- (crateRug) the corner set under the crate shown now
 local shownKind: string? = nil
 local lastCount = 0
+local lastKinds: CrateLineRules.Counts = {} -- (crateLineRight) the same count, kind by kind
 local busy = false
 local petCount: number? = nil -- pets the server last said the player owns (the Pets remote); nil before it says
 local joinCount: number? = nil -- the first count this session: the pets owned before any crate opened here
@@ -133,24 +135,63 @@ local visitorCrateAt = -math.huge
 -- (crateOneLine, issue 4364) the same for any big notice that gives a crate, whoever gave it
 local crateNoticeAt = -math.huge
 
+-- The crates held now, by kind.
+local function heldKinds(): CrateLineRules.Counts
+	local out: CrateLineRules.Counts = {}
+	for _, kind in CrateRules.KINDS do
+		local count = Players.LocalPlayer:GetAttribute(CrateRules.CRATE_ATTRIBUTE_PREFIX .. kind)
+		if type(count) == "number" and count > 0 then
+			out[kind] = count
+		end
+	end
+	return out
+end
+
+-- (crateLineRight, issue 4947) The crates that came and are not told yet. They wait while the Shop is open, where a
+-- code's answer stands, and then until no window is: closing it for Pets is not a free screen.
+local untold: CrateLineRules.Counts = {}
+local shopHeld = false
+
+local function tellCrates()
+	if next(untold) == nil then
+		return
+	end
+	if UI.isOpen("Shop") or (shopHeld and UI.anyWindowOpen()) then
+		shopHeld = true
+		return -- told once the last window shuts (Start)
+	end
+	shopHeld = false
+	local came = untold
+	untold = {}
+	-- a crate opened meanwhile: the player knows where they are
+	local line = if petCount == 0 and rolled == 0
+		then CrateLineRules.line(came, heldKinds())
+		else nil
+	if line then
+		UI.toast(line.text, "info", CrateRules.icon(line.kind))
+	end
+end
+
 -- The first crate's line, saying where the crate is. It stays away when something else already showed that crate:
 -- (giftOnce, issue 4145) a gift's roll pop-up, (cratePopOnce, issue 4137) a claim's prize pop up, (visitorPopOnce,
 -- issue 4281) a special visitor's "left you a crate!", or (crateOneLine, issue 4364) any notice giving one. With any of the switches on the line waits a moment first,
 -- since the gift's message or the notice may land just after the crate; with all off it shows at once, as before.
-local function firstLine(kind: string)
+-- `came`: (crateLineRight) the crates that came just now, by kind.
+local function firstLine(kind: string, came: CrateLineRules.Counts)
 	local ToastRules = require(Shared:WaitForChild("ToastRules"))
 	local icon = CrateRules.icon(kind) -- (popRight) that crate's own picture
 	local gift = LiveFlags.isOn(GiftOnceRules.FLAG)
 	local claim = LiveFlags.isOn(ToastRules.ONCE_FLAG)
 	local visitor = LiveFlags.isOn(ToastRules.VISITOR_FLAG)
 	local every = LiveFlags.isOn(ToastRules.LINE_FLAG)
-	if not (gift or claim or visitor or every) then
+	local right = LiveFlags.isOn(CrateLineRules.FLAG)
+	if not (gift or claim or visitor or every or right) then
 		UI.toast(FIRST_LINE, "info", icon)
 		return
 	end
 	local pause = math.max(
 		if gift then GiftOnceRules.WAIT else 0,
-		if claim or visitor or every then ToastRules.ONCE_WAIT else 0
+		if claim or visitor or every or right then ToastRules.ONCE_WAIT else 0
 	)
 	task.delay(pause, function()
 		local at = giftCrateAt
@@ -165,6 +206,11 @@ local function firstLine(kind: string)
 			LiveFlags.isOn(ToastRules.VISITOR_FLAG)
 		) and ToastRules.firstCrateDue(now - crateNoticeAt, LiveFlags.isOn(ToastRules.LINE_FLAG))
 		if due and not fromGift then
+			if right then
+				untold = CrateLineRules.add(untold, came)
+				task.defer(tellCrates) -- kinds that came in one step are told in one line
+				return
+			end
 			UI.toast(FIRST_LINE, "info", icon)
 		end
 	end)
@@ -426,19 +472,22 @@ local function draw()
 	if menu then
 		-- (crateMenu) nothing on the plot; the first crate ever gets one line saying where it is (no window opens)
 		if kind ~= nil and count > lastCount and petCount == 0 and rolled == 0 then
-			firstLine(kind)
+			firstLine(kind, CrateLineRules.risen(lastKinds, heldKinds()))
 		end
 		clear()
 		lastCount = count
+		lastKinds = heldKinds()
 		return
 	end
 	if not LiveFlags.isOn(CrateRules.FLAG) or kind == nil or SpaLayout.slotOf() == nil then
 		clear()
 		lastCount = count
+		lastKinds = heldKinds()
 		return
 	end
 	local rose = count > lastCount
 	lastCount = count
+	lastKinds = heldKinds()
 	local windowed = LiveFlags.isOn(WINDOW_FLAG)
 	if crate and shownKind == kind and not rose and crate:GetAttribute("Windowed") == windowed then
 		return
@@ -734,6 +783,13 @@ function CrateController.Start()
 	-- the count held when the game starts is not a new crate: it shows without the drop
 	local _, count = held()
 	lastCount = count
+	lastKinds = heldKinds()
+	-- (crateLineRight) the line that waited for the Shop: a moment later, so a window that takes its place is seen
+	UI.onWindowsChanged(function(open: boolean)
+		if not open then
+			task.defer(tellCrates)
+		end
+	end)
 	draw()
 end
 
