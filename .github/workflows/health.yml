@@ -77,5 +77,5 @@ jobs:
           SINCE: ${{ inputs.since }}
           VERSION: ${{ inputs.version }}
           PROBE: ${{ inputs.probe && '--probe' || '' }}
-          SCRIPT: ${{ inputs.errors && 'errors.py' || inputs.ads && 'ads.py' || 'health.py' }}
+          SCRIPT: ${{ inputs.errors && 'errors.py' || inputs.ads && 'ads.py' || inputs.since != '' && 'system_gap.py' || 'health.py' }}
         run: python3 -I "games/clean-a-cat/tools/opencloud/$SCRIPT" $PROBE
