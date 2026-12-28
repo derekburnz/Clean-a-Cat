@@ -194,6 +194,46 @@ return function()
 		end)
 	end)
 
+	describe("CrateShelfRules.slots (crateHeldFirst, issue 4698)", function()
+		local function order(counts: { [string]: number }, was: { string }?): string
+			local kinds: { string } = {}
+			local cards = CrateShelfRules.cards({
+				counts = counts,
+				owned = {},
+				types = true,
+				kinds = true,
+				keep = was,
+				snowEvent = true,
+				isOn = allOn,
+			})
+			for _, card in CrateShelfRules.slots(cards, was) do
+				table.insert(kinds, `{card.kind}{card.count}`)
+			end
+			return table.concat(kinds, " ")
+		end
+
+		it("puts the held crates first, each group in its usual order", function()
+			expect(order({})).to.equal("normal0 garden0 good0 snow0")
+			expect(order({ garden = 2 })).to.equal("garden2 normal0 good0 snow0")
+			expect(order({ gift = 1 })).to.equal("gift1 normal0 garden0 good0 snow0")
+			expect(order({ gift = 1, good = 3, normal = 1 })).to.equal(
+				"normal1 good3 gift1 garden0 snow0"
+			)
+		end)
+
+		it("keeps every slot while the window is open, a crate that ran out too", function()
+			local was = { "good", "gift", "normal", "garden", "snow" }
+			expect(order({ gift = 1 }, was)).to.equal("good0 gift1 normal0 garden0 snow0")
+			expect(order({}, was)).to.equal("good0 gift0 normal0 garden0 snow0")
+			expect(order({ garden = 1 }, was)).to.equal("good0 gift0 normal0 garden1 snow0")
+		end)
+
+		it("puts a crate new to the open window at the end", function()
+			local was = { "normal", "garden", "good", "snow" }
+			expect(order({ star = 1 }, was)).to.equal("normal0 garden0 good0 snow0 star1")
+		end)
+	end)
+
 	describe("CrateShelfRules.cardsKey", function()
 		local function key(
 			counts: { [string]: number },
