@@ -220,8 +220,7 @@ return function()
 	end)
 	-- Issue 4729 (switch dryerLevels; Derek 2026-12-27: "add upgrades to make blow dryer faster")
 	describe("ToolRules blow dryer levels (dryerLevels, issue 4729)", function()
-		local DRYER =
-			{ "toolLevels", "toolRows", "toolSteep", "toolsMaxed", "dryHold", "dryerLevels" }
+		local DRYER = { "toolLevels", "toolRows", "toolSteep", "toolsMaxed", "dryHold", "dryerLevels" }
 		local function flags(list: { string }, less: string?): (flag: string) -> boolean
 			return function(flag: string): boolean
 				return flag ~= less and table.find(list, flag) ~= nil
@@ -236,9 +235,8 @@ return function()
 		local both = owning({ "DryerL2", "DryerL3" })
 
 		it("is off by default", function()
-			local LiveFlags = require(
-				game:GetService("ReplicatedStorage").Shared:WaitForChild("LiveFlags")
-			) :: any
+			local LiveFlags =
+				require(game:GetService("ReplicatedStorage").Shared:WaitForChild("LiveFlags")) :: any
 			expect(LiveFlags.OFF_BY_DEFAULT[ToolRules.DRYER_FLAG]).to.equal(true)
 		end)
 
@@ -272,23 +270,20 @@ return function()
 			expect(w.tools.ClipperL2).to.equal(true)
 		end)
 
-		it(
-			"is not sold, shown or counted without its switch, the levels or the held dry",
-			function()
-				for _, less in { "dryerLevels", "toolLevels" } do
-					local isOn = flags(DRYER, less)
-					expect(table.find(ToolRules.offered(isOn), "DryerL2")).to.equal(nil)
-					expect(table.find(ToolRules.shelves(isOn), "Dryer")).to.equal(nil)
-					expect(table.find(ToolRules.rows(isOn, both), "DryerL3")).to.equal(nil)
-					expect(ToolRules.level("Dryer", both, isOn)).to.equal(1)
-					expect(ToolRules.times("dryTimes", both, isOn)).to.equal(1)
-				end
-				-- without the player's own dry there is nothing to speed up: not sold
-				local noHold = flags(DRYER, "dryHold")
-				expect(table.find(ToolRules.offered(noHold), "DryerL2")).to.equal(nil)
-				expect(ToolRules.onShelf("Dryer", noHold, owning({}))).to.equal(nil)
+		it("is not sold, shown or counted without its switch, the levels or the held dry", function()
+			for _, less in { "dryerLevels", "toolLevels" } do
+				local isOn = flags(DRYER, less)
+				expect(table.find(ToolRules.offered(isOn), "DryerL2")).to.equal(nil)
+				expect(table.find(ToolRules.shelves(isOn), "Dryer")).to.equal(nil)
+				expect(table.find(ToolRules.rows(isOn, both), "DryerL3")).to.equal(nil)
+				expect(ToolRules.level("Dryer", both, isOn)).to.equal(1)
+				expect(ToolRules.times("dryTimes", both, isOn)).to.equal(1)
 			end
-		)
+			-- without the player's own dry there is nothing to speed up: not sold
+			local noHold = flags(DRYER, "dryHold")
+			expect(table.find(ToolRules.offered(noHold), "DryerL2")).to.equal(nil)
+			expect(ToolRules.onShelf("Dryer", noHold, owning({}))).to.equal(nil)
+		end)
 	end)
 
 	describe("toolRows prices", function()
