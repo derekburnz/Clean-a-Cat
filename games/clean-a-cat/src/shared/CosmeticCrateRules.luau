@@ -284,6 +284,16 @@ function CosmeticCrateRules.face(prize: string): { name: string, icon: string }
 	}
 end
 
+local lookIcons: { [string]: boolean } = {}
+for _, look in CosmeticCrateRules.LOOKS do
+	lookIcons[CosmeticCrateRules.face(look.id).icon] = true
+end
+
+-- Whether `icon` is the picture of a look in the crate.
+function CosmeticCrateRules.isLookIcon(icon: string): boolean
+	return lookIcons[icon] == true
+end
+
 -- A percent as the windows write it: "35%", "11.7%".
 function CosmeticCrateRules.percentText(percent: number): string
 	local tenths = math.floor(percent * 10 + 0.5)
