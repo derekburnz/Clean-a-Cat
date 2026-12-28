@@ -114,7 +114,7 @@ return function()
 				zone(0, 145, 240, 240),
 				zone(0, 0, 240, 95),
 			}
-			local side, _, _, _, covered = Rules.side(min, max, screen, 60, 10, walls, "right")
+			local side, _, _, _, covered = Rules.side(min, max, screen, 90, 10, walls, "right")
 			expect(side).to.be.ok()
 			expect(covered > 0).to.equal(true)
 		end)
