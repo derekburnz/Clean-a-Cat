@@ -31,7 +31,6 @@ return {
 		{
 			"RecapNextFit",
 			function()
-				h.flag(true)
 				h.recap(true)
 				h.UIShim.advance(1)
 				local nextCat = find("NextCat")

@@ -175,7 +175,6 @@ return {
 		{
 			"BowInPicturesCard",
 			function()
-				h.flag(true)
 				pair(true)
 			end,
 		},
