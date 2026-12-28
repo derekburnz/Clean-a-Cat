@@ -30,6 +30,8 @@ return {
 					"checkinNoSkip",
 					"checkinBig",
 				})
+				-- (dailyCards, issue 4749) the cards before it: dev has that switch on
+				game:GetService("ReplicatedStorage"):SetAttribute("LiveFlag_dailyCards", false)
 				h.UI.setCheckin(6, 5, true)
 				h.UI.open("Checkin")
 				h.UIShim.advance(0.6)

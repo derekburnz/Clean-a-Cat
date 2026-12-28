@@ -223,7 +223,7 @@ windows("WindowsB", {
 })
 windows("WindowsC", {
 	{ "Queue", "Queue", 275 },
-	{ "Checkin", "Checkin", 230 },
+	{ "Checkin", "Checkin", 10 }, -- (dailyCards, issue 4749) keeps its cards while nothing changed: 230 before
 	{ "Starter", "Starter", 175 },
 	{ "Supplies", "Supplies", 120 },
 	{ "Expeditions", "Hotel", 180 },

@@ -11,10 +11,14 @@ on:
   workflow_dispatch:
     inputs:
       target:
-        description: "live: the real game. dev: the dev copy"
+        description: "live: the real game. dev: the dev copy. studio: what Studio playtests of the dev copy save"
         type: choice
-        options: [live, dev]
+        options: [live, dev, studio]
         default: live
+      report:
+        description: "When a player reported the loss, as a UTC minute (2026-12-27T11:04): each of the owner's copies then says before or after it"
+        type: string
+        default: ""
 
 permissions:
   contents: read
@@ -32,10 +36,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
-      UNIVERSE_ID: ${{ inputs.target == 'dev' && (vars.ROBLOX_DEV_UNIVERSE_ID || '10778775478') || (vars.ROBLOX_UNIVERSE_ID || '10778773655') }}
-      PLACE_ID: ${{ inputs.target == 'dev' && (vars.ROBLOX_DEV_PLACE_ID || '111265803618777') || (vars.ROBLOX_PLACE_ID || '79301459457383') }}
-      ROBLOX_PUBLISH_KEY: ${{ inputs.target == 'dev' && (secrets.ROBLOX_GROUP_KEY || secrets.ROBLOX_PUBLISH_KEY || secrets.OWNER_KEY) || (secrets.ROBLOX_PUBLISH_KEY || secrets.OWNER_KEY) }}
+      UNIVERSE_ID: ${{ inputs.target != 'live' && (vars.ROBLOX_DEV_UNIVERSE_ID || '10778775478') || (vars.ROBLOX_UNIVERSE_ID || '10778773655') }}
+      PLACE_ID: ${{ inputs.target != 'live' && (vars.ROBLOX_DEV_PLACE_ID || '111265803618777') || (vars.ROBLOX_PLACE_ID || '79301459457383') }}
+      ROBLOX_PUBLISH_KEY: ${{ inputs.target != 'live' && (secrets.ROBLOX_GROUP_KEY || secrets.ROBLOX_PUBLISH_KEY || secrets.OWNER_KEY) || (secrets.ROBLOX_PUBLISH_KEY || secrets.OWNER_KEY) }}
       TARGET: ${{ inputs.target }}
+      REPORT: ${{ inputs.report }}
     steps:
       - uses: actions/checkout@v5
 
@@ -44,7 +49,17 @@ jobs:
         run: |
           out=$(mktemp)
           code=0
-          bash tools/opencloud/run-luau.sh tools/opencloud/SaveTrail.luau latest >"$out" 2>&1 || code=$?
+          suffix=
+          [ "$TARGET" != studio ] || suffix=_dev
+          at=0
+          if [ -n "$REPORT" ]; then
+            case "$REPORT" in *[!0-9T:-]*) echo "::error::report must be a UTC minute such as 2026-12-27T11:04"; exit 1 ;; esac
+            at=$(date -u -d "$REPORT" +%s)
+          fi
+          script=$(mktemp)
+          sed -e "s/^local SUFFIX = \"\"/local SUFFIX = \"$suffix\"/" -e "s/^local REPORT = 0/local REPORT = $at/" \
+            tools/opencloud/SaveTrail.luau >"$script"
+          bash tools/opencloud/run-luau.sh "$script" latest >"$out" 2>&1 || code=$?
           cat "$out"
           {
             echo "### Save trail, $TARGET"

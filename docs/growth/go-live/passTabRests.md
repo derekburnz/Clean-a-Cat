@@ -1,0 +1,1 @@
+- `passTabRests` (issue 4804): the Shop leaves out its CatPass tab and card while no CatPass season runs. Needs nothing; nothing changes while a season runs. May go live with the live push that carries it, and must be on before season 1 ends (Jan 6, 7 PM ET).

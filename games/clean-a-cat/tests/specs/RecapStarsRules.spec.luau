@@ -118,6 +118,22 @@ return function()
 			expect(select(2, RecapStarsRules.fit(0, 82, 26))).to.equal(false)
 		end)
 
+		it("fades only the cut line, and not at the list's end", function()
+			for lines = 4, 8 do
+				local room = 82
+				local height = RecapStarsRules.fit(lines, room, 26)
+				local side = RecapStarsRules.fadeSide(room, height)
+				expect(side > 0 and side < height).to.equal(true)
+				-- the whole lines and their gaps stand above it
+				local step = height + RecapStarsRules.LINE_GAP
+				expect((room - side) % step).to.equal(0)
+			end
+			expect(RecapStarsRules.fadeShow(60, 14)).to.equal(1)
+			expect(RecapStarsRules.fadeShow(7, 14)).to.equal(0.5)
+			expect(RecapStarsRules.fadeShow(0, 14)).to.equal(0)
+			expect(RecapStarsRules.fadeShow(60, 0)).to.equal(0)
+		end)
+
 		it("pops the stars one after another, done in just over a second", function()
 			expect(RecapStarsRules.popScale(0)).to.equal(0)
 			expect(RecapStarsRules.popScale(RecapStarsRules.POP)).to.equal(1)
