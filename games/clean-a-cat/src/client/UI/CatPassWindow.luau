@@ -1059,7 +1059,9 @@ local function drawNow()
 
 	-- the head: the level, the points in it and the days left
 	local inner = width - 2 * s.pad - side
-	local headH = if inHead then footH else s.head
+	-- (issue 4952) the page button at the row's end is a full tap on a phone, taller than the row's words: with no
+	-- other button in the row (nothing on sale, nothing to claim) the row under it cut its foot off
+	local headH = if inHead then footH elseif wearState ~= nil then tapSize(s.head) else s.head
 	p.head.Size = UDim2.new(1, 0, 0, headH)
 	p.headList.Padding = UDim.new(0, s.gap)
 	p.paw.Visible = not short
