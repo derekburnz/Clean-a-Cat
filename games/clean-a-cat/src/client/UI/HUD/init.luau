@@ -1219,6 +1219,10 @@ function HUD.questWaits(): boolean
 	return QuestTracker.questWaits()
 end
 
+function HUD.questPaid(): boolean
+	return QuestTracker.questPaid()
+end
+
 function HUD.payQuest()
 	QuestTracker.payQuest()
 end
