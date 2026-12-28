@@ -22,10 +22,14 @@ local function still(total, visit)
 	end
 end
 
+-- The remotes folder, when this scene made it: gone again after the scene, as a later one that starts a controller waits
+-- for ever for its own remote in a folder that stands (issue 4890).
+local own = nil
 local function remote(name)
 	local folder = ReplicatedStorage:FindFirstChild(Remotes.FolderName)
 	if folder == nil then
-		folder = Instance.new("Folder")
+		own = own or Instance.new("Folder")
+		folder = own
 		folder.Name = Remotes.FolderName
 		folder.Parent = ReplicatedStorage
 	end
@@ -166,6 +170,9 @@ local function live()
 		player:Destroy()
 	end
 	Players.LocalPlayer:SetAttribute(Rules.OWNER_ATTRIBUTE, nil)
+	if own then
+		own.Parent = nil
+	end
 	if not ok then
 		error(why, 0)
 	end

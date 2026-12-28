@@ -62,15 +62,38 @@ local function board(mine: number?, total: number, hidden: boolean)
 	local ringWas = RS:GetAttribute(SpaLayout.RING_ATTRIBUTE)
 	RS:SetAttribute(SpaLayout.RING_ATTRIBUTE, true)
 	if totalRemote == nil then
-		-- the folder is there only while the controller starts: Start would wait for it for ever, unseen
+		-- the folder is there only while the controller starts: Start would wait for it for ever, unseen. One that another
+		-- scene left is set aside: it has no such remote, and is the one Start would look in (issue 4890).
+		local other = RS:FindFirstChild(Remotes.FolderName)
+		if other then
+			other.Parent = nil
+		end
 		local folder = Instance.new("Folder")
 		folder.Name = Remotes.FolderName
 		totalRemote = Instance.new("RemoteEvent")
 		totalRemote.Name = Rules.TOTAL_REMOTE
 		totalRemote.Parent = folder
 		folder.Parent = RS
-		UIShim.require(CLIENT .. "Controllers.SupporterBoardController").Start()
+		local up = false
+		task.spawn(function()
+			UIShim.require(CLIENT .. "Controllers.SupporterBoardController").Start()
+			up = true
+		end)
 		folder.Parent = nil
+		if other then
+			other.Parent = RS
+		end
+		if not up then -- it waits for something: parked here, the scene would fail nothing and leave its town
+			stand:Destroy()
+			if townWas == nil then
+				town:Destroy()
+			end
+			if plotsWere == nil then
+				plots:Destroy()
+			end
+			RS:SetAttribute(SpaLayout.RING_ATTRIBUTE, ringWas)
+			error("SupporterAmounts: the controller did not start")
+		end
 	end
 	me:SetAttribute(Rules.PLACE_ATTRIBUTE, if hidden then nil else mine)
 	me:SetAttribute(Rules.SUPPORTED_ATTRIBUTE, true)
