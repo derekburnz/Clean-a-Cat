@@ -554,6 +554,7 @@ def read_players(api, now, since, days, say, place=""):
         "card": lambda: quests_at("first_goal_shown"),
         "picked": lambda: washes("picked"),
         "paid": lambda: washes("paid"),
+        "coins": lambda: sum(at_step(name, "first_coins") for name in ONBOARDINGS),
         "three_minutes": lambda: at_step("playtime_v3", "played_3m"),
         "five_minutes": lambda: at_step("playtime_v3", "played_5m"),
         "two": lambda: quests_at("wash_first_cats"),
@@ -1009,7 +1010,10 @@ def read_players(api, now, since, days, say, place=""):
     check("Picked up a cat but never paid for a wash", between("picked", "paid", ONE_STEP))
     # The first quest is done with the first customer's wash (switch firstTwo) and counts once it is paid: by its Claim
     # (questTapClaim), or by itself when its card is in plain view (mainQuestPays), so there is no Claim to miss then.
-    check("One wash paid but first quest not counted", between("paid", "two", ONE_STEP))
+    # wash_v4 counts a paid wash of every first session; onboarding and the quests only those of a save new to them. So a
+    # drop from paid to first_coins is who is counted, and only one from first_coins to the quest is a quest not counted.
+    check("One wash paid but not in the onboarding funnel", between("paid", "coins", ONE_STEP))
+    check("One wash paid but first quest not counted", between("coins", "two", ONE_STEP))
     check("Played three minutes, first quest not counted", between("three_minutes", "two", ONE_STEP))
     check("Played five minutes, first quest not counted", between("five_minutes", "two", ONE_STEP))
     for name in WASHES:
@@ -1304,6 +1308,7 @@ def selftest():
                 "14": ("spa_opened", 577),
                 "15": ("first_goal_shown", 571),
                 "16": ("wash_first_cats", 541),
+                "24": ("first_coins", 547),
                 "26": ("helper_hired", 97),
             }
             # the new players washed on both sides of the update: a third of each step on wash_v4, the rest on wash_v3
