@@ -1708,6 +1708,22 @@ local function spongeRadius(): number
 	return Fair.reach(radius, LiveFlags.isOn(Fair.FLAG))
 end
 
+-- (faceFront, issue 4695) Where the player looks at the cat from while he is washed: the close-up's own shot, though the
+-- camera may still be gliding into it. The clean side look ran during the glide, from wherever the player had walked up:
+-- a lightly dirty cat has no mud on his back or left side, so he turned for that view and then sat some 45 degrees off
+-- the shot until he was scrubbed. Nil while the shot is still on its way up: no look yet. With no close-up held, or the
+-- switch off, the camera itself.
+function ScrubController.eye(camera: Camera): Vector3?
+	if
+		not LiveFlags.isOn(require(Shared:WaitForChild("FaceFrontRules")).FLAG)
+		or not WashView.holds(WASH_REASON)
+	then
+		return camera.CFrame.Position
+	end
+	local shot = WashView.shot()
+	return if shot then shot.Position else nil
+end
+
 -- (mudSight, issue 1828) The mud patches of `cat` (by index) that a press from the camera cannot reach: a ray from the
 -- camera to the patch hits the cat further from it than the sponge reaches (ScrubRules.canSee). Looked at again
 -- every ScrubRules.SIGHT_EVERY and after a turn, never while he turns. Nil with the switch off. A field, not a local:
@@ -1729,7 +1745,7 @@ function ScrubController.sight(v: Visit, cat: Cat): { [number]: boolean }?
 	end
 	sight.at = now
 	table.clear(sight.blocked)
-	local from = camera.CFrame.Position
+	local from = ScrubController.eye(camera) or camera.CFrame.Position
 	local radius = spongeRadius()
 	local Spot = require(Shared:WaitForChild("ScrubSpotRules"))
 	if LiveFlags.isOn(Spot.FLAG) then
@@ -1826,7 +1842,7 @@ end
 
 -- (turnSure) One clean side look (TurnSureRules.look): he turns to show mud on another side once no mud the player
 -- can see holds him or the mud in view is left alone, and drops the rest once no side shows mud to get at.
-function ScrubController.sureLook(v: Visit, cat: Cat, camera: Camera)
+function ScrubController.sureLook(v: Visit, cat: Cat, eye: Vector3)
 	local Sure = require(Shared:WaitForChild("TurnSureRules"))
 	local keep = ScrubController.sureOf(cat)
 	local now = os.clock()
@@ -1852,7 +1868,7 @@ function ScrubController.sureLook(v: Visit, cat: Cat, camera: Camera)
 	end
 	local what, yaw, view = Sure.look(
 		patches,
-		camera.CFrame.Position - pivot,
+		eye - pivot,
 		keep.counts,
 		now - math.max(keep.workAt, v.sight.turnAt),
 		-- mud left alone turns him only once a patch is off, and never while the player has stepped out
@@ -4728,8 +4744,12 @@ function ScrubController.cleanTurnTick(v: Visit?)
 		return
 	end
 	ScrubController.cleanLookAt = now
+	local eye = ScrubController.eye(camera)
+	if eye == nil then
+		return -- (faceFront) the close-up is not up yet
+	end
 	if ScrubController.sureOn() then
-		ScrubController.sureLook(v, cat, camera)
+		ScrubController.sureLook(v, cat, eye)
 		return
 	end
 	if not LiveFlags.isOn(ScrubRules.CLEAN_FLAG) then
@@ -4737,7 +4757,7 @@ function ScrubController.cleanTurnTick(v: Visit?)
 	end
 	local centre = cat.model:GetPivot().Position
 	local offsets, _, blocked = ScrubController.mudLeft(v, cat)
-	local toCamera = camera.CFrame.Position - centre
+	local toCamera = eye - centre
 	if not ScrubRules.sideClean(offsets, toCamera, blocked) then
 		return
 	end

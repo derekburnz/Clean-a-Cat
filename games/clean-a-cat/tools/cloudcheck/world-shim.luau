@@ -5,12 +5,12 @@
 	Instance.new, properties, parenting, Clone, Destroy, attributes and tags, CFrame and Vector3 maths, Model pivots,
 	Attachment world frames and Workspace:Raycast against part boxes. Events are inert, nothing simulates.
 
-	Called with (tree, hostLoad): tree is rojo-tree.mjs's node tree for default.project.json and
+	Called with (tree, hostLoad, pack): pack is nil or modelpack.mjs's models (see fromPack); tree is rojo-tree.mjs's node tree for default.project.json and
 	hostLoad(kind, key, env) returns a loaded chunk: kind "module" loads the source file `key` with `env` as its
 	environment, kind "asset" loads assets/clean-a-cat/rbx/<key>.model.json as a table.
 ]]
 
-local tree, hostLoad = ...
+local tree, hostLoad, pack = ...
 
 local Shim = {}
 
@@ -919,7 +919,10 @@ local SUPER = {
 	BindableFunction = "Instance",
 }
 
-local function isA(className, target)
+-- target -> className -> the answer, kept because a walk over a spa asks a million times. Whoever adds to SUPER empties it
+-- (ui-shim.luau, through internals.isAKnown).
+local isAKnown = {}
+local function isAWalk(className, target)
 	local current = className
 	while current do
 		if current == target then
@@ -931,6 +934,19 @@ local function isA(className, target)
 		current = SUPER[current] or "Instance"
 	end
 	return false
+end
+local function isA(className, target)
+	local known = isAKnown[target]
+	if known == nil then
+		known = {}
+		isAKnown[target] = known
+	end
+	local answer = known[className]
+	if answer == nil then
+		answer = isAWalk(className, target)
+		known[className] = answer
+	end
+	return answer
 end
 
 local DEFAULT_SIZE = {
@@ -1075,34 +1091,61 @@ local function descendants(self, out)
 	return out
 end
 
-local function boundingBox(self)
-	-- the parts' corners in the model pivot's orientation (as Roblox's GetBoundingBox does)
-	local s = state[self]
-	local pivot = methods.GetPivot(self)
-	local rot = pivot.Rotation
-	local inv = inverse(rot)
-	local minX, minY, minZ, maxX, maxY, maxZ = huge, huge, huge, -huge, -huge, -huge
-	for _, d in descendants(self) do
-		local ds = state[d]
-		if isA(ds.ClassName, "BasePart") then
-			local frame = ds.props.CFrame
-			local size = ds.props.Size
-			for _, sx in { -0.5, 0.5 } do
-				for _, sy in { -0.5, 0.5 } do
-					for _, sz in { -0.5, 0.5 } do
-						local p = mulPoint(inv, mulPoint(frame, v3(size.X * sx, size.Y * sy, size.Z * sz)))
-						minX, minY, minZ = math.min(minX, p.X), math.min(minY, p.Y), math.min(minZ, p.Z)
-						maxX, maxY, maxZ = math.max(maxX, p.X), math.max(maxY, p.Y), math.max(maxZ, p.Z)
-					end
-				end
-			end
+-- The first descendant `is` says yes to, in the order of GetDescendants, with no list made of the rest: the server's
+-- loops look for one named part in a whole spa many times a second (issue 4844).
+local function firstInside(self, is)
+	for _, child in state[self].children do
+		if is(state[child]) then
+			return child
+		end
+		local found = firstInside(child, is)
+		if found ~= nil then
+			return found
 		end
 	end
+	return nil
+end
+
+local function boundingBox(self)
+	-- the parts' corners in the model pivot's orientation (as Roblox's GetBoundingBox does). A box's corners reach
+	-- its centre plus and minus the size's half along each turned axis, so no corner is worked out by itself: a whole
+	-- spa is measured many times a second, and that was a third of a long play (issue 4844)
+	local pivot = methods.GetPivot(self)
+	local rot = pivot.Rotation
+	local ra, rb, rc, rd, re, rf, rg, rh, ri = rot[4], rot[5], rot[6], rot[7], rot[8], rot[9], rot[10], rot[11], rot[12]
+	local minX, minY, minZ, maxX, maxY, maxZ = huge, huge, huge, -huge, -huge, -huge
+	local abs, min, max = math.abs, math.min, math.max
+	local function measure(list)
+		for _, d in list do
+			local ds = state[d]
+			if isA(ds.ClassName, "BasePart") then
+				local f = ds.props.CFrame
+				local size = ds.props.Size
+				local hx, hy, hz = size.X / 2, size.Y / 2, size.Z / 2
+				local x, y, z = f[1], f[2], f[3]
+				local a, b, c, d1, e, f1, g, h, i = f[4], f[5], f[6], f[7], f[8], f[9], f[10], f[11], f[12]
+				-- the turn is undone with its transpose, as inverse() does
+				local px, py, pz = ra * x + rd * y + rg * z, rb * x + re * y + rh * z, rc * x + rf * y + ri * z
+				local ex = abs(ra * a + rd * d1 + rg * g) * hx
+					+ abs(ra * b + rd * e + rg * h) * hy
+					+ abs(ra * c + rd * f1 + rg * i) * hz
+				local ey = abs(rb * a + re * d1 + rh * g) * hx
+					+ abs(rb * b + re * e + rh * h) * hy
+					+ abs(rb * c + re * f1 + rh * i) * hz
+				local ez = abs(rc * a + rf * d1 + ri * g) * hx
+					+ abs(rc * b + rf * e + ri * h) * hy
+					+ abs(rc * c + rf * f1 + ri * i) * hz
+				minX, minY, minZ = min(minX, px - ex), min(minY, py - ey), min(minZ, pz - ez)
+				maxX, maxY, maxZ = max(maxX, px + ex), max(maxY, py + ey), max(maxZ, pz + ez)
+			end
+			measure(ds.children)
+		end
+	end
+	measure(state[self].children)
 	if minX == huge then
 		return pivot, v3(0, 0, 0)
 	end
 	local centre = mulPoint(rot, v3((minX + maxX) / 2, (minY + maxY) / 2, (minZ + maxZ) / 2))
-	local _ = s
 	return rot + centre, v3(maxX - minX, maxY - minY, maxZ - minZ)
 end
 
@@ -1212,12 +1255,9 @@ function methods.GetDescendants(self)
 end
 function methods.FindFirstChild(self, name, recursive)
 	if recursive then
-		for _, d in descendants(self) do
-			if state[d].Name == name then
-				return d
-			end
-		end
-		return nil
+		return firstInside(self, function(d)
+			return d.Name == name
+		end)
 	end
 	return findChild(self, name)
 end
@@ -1229,8 +1269,12 @@ function methods.WaitForChild(self, name)
 	return child
 end
 function methods.FindFirstChildWhichIsA(self, className, recursive)
-	local list = if recursive then descendants(self) else state[self].children
-	for _, d in list do
+	if recursive then
+		return firstInside(self, function(d)
+			return isA(d.ClassName, className)
+		end)
+	end
+	for _, d in state[self].children do
 		if isA(state[d].ClassName, className) then
 			return d
 		end
@@ -1993,14 +2037,110 @@ end
 
 Shim.assetsLoaded = 0
 
+-- A model from modelpack.mjs (the play check, issue 4844): the same instances fromData makes, from numbers instead of
+-- JSON. Parts that differ only in name, place and size share one entry of `looks`; fromData itself reads that entry once,
+-- and each part starts from a copy of what it made.
+local function fromPack(pack, at, name)
+	local looks, made, names, nodes = pack.looks, pack.made, pack.names, pack.nodes
+	local read = buffer.readf64
+	local byId, pointing = {}, {}
+	local root
+	local function frame()
+		local value = cf(
+			read(nodes, at),
+			read(nodes, at + 8),
+			read(nodes, at + 16),
+			read(nodes, at + 24),
+			read(nodes, at + 32),
+			read(nodes, at + 40),
+			read(nodes, at + 48),
+			read(nodes, at + 56),
+			read(nodes, at + 64),
+			read(nodes, at + 72),
+			read(nodes, at + 80),
+			read(nodes, at + 88)
+		)
+		at += 96
+		return value
+	end
+	local function node(parent)
+		local index = read(nodes, at)
+		local look = made[index]
+		if look == nil then
+			local s = state[fromData(looks[index])]
+			look = { className = s.ClassName, props = s.props, attrs = s.attrs }
+			for key, value in s.attrs do
+				local prop = string.match(key, "^Rojo_Target_(.+)$")
+				if prop then
+					look.targets = look.targets or {}
+					look.targets[prop] = value
+				end
+			end
+			made[index] = look
+		end
+		local self = setmetatable({}, InstanceMT)
+		local children = {}
+		local props = table.clone(look.props)
+		local s = {
+			ClassName = look.className,
+			Name = names[read(nodes, at + 8)],
+			Parent = parent,
+			children = children,
+			props = props,
+			attrs = table.clone(look.attrs),
+			tags = {},
+			destroyed = false,
+		}
+		state[self] = s
+		local count, has = read(nodes, at + 16), read(nodes, at + 24)
+		at += 32
+		if has % 2 >= 1 then
+			props.CFrame = frame()
+		end
+		if has % 4 >= 2 then
+			s.worldPivot = frame()
+		end
+		if has >= 4 then
+			props.Size = v3(read(nodes, at), read(nodes, at + 8), read(nodes, at + 16))
+			at += 24
+		end
+		if root == nil then
+			root = self
+		elseif look.attrs.Rojo_Id then
+			byId[look.attrs.Rojo_Id] = self
+		end
+		if look.targets then
+			pointing[self] = look.targets
+		end
+		for i = 1, count do
+			children[i] = node(self)
+		end
+		return self
+	end
+	node(nil)
+	treeVersion += 1
+	state[root].Name = name
+	for inst, targets in pointing do
+		for prop, id in targets do
+			if byId[id] then
+				state[inst].props[prop] = byId[id]
+			end
+		end
+	end
+	return root
+end
+
 local function build(node, parent)
 	local inst
 	if parent ~= nil and node.json and string.sub(node.name, -6) == ".model" then
 		local name = string.sub(node.name, 1, -7)
-		local data = hostLoad("asset", node.path)()
-		inst = fromData(data, name)
+		if node.packed then
+			inst = fromPack(pack, node.packed, name)
+		else
+			inst = fromData(hostLoad("asset", node.path)(), name)
+			resolveRefs(inst)
+		end
 		state[inst].assetName = name
-		resolveRefs(inst)
 		Shim.assetsLoaded += 1
 	else
 		if parent == nil then
@@ -2142,6 +2282,7 @@ Shim.internals = {
 	findChild = findChild,
 	isA = isA,
 	SUPER = SUPER,
+	isAKnown = isAKnown,
 	EVENTS = EVENTS,
 	DEFAULTS = DEFAULTS,
 	env = baseEnv,
