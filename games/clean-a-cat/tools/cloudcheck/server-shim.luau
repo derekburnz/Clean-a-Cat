@@ -413,8 +413,13 @@ end
 function methods.LogEconomyEvent(_, _player, _flow, _currency, amount, _balance, _kind, sku)
 	note(`economy:{sku}`, amount)
 end
-function methods.PromptProductPurchase() end
-function methods.PromptGamePassPurchase() end
+Server.prompts = {} -- every purchase prompt a service asked Roblox for: { player, what ("product" or "pass"), id }
+classMethods.PromptProductPurchase.fn = function(_, player, id)
+	table.insert(Server.prompts, { player = player, what = "product", id = id })
+end
+classMethods.PromptGamePassPurchase.fn = function(_, player, id)
+	table.insert(Server.prompts, { player = player, what = "pass", id = id })
+end
 function methods.GetProductInfoAsync()
 	return { PriceInRobux = 99, IsForSale = true }
 end

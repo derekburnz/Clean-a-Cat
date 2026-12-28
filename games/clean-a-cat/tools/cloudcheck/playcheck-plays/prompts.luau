@@ -1,10 +1,11 @@
 --!nocheck
 -- prompts (issue 4711, switch shopFunnelV2): which of Roblox's purchase prompts the Shop's funnel counts. Only one asked
 -- for from the Shop, or a window it opened, in the visit that is open; the x2 coins button after it closed is not one.
+-- And (issue 4752) that each thing the Shop sells opens its own prompt, once a click.
 local Play = {
 	issue = 4711,
 	about = "which purchase prompts the Shop's funnel counts",
-	seconds = 2,
+	seconds = 25,
 	selftest = {
 		{ off = { "shopFunnelV2" }, want = { "the Shop's funnel counts wrong" } },
 	},
@@ -102,7 +103,42 @@ function Play.run()
 		"ThankYou prompt shop, ThankYou granted shop"
 	)
 	bot:leave()
+
+	-- (issue 4752) what the Shop's page asks for with one click on a price (joincheck.luau, "shop:prices") opens Roblox's
+	-- prompt for that very thing, once. The Starter Pack's own prompt is in the play "starter".
+	local AllPassesRules, CatPassRules = shared("AllPassesRules"), shared("CatPassRules")
+	local LooksPackRules, ThankYouRules = shared("LooksPackRules"), shared("ThankYouRules")
+	local buyer = join("Bea", 802)
+	task.wait(2)
+	local function opens(what, id, remote, ...)
+		table.clear(Server.prompts)
+		buyer:up(remote, ...)
+		task.wait(1.5)
+		count("clicks")
+		local got = {}
+		for _, one in Server.prompts do
+			table.insert(got, `{one.what} {one.id}{if one.player == buyer.player then "" else " for somebody else"}`)
+		end
+		if id == nil or id == 0 or table.concat(got, ", ") ~= `{what} {id}` then
+			fail("a click opened the wrong prompt", `{remote} {(...) or ""}`, `"{table.concat(got, ", ")}", not "{what} {id}"`)
+		end
+	end
+	for _, key in { "DoubleCoins", "SecondPetSlot", "GoldenSponge", "Lou" } do
+		opens("pass", Passes.id(key), "RequestPass", key)
+	end
+	opens("pass", AllPassesRules.id(), "RequestPass", AllPassesRules.KEY)
+	for _, key in LooksPackRules.KEYS do
+		opens("product", Products.id(key), LooksPackRules.REMOTE, key)
+		task.wait(1) -- one prompt after another, 2.5 seconds apart: the next pack opens its own (LooksPackRules.PROMPT_SECONDS)
+	end
+	opens("product", Products.id(ThankYouRules.PRODUCT), "RequestThankYou")
+	local season = CatPassRules.seasonAt(CatPassRules.now())
+	if season then
+		opens("product", Products.id(season.product), CatPassRules.BUY_REMOTE)
+	end
+	buyer:leave()
 	atLeast("looks", 5)
+	atLeast("clicks", 10)
 end
 
 return Play

@@ -186,6 +186,14 @@ return function()
 			expect((ShopPageRules.anchor({}, 5))).to.equal(1)
 		end)
 
+		it("starts a controller on the first section in view", function()
+			local tops, heights = { 8, 220, 900 }, { 200, 660, 200 }
+			expect(ShopPageRules.startAt(tops, heights, 0, 320)).to.equal(1)
+			expect(ShopPageRules.startAt(tops, heights, 230, 550)).to.equal(2)
+			expect(ShopPageRules.startAt(tops, heights, 780, 1100)).to.equal(3)
+			expect(ShopPageRules.startAt(tops, heights, 5000, 5320)).to.equal(3) -- none in view: the last one over it
+		end)
+
 		it("keeps the tabs as they are while it is off", function()
 			local off = table.clone(ON) :: any
 			off.shopPage = nil
