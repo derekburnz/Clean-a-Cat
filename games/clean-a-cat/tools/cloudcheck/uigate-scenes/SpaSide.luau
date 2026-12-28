@@ -81,6 +81,16 @@ local function rowsOf(built, running, ready, builders, at: number)
 	return rows, upgrades
 end
 
+-- These scenes tick the three pieces Spa Level 2 asks for with spaEarly off (issue 4765; SpaEarly.luau has it on), so
+-- it is held off here and put back.
+local function threePieces(hold)
+	local storage = game:GetService("ReplicatedStorage")
+	storage:SetAttribute(
+		"LiveFlag_spaEarly",
+		not hold and storage:GetAttribute("UIGatePin_spaEarly") == true
+	)
+end
+
 -- the Build window on its Buildings tab as the game's controller fills it: the rows, then the builds
 local function open(on: boolean, built, running, ready: { string }, builders: number)
 	for _, name in FLAGS do
@@ -88,6 +98,7 @@ local function open(on: boolean, built, running, ready: { string }, builders: nu
 	end
 	h.flag("buildOne", true)
 	h.flag("spaSide", on)
+	threePieces(true)
 	h.hud(true)
 	local HelperTabRules = h.UIShim.require("ReplicatedStorage.Shared.HelperTabRules")
 	local now = os.time()
@@ -435,6 +446,7 @@ return {
 	},
 	close = function()
 		timed(false)
+		threePieces(false)
 		h.UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.BuildWindow").choose("Build")
 	end,
 }

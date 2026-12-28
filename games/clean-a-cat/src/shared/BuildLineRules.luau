@@ -131,6 +131,20 @@ function BuildLineRules.lineOf(id: string): (Line?, number?)
 	return lineOf[id], stepOf[id]
 end
 
+-- The step to build now on the way to build `id`: the first of its line's steps up to it that is not in `built`, or
+-- `id` itself when only it is left, when it stands, or when it is on no line.
+function BuildLineRules.nextStep(id: string, built: { [string]: boolean }): string
+	local line, step = lineOf[id], stepOf[id]
+	if line and step and not built[id] then
+		for index = 1, step - 1 do
+			if not built[line.ids[index]] then
+				return line.ids[index]
+			end
+		end
+	end
+	return id
+end
+
 function BuildLineRules.parked(id: string): boolean
 	return BuildLineRules.PARKED[id] == true
 end
