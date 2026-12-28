@@ -12,6 +12,7 @@
 --                        nil, "waiting" or "done" hides them
 --   HUD.setPlan(later)   which later steps ("bath", "claws"; #267) this cat's wash takes: only those join the bar;
 --                        SudsRules.NO_BOWS in it leaves the bows out (the opening's kitten, #285)
+--   HUD.letGo()          the last step is not held for a moment once its stage ends (a watched player's wash, #4754)
 --   HUD.setTip(tip)      the tutorial's tip line in the step bar's place (HUD/TipLine, switch tutorialTip), or nil;
 --                        HUD.tipShown() is it while it shows, HUD.onTipChanged(fn) when it shows, hides or resizes
 --   HUD.setMeter(f, step) the bar that fills while the player works an area step (HUD/WashMeter; ScrubController's
@@ -1365,6 +1366,12 @@ function HUD.toolIcon(): string?
 		end
 	end
 	return nil
+end
+
+-- (ownerSpectateWash, issue 4754) A watched player's wash has left the screen: its last step is not held through
+-- GAP_HOLD, so its list never stands over the spa. Call it before the setStage that follows.
+function HUD.letGo()
+	heldStep = nil
 end
 
 function HUD.setStage(value: string?)

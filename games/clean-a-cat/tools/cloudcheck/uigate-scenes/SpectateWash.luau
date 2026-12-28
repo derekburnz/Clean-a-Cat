@@ -12,7 +12,8 @@
 --   * as the owner: when the wash is not up at the first one, half way through it or at its start, when within half a
 --     second the camera, the step, the bar or the hand is not where the washer had it, or when any way out (the wash
 --     ends, nothing comes, Prev, Next, Exit, the player leaves, the switch goes off) leaves the camera, the step list
---     or a piece of the wash behind
+--     (it stood over the spa for 1.3 s in the first Studio look) or a piece of the wash behind, or when the dryer or
+--     the perfume is not on the side of the cat the washer holds it on
 -- SpectateDirtLive (issue 4755, switch ownerSpectateDirt) does the same for what is on the cat, through a whole wash:
 -- mud at dirt level 3, foam, rinse, claws, brush, perfume and the bow. The owner's cat must look as the washer's did
 -- within half a second (every mud patch, tangle and claw, the fur's colour, the foam and where it sits, the bow, the
@@ -27,6 +28,7 @@ local RunService = game:GetService("RunService")
 local UIS = game:GetService("UserInputService")
 local UIShim = h.UIShim
 local CLIENT = "StarterPlayer.StarterPlayerScripts.Client."
+local HUD = UIShim.require(CLIENT .. "UI.HUD")
 local ScrubController = UIShim.require(CLIENT .. "Controllers.ScrubController")
 local SpectateController = UIShim.require(CLIENT .. "Controllers.SpectateController")
 local SpectateBar = UIShim.require(CLIENT .. "UI.SpectateBar")
@@ -36,6 +38,7 @@ local WashView = UIShim.require(CLIENT .. "Spa.WashView")
 local WashWatch = UIShim.require(CLIENT .. "Spa.WashWatch")
 local WatchHand = UIShim.require(CLIENT .. "UI.HUD.WatchHand")
 local Rules = UIShim.require("ReplicatedStorage.Shared.WashWatchRules")
+local DryStepRules = UIShim.require("ReplicatedStorage.Shared.DryStepRules")
 local OwnerModeRules = UIShim.require("ReplicatedStorage.Shared.OwnerModeRules")
 local SpaLayout = UIShim.require("ReplicatedStorage.Shared.SpaLayout")
 local Remotes = UIShim.require("ReplicatedStorage.Shared.Remotes")
@@ -60,6 +63,7 @@ local FLAGS = {
 	"toolOnCat",
 	"toolRest",
 	"perfumeBeat",
+	"toolSides",
 	"ownerSpectate",
 	"ownerSpectateWash",
 }
@@ -158,6 +162,26 @@ local function person(name, id, slot)
 	return player
 end
 
+-- The wash's own random numbers (the foam's sizes and turns, which the rinse has to reach), so whatever an earlier
+-- scene left running takes none of them, and each wash gets the same ones.
+local dice = Random.new(1)
+local function ownDice()
+	local env = getfenv(ScrubController.watched)
+	local real = math
+	rawset(
+		env,
+		"math",
+		setmetatable({
+			random = function()
+				return dice:NextNumber()
+			end,
+		}, { __index = real })
+	)
+	return function()
+		rawset(env, "math", nil)
+	end
+end
+
 -- Runs `body` with all of the above in place, and puts everything back whatever happens. `keep` leaves what is on the
 -- screen for the picture; close() puts it back then.
 local putBack = nil
@@ -177,8 +201,10 @@ local function staged(body, keep, more)
 	local prototypeWas = ReplicatedStorage:GetAttribute(PROTOTYPE)
 	local slotWas = me:GetAttribute(SpaLayout.SLOT_ATTRIBUTE)
 	local placedWas = ReplicatedStorage:GetAttribute(SpaLayout.PLACED_ATTRIBUTE)
+	local realDice = ownDice()
 	putBack = function()
 		putBack = nil
+		realDice()
 		if again then
 			again:Disconnect()
 			again = nil
@@ -323,6 +349,19 @@ local function pointer(kind)
 	return self
 end
 
+-- Runs the clock to a whole second, `room` seconds or more before the next power of two. The wash waits 0.1 s four times
+-- for a 0.4 s pause and the like, so which look a step ends on hangs on how the clock's last digits round: from a
+-- whole second they round the same way every time.
+local function wholeSecond(room)
+	local now = os.clock()
+	local at = math.ceil(now)
+	local power = 2 ^ math.ceil(math.log(math.max(at, 1), 2))
+	if power - at < room then
+		at = power
+	end
+	UIShim.advance(at - now, 0.25)
+end
+
 local catId = 0
 local started = false
 -- Washes a cat up to the perfume's third circle, then puts the wash away. Returns what the screen showed at each look:
@@ -330,7 +369,7 @@ local started = false
 -- `whole` washes one with every need and `dirt` on to the bow: { dirt, looked(cat, entry) after each look }.
 local function washed(kind, whole)
 	local seen = {}
-	math.randomseed(4754) -- the same spots to wash every time
+	dice = Random.new(4754) -- the same foam to rinse off every time
 	if not started then
 		started = true
 		task.spawn(ScrubController.Start)
@@ -497,6 +536,8 @@ local function clean(when, home)
 		fail(`{when}: the camera was not given back`)
 	elseif (camera.CFrame.Position - home.Position).Magnitude > 0.01 then
 		fail(`{when}: the camera is not where it was before the wash`)
+	elseif HUD.washing() then
+		fail(`{when}: the wash's step list still stands over the spa`)
 	end
 end
 
@@ -511,6 +552,42 @@ local function middle(sent)
 	return fail("no wash with a press in it was sent")
 end
 
+-- The dryer on the owner's screen, for a wash that comes up in the middle of the dry: left or right of the cat as the
+-- washer holds it, wherever they press.
+local function dryerSides(wash, home)
+	local dry = Rules.read(wash) -- a clean cat's wash has no dry, so any press of this one is made the dryer's
+	dry.stage, dry.bar, dry.tool = "perfume", "dry", DryStepRules.TOOL
+	local seen = CFrame.lookAt(dry.eye, dry.eye + dry.view)
+	dry.aim = Rules.aim(seen:VectorToObjectSpace(dry.at + Vector3.new(0, 1, 0) - dry.eye)) -- on his middle
+	for _, left in { true, false } do
+		dry.left = left
+		arrive(21, Rules.pack(dry))
+		advance(20)
+		local tool = nil
+		for _, child in workspace:GetChildren() do
+			if child:IsA("Model") and string.find(child.Name, "_Tool_Dryer") then
+				tool = child
+			end
+		end
+		local cat = nil
+		for _, child in workspace[WashWatch.FOLDER]:GetChildren() do
+			if string.find(child.Name, "_Cat_") then
+				cat = child
+			end
+		end
+		if tool == nil or cat == nil then
+			fail("the dryer is not up")
+		end
+		local camera = workspace.CurrentCamera
+		local off = (tool:GetPivot().Position - cat:GetPivot().Position):Dot(camera.CFrame.RightVector)
+		if (off < 0) ~= left then
+			fail(`the dryer is {off} studs to the right of the cat, and the washer has it on the {if left then "left" else "right"}`)
+		end
+	end
+	advance(math.ceil((Rules.LOST + 0.2) / FRAME))
+	clean("after the dryer", home)
+end
+
 local function live()
 	local kind = KINDS[workspace.CurrentCamera.ViewportSize.X]
 	if kind == nil then
@@ -520,6 +597,7 @@ local function live()
 		workspace.CurrentCamera.CameraType = Enum.CameraType.Custom
 		washed(kind) -- the first wash of a visit takes a little longer than every one after it
 		-- nobody watches: nothing is sent, and this is how the wash goes
+		wholeSecond(200)
 		local alone = washed(kind)
 		if #sent > 0 or WashShare.sending() then
 			fail(`{#sent} washes were sent while nobody watched`)
@@ -529,12 +607,16 @@ local function live()
 		if #sent > 0 then
 			fail("something was sent with no cat in the tub")
 		end
+		wholeSecond(0)
 		local seen = washed(kind)
-		if #alone ~= #seen then
-			fail(`the watched wash took {#seen} looks, unwatched {#alone}`)
-		end
+		-- up to the perfume: its circles stand elsewhere each time it is played (PerfumeBeat)
 		for index, now in seen do
 			local was = alone[index]
+			if was == nil then
+				fail(`the watched wash took {#seen} looks, unwatched {#alone}`)
+			elseif was.stage == "perfume" and now.stage == "perfume" then
+				break
+			end
 			if was.stage ~= now.stage or was.fill ~= now.fill or (was.eye.Position - now.eye.Position).Magnitude > 0.01 then
 				fail(`look {index} of the wash is different for being watched ({was.stage}, {now.stage})`)
 			end
@@ -561,6 +643,7 @@ local function live()
 		end
 
 		-- now this device is the owner's; Ann is on the plot the wash was on
+		h.hud(true)
 		me:SetAttribute(SpaLayout.SLOT_ATTRIBUTE, 5)
 		local ann = person("Ann", 21, 2)
 		person("Bo", 22, 3)
@@ -650,6 +733,8 @@ local function live()
 			advance(3)
 			if not WashWatch.showing() then
 				fail("a wash that is half way through did not come up")
+			elseif not HUD.washing() then
+				fail("the step list is not up")
 			end
 			local at, down = handAt()
 			if at == nil or not down then
@@ -679,6 +764,7 @@ local function live()
 		arrive(21, wash)
 		clean("at a wash with the switch off", home)
 		switch("ownerSpectateWash", true)
+		dryerSides(wash, home)
 		up(21)
 		UIShim.fire(Players.PlayerRemoving, ann)
 		ann.Parent = nil
@@ -960,7 +1046,7 @@ local function dirt()
 			end
 			local bytes = weigh(packet.wash)
 			total += bytes
-			foams += if packet.wash and packet.wash[21] then buffer.len(packet.wash[21]) else 0
+			foams += if packet.wash and packet.wash[22] then buffer.len(packet.wash[22]) else 0
 			table.insert(window, { at = packet.at, bytes = bytes })
 			while window[1].at < packet.at - 1 do
 				table.remove(window, 1)
@@ -1094,6 +1180,7 @@ local function picture(stage)
 				down = true,
 				beat = if spray then seat.Position + ahead + Vector3.new(0, 1.6, 0) else nil,
 				beatIn = 0.4,
+				left = false,
 			})
 			arrive(21, wash)
 			again = RunService.Heartbeat:Connect(function()

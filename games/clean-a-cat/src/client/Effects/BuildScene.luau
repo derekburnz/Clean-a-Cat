@@ -72,6 +72,7 @@
 --   BuildScene.levelPieces(names, tier) -> (new, old)  pure: which show piece names arrive at `tier` and which leave
 --   BuildScene.diff(have, want) -> (add, drop)         pure: ghosts to make and to take away
 --   BuildScene.start(onStart)                          binds once; onStart closes open windows (EffectsController)
+--   BuildScene.busy() -> boolean                       a finish scene plays or waits for its turn
 --   BuildScene.owns(id) -> boolean                     a scene took this build's finish just now: BuildMoment stands down
 --   BuildScene.boxAround(points) -> (Vector3?, Vector3?) pure: centre and size of the box round world points
 --   BuildScene.spotOf(id, near?) -> (Vector3?, Vector3?)  where build `id` will stand in the player's plot (the same
@@ -1304,6 +1305,10 @@ local function giveCamera(restore: Restore)
 	end
 	cam.CameraType = restore.typeWas
 end
+
+-- (questFinale) Effects/QuestFinale takes the camera and gives it back the same way
+BuildScene.grabCamera = grabCamera
+BuildScene.giveCamera = giveCamera
 
 -- The server's own model of build `id` in `plot`, hidden by LocalTransparencyModifier while the scene plays; a
 -- watcher catches it when the server draws it after the scene began. Returns the hidden parts and a stop function.
@@ -3062,6 +3067,11 @@ local function onFinished(rawId: unknown)
 		return
 	end
 	run(ghost)
+end
+
+-- A finish scene plays, or a build just bought waits for its own. (questFinale, issue 4761) The final scene waits for it.
+function BuildScene.busy(): boolean
+	return playing or pumping or #waiting > 0
 end
 
 function BuildScene.owns(id: string): boolean

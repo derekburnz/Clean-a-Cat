@@ -75,6 +75,7 @@ function Play.run()
 			down = true,
 			beat = nil,
 			beatIn = 0,
+			left = false,
 		})
 		for index, value in change or {} do
 			packed[index] = value
@@ -130,12 +131,13 @@ function Play.run()
 			wash(ann, { [8] = Vector3.new(0 / 0, 0, 0) }),
 			wash(ann, { [10] = "<b>won</b>" }),
 			wash(ann, { [19] = 1e9 }),
-			wash(ann, { [20] = buffer.create(3) }),
-			wash(ann, { [21] = "foam" }),
-			wash(ann, { [21] = buffer.create(20000) }),
-			wash(ann, { [22] = "<b>bow</b>" }),
-			wash(ann, { [23] = far }),
-			wash(ann, { [24] = "more" }),
+			wash(ann, { [20] = "more" }),
+			wash(ann, { [21] = buffer.create(3) }),
+			wash(ann, { [22] = "foam" }),
+			wash(ann, { [22] = buffer.create(20000) }),
+			wash(ann, { [23] = "<b>bow</b>" }),
+			wash(ann, { [24] = far }),
+			wash(ann, { [25] = "more" }),
 		}
 	do
 		ann:up(Wash.REPORT_REMOTE, raw)
@@ -175,6 +177,34 @@ function Play.run()
 	bo:up(Wash.REPORT_REMOTE, wash(bo))
 	none("after Exit")
 
+	-- two others wash at once: Next and Prev go from one to the other, round the end of the list and back, and only
+	-- the one on the screen is ever told and passed on
+	local cy = hear(join("Cy", 813))
+	local three = { [811] = ann, [812] = bo, [813] = cy }
+	local last = nil
+	for _, id in { 811, 812, 813, 811, 813, 812, 811 } do
+		local now = three[id]
+		owner:up(Rules.SPECTATE_REMOTE, id)
+		local words = { `{now.name} true` }
+		if last then
+			table.insert(words, `{last.name} false`)
+		end
+		table.sort(words)
+		wants(`on to {now.name}`, table.concat(words, ", "))
+		for _, other in three do
+			if other ~= now then
+				other:up(Wash.REPORT_REMOTE, wash(other))
+			end
+		end
+		none(`the two others wash while {now.name} is watched`)
+		now:up(Wash.REPORT_REMOTE, wash(now, { [10] = "claws" }))
+		passed(`{now.name}'s wash`, now, "claws")
+		last = now
+	end
+	owner:up(Rules.SPECTATE_REMOTE, nil)
+	wants("on Exit from three", "Ann false")
+	cy:leave()
+
 	-- the watched player leaves, then the owner does while watching
 	owner:up(Rules.SPECTATE_REMOTE, 812)
 	wants("watching again", "Bo true")
@@ -189,9 +219,9 @@ function Play.run()
 	ann:up(Wash.REPORT_REMOTE, wash(ann))
 	none("the owner left")
 	ann:leave()
-	atLeast("washes", 4)
-	atLeast("refusals", 19)
-	atLeast("words", 11)
+	atLeast("washes", 11)
+	atLeast("refusals", 27)
+	atLeast("words", 19)
 end
 
 return Play

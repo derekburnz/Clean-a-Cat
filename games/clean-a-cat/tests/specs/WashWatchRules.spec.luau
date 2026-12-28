@@ -28,6 +28,7 @@ local function wash(): WashWatchRules.Wash
 		down = true,
 		beat = TUB + Vector3.new(0, 3, 0),
 		beatIn = 0.35,
+		left = true,
 	}
 end
 

@@ -67,6 +67,7 @@ export type Wash = {
 	down: boolean, -- and whether it is pressed
 	beat: Vector3?, -- the perfume's next circle on him (Spa/PerfumeBeat), nil while none waits
 	beatIn: number, -- and the seconds to its moment, below 0 after it
+	left: boolean, -- the dryer or the perfume is held on the screen's left of the cat, not its right (ToolSideRules)
 	-- (ownerSpectateDirt) nil, all of them, with that switch off
 	looks: WashLookRules.Look?, -- the mud, tangles, claws, wet coat and water as they are now
 	foam: WashLookRules.Foam?, -- the foam that came, grew or went since the last wash; nil when none did
@@ -74,8 +75,8 @@ export type Wash = {
 	bowAt: Vector3?, -- where the hand holds it; nil while it is on his head
 }
 
-local FIELDS = 23
-local FOAM = 21 -- the foam's place in the list
+local FIELDS = 24
+local FOAM = 22 -- the foam's place in the list
 
 function WashWatchRules.pack(wash: Wash): { any }
 	return {
@@ -98,6 +99,7 @@ function WashWatchRules.pack(wash: Wash): { any }
 		wash.beat or false,
 		math.floor(wash.beatIn * 1000 + 0.5) / 1000,
 		wash.scale,
+		wash.left,
 		if wash.looks then WashLookRules.packLook(wash.looks) else false,
 		if wash.foam then WashLookRules.packFoam(wash.foam) else false,
 		wash.bow or "",
@@ -166,6 +168,7 @@ function WashWatchRules.read(raw: unknown, tub: Vector3?): Wash?
 	local beat = if list[17] == false then nil else point(list[17], tub)
 	local beatIn = Guard.number(list[18], -10, 10)
 	local scale = Guard.number(list[19], 0.2, 5)
+	local left = Guard.bool(list[20])
 	if
 		id == nil
 		or cat == nil
@@ -183,6 +186,7 @@ function WashWatchRules.read(raw: unknown, tub: Vector3?): Wash?
 		or down == nil
 		or beatIn == nil
 		or scale == nil
+		or left == nil
 		or (beat == nil and list[17] ~= false)
 	then
 		return nil
@@ -216,20 +220,20 @@ function WashWatchRules.read(raw: unknown, tub: Vector3?): Wash?
 			return nil
 		end
 	end
-	local looks = WashLookRules.readLook(list[20])
+	local looks = WashLookRules.readLook(list[21])
 	local foam = WashLookRules.readFoam(list[FOAM])
 	local bow: string? = nil
-	if list[22] ~= "" then
-		bow = Guard.id(list[22])
+	if list[23] ~= "" then
+		bow = Guard.id(list[23])
 		if bow == nil or string.match(bow, "^Bow%w+$") == nil then
 			return nil
 		end
 	end
-	local bowAt = if list[23] == false then nil else point(list[23], tub)
+	local bowAt = if list[24] == false then nil else point(list[24], tub)
 	if
-		(looks == nil and list[20] ~= false)
+		(looks == nil and list[21] ~= false)
 		or (foam == nil and list[FOAM] ~= false)
-		or (bowAt == nil and list[23] ~= false)
+		or (bowAt == nil and list[24] ~= false)
 	then
 		return nil
 	end
@@ -253,6 +257,7 @@ function WashWatchRules.read(raw: unknown, tub: Vector3?): Wash?
 		beat = beat,
 		beatIn = beatIn,
 		scale = scale,
+		left = left,
 		looks = looks,
 		foam = foam,
 		bow = bow,
