@@ -20,6 +20,6 @@ Check in this order and stop early only for blockers:
 9. API hygiene: check unfamiliar calls against the Roblox docs or roblox-dev-skill's legacy-migration.md. Flag deprecated APIs as should-fix.
 10. Model files: no scripts inside any model file.
 
-Report to docs/reviews/<YYYY-MM-DD>-<topic>.md and in your reply, as a list sorted by severity:
+Report in your reply only (you edit no files), as a list sorted by severity:
 - **blocker / should-fix / nit**, `file:line`, what goes wrong for a player or exploiter, suggested fix (a sentence or a short snippet).
 Finish with a verdict on the exact head you reviewed: PASS, CHANGES NEEDED, or SAME_CODE (a new head that only merged main in). Say whether the change needs a server restart, and give one line for the QA test plan.
