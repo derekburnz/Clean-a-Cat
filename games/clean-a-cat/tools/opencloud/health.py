@@ -1556,7 +1556,7 @@ def selftest():
     rules = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../src/shared/EventTallyRules.luau")
     with open(rules, encoding="utf-8") as file:
         source = file.read()
-    listed = re.search(r"EventTallyRules\.EVENTS = table\.freeze\(\{(.*?)\n\}\)", source, re.S).group(1)
+    listed = re.search(r"local events: [^=]*= \{(.*?)\n\}", source, re.S).group(1)
     assert sorted(re.findall(r"^\t(\w+) = \{", listed, re.M)) == sorted(TALLIED), listed
     assert f'EventTallyRules.STORE = "{Tally.STORE}"' in source
 

@@ -25,7 +25,7 @@ type Kept = {
 	only: string?, -- only events whose first field is this word
 }
 -- The events counted: those that issues 4610, 4693, 4763 and 4827 wait for. health.py has the same names.
-EventTallyRules.EVENTS = table.freeze({
+local events: { [string]: Kept } = {
 	session_end = { device = true },
 	leave_where = {},
 	quit_point = {},
@@ -33,7 +33,8 @@ EventTallyRules.EVENTS = table.freeze({
 	shop_tab = {},
 	shop_tap = {},
 	step_time = { only = "joined" }, -- new players
-}) :: { [string]: Kept }
+}
+EventTallyRules.EVENTS = table.freeze(events)
 
 export type Counts = { [string]: number }
 
