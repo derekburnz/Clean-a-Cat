@@ -79,7 +79,7 @@ Issue 4624: a switch that has long been on for everybody leaves the code, so the
 2. For each: search the whole repo for the name. Keep the "on" path, then take out the check, the "off" path and what only that path used, the switch file or its two lines in `LiveFlags.luau`, its go-live line, the "off" spec cases, and its name in the gate scenes and in other switches' notes. A scene that turned it off to show the old look goes or shows the new one.
 3. Read each removed helper's callers: an argument or a constant left behind fails late. Run every spec that names a file you changed, not only the ones named after it.
 4. `prepush.sh --screens`, PR, Review-QA, then a Studio look at the merge, since the gate does not see motion or sound.
-5. Leave the stored values in live and dev alone. Servers on the older version still read them.
+5. Leave the stored values in live and dev alone, for good. Servers read only the names in the code, so a leftover does nothing, while a revert or an older version finds its switch still on. So never give a new switch a retired one's name: it would start on.
 
 ## Adding a job here
 A job is routine when it recurs on a schedule or from a bot, its steps are the same each time and it needs no call from Derek. Add it as a section in a small PR and say so in the end report so the coordinator updates project memory. Anything Derek reports himself is never routine: it starts as an issue.
