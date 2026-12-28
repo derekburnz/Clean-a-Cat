@@ -10,7 +10,7 @@ Roblox runs one server per game instance and a client on every player's device. 
 ## The checklist (apply to every remote handler)
 1. **Type check every argument** with a guard before using it. Luau types are compile-time only; a client can send a table where you expect a string.
 2. **Range check** numbers (quantities 1 to 99, no NaN, no negative, no `math.huge`). Use `Guard.int(n, min, max)` (it returns nil for anything else).
-3. **Id check** against `Catalog`: an unknown item id means drop the request, with no error reply.
+3. **Id check** against the shared module that lists the item (`BuildRules`, `CrateRules`, `Products`): an unknown item id means drop the request, with no error reply.
 4. **Ownership check**: the item, slot or order must belong to that player on the server's own record.
 5. **State check**: can this action happen now (the order is pending, the pickup still exists, the slot is empty)?
 6. **Distance check** for world interactions: the player's HumanoidRootPart within `Config.*.Range` studs of the target, computed on the server.
@@ -29,7 +29,7 @@ Roblox runs one server per game instance and a client on every player's device. 
 ## Threat table (fill in one row per remote the game adds)
 | Remote | What an exploiter tries | Server rule |
 |---|---|---|
-| `RequestBuy(itemId)` | buy with fake ids, negative prices, buy twice in one frame | id in Catalog; price read from Catalog on the server; `balance >= price` checked and deducted in one step on the server record; rate limit |
+| `RequestBuy(itemId)` | buy with fake ids, negative prices, buy twice in one frame | id in the item's shared module; price read from it on the server; `balance >= price` checked and deducted in one step on the server record; rate limit |
 | `RequestCollect(pickupId)` | collect from across the map, collect the same pickup twice, spoof its kind | pickup exists in the server table; distance check; remove from the table before granting; kind from the server record |
 | `RequestUse(slotId)` | use things that are not theirs, 100 times a second | slot owned by the player; server cooldown; rate limit |
 | `RequestRename(text)` | profanity, personal info | filter with TextService; length 1 to 20; rate limit 1 per 10 s |
@@ -69,7 +69,7 @@ DataStoreService is Roblox's key and value store, with request budgets and occas
 
 ## Review questions (the luau-reviewer asks these)
 - Which line proves the player owns the thing they are acting on?
-- Where is the price read from? (It must be the server's Catalog.)
+- Where is the price read from? (It must be the server's read of the item's shared module, or Roblox's own price for a Robux item.)
 - What happens if this remote is fired 1000 times in a second?
 - What does the player see if the save fails?
 - Can two remotes racing each other (buy plus buy, collect plus collect) double-grant? (Deduct or remove before granting.)
