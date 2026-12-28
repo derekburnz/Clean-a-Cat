@@ -1,0 +1,1 @@
+- `dryerLevels` (issue 4729): Blow Dryer level 2 and level 3 in the Tools tab, for coins (2,000 and 20,000 with toolSteep). Needs `toolLevels`, `toolsBoard`, `handDryer`, `dryHold` and `drySlow`. Saves the two bought ids in `save.tools`; an older server keeps them and ignores them. May go live with the next push once dev has it on and its two pictures load.
