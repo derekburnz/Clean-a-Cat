@@ -127,7 +127,11 @@ local function crateIcon(row: AchievementRules.Row): string
 		return "Crate"
 	end
 	local CrateRules = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("CrateRules"))
-	return CrateRules.icon(row.crateKind)
+	local CosmeticCrateRules =
+		require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("CosmeticCrateRules"))
+	return if row.crateKind == CosmeticCrateRules.KIND
+		then CosmeticCrateRules.ICON
+		else CrateRules.icon(row.crateKind)
 end
 
 local function drawTile(row: AchievementRules.Row, order: number, s: Sizes, parent: Instance)

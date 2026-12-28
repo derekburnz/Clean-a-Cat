@@ -19,6 +19,7 @@
 -- milestones are worked out from the count, which never goes down, so nothing needs claiming.
 -- The numbers are tuning section 22; change them there and here together. Pure, so
 -- tests/specs/CollectionRules.spec.luau covers it.
+local AdventRules = require(script.Parent:WaitForChild("AdventRules"))
 local CatPassRules = require(script.Parent:WaitForChild("CatPassRules"))
 local ChristmasRules = require(script.Parent:WaitForChild("ChristmasRules"))
 local PerkRules = require(script.Parent:WaitForChild("PerkRules"))
@@ -73,6 +74,10 @@ function CollectionRules.count(bellsItems: unknown, catPass: unknown, bellsSourc
 		if CollectionRules.bellCounts(id) then
 			n += 1
 		end
+	end
+	-- (cosmeticCrates, issue 4743) the big star won from a Cosmetic Crate is in the same list, but no event item
+	if type(bellsItems) == "table" and table.find(bellsItems :: { any }, AdventRules.STAR) then
+		n += 1
 	end
 	if catPass ~= nil then
 		for key in CatPassRules.clean(catPass).items do

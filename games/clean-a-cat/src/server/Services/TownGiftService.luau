@@ -1,6 +1,7 @@
 --!strict
 -- TownGiftService: the Christmas town gifts on the server (TownGiftRules; issues 2560, 2562, 2563). Behind townGifts
--- with christmasEvent, inside the Winter Bells dates and only while the town ring is placed.
+-- with christmasEvent, inside the Winter Bells dates and only while the town ring is placed (with cosmeticCrates on, the
+-- event and its dates do not matter: TownGiftRules.running).
 --   * Spawns gift boxes on the ring's ground (a ray down from a TownGiftRules.ringPoint, which must land on the town,
 --     not on a spa plot, with room for the box), at most TownGiftRules.cap(active players) at once.
 --   * Takes a gift away after its lifetime with no active player near, and after the hard lifetime whatever.
@@ -22,6 +23,7 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ChristmasRules = require(Shared:WaitForChild("ChristmasRules"))
+local CosmeticCrateRules = require(Shared:WaitForChild("CosmeticCrateRules"))
 local CrateRules = require(Shared:WaitForChild("CrateRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
@@ -78,7 +80,8 @@ local function running(): boolean
 		LiveFlags.isOn(TownGiftRules.FLAG),
 		LiveFlags.isOn(TownGiftRules.EVENT_FLAG),
 		ChristmasRules.running(true, now),
-		SpaLayout.ring()
+		SpaLayout.ring(),
+		CosmeticCrateRules.on()
 	)
 end
 
@@ -291,6 +294,14 @@ local function pay(player: Player, save: any, entry: TownGiftRules.Reward)
 			player,
 			save,
 			{ supplies = { { item = entry.supply, uses = entry.uses or 1 } }, text = entry.text } :: any,
+			1,
+			SOURCE
+		)
+	elseif entry.cosmetic then
+		CheckinService.give(
+			player,
+			save,
+			{ cosmetic = entry.cosmetic, worth = entry.worth, text = entry.text },
 			1,
 			SOURCE
 		)

@@ -224,6 +224,24 @@ local function prize(
 		coins.ZIndex = 3
 		Icons.draw("Coins", coins, tile.got)
 	end
+	if tile.cosmeticToo then
+		-- (cosmeticCrates) the crate that comes on top: over the coins, or at the foot where the count is not
+		local crate = frame("CosmeticCrate", pic)
+		local size = 0.5
+		if tile.coinsToo then
+			crate.AnchorPoint = Vector2.new(0.5, 0)
+			crate.Position = UDim2.fromScale(1.12, -0.04)
+		else
+			-- off the prize as far as the card has room at its left, and a little smaller, so the prize stays in sight
+			local room = math.max(0, x - side / 2 - 6)
+			crate.AnchorPoint = Vector2.new(0, 1)
+			crate.Position = UDim2.new(0, -math.min(room, math.floor(side * 0.25)), 1, -lift)
+			size = 0.42
+		end
+		crate.Size = UDim2.fromScale(size, size)
+		crate.ZIndex = 3
+		Icons.draw(tile.cosmeticToo, crate, tile.got)
+	end
 	if tile.count then
 		local size = math.max(19, math.floor(side * 0.2))
 		local count = Kit.outlined("Count", pic)

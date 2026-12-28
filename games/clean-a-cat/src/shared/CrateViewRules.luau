@@ -243,8 +243,13 @@ function CrateViewRules.perkNotice(
 	return `{kind}: {table.concat(CrateViewRules.perkLines(kind, star, isOn), ", ")}`
 end
 
--- A percent as the window writes it: whole numbers plain, anything else to one decimal place.
+-- A percent as the window writes it: whole numbers plain, anything else to one decimal place, and one that is exact at
+-- two (the Bubble Crate's 2.25%, issue 4743) in full, so a list's chances add up to 100 as they read.
 function CrateViewRules.percentText(percent: number): string
+	local cents = math.floor(percent * 100 + 0.5)
+	if cents % 10 ~= 0 and math.abs(percent * 100 - cents) < 1e-6 then
+		return `{cents / 100}%`
+	end
 	local tenths = math.floor(percent * 10 + 0.5)
 	if tenths % 10 == 0 then
 		return `{tenths // 10}%`
