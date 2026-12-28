@@ -35,16 +35,30 @@ PassPitchRules.PICS = table.freeze({
 	Peach = "rbxassetid://135150893106754",
 	Lilac = "rbxassetid://91189567736708",
 	Pompom = "rbxassetid://105244188089713",
+	-- season 2, Starry Nights (issue 4803; redrawn in issue 4859, group upload of 2026-12-28)
+	RainbowCloud = "rbxassetid://89079948421765",
+	Rainbow = "rbxassetid://85831538841498",
+	StarShades = "rbxassetid://122952715653956",
+	StarryNight = "rbxassetid://80234960904778",
+	StargazerHat = "rbxassetid://71314950169206",
+	MoonCollar = "rbxassetid://115387172303722",
+	Moonbeam = "rbxassetid://92590869309084",
+	NightCap = "rbxassetid://114349867866622",
+	ShootingStar = "rbxassetid://130889420311964",
+	Snooze = "rbxassetid://112444643179451",
 }) :: { [string]: string }
 
-local SHOWN = table.freeze({ outfit = true, theme = true, pet = true }) :: { [string]: boolean }
+local SHOWN =
+	table.freeze({ outfit = true, face = true, back = true, theme = true, pet = true }) :: {
+		[string]: boolean,
+	}
 
 -- "Ends Jan 3" as "Jan 3": one date, the one the Winter Bells window says.
 PassPitchRules.EVENT_BY = (string.gsub(ChristmasRules.FINISH_TEXT, "^Ends ", ""))
 
 export type Card = {
 	item: string,
-	kind: string, -- "outfit", "theme" or "pet"
+	kind: string, -- "outfit", "face", "back", "theme" or "pet"
 	words: string, -- "Reindeer antlers"
 	level: number,
 	icon: string, -- the UI Icons key under the picture while it loads

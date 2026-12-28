@@ -112,6 +112,31 @@ return function()
 			end
 		)
 
+		-- (issue 4769) a CatPass pet nobody can get now is no "?" card
+		it("lists a CatPass season's pet while that season runs, or once owned", function()
+			local CatPassRules = require(Shared:WaitForChild("CatPassRules"))
+			local function lists(pet: string, owned: { [string]: boolean }, now: number): boolean
+				local page =
+					IndexTabRules.petPage(owned, "Epic", crates, CrateRules.rarityOf, nil, now)
+				for _, item in page.sections[1].items do
+					if item.id == pet then
+						return true
+					end
+				end
+				return false
+			end
+			for _, season in CatPassRules.SEASONS do
+				expect(IndexTabRules.PET_SOURCES[season.pet]).to.equal(
+					`The CatPass, season {season.number}`
+				)
+				-- the first season keeps no surprise before it
+				expect(lists(season.pet, {}, season.startsAt - 1)).to.equal(season.number == 1)
+				expect(lists(season.pet, {}, season.startsAt)).to.equal(true)
+				expect(lists(season.pet, {}, season.endsAt)).to.equal(false)
+				expect(lists(season.pet, { [season.pet] = true }, season.endsAt)).to.equal(true)
+			end
+		end)
+
 		it("gives a running event's pets their own chip, first and picked", function()
 			local event: IndexTabRules.EventList = { title = "Winter Bells", ids = { "Jingle" } }
 			local page = IndexTabRules.petPage({}, nil, crates, CrateRules.rarityOf, event)

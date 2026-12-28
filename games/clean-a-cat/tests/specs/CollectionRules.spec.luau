@@ -47,7 +47,7 @@ return function()
 			for _, season in CatPassRules.SEASONS do
 				for _, early in { true, false } do
 					for _, reward in CatPassRules.rewards(season, CatPassRules.PAID, early) do
-						if reward.item and (reward.kind == "outfit" or reward.kind == "theme") then
+						if reward.item and CatPassRules.KEPT[reward.kind] then
 							expect(CollectionRules.PASS_FREE[CatPassRules.itemKey(reward)]).to.equal(
 								nil
 							)

@@ -123,8 +123,14 @@ PassWearRules.PATTERN = frozen(pattern)
 -- the kept looks last, then the built looks (wallLooks), then the pack looks (looksPacks), then the pattern looks
 -- (patternLooks).
 local items: { [string]: { string } } = byKind()
-items.outfit = { "BowTie", "SailorHat", "Crown", "FlowerCrown", "Scarf", "TopHat" }
-items.theme = { "Mint", "Peach", "Lilac" }
+-- The CatPass's own first (CatPassRules.SEASONS): each season's free looks, then its paid ones, in the seasons' order.
+for _, season in CatPassRules.SEASONS do
+	for _, track in { season.free, season.paid } do
+		for _, look in track do
+			table.insert(items[look.kind], look.item)
+		end
+	end
+end
 for kind, list in christmas do
 	for _, id in list do
 		table.insert(items[kind], id)
@@ -166,15 +172,6 @@ local names: { [string]: string } = {
 	SnowyRoof = "Snowy roof",
 	LitTree = "Lit tree",
 	GingerbreadCounter = "Gingerbread counter",
-	BowTie = "Bow tie",
-	SailorHat = "Sailor hat",
-	Crown = "Crown",
-	FlowerCrown = "Flower crown",
-	Scarf = "Scarf",
-	TopHat = "Top hat",
-	Mint = "Mint walls",
-	Peach = "Peach walls",
-	Lilac = "Lilac walls",
 	BubbleWallpaper = "Bubble wallpaper",
 	AdventStar = "Big star", -- (cosmetic-crate spec)
 	CoolCap = "Cool cap",
@@ -198,6 +195,13 @@ local names: { [string]: string } = {
 	HeartShades = "Heart shades",
 	BellCollar = "Bell collar",
 }
+for _, season in CatPassRules.SEASONS do
+	for _, track in { season.free, season.paid } do
+		for _, look in track do
+			names[look.item] = look.text -- the reward's own words, so a tile and its level never disagree
+		end
+	end
+end
 for _, entry in RoofLookRules.ROOFS do
 	names[entry.id] = entry.name -- (roofSplit)
 end
@@ -212,12 +216,16 @@ PassWearRules.ACCESSORIES = table.freeze({
 	FairyWings = true,
 	HeartShades = true,
 	BellCollar = true,
+	-- CatPass season 2 (issue 4769)
+	RainbowCloud = true,
+	StarShades = true,
 }) :: { [string]: boolean }
 
 -- (petAccessories) Whether look `id` is listed for someone who does not own it: anything but an accessory, or an
--- accessory while `on` (the switch).
-function PassWearRules.listed(id: string, on: boolean): boolean
-	return on or PassWearRules.ACCESSORIES[id] ~= true
+-- accessory while `on` (the switch). A CatPass look only while its season runs at `now` (CatPassRules.listed): it can
+-- be got at no other time.
+function PassWearRules.listed(id: string, on: boolean, now: number?): boolean
+	return (on or PassWearRules.ACCESSORIES[id] ~= true) and CatPassRules.listed(id, now)
 end
 
 local ASSET_PREFIX = table.freeze({
@@ -514,6 +522,7 @@ PassWearRules.NECK_PIECES = table.freeze({
 	PearlCollar = true,
 	Bandana = true,
 	BellCollar = true,
+	MoonCollar = true, -- CatPass season 2 (issue 4769)
 }) :: { [string]: boolean }
 -- Each kind's slots, by their Pass.wear key (the kind's own first), and the group each key is.
 PassWearRules.SLOT_KEYS = table.freeze({
