@@ -81,6 +81,7 @@ GoalCardRules.MOST_PARTS = 12
 GoalCardRules.STEPS_BAR = 16 -- design px: the bar's height with its ink rim
 GoalCardRules.STEPS_RIM = 2 -- the rim, and the line between two parts
 GoalCardRules.STEPS_GAP = 4 -- between the words and the bar's line
+GoalCardRules.STEPS_CLAIM = 126 -- the Claim pill's room: its word is a fifth wider on a phone and in Roblox's own letters
 GoalCardRules.STEPS_SIDE = 11 -- between the bar and the pill's outline beside it
 local LINE = 1.22 -- a row of words over its text size
 
@@ -126,7 +127,7 @@ end
 -- The room at the right end of the bar's line: the same at every step, so the bar keeps its length. `pays` is whether
 -- a done quest pays by itself; without that a Claim comes up there.
 function GoalCardRules.stepsButton(pays: boolean): number
-	return if pays then GoalCardRules.GO else GoalCardRules.CLAIM_PICTURED
+	return if pays then GoalCardRules.GO else GoalCardRules.STEPS_CLAIM
 end
 
 -- "1 / 2" as it stands beside the words: "1/2".
