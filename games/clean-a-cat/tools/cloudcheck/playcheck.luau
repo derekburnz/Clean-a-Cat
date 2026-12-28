@@ -2524,7 +2524,6 @@ function plays.supporters()
 	atLeast("looks at the board", 7)
 end
 
-<<<<<<< HEAD
 -- feedback (issue 4710, switch feedbackNoteKept; Derek 2026-12-25: "feedback choices being saved but not text"): Send
 -- feedback through the real server, with Roblox's text filter answering each way it can. Text the filter allows is
 -- kept, also when only a later try answers; anything else says why on the entry and in analytics; a player who leaves
@@ -2684,7 +2683,8 @@ function plays.feedback()
 		fail("unfiltered text was logged")
 	end
 	atLeast("feedbacks sent", 11)
-=======
+end
+
 -- owner (issue 4714, switch ownerSpectateTime): the game's owner spectates players and is told how long each has played.
 -- The numbers must match this play's own clock, a save still loading is answered once it is in, and nobody but the
 -- owner ever gets an answer, whatever they send.
@@ -2788,7 +2788,6 @@ function plays.owner()
 	new:leave()
 	atLeast("answers", 3)
 	atLeast("refusals", 5)
->>>>>>> c33d438c8951cd8cd64532ec119d7e5a64cd125a
 end
 
 ------------------------------------------------------------------------------------------------------------------
