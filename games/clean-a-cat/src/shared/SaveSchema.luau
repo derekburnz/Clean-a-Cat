@@ -103,8 +103,8 @@ export type Save = {
 	bellsDay: { [string]: any }?,
 	bellsItems: { string }?,
 	bellsEnded: boolean?,
-	-- (switch bellIntro, issue 3393; BellIntroRules) true once the Event Booth intro scene began. Nil in a save that never
-	-- saw it; an old server keeps it untouched.
+	-- (issue 3393) true once the Event Booth intro scene began. The scene is out of the game (issue 4699): nothing reads
+	-- or writes it now, and it is kept so a save that has it loads the same on every server.
 	bellsIntro: boolean?,
 	-- (switch snowCrate, issue 2673; ChristmasRules.snowBought) Snow Crates bought at the Event Booth this event, 0 to
 	-- ChristmasRules.SNOW_MAX. Nil in a save that never bought one; an old server keeps it untouched. The part bell of
@@ -134,6 +134,10 @@ export type Save = {
 	-- level, not in goalMore, because an old server rewrites goalMore without unknown keys on every stand visit. Nil in
 	-- a save that never took it; an old server keeps it untouched (and offers no free item itself).
 	marketFree: boolean?,
+	-- (switch shampooFirst, issue 4700; ShampooFirstRules) true from the first pack of Bubble Shampoo bought in the
+	-- Supplies tab on, so the cheap first pack is sold once. Nil in a save that bought none since this field; an old
+	-- server keeps it untouched (and sells every pack at the full price).
+	shampooFirst: boolean?,
 	-- (switch questTapClaim, issue 4297; QuestClaimRules) the finished Main Quest that waits for its Claim, and what was
 	-- counted for the quest after it meanwhile. Top level, not in guide, because an old server rebuilds guide without
 	-- unknown keys. Nil while none waits; an old server keeps it untouched. Read with QuestClaimRules.read.

@@ -4,6 +4,7 @@
 -- which item is ready and spends a use when the item does its job. The server checks the switch, the item, the price
 -- and the room under SupplyRules.MAX; the client only asks. What a save holds and the ready item are mirrored to the
 -- Player attributes SupplyRules.ATTRIBUTE and READY_ATTRIBUTE, which the tray and the Shop read.
+-- (switch shampooFirst, issue 4700) A save's first pack of Bubble Shampoo has a price of its own (ShampooFirstRules).
 -- Coins only, fixed prices, nothing random: no Robux and no odds here (monetization-policy).
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -12,6 +13,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Guard = require(Shared:WaitForChild("Guard"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local SaveKeep = require(Shared:WaitForChild("SaveKeep"))
+local ShampooFirstRules = require(Shared:WaitForChild("ShampooFirstRules"))
 local SupplyRules = require(Shared:WaitForChild("SupplyRules"))
 
 local DataService = require(script.Parent:WaitForChild("DataService"))
@@ -44,6 +46,14 @@ local function supplySave(player: Player): SupplyRules.Save?
 	return save
 end
 
+-- (shampooFirst) Whether the player's next Bubble Shampoo is their first pack, at its own price.
+local function firstDue(save: SupplyRules.Save): boolean
+	return ShampooFirstRules.due(save :: any, LiveFlags.isOn)
+end
+
+-- (shampooFirst) until when another Bubble Shampoo buy is a leftover fast tap and is ignored (os.clock)
+local quietUntil: { [Player]: number } = {}
+
 -- The attributes follow the save and the switch: nothing with the switch off or no save loaded.
 local function mirror(player: Player)
 	local save = if LiveFlags.isOn(SupplyRules.FLAG) then supplySave(player) else nil
@@ -56,6 +66,10 @@ local function mirror(player: Player)
 	end
 	if player:GetAttribute(SupplyRules.READY_ATTRIBUTE) ~= ready then
 		player:SetAttribute(SupplyRules.READY_ATTRIBUTE, ready)
+	end
+	local first: boolean? = if save and firstDue(save) then true else nil
+	if player:GetAttribute(SupplyRules.FIRST_ATTRIBUTE) ~= first then
+		player:SetAttribute(SupplyRules.FIRST_ATTRIBUTE, first)
 	end
 end
 
@@ -96,14 +110,27 @@ local function onBuy(player: Player, rawItem: unknown)
 	if item == nil or save == nil then
 		return
 	end
-	local ok, reason = SupplyRules.canBuy(save, item, LiveFlags.isOn(SupplyRules.SHOP_FLAG))
+	local shampoo = item == SupplyRules.SHAMPOO
+	if shampoo and os.clock() < (quietUntil[player] or 0) then
+		return
+	end
+	local own: number? = if shampoo and firstDue(save)
+		then SupplyRules.firstPrice(save.coins)
+		else nil
+	local ok, reason = SupplyRules.canBuy(save, item, LiveFlags.isOn(SupplyRules.SHOP_FLAG), own)
 	if not ok then
 		NetService.notice(player, reason or "Can't buy that yet", "warning")
 		return
 	end
-	local spent = SupplyRules.buy(save, item, LiveFlags.isOn(SupplyRules.SHOP_FLAG))
-	if spent <= 0 then
+	local spent = SupplyRules.buy(save, item, LiveFlags.isOn(SupplyRules.SHOP_FLAG), own)
+	if spent <= 0 and own == nil then -- (a player with no coins at all gets the first pack for nothing)
 		return
+	end
+	if shampoo then
+		(save :: any).shampooFirst = true -- before anything else runs, so a second ask pays the full price
+		if own ~= nil then
+			quietUntil[player] = os.clock() + ShampooFirstRules.QUIET
+		end
 	end
 	WalletService.show(player)
 	mirror(player)
@@ -223,6 +250,7 @@ function SupplyService.Start()
 	NetService.on("RequestBuySupply", { perSecond = 1, burst = 2 }, onBuy)
 	Players.PlayerRemoving:Connect(function(player: Player)
 		cleaned[player] = nil
+		quietUntil[player] = nil
 	end)
 	task.spawn(function()
 		while true do
