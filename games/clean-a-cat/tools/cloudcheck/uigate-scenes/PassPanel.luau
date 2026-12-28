@@ -118,6 +118,10 @@ local function check(scene, layer, owned)
 			)
 		)
 	end
+	local claimAll = card:FindFirstChild("ClaimAll", true)
+	if claimAll and shown(claimAll) and not inside(claimAll, card, 0.5) then
+		error(scene .. ": Claim all runs out of the window")
+	end
 	local track = card:FindFirstChild("Track", true)
 	if track.AbsolutePosition.X < panel.AbsolutePosition.X + panel.AbsoluteSize.X then
 		error(scene .. ": the levels run under the panel")

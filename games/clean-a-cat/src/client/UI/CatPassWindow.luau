@@ -119,6 +119,8 @@ local FILL_MOST = 90 -- design px a tile grows at most
 local FAST_FLAG = "passOpenFast" -- (issue 3376) one draw per frame, pictures fetched before the first open
 local BANNER_EXTRA = 16 -- design px the unlock banner is taller than the plain button
 local PANEL_CLAIM_W = 200 -- (passPanel) design px: the gift, "Claim all" and the count in a big screen's head row
+local PANEL_ENDS_W = 1100 -- (passPanel) design px: under this window width the days read "23 days", so the bar has room
+local PANEL_BAR_MIN = 124 -- (passPanel) design px the points bar keeps there; Claim all gives up what is missing
 local PANEL_GAP = 14 -- (passPanel) design px between the panel and what stands beside it
 local BANNER_MIN_LINE = 380 -- design px of banner width under which its second line is left out
 local SMOOTH_FLAG = "passOpenSmooth" -- (issue 3520) the columns in view drawn on open, the rest a few a frame after
@@ -1073,7 +1075,7 @@ local function drawNow()
 	p.calendar.Size = UDim2.fromOffset(s.head - 8, s.head - 8)
 	p.days.TextSize = s.headText - 2
 	-- (catPassInfo) "Ends in 23 days" where the head has room; a short screen's head holds the two buttons too
-	local ends = described() and not short
+	local ends = described() and not short and not (sell ~= nil and width < PANEL_ENDS_W)
 	p.days.Text = if ends
 		then CatPassInfoViewRules.endsText(now.daysLeft)
 		else CatPassViewRules.daysText(now)
@@ -1108,7 +1110,7 @@ local function drawNow()
 		else CatPassViewRules.PAID_LABEL
 	local levelW: number = math.ceil(s.headText * 5.2)
 	-- (catPassInfo) "Ends in 12 days" needs more room than "12 days"
-	local daysW: number = math.ceil(s.headText * (if described() and not short then 7.4 else 4.6))
+	local daysW: number = math.ceil(s.headText * (if ends then 7.4 else 4.6))
 	if short and fits() then
 		-- (shortMenuFit) "Level 30" and "23 days" in boxes their words fill, so the head row keeps the X's corner
 		levelW = math.ceil(s.headText * 4.4)
@@ -1145,6 +1147,14 @@ local function drawNow()
 			over -= cut
 		end
 		if over > 0 and inHead and trackAll then
+			local cut = math.min(over, claimW - FIT_CLAIM_MIN)
+			p.claimAll.Size = UDim2.fromOffset(claimW - cut, footH)
+			taken -= cut
+		end
+	end
+	if sell and not short and inHead and trackAll then
+		local over = PANEL_BAR_MIN - (inner - taken) -- (passPanel) the row is narrower beside the panel
+		if over > 0 then
 			local cut = math.min(over, claimW - FIT_CLAIM_MIN)
 			p.claimAll.Size = UDim2.fromOffset(claimW - cut, footH)
 			taken -= cut
