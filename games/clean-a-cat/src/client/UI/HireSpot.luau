@@ -12,6 +12,8 @@
 -- HUD's own top layers, so it would hold up walk-up windows and show a second arrow.
 -- It takes no touch and holds nothing up (UI.busy does not know it), so every button and the world under the dim still
 -- work. Its layer is built the first time it shows. It follows the button, and is out of sight while the button is.
+-- The other buttons' captions stay whole (issue 4982): where one is close, that side of the light, the ring and its pulse
+-- moves in toward the button until the caption lies in the dim, but never onto the button's own words.
 -- Reduced Motion: no pulse and no fade.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -48,11 +50,19 @@ type Parts = {
 	pulseLine: UIStroke,
 	corners: { UICorner },
 }
-type Reach = { before: Vector2, after: Vector2, readAt: number }
+type Box = { min: Vector2, max: Vector2 }
+-- How far the light stands out past the button's own box, and how far the pulse may grow past the light
+type Reach = {
+	before: Vector2,
+	after: Vector2,
+	growBefore: Vector2,
+	growAfter: Vector2,
+	readAt: number,
+}
 
 local parts: Parts? = nil
 local target: GuiObject? = nil
-local reach: Reach? = nil -- how far the button's caption and picture stand out past its own box
+local reach: Reach? = nil -- read again every ArrowRoom.EVERY seconds
 local shownAt = 0
 local stepping: RBXScriptConnection? = nil
 local goneAt, goneAs = -math.huge, 1 -- when the dim last went out of sight, and how see-through it was
@@ -133,6 +143,93 @@ local function put(piece: Frame, min: Vector2, max: Vector2)
 	piece.Size = UDim2.fromOffset(math.max(0, max.X - min.X), math.max(0, max.Y - min.Y))
 end
 
+-- Adds the box of every caption shown under `node`, its ink outline counted in, to `out`, less `origin`; nothing in
+-- `skip`. Words on a box of their own (a red "!", a chip) are no captions.
+local function captions(node: Instance, skip: GuiObject?, origin: Vector2, out: { Box })
+	for _, child in node:GetChildren() do
+		if child == skip or (child:IsA("GuiObject") and not child.Visible) then
+			continue
+		end
+		if
+			child:IsA("TextLabel")
+			and child.Text ~= ""
+			and child.BackgroundTransparency >= 1
+			and child.AbsoluteSize.X > 0
+		then
+			local ink = child:FindFirstChildOfClass("UIStroke")
+			local rim = Vector2.one * (if ink then ink.Thickness * Comfort.scaleOf(child) else 0)
+			local min = child.AbsolutePosition - origin
+			table.insert(out, { min = min - rim, max = min + child.AbsoluteSize + rim })
+		end
+		captions(child, skip, origin, out)
+	end
+end
+
+-- The box min to max with the sides that come within `line` of a caption moved in until they do not, each the shortest
+-- way and never past `own`, the button's own words.
+local function keepOff(
+	min: Vector2,
+	max: Vector2,
+	line: number,
+	others: { Box },
+	own: Box
+): (Vector2, Vector2)
+	for _, word in others do
+		local left = word.max.X + line - min.X
+		local right = max.X + line - word.min.X
+		local top = word.max.Y + line - min.Y
+		local bottom = max.Y + line - word.min.Y
+		local least = math.min(left, right, top, bottom)
+		if least <= 0 then
+			continue
+		elseif least == top then
+			min = Vector2.new(min.X, math.max(min.Y, math.min(math.ceil(min.Y + top), own.min.Y)))
+		elseif least == bottom then
+			max =
+				Vector2.new(max.X, math.min(max.Y, math.max(math.floor(max.Y - bottom), own.max.Y)))
+		elseif least == left then
+			min = Vector2.new(math.max(min.X, math.min(math.ceil(min.X + left), own.min.X)), min.Y)
+		else
+			max =
+				Vector2.new(math.min(max.X, math.max(math.floor(max.X - right), own.max.X)), max.Y)
+		end
+	end
+	return min, max
+end
+
+local function readReach(lit: GuiObject, origin: Vector2, scale: number): Reach
+	local _, all = ArrowRoom.around(lit)
+	local pad = Vector2.one * PAD * scale
+	-- whole pixels, rounded outward, so no lighter seam runs between the four panels
+	local min, max = all.min - origin - pad, all.max - origin + pad
+	min = Vector2.new(math.floor(min.X), math.floor(min.Y))
+	max = Vector2.new(math.ceil(max.X), math.ceil(max.Y))
+	local mine: { Box }, others: { Box } = {}, {}
+	local layer = lit:FindFirstAncestorOfClass("ScreenGui")
+	captions(lit, nil, origin, mine)
+	if layer then
+		captions(layer, lit, origin, others)
+	end
+	local middle = (min + max) / 2
+	local own: Box = { min = middle, max = middle }
+	for _, word in mine do
+		own.min = ArrowClearRules.low(own.min, word.min)
+		own.max = ArrowClearRules.high(own.max, word.max)
+	end
+	local line = STROKE * scale
+	local grow = Vector2.one * PULSE * scale
+	local farMin, farMax = keepOff(min - grow, max + grow, line, others, own)
+	min, max = keepOff(min, max, line, others, own)
+	local at = lit.AbsolutePosition - origin
+	return {
+		before = at - min,
+		after = max - (at + lit.AbsoluteSize),
+		growBefore = ArrowClearRules.high(min - farMin, Vector2.zero),
+		growAfter = ArrowClearRules.high(farMax - max, Vector2.zero),
+		readAt = os.clock(),
+	}
+end
+
 local function putOut(p: Parts)
 	if p.layer.Enabled then
 		goneAt, goneAs = os.clock(), p.dims[1].BackgroundTransparency
@@ -152,23 +249,20 @@ local function place()
 	p.layer.Enabled = true
 	local now = os.clock()
 	local at, size = lit.AbsolutePosition, lit.AbsoluteSize
-	local kept = reach
-	if kept == nil or now - kept.readAt >= ArrowRoom.EVERY then
-		local _, own = ArrowRoom.around(lit)
-		kept = { before = at - own.min, after = own.max - (at + size), readAt = now }
-		reach = kept
-	end
-	local far = kept :: Reach
 	local scale = Kit.screenScale()
 	local still = Comfort.reducedMotion()
 	local origin = ArrowRoom.origin(p.layer)
 	local screen = p.layer.AbsoluteSize
-	local pad = Vector2.one * PAD * scale
-	-- whole pixels, rounded outward, so no lighter seam runs between the four panels
-	local min = at - origin - far.before - pad
-	local max = at - origin + size + far.after + pad
-	min = Vector2.new(math.floor(min.X), math.floor(min.Y))
-	max = Vector2.new(math.ceil(max.X), math.ceil(max.Y))
+	local kept = reach
+	if kept == nil or now - kept.readAt >= ArrowRoom.EVERY then
+		kept = readReach(lit, origin, scale)
+		reach = kept
+	end
+	local far = kept :: Reach
+	local min = at - origin - far.before
+	local max = at - origin + size + far.after
+	min = Vector2.new(math.round(min.X), math.round(min.Y))
+	max = Vector2.new(math.round(max.X), math.round(max.Y))
 	local low, high = -Vector2.one * OVER, screen + Vector2.one * OVER
 	put(p.dims[1], low, Vector2.new(high.X, min.Y))
 	put(p.dims[2], Vector2.new(low.X, max.Y), high)
@@ -192,8 +286,7 @@ local function place()
 	p.pulse.Visible = not still
 	if not still then
 		local wave = (now - shownAt) / PULSE_SECONDS % 1
-		local grow = Vector2.one * PULSE * scale * wave
-		put(p.pulse, ringMin - grow, ringMax + grow)
+		put(p.pulse, ringMin - far.growBefore * wave, ringMax + far.growAfter * wave)
 		p.pulseLine.Thickness = line
 		p.pulseLine.Transparency = 1 - come * (1 - wave) * 0.7
 	end
