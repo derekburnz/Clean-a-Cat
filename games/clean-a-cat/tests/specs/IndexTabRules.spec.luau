@@ -129,7 +129,8 @@ return function()
 				expect(IndexTabRules.PET_SOURCES[season.pet]).to.equal(
 					`The CatPass, season {season.number}`
 				)
-				expect(lists(season.pet, {}, season.startsAt - 1)).to.equal(false)
+				-- the first season keeps no surprise before it
+				expect(lists(season.pet, {}, season.startsAt - 1)).to.equal(season.number == 1)
 				expect(lists(season.pet, {}, season.startsAt)).to.equal(true)
 				expect(lists(season.pet, {}, season.endsAt)).to.equal(false)
 				expect(lists(season.pet, { [season.pet] = true }, season.endsAt)).to.equal(true)

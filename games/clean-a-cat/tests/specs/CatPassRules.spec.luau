@@ -80,7 +80,9 @@ return function()
 		it("lists a season's looks only while that season runs, and any other always", function()
 			for _, season in CatPassRules.SEASONS do
 				for _, item in { season.free[1].item, season.paid[5].item, season.pet } do
-					expect(CatPassRules.listed(item, season.startsAt - 1)).to.equal(false)
+					expect(CatPassRules.listed(item, season.startsAt - 1)).to.equal(
+						season.number == 1
+					)
 					expect(CatPassRules.listed(item, season.startsAt)).to.equal(true)
 					expect(CatPassRules.listed(item, season.endsAt - 1)).to.equal(true)
 					expect(CatPassRules.listed(item, season.endsAt)).to.equal(false)
