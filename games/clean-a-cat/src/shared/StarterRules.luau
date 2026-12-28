@@ -59,6 +59,46 @@ function StarterRules.contents(isOn: ((key: string) -> boolean)?): { string }
 	return if builder then StarterRules.BUILDER_CONTENTS else StarterRules.CONTENTS
 end
 
+-- (switch starterTwenty, issue 4746, Derek 2026-12-27: "have a timer lets make ours 20 minutes ... only start the 15 min
+-- after the group join is either X'd or finished") The offer is 20 minutes of real time, once a save. The clock starts
+-- when the Join group offer is answered (GroupAskRules.packReady) and until then the pack is nowhere: not on the
+-- screen, not in the Shop. The end is saved, so it counts on through a rejoin and on another device, and at zero the
+-- pack is gone for good. It is written to starterEndsAt too, so a server from before the switch, or the switch turned
+-- off again, keeps the same end and never stamps a second offer. A save with some of its 72 hours left gets the 20
+-- minutes in their place; one whose 72 hours ran out gets nothing.
+StarterRules.TWENTY_FLAG = "starterTwenty"
+StarterRules.TWENTY_SECONDS = 20 * 60
+StarterRules.TWENTY_KEY = "starterTwenty" -- save.asks: the 20 minutes were started
+StarterRules.TWENTY_FIELD = "twenty" -- the analytics field of a pack event on this clock
+
+type Clock = { starterEndsAt: number, asks: { [string]: boolean } }
+
+function StarterRules.twentyStarted(save: Clock): boolean
+	return save.asks[StarterRules.TWENTY_KEY] == true
+end
+
+-- Whether the 20 minutes run now.
+function StarterRules.twentyRuns(save: Clock, now: number): boolean
+	return StarterRules.twentyStarted(save) and now < save.starterEndsAt
+end
+
+-- Starts the 20 minutes at `now`. False, and nothing changes, when they were started before or the offer is over.
+function StarterRules.startTwenty(save: Clock, now: number): boolean
+	if
+		StarterRules.twentyStarted(save) or (save.starterEndsAt > 0 and now >= save.starterEndsAt)
+	then
+		return false
+	end
+	save.asks[StarterRules.TWENTY_KEY] = true
+	save.starterEndsAt = now + StarterRules.TWENTY_SECONDS
+	return true
+end
+
+-- Whole minutes since the 20 minutes started, for pack_bought.
+function StarterRules.minutesIn(endsAt: number, now: number): number
+	return math.max(0, math.floor((now - (endsAt - StarterRules.TWENTY_SECONDS)) / 60))
+end
+
 -- What the grant's notice lists, by pass key.
 StarterRules.NAMES = table.freeze({
 	GoldenSponge = "the Golden Sponge",
