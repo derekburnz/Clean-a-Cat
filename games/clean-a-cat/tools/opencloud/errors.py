@@ -62,12 +62,13 @@ WORDS = (
     "capability permission asset sound animation mesh image texture font decal load fetch network remote replication "
     "player teleport group badge product purchase receipt profile session key budget throttled missing assets "
     "expected nil number string table cframe vector3 infinite nan deprecated children humanoid animator tween camera "
-    "prompt text filter message signal connection callback failed cannot invalid already"
+    "prompt text filter message signal connection callback failed cannot invalid already require module "
+    "streaming actor package plugin core command frame gui sync shared wait child"
 ).split()
 # (issue 4953) What a script waits for is named only when it is a word in quotes in our own code, a file of ours or one that
 # Roblox's own scripts wait for. The path before it is never printed: it can hold a player's name.
 NEVER_COMES = "waits for something that never comes"
-WAITED = re.compile(r"infinite yield possible(.*?)WaitForChild\W+(\w+)", re.I | re.S)
+WAITED = re.compile(r"infinite yield possible(.*?)WaitFor\w+\W+(\w+)", re.I | re.S)
 ROBLOX_NAMES = (
     "Humanoid HumanoidRootPart Head Torso UpperTorso LowerTorso Animator Animate PlayerModule PlayerScripts PlayerGui Backpack "
     "Character CameraModule ControlModule RbxCharacterSounds BubbleChat Chat leaderstats DefaultChatSystemChatEvents Health"
