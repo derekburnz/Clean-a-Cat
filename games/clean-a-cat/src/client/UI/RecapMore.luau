@@ -9,9 +9,9 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Kit = require(script.Parent:WaitForChild("Kit"))
-local ScrollTrack = require(script.Parent:WaitForChild("ScrollTrack"))
 local RecapStarsRules =
 	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("RecapStarsRules"))
+local ScrollTrack = require(script.Parent:WaitForChild("ScrollTrack"))
 
 local RecapMore = {}
 
