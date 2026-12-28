@@ -94,6 +94,7 @@ local TOP, FOOT = 8, 12
 local INSET = 10 -- inside a card
 local RISE = 7 -- a card grows this many design px each side, at most
 local RISE_MOST = 0.03
+local POP, POP_MOST = 6, 0.05 -- its price button too
 local TIME_GAP, TIME_WIDE = 6, 170 -- the Starter Pack's time left: clear of its price button, its widest
 local SLACK = 1.15 -- a phone draws words a little wider than they are measured
 
@@ -266,8 +267,14 @@ local function cardAt(
 	return spot, card
 end
 
-local function rise(card: Frame, holder: GuiObject?, width: number)
-	ShopMotion.grow(card, holder, 1 + math.min(RISE_MOST, 2 * RISE / width))
+-- The card and its price button grow while picked: by px, not only by share, so a wide one keeps inside what holds it.
+local function rise(card: Frame, holder: GuiObject?, width: number, buyW: number)
+	ShopMotion.grow(
+		card,
+		holder,
+		1 + math.min(RISE_MOST, 2 * RISE / width),
+		1 + math.min(POP_MOST, 2 * POP / buyW)
+	)
 end
 
 -- The big picture on a soft light, straight on the card's colour.
@@ -402,10 +409,9 @@ local function small(
 	if hasInfo(entry) then
 		ctx.info(entry, pic)
 	end
-	rise(card, if entry.owned then nil else holder, width)
+	rise(card, if entry.owned then nil else holder, width, room)
 end
 
--- A card that fills the page's width: the best offers.
 -- (starterTwenty, issue 4746) When the Starter Pack's 20 minutes end, server time; nil while they do not run.
 local function packEnds(isOn: (flag: string) -> boolean): number?
 	local ends = Players.LocalPlayer:GetAttribute(StarterRules.ENDS_ATTRIBUTE)
@@ -442,6 +448,7 @@ local function timeLeft(card: Frame, holder: Frame, ends: number, s: Sizes)
 	end)
 end
 
+-- A card that fills the page's width: the best offers.
 local function wide(
 	parent: Instance,
 	entry: StoreTabRules.Entry,
@@ -485,7 +492,7 @@ local function wide(
 			if holder and ends then
 				timeLeft(card, holder, ends, s)
 			end
-			rise(card, holder, width)
+			rise(card, holder, width, s.wideBuyW)
 		end
 		return
 	end
@@ -494,7 +501,7 @@ local function wide(
 	if entry.kind == "catpass" then
 		local holder = PassSales.brief(card, width, s.wide, buyW, ctx.tap(44), ctx.short, white)
 		if holder and typeof(holder) == "Instance" then
-			rise(card, (holder :: Frame):FindFirstChild("Grow") :: GuiObject?, width)
+			rise(card, (holder :: Frame):FindFirstChild("Grow") :: GuiObject?, width, buyW)
 			return
 		end
 	end
@@ -512,7 +519,7 @@ local function wide(
 	if hasInfo(entry) then
 		ctx.info(entry, pic)
 	end
-	rise(card, if entry.owned then nil else holder, width)
+	rise(card, if entry.owned then nil else holder, width, buyW)
 end
 
 -- One section, drawn into a frame of its own. Returns its height.
@@ -761,6 +768,8 @@ function ShopPage.draw(grid: Frame, ctx: Ctx)
 		page = p
 	end
 	local shown = p :: Page
+	-- (windowBig) a kept list goes back to its drawn height with its holder: UI/Window grows both again from there
+	shown.scroll.Size = UDim2.fromOffset(ctx.inner, high)
 	local opened = fresh
 	fresh = false
 	if opened then

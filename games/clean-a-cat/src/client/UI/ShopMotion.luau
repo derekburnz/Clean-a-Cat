@@ -134,7 +134,6 @@ function ShopMotion.nudge(face: GuiObject)
 end
 
 local GROW_SECONDS = 0.12
-local GROW_BUTTON = 1.05
 local PRESS_CARD, PRESS_BUTTON = 0.985, 0.95
 local PRESSES: { [Enum.UserInputType]: boolean } = {
 	[Enum.UserInputType.MouseButton1] = true,
@@ -142,8 +141,9 @@ local PRESSES: { [Enum.UserInputType]: boolean } = {
 }
 
 -- `card` and `button` stand on their middles (AnchorPoint 0.5) in places of their own size, so growing moves nothing
--- else. A `button` that breathes only makes its card grow. `rise` is the card's scale while it is picked. With Reduce Motion or on low graphics the sizes change at once.
-function ShopMotion.grow(card: GuiObject, button: GuiObject?, rise: number)
+-- else. A `button` that breathes only makes its card grow. `rise` and `pop` are the card's and the button's scale while
+-- picked. With Reduce Motion or on low graphics the sizes change at once.
+function ShopMotion.grow(card: GuiObject, button: GuiObject?, rise: number, pop: number)
 	local press = if button then button:FindFirstChildWhichIsA("GuiButton", true) else nil
 	-- a button that breathes keeps to that: two tweens on one scale stop each other
 	local still = button ~= nil and button:FindFirstChild("ShopMotionScale") ~= nil
@@ -161,10 +161,7 @@ function ShopMotion.grow(card: GuiObject, button: GuiObject?, rise: number)
 	local function now()
 		to(card, if down then PRESS_CARD elseif over or picked then rise else 1)
 		if button and not still then
-			to(
-				button,
-				if down then PRESS_BUTTON elseif overButton or picked then GROW_BUTTON else 1
-			)
+			to(button, if down then PRESS_BUTTON elseif overButton or picked then pop else 1)
 		end
 	end
 	local function mouse(): boolean

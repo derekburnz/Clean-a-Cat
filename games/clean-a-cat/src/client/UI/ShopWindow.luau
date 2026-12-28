@@ -1654,8 +1654,11 @@ local function drawPage(p: Parts, short: boolean, inner: number)
 			end
 			storeTab = id
 			if not track.told[id] then
+				-- told at once: two short sections can be seen in the same moment (an iPad's tall page)
 				used("tab")
-				tellTab()
+				track.tab = id
+				track.told[id] = true
+				tell("tab", id)
 			end
 		end,
 	})

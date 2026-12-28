@@ -122,6 +122,7 @@ local function setup(pack: boolean, sale: boolean?, owned: boolean?)
 	end
 	h.flag("launchSale", sale == true)
 	h.flag("shopPage", true)
+	h.UIShim.setLastInput(nil)
 	h.UI.setShop(cardsOf(function(key)
 		return owned == true or key == "Lou"
 	end, sale == true))
