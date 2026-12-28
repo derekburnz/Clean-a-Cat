@@ -5,7 +5,7 @@
 //
 // Every other check looks at one rule or one screen. This one starts all the server's services together, as
 // Main.server does, on the fake Roblox (server-shim.luau) with every switch dev has on, lets players do what players
-// do in random order, and compares what happened with its own sums (playcheck.luau). Fifteen plays, a worker each, side
+// do in random order, and compares what happened with its own sums (playcheck.luau). Fifteen plays, each in its own Luau state, side
 // by side: wash, pets, shop, builds (bought is built, issue 4733), town, group (what a group join pays, issue 4507), first (a new player's first
 // customer, issue 4576), epic (that customer's cat is an Epic, issue 4732), funnel (what onboarding_v4 sends for a new player, issue 4601), wait
 // (an empty heart bar during a wash, issue 4633), quests (a finished Main Quest is paid at once, issue 4722), shampoo (the first
@@ -16,15 +16,16 @@
 // --full plays longer with three seeds. --selftest turns fixes off that this check would have caught before they
 // shipped and passes only when each one is reported.
 // Read only: it changes no file. Exit code 1 on any failure.
+import { once } from 'node:events';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { Worker, workerData } from 'node:worker_threads';
+import { parentPort, Worker, workerData } from 'node:worker_threads';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const gameRoot = path.resolve(here, '..', '..');
-const args = process.argv.slice(2);
+let args = process.argv.slice(2);
 const has = (name) => args.includes(name);
 const list = (name) => {
   const at = args.indexOf(name);
@@ -35,13 +36,16 @@ const verbose = has('--verbose');
 const KNOWN_WARNINGS = ['no event_next message id'];
 // the longest first, so that no lane is left playing one of them alone at the end
 const PLAYS = ['town', 'wash', 'shop', 'pets', 'builds', 'wait', 'first', 'epic', 'supporters', 'funnel', 'group', 'shampoo', 'daily', 'quests', 'prompts'];
-// The plays with the switch shadowTrim on. It takes the shadow off small parts, and for that the server walks every part of
-// every model once at its start: most of a short play's time (issue 4844). No play judges a shadow, so the long plays run
-// that walk and the short ones leave it out.
-const SHADOWS = ['town', 'wash', 'shop', 'pets', 'builds'];
-
-if (has('--one')) await playOne(list('--one')[0]);
-else await playAll();
+if (workerData) {
+  parentPort.on('message', async (job) => {
+    args = job;
+    parentPort.postMessage(await playOne(list('--one')[0]));
+  });
+} else if (has('--one')) {
+  const { fails, said } = await playOne(list('--one')[0]);
+  process.stdout.write(said);
+  process.exit(fails ? 1 : 0);
+} else await playAll();
 
 async function playAll() {
   const started = Date.now();
@@ -70,37 +74,40 @@ async function playAll() {
     for (const play of only.length ? only : PLAYS) for (const seed of seeds) jobs.push({ play, seed, off: [], want: null });
   }
   const lanes = Math.max(1, Math.min(jobs.length, Number(process.env.CLOUDCHECK_JOBS) || os.availableParallelism()));
-  const later = await modelsForLater();
+  // every play builds the same thousand models: their files are read once, here (issue 4844)
+  const { packModels } = await import('./modelpack.mjs');
+  const { buildTree } = await import('./rojo-tree.mjs');
+  const pack = await packModels(buildTree(path.join(gameRoot, 'default.project.json')));
   let bad = 0;
-  const run = (job) => new Promise((resolve) => {
-    const pass = ['--one', job.play, '--seed', job.seed, '--off', [...list('--off'), ...job.off].join(','), '--on', list('--on').join(',')];
-    if (has('--full')) pass.push('--full');
-    if (verbose) pass.push('--verbose');
-    // a worker, not a process: its Luau state is as much its own, but the engine's machine code is made once for all of
-    // them. As processes every play made it again on the same cores, a third of a short play (issue 4844).
-    const child = new Worker(fileURLToPath(import.meta.url), { argv: pass, workerData: { later }, stdout: true, stderr: true });
-    let out = '';
-    child.stdout.on('data', (d) => { out += d; });
-    child.stderr.on('data', (d) => { out += d; });
-    child.on('error', (e) => { out += `${e.stack ?? e}\n`; });
-    child.on('exit', (code) => {
-      if (job.want) {
-        const missed = job.want.filter((w) => !out.includes(w));
-        if (missed.length || code !== 1) {
-          bad += 1;
-          console.error(`Play check self test, ${job.play} with ${job.off.join(' and ')} off: not reported: ${missed.join('; ') || 'nothing'} (exit ${code})\n${out}`);
-        } else console.log(`Play check self test, ${job.play} with ${job.off.join(' and ')} off: reported, as it must be`);
-      } else {
-        process.stdout.write(out);
-        if (code !== 0) bad += 1;
-      }
-      resolve();
-    });
-  });
+  // A lane is a worker that plays one play after the other, each in a Luau state of its own that ends with it. What the
+  // engine has made ready (its machine code, its memory) stays for the next play: as a process for each play, every one
+  // made that again, on the same cores (issue 4844).
+  const lane = async () => {
+    const worker = new Worker(fileURLToPath(import.meta.url), { argv: verbose ? ['--verbose'] : [], workerData: { pack } });
+    while (waiting.length) {
+      const job = waiting.shift();
+      const pass = ['--one', job.play, '--seed', job.seed, '--off', [...list('--off'), ...job.off].join(','), '--on', list('--on').join(',')];
+      if (has('--full')) pass.push('--full');
+      const answer = once(worker, 'message'); // a worker that breaks ends the whole check with its error
+      worker.postMessage(pass);
+      judge(job, (await answer)[0]);
+    }
+    await worker.terminate();
+  };
+  const judge = (job, { fails, said }) => {
+    if (!job.want) {
+      process.stdout.write(said);
+      if (fails) bad += 1;
+      return;
+    }
+    const missed = job.want.filter((w) => !said.includes(w));
+    if (missed.length || !fails) {
+      bad += 1;
+      console.error(`Play check self test, ${job.play} with ${job.off.join(' and ')} off: not reported: ${missed.join('; ') || 'nothing'} (${fails} findings)\n${said}`);
+    } else console.log(`Play check self test, ${job.play} with ${job.off.join(' and ')} off: reported, as it must be`);
+  };
   const waiting = [...jobs];
-  await Promise.all(Array.from({ length: lanes }, async () => {
-    while (waiting.length) await run(waiting.shift());
-  }));
+  await Promise.all(Array.from({ length: lanes }, lane));
   const seconds = ((Date.now() - started) / 1000).toFixed(0);
   if (bad) {
     console.error(`Play check: ${bad} of ${jobs.length} plays failed (${seconds} s). Play one again with: node playcheck.mjs --play <play> --seed <seed> --verbose`);
@@ -109,34 +116,19 @@ async function playAll() {
   console.log(`Play check${has('--selftest') ? ' self test' : ''} passed: ${jobs.length} plays (${seconds} s)`);
 }
 
-// The models a play may read when it first needs them (world-shim.luau, buildLater): file to class. One with a tag is left
-// out, as a search by tag has to find it from the start.
-async function modelsForLater() {
-  const { buildTree, walk } = await import('./rojo-tree.mjs');
-  const later = new Map();
-  for (const node of walk(buildTree(path.join(gameRoot, 'default.project.json')))) {
-    if (!node.json || !node.name.endsWith('.model')) continue;
-    const text = fs.readFileSync(node.path, 'utf8');
-    if (!text.includes('"Tags"')) later.set(node.path, JSON.parse(text).className ?? 'Folder');
-  }
-  return later;
-}
-
 async function playOne(play) {
   const { Lua } = await import('@luau-rs/luau');
-  const { buildTree, jsonToLuau, walk } = await import('./rojo-tree.mjs');
+  const { buildTree, jsonToLuau } = await import('./rojo-tree.mjs');
+  const { givePack, packModels } = await import('./modelpack.mjs');
   const { switchKeys } = await import('./switch-list.mjs');
   const started = Date.now();
   const seed = Number(list('--seed')[0] ?? 1);
   const full = has('--full');
   const tree = buildTree(path.join(gameRoot, 'default.project.json'));
-  const later = workerData?.later ?? await modelsForLater();
-  for (const node of walk(tree)) if (later.has(node.path)) node.later = later.get(node.path);
   const read = (f) => fs.readFileSync(path.join(here, f), 'utf8');
   const lines = (f) => fs.readFileSync(f, 'utf8').split('\n').map((l) => l.replace(/#.*/, '').trim()).filter(Boolean);
   const held = new Set(lines(path.join(gameRoot, 'tools/opencloud/dev-switch-hold.txt')));
   const switches = new Set(switchKeys(gameRoot, 'playcheck').filter((k) => !held.has(k)));
-  if (!SHADOWS.includes(play)) switches.delete('shadowTrim');
   for (const k of list('--on')) switches.add(k);
   for (const k of list('--off')) switches.delete(k);
   const lua = await Lua.create({ sandbox: false, libraries: 'all' });
@@ -149,7 +141,8 @@ async function playOne(play) {
     if (file.endsWith('.json')) source = jsonToLuau(source);
     return lua.load(source, { name: path.relative(gameRoot, file).split(path.sep).join('/'), environment: env });
   });
-  const world = lua.load(read('world-shim.luau'), { name: 'world-shim' }).call(tree, hostLoad)[0];
+  const pack = givePack(lua, tree, workerData?.pack ?? await packModels(tree));
+  const world = lua.load(read('world-shim.luau'), { name: 'world-shim' }).call(tree, hostLoad, pack)[0];
   const ui = lua.load(read('ui-shim.luau'), { name: 'ui-shim' }).call(world, { width: 844, height: 390, touch: true, inset: 58 })[0];
   const env = world.rawGet('internals').rawGet('env');
   ui.rawGet('setDate').call(1798167600); // 2026-12-25 03:00 UTC: Winter Bells and the CatPass season both run
@@ -190,8 +183,11 @@ async function playOne(play) {
   const fails = out.split('\n').filter((l) => l.startsWith('FAIL ')).map((l) => l.slice(5));
   for (const [e, n] of errors) fails.push(`${play}: server error${n > 1 ? ` (${n} times)` : ''}: ${e}`);
   const did = out.split('\n').find((l) => l.startsWith('DID '))?.slice(4) ?? '';
-  for (const l of out.split('\n').filter((x) => x.startsWith('NOTE '))) console.log(l);
-  for (const f of fails) console.error(`FAIL ${f}`);
-  console.log(`${play}, seed ${seed}: ${fails.length ? `${fails.length} findings` : 'fine'}; ${did} (${((Date.now() - started) / 1000).toFixed(0)} s)`);
-  process.exitCode = fails.length ? 1 : 0; // not process.exit(): a worker's last lines would be lost
+  const said = out.split('\n').filter((x) => x.startsWith('NOTE '));
+  for (const f of fails) said.push(`FAIL ${f}`);
+  said.push(`${play}, seed ${seed}: ${fails.length ? `${fails.length} findings` : 'fine'}; ${did} (${((Date.now() - started) / 1000).toFixed(0)} s)`);
+  // The library ends a Luau state only when Node happens to collect it. Its own way to end one now has no public name; if a
+  // new version drops it, every play stops here with an error.
+  lua[Object.getOwnPropertySymbols(Lua.prototype).find((x) => x.description === 'Lua.release')]();
+  return { fails: fails.length, said: `${said.join('\n')}\n` };
 }

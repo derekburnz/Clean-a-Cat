@@ -5,12 +5,12 @@
 	Instance.new, properties, parenting, Clone, Destroy, attributes and tags, CFrame and Vector3 maths, Model pivots,
 	Attachment world frames and Workspace:Raycast against part boxes. Events are inert, nothing simulates.
 
-	Called with (tree, hostLoad): tree is rojo-tree.mjs's node tree for default.project.json and
+	Called with (tree, hostLoad, pack): pack is nil or modelpack.mjs's models (see fromPack); tree is rojo-tree.mjs's node tree for default.project.json and
 	hostLoad(kind, key, env) returns a loaded chunk: kind "module" loads the source file `key` with `env` as its
 	environment, kind "asset" loads assets/clean-a-cat/rbx/<key>.model.json as a table.
 ]]
 
-local tree, hostLoad = ...
+local tree, hostLoad, pack = ...
 
 local Shim = {}
 
@@ -2037,46 +2037,111 @@ end
 
 Shim.assetsLoaded = 0
 
--- A model a check marks `later` (playcheck.mjs, issue 4844) stands in the tree by name and class, and is read from its
--- file the first time anything asks for more of it than that: its children, properties or attributes. A play touches
--- a few hundred of the thousand models, and reading them all was most of a short play's time.
-local function buildLater(node, name)
-	local inst = newInstance(node.later)
-	state[inst] = setmetatable({ ClassName = node.later, Name = name, assetName = name, destroyed = false }, {
-		__index = function(s, key)
-			if key == "Parent" then
-				return nil
-			end
-			setmetatable(s, nil)
-			local read = fromData(hostLoad("asset", node.path)(), name)
-			for field, value in state[read] do
-				if s[field] == nil then
-					s[field] = value
+-- A model from modelpack.mjs (the play check, issue 4844): the same instances fromData makes, from numbers instead of
+-- JSON. Parts that differ only in name, place and size share one entry of `looks`; fromData itself reads that entry once,
+-- and each part starts from a copy of what it made.
+local function fromPack(pack, at, name)
+	local looks, made, names, nodes = pack.looks, pack.made, pack.names, pack.nodes
+	local read = buffer.readf64
+	local byId, pointing = {}, {}
+	local root
+	local function frame()
+		local value = cf(
+			read(nodes, at),
+			read(nodes, at + 8),
+			read(nodes, at + 16),
+			read(nodes, at + 24),
+			read(nodes, at + 32),
+			read(nodes, at + 40),
+			read(nodes, at + 48),
+			read(nodes, at + 56),
+			read(nodes, at + 64),
+			read(nodes, at + 72),
+			read(nodes, at + 80),
+			read(nodes, at + 88)
+		)
+		at += 96
+		return value
+	end
+	local function node(parent)
+		local index = read(nodes, at)
+		local look = made[index]
+		if look == nil then
+			local s = state[fromData(looks[index])]
+			look = { className = s.ClassName, props = s.props, attrs = s.attrs }
+			for key, value in s.attrs do
+				local prop = string.match(key, "^Rojo_Target_(.+)$")
+				if prop then
+					look.targets = look.targets or {}
+					look.targets[prop] = value
 				end
 			end
-			for _, child in s.children do
-				state[child].Parent = inst
+			made[index] = look
+		end
+		local self = setmetatable({}, InstanceMT)
+		local children = {}
+		local props = table.clone(look.props)
+		local s = {
+			ClassName = look.className,
+			Name = names[read(nodes, at + 8)],
+			Parent = parent,
+			children = children,
+			props = props,
+			attrs = table.clone(look.attrs),
+			tags = {},
+			destroyed = false,
+		}
+		state[self] = s
+		local count, has = read(nodes, at + 16), read(nodes, at + 24)
+		at += 32
+		if has % 2 >= 1 then
+			props.CFrame = frame()
+		end
+		if has % 4 >= 2 then
+			s.worldPivot = frame()
+		end
+		if has >= 4 then
+			props.Size = v3(read(nodes, at), read(nodes, at + 8), read(nodes, at + 16))
+			at += 24
+		end
+		if root == nil then
+			root = self
+		elseif look.attrs.Rojo_Id then
+			byId[look.attrs.Rojo_Id] = self
+		end
+		if look.targets then
+			pointing[self] = look.targets
+		end
+		for i = 1, count do
+			children[i] = node(self)
+		end
+		return self
+	end
+	node(nil)
+	treeVersion += 1
+	state[root].Name = name
+	for inst, targets in pointing do
+		for prop, id in targets do
+			if byId[id] then
+				state[inst].props[prop] = byId[id]
 			end
-			resolveRefs(inst)
-			Shim.assetsLoaded += 1
-			return s[key]
-		end,
-	})
-	return inst
+		end
+	end
+	return root
 end
 
 local function build(node, parent)
 	local inst
 	if parent ~= nil and node.json and string.sub(node.name, -6) == ".model" then
 		local name = string.sub(node.name, 1, -7)
-		if node.later then
-			inst = buildLater(node, name)
+		if node.packed then
+			inst = fromPack(pack, node.packed, name)
 		else
 			inst = fromData(hostLoad("asset", node.path)(), name)
-			state[inst].assetName = name
 			resolveRefs(inst)
-			Shim.assetsLoaded += 1
 		end
+		state[inst].assetName = name
+		Shim.assetsLoaded += 1
 	else
 		if parent == nil then
 			inst = game
