@@ -994,6 +994,7 @@ function CheckinCard.build(root: Instance): Frame
 		{
 			CheckinViewRules.BIG_FLAG,
 			CheckinRules.NO_SKIP_FLAG,
+			CheckinRules.NO_SKIPS_FLAG,
 			CheckinRules.RICH_FLAG,
 			CheckinViewRules.CARDS_FLAG,
 		}

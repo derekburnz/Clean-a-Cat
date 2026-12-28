@@ -199,6 +199,21 @@ return function()
 			expect(CheckinRules.plusOn(only("other"))).to.equal(false)
 		end)
 
+		it("gives no saved Finish now with checkinNoSkip or noSkipRewards on", function()
+			for _, key in { CheckinRules.NO_SKIP_FLAG, CheckinRules.NO_SKIPS_FLAG } do
+				local on = CheckinRules.noSkip(function(flag: string): boolean
+					return flag == key
+				end)
+				expect(on).to.equal(true)
+				for _, reward in CheckinRules.rewards(true, true, on, false) do
+					expect(reward.credit).to.equal(nil)
+				end
+			end
+			expect(CheckinRules.noSkip(function(_flag: string): boolean
+				return false
+			end)).to.equal(false)
+		end)
+
 		it("says how long a build a saved Finish now covers", function()
 			expect(CheckinRules.creditText(1)).to.equal("2 min")
 			expect(CheckinRules.creditText(2)).to.equal("1 h")
