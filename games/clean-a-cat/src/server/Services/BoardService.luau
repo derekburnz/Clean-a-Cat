@@ -8,7 +8,8 @@
 -- (issue 2605, switch boardUpdates) The repo's update files (Shared.BoardUpdates, one ModuleScript per update) are
 -- added to the entry's news, each only while its own switch is on (BoardRules.withUpdates).
 -- (issue 4928) An update with a start or an end shows only between them, on the CatPass's clock (CatPassRules.now), and
--- the board is read again within seconds of one passing.
+-- the board is read again within seconds of one passing. A read the DataStore refuses is tried again after
+-- RETRY_SECONDS, and meanwhile the board is drawn from the last good one, so an update still starts on time.
 local DataStoreService = game:GetService("DataStoreService")
 local HttpService = game:GetService("HttpService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -27,6 +28,9 @@ local BoardService = {}
 local store: DataStore? = nil
 local lastRead = -math.huge
 local warned = false
+local RETRY_SECONDS = 30
+local lastGood: unknown = nil -- the entry's value at the last read that worked
+local everRead = false
 -- (issue 4928) the board as last read is right from readAt until changeAt, when an update starts or ends (nil: none does)
 local readAt = 0
 local changeAt: number? = nil
@@ -136,13 +140,16 @@ local function read()
 	readAt = now
 	changeAt = BoardRules.nextChange(updates, now)
 	local ok, raw = fetch()
-	if not ok then
-		-- the last good board stays; the next read tries again. (boardUpdates) With no board yet, the repo's
-		-- updates show on their own meanwhile.
-		if not (updatesOn() and ReplicatedStorage:GetAttribute(BoardRules.ATTRIBUTE) == nil) then
+	if ok then
+		lastGood, everRead = raw, true
+	else
+		-- the last good entry stands in, with the updates as they are now; before any, the repo's updates show on
+		-- their own (boardUpdates)
+		lastRead = os.clock() - BoardRules.READ_SECONDS + RETRY_SECONDS
+		if not (everRead or updatesOn()) then
 			return
 		end
-		raw = nil
+		raw = lastGood
 	end
 	local value: unknown = if updatesOn()
 		then BoardRules.withUpdates(raw, updates, LiveFlags.isOn, now)
