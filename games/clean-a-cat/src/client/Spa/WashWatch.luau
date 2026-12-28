@@ -7,7 +7,8 @@
 -- Every wash stands alone, so it can start half way through one. It ends at once, with the camera given back, when the
 -- player's wash does, when another player or none is watched, when the switch goes off, and when nothing has come for
 -- WashWatchRules.LOST seconds. Client only: it sends nothing, and only the owner's device is ever sent a wash.
--- What the scrub took off, the foam and the bow are issue 4755.
+-- With the switch ownerSpectateDirt (issue 4755) Spa/WashLookDraw puts the mud, claws, foam and bow on him as they
+-- are; without it his mud, tangles and claws come and go with the step.
 --
 --   WashWatch.start(scrub)       `scrub` is ScrubController: the owner's own step list comes back from it at the end
 --   WashWatch.follow(who)        the player watched now, or nil
@@ -25,6 +26,7 @@ local Remotes = require(Shared:WaitForChild("Remotes"))
 local ScrubRules = require(Shared:WaitForChild("ScrubRules"))
 local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
 local TubLookRules = require(Shared:WaitForChild("TubLookRules"))
+local WashLookRules = require(Shared:WaitForChild("WashLookRules"))
 local WashToolRules = require(Shared:WaitForChild("WashToolRules"))
 local WashWatchRules = require(Shared:WaitForChild("WashWatchRules"))
 
@@ -35,6 +37,7 @@ local Comfort = require(Client:WaitForChild("UI"):WaitForChild("Comfort"))
 local HandDryer = require(script.Parent:WaitForChild("HandDryer"))
 local ToolOnCat = require(script.Parent:WaitForChild("ToolOnCat"))
 local UI = require(Client:WaitForChild("UI"))
+local WashLookDraw = require(script.Parent:WaitForChild("WashLookDraw"))
 local WashView = require(script.Parent:WaitForChild("WashView"))
 local WatchHand = require(Client:WaitForChild("UI"):WaitForChild("HUD"):WaitForChild("WatchHand"))
 
@@ -66,6 +69,7 @@ type Scene = {
 	aim: Vector2?,
 	drying: boolean,
 	circle: boolean,
+	looks: boolean, -- (ownerSpectateDirt) Spa/WashLookDraw has the cat
 }
 
 local scrub: any = nil
@@ -151,6 +155,7 @@ local function drop()
 	ToolOnCat.hold(nil)
 	WatchHand.set(nil, false)
 	WashView.takeBack()
+	WashLookDraw.close()
 	old.folder:Destroy()
 	local fill, bar = scrub.meter()
 	UI.setWatchedWash(scrub.stage(), scrub.plan(), fill, bar, true)
@@ -265,6 +270,7 @@ local function step(dt: number)
 		then aim:Lerp(goal, WashWatchRules.follow(dt, WashWatchRules.AIM_EASE))
 		else goal
 	local now = s.aim
+	WashLookDraw.step(dt)
 	showTool(s, camera, now)
 	showCircle(s, camera)
 	if now then
@@ -280,6 +286,10 @@ end
 local function dress(s: Scene, was: WashWatchRules.Wash?)
 	local wash = s.wash
 	UI.setWatchedWash(wash.stage, wash.plan, if wash.bar then wash.fill else nil, wash.bar)
+	if s.looks then
+		WashLookDraw.show(wash)
+		return
+	end
 	if was ~= nil and was.stage == wash.stage and #was.plan == #wash.plan then
 		return
 	end
@@ -307,8 +317,10 @@ local function build(who: Player, wash: WashWatchRules.Wash)
 		end
 	)
 	local tubAsset = asset(tubName)
+	local tubModel: Model? = nil
 	if tubAsset then
 		local tub = tubAsset:Clone() :: Model
+		tubModel = tub
 		tub.Name = TubLookRules.BASE_ASSET -- as ScrubController's: Effects/TubLife moves its water by this name
 		still(tub)
 		tub:PivotTo(SpaLayout.tubSpot(who))
@@ -318,9 +330,14 @@ local function build(who: Player, wash: WashWatchRules.Wash)
 	model:ScaleTo(wash.scale)
 	local yaw = yawOf(wash.look)
 	model:PivotTo(CFrame.new(wash.at) * CFrame.Angles(0, yaw, 0))
+	local looks = wash.looks ~= nil
+	if looks then
+		WashLookDraw.open(model, tubModel, folder, wash.dirt) -- before he is seen: Effects/GrimeCoat looks then
+	end
 	model.Parent = folder
 	folder.Parent = Workspace
 	if not WashView.lend(spotOf(wash), model, shotOf(wash.eye, wash.view)) then
+		WashLookDraw.close()
 		folder:Destroy()
 		return
 	end
@@ -352,6 +369,7 @@ local function build(who: Player, wash: WashWatchRules.Wash)
 		aim = wash.aim,
 		drying = false,
 		circle = false,
+		looks = looks,
 	}
 	scene = made
 	dress(made, nil)
@@ -368,9 +386,13 @@ local function onWash(id: number, raw: unknown)
 		drop()
 		return
 	end
+	if not LiveFlags.isOn(WashLookRules.FLAG) then
+		wash.looks = nil
+	end
+	WashLookDraw.heard(wash)
 	local s = scene
-	if s and (s.id ~= wash.id or s.cat ~= wash.cat) then
-		drop() -- the next cat
+	if s and (s.id ~= wash.id or s.cat ~= wash.cat or s.looks ~= (wash.looks ~= nil)) then
+		drop() -- the next cat, or the switch
 		s = nil
 	end
 	if s == nil then
@@ -411,6 +433,7 @@ function WashWatch.follow(who: Player?)
 		return
 	end
 	watched = who
+	WashLookDraw.forget()
 	drop()
 	if who then
 		listen()

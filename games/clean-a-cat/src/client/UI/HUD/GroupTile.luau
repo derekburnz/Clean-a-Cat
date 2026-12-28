@@ -43,8 +43,6 @@ local GroupTile = {}
 export type View = { boost: boolean, crates: number?, gift: boolean? }
 export type Handlers = { seen: () -> (), join: () -> (), no: () -> (), open: (() -> ())? }
 
-local EDGE, TOP = 22, 108 -- design px: the pack's ad's own place (StarterAd)
-local BOTTOM_TOUCH, BOTTOM = 120, 16 -- design px kept clear above the bottom edge, with the jump button and without
 local TAP = 46 -- real px: the least tap either way
 local PAD = 10
 local WORDS = 19 -- design px: the smallest words
@@ -179,26 +177,6 @@ local function layTiny(p: Parts, scale: number): number
 	return height
 end
 
--- Puts `card` in its place: with the offer tiles, or at the right edge under the goal card; `high` is its height.
-local function place(root: GuiObject, card: Frame, own: UIScale, high: number, stacked: boolean)
-	local scale = Kit.screenScale()
-	local stack = OfferStack.holder()
-	if stacked and stack then
-		own.Scale = 1 -- the stack carries the screen's scale
-		card.Parent = stack
-		OfferStack.place()
-		return
-	end
-	own.Scale = scale
-	card.Parent = root
-	local top, right = TOP + QuestTracker.reserved(), EDGE
-	local clear = if UserInputService.TouchEnabled then BOTTOM_TOUCH else BOTTOM
-	if (top + high + clear) * scale > root.AbsoluteSize.Y then
-		top, right = TOP, EDGE + QuestTracker.span() -- no room under the goal card: beside it, as the ad
-	end
-	card.Position = UDim2.new(1, -right * scale, 0, top * scale)
-end
-
 local function arrive(button: GuiButton)
 	if arrived then
 		return
@@ -228,7 +206,13 @@ local function redraw()
 		return
 	end
 	if gift then
-		place(p.root, g.card, g.scale, GroupGiftTile.lay(g, scale, beside and short), stacked)
+		OfferStack.stand(
+			p.root,
+			g.card,
+			g.scale,
+			GroupGiftTile.lay(g, scale, beside and short),
+			stacked
+		)
 		arrive(g.tap)
 		return
 	end
@@ -244,7 +228,7 @@ local function redraw()
 	Icons.draw(if v.boost then "Boost2x" else "Coins", p.pieces[2].picture)
 	p.pieces[2].word.Text = if v.boost then "15 min" else `+{FreeRewardRules.LIKE_COINS}`
 
-	place(p.root, p.card, p.scale, y, stacked)
+	OfferStack.stand(p.root, p.card, p.scale, y, stacked)
 	arrive(p.join)
 end
 

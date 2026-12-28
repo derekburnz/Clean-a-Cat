@@ -130,7 +130,7 @@ local function wear(player: Player, looks: { string })
 			PassWearService.gotten(player, look.kind, id, CosmeticCrateRules.SOURCE)
 		end
 	end
-	if #looks > 0 and LiveFlags.isOn(ChristmasRules.FLAG) then
+	if #looks > 0 and ChristmasRules.on() then
 		-- the Event Booth's tiles, while the event is still in the game
 		local save = DataService.get(player) :: any
 		if save then

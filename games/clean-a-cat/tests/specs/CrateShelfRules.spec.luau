@@ -130,6 +130,27 @@ return function()
 			expect(cards[3].fromText).to.equal("Daily days 1, 3 and 5") -- (trueWords) every switch on
 		end)
 
+		it("puts no bell price on a Snow Crate once Winter Bells is out (issue 4744)", function()
+			local function snow(isOn: (string) -> boolean): any
+				return CrateShelfRules.cards({
+					counts = {},
+					owned = {},
+					types = true,
+					kinds = true,
+					keep = { "snow" }, -- the last one was opened with the window open
+					snowEvent = false,
+					mixed = true,
+					isOn = isOn,
+				})
+			end
+			for _, card in snow(allOn) do
+				expect(card.fromIcon ~= "WinterBell" and card.doesIcon ~= "WinterBell").to.equal(
+					true
+				)
+				expect(card.kind ~= "snow" or card.fromText == "All opened").to.equal(true)
+			end
+		end)
+
 		it("gives each crate its own colour and picture", function()
 			local cards = CrateShelfRules.cards({
 				counts = { star = 1, gift = 1 },

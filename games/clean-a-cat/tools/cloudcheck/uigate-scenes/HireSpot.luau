@@ -2,8 +2,9 @@
 -- HireSpot (issues 4708 and 4709, switch hireSpot): at the first "Hire Jo" quest the screen dims slightly round the
 -- Helpers button and the guide's yellow arrow is on it. The real GuideController puts the arrow there. Each scene
 -- fails (a script error, which the gate counts) on a miss.
---   HireSpot       the button and its caption lie in the light whole, the dim covers the rest of the screen, takes no
---                  touch, and the arrow shows, on the screen and off the button
+--   HireSpot       the button and its caption lie in the light whole (the ring's line may lie on the edge of its picture),
+--                  the dim covers the rest of the screen, takes no touch, and the arrow shows, on the screen and off the
+--                  button. No edge of the dim, the ring or its pulse crosses another button's caption (issue 4982)
 --   HireSpotQuiet  no light with a cat in the arms, a window open, too few coins, Hints off, a later quest, switch off
 --   HireSpotWashed the real ScrubController washes a cat to its photo: no light during the wash or while the cat leaves,
 --                  and light after it, though the tub still says "done" (it did not come in Studio, Dec 27)
@@ -14,6 +15,7 @@ local h = ...
 
 local CLIENT = "StarterPlayer.StarterPlayerScripts.Client."
 local SHARED = "ReplicatedStorage.Shared."
+local Comfort = h.UIShim.require(CLIENT .. "UI.Comfort")
 local GuideArrow = h.UIShim.require(CLIENT .. "UI.GuideArrow")
 local Hints = h.UIShim.require(CLIENT .. "UI.Hints")
 local HireSpot = h.UIShim.require(CLIENT .. "UI.HireSpot")
@@ -154,6 +156,36 @@ local function meets(a1, a2, b1, b2)
 		and math.min(a2.Y, b2.Y) - math.max(a1.Y, b1.Y) > 1
 end
 
+-- Another button's caption on the HUD, its ink counted in, that the line of `frame` (drawn outside its box) or the edge of
+-- the light in it crosses: its words, or nil.
+local function crossed(frame, lit)
+	local line = frame:FindFirstChildOfClass("UIStroke").Thickness
+	local r1, r2 = box(frame)
+	r1, r2 = r1 - Vector2.one * line, r2 + Vector2.one * line
+	for _, piece in lit:FindFirstAncestorOfClass("ScreenGui"):GetDescendants() do
+		if
+			piece:IsA("TextLabel")
+			and piece.Text ~= ""
+			and piece.BackgroundTransparency >= 1
+			and piece.AbsoluteSize.X > 0
+			and not piece:IsDescendantOf(lit)
+		then
+			local shown, at = true, piece
+			while at:IsA("GuiObject") do
+				shown = shown and at.Visible
+				at = at.Parent
+			end
+			local ink = piece:FindFirstChildOfClass("UIStroke")
+			local rim = Vector2.one * (if ink then ink.Thickness * Comfort.scaleOf(piece) else 0)
+			local w1, w2 = box(piece)
+			if shown and meets(r1, r2, w1 - rim, w2 + rim) then
+				return piece.Text
+			end
+		end
+	end
+	return nil
+end
+
 -- Every remote, as the server's NetService makes them.
 local function remotes()
 	local folder = ReplicatedStorage:FindFirstChild(Remotes.FolderName)
@@ -270,14 +302,24 @@ return {
 				local gui = lit("Jo can be hired")
 				local button = h.UI.sideButton("Helpers")
 				local b1, b2 = box(button)
+				local line = Vector2.one * gui.Ring:FindFirstChildOfClass("UIStroke").Thickness
 				local area = 0
+				for _ = 1, 5 do -- the pulse at five sizes
+					for _, frame in { gui.Ring, gui.Pulse } do
+						local words = frame.Visible and crossed(frame, button)
+						if words then
+							error(`hireSpot: the {frame.Name} cuts the caption "{words}"`, 0)
+						end
+					end
+					h.UIShim.advance(0.25)
+				end
 				for index = 1, 4 do
 					local dim = gui:FindFirstChild(`Dim{index}`)
 					local d1, d2 = box(dim)
 					if dim.Active then
 						error("hireSpot: the dim takes the touch", 0)
 					end
-					if meets(b1, b2, d1, d2) then
+					if meets(b1 + line, b2 - line, d1, d2) then
 						error("hireSpot: the dim lies on the Helpers button", 0)
 					end
 					for _, piece in button:GetDescendants() do

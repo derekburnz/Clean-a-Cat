@@ -107,6 +107,21 @@ return function()
 			expect(StarterViewRules.left(100, 40)).to.equal(60)
 			expect(StarterViewRules.left(100, 400)).to.equal(0)
 			expect(StarterViewRules.left(nil, 1)).to.equal(0)
+		end)
+
+		it("never skips a second, however late each wait comes back (issue 4747)", function()
+			local ends, now = 1000, 924.6
+			local was = StarterViewRules.left(ends, now)
+			for turn = 1, 75 do
+				-- Roblox comes back up to a few frames late
+				now += StarterViewRules.untilNext(ends, now) + (turn % 5) * 0.03
+				local left = StarterViewRules.left(ends, now)
+				expect(was - left).to.equal(1)
+				was = left
+			end
+			expect(was).to.equal(0)
+			expect(StarterViewRules.untilNext(ends, 1000)).to.equal(1)
+			expect(StarterViewRules.untilNext(nil, 5)).to.equal(1)
 			-- starterNoClock (issue 1069): no time left on screen, the same words on the chip and in the window
 			expect(StarterViewRules.hudNote(5 * 3600, true)).to.equal("New player offer")
 			expect(StarterViewRules.windowNote(5 * 3600, true)).to.equal("New player offer")

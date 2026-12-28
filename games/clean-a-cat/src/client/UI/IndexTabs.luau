@@ -44,8 +44,12 @@
 -- (indexThin, issue 4594, Derek 2026-12-25: "Make the top bars for cats, pets, and cosmetics much thinner") On a phone
 -- with that switch on (it needs indexNoGoals) each tab, the Claim all beside them and each rarity's header are one line.
 -- The bars are drawn thin while a tap still lands on a full 44 px, and the list gets the room (Thin below).
+--
+-- (indexNoEvent, issue 4745) With that switch on nothing here is an event's: its pets and looks stand in the normal
+-- lists, found or not, with the crate that gives them now (IndexTabRules.noEvent and crateLook).
 local ContextActionService = game:GetService("ContextActionService")
 local GuiService = game:GetService("GuiService")
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
@@ -492,7 +496,8 @@ end
 -- (indexOdds, issue 4464) The Snow Crate and its chances while the winter event that gives it runs, else none.
 local function eventCrates(): { IndexTabRules.CrateOdds }
 	if
-		not LiveFlags.isOn(IndexTabRules.ODDS_FLAG)
+		IndexTabRules.noEvent()
+		or not LiveFlags.isOn(IndexTabRules.ODDS_FLAG)
 		or not LiveFlags.isOn(CrateRules.SNOW_FLAG)
 		or Workspace:GetAttribute(ChristmasRules.ON_ATTRIBUTE) ~= true
 	then
@@ -502,9 +507,9 @@ local function eventCrates(): { IndexTabRules.CrateOdds }
 	return { { name = CrateRules.nameOf(kind), odds = CrateRules.odds(kind) } }
 end
 
--- The Winter Bells event's pets while it runs (the server sets the Workspace attribute), else nil.
+-- The Winter Bells event's pets while it runs (the server sets the Workspace attribute), else nil. (indexNoEvent) None.
 local function petEvent(): IndexTabRules.EventList?
-	if Workspace:GetAttribute(ChristmasRules.ON_ATTRIBUTE) ~= true then
+	if IndexTabRules.noEvent() or Workspace:GetAttribute(ChristmasRules.ON_ATTRIBUTE) ~= true then
 		return nil
 	end
 	local ids: { string } = {}
@@ -526,9 +531,17 @@ local function petEvent(): IndexTabRules.EventList?
 	return { title = "Winter Bells", ids = ids, chances = chances }
 end
 
--- Every look the game has (PassWearRules.ITEMS), with where it comes from: the CatPass, or the Winter Bells shop.
+-- Every look the game has (PassWearRules.ITEMS), with where it comes from: the CatPass, a pack, or the Winter Bells shop
+-- ((indexNoEvent) the Cosmetic Crate, for each look it holds).
 local function looks(): { IndexTabRules.Cosmetic }
 	local out: { IndexTabRules.Cosmetic } = {}
+	local noEvent = IndexTabRules.noEvent()
+	-- the crate's own card reads the same attribute, so both show one chance
+	local crateOwned = if noEvent
+		then CosmeticCrateRules.readOwned(
+			Players.LocalPlayer:GetAttribute(CosmeticCrateRules.OWNED_ATTRIBUTE)
+		)
+		else {}
 	for _, kind in PassWearRules.KINDS do
 		local ids: { string } = PassWearRules.ITEMS[kind] or {}
 		for _, id in ids do
@@ -544,6 +557,7 @@ local function looks(): { IndexTabRules.Cosmetic }
 			if
 				not PassWearRules.listed(id, LiveFlags.isOn(PassWearRules.ACCESSORY_FLAG))
 				and not ownedLooks[`{kind}:{id}`]
+				and not (noEvent and CosmeticCrateRules.lookOf(id))
 			then
 				-- (petAccessories, issue 2995) the accessories show once their switch is on, and a CatPass season's
 				-- looks (issue 4769) while it runs; an owned one always
@@ -555,7 +569,7 @@ local function looks(): { IndexTabRules.Cosmetic }
 				then LooksPackRules.packOf(LooksPackRules.packFor(id))
 				else nil
 			local packName: string? = if pack then pack.name else nil
-			table.insert(out, {
+			local look: IndexTabRules.Cosmetic = {
 				id = id,
 				kind = kind,
 				name = PassWearRules.NAMES[id] or id,
@@ -564,12 +578,13 @@ local function looks(): { IndexTabRules.Cosmetic }
 					elseif kind == "theme" then `Theme{id}`
 					else `Outfit{id}`,
 				where = if CosmeticCrateRules.on() and CosmeticCrateRules.lookOf(id)
-					then "Cosmetic Crates, from quests and gifts" -- (cosmeticCrates, issue 4743)
+					then IndexTabRules.LOOK_WHERE -- (cosmeticCrates, issue 4743)
 					elseif christmas and shop then `The Winter Bells shop, {shop.price} bells`
 					elseif packName then `The Shop: the {packName}` -- (looksPacks, issue 2361)
 					else "The CatPass: reach its level",
 				event = christmas,
-			})
+			}
+			table.insert(out, if noEvent then IndexTabRules.crateLook(look, crateOwned) else look)
 		end
 	end
 	return out
@@ -598,7 +613,15 @@ local function pageOf(name: string, chip: string?): IndexTabRules.Page
 		for _, crate in eventCrates() do
 			table.insert(crates, crate)
 		end
-		return IndexTabRules.petPage(ownedPets, chip, crates, CrateRules.rarityOf, petEvent())
+		return IndexTabRules.petPage(
+			ownedPets,
+			chip,
+			crates,
+			CrateRules.rarityOf,
+			petEvent(),
+			nil,
+			IndexTabRules.noEvent()
+		)
 	end
 	return IndexTabRules.catPage(
 		entries,
@@ -994,8 +1017,8 @@ local function drawCard(
 	end
 	button.Activated:Connect(function()
 		if LiveFlags.isOn(IndexListRules.FLAG) then
-			-- (indexKeep) a kept card may be older than what it stands for (a cat washed again, a new resident)
-			local now = if keepOn() then (IndexListRules.itemOf(blocksNow, item.id)) else nil
+			-- a kept card may be older than what it stands for (a cat washed again, a new resident, a look's new chance)
+			local now = IndexListRules.itemOf(blocksNow, item.id)
 			pickInList(if now and now.id == item.id then now else item)
 			return
 		end

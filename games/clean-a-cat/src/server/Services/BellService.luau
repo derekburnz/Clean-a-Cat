@@ -13,19 +13,24 @@
 -- cap; the part bell waits in bellsDay.part. The booth gift and the Christmas Pass bells get no bonus.
 -- The Workspace attribute ON_ATTRIBUTE says the event runs; Player attributes show the bells, today's earnings and
 -- what waits. After the event, the first load turns left over bells into coins once (bellsEnded).
+-- (switch bellsGone, issue 4744) The event is taken out before that day: nothing here runs, and `swapOut` turns what a
+-- save still holds into Cosmetic Crates and coins, once (BellSwapRules).
 -- Nothing here costs Robux and nothing is random.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local BellSwapRules = require(Shared:WaitForChild("BellSwapRules"))
 local ChristmasRules = require(Shared:WaitForChild("ChristmasRules"))
+local CosmeticCrateRules = require(Shared:WaitForChild("CosmeticCrateRules"))
 local CrateRules = require(Shared:WaitForChild("CrateRules"))
 local EventGachaRules = require(Shared:WaitForChild("EventGachaRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local SaveKeep = require(Shared:WaitForChild("SaveKeep"))
 local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
 
+local CosmeticCrateService = require(script.Parent:WaitForChild("CosmeticCrateService"))
 local DataService = require(script.Parent:WaitForChild("DataService"))
 local NetService = require(script.Parent:WaitForChild("NetService"))
 local PassWearService = require(script.Parent:WaitForChild("PassWearService"))
@@ -62,7 +67,7 @@ local function atBooth(player: Player): boolean
 end
 
 local function running(): boolean
-	return ChristmasRules.running(LiveFlags.isOn(ChristmasRules.FLAG), ChristmasRules.now())
+	return ChristmasRules.running(ChristmasRules.on(), ChristmasRules.now())
 end
 
 -- The save's bells day moved to today, kept in the save.
@@ -331,10 +336,49 @@ local function settleEnd(player: Player, save: any)
 	NetService.notice(player, `Your {what} turned into {coins} coins!`, "info", "Coins")
 end
 
+-- (bellsGone, issue 4744) The event is taken out: what the save still holds of it becomes Cosmetic Crates and coins, with
+-- one pop up. Any date, so the dev clock does not matter; a save already swapped gives only what an older server added.
+local function swapOut(player: Player, save: any)
+	local first = save.bellsSwapped ~= true
+	local swap = BellSwapRules.take(save, LiveFlags.isOn)
+	local coins = swap.coins
+	if swap.crates > 0 and not CosmeticCrateService.give(player, swap.crates, "bells_swap") then
+		coins += swap.crates * BellSwapRules.CRATE_COINS
+		swap = { crates = 0, coins = coins }
+	end
+	if coins > 0 then
+		save.coins += coins
+		Telemetry.economy(
+			player,
+			"coins",
+			"source",
+			coins,
+			save.coins,
+			"Gameplay",
+			"bells_to_coins"
+		)
+		WalletService.show(player)
+	end
+	local text = BellSwapRules.text(swap)
+	if text then
+		if first then
+			Telemetry.event(player, "bells_swapped", swap.crates)
+		end
+		NetService.notice(
+			player,
+			text,
+			"info",
+			if swap.crates > 0 then CosmeticCrateRules.ICON else "Coins"
+		)
+	end
+end
+
 local function onLoaded(player: Player, save: any)
 	-- (issue 2967) never while the dev EventClockShift is set: bellsEnded is for good, so a tester's save would stay
 	-- settled after the shift is taken off
-	if not ChristmasRules.clockShifted() then
+	if ChristmasRules.gone() then
+		swapOut(player, save)
+	elseif not ChristmasRules.clockShifted() then
 		settleEnd(player, save)
 	end
 	show(player)
@@ -381,25 +425,44 @@ function BellService.Start()
 	SpaService.washed:Connect(function(player: Player)
 		BellService.earn(player, "wash", 1)
 	end)
+	local was: boolean? = nil
+	local wasDay: number? = nil
+	local function look()
+		local now = running()
+		-- (switch bellsNewDay, issue 2959) a new UTC day also redraws everyone's gift mark and day bar, so a
+		-- player online across midnight UTC (7 PM ET) sees today's gift ready without waiting for an earn
+		local today = if LiveFlags.isOn("bellsNewDay")
+			then ChristmasRules.dayOf(ChristmasRules.now())
+			else nil
+		if now ~= was or (today ~= nil and wasDay ~= nil and today ~= wasDay) then
+			was = now
+			Workspace:SetAttribute(ChristmasRules.ON_ATTRIBUTE, now)
+			for _, player in Players:GetPlayers() do
+				show(player)
+			end
+		end
+		wasDay = today
+	end
+	-- (bellsGone, issue 4744) turned on while players are in: the event goes at once, and each gets their swap
+	for _, flag in { ChristmasRules.GONE_FLAG, ChristmasRules.CRATE_FLAG } do
+		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
+			:Connect(function()
+				look()
+				if not ChristmasRules.gone() then
+					return
+				end
+				for _, player in Players:GetPlayers() do
+					local save = DataService.get(player)
+					if save then
+						swapOut(player, save)
+					end
+				end
+			end)
+	end
 	-- the event opens and closes on the clock, so the attribute and the players' counts follow it
 	task.spawn(function()
-		local was: boolean? = nil
-		local wasDay: number? = nil
 		while true do
-			local now = running()
-			-- (switch bellsNewDay, issue 2959) a new UTC day also redraws everyone's gift mark and day bar, so a
-			-- player online across midnight UTC (7 PM ET) sees today's gift ready without waiting for an earn
-			local today = if LiveFlags.isOn("bellsNewDay")
-				then ChristmasRules.dayOf(ChristmasRules.now())
-				else nil
-			if now ~= was or (today ~= nil and wasDay ~= nil and today ~= wasDay) then
-				was = now
-				Workspace:SetAttribute(ChristmasRules.ON_ATTRIBUTE, now)
-				for _, player in Players:GetPlayers() do
-					show(player)
-				end
-			end
-			wasDay = today
+			look()
 			task.wait(TICK_SECONDS)
 		end
 	end)

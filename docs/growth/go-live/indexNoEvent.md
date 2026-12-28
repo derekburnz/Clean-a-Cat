@@ -1,0 +1,1 @@
+- `indexNoEvent` the old event pets and looks in the normal Index lists (issue 4745): client only. Needs `indexTabs`, `cosmeticCrates` and `crateTypes` on. May go live with or after `cosmeticCrates`, never before it.

@@ -50,11 +50,14 @@ QuestFinale.ROOM_SPREADS = table.freeze({ 14, 7, 0 }) :: { number }
 QuestFinale.FRONT_CLOSER = 0.06
 QuestFinale.ROOM_CLOSER = 0.12
 QuestFinale.ROOM_SIZE = Vector3.new(16, 5, 10) -- the box in the middle of the wash room that must be in sight
-QuestFinale.ROOM_UP = 3.5 -- studs over the floor the room's camera looks at
+-- studs over the tub's spot the room's camera looks at: over everybody's heads, so the words lie on the wall and the
+-- ceiling, and the tub, the helpers and the player stand in the free half under them (seen in Studio on a phone)
+QuestFinale.ROOM_UP = 7.5
+QuestFinale.ROOM_BOX_UP = 3 -- and the middle of ROOM_SIZE
 QuestFinale.ROOM_FRONT = 3 -- studs from there toward the counter
-QuestFinale.ROOM_HELPER = 0.4 -- how far from the tub toward the first helper's stand it looks
+QuestFinale.ROOM_HELPER = 0.2 -- how far from the tub toward the first helper's stand it looks
 QuestFinale.HELPER_SPOT = "SpotWorkerJo"
-QuestFinale.ROOM_DIST = 23
+QuestFinale.ROOM_DIST = 21
 QuestFinale.FRONT_TURNS = table.freeze({ 0, 12, -12, 24, -24, 36, -36 }) :: { number }
 QuestFinale.ROOM_TURNS =
 	table.freeze({ 0, 20, -20, 40, -40, 60, -60, 90, -90, 135, -135, 180 }) :: { number }
@@ -66,11 +69,11 @@ QuestFinale.FRONT_STEPS = table.freeze({
 	table.freeze({ out = 0.7, up = 0.4 }),
 }) :: { SceneView.Step }
 QuestFinale.ROOM_STEPS = table.freeze({
-	table.freeze({ out = 1, up = 0.35 }),
-	table.freeze({ out = 1, up = 0.25 }),
-	table.freeze({ out = 0.85, up = 0.4 }),
-	table.freeze({ out = 0.7, up = 0.45 }),
-	table.freeze({ out = 0.55, up = 0.6 }),
+	table.freeze({ out = 1, up = 0.12 }),
+	table.freeze({ out = 1, up = 0.2 }),
+	table.freeze({ out = 0.85, up = 0.16 }),
+	table.freeze({ out = 0.85, up = 0.25 }),
+	table.freeze({ out = 0.7, up = 0.25 }),
 }) :: { SceneView.Step }
 
 export type Beat = {
@@ -247,10 +250,11 @@ function QuestFinale.roomSwing(
 	extras: { SceneView.Extra }
 ): Swing?
 	local aside = helper - tub
-	local focus = tub
+	local middle = tub
 		+ Vector3.new(aside.X, 0, aside.Z) * QuestFinale.ROOM_HELPER
 		+ front * QuestFinale.ROOM_FRONT
-		+ Vector3.new(0, QuestFinale.ROOM_UP, 0)
+	local focus = middle + Vector3.new(0, QuestFinale.ROOM_UP, 0)
+	local seen = middle + Vector3.new(0, QuestFinale.ROOM_BOX_UP, 0)
 	-- a turn of more than 0 brings the camera to the side SceneView.turned turns `front` to
 	local side = if SceneView.turned(front, 90):Dot(aside) > 0 then -1 else 1
 	local turns: { number } = {}
@@ -265,7 +269,7 @@ function QuestFinale.roomSwing(
 		spread = 0,
 		closer = QuestFinale.ROOM_CLOSER,
 		step = QuestFinale.ROOM_STEPS[1],
-		box = CFrame.lookAt(focus, focus + front),
+		box = CFrame.lookAt(seen, seen + front),
 		size = QuestFinale.ROOM_SIZE,
 	}, QuestFinale.ROOM_SPREADS, turns, QuestFinale.ROOM_STEPS, viewport, fov, skip, extras)
 end
@@ -353,8 +357,14 @@ function QuestFinale.play(): boolean
 		end
 	end
 	local restore = BuildScene.grabCamera(camera)
-	local front, room =
-		QuestFinale.shots(restore.from, camera.ViewportSize, camera.FieldOfView, skip)
+	-- an error in finding the shots must not stop the scene or its caller: the words then come over the player's own view
+	local front: Swing?, room: Swing? = nil, nil
+	local found, err = pcall(function()
+		front, room = QuestFinale.shots(restore.from, camera.ViewportSize, camera.FieldOfView, skip)
+	end)
+	if not found then
+		warn(`[QuestFinale] {err}`)
+	end
 	local swings: { [string]: Swing } = {}
 	if front or room then
 		swings.front = (front or room) :: Swing -- with only one of them clear, that one plays the whole scene

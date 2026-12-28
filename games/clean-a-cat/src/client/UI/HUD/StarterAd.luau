@@ -55,6 +55,10 @@
 -- the Shop on that pass (StarterAd.onOffer); with no offer to show the spot is empty.
 --   StarterAd.setOffer(on, offer)   on: the offer has the spot; offer: what to show, or nil for nothing
 --   StarterAd.onOffer(buy, info)    buy(key) on a tap of the card, info(key) on a tap of the "i"
+--
+-- Switch starterStack (issue 4747, StarterStackRules): on every screen the offer is the pile of the pack's things with
+-- the time and a rainbow price (HUD/StarterStack), in place of this card and of the quick menu's Starter button. This
+-- module still says when it shows and what its taps do; it never steps aside for a counter card.
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -70,6 +74,7 @@ local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local OfferBesideRules = require(Shared:WaitForChild("OfferBesideRules"))
 local Passes = require(Shared:WaitForChild("Passes"))
 local StarterRules = require(Shared:WaitForChild("StarterRules"))
+local StarterStackRules = require(Shared:WaitForChild("StarterStackRules"))
 local StarterViewRules = require(Shared:WaitForChild("StarterViewRules"))
 
 local Comfort = require(script.Parent.Parent:WaitForChild("Comfort"))
@@ -79,6 +84,7 @@ local Icons = require(script.Parent:WaitForChild("Icons"))
 local Kit = require(script.Parent.Parent:WaitForChild("Kit"))
 local Motion = require(script.Parent.Parent:WaitForChild("Motion"))
 local QuestTracker = require(script.Parent:WaitForChild("QuestTracker"))
+local StarterStack = require(script.Parent:WaitForChild("StarterStack"))
 local TextRoom = require(script.Parent.Parent:WaitForChild("TextRoom"))
 
 local StarterAd = {}
@@ -298,6 +304,11 @@ local function ghost(): boolean
 	return covering and stays()
 end
 
+-- starterStack: the offer is the pile (HUD/StarterStack), here and in place of the quick menu's button.
+local function stackMode(): boolean
+	return StarterStackRules.on(LiveFlags.isOn, coin.on)
+end
+
 -- starterTile (issue 3207): on a short screen with the quick menu the offer is a button there (HUD/SideButtons) and
 -- this ad hides.
 local tileListeners: { () -> () } = {}
@@ -305,6 +316,9 @@ local tileWas = false
 local coinTileWas = "" -- coinOfferTile: the offer the quick menu showed at the last redraw, as key and price
 local COIN_BUTTON_FLAG = "coinBoostButton" -- CoinBoostViewRules.FLAG: the quick menu button the offer stands in
 local function tileMode(): boolean
+	if stackMode() then
+		return false
+	end
 	local _, short = Kit.screenScale()
 	return StarterViewRules.tiled(
 		LiveFlags.isOn(StarterViewRules.TILE_FLAG),
@@ -361,6 +375,7 @@ end
 local function showing(): boolean
 	return allOn()
 		and not GroupTile.wanted() -- (groupAsk, issue 4507) the group tile has the spot until a join or its X
+		and not stackMode()
 		and not tileMode()
 		and not coinTileMode()
 		and not aside
@@ -615,6 +630,28 @@ local function fit()
 	StarterAd.clearInfo()
 end
 
+-- starterStack: the pile shows while the ad would, with the pack's price known.
+local function redrawStack()
+	local price = pack
+	if
+		not stackMode()
+		or price == nil
+		or not allOn()
+		or GroupTile.wanted()
+		or aside
+		-- one thing at a time while Suds's card is where the pile would be; beside the 2x money it is clear of that card
+		or (hush and not StarterStack.stacked())
+	then
+		StarterStack.show(nil)
+		return
+	end
+	StarterStack.show({
+		pieces = StarterStackRules.pile(LiveFlags.isOn),
+		price = price,
+		time = StarterStackRules.time(noteText, LiveFlags.isOn),
+	})
+end
+
 local function redraw()
 	local p = parts
 	if p == nil then
@@ -635,6 +672,7 @@ local function redraw()
 	local scale, short = Kit.screenScale()
 	local s: Sizes = if short then SIZES.short else SIZES.full
 	p.holder.Visible = showing()
+	redrawStack()
 	place(p, scale)
 	local float = StarterAd.floating()
 	local width = if float then s.floatWidth else s.width
@@ -862,6 +900,7 @@ function StarterAd.setNote(text: string?)
 	noteText = text
 	if p and ticks then
 		p.note.Text = text or ""
+		StarterStack.setTime(StarterStackRules.time(text, LiveFlags.isOn))
 	else
 		redraw()
 	end
@@ -925,6 +964,7 @@ local function checkClear()
 		yields
 		and camera
 		and allOn()
+		and not stackMode()
 		and not tileMode()
 		and not coinTileMode()
 		and not aside
@@ -950,6 +990,7 @@ local function checkClear()
 	if pinned ~= nil then
 		want = pinned
 			and not LiveFlags.isOn(StarterViewRules.SOLID_FLAG)
+			and not stackMode()
 			and allOn()
 			and not aside
 			and not tooSmall
@@ -984,13 +1025,16 @@ function StarterAd.setCover(on: boolean?)
 end
 
 function StarterAd.button(): TextButton?
+	if stackMode() then
+		return StarterStack.button()
+	end
 	local p = parts
 	return if p then p.card else nil
 end
 
 function StarterAd.shown(): boolean
 	local p = parts
-	return p ~= nil and p.holder.Visible
+	return (p ~= nil and p.holder.Visible) or StarterStack.card() ~= nil
 end
 
 -- The ad's card and its SAVE tag (which sticks out past the card's left) while they show, so a notice card can sit
@@ -999,6 +1043,10 @@ function StarterAd.boxes(): { GuiObject }
 	local group = GroupTile.box()
 	if group then
 		return { group } -- (groupAsk) it stands in the ad's place
+	end
+	local pile = StarterStack.card()
+	if pile then
+		return { pile } -- (starterStack) so does the pile
 	end
 	local p = parts
 	if p == nil or not p.holder.Visible then
@@ -1343,7 +1391,7 @@ function StarterAd.build(root: Instance, open: () -> ())
 			end
 			return
 		end
-		if StarterAd.calm() and pack ~= nil and #buyHandlers > 0 then
+		if (StarterAd.calm() or stackMode()) and pack ~= nil and #buyHandlers > 0 then
 			for _, fn in buyHandlers do
 				fn()
 			end
@@ -1351,6 +1399,7 @@ function StarterAd.build(root: Instance, open: () -> ())
 			open() -- the price is not known yet: the window explains the pack instead
 		end
 	end
+	StarterStack.build(root :: GuiObject, tapped, open)
 	card.Activated:Connect(tapped)
 	hit.Activated:Connect(tapped)
 	-- padAdSafe: the ad buys with Robux, so no window's first pick and no gamepadSafeBuy check takes it for a plain button
@@ -1424,6 +1473,7 @@ function StarterAd.build(root: Instance, open: () -> ())
 			BuilderGoneRules.NEEDS,
 			StarterRules.TWENTY_FLAG, -- starterTwenty: the time under the price
 			StarterAd.STRIP_FLAG, -- starterStrip: a flip redraws the card at once
+			StarterStackRules.FLAG, -- starterStack: a flip swaps the card and the pile at once
 			StarterAd.INFO_FLAG, -- adInfoClear: off puts the "i" back at once
 			StarterViewRules.JUMP_FLAG, -- adJumpClear: a flip refits the card at once
 			StarterAd.STAY_FLAG, -- starterStay: a flip shows or hides it at once

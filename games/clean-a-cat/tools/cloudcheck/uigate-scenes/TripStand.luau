@@ -6,7 +6,8 @@
 --   TripStandRejoin   a join with the Cat Hotel open and no expedition won: nothing over the check-in and no line, also
 --                     on a new server that says "not open" until it has read its switches, and with a crew back
 --   TripStandUnlock   the hotel opens in the session: the arrow over the check-in, with no line and no ring; it hides
---                     while the player carries a cat, and opening the Expeditions window ends it for good
+--                     while the player carries a cat, while a reward pop up is open and until the Main Quest's final
+--                     scene (questFinale) has played, and opening the Expeditions window ends it for good
 --   TripStandWashed   (issue 4837, switch tripAfterWash) the real ScrubController washes a cat (h.washCat, HireSpot.luau)
 --                     with the hotel just open: no arrow during the wash or while the cat leaves, and the arrow after it,
 --                     though the tub still says "done". With the switch off it never comes (the bug). One phone size
@@ -22,6 +23,7 @@ local CarryRules = UIShim.require(SHARED .. "CarryRules")
 local ExpeditionDeskRules = UIShim.require(SHARED .. "ExpeditionDeskRules")
 local ExpeditionRules = UIShim.require(SHARED .. "ExpeditionRules")
 local HotelRules = UIShim.require(SHARED .. "HotelRules")
+local QuestFinaleRules = UIShim.require(SHARED .. "QuestFinaleRules")
 local Remotes = UIShim.require(SHARED .. "Remotes")
 local SpaLayout = UIShim.require(SHARED .. "SpaLayout")
 local TripTeachRules = UIShim.require(SHARED .. "TripTeachRules")
@@ -40,6 +42,10 @@ local FLAGS = {
 	"arrowHold",
 	"tripOnce",
 	"tripAfterWash",
+	-- the reward pop up of TripStandUnlock, and it stays until it is tapped
+	"rewardPop",
+	"toastCards",
+	"popsWait",
 }
 
 local set = nil -- what one scene put in the world
@@ -54,6 +60,7 @@ local function finish()
 	player:SetAttribute(BubbleRules.ATTRIBUTE, set.seen)
 	player:SetAttribute(SpaLayout.SLOT_ATTRIBUTE, set.slot)
 	player:SetAttribute(CarryRules.ATTRIBUTE, set.carry)
+	player:SetAttribute(QuestFinaleRules.ATTRIBUTE, nil)
 	player.Character = set.character
 	for _, made in set.remotes do
 		made:Destroy()
@@ -89,7 +96,15 @@ local function remotes()
 		folder.Parent = storage
 		table.insert(made, folder)
 	end
-	for _, name in { ExpeditionRules.STATE_EVENT, ExpeditionRules.PAID_EVENT, "BuildFinished", "Pets", "ReportBubbleSeen" } do
+	for _, name in
+		{
+			ExpeditionRules.STATE_EVENT,
+			ExpeditionRules.PAID_EVENT,
+			"BuildFinished",
+			"Pets",
+			"ReportBubbleSeen",
+		}
+	do
 		if folder:FindFirstChild(name) == nil then
 			local remote = Instance.new("RemoteEvent")
 			remote.Name = name
@@ -234,7 +249,10 @@ return {
 				nothing(8, "on a rejoin to a new server")
 				start()
 				local t = os.time()
-				tell(true, { ["1"] = { key = "easy", pets = { 1 }, startAt = t - 700, endsAt = t - 100 } })
+				tell(
+					true,
+					{ ["1"] = { key = "easy", pets = { 1 }, startAt = t - 700, endsAt = t - 100 } }
+				)
 				nothing(8, "with a crew back")
 				finish()
 			end,
@@ -254,6 +272,21 @@ return {
 				nothing(2, "with a cat in the arms")
 				player:SetAttribute(CarryRules.ATTRIBUTE, nil)
 				player:SetAttribute(BubbleRules.ATTRIBUTE, TripTeachRules.STAND_MARK) -- the save has it by now
+				UIShim.advance(4)
+				arrowOnly()
+				-- (issue 4761, seen in Studio) a reward pop up left open: the arrow waits behind it and keeps its time
+				h.UI.toast(QuestFinaleRules.prize(), "info", QuestFinaleRules.icon())
+				UIShim.advance(1)
+				if not h.UI.popShown() then
+					error("TripStand scene: the reward pop up did not open", 0)
+				end
+				nothing(2, "behind a reward pop up")
+				h.UI.closePop()
+				UIShim.advance(4)
+				arrowOnly()
+				player:SetAttribute(QuestFinaleRules.ATTRIBUTE, true)
+				nothing(2, "before the Main Quest's final scene")
+				player:SetAttribute(QuestFinaleRules.ATTRIBUTE, nil)
 				UIShim.advance(4)
 				arrowOnly()
 				h.UI.open("Expeditions")

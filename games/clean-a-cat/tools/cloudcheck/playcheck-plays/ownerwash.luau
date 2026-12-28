@@ -132,7 +132,12 @@ function Play.run()
 			wash(ann, { [10] = "<b>won</b>" }),
 			wash(ann, { [19] = 1e9 }),
 			wash(ann, { [20] = "more" }),
-			wash(ann, { [21] = "more" }),
+			wash(ann, { [21] = buffer.create(3) }),
+			wash(ann, { [22] = "foam" }),
+			wash(ann, { [22] = buffer.create(20000) }),
+			wash(ann, { [23] = "<b>bow</b>" }),
+			wash(ann, { [24] = far }),
+			wash(ann, { [25] = "more" }),
 		}
 	do
 		ann:up(Wash.REPORT_REMOTE, raw)
@@ -215,7 +220,7 @@ function Play.run()
 	none("the owner left")
 	ann:leave()
 	atLeast("washes", 11)
-	atLeast("refusals", 22)
+	atLeast("refusals", 27)
 	atLeast("words", 19)
 end
 

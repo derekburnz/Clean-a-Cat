@@ -260,6 +260,8 @@ function CrateShelfRules.cards(inputs: Inputs): { Card }
 		local does = CrateShelfRules.does(kind, types, kinds, noBells)
 		local colours = CrateShelfRules.COLOURS[kind]
 		local from = CrateShelfRules.FROM[kind]
+		-- (bellsGone, issue 4744) the last one opened while the window is open keeps its card: no bell price on it
+		local sold = kind == CrateRules.SNOW_KIND and ChristmasRules.gone(inputs.isOn)
 		local luck: string? = nil
 		local left = if inputs.luck then inputs.luck[kind] else nil
 		if left ~= nil and CrateRules.hasLuck(kind, types, kinds) then
@@ -276,8 +278,8 @@ function CrateShelfRules.cards(inputs: Inputs): { Card }
 			does = does,
 			doesIcon = CrateShelfRules.DOES[does].icon,
 			doesText = CrateShelfRules.DOES[does].text,
-			fromIcon = from.icon,
-			fromText = CrateShelfRules.fromText(kind, inputs.isOn),
+			fromIcon = if sold then "Check" else from.icon,
+			fromText = if sold then "All opened" else CrateShelfRules.fromText(kind, inputs.isOn),
 			pets = pets,
 			rare = percentText(CrateShelfRules.rareChance(kind, types, kinds)),
 			luck = luck,
