@@ -48,8 +48,8 @@ from stations import _tris
 PREFIX = "CleanACat_Theme_"
 SUFFIX = "Overhead"
 # Gold up here is never Metal, which mirrors the grey blue room and reads olive brown (#4859): these two are lit in the
-# game (palette.LIT_GOLD). `gold_light` stays in the `_Glow` pieces only, where it is lit already.
-GOLD, GOLD_LIGHT = palette.GOLD_PLAIN, palette.GOLD_PLAIN_LIGHT
+# game (palette.LIT_GOLD_ROOM). `gold_light` stays in the `_Glow` pieces only, where it is lit already.
+GOLD, GOLD_SHADE = palette.GOLD_PLAIN, palette.GOLD_PLAIN_DEEP
 BUDGET = 9000
 HERE = os.path.dirname(os.path.abspath(__file__))
 PLOT_RBX = os.path.join(HERE, "..", "rbx", plot.INSIDE_NAME + ".model.json")
@@ -237,7 +237,7 @@ class Wreath(Look):
     cord = "leaf_green"
     t = 0.3
     beads_per_swag = 1
-    BAUBLES = (("shirt_red", 0.42), (GOLD, 0.36), ("shirt_red", 0.36), (GOLD_LIGHT, 0.42))
+    BAUBLES = (("shirt_red", 0.42), (GOLD, 0.36), ("shirt_red", 0.36), (GOLD_SHADE, 0.42))
 
     def cord_piece(self, i):
         return "leaf_green" if i % 2 == 0 else "leaf_dark"
@@ -271,7 +271,7 @@ class LitTree(Look):
     t = 0.08
     beads_per_swag = 1
     lit = True
-    BAUBLES = ("shirt_red", "fur_emerald", GOLD_LIGHT)
+    BAUBLES = ("shirt_red", "fur_emerald", GOLD_SHADE)
 
     def bead(self, at, i):
         """A little lit bulb under the cord, at every other joint."""
@@ -282,14 +282,14 @@ class LitTree(Look):
 
     def drop(self, top, i):
         if i % 2 == 0:
-            # two gold stars crossed, as the advent star, so it reads from the side too (the second in the lighter
+            # two gold stars crossed, as the advent star, so it reads from the side too (the second in the deeper
             # gold: a lit part has no shading, so one gold would lose the edge); a lit star through the first, a little
             # thicker, so it shows on both faces
             foot = self.hang_cord(top, 0.5 + 0.35 * (i % 4 == 2))
             r = 0.95
             c = Vector((foot.x, foot.y, foot.z - r + 0.08))
             _star_upright(self.d, c, r, 0.42, 0.24, GOLD)
-            _star_upright(self.d, c, r - 0.03, 0.41, 0.22, GOLD_LIGHT, turn=math.pi / 2)
+            _star_upright(self.d, c, r - 0.03, 0.41, 0.22, GOLD_SHADE, turn=math.pi / 2)
             _star_upright(self.g, c, 0.56, 0.24, 0.3, "gold_light")
         else:
             foot = self.hang_cord(top, 0.6)
@@ -413,10 +413,10 @@ class Diamonds(Look):
     cord = GOLD
     t = 0.07
     beads_per_swag = 1
-    GEMS = (("pastel_lilac", "velvet_lilac"), ("pastel_sky", "eye_sky"), (GOLD_LIGHT, GOLD))
+    GEMS = (("pastel_lilac", "velvet_lilac"), ("pastel_sky", "eye_sky"), (GOLD_SHADE, GOLD))
 
     def bead(self, at, i):
-        self.d.box((at.x, at.y, at.z - 0.1), (0.2, 0.2, 0.2), GOLD_LIGHT, bevel=False,
+        self.d.box((at.x, at.y, at.z - 0.1), (0.2, 0.2, 0.2), GOLD_SHADE, bevel=False,
                    rot=Matrix.Rotation(math.pi / 4, 3, "Y"))
 
     def _kite(self, c, w, up, down, sw, thick, turn=0.0):
@@ -435,7 +435,7 @@ class Diamonds(Look):
         gold bead on its cord."""
         light, dark = self.GEMS[i % len(self.GEMS)]
         foot = self.hang_cord(top, 0.55 + 0.4 * (i % 2))
-        self.d.box((foot.x, foot.y, foot.z + 0.3), (0.22, 0.22, 0.22), GOLD_LIGHT, bevel=False,
+        self.d.box((foot.x, foot.y, foot.z + 0.3), (0.22, 0.22, 0.22), GOLD_SHADE, bevel=False,
                    rot=Matrix.Rotation(math.pi / 4, 3, "Y"))
         w, up, down = 1.2, 0.75, 1.15
         c = Vector((foot.x, foot.y, foot.z - up + 0.04))
@@ -501,7 +501,7 @@ def build(look, mat):
 def rbx_extras(look):
     def make():
         extra = {"attributes": {"Theme": True, "ThemeId": look, "Overhead": True, "Plots": "Inside"}}
-        rbx_export.SWATCH_LOOKS[PREFIX + look + SUFFIX] = palette.LIT_GOLD
+        rbx_export.SWATCH_LOOKS[PREFIX + look + SUFFIX] = palette.LIT_GOLD_ROOM
         if LOOKS[look].lit:
             extra["model_attributes"] = {"_Glow": {"Twinkle": True}}
         return extra

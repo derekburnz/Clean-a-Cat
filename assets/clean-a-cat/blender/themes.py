@@ -34,7 +34,7 @@ No words anywhere: a theme is told by its colours and its shapes, so a young pla
                                 on it (#4830, STAR_FACE).
 
 No theme has Metal gold (#4830, #4859): under the ceiling it mirrors the grey blue room and reads olive brown. A gold
-look is built in GOLD and GOLD_LIGHT, plain in its pictures and lit in the game (palette.LIT_GOLD), and what holds it
+look is built in GOLD and GOLD_SHADE, plain in its pictures and lit in the game (palette.LIT_GOLD_ROOM), and what holds it
 up (the long rail and the banners' posts) takes the cloth's colour, so no big piece glares at night.
 """
 
@@ -49,7 +49,7 @@ from stations import _tris
 
 PREFIX = "CleanACat_Theme_"
 BUDGET = 2600
-GOLD, GOLD_LIGHT = palette.GOLD_PLAIN, palette.GOLD_PLAIN_LIGHT      # never Metal here (#4859)
+GOLD, GOLD_SHADE = palette.GOLD_PLAIN, palette.GOLD_PLAIN_DEEP      # never Metal here (#4859)
 
 CEIL = plot.FLOOR + plot.INSIDE_WALL_H       # the ceiling's underside (the walk-in room's, 16 tall since issue 3607)
 with plot.inside_layout():                   # (#3084) the walk-in plot, the room every spa is now
@@ -75,11 +75,11 @@ THEMES = {
     "Lilac": ("pastel_lilac", "pearl", "velvet_lilac", True),
     # the looks packs (#2361): the middle lantern gives way to the pack's centrepiece (CENTRE)
     "Disco": ("night_sky", "fur_silver", "neon_pink", False),
-    "Royal": ("royal_berry", GOLD, GOLD_LIGHT, False),
+    "Royal": ("royal_berry", GOLD, GOLD_SHADE, False),
     # Cat Pass season 2, "Starry Nights" (#4803): each has its own emblem (EMBLEMS), the paid two a centrepiece too
     "Moonbeam": ("pastel_butter", "offwhite", "spa_sky", False),
     "Rainbow": ("spa_sky", "offwhite", "neon_pink", True),
-    "StarryNight": ("aurora_violet", GOLD, GOLD_LIGHT, True),
+    "StarryNight": ("aurora_violet", GOLD, GOLD_SHADE, True),
 }
 SEASONS = {"Moonbeam": 2, "Rainbow": 2, "StarryNight": 2}    # the Cat Pass season a look is won in (#4803)
 # a look whose flags and lanterns run through more colours than its own three
@@ -349,7 +349,7 @@ def theme_rbx_extras(name):
         _cloth, trim, _light, paid = THEMES[name]
         if trim == GOLD:                           # its gold is lit in the game (#4859)
             import rbx_export  # here, not at the top: rbx_export needs bpy, and this file's numbers are read without it
-            rbx_export.SWATCH_LOOKS[PREFIX + name] = palette.LIT_GOLD
+            rbx_export.SWATCH_LOOKS[PREFIX + name] = palette.LIT_GOLD_ROOM
         attributes = {"Theme": True, "ThemeId": name}
         if paid:
             attributes["Paid"] = True
@@ -401,7 +401,7 @@ def build_advent_star(mat):
 def advent_star_rbx_extras():
     import rbx_export  # here, not at the top: rbx_export needs bpy, and this file's numbers are read without it
     rbx_export.SWATCH_MATERIALS[PREFIX + STAR] = {sw: "Neon" for sw in STAR_FACE}
-    rbx_export.SWATCH_LOOKS[PREFIX + STAR] = palette.LIT_GOLD
+    rbx_export.SWATCH_LOOKS[PREFIX + STAR] = palette.LIT_GOLD_ROOM
     return {"attributes": {"Theme": True, "ThemeId": STAR, "Event": "Advent"},
             "model_attributes": {"_Glow": {"Twinkle": True}}}
 

@@ -428,12 +428,12 @@ def build_chandelier(mat):
     """Hung from its pivot on the ceiling (z=0) down to about z=-3.3: a plate, a chain, a gold ring of six candles
     with warm flames (`_Glow`) and twelve crystal drops, a finial under it."""
     # lit in the game, not Metal, which reads olive brown under the ceiling (#4859)
-    gold, light = palette.GOLD_PLAIN, palette.GOLD_PLAIN_LIGHT
+    gold, shade = palette.GOLD_PLAIN, palette.GOLD_PLAIN_DEEP
     b, d, g = Builder(), Builder(), Builder()
     b.cyl_base((0, 0, -0.14), 0.5, 0.16, gold, segments=10, bevel=False)                   # the ceiling plate
     d.box_base((0, 0, -1.3), (0.07, 0.07, 1.18), gold, bevel=False)                       # the chain
-    d.cyl_base((0, 0, -2.65), 0.14, 1.37, light, segments=8, bevel=False)                 # the stem
-    d.sphere((0, 0, -2.7), 0.24, light, segments=8, rings=5)                               # the finial
+    d.cyl_base((0, 0, -2.65), 0.14, 1.37, shade, segments=8, bevel=False)                 # the stem
+    d.sphere((0, 0, -2.7), 0.24, shade, segments=8, rings=5)                               # the finial
     R, zr = 1.2, -2.35
     n = 12
     for i in range(n):                                                                            # the ring
@@ -444,13 +444,13 @@ def build_chandelier(mat):
         a = 2 * math.pi * i / 6
         cx, cy = R * math.cos(a), R * math.sin(a)
         d.box((cx / 2, cy / 2, zr - 0.02), (R, 0.08, 0.08), gold, bevel=False, rot=Matrix.Rotation(a, 3, "Z"))
-        d.cyl_base((cx, cy, zr + 0.05), 0.12, 0.08, light, segments=8, bevel=False)          # the cup
+        d.cyl_base((cx, cy, zr + 0.05), 0.12, 0.08, shade, segments=8, bevel=False)          # the cup
         d.cyl_base((cx, cy, zr + 0.12), 0.07, 0.38, "offwhite", segments=6, bevel=False)            # the candle
         g.sphere((cx, cy, zr + 0.57), 0.08, "lamp_warm", segments=6, rings=4, scale=(1, 1, 1.5))    # the flame
     for i in range(n):                                                                            # crystal drops
         a = 2 * math.pi * (i + 0.5) / n
         dx, dy = R * math.cos(a), R * math.sin(a)
-        d.box((dx, dy, zr - 0.17), (0.03, 0.03, 0.26), light, bevel=False)
+        d.box((dx, dy, zr - 0.17), (0.03, 0.03, 0.26), shade, bevel=False)
         d.sphere((dx, dy, zr - 0.38), 0.09, "pearl", segments=4, rings=3, scale=(1, 1, 1.8))
     return [_tris(b.finalize(CHANDELIER, mat)), _tris(d.finalize(CHANDELIER + "_Decor", mat)),
             _tris(g.finalize(CHANDELIER + "_Glow", mat))]
@@ -458,7 +458,7 @@ def build_chandelier(mat):
 
 def chandelier_rbx_extras():
     import rbx_export  # here, not at the top: rbx_export needs bpy, and this file's numbers are read without it
-    rbx_export.SWATCH_LOOKS[CHANDELIER] = palette.LIT_GOLD
+    rbx_export.SWATCH_LOOKS[CHANDELIER] = palette.LIT_GOLD_ROOM
     return {}
 
 
