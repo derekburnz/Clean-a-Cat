@@ -32,6 +32,6 @@ Lasting reasons are in [owner.md](../../_shared/owner.md); this page lists each 
 - Library kept clean: only `CLAUDE.md` and folders at the top, in the shared folder and in repo `library/` alike; old files and folders nobody links get deleted, not parked. Work folders of issues closed over a week ago leave the shared folder in the tidy pass. (2026-12-22, issue 4073) Map: [library/CLAUDE.md](../../CLAUDE.md).
 - Screenshots only for look issues; few messages between threads (tokens). (2026-12-08)
 - Studio: threads run the playtests on his PC, not Derek (2026-12-25, replaces 2026-12-07; allowed since 2026-12-17); a live push need not wait on Studio checks. Sync-Agent only files issues, copies memory and places; real PC work (video, Studio takes) gets its own task thread (2026-12-20). PC permission prompts should offer "Always allow" (2026-12-20).
-- **Live is open.** Push checked work and match live's switches to dev with no ask; a restart needs his fresh words. (2026-12-25, ends the freeze of 2026-12-24) Funnels that only count players go on at once (2026-12-25)
+- **Live is open.** Push checked work and match live's switches to dev with no ask; a restart needs his fresh words. (2026-12-25, ends the freeze of 2026-12-24) Never wait for older servers to empty before a push or a switch (2026-12-28) Funnels that only count players go on at once (2026-12-25)
 - Never type his passwords or codes; he does uploads of store media, store settings, keys and ad budgets himself.
 - Free tools are fine; paid tools need his OK. (Cat Cafe, 2026-11-18)

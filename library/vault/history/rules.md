@@ -12,6 +12,7 @@ The rules are in `CLAUDE.md` and [rules.md](../../_shared/rules.md). This page i
 | Never ask Derek unless it costs money | 2026-12-25 | "you do the test needed ... pretty much never ask me to do anything unless costs money this should be fully autonomous running itself" |
 | Bullets, one sentence or less | 2026-12-25 | "so I can actually read through everything" |
 | Live is open, no restart | 2026-12-25 | "live freeze is ended just don't force restart". Ended the freeze of 2026-12-24 |
+| Never wait for older servers to empty | 2026-12-28 | "don’t wait for servers to be empty just push make sure you don’t wait again for that". Said when the Main Quest switches waited for version 125 servers |
 | Funnels go live at once | 2026-12-25 | "put funnels instantly always that isn't something that effects live" |
 | Opus 5.6 or Fable 5.2 | 2026-12-25 | "the no fable was temporary because run out just have it be able to use either until we run out of fable (we are still out) currently until reset". Replaced "fable is at cap switch everything to opus 5.6 from now on" (2026-12-24) and the mix of 2026-12-22 |
 | Bright Data allowed | 2026-12-25 | "can use bright data dont know what that is". Before, it needed his OK each time |

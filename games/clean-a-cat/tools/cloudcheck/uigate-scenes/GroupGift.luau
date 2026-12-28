@@ -6,6 +6,8 @@
 --   GroupGift          the FREE gift, with the widest count of coins
 --   GroupGiftLow       (issue 4981, switch groupGiftClear) on phones and tablets it stands over the goal card beside the
 --                      coins, with the 2x money button and the widest count of coins, its X off its middle
+--   GroupGiftTap       (issue 4992, switch groupGiftTap) the X's tap starts right of the gift's picture, also
+--                      with groupGiftClear off, on every screen; the red dot by the picture
 --   GroupGiftLowAlone  the same for a new player, few coins and no 2x money button: clear of the front customer as seen
 --                      from the tub; then with the 2x coins clock running
 --   GroupGiftWaits     (groupGiftClear) with the real controllers: no gift while the Hire Jo light is to come or shows, also
@@ -233,7 +235,33 @@ local function low(coins, boost)
 	return tile, true
 end
 
+-- The X's tap, its picture and the gift's: the first two beside the third.
+local function tapBeside(tile)
+	taps(tile)
+	local picture, no = tile:FindFirstChild("Picture", true), tile:FindFirstChild("No", true)
+	local dot = no:FindFirstChild("Dot")
+	apart("the X's tap", no, "the gift's picture", picture)
+	local left, right = dot.AbsolutePosition.X, dot.AbsolutePosition.X + dot.AbsoluteSize.X
+	if
+		left < no.AbsolutePosition.X
+		or right > no.AbsolutePosition.X + no.AbsoluteSize.X
+		or left - (picture.AbsolutePosition.X + picture.AbsoluteSize.X) > 12
+	then
+		error("groupGiftTap: the X is not by the gift, inside its own tap")
+	end
+end
+
+local function tapScene()
+	h.flag("groupGiftTap", true)
+	tapBeside((low(999999, true)))
+	tapBeside((low(325, false)))
+	h.flag("groupGiftClear", false)
+	gift()
+	tapBeside(hud("GroupTile").box())
+end
+
 local function lowAlone()
+	h.flag("groupGiftTap", true)
 	low(325, false)
 	player:SetAttribute("LuckyUntil", workspace:GetServerTimeNow() + 581)
 	h.UIShim.advance(1.2)
@@ -388,8 +416,13 @@ return {
 		{
 			"GroupGiftLow",
 			function()
+				h.flag("groupGiftTap", false)
 				low(999999, true)
 			end,
+		},
+		{
+			"GroupGiftTap",
+			tapScene,
 		},
 		{
 			"GroupGiftLowAlone",
