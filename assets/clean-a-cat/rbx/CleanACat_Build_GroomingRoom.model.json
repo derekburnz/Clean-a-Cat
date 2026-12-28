@@ -1433,18 +1433,17 @@
        2.3
       ],
       "Color": [
-       0.8118,
-       0.9137,
-       0.8902
+       0.6588,
+       0.8471,
+       0.9412
       ],
       "Material": "SmoothPlastic",
       "Anchored": true,
       "CanCollide": false,
       "CanTouch": false,
-      "CastShadow": false,
+      "CastShadow": true,
       "TopSurface": "Smooth",
       "BottomSurface": "Smooth",
-      "Transparency": 0.6,
       "Shape": "Cylinder"
      }
     },
