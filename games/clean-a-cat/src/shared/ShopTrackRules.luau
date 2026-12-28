@@ -12,11 +12,19 @@
 -- A visit starts when the Shop shows and ends when no window is left open, so a crate or the CatPass opened from the
 -- Shop and back is one visit. Every field is a fixed short word, never a name or id; the device is Creator Hub's own
 -- platform filter. ShopTrackController reports, ShopTrackService checks each word here and sends.
+--
+-- (switch shopFunnelV2, issue 4711) The funnel shop_v2, in shop_v1's place, from the same reports (Util/ShopFunnel):
+-- one run a Shop visit, field 1 the device. A prompt or a buy counts only when it was asked for from the Shop, or from a
+-- window the Shop opened (FROM_SHOP), in the visit that is open; shop_v1 also counted every later prompt in the game.
+-- Only steps every buyer passes: Roblox counts a skipped step as done, so tabs and info cards stay in shop_tab and
+-- shop_tap. The same switch gives purchase_step a third field, PLACES: where that prompt was asked for.
 -- Pure, so tests/specs/ShopTrackRules.spec.luau covers it.
 local AllPassesRules = require(script.Parent:WaitForChild("AllPassesRules"))
 local CrateRules = require(script.Parent:WaitForChild("CrateRules"))
 local LooksPackRules = require(script.Parent:WaitForChild("LooksPackRules"))
 local Passes = require(script.Parent:WaitForChild("Passes"))
+local ShopViewRules = require(script.Parent:WaitForChild("ShopViewRules"))
+local StarterViewRules = require(script.Parent:WaitForChild("StarterViewRules"))
 local StoreTabRules = require(script.Parent:WaitForChild("StoreTabRules"))
 
 local ShopTrackRules = {}
@@ -30,8 +38,26 @@ ShopTrackRules.NONE = "none"
 ShopTrackRules.VISITS_MAX = 60 -- visits one player can log a session, so a made up flood stays small
 ShopTrackRules.DONE_WAIT = 0.5 -- seconds with no window open before a visit ends (going back to the Shop takes a frame)
 
--- What the client reports: "tab" (id), "tap" (item, how), "hidden" (the Shop closed), "done" (no window is open).
-ShopTrackRules.WHATS = table.freeze({ "tab", "tap", "hidden", "done" }) :: { string }
+ShopTrackRules.FUNNEL_FLAG = "shopFunnelV2"
+ShopTrackRules.FUNNEL = "shop_v2"
+ShopTrackRules.STEPS = table.freeze({
+	"shop_opened", -- 1 the Shop shows
+	"item_tapped", -- 2 a card's price, its own window or its "i" tapped
+	"prompt_shown", -- 3 Roblox's purchase prompt opened for something asked for in this visit
+	"bought", -- 4 that prompt went through, also when the Shop was closed meanwhile
+}) :: { string }
+-- The windows a prompt still counts for the Shop in: the Shop and those its cards open.
+ShopTrackRules.FROM_SHOP = table.freeze({
+	ShopViewRules.WINDOW,
+	StarterViewRules.WINDOW,
+	"CatPass",
+	"Crate",
+}) :: { string }
+ShopTrackRules.PLACES = table.freeze({ shop = "shop", other = "other" })
+
+-- What the client reports: "tab" (id), "tap" (item, how), "hidden" (the Shop closed), "away" (a window that is not the
+-- Shop's opened over the visit), "done" (no window is open).
+ShopTrackRules.WHATS = table.freeze({ "tab", "tap", "hidden", "away", "done" }) :: { string }
 -- buy: the price that asks for Roblox's prompt; open: a card that opens its own window; info: the "i".
 ShopTrackRules.HOWS = table.freeze({ "buy", "open", "info" }) :: { string }
 
