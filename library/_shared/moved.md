@@ -4,6 +4,8 @@ One row for each library file that moved or went, newest first, so an old path i
 
 | Date | Old path | Now |
 |---|---|---|
+| 2026-12-28 | `library/areas/model/tools/`: 32 one-off scripts nothing named (`cust*.py`, `door_*.py`, `hotel_*.py`, `bowsearch.py`, `bowsearch3.py`, `bowsearch4.py`, `zf.py`, `zfcrate.py`, `zfwash.py` and others, most tied to a scratch folder that is gone) | deleted (issue 5012); flicker checks are `zfstrict.py` and `zfwhere.py` |
+| 2026-12-28 | `library/areas/gameplay/past-work/roof-pictures-3924.png`, `library/areas/ui/past-work/leave-loud-4740.png` | deleted (issue 5012), nothing linked them |
 | 2026-12-24 | `library/memory/derek-calls.md`, `how-we-work.md`, `queue-history-1.md` to `-3.md` | deleted, as in the project memory (issue 4073); his calls are in `library/memory/calls-latest.md` and the vault |
 | 2026-12-22 | `library/README.md` | `library/CLAUDE.md` (the map of `library/`) |
 | 2026-12-22 | `library/MEDIA.md` | `library/_shared/media.md` |

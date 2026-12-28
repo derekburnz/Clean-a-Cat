@@ -11,7 +11,7 @@ Read this before you write outside your own area's folders, or to find where a k
 | CI, Open Cloud publish, live switches | `.github/`, `games/clean-a-cat/tools/opencloud/` | tools |
 | Tool versions | `rokit.toml` | tools |
 | Design docs and decisions | `docs/design/clean-a-cat/`, `docs/decisions/` (before 2026-12-28: `docs/decisions.md`) | design |
-| Style guide, concepts | `docs/art/style-guide.md`, `docs/concepts/clean-a-cat/` | model |
+| Style guide, concepts | `docs/art/style-guide.md`, `docs/concepts/clean-a-cat/` (pictures a guide names; one-off sheets go in the shared folder) | model |
 | UI mockups | `assets/clean-a-cat/ui/` | design, ui |
 | 3D sources, exports, Rojo model files | `assets/clean-a-cat/{blender,exports,rbx}/` (`rbx` becomes `ReplicatedStorage.Assets`) | model |
 | Animation, VFX and audio sources, license log | `assets/clean-a-cat/{anim,vfx,audio}/`, `docs/audio/` | motion-fx |

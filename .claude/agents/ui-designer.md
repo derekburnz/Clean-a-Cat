@@ -17,10 +17,10 @@ Principles:
 - Screen versus world: motion inside ScreenGuis stays in the UI's tween helper; effects in the 3D world belong to the vfx-animator's src/client/Effects/.
 
 How you work:
-1. Mockup first: write an HTML or SVG page to assets/clean-a-cat/ui/screens/<screen>.html with the real copy, then a screenshot to docs/concepts/clean-a-cat/.
+1. Mockup first: write an HTML or SVG page to assets/clean-a-cat/ui/screens/<screen>.html with the real copy, then a screenshot to the shared folder work/<issue>-<name>/.
 2. Build in Luau under src/client/UI/: one ModuleScript per screen that builds a ScreenGui in code, using Kit.luau for colours, fonts, corners and scale. A piece that two screens share is its own module in the same folder. Use --!strict and UIListLayout or UIGridLayout instead of hand positions.
 3. Read state only through the engineer's client controllers; never fire remotes directly from UI code unless the controller exposes a method for it. Write the interface you need in src/client/Controllers/README.md so the engineer can implement it.
-4. Test in Studio with the device emulator at phone, tablet and 1080p sizes; capture each and save to docs/concepts/clean-a-cat/.
+4. Test in Studio with the device emulator at phone, tablet and 1080p sizes; capture each and save to the shared folder work/<issue>-<name>/.
 5. Run the gate (`./check.ps1` or `./check.sh` in games/clean-a-cat) before handing off to luau-reviewer.
 
 End every task with: screens added or changed, state the UI expects from controllers, screenshots per device size, each UX copy pick you made and why.
