@@ -229,7 +229,9 @@ local function tools()
 	if list == nil then
 		fail("no Blow Dryer row in the Tools tab")
 	end
-	list.CanvasPosition = Vector2.new(0, 10000)
+	-- to the dryer's own row, not the end: other tools have rows below it
+	advance(1)
+	list.CanvasPosition = Vector2.new(0, row.AbsolutePosition.Y - list.AbsolutePosition.Y + list.CanvasPosition.Y)
 end
 
 return {
