@@ -50,6 +50,7 @@ LEVELS = [
 FAR = [(-0.25, "much lower"), (-0.10, "lower"), (-0.04, "a little lower"), (0.04, "the same"), (0.10, "a little higher"), (0.25, "higher"), (float("inf"), "much higher")]
 # Held side by side, by these kinds of players and by these metrics of LEVELS
 # Phones are never one kind: iPhones draw faster than most Android phones, so the mix alone would move the middle
+# Under half of ENOUGH hours on the new version a kind is not named: one slow computer would speak for all of them
 KINDS = {
     "iPhones": {"OperatingSystem": "iOS", "Platform": "Phone"},
     "iPads": {"OperatingSystem": "iOS", "Platform": "Tablet"},
@@ -159,8 +160,9 @@ def read(api, place, now, days, version, say):
                 return f"{OK}: lower than most of the time before, but no more than at times before" if worse == "low" else f"{OK}: higher than most of the time before, but no more than at times before"
             on = []
             for system in SYSTEMS:
-                new, old = sides(metric, {"OperatingSystem": system})
-                if len(new) >= 3 and len(old) >= 3:
+                kind = {"OperatingSystem": system}
+                new, old = sides(metric, kind)
+                if len(new) >= 3 and len(old) >= 3 and sum(times(split("PeakConcurrentPlayers", kind=kind), mine).values()) / 2 >= ENOUGH / 2:
                     far_here, usual_here = moved(new, old, sign)
                     if far_here > look and not usual_here:  # a small group swings this far by itself
                         on.append(system)
@@ -268,8 +270,8 @@ def selftest():
     def points(values, step=HALF_HOUR):
         return [{"time": stamp(end - step * (len(values) - at)), "value": value} for at, value in enumerate(values)]
 
-    def world(new=(31,) * 24, fail=None, worse_on=("Android",), **values):
-        """`new`: players on v125 in the last half hours. `values`: {metric: (each half hour on v125, on v124)}."""
+    def world(new=(31,) * 24, fail=None, worse_on=("Android",), thin=(), swings=(), **values):
+        """`new`: players on v125 in the last half hours. `thin`: systems with hardly a player on it. `swings`: systems often as bad before. `values`: {metric: (each half hour on v125, on v124)}."""
         usual = {
             "ErrorCount": (3, 3), "ClientCrashCount": (0.2, 0.2), "OomUnexpectedExits": (0, 0.1), "ClientFpsP50": (57, 58),
             "ClientFpsP10": (31, 30), "ClientMemoryUsagePercentageP90": (0.61, 0.6), "ClientCpuTimeAvg": (7.13, 7.31),
@@ -297,6 +299,10 @@ def selftest():
                 platform = [one["values"][0] for one in body["filter"] if one["dimension"] == "OperatingSystem"]
                 if platform and platform[0] not in worse_on:  # nobody on it, or as before
                     series = [{**one, "dataPoints": points([57] * len(one["dataPoints"]))} for one in series[:2]]
+                if platform and platform[0] in thin and metric == "PeakConcurrentPlayers":
+                    series[0]["dataPoints"] = points([0.3] * len(new))
+                if platform and platform[0] in swings and metric == "ClientFpsP50":
+                    series[1]["dataPoints"] = points([fresh] * 60 + [stale] * 64)
             return {"done": True, "response": {"values": series}}
 
         return Api("1", "KEY-91357", call, lambda _: None)
@@ -319,6 +325,9 @@ def selftest():
     assert "Devices out of memory: ok: none so far" in text, text
     assert "typical: bad: much worse than before, on Android\n" in lines(ClientFpsP50=(31, 58)), lines(ClientFpsP50=(31, 58))
     assert "typical: look: worse than before, but on no system by itself" in lines(ClientFpsP50=(31, 58), worse_on=())
+    assert "typical: look: worse than before, but on no system by itself" in lines(ClientFpsP50=(31, 58), thin=("Android",)), "one slow computer"
+    swung = lines(ClientFpsP50=(31, 58), swings=("Android",))
+    assert "typical: look: worse than before, but on no system by itself" in swung and "all before, as often before" in swung, swung
     assert "frame rate: much lower against all before and much lower beside them, hardly chance" in lines(ClientFpsP50=(31, 58)).split("- Android phones")[1].split("\n")[0], lines(ClientFpsP50=(31, 58))
     assert "frame rate: the same against" in lines(ClientFpsP50=(31, 58)).split("- iPhones")[1].split("\n")[0], lines(ClientFpsP50=(31, 58))
     assert "typical: ok: better" in lines(ClientFpsP50=(58, 31))
