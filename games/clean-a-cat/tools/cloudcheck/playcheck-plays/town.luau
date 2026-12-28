@@ -5,7 +5,7 @@
 local Play = {
 	issue = 4457,
 	about = "players come, play anything and leave at any moment: plots, closed spas and saves stay right",
-	seconds = 63,
+	seconds = 57,
 	minutes = { quick = 1.5, full = 6 },
 	shadows = true,
 	selftest = {

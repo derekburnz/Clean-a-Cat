@@ -5,7 +5,7 @@
 local Play = {
 	issue = 4457,
 	about = "washes at any speed, given up, put back and photographed: every one ends, pays and is told right",
-	seconds = 45,
+	seconds = 29,
 	minutes = { quick = 10, full = 25 },
 	shadows = true,
 	selftest = {

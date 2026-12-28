@@ -6,7 +6,7 @@
 local Play = {
 	issue = 4710,
 	about = "what a typed feedback leaves for each answer of Roblox's text filter",
-	seconds = 20,
+	seconds = 2,
 	warnings = { "[FeedbackService] typed feedback text was not kept: " },
 	selftest = {
 		{

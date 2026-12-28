@@ -4,7 +4,7 @@
 local Play = {
 	issue = 4711,
 	about = "which purchase prompts the Shop's funnel counts",
-	seconds = 20,
+	seconds = 2,
 	selftest = {
 		{ off = { "shopFunnelV2" }, want = { "the Shop's funnel counts wrong" } },
 	},

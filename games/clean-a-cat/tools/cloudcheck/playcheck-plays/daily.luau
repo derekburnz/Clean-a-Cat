@@ -4,7 +4,7 @@
 local Play = {
 	issue = 4739,
 	about = "each Daily gift pays what its card and the leaving screen say, once",
-	seconds = 13,
+	seconds = 2,
 }
 
 function Play.run()

@@ -4,7 +4,7 @@
 local Play = {
 	issue = 4633,
 	about = "a cat at an empty heart bar leaves, also during a wash, and the wash holds the others",
-	seconds = 32,
+	seconds = 6,
 	selftest = {
 		{ off = { "emptyLeaves" }, want = { "a cat stays at an empty heart bar" } },
 	},

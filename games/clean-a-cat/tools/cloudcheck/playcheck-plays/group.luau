@@ -3,7 +3,7 @@
 local Play = {
 	issue = 4507,
 	about = "what a group join pays, once, and the tile's X",
-	seconds = 18,
+	seconds = 3,
 }
 
 function Play.run()

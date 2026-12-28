@@ -5,7 +5,7 @@
 local Play = {
 	issue = 4700,
 	about = "the first Bubble Shampoo pack costs 10 coins, once a save",
-	seconds = 17,
+	seconds = 2,
 	selftest = {
 		{ off = { "shampooFirst" }, want = { "the first shampoo" } },
 	},

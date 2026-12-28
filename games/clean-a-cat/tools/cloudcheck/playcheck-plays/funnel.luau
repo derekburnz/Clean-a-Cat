@@ -4,7 +4,7 @@
 local Play = {
 	issue = 4601,
 	about = "what onboarding_v4 sends for a new player: each step once, in order, when it is done",
-	seconds = 22,
+	seconds = 2,
 }
 
 function Play.run()

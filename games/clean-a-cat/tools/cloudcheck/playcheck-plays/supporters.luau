@@ -6,7 +6,7 @@
 local Play = {
 	issue = 4712,
 	about = "a purchase moves the Top Supporters board for everyone, once, and a hidden player stays hidden",
-	seconds = 17,
+	seconds = 5,
 	selftest = {
 		{ off = { "supporterAmounts" }, want = { "the board did not move at a purchase" } },
 	},

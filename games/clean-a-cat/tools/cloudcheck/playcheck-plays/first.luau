@@ -4,7 +4,7 @@
 local Play = {
 	issue = 4576,
 	about = "a new player's first customer is there by the time Suds pays, on every plot",
-	seconds = 26,
+	seconds = 5,
 	selftest = {
 		{ off = { "firstSooner" }, want = { "the first customer comes too late" } },
 	},

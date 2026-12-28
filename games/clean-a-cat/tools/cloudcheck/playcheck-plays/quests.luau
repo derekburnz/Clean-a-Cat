@@ -4,7 +4,7 @@
 local Play = {
 	issue = 4722,
 	about = "a finished Main Quest is paid at once, with no device asking",
-	seconds = 16,
+	seconds = 2,
 	selftest = {
 		{ off = { "mainQuestNow" }, want = { "a finished quest is paid late" } },
 	},

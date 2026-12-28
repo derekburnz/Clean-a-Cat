@@ -5,7 +5,7 @@
 local Play = {
 	issue = 4714,
 	about = "the play time the game's owner is told while spectating, and nobody else",
-	seconds = 15,
+	seconds = 3,
 }
 
 function Play.before()

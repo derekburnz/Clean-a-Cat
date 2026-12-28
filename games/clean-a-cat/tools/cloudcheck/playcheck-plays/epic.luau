@@ -5,7 +5,7 @@
 local Play = {
 	issue = 4732,
 	about = "the first cat after Suds is an Epic, paid once and easy to wash",
-	seconds = 50,
+	seconds = 13,
 	selftest = {
 		{ off = { "firstEpic" }, want = { "the first cat after Suds is no Epic" } },
 	},
