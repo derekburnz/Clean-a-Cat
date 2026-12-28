@@ -32,18 +32,24 @@ No words anywhere: a theme is told by its colours and its shapes, so a young pla
                                 angles, so it reads as a star from every side, each face with a smaller lit star
                                 on it (`_Glow`, Twinkle) and a short gold cord to the plate. Nothing else. No Metal
                                 on it (#4830, STAR_FACE).
+
+No theme has Metal gold (#4830, #4859): under the ceiling it mirrors the grey blue room and reads olive brown. A gold
+look is built in GOLD and GOLD_SHADE, plain in its pictures and lit in the game (palette.LIT_GOLD_ROOM), and what holds it
+up (the long rail and the banners' posts) takes the cloth's colour, so no big piece glares at night.
 """
 
 import math
 
 from mathutils import Matrix, Vector
 
+import palette
 import plot
 from common import Builder
 from stations import _tris
 
 PREFIX = "CleanACat_Theme_"
 BUDGET = 2600
+GOLD, GOLD_SHADE = palette.GOLD_PLAIN, palette.GOLD_PLAIN_DEEP      # never Metal here (#4859)
 
 CEIL = plot.FLOOR + plot.INSIDE_WALL_H       # the ceiling's underside (the walk-in room's, 16 tall since issue 3607)
 with plot.inside_layout():                   # (#3084) the walk-in plot, the room every spa is now
@@ -69,17 +75,22 @@ THEMES = {
     "Lilac": ("pastel_lilac", "pearl", "velvet_lilac", True),
     # the looks packs (#2361): the middle lantern gives way to the pack's centrepiece (CENTRE)
     "Disco": ("night_sky", "fur_silver", "neon_pink", False),
-    "Royal": ("royal_berry", "gold_mid", "gold_light", False),
+    "Royal": ("royal_berry", GOLD, GOLD_SHADE, False),
     # Cat Pass season 2, "Starry Nights" (#4803): each has its own emblem (EMBLEMS), the paid two a centrepiece too
     "Moonbeam": ("pastel_butter", "offwhite", "spa_sky", False),
     "Rainbow": ("spa_sky", "offwhite", "neon_pink", True),
-    "StarryNight": ("aurora_violet", "gold_mid", "gold_light", True),
+    "StarryNight": ("aurora_violet", GOLD, GOLD_SHADE, True),
 }
 SEASONS = {"Moonbeam": 2, "Rainbow": 2, "StarryNight": 2}    # the Cat Pass season a look is won in (#4803)
 # a look whose flags and lanterns run through more colours than its own three
 BANDS = {"Rainbow": ("neon_pink", "fur_apricot", "pastel_butter", "spa_mint", "pastel_lilac")}
 PACKS = {"Disco": "StylishPack", "Royal": "RoyalPack"}
 CENTRE_Z = CEIL - 2.6                        # a centrepiece's middle: over a standing player, under the bunting
+
+
+def _frame(cloth, trim):
+    """The colour of what holds a look up, its rail and its banners' posts: the trim, or the cloth in a gold look."""
+    return cloth if trim == GOLD else trim
 
 
 def _cord(b, a, c, z, sw, t=0.08):
@@ -179,7 +190,8 @@ def _banner(b, g, side, cloth, trim, light, name=""):
     face = wall - side * 0.09                      # 0.09 off the wall, so the wallpaper stays behind it
     post_x = wall - side * 0.25                    # in the crown band's two rails, so it is held where it meets them
     flat = (math.radians(90), "Y")                 # a disc lying flat against the wall
-    b.box((post_x, y, (BANNER_TOP + CEIL) / 2), (0.14, 0.14, CEIL - BANNER_TOP + 0.3), trim, bevel=False)
+    b.box((post_x, y, (BANNER_TOP + CEIL) / 2), (0.14, 0.14, CEIL - BANNER_TOP + 0.3), _frame(cloth, trim),
+          bevel=False)
     b.cyl((face - side * 0.05, y, BANNER_TOP), 0.14, BANNER_W + 0.6, trim, segments=8, bevel=False,
           rot=(math.radians(90), "X"))
     b.box((face, y, BANNER_TOP - 0.1 - BANNER_H / 2), (0.1, BANNER_W, BANNER_H), cloth, bevel=False)
@@ -281,7 +293,7 @@ def build_theme(name, mat):
     cols = (cloth, trim, light)
     b, d, g = Builder(), Builder(), Builder()
     # the only part that collides: a rail under the ceiling, as the Chandelier's ceiling plate is
-    b.box((0.0, 0.0, RAIL_Z), (X1 - X0 - 0.4, 0.34, RAIL_H), trim, bevel=False)
+    b.box((0.0, 0.0, RAIL_Z), (X1 - X0 - 0.4, 0.34, RAIL_H), _frame(cloth, trim), bevel=False)
     for i, sy in enumerate((1, -1)):               # two bunting lines, corner to corner over the middle
         z = BUNTING_Z[i]
         knots = _cord(d, (X0 + 0.2, sy * 5.6), (X1 - 0.2, -sy * 5.6), z, cloth if i else trim)   # ends in the crown band
@@ -306,7 +318,7 @@ def build_card(name, mat):
     cloth, trim, light, _paid = THEMES[name]
     cols = (cloth, trim, light)
     b, g = Builder(), Builder()
-    b.box((0.0, 0.0, 3.4), (5.6, 0.3, 0.5), trim, bevel=False)                 # the rail, cut to the picture
+    b.box((0.0, 0.0, 3.4), (5.6, 0.3, 0.5), _frame(cloth, trim), bevel=False)  # the rail, cut to the picture
     knots = _cord(b, (-2.5, 0.0), (2.5, 0.0), 3.26, cloth)
     _flags(b, knots[1:-1:2], 3.26, BANDS.get(name, cols))
     x, z = 1.7, 1.6
@@ -334,7 +346,10 @@ def build_card(name, mat):
 
 def theme_rbx_extras(name):
     def make():
-        _cloth, _trim, _light, paid = THEMES[name]
+        _cloth, trim, _light, paid = THEMES[name]
+        if trim == GOLD:                           # its gold is lit in the game (#4859)
+            import rbx_export  # here, not at the top: rbx_export needs bpy, and this file's numbers are read without it
+            rbx_export.SWATCH_LOOKS[PREFIX + name] = palette.LIT_GOLD_ROOM
         attributes = {"Theme": True, "ThemeId": name}
         if paid:
             attributes["Paid"] = True
@@ -354,9 +369,9 @@ GLOW_R, GLOW_IN, GLOW_T = 1.25, 0.56, 0.08   # the lit star on each face
 # (#4830) The star was `gold_mid`, which Roblox draws as Metal: it mirrors the grey blue room and read dull brown. The
 # room's own light is so blue up here that a plain gold only gets to khaki, so the two stars are lit. A lit part shows
 # about three times brighter than its swatch, so these are deep golds that come out as the card's yellow gold, and two
-# of them, so the star crossing in front still has an edge. The cord and the plate are plain gold.
+# of them, so the star crossing in front still has an edge. The cord and the plate were plain gold, which the Studio look
+# showed olive by day and brown at night, so they are lit too (#4859).
 STAR_FACE = ("gold_dark", "fur_croissant_dark")
-STAR_PLAIN = "fur_golden"                    # the same gold as `gold_mid`, not Metal
 
 
 def advent_star(b, g, x, y, z):
@@ -375,9 +390,9 @@ def advent_star(b, g, x, y, z):
 def build_advent_star(mat):
     b, d, g = Builder(), Builder(), Builder()
     # the only part that collides: a round gold plate under the ceiling, as the themes' rail is
-    b.cyl((0.0, 0.0, CEIL - 0.15), 0.7, 0.3, STAR_PLAIN, segments=10, bevel=False)
+    b.cyl((0.0, 0.0, CEIL - 0.15), 0.7, 0.3, GOLD, segments=10, bevel=False)
     top = STAR_Z + STAR_R
-    d.box((0.0, 0.0, (top + CEIL - 0.3) / 2), (0.12, 0.12, CEIL - 0.3 - top + 0.2), STAR_PLAIN, bevel=False)
+    d.box((0.0, 0.0, (top + CEIL - 0.3) / 2), (0.12, 0.12, CEIL - 0.3 - top + 0.2), GOLD, bevel=False)
     advent_star(d, g, 0.0, 0.0, STAR_Z)
     return [_tris(b.finalize(PREFIX + STAR, mat)), _tris(d.finalize(PREFIX + STAR + "_Decor", mat)),
             _tris(g.finalize(PREFIX + STAR + "_Glow", mat))]
@@ -386,6 +401,7 @@ def build_advent_star(mat):
 def advent_star_rbx_extras():
     import rbx_export  # here, not at the top: rbx_export needs bpy, and this file's numbers are read without it
     rbx_export.SWATCH_MATERIALS[PREFIX + STAR] = {sw: "Neon" for sw in STAR_FACE}
+    rbx_export.SWATCH_LOOKS[PREFIX + STAR] = palette.LIT_GOLD_ROOM
     return {"attributes": {"Theme": True, "ThemeId": STAR, "Event": "Advent"},
             "model_attributes": {"_Glow": {"Twinkle": True}}}
 
