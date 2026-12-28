@@ -62,6 +62,36 @@ The same things as before, moved forward, with two more Finish now cards in plac
 - No level skips for Robux.
 - The server grants it from the purchase receipt, once.
 
+## No build skips (issue 4736, switch `noSkipRewards`)
+Derek, 2026-12-27: "Remove all build skip rewards and replace it with other stuff". While the switch is on, these stand where the Finish now credits stood. Every other level stays as it is.
+
+2x coins is the check in card's Lucky Hour: every hand wash pays double. It counts play time only, adds to any time still running, and the clock on the HUD shows it.
+
+**Paid track** (every reward fixed, nothing random)
+
+| Level | Before | Worth | Now | Worth, new player to late |
+|---|---|---|---|---|
+| 2 | 2 Finish now, 1 hour | 600 coins | 30 min of 2x coins | 800 to 6,000 coins |
+| 6 | 2 Finish now, 1 hour | 600 coins | 30 min of 2x coins | 800 to 6,000 coins |
+| 12 | 2 Finish now, 4 hours | 1,200 coins | 60 min of 2x coins | 1,600 to 12,000 coins |
+| 22 | 2 Finish now, 4 hours | 1,200 coins | 60 min of 2x coins | 1,600 to 12,000 coins |
+| 27 | 2 Finish now, 4 hours | 1,200 coins | 60 min of 2x coins | 1,600 to 12,000 coins |
+
+With `passPaidEarly` off the credits stood at 7, 17 and 27: those give 30, 60 and 60 minutes.
+
+**Free track**
+
+| Level | Before | Worth | Now | Worth, new player to late |
+|---|---|---|---|---|
+| 5 | 1 Finish now, 1 hour | 300 coins | 15 min of 2x coins | 400 to 3,000 coins |
+| 17 | 1 Finish now, 4 hours | 600 coins | Royal Crate | a pet, never a Common |
+| 23 | 1 Finish now, 4 hours | 600 coins | 30 min of 2x coins | 800 to 6,000 coins |
+
+- **Worth of 2x coins:** washing by hand pays about 1,600 coins an hour in a player's first hour and up to 12,000 with late builds (`tuning.md` sections 6 and 11), and that is what an hour at 2x adds. So even a new player gets more than the skip was worth.
+- **While Lucky Hour is switched off** a level pays 40 coins a minute, more than its skips were worth.
+- **Claimed levels** stay claimed and are not paid again.
+- **Skips still held** turn into coins once: 100, 300, 600, 1,200 or 2,000 each, by size. One bought with Robux counts the same.
+
 ## Christmas Pass (passChristmas, issue 2207)
 **Ending (2026-12-27, issue 4742):** `cosmetic-crate.md`, "Cat Pass, this season", replaces the bells, rolls and event dates below.
 

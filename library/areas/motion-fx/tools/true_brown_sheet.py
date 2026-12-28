@@ -6,9 +6,10 @@ as dev runs it (grimeCoat, filthyFilm and lowDirt on).
 
 Run from assets/clean-a-cat/blender with the bpy venv (library/areas/model/CONTEXT.md):
 
-    python ../../../library/areas/motion-fx/tools/true_brown_sheet.py out.png [--cats Cotton,Inky] [--levels 1,3,4]
+    python ../../../library/areas/motion-fx/tools/true_brown_sheet.py out.png [--cats Cotton,Inky] [--levels 1,3,4] [--deep]
 
-One row per cat; the left half is before, the right half after.
+One row per cat; the left half is before, the right half after. With --deep (issue 4899, switch deepBrown) before is
+trueBrown alone and after has the deep browns on brown fur too.
 """
 
 import argparse
@@ -37,6 +38,10 @@ SKIP = re.compile(r"_(Mud\d*|Tangle\d*|Fluff\d*|Claw\d*|Lather\d*|Eye\d*)$")
 # GrimeCoat.PIECE_BROWN: a mud piece's own shade -> its true brown
 BROWN = {hx(a): hx(b) for a, b in {
     "5A4632": "5E3D20", "735A43": "764E2A", "6B6252": "6B4626", "7E735F": "7D5631", "877B6A": "7A5432"}.items()}
+# GrimeCoat.PIECE_DEEP, for a cat whose main fur is one of GrimeCoat.BROWN_FUR (deepBrown)
+DEEP = {hx(a): hx(b) for a, b in {
+    "5A4632": "3F2813", "735A43": "4A2F17", "6B6252": "3F2813", "7E735F": "4A2F17", "877B6A": "4A2F17"}.items()}
+BROWN_FUR = [hx(c) for c in ("7A4F2E", "7D5539", "8C5F3C", "6E5140", "A0683A", "A27A55", "8E4A2C")]
 FILM, FILM_FILTHY, FILM_DARK = hx("7A4C22"), hx("55351A"), hx("7A5432")
 WARM, WARM_FULL = 0.28, 0.35
 WHITE_FUR, PALE_LESS, COOL_LESS = 0.09, 0.35, 0.45
@@ -68,7 +73,27 @@ def film(dry, amount, filthy, brown):
     return colorsys.hsv_to_rgb(colorsys.rgb_to_hsv(*to)[0], floor, v) if s < floor else out
 
 
-def cat(name, level, brown):
+def near(a, b):
+    return sum(abs(x - y) for x, y in zip(a, b)) < 0.01
+
+
+def furry(path, p):
+    """A part the film colours: not mud, eyes, claws and so on, and not see-through, glowing or near black."""
+    return (not any(SKIP.search(x) for x in path.split("/")[:-1]) and p["alpha"] > 0.5 and not p["neon"]
+            and lum(p["color"]) >= 0.12)
+
+
+def main_fur(keep):
+    """GrimeCoat.mainFur: the colour that fills most of the coat."""
+    fills = {}
+    for path, p in keep:
+        if furry(path, p):
+            c = tuple(round(x, 3) for x in p["color"])
+            fills[c] = fills.get(c, 0) + float(np.prod(p["size"]))
+    return max(fills, key=fills.get)
+
+
+def cat(name, level, brown, deep=False):
     keep = []
 
     def walk(node, path):
@@ -88,16 +113,14 @@ def cat(name, level, brown):
     walk(R.load(f"CleanACat_Cat_{name}_Dirty_Sit"), "")
     ys = [p["m"][1, 3] for _, p in keep]
     low, tall = min(ys), max(ys) - min(ys)
+    browns = DEEP if deep and any(near(main_fur(keep), c) for c in BROWN_FUR) else BROWN
     out = []
     for i, (path, p) in enumerate(keep, 1):
         q = dict(p)
         mud = re.search(r"_Mud\d+(/|$)", path)
-        parents = path.split("/")[:-1]
         if mud and brown:
-            near = min(BROWN, key=lambda c: sum(abs(x - y) for x, y in zip(c, q["color"])))
-            if sum(abs(x - y) for x, y in zip(near, q["color"])) < 0.01:
-                q["color"] = BROWN[near]
-        elif not any(SKIP.search(x) for x in parents) and q["alpha"] > 0.5 and not q["neon"] and lum(q["color"]) >= 0.12:
+            q["color"] = next((to for built, to in browns.items() if near(built, q["color"])), q["color"])
+        elif furry(path, q):
             h = (p["m"][1, 3] - low) / tall
             j = 1 + 0.25 * (2 * ((i * 0.6180339887) % 1) - 1)
             base, most = (0.75, 0.85) if level == 4 else (LEVEL[level - 1], 0.7)
@@ -112,6 +135,7 @@ def main():
     ap.add_argument("--cats", default="Cotton,Muffin,Smudge,Bluebell,Inky,Patches")
     ap.add_argument("--levels", default="1,3,4")
     ap.add_argument("--px", type=int, default=230)
+    ap.add_argument("--deep", action="store_true", help="trueBrown alone against trueBrown with deepBrown")
     a = ap.parse_args()
     cats, levels = a.cats.split(","), [int(x) for x in a.levels.split(",")]
     cols = [(b, lv) for b in (False, True) for lv in levels]
@@ -124,7 +148,7 @@ def main():
         for col, (b, lv) in enumerate(cols):
             at = turn.copy()
             at[:3, 3] = (-(col - (len(cols) - 1) / 2) * d, 0, 0)
-            ps = cat(name, lv, b)
+            ps = cat(name, lv, b or a.deep, b and a.deep)
             for p in ps:
                 p["m"] = at @ p["m"]
             items.append(ps)

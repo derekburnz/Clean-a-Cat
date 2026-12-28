@@ -110,6 +110,7 @@ CheckinRules.BEST_REWARDS = table.freeze({
 -- beyond the crates the card already gave. It takes the place of the checkinBest list while both are on; a day
 -- already taken is not paid again, and nothing in the save changes.
 CheckinRules.NO_SKIP_FLAG = "checkinNoSkip"
+CheckinRules.NO_SKIPS_FLAG = FinishRules.NO_REWARD_FLAG -- (issue 4736) no reward anywhere gives one: this list too
 CheckinRules.NO_SKIP_REWARDS = table.freeze({
 	CheckinRules.BEST_REWARDS[1],
 	CheckinRules.BEST_REWARDS[2],
@@ -238,8 +239,13 @@ function CheckinRules.textFor(
 	return CheckinRules.nameOf(reward, isOn)
 end
 
+-- Whether the checkinBest list gives no saved Finish now: checkinNoSkip, or noSkipRewards for every reward (issue 4736).
+function CheckinRules.noSkip(isOn: (flag: string) -> boolean): boolean
+	return isOn(CheckinRules.NO_SKIP_FLAG) or isOn(CheckinRules.NO_SKIPS_FLAG)
+end
+
 -- The reward list in play: the newest one with checkinBest on (`best`), Design's second with checkinPlus on (`plus`),
--- else the first one. With checkinNoSkip on as well as checkinBest (`noSkip`; read from the switch when nil, so the
+-- else the first one. With checkinNoSkip (or noSkipRewards) on as well as checkinBest (`noSkip`; read from the switches when nil, so the
 -- server and every card that draws the list agree), the list with no saved Finish now. With dailyRich on as well as
 -- checkinBest (`rich`; read from the switch when nil), the richest list, whatever checkinNoSkip says.
 function CheckinRules.rewards(
@@ -253,7 +259,7 @@ function CheckinRules.rewards(
 		if richest then
 			return CheckinRules.RICH_REWARDS
 		end
-		local without = if noSkip == nil then LiveFlags.isOn(CheckinRules.NO_SKIP_FLAG) else noSkip
+		local without = if noSkip == nil then CheckinRules.noSkip(LiveFlags.isOn) else noSkip
 		return if without then CheckinRules.NO_SKIP_REWARDS else CheckinRules.BEST_REWARDS
 	end
 	return if plus then CheckinRules.PLUS_REWARDS else CheckinRules.REWARDS

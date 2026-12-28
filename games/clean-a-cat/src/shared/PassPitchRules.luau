@@ -3,7 +3,8 @@
 -- (CatPassRules.rewards), so the page never promises a thing the pass does not give.
 --   cards(rewards)          the paid rewards a player can see on a cat or in the spa, by level, each with its picture
 --   eventNote(cards)        by when the Winter Bells prizes must be claimed, nil with none shown
---   extras(rewards)         the rest added up: coins and Finish nows
+--   extras(rewards)         the rest added up: coins, Finish nows and (noSkipRewards) the time at 2x coins
+--   boostText(seconds)      that time in words: "2 h", "45 min"
 --   ready(state)            how many paid rewards a buyer gets at once: every level already reached (CatPassRules.buy)
 --   columns(width, least)   how many cards stand side by side
 --   sale(...)               the true regular price to cross out and its tag, or nil: SaleRules decides, so a price is
@@ -95,18 +96,26 @@ function PassPitchRules.eventNote(cards: { Card }): string?
 	return nil
 end
 
-export type Extras = { coins: number, finishes: number }
+export type Extras = { coins: number, finishes: number, boost: number } -- boost: seconds of 2x coins
 
 function PassPitchRules.extras(rewards: { CatPassRules.Reward }): Extras
-	local out = { coins = 0, finishes = 0 }
+	local out = { coins = 0, finishes = 0, boost = 0 }
 	for _, reward in rewards do
 		if reward.kind == "coins" then
 			out.coins += reward.coins or 0
 		elseif reward.kind == "credit" then
 			out.finishes += reward.count or 1
+		elseif reward.kind == "boost" then
+			out.boost += reward.seconds or 0
 		end
 	end
 	return out
+end
+
+function PassPitchRules.boostText(seconds: number): string
+	return if seconds >= 3600 and seconds % 3600 == 0
+		then `{seconds // 3600} h`
+		else `{seconds // 60} min`
 end
 
 -- 114000 as "114,000".
