@@ -7,6 +7,7 @@
 -- carries its struck regular price (launchSale); both redraw when their switch changes.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local AllPassesRules = require(Shared:WaitForChild("AllPassesRules"))
@@ -67,6 +68,11 @@ local function starter(): { price: number?, name: string }?
 	}
 end
 
+-- (passTabRests, issue 4804) whether the Shop shows the CatPass now, by the server's clock: a device's own can be wrong
+local function passShown(): boolean
+	return StoreTabRules.passShown(LiveFlags.isOn, Workspace:GetServerTimeNow())
+end
+
 -- (shopLook) the season's paid track in Robux, when Roblox's price is known
 local function catPassPrice(): number?
 	local season = CatPassRules.seasonAt(os.time())
@@ -123,12 +129,23 @@ local function refreshStore()
 	UI.setStore(
 		crateRows(),
 		starter(),
-		LiveFlags.isOn(StoreTabRules.CATPASS_FLAG),
+		passShown(),
 		catPassPrice(),
 		thankYouPrice(),
 		everyPass(),
 		packs()
 	)
+end
+
+-- (passTabRests) the CatPass tab goes and comes in a game that is open when a season ends or starts
+local function followSeason()
+	local left = CatPassRules.untilChange(Workspace:GetServerTimeNow())
+	if left then
+		task.delay(left + 1, function()
+			refreshStore()
+			followSeason()
+		end)
+	end
 end
 
 local function refresh()
@@ -168,7 +185,7 @@ function ShopController.Start()
 			-- (starterBuyNow, issue 4139) the card's price: the request Get pack sends. The server checks the offer
 			-- and what is owned again and opens Roblox's prompt, the player's real confirm
 			Remotes.event("RequestStarter"):FireServer()
-		elseif kind == "catpass" and LiveFlags.isOn(StoreTabRules.CATPASS_FLAG) then
+		elseif kind == "catpass" and passShown() then
 			UI.open("CatPass")
 		elseif kind == "thankyou" and thankYou and thankYouPrice() ~= nil then
 			thankYou.buy() -- the server opens Roblox's prompt, which is the player's real confirm
@@ -248,6 +265,7 @@ function ShopController.Start()
 		{
 			StoreTabRules.FLAG,
 			StoreTabRules.CATPASS_FLAG,
+			StoreTabRules.REST_FLAG,
 			StoreTabRules.LOOK_FLAG,
 			StarterRules.FLAG,
 			CrateRules.SHOP_FLAG,
@@ -282,6 +300,7 @@ function ShopController.Start()
 	if saleLeft then
 		task.delay(saleLeft + 1, refresh) -- the sale tags go in a game that is open when it ends (issue 4389)
 	end
+	followSeason()
 	refresh()
 end
 

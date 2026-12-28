@@ -2,6 +2,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local CatPassRules = require(Shared:WaitForChild("CatPassRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local ShopViewRules = require(Shared:WaitForChild("ShopViewRules"))
 local StoreTabRules = require(Shared:WaitForChild("StoreTabRules"))
@@ -161,6 +162,81 @@ return function()
 		end)
 	end)
 
+	describe("StoreTabRules passTabRests (issue 4804)", function()
+		local seasons = CatPassRules.SEASONS
+		local before = seasons[1].startsAt - 1
+		local during = seasons[1].startsAt
+		local last = seasons[#seasons].endsAt - 1
+		local after = seasons[#seasons].endsAt
+		local rests = only({ catPass = true, codes = true, passTabRests = true })
+		local stays = only({ catPass = true, codes = true })
+
+		-- the CatPass tab and the CatPass cards of a Shop drawn at `now`, as ShopController and ShopWindow draw it
+		local function shown(isOn: (string) -> boolean, now: number): (boolean, number)
+			local catPass = StoreTabRules.passShown(isOn, now)
+			local input: StoreTabRules.Input = {
+				passes = passes,
+				crates = {},
+				starter = nil,
+				catPass = catPass,
+			}
+			local tab, cards = false, 0
+			for _, entry in StoreTabRules.tabs(isOn, catPass) do
+				tab = tab or entry.id == "CatPass"
+			end
+			local drawn: { StoreTabRules.Entry } = StoreTabRules.featuredLook(input)
+			for _, entry in StoreTabRules.entries("CatPass", input) do
+				table.insert(drawn, entry)
+			end
+			for _, entry in drawn do
+				cards += if entry.kind == "catpass" then 1 else 0
+			end
+			return tab, cards
+		end
+
+		it("is off by default", function()
+			expect(LiveFlags.OFF_BY_DEFAULT[StoreTabRules.REST_FLAG]).to.equal(true)
+			expect(table.find(LiveFlags.KEYS, StoreTabRules.REST_FLAG) ~= nil).to.equal(true)
+		end)
+
+		it("leaves out the tab and the card when no season runs", function()
+			for _, now in { before, after } do
+				local tab, cards = shown(rests, now)
+				expect(tab).to.equal(false)
+				expect(cards).to.equal(0)
+			end
+		end)
+
+		it("shows both from a season's first second to its last", function()
+			for _, now in { during, last } do
+				local tab, cards = shown(rests, now)
+				expect(tab).to.equal(true)
+				expect(cards).to.equal(2)
+			end
+		end)
+
+		it("keeps both all year with the switch off", function()
+			for _, now in { before, during, last, after } do
+				local tab, cards = shown(stays, now)
+				expect(tab).to.equal(true)
+				expect(cards).to.equal(2)
+			end
+			expect(#StoreTabRules.tabs(stays, false)).to.equal(#StoreTabRules.tabs(stays))
+		end)
+
+		it("needs catPass on, season or not", function()
+			expect(StoreTabRules.passShown(only({ passTabRests = true }), during)).to.equal(false)
+			expect(StoreTabRules.passShown(only({}), during)).to.equal(false)
+		end)
+
+		it("sends the open CatPass tab to Featured when the season ends", function()
+			expect(StoreTabRules.clean("CatPass", rests, true)).to.equal("CatPass")
+			expect(StoreTabRules.clean("CatPass", rests, false)).to.equal("Featured")
+			expect(StoreTabRules.clean("Passes", rests, false)).to.equal("Passes")
+			expect(StoreTabRules.clean("CatPass", stays, false)).to.equal("CatPass")
+		end)
+	end)
+
 	describe("StoreTabRules passGrid (issue 3387)", function()
 		local function entry(key: string, wide: boolean): any
 			return {
@@ -248,9 +324,9 @@ return function()
 		it("shares the top row with Every Pass, two cards side by side", function()
 			local on = StoreTabRules.entries("Passes", input(true, pack, every))
 			for _, perRow in { 2, 3 } do
-				for _, rows in
+				local both: { { { StoreTabRules.Entry } } } =
 					{ StoreTabRules.tidyRows(on, perRow), StoreTabRules.rows(on, perRow) }
-				do
+				for _, rows in both do
 					expect(#rows[1]).to.equal(2)
 					expect(rows[1][1].kind).to.equal("starter")
 					expect(rows[1][2].kind).to.equal("everypass")

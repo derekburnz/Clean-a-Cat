@@ -397,6 +397,7 @@ function BuildWindowController.Start()
 		"hotelEarly", -- BuildLineRules.EARLY_FLAG: the Cat Hotel's row opens with Spa Level 2 (issue 4000)
 		"hotelQuick", -- BuildRules.HOTEL_QUICK_FLAG: the Cat Hotel's row says 10 seconds (issue 4188)
 		"spaQuick", -- BuildRules.SPA_QUICK_FLAG: Spa Level 2's row says 30 seconds (issue 4289)
+		BuildRules.ALL_NOW_FLAG, -- (buildInstant, issue 4733) no row shows a time or waits for the builder
 	}
 	for _, flag in BuildRules.itemFlags() do
 		table.insert(flags, flag)
