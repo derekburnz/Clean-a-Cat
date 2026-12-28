@@ -55,7 +55,13 @@ SPA_GOLD.update({"CleanACat_" + n: CALM_GOLD for n in (
     "Station_Tub", "Station_Tub_Gold", "Station_Tub_Marble", "Station_BrushTableUp", "Station_BubbleBath",
     "Station_Dryer", "Station_FrontDesk", "Station_Pawdicure", "Tool_BrushGolden", "Tool_ClipperGolden",
     "Tool_DryerGolden", "Tool_ShowerGolden", "Tool_SpongeGolden", "Tool_SpongeSparkle", "Tool_Perfume",
-    "Theme_LitTree", "Theme_Wreath", "Area_WashRoom")})
+    "Theme_LitTree", "Theme_Wreath", "Area_WashRoom",
+    # #4916: the crates, the Royal carrier, the gold sign and its trims, and the ring of the round wall mirror
+    "Prop_CrateStar", "Prop_CrateRoyal", "Prop_CrateCorner", "Prop_PetCrate", "Prop_CarrierRoyal", "Build_SpaSign3",
+    "Decor_SignGold", "Decor_SignFlowers", "Area_SpaPlot", "Area_SpaPlotBig", "Area_SpaPlotInside")})
+SPA_GOLD.update({f"CleanACat_Prop_BowButton{c}{t}": WORN_GOLD for c in ("Pink", "Sky", "Mint") for t in ("Golden", "Royal")})
+# The Warm Towel Rack's plain brass bars went dark at night (#4916): they take the gold of its finials.
+SPA_GOLD["CleanACat_Build_TowelRack"] = {**CALM_GOLD, "brass": CALM_GOLD["gold_mid"]}
 SPA = ("spa_cream", "spa_mint", "spa_bubblegum", "spa_sky", "mud")   # the five style guide colours
 
 # (name, hex) in index order. Row comments match the style guide tables.
