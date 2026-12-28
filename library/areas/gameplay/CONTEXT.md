@@ -27,6 +27,7 @@ Do NOT load: other areas' folders, `docs/growth/`, studio reports.
 1. Claim, build on your branch. Add the switch and its go-live line, each a new file (`tools/addflag.py` here writes both; `library/_shared/rules.md` section 5).
 2. **Board line** (issue 2605; Derek follows what is done on the town Thank You board): a PR that adds or changes something players see adds one file `games/clean-a-cat/src/shared/BoardUpdates/<YYYY-MM-DD>-<key>.luau`.
    - It returns `{ icon, name, date, flag }`: an uploaded `Icons.IMAGES` name, at most 24 letters a child can read, the merge day, and the feature's switch. The line shows only while the switch is on.
+   - News of a set moment (a season, an event) also gives `startsAt`, and `endsAt` when its words stop being true: it stays hidden outside them (issue 4928).
    - `tools/board-updates.sh` checks the files and lists merged PRs since the newest one.
 3. Prepush, PR with the test plan and the old-server answer for any save change, Review-QA, merge.
 4. Confirm the publish's upload job ran and the switch turned on in dev. Player-facing change: test it yourself (`library/_shared/rules.md` section 6), never a checklist for Derek.

@@ -11,6 +11,7 @@
 	  - a build with a ghost: BuildScene.shotOf, the function BuildScene.playBuild frames its scene with
 	  - a build with no ghost but a model of its own (a room): BuildMoment.shotOf, what BuildMoment.play uses
 	  - a Spa Level up: BuildScene.levelShot, what BuildScene.playLevel uses
+	  - the Main Quest's final scene (QuestFinale, issue 4761): QuestFinale.shots, what QuestFinale.play uses
 	and the check judges it with its own eyes (its own ray and box maths over every part a player sees, also the
 	scenery the game's rays skip):
 	  buried   the camera is inside something
@@ -1059,6 +1060,100 @@ for _, id in offered do
 				else ""}): {bad} of {count} bad{if firstWhy then "; first: " .. firstWhy else ""}`
 		)
 	end
+end
+-- (questFinale, issue 4761) The Main Quest's final scene: the street's swing and the room's, each judged at seven spots
+-- along it (the scene itself tests five), at every Spa Level, in a spa with only what the tenth quest needs and in one
+-- with everything built, with plain walls and with a built wall look on.
+local FINALE = "QuestFinale"
+if only == nil or only[FINALE] then
+	local QuestFinale = need(EFFECTS .. "QuestFinale")
+	local tiers: { string } = {}
+	for _, id in offered do
+		if SpaTierRules.up(id) then
+			table.insert(tiers, id)
+		end
+	end
+	local spas: { { name: string, built: { [string]: boolean } } } = {}
+	local first: { [string]: boolean } = { CatHotel = true }
+	needsOf("CatHotel", first)
+	table.insert(spas, { name = "start", built = first })
+	for last = 1, #tiers do
+		local built: { [string]: boolean } = {}
+		for _, id in offered do
+			if SpaTierRules.up(id) == nil then
+				built[id] = true
+			end
+		end
+		for i = 1, last do
+			built[tiers[i]] = true
+		end
+		table.insert(spas, { name = `full{tiers[last]}`, built = built })
+	end
+	for id in spas[#spas].built do
+		needPiece(id)
+	end
+	local walls: { string } = { "plain" }
+	for _, id in offered do
+		if BuildScene.arrivesLate(id) then
+			table.insert(walls, id)
+		end
+	end
+	for _, spa in spas do
+		for _, wall in walls do
+			drawSpa(spa.built)
+			clearLook()
+			if wall ~= "plain" then
+				wearLook(wall)
+			end
+			UIShim.advance(0.2)
+			local list = seenParts({})
+			local middle = plot:GetPivot().Position
+			local bad, count = 0, 0
+			local firstWhy: string? = nil
+			local spread = ""
+			for _, screen in SCREENS do
+				local from = CFrame.new(middle + Vector3.new(0, 12, 0))
+				local front, room = QuestFinale.shots(from, screen.size, FOV, {})
+				for name, swing in { front = front or false, room = room or false } do
+					local key = `{FINALE}:{spa.name}:{wall}:{screen.name}:{name}`
+					if not swing then
+						count += 1
+						bad += 1
+						firstWhy = firstWhy
+							or refuse(key, "no swing: no clear way for the camera")
+						continue
+					end
+					spread ..= ` {screen.name} {name} {swing.spread} at {swing.turn}, {swing.step.out} out, {swing.step.up} up;`
+					for i = 0, 6 do
+						local why = judge(
+							`{key}:{i}`,
+							list,
+							QuestFinale.poseOf(swing, i / 6),
+							nil,
+							swing.focus,
+							swing.box,
+							swing.size,
+							screen.size,
+							nil
+						)
+						count += 1
+						if why then
+							bad += 1
+							firstWhy = firstWhy or `{key}:{i} {why}`
+						end
+					end
+				end
+			end
+			opts.log(`{FINALE} {spa.name} {wall}:{spread}`)
+			table.insert(
+				summary,
+				`SUMMARY {FINALE} {spa.name} {wall} walls ({#list} parts): {bad} of {count} bad{if firstWhy
+					then "; first: " .. firstWhy
+					else ""}`
+			)
+		end
+	end
+	clearLook()
 end
 for _, line in summary do
 	out(line)

@@ -20,6 +20,10 @@
 -- { icon, name, date, flag? }. An update with `flag` shows only while that switch is on, so nothing unreleased shows.
 -- BoardService adds them to the DataStore's news (withUpdates); a DataStore entry with the same name wins. Every
 -- player-facing feature PR adds its one file (library/areas/gameplay/CONTEXT.md).
+-- (issue 4928) An update about something that begins at a set moment carries `startsAt`, and `endsAt` when its words
+-- stop being true then (Unix seconds, UTC). It is left out before the one and from the other on (inTime), on the clock
+-- the caller gives: CatPassRules.now(), so the dev test shift moves it too. The loading screen's line keeps the same
+-- times (LoadingTipRules). BoardService looks again the moment one passes (nextChange).
 -- (issue 3315, switch boardRead) A news entry may also carry what the readable board shows (BoardReadViewRules):
 --   line   one plain sentence on what changed, at most LINE_MAX letters: under the headline on the board
 --   more   the fuller words for the Look window, at most MORE_MAX letters (the window falls back to line)
@@ -87,6 +91,8 @@ export type Update = {
 	pics: { string }?,
 	small: boolean?,
 	last: string?,
+	startsAt: number?,
+	endsAt: number?,
 }
 
 local DAY = 24 * 3600
@@ -224,14 +230,46 @@ function BoardRules.clean(raw: unknown): Board
 	return board
 end
 
+-- (issue 4928) Whether `update` may show at `now`: not before its `startsAt`, nor from its `endsAt` on. One with neither
+-- always may. With no `now`, or a time that is not a number, a timed update stays hidden: late is better than early.
+function BoardRules.inTime(update: { [string]: any }, now: number?): boolean
+	local from, to = update.startsAt, update.endsAt
+	if from == nil and to == nil then
+		return true
+	end
+	if now == nil then
+		return false
+	end
+	return (from == nil or (type(from) == "number" and now >= from))
+		and (to == nil or (type(to) == "number" and now < to))
+end
+
+-- The first moment after `now` at which one of `updates` starts or ends, or nil with none ahead.
+function BoardRules.nextChange(updates: { unknown }, now: number): number?
+	local soonest: number? = nil
+	for _, update in updates do
+		if type(update) == "table" then
+			local entry = update :: { [string]: any }
+			for _, key in { "startsAt", "endsAt" } do
+				local at = entry[key]
+				if type(at) == "number" and at > now and (soonest == nil or at < soonest) then
+					soonest = at
+				end
+			end
+		end
+	end
+	return soonest
+end
+
 -- (boardUpdates) The DataStore's value `raw` with the repo's `updates` (the BoardUpdates files' tables, in the order
 -- they should show within a day) added after its own news, for clean. An update whose `flag` is not on by
 -- `isOn(flag)` is left out, as is one whose `untilFlag` is on (a later switch made it untrue), and so is one whose
--- name the DataStore already has. Ideas and next stay as they are.
+-- name the DataStore already has, or one whose time is not `now` (inTime). Ideas and next stay as they are.
 function BoardRules.withUpdates(
 	raw: unknown,
 	updates: { unknown },
-	isOn: (flag: string) -> boolean
+	isOn: (flag: string) -> boolean,
+	now: number?
 ): { [string]: any }
 	local value: { [string]: any } = if type(raw) == "table" then raw :: { [string]: any } else {}
 	local news: { any } = {}
@@ -251,6 +289,7 @@ function BoardRules.withUpdates(
 			local shows = flag == nil or (type(flag) == "string" and isOn(flag))
 			local gone = entry.untilFlag -- (issue 4734) the switch that made this update untrue
 			shows = shows and not (type(gone) == "string" and isOn(gone))
+			shows = shows and BoardRules.inTime(entry, now)
 			if shows and type(entry.name) == "string" and not names[entry.name] then
 				names[entry.name] = true
 				table.insert(news, {

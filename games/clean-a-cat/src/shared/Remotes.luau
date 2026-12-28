@@ -70,6 +70,8 @@ Remotes.ClientToServer = {
 	-- indexMilestones on, save loaded, the save's own stamps reach it and it is not claimed: pays it once (IndexService)
 	"RequestGuideClaim", -- ()  4 a second (burst 6); switches guideQuest and guideClaim on, save loaded, the save's own
 	-- current guide step is done (GuideRules.ready): pays its coins once and the next step starts (GuideService)
+	"ReportQuestFinale", -- ()  1 a second (burst 2); switch questFinale on, save loaded, the save's final scene is due: it
+	-- has begun on the player's screen and never comes again. It gives nothing (GuideService, QuestFinaleRules)
 	-- CatPass (CatPassService, behind catPass).
 	"RequestCatPassClaim", -- (track: "free" | "paid", level: int 1..30)  4 a second (burst 8); switch on, save loaded, a
 	-- season running, the save's own points reach that level, it is not claimed, and for "paid" the save owns the
