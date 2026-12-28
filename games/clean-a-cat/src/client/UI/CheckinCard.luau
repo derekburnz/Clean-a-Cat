@@ -741,7 +741,10 @@ local function drawCards(
 		`{Kit.drawnSize(c.name)} {Kit.floorSize()} {LiveFlags.isOn(OddsBadge.SOFT_FLAG)}`,
 	}
 	for _, tile in tiles do
-		table.insert(from, `{tile.full} {tile.doesShort} {tile.icon} {tile.coinsToo} {tile.cosmeticToo}`)
+		table.insert(
+			from,
+			`{tile.full} {tile.doesShort} {tile.icon} {tile.coinsToo} {tile.cosmeticToo}`
+		)
 	end
 	local now = table.concat(from, "|")
 	if drawn == now then

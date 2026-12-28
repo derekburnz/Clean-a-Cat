@@ -28,6 +28,10 @@
 --   CrateShelf.onOpenAll(fn)        fn() on its tap
 --   CrateShelf.showHaul(haul)       (crateOpenAll) its summary in the cards' place (UI/CrateHaul) until Nice! or the X;
 --                                   false with the window shut
+-- (cosmeticCrates, issue 4743) The Cosmetic Crate's card has a line for each rarity's chance in place of "Epic+", its
+-- luck, and its looks in the pets' place, framed in their rarity's colour with a tick on the ones owned; no odds button,
+-- as every chance is on the card. With it in the row every card's buttons stand on one line at the card's foot, and on
+-- a phone a line holds DENSE_ROW pets: the Bubble Crate then has 19.
 -- UI never fires remotes: CrateShelfController does, and the server checks the crate is held and rolls.
 --
 -- (shelfReady, issue 3584; Derek 2026-12-19: "crates menu when opened you can see everything load in quickly but its
@@ -101,6 +105,7 @@ local EDGE = 7 -- design px kept clear round the cards inside the row, so their 
 -- sat on the window's edge
 local SIDE_ROOM = 8
 local PER_ROW = 5 -- pets on a line of the card
+local DENSE_ROW = 7 -- (cosmeticCrates) the same on a phone, so the most a crate holds takes three lines
 -- (phoneFill, issue 3239: a shelf with one crate was 26 to 31% of a phone's free width) on a phone the window is at
 -- least this share of the room wide, its cards wider to fill it, with more pets on a line
 local PHONE_SHARE = 0.7
@@ -182,8 +187,22 @@ local SIZES = {
 type Sizes = typeof(SIZES.full)
 
 -- How many lines a card's top holds: what its pets do, the Epic chance and the luck counter when it has one.
+-- (cosmeticCrates) The Cosmetic Crate's: a line for each rarity's chance, then the luck.
 local function lineCount(card: CrateShelfRules.Card): number
-	return if card.luck then 3 else 2
+	local chances = card.chances
+	return (if chances then #chances else 2) + (if card.luck then 1 else 0)
+end
+
+-- How many tiles a card draws: its pets, or the Cosmetic Crate's looks.
+local function tileCount(card: CrateShelfRules.Card): number
+	return if card.looks then #card.looks else #card.pets
+end
+
+-- (cosmeticCrates) How wide `text` draws in design px at `size`, with a hair to spare.
+local function textWide(text: string, size: number): number
+	local drawn = Kit.drawnSize(size)
+	local at = TextService:GetTextSize(text, drawn, Kit.FONT, Vector2.new(10000, 1000)).X
+	return math.ceil(at * 1.07) + 4
 end
 
 -- The top's height: the picture, or the lines beside it when they need more (issue 2712: on a phone held sideways
@@ -338,6 +357,35 @@ local function decorTile(
 	end
 end
 
+-- (cosmeticCrates) A look the Cosmetic Crate holds: its picture in its rarity's colour, faded with a tick once owned.
+local function lookTile(
+	look: { id: string, icon: string, rarity: string, owned: boolean },
+	size: number,
+	parent: Instance,
+	order: number
+)
+	local holder = box(`Look_{look.id}`, parent, order)
+	holder.Size = UDim2.fromOffset(size, size)
+	holder.BackgroundTransparency = 0
+	holder.BackgroundColor3 = Kit.WHITE
+	holder:SetAttribute("Owned", look.owned)
+	Kit.corner(holder, UDim.new(0, 8))
+	Kit.stroke(holder, 3).Color = Kit.RARITY[look.rarity] or Kit.INK
+	local pic = box("Pic", holder)
+	pic.AnchorPoint = Vector2.new(0.5, 0.5)
+	pic.Position = UDim2.fromScale(0.5, 0.5)
+	pic.Size = UDim2.fromScale(CrateViewRules.ODDS_PIC_FIT, CrateViewRules.ODDS_PIC_FIT)
+	Icons.draw(look.icon, pic, look.owned)
+	if look.owned then
+		local tick = box("Tick", holder)
+		tick.AnchorPoint = Vector2.new(1, 1)
+		tick.Position = UDim2.fromScale(1, 1)
+		tick.Size = UDim2.fromScale(0.5, 0.5)
+		tick.ZIndex = 3
+		Icons.draw("Check", tick)
+	end
+end
+
 -- A chunky button with words, as wide as its slot.
 local function wordButton(
 	name: string,
@@ -376,7 +424,8 @@ local function drawCard(
 	s: Sizes,
 	parent: Instance,
 	order: number,
-	height: number
+	height: number,
+	footed: boolean -- (cosmeticCrates) the buttons stand at the card's foot
 ): Frame
 	local held = card.count > 0
 	local f = box(`Card_{card.kind}`, parent, order)
@@ -435,12 +484,24 @@ local function drawCard(
 	Kit.shrinkToFit(name, s.name)
 
 	-- the top: the picture, then what the pets do, the Epic chance and the luck counter
+	local chances = card.chances
+	local gemW = if chances then math.ceil(s.does * 0.6) else s.does
+	local picSize = s.pic
+	if chances then
+		-- (cosmeticCrates) every chance is read in full: the picture gives its lines the room they need
+		local widest = 0
+		for _, chance in chances do
+			widest = math.max(widest, textWide(chance.text, s.small))
+		end
+		local left = s.cardW - 2 * s.pad - s.gap - gemW - 4 - widest
+		picSize = math.clamp(left, math.floor(s.pic / 2), s.pic)
+	end
 	local tall = topHeight(s, lineCount(card))
 	local top = box("Top", f, 2)
 	top.Size = UDim2.new(1, -2 * s.pad, 0, tall)
 	list(top, true, s.gap).HorizontalAlignment = Enum.HorizontalAlignment.Left
 	local pic = box("Pic", top, 1)
-	pic.Size = UDim2.fromOffset(s.pic, s.pic)
+	pic.Size = UDim2.fromOffset(picSize, picSize)
 	Icons.draw(card.icon, pic, not held)
 	if card.gold then
 		-- (goldCrates, issue 2628) a gold star on the crate's corner: this one gives Epic or better only
@@ -452,7 +513,7 @@ local function drawCard(
 		Icons.draw("Star", star)
 	end
 	local side = box("Side", top, 2)
-	side.Size = UDim2.new(1, -(s.pic + s.gap), 1, 0)
+	side.Size = UDim2.new(1, -(picSize + s.gap), 1, 0)
 	local sideList = list(side, false, 2)
 	sideList.HorizontalAlignment = Enum.HorizontalAlignment.Left
 	sideList.VerticalAlignment = Enum.VerticalAlignment.Center
@@ -462,26 +523,50 @@ local function drawCard(
 		list(row, true, 4).HorizontalAlignment = Enum.HorizontalAlignment.Left
 		if iconName then
 			local i = box("Pic", row, 1)
-			i.Size = UDim2.fromOffset(s.does, s.does)
+			i.Size = UDim2.fromOffset(gemW, gemW)
 			Icons.draw(iconName, i)
 		end
 		local label = words(text, s.small, row, 2)
-		label.Size = UDim2.new(1, -(s.does + 4), 1, 0)
+		label.Size = UDim2.new(1, -(gemW + 4), 1, 0)
 		Kit.shrinkToFit(label, s.small)
 		row:SetAttribute("Says", text)
 		return label
 	end
-	line("Does", card.doesIcon, card.doesText, 1)
-	line("Rare", "Sparkle", card.rareLine or `Epic+ {card.rare}`, 2)
+	if chances then
+		for index, chance in chances do
+			line(`Chance{chance.rarity}`, nil, chance.text, index)
+			-- a gem in the rarity's colour, the one its looks are framed in
+			local row = side:FindFirstChild(`Chance{chance.rarity}`) :: Frame
+			local slot = box("Gem", row, 1)
+			slot.Size = UDim2.fromOffset(gemW, gemW)
+			local gem = box("Dot", slot)
+			gem.AnchorPoint = Vector2.new(0.5, 0.5)
+			gem.Position = UDim2.fromScale(0.5, 0.5)
+			gem.Size = UDim2.fromScale(0.85, 0.85)
+			gem.BackgroundTransparency = 0
+			gem.BackgroundColor3 = Kit.RARITY[chance.rarity] or Kit.INK
+			Kit.corner(gem, UDim.new(0.5, 0))
+			Kit.stroke(gem, 2)
+		end
+	else
+		line("Does", card.doesIcon, card.doesText, 1)
+		line("Rare", "Sparkle", card.rareLine or `Epic+ {card.rare}`, 2)
+	end
 	if card.luck then
-		line("Luck", "Star", card.luck, 3)
+		line("Luck", "Star", card.luck, 4)
 	end
 
 	-- the pets inside, rarest last; (decorCrates) the Decor Crate's pieces
 	local decor = card.decor
-	local rows = math.max(1, math.ceil((if decor then #decor else #card.pets) / s.perRow))
+	local looks = card.looks
+	local rows = math.max(1, math.ceil((if decor then #decor else tileCount(card)) / s.perRow))
 	local pets = box("Pets", f, 3)
-	pets.Size = UDim2.fromOffset(s.cardW - 2 * s.pad, rows * s.tile + (rows - 1) * s.tileGap)
+	pets.Size = UDim2.fromOffset(
+		s.cardW - 2 * s.pad,
+		if footed
+			then height - s.cardBand - tall - s.button - 4 * s.gap - 4
+			else rows * s.tile + (rows - 1) * s.tileGap
+	)
 	local grid = Instance.new("UIGridLayout")
 	grid.CellSize = UDim2.fromOffset(s.tile, s.tile)
 	grid.CellPadding = UDim2.fromOffset(s.tileGap, s.tileGap)
@@ -497,19 +582,25 @@ local function drawCard(
 			decorTile(piece, s.tile, pets, index)
 		end
 	end
+	if looks then
+		for index, look in looks do
+			lookTile(look, s.tile, pets, index)
+		end
+	end
 
 	-- the buttons: Open, Get more or where it comes from, and the round odds button
 	local buttons = box("Buttons", f, 4)
 	buttons.Size = UDim2.new(1, -2 * s.pad, 0, s.button)
 	-- (openRoom, issue 4006) both buttons have an outline outside their size, so the plain gap left Open's and the odds
 	-- button's lines on each other; the wide button gives up the room for both lines and a clear strip
+	local whole = decor ~= nil or looks ~= nil -- no odds button: the chances are on the card itself
 	local gap = if (held or card.canBuy)
-			and not decor
+			and not whole
 			and LiveFlags.isOn(ROOM_FLAG)
 		then 2 * BUTTON_LINE + BUTTON_CLEAR
 		else s.gap
 	list(buttons, true, gap)
-	local mainW = s.cardW - 2 * s.pad - (if decor then 0 else s.button + gap)
+	local mainW = s.cardW - 2 * s.pad - (if whole then 0 else s.button + gap)
 	if held then
 		local open = wordButton("Open", "Open", s, buttons, 1, GREEN_TOP, GREEN_BOTTOM)
 		open.Size = UDim2.fromOffset(mainW, s.button)
@@ -542,8 +633,8 @@ local function drawCard(
 		label.TextWrapped = true
 		from:SetAttribute("Says", card.fromText)
 	end
-	if decor then
-		return f -- (decorCrates) the chances are on the card itself
+	if whole then
+		return f
 	end
 	local odds = Window.button("Odds", "", buttons, CREAM_TOP, CREAM_BOTTOM)
 	odds.LayoutOrder = 2
@@ -588,6 +679,12 @@ local function imagesOf(list: { CrateShelfRules.Card }): { string }
 			add(images.Check) -- the tick on a piece already built
 			for _, piece in card.decor do
 				add(images[piece.icon])
+			end
+		end
+		if card.looks then
+			add(images.Check)
+			for _, look in card.looks do
+				add(images[look.icon])
 			end
 		end
 	end
@@ -902,6 +999,10 @@ local function redraw(ahead: boolean)
 		local _, pillH = pillSize("x00", s)
 		s.cardBand = math.max(s.cardBand, pillH + 6)
 	end
+	local footed = false -- (cosmeticCrates) the Cosmetic Crate's card is in the row
+	for _, card in cards do
+		footed = footed or card.looks ~= nil
+	end
 	local side = EDGE + (if LiveFlags.isOn(MoreBelowRules.FLAG) then SIDE_ROOM else 0) -- design px at each side
 	local camera = Workspace.CurrentCamera
 	-- the layer's width, not the camera's: a notch phone held sideways keeps its sides out of the safe area
@@ -966,6 +1067,14 @@ local function redraw(ahead: boolean)
 		want = n * s.cardW + (n - 1) * s.cardGap + 2 * s.pad + 2 * side
 		page = found
 	end
+	if footed and short then
+		-- (cosmeticCrates) more pets on a line, each as big as the card's width lets it
+		s.perRow = math.max(s.perRow, DENSE_ROW)
+		s.tile = math.min(
+			s.tile,
+			math.floor((s.cardW - 2 * s.pad - (s.perRow - 1) * s.tileGap) / s.perRow)
+		)
+	end
 	Window.fit(w, s.width, s.band, s.title, s.badge)
 	local before = if pager then holder:FindFirstChild("Shelf", true) else nil
 	local wasAt = if before then (before :: ScrollingFrame).CanvasPosition else nil
@@ -980,17 +1089,20 @@ local function redraw(ahead: boolean)
 		pad.PaddingLeft, pad.PaddingRight = UDim.new(0, s.pad), UDim.new(0, s.pad)
 	end
 	local most, lines = 1, 2
+	local inner = 0 -- (cosmeticCrates) the most a card's top and its tiles take together
 	for _, card in cards do
-		most = math.max(most, math.ceil(#card.pets / s.perRow))
+		local rows = math.ceil(tileCount(card) / s.perRow)
+		most = math.max(most, rows)
 		lines = math.max(lines, lineCount(card))
+		inner = math.max(
+			inner,
+			topHeight(s, lineCount(card)) + math.max(1, rows) * (s.tile + s.tileGap) - s.tileGap
+		)
 	end
-	local height = s.cardBand
-		+ topHeight(s, lines)
-		+ most * s.tile
-		+ (most - 1) * s.tileGap
-		+ s.button
-		+ 5 * s.gap
-		+ 4
+	if not footed then
+		inner = topHeight(s, lines) + most * s.tile + (most - 1) * s.tileGap
+	end
+	local height = s.cardBand + inner + s.button + 5 * s.gap + 4
 	drawOpenAll(s, scale)
 	local got = haul
 	if got then
@@ -1059,7 +1171,7 @@ local function redraw(ahead: boolean)
 	pager = nil
 	table.clear(cardFrames)
 	for index, card in cards do
-		table.insert(cardFrames, drawCard(card, s, scroll, index, height))
+		table.insert(cardFrames, drawCard(card, s, scroll, index, height, footed))
 	end
 	if page and pageRow then
 		if wasAt then
@@ -1083,8 +1195,8 @@ function CrateShelf.spot(): GuiObject?
 	local out: number? = nil -- the first held crate out of view
 	for index, card in cards do
 		local f: GuiObject? = cardFrames[index]
-		if card.count <= 0 or card.decor ~= nil or f == nil then
-			continue -- (decorCrates) a Decor Crate is no pet crate: the goal does not count it
+		if card.count <= 0 or card.decor ~= nil or card.looks ~= nil or f == nil then
+			continue -- (decorCrates, cosmeticCrates) no pet crate: the goal does not count it
 		end
 		if arrows == nil or arrows.sees(index) then
 			return f:FindFirstChild("Open", true) :: GuiObject?

@@ -14,9 +14,12 @@
 -- (patternLooks, issue 2997) The pattern looks are the one thing this window sells: a locked one shows the coin and
 -- its coin price, and a tap on it asks to buy it (`buy`, PatternLookRules.REMOTE through CosmeticsController). With
 -- the switch off they are not listed at all.
+-- (cosmeticCrates, issue 4743) A look the Cosmetic Crate holds shows that crate as where it comes from, no bell price;
+-- the advent star is listed locked too, since it can be won again.
 local AdventRules = require(script.Parent:WaitForChild("AdventRules"))
 local ChristmasRules = require(script.Parent:WaitForChild("ChristmasRules"))
 local CollectionRules = require(script.Parent:WaitForChild("CollectionRules"))
+local CosmeticCrateRules = require(script.Parent:WaitForChild("CosmeticCrateRules"))
 local DecorCrateRules = require(script.Parent:WaitForChild("DecorCrateRules"))
 local PassWearRules = require(script.Parent:WaitForChild("PassWearRules"))
 local PatternLookRules = require(script.Parent:WaitForChild("PatternLookRules"))
@@ -131,6 +134,14 @@ function CosmeticsViewRules.emptyPictures(): { string }
 	return { CosmeticsViewRules.passIcon(), DecorCrateRules.ICON }
 end
 
+-- (cosmeticCrates) A tab with no look yet: the picture and the words for where looks come from.
+function CosmeticsViewRules.noneYet(crate: boolean?): (string, string)
+	if crate then
+		return CosmeticCrateRules.ICON, "None yet: get looks from Cosmetic Crates"
+	end
+	return CosmeticsViewRules.passIcon(), "None yet: get looks from the CatPass"
+end
+
 -- The tiles of tab `kind` from the window's tiles by kind: a Spa decor group's are its spa looks. `ownedOnly` is the
 -- switch decorOwned: a group keeps only the looks on or owned, and the Shop group holds the coin looks not bought yet.
 -- `looksOwned` is the switch of that name: a Looks tab keeps only the looks on or owned.
@@ -224,12 +235,13 @@ function CosmeticsViewRules.tabTiles(
 	wear: PassWearRules.State?,
 	collection: boolean,
 	shards: ((id: string) -> number?)?,
-	patterns: boolean? -- (patternLooks) the switch: the pattern looks are listed only with it on
+	patterns: boolean?, -- (patternLooks) the switch: the pattern looks are listed only with it on
+	crate: boolean? -- the switch cosmeticCrates
 ): { Tile }
 	local out: { Tile } = {}
 	local kinds: { string } = if tab.kinds then tab.kinds else { tab.kind }
 	for _, kind in kinds do
-		for _, tile in CosmeticsViewRules.tiles(kind, wear, collection, shards, patterns) do
+		for _, tile in CosmeticsViewRules.tiles(kind, wear, collection, shards, patterns, crate) do
 			table.insert(out, tile)
 		end
 	end
@@ -243,8 +255,8 @@ export type Tile = {
 	say: string,
 	state: "on" | "owned" | "locked",
 	from: string, -- where a locked one comes from, as a picture: PASS_ICON, BELL_ICON, GLOBE_ICON, SHARD_ICON or
-	-- (patternLooks) PatternLookRules.COIN_ICON
-	fromText: string?, -- the bell, shard or coin price, "400"; nil for the CatPass and the globe
+	-- (patternLooks) PatternLookRules.COIN_ICON or (cosmeticCrates) CosmeticCrateRules.ICON
+	fromText: string?, -- the bell, shard or coin price, "400"; nil for the CatPass, the globe and the crate
 	short: boolean?, -- (shortEvery, issue 4017) sold for coins, and the player has too few: a red price
 	luck: string?, -- what it adds to the collection bonus, "+0.4%", with collectionBonus on; nil when it adds none
 	-- (a paid track item, or a Winter Bells item won from Robux: issue 2258)
@@ -282,24 +294,27 @@ end
 -- The tiles of tab `kind`, in the window's order: owned ones first (the one on leading), then the locked ones.
 -- `wear` is the PassWear state as the server last sent it (nil: everything locked). `collection` is the switch
 -- collectionBonus. `shards` is set while eventGacha is on: the shard price of a featured item, nil for the rest.
--- `patterns` is the switch patternLooks: the pattern looks are listed only with it on.
+-- `patterns` is the switch patternLooks: the pattern looks are listed only with it on. `crate` is the switch
+-- cosmeticCrates: what the Cosmetic Crate holds comes from it.
 function CosmeticsViewRules.tiles(
 	kind: string,
 	wear: PassWearRules.State?,
 	collection: boolean,
 	shards: ((id: string) -> number?)?,
-	patterns: boolean?
+	patterns: boolean?,
+	crate: boolean?
 ): { Tile }
 	local items: { string } = PassWearRules.ITEMS[kind] or {}
 	local owned: { string } = if wear then wear.owned[kind] or {} else {}
 	local out: { Tile } = {}
 	for _, id in items do
+		local crated = crate == true and CosmeticCrateRules.lookOf(id) ~= nil
 		-- (adventStar) a kept look shows only once owned: no locked tile for a star that can no longer be gotten
 		-- (wallLooks, issue 2578) a built look the same: it shows once its build is built
 		-- (looksPacks, issue 2361) a pack look the same: the Shop's Packs tab shows what a pack holds, not this window
 		if
 			(
-				PassWearRules.isKept(kind, id)
+				(PassWearRules.isKept(kind, id) and not crated)
 				or PassWearRules.isBuilt(kind, id)
 				or PassWearRules.isPack(kind, id)
 				or PassWearRules.isRoof(kind, id) -- (roofSplit) it comes with its look
@@ -324,6 +339,10 @@ function CosmeticsViewRules.tiles(
 			local price = shards(id)
 			from = if price then CosmeticsViewRules.SHARD_ICON else CosmeticsViewRules.GLOBE_ICON
 			fromText = if price then tostring(price) else nil
+		end
+		if crated then
+			from = CosmeticCrateRules.ICON
+			fromText = nil
 		end
 		local look = if pattern then PatternLookRules.get(id) else nil
 		if look then
@@ -406,6 +425,7 @@ function CosmeticsViewRules.says(tile: Tile): string
 		elseif
 			tile.from == CosmeticsViewRules.SHARD_ICON
 		then `the snow globe, {tile.fromText} shards`
+		elseif tile.from == CosmeticCrateRules.ICON then "a Cosmetic Crate"
 		elseif tile.fromText then `the Winter Bells shop, {tile.fromText} bells`
 		else "the CatPass"
 	return `{tile.say}, locked. From {where}`
@@ -448,6 +468,7 @@ function CosmeticsViewRules.action(tile: Tile): Action
 	local word = if tile.fromText
 		then tile.fromText
 		elseif tile.from == CosmeticsViewRules.GLOBE_ICON then "Globe"
+		elseif tile.from == CosmeticCrateRules.ICON then "Crate"
 		else "CatPass"
 	return { icon = tile.from, word = word, tone = "locked" }
 end

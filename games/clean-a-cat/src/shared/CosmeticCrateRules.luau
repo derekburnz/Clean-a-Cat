@@ -96,6 +96,15 @@ function CosmeticCrateRules.add(held: number, count: number): (number, number)
 	return kept, (total - kept) * CosmeticCrateRules.OVER
 end
 
+-- What the Pets window's crates row counts with `held` Cosmetic Crates too (as DecorCrateRules.withRow): a pet crate
+-- keeps its own picture; KIND only when no pet crate is held.
+function CosmeticCrateRules.withRow(kind: string?, count: number, held: number): (string?, number)
+	if held <= 0 then
+		return kind, count
+	end
+	return kind or CosmeticCrateRules.KIND, count + held
+end
+
 -- "+1 Cosmetic Crate", "+2 Cosmetic Crates": crates that came on top of something, in its notice.
 function CosmeticCrateRules.plusText(count: number): string
 	return `+{count} {CosmeticCrateRules.NAME}{if count == 1 then "" else "s"}`
