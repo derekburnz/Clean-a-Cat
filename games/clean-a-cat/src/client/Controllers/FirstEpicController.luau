@@ -49,8 +49,10 @@ local function greet(at: Vector3)
 	if cat then
 		VisitorArrival.glow(cat, Kit.RARITY[FirstEpicRules.RARITY])
 	end
-	Audio.play("visitorChime", { at = if cat then cat.PrimaryPart else nil })
-	for _, after in if Effects.lessSparkle() then { 0 } else VisitorArrival.SPARKLE_BEATS do
+	local from: Instance? = if cat then cat.PrimaryPart else nil
+	Audio.play("visitorChime", { at = from })
+	local beats: { number } = if Effects.lessSparkle() then { 0 } else VisitorArrival.SPARKLE_BEATS
+	for _, after in beats do
 		task.delay(after, sparkle, at)
 	end
 end
