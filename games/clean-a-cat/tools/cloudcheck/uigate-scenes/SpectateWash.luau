@@ -12,7 +12,8 @@
 --   * as the owner: when the wash is not up at the first one, half way through it or at its start, when within half a
 --     second the camera, the step, the bar or the hand is not where the washer had it, or when any way out (the wash
 --     ends, nothing comes, Prev, Next, Exit, the player leaves, the switch goes off) leaves the camera, the step list
---     or a piece of the wash behind
+--     (it stood over the spa for 1.3 s in the first Studio look) or a piece of the wash behind, or when the dryer or
+--     the perfume is not on the side of the cat the washer holds it on
 -- SpectateWashScrub, SpectateWashSpray: the owner's screen as it looks, for the pictures.
 local h = ...
 
@@ -22,6 +23,7 @@ local RunService = game:GetService("RunService")
 local UIS = game:GetService("UserInputService")
 local UIShim = h.UIShim
 local CLIENT = "StarterPlayer.StarterPlayerScripts.Client."
+local HUD = UIShim.require(CLIENT .. "UI.HUD")
 local ScrubController = UIShim.require(CLIENT .. "Controllers.ScrubController")
 local SpectateController = UIShim.require(CLIENT .. "Controllers.SpectateController")
 local SpectateBar = UIShim.require(CLIENT .. "UI.SpectateBar")
@@ -30,6 +32,7 @@ local WashView = UIShim.require(CLIENT .. "Spa.WashView")
 local WashWatch = UIShim.require(CLIENT .. "Spa.WashWatch")
 local WatchHand = UIShim.require(CLIENT .. "UI.HUD.WatchHand")
 local Rules = UIShim.require("ReplicatedStorage.Shared.WashWatchRules")
+local DryStepRules = UIShim.require("ReplicatedStorage.Shared.DryStepRules")
 local OwnerModeRules = UIShim.require("ReplicatedStorage.Shared.OwnerModeRules")
 local SpaLayout = UIShim.require("ReplicatedStorage.Shared.SpaLayout")
 local Remotes = UIShim.require("ReplicatedStorage.Shared.Remotes")
@@ -54,6 +57,9 @@ local FLAGS = {
 	"toolOnCat",
 	"toolRest",
 	"perfumeBeat",
+	"handDryer",
+	"dryHold",
+	"toolSides",
 	"ownerSpectate",
 	"ownerSpectateWash",
 }
@@ -430,6 +436,8 @@ local function clean(when, home)
 		fail(`{when}: the camera was not given back`)
 	elseif (camera.CFrame.Position - home.Position).Magnitude > 0.01 then
 		fail(`{when}: the camera is not where it was before the wash`)
+	elseif HUD.washing() then
+		fail(`{when}: the wash's step list still stands over the spa`)
 	end
 end
 
@@ -444,11 +452,48 @@ local function middle(sent)
 	return fail("no wash with a press in it was sent")
 end
 
+-- The dryer on the owner's screen, for a wash that comes up in the middle of the dry: left or right of the cat as the
+-- washer holds it, wherever they press.
+local function dryerSides(wash, home)
+	local dry = Rules.read(wash) -- a clean cat's wash has no dry, so any press of this one is made the dryer's
+	dry.stage, dry.bar, dry.tool = "perfume", "dry", DryStepRules.TOOL
+	local seen = CFrame.lookAt(dry.eye, dry.eye + dry.view)
+	dry.aim = Rules.aim(seen:VectorToObjectSpace(dry.at + Vector3.new(0, 1, 0) - dry.eye)) -- on his middle
+	for _, left in { true, false } do
+		dry.left = left
+		arrive(21, Rules.pack(dry))
+		advance(20)
+		local tool = nil
+		for _, child in workspace:GetChildren() do
+			if child:IsA("Model") and string.find(child.Name, "_Tool_Dryer") then
+				tool = child
+			end
+		end
+		local cat = nil
+		for _, child in workspace[WashWatch.FOLDER]:GetChildren() do
+			if string.find(child.Name, "_Cat_") then
+				cat = child
+			end
+		end
+		if tool == nil or cat == nil then
+			fail("the dryer is not up")
+		end
+		local camera = workspace.CurrentCamera
+		local off = (tool:GetPivot().Position - cat:GetPivot().Position):Dot(camera.CFrame.RightVector)
+		if (off < 0) ~= left then
+			fail(`the dryer is {off} studs to the right of the cat, and the washer has it on the {if left then "left" else "right"}`)
+		end
+	end
+	advance(math.ceil((Rules.LOST + 0.2) / FRAME))
+	clean("after the dryer", home)
+end
+
 local function live()
 	local kind = KINDS[workspace.CurrentCamera.ViewportSize.X]
 	if kind == nil then
 		return
 	end
+	h.hud(true)
 	staged(function(sent)
 		workspace.CurrentCamera.CameraType = Enum.CameraType.Custom
 		washed(kind) -- the first wash of a visit takes a little longer than every one after it
@@ -583,6 +628,8 @@ local function live()
 			advance(3)
 			if not WashWatch.showing() then
 				fail("a wash that is half way through did not come up")
+			elseif not HUD.washing() then
+				fail("the step list is not up")
 			end
 			local at, down = handAt()
 			if at == nil or not down then
@@ -612,6 +659,7 @@ local function live()
 		arrive(21, wash)
 		clean("at a wash with the switch off", home)
 		switch("ownerSpectateWash", true)
+		dryerSides(wash, home)
 		up(21)
 		UIShim.fire(Players.PlayerRemoving, ann)
 		ann.Parent = nil
