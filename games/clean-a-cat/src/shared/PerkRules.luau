@@ -55,6 +55,7 @@ PerkRules.PETS = table.freeze({
 	Dragon = table.freeze({ rarer = 0.05, helperSpeed = 0.05 }),
 	Midas = table.freeze({ rarer = 0.05 }),
 	Pompom = table.freeze({ speed = 0.05 }), -- the CatPass season 1 pet (issue 1883)
+	Snooze = table.freeze({ patience = 0.05 }), -- the season 2 one (issue 4769)
 	Jingle = table.freeze({}), -- the Winter Bells shop pet (issue 2148): an Epic's tips only, no extra perk
 	Blaze = table.freeze({ rarer = 0.1, helperSpeed = 0.1 }),
 }) :: { [string]: { [string]: number } }
@@ -82,6 +83,7 @@ PerkRules.BIG_PETS = table.freeze({
 	Dragon = table.freeze({ rarer = 0.1, helperSpeed = 0.1 }),
 	Midas = table.freeze({ rarer = 0.1 }),
 	Pompom = table.freeze({ speed = 0.1 }),
+	Snooze = table.freeze({ patience = 0.1 }),
 	Jingle = table.freeze({}),
 	Blaze = table.freeze({ rarer = 0.15, helperSpeed = 0.15 }),
 }) :: { [string]: { [string]: number } }
@@ -178,6 +180,7 @@ PerkRules.TRIM_PERKS = table.freeze({
 	Pearl = table.freeze({ "patience", "speed" }),
 	Midas = table.freeze({ "rarer", "helperSpeed" }),
 	Pompom = table.freeze({ "patience", "speed" }),
+	Snooze = table.freeze({ "patience", "speed" }),
 	Jingle = table.freeze({ "patience", "helperSpeed" }),
 	Thorn = table.freeze({ "speed", "helperSpeed" }),
 	Lotus = table.freeze({ "patience", "speed" }),

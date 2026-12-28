@@ -83,12 +83,17 @@ end
 -- Pets that come from no crate, with their rarity: the gift stand's pet (GiftRules, issue 521). Never rolled; boosts and
 -- shows like any pet of that rarity.
 -- The starter pack's golden pet (StarterRules.PET, issue 1090) is one too.
--- The CatPass season pets (CatPassRules.SEASONS, issue 1883) are too: Pompom is season 1's.
+-- The CatPass season pets (CatPassRules.SEASONS, issue 1883) are too: Pompom is season 1's, Snooze season 2's.
 -- Jingle, the Winter Bells shop pet (ChristmasRules, issue 2148), is one too: Epic, event only.
-CrateRules.GIFT_PETS =
-	table.freeze({ Starcoat = "Uncommon", Midas = "Epic", Pompom = "Epic", Jingle = "Epic" }) :: {
-		[string]: string,
-	}
+CrateRules.GIFT_PETS = table.freeze({
+	Starcoat = "Uncommon",
+	Midas = "Epic",
+	Pompom = "Epic",
+	Snooze = "Epic",
+	Jingle = "Epic",
+}) :: {
+	[string]: string,
+}
 
 -- (switch crateTypes, issue 1892; Design-Agent's spec features/crate-types.md; Derek, 2026-12-06: "nobody wants to
 -- rarely see a legendary or epic when spinning ... you wan't to give them some hope") The first crate type: the

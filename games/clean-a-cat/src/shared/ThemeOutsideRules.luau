@@ -36,7 +36,8 @@ ThemeOutsideRules.NARROW = 0.3 -- and one narrower than this along its wall (a p
 ThemeOutsideRules.PAINTED =
 	table.freeze({ "_Bands", "_Facade_Decor", "_Show_Tier3_Outside_Decor" }) :: { string }
 
-export type Palette = { front: Color3, sides: Color3, accent: Color3 }
+-- `roof`: the roof panels' own colour where a shade of the walls would not do (a butter yellow turns mustard)
+export type Palette = { front: Color3, sides: Color3, accent: Color3, roof: Color3? }
 export type Box = { min: Vector3, max: Vector3 }
 export type Skin = { min: Vector3, max: Vector3, front: boolean }
 
@@ -98,11 +99,31 @@ ThemeOutsideRules.PALETTES = table.freeze({
 		sides = rgb(222, 178, 192),
 		accent = rgb(242, 193, 78),
 	}),
+	-- CatPass season 2 (issue 4769): white trim, no gold (issue 4862)
+	Moonbeam = table.freeze({
+		front = rgb(250, 226, 140),
+		sides = rgb(255, 245, 210),
+		accent = rgb(255, 249, 242),
+		roof = rgb(143, 211, 254),
+	} :: Palette),
+	Rainbow = table.freeze({
+		front = rgb(150, 212, 246),
+		sides = rgb(222, 241, 252),
+		accent = rgb(255, 249, 242),
+	}),
+	StarryNight = table.freeze({
+		front = rgb(150, 140, 220),
+		sides = rgb(220, 215, 245),
+		accent = rgb(255, 249, 242),
+	}),
 }) :: { [string]: Palette }
 
 -- (roofLooks, issue 2998) The roof panels' colour for `palette`: its walls' colour a step deeper, so the roof still
--- reads as a roof over walls of the same look.
+-- reads as a roof over walls of the same look. A look with a roof colour of its own keeps that.
 function ThemeOutsideRules.roof(palette: Palette): Color3
+	if palette.roof then
+		return palette.roof
+	end
 	local c = palette.front
 	local k = ThemeOutsideRules.ROOF_SHADE
 	return Color3.new(c.R * k, c.G * k, c.B * k)
@@ -129,6 +150,9 @@ ThemeOutsideRules.FRONT_STRIPES = table.freeze({
 	PawPrints = rgb(232, 118, 152),
 	Disco = rgb(255, 107, 129),
 	Royal = rgb(242, 193, 78),
+	Moonbeam = rgb(143, 211, 254),
+	Rainbow = rgb(255, 150, 180),
+	StarryNight = rgb(142, 124, 240),
 }) :: { [string]: Color3 }
 
 -- (frontLooks) The stripe colour of the worn look `item`, or nil.

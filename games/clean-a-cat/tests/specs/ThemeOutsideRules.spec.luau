@@ -179,9 +179,11 @@ return function()
 				for item, palette in ThemeOutsideRules.PALETTES do
 					local roof = ThemeOutsideRules.roof(palette)
 					local k = ThemeOutsideRules.ROOF_SHADE
-					expect(roof.R).to.be.near(palette.front.R * k, 1e-6)
-					expect(roof.G).to.be.near(palette.front.G * k, 1e-6)
-					expect(roof.B).to.be.near(palette.front.B * k, 1e-6)
+					local own = palette.roof -- (issue 4769) Moonbeam's sky: its butter walls would give a mustard
+					expect(own ~= nil).to.equal(item == "Moonbeam")
+					expect(roof.R).to.be.near(if own then own.R else palette.front.R * k, 1e-6)
+					expect(roof.G).to.be.near(if own then own.G else palette.front.G * k, 1e-6)
+					expect(roof.B).to.be.near(if own then own.B else palette.front.B * k, 1e-6)
 					-- never the plot's own mint roof, so wearing a look always shows on the roof
 					local mint = Color3.fromRGB(168, 230, 207)
 					local same = math.abs(roof.R - mint.R)

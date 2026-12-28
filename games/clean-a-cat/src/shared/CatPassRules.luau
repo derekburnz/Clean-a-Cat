@@ -11,6 +11,8 @@
 --   * no level is ever sold.
 -- The save keeps it all in save.catPass (Pass). Pure, so tests/specs/CatPassRules.spec.luau covers it;
 -- CatPassService counts, pays and takes the claims.
+local Workspace = game:GetService("Workspace")
+
 local ChristmasRules = require(script.Parent:WaitForChild("ChristmasRules"))
 local FinishRules = require(script.Parent:WaitForChild("FinishRules"))
 local LiveFlags = require(script.Parent:WaitForChild("LiveFlags"))
@@ -64,12 +66,20 @@ function CatPassRules.source(key: string, fast: boolean?): Source?
 	return CatPassRules.POINTS[key]
 end
 
+-- An outfit, an accessory or a spa look a season gives: its PassWearRules kind, its id and its words.
+export type Look = { kind: string, item: string, text: string }
+
 export type Season = {
 	number: number,
 	startsAt: number, -- os.time(), UTC
 	endsAt: number,
 	pet: string, -- the season's pet (CrateRules.GIFT_PETS), level 30
 	product: string, -- the paid track's key in shared/Products
+	-- the season's own looks, lowest level first (FREE_LOOKS, PAID_LOOKS and PAID_EARLY_LOOKS say which levels). No look
+	-- is ever in two seasons: an owner who got one again would get nothing for that level.
+	free: { Look },
+	paid: { Look },
+	event: boolean, -- the Winter Bells tracks (christmas) may stand over this season's
 }
 
 local DAY = 86400
@@ -77,15 +87,64 @@ local DAY = 86400
 -- Every season, oldest first. One table for the server and the client, so both agree on the dates.
 -- Season 1 starts at 2026-12-07 00:00 UTC so it runs on dev before launch, and ends at 2027-01-07 00:00 UTC: four
 -- weeks from the planned launch day (2026-12-10). A season with none after it ends the pass until one is added.
+-- Season 2, Starry Nights (issues 4769 and 4803), starts that same second, Jan 6 at 7 PM Eastern, for four weeks.
+-- A season stays in this list for good: a save that comes back late is paid from it (roll). A server on a build that
+-- does not know the season running wipes a save's points and paid track in it, so a new one is on live days before it
+-- starts, and the build is never taken back to one without it.
+local SEASON_TWO = 1796601600 + 31 * DAY
 CatPassRules.SEASONS = table.freeze({
 	table.freeze({
 		number = 1,
 		startsAt = 1796601600,
-		endsAt = 1796601600 + 31 * DAY,
+		endsAt = SEASON_TWO,
 		pet = "Pompom",
 		product = "CatPass1",
+		free = table.freeze({
+			{ kind = "outfit", item = "BowTie", text = "Bow tie" },
+			{ kind = "theme", item = "Mint", text = "Mint walls" },
+			{ kind = "outfit", item = "SailorHat", text = "Sailor hat" },
+			{ kind = "outfit", item = "Crown", text = "Crown" },
+		}) :: { Look },
+		paid = table.freeze({
+			{ kind = "outfit", item = "FlowerCrown", text = "Flower crown" },
+			{ kind = "theme", item = "Peach", text = "Peach walls" },
+			{ kind = "outfit", item = "Scarf", text = "Scarf" },
+			{ kind = "theme", item = "Lilac", text = "Lilac walls" },
+			{ kind = "outfit", item = "TopHat", text = "Top hat" },
+		}) :: { Look },
+		event = true,
+	}),
+	table.freeze({
+		number = 2,
+		startsAt = SEASON_TWO,
+		endsAt = SEASON_TWO + 28 * DAY,
+		pet = "Snooze",
+		product = "CatPass2",
+		free = table.freeze({
+			{ kind = "outfit", item = "MoonCollar", text = "Moon collar" },
+			{ kind = "theme", item = "Moonbeam", text = "Moonbeam walls" },
+			{ kind = "outfit", item = "NightCap", text = "Night cap" },
+			{ kind = "outfit", item = "ShootingStar", text = "Shooting star" },
+		}) :: { Look },
+		paid = table.freeze({
+			{ kind = "back", item = "RainbowCloud", text = "Rainbow cloud" },
+			{ kind = "theme", item = "Rainbow", text = "Rainbow walls" },
+			{ kind = "face", item = "StarShades", text = "Star shades" },
+			{ kind = "theme", item = "StarryNight", text = "Starry night walls" },
+			{ kind = "outfit", item = "StargazerHat", text = "Stargazer hat" },
+		}) :: { Look },
+		event = false,
 	}),
 }) :: { Season }
+
+-- The clock the seasons run on: the server's time on both sides (a player's own device can be hours out), moved by the
+-- dev and Studio test shift (ChristmasRules.SHIFT_ATTRIBUTE, never on live), so the change of season can be tried.
+function CatPassRules.now(): number
+	local ok, at = pcall(function()
+		return Workspace:GetServerTimeNow()
+	end)
+	return ChristmasRules.clock(if ok and type(at) == "number" then math.floor(at) else os.time())
+end
 
 -- The season running at `now`, or nil between seasons.
 function CatPassRules.seasonAt(now: number): Season?
@@ -120,6 +179,37 @@ function CatPassRules.season(number: number): Season?
 	return nil
 end
 
+-- The season that gives look or pet `item`, or nil for one no season gives.
+local fromSeason: { [string]: Season } = {}
+for _, season in CatPassRules.SEASONS do
+	fromSeason[season.pet] = season
+	for _, list in { season.free, season.paid } do
+		for _, look in list do
+			assert(
+				fromSeason[look.item] == nil,
+				`CatPassRules: {look.item} is in two places of the seasons`
+			)
+			fromSeason[look.item] = season
+		end
+	end
+end
+function CatPassRules.seasonOf(item: string): Season?
+	return fromSeason[item]
+end
+
+-- Whether a list of things to get (the Index, the Looks window, the pass's outfits page) names `item` for a player who
+-- does not own it: anything no season gives, and a season's look or pet only while that season runs. Before it, the
+-- next season stays a surprise; after it, nobody can get it any more. The first season had nothing to keep quiet
+-- before it, so its looks have no early edge (the screen gate's fixed date is a month before it).
+function CatPassRules.listed(item: string, now: number?): boolean
+	local season = fromSeason[item]
+	if season == nil then
+		return true
+	end
+	local at = now or CatPassRules.now()
+	return (season.number == 1 or at >= season.startsAt) and at < season.endsAt
+end
+
 -- Whole days left of `season` at `now`, the last day counting as 1; 0 when it is over. A plain number for the
 -- window's calendar picture: no clock.
 function CatPassRules.daysLeft(season: Season, now: number): number
@@ -128,9 +218,10 @@ end
 
 -- What one level gives on one track.
 export type Reward = {
-	kind: string, -- "coins", "supply", "crate", "credit", "boost", "outfit", "theme", "pet", "frame", "bells" or "roll"
+	-- "coins", "supply", "crate", "credit", "boost", "outfit", "face", "back", "theme", "pet", "frame", "bells" or "roll"
+	kind: string,
 	coins: number?,
-	item: string?, -- a SupplyRules item, an outfit or theme key, the pet's kind
+	item: string?, -- a SupplyRules item, an outfit, accessory or theme key, the pet's kind
 	count: number?, -- uses of a supply, crates, credits; 1 when nil
 	crate: string?, -- a CrateRules kind
 	tier: number?, -- a Finish now tier (FinishRules.TIERS)
@@ -204,6 +295,21 @@ local function own(kind: string, item: string, text: string, icon: string): Rewa
 	return made({ kind = kind, item = item, text = text, icon = icon })
 end
 
+-- The levels a season's own looks stand on, in the order of its `free` and `paid` lists.
+CatPassRules.FREE_LOOKS = table.freeze({ 6, 10, 18, 29 }) :: { number }
+CatPassRules.PAID_LOOKS = table.freeze({ 5, 10, 15, 20, 25 }) :: { number }
+CatPassRules.PAID_EARLY_LOOKS = table.freeze({ 1, 4, 8, 15, 20 }) :: { number } -- (passPaidEarly)
+
+local function putLooks(track: { [number]: Reward }, levels: { number }, looks: { Look })
+	assert(#looks == #levels, "CatPassRules: a season has a look for each of its levels")
+	for index, level in levels do
+		local look = looks[index]
+		-- the picture is named as every list of looks names it (CosmeticsViewRules.icon)
+		local icon = if look.kind == "theme" then `Theme{look.item}` else `Outfit{look.item}`
+		track[level] = own(look.kind, look.item, look.text, icon)
+	end
+end
+
 -- The free track's coins by level (the spec: "200 at level 1, rising to 5,000 at level 28").
 local FREE_COINS: { [number]: number } = table.freeze({
 	[1] = 200,
@@ -246,10 +352,7 @@ local function freeTrack(season: Season): { Reward }
 	track[5] = credit(2, 1)
 	track[17] = credit(3, 1)
 	track[23] = credit(3, 1)
-	track[6] = own("outfit", "BowTie", "Bow tie", "OutfitBowTie")
-	track[18] = own("outfit", "SailorHat", "Sailor hat", "OutfitSailorHat")
-	track[29] = own("outfit", "Crown", "Crown", "OutfitCrown")
-	track[10] = own("theme", "Mint", "Mint walls", "ThemeMint")
+	putLooks(track, CatPassRules.FREE_LOOKS, season.free)
 	track[12] = crate("good", "Royal Crate")
 	track[24] = crate("good", "Royal Crate")
 	track[30] = made({
@@ -291,11 +394,7 @@ local function paidTrack(season: Season): { Reward }
 	for level = 1, CatPassRules.LEVELS do
 		track[level] = coins(CatPassRules.coinsAt(level) * 2)
 	end
-	track[5] = own("outfit", "FlowerCrown", "Flower crown", "OutfitFlowerCrown")
-	track[15] = own("outfit", "Scarf", "Scarf", "OutfitScarf")
-	track[25] = own("outfit", "TopHat", "Top hat", "OutfitTopHat")
-	track[10] = own("theme", "Peach", "Peach walls", "ThemePeach")
-	track[20] = own("theme", "Lilac", "Lilac walls", "ThemeLilac")
+	putLooks(track, CatPassRules.PAID_LOOKS, season.paid)
 	track[7] = credit(2, 2)
 	track[17] = credit(3, 2)
 	track[27] = credit(3, 2)
@@ -323,11 +422,6 @@ CatPassRules.PAID_COINS_LAST = 10000
 
 local function paidEarlyTrack(season: Season): { Reward }
 	local set: { [number]: Reward } = {
-		[1] = own("outfit", "FlowerCrown", "Flower crown", "OutfitFlowerCrown"),
-		[8] = own("outfit", "Scarf", "Scarf", "OutfitScarf"),
-		[20] = own("outfit", "TopHat", "Top hat", "OutfitTopHat"),
-		[4] = own("theme", "Peach", "Peach walls", "ThemePeach"),
-		[15] = own("theme", "Lilac", "Lilac walls", "ThemeLilac"),
 		[2] = credit(2, 2),
 		[6] = credit(2, 2),
 		[12] = credit(3, 2),
@@ -342,6 +436,7 @@ local function paidEarlyTrack(season: Season): { Reward }
 			also = own("frame", `Gold{season.pet}`, "Gold frame", "Pets"),
 		}),
 	}
+	putLooks(set, CatPassRules.PAID_EARLY_LOOKS, season.paid)
 	local coinLevels = 0
 	for level = 1, CatPassRules.LEVELS do
 		if set[level] == nil then
@@ -507,7 +602,8 @@ function CatPassRules.rewards(
 	local paid = track == CatPassRules.PAID
 	local new = paid
 		and (if early == nil then LiveFlags.isOn(CatPassRules.PAID_EARLY_FLAG) else early)
-	local festive = if xmas == nil then CatPassRules.christmas() else xmas
+	-- the event ends before season 2 starts, and its items belong to season 1's levels alone
+	local festive = season.event and (if xmas == nil then CatPassRules.christmas() else xmas)
 	local bare = if noSkip == nil then LiveFlags.isOn(CatPassRules.NO_SKIP_FLAG) else noSkip
 	local key = `{season.number}.{track}{if new then ".early" else ""}{if festive
 		then ".xmas"
@@ -548,7 +644,7 @@ export type Pass = {
 	-- (issue 1968) a paid track that was paid for and could not be given to its own season: the next season this
 	-- save enters has its paid track owned from the start. Old saves lack the field and read as false.
 	credit: boolean,
-	-- (switch passWear, PassWearRules) the outfit and the theme that are on, by kind ("outfit", "theme"); a kind
+	-- (switch passWear, PassWearRules) the looks that are on, by kind ("outfit", "theme"); a kind
 	-- with nothing on has no key. Kept between seasons, as `items` is. Old saves lack the field and read as none.
 	wear: { [string]: string },
 }
@@ -815,7 +911,16 @@ function CatPassRules.roll(pass: Pass, now: number): { Reward }
 	return out
 end
 
--- The key an outfit, theme or frame is kept under in Pass.items.
+-- The rewards owned for good, by kind: a flag in Pass.items.
+CatPassRules.KEPT = table.freeze({
+	outfit = true,
+	face = true,
+	back = true,
+	theme = true,
+	frame = true,
+}) :: { [string]: boolean }
+
+-- The key a kept reward has in Pass.items.
 function CatPassRules.itemKey(reward: Reward): string
 	return `{reward.kind}:{reward.item or ""}`
 end
