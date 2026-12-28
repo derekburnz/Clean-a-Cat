@@ -53,6 +53,9 @@
 -- (UI/ArrowRoom). With the Take button up it points at that button from outside it, below where there is room, so the
 -- word Take can be read, and its words stand clear of both.
 --
+-- (switch perfumeBeat, issue 4730) In the perfume's rhythm game the finger taps the next circle (Spa/PerfumeBeat.target)
+-- on its moment, the first time and after 2 s with no hit, with "Tap when the ring closes".
+--
 -- It only shows; it is not pressable and never takes a touch.
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
@@ -70,6 +73,7 @@ local FirstTaskRules = require(Shared:WaitForChild("FirstTaskRules"))
 local GuideRules = require(Shared:WaitForChild("GuideRules"))
 local KidWordsRules = require(Shared:WaitForChild("KidWordsRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+local PerfumeBeatRules = require(Shared:WaitForChild("PerfumeBeatRules"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
 local ShowHowRules = require(Shared:WaitForChild("ShowHowRules"))
 local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
@@ -509,8 +513,21 @@ local function hide(p: Parts)
 	shownFor = 0
 end
 
+-- (switch perfumeBeat, issue 4730) Spa/PerfumeBeat while its circles are being played, else nil.
+local function beatNow(): any
+	if stage ~= PerfumeBeatRules.STAGE or not LiveFlags.isOn(PerfumeBeatRules.FLAG) then
+		return nil
+	end
+	local spa = (script.Parent.Parent.Parent :: Instance):WaitForChild("Spa")
+	local PerfumeBeat = require(spa:WaitForChild("PerfumeBeat")) :: any
+	return if PerfumeBeat.running() then PerfumeBeat else nil
+end
+
 -- (stepHint) The minigame under way, and it marked as played.
 local function gameNow(): string?
+	if beatNow() ~= nil then
+		return PerfumeBeatRules.STEP_ID -- a tap on the next circle, not the perfume's old hold
+	end
 	-- (everyTip, issue 3502) the hand dry and the perfume are minigames of their own, a press and hold on the cat
 	if LiveFlags.isOn(EveryTipRules.FLAG) then
 		return EveryTipRules.game(stage, meterStep, ShowHowRules.game(stage, meterStep))
@@ -529,6 +546,9 @@ end
 local function stepId(game: string?): string?
 	if game == nil then
 		return nil
+	end
+	if game == PerfumeBeatRules.STEP_ID then
+		return game
 	end
 	local id = ShowHowRules.STEP_ID[game]
 	if id == nil and LiveFlags.isOn(EveryTipRules.FLAG) then
@@ -641,6 +661,7 @@ local function step(dt: number)
 	local say: string? = nil -- (stepHint) the words
 	local aimWords: Vector2? = nil -- (hintAim) the bottom middle of the cat's box: the words go just under it
 	local drop = 0 -- (stepHint) design px from the spot to the words
+	local beatIn: number? = nil -- (perfumeBeat) seconds to the circle's moment, which the finger presses on
 	if LiveFlags.isOn(ShowHowRules.HINT_FLAG) then
 		local game = gameNow()
 		local waited = now - since
@@ -708,12 +729,22 @@ local function step(dt: number)
 			local usual = if known then ShowHowRules.IDLE_WAIT else ShowHowRules.MEET_WAIT
 			due = hasMotion and waited == waited and waited >= KidWordsRules.wait(usual, early())
 		end
+		-- (perfumeBeat) the tip taps the next circle, and pushes in as its ring closes; between circles it goes
+		local beat = beatNow()
+		local circle: Vector3? = nil
+		if beat then
+			circle, beatIn = beat.target()
+			due = circle ~= nil
+				and waited
+					>= (if known then EveryTipRules.IDLE_WAIT else ShowHowRules.MEET_WAIT)
+		end
 		if taskSpot == nil and not due then
 			hide(p)
 			return
 		end
-		motion = if game == KidWordsRules.PERFUME
-			then HOLD
+		motion = if beat
+			then "tap"
+			elseif game == KidWordsRules.PERFUME then HOLD
 			elseif every and game then EveryTipRules.motion(
 				game,
 				ShowHowRules.HINT_MOTION[game]
@@ -727,6 +758,9 @@ local function step(dt: number)
 		if kid and game ~= nil then
 			say = nil -- (kidWords) the step line says it, beside its picture: the finger's words stopped repeating it
 		end
+		if beat then
+			say = PerfumeBeatRules.SAY -- when to tap is said nowhere else
+		end
 		if taskSpot then
 			if not ArrowRoom.free("finger") then
 				hide(p) -- (arrowClear) another yellow arrow shows the way
@@ -734,6 +768,9 @@ local function step(dt: number)
 			end
 			ofTask = true
 			spot = project(taskSpot, fit)
+			drop = WORDS_DROP
+		elseif circle then
+			spot = project(circle, fit)
 			drop = WORDS_DROP
 		elseif claw then
 			spot = project(claw, fit)
@@ -819,6 +856,10 @@ local function step(dt: number)
 	local offset, pressed = ShowHowRules.at(motion, shownFor)
 	if motion == HOLD then
 		offset, pressed = KidWordsRules.hold(shownFor) -- (kidWords) down, held while it sprays, up
+	end
+	if beatIn ~= nil then
+		pressed = if math.abs(beatIn) <= PerfumeBeatRules.PERFECT then 1 else 0
+		offset = Vector2.new(0, 0.25 * (1 - pressed))
 	end
 	if motion == "tap" and LiveFlags.isOn(AIM_FLAG) then
 		-- (hintAim) a tap lifts straight down from its spot, so the fingertip points at the camera or claw all along

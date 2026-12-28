@@ -12,6 +12,7 @@
 -- The save keeps it all in save.catPass (Pass). Pure, so tests/specs/CatPassRules.spec.luau covers it;
 -- CatPassService counts, pays and takes the claims.
 local ChristmasRules = require(script.Parent:WaitForChild("ChristmasRules"))
+local FinishRules = require(script.Parent:WaitForChild("FinishRules"))
 local LiveFlags = require(script.Parent:WaitForChild("LiveFlags"))
 
 local CatPassRules = {}
@@ -127,13 +128,14 @@ end
 
 -- What one level gives on one track.
 export type Reward = {
-	kind: string, -- "coins", "supply", "crate", "credit", "outfit", "theme", "pet", "frame", "bells" or "roll"
+	kind: string, -- "coins", "supply", "crate", "credit", "boost", "outfit", "theme", "pet", "frame", "bells" or "roll"
 	coins: number?,
 	item: string?, -- a SupplyRules item, an outfit or theme key, the pet's kind
 	count: number?, -- uses of a supply, crates, credits; 1 when nil
 	crate: string?, -- a CrateRules kind
 	tier: number?, -- a Finish now tier (FinishRules.TIERS)
 	star: number?, -- the pet's star, 1 when nil
+	seconds: number?, -- (noSkipRewards) a "boost": seconds of play of 2x coins from washes
 	worth: number?, -- coins paid instead when the reward's feature is switched off
 	text: string, -- the reward's words
 	icon: string, -- a UI Icons key
@@ -168,7 +170,6 @@ local function crate(kind: string, name: string): Reward
 	return made({ kind = "crate", crate = kind, count = 1, text = name, icon = "Crate" })
 end
 
-local CREDIT_WORTH = table.freeze({ 100, 300, 600, 1200, 2000 }) :: { number }
 local CREDIT_WORDS = table.freeze({ "2 min", "1 h", "4 h", "12 h", "any" }) :: { string }
 
 local function credit(tier: number, count: number): Reward
@@ -176,11 +177,26 @@ local function credit(tier: number, count: number): Reward
 		kind = "credit",
 		tier = tier,
 		count = count,
-		worth = (CREDIT_WORTH[tier] or 0) * count,
+		worth = (FinishRules.CREDIT_WORTH[tier] or 0) * count,
 		text = if count > 1
 			then `{count} Finish now ({CREDIT_WORDS[tier]})`
 			else `Finish now ({CREDIT_WORDS[tier]})`,
 		icon = "Finish", -- (issue 2464) its own picture: a build site with a gold fast-forward badge
+	})
+end
+
+-- (switch noSkipRewards, issue 4736) `minutes` of play of 2x coins from washes, the check in card's Lucky Hour
+-- (CheckinService.boost): added to any still running, and the HUD's 2x clock shows it. It takes the place of the saved
+-- Finish nows. `worth`, the coins paid while that boost is switched off, is more than those skips were worth. The words
+-- start with the minutes, so Claim all adds them up (ClaimAllRules.merged).
+CatPassRules.BOOST_WORTH = 40 -- coins a minute
+local function boost(minutes: number): Reward
+	return made({
+		kind = "boost",
+		seconds = minutes * 60,
+		worth = minutes * CatPassRules.BOOST_WORTH,
+		text = `{minutes} min of 2x coins`,
+		icon = "ShopCoins2x",
 	})
 end
 
@@ -243,6 +259,30 @@ local function freeTrack(season: Season): { Reward }
 		text = season.pet,
 		icon = "Pets",
 	})
+	return track
+end
+
+-- (switch noSkipRewards, issue 4736) What stands where each saved Finish now stood, by level: the free track, the paid
+-- track, and the paid track in its passPaidEarly order. The paid ones are all fixed (nothing random is sold) and worth
+-- more than the skips were even at a new player's pay; the table with the worths is in docs/design/clean-a-cat/features/catpass.md.
+CatPassRules.NO_SKIP_FLAG = FinishRules.NO_REWARD_FLAG
+local INSTEAD_FREE: { [number]: Reward } =
+	table.freeze({ [5] = boost(15), [17] = crate("good", "Royal Crate"), [23] = boost(30) })
+local INSTEAD_PAID: { [number]: Reward } =
+	table.freeze({ [7] = boost(30), [17] = boost(60), [27] = boost(60) })
+local INSTEAD_EARLY: { [number]: Reward } = table.freeze({
+	[2] = boost(30),
+	[6] = boost(30),
+	[12] = boost(60),
+	[22] = boost(60),
+	[27] = boost(60),
+})
+
+local function withoutSkips(track: { Reward }, instead: { [number]: Reward }): { Reward }
+	for level, reward in instead do
+		assert(track[level].kind == "credit", `CatPassRules: level {level} is no saved Finish now`)
+		track[level] = reward
+	end
 	return track
 end
 
@@ -456,28 +496,36 @@ local tracks: { [string]: { Reward } } = {}
 
 -- The 30 rewards of `track` ("free" or "paid") in `season`, by level. `early` is the passPaidEarly switch (read
 -- from LiveFlags when nil): the paid track in its new order. `xmas` is the Christmas Pass (CatPassRules.christmas()
--- when nil).
+-- when nil). `noSkip` is the noSkipRewards switch (read when nil): no saved Finish now on either track.
 function CatPassRules.rewards(
 	season: Season,
 	track: string,
 	early: boolean?,
-	xmas: boolean?
+	xmas: boolean?,
+	noSkip: boolean?
 ): { Reward }
 	local paid = track == CatPassRules.PAID
 	local new = paid
 		and (if early == nil then LiveFlags.isOn(CatPassRules.PAID_EARLY_FLAG) else early)
 	local festive = if xmas == nil then CatPassRules.christmas() else xmas
-	local key =
-		`{season.number}.{track}{if new then ".early" else ""}{if festive then ".xmas" else ""}`
+	local bare = if noSkip == nil then LiveFlags.isOn(CatPassRules.NO_SKIP_FLAG) else noSkip
+	local key = `{season.number}.{track}{if new then ".early" else ""}{if festive
+		then ".xmas"
+		else ""}{if bare then ".noskip" else ""}`
 	local found = tracks[key]
 	if found == nil then
 		local base = if festive
-			then CatPassRules.rewards(season, track, new, false)
+			then CatPassRules.rewards(season, track, new, false, bare)
 			elseif new then paidEarlyTrack(season)
 			elseif paid then paidTrack(season)
 			else freeTrack(season)
 		if festive then
 			base = if paid then christmasPaid(base) else christmasFree(base)
+		elseif bare then
+			base = withoutSkips(
+				base,
+				if new then INSTEAD_EARLY elseif paid then INSTEAD_PAID else INSTEAD_FREE
+			)
 		end
 		found = table.freeze(base)
 		tracks[key] = found
