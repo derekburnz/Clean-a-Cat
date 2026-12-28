@@ -390,6 +390,7 @@ function BuildWindowController.Start()
 		BuildViewRules.BUSY_FLAG,
 		BowRules.FLAG,
 		"toolsBoard",
+		"dryerLevels", -- ToolRules.DRYER_FLAG: the Blow Dryer's row comes and goes with its switch (issue 4729)
 		"builds",
 		"buildPark", -- BuildLineRules.PARK_FLAG: the parked builds leave the menu, and their one line shows
 		HelperTabRules.FLAG, -- (helperTabs) the Your tub tab comes and goes with its switch
