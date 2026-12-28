@@ -5,7 +5,7 @@
 --   CrateOpenAll      Open all in the Crates window's title band with five crates held
 --   CrateOpenAllOne   one crate held: no Open all
 --   CrateOpenAllWait  tapped: it says "..." and the cards stay as they were until the answer
---   CrateHaulFew      the summary of three crates, in the cards' place, no Open all
+--   CrateHaulFew      the summary of three crates, in the cards' place, no Open all; no tag on a picture (issue 4652)
 --   CrateHaulMany     100 crates: every kind of pet, decor and coins, the list scrolled to its end
 --   CrateHaulDone     Nice! tapped: the crates are back, all empty, no Open all
 local h = ...
@@ -72,6 +72,24 @@ local function haul(pets, decor, coins, opened)
 	check(not shown(), "Open all shows over the summary")
 end
 
+-- (issue 4652) no tag lies on its tile's picture or on the other tag
+local function tagsClear()
+	local function over(a, b)
+		local p, s, q, t = a.AbsolutePosition, a.AbsoluteSize, b.AbsolutePosition, b.AbsoluteSize
+		return p.X < q.X + t.X and q.X < p.X + s.X and p.Y < q.Y + t.Y and q.Y < p.Y + s.Y
+	end
+	local seen = 0
+	for _, tile in find("Tiles"):GetChildren() do
+		local fresh, count = tile:FindFirstChild("New"), tile:FindFirstChild("Count")
+		for _, tag in { fresh, count } do
+			seen += 1
+			check(not over(tag, tile:FindFirstChild("Pic", true)), `{tag.Name} covers {tile.Name}`)
+		end
+		check(not (fresh and count and over(fresh, count)), `the tags of {tile.Name} touch`)
+	end
+	check(seen > 0, "no tag to look at")
+end
+
 local FEW = {
 	{ kind = "Clover", count = 1, fresh = false },
 	{ kind = "Blaze", count = 1, fresh = true },
@@ -111,6 +129,7 @@ return {
 				haul(FEW, {}, 0, 3)
 				check(find("Title").Text ~= nil and find("Got_Blaze"), "a pet is missing")
 				check(find("Shelf") == nil, "the cards stand under the summary")
+				tagsClear()
 			end,
 		},
 		{
@@ -127,6 +146,7 @@ return {
 				for _, tile in OpenAllRules.tiles({ pets = pets, decor = {}, coins = 0 }) do
 					check(find("Got_" .. tile.id), `{tile.id} is missing`)
 				end
+				tagsClear()
 				local list = find("Tiles")
 				list.CanvasPosition = Vector2.new(0, list.CanvasSize.Y.Offset)
 			end,

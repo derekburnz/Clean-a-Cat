@@ -210,12 +210,28 @@ local TIERS: { Tier } = {
 	{ wide = 142, tall = 112, pic = 46, name = 19, word = 19 },
 }
 
+-- Whether a tile carries a tag ("New!" or "x3"), so the tiles need their line for it.
+function OpenAllRules.tagged(tiles: { Tile }): boolean
+	for _, tile in tiles do
+		if tile.fresh or tile.count > 1 then
+			return true
+		end
+	end
+	return false
+end
+
+OpenAllRules.SPARE = 8 -- design px of a tile's own spare height its tag line may use
+
 -- The biggest tiles that show all `count` in `roomW` by `roomH` with no scroll, else the smallest, which scroll down.
-function OpenAllRules.fit(roomW: number, roomH: number, count: number): Fit
+-- `head`: design px at a tile's top for its tags, over the picture (issue 4652); each tile is taller by it.
+function OpenAllRules.fit(roomW: number, roomH: number, count: number, head: number?): Fit
 	local gap = OpenAllRules.GAP
 	local n = math.max(count, 1)
 	local last: Fit? = nil
-	for _, tier in TIERS do
+	local more = math.max(0, (head or 0) - OpenAllRules.SPARE)
+	for _, base in TIERS do
+		local tier = table.clone(base)
+		tier.tall += more
 		local cols = math.clamp(math.floor((roomW + gap) / (tier.wide + gap)), 1, n)
 		local lines = math.ceil(n / cols)
 		local height = lines * tier.tall + (lines - 1) * gap
