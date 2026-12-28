@@ -1,1 +1,1 @@
-- `popSteady` (steady reward pop-ups, issue 4757): needs `rewardPop`, `rewardBurst` and `petCard`, all on live. May go live with the push that carries it once it is looked at on dev.
+- `popSteady` (steady reward pop-ups, issue 4757): needs `rewardPop`, `rewardBurst` and `petCard`, all on live. May go live with the push that carries it once it is looked at on dev. Not before live's build also holds the fix for a notice right after a join (scene `PopSteadyEarlyNotice`): without it such a pop-up puts one word on each line.

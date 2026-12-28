@@ -71,6 +71,16 @@ local function sparkle(count: number): Emitter
 	}
 end
 
+-- (firstEpic, issue 4834) The sparkle over a new player's Epic cat, seen from the tub some 20 studs away: `sparkle` is
+-- too small there, and its glow washes a colour out to white against the white wall.
+local function farSparkle(count: number): Emitter
+	local out = sparkle(count)
+	out.size = { 1.1, 0 }
+	out.lifetime = { 0.9, 1.3 }
+	out.lightEmission = 0
+	return out
+end
+
 local function droplets(count: number): Emitter
 	return {
 		texture = "",
@@ -273,6 +283,7 @@ local Presets: { [Tier]: { [string]: Emitter } } = {
 		foamTrailGold = foam(GOLD_LIGHT, GOLD, 0.22, 25, 8),
 		mudChunks = mud(4),
 		revealSparkle = sparkle(6),
+		epicSparkle = farSparkle(6),
 		shakeDroplets = droplets(6),
 		furPuff = fur(4),
 		bowHearts = hearts(3),
@@ -289,6 +300,7 @@ local Presets: { [Tier]: { [string]: Emitter } } = {
 		foamTrailGold = foam(GOLD_LIGHT, GOLD, 0.22, 25, 16),
 		mudChunks = mud(6),
 		revealSparkle = sparkle(8),
+		epicSparkle = farSparkle(8),
 		shakeDroplets = droplets(10),
 		furPuff = fur(6),
 		bowHearts = hearts(3),

@@ -38,7 +38,7 @@ end
 
 local function sparkle(at: Vector3)
 	Effects.burst(
-		"revealSparkle",
+		"epicSparkle",
 		at + Vector3.new(0, FirstEpicRules.UP, 0),
 		Kit.RARITY[FirstEpicRules.RARITY]
 	)
