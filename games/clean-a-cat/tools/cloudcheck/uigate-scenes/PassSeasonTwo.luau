@@ -61,6 +61,7 @@ local function start(level, owned, price)
 			"noSkipRewards",
 			"shopLook",
 			"shortMenuFit",
+			"windowFit", -- on in the game: with no price panel the window is shorter, and this keeps it on a small phone
 		}
 	do
 		h.flag(key, true)

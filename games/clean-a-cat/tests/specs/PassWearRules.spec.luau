@@ -499,13 +499,12 @@ return function()
 		it("lists the season running, and another season's look only once owned", function()
 			local two = CatPassRules.SEASONS[2]
 			local function rows(at: number, accessories: boolean): (string, string)
+				local function isOn(flag: string): boolean
+					return accessories and flag == PassWearRules.ACCESSORY_FLAG
+				end
 				local tops: { string } = {}
 				local bottoms: { string } = {}
-				for _, column in
-					CatPassViewRules.wardrobe(wear, function(flag: string): boolean
-						return accessories and flag == PassWearRules.ACCESSORY_FLAG
-					end, at)
-				do
+				for _, column in CatPassViewRules.wardrobe(wear, isOn, at) do
 					if column.top then
 						table.insert(tops, column.top.wearItem or "")
 					end
