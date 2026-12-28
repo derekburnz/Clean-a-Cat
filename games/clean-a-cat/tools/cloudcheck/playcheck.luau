@@ -266,12 +266,15 @@ local plays = {}
 function plays.wash()
 	local DirtRules, FiveStarRules = shared("DirtRules"), shared("FiveStarRules")
 	local RecapRules, SpecialRules = shared("RecapRules"), shared("SpecialRules")
-	saved(101, {
-		stations = everyBuild(),
-		expansionUnlocked = true,
-		asks = { [SpecialRules.FIRST_DONE] = true },
-		tools = {},
-	})
+	saved(
+		101,
+		{
+			stations = everyBuild(),
+			expansionUnlocked = true,
+			asks = { [SpecialRules.FIRST_DONE] = true },
+			tools = {},
+		}
+	)
 	local bot = join("Ann", 101)
 	local line = {}
 	local tub = nil -- the cat in the tub: { id, kind, at, needs }
@@ -459,13 +462,16 @@ function plays.pets()
 	for _, id in WorkerRules.IDS do
 		workers[id] = { mode = "auto", level = 5 }
 	end
-	saved(101, {
-		stations = everyBuild(),
-		expansionUnlocked = true,
-		crates = crates,
-		workers = workers,
-		coins = 100000,
-	})
+	saved(
+		101,
+		{
+			stations = everyBuild(),
+			expansionUnlocked = true,
+			crates = crates,
+			workers = workers,
+			coins = 100000,
+		}
+	)
 	local bot = join("Ann", 101)
 	local PetService = services.PetService
 	local shown, opened = {}, {}
@@ -854,12 +860,15 @@ function plays.shop()
 	for _, id in TownStallRules.decorCrateShown(isOn) do
 		bare[id] = nil
 	end
-	saved(102, {
-		coins = 50000000,
-		stations = bare,
-		expansionUnlocked = true,
-		decorCrates = DecorCrateRules.MAX,
-	})
+	saved(
+		102,
+		{
+			coins = 50000000,
+			stations = bare,
+			expansionUnlocked = true,
+			decorCrates = DecorCrateRules.MAX,
+		}
+	)
 	bot = join("Bea", 102)
 	plot = SpaLayout.plotModel(bot:slot())
 	task.wait(3) -- the spa is drawn whole before the first look, or its last parts count as the first piece showing
@@ -1143,39 +1152,11 @@ function plays.town()
 			return if hotel then hotel:GetBoundingBox().Position else nil
 		end
 		local walks = {
-			{
-				"own_spa",
-				"home",
-				3,
-				function(bot)
-					return SpaLayout.tubSpot(bot.player).Position
-				end,
-			},
+			{ "own_spa", "home", 3, function(bot) return SpaLayout.tubSpot(bot.player).Position end },
 			{ "hotel", "home", 3, hall },
-			{
-				"town",
-				"far_under_1m",
-				5,
-				function()
-					return fountain
-				end,
-			},
-			{
-				"town",
-				"far_over_1m",
-				70,
-				function()
-					return fountain
-				end,
-			},
-			{
-				"other_spa",
-				"far_under_1m",
-				5,
-				function()
-					return SpaLayout.slotFrame(owner:slot()).Position
-				end,
-			},
+			{ "town", "far_under_1m", 5, function() return fountain end },
+			{ "town", "far_over_1m", 70, function() return fountain end },
+			{ "other_spa", "far_under_1m", 5, function() return SpaLayout.slotFrame(owner:slot()).Position end },
 		}
 		for n, walk in walks do
 			local place, howFar, stay, at = table.unpack(walk)
@@ -1579,13 +1560,10 @@ function plays.quests()
 		Server.send(bot.player, "RequestHireWorker", "Jo")
 		task.wait(0.05)
 	end)
-	finish(
-		GuideRules.stepNow(BASE + 1, isOn).id,
-		function(bot, step) -- a count: helpers' and the player's own washes both come this way
-			bot:save().guide.count = step.goal - 1
-			services.SpaService.washed:Fire(bot.player, {})
-		end
-	)
+	finish(GuideRules.stepNow(BASE + 1, isOn).id, function(bot, step) -- a count: helpers' and the player's own washes both come this way
+		bot:save().guide.count = step.goal - 1
+		services.SpaService.washed:Fire(bot.player, {})
+	end)
 	-- three done before their turn: paid one after another, none twice
 	local bot, first = at("sponge2")
 	if bot then
@@ -1623,11 +1601,14 @@ end
 -- keeps washing it. The almost empty one must leave within a few seconds, and the wash must hold the others' bars.
 function plays.wait()
 	local HeartRules, SpecialRules = shared("HeartRules"), shared("SpecialRules")
-	saved(601, {
-		stations = everyBuild(),
-		expansionUnlocked = true,
-		asks = { [SpecialRules.FIRST_DONE] = true },
-	})
+	saved(
+		601,
+		{
+			stations = everyBuild(),
+			expansionUnlocked = true,
+			asks = { [SpecialRules.FIRST_DONE] = true },
+		}
+	)
 	local bot = join("Wes", 601)
 	local hearts, line, gone = {}, {}, {}
 	bot.onEvent = function(event, x)
@@ -1805,18 +1786,11 @@ function plays.daily()
 		saved(500 + day, { checkin = { days = day - 1, lastDay = 1, weeks = 0, lucky = 0 } })
 		local bot = join(`Daily{day}`, 500 + day)
 		task.wait(6) -- CheckinService looks every 5 s
-		local ready, days =
-			bot:attr(CheckinRules.READY_ATTRIBUTE), bot:attr(CheckinRules.DAYS_ATTRIBUTE)
+		local ready, days = bot:attr(CheckinRules.READY_ATTRIBUTE), bot:attr(CheckinRules.DAYS_ATTRIBUTE)
 		expect(ready == day, `day {day}: waits on a card with {day - 1} days taken`, ready, days)
 		local tile = CheckinViewRules.tiles(ready, days or 0, true, 1, best)[day]
-		local hook = LeaveSellRules.reward(
-			{ checkin = true, ready = ready, days = days or 0, best = best, windowCats = 0 },
-			isOn
-		)
-		expect(
-			hook ~= nil and hook.icon == tile.icon,
-			`day {day}: the leaving screen shows the card's picture`
-		)
+		local hook = LeaveSellRules.reward({ checkin = true, ready = ready, days = days or 0, best = best, windowCats = 0 }, isOn)
+		expect(hook ~= nil and hook.icon == tile.icon, `day {day}: the leaving screen shows the card's picture`)
 		local before = held(bot:save())
 		bot:up("RequestCheckin")
 		task.wait(1)
@@ -1828,48 +1802,23 @@ function plays.daily()
 			expect(got == more, `day {day}: {kind} crates`, got, more)
 		end
 		expect(tile.crate == want.crate, `day {day}: the card shows its crate`, tile.crate)
-		expect(
-			after.coins - before.coins == (want.coins or 0),
-			`day {day}: the coins`,
-			after.coins - before.coins
-		)
-		expect(
-			after.pets - before.pets == (if want.pet then 1 else 0),
-			`day {day}: the pets`,
-			after.pets - before.pets
-		)
+		expect(after.coins - before.coins == (want.coins or 0), `day {day}: the coins`, after.coins - before.coins)
+		expect(after.pets - before.pets == (if want.pet then 1 else 0), `day {day}: the pets`, after.pets - before.pets)
 		if want.pet then
 			local pet = save.pets[#save.pets]
-			expect(
-				pet ~= nil and pet.kind == want.pet and pet.star == 1,
-				`day {day}: the pet`,
-				pet and pet.kind
-			)
+			expect(pet ~= nil and pet.kind == want.pet and pet.star == 1, `day {day}: the pet`, pet and pet.kind)
 			expect(CrateRules.rarityOf(want.pet) == want.rarity, `day {day}: its rarity`)
-			expect(
-				pet ~= nil and pet.slot == CrateRules.PLAYER_SLOT,
-				`day {day}: it walks beside a player with a free slot`
-			)
-			expect(
-				string.find(tile.icon, want.pet, 1, true) ~= nil,
-				`day {day}: the card shows the pet`,
-				tile.icon
-			)
+			expect(pet ~= nil and pet.slot == CrateRules.PLAYER_SLOT, `day {day}: it walks beside a player with a free slot`)
+			expect(string.find(tile.icon, want.pet, 1, true) ~= nil, `day {day}: the card shows the pet`, tile.icon)
 		end
 		bot:up("RequestCheckin")
 		task.wait(1.5)
 		bot:up("RequestCheckin")
 		task.wait(1)
 		local again = held(bot:save())
-		expect(
-			again.coins == after.coins and again.pets == after.pets,
-			`day {day}: a second claim pays nothing`
-		)
+		expect(again.coins == after.coins and again.pets == after.pets, `day {day}: a second claim pays nothing`)
 		for _, kind in CrateRules.KINDS do
-			expect(
-				again.crates[kind] == after.crates[kind],
-				`day {day}: a second claim gives no {kind} crate`
-			)
+			expect(again.crates[kind] == after.crates[kind], `day {day}: a second claim gives no {kind} crate`)
 		end
 		bot:leave()
 		task.wait(2)
@@ -1940,23 +1889,14 @@ function plays.supporters()
 	buy(ann, 60, "buy-2")
 	expect("the order did not change", "701=160@1 900=150@2 702=120@3")
 	if ann:attr(Rules.PLACE_ATTRIBUTE) ~= 1 or bea:attr(Rules.PLACE_ATTRIBUTE) ~= 3 then
-		fail(
-			"an own place is wrong",
-			ann:attr(Rules.PLACE_ATTRIBUTE),
-			bea:attr(Rules.PLACE_ATTRIBUTE)
-		)
+		fail("an own place is wrong", ann:attr(Rules.PLACE_ATTRIBUTE), bea:attr(Rules.PLACE_ATTRIBUTE))
 	end
 	if ann.totals[#ann.totals] ~= 160 or bea.totals[#bea.totals] ~= 120 or #hid.totals ~= 0 then
 		fail("an own total is wrong or went to someone else", #ann.totals, #bea.totals, #hid.totals)
 	end
 	task.wait(Rules.URGENT_SECONDS + 4)
 	if store["701"] ~= 160 or store["702"] ~= 120 or store["703"] ~= nil then
-		fail(
-			"the store does not hold what other servers read",
-			store["701"],
-			store["702"],
-			store["703"]
-		)
+		fail("the store does not hold what other servers read", store["701"], store["702"], store["703"])
 	end
 	bea:up("RequestSupporterHide", true)
 	expect("a hide did not take the row away", "701=160@1 900=150@2")
