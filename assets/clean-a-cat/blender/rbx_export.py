@@ -244,6 +244,7 @@ def prim_parts(name, kind, M4, swatch, extra):
 # has not loaded or approved it.
 TEXTURES = {}
 LOOKS = {}  # object name -> ([r, g, b] in 0..1, Material): a look from outside the palette (style_icons' samples)
+SWATCH_LOOKS = {}  # asset -> {swatch: (hex, Material)}: how the game draws a swatch of this asset (palette.LIT_GOLD, #4803)
 SWATCH_MATERIALS = {}  # asset -> {swatch: Material}: a statue cast in bronze or carved in jade (luckycat.py, F88)
 
 
@@ -338,6 +339,9 @@ def _props(p, asset, uid):
     if p["name"].endswith("_RingIcon_Decor"):     # #2449: flat pictures in the walk-up rings, never in the way
         props["CanQuery"] = False
         props["CastShadow"] = False
+    game = SWATCH_LOOKS.get(asset, {}).get(p["swatch"])
+    if game:
+        props["Color"], props["Material"] = [_r(c) for c in palette.hex_to_rgb(game[0])], game[1]
     look = LOOKS.get(p["name"])
     if look:
         props["Color"], props["Material"] = [_r(c) for c in look[0]], look[1]
