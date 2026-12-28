@@ -19,6 +19,7 @@ local GuideViewRules = h.UIShim.require("ReplicatedStorage.Shared.GuideViewRules
 local player = game:GetService("Players").LocalPlayer
 
 local HOTEL = GuideViewRules.target("hotel").row
+local SHORT = 100 -- coins: too few for the hotel at 1,500, and at 400 with spaEarly on (issue 4765)
 
 local function isOn(name)
 	return game:GetService("ReplicatedStorage"):GetAttribute("LiveFlag_" .. name) == true
@@ -91,7 +92,7 @@ return {
 		{
 			"GoAffordShort",
 			function()
-				go(707)
+				go(SHORT)
 				assert(h.UI.isOpen("Build"), "Go did not open Build")
 				none("on the row")
 				h.UI.close("Build")
@@ -111,7 +112,7 @@ return {
 		{
 			"GoAffordCan",
 			function()
-				go(707)
+				go(SHORT)
 				h.UI.close("Build")
 				none("on the HUD at a build")
 				rows(1000000)
@@ -124,7 +125,7 @@ return {
 		{
 			"GoAffordReady",
 			function()
-				go(707, { ThirdTub = true })
+				go(SHORT, { ThirdTub = true })
 				h.UI.close("Build")
 				look()
 				local button = h.UI.sideButton("Build")
@@ -139,7 +140,7 @@ return {
 			"GoAffordStuck",
 			function()
 				h.flag("stuckAfford", true)
-				go(707)
+				go(SHORT)
 				h.UI.close("Build")
 				h.UIShim.advance(0.3)
 				local button = h.UI.sideButton("Build")

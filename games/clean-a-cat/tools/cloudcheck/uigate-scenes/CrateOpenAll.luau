@@ -15,7 +15,29 @@ local Shelf = h.UIShim.require(CLIENT .. "Controllers.CrateShelfController")
 local CrateRules = h.UIShim.require("ReplicatedStorage.Shared.CrateRules")
 local DecorCrateRules = h.UIShim.require("ReplicatedStorage.Shared.DecorCrateRules")
 local OpenAllRules = h.UIShim.require("ReplicatedStorage.Shared.OpenAllRules")
+local Remotes = h.UIShim.require("ReplicatedStorage.Shared.Remotes")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local player = game:GetService("Players").LocalPlayer
+
+local made = {} -- what the server's NetService makes in the game, taken away in close
+
+-- The tap waits for its remote: with none the scene stood still at it, tested nothing and woke up in another file's
+-- scene (issue 4834).
+local function remote(name)
+	local folder = ReplicatedStorage:FindFirstChild(Remotes.FolderName)
+	if folder == nil then
+		folder = Instance.new("Folder")
+		folder.Name = Remotes.FolderName
+		folder.Parent = ReplicatedStorage
+		table.insert(made, folder)
+	end
+	if folder:FindFirstChild(name) == nil then
+		local event = Instance.new("RemoteEvent")
+		event.Name = name
+		event.Parent = folder
+		table.insert(made, event)
+	end
+end
 
 local FLAGS = {
 	"pets",
@@ -116,6 +138,7 @@ return {
 			"CrateOpenAllWait",
 			function()
 				open({ normal = 3, garden = 1 }, 1)
+				remote(OpenAllRules.REMOTE)
 				Shelf.askAll()
 				hold({}, 0) -- the counts come before the summary: the cards wait for it
 				check(find("Card_normal"):GetAttribute("Count") == 3, "the cards moved before the answer")
@@ -171,5 +194,9 @@ return {
 		end
 		player:SetAttribute(DecorCrateRules.POOL_ATTRIBUTE, nil)
 		h.UI.closeAll()
+		for _, each in made do
+			each:Destroy()
+		end
+		table.clear(made)
 	end,
 }
