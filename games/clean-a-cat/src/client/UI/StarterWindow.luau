@@ -5,7 +5,7 @@
 --
 --   StarterWindow.build(root)                        makes the window once and returns its layer ("Starter")
 --   StarterWindow.set(items, pack, endsAt)           the three cards (StarterViewRules.items), the pack's price or
---                                                    nil, and the server's end time (os.time) for the clock
+--                                                    nil, and the end by the server's clock
 --   StarterWindow.onBuy(fn)                          fn() when Get pack is pressed
 --
 -- Three item cards joined by plus signs, each with its own shop price; the total struck through and the saving, both
@@ -392,8 +392,9 @@ local function tick()
 	p.timer.Visible = ends ~= nil
 	if ends then
 		p.timer.Text = StarterViewRules.windowNote(
-			StarterViewRules.left(ends, os.time()),
-			LiveFlags.isOn(StarterViewRules.NO_CLOCK_FLAG)
+			StarterViewRules.left(ends, Workspace:GetServerTimeNow()),
+			LiveFlags.isOn(StarterViewRules.NO_CLOCK_FLAG),
+			LiveFlags.isOn(StarterRules.TWENTY_FLAG)
 		)
 	end
 end

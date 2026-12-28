@@ -907,6 +907,13 @@ local function order(entry: Button): number
 	return entry.spec.tidyOrder or 0
 end
 
+-- (starterTwenty) Whether this is the Starter Pack's button with its 20 minutes running.
+local function clockOf(entry: Button): boolean
+	return entry.spec.window == StarterViewRules.WINDOW
+		and entry.note.Visible
+		and LiveFlags.isOn(StarterViewRules.TWENTY_FLAG)
+end
+
 -- A button's look for where it stands: "tile" (the grid, the tray, the old row: a coloured box with the word under
 -- it), "bare" (hudQuick's quick menu: the picture alone, the word on its bottom edge) or "pill" (hudQuick's top bar:
 -- a dark pill with the picture and a short word). `size` is the side of a tile or bare picture in design px.
@@ -944,6 +951,11 @@ local function dress(entry: Button, look: string, size: number)
 			word = renamed.caption
 		end
 	end
+	-- (starterTwenty, issue 4746) the pack's time left in place of the word "Starter"
+	local clock = look == "bare" and clockOf(entry)
+	if clock then
+		word = entry.note.Text
+	end
 	local iconAt = spec.iconAt
 	if quick and iconAt and LiveFlags.isOn(iconAt.flag) then
 		icon = iconAt.icon -- (rewardsOne) the Rewards present, over menuIcons' calendar
@@ -972,7 +984,7 @@ local function dress(entry: Button, look: string, size: number)
 	if noteEdge then
 		noteEdge.Enabled = not quick
 	end
-	entry.dot.Visible = quick and noteOn and not entry.alert.Visible
+	entry.dot.Visible = quick and noteOn and not clock and not entry.alert.Visible
 	if look == "pill" then
 		local text = if word == ""
 			then 0
@@ -1754,18 +1766,29 @@ local function redraw()
 	end
 end
 
--- A small chip under button `window`'s caption, or none with nil (the starter pack's time left; no seconds).
+-- A small chip under button `window`'s caption, or none with nil (the starter pack's time left).
 function SideButtons.setNote(window: string, text: string?)
 	if window == "Starter" and starterAd then
 		starterAd.setNote(text)
 	end
+	local ticked = true
 	for _, entry in buttons do
 		if entry.spec.window == window then
-			entry.note.Visible = text ~= nil
-			entry.note.Text = text or ""
+			local note, was = entry.note, entry.note.Text
+			local ticks = text ~= nil and #text == #was and clockOf(entry)
+			note.Visible = text ~= nil
+			note.Text = text or ""
+			-- (starterTwenty) a new second changes the word alone; the menu is laid out again when the word gets shorter
+			if ticks and entry.caption.Text == was then
+				entry.caption.Text = note.Text
+				entry.fill.Text = note.Text
+			end
+			ticked = ticked and ticks
 		end
 	end
-	redraw()
+	if not ticked then
+		redraw()
+	end
 end
 
 -- (crateMenu, issue 1518) A red "!" on button `window` while `on`; a button in the More tray lights More's dot too.
