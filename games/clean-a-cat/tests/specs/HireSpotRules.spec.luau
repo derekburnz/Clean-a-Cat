@@ -54,6 +54,18 @@ return function()
 				expect(Rules.due(facts({ [key] = value }))).to.equal(false)
 			end
 		end)
+		it(
+			"counts a wash until its cat has left, not the stage the empty tub keeps after it",
+			function()
+				for _, stage in { "dirty", "bath", "clean", "claws", "fluffed", "styled" } do
+					expect(Rules.washing(stage, false)).to.equal(true)
+				end
+				expect(Rules.washing("done", true)).to.equal(true)
+				expect(Rules.washing("done", false)).to.equal(false)
+				expect(Rules.washing("waiting", false)).to.equal(false)
+				expect(Rules.washing(nil, false)).to.equal(false)
+			end
+		)
 		it("waits for a calm moment, and starts over after a break", function()
 			local since = Rules.track(nil, true, 10)
 			expect(since).to.equal(10)
