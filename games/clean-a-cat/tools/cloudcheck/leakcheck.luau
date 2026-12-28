@@ -168,7 +168,8 @@ local function sceneRound(name)
 end
 case("HudFaces", nil, sceneRound("HudBuildTrack"), 30)
 case("ShopOpen", nil, sceneRound("Shop"), 270)
-case("QuestsOpen", nil, sceneRound("QuestsTabs"), 260)
+-- (questCards keeps its cards from one opening to the next, issue 4750: 252 before)
+case("QuestsOpen", nil, sceneRound("QuestsTabs"), 70)
 -- the Cat Hotel shut and opened again inside one tick, as a tab tap away and back does, counted while it is open:
 -- every loop still going draws the window again each second
 case("HotelReopen", function()

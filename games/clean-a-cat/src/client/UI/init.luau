@@ -2041,9 +2041,14 @@ function UI.onCatPassChances(fn: (kind: string) -> ())
 end
 
 -- The quest book: the server's quests (QuestViewRules.clean), the weekly crate taken, and whether its chance list
--- can open (QuestController).
-function UI.setQuests(entries: { QuestViewRules.Entry }, crateTaken: boolean, chances: boolean)
-	QuestBook.set(entries, crateTaken, chances)
+-- can open (QuestController); `dayEnds` (questCards) is when the daily quests reset, nil when not known.
+function UI.setQuests(
+	entries: { QuestViewRules.Entry },
+	crateTaken: boolean,
+	chances: boolean,
+	dayEnds: number?
+)
+	QuestBook.set(entries, crateTaken, chances, dayEnds)
 	HUD.setQuests(entries) -- the tracker under the coins (switch questTracker, issue 1250)
 end
 

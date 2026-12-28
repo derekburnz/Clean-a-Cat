@@ -112,6 +112,11 @@ return function()
 			expect(from("good", with(PLUS, BEST))).to.equal("Check in day 1")
 			expect(from("good", with(PLUS, BEST, NO_SKIP))).to.equal("Check in days 1 and 6")
 			expect(from("star", with(PLUS, BEST, NO_SKIP))).to.equal("Check in day 7")
+			local RICH = CheckinRules.RICH_FLAG -- (issue 4739)
+			expect(from("good", with(PLUS, BEST, NO_SKIP, RICH))).to.equal(
+				"Check in days 1, 3 and 5"
+			)
+			expect(from("star", with(PLUS, BEST, NO_SKIP, RICH))).to.equal("Check in days 4 and 6")
 			expect(from("star", with())).to.equal("Check in") -- the first list has no Star Crate
 			expect(from("garden", with())).to.equal("Weekly quests")
 			local cards = CrateShelfRules.cards({
@@ -121,7 +126,7 @@ return function()
 				kinds = true,
 				isOn = allOn,
 			})
-			expect(cards[3].fromText).to.equal("Daily days 1 and 6") -- (trueWords) every switch on
+			expect(cards[3].fromText).to.equal("Daily days 1, 3 and 5") -- (trueWords) every switch on
 		end)
 
 		it("gives each crate its own colour and picture", function()

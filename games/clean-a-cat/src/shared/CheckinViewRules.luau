@@ -55,6 +55,7 @@ end
 local function coinsOnly(reward: CheckinRules.Reward): boolean
 	return reward.coins ~= nil
 		and not reward.crate
+		and not reward.pet
 		and not reward.bow
 		and not reward.nextBow
 		and not reward.lucky
@@ -71,7 +72,14 @@ CheckinViewRules.SUPPLY_ICONS = table.freeze({
 }) :: { [string]: string }
 CheckinViewRules.CREDIT_ICON = "Build"
 
+-- (dailyRich, issue 4739) A pet day's picture is the pet itself, whole: UI/HUD/Icons has one under this name for each
+-- pet in CheckinRules.RICH_REWARDS.
+CheckinViewRules.PET_ICON_PREFIX = "PetWhole_"
+
 function CheckinViewRules.icon(reward: CheckinRules.Reward): string
+	if reward.pet then
+		return CheckinViewRules.PET_ICON_PREFIX .. reward.pet
+	end
 	if reward.bow or reward.nextBow then
 		return "Bow"
 	end
@@ -100,6 +108,8 @@ function CheckinViewRules.what(reward: CheckinRules.Reward, week: number?): stri
 	local coins = CheckinRules.coinsFor(reward, week or 1)
 	if reward.crate and coins > 0 then
 		return `{textOf(reward)} +{coins}`
+	elseif reward.pet and coins > 0 then
+		return `{CheckinViewRules.tileName(reward.short or textOf(reward))} +{coins}` -- (dailyRich) "Legendary +2000"
 	end
 	return reward.short or textOf(reward) -- (checkinBest) the short words where the full ones do not fit a tile
 end
@@ -136,6 +146,10 @@ end
 function CheckinViewRules.does(reward: CheckinRules.Reward, week: number?): string
 	if reward.does then
 		return reward.does -- (checkinNoSkip) the gift's own line
+	end
+	if reward.pet then
+		local coins = CheckinRules.coinsFor(reward, week or 1)
+		return if coins > 0 then `{textOf(reward)} +{coins} coins` else textOf(reward)
 	end
 	if reward.lucky then
 		return `Double coins for {math.floor(reward.lucky / 60 + 0.5)} min`
@@ -176,6 +190,10 @@ function CheckinViewRules.tileName(text: string): string
 		if first then
 			return first
 		end
+		local rarity = string.match(text, "^(.+) pet$") -- (dailyRich) "Legendary pet" is "Legendary"
+		if rarity then
+			return rarity
+		end
 	end
 	return text
 end
@@ -183,6 +201,8 @@ end
 function CheckinViewRules.name(reward: CheckinRules.Reward, week: number?): string
 	if reward.crate then
 		return CheckinViewRules.tileName(textOf(reward))
+	elseif reward.pet then
+		return CheckinViewRules.tileName(reward.short or textOf(reward)) -- (dailyRich) "Epic pet"
 	end
 	return CheckinViewRules.what(reward, week)
 end
@@ -195,6 +215,10 @@ end
 function CheckinViewRules.doesShort(reward: CheckinRules.Reward, week: number?): string
 	if reward.doesShort then
 		return reward.doesShort -- (checkinNoSkip) the gift's own line
+	end
+	if reward.pet then
+		local coins = CheckinRules.coinsFor(reward, week or 1)
+		return if coins > 0 then `{reward.pet} +{coins}` else reward.pet -- (dailyRich) "King +2000"
 	end
 	if reward.lucky then
 		return "2x coins"
@@ -227,11 +251,15 @@ end
 
 -- Switch tinyPhone (issue 4438): the smallest phone's cards are narrower than "2 pets inside" and "A pet +1000" at the
 -- text floor, so the words ran over the card's edges. The same line in fewer words, for a card it does not fit:
--- "2 pets", "Pet +1000". Any other line stays as it is.
+-- "2 pets", "Pet +1000"; (dailyRich) "King +2000" is "+2000" under "Legendary" and the pet's picture. Any other line
+-- stays as it is.
 CheckinViewRules.TINY_FLAG = "tinyPhone"
 
 function CheckinViewRules.doesTiny(short: string): string
 	local tiny = string.gsub(short, "^(.+) inside$", "%1")
+	if string.match(tiny, "^%a+ %+%d+$") then
+		return (string.gsub(tiny, "^%a+ ", "")) -- a named pet with coins
+	end
 	return (string.gsub(tiny, "^A pet %+", "Pet +"))
 end
 
@@ -311,6 +339,9 @@ function CheckinViewRules.claimText(
 	end
 	if reward.supplies or reward.credit then
 		return "Claim your gift" -- (checkinBest) the tile says what it is; its words are too long for the button
+	end
+	if reward.pet then
+		return `Claim the {reward.text}` -- (dailyRich) a pet keeps its name's capital: "Claim the Epic Dragon pet"
 	end
 	if coinsOnly(reward) then
 		return `Claim {CheckinRules.coinsFor(reward, week or 1)} coins`

@@ -326,8 +326,8 @@ Remotes.ServerToClient = {
 	"HotelPaid", -- (room: number, coins: number, gift: "coins" | "bow" | "crate", giftText: string, kind: string)  a stay
 	-- checked out: its coins (the bonus included) and its thank-you gift, for the reward popup (catHotel)
 	"PhotoPaid", -- (catId: number, coins: number, total: number, recap: RecapRules.Recap?)  the photo paid; total is the save's coins; recap for a customer, or the kitten's score card (mascot), while recapCard is on
-	"Quests", -- (quests: { { id, text, goal, progress, coins, weekly: boolean, done: boolean } }, weeklyCrate: boolean)  the open
-	-- quests, today's daily ones first, and whether this week's crate is taken (switch quests)
+	"Quests", -- (quests: { { id, text, goal, progress, coins, weekly: boolean, done: boolean } }, weeklyCrate: boolean, dayEnds: number)  the open
+	-- quests, today's daily ones first, whether this week's crate is taken, and the os.time() the daily ones reset (switch quests)
 	"Achievements", -- (rows: { AchievementRules.Row }, titles: { TitleRules.Entry }?)  the Trophies card's tracks: tier
 	-- claimed, count, next target, ready, reward (switch achievements; sent once the card is open); and with
 	-- achievementTitles the titles, owned or not, and the one worn

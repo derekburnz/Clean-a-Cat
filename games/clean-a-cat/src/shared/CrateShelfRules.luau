@@ -194,13 +194,18 @@ function CrateShelfRules.fromText(kind: string, isOn: ((flag: string) -> boolean
 	local rewards = CheckinRules.rewards(
 		on(CheckinRules.PLUS_FLAG),
 		on(CheckinRules.BEST_FLAG),
-		on(CheckinRules.NO_SKIP_FLAG)
+		on(CheckinRules.NO_SKIP_FLAG),
+		on(CheckinRules.RICH_FLAG)
 	)
 	local days = CrateShelfRules.checkinDays(kind, rewards)
 	if #days == 0 then
 		return text
 	end
-	return `{text} {if #days == 1 then "day" else "days"} {table.concat(days, " and ")}`
+	if #days == 1 then
+		return `{text} day {days[1]}`
+	end
+	-- "days 1 and 6", "days 1, 3 and 5"
+	return `{text} days {table.concat(days, ", ", 1, #days - 1)} and {days[#days]}`
 end
 
 local function name(kind: string, types: boolean?, kinds: boolean?): string
