@@ -390,6 +390,13 @@ function HUD.onActiveChanged(fn: () -> ())
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. HUD.FLAG):Connect(fn)
 end
 
+-- A child's Position starts inside the root's UIPadding (54 px at the top of a 1080p TV, issue 3830), and a measured
+-- screen position does not: take this off it, or the piece stands that far too low (issue 4996).
+local function topPad(r: GuiObject): number
+	local pad = r:FindFirstChildOfClass("UIPadding")
+	return if pad then pad.PaddingTop.Offset + pad.PaddingTop.Scale * r.AbsoluteSize.Y else 0
+end
+
 -- The wash meter starts under whichever line shows at the top centre: the tutorial's pill, else the step line.
 local function placeMeter()
 	local p, r = pieces, root
@@ -400,13 +407,12 @@ local function placeMeter()
 	if above == nil and p.steps.Visible then
 		above = p.steps
 	end
-	local top = if above
-		then above.AbsolutePosition.Y + above.AbsoluteSize.Y - r.AbsolutePosition.Y
-		else 6
+	local from = r.AbsolutePosition.Y + topPad(r)
+	local top = if above then above.AbsolutePosition.Y + above.AbsoluteSize.Y - from else 6
 	-- (meterClear, issue 4445) on the smallest phone with Roblox's largest text a long coin count reached the bar
 	local clear: number? = nil
 	if p.coins.Visible and LiveFlags.isOn(WashMeter.CLEAR_FLAG) then
-		if top < p.coins.AbsolutePosition.Y + p.coins.AbsoluteSize.Y - r.AbsolutePosition.Y then
+		if top < p.coins.AbsolutePosition.Y + p.coins.AbsoluteSize.Y - from then
 			clear = p.coins.AbsolutePosition.X - (r.AbsolutePosition.X + r.AbsoluteSize.X / 2)
 		end
 	end
@@ -718,6 +724,7 @@ local function redraw()
 				local under = above.AbsolutePosition.Y
 					+ above.AbsoluteSize.Y
 					- holderFrame.AbsolutePosition.Y
+					- topPad(holderFrame)
 				top = math.max(top, under + AWAY_GAP * scale)
 			end
 			AwayTop.set(holderFrame, {

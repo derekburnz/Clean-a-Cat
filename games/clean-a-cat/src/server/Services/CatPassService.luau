@@ -21,6 +21,7 @@ local CosmeticCrateRules = require(Shared:WaitForChild("CosmeticCrateRules"))
 local Guard = require(Shared:WaitForChild("Guard"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local PawLess = require(Shared:WaitForChild("PawLess"))
+local Products = require(Shared:WaitForChild("Products"))
 local QuestRules = require(Shared:WaitForChild("QuestRules"))
 local SaveSchema = require(Shared:WaitForChild("SaveSchema"))
 
@@ -486,6 +487,16 @@ function CatPassService.Start()
 	do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
 			:Connect(refreshAll)
+	end
+	-- (issue 5028) a new server reads the prices from Roblox a moment after its first players are in: the pass they got
+	-- then says nothing is on sale, so it is sent again when a season's price comes
+	for _, season in CatPassRules.SEASONS do
+		ReplicatedStorage:GetAttributeChangedSignal(Products.PRICE_PREFIX .. season.product)
+			:Connect(function()
+				if on() then
+					refreshAll()
+				end
+			end)
 	end
 	-- (passChristmas, issue 2283) the Christmas Pass look changes in the same moment as the snow, the booth and the
 	-- town: BellService sets this attribute when the event starts and ends, so the pass need not wait for its loop
