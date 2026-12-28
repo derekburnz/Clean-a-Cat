@@ -30,11 +30,14 @@ return function()
 			expect(Rules.isLast("save", last)).to.equal(false)
 		end)
 
-		it("waits while this server still holds the same player's save from the visit before", function()
-			expect(Rules.stillHeld({ 7, 101 }, 101)).to.equal(true)
-			expect(Rules.stillHeld({ 7 }, 101)).to.equal(false)
-			expect(Rules.stillHeld({}, 101)).to.equal(false)
-		end)
+		it(
+			"waits while this server still holds the same player's save from the visit before",
+			function()
+				expect(Rules.stillHeld({ 7, 101 }, 101)).to.equal(true)
+				expect(Rules.stillHeld({ 7 }, 101)).to.equal(false)
+				expect(Rules.stillHeld({}, 101)).to.equal(false)
+			end
+		)
 
 		it("ships off by default", function()
 			for _, key in { Rules.FLAG, Rules.KEEP_FLAG, "passRetry" } do

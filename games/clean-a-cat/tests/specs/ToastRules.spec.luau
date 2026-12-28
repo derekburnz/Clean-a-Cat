@@ -224,16 +224,19 @@ return function()
 			expect(pic("The Silk bow is yours")).to.equal("icon:Bow")
 		end)
 
-		it("shows the 2x coins picture the server names for claimed 2x time (issue 4931)", function()
-			local function none(): boolean
-				return false
+		it(
+			"shows the 2x coins picture the server names for claimed 2x time (issue 4931)",
+			function()
+				local function none(): boolean
+					return false
+				end
+				local boost = "30 min of 2x coins!"
+				local named = ToastRules.pictureOf(boost, "ShopCoins2x", none)
+				expect(named and named.name).to.equal("ShopCoins2x")
+				local plain = ToastRules.pictureOf("+500 coins!", "Coins", none)
+				expect(plain and plain.name).to.equal("Coins")
 			end
-			local boost = "30 min of 2x coins!"
-			local named = ToastRules.pictureOf(boost, "ShopCoins2x", none)
-			expect(named and named.name).to.equal("ShopCoins2x")
-			local plain = ToastRules.pictureOf("+500 coins!", "Coins", none)
-			expect(plain and plain.name).to.equal("Coins")
-		end)
+		)
 
 		it("makes the big popup only for rewards worth stopping for", function()
 			local pet = ToastRules.popOf("You got Clover! Common, +5% on your tips", nil)

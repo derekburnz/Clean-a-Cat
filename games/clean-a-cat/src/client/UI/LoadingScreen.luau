@@ -531,7 +531,8 @@ end
 -- show at once; the HUD's picture covers the bubble when it has loaded. Returns the function that turns the line to
 -- the item for `elapsed` seconds on screen, or (saveSlow, issue 4461) to the line that says the save is `slow`.
 local function tipLine(column: Instance): (elapsed: number, slow: boolean?) -> ()
-	local items = LoadingTipRules.items(readUpdates(), LiveFlags.isOn, knownIcon, CatPassRules.now())
+	local items =
+		LoadingTipRules.items(readUpdates(), LiveFlags.isOn, knownIcon, CatPassRules.now())
 	local player = Players.LocalPlayer
 	local visits = if player then player:GetAttribute(StarterRules.VISITS_ATTRIBUTE) else nil
 	local row = Instance.new("Frame")
