@@ -302,7 +302,7 @@ function QuestCards.columns(
 	row:SetAttribute(LOOK, look)
 	row.LayoutOrder = 1
 	row.AutomaticSize = Enum.AutomaticSize.Y
-	row.Size = UDim2.new(1, 0, 0, 0)
+	row.Size = UDim2.fromScale(1, 0)
 	stack(row, s.colGap, true)
 	local function column(name: string, order: number): Frame
 		local c = frame(name, row)
