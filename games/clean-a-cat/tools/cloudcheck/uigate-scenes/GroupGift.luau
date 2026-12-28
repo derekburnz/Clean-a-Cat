@@ -4,6 +4,12 @@
 -- error, which the gate counts) when its piece is not on screen, when the old white card shows, when a tap is under
 -- 44 px, or when a piece comes over what stands beside it.
 --   GroupGift          the FREE gift, with the widest count of coins
+--   GroupGiftLow       (issue 4981, switch groupGiftClear) on phones and tablets it stands over the goal card beside the
+--                      coins, with the 2x money button and the widest count of coins, its X off its middle
+--   GroupGiftLowAlone  the same for a new player, few coins and no 2x money button: clear of the front customer as seen
+--                      from the tub; then with the 2x coins clock running
+--   GroupGiftWaits     (groupGiftClear) with the real controllers: no gift while the Hire Jo light is to come or shows, also
+--                      with a cat in the arms; there once Helpers was opened, and at once with the switch off
 --   GroupGiftCard      its card: three crates, 10 minutes of 2x coins and 150 coins
 --   GroupGiftNotYet    the card after a join prompt closed with no join
 --   GroupGiftTwoTaps   Claim tapped twice with the real controllers: one join prompt, and once it closes with no join the
@@ -143,6 +149,7 @@ end
 -- closed with no join.
 local PROMPT = 1.5
 local wired = false
+local CONTROLLERS = "StarterPlayer.StarterPlayerScripts.Client.Controllers."
 
 -- The controllers wait for their remotes, which only a server makes. They go with the scene.
 local made = {}
@@ -166,6 +173,139 @@ local function remotes(names)
 	end
 end
 
+local function wire()
+	remotes({ shared("GroupAskRules").REMOTE, shared("GiftRules").VERIFY_REMOTE })
+	if wired then
+		return
+	end
+	wired = true
+	local Ask = h.UIShim.require(CONTROLLERS .. "GroupAskController")
+	Ask.Init({
+		GiftController = h.UIShim.require(CONTROLLERS .. "GiftController"),
+		HireSpotController = h.UIShim.require(CONTROLLERS .. "HireSpotController"),
+	})
+	Ask.Start()
+end
+
+-- Where the front customer's face and heart bar end on the right, as the player at the tub sees them: Studio, iPhone 13
+-- (844 x 390), 525 px. The camera keeps its height's angle, so it is a share of the screen's height.
+local COUNTER_RIGHT = (525 - 844 / 2) / 390
+
+local function low(coins, boost)
+	h.UI.closeAll()
+	setUp()
+	h.flag("groupGiftClear", true)
+	h.UI.setCoins(coins)
+	if not boost then
+		h.UI.setCoinBoost(nil)
+	end
+	h.UI.setGroupTile({ boost = true, crates = 3, gift = true })
+	h.UIShim.advance(2.5)
+	local tile, goal = hud("GroupTile").box(), hud("QuestTracker").box()
+	if tile == nil or goal == nil then
+		error("groupGiftClear: no gift or no goal card on screen")
+	end
+	taps(tile)
+	apart("the gift", tile, "the goal card", goal)
+	apart("the gift", tile, "the coins", piece("Coins"))
+	local _, short =
+		h.UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.Kit").screenScale()
+	local touch = game:GetService("UserInputService").TouchEnabled
+	if not shared("OfferBesideRules").on(shared("LiveFlags").isOn, short, touch) then
+		return tile, false -- a computer or a TV: under the goal card as before
+	end
+	if tile.AbsolutePosition.Y + tile.AbsoluteSize.Y > goal.AbsolutePosition.Y then
+		error("groupGiftClear: the gift is not over the goal card")
+	end
+	local screen = workspace.CurrentCamera.ViewportSize
+	local counter = screen.X / 2 + COUNTER_RIGHT * screen.Y
+	-- the 2x money button comes after 3 minutes and pushes the gift to the left: lower than it was, but not always clear
+	if not boost and tile.AbsolutePosition.X < counter then
+		error(
+			`groupGiftClear: the gift starts at {tile.AbsolutePosition.X}, over the front customer (to {counter})`
+		)
+	end
+	local picture, no = tile:FindFirstChild("Picture", true), tile:FindFirstChild("No", true)
+	local middle = picture.AbsolutePosition.X + picture.AbsoluteSize.X / 2
+	if no.AbsolutePosition.X - middle < 12 then
+		error("groupGiftClear: the X takes taps on the gift's middle")
+	end
+	return tile, true
+end
+
+local function lowAlone()
+	low(325, false)
+	player:SetAttribute("LuckyUntil", workspace:GetServerTimeNow() + 581)
+	h.UIShim.advance(1.2)
+	local shown = hud("BoostClock").piece()
+	if shown == nil then
+		error("groupGiftClear: no 2x coins clock")
+	end
+	apart("the gift", hud("GroupTile").box(), "the clock", shown)
+	player:SetAttribute("LuckyUntil", nil)
+end
+
+local function waits()
+	h.UI.closeAll()
+	setUp()
+	for _, name in
+		{
+			"gettingStarted",
+			"goalPath",
+			"goalVariety",
+			"hintsToggle",
+			"starterTwenty",
+			"hireSpot",
+			"groupGiftClear",
+		}
+	do
+		h.flag(name, true)
+	end
+	wire()
+	local GuideRules, CarryRules = shared("GuideRules"), shared("CarryRules")
+	local Spot = h.UIShim.require(CONTROLLERS .. "HireSpotController")
+	local due = shared("GroupAskRules").ATTRIBUTE
+	local function expect(want, when)
+		h.UIShim.advance(0.3)
+		if (hud("GroupTile").box() ~= nil) ~= want then
+			error(`groupGiftClear: {when}, the gift shows: {not want}`)
+		end
+	end
+	local hire = GuideRules.VARIETY_BASE + 2
+	player:SetAttribute(due, nil)
+	player:SetAttribute(GuideRules.READY_ATTRIBUTE, nil)
+	player:SetAttribute(GuideRules.AT_ATTRIBUTE, hire - 1)
+	Spot.check()
+	-- the server moves the quest on, then the offer comes due, with no look between the two
+	player:SetAttribute(GuideRules.AT_ATTRIBUTE, hire)
+	player:SetAttribute(due, true)
+	expect(false, "as the quest comes up")
+	Spot.check()
+	expect(false, "with the light to come")
+	player:SetAttribute(CarryRules.ATTRIBUTE, CarryRules.ARMS)
+	Spot.check()
+	expect(false, "with a cat in the arms")
+	player:SetAttribute(CarryRules.ATTRIBUTE, nil)
+	h.UI.open("Helpers")
+	h.UI.closeAll()
+	Spot.check()
+	expect(true, "once Helpers was opened")
+	player:SetAttribute(GuideRules.AT_ATTRIBUTE, hire - 1)
+	Spot.check()
+	player:SetAttribute(GuideRules.AT_ATTRIBUTE, hire)
+	Spot.check()
+	expect(false, "with the quest up again")
+	player:SetAttribute(GuideRules.AT_ATTRIBUTE, hire + 1)
+	Spot.check()
+	expect(true, "with Jo hired")
+	player:SetAttribute(GuideRules.AT_ATTRIBUTE, hire)
+	Spot.check()
+	h.flag("groupGiftClear", false)
+	if not shared("LiveFlags").isOn("groupGiftClear") then -- a dev size holds every switch on
+		expect(true, "with the switch off")
+	end
+end
+
 local function twoTaps()
 	card(nil)
 	local prompts = 0
@@ -177,14 +317,7 @@ local function twoTaps()
 			return Enum.GroupMembershipStatus.None
 		end,
 	}
-	remotes({ shared("GroupAskRules").REMOTE, shared("GiftRules").VERIFY_REMOTE })
-	if not wired then
-		wired = true
-		local CONTROLLERS = "StarterPlayer.StarterPlayerScripts.Client.Controllers."
-		local Ask = h.UIShim.require(CONTROLLERS .. "GroupAskController")
-		Ask.Init({ GiftController = h.UIShim.require(CONTROLLERS .. "GiftController") })
-		Ask.Start()
-	end
+	wire()
 	card(nil) -- the controller took the offer down: this stand-in player is not due one
 	local GroupGiftRules = shared("GroupGiftRules")
 	local layer = piece("Root"):FindFirstChild(GroupGiftRules.WINDOW)
@@ -253,6 +386,20 @@ return {
 			end,
 		},
 		{
+			"GroupGiftLow",
+			function()
+				low(999999, true)
+			end,
+		},
+		{
+			"GroupGiftLowAlone",
+			lowAlone,
+		},
+		{
+			"GroupGiftWaits",
+			waits,
+		},
+		{
 			"GroupGiftCard",
 			function()
 				card(nil)
@@ -306,6 +453,8 @@ return {
 		h.UI.setCoinBoost(nil)
 		h.UI.groupGiftNote(nil)
 		player:SetAttribute("LuckyUntil", nil)
+		player:SetAttribute(shared("GroupAskRules").ATTRIBUTE, nil)
+		player:SetAttribute(shared("GuideRules").AT_ATTRIBUTE, nil)
 		local side = hud("SideButtons")
 		side.setLook("CoinBoost", "ShopCoins2x", "", "")
 		local button = side.find("CoinBoost")
