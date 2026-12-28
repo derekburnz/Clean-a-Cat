@@ -34,9 +34,9 @@ Deeper lists this one points to, read only when the PR touches that area: `remot
 - **Tests:** pure logic has a spec. A spec that only restates a constant is fine for a switch default, not as the only test of new logic.
 
 ## 4. Our project rules
-- **Switch:** a new feature adds its key to both `LiveFlags.KEYS` and `LiveFlags.OFF_BY_DEFAULT`, and its off path leaves the old behaviour exactly as it was. A switch that must stay off on dev has a line in `tools/opencloud/dev-switch-hold.txt`.
-- **One switch PR armed at a time.** The next one merges main right before it is armed.
-- **Hot shared files** (`LiveFlags.luau`, `Remotes.luau`, toast and HUD modules): only the feature's own lines, unless the PR is a small one of its own.
+- **Switch:** a new feature adds its key as its own file, `src/shared/LiveFlagSwitches/<key>.luau`, off by default, with its go-live file `docs/growth/go-live/<key>.md` (the lists inside `LiveFlags.luau` are closed; `merge-and-publish` section 3). Its off path leaves the old behaviour exactly as it was. A switch that must stay off on dev has a line in `tools/opencloud/dev-switch-hold.txt`.
+- **Switch PRs may be armed together.** Only two that touch the same hot shared file go one at a time: the second merges main right before it is armed (`merge-and-publish` section 1).
+- **Hot shared files** (`Remotes.luau`, toast and HUD modules): only the feature's own lines, unless the PR is a small one of its own.
 - **Young audience:** odds always shown, no fake timers or pressure copy, players tap steps themselves, no menu opens by itself.
 - **Models:** `library/areas/review-qa/tools/pr_qa.sh N` ends `pr_qa: PASS` (Blender QA and the grounded check, five model checks in all); no `Script`, `LocalScript` or `Source` in an added `.model.json`; uploads owned by the group (Creampuff Games); pivots and seats checked with the asset tools.
 - **Public repo:** no player names, user ids, sales numbers or keys anywhere in the diff.

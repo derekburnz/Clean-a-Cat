@@ -71,7 +71,7 @@ His rules from 2026-12-25, as his coordinator passed them on (not his exact word
 - Few Starter Pack opens is normal. Do not report it.
 - Bright Data may be used; paid use of it needs his yes. So do paid pictures. Never accept Google Flow's rights agreement unless he says so.
 - Never close or restart Chrome on his PC.
-- Studio check: run it in your own Remote Control session on the PC. Ask the thread using Studio first, one at a time. Sync-Agent only matches the Studio copy. This is newer than what `library/areas/sync/CONTEXT.md` and `rules.md` say, until #4671 is in. Two sessions in Studio at once collide.
+- Studio check: run it in your own Remote Control session on the PC. Ask the thread using Studio first, one at a time. Sync-Agent only matches the Studio copy. Two sessions in Studio at once collide.
 
 ## 7. Scheduled tasks to make again
 They live in the old plan. Turn them off there before you make them here, or the work runs twice.

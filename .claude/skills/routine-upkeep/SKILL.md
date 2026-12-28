@@ -1,6 +1,6 @@
 ---
 name: routine-upkeep
-description: "Use when the nightly full check, the nightly dev check or the vault nightly update needs doing, or for the tidy pass, the weekly repeat pass, the daily read of player feedback the night report after a goodnight or the setup audit every 3 days: the steps to clear each one directly, with no new issue and no sign-off from Derek. Not for feature work or bugs Derek reports (those start as issues)."
+description: "Use when the nightly full check, the nightly dev check or the vault nightly update needs doing, or for the tidy pass, the weekly repeat pass, the daily read of player feedback, the night report after a goodnight or the setup audit every 3 days: the steps to clear each one directly, with no new issue and no sign-off from Derek. Not for feature work or bugs Derek reports (those start as issues)."
 ---
 
 # Routine upkeep: clear it, no new issue
