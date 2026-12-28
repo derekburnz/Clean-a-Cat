@@ -1,4 +1,4 @@
-"""The paid CatPass rewards' pictures for the Shop's CatPass tab (issue 4616, switch passPitch).
+"""The CatPass rewards' pictures for the Shop's CatPass tab (issue 4616, switch passPitch).
 
     python pass_previews.py [--only TopHat,Peach] [--size 256] [--samples 64] [--out DIR]
 
@@ -28,25 +28,41 @@ PETS = {
     "FlowerCrown": ("Pom", ("FlowerCrown",), (0.55, 0.83, 0.68), (0.76, 0.93, 0.84)),
     "Scarf": ("Sprout", ("Scarf",), (0.55, 0.83, 0.68), (0.76, 0.93, 0.84)),
     "TopHat": ("Sprout", ("TopHat",), (0.55, 0.80, 0.93), (0.80, 0.92, 0.98)),
+    # season 2, "Starry Nights" (#4803), the free pieces too
+    "RainbowCloud": ("Pom", ("RainbowCloud",), (0.55, 0.80, 0.93), (0.80, 0.92, 0.98)),
+    "StarShades": ("Pom", ("StarShades",), (0.55, 0.83, 0.68), (0.76, 0.93, 0.84)),
+    "StargazerHat": ("Sprout", ("StargazerHat",), (0.55, 0.83, 0.68), (0.76, 0.93, 0.84)),
+    "MoonCollar": ("Prince", ("MoonCollar",), (0.66, 0.86, 0.80), (0.84, 0.95, 0.91)),
+    "NightCap": ("Mitten", ("NightCap",), (0.55, 0.83, 0.68), (0.76, 0.93, 0.84)),
+    "ShootingStar": ("Mitten", ("ShootingStar",), (0.55, 0.80, 0.93), (0.80, 0.92, 0.98)),
 }
-NECK = ("SnowflakeCollar", "Scarf")   # worn under the chin: seen from lower down and closer, or the head hides it
+NECK = ("SnowflakeCollar", "Scarf", "MoonCollar")   # worn under the chin: seen from lower down and closer, or the head hides it
 # name: the walk-in spa's wall look, and the pet that stands in it
-WALLS = {"Peach": "Mitten", "Lilac": "Sprout"}
+WALLS = {"Peach": "Mitten", "Lilac": "Sprout", "Moonbeam": "Mitten", "Rainbow": "Sprout", "StarryNight": "Pom"}
 # seen from the front door across the blue tiles, so the wall colour never fills the picture (a picture that is mostly
 # peach reads as skin at the image gate); eye, aim, lens, where the pet stands: as pack_previews.SPA_VIEW
 WALL_VIEW = ((-10.0, 8.0, 0.0), (2.5, 3.6, 20.0), 22, (-3.6, 0.5, 11.5))
 WALL_VIEWS = {"Peach": ((-10.0, 10.0, 0.0), (1.4, -0.8, 17.0), 22, (-3.6, 0.5, 11.5))}  # wall under a third
 P.INSIDE["Peach"] = (P._rgb(246, 196, 156), P._rgb(255, 249, 242), P._rgb(252, 230, 210), P._rgb(222, 150, 112))
 P.INSIDE["Lilac"] = (P._rgb(201, 184, 232), P._rgb(148, 121, 190), P._rgb(232, 224, 246), P._rgb(148, 121, 190))
+# season 2 (#4803): wall, trim, ceiling, beams. The game takes the same numbers (catpass.md, "Season 2")
+P.INSIDE["Moonbeam"] = (P._rgb(250, 226, 140), P._rgb(255, 249, 242), P._rgb(255, 245, 210), P._rgb(143, 211, 254))
+P.INSIDE["Rainbow"] = (P._rgb(150, 212, 246), P._rgb(255, 249, 242), P._rgb(222, 241, 252), P._rgb(255, 150, 180))
+P.INSIDE["StarryNight"] = (P._rgb(150, 140, 220), P._rgb(242, 193, 78), P._rgb(220, 215, 245), P._rgb(242, 193, 78))
+# season 2's looks hang something over the middle: seen from the front door, clear of the top seventh
+SEASON2_VIEW = ((-3.0, 4.9, -15.6), (0.0, 6.3, 2.0), 16, (-2.4, 0.5, -4.6))
+SEASON2 = ("Moonbeam", "Rainbow", "StarryNight")
+for _n in SEASON2:
+    WALL_VIEWS[_n] = SEASON2_VIEW
 
 
 def shown(parts):
     return [p for p in parts if "_Barrier" not in p["path"] + "/" + p["name"]]
 
 
-def pompom(path, size, samples):
+def season_pet(name, path, size, samples):
     """The level 30 pet as it is given: fused to 2 stars, so its second star's pieces are on."""
-    body = [p for p in R.placed("CleanACat_Pet_Pompom") if "_Star3" not in p["path"]]
+    body = [p for p in R.placed("CleanACat_Pet_" + name) if "_Star3" not in p["path"]]
     stage(P.moved(body, (0, 0, 0), yaw=-24), (0.55, 0.83, 0.68), (0.76, 0.93, 0.84), path, size, samples)
 
 
@@ -94,9 +110,9 @@ def draw(name, path, size, samples):
     elif name in WALLS:
         P.PACKS[name] = (WALLS[name], (), name, None, None)
         P.SPA_VIEW = WALL_VIEWS.get(name, WALL_VIEW)
-        P.spa(name, path, size, samples, turn=22)
-    elif name == "Pompom":
-        pompom(path, size, samples)
+        P.spa(name, path, size, samples, turn=-20 if name in SEASON2 else 22)
+    elif name in SEASON_PETS:
+        season_pet(name, path, size, samples)
     elif name == "StringLights":
         outside(("StringLights",), (-38.0, 18.0, -30.0), (-22.0, 14.5, -13.0), 32, path, size, samples)
     elif name == "SnowyRoof":
@@ -107,7 +123,8 @@ def draw(name, path, size, samples):
         raise SystemExit("no picture " + name)
 
 
-ALL = tuple(PETS) + tuple(WALLS) + ("StringLights", "SnowyRoof", "LitTree", "Pompom")
+SEASON_PETS = ("Pompom", "Snooze")                # each season's level 30 pet
+ALL = tuple(PETS) + tuple(WALLS) + ("StringLights", "SnowyRoof", "LitTree") + SEASON_PETS
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()

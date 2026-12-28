@@ -138789,6 +138789,52 @@
   }
  },
  {
+  "name": "CleanACat_Outfit_ShootingStar",
+  "category": "Outfit",
+  "module": "outfits",
+  "objects": [
+   "CleanACat_Outfit_ShootingStar"
+  ],
+  "triangles": 356,
+  "budget": 1500,
+  "parts": 30,
+  "size_studs": {
+   "x": 1.22,
+   "y": 0.37,
+   "z": 0.69
+  },
+  "size_roblox": [
+   1.22,
+   0.69,
+   0.37
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [
+    "pivot",
+    "centered"
+   ],
+   "qa_accepted": {
+    "pivot off the floor": 1
+   },
+   "checks": {
+    "budget": "356/1500 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "222 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=-0.06 (want 0)",
+    "centered": "footprint center x=0.12 y=-0.03",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  },
+  "preview": "docs/concepts/clean-a-cat/previews/CleanACat_Outfit_ShootingStar.png"
+ },
+ {
   "name": "CleanACat_Outfit_SnowGoggles",
   "category": "Outfit",
   "module": "outfits",
@@ -140756,6 +140802,65 @@
     "qa_warn": "no qa warning outside the accepted kinds"
    }
   }
+ },
+ {
+  "name": "CleanACat_Pet_Snooze",
+  "category": "Pet",
+  "module": "pets",
+  "objects": [
+   "CleanACat_Pet_Snooze_Body",
+   "CleanACat_Pet_Snooze_Head",
+   "CleanACat_Pet_Snooze_Eye1",
+   "CleanACat_Pet_Snooze_Eye2",
+   "CleanACat_Pet_Snooze_EarL",
+   "CleanACat_Pet_Snooze_EarR",
+   "CleanACat_Pet_Snooze_Tail",
+   "CleanACat_Pet_Snooze_LegF1",
+   "CleanACat_Pet_Snooze_LegF2",
+   "CleanACat_Pet_Snooze_LegB1",
+   "CleanACat_Pet_Snooze_LegB2",
+   "CleanACat_Pet_Snooze_Prop",
+   "CleanACat_Pet_Snooze_Glow",
+   "CleanACat_Pet_Snooze_Prop2",
+   "CleanACat_Pet_Snooze_Wings_Glow",
+   "CleanACat_Pet_Snooze_Tail_Star_Glow",
+   "CleanACat_Pet_Snooze_Star2",
+   "CleanACat_Pet_Snooze_Star3",
+   "CleanACat_Pet_Snooze_Star3_Glow"
+  ],
+  "triangles": 2200,
+  "budget": 2400,
+  "parts": 160,
+  "size_studs": {
+   "x": 2.25,
+   "y": 2.17,
+   "z": 2.47
+  },
+  "size_roblox": [
+   2.25,
+   2.47,
+   2.17
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [],
+   "qa_accepted": {},
+   "checks": {
+    "budget": "2200/2400 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "1406 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=-0.00 (want 0)",
+    "centered": "footprint center x=0.00 y=0.01",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  },
+  "preview": "docs/concepts/clean-a-cat/previews/CleanACat_Pet_Snooze.png"
  },
  {
   "name": "CleanACat_Pet_Snowball",
@@ -145584,6 +145689,56 @@
   }
  },
  {
+  "name": "CleanACat_Theme_Moonbeam",
+  "category": "Theme",
+  "module": "themes",
+  "objects": [
+   "CleanACat_Theme_Moonbeam",
+   "CleanACat_Theme_Moonbeam_Decor",
+   "CleanACat_Theme_Moonbeam_Glow"
+  ],
+  "triangles": 1836,
+  "budget": 2600,
+  "parts": 112,
+  "size_studs": {
+   "x": 48.02,
+   "y": 11.56,
+   "z": 10.97
+  },
+  "size_roblox": [
+   48.02,
+   10.97,
+   11.56
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [
+    "pivot",
+    "centered"
+   ],
+   "qa_accepted": {
+    "shared corners": 1,
+    "enclosed parts": 1,
+    "pivot off the floor": 1
+   },
+   "checks": {
+    "budget": "1836/2600 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "1172 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=5.68 (want 0)",
+    "centered": "footprint center x=0.00 y=0.14",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  },
+  "preview": "docs/concepts/clean-a-cat/previews/CleanACat_Theme_Moonbeam.png"
+ },
+ {
   "name": "CleanACat_Theme_PawPrintsOverhead",
   "category": "Theme",
   "module": "overheads",
@@ -145727,6 +145882,56 @@
    }
   },
   "preview": "docs/concepts/clean-a-cat/previews/CleanACat_Theme_PicnicPlaidOverhead.png"
+ },
+ {
+  "name": "CleanACat_Theme_Rainbow",
+  "category": "Theme",
+  "module": "themes",
+  "objects": [
+   "CleanACat_Theme_Rainbow",
+   "CleanACat_Theme_Rainbow_Decor",
+   "CleanACat_Theme_Rainbow_Glow"
+  ],
+  "triangles": 2532,
+  "budget": 2600,
+  "parts": 149,
+  "size_studs": {
+   "x": 48.08,
+   "y": 11.56,
+   "z": 10.97
+  },
+  "size_roblox": [
+   48.08,
+   10.97,
+   11.56
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [
+    "pivot",
+    "centered"
+   ],
+   "qa_accepted": {
+    "shared corners": 1,
+    "enclosed parts": 1,
+    "pivot off the floor": 1
+   },
+   "checks": {
+    "budget": "2532/2600 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "1598 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=5.68 (want 0)",
+    "centered": "footprint center x=0.00 y=0.14",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  },
+  "preview": "docs/concepts/clean-a-cat/previews/CleanACat_Theme_Rainbow.png"
  },
  {
   "name": "CleanACat_Theme_Royal",
@@ -148281,6 +148486,98 @@
   }
  },
  {
+  "name": "CleanACat_Outfit_MoonCollar",
+  "category": "Outfit",
+  "module": "outfits",
+  "objects": [
+   "CleanACat_Outfit_MoonCollar"
+  ],
+  "triangles": 408,
+  "budget": 1500,
+  "parts": 25,
+  "size_studs": {
+   "x": 0.68,
+   "y": 0.41,
+   "z": 1.05
+  },
+  "size_roblox": [
+   0.68,
+   1.05,
+   0.41
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [
+    "pivot",
+    "centered"
+   ],
+   "qa_accepted": {
+    "pivot off the floor": 1
+   },
+   "checks": {
+    "budget": "408/1500 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "228 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=-0.71 (want 0)",
+    "centered": "footprint center x=0.00 y=-0.07",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  },
+  "preview": "docs/concepts/clean-a-cat/previews/CleanACat_Outfit_MoonCollar.png"
+ },
+ {
+  "name": "CleanACat_Outfit_NightCap",
+  "category": "Outfit",
+  "module": "outfits",
+  "objects": [
+   "CleanACat_Outfit_NightCap"
+  ],
+  "triangles": 484,
+  "budget": 1500,
+  "parts": 28,
+  "size_studs": {
+   "x": 1.25,
+   "y": 0.82,
+   "z": 0.85
+  },
+  "size_roblox": [
+   1.25,
+   0.85,
+   0.82
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [
+    "pivot",
+    "centered"
+   ],
+   "qa_accepted": {
+    "pivot off the floor": 1
+   },
+   "checks": {
+    "budget": "484/1500 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "304 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=-0.25 (want 0)",
+    "centered": "footprint center x=0.22 y=0.00",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  },
+  "preview": "docs/concepts/clean-a-cat/previews/CleanACat_Outfit_NightCap.png"
+ },
+ {
   "name": "CleanACat_Outfit_PearlCollar",
   "category": "Outfit",
   "module": "outfits",
@@ -148323,6 +148620,51 @@
     "qa_warn": "no qa warning outside the accepted kinds"
    }
   }
+ },
+ {
+  "name": "CleanACat_Outfit_RainbowCloud",
+  "category": "Outfit",
+  "module": "outfits",
+  "objects": [
+   "CleanACat_Outfit_RainbowCloud"
+  ],
+  "triangles": 1220,
+  "budget": 1500,
+  "parts": 60,
+  "size_studs": {
+   "x": 2.42,
+   "y": 0.41,
+   "z": 1.24
+  },
+  "size_roblox": [
+   2.42,
+   1.24,
+   0.41
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [
+    "pivot"
+   ],
+   "qa_accepted": {
+    "pivot off the floor": 1
+   },
+   "checks": {
+    "budget": "1220/1500 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "686 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=-0.12 (want 0)",
+    "centered": "footprint center x=0.00 y=0.03",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  },
+  "preview": "docs/concepts/clean-a-cat/previews/CleanACat_Outfit_RainbowCloud.png"
  },
  {
   "name": "CleanACat_Outfit_ReindeerAntlers",
@@ -148497,6 +148839,92 @@
     "qa_warn": "no qa warning outside the accepted kinds"
    }
   }
+ },
+ {
+  "name": "CleanACat_Outfit_StarShades",
+  "category": "Outfit",
+  "module": "outfits",
+  "objects": [
+   "CleanACat_Outfit_StarShades"
+  ],
+  "triangles": 540,
+  "budget": 1500,
+  "parts": 49,
+  "size_studs": {
+   "x": 1.1,
+   "y": 0.46,
+   "z": 0.56
+  },
+  "size_roblox": [
+   1.1,
+   0.56,
+   0.46
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [
+    "pivot"
+   ],
+   "qa_accepted": {
+    "pivot off the floor": 1
+   },
+   "checks": {
+    "budget": "540/1500 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "366 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=-0.25 (want 0)",
+    "centered": "footprint center x=0.00 y=0.01",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  },
+  "preview": "docs/concepts/clean-a-cat/previews/CleanACat_Outfit_StarShades.png"
+ },
+ {
+  "name": "CleanACat_Outfit_StargazerHat",
+  "category": "Outfit",
+  "module": "outfits",
+  "objects": [
+   "CleanACat_Outfit_StargazerHat"
+  ],
+  "triangles": 1064,
+  "budget": 1500,
+  "parts": 100,
+  "size_studs": {
+   "x": 1.11,
+   "y": 1.11,
+   "z": 1.02
+  },
+  "size_roblox": [
+   1.11,
+   1.02,
+   1.11
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [],
+   "qa_accepted": {},
+   "checks": {
+    "budget": "1064/1500 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "708 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=0.00 (want 0)",
+    "centered": "footprint center x=0.00 y=0.00",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  },
+  "preview": "docs/concepts/clean-a-cat/previews/CleanACat_Outfit_StargazerHat.png"
  },
  {
   "name": "CleanACat_Outfit_Tiara",
@@ -148932,6 +149360,56 @@
     "qa_warn": "no qa warning outside the accepted kinds"
    }
   }
+ },
+ {
+  "name": "CleanACat_Theme_StarryNight",
+  "category": "Theme",
+  "module": "themes",
+  "objects": [
+   "CleanACat_Theme_StarryNight",
+   "CleanACat_Theme_StarryNight_Decor",
+   "CleanACat_Theme_StarryNight_Glow"
+  ],
+  "triangles": 1944,
+  "budget": 2600,
+  "parts": 194,
+  "size_studs": {
+   "x": 48.04,
+   "y": 11.56,
+   "z": 10.97
+  },
+  "size_roblox": [
+   48.04,
+   10.97,
+   11.56
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [
+    "pivot",
+    "centered"
+   ],
+   "qa_accepted": {
+    "shared corners": 1,
+    "enclosed parts": 1,
+    "pivot off the floor": 1
+   },
+   "checks": {
+    "budget": "1944/2600 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "1286 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=5.68 (want 0)",
+    "centered": "footprint center x=0.00 y=0.14",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  },
+  "preview": "docs/concepts/clean-a-cat/previews/CleanACat_Theme_StarryNight.png"
  },
  {
   "name": "CleanACat_Theme_StringLights",
