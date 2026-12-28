@@ -2,8 +2,9 @@
 -- FirstEpic (issue 4732, switch firstEpic): a new player's first customer cat is an Epic. The game's own controllers
 -- with the attributes the server sets. Each scene fails (a script error) on a miss.
 --   FirstEpicSteps  the wash's plan has no perfume for that cat, and has it for the same cat at any other time
---   FirstEpicTake   nothing while the cat is in its crate; then one glow, one chime and soft sparkles until it is
---                   taken, none after; the big arrow says it is an Epic, and says "Take the cat" for any other cat
+--   FirstEpicTake   nothing while the cat is in its crate; then one glow, one chime and soft sparkles over its head until
+--                   it is taken, none after; the big arrow, and the finger up close, say it is an Epic, and "Take the
+--                   cat" for any other
 local h = ...
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -76,12 +77,25 @@ end
 
 local cat, model, feet = nil, nil, nil
 local bursts, chimes, glows = 0, 0, 0
+local low = nil -- a sparkle that started inside him, studs over the take point
 local ready = false
 
 local function start()
 	h.UIShim.setProjecting(true)
 	h.hud(true)
-	for _, name in { "washShowHow", "stepHint", "firstPointer", "arrowClear", FirstTakeRules.FLAG } do
+	for _, name in
+		{
+			"washShowHow",
+			"stepHint",
+			"firstPointer",
+			"hintOnCat",
+			"showHand",
+			"pawSmall",
+			"hintClear",
+			"arrowClear",
+			FirstTakeRules.FLAG,
+		}
+	do
 		h.flag(name, true)
 	end
 	h.flag("doorLead", false)
@@ -104,7 +118,7 @@ local function start()
 	model.PrimaryPart = fur
 	model.Parent = workspace
 	bursts, chimes, glows = 0, 0, 0
-	cat = nil
+	cat, low = nil, nil
 	local carry = {
 		takePoint = function()
 			return if player:GetAttribute("CarryCat") == "door" then cat else nil
@@ -119,8 +133,12 @@ local function start()
 	epic.Init({ CarryController = carry })
 	if not ready then
 		ready = true
-		rawset(h.UIShim.require(CLIENT .. "Effects"), "burst", function()
+		rawset(h.UIShim.require(CLIENT .. "Effects"), "burst", function(_, at)
 			bursts += 1
+			-- his body goes 1.9 studs over the take point: lower, the sparkle is inside him (issue 4834)
+			if cat and at.Y - cat.Y < 2 then
+				low = at.Y - cat.Y
+			end
 		end)
 		rawset(h.UIShim.require(CLIENT .. "Audio"), "play", function(cue)
 			chimes += if cue == "visitorChime" then 1 else 0
@@ -147,6 +165,19 @@ local function words()
 	local layer = player.PlayerGui:FindFirstChild("CleanACat_FirstTake")
 	local pill = layer and layer:FindFirstChild("Words")
 	return if pill and pill.Visible then pill.Say.Text else nil
+end
+
+local function fingerWords()
+	local layer = player.PlayerGui:FindFirstChild("ShowHow")
+	if layer == nil or not layer.Finger.Visible then
+		return nil
+	end
+	for _, piece in layer:GetDescendants() do
+		if piece.Name == "Say" and piece.Parent.Visible then
+			return piece.Text
+		end
+	end
+	return nil
 end
 
 local function finish()
@@ -222,6 +253,23 @@ return {
 				if glows ~= 1 or chimes ~= 1 or bursts - was ~= 2 then
 					fail(`{glows} glows, {chimes} chimes, {bursts - was} sparkles in 6 seconds`)
 				end
+				if low then
+					fail(`a sparkle starts {low} studs over his feet: inside him`)
+				end
+				local root = feet.model.HumanoidRootPart
+				local tub = root.CFrame
+				h.UI.setTask("takeCat", function()
+					return cat
+				end)
+				root.CFrame = CFrame.new(cat.X, 3, cat.Z + 4)
+				h.UIShim.advance(1.5)
+				local close = fingerWords()
+				if words() ~= nil or close ~= Rules.SAY then
+					fail(`up close the finger says {close}, the big arrow {words()}`)
+				end
+				root.CFrame = tub
+				h.UI.setTask(nil, nil)
+				h.UIShim.advance(0.5)
 				player:SetAttribute("CarryCat", "arms")
 				h.UIShim.advance(0.5)
 				was = bursts

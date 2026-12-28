@@ -1,0 +1,1 @@
+- The expedition arrow comes after a wash (issue 4837, switch `tripAfterWash`): `washing` in `src/client/Controllers/TripTeachController.luau`; when a tub's stage is a wash, `HireSpotRules.washing` in `src/shared/HireSpotRules.luau`. Gate scene `TripStandWashed` in `tools/cloudcheck/uigate-scenes/TripStand.luau`, which washes a cat with `h.washCat` (`HireSpot.luau` there).

@@ -17,6 +17,7 @@ local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local Comfort = require(script.Parent:WaitForChild("Comfort"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
+local SmallFit = require(script.Parent:WaitForChild("SmallFit"))
 
 local CatPassInfo = {}
 
@@ -77,20 +78,51 @@ local function arrow(parent: Instance, order: number, side: number)
 	end
 end
 
+-- A step's width without its words, and its words' width for each px of text size.
+local function measure(step: CatPassInfoViewRules.Step, look: Look): (number, number)
+	return look.height - 2 + (if step.paid then 14 else 0), #step.words * 0.62 + 0.6
+end
+
+-- How much larger than `look.text` the steps' words draw, and whether that is less than the player's text size asks.
+-- (issue 4860) Beside the sell panel the strip is a quarter narrower: with Roblox's largest text the row ran out of
+-- it, on a small phone past the screen's edge. The words grow only as far as the strip holds the whole row.
+local function growth(steps: { CatPassInfoViewRules.Step }, look: Look): (number, boolean)
+	-- (bigTextMenus, issue 4386) with Roblox's largest text "Reward" ran under the next step
+	local asked = if LiveFlags.isOn("bigTextMenus") then Comfort.textScale(look.text) else 1
+	if look.width == nil or asked <= 1 then
+		return asked, false
+	end
+	local set, words, pieces = 0, 0, 0
+	for _, step in steps do
+		local own, each = measure(step, look)
+		set += own + 1 -- its words' width is rounded up
+		words += each
+		pieces += 1
+		if step.arrow then
+			set += math.floor(look.height * 0.5)
+			pieces += 1
+		end
+	end
+	local room = look.width - 2 * SIDE_PAD - set - look.gap * (pieces - 1)
+	local most = math.max(1, room / (words * look.text))
+	return math.min(asked, most), asked > most
+end
+
 local function drawStep(
 	step: CatPassInfoViewRules.Step,
 	parent: Instance,
 	order: number,
-	look: Look
+	look: Look,
+	grow: number,
+	held: boolean
 )
 	local chip = frame(`Step{order}`, parent)
 	chip.LayoutOrder = order
 	chip:SetAttribute("Hint", step.says)
 	local pic = look.height - 6
-	-- (bigTextMenus, issue 4386) with Roblox's largest text "Reward" ran under the next step
-	local grow = if LiveFlags.isOn("bigTextMenus") then Comfort.textScale(look.text) else 1
-	local wordsW = math.ceil(look.text * (#step.words * 0.62 + 0.6) * grow)
-	chip.Size = UDim2.fromOffset(pic + 4 + wordsW + (if step.paid then 14 else 0), look.height)
+	local own, each = measure(step, look)
+	local wordsW = math.ceil(look.text * each * grow)
+	chip.Size = UDim2.fromOffset(own + wordsW, look.height)
 	if step.paid then
 		chip.BackgroundTransparency = 0
 		chip.BackgroundColor3 = PAID_FILL
@@ -117,6 +149,9 @@ local function drawStep(
 	words.TextSize = look.text
 	words.TextXAlignment = Enum.TextXAlignment.Left
 	words.Text = step.words
+	if held then
+		SmallFit.hold(words, look.text * grow)
+	end
 	words.Parent = chip
 end
 
@@ -172,7 +207,14 @@ function CatPassInfo.apply(parts: Parts, look: Look)
 	local steps = CatPassInfoViewRules.steps(look.paidOn)
 	-- (passSteady, issue 3762) the row is built again only when what it shows changes: built on every draw, its
 	-- pictures came in again on every frame of the window's open
-	local keyParts = { tostring(look.height), tostring(look.text), tostring(look.gap) }
+	local grow, held = growth(steps, look)
+	local keyParts = {
+		tostring(look.height),
+		tostring(look.text),
+		tostring(look.gap),
+		string.format("%.3f", grow), -- the player's text size, or the strip's width, changed with the window open
+		tostring(held),
+	}
 	for _, step in steps do
 		table.insert(keyParts, `{step.icon}:{step.words}:{step.paid}`)
 	end
@@ -190,7 +232,7 @@ function CatPassInfo.apply(parts: Parts, look: Look)
 		local order = 0
 		for _, step in steps do
 			order += 1
-			drawStep(step, parts.row, order, look)
+			drawStep(step, parts.row, order, look, grow, held)
 			if step.arrow then
 				order += 1
 				arrow(parts.row, order, look.height)

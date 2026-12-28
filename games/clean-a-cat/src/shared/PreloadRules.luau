@@ -56,6 +56,24 @@ PreloadRules.SHOP_ICONS = {
 	"Lock",
 	"Check",
 }
+-- (issue 4753) the vibrant pictures of the one page Shop (issue 4752), by Icons name. No window draws them yet, so
+-- `order` leaves them out of the join preload unless it is told `cards`: that page passes its own switch.
+PreloadRules.SHOP_CARDS = {
+	"ShopCardCoins2x",
+	"ShopCardCoins3x",
+	"ShopCardCoins4x",
+	"ShopCardPetSlot2",
+	"ShopCardExtraWorker",
+	"ShopCardGoldenSponge",
+	"ShopCardEveryPass",
+	"ShopCardCatPass1",
+	"ShopCardThankYou",
+	"ShopCardStarterPet",
+	"ShopCardPackStylish",
+	"ShopCardPackRoyal",
+	"ShopCardPackAdventure",
+	"ShopCardPackDreamy",
+}
 -- (switch hudDeclutter, issue 2713; Derek 2026-12-10: "the ui button icon ... takes too long to load sometimes") the
 -- HUD's own pictures: the round icon row, the quick menu and the coins. With `hud` they load right after the opening's
 -- portraits and stay warm with the opening's icons, so no HUD button pops in late.
@@ -196,13 +214,15 @@ end
 -- The images in the order they load: the opening's portraits, every icon by name, then each cat's clean portrait.
 -- Empty ids (no upload yet) and repeats are left out. With `prefer` (cat names, the likeliest to be seen first) only
 -- those cats' portraits follow the icons, in that order, CATS of them at most. With `shop` the SHOP_ICONS come right
--- after the opening's portraits, before the other icons; with `hud` the HUD_ICONS come before those.
+-- after the opening's portraits, before the other icons; with `hud` the HUD_ICONS come before those. The SHOP_CARDS are
+-- left out unless `cards`.
 function PreloadRules.order(
 	icons: { [string]: string },
 	portraits: { [string]: string },
 	prefer: { string }?,
 	shop: boolean?,
-	hud: boolean?
+	hud: boolean?,
+	cards: boolean?
 ): { string }
 	local list: { string } = {}
 	local seen: { [string]: boolean } = {}
@@ -227,7 +247,9 @@ function PreloadRules.order(
 	end
 	local iconNames: { string } = {}
 	for name in icons do
-		table.insert(iconNames, name)
+		if cards or not table.find(PreloadRules.SHOP_CARDS, name) then
+			table.insert(iconNames, name)
+		end
 	end
 	table.sort(iconNames)
 	for _, name in iconNames do
