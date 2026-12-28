@@ -24,15 +24,16 @@ local FRONT_RIGHT: Slot = { x = 0.75, y = 0.71, side = 0.6, turn = 4 }
 local FRONT: Slot = { x = 0.37, y = 0.68, side = 0.78, turn = 0 }
 local FRONT_ALONE: Slot = { x = 0.5, y = 0.68, side = 0.78, turn = 0 } -- the pack with no pet of its own
 
+-- the pile shows pictures only, so it asks no pass for its price
+local function noPrice(_key: string): unknown
+	return nil
+end
+
 -- The pile for the pack as it is now (StarterRules.contents, and Midas with starterPet): every thing in it, once.
 function StarterStackRules.pile(isOn: IsOn): { Piece }
 	local coins: string? = nil
 	local rest: { string } = {}
-	for _, item in
-		StarterViewRules.items(function(): unknown
-			return nil
-		end, isOn)
-	do
+	for _, item in StarterViewRules.items(noPrice, isOn) do
 		if item.key == "DoubleCoins" or item.key == "TripleCoins" then
 			coins = item.icon
 		elseif item.key == "SecondPetSlot" then

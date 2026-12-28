@@ -61,7 +61,8 @@ type Parts = {
 	info: TextButton,
 	dot: TextLabel,
 }
-local parts: Parts? = nil
+local parts: Parts? = nil -- built the first time it shows: nothing is made with the switch off
+local make: (() -> Parts)? = nil
 local drawn = "" -- the pictures in the pile now
 
 -- One thing: its picture over dark copies of itself a step off all round.
@@ -143,27 +144,6 @@ function StarterStack.stacked(): boolean
 	return short or OfferBesideRules.on(LiveFlags.isOn, short, UserInputService.TouchEnabled)
 end
 
-function StarterStack.show(view: View?)
-	local p = parts
-	if p == nil then
-		return
-	end
-	if view == nil then
-		p.card.Visible = false
-		OfferStack.guest(false, WHO)
-		return
-	end
-	local scale, short = Kit.screenScale()
-	local stacked = StarterStack.stacked()
-	drawPile(p, view.pieces)
-	p.price.Text = StarterStackRules.price(view.price)
-	StarterStack.setTime(view.time)
-	Rainbow.paint(p.price, true)
-	p.card.Visible = true
-	OfferStack.guest(stacked, WHO)
-	OfferStack.stand(p.root, p.card, p.scale, lay(p, if short then SMALL else FULL, scale), stacked)
-end
-
 function StarterStack.setTime(text: string?)
 	local p = parts
 	if p then
@@ -208,7 +188,7 @@ local function press(tap: TextButton, scale: UIScale)
 	end)
 end
 
-function StarterStack.build(root: GuiObject, buy: (input: InputObject?) -> (), info: () -> ())
+local function build(root: GuiObject, buy: (input: InputObject?) -> (), info: () -> ()): Parts
 	local card = Instance.new("Frame")
 	card.Name = NAME
 	card.AnchorPoint = Vector2.new(1, 0)
@@ -303,7 +283,7 @@ function StarterStack.build(root: GuiObject, buy: (input: InputObject?) -> (), i
 		info()
 	end)
 	card.Parent = root
-	parts = {
+	return {
 		root = root,
 		card = card,
 		scale = scale,
@@ -315,6 +295,40 @@ function StarterStack.build(root: GuiObject, buy: (input: InputObject?) -> (), i
 		info = more,
 		dot = dot,
 	}
+end
+
+function StarterStack.show(view: View?)
+	if view == nil then
+		if parts then
+			parts.card.Visible = false
+			OfferStack.guest(false, WHO)
+		end
+		return
+	end
+	local p = parts
+	if p == nil then
+		if make == nil then
+			return
+		end
+		p = make()
+		parts = p
+	end
+	assert(p)
+	local scale, short = Kit.screenScale()
+	local stacked = StarterStack.stacked()
+	drawPile(p, view.pieces)
+	p.price.Text = StarterStackRules.price(view.price)
+	StarterStack.setTime(view.time)
+	Rainbow.paint(p.price, true)
+	p.card.Visible = true
+	OfferStack.guest(stacked, WHO)
+	OfferStack.stand(p.root, p.card, p.scale, lay(p, if short then SMALL else FULL, scale), stacked)
+end
+
+function StarterStack.build(root: GuiObject, buy: (input: InputObject?) -> (), info: () -> ())
+	make = function()
+		return build(root, buy, info)
+	end
 end
 
 return StarterStack
