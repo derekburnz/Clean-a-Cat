@@ -3,7 +3,10 @@
 -- (705 x 338), and the Christmas Pass on a PC. Each scene fails (a script error, which the gate counts) when:
 --   SmallFitGifts      a gift's amount or picture touches the pill under it
 --   SmallFitIndex      it leaves a tenth of the height free, or a button runs under the X (small phone)
---   SmallFitQuests     it leaves a tenth of the height free, or a tab or the reset line runs under the X (small phone)
+--   SmallFitQuests     it leaves a tenth of the height free, or a tab or the reset line runs under the X (small phone);
+--                      the old window, with questCards held off
+--   SmallFitQuestCards the same for the window with questCards: a tab, a column (Daily, Weekly) or its time is missing
+--                      or runs under the X; at large text, where one list shows, the Weekly tab and the reset line
 --   SmallFitShop       "Save N Robux" touches its price button, or an "i" touches the name beside it (phone)
 --   SmallFitShopPass   a reward's name is in letters under 9 px, or its box is narrower than its longest word
 --   SmallFitPass       a phone tile's long name has no room for two lines, or the crown covers "Next big reward"
@@ -13,6 +16,7 @@ local h = ...
 
 local Kit = h.UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.Kit")
 local SmallFit = h.UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.SmallFit")
+local Comfort = h.UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.Comfort")
 local ChristmasRules = h.UIShim.require("ReplicatedStorage.Shared.ChristmasRules")
 local Products = h.UIShim.require("ReplicatedStorage.Shared.Products")
 local realGame = game.GameId
@@ -166,7 +170,16 @@ local function index()
 	end
 end
 
-local function quests()
+-- Dev has questCards on, so a scene of the old window holds it off; `nil` puts it back.
+local function questCards(on: boolean?)
+	local storage = game:GetService("ReplicatedStorage")
+	local pinned = storage:GetAttribute("UIGatePin_questCards") == true
+	storage:SetAttribute("LiveFlag_questCards", if on == nil then pinned else on)
+end
+
+-- The window with the switch questCards `cards`.
+local function quests(cards: boolean)
+	questCards(cards)
 	flags(
 		"quests",
 		"crateWindow",
@@ -220,8 +233,20 @@ local function quests()
 		if card.AbsoluteSize.Y < free * 0.9 then
 			error(`SmallFit: Quests is {card.AbsoluteSize.Y} px of {free}`)
 		end
-		for _, name in { "TabToday", "TabWeek", "TabAwards", "Resets" } do
+		for _, name in { "TabToday", "TabAwards" } do
 			apart(`{name} and the X`, all(quest, name)[1], close)
+		end
+		if cards and Comfort.textAdded() == 0 then
+			-- Daily and Weekly stand side by side, each with the time to its reset
+			for _, name in { "Daily", "Weekly" } do
+				local column = all(quest, name)[1]
+				apart(`the {name} column and the X`, column, close)
+				apart(`{name}'s time and the X`, all(column, "Time")[1], close)
+			end
+		else
+			for _, name in { "TabWeek", "Resets" } do
+				apart(`{name} and the X`, all(quest, name)[1], close)
+			end
 		end
 	end
 end
@@ -348,12 +373,24 @@ return {
 	scenes = {
 		{ "SmallFitGifts", gifts },
 		{ "SmallFitIndex", index },
-		{ "SmallFitQuests", quests },
+		{
+			"SmallFitQuests",
+			function()
+				quests(false)
+			end,
+		},
+		{
+			"SmallFitQuestCards",
+			function()
+				quests(true)
+			end,
+		},
 		{ "SmallFitShop", shop },
 		{ "SmallFitShopPass", shopPass },
 		{ "SmallFitPass", pass },
 	},
 	close = function()
+		questCards(nil)
 		workspace:SetAttribute("ChristmasOn", nil)
 		game.GameId = realGame
 		workspace:SetAttribute(ChristmasRules.SHIFT_ATTRIBUTE, nil)
