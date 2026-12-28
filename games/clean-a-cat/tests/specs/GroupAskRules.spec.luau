@@ -23,6 +23,25 @@ return function()
 	end
 
 	describe("GroupAskRules", function()
+		it(
+			"gives the join its own 10 minutes with groupGift, and leaves Lucky Hour at 15",
+			function()
+				local CheckinRules = require(Shared.CheckinRules)
+				expect(LiveFlags.OFF_BY_DEFAULT[GroupAskRules.GIFT_FLAG]).to.equal(true)
+				expect(GroupAskRules.gifts(without())).to.equal(true)
+				expect(GroupAskRules.gifts(without("groupGift"))).to.equal(false)
+				expect(GroupAskRules.gifts(without("groupAsk"))).to.equal(false)
+				expect(GroupAskRules.boostSeconds(without())).to.equal(600)
+				expect(GroupAskRules.boostSeconds(without("groupGift"))).to.equal(900)
+				expect(CheckinRules.LUCKY_SECONDS).to.equal(900)
+			end
+		)
+
+		it("never asks a member the server found", function()
+			expect(GroupAskRules.due(state({ played = 9999, member = true }))).to.equal(false)
+			expect(GroupAskRules.due(state({ played = 9999, member = false }))).to.equal(true)
+		end)
+
 		it("ships behind a switch that starts off, with its remote listed", function()
 			expect(LiveFlags.OFF_BY_DEFAULT[GroupAskRules.FLAG]).to.equal(true)
 			expect(table.find(Remotes.ClientToServer, GroupAskRules.REMOTE)).to.be.ok()
@@ -62,14 +81,21 @@ return function()
 
 		it("names every switch its words read", function()
 			for _, flag in
-				{ "groupCrates", "giftCrate", "checkinCard", "checkinPlus", "checkinBest" }
+				{
+					"groupCrates",
+					"giftCrate",
+					"checkinCard",
+					"checkinPlus",
+					"checkinBest",
+					"groupGift",
+				}
 			do
 				expect(table.find(GroupAskRules.WORD_FLAGS, flag)).to.be.ok()
 			end
 		end)
 
-		it("takes three reports and nothing else", function()
-			for _, good in { "shown", "join", "no" } do
+		it("takes four reports and nothing else", function()
+			for _, good in { "shown", "open", "join", "no" } do
 				expect(GroupAskRules.cleanReport(good)).to.equal(good)
 			end
 			for _, bad in { "joined", true, 1, {} } :: { any } do
@@ -101,6 +127,9 @@ return function()
 		it("says everything a join paid in one line", function()
 			expect(GroupAskRules.paidText("a gift crate", 150, true)).to.equal(
 				"Thanks for joining! You got a gift crate, 150 coins and 2x wash coins for 15 minutes"
+			)
+			expect(GroupAskRules.paidText("3 gift crates", 150, true, 600)).to.equal(
+				"Thanks for joining! You got 3 gift crates, 150 coins and 2x wash coins for 10 minutes"
 			)
 			expect(GroupAskRules.paidText("a gift crate", 0, false)).to.equal(
 				"Thanks for joining! You got a gift crate"
