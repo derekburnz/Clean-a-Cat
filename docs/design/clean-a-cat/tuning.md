@@ -210,8 +210,14 @@ Design-Agent's calls on Gameplay-Engineer's draft (shared folder Gameplay-Engine
 | `special.first` | 4:00 of the first session, scripted | Inside the first five minutes | 2026-11-25 |
 | `special.firstCrate` | 100% (the first one only) | Derek: "script the first one to drop a crate" | 2026-11-25 |
 | `special.every` | a random 8 to 15 min of play after the first | Now and then | 2026-11-25 |
+| `special.back` with `moreSpecials` (issue 4703) | the first visitor of each later visit: a random 2 to 4 min of play after the join | Derek: "the special cats rarely come and to make it more common". The wait of 8 to 15 min started over at every join, so a 10 minute visit met nobody 7 times in 10 | 2026-12-28 |
+| `special.often` with `moreSpecials` | then a random 5 to 8 min after the last one left or was washed (6.5 on average, was 11.5) | Nearly twice as often in a long visit, still an event | 2026-12-28 |
 | `special.atOnce` | 1 per spa | | 2026-11-25 |
 | `special.crateChance` | 5% | "A crate from a visitor is rare" | 2026-11-25 |
+
+Visitors met in one visit to a save past its first one, before and with `moreSpecials` (each stays about a minute; `SpecialRules.spec` plays 4,000 visits): 5 min 0 and 1.0; 10 min 0.3 (none 71%) and 1.3 (none 0%); 20 min 1.1 and 2.9; 30 min 2.0 and 4.0; 60 min 4.4 and 8.1. A new save keeps its scripted visitor at 4:00 and meets 2 in 15 min, was 1.3.
+
+What it does to the rest: a special pays about four average customers (section 24), so an 11.5 minute stretch pays about 5% more, about what `payBalance` had taken off it. Pay, crate chance and every rarity chance stay, Legendary's too (issue 3400), so no shown chance changes. The Special page's half (6 of 12) takes about 8 visitors and all of it about 37: about 1 and 4.7 hours of long visits, was 1.6 and 7.8. The Catnip Bubble Bomb still is the only way to call a Rare or better customer; it never brings a special.
 
 ## 10. Crates and pets
 

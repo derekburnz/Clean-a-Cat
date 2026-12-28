@@ -21,6 +21,15 @@ SpecialRules.EVERY_MAX = 15 * 60
 -- build.VipRoom.effect (switch tubBuilds, issue 515): with the VIP Room built, every 5 to 10 minutes instead
 SpecialRules.VIP_EVERY_MIN = 5 * 60
 SpecialRules.VIP_EVERY_MAX = 10 * 60
+-- (switch moreSpecials, issue 4703; Derek 2026-12-25: "the special cats rarely come and to make it more common") The
+-- wait above starts over at every join, so a player back for 10 minutes met no visitor at all 7 times in 10. With it
+-- on the first visitor of a visit to a save past its scripted one is due after a random 2 to 4 minutes of play, and
+-- each later one 5 to 8 minutes after the last (special.back and special.often in tuning.md).
+SpecialRules.MORE_FLAG = "moreSpecials"
+SpecialRules.BACK_MIN = 2 * 60
+SpecialRules.BACK_MAX = 4 * 60
+SpecialRules.OFTEN_MIN = 5 * 60
+SpecialRules.OFTEN_MAX = 8 * 60
 SpecialRules.CRATE_CHANCE = 0.05 -- special.crateChance
 SpecialRules.CRATE_KIND = "normal" -- the crate a visitor leaves (save.crates key)
 -- The Player attribute with the count of normal crates held, for the crates' HUD and open (issue 511).
@@ -32,22 +41,36 @@ SpecialRules.FIGURE_ATTRIBUTE = "Special" -- true on a visitor's figure in the l
 SpecialRules.LOOKS = table.freeze({ "Vivi", "Rex", "Pearl" }) :: { string }
 SpecialRules.CARRIER = "CleanACat_Prop_CarrierRoyal"
 
+-- The least and most seconds of play until the next visitor of a save past its scripted first one. `vip` whether the
+-- VIP Room is built, `more` the switch moreSpecials, `met` whether a visitor came already since this join.
+function SpecialRules.waits(vip: boolean?, more: boolean?, met: boolean?): (number, number)
+	if more and not met then
+		return SpecialRules.BACK_MIN, SpecialRules.BACK_MAX
+	elseif more then
+		return SpecialRules.OFTEN_MIN, SpecialRules.OFTEN_MAX
+	elseif vip then
+		return SpecialRules.VIP_EVERY_MIN, SpecialRules.VIP_EVERY_MAX
+	end
+	return SpecialRules.EVERY_MIN, SpecialRules.EVERY_MAX
+end
+
 -- When the next visitor is due, in seconds of play. `played` is the save's play now, `joinedAt` its play at this
--- session's join, `firstDone` whether the first visitor's crate was given, `vip` whether the VIP Room is built.
--- `random()` is in [0, 1). `often` (a live event's visitors effect) divides the wait.
+-- session's join, `firstDone` whether the first visitor's crate was given. `random()` is in [0, 1). `often` (a live
+-- event's visitors effect) divides the wait. `vip`, `more` and `met` are waits'.
 function SpecialRules.dueAt(
 	played: number,
 	joinedAt: number,
 	firstDone: boolean,
 	random: () -> number,
 	vip: boolean?,
-	often: number?
+	often: number?,
+	more: boolean?,
+	met: boolean?
 ): number
 	if not firstDone then
 		return math.max(SpecialRules.FIRST_AT, joinedAt + SpecialRules.FIRST_AFTER_JOIN)
 	end
-	local least = if vip then SpecialRules.VIP_EVERY_MIN else SpecialRules.EVERY_MIN
-	local most = if vip then SpecialRules.VIP_EVERY_MAX else SpecialRules.EVERY_MAX
+	local least, most = SpecialRules.waits(vip, more, met)
 	-- (switch liveEvents, issue 1399) a live event's visitors effect: this many times as often, 1 to 3
 	local times = if type(often) == "number" and often == often then math.clamp(often, 1, 3) else 1
 	return played + (least + random() * (most - least)) / times

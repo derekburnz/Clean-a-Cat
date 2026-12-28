@@ -44,6 +44,8 @@ The calls are in [preferences/wash-loop.md](../preferences/wash-loop.md). This p
 | The blow dry shows a gentle ripple | 2026-12-23 | 4176 | "very gentle ripple in fur" |
 | Pets walk without a jingle | 2026-12-24 | 4303 | "turn that off" |
 | An arrow points at a cat only while the quest needs one | 2026-12-24; 2026-12-25 | 4277, 4584 | "wait until on counter" / "it's pointing at a cat when my next main quest is open a playtime gift, so it makes no sense" |
+| Special cats come often enough to be met in a short visit | 2026-12-25 | 4703 | "create an issue that the special cats rarely come and to make it more common" |
+| Using a Catnip Bubble Bomb shows no pop-up | 2026-12-25 | 4691 | "create an issue to remove this popup from game" / "create an issue to remove this pop up" |
 | A finished Main Quest pays by itself | 2026-12-25 | 4575 | "All the main quests were supposed to be auto-claimed when finished, especially on mobile, instead of having to manually click." |
 | A finished Main Quest pays at once | 2026-12-27 | 4722 | "the not making main quests autoclaim fast enough" |
 | No floor line to the expeditions, ever | 2026-12-27 | 4719 | "this arrow line should never be in the game not even when its first unlocked instead only once on unlock have the yellow arrow pointing to the stand at the end (not the line)" |

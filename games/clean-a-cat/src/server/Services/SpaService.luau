@@ -235,10 +235,13 @@ local function rollCustomer(player: Player): string
 		and SupplyService.use(player, SupplyRules.BOMB)
 	then
 		atLeast = SupplyRules.BOMB_FROM
-		NetService.notice(
-			player,
-			`{SupplyRules.INFO[SupplyRules.BOMB].name}! A rare cat is on the way`
-		)
+		-- (switch bombQuiet, issue 4691) no pop-up: Derek asked twice for it to go
+		if not LiveFlags.isOn("bombQuiet") then
+			NetService.notice(
+				player,
+				`{SupplyRules.INFO[SupplyRules.BOMB].name}! A rare cat is on the way`
+			)
+		end
 	end
 	return CatRules.roll(function()
 		return random:NextNumber()
@@ -2232,7 +2235,8 @@ local function goalWantsVisitor(save: SaveSchema.Save): boolean
 end
 
 -- Once a second (switch specialVisitors): a visitor is due after a while of play, one per spa at a time. The first of
--- a save comes at about 4:00; the rest 8 to 15 minutes of play after the last one left or was washed.
+-- a save comes at about 4:00; the rest 8 to 15 minutes of play after the last one left or was washed (with moreSpecials
+-- 2 to 4 minutes after a join, then 5 to 8).
 local function tickVisitors()
 	for player in queues do
 		local save = DataService.get(player)
@@ -2255,7 +2259,9 @@ local function tickVisitors()
 				not scripted,
 				nextNumber,
 				BuildRules.hasVip(save.stations, LiveFlags.isOn),
-				EventService.value("visitors") -- (liveEvents) a live event's visitors effect
+				EventService.value("visitors"), -- (liveEvents) a live event's visitors effect
+				LiveFlags.isOn(SpecialRules.MORE_FLAG), -- (issue 4703) sooner after a join, and more often
+				visitedThisSession[player]
 			)
 			visitorDue[player] = due
 		end

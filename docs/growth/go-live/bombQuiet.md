@@ -1,0 +1,1 @@
+- `bombQuiet` (issue 4691): needs `spaSupplies` (on in live). Goes on with the live push that carries it, once a bomb used on dev or in Studio showed no pop-up and still brought its cat. No save field. Rollback is switching it off, no restart.

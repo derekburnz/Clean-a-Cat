@@ -1,0 +1,1 @@
+- `moreSpecials` (issue 4703): needs `specialVisitors` (on in live). Goes on with the live push that carries it, once a session on dev or in Studio met visitors at the new pace. No save field, no price, no shown chance. Rollback is switching it off, no restart: the next wait is the old one.

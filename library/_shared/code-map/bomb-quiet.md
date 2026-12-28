@@ -1,0 +1,1 @@
+- No pop-up when a Catnip Bubble Bomb is used up (switch `bombQuiet`, issue 4691): `rollCustomer` in `games/clean-a-cat/src/server/Services/SpaService.luau`, where the bomb is spent. Play check `visitors` (`tools/cloudcheck/playcheck.luau`).
