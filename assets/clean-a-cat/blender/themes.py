@@ -13,6 +13,12 @@ swapping a theme is one model out and one model in, with no other change to the 
   CleanACat_Theme_Disco         Stylish Pack (#2361): night cloth, silver trim, pink lights, a mirror ball in the middle
   CleanACat_Theme_Royal         Royal Pack (#2361): berry cloth, gold trim, gold lights, a big gold crown in the middle
 
+  CleanACat_Theme_Moonbeam      Cat Pass season 2 (#4803), free track: butter cloth, cream trim, sky lanterns, a moon
+  CleanACat_Theme_Rainbow       season 2, paid track: sky cloth, white trim, flags and lanterns in five colours, a
+                                rainbow between two clouds in the middle
+  CleanACat_Theme_StarryNight   season 2, paid track: violet cloth, gold trim, gold lights, a gold crescent moon in
+                                the middle with three stars hung under it
+
 Each holds, in its three colours:
   - a rail under the ceiling down the room's middle (the one part that collides, as the Chandelier's plate does)
   - two bunting lines across the room over the middle, corner to corner, with a triangular flag at each knot
@@ -29,7 +35,7 @@ No words anywhere: a theme is told by its colours and its shapes, so a young pla
 
 import math
 
-from mathutils import Matrix
+from mathutils import Matrix, Vector
 
 import plot
 from common import Builder
@@ -63,7 +69,14 @@ THEMES = {
     # the looks packs (#2361): the middle lantern gives way to the pack's centrepiece (CENTRE)
     "Disco": ("night_sky", "fur_silver", "neon_pink", False),
     "Royal": ("royal_berry", "gold_mid", "gold_light", False),
+    # Cat Pass season 2, "Starry Nights" (#4803): each has its own emblem (EMBLEMS), the paid two a centrepiece too
+    "Moonbeam": ("pastel_butter", "offwhite", "spa_sky", False),
+    "Rainbow": ("spa_sky", "offwhite", "neon_pink", True),
+    "StarryNight": ("aurora_violet", "gold_mid", "gold_light", True),
 }
+SEASONS = {"Moonbeam": 2, "Rainbow": 2, "StarryNight": 2}    # the Cat Pass season a look is won in (#4803)
+# a look whose flags and lanterns run through more colours than its own three
+BANDS = {"Rainbow": ("neon_pink", "fur_apricot", "pastel_butter", "spa_mint", "pastel_lilac")}
 PACKS = {"Disco": "StylishPack", "Royal": "RoyalPack"}
 CENTRE_Z = CEIL - 2.6                        # a centrepiece's middle: over a standing player, under the bunting
 
@@ -99,11 +112,54 @@ def _lantern(b, g, at, cloth, trim, light):
 STAR_UP = Matrix.Rotation(math.pi / 2, 3, "Z") @ Matrix.Rotation(math.pi / 2, 3, "X")   # a star on a wall facing +-X
 
 
+def _moon(b, c, r, wide, depth, sw, turn=40.0, segments=9, rot=None):
+    """A crescent moon in the XZ plane round c, horns open toward `turn` degrees, thin at both. Each piece a hair
+    deeper than the one before, so no two share a face. `rot` turns the whole moon about c."""
+    R0 = rot or Matrix.Identity(3)
+    a0, step = math.radians(turn + 48), math.radians(264 / segments)
+    for k in range(segments):
+        t = a0 + step * (k + 0.5)
+        w = wide * (0.22 + 0.78 * math.sin(math.pi * (k + 0.5) / segments))
+        mid = r - w / 2
+        at = R0 @ Vector((mid * math.cos(t), 0.0, mid * math.sin(t)))
+        b.box((c[0] + at.x, c[1] + at.y, c[2] + at.z), (w, depth + 0.012 * (k % 3), step * r * 1.12), sw,
+              rot=R0 @ Matrix.Rotation(-t, 3, "Y"), bevel=False)
+
+
+TO_WALL = Matrix.Rotation(math.pi / 2, 3, "Z")        # the XZ plane turned to face along X, as a wall banner does
+
+
+def _moon_emblem(b, x, y, z, trim):
+    """Moonbeam's: a crescent moon."""
+    _moon(b, (x, y, z), 0.86, 0.52, 0.18, trim, rot=TO_WALL)
+
+
+def _cloud_emblem(b, x, y, z, trim):
+    """Rainbow's: a round white cloud, three puffs on a flat foot, each its own depth."""
+    flat = (math.radians(90), "Y")
+    for i, (dy, dz, r) in enumerate(((0.0, 0.16, 0.56), (-0.52, -0.06, 0.38), (0.54, -0.04, 0.4))):
+        b.cyl((x, y + dy, z + dz), r, 0.18 + 0.02 * i, trim, segments=12, bevel=False, rot=flat)
+    b.box((x, y, z - 0.29), (0.26, 1.1, 0.3), trim, bevel=False)
+
+
+def _night_emblem(b, x, y, z, trim):
+    """Starry night's: three stars, a big one and two small, each its own depth. Not a star in a crescent's arms:
+    that is a flag's and a faith's sign."""
+    for i, (dy, dz, r) in enumerate(((0.12, 0.2, 0.66), (-0.7, -0.42, 0.34), (0.62, -0.66, 0.28))):
+        b.star((x, y + dy, z + dz), r, r * 0.46, 0.18 + 0.02 * i, trim, rot=STAR_UP)
+
+
+EMBLEMS = {"Moonbeam": _moon_emblem, "Rainbow": _cloud_emblem, "StarryNight": _night_emblem}
+
+
 def _emblem(b, x, paw_z, trim, name, y=0.0):
     """The banner's emblem: a paw, or (#2361) for a pack theme a big star, since a paw seen from the side read as a
     footprint in the shop picture."""
     if name in PACKS:
         b.star((x, y, paw_z + 0.22), 0.78, 0.36, 0.18, trim, rot=STAR_UP)
+        return
+    if name in EMBLEMS:
+        EMBLEMS[name](b, x, y, paw_z + 0.2, trim)
         return
     flat = (math.radians(90), "Y")
     b.cyl((x, y, paw_z), 0.46, 0.18, trim, segments=10, bevel=False, rot=flat, scale=(1.0, 0.86, 1.0))
@@ -185,7 +241,38 @@ def royal_crown(d, g, trim, light, x=0.0, cz=CENTRE_Z, hang=True):
     g.cyl((x, 0.0, z0 + 0.08), r - 0.07, 0.12, light, segments=14, bevel=False)    # a lit floor in the band
 
 
-CENTRES = {"Disco": disco_ball, "Royal": royal_crown}
+def rainbow_arch(d, g, trim, light, x=0.0, cz=CENTRE_Z, hang=True):
+    """Rainbow (#4803): five bands in an arch, each end in a white cloud, hung over the room's middle by a cord to the
+    top of the arch."""
+    cols, t, n, foot = BANDS["Rainbow"], 0.19, 9, cz - 0.75
+    for i, sw in enumerate(cols):
+        r = 1.6 - i * (t - 0.01)
+        for k in range(n):
+            a = math.pi * (k + 0.5) / n
+            mid = r - t / 2
+            d.box((x + mid * math.cos(a), 0.0, foot + mid * math.sin(a)),
+                  (t, 0.3 + 0.03 * i + 0.012 * (k % 2), math.pi / n * r * 1.04), sw,
+                  rot=Matrix.Rotation(-a, 3, "Y"), bevel=False)
+    for sx in (1, -1):
+        for dx, dz, r in ((1.2, 0.0, 0.46), (0.84, -0.06, 0.32), (1.6, -0.06, 0.34)):
+            d.sphere((x + sx * dx, 0.004 * sx, foot + dz), r, trim, segments=8, rings=4, scale=(1.0, 0.9, 0.82))
+    if hang:
+        _hang(d, foot + 1.55, trim)
+
+
+def night_moon(d, g, trim, light, x=0.0, cz=CENTRE_Z, hang=True):
+    """Starry night (#4803): a big gold crescent moon hung over the room's middle, three lit stars on cords of three
+    lengths under it. No star in its arms (`_night_emblem`)."""
+    _moon(d, (x, 0.0, cz + 0.1), 1.2, 0.64, 0.36, trim, turn=22.0, segments=11)
+    stand = Matrix.Rotation(math.pi / 2, 3, "X")
+    for dx, top, drop, r in ((-0.72, -0.7, 0.62, 0.3), (0.0, -1.0, 0.75, 0.38), (0.7, -0.74, 0.42, 0.27)):
+        d.box((x + dx, 0.0, cz + top - drop / 2), (0.07, 0.07, drop + 0.2), trim, bevel=False)
+        g.star((x + dx, 0.0, cz + top - drop - r * 0.7), r, r * 0.46, 0.2, light, rot=stand)
+    if hang:
+        _hang(d, cz + 1.18, trim)
+
+
+CENTRES = {"Disco": disco_ball, "Royal": royal_crown, "Rainbow": rainbow_arch, "StarryNight": night_moon}
 
 
 def build_theme(name, mat):
@@ -197,13 +284,15 @@ def build_theme(name, mat):
     for i, sy in enumerate((1, -1)):               # two bunting lines, corner to corner over the middle
         z = BUNTING_Z[i]
         knots = _cord(d, (X0 + 0.2, sy * 5.6), (X1 - 0.2, -sy * 5.6), z, cloth if i else trim)   # ends in the crown band
-        _flags(d, knots, z, cols[i:] + cols[:i])
+        flags = BANDS.get(name, cols)
+        _flags(d, knots, z, flags[i:] + flags[:i])
     centre = CENTRES.get(name)
     for i in range(5):                             # a line of lanterns hung from the rail
         if centre and i == 2:
             centre(d, g, trim, light)              # (#2361) a pack's centrepiece in the middle one's place
             continue
-        _lantern(d, g, ((i - 2) * 6.4, 0.0, LANTERN_Z), cloth, trim, light)
+        paper = BANDS[name][i] if name in BANDS else cloth
+        _lantern(d, g, ((i - 2) * 6.4, 0.0, LANTERN_Z), paper, trim, light)
     for side in (1, -1):
         _banner(d, g, side, cloth, trim, light, name)
     return [_tris(b.finalize(PREFIX + name, mat)), _tris(d.finalize(PREFIX + name + "_Decor", mat)),
@@ -218,7 +307,7 @@ def build_card(name, mat):
     b, g = Builder(), Builder()
     b.box((0.0, 0.0, 3.4), (5.6, 0.3, 0.5), trim, bevel=False)                 # the rail, cut to the picture
     knots = _cord(b, (-2.5, 0.0), (2.5, 0.0), 3.26, cloth)
-    _flags(b, knots[1:-1:2], 3.26, cols)
+    _flags(b, knots[1:-1:2], 3.26, BANDS.get(name, cols))
     x, z = 1.7, 1.6
     r = LANTERN_R
     if name in CENTRES:                                                        # (#2361) the pack's centrepiece
@@ -250,6 +339,8 @@ def theme_rbx_extras(name):
             attributes["Paid"] = True
         if name in PACKS:                          # sold in a looks pack (#2361)
             attributes["Pack"] = PACKS[name]
+        if name in SEASONS:                        # won in a later Cat Pass season (#4803)
+            attributes["Season"] = SEASONS[name]
         return {"attributes": attributes}
     return make
 
