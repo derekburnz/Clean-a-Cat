@@ -3,7 +3,7 @@
 -- what the player sees and where they press (switch ownerSpectateWash, issue 4754; WashWatchRules has what is sent and
 -- how often, Spa/WashWatch is the owner's side). The server alone says when (WashWatched). Until it does, this module
 -- is one waiting listener: no loop, no input hook, nothing sent. It only reads the wash; the player sees and feels no
--- change.
+-- change. What is on the cat (switch ownerSpectateDirt, issue 4755) is read by Spa/WashLookRead.
 --
 --   WashShare.start(scrub)       listens for the server's word; `scrub` is ScrubController
 --   WashShare.sending() -> boolean
@@ -14,10 +14,13 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local DirtRules = require(Shared:WaitForChild("DirtRules"))
+local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
+local WashLookRules = require(Shared:WaitForChild("WashLookRules"))
 local WashWatchRules = require(Shared:WaitForChild("WashWatchRules"))
 
 local PerfumeBeat = require(script.Parent:WaitForChild("PerfumeBeat"))
+local WashLookRead = require(script.Parent:WaitForChild("WashLookRead"))
 local WashView = require(script.Parent:WaitForChild("WashView"))
 
 local WashShare = {}
@@ -121,6 +124,15 @@ local function read(): WashWatchRules.Wash?
 	local seat = model:GetPivot()
 	local spot = WashView.framing()
 	local beat, beatIn = PerfumeBeat.target()
+	local looks: WashLookRules.Look? = nil
+	local foam: WashLookRules.Foam? = nil
+	local bow: string? = nil
+	local bowAt: Vector3? = nil
+	if LiveFlags.isOn(WashLookRules.FLAG) then
+		looks = WashLookRead.look(model, state.low, state.shaking)
+		foam = WashLookRead.foam(model)
+		bow, bowAt = WashLookRead.bow(model)
+	end
 	return {
 		id = cats,
 		cat = model.Name,
@@ -141,6 +153,10 @@ local function read(): WashWatchRules.Wash?
 		down = down or seen,
 		beat = beat,
 		beatIn = math.clamp(beatIn, -10, 10),
+		looks = looks,
+		foam = foam,
+		bow = bow,
+		bowAt = bowAt,
 	}
 end
 
@@ -178,6 +194,7 @@ local function stop()
 		hook:Disconnect()
 	end
 	table.clear(hooks)
+	WashLookRead.stop()
 	sent = nil
 	catModel = nil
 	finger = nil

@@ -13,7 +13,9 @@
 --                                    spot of the cat on every screen, whatever its shape and size
 --   follow(dt, ease?) -> number      the share of the way to the newest wash the owner's screen eases in a frame
 --   shows(piece, stage, plan) -> boolean   are the cat's mud, tangles or long claws still on at this step
+-- What is on the cat (switch ownerSpectateDirt, issue 4755: `looks`, `foam`, `bow`) is WashLookRules'.
 local Guard = require(script.Parent:WaitForChild("Guard"))
+local WashLookRules = require(script.Parent:WaitForChild("WashLookRules"))
 
 local WashWatchRules = {}
 
@@ -65,9 +67,15 @@ export type Wash = {
 	down: boolean, -- and whether it is pressed
 	beat: Vector3?, -- the perfume's next circle on him (Spa/PerfumeBeat), nil while none waits
 	beatIn: number, -- and the seconds to its moment, below 0 after it
+	-- (ownerSpectateDirt) nil, all of them, with that switch off
+	looks: WashLookRules.Look?, -- the mud, tangles, claws, wet coat and water as they are now
+	foam: WashLookRules.Foam?, -- the foam that came, grew or went since the last wash; nil when none did
+	bow: string?, -- the bow on his head, or the one in the player's hand ("BowPinkGolden")
+	bowAt: Vector3?, -- where the hand holds it; nil while it is on his head
 }
 
-local FIELDS = 19
+local FIELDS = 23
+local FOAM = 21 -- the foam's place in the list
 
 function WashWatchRules.pack(wash: Wash): { any }
 	return {
@@ -90,6 +98,10 @@ function WashWatchRules.pack(wash: Wash): { any }
 		wash.beat or false,
 		math.floor(wash.beatIn * 1000 + 0.5) / 1000,
 		wash.scale,
+		if wash.looks then WashLookRules.packLook(wash.looks) else false,
+		if wash.foam then WashLookRules.packFoam(wash.foam) else false,
+		wash.bow or "",
+		wash.bowAt or false,
 	}
 end
 
@@ -204,6 +216,23 @@ function WashWatchRules.read(raw: unknown, tub: Vector3?): Wash?
 			return nil
 		end
 	end
+	local looks = WashLookRules.readLook(list[20])
+	local foam = WashLookRules.readFoam(list[FOAM])
+	local bow: string? = nil
+	if list[22] ~= "" then
+		bow = Guard.id(list[22])
+		if bow == nil or string.match(bow, "^Bow%w+$") == nil then
+			return nil
+		end
+	end
+	local bowAt = if list[23] == false then nil else point(list[23], tub)
+	if
+		(looks == nil and list[20] ~= false)
+		or (foam == nil and list[FOAM] ~= false)
+		or (bowAt == nil and list[23] ~= false)
+	then
+		return nil
+	end
 	return {
 		id = id,
 		cat = cat,
@@ -224,17 +253,28 @@ function WashWatchRules.read(raw: unknown, tub: Vector3?): Wash?
 		beat = beat,
 		beatIn = beatIn,
 		scale = scale,
+		looks = looks,
+		foam = foam,
+		bow = bow,
+		bowAt = bowAt,
 	}
 end
 
 function WashWatchRules.same(a: { any }?, b: { any }): boolean
-	if a == nil then
-		return false
+	if a == nil or b[FOAM] ~= false then
+		return false -- foam is only ever sent when it changed
 	end
 	for index = 1, FIELDS do
+		if index == FOAM then
+			continue
+		end
 		local x, y = a[index], b[index]
 		if typeof(x) == "Vector3" and typeof(y) == "Vector3" then
 			if (x - y).Magnitude > 0.002 then
+				return false
+			end
+		elseif type(x) == "buffer" and type(y) == "buffer" then
+			if buffer.tostring(x) ~= buffer.tostring(y) then
 				return false
 			end
 		elseif x ~= y then
@@ -269,7 +309,7 @@ function WashWatchRules.follow(dt: number, ease: number?): number
 	return 1 - math.exp(-(ease or WashWatchRules.EASE) * math.max(dt, 0))
 end
 
--- Until issue 4755 sends what is left of each: the mud is on for the scrub, the tangles until he is brushed, and the
+-- For a wash with no `looks` (ownerSpectateDirt off): the mud is on for the scrub, the tangles until he is brushed, and the
 -- long claws until they are cut.
 function WashWatchRules.shows(
 	piece: string, -- "Mud", "Tangle" or "Claw"

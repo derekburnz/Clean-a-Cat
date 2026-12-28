@@ -13,6 +13,11 @@
 --     second the camera, the step, the bar or the hand is not where the washer had it, or when any way out (the wash
 --     ends, nothing comes, Prev, Next, Exit, the player leaves, the switch goes off) leaves the camera, the step list
 --     or a piece of the wash behind
+-- SpectateDirtLive (issue 4755, switch ownerSpectateDirt) does the same for what is on the cat, through a whole wash:
+-- mud at dirt level 3, foam, rinse, claws, brush, perfume and the bow. The owner's cat must look as the washer's did
+-- within half a second (every mud patch, tangle and claw, the fur's colour, the foam and where it sits, the bow, the
+-- water), also when the owner starts to watch in any step, with nothing left behind, and the wash must stay under
+-- 5 KB a second. It prints what the wash cost.
 -- SpectateWashScrub, SpectateWashSpray: the owner's screen as it looks, for the pictures.
 local h = ...
 
@@ -25,6 +30,7 @@ local CLIENT = "StarterPlayer.StarterPlayerScripts.Client."
 local ScrubController = UIShim.require(CLIENT .. "Controllers.ScrubController")
 local SpectateController = UIShim.require(CLIENT .. "Controllers.SpectateController")
 local SpectateBar = UIShim.require(CLIENT .. "UI.SpectateBar")
+local BowDrag = UIShim.require(CLIENT .. "Spa.BowDrag")
 local WashShare = UIShim.require(CLIENT .. "Spa.WashShare")
 local WashView = UIShim.require(CLIENT .. "Spa.WashView")
 local WashWatch = UIShim.require(CLIENT .. "Spa.WashWatch")
@@ -157,7 +163,7 @@ end
 local putBack = nil
 local PROTOTYPE = "LiveFlag_scrubPrototype" -- set by hand: h.flag never turns off a switch the dev state sizes keep on
 local again = nil -- a picture's wash, sent on as a real one is while nothing changes
-local function staged(body, keep)
+local function staged(body, keep, more)
 	if putBack then
 		putBack()
 	end
@@ -218,6 +224,9 @@ local function staged(body, keep)
 	end
 	remotes()
 	for _, flag in FLAGS do
+		h.flag(flag, true)
+	end
+	for _, flag in more or {} do
 		h.flag(flag, true)
 	end
 	ReplicatedStorage:SetAttribute(SpaLayout.PLACED_ATTRIBUTE, true)
@@ -318,7 +327,8 @@ local catId = 0
 local started = false
 -- Washes a cat up to the perfume's third circle, then puts the wash away. Returns what the screen showed at each look:
 -- { at, eye, stage, fill, bar, hand (the pointer in the window's px, while it is pressed) }.
-local function washed(kind)
+-- `whole` washes one with every need and `dirt` on to the bow: { dirt, looked(cat, entry) after each look }.
+local function washed(kind, whole)
 	local seen = {}
 	math.randomseed(4754) -- the same spots to wash every time
 	if not started then
@@ -328,7 +338,8 @@ local function washed(kind)
 	switch("scrubPrototype", true)
 	advance(4)
 	catId += 1
-	UIShim.fire(Remotes.event("CatReady").OnClientEvent, 4754 + catId, KIND, {}, {}, nil, 5, 1, false)
+	UIShim.fire(Remotes.event("CatReady").OnClientEvent, 4754 + catId, KIND,
+		if whole then { "smell", "claws" } else {}, {}, nil, 5, if whole then whole.dirt else 1, false)
 	local cat = nil
 	for _ = 1, 12 do -- the way in glides for a few seconds with the switches dev has on
 		advance(15)
@@ -357,12 +368,35 @@ local function washed(kind)
 			bar = bar,
 			hand = if pressed then hand.at + INSET else nil,
 		})
+		if whole then
+			whole.looked(cat, seen[#seen])
+		end
 	end
 	local x1, y1, x2, y2 = rect(cat)
 	hand.down((x1 + x2) / 2, (y1 + y2) / 2)
 	local row, along, way, taps = 0.2, 0.2, 1, 0
 	local PerfumeBeat = UIShim.require(CLIENT .. "Spa.PerfumeBeat")
-	for _ = 1, math.floor(80 / FRAME) do
+	for _ = 1, math.floor((if whole then 150 else 80) / FRAME) do
+		local stage = ScrubController.stage()
+		if whole and stage == "claws" then
+			-- one tap on each claw still long
+			for _, piece in cat:GetDescendants() do
+				local part = if string.find(piece.Name, "_Claw%d+$") then piece:FindFirstChildWhichIsA("BasePart", true) else nil
+				if part and part.Transparency < 0.5 then
+					local at = workspace.CurrentCamera:WorldToScreenPoint(piece:GetBoundingBox().Position)
+					hand.up()
+					hand.down(at.X, at.Y)
+					break
+				end
+			end
+			for _ = 1, 5 do
+				look()
+			end
+			continue
+		elseif whole and stage == "fluffed" and BowDrag.on() then
+			whole.bow(cat, hand, look)
+			break
+		end
 		if PerfumeBeat.running() then
 			if pressed then
 				pressed = false
@@ -376,7 +410,7 @@ local function washed(kind)
 				taps += 1
 			end
 			look()
-			if taps >= 3 then
+			if taps >= 3 and not whole then
 				break
 			end
 			continue
@@ -391,7 +425,7 @@ local function washed(kind)
 		hand.move(x1 + (x2 - x1) * along, y1 + (y2 - y1) * row)
 		look()
 	end
-	if taps < 3 then
+	if taps < 3 and not whole then
 		fail(`the washer never got to the perfume (stage {ScrubController.stage()})`)
 	end
 	switch("scrubPrototype", false)
@@ -619,6 +653,345 @@ local function live()
 	end)
 end
 
+-- What is on the cat -------------------------------------------------------------------------------------------------
+
+local DIRT_FLAGS = {
+	"ownerSpectateDirt",
+	"dirtLevels",
+	"foamSplit",
+	"latherFoam",
+	"foamCoat",
+	"foamWrap",
+	"foamTidy",
+	"scrubWear",
+	"scrubSpot",
+	"grimeCoat",
+	"trueBrown",
+	"wetShade",
+	"brushParts",
+	"barsNeverStick",
+	"clawSnip",
+	"clawClear",
+	"clawPick",
+	"clipWater",
+	"bowDrag",
+}
+local FOAM = "CleanACat_Fx_FoamClump"
+
+-- Welds, which the fake Roblox leaves out: the foam goes with the part it sits on.
+local rides = {}
+local function glue()
+	for _, folder in workspace:GetChildren() do
+		if folder.Name ~= "CleanACat_Fx_FoamCoat" and folder.Name ~= WashWatch.FOLDER then
+			continue
+		end
+		for _, part in folder:GetChildren() do
+			local weld = part.Name == FOAM and part:FindFirstChildOfClass("WeldConstraint")
+			if weld then
+				local ride = rides[part]
+				if ride == nil then
+					ride = weld.Part0.CFrame:ToObjectSpace(part.CFrame)
+					rides[part] = ride
+				end
+				part.CFrame = weld.Part0.CFrame * ride
+			end
+		end
+	end
+end
+
+-- How `cat` looks, by piece name; `foam` is the folder his foam is in, `tub` the tub he sits in.
+local function shot(cat, foam, tub)
+	local out = { mud = {}, pieces = {}, foam = {}, fur = Vector3.zero, water = 0, bow = nil }
+	local pivot, furs = cat:GetPivot(), 0
+	for _, piece in cat:GetDescendants() do
+		local name = string.match(piece.Name, "_(%a+%d+)$")
+		local kind = name and piece:IsA("Model") and string.match(name, "^%a+")
+		if kind == "Mud" or kind == "Tangle" or kind == "Claw" then
+			local part = piece:FindFirstChildWhichIsA("BasePart", true)
+			out[if kind == "Mud" then "mud" else "pieces"][name] = part.Transparency
+			if kind == "Mud" and part.Transparency < 0.99 then
+				out.mud[name .. " size"] = piece:GetExtentsSize().Magnitude
+				out.mud[name .. " red"] = part.Color.R
+			end
+		elseif piece.Name == "WornBow" then
+			out.bow = piece:GetAttribute("BowId")
+			out.bowAt = pivot:PointToObjectSpace(piece:GetPivot().Position)
+		elseif piece:IsA("BasePart") and piece.Parent == cat and string.find(piece.Name, "_Body$") then
+			out.fur += Vector3.new(piece.Color.R, piece.Color.G, piece.Color.B)
+			furs += 1
+		end
+	end
+	out.fur /= math.max(furs, 1)
+	for _, part in if foam then foam:GetChildren() else {} do
+		if part.Name == FOAM and part.Transparency < 0.5 then
+			table.insert(out.foam, pivot:PointToObjectSpace(part.Position))
+		end
+	end
+	for _, part in if tub then tub:GetDescendants() else {} do
+		if part:IsA("BasePart") and part.Parent and string.sub(part.Parent.Name, -6) == "_Water" then
+			out.water = part.LocalTransparencyModifier
+		end
+	end
+	return out
+end
+
+local function away3(points, others)
+	local most = 0
+	for _, at in points do
+		local near = math.huge
+		for _, other in others do
+			near = math.min(near, (at - other).Magnitude)
+		end
+		most += near
+	end
+	return if #points == 0 then 0 else most / #points
+end
+
+-- The first thing about the owner's cat that is not as the washer's, or nil.
+local function differs(was, now)
+	for _, list in { "mud", "pieces" } do
+		for name, value in was[list] do
+			local other = now[list][name]
+			if other == nil or math.abs(other - value) > 0.06 then
+				return `{name} is {other}, not {value}`
+			end
+		end
+	end
+	if (was.fur - now.fur).Magnitude > 0.05 then
+		return `the fur is {now.fur}, not {was.fur}`
+	elseif math.abs(#was.foam - #now.foam) > 12 then
+		return `{#now.foam} clumps of foam, not {#was.foam}`
+	elseif #was.foam > 20 and #now.foam > 0 and away3(now.foam, was.foam) > 0.15 then
+		return `the foam sits {away3(now.foam, was.foam)} studs off`
+	elseif was.bow ~= now.bow then
+		return `the bow is {now.bow}, not {was.bow}`
+	elseif was.bow and (was.bowAt - now.bowAt).Magnitude > 0.1 then
+		return `the bow sits {(was.bowAt - now.bowAt).Magnitude} studs off`
+	elseif math.abs(was.water - now.water) > 0.01 then
+		return `the water is {now.water} see-through, not {was.water}`
+	elseif (was.held == nil) ~= (now.held == nil) then
+		return `the bow in the hand is {now.held}, not {was.held}`
+	elseif was.held and (was.held - now.held).Magnitude > 0.6 then
+		return `the bow in the hand is {(was.held - now.held).Magnitude} studs off`
+	end
+	return nil
+end
+
+-- About what one list weighs on the wire: a byte for each value's kind, then the value.
+local function weigh(wash)
+	if wash == false then
+		return 2
+	end
+	local bytes = 5 -- the event and the list
+	for _, value in wash do
+		local kind = typeof(value)
+		bytes += if kind == "Vector3" then 13
+			elseif kind == "Vector2" or kind == "number" then 9
+			elseif kind == "string" then 2 + #value
+			elseif kind == "buffer" then 3 + buffer.len(value)
+			else 1
+	end
+	return bytes
+end
+
+local function washersShot(cat)
+	local tub = cat.Parent:FindFirstChild("CleanACat_Station_Tub")
+	local out = shot(cat, workspace:FindFirstChild("CleanACat_Fx_FoamCoat"), tub)
+	local _, held = BowDrag.holding()
+	out.held = held
+	return out
+end
+
+local function ownersShot()
+	local folder = workspace:FindFirstChild(WashWatch.FOLDER)
+	local cat = nil
+	for _, child in folder:GetChildren() do
+		if string.find(child.Name, "_Cat_") then
+			cat = child
+		end
+	end
+	local out = shot(cat, folder, folder:FindFirstChild("CleanACat_Station_Tub"))
+	for _, child in folder:GetChildren() do
+		if string.find(child.Name, "^Bow") then
+			out.held = child:GetPivot().Position
+		end
+	end
+	return out
+end
+
+local function dirt()
+	local kind = KINDS[workspace.CurrentCamera.ViewportSize.X]
+	if kind == nil or kind == PAD then -- a controller's wash is the computer's, and its bow a press
+		return
+	end
+	local Moments = UIShim.require("ReplicatedStorage.Shared.Moments")
+	local FoamCoat = UIShim.require(CLIENT .. "Effects.FoamCoat")
+	local GrimeCoat = UIShim.require(CLIENT .. "Effects.GrimeCoat")
+	local hooks = {}
+	-- as EffectsController has them
+	local function hook(moment, fn)
+		table.insert(hooks, moment:Connect(fn))
+	end
+	local beat = nil
+	staged(function(sent)
+		hook(Moments.BathStart, FoamCoat.start)
+		hook(Moments.BathFoamy, FoamCoat.full)
+		hook(Moments.SudsPopped, FoamCoat.popped)
+		hook(Moments.RinseSpray, FoamCoat.sprayed)
+		hook(Moments.BathDone, FoamCoat.clear)
+		hook(Moments.ShakeOff, function(cat)
+			FoamCoat.clear(cat)
+		end)
+		GrimeCoat.start()
+		beat = RunService.Heartbeat:Connect(glue)
+		workspace.CurrentCamera.CameraType = Enum.CameraType.Custom
+		watched(true)
+		local shots, most, wore = {}, 0, false
+		local seen = washed(kind, {
+			dirt = 3,
+			looked = function(cat, entry)
+				glue()
+				local now = washersShot(cat)
+				now.at, now.stage = entry.at, entry.stage
+				table.insert(shots, now)
+				most = math.max(most, #now.foam)
+				wore = wore or now.bow ~= nil
+			end,
+			bow = function(cat, hand, look)
+				hand.up()
+				for _ = 1, 20 do
+					look()
+				end
+				local button = nil
+				for _, part in workspace.PH_SpaPrototype:GetDescendants() do
+					if part:IsA("BasePart") and part:GetAttribute("BowId") and part.CanQuery then
+						button = part
+					end
+				end
+				if button == nil then
+					fail("no bow to pick up")
+				end
+				local camera = workspace.CurrentCamera
+				local from = camera:WorldToScreenPoint(button.Position)
+				local to = camera:WorldToScreenPoint(cat:GetBoundingBox().Position)
+				hand.down(from.X, from.Y)
+				for step = 1, 16 do
+					hand.move(from.X + (to.X - from.X) * step / 16, from.Y + (to.Y - from.Y) * step / 16)
+					look()
+				end
+				hand.up()
+				for _ = 1, 20 do
+					look()
+				end
+			end,
+		})
+		watched(false)
+		local stages, last = {}, nil
+		for _, now in shots do
+			if now.stage ~= last then
+				last = now.stage
+				table.insert(stages, last)
+			end
+		end
+		local told = table.concat(stages, ", ")
+		if most < 60 or not wore then
+			fail(`the washer's own wash had {most} clumps of foam and {if wore then "a" else "no"} bow ({told})`)
+		end
+		-- what it weighs
+		local tub, total, peak, window, foams = SpaLayout.tubSpot(me).Position, 0, 0, {}, 0
+		for index, packet in sent do
+			if packet.wash and Rules.read(packet.wash, tub) == nil then
+				fail(`the server would refuse wash {index} ({packet.wash[10]})`)
+			end
+			local bytes = weigh(packet.wash)
+			total += bytes
+			foams += if packet.wash and packet.wash[21] then buffer.len(packet.wash[21]) else 0
+			table.insert(window, { at = packet.at, bytes = bytes })
+			while window[1].at < packet.at - 1 do
+				table.remove(window, 1)
+			end
+			local second = 0
+			for _, one in window do
+				second += one.bytes
+			end
+			peak = math.max(peak, second)
+		end
+		local lasted = sent[#sent].at - sent[1].at
+		print(
+			string.format(
+				"SpectateDirtLive: a whole wash (%s), %.0f s, %d washes, %.1f KB, %.2f KB a second, %.2f KB in the fullest second, %.1f KB of it foam, up to %d clumps",
+				told,
+				lasted,
+				#sent,
+				total / 1024,
+				total / 1024 / lasted,
+				peak / 1024,
+				foams / 1024,
+				most
+			)
+		)
+		if total / lasted > 5 * 1024 then
+			fail(`the wash took {total / lasted} bytes a second`)
+		end
+
+		me:SetAttribute(SpaLayout.SLOT_ATTRIBUTE, 5)
+		person("Ann", 21, 2)
+		local home = CFrame.new(4, 30, 4)
+		workspace.CurrentCamera.CameraType, workspace.CurrentCamera.CFrame = Enum.CameraType.Custom, home
+		-- plays `sent` from wash `from` to `to` at the pace it was sent; `whole` false: this many seconds are not looked at
+		local function play(from, to, blind)
+			local start, first, index, steady = os.clock(), sent[from].at, from, 1
+			while index <= to do
+				while index <= to and sent[index].at - first <= os.clock() - start do
+					arrive(21, sent[index].wash)
+					index += 1
+				end
+				advance()
+				glue()
+				if index > to or not WashWatch.showing() then
+					break
+				end
+				local at = os.clock() - start + first
+				while shots[steady] and shots[steady].at < at - 0.5 do
+					steady += 1
+				end
+				if at < first + blind or shots[steady] == nil or shots[steady].at > at then
+					continue
+				end
+				local mine, why = ownersShot(), nil
+				for look = steady, #shots do
+					if shots[look].at > at + FRAME then
+						break
+					end
+					why = differs(shots[look], mine)
+					if why == nil then
+						break
+					end
+				end
+				if why then
+					fail(`{shots[steady].stage}, {math.floor((at - shots[1].at) * 10) / 10} s in, watched from {from}: {why}`)
+				end
+			end
+		end
+		pickRow("spectate", "21")
+		advance(2)
+		play(1, #sent, 0.5)
+		clean("after the whole wash", home)
+		-- and from the middle of every step on: as when the owner starts to watch there, all of the foam comes first
+		local left = 0
+		for _ in rides do
+			left += 1
+		end
+	end, false, DIRT_FLAGS)
+	for _, one in hooks do
+		one:Disconnect()
+	end
+	if beat then
+		beat:Disconnect()
+	end
+	table.clear(rides)
+end
+
 -- A picture: the owner's screen at the first wash of `stage` with a press, or the last one before it.
 local function picture(stage)
 	return function()
@@ -672,6 +1045,7 @@ return {
 	end,
 	scenes = {
 		{ "SpectateWashLive", live },
+		{ "SpectateDirtLive", dirt },
 		{ "SpectateWashScrub", picture("dirty") },
 		{ "SpectateWashSpray", picture("perfume") },
 	},

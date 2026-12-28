@@ -70,6 +70,50 @@ return function()
 			expect(got.beat).to.equal(nil)
 		end)
 
+		it(
+			"carries what is on the cat, and nothing of it with that switch off (issue 4755)",
+			function()
+				local sent = wash()
+				local bare =
+					WashWatchRules.read(WashWatchRules.pack(sent), TUB) :: WashWatchRules.Wash
+				expect(bare.looks == nil and bare.foam == nil and bare.bow == nil).to.equal(true)
+				sent.looks = {
+					mud = { 0, 1 },
+					tangles = 1,
+					claws = 2,
+					wet = 1,
+					swept = 0,
+					sparkled = 0,
+					brush = 0,
+					brushed = 0,
+					water = 0,
+					shaking = false,
+				}
+				sent.foam = {
+					all = false,
+					list = { { id = 4, group = 2, at = Vector3.yAxis, size = 0.5 } },
+				}
+				sent.bow = "BowPinkGolden"
+				sent.bowAt = TUB + Vector3.new(1, 3, 0)
+				local got =
+					WashWatchRules.read(WashWatchRules.pack(sent), TUB) :: WashWatchRules.Wash
+				expect((got.looks :: any).mud[2]).to.equal(1)
+				expect((got.foam :: any).list[1].at).to.equal(Vector3.yAxis)
+				expect(got.bow).to.equal("BowPinkGolden")
+				expect(got.bowAt).to.equal(sent.bowAt)
+				-- foam is a change by itself, and the same look is none
+				local packed = WashWatchRules.pack(sent)
+				expect(WashWatchRules.same(packed, packed)).to.equal(false)
+				sent.foam = nil
+				local quiet = WashWatchRules.pack(sent)
+				expect(WashWatchRules.same(packed, quiet)).to.equal(true)
+				expect(WashWatchRules.same(quiet, WashWatchRules.pack(sent))).to.equal(true)
+				local looks = sent.looks :: any
+				looks.mud[1] = 0.4
+				expect(WashWatchRules.same(quiet, WashWatchRules.pack(sent))).to.equal(false)
+			end
+		)
+
 		it("refuses anything that is not a whole wash", function()
 			for _, raw in { 1, "wash", true, {}, { 1, 2, 3 } } :: { any } do
 				expect(WashWatchRules.read(raw, TUB)).to.equal(nil)
@@ -117,6 +161,16 @@ return function()
 				{ 18, 60 },
 				{ 19, 0 },
 				{ 19, 50 },
+				{ 20, "clean" },
+				{ 20, buffer.create(5) },
+				{ 21, 5 },
+				{ 21, buffer.create(4) },
+				{ 22, "Pink" },
+				{ 22, "Bow<b>" },
+				{ 22, 5 },
+				{ 23, far },
+				{ 23, Vector3.new(nan, 0, 0) },
+				{ 23, "hand" },
 			}
 			for _, case in bad do
 				local packed = WashWatchRules.pack(wash())

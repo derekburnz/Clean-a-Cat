@@ -51,6 +51,10 @@
 --   BrushShine.ripple(cat, origin, along, half)  the air stream now (the nozzle's mouth and the air's way); the
 --                                           ripple fades in and runs until rippleStop
 --   BrushShine.rippleStop(cat)              the ripple fades out, and the coat is as it was
+--
+-- (switch ownerSpectateDirt, issue 4755) the washer's device reads the coat for the owner who watches:
+--   BrushShine.state(cat) -> State?         how wet it is, the parts to brush and done, and the shines and sparkles
+--                                           so far; the tables are this module's own, only to be read
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
@@ -79,6 +83,14 @@ BrushShine.DONE = table.freeze({
 	seconds = 0.45, -- the flash fades to the gleam over this
 })
 
+export type State = {
+	wet: number,
+	cue: { [BasePart]: boolean },
+	doneAt: { [BasePart]: number },
+	swept: number,
+	sparkled: number,
+}
+
 type Entry = {
 	coat: { [BasePart]: Color3 },
 	darken: { [BasePart]: number }, -- how much each part darkens when fully wet
@@ -100,6 +112,8 @@ type Entry = {
 	-- and where that is heading (1 while the dryer blows, 0 after)
 	ripple: { origin: Vector3, along: Vector3, half: number, level: number, target: number }?,
 	wrote: number, -- os.clock() of the last write
+	swept: number, -- (ownerSpectateDirt) the shines and the sparkles over the whole coat so far
+	sparkled: number,
 	slow: boolean, -- only the ripple keeps the colours changing, on the low tier: written FurRipple.LOW_RATE a second
 }
 
@@ -296,6 +310,8 @@ function BrushShine.track(
 		grimePartSince = 0,
 		ripple = nil,
 		wrote = os.clock(),
+		swept = 0,
+		sparkled = 0,
 		slow = false,
 	}
 end
@@ -303,6 +319,10 @@ end
 function BrushShine.coatOf(cat: Model): { [BasePart]: Color3 }?
 	local entry = entries[cat]
 	return if entry then entry.coat else nil
+end
+
+function BrushShine.state(cat: Model): State?
+	return entries[cat] :: any
 end
 
 function BrushShine.setGrime(
@@ -410,12 +430,17 @@ function BrushShine.sweep(cat: Model)
 		return
 	end
 	table.insert(entry.sweeps, os.clock())
+	entry.swept += 1
 	entry.dirty = true
 	wake()
 end
 
 function BrushShine.done(cat: Model)
 	BrushShine.sweep(cat)
+	local entry = entries[cat]
+	if entry then
+		entry.sparkled += 1
+	end
 	if cat:IsDescendantOf(Workspace) then
 		Effects.burst(BrushShine.SPARKLE, (cat:GetBoundingBox()).Position)
 	end
