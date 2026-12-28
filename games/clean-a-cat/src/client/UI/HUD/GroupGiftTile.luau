@@ -42,6 +42,8 @@ local SMALL: Sizes = { picture = 108, word = 38, side = 16, over = 12, dot = 28 
 -- (groupGiftClear) On a phone and on a tablet; their height, the words' outline counted, fits over the goal card. The X
 -- stands further out, so its tap stays off the gift's middle.
 local LOW: Sizes = { picture = 84, word = 32, side = 34, over = 28, dot = 28 }
+-- (groupGiftTap) LOW with the X's whole tap beside it: smaller, or it reached the front customer on a 667 px phone
+local LOW_TAP: Sizes = { picture = 76, word = 30, side = 34, over = 24, dot = 28 }
 local LOW_WIDE: Sizes = { picture = 92, word = 36, side = 32, over = 30, dot = 30 }
 
 local TAP = 46 -- real px: the least tap either way
@@ -155,7 +157,10 @@ local function sizes(small: boolean): Sizes
 	if LiveFlags.isOn(GroupGiftRules.CLEAR_FLAG) then
 		local _, short = Kit.screenScale()
 		if OfferBesideRules.on(LiveFlags.isOn, short, UserInputService.TouchEnabled) then
-			return if short then LOW else LOW_WIDE
+			if not short then
+				return LOW_WIDE
+			end
+			return if LiveFlags.isOn(GroupGiftRules.TAP_FLAG) then LOW_TAP else LOW
 		end
 	end
 	return if small then SMALL else FULL
