@@ -576,6 +576,9 @@ function OpeningScene.play(origin: CFrame, options: Options?): Handle
 	-- It also holds at 0 until the game has finished loading: Sync-Agent saw short frames with nothing drawn for up to
 	-- 1.46 s after the start, the truck model already there, so the first frame seen had it 12 studs into its drive.
 	local loaded = game:IsLoaded()
+	-- (boxSure) real seconds since then, and whether they ran out: long frames move the clock from there on
+	local waited = 0
+	local overdue = false
 	local holdingShot = useShot and Workspace.CurrentCamera ~= nil
 	local function shotCamera(): Camera?
 		local cam = Workspace.CurrentCamera -- re-read: a respawn can replace it
@@ -789,10 +792,20 @@ function OpeningScene.play(origin: CFrame, options: Options?): Handle
 			lastFrame = now
 		end
 		local dt = now - lastFrame
-		if dt <= STALL then
+		if dt <= STALL or overdue then
 			clock += math.min(dt, MAX_STEP)
 		end
 		lastFrame = now
+		if loaded and not overdue then
+			waited += math.min(dt, TruckDrop.SURE.step)
+			if waited >= TruckDrop.SURE.seconds and LiveFlags.isOn(TruckDrop.FLAG_SURE) then
+				overdue = true
+				if clock < shotEnd() then
+					clock = shotEnd()
+					last = math.max(last, TruckDrop.rollEnd() - 0.01) -- only the box's last thud is heard
+				end
+			end
+		end
 		local t = clock
 		for _, name in TruckDrop.eventsBetween(last, t) do
 			event(name, t)

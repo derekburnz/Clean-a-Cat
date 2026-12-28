@@ -29,6 +29,12 @@ TruckDrop.BEATS = {
 	done = 5.1, -- the truck is gone and the camera is the player's again
 }
 
+-- (switch boxSure, issue 5063) The scene's clock skips long frames, so on a device that draws only those it never
+-- moved. `seconds` of real time after the game has loaded the scene goes to its end. One frame counts for at most
+-- `step` of them, so a single long one (the app in the background) does not skip the show.
+TruckDrop.SURE = { seconds = 10, step = 2 }
+TruckDrop.FLAG_SURE = "boxSure"
+
 TruckDrop.ROAD_Z = 8 -- the middle of the truck's lane, across the road from the landing spot
 -- Where the pothole is along the road when the scene has none to time to (off the plot): 7.5 studs up the road
 -- from where the box comes to rest, so it lands short of the player and rolls past in front of them (the plot's
