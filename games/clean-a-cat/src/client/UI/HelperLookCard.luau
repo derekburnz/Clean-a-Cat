@@ -77,12 +77,6 @@ local shownLook = ""
 local shownSmock = HelperLookRules.DEFAULT_SMOCK
 local pickListeners: { (id: string, look: string, smock: string) -> () } = {}
 
-local function screenWidth(scale: number): number
-	local camera = Workspace.CurrentCamera
-	local real = if camera then camera.ViewportSize.X else 1280
-	return real / scale
-end
-
 local function pick(look: string, smock: string)
 	local id = workerId
 	if id == nil then
@@ -121,7 +115,8 @@ local function redraw()
 	end
 	local scale, short = Kit.screenScale()
 	local s: Sizes = if short then SIZES.short else SIZES.full
-	local width = Window.phoneWidth(p.window, math.min(s.width, screenWidth(scale) - SCREEN_MARGIN))
+	local width =
+		Window.phoneWidth(p.window, math.min(s.width, Kit.screenWidth(scale) - SCREEN_MARGIN))
 	Window.fit(p.window, width, s.band, s.title, s.badge)
 	local pad = UDim.new(0, s.pad)
 	p.pad.PaddingLeft, p.pad.PaddingRight, p.pad.PaddingTop, p.pad.PaddingBottom =

@@ -199,21 +199,10 @@ local function list(parent: Instance, horizontal: boolean, gap: number): UIListL
 	return layout
 end
 
-local function screenWidth(scale: number): number
-	local camera = Workspace.CurrentCamera
-	local width = if camera then camera.ViewportSize.X else 1280
-	return width / scale
-end
-
 local function screenHeight(scale: number): number
 	local camera = Workspace.CurrentCamera
 	local height = if camera then camera.ViewportSize.Y else 720
 	return height / scale
-end
-
-local function tapSize(size: number): number
-	local scale = Kit.screenScale()
-	return math.max(size, math.ceil(MIN_TAP / scale))
 end
 
 local function clear(holder: Frame)
@@ -492,7 +481,7 @@ local function drawCrate(parent: Frame, order: number, s: Sizes, weekly: { Quest
 			end
 		end)
 	elseif canSeeChances then
-		local size = tapSize(s.chances)
+		local size = Kit.tapSize(s.chances)
 		buttonW = size + inset
 		local chances = Instance.new("TextButton")
 		chances.Name = "Chances"
@@ -841,7 +830,7 @@ end
 local function redrawTabs(p: Parts, s: Sizes, scale: number, short: boolean)
 	local width = math.min(
 		Window.wide(if short then TABS_WIDTH.short else TABS_WIDTH.full, p.window),
-		screenWidth(scale) - SCREEN_MARGIN
+		Kit.screenWidth(scale) - SCREEN_MARGIN
 	)
 	-- (roomFill) what the card holds is taken away to be drawn again: its room is not read until Window.filled
 	Window.fillPause(p.window)
@@ -1100,7 +1089,7 @@ local function redrawCards(p: Parts, scale: number, short: boolean)
 		Window.wide(if short then CARDS_WIDTH.short else CARDS_WIDTH.full, p.window),
 		QuestCards.least(c),
 		2 * s.pad + between,
-		screenWidth(scale) - SCREEN_MARGIN
+		Kit.screenWidth(scale) - SCREEN_MARGIN
 	)
 	local two = room2 and #weekly > 0
 	Window.fillPause(p.window)
@@ -1324,7 +1313,7 @@ local function redraw()
 		return
 	end
 	p.week.Visible = true
-	local width = math.min(Window.wide(s.width, p.window), screenWidth(scale) - SCREEN_MARGIN)
+	local width = math.min(Window.wide(s.width, p.window), Kit.screenWidth(scale) - SCREEN_MARGIN)
 	Window.fit(p.window, width, s.band, s.title, s.badge, if short then SHORT_SHIFT else nil)
 	local pad = UDim.new(0, s.pad)
 	p.pad.PaddingLeft, p.pad.PaddingRight, p.pad.PaddingTop, p.pad.PaddingBottom =

@@ -136,12 +136,6 @@ local function words(name: string, parent: Instance, size: number): TextLabel
 	return label
 end
 
-local function screenWidth(scale: number): number
-	local camera = Workspace.CurrentCamera
-	local width = if camera then camera.ViewportSize.X else 1280
-	return width / scale
-end
-
 local function paint(button: TextButton, top: Color3, bottom: Color3)
 	local g = button:FindFirstChildOfClass("UIGradient") :: UIGradient?
 	if g then
@@ -224,7 +218,7 @@ local function redraw()
 	end
 	local scale, short = Kit.screenScale()
 	local s: Sizes = if short then SIZES.short else SIZES.full
-	local width = math.min(Window.wide(s.width, p.window), screenWidth(scale) - SCREEN_MARGIN)
+	local width = math.min(Window.wide(s.width, p.window), Kit.screenWidth(scale) - SCREEN_MARGIN)
 	Window.fit(p.window, width, s.band, s.title, s.badge, if short then SHORT_SHIFT else nil)
 	-- (issue 4283) the rows take the card's real width: its tab group's (tabRowWide) can be wider than this window
 	-- asked for, and left a blank strip at their right

@@ -1020,12 +1020,6 @@ local function drawDrop(row: Row, s: Sizes, columnWidth: number, on: boolean)
 	drop.place()
 end
 
-local function screenWidth(scale: number): number
-	local camera = Workspace.CurrentCamera
-	local width = if camera then camera.ViewportSize.X else 1280
-	return width / scale
-end
-
 redraw = function()
 	local p = parts
 	if p == nil then
@@ -1036,7 +1030,7 @@ redraw = function()
 	local grid = LiveFlags.isOn(GRID_FLAG)
 	local width = math.min(
 		Window.wide(if grid and not short then GRID_WIDTH else s.width, p.window),
-		screenWidth(scale) - SCREEN_MARGIN
+		Kit.screenWidth(scale) - SCREEN_MARGIN
 	)
 	-- with the reset button on a short screen the card is taller: it sits a little higher, as the Helpers window does
 	local extra = footReset() or feedbackOn

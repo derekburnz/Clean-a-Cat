@@ -322,17 +322,6 @@ local function list(parent: Instance, horizontal: boolean, gap: number): UIListL
 	return layout
 end
 
-local function screenWidth(scale: number): number
-	local camera = Workspace.CurrentCamera
-	local width = if camera then camera.ViewportSize.X else 1280
-	return width / scale
-end
-
-local function tapSize(size: number): number
-	local scale = Kit.screenScale()
-	return math.max(size, math.ceil(MIN_TAP / scale))
-end
-
 -- (coinSideBySide, issue 2181) A greyed card: 3x Coins before 2x is owned. Grey face, a lock and the 2x picture in
 -- place of Buy, and a tap only flashes the 2x card's rim; no prompt opens and nothing is bought.
 local LOCK_TOP, LOCK_BOTTOM = Color3.fromHex("C9C9D1"), Color3.fromHex("A5A5B0")
@@ -465,7 +454,7 @@ local function drawCard(
 	what.TextColor3 = Kit.INK_SOFT
 	what.TextWrapped = true
 	what.TextYAlignment = Enum.TextYAlignment.Top
-	local buyH = tapSize(s.buy)
+	local buyH = Kit.tapSize(s.buy)
 	-- the words take what is left between the name and the button
 	what.Size = UDim2.new(1, 0, 0, s.cardH - 22 - s.pic - (s.name + 6) - buyH - 18)
 	what.Text = card.text
@@ -767,7 +756,7 @@ local function infoDot(card: ShopViewRules.Card, parent: Instance)
 	then
 		return
 	end
-	local reach = tapSize(INFO_DOT + 8)
+	local reach = Kit.tapSize(INFO_DOT + 8)
 	local info = Instance.new("TextButton")
 	info.Name = "Info"
 	info.Text = ""
@@ -1068,10 +1057,10 @@ local function drawInfo(p: Parts, s: Sizes, width: number)
 	close.LayoutOrder = 10
 	close.ZIndex = 22
 	close.TextSize = s.buyText
-	close.Size = UDim2.fromOffset(160, tapSize(s.buy - 6))
+	close.Size = UDim2.fromOffset(160, Kit.tapSize(s.buy - 6))
 	if LiveFlags.isOn("infoClosePic") then
 		-- (infoClosePic, issue 4268, off by default) a tick on the info card's Close: done reading
-		ButtonPic.set(close, "Check", ButtonPic.side(tapSize(s.buy - 6)))
+		ButtonPic.set(close, "Check", ButtonPic.side(Kit.tapSize(s.buy - 6)))
 	end
 	close.Activated:Connect(function()
 		infoKey = nil
@@ -1093,7 +1082,7 @@ local function drawRevamp(p: Parts, r: Revamp, s: Sizes, inner: number)
 		-- 3x Coins sit side by side first and every name still fits a small phone
 		featured, rest = nil, cards
 	end
-	local buyH = tapSize(r.buy)
+	local buyH = Kit.tapSize(r.buy)
 	local totalH = 2 * r.rowH + r.gap
 	p.grid.Size = UDim2.new(1, 0, 0, totalH + 10)
 	p.gridLayout.Padding = UDim.new(0, r.gap)
@@ -1325,7 +1314,7 @@ local function storeButton(
 	st: Store,
 	room: number
 ): GuiObject
-	return entryButton(entry, parent, tapSize(st.buy), st.buyText, room)
+	return entryButton(entry, parent, Kit.tapSize(st.buy), st.buyText, room)
 end
 
 local function storeCard(
@@ -1342,7 +1331,7 @@ local function storeCard(
 	pad.PaddingLeft, pad.PaddingRight = UDim.new(0, 8), UDim.new(0, 8)
 	pad.PaddingTop, pad.PaddingBottom = UDim.new(0, 8), UDim.new(0, 8)
 	pad.Parent = c
-	local buyH = tapSize(st.buy)
+	local buyH = Kit.tapSize(st.buy)
 	-- (issue 2486, rule 9) a crate card shows its chances per rarity and an "i", both opening the full list
 	local crate = entry.kind == "crate"
 	local oddsH = st.name + 10
@@ -1428,7 +1417,7 @@ local function storeCard(
 end
 
 local function storeTabButton(tab: StoreTabRules.Tab, parent: Instance, st: Store, order: number)
-	local size = tapSize(st.tab)
+	local size = Kit.tapSize(st.tab)
 	local button = Instance.new("TextButton")
 	button.Name = tab.id
 	button.Text = ""
@@ -1475,7 +1464,7 @@ local function codesOpts(st: Store, width: number): CodesPage.Opts
 		width = width,
 		short = st == STORE.short,
 		name = st.name,
-		tap = tapSize(st.buy),
+		tap = Kit.tapSize(st.buy),
 		text = codeText,
 		answer = codeAnswer,
 		used = codesUsed,
@@ -1509,7 +1498,7 @@ local function drawCodes(scroll: ScrollingFrame, st: Store, width: number)
 	box.TextColor3 = Kit.INK
 	box.PlaceholderColor3 = Kit.INK_SOFT
 	box.BackgroundColor3 = Kit.WHITE
-	box.Size = UDim2.fromOffset(math.min(width - 20, 420), tapSize(st.buy))
+	box.Size = UDim2.fromOffset(math.min(width - 20, 420), Kit.tapSize(st.buy))
 	Kit.corner(box, UDim.new(0, 14))
 	local edge = Kit.stroke(box, 3)
 	edge.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
@@ -1519,7 +1508,7 @@ local function drawCodes(scroll: ScrollingFrame, st: Store, width: number)
 	end)
 	local redeem = Window.button("Redeem", "Redeem", scroll, GREEN_TOP, GREEN_BOTTOM)
 	redeem.LayoutOrder = 2
-	redeem.Size = UDim2.fromOffset(math.min(width - 20, 260), tapSize(st.buy))
+	redeem.Size = UDim2.fromOffset(math.min(width - 20, 260), Kit.tapSize(st.buy))
 	redeem:SetAttribute("Says", "Redeem the code")
 	redeem.Activated:Connect(function()
 		local typed = codeText
@@ -1636,7 +1625,7 @@ local function drawPage(p: Parts, short: boolean, inner: number)
 		short = short,
 		tiny = tiny,
 		inner = inner,
-		tap = tapSize,
+		tap = Kit.tapSize,
 		button = entryButton,
 		info = entryInfo,
 		codes = function(body: Frame, width: number): number
@@ -1685,7 +1674,7 @@ local function drawLook(p: Parts, short: boolean, inner: number)
 		short = short,
 		tiny = tiny,
 		inner = inner,
-		tap = tapSize,
+		tap = Kit.tapSize,
 		least = math.ceil(MIN_TAP / Kit.SCALE_MIN),
 		pickTab = function(id: string)
 			if storeTab ~= id then
@@ -1799,7 +1788,7 @@ redraw = function()
 	end
 	local scale, short = Kit.screenScale()
 	local s: Sizes = if short then SIZES.short else SIZES.full
-	local width = math.min(Window.wide(s.width, p.window), screenWidth(scale) - SCREEN_MARGIN)
+	local width = math.min(Window.wide(s.width, p.window), Kit.screenWidth(scale) - SCREEN_MARGIN)
 	Window.fit(p.window, width, s.band, s.title, s.badge, if short then SHORT_SHIFT else nil)
 	local pad = UDim.new(0, s.pad)
 	p.pad.PaddingLeft, p.pad.PaddingRight, p.pad.PaddingTop, p.pad.PaddingBottom =

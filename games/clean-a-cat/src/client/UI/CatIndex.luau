@@ -226,12 +226,6 @@ local function chip(name: string, parent: Instance, fill: Color3, order: number)
 	return c, text
 end
 
-local function screenWidth(scale: number): number
-	local camera = Workspace.CurrentCamera
-	local width = if camera then camera.ViewportSize.X else 1280
-	return width / scale
-end
-
 local function screenHeight(scale: number): number
 	local camera = Workspace.CurrentCamera
 	local height = if camera then camera.ViewportSize.Y else 720
@@ -790,7 +784,7 @@ redraw = function()
 	end
 	local scale, short = Kit.screenScale()
 	local s: Sizes = if short then SIZES.short else SIZES.full
-	local width = math.min(s.width, screenWidth(scale) - SCREEN_MARGIN)
+	local width = math.min(s.width, Kit.screenWidth(scale) - SCREEN_MARGIN)
 	Window.fit(p.window, width, s.band, s.title, s.badge)
 	p.pad.PaddingLeft, p.pad.PaddingRight = UDim.new(0, s.pad), UDim.new(0, s.pad)
 	p.pad.PaddingTop, p.pad.PaddingBottom = UDim.new(0, s.pad - 6), UDim.new(0, s.pad)

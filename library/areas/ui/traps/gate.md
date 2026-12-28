@@ -10,7 +10,7 @@ Read when you add or change a gate scene, or when a gate finding does not match 
 
 **A notch phone held sideways** (gate size `notchphone`, issue 2275)
 - It keeps 47 px at each side out of the safe area, and Roblox cuts off what a ScreenGui draws there.
-- Size a window from its layer's `AbsoluteSize.X`, not `camera.ViewportSize.X`.
+- Size a window from its layer's `AbsoluteSize.X`, not `camera.ViewportSize.X`: `Kit.screenWidth(scale, window.layer)` when its width grows with what it holds. One of a set width is narrower than the room already (27 menu views measured, issue 4800).
 - A full screen cover (fade, wipe, dim) gets `ScreenInsets = None`, so it leaves no bar at the sides, and holds no button near its edges.
 
 **A scene hands its window back as it found it** (issue 3895)
