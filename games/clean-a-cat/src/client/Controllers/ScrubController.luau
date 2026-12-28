@@ -211,9 +211,11 @@ type Visit = {
 	slow: boolean, -- (starterSlow) the server says this cat's hand steps are the slower starter ones
 	spritz: number?, -- (rareSteps) seconds of perfume held on this cat; nil for a cat that does not get the step
 	spray: { began: number, puffs: number, box: CFrame, size: Vector3 }?, -- (sprayFirst) the bottle waiting by itself
+	beat: boolean?, -- (perfumeBeat, issue 4730) this cat's perfume is played as circles to tap (Spa/PerfumeBeat)
 	dry: number?, -- (dryHold, issue 3327) seconds blown dry in the player's own dry step; nil outside it
 	dryAt: number?, -- (dryHold) os.clock() the dry step began
 	sideYaw: number, -- (washSides) radians he has turned from the front since the last step's shake
+	front: CFrame?, -- (faceFront, issue 4695) the seat he sits on, which faces the camera
 	-- (mudSight, issue 1828) for the cat `cat`: the mud patches (by index) a press from the camera cannot reach, as
 	-- last looked at `at` (os.clock), when he last turned, and the backstop's count
 	sight: {
@@ -741,6 +743,42 @@ local function turnBy(v: Visit, cat: Cat, yaw: number)
 	tween:Play()
 end
 
+-- (switch faceFront, issue 4695; Derek 2026-12-25: "sometimes during wash cats get stuck on an angle") Turns the cat
+-- to face the way his seat faces, the camera, measured from how he stands now (FaceFrontRules): `v.sideYaw` outlived
+-- the cat it was summed for. A turn still running is waited for, once: one begun after it is a newer step's own.
+-- False with the switch off. A field, not a local: this file is near Luau's 200 locals.
+function ScrubController.faceFront(v: Visit, cat: Cat): boolean
+	local Front = require(Shared:WaitForChild("FaceFrontRules"))
+	if not LiveFlags.isOn(Front.FLAG) then
+		return false
+	end
+	local model = cat.model
+	local function face()
+		local front = v.front
+		if front == nil or turningCat == model then
+			return
+		end
+		local yaw = Front.yawTo(model:GetPivot().LookVector, front.LookVector)
+		if yaw ~= 0 then
+			turnBy(v, cat, yaw)
+		end
+		v.sideYaw = 0
+	end
+	if turningCat ~= model then
+		face()
+		return true
+	end
+	task.spawn(function()
+		while turningCat == model do
+			task.wait()
+		end
+		if visit == v and v.cat == cat and model.Parent then
+			face()
+		end
+	end)
+	return true
+end
+
 -- (washSides, issue 899) Half way through the scrub, the lather and the rinse the cat turns once, so the player
 -- works on another side: the hidden mud or foam comes round, the lather turns a quarter (WashSidesRules).
 -- (brushTurn) The brush too: half way round.
@@ -811,7 +849,11 @@ end
 local function shakeOff(v: Visit, cat: Cat, step: string, after: (() -> ())?)
 	v.shaking = step
 	-- (washSides) he turns back to the front as he shakes, so the next step starts facing the camera
-	if LiveFlags.isOn(WashSidesRules.FLAG) and math.abs(v.sideYaw) > 1e-3 then
+	if
+		not ScrubController.faceFront(v, cat)
+		and LiveFlags.isOn(WashSidesRules.FLAG)
+		and math.abs(v.sideYaw) > 1e-3
+	then
 		turnBy(v, cat, -v.sideYaw)
 	end
 	v.held = step
@@ -863,6 +905,9 @@ local function setStage(v: Visit, stage: Stage)
 	doneAt = if stage == "done" then os.clock() else nil
 	ToolOnCat.hide() -- the next touch shows the new step's tool (switch toolOnCat)
 	ScrubController.brushCue(v)
+	if v.cat and require(Shared:WaitForChild("FaceFrontRules")).at(stage) then
+		ScrubController.faceFront(v, v.cat) -- (faceFront) however he stood, he faces the camera for this step
+	end
 	ScrubController.stageChanged:Fire(hudStage(v))
 	if visit == v then
 		updateWashView(v)
@@ -2504,6 +2549,7 @@ local function seatAt(v: Visit, cat: Cat, id: string?)
 		cat.model:ScaleTo(scale)
 	end
 	cat.model:PivotTo(target :: CFrame)
+	v.front = target
 	if visit == v then
 		-- the close-up follows the cat: framed on the station's seat, dropped to about the floor (the tub's shot is
 		-- framed from its floor spot) and turned the way he faces there, so the shot is on his face, not his side and
@@ -2693,7 +2739,78 @@ function ScrubController.sprayStart(v: Visit, cat: Cat): boolean
 	v.spritz = 0
 	local box, size = cat.model:GetBoundingBox() -- once: his box moves as he breathes, the bottle should not
 	v.spray = { began = os.clock(), puffs = 0, box = box, size = size }
+	ScrubController.beatStart(v, cat)
 	setStep(v, LaterStepRules.PERFUME)
+	return true
+end
+
+-- (switch perfumeBeat, issue 4730; Derek: "instead of holding areas it makes you click in certain circles that appear
+-- at the correct time like a mini rhythm game") The perfume step begins as circles to tap (Spa/PerfumeBeat), with the
+-- switch as it is now. Each hit fills the step's bar; at the end the server hears the hits and the wash goes on.
+function ScrubController.beatStart(v: Visit, cat: Cat)
+	local Rules = require(Shared:WaitForChild("PerfumeBeatRules"))
+	v.beat = LiveFlags.isOn(Rules.FLAG)
+	if not v.beat then
+		return
+	end
+	if v.spray == nil then
+		-- the perfume after the bow (sprayFirst off): the bottle waits beside him here too
+		local box, size = cat.model:GetBoundingBox()
+		v.spray = { began = os.clock(), puffs = 0, box = box, size = size }
+	end
+	ScrubController.beats().start(cat.model, v.catParams, function(hits: number)
+		v.spritz = LaterStepRules.PERFUME_SECONDS * hits / Rules.COUNT
+		syncMeter(v)
+	end, function(perfect: number, good: number)
+		report("ReportPerfume", v, perfect, good)
+		v.spritz = LaterStepRules.PERFUME_SECONDS
+		syncMeter(v) -- the full bar, seen by the wash funnel, before the step goes
+		ScrubController.sprayDone(v, cat)
+	end)
+end
+
+function ScrubController.beats()
+	return require(script.Parent.Parent:WaitForChild("Spa"):WaitForChild("PerfumeBeat"))
+end
+
+-- Is this visit's step now the perfume as circles?
+function ScrubController.beating(v: Visit?): boolean
+	return v ~= nil and v.beat == true and v.cat ~= nil and v.step == LaterStepRules.PERFUME
+end
+
+-- Each frame: runs the circles. They wait while the player stepped out, has a window open or the cat still turns, and
+-- go with the cat or the step.
+function ScrubController.beatTick(v: Visit?, dt: number)
+	if v == nil or not v.beat then
+		return
+	end
+	local Beats = ScrubController.beats()
+	if not ScrubController.beating(v) then
+		v.beat = nil
+		Beats.stop()
+		return
+	end
+	local nav = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("GamepadNav"))
+	Beats.tick(
+		dt,
+		v.steppedOut
+			or v.shaking ~= nil
+			or turningCat == (v.cat :: Cat).model
+			or nav.openWindow() ~= nil
+	)
+end
+
+-- A press during the circles: true when it was theirs, so it starts nothing else. A controller's press takes the next
+-- circle with no aiming.
+function ScrubController.beatPress(v: Visit?, input: InputObject): boolean
+	if v == nil or v.steppedOut or not ScrubController.beating(v) then
+		return false
+	end
+	ScrubController.beats().press(
+		if ScrubController.pad.key(input)
+			then nil
+			else Vector2.new(input.Position.X, input.Position.Y)
+	)
 	return true
 end
 
@@ -2733,12 +2850,14 @@ function ScrubController.sprayWait(v: Visit?, pressed: boolean)
 		0,
 		true
 	) + Vector3.new(0, rules.bob(t, still), 0)
-	local pose = rules.pose(at, middle)
+	-- (perfumeBeat) the bottle points at the next circle, and puffs only on a hit
+	local circle = if v.beat then ScrubController.beats().target() else nil
+	local pose = rules.pose(at, circle or middle)
 	local resting = ToolOnCat.rest(
 		ToolOnCat.modelFor(v.stage, v.step, ownsUpgrade),
 		CFrame.fromMatrix(pose.at, pose.x, pose.y, pose.z)
 	)
-	if resting and rules.puffDue(t, spray.puffs) then
+	if resting and not v.beat and rules.puffDue(t, spray.puffs) then
 		spray.puffs += 1
 		Moments.PerfumeSpritz:Fire((v.cat :: Cat).model, at + pose.y * rules.AHEAD)
 	end
@@ -2830,6 +2949,7 @@ local function nextLater(v: Visit, cat: Cat)
 	v.rinsing = false -- the bath's rinse is over with the bath (issue 1924: the shower stayed for the brush)
 	-- each step at its own station when it stands in the plot (Model-Agent's CatSeat), else in the tub
 	seatAt(v, cat, if step then CatRules.NEED_STATION[step] else nil)
+	ScrubController.faceFront(v, cat)
 	if step == "smell" then
 		v.swirl = 0
 		v.lather = v.split or LiveFlags.isOn(LATHER.flag) -- (foamSplit) Foam up always lathers, then the rinse
@@ -2887,6 +3007,7 @@ local function rinseOff(v: Visit, cat: Cat)
 		-- (washMeter) the player sprays it off with the shower (rinseAt), as in the owner's salon video
 		endStroke()
 		ToolOnCat.hide()
+		ScrubController.faceFront(v, cat) -- (faceFront) the foam left him on his side: the last quarter round
 		syncMeter(v)
 		return
 	end
@@ -4369,6 +4490,7 @@ local function chooseBow(v: Visit, cat: Cat, bowId: string)
 	end
 	if spritz then
 		dropPress() -- the tap or drag that chose the bow does not start the hold
+		ScrubController.beatStart(v, cat)
 	else
 		showCamera(v, true)
 		ScrubController.snapSoon(v)
@@ -4488,6 +4610,9 @@ function ScrubController.padTick(dt: number)
 				aim = onScreen(claw)
 			end
 		end
+	end
+	if want and ScrubController.beating(v) then
+		phase = "beat" -- (perfumeBeat) PadCursorRules.BEAT: the hand hides, the circles need no aiming
 	end
 	ScrubController.pad.tick(
 		dt,
@@ -4686,6 +4811,7 @@ local function startCat(v: Visit, asset: Model, seat: CFrame, catId: number, dir
 	end
 	local cat = buildCat(asset, v.folder, seat, dirt)
 	v.cat = cat
+	v.front = seat
 	v.away = false -- a new cat sits in the tub
 	WashView.frame(nil, cat.model)
 	v.steppedOut = false
@@ -4910,20 +5036,20 @@ local function onCatReady(
 		v.mascot = mascot
 		-- (rareSteps) an Epic, Legendary or special cat gets the perfume after its bow
 		-- (dirtSteps, issue 3804) and any cat at the top dirt level
-		local dirtSteps = require(Shared:WaitForChild("DirtStepRules"))
 		-- (firstEpic, issue 4732) but not a new player's first customer's: his wash stays as short as a common cat's
 		local firstEpic = require(Shared:WaitForChild("FirstEpicRules"))
-		v.spritz = if not firstEpic.isCat(
+		-- (perfumeBeat) one rule for the device and the server, which pays for the perfume's circles
+		v.spritz = if require(Shared:WaitForChild("PerfumeBeatRules")).stepFor(
+				kind,
+				DirtRules.clean(rawDirt),
+				mascot,
+				firstEpic.isCat(
 					LiveFlags.isOn(firstEpic.FLAG),
 					Players.LocalPlayer:GetAttribute(firstEpic.ATTRIBUTE),
 					kind
-				)
-				and dirtSteps.perfumes(
-					DirtRules.clean(rawDirt),
-					LaterStepRules.perfumed(kind, mascot, LiveFlags.isOn),
-					mascot or kind == nil,
-					LiveFlags.isOn(dirtSteps.FLAG) and LiveFlags.isOn(LaterStepRules.PERFUME_FLAG)
-				)
+				),
+				LiveFlags.isOn
+			)
 			then 0
 			else nil
 		armLater(v, cat)
@@ -5373,6 +5499,7 @@ local function buildVisit(folder: Folder): Visit
 		slow = false,
 		spritz = nil,
 		sideYaw = 0,
+		front = nil,
 		sight = {
 			cat = nil,
 			at = -math.huge,
@@ -5444,6 +5571,10 @@ local function enable()
 		end
 		lastMouse = input
 		local v = visit
+		if ScrubController.beating(v) then
+			ScrubController.restingOnCat:Fire(nil) -- (perfumeBeat) nothing to hold, and the bottle floats beside him
+			return
+		end
 		if v and ScrubController.sprayRests(v) then
 			toolOn = false -- (sprayFirst) the bottle floats until the first press, wherever the mouse is
 		end
@@ -5504,6 +5635,14 @@ local function enable()
 			-- at before the one-press rule below, so a second finger can pick while the first still rests on the cat.
 			busy(v)
 			ScrubController.pickTool.press(input, pointerRay(input))
+			return
+		end
+		if
+			isPress(input)
+			and (not processed or ScrubController.pad.key(input))
+			and ScrubController.beatPress(v, input)
+		then
+			busy(v) -- (perfumeBeat, issue 4730) every press is the circles', also with a tool in a controller's hand
 			return
 		end
 		if
@@ -5792,9 +5931,18 @@ local function enable()
 				hand.blow(nil)
 			end
 		end
+		ScrubController.beatTick(v, dt) -- (perfumeBeat, issue 4730) the perfume's circles
 		ScrubController.sprayWait(v, active ~= nil) -- (sprayFirst, issue 3905) the bottle that waits by itself
 		local held = if v then v.spritz else nil
-		if v and cat and held and active and stroking and v.step == LaterStepRules.PERFUME then
+		if
+			v
+			and cat
+			and held
+			and active
+			and stroking
+			and v.step == LaterStepRules.PERFUME
+			and not v.beat
+		then
 			local now = LaterStepRules.spritz(held, dt)
 			v.spritz = now
 			if LaterStepRules.puffDue(held, now) then
@@ -5825,6 +5973,9 @@ local function disable()
 	enabled = false
 	release()
 	local ending = visit
+	if ending and ending.beat then
+		ScrubController.beats().stop() -- (perfumeBeat) the circles go with the visit
+	end
 	if ending and ending.cat then
 		BrushShine.untrack(ending.cat.model) -- the folder and the cat go with the trove below
 	end

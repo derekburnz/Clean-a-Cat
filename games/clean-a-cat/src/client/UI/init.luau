@@ -101,6 +101,7 @@ local QueueWindow = require(script:WaitForChild("QueueWindow"))
 local Recap = require(script:WaitForChild("Recap"))
 local RenameCard = require(script:WaitForChild("RenameCard"))
 local RewardPop = require(script:WaitForChild("RewardPop"))
+local SceneSkip = require(script:WaitForChild("SceneSkip"))
 local SettingsCard = require(script:WaitForChild("Settings"))
 local ShopWindow = require(script:WaitForChild("ShopWindow"))
 local ShowHow = require(script:WaitForChild("HUD"):WaitForChild("ShowHow"))
@@ -265,6 +266,7 @@ local function syncControls()
 	end
 	-- (teleportSpa, issue 4005) the town's Teleport Spa button goes the moment a menu opens
 	require(script:WaitForChild("TownMapCard")).setCovered(anyOpen or popShown)
+	SceneSkip.setCovered(anyOpen or popShown)
 	-- with windowClear (issue 1038) the HUD's buttons step aside while a window is open, so the window never sits
 	-- over them
 	if anyOpen ~= windowOpen then
@@ -303,6 +305,7 @@ local function syncControls()
 	local hide = ((anyOpen or popShown) and LiveFlags.isOn(CONTROLS_FLAG))
 		or recapSide
 		or recapMiddle
+		or SceneSkip.isShown() -- (sceneSkipButton, issue 4737) Skip stands where the jump button is
 	if hide == controlsHidden then
 		return
 	end
@@ -995,6 +998,7 @@ function UI.init()
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. CONTROLS_FLAG)
 		:Connect(syncControls)
 	Recap.onShownChanged(syncControls)
+	SceneSkip.onShownChanged(syncControls)
 	local function liftBubble()
 		SudsBubble.setLift(Recap.stripTop() + if Recap.stripShown() then BUBBLE_OVER_STRIP else 0)
 	end
@@ -2712,8 +2716,27 @@ local function showNextToast()
 			showNextToast()
 			return
 		end
-		local function popUp()
+		local function popUp(late: boolean?)
 			if token ~= toastToken then
+				return
+			end
+			-- (popSteady, issue 4757) right after the join the screen's size is not known yet: the popup waits for it, so
+			-- it is as big as this screen's other windows
+			local Steady = require(Shared:WaitForChild("PopSteadyRules"))
+			local camera = Workspace.CurrentCamera
+			local sized = camera == nil or Steady.known(camera.ViewportSize)
+			if not sized and not late and LiveFlags.isOn(Steady.FLAG) then
+				task.spawn(function()
+					local waited = 0
+					while
+						token == toastToken
+						and waited < Steady.SCREEN_WAIT
+						and not Steady.known(Workspace.CurrentCamera.ViewportSize)
+					do
+						waited += task.wait(0.1)
+					end
+					popUp(true)
+				end)
 				return
 			end
 			if pops.needless(nextToast.text) then

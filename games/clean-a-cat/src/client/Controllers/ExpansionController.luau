@@ -4,7 +4,7 @@
 -- ExpansionUnlocked is true; a tap asks the server (RequestUnlockExpansion), which checks the coins and the distance
 -- and opens the door. Nothing opens by itself, and the prompt never says "hurry".
 -- With catHotel on (HotelRules, issue 1049) the door opens through the Cat Hotel's timed build instead: the prompt
--- reads "Build the Cat Hotel · 1500 coins" and asks RequestBuild("CatHotel"); while it builds (the Player attribute
+-- reads "Build the Cat Hotel · 1500 coins" (400 with spaEarly) and asks RequestBuild("CatHotel"); while it builds (the Player attribute
 -- HotelBuilding) it offers Finish now (RequestFinish, with finishNow on), and it goes once the hotel is open.
 local GroupService = game:GetService("GroupService")
 local Players = game:GetService("Players")
@@ -50,6 +50,7 @@ local ExpansionController = {}
 
 local anchor: BasePart? = nil
 local shown: string? = nil -- the mode the prompt was made for
+local shownPrice: number? = nil -- the hotel's price it was made with
 
 local function place(part: BasePart)
 	part.CFrame = SpaLayout.spot(ExpansionRules.SPOT) * CFrame.new(0, ANCHOR_HEIGHT, 0)
@@ -97,11 +98,13 @@ local function refresh()
 	if wanted == "hotel" and inMenu() then
 		wanted = "menu"
 	end
-	if anchor and wanted ~= shown then
+	local hotel = BuildRules.item(HotelRules.ID, LiveFlags.isOn) :: BuildRules.Item
+	if anchor and (wanted ~= shown or hotel.price ~= shownPrice) then
 		(anchor :: BasePart):Destroy()
 		anchor = nil
 	end
 	shown = wanted
+	shownPrice = hotel.price
 	if wanted and anchor == nil then
 		local part = Instance.new("Part")
 		part.Name = ANCHOR_NAME
@@ -112,7 +115,6 @@ local function refresh()
 		part.CanQuery = false
 		part.CanTouch = false
 		place(part)
-		local hotel = BuildRules.ITEMS[HotelRules.ID]
 		local made = Instance.new("ProximityPrompt")
 		made.ActionText = if wanted == "menu"
 			then MENU_TEXT
@@ -169,6 +171,7 @@ function ExpansionController.Start()
 			HotelSkipRules.FLAG,
 			FinishPillRules.PIN_FLAG,
 			MENU_FLAG,
+			"spaEarly", -- SpaTierRules.EARLY_FLAG: the hotel's price in the prompt (issue 4765)
 			BuildViewRules.FLAG, -- buildWindow, which FinishPillRules.active reads too
 		}
 	do

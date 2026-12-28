@@ -56,6 +56,9 @@ WASHES = ("wash_v3", "wash_v4")
 # goals_v2's open_more_crates. A player is in the one that ran as they met their first quest. goals_v2 counts a quest when it
 # is claimed, goals_v3 when it is finished (issue 4612), so only goals_v2 can show a wash paid and the quest not counted.
 GOALS = ("goals_v2", "goals_v3")
+# The Shop funnel under both names: shop_v2 runs while the switch shopFunnelV2 is on (issue 4711). shop_v1's prompt_shown
+# reads too high: it also counted prompts from outside the Shop.
+SHOPS = ("shop_v1", "shop_v2")
 # The onboarding funnel under both names. The first 25 steps are the same (OnboardingV4Rules).
 RECAP_STEP, PAID_STEP, HIRED_STEP = "25", "26", "29"  # onboarding_v4's own numbers (OnboardingV4Rules)
 ONBOARDINGS = ("onboarding_v3", "onboarding_v4")
@@ -67,7 +70,7 @@ FUNNELS = [
     ("visit_v1",),
     WASHES,
     ("return_v2",),
-    ("shop_v1",),
+    SHOPS,
     ("starter_v1",),
     ("event_v1",),
 ]
@@ -79,12 +82,16 @@ FIRST_THREE = (0.15, 0.25)
 # Our own lines, set before any data was read: the share of players at a funnel step who never reach the next one.
 ONE_STEP = (0.10, 0.20)
 LOADING = (0.05, 0.15)  # of all sessions: left before the save loaded
+TEN_SECONDS = (0.05, 0.15)  # of first sessions: gone in the first 10 seconds
 FAR_AWAY = (0.05, 0.20)  # of all leaves: far from the spa. Under the first is hardly any, over the second is many
 SAVE_ERRORS = (0.01, 0.05)  # of the save store's answers
 FEW, SOME = 10, 50  # under FEW nothing is said, under SOME the line says that chance is in it
 SURE = 2.0  # how many standard errors apart two shares are before one is called more or fewer
 TIME_LEFT = ("0_15s", "15_60s", "1_5m", "5_30m", "30m_2h", "2h_up")  # BuildWaitRules.BANDS
-BANDS = ("0_1m", "1_3m", "3_5m", "5_10m", "10_20m", "20_40m", "40m_up")  # LeaveRules.BANDS
+# LeaveRules.BANDS. The first minute is two bands since issue 4827; builds before it send both as OLD_MINUTE.
+FIRST_TEN, OLD_MINUTE = "0_10s", "0_1m"
+MINUTE_BANDS = (FIRST_TEN, "10_60s", OLD_MINUTE)
+BANDS = (*MINUTE_BANDS, "1_3m", "3_5m", "5_10m", "10_20m", "20_40m", "40m_up")
 # onboarding_v3 (TelemetryRules) up to the first customer's recap; its list is frozen, a change is a new name.
 OPENING = (
     "joined loaded truck_arrived box_landed box_opened kitten_out suds_picked_up suds_in_tub suds_first_scrub "
@@ -395,6 +402,7 @@ def read_players(api, now, since, days, say, place=""):
     spans = {"since": (floor if floor == since else floor + hour, now), "before": (floor - timedelta(days=days), floor)}
     spans["all"] = (spans["before"][0], now)
     first = [f"first_{band}" for band in BANDS]
+    first_minute, one_to_three = [f"first_{band}" for band in MINUTE_BANDS], ["first_1_3m"]
 
     def check(label, work):
         nonlocal failed
@@ -648,10 +656,10 @@ def read_players(api, now, since, days, say, place=""):
 
         return work
 
-    def phones():
-        """Whether the first minute loses more players on one kind of device than on the others."""
+    def phones(bands):
+        """Whether these bands lose more players on one kind of device than on the others."""
         everyone = events("since", "session_end", "Platform", CustomField1=chosen, CustomField3=first)
-        early = events("since", "session_end", "Platform", CustomField1=chosen, CustomField3=first[:1])
+        early = events("since", "session_end", "Platform", CustomField1=chosen, CustomField3=bands)
         total, gone = sum(everyone.values()), sum(early.values())
         if total < FEW:
             return NO_DATA
@@ -662,6 +670,33 @@ def read_players(api, now, since, days, say, place=""):
         ]
         names = [kind.lower() for kind in worse if kind.isalpha()]
         return f"{LOOK}: more on {', '.join(sorted(names))}" if worse else f"{OK}: no kind of device stands out"
+
+    def first_ten():
+        """(issue 4827) New players gone in their first 10 seconds: how many, on which device, doing what. One who left
+        before the save loaded is never in first_ (the game cannot know yet if they are new), so those are told apart."""
+        ten = f"first_{FIRST_TEN}"
+        part, whole = ends("since", [ten]), ends("since", first)
+        loading_ = events("since", "session_end", "CustomField3", CustomField1=["loading"]).get(f"later_{FIRST_TEN}", 0)
+        if part + loading_ <= 0:
+            return f"{NO_DATA}, or no build that counts them yet"
+        word = share_word(part, whole, *TEN_SECONDS)
+        if word == NO_DATA:
+            return word
+        old_word = f"first_{OLD_MINUTE}"
+        if ends("since", [old_word]) > 0:
+            word += "; reads too low, older servers do not count them"
+        elif ends("before", [ten]) > 0 and ends("before", [old_word]) <= 0:
+            word += f"; {against(part, whole, ends('before', [ten]), ends('before', first))}"
+        else:
+            word += "; not counted before"
+        doing = events("since", "session_end", "CustomField1", CustomField3=[ten])
+        doing = most({name: count for name, count in doing.items() if name in chosen})
+        told = f"{word}; by device {phones([ten])}; doing as they left: {doing}"
+        if part + loading_ < FEW:
+            return told
+        share = loading_ / (part + loading_)
+        many = "more players than these" if share > 0.5 else "hardly any" if share < 0.1 else "fewer players than these"
+        return f"{told}; gone that soon with the save still loading, new or not: {many}"
 
     def builds(session):
         """Whether players leave faster while a build runs than with nothing building, and on which build."""
@@ -801,6 +836,8 @@ def read_players(api, now, since, days, say, place=""):
         whole days both have. Roblox counts a new player, the funnel a new save: nearly but not quite the same people."""
         cut = {"OperatingSystem": [only_on]} if only_on else {}
         start, end = whole_days["since"]
+        if start >= end:  # no whole day since then yet: Roblox refuses the question (seen 2026-12-28)
+            return 0, 0
         body = {"metric": "TotalSessionsEndedInBucket", "granularity": "OneDay", "startTime": stamp(start), "endTime": stamp(end)}
         wanted = {"SessionTimeBucket": [START], **cut}
         body["filter"] = [{"dimension": one, "values": values, "operation": "In"} for one, values in wanted.items()]
@@ -1028,7 +1065,8 @@ def read_players(api, now, since, days, say, place=""):
     check("Play time after ten minutes", path("playtime_v3", first=9))
     for name in WASHES:
         check(f"Washes in later sessions, step by step ({name})", path(name, CustomField1=["later_session"]))
-    check("Shop visits (shop_v1)", path("shop_v1"))
+    for name in SHOPS:
+        check(f"Shop visits ({name})", path(name))
     check("Starter Pack (starter_v1)", path("starter_v1"))
     check("Group joins (group_v1)", lambda: group_word({step: (name, n) for step, name, n in funnel("since", "group_v1")}))
     check("Winter Bells (event_v1)", path("event_v1"))
@@ -1046,9 +1084,10 @@ def read_players(api, now, since, days, say, place=""):
     check("Looked into, most often", shop_most("shop_tap", "CustomField1", CustomField3=["open", "info"]))
     say("### How first sessions end (custom events, about a day behind)")
     check("Left while loading (every session)", loading)
-    check("Left in the first minute", ended_in(first[:1], FIRST_MINUTE))
-    check("Left in minutes one to three", ended_in(first[1:2], FIRST_THREE))
-    check("Left early by device", phones)
+    check("Left in the first ten seconds", first_ten)
+    check("Left in the first minute", ended_in(first_minute, FIRST_MINUTE))
+    check("Left in minutes one to three", ended_in(one_to_three, FIRST_THREE))
+    check("Left early by device", lambda: phones(first_minute))
     check("Stopped in the opening", stopped(OPENING))
     check("Stopped in the first customer's wash", stopped(FIRST_CUSTOMER))
     check("Last step reached, most often", lambda: most(events("since", "quit_point", "CustomField1")))
@@ -1149,7 +1188,7 @@ def selftest():
         for names in FUNNELS:
             for name in names:
                 text = text.replace(name, "")
-        for names in ("group_v1", "shop_v1", "starter_v1", "event_v1", "return_v2", "day_2", "onboarding_v3", "onboarding_v4"):
+        for names in ("group_v1", *SHOPS, "starter_v1", "event_v1", "return_v2", "day_2", "onboarding_v3", "onboarding_v4"):
             text = text.replace(names, "")
         for known in ("last 3 hours", "v118", "v117", "Under2GB", "Over8GB", "HTTP 401", *PACE):
             text = text.replace(known, "")
@@ -1251,7 +1290,8 @@ def selftest():
         "DailyActiveUsers": lambda *_: {"US": 613, "BR": 211, "FR": 3},
     }
 
-    def players_world(first_minute, few=False, fail=None):
+    # words: what the builds of each side call the first minute, "old", "new" or "both" (issue 4827)
+    def players_world(first_minute, few=False, fail=None, words=("old", "old")):
         def event(body):
             only = {one["dimension"]: one["values"] for one in body["filter"]}
             name, by = only["CustomEventName"][0], (body.get("breakdown") or [None])[0]
@@ -1268,7 +1308,14 @@ def selftest():
             if few:
                 return {"joined": 7}
             if name == "session_end" and by == "CustomField3":
-                return {"first_0_1m": quick, "first_1_3m": 97, "first_40m_up": 1693 - quick, "later_5_10m": 8317}
+                said = words[0] if old else words[1]
+                if only["CustomField1"] == ["loading"]:
+                    return {"later_0_1m": 613} if said == "old" else {"later_0_10s": 613, "later_10_60s": 41}
+                ten = 0 if said == "old" else quick // 3
+                later = {"old": 0, "new": quick - ten, "both": 17}[said]
+                minute = {"first_0_10s": ten, "first_10_60s": later, "first_0_1m": quick - ten - later}
+                rest = {"first_1_3m": 97, "first_40m_up": 1693 - quick, "later_5_10m": 8317}
+                return {band: count for band, count in {**minute, **rest}.items() if count}
             if name == "build_wait":
                 if body["metric"] == "CustomEventSumValue":
                     return {"none": 90011, "third_tub": 9001, "garden": 80021}
@@ -1276,7 +1323,7 @@ def selftest():
             if name == "leave_where":
                 return {"home": 1409, "far_under_1m": 83, "far_over_1m": 211 if old else 97}
             if by == "Platform":
-                early = len(only["CustomField3"]) == 1
+                early = len(only["CustomField3"]) <= 3
                 return {"Phone": 593 if early else 877, "Desktop": 11 if early else 816}
             return {
                 ("session_end", "CustomField1"): {"idle": 1409, "loading": 23, "server_close": 977},
@@ -1405,6 +1452,19 @@ def selftest():
         assert called(name) == "one with no name", name
     for name in ("Only Featured", "Featured-Codes", "US", "Age16AndOverToUnder18", "2GBTo4GB", "Over8GB", "Desktop"):
         assert called(name) == name, name
+    # the first 10 seconds (issue 4827): the first minute reads the same whichever words the builds send
+    assert f"first ten seconds: {NO_DATA}, or no build that counts them yet" in text, text
+    for words, ten in (
+        (("new", "new"), "look; more than before; by device look: more on phone; doing as they left: idle"),
+        (("old", "new"), "look; not counted before; by device"),
+        (("both", "new"), "look; not counted before; by device"),
+        (("old", "both"), "look; reads too low, older servers do not count them; by device"),
+    ):
+        text, failed = players(first_minute=641, words=words)
+        assert failed == 0 and not digits(text), text
+        assert "Left in the first minute: bad; more than before" in text, text
+        assert f"Left in the first ten seconds: {ten}" in text, text
+        assert "with the save still loading, new or not: more players than these" in text, text
     text, failed = players(first_minute=100)
     assert failed == 0 and "Left in the first minute: ok; fewer than before" in text and not digits(text), text
     text, failed = players(first_minute=0, few=True)

@@ -3,8 +3,17 @@
 -- fake Roblox of server-shim.luau. A play does what players do, in random order from a fixed seed, and works out on
 -- its own what should have happened; anything else is a FAIL line. See README.md, "The play check".
 local UIShim, Server, play, log, options = ...
-if play == "supporters" then
+if play == "supporters" or play == "prompts" then
 	game.GameId = 10778775478 -- the dev game, before anything loads, so its products have ids (Products)
+elseif play == "owner" then
+	-- a real server, where only the group's owner is the owner (in Studio everyone is)
+	game.CreatorType, game.CreatorId = Enum.CreatorType.Group, 77
+	UIShim.world.internals.methods.IsStudio = function()
+		return false
+	end
+	UIShim.world.internals.methods.GetGroupInfoAsync = function()
+		return { Owner = { Id = 801 } }
+	end
 end
 
 local RS, WS = game:GetService("ReplicatedStorage"), game:GetService("Workspace")
@@ -1255,6 +1264,97 @@ function plays.town()
 		end
 	end
 
+	-- (visitSpas, issue 4692) an open spa: a stranger may stand anywhere in it, nothing they ask for there changes the
+	-- owner's spa, and they are out on the pavement a moment after the owner leaves the game
+	saved(303, { stations = everyBuild(), expansionUnlocked = true, crates = { [CrateRules.KINDS[1]] = 3 } })
+	local host = join("Host", 303)
+	saved(304, {})
+	local guest = join("Guest", 304)
+	local body = guest.player.Character.HumanoidRootPart
+	local home = SpaLayout.slotFrame(host:slot())
+	local hotel = SpaLayout.station(shared("HotelRules").AREA_NAME, host.player)
+	local places = {
+		tub = SpaLayout.tubSpot(host.player).Position,
+		counter = SpaLayout.spot("SpotCounter1", host.player).Position,
+		hotel = if hotel then hotel:GetBoundingBox().Position else nil,
+	}
+	local function plain(value)
+		if type(value) ~= "table" then
+			return tostring(value)
+		end
+		local out = {}
+		for key, one in value do
+			table.insert(out, `{key}={plain(one)}`)
+		end
+		table.sort(out)
+		return "{" .. table.concat(out, " ") .. "}"
+	end
+	local function waiting()
+		return #services.SpaService.lineForWorkers(host.player)
+	end
+	local function kept()
+		local save = host:save()
+		local out = { `carry={host:carry()}` }
+		for _, key in { "stations", "crates", "pets", "tools", "workers", "expansionUnlocked", "visiting" } do
+			table.insert(out, `{key}={plain(save[key])}`)
+		end
+		return table.concat(out, " ")
+	end
+	host:up("RequestCat") -- both have a cat at their own door, so a take is refused for where the guest stands
+	guest:up("RequestCat")
+	for _ = 1, 90 do -- cats on the counter, or there is nothing to take
+		if waiting() >= 2 then
+			break
+		end
+		task.wait(1)
+	end
+	if waiting() < 2 then
+		fail("the check did too little", "no cats waited in the open spa", waiting())
+	end
+	for name, at in places do
+		guest:near(at)
+		task.wait(1)
+		count("looked around")
+		if (body.Position - at).Magnitude > 5 then
+			fail("a visitor is put out of an open spa", name)
+		end
+		local coins, before, line = host:save().coins, kept(), waiting()
+		guest:up("RequestTakeCat", 1)
+		guest:up("RequestPlaceCat")
+		guest:up("RequestCatBack")
+		guest:up("RequestOpenCrate", CrateRules.KINDS[1])
+		guest:up("RequestHireWorker", WorkerRules.IDS[1])
+		guest:up("RequestBuild", BuildRules.offered(isOn)[1])
+		guest:up("RequestVisiting", false)
+		guest:up("RequestFriendWash")
+		if kept() ~= before or host:save().coins < coins or waiting() < line then
+			fail("a visitor changed the owner's spa", name, before, kept(), line, waiting())
+		end
+		if guest:carry() ~= "door" then
+			fail("a visitor took a cat in another player's spa", name, guest:carry())
+		end
+	end
+	for name, at in places do
+		if host.gone then -- the next owner of a plot, the same stranger in another place
+			host = join("Host", 303)
+			if SpaLayout.slotFrame(host:slot()) ~= home then
+				fail("the owner came back to another plot", name)
+				break
+			end
+		end
+		guest:near(at)
+		task.wait(1)
+		host:leave(false)
+		task.wait(1)
+		count("put out")
+		local there = home:PointToObjectSpace(body.Position)
+		if shared("VisitRules").inside(there, true, true) then
+			fail("a visitor is left in a spa whose owner went", name, tostring(there))
+		end
+	end
+	guest:leave(false)
+	task.wait(5)
+
 	-- (leaveWhere, issue 4763) one leave_where a leave, with the place the player stood at and how long they were far
 	local LeaveWhereRules = shared("LeaveWhereRules")
 	if isOn(LeaveWhereRules.FLAG) then
@@ -2242,6 +2342,99 @@ function plays.daily()
 	atLeast("checks", 7 * 19)
 end
 
+-- prompts (issue 4711, switch shopFunnelV2): which of Roblox's purchase prompts the Shop's funnel counts. Only one asked
+-- for from the Shop, or a window it opened, in the visit that is open; the x2 coins button after it closed is not one.
+function plays.prompts()
+	local Rules, Passes, Products = shared("ShopTrackRules"), shared("Passes"), shared("Products")
+	local Market = game:GetService("MarketplaceService")
+	local bot = join("Pam", 801)
+	task.wait(2) -- the prices are read
+	-- what went out since the last look: the Shop funnel's steps, and each purchase_step as "item what place"
+	local function expect(when, steps, buys)
+		task.wait(1)
+		local gotSteps, gotBuys = {}, {}
+		for _, entry in Server.telemetry do
+			local step = string.match(entry.name, "^shop_v%d:%d+$")
+			if step then
+				table.insert(gotSteps, step)
+			elseif entry.name == "purchase_step" then
+				local x = entry.fields
+				table.insert(gotBuys, `{x.CustomField01} {x.CustomField02} {x.CustomField03 or "?"}`)
+			end
+		end
+		Server.telemetry = {}
+		count("looks")
+		if table.concat(gotSteps, ", ") ~= steps then
+			fail("the Shop's funnel counts wrong", when, `"{table.concat(gotSteps, ", ")}", not "{steps}"`)
+		end
+		if table.concat(gotBuys, ", ") ~= buys then
+			fail("purchase_step says the wrong place", when, `"{table.concat(gotBuys, ", ")}", not "{buys}"`)
+		end
+	end
+	local function shop(...)
+		bot:up(Rules.REMOTE, ...)
+	end
+	local function open()
+		bot:up("ReportStep", "shop", "opened") -- what shop_v1 hears
+		shop("tab", "Featured")
+	end
+	local function pass(key)
+		bot:up("RequestPass", key)
+		task.wait(1)
+	end
+	local function answer(key, bought)
+		UIShim.fire(UIShim.eventOf(Market, "PromptGamePassPurchaseFinished"), bot.player, Passes.id(key), bought)
+	end
+	Server.telemetry = {}
+
+	open()
+	shop("hidden")
+	shop("done")
+	pass("DoubleCoins")
+	answer("DoubleCoins", false)
+	expect("the x2 coins button after the Shop closed", "shop_v2:1", "DoubleCoins prompt other, DoubleCoins cancelled other")
+
+	open()
+	shop("tap", "DoubleCoins", "buy")
+	pass("DoubleCoins")
+	answer("DoubleCoins", false)
+	shop("tap", "DoubleCoins", "buy")
+	pass("DoubleCoins")
+	expect(
+		"a price tapped twice in the Shop",
+		"shop_v2:1, shop_v2:2, shop_v2:3",
+		"DoubleCoins prompt shop, DoubleCoins cancelled shop, DoubleCoins prompt shop"
+	)
+	shop("hidden")
+	shop("done")
+	answer("DoubleCoins", true)
+	expect("a buy after the Shop closed", "shop_v2:4", "DoubleCoins granted shop")
+
+	open()
+	shop("hidden")
+	shop("away")
+	pass("SecondBuilder")
+	expect("a prompt in a window that is not the Shop's", "shop_v2:1", "SecondBuilder prompt other")
+
+	shop("tab", "Featured")
+	shop("tap", "ThankYou", "buy")
+	services.PurchaseService.prompt(bot.player, "ThankYou")
+	Market.ProcessReceipt({
+		ProductId = Products.id("ThankYou"),
+		PlayerId = bot.player.UserId,
+		PurchaseId = "prompts-1",
+		CurrencyType = Enum.CurrencyType.Robux,
+		CurrencySpent = 1,
+	})
+	expect(
+		"a product bought in the Shop",
+		"shop_v2:2, shop_v2:3, shop_v2:4",
+		"ThankYou prompt shop, ThankYou granted shop"
+	)
+	bot:leave()
+	atLeast("looks", 5)
+end
+
 -- supporters (issue 4712, switch supporterAmounts): the Top Supporters board while people play. A purchase must move the
 -- board for everyone in the server at once, with each row's total and user id, count once when Roblox sends its receipt
 -- twice, and reach the store for the other servers; a player's own total goes to them alone; and nothing of a player
@@ -2329,6 +2522,111 @@ function plays.supporters()
 	hid:leave()
 	atLeast("purchases", 3)
 	atLeast("looks at the board", 7)
+end
+
+-- owner (issue 4714, switch ownerSpectateTime): the game's owner spectates players and is told how long each has played.
+-- The numbers must match this play's own clock, a save still loading is answered once it is in, and nobody but the
+-- owner ever gets an answer, whatever they send.
+function plays.owner()
+	local Rules = shared("OwnerModeRules")
+	saved(801, {})
+	saved(802, { playSeconds = 5000 })
+	saved(804, { playSeconds = 90 })
+	local answers = {} -- { to, id, total, visit }
+	local function hear(bot)
+		bot.onEvent = function(event, x)
+			if event == Rules.TIME_REMOTE then
+				table.insert(answers, { to = bot.name, id = x[1], total = x[2], visit = x[3] })
+			end
+		end
+		return bot
+	end
+	local function near(got, want)
+		return type(got) == "number" and math.abs(got - want) <= 2 -- whole seconds at both ends, and the way there
+	end
+	-- The one answer since the last look, for `id`, with `total` and `visit` seconds.
+	local function expect(when, id, total, visit)
+		local got = answers[1]
+		if #answers ~= 1 then
+			fail("not one answer", when, #answers)
+		elseif got.to ~= "Owner" or got.id ~= id then
+			fail("the answer is about or for someone else", when, got.to, got.id)
+		elseif not near(got.total, total) or not near(got.visit, visit) then
+			fail("a wrong play time", when, `{got.total} and {got.visit}, not {total} and {visit}`)
+		end
+		table.clear(answers)
+		count("answers")
+	end
+	local function silent(when)
+		if #answers > 0 then
+			fail("an answer nobody may have", when, answers[1].to, answers[1].id)
+		end
+		table.clear(answers)
+		count("refusals")
+	end
+	local owner = hear(join("Owner", 801))
+	local annAt = os.clock()
+	local ann = hear(join("Ann", 802))
+	local newAt = os.clock()
+	local new = hear(join("New", 803))
+	owner:up(Rules.SPECTATE_REMOTE, 802)
+	expect("a returning player", 802, 5000 + os.clock() - annAt, os.clock() - annAt)
+	task.wait(90)
+	silent("nothing is sent while the owner only watches")
+	owner:up(Rules.SPECTATE_REMOTE, 803)
+	expect("a new player", 803, os.clock() - newAt, os.clock() - newAt)
+	for _, raw in { 801, 999, 1.5, "802", {} } do
+		owner:up(Rules.SPECTATE_REMOTE, raw)
+		task.wait(1)
+	end
+	silent("a target that is no other player here")
+	for _, bot in { ann, new } do
+		for _, id in { 801, 802, 803 } do
+			bot:up(Rules.SPECTATE_REMOTE, id)
+			task.wait(0.5)
+		end
+		bot:up(Rules.MODE_REMOTE, "on")
+	end
+	task.wait(5)
+	silent("a normal player asks")
+	if ann:attr(Rules.OWNER_ATTRIBUTE) ~= nil or owner:attr(Rules.OWNER_ATTRIBUTE) ~= true then
+		fail("the wrong player is the owner")
+	end
+	-- a player picked the moment they join: no answer until their save is in, then one
+	local lateAt = os.clock()
+	local late = Server.join("Late", 804)
+	Server.send(owner.player, Rules.SPECTATE_REMOTE, 804)
+	task.wait(12)
+	if services.DataService.get(late) == nil then
+		fail("the save never loaded", "Late")
+	end
+	local got = answers[1]
+	if #answers ~= 1 or got.id ~= 804 or not near(got.total - got.visit, 90) then
+		fail("a player picked while joining", #answers, got and got.total, got and got.visit)
+	elseif got.visit > os.clock() - lateAt then
+		fail("a visit longer than the player is here", got.visit)
+	end
+	table.clear(answers)
+	-- the watched player leaves, then the owner stops: no error, no answer
+	Server.leave(late)
+	task.wait(5)
+	owner:up(Rules.SPECTATE_REMOTE, 804)
+	owner:up(Rules.SPECTATE_REMOTE, nil)
+	task.wait(3)
+	silent("after the watched player left")
+	-- off: spectating works, no time is sent; on again while watching: it comes
+	RS:SetAttribute(LiveFlags.ATTRIBUTE_PREFIX .. Rules.TIME_FLAG, false)
+	owner:up(Rules.SPECTATE_REMOTE, 802)
+	task.wait(3)
+	silent("the switch is off")
+	RS:SetAttribute(LiveFlags.ATTRIBUTE_PREFIX .. Rules.TIME_FLAG, true)
+	task.wait(0.5)
+	expect("the switch goes on", 802, 5000 + os.clock() - annAt, os.clock() - annAt)
+	owner:leave()
+	ann:leave()
+	new:leave()
+	atLeast("answers", 3)
+	atLeast("refusals", 5)
 end
 
 ------------------------------------------------------------------------------------------------------------------

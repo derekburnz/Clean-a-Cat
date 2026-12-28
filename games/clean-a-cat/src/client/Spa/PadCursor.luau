@@ -383,6 +383,7 @@ function PadCursor.tick(
 		p.guide.Visible = used < PadCursor.LEARNED
 	end
 	at = now
+	p.layer.Enabled = part ~= PadCursorRules.BEAT -- (perfumeBeat) no aiming: the circles show the button themselves
 	p.guide.Position = UDim2.fromOffset(size.X / 2, guideY(p, size.Y))
 	local screen = Kit.screenScale()
 	p.ring.Position = UDim2.fromOffset(now.X, now.Y)

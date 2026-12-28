@@ -35,6 +35,7 @@ function WashOwnRules.load(cat: SpaRules.Cat, kept: Kept?): string?
 	cat.washFrom = if kept then kept.from else nil
 	cat.washSeconds = nil
 	cat.supply = nil
+	cat.fluffedAt, cat.beat = nil, nil -- (perfumeBeat) the perfume is played again
 	return if kept then kept.mark else nil
 end
 

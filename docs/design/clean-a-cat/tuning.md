@@ -232,8 +232,14 @@ What to read after a week on live: how many days it takes to own every build. Th
 | `special.first` | 4:00 of the first session, scripted | Inside the first five minutes | 2026-11-25 |
 | `special.firstCrate` | 100% (the first one only) | Derek: "script the first one to drop a crate" | 2026-11-25 |
 | `special.every` | a random 8 to 15 min of play after the first | Now and then | 2026-11-25 |
+| `special.back` with `moreSpecials` (issue 4703) | the first visitor of each later visit: a random 2 to 4 min of play after the join | Derek: "the special cats rarely come and to make it more common". The wait of 8 to 15 min started over at every join, so a 10 minute visit met nobody 7 times in 10 | 2026-12-28 |
+| `special.often` with `moreSpecials` | then a random 5 to 8 min after the last one left or was washed (6.5 on average, was 11.5) | Nearly twice as often in a long visit, still an event | 2026-12-28 |
 | `special.atOnce` | 1 per spa | | 2026-11-25 |
 | `special.crateChance` | 5% | "A crate from a visitor is rare" | 2026-11-25 |
+
+Visitors met in one visit to a save past its first one, before and with `moreSpecials` (each stays about a minute; `SpecialRules.spec` plays 4,000 visits): 5 min 0 and 1.0; 10 min 0.3 (none 71%) and 1.3 (none 0%); 20 min 1.1 and 2.9; 30 min 2.0 and 4.0; 60 min 4.4 and 8.1. A new save keeps its scripted visitor at 4:00 and meets 2 in 15 min, was 1.3.
+
+What it does to the rest: a special pays about four average customers (section 24), so an 11.5 minute stretch pays about 5% more, about what `payBalance` had taken off it. Pay, crate chance and every rarity chance stay, Legendary's too (issue 3400), so no shown chance changes. The Special page's half (6 of 12) takes about 8 visitors and all of it about 37: about 1 and 4.7 hours of long visits, was 1.6 and 7.8. The Catnip Bubble Bomb still is the only way to call a Rare or better customer; it never brings a special.
 
 ## 10. Crates and pets
 
@@ -525,6 +531,7 @@ Picks made on the recommended option while the owner was away. The full tables a
 | `wash.starter` (issue 1721 part B, switch `starterSlow`) | no tool: scrub 2.6 studs a patch, lather 34, brush 10 strokes, two turns a step (33% and 66%); with Bubble Soap or Pro Brush: today's numbers | the first tool is felt. Suds and the first customer keep today's numbers |
 | `rarity.chance` with `rareMore` (issue 1721 part C) | Common 50, Uncommon 28, Rare 15, Epic 5.5, Legendary 1.5 | "rarer cats should be more common". Not a bought chance, so no shown odds move |
 | `rarity.steps` with `rareSteps` (issue 1721 part D) | Epic never dirt level 1 (L2 30, L3 40, L4 30); Legendary L3 40, L4 60; a perfume spritz step (about 2 s hold) for Epic, Legendary and special cats | rarer cats "take longer/have more steps" |
+| `PerfumeBeatRules` with `perfumeBeat` (issue 4730) | 5 circles, 0.9 s apart, the first after 1.3 s (2.6 s the first time); Perfect within 0.15 s, Good within 0.35 s and worth half; bonus up to 20% of the wash's own coins, at least 1 for any hit; 80% of the best score wins back 1 missed star of clock, bolt or heart | Derek: "like a mini rhythm game (and have it effect stars/bonus pay)" |
 | `build.RugSet` with `bigSteps` (issue 1715) | heart bars last 10% longer; `BIG_PATIENCE_CAP` 0.4 to 0.5 so the buy is not swallowed | no build only looks nice; the decor lines drop "Looks nice," with bigSteps on |
 
 ## 21. Specs of 2026-12-06, later (each behind its own switch, off by default)

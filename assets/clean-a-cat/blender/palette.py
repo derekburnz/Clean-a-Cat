@@ -33,6 +33,11 @@ CLEAR_SWATCHES = {"bubble": 0.4}
 GOLD_PLAIN, GOLD_PLAIN_LIGHT = "coat_star", "coat_star_light"
 LIT_GOLD = {GOLD_PLAIN: ("#C08042", "Neon"), GOLD_PLAIN_LIGHT: ("#C88F2A", "Neon")}
 LIT_SHOWN = {"#C08042": "#FFCD28", "#C88F2A": "#FFF06A"}
+# In the room (#4859, Studio look of 2026-12-28): what hangs in the spa takes GOLD_PLAIN with a deeper gold as its shade.
+# The lighter lit gold came out lemon there.
+GOLD_PLAIN_DEEP = "eye_amber"
+LIT_GOLD_ROOM = {GOLD_PLAIN: LIT_GOLD[GOLD_PLAIN], GOLD_PLAIN_DEEP: ("#B9762E", "Neon")}
+LIT_SHOWN["#B9762E"] = "#FDAD0C"
 SPA = ("spa_cream", "spa_mint", "spa_bubblegum", "spa_sky", "mud")   # the five style guide colours
 
 # (name, hex) in index order. Row comments match the style guide tables.

@@ -43,6 +43,8 @@ PopSteadyRules.OPEN = 0.18 -- seconds a late button's room takes to open
 
 PopSteadyRules.SPARE = 1.05 -- words are measured this much wider than drawn, so a pixel never moves a break
 PopSteadyRules.LINE = 1.08 -- a line's height against its words' size
+local SMALLEST = Vector2.new(705, 338) -- px: a Galaxy A06, the shortest phone
+local KNOWN = 100 -- px: a screen narrower or lower than this is not one yet
 local LEAST_PICTURE = 0.55 -- the picture never goes under this share of its side
 
 local function easeOut(k: number): number
@@ -156,6 +158,19 @@ end
 function PopSteadyRules.pictureSide(side: number, tall: number, room: number, share: number): number
 	local over = math.max(0, tall - room)
 	return math.floor(math.max(side * LEAST_PICTURE, side - over / math.max(share, 0.01)))
+end
+
+-- Whether Roblox knows the screen's size yet. A notice waits for it at most SCREEN_WAIT seconds.
+PopSteadyRules.SCREEN_WAIT = 3
+function PopSteadyRules.known(view: Vector2): boolean
+	return view.X >= KNOWN and view.Y >= KNOWN
+end
+
+-- The screen a card is planned for. Roblox says 1 x 1 until it has drawn the game once, and a notice can come before
+-- that: planned for no room, every word got a line of its own and the card ran off a phone. Until the size is known it
+-- is the smallest phone's, which fits them all.
+function PopSteadyRules.screen(view: Vector2): Vector2
+	return if PopSteadyRules.known(view) then view else SMALLEST
 end
 
 return table.freeze(PopSteadyRules)
