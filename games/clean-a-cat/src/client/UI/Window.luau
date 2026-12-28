@@ -36,6 +36,7 @@ local MenuFrame = require(script.Parent:WaitForChild("MenuFrame"))
 local Motion = require(script.Parent:WaitForChild("Motion"))
 local PadKey = require(script.Parent:WaitForChild("PadKey"))
 local ShortText = require(script.Parent:WaitForChild("ShortText"))
+local WindowDim = require(script.Parent:WaitForChild("WindowDim"))
 
 local Window = {}
 
@@ -1563,6 +1564,7 @@ function Window.new(name: string, title: string, badgeIcon: string, root: Instan
 	dimTap.Text = ""
 	dimTap.Selectable = false
 	dimTap.Parent = backdrop
+	WindowDim.follow(layer, backdrop, dimTap) -- switch giftsNoFlash (issue 4741): whole from its first frame, faded in
 
 	local holder = frame("Holder", layer)
 	holder.AnchorPoint = Vector2.new(0.5, 0.5)
