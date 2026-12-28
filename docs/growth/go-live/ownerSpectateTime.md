@@ -1,0 +1,1 @@
+- `ownerSpectateTime` (issue 4714): the watched player's play time above the owner's spectate bar. Needs `ownerSpectate` on. Owner only, no effect for any player; no save, price or upload. May go on with the live push that carries it, after the look on dev.

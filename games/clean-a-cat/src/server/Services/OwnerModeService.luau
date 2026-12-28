@@ -11,6 +11,9 @@
 --   Spectate: RequestSpectate(userId) hides the owner's avatar from everyone and holds it still (so a hidden owner
 --     cannot trip a prompt), and asks Roblox to stream the watched player's area to the owner so the camera has
 --     something to show. nil, a respawn, the target leaving the server with nobody left, or the owner leaving ends it.
+--   Spectate time (switch ownerSpectateTime, issue 4714): each accepted RequestSpectate is answered with SpectateTime,
+--     to that owner alone: the watched player's play time in all and this visit (Telemetry, the save's playSeconds). It
+--     waits while their save loads or Roblox's ad still plays for them. The owner's device counts on from there.
 local DataStoreService = game:GetService("DataStoreService")
 local GroupService = game:GetService("GroupService")
 local Players = game:GetService("Players")
@@ -18,11 +21,13 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local AdHold = require(Shared:WaitForChild("AdHold"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local OwnerModeRules = require(Shared:WaitForChild("OwnerModeRules"))
 local Signal = require(Shared:WaitForChild("Signal"))
 
 local NetService = require(script.Parent:WaitForChild("NetService"))
+local Telemetry = require(script.Parent:WaitForChild("Telemetry"))
 
 local OwnerModeService = {}
 
@@ -36,6 +41,7 @@ local ownerId: number? = nil -- the owner's user id once looked up (0 when none 
 local lookedUp = false
 local modeOn: { [Player]: boolean } = {} -- the owner's saved mode, once loaded
 local watching: { [Player]: number } = {} -- owner -> the user id being watched
+local timeWaits: { [Player]: boolean } = {} -- owners whose watched player has no play time to send yet
 local hidden: { [Player]: { parts: { [Instance]: number }, anchored: boolean } } = {}
 local store: DataStore? = nil
 
@@ -202,6 +208,7 @@ local function unhide(player: Player)
 	local kept = hidden[player]
 	hidden[player] = nil
 	watching[player] = nil
+	timeWaits[player] = nil
 	if kept == nil then
 		return
 	end
@@ -224,6 +231,27 @@ local function unhide(player: Player)
 	end
 end
 
+-- (ownerSpectateTime) Tells the owner how long the player they watch has played. The caller has checked the owner.
+local function sendTime(owner: Player)
+	local id = watching[owner]
+	local target = if id then Players:GetPlayerByUserId(id) else nil
+	if target == nil or not LiveFlags.isOn(OwnerModeRules.TIME_FLAG) then
+		timeWaits[owner] = nil
+		return
+	end
+	local total = if AdHold.waiting(target) then nil else Telemetry.played(target)
+	timeWaits[owner] = if total == nil then true else nil -- streamLoop asks again
+	if total ~= nil then
+		NetService.fire(
+			owner,
+			OwnerModeRules.TIME_REMOTE,
+			id,
+			total,
+			Telemetry.sessionSeconds(target)
+		)
+	end
+end
+
 local function onSpectate(player: Player, raw: unknown)
 	if not LiveFlags.isOn(OwnerModeRules.SPECTATE_FLAG) or not OwnerModeService.isOwner(player) then
 		return
@@ -238,6 +266,7 @@ local function onSpectate(player: Player, raw: unknown)
 	end
 	watching[player] = id
 	hide(player)
+	sendTime(player)
 end
 
 local function streamLoop()
@@ -252,6 +281,9 @@ local function streamLoop()
 				pcall(function()
 					owner:RequestStreamAroundAsync(root.Position)
 				end)
+			end
+			if timeWaits[owner] then
+				sendTime(owner)
 			end
 		end
 	end
@@ -281,6 +313,7 @@ function OwnerModeService.Start()
 	Players.PlayerRemoving:Connect(function(player: Player)
 		hidden[player] = nil
 		watching[player] = nil
+		timeWaits[player] = nil
 		task.defer(function()
 			modeOn[player] = nil
 		end)
@@ -304,6 +337,13 @@ function OwnerModeService.Start()
 				end
 			end)
 	end
+	ReplicatedStorage
+		:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. OwnerModeRules.TIME_FLAG)
+		:Connect(function()
+			for owner in table.clone(watching) do
+				sendTime(owner)
+			end
+		end)
 	task.spawn(streamLoop)
 end
 

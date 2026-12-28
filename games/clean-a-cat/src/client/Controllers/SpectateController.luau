@@ -6,6 +6,8 @@
 --   Spectate: picking a player closes Settings, sends RequestSpectate(userId) (the server hides the owner's avatar)
 --     and points the camera at that player's Humanoid; Prev and Next walk through the other players, Exit (or the
 --     Spectate row's Off) sends RequestSpectate(nil) and gives the camera back to the owner's own character.
+--   Play time (switch ownerSpectateTime, issue 4714): the server answers each RequestSpectate with SpectateTime, the
+--     watched player's seconds in all and this visit; it is counted on here and shown above the bar, "..." until then.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
@@ -24,6 +26,12 @@ local SpectateController = {}
 local me = Players.LocalPlayer
 local target: Player? = nil
 local follow: RBXScriptConnection? = nil
+local TIME_LOOK = 0.2 -- seconds between looks at the play time while watching
+local times: { id: number, total: number, visit: number, at: number }? = nil -- the server's last answer, at os.clock()
+local timeHeard = false
+local ASK_AGAIN = 3 -- seconds without an answer before asking again (a fast Next, Next can pass the rate limit)
+local askedAt = 0
+local nextLook = 0
 
 local function others(): { number }
 	local ids: { number } = {}
@@ -60,6 +68,39 @@ local function aim()
 	end
 end
 
+local function showTime()
+	nextLook = os.clock() + TIME_LOOK
+	local who = target
+	if who == nil or not LiveFlags.isOn(OwnerModeRules.TIME_FLAG) then
+		SpectateBar.time(nil)
+		return
+	end
+	local known = times
+	if known and known.id == who.UserId then
+		local since = os.clock() - known.at
+		SpectateBar.time(OwnerModeRules.timeWords(known.total + since, known.visit + since))
+	else
+		SpectateBar.time(OwnerModeRules.timeWords(nil, nil))
+		if os.clock() - askedAt >= ASK_AGAIN then
+			askedAt = os.clock()
+			Remotes.event(OwnerModeRules.SPECTATE_REMOTE):FireServer(who.UserId)
+		end
+	end
+end
+
+-- Listens for the server's answers from the first watch on, so only the owner's device ever does.
+local function hearTime()
+	if timeHeard then
+		return
+	end
+	timeHeard = true
+	Remotes.event(OwnerModeRules.TIME_REMOTE).OnClientEvent
+		:Connect(function(id: number, total: number, visit: number)
+			times = { id = id, total = total, visit = visit, at = os.clock() }
+			showTime()
+		end)
+end
+
 local function stop(tellServer: boolean)
 	local connection = follow
 	follow = nil
@@ -67,7 +108,9 @@ local function stop(tellServer: boolean)
 		connection:Disconnect()
 	end
 	target = nil
+	times = nil
 	SpectateBar.show(nil)
+	SpectateBar.time(nil)
 	backToMe()
 	if tellServer then
 		Remotes.event(OwnerModeRules.SPECTATE_REMOTE):FireServer(nil)
@@ -76,11 +119,20 @@ end
 
 local function watch(who: Player)
 	target = who
+	times = nil
+	hearTime()
+	askedAt = os.clock()
 	Remotes.event(OwnerModeRules.SPECTATE_REMOTE):FireServer(who.UserId)
 	SpectateBar.show(who.DisplayName)
+	showTime()
 	if follow == nil then
 		-- keep the camera on the watched player's body, also after their respawn or when they stream in
-		follow = game:GetService("RunService").RenderStepped:Connect(aim)
+		follow = game:GetService("RunService").RenderStepped:Connect(function()
+			aim()
+			if os.clock() >= nextLook then
+				showTime()
+			end
+		end)
 	end
 	aim()
 end

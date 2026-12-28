@@ -364,6 +364,8 @@ Remotes.ServerToClient = {
 	-- (SettingsRules.clean), once when the save loads and only if it holds some (switches saveSettings and settingsCard)
 	"SupporterTotal", -- (robux: number)  the Robux this player has spent in the game, as the Top Supporters board counts it,
 	-- to that player alone, when the save loads and after each purchase (switch supporterAmounts, issue 4712)
+	"SpectateTime", -- (userId: number, total: number, visit: number)  to the game's owner alone, after an accepted
+	-- RequestSpectate: the seconds that player has played in all and this visit (switch ownerSpectateTime, issue 4714)
 	"JoinSent", -- ()  once, after everything the server sends when the save loads: the loading screen may leave (switch
 	-- loadWhole, LoadWholeRules; sent with the switch off too, it changes nothing)
 }
