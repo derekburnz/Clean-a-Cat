@@ -1105,6 +1105,12 @@ local function cardGrid(page: ScrollingFrame, ctx: Ctx, s: Sizes, width: number)
 	end
 end
 
+-- (shopPage, issue 4752) UI/ShopPage draws its own cards with the same words and tags, and puts the big card (the Starter
+-- Pack's) on its page as it is here.
+ShopLook.hero = hero
+ShopLook.lineOf = lineOf
+ShopLook.tag = tag
+
 -- Draws the rail and the current tab into `grid` (ShopWindow's body row, a horizontal list).
 function ShopLook.draw(grid: Frame, ctx: Ctx)
 	local s = ShopLook.sizes(ctx.short, ctx.tiny)

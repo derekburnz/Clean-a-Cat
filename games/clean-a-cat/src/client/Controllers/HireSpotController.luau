@@ -2,6 +2,8 @@
 -- HireSpotController (switch hireSpot, issues 4708 and 4709): reads the facts HireSpotRules asks for five times a second
 -- and shows or hides the lit Helpers button (UI/HireSpot). A window that opens and a cat picked up take it away in the
 -- same frame. It opens nothing and presses nothing for the player. With the switch off: no work and no light.
+--   HireSpotController.ahead()       (groupGiftClear, issue 4981) the light is still to come this visit, or shows now
+--   HireSpotController.onAhead(fn)   fn() when that changed
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -26,19 +28,43 @@ local player = Players.LocalPlayer
 local scrub: any = nil -- ScrubController: a wash step under way
 local opened = false -- Helpers was opened since the quest came up
 local since: number? = nil
+local wasAhead = false
+local aheadListeners: { () -> () } = {}
 
 local wire: () -> () -- defined below
 
--- One look; Start runs it five times a second, the UI gate's scene by hand.
-function HireSpotController.check()
+local function stepId(): string?
+	local step = GuideRules.stepNow(player:GetAttribute(GuideRules.AT_ATTRIBUTE), LiveFlags.isOn)
+	return if step then step.id else nil
+end
+
+local function ready(): boolean
+	return player:GetAttribute(GuideRules.READY_ATTRIBUTE) == true
+end
+
+-- Read fresh, not kept from the last look: the group offer comes due in the moment this quest comes up.
+function HireSpotController.ahead(): boolean
+	return HireSpotRules.ahead(
+		LiveFlags.isOn(HireSpotRules.FLAG),
+		stepId(),
+		ready(),
+		opened,
+		Hints.shown()
+	)
+end
+
+function HireSpotController.onAhead(fn: () -> ())
+	table.insert(aheadListeners, fn)
+end
+
+local function look()
 	local on = LiveFlags.isOn(HireSpotRules.FLAG)
 	if not on and not HireSpot.isShown() then
 		since = nil
 		return -- switch off: no work
 	end
 	wire()
-	local step = GuideRules.stepNow(player:GetAttribute(GuideRules.AT_ATTRIBUTE), LiveFlags.isOn)
-	local id = if step then step.id else nil
+	local id = stepId()
 	if id ~= HireSpotRules.STEP then
 		opened, since = false, nil
 		HireSpot.hide()
@@ -51,7 +77,7 @@ function HireSpotController.check()
 		HireSpotRules.due({
 			on = on,
 			step = id,
-			ready = player:GetAttribute(GuideRules.READY_ATTRIBUTE) == true,
+			ready = ready(),
 			opened = opened,
 			pointed = button ~= nil and Arrow.pointed() == button,
 			hints = Hints.shown(),
@@ -69,6 +95,18 @@ function HireSpotController.check()
 	end
 end
 
+-- One look; Start runs it five times a second, the UI gate's scene by hand.
+function HireSpotController.check()
+	look()
+	local ahead = HireSpotController.ahead()
+	if ahead ~= wasAhead then
+		wasAhead = ahead
+		for _, fn in aheadListeners do
+			fn()
+		end
+	end
+end
+
 -- What takes it away in the same frame. Once only, from the first look with the switch on.
 local wired = false
 function wire()
@@ -81,15 +119,15 @@ function wire()
 			opened = true
 		end
 	end)
-	local function look()
+	local function lookNow()
 		if HireSpot.isShown() then
 			HireSpotController.check()
 		end
 	end
-	UI.onWindowsChanged(look)
-	player:GetAttributeChangedSignal(CarryRules.ATTRIBUTE):Connect(look)
-	player:GetAttributeChangedSignal(GuideRules.AT_ATTRIBUTE):Connect(look)
-	player:GetAttributeChangedSignal(GuideRules.READY_ATTRIBUTE):Connect(look)
+	UI.onWindowsChanged(lookNow)
+	player:GetAttributeChangedSignal(CarryRules.ATTRIBUTE):Connect(lookNow)
+	player:GetAttributeChangedSignal(GuideRules.AT_ATTRIBUTE):Connect(lookNow)
+	player:GetAttributeChangedSignal(GuideRules.READY_ATTRIBUTE):Connect(lookNow)
 end
 
 function HireSpotController.Init(controllers: { [string]: any })

@@ -144,6 +144,9 @@ local function storeTabsState(pack: boolean)
 	flag("passes", true)
 	flag("launchSale", true)
 	flag("storeTabs", true)
+	-- the scenes of the Shop's tabs: held off in dev's switch state too, put back by Scenes.close. The one page has its
+	-- own scenes (uigate-scenes/ShopPage)
+	game:GetService("ReplicatedStorage"):SetAttribute("LiveFlag_shopPage", false)
 	flag("catPass", true)
 	local ShopViewRules = UIShim.require("ReplicatedStorage.Shared.ShopViewRules")
 	local CrateViewRules = UIShim.require("ReplicatedStorage.Shared.CrateViewRules")
@@ -6971,6 +6974,10 @@ function Scenes.open(name)
 end
 
 function Scenes.close()
+	do -- (shopPage) held off by storeTabsState
+		local storage = game:GetService("ReplicatedStorage")
+		storage:SetAttribute("LiveFlag_shopPage", storage:GetAttribute("UIGatePin_shopPage") == true)
+	end
 	UI.closeAll()
 	-- (issue 4730) a scene that films a wash takes the camera; left so, the hints of later scenes waited for its end
 	workspace.CurrentCamera.CameraType = Enum.CameraType.Custom
@@ -6980,7 +6987,8 @@ function Scenes.close()
 	flag("indexTabs", false) -- (indexTabs) the Index button opens the old Cat Index in every other scene
 	UI.setDrop(false) -- (dropButton) the Drop button shows only in its own scene
 	do -- (issue 3440) the Snow Globe scenes turn the booth's globe button on; later booth scenes drew only that button
-		UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.EventBoothWindow").setGacha(false)
+		UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.EventBoothWindow")
+			.setGacha(false)
 		UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.GachaWindow").showOdds(false)
 	end
 	UI.setTownHome(false) -- (townMap) the Home button, the red dot and the carried look only in their own scenes
@@ -7012,7 +7020,10 @@ function Scenes.close()
 		-- bell pill (a long count, the day bar part full and the gift's red dot) and the event's look
 		local BellViewRules = UIShim.require("ReplicatedStorage.Shared.BellViewRules")
 		local pill = BellViewRules.pill(true, true, 12345, 350, true, false)
-		UI.setBells(pill, { bells = pill.text, gift = true, rows = BellViewRules.rows({}, 12345), presents = {} })
+		UI.setBells(
+			pill,
+			{ bells = pill.text, gift = true, rows = BellViewRules.rows({}, 12345), presents = {} }
+		)
 		workspace:SetAttribute("ChristmasOn", true)
 	else -- (christmasEvent) the bell pill and the booth show only in their own scenes
 		UI.setBells(

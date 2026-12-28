@@ -1,0 +1,1 @@
+- `shopPage` (the Shop is one long page with sections in place of its left tabs, issue 4752): client only, needs `storeTabs` and `shopLook`. May go live with the next live push once Derek has seen it on dev.

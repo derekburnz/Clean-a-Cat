@@ -186,6 +186,10 @@ local function showTool(s: Scene, camera: Camera, aim: Vector2?)
 	if s.drying then
 		HandDryer.hold(side)
 	end
+	-- the clipper stays by the next claw, wherever the pointer is
+	if wash.stage == "claws" and wash.tool ~= nil and WashLookDraw.clip(wash.tool) then
+		return
+	end
 	if aim == nil or wash.tool == nil or (dryer and not s.drying) then
 		ToolOnCat.hide()
 		if s.drying then

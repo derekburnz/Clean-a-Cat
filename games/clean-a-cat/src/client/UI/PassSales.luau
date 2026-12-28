@@ -21,6 +21,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CatPassRules = require(Shared:WaitForChild("CatPassRules"))
 local CatPassViewRules = require(Shared:WaitForChild("CatPassViewRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+local PassPitchRules = require(Shared:WaitForChild("PassPitchRules"))
 local PawLess = require(Shared:WaitForChild("PawLess"))
 local ShopViewRules = require(Shared:WaitForChild("ShopViewRules"))
 local SmallFitRules = require(Shared:WaitForChild("SmallFitRules"))
@@ -241,6 +242,44 @@ local function track(
 			SmallFit.keep(level, math.floor(Kit.keepText(s.level))) -- its line has no room to grow
 		end
 	end
+end
+
+-- (shopPage, issue 4752) What the CatPass card shows now, as one word: the card is drawn again only when it changes.
+function PassSales.mark(): string
+	local now = state
+	if now == nil then
+		return "none"
+	end
+	return `{now.season} {now.owned} {price or 0} {PassPitchRules.promise(now)} {PassPitch.on()}`
+end
+
+-- (shopPage) The CatPass as one wide card (PassPitch.brief); nil when there is no season or passPitch is off (the
+-- page then shows its plain card).
+function PassSales.brief(
+	card: Frame,
+	width: number,
+	high: number,
+	buyW: number,
+	tap: number,
+	short: boolean,
+	ink: (label: TextLabel) -> ()
+): Frame?
+	local now = state
+	if now == nil or not (PassSales.on() and PassPitch.on()) then
+		return nil
+	end
+	return PassPitch.brief(card, {
+		state = now,
+		price = price,
+		width = width,
+		short = short,
+		buy = function()
+			tell(buyListeners)
+		end,
+		open = function()
+			tell(openListeners)
+		end,
+	}, high, buyW, tap, ink)
 end
 
 function PassSales.draw(page: ScrollingFrame, width: number, short: boolean): boolean
