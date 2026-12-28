@@ -112,7 +112,12 @@ return {
 		{
 			"DailyCards",
 			function()
-				daily(2, 1, 5 * 3600 + 12 * 60, { "Claimed", "Claim", "5h 12m", "Day 4", [7] = "Day 7" })
+				daily(
+					2,
+					1,
+					5 * 3600 + 12 * 60,
+					{ "Claimed", "Claim", "5h 12m", "Day 4", [7] = "Day 7" }
+				)
 			end,
 		},
 		{
@@ -123,7 +128,10 @@ return {
 				h.UIShim.fire(h.UIShim.eventOf(tap, "Activated"))
 				check({ "Claimed", "Claimed", "Claimed", "24h 0m", "Day 5" })
 				h.UIShim.advance(1.2)
-				assert(not h.UI.isOpen("Checkin"), "DailyCards: the page stays over the prize's pop-up")
+				assert(
+					not h.UI.isOpen("Checkin"),
+					"DailyCards: the page stays over the prize's pop-up"
+				)
 				-- opened again before the server answers: still Claimed
 				h.UI.open("Checkin")
 				h.UIShim.advance(0.8)
@@ -142,7 +150,10 @@ return {
 				-- the time runs while the page is open, and a server that sends none leaves a plain word
 				local cards = daily(nil, 3, 121, { [4] = "3m" })
 				h.UIShim.advance(65)
-				assert(string.find(foot(cards[4]), "1m"), `DailyCards: the time stands at {foot(cards[4])}`)
+				assert(
+					string.find(foot(cards[4]), "1m"),
+					`DailyCards: the time stands at {foot(cards[4])}`
+				)
 				left(nil)
 				h.UIShim.advance(1.5)
 				assert(not string.find(foot(cards[4]), "%d"), "DailyCards: a time with none known")

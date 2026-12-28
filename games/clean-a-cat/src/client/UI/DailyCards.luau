@@ -434,7 +434,12 @@ function DailyCards.draw(tile: CheckinViewRules.Tile, parent: Frame, room: Room)
 		local line = outlined("Does", card)
 		line.Position = UDim2.fromOffset(wordsX, nameY + nameH)
 		line.Size = UDim2.fromOffset(wordsW, lineH)
-		put(line, choose({ says, CheckinViewRules.doesTiny(says) }, room.line, wordsW), room.line, wordsW)
+		put(
+			line,
+			choose({ says, CheckinViewRules.doesTiny(says) }, room.line, wordsW),
+			room.line,
+			wordsW
+		)
 	end
 
 	local kind, onChances = tile.crate, room.onChances
