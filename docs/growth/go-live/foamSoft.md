@@ -1,1 +1,0 @@
-- `foamSoft` (issue 2774): needs `foamCoat` on. Looks only, client only. May go live once Derek has seen the soft lather coat on dev and likes it.

@@ -1,7 +1,7 @@
 --!strict
 -- ClipStayRules (switch clipStay, issue 3325; Derek on dev, 2026-12-16: "the clipping tool model for the nails is a
 -- little wonky in which direction its facing and only showing briefly when clicked"). What was wrong: the clipper was
--- only put on a claw at the tap, the next pointer move took it away or laid it at the pointer, and with clipSide it
+-- only put on a claw at the tap, the next pointer move took it away or laid it at the pointer, and it
 -- lay sideways along the row of claws, over the claw's neighbours. With the switch on it stays for the whole step:
 -- flat to the screen, its grip toward the bottom of the screen (the player's thumb), its jaw REST studs under the
 -- next claw so the claw stays in sight; a tap moves it onto the claw for BITE seconds while its jaws close, then it

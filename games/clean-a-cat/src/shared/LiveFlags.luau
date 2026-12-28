@@ -53,10 +53,8 @@ LiveFlags.KEYS = {
 	"openingBonus", -- a brand new spa's first customer tops the player up to Jo's price with a one-time Grand opening gift line (WorkerRules.openingGift, issue 913); off by default
 	"trailBold", -- the guide line in gold with a dark outline so it reads on the spa floor (Effects/TrailLine, Derek 2026-11-26); off by default
 	"zoomCap", -- the camera zooms out at most CameraZoomController.MAX_ZOOM studs so the map ends stay hidden (issue 895); off by default
-	"carryBlink", -- a cat scaled after its rig was built (carried Suds) blinks with eyes at its own size (Effects/CatMotion, issue 903); off by default
 	"washPops", -- little words and a combo count pop over the cat during the wash, with soft chimes (Effects/WashPops, issue 902); off by default
 	"joArrive", -- Jo walks in to his hire pad with a short camera shot when the first helper card starts its trail (Effects/JoArrive, issue 913); off by default
-	"catWalkStand", -- a washed cat walks out on its standing model with a leg trot, not sitting (Effects/CatWalkOut); off by default
 	"pillPointer", -- a gold hand bobs over the prompt pill at the end of a guided walk (Controllers/PillPointerController); off by default
 	"boxGuide", -- the guide line back to the closed box when the player walks away before opening it (Controllers/BoxGuideController); off by default
 	"coinBump", -- the HUD coin pill bumps, counts up and gives one coinPop on a gain (Effects/CoinBump, issue 826); off by default
@@ -229,7 +227,6 @@ LiveFlags.KEYS = {
 	"helperSettle", -- a helper leaves a counter cat alone until its customer has walked in and set it down, so a newcomer never vanishes mid-walk (SpaService.lineForWorkers, CounterRules.settled); off by default
 	"counterDirt", -- a customer's cat on the counter and in their carrier shows its own dirt level, the same as when it is held (FigureService.setDirt, DirtRules.trim, issue 1171); off by default
 	"starterClear", -- the starter pack's HUD ad steps aside while it would cover a counter card or its cat, and comes back a second after the view is clear (HUD/StarterAd, StarterViewRules.covers, issue 1166); client only; off by default
-	"recapAfterWalk", -- the recap card after a customer's cat goes home waits until the cat's walk-out has played (at most 3 s), so the walk is not hidden behind it (UI/Recap, CatWalkOut.left, issue 1175); client only; off by default
 	"leaveOnTake", -- a washed cat taken out of the tub within 1.2 s of its photo (the carry clears the tub) still walks home and still shows its recap card (ScrubController.clearDoneCat, issue 1185, first session); client only; off by default
 	"firstPreload", -- the HUD fetches the first session's pictures (Suds, the starter pet, every icon, the cats' clean portraits) as it starts, so "Meet Suds!" and the Starter ad never draw a blank frame (UI/Preload, issue 1183); client only; off by default
 	"bubbleTitle", -- a Suds bubble title too wide for one line steps down at most 4 px and then wraps to two lines at its full size, the card growing to hold them, so "Bring the cat to the tub" is never cut on an iPhone 7 (SudsBubble, BubbleRules.fitTitle, issue 1182); client only; off by default
@@ -253,7 +250,6 @@ LiveFlags.KEYS = {
 	"doorLead", -- while a customer's cat waits to be taken (door or counter) the floor trail leads to it with no Show me tap, and "First customer!" waits until the cat is at the door (CarryController, BubbleController, issue 1227); client only; off by default
 	"jointWrite", -- cat rigs write each joint's parts from the Body frame instead of pivoting the joint Models, so a whole-cat move (an idle lift or tilt) can no longer leave eyes off the face or legs apart (Effects/CatMotion, issue 1242); client only; off by default
 	"idleFlow", -- an idle cat's stretch is quick and always settles into sleep, and a sleeping cat sends up small Z's (Effects/CatIdle QUICK and THEN, CatMotion, issue 1242); client only; off by default
-	"slowPrint", -- the photo camera's print creeps out of the back slowly like a Polaroid, developing from dark to white, and the wipe back to the spa waits for it (Effects/PhotoFx, BubbleWipe, issue 1252); client only; off by default
 	"carrySize", -- a cat picked up by the player or a helper keeps the size it had waiting (CounterRules.CAT_SCALE) instead of growing in the arms (CarryController, HelperFetchController, Effects/Carry, issue 1266); client only; off by default
 	"rinseSlow", -- the rinse takes longer (a foam puff shrinks as it soaks and pops after 0.28 s of spray to itself) and the shower is held the right way up, grip down the screen and head spraying down; the spray is shared by the puffs in reach and a finger held still keeps spraying, so the whole rinse takes about twice as long (ScrubController, Spa/ToolOnCat, issues 1273 and 1313); client only; off by default
 	"petWalk", -- a following pet walks instead of gliding: it faces its way, steps its legs in a walk, trot or gallop with a small bob, and breathes and swishes its tail standing (Effects/PetGait, PetController, issue 1279); client only; off by default
@@ -262,11 +258,9 @@ LiveFlags.KEYS = {
 	"washHome", -- when a helper's wash ends, their step in, lean and sideways arms ease back over about half a second instead of jumping back to the stand in one frame (Effects/CustomerMotion, issue 1343); client only; off by default
 	"rollBurst", -- when the pet roll stops, a gold burst of rays and a soft glow show behind the won card, with three small sparkles; Reduced Motion or Less sparkle shows the glow only (Effects/RollBurst, issue 1246); client only; off by default
 	"sleepSmooth", -- a sleeping cat's Z's hang above its head's top in the head's size, show over the cat from every side and fade in and out instead of popping; an idle cat's pose changes start from where it is mid-blend, take longer into and out of sleep and ease more softly (Effects/SleepZ, CatIdle, CatMotion, issue 1384); client only; off by default
-	"headLook", -- a helper carrying or scrubbing, the builder hammering and a customer whose cat's heart ran out tip their head down as meant; they tipped it up, since the looks were written with the wrong sign (Effects/StaffPose, CustomerPose, CustomerMotion, issue 1322); client only; off by default
 	"walkTurn", -- a customer faces the way they walk: stepping up the line or back they turn to the travel as they set off and to the counter as they arrive, the walk easing in and out over the turns, and a leaving customer turns before walking off; no more sideways or diagonal slides (CustomerWalkController, WalkRules, Effects/CustomerLeave, issue 1507); client only; off by default
 	"buildMoment", -- a finished build gets a short moment: the camera eases over, a copy of the builder hammers with dust, the build fades in with a sparkle and the camera eases back; a tap skips it; never in the wash, before the tutorial ends or with Reduced Motion; build timers unchanged (Effects/BuildMoment, issue 1570); client only; off by default
 	"introFollow", -- the opening camera rides along with the truck, turns to the box as it tumbles out, swings to an angle with the box and the player both in the picture, holds, and goes back to the player; a tap skips it (Effects/TruckDrop, OpeningScene, issue 1572); first session; client only; off by default
-	"printTick", -- the photo step prints a small card that ticks out of the back of the camera in a few small steps and stays there, instead of a big card that stuck out of the lens side and dropped (Effects/PhotoFx, issue 1584); client only; off by default
 	"legTuck", -- a loafing or sleeping cat keeps its legs straight and drawn up into its lowered body instead of folded flat forward and back, which read as loose pieces beside a cat lying face down (Effects/CatIdle, CatMotion, issue 1595); client only; off by default
 	"catLate", -- a cat part that reaches the device while an idle pose holds the cat lifted or tilted is brought into the cat's moved frame, so no dirt block or piece is left beside the cat (Effects/CatMotion, issue 1595); client only; off by default
 	"buySound", -- spending coins gives one soft low coin pop and a refused ask (the server's "Can't ... yet" toast) one soft low pop, both from files we already have (Audio/BuySounds, issue 1547); client only; off by default
@@ -370,7 +364,6 @@ LiveFlags.KEYS = {
 	"boardFade", -- a board between the camera and the player turns see-through (BoardFadeRules, issue 1687); client only; off by default
 	"crateBanner", -- (with questTabs) the Quests window's weekly crate is a small banner in the tab row, right of "This week": its picture with the chances badge, a bar and "2/5" ("Got it!" once taken); the crate card over the list (dailyThree) and in the week tab goes, so both lists start at the top (issue 1738, Derek 2026-12-04: "move weekly crate progress to banner to the right of this week not directly at top its too annoying"; UI/QuestBook); client only; off by default
 	"dayTheme", -- (with dayEvents) the day event's line in the game's gold and ink, up in Roblox's top bar row in the middle, never swapping to the next event, and in a gap "Next event in 4m" with a present and no name; a calmer card with no empty gap; a small "Bow Day started!" note for a few seconds when an event starts; still hidden during a wash (issue 1736, Derek 2026-12-04: "the drop down sucks and the banner doesn't relaly fit the theme also move it a little bit more upward and don't have it flash between days"; DayViewRules, UI/DayBanner); client only; off by default
-	"quickPrint", -- the photo card ticks out of the back of the camera a little faster, 1.05 s instead of 1.5 s, with the same steps (Effects/PhotoFx, needs printTick, issue 1722); client only; off by default
 	"buildShow", -- the build finish moment is seen: a window open when it starts (the Build window, where the ready build was tapped) closes so the camera visit is not hidden behind it, and it plays from up to 300 studs away instead of 150 (Effects/BuildMoment, EffectsController, needs buildMoment, issue 1745); client only; off by default
 	"toastUnderTip", -- with toastTop: a notice bubble drops below the tutorial tip line (the "1/3 Open the box" pill) while the tip shows, instead of sitting under it where the pill covered it (UI/ToastCard); client only; off by default
 	"pickTipClear", -- the opening: "Pick him up" leaves the tip line when the scene ends any way other than the pick up (the kitten going to the tub by himself after two minutes left it over the wash step line; OpeningController); client only; first session, so off by default
@@ -386,7 +379,6 @@ LiveFlags.KEYS = {
 	"washSeal", -- the wash room keeps what it hid hidden every frame, looks for new parts every 0.1 s and hides a part added inside it at once, so carried cats never flash into the wash (WashScreenController, WashScreenRules, issue 1729); client only; off by default
 	"helperMud", -- a helper's cat loses its mud in steps as the helper's bar fills (HelperMudController, DirtRules.helperLevel, issue 1763); client only; off by default
 	"petCard", -- a crate pet's notice shows as the pet reveal card after the roll: the rarity big in its colour, the picture, the name, what it gives and a green Nice! button, on a dark card rimmed in the rarity's colour; it waits for the roll and stays until tapped (RevealRules, UI/RewardPop, issue 1748); client only; first session, so off by default
-	"clipperSoft", -- the claw step shows Model-Agent's small cream and sky trimmer (CleanACat_Tool_ClipperSoft) in place of the grey clipper; same hold and snip; the old clipper shows when the new model is missing (ClawSnipRules.clipper, Spa/ToolOnCat.modelFor, issue 1732); client only; off by default
 	"crateBuyRow", -- the Pets window's crates row also shows with no crate held while the player may buy one (Look inside opens the normal crate's window: the chance list beside the buy rows), and each buy row shows the crate's picture with how many it gives; nothing opens by itself (CrateViewRules.petsRow, UI/CrateWindow, UI/PetsWindow, CrateController, issue 1801); client only; off by default
 	"bowPop", -- the "New bow!" tag no longer rides on the bow while it is dragged: once the new bow is on the cat a brief NEW BOW pill with the bow picture pops over the cat's head and fades, clear of the step and tip lines (Effects/BowPop, Spa/BowGuide, needs bowGuide, issue 1764); client only; off by default
 	"settingsMain", -- (with hudTidy) Settings leaves the More tray for the fourth place of the main button grid, under Build (HUD/SideButtons, issue 1754); client only; off by default
@@ -398,7 +390,6 @@ LiveFlags.KEYS = {
 	"askCalm", -- the first session's asks (hint bubbles, new button tips, cards) stand at least 2 minutes apart instead of 1 (AskRules.gap, issue 1814); client only; off by default
 	"checkinShow", -- the Check-in card shows its gifts better: bigger pictures on a glow, the picture stays after a day is taken with a small corner tick, one plain line under each gift on what it does, and day 7 drawn as the big prize (CheckinViewRules.does, UI/CheckinCard, issue 1737); client only; off by default
 	"builderRounds", -- on the owner's device the builder works round the build that runs: a copy of him walks round the station spot or site (near side, a flank, near side, the other flank), faces it, stands a moment and hammers, then moves on; the real one by the board is hidden meanwhile and shows again when the build stops; Reduced Motion: he stays by the board (Effects/BuilderRounds, needs humanBuilder, issue 1739); client only; off by default
-	"helperPuff", -- with helperMud, each step of a helper's wash that takes mud off the cat drops a few mud chunks from where it went, and the last step sparkles; only within 120 studs of the camera (Effects/HelperPuff, issue 1763, the puff half); client only; off by default
 	"stepCues", -- a little pink mist puffs where the finger holds on each perfume spritz (rareSteps), and a wrong tool tap at the side table (pickTool) plays the soft "not yet" sound (Effects/StepCues, Presets perfumeMist; issues 1721 and 1752); client only; off by default
 	"pickupPointer", -- the guide to the cat waiting to be taken (doorLead) is a small bouncing pointer just over the cat, the game's Pointer icon pointing down, with nothing on the floor; it hides while the player is within 7 studs of the cat; Reduced Motion: it holds still (Effects/PickupPointer, CarryController, issue 1902); first session; client only; off by default
 	"petReveal", -- the crate's pet reveal card is light cream with its rim, rays and glow in the pet's rarity colour, and opens a crate: the crate shakes harder and harder (longer for a rarer pet), a burst in the rarity colour (bigger for rarer) blows it open, the pet pops in and the rarity word slams in from 1.6 times its size; Reduced Motion: a short crossfade; "Nice!" and the tap to close work from the first frame (Effects/CrateReveal, UI/RewardPop, issue 1889); client only; off by default
@@ -407,7 +398,6 @@ LiveFlags.KEYS = {
 	"rinseLocal", -- with rinseSlow on, only the foam the shower is aimed at soaks, the nearest puffs most, and when the bar fills the foam left pops one puff at a time outward from the aim instead of all at once (ScrubController.rinseAt, RinseRules, issue 1879); client only; off by default
 	"pawCarry", -- the wash hint's hand carries the step's tool: the tool sits on the spot and the hand's toes hold its lower part, so they move, press and fade as one thing instead of the tool floating beside the hand; a tap or a drag keeps the bare hand; needs showHand (UI/HUD/ShowHow, issue 1719); first session, client only; off by default
 	"badgeHammer", -- while a build runs, every 4 s a little hammer shows at the Build button's badge, taps the in-progress picture twice (it dips on each hit) and fades; the ready tick gets none; Reduced Motion: no hammer (Effects/BadgeHammer, issue 1757); client only; off by default
-	"counterHop", -- when the line steps down, a cat sitting on the counter eases out and in and makes one small hop to its new spot instead of sliding at a steady pace; Reduced Motion: the eased slide only; needs counterSeat (Effects/CounterHop, issue 1725, the counter cat's half); client only; off by default
 	"stretchSoft", -- a cat's stretch is a shallow play bow as in Cat Cafe: it tips about 15 degrees instead of 26, the back legs stay straight under the tip, the head looks ahead and the body no longer rises (Effects/CatIdle, needs idleLife, issue 1802); client only; off by default
 	"buildNudge", -- a finished build pinned at the top of the Build window wears a gold edge and a paw that bobs toward "Tap to finish", so a player who opens Build to start something else is pointed at finishing the last one first (issue 1744, Derek 2026-12-04: "point them towards pressing complete on it"); one pointer, a picture and no words, nothing pressed for them; still with Reduced Motion (UI/HUD/BuildTracker); needs buildTrack and buildPin; client only; off by default
 	"busyOffer", -- the Build window shows one calm line while the one builder is busy and a build waits on it: the two builders picture, "Your builder is busy", "A second builder builds 2 at once" and a See button that opens the Shop at the Second Builder pass (issue 1741, Derek 2026-12-04: "possibly prompt players to buy the 2nd builder pass ... when they go to do that"); a line in a window the player opened, no pop-up, no timer, no price change and nothing bought outside the Shop; gone for a player with the pass (BuildViewRules.busyOffer, UI/BuildWindow, BuildWindowController); client only; off by default
@@ -583,10 +573,8 @@ LiveFlags.OFF_BY_DEFAULT = {
 	trailBold = true,
 	boxGuide = true,
 	pillPointer = true,
-	catWalkStand = true,
 	joArrive = true,
 	washPops = true,
-	carryBlink = true,
 	zoomCap = true,
 	joPrice = true,
 	washPace = true,
@@ -756,7 +744,6 @@ LiveFlags.OFF_BY_DEFAULT = {
 	cheerFx = true,
 	helperSettle = true,
 	counterDirt = true,
-	recapAfterWalk = true,
 	leaveOnTake = true,
 	firstPreload = true,
 	bubbleTitle = true,
@@ -780,7 +767,6 @@ LiveFlags.OFF_BY_DEFAULT = {
 	doorLead = true,
 	jointWrite = true,
 	idleFlow = true,
-	slowPrint = true,
 	carrySize = true,
 	rinseSlow = true,
 	petWalk = true,
@@ -789,11 +775,9 @@ LiveFlags.OFF_BY_DEFAULT = {
 	washHome = true,
 	rollBurst = true,
 	sleepSmooth = true,
-	headLook = true,
 	walkTurn = true,
 	buildMoment = true,
 	introFollow = true,
-	printTick = true,
 	legTuck = true,
 	catLate = true,
 	buySound = true,
@@ -909,7 +893,6 @@ LiveFlags.OFF_BY_DEFAULT = {
 	boardFade = true,
 	crateBanner = true,
 	dayTheme = true,
-	quickPrint = true,
 	buildShow = true,
 	toastUnderTip = true,
 	pickTipClear = true,
@@ -925,7 +908,6 @@ LiveFlags.OFF_BY_DEFAULT = {
 	washSeal = true,
 	helperMud = true,
 	petCard = true,
-	clipperSoft = true,
 	crateBuyRow = true,
 	bowPop = true,
 	settingsMain = true,
@@ -937,7 +919,6 @@ LiveFlags.OFF_BY_DEFAULT = {
 	askCalm = true,
 	checkinShow = true,
 	builderRounds = true,
-	helperPuff = true,
 	stepCues = true,
 	pickupPointer = true,
 	petReveal = true,
@@ -946,7 +927,6 @@ LiveFlags.OFF_BY_DEFAULT = {
 	rinseLocal = true,
 	pawCarry = true,
 	badgeHammer = true,
-	counterHop = true,
 	stretchSoft = true,
 	buildNudge = true,
 	busyOffer = true,

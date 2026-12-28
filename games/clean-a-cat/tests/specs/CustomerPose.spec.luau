@@ -88,16 +88,8 @@ return function()
 		it("hangs the head as the cat leaves, with reduced motion too", function()
 			local pose = CustomerPose.newPose()
 			CustomerPose.mood(pose, 0, 1, 0.2, 1, true)
-			expect(near(pose.headPitch, -CustomerPose.HEAD_DOWN)).to.equal(true)
+			expect(near(pose.headPitch, CustomerPose.HEAD_DOWN)).to.equal(true)
 			expect(pose.legL).to.equal(0)
 		end)
-		it(
-			"with headLook the hang is positive, which CustomerMotion draws as down (issue 1322)",
-			function()
-				local pose = CustomerPose.newPose()
-				CustomerPose.mood(pose, 0, 1, 0.2, 1, true, true)
-				expect(near(pose.headPitch, CustomerPose.HEAD_DOWN)).to.equal(true)
-			end
-		)
 	end)
 end

@@ -5,7 +5,7 @@
 --   * the photo camera snaps by itself SNAP_SECONDS after it comes up (the same RequestPhoto, flash and print as a
 --     tap; a tap first still works)
 --   * the cat starts leaving as the print ends (never later than the old LEAVE_SECONDS), the recap card is asked for
---     at once, and it waits for the walk-out RECAP_AFTER_PRINT seconds at most (UI/Recap, recapAfterWalk)
+--     at once, and it waits for the walk-out RECAP_AFTER_PRINT seconds at most (UI/Recap)
 --
 --   WashWaitRules.dry(on, old) -> number                   seconds the cat sits on the dryer's stool
 --   WashWaitRules.leave(on, old, printLeft) -> number      seconds from the photo paying to the cat leaving

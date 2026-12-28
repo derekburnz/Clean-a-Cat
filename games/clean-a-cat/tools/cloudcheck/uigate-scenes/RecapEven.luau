@@ -47,7 +47,6 @@ local function switches(side)
 			"recapCard",
 			"recapCalm",
 			"recapBeforeAfter",
-			"recapNextFit",
 			"dirtLevels",
 			"rarityMark",
 			"recapPick",

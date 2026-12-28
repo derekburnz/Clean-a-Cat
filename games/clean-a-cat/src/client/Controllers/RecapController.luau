@@ -26,11 +26,10 @@ local WashUiFixesRules =
 -- customer walk in; his bubbles show after, between washes, once their moment comes (the cat at the door).
 local SUDS_HOME_FLAG = "sudsHome"
 
--- (issue 1292, switch slowPrint) Sync's dev check: on 2 of 4 photos the recap card was up 1.5 to 1.7 s into the slow
--- Polaroid print and hid most of it. With slowPrint on, the card waits until the print is out (PhotoFx.left), at
--- most PRINT_WAIT seconds, so the whole crawl shows. A card that then fails to show still sends the next cat.
-local PRINT_FLAG = "slowPrint"
-local PRINT_WAIT = 3.2 -- seconds, the same cap as BubbleWipe.SLOW_MAX_HOLD
+-- (issue 1292) Sync's dev check: on 2 of 4 photos the recap card was up 1.5 to 1.7 s into the slow
+-- Polaroid print and hid most of it. So the card waits until the print is out (PhotoFx.left), at
+-- most PRINT_WAIT seconds, and the whole print shows. A card that then fails to show still sends the next cat.
+local PRINT_WAIT = 3.2 -- seconds, the same cap as BubbleWipe.MAX_HOLD
 local PhotoFx = require(script.Parent.Parent:WaitForChild("Effects"):WaitForChild("PhotoFx"))
 
 -- (switch bellWait, issue 3507) the bells "+N" chip waits while this recap is on its way, then until it closes
@@ -157,9 +156,7 @@ function RecapController.Start()
 	end)
 	if scrub then
 		scrub.setRecapHandler(function(recap, nextCat: () -> ())
-			local wait = if LiveFlags.isOn(PRINT_FLAG) and PhotoFx.slowPlaying()
-				then math.min(PhotoFx.left(), PRINT_WAIT)
-				else 0
+			local wait = math.min(PhotoFx.left(), PRINT_WAIT) -- 0 when no print plays
 			ClaimCoins.recapComing(recap, wait) -- (claimCoins) the pill holds the card's coins until Claim!
 			if LiveFlags.isOn(BellWaitRules.FLAG) then
 				require(
