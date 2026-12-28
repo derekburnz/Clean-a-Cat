@@ -6,6 +6,7 @@ The one list of posts, reels and videos Derek sends (since 2026-12-23, issue 406
 
 | Link | Read | Notes |
 |---|---|---|
+| [The Claude Reel System](https://claude.ai/artifact/YaBebNCtfBjhS4vbcN6Nkr) decode.dani, a guide to making reels with Claude (page) | 2026-12-28 | [notes](2026-12-28/decodedani-claude-reel-system-notes.md) |
 | [Dhd0qlrMjKC](https://www.instagram.com/reel/Dhd0qlrMjKC/) writer_guy, sound for videos made by Claude | 2026-12-28 | [notes](2026-12-28/writerguy-claude-video-sound-notes.md) |
 | [DhYrO7lnhvV](https://www.instagram.com/p/DhYrO7lnhvV/) researchingai, ten fast growing Claude skills | 2026-12-27 | [notes](2026-12-27/researchingai-ten-skills-notes.md) |
 | [DhXvWvvBpy9](https://www.instagram.com/reel/DhXvWvvBpy9/) hyperworkai, the same twelve tips again, plus retiring old switches | 2026-12-25 | [notes](2026-12-25/hyperworkai-boris-cherny-setup-notes.md) |

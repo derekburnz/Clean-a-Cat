@@ -155,6 +155,17 @@ function ShopPageRules.inView(
 	return out
 end
 
+-- The section a controller starts on with the view from `from` to `to`: the first one in view, else the one at its top.
+function ShopPageRules.startAt(
+	tops: { number },
+	heights: { number },
+	from: number,
+	to: number
+): number
+	local shows = ShopPageRules.inView(tops, heights, from, to)
+	return table.find(shows, true) or (ShopPageRules.anchor(tops, from))
+end
+
 -- The section at the view's top edge `from` (its index, 1 at the least) and how far into it the edge stands.
 function ShopPageRules.anchor(tops: { number }, from: number): (number, number)
 	local index = 1
