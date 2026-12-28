@@ -979,12 +979,22 @@ local function drawCard(
 		local rows = if fitSize(name, s.cardText, s.cardW - 8, 1) < s.cardText
 			then IndexListRules.twoRows(name)
 			else nil
+		local rowSize = s.cardText
+		if rows then
+			-- (issue 4985) a row wider than the card ("Gingerbread") is drawn smaller; the floor goes before the words do
+			for row in string.gmatch(rows, "[^\n]+") do
+				rowSize = math.min(rowSize, fitSize(row, s.cardText, s.cardW - 8, CAPTION_FLOOR))
+			end
+			if rowSize < s.cardText then
+				SmallFit.keep(caption, rowSize)
+			end
+		end
 		caption.Text = rows or name
 		if rows then
 			-- (bigTextTrue, issue 4512) on a phone the name keeps its size, so the picture keeps its own
 			local held = Comfort.textAdded() > 0 and select(2, Kit.screenScale())
 			local high = 2 * math.ceil(if held then s.cardText else Kit.drawnSize(s.cardText)) + 4
-			caption.TextSize = s.cardText
+			caption.TextSize = rowSize
 			caption.Size = UDim2.new(1, -8, 0, high)
 			local side = math.min(s.tile, s.cardH - 8 - high - 4)
 			tile.Size = UDim2.fromOffset(side, side)
