@@ -25,7 +25,13 @@ LookTurns.FLAG = "lookSpread"
 
 -- What hides the pieces that wait under it: the outermost hidden box or switched off gui above them.
 type Cover = { box: Instance, list: { Turn }, left: number, shown: RBXScriptConnection? }
-type Turn = { piece: Instance, look: (piece: Instance) -> (), done: () -> (), cover: Cover?, over: boolean }
+type Turn = {
+	piece: Instance,
+	look: (piece: Instance) -> (),
+	done: () -> (),
+	cover: Cover?,
+	over: boolean,
+}
 export type Turns = { add: (piece: Instance) -> () }
 
 local share = FrameShare.new()
@@ -54,23 +60,24 @@ end
 
 -- The outermost box that hides what is inside `parent`, or nil. Pieces arrive a box at a time, so the answer is kept
 -- until the step ends. A box that pieces already wait under needs no second look: its signal wakes them all.
-local answers: { [Instance]: Instance | false } = {}
+local answers: { [Instance]: { box: Instance? } } = {}
 local function coverOf(parent: Instance?): Instance?
 	if parent == nil or not (parent:IsA("GuiBase2d") or parent:IsA("UIBase")) then
 		return nil
 	end
 	local kept = answers[parent]
-	if kept == false then
-		return nil
-	elseif kept ~= nil and (covers[kept] ~= nil or hides(kept)) then
-		return kept
+	if kept then
+		local box = kept.box
+		if box == nil or covers[box] ~= nil or hides(box) then
+			return box
+		end
 	end
 	local above = coverOf(parent.Parent)
 	local found = if above ~= nil then above elseif hides(parent) then parent else nil
 	if next(answers) == nil then
 		task.defer(table.clear, answers)
 	end
-	answers[parent] = found or false
+	answers[parent] = { box = found }
 	return found
 end
 

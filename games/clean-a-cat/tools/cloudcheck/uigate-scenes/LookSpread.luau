@@ -91,7 +91,9 @@ return {
 				local want = colours(keep(window("LookAtOnce", false, root)))
 				local raw = colours(keep(window("LookNever", false, nil)))
 				if want == raw then
-					error("lookSpread: the warm theme changed nothing, so this scene proves nothing")
+					error(
+						"lookSpread: the warm theme changed nothing, so this scene proves nothing"
+					)
 				end
 
 				fill()
@@ -113,7 +115,9 @@ return {
 					error(string.format("lookSpread: %d pieces still wait", LookTurns.waiting()))
 				end
 				if colours(later) ~= want then
-					error(string.format("lookSpread: %s in turns, %s at once", colours(later), want))
+					error(
+						string.format("lookSpread: %s in turns, %s at once", colours(later), want)
+					)
 				end
 				clear()
 			end,

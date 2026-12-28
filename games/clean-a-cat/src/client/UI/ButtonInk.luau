@@ -188,8 +188,10 @@ function ButtonInk.edgeOf(button: Instance): (Color3, number)
 end
 
 -- The colour and thickness each outline was last given here.
-local given: { [UIStroke]: { colour: Color3, thickness: number } } =
-	setmetatable({}, { __mode = "k" }) :: any
+local given: { [UIStroke]: { colour: Color3, thickness: number } } = setmetatable(
+	{},
+	{ __mode = "k" }
+) :: any
 
 local function giveEdge(edge: UIStroke, button: TextButton)
 	local colour, thickness = ButtonInk.edgeOf(button)

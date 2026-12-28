@@ -9,17 +9,19 @@ return {
 		{
 			"InkSteadyClaim",
 			function()
-				for _, name in {
-					"recapCard",
-					"recapCalm",
-					"recapNextFit",
-					"recapControls",
-					"recapClaim",
-					"warmTheme",
-					"textInk",
-					"inkReach",
-					"inkSteady",
-				} do
+				for _, name in
+					{
+						"recapCard",
+						"recapCalm",
+						"recapNextFit",
+						"recapControls",
+						"recapClaim",
+						"warmTheme",
+						"textInk",
+						"inkReach",
+						"inkSteady",
+					}
+				do
 					h.flag(name, true)
 				end
 				h.hud(true)

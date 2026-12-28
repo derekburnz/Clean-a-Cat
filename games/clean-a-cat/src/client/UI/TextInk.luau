@@ -601,7 +601,7 @@ local function seeNow(words: Instance)
 		return
 	end
 	oldWords[words] = true
-	words:GetPropertyChangedSignal("TextStrokeTransparency"):Connect(function()
+	(words :: TextLabel):GetPropertyChangedSignal("TextStrokeTransparency"):Connect(function()
 		convert(words)
 	end)
 	convert(words)
