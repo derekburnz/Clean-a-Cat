@@ -57,8 +57,6 @@ local FLAGS = {
 	"toolOnCat",
 	"toolRest",
 	"perfumeBeat",
-	"handDryer",
-	"dryHold",
 	"toolSides",
 	"ownerSpectate",
 	"ownerSpectateWash",
@@ -493,7 +491,6 @@ local function live()
 	if kind == nil then
 		return
 	end
-	h.hud(true)
 	staged(function(sent)
 		workspace.CurrentCamera.CameraType = Enum.CameraType.Custom
 		washed(kind) -- the first wash of a visit takes a little longer than every one after it
@@ -539,6 +536,7 @@ local function live()
 		end
 
 		-- now this device is the owner's; Ann is on the plot the wash was on
+		h.hud(true)
 		me:SetAttribute(SpaLayout.SLOT_ATTRIBUTE, 5)
 		local ann = person("Ann", 21, 2)
 		person("Bo", 22, 3)
@@ -699,6 +697,7 @@ local function picture(stage)
 				down = true,
 				beat = if spray then seat.Position + ahead + Vector3.new(0, 1.6, 0) else nil,
 				beatIn = 0.4,
+				left = false,
 			})
 			arrive(21, wash)
 			again = RunService.Heartbeat:Connect(function()
