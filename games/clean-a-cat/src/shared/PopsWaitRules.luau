@@ -9,6 +9,8 @@
 --     child could read it. It shows once the player has stood free for STILL seconds, and a popup the wash screen
 --     takes down comes back the same way (`holds`, `track`, `ready`). A popup over an open window (something just
 --     bought or claimed there) is not held.
+--   * (switch questFinale, issue 4990) it also waits out the Main Quest's final scene, from the last quest's pay to the
+--     scene's end, over an open window too: "Main Quest: +1 Cosmetic Crate!" lay over the hotel's own scene.
 --   * a popup that says "Tap to close" stays until it is tapped (`stays`). The pet reveal card always did.
 --   * "Find us again! Favorite" waits for the player's first finished wash of the visit (`favouriteDue`); it came at
 --     join. And no ask starts during a Next cat fetch or its walk (`askFree`).
@@ -37,11 +39,18 @@ export type Look = {
 	arms: boolean, -- a cat in the player's arms
 	fetch: boolean, -- a Next cat fetch is under way
 	walk: boolean, -- the Next cat walk moves the player
+	finale: boolean, -- the Main Quest's final scene plays, or is due with the player at their spa
 }
 
 -- Whether a reward popup waits now.
 function PopsWaitRules.holds(look: Look, on: boolean): boolean
-	if not on or look.window then
+	if not on then
+		return false
+	end
+	if look.finale then
+		return true
+	end
+	if look.window then
 		return false
 	end
 	return look.recap or look.wash or look.tub or look.arms or look.fetch or look.walk

@@ -166,6 +166,7 @@ local function free(): boolean
 	local camera = Workspace.CurrentCamera
 	return not UI.busy()
 		and not UI.popShown() -- a reward pop up, which would lie over the arrow while its seconds run
+		and UI.popsHeld() == 0 -- nor one that is about to come (after the final scene)
 		and not UI.washing()
 		and not UI.bubbleShown()
 		and player:GetAttribute(CarryRules.ATTRIBUTE) ~= CarryRules.ARMS

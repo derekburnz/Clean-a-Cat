@@ -2551,6 +2551,7 @@ local pops = {
 	since = nil :: number?,
 	washOff = nil :: number?,
 	look = nil :: (() -> (boolean, boolean, boolean, boolean))?,
+	finale = nil :: (() -> boolean)?,
 	watching = false,
 }
 local toastShownAt = -math.huge
@@ -2577,6 +2578,7 @@ local function popHolds(): boolean
 	if look then
 		tub, arms, fetch, walk = look()
 	end
+	local finale = pops.finale
 	return PopsWaitRules.holds({
 		window = window,
 		recap = Recap.isOpen(),
@@ -2585,6 +2587,7 @@ local function popHolds(): boolean
 		arms = arms,
 		fetch = fetch,
 		walk = walk,
+		finale = finale ~= nil and finale(),
 	}, true)
 end
 
@@ -2931,6 +2934,12 @@ end
 -- cat in the arms, a Next cat fetch under way, the Next cat walk moving the player.
 function UI.setPopLook(look: () -> (boolean, boolean, boolean, boolean))
 	pops.look = look
+end
+
+-- (questFinale, issue 4990) Whether the Main Quest's final scene plays or is about to (MainQuestPayController): a reward
+-- popup waits for its end.
+function UI.setFinaleLook(look: () -> boolean)
+	pops.finale = look
 end
 
 -- (popsWait) How many reward popups wait for the player to stand free.
