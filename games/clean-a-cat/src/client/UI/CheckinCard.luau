@@ -736,7 +736,8 @@ local function drawCards(
 	p.foot.Visible = false
 	-- opened again with nothing changed, the cards stand as they were: only the time left moved on
 	local from = {
-		`{tostring(ready)} {taken} {tostring(nextDay)} {inner} {high} {gap} {tostring(short)} {tostring(canSeeChances)} {(Kit.screenScale())}`,
+		`{tostring(ready)} {taken} {tostring(nextDay)} {tostring(canSeeChances)} {tostring(short)}`,
+		`{inner} {high} {gap} {(Kit.screenScale())}`,
 		`{Kit.drawnSize(c.name)} {Kit.floorSize()} {LiveFlags.isOn(OddsBadge.SOFT_FLAG)}`,
 	}
 	for _, tile in tiles do
