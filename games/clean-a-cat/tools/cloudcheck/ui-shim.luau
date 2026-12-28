@@ -1823,6 +1823,12 @@ InstanceMT.__newindex = function(self, key, value)
 		end
 	elseif key == "TextWrapped" and value == false and s.props.TextScaled then
 		self.TextScaled = false
+		-- for the cut check: words with a size limit of their own were meant to shrink, and now they do not. "sized" when
+		-- the script gave them a TextSize before; without one they stand at the default, whatever their limit says
+		s.unshrunk = if (s.props.TextSize or 14) == 14 then "unsized" else "sized"
+	end
+	if key == "TextScaled" and value == true or key == "TextSize" and s.unshrunk == "unsized" and value ~= 14 then
+		s.unshrunk = nil
 	end
 	if recording and old ~= value then
 		local perInstance = recording[self]
@@ -2909,7 +2915,14 @@ function UIShim.snapshot()
 						if rawProp(child, "TextScaled") then
 							table.insert(fields, '"ih":' .. num(ih)) -- and the height its lines have, for the same check
 						end
-						if cuts or rawProp(child, "TextScaled") then
+						local unshrunk = state[child].unshrunk
+						if unshrunk and textConstraint(child) == nil then
+							unshrunk = nil
+						end
+						if unshrunk then
+							table.insert(fields, '"unshrunk":' .. jsonString(unshrunk))
+						end
+						if cuts or unshrunk or rawProp(child, "TextScaled") then
 							-- for the cut check: the room inside its padding, and its width at the unsnapped size
 							table.insert(fields, '"iw":' .. num(iw))
 							table.insert(fields, '"twx":' .. num(tw * (exact or size) / size))

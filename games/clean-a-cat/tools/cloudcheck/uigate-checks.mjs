@@ -404,6 +404,12 @@ export function checkScene(profile, scene) {
         add('cut', node, `at its smallest size (${px(node.ts)} px) the text needs ${px(node.twx)} x ${px(node.th)} px and has ${px(node.iw)} x ${px(node.ih)}, so words are left out${label(node)}`);
       }
     }
+    // (issue 4861) a script that turns TextWrapped off on words that shrink turns the shrinking off: the free pet sign's
+    // "Claim", meant to be up to 64 px, stood at Roblox's 14. Fine where the script gave the words a size and they fit.
+    if (node.text !== undefined && node.unshrunk && !node.trunc && (node.unshrunk === 'unsized' || node.twx > node.iw + 4)) {
+      const why = node.unshrunk === 'unsized' ? 'it has no TextSize of its own' : `about ${px(node.twx)} px wide in a ${px(node.iw)} px box`;
+      add('cut', node, `TextWrapped = false turned its TextScaled off, and ${why}${label(node)}`);
+    }
     // Cut off outlines: a Border stroke draws outside
     // its box, so a card flush with the edge of the list or grid that clips it loses that side of its outline. Only
     // an edge whose box is inside the clip counts, and only while the list's row it sits in is all in view; a row
