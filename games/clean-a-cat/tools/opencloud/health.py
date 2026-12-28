@@ -804,6 +804,8 @@ def read_players(api, now, since, days, say, place=""):
         whole days both have. Roblox counts a new player, the funnel a new save: nearly but not quite the same people."""
         cut = {"OperatingSystem": [only_on]} if only_on else {}
         start, end = whole_days["since"]
+        if start >= end:  # no whole day since then yet: Roblox refuses the question (seen 2026-12-28)
+            return 0, 0
         body = {"metric": "TotalSessionsEndedInBucket", "granularity": "OneDay", "startTime": stamp(start), "endTime": stamp(end)}
         wanted = {"SessionTimeBucket": [START], **cut}
         body["filter"] = [{"dimension": one, "values": values, "operation": "In"} for one, values in wanted.items()]
