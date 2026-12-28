@@ -11,6 +11,7 @@ local CatRules = require(script.Parent:WaitForChild("CatRules"))
 local DayRules = require(script.Parent:WaitForChild("DayRules"))
 local FiveStarRules = require(script.Parent:WaitForChild("FiveStarRules"))
 local Passes = require(script.Parent:WaitForChild("Passes"))
+local PerfumeBeatRules = require(script.Parent:WaitForChild("PerfumeBeatRules"))
 local PlusRules = require(script.Parent:WaitForChild("PlusRules"))
 local SupplyRules = require(script.Parent:WaitForChild("SupplyRules"))
 
@@ -63,6 +64,9 @@ export type Recap = {
 	dayLine: string?, -- the line's words: that event's name, one of DayRules.EVENTS
 	supply: number?, -- what a spa supply added (switch spaSupplies: Bubble Shampoo's coins, Silk Ribbon's second bow)
 	supplyItem: string?, -- that item's id, one of SupplyRules.ITEMS: the line's words are its name
+	-- (switch perfumeBeat, issue 4730) what the perfume's circles added, and how many were hit; 0 or nil without
+	beat: number?,
+	beatHits: number?,
 	-- (switch recapBeforeAfter, issue 3093) the dirt level the cat came in at, 1 to DirtRules.LEVELS, for the before
 	-- picture. Set by the client (ScrubController) after clean; never read from the server's recap.
 	arrived: number?,
@@ -95,6 +99,8 @@ export type Extra = {
 	dayLine: string?,
 	supply: number?,
 	supplyItem: string?,
+	beat: number?,
+	beatHits: number?,
 }
 
 export type Row = { key: string, say: string, value: number }
@@ -154,6 +160,8 @@ function RecapRules.make(
 		dayLine = more.dayLine,
 		supply = more.supply or 0,
 		supplyItem = more.supplyItem,
+		beat = more.beat or 0,
+		beatHits = more.beatHits or 0,
 	}
 end
 
@@ -229,6 +237,7 @@ function RecapRules.total(recap: Recap): number
 		+ (recap.event or 0)
 		+ (recap.day or 0)
 		+ (recap.supply or 0)
+		+ (recap.beat or 0)
 		+ recap.tip
 		+ recap.bonus
 end
@@ -271,6 +280,7 @@ function RecapRules.rows(recap: Recap, luckyLine: string?): { Row }
 	add("early", "Picked early", recap.early or 0)
 	add("dirt", "Extra dirty", recap.dirt or 0)
 	add("bow", `{BowRules.TIER[recap.bowTier or BowRules.FIRST].name} bow`, recap.bow or 0)
+	add("beat", PerfumeBeatRules.line(recap.beatHits or 0), recap.beat or 0)
 	add(
 		"tip",
 		if score >= FiveStarRules.MAX and not recap.mascot
@@ -346,6 +356,8 @@ function RecapRules.clean(raw: unknown): Recap?
 	local event = optional(t.event, MAX_AMOUNT)
 	local day = optional(t.day, MAX_AMOUNT)
 	local supply = optional(t.supply, MAX_AMOUNT)
+	local beat = optional(t.beat, MAX_AMOUNT)
+	local beatHits = optional(t.beatHits, PerfumeBeatRules.COUNT)
 	if
 		speed == nil
 		or early == nil
@@ -362,6 +374,8 @@ function RecapRules.clean(raw: unknown): Recap?
 		or event == nil
 		or day == nil
 		or supply == nil
+		or beat == nil
+		or beatHits == nil
 	then
 		return nil
 	end
@@ -413,6 +427,8 @@ function RecapRules.clean(raw: unknown): Recap?
 		dayLine = if type(dayLine) == "string" then dayLine else nil,
 		supply = supply,
 		supplyItem = if type(supplyItem) == "string" then supplyItem else nil,
+		beat = beat,
+		beatHits = beatHits,
 	}
 end
 

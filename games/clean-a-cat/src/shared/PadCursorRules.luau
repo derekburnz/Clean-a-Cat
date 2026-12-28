@@ -33,6 +33,7 @@ PadCursorRules.TRIGGER = "ButtonR2"
 PadCursorRules.PRESS = "ButtonA"
 PadCursorRules.LEARNED = 3 -- seconds of moving the hand with the button held after which a hold guide goes
 PadCursorRules.PRESSES = 2 -- presses after which a press guide goes
+PadCursorRules.BEAT = "beat" -- (perfumeBeat) the perfume's rhythm game: the hand does not show, its buttons still press
 PadCursorRules.HOLD_WORD = "Hold"
 PadCursorRules.PRESS_WORD = "Press"
 -- (padGaps) the parts of a wash done with one press each

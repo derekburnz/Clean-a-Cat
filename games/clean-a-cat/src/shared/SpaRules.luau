@@ -44,6 +44,8 @@ export type Cat = {
 	special: boolean?, -- a special visitor's cat (SpecialRules): its wash may leave a crate
 	supply: string?, -- the spa supply on this wash from the tub on (SupplyRules.SOAP), spent when the wash pays
 	shampooed: boolean?, -- server only (shampooGoal): a Bubble Shampoo use was spent on this wash's pay
+	fluffedAt: number?, -- server only (switch perfumeBeat): os.clock() when the last brush stroke counted
+	beat: { perfect: number, good: number }?, -- server only (switch perfumeBeat): the perfume's circles, taken once
 }
 
 function SpaRules.newCat(id: number, now: number): Cat
@@ -86,6 +88,7 @@ function SpaRules.restart(cat: Cat)
 	cat.lastStrokeAt = -math.huge
 	cat.firstStrokeAt = nil
 	cat.rushed = nil
+	cat.fluffedAt, cat.beat = nil, nil
 	cat.bow = nil
 	cat.photoTaken = false
 end

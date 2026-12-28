@@ -25,6 +25,8 @@ Remotes.ClientToServer = {
 	"ReportScrubbed", -- (catId: int, seq: int)  2 a second; dirty -> clean
 	"ReportBrushStroke", -- (catId: int, seq: int)  8 a second; counts toward SpaRules.BRUSH_STROKES
 	"RequestPickBow", -- (catId: int, seq: int, bowId: one of SpaRules.BOWS)  2 a second; fluffed -> styled
+	"ReportPerfume", -- (catId: int, seq: int, perfect: int, good: int)  1 a second (burst 2); switch perfumeBeat, a brushed
+	-- cat whose wash has the perfume, once: the circles hit, held to PerfumeBeatRules.allowed; only adds to the pay
 	"RequestPhoto", -- (catId: int, seq: int)  2 a second; styled -> done and pays once, no sooner than MIN_VISIT_SECONDS
 	"RequestPickCustomer", -- (index: int 2..SpaRules.QUEUE_SIZE)  1 a second; switches scrubPrototype, customers and
 	-- queuePick on; moves that customer to the front of the door line and nothing else (SpaRules.pickNext)
