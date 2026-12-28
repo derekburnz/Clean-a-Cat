@@ -206,7 +206,8 @@ end
 local function quest(input: Input, isOn: IsOn?): Hook?
 	local best: Quest? = nil
 	local most = 0
-	for _, q in input.quests or {} do
+	local open: { Quest } = input.quests or {}
+	for _, q in open do
 		local share = if q.goal > 0 then q.progress / q.goal else 0
 		if not q.done and share >= LeaveLoudRules.ALMOST and share < 1 and share > most then
 			best, most = q, share
