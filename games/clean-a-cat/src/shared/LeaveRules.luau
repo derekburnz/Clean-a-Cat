@@ -209,9 +209,12 @@ function LeaveRules.activity(leave: Leave): (string, string)
 	return "idle", "none"
 end
 
--- session_end's field 3: the session's minutes band, first_ for the save's first session, later_ for any other.
+-- session_end's field 3: the session's minutes band, first_ for the save's first session, later_ for any other. A player
+-- who left before the save loaded is a later_ one too: new or not is not known yet (field 1 says loading).
+-- (issue 4827) The first two were one band, 0_1m, in builds before; health.py adds all three for the first minute.
 LeaveRules.BANDS = table.freeze({
-	{ upTo = 1, name = "0_1m" },
+	{ upTo = 10 / 60, name = "0_10s" },
+	{ upTo = 1, name = "10_60s" },
 	{ upTo = 3, name = "1_3m" },
 	{ upTo = 5, name = "3_5m" },
 	{ upTo = 10, name = "5_10m" },

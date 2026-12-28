@@ -103,6 +103,22 @@ return function()
 			expect(lift).to.equal(7)
 		end)
 
+		it("says how much it covers where it stands", function()
+			local min, max = Vector2.new(100, 100), Vector2.new(140, 140)
+			local screen = Vector2.new(240, 240)
+			local _, _, _, _, clear = Rules.side(min, max, screen, 60, 10, {}, "right")
+			expect(clear).to.equal(0)
+			local walls = {
+				zone(145, 0, 240, 240),
+				zone(0, 0, 95, 240),
+				zone(0, 145, 240, 240),
+				zone(0, 0, 240, 95),
+			}
+			local side, _, _, _, covered = Rules.side(min, max, screen, 90, 10, walls, "right")
+			expect(side).to.be.ok()
+			expect(covered > 0).to.equal(true)
+		end)
+
 		it("never stands on a paid button or off the screen", function()
 			local min, max = Vector2.new(10, 10), Vector2.new(60, 60)
 			local screen = Vector2.new(200, 200)

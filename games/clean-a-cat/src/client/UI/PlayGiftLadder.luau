@@ -326,8 +326,15 @@ local function drawCard(p: Parts)
 			p.window,
 			PlayGiftBoard.draw(p.board, seconds, got, short, boardW - 2 * s.pad, fill)
 		)
+		Window.holds(
+			p.window,
+			if LiveFlags.isOn(Window.NO_FLASH_FLAG)
+				then p.window.band.Size.Y.Offset + 2 * s.pad + p.board.root.Size.Y.Offset
+				else nil
+		)
 		return
 	end
+	Window.holds(p.window, nil)
 	Window.filled(p.window, 0)
 	PlayGiftBoard.hide(p.board)
 	if look then
@@ -365,6 +372,22 @@ local function drawCard(p: Parts)
 		then "All done today. More tomorrow!"
 		elseif waiting then ""
 		else `Next gift in {PlayGiftRules.clock(nextStep.at - seconds)}`
+end
+
+-- (giftsNoFlash, issue 4741) The card drawn for this open before the window is placed, then once more with the room its
+-- frame leaves: read from the card as it stood before its first draw (empty), that room was the whole frame, and the
+-- board was drawn taller than the screen for a moment.
+local function drawOpen(p: Parts)
+	if not LiveFlags.isOn(Window.NO_FLASH_FLAG) then
+		return
+	end
+	local before = Window.fillSpare(p.window)
+	Window.holds(p.window, math.huge) -- nothing is read from the card until it is drawn
+	drawCard(p)
+	Window.placeNow(p.window)
+	if Window.fillSpare(p.window) ~= before then
+		drawCard(p)
+	end
 end
 
 local alerted = false -- (hudQuick) the red "!" last put on the quick menu's Claim
@@ -575,9 +598,12 @@ function PlayGiftLadder.build(root: GuiObject): Frame
 			task.spawn(listener)
 		end
 	end)
-	-- the card draws itself whenever UI.open shows it
+	Window.beforeOpen(window, function()
+		drawOpen(p)
+	end)
+	-- the card draws itself whenever UI.open shows it (giftsNoFlash: drawOpen has, before the window was placed)
 	window.layer:GetPropertyChangedSignal("Visible"):Connect(function()
-		if window.layer.Visible then
+		if window.layer.Visible and not LiveFlags.isOn(Window.NO_FLASH_FLAG) then
 			drawCard(p)
 		end
 	end)
