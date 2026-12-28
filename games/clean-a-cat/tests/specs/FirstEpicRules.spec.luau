@@ -51,6 +51,24 @@ return function()
 			expect(Rules.isCat(false, Rules.KIND, Rules.KIND)).to.equal(false)
 		end)
 
+		it("names itself at the take, and nowhere else", function()
+			local function read(kind: string?): (string) -> unknown
+				return function(name: string): unknown
+					return if name == Rules.ATTRIBUTE
+						then kind
+						elseif name == "CarryKind" then Rules.KIND
+						else nil
+				end
+			end
+			expect(Rules.sayFor("takeCat", read(Rules.KIND), on)).to.equal(Rules.SAY)
+			expect(Rules.sayFor("tubCat", read(Rules.KIND), on)).never.to.be.ok()
+			expect(Rules.sayFor("takeCat", read(nil), on)).never.to.be.ok()
+			expect(Rules.sayFor(nil, read(Rules.KIND), on)).never.to.be.ok()
+			expect(Rules.sayFor("takeCat", read(Rules.KIND), function(): boolean
+				return false
+			end)).never.to.be.ok()
+		end)
+
 		it("washes as the common first cat did, and pays more", function()
 			local level = DirtRules.TUTORIAL[1]
 			expect(DirtRules.roll(Rules.KIND, zero, 1, on)).to.equal(level)

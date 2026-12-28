@@ -88,15 +88,6 @@ local function catSpot(): Vector3?
 	return if typeof(at) == "Vector3" then at else nil
 end
 
--- (firstEpic, issue 4732) Whether the cat waiting is the new player's Epic: the words say so, in its colour.
-local function isEpic(): boolean
-	return FirstEpicRules.isCat(
-		LiveFlags.isOn(FirstEpicRules.FLAG),
-		attribute(FirstEpicRules.ATTRIBUTE),
-		attribute(CarryRules.KIND_ATTRIBUTE)
-	)
-end
-
 local function build(): Parts?
 	if parts then
 		return parts
@@ -146,9 +137,10 @@ local function build(): Parts?
 	say.Size = UDim2.fromOffset(0, 0)
 	say.Font = Kit.FONT
 	say.TextColor3 = Kit.INK
-	say.Text = ShowHowRules.TASK_SAY[FirstTakeRules.TASK]
-	if isEpic() then
-		say.Text = FirstEpicRules.SAY
+	-- (firstEpic, issue 4732) a new player's Epic: the words say so, in its colour
+	local epic = FirstEpicRules.sayFor(FirstTakeRules.TASK, attribute, LiveFlags.isOn)
+	say.Text = epic or ShowHowRules.TASK_SAY[FirstTakeRules.TASK]
+	if epic then
 		edge.Color = Kit.RARITY[FirstEpicRules.RARITY]
 	end
 	say.Active = false
