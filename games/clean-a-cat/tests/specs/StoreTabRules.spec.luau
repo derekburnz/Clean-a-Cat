@@ -184,12 +184,12 @@ return function()
 			for _, entry in StoreTabRules.tabs(isOn, catPass) do
 				tab = tab or entry.id == "CatPass"
 			end
-			for _, list in
-				{ StoreTabRules.featuredLook(input), StoreTabRules.entries("CatPass", input) }
-			do
-				for _, entry in list do
-					cards += if entry.kind == "catpass" then 1 else 0
-				end
+			local drawn: { StoreTabRules.Entry } = StoreTabRules.featuredLook(input)
+			for _, entry in StoreTabRules.entries("CatPass", input) do
+				table.insert(drawn, entry)
+			end
+			for _, entry in drawn do
+				cards += if entry.kind == "catpass" then 1 else 0
 			end
 			return tab, cards
 		end
@@ -324,9 +324,9 @@ return function()
 		it("shares the top row with Every Pass, two cards side by side", function()
 			local on = StoreTabRules.entries("Passes", input(true, pack, every))
 			for _, perRow in { 2, 3 } do
-				for _, rows in
+				local both: { { { StoreTabRules.Entry } } } =
 					{ StoreTabRules.tidyRows(on, perRow), StoreTabRules.rows(on, perRow) }
-				do
+				for _, rows in both do
 					expect(#rows[1]).to.equal(2)
 					expect(rows[1][1].kind).to.equal("starter")
 					expect(rows[1][2].kind).to.equal("everypass")
