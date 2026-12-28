@@ -134,6 +134,10 @@ export type Save = {
 	-- level, not in goalMore, because an old server rewrites goalMore without unknown keys on every stand visit. Nil in
 	-- a save that never took it; an old server keeps it untouched (and offers no free item itself).
 	marketFree: boolean?,
+	-- (switch shampooFirst, issue 4700; ShampooFirstRules) true from the first pack of Bubble Shampoo bought in the
+	-- Supplies tab on, so the cheap first pack is sold once. Nil in a save that bought none since this field; an old
+	-- server keeps it untouched (and sells every pack at the full price).
+	shampooFirst: boolean?,
 	-- (switch questTapClaim, issue 4297; QuestClaimRules) the finished Main Quest that waits for its Claim, and what was
 	-- counted for the quest after it meanwhile. Top level, not in guide, because an old server rebuilds guide without
 	-- unknown keys. Nil while none waits; an old server keeps it untouched. Read with QuestClaimRules.read.

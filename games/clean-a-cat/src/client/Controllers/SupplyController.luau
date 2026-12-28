@@ -43,7 +43,11 @@ local function refresh()
 	local odds = SupplyViewRules.bombOdds(CatRules.chancesAt(tier, rarer, rush))
 	local rawCoins = player:GetAttribute(Wallet.ATTRIBUTE)
 	local coins = if type(rawCoins) == "number" then rawCoins else 0
-	UI.setSupplies(held, ready, odds, coins)
+	-- (shampooFirst, issue 4700) the first pack's own price, as the server will take it
+	local first: number? = if player:GetAttribute(SupplyRules.FIRST_ATTRIBUTE) == true
+		then SupplyRules.firstPrice(coins)
+		else nil
+	UI.setSupplies(held, ready, odds, coins, first)
 end
 
 function SupplyController.Init(_controllers: { [string]: any }) end
@@ -64,6 +68,7 @@ function SupplyController.Start()
 		{
 			SupplyRules.ATTRIBUTE,
 			SupplyRules.READY_ATTRIBUTE,
+			SupplyRules.FIRST_ATTRIBUTE,
 			CatRules.TIER_ATTRIBUTE,
 			CatRules.RARER_ATTRIBUTE,
 			Wallet.ATTRIBUTE,

@@ -1669,16 +1669,18 @@ end
 
 -- (equipBest, issue 1585) fn(moves) on the Pets window's Equip Best: { { id, slot } }, best slot first.
 -- (spaSupplies, issue 1616) the Supplies window: the uses held per item, the ready one, the bomb's chances and the
--- coins; the Supplies button wears the ready item's picture
+-- coins; the Supplies button wears the ready item's picture. `first`: (shampooFirst) the first Bubble Shampoo pack's
+-- own price while it is there to buy
 function UI.setSupplies(
 	held: { [string]: number },
 	ready: (string | { string })?,
 	odds: { any },
-	coins: number
+	coins: number,
+	first: number?
 )
 	-- one ready item, or with supplyStack (issue 1884) every ready one: up to four small pictures on the button
 	local list: { string } = if type(ready) == "table" then ready elseif ready then { ready } else {}
-	SupplyWindow.show(held, list, odds, coins)
+	SupplyWindow.show(held, list, odds, coins, first)
 	local pictures: { string } = {}
 	for _, item in list do
 		local picture = SupplyViewRules.PICTURES[item]
