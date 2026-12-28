@@ -145,7 +145,7 @@ Argument contracts live in a comment above each name and in `Guard.luau` as type
 
 ## 7. Shared data modules
 - `Config.luau`: tuning numbers grouped by system (`Config.Shop.RefreshSeconds`). Numbers come from `docs/design/clean-a-cat/tuning.md`; keep the doc and the file in sync.
-- `Catalog.luau`: every purchasable or collectable thing with a stable string id (`"upgrade_speed_2"`). Ids never change once a profile has saved them.
+- Item lists: every purchasable or collectable thing has a stable string id in its own shared module (`BuildRules`, `CatalogueRules`, `Passes`, `Products`); there is no single catalog file. Ids never change once a profile has saved them.
 - `Types.luau`: `export type` for profiles and game objects. The client receives trimmed copies, never the server record.
 - `LiveFlags.luau`: reads the live switches. A new switch is its own file in `LiveFlagSwitches/`. Wrap a new feature in `LiveFlags.isOn("name")` (see merge-and-publish section 3).
 
