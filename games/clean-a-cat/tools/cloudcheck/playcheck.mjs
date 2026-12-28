@@ -1,18 +1,19 @@
 #!/usr/bin/env node
 // Play check (issue 4457): the real server, played at random, against sums worked out here.
 //
-//   node playcheck.mjs [--full] [--play wash,pets,shop,builds,town,group,first,epic,funnel,wait,quests,shampoo,supporters,daily,prompts,owner] [--seed n] [--on key,key] [--off key,key] [--selftest] [--verbose]
+//   node playcheck.mjs [--full] [--play wash,pets,shop,builds,town,group,first,epic,funnel,wait,quests,shampoo,supporters,daily,prompts,owner,feedback] [--seed n] [--on key,key] [--off key,key] [--selftest] [--verbose]
 //
 // Every other check looks at one rule or one screen. This one starts all the server's services together, as
 // Main.server does, on the fake Roblox (server-shim.luau) with every switch dev has on, lets players do what players
-// do in random order, and compares what happened with its own sums (playcheck.luau). Sixteen plays, each in its own Luau state, side
+// do in random order, and compares what happened with its own sums (playcheck.luau). Seventeen plays, each in its own Luau state, side
 // by side: wash, pets, shop, builds (bought is built, issue 4733), town, group (what a group join pays, issue 4507), first (a new player's first
 // customer, issue 4576), epic (that customer's cat is an Epic, issue 4732), funnel (what onboarding_v4 sends for a new player, issue 4601), wait
 // (an empty heart bar during a wash, issue 4633), quests (a finished Main Quest is paid at once, issue 4722), shampoo (the first
 // Bubble Shampoo pack's price, issue 4700), supporters (the Top
 // Supporters board during purchases, issue 4712) and daily (each Daily gift paid as its card says, issue 4739). And prompts (which purchase prompts the
 // Shop's funnel counts, issue 4711) and owner (the play time the game's owner is told while spectating, and nobody
-// else, issue 4714). The same seed plays the same game, so a red is red again on any machine.
+// else, issue 4714). Also feedback
+// (what a typed feedback leaves for each answer of Roblox's text filter, issue 4710). The same seed plays the same game, so a red is red again on any machine.
 // An error raised anywhere in the server's code fails the check too.
 // --full plays longer with three seeds. --selftest turns fixes off that this check would have caught before they
 // shipped and passes only when each one is reported.
@@ -34,9 +35,9 @@ const list = (name) => {
 };
 const verbose = has('--verbose');
 // what the server says on dev too and is right to
-const KNOWN_WARNINGS = ['no event_next message id'];
+const KNOWN_WARNINGS = ['no event_next message id', '[FeedbackService] typed feedback text was not kept: '];
 // the longest first, so that no lane is left playing one of them alone at the end
-const PLAYS = ['town', 'wash', 'shop', 'pets', 'builds', 'wait', 'first', 'epic', 'supporters', 'funnel', 'group', 'shampoo', 'daily', 'quests', 'prompts', 'owner'];
+const PLAYS = ['town', 'wash', 'shop', 'pets', 'builds', 'wait', 'first', 'epic', 'supporters', 'funnel', 'group', 'shampoo', 'daily', 'quests', 'prompts', 'owner', 'feedback'];
 if (workerData) {
   parentPort.on('message', async (job) => {
     args = job;
@@ -71,6 +72,7 @@ async function playAll() {
     jobs.push({ play: 'wait', seed: '1', off: ['emptyLeaves'], want: ['a cat stays at an empty heart bar'] });
     jobs.push({ play: 'supporters', seed: '1', off: ['supporterAmounts'], want: ['the board did not move at a purchase'] });
     jobs.push({ play: 'prompts', seed: '1', off: ['shopFunnelV2'], want: ["the Shop's funnel counts wrong"] });
+    jobs.push({ play: 'feedback', seed: '1', off: ['feedbackNoteKept'], want: ['a typed text left no trace', 'a feedback of a player who left is gone'] });
   } else {
     for (const play of only.length ? only : PLAYS) for (const seed of seeds) jobs.push({ play, seed, off: [], want: null });
   }
