@@ -9,7 +9,7 @@ of them, and holds the crowd alike (age, gender, device, country, source): a gap
 Read only, with the key and the Analytics Query API of health.py. The log is public, so a line is words: never a count, a
 rate or a time. How big a gap is, is a word too (SIZES), and "not sure" is a gap that chance could make.
 
-Needs UNIVERSE_ID and ROBLOX_ANALYTICS_KEY. SINCE: a UTC minute, read up to now. SYSTEM: Roblox's name of it (iOS, Android,
+Needs UNIVERSE_ID and ROBLOX_ANALYTICS_KEY. SINCE: a UTC minute, read by whole days up to now. SYSTEM: Roblox's name of it (iOS, Android,
 Windows, OSX, Xbox, PlayStation). `--selftest` runs without a key or the network.
 """
 
@@ -81,9 +81,9 @@ def read(api, since, now, system, say):
     """Returns how many lines could not be read."""
     day = timedelta(days=1)
     midnight = since.replace(hour=0, minute=0, second=0, microsecond=0)
-    # Roblox's own numbers come by day: the day of the change counts when it came in its first three hours
+    # Roblox's own numbers come by day: the day of the change counts when it came in its first three hours. The funnels are
+    # read over the same days, or the minutes and the steps would not be about the same players.
     days = {"startTime": stamp(midnight if since.hour < 3 else midnight + day), "endTime": stamp(now)}
-    hours = {"startTime": stamp(since), "endTime": stamp(now)}
     kept = {}
 
     def ask(body, **cuts):
@@ -105,7 +105,7 @@ def read(api, since, now, system, say):
     big = max((name for name in everyone if name != system), key=lambda name: everyone[name][1], default="")
 
     def steps(name, one, **cuts):
-        body = {"metric": "FunnelUserTotalCount", "granularity": "None", "breakdown": ["FunnelStep"], **hours}
+        body = {"metric": "FunnelUserTotalCount", "granularity": "None", "breakdown": ["FunnelStep"], **days}
         return by_key(ask(body, FunnelName=name, OperatingSystem=one, **cuts))
 
     def versus(sides):
@@ -205,7 +205,7 @@ def read(api, since, now, system, say):
         sums = {}
         for one in (system, big):
             for metric in ("CustomEventSumValue", "CustomEventCount"):
-                body = {"metric": metric, "granularity": "OneDay", "breakdown": ["CustomField1"], **hours}
+                body = {"metric": metric, "granularity": "OneDay", "breakdown": ["CustomField1"], **days}
                 found = by_key(ask(body, CustomEventName="step_time", OperatingSystem=one))
                 sums[one, metric] = {step: total for step, (_, total) in found.items()}
         told, seen = [], False
@@ -228,7 +228,7 @@ def read(api, since, now, system, say):
         "### Is it who comes",
         *((f"Gone before {second} seconds by {by}", crowd(second, cut)) for second in ("60", "180") for by, cut in ALIKE),
         *((f"New players' visits by {by}", visits(cut)) for by, cut in VISITS),
-        "### The clock beside the steps (funnels, the same day)",
+        "### The clock beside the steps (funnels)",
         ("As many as play to a mark reach the step", beside),
         ("By minutes, since joining", reached("playtime_v3", MARKS)),
         ("By steps, since joining", reached("onboarding_v4", PATH)),
