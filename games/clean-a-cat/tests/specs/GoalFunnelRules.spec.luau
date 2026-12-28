@@ -8,7 +8,7 @@ return function()
 
 	-- what live and dev run: every goal switch on, guideSmall aside
 	local function on(flag: string): boolean
-		return flag ~= GuideRules.SMALL_FLAG and flag ~= "shampooEarly"
+		return flag ~= GuideRules.SMALL_FLAG and flag ~= "shampooEarly" and flag ~= "questTen"
 	end
 
 	local function without(off: string): (string) -> boolean

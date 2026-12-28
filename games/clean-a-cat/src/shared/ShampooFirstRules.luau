@@ -28,10 +28,11 @@ local function ahead(raw: unknown, isOn: IsOn): boolean
 	local guide = if raw == nil
 		then GuideRules.new(GuideRules.baseFor(isOn))
 		else GuideRules.clean(raw)
-	local wanted = if ShampooGoalRules.early(isOn)
-		then ShampooGoalRules.BUY_STEP
-		else ShampooGoalRules.STEP
 	local list, base = GuideRules.listNow(guide.at, isOn)
+	local wanted = if base == GuideRules.TEN_BASE
+		then ShampooGoalRules.USE_STEP -- (questTen) one quest for the buy and the use
+		elseif ShampooGoalRules.early(isOn) then ShampooGoalRules.BUY_STEP
+		else ShampooGoalRules.STEP
 	for index = 1, #list do
 		local step = GuideRules.stepNow(base + index, isOn)
 		if step and step.id == wanted then
