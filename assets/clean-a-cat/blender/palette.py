@@ -182,6 +182,18 @@ def write_palette_png(path):
     return _write_grid_png(path, TEXTURE_NAME, lambda sw, hx: hex_to_rgb(hx), "sRGB")
 
 
+# (#4628, #4657) The game paints the mud on every dirty cat a true brown (GrimeCoat.PIECE_BROWN, switch trueBrown). The
+# swatches keep the shades the models are built in, because GrimeCoat finds a mud piece by them and `dirt._mud_for` picks
+# a shade by its contrast; only a picture of a dirty cat is drawn in these. Change both together.
+TRUE_BROWN = {"mud": "#5E3D20", "mud_wet": "#764E2A", "mud_drab": "#6B4626", "mud_drab_wet": "#7D5631",
+              "mud_dust_wet": "#7A5432"}
+
+
+def write_brown_png(path):
+    """The palette texture as the game shows it on a dirty cat: the mud swatches in TRUE_BROWN. For pictures only."""
+    return _write_grid_png(path, TEXTURE_NAME + "_Brown", lambda sw, hx: hex_to_rgb(TRUE_BROWN.get(sw, hx)), "sRGB")
+
+
 def write_metal_png(path):
     """White where a swatch is metal (METAL_SWATCHES), black elsewhere; a Non-Color mask for Metallic."""
     return _write_grid_png(path, TEXTURE_NAME + "_Metal", lambda sw, hx: (1.0,) * 3 if sw in METAL_SWATCHES else (0.0,) * 3,

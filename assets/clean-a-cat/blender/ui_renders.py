@@ -28,6 +28,7 @@ family. The camera has no perspective, so a picture is framed exactly on its mod
 ui-designer decides what goes into `assets/clean-a-cat/ui/`.
 """
 
+import contextlib
 import math
 import os
 import sys
@@ -147,9 +148,27 @@ def _clear():
     common.PRIMS.clear()
 
 
+BROWN_PALETTE = []                 # the texture _true_brown draws with, made once a run
+
+
+@contextlib.contextmanager
+def _true_brown(mat, out):
+    """While a dirty cat is drawn, its mud wears the browns the game paints it (palette.TRUE_BROWN, #4657)."""
+    tex = mat.node_tree.nodes["Principled BSDF"].inputs["Base Color"].links[0].from_node
+    built = tex.image
+    if not BROWN_PALETTE:
+        BROWN_PALETTE.append(palette.write_brown_png(os.path.join(out, "palette_brown.png")))
+    tex.image = BROWN_PALETTE[0]
+    try:
+        yield
+    finally:
+        tex.image = built
+
+
 def portrait(name, mat, out, dirty=False, level=None):
     """Head and shoulders: the whole head with its ears, and the chest down to a third of the head's height. With a
-    dirt `level` (1 to dirt.LEVELS) the cat wears that level's mud and tangles (portrait_<Cat>_Dirty<level>.png)."""
+    dirt `level` (1 to dirt.LEVELS) the cat wears that level's mud and tangles (portrait_<Cat>_Dirty<level>.png).
+    The mud is drawn in the true browns the game paints it (_true_brown)."""
     if dirty:
         # never the soap coat (lather.py, hidden in its own build): shot() shows every object it is given
         skip = ("_Fluff", "_Claw", "_Lather") if level else ("_Tangle", "_Fluff", "_Claw", "_Lather")
@@ -164,7 +183,8 @@ def portrait(name, mat, out, dirty=False, level=None):
     bpy.context.view_layer.update()
     lo, hi = _portrait_focus(objs)      # a special cat's head piece is part of its picture, so less chest shows
     path = os.path.join(out, f"portrait_{name}{'_Dirty' if dirty else ''}{level or ''}.png")
-    shot(objs, path, PORTRAIT_RAW, PORTRAIT_VIEW, focus=(lo, hi), pad=1.1)
+    with _true_brown(mat, out) if dirty else contextlib.nullcontext():
+        shot(objs, path, PORTRAIT_RAW, PORTRAIT_VIEW, focus=(lo, hi), pad=1.1)
     _clear()
     return path
 
