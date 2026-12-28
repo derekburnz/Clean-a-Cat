@@ -9,6 +9,12 @@
 --   ArrowRoom.hud()                     every button and every piece of words the HUD shows now
 --   ArrowRoom.around(target)            the same for the screen `target` is on, without the target and what holds it,
 --                                       the target's own box with its words and pictures, and each of its words
+--   ArrowRoom.pick(target, origin, screen, sizes, kept, fits)   the side of `target` an arrow stands on (Pick), read
+--                                       again every ArrowRoom.EVERY seconds: give it back what it gave last as `kept`. The
+--                                       first of `sizes` with a clear place that `fits` (nil: any does), else the first
+--                                       with a clear place, else the last
+--   ArrowRoom.spot(pick, target, origin, wave)   the arrow's middle in its layer and its size there, `wave` (0 to 1) of
+--                                       its nudge nearer than it rests; nil with no place for it
 -- Zones are in AbsolutePosition's space (0 down is under Roblox's top bar). Reading them walks a screen's pieces, so
 -- the callers keep what they get for ArrowRoom.EVERY seconds.
 local GuiService = game:GetService("GuiService")
@@ -31,6 +37,22 @@ local BIG = 0.4 -- of the screen both ways: a button this big is a cover that ca
 
 type Zone = ArrowClearRules.Zone
 type Box = { min: Vector2, max: Vector2 }
+
+-- How big an arrow is, the room it keeps to its target and how far it nudges toward it (px)
+export type Size = { box: number, gap: number, nudge: number }
+
+-- The side picked for a target, kept until the screen is read again
+export type Pick = {
+	side: ArrowClearRules.Side?,
+	size: Size,
+	share: number, -- of the size's box
+	lift: number, -- and how far over its middle it then stands, clear of the caption
+	lean: number, -- how far it leans in over the target, walled in on every side
+	before: Vector2, -- how far the target's words reach past its own box, up and left
+	after: Vector2, -- and down and right
+	zones: { Zone }, -- what it keeps clear of, in the arrow's layer
+	readAt: number,
+}
 
 local showing: { [string]: boolean } = {}
 
@@ -209,6 +231,86 @@ function ArrowRoom.around(target: GuiObject): ({ Zone }, Zone, { Zone })
 		end
 	end
 	return out, own, mine
+end
+
+function ArrowRoom.pick(
+	target: GuiObject,
+	origin: Vector2,
+	screen: Vector2,
+	sizes: { Size },
+	kept: Pick?,
+	fits: ((pick: Pick) -> boolean)?
+): Pick
+	local now = os.clock()
+	if kept and now - kept.readAt < ArrowRoom.EVERY then
+		return kept
+	end
+	local at, size = target.AbsolutePosition - origin, target.AbsoluteSize
+	local zones, own, words = ArrowRoom.around(target)
+	for _, list in { zones, words } do
+		for _, zone in list do
+			zone.min -= origin
+			zone.max -= origin
+		end
+	end
+	local min, max = own.min - origin, own.max - origin
+	local first: ArrowClearRules.Side = if kept and kept.side
+		then kept.side
+		elseif at.X + size.X / 2 > screen.X / 2 then "left"
+		else "right"
+	local clear: Pick? = nil
+	local last: Pick? = nil
+	for _, try in sizes do
+		local side, share, lean, lift, covered = ArrowClearRules.side(
+			min,
+			max,
+			screen,
+			try.box,
+			try.gap + try.nudge,
+			zones,
+			first,
+			words
+		)
+		local pick: Pick = {
+			side = side,
+			size = try,
+			share = share,
+			lean = lean,
+			lift = lift,
+			before = at - min,
+			after = max - (at + size),
+			zones = zones,
+			readAt = now,
+		}
+		last = pick
+		if side and covered == 0 then
+			if fits == nil or fits(pick) then
+				return pick
+			end
+			clear = clear or pick
+		end
+	end
+	return (clear or last) :: Pick
+end
+
+function ArrowRoom.spot(
+	pick: Pick,
+	target: GuiObject,
+	origin: Vector2,
+	wave: number
+): (Vector2?, number)
+	local side = pick.side
+	if side == nil then
+		return nil, 0
+	end
+	local at, size = target.AbsolutePosition - origin, target.AbsoluteSize
+	local min, max = at - pick.before, at + size + pick.after
+	local drawn = pick.size.box * pick.share
+	local off = pick.size.gap + pick.size.nudge * (1 - wave) - pick.lean + drawn / 2
+	local spot = (min + max) / 2
+		- Vector2.new(0, pick.lift)
+		+ ArrowClearRules.AWAY[side] * ((max - min) / 2 + Vector2.one * off)
+	return spot, drawn
 end
 
 return ArrowRoom
