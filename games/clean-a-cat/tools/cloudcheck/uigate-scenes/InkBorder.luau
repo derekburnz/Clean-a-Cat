@@ -23,59 +23,74 @@ local function fillers(words)
 	return plugs, face
 end
 
+-- `rainbow` (starterStack, issue 4747): the price in rainbow colours with no tag behind it keeps its fillers too
+local function check(asked: boolean)
+	h.allButtons(true)
+	for _, name in
+		{
+			"textInk",
+			"inkPlugs",
+			"hudQuick",
+			"hudPolish",
+			"coinBoostButton",
+			"boostPrice",
+		}
+	do
+		h.flag(name, true)
+	end
+	h.flag("starterStack", asked)
+	local rainbow = h.UIShim.require("ReplicatedStorage.Shared.LiveFlags").isOn("starterStack") -- dev's sizes keep it on
+	h.UI.setCoinBoost({
+		key = "DoubleCoins",
+		icon = "ShopCoins2x",
+		price = 5,
+		caption = "5 Robux",
+		says = "2x Coins for 5 Robux",
+	})
+	h.UIShim.advance(1)
+	local words = side().find("CoinBoost"):FindFirstChild("Caption")
+	local rim = words:FindFirstChild("TagRim")
+	if not rainbow and (rim == nil or not rim.Enabled) then
+		error("inkBorder: the price has no rim, so the scene checks nothing")
+	elseif rainbow and rim and rim.Enabled then
+		error("inkBorder: the rainbow price still has the tag's rim")
+	end
+	local function whole(when)
+		local plugs, face = fillers(words)
+		if plugs < 2 or not face then
+			error(
+				`inkBorder: {when}, the price has {plugs} letter fillers, its face: {face}`
+			)
+		end
+	end
+	whole("drawn")
+	local before = words:GetChildren()
+	h.UI.open("Supplies")
+	h.UIShim.advance(1)
+	h.UI.closeAll()
+	h.UIShim.advance(0.6)
+	whole("after a menu")
+	for _, kid in before do
+		if kid.Parent ~= words then
+			error(
+				`inkBorder: a menu opened and closed built the price's {kid.Name} again`
+			)
+		end
+	end
+end
+
 return {
 	scenes = {
 		{
 			"InkBorder",
 			function()
-				h.allButtons(true)
-				for _, name in
-					{
-						"textInk",
-						"inkPlugs",
-						"hudQuick",
-						"hudPolish",
-						"coinBoostButton",
-						"boostPrice",
-					}
-				do
-					h.flag(name, true)
-				end
-				h.UI.setCoinBoost({
-					key = "DoubleCoins",
-					icon = "ShopCoins2x",
-					price = 5,
-					caption = "5 Robux",
-					says = "2x Coins for 5 Robux",
-				})
-				h.UIShim.advance(1)
-				local words = side().find("CoinBoost"):FindFirstChild("Caption")
-				local rim = words:FindFirstChild("TagRim")
-				if rim == nil or not rim.Enabled then
-					error("inkBorder: the price has no rim, so the scene checks nothing")
-				end
-				local function whole(when)
-					local plugs, face = fillers(words)
-					if plugs < 2 or not face then
-						error(
-							`inkBorder: {when}, the price has {plugs} letter fillers, its face: {face}`
-						)
-					end
-				end
-				whole("drawn")
-				local before = words:GetChildren()
-				h.UI.open("Supplies")
-				h.UIShim.advance(1)
-				h.UI.closeAll()
-				h.UIShim.advance(0.6)
-				whole("after a menu")
-				for _, kid in before do
-					if kid.Parent ~= words then
-						error(
-							`inkBorder: a menu opened and closed built the price's {kid.Name} again`
-						)
-					end
-				end
+				check(false)
+			end,
+		},
+		{
+			"InkBorderRainbow",
+			function()
+				check(true)
 			end,
 		},
 	},
