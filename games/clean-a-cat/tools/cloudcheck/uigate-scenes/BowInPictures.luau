@@ -175,7 +175,6 @@ return {
 		{
 			"BowInPicturesCard",
 			function()
-				h.flag("recapNextFit", true)
 				pair(true)
 			end,
 		},

@@ -90,12 +90,11 @@ type Copy = {
 	perfume: boolean, -- the perfume can (its name ends in Perfume)
 }
 
--- (switch clipSide, issue 2599) Derek on dev, 2026-12-09: "the clippers change direction downward and phase into the
+-- (issue 2599) Derek on dev, 2026-12-09: "the clippers change direction downward and phase into the
 -- spa bottom when doing the clipping minigame just always have it sideways and not covering the toe nails so player
--- can see". The clipper lay on the fur's normal, so on a paw's front or underside it turned down into the tub. With
--- the switch it always lies flat to the screen, its grip out to the side away from the middle of the screen, and its
+-- can see". The clipper lay on the fur's normal, so on a paw's front or underside it turned down into the tub. So
+-- it always lies flat to the screen, its grip out to the side away from the middle of the screen, and its
 -- jaw CLIP_AWAY studs along that side from the claw, so the claw it works on stays in sight.
-local CLIP_FLAG = "clipSide"
 local CLIP_AWAY = 0.3
 -- (switch perfumeAim, issue 2599) Derek, same day: "make the perfume minigame hold the can further back and angle it
 -- properly". The can stood like the shower, 1.2 studs off the fur and tipped up the screen. With the switch it stands
@@ -227,7 +226,7 @@ local function aimFrame(at: Vector3, normal: Vector3): CFrame
 	return CFrame.fromMatrix(from, spray:Cross(back), spray, back)
 end
 
--- (clipSide) The clipper's frame for a claw at `at`: flat to the screen (+Y at the camera), its grip (+Z) out to the
+-- The clipper's frame for a claw at `at`: flat to the screen (+Y at the camera), its grip (+Z) out to the
 -- screen's side away from the middle, the Tip CLIP_AWAY along it from the claw.
 local function clipFrame(at: Vector3): CFrame
 	local camera = Workspace.CurrentCamera
@@ -388,7 +387,7 @@ function ToolOnCat.show(
 		return
 	end
 	setFaint(copy, faint == true)
-	local frame = if copy.tipped and LiveFlags.isOn(CLIP_FLAG)
+	local frame = if copy.tipped
 		then clipFrame(at)
 		elseif copy.aimed and copy.perfume and LiveFlags.isOn(PERFUME_FLAG) then perfumeFrame(
 			at

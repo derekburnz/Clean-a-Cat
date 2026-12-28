@@ -13,7 +13,6 @@ return {
 					{
 						"recapCard",
 						"recapCalm",
-						"recapNextFit",
 						"recapControls",
 						"recapClaim",
 						"warmTheme",

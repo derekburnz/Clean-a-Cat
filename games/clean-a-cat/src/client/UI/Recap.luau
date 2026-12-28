@@ -19,7 +19,7 @@
 --   Recap.padNext()              (padKeep, issue 3294) the Next cat button that shows now (card or strip) or nil,
 --                                and the recap's layer, for a gamepad's first pick (UI/init, GamepadNav.focus)
 --
--- With the switch recapAfterWalk on (off by default, issue 1175), a customer's cat that walks home is not hidden
+-- (issue 1175) A customer's cat that walks home is not hidden
 -- behind the card: the card is open at once but draws only when the walk-out has played (CatWalkOut.left, at most
 -- WALK_WAIT seconds).
 --
@@ -117,11 +117,9 @@ end
 
 Recap.FLAG = "recapCard"
 Recap.SIDE_FLAG = "recapSide"
-Recap.WALK_FLAG = "recapAfterWalk" -- the card waits for the cat's walk-out (issue 1175)
--- (switch recapNextFit, issue 3002: in Studio on an iPhone 14 a customer's Next cat grew 510 px wide and ran off the
+-- (issue 3002: in Studio on an iPhone 14 a customer's Next cat grew 510 px wide and ran off the
 -- card and the screen) Next cat beside the total gets a width measured from its words, not AutomaticSize: Studio grew
 -- the button around its full-size ink words (ButtonInk) as it did the Build tabs (issue 2836)
-Recap.NEXT_FIT_FLAG = "recapNextFit"
 -- (switch sudsFill, issue 3706) the "Meet Suds!" card has no rows, so it does not keep the four row card's height
 Recap.SUDS_FILL_FLAG = "sudsFill"
 local NEXT_PAD = 28 -- design px each side of Next cat's words (its UIPadding)
@@ -390,7 +388,7 @@ local parts: Parts? = nil
 local shown: RecapRules.Recap? = nil
 local onClosed: ((how: string?, pick: RecapPickRules.Pick?) -> ())? = nil
 local hidden = false -- a window is open over it (Recap.setHidden)
-local waiting = false -- recapAfterWalk: open, but not drawn until the cat's walk-out has played (Recap.show)
+local waiting = false -- open, but not drawn until the cat's walk-out has played (Recap.show)
 local wasShown: string? = nil -- what onShownChanged last told: nil, "card", "side" or "strip"
 local shownListeners: { () -> () } = {}
 -- (switch claimCoins, issue 3770) told as a card closes, while its total still shows: how, the recap, the total's
@@ -1793,8 +1791,8 @@ local function redraw()
 	local picPad = ClaimPic.EDGE + picSide + ClaimPic.GAP
 	local picMore = math.max(0, picPad - NEXT_PAD)
 	local claimPic = (claims or recap.mascot == true) and LiveFlags.isOn(ClaimPic.FLAG)
-	if LiveFlags.isOn(Recap.NEXT_FIT_FLAG) and not (side and not short) then
-		-- (recapNextFit) beside the total: as wide as its words, never past the column's room left of the total
+	if not (side and not short) then
+		-- (issue 3002) beside the total: as wide as its words, never past the column's room left of the total
 		local function width(text: string, size: number): number
 			local measured = TextService:GetTextSize(
 				text,
@@ -1958,18 +1956,16 @@ function Recap.show(
 			end
 		end)
 	end
-	-- recapAfterWalk (issue 1175, Sync's C4 run): the customer's cat walked home behind the card. The card is open
+	-- (issue 1175, Sync's C4 run): the customer's cat walked home behind the card. The card is open
 	-- from now (the tub stays empty, Next cat waits for it), but it draws only once the walk-out has played, at most
 	-- WALK_WAIT seconds later.
 	-- (washNoWait, issue 3126) at most WashWaitRules.RECAP_AFTER_PRINT seconds instead: the walk starts as the print ends
 	local WashWaitRules = require(Shared:WaitForChild("WashWaitRules")) :: any
-	local wait = if LiveFlags.isOn(Recap.WALK_FLAG)
-		then WashWaitRules.walkWait(
-			LiveFlags.isOn(WashWaitRules.FLAG),
-			CatWalkOut.left(),
-			Recap.WALK_WAIT
-		)
-		else 0
+	local wait = WashWaitRules.walkWait(
+		LiveFlags.isOn(WashWaitRules.FLAG),
+		CatWalkOut.left(),
+		Recap.WALK_WAIT
+	)
 	-- (switch loopQuick, issue 3183) with washNoWait the card no longer waits for the walk-out: it draws as the photo's
 	-- print ends, while the cat walks out beside it (LoopQuickRules.cardWait)
 	if LiveFlags.isOn("loopQuick") and LiveFlags.isOn(WashWaitRules.FLAG) then
