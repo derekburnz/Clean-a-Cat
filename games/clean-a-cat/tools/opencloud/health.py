@@ -180,10 +180,10 @@ class Api:
                 if attempt == 2 or not str(error).startswith(busy):
                     raise
                 self.wait((20 if str(error).startswith("HTTP 429") else 5) * (attempt + 1))
-        for _ in range(20):
+        for tries in range(20):
             if reply.get("done"):
                 break
-            self.wait(3)
+            self.wait(min(tries + 1, 3))
             reply = self.call("GET", BASE + str(reply.get("path", "")).lstrip("/"), self.key)
         if not reply.get("done"):
             raise ApiError("still running")
@@ -1010,13 +1010,10 @@ def read_players(api, now, since, days, say, place=""):
     check("Picked up a cat but never paid for a wash", between("picked", "paid", ONE_STEP))
     # The first quest is done with the first customer's wash (switch firstTwo) and counts once it is paid: by its Claim
     # (questTapClaim), or by itself when its card is in plain view (mainQuestPays), so there is no Claim to miss then.
-    # wash_v4 counts a paid wash of every first session; onboarding and the quests only those of a save new to them. So a
-    # drop from paid to first_coins is who is counted, and only one from first_coins to the quest is a quest not counted.
+    # wash_v4 holds more players than onboarding and the quests do (read on live 2026-12-28; why is not known). So a drop
+    # from paid to first_coins is who is counted, and only one from first_coins to the quest is a quest not counted.
     check("One wash paid but not in the onboarding funnel", between("paid", "coins", ONE_STEP))
     check("One wash paid but first quest not counted", between("coins", "two", ONE_STEP))
-    check("The old line: paid against the first quest", between("paid", "two", ONE_STEP))
-    check("Reached the first quest but no first coins", between("two", "coins", ONE_STEP))
-    check("First coins but no paid wash", between("coins", "paid", ONE_STEP))
     check("Played three minutes, first quest not counted", between("three_minutes", "two", ONE_STEP))
     check("Played five minutes, first quest not counted", between("five_minutes", "two", ONE_STEP))
     for name in WASHES:
