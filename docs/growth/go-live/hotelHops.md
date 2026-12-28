@@ -1,0 +1,1 @@
+- `hotelHops` (issue 4731): needs `hotelPlay` (best with `hotelLife`). Cat Hotel guests jump down off a window, tree, shelf or bed, walk to the foot of the next piece and jump up, instead of floating across at its height. Client only, looks only, no save change. May go live with its batch once a window to tree move has been watched on dev.
