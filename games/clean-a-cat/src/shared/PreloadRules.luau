@@ -11,6 +11,8 @@ PreloadRules.FIRST = { "Suds", "Midas" } -- the portraits the opening shows (Mee
 -- Icons the opening's cards draw: the Meet Suds! card's stars, rows and coins, and the Starter ad's pictures.
 PreloadRules.WARM_ICONS = {
 	"Star",
+	"StarBig", -- (recapStars) the wash card's five stars, gold and empty
+	"StarEmpty",
 	"Coins",
 	"Paw",
 	"Heart",
