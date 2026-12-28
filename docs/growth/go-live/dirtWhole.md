@@ -1,0 +1,1 @@
+- `dirtWhole` (issue 4925): the cat a helper is washing has brown mud all over, not grey, and its whole coat wears the grime film. Colours only. Needs a look at a helper's stand: a dirty Cocoa and a dirty Cotton with no grey mud. It mends a bug that is live, so live with the next push once seen.
