@@ -272,8 +272,9 @@ jobs:
     runs-on: ubuntu-latest
     # 30 on pull requests and pushes (issue 4526: 24 before, and a green run took 20). The full set also runs the self tests,
     # the longer play check and the line checks: 17 to 21 minutes, and past 24 on a slow machine, which stopped it one
-    # second after its last test passed (issue 4520). So it gets 40, like `motion` below.
-    timeout-minutes: ${{ needs.plan.outputs.full == 'true' && 40 || 30 }}
+    # second after its last test passed (issue 4520). It got 40, until the longer play check alone passed 12 minutes on
+    # a slow machine and the job would have ended at about 41 with every test green (issue 4844). So it gets 60.
+    timeout-minutes: ${{ needs.plan.outputs.full == 'true' && 60 || 30 }}
     permissions:
       contents: read
       pull-requests: read # (issue 4236) the vault checks read the pull request's body
@@ -361,7 +362,7 @@ jobs:
       # longer plays with three seeds and the self test (five fixes off: each bug must be reported) run in the full set.
       - name: Play check, longer, and its self test (full set only)
         if: needs.plan.outputs.full == 'true'
-        timeout-minutes: 12
+        timeout-minutes: 20 # (issue 4844) 9.5 on a fast machine; 12 stopped it in its self test, every play green
         run: node playcheck.mjs --full && node playcheck.mjs --selftest
 
       # The five checks above, side by side: in turn they left most of the machine's cores idle (issue 4457). Each
