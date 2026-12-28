@@ -567,6 +567,9 @@ local function redraw()
 	if wordEdge then
 		wordEdge.Enabled = bareChip
 	end
+	-- (groupGift, issue 4748) the 2x coins time left under the pill, through a wash too (required here: this module is
+	-- near Luau's limit of top-level locals)
+	require(script:WaitForChild("BoostClock")).layout(scale, on() and not away, p.coins)
 	p.friends.ZIndex = if tucked then 0 else 1 -- (topRightClear) under the coin pill's end
 	if bareChip or tucked or dark then
 		-- (hudPolish) on the coin pill's row, just left of it: the card under the coins keeps its column to itself
@@ -590,6 +593,10 @@ local function redraw()
 	if chipAway ~= nil and p.friends.Visible then
 		local chipHigh = math.max((FRIEND_TEXT + 14) * scale, p.friendChip.AbsoluteSize.Y)
 		awayBottom = p.friends.Position.Y.Offset + chipHigh + AWAY_GAP * scale
+	end
+	local clockFoot = require(script:WaitForChild("BoostClock")).foot()
+	if clockFoot then
+		awayBottom = math.max(awayBottom or 0, clockFoot) -- (groupGift) and under the 2x coins time left
 	end
 	QuestTracker.setBelow(awayBottom)
 
@@ -831,6 +838,15 @@ function HUD.build(rootFrame: Frame)
 	coinText.LayoutOrder = 2
 	-- (christmasEvent, issue 2051) the Winter Bells count and day bar after the coins, only while the event runs
 	BellPill.build(coinsFrame, 3)
+	-- (groupGift, issue 4748) the 2x coins time left, under the pill; moved with the pill's height
+	require(script:WaitForChild("BoostClock")).build(rootFrame, redraw)
+	coinsFrame:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+		require(script:WaitForChild("BoostClock")).layout(
+			screenScale(),
+			on() and not away,
+			coinsFrame
+		)
+	end)
 
 	-- Friend chip, under the coins (switch friendBonus): "2 friends · +20%".
 	local friendsFrame, friendsScale =
@@ -1297,6 +1313,11 @@ function HUD.setCoinsAway(on: boolean)
 	if p then
 		p.coins.Visible = home.coins and not away
 		p.friends.Visible = home.friends and not away
+		require(script:WaitForChild("BoostClock")).layout(
+			screenScale(),
+			LiveFlags.isOn(HUD.FLAG) and not away,
+			p.coins
+		)
 	end
 end
 

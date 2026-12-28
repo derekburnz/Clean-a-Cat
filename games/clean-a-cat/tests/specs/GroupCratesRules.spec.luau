@@ -77,7 +77,7 @@ return function()
 		it("shows three crates, their chances and the 2x coins on the card", function()
 			local gift = FreePetViewRules.gifts(card(false, false, 1), on)[1]
 			expect(gift.times).to.equal(3)
-			expect(gift.boost).to.equal(15)
+			expect(gift.boost).to.equal(10) -- (groupGift, issue 4748) the join's own time, 15 with it off
 			expect(string.sub(gift.name, 1, 2)).to.equal("3 ")
 			expect(#(gift.pets :: any) > 0).to.equal(true)
 			local old = FreePetViewRules.gifts(card(false, false, 1), off)[1]

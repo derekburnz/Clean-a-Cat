@@ -133,7 +133,7 @@ local function groupGift(state: GiftViewRules.State, isOn: (string) -> boolean):
 			else TrueWordsRules.now(GiftViewRules.CRATE, isOn),
 		line = line,
 		times = if count > 1 then count else nil,
-		boost = if boosts then GroupAskRules.BOOST_SECONDS // 60 else nil,
+		boost = if boosts then GroupAskRules.boostSeconds(isOn) // 60 else nil,
 		coins = if done
 				or coinsOnly
 				or state.coinsPaid == true

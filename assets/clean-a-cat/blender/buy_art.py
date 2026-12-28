@@ -23,6 +23,7 @@ its own, different in shape and colour at card size and never only by a small ta
   shop_PackDreamy     the Dreamy Pack (#2995): the fairy wings, heart shades and bell collar on a lilac stage
   shop_Crate1         one pet crate; shop_Crate5 a stack of five and "x5"
   shop_Crate<Kind>    one crate of each kind (#1937): Bubble, Garden, Royal, Star and Gift
+  shop_GiftOpen       the group gift (#4748): the gift crate open and heaped with coins, two little crates in the heap
   shop_Finish<n>      a stopwatch in its tier's colour, the hand further round each tier, with the tier's time
   shop_Build_<Id>     the Build catalogue's rows too (builds.py): the Front Garden, the counter tiers (a short stretch
                       of each and its number), three potted plants, a papered corner with a roll, the fish tank
@@ -465,6 +466,47 @@ def crate_kind(model):
     return make
 
 
+def gift_open(mat, makers):
+    """The group gift (#4748): the gift crate thrown open and heaped high over its brim with star coins, two little
+    crates sunk in the heap. It stands on the screen over the word FREE and at the corner of the reward card, so it has
+    to read at 60 px: one wide boxy outline, the heap the biggest thing in it, no words and nothing thin."""
+    objs = []
+    for ob in _model(makers, mat, "CleanACat_Prop_GiftCrate"):
+        if ob.name.endswith("_Screen"):                 # the ribbon runs where the name plate would be
+            bpy.data.objects.remove(ob, do_unlink=True)
+            continue
+        if ob.name.endswith("_Lid_Swing"):
+            ob.matrix_world = ob.matrix_world @ Matrix.Rotation(math.radians(-GIFT_LID), 4, "X")
+        objs.append(ob)
+    top, half_w, half_d, tall = 1.45, 1.2, 0.98, 1.25
+    b = common.Builder()
+    b.box_base((0, -1.02, 0.01), (0.4, 0.1, 1.53), "gold_light", bevel=False)              # the ribbon down the front
+    lid = Matrix.Rotation(math.radians(-GIFT_LID), 3, "X")                                # the lid's soft lining
+    b.box(tuple(Vector((0, 1.0, 1.55)) + lid @ Vector((0, -1.02, -0.02))), (2.0, 1.6, 0.05), "spa_cream", bevel=False,
+          rot=lid)
+    i = 0
+    for row, y in enumerate((-0.82, -0.52, -0.2, 0.12, 0.44)):
+        for k in range(8):
+            x = -1.12 + 0.32 * k + 0.16 * (row % 2)
+            r = (x / half_w) ** 2 + (y / half_d) ** 2
+            if r < 0.97:
+                z = tall * math.sqrt(1 - r)
+                lean = 0.55 + 0.35 * math.sin(i * 1.7)                                    # faces turned to the camera
+                shop_art._coin(b, (x, y, top + z), (lean, 0.7 * x + 0.25 * math.cos(i * 1.1)), 0.3 * math.sin(i * 0.8))
+                i += 1
+    shop_art._coin(b, (0.02, -0.42, top + tall + 0.12), (math.pi / 2 - 0.35, 0.0), AZ)     # the one on top, face on
+    fill = common.Builder()
+    fill.sphere((0, 0, top - 0.05), 1.0, "gold_mid", segments=24, rings=12, scale=(half_w * 0.95, half_d * 0.95, tall))
+    objs += [b.finalize("CleanACat_GiftHeap", mat, bevel=0), fill.finalize("CleanACat_GiftHeapFill", mat, bevel=0)]
+    for name, at, turn in (("CleanACat_Prop_CrateBubble", (-0.84, -0.62, top + 0.5), 20),
+                           ("CleanACat_Prop_CrateGarden", (0.86, -0.6, top + 0.46), -14)):
+        objs += _move(_model(makers, mat, name), at=at, turn=turn, scale=0.42)
+    return _move(objs, turn=-6)
+
+
+GIFT_LID = 128.0                # how far the group gift's lid is thrown back, in degrees
+
+
 CRATE_KINDS = {"Bubble": "CleanACat_Prop_CrateBubble", "Garden": "CleanACat_Prop_CrateGarden",
                "Royal": "CleanACat_Prop_CrateRoyal", "Star": "CleanACat_Prop_CrateStar",
                "Gift": "CleanACat_Prop_GiftCrate", "Snow": "CleanACat_Prop_CrateSnow"}
@@ -818,6 +860,7 @@ SHOTS = {
     "shop_ThankYou": thank_you,
     "shop_Crate1": crates(1),
     "shop_Crate5": crates(5),
+    "shop_GiftOpen": gift_open,
     **{"shop_Crate" + k: crate_kind(m) for k, m in CRATE_KINDS.items()},
     **{"shop_Theme" + k: spa_theme(k) for k in themes.THEMES},
     **{"shop_Theme" + k: xmas_look(k) for k in xmas.CARDS},
@@ -871,6 +914,7 @@ VIEWS = {
     "shop_OutfitCozyCape": (18, 10),          # (#2996) the hung cape from the front, nearly level
     **{"shop_Theme" + k: (20, 14) for k in xmas.CARDS},
     "shop_EveryPass": (20, 22),
+    "shop_GiftOpen": (18, 20),
     "shop_CatPass1": (20, 14), "shop_ThankYou": (20, 16),
     "shop_ThemeSnowyRoof": (24, 26), "shop_ThemeGingerbreadCounter": (14, 12),
 }

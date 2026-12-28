@@ -368,6 +368,8 @@ Remotes.ServerToClient = {
 	-- the player's own display name and the Profile card's numbers (ProfileRules.view), to that player only (switch profile)
 	"PlayerSettings", -- (settings: SettingsRules.Settings)  the player's saved Settings card values, cleaned
 	-- (SettingsRules.clean), once when the save loads and only if it holds some (switches saveSettings and settingsCard)
+	"SupporterTotal", -- (robux: number)  the Robux this player has spent in the game, as the Top Supporters board counts it,
+	-- to that player alone, when the save loads and after each purchase (switch supporterAmounts, issue 4712)
 	"JoinSent", -- ()  once, after everything the server sends when the save loads: the loading screen may leave (switch
 	-- loadWhole, LoadWholeRules; sent with the switch off too, it changes nothing)
 }

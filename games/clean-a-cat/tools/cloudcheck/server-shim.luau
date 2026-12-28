@@ -15,6 +15,9 @@
 --   Server.send(player, remoteName, ...)          as that player's device calling FireServer
 --   Server.onEvent[player] = fn(remoteName, ...)  what that player's device gets
 --   Server.store(name)                            a DataStore's data, key to value
+--   Server.boards()                               sorted reads of ordered stores and JSON work (off unless a play asks:
+--                                                 every other play sees empty leaderboards), read JSON back with
+--                                                 Server.decoded(text)
 --   Server.boot() -> { [name]: service }          loads, Inits and Starts every service in Main.server's order
 local UIShim, seed = ...
 local World = UIShim.world
@@ -270,6 +273,28 @@ local function keyInfo()
 	}
 end
 
+local boards = false
+local encoded, texts = {}, 0
+function Server.boards()
+	boards = true
+	methods.JSONEncode = function(_, value)
+		texts += 1
+		local text = `json{texts}`
+		encoded[text] = copy(value)
+		return text
+	end
+end
+function Server.decoded(text)
+	return encoded[text]
+end
+function methods.GetUserInfosByUserIdsAsync(_, ids)
+	local infos = {}
+	for _, id in ids do
+		table.insert(infos, { Id = id, DisplayName = `User{id}` })
+	end
+	return infos
+end
+
 local function storeOf(name)
 	local store = {}
 	function store.GetAsync(_, key)
@@ -294,10 +319,27 @@ local function storeOf(name)
 		keep(name, key, (dataOf(name)[key] or 0) + (by or 1))
 		return dataOf(name)[key]
 	end
-	function store.GetSortedAsync()
+	function store.GetSortedAsync(_, ascending, size)
+		local items = {}
+		if boards then
+			for key, value in dataOf(name) do
+				table.insert(items, { key = key, value = value })
+			end
+			table.sort(items, function(a, b)
+				if ascending then
+					return a.value < b.value
+				end
+				return a.value > b.value
+			end)
+			while #items > size do
+				table.remove(items)
+			end
+		end
+		return pages(items)
+	end
+	function store.ListKeysAsync()
 		return pages({})
 	end
-	store.ListKeysAsync = store.GetSortedAsync
 	function store.GetRangeAsync()
 		return {}
 	end
