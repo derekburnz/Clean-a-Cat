@@ -26,7 +26,9 @@ import math
 from mathutils import Matrix, Vector
 
 import cats
+import palette
 import props
+import rbx_export
 from common import Builder
 from props import GOLD, NEON_GOLD, NEON_MINT, NEON_SKY, STAR, Pen, _heart, _rx, _ry, _rz, _tail_axes
 
@@ -1315,7 +1317,7 @@ def moon_crown(ctx):
         wide = 0.19 * (0.2 + 0.8 * math.sin(math.pi * (k + 0.5) / n))
         mid = r - wide / 2
         P.box(tuple(c + Vector((mid * math.cos(t), 0.0, mid * math.sin(t)))), (wide, 0.13 + 0.004 * (k % 3), step * r * 1.12),
-              GOLD, rot=_ry(-math.degrees(t)))
+              palette.GOLD_PLAIN, rot=_ry(-math.degrees(t)))
     for sx in (-1, 1):
         G.star((sx * 0.25, -0.15, 0.09), 0.1, 0.046, 0.06, NEON_GOLD, rot=_rz(sx * 8) @ _rx(90))
     for x, y, rr in ((-0.2, -0.02, 0.13), (0.0, -0.06, 0.15), (0.2, -0.02, 0.13)):                 # the cloud
@@ -1339,7 +1341,7 @@ def cloud_wings(ctx):
     tip, dv, th, a_, _b = _tail_axes(ctx)
     T = ctx.piece("Tail_Star_Glow", "tail", tuple(tip))
     T.star(tuple(tip + dv * 0.14), 0.19, 0.085, 0.08, NEON_GOLD, rot=_rx(78))
-    T.bar(tuple(tip - dv * 0.04), tuple(tip + dv * 0.1), 0.08, 0.05, GOLD, up=tuple(a_))
+    T.bar(tuple(tip - dv * 0.04), tuple(tip + dv * 0.1), 0.08, 0.05, palette.GOLD_PLAIN, up=tuple(a_))
 
 
 def jingle_hat(ctx):
@@ -1805,6 +1807,8 @@ def pet_rbx_extras(name):
             attributes["Starter"] = True
         if spec.get("pass_pet"):                         # a CatPass season's pet (#1883): no crate holds it
             attributes["Pass"] = True
+        if name == "Snooze":                             # its gold is lit in the game (#4803)
+            rbx_export.SWATCH_LOOKS[PREFIX + name] = palette.LIT_GOLD
         if spec.get("event"):                            # an event's pet (Winter Bells, #2052): no crate holds it
             attributes["Event"] = spec["event"]
         part_attributes = {"_Prop": {"Follows": "Head"}, "_Prop_Glass": {"Follows": "Head"}}

@@ -29,7 +29,8 @@
 --            front and a burst over the roof
 --   open     (switch doorOpens, issue 4299) the Cat Hotel opens the closed off back door: its building site comes down
 --            and the door swings open (Effects/BuildOpen) in place of a copy of the site dropping in
---   skip     a tap, click or gamepad A after SKIP_AFTER ends a scene at once; everything is put back
+--   skip     a tap, click or gamepad A after SKIP_AFTER ends a scene at once; everything is put back.
+--            (switch sceneSkipButton, issue 4737) only the Skip button at the bottom right does (UI/SceneSkip)
 --   comfort  Reduced Motion: no camera scene; the ghost stands still and the build just appears (a level gets its
 --            outline only)
 --   never    during a wash, before the tutorial is done, while another shot has the camera
@@ -85,7 +86,6 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
-local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local BuildMoment = require(script.Parent:WaitForChild("BuildMoment"))
@@ -1305,27 +1305,6 @@ local function giveCamera(restore: Restore)
 	cam.CameraType = restore.typeWas
 end
 
--- A tap, click or gamepad A after SKIP_AFTER calls `skip`; a touch the game already used does not (gamepad A
--- is also jump, so it can arrive as used and still skips). Returns the connection.
-local function skipOn(began: number, skip: () -> ()): RBXScriptConnection
-	return UserInputService.InputBegan:Connect(function(input: InputObject, processed: boolean)
-		if processed and input.KeyCode ~= Enum.KeyCode.ButtonA then
-			return
-		end
-		local kind = input.UserInputType
-		if
-			os.clock() - began >= BuildScene.SKIP_AFTER
-			and (
-				kind == Enum.UserInputType.Touch
-				or kind == Enum.UserInputType.MouseButton1
-				or input.KeyCode == Enum.KeyCode.ButtonA
-			)
-		then
-			skip()
-		end
-	end)
-end
-
 -- The server's own model of build `id` in `plot`, hidden by LocalTransparencyModifier while the scene plays; a
 -- watcher catches it when the server draws it after the scene began. Returns the hidden parts and a stop function.
 local function hideReal(id: string, plot: Model): ({ [BasePart]: boolean }, () -> ())
@@ -2081,17 +2060,20 @@ local function playBuild(ghost: Ghost)
 	local glowed = false
 	local ended = false
 	local connection: RBXScriptConnection? = nil
-	local tap: RBXScriptConnection? = nil
+	local stopSkip: (() -> ())? = nil
 	local respawn: RBXScriptConnection? = nil
 	local function finish()
 		if ended then
 			return
 		end
 		ended = true
-		for _, c in { connection, tap, respawn } do
+		for _, c in { connection, respawn } do
 			if c then
 				c:Disconnect()
 			end
+		end
+		if stopSkip then
+			stopSkip()
 		end
 		stopHide()
 		local realSeen = false
@@ -2136,7 +2118,7 @@ local function playBuild(ghost: Ghost)
 		playing = false
 		BuildMoment.setBusy(false)
 	end
-	tap = skipOn(began, finish)
+	stopSkip = BuildMoment.skipOn(began, BuildScene.SKIP_AFTER, finish)
 	respawn = player.CharacterAdded:Connect(finish)
 	local ghostParts = ghost.parts
 	local puffed: { boolean } = {}
@@ -2720,17 +2702,20 @@ local function playLevel(tier: number)
 	local glowed = false
 	local landed: { boolean } = {}
 	local connection: RBXScriptConnection? = nil
-	local tap: RBXScriptConnection? = nil
+	local stopSkip: (() -> ())? = nil
 	local respawn: RBXScriptConnection? = nil
 	local function finish()
 		if ended then
 			return
 		end
 		ended = true
-		for _, c in { connection, tap, respawn, watch } do
+		for _, c in { connection, respawn, watch } do
 			if c then
 				c:Disconnect()
 			end
+		end
+		if stopSkip then
+			stopSkip()
 		end
 		for _, piece in newParts do
 			if piece.part.Parent then
@@ -2745,7 +2730,7 @@ local function playLevel(tier: number)
 		playing = false
 		BuildMoment.setBusy(false)
 	end
-	tap = skipOn(began, finish)
+	stopSkip = BuildMoment.skipOn(began, BuildScene.SKIP_AFTER, finish)
 	respawn = player.CharacterAdded:Connect(finish)
 	local function step()
 		local t = clock()

@@ -1,0 +1,1 @@
+- A crew that is back says its win counts at Collect (switch `crewBackWord`, issue 4870): `src/shared/ExpeditionBoardRules.luau` (`crewCards`, `cards`), drawn by `src/client/UI/ExpeditionBoard.luau`. Spec `tests/specs/ExpeditionBoardRules.spec.luau`, gate scenes `tools/cloudcheck/uigate-scenes/CrewBackWord.luau`.
