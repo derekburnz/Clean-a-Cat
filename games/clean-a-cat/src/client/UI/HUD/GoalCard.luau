@@ -417,7 +417,7 @@ local function drawSteps(p: Pieces, view: View, steps: GoalCardRules.Steps, butt
 	for index, part in bar.parts do
 		local state = R.part(steps, index)
 		local color = stepColor(state)
-		local was = bar.colors[index]
+		local was: Color3? = bar.colors[index]
 		if was == color then
 			continue
 		end
