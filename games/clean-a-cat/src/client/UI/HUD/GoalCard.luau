@@ -27,6 +27,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local GoalAutoRules = require(Shared:WaitForChild("GoalAutoRules"))
 local GoalCardRules = require(Shared:WaitForChild("GoalCardRules"))
 local GuideViewRules = require(Shared:WaitForChild("GuideViewRules"))
+local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local RoundFill = require(script.Parent.Parent:WaitForChild("RoundFill"))
 
 local Comfort = require(script.Parent.Parent:WaitForChild("Comfort"))
@@ -48,7 +49,7 @@ type StepBar = {
 	frame: Frame,
 	track: Frame,
 	parts: { Frame },
-	states: { string }, -- what each part shows (GoalCardRules.part)
+	colors: { Color3 }, -- what each part was last drawn in
 	tick: TextLabel, -- a done quest's green tick, where Go stood
 }
 
@@ -374,12 +375,19 @@ local function stepBar(p: Pieces, total: number): StepBar
 	tick.AnchorPoint = Vector2.new(1, 1)
 	tick.Position = UDim2.fromScale(1, 1)
 	tick.Text = "✓"
-	local bar: StepBar = { frame = frame, track = track, parts = parts, states = {}, tick = tick }
+	local bar: StepBar = { frame = frame, track = track, parts = parts, colors = {}, tick = tick }
 	p.steps = bar
 	return bar
 end
 
 local STEP_COLOR = { done = Kit.GOLD, now = Kit.WHITE, left = Kit.LINE }
+-- (switch questBarGreen, issue 5044) finished is green, in progress is yellow
+local function stepColor(state: string): Color3
+	if LiveFlags.isOn(GoalCardRules.GREEN_FLAG) then
+		return if state == "done" then Kit.tick() elseif state == "now" then Kit.GOLD else Kit.LINE
+	end
+	return STEP_COLOR[state]
+end
 local STEP_INFO = TweenInfo.new(0.4, Enum.EasingStyle.Sine, Enum.EasingDirection.Out)
 
 -- (questBar) The words, the count and the bar. No size here asks what the step says, only what the screen is.
@@ -408,12 +416,12 @@ local function drawSteps(p: Pieces, view: View, steps: GoalCardRules.Steps, butt
 	bar.tick.Size = UDim2.fromOffset(side, R.FOOT)
 	for index, part in bar.parts do
 		local state = R.part(steps, index)
-		local was = bar.states[index]
-		if was == state then
+		local color = stepColor(state)
+		local was = bar.colors[index]
+		if was == color then
 			continue
 		end
-		bar.states[index] = state
-		local color = STEP_COLOR[state]
+		bar.colors[index] = color
 		if was ~= nil and state == "done" and not Comfort.reducedMotion() then
 			TweenService:Create(part, STEP_INFO, { BackgroundColor3 = color }):Play()
 		else

@@ -7,7 +7,8 @@
 --   QuestBarFifth   quest 5: four parts full
 --   QuestBarLast    quest 10: nine parts full
 --   QuestBarDone    quest 3 done and paying by itself: three parts full and a tick where Go stood
---   QuestBarClaim   the same with a Claim to tap (mainQuestPays off; dev's state keeps it on)
+--   QuestBarOld     quest 5 with questBarGreen off (issue 5044): finished yellow, in progress white, as before
+--   QuestBarClaim   the same as QuestBarDone with a Claim to tap (mainQuestPays off; dev's state keeps it on)
 local h = ...
 
 local CLIENT = "StarterPlayer.StarterPlayerScripts.Client."
@@ -41,6 +42,7 @@ local FLAGS = {
 	"goalPath",
 	"questTen",
 	"questBar",
+	"questBarGreen",
 }
 
 local function check(ok, what)
@@ -66,16 +68,18 @@ local function boxOf(piece)
 	return string.format("%.2f,%.2f %.2fx%.2f", at.X, at.Y, size.X, size.Y)
 end
 
-local function partsAre(full, what)
+-- `now` is the part of the quest in progress, nil when the card's quest is done
+local function partsAre(full, now, what, old)
 	local bar = tracker():FindFirstChild("StepBar", true)
 	check(bar and bar.Parent.Visible, `no bar on {what}`)
 	for index = 1, 10 do
 		local part = bar:FindFirstChild(`Step{index}`, true)
 		check(part, `the bar has no part {index} on {what}`)
-		check(
-			(part.BackgroundColor3 == Kit.GOLD) == (index <= full),
-			`part {index} is wrong on {what}, {full} are done`
-		)
+		local color = if index <= full
+			then (if old then Kit.GOLD else Kit.tick())
+			elseif index == now then (if old then Kit.WHITE else Kit.GOLD)
+			else Kit.LINE
+		check(part.BackgroundColor3 == color, `part {index} is the wrong color on {what}, {full} are done`)
 	end
 	check(bar:FindFirstChild("Step11", true) == nil, "the bar has more than ten parts")
 end
@@ -100,7 +104,7 @@ local function walk()
 			for name, box in now do
 				check(box == boxes[name], `the {name} moved on {what}: {boxes[name]}, now {box}`)
 			end
-			partsAre(if done then index else index - 1, what)
+			partsAre(if done then index else index - 1, if done then nil else index, what)
 			local room, drawn = words.AbsoluteSize, words.TextBounds
 			check(
 				drawn.X <= room.X + 0.5 and drawn.Y <= room.Y + 0.5,
@@ -154,6 +158,15 @@ return {
 			function()
 				open(true)
 				draw(5, 0, false)
+			end,
+		},
+		{
+			"QuestBarOld",
+			function()
+				open(true)
+				h.flag("questBarGreen", false)
+				draw(5, 0, false)
+				partsAre(4, 5, "quest 5 with questBarGreen off", true)
 			end,
 		},
 		{

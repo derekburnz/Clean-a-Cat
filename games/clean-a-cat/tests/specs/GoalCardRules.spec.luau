@@ -54,6 +54,7 @@ return function()
 					return if found then found.done else nil
 				end
 				expect(LiveFlags.OFF_BY_DEFAULT[GoalCardRules.BAR_FLAG]).to.equal(true)
+				expect(LiveFlags.OFF_BY_DEFAULT[GoalCardRules.GREEN_FLAG]).to.equal(true)
 				expect(steps(1, 10, false)).to.equal(0)
 				expect(steps(1, 10, true)).to.equal(1)
 				expect(steps(5, 10, nil)).to.equal(4)
