@@ -24,7 +24,7 @@ type Kept = {
 	device: boolean?, -- the row says the device: health.py asks Roblox for it as the platform
 	only: string?, -- only events whose first field is this word
 }
--- The events counted: those that issues 4610, 4693, 4763 and 4827 wait for. health.py has the same names.
+-- The events counted: those that issues 4610, 4693, 4763 and 4827 wait for.
 local events: { [string]: Kept } = {
 	session_end = { device = true },
 	leave_where = {},
