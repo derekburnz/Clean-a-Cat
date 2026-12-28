@@ -1452,8 +1452,11 @@ local function placeChildren(self, x, y, aw, ah, kk, clip, inScroll, gui)
 		-- CanvasPosition is in the frame's own unscaled pixels, like CanvasSize's offset: Roblox applies the ancestors'
 		-- UIScale to it, so the UI divides AbsoluteCanvasSize by that scale before it sets one (UpgradeShop._scrollTo).
 		-- Subtracting it unscaled put a long scroll a few px off on the laptop size.
-		local sx = math.clamp(canvasPos.X * kk, 0, maxX)
-		local sy = math.clamp(canvasPos.Y * kk, 0, maxY)
+		-- UIShim.canvasInScreenPx: it is screen px instead, so a page that grows under it (a window's pop) drifts, as the
+		-- Studio look of issue 4752 saw. A check turns it on to prove a scroll ends where it should whichever it is.
+		local unit = if UIShim.canvasInScreenPx then 1 else kk
+		local sx = math.clamp(canvasPos.X * unit, 0, maxX)
+		local sy = math.clamp(canvasPos.Y * unit, 0, maxY)
 		local entry = cache[self]
 		entry.canvasW, entry.canvasH, entry.windowW, entry.windowH = cw, ch, windowW, windowH
 		originX, originY, boxW, boxH = x - sx, y - sy, cw, ch

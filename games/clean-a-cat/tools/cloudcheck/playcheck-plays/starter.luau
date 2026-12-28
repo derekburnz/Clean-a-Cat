@@ -1,7 +1,7 @@
 --!nocheck
 -- starter (issue 4746, switch starterTwenty): the Starter Pack's 20 minutes. They start when the Join group offer is
 -- answered and never before, are given once, count on through a rejoin, and at zero the pack is gone; a buy started
--- before zero is still granted.
+-- before zero is still granted. A press on it opens one Roblox prompt, for the pack, on that player's screen (issue 4747).
 local Play = {
 	issue = 4746,
 	about = "when the Starter Pack's 20 minutes start and end, and that nobody gets them twice",
@@ -63,8 +63,14 @@ function Play.run()
 		task.wait(5)
 		return bot
 	end
+	-- (issue 4747) what the last press opened: one Roblox prompt, on this player's screen, for this product
+	local opened = {}
+	UIShim.classMethods.PromptProductPurchase.fn = function(_, player, id)
+		table.insert(opened, `{player.Name} {id}`)
+	end
 	local function prompts(bot)
 		Server.telemetry = {}
+		table.clear(opened)
 		bot:up("RequestStarter")
 		task.wait(1)
 		local n = 0
@@ -96,6 +102,8 @@ function Play.run()
 	task.wait(2)
 	local at = fresh(bot, "the X")
 	expect(prompts(bot) == 1, "the pack can not be bought while its clock runs")
+	local asked = table.concat(opened, ", ")
+	expect(asked == `Xed {Products.id("StarterPack")}`, "the press opened the wrong Roblox prompt", asked)
 	task.wait(120)
 	expect(ends(bot) == at, "the clock moved", "waiting", at, ends(bot))
 	bot:leave()
@@ -211,7 +219,7 @@ function Play.run()
 	task.wait(3)
 	fresh(bot, "starterAlways")
 	bot:leave()
-	atLeast("checks", 28)
+	atLeast("checks", 29)
 end
 
 return Play

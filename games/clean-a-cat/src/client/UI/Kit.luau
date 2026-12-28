@@ -7,6 +7,9 @@
 --   Kit.screenScale()                           (scale, short): design pixels on a 1280 x 720 canvas scale like the
 --                                               asset library's Scale.luau, clamp(min(w / 1280, h / 720), 0.75, 1.3);
 --                                               short is a screen under 560 design pixels tall (a phone held sideways)
+--   Kit.screenWidth(scale, layer?)              the screen's width in design pixels; with the window's layer, only its
+--                                               room between a phone's notch strips
+--   Kit.tapSize(size)                           size, or more where it would be drawn under 44 real px (the least tap)
 --   Kit.corner(parent, radius)                  a UICorner
 --   Kit.stroke(parent, thickness)               an ink UIStroke
 --   Kit.outlined(name, parent)                  white words with an ink outline and no box (the screens' .outlined)
@@ -85,6 +88,7 @@ local SHORT_BELOW = 560 -- design pixels of height
 local TINY_BELOW = 470
 local MIN_TEXT = 19 -- design pixels: 14 real px at the smallest scale (0.75), the screens' floor
 Kit.MIN_TEXT = MIN_TEXT
+local MIN_TAP = 44 -- real px: the least height and width of a button
 
 -- The screen scale, whether the screen is short, and whether it is very short (TINY_BELOW).
 function Kit.screenScale(): (number, boolean, boolean)
@@ -92,6 +96,24 @@ function Kit.screenScale(): (number, boolean, boolean)
 	local size = if camera then camera.ViewportSize else DESIGN
 	local scale = math.clamp(math.min(size.X / DESIGN.X, size.Y / DESIGN.Y), SCALE_MIN, SCALE_MAX)
 	return scale, size.Y / scale < SHORT_BELOW, size.Y / scale < TINY_BELOW
+end
+
+-- The screen's width in design px at `scale`, before a window takes its margin off. With `layer`, the window's own
+-- (its room inside the safe area), it is never wider than that: a notch phone held sideways keeps a strip at each side
+-- out of it (issue 2275). A window whose width grows with what it holds passes it; one of a set width fits without.
+function Kit.screenWidth(scale: number, layer: GuiObject?): number
+	local camera = Workspace.CurrentCamera
+	local width = if camera then camera.ViewportSize.X else DESIGN.X
+	local room = if layer then layer.AbsoluteSize.X else 0
+	if room > 0 then
+		width = math.min(width, room)
+	end
+	return width / scale
+end
+
+-- `size`, or more where the screen's scale would draw it under MIN_TAP: a button stays an easy tap on every screen.
+function Kit.tapSize(size: number): number
+	return math.max(size, math.ceil(MIN_TAP / Kit.screenScale()))
 end
 
 Comfort.screenScale = function(): number

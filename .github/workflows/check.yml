@@ -435,6 +435,11 @@ jobs:
         working-directory: ${{ github.workspace }}
         run: python3 -I "$GAME_DIR/tools/night-report.py" --selftest
 
+      # Issue 4624: the list of old switches reads the flags logs right and holds back what must stay. No network.
+      - name: Old switches list self test
+        working-directory: ${{ github.workspace }}
+        run: python3 -I "$GAME_DIR/tools/switch-age.py" --selftest
+
       # Issue 4361: GitHub refuses a label with a description over 100 characters, which turned repo-labels red on
       # main after the merge.
       - name: The labels file is one GitHub takes

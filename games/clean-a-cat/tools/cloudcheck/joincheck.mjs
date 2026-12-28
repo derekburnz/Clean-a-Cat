@@ -63,6 +63,9 @@ const hostLoad = lua.createFunction((kind, key, env) => {
 const world = lua.load(read('world-shim.luau'), { name: 'world-shim' }).call(tree, hostLoad)[0];
 const ui = lua.load(read('ui-shim.luau'), { name: 'ui-shim' }).call(world, { width: 844, height: 390, touch: true, inset: 58 })[0];
 const env = world.rawGet('internals').rawGet('env');
+// dev's own product and pass ids (Products.IDS_BY_GAME), before anything loads: in no game every id is 0 and a card such
+// as Every Pass never shows
+lua.load('game.GameId = 10778775478', { environment: env }).call();
 const scenes = lua.load(read('uigate-scenes.luau'), { name: 'uigate-scenes', environment: env }).call(ui)[0];
 const helpers = scenes.rawGet('helpers').call()[0];
 for (const flag of switches) {
@@ -126,7 +129,7 @@ for (const k of known) {
 }
 if (fails.length > 0 || checks === 0) {
   for (const f of fails) console.error(`FAIL ${f}`);
-  console.error(`Join check: ${fails.length} failed of ${checks} looks (${seconds} s). A window may open from a tap or a ring the player walked into, never by itself: open it from the button, or put a gentle mark on the thing instead. A "sale" or "season" line: a screen went stale when that date passed in an open game.`);
+  console.error(`Join check: ${fails.length} failed of ${checks} looks (${seconds} s). A window may open from a tap or a ring the player walked into, never by itself: open it from the button, or put a gentle mark on the thing instead. A "sale" or "season" line: a screen went stale when that date passed in an open game. A "starter" line: one tap on the Starter Pack's pile did not ask the server for exactly one buy prompt.`);
   process.exit(1);
 }
 console.log(`Join check passed: ${ran} of ${of} controllers started, ${checks} looks over four minutes, no window opened by itself, no screen stale after the sale or the season ended (${seconds} s)`);

@@ -92,6 +92,9 @@ local TINY_PAGE, TINY_SCREEN = 297, 450 -- a very short phone at least this tall
 local SIDE = 14 -- clear each side of the cards: a card that grows keeps inside the page
 local BAR = 8 -- the scroll bar's own strip at the right
 local TOP, FOOT = 8, 12
+local PAD_FIRST = "GamepadFirst" -- UI/GamepadNav's mark for the button a controller starts on
+-- a scroll to a section is held until the page's size has stood still (scrollTo): seconds, share of its size, frames
+local STILL_FOR, STILL_WITHIN, AIM_FRAMES, AIM_MOST = 0.15, 0.0005, 3, 1.5
 local GAP_EMPTY, EMPTY_LEAST = 12, 110 -- the empty page's note: clear of the codes under it, its least height
 local ALWAYS_TALL = 2000 -- design px: more than any screen's window
 local INSET = 10 -- inside a card
@@ -659,36 +662,71 @@ local function check(p: Page)
 	end
 end
 
+-- The furthest down the page can stand, design px, in the height its window has now.
+local function furthest(p: Page): number
+	local high = p.scroll.AbsoluteSize.Y
+	return if high > 0 then math.max(0, p.scroll.CanvasSize.Y.Offset - high / per(p)) else math.huge
+end
+
 local function scrollTo(want: number)
 	local p = page
 	if p == nil then
 		return
 	end
-	local y = want
-	if p.scroll.AbsoluteSize.Y > 0 then
-		y = math.min(y, p.scroll.CanvasSize.Y.Offset - p.scroll.AbsoluteSize.Y / per(p))
-	end
-	y = math.max(0, y)
+	local y = math.clamp(want, 0, furthest(p))
 	goal = y
 	p.scroll.CanvasPosition = Vector2.new(0, y)
 	check(p)
-	-- the page's height is only known once it is laid out, and until then the engine may hold it nearer its top: it is
-	-- looked at again as drawn, and moved the rest of the way
+	-- The page's height is only known once it is laid out, and an opening window pops from 85% to full size: the engine
+	-- keeps CanvasPosition as it is while the page grows under it, so the page ended short of its section (issue 4752,
+	-- the codes stand on a phone). It is looked at as drawn until its size has stood still for STILL_FOR, and moved the
+	-- rest of the way each time. A scroll by the player ends it.
 	task.spawn(function()
-		for _ = 1, 3 do
+		local began, size, frames = os.clock(), per(p), 0
+		local changed, left = began, p.scroll.CanvasPosition.Y
+		repeat
 			RunService.Heartbeat:Wait()
 			if page ~= p or goal ~= y or p.scroll.Parent == nil then
 				return
 			end
-			local is, set = placeOf(p), p.scroll.CanvasPosition.Y
+			frames += 1
+			local clock, sizeNow, set = os.clock(), per(p), p.scroll.CanvasPosition.Y
+			if math.abs(sizeNow - size) > size * STILL_WITHIN then
+				size, changed = sizeNow, clock
+			elseif frames > AIM_FRAMES and math.abs(set - left) > 1.5 then
+				break
+			end
+			y = math.clamp(want, 0, furthest(p))
+			goal = y
+			local is = placeOf(p)
 			if math.abs(is - y) > 1.5 then
 				p.scroll.CanvasPosition =
 					Vector2.new(0, if is > 1 and set > 1 then y * set / is else y)
 			end
-		end
+			left = p.scroll.CanvasPosition.Y
+		until (frames >= AIM_FRAMES and clock - changed >= STILL_FOR) or clock - began >= AIM_MOST
 		goal = nil
 		check(p)
 	end)
+end
+
+-- (issue 4752, the Studio look with a controller) The section a controller starts on: UI/GamepadNav picks a marked
+-- button before the window's top left one, which stands off screen once the page is further down, and never a price.
+-- At the page's top nothing is marked. `y` is where the page stands, or goes to, design px.
+local function markForPad(p: Page, y: number, id: string?)
+	local start = id
+	if start == nil and y > 1 then
+		local high = p.scroll.AbsoluteSize.Y / per(p)
+		start = p.drawn[ShopPageRules.startAt(p.tops, p.heights, y, y + high)].id
+	end
+	for _, one in p.drawn do
+		local first = if y > 1 and one.id == start then true else nil
+		for _, item in one.frame:GetDescendants() do
+			if item:IsA("GuiButton") then
+				item:SetAttribute(PAD_FIRST, first)
+			end
+		end
+	end
 end
 
 function ShopPage.go(id: string)
@@ -698,6 +736,7 @@ function ShopPage.go(id: string)
 	end
 	for index, one in p.drawn do
 		if one.id == id then
+			markForPad(p, if index == 1 then 0 else p.tops[index], id)
 			scrollTo(if index == 1 then 0 else p.tops[index] - TOP)
 			return
 		end
@@ -711,6 +750,10 @@ function ShopPage.place(): number
 end
 
 function ShopPage.back(place: number)
+	local p = page
+	if p and #p.drawn > 0 then
+		markForPad(p, place)
+	end
 	scrollTo(place)
 end
 
@@ -884,6 +927,9 @@ function ShopPage.draw(grid: Frame, ctx: Ctx)
 				scrollTo(shown.tops[index] + into)
 			end
 		end
+	end
+	if #shown.drawn > 0 then
+		markForPad(shown, if opened then 0 else ShopPage.place())
 	end
 	check(shown)
 end

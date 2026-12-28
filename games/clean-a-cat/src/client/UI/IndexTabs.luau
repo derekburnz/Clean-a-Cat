@@ -979,12 +979,22 @@ local function drawCard(
 		local rows = if fitSize(name, s.cardText, s.cardW - 8, 1) < s.cardText
 			then IndexListRules.twoRows(name)
 			else nil
+		local rowSize = s.cardText
+		if rows then
+			-- (issue 4985) a row wider than the card ("Gingerbread") is drawn smaller; the floor goes before the words do
+			for row in string.gmatch(rows, "[^\n]+") do
+				rowSize = math.min(rowSize, fitSize(row, s.cardText, s.cardW - 8, CAPTION_FLOOR))
+			end
+			if rowSize < s.cardText then
+				SmallFit.keep(caption, rowSize)
+			end
+		end
 		caption.Text = rows or name
 		if rows then
 			-- (bigTextTrue, issue 4512) on a phone the name keeps its size, so the picture keeps its own
 			local held = Comfort.textAdded() > 0 and select(2, Kit.screenScale())
 			local high = 2 * math.ceil(if held then s.cardText else Kit.drawnSize(s.cardText)) + 4
-			caption.TextSize = s.cardText
+			caption.TextSize = rowSize
 			caption.Size = UDim2.new(1, -8, 0, high)
 			local side = math.min(s.tile, s.cardH - 8 - high - 4)
 			tile.Size = UDim2.fromOffset(side, side)
@@ -1764,6 +1774,7 @@ local function drawLegendRow(
 		end
 	end
 	local button: TextButton
+	local alertAt = nil
 	if polishOn() then
 		-- (legendPolish) a white pill: the colour strip, the name, a bar and the count; the block in view in pale pink
 		local pill = Polish.pill.draw({
@@ -1777,11 +1788,12 @@ local function drawLegendRow(
 			rim = rim,
 			width = width,
 			height = height,
-			nameSize = fitSize(row.label, 19, Polish.pill.nameRoom(width, alert), LEGEND_FLOOR),
+			nameSize = fitSize(row.label, 19, Polish.pill.nameRoom(width), LEGEND_FLOOR),
 			alert = alert,
 			on = row.key == viewKey,
 		})
 		button = pill.button
+		alertAt = pill.alertAt
 		legendEdges[row.key] = { colour = rim, mark = pill.mark }
 	else
 		button = Instance.new("TextButton")
@@ -1825,13 +1837,17 @@ local function drawLegendRow(
 		Keep.legends[tab][row.key] = { key = keepKey, button = button, row = legendEdges[row.key] }
 	end
 	if alert then
-		-- (indexClaimSeen) a red "!" inside the button's corner
+		-- (indexClaimSeen) a red "!" on the button
 		local dot = frame("Alert", button)
 		dot.AnchorPoint = Vector2.new(1, 0)
-		-- (legendPolish) in from the pill's rounder corner, so the round dot stays inside its curve
-		local inset = if polishOn() then 5 else 2
-		dot.Position = UDim2.new(1, -inset, 0, inset)
+		dot.Position = UDim2.new(1, -2, 0, 2)
 		dot.Size = UDim2.fromOffset(LEGEND_ALERT, LEGEND_ALERT)
+		if alertAt then
+			-- (legendPolish) under the name, before the bar: in the corner it hid the end of "Uncommon" (issue 5014)
+			dot.AnchorPoint = Vector2.zero
+			dot.Position = UDim2.fromOffset(alertAt.x, alertAt.y)
+			dot.Size = UDim2.fromOffset(alertAt.w, alertAt.h)
+		end
 		dot.BackgroundTransparency = 0
 		dot.BackgroundColor3 = POP_RED_BOTTOM
 		dot.ZIndex = 3

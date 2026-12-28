@@ -49,7 +49,7 @@ Do NOT load: other areas' folders, `docs/growth/`, studio reports.
 - **Selene fails on any warning,** often an unused require left after moving code.
 - **A new state field must be copied at every hop** from server snapshot to screen, or it arrives nil with green checks.
 - **Raising a cap behind a switch** needs the save's load-time clamp to allow it, or fresh servers cut players back.
-- **New saved ids on mixed servers:** an old server can drop an id it does not know. Keep the switch off until old servers are gone.
+- **New saved ids on mixed servers:** an old server can drop an id it does not know. Save it where old code leaves it alone (a new top-level key) and test that before the merge. Never wait for old servers to empty.
 - **Publish and restart share a queue:** a newer waiting run cancels an older one. Check none is queued before a hand publish.
 - **A green publish can be a skipped one.** Take the run created after the merge and check its upload job.
 - **Load time loses players.** Keep the save load and the UI build off each other's critical path.

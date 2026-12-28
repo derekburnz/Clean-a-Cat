@@ -47,7 +47,6 @@ local NEXT_EDGE, NEXT_FILL = Color3.fromHex("9B6BE0"), Color3.fromHex("EADDFB")
 local DONE_FILL = Color3.fromHex("E9E4DC")
 local SCREEN_MARGIN = 64 -- design px kept clear beside the window
 local SHORT_SHIFT = 8 -- design px below the middle on a short screen (Window's default is 33)
-local MIN_TAP = 44 -- real px
 
 -- Sizes in design pixels: full, then compact for a short screen (a phone held sideways).
 local SIZES = {
@@ -181,18 +180,6 @@ local function list(parent: Instance, horizontal: boolean, gap: number): UIListL
 	layout.Padding = UDim.new(0, gap)
 	layout.Parent = parent
 	return layout
-end
-
-local function screenWidth(scale: number): number
-	local camera = Workspace.CurrentCamera
-	local width = if camera then camera.ViewportSize.X else 1280
-	return width / scale
-end
-
--- A button stays at least MIN_TAP real px at the current scale.
-local function tapSize(size: number): number
-	local scale = Kit.screenScale()
-	return math.max(size, math.ceil(MIN_TAP / scale))
 end
 
 local function drawTile(
@@ -368,7 +355,7 @@ local function drawTile(
 		end)
 	elseif tile.big and kind and canSeeChances then
 		-- the chance list for the good crate, before it is ever taken
-		local size = tapSize(s.chances)
+		local size = Kit.tapSize(s.chances)
 		-- one line here, so the words shrink to fit it rather than wrap out of sight ("Good crate", Sync's B5)
 		what.Size = UDim2.new(1, 0, 0, s.what + 4)
 		Kit.shrinkToFit(what, s.what)
@@ -799,7 +786,7 @@ function redraw()
 	end
 	local scale, short = Kit.screenScale()
 	local s: Sizes = if short then SIZES.short else SIZES.full
-	local width = math.min(Window.wide(s.width, p.window), screenWidth(scale) - SCREEN_MARGIN)
+	local width = math.min(Window.wide(s.width, p.window), Kit.screenWidth(scale) - SCREEN_MARGIN)
 	MenuIcons.dress(p.window, "Checkin", "Check in", "Gift") -- (menuIcons, issue 2601) its word and picture
 	Window.fit(p.window, width, s.band, s.title, s.badge, if short then SHORT_SHIFT else nil)
 	local pad = UDim.new(0, s.pad)
@@ -885,7 +872,7 @@ function redraw()
 	end
 	p.days.Size = UDim2.new(1, 0, 0, s.tileH + 6) -- the glow's 5 px outside the tile
 
-	local claimH = tapSize(s.foot)
+	local claimH = Kit.tapSize(s.foot)
 	p.foot.Visible = true
 	p.foot.Size = UDim2.new(1, 0, 0, claimH)
 	p.claim.Visible = claimText ~= nil

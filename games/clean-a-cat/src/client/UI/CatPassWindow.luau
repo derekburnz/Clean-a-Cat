@@ -312,18 +312,6 @@ local function list(parent: Instance, horizontal: boolean, gap: number): UIListL
 	return layout
 end
 
-local function screenWidth(scale: number): number
-	local camera = Workspace.CurrentCamera
-	local width = if camera then camera.ViewportSize.X else 1280
-	return width / scale
-end
-
--- A button stays at least MIN_TAP real px at the current scale.
-local function tapSize(size: number): number
-	local scale = Kit.screenScale()
-	return math.max(size, math.ceil(MIN_TAP / scale))
-end
-
 local function laidOut(): boolean
 	return LiveFlags.isOn(CatPassLayout.FLAG)
 end
@@ -891,7 +879,7 @@ local function drawNow()
 		return
 	end
 	local s: Sizes, scale: number, short: boolean, tiny: boolean, grow: number = sizesNow()
-	local width = math.min(Window.wide(s.width, p.window), screenWidth(scale) - SCREEN_MARGIN)
+	local width = math.min(Window.wide(s.width, p.window), Kit.screenWidth(scale) - SCREEN_MARGIN)
 	Window.fillPause(p.window)
 	Window.fit(p.window, width, s.band, s.title, s.badge, if short then SHORT_SHIFT else nil)
 	-- (roomFill, issue 3646) what the tab group's frame leaves under the outfits page goes to its rows
@@ -968,14 +956,14 @@ local function drawNow()
 	-- the foot's two buttons: the paid track's, and Claim all. On a short screen they sit in the head row instead,
 	-- so the window is one row shorter and stays on a small phone's screen.
 	local banner = PassBanner.on() and sell == nil
-	local footH = tapSize(s.foot + (if banner then BANNER_EXTRA else 0))
+	local footH = Kit.tapSize(s.foot + (if banner then BANNER_EXTRA else 0))
 	-- (passAllPic) a short screen's Claim all is a little wider, so the gift, the words and the red count all fit
 	local claimW = if LiveFlags.isOn(ALL_PIC_FLAG)
 		then math.max(s.claimW, ALL_PIC_WIDE)
 		else s.claimW
 	if sell and not short then
 		claimW = PANEL_CLAIM_W -- (passPanel) Claim all in the head row, not a foot
-		footH = tapSize(s.foot)
+		footH = Kit.tapSize(s.foot)
 	end
 	-- (passWear) the outfits and themes page has neither: it is only for putting things on
 	local page = wardrobe and wearState ~= nil
@@ -1061,7 +1049,7 @@ local function drawNow()
 	local inner = width - 2 * s.pad - side
 	-- (issue 4952) the page button at the row's end is a full tap on a phone, taller than the row's words: with no
 	-- other button in the row (nothing on sale, nothing to claim) the row under it cut its foot off
-	local headH = if inHead then footH elseif wearState ~= nil then tapSize(s.head) else s.head
+	local headH = if inHead then footH elseif wearState ~= nil then Kit.tapSize(s.head) else s.head
 	p.head.Size = UDim2.new(1, 0, 0, headH)
 	p.headList.Padding = UDim.new(0, s.gap)
 	p.paw.Visible = not short
@@ -1086,7 +1074,7 @@ local function drawNow()
 	-- (passWear) the page button: a bow for the outfits and themes, the paw to come back to the rewards
 	local wear = wearState
 	local paging = wear ~= nil
-	local tab = tapSize(s.head)
+	local tab = Kit.tapSize(s.head)
 	p.wearTab.Visible = paging
 	tabDrawn = tab
 	p.wearTab.Size = UDim2.fromOffset(tab, tab)

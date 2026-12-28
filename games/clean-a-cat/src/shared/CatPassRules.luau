@@ -981,6 +981,33 @@ function CatPassRules.itemKey(reward: Reward): string
 	return `{reward.kind}:{reward.item or ""}`
 end
 
+-- (issue 4976) Puts back the season's own looks a CatPass buyer claimed and lost, and returns their item keys (empty
+-- when nothing is missing, so a second call adds nothing). A paid level gives its season's look beside the winter one,
+-- and until issue 4744 the look could be written to a record that was not kept any more. Only the paid track: a winter
+-- look on the free track came in place of the season's own. Call it before roll, which clears the claimed levels.
+function CatPassRules.giveBack(pass: Pass): { string }
+	local out: { string } = {}
+	local season = CatPassRules.season(pass.season)
+	if season == nil or not pass.owned then
+		return out
+	end
+	-- the season's own track: no winter look on it, so none is ever given here
+	for level, reward in CatPassRules.rewards(season, CatPassRules.PAID, nil, false, nil, false) do
+		if pass.paid[tostring(level)] then
+			local part: Reward? = reward
+			while part do
+				local key = CatPassRules.itemKey(part)
+				if CatPassRules.KEPT[part.kind] and not pass.items[key] then
+					pass.items[key] = true
+					table.insert(out, key)
+				end
+				part = part.also
+			end
+		end
+	end
+	return out
+end
+
 -- What the client is sent (STATE_REMOTE): everything the window draws.
 export type State = {
 	season: number,

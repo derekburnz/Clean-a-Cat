@@ -46,6 +46,30 @@ LEVELS = [
 ]
 
 
+# How far a level is from the other side's, in parts of it
+FAR = [
+    (-0.25, "much lower"),
+    (-0.10, "lower"),
+    (-0.04, "a little lower"),
+    (0.04, "the same"),
+    (0.10, "a little higher"),
+    (0.25, "higher"),
+    (float("inf"), "much higher"),
+]
+# Held side by side, by these kinds of players and by these metrics of LEVELS
+# Phones are never one kind: iPhones draw faster than most Android phones, so the mix alone would move the middle
+# Under ENOUGH hours on the new version a kind is not named: one slow computer would speak for all of them
+KINDS = {
+    "iPhones": {"OperatingSystem": "iOS", "Platform": "Phone"},
+    "iPads": {"OperatingSystem": "iOS", "Platform": "Tablet"},
+    "Android phones": {"OperatingSystem": "Android", "Platform": "Phone"},
+    "Android tablets": {"OperatingSystem": "Android", "Platform": "Tablet"},
+    "Windows": {"OperatingSystem": "Windows"},
+    "Consoles": {"Platform": "Console"},
+}
+BESIDE = [("frame rate", "ClientFpsP50", -1), ("slowest tenth", "ClientFpsP10", -1), ("memory", "ClientMemoryUsagePercentageP90", 1)]
+
+
 def word_for(value, table):
     return next(word for edge, word in table if value < edge)
 
@@ -72,9 +96,9 @@ def read(api, place, now, days, version, say):
             failed += 1
             say(f"- {label}: could not be read (an answer in a shape this script does not know)")
 
-    def split(metric, granularity="HalfHour", system=None):
-        """Roblox's series of a metric, one for each place version, of one system's players when it is named."""
-        only = here + ([{"dimension": "OperatingSystem", "values": [system], "operation": "In"}] if system else [])
+    def split(metric, granularity="HalfHour", kind=None):
+        """Roblox's series of a metric, one for each place version, of one kind of players when it is named."""
+        only = here + [{"dimension": cut, "values": [value], "operation": "In"} for cut, value in (kind or {}).items()]
         found = api.ask({"metric": metric, "granularity": granularity, "breakdown": ["PlaceVersion"], "filter": only, **span})
         return [one for one in found if one.get("breakdowns")]  # one with no version named is nobody's (seen 2026-12-28)
 
@@ -112,24 +136,24 @@ def read(api, place, now, days, version, say):
 
         return work
 
-    def sides(metric, system=None):
+    def sides(metric, kind=None):
         """The half hours of the new version, and of the versions before it."""
         values = {}
-        for one in split(metric, system=system):
+        for one in split(metric, kind=kind):
             values.setdefault(str(one["breakdowns"][0].get("value")), []).extend(value for value in numbers([one]) if value > 0)
         return values.get(mine) or [], [value for name in older for value in values.get(name) or []]
+
+    def moved(new, old, sign):
+        """(how far in parts of the old middle, whether one in ten stretches of the old half hours was as bad)."""
+        far = sign * (middle(new) - middle(old)) / middle(old)
+        stretches = [sign * middle(old[at : at + len(new)]) for at in range(0, len(old) - len(new) + 1)]
+        as_bad = sum(one >= sign * middle(new) for one in stretches)
+        return far, bool(stretches) and as_bad * 10 >= len(stretches)
 
     def level(metric, worse, look, bad):
         """Whether the middle moved the worse way, further than as many half hours of the versions before it did by chance,
         and on which systems: a new version's first players can simply have weaker devices."""
         sign = 1 if worse == "high" else -1
-
-        def moved(new, old):
-            """(how far in parts of the old middle, whether one in ten stretches of the old half hours was as bad)."""
-            far = sign * (middle(new) - middle(old)) / middle(old)
-            stretches = [sign * middle(old[at : at + len(new)]) for at in range(0, len(old) - len(new) + 1)]
-            as_bad = sum(one >= sign * middle(new) for one in stretches)
-            return far, bool(stretches) and as_bad * 10 >= len(stretches)
 
         def work():
             if new_play < ENOUGH or old_play < ENOUGH:
@@ -137,18 +161,65 @@ def read(api, place, now, days, version, say):
             new, old = sides(metric)
             if len(new) < 3 or len(old) < 3:
                 return NOT_YET
-            far, usual = moved(new, old)
+            far, usual = moved(new, old, sign)
             if far <= look:
                 return f"{OK}: better than before" if far < -look else f"{OK}: about as before"
             if usual:
-                return f"{OK}: lower than most of the time before, but no more than at times before" if worse == "low" else f"{OK}: higher than most of the time before, but no more than at times before"
+                return (
+                    f"{OK}: lower than most of the time before, but no more than at times before"
+                    if worse == "low"
+                    else f"{OK}: higher than most of the time before, but no more than at times before"
+                )
             on = []
             for system in SYSTEMS:
-                new, old = sides(metric, system)
-                if len(new) >= 3 and len(old) >= 3 and moved(new, old)[0] > look:
-                    on.append(system)
+                kind = {"OperatingSystem": system}
+                new, old = sides(metric, kind)
+                if len(new) >= 3 and len(old) >= 3 and sum(times(split("PeakConcurrentPlayers", kind=kind), mine).values()) / 2 >= ENOUGH:
+                    far_here, usual_here = moved(new, old, sign)
+                    if far_here > look and not usual_here:  # a small group swings this far by itself
+                        on.append(system)
             where = f", on {', '.join(on)}" if on else ", but on no system by itself, so more likely who plays"
             return (f"{BAD}: much worse than before" if far > bad and on else f"{LOOK}: worse than before") + where
+
+        return work
+
+    def beside(kind):
+        """The new version against the older ones in the same half hours only, while both had players of this kind: the time
+        of day and who plays then can not be the reason. Each half hour counts by the smaller side of it."""
+
+        def work():
+            crowd = split("PeakConcurrentPlayers", kind=kind)
+            new_on = times(crowd, mine)
+            old_on = {name: times(crowd, name) for name in older}
+            both = {hour for hour in new_on if any(hour in found for found in old_on.values())}
+            new_hours = sum(new_on.values()) / 2
+            new_beside = sum(new_on[hour] for hour in both) / 2
+            old_beside = sum(found.get(hour, 0) for found in old_on.values() for hour in both) / 2
+            told = []
+            for words, metric, sign in BESIDE:
+                series = split(metric, kind=kind)
+                new, old = times(series, mine), {name: times(series, name) for name in older}
+                said = []
+                every = [value for name in older for value in old[name].values()]
+                if len(new) >= 3 and len(every) >= 3 and new_hours >= ENOUGH:
+                    far, usual = moved(list(new.values()), every, sign)
+                    said.append(f"{word_for(sign * far, FAR)} against all before" + (", as often before" if usual else ""))
+                pairs = []
+                for hour in both & set(new):
+                    held = [(old_on[name].get(hour, 0), old[name][hour]) for name in older if hour in old[name] and old_on[name].get(hour)]
+                    if held:
+                        people = sum(count for count, _ in held)
+                        usual = sum(count * value for count, value in held) / people
+                        pairs.append((new_on[hour] * people / (new_on[hour] + people), new[hour] / usual - 1))
+                if len(pairs) >= 4 and min(new_beside, old_beside) >= ENOUGH:
+                    weight = sum(one for one, _ in pairs)
+                    far = sum(one * value for one, value in pairs) / weight
+                    error = sum((one * (value - far)) ** 2 for one, value in pairs) ** 0.5 / weight
+                    sure = abs(far) > SURE * error * (len(pairs) / (len(pairs) - 1)) ** 0.5
+                    chance = "" if word_for(far, FAR) == "the same" else ", hardly chance" if sure else ", may be chance"
+                    said.append(f"{word_for(far, FAR)} beside them{chance}")
+                told.append(f"{words}: {' and '.join(said) or NOT_YET}")
+            return f"{word_for(new_hours, PLAY)}, {word_for(new_beside, PLAY)} beside older ones. " + "; ".join(told)
 
         return work
 
@@ -194,6 +265,9 @@ def read(api, place, now, days, version, say):
     say("### The middle of its half hours, against the versions before it")
     for label, metric, worse, look, bad in LEVELS:
         check(label, level(metric, worse, look, bad))
+    say("### By kind of device, against all half hours before it and beside the older versions in the same half hours")
+    for words, kind in KINDS.items():
+        check(words, beside(kind))
     say("### Since its first players, every version together")
     check("Server crashes", server_crashes)
     check("Sales", sales)
@@ -208,8 +282,8 @@ def selftest():
     def points(values, step=HALF_HOUR):
         return [{"time": stamp(end - step * (len(values) - at)), "value": value} for at, value in enumerate(values)]
 
-    def world(new=(31,) * 24, fail=None, worse_on=("Android",), **values):
-        """`new`: players on v125 in the last half hours. `values`: {metric: (each half hour on v125, on v124)}."""
+    def world(new=(31,) * 24, fail=None, worse_on=("Android",), thin=(), swings=(), **values):
+        """`new`: players on v125 in the last half hours. `thin`: systems with hardly a player on it. `swings`: systems often as bad before. `values`: {metric: (each half hour on v125, on v124)}."""
         usual = {
             "ErrorCount": (3, 3), "ClientCrashCount": (0.2, 0.2), "OomUnexpectedExits": (0, 0.1), "ClientFpsP50": (57, 58),
             "ClientFpsP10": (31, 30), "ClientMemoryUsagePercentageP90": (0.61, 0.6), "ClientCpuTimeAvg": (7.13, 7.31),
@@ -237,6 +311,10 @@ def selftest():
                 platform = [one["values"][0] for one in body["filter"] if one["dimension"] == "OperatingSystem"]
                 if platform and platform[0] not in worse_on:  # nobody on it, or as before
                     series = [{**one, "dataPoints": points([57] * len(one["dataPoints"]))} for one in series[:2]]
+                if platform and platform[0] in thin and metric == "PeakConcurrentPlayers":
+                    series[0]["dataPoints"] = points([0.3] * len(new))
+                if platform and platform[0] in swings and metric == "ClientFpsP50":
+                    series[1]["dataPoints"] = points([fresh] * 60 + [stale] * 64)
             return {"done": True, "response": {"values": series}}
 
         return Api("1", "KEY-91357", call, lambda _: None)
@@ -259,6 +337,14 @@ def selftest():
     assert "Devices out of memory: ok: none so far" in text, text
     assert "typical: bad: much worse than before, on Android\n" in lines(ClientFpsP50=(31, 58)), lines(ClientFpsP50=(31, 58))
     assert "typical: look: worse than before, but on no system by itself" in lines(ClientFpsP50=(31, 58), worse_on=())
+    assert "typical: look: worse than before, but on no system by itself" in lines(ClientFpsP50=(31, 58), thin=("Android",)), "one slow computer"
+    swung = lines(ClientFpsP50=(31, 58), swings=("Android",))
+    assert "typical: look: worse than before, but on no system by itself" in swung and "all before, as often before" in swung, swung
+    assert (
+        "frame rate: much lower against all before and much lower beside them, hardly chance"
+        in lines(ClientFpsP50=(31, 58)).split("- Android phones")[1].split("\n")[0]
+    ), lines(ClientFpsP50=(31, 58))
+    assert "frame rate: the same against" in lines(ClientFpsP50=(31, 58)).split("- iPhones")[1].split("\n")[0], lines(ClientFpsP50=(31, 58))
     assert "typical: ok: better" in lines(ClientFpsP50=(58, 31))
     assert "fullest tenth: look: worse" in lines(ClientMemoryUsagePercentageP90=(0.71, 0.61))
     assert "typical visit: look: worse" in lines(SessionDurationSecondsP50=(300, 449))
@@ -270,7 +356,8 @@ def selftest():
     none = lines(version=126)
     assert "no player seen on it yet" in none and "online now" not in none, none
     assert "no version before it" in lines(version=124)
-    assert lines(fail="HTTP 403", bad=len(RATES + LEVELS) + 2).count("could not be read (HTTP 403)") == len(RATES + LEVELS) + 2
+    refused = len(RATES + LEVELS) + 2 + len(KINDS)
+    assert lines(fail="HTTP 403", bad=refused).count("could not be read (HTTP 403)") == refused
     print("push self test passed: only words and place versions, with much, little and no play, better, worse and refused.")
 
 

@@ -67,6 +67,7 @@ A new player holds at least 300 coins after the first customer (`openingBonus` t
 - Quest 10 pays, then the scene of issue 4761 plays once: their spa, their cats, "Create the best Spa!". Its reward is one Royal Crate, so there is a spare pet to send on the first expedition from the new hotel.
 - The server gives the crate with quest 10's pay, not with the scene, so a skip or a lost connection loses nothing.
 - Then the card, Go and every quest arrow are gone for good (`goalEnd`). Daily and weekly quests stay in their window.
+- Reward pop ups, such as "Main Quest: +1 Cosmetic Crate!", wait until the scene is over (issue 4990).
 - The hotel's own one-time arrow over the expedition stand (issue 4719) waits until the scene is over.
 
 ## Old saves
@@ -94,7 +95,7 @@ The list is a new list with its own base, 30000, so `save.guide.at` alone says w
 The table is for a save that did only the quests; one that did more lands further on. With `questTen` off again a save goes to the same quest on the old list (`shampooUse` to Use Bubble Shampoo), and one past the end stays past the end.
 
 **Servers from before the update** do not know the base. They read it as past their own list, show no card (`goalEnd` is on) and keep the place, so no save is harmed. But they also count every open step of `goals_v3` and `onboarding_v4` as done for that save. So:
-- `questTen` goes on in live only when no server from before its build is still running. That is a line in its go-live file. Nobody restarts servers for it; they empty by themselves.
+- `questTen` went on in live on 2026-12-28 with no wait for those servers to empty (Derek, 2026-12-28) and no restart, so `onboarding_v4` is not read for the quests of that day.
 - As the new server moves a save, it marks the last step of `goals_v3` as sent without sending it, so an older server leaves that funnel alone.
 - `goals_v3` is not read for any day after the switch goes on.
 
