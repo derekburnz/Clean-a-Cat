@@ -5,6 +5,8 @@
 -- save itself, so no other service has to tell this one. A step done pays its coins at once with a notice, and the
 -- next starts. The current step goes to the client as two Player attributes (GuideRules.AT_ATTRIBUTE and
 -- COUNT_ATTRIBUTE) for Design's side panel; there is no remote, so nothing a client sends can move the guide.
+-- (switch questFinale, issue 4761) The pay of the last of the ten quests also gives a Royal Crate and marks the save for
+-- its final scene; the player's device says when that began (QuestFinaleRules).
 -- Behind the LiveFlags switch guideQuest.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -19,6 +21,7 @@ local GuideRules = require(Shared:WaitForChild("GuideRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local MainQuestPayRules = require(Shared:WaitForChild("MainQuestPayRules"))
 local QuestClaimRules = require(Shared:WaitForChild("QuestClaimRules"))
+local QuestFinaleRules = require(Shared:WaitForChild("QuestFinaleRules"))
 local SaveSchema = require(Shared:WaitForChild("SaveSchema"))
 local ShampooFirstRules = require(Shared:WaitForChild("ShampooFirstRules"))
 local ShampooGoalRules = require(Shared:WaitForChild("ShampooGoalRules"))
@@ -149,8 +152,35 @@ local function moveList(
 	return true
 end
 
-local function pay(player: Player, save: SaveSchema.Save, step: GuideRules.Step)
+-- (questFinale, issue 4761) whether the final scene has still to play, for the player's own device
+local function showFinale(player: Player, save: SaveSchema.Save)
+	local value = if QuestFinaleRules.due(save.questFinale, LiveFlags.isOn) then true else nil
+	if player:GetAttribute(QuestFinaleRules.ATTRIBUTE) ~= value then
+		player:SetAttribute(QuestFinaleRules.ATTRIBUTE, value)
+	end
+end
+
+-- (questFinale) The final scene has begun on the player's screen. No arguments, and it gives nothing: the crate came
+-- with the pay, so all a client can do is miss its own scene.
+local function onFinale(player: Player, ...: unknown)
+	if select("#", ...) > 0 then
+		return
+	end
+	local save = DataService.get(player)
+	if save and QuestFinaleRules.due(save.questFinale, LiveFlags.isOn) then
+		save.questFinale = QuestFinaleRules.SEEN
+		showFinale(player, save)
+	end
+end
+
+-- Pays `step`, which was the current one at place `at`.
+local function pay(player: Player, save: SaveSchema.Save, step: GuideRules.Step, at: number)
 	save.coins += step.coins
+	if QuestFinaleRules.starts(save.questFinale, step.id, at, LiveFlags.isOn) then
+		save.questFinale = QuestFinaleRules.DUE -- first, so nothing can give the crate twice
+		PetService.give(player, QuestFinaleRules.CRATE, QuestFinaleRules.CRATES)
+		showFinale(player, save)
+	end
 	Telemetry.economy(player, "coins", "source", step.coins, save.coins, "Gameplay", "guide_reward")
 	Telemetry.event(player, "guide_done", 1, { step.id })
 	GuideService.paid:Fire(player)
@@ -206,6 +236,7 @@ end
 
 -- Brings the player's guide up to date, with one wash's `facts` counted first when given, and pays what is done.
 local function update(player: Player, save: SaveSchema.Save, facts: GuideRules.Facts?)
+	showFinale(player, save)
 	if not LiveFlags.isOn(GuideRules.FLAG) then
 		show(player, nil)
 		showReady(player, false)
@@ -276,7 +307,7 @@ local function update(player: Player, save: SaveSchema.Save, facts: GuideRules.F
 		offered
 	)
 	for _, step in done do
-		pay(player, save, step)
+		pay(player, save, step, beforeAt)
 	end
 	if #done > 0 then
 		WalletService.show(player)
@@ -319,7 +350,7 @@ local function claimNow(player: Player): boolean
 	end
 	QuestClaimRules.start(save.guideWait, guide, LiveFlags.isOn, offered) -- (questTapClaim) washes made while it waited
 	save.guideWait = nil
-	pay(player, save, step)
+	pay(player, save, step, beforeAt)
 	waitOver(player, ClaimWaitRules.CLAIMED)
 	WalletService.show(player)
 	-- (christmasEvent, issue 2051) bells for a Next goal claimed
@@ -372,6 +403,7 @@ function GuideService.Init(_services: { [string]: any }) end
 
 function GuideService.Start()
 	NetService.on(GuideRules.CLAIM_REMOTE, { perSecond = 4, burst = 6 }, onClaim)
+	NetService.on(QuestFinaleRules.REMOTE, { perSecond = 1, burst = 2 }, onFinale)
 	Players.PlayerRemoving:Connect(function(player: Player)
 		autoWaiting[player] = nil
 		waitOver(player, ClaimWaitRules.LEFT)

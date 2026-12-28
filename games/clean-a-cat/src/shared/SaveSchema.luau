@@ -142,6 +142,10 @@ export type Save = {
 	-- counted for the quest after it meanwhile. Top level, not in guide, because an old server rebuilds guide without
 	-- unknown keys. Nil while none waits; an old server keeps it untouched. Read with QuestClaimRules.read.
 	guideWait: { id: string, nextId: string?, count: number }?,
+	-- (switch questFinale, issue 4761; QuestFinaleRules) "due" once the tenth Main Quest was paid with its Royal Crate and
+	-- its final scene has still to play, "seen" from the scene's start on. Nil in every other save, one that was past the
+	-- tenth quest before the switch too; an old server keeps it untouched (and plays no scene).
+	questFinale: string?,
 	readyBuilds: { [string]: number }?, -- builds whose time is up and that wait for the player's tap, item id = the
 	-- os.time() they were ready (BuildReadyRules, switch buildTrack, issue 1511). Not in a new save; nil when none wait.
 	oldRefunds: { [string]: boolean }, -- builds whose coins were paid back once a switch took them out (BuildRules.oldRefund)

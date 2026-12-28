@@ -5,13 +5,22 @@
 -- no quest waiting: no work.
 -- (switch mainQuestNow, issue 4722) The server pays by itself, so this only shows it: once the paid quest's card is in
 -- plain view the same call lets its coins fly and the next quest up, with no wait for a recap's own coins.
+-- (switch questFinale, issue 4761) The tenth and last quest is paid: once the player is free at their own spa its final
+-- scene plays (Effects/QuestFinale), once a save. The server is told as it begins.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local CarryRules = require(Shared:WaitForChild("CarryRules"))
 local GuideRules = require(Shared:WaitForChild("GuideRules"))
+local HireSpotRules = require(Shared:WaitForChild("HireSpotRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local MainQuestPayRules = require(Shared:WaitForChild("MainQuestPayRules"))
+local QuestFinaleRules = require(Shared:WaitForChild("QuestFinaleRules"))
+local Remotes = require(Shared:WaitForChild("Remotes"))
+local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
+local TownMapRules = require(Shared:WaitForChild("TownMapRules"))
 
 local Client = script.Parent.Parent
 local LoadingScreen = require(Client:WaitForChild("UI"):WaitForChild("LoadingScreen"))
@@ -61,6 +70,60 @@ function MainQuestPayController.check()
 	end
 end
 
+local freeSince: number? = nil -- os.clock() since when the player is free for the final scene
+
+-- Whether the player stands at their own spa: in its plot's box or on the forecourt.
+local function atHome(): boolean
+	local character = player.Character
+	local root = if character then character:FindFirstChild("HumanoidRootPart") else nil
+	local slot = SpaLayout.slotOf(player)
+	local plot = if slot then SpaLayout.plotModel(slot) else nil
+	if plot == nil or not (root and root:IsA("BasePart")) then
+		return false
+	end
+	local frame, size = plot:GetBoundingBox()
+	return TownMapRules.homeGap(frame:PointToObjectSpace((root :: BasePart).Position), size)
+		<= QuestFinaleRules.HOME_GAP
+end
+
+-- (questFinale, issue 4761) One look for the final scene; true when it began. No work while none is due.
+function MainQuestPayController.finale(): boolean
+	if player:GetAttribute(QuestFinaleRules.ATTRIBUTE) ~= true then
+		freeSince = nil
+		return false
+	end
+	local Effects = Client:WaitForChild("Effects")
+	local BuildMoment = require(Effects:WaitForChild("BuildMoment")) :: any
+	local BuildScene = require(Effects:WaitForChild("BuildScene")) :: any
+	local camera = Workspace.CurrentCamera
+	local now = os.clock()
+	freeSince = QuestFinaleRules.track(freeSince, {
+		loading = LoadingScreen.up(),
+		menu = UI.busy() or UI.popShown(),
+		quest = UI.questPaid(),
+		washing = UI.washing()
+			or (scrub ~= nil and HireSpotRules.washing(scrub.stage(), scrub.leaving()))
+			or (recap ~= nil and recap.coming()),
+		carrying = player:GetAttribute(CarryRules.ATTRIBUTE) == CarryRules.ARMS,
+		scene = BuildScene.busy()
+			or BuildMoment.busy()
+			or camera == nil
+			or camera.CameraType ~= Enum.CameraType.Custom,
+		away = not atHome(),
+	}, now)
+	if not QuestFinaleRules.ready(freeSince, now) then
+		return false
+	end
+	freeSince = nil
+	local QuestFinale = require(Effects:WaitForChild("QuestFinale")) :: any
+	if not QuestFinale.play() then
+		return false
+	end
+	player:SetAttribute(QuestFinaleRules.ATTRIBUTE, nil) -- the server's own answer follows
+	Remotes.event(QuestFinaleRules.REMOTE):FireServer()
+	return true
+end
+
 function MainQuestPayController.Init(controllers: { [string]: any })
 	scrub = controllers.ScrubController
 	recap = controllers.RecapController
@@ -71,6 +134,7 @@ function MainQuestPayController.Start()
 		while true do
 			task.wait(if UI.questPaid() then PAID_SECONDS else CHECK_SECONDS)
 			MainQuestPayController.check()
+			MainQuestPayController.finale()
 		end
 	end)
 end
