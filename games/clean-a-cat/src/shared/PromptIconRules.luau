@@ -36,7 +36,6 @@ PromptIconRules.PICKS = table.freeze({
 	["tell us"] = "TownPinFeedback", -- the feedback mailbox
 	["look"] = "Zoom", -- a board (BoardController) and the treats board before a claim
 	["claim"] = "Gift", -- the treats board with a gift ready
-	["like"] = "Heart", -- another player's spa (SpaHeartController)
 	["free gift"] = "Gift", -- the free pet stand (GiftController)
 	["free gifts"] = "Gift",
 	["free pet"] = "Gift",

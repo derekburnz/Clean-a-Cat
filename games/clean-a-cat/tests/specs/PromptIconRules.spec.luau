@@ -21,7 +21,6 @@ return function()
 
 		it("gives the town, board and spa pills a picture", function()
 			expect(PromptIconRules.pick("Shop")).to.equal("Shop")
-			expect(PromptIconRules.pick("Like")).to.equal("Heart")
 			expect(PromptIconRules.pick("Codes")).to.equal("TownPinCodes")
 			expect(PromptIconRules.pick("Tell me when it's done")).to.equal("Bell")
 			expect(PromptIconRules.pick("Expeditions")).to.equal("TownMap")

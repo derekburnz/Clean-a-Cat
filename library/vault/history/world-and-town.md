@@ -30,6 +30,7 @@ The calls are in [preferences/world-and-town.md](../preferences/world-and-town.m
 | A Spa button at the bottom middle takes the player home | 2026-12-21; 2026-12-22 | 3767, 3885 | "teleport back to spa button missing from bottom middle when far away from spa" |
 | That button is called "Teleport Spa" | 2026-12-22 | 4005 | "sometimes spa button (rename it teleport spa) stays in view when menus are open" |
 | No teleport button in town | 2026-12-27 | 4763 | "remove the teleport back to spa button (the one that pops up when far away from spa), and track how many players actually leave when outside of spa (that way we can see if it was actually needed)" |
+| No like posts at the spas | 2026-12-27 | 4738 | "remove the like posts infront of spa's its not needed and if its mentioned anywhere else in game remove that" |
 | Cat face bubbles: one steady size | 2026-12-25 | 4586 | "The changing of cat sizes, like the icons at the counter on mobile, looks odd. Just keep it one steady size." |
 | Stars never race over the sky | 2026-12-25 | 4581 | "The stars in the sky shifting super fast look weird" |
 | A stand's name never vanishes behind a HUD piece | 2026-12-23 | 4171 | "whenevr ui goes infront of the station titles they disappear" |
