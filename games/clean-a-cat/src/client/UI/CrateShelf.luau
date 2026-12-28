@@ -18,6 +18,7 @@
 --   CrateShelf.set(cards)           the cards (CrateShelfRules.cards)
 --   CrateShelf.onOpen(fn)           fn(kind) on a card's Open
 --   CrateShelf.onOdds(fn)           fn(kind) on a card's odds button or Get more
+--   CrateShelf.onShut(fn)           (crateHeldFirst) fn() when the window has shut
 --   CrateShelf.whenReady(open)      (shelfWhole) calls open() once the cards' pictures are ready, OPEN_WAIT at most
 --   CrateShelf.warmWith(pets)       (shelfReady) the Pets window's layer, the one way in: while it or this window is
 --                                   open, the cards' pictures are kept ready to draw
@@ -57,6 +58,9 @@
 -- (crateOpenAll, issue 4589; Derek 2026-12-25: "adding an open all button to the top right of crates so that people can
 -- just skip everything and give them a summary of what they got from it") Open all stands left of the X while the
 -- controller says so. While its summary shows, the cards set meanwhile wait, so the window keeps its frame.
+--
+-- (crateHeldFirst, issue 4698; Derek 2026-12-25: "crate menu always opens on first slots and can click arrow to go
+-- right") Every open starts at the row's first card, wherever it was left; the controller puts the held crates there.
 local ContentProvider = game:GetService("ContentProvider")
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
@@ -218,6 +222,7 @@ local pager: SidePager.Pager? = nil -- (shelfPages) the side arrows of the row o
 local cardFrames: { GuiObject } = {} -- the card frames on screen, in the order of `cards`
 local openListeners: { (kind: string) -> () } = {}
 local oddsListeners: { (kind: string) -> () } = {}
+local shutListeners: { () -> () } = {} -- (crateHeldFirst)
 type AllState = "off" | "ready" | "wait"
 local allState: AllState = "off" -- (crateOpenAll)
 local allListeners: { () -> () } = {}
@@ -1226,6 +1231,10 @@ function CrateShelf.onOdds(fn: (kind: string) -> ())
 	table.insert(oddsListeners, fn)
 end
 
+function CrateShelf.onShut(fn: () -> ())
+	table.insert(shutListeners, fn)
+end
+
 function CrateShelf.build(root: Instance): Frame
 	local w = Window.new(CrateShelfRules.WINDOW, CrateShelfRules.TITLE, CrateShelfRules.BADGE, root)
 	window = w
@@ -1237,6 +1246,12 @@ function CrateShelf.build(root: Instance): Frame
 			endHaul() -- (crateOpenAll) a reopened window shows the crates
 		end
 		CrateShelf.refresh()
+		if w.layer.Visible and LiveFlags.isOn(CrateShelfRules.HELD_FLAG) then
+			local shelf = w.body:FindFirstChild("Shelf", true)
+			if shelf then
+				(shelf :: ScrollingFrame).CanvasPosition = Vector2.zero
+			end
+		end
 		if pager then
 			pager.paint()
 		end
@@ -1244,6 +1259,11 @@ function CrateShelf.build(root: Instance): Frame
 			fadeInCold() -- (shelfShow) the cards at once, a picture still coming down fades in, never a blank body
 		elseif w.layer.Visible and LiveFlags.isOn(READY_FLAG) then
 			holdUntilReady() -- (shelfReady) the body shows whole, never its pictures one by one
+		end
+		if not w.layer.Visible then
+			for _, fn in shutListeners do
+				task.spawn(fn)
+			end
 		end
 	end)
 	local holder = box("Crates", w.body)
