@@ -1,12 +1,13 @@
 --!strict
 -- FeedbackService: "Send feedback" in Settings (FeedbackRules, issue 1081), behind the switch feedback.
--- SendFeedback(choice, note?): once in 30 seconds and FeedbackRules.PER_VISIT times a UTC day on this server; the choice must be one
+-- SendFeedback(choice, note?): FeedbackRules.PER_VISIT times a UTC day on this server; the choice must be one
 -- of FeedbackRules.CHOICES and the note, when given, text of at most NOTE_MAX characters (a bad note is dropped, the
 -- choice still counts). The note goes through Roblox's text filter before it is kept; when the filter can't be asked
 -- only the choice is kept. Then the analytics event "feedback" (fields: the choice, note or no_note) and one entry in
 -- the day's key of the DataStore FeedbackRules.STORE, with the sender's username and user id when feedbackSender is on
 -- (issue 4603; taken from the Player, never from the client, and never sent to analytics or a log). A thank-you toast either way, and the
 -- Player attribute FeedbackSent counts the sends of this visit for Settings.
+-- With feedbackText (issue 5033) a send without words is dropped and not counted, and the choice may be NO_CHOICE.
 -- With feedbackNoteKept (issue 4710) the filter is asked again when it fails or answers nothing, text that still can't be
 -- kept leaves its reason on the entry and in analytics, and the entry is kept though the player leaves meanwhile.
 local DataStoreService = game:GetService("DataStoreService")
@@ -151,14 +152,21 @@ local function onSend(player: Player, rawChoice: unknown, rawNote: unknown)
 	if not LiveFlags.isOn(FeedbackRules.FLAG) then
 		return
 	end
+	local textFirst = LiveFlags.isOn(FeedbackRules.TEXT_FLAG)
 	local choice = Guard.oneOf(rawChoice, FeedbackRules.CHOICES)
+	if choice == nil and textFirst and rawChoice == FeedbackRules.NO_CHOICE then
+		choice = FeedbackRules.NO_CHOICE
+	end
+	local typed = FeedbackRules.cleanNote(rawNote, FeedbackRules.noteMax(LiveFlags.isOn))
+	if textFirst and typed == nil then
+		return
+	end
 	if choice == nil or sentToday(player) >= FeedbackRules.PER_VISIT then
 		return
 	end
 	local count = sentToday(player) + 1
 	sent[player.UserId] = count
 	player:SetAttribute(FeedbackRules.SENT_ATTRIBUTE, count)
-	local typed = FeedbackRules.cleanNote(rawNote)
 	local sender: FeedbackRules.Sender? = if LiveFlags.isOn(FeedbackRules.SENDER_FLAG)
 		then { Name = player.Name, UserId = player.UserId }
 		else nil
@@ -178,7 +186,12 @@ end
 function FeedbackService.Init(_services: { [string]: any }) end
 
 function FeedbackService.Start()
-	NetService.on(FeedbackRules.REMOTE, { perSecond = 1 / 30, burst = 1 }, onSend)
+	-- burst: a second thought sent right after the first is kept, not dropped with its text; PER_VISIT is the limit
+	NetService.on(
+		FeedbackRules.REMOTE,
+		{ perSecond = 1 / 30, burst = FeedbackRules.PER_VISIT },
+		onSend
+	)
 	-- (feedbackNoteKept) the last player leaving closes the server: what they just sent still reaches the store
 	game:BindToClose(function()
 		local waited = 0

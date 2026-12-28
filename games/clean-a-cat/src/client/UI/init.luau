@@ -1415,6 +1415,7 @@ end
 -- Settings' "Send feedback": shown while `on`, with the sends this visit and the most a visit allows (issue 1081).
 function UI.setFeedback(on: boolean, sent: number, most: number)
 	SettingsCard.setFeedback(on, sent, most)
+	FeedbackCard.setFull(sent >= most)
 end
 
 -- fn(choice, note) when the Feedback card's Send is pressed; the card closes, the server thanks.
