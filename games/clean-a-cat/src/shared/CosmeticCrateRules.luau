@@ -96,6 +96,11 @@ function CosmeticCrateRules.add(held: number, count: number): (number, number)
 	return kept, (total - kept) * CosmeticCrateRules.OVER
 end
 
+-- "+1 Cosmetic Crate", "+2 Cosmetic Crates": crates that came on top of something, in its notice.
+function CosmeticCrateRules.plusText(count: number): string
+	return `+{count} {CosmeticCrateRules.NAME}{if count == 1 then "" else "s"}`
+end
+
 -- The look with id `id`, or nil.
 function CosmeticCrateRules.lookOf(id: unknown): Look?
 	for _, entry in CosmeticCrateRules.LOOKS do

@@ -184,6 +184,17 @@ function CheckinService.give(
 			coins += reward.worth or 0
 		end
 	end
+	-- (cosmeticCrates) on top of a day's own gift, or a play gift or a town gift of its own
+	if reward.cosmetic then
+		local CosmeticCrateService =
+			require(script.Parent:WaitForChild("CosmeticCrateService")) :: any
+		if
+			not CosmeticCrateService.give(player, reward.cosmetic, from)
+			and CheckinRules.onlyCosmetic(reward)
+		then
+			coins += reward.worth or 0
+		end
+	end
 	if coins > 0 then
 		save.coins += coins
 		WalletService.show(player)
@@ -225,8 +236,8 @@ local function onClaim(player: Player)
 	NetService.notice(
 		player,
 		`Day {day}: {if plus
-			then CheckinRules.textFor(reward, times)
-			else CheckinRules.nameOf(reward)}!{if supply then ` {supply}` else ""}`,
+			then CheckinRules.claimedText(reward, times)
+			else CheckinRules.claimedText(reward, 1)}!{if supply then ` {supply}` else ""}`,
 		nil,
 		reward.pet -- (dailyRich) its face on the pop-up
 	)

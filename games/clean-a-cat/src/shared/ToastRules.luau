@@ -1,6 +1,7 @@
 --!strict
 -- ToastRules: the short notices as small cards (UI/ToastCard, switch toastCards, issue 877) and which kind of card a
 -- notice gets. Pure, so tests/specs/ToastRules.spec.luau covers it.
+local CosmeticCrateRules = require(script.Parent:WaitForChild("CosmeticCrateRules"))
 local CrateRules = require(script.Parent:WaitForChild("CrateRules"))
 local RareShoutRules = require(script.Parent:WaitForChild("RareShoutRules"))
 local SupplyRules = require(script.Parent:WaitForChild("SupplyRules"))
@@ -57,6 +58,7 @@ local CRATE_WORDS = {
 	{ words = "garden", kind = "garden" },
 	{ words = "snow", kind = CrateRules.SNOW_KIND },
 	{ words = "star crate", kind = "star" },
+	{ words = "cosmetic", kind = CosmeticCrateRules.KIND },
 	{ words = "gift", kind = CrateRules.GIFT_KIND },
 }
 
@@ -68,6 +70,12 @@ function ToastRules.crateKind(text: string): string
 		end
 	end
 	return "normal"
+end
+
+-- (cosmeticCrates, issue 4743) `text` in small letters with no Cosmetic Crate in it: that is no pet crate, so words that
+-- give only one say nothing about a crate in Pets.
+local function petWords(text: string): string
+	return (string.gsub(string.lower(text), "cosmetic crate", ""))
 end
 
 -- (switch cratePopOnce, issue 4137) Derek, 2026-12-23, on the daily gift's prize pop up: "after clicking claim it pops
@@ -86,7 +94,7 @@ function ToastRules.crateClaim(text: string, kind: ("info" | "warning")?, claim:
 	if not claim or kind == "warning" or text == ToastRules.FIRST_CRATE then
 		return false
 	end
-	return string.find(string.lower(text), "crate", 1, true) ~= nil
+	return string.find(petWords(text), "crate", 1, true) ~= nil
 end
 
 -- (cratePopOnce) Whether the first crate's line still shows, `claimAgo` seconds after the last claim notice that
@@ -119,7 +127,7 @@ local MENU_FLAG = "crateMenu" -- CrateViewRules.MENU_FLAG, which needs a longer 
 function ToastRules.crateNotice(text: string, kind: ("info" | "warning")?): boolean
 	local lower = string.lower(text)
 	return text ~= ToastRules.FIRST_CRATE
-		and string.find(lower, "crate", 1, true) ~= nil
+		and string.find(petWords(text), "crate", 1, true) ~= nil
 		and string.find(lower, "decor crate", 1, true) == nil
 		and not RareShoutRules.isShout(text)
 		and ToastRules.popOf(text, kind) ~= nil
@@ -163,7 +171,13 @@ function ToastRules.pictureOf(
 			if icon ~= nil and string.sub(icon, 1, 5) == "Crate" then
 				return { kind = "icon", name = icon }
 			end
-			return { kind = "icon", name = CrateRules.icon(ToastRules.crateKind(text), isOn) }
+			local named = ToastRules.crateKind(text)
+			return {
+				kind = "icon",
+				name = if named == CosmeticCrateRules.KIND
+					then CosmeticCrateRules.ICON
+					else CrateRules.icon(named, isOn),
+			}
 		end
 		return { kind = "icon", name = "Crate" }
 	end

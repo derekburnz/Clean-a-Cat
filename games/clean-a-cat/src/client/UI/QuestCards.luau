@@ -89,12 +89,15 @@ local SIZES = {
 }
 export type Sizes = typeof(SIZES.full)
 
+export type Extra = { picture: string, amount: string } -- an Icons name and "x2"
 export type Crate = {
 	picture: string, -- an Icons name
 	done: number,
 	total: number,
 	taken: boolean,
 	chances: (() -> ())?, -- opens the crate's list of what is inside
+	daily: boolean?, -- (cosmeticCrates) the day's crate, over the daily quests
+	extra: Extra?, -- (cosmeticCrates) what comes with the crate
 }
 
 function QuestCards.on(): boolean
@@ -496,9 +499,12 @@ end
 
 function QuestCards.crate(crate: Crate, s: Sizes): Item
 	local chances = if crate.taken then nil else crate.chances
+	local extra = if crate.taken then nil else crate.extra
 	return {
-		key = `Crate|{crate.picture}|{crate.done}|{crate.total}|{crate.taken}|{chances ~= nil}`,
-		name = "Crate",
+		key = `Crate|{crate.picture}|{crate.done}|{crate.total}|{crate.taken}|{chances ~= nil}|{if extra
+			then extra.picture
+			else ""}`,
+		name = if crate.daily then "DailyCrate" else "Crate",
 		draw = function(list)
 			local c = card(list, if crate.taken then "done" else "gold", s)
 			local right = s.pad * 2 + s.reward
@@ -532,13 +538,41 @@ function QuestCards.crate(crate: Crate, s: Sizes): Item
 				c,
 				s.pad + 3,
 				right,
-				QuestCardViewRules.CRATE,
+				if crate.daily then QuestCardViewRules.DAILY_CRATE else QuestCardViewRules.CRATE,
 				if crate.taken then 1 elseif crate.total > 0 then crate.done / crate.total else 0,
 				if crate.taken
 					then QuestCardViewRules.DONE
+					elseif crate.daily then QuestCardViewRules.dailyCrateCount(
+						crate.done,
+						crate.total
+					)
 					else QuestCardViewRules.crateCount(crate.done, crate.total),
 				s
 			)
+			if extra then
+				-- both prizes in the reward's place: the crate up at the left, what comes with it over its foot
+				local side = math.floor(s.reward * 0.72)
+				local box = frame("Reward", c)
+				box.AnchorPoint = Vector2.new(1, 0.5)
+				box.Position = UDim2.new(1, -s.pad, 0.5, 0)
+				box.Size = UDim2.fromOffset(s.reward, s.card - 2 * s.pad)
+				for index, name in { crate.picture, extra.picture } do
+					local pic = frame(if index == 1 then "Pic" else "Extra", box)
+					local at = index - 1
+					pic.AnchorPoint = Vector2.new(at, at)
+					pic.Position = UDim2.fromScale(at, at)
+					pic.Size = UDim2.fromOffset(side, side)
+					pic.ZIndex = index
+					Icons.draw(name, pic)
+				end
+				local n = words("Amount", box, s.amount, extra.amount)
+				n.AnchorPoint = Vector2.new(1, 1)
+				n.Position = UDim2.new(1, 2, 1, 5)
+				n.Size = UDim2.new(1, 0, 0, s.amount + 4)
+				n.TextXAlignment = Enum.TextXAlignment.Right
+				n.ZIndex = 4
+				return c
+			end
 			reward(c, crate.picture, nil, crate.taken, s)
 			return c
 		end,

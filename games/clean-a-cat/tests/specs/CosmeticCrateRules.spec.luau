@@ -5,6 +5,7 @@ return function()
 	local ChristmasRules = require(Shared.ChristmasRules)
 	local CosmeticCrateRules = require(Shared.CosmeticCrateRules)
 	local LiveFlags = require(Shared.LiveFlags)
+	local PassWearRules = require(Shared.PassWearRules)
 	local Remotes = require(Shared.Remotes)
 	local RollRules = require(Shared.RollRules)
 
@@ -49,7 +50,7 @@ return function()
 			for _, id in ids() do
 				expect(seen[id]).never.to.be.ok()
 				seen[id] = true
-				expect(CosmeticCrateRules.face(id).name).never.to.equal(id)
+				expect(PassWearRules.NAMES[id]).to.be.ok()
 			end
 		end)
 

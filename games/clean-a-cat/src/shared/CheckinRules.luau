@@ -6,6 +6,7 @@
 -- Pure, so tests/specs/CheckinRules.spec.luau covers it; CheckinService runs it. Behind the LiveFlags switch
 -- checkinCard. The card itself is Design's (UI); it reads the Player attributes below and asks RequestCheckin.
 
+local CosmeticCrateRules = require(script.Parent:WaitForChild("CosmeticCrateRules"))
 local CrateRules = require(script.Parent:WaitForChild("CrateRules"))
 local FinishRules = require(script.Parent:WaitForChild("FinishRules"))
 local LiveFlags = require(script.Parent:WaitForChild("LiveFlags"))
@@ -37,6 +38,7 @@ export type Reward = {
 	pet: string?, -- (dailyRich) a sure pet of this kind (CrateRules pets), one star; `worth` coins with pets off
 	does: string?, -- (checkinNoSkip) the card's plain line on what the gift does, when the usual one says too little
 	doesShort: string?, -- (checkinNoSkip) the same in the fewest words, for the tile
+	cosmetic: number?, -- (cosmeticCrates) this many Cosmetic Crates; alone, `worth` coins with the switch off
 }
 
 CheckinRules.REWARDS = table.freeze({
@@ -176,6 +178,29 @@ CheckinRules.RICH_REWARDS = table.freeze({
 CheckinRules.CARDS_FLAG = "dailyCards"
 CheckinRules.NEXT_ATTRIBUTE = "CheckinNextAt"
 
+-- (switch cosmeticCrates, issue 4743) `list` with a Cosmetic Crate on top on days CosmeticCrateRules.CHECKIN_DAYS,
+-- whichever list is in play, so no day becomes worse than the one before. Made once for each list.
+local LOOK_LINE = " + 1 look" -- on the tile's line that says what is inside
+CheckinRules.LOOK_LINE = LOOK_LINE
+local cosmeticLists: { [{ Reward }]: { Reward } } = {}
+local function withCosmetic(list: { Reward }): { Reward }
+	local made = cosmeticLists[list]
+	if made then
+		return made
+	end
+	local out = table.clone(list)
+	for _, day in CosmeticCrateRules.CHECKIN_DAYS do
+		local copy = table.clone(out[day])
+		copy.cosmetic = 1
+		if copy.doesShort then
+			copy.doesShort = string.gsub(copy.doesShort, " inside$", "") .. LOOK_LINE -- "3 pets + 1 look"
+		end
+		out[day] = table.freeze(copy) :: Reward
+	end
+	cosmeticLists[list] = table.freeze(out) :: { Reward }
+	return cosmeticLists[list]
+end
+
 -- When the day after day number `today` (SaveSchema.day) begins, for a save in time zone `tz` (hours; UTC when nil).
 function CheckinRules.nextAt(today: number, tz: number?): number
 	return (today + 1) * 86400 - (tz or 0) * 3600
@@ -239,6 +264,34 @@ function CheckinRules.textFor(
 	return CheckinRules.nameOf(reward, isOn)
 end
 
+-- Everything `reward` gives, for the notice after the claim: textFor and the Cosmetic Crate that comes on top of it.
+function CheckinRules.claimedText(
+	reward: Reward,
+	times: number,
+	isOn: ((flag: string) -> boolean)?
+): string
+	local text = CheckinRules.textFor(reward, times, isOn)
+	if reward.cosmetic and not CheckinRules.onlyCosmetic(reward) then
+		return `{text} + {CosmeticCrateRules.NAME}`
+	end
+	return text
+end
+
+-- Whether Cosmetic Crates are all that `reward` gives (the play gift).
+function CheckinRules.onlyCosmetic(reward: Reward): boolean
+	return reward.cosmetic ~= nil
+		and not (
+			reward.coins
+			or reward.crate
+			or reward.pet
+			or reward.bow
+			or reward.nextBow
+			or reward.lucky
+			or reward.supplies
+			or reward.credit
+		)
+end
+
 -- Whether the checkinBest list gives no saved Finish now: checkinNoSkip, or noSkipRewards for every reward (issue 4736).
 function CheckinRules.noSkip(isOn: (flag: string) -> boolean): boolean
 	return isOn(CheckinRules.NO_SKIP_FLAG) or isOn(CheckinRules.NO_SKIPS_FLAG)
@@ -247,13 +300,19 @@ end
 -- The reward list in play: the newest one with checkinBest on (`best`), Design's second with checkinPlus on (`plus`),
 -- else the first one. With checkinNoSkip (or noSkipRewards) on as well as checkinBest (`noSkip`; read from the switches when nil, so the
 -- server and every card that draws the list agree), the list with no saved Finish now. With dailyRich on as well as
--- checkinBest (`rich`; read from the switch when nil), the richest list, whatever checkinNoSkip says.
+-- checkinBest (`rich`; read from the switch when nil), the richest list, whatever checkinNoSkip says. With
+-- cosmeticCrates on (`cosmetic`; read from the switch when nil) days 6 and 7 of any of them give a Cosmetic Crate too.
 function CheckinRules.rewards(
 	plus: boolean,
 	best: boolean?,
 	noSkip: boolean?,
-	rich: boolean?
+	rich: boolean?,
+	cosmetic: boolean?
 ): { Reward }
+	local looks = if cosmetic == nil then CosmeticCrateRules.on() else cosmetic
+	if looks then
+		return withCosmetic(CheckinRules.rewards(plus, best, noSkip, rich, false))
+	end
 	if best then
 		local richest = if rich == nil then LiveFlags.isOn(CheckinRules.RICH_FLAG) else rich
 		if richest then

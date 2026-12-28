@@ -741,7 +741,7 @@ local function drawCards(
 		`{Kit.drawnSize(c.name)} {Kit.floorSize()} {LiveFlags.isOn(OddsBadge.SOFT_FLAG)}`,
 	}
 	for _, tile in tiles do
-		table.insert(from, `{tile.full} {tile.doesShort} {tile.icon} {tile.coinsToo}`)
+		table.insert(from, `{tile.full} {tile.doesShort} {tile.icon} {tile.coinsToo} {tile.cosmeticToo}`)
 	end
 	local now = table.concat(from, "|")
 	if drawn == now then
@@ -996,6 +996,7 @@ function CheckinCard.build(root: Instance): Frame
 			CheckinRules.NO_SKIP_FLAG,
 			CheckinRules.NO_SKIPS_FLAG,
 			CheckinRules.RICH_FLAG,
+			"cosmeticCrates", -- (issue 4743) days 6 and 7 give a Cosmetic Crate too
 			CheckinViewRules.CARDS_FLAG,
 		}
 	do
