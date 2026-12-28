@@ -353,8 +353,14 @@ function QuestFinale.play(): boolean
 		end
 	end
 	local restore = BuildScene.grabCamera(camera)
-	local front, room =
-		QuestFinale.shots(restore.from, camera.ViewportSize, camera.FieldOfView, skip)
+	-- an error in finding the shots must not stop the scene or its caller: the words then come over the player's own view
+	local front: Swing?, room: Swing? = nil, nil
+	local found, err = pcall(function()
+		front, room = QuestFinale.shots(restore.from, camera.ViewportSize, camera.FieldOfView, skip)
+	end)
+	if not found then
+		warn(`[QuestFinale] {err}`)
+	end
 	local swings: { [string]: Swing } = {}
 	if front or room then
 		swings.front = (front or room) :: Swing -- with only one of them clear, that one plays the whole scene
