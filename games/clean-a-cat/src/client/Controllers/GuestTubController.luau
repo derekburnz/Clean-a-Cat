@@ -69,14 +69,13 @@ local function build(slot: number, asset: string, spot: CFrame): boolean
 		end
 	end
 	model:PivotTo(spot) -- the pivot is the base centre on the floor
-	local home = folder
-	if home == nil then
-		home = Instance.new("Folder")
+	if folder == nil then
+		local home = Instance.new("Folder")
 		home.Name = GuestTubRules.FOLDER
 		home.Parent = Workspace
 		folder = home
 	end
-	model.Parent = home
+	model.Parent = folder
 	stands[slot] = { model = model, asset = asset, spot = spot }
 	return true
 end

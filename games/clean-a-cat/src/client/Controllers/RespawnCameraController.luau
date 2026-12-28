@@ -115,6 +115,7 @@ local function watch(character: Model, flag: string, to: CFrame?)
 	local pause = 0
 	-- after the camera module's own step, so the placed camera is what this frame shows
 	RunService:BindToRenderStep(BIND_NAME, Enum.RenderPriority.Camera.Value + 1, function()
+		local sure = if to then asks == 0 else false -- a player just put out is turned once, whatever they do
 		if placed then
 			-- the module has seen Scriptable and dropped its last transform: hand the camera back where it was put
 			release()
@@ -123,7 +124,7 @@ local function watch(character: Model, flag: string, to: CFrame?)
 		end
 		if
 			os.clock() - started > WINDOW_SECONDS
-			or (playerTurned and (to == nil or asks > 0))
+			or (playerTurned and not sure)
 			or asks >= MAX_ASKS
 			or player.Character ~= character
 		then
@@ -143,12 +144,14 @@ local function watch(character: Model, flag: string, to: CFrame?)
 			or root == nil
 			or not character:IsDescendantOf(Workspace)
 			or not following(camera, character)
-			or (humanoid.MoveDirection.Magnitude > STILL and (to == nil or asks > 0))
-			or (to ~= nil and (root.Position - to.Position).Magnitude > ARRIVED)
+			or (humanoid.MoveDirection.Magnitude > STILL and not sure)
 		then
 			return
 		end
-		local facing = flat((to or root.CFrame).LookVector)
+		if to and (root.Position - to.Position).Magnitude > ARRIVED then
+			return
+		end
+		local facing = flat(if to then to.LookVector else root.CFrame.LookVector)
 		local looking = flat(camera.CFrame.LookVector)
 		if facing == nil or looking == nil then
 			return
