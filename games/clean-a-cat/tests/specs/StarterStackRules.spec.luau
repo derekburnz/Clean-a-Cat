@@ -1,4 +1,8 @@
 --!strict
+local function noPrice(_key: string): unknown
+	return nil
+end
+
 return function()
 	local Shared = (game:GetService("ReplicatedStorage") :: any).Shared
 	local CoinBoostViewRules = require(Shared.CoinBoostViewRules)
@@ -45,11 +49,7 @@ return function()
 					count += 1
 				end
 				local want = if isOn("starterPet") then 1 else 0
-				for _, item in
-					StarterViewRules.items(function()
-						return nil
-					end, isOn)
-				do
+				for _, item in StarterViewRules.items(noPrice, isOn) do
 					expect(seen[item.icon]).to.equal(true)
 					want += 1
 				end
