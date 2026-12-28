@@ -190,6 +190,9 @@ Remotes.ClientToServer = {
 	-- Decor Crates (DecorCrateService, behind decorCrates, issue 3582).
 	"OpenDecorCrate", -- ()  1 a second (burst 2); switch on, save loaded, one held: a decor piece the player has not
 	-- built is picked (each the same chance) and built at once, or DecorCrateRules.REFUND coins when all are built
+	-- Cosmetic Crates (CosmeticCrateService, behind cosmeticCrates, issue 4743).
+	"OpenCosmeticCrate", -- ()  1 a second (burst 2); switch on, save loaded, one held: one prize from the chance list
+	-- the card shows, a look not owned (into the save, wearable at once) or a finished rarity's coins
 	"OpenAllCrates", -- ()  1 every 2 seconds; switch crateOpenAll on, save loaded: every crate held is opened, up to
 	-- OpenAllRules.MAX, each as its own open does (OpenAllService, issue 4589)
 	-- Winter Bells (BellService, behind christmasEvent and inside its dates, issue 2051).
@@ -348,6 +351,8 @@ Remotes.ServerToClient = {
 	-- adds why: one of CodeRules.WHY); nil with the used list alone when the save loads. To that player only (codes)
 	"DecorCrateOpened", -- (piece: a DecorCrateRules piece id or "coins", pool: string)  the Decor Crate the player opened,
 	-- already paid, and the pieces it could give, ids joined by ",", for the roll (decorRoll, issue 4508)
+	"CosmeticCrateOpened", -- (prize: a CosmeticCrateRules look id or "CoinsRare", owned: string)  what the Cosmetic Crate
+	-- the player opened gave, already in the save, and the looks owned before it, ids joined by ",", for the roll
 	"AllCratesOpened", -- (haul: OpenAllRules.Haul)  Open all's summary: the pets, decor and coins that came out, already
 	-- in the save (crateOpenAll, issue 4589)
 	"PetFused", -- (pet: { id, kind, star })  three pets fused into this one, a star higher (switch pets)
