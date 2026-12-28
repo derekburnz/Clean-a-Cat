@@ -31,6 +31,7 @@ local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local TextInkViewRules = require(Shared:WaitForChild("TextInkViewRules"))
 
 local Comfort = require(script.Parent:WaitForChild("Comfort"))
+local LookTurns = require(script.Parent:WaitForChild("LookTurns"))
 local TextInkPlugs = require(script.Parent:WaitForChild("TextInkPlugs"))
 
 local TextInk = {}
@@ -373,6 +374,9 @@ local hiddenLine: Line = { from = 1, list = {} }
 local turnSet = false
 
 local function onScreen(piece: Instance): boolean
+	if LookTurns.on() then
+		return LookTurns.coverOf(piece) == nil -- one answer for a box, not a walk up for every outline in it
+	end
 	local at = piece.Parent
 	while at and at:IsA("GuiObject") do
 		if not (at :: GuiObject).Visible then
@@ -467,9 +471,11 @@ local function start(root: Instance)
 		end
 	end
 	root.DescendantAdded:Connect(function(piece: Instance)
-		if piece:IsA("UIStroke") then
+		if looked[piece] then
+			return
+		elseif piece:IsA("UIStroke") then
 			follow(piece :: UIStroke)
-		elseif piece:IsA("GuiBase2d") and not looked[piece] and #piece:GetChildren() > 0 then
+		elseif piece:IsA("GuiBase2d") and #piece:GetChildren() > 0 then
 			-- a window built whole and then parented: Roblox names each piece in it, but look inside once as well, so
 			-- no outline is missed wherever the signal stops (the cloud UI gate names only the top piece). Each piece
 			-- looked through is marked, so the signals for the pieces inside it do not look again.
@@ -590,15 +596,27 @@ local function convert(words: Instance)
 	label.TextStrokeTransparency = 1
 	stroke.Parent = label
 end
-local function seeOld(words: Instance)
-	if oldWords[words] or not (words:IsA("TextLabel") or words:IsA("TextButton")) then
+local function seeNow(words: Instance)
+	if oldWords[words] then
 		return
 	end
 	oldWords[words] = true
-	words:GetPropertyChangedSignal("TextStrokeTransparency"):Connect(function()
+	(words :: TextLabel):GetPropertyChangedSignal("TextStrokeTransparency"):Connect(function()
 		convert(words)
 	end)
 	convert(words)
+end
+-- (lookSpread, issue 4685) hidden words that arrive when the frame is full are looked at in a later frame or when they
+-- are shown
+local turns = LookTurns.new(seeNow)
+local function seeOld(words: Instance)
+	if oldWords[words] or not (words:IsA("TextLabel") or words:IsA("TextButton")) then
+		return
+	elseif LookTurns.on() then
+		turns.add(words)
+	else
+		seeNow(words)
+	end
 end
 
 local worldWatched = false
