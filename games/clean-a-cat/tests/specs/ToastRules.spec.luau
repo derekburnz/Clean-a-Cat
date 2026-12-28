@@ -15,6 +15,11 @@ return function()
 	local ReturnGiftRules = require(
 		game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("ReturnGiftRules")
 	)
+	local CosmeticCrateRules = require(
+		game:GetService("ReplicatedStorage")
+			:WaitForChild("Shared")
+			:WaitForChild("CosmeticCrateRules")
+	)
 	local QuestRules = require(
 		game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("QuestRules")
 	)
@@ -224,16 +229,52 @@ return function()
 			expect(pic("The Silk bow is yours")).to.equal("icon:Bow")
 		end)
 
-		it("shows the 2x coins picture the server names for claimed 2x time (issue 4931)", function()
-			local function none(): boolean
-				return false
+		it(
+			"shows the 2x coins picture the server names for claimed 2x time (issue 4931)",
+			function()
+				local function none(): boolean
+					return false
+				end
+				local boost = "30 min of 2x coins!"
+				local named = ToastRules.pictureOf(boost, "ShopCoins2x", none)
+				expect(named and named.name).to.equal("ShopCoins2x")
+				local plain = ToastRules.pictureOf("+500 coins!", "Coins", none)
+				expect(plain and plain.name).to.equal("Coins")
 			end
-			local boost = "30 min of 2x coins!"
-			local named = ToastRules.pictureOf(boost, "ShopCoins2x", none)
-			expect(named and named.name).to.equal("ShopCoins2x")
-			local plain = ToastRules.pictureOf("+500 coins!", "Coins", none)
-			expect(plain and plain.name).to.equal("Coins")
-		end)
+		)
+
+		it(
+			"shows each look a Cosmetic Crate gives as itself, not as a gift (issue 4743)",
+			function()
+				local function none(): boolean
+					return false
+				end
+				local function pic(text: string, icon: string?): string
+					local p = ToastRules.pictureOf(text, icon, none)
+					return if p then `{p.kind}:{p.name}` else "none"
+				end
+				local seen: { [string]: boolean } = {}
+				local looks = 0
+				for _, look in CosmeticCrateRules.LOOKS do
+					local icon = CosmeticCrateRules.face(look.id).icon
+					expect(pic(CosmeticCrateRules.prizeText(look.id), icon)).to.equal(`icon:{icon}`)
+					expect(seen[icon]).to.equal(nil)
+					seen[icon] = true
+					looks += 1
+				end
+				expect(looks).to.equal(13)
+				-- coins, and what is no look, as before
+				for _, rarity in CosmeticCrateRules.RARITIES do
+					local paid = CosmeticCrateRules.prizeText(CosmeticCrateRules.coinPrize(rarity))
+					expect(pic(paid, "Coins")).to.equal("icon:Coins")
+				end
+				expect(pic("Fish Rug is yours!", "ShopBuildFishRug")).to.equal(
+					"icon:ShopBuildFishRug"
+				)
+				expect(pic("The Sponge is yours!", "Coins")).to.equal("icon:Gift")
+				expect(pic("The Sponge is yours!", nil)).to.equal("icon:Gift")
+			end
+		)
 
 		it("makes the big popup only for rewards worth stopping for", function()
 			local pet = ToastRules.popOf("You got Clover! Common, +5% on your tips", nil)
