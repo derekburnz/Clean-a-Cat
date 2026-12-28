@@ -797,7 +797,7 @@ local function tick()
 	end
 	ticking = true
 	task.spawn(function()
-		while next(builds) ~= nil and isOn() do
+		while next(builds) ~= nil and isOn() and not BuildRules.allNow(LiveFlags.isOn) do
 			redraw()
 			task.wait(1)
 		end
@@ -909,6 +909,7 @@ function BuildTracker.build(root: GuiObject, tapped: (key: string, ready: boolea
 			BellPillRules.FLAG,
 			BellPillRules.OFFER_FLAG,
 			BuildNowRules.FLAG,
+			BuildRules.ALL_NOW_FLAG, -- (buildInstant, issue 4734) every pill, bar and badge goes or comes back
 		}
 	do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)

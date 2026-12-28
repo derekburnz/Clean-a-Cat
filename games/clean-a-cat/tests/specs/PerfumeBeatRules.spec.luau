@@ -64,19 +64,19 @@ return function()
 		it("gives a controller the circle whose moment is next", function()
 			local playing = Rules.newRun(false)
 			expect(Rules.next(playing, 0)).to.equal(nil)
-			expect(Rules.next(playing, 1.25)).to.equal(1) -- the second is up too
-			expect(Rules.open(playing, 2, 1.25)).to.equal(true)
-			Rules.press(playing, 1, 1.3)
-			expect(Rules.next(playing, 1.35)).to.equal(2)
+			expect(Rules.next(playing, Rules.LEAD - 0.05)).to.equal(1) -- the second is up too
+			expect(Rules.open(playing, 2, Rules.LEAD - 0.05)).to.equal(true)
+			Rules.press(playing, 1, Rules.LEAD)
+			expect(Rules.next(playing, Rules.LEAD + 0.05)).to.equal(2)
 		end)
 
 		it("takes a press on or just beside a circle, never one far off", function()
 			local playing = Rules.newRun(false)
 			local spots = { Vector2.new(100, 100), Vector2.new(300, 100) }
-			expect(Rules.under(playing, 1.3, Vector2.new(120, 110), spots, 60)).to.equal(1)
-			expect(Rules.under(playing, 1.3, Vector2.new(138, 100), spots, 60)).to.equal(1)
-			expect(Rules.under(playing, 1.3, Vector2.new(200, 100), spots, 60)).to.equal(nil)
-			expect(Rules.under(playing, 1.3, Vector2.new(300, 100), spots, 60)).to.equal(2)
+			expect(Rules.under(playing, Rules.LEAD, Vector2.new(120, 110), spots, 60)).to.equal(1)
+			expect(Rules.under(playing, Rules.LEAD, Vector2.new(138, 100), spots, 60)).to.equal(1)
+			expect(Rules.under(playing, Rules.LEAD, Vector2.new(200, 100), spots, 60)).to.equal(nil)
+			expect(Rules.under(playing, Rules.LEAD, Vector2.new(300, 100), spots, 60)).to.equal(2)
 			expect(Rules.under(playing, 0, Vector2.new(100, 100), spots, 60)).to.equal(nil)
 		end)
 
@@ -108,8 +108,8 @@ return function()
 			expect(allowed(5, 5, late)).to.equal("nil nil")
 			-- sent sooner than the circles can have passed
 			expect(allowed(5, 0, 0)).to.equal("0 0")
-			expect(allowed(5, 0, 1.5)).to.equal("2 0")
-			expect(allowed(1, 4, 1.5)).to.equal("1 1")
+			expect(allowed(5, 0, Rules.LEAD + 0.2)).to.equal("2 0")
+			expect(allowed(1, 4, Rules.LEAD + 0.2)).to.equal("1 1")
 			-- an honest perfect run always counts in full
 			expect(allowed(5, 0, Rules.moment(5, Rules.LEAD))).to.equal("5 0")
 		end)
@@ -166,7 +166,7 @@ return function()
 			expect(side >= 44).to.equal(true)
 			for _, onCat in { none, any } do
 				for set = 1, 6 do
-					local before: Vector2? = nil
+					local before: { Vector2 } = {}
 					for index = 1, Rules.COUNT do
 						local at = Rules.place(
 							index,
@@ -181,12 +181,47 @@ return function()
 							onCat
 						)
 						expect(Rules.clear(at, side, min, max, zones)).to.equal(true)
-						if before then
-							expect((at - before).Magnitude >= side).to.equal(true)
+						local last = before[#before]
+						if last then
+							expect((at - last).Magnitude >= side).to.equal(true)
 						end
-						before = at
+						table.insert(before, at)
 					end
 				end
+			end
+		end)
+
+		it("uses at least four places on a small cat on a phone", function()
+			-- the iPhone 13 of the Studio look: he is about two circles wide and two and a half high
+			local low, high = Vector2.new(330, 120), Vector2.new(440, 262)
+			local function onCat(at: Vector2): boolean
+				return at.X >= low.X and at.X <= high.X and at.Y >= low.Y and at.Y <= high.Y
+			end
+			for set = 1, 6 do
+				local places: { Vector2 } = {}
+				local different = 0
+				for index = 1, Rules.COUNT do
+					local at = Rules.place(
+						index,
+						set,
+						low,
+						high,
+						56,
+						Vector2.new(50, 60),
+						Vector2.new(800, 380),
+						{},
+						places,
+						onCat
+					)
+					expect(onCat(at)).to.equal(true)
+					local new = true
+					for _, used in places do
+						new = new and (at - used).Magnitude >= 19
+					end
+					different += if new then 1 else 0
+					table.insert(places, at)
+				end
+				expect(different >= 4).to.equal(true)
 			end
 		end)
 
