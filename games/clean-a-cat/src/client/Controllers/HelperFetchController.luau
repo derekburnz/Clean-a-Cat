@@ -327,7 +327,7 @@ local function advance(dt: number)
 					and StaffCarry.place(staff, held, CarryRules.isLoaf(carried))
 				)
 			then
-				StaffCarry.release(held) -- shown again if place hid it on a pick-up frame (staffClear)
+				StaffCarry.release(held) -- shown again if place hid it on a pick-up frame
 				held:PivotTo(
 					frame
 						* CFrame.new(
