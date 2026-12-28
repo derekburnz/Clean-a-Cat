@@ -31,8 +31,13 @@ ArrowRoom.EVERY = 0.5 -- seconds a caller keeps the zones it read
 
 local HUD_LAYERS = { "HUD", "TopPills", "TakeBar" } -- the ScreenGuis that make up the HUD
 -- the HUD's paid offers, whose words may be only a name ("Starter"): everything in one is one paid zone
-local PAID =
-	{ StarterAd = true, Offers = true, Starter = true, CoinBoost = true } :: { [string]: boolean }
+local PAID = {
+	StarterAd = true,
+	StarterStack = true,
+	Offers = true,
+	Starter = true,
+	CoinBoost = true,
+} :: { [string]: boolean }
 local BIG = 0.4 -- of the screen both ways: a button this big is a cover that catches taps, not a thing to keep off
 
 type Zone = ArrowClearRules.Zone

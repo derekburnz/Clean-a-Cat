@@ -210,6 +210,16 @@ function StarterViewRules.left(endsAt: unknown, now: number): number
 	return math.max(0, math.floor(endsAt - now))
 end
 
+-- Seconds to wait until `left` is the next whole second: a plain one second wait drifts a little later each time, so
+-- the clock went from 1:15 to 1:13 now and then (issue 4747). One second with no end to count to.
+local JUST_PAST = 0.02
+function StarterViewRules.untilNext(endsAt: unknown, now: number): number
+	if type(endsAt) ~= "number" or endsAt ~= endsAt or endsAt <= now then
+		return 1
+	end
+	return (endsAt - now) % 1 + JUST_PAST
+end
+
 -- The HUD chip: "1d 20h", "5h 12m", "12m"; never seconds (no ticking on the HUD). "1m" in the last minute.
 function StarterViewRules.hudText(seconds: number): string
 	local days = seconds // 86400
