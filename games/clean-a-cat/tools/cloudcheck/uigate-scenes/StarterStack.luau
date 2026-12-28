@@ -9,6 +9,7 @@
 --   StarterStackStill    the same with Reduced Motion: the rainbow stands still
 --   StarterStackHidden   in a wash nothing of it shows and no colour is written
 --   StarterStackAlone    with every coin pass bought: it stands beside the coins
+--   StarterStackTv       on a TV with a touch screen: just left of the 2x money, not over it (its edges are kept clear)
 local h = ...
 
 local HUD = "StarterPlayer.StarterPlayerScripts.Client.UI.HUD."
@@ -227,6 +228,14 @@ local function moved(list)
 	return count
 end
 
+-- A TV that says it has a touch screen (Studio's Android TV does): the offers stand beside the 2x money there too.
+local function touch(on)
+	game:GetService("UserInputService").TouchEnabled = on
+	h.flag("offerBeside", false) -- a flip places everything again
+	h.flag("offerBeside", true)
+	h.UIShim.advance(2)
+end
+
 local bought = 0
 local heard = false
 local function reduced(on)
@@ -313,8 +322,35 @@ return {
 				check(false)
 			end,
 		},
+		{
+			"StarterStackTv",
+			function()
+				setUp(true)
+				local tv = game:GetService("GuiService").ViewportDisplaySize == Enum.DisplaySize.Large
+				if not tv or game:GetService("UserInputService").TouchEnabled then
+					return -- the other sizes' own scenes cover them
+				end
+				h.flag("comfortSettings", true) -- the TV's margins
+				touch(true)
+				local ok, why = pcall(function()
+					local mine = check(true)
+					local at, spot = box(mine), box(hud("SideButtons").find("CoinBoost"))
+					if mine.Parent.Name ~= "Offers" or spot[1] - at[3] > 40 then
+						error(`starterStack: on a TV the pile ends at {at[3]}, the 2x money starts at {spot[1]}`)
+					end
+				end)
+				if not ok then
+					touch(false)
+					error(why, 0)
+				end
+			end,
+		},
 	},
 	close = function()
+		if game:GetService("GuiService").ViewportDisplaySize == Enum.DisplaySize.Large then
+			game:GetService("UserInputService").TouchEnabled = false
+			h.flag("comfortSettings", false)
+		end
 		h.UI.setSideNote("Starter", nil)
 		h.UI.setCoinBoost(nil)
 		h.flag("starterStack", false)
