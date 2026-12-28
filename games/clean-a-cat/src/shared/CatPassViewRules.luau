@@ -67,7 +67,7 @@ end
 -- (switch passShortWords, issue 3004) a few Finish credits say "2x 1 h": the picture says Finish
 CatPassViewRules.SHORT_WORDS_FLAG = "passShortWords"
 
--- A few words for a tile: "200", "5 Shampoo", "Crate", "Finish 1 h", "Bow tie".
+-- A few words for a tile: "200", "5 Shampoo", "Crate", "Finish 1 h", "15 min", "Bow tie".
 function CatPassViewRules.words(reward: CatPassRules.Reward, isOn: IsOn?): string
 	local kind = reward.kind
 	local count = reward.count or 1
@@ -91,6 +91,9 @@ function CatPassViewRules.words(reward: CatPassRules.Reward, isOn: IsOn?): strin
 			return `{count}x {time}`
 		end
 		return if count > 1 then `{count}x Finish {time}` else `Finish {time}`
+	elseif kind == "boost" then
+		-- (noSkipRewards, issue 4736) "15 min" under the coin with the big x2
+		return `{(reward.seconds or 0) // 60} min`
 	elseif kind == "pet" then
 		return if (reward.star or 1) > 1
 			then `{reward.item} {reward.star} stars`
