@@ -194,6 +194,16 @@ local function wantTight(where, count, fromTop)
 	end
 end
 
+-- The old quest rows and tabs these scenes check show only with questCards off (issue 4750; the new window's own scenes:
+-- QuestCards.luau). Dev has the switch on, so it is held off here and put back.
+local function oldRows(hold)
+	local storage = game:GetService("ReplicatedStorage")
+	storage:SetAttribute(
+		"LiveFlag_questCards",
+		not hold and storage:GetAttribute("UIGatePin_questCards") == true
+	)
+end
+
 return {
 	scenes = {
 		{
@@ -207,6 +217,7 @@ return {
 		{
 			"QuestClaimRowWeek",
 			function()
+				oldRows(true)
 				open("week")
 				wantRow("QuestClaimRowWeek", false)
 				wantTight("QuestClaimRowWeek", 3, false)
@@ -215,12 +226,14 @@ return {
 		{
 			"QuestClaimRowAwards",
 			function()
+				oldRows(false)
 				open("awards")
 				wantRow("QuestClaimRowAwards", true)
 			end,
 		},
 	},
 	close = function()
+		oldRows(false)
 		-- this file's own new switches off again, so no later scene draws the Quests window with them
 		h.flag("questClaimRow", false)
 		h.flag("questTight", false)

@@ -3,14 +3,19 @@
 -- default, the same switch as QuestService on the server.
 --
 --   QuestBook.build(root)                        makes the window once and returns its layer (UI registers "Quests")
---   QuestBook.set(entries, crateTaken, chances)  draws the quests (QuestViewRules.clean), the weekly crate taken or
---                                                not, and `chances` true when the crate window can show its list
+--   QuestBook.set(entries, crateTaken, chances, dayEnds)  draws the quests (QuestViewRules.clean), the weekly crate
+--                                                taken or not, `chances` true when the crate window can show its
+--                                                list, and `dayEnds` (os.time()) when the daily quests reset
 --   QuestBook.onChances(fn)                      fn(kind) when the weekly crate's chance button is pressed
 --
 -- Two columns: Today (the daily quests, and the weekly crate under them, where there is room) and This week (the
 -- weekly quests). Each quest: what to do in plain words, a bar with the count, and the coins it pays, or a tick once
 -- paid. A quest pays itself the moment it is done (the server's notice says so), so there is no Claim button. The
 -- resets are said in plain words, never a clock. Only the X closes it.
+--
+-- (questCards, issue 4750; Derek 2026-12-27: "make our quest system format like this", with a picture) Daily and Weekly
+-- side by side again, each with the time to its reset, and every quest one coloured card (redrawCards; the pieces are
+-- UI/QuestCards). It replaces what is said above, and the tabs of questTabs where two columns fit.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
@@ -18,15 +23,18 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CrateRules = require(Shared:WaitForChild("CrateRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local PawLess = require(Shared:WaitForChild("PawLess"))
+local QuestCardViewRules = require(Shared:WaitForChild("QuestCardViewRules"))
 local QuestRules = require(Shared:WaitForChild("QuestRules"))
 local QuestTabsViewRules = require(Shared:WaitForChild("QuestTabsViewRules"))
 local QuestViewRules = require(Shared:WaitForChild("QuestViewRules"))
 local RoundFill = require(script.Parent:WaitForChild("RoundFill"))
 
 local ClaimAllButton = require(script.Parent:WaitForChild("ClaimAllButton"))
+local Comfort = require(script.Parent:WaitForChild("Comfort"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
 local OddsBadge = require(script.Parent:WaitForChild("OddsBadge"))
+local QuestCards = require(script.Parent:WaitForChild("QuestCards"))
 local QuestTabs = require(script.Parent:WaitForChild("QuestTabs"))
 local RoomFill = require(script.Parent:WaitForChild("RoomFill"))
 local SmallFit = require(script.Parent:WaitForChild("SmallFit"))
@@ -39,6 +47,7 @@ local DONE_FILL, DONE_EDGE = Color3.fromHex("F1FBF4"), Color3.fromHex("9ED9B2")
 -- (questTabs, issue 1519) each tab's accent: Today sky blue, This week lilac; a soft tint of it behind each picture
 local TODAY_ACCENT, WEEK_ACCENT = Color3.fromHex("3E9BE0"), Color3.fromHex("8E63C9")
 local TABS_WIDTH = { full = 680, short = 580 } -- design px: one column, so the window is narrower
+local CARDS_WIDTH = { full = 900, short = 880 } -- (questCards) design px: two columns
 local TAB_H = 44 -- design px; a tab is at least MIN_TAP real px
 local TOPBAR = 58 -- real px of Roblox's top bar
 local ROOM = 40 -- design px kept clear above and below the window
@@ -115,6 +124,8 @@ local parts: Parts? = nil
 local entries: { QuestViewRules.Entry } = {}
 local crateTaken = false
 local canSeeChances = false
+local justOpened = false -- (questCards) the next drawing is an opening: its lists start at the top
+local dayEnds: number? = nil -- (questCards) when the daily quests reset, from the server
 local chanceListeners: { (kind: string) -> () } = {}
 type Tab = QuestTabsViewRules.Tab
 local tab: Tab = "today" -- (questTabs) the tab shown; (questPassAwards, issue 2215) also "awards" and "pass"
@@ -191,6 +202,12 @@ local function screenWidth(scale: number): number
 	local camera = Workspace.CurrentCamera
 	local width = if camera then camera.ViewportSize.X else 1280
 	return width / scale
+end
+
+local function screenHeight(scale: number): number
+	local camera = Workspace.CurrentCamera
+	local height = if camera then camera.ViewportSize.Y else 720
+	return height / scale
 end
 
 local function tapSize(size: number): number
@@ -762,61 +779,21 @@ local function extraPill(parent: Frame, key: Tab, order: number, scale: number)
 	end
 end
 
--- (questTabs) The window as two tabs in one column: the tab row, the tab's reset line, then its cards.
-local function redrawTabs(p: Parts, s: Sizes, scale: number, short: boolean)
-	local width = math.min(
-		Window.wide(if short then TABS_WIDTH.short else TABS_WIDTH.full, p.window),
-		screenWidth(scale) - SCREEN_MARGIN
-	)
-	-- (roomFill) what the card holds is taken away to be drawn again: its room is not read until Window.filled
-	Window.fillPause(p.window)
-	Window.fit(p.window, width, s.band, s.title, s.badge, if short then SHORT_SHIFT else nil)
-	local pad = UDim.new(0, s.pad)
-	p.pad.PaddingLeft, p.pad.PaddingRight, p.pad.PaddingTop, p.pad.PaddingBottom =
-		pad, pad, UDim.new(0, s.pad - 4), pad
-	local colW = width - 2 * s.pad
-	local daily, weekly = QuestViewRules.split(entries)
-	-- (questPassAwards) Awards while the server sent tracks, Pass while a season runs
-	local extra = LiveFlags.isOn(QuestTabsViewRules.FLAG)
-	local shownTabs = QuestTabsViewRules.tabs(
-		extra,
-		#weekly > 0,
-		QuestTabs.hasAwards(),
-		QuestTabs.hasPass(),
-		LiveFlags.isOn(QuestTabsViewRules.PASS_BUTTON) -- (passButton) the pass has its own button instead
-	)
-	tab = QuestTabsViewRules.pick(shownTabs, tab)
-	local other = tab == "awards" or tab == "pass"
-	clear(p.today)
-	clear(p.week)
-	p.week.Visible = false
-	p.today.Size = UDim2.fromOffset(colW, 0)
-	-- (leakQuests, issue 4031) the same pile-up as in the two column window (issue 3433), which this tabbed one
-	-- replaced before that fix went live: clear leaves the layout, so every redraw added one more to the column
-	local kept = if LiveFlags.isOn("leakQuests") then p.today:FindFirstChild("List") else nil
-	if kept and kept:IsA("UIListLayout") then
-		(kept :: UIListLayout).Padding = UDim.new(0, s.rowGap)
-	else
-		list(p.today, false, s.rowGap).Name = "List"
-	end
-
+-- (questTabs, questCards) The tab row at the top of column `p.today`: the pills `drawPills` puts in it, then Awards and
+-- Pass where `shownTabs` has them, and the Claim all at its right end. Returns the row, the award stars its Claim all
+-- claims (nil without one) and the width it may fill.
+local function tabRow(
+	p: Parts,
+	shownTabs: { Tab },
+	colW: number,
+	scale: number,
+	drawPills: (tabs: Frame) -> ()
+): (Frame, number?, number)
 	local tabs = frame("Tabs", p.today)
 	tabs.LayoutOrder = -2
 	tabs.Size = UDim2.new(1, 0, 0, math.max(TAB_H, math.ceil(MIN_TAP / scale)))
 	list(tabs, true, 10).VerticalAlignment = Enum.VerticalAlignment.Center
-	-- (questTabPics, issue 4268, off by default) a sun on Today and a calendar on This week, as Awards and Pass
-	-- have their pictures: every tab reads from its picture alone
-	local tabPics = LiveFlags.isOn("questTabPics")
-	local todayPill = tabPill(tabs, "today", QuestViewRules.TODAY, TODAY_ACCENT, 1, scale)
-	if tabPics then
-		pillPic(todayPill, "Sun", scale)
-	end
-	if #weekly > 0 then
-		local weekPill = tabPill(tabs, "week", QuestViewRules.WEEK, WEEK_ACCENT, 2, scale)
-		if tabPics then
-			pillPic(weekPill, "Calendar", scale)
-		end
-	end
+	drawPills(tabs)
 	for index, key in shownTabs do
 		if key == "awards" or key == "pass" then
 			extraPill(tabs, key, 2 + index, scale)
@@ -856,6 +833,62 @@ local function redrawTabs(p: Parts, s: Sizes, scale: number, short: boolean)
 	else
 		QuestTabs.setRowFits(true)
 	end
+	return tabs, rowAll, rowW
+end
+
+-- (questTabs) The window as two tabs in one column: the tab row, the tab's reset line, then its cards.
+local function redrawTabs(p: Parts, s: Sizes, scale: number, short: boolean)
+	local width = math.min(
+		Window.wide(if short then TABS_WIDTH.short else TABS_WIDTH.full, p.window),
+		screenWidth(scale) - SCREEN_MARGIN
+	)
+	-- (roomFill) what the card holds is taken away to be drawn again: its room is not read until Window.filled
+	Window.fillPause(p.window)
+	Window.fit(p.window, width, s.band, s.title, s.badge, if short then SHORT_SHIFT else nil)
+	local pad = UDim.new(0, s.pad)
+	p.pad.PaddingLeft, p.pad.PaddingRight, p.pad.PaddingTop, p.pad.PaddingBottom =
+		pad, pad, UDim.new(0, s.pad - 4), pad
+	local colW = width - 2 * s.pad
+	local daily, weekly = QuestViewRules.split(entries)
+	-- (questPassAwards) Awards while the server sent tracks, Pass while a season runs
+	local extra = LiveFlags.isOn(QuestTabsViewRules.FLAG)
+	local shownTabs = QuestTabsViewRules.tabs(
+		extra,
+		#weekly > 0,
+		QuestTabs.hasAwards(),
+		QuestTabs.hasPass(),
+		LiveFlags.isOn(QuestTabsViewRules.PASS_BUTTON) -- (passButton) the pass has its own button instead
+	)
+	tab = QuestTabsViewRules.pick(shownTabs, tab)
+	local other = tab == "awards" or tab == "pass"
+	clear(p.today)
+	clear(p.week)
+	p.week.Visible = false
+	p.today.Size = UDim2.fromOffset(colW, 0)
+	-- (leakQuests, issue 4031) the same pile-up as in the two column window (issue 3433), which this tabbed one
+	-- replaced before that fix went live: clear leaves the layout, so every redraw added one more to the column
+	local kept = if LiveFlags.isOn("leakQuests") then p.today:FindFirstChild("List") else nil
+	if kept and kept:IsA("UIListLayout") then
+		(kept :: UIListLayout).Padding = UDim.new(0, s.rowGap)
+	else
+		list(p.today, false, s.rowGap).Name = "List"
+	end
+
+	local tabs, rowAll, rowW = tabRow(p, shownTabs, colW, scale, function(row)
+		-- (questTabPics, issue 4268, off by default) a sun on Today and a calendar on This week, as Awards and Pass
+		-- have their pictures: every tab reads from its picture alone
+		local tabPics = LiveFlags.isOn("questTabPics")
+		local todayPill = tabPill(row, "today", QuestViewRules.TODAY, TODAY_ACCENT, 1, scale)
+		if tabPics then
+			pillPic(todayPill, "Sun", scale)
+		end
+		if #weekly > 0 then
+			local weekPill = tabPill(row, "week", QuestViewRules.WEEK, WEEK_ACCENT, 2, scale)
+			if tabPics then
+				pillPic(weekPill, "Calendar", scale)
+			end
+		end
+	end)
 	-- (crateBanner) the weekly crate in the tab row's right end; the reset line then has a line of its own.
 	-- (questPassAwards) with four tabs the row has no room for it: the crate is the This week card (crateRow).
 	local crateRow = LiveFlags.isOn(CRATE_ROW_FLAG) or extra
@@ -1054,6 +1087,205 @@ local function redrawTabs(p: Parts, s: Sizes, scale: number, short: boolean)
 	end
 end
 
+-- (questCards) The window like Derek's picture: the tab row, then Daily and Weekly side by side, or with no room for
+-- two columns (a small phone, large text) the one list its Daily or Weekly tab shows. The area under the tab row has one
+-- height on every tab, so the window never changes size.
+local function redrawCards(p: Parts, scale: number, short: boolean)
+	local s: Sizes = if short then SIZES.short else SIZES.full
+	local c = QuestCards.sizes(short)
+	local daily, weekly = QuestViewRules.split(entries)
+	local between = 2 * c.colGap + 4 -- the line between the columns and its gaps
+	local width, room2 = QuestCardViewRules.width(
+		Window.wide(if short then CARDS_WIDTH.short else CARDS_WIDTH.full, p.window),
+		QuestCards.least(c),
+		2 * s.pad + between,
+		screenWidth(scale) - SCREEN_MARGIN
+	)
+	local two = room2 and #weekly > 0
+	Window.fillPause(p.window)
+	Window.fit(p.window, width, s.band, s.title, s.badge, if short then SHORT_SHIFT else nil)
+	local pad = UDim.new(0, s.pad)
+	p.pad.PaddingLeft, p.pad.PaddingRight, p.pad.PaddingTop, p.pad.PaddingBottom =
+		pad, pad, UDim.new(0, s.pad - 4), pad
+	local colW = width - 2 * s.pad
+	local halfW = math.floor((colW - between) / 2)
+	local shownTabs = QuestTabsViewRules.tabs(
+		LiveFlags.isOn(QuestTabsViewRules.FLAG),
+		#weekly > 0 and not two,
+		QuestTabs.hasAwards(),
+		QuestTabs.hasPass(),
+		LiveFlags.isOn(QuestTabsViewRules.PASS_BUTTON)
+	)
+	tab = QuestTabsViewRules.pick(shownTabs, tab)
+	local columns = two and tab == "today"
+	-- the columns stay from one drawing to the next while the window, the screen and the number of quests are the same:
+	-- only the cards that say something new are made again
+	local look =
+		`{colW}|{scale}|{short}|{screenHeight(scale)}|{Comfort.textAdded()}|{#daily}|{#weekly}`
+	local keep = columns and QuestCards.look(p.today) == look
+	QuestCards.fresh(dayEnds, keep)
+	for _, child in p.today:GetChildren() do
+		if child:IsA("GuiObject") and not (keep and child.Name == "Columns") then
+			child:Destroy()
+		end
+	end
+	clear(p.week)
+	p.week.Visible = false
+	p.today.Size = UDim2.fromOffset(colW, 0)
+	local kept = p.today:FindFirstChild("List")
+	if kept and kept:IsA("UIListLayout") then
+		(kept :: UIListLayout).Padding = UDim.new(0, s.rowGap)
+	else
+		list(p.today, false, s.rowGap).Name = "List"
+	end
+
+	local tabs, rowAll, rowW = tabRow(p, shownTabs, colW, scale, function(row)
+		if two then
+			local pill = tabPill(row, "today", QuestCardViewRules.QUESTS, TODAY_ACCENT, 1, scale)
+			pillPic(pill, "Quests", scale)
+			return
+		end
+		pillPic(
+			tabPill(row, "today", QuestCardViewRules.DAILY, TODAY_ACCENT, 1, scale),
+			"Sun",
+			scale
+		)
+		if #weekly > 0 then
+			pillPic(
+				tabPill(row, "week", QuestCardViewRules.WEEKLY, WEEK_ACCENT, 2, scale),
+				"Calendar",
+				scale
+			)
+		end
+	end)
+	local tabsH = tabs.Size.Y.Offset
+
+	-- the line under the tabs: the time to the reset, or what the Awards are. The two columns have the times in their
+	-- heads. On a short screen it sits in the tab row where there is room
+	local pillsW = 0
+	for _, child in tabs:GetChildren() do
+		if child:IsA("TextButton") then
+			pillsW += 10 + child.Size.X.Offset
+		end
+	end
+	local noteInRow = short and rowAll == nil and rowW - pillsW >= NOTE_LEAST
+	local noteH = if noteInRow then 0 else s.count + 6 + s.rowGap
+	if not columns then
+		local note = words("Resets", if noteInRow then tabs else p.today, s.count)
+		note.LayoutOrder = if noteInRow then 80 else -1
+		note.FontFace = Kit.BODY_FACE
+		note.TextXAlignment = if noteInRow
+			then Enum.TextXAlignment.Right
+			else Enum.TextXAlignment.Left
+		note.Size = if noteInRow
+			then UDim2.fromOffset(rowW - pillsW, s.count + 6)
+			else UDim2.new(1, 0, 0, s.count + 6)
+		Kit.shrinkToFit(note, s.count)
+		local accent = if tab == "week"
+			then WEEK_ACCENT
+			elseif tab == "awards" then QuestTabs.AWARDS_ACCENT
+			elseif tab == "pass" then QuestTabs.PASS_ACCENT
+			else TODAY_ACCENT
+		note.TextColor3 = accent:Lerp(Kit.INK, 0.5)
+		if tab == "today" then
+			QuestCards.time(note, "day", QuestCardViewRules.DAILY_NEXT)
+		elseif tab == "week" then
+			QuestCards.time(note, "week", QuestCardViewRules.WEEKLY_NEXT)
+		else
+			note.Text = if tab == "awards" then QuestTabsViewRules.AWARDS_NOTE else ""
+		end
+	end
+
+	-- the area under the tab row: as tall as the longer quest list, up to the room of the screen
+	local room = screenHeight(scale)
+		- TOPBAR / scale
+		- ROOM * 2
+		- s.band
+		- s.pad * 2
+		- tabsH
+		- s.rowGap
+	local cardRoom = SmallFit.cardRoom()
+	if cardRoom then
+		room = math.max(
+			room,
+			cardRoom - p.window.band.Size.Y.Offset - (s.pad * 2 - 4) - tabsH - s.rowGap
+		)
+	end
+	local longest = math.max(
+		QuestCards.height(#daily, c),
+		if #weekly > 0 then QuestCards.height(#weekly + 1, c) else 0
+	)
+	local most = longest + (if two then QuestCards.headHeight(c) else noteH)
+	local over = if columns then QuestCards.headHeight(c) else noteH
+	local high = math.max(c.card + 6, math.floor(math.min(most, room)) - over)
+	local weekList: ScrollingFrame? = nil
+	local scroll: ScrollingFrame
+	if columns then
+		local left: ScrollingFrame, right: ScrollingFrame
+		if keep then
+			left, right = QuestCards.kept(p.today, high)
+		else
+			left, right = QuestCards.columns(p.today, look, halfW, high, c)
+			right:SetAttribute(Window.FOLLOWS_ATTR, true) -- it takes the Daily list's height by itself
+		end
+		if justOpened then
+			left.CanvasPosition, right.CanvasPosition = Vector2.zero, Vector2.zero
+		end
+		scroll, weekList = left, right
+	else
+		scroll = QuestCards.list("Cards", p.today, high, c)
+		if tab == "week" then
+			weekList = scroll
+		end
+	end
+	scroll:SetAttribute(Window.TALLEST_ATTR, most - over)
+	Window.filled(p.window, 0)
+
+	if tab == "today" then
+		local cards = {}
+		for index, entry in daily do
+			table.insert(cards, QuestCards.quest(index, entry, c))
+		end
+		QuestCards.fill(scroll, cards)
+		if #daily == 0 then
+			-- no quests yet (they come with the next day): a picture and its words, not a blank list
+			RoomFill.note(
+				scroll,
+				"Quests",
+				"No quests right now",
+				(if columns then halfW else colW) - 15,
+				high - 6,
+				s.count + 2
+			)
+		end
+	elseif tab ~= "week" then
+		QuestTabs.draw(tab, scroll, s)
+	end
+	if weekList then
+		local done, total = QuestViewRules.crateCount(weekly, crateTaken)
+		local crate = QuestCards.crate({
+			picture = weekCratePic(),
+			done = done,
+			total = total,
+			taken = crateTaken,
+			chances = if canSeeChances
+				then function()
+					for _, listener in chanceListeners do
+						task.spawn(listener, QuestRules.weekCrate(LiveFlags.isOn))
+					end
+				end
+				else nil,
+		}, c)
+		local cards = { crate }
+		for index, entry in weekly do
+			table.insert(cards, QuestCards.quest(index, entry, c))
+		end
+		QuestCards.fill(weekList, cards)
+	end
+	justOpened = false
+	QuestCards.run(p.window.layer)
+end
+
 local function redraw()
 	local p = parts
 	if p == nil then
@@ -1061,7 +1293,10 @@ local function redraw()
 	end
 	local scale, short = Kit.screenScale()
 	local s: Sizes = if short then SIZES.short else SIZES.full
-	if LiveFlags.isOn(QuestViewRules.TABS_FLAG) then
+	if LiveFlags.isOn(QuestViewRules.TABS_FLAG) and QuestCards.on() then
+		redrawCards(p, scale, short)
+		return
+	elseif LiveFlags.isOn(QuestViewRules.TABS_FLAG) then
 		redrawTabs(p, s, scale, short)
 		return
 	end
@@ -1102,8 +1337,13 @@ end
 
 redrawNow = redraw
 
-function QuestBook.set(newEntries: { QuestViewRules.Entry }, taken: boolean, chances: boolean)
-	entries, crateTaken, canSeeChances = newEntries, taken, chances
+function QuestBook.set(
+	newEntries: { QuestViewRules.Entry },
+	taken: boolean,
+	chances: boolean,
+	ends: number?
+)
+	entries, crateTaken, canSeeChances, dayEnds = newEntries, taken, chances, ends
 	local p = parts
 	if p and p.window.layer.Visible then
 		redraw()
@@ -1151,6 +1391,7 @@ function QuestBook.build(root: Instance): Frame
 	end)
 	window.layer:GetPropertyChangedSignal("Visible"):Connect(function()
 		if window.layer.Visible then
+			justOpened = true
 			redraw()
 		end
 	end)
