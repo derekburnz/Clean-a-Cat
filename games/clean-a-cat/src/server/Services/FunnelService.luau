@@ -219,8 +219,7 @@ end
 -- A Shop report from the client ("opened", "tab" or "info"), or a purchase step; a visit starts at "opened".
 local function shopStep(player: Player, name: string)
 	if
-		not LiveFlags.isOn(TelemetryRules.SHOP_FLAG)
-		or LiveFlags.isOn(ShopTrackRules.FUNNEL_FLAG)
+		not LiveFlags.isOn(TelemetryRules.SHOP_FLAG) or LiveFlags.isOn(ShopTrackRules.FUNNEL_FLAG)
 	then
 		return -- (shopFunnelV2, issue 4711) shop_v2 takes its place: a visit here never ends, so it counts any prompt
 	end

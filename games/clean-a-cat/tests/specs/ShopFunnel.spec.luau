@@ -119,15 +119,18 @@ return function()
 			})
 		end)
 
-		it("does not give a prompt from elsewhere to the visit that asked for the same item before", function()
-			local ann = make()
-			ann.report("tab", "Featured")
-			ann.purchase("DoubleCoins", "prompt")
-			ann.report("done")
-			ann.purchase("DoubleCoins", "prompt")
-			expect(ann.purchase("DoubleCoins", "granted")).to.equal("other")
-			expect(table.find(ann.steps, "1:bought")).to.equal(nil)
-		end)
+		it(
+			"does not give a prompt from elsewhere to the visit that asked for the same item before",
+			function()
+				local ann = make()
+				ann.report("tab", "Featured")
+				ann.purchase("DoubleCoins", "prompt")
+				ann.report("done")
+				ann.purchase("DoubleCoins", "prompt")
+				expect(ann.purchase("DoubleCoins", "granted")).to.equal("other")
+				expect(table.find(ann.steps, "1:bought")).to.equal(nil)
+			end
+		)
 
 		it("drops words not on its lists, and forgets a player who leaves", function()
 			local ann = make()
