@@ -869,8 +869,9 @@ local function trimTallest(w: Window, need: number, must: number): boolean
 	setHeight(w, list, high)
 	-- (issue 4752) in a box of set height (the Shop's row, around its empty page) the list is cut and the card stays as
 	-- tall: no new size comes to place the window, so this pass goes on, or the coin pill stayed under the X
+	local body: Instance = w.body
 	local parent: Instance? = list.Parent
-	while parent and parent ~= w.body and parent:IsA("GuiObject") do
+	while parent and parent ~= body and parent:IsA("GuiObject") do
 		local box = parent :: GuiObject
 		local auto = box.AutomaticSize
 		if auto ~= Enum.AutomaticSize.Y and auto ~= Enum.AutomaticSize.XY then
