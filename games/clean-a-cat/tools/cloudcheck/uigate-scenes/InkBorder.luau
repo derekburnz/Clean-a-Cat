@@ -30,7 +30,14 @@ return {
 			function()
 				h.allButtons(true)
 				for _, name in
-					{ "textInk", "inkPlugs", "hudQuick", "hudPolish", "coinBoostButton", "boostPrice" }
+					{
+						"textInk",
+						"inkPlugs",
+						"hudQuick",
+						"hudPolish",
+						"coinBoostButton",
+						"boostPrice",
+					}
 				do
 					h.flag(name, true)
 				end
@@ -50,7 +57,9 @@ return {
 				local function whole(when)
 					local plugs, face = fillers(words)
 					if plugs < 2 or not face then
-						error(`inkBorder: {when}, the price has {plugs} letter fillers, its face: {face}`)
+						error(
+							`inkBorder: {when}, the price has {plugs} letter fillers, its face: {face}`
+						)
 					end
 				end
 				whole("drawn")
@@ -62,7 +71,9 @@ return {
 				whole("after a menu")
 				for _, kid in before do
 					if kid.Parent ~= words then
-						error(`inkBorder: a menu opened and closed built the price's {kid.Name} again`)
+						error(
+							`inkBorder: a menu opened and closed built the price's {kid.Name} again`
+						)
 					end
 				end
 			end,
