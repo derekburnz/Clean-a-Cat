@@ -33,8 +33,7 @@ local BuildWindow = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild
 local GoalDo = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("GoalDo"))
 local GuideArrow = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("GuideArrow"))
 local HireSpot = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("HireSpot"))
-local LoadingScreen =
-	require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("LoadingScreen"))
+local LoadingScreen = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("LoadingScreen"))
 local SideButtons =
 	require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("HUD"):WaitForChild("SideButtons"))
 local StuckPointer = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("StuckPointer"))
@@ -135,8 +134,7 @@ local function washing(): boolean
 	if not LiveFlags.isOn(AFTER_FLAG) then
 		return scrub ~= nil and scrub.stage() ~= nil
 	end
-	return UI.washing()
-		or (scrub ~= nil and HireSpotRules.washing(scrub.stage(), scrub.leaving()))
+	return UI.washing() or (scrub ~= nil and HireSpotRules.washing(scrub.stage(), scrub.leaving()))
 end
 
 -- (stuckAfterWash) What the tub's stage kept the hand away from by accident: the loading screen, a scene that has the
