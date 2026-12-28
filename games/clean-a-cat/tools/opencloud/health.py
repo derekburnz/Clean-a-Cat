@@ -273,7 +273,7 @@ def middle(values):
     return sorted(values)[len(values) // 2]
 
 
-def read(api, now, days, say):
+def read(api, now, days, say, place=""):
     """Says one line for each check. Returns how many could not be read."""
     failed = 0
     span = {"startTime": stamp(now - timedelta(days=days)), "endTime": stamp(now)}
@@ -294,9 +294,10 @@ def read(api, now, days, say):
 
     def versions():
         hours = {"startTime": stamp(now - timedelta(hours=3)), "endTime": stamp(now)}
-        seen = by_key(
-            api.ask({"metric": "PeakConcurrentPlayers", "granularity": "HalfHour", "breakdown": ["PlaceVersion"], **hours})
-        )
+        body = {"metric": "PeakConcurrentPlayers", "granularity": "HalfHour", "breakdown": ["PlaceVersion"], **hours}
+        # Roblox refuses a split by version that does not name the place (seen 2026-12-28)
+        body["filter"] = [{"dimension": "Place", "values": [place], "operation": "In"}]
+        seen = by_key(api.ask(body))
         found = sorted((int(key) for key, (_, total) in seen.items() if key.isdigit() and total > 0), reverse=True)
         return ", ".join(f"v{version}" for version in found[:8]) if found else NO_DATA
 
@@ -1141,7 +1142,7 @@ def selftest():
 
     def lines(**kind):
         out = []
-        failed = read(world(**kind), now, 3, out.append)
+        failed = read(world(**kind), now, 3, out.append, "7")
         return out, failed
 
     def digits(text):  # what is left once the names we print ourselves are out
@@ -1461,7 +1462,7 @@ def main():
         failed = read_players(api, now, when, int(days), say, os.environ.get("PLACE_ID", ""))
     else:
         say(f"## Health, the last {days} days, in words")
-        failed = read(api, now, int(days), say)
+        failed = read(api, now, int(days), say, os.environ.get("PLACE_ID", ""))
     if failed:
         sys.exit("Some checks could not be read: their lines are above.")
 
