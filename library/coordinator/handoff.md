@@ -1,11 +1,11 @@
 # Carry on from another Claude plan
 
-Read this when you are new here and the last Claude plan has stopped: its chats, project memory, shared folder and scheduled tasks are out of reach, and GitHub is all there is. Written 2026-12-25, last brought up to date at 8:20 PM ET. Anything GitHub shows newer than that wins over section 3.
+Read this when you are new here and the last Claude plan has stopped: its chats, project memory, shared folder and scheduled tasks are out of reach, and GitHub is all there is. It names no version, issue or date that goes stale: GitHub always has the newest state, and section 3 says where to look (issue 5012).
 
 ## 1. First steps, in this order
 1. Read `AGENTS.md`, `library/_shared/rules.md` and `library/coordinator/CONTEXT.md`. `CLAUDE.md` loads by itself.
 2. List open issues and open pull requests. Each issue being worked on has a comment that says where it stands: what is done, the branch, what is left and how to check it. Read the newest one.
-3. Do the work in this order: the live push (#4662), the looks in Studio that were skipped, the open pull request, the other open issues. Section 3 names each.
+3. Do the work in this order: a live push that is under way, crashes and new players on phones, open pull requests, looks in Studio that were skipped, the other open issues.
 4. Claims of the old plan no longer hold. Once it has stopped, take an issue with `bash games/clean-a-cat/tools/claim.sh <issue> <who> --take-over`. While both plans run, leave claimed issues alone.
 5. An old branch is `claude/project-thread-<six letters>`. If your session may push only to its own branch, start that one from the old branch (`git checkout -B <yours> origin/<old>`), open a new pull request and close the old one with a link.
 
@@ -22,16 +22,19 @@ No pull request is signed off by the session that wrote it. With no Review-QA th
 
 **Nothing to set up for Roblox.** The keys are GitHub secrets of this repo and do not belong to a Claude plan: `ROBLOX_PUBLISH_KEY`, `ROBLOX_GROUP_KEY` and `OWNER_KEY`. Publishing, switches, uploads and health reads work from GitHub Actions as before (`library/_shared/ids-and-secrets.md`).
 
-## 3. Where things stand (8:20 PM ET)
-The old account reached its limit on 2026-12-25, and its threads closed after writing down where they stopped. **Everything left is in the open issues.** The newest comment on each says what is done, what is left and how to check it. Claims may be taken over.
+## 3. Where things stand
+**Everything left is in the open issues and pull requests.** The newest comment on each says what is done, what is left and how to check it.
 
-- **Live push: #4662.** Its newest long note has every step, the switches, what runs by itself and what to do if it stops. Read it before anything else. When this was written live was version 122 (commit `738d088a1`), and a waiting run was set to publish `8b5f0e917` and turn its switches on by itself once the full check is green. That commit is on main.
-- **What is live now:** `bash games/clean-a-cat/tools/opencloud/versions.sh`. Trust it over this page.
-- **After that push:** read the script errors and the funnels (#4686), then start the third update, whose steps are on #4662 too.
-- **Several fixes go out without a Studio check.** Derek asked for a final push of everything done, so these passed only the automatic tests: `arrowGate` (#4607), `washNear` (#4629), `trueBrown` (#4628), `mainQuestPays` (#4575), `questQuiet` (#4635), `feedbackSender` (#4603), `seatApart` (#4636), `emptyLeaves` (#4633), and `shopRoomy` (#4615) in the third update. Play each once in Studio. If one is wrong, turn that one switch off in live; no publish is needed. Its issue stays open until it was looked at.
-- **The purple screen crash** is #4598. The likely cause is off in live; whether that cured it is not proven yet.
-- **Derek's order that day:** "Focus on finishing the most important tasks, specifically for mobile and crashes, etc., and push those to live ASAP". Ads are running, so new players on phones come first. Next after the push: #4685 (slow devices stand still while the screen loads).
-- **The one open pull request** is #4681 (small words at their real size on phones, #4517). Its newest version needs a review.
+| To know | Look at |
+|---|---|
+| What is live and what is on dev | `bash games/clean-a-cat/tools/opencloud/versions.sh` |
+| Whether a live push is under way | the newest `publish` and `live-when-ready` runs, and the open issue about the live update |
+| Which switches differ between dev and live | `flags.yml`, action `compare` |
+| What waits for a review | open pull requests, and the claims on open issues |
+| What was decided last | `ls docs/decisions \| tail` |
+| Crashes and script errors in live | `health.yml` with `errors` on |
+
+A fix that went out without a Studio check keeps its issue open until somebody has looked at it. Play it once in Studio. If it is wrong, turn that one switch off in live; no publish is needed.
 
 ## 4. How a live push goes
 Skill `merge-and-publish` has every step. In short:
@@ -45,23 +48,7 @@ Skill `merge-and-publish` has every step. In short:
 Never restart servers. That needs fresh words from Derek for that one restart.
 
 ## 5. Switches off in live on purpose
-Where this list and the newest note on #4662 differ, #4662 is right.
-
-| Switch | Why | On again when |
-|---|---|---|
-| `clawNails` | likely cause of the purple screen crash (#4598) | never |
-| `clawParts` | the new claws, merged in #4634 | somebody has looked at the claw step in Studio |
-| `keepFull` | lists keep their height (#4677); in the build of #4662 | its line in `docs/growth/go-live/` is met |
-| `stashBack` | nobody has watched it work for an hour | its line in `docs/growth/go-live/` is met |
-| `doorLead` | its arrow stayed up through later quests | `questArrow` is on (it is since 5:36 PM ET) and no server runs 121 |
-| `joinBreath` | empties the Build window on servers without `readyFirst` | no server runs 121 |
-| `rareShout` | Derek: no pop-ups for other players' finds (#4573) | never |
-| `firstClaimArrow` | waits for numbers of 2026-12-26 or later (#4475) | they show players miss the first Claim |
-| `firstSure`, `soundTidy` | first session changes, not yet checked for live | their lines in `docs/growth/go-live/` are met |
-| `helperRow`, `openingReplay`, `recapBeforeAfter`, `starterNoClock` | older calls, reasons in `dev-switch-hold.txt` | never |
-
-`starterAlways`, `ownerTest` and `figureWatch` are for dev only.
-`stashMore` is **on** in live since 2026-12-25, 3:32 PM ET. It roughly halves the models a phone holds. Turn it off if cats, stands or spas go missing.
+Before you turn on a switch that is off in live, read its two homes: its line in `docs/growth/go-live/<key>.md` (when it may go on) and `games/clean-a-cat/tools/opencloud/dev-switch-hold.txt` (off for good or on hold, with Derek's reason). `clawNails` never goes on: it is the likely cause of the purple screen crash on phones (#4598). `starterAlways`, `ownerTest` and `figureWatch` are for dev only.
 
 ## 6. Derek's newest rules
 His rules from 2026-12-25, as his coordinator passed them on (not his exact words). The first three are also in `library/_shared/rules.md`.
@@ -80,17 +67,9 @@ They live in the old plan. Turn them off there before you make them here, or the
 |---|---|---|
 | Setup audit | 4:49 AM ET on days 1, 4, 7 and so on to 28 | "Follow the section Setup audit, every 3 days, of the skill routine-upkeep, from the newest main. If the section is missing, say so in one line and stop. Send the coordinator one short report, or nothing if nothing is found." |
 
-Once each, by hand or as a task:
+The coordinator does these without a stored task, each counted from its last write up (`docs/reviews/` for the repeat pass): the idle check while work is open (`CONTEXT.md` section 5), the tidy pass every 3 days (section 6) and the repeat pass every 7 days (section 6b).
 
-| When (ET) | What |
-|---|---|
-| Dec 25, about 9 PM | The live update of #4662 is out with no restart: read "Published version" in the `publish` run, then its switches. Then read the live script errors once and check that new players still pass the first quests (`goals_v3`); if not, turn `mainQuestPays` off |
-| Dec 25, from 4:30 PM | `health.yml` on live, `since` 2026-12-25T19:14Z: washes, first quest, Shop, booth, crashes, saves, and the line "Group joins (group_v1)". If that line says bad, turn `groupAsk` and `groupCrates` off together. Again with `errors` on and `version` 122: are the freezes gone (`lookOnce`, `inkSpread`) and did "called itself too deep" fall (`settleLoop`)? |
-| Dec 26, 2:47 PM | Derek asked for this: playtime by device (phone, tablet, PC, console), which devices meet problems more often and where they leave in the funnels, and players by country and gender. From Creator Hub analytics and our funnels, grouped numbers only, never in this public repo. Compare phones before and after the crash fix. Start a fix for each clear device problem |
-| Dec 26 on | The numbers that decide `firstClaimArrow` (#4475) |
-| Dec 26, 27, 28 and 29, 4:20 PM | The day's planned video posts went out. They sit in Buffer and post by themselves; look there and send Derek the links |
-
-The coordinator does these without a stored task: the idle check while work is open (`CONTEXT.md` section 5), the tidy pass every 3 days (section 6, next one due 2026-12-26) and the repeat pass every 7 days (section 6b, next one due about 2026-12-31).
+Planned social posts sit in Buffer and go out by themselves.
 
 GitHub runs these itself, with no Claude plan: the nightly full check, the nightly dev check, the vault report, the feedback read, the badge count, the claims check, the hourly publish and full check watch. When one opens an issue, skill `routine-upkeep` says how to clear it.
 

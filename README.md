@@ -2,7 +2,7 @@
 
 A Roblox game built by a small team with Claude agents. This repo is the source of truth for the game's code, assets, docs and the team's working library.
 
-Every merge to `main` publishes to the dev copy of the game. Live gets a build only on the owner's word.
+Every merge to `main` publishes to the dev copy of the game. Live gets each checked batch as a separate step (`CLAUDE.md` rule 17).
 
 ## Start here
 - **Every agent:** `CLAUDE.md` (studio rules), then `AGENTS.md`, which routes each issue by its label to one area folder in `library/`.
@@ -17,7 +17,7 @@ Every merge to `main` publishes to the dev copy of the game. Live gets a build o
 | `assets/clean-a-cat/` | Blender sources, exports, Rojo model files, animation, effects, audio and UI mockups |
 | `docs/` | Design, decisions, reviews, playtests, growth, setup guide, devlog |
 | `library/` | The working library; its map is `library/CLAUDE.md`. Area guides (`areas/`), shared rules (`_shared/rules.md`), templates, the vault (`vault/`) and a copy of the Claude project's memory (`memory/`) |
-| `.claude/skills/` | Know-how each task reads; about 22 are listed to every thread, the rest load by name. Third-party skills keep their licences: `.claude/skills/THIRD_PARTY.md` |
+| `.claude/skills/` | Know-how each task reads; some are listed to every thread, the rest load by name (`library/_shared/skills.md`). Third-party skills keep their licences: `.claude/skills/THIRD_PARTY.md` |
 | `.claude/agents/` | Helper roles a thread may start |
 | `.github/workflows/` | `check` (quick set on every PR and main push, full set nightly or by hand), `nightly` (dev server check), `publish`, `flags` (live switches), `restart-servers`, store, badge and upload jobs |
 | `.github/ISSUE_TEMPLATE/` | Task, Bug, Research and Claim work forms. Labels in `.github/labels.json` |
