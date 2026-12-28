@@ -142,7 +142,8 @@ end
 -- in over the target, and how far over the target's middle it then stands. It takes `reach` px between the target and its own near edge (its gap and nudge). `first`
 -- is tried first, then below, the other side and above; the first with no zone under it wins. A target walled in on
 -- every side but bigger than the arrow gets it over its own picture, from the right or the left, off its own `words`. A small one gets the
--- side that covers least. Never on a paid zone or off a screen of `screen` px: nil then.
+-- side that covers least. Never on a paid zone or off a screen of `screen` px: nil then. Last comes how much (px) it
+-- covers there: 0 for a clear place.
 function ArrowClearRules.side(
 	min: Vector2,
 	max: Vector2,
@@ -152,7 +153,7 @@ function ArrowClearRules.side(
 	zones: { Zone },
 	first: Side,
 	words: { Zone }?
-): (Side?, number, number, number)
+): (Side?, number, number, number, number)
 	local order: { Side } = { first, "below", if first == "left" then "right" else "left", "above" }
 	if first == "below" then
 		order = { "below", "right", "left", "above" }
@@ -195,7 +196,7 @@ function ArrowClearRules.side(
 			if covered and covered < least then
 				best, bestShare, least = side, share, covered
 				if covered == 0 then
-					return best, bestShare, 0, 0
+					return best, bestShare, 0, 0, 0
 				end
 			end
 		end
@@ -219,11 +220,11 @@ function ArrowClearRules.side(
 				covers(side, share, reach + size, lift, zones) == 0
 				and covers(side, share, reach + size, lift, own) == 0
 			then
-				return side, share, reach + size, lift
+				return side, share, reach + size, lift, 0
 			end
 		end
 	end
-	return best, bestShare, 0, 0
+	return best, bestShare, 0, 0, least
 end
 
 return table.freeze(ArrowClearRules)
