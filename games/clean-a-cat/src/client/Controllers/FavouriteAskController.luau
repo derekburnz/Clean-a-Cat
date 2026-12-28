@@ -19,6 +19,7 @@ local PopsWaitRules = require(Shared:WaitForChild("PopsWaitRules"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
 
 local Client = script.Parent.Parent
+local AskGoes = require(Client:WaitForChild("UI"):WaitForChild("AskGoes"))
 local UI = require(Client:WaitForChild("UI"))
 
 local ID = FavouriteAskRules.ASK_ID
@@ -60,6 +61,7 @@ local function show()
 		local answer: AskRules.Answer = if pressed then "yes" elseif closed then "no" else "closed"
 		ask.done(ID, answer)
 	end)
+	AskGoes.start(UI.bubbleBlocked) -- (askGoes) left alone, it goes by itself
 end
 
 local function sync()

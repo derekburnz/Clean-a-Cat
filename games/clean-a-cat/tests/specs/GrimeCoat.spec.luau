@@ -140,13 +140,25 @@ return function()
 		it("leaves a colour that is not mud alone", function()
 			expect(GrimeCoat.pieceBrown(ORANGE)).to.equal(nil)
 		end)
-		it("keeps pale and orange fur a warm brown under the film, at every level", function()
+		it("keeps orange fur a warm brown under the film, at every level", function()
 			for level = 1, 4 do
 				local amount = GrimeCoat.amount(level, 0, 0.5, level == 4, true)
-				for _, dry in { WHITE, ORANGE } do
-					expect(isBrown(GrimeCoat.filmed(dry, amount, level == 4, true), 0.22)).to.equal(
-						true
-					)
+				expect(isBrown(GrimeCoat.filmed(ORANGE, amount, level == 4, true), 0.22)).to.equal(
+					true
+				)
+			end
+		end)
+		-- Cotton, Snowdrop, Domino and Seashell: at levels 1 to 3 a beige coat was 0.24 to 0.28 saturated (issue 4628)
+		it("keeps white fur a dirty white, not beige, with a warm tint and never grey", function()
+			for _, hex in { "FBF7F1", "EEF4F6", "F7F1E6", "F4EEF6" } do
+				local dry = Color3.fromHex(hex)
+				for level = 1, 4 do
+					local amount = GrimeCoat.amount(level, 0, 0.5, level == 4, true)
+					local c = GrimeCoat.filmed(dry, amount, level == 4, true)
+					local _, saturation, value = c:ToHSV()
+					expect(isBrown(c, 0.1)).to.equal(true)
+					expect(saturation <= (if level == 4 then 0.22 else 0.16)).to.equal(true)
+					expect(value >= (if level == 4 then 0.75 else 0.84)).to.equal(true)
 				end
 			end
 		end)
