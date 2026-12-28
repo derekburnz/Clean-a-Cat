@@ -188,11 +188,17 @@ function ToolsBoardController.Start()
 				refresh()
 			end)
 	end
-	-- A tool's own switch (the Pro Brush's, toolLevels) changed: the board is drawn again with or without it.
+	-- A tool's own switch (the Pro Brush's, toolLevels, dryerLevels) changed: the board is drawn again with or without it.
 	local watched: { [string]: boolean } = {}
+	local toolFlags: { string } = { ToolRules.DRYER_FLAG }
 	for _, id in ToolRules.IDS do
-		local toolFlag = ToolRules.TOOLS[id].flag
-		if toolFlag and not watched[toolFlag] then
+		local own = ToolRules.TOOLS[id].flag
+		if own then
+			table.insert(toolFlags, own)
+		end
+	end
+	for _, toolFlag in toolFlags do
+		if not watched[toolFlag] then
 			watched[toolFlag] = true
 			ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. toolFlag)
 				:Connect(function()

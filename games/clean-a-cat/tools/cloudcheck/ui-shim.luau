@@ -2850,9 +2850,12 @@ function UIShim.snapshot()
 						if rawProp(child, "TextScaled") then
 							table.insert(fields, '"scaled":true')
 						end
-						if rawProp(child, "TextWrapped") then
+						local wraps = rawProp(child, "TextWrapped")
+						if wraps then
 							table.insert(fields, '"wrap":true')
-							-- where wrapped text sits and its lines, for the pictures
+						end
+						if wraps or #rows > 1 then
+							-- where the text sits and its lines (wrapped, or broken by its own new lines), for the pictures
 							table.insert(fields, '"ty":' .. jsonString(enumName(rawProp(child, "TextYAlignment"))))
 							if #rows > 1 and not rawProp(child, "TextScaled") then
 								local quoted = {}

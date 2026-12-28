@@ -1010,7 +1010,6 @@ function plays.town()
 			if other and other ~= bot and not other.gone and other:slot() then
 				bot:near(SpaLayout.tubSpot(other.player).Position)
 				bot:up("RequestFriendWash")
-				bot:up("LikeSpa", other:slot())
 			end
 		end,
 		function(bot) -- a cat into the arms or the tub, and left there
@@ -1497,6 +1496,94 @@ function plays.funnel()
 	atLeast("looks", 9)
 end
 
+-- shampoo (issue 4700): the quest "Buy Bubble Shampoo" on the real server. The first pack costs 10 coins (or all a
+-- poorer player has), once a save: never again for a fast second tap, a rejoin, a save past the quest or one that
+-- bought before. Use is still there to press after a rejoin.
+function plays.shampoo()
+	local GuideRules = shared("GuideRules")
+	local FULL = SupplyRules.info(SupplyRules.SHAMPOO, isOn(SupplyRules.SHOP_FLAG)).price
+	local BASE = GuideRules.VARIETY_BASE
+	local place = {}
+	for at = BASE + 1, BASE + #GuideRules.VARIETY do
+		place[GuideRules.stepNow(at, isOn).id] = at
+	end
+	local bots = 0
+	local function new(id, coins, more)
+		bots += 1
+		local changes = { guide = { at = place[id], count = 0 }, coins = coins }
+		for key, value in more or {} do
+			changes[key] = value
+		end
+		saved(800 + bots, changes)
+		return join("Sham" .. bots, 800 + bots)
+	end
+	local function held(bot)
+		return SupplyRules.count(bot:save().supplies, SupplyRules.SHAMPOO)
+	end
+	-- what one press on Buy takes, and the uses it gives
+	local function press(bot)
+		local save = bot:save()
+		local coins, packs = save.coins, held(bot)
+		Server.send(bot.player, "RequestBuySupply", SupplyRules.SHAMPOO)
+		task.wait(0.1) -- before the quest's own pay (GoalAutoRules.beat)
+		count("presses")
+		return coins - save.coins, held(bot) - packs
+	end
+	local function expect(what, got, want)
+		if got ~= want then
+			fail("the first shampoo", what, `{got}, not {want}`)
+		end
+		count("looks")
+	end
+
+	-- plenty of coins, few and none: the pack is bought, then Use is the quest
+	for _, coins in { 5000, 85, 10, 4, 0 } do
+		local bot = new("shampooBuy", coins)
+		expect("shown as the first", bot:attr(SupplyRules.FIRST_ATTRIBUTE), true)
+		expect("coins before the buy", bot:save().coins, coins)
+		local took, got = press(bot)
+		expect(`price with {coins} coins`, took, math.min(10, coins))
+		expect("uses in the pack", got, 10)
+		expect("shown after the buy", bot:attr(SupplyRules.FIRST_ATTRIBUTE), nil)
+		-- a second tap of the same finger buys nothing
+		local again, more = press(bot)
+		expect("the fast second tap", again + more, 0)
+		task.wait(2)
+		expect("the quest after the buy", bot:attr("GuideAt"), place.shampoo1)
+		-- a rejoin between the buy and Use
+		local id = bot.player.UserId
+		bot:leave()
+		task.wait(5)
+		bot = join("Again" .. bots, id)
+		expect("the quest after a rejoin", bot:attr("GuideAt"), place.shampoo1)
+		expect("the pack after a rejoin", held(bot), 10)
+		bot:save().coins = 5000
+		task.wait(2)
+		expect("the second pack", (press(bot)), FULL)
+		Server.send(bot.player, "RequestReadySupply", SupplyRules.SHAMPOO, true)
+		task.wait(0.1)
+		expect("Use", bot:attr(SupplyRules.READY_ATTRIBUTE), SupplyRules.SHAMPOO)
+		bot:leave()
+	end
+	-- an old save past the quest bought its first pack at the full price
+	local old = new("shampoo1", 5000, { supplies = { [SupplyRules.SHAMPOO] = 3 } })
+	expect("an old save's price tag", old:attr(SupplyRules.FIRST_ATTRIBUTE), nil)
+	expect("an old save's pack", (press(old)), FULL)
+	old:leave()
+	-- bought before the quest came up: the quest is paid by itself, with no gift of coins and no second cheap pack
+	local early = new("hireJo", 90)
+	expect("bought early", (press(early)), 10)
+	task.wait(2)
+	early:save().guide = { at = place.shampooBuy, count = 0 }
+	local coins = early:save().coins
+	task.wait(1.5)
+	expect("the quest of an early buyer", early:attr("GuideAt"), place.shampoo1)
+	expect("an early buyer's pay", early:save().coins - coins, GuideRules.BUY_STEP.coins)
+	early:save().coins = 5000
+	expect("an early buyer's second pack", (press(early)), FULL)
+	atLeast("looks", 60)
+end
+
 -- quests (issue 4722): Main Quests finished in every way there is, with no device asking for the pay. Each must be paid
 -- within half a second of being done, once, and several done before their turn one after another.
 function plays.quests()
@@ -1739,6 +1826,83 @@ function plays.first()
 	end
 	atLeast("first customers", plots)
 	atLeast("cats taken at once", plots)
+end
+
+-- daily (issue 4739): every day of the Daily card pays what the card and the leaving screen promised for it, once. Each
+-- day is a save already in the middle of a card, so a card begun on the older list goes on at its day too.
+function plays.daily()
+	local CheckinRules, CheckinViewRules = shared("CheckinRules"), shared("CheckinViewRules")
+	local LeaveSellRules = shared("LeaveSellRules")
+	local best = isOn(CheckinRules.BEST_FLAG)
+	if not (isOn(CheckinRules.FLAG) and best and isOn(CheckinRules.RICH_FLAG)) then
+		fail("the switches of the richer Daily list are off")
+		return
+	end
+	-- written out here on purpose: a change of the list must be made in both places
+	local WANT = {
+		{ crate = "good", crates = 1 },
+		{ pet = "Dragon", rarity = "Epic" },
+		{ crate = "good", crates = 2 },
+		{ crate = "star", crates = 2 },
+		{ crate = "good", crates = 3 },
+		{ crate = "star", crates = 3 },
+		{ pet = "King", rarity = "Legendary", coins = 2000 },
+	}
+	local function expect(ok, what, ...)
+		count("checks")
+		if not ok then
+			fail(what, ...)
+		end
+	end
+	local function held(save)
+		local out = { coins = save.coins, pets = #save.pets, crates = {} }
+		for _, kind in CrateRules.KINDS do
+			out.crates[kind] = save.crates[kind] or 0
+		end
+		return out
+	end
+	for day, want in WANT do
+		saved(500 + day, { checkin = { days = day - 1, lastDay = 1, weeks = 0, lucky = 0 } })
+		local bot = join(`Daily{day}`, 500 + day)
+		task.wait(6) -- CheckinService looks every 5 s
+		local ready, days = bot:attr(CheckinRules.READY_ATTRIBUTE), bot:attr(CheckinRules.DAYS_ATTRIBUTE)
+		expect(ready == day, `day {day}: waits on a card with {day - 1} days taken`, ready, days)
+		local tile = CheckinViewRules.tiles(ready, days or 0, true, 1, best)[day]
+		local hook = LeaveSellRules.reward({ checkin = true, ready = ready, days = days or 0, best = best, windowCats = 0 }, isOn)
+		expect(hook ~= nil and hook.icon == tile.icon, `day {day}: the leaving screen shows the card's picture`)
+		local before = held(bot:save())
+		bot:up("RequestCheckin")
+		task.wait(1)
+		local save = bot:save()
+		local after = held(save)
+		for _, kind in CrateRules.KINDS do
+			local more = if kind == want.crate then want.crates else 0
+			local got = after.crates[kind] - before.crates[kind]
+			expect(got == more, `day {day}: {kind} crates`, got, more)
+		end
+		expect(tile.crate == want.crate, `day {day}: the card shows its crate`, tile.crate)
+		expect(after.coins - before.coins == (want.coins or 0), `day {day}: the coins`, after.coins - before.coins)
+		expect(after.pets - before.pets == (if want.pet then 1 else 0), `day {day}: the pets`, after.pets - before.pets)
+		if want.pet then
+			local pet = save.pets[#save.pets]
+			expect(pet ~= nil and pet.kind == want.pet and pet.star == 1, `day {day}: the pet`, pet and pet.kind)
+			expect(CrateRules.rarityOf(want.pet) == want.rarity, `day {day}: its rarity`)
+			expect(pet ~= nil and pet.slot == CrateRules.PLAYER_SLOT, `day {day}: it walks beside a player with a free slot`)
+			expect(string.find(tile.icon, want.pet, 1, true) ~= nil, `day {day}: the card shows the pet`, tile.icon)
+		end
+		bot:up("RequestCheckin")
+		task.wait(1.5)
+		bot:up("RequestCheckin")
+		task.wait(1)
+		local again = held(bot:save())
+		expect(again.coins == after.coins and again.pets == after.pets, `day {day}: a second claim pays nothing`)
+		for _, kind in CrateRules.KINDS do
+			expect(again.crates[kind] == after.crates[kind], `day {day}: a second claim gives no {kind} crate`)
+		end
+		bot:leave()
+		task.wait(2)
+	end
+	atLeast("checks", 7 * 15)
 end
 
 -- supporters (issue 4712, switch supporterAmounts): the Top Supporters board while people play. A purchase must move the

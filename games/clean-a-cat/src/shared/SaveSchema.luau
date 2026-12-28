@@ -134,6 +134,10 @@ export type Save = {
 	-- level, not in goalMore, because an old server rewrites goalMore without unknown keys on every stand visit. Nil in
 	-- a save that never took it; an old server keeps it untouched (and offers no free item itself).
 	marketFree: boolean?,
+	-- (switch shampooFirst, issue 4700; ShampooFirstRules) true from the first pack of Bubble Shampoo bought in the
+	-- Supplies tab on, so the cheap first pack is sold once. Nil in a save that bought none since this field; an old
+	-- server keeps it untouched (and sells every pack at the full price).
+	shampooFirst: boolean?,
 	-- (switch questTapClaim, issue 4297; QuestClaimRules) the finished Main Quest that waits for its Claim, and what was
 	-- counted for the quest after it meanwhile. Top level, not in guide, because an old server rebuilds guide without
 	-- unknown keys. Nil while none waits; an old server keeps it untouched. Read with QuestClaimRules.read.
@@ -228,9 +232,8 @@ export type Save = {
 	friendWash: { day: number, count: number }?, -- (switch friendWash, issue 2059) friend washes this player finished
 	-- today at friends' tubs: the player's calendar day (SaveSchema.day) and the count, at most FriendWashRules.DAY_CAP.
 	-- Not in a new save; read with FriendWashRules.clean.
-	spaHearts: { count: number, likers: { string } }?, -- (switch spaHearts, issue 2187) hearts other players gave this
-	-- spa: the count and the likers' keys (user ids as strings, newest last, at most SpaHeartRules.MAX_KEPT), kept on the
-	-- server and never sent to a client. Not in a new save; read with SpaHeartRules.clean.
+	spaHearts: { count: number, likers: { string } }?, -- (issue 2187) hearts other players gave this
+	-- spa. The heart signs are gone (issue 4738): nothing reads or writes it, and an old save keeps what it holds.
 	achievements: { counts: { [string]: number }, tiers: { [string]: number }, worn: string? }?, -- (switch
 	-- achievements, issue 2184) tiered achievements: each track's count and tiers claimed, by AchievementRules track
 	-- key, and (achievementTitles) the worn title's TitleRules key. Not in a new save; nil until the switch is first on

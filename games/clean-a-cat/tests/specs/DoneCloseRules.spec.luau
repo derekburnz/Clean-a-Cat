@@ -30,7 +30,11 @@ return function()
 		end)
 
 		it("closes it anyway when the done goal waits for its Claim (claimClose)", function()
-			expect(DoneCloseRules.closes("shampooBuy", "shampoo1", on)).to.equal("Supplies")
+			-- (shampooFirst, issue 4700) with that switch the shampoo's tab stays for Use: ShampooFirst.spec
+			local function noFirst(flag: string): boolean
+				return flag ~= "shampooFirst" and on(flag)
+			end
+			expect(DoneCloseRules.closes("shampooBuy", "shampoo1", noFirst)).to.equal("Supplies")
 			expect(DoneCloseRules.closes("sponge2", "secondTub", on)).to.equal("Build")
 			expect(DoneCloseRules.closes("seats1", "counter1", on)).to.equal("Build")
 			expect(DoneCloseRules.closes("shampooBuy", "shampoo1", off)).to.equal(nil)

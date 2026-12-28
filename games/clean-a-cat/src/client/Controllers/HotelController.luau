@@ -23,6 +23,9 @@
 -- does its spot's activity there (HotelStroll.stay), even with hotelStroll off. A guest drawn again elsewhere (the
 -- server redraws the hotel when a pet or a stay changes) walks over from where it was last shown. The plain walk left
 -- for Reduced Motion keeps the cat on the floor, with no hop unless it climbs.
+-- (switch hotelHops, issue 4731) No walk crosses the room in the air: down off a high spot, along the floor, up onto
+-- the next (HotelHopRules). HotelStroll does it for the standing copy; the plain walk near the camera follows the same
+-- trip with the sitting cat. Past HotelStroll.FAR nobody can tell, so the plain walk there stays as it was.
 --
 -- (switch hotelPets, issue 2001) With the switch on the rooms take the player's own spare pets instead of guest
 -- cats. The desk then shows one spare pet (the one that pays best first); a tap on its face shows the next. The pet
@@ -218,10 +221,39 @@ end
 
 -- (hotelPlay) Playroom walks under way: the cat, where it left, where it goes, when it left and for how long.
 -- (hotelPath) `way` is the walk along the floor from `from` to `to` round the pieces, nil for a straight one.
-type Walk = { from: CFrame, to: CFrame, start: number, time: number, way: { HotelPathRules.Point }? }
+type Walk = {
+	from: CFrame,
+	to: CFrame,
+	start: number,
+	time: number,
+	way: { HotelPathRules.Point }?,
+	path: HotelStroll.Path?,
+}
 local walks: { [Model]: Walk } = {}
 local watched: { [Instance]: RBXScriptConnection } = {}
 local spotKinds: { [Instance]: string } = {} -- (hotelStroll) the kind of spot each guest was last on
+
+-- The sitting cat goes from `from` to `to` itself, with no standing copy.
+local function plainWalk(
+	cat: Model,
+	from: CFrame,
+	to: CFrame,
+	time: number,
+	way: { HotelPathRules.Point }?
+)
+	-- (hotelHops) the same trip as the standing copy's, with nothing to get up from or sit down to
+	local path = if HotelStroll.near(to.Position)
+		then HotelStroll.tripFor(cat, from, to, false, false, false, time)
+		else nil
+	walks[cat] = {
+		from = from,
+		to = to,
+		start = os.clock(),
+		time = if path then path.trip.total else time,
+		way = way,
+		path = path,
+	}
+end
 
 local function startWalk(cat: Model)
 	local from = cat:GetAttribute(HotelPlayRules.FROM_ATTRIBUTE)
@@ -266,13 +298,7 @@ local function startWalk(cat: Model)
 	then
 		return
 	end
-	walks[cat] = {
-		from = from :: CFrame,
-		to = to :: CFrame,
-		start = os.clock(),
-		time = math.min(time :: number, 10),
-		way = way,
-	}
+	plainWalk(cat, from :: CFrame, to :: CFrame, math.min(time :: number, 10), way)
 end
 
 local function watch(item: Instance)
@@ -375,7 +401,9 @@ local function stepWalks()
 			walks[cat] = nil
 			cat:PivotTo(walk.to)
 		else
-			cat:PivotTo(walkFrame(walk, alpha))
+			local path = walk.path
+			local at = if path then (HotelStroll.pathAt(path, clock - walk.start)) else nil
+			cat:PivotTo(at or walkFrame(walk, alpha))
 		end
 	end
 end

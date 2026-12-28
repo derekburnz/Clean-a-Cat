@@ -34,6 +34,7 @@ export type Reward = {
 	credit: number?, -- (checkinBest) a saved Finish now of this tier (FinishRules.TIERS); `worth` coins with finishNow off
 	text: string, -- what the card says
 	short: string?, -- (checkinBest) the words on the card's small tile when `text` is too long for it
+	pet: string?, -- (dailyRich) a sure pet of this kind (CrateRules pets), one star; `worth` coins with pets off
 	does: string?, -- (checkinNoSkip) the card's plain line on what the gift does, when the usual one says too little
 	doesShort: string?, -- (checkinNoSkip) the same in the fewest words, for the tile
 }
@@ -125,6 +126,50 @@ CheckinRules.NO_SKIP_REWARDS = table.freeze({
 	CheckinRules.BEST_REWARDS[7],
 }) :: { Reward }
 
+-- (switch dailyRich, issue 4739) Derek, 2026-12-27: "promise a really good reward for day 2 and update loot table no
+-- need to be stingy". Day 2, the one the leaving screen promises a new player, is a sure Epic pet, shown by its own
+-- picture; day 7 is a sure Legendary; the days between are Royal Crates (no Commons) and Star Crates (Rare or better),
+-- and no day from day 2 on is worth less than the day before it (the spec sums each by the Bubble Crate's rarities;
+-- features/checkin-best.md has the table). It takes the place of the checkinBest and checkinNoSkip lists while on.
+-- Only gifts every save already holds (crates, pets, coins): nothing in the save changes, a card in the middle goes on
+-- at its day, and a day already taken is not paid again.
+CheckinRules.RICH_FLAG = "dailyRich"
+CheckinRules.RICH_REWARDS = table.freeze({
+	CheckinRules.BEST_REWARDS[1],
+	table.freeze({
+		pet = "Dragon",
+		worth = 1000,
+		text = "Epic Dragon pet",
+		short = "Epic pet",
+		does = "A sure Epic pet: Dragon",
+		doesShort = "Dragon",
+	} :: Reward),
+	table.freeze({ crate = "good", crates = 2, text = "2 Good crates" } :: Reward), -- words from nameOf
+	table.freeze({
+		crate = "star",
+		crates = 2,
+		text = "2 Star crates",
+		does = "2 pets, each Rare or better",
+		doesShort = "2 pets inside",
+	} :: Reward),
+	table.freeze({ crate = "good", crates = 3, text = "3 Good crates" } :: Reward), -- words from nameOf
+	table.freeze({
+		crate = "star",
+		crates = 3,
+		text = "3 Star crates",
+		does = "3 pets, each Rare or better",
+		doesShort = "3 pets inside",
+	} :: Reward),
+	table.freeze({
+		pet = "King",
+		worth = 3000,
+		coins = 2000,
+		scaled = true,
+		text = "Legendary King pet",
+		short = "Legendary pet",
+	} :: Reward),
+}) :: { Reward }
+
 -- Whether the card works as checkinPlus does (the week count, Lucky Hour): with checkinPlus or checkinBest on.
 function CheckinRules.plusOn(isOn: (flag: string) -> boolean): boolean
 	return isOn(CheckinRules.PLUS_FLAG) or isOn(CheckinRules.BEST_FLAG)
@@ -175,7 +220,7 @@ function CheckinRules.textFor(
 	isOn: ((flag: string) -> boolean)?
 ): string
 	local coins = CheckinRules.coinsFor(reward, times)
-	if reward.crate and coins > 0 then
+	if (reward.crate or reward.pet) and coins > 0 then
 		return `{CheckinRules.nameOf(reward, isOn)} + {coins} coins`
 	elseif reward.scaled then
 		return `{coins} coins`
@@ -185,9 +230,19 @@ end
 
 -- The reward list in play: the newest one with checkinBest on (`best`), Design's second with checkinPlus on (`plus`),
 -- else the first one. With checkinNoSkip on as well as checkinBest (`noSkip`; read from the switch when nil, so the
--- server and every card that draws the list agree), the list with no saved Finish now.
-function CheckinRules.rewards(plus: boolean, best: boolean?, noSkip: boolean?): { Reward }
+-- server and every card that draws the list agree), the list with no saved Finish now. With dailyRich on as well as
+-- checkinBest (`rich`; read from the switch when nil), the richest list, whatever checkinNoSkip says.
+function CheckinRules.rewards(
+	plus: boolean,
+	best: boolean?,
+	noSkip: boolean?,
+	rich: boolean?
+): { Reward }
 	if best then
+		local richest = if rich == nil then LiveFlags.isOn(CheckinRules.RICH_FLAG) else rich
+		if richest then
+			return CheckinRules.RICH_REWARDS
+		end
 		local without = if noSkip == nil then LiveFlags.isOn(CheckinRules.NO_SKIP_FLAG) else noSkip
 		return if without then CheckinRules.NO_SKIP_REWARDS else CheckinRules.BEST_REWARDS
 	end

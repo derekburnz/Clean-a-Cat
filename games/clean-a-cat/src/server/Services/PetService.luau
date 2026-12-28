@@ -110,17 +110,25 @@ function PetService.give(player: Player, kind: string, count: number): boolean
 end
 
 -- Adds one pet of `kind` at `star` to the player's pen: a fixed pet from no crate (the CatPass season pet). False
--- for a kind that is not a pet, or with no save.
-function PetService.givePet(player: Player, kind: string, star: number): boolean
+-- for a kind that is not a pet, or with no save. `beside`: (dailyRich) it goes straight beside the player when their own
+-- slot is free, as a pet from a crate does.
+function PetService.givePet(player: Player, kind: string, star: number, beside: boolean?): boolean
 	local save = DataService.get(player)
 	if save == nil or CrateRules.rarityOf(kind) == nil then
 		return false
+	end
+	local slot: string? = if beside then CrateRules.PLAYER_SLOT else nil
+	for _, other in save.pets do
+		if other.slot == slot then
+			slot = nil
+			break
+		end
 	end
 	table.insert(save.pets, {
 		id = save.nextPetId,
 		kind = kind,
 		star = math.clamp(math.floor(star), 1, CrateRules.MAX_STAR),
-		slot = nil,
+		slot = slot,
 	})
 	save.nextPetId += 1
 	PetService.show(player)

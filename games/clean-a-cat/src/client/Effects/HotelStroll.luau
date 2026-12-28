@@ -29,15 +29,23 @@
 -- so no guest slides. A guest seen for the first time starts on its spot doing its activity (stay), and one drawn
 -- again elsewhere walks over from where its old model was last seen (seen).
 --
+-- (switch hotelHops, issue 4731) With it on every move is a trip of HotelHopRules': down off a high spot with a jump,
+-- along the floor round the pieces, up onto the next with a jump. This device works the way out itself from the room
+-- model (tripFor), so a guest drawn again part way through gets one too; the server's corners are not used. A room
+-- without its PlayBlocks keeps the walk above.
+--
 --   HotelStroll.play(cat, from, to, seconds, fromKind?, way?, toKind?) -> boolean   takes the move, or false
 --   HotelStroll.stay(cat, kind?) -> boolean    (hotelLife) the guest does its spot's activity where it is
 --   HotelStroll.seen(room) -> CFrame?          (hotelLife) where room's guest was shown last, if it went just now
+--   HotelStroll.tripFor(cat, from, to, sits, settles, stretch, seconds) -> Path?   (hotelHops) the way there
+--   HotelStroll.near(at) -> boolean            close enough to the camera to be worth it
 --   HotelStroll.stopAll()                      every stroll and stay ends, the guests show on their spots
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local HotelHopRules = require(Shared:WaitForChild("HotelHopRules"))
 local HotelLifeRules = require(Shared:WaitForChild("HotelLifeRules"))
 local HotelPathRules = require(Shared:WaitForChild("HotelPathRules"))
 local HotelPlayRules = require(Shared:WaitForChild("HotelPlayRules"))
@@ -60,6 +68,9 @@ HotelStroll.LIFE_FLAG = HotelLifeRules.FLAG
 HotelStroll.TURN_FLAT = 0.3 -- studs: a move shorter than this along the floor keeps its facing on the way
 local FOLDER_NAME = "CleanACat_Fx_HotelStroll"
 local LEG_KEYS = { "LegF1", "LegF2", "LegB1", "LegB2" }
+
+-- (hotelHops) A guest's trip in its room's frame, and that frame.
+export type Path = { trip: HotelHopRules.Trip, base: CFrame }
 
 type Group = { parts: { BasePart }, offsets: { CFrame } }
 type Rig = {
@@ -88,6 +99,7 @@ type Stroll = {
 	travel: CFrame, -- the facing on the way (a rotation)
 	way: { HotelPathRules.Point }?, -- (hotelPath) the walk round the pieces, world X and Z, from `from` to `to`
 	wayLength: number,
+	path: Path?, -- (hotelHops) the whole move, instead of plan and way
 	start: number,
 	gone: RBXScriptConnection,
 	toKind: string?, -- (hotelLife) the kind of spot it goes to
@@ -453,11 +465,115 @@ local function heading(stroll: Stroll, h: number, s: number): CFrame
 	return travel:Lerp(stroll.to.Rotation, math.clamp(h - 1, 0, 1))
 end
 
+-- The stroll's guest and copy at `guest` in `pose`, `t` seconds in.
+local function draw(stroll: Stroll, t: number, guest: CFrame, pose: HotelStrollRules.Pose)
+	local fromPose = stroll.fromPose
+	if fromPose and t < HotelLifeRules.BLEND then
+		-- (hotelLife) eases out of the activity it was doing
+		pose =
+			HotelLifeRules.blend(fromPose, pose, HotelStrollRules.smooth(t / HotelLifeRules.BLEND))
+	end
+	stroll.pose = pose
+	stroll.frame = guest
+	stroll.cat:PivotTo(guest)
+	write(stroll.rig, guest * stroll.align, pose, stroll.scale)
+end
+
+-- (hotelHops) Each room layout ready for trips, by its PlayBlocks and PlayBounds text: the footprints and the floor's
+-- height, the lowest play spot's.
+local hopRooms: { [string]: { room: HotelPathRules.Room, floor: number } } = {}
+
+local function hopRoom(hotel: Instance, base: CFrame): (HotelPathRules.Room?, number)
+	local blocks = hotel:GetAttribute(HotelPathRules.BLOCKS_ATTRIBUTE)
+	local bounds = hotel:GetAttribute(HotelPathRules.BOUNDS_ATTRIBUTE)
+	if type(blocks) ~= "string" or blocks == "" then
+		return nil, 0
+	end
+	local key = blocks .. "|" .. tostring(bounds)
+	local known = hopRooms[key]
+	if known then
+		return known.room, known.floor
+	end
+	local floor = math.huge
+	for _, d in hotel:GetDescendants() do
+		if
+			d:IsA("Attachment")
+			and string.sub(d.Name, 1, #HotelPlayRules.PLAY_PREFIX) == HotelPlayRules.PLAY_PREFIX
+		then
+			floor = math.min(floor, base:PointToObjectSpace((d :: Attachment).WorldPosition).Y)
+		end
+	end
+	if floor == math.huge then
+		return nil, 0 -- the room is not all here yet
+	end
+	local room = HotelPathRules.room(
+		HotelPathRules.parse(blocks),
+		HotelPathRules.parseBounds(bounds),
+		nil,
+		true
+	)
+	hopRooms[key] = { room = room, floor = floor }
+	return room, floor
+end
+
+local function spotAt(base: CFrame, at: CFrame): HotelHopRules.Spot
+	local here = base:ToObjectSpace(at)
+	local p, look = here.Position, here.LookVector
+	return { x = p.X, y = p.Y, z = p.Z, yaw = HotelHopRules.yaw(look.X, look.Z) }
+end
+
+-- (hotelHops) The whole move of `cat` from `from` to `to`, or nil: the switch is off or the room has no footprints.
+function HotelStroll.tripFor(
+	cat: Model,
+	from: CFrame,
+	to: CFrame,
+	sits: boolean,
+	settles: boolean,
+	stretch: boolean,
+	seconds: number
+): Path?
+	local hotel = cat.Parent
+	if not LiveFlags.isOn(HotelHopRules.FLAG) or hotel == nil or not hotel:IsA("Model") then
+		return nil
+	end
+	local base = (hotel :: Model):GetPivot()
+	local room, floor = hopRoom(hotel, base)
+	if room == nil then
+		return nil
+	end
+	local trip = HotelHopRules.plan(room, spotAt(base, from), spotAt(base, to), floor, {
+		scale = cat:GetScale(),
+		sits = sits,
+		settles = settles,
+		stretch = stretch,
+		budget = seconds + HotelStrollRules.MIN_DWELL,
+	})
+	return { trip = trip, base = base }
+end
+
+-- (hotelHops) Where the guest is `t` seconds into its move, and its pose.
+function HotelStroll.pathAt(path: Path, t: number): (CFrame?, HotelStrollRules.Pose?)
+	local f = HotelHopRules.at(path.trip, t)
+	if f == nil then
+		return nil, nil
+	end
+	return path.base * CFrame.new(f.x, f.y, f.z) * CFrame.Angles(0, f.yaw, 0), f.pose
+end
+
 local function stepStrolls(clock: number)
 	for _, stroll in strolls do
 		local t = clock - stroll.start
-		if t >= stroll.plan.total or stroll.cat.Parent == nil then
+		local path = stroll.path
+		local total = if path then path.trip.total else stroll.plan.total
+		if t >= total or stroll.cat.Parent == nil then
 			finish(stroll)
+			continue
+		end
+		if path then
+			local guest, pose = HotelStroll.pathAt(path, t)
+			if guest and pose then
+				draw(stroll, t, guest, pose)
+			end
 			continue
 		end
 		local frame = HotelStrollRules.at(stroll.plan, t)
@@ -474,20 +590,7 @@ local function stepStrolls(clock: number)
 			at = Vector3.new(p.x, at.Y, p.z)
 		end
 		local guest = CFrame.new(at) * heading(stroll, frame.heading, s)
-		local pose = frame.pose
-		local fromPose = stroll.fromPose
-		if fromPose and t < HotelLifeRules.BLEND then
-			-- (hotelLife) eases out of the activity it was doing
-			pose = HotelLifeRules.blend(
-				fromPose,
-				pose,
-				HotelStrollRules.smooth(t / HotelLifeRules.BLEND)
-			)
-		end
-		stroll.pose = pose
-		stroll.frame = guest
-		stroll.cat:PivotTo(guest)
-		write(stroll.rig, guest * stroll.align, pose, stroll.scale)
+		draw(stroll, t, guest, frame.pose)
 	end
 end
 
@@ -580,7 +683,7 @@ local function run()
 	end
 end
 
-local function near(at: Vector3): boolean
+function HotelStroll.near(at: Vector3): boolean
 	local camera = Workspace.CurrentCamera
 	if camera == nil then
 		return false
@@ -733,7 +836,7 @@ function HotelStroll.play(
 			then HotelStroll.MAX_LIFE
 			else HotelStroll.MAX)
 		or cat.Parent == nil
-		or not near(to.Position)
+		or not HotelStroll.near(to.Position)
 	then
 		if copy then
 			copy:Destroy()
@@ -770,11 +873,21 @@ function HotelStroll.play(
 		rises = sits and (if fromPose then HotelLifeRules.sits(fromKind) else true)
 		settles = sits and HotelLifeRules.sits(toKind)
 	end
+	local stretch = HotelStrollRules.stretches(fromKind, math.random())
+	local path = HotelStroll.tripFor(
+		guest,
+		from,
+		to,
+		if rises == nil then sits else rises,
+		if settles == nil then sits else settles,
+		stretch,
+		seconds
+	)
 	local plan = HotelStrollRules.plan(
 		wayLength / scale,
 		(to.Position.Y - from.Position.Y) / scale,
 		sits,
-		HotelStrollRules.stretches(fromKind, math.random()),
+		stretch,
 		seconds + HotelStrollRules.MIN_DWELL,
 		rises,
 		settles
@@ -792,6 +905,7 @@ function HotelStroll.play(
 		travel = travel,
 		way = way,
 		wayLength = wayLength,
+		path = path,
 		start = os.clock(),
 		gone = cat.Destroying:Once(function()
 			if life then
@@ -806,7 +920,12 @@ function HotelStroll.play(
 	}
 	strolls[guest] = stroll
 	count += 1
-	write(theRig, from * align, fromPose or HotelStrollRules.at(plan, 0).pose, scale)
+	local firstPose: HotelStrollRules.Pose? = nil
+	if path then
+		local _, pose = HotelStroll.pathAt(path, 0)
+		firstPose = pose
+	end
+	write(theRig, from * align, fromPose or firstPose or HotelStrollRules.at(plan, 0).pose, scale)
 	theCopy.Parent = folder()
 	cat:PivotTo(from)
 	hide(cat)
@@ -823,7 +942,7 @@ function HotelStroll.stay(cat: Model, kind: string?): boolean
 		or stays[cat] ~= nil
 		or count + stayCount >= HotelStroll.MAX_LIFE
 		or cat.Parent == nil
-		or not near(cat:GetPivot().Position)
+		or not HotelStroll.near(cat:GetPivot().Position)
 	then
 		return false
 	end
