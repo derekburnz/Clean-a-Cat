@@ -144,7 +144,7 @@ return function()
 				expect(lead.flashAt < lead.printAt).to.equal(true)
 				expect(lead.printAt < PhotoFx.PRINT_AT / 2).to.equal(true)
 				-- the full ticks (0.84 s), not loopQuick's 0.6
-				local full = PhotoFx.TICK_SECONDS * PhotoFx.QUICKER_SHARE
+				local full = PhotoFx.TICK_SECONDS
 				expect(full).to.be.near(0.84, 1e-9)
 				expect(WashFinalRules.printSeconds(true, full, 0.6)).to.equal(full)
 				expect(WashFinalRules.printSeconds(true, 0 / 0, 0.6)).to.equal(0.6)
