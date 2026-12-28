@@ -805,7 +805,7 @@ function FoamCoat.each(cat: Model, fn: (any, BasePart, Vector3, number) -> ())
 		return
 	end
 	for _, spot in coat.spots do
-		if spot.shown then
+		if spot.shown and #spot.parts > 0 then -- one that waits for its turn to pop in is not on him yet
 			for _, ball in spot.balls do
 				fn(ball, spot.slab, ball.at.Position, ball.size)
 			end

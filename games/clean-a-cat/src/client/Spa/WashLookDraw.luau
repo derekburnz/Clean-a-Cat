@@ -39,7 +39,6 @@ local WashLookDraw = {}
 -- as ScrubController fades and shortens them
 local FADE = TweenInfo.new(0.15, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 local GROW = TweenInfo.new(0.12, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
-local MANY = 12 -- clumps that go at once: a shake, so they go top first
 local WET_DARKEN = 0.3
 local LOW_WATER = 0.7 -- ScrubController's WATER_SEE_THROUGH
 
@@ -335,7 +334,7 @@ local function showWater(c: Cat, water: number)
 	end
 end
 
-local function showFoam(c: Cat)
+local function showFoam(c: Cat, shaking: boolean)
 	local gone: { BasePart } = {}
 	local heights: { number } = {}
 	for id, drawn in c.foam do
@@ -345,7 +344,7 @@ local function showFoam(c: Cat)
 			table.insert(heights, drawn.part.Position.Y)
 		end
 	end
-	local delays = if #gone > MANY then FoamCoat.cascade(heights) else {}
+	local delays = if shaking then FoamCoat.cascade(heights) else {} -- he shakes it off: top first
 	for index, part in gone do
 		FoamCoat.melt(part, delays[index] or 0)
 	end
@@ -435,7 +434,7 @@ function WashLookDraw.show(wash: WashWatchRules.Wash)
 		showWater(c, look.water)
 	end
 	if was == nil or wash.foam then
-		showFoam(c)
+		showFoam(c, look.shaking)
 	end
 	showBow(c, wash)
 end
