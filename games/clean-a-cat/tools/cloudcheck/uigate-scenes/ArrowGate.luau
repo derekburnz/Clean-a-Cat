@@ -102,6 +102,15 @@ local function shown(goal, window, why)
 	local button = h.UI.sideButton(window)
 	assert(button and button.Visible, `no {window} button on the HUD`)
 	assert(GuideArrow.pointed() == button, `no arrow at {window}: {why}`)
+	if isOn("stuckAfterWash") then
+		-- (issue 4821) one arrow a step: the hand leaves the button to the arrow, and may have it with the arrow away
+		assert(Stuck.buttonFor(goal) == nil, `the arrow and the idle hand both at {window}: {why}`)
+		GuideArrow.clear()
+		assert(Stuck.buttonFor(goal) == button, `no idle hand at {window}: {why}`)
+		look()
+		assert(GuideArrow.pointed() == button, `the arrow did not come back at {window}: {why}`)
+		return
+	end
 	assert(Stuck.buttonFor(goal) == button, `no idle hand at {window}: {why}`)
 end
 
