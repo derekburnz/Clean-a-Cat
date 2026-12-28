@@ -110,7 +110,7 @@ def _rgb(*c):
 
 INSIDE = {
     "Disco": (_rgb(62, 74, 104), _rgb(255, 107, 129), _rgb(31, 42, 68), _rgb(255, 107, 129)),
-    "Royal": (_rgb(222, 178, 192), _rgb(242, 193, 78), _rgb(238, 212, 220), _rgb(242, 193, 78)),
+    "Royal": (_rgb(222, 178, 192), _rgb(255, 249, 242), _rgb(238, 212, 220), _rgb(142, 42, 74)),
 }
 ROOM = np.array([[-24.0, 0.5, -16.0], [24.0, 16.5, 32.0]])    # the walk-in room between its walls
 STRIP, NARROW = 1.0, 0.3                                      # ThemeOutsideRules.isStrip

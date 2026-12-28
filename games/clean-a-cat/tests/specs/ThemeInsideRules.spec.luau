@@ -84,6 +84,22 @@ return function()
 			end
 		)
 		it(
+			"paints no beam or trim plain gold, which reads olive in the room (issue 4862)",
+			function()
+				local function gold(c: Color3): boolean
+					local hue, saturation = c:ToHSV()
+					return hue > 32 / 360 and hue < 65 / 360 and saturation > 0.4
+				end
+				expect(gold(Color3.fromRGB(242, 193, 78))).to.equal(true)
+				for _, look in ThemeInsideRules.CEILINGS do
+					expect(gold(look.beam)).to.equal(false)
+				end
+				for _, trim in ThemeInsideRules.TRIM do
+					expect(gold(trim)).to.equal(false)
+				end
+			end
+		)
+		it(
 			"knows only looks the game has, and papers every wall for the Bubble wallpaper (issue 2833)",
 			function()
 				for item in ThemeInsideRules.INSIDE do
