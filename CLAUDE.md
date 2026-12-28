@@ -33,7 +33,7 @@ Loaded in every Claude session in this repo. Read `AGENTS.md` next: it says whic
     - Claim it: `bash games/clean-a-cat/tools/claim.sh <issue> <thread>`. The PR says "Closes #N" only when every check is done before the merge, else "Part of #N": an issue closes once its fix is merged and checked (`library/_shared/rules.md` section 2, step 9).
     - Open a "Claim work" issue first for work that takes several PRs or touches a shared file: the design document, `Services/DataService.luau`, `src/shared/SaveSchema.luau`, or a shared module such as `Remotes.luau`.
 16. **Live switches.** Every new feature, and every tutorial or first-session change without exception, ships behind a switch that is off by default. Why: a bad first minute loses players, and a switch flips back in a minute. Files and steps: `library/_shared/rules.md` section 5.
-17. **Publishing.** A merge to main publishes to dev by itself, never to live. Live is open: push each batch there once it is merged and checked on dev, without asking, then match live's switches to dev. A publish reaches new servers only. Steps: `library/_shared/rules.md` section 5 and skill `merge-and-publish`.
+17. **Publishing.** A merge to main publishes to dev by itself, never to live. Live is open: push each batch there once it is merged and checked on dev, without asking, then match live's switches to dev. A publish reaches new servers only; never wait for older ones to empty, before a push or a switch. Steps: `library/_shared/rules.md` section 5 and skill `merge-and-publish`.
 18. **Uploads are owned by the group.** A personal upload does not load in the game, and placeholder art can hide that for days. Check that each upload loads on dev, then on live after its push.
 
 ## Commands
