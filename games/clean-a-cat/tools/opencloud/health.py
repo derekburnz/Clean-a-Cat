@@ -763,8 +763,16 @@ def read_players(api, now, since, days, say, place=""):
     def bounced_by(second, by):
         def work():
             """Who loses more now, and who did in the days before too: an update cannot be the cause of those."""
-            now_, old = standing_out(*lost_by("since", second, by)), standing_out(*lost_by("before", second, by))
-            return now_ if now_ == NO_DATA else f"{now_}; before: {old.removeprefix(f'{LOOK}: ').removeprefix(f'{OK}: ')}"
+            (lost, everyone), (old_lost, old_everyone) = lost_by("since", second, by), lost_by("before", second, by)
+            now_, old = standing_out(lost, everyone), standing_out(old_lost, old_everyone)
+            if not now_.startswith(LOOK):
+                return now_
+            moved = [
+                f"{called(name)} {against(lost[name], everyone[name], old_lost.get(name, 0), old_everyone.get(name, 0))}"
+                for name in sorted(everyone, key=lambda name: -everyone[name])
+                if f"{called(name)}," in f"{now_},".replace(" (few players)", "")
+            ]
+            return f"{now_}; before: {old.removeprefix(f'{LOOK}: ').removeprefix(f'{OK}: ')}; {', '.join(moved)}"
 
         return work
 
@@ -1377,7 +1385,7 @@ def selftest():
     assert "- played_3m: half have wash_first_cats, most have" in text, text
     assert f"- played_10m: {NO_DATA}" in text, text
     assert "New players gone in the first half minute: bad; more than before" in text, text
-    assert "first half minute by age: look: more on Phone; before: more on Phone\n" in text, text
+    assert "first half minute by age: look: more on Phone; before: more on Phone; Phone no clear change from before\n" in text, text
     assert "Crashes on devices by system: look: more on iOS" in text and "Out of memory by system: ok: none" in text, text
     assert "typical, by system: bad: Android; ok: iOS" in text and "tenth, by system: look: Android; ok: iOS" in text, text
     assert "Crashes on devices by version, the days before too: look: more on v118" in text, text
