@@ -12,6 +12,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CrateRules = require(Shared:WaitForChild("CrateRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+local QuestCardViewRules = require(Shared:WaitForChild("QuestCardViewRules"))
 local QuestRules = require(Shared:WaitForChild("QuestRules"))
 local SaveSchema = require(Shared:WaitForChild("SaveSchema"))
 
@@ -35,7 +36,12 @@ local function nextNumber(): number
 	return random:NextNumber()
 end
 
--- Sends the open quests: { id, text, goal, progress, coins, weekly, done } in book order, and the crate's state.
+-- (questCards, issue 4750) The time zone each player was last sent the day's end for: a zone saved after the first send
+-- moves that end, so the book goes out again.
+local sentZone: { [Player]: number } = setmetatable({}, { __mode = "k" }) :: any
+
+-- Sends the open quests: { id, text, goal, progress, coins, weekly, done } in book order, the crate's state, and when
+-- the player's own day ends (os.time()), for the time beside Daily.
 local function send(player: Player, save: SaveSchema.Save)
 	local book = save.quests
 	local list = {}
@@ -50,7 +56,10 @@ local function send(player: Player, save: SaveSchema.Save)
 			done = book.claimed[q.id] == true,
 		})
 	end
-	NetService.fire(player, "Quests", list, book.weeklyCrate)
+	local zone = book.tz or 0
+	sentZone[player] = zone
+	local ends = QuestCardViewRules.dayEnds(os.time(), zone)
+	NetService.fire(player, "Quests", list, book.weeklyCrate, ends)
 end
 
 local function refresh(player: Player, save: SaveSchema.Save, always: boolean)
@@ -62,7 +71,7 @@ local function refresh(player: Player, save: SaveSchema.Save, always: boolean)
 		LiveFlags.isOn,
 		nextNumber
 	)
-	if changed or always then
+	if changed or always or sentZone[player] ~= (save.quests.tz or 0) then
 		send(player, save)
 	end
 end
