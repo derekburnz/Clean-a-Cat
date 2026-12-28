@@ -286,7 +286,8 @@ end
 -- (buildPrice) What a button's coin and price need across, and the button with its word over them. `large` for the big
 -- buttons (bigBuild).
 local function priceParts(price: number, text: number, large: boolean): (number, number)
-	return if large then PRICE_COIN + 4 else PRICE_COIN, math.ceil(measure(tostring(price), text)) + 2
+	return if large then PRICE_COIN + 4 else PRICE_COIN,
+		math.ceil(measure(tostring(price), text)) + 2
 end
 
 local function priceWide(price: number, text: number, large: boolean): number
@@ -637,11 +638,20 @@ local function drawRow(
 		button.TextSize = textSize
 		local price = row.price
 		if price and LiveFlags.isOn(PRICE_FLAG) then
-			width = math.max(width, priceWide(price, if big then s.say + 6 else s.say + 2, big ~= nil))
+			width =
+				math.max(width, priceWide(price, if big then s.say + 6 else s.say + 2, big ~= nil))
 			local high =
 				math.min(height - 10, math.max(if big then big.height else buttonH, PRICE_HIGH))
 			button.Size = UDim2.fromOffset(width, high)
-			payButton(button, action, price, textSize, if big then s.say + 6 else s.say + 2, big ~= nil, row.short)
+			payButton(
+				button,
+				action,
+				price,
+				textSize,
+				if big then s.say + 6 else s.say + 2,
+				big ~= nil,
+				row.short
+			)
 		end
 		button:SetAttribute(
 			"Says",
@@ -935,7 +945,8 @@ local function drawTierBar(row: BuildViewRules.Row, s: Sizes, holder: Frame, wid
 		local price = levelPrice(row)
 		if price then
 			wide = math.max(wide, priceWide(price, s.say + 2, false))
-			button.Size = UDim2.fromOffset(wide, math.min(height - 10, math.max(buttonH, PRICE_HIGH)))
+			button.Size =
+				UDim2.fromOffset(wide, math.min(height - 10, math.max(buttonH, PRICE_HIGH)))
 			payButton(button, action, price, s.buttonText, s.say + 2, false, row.short)
 		else
 			button.Size = UDim2.fromOffset(wide, buttonH)
