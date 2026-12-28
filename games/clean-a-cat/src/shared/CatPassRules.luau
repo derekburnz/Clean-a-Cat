@@ -509,8 +509,9 @@ function CatPassRules.rewards(
 		and (if early == nil then LiveFlags.isOn(CatPassRules.PAID_EARLY_FLAG) else early)
 	local festive = if xmas == nil then CatPassRules.christmas() else xmas
 	local bare = if noSkip == nil then LiveFlags.isOn(CatPassRules.NO_SKIP_FLAG) else noSkip
-	local key =
-		`{season.number}.{track}{if new then ".early" else ""}{if festive then ".xmas" else ""}{if bare then ".noskip" else ""}`
+	local key = `{season.number}.{track}{if new then ".early" else ""}{if festive
+		then ".xmas"
+		else ""}{if bare then ".noskip" else ""}`
 	local found = tracks[key]
 	if found == nil then
 		local base = if festive

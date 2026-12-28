@@ -196,7 +196,9 @@ return function()
 						for level = 1, CatPassRules.LEVELS do
 							local reward = new[level]
 							expect(reward.kind == "credit").to.equal(false)
-							expect(reward.also ~= nil and reward.also.kind == "credit").to.equal(false)
+							expect(reward.also ~= nil and reward.also.kind == "credit").to.equal(
+								false
+							)
 							expect(reward.instead ~= nil and reward.instead.kind == "credit").to.equal(
 								false
 							)

@@ -26,35 +26,38 @@ return function()
 			expect(CrateRules.cleanKind(steps[5].reward.crate)).to.equal(steps[5].reward.crate)
 		end)
 
-		it("gives Bubble Bombs in place of the Finish now with noSkipRewards on (issue 4736)", function()
-			for _, pair in
-				{
-					{ PlayGiftRules.STEPS, PlayGiftRules.NO_SKIP_STEPS },
-					{ PlayGiftRules.HOUR_STEPS, PlayGiftRules.NO_SKIP_HOUR_STEPS },
-				}
-			do
-				local old, new = pair[1], pair[2]
-				expect(#new).to.equal(#old)
-				local changed = 0
-				for index, step in new do
-					expect(step.at).to.equal(old[index].at)
-					expect(step.reward.credit).to.equal(nil)
-					local was = old[index].reward
-					if was.credit then
-						changed += 1
-						expect(step.at).to.equal(20 * 60)
-						local gift = (step.reward.supplies :: any)[1]
-						expect(gift.item).to.equal(SupplyRules.BOMB)
-						-- worth at least the skip, by the lower of the two price lists
-						local each = (SupplyRules.info(gift.item) :: SupplyRules.Info).worth
-						expect(gift.uses * each >= (was.worth :: number)).to.equal(true)
-					else
-						expect(step.reward).to.equal(was)
+		it(
+			"gives Bubble Bombs in place of the Finish now with noSkipRewards on (issue 4736)",
+			function()
+				for _, pair in
+					{
+						{ PlayGiftRules.STEPS, PlayGiftRules.NO_SKIP_STEPS },
+						{ PlayGiftRules.HOUR_STEPS, PlayGiftRules.NO_SKIP_HOUR_STEPS },
+					}
+				do
+					local old, new = pair[1], pair[2]
+					expect(#new).to.equal(#old)
+					local changed = 0
+					for index, step in new do
+						expect(step.at).to.equal(old[index].at)
+						expect(step.reward.credit).to.equal(nil)
+						local was = old[index].reward
+						if was.credit then
+							changed += 1
+							expect(step.at).to.equal(20 * 60)
+							local gift = (step.reward.supplies :: any)[1]
+							expect(gift.item).to.equal(SupplyRules.BOMB)
+							-- worth at least the skip, by the lower of the two price lists
+							local each = (SupplyRules.info(gift.item) :: SupplyRules.Info).worth
+							expect(gift.uses * each >= (was.worth :: number)).to.equal(true)
+						else
+							expect(step.reward).to.equal(was)
+						end
 					end
+					expect(changed).to.equal(1)
 				end
-				expect(changed).to.equal(1)
 			end
-		end)
+		)
 
 		it("reads a missing or broken record as a fresh one", function()
 			local clean = PlayGiftRules.clean(nil)

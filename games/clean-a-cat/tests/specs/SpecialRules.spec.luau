@@ -58,7 +58,8 @@ return function()
 
 		it("with moreSpecials brings one 2 to 4 minutes after a join, then every 5 to 8", function()
 			local function due(value: number, met: boolean, often: number?): number
-				return SpecialRules.dueAt(1000, 1000, true, always(value), false, often, true, met) - 1000
+				return SpecialRules.dueAt(1000, 1000, true, always(value), false, often, true, met)
+					- 1000
 			end
 			expect(due(0, false)).to.equal(120)
 			expect(due(0.5, false)).to.equal(180)
