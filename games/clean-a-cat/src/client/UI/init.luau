@@ -2716,8 +2716,27 @@ local function showNextToast()
 			showNextToast()
 			return
 		end
-		local function popUp()
+		local function popUp(late: boolean?)
 			if token ~= toastToken then
+				return
+			end
+			-- (popSteady, issue 4757) right after the join the screen's size is not known yet: the popup waits for it, so
+			-- it is as big as this screen's other windows
+			local Steady = require(Shared:WaitForChild("PopSteadyRules"))
+			local camera = Workspace.CurrentCamera
+			local sized = camera == nil or Steady.known(camera.ViewportSize)
+			if not sized and not late and LiveFlags.isOn(Steady.FLAG) then
+				task.spawn(function()
+					local waited = 0
+					while
+						token == toastToken
+						and waited < Steady.SCREEN_WAIT
+						and not Steady.known(Workspace.CurrentCamera.ViewportSize)
+					do
+						waited += task.wait(0.1)
+					end
+					popUp(true)
+				end)
 				return
 			end
 			if pops.needless(nextToast.text) then

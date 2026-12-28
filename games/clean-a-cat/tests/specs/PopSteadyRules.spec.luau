@@ -71,6 +71,15 @@ return function()
 			expect(math.abs(#lines[1] - #lines[2]) <= 8).to.equal(true)
 		end)
 
+		it("plans for the smallest phone until the screen's size is known", function()
+			expect(R.known(Vector2.new(1, 1))).to.equal(false)
+			expect(R.known(Vector2.new(705, 338))).to.equal(true)
+			expect(R.screen(Vector2.new(1, 1))).to.equal(Vector2.new(705, 338))
+			expect(R.screen(Vector2.zero)).to.equal(Vector2.new(705, 338))
+			expect(R.screen(Vector2.new(844, 390))).to.equal(Vector2.new(844, 390))
+			expect(R.screen(Vector2.new(1366, 768))).to.equal(Vector2.new(1366, 768))
+		end)
+
 		it("keeps a count with its thing", function()
 			for room = 130, 400, 10 do
 				for _, line in
