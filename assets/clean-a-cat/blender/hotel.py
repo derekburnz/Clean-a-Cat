@@ -855,7 +855,7 @@ def _shelves(b, d, x_wall, ys, zs, col):
         d.box_base((xc + 0.05, yy, z + 0.24), (1.24, 2.3, 0.07 + 0.002 * k), col if k % 2 else "pastel_lilac",
                    bevel=False)
         if k >= len(ys) - 2:
-            _spot("shelf", xc + 0.05, yy, z + 0.31 + 0.002 * k, 270.0)
+            _spot("shelf", xc + 0.05, yy, z + 0.31 + 0.002 * k, 90.0)  # faces out into the room (issue 4794)
 
 
 def _perch(b, d, g, x, y_wall):
