@@ -36,3 +36,4 @@ The calls are in [preferences/ui-and-look.md](../preferences/ui-and-look.md). Th
 | No bells "+N" pop-up at all | 2026-12-25 | 4585 | "honestly remove the bell pop-ups from washes. It just adds too much bloat" |
 | After Skip the spa part loads almost at once | 2026-12-23 | 4178 | "if skipping loading screen at start nothing loads" / "should pretty much instantly load" |
 | No "Quest done" pop-up | 2026-12-25 | 4635 | "remove the giant quest pop-ups from the middle of the screen. The quest done." |
+| Main Quest bar: green finished, yellow in progress | 2026-12-28 | 5044 | "on main quest bar use green to show finished and yellow for in progress" |
