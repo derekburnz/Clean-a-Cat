@@ -474,14 +474,33 @@ return {
 				local list = card:FindFirstAncestorWhichIsA("ScrollingFrame")
 				list.CanvasPosition =
 					Vector2.new(0, card.AbsolutePosition.Y - list.AbsolutePosition.Y - 60)
+				-- the kept lists of the other tabs are hidden and may hold an earlier scene's cards (issue 4985)
+				local function shown(piece)
+					while piece ~= window do
+						if piece:IsA("GuiObject") and not piece.Visible then
+							return false
+						end
+						piece = piece.Parent
+					end
+					return true
+				end
+				local read = 0
 				for _, caption in window:GetDescendants() do
-					if caption.Name == "Caption" and caption:IsA("TextLabel") then
+					if
+						caption.Name == "Caption"
+						and caption:IsA("TextLabel")
+						and shown(caption)
+					then
+						read += 1
 						if caption.TextBounds.X > caption.Parent.AbsoluteSize.X then
 							error(`MenuTidyNames: "{caption.Text}" is wider than its card`)
 						elseif string.find(caption.Text, "%l%u") then
 							error(`MenuTidyNames: "{caption.Text}" has lost its space`)
 						end
 					end
+				end
+				if read < 100 then
+					error(`MenuTidyNames: only {read} names were read`)
 				end
 			end,
 		},
