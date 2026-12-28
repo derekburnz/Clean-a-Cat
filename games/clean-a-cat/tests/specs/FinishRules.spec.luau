@@ -72,6 +72,28 @@ return function()
 		end)
 	end)
 
+	describe("FinishRules.cashOut (noSkipRewards, issue 4736)", function()
+		it("pays every saved Finish now once, by its tier", function()
+			local credits: { [string]: number } = { ["1"] = 1, ["2"] = 2, ["5"] = 1 }
+			local coins, count = FinishRules.cashOut(credits)
+			expect(coins).to.equal(100 + 2 * 300 + 2000)
+			expect(count).to.equal(4)
+			expect(next(credits)).to.equal(nil)
+			local again, none = FinishRules.cashOut(credits)
+			expect(again).to.equal(0)
+			expect(none).to.equal(0)
+		end)
+
+		it("has a worth for every tier and leaves a newer server's tier alone", function()
+			expect(#FinishRules.CREDIT_WORTH).to.equal(#FinishRules.TIERS)
+			local credits: { [string]: number } = { ["9"] = 3 }
+			local coins, count = FinishRules.cashOut(credits)
+			expect(coins).to.equal(0)
+			expect(count).to.equal(0)
+			expect(credits["9"]).to.equal(3)
+		end)
+	end)
+
 	describe("Products", function()
 		it("hides a product that is not created", function()
 			expect(Products.id("FinishTier1")).to.equal(

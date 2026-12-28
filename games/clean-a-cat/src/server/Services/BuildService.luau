@@ -11,6 +11,8 @@
 -- purchase. Otherwise Roblox's purchase prompt opens for that tier's developer product, and the build finishes when
 -- PurchaseService grants the receipt. A receipt for a build that already ended becomes a credit for the next one.
 -- Waiting is always free.
+-- (switch noSkipRewards, issue 4736) No reward gives a saved credit any more, and the ones a save holds are paid out in
+-- coins (FinishRules.cashOut), once: at the join, when the switch goes on, or when a late receipt would have kept one.
 --
 -- Tap to finish (BuildReadyRules, issue 1511, with the switch buildTrack on as well): a build whose time is up no
 -- longer finishes by itself. It leaves its slot, so the builder is free, and waits in save.readyBuilds until the
@@ -386,6 +388,38 @@ local function finishFor(player: Player)
 	send(player)
 end
 
+-- (noSkipRewards, issue 4736) The saved Finish nows this save holds become coins. The credits leave the save in the same
+-- step as the coins go in, so they are paid once, and one an older server gives later is paid at the next join.
+local function cashSkips(player: Player)
+	local save: any = DataService.get(player)
+	if
+		save == nil
+		or not LiveFlags.isOn(FinishRules.NO_REWARD_FLAG)
+		or type(save.finishCredits) ~= "table"
+		or next(save.finishCredits) == nil
+	then
+		return
+	end
+	local coins, count = FinishRules.cashOut(creditsOf(save))
+	if count == 0 then
+		return
+	end
+	save.coins += coins
+	WalletService.show(player)
+	if LiveFlags.isOn(FLAG) then
+		send(player)
+	end
+	NetService.notice(
+		player,
+		if count == 1
+			then `Your saved Finish now became {coins} coins!`
+			else `Your {count} saved Finish nows became {coins} coins!`,
+		"info",
+		"Coins"
+	)
+	Telemetry.economy(player, "coins", "source", coins, save.coins, "Gameplay", "skip_cash")
+end
+
 local function onBuild(player: Player, rawId: unknown)
 	if not LiveFlags.isOn(FLAG) then
 		return
@@ -615,6 +649,10 @@ local function grantFinish(paid: number): PurchaseService.Grant
 		if slot == nil then
 			FinishRules.addCredit(creditsOf(save), paid)
 			task.defer(function()
+				if LiveFlags.isOn(FinishRules.NO_REWARD_FLAG) then
+					cashSkips(player) -- (issue 4736) its worth in coins now: nothing is kept for a later build
+					return
+				end
 				NetService.notice(player, "Your Finish now is saved for a later build")
 				send(player)
 			end)
@@ -634,10 +672,16 @@ local function grantFinish(paid: number): PurchaseService.Grant
 end
 
 -- (switch checkinBest, issue 1937) A free saved Finish now of tier `tier`, from the check in card. False with Finish
--- now off, no save or a tier that is not one: then nothing was given and the caller pays its worth another way.
+-- now off, noSkipRewards on, no save or a tier that is not one: then nothing was given and the caller pays its worth
+-- another way.
 function BuildService.giveCredit(player: Player, tier: number): boolean
 	local save = DataService.get(player)
-	if save == nil or not finishOn() or FinishRules.TIERS[tier] == nil then
+	if
+		save == nil
+		or not finishOn()
+		or LiveFlags.isOn(FinishRules.NO_REWARD_FLAG)
+		or FinishRules.TIERS[tier] == nil
+	then
 		return false
 	end
 	FinishRules.addCredit(creditsOf(save), tier)
@@ -723,7 +767,15 @@ function BuildService.Start()
 			finishFor(player) -- builds that finished while the player was away wait for them here
 		end
 		refundOld(player)
+		cashSkips(player)
 	end)
+	ReplicatedStorage
+		:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. FinishRules.NO_REWARD_FLAG)
+		:Connect(function()
+			for _, player in Players:GetPlayers() do
+				cashSkips(player)
+			end
+		end)
 	for _, flag in
 		{
 			BuildRules.TUBS_FLAG,

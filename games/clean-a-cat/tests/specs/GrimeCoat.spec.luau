@@ -192,6 +192,155 @@ return function()
 		end)
 	end)
 
+	describe("deep brown on brown fur (deepBrown)", function()
+		-- CIE76, the colour difference issue 4899 measured: under about 10 two browns read as one
+		local function lab(c: Color3): (number, number, number)
+			local function lin(v: number): number
+				return if v <= 0.04045 then v / 12.92 else ((v + 0.055) / 1.055) ^ 2.4
+			end
+			local r, g, b = lin(c.R), lin(c.G), lin(c.B)
+			local function f(t: number): number
+				return if t > 0.008856 then t ^ (1 / 3) else 7.787 * t + 16 / 116
+			end
+			local x = f((0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.95047)
+			local y = f(0.2126 * r + 0.7152 * g + 0.0722 * b)
+			local z = f((0.0193 * r + 0.1192 * g + 0.9505 * b) / 1.08883)
+			return 116 * y - 16, 500 * (x - y), 200 * (y - z)
+		end
+		local function apart(a: Color3, b: Color3): number
+			local l1, a1, b1 = lab(a)
+			local l2, a2, b2 = lab(b)
+			return math.sqrt((l1 - l2) ^ 2 + (a1 - a2) ^ 2 + (b1 - b2) ^ 2)
+		end
+
+		-- Every dirty cat the game has, from its model file: its main fur and the shades its mud is built in. A
+		-- .model.json file is a ModuleScript returning its table in cloudcheck; in Studio it is a Model, and there the
+		-- cases that need the files have nothing to read.
+		type Cat = { name: string, fur: Color3, mud: { [string]: Color3 } }
+		local NOT_FUR = {
+			"_Mud%d+$",
+			"_Tangle%d*$",
+			"_Fluff%d*$",
+			"_Claw%d*$",
+			"_Lather%d*$",
+			"_Eye%d*$",
+			"_Prop",
+		}
+		local function catOf(name: string, data: any): Cat
+			local coat: { any } = {}
+			local mud: { [string]: Color3 } = {}
+			local function walk(node: any, muddy: boolean, fur: boolean)
+				local props = node.properties or {}
+				if props.Size and props.Color then
+					local c, size = props.Color, props.Size
+					local color = Color3.new(c[1], c[2], c[3])
+					if muddy then
+						mud[color:ToHex()] = color
+					elseif fur then
+						table.insert(coat, { color = color, fill = size[1] * size[2] * size[3] })
+					end
+				end
+				for _, child in node.children or {} do
+					local childFur = fur
+					if child.className == "Model" then
+						for _, pattern in NOT_FUR do
+							childFur = childFur and string.find(child.name, pattern) == nil
+						end
+					end
+					local childMud = child.className == "Model"
+						and string.find(child.name, "_Mud%d+$") ~= nil
+					walk(child, muddy or childMud, childFur)
+				end
+			end
+			walk(data, false, true)
+			return { name = name, fur = GrimeCoat.mainFur(coat), mud = mud }
+		end
+		local cats: { Cat } = {}
+		local assets: any = game:GetService("ReplicatedStorage"):FindFirstChild("Assets")
+		for _, file in if assets then assets:GetChildren() else {} do
+			local name = string.match(file.Name, "^CleanACat_Cat_(%a+)_Dirty_Sit%.model$")
+			if name and file:IsA("ModuleScript") then
+				table.insert(cats, catOf(name, require(file) :: any))
+			end
+		end
+		local models = assets and assets:FindFirstChild("CleanACat_Cat_Cocoa_Dirty_Sit") ~= nil
+
+		-- the names of the cats with a mud piece nearer than `least` to their fur as `look` shows it
+		local function hidden(least: number, on: boolean, look: (Color3) -> Color3): string
+			local names: { string } = {}
+			for _, cat in cats do
+				local deep = on and GrimeCoat.brownFur(cat.fur)
+				local near = math.huge
+				for _, shade in cat.mud do
+					local brown = GrimeCoat.pieceBrown(shade, deep) or shade
+					near = math.min(near, apart(look(cat.fur), brown))
+				end
+				if near < least then
+					table.insert(names, cat.name)
+				end
+			end
+			table.sort(names)
+			return table.concat(names, " ")
+		end
+		local function bare(fur: Color3): Color3
+			return fur
+		end
+		local function filmedAt(level: number): (Color3) -> Color3
+			return function(fur: Color3): Color3
+				return GrimeCoat.filmed(
+					fur,
+					GrimeCoat.amount(level, 0.3, 0.5, false, true),
+					false,
+					true
+				)
+			end
+		end
+
+		if not models then
+			it("finds every cat's main fur and mud", function()
+				expect(#cats > 100).to.equal(true)
+				for _, cat in cats do
+					expect(cat.fur).to.be.ok()
+					expect(next(cat.mud)).to.be.ok()
+				end
+			end)
+			it("shows every mud piece on every cat's own fur, by 15 or more", function()
+				expect(hidden(15, true, bare)).to.equal("")
+				expect(hidden(15, false, bare)).to.equal("Acorn Bean Bramble Cocoa Fudge Hazel")
+			end)
+			it("shows it under the film too at levels 1 to 3", function()
+				for level = 1, 3 do
+					expect(hidden(13, true, filmedAt(level))).to.equal("")
+				end
+				expect(hidden(13, false, filmedAt(1))).to.equal(
+					"Acorn Bean Bramble Cocoa Fudge Hazel Waffle"
+				)
+			end)
+			it("changes only the seven brown cats", function()
+				local names: { string } = {}
+				for _, cat in cats do
+					if GrimeCoat.brownFur(cat.fur) then
+						table.insert(names, cat.name)
+					end
+				end
+				table.sort(names)
+				expect(table.concat(names, " ")).to.equal(
+					"Acorn Bean Bramble Cocoa Fudge Hazel Waffle"
+				)
+			end)
+		end
+		it("is a true brown, never grey, for every shade the mud is built in", function()
+			for _, pair in GrimeCoat.PIECE_BROWN do
+				local to = GrimeCoat.pieceBrown(pair.from, true)
+				expect(to).to.be.ok()
+				local _, saturation = to:ToHSV()
+				expect(to.R > to.G and to.G > to.B and saturation >= 0.55).to.equal(true)
+				expect(GrimeCoat.pieceBrown(to)).to.equal(nil) -- a second pass changes nothing
+				expect(GrimeCoat.pieceBrown(to, true)).to.equal(nil)
+			end
+		end)
+	end)
+
 	describe("fading", function()
 		it("follows a helper's bar over the mud's stretch", function()
 			expect(GrimeCoat.helperShare(0)).to.equal(1)

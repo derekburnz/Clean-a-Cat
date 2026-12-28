@@ -187,6 +187,7 @@ local ROW_ICONS = {
 	early = "Sparkle",
 	dirt = "Mud",
 	bow = "Bow",
+	beat = "Perfume", -- the perfume's circles hit in time (switch perfumeBeat, issue 4730)
 	pass = "Coins", -- 2x Coins and the Golden Sponge (switch passes)
 	friends = "Helper", -- "Friends here", the friend bonus (switch friendBonus, issue 520)
 	plus = "PlusMark", -- "Roblox Plus", the members' coins (switch plusPerks, issue 2531): the gold + drawn in code

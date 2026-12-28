@@ -533,6 +533,7 @@ Picks made on the recommended option while the owner was away. The full tables a
 | `wash.starter` (issue 1721 part B, switch `starterSlow`) | no tool: scrub 2.6 studs a patch, lather 34, brush 10 strokes, two turns a step (33% and 66%); with Bubble Soap or Pro Brush: today's numbers | the first tool is felt. Suds and the first customer keep today's numbers |
 | `rarity.chance` with `rareMore` (issue 1721 part C) | Common 50, Uncommon 28, Rare 15, Epic 5.5, Legendary 1.5 | "rarer cats should be more common". Not a bought chance, so no shown odds move |
 | `rarity.steps` with `rareSteps` (issue 1721 part D) | Epic never dirt level 1 (L2 30, L3 40, L4 30); Legendary L3 40, L4 60; a perfume spritz step (about 2 s hold) for Epic, Legendary and special cats | rarer cats "take longer/have more steps" |
+| `PerfumeBeatRules` with `perfumeBeat` (issue 4730) | 5 circles, 0.9 s apart, the first after 1.3 s (2.6 s the first time); Perfect within 0.15 s, Good within 0.35 s and worth half; bonus up to 20% of the wash's own coins, at least 1 for any hit; 80% of the best score wins back 1 missed star of clock, bolt or heart | Derek: "like a mini rhythm game (and have it effect stars/bonus pay)" |
 | `build.RugSet` with `bigSteps` (issue 1715) | heart bars last 10% longer; `BIG_PATIENCE_CAP` 0.4 to 0.5 so the buy is not swallowed | no build only looks nice; the decor lines drop "Looks nice," with bigSteps on |
 
 ## 21. Specs of 2026-12-06, later (each behind its own switch, off by default)

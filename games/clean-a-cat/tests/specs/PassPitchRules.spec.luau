@@ -80,6 +80,18 @@ return function()
 			expect(finishes).to.equal(10)
 		end)
 
+		it("adds up the 2x coins time in place of the Finish nows (noSkipRewards)", function()
+			local more = PassPitchRules.extras(
+				CatPassRules.rewards(SEASON, CatPassRules.PAID, true, false, true)
+			)
+			expect(more.finishes).to.equal(0)
+			expect(more.boost).to.equal(4 * 3600)
+			expect(more.coins).to.equal(PassPitchRules.extras(paid(false)).coins)
+			expect(PassPitchRules.boostText(more.boost)).to.equal("4 h")
+			expect(PassPitchRules.boostText(75 * 60)).to.equal("75 min")
+			expect(PassPitchRules.boostText(900)).to.equal("15 min")
+		end)
+
 		it("says how many rewards a buyer gets at once, as many as the buy gives", function()
 			local pass = CatPassRules.clean({ season = 1, points = 640 })
 			local given = CatPassRules.buy(pass, SEASON) :: { CatPassRules.Reward }
