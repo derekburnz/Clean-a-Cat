@@ -777,6 +777,50 @@ def probe(api, now, say):
                 say(f"- {label}: taken, " + ("with data" if numbers(api.ask(body)) else "no data"))
             except ApiError as error:
                 say(f"- {label}: refused ({error})")
+    # How far each custom event has arrived, in each granularity (issue 4686): they are said to come a day late.
+    for name in ("session_end", "step_time", "quit_point", "purchase_step", "wash_done", "shop_visit", "shop_tab", "shop_tap"):
+        say(f"### {name}")
+        for granularity in ("OneHour", "OneDay", "None"):
+            for label, start in (("three days", now - 3 * day), ("eight days", now - 8 * day), ("whole days", today - 3 * day)):
+                wanted = [{"dimension": "CustomEventName", "values": [name], "operation": "In"}]
+                end = today if label == "whole days" else now
+                body = {"metric": "CustomEventCount", "granularity": granularity, "filter": wanted}
+                try:
+                    found = api.ask({**body, "startTime": stamp(start), "endTime": stamp(end)})
+                    times = [str(point.get("time"))[:13] for one in found for point in one.get("dataPoints") or [] if point.get("value")]
+                    say(f"- {granularity}, {label}: " + (f"with data, newest {ago(max(times), now)}" if times else "no data"))
+                except ApiError as error:
+                    say(f"- {granularity}, {label}: refused ({error})")
+    for metric, cuts in (
+        ("TotalSessionsEndedInBucket", ("SessionTimeBucket", "Platform", "OperatingSystem", "AgeGroupV2", "Gender")),
+        ("SessionDurationSecondsP10", ("PlaceVersion", "Platform", "MemoryGroup", "OperatingSystem")),
+        ("SessionDurationSecondsP50", ("PlaceVersion",)),
+        ("RFYDuration0To60", ("AgeGroupV2",)),
+        ("RFYDuration61To180", ("AgeGroupV2",)),
+        ("AverageSessionLengthMinutes", ("Country", "Locale", "Platform", "IsNewUser")),
+        ("DailyActiveUsers", ("Country", "Locale", "IsNewUser", "AcquisitionSource")),
+        ("ForwardD1Retention", ("Platform", "Country")),
+    ):
+        for cut in cuts:
+            body = {"metric": metric, "granularity": "OneDay", "breakdown": [cut]}
+            try:
+                found = api.ask({**body, "startTime": stamp(today - 3 * day), "endTime": stamp(today)})
+                # only the labels of the time buckets are named, never who or how many
+                named = sorted({str(c.get("value")) for one in found for c in one.get("breakdowns") or []})
+                shown = f": {' | '.join(named)}" if cut in ("SessionTimeBucket", "MemoryGroup", "AgeGroupV2") else ""
+                say(f"- {metric} by {cut}: taken, " + ("with data" if numbers(found) else "no data") + shown)
+            except ApiError as error:
+                say(f"- {metric} by {cut}: refused ({error})")
+
+
+def ago(hour, now):
+    """How long ago a point's day is, in words."""
+    try:
+        gone = (now.date() - datetime.strptime(hour[:10], "%Y-%m-%d").date()).days
+    except ValueError:
+        return "at a time this script does not know"
+    names = ("today", "yesterday", "two days ago", "three days ago", "four days ago", "five days ago", "six days ago")
+    return names[gone] if 0 <= gone < len(names) else "a week or more ago"
 
 
 def selftest():
@@ -818,7 +862,7 @@ def selftest():
             if fail:
                 raise ApiError(fail)
             if method == "GET":
-                return {"done": True, "response": {"values": answers[asked[-1]]}}
+                return {"done": True, "response": {"values": answers.get(asked[-1], [])}}
             asked.append(body["metric"])
             return {"done": False, "path": "v1/poll/55219"}  # every answer needs a poll
 
@@ -1050,7 +1094,7 @@ def selftest():
     probe(world(fail="HTTP 400"), now, out.append)
     text = "\n".join(out)
     assert "- by day, to now: taken, with data" in text and "- by day, to now: refused (HTTP 400)" in text, text
-    for known in ("HTTP 400", "P90", "P50", "P10", "15m"):
+    for known in ("HTTP 400", "P90", "P50", "P10", "15m", "0To60", "61To180", "GroupV2", "D1"):
         text = text.replace(known, "")
     assert not digits(text), text
 
