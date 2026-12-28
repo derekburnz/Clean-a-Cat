@@ -7,6 +7,7 @@
 -- notification is the build finished one (issue 816).
 -- Pure, so tests/specs/NotifyAskRules.spec.luau covers it; NotifyAskService and NotifyAskController use it.
 local BubbleRules = require(script.Parent:WaitForChild("BubbleRules"))
+local BuildRules = require(script.Parent:WaitForChild("BuildRules"))
 local NotifyRules = require(script.Parent:WaitForChild("NotifyRules"))
 local SpaRules = require(script.Parent:WaitForChild("SpaRules"))
 
@@ -180,6 +181,10 @@ function NotifyAskRules.offered(
 	-- an event list the sender reads: it asked on dev for days while no message could be queued
 	if due and isOn(NotifyAskRules.EVENT_FLAG) then
 		return eventReady == true and NotifyRules.eventComing(isOn)
+	end
+	-- (buildInstant, issue 4734) builds take no time, so an ask that promises "a ding when your build is done" goes
+	if due and BuildRules.allNow(isOn) and NotifyAskRules.bubble(isOn) ~= NotifyAskRules.BUBBLE3 then
+		return false
 	end
 	if not due or not isOn(NotifyAskRules.REAL_FLAG) then
 		return due

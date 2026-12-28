@@ -152,6 +152,8 @@ local CRATE_ONE_LINE_FLAG = "crateOneLine" -- ToastRules.LINE_FLAG
 
 local function facts(): { [string]: boolean }
 	local soap = ToolRules.TOOLS[SOAP]
+	-- (buildInstant, issue 4734) builds take no time, so no card says one builds while the player is away
+	local timed = not BuildRules.allNow(LiveFlags.isOn)
 	return {
 		openSpa = SudsRules.cleanStage(player:GetAttribute(SudsRules.ATTRIBUTE)) >= SudsRules.DONE,
 		-- (oneGuide, issue 3228) where the "Take the cat" finger guides, no tub guide card on top of it
@@ -166,8 +168,10 @@ local function facts(): { [string]: boolean }
 			and coins() >= soap.price,
 		-- with the tubs on (tubBuilds), the first build is the Second Tub
 		build = canBuild(MenuRules.firstBuild(LiveFlags.isOn)),
-		longBuild = not BuildRules.shown("ThirdTub", LiveFlags.isOn) and canBuild("VipRoom"),
-		longBuildTub = BuildRules.shown("ThirdTub", LiveFlags.isOn) and canBuild("ThirdTub"),
+		longBuild = timed
+			and not BuildRules.shown("ThirdTub", LiveFlags.isOn)
+			and canBuild("VipRoom"),
+		longBuildTub = timed and BuildRules.shown("ThirdTub", LiveFlags.isOn) and canBuild("ThirdTub"),
 		-- contextAsks (issue 877): a special visitor at the door, and a crate held (the first one only, once a save)
 		-- (starOnly, issue 3281) no card for a visitor: the star over their head says it
 		special = happened.special and SpecialRules.announces(LiveFlags.isOn),
