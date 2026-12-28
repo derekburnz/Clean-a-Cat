@@ -532,12 +532,13 @@ function TextInk.watch(root: Instance)
 				applyAll()
 			end
 		end
-		Comfort.onTextScaleChanged(sizes)
 		-- (textFloorTrue) so does another least size: the plugs hold a copy of it. A step later, as a window that
-		-- changed size may still get its scale
-		Comfort.onFloorChanged(function()
+		-- changed size may still get its scale, and an open one holds its words anew after this (issue 4673)
+		local function later()
 			task.defer(sizes)
-		end)
+		end
+		Comfort.onTextScaleChanged(later)
+		Comfort.onFloorChanged(later)
 	end
 	if started then
 		start(root)

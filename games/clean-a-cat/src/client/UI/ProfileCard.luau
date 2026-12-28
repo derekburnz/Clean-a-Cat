@@ -439,6 +439,9 @@ function ProfileCard.build(root: GuiObject): Frame
 			draw(p)
 		end
 	end)
+	Window.onTextSize(window.layer, function()
+		draw(p)
+	end)
 	local camera = Workspace.CurrentCamera
 	if camera then
 		camera:GetPropertyChangedSignal("ViewportSize"):Connect(function()

@@ -1690,6 +1690,7 @@ function SettingsCard.build(root: Instance, onChange: (Settings) -> ()): Frame
 		songList = songList,
 		songItems = songItems,
 	}
+	Window.onTextSize(window.layer, redraw)
 	local camera = Workspace.CurrentCamera
 	if camera then
 		camera:GetPropertyChangedSignal("ViewportSize"):Connect(redraw)

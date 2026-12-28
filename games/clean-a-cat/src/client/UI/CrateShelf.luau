@@ -974,6 +974,7 @@ local function redraw(ahead: boolean)
 			tostring(scale),
 			tostring(short),
 			tostring(tiny),
+			tostring(Comfort.textAdded()),
 			tostring(LiveFlags.isOn(TEXT_SIZE_FLAG)),
 			tostring(LiveFlags.isOn(MoreBelowRules.FLAG)),
 			tostring(LiveFlags.isOn(ROOM_FLAG)),
@@ -1391,6 +1392,7 @@ function CrateShelf.build(root: Instance): Frame
 	pad.Parent = holder
 	list(holder, false, 8)
 	content = holder
+	Window.onTextSize(w.layer, CrateShelf.refresh)
 	local camera = Workspace.CurrentCamera
 	if camera then
 		camera:GetPropertyChangedSignal("ViewportSize"):Connect(CrateShelf.refresh)

@@ -1369,6 +1369,7 @@ function StallCard.build(root: Instance): Frame
 	pad.Parent = holder
 	row(holder, false, LIST_GAP)
 	content = holder
+	Window.onTextSize(w.layer, StallCard.refresh)
 	local camera = Workspace.CurrentCamera
 	if camera then
 		camera:GetPropertyChangedSignal("ViewportSize"):Connect(StallCard.refresh)

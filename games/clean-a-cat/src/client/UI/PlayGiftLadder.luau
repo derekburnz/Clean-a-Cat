@@ -602,6 +602,9 @@ function PlayGiftLadder.build(root: GuiObject): Frame
 			drawCard(p)
 		end
 	end)
+	Window.onTextSize(window.layer, function()
+		drawCard(p)
+	end)
 	local camera = Workspace.CurrentCamera
 	if camera then
 		camera:GetPropertyChangedSignal("ViewportSize"):Connect(function()

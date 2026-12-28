@@ -1279,6 +1279,9 @@ local function build(view: View, title: string, badge: string, root: Instance): 
 	pad.Parent = holder
 	row(holder, false, 10)
 	view.content = holder
+	Window.onTextSize(w.layer, function()
+		draw(view)
+	end)
 	local camera = Workspace.CurrentCamera
 	if camera then
 		camera:GetPropertyChangedSignal("ViewportSize"):Connect(function()

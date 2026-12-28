@@ -1068,6 +1068,7 @@ function CrateWindow.build(root: Instance): Frame
 				redraw()
 			end
 		end)
+	Window.onTextSize(window.layer, redraw)
 	local camera = Workspace.CurrentCamera
 	if camera then
 		camera:GetPropertyChangedSignal("ViewportSize"):Connect(redraw)

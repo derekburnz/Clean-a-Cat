@@ -766,6 +766,7 @@ function GiftCard.build(root: Instance): Frame
 				end
 			end)
 	end
+	Window.onTextSize(window.layer, redraw)
 	local camera = Workspace.CurrentCamera
 	if camera then
 		camera:GetPropertyChangedSignal("ViewportSize"):Connect(redraw)

@@ -1120,6 +1120,7 @@ function EventBoothWindow.draw()
 			tostring(shortTop()),
 			SureButton.isOn(),
 			TopScroll.on(short),
+			Comfort.textAdded(),
 			LiveFlags.isOn(GLOBE_GIFT_FLAG),
 			if LiveFlags.isOn("padGaps") then DeviceWords.say("Tap") else "",
 		}
@@ -1279,6 +1280,7 @@ function EventBoothWindow.build(root: Instance): Frame
 	pad.Parent = holder
 	row(holder, false, HOLDER_GAP, true)
 	content = holder
+	Window.onTextSize(w.layer, EventBoothWindow.refresh)
 	local camera = Workspace.CurrentCamera
 	if camera then
 		camera:GetPropertyChangedSignal("ViewportSize"):Connect(EventBoothWindow.refresh)
