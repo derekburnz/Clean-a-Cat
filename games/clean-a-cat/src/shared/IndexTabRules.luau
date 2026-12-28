@@ -10,10 +10,12 @@
 -- and the chance board's own numbers (IndexViewRules.chanceLine); it never decides a stamp.
 local CatPassRules = require(script.Parent:WaitForChild("CatPassRules"))
 local CatRules = require(script.Parent:WaitForChild("CatRules"))
+local CosmeticCrateRules = require(script.Parent:WaitForChild("CosmeticCrateRules"))
 local CrateRules = require(script.Parent:WaitForChild("CrateRules"))
 local CrateViewRules = require(script.Parent:WaitForChild("CrateViewRules"))
 local IndexRules = require(script.Parent:WaitForChild("IndexRules"))
 local IndexViewRules = require(script.Parent:WaitForChild("IndexViewRules"))
+local LiveFlags = require(script.Parent:WaitForChild("LiveFlags"))
 local TrueWordsRules = require(script.Parent:WaitForChild("TrueWordsRules"))
 
 local IndexTabRules = {}
@@ -71,6 +73,7 @@ export type Cosmetic = {
 	icon: string,
 	where: string,
 	event: boolean, -- sold only during its event: in the Event chip while it runs, else shown only once owned
+	-- (indexNoEvent: false for a look the Cosmetic Crate gives, so it is always listed, with its kind)
 	chance: string?, -- an event roll's chance line ("Snow globe 12.5%"); nil: never random
 }
 
@@ -206,6 +209,37 @@ end
 -- pets on the event's chip with their chances, where they read "Not from crates".
 IndexTabRules.ODDS_FLAG = "indexOdds"
 
+-- (switch indexNoEvent, issue 4745; Derek 2026-12-27: "old mentions of event cosmetics/cats just add them to normal
+-- index area") No event chip, colour or word: the old event pets stand in their rarity's list and the old event looks
+-- with their kind, found or not, each with the crate that gives it now and its chance. Needs cosmeticCrates, the switch
+-- that puts them in those crates.
+IndexTabRules.NO_EVENT_FLAG = "indexNoEvent"
+IndexTabRules.LOOK_WHERE = "Cosmetic Crates, from quests and gifts"
+
+function IndexTabRules.noEvent(isOn: ((flag: string) -> boolean)?): boolean
+	return (isOn or LiveFlags.isOn)(IndexTabRules.NO_EVENT_FLAG) and CosmeticCrateRules.on(isOn)
+end
+
+-- (indexNoEvent) `look` as the Cosmetic Crate gives it: its picture, and its chance for a player whose crate looks are
+-- `crateOwned` (CosmeticCrateRules.OWNED_ATTRIBUTE), from the crate's own chance list. A look the crate does not hold
+-- comes back as it is.
+function IndexTabRules.crateLook(look: Cosmetic, crateOwned: { string }): Cosmetic
+	if CosmeticCrateRules.lookOf(look.id) == nil then
+		return look
+	end
+	local out = table.clone(look)
+	out.event = false
+	out.icon = CosmeticCrateRules.face(look.id).icon
+	out.where = IndexTabRules.LOOK_WHERE
+	out.chance = "You have it: no crate gives it twice"
+	for _, row in CosmeticCrateRules.odds(crateOwned) do
+		if row.prize == look.id then
+			out.chance = `{CosmeticCrateRules.NAME} {CosmeticCrateRules.percentText(row.percent)}`
+		end
+	end
+	return out
+end
+
 -- `ids`, an event's pets, with the pets of `crates` (the event's own crates) after them, each once.
 function IndexTabRules.withCrates(ids: { string }, crates: { CrateOdds }): { string }
 	local out = table.clone(ids)
@@ -223,13 +257,15 @@ end
 -- `rarityOf`), plus any pet the player owns that neither lists. While an event runs (`event`) its pets have their own
 -- Event chip, first and picked by default; once it ends an event pet shows only if owned. `owned` holds the kinds the
 -- player has (the pets list), so a pet once found stays found: pets are never sold or lost (fusing keeps the kind).
+-- `noEvent` (IndexTabRules.noEvent): an old event pet comes from its crate alone, no event shop is named.
 function IndexTabRules.petPage(
 	owned: { [string]: boolean },
 	chip: string?,
 	crates: { CrateOdds },
 	rarityOf: (pet: string) -> string?,
 	event: EventList?,
-	now: number? -- which CatPass season runs (CatPassRules.listed); nil: now
+	now: number?, -- which CatPass season runs (CatPassRules.listed); nil: now
+	noEvent: boolean?
 ): Page
 	local order: { string } = {}
 	local seen: { [string]: boolean } = {}
@@ -285,7 +321,9 @@ function IndexTabRules.petPage(
 	local function item(pet: string, rarity: string): Item
 		local found = owned[pet] == true
 		local lines = chances[pet]
-		local from: string? = IndexTabRules.PET_SOURCES[pet]
+		local from: string? = if noEvent and IndexTabRules.isEventPet(pet)
+			then nil
+			else IndexTabRules.PET_SOURCES[pet]
 		local source: string? = if from then TrueWordsRules.now(from) else nil -- (trueWords)
 		local rolled: string? = if event and event.chances then event.chances[pet] else nil
 		return {
