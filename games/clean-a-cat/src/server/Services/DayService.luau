@@ -14,6 +14,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local BuildRules = require(Shared:WaitForChild("BuildRules"))
 local DayRules = require(Shared:WaitForChild("DayRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 
@@ -26,9 +27,10 @@ local function short(): boolean
 	return LiveFlags.isOn(DayRules.CYCLE_FLAG)
 end
 
--- True while Speedy Build Day is in the set (switch buildDay, issue 1994).
+-- True while Speedy Build Day is in the set (switch buildDay, issue 1994). (buildInstant, issue 4733) Never while builds
+-- take no time: a day of faster builds would give nothing.
 local function withBuild(): boolean
-	return LiveFlags.isOn(DayRules.BUILD_FLAG)
+	return LiveFlags.isOn(DayRules.BUILD_FLAG) and not BuildRules.allNow(LiveFlags.isOn)
 end
 
 function DayService.current(): string?
@@ -81,6 +83,9 @@ function DayService.Start()
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. DayRules.CYCLE_FLAG)
 		:Connect(update)
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. DayRules.BUILD_FLAG)
+		:Connect(update)
+	ReplicatedStorage
+		:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. BuildRules.ALL_NOW_FLAG)
 		:Connect(update)
 	task.spawn(function()
 		while true do
