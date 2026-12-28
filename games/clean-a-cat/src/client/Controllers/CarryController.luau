@@ -1563,6 +1563,12 @@ function CarryController.tubPoint(): Vector3?
 	return seat.Position
 end
 
+-- (switch carryStay, issue 4701) Whether the cat is really in the player's arms on this device. False when the server
+-- says "arms" but no cat could be drawn, so nothing holds a player who has nothing to put in the tub.
+function CarryController.holding(): boolean
+	return held ~= nil and where() == CarryRules.ARMS
+end
+
 -- (switch firstPointer) Whether the player's own "Put in tub" was asked for the cat last in their arms. The carry
 -- attribute also clears when a cat is replaced or the carry switch goes off; only with this was it the player's doing.
 function CarryController.placeAsked(): boolean
