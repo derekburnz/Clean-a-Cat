@@ -19,6 +19,8 @@
 -- (switch loadWhole, issue 4555; Derek, 2026-12-25: "sometimes loading screen finishes without skipping before
 -- everything (mostly ui is needed) is actually loaded") With it on the screen leaves by itself only once the server's
 -- first state, every HUD picture and the menu buttons are in too (LoadWholeRules, UI/JoinReady).
+-- (switch introWait, issue 5062) A first join's screen stays until the game has loaded, when the opening's truck can
+-- drive, and shows also when the save was in before this started. LoadWholeRules.FIRST_MOST seconds at most.
 -- Skip itself (switch skipClean, issue 3285; Derek, 2026-12-16: "the skip button in the loading screen looks bad"):
 -- a small white pill with a pink rim and lip, the word in berry ink and a pink disc with two white arrows, on a tap
 -- pad taller than the pill. While a gamepad is the input in use it shows the controller's own B picture and B or A
@@ -834,6 +836,8 @@ local function run(parts: Parts, waitSave: boolean?, creep: boolean?)
 	local slow = LiveFlags.isOn(LoadingScreenRules.SLOW_FLAG)
 	local inAt: number? = nil -- when the save and the game were first both in (loadWhole: when everything was)
 	local whole = LiveFlags.isOn(LoadWholeRules.FLAG)
+	local firstWaits = LiveFlags.isOn(LoadWholeRules.FIRST_FLAG)
+	local heldAt: number? = nil -- (introWait) when a first join was first held for the game alone
 	local waited = 0 -- (loadWhole) seconds waited since the save came in
 	parts.stepped = RunService.RenderStepped:Connect(function(dt: number)
 		if parts.gone then
@@ -877,7 +881,10 @@ local function run(parts: Parts, waitSave: boolean?, creep: boolean?)
 		if whole then
 			local first = waitSave == true
 				and LoadingScreenRules.doneNow(player:GetAttribute(StarterRules.VISITS_ATTRIBUTE))
-			local missing = LoadWholeRules.missing(JoinReady.look(first, saved ~= false))
+			local missing = LoadWholeRules.missing(JoinReady.look(first, saved ~= false), firstWaits)
+			if first and missing == "game" and heldAt == nil then
+				heldAt = now
+			end
 			if missing then
 				inAt = nil -- something went again (a button stepped aside): wait for it to be back
 			elseif inAt == nil then
@@ -887,6 +894,7 @@ local function run(parts: Parts, waitSave: boolean?, creep: boolean?)
 				waited = LoadWholeRules.waited(waited, dt)
 			end
 			local over = LoadWholeRules.over(waited)
+				or LoadWholeRules.firstOver(if heldAt then now - heldAt else nil)
 				or (saved == false and now - started >= LoadingScreenRules.saveMax(slow, saved))
 			if over and missing and shown < 100 then
 				print(`LoadingScreen: left without the {missing}`)
@@ -961,7 +969,13 @@ function LoadingScreen.start(playerGui: Instance)
 		end
 		local visits = player:GetAttribute(StarterRules.VISITS_ATTRIBUTE)
 		local saveWait = LiveFlags.isOn(LoadingScreenRules.SAVE_FLAG)
-		if LoadingScreenRules.waitsForSave(saveWait, visits) then
+		-- (introWait) a first join whose save beat this client: the truck still waits for the game
+		local introHeld = visits ~= nil
+			and LoadingScreenRules.doneNow(visits)
+			and not game:IsLoaded()
+			and LiveFlags.isOn(LoadWholeRules.FLAG)
+			and LiveFlags.isOn(LoadWholeRules.FIRST_FLAG)
+		if introHeld or LoadingScreenRules.waitsForSave(saveWait, visits) then
 			run(build(playerGui), true, LiveFlags.isOn(LoadingScreenRules.CREEP_FLAG))
 			return
 		end

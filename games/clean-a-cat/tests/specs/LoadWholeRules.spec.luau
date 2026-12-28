@@ -47,6 +47,18 @@ return function()
 			end
 		)
 
+		it("(introWait, issue 5062) holds a first join for the game too, and not for ever", function()
+			expect(LiveFlags.OFF_BY_DEFAULT[LoadWholeRules.FIRST_FLAG]).to.equal(true)
+			local rest = { first = true, loaded = false, pictures = false, menu = false }
+			expect(LoadWholeRules.missing(look(rest), true)).to.equal("game")
+			rest.loaded = true
+			expect(LoadWholeRules.missing(look(rest), true)).to.equal(nil)
+			expect(LoadWholeRules.firstOver(nil)).to.equal(false)
+			expect(LoadWholeRules.firstOver(LoadWholeRules.FIRST_MOST - 0.1)).to.equal(false)
+			expect(LoadWholeRules.firstOver(LoadWholeRules.FIRST_MOST)).to.equal(true)
+			expect(LoadWholeRules.FIRST_MOST < LoadWholeRules.MOST_SECONDS).to.equal(true)
+		end)
+
 		it("does not wait for menu buttons a player does not have yet", function()
 			expect(LoadWholeRules.menuIn(false, false)).to.equal(true)
 			expect(LoadWholeRules.menuIn(nil, false)).to.equal(true)
