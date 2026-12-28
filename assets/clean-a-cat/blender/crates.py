@@ -88,6 +88,9 @@ def _gift_bow(b, x, y, z):
 #   CleanACat_Prop_CrateSnow     the Snow Crate (#2672, snow-crate.md): snow white slats in an ice blue frame, snow
 #                                drifts on the lid round a big white snowflake standing between two ice blue ears,
 #                                a snowflake on each side. No purple (that is the Royal Crate's)
+#   CleanACat_Prop_CrateCosmetic the Cosmetic Crate (#4743, cosmetic-crate.md): cream slats in a coral frame, a big coat
+#                                hanger standing on the lid. A picture only (PICTURE_ONLY, buy_art.py): it opens in the
+#                                Crates window and never stands in the world, so no model goes to the game
 CRATE = "CleanACat_Prop_Crate%s"
 LOOKS = {
     "Bubble": {"frame": "spa_sky", "slat": "spa_cream", "panel": "offwhite", "coin": "pearl", "paw": "spa_sky"},
@@ -98,8 +101,12 @@ LOOKS = {
     "Star": {"frame": "gold_mid", "slat": "galaxy_blue", "panel": "pastel_butter", "coin": "gold_light",
              "paw": "gold_dark", "trim": True, "dark": "night_sky"},
     "Snow": {"frame": "spa_sky", "slat": "offwhite", "panel": "tile_sky", "coin": "offwhite", "paw": "bow_sky"},
+    "Cosmetic": {"frame": "neon_pink", "slat": "spa_cream", "panel": "spa_cream", "coin": "gold_light",
+                 "paw": "gold_dark"},
 }
-for _k in LOOKS:
+PICTURE_ONLY = ("Cosmetic",)
+EXPORTED = [k for k in LOOKS if k not in PICTURE_ONLY]
+for _k in EXPORTED:
     rbx_export.MODEL_PROPS["_Crate" + _k] = {"ModelStreamingMode": "Atomic"}
 
 
@@ -128,6 +135,32 @@ def _snowflake(b, c, r, sw, up=None, t=0.08):
             b.box(tuple(at + R @ Vector((r * 0.14 * math.cos(a2), r * 0.14 * math.sin(a2), 0.0))),
                   (r * 0.42, w * 0.8, t + 0.035 + 0.005 * (s > 0)), sw, bevel=False,
                   rot=R @ Matrix.Rotation(a2, 3, "Z"))
+
+
+def _hanger(b, c, w, t, sw):
+    """A coat hanger standing at c, the middle of its bottom bar, w wide and t thick: two shoulders sloping down from
+    the neck, the bar under them, round ends and a hook that opens to the left."""
+    c = Vector(c)
+    neck, end = Vector((0, 0, w * 0.4)), Vector((w / 2, 0, w * 0.06))
+
+    def bar(p, q, r):
+        d = q - p
+        b.cyl(c + (p + q) / 2, r, d.length, sw, segments=8, bevel=False,
+              rot=Matrix.Rotation(math.atan2(d.x, d.z), 3, "Y"))
+
+    for sx in (-1, 1):
+        e = Vector((sx * end.x, 0, end.z))
+        bar(neck, e, t * 0.62)
+        b.sphere(c + e, t * 0.66, sw, segments=8, rings=6)
+    b.sphere(c + neck, t * 0.7, sw, segments=8, rings=6)
+    bar(Vector((-end.x, 0, end.z)), end, t * 0.5)
+    r = w * 0.15                                                        # the hook: up from the neck, round and open
+    mid = neck + Vector((0, 0, t * 0.6 + 2 * r))
+    pts = [neck] + [mid + Vector((r * math.sin(math.radians(a)), 0, -r * math.cos(math.radians(a))))
+                    for a in range(0, 256, 25)]
+    for p, q in zip(pts, pts[1:]):
+        bar(p, q, t * 0.45)
+        b.sphere(c + q, t * 0.45, sw, segments=8, rings=6)
 
 
 def _topper(b, kind):
@@ -167,6 +200,9 @@ def _topper(b, kind):
         _snowflake(b, (0, mid, top + 0.56), 0.5, "offwhite",
                    up=Matrix.Rotation(math.radians(90), 3, "X") @ Matrix.Rotation(math.radians(90), 3, "Z"))   # an arm down into its foot
         b.ico((0, mid - 0.04, top + 0.56), 0.11, "spa_sky")                                             # its heart
+    elif kind == "Cosmetic":
+        b.box_base((0, mid, top - 0.01), (1.7, 0.42, 0.09), "gold_dark")                               # its rail
+        _hanger(b, (0, mid, top + 0.12), 1.56, 0.17, "gold_mid")
     elif kind == "Star":
         for x, y in ((-0.62, mid - 0.5), (0.66, mid - 0.42), (0.5, mid + 0.52), (-0.56, mid + 0.44)):
             b.star((x, y, top + 0.03), 0.15, 0.07, 0.06, "gold_light")
@@ -309,6 +345,6 @@ def build_gift_crate(mat):
 
 ASSETS = {NAME: (build_pet_crate, 900), GIFT_NAME: (build_gift_crate, 1600)}
 EXTRAS = {NAME: pet_crate_rbx_extras, GIFT_NAME: lambda: pet_crate_rbx_extras(GIFT_NAME)}
-for _k in LOOKS:
+for _k in EXPORTED:
     ASSETS[CRATE % _k] = ((lambda mat, _k=_k: build_pet_crate(mat, kind=_k)), 2400)
     EXTRAS[CRATE % _k] = (lambda _k=_k: pet_crate_rbx_extras(CRATE % _k))
