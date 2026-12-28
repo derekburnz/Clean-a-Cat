@@ -76,6 +76,8 @@ PRODUCTS = [
     ("StarterPack", "Spa Starter Pack", 199, "Midas the golden pet, Second pet slot, 2x Coins and Second Builder."),
     # the CatPass paid track, one product a season (issue 1883; 199, Derek 2026-12-06; issue 1918)
     ("CatPass1", "CatPass Season 1", 199, "The paid track of CatPass season 1: one more reward on every level you reach. Every reward is shown in the game before you buy. Nothing in it is random."),
+    # season 2 (issue 4769): made only on Derek's OK, then its id goes into Products.luau (dev and live)
+    ("CatPass2", "CatPass Season 2", 199, "The paid track of CatPass season 2: one more reward on every level you reach. Every reward is shown in the game before you buy. Nothing in it is random."),
     # the event snow globe rolls (issue 2194, event-gacha spec): paid random items, sold only behind eventGachaRobux
     ("GachaOne", "Snow Globe Roll", 49, "One roll for a Christmas cosmetic, look only. Every chance is shown in the game before you buy."),
     ("GachaFive", "5 Snow Globe Rolls", 229, "Five rolls for Christmas cosmetics, look only. Every chance is shown in the game before you buy."),
@@ -111,6 +113,7 @@ ICONS = {
     "StarterPack": "CleanACat_UI_Shop_StarterPet.png",
     # issue 2527: both sat on Roblox's default grey cube on 2026-12-09 (CatPass on live and dev, Thank You on dev)
     "CatPass1": "CleanACat_UI_Shop_CatPass1.png",
+    "CatPass2": "CleanACat_UI_Shop_CatPass1.png",  # issue 4769: the ticket says no season
     "ThankYou": "CleanACat_UI_Shop_ThankYou.png",
     "StylishPack": "CleanACat_UI_Shop_PackStylish.png",  # issue 2361
     "RoyalPack": "CleanACat_UI_Shop_PackRoyal.png",

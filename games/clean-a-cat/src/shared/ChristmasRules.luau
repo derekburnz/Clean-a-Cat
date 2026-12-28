@@ -148,9 +148,18 @@ end
 
 -- The event clock for services: os.time() plus the dev test shift (never on live).
 function ChristmasRules.now(): number
+	return ChristmasRules.clock(os.time())
+end
+
+-- `base` moved by the dev test shift (never on live): the Cat Pass seasons use it on the server's time (issue 4769).
+function ChristmasRules.clock(base: number): number
+	local raw: unknown = Workspace:GetAttribute(ChristmasRules.SHIFT_ATTRIBUTE)
+	if raw == nil then
+		return base
+	end
 	return ChristmasRules.shifted(
-		os.time(),
-		Workspace:GetAttribute(ChristmasRules.SHIFT_ATTRIBUTE),
+		base,
+		raw,
 		Products.currentGame(),
 		Products.DEV_GAME_ID,
 		RunService:IsStudio()

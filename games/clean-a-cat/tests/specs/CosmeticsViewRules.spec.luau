@@ -1,5 +1,6 @@
 --!strict
 return function()
+	local CatPassRules = require(game:GetService("ReplicatedStorage").Shared.CatPassRules)
 	local CosmeticCrateRules =
 		require(game:GetService("ReplicatedStorage").Shared.CosmeticCrateRules)
 	local CosmeticsViewRules =
@@ -7,6 +8,7 @@ return function()
 	local LiveFlags = require(game:GetService("ReplicatedStorage").Shared.LiveFlags)
 	local PassWearRules = require(game:GetService("ReplicatedStorage").Shared.PassWearRules)
 
+	local SEASON_ONE = CatPassRules.SEASONS[1].startsAt -- a look of its own is listed then, whatever day it is now
 	local wear: PassWearRules.State = {
 		owned = { outfit = { "BowTie", "SantaHat", "TopHat" }, theme = { "Mint" } },
 		wear = { outfit = "SantaHat" },
@@ -19,9 +21,18 @@ return function()
 		end)
 
 		it("shows every item of a tab: the one on first, then owned, then locked", function()
-			local tiles = CosmeticsViewRules.tiles("outfit", wear, false)
-			-- (looksPacks) a pack's outfits show only once owned
-			expect(#tiles).to.equal(#PassWearRules.ITEMS.outfit - #PassWearRules.PACK.outfit)
+			local tiles = CosmeticsViewRules.tiles("outfit", wear, false, nil, nil, SEASON_ONE)
+			-- (looksPacks) a pack's outfits show only once owned, and (issue 4769) another season's
+			local later = 0
+			for _, id in PassWearRules.ITEMS.outfit do
+				if not CatPassRules.listed(id, SEASON_ONE) then
+					later += 1
+				end
+			end
+			expect(later).to.equal(4)
+			expect(#tiles).to.equal(
+				#PassWearRules.ITEMS.outfit - #PassWearRules.PACK.outfit - later
+			)
 			expect(tiles[1].id).to.equal("SantaHat")
 			expect(tiles[1].state).to.equal("on")
 			expect(tiles[2].state).to.equal("owned")
@@ -85,7 +96,9 @@ return function()
 				end
 				local seen = 0
 				for _, kind in PassWearRules.KINDS do
-					for _, tile in CosmeticsViewRules.tiles(kind, nil, false, shards, false, true) do
+					for _, tile in
+						CosmeticsViewRules.tiles(kind, nil, false, shards, false, nil, true)
+					do
 						local crated = CosmeticCrateRules.lookOf(tile.id) ~= nil
 						expect(tile.from == CosmeticCrateRules.ICON).to.equal(crated)
 						if crated then
@@ -196,7 +209,8 @@ return function()
 					},
 					wear = { back = "CozyCape" },
 				}
-				local tiles = CosmeticsViewRules.tabTiles(tabs[2], dressed, false, nil)
+				local tiles =
+					CosmeticsViewRules.tabTiles(tabs[2], dressed, false, nil, nil, SEASON_ONE)
 				local kinds: { [string]: number } = {}
 				for _, tile in tiles do
 					kinds[tile.kind] = (kinds[tile.kind] or 0) + 1
@@ -254,7 +268,7 @@ return function()
 		)
 	end)
 	it("(shortEvery, issue 4017) marks only the coin looks the player cannot buy yet", function()
-		local looks = CosmeticsViewRules.tiles("theme", nil, false, nil, true)
+		local looks = CosmeticsViewRules.tiles("theme", nil, false, nil, true, SEASON_ONE)
 		CosmeticsViewRules.markShort(looks, 1500)
 		local seen: { [string]: string } = {}
 		for _, tile in looks do

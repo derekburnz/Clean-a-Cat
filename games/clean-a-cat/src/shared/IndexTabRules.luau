@@ -8,6 +8,7 @@
 -- not found yet is a "?" card with no name, but its rarity and its chance stay shown (rule 9: odds always shown).
 -- Pure, so tests/specs/IndexTabRules.spec.luau covers it. It reads the stamps IndexService sends (IndexRules entries)
 -- and the chance board's own numbers (IndexViewRules.chanceLine); it never decides a stamp.
+local CatPassRules = require(script.Parent:WaitForChild("CatPassRules"))
 local CatRules = require(script.Parent:WaitForChild("CatRules"))
 local CrateRules = require(script.Parent:WaitForChild("CrateRules"))
 local CrateViewRules = require(script.Parent:WaitForChild("CrateViewRules"))
@@ -44,6 +45,7 @@ IndexTabRules.PET_SOURCES = table.freeze({
 	Starcoat = "The gift stand at your spa",
 	Midas = "The Spa Starter Pack",
 	Pompom = "The CatPass, season 1",
+	Snooze = "The CatPass, season 2",
 	Jingle = "The Winter Bells shop at the Event Booth",
 }) :: { [string]: string }
 
@@ -226,7 +228,8 @@ function IndexTabRules.petPage(
 	chip: string?,
 	crates: { CrateOdds },
 	rarityOf: (pet: string) -> string?,
-	event: EventList?
+	event: EventList?,
+	now: number? -- which CatPass season runs (CatPassRules.listed); nil: now
 ): Page
 	local order: { string } = {}
 	local seen: { [string]: boolean } = {}
@@ -259,8 +262,12 @@ function IndexTabRules.petPage(
 	end
 	table.sort(gifts)
 	for _, pet in gifts do
-		-- an event's pet only while its event runs, or once owned
-		if not IndexTabRules.isEventPet(pet) or inEvent[pet] or owned[pet] then
+		-- an event's pet only while its event runs, and a CatPass season's only while that season runs, or once owned
+		if
+			owned[pet]
+			or inEvent[pet]
+			or (not IndexTabRules.isEventPet(pet) and CatPassRules.listed(pet, now))
+		then
 			add(pet)
 		end
 	end

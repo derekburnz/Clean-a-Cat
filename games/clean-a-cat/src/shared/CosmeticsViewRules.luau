@@ -17,6 +17,7 @@
 -- (cosmeticCrates, issue 4743) A look the Cosmetic Crate holds shows that crate as where it comes from, no bell price;
 -- the advent star is listed locked too, since it can be won again.
 local AdventRules = require(script.Parent:WaitForChild("AdventRules"))
+local CatPassRules = require(script.Parent:WaitForChild("CatPassRules"))
 local ChristmasRules = require(script.Parent:WaitForChild("ChristmasRules"))
 local CollectionRules = require(script.Parent:WaitForChild("CollectionRules"))
 local CosmeticCrateRules = require(script.Parent:WaitForChild("CosmeticCrateRules"))
@@ -236,12 +237,15 @@ function CosmeticsViewRules.tabTiles(
 	collection: boolean,
 	shards: ((id: string) -> number?)?,
 	patterns: boolean?, -- (patternLooks) the switch: the pattern looks are listed only with it on
+	now: number?, -- which CatPass season runs (CatPassRules.listed); nil: now
 	crate: boolean? -- the switch cosmeticCrates
 ): { Tile }
 	local out: { Tile } = {}
 	local kinds: { string } = if tab.kinds then tab.kinds else { tab.kind }
 	for _, kind in kinds do
-		for _, tile in CosmeticsViewRules.tiles(kind, wear, collection, shards, patterns, crate) do
+		for _, tile in
+			CosmeticsViewRules.tiles(kind, wear, collection, shards, patterns, now, crate)
+		do
 			table.insert(out, tile)
 		end
 	end
@@ -302,6 +306,7 @@ function CosmeticsViewRules.tiles(
 	collection: boolean,
 	shards: ((id: string) -> number?)?,
 	patterns: boolean?,
+	now: number?, -- which CatPass season runs (CatPassRules.listed); nil: now
 	crate: boolean?
 ): { Tile }
 	local items: { string } = PassWearRules.ITEMS[kind] or {}
@@ -318,6 +323,8 @@ function CosmeticsViewRules.tiles(
 				or PassWearRules.isBuilt(kind, id)
 				or PassWearRules.isPack(kind, id)
 				or PassWearRules.isRoof(kind, id) -- (roofSplit) it comes with its look
+				-- a CatPass look only while its season runs: nobody can get it before or after (issue 4769)
+				or not CatPassRules.listed(id, now)
 			) and not table.find(owned, id)
 		then
 			continue

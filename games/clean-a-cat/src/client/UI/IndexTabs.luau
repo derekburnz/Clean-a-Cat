@@ -541,8 +541,13 @@ local function looks(): { IndexTabRules.Cosmetic }
 			if PassWearRules.isRoof(kind, id) then
 				continue -- (roofSplit, issue 3924) it comes with its look, not one more to collect
 			end
-			if not PassWearRules.listed(id, LiveFlags.isOn(PassWearRules.ACCESSORY_FLAG)) then
-				continue -- (petAccessories, issue 2995) the accessories show once their switch is on
+			if
+				not PassWearRules.listed(id, LiveFlags.isOn(PassWearRules.ACCESSORY_FLAG))
+				and not ownedLooks[`{kind}:{id}`]
+			then
+				-- (petAccessories, issue 2995) the accessories show once their switch is on, and a CatPass season's
+				-- looks (issue 4769) while it runs; an owned one always
+				continue
 			end
 			local shop = ChristmasRules.itemOf(id)
 			local christmas = PassWearRules.isChristmas(kind, id)

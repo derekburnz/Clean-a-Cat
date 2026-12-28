@@ -74,7 +74,7 @@ local function refresh()
 	-- (petAccessories) the Accessories tab while that switch is on
 	for _, tab in CosmeticsViewRules.tabsNow(LiveFlags.isOn(PassWearRules.ACCESSORY_FLAG)) do
 		tiles[tab.kind] =
-			CosmeticsViewRules.tabTiles(tab, wear, collection, shards, patterns, crate)
+			CosmeticsViewRules.tabTiles(tab, wear, collection, shards, patterns, nil, crate)
 		if LiveFlags.isOn(ShortLookRules.EVERY_FLAG) then
 			CosmeticsViewRules.markShort(tiles[tab.kind], coins)
 		end
