@@ -11,7 +11,8 @@ few metrics in several shapes and says which ones Roblox takes, for when a line 
 
 SINCE (a UTC minute such as 2026-12-25T02:57) reads the new players instead (issue 4472): how first sessions since then
 and how far they get, against the DAYS before it. The funnels arrive the same day (seen 2026-12-25); sessions, joins and
-custom events come about a day late.
+custom events come about a day late. It also says who leaves first (issue 4693) and which Shop tabs are viewed and tapped
+(issue 4610).
 """
 
 import http.client
@@ -101,6 +102,24 @@ DEVICES = ("phone", "tablet", "computer", "console")  # field 1 of playtime_v3
 AD_WORDS = ("spa", "cats", "style", "other")  # field 2 of it while adWord is on (AdWordRules.WORDS), "none" without one
 
 
+# Who leaves first (issue 4693). Roblox's own numbers, so they also hold players who left before our first event.
+# TotalSessionsEndedInBucket: how many new players' first sessions lasted at least so many seconds, in steps of 30. Its name
+# says ended, but each step holds fewer than the one before it and the first the most (probe, 2026-12-28): it is who is
+# still there, so who left is the difference. Red and fine for the first minute: benchmark-sheet.md, first play bounce.
+START, HALF_MINUTE, MINUTE = "0", "30", "60"
+SPLITS = [  # (what it says, Roblox's breakdown)
+    ("kind of device", "Platform"),
+    ("system", "OperatingSystem"),
+    ("age", "AgeGroupV2"),
+    ("gender", "Gender"),
+]
+MOVED, HALF_MINUTE_STEP = "2", "3"  # playtime_v3's: the first input, 30 seconds played
+NEW = {"IsNewUser": ["New"]}
+SHORT_VISITS = 0.6  # a country's visits are short under this share of everyone's average
+# The custom events whose newest day is named: they stopped arriving once with nothing in the log to show it (issue 4686).
+ARRIVING = ("session_end", "step_time", "quit_point", "shop_visit")
+
+
 # What a refusal is about: these words are looked for in Roblox's answer and only they are printed, never its text.
 REASONS = (
     "granularity breakdown dimension filter metric starttime endtime retention required missing invalid supported "
@@ -161,10 +180,10 @@ class Api:
                 if attempt == 2 or not str(error).startswith(busy):
                     raise
                 self.wait((20 if str(error).startswith("HTTP 429") else 5) * (attempt + 1))
-        for _ in range(20):
+        for tries in range(20):
             if reply.get("done"):
                 break
-            self.wait(3)
+            self.wait(min(tries + 1, 3))
             reply = self.call("GET", BASE + str(reply.get("path", "")).lstrip("/"), self.key)
         if not reply.get("done"):
             raise ApiError("still running")
@@ -240,7 +259,21 @@ def safe(name):
     return name if len(name) <= 40 and STEP_NAME.fullmatch(name) else "a step with no name"
 
 
-def read(api, now, days, say):
+# Words with capitals, ours or Roblox's: a Shop tab or item, a device, a country, an age group, a size of memory. A number
+# shows only where Roblox's own names have one (Age16AndOverToUnder18, 2GBTo4GB): a count beside a name never fits.
+LABEL = re.compile(r"[A-Za-z]+([ _-][A-Za-z]+)*")
+NUMBERED = re.compile(r"(?<=Age)[0-9]{1,2}(?![0-9])|(?<=To)[0-9]{1,2}(?![0-9])|(?<=Under)[0-9]{1,2}(?![0-9])|(?<=Over)[0-9]{1,2}(?![0-9])|^[0-9]{1,2}(?=GB)")
+
+
+def called(name):
+    return name if len(name) <= 60 and LABEL.fullmatch(NUMBERED.sub("", name)) else "one with no name"
+
+
+def middle(values):
+    return sorted(values)[len(values) // 2]
+
+
+def read(api, now, days, say, place=""):
     """Says one line for each check. Returns how many could not be read."""
     failed = 0
     span = {"startTime": stamp(now - timedelta(days=days)), "endTime": stamp(now)}
@@ -261,9 +294,10 @@ def read(api, now, days, say):
 
     def versions():
         hours = {"startTime": stamp(now - timedelta(hours=3)), "endTime": stamp(now)}
-        seen = by_key(
-            api.ask({"metric": "PeakConcurrentPlayers", "granularity": "HalfHour", "breakdown": ["PlaceVersion"], **hours})
-        )
+        body = {"metric": "PeakConcurrentPlayers", "granularity": "HalfHour", "breakdown": ["PlaceVersion"], **hours}
+        # Roblox refuses a split by version that does not name the place (seen 2026-12-28)
+        body["filter"] = [{"dimension": "Place", "values": [place], "operation": "In"}]
+        seen = by_key(api.ask(body))
         found = sorted((int(key) for key, (_, total) in seen.items() if key.isdigit() and total > 0), reverse=True)
         return ", ".join(f"v{version}" for version in found[:8]) if found else NO_DATA
 
@@ -352,13 +386,14 @@ def most(counts, names=3):
     return ", then ".join(safe(name) for name in top) + ("" if total >= SOME else " (few players so partly chance)")
 
 
-def read_players(api, now, since, days, say):
+def read_players(api, now, since, days, say, place=""):
     """The new players since a minute, against the days before it. Returns how many lines could not be read."""
     failed = 0
     hour = timedelta(hours=1)
     # Roblox gives whole hours: the hour the change falls in belongs to neither side
     floor = since.replace(minute=0, second=0, microsecond=0)
     spans = {"since": (floor if floor == since else floor + hour, now), "before": (floor - timedelta(days=days), floor)}
+    spans["all"] = (spans["before"][0], now)
     first = [f"first_{band}" for band in BANDS]
 
     def check(label, work):
@@ -389,8 +424,8 @@ def read_players(api, now, since, days, say):
             kept[key] = {value: total for value, (_, total) in found.items()}
         return kept[key]
 
-    def funnel(when, name, **only):
-        """[(step number, its name, players)] of one funnel on one side, in order. Asked once."""
+    def funnel(when, name, last=None, **only):
+        """[(step number, its name, players)] of one funnel on one side, in order, up to step `last`. Asked once."""
         key = (when, name, repr(sorted(only.items())))
         if key not in kept:
             wanted = [{"dimension": "FunnelName", "values": [name], "operation": "In"}]
@@ -399,7 +434,7 @@ def read_players(api, now, since, days, say):
             body = {"metric": "FunnelUserTotalCount", "granularity": "None", "breakdown": ["FunnelStep"], "filter": wanted}
             found = by_key(api.ask({**body, "startTime": stamp(start), "endTime": stamp(end)}))
             kept[key] = [(step, *found[step]) for step in sorted(found, key=step_order)]
-        return kept[key]
+        return [one for one in kept[key] if last is None or (one[0].isdigit() and int(one[0]) <= last)]
 
     def gift_joins():
         """Whether the server has seen players in the group after the gift's Join, tile or not (GiftService)."""
@@ -520,6 +555,7 @@ def read_players(api, now, since, days, say):
         "card": lambda: quests_at("first_goal_shown"),
         "picked": lambda: washes("picked"),
         "paid": lambda: washes("paid"),
+        "coins": lambda: sum(at_step(name, "first_coins") for name in ONBOARDINGS),
         "three_minutes": lambda: at_step("playtime_v3", "played_3m"),
         "five_minutes": lambda: at_step("playtime_v3", "played_5m"),
         "two": lambda: quests_at("wash_first_cats"),
@@ -665,6 +701,245 @@ def read_players(api, now, since, days, say):
         chance = "" if whole >= SOME else ", few players so partly chance"
         return f"{level}{chance}; {against(part, whole, old, old_whole)}"
 
+    # Whole days, for what Roblox gives by day: the day of the change is after it when it came in its first three hours,
+    # before it in its last three, and otherwise on neither side.
+    midnight = floor.replace(hour=0)
+    day = timedelta(days=1)
+    after = midnight if since.hour < 3 else midnight + day
+    until = midnight if since.hour < 21 else midnight + day
+    whole_days = {"since": (after, now), "before": (until - timedelta(days=days), until)}
+
+    def daily(when, metric, by=None, **only):
+        """{the breakdown's value: the numbers of its days} of one of Roblox's own metrics on one side. Asked once."""
+        key = (when, metric, by, repr(sorted(only.items())))
+        if key not in kept:
+            start, end = whole_days[when]
+            if start >= end:
+                return {}
+            body = {"metric": metric, "granularity": "OneDay", "startTime": stamp(start), "endTime": stamp(end)}
+            if by:
+                body["breakdown"] = [by]
+            if only:
+                body["filter"] = [{"dimension": cut, "values": values, "operation": "In"} for cut, values in only.items()]
+            found = {}
+            for one in api.ask(body):
+                name = str(one["breakdowns"][0].get("value")) if by else ""
+                found.setdefault(name, []).extend(numbers([one]))
+            kept[key] = found
+        return kept[key]
+
+    def lost_by(when, second, by=None):
+        """({the breakdown's value: new players gone before `second` of their first session}, {it: all of them})."""
+        there = {}
+        for at in (START, second):
+            found = daily(when, "TotalSessionsEndedInBucket", by, SessionTimeBucket=[at])
+            there[at] = {name: sum(values) for name, values in found.items()}
+        return {name: max(count - there[second].get(name, 0), 0) for name, count in there[START].items()}, there[START]
+
+    def bounced(second):
+        def work():
+            (part, whole), (old, old_whole) = [
+                [sum(side.values()) for side in lost_by(when, second)] for when in ("since", "before")
+            ]
+            word = share_word(part, whole, *FIRST_MINUTE)
+            return word if word == NO_DATA else f"{word}; {against(part, whole, old, old_whole)}"
+
+        return work
+
+    def standing_out(early, everyone):
+        """The names that lose more than all the others together do, the most players first."""
+        gone, total = sum(early.values()), sum(everyone.values())
+        if total < FEW:
+            return NO_DATA
+        worse = [
+            name
+            for name, count in sorted(everyone.items(), key=lambda pair: -pair[1])
+            if against(early.get(name, 0), count, gone - early.get(name, 0), total - count) == "more than before"
+        ]
+        if not worse:
+            return f"{OK}: none stands out" + ("" if total >= SOME else ", few players so partly chance")
+        return f"{LOOK}: more on " + ", ".join(
+            called(name) + ("" if everyone[name] >= SOME else " (few players)") for name in worse
+        )
+
+    def bounced_by(second, by):
+        def work():
+            """Who loses more now, and who did in the days before too: an update cannot be the cause of those."""
+            (lost, everyone), (old_lost, old_everyone) = lost_by("since", second, by), lost_by("before", second, by)
+            now_, old = standing_out(lost, everyone), standing_out(old_lost, old_everyone)
+            if not now_.startswith(LOOK):
+                return now_
+            moved = [
+                f"{called(name)} {against(lost[name], everyone[name], old_lost.get(name, 0), old_everyone.get(name, 0))}"
+                for name in sorted(everyone, key=lambda name: -everyone[name])
+                if f"{called(name)}," in f"{now_},".replace(" (few players)", "")
+            ]
+            return f"{now_}; before: {old.removeprefix(f'{LOOK}: ').removeprefix(f'{OK}: ')}; {', '.join(moved)}"
+
+        return work
+
+    def step_lost(start, end, levels):
+        """A stretch of playtime_v3 and the devices it loses more on."""
+
+        def work():
+            lost, whole = gone("since", start, end)
+            word = share_word(lost, whole, *levels)
+            if word == NO_DATA:
+                return word
+            systems = lost_by("since", HALF_MINUTE, "OperatingSystem")[1]
+            told = []
+            for words, cut, kinds in (("device", "CustomField1", DEVICES), ("system", "OperatingSystem", systems)):
+                sides = {kind: gone("since", start, end, **{cut: [kind]}) for kind in kinds}
+                early = {kind: part for kind, (part, _) in sides.items()}
+                told.append(f"by {words} {standing_out(early, {kind: count for kind, (_, count) in sides.items()})}")
+            return f"{word}; {against(lost, whole, *gone('before', start, end))}; {'; '.join(told)}"
+
+        return work
+
+    def never_in(only_on=None):
+        """(new players who never got to the funnel's first step, their save loaded; all of Roblox's new players) on the
+        whole days both have. Roblox counts a new player, the funnel a new save: nearly but not quite the same people."""
+        cut = {"OperatingSystem": [only_on]} if only_on else {}
+        start, end = whole_days["since"]
+        body = {"metric": "TotalSessionsEndedInBucket", "granularity": "OneDay", "startTime": stamp(start), "endTime": stamp(end)}
+        wanted = {"SessionTimeBucket": [START], **cut}
+        body["filter"] = [{"dimension": one, "values": values, "operation": "In"} for one, values in wanted.items()]
+        points = [point for one in api.ask(body) for point in one.get("dataPoints") or [] if point.get("value")]
+        if not points:
+            return 0, 0
+        last = datetime.strptime(max(point["time"] for point in points)[:10], "%Y-%m-%d").replace(tzinfo=timezone.utc)
+        spans["whole"] = (start, min(last + day, now))
+        came = sum(point["value"] for point in points)
+        loaded = sum(players for name in ONBOARDINGS for step, _, players in funnel("whole", name, **cut) if step == JOINED)
+        return came - loaded, came
+
+    def not_in():
+        lost, whole = never_in()
+        if whole < FEW:
+            return NO_DATA
+        if lost < 0:
+            return f"{OK}: none, more new saves than new players"
+        sides = {name: never_in(name) for name in lost_by("since", HALF_MINUTE, "OperatingSystem")[1]}
+        early = {name: max(part, 0) for name, (part, _) in sides.items()}
+        worse = standing_out(early, {name: count for name, (_, count) in sides.items()})
+        return f"{share_word(lost, whole, *LOADING)}; by system {worse}"
+
+    def steps_by_system(name, last):
+        """The steps of a funnel that one system loses more players at than the others, system by system."""
+
+        def work():
+            found, everyone = {}, 0
+            for system in lost_by("since", HALF_MINUTE, "OperatingSystem")[1]:
+                steps = funnel("since", name, last=last, OperatingSystem=[system])
+                everyone += steps[0][2] if steps else 0
+                for (_, _, here), (step, shown, there) in zip(steps, steps[1:]):
+                    found.setdefault((step_order(step), shown), {})[system] = (max(here - there, 0), here)
+            if everyone < FEW:
+                return NO_DATA
+            told = []
+            for (_, shown), sides in sorted(found.items()):
+                worse = standing_out({one: part for one, (part, _) in sides.items()}, {one: n for one, (_, n) in sides.items()})
+                if worse.startswith(LOOK):
+                    told.append(f"{safe(shown)} {worse.removeprefix(f'{LOOK}: ')}")
+            return f"{LOOK}: " + "; ".join(told) if told else f"{OK}: no step stands out on one system"
+
+        return work
+
+    def level_by(metric, by, worst, look, bad):
+        """A word for each kind, the middle of its days: ok, look or bad past the same edges as the plain health read."""
+
+        def work():
+            words = {OK: [], LOOK: [], BAD: []}
+            for name, values in daily("since", metric, by).items():
+                if values:
+                    value = middle(values)
+                    value = 100 * value if "Percentage" in metric and max(values) <= 1 else value
+                    words[level_word(value, worst, look, bad)].append(called(name))
+            told = [f"{word}: {', '.join(sorted(names))}" for word in (BAD, LOOK, OK) if (names := words[word])]
+            return "; ".join(told) if told else NO_DATA
+
+        return work
+
+    def crashes(metric, by, when="since"):
+        """Which kinds have more of these than their share of the players online says, hour by hour. Without `place` Roblox
+        refuses a split by version."""
+
+        def work():
+            start, end = spans[when]
+            body = {"granularity": "OneHour", "breakdown": [by], "startTime": stamp(start), "endTime": stamp(end)}
+            if by == "PlaceVersion":
+                body["filter"] = [{"dimension": "Place", "values": [place], "operation": "In"}]
+            count = {name: total for name, (_, total) in by_key(api.ask({**body, "metric": metric})).items()}
+            online = {name: total for name, (_, total) in by_key(api.ask({**body, "metric": "PeakConcurrentPlayers"})).items()}
+            total, whole = sum(count.values()), sum(online.values())
+            if total <= 0:
+                return f"{OK}: none"
+            if total < FEW or whole <= 0:
+                return "a few, too few to split"
+            more = []
+            for name in sorted(online, key=lambda name: -online[name]):
+                usual = total * online[name] / whole  # how many it would have if all were alike
+                if usual > 0 and count.get(name, 0) - usual > SURE * max(usual, 1) ** 0.5:
+                    more.append((f"v{name}" if by == "PlaceVersion" and name.isdigit() else called(name)))
+            return f"{LOOK}: more on {', '.join(more)}" if more else f"{OK}: none stands out"
+
+        return work
+
+    def short_visits(by):
+        """The countries, languages or sources with enough new players whose average visit is short against everyone's."""
+
+        def work():
+            everyone = daily("since", "AverageSessionLengthMinutes", **NEW).get("", [])
+            players = {name: sum(values) for name, values in daily("since", "DailyActiveUsers", by, **NEW).items()}
+            total = sum(players.values())
+            if not everyone or total < FEW:
+                return NO_DATA
+            usual = middle(everyone)
+            each = daily("since", "AverageSessionLengthMinutes", by, **NEW)
+            enough = [name for name in sorted(players, key=lambda name: -players[name]) if players[name] >= FEW][:12]
+            short = [name for name in enough if each.get(name) and middle(each[name]) < SHORT_VISITS * usual]
+            most_from = f"most players: {', '.join(called(name) for name in enough[:4])}" if enough else "too few from any one"
+            if not short:
+                return f"{OK}: none is short; {most_from}"
+            names = ", ".join(called(name) + ("" if players[name] >= SOME else " (few players)") for name in short)
+            return f"{LOOK}: short for {names}; {most_from}"
+
+        return work
+
+    def arrived():
+        """The newest day each custom event has, so a stop on Roblox's side or ours is seen."""
+        told = []
+        for name in ARRIVING:
+            wanted = [{"dimension": "CustomEventName", "values": [name], "operation": "In"}]
+            body = {"metric": "CustomEventCount", "granularity": "OneDay", "filter": wanted}
+            series = api.ask({**body, "startTime": stamp(now - 14 * day), "endTime": stamp(now)})
+            times = [point["time"][:10] for one in series for point in one.get("dataPoints") or [] if point.get("value")]
+            told.append(f"{name} {ago(max(times), now) if times else 'never in two weeks'}")
+        return ", ".join(told)
+
+    def shop_most(name, by, names=5, **only):
+        """What comes up most in one of the Shop's events, first the most. Never how often."""
+
+        def work():
+            counts = {word: count for word, count in events("since", name, by, **only).items() if count > 0}
+            total = sum(counts.values())
+            if total < FEW:
+                return NO_DATA
+            top = sorted(counts, key=lambda word: (-counts[word], word))[:names]
+            chance = "" if total >= SOME else " (few taps so partly chance)" if name == "shop_tap" else " (few visits so partly chance)"
+            return ", then ".join(map(called, top)) + chance
+
+        return work
+
+    def shop_no_tap():
+        counts = events("since", "shop_visit", "CustomField2")
+        total = sum(counts.values())
+        if total < FEW:
+            return NO_DATA
+        share = counts.get("none", 0) / total
+        word = "nearly all visits" if share > 0.9 else "most visits" if share > 0.5 else "less than half of the visits"
+        return word + ("" if total >= SOME else ", few visits so partly chance")
+
     def server_crashes():
         start, end = (stamp(when) for when in spans["since"])
         body = {"metric": "ServerCrashCount", "granularity": "OneHour", "startTime": start, "endTime": end}
@@ -688,11 +963,34 @@ def read_players(api, now, since, days, say):
     say("### What has arrived")
     check("Sessions since then", newest)
     check("New players", joins)
+    check("Newest day of the custom events", arrived)
     check("Ads (not how well they do)", ads)
     say("### Errors since then")
     check("Server crashes", server_crashes)
     check("The save store's answers", saves)
+    say("### Who leaves first (Roblox's own numbers, whole days, about a day behind)")
+    check("New players gone in the first half minute", bounced(HALF_MINUTE))
+    check("New players gone in the first minute", bounced(MINUTE))
+    for words, by in SPLITS:
+        check(f"Gone in the first half minute by {words}", bounced_by(HALF_MINUTE, by))
+        check(f"Gone in the first minute by {words}", bounced_by(MINUTE, by))
+    check("Never got as far as a loaded save", not_in)
+    check("Short visits by country", short_visits("Country"))
+    check("Short visits by language", short_visits("Locale"))
+    check("Short visits by where they came from", short_visits("FirstPlayAcquisitionSource"))
+    say("### Crashes, against the players online")
+    for words, metric in (("Crashes on devices", "ClientCrashCount"), ("Out of memory", "OomUnexpectedExits")):
+        check(f"{words} by system", crashes(metric, "OperatingSystem"))
+        check(f"{words} by kind of device", crashes(metric, "Platform"))
+        check(f"{words} by version, the days before too", crashes(metric, "PlaceVersion", "all"))
+    for words, metric, worst, look, bad in LEVELS[:3]:
+        check(f"{words}, by system", level_by(metric, "OperatingSystem", worst, look, bad))
+        check(f"{words}, by kind of device", level_by(metric, "Platform", worst, look, bad))
     say("### How far new players get (funnels, the same day)")
+    check("In the game but never moved", step_lost(JOINED, MOVED, LOADING))
+    check("Moved but gone within half a minute of play", step_lost(MOVED, HALF_MINUTE_STEP, ONE_STEP))
+    check("Steps of the opening that lose more on one system", steps_by_system("onboarding_v4", 25))
+    check("Minutes that lose more on one system", steps_by_system("playtime_v3", 10))
     check("Gone within a minute of play", played(JOINED, ONE_MINUTE, FIRST_MINUTE))
     check("Gone in minutes one to three", played(ONE_MINUTE, THREE_MINUTES, FIRST_THREE))
     check("First minute by device", devices(ONE_MINUTE))
@@ -713,7 +1011,10 @@ def read_players(api, now, since, days, say):
     check("Picked up a cat but never paid for a wash", between("picked", "paid", ONE_STEP))
     # The first quest is done with the first customer's wash (switch firstTwo) and counts once it is paid: by its Claim
     # (questTapClaim), or by itself when its card is in plain view (mainQuestPays), so there is no Claim to miss then.
-    check("One wash paid but first quest not counted", between("paid", "two", ONE_STEP))
+    # wash_v4 holds more players than onboarding and the quests do (read on live 2026-12-28; why is not known). So a drop
+    # from paid to first_coins is who is counted, and only one from first_coins to the quest is a quest not counted.
+    check("One wash paid but not in the onboarding funnel", between("paid", "coins", ONE_STEP))
+    check("One wash paid but first quest not counted", between("coins", "two", ONE_STEP))
     check("Played three minutes, first quest not counted", between("three_minutes", "two", ONE_STEP))
     check("Played five minutes, first quest not counted", between("five_minutes", "two", ONE_STEP))
     for name in WASHES:
@@ -735,6 +1036,14 @@ def read_players(api, now, since, days, say):
     check("The path after the first wash (onboarding_v3)", path("onboarding_v3", first=26))
     check("The quests after the second cat, inside each (onboarding_v4)", path("onboarding_v4", first=39))
     check("Group gift, join seen by the server (gift_step, about a day behind)", gift_joins)
+    say("### The Shop, tab by tab (custom events, about a day behind)")
+    check("Tabs seen in a visit, most often", shop_most("shop_visit", "CustomField1"))
+    check("Tabs opened, most often", shop_most("shop_tab", "CustomField1", 7))
+    check("Tabs the Shop opened on", shop_most("shop_tab", "CustomField1", CustomField2=["opened_on"]))
+    check("Visits with nothing tapped", shop_no_tap)
+    check("Prices tapped, most often", shop_most("shop_tap", "CustomField1", CustomField3=["buy"]))
+    check("Tabs a price was tapped from", shop_most("shop_tap", "CustomField2", CustomField3=["buy"]))
+    check("Looked into, most often", shop_most("shop_tap", "CustomField1", CustomField3=["open", "info"]))
     say("### How first sessions end (custom events, about a day behind)")
     check("Left while loading (every session)", loading)
     check("Left in the first minute", ended_in(first[:1], FIRST_MINUTE))
@@ -751,6 +1060,13 @@ def read_players(api, now, since, days, say):
     check("Left while a build ran, later sessions (build_wait)", lambda: builds("later"))
     check("Left while far from their spa (leave_where)", far_from_spa)
     return failed
+
+
+def ago(when, now):
+    """How long ago a day (2026-12-24) was, in words."""
+    gone = (now.date() - datetime.strptime(when, "%Y-%m-%d").date()).days
+    names = "today,yesterday,two days ago,three days ago,four days ago,five days ago,six days ago".split(",")
+    return names[gone] if 0 <= gone < len(names) else "a week or more ago"
 
 
 def probe(api, now, say):
@@ -826,7 +1142,7 @@ def selftest():
 
     def lines(**kind):
         out = []
-        failed = read(world(**kind), now, 3, out.append)
+        failed = read(world(**kind), now, 3, out.append, "7")
         return out, failed
 
     def digits(text):  # what is left once the names we print ourselves are out
@@ -835,7 +1151,7 @@ def selftest():
                 text = text.replace(name, "")
         for names in ("group_v1", "shop_v1", "starter_v1", "event_v1", "return_v2", "day_2", "onboarding_v3", "onboarding_v4"):
             text = text.replace(names, "")
-        for known in ("last 3 hours", "v118", "HTTP 401", *PACE):
+        for known in ("last 3 hours", "v118", "v117", "Under2GB", "Over8GB", "HTTP 401", *PACE):
             text = text.replace(known, "")
         return [letter for letter in text if letter.isdigit()]
 
@@ -921,10 +1237,32 @@ def selftest():
     assert failed == 0 and text.count(NOT_GIVEN) > 10 and not digits(text), text
 
     # the new players read: every count odd enough to be seen if it ever reached a line
+    def still_there(cut, start, old):  # at the start, or half a minute or a minute in
+        if cut is None:
+            return {None: 947 if start else 850 if old else 636}
+        return {"Phone": 613, "Tablet": 211, "a b 4177": 123} if start else {"Phone": 330, "Tablet": 204, "a b 4177": 102}
+
+    ROBLOX = {
+        "TotalSessionsEndedInBucket": still_there,
+        "AverageSessionLengthMinutes": lambda cut, *_: {"US": 6.13, "BR": 2.17, "FR": 1.93} if cut else {None: 5.77},
+        "ClientFpsP50": lambda *_: {"iOS": 57.3, "Android": 23.9},
+        "ClientFpsP10": lambda *_: {"iOS": 57.3, "Android": 23.9},
+        "ClientMemoryUsagePercentageP90": lambda *_: {"iOS": 0.613, "Android": 0.877},
+        "DailyActiveUsers": lambda *_: {"US": 613, "BR": 211, "FR": 3},
+    }
+
     def players_world(first_minute, few=False, fail=None):
         def event(body):
             only = {one["dimension"]: one["values"] for one in body["filter"]}
             name, by = only["CustomEventName"][0], (body.get("breakdown") or [None])[0]
+            if name.startswith("shop_"):
+                return {
+                    ("shop_visit", "CustomField1"): {"Only Featured": 613, "Featured-Codes": 211, "Codes 97": 5},
+                    ("shop_visit", "CustomField2"): {"none": 641, "DoubleCoins": 83},
+                    ("shop_tab", "CustomField1"): {"Featured": 811, "Codes": 211},
+                    ("shop_tap", "CustomField1"): {"DoubleCoins": 83, "StarterPack": 19},
+                    ("shop_tap", "CustomField2"): {"Featured": 97},
+                }.get((name, by), {None: 1693})
             old = body["endTime"] < stamp(now)
             quick = 211 if old else first_minute
             if few:
@@ -978,10 +1316,12 @@ def selftest():
             if only["FunnelName"] in ("wash_v4", "onboarding_v4"):
                 third = {step: (shown, count // 3) for step, (shown, count) in whole.items()}
                 if only["FunnelName"] == "onboarding_v4":
-                    third |= {"25": ("first_recap_closed", 179), "26": ("first_quest_paid", 83 if old else 163)}
+                    third |= {"24": ("first_coins", 547 // 3), "25": ("first_recap_closed", 179), "26": ("first_quest_paid", 83 if old else 163)}
                     third["29"] = ("helper_hired", 73)
                 return third
             if only["FunnelName"] in ("wash_v3", "onboarding_v3"):
+                if only["FunnelName"] == "onboarding_v3":
+                    whole |= {"24": ("first_coins", 547)}
                 return {step: (shown, count - count // 3) for step, (shown, count) in whole.items()}
             # and met their first quest on both sides of the switch crateGoalGone: a third on goals_v3, the rest on goals_v2
             if only["FunnelName"] == "goals_v3":
@@ -1001,6 +1341,18 @@ def selftest():
             elif body["metric"] in ("CustomEventCount", "CustomEventSumValue"):
                 cut = (body.get("breakdown") or [None])[0]
                 values = [series([n], cut and {"dimension": cut, "value": v}) for v, n in event(body).items()]
+            elif body["metric"] in ("ClientCrashCount", "OomUnexpectedExits", "PeakConcurrentPlayers"):
+                kinds = ("118", "117") if body["breakdown"] == ["PlaceVersion"] else ("iOS", "Android")
+                many = {"ClientCrashCount": (97, 41), "OomUnexpectedExits": (0, 0), "PeakConcurrentPlayers": (613, 877)}
+                values = [
+                    series([n], {"dimension": body["breakdown"][0], "value": kind})
+                    for kind, n in zip(kinds, many[body["metric"]])
+                ]
+            elif body["metric"] in ROBLOX:
+                cut = (body.get("breakdown") or [None])[0]
+                first = [one for one in body.get("filter") or [] if one["dimension"] == "SessionTimeBucket"]
+                found = ROBLOX[body["metric"]](cut, bool(first) and first[0]["values"] == ["0"], body["endTime"] < stamp(now))
+                values = [series([n, n], cut and {"dimension": cut, "value": v}) for v, n in found.items()]
             elif body["metric"] == "DataStoreRequestsByStatus":
                 cuts = {"OK": 9643, "Throttled": 41}
                 values = [series([n], {"dimension": "DataStoreStatus", "value": v}) for v, n in cuts.items()]
@@ -1012,7 +1364,8 @@ def selftest():
 
     def players(**kind):
         out = []
-        failed = read_players(players_world(**kind), now, now - timedelta(hours=7, minutes=3), 3, out.append)
+        # the change is a day and seven hours back, so one whole day is after it
+        failed = read_players(players_world(**kind), now, now - timedelta(hours=31, minutes=3), 3, out.append, "7")
         return "\n".join(out), failed
 
     text, failed = players(first_minute=641)
@@ -1038,6 +1391,20 @@ def selftest():
     assert "Left while far from their spa (leave_where): some; fewer than before" in text, text
     assert "- played_3m: half have wash_first_cats, most have" in text, text
     assert f"- played_10m: {NO_DATA}" in text, text
+    assert "New players gone in the first half minute: bad; more than before" in text, text
+    assert "first half minute by age: look: more on Phone; before: more on Phone; Phone no clear change from before\n" in text, text
+    assert "Crashes on devices by system: look: more on iOS" in text and "Out of memory by system: ok: none" in text, text
+    assert "typical, by system: bad: Android; ok: iOS" in text and "tenth, by system: look: Android; ok: iOS" in text, text
+    assert "Crashes on devices by version, the days before too: look: more on v118" in text, text
+    assert "Short visits by country: look: short for BR; most players: US, BR" in text, text
+    assert "Tabs seen in a visit, most often: Only Featured, then Featured-Codes, then one with no name" in text, text
+    assert "Visits with nothing tapped: most visits" in text, text
+    assert "Prices tapped, most often: DoubleCoins, then StarterPack" in text, text
+    assert "session_end today" in text, text
+    for name in ("4177", "Phone 4177", "4177 Phone", "a b 4177", "Codes 97", "Phone4177", "US (3)", ""):
+        assert called(name) == "one with no name", name
+    for name in ("Only Featured", "Featured-Codes", "US", "Age16AndOverToUnder18", "2GBTo4GB", "Over8GB", "Desktop"):
+        assert called(name) == name, name
     text, failed = players(first_minute=100)
     assert failed == 0 and "Left in the first minute: ok; fewer than before" in text and not digits(text), text
     text, failed = players(first_minute=0, few=True)
@@ -1092,10 +1459,10 @@ def main():
         if not now - timedelta(days=27) <= when <= now - timedelta(hours=2):
             sys.exit("SINCE is between 27 days and 2 hours ago.")
         say(f"## New players since {stamp(when)}, against the {days} days before, in words")
-        failed = read_players(api, now, when, int(days), say)
+        failed = read_players(api, now, when, int(days), say, os.environ.get("PLACE_ID", ""))
     else:
         say(f"## Health, the last {days} days, in words")
-        failed = read(api, now, int(days), say)
+        failed = read(api, now, int(days), say, os.environ.get("PLACE_ID", ""))
     if failed:
         sys.exit("Some checks could not be read: their lines are above.")
 
