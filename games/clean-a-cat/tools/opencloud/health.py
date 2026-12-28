@@ -1364,6 +1364,28 @@ def main():
     api, now = Api(universe, key), datetime.now(timezone.utc)
     if "--probe" in sys.argv[1:]:
         say("## Which questions Roblox takes")
+        end = now.replace(hour=0, minute=0, second=0, microsecond=0)
+        span = {"startTime": stamp(end - timedelta(days=5)), "endTime": stamp(now)}
+        for gran in ("OneDay", "None"):
+            got = by_key(api.ask({"metric": "TotalSessionsEndedInBucket", "granularity": gran, "breakdown": ["SessionTimeBucket"], **span}))
+            row = [got[key][1] for key in sorted(got, key=int)]
+            rises = sum(b > a for a, b in zip(row, row[1:]))
+            say(f"- {gran}: buckets that hold more than the one before: " + ("none" if rises == 0 else "a few" if rises < 6 else "many"))
+            say(f"- {gran}: last against the one before: " + ("more" if row[-1] > row[-2] else "same or fewer") + ", first against second: " + ("more" if row[0] > row[1] else "same or fewer") + ", second against third: " + ("more" if row[1] > row[2] else "same or fewer"))
+            top = sorted(got, key=lambda k: -got[k][1])[:4]
+            say(f"- {gran}: buckets with most: {' '.join(top)}")
+        dau = sum(numbers(api.ask({"metric": "DailyActiveUsers", "granularity": "OneDay", "filter": [{"dimension": "IsNewUser", "values": ["True"], "operation": "In"}], **span})))
+        whole = sum(row)
+        say("- all buckets against new players: " + ("far more" if whole > 2 * dau else "about as many" if whole > 0.7 * dau else "fewer"))
+        say("- first bucket against new players: " + ("about as many" if row[0] > 0.7 * dau else "fewer"))
+        for metric in ("AverageSessionLengthMinutes", "DailyActiveUsers", "ForwardD1Retention"):
+            for cut in ("FirstPlayAcquisitionSource", "AcquisitionSource", "Locale", "IsNewUser"):
+                try:
+                    got = api.ask({"metric": metric, "granularity": "OneDay", "breakdown": [cut], **span})
+                    say(f"- {metric} {cut}: " + ", ".join(sorted({one["breakdowns"][0]["value"] for one in got})[:12]))
+                except ApiError as error:
+                    say(f"- {metric} {cut}: refused ({error})")
+        return
         probe(api, now, say)
         return
     since = os.environ.get("SINCE", "").strip()
