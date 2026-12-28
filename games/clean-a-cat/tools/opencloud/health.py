@@ -1374,10 +1374,6 @@ def main():
             say(f"- {gran}: last against the one before: " + ("more" if row[-1] > row[-2] else "same or fewer") + ", first against second: " + ("more" if row[0] > row[1] else "same or fewer") + ", second against third: " + ("more" if row[1] > row[2] else "same or fewer"))
             top = sorted(got, key=lambda k: -got[k][1])[:4]
             say(f"- {gran}: buckets with most: {' '.join(top)}")
-        dau = sum(numbers(api.ask({"metric": "DailyActiveUsers", "granularity": "OneDay", "filter": [{"dimension": "IsNewUser", "values": ["True"], "operation": "In"}], **span})))
-        whole = sum(row)
-        say("- all buckets against new players: " + ("far more" if whole > 2 * dau else "about as many" if whole > 0.7 * dau else "fewer"))
-        say("- first bucket against new players: " + ("about as many" if row[0] > 0.7 * dau else "fewer"))
         for metric in ("AverageSessionLengthMinutes", "DailyActiveUsers", "ForwardD1Retention"):
             for cut in ("FirstPlayAcquisitionSource", "AcquisitionSource", "Locale", "IsNewUser"):
                 try:
