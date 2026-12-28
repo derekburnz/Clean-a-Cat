@@ -6,14 +6,19 @@
 -- HUD/GroupTile owns it: when it shows, where it stands and what its taps do. Nothing here moves by itself.
 --   GroupGiftTile.build(open, no)    the piece, hidden, with its two taps -> { card, scale, tap }
 --   GroupGiftTile.lay(tile, scale, small) -> height   sizes for the screen; small: beside the 2x money on a phone
+-- (groupGiftClear, issue 4981) On phones and tablets it is low enough to stand above the goal card, right beside the
+-- coins (HUD/OfferStack puts it there by its height): left of the goal card it lay over the front customer's heart bar.
+local UserInputService = game:GetService("UserInputService")
+
 local Icons = require(script.Parent:WaitForChild("Icons"))
 local Kit = require(script.Parent.Parent:WaitForChild("Kit"))
 local Motion = require(script.Parent.Parent:WaitForChild("Motion"))
 local TextRoom = require(script.Parent.Parent:WaitForChild("TextRoom"))
 
-local GroupGiftRules = require(
-	game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("GroupGiftRules")
-)
+local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
+local GroupGiftRules = require(Shared:WaitForChild("GroupGiftRules"))
+local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+local OfferBesideRules = require(Shared:WaitForChild("OfferBesideRules"))
 
 local GroupGiftTile = {}
 
@@ -32,6 +37,11 @@ export type Tile = {
 type Sizes = { picture: number, word: number, side: number, over: number, dot: number }
 local FULL: Sizes = { picture = 132, word = 44, side = 20, over = 14, dot = 30 }
 local SMALL: Sizes = { picture = 108, word = 38, side = 16, over = 12, dot = 28 }
+
+-- (groupGiftClear) On a phone and on a tablet; their height, the words' outline counted, fits over the goal card. The X
+-- stands further out, so its tap stays off the gift's middle.
+local LOW: Sizes = { picture = 84, word = 32, side = 34, over = 28, dot = 28 }
+local LOW_WIDE: Sizes = { picture = 92, word = 36, side = 32, over = 30, dot = 30 }
 
 local TAP = 46 -- real px: the least tap either way
 local OUT = 6 -- design px the X's tap reaches past the piece's corner, away from the gift
@@ -139,8 +149,18 @@ function GroupGiftTile.build(open: () -> (), no: () -> ()): Tile
 	}
 end
 
+local function sizes(small: boolean): Sizes
+	if LiveFlags.isOn(GroupGiftRules.CLEAR_FLAG) then
+		local _, short = Kit.screenScale()
+		if OfferBesideRules.on(LiveFlags.isOn, short, UserInputService.TouchEnabled) then
+			return if short then LOW else LOW_WIDE
+		end
+	end
+	return if small then SMALL else FULL
+end
+
 function GroupGiftTile.lay(tile: Tile, scale: number, small: boolean): number
-	local s = if small then SMALL else FULL
+	local s = sizes(small)
 	local width = s.picture + s.side
 	local height = s.picture - s.over + s.word
 	tile.card.Size = UDim2.fromOffset(width, height)
