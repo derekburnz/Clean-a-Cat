@@ -589,6 +589,29 @@ local function fillsStill(w: Window, item: GuiObject, height: number): boolean
 	return (item :: ScrollingFrame).AbsoluteCanvasSize.Y / scale >= height
 end
 
+-- (issue 4917) True for a box (`path`) around a list placement grew that has other rows now and stays as its window drew
+-- it: the box stays as drawn too. Kept at the old list's height, it stood 148 px taller than the list in it, an empty
+-- band under the Shop's shorter tab.
+local function listLeft(w: Window, items: { [string]: Kept }, path: string): boolean
+	local under = path .. "/"
+	for inner, entry in items do
+		if string.sub(inner, 1, #under) == under and math.abs(entry.to - entry.from) >= 0.05 then
+			local list = findPath(w.body, inner)
+			if
+				list == nil
+				or (
+					math.abs(list.Size.Y.Offset - entry.from) < 0.5
+					and rowsOf(list) ~= entry.rows
+					and not fillsStill(w, list, entry.to)
+				)
+			then
+				return true
+			end
+		end
+	end
+	return false
+end
+
 -- (windowSteady) Right after `w` drew itself again (Window.fit, then the rest of its redraw): every list or box it
 -- drew back at the height it had before placement, with as many rows as then, in the same room, takes the height
 -- placement gave it, before the frame is drawn. Its new size places the window again as usual.
@@ -606,6 +629,7 @@ local function keepAgain(w: Window)
 			and math.abs(entry.to - entry.from) >= 0.05
 			and (rowsOf(item) == entry.rows or fillsStill(w, item, entry.to))
 			and item:GetAttribute(Window.FOLLOWS_ATTR) ~= true -- (slotsFill) its own window sizes it now
+			and not listLeft(w, book.items, path)
 		then
 			local size = item.Size
 			item.Size = UDim2.new(size.X.Scale, size.X.Offset, 0, entry.to)
