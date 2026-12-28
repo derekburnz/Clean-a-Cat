@@ -56,6 +56,7 @@ return function()
 				expect(CounterLookRules.colorFor(look, pink, smooth)).to.equal(look.body)
 				expect(CounterLookRules.colorFor(look, cream, smooth)).to.equal(look.icing)
 				expect(CounterLookRules.colorFor(look, cream, Enum.Material.Metal)).to.equal(nil)
+				expect(CounterLookRules.colorFor(look, cream, Enum.Material.Neon)).to.equal(nil)
 			end
 		)
 	end)
