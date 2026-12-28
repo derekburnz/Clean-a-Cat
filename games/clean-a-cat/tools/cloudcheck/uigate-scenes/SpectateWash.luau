@@ -529,6 +529,7 @@ local function live()
 				-- where the washer was half a second ago at the latest
 				local now = os.clock() - start + first
 				local best, off = math.huge, math.huge
+				local moved = 0 -- the furthest the washer's own hand went between two sent washes
 				local stageOk, barOk = false, false
 				while seen[steady] and seen[steady].at < now - 0.5 do
 					steady += 1
@@ -540,6 +541,10 @@ local function live()
 					best = math.min(best, (then_.eye.Position - camera.CFrame.Position).Magnitude)
 					stageOk = stageOk or then_.stage == shown.stage
 					barOk = barOk or then_.bar == shown.bar
+					local before = seen[look - 2]
+					if then_.hand and before and before.hand then
+						moved = math.max(moved, (then_.hand - before.hand).Magnitude)
+					end
 					if then_.hand == nil then
 						off = 0
 					elseif handNow then
@@ -552,8 +557,8 @@ local function live()
 						fail(`the camera is {best} studs from the washer's ({shown.stage})`)
 					elseif not stageOk or not barOk then
 						fail(`the step list says {shown.stage}, {shown.bar}, not the washer's`)
-					elseif off > camera.ViewportSize.Y * 0.12 then
-						fail(`the hand is {off} px from where the washer points ({shown.stage}, {down})`)
+					elseif off > moved + 10 then
+						fail(`the hand is {off} px from where the washer points, whose own moved {moved} ({shown.stage}, {down})`)
 					end
 				end
 				if shown.stage ~= lastStage then
