@@ -136,7 +136,12 @@ local function take(player: Player, choice: string, typed: string?, sender: Feed
 		note, lost = ask(player, typed)
 	end
 	if player.Parent == Players then -- analytics takes no event of a player who has left
-		Telemetry.event(player, "feedback", 1, { choice, if note then "note" else lost or "no_note" })
+		Telemetry.event(
+			player,
+			"feedback",
+			1,
+			{ choice, if note then "note" else lost or "no_note" }
+		)
 	end
 	keep(FeedbackRules.entry(choice, note, at, game.PlaceVersion, sender, lost))
 	onTheWay -= 1

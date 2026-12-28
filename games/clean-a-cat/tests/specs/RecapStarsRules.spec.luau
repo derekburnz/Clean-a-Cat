@@ -41,9 +41,9 @@ return function()
 					return table.find(names, name) ~= nil
 				end
 			end
-			expect(
-				RecapStarsRules.on(only("recapStars", "recapTidy", "recapMiddle", "recapCalm"))
-			).to.equal(true)
+			expect(RecapStarsRules.on(only("recapStars", "recapTidy", "recapMiddle", "recapCalm"))).to.equal(
+				true
+			)
 			expect(RecapStarsRules.on(only("recapStars", "recapMiddle", "recapCalm"))).to.equal(
 				false
 			)
@@ -100,23 +100,26 @@ return function()
 			expect(side * 5 + 4 * RecapStarsRules.GAP <= 400).to.equal(true)
 		end)
 
-		it("shares the room between lines that fit, and scrolls with half a line in view", function()
-			local row, scrolls = RecapStarsRules.fit(3, 86, 26)
-			expect(scrolls).to.equal(false)
-			expect(row * 3 + 2 * RecapStarsRules.LINE_GAP <= 86).to.equal(true)
-			-- one line does not stretch over all of it
-			expect((RecapStarsRules.fit(1, 126, 40))).to.equal(40 + RecapStarsRules.ROW_MORE)
-			for lines = 4, 8 do
-				local height, over = RecapStarsRules.fit(lines, 82, 26)
-				expect(over).to.equal(true)
-				expect(height >= RecapStarsRules.ROW_LEAST).to.equal(true)
-				-- what is left under the whole lines is part of a line, never a whole one or nothing
-				local step = height + RecapStarsRules.LINE_GAP
-				local part = (82 % step) / height
-				expect(part > 0.25 and part < 0.8).to.equal(true)
+		it(
+			"shares the room between lines that fit, and scrolls with half a line in view",
+			function()
+				local row, scrolls = RecapStarsRules.fit(3, 86, 26)
+				expect(scrolls).to.equal(false)
+				expect(row * 3 + 2 * RecapStarsRules.LINE_GAP <= 86).to.equal(true)
+				-- one line does not stretch over all of it
+				expect((RecapStarsRules.fit(1, 126, 40))).to.equal(40 + RecapStarsRules.ROW_MORE)
+				for lines = 4, 8 do
+					local height, over = RecapStarsRules.fit(lines, 82, 26)
+					expect(over).to.equal(true)
+					expect(height >= RecapStarsRules.ROW_LEAST).to.equal(true)
+					-- what is left under the whole lines is part of a line, never a whole one or nothing
+					local step = height + RecapStarsRules.LINE_GAP
+					local part = (82 % step) / height
+					expect(part > 0.25 and part < 0.8).to.equal(true)
+				end
+				expect(select(2, RecapStarsRules.fit(0, 82, 26))).to.equal(false)
 			end
-			expect(select(2, RecapStarsRules.fit(0, 82, 26))).to.equal(false)
-		end)
+		)
 
 		it("pops the stars one after another, done in just over a second", function()
 			expect(RecapStarsRules.popScale(0)).to.equal(0)
