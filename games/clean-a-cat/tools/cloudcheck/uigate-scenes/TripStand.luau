@@ -7,6 +7,9 @@
 --                     on a new server that says "not open" until it has read its switches, and with a crew back
 --   TripStandUnlock   the hotel opens in the session: the arrow over the check-in, with no line and no ring; it hides
 --                     while the player carries a cat, and opening the Expeditions window ends it for good
+--   TripStandWashed   (issue 4837, switch tripAfterWash) the real ScrubController washes a cat (h.washCat, HireSpot.luau)
+--                     with the hotel just open: no arrow during the wash or while the cat leaves, and the arrow after it,
+--                     though the tub still says "done". With the switch off it never comes (the bug). One phone size
 --   TripStandTime     the player walks past it: it goes by itself after STAND_SECONDS and stays gone
 local h = ...
 
@@ -36,6 +39,7 @@ local FLAGS = {
 	"arrowGate",
 	"arrowHold",
 	"tripOnce",
+	"tripAfterWash",
 }
 
 local set = nil -- what one scene put in the world
@@ -145,13 +149,19 @@ local function start()
 	fresh.Parent = first.Parent
 	local controller = UIShim.world.require(fresh)
 	fresh.Parent = nil
-	controller.Init({
-		ExpeditionDeskController = {
-			desk = function()
-				return set and set.desk
-			end,
-		},
-	})
+	-- with the wash h.washCat hands it, or none; the check-in is there in this scene only, so the controller of a scene
+	-- before (it hears the same server) draws nothing in a later one
+	local function init(controllers)
+		controller.Init({
+			ScrubController = controllers.ScrubController,
+			ExpeditionDeskController = {
+				desk = function()
+					return if set == now then now.desk else nil
+				end,
+			},
+		})
+	end
+	init({})
 	-- a Start that waits for something would park the scene, and a parked scene fails nothing
 	local up = false
 	task.spawn(function()
@@ -165,6 +175,7 @@ local function start()
 		{ id = 1, kind = "Clover", star = 1 },
 		{ id = 2, kind = "Ghost", star = 1 },
 	})
+	return { Init = init }
 end
 
 local function tell(open, crews)
@@ -249,6 +260,32 @@ return {
 				UIShim.advance(1)
 				h.UI.closeAll()
 				nothing(8, "after the window opened")
+				finish()
+			end,
+		},
+		{
+			"TripStandWashed",
+			function()
+				local controller = start()
+				set.remotes = {} -- the wash's controller listens to them from here on: they stay, as h.washCat's do
+				tell(false)
+				built(HotelRules.ID)
+				tell(true)
+				UIShim.advance(4)
+				arrowOnly()
+				h.washCat(controller, function(moment)
+					if moment == "leaving" then
+						nothing(2.5, "while the washed cat leaves")
+					elseif moment == "done" then
+						h.flag("tripAfterWash", false)
+						nothing(4, "with the switch off")
+						h.flag("tripAfterWash", true)
+						UIShim.advance(4)
+						arrowOnly()
+					else
+						nothing(3, `with a cat in the tub ({moment})`)
+					end
+				end)
 				finish()
 			end,
 		},
