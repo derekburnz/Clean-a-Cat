@@ -99,9 +99,10 @@ ThemeOutsideRules.PALETTES = table.freeze({
 		sides = rgb(222, 178, 192),
 		accent = rgb(242, 193, 78),
 	}),
-	-- CatPass season 2 (issue 4769): white trim, no gold (issue 4862)
+	-- CatPass season 2 (issue 4769): white trim, no gold (issue 4862). Honey, the pick of five in Studio (issue 4952):
+	-- the walls stand in blue shade most of the day, where the pictures' butter (250, 226, 140) read olive
 	Moonbeam = table.freeze({
-		front = rgb(250, 226, 140),
+		front = rgb(255, 206, 110),
 		sides = rgb(255, 245, 210),
 		accent = rgb(255, 249, 242),
 		roof = rgb(143, 211, 254),

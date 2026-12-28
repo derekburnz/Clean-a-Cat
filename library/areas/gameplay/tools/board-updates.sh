@@ -4,13 +4,14 @@
 #      src/client/UI/HUD/Icons.luau, its name is at most 24 letters, its file name starts with its date
 #   2. lists the PRs merged since the newest update's date, so a thread (or the tidy pass) can add a file for each
 #      player-facing one the PR missed. Needs gh (REST only).
-# One update is one file: <YYYY-MM-DD>-<key>.luau returning { icon, name, date, flag? }. Kid words, no player names.
+# One update is one file: <YYYY-MM-DD>-<key>.luau returning { icon, name, date, flag?, startsAt?, endsAt? }. Kid words, no player names.
 set -euo pipefail
 root=${1:-$(git rev-parse --show-toplevel)}
 dir=$root/games/clean-a-cat/src/shared/BoardUpdates
 icons=$root/games/clean-a-cat/src/client/UI/HUD/Icons.luau
 bad=0
 newest=""
+today=$(date -u +%F)
 for f in "$dir"/*.luau; do
 	base=$(basename "$f" .luau)
 	icon=$(sed -n 's/.*icon = "\([A-Za-z0-9]*\)".*/\1/p' "$f")
@@ -28,7 +29,8 @@ for f in "$dir"/*.luau; do
 		echo "$base: file name does not start with its date $date" >&2
 		bad=1
 	fi
-	[[ "$date" > "$newest" ]] && newest=$date
+	# an update that starts later (startsAt, issue 4928) is dated ahead: it is not the newest one yet
+	[[ "$date" > "$newest" && ! "$date" > "$today" ]] && newest=$date
 done
 echo "Newest update: $newest"
 echo "PRs merged since then (add a file for each player-facing one):"

@@ -184,6 +184,25 @@ return {
 			end,
 		},
 		{
+			-- (issue 4952) nothing on sale and nothing to claim: no button makes the head row tall, and the page button at
+			-- its end was cut by the row under it
+			"PassSeasonTwoFirstMinute",
+			function()
+				local layer = open("PassSeasonTwoFirstMinute", 0, false, nil)
+				local button = layer:FindFirstChild("WearTab", true)
+				local row = button.Parent
+				local over = button.AbsoluteSize.Y - row.AbsoluteSize.Y
+				if not shown(button) or over > 2 then -- a tap size rounded up stands 1 px over, inside the gap
+					error(
+						string.format(
+							"PassSeasonTwoFirstMinute: the page button is %.0f px taller than its row",
+							over
+						)
+					)
+				end
+			end,
+		},
+		{
 			"PassSeasonTwoWear",
 			function()
 				local layer = open("PassSeasonTwoWear", 6, false, 199)

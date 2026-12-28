@@ -130,7 +130,7 @@ PatternLookRules.FRONT_SIGNS = table.freeze({
 	-- CatPass season 2 (issue 4769)
 	Moonbeam = table.freeze({
 		kind = "dots",
-		paper = rgb(250, 226, 140),
+		paper = rgb(255, 206, 110),
 		ink = rgb(255, 249, 242),
 		ink2 = rgb(143, 211, 254),
 	}),

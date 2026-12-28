@@ -8,7 +8,8 @@ local h = ...
 local GUI = "GateBoardRead"
 local NOW = 1797429600 -- 2026-12-16 14:00 UTC
 
-local function updates(flagged: boolean)
+-- `now`: the updates with a start or an end as they stand then (issue 4928); without it they stay hidden
+local function updates(flagged: boolean, now: number?)
 	local BoardRules = h.UIShim.require("ReplicatedStorage.Shared.BoardRules")
 	local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 	local files = Shared:FindFirstChild(BoardRules.UPDATES_FOLDER):GetChildren()
@@ -26,11 +27,12 @@ local function updates(flagged: boolean)
 		list,
 		function()
 			return true
-		end
+		end,
+		now
 	))
 end
 
-local function face(board)
+local function face(board, now: number?)
 	local BoardView = h.UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.BoardView")
 	local camera = workspace.CurrentCamera
 	local view = if camera then camera.ViewportSize else Vector2.new(1280, 720)
@@ -52,7 +54,7 @@ local function face(board)
 	local pad = Instance.new("UIPadding")
 	pad.PaddingTop, pad.PaddingBottom = UDim.new(0, 8), UDim.new(0, 8)
 	pad.Parent = paper
-	BoardView.draw(paper, board, 8, 6, 66, NOW)
+	BoardView.draw(paper, board, 8, 6, 66, now or NOW)
 end
 
 return {
@@ -115,6 +117,17 @@ return {
 						},
 					},
 				}))
+			end,
+		},
+		{
+			-- CatPass season 2's first hour (issue 4928): its row on top with its four pictures
+			"BoardReadFaceSeasonTwo",
+			function()
+				local CatPassRules = h.UIShim.require("ReplicatedStorage.Shared.CatPassRules")
+				local now = CatPassRules.SEASONS[2].startsAt + 3600
+				local board = updates(false, now)
+				assert(board.news[1].name == "CatPass season 2", "season 2 is not the newest update")
+				face(board, now)
 			end,
 		},
 		{
