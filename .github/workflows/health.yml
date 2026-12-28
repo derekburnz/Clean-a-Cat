@@ -6,7 +6,9 @@
 # 4472). With `ads` it reads the ad campaigns and pictures instead: their order by tap rate, in words (issue 4541, ads.py).
 # With `errors` it names the script errors players meet: script, line, kind and how often in words, new since a place version
 # first (issue 4540, errors.py). It never prints an error's text, which can hold a player's name.
-# Scripts: games/clean-a-cat/tools/opencloud/health.py, ads.py and errors.py. The key is OWNER_KEY (scope universe.analytics:read).
+# With `version` and without `errors` it holds that place version against the ones before it: is a live push worse than what it
+# replaced (issue 4841, push.py).
+# Scripts: games/clean-a-cat/tools/opencloud/health.py, ads.py, errors.py and push.py. The key is OWNER_KEY (scope universe.analytics:read).
 name: health
 
 on:
@@ -34,7 +36,7 @@ on:
         type: boolean
         default: false
       version:
-        description: "With errors: new since this place version (120). Give it after a push. Empty: the newest one an error came from"
+        description: "A place version (120), after a push. Alone: hold it against the ones before it. With errors: new since it (empty: the newest one an error came from)"
         type: string
         default: ""
       probe:
@@ -67,6 +69,7 @@ jobs:
           python3 -I games/clean-a-cat/tools/opencloud/health.py --selftest
           python3 -I games/clean-a-cat/tools/opencloud/ads.py --selftest
           python3 -I games/clean-a-cat/tools/opencloud/errors.py --selftest
+          python3 -I games/clean-a-cat/tools/opencloud/push.py --selftest
 
       - name: Read it
         env:
@@ -77,5 +80,5 @@ jobs:
           SINCE: ${{ inputs.since }}
           VERSION: ${{ inputs.version }}
           PROBE: ${{ inputs.probe && '--probe' || '' }}
-          SCRIPT: ${{ inputs.errors && 'errors.py' || inputs.ads && 'ads.py' || 'health.py' }}
+          SCRIPT: ${{ inputs.errors && 'errors.py' || inputs.ads && 'ads.py' || inputs.version != '' && 'push.py' || 'health.py' }}
         run: python3 -I "games/clean-a-cat/tools/opencloud/$SCRIPT" $PROBE

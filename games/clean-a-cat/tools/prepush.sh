@@ -236,6 +236,9 @@ tests_one() {
 	# (issue 4540) the errors read names our scripts and lines, never an error's text, which can hold a player's name
 	# shellcheck disable=SC2086
 	$PY -I "$GAME/tools/opencloud/errors.py" --selftest
+	# (issue 4841) one place version against the ones before it: words only
+	# shellcheck disable=SC2086
+	$PY -I "$GAME/tools/opencloud/push.py" --selftest
 	# (issue 4361) GitHub refuses a label whose description is over 100 characters, after the merge
 	# shellcheck disable=SC2086
 	$PY -I "$ROOT/.github/scripts/labels-check.py"
