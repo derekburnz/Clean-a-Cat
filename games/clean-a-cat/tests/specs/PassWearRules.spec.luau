@@ -151,7 +151,7 @@ return function()
 
 		it("lists the advent star on the outfits and themes page only once owned", function()
 			local function listed(state: PassWearRules.State): boolean
-				for _, column in CatPassViewRules.wardrobe(state) do
+				for _, column in CatPassViewRules.wardrobe(state, nil, NOW) do
 					if column.bottom and column.bottom.wearItem == "AdventStar" then
 						expect(column.bottom.icon).to.equal("Star")
 						return true
@@ -213,7 +213,11 @@ return function()
 			PassWearRules.set(pass, "theme", "Mint")
 			local again = CatPassRules.clean(pass)
 			expect(PassWearRules.worn(again, "outfit")).to.equal("BowTie")
-			CatPassRules.roll(again, SEASON.endsAt + 10) -- between seasons
+			CatPassRules.roll(again, SEASON.endsAt + 10)
+			expect(again.season).to.equal(2)
+			expect(PassWearRules.worn(again, "outfit")).to.equal("BowTie")
+			local last = CatPassRules.SEASONS[#CatPassRules.SEASONS]
+			CatPassRules.roll(again, last.endsAt + 10) -- no season runs
 			expect(again.season).to.equal(0)
 			expect(PassWearRules.worn(again, "outfit")).to.equal("BowTie")
 			expect(PassWearRules.worn(again, "theme")).to.equal("Mint")
@@ -320,7 +324,7 @@ return function()
 
 		it("leaves built looks off the CatPass page", function()
 			local wear = PassWearRules.state(passWith({}))
-			for _, column in CatPassViewRules.wardrobe(wear) do
+			for _, column in CatPassViewRules.wardrobe(wear, nil, NOW) do
 				if column.bottom then
 					expect(column.bottom.wearItem ~= "BubbleWallpaper").to.equal(true)
 				end
@@ -343,11 +347,11 @@ return function()
 					return false
 				end
 				-- switch off: listed once owned, as before
-				expect(has(CatPassViewRules.wardrobe(wear))).to.equal(true)
+				expect(has(CatPassViewRules.wardrobe(wear, nil, NOW))).to.equal(true)
 				local on = function(flag: string): boolean
 					return flag == CatPassViewRules.PAGE_OWN_FLAG
 				end
-				local page = CatPassViewRules.wardrobe(wear, on)
+				local page = CatPassViewRules.wardrobe(wear, on, NOW)
 				expect(has(page)).to.equal(false)
 				-- no tile on the page falls back to the stand-in hammer
 				for _, column in page do
@@ -444,7 +448,7 @@ return function()
 		it(
 			"lists every outfit and theme on the page, owned ones as buttons and the rest locked",
 			function()
-				local page = CatPassViewRules.wardrobe(wear)
+				local page = CatPassViewRules.wardrobe(wear, nil, NOW)
 				expect(#page).to.equal(6)
 				local bow = page[1].top :: CatPassViewRules.Cell
 				local sailor = page[2].top :: CatPassViewRules.Cell
@@ -465,7 +469,7 @@ return function()
 		it(
 			"shows a Winter Bells item on the page only once owned, with its shop picture",
 			function()
-				local page = CatPassViewRules.wardrobe(wear)
+				local page = CatPassViewRules.wardrobe(wear, nil, NOW)
 				for _, column in page do
 					for _, cell in { column.top, column.bottom } do
 						if cell then
@@ -479,7 +483,7 @@ return function()
 					owned = { outfit = { "BowTie", "ReindeerAntlers" }, theme = { "StringLights" } },
 					wear = { outfit = "ReindeerAntlers" },
 				}
-				local more = CatPassViewRules.wardrobe(xmas)
+				local more = CatPassViewRules.wardrobe(xmas, nil, NOW)
 				expect(#more).to.equal(7)
 				local antlers = more[7].top :: CatPassViewRules.Cell
 				expect(antlers.wearItem).to.equal("ReindeerAntlers")
@@ -490,6 +494,60 @@ return function()
 				expect(CatPassViewRules.wearOf(lights, xmas)).to.equal(CatPassViewRules.OWNED)
 			end
 		)
+
+		-- (issue 4769) season 2: its own looks, the accessories on the pets' row, last season's only once owned
+		it("lists the season running, and another season's look only once owned", function()
+			local two = CatPassRules.SEASONS[2]
+			local function rows(at: number, accessories: boolean): (string, string)
+				local tops: { string } = {}
+				local bottoms: { string } = {}
+				for _, column in
+					CatPassViewRules.wardrobe(wear, function(flag: string): boolean
+						return accessories and flag == PassWearRules.ACCESSORY_FLAG
+					end, at)
+				do
+					if column.top then
+						table.insert(tops, column.top.wearItem or "")
+					end
+					if column.bottom then
+						table.insert(bottoms, column.bottom.wearItem or "")
+					end
+				end
+				return table.concat(tops, " "), table.concat(bottoms, " ")
+			end
+			local tops, bottoms = rows(two.startsAt, true)
+			expect(tops).to.equal(
+				"BowTie FlowerCrown MoonCollar NightCap ShootingStar StargazerHat StarShades RainbowCloud"
+			)
+			expect(bottoms).to.equal("Mint Moonbeam Rainbow StarryNight")
+			-- with petAccessories off no pet can show the two accessories, so the page does not offer them
+			expect((rows(two.startsAt, false))).to.equal(
+				"BowTie FlowerCrown MoonCollar NightCap ShootingStar StargazerHat"
+			)
+			expect((rows(two.endsAt, true))).to.equal("BowTie FlowerCrown")
+		end)
+
+		it("wears season 2's looks in the slots they belong to", function()
+			local two = CatPassRules.SEASONS[2]
+			local pass = CatPassRules.clean(nil)
+			for _, list in { two.free, two.paid } do
+				for _, look in list do
+					pass.items[`{look.kind}:{look.item}`] = true
+					expect(PassWearRules.owns(pass, look.kind, look.item)).to.equal(true)
+					expect(PassWearRules.NAMES[look.item]).to.equal(look.text)
+					expect(PassWearRules.set(pass, look.kind, look.item, true)).to.equal(true)
+				end
+			end
+			local outfits = PassWearRules.wornAll(pass, "outfit", true)
+			expect(outfits.outfitNeck).to.equal("MoonCollar") -- beside a hat
+			expect(outfits.outfit).to.equal("StargazerHat")
+			expect(PassWearRules.worn(pass, "face", true)).to.equal("StarShades")
+			expect(PassWearRules.worn(pass, "back", true)).to.equal("RainbowCloud")
+			expect(PassWearRules.worn(pass, "theme", true)).to.equal("StarryNight")
+			expect(PassWearRules.asset("back", "RainbowCloud")).to.equal(
+				"CleanACat_Outfit_RainbowCloud"
+			)
+		end)
 
 		it("says On, Wear or Use, and asks for the item or to take it off", function()
 			local columns = CatPassViewRules.columns(stateAt(1000))
@@ -546,10 +604,12 @@ return function()
 				expect(PassWearRules.isChristmas(PassWearRules.BACK, "CozyCape")).to.equal(true)
 				for id in PassWearRules.ACCESSORIES do
 					expect(PassWearRules.NAMES[id]).to.be.ok()
-					expect(PassWearRules.listed(id, false)).to.equal(false)
-					expect(PassWearRules.listed(id, true)).to.equal(true)
+					local season = CatPassRules.seasonOf(id) -- a season's look is listed while it runs
+					local at = if season then season.startsAt else NOW
+					expect(PassWearRules.listed(id, false, at)).to.equal(false)
+					expect(PassWearRules.listed(id, true, at)).to.equal(true)
 				end
-				expect(PassWearRules.listed("Crown", false)).to.equal(true)
+				expect(PassWearRules.listed("Crown", false, NOW)).to.equal(true)
 			end
 		)
 

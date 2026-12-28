@@ -33,7 +33,7 @@ export type Cell = {
 	state: string,
 	crate: string?, -- the crate kind when the reward is a crate, for its chance list
 	says: string, -- the whole reward in words, for the tile's hint
-	wearKind: string?, -- (switch passWear) "outfit" or "theme" when the reward is one the player can put on
+	wearKind: string?, -- (switch passWear) a PassWearRules kind when the reward is one the player can put on
 	wearItem: string?, -- and its id (PassWearRules.ITEMS)
 	pet: string?, -- (catPassInfo, issue 2315) the season pet a level 30 reward gives: its tile shows the pet's face
 }
@@ -134,8 +134,12 @@ end
 CatPassViewRules.WORN = "worn"
 CatPassViewRules.OWNED = "owned"
 CatPassViewRules.ON_WORDS = "On"
-CatPassViewRules.PUT_WORDS =
-	table.freeze({ outfit = "Wear", theme = "Use" }) :: { [string]: string }
+CatPassViewRules.PUT_WORDS = table.freeze({
+	outfit = "Wear",
+	face = "Wear",
+	back = "Wear",
+	theme = "Use",
+}) :: { [string]: string }
 
 function CatPassViewRules.wearOf(tile: Cell, wear: PassWearRules.State?): string?
 	local kind, item = tile.wearKind, tile.wearItem
@@ -174,18 +178,21 @@ function CatPassViewRules.wearSays(tile: Cell, how: string): string
 end
 
 -- (switch passWear, issue 1983; Derek, 2026-12-07: "a menu area to equip them in") The window's second page: every
--- outfit on the top row and every theme under it, in PassWearRules.ITEMS' order. One the player owns is the same
+-- outfit (then each accessory) on the top row and every theme under it, in PassWearRules.ITEMS' order. One the player owns is the same
 -- button as on the track (On, Wear or Use); one not owned yet is drawn with the small lock. The page swaps with the
 -- track inside the same window, so the window is no bigger on a small phone.
 CatPassViewRules.WEAR_TOP = "Pets" -- the rows' labels, where the track says Free and Plus
 CatPassViewRules.WEAR_BOTTOM = "Spa"
 CatPassViewRules.WEAR_OPEN = "Outfits and themes" -- what the page's button says to a screen reader
 CatPassViewRules.WEAR_BACK = "Back to the rewards"
-local WEAR_ICONS = table.freeze({ outfit = "Pets", theme = "Build" }) :: { [string]: string }
+local WEAR_ICONS =
+	table.freeze({ outfit = "Pets", face = "Pets", back = "Pets", theme = "Build" }) :: {
+		[string]: string,
+	}
 local KEPT_ICON = "Star"
 
 export type WearColumn = {
-	top: Cell?, -- an outfit
+	top: Cell?, -- an outfit or an accessory
 	bottom: Cell?, -- a theme
 }
 
@@ -238,13 +245,19 @@ local function wearCell(kind: string, item: string?, wear: PassWearRules.State, 
 	}
 end
 
--- The items of `kind` the page shows: every CatPass one, and (christmasEvent, issue 2149) a Winter Bells one only once
+-- The items of `kind` the page shows: every CatPass one of the season running, and one of another season only once
+-- owned (issue 4769: `now` says which season runs, nil for now); and (christmasEvent, issue 2149) a Winter Bells one only once
 -- owned, so the page never shows a shut Christmas tile; (adventStar) the same for a kept look, (wallLooks) and a built one.
 -- (passPageOwn, issue 3762; Derek 2026-12-21: "why can i toggle hammer on in battlepass decor section") a built, pack
 -- or pattern look is not on the page even once owned: it had no CatPass picture (the stand-in hammer) and it is worn
 -- from the Looks window, where it has its own.
 CatPassViewRules.PAGE_OWN_FLAG = "passPageOwn"
-local function shown(kind: string, wear: PassWearRules.State, passOnly: boolean): { string }
+local function shown(
+	kind: string,
+	wear: PassWearRules.State,
+	passOnly: boolean,
+	now: number?
+): { string }
 	local out: { string } = {}
 	local owned = wear.owned[kind] or {}
 	for _, item in PassWearRules.ITEMS[kind] do
@@ -260,6 +273,7 @@ local function shown(kind: string, wear: PassWearRules.State, passOnly: boolean)
 		local hidden = PassWearRules.isChristmas(kind, item)
 			or PassWearRules.isKept(kind, item)
 			or other
+			or not CatPassRules.listed(item, now)
 		if not hidden or table.find(owned, item) then
 			table.insert(out, item)
 		end
@@ -268,15 +282,30 @@ local function shown(kind: string, wear: PassWearRules.State, passOnly: boolean)
 end
 
 -- `isOn` reads a switch (LiveFlags.isOn when nil), for tests.
-function CatPassViewRules.wardrobe(wear: PassWearRules.State, isOn: IsOn?): { WearColumn }
+function CatPassViewRules.wardrobe(
+	wear: PassWearRules.State,
+	isOn: IsOn?,
+	now: number?
+): { WearColumn }
 	local read: IsOn = isOn or LiveFlags.isOn
 	local passOnly = read(CatPassViewRules.PAGE_OWN_FLAG)
-	local outfits = shown(PassWearRules.OUTFIT, wear, passOnly)
-	local themes = shown(PassWearRules.THEME, wear, passOnly)
+	local dress: { Cell } = {}
+	for _, kind in PassWearRules.PET_KINDS do
+		-- (petAccessories, issue 2995) the accessories only while pets show them
+		if kind == PassWearRules.OUTFIT or read(PassWearRules.ACCESSORY_FLAG) then
+			for _, item in shown(kind, wear, passOnly, now) do
+				local made = wearCell(kind, item, wear, read)
+				if made then
+					table.insert(dress, made)
+				end
+			end
+		end
+	end
+	local themes = shown(PassWearRules.THEME, wear, passOnly, now)
 	local out: { WearColumn } = {}
-	for index = 1, math.max(#outfits, #themes) do
+	for index = 1, math.max(#dress, #themes) do
 		table.insert(out, {
-			top = wearCell(PassWearRules.OUTFIT, outfits[index], wear, read),
+			top = dress[index],
 			bottom = wearCell(PassWearRules.THEME, themes[index], wear, read),
 		})
 	end
@@ -379,6 +408,8 @@ CatPassViewRules.NEXT_BIG = "Next big reward"
 CatPassViewRules.BIG_KINDS = table.freeze({
 	crate = true,
 	outfit = true,
+	face = true,
+	back = true,
 	theme = true,
 	pet = true,
 	frame = true,

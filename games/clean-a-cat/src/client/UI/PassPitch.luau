@@ -108,16 +108,16 @@ function PassPitch.on(): boolean
 	return LiveFlags.isOn(PassPitchRules.FLAG)
 end
 
-local fetched = false
+local fetched = 0 -- the season whose pictures were asked for: a game may be open as a season changes
 function PassPitch.preload()
-	if fetched or not PassPitch.on() then
+	if not PassPitch.on() then
 		return
 	end
-	fetched = true
-	local season = CatPassRules.seasonAt(os.time())
-	if season == nil then
+	local season = CatPassRules.seasonAt(CatPassRules.now())
+	if season == nil or season.number == fetched then
 		return
 	end
+	fetched = season.number
 	local labels: { Instance } = {}
 	for _, card in PassPitchRules.cards(CatPassRules.rewards(season, CatPassRules.PAID)) do
 		if card.picture ~= "" then

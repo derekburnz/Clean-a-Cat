@@ -1,5 +1,6 @@
 --!strict
 return function()
+	local CatPassRules = require(game:GetService("ReplicatedStorage").Shared.CatPassRules)
 	local CosmeticsViewRules =
 		require(game:GetService("ReplicatedStorage").Shared.CosmeticsViewRules)
 	local LiveFlags = require(game:GetService("ReplicatedStorage").Shared.LiveFlags)
@@ -17,9 +18,19 @@ return function()
 		end)
 
 		it("shows every item of a tab: the one on first, then owned, then locked", function()
-			local tiles = CosmeticsViewRules.tiles("outfit", wear, false)
-			-- (looksPacks) a pack's outfits show only once owned
-			expect(#tiles).to.equal(#PassWearRules.ITEMS.outfit - #PassWearRules.PACK.outfit)
+			local season = CatPassRules.SEASONS[1]
+			local tiles = CosmeticsViewRules.tiles("outfit", wear, false, nil, nil, season.startsAt)
+			-- (looksPacks) a pack's outfits show only once owned, and (issue 4769) another season's
+			local later = 0
+			for _, id in PassWearRules.ITEMS.outfit do
+				if not CatPassRules.listed(id, season.startsAt) then
+					later += 1
+				end
+			end
+			expect(later).to.equal(4)
+			expect(#tiles).to.equal(
+				#PassWearRules.ITEMS.outfit - #PassWearRules.PACK.outfit - later
+			)
 			expect(tiles[1].id).to.equal("SantaHat")
 			expect(tiles[1].state).to.equal("on")
 			expect(tiles[2].state).to.equal("owned")
