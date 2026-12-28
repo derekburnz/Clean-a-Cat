@@ -206,6 +206,7 @@ function Kit.shrinkToFit(label: TextLabel, size: number)
 	limit.MinTextSize = MIN_TEXT * scale
 	limit.MaxTextSize = math.max(size, MIN_TEXT) * most
 	label.TextSize = size
+	label.AutomaticSize = Enum.AutomaticSize.None -- a box that grows with its words gives them nothing to shrink to
 	label.TextScaled = true
 	label.TextWrapped = true
 	label.TextTruncate = Enum.TextTruncate.None
