@@ -43,8 +43,8 @@
 -- actual brown.") the drab and dust shades that pale and dark fur took are nearly grey, on the mud pieces and in the
 -- film, and brown mixed into grey or blue fur turns grey. With the switch on every mud piece wears a true brown
 -- (PIECE_BROWN, by the shade it was built in), and the film (filmed) pulls toward a warm brown: all the way on warm
--- fur, less on white fur and never greyer than a warm tan, and least on every other coat, which keeps its own
--- colour so the patches carry the dirt. Look sheet: library/areas/motion-fx/tools/true_brown_sheet.py (same numbers).
+-- fur, and about a third to a half as far on white fur (never greyer than a light tan) and on every other coat, which
+-- keep their own colour so the patches carry the dirt. Look sheet: library/areas/motion-fx/tools/true_brown_sheet.py (same numbers).
 --   GrimeCoat.pieceBrown(color) -> Color3?              pure: the true brown for a mud piece's built shade, else nil
 --   GrimeCoat.filmed(dry, amount, filthy, brown) -> Color3  pure: fur `dry` under its whole film, `brown` the switch
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -101,7 +101,7 @@ GrimeCoat.BROWN_FILTHY = Color3.fromHex("55351A")
 GrimeCoat.BROWN_DARK = Color3.fromHex("7A5432") -- on dark fur
 GrimeCoat.WARM_FUR = 0.12 -- fur this much redder than it is blue is warm
 GrimeCoat.WHITE_FUR = 0.09 -- pale fur less saturated than this is white; pale mint or lilac keeps its own colour
-GrimeCoat.PALE_LESS = 0.7 -- white fur takes this much of the film
+GrimeCoat.PALE_LESS = 0.35 -- white fur takes this much of the film; at 0.7 a dirty white cat read as a beige cat
 GrimeCoat.COOL_LESS = 0.45 -- grey, blue, black, mint and lilac fur this much
 GrimeCoat.TAN = 0.28 -- white and warm fur under the film is at least this saturated ...
 GrimeCoat.TAN_AT = 0.35 -- ... from this much film on, less under less film
