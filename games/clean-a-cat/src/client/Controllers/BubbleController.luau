@@ -168,10 +168,12 @@ local function facts(): { [string]: boolean }
 			and coins() >= soap.price,
 		-- with the tubs on (tubBuilds), the first build is the Second Tub
 		build = canBuild(MenuRules.firstBuild(LiveFlags.isOn)),
-		longBuild = timed
-			and not BuildRules.shown("ThirdTub", LiveFlags.isOn)
-			and canBuild("VipRoom"),
-		longBuildTub = timed and BuildRules.shown("ThirdTub", LiveFlags.isOn) and canBuild("ThirdTub"),
+		longBuild = timed and not BuildRules.shown("ThirdTub", LiveFlags.isOn) and canBuild(
+			"VipRoom"
+		),
+		longBuildTub = timed and BuildRules.shown("ThirdTub", LiveFlags.isOn) and canBuild(
+			"ThirdTub"
+		),
 		-- contextAsks (issue 877): a special visitor at the door, and a crate held (the first one only, once a save)
 		-- (starOnly, issue 3281) no card for a visitor: the star over their head says it
 		special = happened.special and SpecialRules.announces(LiveFlags.isOn),

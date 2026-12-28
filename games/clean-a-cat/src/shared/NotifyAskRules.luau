@@ -183,7 +183,11 @@ function NotifyAskRules.offered(
 		return eventReady == true and NotifyRules.eventComing(isOn)
 	end
 	-- (buildInstant, issue 4734) builds take no time, so an ask that promises "a ding when your build is done" goes
-	if due and BuildRules.allNow(isOn) and NotifyAskRules.bubble(isOn) ~= NotifyAskRules.BUBBLE3 then
+	if
+		due
+		and BuildRules.allNow(isOn)
+		and NotifyAskRules.bubble(isOn) ~= NotifyAskRules.BUBBLE3
+	then
 		return false
 	end
 	if not due or not isOn(NotifyAskRules.REAL_FLAG) then

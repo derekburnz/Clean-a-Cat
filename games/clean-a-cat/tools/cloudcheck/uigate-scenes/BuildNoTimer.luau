@@ -138,7 +138,8 @@ end
 
 local PIECES = { "Hammer", "NowBar", "BusyOffer", "Finish", "Bell" }
 local STARTS = { "Pill_", "Finish_", "Bell_" }
-local WORDS = { "builder", "Building", "Ready in", "Tap to finish", "Finish", "Wait for", "on the way" }
+local WORDS =
+	{ "builder", "Building", "Ready in", "Tap to finish", "Finish", "Wait for", "on the way" }
 
 -- nothing on screen is about a build that takes time
 local function noWait(where: string)
@@ -182,7 +183,9 @@ local function noBand(tab: string)
 	local over = tabs.AbsolutePosition.Y - top
 	local under = rows.AbsolutePosition.Y - (tabs.AbsolutePosition.Y + tabs.AbsoluteSize.Y)
 	if over > GAP or under > GAP then
-		error(`buildNoTimer: an empty band on the {tab} tab: {over} px over the tabs, {under} under`)
+		error(
+			`buildNoTimer: an empty band on the {tab} tab: {over} px over the tabs, {under} under`
+		)
 	end
 end
 
@@ -212,7 +215,9 @@ return {
 					if item.Name == "Build" and item:IsA("GuiButton") and shown(item) then
 						local badge = find("Badge", item)
 						if badge then
-							error("buildNoTimer: the Build button wears a mark for a finished build")
+							error(
+								"buildNoTimer: the Build button wears a mark for a finished build"
+							)
 						end
 					end
 				end
