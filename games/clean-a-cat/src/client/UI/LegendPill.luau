@@ -41,6 +41,7 @@ export type Args = {
 export type Pill = {
 	button: TextButton,
 	mark: (on: boolean) -> (),
+	alertAt: LegendPillRules.Box, -- where the red "!" goes (IndexTabs draws it)
 }
 
 local function frame(name: string, parent: Instance): Frame
@@ -66,15 +67,16 @@ local function label(name: string, parent: Instance, size: number, colour: Color
 end
 
 -- The room across a pill's name has, in design px (the caller sizes the name to it).
-function LegendPill.nameRoom(width: number, alert: boolean): number
-	return LegendPillRules.nameRoom(width, alert)
+function LegendPill.nameRoom(width: number): number
+	return LegendPillRules.nameRoom(width)
 end
 
 function LegendPill.draw(a: Args): Pill
 	local layout = LegendPillRules.layout(
 		a.width,
 		a.height,
-		TextService:GetTextSize(a.count, COUNT_SIZE, Kit.FONT, Vector2.new(10000, 1000)).X
+		TextService:GetTextSize(a.count, COUNT_SIZE, Kit.FONT, Vector2.new(10000, 1000)).X,
+		a.alert
 	)
 	local button = Instance.new("TextButton")
 	button.Name = a.name
@@ -95,13 +97,13 @@ function LegendPill.draw(a: Args): Pill
 
 	local name = label("Name", button, a.nameSize, Kit.INK)
 	name.Position = UDim2.fromOffset(layout.name.x, layout.name.y)
-	name.Size = UDim2.fromOffset(LegendPillRules.nameRoom(a.width, a.alert), layout.name.h)
+	name.Size = UDim2.fromOffset(LegendPillRules.nameRoom(a.width), layout.name.h)
 	name.Text = a.label
 	if LiveFlags.isOn("tinyPhone") then
 		-- (issue 4438) the smallest phone cut the last letter of "Uncommon"
 		local wide =
 			TextService:GetTextSize(a.label, a.nameSize, Kit.FONT, Vector2.new(10000, 1000)).X
-		local left, room = LegendPillRules.namePlace(a.width, a.alert, wide)
+		local left, room = LegendPillRules.namePlace(a.width, wide)
 		name.Position = UDim2.fromOffset(left, layout.name.y)
 		name.Size = UDim2.fromOffset(room, layout.name.h)
 	end
@@ -136,7 +138,7 @@ function LegendPill.draw(a: Args): Pill
 	end
 	mark(a.on)
 	button.Parent = a.parent
-	return { button = button, mark = mark }
+	return { button = button, mark = mark, alertAt = layout.alert }
 end
 
 return LegendPill
