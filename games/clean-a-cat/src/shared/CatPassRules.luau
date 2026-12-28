@@ -199,14 +199,15 @@ end
 
 -- Whether a list of things to get (the Index, the Looks window, the pass's outfits page) names `item` for a player who
 -- does not own it: anything no season gives, and a season's look or pet only while that season runs. Before it, the
--- next season stays a surprise; after it, nobody can get it any more.
+-- next season stays a surprise; after it, nobody can get it any more. The first season had nothing to keep quiet
+-- before it, so its looks have no early edge (the screen gate's fixed date is a month before it).
 function CatPassRules.listed(item: string, now: number?): boolean
 	local season = fromSeason[item]
 	if season == nil then
 		return true
 	end
 	local at = now or CatPassRules.now()
-	return at >= season.startsAt and at < season.endsAt
+	return (season.number == 1 or at >= season.startsAt) and at < season.endsAt
 end
 
 -- Whole days left of `season` at `now`, the last day counting as 1; 0 when it is over. A plain number for the
