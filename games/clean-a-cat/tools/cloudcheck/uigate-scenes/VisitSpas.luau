@@ -51,6 +51,12 @@ local function ring(slot)
 	return { `Wall{slot}Front`, `Wall{slot}Back`, `Wall{slot}Left`, `Wall{slot}Right` }
 end
 
+-- Past h.flag's pin, which keeps every switch dev has on at the dev sizes: this scene turns it off as well. The gate
+-- puts it back after the file.
+local function switch(on)
+	ReplicatedStorage:SetAttribute("LiveFlag_visitSpas", on)
+end
+
 local started = false
 
 return {
@@ -85,7 +91,7 @@ return {
 
 				local ok, why = pcall(function()
 					h.flag("spaVisitors", false)
-					h.flag("visitSpas", true)
+					switch(true)
 					if not started then
 						started = true
 						PlotController.Start()
@@ -98,7 +104,7 @@ return {
 					other.Parent = nil
 					UIShim.advance(1)
 					expect("the neighbour gone", { 2, 3, 4, 5, 6 }, doors)
-					h.flag("visitSpas", false)
+					switch(false)
 					UIShim.advance(2)
 					expect("switch off", { 2, 3, 4, 5, 6 }, ring)
 				end)
