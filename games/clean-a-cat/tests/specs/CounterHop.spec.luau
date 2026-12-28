@@ -3,13 +3,8 @@ return function()
 	local Client =
 		game:GetService("StarterPlayer"):WaitForChild("StarterPlayerScripts"):WaitForChild("Client")
 	local CounterHop = require(Client:WaitForChild("Effects"):WaitForChild("CounterHop")) :: any
-	local LiveFlags = require(game:GetService("ReplicatedStorage").Shared.LiveFlags)
 
-	describe("CounterHop (counterHop, issue 1725)", function()
-		it("ships behind a switch that starts off", function()
-			expect(table.find(LiveFlags.KEYS, CounterHop.FLAG)).to.be.ok()
-			expect(LiveFlags.OFF_BY_DEFAULT[CounterHop.FLAG]).to.equal(true)
-		end)
+	describe("CounterHop (issue 1725)", function()
 		it("starts where the cat sat and ends on its new spot, on the counter", function()
 			local s0, l0 = CounterHop.along(0, 4, true)
 			expect(s0).to.equal(0)

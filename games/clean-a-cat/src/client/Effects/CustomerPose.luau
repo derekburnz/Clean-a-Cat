@@ -117,15 +117,14 @@ function CustomerPose.mood(
 	now: number,
 	seed: number,
 	standing: number,
-	still: boolean,
-	down: boolean? -- (switch headLook, issue 1322) a positive headPitch looks down; the hang was written negative
+	still: boolean
 )
 	local f = math.clamp(fill, 0, 1)
 	if f >= CustomerPose.TAP_FROM then
 		return
 	end
 	local gone = math.clamp(1 - f / 0.1, 0, 1)
-	pose.headPitch += (if down then 1 else -1) * CustomerPose.HEAD_DOWN * gone
+	pose.headPitch += CustomerPose.HEAD_DOWN * gone -- (issue 1322) a positive headPitch looks down
 	if still or gone >= 1 then
 		return
 	end

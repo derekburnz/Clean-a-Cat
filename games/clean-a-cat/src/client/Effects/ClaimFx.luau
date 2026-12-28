@@ -1,5 +1,5 @@
 --!strict
--- ClaimFx: a Free Reward or the gift stand's pet is claimed (issue 802, switch claimFx, off by default). One quiet
+-- ClaimFx: a Free Reward or the gift stand's pet is claimed (issue 802). One quiet
 -- giftClaim sound and three small Sparkle icons that pop once where the player tapped.
 --
 -- It waits for the server: it plays when one of the player's claimed attributes turns true (GiftClaimed,
@@ -11,7 +11,7 @@
 --   comfort Reduced Motion or Less sparkle (UI/Comfort): the sound only
 --
 --   ClaimFx.at(t, i) -> (scale, seen, degrees)   pure: star i (1 to 3) at t seconds; seen 0 is hidden, 1 fully shown
---   ClaimFx.start(ui, isOn)                       binds once; isOn() is read at claim time
+--   ClaimFx.start(ui)                             binds once
 --   ClaimFx.atTap()                               (switch cheerFx, issue 1164) the three sparkles where the player last
 --                                                 tapped, if that was within PRESS_WINDOW seconds (a check in claim)
 local Players = game:GetService("Players")
@@ -118,7 +118,7 @@ function ClaimFx.atTap()
 	sparkle(spot)
 end
 
-function ClaimFx.start(ui: any, isOn: () -> boolean)
+function ClaimFx.start(ui: any)
 	if started then
 		return
 	end
@@ -148,7 +148,7 @@ function ClaimFx.start(ui: any, isOn: () -> boolean)
 			local now = player:GetAttribute(name) == true
 			local turnedOn = now and not was
 			was = now
-			if not turnedOn or not isOn() or os.clock() - pressedAt > ClaimFx.PRESS_WINDOW then
+			if not turnedOn or os.clock() - pressedAt > ClaimFx.PRESS_WINDOW then
 				return
 			end
 			pressedAt = -math.huge

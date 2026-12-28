@@ -20,7 +20,7 @@ local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
 local WorkerRules = require(Shared:WaitForChild("WorkerRules"))
 
 local Comfort = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("Comfort"))
--- (switch helperPuff) Motion-FX's puff as each step takes mud off
+-- Motion-FX's puff as each step takes mud off
 local HelperPuff = require(script.Parent.Parent:WaitForChild("Effects"):WaitForChild("HelperPuff"))
 
 local HelperMudController = {}

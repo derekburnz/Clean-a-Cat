@@ -438,12 +438,7 @@ function CatMotion.scaleRatio(from: number, to: number): number?
 	return to / from
 end
 
-CatMotion.SCALE_FLAG = "carryBlink" -- issue 903, off by default (Suds's carry is the first session)
-
 local function followScale(rig: Rig)
-	if not LiveFlags.isOn(CatMotion.SCALE_FLAG) then
-		return
-	end
 	local now = rig.model:GetScale()
 	local ratio = CatMotion.scaleRatio(rig.scale, now)
 	if ratio == nil then
