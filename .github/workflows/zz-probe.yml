@@ -12,7 +12,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
         with:
-          ref: main
+          ref: claude/project-thread-e0diry
           filter: blob:none
           sparse-checkout: |
             .github/scripts
@@ -23,8 +23,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           git fetch -q --depth=1 --filter=blob:none origin fead9b537f2fd49418cf06a7894f6ef3ba6827f1
-          bash games/clean-a-cat/tools/opencloud/versions.sh --line --no-switches; echo "exit $?"
-          gh api "repos/$GITHUB_REPOSITORY/actions/workflows/publish.yml/runs?status=success&per_page=40" --jq '.workflow_runs[] | "\(.id) \(.event) \(.updated_at)"' | grep dispatch
-          gh api repos/$GITHUB_REPOSITORY/actions/runs/51953205605/jobs --jq '.jobs[] | "\(.id) \(.conclusion) \(.name)"'
-          gh api repos/$GITHUB_REPOSITORY/actions/jobs/160629584934/logs | wc -c
-          bash -x games/clean-a-cat/tools/opencloud/versions.sh --line --no-switches 2>&1 | grep -E '^\++ (reach|git|LIVE|full_sha|gh|publish_log)|fatal|rror:' | cut -c1-200 | head -120
+          bash games/clean-a-cat/tools/opencloud/versions.sh --line --last-compare; echo "exit $?"
+          eval "$(sed -n '/^job_log() {/,/^}/p' .github/scripts/live-when-ready.sh)"; REPO=$GITHUB_REPOSITORY; job_log 161477613539 | grep -E 'Published version'
