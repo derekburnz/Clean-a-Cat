@@ -51,6 +51,7 @@ local RecapMiddleRules = require(Shared:WaitForChild("RecapMiddleRules"))
 local RecapPickRules = require(Shared:WaitForChild("RecapPickRules"))
 local RecapPickWideRules = require(Shared:WaitForChild("RecapPickWideRules"))
 local RecapRules = require(Shared:WaitForChild("RecapRules"))
+local RecapStarsRules = require(Shared:WaitForChild("RecapStarsRules"))
 local RecapTidyRules = require(Shared:WaitForChild("RecapTidyRules"))
 local Settle = require(Shared:WaitForChild("Settle"))
 
@@ -63,6 +64,7 @@ local Motion = require(script.Parent:WaitForChild("Motion"))
 local Portraits = require(script.Parent:WaitForChild("Portraits"))
 local RarityTag = require(script.Parent:WaitForChild("RarityTag"))
 local RecapBeforeAfter = require(script.Parent:WaitForChild("RecapBeforeAfter"))
+local RecapStars = require(script.Parent:WaitForChild("RecapStars"))
 
 local Recap = {}
 
@@ -187,13 +189,17 @@ local ROW_ICONS = {
 	pass = "Coins", -- 2x Coins and the Golden Sponge (switch passes)
 	friends = "Helper", -- "Friends here", the friend bonus (switch friendBonus, issue 520)
 	plus = "PlusMark", -- "Roblox Plus", the members' coins (switch plusPerks, issue 2531): the gold + drawn in code
+	bonuses = "TabUpgrades", -- (recapStars, issue 4762) the small bonuses in one row
 } :: { [string]: string }
 local GREEN_TOP, GREEN_BOTTOM = Color3.fromHex("7BE85A"), Color3.fromHex("3DBF3F")
 local RED_TOP, RED_BOTTOM = Color3.fromHex("FF7062"), Color3.fromHex("E83A3A")
 local NEW_PINK = Color3.fromHex("FF86CF")
 local TOTAL_FILL, TOTAL_LINE = Color3.fromHex("FFF1C7"), Color3.fromHex("F0CF6B")
 local BACKDROP = Color3.fromRGB(36, 16, 56)
+local SCROLL_COLOUR = Color3.fromHex("D2567F") -- (recapStars) the berry of UI/ScrollTrack's thumb
 local BODY_GAP = 22 -- design px between the portrait column and the rows
+local SCROLL_ROOM = 18 -- (recapStars) design px at the rows' sides while they scroll: their outline and the scroll bar
+local SCROLL_BAR = 10
 local STRIP_LIFT = 28 -- design px from the bottom
 local STRIP_SHIFT = 34 -- design px right on a short screen: clear of the touch thumbstick (Review-QA on #229)
 local CHIP_GAP = 6 -- design px between the rarity and New! chips
@@ -356,6 +362,7 @@ type Parts = {
 	starsList: UIListLayout,
 	welcome: TextLabel,
 	rows: Frame,
+	rowsScroll: ScrollingFrame,
 	rowsList: UIListLayout,
 	foot: Frame,
 	footList: UIListLayout,
@@ -625,6 +632,43 @@ local function drawStars(
 	caption.Text = `{if score then "" else "+"}{count} {if count == 1 then "star" else "stars"}`
 end
 
+-- (switch recapStars, issue 4762) The pictures of the bonuses joined in a row, small, right after its words: as many as
+-- the room before the amount holds. `from` and `room` are design px inside the row, `side` a picture's side.
+local function drawJoined(line: Frame, of: { string }, from: number, room: number, side: number)
+	local gap = 3
+	local count = math.min(#of, math.floor((room + gap) / (side + gap)))
+	for index = 1, count do
+		local box = frame(`Joined_{of[index]}`, line)
+		box.AnchorPoint = Vector2.new(0, 0.5)
+		box.Position = UDim2.new(0, from + (index - 1) * (side + gap), 0.5, 0)
+		box.Size = UDim2.fromOffset(side, side)
+		Icons.draw(PawLess.swap(ROW_ICONS[of[index]] or "Sparkle", "wash"), box)
+	end
+end
+
+-- (switch recapStars) A card's rows with the small bonuses joined, two to a line when there are many: the rows scroll
+-- in `rowsScroll` when their lines do not fit the room the stars leave, else they stand in the column as before.
+local function placeRows(p: Parts, room: number, content: number, scrolls: boolean)
+	p.rowsScroll.Visible = scrolls
+	if scrolls then
+		if p.rows.Parent ~= p.rowsScroll then
+			p.rows.Parent = p.rowsScroll
+			p.rowsScroll.CanvasPosition = Vector2.zero
+		end
+		p.rowsScroll.Size = UDim2.new(1, 0, 0, room)
+		-- 2 design px all round for the rows' outlines, which the list would cut
+		p.rows.Position = UDim2.fromOffset(2, 2)
+		p.rows.Size = UDim2.new(1, -SCROLL_ROOM, 0, content)
+		p.rowsScroll.CanvasSize = UDim2.fromOffset(0, content + 4)
+	else
+		if p.rows.Parent ~= p.right then
+			p.rows.Parent = p.right
+		end
+		p.rows.Position = UDim2.new()
+		p.rows.Size = UDim2.new(1, 0, 0, room)
+	end
+end
+
 -- `column` (recapMiddle): the rows' width in design px; with it a row's words keep to their room beside the amount at
 -- the bigger text sizes (Kit.fitWide), instead of running under it and off the card.
 -- `tidy` (recapTidy, issue 3242): the card's scale; with it a row's words shrink to the room before its amount at every
@@ -638,7 +682,8 @@ local function drawRows(
 	column: number?,
 	tidy: number?,
 	even: boolean?,
-	loneLeft: boolean?
+	loneLeft: boolean?,
+	joined: boolean?
 )
 	for _, child in holder:GetChildren() do
 		if child:IsA("GuiObject") then
@@ -648,10 +693,14 @@ local function drawRows(
 	local pair: Frame? = nil
 	-- (groupAsk, issue 4507) the boost is "2x coins" on the group tile, so its row says the same
 	local GroupAskRules = require(Shared:WaitForChild("GroupAskRules"))
-	local rows = RecapRules.rows(
+	local plainRows = RecapRules.rows(
 		recap,
 		if LiveFlags.isOn(GroupAskRules.FLAG) then GroupAskRules.BOOST_LINE else nil
 	)
+	-- (recapStars) the small bonuses in one row
+	local rows: { RecapStarsRules.Row } = if joined
+		then RecapStarsRules.rows(plainRows)
+		else plainRows :: { any }
 	-- (recapTidy) a paired row is half as wide: less padding and a closer picture leave the words more room
 	local sidePad = if tidy and paired then 10 else 14
 	local iconGap = if tidy and paired then 8 else 10
@@ -815,6 +864,11 @@ local function drawRows(
 			)
 		end
 		value.Text = `+{row.value}`
+		if row.of and fit then
+			local from = rowIcon + iconGap + fit.wide * NEXT_SLACK + 4
+			local upTo = fit.across - 2 * sidePad - fit.amount * NEXT_SLACK - 6
+			drawJoined(line, row.of, from, upTo - from, math.min(rowIcon, s.row - 8))
+		end
 	end
 end
 
@@ -1415,6 +1469,7 @@ local function redraw()
 	p.layer.Visible = as ~= nil
 	if recap == nil or as == nil then
 		midRef, wideNow = nil, false
+		RecapStars.stop() -- (recapStars) no chime from a card that closed
 		syncPick(p)
 		tellShown()
 		return
@@ -1461,6 +1516,14 @@ local function redraw()
 		then (if short then SIZES.sideShort else SIZES.side)
 		else (if short then SIZES.short else SIZES.full)
 	local paired = not side and #RecapRules.rows(recap) > PAIR_ABOVE
+	-- (switch recapStars, issue 4762) the score as five big stars, its rows joined
+	local big = if not side and RecapStarsRules.on(LiveFlags.isOn)
+		then RecapStarsRules.score(recap)
+		else nil
+	local bigRows = if big then #RecapStarsRules.rows(RecapRules.rows(recap)) else 0
+	if big then
+		paired = bigRows > RecapStarsRules.ALONE
+	end
 	local beforeAfter = RecapBeforeAfter.isOn()
 	-- (switch recapMiddle, issue 3223) the middle card is one frame on a screen, in the middle of the room
 	local mid = not side and RecapMiddleRules.on(LiveFlags.isOn)
@@ -1488,7 +1551,7 @@ local function redraw()
 		end
 		s.tile = across
 	end
-	if paired or (mid and short) then
+	if paired or (mid and short) or big then
 		-- (recapMiddle) on a phone every card is the wide one, so each recap fills the same frame; the room is the
 		-- layer's (a notch phone's side strips are out of it)
 		local camera = Workspace.CurrentCamera
@@ -1499,10 +1562,10 @@ local function redraw()
 		local room = across / scale - 48
 		s.width = math.max(s.width, math.min(s.width + PAIR_WIDER, room))
 	end
-	wideNow = mid and short
+	wideNow = mid and (short or big ~= nil)
 	if mid then
 		local height = RecapCalmRules.refHeight(ref.band, ref.pad, ref.star, ref.row, ref.button)
-		midRef = { height = height, pad = ref.pad, width = if short then s.width else nil }
+		midRef = { height = height, pad = ref.pad, width = if wideNow then s.width else nil }
 		scale = RecapMiddleRules.scale(
 			scale,
 			short,
@@ -1518,7 +1581,7 @@ local function redraw()
 				scale,
 				p.layer.AbsoluteSize.X,
 				p.layer.AbsoluteSize.Y,
-				if paired then s.width else s.width + PAIR_WIDER,
+				if paired or big then s.width else s.width + PAIR_WIDER,
 				height
 			)
 		end
@@ -1537,7 +1600,28 @@ local function redraw()
 			s.pad, s.row = 8, 26
 		end
 	end
+	if big then
+		-- the badge's star says nothing the big ones do not, so the title has the band's middle to itself
+		local sizes = RecapStarsRules.SIZE
+		local want = if not short then sizes.full elseif tiny then sizes.tiny else sizes.short
+		s.star = RecapStarsRules.side(want, s.width - 2 * s.pad - s.who - BODY_GAP)
+		s.total += RecapStarsRules.TOTAL_MORE
+	end
 	local beside = arrange(p, side, short, s)
+	p.title.AnchorPoint = Vector2.new(if big then 0.5 else 0, 0.5)
+	p.starsList.HorizontalAlignment = if big
+		then Enum.HorizontalAlignment.Center
+		else Enum.HorizontalAlignment.Left
+	local column = p.right:FindFirstChild("RightList") :: UIListLayout?
+	if column then
+		-- Suds's line stands under the middle of the stars; everything else is as wide as the column
+		column.HorizontalAlignment = p.starsList.HorizontalAlignment
+	end
+	if big then
+		p.badge.Visible = false
+		p.title.Position = UDim2.fromScale(0.5, 0.5)
+		p.starsList.Padding = UDim.new(0, RecapStarsRules.GAP)
+	end
 	p.card.Size = UDim2.fromOffset(s.width, 0)
 	p.band.Size = UDim2.new(1, 0, 0, s.band)
 	-- (textSizeFit, issue 2982) words in a fixed-height band or chip grow with the player's text size as far as its
@@ -1606,16 +1690,21 @@ local function redraw()
 	if held then
 		Kit.keepSmall(p.newText, s.chipText)
 	end
-	drawStars(
-		p.stars,
-		recap.stars,
-		s.star,
-		s.starText,
-		recap.mascot,
-		recap,
-		if side then beside else s.width - 2 * s.pad - s.who - BODY_GAP,
-		if side then 4 else 8
-	)
+	if big then
+		RecapStars.draw(p.stars, big, s.star)
+	else
+		RecapStars.stop()
+		drawStars(
+			p.stars,
+			recap.stars,
+			s.star,
+			s.starText,
+			recap.mascot,
+			recap,
+			if side then beside else s.width - 2 * s.pad - s.who - BODY_GAP,
+			if side then 4 else 8
+		)
+	end
 	-- (recapMiddle) the rows keep the four row card's height at least, so the foot and Next cat stay where they are
 	local rowsMin = if mid
 		then RecapMiddleRules.rowsMin(
@@ -1637,7 +1726,14 @@ local function redraw()
 	elseif mid and short and s.row < 28 then
 		rowsMin += 2 * (8 - 4) -- the very short screen's tighter gaps in the column (arrange): the frame keeps its height
 	end
-	if tidy then
+	local scrolls = false
+	if big then
+		local lines = if paired then (bigRows + 1) // 2 else bigRows
+		if lines > 0 and rowsMin > 0 then
+			s.row, scrolls = RecapStarsRules.fit(lines, rowsMin, s.row)
+			p.rowsList.Padding = UDim.new(0, RecapStarsRules.LINE_GAP)
+		end
+	elseif tidy then
 		-- (recapTidy) more lines of rows than the frame's four (nine rows are five lines) share its height, so the
 		-- card keeps the frame and its middle; one too tall even so is scaled to the room (steady centres it)
 		local count = #RecapRules.rows(recap)
@@ -1663,14 +1759,21 @@ local function redraw()
 		recap,
 		s,
 		paired,
-		if mid then s.width - 2 * s.pad - s.who - BODY_GAP else nil,
+		if mid
+			then s.width - 2 * s.pad - s.who - BODY_GAP - (if scrolls then SCROLL_ROOM else 0)
+			else nil,
 		if tidy then scale else nil,
 		tidy and RecapEvenRules.on(LiveFlags.isOn),
-		tidy and RecapEvenRules.loneLeftOn(LiveFlags.isOn)
+		tidy and RecapEvenRules.loneLeftOn(LiveFlags.isOn),
+		big ~= nil
 	)
-	if p.rows.Size.Y.Offset ~= rowsMin then
-		p.rows.Size = UDim2.new(1, 0, 0, rowsMin)
-	end
+	local lines = (bigRows + 1) // 2
+	placeRows(
+		p,
+		rowsMin,
+		if scrolls then lines * s.row + (lines - 1) * RecapStarsRules.LINE_GAP else rowsMin,
+		scrolls
+	)
 	p.total.Size = UDim2.fromOffset(0, s.button)
 	p.totalIcon.Size = UDim2.fromOffset(s.totalIcon, s.totalIcon)
 	p.totalText.TextSize = s.total
@@ -1818,6 +1921,11 @@ local function reveal(recap: RecapRules.Recap)
 	local p = parts
 	if p and shownAs() ~= nil then
 		Motion.popIn(if recap.full then p.card else p.strip) -- trial springs, switch springUi (#183)
+		local score = RecapStarsRules.score(recap)
+		if score and shownAs() == "card" and RecapStarsRules.on(LiveFlags.isOn) then
+			p.rowsScroll.CanvasPosition = Vector2.zero
+			RecapStars.play(p.stars, score) -- (recapStars) the stars fill one after another; Claim! does not wait
+		end
 	end
 end
 
@@ -1991,6 +2099,18 @@ function Recap.build(root: Frame)
 	rows.Size = UDim2.fromScale(1, 0)
 	rows.AutomaticSize = Enum.AutomaticSize.Y
 	local rowsList = list(rows, false, 6)
+	-- (switch recapStars, issue 4762) holds the rows while they do not fit the room under the big stars
+	local rowsScroll = Instance.new("ScrollingFrame")
+	rowsScroll.Name = "RowsScroll"
+	rowsScroll.LayoutOrder = 3
+	rowsScroll.BackgroundTransparency = 1
+	rowsScroll.BorderSizePixel = 0
+	rowsScroll.ScrollingDirection = Enum.ScrollingDirection.Y
+	rowsScroll.ScrollBarThickness = SCROLL_BAR
+	rowsScroll.ScrollBarImageColor3 = SCROLL_COLOUR
+	rowsScroll.CanvasSize = UDim2.new()
+	rowsScroll.Visible = false
+	rowsScroll.Parent = right
 	local foot = frame("Foot", right)
 	foot.LayoutOrder = 4
 	foot.Size = UDim2.fromScale(1, 0)
@@ -2138,6 +2258,7 @@ function Recap.build(root: Frame)
 		starsList = starsList,
 		welcome = welcome,
 		rows = rows,
+		rowsScroll = rowsScroll,
 		rowsList = rowsList,
 		foot = foot,
 		footList = footList,
@@ -2240,6 +2361,8 @@ function Recap.build(root: Frame)
 		:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. RecapPickWideRules.FLAG)
 		:Connect(redraw)
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. RecapClaimRules.FLAG)
+		:Connect(redraw)
+	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. RecapStarsRules.FLAG)
 		:Connect(redraw)
 	local camera = Workspace.CurrentCamera
 	if camera then

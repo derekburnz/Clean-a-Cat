@@ -315,6 +315,15 @@ local Cues: { [string]: Cue } = {
 		minGap = 0.5,
 		voices = 1,
 	},
+	-- stepChime's file, softer: each gold star of the wash card (UI/RecapStars, switch recapStars, issue 4762), five in
+	-- under a second, each a little higher
+	scoreStar = {
+		ids = { "rbxassetid://92248002357092" },
+		group = "Sfx",
+		volume = 0.28,
+		minGap = 0.05,
+		voices = 3,
+	},
 	-- synth: CleanACat_Sfx_ClawSnip; each claw (ClawSnipped)
 	clawSnip = {
 		ids = { "rbxassetid://108380936951876" },
