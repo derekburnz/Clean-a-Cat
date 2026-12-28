@@ -43,10 +43,12 @@ local function board(mine: number?, total: number, hidden: boolean)
 		return sent
 	end
 
-	local plots = workspace:FindFirstChild(SpaLayout.PLOTS_FOLDER) or Instance.new("Folder")
+	local plotsWere = workspace:FindFirstChild(SpaLayout.PLOTS_FOLDER)
+	local plots = plotsWere or Instance.new("Folder")
 	plots.Name = SpaLayout.PLOTS_FOLDER
 	plots.Parent = workspace
-	local town = plots:FindFirstChild(SpaLayout.RING_NAME) or Instance.new("Folder")
+	local townWas = plots:FindFirstChild(SpaLayout.RING_NAME)
+	local town = townWas or Instance.new("Folder")
 	town.Name = SpaLayout.RING_NAME
 	town.Parent = plots
 	local stand = Instance.new("Model")
@@ -86,6 +88,12 @@ local function board(mine: number?, total: number, hidden: boolean)
 		me:SetAttribute(name, nil)
 	end
 	stand:Destroy()
+	if townWas == nil then
+		town:Destroy()
+	end
+	if plotsWere == nil then
+		plots:Destroy() -- empty, it was the one PlotController found in VisitSpas, so no doorway was shut (issue 4890)
+	end
 	if paper == nil then
 		error("SupporterAmounts: the controller drew no board")
 	end
