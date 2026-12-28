@@ -12,7 +12,7 @@ boardNext        # the next update line is after launch only (Design-Agent, stre
 exampleFeature   # an example to copy, read by no module
 streetLoadTest   # a test tool: fills all six plots for the street count (issue 1426)
 strays           # replaced by pets in the design
-spaVisitors      # look-only visits are the design
+spaVisitors      # replaced by visitSpas (issue 4692), which keeps empty spas shut
 benchGrow        # parked until Design's place 4 to 6 cards land
 recapSide        # an older recap layout
 recapBeforeAfter # the result card shows only the clean picture, no muddy picture, arrow or wipe (Derek 2026-12-23, issue 4173); set false in dev that day

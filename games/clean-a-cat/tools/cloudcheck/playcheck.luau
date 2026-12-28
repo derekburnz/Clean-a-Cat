@@ -1125,6 +1125,97 @@ function plays.town()
 		end
 	end
 
+	-- (visitSpas, issue 4692) an open spa: a stranger may stand anywhere in it, nothing they ask for there changes the
+	-- owner's spa, and they are out on the pavement a moment after the owner leaves the game
+	saved(303, { stations = everyBuild(), expansionUnlocked = true, crates = { [CrateRules.KINDS[1]] = 3 } })
+	local host = join("Host", 303)
+	saved(304, {})
+	local guest = join("Guest", 304)
+	local body = guest.player.Character.HumanoidRootPart
+	local home = SpaLayout.slotFrame(host:slot())
+	local hotel = SpaLayout.station(shared("HotelRules").AREA_NAME, host.player)
+	local places = {
+		tub = SpaLayout.tubSpot(host.player).Position,
+		counter = SpaLayout.spot("SpotCounter1", host.player).Position,
+		hotel = if hotel then hotel:GetBoundingBox().Position else nil,
+	}
+	local function plain(value)
+		if type(value) ~= "table" then
+			return tostring(value)
+		end
+		local out = {}
+		for key, one in value do
+			table.insert(out, `{key}={plain(one)}`)
+		end
+		table.sort(out)
+		return "{" .. table.concat(out, " ") .. "}"
+	end
+	local function waiting()
+		return #services.SpaService.lineForWorkers(host.player)
+	end
+	local function kept()
+		local save = host:save()
+		local out = { `carry={host:carry()}` }
+		for _, key in { "stations", "crates", "pets", "tools", "workers", "expansionUnlocked", "visiting" } do
+			table.insert(out, `{key}={plain(save[key])}`)
+		end
+		return table.concat(out, " ")
+	end
+	host:up("RequestCat") -- both have a cat at their own door, so a take is refused for where the guest stands
+	guest:up("RequestCat")
+	for _ = 1, 90 do -- cats on the counter, or there is nothing to take
+		if waiting() >= 2 then
+			break
+		end
+		task.wait(1)
+	end
+	if waiting() < 2 then
+		fail("the check did too little", "no cats waited in the open spa", waiting())
+	end
+	for name, at in places do
+		guest:near(at)
+		task.wait(1)
+		count("looked around")
+		if (body.Position - at).Magnitude > 5 then
+			fail("a visitor is put out of an open spa", name)
+		end
+		local coins, before, line = host:save().coins, kept(), waiting()
+		guest:up("RequestTakeCat", 1)
+		guest:up("RequestPlaceCat")
+		guest:up("RequestCatBack")
+		guest:up("RequestOpenCrate", CrateRules.KINDS[1])
+		guest:up("RequestHireWorker", WorkerRules.IDS[1])
+		guest:up("RequestBuild", BuildRules.offered(isOn)[1])
+		guest:up("RequestVisiting", false)
+		guest:up("RequestFriendWash")
+		if kept() ~= before or host:save().coins < coins or waiting() < line then
+			fail("a visitor changed the owner's spa", name, before, kept(), line, waiting())
+		end
+		if guest:carry() ~= "door" then
+			fail("a visitor took a cat in another player's spa", name, guest:carry())
+		end
+	end
+	for name, at in places do
+		if host.gone then -- the next owner of a plot, the same stranger in another place
+			host = join("Host", 303)
+			if SpaLayout.slotFrame(host:slot()) ~= home then
+				fail("the owner came back to another plot", name)
+				break
+			end
+		end
+		guest:near(at)
+		task.wait(1)
+		host:leave(false)
+		task.wait(1)
+		count("put out")
+		local there = home:PointToObjectSpace(body.Position)
+		if shared("VisitRules").inside(there, true, true) then
+			fail("a visitor is left in a spa whose owner went", name, tostring(there))
+		end
+	end
+	guest:leave(false)
+	task.wait(5)
+
 	-- (leaveWhere, issue 4763) one leave_where a leave, with the place the player stood at and how long they were far
 	local LeaveWhereRules = shared("LeaveWhereRules")
 	if isOn(LeaveWhereRules.FLAG) then

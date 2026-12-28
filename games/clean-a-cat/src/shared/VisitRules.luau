@@ -9,7 +9,11 @@
 --     recap line.
 --     (switch closedAll, issue 4410) A closed spa is closed in the whole walk-in room and the Cat Hotel behind it, not
 --     only in the first small spa's box.
--- Pure, so tests/specs/VisitRules.spec.luau covers it; VisitService and SpaService use it.
+--   - Walking in (switch visitSpas, issue 4692; Derek, 2026-12-25: "go into other peoples spa's and look around by
+--     default not invisible barrier"): the invisible wall PlotController put round every other plot is gone, so a
+--     spa with an owner is open to walk into. A spa nobody has stays shut: a solid piece stands in its doorways,
+--     where its shut doors are, and whoever is still inside when the owner leaves is put out on the pavement.
+-- Pure, so tests/specs/VisitRules.spec.luau covers it; VisitService, PlotController and SpaService use it.
 
 local VisitRules = {}
 
@@ -35,6 +39,55 @@ VisitRules.CLOSED_FLAG = "closedAll"
 VisitRules.ROOM_MIN = Vector3.new(-25, -3, -17)
 VisitRules.ROOM_MAX = Vector3.new(25, 25, 33)
 VisitRules.HOTEL_BACK = 58
+
+-- (switch visitSpas, issue 4692)
+VisitRules.WALK_IN_FLAG = "visitSpas"
+VisitRules.OLD_WALK_IN_FLAG = "spaVisitors" -- every wall gone, the empty spas' too; visitSpas took its place
+-- The walk-in room's two doorways, in the plot's own space: solid on each device while nobody has the spa. The front
+-- one stands where the shut glass doors are drawn (plot.py: x -9 to -1 in the front wall, 9 studs high), the back one
+-- in the hotel's doorway (SpotGardenDoor).
+VisitRules.DOORWAYS = table.freeze({
+	table.freeze({
+		name = "Front",
+		position = Vector3.new(-5, 5, -16.5),
+		size = Vector3.new(8.2, 9.4, 1),
+	}),
+	table.freeze({
+		name = "Back",
+		position = Vector3.new(12, 5, 32.5),
+		size = Vector3.new(6.2, 9.4, 1),
+	}),
+}) :: { { name: string, position: Vector3, size: Vector3 } }
+-- How long after its owner left a spa is also cleared as far back as its Cat Hotel. Later only the room itself is, so
+-- nobody walking past behind an empty spa is moved.
+VisitRules.HOTEL_CLEAR_SECONDS = 5
+
+-- What keeps this player out of a plot on their own device: "none"; "doors", only its doorways are solid; or "ring",
+-- the invisible wall all round it. `mine` their own plot, `taken` somebody has it, `room` the walk-in plots stand.
+function VisitRules.barrier(
+	isOn: (string) -> boolean,
+	mine: boolean,
+	taken: boolean,
+	room: boolean
+): "none" | "doors" | "ring"
+	if mine then
+		return "none"
+	end
+	if isOn(VisitRules.WALK_IN_FLAG) then
+		if taken then
+			return "none"
+		end
+		return if room then "doors" else "ring"
+	end
+	return if isOn(VisitRules.OLD_WALK_IN_FLAG) then "none" else "ring"
+end
+
+-- Whether someone at `point` (in the plot's own space) has to be put out of a spa nobody has, `since` seconds after
+-- its owner left (nil: it had none on this server yet).
+function VisitRules.leftInside(point: Vector3, room: boolean, since: number?): boolean
+	local hotel = since ~= nil and since < VisitRules.HOTEL_CLEAR_SECONDS
+	return VisitRules.inside(point, room, hotel)
+end
 
 -- The share friends add: 10% each, at most 30%; 0 with none.
 function VisitRules.friendShare(friends: number): number

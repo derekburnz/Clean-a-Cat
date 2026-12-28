@@ -1,0 +1,1 @@
+- `visitSpas` (issue 4692): players walk into other players' spas. Needs `visiting` and `closedAll` (both on), so an owner can still close their spa. No upload, remote or save change. May go on with the next live push, once two players have walked in and out on dev or in Studio.

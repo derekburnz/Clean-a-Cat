@@ -5,6 +5,8 @@
 --     visitors, any other player found inside it is moved out to the pavement in front, a few times a second, with a
 --     notice once a minute. Every spa action already acts only on the player's own spa, so a visitor can never wash,
 --     pick, take or block anything.
+--   - An empty spa (switch visitSpas, issue 4692): players walk into each other's spas, so whoever is still inside
+--     when the owner leaves the game is put out on the pavement the same way, and nobody is shut in.
 --   - The friend bonus (switch friendBonus): who in the server is a Roblox friend of whom is asked once per pair
 --     (Player:IsFriendsWithAsync, cached for the session); each player's count shows on FriendsHere for the HUD, and
 --     VisitService.friends(player) gives it to SpaService's pay.
@@ -32,6 +34,7 @@ local VisitService = {}
 -- friendsWith[a][b]: whether a and b are Roblox friends, as Roblox said this session.
 local friendsWith: { [Player]: { [Player]: boolean } } = {}
 local noticed: { [Player]: number } = {}
+local leftAt: { [number]: number } = {} -- (visitSpas) by plot slot: when its last owner left
 
 local function visitingOn(): boolean
 	return LiveFlags.isOn(VisitRules.FLAG)
@@ -127,6 +130,27 @@ local function onSetting(player: Player, raw: unknown)
 	showSetting(player)
 end
 
+-- Puts `visitor` out on the pavement in front of the plot at `pivot` when they stand where `within` says, and tells them
+-- `why` once a minute at most.
+local function putOut(visitor: Player, pivot: CFrame, within: (Vector3) -> boolean, why: string)
+	local character = visitor.Character
+	local root = if character then character:FindFirstChild("HumanoidRootPart") else nil
+	if not (root and root:IsA("BasePart")) then
+		return
+	end
+	local at = pivot:PointToObjectSpace((root :: BasePart).Position)
+	if not within(at) then
+		return
+	end
+	local out = pivot * CFrame.new(VisitRules.OUTSIDE); -- facing the street, away from the closed door
+	(character :: Model):PivotTo(CFrame.lookAt(out.Position, out.Position + Vector3.new(0, 0, -1)))
+	local now = os.clock()
+	if now - (noticed[visitor] or -math.huge) >= NOTICE_SECONDS then
+		noticed[visitor] = now
+		NetService.notice(visitor, why)
+	end
+end
+
 -- Moves every other player out of each spa that is closed to visitors.
 local function keepOut()
 	if not visitingOn() then
@@ -140,33 +164,46 @@ local function keepOut()
 		if save == nil or save.visiting or slot == nil then
 			continue
 		end
-		local pivot = SpaLayout.slotFrame(slot)
 		local hotel = HotelRules.open(save.stations, save.expansionUnlocked == true)
 		for _, visitor in Players:GetPlayers() do
-			if visitor == owner then
-				continue
+			if visitor ~= owner then
+				putOut(visitor, SpaLayout.slotFrame(slot), function(at: Vector3): boolean
+					return VisitRules.inside(at, room, hotel)
+				end, `{owner.DisplayName}'s spa is closed to visitors right now`)
 			end
-			local character = visitor.Character
-			local root = if character then character:FindFirstChild("HumanoidRootPart") else nil
-			if not (root and root:IsA("BasePart")) then
-				continue
-			end
-			local at = pivot:PointToObjectSpace((root :: BasePart).Position)
-			if not VisitRules.inside(at, room, hotel) then
-				continue
-			end
-			local out = pivot * CFrame.new(VisitRules.OUTSIDE); -- facing the street, away from the closed door
-			(character :: Model):PivotTo(
-				CFrame.lookAt(out.Position, out.Position + Vector3.new(0, 0, -1))
-			)
-			local now = os.clock()
-			if now - (noticed[visitor] or -math.huge) >= NOTICE_SECONDS then
-				noticed[visitor] = now
-				NetService.notice(
-					visitor,
-					`{owner.DisplayName}'s spa is closed to visitors right now`
-				)
-			end
+		end
+	end
+end
+
+-- (switch visitSpas, issue 4692) Moves players out of each spa nobody has: its owner left while they looked around.
+-- A player with no plot of their own yet is still on their way to it (PlotService), so they are left alone.
+local function clearEmpty()
+	if
+		not LiveFlags.isOn(VisitRules.WALK_IN_FLAG)
+		or ReplicatedStorage:GetAttribute(SpaLayout.PLACED_ATTRIBUTE) ~= true
+	then
+		return
+	end
+	local taken: { [number]: boolean } = {}
+	local visitors: { Player } = {}
+	for _, player in Players:GetPlayers() do
+		local slot = SpaLayout.slotOf(player)
+		if slot then
+			taken[slot] = true
+			table.insert(visitors, player)
+		end
+	end
+	local room = SpaLayout.inside()
+	for slot = 1, SpaLayout.PLOT_COUNT do
+		if taken[slot] then
+			continue
+		end
+		local left = leftAt[slot]
+		local since = if left then os.clock() - left else nil
+		for _, visitor in visitors do
+			putOut(visitor, SpaLayout.slotFrame(slot), function(at: Vector3): boolean
+				return VisitRules.leftInside(at, room, since)
+			end, "The owner went home, so this spa is shut")
 		end
 	end
 end
@@ -194,6 +231,10 @@ function VisitService.Start()
 		task.spawn(meet, player)
 	end
 	Players.PlayerRemoving:Connect(function(player: Player)
+		local slot = SpaLayout.slotOf(player)
+		if slot then
+			leftAt[slot] = os.clock()
+		end
 		friendsWith[player] = nil
 		noticed[player] = nil
 		for other, mine in friendsWith do
@@ -220,6 +261,7 @@ function VisitService.Start()
 		while true do
 			task.wait(KEEP_OUT_SECONDS)
 			keepOut()
+			clearEmpty()
 		end
 	end)
 end
