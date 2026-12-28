@@ -1,0 +1,1 @@
+- A border on outlined words (a price in a pill with a rim) leaves the letter fillers to the words' own outline (issue 4876): `src/client/UI/TextInkPlugs.luau` (`lettersBeside`), gate scene InkBorder in `tools/cloudcheck/uigate-scenes/InkBorder.luau`

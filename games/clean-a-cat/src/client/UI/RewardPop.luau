@@ -519,7 +519,7 @@ function RewardPop.show(
 	if steady then
 		-- (popSteady) every row's room, from the words as they draw at rest: nothing that moves later changes it
 		local camera = Workspace.CurrentCamera
-		local view = if camera then camera.ViewportSize else Vector2.new(1280, 720)
+		local view = PopSteadyRules.screen(if camera then camera.ViewportSize else Vector2.zero)
 		local rows: { TextLabel } = {}
 		local all: { TextLabel? } = { rarityWord, title, subLabel, hintLabel }
 		for i = 1, 4 do
