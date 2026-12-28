@@ -368,7 +368,7 @@ function PerfumeBeatRules.place(
 			)
 		end
 	end
-	table.sort(grid, function(a, b)
+	table.sort(grid, function(a: Vector2, b: Vector2): boolean
 		return (a - middle).Magnitude > (b - middle).Magnitude
 	end)
 	table.move(grid, 1, #grid, #tries + 1, tries)
