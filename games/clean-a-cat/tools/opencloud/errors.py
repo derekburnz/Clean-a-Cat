@@ -66,12 +66,15 @@ WORDS = (
 # (issue 4953) What a script waits for is named only when it is a word in quotes in our own code, a file of ours or one that Roblox's own scripts wait
 # for. The path before it is never printed: it can hold a player's name.
 NEVER_COMES = "waits for something that never comes"
-WAITED = re.compile(r"""infinite yield possible on .*?:WaitForChild\(\\?["']([^"'\\]+)""", re.I | re.S)
+WAITED = re.compile(r"""infinite yield possible on (.*?):WaitForChild\(\\?["']([^"'\\]+)""", re.I | re.S)
 ROBLOX_NAMES = (
     "Humanoid HumanoidRootPart Head Torso UpperTorso LowerTorso Animator Animate PlayerModule PlayerScripts PlayerGui Backpack "
     "Character CameraModule ControlModule RbxCharacterSounds BubbleChat Chat leaderstats DefaultChatSystemChatEvents Health"
 ).split()
 NOT_IN_CODE = "one not in our code"
+# Then where it is waited for says whose it is: a word of this list, the last one in the path. CoreGui is Roblox's own.
+UNDER = "CoreGui CorePackages RobloxGui PlayerGui PlayerScripts PlayerModule Backpack Workspace ReplicatedStorage ReplicatedFirst Players".split()
+UNNAMED = tuple(f"{NOT_IN_CODE} under {place}" for place in [*UNDER, "somewhere else"])
 NOT_OURS = "no script of ours named"
 GONE = "a script of ours that is not in this checkout"
 
@@ -107,8 +110,13 @@ def said(text):
     """The kind, and for "other" the words of ours the text holds: "other (event, depth)"."""
     kind = kind_of(text)
     if kind == NEVER_COMES:
-        name = WAITED.search(text)
-        return f"{kind} ({name[1] if name and name[1] in WAITED_NAMES else NOT_IN_CODE})"
+        waits = WAITED.search(text)
+        if not waits:
+            return kind
+        if waits[2] in WAITED_NAMES:
+            return f"{kind} ({waits[2]})"
+        places = [place for place in re.findall(r"\w+", waits[1]) if place in UNDER]
+        return f"{kind} ({NOT_IN_CODE} under {places[-1] if places else 'somewhere else'})"
     words = [word for word in WORDS if re.search(rf"\b{word}\b", text, re.I)][:6] if kind == OTHER else []
     return kind + (f" ({', '.join(words)})" if words else "")
 
@@ -285,7 +293,7 @@ def selftest():
     assert "- error, device, src/client/UI/init.luau:31: asset refused, some times\n" in new, text
     assert f"- error, server, {GONE}: other, some times\n" in new, text
     assert f"- error, unknown side, {NOT_OURS}: other, some times\n" in new, text
-    assert f"- warning, device, {NOT_OURS}: {NEVER_COMES} ({NOT_IN_CODE}), some times" in old, text
+    assert f"- warning, device, {NOT_OURS}: {NEVER_COMES} ({NOT_IN_CODE} under Players), some times" in old, text
     assert f"- warning, device, {NOT_OURS}: {NEVER_COMES} (LiveFlags), some times" in old, text
     assert f"- warning, device, {NOT_OURS}: {NEVER_COMES} (HumanoidRootPart), some times" in old, text
     assert "- warning, server, src/server/Services/DataService.luau: other (event, depth), some times" in new, text
@@ -326,7 +334,7 @@ def leaks(text, files):
     found = []
     for one in text.split("\n"):
         fits = line.fullmatch(one)
-        if not plain.fullmatch(one) and not (fits and (fits["path"] is None or fits["path"] in paths) and set((fits["words"] or WORDS[0]).split(", ")) <= set(WORDS) and (fits["waited"] or NOT_IN_CODE) in WAITED_NAMES | {NOT_IN_CODE}):
+        if not plain.fullmatch(one) and not (fits and (fits["path"] is None or fits["path"] in paths) and set((fits["words"] or WORDS[0]).split(", ")) <= set(WORDS) and (fits["waited"] or UNNAMED[0]) in WAITED_NAMES | set(UNNAMED)):
             found.append(one)
     return found
 
