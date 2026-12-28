@@ -8,7 +8,9 @@
 # first (issue 4540, errors.py). It never prints an error's text, which can hold a player's name.
 # With `since` and `system` it holds one system's new players against the others: do they stop at an earlier point of the
 # game, or only sooner on the clock (issue 4825, system_gap.py).
-# Scripts: games/clean-a-cat/tools/opencloud/health.py, ads.py, errors.py and system_gap.py. The key is OWNER_KEY (scope universe.analytics:read).
+# With `version` and without `errors` it holds that place version against the ones before it: is a live push worse than what it
+# replaced (issue 4841, push.py).
+# Scripts: games/clean-a-cat/tools/opencloud/health.py, ads.py, errors.py, system_gap.py and push.py. The key is OWNER_KEY (scope universe.analytics:read).
 name: health
 
 on:
@@ -36,7 +38,7 @@ on:
         type: boolean
         default: false
       version:
-        description: "With errors: new since this place version (120). Give it after a push. Empty: the newest one an error came from"
+        description: "A place version (120), after a push. Alone: hold it against the ones before it. With errors: new since it (empty: the newest one an error came from)"
         type: string
         default: ""
       system:
@@ -75,6 +77,7 @@ jobs:
           python3 -I games/clean-a-cat/tools/opencloud/ads.py --selftest
           python3 -I games/clean-a-cat/tools/opencloud/errors.py --selftest
           python3 -I games/clean-a-cat/tools/opencloud/system_gap.py --selftest
+          python3 -I games/clean-a-cat/tools/opencloud/push.py --selftest
 
       - name: Read it
         env:
@@ -86,5 +89,5 @@ jobs:
           VERSION: ${{ inputs.version }}
           SYSTEM: ${{ inputs.system }}
           PROBE: ${{ inputs.probe && '--probe' || '' }}
-          SCRIPT: ${{ inputs.errors && 'errors.py' || inputs.ads && 'ads.py' || inputs.since != '' && inputs.system != 'all' && 'system_gap.py' || 'health.py' }}
+          SCRIPT: ${{ inputs.errors && 'errors.py' || inputs.ads && 'ads.py' || inputs.since != '' && inputs.system != 'all' && 'system_gap.py' || inputs.version != '' && 'push.py' || 'health.py' }}
         run: python3 -I "games/clean-a-cat/tools/opencloud/$SCRIPT" $PROBE
