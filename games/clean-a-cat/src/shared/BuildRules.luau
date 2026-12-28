@@ -449,15 +449,25 @@ local QUICK: { [string]: Quick } = table.freeze({
 	}),
 }) :: any
 
+-- (switch spaEarly, issue 4765) Spa Level 2 costs 250 coins and needs the Second Tub alone (SpaTierRules.EARLY), and the
+-- Cat Hotel, the next thing it opens, costs HOTEL_EARLY_PRICE, not 1,500: about 3 washes away, not about 30.
+BuildRules.HOTEL_EARLY_PRICE = 400
+local EARLY_ITEMS = (
+	table.freeze({
+		SpaTier2 = tierUp(SpaTierRules.EARLY),
+		CatHotel = priced("CatHotel", BuildRules.HOTEL_EARLY_PRICE),
+	}) :: any
+) :: { [string]: Item }
+
 -- One frozen copy of each, made the first time it is asked for.
-local quickItems: { [string]: Item } = {}
-local function quickItem(id: string, base: Item, seconds: number): Item
-	local made = quickItems[id]
+local quickItems: { [Item]: Item } = {}
+local function quickItem(base: Item, seconds: number): Item
+	local made = quickItems[base]
 	if made == nil then
 		local copy = table.clone(base)
 		copy.seconds = seconds
 		made = table.freeze(copy) :: Item
-		quickItems[id] = made
+		quickItems[base] = made
 	end
 	return made
 end
@@ -467,9 +477,13 @@ local function tuned(id: string, isOn: IsOn?): Item?
 	if base == nil then
 		return nil
 	end
+	local early = EARLY_ITEMS[id]
+	if early and isOn and isOn(SpaTierRules.EARLY_FLAG) then
+		base = early
+	end
 	local quick = QUICK[id]
 	if quick and isOn and isOn(quick.flag) then
-		return quickItem(id, base, quick.seconds)
+		return quickItem(base, quick.seconds)
 	end
 	if id == "VipRoom" and isOn and isOn(BuildRules.TUBS_FLAG) then
 		return VIP_TUNED
@@ -505,7 +519,7 @@ local function onLine(id: string, item: Item, isOn: IsOn): Item
 		local up = SpaTierRules.up(id)
 		if up then
 			-- every need in the game, built or not: canStart reads the save
-			local kept = SpaTierRules.missing(up, {}, inGame)
+			local kept = SpaTierRules.missing(SpaTierRules.now(up, isOn), {}, inGame)
 			needs = kept
 			needsKey = table.concat(kept, ",")
 			-- a tier up needs the one before it
