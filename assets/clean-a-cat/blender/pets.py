@@ -1807,10 +1807,10 @@ def pet_rbx_extras(name):
             attributes["Starter"] = True
         if spec.get("pass_pet"):                         # a CatPass season's pet (#1883): no crate holds it
             attributes["Pass"] = True
-        if name != "Midas":                              # crowns, stars and socks are lit gold (#4916); Midas stays metal
-            rbx_export.SWATCH_LOOKS[PREFIX + name] = palette.WORN_GOLD
-        if name == "Snooze":                             # and so is its own plain gold (#4803)
-            rbx_export.SWATCH_LOOKS[PREFIX + name] = {**palette.WORN_GOLD, **palette.LIT_GOLD}
+        # crowns, stars and socks are lit gold in the game, Midas all of him, and Snooze's moon a paler one (#4803, #4916)
+        rbx_export.SWATCH_LOOKS[PREFIX + name] = palette.CALM_GOLD if name == "Midas" else palette.PET_GOLD
+        if name == "Snooze":
+            rbx_export.SWATCH_LOOKS[PREFIX + name] = {**palette.PET_GOLD, **palette.MOON_GOLD}
         if spec.get("event"):                            # an event's pet (Winter Bells, #2052): no crate holds it
             attributes["Event"] = spec["event"]
         part_attributes = {"_Prop": {"Follows": "Head"}, "_Prop_Glass": {"Follows": "Head"}}

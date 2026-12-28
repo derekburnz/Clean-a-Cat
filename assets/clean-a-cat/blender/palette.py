@@ -42,9 +42,13 @@ LIT_SHOWN["#B9762E"] = "#FDAD0C"
 # WORN is for small pieces on a cat or a pet, a shade under LIT_GOLD, which glowed bright yellow with a halo at night
 # there (Studio look of 2026-12-28). CALM is for what stands in the room or is held near the camera: a softer
 # lit gold in three tones, so a big face does not glare at night and keeps its edges without shading.
-# Not here on purpose: the gold cats and Midas (metal is their look), and what stands outside in the sun.
+# PET is for the pets and for people: one gold, because WORN's deeper one read orange on a pet's socks and small stars.
+# Midas takes CALM (gold in both lights, where metal was olive and brown), and Snooze's moon MOON (Studio look, #4916).
+# Not here on purpose: the gold cats and the trim on special cats (metal is their look), and what stands in the town.
 WORN_GOLD = {"gold_mid": ("#A0783F", "Neon"), "gold_light": ("#9A6A34", "Neon"), "gold_dark": ("#9A6A34", "Neon")}
 CALM_GOLD = {"gold_light": ("#8C7C4C", "Neon"), "gold_mid": ("#807042", "Neon"), "gold_dark": ("#705E36", "Neon")}
+PET_GOLD = {tone: CALM_GOLD["gold_mid"] for tone in ("gold_light", "gold_mid", "gold_dark")}
+MOON_GOLD = {plain: CALM_GOLD["gold_light"] for plain in (GOLD_PLAIN, GOLD_PLAIN_LIGHT)}
 SPA_GOLD = {"CleanACat_" + n: WORN_GOLD for n in (
     *("Outfit_" + o for o in ("BellCollar", "CoolCap", "CozyCape", "Crown", "ElfHat", "ExplorerPack", "GoldChain",
                               "PearlCollar", "RoundSpecs", "SnowflakeCollar", "TopHat")),
@@ -56,9 +60,11 @@ SPA_GOLD.update({"CleanACat_" + n: CALM_GOLD for n in (
     "Station_Dryer", "Station_FrontDesk", "Station_Pawdicure", "Tool_BrushGolden", "Tool_ClipperGolden",
     "Tool_DryerGolden", "Tool_ShowerGolden", "Tool_SpongeGolden", "Tool_SpongeSparkle", "Tool_Perfume",
     "Theme_LitTree", "Theme_Wreath", "Area_WashRoom",
-    # #4916: the crates, the Royal carrier, the gold sign and its trims, and the ring of the round wall mirror
-    "Prop_CrateStar", "Prop_CrateRoyal", "Prop_CrateCorner", "Prop_PetCrate", "Prop_CarrierRoyal", "Build_SpaSign3",
-    "Decor_SignGold", "Decor_SignFlowers", "Area_SpaPlot", "Area_SpaPlotBig", "Area_SpaPlotInside")})
+    # #4916: the crates, the Royal carrier, the gold sign and its trims, the round wall mirror's ring, the VIP room
+    "Prop_CrateStar", "Prop_CrateRoyal", "Prop_CrateCorner", "Prop_CrateBubble", "Prop_CrateGarden", "Prop_CrateSnow",
+    "Prop_PetCrate", "Prop_CarrierRoyal", "Build_SpaSign3", "Decor_SignGold", "Decor_SignFlowers",
+    "Area_SpaPlot", "Area_SpaPlotBig", "Area_SpaPlotInside", "Area_VipRoom", "Area_VipBuilding", "Area_VipLocked")})
+SPA_GOLD.update({f"CleanACat_NPC_{k}_{n}": PET_GOLD for k in ("Customer", "Townsfolk") for n in ("Pearl", "Rex", "Vivi")})
 SPA_GOLD.update({f"CleanACat_Prop_BowButton{c}{t}": WORN_GOLD for c in ("Pink", "Sky", "Mint") for t in ("Golden", "Royal")})
 # The Warm Towel Rack's plain brass bars went dark at night (#4916): they take the gold of its finials.
 SPA_GOLD["CleanACat_Build_TowelRack"] = {**CALM_GOLD, "brass": CALM_GOLD["gold_mid"]}
