@@ -5,7 +5,7 @@
 --
 --   hold    from the photo (Moments.PhotoTaken on a Stray), the window's new cat of that kind (WindowController's
 --           resident, drawn when the server's list comes) stays hidden on this device, also through a redraw
---   walk    on Moments.CatToWindow the tub cat trots (CatWalkOut, its standing model with catWalkStand) to the floor
+--   walk    on Moments.CatToWindow the tub cat trots (CatWalkOut, on its standing model) to the floor
 --           in front of that cushion, then the copy goes and the window cat shows with a happy hop (Hop)
 --   safety  whatever happens, the window cat shows again HOLD_SECONDS after the photo
 --   comfort Reduced Motion: the tub cat fades where it is and the window cat shows, no hop
