@@ -524,6 +524,90 @@ return function()
 			expect(s.builds.station).to.equal(nil)
 		end)
 	end)
+	describe("buildInstant (issue 4733)", function()
+		local KEY = BuildRules.ALL_NOW_FLAG
+		-- every switch on, so every build of the game is offered
+		local function on(_flag: string): boolean
+			return true
+		end
+		local function off(flag: string): boolean
+			return flag ~= KEY and flag ~= BuildRules.NOW_FLAG
+		end
+		local function everything(): BuildRules.State
+			return { coins = 1e9, stations = {}, builds = {} }
+		end
+
+		it("is off by default", function()
+			local LiveFlags = require(game:GetService("ReplicatedStorage").Shared.LiveFlags)
+			expect(KEY).to.equal("buildInstant")
+			expect(LiveFlags.OFF_BY_DEFAULT[KEY]).to.equal(true)
+			expect(BuildRules.allNow(nil)).to.equal(false)
+			expect(BuildRules.allNow(off)).to.equal(false)
+		end)
+
+		it("makes every build take no time at its old price", function()
+			for _, id in BuildRules.IDS do
+				expect(BuildRules.instant(id, on)).to.equal(true)
+				expect(BuildRules.instant(id, off)).to.equal(false)
+				local now, before = BuildRules.item(id, on), BuildRules.item(id, off)
+				if now and before then
+					expect(now.seconds).to.equal(0)
+					expect(before.seconds > 0).to.equal(true)
+					expect(now.price).to.equal(before.price)
+				end
+			end
+			expect(BuildRules.instant("NoSuchBuild", on)).to.equal(false)
+		end)
+
+		it("builds everything on offer, one after another with no wait, paid once each", function()
+			local s = everything()
+			local bought, paid = 0, 0
+			local more = true
+			while more do
+				more = false
+				for _, id in BuildRules.offered(on) do
+					local spent = BuildRules.start(s, id, 0, on)
+					if spent > 0 then
+						more = true
+						bought += 1
+						paid += spent
+						expect(s.stations[id]).to.equal(true)
+						expect(next(s.builds)).to.equal(nil)
+						expect(BuildRules.start(s, id, 0, on)).to.equal(0) -- a second tap buys nothing
+					end
+				end
+			end
+			expect(bought >= 20).to.equal(true)
+			expect(s.coins).to.equal(1e9 - paid)
+		end)
+
+		it("still wants the coins and the build before it", function()
+			local poor: BuildRules.State = { coins = 1, stations = {}, builds = {} }
+			expect(BuildRules.start(poor, "SecondTub", 0, on)).to.equal(0)
+			expect(poor.coins).to.equal(1)
+			expect(poor.stations.SecondTub).to.equal(nil)
+			expect(BuildRules.start(everything(), "TubLook2", 0, on)).to.equal(0)
+		end)
+
+		it("ends every build that was running, once, and never sells one that runs", function()
+			local s: BuildRules.State = {
+				coins = 1e6,
+				stations = {},
+				builds = {
+					station = { item = "SecondTub", endsAt = 99999 },
+					room = { item = "CatHotel", endsAt = 99999 },
+				},
+			}
+			expect(BuildRules.start(s, "SecondTub", 0, on)).to.equal(0) -- paid for already
+			expect(s.coins).to.equal(1e6)
+			local ended = BuildRules.endInstant(s, on)
+			expect(#ended).to.equal(2)
+			expect(s.stations.SecondTub).to.equal(true)
+			expect(s.stations.CatHotel).to.equal(true)
+			expect(next(s.builds)).to.equal(nil)
+			expect(#BuildRules.endInstant(s, on)).to.equal(0)
+		end)
+	end)
 	describe("hotelQuick (issue 4188)", function()
 		local FinishRules = require(game:GetService("ReplicatedStorage").Shared.FinishRules)
 		local function off(_flag: string): boolean
@@ -532,8 +616,9 @@ return function()
 		local function quick(flag: string): boolean
 			return flag == BuildRules.HOTEL_QUICK_FLAG
 		end
-		local function all(_flag: string): boolean
-			return true
+		-- every switch but buildInstant, with which no build has a time
+		local function all(flag: string): boolean
+			return flag ~= BuildRules.ALL_NOW_FLAG
 		end
 
 		it("builds the Cat Hotel in 10 seconds with the switch on, and only the hotel", function()
@@ -611,11 +696,12 @@ return function()
 		local function quick(flag: string): boolean
 			return flag == BuildRules.SPA_QUICK_FLAG
 		end
-		local function all(_flag: string): boolean
-			return true
+		-- every switch but buildInstant, with which no build has a time
+		local function all(flag: string): boolean
+			return flag ~= BuildRules.ALL_NOW_FLAG
 		end
 		local function without(flag: string): boolean
-			return flag ~= BuildRules.SPA_QUICK_FLAG
+			return flag ~= BuildRules.SPA_QUICK_FLAG and flag ~= BuildRules.ALL_NOW_FLAG
 		end
 
 		it("builds Spa Level 2 in 30 seconds with the switch on, and only Spa Level 2", function()

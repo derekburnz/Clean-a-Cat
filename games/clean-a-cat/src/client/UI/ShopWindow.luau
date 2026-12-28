@@ -16,6 +16,7 @@
 -- in white words with an ink outline on the green button, so it reads on a phone. The Crates and Starter Pack pages join when bought crates (issue 514) and the starter pack (issue
 -- 519) land. UI never fires remotes: ShopController asks the server, which opens Roblox's prompt.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 local TextService = game:GetService("TextService")
 local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
@@ -1584,7 +1585,7 @@ local function drawLook(p: Parts, short: boolean, inner: number)
 	local nudge = nudgeTab
 	nudgeTab = nil
 	ShopLook.draw(p.grid, {
-		tabs = StoreTabRules.tabs(LiveFlags.isOn),
+		tabs = StoreTabRules.tabs(LiveFlags.isOn, storeExtras.catPass),
 		current = storeTab,
 		entries = entries,
 		short = short,
@@ -1628,7 +1629,7 @@ local function drawStore(p: Parts, short: boolean, inner: number)
 	local st: Store = if short then STORE.short else STORE.full
 	p.grid.Size = UDim2.new(1, 0, 0, st.height)
 	p.gridLayout.Padding = UDim.new(0, st.gap)
-	storeTab = StoreTabRules.clean(storeTab, LiveFlags.isOn)
+	storeTab = StoreTabRules.clean(storeTab, LiveFlags.isOn, storeExtras.catPass)
 	if LiveFlags.isOn(StoreTabRules.LOOK_FLAG) then
 		drawLook(p, short, inner)
 		return
@@ -1649,7 +1650,7 @@ local function drawStore(p: Parts, short: boolean, inner: number)
 	tabPad.Parent = column
 	local tabList = list(column, false, st.gap)
 	tabList.HorizontalAlignment = Enum.HorizontalAlignment.Center
-	for index, tab in StoreTabRules.tabs(LiveFlags.isOn) do
+	for index, tab in StoreTabRules.tabs(LiveFlags.isOn, storeExtras.catPass) do
 		storeTabButton(tab, column, st, index)
 	end
 	local scroll = Instance.new("ScrollingFrame")
@@ -1820,15 +1821,33 @@ function ShopWindow.setStore(
 	local p = parts
 	if p and p.window.layer.Visible and LiveFlags.isOn(StoreTabRules.FLAG) then
 		redraw()
+		tellTab() -- (passTabRests) the season ended on the CatPass tab: Featured shows now
 	end
 end
 
--- (passSales, issue 3377) The CatPass changed: the sales page on the Shop's CatPass tab is drawn again.
+-- (passSales, issue 3377) The CatPass changed: the sales page on the Shop's CatPass tab is drawn again. The server sends
+-- the pass once a minute, so the new page opens where the player had scrolled the old one, not at its top.
 function ShopWindow.passChanged()
 	local p = parts
-	if p and p.window.layer.Visible and storeTab == "CatPass" and PassSales.on() then
-		redraw()
+	if not (p and p.window.layer.Visible and storeTab == "CatPass" and PassSales.on()) then
+		return
 	end
+	local before = p.grid:FindFirstChild("Cards")
+	local wasAt = if before and before:IsA("ScrollingFrame") then before.CanvasPosition else nil
+	redraw()
+	local page = p.grid:FindFirstChild("Cards")
+	if wasAt == nil or wasAt.Y <= 0 or page == nil or not page:IsA("ScrollingFrame") then
+		return
+	end
+	local scroll = page :: ScrollingFrame
+	scroll.CanvasPosition = wasAt
+	-- the page's own height is only known once it is laid out, and until then the engine may put it back at its top
+	task.spawn(function()
+		RunService.Heartbeat:Wait()
+		if scroll.Parent ~= nil and scroll.CanvasPosition.Y < 1 then
+			scroll.CanvasPosition = wasAt
+		end
+	end)
 end
 
 -- (codes) fn(text) when Redeem is pressed with what is typed.
@@ -1887,7 +1906,7 @@ function ShopWindow.nudge(id: string)
 end
 
 function ShopWindow.showTab(id: string)
-	storeTab = StoreTabRules.clean(id, LiveFlags.isOn)
+	storeTab = StoreTabRules.clean(id, LiveFlags.isOn, storeExtras.catPass)
 	local p = parts
 	if p and p.window.layer.Visible then
 		redraw()

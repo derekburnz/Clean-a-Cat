@@ -17,6 +17,7 @@ Read for a cat, a walking figure, a carrier or anything a cat wears. Add a new t
 - **A layer for a finished asset (a winter dress) is built from that asset's exported Part model,** not from its generator's numbers (issue 2365). `winter_dress.read(<Asset>)` gives the parts in the Blender frame, and `gates.SUPPORTS[<Layer>]` puts the asset in the qa scene. In `build_all.py` such a module goes last.
 - Check that pair with `rbx_zfight.py --only <Layer> --with <Asset>`, `qa_pairs.py <Layer>` (it adds the support) and `grounded.py --with <Asset> <Layer>`.
 - **Draw a picture of a worn thing the way it shows what it is** (issue 2720). Bows drawn from the worn model read as glasses and a bra top. Use `props._tier_bow(face=True)` with the tails hanging, and look at 48 px and as a black silhouette before the gate.
+- **A customer in a hat gets no headphones** (issue 4697). `Effects/WaitIdle` measures it: any head piece that is not a ball and comes up 0.24 or more over the head block counts as a hat, so a new hat needs no list. Flat hair stays under 0.2, or that look loses its headphones too.
 
 **Things that grow on a cat stand in the fur, not on a pad** (issue 2627; toadstools on a moss slab read as a backpack)
 - Root each stem in the body, sunk 0.07, under spots and mud. Lean each its own way and vary the sizes.

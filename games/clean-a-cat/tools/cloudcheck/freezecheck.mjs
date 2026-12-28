@@ -25,11 +25,11 @@ import path from 'node:path';
 import { fork } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
-// the most looks and writes one frame of a join may do: main's dearest on 2026-12-25 and a tenth more
-const MOST = 480000;
+// the most looks and writes one frame of a join may do: main's dearest on 2026-12-28 (issue 4685) and a tenth more
+const MOST = 300000;
 // a join that builds fewer pieces than this under the PlayerGui (about 10,000 on 2026-12-25) was not the whole UI
 const FEWEST_PIECES = 5000;
-const SELFTEST = ['lookOnce', 'inkSpread', 'joinBreath'];
+const SELFTEST = ['lookOnce', 'inkSpread', 'joinBreath', 'lookSpread'];
 const JOIN_SECONDS = 5; // game time watched after Main.client starts
 // what one look or write takes on the game's os.clock: 8 ms, a frame's part of a long job, is 4,000 of them
 const WORK_SECONDS = 2e-6;

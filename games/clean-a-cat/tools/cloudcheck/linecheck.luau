@@ -897,10 +897,72 @@ local function serverLine()
 	ok(plot:FindFirstChild(LineRecord.FIGURES) == nil, "clear: this device's figures stayed")
 end
 
+-- (switch waitIdles, issue 4697) Every townsfolk look, the winter ones included, waits on a seat for a long time under
+-- the game's own WaitIdle. Whenever it has headphones on, no flat piece of its head (a hat, a crown) may come up to
+-- the band's top where the band runs: the two would cut through each other and flicker. A look with nothing on its
+-- head must still get them, so the act is not simply gone.
+local BARE = { Bea = true, Mo = true, Pip = true, Rae = true, Theo = true }
+local HEADPHONES = 5 -- parts in the prop; the phone has 4
+local WAIT_SECONDS = 900
+local function headphones()
+	local Figure = UIShim.require("StarterPlayer.StarterPlayerScripts.Client.Effects.CustomerFigure")
+	local WaitIdle = UIShim.require("StarterPlayer.StarterPlayerScripts.Client.Effects.WaitIdle")
+	WaitIdle.start(function() -- binds once; EffectsController does this in the game
+		return LiveFlags.isOn(WaitIdle.FLAG)
+	end)
+	local looks = 0
+	for _, base in ReplicatedStorage.Assets:GetChildren() do
+		local look = string.match(base.Name, "^CleanACat_NPC_Townsfolk_(%w+)$")
+		if look == nil then
+			continue
+		end
+		looks += 1
+		local model = base:Clone()
+		model.Parent = Workspace
+		local figure = Figure.build(model, looks / 17)
+		figure.sit = 1
+		local wore, clash = false, nil
+		for step = 0, WAIT_SECONDS * 2 do
+			Figure.acting(figure, step / 2, false)
+			local prop = model:FindFirstChild("WaitProp")
+			if prop == nil or #prop:GetChildren() ~= HEADPHONES or wore then
+				continue
+			end
+			wore = true
+			local band = nil
+			for _, part in prop:GetChildren() do
+				if band == nil or part.Position.Y > band.Position.Y then
+					band = part
+				end
+			end
+			local top = band.Position.Y + band.Size.Y / 2
+			for i, part in figure.parts do
+				if figure.owner[i] ~= model or part:GetAttribute("Piece") ~= "Head" or part.Shape == Enum.PartType.Ball then
+					continue
+				end
+				local at, size = part.CFrame, part.Size
+				local up = math.abs(at.RightVector.Y) * size.X + math.abs(at.UpVector.Y) * size.Y + math.abs(at.LookVector.Y) * size.Z
+				if at.Position.Y + up / 2 > top - 0.01 then
+					clash = part
+				end
+			end
+		end
+		ok(clash == nil, `headphones: {look} wears them through a piece {clash and tostring(clash.Size)} on its head`)
+		if BARE[look] then
+			ok(wore, `headphones: {look} has nothing on its head and never put them on in {WAIT_SECONDS} seconds`)
+		end
+		Figure.destroy(figure)
+	end
+	ok(looks >= 15, `headphones: only {looks} townsfolk looks found`)
+end
+
 return {
 	run = function()
 		run()
 		serverLine()
+		if flat then
+			headphones()
+		end
 		-- the dev game's own counter over everything above: every customer this device built, at every sample
 		local looks, splits, worst = Watch.take(true)
 		ok(looks ~= nil and looks > 300, `the dev counter measured only {tostring(looks)} customers`)

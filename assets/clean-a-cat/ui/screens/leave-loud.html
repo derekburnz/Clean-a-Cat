@@ -1,0 +1,91 @@
+<!doctype html>
+<!-- Loud leaving screen (issue 4740, switch leaveLoud): two sunbursts behind Roblox's menu, the next daily gift at the
+     left and a reason to stay (or the coins earned offline) at the right. Real px; open with ?w=844&h=390&inset=47
+     (a notch phone), ?w=705&h=338 (the shortest phone), ?w=1180&h=820, ?w=1530&h=958 (Derek's computer),
+     ?w=1920&h=1080; &scene=first|tomorrow|gift|quest|earn|king; &menu=0 hides the stand-in for Roblox's menu and its dim.
+     The numbers are the ones in src/shared/LeaveLoudRules.luau. -->
+<html><head><meta charset="utf-8"><title>Leaving screen: loud</title>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka+One&display=block" rel="stylesheet">
+<style>
+  html,body{margin:0;overflow:hidden;font-family:"Fredoka One",system-ui,sans-serif}
+  #screen{position:relative;overflow:hidden}
+  #screen>*,.half>*{position:absolute}
+  .t{color:#fff;text-align:center;white-space:pre;display:flex;align-items:center;justify-content:center;line-height:1;
+     paint-order:stroke fill;-webkit-text-stroke:var(--s,4px) #3B0A1E}
+  img{object-fit:contain}
+  .menu{background:#121215e0;border-radius:12px;color:#ddd;font:600 15px system-ui;display:flex;align-items:center;justify-content:center}
+  .rb{background:#19191b;border-radius:22px}
+</style></head><body><div id="screen"></div>
+<script>
+const q = new URLSearchParams(location.search), n = (k, d) => +(q.get(k) || d);
+const W = n('w', 844), H = n('h', 390), INSET = n('inset', 0), TOP = 58, MENU = 860;
+const hud = '../icons/hud/CleanACat_Icon_Hud_', shop = '../icons/shop/CleanACat_UI_Shop_', pet = '../icons/portraits/CleanACat_UI_Portrait_PetWhole_';
+const EPIC = { key: 'tomorrow', icon: pet + 'Dragon.png', heading: 'TOMORROW', big: 'FREE EPIC PET!', small: 'Come back for it!', note: 'Day 2 gift', top: 'FREE TOMORROW', line: 'EPIC PET!' };
+const EARN = { key: 'earn', icon: hud + 'Coins.png', heading: 'EARNS OFFLINE', big: '+150', small: 'an hour', note: 'up to 3,619 a day', top: 'EARNS OFFLINE', line: '+150 an hour' };
+const SCENES = {
+  first: [{ ...EPIC, heading: 'DAY~2 GIFT', small: "After today's gift", note: null, top: 'DAY 2: FREE' },
+    { key: 'stay', icon: shop + 'CrateRoyal.png', heading: 'FREE NOW', big: 'ROYAL CRATE!', small: 'Resume to claim it!', note: null, top: 'FREE NOW', line: 'ROYAL CRATE!' }],
+  tomorrow: [EPIC, EARN],
+  gift: [EPIC, { key: 'stay', icon: shop + 'CrateBubble.png', heading: 'FREE IN 3~MIN', big: 'BUBBLE CRATE!', small: 'Stay and claim it!', note: 'Offline: +150 an hour', top: 'FREE IN 3 MIN', line: 'BUBBLE CRATE!' }],
+  quest: [EPIC, { key: 'stay', icon: hud + 'QuestWash.png', heading: 'ALMOST DONE', big: '4~/~5', small: 'Wash 5 cats', note: 'Pays 120 coins', top: 'QUEST 4 / 5', line: '120 COINS!' }],
+  king: [{ ...EPIC, icon: pet + 'King.png', big: 'FREE LEGENDARY PET!', note: 'Day 7 gift, +2,000 coins', line: 'LEGENDARY PET!' }, EARN],
+};
+const hooks = SCENES[q.get('scene') || 'first'];
+const FACE = { tomorrow: ['#FF1F8F', '#FF78C4'], stay: ['#0096FF', '#5FDDFF'], earn: ['#0BCB43', '#93FF5E'] }; // the colour, its rays
+const S = document.getElementById('screen'); S.style.width = W + 'px'; S.style.height = H + 'px';
+const el = (cls, x, y, w, h, p) => { const d = document.createElement('div'); d.className = cls; Object.assign(d.style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' }); (p || S).appendChild(d); return d; };
+const pic = (src, x, y, s) => { const i = document.createElement('img'); i.src = src; Object.assign(i.style, { left: x + 'px', top: y + 'px', width: s + 'px', height: s + 'px' }); S.appendChild(i); };
+const ctx = document.createElement('canvas').getContext('2d');
+// '~' is a space no line breaks at
+const wide = (t) => { ctx.font = '100px "Fredoka One"'; return ctx.measureText(t.replaceAll('~', ' ')).width; };
+const fitSize = (w, box, most) => Math.max(12, Math.min(Math.floor(most), Math.floor(box * 100 / (w * 1.15))));
+// every way to break `words` in up to `most` lines
+function breaks(words, most) {
+  const out = [words.join(' ')];
+  if (most > 1) for (let c = 1; c < words.length; c++) for (const rest of breaks(words.slice(c), most - 1)) out.push(words.slice(0, c).join(' ') + '\n' + rest);
+  return out;
+}
+function fit(text, x, y, w, h, most, lines) {
+  let size = 0, shown = text;
+  for (const t of breaks(text.split(' '), lines)) { const l = t.split('\n');
+    const s = fitSize(Math.max(...l.map(wide)), w - 8, Math.min(most, h * (l.length > 1 ? 0.9 : 0.84) / l.length)); if (s > size) { size = s; shown = t; } }
+  shown = shown.replaceAll('~', ' ');
+  const d = el('t', x, y, w, h); d.textContent = shown; d.style.fontSize = size + 'px'; d.style.setProperty('--s', 2 * Math.max(2, Math.min(7, Math.round(size * 0.1))) + 'px');
+}
+// a ray is FAN bars from the picture's middle, one step apart: together they widen outwards. The left half's rays run on
+// under the right half; the right half's end at the line.
+const RAYS = 10, FAN = 6;
+function rays(cx, cy, room, far, toLine, colour) {
+  const step = 360 / RAYS / 2 / FAN, thick = Math.ceil(far * step * Math.PI / 180) + 2;
+  for (let i = 0; i < RAYS; i++) for (let k = 0; k < FAN; k++) { const deg = i * 360 / RAYS + k * step + 6, a = deg * Math.PI / 180;
+    const along = Math.cos(a) * toLine; let len = far; if (room && along > 0.01) len = Math.min(far, (room - thick / 2 * Math.abs(Math.sin(a))) / along);
+    if (len <= 0) continue; const d = el('', cx, cy - thick / 2, len, thick); d.style.background = colour; d.style.transformOrigin = '0 50%'; d.style.transform = `rotate(${deg}deg)`; }
+}
+function draw() {
+  const outside = Math.floor((W - MENU) / 2), beside = outside >= 142;
+  const L = INSET + 264, R = W - INSET - 8, split = beside ? W / 2 : (L + R) / 2;
+  const sides = hooks.map((k, i) => {
+    if (beside) { const x = i ? W - outside : 0; return { x: x + 6, w: outside - 12, y: TOP + 6, h: Math.floor(H * .97) - TOP - 6 }; }
+    return i ? { x: split + 10, w: R - split - 10, y: 1, h: 58 } : { x: L, w: split - 10 - L, y: 1, h: 58 };
+  });
+  const where = sides.map((r, i) => {
+    if (beside) { const h = Math.min(r.h, r.w * 2.75), t = r.y + (r.h - h) / 2, s = Math.min(r.w, h * .375); return { t, h, s, px: r.x + (r.w - s) / 2, py: t + h * .175 }; }
+    const s = 56; return { s, px: i ? r.x + r.w - s : r.x, py: r.y + 1 };
+  });
+  hooks.forEach((k, i) => { const p = where[i], cx = p.px + p.s / 2, cy = p.py + p.s / 2;
+    el('half', i ? split : 0, 0, i ? W - split : split, H).style.background = FACE[k.key][0];
+    rays(cx, cy, i ? cx - split : 0, Math.hypot(Math.max(cx, W - cx, split) * .62 , H), i ? -1 : 1, FACE[k.key][1]); });
+  const line = el('', split - 4, 0, 8, H); line.style.background = '#fff';
+  hooks.forEach((k, i) => { const r = sides[i], p = where[i]; pic(k.icon, p.px, p.py, p.s);
+    if (beside) { const { t, h } = p;
+      fit(k.heading, r.x, t, r.w, h * .17, 100, 2); fit(k.big, r.x, t + h * .555, r.w, h * .3, 130, 3);
+      fit(k.small, r.x, t + h * .86, r.w, h * .08, 44, 2); if (k.note) fit(k.note, r.x, t + h * .945, r.w, h * .055, 30, 1);
+    } else { const x = i ? r.x : r.x + p.s + 2, w = r.w - p.s - 2; fit(k.top, x, 1, w, 25, 22, 1); fit(k.line, x, 23, w, 36, 34, 1); }
+  });
+  if (q.get('menu') === '0') return;
+  el('', 0, 0, W, H).style.background = 'rgba(0,0,0,.5)';
+  if (beside) { el('menu', (W - 840) / 2, H * .13, 840, H * .765).textContent = "Roblox's own menu"; el('rb', 16, 12, 44, 44); el('rb', 68, 12, 140, 44); return; }
+  el('menu', INSET + 18, 61, W - 2 * (INSET + 18), H).textContent = "Roblox's own menu"; el('rb', INSET + 16, 12, 44, 44); el('rb', INSET + 68, 12, 184, 44);
+}
+document.fonts.load('100px "Fredoka One"').then(draw, draw);
+</script></body></html>

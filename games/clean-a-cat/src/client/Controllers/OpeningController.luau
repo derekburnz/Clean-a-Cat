@@ -76,8 +76,8 @@ local TIP_FLAG = OpeningTipRules.BOX_FLAG
 -- (TruckDrop.BEATS.settle and .done; with no shot the box has landed by then too)
 local TIP_OPEN_AFTER = 5.1
 
-local function pickTip()
-	return OpeningTipRules.pick(LiveFlags.isOn)
+local function pickTip(arrowSeen: boolean?)
+	return OpeningTipRules.pick(LiveFlags.isOn, arrowSeen)
 end
 
 -- (switch tubNoPill, issue 2595, Derek 2026-12-09: "make it automattically do it for spudds tutorial cat also") he
@@ -467,7 +467,7 @@ local function walkUpTo(character: Model, target: Vector3, onArrive: () -> (), o
 end
 
 -- (boxWalkOpen) The box's big arrow over the kitten in it, `body`, with "Take": a tap on it is a tap on him. It goes
--- with his prompt (clearPicker).
+-- with his prompt (clearPicker). The tip "Take him" is hidden while the arrow is on the screen (takeTipClear).
 local function showTakeArrow(scene: OpeningScene.Handle, body: BasePart, onTap: () -> ())
 	local kitten = scene.kitten
 	if kitten == nil then
@@ -487,9 +487,15 @@ local function showTakeArrow(scene: OpeningScene.Handle, body: BasePart, onTap: 
 		return
 	end
 	takeArrow = arrow
+	local hid = false
 	task.spawn(function()
 		while takeArrow == arrow do
 			arrow.step(os.clock(), Comfort.reducedMotion())
+			local tip = pickTip(arrow.seen())
+			if pickTipShown and (tip.hidden == true) ~= hid then
+				hid = tip.hidden == true
+				UI.setTip(tip)
+			end
 			RunService.PreRender:Wait()
 		end
 	end)
@@ -569,12 +575,12 @@ function offerPickUp(scene: OpeningScene.Handle)
 		CLICK_REACH.pick,
 		pickUp
 	)
-	if take then
-		showTakeArrow(scene, body :: BasePart, pickUp)
-	end
 	UI.setTip(pickTip())
 	pickTipShown = true
 	hintShown("pick")
+	if take then
+		showTakeArrow(scene, body :: BasePart, pickUp)
+	end
 end
 
 -- Off a plot, the box lands AHEAD studs in front of the player, on the ground, facing the way the player faces.

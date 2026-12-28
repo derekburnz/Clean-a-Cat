@@ -215,6 +215,7 @@ type Parts = {
 	stack: UIListLayout,
 	head: Frame,
 	headList: UIListLayout,
+	trackList: UIListLayout,
 	paw: Frame,
 	level: TextLabel,
 	bar: Frame,
@@ -1322,6 +1323,7 @@ local function drawNow()
 	p.track.Position = UDim2.fromOffset(s.label, 0)
 	p.track.Size = UDim2.new(1, -s.label, 0, trackH)
 	local step = s.tileW + s.gap
+	p.trackList.Padding = UDim.new(0, s.gap) -- as `step` counts it: a phone's scroll ended at level 29 (issue 4832)
 	if wardrobe and wear then
 		local page = CatPassViewRules.wardrobe(wear, LiveFlags.isOn)
 		p.track.CanvasSize = UDim2.fromOffset(#page * step + s.gap, 0)
@@ -1746,6 +1748,7 @@ function CatPassWindow.build(root: Instance): Frame
 		stack = stack,
 		head = head,
 		headList = headList,
+		trackList = trackList,
 		paw = paw,
 		level = level,
 		bar = bar,

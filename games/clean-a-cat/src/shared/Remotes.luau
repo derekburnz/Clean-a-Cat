@@ -194,7 +194,6 @@ Remotes.ClientToServer = {
 	"ClaimBellGift", -- ()  1 a second: today's booth gift, once a UTC day
 	"BuyBellItem", -- (id: a ChristmasRules item id)  1 a second (burst 3): bells enough and not owned yet
 	"ClaimBellPresent", -- (id: one of ChristmasRules.presentChoices)  1 a second: a waiting day 7, 14 or 21 present
-	"BellIntroSeen", -- ()  1 a second (switch bellIntro, issue 3393): the Event Booth intro began; marks it seen, only while owed
 	"BuySnowCrate", -- ()  1 a second (burst 2); switch snowCrate on, the event running, at the booth, fewer than
 	-- ChristmasRules.SNOW_MAX bought this event (save.bellsSnow) and SNOW_PRICE bells: the bells go, a Snow Crate comes
 	-- Snow globe rolls (EventGachaService, behind eventGacha and the running event, issue 2194).
@@ -209,7 +208,7 @@ Remotes.ClientToServer = {
 	-- TelemetryRules.DEVICES), kept for this session's onboarding_v2 fields only, and (step: one of
 	-- TelemetryRules.CLIENT_STEPS_V2) for onboarding_v2, behind onboardingV2. (issue 4601) Also ("path_window", window: a
 	-- key of OnboardingV4Rules.WINDOWS) for onboarding_v4, behind onboardingV4
-	-- Shop tabs and taps (ShopTrackService, behind shopTrack, issue 4610).
+	-- Shop tabs and taps (ShopTrackService, behind shopTrack, issue 4610, or shopFunnelV2, issue 4711).
 	"ReportShop", -- (what: one of ShopTrackRules.WHATS, key: one of ShopTrackRules.TABS or ITEMS, how: one of HOWS)
 	-- 4 a second (burst 12); switch on; logged as shop_visit, shop_tab and shop_tap, nothing else changes
 	-- Build notification (NotifyService, behind longBuildOffer).
@@ -364,6 +363,8 @@ Remotes.ServerToClient = {
 	-- (SettingsRules.clean), once when the save loads and only if it holds some (switches saveSettings and settingsCard)
 	"SupporterTotal", -- (robux: number)  the Robux this player has spent in the game, as the Top Supporters board counts it,
 	-- to that player alone, when the save loads and after each purchase (switch supporterAmounts, issue 4712)
+	"SpectateTime", -- (userId: number, total: number, visit: number)  to the game's owner alone, after an accepted
+	-- RequestSpectate: the seconds that player has played in all and this visit (switch ownerSpectateTime, issue 4714)
 	"JoinSent", -- ()  once, after everything the server sends when the save loads: the loading screen may leave (switch
 	-- loadWhole, LoadWholeRules; sent with the switch off too, it changes nothing)
 }

@@ -54,6 +54,9 @@
 #   arrow     a client file that draws its own arrow without ArrowGateRules, shows one with no
 #             answer to "can the player do it now, is it done", or gives an answer that is
 #             always the same                                       areas/ui/traps/hud-join-and-flow
+# Added by issue 4808:
+#   decision  a change that adds an entry to docs/decisions.md, which is closed: each
+#             decision is a file of its own in docs/decisions/                              merge-conflicts-hot-files
 # The code-map line was a warning for one pull request (12 of the 110 merged before this check had none) and is a
 # failure since Review-QA's call on PR 3276: prepush runs this first, so a thread sees it before any push.
 #
@@ -78,6 +81,7 @@ ALLOW_FILE=$GAME_REL/tools/vault-checks-allow.txt
 GOLIVE_DIR=docs/growth/go-live
 CODEMAP_DIR=library/_shared/code-map
 CODEMAP_FILE=library/_shared/code-map.md
+DECISIONS_FILE=docs/decisions.md
 # code files whose last line must end with a newline (documents are left alone: a cut document breaks nothing)
 CUT_EXT='\.(luau|lua|json|sh|mjs|js|py|yml|yaml|toml|ps1)$'
 STRAY_NAME='^(tmp[-_.].*|scratch.*|.*\.(orig|rej|bak|swp)|.*~)$'
@@ -126,10 +130,17 @@ proof_code() { # BASE HEAD
 # Branches made before issue 4538 pass by the old rules, so no open pull request goes red over a line its thread was
 # never asked for. HEAD is GitHub's merge commit there: its second parent is the branch. A branch gets the new rules
 # with its next merge of main (prepush.sh does that), and its thread sees them then.
-older_branch() { # HEAD
+# The second argument is the function that came with the rule asked about.
+older_branch() { # HEAD FUNCTION
 	local tip
 	tip=$(git rev-parse -q --verify "$1^2^{commit}" 2>/dev/null) || return 1
-	! git show "$tip:$GAME_REL/tools/vault-checks.sh" 2>/dev/null | grep -q '^proof_code()'
+	! git show "$tip:$GAME_REL/tools/vault-checks.sh" 2>/dev/null | grep -q "^$2()"
+}
+
+# How many lines the closed decisions file holds from its first entry on, blank ones left out (issue 4808). The words
+# above the entries may change, and so may an old entry in place (a link put right); a new one makes the count grow.
+decision_lines() { # commit
+	git show "$1:$DECISIONS_FILE" 2>/dev/null | sed -n '/^## Decided/,$p' | grep -c '[^[:space:]]' || true
 }
 
 # Does a switch's code-map line name something that proves it, and is that file there? A spec, a gate scene or one of
@@ -169,7 +180,7 @@ run_checks() { # BASE HEAD: prints each miss, returns 1 when there is one
 	last_line() { git show "$head:$1" | grep -v '^[[:space:]]*$' | tail -n 1; }
 
 	local older=0
-	if older_branch "$head"; then
+	if older_branch "$head" proof_code; then
 		older=1
 	fi
 	local changed scene_touched=0 new_ui=()
@@ -360,6 +371,12 @@ run_checks() { # BASE HEAD: prints each miss, returns 1 when there is one
 		fi
 	fi
 
+	# decision (issue 4808): the old decisions file is closed, a new entry is a file of its own
+	if printf '%s\n' "$changed" | grep -q "	$DECISIONS_FILE\$" && ! older_branch "$head" decision_lines &&
+		[ "$(decision_lines "$head")" -gt "$(decision_lines "$base")" ]; then
+		miss decision "$DECISIONS_FILE" "$DECISIONS_FILE is closed and gained an entry: two pull requests that add to it conflict. Fix: git checkout origin/main -- $DECISIONS_FILE, and put the entry in a new file docs/decisions/<date>-<issue>-<key>.md (docs/decisions/README.md)."
+	fi
+
 	# the closed lists (issue 2246): no key may be added to KEYS or OFF_BY_DEFAULT in LiveFlags.luau
 	if printf '%s\n' "$changed" | grep -q "	$FLAGS_FILE\$"; then
 		local list before after
@@ -440,6 +457,7 @@ selftest() {
 		printf 'return {}\n' >"$VENDOR_DIR/Lib.luau"
 		printf 'return {}\n' >"$UI_DIR/OldWindow.luau"
 		printf '# allow list\n' >"$ALLOW_FILE"
+		printf '# Decisions\n\nHow it works.\n\n## Decided\n2026-01-01: a\n2026-01-02: b\n' >"$DECISIONS_FILE"
 		git add -A && git commit -qm base
 	)
 	# each case: name, expected exit, the shell lines that make the change
@@ -549,7 +567,7 @@ selftest() {
 	try "a UI change that is only a comment needs no code" 0 'printf -- "-- a window\nreturn {}\n" >"$UI_DIR/OldWindow.luau"' "No screens here."
 	# main merged in, as GitHub does it: the base is the newer main, the head a merge commit. The branch without this
 	# script (made before the rule) passes by its old line; with the script in it, only the code counts.
-	try_merged() { # name expected-exit body with-script
+	try_merged() { # name expected-exit body with-script [a further shell line for the branch]
 		local got=0 out main
 		n=$((n + 1))
 		BODY_FILE=$dir.body
@@ -561,6 +579,7 @@ selftest() {
 			if [ "$4" = 1 ]; then
 				printf 'proof_code() {\n}\n' >"$GAME_REL/tools/vault-checks.sh"
 			fi
+			eval "${5:-}"
 			git add -A && git commit -qm side
 			git checkout -q -B "main$n" "$(git rev-list --max-parents=0 HEAD)"
 			mkdir -p "$UI_DIR"
@@ -588,6 +607,13 @@ selftest() {
 	try "a new module with a clean function passes" 0 'printf "local R = {}\nfunction R.clean(raw)\n\treturn { a = raw.a }\nend\nR.clean({})\nreturn R\n" >"$SRC_DIR/shared/NewRules.luau"'
 	try "the same local function twice fails" 1 'printf "local S = {}\nlocal function firstLine()\n\treturn 1\nend\nlocal function firstLine()\n\treturn 2\nend\nfunction S.start()\n\treturn firstLine()\nend\nS.start()\nreturn S\n" >"$SRC_DIR/server/OldService.luau"'
 	try "two different local functions pass" 0 'printf "local S = {}\nlocal function firstLine()\n\treturn 1\nend\nlocal function lastLine()\n\treturn 2\nend\nfunction S.start()\n\treturn firstLine() + lastLine()\nend\nS.start()\nreturn S\n" >"$SRC_DIR/server/OldService.luau"'
+	# issue 4808
+	try "an entry added to the closed decisions file fails" 1 'printf "2026-01-03: c\n" >>"$DECISIONS_FILE"'
+	try "an entry put between the old ones fails" 1 'sed -i.bak "s/^2026-01-02: b$/2026-01-03: c\n2026-01-02: b/" "$DECISIONS_FILE"; rm -f "$DECISIONS_FILE.bak"'
+	try "a decision in a file of its own passes" 0 'mkdir -p docs/decisions; printf "2026-01-03: c\n" >docs/decisions/2026-01-03-1-c.md'
+	try "an old entry put right in place passes" 0 'sed -i.bak "s/^2026-01-02: b$/2026-01-02: b, link fixed/" "$DECISIONS_FILE"; rm -f "$DECISIONS_FILE.bak"'
+	try "new words above the entries pass" 0 'sed -i.bak "s/^How it works.$/Closed.\n\nHow it worked./" "$DECISIONS_FILE"; rm -f "$DECISIONS_FILE.bak"'
+	try_merged "an entry from a branch older than the rule passes" 0 "prepush --screens passed, proof $code" 1 'printf "2026-01-03: c\n" >>"$DECISIONS_FILE"'
 	BODY_FILE=""
 	rm -f "$dir.body"
 	if [ "$bad" != 0 ]; then

@@ -235,6 +235,13 @@ PASS_PETS = {
     "Pompom": dict(rarity="Epic", fur="coat_cotton", second="spa_bubblegum", third="pastel_sky", eyes="eye_violet",
                    pattern="gradient", sparkle=True, speck_out=(0.045, 0.03), muzzle=None, nose="nose_bubblegum", fluffy=True,
                    socks="spa_bubblegum", tip="pastel_sky", tail_thick=0.3, scale=1.08, eye_k=1.12, pass_pet=True),
+    # season 2's (#4803, "Starry Nights"): a sleepy moon cat, fluffy lavender fading to rose and pearl, half shut
+    # eyes, a big gold crescent moon on its head over a cloud with two lit stars, wings of white cloud with a lit star on
+    # each and a lit star on its tail
+    "Snooze": dict(rarity="Epic", fur="fur_lavender", second="fur_rose", third="pearl", eyes="eye_gold",
+                   pattern="gradient", sparkle=True, speck_out=(0.045, 0.03), muzzle="pearl", nose="nose_bubblegum",
+                   fluffy=True, lids=True, socks="pearl", tip="pearl", tail_thick=0.3, scale=1.08, eye_k=1.12,
+                   pass_pet=True),
 }
 # Winter Bells' pet (#2052, christmas-bells.md): bought with bells at the Event Booth, no crate holds it. A white cat
 # with a red knit jumper (white stripes, a fur collar and green knit dots) and a gold bell under its chin (the object
@@ -1296,6 +1303,45 @@ def pompom_bow(ctx):
     T.ico(tuple(c + dv * 0.02), th * 0.6, "neon_pink")
 
 
+def moon_crown(ctx):
+    """Snooze (Epic, the Cat Pass pet of season 2): a big gold crescent moon lying back between its ears, resting on
+    a bank of white cloud, a small lit star at each end of the cloud (the object `_Glow`)."""
+    P, w, d = ctx.pen("head"), ctx.hw, ctx.hd
+    G = ctx.piece("Glow", "head", (0, 0, 0.3))
+    c, r, n = Vector((0.0, 0.03, 0.33)), 0.31, 9
+    a0, step = math.radians(62 + 40), math.radians(236 / n)              # the horns open up and to its left
+    for k in range(n):
+        t = a0 + step * (k + 0.5)
+        wide = 0.19 * (0.2 + 0.8 * math.sin(math.pi * (k + 0.5) / n))
+        mid = r - wide / 2
+        P.box(tuple(c + Vector((mid * math.cos(t), 0.0, mid * math.sin(t)))), (wide, 0.13 + 0.004 * (k % 3), step * r * 1.12),
+              GOLD, rot=_ry(-math.degrees(t)))
+    for sx in (-1, 1):
+        G.star((sx * 0.25, -0.15, 0.09), 0.1, 0.046, 0.06, NEON_GOLD, rot=_rz(sx * 8) @ _rx(90))
+    for x, y, rr in ((-0.2, -0.02, 0.13), (0.0, -0.06, 0.15), (0.2, -0.02, 0.13)):                 # the cloud
+        P.ico((x, y, 0.05), rr, "offwhite", scale=(1.1, 1.0, 0.8))
+
+
+def cloud_wings(ctx):
+    """Snooze's back piece: a bank of cloud over the shoulders and a wing of four round puffs out of each side, big
+    to small, up and out, rose at the foot, a lit star on each wing (`_Wings_Glow`) and one on the tail
+    (`_Tail_Star_Glow`, riding the Tail)."""
+    P = ctx.pen("back")
+    G = ctx.piece("Wings_Glow", "back", (0, -0.05, 0.2))
+    y = -0.05
+    P.box((0, y, 0.04), (0.6, 0.26, 0.14), "offwhite")
+    for sx in (-1, 1):
+        for k, (x, z, r, sw) in enumerate(((0.3, 0.14, 0.22, "offwhite"), (0.52, 0.3, 0.26, "offwhite"),
+                                           (0.74, 0.42, 0.22, "offwhite"), (0.87, 0.54, 0.17, "offwhite"),
+                                           (0.58, 0.12, 0.17, "fur_rose"), (0.79, 0.25, 0.15, "fur_rose"))):
+            P.sphere((sx * x, y + 0.012 * k, z), r, sw, scale=(1.0, 0.62, 0.92), segments=8, rings=4)
+        G.star((sx * 0.56, y - 0.155, 0.31), 0.12, 0.055, 0.06, NEON_GOLD, rot=_rz(sx * 6) @ _rx(90))
+    tip, dv, th, a_, _b = _tail_axes(ctx)
+    T = ctx.piece("Tail_Star_Glow", "tail", tuple(tip))
+    T.star(tuple(tip + dv * 0.14), 0.19, 0.085, 0.08, NEON_GOLD, rot=_rx(78))
+    T.bar(tuple(tip - dv * 0.04), tuple(tip + dv * 0.1), 0.08, 0.05, GOLD, up=tuple(a_))
+
+
 def jingle_hat(ctx):
     """Jingle (Winter Bells): a red knit bobble hat with a white cuff and a white bobble, a holly sprig on the cuff
     with two lit berries (`_Glow`)."""
@@ -1641,7 +1687,7 @@ def snowball_back(ctx):
 
 
 HEAD = {"Flurry": flurry_clip, "Mitten": mitten_cap, "Pom": pom_muffs, "Tassel": tassel_band, "Frost": frost_tips,
-        "Sleet": sleet_hat, "Icicle": icicle_crown, "Snowball": snowball_hat, "Pompom": pompom_top, "Jingle": jingle_hat, "Page": page_cap, "Duchess": duchess_tiara, "Knight": knight_helm, "Jester": jester_hat,
+        "Sleet": sleet_hat, "Icicle": icicle_crown, "Snowball": snowball_hat, "Pompom": pompom_top, "Snooze": moon_crown, "Jingle": jingle_hat, "Page": page_cap, "Duchess": duchess_tiara, "Knight": knight_helm, "Jester": jester_hat,
         "Prince": prince_crown, "Princess": princess_tiara, "King": king_crown, "Queen": queen_crown,
         "Fern": fern_crown, "Finn": lily_pad, "Thorn": thorn_crown, "Lotus": lotus_crown, "Bloom": bloom_wheel,
         "Solstice": sun_moon, "Sprout": sprout_leaves, "Twig": twig_antlers, "Petal": blossom_band, "Bumble": bee_feelers,
@@ -1649,7 +1695,7 @@ HEAD = {"Flurry": flurry_clip, "Mitten": mitten_cap, "Pom": pom_muffs, "Tassel":
         "Angler": angler_lure, "Nebula": orbit_ring, "Dragon": petal_horns, "Blaze": flame_fan,
         "Pearl": shell_crown, "Halo": halo_ring}
 BACK = {"Flurry": flurry_coat, "Pom": pom_capelet, "Tassel": tassel_scarf, "Frost": frost_ruff, "Sleet": sleet_wings,
-        "Icicle": icicle_coat, "Snowball": snowball_back, "Pompom": pompom_bow, "Jingle": jingle_jumper, "Page": scroll_pack, "Duchess": satin_bow, "Knight": knight_shield, "Jester": jester_ruff,
+        "Icicle": icicle_coat, "Snowball": snowball_back, "Pompom": pompom_bow, "Snooze": cloud_wings, "Jingle": jingle_jumper, "Page": scroll_pack, "Duchess": satin_bow, "Knight": knight_shield, "Jester": jester_ruff,
         "Prince": prince_cape, "Princess": gown_bow, "King": king_mantle, "Queen": queen_mantle,
         "Fern": fern_sprays, "Finn": koi_fin, "Thorn": bramble_wings, "Lotus": lotus_wings,
         "Bloom": butterfly_wings, "Solstice": light_wings, "Petal": petal_cape, "Bumble": bee_wings, "Midas": gold_wings, "Starcoat": present_pack, "Ooze": slime_jar, "Glitch": error_sprite, "Angler": fin_sail, "Nebula": star_trail,
@@ -1661,6 +1707,7 @@ EXTRA = {"Flurry": {"Glow": "Prop"}, "Mitten": {"Glow": "Prop"}, "Pom": {"Glow":
          "Icicle": {"Glow": "Prop", "Wings_Glow": "Prop2", "Tail_Flake_Glow": "Tail"},
          "Snowball": {"Glow": "Prop", "Arms_Glow": "Prop2", "Tail_Twig_Glow": "Tail"},
          "Pompom": {"Glow": "Prop", "Bow_Glow": "Prop2", "Tail_Pom_Glow": "Tail"},
+         "Snooze": {"Glow": "Prop", "Wings_Glow": "Prop2", "Tail_Star_Glow": "Tail"},
          "Jingle": {"Glow": "Prop", "Bell": "Prop2"},
          "Page": {"Glow": "Prop"}, "Duchess": {"Glow": "Prop"},
          "Knight": {"Glow": "Prop", "Shield_Glow": "Prop2", "Tail_Flag_Glow": "Tail"},

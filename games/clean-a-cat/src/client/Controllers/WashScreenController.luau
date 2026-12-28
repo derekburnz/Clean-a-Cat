@@ -33,6 +33,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
 local WashScreenRules = require(Shared:WaitForChild("WashScreenRules"))
+local WorkerRules = require(Shared:WaitForChild("WorkerRules"))
 
 local BubbleWipe = require(script.Parent.Parent:WaitForChild("Effects"):WaitForChild("BubbleWipe"))
 local UI = require(script.Parent.Parent:WaitForChild("UI"))
@@ -47,6 +48,7 @@ local up = false -- the wash screen is up (or its wipe in is under way)
 local turn = 0 -- bumped on every change, so a stale wipe or look does nothing
 local room: Model? = nil
 local roomAt: Vector3? = nil -- the spot the room stands on
+local roomAhead: Vector3? = nil -- (washTubsHide) the way the room faces; nil looks for clutter along the world's axes
 local hidden: { [Instance]: number } = {} -- each part, decal or texture hidden here, with its own fade to put back
 local playerListWas: boolean? = nil
 local unqueried: { [BasePart]: boolean } = {} -- the plots' parts with CanQuery off, which a part query skips
@@ -132,6 +134,19 @@ local function ownTool(top: Instance): boolean
 	)
 end
 
+-- (washTubsHide, issue 4687) Is `model` a helper's wash stand (the cat and the helper at it are inside it), or a tub
+-- built for one? The player's own tub is neither.
+local function helperStand(model: Instance): boolean
+	return model:GetAttribute(WorkerRules.WORKER_ATTRIBUTE) ~= nil
+		or SpaLayout.TIDY_HIDES[model.Name] == true
+end
+
+-- (washTubsHide) `point` as WashScreenRules.inRoom and reaches take it for the room that is up.
+local function toRoom(point: Vector3): Vector3
+	local at, ahead = roomAt, roomAhead
+	return if at and ahead then WashScreenRules.turned(point, at, ahead) else point
+end
+
 -- (washStage) Is `item` a figure's, or a helper's effect, wherever it stands? `top` is the Workspace or Terrain child
 -- it sits under. The player's own avatar and carried cat (WashView and CarryController look after those), the room,
 -- the wash's folder and the wash's own effects never are.
@@ -153,12 +168,14 @@ local function stageForeign(item: Instance, top: Instance): boolean
 	then
 		return true -- a helper's effects (or another figure's), or another player
 	end
+	local tubs = LiveFlags.isOn(WashScreenRules.TUBS_FLAG)
 	local at: Instance? = item
 	while at do
 		if
 			at:IsA("Model")
 			and (
 				WashScreenRules.figureName(at.Name)
+				or (tubs and helperStand(at))
 				or at:FindFirstChildWhichIsA("Humanoid") ~= nil
 				or at:FindFirstChildWhichIsA("AnimationController") ~= nil
 			)
@@ -271,7 +288,7 @@ local function hideIfInRoom(item: Instance)
 	local clear = LiveFlags.isOn(WashScreenRules.CLEAR_FLAG)
 	if
 		hidden[part] == nil
-		and WashScreenRules.reaches(part.Position, part.Size.Magnitude / 2, at)
+		and WashScreenRules.reaches(toRoom(part.Position), part.Size.Magnitude / 2, at)
 		and not WashScreenRules.keepsPart(part.Position, part.Size, at, clear)
 	then
 		hideOne(part)
@@ -352,7 +369,7 @@ local function reseal()
 			seal.loose[part] = nil
 		elseif
 			hidden[part] == nil
-			and WashScreenRules.reaches(part.Position, part.Size.Magnitude / 2, at)
+			and WashScreenRules.reaches(toRoom(part.Position), part.Size.Magnitude / 2, at)
 			and not WashScreenRules.keepsPart(part.Position, part.Size, at, clear)
 		then
 			hideOne(part)
@@ -482,7 +499,9 @@ local function hideClutter(spot: Vector3)
 	params.FilterDescendantsInstances = skip
 	local clear = LiveFlags.isOn(WashScreenRules.CLEAR_FLAG) -- a long part is never kept as the station's
 	local h = WashScreenRules.HALF
-	local centre = CFrame.new(spot + Vector3.new(0, WashScreenRules.HEIGHT / 2, 0))
+	local middle = spot + Vector3.new(0, WashScreenRules.HEIGHT / 2, 0)
+	local ahead = roomAhead
+	local centre = if ahead then CFrame.lookAt(middle, middle + ahead) else CFrame.new(middle)
 	local size = Vector3.new(h * 2, WashScreenRules.HEIGHT + 2, h * 2)
 	for _, part in Workspace:GetPartBoundsInBox(centre, size, params) do
 		if
@@ -505,7 +524,7 @@ local function hideClutter(spot: Vector3)
 			unqueried[part] = nil
 		elseif
 			hidden[part] == nil
-			and WashScreenRules.reaches(part.Position, part.Size.Magnitude / 2, spot)
+			and WashScreenRules.reaches(toRoom(part.Position), part.Size.Magnitude / 2, spot)
 			and not WashScreenRules.keepsPart(part.Position, part.Size, spot, clear)
 		then
 			hideOne(part)
@@ -523,7 +542,7 @@ local function hideClutter(spot: Vector3)
 			marked[part] = nil
 		elseif
 			hidden[part] == nil
-			and WashScreenRules.reaches(part.Position, part.Size.Magnitude / 2, spot)
+			and WashScreenRules.reaches(toRoom(part.Position), part.Size.Magnitude / 2, spot)
 		then
 			hideOne(part)
 			for _, child in part:GetChildren() do
@@ -932,13 +951,14 @@ end
 
 local function inRoom(point: Vector3): boolean
 	local at = roomAt
-	return at ~= nil and WashScreenRules.inRoom(point, at)
+	return at ~= nil and WashScreenRules.inRoom(toRoom(point), at)
 end
 
 local function dropRoom()
 	local old = room
 	room = nil
 	roomAt = nil
+	roomAhead = nil
 	if old then
 		old:Destroy()
 	end
@@ -973,6 +993,7 @@ local function placeRoom(spot: CFrame)
 	model.Parent = Workspace
 	room = model
 	roomAt = spot.Position
+	roomAhead = if LiveFlags.isOn(WashScreenRules.TUBS_FLAG) then ahead else nil
 	hideClutter(spot.Position)
 end
 

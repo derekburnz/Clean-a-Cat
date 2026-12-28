@@ -11,7 +11,8 @@
 --   phone    a phone in the left hand held up in front, head down, thumb scrolling, now and then a small laugh
 --   doze     the head nods off (a catch half way), sleeps with a slow breath, then wakes with a start and a double take
 --   music    hands up to the ears and headphones go on, a nod and a sway to a beat of their own, a foot tapping
---            (the townsfolk who wears headphones already just listens); they come off again at the end
+--            (the townsfolk who wears headphones already just listens); they come off again at the end. Never for a
+--            customer in a hat: the band would cut through it and flicker (issue 4697)
 --   stretch  both arms up over the head, a look up, back down (not while the right hand holds a carrier)
 -- Every act eases in and out, and all of it scales with the sit, so standing up to fetch the clean cat (or a switch
 -- flip) blends straight back to today's pose. Reduced Motion: no acts.
@@ -22,7 +23,8 @@
 -- Client only and cosmetic: nothing here fires a remote or moves a part the server moves.
 --
 --   WaitIdle.roll(seed, n) -> number                   pure: a repeatable number in [0, 1) for a seed and a count
---   WaitIdle.pick(seed, n, last, carrying) -> string   pure: the n-th act of a figure (never `last` again)
+--   WaitIdle.pick(seed, n, last, carrying, hat) -> string   pure: the n-th act of a figure (never `last` again)
+--   WaitIdle.wearsHat(headTop, tops) -> boolean        pure: whether a flat piece on the head reaches the band's top
 --   WaitIdle.length(act, seed, n) -> number            pure: how long that act runs, in seconds
 --   WaitIdle.shape(act, t, length, seed, ownPhones, carrying) -> Shape
 --                                                      pure: the act's pose t seconds in (absolute angles to blend
@@ -51,6 +53,9 @@ WaitIdle.SIT_END = 0.5 -- under this (standing up) an act ends and its prop goes
 WaitIdle.EASE = 0.6 -- seconds an act eases in and out over
 -- the townsfolk who wear headphones in their model already (townsfolk.py `phones`): no prop, no hands to the ears
 WaitIdle.OWN_PHONES = table.freeze({ Juno = true } :: { [string]: boolean })
+WaitIdle.BAND_UP = 0.17 -- studs: the middle of the headphone band over the top of the head block
+WaitIdle.BAND_THICK = 0.14
+WaitIdle.HAT_SLACK = 0.015 -- a piece this little under the band's top still flickers through it
 
 local rad = math.rad
 WaitIdle.PHONE_ARM = rad(75) -- the left arm up in front: the phone at chest height
@@ -98,17 +103,40 @@ local function lerp(a: number, b: number, u: number): number
 	return a + (b - a) * u
 end
 
-function WaitIdle.pick(seed: number, n: number, last: string?, carrying: boolean?): string
+-- `headTop` is the top of the head block, `tops` the top of every other piece on the head that is not a ball. Flat
+-- hair stays under the band and balls (curls, a bun, a pom-pom) only nestle against it; a hat, a crown or a beret
+-- comes up level with the band or over it, so the two would run through each other. Measured rather than listed by
+-- name, so a hat added later counts by itself.
+function WaitIdle.wearsHat(headTop: number, tops: { number }): boolean
+	local bandTop = headTop + WaitIdle.BAND_UP + WaitIdle.BAND_THICK / 2
+	for _, top in tops do
+		if top >= bandTop - WaitIdle.HAT_SLACK then
+			return true
+		end
+	end
+	return false
+end
+
+function WaitIdle.pick(
+	seed: number,
+	n: number,
+	last: string?,
+	carrying: boolean?,
+	hat: boolean?
+): string
+	local function allowed(act: string): boolean
+		return act ~= last and not (carrying and act == "stretch") and not (hat and act == "music")
+	end
 	local total = 0
 	for _, act in WaitIdle.ACTS do
-		if act ~= last and not (carrying and act == "stretch") then
+		if allowed(act) then
 			total += WaitIdle.WEIGHT[act]
 		end
 	end
 	local at = WaitIdle.roll(seed, n) * total
 	local chosen = "look"
 	for _, act in WaitIdle.ACTS do
-		if act ~= last and not (carrying and act == "stretch") then
+		if allowed(act) then
 			chosen = act
 			at -= WaitIdle.WEIGHT[act]
 			if at < 0 then
@@ -274,6 +302,31 @@ local function measure(figure: any, piece: number): (Box?, Box?)
 	return biggest, lowest
 end
 
+-- Whether the figure's own head pieces leave no room for the headphone band (wearsHat).
+local function hatted(figure: any): boolean
+	local head = measure(figure, JOINT_HEAD)
+	if head == nil then
+		return false
+	end
+	local tops: { number } = {}
+	for i, item in figure.parts do
+		if figure.piece[i] ~= JOINT_HEAD or figure.owner[i] ~= figure.model then
+			continue
+		end
+		local part = item :: BasePart
+		if part:IsA("Part") and (part :: Part).Shape == Enum.PartType.Ball then
+			continue
+		end
+		local rest: CFrame = figure.rest[i]
+		local size = part.Size
+		local half = math.abs(rest.RightVector.Y) * size.X
+			+ math.abs(rest.UpVector.Y) * size.Y
+			+ math.abs(rest.LookVector.Y) * size.Z
+		table.insert(tops, rest.Position.Y + half / 2)
+	end
+	return WaitIdle.wearsHat(head.centre.Y + head.size.Y / 2, tops)
+end
+
 local function block(parent: Instance, size: Vector3, place: CFrame, rgb: { number }): Part
 	local part = Instance.new("Part")
 	part.Name = "WaitPropPart"
@@ -328,10 +381,15 @@ local function headphones(figure: any, colour: { number }): Model?
 	model.Name = WaitIdle.PROP
 	local c, size = head.centre, head.size
 	local base: CFrame = figure.at[JOINT_HEAD] -- the head's frame as last drawn
-	local top = c.Y + size.Y / 2 + 0.17
+	local top = c.Y + size.Y / 2 + WaitIdle.BAND_UP
 	local cupY = c.Y - 0.125
 	local half = size.X / 2
-	block(model, Vector3.new(size.X + 0.36, 0.14, 0.22), base * CFrame.new(c.X, top, c.Z), INK)
+	block(
+		model,
+		Vector3.new(size.X + 0.36, WaitIdle.BAND_THICK, 0.22),
+		base * CFrame.new(c.X, top, c.Z),
+		INK
+	)
 	for _, side in { -1, 1 } do
 		local strapTop = top
 		local strapBottom = cupY + 0.25
@@ -360,6 +418,7 @@ type State = {
 	nextAt: number?,
 	prop: Model?,
 	ownPhones: boolean,
+	hat: boolean, -- no room for headphones: never plays music
 	colour: { number },
 }
 
@@ -398,6 +457,7 @@ function WaitIdle.start(isOn: () -> boolean)
 			end
 			local look = figure.model:GetAttribute("Look")
 			local seed: number = figure.seed
+			local ownPhones = type(look) == "string" and WaitIdle.OWN_PHONES[look] == true
 			local made: State = {
 				seed = seed,
 				n = 0,
@@ -406,7 +466,8 @@ function WaitIdle.start(isOn: () -> boolean)
 				length = 0,
 				nextAt = nil,
 				prop = nil,
-				ownPhones = type(look) == "string" and WaitIdle.OWN_PHONES[look] == true,
+				ownPhones = ownPhones,
+				hat = not ownPhones and hatted(figure),
 				colour = CASES[1 + math.floor(WaitIdle.roll(seed + 0.13, 0) * #CASES)],
 			}
 			states[figure] = made
@@ -464,7 +525,7 @@ function WaitIdle.start(isOn: () -> boolean)
 				return
 			end
 			state.n += 1
-			local act = WaitIdle.pick(state.seed, state.n, nil, carrying)
+			local act = WaitIdle.pick(state.seed, state.n, nil, carrying, state.hat)
 			state.act = act
 			state.began = now
 			state.length = WaitIdle.length(act, state.seed, state.n)
@@ -474,7 +535,7 @@ function WaitIdle.start(isOn: () -> boolean)
 		if t >= state.length then
 			dropProp(figure, state)
 			state.n += 1
-			local nextAct = WaitIdle.pick(state.seed, state.n, act, carrying)
+			local nextAct = WaitIdle.pick(state.seed, state.n, act, carrying, state.hat)
 			state.act = nextAct
 			state.began = now
 			state.length = WaitIdle.length(nextAct, state.seed, state.n)

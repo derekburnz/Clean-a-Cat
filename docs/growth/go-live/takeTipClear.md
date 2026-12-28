@@ -1,0 +1,1 @@
+- `takeTipClear` (issue 4802): the tip "Take him" is hidden while the big arrow with "Take" over Suds is on the screen; it covered part of the word. Needs `boxWalkOpen`. Client only: no upload, remote or save field. First session change: goes on with the live push that carries it, after the look on dev with a new save. Rollback is switching it off, no restart.

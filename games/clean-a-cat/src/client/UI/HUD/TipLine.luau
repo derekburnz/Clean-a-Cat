@@ -43,7 +43,9 @@ local QUIET_PAD = 20 -- design px: the pill's left padding once the chip is gone
 TipLine.LIP_FLAG = "tipLip"
 local HUD_FLAG = "gameHud"
 
-export type Tip = { step: number, total: number, say: string }
+-- `hidden` (switch takeTipClear, issue 4802): the pill is not drawn but still holds the top line, so nothing else pops
+-- in there; for a tip whose words are on the screen already
+export type Tip = { step: number, total: number, say: string, hidden: boolean? }
 
 local CHIP_GOLD = Color3.fromHex("FFD84D") -- the draft's count chip, the same gold as the dim's lit ring
 local STROKE = 4 -- design px: the pill's ink edge (the kit's --stroke)
@@ -168,8 +170,10 @@ local function redraw()
 		return
 	end
 	local shown = TipLine.isShown()
-	p.holder.Visible = shown and not (aside and LiveFlags.isOn(TipLine.TRAY_FLAG))
 	local current = tip
+	p.holder.Visible = shown
+		and not (aside and LiveFlags.isOn(TipLine.TRAY_FLAG))
+		and not (current ~= nil and current.hidden == true)
 	if not shown or current == nil then
 		return
 	end

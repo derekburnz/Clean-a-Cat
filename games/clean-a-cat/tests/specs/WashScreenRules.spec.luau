@@ -172,6 +172,50 @@ return function()
 			end)
 		end)
 
+		describe("washTubsHide (issue 4687)", function()
+			local SpaLayout = require(game:GetService("ReplicatedStorage").Shared.SpaLayout)
+
+			it("ships behind its own switch that starts off", function()
+				expect(WashScreenRules.TUBS_FLAG).to.equal("washTubsHide")
+				expect(table.find(LiveFlags.KEYS, WashScreenRules.TUBS_FLAG)).to.be.ok()
+				expect(LiveFlags.OFF_BY_DEFAULT[WashScreenRules.TUBS_FLAG]).to.equal(true)
+			end)
+
+			it("clears Lou's stand out of the room on every plot of the ring", function()
+				-- in the walk-in room his stand is 12 studs left of the tub and 10.8 behind it: in the room's corner
+				local tubAt = (SpaLayout.plotSpotFor("SpotTub", true, true) :: any).position
+				local louAt = (
+					SpaLayout.standSpotFor("SpotWorkerLou", true, true, true, true) :: any
+				).position
+				local missed = 0
+				for slot = 1, SpaLayout.PLOT_COUNT do
+					local pivot, yaw = SpaLayout.slotPose(slot, true)
+					local tub = pivot + SpaLayout.turn(tubAt, yaw)
+					local lou = pivot + SpaLayout.turn(louAt, yaw)
+					local ahead = SpaLayout.turn(Vector3.new(0, 0, -1), yaw)
+					if not WashScreenRules.inRoom(lou, tub) then
+						missed += 1 -- the fault: looked for along the world's axes, he is not in the room
+					end
+					expect(WashScreenRules.inRoom(WashScreenRules.turned(lou, tub, ahead), tub)).to.equal(
+						true
+					)
+				end
+				expect(missed).to.equal(4)
+			end)
+
+			it("turns a point round the spot and changes nothing in an unturned room", function()
+				local spot = Vector3.new(10, 1, 20)
+				local point = Vector3.new(13, 4, 25)
+				local same = WashScreenRules.turned(point, spot, Vector3.new(0, 0, -1))
+				expect((same - point).Magnitude < 1e-6).to.equal(true)
+				-- a room that faces +X: 3 along X is 3 ahead of it (-Z), 5 along Z is 5 to its right (+X)
+				local turned = WashScreenRules.turned(point, spot, Vector3.new(2, 0.5, 0))
+				expect((turned - Vector3.new(15, 4, 17)).Magnitude < 1e-6).to.equal(true)
+				-- no way to face: left as it is
+				expect(WashScreenRules.turned(point, spot, Vector3.new(0, 1, 0))).to.equal(point)
+			end)
+		end)
+
 		describe("washStage (issue 2619)", function()
 			it("ships behind its own switch that starts off", function()
 				expect(table.find(LiveFlags.KEYS, WashScreenRules.STAGE_FLAG)).to.be.ok()

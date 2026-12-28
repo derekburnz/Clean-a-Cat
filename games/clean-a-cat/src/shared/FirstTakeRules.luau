@@ -8,6 +8,9 @@
 local FirstTakeRules = {}
 
 FirstTakeRules.FLAG = "firstTakeBig"
+-- (issue 4806) On a phone the event clock at the top middle stood right over the cat as seen from the tub, and the arrow
+-- stayed away for some 20 px of it. With this switch it slides down on the cat until it is clear.
+FirstTakeRules.UNDER_FLAG = "takeUnderClock"
 FirstTakeRules.TASK = "takeCat" -- ShowHowRules.TASK_SAY's id: what the save remembers once a cat was taken
 FirstTakeRules.SIZE = 112 -- design px: the arrow's box (the finger's is about half)
 FirstTakeRules.MIN_SIZE = 72 -- real px, on a small phone
@@ -93,6 +96,39 @@ function FirstTakeRules.fits(box: Box, screen: Vector2, zones: { Box }): boolean
 		end
 	end
 	return true
+end
+
+-- Where the arrow over `tip` goes: its own spot when that is clear, else (`under`) the highest one below the zones in
+-- its way, SLIDE of its size down at most. nil: no clear room.
+function FirstTakeRules.place(
+	tip: Vector2,
+	size: number,
+	screen: Vector2,
+	zones: { Box },
+	under: boolean
+): Box?
+	local own = FirstTakeRules.arrowBox(tip, size)
+	if FirstTakeRules.fits(own, screen, zones) then
+		return own
+	elseif not under then
+		return nil
+	end
+	local tall = own.max.Y - own.min.Y
+	local lowest = tip.Y - FirstTakeRules.GAP - tall + size * FirstTakeRules.SLIDE
+	local best: Box? = nil
+	for _, zone in zones do
+		local top = zone.max.Y + FirstTakeRules.GAP
+		if top > own.min.Y and top <= lowest and (best == nil or top < best.min.Y) then
+			local box: Box = {
+				min = Vector2.new(own.min.X, top),
+				max = Vector2.new(own.max.X, top + tall),
+			}
+			if FirstTakeRules.fits(box, screen, zones) then
+				best = box
+			end
+		end
+	end
+	return best
 end
 
 return table.freeze(FirstTakeRules)

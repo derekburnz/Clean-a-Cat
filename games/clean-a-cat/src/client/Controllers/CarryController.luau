@@ -1555,6 +1555,12 @@ function CarryController.takePoint(anyQuest: boolean?): Vector3?
 	return spot
 end
 
+-- (firstEpic) The cat takePoint names, as drawn on the counter; nil with none drawn.
+function CarryController.takeCat(): Model?
+	local _, cat = takeSpot()
+	return cat
+end
+
 -- (switch firstPointer) And where the tub's seat is, while the cat is in the player's arms and not yet hopping in.
 function CarryController.tubPoint(): Vector3?
 	if placing or where() ~= CarryRules.ARMS then
@@ -1562,6 +1568,12 @@ function CarryController.tubPoint(): Vector3?
 	end
 	local seat: CFrame = if scrub then scrub.seatSpot() else SpaLayout.tubSpot()
 	return seat.Position
+end
+
+-- (switch carryStay, issue 4701) Whether the cat is really in the player's arms on this device. False when the server
+-- says "arms" but no cat could be drawn, so nothing holds a player who has nothing to put in the tub.
+function CarryController.holding(): boolean
+	return held ~= nil and where() == CarryRules.ARMS
 end
 
 -- (switch firstPointer) Whether the player's own "Put in tub" was asked for the cat last in their arms. The carry

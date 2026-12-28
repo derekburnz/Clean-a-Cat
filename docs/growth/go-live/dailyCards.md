@@ -1,0 +1,1 @@
+- `dailyCards` (issue 4749) the Daily page as seven bright cards in two rows, day 7 two cards wide, with the time left on tomorrow's card; needs checkinCard on. May go live with the push that carries it, once the page is seen on dev before and after a claim. Off again: the checkinBig cards come back.

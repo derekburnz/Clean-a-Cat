@@ -3,7 +3,7 @@
 -- side more obviously for that step"): when the screen dims slightly round the HUD's Helpers button. Only the first
 -- "Hire Jo" quest gets it, and only while all of these hold:
 --   * the guide's yellow arrow is on that button (hireLead), so Jo can be paid for and hired now
---   * nothing else goes on: no wash, no cat in the arms, no window, card or recap, no loading screen
+--   * nothing else goes on: no wash (washing), no cat in the arms, no window, card or recap, no loading screen
 --   * Hints are on (Settings)
 --   * the player has not opened Helpers since this quest came up in this visit; a rejoin shows it again
 -- and once they have held for SETTLE seconds. The first that fails takes it away at once.
@@ -26,6 +26,16 @@ export type Facts = {
 	washing: boolean, -- a wash is under way
 	busy: boolean, -- a window, a card, the recap or the loading screen is up
 }
+
+-- Whether a wash is under way, from ScrubController.stage() and .leaving(). The tub keeps the stage "done" after a wash
+-- until the next cat sits down, so "done" is a wash only while that cat is still on its way out; "waiting" is an empty
+-- tub.
+function HireSpotRules.washing(stage: string?, leaving: boolean): boolean
+	if stage == "done" then
+		return leaving
+	end
+	return stage ~= nil and stage ~= "waiting"
+end
 
 function HireSpotRules.due(facts: Facts): boolean
 	return facts.on

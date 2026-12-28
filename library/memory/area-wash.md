@@ -7,7 +7,7 @@ Add a new wash note's line here, not in MEMORY.md.
 - [wash-loop-polish](wash-loop-polish.md): polish rounds, what is tuned (Derek 2026-12-15). Fix notes: [2](wash-loop-polish-2.md) first swing, [3](wash-loop-polish-3.md) recapCalm, [4](wash-loop-polish-4.md) walkSteady, [5](wash-loop-polish-5.md) washFinal, [6](wash-loop-polish-6.md) oneGuide
 - [wash-camera](wash-camera.md): glide, swing, calmCamera, claw shot
 - [view-steady](view-steady.md): camera shifting after a click (viewSteady, 4011)
-- [event-intro](event-intro.md): camera at the town's middle during a wash was the Event Booth intro (introNoWash, 4166); ask WashView.wanted(), not active()
+- [event-intro](event-intro.md): camera at the town's middle during a wash was the Event Booth intro (4166); the scene and WashView.wanted() were removed in 4699
 - [filthy-coat](filthy-coat.md): level 4 mud coat (3128)
 - [low-dirt](low-dirt.md): more mud on level 1 and 2 (lowDirt), cat turns when the front is clean (turnClean)
 - [turn-sure](turn-sure.md): scrub turn still missed (turnSure, 4019), brushTurn

@@ -30,7 +30,7 @@ Winter event
 - [jingle-bell](jingle-bell.md): floating gold ball in the spa was Jingle's bell (4305)
 - [winter-bells-asks](winter-bells-asks.md): Derek's asks 2026-12-21 (giftGreen, snowNoCap, globeGift, globeTidy, rollAnywhere)
 - [event-clear](event-clear.md): clear Bells and Globe windows (eventClear)
-- [event-intro](event-intro.md): booth intro scene (bellIntro)
+- [event-intro](event-intro.md): booth intro scene (bellIntro), removed in 4699
 - [booth-keep](booth-keep.md): first open lag, one tap rolls (boothKeep, rollNow)
 - [globe-keep](globe-keep.md): Snow Globe window kept between opens (globeKeep, 4287), screen check fault
 - [globe-open](globe-open.md): opening pop-up (globeOpen)

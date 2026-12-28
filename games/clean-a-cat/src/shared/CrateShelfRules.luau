@@ -6,7 +6,9 @@
 -- pets inside (rarest last, a pet not owned yet as a shadow), what its pets do as a picture and a few words, its own
 -- Open and its odds one tap away. A kind the player holds none of still shows (faded, with where it comes from) so
 -- the crates on offer are seen; the Gift and Star crates only while held. The cards keep one order, so a child learns
--- where each crate sits. Pure, so tests/specs/CrateShelfRules.spec.luau covers it; client only, nothing saved.
+-- where each crate sits. (crateHeldFirst, issue 4698; Derek 2026-12-25: "always have crates that you have qty of brought
+-- to first slots so you can claim them easier instead of scrolling") With that switch the held crates come first, each
+-- group in that same order (slots). Pure, so tests/specs/CrateShelfRules.spec.luau covers it; client only, nothing saved.
 local CheckinRules = require(script.Parent:WaitForChild("CheckinRules"))
 local ChristmasRules = require(script.Parent:WaitForChild("ChristmasRules"))
 local CrateRules = require(script.Parent:WaitForChild("CrateRules"))
@@ -16,6 +18,7 @@ local TrueWordsRules = require(script.Parent:WaitForChild("TrueWordsRules"))
 local CrateShelfRules = {}
 
 CrateShelfRules.FLAG = "crateShelf"
+CrateShelfRules.HELD_FLAG = "crateHeldFirst"
 CrateShelfRules.WINDOW = "CrateShelf"
 CrateShelfRules.TITLE = "Crates"
 CrateShelfRules.BADGE = "Crate"
@@ -106,6 +109,7 @@ export type Inputs = {
 	canBuy: boolean?, -- the Robux rows would show on the crate window (CrateRules.SHOP_KIND)
 	types: boolean?, -- crateTypes (tests; LiveFlags when nil)
 	kinds: boolean?, -- crateKinds (tests; LiveFlags when nil)
+	keep: { string }?, -- (crateHeldFirst) kinds that keep their card with none held: on show in the open window
 	snowEvent: boolean?, -- (snowCrate) the switch on and a winter event running: the Snow Crate shows with none held
 	isOn: ((flag: string) -> boolean)?, -- for the picture (cratePics); LiveFlags when nil
 }
@@ -223,7 +227,10 @@ function CrateShelfRules.cards(inputs: Inputs): { Card }
 	local out: { Card } = {}
 	for _, kind in CrateShelfRules.ORDER do
 		local count = math.max(0, math.floor(inputs.counts[kind] or 0))
-		if not CrateShelfRules.shows(kind, count, types, kinds, inputs.snowEvent) then
+		if
+			not CrateShelfRules.shows(kind, count, types, kinds, inputs.snowEvent)
+			and not (inputs.keep and table.find(inputs.keep, kind))
+		then
 			continue
 		end
 		local pets: { Pet } = {}
@@ -261,6 +268,36 @@ function CrateShelfRules.cards(inputs: Inputs): { Card }
 			canBuy = count <= 0 and kind == CrateRules.SHOP_KIND and inputs.canBuy == true,
 			gold = CrateRules.isGold(kind),
 		})
+	end
+	return out
+end
+
+-- (crateHeldFirst, issue 4698) The cards in the slots they stand in: the crates held first, then the rest, both in the
+-- order given. `was`: the kinds as they stand in the window while it is open. They keep their slots, also one that ran
+-- out, so nothing moves under the player's finger; a crate new to the row goes to its end.
+function CrateShelfRules.slots(cards: { Card }, was: { string }?): { Card }
+	local out: { Card } = {}
+	if was then
+		for _, kind in was do
+			for _, card in cards do
+				if card.kind == kind then
+					table.insert(out, card)
+				end
+			end
+		end
+		for _, card in cards do
+			if not table.find(was, card.kind) then
+				table.insert(out, card)
+			end
+		end
+		return out
+	end
+	for _, held in { true, false } do
+		for _, card in cards do
+			if (card.count > 0) == held then
+				table.insert(out, card)
+			end
+		end
 	end
 	return out
 end

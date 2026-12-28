@@ -13,6 +13,8 @@
 -- Each piece keeps its own colour in an attribute, so turning the switch off puts every piece back exactly. A window
 -- that sets a new colour later gets it mapped the same way. Nothing is followed until the switch is first on, so with
 -- it off this costs nothing.
+-- (lookSpread, issue 4685) a hidden piece that arrives when the frame is full gets its colours in a later frame or
+-- when its window is shown (UI/LookTurns), and the switches are read once for all the pieces of one step.
 --
 --   WarmTheme.watch(root)   follows everything under root once the switch is first on (UI.init: PlayerGui)
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -24,6 +26,7 @@ local LookOnce = require(Shared:WaitForChild("LookOnce"))
 local WarmThemeRules = require(Shared:WaitForChild("WarmThemeRules"))
 
 local Kit = require(script.Parent:WaitForChild("Kit"))
+local LookTurns = require(script.Parent:WaitForChild("LookTurns"))
 
 local WarmTheme = {}
 
@@ -43,19 +46,49 @@ end
 local LILAC_FLAG = "epicLilac"
 local EPICS: { Color3 } = { Kit.RARITY.Epic, Color3.fromHex(GachaViewRules.COLOUR.Epic) }
 
-local function lilac(c: Color3): boolean
-	return LiveFlags.isOn(LILAC_FLAG) and WarmThemeRules.isTintOf(c, EPICS)
+-- The switches the colours hang on, as they are now.
+type Switches = { on: boolean, lilac: boolean, greys: boolean }
+local function readSwitches(): Switches
+	return {
+		on = LiveFlags.isOn(WarmTheme.FLAG),
+		lilac = LiveFlags.isOn(LILAC_FLAG),
+		greys = LiveFlags.isOn("warmGreys"),
+	}
+end
+
+-- (lookSpread) The same, read once for all the pieces of one step.
+local stepSwitches: Switches? = nil
+local function switchesOfStep(): Switches
+	local now = stepSwitches
+	if now == nil then
+		now = readSwitches()
+		stepSwitches = now
+		task.defer(function()
+			stepSwitches = nil
+		end)
+	end
+	return now :: Switches
+end
+
+local function lilac(c: Color3, now: Switches?): boolean
+	local on = if now then now.lilac else LiveFlags.isOn(LILAC_FLAG)
+	return on and WarmThemeRules.isTintOf(c, EPICS)
+end
+
+local function greys(now: Switches?): boolean
+	return if now then now.greys else LiveFlags.isOn("warmGreys")
 end
 
 type Role = string -- "ink", "fill", "dim" or "sequence"
 
-local function map(own: any, role: Role): any
-	if (role == "ink" or role == "fill") and lilac(own :: Color3) then
+-- `now`: the switches as read for this step; without it each is asked for the piece
+local function map(own: any, role: Role, now: Switches?): any
+	if (role == "ink" or role == "fill") and lilac(own :: Color3, now) then
 		return own
 	elseif role == "ink" then
 		return WarmThemeRules.ink(own :: Color3, keep)
 	elseif role == "fill" then
-		return WarmThemeRules.fill(own :: Color3, keep, LiveFlags.isOn("warmGreys"))
+		return WarmThemeRules.fill(own :: Color3, keep, greys(now))
 	elseif role == "dim" then
 		return WarmThemeRules.dim(own :: Color3)
 	end
@@ -69,9 +102,9 @@ local function map(own: any, role: Role): any
 	local points: { ColorSequenceKeypoint } = {}
 	local changed = false
 	for _, point in given do
-		local warm = if lilac(point.Value)
+		local warm = if lilac(point.Value, now)
 			then point.Value
-			else WarmThemeRules.fill(point.Value, keep, LiveFlags.isOn("warmGreys"))
+			else WarmThemeRules.fill(point.Value, keep, greys(now))
 		changed = changed or warm ~= point.Value
 		table.insert(points, ColorSequenceKeypoint.new(point.Time, warm))
 	end
@@ -118,11 +151,11 @@ local function rolesOf(piece: Instance): { [string]: Role }
 end
 
 -- Shows the warm colour while on, else the piece's own colour back.
-local function set(piece: Instance, property: string, role: Role, on: boolean)
+local function set(piece: Instance, property: string, role: Role, on: boolean, now: Switches?)
 	local key = OWN .. property
 	local kept = piece:GetAttribute(key)
 	local own: any = if kept ~= nil then kept else (piece :: any)[property]
-	local warm = map(own, role)
+	local warm = map(own, role, now)
 	if on and differs(warm, own) then
 		if kept == nil then
 			piece:SetAttribute(key, own)
@@ -187,7 +220,17 @@ local function follow(piece: Instance)
 	end
 end
 
+-- (lookSpread) A piece that arrived: its colours first and then its listeners, which so never hear our own writes.
+local turns = LookTurns.new(function(piece: Instance)
+	local now = switchesOfStep()
+	for property, role in rolesOf(piece) do
+		set(piece, property, role, now.on, now)
+	end
+	follow(piece)
+end)
+
 local function applyAll(root: Instance, on: boolean)
+	stepSwitches = nil -- a switch may have changed in this step
 	lookedAt.again() -- a piece that is off the screen now is looked at when it comes back
 	for property, role in rolesOf(root) do
 		set(root, property, role, on)
@@ -200,9 +243,19 @@ local function applyAll(root: Instance, on: boolean)
 end
 
 local function start(root: Instance)
-	follow(root)
-	for _, piece in root:GetDescendants() do
-		follow(piece)
+	stepSwitches = nil
+	local spread = LookTurns.on()
+	if spread then
+		turns.add(root)
+		for _, piece in root:GetDescendants() do
+			lookedAt.fresh(piece)
+			turns.add(piece)
+		end
+	else
+		follow(root)
+		for _, piece in root:GetDescendants() do
+			follow(piece)
+		end
 	end
 	-- Roblox fires DescendantAdded for each piece of a subtree that arrives at once; a piece's own descendants are
 	-- looked at too, so a whole window built before it is parented is covered either way.
@@ -210,6 +263,15 @@ local function start(root: Instance)
 	root.DescendantAdded:Connect(function(added: Instance)
 		local once = LiveFlags.isOn(LookOnce.FLAG)
 		if once and not lookedAt.fresh(added) then
+			return
+		end
+		if LookTurns.on() then
+			turns.add(added)
+			for _, piece in added:GetDescendants() do
+				if not once or lookedAt.fresh(piece) then
+					turns.add(piece)
+				end
+			end
 			return
 		end
 		local on = LiveFlags.isOn(WarmTheme.FLAG)
@@ -228,7 +290,9 @@ local function start(root: Instance)
 			end
 		end
 	end)
-	applyAll(root, true)
+	if not spread then
+		applyAll(root, true)
+	end
 end
 
 function WarmTheme.watch(root: Instance)

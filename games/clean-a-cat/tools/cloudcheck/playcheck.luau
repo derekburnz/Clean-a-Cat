@@ -3,8 +3,17 @@
 -- fake Roblox of server-shim.luau. A play does what players do, in random order from a fixed seed, and works out on
 -- its own what should have happened; anything else is a FAIL line. See README.md, "The play check".
 local UIShim, Server, play, log, options = ...
-if play == "supporters" then
+if play == "supporters" or play == "prompts" then
 	game.GameId = 10778775478 -- the dev game, before anything loads, so its products have ids (Products)
+elseif play == "owner" then
+	-- a real server, where only the group's owner is the owner (in Studio everyone is)
+	game.CreatorType, game.CreatorId = Enum.CreatorType.Group, 77
+	UIShim.world.internals.methods.IsStudio = function()
+		return false
+	end
+	UIShim.world.internals.methods.GetGroupInfoAsync = function()
+		return { Owner = { Id = 801 } }
+	end
 end
 
 local RS, WS = game:GetService("ReplicatedStorage"), game:GetService("Workspace")
@@ -829,7 +838,9 @@ function plays.shop()
 				`{coins - save.coins} coins, not {item.price}`
 			)
 		end
-		if not save.stations[id] then
+		if not save.stations[id] and BuildRules.allNow(isOn) then
+			fail("a build did not stand the moment it was bought", id)
+		elseif not save.stations[id] then
 			skip(item.seconds + 2)
 			bot:up("RequestCollectBuild", id)
 		end
@@ -947,6 +958,134 @@ function plays.shop()
 	atLeast("built", 20)
 	atLeast("decor", 3)
 	atLeast("kits", 3)
+end
+
+-- builds: (switch buildInstant, issue 4733) bought is built. A save with one build running and one waiting for its tap
+-- gets both at the join, once and for nothing more, with one line and no scenes; builds bought in a row are all built and
+-- paid once each, with one finish scene each; and no builder, toolbox or building site stands in the spa at any time.
+function plays.builds()
+	if not BuildRules.allNow(isOn) then
+		return
+	end
+	local ends = os.time() + 3600
+	saved(701, {
+		coins = 500000,
+		expansionUnlocked = true,
+		stations = { SecondTub = true, SpaTier2 = true }, -- the second Spa Level opens several builds at once
+		builds = { station = { item = "Counter1", endsAt = ends } },
+		readyBuilds = { WaitSeats1 = os.time() - 60 },
+	})
+	local scenes, lines = {}, {}
+	local function listen(bot)
+		scenes, lines = {}, {}
+		bot.onEvent = function(event, x)
+			if event == "BuildFinished" then
+				table.insert(scenes, x[1])
+			elseif event == "Notice" and string.find(tostring(x[1]) .. tostring(x[2]), "ready!", 1, true) then
+				table.insert(lines, tostring(x[1]))
+			end
+		end
+	end
+	-- a builder, his toolbox or a piece of the back door's building site in the plot
+	local function site(bot)
+		for _, d in SpaLayout.plotModel(bot:slot()):GetDescendants() do
+			if
+				d.Name == "Builder"
+				or d.Name == "Toolbox"
+				or string.find(d.Name, "BackDoorLocked_Decor", 1, true)
+				or string.find(d.Name, "BackDoorBuilding", 1, true)
+			then
+				return d:GetFullName()
+			end
+		end
+		return nil
+	end
+	local function clear(bot, when)
+		local found = site(bot)
+		if found then
+			fail("a builder or a building site stands", when, found)
+		end
+	end
+	-- the join's own events come before join() returns, so the listener is set from the first one on
+	local was = Bot.got
+	function Bot:got(event, ...)
+		if self.onEvent == nil then
+			listen(self)
+		end
+		return was(self, event, ...)
+	end
+	local bot = join("Ann", 701)
+	task.wait(3)
+	local save = bot:save()
+	for _, id in { "Counter1", "WaitSeats1" } do
+		if save.stations[id] then
+			count("finished at the join")
+		else
+			fail("a build from before the switch was not finished at the join", id)
+		end
+	end
+	if next(save.builds) ~= nil or save.readyBuilds ~= nil then
+		fail("a build still runs or waits after the join", next(save.builds), save.readyBuilds)
+	end
+	if save.coins ~= 500000 then
+		fail("a build paid before the switch cost or paid coins at the join", save.coins - 500000)
+	end
+	if #scenes > 0 then
+		fail("a build from before the switch played a scene at the join", table.concat(scenes, " "))
+	end
+	if #lines ~= 1 then
+		fail("the join did not say once that the builds are ready", #lines)
+	end
+	clear(bot, "after the join")
+	bot:leave()
+	task.wait(3)
+	bot = join("Ann", 701)
+	task.wait(3)
+	save = bot:save()
+	if #scenes + #lines > 0 or save.coins ~= 500000 then
+		fail("the second join finished the builds again", #scenes, #lines, save.coins)
+	end
+	-- three builds as fast as a player can tap, each tapped twice
+	local ids = {}
+	for _, id in BuildRules.offered(isOn) do
+		if #ids < 3 and BuildRules.canStart({ coins = save.coins, stations = save.stations, builds = {} }, id, isOn, 1) then
+			table.insert(ids, id)
+		end
+	end
+	local cost, coins = 0, save.coins
+	listen(bot)
+	for _, id in ids do
+		cost += BuildRules.item(id, isOn).price
+		Server.send(bot.player, "RequestBuild", id)
+		task.wait(0.05)
+		clear(bot, `as {id} is bought`)
+	end
+	task.wait(1.2)
+	for _, id in ids do
+		bot:up("RequestBuild", id)
+		task.wait(0.5)
+		if not save.stations[id] then
+			fail("a build bought right after another did not stand", id)
+		else
+			count("bought in a row")
+		end
+	end
+	if coins - save.coins ~= cost then
+		fail("three builds in a row did not cost their prices once", coins - save.coins, cost)
+	end
+	if table.concat(scenes, " ") ~= table.concat(ids, " ") then
+		fail("the finish scenes asked for are not the builds bought", table.concat(scenes, " "))
+	end
+	-- too few coins: refused, nothing taken
+	save.coins = 1
+	listen(bot)
+	bot:up("RequestBuild", "FishTank")
+	if save.stations.FishTank or save.coins ~= 1 or #scenes > 0 then
+		fail("a build was bought without the coins", save.coins)
+	end
+	clear(bot, "at the end")
+	atLeast("finished at the join", 2)
+	atLeast("bought in a row", 3)
 end
 
 -- town: several players come, play anything and leave at any moment, some with their spa closed to visitors. No two on
@@ -1124,6 +1263,97 @@ function plays.town()
 			end
 		end
 	end
+
+	-- (visitSpas, issue 4692) an open spa: a stranger may stand anywhere in it, nothing they ask for there changes the
+	-- owner's spa, and they are out on the pavement a moment after the owner leaves the game
+	saved(303, { stations = everyBuild(), expansionUnlocked = true, crates = { [CrateRules.KINDS[1]] = 3 } })
+	local host = join("Host", 303)
+	saved(304, {})
+	local guest = join("Guest", 304)
+	local body = guest.player.Character.HumanoidRootPart
+	local home = SpaLayout.slotFrame(host:slot())
+	local hotel = SpaLayout.station(shared("HotelRules").AREA_NAME, host.player)
+	local places = {
+		tub = SpaLayout.tubSpot(host.player).Position,
+		counter = SpaLayout.spot("SpotCounter1", host.player).Position,
+		hotel = if hotel then hotel:GetBoundingBox().Position else nil,
+	}
+	local function plain(value)
+		if type(value) ~= "table" then
+			return tostring(value)
+		end
+		local out = {}
+		for key, one in value do
+			table.insert(out, `{key}={plain(one)}`)
+		end
+		table.sort(out)
+		return "{" .. table.concat(out, " ") .. "}"
+	end
+	local function waiting()
+		return #services.SpaService.lineForWorkers(host.player)
+	end
+	local function kept()
+		local save = host:save()
+		local out = { `carry={host:carry()}` }
+		for _, key in { "stations", "crates", "pets", "tools", "workers", "expansionUnlocked", "visiting" } do
+			table.insert(out, `{key}={plain(save[key])}`)
+		end
+		return table.concat(out, " ")
+	end
+	host:up("RequestCat") -- both have a cat at their own door, so a take is refused for where the guest stands
+	guest:up("RequestCat")
+	for _ = 1, 90 do -- cats on the counter, or there is nothing to take
+		if waiting() >= 2 then
+			break
+		end
+		task.wait(1)
+	end
+	if waiting() < 2 then
+		fail("the check did too little", "no cats waited in the open spa", waiting())
+	end
+	for name, at in places do
+		guest:near(at)
+		task.wait(1)
+		count("looked around")
+		if (body.Position - at).Magnitude > 5 then
+			fail("a visitor is put out of an open spa", name)
+		end
+		local coins, before, line = host:save().coins, kept(), waiting()
+		guest:up("RequestTakeCat", 1)
+		guest:up("RequestPlaceCat")
+		guest:up("RequestCatBack")
+		guest:up("RequestOpenCrate", CrateRules.KINDS[1])
+		guest:up("RequestHireWorker", WorkerRules.IDS[1])
+		guest:up("RequestBuild", BuildRules.offered(isOn)[1])
+		guest:up("RequestVisiting", false)
+		guest:up("RequestFriendWash")
+		if kept() ~= before or host:save().coins < coins or waiting() < line then
+			fail("a visitor changed the owner's spa", name, before, kept(), line, waiting())
+		end
+		if guest:carry() ~= "door" then
+			fail("a visitor took a cat in another player's spa", name, guest:carry())
+		end
+	end
+	for name, at in places do
+		if host.gone then -- the next owner of a plot, the same stranger in another place
+			host = join("Host", 303)
+			if SpaLayout.slotFrame(host:slot()) ~= home then
+				fail("the owner came back to another plot", name)
+				break
+			end
+		end
+		guest:near(at)
+		task.wait(1)
+		host:leave(false)
+		task.wait(1)
+		count("put out")
+		local there = home:PointToObjectSpace(body.Position)
+		if shared("VisitRules").inside(there, true, true) then
+			fail("a visitor is left in a spa whose owner went", name, tostring(there))
+		end
+	end
+	guest:leave(false)
+	task.wait(5)
 
 	-- (leaveWhere, issue 4763) one leave_where a leave, with the place the player stood at and how long they were far
 	local LeaveWhereRules = shared("LeaveWhereRules")
@@ -1828,11 +2058,180 @@ function plays.first()
 	atLeast("cats taken at once", plots)
 end
 
+-- epic (issue 4732, switch firstEpic): twenty brand new players. The first cat after Suds must be the Epic, with a common
+-- cat's easy wash, paid once as an Epic and counted by the Main Quest; the cats after it are rolled. A player who
+-- leaves before washing it, or whose cat was replaced unwashed, still gets it first; one who was served never does.
+function plays.epic()
+	local Rules, CatRules, GuideRules = shared("FirstEpicRules"), shared("CatRules"), shared("GuideRules")
+	local function isEpic(kind)
+		return CatRules.rank(CatRules.rarityOf(kind) or "Common") >= CatRules.rank("Epic")
+	end
+	local function openBox(bot)
+		bot:up("RequestCat")
+		task.wait(1)
+		bot:up("RequestOpenBox")
+		bot:nearTub()
+		bot:up("RequestPlaceKitten")
+	end
+	local function wash(bot)
+		bot.paid = nil
+		task.wait(16)
+		bot:report("ReportScrubbed")
+		for _ = 1, 30 do
+			bot:report("ReportBrushStroke")
+		end
+		bot:report("RequestPickBow", SpaRules.BOWS[1])
+		for _ = 1, 25 do
+			bot:report("RequestPhoto")
+			task.wait(1)
+			if bot.paid then
+				return true
+			end
+		end
+		fail("a finished wash never paid", bot.name, bot.stage and bot.stage.name)
+		return false
+	end
+	local function toTub(bot)
+		bot.cat = nil
+		for _ = 1, 60 do
+			if bot:carry() == CarryRules.ARMS then
+				break
+			end
+			bot:up("RequestCat")
+			bot:nearCounter(1)
+			bot:up("RequestTakeCat", 1)
+			task.wait(1)
+		end
+		for _ = 1, 20 do
+			if bot.cat then
+				return true
+			end
+			bot:nearTub()
+			bot:up("RequestPlaceCat")
+			task.wait(1)
+		end
+		fail("no cat went into the tub", bot.name)
+		return false
+	end
+	local function checkFirst(bot)
+		local cat = bot.cat
+		if not isEpic(cat.kind) then
+			fail("the first cat after Suds is no Epic", bot.name, cat.kind)
+			return
+		end
+		count("Epic first cats")
+		if table.concat(cat.needs, " ") ~= "mud tangles" or cat.dirt ~= 1 then
+			fail("its wash is longer than a common cat's", table.concat(cat.needs, " "), cat.dirt)
+		end
+		if bot:attr(Rules.ATTRIBUTE) ~= cat.kind then
+			fail("the device is not told which cat it is", bot.name, bot:attr(Rules.ATTRIBUTE))
+		end
+	end
+
+	local after = {}
+	for index = 1, 20 do
+		local bot = join("Epic" .. index, 600 + index)
+		local dirtOf = bot.got
+		bot.got = function(self, event, ...)
+			dirtOf(self, event, ...)
+			if event == "CatReady" then
+				self.cat.dirt = select(7, ...)
+			end
+		end
+		openBox(bot)
+		if not wash(bot) then
+			continue
+		end
+		if index == 1 then -- leaves with the cat still on the counter
+			task.wait(3)
+			bot:leave()
+			task.wait(5)
+			local again = join("Epic1", 601)
+			again.got = bot.got
+			bot = again
+		end
+		if not toTub(bot) then
+			continue
+		end
+		checkFirst(bot)
+		if index == 2 then -- half washed, then replaced after a whole visit's time, with others in the line by now
+			bot:report("ReportScrubbed")
+			task.wait(170)
+			local id = bot.cat.id
+			if not toTub(bot) or bot.cat.id == id then
+				fail("the cat was not replaced", bot.name)
+			end
+			checkFirst(bot)
+			count("cats replaced")
+		end
+		local save = bot:save()
+		local before = save.coins
+		local at = bot:attr(GuideRules.AT_ATTRIBUTE)
+		local kind = bot.cat.kind
+		if wash(bot) then
+			task.wait(0.5)
+			local recap = bot.paid.recap
+			if recap == nil or recap.cat ~= kind then
+				fail("the recap shows another cat", bot.name, recap and recap.cat)
+			end
+			-- the quest "Wash 2 cats" (Suds is the first) is done by this wash and pays by itself (mainQuestNow)
+			local quest = GuideRules.stepNow(at, isOn)
+			if bot:attr(GuideRules.AT_ATTRIBUTE) ~= at + 1 then
+				fail("the Main Quest did not count it", bot.name, at, bot:attr(GuideRules.AT_ATTRIBUTE))
+			elseif save.coins - before ~= bot.paid.coins + quest.coins then
+				fail(
+					"the wash paid another sum than its recap and the quest",
+					save.coins - before,
+					bot.paid.coins,
+					quest.coins
+				)
+			end
+			if save.coins < WorkerRules.priceOf("Jo", isOn) then
+				fail("Jo cannot be hired after the first wash", save.coins)
+			end
+			if bot:attr(Rules.ATTRIBUTE) ~= nil then
+				fail("the mark stays after the pay", bot.name)
+			end
+			count("paid")
+			local coins = save.coins
+			bot:report("RequestPhoto")
+			task.wait(1)
+			if save.coins > coins + 5 then
+				fail("it paid twice", save.coins - coins)
+			end
+		end
+		if index <= 6 and toTub(bot) then
+			table.insert(after, bot.cat.kind)
+		end
+		bot:leave()
+		task.wait(4)
+	end
+	local scripted = 0
+	for _, kind in after do
+		if kind == Rules.KIND then
+			scripted += 1
+		end
+	end
+	if scripted > 2 then
+		fail("the cat keeps coming after the first customer", scripted, #after)
+	end
+	-- a save past its first customer
+	saved(650, { stars = 5, coins = 50 })
+	local old = join("Old", 650)
+	toTub(old)
+	if old:attr(Rules.ATTRIBUTE) ~= nil then
+		fail("a served save is given the first cat", old:attr(Rules.ATTRIBUTE))
+	end
+	atLeast("Epic first cats", 21)
+	atLeast("cats replaced", 1)
+	atLeast("paid", 20)
+end
+
 -- daily (issue 4739): every day of the Daily card pays what the card and the leaving screen promised for it, once. Each
 -- day is a save already in the middle of a card, so a card begun on the older list goes on at its day too.
 function plays.daily()
 	local CheckinRules, CheckinViewRules = shared("CheckinRules"), shared("CheckinViewRules")
-	local LeaveSellRules = shared("LeaveSellRules")
+	local LeaveSellRules, LeaveLoudRules = shared("LeaveSellRules"), shared("LeaveLoudRules")
 	local best = isOn(CheckinRules.BEST_FLAG)
 	if not (isOn(CheckinRules.FLAG) and best and isOn(CheckinRules.RICH_FLAG)) then
 		fail("the switches of the richer Daily list are off")
@@ -1870,7 +2269,43 @@ function plays.daily()
 		local tile = CheckinViewRules.tiles(ready, days or 0, true, 1, best)[day]
 		local hook = LeaveSellRules.reward({ checkin = true, ready = ready, days = days or 0, best = best, windowCats = 0 }, isOn)
 		expect(hook ~= nil and hook.icon == tile.icon, `day {day}: the leaving screen shows the card's picture`)
+		-- (leaveLoud, issue 4740) the next day's gift, promised while today's waits and again once it is taken
+		local nextDay = day % #WANT + 1
+		local promise = CheckinViewRules.tiles(nil, 0, true, 1, best)[nextDay]
+		local function promised(when)
+			local loud = LeaveLoudRules.tomorrow({
+				checkin = true,
+				ready = bot:attr(CheckinRules.READY_ATTRIBUTE),
+				days = bot:attr(CheckinRules.DAYS_ATTRIBUTE) or 0,
+				best = best,
+				windowCats = 0,
+			}, isOn)
+			local rarity = WANT[nextDay].rarity
+			expect(
+				loud ~= nil
+					and loud.icon == promise.icon
+					and (rarity == nil or string.find(loud.big, string.upper(rarity), 1, true) ~= nil),
+				`day {day}: the loud leaving screen promises day {nextDay} {when}`,
+				loud and loud.big
+			)
+			return loud
+		end
+		local waits = promised("before the claim")
+		expect(waits ~= nil and waits.heading ~= "TOMORROW", `day {day}: it does not say tomorrow while today's waits`)
 		local before = held(bot:save())
+		-- (dailyCards, issue 4749) the card's time left ends the second the server's own day count turns
+		if isOn(CheckinRules.CARDS_FLAG) then
+			local SaveSchema = shared("SaveSchema")
+			local at, now, save = bot:attr(CheckinRules.NEXT_ATTRIBUTE), os.time(), bot:save()
+			expect(
+				type(at) == "number"
+					and SaveSchema.day(save, at - 1) == SaveSchema.day(save, now)
+					and SaveSchema.day(save, at) == SaveSchema.day(save, now) + 1,
+				`day {day}: the next gift's time`,
+				at,
+				now
+			)
+		end
 		bot:up("RequestCheckin")
 		task.wait(1)
 		local save = bot:save()
@@ -1890,6 +2325,8 @@ function plays.daily()
 			expect(pet ~= nil and pet.slot == CrateRules.PLAYER_SLOT, `day {day}: it walks beside a player with a free slot`)
 			expect(string.find(tile.icon, want.pet, 1, true) ~= nil, `day {day}: the card shows the pet`, tile.icon)
 		end
+		local taken = promised("after the claim")
+		expect(taken ~= nil and taken.heading == "TOMORROW", `day {day}: it says tomorrow once today's is taken`)
 		bot:up("RequestCheckin")
 		task.wait(1.5)
 		bot:up("RequestCheckin")
@@ -1902,7 +2339,100 @@ function plays.daily()
 		bot:leave()
 		task.wait(2)
 	end
-	atLeast("checks", 7 * 15)
+	atLeast("checks", 7 * 19)
+end
+
+-- prompts (issue 4711, switch shopFunnelV2): which of Roblox's purchase prompts the Shop's funnel counts. Only one asked
+-- for from the Shop, or a window it opened, in the visit that is open; the x2 coins button after it closed is not one.
+function plays.prompts()
+	local Rules, Passes, Products = shared("ShopTrackRules"), shared("Passes"), shared("Products")
+	local Market = game:GetService("MarketplaceService")
+	local bot = join("Pam", 801)
+	task.wait(2) -- the prices are read
+	-- what went out since the last look: the Shop funnel's steps, and each purchase_step as "item what place"
+	local function expect(when, steps, buys)
+		task.wait(1)
+		local gotSteps, gotBuys = {}, {}
+		for _, entry in Server.telemetry do
+			local step = string.match(entry.name, "^shop_v%d:%d+$")
+			if step then
+				table.insert(gotSteps, step)
+			elseif entry.name == "purchase_step" then
+				local x = entry.fields
+				table.insert(gotBuys, `{x.CustomField01} {x.CustomField02} {x.CustomField03 or "?"}`)
+			end
+		end
+		Server.telemetry = {}
+		count("looks")
+		if table.concat(gotSteps, ", ") ~= steps then
+			fail("the Shop's funnel counts wrong", when, `"{table.concat(gotSteps, ", ")}", not "{steps}"`)
+		end
+		if table.concat(gotBuys, ", ") ~= buys then
+			fail("purchase_step says the wrong place", when, `"{table.concat(gotBuys, ", ")}", not "{buys}"`)
+		end
+	end
+	local function shop(...)
+		bot:up(Rules.REMOTE, ...)
+	end
+	local function open()
+		bot:up("ReportStep", "shop", "opened") -- what shop_v1 hears
+		shop("tab", "Featured")
+	end
+	local function pass(key)
+		bot:up("RequestPass", key)
+		task.wait(1)
+	end
+	local function answer(key, bought)
+		UIShim.fire(UIShim.eventOf(Market, "PromptGamePassPurchaseFinished"), bot.player, Passes.id(key), bought)
+	end
+	Server.telemetry = {}
+
+	open()
+	shop("hidden")
+	shop("done")
+	pass("DoubleCoins")
+	answer("DoubleCoins", false)
+	expect("the x2 coins button after the Shop closed", "shop_v2:1", "DoubleCoins prompt other, DoubleCoins cancelled other")
+
+	open()
+	shop("tap", "DoubleCoins", "buy")
+	pass("DoubleCoins")
+	answer("DoubleCoins", false)
+	shop("tap", "DoubleCoins", "buy")
+	pass("DoubleCoins")
+	expect(
+		"a price tapped twice in the Shop",
+		"shop_v2:1, shop_v2:2, shop_v2:3",
+		"DoubleCoins prompt shop, DoubleCoins cancelled shop, DoubleCoins prompt shop"
+	)
+	shop("hidden")
+	shop("done")
+	answer("DoubleCoins", true)
+	expect("a buy after the Shop closed", "shop_v2:4", "DoubleCoins granted shop")
+
+	open()
+	shop("hidden")
+	shop("away")
+	pass("SecondBuilder")
+	expect("a prompt in a window that is not the Shop's", "shop_v2:1", "SecondBuilder prompt other")
+
+	shop("tab", "Featured")
+	shop("tap", "ThankYou", "buy")
+	services.PurchaseService.prompt(bot.player, "ThankYou")
+	Market.ProcessReceipt({
+		ProductId = Products.id("ThankYou"),
+		PlayerId = bot.player.UserId,
+		PurchaseId = "prompts-1",
+		CurrencyType = Enum.CurrencyType.Robux,
+		CurrencySpent = 1,
+	})
+	expect(
+		"a product bought in the Shop",
+		"shop_v2:2, shop_v2:3, shop_v2:4",
+		"ThankYou prompt shop, ThankYou granted shop"
+	)
+	bot:leave()
+	atLeast("looks", 5)
 end
 
 -- supporters (issue 4712, switch supporterAmounts): the Top Supporters board while people play. A purchase must move the
@@ -1994,6 +2524,7 @@ function plays.supporters()
 	atLeast("looks at the board", 7)
 end
 
+<<<<<<< HEAD
 -- feedback (issue 4710, switch feedbackNoteKept; Derek 2026-12-25: "feedback choices being saved but not text"): Send
 -- feedback through the real server, with Roblox's text filter answering each way it can. Text the filter allows is
 -- kept, also when only a later try answers; anything else says why on the entry and in analytics; a player who leaves
@@ -2153,6 +2684,111 @@ function plays.feedback()
 		fail("unfiltered text was logged")
 	end
 	atLeast("feedbacks sent", 11)
+=======
+-- owner (issue 4714, switch ownerSpectateTime): the game's owner spectates players and is told how long each has played.
+-- The numbers must match this play's own clock, a save still loading is answered once it is in, and nobody but the
+-- owner ever gets an answer, whatever they send.
+function plays.owner()
+	local Rules = shared("OwnerModeRules")
+	saved(801, {})
+	saved(802, { playSeconds = 5000 })
+	saved(804, { playSeconds = 90 })
+	local answers = {} -- { to, id, total, visit }
+	local function hear(bot)
+		bot.onEvent = function(event, x)
+			if event == Rules.TIME_REMOTE then
+				table.insert(answers, { to = bot.name, id = x[1], total = x[2], visit = x[3] })
+			end
+		end
+		return bot
+	end
+	local function near(got, want)
+		return type(got) == "number" and math.abs(got - want) <= 2 -- whole seconds at both ends, and the way there
+	end
+	-- The one answer since the last look, for `id`, with `total` and `visit` seconds.
+	local function expect(when, id, total, visit)
+		local got = answers[1]
+		if #answers ~= 1 then
+			fail("not one answer", when, #answers)
+		elseif got.to ~= "Owner" or got.id ~= id then
+			fail("the answer is about or for someone else", when, got.to, got.id)
+		elseif not near(got.total, total) or not near(got.visit, visit) then
+			fail("a wrong play time", when, `{got.total} and {got.visit}, not {total} and {visit}`)
+		end
+		table.clear(answers)
+		count("answers")
+	end
+	local function silent(when)
+		if #answers > 0 then
+			fail("an answer nobody may have", when, answers[1].to, answers[1].id)
+		end
+		table.clear(answers)
+		count("refusals")
+	end
+	local owner = hear(join("Owner", 801))
+	local annAt = os.clock()
+	local ann = hear(join("Ann", 802))
+	local newAt = os.clock()
+	local new = hear(join("New", 803))
+	owner:up(Rules.SPECTATE_REMOTE, 802)
+	expect("a returning player", 802, 5000 + os.clock() - annAt, os.clock() - annAt)
+	task.wait(90)
+	silent("nothing is sent while the owner only watches")
+	owner:up(Rules.SPECTATE_REMOTE, 803)
+	expect("a new player", 803, os.clock() - newAt, os.clock() - newAt)
+	for _, raw in { 801, 999, 1.5, "802", {} } do
+		owner:up(Rules.SPECTATE_REMOTE, raw)
+		task.wait(1)
+	end
+	silent("a target that is no other player here")
+	for _, bot in { ann, new } do
+		for _, id in { 801, 802, 803 } do
+			bot:up(Rules.SPECTATE_REMOTE, id)
+			task.wait(0.5)
+		end
+		bot:up(Rules.MODE_REMOTE, "on")
+	end
+	task.wait(5)
+	silent("a normal player asks")
+	if ann:attr(Rules.OWNER_ATTRIBUTE) ~= nil or owner:attr(Rules.OWNER_ATTRIBUTE) ~= true then
+		fail("the wrong player is the owner")
+	end
+	-- a player picked the moment they join: no answer until their save is in, then one
+	local lateAt = os.clock()
+	local late = Server.join("Late", 804)
+	Server.send(owner.player, Rules.SPECTATE_REMOTE, 804)
+	task.wait(12)
+	if services.DataService.get(late) == nil then
+		fail("the save never loaded", "Late")
+	end
+	local got = answers[1]
+	if #answers ~= 1 or got.id ~= 804 or not near(got.total - got.visit, 90) then
+		fail("a player picked while joining", #answers, got and got.total, got and got.visit)
+	elseif got.visit > os.clock() - lateAt then
+		fail("a visit longer than the player is here", got.visit)
+	end
+	table.clear(answers)
+	-- the watched player leaves, then the owner stops: no error, no answer
+	Server.leave(late)
+	task.wait(5)
+	owner:up(Rules.SPECTATE_REMOTE, 804)
+	owner:up(Rules.SPECTATE_REMOTE, nil)
+	task.wait(3)
+	silent("after the watched player left")
+	-- off: spectating works, no time is sent; on again while watching: it comes
+	RS:SetAttribute(LiveFlags.ATTRIBUTE_PREFIX .. Rules.TIME_FLAG, false)
+	owner:up(Rules.SPECTATE_REMOTE, 802)
+	task.wait(3)
+	silent("the switch is off")
+	RS:SetAttribute(LiveFlags.ATTRIBUTE_PREFIX .. Rules.TIME_FLAG, true)
+	task.wait(0.5)
+	expect("the switch goes on", 802, 5000 + os.clock() - annAt, os.clock() - annAt)
+	owner:leave()
+	ann:leave()
+	new:leave()
+	atLeast("answers", 3)
+	atLeast("refusals", 5)
+>>>>>>> c33d438c8951cd8cd64532ec119d7e5a64cd125a
 end
 
 ------------------------------------------------------------------------------------------------------------------

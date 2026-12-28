@@ -3,6 +3,7 @@
 -- stands in the cards' place, at their size, so the window's frame never moves: "You got 12 pets and 2 decor!" over one
 -- tile a prize (its picture, name and rarity, "x3" when it came more than once, "New!" on one not owned before), best
 -- first, and one green Nice! that brings the crates back. The tiles are as big as shows them all; many scroll down.
+-- A tile's tags stand on a line of their own over the picture, never on it (issue 4652).
 -- On a short screen (a phone held sideways) Nice! stands at the right of the title, so the tiles get its row.
 --
 --   CrateHaul.draw(parent, haul, width, height, scale, onDone)   draws it, `width` by `height` design px; returns its
@@ -13,6 +14,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local OpenAllRules = require(Shared:WaitForChild("OpenAllRules"))
 
+local Comfort = require(script.Parent:WaitForChild("Comfort"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
 local Portraits = require(script.Parent:WaitForChild("Portraits"))
@@ -30,6 +32,8 @@ local BAR = 8 -- design px: the scroll bar when the tiles do not all fit
 local SHORT = 300 -- design px: a lower summary puts Nice! beside the title
 local TITLE = 28 -- design px
 local TAG = 19 -- design px: the text of a tile's count and New! tags
+local TAG_TOP = 4 -- design px between a tile's top and its tags
+local TAG_CLEAR = 4 -- design px between a tag and the picture: its outline and a hair
 
 local function frame(name: string, parent: Instance): Frame
 	local f = Instance.new("Frame")
@@ -53,12 +57,17 @@ local function words(name: string, parent: Instance, text: string, size: number)
 	return label
 end
 
+-- How tall a tag's words draw: at every player text size the same, so two tags fit one tile.
+local function tagHigh(): number
+	return if Comfort.textAdded() > 0 then TAG else Kit.drawnSize(TAG)
+end
+
 -- A small pill with outlined words on a tile's top corner: `right` or left.
 local function tag(name: string, parent: Instance, text: string, fill: Color3, right: boolean)
-	local drawn = Kit.drawnSize(TAG)
+	local drawn = tagHigh()
 	local pill = frame(name, parent)
 	pill.AnchorPoint = Vector2.new(if right then 1 else 0, 0)
-	pill.Position = UDim2.new(if right then 1 else 0, if right then -4 else 4, 0, 4)
+	pill.Position = UDim2.new(if right then 1 else 0, if right then -4 else 4, 0, TAG_TOP)
 	pill.Size = UDim2.fromOffset(math.ceil(#text * drawn * 0.62) + 18, drawn + 6)
 	pill.BackgroundTransparency = 0
 	pill.BackgroundColor3 = fill
@@ -68,7 +77,8 @@ local function tag(name: string, parent: Instance, text: string, fill: Color3, r
 	local label = Kit.outlined("Text", pill)
 	label.AutomaticSize = Enum.AutomaticSize.None
 	label.Size = UDim2.fromScale(1, 1)
-	label.TextSize = TAG
+	label.TextSize = Kit.keepText(TAG)
+	Kit.keepSmall(label, TAG)
 	label.Text = text
 	label.ZIndex = 5
 end
@@ -77,7 +87,8 @@ local function drawTile(
 	tile: OpenAllRules.Tile,
 	tier: OpenAllRules.Tier,
 	order: number,
-	parent: Instance
+	parent: Instance,
+	head: number
 )
 	local card = frame(`Got_{tile.id}`, parent)
 	card.LayoutOrder = order
@@ -96,7 +107,8 @@ local function drawTile(
 	list.SortOrder = Enum.SortOrder.LayoutOrder
 	list.Padding = UDim.new(0, 2)
 	local inside = frame("Inside", card)
-	inside.Size = UDim2.fromScale(1, 1)
+	inside.Position = UDim2.fromOffset(0, head)
+	inside.Size = UDim2.new(1, 0, 1, -head)
 	list.Parent = inside
 
 	local pic = frame("Pic", inside)
@@ -167,7 +179,8 @@ function CrateHaul.draw(
 
 	local tiles = OpenAllRules.tiles(haul)
 	local roomH = height - titleH - GAP - (if short then 0 else buttonH + 4 + GAP)
-	local fit = OpenAllRules.fit(width - 2 * EDGE - BAR, roomH - 2 * EDGE, #tiles)
+	local head = if OpenAllRules.tagged(tiles) then TAG_TOP + tagHigh() + 6 + TAG_CLEAR else 0
+	local fit = OpenAllRules.fit(width - 2 * EDGE - BAR, roomH - 2 * EDGE, #tiles, head)
 	local list = Instance.new("ScrollingFrame")
 	list.Name = "Tiles"
 	list.BackgroundTransparency = 1
@@ -196,7 +209,7 @@ function CrateHaul.draw(
 	grid.SortOrder = Enum.SortOrder.LayoutOrder
 	grid.Parent = list
 	for index, tile in tiles do
-		drawTile(tile, fit.tier, index, list)
+		drawTile(tile, fit.tier, index, list, head)
 	end
 	return panel, done
 end

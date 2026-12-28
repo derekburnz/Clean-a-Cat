@@ -48,7 +48,7 @@ local RecapController = {}
 -- (issue 2155) Fires each time the player closes a recap card, for wash_v2's recap_closed (FunnelController).
 RecapController.closed = Signal.new() :: Signal.Signal<>
 
--- (switch introAfterRecap, issue 3879) os.clock() until which a handed over recap waits for the photo print
+-- (issue 3879) os.clock() until which a handed over recap waits for the photo print
 local comingUntil = -math.huge
 
 local scrub: any = nil
@@ -76,7 +76,7 @@ local function goalNow(): GuideViewRules.Line?
 	)
 end
 
--- (switch introAfterRecap, issue 3879) True while a wash's recap waits for its photo print: the card is on its way.
+-- (issue 3879) True while a wash's recap waits for its photo print: the card is on its way.
 function RecapController.coming(): boolean
 	return os.clock() < comingUntil
 end

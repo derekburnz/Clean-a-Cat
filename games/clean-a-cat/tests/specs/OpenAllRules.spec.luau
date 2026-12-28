@@ -82,5 +82,19 @@ return function()
 			expect(tight.scrolls).to.equal(true)
 			expect(tight.cols * tight.tier.wide <= 700).to.equal(true)
 		end)
+
+		it("makes the tiles taller for a line of tags over the picture (issue 4652)", function()
+			local plain = OpenAllRules.fit(1100, 400, 4)
+			local tagged = OpenAllRules.fit(1100, 400, 4, 33)
+			expect(tagged.tier.pic).to.equal(plain.tier.pic)
+			expect(tagged.tier.tall).to.equal(plain.tier.tall + 33 - OpenAllRules.SPARE)
+			expect(OpenAllRules.fit(1100, 400, 4).tier.tall).to.equal(plain.tier.tall)
+			local clover = { { kind = "Clover", count = 1, fresh = false } }
+			expect(OpenAllRules.tagged(OpenAllRules.tiles(haul({ pets = clover })))).to.equal(false)
+			clover[1].count = 2
+			expect(OpenAllRules.tagged(OpenAllRules.tiles(haul({ pets = clover })))).to.equal(true)
+			clover[1].count, clover[1].fresh = 1, true
+			expect(OpenAllRules.tagged(OpenAllRules.tiles(haul({ pets = clover })))).to.equal(true)
+		end)
 	end)
 end

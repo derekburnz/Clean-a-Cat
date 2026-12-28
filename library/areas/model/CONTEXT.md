@@ -52,7 +52,7 @@ Five checks after every build:
 - Bows sit on the head's top corner at the cat's left, tipped, smaller for head-piece cats (spot per cat in `props.BOW_OWN`). No big bow where he did not ask.
 
 ## Known traps
-The few below are for every model task. Then read only the page for your kind of work: [the checks, flicker and floating parts](traps/checks-and-flicker.md), [stands, signs, boards and screens](traps/stands-signs-screens.md), [cats, figures and worn pieces](traps/cats-and-figures.md), [the spa plot, tiers, themes and town layers](traps/spa-plot-and-themes.md).
+The few below are for every model task. Then read only the page for your kind of work: [the checks, flicker and floating parts](traps/checks-and-flicker.md), [stands, signs, boards and screens](traps/stands-signs-screens.md), [cats, figures and worn pieces](traps/cats-and-figures.md), [the spa plot, tiers, themes and town layers](traps/spa-plot-and-themes.md), [pictures drawn by Google Flow](traps/drawn-pictures.md).
 - **The image gate is stricter than "no hands":** no upright rounded body with a knob on top, no large pink or skin-toned field (an upright pink pump bottle failed, a squat mint tub passed). Pick low, wide or boxy silhouettes; check the black silhouette.
 - **Uploaded pictures do not follow the models.** After a face or colour change, render and upload every picture that shows it again.
 - **Instance counts cost phone load time.** A tapered shape or ring can export as several parts; keep server-only pieces out of client downloads.
