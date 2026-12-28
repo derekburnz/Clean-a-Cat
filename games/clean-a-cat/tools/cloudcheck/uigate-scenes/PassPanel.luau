@@ -5,6 +5,8 @@
 -- PassPanelScrolled scrolls the levels to the end: the panel may not move. PassPanelPress presses the price: one buy.
 local h = ...
 
+local GuiService = game:GetService("GuiService")
+
 local Window = h.UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.CatPassWindow")
 
 local christmas = false -- a scene here turned the Christmas look on
@@ -41,6 +43,17 @@ local function inside(piece, outer, slack)
 	local a, b = piece.AbsolutePosition, outer.AbsolutePosition
 	local c, d = a + piece.AbsoluteSize, b + outer.AbsoluteSize
 	return a.X >= b.X - slack and a.Y >= b.Y - slack and c.X <= d.X + slack and c.Y <= d.Y + slack
+end
+
+-- The words of a step of the "what the pass is" row that stands outside its strip, nil when all are in.
+local function strayStep(info)
+	for _, chip in if shown(info) then info.Steps:GetChildren() else {} do
+		local words = chip:FindFirstChild("Words")
+		if words and not (inside(chip, info, 0.5) and inside(words, chip, 1)) then
+			return words.Text
+		end
+	end
+	return nil
 end
 
 local function layerNow()
@@ -157,6 +170,24 @@ return {
 			"PassPanelNew",
 			function()
 				check("PassPanelNew", open(0, false), false)
+			end,
+		},
+		{
+			-- (issue 4860) with Roblox's largest text the row that says what the pass is keeps inside its strip
+			"PassPanelBigText",
+			function()
+				local before = GuiService.PreferredTextSize
+				GuiService.PreferredTextSize = Enum.PreferredTextSize.Largest
+				local panel = check("PassPanelBigText", open(6, false), false)
+				local info = panel.Parent:FindFirstChild("Info", true)
+				local out = strayStep(info)
+				-- back to the usual text size with the window open, as the gate reads the words after the scene
+				GuiService.PreferredTextSize = before
+				h.UIShim.advance(1)
+				out = out or strayStep(info)
+				if out then
+					error(`PassPanelBigText: "{out}" runs out of its strip`)
+				end
 			end,
 		},
 		{
