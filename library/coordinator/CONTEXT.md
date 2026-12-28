@@ -21,7 +21,7 @@ Do NOT load: area folders (threads read their own), old studio reports, memory h
 1. Pick the next open issue: `launch-blocker` first, then Derek's priorities in project memory, then oldest. Skip `on-hold`, claimed issues and any with an open PR. The thread's own claim step (`tools/claim.sh`) checks again and reports "already claimed".
 2. **Files check:** no open PR or running thread touching the same feature files (Derek, 2026-12-09: the same area is fine, a shared test file is fine). If there is one, wait for it. There is no cap on threads.
 3. Fill `library/_templates/task-brief.md` (model from the line below) and start the thread with it. Record the issue and the thread title in your own notes, never a thread id in memory or a repo.
-4. A thread that reports "already claimed" or "stuck" gets one line back: the pick to go with, or end it and re-file.
+4. A thread that reports "already claimed", "stuck" or a question gets one line back the same turn: your own recommendation to go with, or end it and re-file. Never pass the question to Derek unless it costs money. (2026-12-27)
 5. A task thread stays with its PR until it is merged and checked, closes the issue, sends its one end report and resolves itself. The brief says so. The sweep (section 5) catches any that did not.
 
 **Model:** Fable 5.2 or Opus 5.6, at high or extra high effort (`CLAUDE.md` rule 11). While Fable is at its cap, start on Opus 5.6 and move a thread stuck on the cap over; it goes on from where it stopped.
@@ -43,7 +43,9 @@ Review-QA and Sync-Agent keep the same permissions after each reset.
 ## 5. Scheduled idle check
 While any issue or PR is open, about every 20 minutes:
 1. List threads. Take the open issues and PRs from the newest list a thread or Sync-Agent gave you; ask for a fresh one when it is over an hour old.
-2. **Sweep every thread** (Derek, 2026-12-23: no done thread sits idle):
+2. **Sweep every thread** (Derek, 2026-12-23 and 2026-12-27: none sits idle or blocked; done is resolved, not done keeps working):
+   - Blocked or asking: answer it with your own recommendation, in the same sweep.
+   - Stopped with work left and no word on what it waits for: nudge it to go on. No answer by the next sweep: start a fresh thread from the issue's "Where it stands" line.
    - PR merged, issue checked and closed, nothing owed: resolve it.
    - PR merged but the issue still open: nudge the thread to check and close it.
    - Gone still with work, a PR or an owed step (an upload, a dev check): nudge it.

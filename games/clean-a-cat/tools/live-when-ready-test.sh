@@ -24,6 +24,14 @@ for ((i = 1; i <= $#; i++)); do
 		filter=${!next}
 	fi
 done
+# a newer gh prints a log with colour codes in it only when told to; an older one does not know the word
+case "$args" in
+"api --allow-escape-sequences "*)
+	[ ! -f "$MOCK/old-gh" ] || { echo "unknown flag: --allow-escape-sequences" >&2; exit 1; }
+	args="api ${args#api --allow-escape-sequences }"
+	;;
+*"/logs") [ -f "$MOCK/old-gh" ] || { echo "the response contains terminal escape sequences" >&2; exit 1; } ;;
+esac
 case "$args" in
 "api -X POST repos/o/r/actions/runs/7/rerun-failed-jobs"*) echo rerun >>"$MOCK/started.log"; mv "$MOCK/check2.json" "$MOCK/check.json" ;;
 "api -X POST repos/o/r/actions/workflows/"*)
@@ -105,6 +113,7 @@ fresh; : >"$MOCK/live-commit"; expect 1 "" "live's commit cannot be read: nothin
 fresh; echo "Publish held" >"$MOCK/publish.log"; expect 1 "publish" "a held publish turns no switch on"
 fresh; touch "$MOCK/pushed-out"; expect 0 "publish publish flags" "a publish a newer run pushed out of the queue starts again"
 fresh; echo "12:01 aFix = true (ON in every server)" >"$MOCK/flags.log"; expect 1 "publish flags" "a switch the log does not confirm ends red"
+fresh; touch "$MOCK/old-gh"; expect 0 "publish flags" "an older gh, which does not know the word for colour codes, reads the logs too"
 fresh; TRY_WORDS=' ' expect 1 "" "no words of the owner: nothing"
 fresh; TRY_COMMIT=main expect 1 "" "a branch name is not a commit"
 

@@ -84,12 +84,18 @@ done
 [ "$ready" = 1 ] || stop "No full check pass on main for ${COMMIT:0:9} in the time this waits. Nothing was published."
 say "The full check passed."
 
-# The commit live is on now, short. The test gives its own.
+# A job's log. A newer gh (on GitHub's machines since Dec 2026) refuses one with colour codes in it unless it is told to
+# print them; an older one does not know that word.
+job_log() {
+	gh api --allow-escape-sequences "repos/$REPO/actions/jobs/$1/logs" 2>/dev/null || gh api "repos/$REPO/actions/jobs/$1/logs"
+}
+
+# The commit live is on now, short. The test gives its own. What was read goes to the log, so a stop here says why.
 live_commit() {
 	if [ -n "${LIVE_COMMIT_CMD:-}" ]; then
 		$LIVE_COMMIT_CMD
 	else
-		bash games/clean-a-cat/tools/opencloud/versions.sh --line --no-switches | grep -oE ', live [0-9a-f]{7,40} \(' | grep -oE '[0-9a-f]{7,40}'
+		bash games/clean-a-cat/tools/opencloud/versions.sh --line --no-switches | tee /dev/stderr | grep -oE ', live [0-9a-f]{7,40} \(' | grep -oE '[0-9a-f]{7,40}'
 	fi
 }
 live=$(live_commit) && [ -n "$live" ] || stop "Live's own commit could not be read. Nothing was published."
@@ -121,7 +127,7 @@ start() {
 	done
 	log=""
 	for job in $jobs; do
-		log+=$(gh api "repos/$REPO/actions/jobs/$job/logs")$'\n'
+		log+=$(job_log "$job")$'\n'
 	done
 }
 

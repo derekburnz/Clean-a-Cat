@@ -6,7 +6,8 @@
 -- "No menu opens by itself" (library/vault/recurring/menu-opens-by-itself.md): a window opens from a tap or from a
 -- ring the player walked into, never from joining or from waiting. The character stands far from every ring.
 -- Then two dates pass while the returning player's game is open (issues 4388 and 4389): the launch sale's end, after
--- which the Shop shows no sale tag, and the CatPass season's end, after which the Index still knows the looks owned.
+-- which the Shop shows no sale tag, and the CatPass season's end, after which the Index still knows the looks owned
+-- and a Shop open on its CatPass tab shows Featured with that tab gone (issue 4804).
 -- Prints "CHECK <state>:<seconds>" per look and "FAIL <state>:<seconds>:<Window> open with no tap".
 -- SELFTEST (set by joincheck.mjs --selftest): a window is opened from a timer; the check must report it.
 local h, UIShim, SELFTEST = ...
@@ -232,6 +233,50 @@ if not SELFTEST then
 	if after ~= owned then
 		out(`FAIL season:after:IndexTabs forgets owned looks once no CatPass season runs ({after} not found, {owned} before)`)
 	end
+
+	-- (issue 4804) the season's last seconds pass with the Shop open on its CatPass tab: the tab goes, Featured shows
+	local function shopTabs(): { string }
+		local ids: { string } = {}
+		for _, piece in UIShim.playerGui:GetDescendants() do
+			if piece.Name == "Rail" and piece:FindFirstChild("Featured") then
+				for _, tab in piece:GetChildren() do
+					if tab:IsA("TextButton") then
+						table.insert(ids, tab.Name)
+					end
+				end
+			end
+		end
+		return ids
+	end
+	local heard = ""
+	UI.onShopTrack(function(what: string, key: string?)
+		if what == "tab" then
+			heard = key or ""
+		end
+	end)
+	-- a timer that waits keeps its seconds when the date is set, so the Shop's controller starts once more on that date
+	UIShim.setDate(season.endsAt - 30)
+	all.ShopController.Start()
+	UI.closeAll()
+	UIShim.advance(0.5)
+	UI.open("Shop")
+	UI.showShopTab("CatPass")
+	UIShim.advance(1)
+	out("CHECK season:shopopen")
+	if heard ~= "CatPass" or table.find(shopTabs(), "CatPass") == nil then
+		out(`FAIL season:shopopen:Shop shows no CatPass tab while the season runs (on {heard})`)
+	end
+	UIShim.advance(season.endsAt - os.time() + 5)
+	out("CHECK season:shopover")
+	if CatPassRules.seasonAt(os.time()) == nil then
+		if table.find(shopTabs(), "CatPass") then
+			out("FAIL season:shopover:Shop keeps its CatPass tab in a game open when the season ended")
+		end
+		if heard ~= "Featured" or not UI.isOpen("Shop") then
+			out(`FAIL season:shopover:Shop is on {heard}, not Featured, once the season ended`)
+		end
+	end
+	UI.closeAll()
 end
 
 return table.concat(lines, "\n")

@@ -64,6 +64,7 @@ local Motion = require(script.Parent:WaitForChild("Motion"))
 local Portraits = require(script.Parent:WaitForChild("Portraits"))
 local RarityTag = require(script.Parent:WaitForChild("RarityTag"))
 local RecapBeforeAfter = require(script.Parent:WaitForChild("RecapBeforeAfter"))
+local RecapMore = require(script.Parent:WaitForChild("RecapMore"))
 local RecapStars = require(script.Parent:WaitForChild("RecapStars"))
 
 local Recap = {}
@@ -196,10 +197,7 @@ local RED_TOP, RED_BOTTOM = Color3.fromHex("FF7062"), Color3.fromHex("E83A3A")
 local NEW_PINK = Color3.fromHex("FF86CF")
 local TOTAL_FILL, TOTAL_LINE = Color3.fromHex("FFF1C7"), Color3.fromHex("F0CF6B")
 local BACKDROP = Color3.fromRGB(36, 16, 56)
-local SCROLL_COLOUR = Color3.fromHex("D2567F") -- (recapStars) the berry of UI/ScrollTrack's thumb
 local BODY_GAP = 22 -- design px between the portrait column and the rows
-local SCROLL_ROOM = 18 -- (recapStars) design px at the rows' sides while they scroll: their outline and the scroll bar
-local SCROLL_BAR = 10
 local STRIP_LIFT = 28 -- design px from the bottom
 local STRIP_SHIFT = 34 -- design px right on a short screen: clear of the touch thumbstick (Review-QA on #229)
 local CHIP_GAP = 6 -- design px between the rarity and New! chips
@@ -362,6 +360,7 @@ type Parts = {
 	starsList: UIListLayout,
 	welcome: TextLabel,
 	rows: Frame,
+	rowsBox: Frame,
 	rowsScroll: ScrollingFrame,
 	rowsList: UIListLayout,
 	foot: Frame,
@@ -647,19 +646,21 @@ local function drawJoined(line: Frame, of: { string }, from: number, room: numbe
 end
 
 -- (switch recapStars) A card's rows with the small bonuses joined, two to a line when there are many: the rows scroll
--- in `rowsScroll` when their lines do not fit the room the stars leave, else they stand in the column as before.
-local function placeRows(p: Parts, room: number, content: number, scrolls: boolean)
-	p.rowsScroll.Visible = scrolls
+-- in `rowsScroll` when their lines (`row` tall) do not fit the room the stars leave, else they stand in the column as
+-- before.
+local function placeRows(p: Parts, room: number, content: number, scrolls: boolean, row: number)
+	p.rowsBox.Visible = scrolls
 	if scrolls then
 		if p.rows.Parent ~= p.rowsScroll then
 			p.rows.Parent = p.rowsScroll
 			p.rowsScroll.CanvasPosition = Vector2.zero
 		end
-		p.rowsScroll.Size = UDim2.new(1, 0, 0, room)
+		p.rowsBox.Size = UDim2.new(1, 0, 0, room)
 		-- 2 design px all round for the rows' outlines, which the list would cut
 		p.rows.Position = UDim2.fromOffset(2, 2)
-		p.rows.Size = UDim2.new(1, -SCROLL_ROOM, 0, content)
+		p.rows.Size = UDim2.new(1, -RecapMore.ROOM, 0, content)
 		p.rowsScroll.CanvasSize = UDim2.fromOffset(0, content + 4)
+		RecapMore.show(p.rowsBox, p.rowsScroll, room, row)
 	else
 		if p.rows.Parent ~= p.right then
 			p.rows.Parent = p.right
@@ -1760,7 +1761,7 @@ local function redraw()
 		s,
 		paired,
 		if mid
-			then s.width - 2 * s.pad - s.who - BODY_GAP - (if scrolls then SCROLL_ROOM else 0)
+			then s.width - 2 * s.pad - s.who - BODY_GAP - (if scrolls then RecapMore.ROOM else 0)
 			else nil,
 		if tidy then scale else nil,
 		tidy and RecapEvenRules.on(LiveFlags.isOn),
@@ -1772,7 +1773,8 @@ local function redraw()
 		p,
 		rowsMin,
 		if scrolls then lines * s.row + (lines - 1) * RecapStarsRules.LINE_GAP else rowsMin,
-		scrolls
+		scrolls,
+		s.row
 	)
 	p.total.Size = UDim2.fromOffset(0, s.button)
 	p.totalIcon.Size = UDim2.fromOffset(s.totalIcon, s.totalIcon)
@@ -2100,17 +2102,17 @@ function Recap.build(root: Frame)
 	rows.AutomaticSize = Enum.AutomaticSize.Y
 	local rowsList = list(rows, false, 6)
 	-- (switch recapStars, issue 4762) holds the rows while they do not fit the room under the big stars
+	local rowsBox = frame("RowsBox", right)
+	rowsBox.LayoutOrder = 3
+	rowsBox.Visible = false
 	local rowsScroll = Instance.new("ScrollingFrame")
 	rowsScroll.Name = "RowsScroll"
-	rowsScroll.LayoutOrder = 3
+	rowsScroll.Size = UDim2.fromScale(1, 1)
 	rowsScroll.BackgroundTransparency = 1
 	rowsScroll.BorderSizePixel = 0
 	rowsScroll.ScrollingDirection = Enum.ScrollingDirection.Y
-	rowsScroll.ScrollBarThickness = SCROLL_BAR
-	rowsScroll.ScrollBarImageColor3 = SCROLL_COLOUR
 	rowsScroll.CanvasSize = UDim2.new()
-	rowsScroll.Visible = false
-	rowsScroll.Parent = right
+	rowsScroll.Parent = rowsBox
 	local foot = frame("Foot", right)
 	foot.LayoutOrder = 4
 	foot.Size = UDim2.fromScale(1, 0)
@@ -2258,6 +2260,7 @@ function Recap.build(root: Frame)
 		starsList = starsList,
 		welcome = welcome,
 		rows = rows,
+		rowsBox = rowsBox,
 		rowsScroll = rowsScroll,
 		rowsList = rowsList,
 		foot = foot,

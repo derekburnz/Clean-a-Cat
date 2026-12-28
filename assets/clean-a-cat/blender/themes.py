@@ -30,7 +30,8 @@ No words anywhere: a theme is told by its colours and its shapes, so a young pla
   CleanACat_Theme_AdventStar    door 24 of the advent calendar (#2225), kept for good: one big gold star hung from
                                 a gold plate under the ceiling over the room's middle. Two stars crossed at right
                                 angles, so it reads as a star from every side, each face with a smaller lit star
-                                on it (`_Glow`, Twinkle) and a short gold cord to the plate. Nothing else.
+                                on it (`_Glow`, Twinkle) and a short gold cord to the plate. Nothing else. No Metal
+                                on it (#4830, STAR_FACE).
 """
 
 import math
@@ -350,6 +351,12 @@ STAR = "AdventStar"
 STAR_Z = CEIL - 3.4                          # the star's middle: well over a standing player, clear of the ceiling
 STAR_R, STAR_IN, STAR_T = 2.1, 0.95, 0.5     # outer and inner radius, thickness
 GLOW_R, GLOW_IN, GLOW_T = 1.25, 0.56, 0.08   # the lit star on each face
+# (#4830) The star was `gold_mid`, which Roblox draws as Metal: it mirrors the grey blue room and read dull brown. The
+# room's own light is so blue up here that a plain gold only gets to khaki, so the two stars are lit. A lit part shows
+# about three times brighter than its swatch, so these are deep golds that come out as the card's yellow gold, and two
+# of them, so the star crossing in front still has an edge. The cord and the plate are plain gold.
+STAR_FACE = ("gold_dark", "fur_croissant_dark")
+STAR_PLAIN = "fur_golden"                    # the same gold as `gold_mid`, not Metal
 
 
 def advent_star(b, g, x, y, z):
@@ -357,7 +364,8 @@ def advent_star(b, g, x, y, z):
     four faces a smaller lit star just off the face."""
     for turn in (0.0, math.pi / 2):          # the first stands in the XZ plane (faces -Y), the second in YZ
         stand = Matrix.Rotation(turn, 3, "Z") @ Matrix.Rotation(math.pi / 2, 3, "X")
-        b.star((x, y, z), STAR_R + 0.004 * (turn > 0), STAR_IN, STAR_T - 0.01 * (turn > 0), "gold_mid", rot=stand)
+        b.star((x, y, z), STAR_R + 0.004 * (turn > 0), STAR_IN, STAR_T - 0.01 * (turn > 0), STAR_FACE[turn > 0],
+               rot=stand)
         for side in (1, -1):
             off = side * (STAR_T / 2 + GLOW_T / 2 + 0.02)
             at = (x - off * math.sin(turn), y - off * math.cos(turn), z)
@@ -367,15 +375,17 @@ def advent_star(b, g, x, y, z):
 def build_advent_star(mat):
     b, d, g = Builder(), Builder(), Builder()
     # the only part that collides: a round gold plate under the ceiling, as the themes' rail is
-    b.cyl((0.0, 0.0, CEIL - 0.15), 0.7, 0.3, "gold_dark", segments=10, bevel=False)
+    b.cyl((0.0, 0.0, CEIL - 0.15), 0.7, 0.3, STAR_PLAIN, segments=10, bevel=False)
     top = STAR_Z + STAR_R
-    d.box((0.0, 0.0, (top + CEIL - 0.3) / 2), (0.12, 0.12, CEIL - 0.3 - top + 0.2), "gold_mid", bevel=False)
+    d.box((0.0, 0.0, (top + CEIL - 0.3) / 2), (0.12, 0.12, CEIL - 0.3 - top + 0.2), STAR_PLAIN, bevel=False)
     advent_star(d, g, 0.0, 0.0, STAR_Z)
     return [_tris(b.finalize(PREFIX + STAR, mat)), _tris(d.finalize(PREFIX + STAR + "_Decor", mat)),
             _tris(g.finalize(PREFIX + STAR + "_Glow", mat))]
 
 
 def advent_star_rbx_extras():
+    import rbx_export  # here, not at the top: rbx_export needs bpy, and this file's numbers are read without it
+    rbx_export.SWATCH_MATERIALS[PREFIX + STAR] = {sw: "Neon" for sw in STAR_FACE}
     return {"attributes": {"Theme": True, "ThemeId": STAR, "Event": "Advent"},
             "model_attributes": {"_Glow": {"Twinkle": True}}}
 

@@ -9,7 +9,8 @@
 --     add up to the total. What the wash, the stars and the tip paid, a coin boost or pass and the opening gift keep
 --     their own rows;
 --   * keeps the rows in the room the stars leave (`fit`): when they do not fit they scroll, half a row in view at the
---     foot, with the total and Claim! under them;
+--     foot under a soft fade (`fadeSide`, `fadeShow`) and a scroll bar at their side (UI/RecapMore, issue 4813), with
+--     the total and Claim! under them;
 --   * fills the stars one after another (`popAt`, `popScale`). Claim! works from the first frame.
 -- Pure, so tests/specs/RecapStarsRules.spec.luau covers it; UI/Recap and UI/RecapStars read it.
 local FiveStarRules = require(script.Parent.FiveStarRules)
@@ -41,6 +42,7 @@ RecapStarsRules.ALONE = 3 -- this many rows at most stand one to a line; more st
 RecapStarsRules.LINE_GAP = 4 -- design px between lines
 RecapStarsRules.ROW_LEAST = 26 -- design px: lines shorter than this scroll instead
 RecapStarsRules.ROW_MORE = 6 -- design px a line may grow over its usual height when there is room
+RecapStarsRules.END_SLACK = 1 -- design px: this little below counts as the list's end
 
 RecapStarsRules.FIRST_POP = 0.12 -- seconds from the card to the first star
 RecapStarsRules.NEXT_POP = 0.13 -- seconds from one star to the next
@@ -112,6 +114,21 @@ function RecapStarsRules.fit(lines: number, room: number, row: number): (number,
 	end
 	local whole = math.max(1, math.floor((room - least / 2) / (least + gap)))
 	return math.max(least, math.floor((room - whole * gap) / (whole + 0.5))), true
+end
+
+-- The design px of the cut line at the foot of `room` when lines of `row` scroll: the soft fade over it is this tall,
+-- so it never reaches a whole line's amount at the top of the list (issue 4813).
+function RecapStarsRules.fadeSide(room: number, row: number): number
+	local step = row + RecapStarsRules.LINE_GAP
+	return math.max(0, room - math.floor(room / step) * step)
+end
+
+-- How strong that fade is, 0 to 1, with `left` design px of the list still below: gone at the list's end.
+function RecapStarsRules.fadeShow(left: number, side: number): number
+	if side <= 0 or left <= RecapStarsRules.END_SLACK then
+		return 0
+	end
+	return math.min(1, left / side)
 end
 
 -- Seconds from the card to star `index`'s pop, and to the end of all of them for a score.

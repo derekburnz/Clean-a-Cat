@@ -34,6 +34,13 @@ return function()
 			expect(after == nil or after.number == 2).to.equal(true)
 		end)
 
+		it("says how long until a season starts or ends", function()
+			expect(CatPassRules.untilChange(SEASON.startsAt - 5)).to.equal(5)
+			expect(CatPassRules.untilChange(SEASON.endsAt - 1)).to.equal(1)
+			local seasons = CatPassRules.SEASONS
+			expect(CatPassRules.untilChange(seasons[#seasons].endsAt)).to.equal(nil)
+		end)
+
 		it("counts the days left as a plain number, the last day as 1", function()
 			expect(CatPassRules.daysLeft(SEASON, SEASON.endsAt - 1)).to.equal(1)
 			expect(CatPassRules.daysLeft(SEASON, SEASON.endsAt - 86400)).to.equal(1)
