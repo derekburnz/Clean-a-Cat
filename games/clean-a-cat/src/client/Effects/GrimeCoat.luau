@@ -45,7 +45,14 @@
 -- (PIECE_BROWN, by the shade it was built in), and the film (filmed) pulls toward a warm brown: all the way on warm
 -- fur, and about a third to a half as far on white fur (never greyer than a light tan) and on every other coat, which
 -- keep their own colour so the patches carry the dirt. Look sheet: library/areas/motion-fx/tools/true_brown_sheet.py (same numbers).
---   GrimeCoat.pieceBrown(color) -> Color3?              pure: the true brown for a mud piece's built shade, else nil
+--
+-- (switch deepBrown, issue 4899) on brown fur the true brown is the fur's own colour, so a dirty Cocoa or Hazel looked
+-- clean. A cat whose main fur is one of BROWN_FUR wears its mud in two deep browns (PIECE_DEEP) instead; every other
+-- cat keeps the true brown. Needs trueBrown on. The card pictures use the same shades and furs
+-- (assets/clean-a-cat/blender/palette.py DEEP_BROWN and BROWN_FUR): change both together.
+--   GrimeCoat.pieceBrown(color, deep?) -> Color3?       pure: the brown for a mud piece's built shade, else nil
+--   GrimeCoat.brownFur(fur) -> boolean                  pure: whether mud on this main fur is drawn deep
+--   GrimeCoat.mainFur(coat) -> Color3?                  pure: the colour that fills most of a coat's parts
 --   GrimeCoat.filmed(dry, amount, filthy, brown) -> Color3  pure: fur `dry` under its whole film, `brown` the switch
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
@@ -96,6 +103,25 @@ GrimeCoat.PIECE_BROWN = table.freeze({
 	table.freeze({ from = Color3.fromHex("7E735F"), to = Color3.fromHex("7D5631") }),
 	table.freeze({ from = Color3.fromHex("877B6A"), to = Color3.fromHex("7A5432") }),
 }) :: { { from: Color3, to: Color3 } }
+-- (deepBrown) the same shades on a cat whose main fur is one of BROWN_FUR: Cocoa, Hazel, Fudge, Bramble, Acorn, Waffle
+-- and Bean. The true browns are under 15 from these furs (CIE76), or under 12 once the film is on; these are 15 or more.
+GrimeCoat.DEEP_FLAG = "deepBrown"
+GrimeCoat.PIECE_DEEP = table.freeze({
+	table.freeze({ from = Color3.fromHex("5A4632"), to = Color3.fromHex("3F2813") }),
+	table.freeze({ from = Color3.fromHex("735A43"), to = Color3.fromHex("4A2F17") }),
+	table.freeze({ from = Color3.fromHex("6B6252"), to = Color3.fromHex("3F2813") }),
+	table.freeze({ from = Color3.fromHex("7E735F"), to = Color3.fromHex("4A2F17") }),
+	table.freeze({ from = Color3.fromHex("877B6A"), to = Color3.fromHex("4A2F17") }),
+}) :: { { from: Color3, to: Color3 } }
+GrimeCoat.BROWN_FUR = table.freeze({
+	Color3.fromHex("7A4F2E"),
+	Color3.fromHex("7D5539"),
+	Color3.fromHex("8C5F3C"),
+	Color3.fromHex("6E5140"),
+	Color3.fromHex("A0683A"),
+	Color3.fromHex("A27A55"),
+	Color3.fromHex("8E4A2C"),
+}) :: { Color3 }
 GrimeCoat.BROWN_FILM = Color3.fromHex("7A4C22")
 GrimeCoat.BROWN_FILTHY = Color3.fromHex("55351A")
 GrimeCoat.BROWN_DARK = Color3.fromHex("7A5432") -- on dark fur
@@ -189,18 +215,49 @@ function GrimeCoat.mix(dry: Color3, amount: number, filthy: boolean?): Color3
 	return dry:Lerp(mud, math.clamp(amount * strength, 0, 1))
 end
 
-function GrimeCoat.pieceBrown(color: Color3): Color3?
-	for _, pair in GrimeCoat.PIECE_BROWN do
-		local from = pair.from
-		if
-			math.abs(from.R - color.R) < 0.006
-			and math.abs(from.G - color.G) < 0.006
-			and math.abs(from.B - color.B) < 0.006
-		then
+-- The same colour, give or take the rounding the model files store it with.
+local function same(a: Color3, b: Color3): boolean
+	return math.abs(a.R - b.R) < 0.006
+		and math.abs(a.G - b.G) < 0.006
+		and math.abs(a.B - b.B) < 0.006
+end
+
+function GrimeCoat.pieceBrown(color: Color3, deep: boolean?): Color3?
+	local pairsOf: { { from: Color3, to: Color3 } } = if deep
+		then GrimeCoat.PIECE_DEEP
+		else GrimeCoat.PIECE_BROWN
+	for _, pair in pairsOf do
+		if same(pair.from, color) then
 			return pair.to
 		end
 	end
 	return nil
+end
+
+function GrimeCoat.brownFur(fur: Color3): boolean
+	for _, brown in GrimeCoat.BROWN_FUR do
+		if same(brown, fur) then
+			return true
+		end
+	end
+	return false
+end
+
+export type Fur = { color: Color3, fill: number } -- one coat part: its own colour and how much room it takes
+
+function GrimeCoat.mainFur(coat: { Fur }): Color3?
+	local fills: { [string]: number } = {}
+	local main: Color3? = nil
+	local most = 0
+	for _, part in coat do
+		local key = part.color:ToHex()
+		local fill = (fills[key] or 0) + part.fill
+		fills[key] = fill
+		if fill > most then
+			main, most = part.color, fill
+		end
+	end
+	return main
 end
 
 function GrimeCoat.filmed(dry: Color3, amount: number, filthy: boolean?, brown: boolean?): Color3
@@ -234,25 +291,6 @@ end
 
 local function brownOn(): boolean
 	return LiveFlags.isOn(GrimeCoat.BROWN_FLAG)
-end
-
--- (trueBrown) every mud piece of `model`, cakes and drips too, from its built shade to its true brown. Only a built
--- shade changes, so a second pass does nothing.
-local function paintMud(model: Model)
-	for _, piece in model:GetDescendants() do
-		if not piece:IsA("Model") or not string.find(piece.Name, "_Mud%d+$") then
-			continue
-		end
-		for _, part in piece:GetDescendants() do
-			if part:IsA("BasePart") then
-				local block = part :: BasePart
-				local to = GrimeCoat.pieceBrown(block.Color)
-				if to then
-					block.Color = to
-				end
-			end
-		end
-	end
 end
 
 local function filthyAt(level: number): boolean
@@ -295,6 +333,49 @@ local function skipped(part: BasePart, root: Instance): boolean
 		node = node.Parent
 	end
 	return false
+end
+
+-- The colour that fills most of the coat of `model`, before any film: what the mud has to stand out from.
+local function mainFur(model: Model): Color3?
+	local coat: { Fur } = {}
+	for _, item in model:GetDescendants() do
+		if item:IsA("BasePart") and not skipped(item :: BasePart, model) then
+			local size = (item :: BasePart).Size
+			table.insert(
+				coat,
+				{ color = (item :: BasePart).Color, fill = size.X * size.Y * size.Z }
+			)
+		end
+	end
+	return GrimeCoat.mainFur(coat)
+end
+
+-- (trueBrown) every mud piece of `model`, cakes and drips too, from its built shade to its true brown, or to its deep
+-- brown on brown fur (deepBrown). Only a built shade changes, so a second pass does nothing. It runs before the film
+-- goes on, so the fur still has its own colour, and the fur is looked at only when there is mud to paint.
+local function paintMud(model: Model)
+	local deep: boolean? = if LiveFlags.isOn(GrimeCoat.DEEP_FLAG) then nil else false
+	for _, piece in model:GetDescendants() do
+		if not piece:IsA("Model") or not string.find(piece.Name, "_Mud%d+$") then
+			continue
+		end
+		for _, part in piece:GetDescendants() do
+			if part:IsA("BasePart") then
+				local block = part :: BasePart
+				local to = GrimeCoat.pieceBrown(block.Color)
+				if to and deep == nil then
+					local fur = mainFur(model)
+					deep = fur ~= nil and GrimeCoat.brownFur(fur)
+				end
+				if to and deep then
+					to = GrimeCoat.pieceBrown(block.Color, true)
+				end
+				if to then
+					block.Color = to
+				end
+			end
+		end
+	end
 end
 
 type Coat = {

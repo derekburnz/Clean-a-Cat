@@ -86,6 +86,11 @@ return function()
 			end
 			expect(CatPassViewRules.words(paid[7], short)).to.equal("2x 1 h")
 			expect(CatPassViewRules.words(free[5], short)).to.equal("Finish 1 h")
+			-- (noSkipRewards, issue 4736) the minutes under the coin with the big x2
+			local bare = CatPassRules.rewards(SEASON, CatPassRules.PAID, true, false, true)
+			expect(CatPassViewRules.words(bare[2])).to.equal("30 min")
+			expect(CatPassViewRules.words(bare[12])).to.equal("60 min")
+			expect(CatPassViewRules.says(bare[12])).to.equal("60 min of 2x coins")
 			expect(CatPassViewRules.words(free[30])).to.equal(SEASON.pet)
 			expect(CatPassViewRules.words(paid[30])).to.equal(`{SEASON.pet} 2 stars`)
 			expect(CatPassViewRules.says(paid[30])).to.equal(`{SEASON.pet}, 2 stars and Gold frame`)

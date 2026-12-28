@@ -205,7 +205,10 @@ local function dueAtLeave(save: any, now: number): NotifyRules.Due?
 			then NotifyRules.sendable(found, game.GameId)
 			else found
 	end
-	local due: NotifyRules.Due? = NotifyRules.dueAtLeave(BuildRules.cleanBuilds(save.builds), now)
+	-- (buildInstant, issue 4734) builds take no time: no message about one is queued
+	local due: NotifyRules.Due? = if BuildRules.allNow(LiveFlags.isOn)
+		then nil
+		else NotifyRules.dueAtLeave(BuildRules.cleanBuilds(save.builds), now)
 	if
 		LiveFlags.isOn(NotifyRules.HOTEL_FLAG)
 		and LiveFlags.isOn(HotelRules.FLAG)
@@ -564,7 +567,13 @@ local function sendDue()
 		then
 			continue
 		end
-		if NotifyRules.canSend(lastSentOf(sentMap, key), now) and send(userId, due) then
+		-- (buildInstant, issue 4734) a build's message (no kind) queued before the switch went on is dropped unsent
+		local stale = due.kind == nil and BuildRules.allNow(LiveFlags.isOn)
+		if
+			not stale
+			and NotifyRules.canSend(lastSentOf(sentMap, key), now)
+			and send(userId, due)
+		then
 			pcall(function()
 				sentMap:SetAsync(key, now, 2 * NotifyRules.DAY_SECONDS)
 			end)

@@ -182,6 +182,59 @@ return {
 			"CrateGarden"
 		),
 		{
+			-- a notice right after the join: the screen's size is not known yet (Roblox says 1 x 1)
+			"PopSteadyEarly",
+			function()
+				start()
+				local camera = workspace.CurrentCamera
+				local size = camera.ViewportSize
+				camera.ViewportSize = Vector2.new(1, 1)
+				show("2 more gift crates for being in our group!", { kind = "icon", name = "Gift" })
+				camera.ViewportSize = size
+				watch("PopSteadyEarly", pop("PopSteadyEarly"), 0.5)
+				h.UIShim.advance(0.7)
+				local stack = pop("PopSteadyEarly")
+				local title = stack:FindFirstChild("Title", true)
+				local lines = linesOf(title, 1)
+				if lines > 3 then
+					error(`PopSteadyEarly: the title takes {lines} lines`)
+				end
+				if stack.AbsoluteSize.Y > size.Y then
+					error(
+						`PopSteadyEarly: the card is {stack.AbsoluteSize.Y} px tall on a {size.Y} px screen`
+					)
+				end
+			end,
+		},
+		{
+			-- the same through the notices' line: it waits for the size, then shows as big as on any other day
+			"PopSteadyEarlyNotice",
+			function()
+				start()
+				for _, close in closers do
+					close()
+				end
+				local camera = workspace.CurrentCamera
+				local size = camera.ViewportSize
+				camera.ViewportSize = Vector2.new(1, 1)
+				h.UI.toast("2 more gift crates for being in our group!", "info")
+				h.UIShim.advance(0.5)
+				local early = h.UI.popShown()
+				camera.ViewportSize = size
+				if early then
+					error("PopSteadyEarlyNotice: shown before the screen's size is known")
+				end
+				h.UIShim.advance(1)
+				local stack = pop("PopSteadyEarlyNotice")
+				local scale = h.UIShim.require(CLIENT .. "UI.Kit").screenScale()
+				if stack.AbsoluteSize.X < 300 * scale then
+					error(
+						`PopSteadyEarlyNotice: {stack.AbsoluteSize.X} px wide at screen scale {scale}`
+					)
+				end
+			end,
+		},
+		{
 			"PopSteadyPet",
 			function()
 				start()

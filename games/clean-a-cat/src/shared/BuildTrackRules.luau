@@ -96,6 +96,9 @@ function BuildTrackRules.pills(
 	isOn: IsOn?,
 	ready: { string }?
 ): { Pill }
+	if BuildRules.allNow(isOn) then
+		return {} -- (buildInstant, issue 4734) builds take no time: no pill, no bar and nothing to finish, anywhere
+	end
 	local waiting: { Pill } = {}
 	local readyIds: { string } = ready or {}
 	for index, id in readyIds do

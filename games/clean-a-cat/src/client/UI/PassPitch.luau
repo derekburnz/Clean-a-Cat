@@ -459,7 +459,8 @@ local function note(
 	label.Parent = page
 end
 
--- The coins and Finish nows of the whole paid track, a picture and a number each.
+-- The coins and the 2x coins time (the Finish nows with noSkipRewards off) of the whole paid track, a picture and a
+-- number each.
 local function extras(
 	page: Instance,
 	more: PassPitchRules.Extras,
@@ -476,7 +477,12 @@ local function extras(
 	for index, one in
 		{
 			{ icon = "Coins", text = `+{PassPitchRules.grouped(more.coins)} coins` },
-			{ icon = "Finish", text = `+{more.finishes} Finish now` },
+			if more.boost > 0
+				then {
+					icon = "ShopCoins2x",
+					text = `+{PassPitchRules.boostText(more.boost)} of 2x coins`,
+				}
+				else { icon = "Finish", text = `+{more.finishes} Finish now` },
 		}
 	do
 		local chip = frame(one.icon, row)

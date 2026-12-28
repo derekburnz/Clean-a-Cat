@@ -119,14 +119,39 @@ PlayGiftRules.HOUR_STEPS = table.freeze({
 	}),
 }) :: { Step }
 
+-- (switch noSkipRewards, issue 4736; Derek, 2026-12-27: "Remove all build skip rewards and replace it with other
+-- stuff") Each ladder with its saved Finish now, the 20 minute gift, as 2 Catnip Bubble Bombs: the next two customers
+-- each bring a Rare cat or better (SupplyRules). Worth 400 coins at the least, where the skip was worth 300.
+PlayGiftRules.NO_SKIP_FLAG = CheckinRules.NO_SKIPS_FLAG
+local function withoutSkip(ladder: { Step }, short: string): { Step }
+	local out = table.clone(ladder)
+	for index, step in ladder do
+		if step.reward.credit then
+			out[index] = table.freeze({
+				at = step.at,
+				reward = table.freeze({
+					supplies = { { item = SupplyRules.BOMB, uses = 2 } },
+					text = "2 Catnip Bubble Bombs",
+					short = short,
+				}) :: CheckinRules.Reward,
+			}) :: Step
+		end
+	end
+	return table.freeze(out)
+end
+PlayGiftRules.NO_SKIP_STEPS = withoutSkip(PlayGiftRules.STEPS, "2 Bombs")
+PlayGiftRules.NO_SKIP_HOUR_STEPS = withoutSkip(PlayGiftRules.HOUR_STEPS, "x2")
+
 -- The most gifts any ladder has: a save's count is kept up to it, so a switch flip loses nothing.
 PlayGiftRules.MAX_STEPS = math.max(#PlayGiftRules.STEPS, #PlayGiftRules.HOUR_STEPS)
 
--- The ladder in play: HOUR_STEPS with playGiftSteps on, else STEPS.
+-- The ladder in play: HOUR_STEPS with playGiftSteps on, else STEPS; with noSkipRewards on, the same with no skip in it.
 function PlayGiftRules.steps(): { Step }
-	return if LiveFlags.isOn(PlayGiftRules.STEPS_FLAG)
-		then PlayGiftRules.HOUR_STEPS
-		else PlayGiftRules.STEPS
+	local hour = LiveFlags.isOn(PlayGiftRules.STEPS_FLAG)
+	if LiveFlags.isOn(PlayGiftRules.NO_SKIP_FLAG) then
+		return if hour then PlayGiftRules.NO_SKIP_HOUR_STEPS else PlayGiftRules.NO_SKIP_STEPS
+	end
+	return if hour then PlayGiftRules.HOUR_STEPS else PlayGiftRules.STEPS
 end
 
 PlayGiftRules.MAX_TICK = 30 -- seconds: a longer gap between two server ticks (a stall) counts as this much

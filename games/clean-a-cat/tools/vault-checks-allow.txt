@@ -5,3 +5,4 @@
 # pr-body). A line with no reason does not count. Lines may be removed once
 # their pull request has merged (the check reads only what a change touches).
 scene games/clean-a-cat/src/client/UI/RoundFill.luau helper that draws nothing itself; the goal card, Quests, Snow Globe and other window scenes draw its bars with barRound on (issue 3734)
+savekey games/clean-a-cat/src/shared/RecapRules.luau the result card the server sends to the client, never a saved table (issue 4730)

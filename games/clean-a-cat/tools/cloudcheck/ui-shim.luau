@@ -2215,7 +2215,7 @@ local projecting = false
 function UIShim.setProjecting(on)
 	projecting = on == true
 end
-function methods.WorldToViewportPoint(self, point)
+local function toViewport(self, point)
 	if not projecting or point == nil then
 		return V.Vector3.new(-1000, -1000, -1), false
 	end
@@ -2231,9 +2231,15 @@ function methods.WorldToViewportPoint(self, point)
 	local y = size.Y / 2 - rel.Y * f / depth
 	return V.Vector3.new(x, y, depth), depth > 0 and x >= 0 and x <= size.X and y >= 0 and y <= size.Y
 end
-methods.WorldToScreenPoint = methods.WorldToViewportPoint
+methods.WorldToViewportPoint = toViewport
+-- (issue 4730) as in Roblox, a screen point is counted from under the top bar, like a press and like a gui's place, and a
+-- viewport point from the window's own corner
+function methods.WorldToScreenPoint(self, point)
+	local at, onScreen = toViewport(self, point)
+	return if projecting then V.Vector3.new(at.X, at.Y - INSET, at.Z) else at, onScreen
+end
 -- (issue 4728) with setProjecting on, the ray through that point of the screen, the way back of WorldToViewportPoint
-function methods.ViewportPointToRay(self, x, y)
+local function fromViewport(self, x, y)
 	if projecting and x ~= nil and y ~= nil then
 		local props = state[self].props
 		local size = props.ViewportSize
@@ -2244,7 +2250,10 @@ function methods.ViewportPointToRay(self, x, y)
 	end
 	return { Origin = V.Vector3.new(0, 0, 0), Direction = V.Vector3.new(0, 0, -1), Unit = nil }
 end
-methods.ScreenPointToRay = methods.ViewportPointToRay
+methods.ViewportPointToRay = fromViewport
+function methods.ScreenPointToRay(self, x, y)
+	return fromViewport(self, x, if y == nil then nil else y + INSET)
+end
 function methods.CreatePath()
 	local path = I.newInstance("Path")
 	state[path].props.Status = Enum.PathStatus.NoPath

@@ -8,7 +8,7 @@ Two packs, each bought once with Robux and kept for good. Each holds three looks
 | Pack | Price | Pet outfits | Spa look |
 |---|---|---|---|
 | Stylish Pack | 199 Robux | Cool cap (head: ink cap worn backwards, pink brim, gold star), Gold chain (neck: gold beads, big gold star with a pink gem) | Disco spa: night blue bunting and banners, silver trim, pink lights, a mirror ball in the middle |
-| Royal Pack | 199 Robux | Tiara (head: silver points, pearls, berry gem), Pearl collar (neck: berry band, pearls, gold heart drop) | Royal spa: berry bunting and banners, gold trim, gold lights, a big gold crown in the middle |
+| Royal Pack | 199 Robux | Tiara (head: silver points, pearls, berry gem), Pearl collar (neck: berry band, pearls, gold heart drop) | Royal spa: berry bunting, banners and beams, white trim, gold lights, a big gold crown in the middle |
 
 Prices sit in the 199 to 799 band the study set, above everything else in the store (449 today). Never on the launch sale, no struck price, no clock, no "best value".
 
