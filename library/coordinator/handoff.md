@@ -98,6 +98,6 @@ GitHub runs these itself, with no Claude plan: the nightly full check, the night
 These stay in the old project. Derek should still be able to open it there after its usage has run out:
 - the shared folder's pictures and videos: before and after sheets, the store page video, ad pictures. An issue that needs one says which, and most can be made again with the script it names
 - Derek's saved answers and private growth notes with money numbers, kept out of this public repo on purpose
-- project memory newer than the copy in `library/memory/`. Decisions of the last day are in `docs/decisions.md` and in the issues
+- project memory newer than the copy in `library/memory/`. Decisions of the last day are the newest files in `docs/decisions/` and in the issues
 
 Moved into the repo on 2026-12-25: the tools that play the real server in the cloud (`library/areas/review-qa/tools/server-play/`) and the lists of uploaded picture ids (`library/areas/review-qa/upload-ids/`).
