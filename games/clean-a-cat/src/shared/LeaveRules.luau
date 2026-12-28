@@ -155,7 +155,6 @@ LeaveRules.WINDOWS = table.freeze({
 	"Settings",
 	"Starter",
 	"EventBooth",
-	"Advent",
 	"other",
 }) :: { string }
 

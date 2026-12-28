@@ -7,8 +7,7 @@
 -- when two or more rewards wait (offer); one waiting reward keeps its own Claim. The Quests window shows it from the
 -- first (questOffer, issue 3910, switch questClaimOne).
 -- Places: Play gifts, Achievements, the Cat Index milestones, the CatPass (and its Christmas look). The Hotel's
--- Collect all already pays every room on the server; Quests pay by themselves; the advent calendar has one door a day;
--- the Winter Bells presents are a choice each.
+-- Collect all already pays every room on the server; Quests pay by themselves; the Winter Bells presents are a choice each.
 -- Pure, so tests/specs/ClaimAllRules.spec.luau covers it.
 local LiveFlags = require(script.Parent:WaitForChild("LiveFlags"))
 

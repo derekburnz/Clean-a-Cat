@@ -45,5 +45,7 @@ The calls are in [preferences/wash-loop.md](../preferences/wash-loop.md). This p
 | Pets walk without a jingle | 2026-12-24 | 4303 | "turn that off" |
 | An arrow points at a cat only while the quest needs one | 2026-12-24; 2026-12-25 | 4277, 4584 | "wait until on counter" / "it's pointing at a cat when my next main quest is open a playtime gift, so it makes no sense" |
 | A finished Main Quest pays by itself | 2026-12-25 | 4575 | "All the main quests were supposed to be auto-claimed when finished, especially on mobile, instead of having to manually click." |
+| A finished Main Quest pays at once | 2026-12-27 | 4722 | "the not making main quests autoclaim fast enough" |
+| No floor line to the expeditions, ever | 2026-12-27 | 4719 | "this arrow line should never be in the game not even when its first unlocked instead only once on unlock have the yellow arrow pointing to the stand at the end (not the line)" |
 | The Buy bubble shampoo quest leads to the Shop | 2026-12-25 | 4700 | "just give the first one for like 10 coins so they always have enough (but only first one) and then instead of closing menu after purchase just has you click use for next step after before it closes menu" |
 | On phones the wash camera is close to the cat | 2026-12-25 | 4629 | "The minigame on mobile makes the cats feel a little too zoomed out and hard to see." / "make sure whatever you change for zoom level still shows everything needed for minigame" |

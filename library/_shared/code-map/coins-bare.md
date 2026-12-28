@@ -1,0 +1,1 @@
+- No bubble around the coins (coinsBare, issue 4756): `src/client/UI/HUD/init.luau` (the fill, the rim and the pads in `redraw`), `src/client/UI/HUD/BoostSpot.luau` (what stands beside the coin counts no rim), switch `src/shared/LiveFlagSwitches/coinsBare.luau`. Gate scenes `tools/cloudcheck/uigate-scenes/CoinsBare.luau`.

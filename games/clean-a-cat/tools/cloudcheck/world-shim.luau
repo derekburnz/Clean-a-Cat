@@ -1421,10 +1421,13 @@ end
 function methods.TranslateBy(self, delta)
 	methods.PivotTo(self, methods.GetPivot(self) + delta)
 end
-function methods.GetScale()
-	return 1
+-- As in Roblox (issue 4728): ScaleTo takes the scale itself, not a step from the scale now, and a clone keeps it.
+function methods.GetScale(self)
+	return state[self].scale or 1
 end
-function methods.ScaleTo(self, factor)
+function methods.ScaleTo(self, scale)
+	local factor = scale / (state[self].scale or 1)
+	state[self].scale = scale
 	if factor == 1 then
 		return
 	end
@@ -1447,6 +1450,7 @@ function methods.Clone(self)
 		local dst = newInstance(s.ClassName)
 		local d = state[dst]
 		d.Name = s.Name
+		d.scale = s.scale
 		for k, v in s.props do
 			d.props[k] = v
 		end

@@ -264,21 +264,6 @@ return {
 			end,
 		},
 		{
-			"TabFrameFirstAdvent",
-			function()
-				-- the calendar is a tab of the daily check in while it is offered (Scenes.close puts it away)
-				h.UI.setCheckin(1, 0, true)
-				local AdventRules = h.UIShim.require("ReplicatedStorage.Shared.AdventRules")
-				local at = os.time({ year = 2026, month = 12, day = 9, hour = 12 })
-				h.UI.setAdvent(
-					true,
-					true,
-					{ doors = AdventRules.doors({}, at, true), nextText = "" }
-				)
-				first({ "Advent", "Checkin" })
-			end,
-		},
-		{
 			"TabFrameFirstGift",
 			function()
 				local player = game:GetService("Players").LocalPlayer

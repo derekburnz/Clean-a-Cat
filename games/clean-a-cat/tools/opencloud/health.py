@@ -78,6 +78,7 @@ FIRST_THREE = (0.15, 0.25)
 # Our own lines, set before any data was read: the share of players at a funnel step who never reach the next one.
 ONE_STEP = (0.10, 0.20)
 LOADING = (0.05, 0.15)  # of all sessions: left before the save loaded
+FAR_AWAY = (0.05, 0.20)  # of all leaves: far from the spa. Under the first is hardly any, over the second is many
 SAVE_ERRORS = (0.01, 0.05)  # of the save store's answers
 FEW, SOME = 10, 50  # under FEW nothing is said, under SOME the line says that chance is in it
 SURE = 2.0  # how many standard errors apart two shares are before one is called more or fewer
@@ -650,6 +651,20 @@ def read_players(api, now, since, days, say):
             return f"{LOOK}: faster than with nothing building, no one build stands out; {most_left}"
         return f"{OK}: no faster than with nothing building; {most_left}"
 
+    def far_from_spa():
+        """(issue 4763) Players who left the game while far from their spa, where the Teleport Spa button showed."""
+        chosen_ = {"CustomField1": ["own_spa", "hotel", "by_own_spa", "other_spa", "town"]}
+        sides = [events(when, "leave_where", "CustomField2", **chosen_) for when in ("since", "before")]
+        (part, whole), (old, old_whole) = [
+            (side.get("far_under_1m", 0) + side.get("far_over_1m", 0), sum(side.values())) for side in sides
+        ]
+        if whole < FEW:
+            return NO_DATA
+        few, many = FAR_AWAY
+        level = "hardly any" if part / whole < few else "many" if part / whole > many else "some"
+        chance = "" if whole >= SOME else ", few players so partly chance"
+        return f"{level}{chance}; {against(part, whole, old, old_whole)}"
+
     def server_crashes():
         start, end = (stamp(when) for when in spans["since"])
         body = {"metric": "ServerCrashCount", "granularity": "OneHour", "startTime": start, "endTime": end}
@@ -734,6 +749,7 @@ def read_players(api, now, since, days, say):
     check("Stuck for half a minute at", lambda: most(events("since", "stuck", "CustomField1")))
     check("Left while a build ran, first sessions (build_wait)", lambda: builds("first"))
     check("Left while a build ran, later sessions (build_wait)", lambda: builds("later"))
+    check("Left while far from their spa (leave_where)", far_from_spa)
     return failed
 
 
@@ -919,6 +935,8 @@ def selftest():
                 if body["metric"] == "CustomEventSumValue":
                     return {"none": 90011, "third_tub": 9001, "garden": 80021}
                 return {"none": 101, "third_tub": 47, "garden": 53}
+            if name == "leave_where":
+                return {"home": 1409, "far_under_1m": 83, "far_over_1m": 211 if old else 97}
             if by == "Platform":
                 early = len(only["CustomField3"]) == 1
                 return {"Phone": 593 if early else 877, "Desktop": 11 if early else 816}
@@ -1017,6 +1035,7 @@ def selftest():
     assert text.count("look: more on phone") == 3 and "Wash step as they left: scrub, then rinse" in text, text
     assert "most often: helper_hired, then box_landed, then cat_taken" in text, text
     assert text.count("look: faster than with nothing building on third_tub; most often on garden, then third_tub") == 2, text
+    assert "Left while far from their spa (leave_where): some; fewer than before" in text, text
     assert "- played_3m: half have wash_first_cats, most have" in text, text
     assert f"- played_10m: {NO_DATA}" in text, text
     text, failed = players(first_minute=100)
