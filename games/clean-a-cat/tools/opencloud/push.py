@@ -58,7 +58,7 @@ FAR = [
 ]
 # Held side by side, by these kinds of players and by these metrics of LEVELS
 # Phones are never one kind: iPhones draw faster than most Android phones, so the mix alone would move the middle
-# Under half of ENOUGH hours on the new version a kind is not named: one slow computer would speak for all of them
+# Under ENOUGH hours on the new version a kind is not named: one slow computer would speak for all of them
 KINDS = {
     "iPhones": {"OperatingSystem": "iOS", "Platform": "Phone"},
     "iPads": {"OperatingSystem": "iOS", "Platform": "Tablet"},
@@ -174,7 +174,7 @@ def read(api, place, now, days, version, say):
             for system in SYSTEMS:
                 kind = {"OperatingSystem": system}
                 new, old = sides(metric, kind)
-                if len(new) >= 3 and len(old) >= 3 and sum(times(split("PeakConcurrentPlayers", kind=kind), mine).values()) / 2 >= ENOUGH / 2:
+                if len(new) >= 3 and len(old) >= 3 and sum(times(split("PeakConcurrentPlayers", kind=kind), mine).values()) / 2 >= ENOUGH:
                     far_here, usual_here = moved(new, old, sign)
                     if far_here > look and not usual_here:  # a small group swings this far by itself
                         on.append(system)
@@ -201,7 +201,7 @@ def read(api, place, now, days, version, say):
                 new, old = times(series, mine), {name: times(series, name) for name in older}
                 said = []
                 every = [value for name in older for value in old[name].values()]
-                if len(new) >= 3 and len(every) >= 3 and new_hours >= ENOUGH / 2:
+                if len(new) >= 3 and len(every) >= 3 and new_hours >= ENOUGH:
                     far, usual = moved(list(new.values()), every, sign)
                     said.append(f"{word_for(sign * far, FAR)} against all before" + (", as often before" if usual else ""))
                 pairs = []
@@ -211,7 +211,7 @@ def read(api, place, now, days, version, say):
                         people = sum(count for count, _ in held)
                         usual = sum(count * value for count, value in held) / people
                         pairs.append((new_on[hour] * people / (new_on[hour] + people), new[hour] / usual - 1))
-                if len(pairs) >= 4 and min(new_beside, old_beside) >= ENOUGH / 2:
+                if len(pairs) >= 4 and min(new_beside, old_beside) >= ENOUGH:
                     weight = sum(one for one, _ in pairs)
                     far = sum(one * value for one, value in pairs) / weight
                     error = sum((one * (value - far)) ** 2 for one, value in pairs) ** 0.5 / weight
