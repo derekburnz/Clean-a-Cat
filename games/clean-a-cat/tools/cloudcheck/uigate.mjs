@@ -169,6 +169,8 @@ async function runProfile(profile, shard = parseShard(args.shard)) {
   // still share their switches, in order, as the file wrote them. Since issue 3822 uigate-scenes.luau's own list is
   // put back the same way before the first scene file.
   const saveSwitches = lua.load(SAVE_SWITCHES, { name: 'uigate-save-switches', environment: env }).call()[0];
+  // (issue 4946) What only the server makes in the game goes with the file that stood in for it: see SAVE_SERVER.
+  const saveServer = lua.load(SAVE_SERVER, { name: 'uigate-save-server', environment: env }).call()[0];
   const fn = (name) => ui.rawGet(name);
   const run = (f, settle) => fn('run').call(f, settle);
   const takeErrors = () => {
@@ -240,9 +242,12 @@ async function runProfile(profile, shard = parseShard(args.shard)) {
   const lastPicked = args.scene ? names.filter((name) => args.scene.split(',').includes(name)).at(-1) : null;
   let fileOpen = null;
   let restore = null;
+  let clear = null;
   const leaveFile = () => {
     if (restore) run(restore, 0);
+    if (clear) run(clear, 0);
     restore = null;
+    clear = null;
     fileOpen = null;
   };
   for (const name of names) {
@@ -254,6 +259,7 @@ async function runProfile(profile, shard = parseShard(args.shard)) {
     if (file !== fileOpen) {
       leaveFile();
       restore = saveSwitches.call()[0];
+      clear = saveServer.call()[0];
       fileOpen = file;
     }
     // a Lua closure, not a host function: a pcall under a JS callback fails in luau-rs ("invalid async callback
@@ -394,6 +400,50 @@ return function()
 		for key, value in saved do
 			if storage:GetAttribute(key) ~= value then
 				storage:SetAttribute(key, value)
+			end
+		end
+	end
+end
+`;
+
+// (issue 4946) The remotes folder, the plots folder and other players are the server's: the gate has none, and a scene
+// file that needs one makes it. Left behind, it changed the files after it: controllers that had stood still for want of
+// a remote woke up in another file's scene, a doorway was looked for in an empty plots folder. It happened with FirstEpic,
+// SupporterAmounts and SpectateTime within two days, each red only in the full set, an hour in. So whatever of these was
+// not there before a file is taken away after it. The local player stays.
+const SAVE_SERVER = `
+local storage, players = game:GetService("ReplicatedStorage"), game:GetService("Players")
+local function made()
+	local list = {}
+	for _, child in storage:GetChildren() do
+		if child.Name == "Remotes" then
+			table.insert(list, child)
+			for _, remote in child:GetChildren() do
+				table.insert(list, remote)
+			end
+		end
+	end
+	for _, child in workspace:GetChildren() do
+		if child.Name == "SpaPlots" then
+			table.insert(list, child)
+		end
+	end
+	for _, child in players:GetChildren() do
+		if child:IsA("Player") and child ~= players.LocalPlayer then
+			table.insert(list, child)
+		end
+	end
+	return list
+end
+return function()
+	local before = {}
+	for _, item in made() do
+		before[item] = true
+	end
+	return function()
+		for _, item in made() do
+			if not before[item] then
+				item:Destroy()
 			end
 		end
 	end
