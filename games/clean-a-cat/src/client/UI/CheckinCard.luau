@@ -111,7 +111,7 @@ local NEXT_PINK = Color3.fromHex("E58BB0") -- its edge, and NEXT_GLOW its tag: p
 -- (switch dailyCards, issue 4749) two rows of bright cards (UI/DailyCards) under a "Daily Rewards" line with a
 -- calendar, which a phone leaves out: its tab says Daily with the same calendar.
 local CARDS = {
-	full = { high = 430, name = 26, line = 19, foot = 22, footTall = 38, head = 44, title = 32 },
+	full = { high = 408, name = 26, line = 19, foot = 22, footTall = 38, head = 44, title = 32 },
 	short = { high = 240, name = 21, line = 17, foot = 19, footTall = 32, head = 0, title = 0 },
 }
 local CARDS_LAST = 1.35 -- day 7's name is this much larger

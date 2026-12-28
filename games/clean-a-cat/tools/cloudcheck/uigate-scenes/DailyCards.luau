@@ -1,6 +1,6 @@
 --!nocheck
 -- DailyCards (issue 4749, switch dailyCards): the Daily page as seven bright cards in two rows, day 7 two cards wide.
--- Fails when a piece leaves its card, a line of words is cut, day 7 is not about twice as wide, a foot says the wrong
+-- Fails when a piece leaves its card, a line of words is cut, the window ends under the screen, day 7 is not about twice as wide, a foot says the wrong
 -- thing, or a tap on Claim does not turn today's card to Claimed in the same frame. DailyCardsTabs opens it as a tab
 -- of the Rewards window beside Gifts, as the game does.
 local h = ...
@@ -82,6 +82,12 @@ local function check(want)
 	local share = cards[7].AbsoluteSize.X / cards[1].AbsoluteSize.X
 	assert(share > 1.9 and share < 2.2, `DailyCards: day 7 is {share} cards wide`)
 	assert(cards[5].AbsolutePosition.Y > cards[4].AbsolutePosition.Y, "DailyCards: one row")
+	-- the window itself ends on the screen (it stood 3 px under a 720 px one, which no gate check says)
+	local window = days:FindFirstAncestor("Card")
+	local bar = game:GetService("GuiService"):GetGuiInset().Y -- positions start under the top bar
+	local ends = window.AbsolutePosition.Y + window.AbsoluteSize.Y + bar
+	local screen = workspace.CurrentCamera.ViewportSize.Y
+	assert(ends <= screen, `DailyCards: the window ends at {ends} on a {screen} px screen`)
 	return cards
 end
 
