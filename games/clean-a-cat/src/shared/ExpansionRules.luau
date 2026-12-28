@@ -22,6 +22,7 @@ ExpansionRules.ATTRIBUTE = "ExpansionUnlocked" -- Player attribute: true once un
 ExpansionRules.SPOT = "SpotGardenDoor"
 ExpansionRules.MODEL_NAME = "BackDoor" -- in the plot's stations folder
 ExpansionRules.LOCKED_ASSET = "CleanACat_Area_BackDoorLocked"
+ExpansionRules.SITE_SUFFIX = "_Decor" -- the locked door's pieces that are its building site, not the door or its frame
 ExpansionRules.OPEN_ASSET = "CleanACat_Area_BackDoorOpen"
 ExpansionRules.PRICE = 1500 -- coins (Design-Agent's Cat Hotel spec, issue 1049)
 ExpansionRules.DEV_PRICE = 50 -- coins on the dev game, for testing (Derek: "gold for now for testing")

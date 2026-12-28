@@ -251,6 +251,18 @@ local function inWash(): boolean
 end
 
 -- A hammering copy of the plot's builder, standing at `at`; nil when the plot has none.
+-- (buildInstant, issue 4733) builds take no time, so no builder shows, in a scene or out of one
+local function noBuilder(): boolean
+	local ReplicatedStorage = game:GetService("ReplicatedStorage")
+	local shared = ReplicatedStorage:FindFirstChild("Shared")
+	local rules = shared and shared:FindFirstChild("BuildRules")
+	local flags = shared and shared:FindFirstChild("LiveFlags")
+	if rules == nil or flags == nil then
+		return false
+	end
+	return (require(rules) :: any).allNow((require(flags) :: any).isOn)
+end
+
 local function builderCopy(plot: Instance?, at: CFrame): Model?
 	local found = if plot then plot:FindFirstChild(BuildMoment.BUILDER_NAME, true) else nil
 	if not (found and found:IsA("Model")) then
@@ -292,6 +304,10 @@ end
 -- new copy (with no start, so it stands where the moment puts it). (builderTwo, issue 4050) `item` names the build
 -- the moment is for (its id, or its built model's name), so with two builders the one of that build comes.
 local function borrow(plot: Instance?, at: CFrame, item: string?): (Model?, CFrame?)
+	-- (buildInstant, issue 4733) nobody builds: a finish scene plays with no builder
+	if noBuilder() then
+		return nil, nil
+	end
 	if BuilderPuff.on() then
 		local taken = BuilderRounds.take(at.Position, item) or BuilderPuff.take(at.Position)
 		if taken then
