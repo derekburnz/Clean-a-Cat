@@ -96,10 +96,6 @@ local function card(name: string, parent: Instance, order: number, height: numbe
 	return c
 end
 
-local function tapSize(size: number): number
-	return math.max(size, math.ceil(MIN_TAP / Kit.screenScale()))
-end
-
 -- A picture on a soft round tile of the tab's colour.
 local function tile(
 	parent: Instance,
@@ -219,7 +215,7 @@ local function trackH(s: Sizes): number
 end
 
 local function titleH(s: Sizes): number
-	return math.max(s.rowH - 16, tapSize(MIN_TAP) + 8)
+	return math.max(s.rowH - 16, Kit.tapSize(MIN_TAP) + 8)
 end
 
 -- One achievement track: picture, name and stars, the bar with its count, and what the next star gives; a green
@@ -234,7 +230,7 @@ local function drawTrack(track: QuestTabsViewRules.Track, parent: Instance, orde
 
 	local claimW = 0
 	if track.ready then
-		local size = tapSize(MIN_TAP)
+		local size = Kit.tapSize(MIN_TAP)
 		claimW = 112 + inset
 		local claim = button(
 			"Claim",
@@ -333,7 +329,7 @@ local function drawTitle(title: QuestTabsViewRules.Title, parent: Instance, orde
 	local right = frame("Right", row)
 	right.AnchorPoint = Vector2.new(1, 0.5)
 	right.Position = UDim2.new(1, -inset, 0.5, 0)
-	right.Size = UDim2.fromOffset(rightW, tapSize(MIN_TAP))
+	right.Size = UDim2.fromOffset(rightW, Kit.tapSize(MIN_TAP))
 	if title.worn then
 		local tick = frame("Tick", right)
 		tick.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -341,7 +337,7 @@ local function drawTitle(title: QuestTabsViewRules.Title, parent: Instance, orde
 		tick.Size = UDim2.fromOffset(picSize - 8, picSize - 8)
 		Icons.draw("Check", tick)
 	elseif title.owned then
-		local size = tapSize(MIN_TAP)
+		local size = Kit.tapSize(MIN_TAP)
 		button(
 			"Wear",
 			right,
@@ -506,7 +502,7 @@ local function drawPass(holder: Instance, s: Sizes)
 	-- the big Open button, with a red dot while rewards wait in the pass
 	local go = frame("OpenRow", holder)
 	go.LayoutOrder = 3
-	local high = tapSize(MIN_TAP + 12)
+	local high = Kit.tapSize(MIN_TAP + 12)
 	go.Size = UDim2.new(1, 0, 0, high + 6)
 	local open = button(
 		"OpenPass",
@@ -538,9 +534,9 @@ end
 
 local function allH(): number
 	if ClaimAllButton.isOn() then -- (claimAllMiddle, issue 3512) room above for the red count
-		return ClaimAllButton.height(tapSize(MIN_TAP + 12))
+		return ClaimAllButton.height(Kit.tapSize(MIN_TAP + 12))
 	end
-	return tapSize(MIN_TAP + 12)
+	return Kit.tapSize(MIN_TAP + 12)
 end
 
 local function claimAll()
@@ -582,7 +578,7 @@ local function drawAwards(holder: Instance, s: Sizes)
 	if waiting and ClaimAllButton.isOn() then
 		-- (claimAllMiddle, issue 3512) centred, its red count inside the row
 		order += 1
-		ClaimAllButton.draw(holder, order, tapSize(MIN_TAP + 12), waiting, claimAll)
+		ClaimAllButton.draw(holder, order, Kit.tapSize(MIN_TAP + 12), waiting, claimAll)
 	elseif waiting then
 		order += 1
 		local h = allH()
@@ -661,7 +657,7 @@ function QuestTabs.height(tab: QuestTabsViewRules.Tab, s: Sizes): number
 			return 0
 		end
 		local hasNext = state.level < CatPassRules.LEVELS
-		local rows = { passCardH(s), tapSize(MIN_TAP + 12) + 6 }
+		local rows = { passCardH(s), Kit.tapSize(MIN_TAP + 12) + 6 }
 		if hasNext then
 			table.insert(rows, nextH(s))
 		end

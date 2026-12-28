@@ -28,7 +28,6 @@ local Window = require(script.Parent:WaitForChild("Window"))
 
 local ProfileCard = {}
 
-local MIN_TAP = 44 -- real px
 local SCREEN_MARGIN = 48 -- design px kept clear beside the card
 local COLUMNS = 4
 
@@ -134,16 +133,6 @@ local function gradient(parent: GuiObject, top: Color3, bottom: Color3): UIGradi
 	return made
 end
 
-local function screenWidth(scale: number): number
-	local camera = Workspace.CurrentCamera
-	return (if camera then camera.ViewportSize.X else 1280) / scale
-end
-
-local function tapSize(size: number): number
-	local scale = Kit.screenScale()
-	return math.max(size, math.ceil(MIN_TAP / scale))
-end
-
 -- `drop`: (gapTidy) design px a tile taller than what it holds keeps over and under it
 local function drawTile(
 	t: ProfileRules.Tile,
@@ -209,7 +198,7 @@ local function drawTile(
 end
 
 local function drawTabs(p: Parts, s: Sizes)
-	local h = tapSize(s.tabH)
+	local h = Kit.tapSize(s.tabH)
 	p.tabRow.Size = UDim2.fromOffset(2 * s.tabW + s.gap, h)
 	for _, t in p.tabs do
 		local on = t.key == tab
@@ -248,7 +237,7 @@ local function draw(p: Parts)
 	end
 	local scale, short, tiny = Kit.screenScale()
 	local s: Sizes = if tiny then SIZES.tiny elseif short then SIZES.short else SIZES.full
-	local width = math.min(s.width, screenWidth(scale) - SCREEN_MARGIN)
+	local width = math.min(s.width, Kit.screenWidth(scale) - SCREEN_MARGIN)
 	Window.fillPause(p.window) -- (roomFill) the tiles are drawn again: the room is not read until Window.filled
 	Window.fit(p.window, width, s.band, s.title, s.badge)
 	local pad = UDim.new(0, s.pad)
@@ -256,7 +245,7 @@ local function draw(p: Parts)
 		pad, pad, pad, pad
 
 	-- the head: face, name, tabs
-	local headH = math.max(s.head, tapSize(s.tabH) + 2 * s.pad)
+	local headH = math.max(s.head, Kit.tapSize(s.tabH) + 2 * s.pad)
 	p.head.Size = UDim2.new(1, 0, 0, headH)
 	p.ring.Size = UDim2.fromOffset(s.face, s.face)
 	p.ring.Position = UDim2.new(0, 10, 0.5, 0)

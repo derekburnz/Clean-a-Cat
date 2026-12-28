@@ -167,12 +167,6 @@ local function words(name: string, parent: Instance, size: number): TextLabel
 	return label
 end
 
-local function screenWidth(scale: number): number
-	local camera = Workspace.CurrentCamera
-	local width = if camera then camera.ViewportSize.X else 1280
-	return width / scale
-end
-
 -- Design px the words take at `size`.
 local TEXT_FLOOR = 19 -- Kit's MIN_TEXT: no text is drawn smaller
 local MEASURE_SLACK = 1.08 -- the real font draws a little wider than TextService's guess (issue 698)
@@ -847,7 +841,7 @@ local function tubPressed(id: string)
 end
 
 local function widthOf(p: Parts, s: Sizes, scale: number): number
-	return math.min(Window.wide(s.width, p.window), screenWidth(scale) - SCREEN_MARGIN)
+	return math.min(Window.wide(s.width, p.window), Kit.screenWidth(scale) - SCREEN_MARGIN)
 end
 
 -- The helpers' rows into their frame; a row still in `cards` draws only what changed.

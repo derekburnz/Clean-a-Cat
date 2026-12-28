@@ -180,12 +180,6 @@ local function list(parent: Instance, horizontal: boolean, gap: number): UIListL
 	return layout
 end
 
-local function screenWidth(scale: number): number
-	local camera = Workspace.CurrentCamera
-	local width = if camera then camera.ViewportSize.X else 1280
-	return width / scale
-end
-
 local function actionHeight(s: Sizes, scale: number): number
 	return math.max(s.rowH - 16, math.ceil(MIN_TAP / scale))
 end
@@ -325,7 +319,7 @@ local function redraw()
 	if FreePetViewRules.on(LiveFlags.isOn) then
 		local f = FreePetCard.sizes(short)
 		local freeWidth =
-			Window.phoneWidth(p.window, math.min(f.width, screenWidth(scale) - SCREEN_MARGIN))
+			Window.phoneWidth(p.window, math.min(f.width, Kit.screenWidth(scale) - SCREEN_MARGIN))
 		Window.fillPause(p.window)
 		Window.fit(
 			p.window,
@@ -354,7 +348,8 @@ local function redraw()
 	p.columnsFrame.AutomaticSize = Enum.AutomaticSize.Y
 	local edgeY = if tiny or grown then 4 else nil
 	-- (phoneFill, issue 3239) the room's whole width on a phone
-	local width = Window.phoneWidth(p.window, math.min(s.width, screenWidth(scale) - SCREEN_MARGIN))
+	local width =
+		Window.phoneWidth(p.window, math.min(s.width, Kit.screenWidth(scale) - SCREEN_MARGIN))
 	Window.fit(p.window, width, s.band, s.title, s.badge, if short then SHORT_SHIFT else nil)
 	Window.filled(p.window, 0)
 	p.window.title.Text = GiftViewRules.title(state)

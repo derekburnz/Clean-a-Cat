@@ -240,19 +240,6 @@ local function chip(
 	return c
 end
 
-local function screenWidth(scale: number): number
-	local camera = Workspace.CurrentCamera
-	local width = if camera then camera.ViewportSize.X else 1280
-	-- (issue 2275) the window's own layer, inside the safe area: a notch phone held sideways keeps a strip at each
-	-- side out of it, and a line of six as wide as the whole screen ran under the notch
-	local p = parts
-	local room = if p then p.window.layer.AbsoluteSize.X else 0
-	if room > 0 then
-		width = math.min(width, room)
-	end
-	return width / scale
-end
-
 local NEED_GAP = 5
 
 -- The needs as round icons, left to right; a locked one is faded with a lock on its corner. Stacked over the pay,
@@ -645,7 +632,8 @@ local function redraw()
 	-- the screen's width the cards scroll sideways
 	local count = math.max(#cards, SpaRules.QUEUE_SIZE)
 	local content = count * s.cardW + (count - 1) * s.gap + 2 * ROW_EDGE
-	local width = math.min(content + 2 * s.pad, screenWidth(scale) - SCREEN_MARGIN)
+	local width =
+		math.min(content + 2 * s.pad, Kit.screenWidth(scale, p.window.layer) - SCREEN_MARGIN)
 	local scrolls = content > width - 2 * s.pad
 	local most = 0
 	for _, card in cards do

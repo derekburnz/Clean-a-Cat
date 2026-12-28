@@ -167,12 +167,6 @@ local function gradient(parent: Instance, top: Color3, bottom: Color3)
 	g.Parent = parent
 end
 
-local function screenWidth(scale: number): number
-	local camera = Workspace.CurrentCamera
-	local width = if camera then camera.ViewportSize.X else 1280
-	return width / scale
-end
-
 -- Words drawn at the player's text size, in design px across (textSizeFit; design size while it is off).
 local function drawnWide(text: string, size: number): number
 	return TextService:GetTextSize(text, Kit.drawnSize(size), Kit.FONT, Vector2.new(10000, 1000)).X
@@ -407,8 +401,10 @@ local function redraw()
 	local s: Sizes = if short then SIZES.short else SIZES.full
 	local withPet = LiveFlags.isOn(StarterViewRules.PET_FLAG)
 	-- a fourth card needs a wider window, so every name still fits on one line on a phone
-	local width =
-		math.min(s.width + (if withPet then PET_WIDER else 0), screenWidth(scale) - SCREEN_MARGIN)
+	local width = math.min(
+		s.width + (if withPet then PET_WIDER else 0),
+		Kit.screenWidth(scale) - SCREEN_MARGIN
+	)
 	width = Window.phoneWidth(p.window, width) -- (phoneFill, issue 3239) the room's whole width on a phone
 	Window.fit(p.window, width, s.band, s.title, s.badge, if short then SHORT_SHIFT else nil)
 	local pad = UDim.new(0, s.pad)

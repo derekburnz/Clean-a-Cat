@@ -170,10 +170,11 @@ end
 
 ## 9. Style and comments
 - **Look before you write** (issue 4720). Before a new function or module, ask in this order: is it needed at all, do we have it already (`library/_shared/code-map.md`, a grep of `src/`, `UI/Kit.luau` for screens), does Roblox do it. Then write the least that works. A helper two files need goes in a shared module, not in both: 21 files each had their own `screenWidth`, and a notch fix reached one of them. Never save lines on remote checks, saves or error handling.
-- **Load skill `ponytail` before you write code** (issue 5009), at its normal level, never ultra. Where it and our rules differ, ours win:
+- **Load skills `ponytail` and `karpathy-guidelines` before you write code** (issues 5009, 5010), Ponytail at its normal level, never ultra. Where they and our rules differ, ours win:
   - A live switch, its go-live file and its code map line are required, not extra options (`CLAUDE.md` rule 16).
-  - Tests, Proof lines and end reports follow `library/_shared/rules.md` section 2, not its reply format.
+  - Tests, Proof lines and end reports follow `library/_shared/rules.md` section 2, not Ponytail's reply format.
   - What Derek asked for is never cut or argued down. Name a smaller way in the PR and build his.
+  - Karpathy says stop and ask when unsure. Here you take the pick you would recommend, write the assumption in the PR and go on (`library/_shared/rules.md` section 1).
 - StyLua formats; do not argue with it. Tabs, 100 columns, double quotes.
 - Comment the why, not the what. A one-line header per file; a short comment above any validation branch explaining the exploit it blocks.
 - No globals, no `wait()` (use `task.wait()`), no `spawn()` (use `task.spawn` or `task.defer`), no `Instance.new` with a parent argument.

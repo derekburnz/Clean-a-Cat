@@ -173,11 +173,6 @@ local function screenHeight(scale: number): number
 	return (if camera then camera.ViewportSize.Y else 720) / scale
 end
 
-local function screenWidth(scale: number): number
-	local camera = Workspace.CurrentCamera
-	return (if camera then camera.ViewportSize.X else 1280) / scale
-end
-
 local function clear(parent: Instance, keep: { string }?)
 	for _, child in parent:GetChildren() do
 		if child:IsA("GuiObject") and not (keep and table.find(keep, child.Name)) then
@@ -316,7 +311,7 @@ redraw = function()
 	end
 	local scale, short = Kit.screenScale()
 	local s: Sizes = if short then SIZES.short else SIZES.full
-	local width = math.min(Window.wide(s.width, p.window), screenWidth(scale) - SCREEN_MARGIN)
+	local width = math.min(Window.wide(s.width, p.window), Kit.screenWidth(scale) - SCREEN_MARGIN)
 	local spareNow = spareList()
 	picked = ExpeditionViewRules.keepPicks(picked, spareNow)
 	local sig = signature(scale, width)
