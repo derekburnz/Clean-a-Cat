@@ -16,7 +16,7 @@ local PRICES = {
 	SecondPetSlot = 99,
 }
 local PACK = { price = 99, name = "Spa Starter Pack" }
-local EVERY = { price = 399, each = 248, owned = false }
+local EVERY = { price = 399, each = 772, save = "Save 373 (45%)", owned = false } -- 772 is every other pass at its regular price
 
 local function price(key)
 	return PRICES[key]
@@ -29,7 +29,10 @@ local function clean()
 		if piece:IsA("TextLabel") or piece:IsA("TextButton") then
 			local shown, up = true, piece
 			while up and up ~= gui do
-				if (up:IsA("GuiObject") and not up.Visible) or (up:IsA("ScreenGui") and not up.Enabled) then
+				if
+					(up:IsA("GuiObject") and not up.Visible)
+					or (up:IsA("ScreenGui") and not up.Enabled)
+				then
 					shown = false
 				end
 				up = up.Parent
@@ -81,7 +84,11 @@ return {
 			"BuilderGoneStarter",
 			function()
 				start(true)
-				h.UI.setStarter(StarterViewRules.items(price, LiveFlags.isOn), 99, os.time() + 44 * 3600)
+				h.UI.setStarter(
+					StarterViewRules.items(price, LiveFlags.isOn),
+					99,
+					os.time() + 44 * 3600
+				)
 				h.UI.open("Starter")
 				clean()
 			end,

@@ -11,8 +11,8 @@ local CatPassRules = require(Shared:WaitForChild("CatPassRules"))
 local FinishRules = require(Shared:WaitForChild("FinishRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local LooksPackRules = require(Shared:WaitForChild("LooksPackRules"))
-local Passes = require(Shared:WaitForChild("Passes"))
 local PassInfoRules = require(Shared:WaitForChild("PassInfoRules"))
+local Passes = require(Shared:WaitForChild("Passes"))
 local Products = require(Shared:WaitForChild("Products"))
 local SaleRules = require(Shared:WaitForChild("SaleRules"))
 local ShopViewRules = require(Shared:WaitForChild("ShopViewRules"))
@@ -75,9 +75,16 @@ return function()
 
 		it("keeps Every Pass's saving equal to what is on sale", function()
 			local function value(isOn: (flag: string) -> boolean): AllPassesRules.Value?
-				return AllPassesRules.value(Passes.KEYS, yes, owning(), isOn, function(key: string): number?
-					return SaleRules.REGULAR_PASSES[key]
-				end, 399)
+				return AllPassesRules.value(
+					Passes.KEYS,
+					yes,
+					owning(),
+					isOn,
+					function(key: string): number?
+						return SaleRules.REGULAR_PASSES[key]
+					end,
+					399
+				)
 			end
 			local before, after = value(flags()), value(on)
 			assert(before ~= nil and after ~= nil, "a saving")
@@ -101,7 +108,9 @@ return function()
 				local sumWas, sum = 0, 0
 				for index, key in list do
 					expect(key ~= "SecondBuilder").to.equal(true)
-					expect(key).to.equal(if was[index] == "SecondBuilder" then "Lou" else was[index])
+					expect(key).to.equal(
+						if was[index] == "SecondBuilder" then "Lou" else was[index]
+					)
 					expect(StarterRules.NAMES[key]).to.be.ok()
 					sumWas += SaleRules.REGULAR_PASSES[was[index]]
 					sum += SaleRules.REGULAR_PASSES[key]
@@ -165,9 +174,13 @@ return function()
 			expect(second.key).to.equal("SecondPetSlot")
 			for _, key in BuilderGoneRules.SWAPS do
 				expect(Passes.INFO[key]).to.be.ok()
-				expect(SaleRules.salePriceOf(key, SaleRules.REGULAR_PASSES[key]) >= pass).to.equal(true)
+				expect(SaleRules.salePriceOf(key, SaleRules.REGULAR_PASSES[key]) >= pass).to.equal(
+					true
+				)
 			end
-			expect(SaleRules.REGULAR_PASSES.Lou >= SaleRules.REGULAR_PASSES.SecondBuilder).to.equal(true)
+			expect(SaleRules.REGULAR_PASSES.Lou >= SaleRules.REGULAR_PASSES.SecondBuilder).to.equal(
+				true
+			)
 			local third = BuilderGoneRules.pick(owning("Lou", "SecondPetSlot"), packs)
 			expect(third.kind).to.equal("pack")
 			expect(third.key).to.equal("Next")
@@ -193,7 +206,9 @@ return function()
 						if reward.kind == "credit" then
 							looked += 1
 							local each = (reward.worth :: number) / (reward.count :: number)
-							expect(each).to.equal(BuilderGoneRules.FINISH_COINS[reward.tier :: number])
+							expect(each).to.equal(
+								BuilderGoneRules.FINISH_COINS[reward.tier :: number]
+							)
 						end
 					end
 				end
