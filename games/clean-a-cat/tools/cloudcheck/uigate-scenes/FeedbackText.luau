@@ -2,7 +2,8 @@
 -- FeedbackText (issue 5033, switch feedbackText): the Send feedback card as it opens, with a full length text and a
 -- choice, and with no sends left. Fails when the text box is not above the choices or not the biggest piece, when Send
 -- lights up for a choice alone or stays grey with words typed, when a text is lost by closing the card, or when a send
--- does not pass on the words.
+-- does not pass on the words. FeedbackTextKeyboard: on a touch screen a keyboard covers the box's lower part, and the
+-- last line must stand above it.
 local h = ...
 
 local LONG = string.sub(string.rep("I want a bath for big fluffy cats and more bubbles. ", 6), 1, 300)
@@ -77,6 +78,49 @@ return {
 					error("FeedbackTextTyped: closing the card lost the text")
 				end
 				placed()
+			end,
+		},
+		{
+			"FeedbackTextKeyboard",
+			function()
+				open(true)
+				local input = game:GetService("UserInputService")
+				if input.PreferredInput ~= Enum.PreferredInput.Touch then
+					return
+				end
+				local holder, box = find("NoteHolder"), find("Note")
+				local inset = game:GetService("GuiService"):GetGuiInset().Y
+				local keyTop = holder.AbsolutePosition.Y + holder.AbsoluteSize.Y * 0.65
+				local view = workspace.CurrentCamera.ViewportSize
+				local isFocused = h.UIShim.classMethods.IsFocused
+				local focused = isFocused.fn
+				isFocused.fn = function() -- the stand-in has no focus of its own
+					return true
+				end
+				local ok, err = pcall(function()
+					input.OnScreenKeyboardPosition = Vector2.new(0, keyTop + inset)
+					input.OnScreenKeyboardSize = Vector2.new(view.X, view.Y - keyTop - inset)
+					input.OnScreenKeyboardVisible = true
+					box.Text = LONG
+					box.CursorPosition = #LONG + 1
+					h.UIShim.advance(0.3)
+					local last = box.AbsolutePosition.Y + box.AbsoluteSize.Y
+					if last > keyTop + 1 then
+						error(`FeedbackTextKeyboard: the last line ends {last - keyTop} px behind the keyboard`)
+					end
+					if last < holder.AbsolutePosition.Y + 8 then
+						error("FeedbackTextKeyboard: the last line scrolled out at the top")
+					end
+				end)
+				isFocused.fn = focused
+				input.OnScreenKeyboardVisible = false
+				h.UIShim.advance(0.1)
+				if not ok then
+					error(err)
+				end
+				if find("UnderText").PaddingBottom.Offset ~= 0 then
+					error("FeedbackTextKeyboard: the room for the keyboard stays after it goes")
+				end
 			end,
 		},
 		{
