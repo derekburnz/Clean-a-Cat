@@ -116,7 +116,7 @@ One short, fresh thread per small issue. The coordinator starts it with a brief 
 
 - The switch turns on by itself on dev when its publish lands. The publish run's last job lists it.
 - On live it goes on with the live push that carries it, unless its go-live file says to wait. The off switch stays for rollback.
-- **One new file per entry, never an append.** This covers switches, go-live lines, the code map and UI gate scenes (`tools/cloudcheck/uigate-scenes/<Name>.luau`). Never add to the lists in `LiveFlags.luau` or to `docs/growth/go-live-checklist.md`. Why: two PRs that append to one file conflict.
+- **One new file per entry, never an append.** This covers switches, go-live lines, decisions (`docs/decisions/<date>-<issue>-<key>.md`), the code map and UI gate scenes (`tools/cloudcheck/uigate-scenes/<Name>.luau`). Never add to the lists in `LiveFlags.luau`, to `docs/decisions.md` or to `docs/growth/go-live-checklist.md`. Why: two PRs that append to one file conflict.
 - To see what an older switch needs, read the comment on its key in `LiveFlags.luau`.
 - No menu ever opens by itself. Players tap every step.
 - No A/B or split tests: split switches stay off. Test switches stay off on dev unless a check needs them.

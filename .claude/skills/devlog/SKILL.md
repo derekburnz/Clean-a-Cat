@@ -21,7 +21,7 @@ The devlog (`docs/devlog.md`, newest entry first) is the raw material for the ow
 ```
 
 ## Rules
-- Write from evidence: git log for the period, docs/reviews, docs/playtests, docs/decisions.md, screenshots in docs/concepts. Quote ticket ids and commit prefixes rather than memories.
+- Write from evidence: git log for the period, docs/reviews, docs/playtests, docs/decisions/ (older: docs/decisions.md), screenshots in docs/concepts. Quote ticket ids and commit prefixes rather than memories.
 - One entry per milestone, 150 to 300 words. Link, do not paste, the long documents.
 - When a review caught a client-trust bug, say so in those words: remote validation, server authority and rate limiting map onto network security, which reads well outside games.
 - Keep a running "pipeline lessons" list at the bottom of docs/devlog.md: what to tell the next agent so it does not repeat a mistake.

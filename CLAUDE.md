@@ -25,7 +25,7 @@ Loaded in every Claude session in this repo. Read `AGENTS.md` next: it says whic
 9. **Paid random items** follow skill `monetization-policy`. Show the odds before purchase, also when the price is a currency Robux can buy.
 10. **Young audience.** No dark patterns, filter all user text, match the declared maturity label.
 11. **Models.** Threads and their helpers run on Fable 5.2 or Opus 5.6, at high or extra high effort. Fable is at its cap now: use Opus 5.6 until the limit resets, then both.
-12. **Decisions.** Append each to `docs/decisions.md` with its date and reason; never rewrite an old one. An entry that adds a workflow, script or rule ends with `Template: yes` or `Template: no`.
+12. **Decisions.** Each is a new file `docs/decisions/<date>-<issue>-<key>.md` with its date and reason (`docs/decisions/README.md`); never rewrite an old one, never add to `docs/decisions.md`. An entry that adds a workflow, script or rule ends with `Template: yes` or `Template: no`.
 13. **Secrets** stay in environment variables or GitHub secrets, never in the repo, chat or memory.
 14. **Explain a Roblox concept** to Derek the first time it comes up. He may be new to Luau and Studio.
 15. **Issues and claims.** Every request, research included, is a GitHub issue before work starts. The exception is routine upkeep (skill `routine-upkeep`). Why: two threads must not build the same thing.
@@ -42,7 +42,7 @@ Loaded in every Claude session in this repo. Read `AGENTS.md` next: it says whic
 - To start new work after a merge: `bash games/clean-a-cat/tools/newbranch.sh`. It moves your branch to the newest main with no reset.
 
 ## Whose files
-Write only in your own area's folders (`library/_shared/folders.md` lists them). For a change elsewhere, open an issue for that area, or add a note under "Proposed" in `docs/decisions.md`. Why: two agents in one file is the main source of merge conflicts.
+Write only in your own area's folders (`library/_shared/folders.md` lists them). For a change elsewhere, open an issue for that area, or add a "Proposed" file in `docs/decisions/`. Why: two agents in one file is the main source of merge conflicts.
 
 Hot shared files are `Remotes.luau` and the toast and HUD modules in `src/client/UI/`. A feature PR adds only its own lines there; any other change to them is its own small PR. When two open PRs touch one, merge main into the second right before arming it.
 
