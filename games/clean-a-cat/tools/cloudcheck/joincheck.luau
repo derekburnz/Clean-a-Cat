@@ -8,6 +8,7 @@
 -- Then two dates pass while the returning player's game is open (issues 4388 and 4389): the launch sale's end, after
 -- which the Shop shows no sale tag, and the CatPass season's end, after which the Index still knows the looks owned
 -- and a Shop open on its CatPass tab shows Featured with that tab gone (issue 4804).
+-- Between them one tap on the Starter Pack's pile (issue 4747) sends the server one RequestStarter and opens nothing.
 -- And the Shop's page (shopPage, issue 4752) as its real controllers draw it: a way in lands on its section, and one
 -- click on each price asks for that thing once and leaves the page where it stands.
 -- Prints "CHECK <state>:<seconds>" per look and "FAIL <state>:<seconds>:<Window> open with no tap".
@@ -157,6 +158,61 @@ pcall(function()
 	UI.setInvite(true)
 end)
 watch("returning")
+
+-- (issue 4747) the Starter Pack's pile, tapped once: with the real controllers the server hears one RequestStarter, which
+-- opens Roblox's buy prompt (playcheck's starter play), and no window of ours comes first
+if not SELFTEST then
+	local StarterRules = need("ReplicatedStorage.Shared.StarterRules")
+	local StarterStackRules = need("ReplicatedStorage.Shared.StarterStackRules")
+	local Remotes = need("ReplicatedStorage.Shared.Remotes")
+	if need("ReplicatedStorage.Shared.LiveFlags").isOn(StarterStackRules.FLAG) then
+		UI.closeAll()
+		ReplicatedStorage:SetAttribute(need("ReplicatedStorage.Shared.Products").PRICE_PREFIX .. StarterRules.PRODUCT, 199)
+		player:SetAttribute(StarterRules.ENDS_ATTRIBUTE, Workspace:GetServerTimeNow() + 1175)
+		-- the first cat was washed and the HUD's buttons came in one by one: the offers wait for both
+		local WASHED = need("ReplicatedStorage.Shared.SettledRules").WASHED_ATTRIBUTE
+		local washed = player:GetAttribute(WASHED)
+		player:SetAttribute(WASHED, true)
+		UIShim.advance(45, 0.5)
+		out("CHECK starter:tap")
+		local pile = UIShim.playerGui:FindFirstChild("StarterStack", true)
+		if pile == nil or not pile.Visible then
+			out("FAIL starter:tap:Starter shows no pile while the pack is on offer, so this look sees nothing")
+		else
+			local real = Remotes.event
+			local sent: { string } = {}
+			rawset(Remotes, "event", function(name: string)
+				return {
+					FireServer = function(_, ...)
+						table.insert(sent, `{name}({select("#", ...)})`)
+					end,
+					OnClientEvent = real(name).OnClientEvent,
+				}
+			end)
+			UIShim.fire(UIShim.eventOf(pile:FindFirstChild("Buy"), "Activated"))
+			UIShim.advance(0.5)
+			rawset(Remotes, "event", real)
+			local asks = 0
+			for _, call in sent do
+				if call == "RequestStarter(0)" then
+					asks += 1
+				end
+			end
+			if asks ~= 1 then
+				out(`FAIL starter:tap:Starter one tap on the pile sent {table.concat(sent, " ")}, not one RequestStarter`)
+			end
+			if UI.isOpen("Starter") or UI.isOpen("Shop") then
+				out("FAIL starter:tap:Starter one tap on the pile opened a window of ours")
+			end
+		end
+		player:SetAttribute(StarterRules.ENDS_ATTRIBUTE, nil)
+		UIShim.advance(2)
+		if pile and pile.Visible then
+			out("FAIL starter:tap:Starter still shows the pile once the offer has ended")
+		end
+		player:SetAttribute(WASHED, washed)
+	end
+end
 
 -- 3. two dates pass while the game stays open
 if not SELFTEST then

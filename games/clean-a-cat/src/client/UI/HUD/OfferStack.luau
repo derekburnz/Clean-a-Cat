@@ -139,6 +139,21 @@ local function setLeft(new: number?)
 	end
 end
 
+-- Where a child's Position starts: inside the root's UIPadding (96 px sides on a TV, issue 3830; without it the offers
+-- stood on the 2x money button there, issue 4747).
+local function origin(r: GuiObject): Vector2
+	local pad = r:FindFirstChildOfClass("UIPadding")
+	if pad == nil then
+		return r.AbsolutePosition
+	end
+	local size = r.AbsoluteSize
+	return r.AbsolutePosition
+		+ Vector2.new(
+			pad.PaddingLeft.Offset + pad.PaddingLeft.Scale * size.X,
+			pad.PaddingTop.Offset + pad.PaddingTop.Scale * size.Y
+		)
+end
+
 -- (offerBeside) Left of the 2x money button, its top level with it; away while the coin pill is.
 local function placeBeside(r: GuiObject, f: Frame, scale: number)
 	local edge, top = BoostSpot.edge()
@@ -178,10 +193,9 @@ local function placeBeside(r: GuiObject, f: Frame, scale: number)
 		edge = math.min(edge, cardLeft) -- beside the coin pill itself they would come down onto the goal card
 	end
 	local right, y = OfferBesideRules.spot(edge, top, x1 - x0, menuRight, menuBottom, cardLeft)
-	local want = UDim2.fromOffset(
-		math.floor(right - hang - r.AbsolutePosition.X + 0.5),
-		math.floor(y - r.AbsolutePosition.Y + 0.5)
-	)
+	local from = origin(r)
+	local want =
+		UDim2.fromOffset(math.floor(right - hang - from.X + 0.5), math.floor(y - from.Y + 0.5))
 	if f.Position ~= want then
 		f.Position = want
 		if not looking then
@@ -238,10 +252,8 @@ function OfferStack.place()
 	)
 	local x, y =
 		PhoneMenuRules.spot(under, right, PhoneMenuRules.GAP * scale, height, jumpTop, jumpLeft)
-	f.Position = UDim2.fromOffset(
-		math.floor(x - r.AbsolutePosition.X + 0.5),
-		math.floor(y - r.AbsolutePosition.Y + 0.5)
-	)
+	local from = origin(r)
+	f.Position = UDim2.fromOffset(math.floor(x - from.X + 0.5), math.floor(y - from.Y + 0.5))
 end
 
 function OfferStack.left(): number?
