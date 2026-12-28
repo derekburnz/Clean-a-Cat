@@ -2030,7 +2030,7 @@ end
 -- (giftsNoFlash) `w`'s card holds at least `least` design px as its window drew it: no room to fill is worked out from
 -- a card that reads shorter. math.huge before a draw, nil to forget it.
 function Window.holds(w: Window, least: number?)
-	leastHeld[w.card] = least
+	leastHeld[w.card] = least :: any
 end
 
 -- (giftsNoFlash) Places `w` now, so a window drawing itself for its open reads the room its frame leaves
