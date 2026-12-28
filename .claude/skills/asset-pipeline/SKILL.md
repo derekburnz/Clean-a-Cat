@@ -58,7 +58,7 @@ Run `blender-asset-qa` (roblox profile) and `blender-game-optimization` on every
 - Save the finished Model to `assets/clean-a-cat/rbx/<Name>.rbxm` (or a `.model.json`). Rojo syncs that folder into `ReplicatedStorage.Assets`, so the engineer can clone it by name.
 - A model file never contains a script. Reviewers grep model files for script classes.
 - Replacing a placeholder: the engineer names temporary parts `PH_<Thing>`. Match the `PH_` part's size and pivot, then tell the engineer so spawn code switches to the asset name.
-- Screenshots: 2 to 4 per asset or scene to `docs/concepts/clean-a-cat/<date>-<name>-<n>.png`, with a caption in that folder's README. Every render shows scale with one of the game's own characters.
+- Screenshots: 2 to 4 per asset or scene to the shared folder `work/<issue>-<name>/`. One that the style guide names goes in `docs/concepts/clean-a-cat/`. Every render shows scale with one of the game's own characters.
 
 ## 9. Uploads
 Images, meshes and audio uploaded to Roblox must be owned by whoever owns the game. When a group owns the game, upload under the group. An asset owned by a personal account does not load in a group-owned game, and fallback art can hide that for days. After an upload, check the asset in the live game.

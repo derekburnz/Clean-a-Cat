@@ -30,4 +30,4 @@ An HTML or SVG page at `assets/clean-a-cat/ui/hud.html` showing the two or three
 - Original art only. Never placeholder characters or art lifted from another game in a render or mockup.
 - Every picture shows scale with one of the game's own characters or props.
 - Check every picture small: about 150 px wide for a thumbnail, 48 px for an icon. If the subject does not read, make it bigger.
-- Every image gets one line in `docs/concepts/clean-a-cat/README.md`: filename, what it shows, which style option, date. Captions are what the devlog reuses.
+- Check sheets and before and after pictures go in the shared folder `work/<issue>-<name>/`. A picture goes in `docs/concepts/clean-a-cat/` only when a guide page names it, and leaves when none does.
