@@ -33,7 +33,8 @@ local GOLD = Color3.fromHex("FFC94D")
 local GREEN = Color3.fromHex("5FD94A")
 local RING: { [string]: Color3 } = { wait = Kit.WHITE, good = GOLD, perfect = GREEN }
 local MARKED: { [string]: Color3 } = { perfect = GREEN, good = GOLD, miss = GREY }
-local RING_THICK = 5 -- design px
+local RING_THICK = 6 -- design px
+local OUTLINE = 3 -- px: the circle's own dark edge
 local EDGE = 6 -- real px kept to the safe area's edges
 local SHRINK = 0.22 -- seconds a settled circle takes to go under its word
 local WORD = 30 -- design px: the word's text
@@ -193,7 +194,7 @@ local function make(index: number, parent: Instance): Circle
 	face.BackgroundTransparency = 0
 	face.BackgroundColor3 = PINK
 	face.Size = UDim2.fromScale(1, 1)
-	Kit.stroke(face, 3)
+	Kit.stroke(face, OUTLINE)
 	local icon = disc("IconBox", face, 1)
 	icon.Size = UDim2.fromScale(0.66, 0.66)
 	Icons.draw("Perfume", icon)
@@ -235,7 +236,8 @@ function BeatCircles.draw(index: number, at: Vector2?, look: Look?)
 	local mark = look.mark
 	if mark == nil then
 		local thick = RING_THICK * scale
-		local ring = side * PerfumeBeatRules.ring(look.off, look.still)
+		-- it closes onto the circle's outline, not under it, so the green of a Perfect is seen all round
+		local ring = side * PerfumeBeatRules.ring(look.off, look.still) + OUTLINE * 2
 		circle.ring.Size = UDim2.fromOffset(ring, ring)
 		circle.line.Thickness = thick
 		circle.line.Color = RING[PerfumeBeatRules.look(look.off)]

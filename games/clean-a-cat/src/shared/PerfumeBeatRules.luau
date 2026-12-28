@@ -327,8 +327,9 @@ end
 
 -- Where circle `index` of the set `set` goes on the screen. `low` and `high` are the corners of the cat's box there,
 -- `before` the circle before it, which can still be up; `onCat` says whether a point is on him. Its own spot, or that
--- spot moved toward his middle, or another of the spots: the first that is on him, clear and off the circle before.
--- When none is, on him gives way first, then the room between two; last of all it is moved inside the screen.
+-- spot moved toward his middle, or another of the spots, or any place over him: the first that is on him, clear and
+-- off the circle before. When none is, on him gives way first, then the room between two; last of all it is moved
+-- inside the screen.
 function PerfumeBeatRules.place(
 	index: number,
 	set: number,
@@ -356,6 +357,21 @@ function PerfumeBeatRules.place(
 			table.insert(tries, spot(set + which, at))
 		end
 	end
+	-- a small screen, where he fills the height and the bar takes his top: anywhere over him, the farthest from his
+	-- middle first, so two in a row stay apart
+	local grid: { Vector2 } = {}
+	for x = 0.1, 0.91, 0.1 do
+		for y = 0.1, 0.91, 0.1 do
+			table.insert(
+				grid,
+				Vector2.new(low.X + (high.X - low.X) * x, low.Y + (high.Y - low.Y) * y)
+			)
+		end
+	end
+	table.sort(grid, function(a, b)
+		return (a - middle).Magnitude > (b - middle).Magnitude
+	end)
+	table.move(grid, 1, #grid, #tries + 1, tries)
 	for _, want in
 		{
 			{ cat = true, apart = true },
