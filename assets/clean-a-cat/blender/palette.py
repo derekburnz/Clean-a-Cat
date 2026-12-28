@@ -187,6 +187,28 @@ def write_palette_png(path):
     return _write_grid_png(path, TEXTURE_NAME, lambda sw, hx: hex_to_rgb(hx), "sRGB")
 
 
+# (#4628, #4657) The game paints the mud on every dirty cat a true brown (GrimeCoat.PIECE_BROWN, switch trueBrown). The
+# swatches keep the shades the models are built in, because GrimeCoat finds a mud piece by them and `dirt._mud_for` picks
+# a shade by its contrast; only a picture of a dirty cat is drawn in these. Change both together.
+TRUE_BROWN = {"mud": "#5E3D20", "mud_wet": "#764E2A", "mud_drab": "#6B4626", "mud_drab_wet": "#7D5631",
+              "mud_dust_wet": "#7A5432"}
+
+
+# On these brown furs TRUE_BROWN is nearly the fur's own colour (Cocoa and Hazel: a colour difference of 3), so a cat with
+# one of them as its main fur wears deep brown mud, as in the game (GrimeCoat.BROWN_FUR and PIECE_DEEP, switch deepBrown,
+# #4899). Change both together.
+BROWN_FUR = ("fur_brown", "coat_toffee_dark", "fur_toffee", "fur_bramble", "fur_acorn", "fur_russet", "fur_hazel")
+DEEP_BROWN = {"mud": "#3F2813", "mud_wet": "#4A2F17", "mud_drab": "#3F2813", "mud_drab_wet": "#4A2F17",
+              "mud_dust_wet": "#4A2F17"}
+
+
+def write_brown_png(path, deep=False):
+    """The palette texture as a dirty cat's picture shows it: the mud swatches in TRUE_BROWN, or in DEEP_BROWN."""
+    browns = DEEP_BROWN if deep else TRUE_BROWN
+    name = TEXTURE_NAME + ("_DeepBrown" if deep else "_Brown")
+    return _write_grid_png(path, name, lambda sw, hx: hex_to_rgb(browns.get(sw, hx)), "sRGB")
+
+
 def write_metal_png(path):
     """White where a swatch is metal (METAL_SWATCHES), black elsewhere; a Non-Color mask for Metallic."""
     return _write_grid_png(path, TEXTURE_NAME + "_Metal", lambda sw, hx: (1.0,) * 3 if sw in METAL_SWATCHES else (0.0,) * 3,
