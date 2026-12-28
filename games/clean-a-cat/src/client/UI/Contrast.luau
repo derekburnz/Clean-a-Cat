@@ -75,7 +75,15 @@ local function ownColour(piece: Instance, property: string): Color3
 	return (piece :: any)[property]
 end
 
-local function apply(piece: Instance, card: Frame, on: boolean)
+-- The colour properties of `piece` looked after here. Asked once for each class: a join looks at thousands of pieces
+-- (issue 4685).
+local ofClass: { [string]: { string } } = {}
+local function propertiesOf(piece: Instance): { string }
+	local class = piece.ClassName
+	local kept = ofClass[class]
+	if kept then
+		return kept
+	end
 	local properties: { string } = {}
 	if piece:IsA("TextLabel") or piece:IsA("TextButton") or piece:IsA("TextBox") then
 		table.insert(properties, "TextColor3")
@@ -85,25 +93,19 @@ local function apply(piece: Instance, card: Frame, on: boolean)
 	elseif piece:IsA("UIStroke") then
 		table.insert(properties, "Color")
 	end
-	for _, property in properties do
+	ofClass[class] = properties
+	return properties
+end
+
+local function apply(piece: Instance, card: Frame, on: boolean)
+	for _, property in propertiesOf(piece) do
 		set(piece, property, strongFor(piece, property, ownColour(piece, property), card), on)
 	end
 end
 
 -- A later change to a piece's colour by its window: the new colour is its own, recoloured again while on.
 local function follow(piece: Instance, card: Frame)
-	local properties: { string } = {}
-	if piece:IsA("TextLabel") or piece:IsA("TextButton") or piece:IsA("TextBox") then
-		table.insert(properties, "TextColor3")
-	end
-	if piece:IsA("GuiObject") then
-		table.insert(properties, "BackgroundColor3")
-	elseif piece:IsA("UIStroke") then
-		table.insert(properties, "Color")
-	else
-		return
-	end
-	for _, property in properties do
+	for _, property in propertiesOf(piece) do
 		piece:GetPropertyChangedSignal(property):Connect(function()
 			if not LiveFlags.isOn(Contrast.FLAG) then
 				return

@@ -2,7 +2,7 @@
 -- ChanceBoardController: the chance board by the door, as a placeholder sign listing each rarity, its chance
 -- and its cats, read from CatRules.boardLines (the same tables the server rolls from). It lights up from the
 -- second customer: the server sets the Player attribute ChanceBoardLit once a customer has been served, so the
--- first customer, who is always common, never contradicts it. The chances are those of the player's star tier
+-- first customer, whose cat is set and not rolled (common, or firstEpic's), never contradicts it. The chances are those of the player's star tier
 -- (Player attribute CatRules.TIER_ATTRIBUTE, set by the server from the same table its rolls use); the board is
 -- drawn again when the tier goes up. Behind the LiveFlags switch `customers`. With `noVisitBoard` on it is not drawn
 -- at all (Derek, 2026-11-27: "it adds clutter"; issue 1021); the same chances stay in the cat index.
