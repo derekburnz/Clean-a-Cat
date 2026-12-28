@@ -41,7 +41,7 @@ local ownerId: number? = nil -- the owner's user id once looked up (0 when none 
 local lookedUp = false
 local modeOn: { [Player]: boolean } = {} -- the owner's saved mode, once loaded
 local watching: { [Player]: number } = {} -- owner -> the user id being watched
-local timeWaits: { [Player]: boolean } = {} -- owners whose watched player has no play time to send yet
+local timeWaits: { [Player]: boolean? } = {} -- owners whose watched player has no play time to send yet
 local hidden: { [Player]: { parts: { [Instance]: number }, anchored: boolean } } = {}
 local store: DataStore? = nil
 

@@ -5,8 +5,8 @@
 -- (ownerSpectateTime, issue 4714) A plate above it says how long the watched player has played (SpectateBar.time).
 local Players = game:GetService("Players")
 
-local Kit = require(script.Parent:WaitForChild("Kit"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
+local Kit = require(script.Parent:WaitForChild("Kit"))
 local Window = require(script.Parent:WaitForChild("Window"))
 
 local SpectateBar = {}
@@ -181,7 +181,9 @@ function SpectateBar.time(visit: string?, total: string?)
 		timePlate = plate
 	end
 	(plate :: Frame).Visible = visit ~= nil
-	for label, text in { [visitLabel :: TextLabel] = visit or "", [totalLabel :: TextLabel] = total or "" } do
+	for label, text in
+		{ [visitLabel :: TextLabel] = visit or "", [totalLabel :: TextLabel] = total or "" }
+	do
 		if label.Text ~= text then
 			label.Text = text
 			Kit.keepSmall(label, TIME_TEXT)
