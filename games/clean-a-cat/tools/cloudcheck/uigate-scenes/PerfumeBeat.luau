@@ -246,6 +246,34 @@ local function staged(on, kinds, body)
 	end
 end
 
+-- Each hit's note, a little higher than the one before it.
+local function notes(body)
+	local Audio = UIShim.require(CLIENT .. "Audio")
+	local real, pitches = Audio.play, {}
+	rawset(Audio, "play", function(cue, options)
+		if cue == PerfumeBeat.CUE then
+			table.insert(pitches, if options then options.pitch else 1)
+		end
+		return real(cue, options)
+	end)
+	local ok, why = pcall(body)
+	rawset(Audio, "play", real)
+	if not ok then
+		error(why, 0)
+	end
+	for index, pitch in pitches do
+		if index > 1 and pitch <= pitches[index - 1] then
+			fail(`note {index} is not higher than the one before it`)
+		end
+	end
+	if #pitches ~= Rules.COUNT then
+		fail(`{#pitches} notes for {Rules.COUNT} hits`)
+	end
+	if UIShim.require(CLIENT .. "Audio.Cues")[PerfumeBeat.CUE].ids[1] == nil then
+		fail("the note has no sound file")
+	end
+end
+
 local function played(kind, sent)
 	local cat, hand = toPerfume(kind)
 	hand.up()
@@ -504,13 +532,17 @@ return {
 				[844] = TOUCH,
 				[667] = TOUCH,
 				[1180] = TOUCH,
-			}, played),
+			}, function(kind, sent)
+				notes(function()
+					played(kind, sent)
+				end)
+			end),
 		},
 		{ "PerfumeBeatHeld", staged(true, { [1280] = MOUSE }, held) },
 		{ "PerfumeBeatHoldOff", staged(false, { [1280] = MOUSE }, holdOff) },
-		{ "PerfumeBeatCircles", drawn(2.2, 0) },
-		{ "PerfumeBeatHit", drawn(2.4, 2) },
-		{ "PerfumeBeatPad", drawn(2.15, 1, true) },
-		{ "PerfumeBeatStill", drawn(2.15, 1, false, true) },
+		{ "PerfumeBeatCircles", drawn(2.9, 0) },
+		{ "PerfumeBeatHit", drawn(3.1, 2) },
+		{ "PerfumeBeatPad", drawn(2.85, 1, true) },
+		{ "PerfumeBeatStill", drawn(2.85, 1, false, true) },
 	},
 }
