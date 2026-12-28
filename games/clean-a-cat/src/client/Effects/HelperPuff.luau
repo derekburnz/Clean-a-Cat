@@ -11,7 +11,7 @@
 -- Client only and cosmetic: it decides nothing.
 --
 --   HelperPuff.preset(clean) -> string    pure: the burst for a step (the last step sparkles)
---   HelperPuff.play(pieces, clean)        a burst at the middle of `pieces` (the mud models just faded)
+--   HelperPuff.play(pieces, clean, cat)   a burst at the middle of `pieces` (the mud models just faded)
 local Workspace = game:GetService("Workspace")
 
 local HelperPuff = {}
@@ -25,8 +25,9 @@ function HelperPuff.preset(clean: boolean): string
 end
 
 local Effects: any = nil
+local CleanSparkle: any = nil
 
-function HelperPuff.play(pieces: { Model }, clean: boolean)
+function HelperPuff.play(pieces: { Model }, clean: boolean, cat: Model)
 	if #pieces == 0 then
 		return
 	end
@@ -47,6 +48,16 @@ function HelperPuff.play(pieces: { Model }, clean: boolean)
 	end
 	if Effects == nil then
 		Effects = require(script.Parent) :: any
+	end
+	if clean then
+		-- (cleanSparkle, issue 5054) the last step's sparkle starts in front of the cat, not inside it
+		if CleanSparkle == nil then
+			CleanSparkle = require(script.Parent:WaitForChild("CleanSparkle")) :: any
+		end
+		local box, size = cat:GetBoundingBox()
+		if CleanSparkle.play(box, size, CleanSparkle.FAR) then
+			return
+		end
 	end
 	Effects.burst(HelperPuff.preset(clean), at)
 end

@@ -13,6 +13,8 @@ local CarryShared =
 	require(script.Parent.Parent:WaitForChild("Effects"):WaitForChild("CarryShared"))
 local CatMotion = require(script.Parent.Parent:WaitForChild("Effects"):WaitForChild("CatMotion"))
 local CatWalkOut = require(script.Parent.Parent:WaitForChild("Effects"):WaitForChild("CatWalkOut"))
+local CleanSparkle =
+	require(script.Parent.Parent:WaitForChild("Effects"):WaitForChild("CleanSparkle"))
 local CounterCrate =
 	require(script.Parent.Parent:WaitForChild("Effects"):WaitForChild("CounterCrate"))
 local Crate = require(script.Parent.Parent:WaitForChild("Effects"):WaitForChild("Crate"))
@@ -552,7 +554,10 @@ function EffectsController.Start()
 		end
 		local center = coatPoint(cat)
 		Effects.stopStream(foamPreset)
-		Effects.burst("revealSparkle", center)
+		local box, size = cat:GetBoundingBox()
+		if not CleanSparkle.play(box, size, CleanSparkle.NEAR) then
+			Effects.burst("revealSparkle", center)
+		end
 		Effects.burst("shakeDroplets", center)
 	end)
 	-- Each brush stroke sends a shine down the coat, and the last one ends in a sparkle (Derek's dev test: no fur

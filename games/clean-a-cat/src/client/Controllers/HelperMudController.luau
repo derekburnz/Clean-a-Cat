@@ -76,7 +76,7 @@ local function apply(model: Model)
 			table.insert(faded, piece)
 		end
 	end
-	HelperPuff.play(faded, level == 0)
+	HelperPuff.play(faded, level == 0, model)
 end
 
 local function forget(model: Model)
