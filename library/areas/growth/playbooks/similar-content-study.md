@@ -33,6 +33,11 @@ Traps met on the first run: the view count is not in `overlayMetadata` (it reads
 
 Instagram and TikTok show view counts on a profile's grid too (the reel's creator's own profile was read that way), but one page at a time. Use them to spot check a finding, not to count.
 
+**The official way to count Instagram (found 2026-12-28, issue 5007, not set up).** Meta's Business Discovery lookup gives the public posts of any Business or Creator account by name, with `view_count`, `like_count` and `comments_count` ([Meta's page](https://developers.facebook.com/docs/instagram-platform/instagram-api-with-facebook-login/business-discovery)). It would let steps 4 to 7 run on reels by script, with no scraping and no login by a tool. What to know first:
+- It needs our Instagram to be a professional account linked to a Facebook Page, a free Meta app and an access token. The app and the token are Derek's to make, and the token never goes in the repo or chat. Do not ask him for it: YouTube answers the same question today.
+- Private, personal and age-gated accounts do not come back. `view_count` counts paid views too, so a boosted reel looks like a hit.
+- This cloud network refuses `graph.facebook.com`, so it would run on the PC.
+
 ## Step 4: score every short
 - **Usual** is the channel's median views over the shorts collected, not the average: one hit drags an average up.
 - **Multiple** is views divided by usual. **Took off** is 3 times or more (the reel's line). **Died** is a third or less.
