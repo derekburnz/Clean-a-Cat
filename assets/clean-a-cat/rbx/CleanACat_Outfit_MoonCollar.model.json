@@ -1,0 +1,1354 @@
+{
+ "className": "Model",
+ "attributes": {
+  "Rojo_Target_PrimaryPart": "CleanACat_Outfit_MoonCollar/0",
+  "PartBuilt": true,
+  "Outfit": true,
+  "OutfitId": "MoonCollar",
+  "Wear": "Neck",
+  "Season": 2
+ },
+ "children": [
+  {
+   "name": "CleanACat_Outfit_MoonCollar",
+   "className": "Part",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -0.02,
+       -0.6265,
+       -0.1995
+      ],
+      "orientation": [
+       [
+        1.0,
+        0.0,
+        0.0
+       ],
+       [
+        0.0,
+        0.9877,
+        -0.1564
+       ],
+       [
+        0.0,
+        0.1564,
+        0.9877
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.209,
+     0.1615,
+     0.152
+    ],
+    "Color": [
+     1.0,
+     0.9765,
+     0.949
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth",
+    "PivotOffset": {
+     "CFrame": {
+      "position": [
+       0.02,
+       0.65,
+       0.099
+      ],
+      "orientation": [
+       [
+        1.0,
+        0.0,
+        0.0
+       ],
+       [
+        0.0,
+        0.9877,
+        0.1564
+       ],
+       [
+        0.0,
+        -0.1564,
+        0.9877
+       ]
+      ]
+     }
+    }
+   },
+   "attributes": {
+    "Rojo_Id": "CleanACat_Outfit_MoonCollar/0"
+   },
+   "children": [
+    {
+     "name": "Mesh",
+     "className": "SpecialMesh",
+     "properties": {
+      "MeshType": "Sphere"
+     }
+    },
+    {
+     "name": "OutfitSlot",
+     "className": "Attachment",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         0.02,
+         0.65,
+         0.099
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.9877,
+          0.1564
+         ],
+         [
+          0.0,
+          -0.1564,
+          0.9877
+         ]
+        ]
+       }
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "CleanACat_Outfit_MoonCollar",
+   "className": "Part",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -0.2946,
+       0.078,
+       0.0123
+      ],
+      "orientation": [
+       [
+        0.9659,
+        0.0,
+        0.2588
+       ],
+       [
+        -0.2556,
+        0.1564,
+        0.954
+       ],
+       [
+        -0.0405,
+        -0.9877,
+        0.1511
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.07,
+     0.16,
+     0.1901
+    ],
+    "Color": [
+     0.5804,
+     0.4745,
+     0.7451
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_MoonCollar",
+   "className": "Part",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -0.2157,
+       0.213,
+       0.0337
+      ],
+      "orientation": [
+       [
+        0.7071,
+        0.0,
+        0.7071
+       ],
+       [
+        -0.6984,
+        0.1564,
+        0.6984
+       ],
+       [
+        -0.1106,
+        -0.9877,
+        0.1106
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.07,
+     0.16,
+     0.1901
+    ],
+    "Color": [
+     0.5804,
+     0.4745,
+     0.7451
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_MoonCollar",
+   "className": "Part",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -0.0789,
+       0.291,
+       0.0461
+      ],
+      "orientation": [
+       [
+        0.2588,
+        0.0,
+        0.9659
+       ],
+       [
+        -0.954,
+        0.1564,
+        0.2556
+       ],
+       [
+        -0.1511,
+        -0.9877,
+        0.0405
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.07,
+     0.16,
+     0.1901
+    ],
+    "Color": [
+     0.5804,
+     0.4745,
+     0.7451
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_MoonCollar",
+   "className": "Part",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0789,
+       0.291,
+       0.0461
+      ],
+      "orientation": [
+       [
+        -0.2588,
+        0.0,
+        0.9659
+       ],
+       [
+        -0.954,
+        0.1564,
+        -0.2556
+       ],
+       [
+        -0.1511,
+        -0.9877,
+        -0.0405
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.07,
+     0.16,
+     0.1901
+    ],
+    "Color": [
+     0.5804,
+     0.4745,
+     0.7451
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_MoonCollar",
+   "className": "Part",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.2157,
+       0.213,
+       0.0337
+      ],
+      "orientation": [
+       [
+        -0.7071,
+        0.0,
+        0.7071
+       ],
+       [
+        -0.6984,
+        0.1564,
+        -0.6984
+       ],
+       [
+        -0.1106,
+        -0.9877,
+        -0.1106
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.07,
+     0.16,
+     0.1901
+    ],
+    "Color": [
+     0.5804,
+     0.4745,
+     0.7451
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_MoonCollar",
+   "className": "Part",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.2946,
+       0.078,
+       0.0123
+      ],
+      "orientation": [
+       [
+        -0.9659,
+        0.0,
+        0.2588
+       ],
+       [
+        -0.2556,
+        0.1564,
+        -0.954
+       ],
+       [
+        -0.0405,
+        -0.9877,
+        -0.1511
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.07,
+     0.16,
+     0.1901
+    ],
+    "Color": [
+     0.5804,
+     0.4745,
+     0.7451
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_MoonCollar",
+   "className": "Part",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.2946,
+       -0.078,
+       -0.0123
+      ],
+      "orientation": [
+       [
+        -0.9659,
+        0.0,
+        -0.2588
+       ],
+       [
+        0.2556,
+        0.1564,
+        -0.954
+       ],
+       [
+        0.0405,
+        -0.9877,
+        -0.1511
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.07,
+     0.16,
+     0.1901
+    ],
+    "Color": [
+     0.5804,
+     0.4745,
+     0.7451
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_MoonCollar",
+   "className": "Part",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.2157,
+       -0.213,
+       -0.0337
+      ],
+      "orientation": [
+       [
+        -0.7071,
+        0.0,
+        -0.7071
+       ],
+       [
+        0.6984,
+        0.1564,
+        -0.6984
+       ],
+       [
+        0.1106,
+        -0.9877,
+        -0.1106
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.07,
+     0.16,
+     0.1901
+    ],
+    "Color": [
+     0.5804,
+     0.4745,
+     0.7451
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_MoonCollar",
+   "className": "Part",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0789,
+       -0.291,
+       -0.0461
+      ],
+      "orientation": [
+       [
+        -0.2588,
+        0.0,
+        -0.9659
+       ],
+       [
+        0.954,
+        0.1564,
+        -0.2556
+       ],
+       [
+        0.1511,
+        -0.9877,
+        -0.0405
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.07,
+     0.16,
+     0.1901
+    ],
+    "Color": [
+     0.5804,
+     0.4745,
+     0.7451
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_MoonCollar",
+   "className": "Part",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -0.0789,
+       -0.291,
+       -0.0461
+      ],
+      "orientation": [
+       [
+        0.2588,
+        0.0,
+        -0.9659
+       ],
+       [
+        0.954,
+        0.1564,
+        0.2556
+       ],
+       [
+        0.1511,
+        -0.9877,
+        0.0405
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.07,
+     0.16,
+     0.1901
+    ],
+    "Color": [
+     0.5804,
+     0.4745,
+     0.7451
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_MoonCollar",
+   "className": "Part",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -0.2157,
+       -0.213,
+       -0.0337
+      ],
+      "orientation": [
+       [
+        0.7071,
+        0.0,
+        -0.7071
+       ],
+       [
+        0.6984,
+        0.1564,
+        0.6984
+       ],
+       [
+        0.1106,
+        -0.9877,
+        0.1106
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.07,
+     0.16,
+     0.1901
+    ],
+    "Color": [
+     0.5804,
+     0.4745,
+     0.7451
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_MoonCollar",
+   "className": "Part",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -0.2946,
+       -0.078,
+       -0.0123
+      ],
+      "orientation": [
+       [
+        0.9659,
+        0.0,
+        -0.2588
+       ],
+       [
+        0.2556,
+        0.1564,
+        0.954
+       ],
+       [
+        0.0405,
+        -0.9877,
+        0.1511
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.07,
+     0.16,
+     0.1901
+    ],
+    "Color": [
+     0.5804,
+     0.4745,
+     0.7451
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_MoonCollar",
+   "className": "Part",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0,
+       -0.3249,
+       -0.1223
+      ],
+      "orientation": [
+       [
+        1.0,
+        0.0,
+        0.0
+       ],
+       [
+        0.0,
+        0.9877,
+        -0.1564
+       ],
+       [
+        0.0,
+        0.1564,
+        0.9877
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.06,
+     0.12,
+     0.06
+    ],
+    "Color": [
+     0.949,
+     0.7569,
+     0.3059
+    ],
+    "Material": "Metal",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_MoonCollar",
+   "className": "Part",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0225,
+       -0.3269,
+       -0.1277
+      ],
+      "orientation": [
+       [
+        -0.1334,
+        0.9911,
+        0.0
+       ],
+       [
+        -0.9789,
+        -0.1318,
+        -0.1564
+       ],
+       [
+        -0.155,
+        -0.0209,
+        0.9877
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.0427,
+     0.1089,
+     0.075
+    ],
+    "Color": [
+     0.949,
+     0.7569,
+     0.3059
+    ],
+    "Material": "Metal",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_MoonCollar",
+   "className": "Part",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0923,
+       -0.371,
+       -0.1347
+      ],
+      "orientation": [
+       [
+        -0.6018,
+        0.7986,
+        0.0
+       ],
+       [
+        -0.7888,
+        -0.5944,
+        -0.1564
+       ],
+       [
+        -0.1249,
+        -0.0941,
+        0.9877
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.0732,
+     0.1089,
+     0.079
+    ],
+    "Color": [
+     0.949,
+     0.7569,
+     0.3059
+    ],
+    "Material": "Metal",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_MoonCollar",
+   "className": "Part",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.1291,
+       -0.4361,
+       -0.145
+      ],
+      "orientation": [
+       [
+        -0.9159,
+        0.4014,
+        0.0
+       ],
+       [
+        -0.3965,
+        -0.9046,
+        -0.1564
+       ],
+       [
+        -0.0628,
+        -0.1433,
+        0.9877
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.0981,
+     0.1089,
+     0.083
+    ],
+    "Color": [
+     0.949,
+     0.7569,
+     0.3059
+    ],
+    "Material": "Metal",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_MoonCollar",
+   "className": "Part",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.1322,
+       -0.5049,
+       -0.1559
+      ],
+      "orientation": [
+       [
+        -0.9951,
+        -0.0987,
+        0.0
+       ],
+       [
+        0.0975,
+        -0.9829,
+        -0.1564
+       ],
+       [
+        0.0154,
+        -0.1557,
+        0.9877
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.1144,
+     0.1089,
+     0.075
+    ],
+    "Color": [
+     0.949,
+     0.7569,
+     0.3059
+    ],
+    "Material": "Metal",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_MoonCollar",
+   "className": "Part",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.1065,
+       -0.5656,
+       -0.1655
+      ],
+      "orientation": [
+       [
+        -0.8192,
+        -0.5736,
+        0.0
+       ],
+       [
+        0.5665,
+        -0.8091,
+        -0.1564
+       ],
+       [
+        0.0897,
+        -0.1281,
+        0.9877
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.12,
+     0.1089,
+     0.079
+    ],
+    "Color": [
+     0.949,
+     0.7569,
+     0.3059
+    ],
+    "Material": "Metal",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_MoonCollar",
+   "className": "Part",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0575,
+       -0.6102,
+       -0.1726
+      ],
+      "orientation": [
+       [
+        -0.4331,
+        -0.9013,
+        0.0
+       ],
+       [
+        0.8902,
+        -0.4278,
+        -0.1564
+       ],
+       [
+        0.141,
+        -0.0678,
+        0.9877
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.1144,
+     0.1089,
+     0.083
+    ],
+    "Color": [
+     0.949,
+     0.7569,
+     0.3059
+    ],
+    "Material": "Metal",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_MoonCollar",
+   "className": "Part",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -0.009,
+       -0.6309,
+       -0.1759
+      ],
+      "orientation": [
+       [
+        0.064,
+        -0.998,
+        0.0
+       ],
+       [
+        0.9857,
+        0.0632,
+        -0.1564
+       ],
+       [
+        0.1561,
+        0.01,
+        0.9877
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.0981,
+     0.1089,
+     0.075
+    ],
+    "Color": [
+     0.949,
+     0.7569,
+     0.3059
+    ],
+    "Material": "Metal",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_MoonCollar",
+   "className": "Part",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -0.0835,
+       -0.6191,
+       -0.174
+      ],
+      "orientation": [
+       [
+        0.5446,
+        -0.8387,
+        0.0
+       ],
+       [
+        0.8283,
+        0.5379,
+        -0.1564
+       ],
+       [
+        0.1312,
+        0.0852,
+        0.9877
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.0732,
+     0.1089,
+     0.079
+    ],
+    "Color": [
+     0.949,
+     0.7569,
+     0.3059
+    ],
+    "Material": "Metal",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_MoonCollar",
+   "className": "Part",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -0.1494,
+       -0.5693,
+       -0.1661
+      ],
+      "orientation": [
+       [
+        0.8857,
+        -0.4643,
+        0.0
+       ],
+       [
+        0.4586,
+        0.8748,
+        -0.1564
+       ],
+       [
+        0.0726,
+        0.1385,
+        0.9877
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.0427,
+     0.1089,
+     0.083
+    ],
+    "Color": [
+     0.949,
+     0.7569,
+     0.3059
+    ],
+    "Material": "Metal",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_MoonCollar",
+   "className": "Part",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.1,
+       -0.637,
+       -0.1971
+      ],
+      "orientation": [
+       [
+        1.0,
+        0.0,
+        0.0
+       ],
+       [
+        0.0,
+        0.9877,
+        -0.1564
+       ],
+       [
+        0.0,
+        0.1564,
+        0.9877
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.165,
+     0.1275,
+     0.12
+    ],
+    "Color": [
+     1.0,
+     0.9765,
+     0.949
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   },
+   "children": [
+    {
+     "name": "Mesh",
+     "className": "SpecialMesh",
+     "properties": {
+      "MeshType": "Sphere"
+     }
+    }
+   ]
+  },
+  {
+   "name": "CleanACat_Outfit_MoonCollar",
+   "className": "Part",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -0.13,
+       -0.6407,
+       -0.2058
+      ],
+      "orientation": [
+       [
+        1.0,
+        0.0,
+        0.0
+       ],
+       [
+        0.0,
+        0.9877,
+        -0.1564
+       ],
+       [
+        0.0,
+        0.1564,
+        0.9877
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.154,
+     0.119,
+     0.112
+    ],
+    "Color": [
+     1.0,
+     0.9765,
+     0.949
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   },
+   "children": [
+    {
+     "name": "Mesh",
+     "className": "SpecialMesh",
+     "properties": {
+      "MeshType": "Sphere"
+     }
+    }
+   ]
+  }
+ ],
+ "properties": {
+  "WorldPivotData": {
+   "OptionalCFrame": {
+    "position": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "orientation": [
+     [
+      1.0,
+      0.0,
+      0.0
+     ],
+     [
+      0.0,
+      1.0,
+      0.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ]
+    ]
+   }
+  }
+ }
+}
