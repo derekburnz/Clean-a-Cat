@@ -81,6 +81,34 @@ return function()
 			expect(Rules.place(tip, size, screen, { clock, button }, true)).to.equal(nil)
 		end)
 
+		it(
+			"keeps its words off the coin and the card, on two lines at need, with takeWordsClear",
+			function()
+				expect(LiveFlags.OFF_BY_DEFAULT[Rules.WORDS_FLAG]).to.equal(true)
+				expect(Rules.twoLines("Take the Epic cat")).to.equal("Take the\nEpic cat")
+				expect(Rules.twoLines("Take the cat")).to.equal("Take\nthe cat")
+				expect(Rules.twoLines("Take")).to.equal("Take")
+				-- the Studio look on issue 4825: iphone_13, the cat high, the coin right of the arrow, the card left of it
+				local screen = Vector2.new(750, 390)
+				local arrow = { min = Vector2.new(310, 6), max = Vector2.new(394, 107) }
+				local pills = { Vector2.new(240, 42), Vector2.new(130, 66) }
+				local coin = { min = Vector2.new(600, 20), max = Vector2.new(720, 60) }
+				local card = { min = Vector2.new(20, 40), max = Vector2.new(300, 220) }
+				local which, box = Rules.wordsAt(arrow, pills, screen, {})
+				expect(which).to.equal(1)
+				expect((box :: Rules.Box).min.X > arrow.max.X).to.equal(true)
+				which, box = Rules.wordsAt(arrow, pills, screen, { coin })
+				expect(which).to.equal(1)
+				expect((box :: Rules.Box).max.X < arrow.min.X).to.equal(true)
+				which, box = Rules.wordsAt(arrow, pills, screen, { coin, card })
+				expect(which).to.equal(2)
+				expect(Rules.fits(box :: Rules.Box, screen, { coin, card })).to.equal(true)
+				local wall = { min = Vector2.new(396, 0), max = Vector2.new(750, 390) }
+				expect(Rules.wordsAt(arrow, pills, screen, { wall, card })).to.equal(nil)
+				expect(Rules.pill(Vector2.new(100, 20))).to.equal(Vector2.new(133, 32))
+			end
+		)
+
 		it("fits only whole on the screen and off the HUD", function()
 			local screen = Vector2.new(700, 330)
 			local box = { min = Vector2.new(300, 50), max = Vector2.new(380, 140) }

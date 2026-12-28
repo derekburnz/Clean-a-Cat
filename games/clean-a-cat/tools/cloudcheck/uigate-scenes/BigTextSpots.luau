@@ -83,7 +83,6 @@ return {
 					{
 						"dayEvents",
 						"dayTheme",
-						"dayLower",
 						"eventIcons",
 						"eventTimeLeft",
 						"hudDeclutter",

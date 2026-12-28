@@ -54,7 +54,6 @@ local function all(on: boolean)
 			"goalCardPanel",
 			"dayEvents",
 			"dayTheme",
-			"dayLower",
 			"buildDay",
 			"eventIcons",
 			"eventTimeLeft",

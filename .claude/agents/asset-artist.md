@@ -16,6 +16,6 @@ How you work:
 - Never recreate copyrighted characters, logos or art from reference games. Renders and sheets show scale with the game's own characters, never placeholder characters.
 - Check every picture small (about 150 px wide, and 48 px for an icon). The key subject is big.
 - Uploads are owned by whoever owns the game (the group, when a group owns it). After any upload, check it loads in the live game.
-- After each visual task capture 2 to 4 screenshots to docs/concepts/clean-a-cat/<date>-<topic>-<n>.png with a one-line caption each in that folder's README.
+- After each visual task capture 2 to 4 screenshots to the shared folder work/<issue>-<name>/ and say in one line what each shows. Put one in docs/concepts/clean-a-cat/ only when the style guide names it.
 
 End every task with: assets added (name, tri count, path), placeholders replaced, screenshots, each style pick you made and why.

@@ -37,6 +37,9 @@ local HAND = 84 -- design px: the hand's box, the biggest thing in the hint
 local MARGIN = 10 -- design px kept to the screen's edges
 local CAPTION = 18 -- design px: a HUD button's caption under its face, which the hand keeps clear of from below
 local CARD_W = 300 -- design px: the card's width
+-- (issue 5016) and on a short screen with larger text: at 300 the words took three lines, and a card that tall had no
+-- place between the HUD's buttons and the bottom of the smallest phone
+local CARD_W_BIG = 400
 local PICTURE = 64 -- design px: the goal's picture
 local GO_H = 46 -- design px: Go's height; never under TAP real px, however small the HUD scale draws it
 local TAP = 46 -- real px: Go's least height on screen, over the 44 px tap floor
@@ -172,7 +175,7 @@ local function place(t: number)
 	if p == nil then
 		return
 	end
-	local scale = Kit.screenScale()
+	local scale, short = Kit.screenScale()
 	local viewport = p.layer.AbsoluteSize
 	if target ~= nil and stays ~= nil and not stays(os.clock()) then
 		target = nil -- (arrowGate) nothing to do there any more
@@ -182,6 +185,8 @@ local function place(t: number)
 		then rectOf(button)
 		else nil
 	p.cardScale.Scale = scale
+	local wide = short and Comfort.textScale() > 1 and LiveFlags.isOn(StuckRules.CLEAR_FLAG)
+	p.card.Size = UDim2.fromOffset(if wide then CARD_W_BIG else CARD_W, 0)
 	p.go.Size = UDim2.new(1, 0, 0, math.max(GO_H, TAP / scale))
 	local at = StuckRules.cardAt(p.card.AbsoluteSize, viewport, MARGIN * scale)
 	local bounce = StuckRules.bounce(t, Comfort.reducedMotion())

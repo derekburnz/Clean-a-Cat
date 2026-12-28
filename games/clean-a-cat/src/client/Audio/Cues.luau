@@ -117,7 +117,7 @@ local Cues: { [string]: Cue } = {
 		minGap = 0.05,
 		voices = 2,
 	},
-	-- the meow files again, quieter, for Suds's speech bubble (Audio/SudsVoice, switch sudsVoice, #827)
+	-- the meow files again, quieter, for Suds's speech bubble (Audio/SudsVoice, #827)
 	sudsMeow = {
 		ids = {
 			"rbxassetid://100957394631396",

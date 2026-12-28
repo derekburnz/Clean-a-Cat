@@ -1,0 +1,1 @@
+- `groupGiftPress` (issue 5031): needs `groupGift`. A tap on the lowest edge of the FREE group gift opens its card; before, the pressed gift shrank away from the finger and the tap did nothing. The picture still squashes when pressed. Goes on in live with the push that carries it, once taps on the gift's foot opened the card on dev, on a tablet.

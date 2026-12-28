@@ -13,6 +13,7 @@ local GroupGiftRules = {}
 GroupGiftRules.FLAG = GroupAskRules.GIFT_FLAG
 GroupGiftRules.CLEAR_FLAG = "groupGiftClear" -- (issue 4981) GroupGiftRules.waits, and its lower size (HUD/GroupGiftTile)
 GroupGiftRules.TAP_FLAG = "groupGiftTap" -- (issue 4992) the X's tap stays off the gift's picture (HUD/GroupGiftTile)
+GroupGiftRules.PRESS_FLAG = "groupGiftPress" -- (issue 5031) a press squashes its picture, not its tap
 GroupGiftRules.WINDOW = "GroupGift"
 GroupGiftRules.ICON = "GiftOpen"
 GroupGiftRules.FREE = "FREE"

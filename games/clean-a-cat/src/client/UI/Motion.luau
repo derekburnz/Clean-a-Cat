@@ -3,7 +3,9 @@
 -- off by default: while it is off nothing moves, exactly as before. While it is on:
 --
 --   Motion.popIn(window)   the window grows from 85% to full size on a quick spring with no overshoot (settled in about 0.19 s)
---   Motion.press(button)   the button squashes to 92% while held and springs back on release
+--   Motion.press(button, look?)   the button squashes to 92% while held and springs back on release. With `look`, asked
+--                          at each press, the piece it returns squashes in the button's place, so the button's own tap
+--                          area keeps its size under the finger (issue 5031)
 --
 -- Springs come from spr (shared/Vendor/spr.luau, MIT), required only when the switch is on. They animate a UIScale
 -- child, so layout and the UI gate's sizes are untouched. Reduced Motion (GuiService.ReducedMotionEnabled) skips
@@ -186,11 +188,13 @@ local function isPress(input: InputObject): boolean
 	return PRESS_INPUTS[input.UserInputType] == true or input.KeyCode == Enum.KeyCode.ButtonA
 end
 
-function Motion.press(button: GuiButton)
+function Motion.press(button: GuiButton, look: (() -> GuiObject)?)
+	local pressed: GuiObject = button
 	button.InputBegan:Connect(function(input: InputObject)
 		if isPress(input) and active() then
+			pressed = if look then look() else button
 			springs().target(
-				scaleOf(button),
+				scaleOf(pressed),
 				PRESS_DAMPING,
 				PRESS_FREQUENCY,
 				{ Scale = PRESS_SCALE }
@@ -201,7 +205,7 @@ function Motion.press(button: GuiButton)
 		if not isPress(input) then
 			return
 		end
-		local existing = existingScale(button)
+		local existing = existingScale(pressed)
 		if existing ~= nil and sprModule ~= nil then
 			springs().target(existing, RELEASE_DAMPING, RELEASE_FREQUENCY, { Scale = 1 })
 		end

@@ -1,5 +1,5 @@
 --!strict
--- PhotoFx: the photo moment made cinematic (issue 862, switch photoFx, off by default; Derek, 2026-11-26: "have an led
+-- PhotoFx: the photo moment made cinematic (issue 862; Derek, 2026-11-26: "have an led
 -- flash red a couple times speeding up then flash go off and print a picture out the back after").
 --
 -- When the player taps Model-Agent's photo camera (switch photoCamera), ScrubController takes the camera away at once
@@ -53,7 +53,7 @@
 --   PhotoFx.playing() -> boolean  a beat is running now
 --   PhotoFx.left() -> number      seconds until the running beat's card is all the way out (0 when none plays)
 --   PhotoFx.slowPlaying() -> boolean   the running beat is a slow print (BubbleWipe then waits longer)
---   PhotoFx.start(isOn)           binds once; isOn() is read at each tap
+--   PhotoFx.start()               binds once
 --   PhotoFx.press()               (washNoWait) a camera about to snap by itself counts as a tap
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
@@ -528,7 +528,7 @@ function PhotoFx.press()
 	pressedAt = os.clock()
 end
 
-function PhotoFx.start(isOn: () -> boolean)
+function PhotoFx.start()
 	if started then
 		return
 	end
@@ -567,7 +567,6 @@ function PhotoFx.start(isOn: () -> boolean)
 			if
 				lastParent == nil
 				or os.clock() - pressedAt > PhotoFx.PRESS_WINDOW
-				or not isOn()
 				or PhotoFx.playing()
 			then
 				return

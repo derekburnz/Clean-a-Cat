@@ -1,5 +1,6 @@
 # Design docs
 
-The one-page design goes in `docs/design/clean-a-cat/gdd.md`, written with the `gdd-onepager` skill. Tuning numbers go in `docs/design/clean-a-cat/tuning.md`, and each feature that needs more than a paragraph gets `docs/design/clean-a-cat/features/<feature>.md` in the same template.
-
-If the game started with the Planning agent, copy its agreed one-page design here as the first commit of the design folder.
+- `clean-a-cat/gdd.md`: the one-page design (skill `gdd-onepager`).
+- `clean-a-cat/tuning.md`: the numbers.
+- `clean-a-cat/features/<feature>.md`: one page for each feature that needs more than a paragraph, in the same template.
+- `clean-a-cat/products.md`: spa supplies, the items with uses. `clean-a-cat/cat-picks/`: the cat designs the owner picked from.
