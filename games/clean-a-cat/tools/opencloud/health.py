@@ -753,7 +753,7 @@ def read_players(api, now, since, days, say):
     return failed
 
 
-def probe(api, now, say):
+def probe(api, now, say, quick=False):
     """One line for each metric and each shape of the question: taken, or what the refusal is about. No values."""
     today = now.replace(hour=0, minute=0, second=0, microsecond=0)
     day, hour = timedelta(days=1), timedelta(hours=1)
@@ -767,7 +767,7 @@ def probe(api, now, say):
         ("by hour, split by place version", "OneHour", whole_hour - 24 * hour, whole_hour, "PlaceVersion"),
     ]
     metrics = [metric for _, metric, *_ in PER_PLAYER + LEVELS]
-    for metric in metrics + ["ClientFpsAvg", "ClientCrashRate15m", "PeakConcurrentPlayers", "ServerCrashCount"]:
+    for metric in metrics + ["ClientFpsAvg", "ClientCrashRate15m", "PeakConcurrentPlayers", "ServerCrashCount"] if not quick else []:
         say(f"### {metric}")
         for label, granularity, start, end, cut in shapes:
             body = {"metric": metric, "granularity": granularity, "startTime": stamp(start), "endTime": stamp(end)}
@@ -777,20 +777,24 @@ def probe(api, now, say):
                 say(f"- {label}: taken, " + ("with data" if numbers(api.ask(body)) else "no data"))
             except ApiError as error:
                 say(f"- {label}: refused ({error})")
-    # How far each custom event has arrived, in each granularity (issue 4686): they are said to come a day late.
-    for name in ("session_end", "step_time", "quit_point", "purchase_step", "wash_done", "shop_visit", "shop_tab", "shop_tap"):
-        say(f"### {name}")
-        for granularity in ("OneHour", "OneDay", "None"):
-            for label, start in (("three days", now - 3 * day), ("eight days", now - 8 * day), ("whole days", today - 3 * day)):
-                wanted = [{"dimension": "CustomEventName", "values": [name], "operation": "In"}]
-                end = today if label == "whole days" else now
-                body = {"metric": "CustomEventCount", "granularity": granularity, "filter": wanted}
-                try:
-                    found = api.ask({**body, "startTime": stamp(start), "endTime": stamp(end)})
-                    times = [str(point.get("time"))[:13] for one in found for point in one.get("dataPoints") or [] if point.get("value")]
-                    say(f"- {granularity}, {label}: " + (f"with data, newest {ago(max(times), now)}" if times else "no data"))
-                except ApiError as error:
-                    say(f"- {granularity}, {label}: refused ({error})")
+    # Up to which UTC hour each custom event has arrived (issue 4686), beside the days that had players at all.
+    def hours(metric, name=None):
+        wanted = {"filter": [{"dimension": "CustomEventName", "values": [name], "operation": "In"}]} if name else {}
+        body = {"metric": metric, "granularity": "OneHour" if name else "OneDay", **wanted}
+        try:
+            found = api.ask({**body, "startTime": stamp(today - 8 * day), "endTime": stamp(now)})
+        except ApiError as error:
+            return f"refused ({error})"
+        times = sorted({str(p.get("time"))[:13] for one in found for p in one.get("dataPoints") or [] if p.get("value")})
+        if not times:
+            return "no data"
+        days_ = sorted({time_[8:10] for time_ in times})
+        return f"last hour {times[-1]}, days of the month with data {' '.join(days_)}"
+
+    say("### Up to when it has arrived")
+    say(f"- players a day: {hours('DailyActiveUsers')}")
+    for name in ("session_end", "step_time", "quit_point", "wash_done", "purchase_step", "visitor_result", "shop_visit"):
+        say(f"- {name}: {hours('CustomEventCount', name)}")
     for metric, cuts in (
         ("TotalSessionsEndedInBucket", ("SessionTimeBucket", "Platform", "OperatingSystem", "AgeGroupV2", "Gender")),
         ("SessionDurationSecondsP10", ("PlaceVersion", "Platform", "MemoryGroup", "OperatingSystem")),
@@ -1093,6 +1097,7 @@ def selftest():
     probe(world(), now, out.append)
     probe(world(fail="HTTP 400"), now, out.append)
     text = "\n".join(out)
+    text = re.sub("(?s)### Up to when.*?(?=\n### |\n- Total|$)", "", text)
     assert "- by day, to now: taken, with data" in text and "- by day, to now: refused (HTTP 400)" in text, text
     for known in ("HTTP 400", "P90", "P50", "P10", "15m", "0To60", "61To180", "GroupV2", "D1"):
         text = text.replace(known, "")
@@ -1125,7 +1130,7 @@ def main():
     api, now = Api(universe, key), datetime.now(timezone.utc)
     if "--probe" in sys.argv[1:]:
         say("## Which questions Roblox takes")
-        probe(api, now, say)
+        probe(api, now, say, quick=True)
         return
     since = os.environ.get("SINCE", "").strip()
     if since:
