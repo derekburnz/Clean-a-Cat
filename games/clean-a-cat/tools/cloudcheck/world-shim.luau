@@ -2037,15 +2037,46 @@ end
 
 Shim.assetsLoaded = 0
 
+-- A model a check marks `later` (playcheck.mjs, issue 4844) stands in the tree by name and class, and is read from its
+-- file the first time anything asks for more of it than that: its children, properties or attributes. A play touches
+-- a few hundred of the thousand models, and reading them all was most of a short play's time.
+local function buildLater(node, name)
+	local inst = newInstance(node.later)
+	state[inst] = setmetatable({ ClassName = node.later, Name = name, assetName = name, destroyed = false }, {
+		__index = function(s, key)
+			if key == "Parent" then
+				return nil
+			end
+			setmetatable(s, nil)
+			local read = fromData(hostLoad("asset", node.path)(), name)
+			for field, value in state[read] do
+				if s[field] == nil then
+					s[field] = value
+				end
+			end
+			for _, child in s.children do
+				state[child].Parent = inst
+			end
+			resolveRefs(inst)
+			Shim.assetsLoaded += 1
+			return s[key]
+		end,
+	})
+	return inst
+end
+
 local function build(node, parent)
 	local inst
 	if parent ~= nil and node.json and string.sub(node.name, -6) == ".model" then
 		local name = string.sub(node.name, 1, -7)
-		local data = hostLoad("asset", node.path)()
-		inst = fromData(data, name)
-		state[inst].assetName = name
-		resolveRefs(inst)
-		Shim.assetsLoaded += 1
+		if node.later then
+			inst = buildLater(node, name)
+		else
+			inst = fromData(hostLoad("asset", node.path)(), name)
+			state[inst].assetName = name
+			resolveRefs(inst)
+			Shim.assetsLoaded += 1
+		end
 	else
 		if parent == nil then
 			inst = game
