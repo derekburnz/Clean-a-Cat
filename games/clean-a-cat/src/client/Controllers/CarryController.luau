@@ -1555,6 +1555,12 @@ function CarryController.takePoint(anyQuest: boolean?): Vector3?
 	return spot
 end
 
+-- (firstEpic) The cat takePoint names, as drawn on the counter; nil with none drawn.
+function CarryController.takeCat(): Model?
+	local _, cat = takeSpot()
+	return cat
+end
+
 -- (switch firstPointer) And where the tub's seat is, while the cat is in the player's arms and not yet hopping in.
 function CarryController.tubPoint(): Vector3?
 	if placing or where() ~= CarryRules.ARMS then
