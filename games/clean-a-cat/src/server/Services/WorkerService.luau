@@ -982,7 +982,10 @@ end
 -- the caller's own line names him (the Starter Pack and the Second Builder's swap, issue 4735). `give` must not yield.
 function WorkerService.quietly(give: () -> ())
 	quiet = true
-	local ok, err = pcall(give)
+	local ok, err = pcall(function(): unknown
+		give()
+		return nil
+	end)
 	quiet = false
 	if not ok then
 		error(err, 0)
