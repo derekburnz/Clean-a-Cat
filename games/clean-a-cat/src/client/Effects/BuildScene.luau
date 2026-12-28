@@ -48,6 +48,11 @@
 --            sign) put a wall between. Now the shot is tried from that side and then turned round the build
 --            (VIEW_TURNS) until the line to it is clear, else the clearest one, pulled in short of what it hits
 --            (BuildScene.pickView)
+--   at once  (switch buildInstant, issue 4733; Derek, 2026-12-27: "just make it show the build finish scene right away
+--            after buying a build") every build is finished as it is bought. No builder and no ghost is seen; the real
+--            model is held back until its scene; builds bought in a row wait here and play one after another, each
+--            HURRY times faster while another waits, the camera given back between them. A scene first waits a
+--            moment for its own things to arrive on this device (the piece leaves the server's stash at the buy)
 -- Camera type, subject and CFrame, walking and every moved or hidden part always come back: at the end, on a skip, on
 -- a respawn and on an error.
 --
@@ -166,6 +171,11 @@ BuildScene.LIT_FILL = 0.7 -- (finishShow) the landed pieces' light when all have
 BuildScene.LIT_OUTLINE = 0.3 -- and OutlineTransparency (as Effects.glow)
 BuildScene.LEVEL_DEPTH = 4 -- (sceneSure) studs deep the spa's front is, as the box the level scene must show
 BuildScene.LEVEL_TURNS = table.freeze({ 0, 15, -15, 30, -30, 45, -45, 60, -60 }) :: { number } -- (sceneSure) degrees
+
+BuildScene.QUEUE = 3 -- (buildInstant) builds that may wait for their scene; one bought past that just stands
+BuildScene.HURRY = 1.75 -- (buildInstant) how much faster a scene runs while another build waits for its own
+BuildScene.TURN_WAIT = 20 -- (buildInstant) seconds a build waits for its turn before it just stands
+BuildScene.DOOR_AT = 0.7 -- (buildInstant) seconds into the work the back door swings: no site has to come down first
 
 BuildScene.DUST = BuildMoment.DUST
 BuildScene.SPARKLE = BuildMoment.SPARKLE
@@ -524,6 +534,7 @@ local readyIds: { [string]: boolean } = {}
 local builtIds: { [string]: boolean } = {}
 local started = false
 local playing = false
+local playingId: string? = nil -- the build whose scene plays or played last
 local onWindows: (() -> ())? = nil
 
 local Shared: Instance? = nil
@@ -538,6 +549,11 @@ local function isOn(key: string): boolean
 		return shared("LiveFlags").isOn(key) == true
 	end)
 	return ok and on
+end
+
+-- (buildInstant, issue 4733) builds take no time: bought is built.
+local function allNow(): boolean
+	return shared("BuildRules").allNow(isOn)
 end
 
 local function controlHold(hold: boolean)
@@ -612,7 +628,7 @@ end
 
 -- Tints a copy into the blue ghost: flat blue, see-through, no textures, no shadow.
 local function tint(copy: Model)
-	local gone = isOn(BuildScene.GONE_FLAG)
+	local gone = isOn(BuildScene.GONE_FLAG) or allNow()
 	for _, d in copy:GetDescendants() do
 		if d:IsA("BasePart") then
 			local p = d :: BasePart
@@ -726,17 +742,18 @@ local function veilReal(real: Model): () -> ()
 	end
 end
 
+-- The second result is true when a place has no model on this device yet (it is still on its way from the server).
 local function sourcesFor(
 	id: string,
 	plot: Model,
 	slot: number,
 	builtNow: { [string]: boolean }?,
 	site: boolean?
-): { { asset: Model, at: CFrame } }
+): ({ { asset: Model, at: CFrame } }, boolean)
 	local out: { { asset: Model, at: CFrame } } = {}
 	local assets = ReplicatedStorage:FindFirstChild("Assets")
 	if assets == nil then
-		return out
+		return out, false
 	end
 	local SpaLayout = shared("SpaLayout")
 	for _, entry in SpaLayout.STATIONS do
@@ -750,7 +767,7 @@ local function sourcesFor(
 				and isOn(SceneView.FLAG)
 				and SpaLayout.tidyHides(id, isOn(SpaLayout.TIDY_FLAG))
 			then
-				return out
+				return out, false
 			end
 			local asset = assets:FindFirstChild(entry.asset)
 			if asset and asset:IsA("Model") then
@@ -759,12 +776,12 @@ local function sourcesFor(
 					{ asset = asset :: Model, at = SpaLayout.slotSpot(entry.spot, slot) }
 				)
 			end
-			return out
+			return out, asset == nil
 		end
 	end
 	local CatalogueRules = shared("CatalogueRules")
 	if not isOn(CatalogueRules.FLAG) then
-		return out
+		return out, false
 	end
 	local BuildRules = shared("BuildRules")
 	local stations: { [string]: boolean } = { [id] = true }
@@ -792,8 +809,9 @@ local function sourcesFor(
 		return BuildRules.shown(other, isOn)
 	end, stands, hides, SpaLayout.counterWall())
 	if not ok or type(list) ~= "table" then
-		return out
+		return out, false
 	end
+	local missing = false
 	local prefix = `{id}_`
 	for _, entry in list :: { any } do
 		if type(entry.key) == "string" and string.sub(entry.key, 1, #prefix) == prefix then
@@ -811,10 +829,12 @@ local function sourcesFor(
 			end
 			if asset and asset:IsA("Model") and at then
 				table.insert(out, { asset = asset :: Model, at = at })
+			elseif asset == nil and at then
+				missing = true
 			end
 		end
 	end
-	return out
+	return out, missing
 end
 
 function BuildScene.boxAround(points: { Vector3 }): (Vector3?, Vector3?)
@@ -838,7 +858,7 @@ function BuildScene.spotOf(id: string, near: Vector3?): (Vector3?, Vector3?)
 		return nil, nil
 	end
 	local ok, sources = pcall(function(): { { asset: Model, at: CFrame } }
-		return sourcesFor(id, plot :: Model, slot :: number, nil, true)
+		return (sourcesFor(id, plot :: Model, slot :: number, nil, true))
 	end)
 	if not ok or type(sources) ~= "table" then
 		return nil, nil
@@ -948,8 +968,8 @@ end
 --   CatHotel            the back door, which opens (the hotel stands behind it)
 --   HotelRoom3, 4       the room's bed where the hotel has rooms, else the check-in desk where its guests wait
 --   Rinser2 (the hose)  the player's own tub: it has no model since issue 2538, the rinse is faster
---   TubLook1 to 4       the player's own tub, only while they take time (with tubNow they are built on purchase
---                       and the new tub's own reveal is Effects/LaunchFx)
+--   TubLook1 to 4       the player's own tub: while they take time, and with buildInstant (with tubNow alone they are
+--                       built on purchase and the new tub's own reveal is Effects/LaunchFx)
 --   BubbleWallpaper     (wallpaperOn, issue 3994) the wallpaper once the server has put it on the walls: the
 --                       biggest piece of it a player sees, one wall's paper. Without that switch, or while
 --                       another wallpaper is on, nothing in the spa changes when it finishes: no scene.
@@ -1047,7 +1067,11 @@ local function eachSubject(id: string, plot: Model, slot: number): Subject?
 	local BuildRules = shared("BuildRules")
 	local item = BuildRules.ITEMS[id]
 	local onTub = id == "Rinser2"
-		or (item ~= nil and item.alsoFlag == "tubLook" and not BuildRules.instant(id, isOn))
+		or (
+			item ~= nil
+			and item.alsoFlag == "tubLook"
+			and (BuildRules.allNow(isOn) or not BuildRules.instant(id, isOn))
+		)
 	if onTub then
 		local model, box, size = ownTub(slot)
 		local icon, gain = gainOf(id)
@@ -1234,6 +1258,22 @@ local function canPlay(early: boolean?): boolean
 		and (early == true or player:GetAttribute(BuildMoment.TUTORIAL_DONE) == true)
 		and not BuildMoment.inWash()
 		and cameraFree() ~= nil
+end
+
+-- (buildInstant, issue 4733) A build bought and built, waiting for its scene. `show` lets its real model be seen.
+type Waiting = { id: string, play: () -> (), show: () -> () }
+local waiting: { Waiting } = {}
+
+-- A scene's own clock: seconds since it began, running HURRY times faster while another build waits for its scene.
+local function sceneClock(): () -> number
+	local clock = 0
+	local last = os.clock()
+	return function(): number
+		local now = os.clock()
+		clock += (now - last) * (if #waiting > 0 then BuildScene.HURRY else 1)
+		last = now
+		return clock
+	end
 end
 
 type Restore = {
@@ -1733,16 +1773,30 @@ end
 -- models: the scene then plays with dust and the pill only, and still nothing goes up.
 local function openingFor(door: Model, parent: Instance, toward: Vector3): BuildOpen.Opening?
 	local assets = ReplicatedStorage:FindFirstChild("Assets")
+	local ExpansionRules = shared("ExpansionRules")
+	-- (buildInstant) the plain shut door the player just bought: there is no building site to take down
+	local plain = allNow()
 	local site = if assets
-		then assets:FindFirstChild(shared("HotelRules").DOOR_BUILDING_ASSET)
+		then assets:FindFirstChild(
+			if plain then ExpansionRules.LOCKED_ASSET else shared("HotelRules").DOOR_BUILDING_ASSET
+		)
 		else nil
-	local open = if assets then assets:FindFirstChild(shared("ExpansionRules").OPEN_ASSET) else nil
+	local open = if assets then assets:FindFirstChild(ExpansionRules.OPEN_ASSET) else nil
 	if not (site and site:IsA("Model") and open and open:IsA("Model")) then
 		return nil
 	end
 	local copy = sceneryCopy(site :: Model, door:GetPivot())
 	if copy == nil then
 		return nil
+	end
+	if plain then
+		for _, child in copy:GetChildren() do
+			if
+				string.sub(child.Name, -#ExpansionRules.SITE_SUFFIX) == ExpansionRules.SITE_SUFFIX
+			then
+				child:Destroy()
+			end
+		end
 	end
 	local opening = BuildOpen.make(copy, open :: Model, toward)
 	if opening == nil then
@@ -1809,6 +1863,7 @@ local function playBuild(ghost: Ghost)
 	end
 	local player = Players.LocalPlayer
 	playing = true
+	playingId = ghost.id
 	BuildMoment.setBusy(true)
 	owned[ghost.id] = os.clock()
 	local restore = grabCamera(camera)
@@ -2017,8 +2072,11 @@ local function playBuild(ghost: Ghost)
 		turn = (if borrowedAt then borrowedAt else builder:GetPivot()).Rotation
 	end
 	local lastT = 0
+	-- (buildInstant) no site comes down first, so the door swings sooner
+	local doorEarly = if allNow() then BuildOpen.SWING_AT - BuildScene.DOOR_AT else 0
 
 	local began = os.clock()
+	local clock = sceneClock()
 	local sparkled = false
 	local glowed = false
 	local ended = false
@@ -2083,7 +2141,7 @@ local function playBuild(ghost: Ghost)
 	local ghostParts = ghost.parts
 	local puffed: { boolean } = {}
 	local function step()
-		local t = os.clock() - began
+		local t = clock()
 		local beat = BuildScene.at(t)
 		local cam = Workspace.CurrentCamera
 		if beat.done or cam == nil or BuildMoment.inWash() then
@@ -2138,8 +2196,26 @@ local function playBuild(ghost: Ghost)
 		end
 		local opens: BuildOpen.Opening? = opening
 		if opens then
+			if
+				doorEarly > 0
+				and not puffed[1]
+				and t >= BuildScene.IN + BuildScene.HOLD_GHOST + BuildScene.DOOR_AT
+			then
+				-- (buildInstant) no site lands with dust and thuds: the door itself comes loose with one
+				puffed[1] = true
+				Effects.burst(
+					BuildScene.DUST,
+					Vector3.new(box.Position.X, workFloor, box.Position.Z) + toward
+				)
+				local sounding = subject
+					and subject.model
+					and subject.model:FindFirstChildWhichIsA("BasePart", true)
+				if sounding then
+					BuildMoment.audioPlay(BuildScene.THUD, sounding)
+				end
+			end
 			opens.step(
-				t - BuildScene.IN - BuildScene.HOLD_GHOST,
+				t - BuildScene.IN - BuildScene.HOLD_GHOST + doorEarly,
 				function(at: Vector3, part: BasePart)
 					Effects.burst(BuildScene.DUST, at)
 					BuildMoment.audioPlay(BuildScene.THUD, part)
@@ -2637,6 +2713,7 @@ local function playLevel(tier: number)
 	local sideways = Vector3.new(0, 1, 0):Cross(front)
 
 	local began = os.clock()
+	local clock = sceneClock()
 	local ended = false
 	local sparkled = 0
 	local roofed = false
@@ -2671,7 +2748,7 @@ local function playLevel(tier: number)
 	tap = skipOn(began, finish)
 	respawn = player.CharacterAdded:Connect(finish)
 	local function step()
-		local t = os.clock() - began
+		local t = clock()
 		local beat = BuildScene.levelAt(t)
 		local cam = Workspace.CurrentCamera
 		if beat.done or cam == nil or BuildMoment.inWash() then
@@ -2766,6 +2843,182 @@ local function playLevel(tier: number)
 	end)
 end
 
+-- The Spa Level's finish: its scene, or with Reduced Motion the new front's outline.
+local function finishLevel(id: string, tier: number)
+	owned[id] = os.clock()
+	if Effects.reducedMotion() then
+		levelCalm(tier)
+	elseif canPlay() then
+		local ok, err = pcall(function()
+			playLevel(tier)
+		end)
+		if not ok then
+			warn(`[BuildScene] {err}`)
+			playing = false
+			BuildMoment.setBusy(false)
+			controlHold(false)
+		end
+	end
+end
+
+-- Plays `ghost`'s finish scene now, or its calm finish when no scene can play.
+local function run(ghost: Ghost)
+	local id = ghost.id
+	owned[id] = os.clock()
+	local show = isOn(BuildScene.SHOW_FLAG)
+	if Effects.reducedMotion() or not canPlay(show or allNow()) then
+		dropGhost(id)
+		if show and ghost.real then
+			calmFinish(id) -- (finishShow) no camera scene, but never nothing
+		end
+		return
+	end
+	local ok, err = pcall(function()
+		playBuild(ghost)
+	end)
+	if not ok then
+		warn(`[BuildScene] {err}`)
+		dropGhost(id)
+		playing = false
+		BuildMoment.setBusy(false)
+		controlHold(false)
+	end
+end
+
+-- (wallpaperOn) Waits for the server to put built wall look `id` on the walls; false when it does not come: another
+-- wallpaper is on, this one waits in Spa decor, and no scene plays. Yields.
+local function wallArrived(id: string): boolean
+	local limit = os.clock() + BuildScene.LATE_WAIT
+	while os.clock() < limit and BuildScene.subjectOf(id) == nil do
+		task.wait(0.1)
+	end
+	if BuildScene.subjectOf(id) == nil then
+		return false
+	end
+	task.wait(0.2) -- its pieces arrive one by one
+	return true
+end
+
+-- (buildInstant) The wash tub stands in the look tub step `step` gave, or a better one: ScrubController swaps it when
+-- the server's word arrives, and only once no cat sits in it.
+local function tubArrived(step: number): boolean
+	local TubLookRules = shared("TubLookRules")
+	local _, slot = myPlot()
+	local look = Players.LocalPlayer:GetAttribute(TubLookRules.ATTRIBUTE)
+	local at = table.find(TubLookRules.LOOKS, look)
+	if slot == nil or at == nil or at < step then
+		return false
+	end
+	local tub = ownTub(slot)
+	local assets = ReplicatedStorage:FindFirstChild("Assets")
+	return tub ~= nil
+		and tub:GetAttribute(TubLookRules.MODEL_ATTRIBUTE)
+			== TubLookRules.asset(look, function(name: string): boolean
+				return assets ~= nil and assets:FindFirstChild(name) ~= nil
+			end)
+end
+
+-- (buildInstant) Waits, at most LATE_WAIT, until what build `id`'s scene plays on is on this device: the server takes
+-- its piece out of the stash with the buy, so it can arrive a moment after the word that the build is done. True when
+-- it has arrived. Yields only while something is missing.
+local function arrived(id: string): boolean
+	if BuildScene.arrivesLate(id) then
+		return wallArrived(id)
+	end
+	local limit = os.clock() + BuildScene.LATE_WAIT
+	local step = table.find(shared("TubLookRules").IDS, id)
+	if step then
+		while not tubArrived(step) do
+			if os.clock() >= limit then
+				return false
+			end
+			task.wait(0.1)
+		end
+		return true
+	end
+	local waited = false
+	local count = -1
+	while os.clock() < limit do
+		local plot, slot = myPlot()
+		if plot == nil or slot == nil then
+			return false
+		end
+		local sources, missing = sourcesFor(id, plot, slot)
+		local now = 0
+		for _, source in sources do
+			now += #partsOf(source.asset)
+		end
+		-- a piece that had to be waited for is whole once a second look finds no more parts
+		if not missing and (not waited or now == count) then
+			return true
+		end
+		waited = true
+		count = now
+		task.wait(0.1)
+	end
+	return true -- what has arrived plays; with nothing there the build just stands
+end
+
+local pumping = false
+
+-- (buildInstant) Plays the waiting builds' scenes one after another, each once nothing else has the camera. The first
+-- of a row plays in this very frame.
+local function pump()
+	if pumping then
+		return
+	end
+	pumping = true
+	task.spawn(function()
+		while #waiting > 0 do
+			local limit = os.clock() + BuildScene.TURN_WAIT
+			while (playing or BuildMoment.busy()) and os.clock() < limit do
+				task.wait(0.05)
+			end
+			local build = table.remove(waiting, 1) :: Waiting
+			local ok, err = pcall(function()
+				build.play()
+			end)
+			if not ok then
+				warn(`[BuildScene] {err}`)
+			end
+			build.show()
+		end
+		pumping = false
+	end)
+end
+
+-- (buildInstant) Puts a build just bought in the row, its real model held back until its own scene.
+local function queue(id: string, play: () -> ())
+	if #waiting >= BuildScene.QUEUE then
+		return -- it just stands, with the cheer's glow (BuildCheer)
+	end
+	owned[id] = os.clock()
+	local plot = myPlot()
+	local hidden: { [BasePart]: boolean } = {}
+	local stop: (() -> ())? = nil
+	if plot and not Effects.reducedMotion() and not BuildMoment.inWash() then
+		hidden, stop = hideReal(id, plot)
+	end
+	table.insert(waiting, {
+		id = id,
+		play = play,
+		show = function()
+			if stop then
+				stop()
+			end
+			if playing and playingId == id then
+				return -- its scene has the model now, and shows it at the end
+			end
+			for part in hidden do
+				if part.Parent then
+					part.LocalTransparencyModifier = 0
+				end
+			end
+		end,
+	})
+	pump()
+end
+
 local function onFinished(rawId: unknown)
 	if type(rawId) ~= "string" then
 		return
@@ -2777,19 +3030,12 @@ local function onFinished(rawId: unknown)
 		if not isOn(BuildScene.LEVEL_FLAG) then
 			return
 		end
-		owned[id] = os.clock()
-		if Effects.reducedMotion() then
-			levelCalm(up.tier)
-		elseif canPlay() then
-			local ok, err = pcall(function()
-				playLevel(up.tier)
+		if allNow() then
+			queue(id, function()
+				finishLevel(id, up.tier)
 			end)
-			if not ok then
-				warn(`[BuildScene] {err}`)
-				playing = false
-				BuildMoment.setBusy(false)
-				controlHold(false)
-			end
+		else
+			finishLevel(id, up.tier)
 		end
 		return
 	end
@@ -2797,26 +3043,20 @@ local function onFinished(rawId: unknown)
 		return
 	end
 	readyIds[id] = nil
-	local function run(ghost: Ghost)
-		owned[id] = os.clock()
-		local show = isOn(BuildScene.SHOW_FLAG)
-		if Effects.reducedMotion() or not canPlay(show) then
-			dropGhost(id)
-			if show and ghost.real then
-				calmFinish(id) -- (finishShow) no camera scene, but never nothing
+	if allNow() then
+		queue(id, function()
+			if not arrived(id) then
+				if isOn(BuildScene.SHOW_FLAG) then
+					calmFinish(id) -- a cat sits in the tub, or its look has not come: a sparkle where it will show
+				end
+				return
 			end
-			return
-		end
-		local ok, err = pcall(function()
-			playBuild(ghost)
+			local ghost = makeGhost(id)
+			if ghost then
+				run(ghost)
+			end
 		end)
-		if not ok then
-			warn(`[BuildScene] {err}`)
-			dropGhost(id)
-			playing = false
-			BuildMoment.setBusy(false)
-			controlHold(false)
-		end
+		return
 	end
 	-- a Finish now on a running build has no ghost yet: one is made on the spot from Assets
 	local ghost = ghosts[id] or makeGhost(id)
@@ -2826,17 +3066,11 @@ local function onFinished(rawId: unknown)
 			-- (wallpaperOn) the server puts the wallpaper on the walls as the build finishes: its scene waits a
 			-- moment for it to stand in the plot
 			task.spawn(function()
-				local limit = os.clock() + BuildScene.LATE_WAIT
-				while os.clock() < limit and BuildScene.subjectOf(id) == nil do
-					task.wait(0.1)
-				end
-				if BuildScene.subjectOf(id) == nil then
-					return -- another wallpaper is on: this one waits in Spa decor, and no scene plays
-				end
-				task.wait(0.2) -- its pieces arrive one by one
-				local late = makeGhost(id)
-				if late then
-					run(late)
+				if wallArrived(id) then
+					local late = makeGhost(id)
+					if late then
+						run(late)
+					end
 				end
 			end)
 		end

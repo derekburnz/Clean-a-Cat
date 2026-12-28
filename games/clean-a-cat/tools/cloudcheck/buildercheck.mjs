@@ -3,6 +3,9 @@
 //
 //   node buildercheck.mjs [--verbose] [--on key,key] [--off key,key] [--selftest]
 //
+// With buildInstant on nobody builds (issue 4733; finishcheck.mjs watches that), so this check turns it off: it keeps the
+// builder right for as long as the switch can go back.
+//
 // Boots the UI gate's fake Roblox with every switch dev has on (all but dev-switch-hold.txt; --on and --off change
 // that), places the street and the player's spa with the server's own PlotService and StationService (which draws
 // the builder), starts the game's own Effects/BuilderRounds and Effects/BuilderPuff, and runs buildercheck.luau.
@@ -47,6 +50,7 @@ const held = new Set(
 );
 const switches = new Set(switchKeys(gameRoot, 'buildercheck').filter((k) => !held.has(k)));
 for (const k of forcedOn) switches.add(k);
+if (!forcedOn.includes('buildInstant')) switches.delete('buildInstant');
 for (const k of forcedOff) switches.delete(k);
 
 const lua = await Lua.create({ sandbox: false, libraries: 'all' });

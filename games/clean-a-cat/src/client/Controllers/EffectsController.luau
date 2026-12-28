@@ -505,8 +505,10 @@ function EffectsController.Start()
 		local BuilderRounds = require(
 			script.Parent.Parent:WaitForChild("Effects"):WaitForChild("BuilderRounds")
 		) :: any
+		-- (buildInstant, issue 4733) builds take no time, so no builder and no building area is ever out
+		local BuildRules = require(shared:WaitForChild("BuildRules")) :: any
 		BuilderRounds.start(function(): boolean
-			return LiveFlags.isOn(BuilderRounds.FLAG)
+			return LiveFlags.isOn(BuilderRounds.FLAG) and not BuildRules.allNow(LiveFlags.isOn)
 		end)
 	end
 	-- (switch builderAway, issue 2493) a puff of dust when the builder comes for a build and when he leaves

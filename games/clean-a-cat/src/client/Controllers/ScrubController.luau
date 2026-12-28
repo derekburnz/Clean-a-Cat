@@ -4822,6 +4822,9 @@ local function ensureTub(v: Visit): CFrame
 		else SpaLayout.tubSpot() * CFrame.new(0, SEAT_HEIGHT, 0)
 	v.seat = seat
 	v.tubAsset = want
+	if clearView.tub then
+		clearView.tub:SetAttribute(TubLookRules.MODEL_ATTRIBUTE, want) -- (buildInstant) BuildScene waits for it
+	end
 	if already == nil then
 		v.cameraModel = buildPhotoCamera()
 	end
