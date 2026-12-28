@@ -11,6 +11,7 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local AllPassesRules = require(Shared:WaitForChild("AllPassesRules"))
+local BuilderGoneRules = require(Shared:WaitForChild("BuilderGoneRules"))
 local CatPassRules = require(Shared:WaitForChild("CatPassRules"))
 local CrateRules = require(Shared:WaitForChild("CrateRules"))
 local CrateViewRules = require(Shared:WaitForChild("CrateViewRules"))
@@ -292,7 +293,15 @@ function ShopController.Start()
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
 			:Connect(refreshStore)
 	end
-	for _, flag in { Passes.LADDER_FLAG, Passes.WAIT_FLAG, SaleRules.FLAG } do
+	for _, flag in
+		{
+			Passes.LADDER_FLAG,
+			Passes.WAIT_FLAG,
+			SaleRules.FLAG,
+			BuilderGoneRules.FLAG, -- (builderGone, issue 4735) the Second Builder's card and its part of Every Pass go
+			BuilderGoneRules.NEEDS,
+		}
+	do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
 			:Connect(refresh)
 	end

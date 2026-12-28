@@ -23,6 +23,7 @@
 -- always works once owned. Its id is 0 until the pass is made on that experience, so until then it has no card and the
 -- server never prompts it.
 
+local BuilderGoneRules = require(script.Parent:WaitForChild("BuilderGoneRules"))
 local Products = require(script.Parent:WaitForChild("Products"))
 
 local Passes = {}
@@ -207,12 +208,16 @@ end
 -- Whether the shop offers pass `key` now; PassService.onRequest refuses any pass this says no to. The coin ladder
 -- shows one rung: 2x Coins until 3x is offered; 3x Coins only while coinLadder is on and 2x is owned (or 3x is owned
 -- already, so its card says Owned), and then in 2x's place, as it pays in its place; 4x Coins only while quadCoins is
--- on and 3x is owned (or 4x is owned already), and then in 3x's place. Every other pass always.
+-- on and 3x is owned (or 4x is owned already), and then in 3x's place. (builderGone, issue 4735) The Second Builder
+-- never, also not as an owned card. Every other pass always.
 function Passes.offered(
 	key: string,
 	owns: (key: string) -> boolean,
 	isOn: (flag: string) -> boolean
 ): boolean
+	if BuilderGoneRules.gone(key, isOn) then
+		return false
+	end
 	local quad = owns("QuadCoins") or (isOn(Passes.QUAD_FLAG) and owns("TripleCoins"))
 	local triple = not quad
 		and (owns("TripleCoins") or (isOn(Passes.LADDER_FLAG) and owns("DoubleCoins")))
@@ -244,6 +249,9 @@ function Passes.shown(
 	owns: (key: string) -> boolean,
 	isOn: (flag: string) -> boolean
 ): boolean
+	if BuilderGoneRules.gone(key, isOn) then
+		return false
+	end
 	if key ~= "QuadCoins" and isOn(Passes.SIDE_FLAG) and isOn(Passes.LADDER_FLAG) then
 		if Passes.offered("QuadCoins", owns, isOn) then
 			return key ~= "DoubleCoins" and key ~= "TripleCoins"

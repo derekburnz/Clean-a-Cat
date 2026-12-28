@@ -1273,7 +1273,7 @@ local SCENES = {
 			local StarterViewRules = UIShim.require("ReplicatedStorage.Shared.StarterViewRules")
 			local LiveFlags = UIShim.require("ReplicatedStorage.Shared.LiveFlags")
 			local prices: { [string]: number } =
-				{ SecondPetSlot = 249, DoubleCoins = 50, SecondBuilder = 299 }
+				{ SecondPetSlot = 249, DoubleCoins = 50, SecondBuilder = 299, Lou = 299 }
 			UI.setStarter(
 				StarterViewRules.items(function(key: string): unknown
 					return prices[key]
@@ -1296,7 +1296,7 @@ local SCENES = {
 			local StarterViewRules = UIShim.require("ReplicatedStorage.Shared.StarterViewRules")
 			local LiveFlags = UIShim.require("ReplicatedStorage.Shared.LiveFlags")
 			local prices: { [string]: number } =
-				{ SecondPetSlot = 249, DoubleCoins = 50, SecondBuilder = 299 }
+				{ SecondPetSlot = 249, DoubleCoins = 50, SecondBuilder = 299, Lou = 299 }
 			UI.setStarter(
 				StarterViewRules.items(function(key: string): unknown
 					return prices[key]
