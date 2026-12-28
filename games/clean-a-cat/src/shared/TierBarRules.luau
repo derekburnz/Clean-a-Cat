@@ -30,7 +30,7 @@ function TierBarRules.progress(row: BuildViewRules.Row, whole: boolean?): (numbe
 		local total = math.max(#pieces, 1)
 		local up = if whole and #pieces == 0 then SpaTierRules.up(row.id) else nil
 		if up then
-			total = math.max(#up.needs, 1)
+			total = math.max(#(row.needs or up.needs), 1)
 		end
 		return total, total
 	end

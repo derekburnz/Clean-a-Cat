@@ -9,6 +9,7 @@
 
 # For good: the picture is there, where the rule cannot see it or just out of its reach.
 GiveUpBar/GiveUp "Give up" # its picture is the left arrow drawn in code from two bars, which is no image piece
+SceneSkip/Skip "Skip" # its picture is the fast forward disc, two arrows drawn in code from bars, which is no image piece
 GiveUpBar/GiveUp "Sure?" # the same button asking once more, the same drawn arrow beside the word
 Shop/Holder/Card/Stack/Body/Passes/Cards/ "* Robux" # a Robux price on its item's card: the item's picture and name stand on the card over it, and Roblox's own purchase prompt follows the tap
 Starter/Holder/Card/Stack/Body/BuyRow/Buy "* Robux · Get pack" # the Starter pack's one buy button, a Robux price under the pack's own pictures; Roblox's own purchase prompt follows the tap
