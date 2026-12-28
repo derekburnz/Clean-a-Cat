@@ -141,8 +141,11 @@ function ShampooGoalRules.stageFor(id: string?, get: (name: string) -> unknown, 
 		return if type(coins) == "number" and coins >= priceFor(get, isOn) then BUY else EARN
 	end
 	if id == ShampooGoalRules.USE_STEP and isOn(SupplyRules.FLAG) then
-		local stage = ShampooGoalRules.stage(get, isOn)
-		return if stage == CAT then USE else stage -- ready is done: never on to a cat
+		local stage: Stage = ShampooGoalRules.stage(get, isOn)
+		if stage == CAT then
+			return USE -- ready is done: never on to a cat
+		end
+		return stage
 	end
 	if id ~= ShampooGoalRules.STEP or not ShampooGoalRules.on(isOn) then
 		return nil
