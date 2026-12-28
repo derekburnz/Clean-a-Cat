@@ -9,11 +9,14 @@
 --   WindowDim.gone()                   a dark sheet that is not a window's (the recap card's) has just been hidden
 --
 -- A window that takes another one's place (a tab, a way back) has its sheet dark at once: a fade there would let the
--- bright game through. No fade with Reduced Motion. With the switch off the sheet is as it always was.
+-- bright game through. One that opens while the lit Helpers button dims the screen (UI/HireSpot) fades on from that dark:
+-- that dim goes in the same frame, and a fade from nothing went bright first. No fade with Reduced Motion. With the
+-- switch off the sheet is as it always was.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
 local Comfort = require(script.Parent:WaitForChild("Comfort"))
+local HireSpot = require(script.Parent:WaitForChild("HireSpot"))
 local LiveFlags = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LiveFlags"))
 
 local WindowDim = {}
@@ -55,7 +58,7 @@ function WindowDim.follow(layer: GuiObject, dim: Frame, tap: GuiObject)
 		if not on or Comfort.reducedMotion() or os.clock() - goneAt < SWAP_SECONDS then
 			return
 		end
-		dim.BackgroundTransparency = 1
+		dim.BackgroundTransparency = math.max(HireSpot.dark(), rest)
 		local tween = TweenService:Create(
 			dim,
 			TweenInfo.new(WindowDim.FADE_SECONDS, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
